@@ -1967,7 +1967,7 @@ export class Game {
     const fx0 = Math.floor(b.x), fy = Math.floor(b.y), fz0 = Math.floor(b.z);
     if (t.trapped(b.x, b.y, b.z) && this.dw.solid(fx0, fy - 1, fz0)) {
       for (const [x, y, z] of t.shaft(b.x, b.y, b.z)) this.world.set(x, y, z, AIR);
-      // the projections rise when the body lands in the lava, not here: the sea is ten blocks below (playerElements)
+      // the projections rise when the body lands in the lava, not here: the sea is about 150 blocks below (playerElements)
       this.burningDue = BURNING_LANDING_S;
     }
   }

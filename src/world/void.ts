@@ -5,11 +5,16 @@ export const RELIEF_RAMP = 96;
 export const RELIEF_LOW = -10;
 export const RELIEF_HIGH = 13;
 export const SEA = 0;
-export const LAVA_TOP = -22;
-export const LAVA_FLOOR = -30;
-export const BEDROCK = LAVA_FLOOR - 1;
+// Depths are measured down from the grass (SURFACE_Y, 167 in world/floor.ts). The lava sea's top layer is the
+// bottom air layer of floor 9 (floorY(LAST_FLOOR) = 8, the frozen bottom), so it is level with that floor's floor;
+// it is eight layers deep (world y 1 to 8) on the bedrock at world y 0. void.ts cannot import floor.ts (floor
+// reaches mountains, which reaches this file), so the numbers are written here; a test pins them to floorY.
+export const LAVA_TOP = 8 - 167;       // -159: world y 8, the bottom of floor 9
+export const LAVA_FLOOR = 1 - 167;     // -166: world y 1
+export const BEDROCK = LAVA_FLOOR - 1; // -167: world y 0, the bottom of the world
 export const TRAP_DEPTH = 10;
-export const SHAFT_HALF = 4;
+// The trap's pit is open: TRAP_HALF blocks each way from the body, 25 × 25, with no walls built round it.
+export const TRAP_HALF = 12;
 export const TREE_CHANCE = 0.012;
 export const BUSH_CHANCE = 0.03;
 const TRUNK_MIN = 4;

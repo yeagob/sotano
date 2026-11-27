@@ -27,8 +27,8 @@ import { ChunkCache, type SkyChunk } from '../sky/world/cache';
 import { TREE_ZONES } from './tree';
 import { CHUNK } from './world';
 import {
-  BEDROCK, LAVA_FLOOR, LAVA_TOP, RELIEF_LOW, ROOT_BUSH, ROOT_CHANCE, ROOT_NONE, SEA, SHAFT_HALF,
-  TRAP_DEPTH, TREE_REACH, canopyAt, groundHeight, groundRelief, reliefRamp, rootOf, rootRoll, trunkOf,
+  BEDROCK, LAVA_FLOOR, LAVA_TOP, RELIEF_LOW, ROOT_BUSH, ROOT_CHANCE, ROOT_NONE, SEA,
+  TRAP_DEPTH, TRAP_HALF, TREE_REACH, canopyAt, groundHeight, groundRelief, reliefRamp, rootOf, rootRoll, trunkOf,
 } from './void';
 import { BIOME, BIOME_R, Biomes, ICE_CRUST, PEAK_HIGH, SAND_DEPTH, SPIRE_CHANCE, type Structure } from './biomes';
 
@@ -411,9 +411,11 @@ export class Mountains {
     return this.voidAt(fx, fz) && Math.floor(y) <= this.surfaceY + this.height(fx, fz) - TRAP_DEPTH;
   }
 
+  /** The open pit of the lava trap: every breakable cell of the square TRAP_HALF either side of the feet, from the
+   *  feet down to the bottom of floor 9 (the lava's top stays). Nothing is built round it: its sides are the soil the cut leaves. */
   shaft(x: number, y: number, z: number): [number, number, number][] {
     const cx = Math.floor(x), cz = Math.floor(z), top = Math.floor(y), out: [number, number, number][] = [];
-    for (let dz = -SHAFT_HALF; dz <= SHAFT_HALF; dz++) for (let dx = -SHAFT_HALF; dx <= SHAFT_HALF; dx++)
+    for (let dz = -TRAP_HALF; dz <= TRAP_HALF; dz++) for (let dx = -TRAP_HALF; dx <= TRAP_HALF; dx++)
       for (let yy = top; yy > this.surfaceY + LAVA_TOP; yy--) if (this.breakable(cx + dx, yy, cz + dz)) out.push([cx + dx, yy, cz + dz]);
     return out;
   }
