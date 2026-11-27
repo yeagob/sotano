@@ -36,8 +36,8 @@ Inside the initial zone the ground is still fixed (decision 8 of [WORLD-STORAGE]
 The sea of lava lies under the ground, about twenty-two blocks under the grass, sealed by soil above and bedrock below. You cannot see it from above.
 
 - When the player's feet reach **ten blocks under the local ground**, the ground opens round them: a pit nine blocks wide and deep as the feet, down to the lava.
-- They fall into the sea and it kills them. Nothing saves them there: no shield, no invulnerability, no post-traumatic lava walk, no Waymark revive. The death is the lava's own.
-- Around the pit, five projections of the roster rise at the lava's level, burning. They are neutral: they do not attack the player, they dissolve in the lava.
+- They fall into the sea. The lava hurts them at its normal rate, over time, like any lava: the usual invulnerability between hits, shields and the post-traumatic lava walk apply, and a revive saves them as it does anywhere. It never kills at once.
+- Where the body lands in the lava, five projections of the roster rise beside it, burning. They are neutral: they do not attack the player, they dissolve in the lava. They rise only if the body reaches the lava within six seconds of the trap opening; if it does not, none rise.
 - The death screen says that the lava held you, as it does elsewhere.
 
 The owner's brief for the issue said fifteen blocks; this round the owner asked for about ten, and the build follows the round (`TRAP_DEPTH` 10 in `src/world/void.ts`). Say so if the depth changes.
@@ -70,6 +70,7 @@ The owner's brief for the issue said fifteen blocks; this round the owner asked 
 - The rest of the art gate of [sotano-art](../../../../.claude/skills/sotano-art/SKILL.md): the colour-blind filters, captures in `?gallery`, and a dedicated art pass on the ground, the water and the fog colour (`fog.warm` is reused in every biome, so the desert, the ice and the sea share the same warm haze).
 - The look of the biomes is the build agent's; the owner has to confirm the sand's colour, the village and the temple.
 - The lava trap still opens ten blocks under the local ground everywhere, so a tunnel dug into a mountain ten blocks under its slope opens a shaft to the lava through the whole mountain.
+- **Not built: an open lava sea seen from the start.** The owner asked for the lava to be a horizon-wide sea, visible from the start area, with no walled shaft to fall through. Today the sea lies sealed under the soil, six hundred blocks from the start and past the fog; the 9 × 9 walls of the trap are still carved. Making it open needs the owner's choice of the sea's level and where its surface shows, since the terrain keeps only sparse exceptions and a wide opening is a terrain change.
 - The fog closes at 90 blocks, so the summit does not see far; and the plain Void's view radius (96) is kept for the mountains.
 - The three-party architecture review of [LEVELS §14](../../../architecture/LEVELS.md#14-the-outer-void-issue-330) (engineer, architect and mediator).
 - Placing blocks out there: the breaking is wired, placing is not verified.

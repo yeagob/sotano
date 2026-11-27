@@ -12,7 +12,7 @@ import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
-import { LAVA_FLOOR, LAVA_TOP } from '../world/void';
+import { LAVA_FLOOR } from '../world/void';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
 import { enemyText, materialName, partText } from '../i18n/content';
@@ -253,6 +253,8 @@ const ELEMENT_SFX_PER_FRAME = 2;
 const ELEMENT_HIT_GAP = 0.5;
 /** Seconds between drowning hits once breath runs out. */
 const DROWN_GAP = 1.5;
+/** Seconds the body has to land in the lava after the Outer Void's trap opens; its projections rise then (OUTER-VOID.md). */
+const BURNING_LANDING_S = 6;
 /** Breath refills this many times faster than it drains. */
 const BREATH_REFILL = 4;
 
@@ -608,6 +610,9 @@ export class Game {
   private drownT = 0;
   /** lavaWalk (posttraumatic): the seconds the body has stood in lava since it last left it (see lavaWalkLeft). */
   private lavaSpent = 0;
+  /** The Outer Void's lava trap has opened: seconds left for the body to land in the lava, when its projections rise
+   *  beside it (OUTER-VOID.md, "The lava trap"). 0 when nothing is pending. */
+  private burningDue = 0;
   /** Elements the player's body was in last frame (for elementEnter / elementLeave). */
   private playerIn = new Set<ElementKey>();
   private playerMedium: PlayerMedium = { feet: null, head: null };
@@ -793,7 +798,7 @@ export class Game {
     this.input.modal = false;
     setMasterTarget(0.35);
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
-    this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0;
+    this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
     this.debris = this.newDebris();
     this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
@@ -829,7 +834,7 @@ export class Game {
     this.stats.removeSource('toll');
     this.syncWeapon();
     const p = this.player;
-    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0;
+    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0;
     p.clearStates();
     this.tempWater.clear();
     this.spheres.reset();
@@ -1962,19 +1967,20 @@ export class Game {
     const fx0 = Math.floor(b.x), fy = Math.floor(b.y), fz0 = Math.floor(b.z);
     if (t.trapped(b.x, b.y, b.z) && this.dw.solid(fx0, fy - 1, fz0)) {
       for (const [x, y, z] of t.shaft(b.x, b.y, b.z)) this.world.set(x, y, z, AIR);
-      this.spawnBurning(b.x, b.z);
+      // the projections rise when the body lands in the lava, not here: the sea is ten blocks below (playerElements)
+      this.burningDue = BURNING_LANDING_S;
     }
-    if (t.voidAt(b.x, b.z) && elemDef(this.dw.elemAt(fx0, fy, fz0))?.key === 'lava') this.finishDeath('lava', 'world');
   }
 
-  private spawnBurning(x: number, z: number) {
+  /** The trap's projections: five, neutral, round the body where it lands in the lava, so they burn beside it. */
+  private spawnBurning(x: number, y: number, z: number) {
     const r = this.rooms.get(this.floors.get(this.depth)?.rooms[0]?.id ?? -1);
     if (!r) return;
     for (let k = 0; k < 5; k++) {
       const def = ENEMIES[Math.floor(fx.range(0, ENEMIES.length))];
       const seq = this.spawnSeq.get(r.id) ?? 0;
       this.spawnSeq.set(r.id, seq + 1);
-      const e = this.spawnEnemy(def.id, r, seq, x + fx.range(-3, 3), SURFACE_Y + LAVA_TOP + 1.5, z + fx.range(-3, 3));
+      const e = this.spawnEnemy(def.id, r, seq, x + fx.range(-2, 2), y + 0.4, z + fx.range(-2, 2));
       if (e) { e.spawning = 0; this.setFaction(e, 'neutral', 'void'); }
     }
   }
@@ -3684,6 +3690,11 @@ export class Game {
     const feet = walk && m.feet?.key === 'lava' ? { ...m.feet, wade: 1 } : m.feet;
     const onLava = [m.feet, m.mid, m.head].some(d => d?.key === 'lava') || this.elementAt(b.x, b.y - 0.05, b.z)?.key === 'lava';
     this.lavaSpent = onLava && this.stats.get('lavaWalk') > 0 ? this.lavaSpent + dt : 0;
+    // the trap's projections rise where the body lands in the lava; the window runs out if it never does
+    if (this.burningDue > 0) {
+      if (onLava) { this.burningDue = 0; this.elementFx('catch', b.x, b.y, b.z); this.spawnBurning(b.x, b.y, b.z); }
+      else this.burningDue = Math.max(0, this.burningDue - dt);
+    }
     const slowWater = feet?.key === 'water' && (this.inSky || this.tempWater.near(this.world, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)));
     this.playerMedium = { ...m, feet: slowWater && feet ? { ...feet, wade: WATER_PACE } : feet, slippery: !!mat(this.world.get(Math.floor(b.x), Math.floor(b.y - 0.05), Math.floor(b.z))).slippery };
     this.actorEnterLeave(p.id, 'player', 'player', this.playerIn, m);
