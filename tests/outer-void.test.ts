@@ -113,10 +113,10 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(m.breakable(x, SURFACE_Y + BEDROCK, z)).toBe(false);
     const [px, pz] = at(0.4, EDGE_R - 40);
     expect(m.breakable(px, SURFACE_Y + m.height(px, pz), pz)).toBe(true);
-    expect(m.breakable(px, SURFACE_Y - DEPTH, pz)).toBe(false);
+    expect(m.breakable(px, SURFACE_Y - DEPTH - 1, pz)).toBe(false);
   });
 
-  it('the world digs the Void and the surface as exceptions of its terrain; the floor of the surface holds', () => {
+  it('the world digs the Void and the surface as exceptions of its terrain', () => {
     const terrain = make(0xBEEF);
     const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
     w.terrain = terrain;
@@ -131,7 +131,7 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     w.set(px, SURFACE_Y, pz, AIR);
     expect(w.get(px, SURFACE_Y, pz)).toBe(AIR);
     w.set(px, SURFACE_Y - DEPTH, pz, AIR);
-    expect(w.get(px, SURFACE_Y - DEPTH, pz)).toBe(MAT.bedrock);
+    expect(w.get(px, SURFACE_Y - DEPTH, pz)).toBe(AIR);
   });
 
   it('blows accumulate on the Void\'s soil, and its damage never shares a key with a cell of the array', () => {

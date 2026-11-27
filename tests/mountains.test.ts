@@ -4,7 +4,7 @@ import { MAT } from '../src/content/materials';
 import { RunRandom } from '../src/core/rng';
 import { createDungeonWorld, planDungeon, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import {
-  COLUMN_CAP, CREST_R, DEPTH, EDGE_R, FOOT_R, Mountains, PASS_HALF, PEAK, PLAIN_R, STAIR_ARC, TERRACE, TERRAIN_CHUNKS,
+  COLUMN_CAP, CREST_R, EDGE_R, FOOT_R, Mountains, PASS_HALF, PEAK, PLAIN_R, STAIR_ARC, TERRACE, TERRAIN_CHUNKS,
 } from '../src/world/mountains';
 import { VoxelWorld } from '../src/world/world';
 
@@ -211,14 +211,12 @@ describe('the dungeon world reads the surface outside its array', () => {
     const [px, pz] = m.summits[0];
     expect(w.solid(px, SURFACE_Y + PEAK, pz)).toBe(true);
     expect(w.solid(px, SURFACE_Y + PEAK + 1, pz)).toBe(false);
-    // the surface takes writes like the array (owner, 2026-11-28); its floor, bedrock, does not break. A world of its own,
-    // so the chunks it dirties do not leak into the streaming tests below
+    // the surface takes writes like the array (owner, 2026-11-28). A world of its own, so the chunks it dirties do not
+    // leak into the streaming tests below
     const own = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
     own.terrain = make(0xBEEF);
     own.set(px, SURFACE_Y + PEAK + 1, pz, MAT.dirt);
     expect(own.solid(px, SURFACE_Y + PEAK + 1, pz)).toBe(true);
-    own.set(px, SURFACE_Y - DEPTH, pz, MAT.air);
-    expect(own.get(px, SURFACE_Y - DEPTH, pz)).toBe(MAT.bedrock);
     expect(Number.isFinite(w.hp(px, SURFACE_Y + PEAK, pz))).toBe(true);
   });
 

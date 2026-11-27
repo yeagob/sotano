@@ -2,7 +2,7 @@
 
 Up: [not-built levels](README.md) · Status: Accepted (issue #11). The owner accepted the proposal by the decisions in §9. **The surface (layer 2) is built** (issue #10, see [SURFACE](../../built/levels/SURFACE.md) and [architecture LEVELS §13](../../../architecture/LEVELS.md#13-the-surface-and-its-mountains-issue-10)); the strata, the floors, the tree, the elements, the dungeon's exception store and the save are not.
 
-**Amendment (owner, 2026-11-28).** Decision 8 is lifted: every block of the surface breaks and takes a placed block, as the Outer Void's soil does. The one exception is the surface's floor, the last layer `DEPTH` (6) blocks under the grass, which is bedrock so that a hole never opens onto the air under the world. Open question 8 below is answered by this.
+**Amendment (owner, 2026-11-28).** Decision 8 is lifted: every block of the surface's soil breaks and takes a placed block, as the Outer Void's soil does. The soil goes down to the last layer `DEPTH` (6) blocks under the grass; under it there is only air, and no floor is built, so a hole there lets the player fall. Open question 8 below is answered by this.
 
 **Amendment (issue #330).** Decision 8 holds inside the initial zone only. Past it, the Outer Void (built, [OUTER-VOID](../../built/levels/OUTER-VOID.md)) can be dug and built: its soil is an exception of the formula, and the lava sea under it is unbreakable.
 
@@ -236,5 +236,5 @@ The owner decided the nine questions this proposal left open. Each question is k
 5. **What a save remembers.** Should saves keep cracks and flowing elements? Decision: no. Saves keep only the player's changes, not cracks or flowing elements.
 6. **Saves across versions.** What happens to old saves when the generator changes? Decision: old saves are discarded when the generator changes, and the save version is bumped.
 7. **Memory ceiling.** Decision: 16 MB for the voxels, cache included.
-8. **Breakable mountains.** Should the mountains be breakable and buildable? Decision (2026-11-09): not breakable for now. **Superseded 2026-11-28 by the owner:** yes, every block breaks, the surface's floor (bedrock) excepted.
+8. **Breakable mountains.** Should the mountains be breakable and buildable? Decision (2026-11-09): not breakable for now. **Superseded 2026-11-28 by the owner:** yes, every block of the surface's soil breaks; the soil ends six blocks under the grass and the air under it lets a hole fall.
 9. **Engine.** One engine for both realms, or a separate formula world for the dungeon? Decision: one engine, the one the sky realm already uses (`src/sky/world/sky-world.ts`).

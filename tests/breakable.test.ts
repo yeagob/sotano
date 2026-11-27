@@ -65,14 +65,16 @@ describe('every block type can be broken', () => {
     }
   });
 
-  it('the surface stops at its floor: the bottom layer is bedrock, so digging never drops into the air under the world', () => {
+  it('the surface digs down to its bottom soil layer; below it is air, so a hole there lets the player fall', () => {
     const m = make(0xBEEF);
     const [x, z] = at(1.0, 200);
     const floor = SURFACE_Y - DEPTH;
-    expect(m.block(x, floor, z)).toBe(MAT.bedrock);
-    expect(m.breakable(x, floor, z)).toBe(false);
+    expect(m.block(x, floor, z)).not.toBe(AIR);
+    expect(m.breakable(x, floor, z)).toBe(true);
     expect(m.breakable(x, floor + 1, z)).toBe(true);
     expect(m.breakable(x, SURFACE_Y, z)).toBe(true);
+    expect(m.block(x, floor - 1, z)).toBe(AIR);
+    expect(m.breakable(x, floor - 1, z)).toBe(false);
   });
 
   it('the trees of the Outer Void break (the roots, their trunks and their leaves)', () => {
