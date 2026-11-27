@@ -4,7 +4,7 @@ import { MAT } from '../src/content/materials';
 import { EYE_STAND } from '../src/entities/stance';
 import { arrivalYaw } from '../src/game/checkpoint';
 import { FOV_MAX, FOV_MIN } from '../src/game/settings';
-import { MASTERY_STONE, MASTERY_ZERO, masteryStoneBlocks, masteryStoneMount, masteryStoneWidth, romanNumeral } from '../src/render/mastery-layout';
+import { MASTERY_STONE, MASTERY_ZERO, masteryStoneBlocks, masteryStoneMount, masteryStoneShows, masteryStoneWidth, romanNumeral } from '../src/render/mastery-layout';
 import { panelMount } from '../src/render/panel-layout';
 import type { FloorResult, RoomInfo } from '../src/world/floor';
 import type { VoxelWorld } from '../src/world/world';
@@ -123,6 +123,17 @@ describe('the mastery stone: its numeral', () => {
   });
 });
 
+describe('the mastery stone: whether it is cut', () => {
+  it('is absent at mastery 0 (a first game shows no bare N) and present from mastery 1', () => {
+    expect(masteryStoneShows(0)).toBe(false);
+    expect(masteryStoneShows(-3)).toBe(false);
+    expect(masteryStoneShows(Number.NaN)).toBe(false);
+    expect(masteryStoneShows(1)).toBe(true);
+    expect(masteryStoneShows(38)).toBe(true);
+    expect(masteryStoneShows(100)).toBe(true);
+  });
+});
+
 describe('the mastery stone: where it is cut', () => {
   it('sits on the way-down room south wall, facing north, sized to its numeral and clear of the south panel', () => {
     for (let level = 0; level <= 100; level++) {
@@ -143,8 +154,9 @@ describe('the mastery stone: where it is cut', () => {
     expect(masteryStoneWidth(88)).toBeGreaterThan(masteryStoneWidth(38));
   });
 
+  // level 0 has no stone (masteryStoneShows), so the sight lines are checked from level 1
   for (const easyRoots of [false, true]) {
-    for (const mastery of [0, 38, 88, 100]) {
+    for (const mastery of [1, 38, 88, 100]) {
       it(`is in sight of the spawn, through the open doors, in the ${easyRoots ? 'easy' : 'teaching'} layout at level ${mastery}`, () => {
         for (const seed of [1, 2, 3, 7, 11, 0xBEEF]) {
           const run = buildRun(seed, 1, undefined, { mastery, easyRoots });
@@ -162,7 +174,7 @@ describe('the mastery stone: where it is cut', () => {
   }
 
   for (const easyRoots of [false, true]) {
-    for (const mastery of [0, 38, 88, 100]) {
+    for (const mastery of [1, 38, 88, 100]) {
       it(`is in front of the player at the first frame, in the ${easyRoots ? 'easy' : 'teaching'} layout at level ${mastery}`, () => {
         for (const seed of [1, 2, 3, 7, 11, 0xBEEF]) {
           const run = buildRun(seed, 1, undefined, { mastery, easyRoots });
