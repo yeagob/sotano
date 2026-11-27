@@ -9,7 +9,7 @@ Part of [blocks](README.md).
 - Blocks differ by how long they take to break. Tier 0 blocks break in one or two hits from a starting intention. Tier 1 blocks take about four. Tier 2 blocks take eight to fifteen. Tier 3 blocks take eighty hits or more, and they are a real time wall.
 - Tier 3 blocks are where the time wall is real: at the starting fire rate, an obsidian block takes about thirty seconds of steady fire, and a pedestal or star stone about forty-five.
 - A crate sometimes gives back a key, a heart or a small bomb when it breaks. The chance is set per floor, between one in ten and three in ten, so each floor of a seed drops crates a little differently and the same seed always does the same.
-- Bedrock is the floor of the world and never breaks. Chests never break either: only a key opens them, or walking up to one.
+- Every block of the world breaks with enough hits, the surface and the Outer Void included (owner, 2026-11-28). The exceptions are fixed by design: bedrock is the floor of the world (under the lava sea, and the last layer of the surface), and the chests, the alembic, the kitchen, heartwood and the sun seal never break. Chests open only with a key, or by walking up to one.
 
 ## The rule behind it
 
@@ -36,7 +36,8 @@ The hits below are for a starting intention with mining 3.5 and no items. The nu
 | 3 | Obsidian | 40 | 3 | 80 |
 | 3 | Pedestal, star stone | 60 | 3 | 120 |
 | none | Bedrock | never | none | never |
-| none | Chest, open chest | never | none | never |
+| none | Chest, open chest, alembic, kitchen | never | none | never |
+| none | Heartwood, sun seal (sky realm) | never | none | never |
 
 The door frames sit one tier above the walls, so the threshold of a room reads as tougher than its walls. The pedestal's concept is where a practice waits; the star stone's is a fixed point to steer by.
 
