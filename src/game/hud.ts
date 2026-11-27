@@ -23,9 +23,12 @@ import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/pal
 import { materialTexture } from '../render/atlas';
 import { applyPaletteCss, hudIconUrl, iconDataUrl, qualityStars } from '../render/icons';
 import { createSpiritRing, paintSpiritRing } from '../render/spirit-ring';
-import { ROOM_ID_STRIDE, type FloorResult } from '../world/floor';
+import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floor';
 import { AIR } from '../content/materials';
-import { ARROW_BORDER, ARROW_BORDER_PX, arrowFill, bandRange, MAP_CELL, MAP_PAD, mapPlace as placeOnMap, mapPx, TUNNEL_TONE, tunnelRect, type MapPlace } from './minimap';
+import {
+  ARROW_BORDER, ARROW_BORDER_PX, arrowFill, arrowPoints, bandRange, COMPASS_FONT_PX, COMPASS_PX, COMPASS_TONE, FOLLOW_MARGIN, followView, gridPx,
+  MAP_CELL, MAP_PAD, mapPlace as placeOnMap, mapPx, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
+} from './minimap';
 import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
 import { flaskEffect, flaskName } from '../content/potion-text';
@@ -211,6 +214,9 @@ export class Hud {
   private mapYaw = 0;
   /** Where the arrow is (updateMap), and what the map was last drawn from: it redraws only when that changes. */
   private mapPlace: MapPlace | null = null;
+  /** On the surface the map is a window that follows the player (minimap.ts followView); under the ground it is the grid. */
+  private mapFollow = false;
+  private mapView: MapView | null = null;
   private mapDrawn = '';
   /** The tunnel layer of the floor on the map, refreshed at most every TUNNEL_REFRESH_S while digging. */
   private mapTunnels: [number, number][] = [];
@@ -279,6 +285,8 @@ export class Hud {
     this.handKey = '';
     this.setItems(this.lastItems);
     if (this.lastDepth >= 0) this.depthEl.textContent = floorLabel(this.lastDepth);
+    // the map's compass letters are text: the map redraws in the new language
+    if (this.mapState) { this.mapDrawn = ''; this.drawMap(this.mapState.floor, this.mapState.room, this.mapState.visited); }
     this.renderSeed();
     this.renderCompletion();
     this.renderPolarity();
@@ -656,6 +664,10 @@ export class Hud {
     if (floor !== this.mapState.floor) this.mapState = { floor, room: g.room, visited: g.visited };
     this.mapState.visited = g.visited;
     this.mapPlace = placeOnMap(floor, b.x, b.y, b.z);
+    const [px, pz] = mapPx(this.mapPlace.u, this.mapPlace.v);
+    // the surface's window travels with the player; under the ground the whole grid is shown, as it always was
+    this.mapFollow = bandOf(b.y) === SURFACE;
+    this.mapView = this.mapFollow ? followView(this.mapView, [px, pz], gridPx(floor.plan), FOLLOW_MARGIN) : null;
     this.tunnelWait -= dt;
     if (g.tunnels.version !== this.tunnelStamp || g.depth !== this.tunnelDepth) {
       if (this.tunnelWait <= 0 || g.depth !== this.tunnelDepth) {
@@ -666,9 +678,9 @@ export class Hud {
         this.tunnelWait = TUNNEL_REFRESH_S;
       }
     }
-    const [px, pz] = mapPx(this.mapPlace.u, this.mapPlace.v);
+    const win = this.mapView ? `${Math.round(this.mapView.x)}:${Math.round(this.mapView.y)}` : '';
     const key = `${g.depth}:${this.mapState.room}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}:` +
-      `${g.visited.size}:${this.lastCleared.size}:${this.tunnelStamp}`;
+      `${g.visited.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}`;
     if (key === this.mapDrawn) return;
     this.mapDrawn = key;
     this.drawMap(floor, this.mapState.room, g.visited);
@@ -678,12 +690,16 @@ export class Hud {
   private drawMap(floor: FloorResult, current: number, visited: Set<number>) {
     const c = this.map, g = c.getContext('2d')!;
     const { w: cw, h: ch, gap } = MAP_CELL;
-    const { w, h } = floor.plan;
-    // the grid sits inside a border of rock (MAP_PAD), so the tunnels and the arrow in the floor's margin stay on it (#305)
-    const [padX, padZ] = MAP_PAD;
-    c.width = w * (cw + gap) + gap + 2 * padX; c.height = h * (ch + gap) + gap + 2 * padZ;
+    // on the surface the window (the grid's size) is cut out of the map and the compass strips frame it; under the
+    // ground the grid sits inside a border of rock (MAP_PAD), so the tunnels and the arrow in the floor's margin stay on it (#305)
+    const view: MapView | null = this.mapFollow ? this.mapView ?? { x: 0, y: 0 } : null;
+    const [gridW, gridH] = gridPx(floor.plan);
+    const [padX, padZ] = view ? [COMPASS_PX, COMPASS_PX] : MAP_PAD;
+    c.width = gridW + 2 * padX; c.height = gridH + 2 * padZ;
     g.clearRect(0, 0, c.width, c.height);
-    g.translate(padX, padZ);
+    const [vx, vy] = view ? [Math.round(view.x), Math.round(view.y)] : [0, 0];
+    g.translate(padX - vx, padZ - vy);
+    if (view) { g.save(); g.beginPath(); g.rect(vx, vy, gridW, gridH); g.clip(); }
     const known = new Set<number>();
     const marks: [string, number, number][] = [];
     for (const r of floor.rooms) {
@@ -740,6 +756,24 @@ export class Hud {
     const here = current >= 0 ? floor.rooms.find(r => r.id === current) : undefined;
     if (place) { const [px, pz] = mapPx(place.u, place.v); this.mapArrow(g, px, pz, place.room >= 0); }
     else if (here) this.mapArrow(g, gap + here.gx * (cw + gap) + cw / 2, gap + here.gz * (ch + gap) + ch / 2, true);
+    if (view) { g.restore(); this.mapCompass(g, c.width, c.height); }
+  }
+
+  /**
+   * The surface's compass: N, S, E and W on the strips round the window (owner, 2026-11-28). The map is north up, so the
+   * letters stay on its edges and the arrow shows the way the player looks.
+   */
+  private mapCompass(g: CanvasRenderingContext2D, width: number, height: number) {
+    g.resetTransform();
+    g.fillStyle = palCss(COMPASS_TONE);
+    g.font = `${COMPASS_FONT_PX}px "Pixelify Sans", system-ui, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const mid = COMPASS_PX / 2;
+    g.fillText(t('map.north'), width / 2, mid);
+    g.fillText(t('map.south'), width / 2, height - mid);
+    g.fillText(t('map.east'), width - mid, height / 2);
+    g.fillText(t('map.west'), mid, height / 2);
   }
 
   /** The depth of a floor result on the map (its rooms carry their floor). */
@@ -749,11 +783,11 @@ export class Hud {
 
   /** The player's arrow: a light border under the fill, so it reads on the dark map and on the room's cell (#305). */
   private mapArrow(g: CanvasRenderingContext2D, cx: number, cy: number, inRoom: boolean) {
-    const dx = -Math.sin(this.mapYaw), dz = -Math.cos(this.mapYaw);
+    const [tip, left, right] = arrowPoints(cx, cy, this.mapYaw);
     g.beginPath();
-    g.moveTo(cx + dx * 4.5, cy + dz * 4.5);
-    g.lineTo(cx - dx * 2.5 + dz * 3, cy - dz * 2.5 - dx * 3);
-    g.lineTo(cx - dx * 2.5 - dz * 3, cy - dz * 2.5 + dx * 3);
+    g.moveTo(...tip);
+    g.lineTo(...left);
+    g.lineTo(...right);
     g.closePath();
     // the stroke is centred on the edge: twice the border width leaves ARROW_BORDER_PX outside the fill
     g.strokeStyle = palCss(ARROW_BORDER);
