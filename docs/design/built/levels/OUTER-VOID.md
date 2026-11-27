@@ -11,6 +11,7 @@ Past the initial zone (the plain, the ring of mountains and the far plain of [SU
 - **Trees** stand on the flat grass: a trunk of four to six logs, a canopy of leaves. **Bushes** are single leaf blocks on the grass. Both are seeded and never grow in water or on slopes.
 - **Fog** closes the view at about 90 blocks, warm and dim, so the land reads as a horizon of silhouettes and the next trees appear as you walk.
 - **Far out, four biomes** (below): the land changes as you walk north, south, east or west.
+- **Dug blocks can be placed back.** A block picked up from the Void's ground can be placed on the ground you aim at, as anywhere else in the world, wherever the Void lets you dig (above its lava). Where it cannot store the block, the placement is refused and the block stays in your hand.
 - **Nothing else** is placed there yet. The four cardinal elements, the giant structures and the Boss Rush column (issues #331, #332) are not built.
 
 ## Biomes
