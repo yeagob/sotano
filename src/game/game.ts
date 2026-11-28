@@ -95,7 +95,7 @@ import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
-import { masteryStoneBlocks } from '../render/mastery-layout';
+import { masteryStoneBlocks, masteryStoneShows } from '../render/mastery-layout';
 import { loadBook } from '../content/book';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
@@ -1023,7 +1023,7 @@ export class Game {
         // the wall block behind the stone: the stone is its face (pageStoneMount sits 0.015 in front of z0)
         this.stoneBlock = [r.hx + 6, r.y0 + 2, r.hz - 1];
       }
-      if (r.type === 'boss') {
+      if (r.type === 'boss' && masteryStoneShows(this.runMastery)) {
         this.masteryStone.mount(r.hx, r.y0, r.hz, this.runMastery);
         this.masteryBlocks = masteryStoneBlocks(r.hx, r.y0, r.hz, this.runMastery);
       }
