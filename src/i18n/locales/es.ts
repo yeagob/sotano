@@ -184,6 +184,10 @@ export const ES: Catalog = {
     'controls.pick.touch': 'Toca un hueco de tu mano o un objeto del inventario',
 
     'hud.floor': 'Piso {n}',
+    'map.north': 'N',
+    'map.south': 'S',
+    'map.east': 'E',
+    'map.west': 'O',
     'hud.phase.left': '{n} s',
     'hud.spirit': 'Espíritu',
     'level.roots': 'Las raíces',
