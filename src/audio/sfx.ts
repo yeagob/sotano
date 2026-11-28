@@ -278,6 +278,14 @@ export const sfx3 = {
   seal: () => { noise(0.4, 0.3, 120, 0.8); tone(70, 0.4, 'sawtooth', 0.08, 0.8); },
   clear: () => [392, 523, 659].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.14), i * 110)),
   rumble: () => { noise(1.2, 0.45, 90, 0.6); tone(45, 1.0, 'sine', 0.5, 0.6); },
+  /** The deep desert's worm on its way up (owner: a very loud tremor before it appears): a long swelling roar of the
+   *  ground, a sub-bass beat under it and a second grinding layer, swelling in from silence (no click). */
+  tremor: () => {
+    noise(2.8, 0.95, 60, 0.5, master, 0.6);
+    noise(2.2, 0.55, 150, 0.7, master, 0.8);
+    tone(36, 2.6, 'sine', 0.9, 0.7);
+    setTimeout(() => tone(52, 1.8, 'triangle', 0.35, 0.8), 400);
+  },
   /** The loaded intention switches (F): a short tick, rising to positive, falling to negative. */
   polarity: (negative: boolean) => tone(negative ? 360 : 620, 0.09, 'triangle', 0.14, negative ? 0.7 : 1.5),
   /** Irimi's dash: a short rush of air that falls away, the body going into the movement. */

@@ -10,9 +10,17 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 - Cut Ties with Toxic Relationships is found only as the worm's knife: it left the boss pools, so seeds change (#354).
 
+- What lives in the south is no longer waiting in one place: it comes to you, heard before it is seen, and it fights back in three ways (#354).
+
 ### Added
 - The giant tree and the far biomes are alive: dozens of friendly creatures in every story of the tree, each kind in its own home, and flocks in the forests, the mountains, the ice and the desert. They gather in circles (some round one of them), drift in swarms, go in pairs, play, and walk in files; step into a circle and it breaks until you leave. Kill every creature of the tree and guilt will follow you for the rest of the run.
 - Something waits far to the south of the tree, past the dunes, for whoever walks that far: a new place, a unique practice and an achievement (#354).
+
+### Changed
+- What waits in the south answers its rider faster, goes as far as its land reaches, and a jump on its back no longer leaves you behind (#354).
+
+### Fixed
+- The test bench's secret zone buttons stand you on the ground instead of under it.
 
 ## 0.3.0-alpha · 2026-11-27
 

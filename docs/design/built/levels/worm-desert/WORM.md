@@ -10,20 +10,34 @@ It is not a projection: it is no pattern of the mind and has no colour tier. It 
 
 ## How the player meets it
 
-1. **The sand cracks.** A couple of seconds after the player stands on the basin's ground, the sand begins to crack: twelve blocks of the top break **one after another**, two blocks apart, in a straight line. The line runs **toward the point where the worm will leap out**, and that point lies 24 blocks from the player, so the line points across the sand at the player. A rumble and a toast ("The sand is cracking in a line…") come with the first crack. The player has 4.5 seconds to read the line and choose where to stand.
+0. **It comes to you.** Unlike the other secret zones, which sit in one place, the worm can rise anywhere in the desert (owner). Once the player has spent **30 seconds** in the desert (counted while they are in it, and reset to zero when they leave it), the worm's ambush begins at a spot near them; the **first** appearance of a run waits **35 seconds** instead (five more). The spot comes from the worm's seeded stream (the same seed and the same walk give the same first spot), and it always lies inside the basin. Before anything is seen, a **very loud tremor** plays with a long shake of the screen: the player hears it coming.
+1. **The sand cracks.** As the tremor rolls, the sand begins to crack: twelve blocks of the top break **one after another**, two blocks apart, in a straight line. The line runs **toward the point where the worm will leap out**, and that point lies 24 blocks from the player, so the line points across the sand at the player. A rumble and a toast ("The sand is cracking in a line…") come with the first crack. The player has 4.5 seconds to read the line and choose where to stand.
 2. **The leap.** The head bursts out of the sand at the end of the line and leaps **toward the player** along the line, arching up to 18 blocks over its path, and comes down 44 blocks ahead. The body follows the head out of the same hole. A body in the head's way is struck once (one heart) and thrown aside. A body **behind** the leap point, on the cracked line, is safe: that is where the rider waits.
-3. **It swims.** After the leap the worm swims through the sand with its back three blocks over it, wandering inside the basin. With no rider for 40 seconds it dives, and the cracks come again 8 seconds after it is gone.
+3. **It swims, and bites (pattern B).** After the leap the worm swims through the sand with its back three blocks over it, wandering inside the basin, in **bite mode** for a **bite window** of **25 to 45 seconds**, drawn for each surfacing from the worm's seeded stream (the same seed, the same windows; each surfacing its own). This is the player's time to climb its back and reach its head. When the window closes, it sinks, rider or not (a tame worm never sinks this way).
+4. **It sinks and tunnels (pattern A, the burrow ambush).** It dives into the sand, breaking a track as it goes (the sand falls into the holes and settles lower), then stops breaking blocks and is gone: not drawn, not in the world. After the player's next 30 seconds in the desert it rises again near them, with the same tremor and crack telegraph, and leaps at them.
+
+## Its three patterns (owner, after PR #412)
+
+**A, the burrow ambush.** Sinks, tunnels (a broken track), vanishes; rises again near the player after 30 s in the desert, with the tremor and the crack line pointing at its leap point; leaps at the player (the leap's strike is unchanged: one heart and a push of 12 across and 7 up, once a leap).
+
+**B, the bite.** In the bite window the jaws work: they open wide and **snap shut** on a rhythm, one bite every **1.5 s** at the window's start, quickening to one every **1.0 s** by its end. The upper lip and its teeth come down and the lower lip and its teeth come up until they meet. The **snap is the only moment the mouth hurts**: a player inside the opening (the mouth the teeth guard) when it snaps takes **one full heart** and is pushed out (9 across, 5 up); the game's invulnerability after a hurt gates the next snaps, so it is one heart per snap the player is vulnerable to. The player is never swallowed. The bite never hurts the worm (only explosions in its mouth count).
+
+**C, the cobra crush.** Twelve seconds into a surfacing, once, if the player is on the sand within 36 blocks of its head, the worm **rears** (1 s) like a cobra, its head rising **22 blocks** over the sand, and **tracks the player** (0.9 s): a **marker** lies on the sand under the target, a yellow ring (`attack.warn.base`, the warning colour) with a dark border (`ink.void`) so it reads on the pale sand and under colour-blindness, **12 blocks across**, pulsing slowly. Then it **locks** (a dot appears at its centre) and the head **strikes**: slow at first, fast at the end, landing **1.4 s** later. The corrected rule (owner): it is not easy to dodge. Standing still, or drifting, it lands on you; only **leaving the 6-block zone at a walk as soon as it locks** gets you out in time (6 / 4.6 = 1.3 s). It takes **three hearts** when it lands and is never lethal (it always leaves the last point of health), throws sand and breaks a small crater. Then it lowers its head and swims on.
+
+All three are read without text: the tremor, the cracks, the jaws, the ring. No new control: the player only moves, as ever.
 
 ## Its body
 
 - **Size.** Sixteen blocks across (owner: 15 to 20), twelve segments nine blocks long: 108 blocks from mouth to tail.
-- **A drawn body.** The worm is a drawn model, not blocks: it moves through the sand without writing a single block, so the mesher never sees it (performance, owner rule). The only blocks it touches are the twelve of the crack line, one at a time.
-- **Its look.** Each segment is a box of the pale stone of the desert, a lighter top, darker flanks and belly, and a dark ring plate at its joint. The head has a dark mouth on its front, ringed with ten pale teeth. A calm worm's ring plates turn the player's gold.
+- **A drawn body that burrows.** The worm is a drawn model, not blocks, so the mesher never draws it. But it transforms the desert (owner, review of PR #412): each block it swims, its head breaks a slice of sand across its whole width, six cells under the surface of each column it crosses, and the sand on top falls into the hole and settles lower, as Minecraft sand does; any sand standing inside its body above the surface is broken too, so no segment ever stands in a block. Its path leaves a sunken track, and the basin's surface changes as it wanders. Nothing is picked up. The breaks go through the falling sand's queue, so the writes of a step never pass 48 (phones stay fast). It burrows only in the deep desert, where the bedrock lies 100 blocks down: there is nothing to fall into but sand.
+- **Its look.** Each segment is a plate of the pale stone of the desert (`limestone.*`: a lighter top, darker flanks and belly), a block shorter than the spacing, and a dark joint (`mat.ashlar.dark`) fills the block between two plates, set in from them on every side: no two faces of the worm share a plane, so nothing flickers (the clipping of the first clip, owner review). A calm worm's joints turn the player's gold.
+- **The head** is copper (`copper.hi` top, `copper.base` flanks, `copper.dark` belly), apart from the body's stone by hue and value (ΔE ≥ 20 face for face) and clear of the gold of the light and the red of life. **Its whole front is a great square mouth**: a copper lip 1.4 blocks wide framing a dark opening (`ink.void`) set back half a block, and 32 sharp teeth (`bone.paper`, four-sided points), eight on each side of the opening, pointing in toward its centre and leaning out of the face, so they show from the front and from the rider's place on the head. The mouth the explosives enter is unchanged (the front of the head, 1.5 blocks either side of the face, inside a rim of 1).
 
 ## Riding it
 
 - **Climbing on.** The back is a platform the whole width of the body. A body that lands on it, or walks on to it where it meets the sand, is attached: while it touches the back it moves with the worm.
 - **Plate to plate.** The plates rise and fall in a slow wave that runs along the back (1.5 blocks each way). A plate more than a step higher than the one you stand on is a wall: you jump to it when the wave brings it low enough. The way to the head is a run of timed jumps from segment to segment.
+- **Jumping on its back.** A body that jumps from a plate keeps that plate's motion in the air, as from a moving train, so a jump from segment to segment lands on the worm, not behind it.
 - **The head.** The front segment is the head. Standing on it, the rider can calm the worm.
 - **Falling off.** A rider who falls or jumps off an untamed worm lands on the sand, with no harm, and can climb on again while it swims.
 
@@ -49,9 +63,9 @@ The owner's corrections (2026-11-28): the worm can be killed, but only by explos
 
 ## Steering it
 
-When it is tame, a toast says how to steer it. Seated on its head, the rider no longer walks: **move steers** the worm in the direction pressed, relative to the view, and it turns slowly (a long, heavy body). It swims faster when tame (8 blocks a second, 6 when wild).
+When it is tame, a toast says how to steer it. Seated on its head, the rider no longer walks: **move steers** the worm in the direction pressed, relative to the view. A tame worm answers quickly (owner): it turns at 1.5 radians a second, so it reverses its course at full speed in about two seconds and goes anywhere in the desert at full speed (8 blocks a second). A wild worm keeps its slow, heavy turn (0.12 radians a second, 6 blocks a second).
 
-**Only inside the desert.** The worm is never steered, nor wanders, farther than 120 blocks from the basin's centre. Near the edge it loses the outward part of a heading and follows the rim, then leans inward; a toast says that the worm will not leave the deep sand.
+**Only inside the desert: its edge is an invisible wall** (owner). The limit is the desert's edge, 150 blocks from the basin's centre: the head is never steered farther than 142 blocks (the edge less the worm's half width), so the whole body stays on the deep sand. Steered outward, a tame worm runs up to the wall at full speed and slides along it; in the last 6 blocks (30 when wild) a heading loses its outward part and leans inward. A toast says that the worm will not leave the deep sand.
 
 ## The dismount
 
@@ -80,10 +94,13 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 | Leap | 2.6 s, 44 blocks forward, 18 blocks of arch |
 | Strike | one heart, once per leap, only to a body not riding it |
 | Back | 3 blocks over the sand; plates rise and fall 1.5 blocks |
-| Speed | 6 blocks a second wild, 8 tame; turns at 0.12 radians a second |
+| Speed | 6 blocks a second wild, 8 tame; turns at 0.12 radians a second wild, 1.5 tame |
 | Calm | 12 positive intentions on the head, from the head |
-| Steering limit | 120 blocks from the basin's centre |
-| Dive | after 40 s with no rider; 8 s before the next cracks |
+| Steering limit | the desert's edge (150 blocks from the centre) is a wall: the head within 142, the body within 150 |
+| Appearance | after 30 s in the desert (35 s the first time in a run), reset on leaving it; a loud tremor first |
+| Bite window | 25 to 45 s a surfacing, seeded; then it sinks |
+| Bite | one heart on each snap, one snap every 1.5 s slowing to 1.0 s by the window's end; push 9 across, 5 up |
+| Cobra crush | after 12 s up, once a surfacing, within 36 blocks; rear 1 s, aim 0.9 s (the marker tracks), strike 1.4 s (locked); 12 blocks across; three hearts, never lethal |
 | Death | the third explosion in the mouth, counted across the run: bombs while it is out of the sand, missiles only in the first 2.5 s of the dive |
 | Corpse | stays for the run; its back 2 blocks over the sand |
 | The knife's pedestal | 3 blocks in front of the dead head's face, on the sand |
