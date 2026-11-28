@@ -117,8 +117,8 @@ export class VoxelWorld implements VoxelSpace {
   }
 
   /** The terrain's chunks to mesh within `radius` blocks of (x, z), nearest first. */
-  outerChunksNear(x: number, z: number, radius: number): [number, number, number][] {
-    return this.terrain ? this.terrain.chunksNear(x, z, radius) : [];
+  outerChunksNear(x: number, z: number, radius: number, deep = false): [number, number, number][] {
+    return this.terrain ? this.terrain.chunksNear(x, z, radius, deep) : [];
   }
 
   outerVersion(): number {

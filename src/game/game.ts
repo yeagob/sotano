@@ -12,7 +12,7 @@ import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
-import { LAVA_FLOOR } from '../world/void';
+import { LAVA_FLOOR, LAVA_TOP, SHAFT_HALF, TRAP_DEPTH } from '../world/void';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
 import { enemyText, materialName, partText } from '../i18n/content';
@@ -187,6 +187,9 @@ const MAX_CUBES = IS_TOUCH ? 1000 : 2000;
 const DUNGEON_FOG = new THREE.Color(pal('fog.f1'));
 const VOID_FOG = new THREE.Color(pal('fog.warm'));
 const VOID_FAR = 90;
+/** The fog of a fall in open air (the Void's cavern, a dug shaft): far enough to reach the sea 150 blocks down, so the
+ *  sea shows from the top of the fall and clears as the body nears it. */
+const FALL_FAR = 170;
 /** The fog of each underground floor (its level's), blended to the sky near the surface. */
 const LEVEL_FOG = LEVELS.map(l => new THREE.Color(pal(l.fog)));
 const SKY = new THREE.Color(pal('sky.day'));
@@ -610,9 +613,11 @@ export class Game {
   private drownT = 0;
   /** lavaWalk (posttraumatic): the seconds the body has stood in lava since it last left it (see lavaWalkLeft). */
   private lavaSpent = 0;
-  /** The Outer Void's lava trap has opened: seconds left for the body to land in the lava, when its projections rise
-   *  beside it (OUTER-VOID.md, "The lava trap"). 0 when nothing is pending. */
+  /** A dig has opened the way down: seconds left for the body to land in the lava, when its projections rise beside it
+   *  (OUTER-VOID.md, "The lava trap"). 0 when nothing is pending. */
   private burningDue = 0;
+  /** The column of the stored dungeon's shaft cut by the last dig, or null (the fog and the sea's chunks follow it). */
+  private shaftCol: { x: number; z: number } | null = null;
   /** Elements the player's body was in last frame (for elementEnter / elementLeave). */
   private playerIn = new Set<ElementKey>();
   private playerMedium: PlayerMedium = { feet: null, head: null };
@@ -777,6 +782,7 @@ export class Game {
     });
     this.dw = createDungeonWorld(this.rng, this.dungeon);
     this.world = this.dw;
+    this.shaftCol = null;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
@@ -1961,14 +1967,37 @@ export class Game {
     this.keeper.recordFade(this.maxDepth);
   }
 
-  private voidTrap() {
-    const t = this.dw?.terrain, p = this.player, b = p.body;
-    if (!t || p.dead) return;
-    const fx0 = Math.floor(b.x), fy = Math.floor(b.y), fz0 = Math.floor(b.z);
-    if (t.trapped(b.x, b.y, b.z) && this.dw.solid(fx0, fy - 1, fz0)) {
-      for (const [x, y, z] of t.shaft(b.x, b.y, b.z)) this.world.set(x, y, z, AIR);
-      // the projections rise when the body lands in the lava, not here: the sea is about 150 blocks below (playerElements)
-      this.burningDue = BURNING_LANDING_S;
+  /** A dig of the block under the feet, at the crust's last block (TRAP_DEPTH blocks under the ground) or deeper, opens the
+   *  way down to the sea (OUTER-VOID.md, LEVELS §14). In the Void the crust's last block gives onto the cavern and the body
+   *  falls on its own; in the stored dungeon the 3 × 3 shaft is cut here. The projections rise when the body lands in the lava, not here: the sea is about 150 blocks below (playerElements). */
+  private digFall(x: number, y: number, z: number) {
+    const t = this.dw?.terrain, b = this.player.body;
+    if (!t || this.player.dead) return;
+    if (Math.floor(b.x) !== x || Math.floor(b.z) !== z || Math.floor(b.y) - 1 !== y) return;
+    // the crust is TRAP_DEPTH blocks thick: its last block (the tenth from the top, depth TRAP_DEPTH - 1) gives onto the way down
+    if (t.groundAt(x, z) - y < TRAP_DEPTH - 1) return;
+    if (this.world.inside(x, y, z)) {
+      // floors are carved one ahead of the player (carve), so a floor carved during the fall would build its rooms into
+      // the shaft: every floor is carved before the way is cut
+      for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) this.carve(k);
+      this.cutShaft(x, y, z);
+      this.shaftCol = { x, z };
+    }
+    this.burningDue = BURNING_LANDING_S;
+  }
+
+  /** The stored dungeon's way down: every block of the 3 × 3 column from the dug cell to the sea's surface, except the
+   *  unbreakable ones (chests, the alembic, the kitchen), and the doors in its square (a shot doorway stays open). */
+  private cutShaft(x: number, y: number, z: number) {
+    for (let dz = -SHAFT_HALF; dz <= SHAFT_HALF; dz++) for (let dx = -SHAFT_HALF; dx <= SHAFT_HALF; dx++) {
+      for (let yy = y; yy > SURFACE_Y + LAVA_TOP; yy--) {
+        const m = this.world.get(x + dx, yy, z + dz);
+        if (m === AIR || mat(m).tier === Infinity) continue;
+        this.world.set(x + dx, yy, z + dz, AIR);
+      }
+    }
+    for (const d of this.doors.list) {
+      if (d.x1 >= x - SHAFT_HALF && d.x0 <= x + SHAFT_HALF && d.z1 >= z - SHAFT_HALF && d.z0 <= z + SHAFT_HALF) this.doors.break(d);
     }
   }
 
@@ -2920,6 +2949,7 @@ export class Game {
     if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.break(Math.min(3, mat(id).tier));
     // dungeon only: no loot and no floor activation in the sky (SKY.md §2.5a)
     if (this.below) {
+      this.digFall(x, y, z);
       this.tunnels.dig(x, y, z);
       // what burns away leaves nothing, not even loot an item would add (no burning loot farms)
       if (kind !== 'fire') this.rollLoot(x, y, z, id, source);
@@ -5721,13 +5751,21 @@ export class Game {
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
     this.ascentBlocks?.pause(!(running && !this.hud.presenceOfferOpen && !this.paused));
-    if (this.below) { this.stream(); this.chunks.streamOuter(this.player.eye.x, this.player.eye.z, this.dw?.terrain?.voidAt(this.player.eye.x, this.player.eye.z) ? VOID_VIEW : OUTER_VIEW); } else this.sky!.stream(this.player.eye);
+    if (this.below) {
+      this.stream();
+      const eye = this.player.eye, t = this.dw?.terrain;
+      this.chunks.streamOuter(eye.x, eye.z, t?.voidAt(eye.x, eye.z) ? VOID_VIEW : OUTER_VIEW, !!t?.cavernAt(eye.x, eye.y, eye.z));
+    } else this.sky!.stream(this.player.eye);
     this.chunks.update();
     const p = this.player, e = p.eye;
     const below = this.below;
     const sky = !below || e.y > SURFACE_Y - 4;
     const inVoid = !!this.dw?.terrain?.voidAt(e.x, e.z);
-    this.chunks.setVisibleRange(e.y - (sky ? 60 : 22), e.y + (sky ? 120 : 22), sky || inVoid, inVoid ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : e.y - (sky ? 60 : 22));
+    // a fall in open air: the Void's cavern, or the stored shaft's column above the sea; the view reaches down to the sea
+    const sc = this.shaftCol;
+    const inShaft = below && !!sc && Math.abs(e.x - sc.x - 0.5) <= SHAFT_HALF + 0.5 && Math.abs(e.z - sc.z - 0.5) <= SHAFT_HALF + 0.5 && e.y < SURFACE_Y - TRAP_DEPTH;
+    const open = below && (inShaft || !!this.dw?.terrain?.cavernAt(e.x, e.y, e.z));
+    this.chunks.setVisibleRange(e.y - (sky ? 60 : 22), e.y + (sky ? 120 : 22), sky || inVoid || open, inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : e.y - (sky ? 60 : 22));
     this.stars.position.set(e.x, 0, e.z);
 
     // camera with a little walking bob and explosion shake
@@ -5759,6 +5797,7 @@ export class Game {
         fog.near = THREE.MathUtils.lerp(fog.near, 6, vm);
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
+      if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
       fog.color.copy(this.fogColor);
     } else { this.sky!.atmosphere(e, this.fogColor, fog, this.stars); this.ascentAtmosphere(fog); }
     easeMaster(dt);
@@ -5823,7 +5862,6 @@ export class Game {
       bump: speed => this.headBump(speed),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces } : { minJump: 1, air: skyAir ?? undefined });
-    if (below) this.voidTrap();
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) { this.dashTrail(dashFrom); this.dashStrike(dashFrom); }

@@ -1,18 +1,19 @@
-// The Outer Void's lava trap (OUTER-VOID.md, "The lava trap"): the trap opens an open pit, 25 blocks across, from the
-// feet down to the bottom of floor 9, where the lava sea begins. Nothing is built round the pit. Falling into the lava
-// hurts at the lava's normal rate and never kills at once, and the trap's projections rise where the body lands in the
-// lava, not ten blocks above it. As in chest-realm.test.ts, Game's methods run on a stand-in object that holds only what
-// they read.
+// The way down to the lava sea (OUTER-VOID.md, "The lava trap"; LEVELS §14). The sea lies under the whole underground, at the
+// walking level of floor 9: under the Void it lies at the bottom of a cavern under a crust TRAP_DEPTH thick, and in the
+// stored dungeon it is the rock under the floors. A dig through the crust's last block (or the dungeon's rock at the same
+// depth) opens the way down: the body falls to the sea. Falling into the lava hurts at the lava's normal rate and never
+// kills at once, and the projections rise where the body lands in the lava. As in chest-realm.test.ts, Game's methods run
+// on a stand-in object that holds only what they read.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
 import { ELEMENTS, EL_LAVA, elemKind } from '../src/content/elements';
 import { Player } from '../src/entities/player';
 import { RunRandom } from '../src/core/rng';
-import { floorY, LAST_FLOOR, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
+import { createDungeonWorld, floorY, LAST_FLOOR, planDungeon, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { EDGE_R, Mountains } from '../src/world/mountains';
 import { VoxelWorld } from '../src/world/world';
-import { BEDROCK, LAVA_FLOOR, LAVA_TOP, TRAP_DEPTH, TRAP_HALF } from '../src/world/void';
+import { BEDROCK, LAVA_FLOOR, LAVA_TOP, TRAP_DEPTH } from '../src/world/void';
 import type { Input } from '../src/input/input';
 import { BASE_STATS } from '../src/core/stats';
 
@@ -32,29 +33,155 @@ beforeAll(async () => {
 });
 
 type Internals = {
-  voidTrap(): void;
+  digFall(x: number, y: number, z: number): void;
+  cutShaft(x: number, y: number, z: number): void;
   playerElements(dt: number): void;
 };
 
 const LAVA = ELEMENTS[EL_LAVA]!;
+const SEA_TOP = SURFACE_Y + LAVA_TOP;
 
-describe('the lava trap', () => {
-  it('opening the trap does not kill the player in the lava; the pit is cut and the projections wait for the landing', () => {
-    const player = new Player();
-    player.spawnAt(4.5, 150.5, 4.5);
-    const set = vi.fn();
-    const g = Object.assign(Object.create(Game.prototype), {
-      player, world: { set },
-      dw: { terrain: { trapped: () => true, shaft: () => [[4, 150, 4]] }, solid: () => true, elemAt: () => 0 },
-      finishDeath: vi.fn(), spawnBurning: vi.fn(), burningDue: 0,
-    });
-    (g as unknown as Internals).voidTrap();
-    expect(g.finishDeath).not.toHaveBeenCalled();
-    expect(g.spawnBurning).not.toHaveBeenCalled();
-    expect(set).toHaveBeenCalledWith(4, 150, 4, AIR);
-    expect(g.burningDue).toBeGreaterThan(0);
+describe('the sea sits at the walking level of floor 9', () => {
+  it('its surface is floorY(LAST_FLOOR), seven layers deep on the bedrock at the bottom of the world', () => {
+    expect(SEA_TOP + 1).toBe(floorY(LAST_FLOOR));
+    expect(SURFACE_Y + LAVA_FLOOR).toBe(1);
+    expect(LAVA_TOP - LAVA_FLOOR).toBe(6);
+    expect(SURFACE_Y + BEDROCK).toBe(0);
+  });
+});
+
+// The Void: the sea reaches the horizon, and a cavern of open air lies over it under the crust.
+describe('the sea under the Void reaches the horizon', () => {
+  const m = new Mountains(new RunRandom(0xBEEF).fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, SURFACE_Y, WORLD_SIZE);
+  const CX = WORLD_SIZE.sx >> 1, CZ = WORLD_SIZE.sz >> 1;
+
+  it('lava at every depth of the sea, on far columns and on the initial zone\'s ring alike', () => {
+    const points: [number, number][] = [];
+    for (let k = 0; k < 24; k++) points.push([Math.round(CX + Math.cos(k * 0.41) * (EDGE_R + 40 + k * 130)), Math.round(CZ + Math.sin(k * 0.41) * (EDGE_R + 40 + k * 130))]);
+    points.push([CX + EDGE_R - 40, CZ], [CX, CZ - EDGE_R + 40]);
+    for (const [x, z] of points) {
+      expect(m.block(x, SURFACE_Y + BEDROCK, z)).toBe(MAT.bedrock);
+      for (let y = SURFACE_Y + LAVA_FLOOR; y <= SEA_TOP; y++) {
+        expect(m.block(x, y, z)).toBe(AIR);
+        expect(elemKind(m.elemAt(x, y, z))).toBe(EL_LAVA);
+      }
+      expect(m.block(x, SEA_TOP + 1, z)).toBe(AIR);
+    }
   });
 
+  it('the cavern over the sea is open air up to the crust, and the crust is TRAP_DEPTH thick', () => {
+    const [x, z] = [CX + EDGE_R + 200, CZ + 90];
+    const top = SURFACE_Y + m.height(x, z);
+    expect(m.cavernAt(x + 0.5, top - TRAP_DEPTH - 0.5, z + 0.5)).toBe(true);
+    expect(m.cavernAt(x + 0.5, top - TRAP_DEPTH + 1.5, z + 0.5)).toBe(false);
+    for (let y = SEA_TOP + 1; y < top - TRAP_DEPTH; y++) expect(m.block(x, y, z)).toBe(AIR);
+    for (let y = top - TRAP_DEPTH + 1; y <= top; y++) expect(m.block(x, y, z)).not.toBe(AIR);
+  });
+
+  it('the sea\'s chunks are meshed only for a viewer in the cavern, where their top faces show', () => {
+    const [x, z] = [CX + EDGE_R + 200, CZ + 90];
+    const shallow = m.chunksNear(x, z, 96);
+    const deep = m.chunksNear(x, z, 96, true);
+    expect(deep.length).toBeGreaterThan(shallow.length);
+    expect(shallow.every(([, cy]) => cy > 0)).toBe(true);
+    expect(deep.some(([cx, cy, cz]) => cy === 0 && cx === x >> 4 && cz === z >> 4)).toBe(true);
+  });
+});
+
+// The stored dungeon: the rock under the floors is the same sea, and a dug shaft reaches it.
+describe('the sea under the stored dungeon', () => {
+  const rr = new RunRandom(0xBEEF);
+  const w = createDungeonWorld(rr, planDungeon(rr));
+
+  it('replaces the rock from y 1 to 5 under the whole box, and leaves the bedrock', () => {
+    for (let z = 2; z < w.sz - 2; z += 7) for (let x = 2; x < w.sx - 2; x += 9) {
+      expect(w.get(x, 0, z)).toBe(MAT.bedrock);
+      for (let y = 1; y <= 5; y++) {
+        expect(w.get(x, y, z)).toBe(AIR);
+        expect(elemKind(w.elemAt(x, y, z))).toBe(EL_LAVA);
+      }
+    }
+  });
+});
+
+describe('a dig opens the way down', () => {
+  it('in the stored dungeon, the dug column is cut to the sea and the door frames and chests stay', () => {
+    const rr = new RunRandom(0xBEEF);
+    const w = createDungeonWorld(rr, planDungeon(rr));
+    const [x, z] = [60, 38];
+    const y0 = SURFACE_Y - (TRAP_DEPTH - 1);
+    for (let y = y0 - 2; y > SEA_TOP; y--) w.set(x, y, z, MAT.stone);
+    w.set(x + 1, y0 - 4, z, MAT.chest);
+    const g = Object.assign(Object.create(Game.prototype), {
+      player: Object.assign(new Player(), {}), world: w, dw: w, doors: { list: [], break: () => {} }, shaftCol: null, burningDue: 0,
+      carve: () => {},
+    });
+    g.player.spawnAt(x + 0.5, y0 + 1, z + 0.5);
+    (g as unknown as Internals).digFall(x, y0, z);
+    expect(g.shaftCol).toEqual({ x, z });
+    expect(g.burningDue).toBeGreaterThan(0);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let y = y0; y > SEA_TOP; y--) {
+      if (dx === 1 && dz === 0 && y === y0 - 4) expect(w.get(x + 1, y, z)).toBe(MAT.chest);
+      else expect(w.get(x + dx, y, z + dz), `cell ${dx},${dz},${y}`).toBe(AIR);
+    }
+    expect(elemKind(w.elemAt(x, SEA_TOP, z))).toBe(EL_LAVA);
+    // the body falls the shaft to the sea's surface (the rock is cut, so nothing stops it before the lava)
+    for (let y = y0 + 1; y <= SURFACE_Y; y++) w.set(x, y, z, AIR);
+    const p = g.player as Player;
+    p.spawnAt(x + 0.5, y0 + 1, z + 0.5);
+    const solid = (sx: number, sy: number, sz: number) => w.get(sx, sy, sz) !== AIR;
+    const input = { hit: () => false, held: () => false, move: { x: 0, y: 0 }, lookDX: 0, lookDY: 0, sensitivity: 0 } as unknown as Input;
+    const hooks = { jump: (v: number) => v, land: () => {}, bump: (v: number) => v };
+    const sea = SEA_TOP + 1.5;
+    let t = 0;
+    while (p.body.y > sea && t < 12) { p.update(1 / 60, input, { ...BASE_STATS }, solid, hooks); t += 1 / 60; }
+    expect(p.body.y).toBeLessThanOrEqual(sea);
+    expect(t).toBeLessThan(6);
+  }, 20000);
+
+  it('a dig above the crust\'s last block, or beside the feet, opens nothing', () => {
+    const rr = new RunRandom(0xBEEF);
+    const w = createDungeonWorld(rr, planDungeon(rr));
+    const [x, z] = [60, 38];
+    const y0 = SURFACE_Y - (TRAP_DEPTH - 1);
+    const g = Object.assign(Object.create(Game.prototype), {
+      player: new Player(), world: w, dw: w, doors: { list: [] }, shaftCol: null, burningDue: 0,
+    });
+    g.player.spawnAt(x + 0.5, y0 + 1, z + 0.5);
+    (g as unknown as Internals).digFall(x, y0 - 3, z);
+    (g as unknown as Internals).digFall(x + 1, y0, z);
+    expect(g.shaftCol).toBeNull();
+    expect(g.burningDue).toBe(0);
+  });
+
+  it('in the Void, the dug crust block sets the burning window and the body falls through the cavern to the sea in under six seconds', () => {
+    const m = new Mountains(new RunRandom(0xBEEF).fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, SURFACE_Y, WORLD_SIZE);
+    const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
+    w.terrain = m;
+    const x = Math.round((WORLD_SIZE.sx >> 1) + Math.cos(2.2) * (EDGE_R + 50)), z = Math.round((WORLD_SIZE.sz >> 1) + Math.sin(2.2) * (EDGE_R + 50));
+    const top = SURFACE_Y + m.height(x, z);
+    const dug = top - TRAP_DEPTH + 1;
+    // the player dug this column down to his feet himself, so the air over the dug block is his own
+    for (let y = dug; y <= top; y++) w.set(x, y, z, AIR);
+    const g = Object.assign(Object.create(Game.prototype), {
+      player: new Player(), world: w, dw: w, doors: { list: [] }, shaftCol: null, burningDue: 0,
+    });
+    g.player.spawnAt(x + 0.5, dug + 1, z + 0.5);
+    (g as unknown as Internals).digFall(x, dug, z);
+    expect(g.burningDue).toBeGreaterThan(0);
+    const p = g.player as Player;
+    const solid = (sx: number, sy: number, sz: number) => w.get(sx, sy, sz) !== AIR;
+    const input = { hit: () => false, held: () => false, move: { x: 0, y: 0 }, lookDX: 0, lookDY: 0, sensitivity: 0 } as unknown as Input;
+    const hooks = { jump: (v: number) => v, land: () => {}, bump: (v: number) => v };
+    const sea = SEA_TOP + 1.5;
+    let t = 0;
+    while (p.body.y > sea && t < 12) { p.update(1 / 60, input, { ...BASE_STATS }, solid, hooks); t += 1 / 60; }
+    expect(p.body.y).toBeLessThanOrEqual(sea);
+    expect(t).toBeLessThan(6);
+  }, 20000);
+});
+
+describe('the landing in the lava', () => {
   it('a body that lands in the lava damages it at the lava rate and raises the projections at the landing', () => {
     const player = new Player();
     player.spawnAt(4.5, 146.5, 4.5);
@@ -96,85 +223,4 @@ describe('the lava trap', () => {
     expect(spawnBurning).not.toHaveBeenCalled();
     expect(g.damageActor).not.toHaveBeenCalled();
   });
-});
-
-// The real terrain: a point far out in the Void, the same seed the Void's tests use.
-const CX = WORLD_SIZE.sx >> 1, CZ = WORLD_SIZE.sz >> 1;
-const make = () => new Mountains(new RunRandom(0xBEEF).fork('mountains'), CX, CZ, SURFACE_Y, WORLD_SIZE);
-const spot = (): { x: number; z: number } => ({ x: Math.round(CX + Math.cos(2.2) * (EDGE_R + 50)), z: Math.round(CZ + Math.sin(2.2) * (EDGE_R + 50)) });
-
-describe('the lava sea sits at the bottom of floor 9', () => {
-  it('its top layer is the bottom air layer of floor 9, eight layers deep on the bedrock at the bottom of the world', () => {
-    expect(SURFACE_Y + LAVA_TOP).toBe(floorY(LAST_FLOOR));
-    expect(LAVA_TOP - LAVA_FLOOR).toBe(7);
-    expect(SURFACE_Y + LAVA_FLOOR).toBe(1);
-    expect(SURFACE_Y + BEDROCK).toBe(0);
-  });
-
-  it('the sea is lava under the Void and bedrock below it, at floor 9 wherever the ground is', () => {
-    const m = make();
-    const { x, z } = spot();
-    expect(m.block(x, SURFACE_Y + BEDROCK, z)).toBe(MAT.bedrock);
-    for (let y = SURFACE_Y + LAVA_FLOOR; y <= SURFACE_Y + LAVA_TOP; y++) {
-      expect(m.block(x, y, z)).toBe(AIR);
-      expect(elemKind(m.elemAt(x, y, z))).toBe(EL_LAVA);
-    }
-    expect(m.block(x, SURFACE_Y + LAVA_TOP + 1, z)).not.toBe(AIR);
-  });
-});
-
-describe('the open pit', () => {
-  it('cuts a square of 25 by 25 from the feet down to the sea, and nothing outside that square', () => {
-    const m = make();
-    const { x, z } = spot();
-    const feet = SURFACE_Y + m.height(x, z) - TRAP_DEPTH;
-    const cells = m.shaft(x + 0.5, feet + 0.5, z + 0.5);
-    const depth = feet - (SURFACE_Y + LAVA_TOP + 1) + 1;
-    expect(cells.length).toBe((2 * TRAP_HALF + 1) ** 2 * depth);
-    for (const [cx, cy, cz] of cells) {
-      expect(Math.abs(cx - x)).toBeLessThanOrEqual(TRAP_HALF);
-      expect(Math.abs(cz - z)).toBeLessThanOrEqual(TRAP_HALF);
-      expect(cy).toBeGreaterThan(SURFACE_Y + LAVA_TOP);
-      expect(cy).toBeLessThanOrEqual(feet);
-    }
-  });
-
-  it('builds nothing: the ground outside the pit keeps its formula, and the pit ends on the lava', () => {
-    const m = make();
-    const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
-    w.terrain = m;
-    const { x, z } = spot();
-    const feet = SURFACE_Y + m.height(x, z) - TRAP_DEPTH;
-    for (const [cx, cy, cz] of m.shaft(x + 0.5, feet + 0.5, z + 0.5)) w.set(cx, cy, cz, AIR);
-    for (let y = feet; y > SURFACE_Y + LAVA_TOP; y--) {
-      expect(w.get(x, y, z)).toBe(AIR);
-      expect(w.get(x - TRAP_HALF, y, z + TRAP_HALF)).toBe(AIR);
-    }
-    expect(elemKind(w.elemAt(x, SURFACE_Y + LAVA_TOP, z))).toBe(EL_LAVA);
-    for (let y = feet; y > SURFACE_Y + LAVA_TOP; y--) {
-      for (const dx of [TRAP_HALF + 1, -TRAP_HALF - 1]) expect(w.get(x + dx, y, z)).toBe(m.base(x + dx, y, z));
-    }
-  });
-
-  it('a body dropped from the trap reaches the sea in under six seconds, the window the landing waits in', () => {
-    const m = make();
-    const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
-    w.terrain = m;
-    const { x, z } = spot();
-    const top = SURFACE_Y + m.height(x, z), feet = top - TRAP_DEPTH;
-    // the player dug this column down to his feet himself, so the air over him is his own shaft
-    for (let y = feet + 1; y <= top; y++) w.set(x, y, z, AIR);
-    for (const [cx, cy, cz] of m.shaft(x + 0.5, feet + 0.5, z + 0.5)) w.set(cx, cy, cz, AIR);
-    const solid = (sx: number, sy: number, sz: number) => w.get(sx, sy, sz) !== AIR;
-    const p = new Player();
-    p.spawnAt(x + 0.5, feet, z + 0.5);
-    const pressed = new Set<string>();
-    const input = { hit: (a: string) => pressed.has(a), held: (a: string) => pressed.has(a), move: { x: 0, y: 0 }, lookDX: 0, lookDY: 0, sensitivity: 0 } as unknown as Input;
-    const hooks = { jump: (v: number) => v, land: () => {}, bump: (v: number) => v };
-    const sea = SURFACE_Y + LAVA_TOP + 1.5;
-    let t = 0;
-    while (p.body.y > sea && t < 12) { p.update(1 / 60, input, { ...BASE_STATS }, solid, hooks); t += 1 / 60; }
-    expect(p.body.y).toBeLessThanOrEqual(sea);
-    expect(t).toBeLessThan(6);
-  }, 20000);
 });

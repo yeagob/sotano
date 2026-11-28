@@ -28,7 +28,7 @@ import { TREE_ZONES } from './tree';
 import { CHUNK } from './world';
 import {
   BEDROCK, LAVA_FLOOR, LAVA_TOP, RELIEF_LOW, ROOT_BUSH, ROOT_CHANCE, ROOT_NONE, SEA,
-  TRAP_DEPTH, TRAP_HALF, TREE_REACH, canopyAt, groundHeight, groundRelief, reliefRamp, rootOf, rootRoll, trunkOf,
+  TRAP_DEPTH, TREE_REACH, canopyAt, groundHeight, groundRelief, reliefRamp, rootOf, rootRoll, trunkOf,
 } from './void';
 import { BIOME, BIOME_R, Biomes, ICE_CRUST, PEAK_HIGH, SAND_DEPTH, SPIRE_CHANCE, type Structure } from './biomes';
 
@@ -89,7 +89,7 @@ export interface Ridge {
 }
 
 /** A chunk column's ground: heights with a one-column border, the top block of each inner column. */
-interface Column { heights: Int16Array; tops: Uint8Array; voids: Uint8Array; lo: number; hi: number; vlo: number; vhi: number }
+interface Column { heights: Int16Array; tops: Uint8Array; voids: Uint8Array; lo: number; hi: number; vlo: number; vhi: number; ulo: number }
 
 interface RootInfo { top: number; kind: number; trunk: number; spire: boolean }
 
@@ -216,12 +216,14 @@ export class Mountains {
     if (c) { this.columns.delete(key); this.columns.set(key, c); return c; }
     const heights = new Int16Array(W * W), tops = new Uint8Array(CHUNK * CHUNK), voids = new Uint8Array(CHUNK * CHUNK);
     const x0 = ccx * CHUNK - 1, z0 = ccz * CHUNK - 1;
-    let lo = Infinity, hi = -Infinity, vlo = Infinity, vhi = -Infinity;
+    let lo = Infinity, hi = -Infinity, vlo = Infinity, vhi = -Infinity, ulo = Infinity;
     for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
       const x = x0 + i, z = z0 + j, h = this.heightOf(x, z), v = this.voidAt(x, z);
       heights[i + W * j] = h;
-      lo = Math.min(lo, v ? this.surfaceY + BEDROCK : this.surfaceY - DEPTH - 1);
+      lo = Math.min(lo, this.surfaceY + BEDROCK);
       vlo = Math.min(vlo, v ? this.surfaceY + h - 1 : this.surfaceY - DEPTH - 1);
+      // the crust's underside: its faces show only from the cavern (chunksNear, deep), the sea's are met separately
+      ulo = Math.min(ulo, v ? this.surfaceY + h - TRAP_DEPTH - 1 : this.surfaceY - DEPTH - 1);
       hi = Math.max(hi, this.surfaceY + h + 1 + (v ? CROWN : 0), this.surfaceY + SEA);
       vhi = Math.max(vhi, this.surfaceY + h + 1, this.surfaceY + SEA);
     }
@@ -236,7 +238,7 @@ export class Mountains {
       tops[k] = v ? this.biomes.top(kind, x, z, h, steep <= 1) : h <= GRASS_LINE && steep <= 1 ? MAT.grass : MAT.stone;
       if (v && (tops[k] === MAT.grass || kind === BIOME.ice)) vhi = Math.max(vhi, this.surfaceY + h + CROWN + TREE_REACH);
     }
-    c = { heights, tops, voids, lo, hi, vlo, vhi };
+    c = { heights, tops, voids, lo, hi, vlo, vhi, ulo };
     this.columns.set(key, c);
     if (this.columns.size > COLUMN_CAP) this.columns.delete(this.columns.keys().next().value as number);
     return c;
@@ -288,10 +290,12 @@ export class Mountains {
 
   private cell(col: Column, lx: number, lz: number, y: number): number {
     const i = lx + CHUNK * lz, h = col.heights[(lx + 1) + W * (lz + 1)], top = this.surfaceY + h, d = y - this.surfaceY;
+    // the sea and the bottom of the world are the same under every column: the dungeon's, the initial zone's and the Void's
+    if (d === BEDROCK) return MAT.bedrock;
+    if (d >= LAVA_FLOOR && d <= LAVA_TOP) return LAVA_CELL;
     if (col.voids[i]) {
-      if (d === BEDROCK) return MAT.bedrock;
-      if (d >= LAVA_FLOOR && d <= LAVA_TOP) return LAVA_CELL;
-      if (y <= top) return d > LAVA_TOP ? soil(y, top, col.tops[i]) : AIR;
+      // the Void's ground is a crust TRAP_DEPTH thick over a cavern of open air that lies on the sea
+      if (y <= top) return y > top - TRAP_DEPTH ? soil(y, top, col.tops[i]) : AIR;
       if (d > SEA) return AIR;
       return col.voids[i] === FROZEN && d > SEA - ICE_CRUST ? MAT.ice : WATER_CELL;
     }
@@ -406,18 +410,14 @@ export class Mountains {
     return this.voidAt(x, z) && y - this.surfaceY > LAVA_TOP;
   }
 
-  trapped(x: number, y: number, z: number): boolean {
-    const fx = Math.floor(x), fz = Math.floor(z);
-    return this.voidAt(fx, fz) && Math.floor(y) <= this.surfaceY + this.height(fx, fz) - TRAP_DEPTH;
+  /** The ground's top over a column: the grass of the initial zone, or the Void's own relief. */
+  groundAt(x: number, z: number): number {
+    return this.surfaceY + (this.voidAt(x, z) ? this.height(x, z) : 0);
   }
 
-  /** The open pit of the lava trap: every breakable cell of the square TRAP_HALF either side of the feet, from the
-   *  feet down to the bottom of floor 9 (the lava's top stays). Nothing is built round it: its sides are the soil the cut leaves. */
-  shaft(x: number, y: number, z: number): [number, number, number][] {
-    const cx = Math.floor(x), cz = Math.floor(z), top = Math.floor(y), out: [number, number, number][] = [];
-    for (let dz = -TRAP_HALF; dz <= TRAP_HALF; dz++) for (let dx = -TRAP_HALF; dx <= TRAP_HALF; dx++)
-      for (let yy = top; yy > this.surfaceY + LAVA_TOP; yy--) if (this.breakable(cx + dx, yy, cz + dz)) out.push([cx + dx, yy, cz + dz]);
-    return out;
+  /** Whether a point lies in the Void's cavern: under the crust, above the sea. The air there is open to the horizon. */
+  cavernAt(x: number, y: number, z: number): boolean {
+    return this.voidAt(Math.floor(x), Math.floor(z)) && y > this.surfaceY + LAVA_TOP + 1 && y < this.groundAt(Math.floor(x), Math.floor(z)) - TRAP_DEPTH;
   }
 
   /** Records an exception (WORLD-STORAGE §5.1): a cell set back to its formula keeps none, unless it
@@ -455,8 +455,9 @@ export class Mountains {
   }
 
   /** The chunks outside the array within `radius` blocks of (x, z) whose cells or one-cell border
-   *  cross the ground's top: the chunks to mesh round the viewer, nearest first. */
-  chunksNear(x: number, z: number, radius: number): [number, number, number][] {
+   *  cross the ground's top: the chunks to mesh round the viewer, nearest first. `deep`: the viewer is in the cavern,
+   *  where the sea's top faces show, so the sea's chunk of each column is meshed too. */
+  chunksNear(x: number, z: number, radius: number, deep = false): [number, number, number][] {
     const out: [number, number, number, number][] = [];
     const rc = Math.ceil(radius / CHUNK), pcx = Math.floor(x / CHUNK), pcz = Math.floor(z / CHUNK);
     for (let cz = pcz - rc; cz <= pcz + rc; cz++) for (let cx = pcx - rc; cx <= pcx + rc; cx++) {
@@ -464,12 +465,14 @@ export class Mountains {
       const d = Math.hypot(cx * CHUNK + 8 - x, cz * CHUNK + 8 - z);
       if (d > radius + CHUNK) continue;
       const col = this.column(cx, cz);
-      let lo = Math.floor(col.vlo / CHUNK);
+      let lo = Math.floor((deep ? col.ulo : col.vlo) / CHUNK);
       for (const [di, dj] of AROUND) {
         const e = this.editLow.get(colKey(cx + di, cz + dj));
         if (e !== undefined) lo = Math.min(lo, e - 1);
       }
       for (let cy = lo; cy <= Math.floor(col.vhi / CHUNK); cy++) out.push([cx, cy, cz, d]);
+      // the sea's chunk: its top faces stand under the cavern, far below the faces above
+      if (deep && lo > 0) out.push([cx, 0, cz, d]);
     }
     out.sort((a, b) => a[3] - b[3]);
     return out.map(([a, b, c]) => [a, b, c]);
