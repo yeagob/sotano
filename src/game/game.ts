@@ -12,7 +12,7 @@ import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
-import { LAVA_FLOOR, LAVA_TOP } from '../world/void';
+import { LAVA_FLOOR, LAVA_TOP, SHAFT_HALF, TRAP_DEPTH } from '../world/void';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
 import { enemyText, materialName, partText } from '../i18n/content';
@@ -190,6 +190,9 @@ const MAX_CUBES = IS_TOUCH ? 1000 : 2000;
 const DUNGEON_FOG = new THREE.Color(pal('fog.f1'));
 const VOID_FOG = new THREE.Color(pal('fog.warm'));
 const VOID_FAR = 90;
+/** The fog of a fall in open air (the Void's cavern, a dug shaft): far enough to reach the sea 150 blocks down, so the
+ *  sea shows from the top of the fall and clears as the body nears it. */
+const FALL_FAR = 170;
 /** The fog of each underground floor (its level's), blended to the sky near the surface. */
 const LEVEL_FOG = LEVELS.map(l => new THREE.Color(pal(l.fog)));
 const SKY = new THREE.Color(pal('sky.day'));
@@ -256,6 +259,8 @@ const ELEMENT_SFX_PER_FRAME = 2;
 const ELEMENT_HIT_GAP = 0.5;
 /** Seconds between drowning hits once breath runs out. */
 const DROWN_GAP = 1.5;
+/** Seconds the body has to land in the lava after the Outer Void's trap opens; its projections rise then (OUTER-VOID.md). */
+const BURNING_LANDING_S = 6;
 /** Breath refills this many times faster than it drains. */
 const BREATH_REFILL = 4;
 
@@ -615,6 +620,14 @@ export class Game {
   private drownT = 0;
   /** lavaWalk (posttraumatic): the seconds the body has stood in lava since it last left it (see lavaWalkLeft). */
   private lavaSpent = 0;
+  /** A dig has opened the way down: seconds left for the body to land in the lava, when its projections rise beside it
+   *  (OUTER-VOID.md, "The lava trap"). 0 when nothing is pending. */
+  private burningDue = 0;
+  /** A body falling down a dug way (digFall) that has not landed yet. The fall counts every floor it passes, one by one,
+   *  and it pays no tolls and enters no boss room: the floors' holes and fights are not part of it (OUTER-VOID.md). */
+  private falling = false;
+  /** The column of the stored dungeon's shaft cut by the last dig, or null (the fog and the sea's chunks follow it). */
+  private shaftCol: { x: number; z: number } | null = null;
   /** Elements the player's body was in last frame (for elementEnter / elementLeave). */
   private playerIn = new Set<ElementKey>();
   private playerMedium: PlayerMedium = { feet: null, head: null };
@@ -779,6 +792,7 @@ export class Game {
     });
     this.dw = createDungeonWorld(this.rng, this.dungeon);
     this.world = this.dw;
+    this.shaftCol = null;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
@@ -800,7 +814,7 @@ export class Game {
     this.input.modal = false;
     setMasterTarget(0.35);
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
-    this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0;
+    this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
     this.debris = this.newDebris();
     this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
@@ -836,7 +850,7 @@ export class Game {
     this.stats.removeSource('toll');
     this.syncWeapon();
     const p = this.player;
-    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0;
+    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
     this.spheres.reset();
@@ -1964,25 +1978,50 @@ export class Game {
     this.keeper.recordFade(this.maxDepth);
   }
 
-  private voidTrap() {
-    const t = this.dw?.terrain, p = this.player, b = p.body;
-    if (!t || p.dead) return;
-    const fx0 = Math.floor(b.x), fy = Math.floor(b.y), fz0 = Math.floor(b.z);
-    if (t.trapped(b.x, b.y, b.z) && this.dw.solid(fx0, fy - 1, fz0)) {
-      for (const [x, y, z] of t.shaft(b.x, b.y, b.z)) this.world.set(x, y, z, AIR);
-      this.spawnBurning(b.x, b.z);
+  /** A dig of the block under the feet, at the crust's last block (TRAP_DEPTH blocks under the ground) or deeper, opens the
+   *  way down to the sea (OUTER-VOID.md, LEVELS §14). In the Void the crust's last block gives onto the cavern and the body
+   *  falls on its own; in the stored dungeon the 3 × 3 shaft is cut here. The projections rise when the body lands in the lava, not here: the sea is about 150 blocks below (playerElements). */
+  private digFall(x: number, y: number, z: number) {
+    const t = this.dw?.terrain, b = this.player.body;
+    if (!t || this.player.dead) return;
+    if (Math.floor(b.x) !== x || Math.floor(b.z) !== z || Math.floor(b.y) - 1 !== y) return;
+    // the crust is TRAP_DEPTH blocks thick: its last block (the tenth from the top, depth TRAP_DEPTH - 1) gives onto the way down
+    if (t.groundAt(x, z) - y < TRAP_DEPTH - 1) return;
+    if (this.world.inside(x, y, z)) {
+      // floors are carved one ahead of the player (carve), so a floor carved during the fall would build its rooms into
+      // the shaft: every floor is carved before the way is cut
+      for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) this.carve(k);
+      this.cutShaft(x, y, z);
+      this.shaftCol = { x, z };
     }
-    if (t.voidAt(b.x, b.z) && elemDef(this.dw.elemAt(fx0, fy, fz0))?.key === 'lava') this.finishDeath('lava', 'world');
+    this.falling = true;
+    this.burningDue = BURNING_LANDING_S;
   }
 
-  private spawnBurning(x: number, z: number) {
+  /** The stored dungeon's way down: every block of the 3 × 3 column from the dug cell to the sea's surface, except the
+   *  unbreakable ones (chests, the alembic, the kitchen), and the doors in its square (a shot doorway stays open). */
+  private cutShaft(x: number, y: number, z: number) {
+    for (let dz = -SHAFT_HALF; dz <= SHAFT_HALF; dz++) for (let dx = -SHAFT_HALF; dx <= SHAFT_HALF; dx++) {
+      for (let yy = y; yy > SURFACE_Y + LAVA_TOP; yy--) {
+        const m = this.world.get(x + dx, yy, z + dz);
+        if (m === AIR || mat(m).tier === Infinity) continue;
+        this.world.set(x + dx, yy, z + dz, AIR);
+      }
+    }
+    for (const d of this.doors.list) {
+      if (d.x1 >= x - SHAFT_HALF && d.x0 <= x + SHAFT_HALF && d.z1 >= z - SHAFT_HALF && d.z0 <= z + SHAFT_HALF) this.doors.break(d);
+    }
+  }
+
+  /** The trap's projections: five, neutral, round the body where it lands in the lava, so they burn beside it. */
+  private spawnBurning(x: number, y: number, z: number) {
     const r = this.rooms.get(this.floors.get(this.depth)?.rooms[0]?.id ?? -1);
     if (!r) return;
     for (let k = 0; k < 5; k++) {
       const def = ENEMIES[Math.floor(fx.range(0, ENEMIES.length))];
       const seq = this.spawnSeq.get(r.id) ?? 0;
       this.spawnSeq.set(r.id, seq + 1);
-      const e = this.spawnEnemy(def.id, r, seq, x + fx.range(-3, 3), SURFACE_Y + LAVA_TOP + 1.5, z + fx.range(-3, 3));
+      const e = this.spawnEnemy(def.id, r, seq, x + fx.range(-2, 2), y + 0.4, z + fx.range(-2, 2));
       if (e) { e.spawning = 0; this.setFaction(e, 'neutral', 'void'); }
     }
   }
@@ -2922,6 +2961,7 @@ export class Game {
     if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.break(Math.min(3, mat(id).tier));
     // dungeon only: no loot and no floor activation in the sky (SKY.md §2.5a)
     if (this.below) {
+      this.digFall(x, y, z);
       this.tunnels.dig(x, y, z);
       // what burns away leaves nothing, not even loot an item would add (no burning loot farms)
       if (kind !== 'fire') this.rollLoot(x, y, z, id, source);
@@ -3692,6 +3732,11 @@ export class Game {
     const feet = walk && m.feet?.key === 'lava' ? { ...m.feet, wade: 1 } : m.feet;
     const onLava = [m.feet, m.mid, m.head].some(d => d?.key === 'lava') || this.elementAt(b.x, b.y - 0.05, b.z)?.key === 'lava';
     this.lavaSpent = onLava && this.stats.get('lavaWalk') > 0 ? this.lavaSpent + dt : 0;
+    // the trap's projections rise where the body lands in the lava; the window runs out if it never does
+    if (this.burningDue > 0) {
+      if (onLava) { this.burningDue = 0; this.elementFx('catch', b.x, b.y, b.z); this.spawnBurning(b.x, b.y, b.z); }
+      else this.burningDue = Math.max(0, this.burningDue - dt);
+    }
     const slowWater = feet?.key === 'water' && (this.inSky || this.tempWater.near(this.world, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)));
     this.playerMedium = { ...m, feet: slowWater && feet ? { ...feet, wade: WATER_PACE } : feet, slippery: !!mat(this.world.get(Math.floor(b.x), Math.floor(b.y - 0.05), Math.floor(b.z))).slippery };
     this.actorEnterLeave(p.id, 'player', 'player', this.playerIn, m);
@@ -5455,6 +5500,9 @@ export class Game {
     const b = this.player.body;
     const band = depthOf(b.y);
     this.depth = band;
+    // the fall ends at the sea's surface, the walking level of floor 9: below it no floor is left to count (OUTER-VOID.md).
+    // A swimmer sinks at 1.5 blocks a second, so the landing hook (a fall over 2) never fires in the sea.
+    if (this.falling && b.y <= floorY(LAST_FLOOR)) this.falling = false;
     // the way up: the first step from the Roots' band into the surface band, where the giant tree begins (ACHIEVEMENTS §1)
     const raw = bandOf(b.y);
     if (raw === SURFACE && this.rawBand === FIRST_FLOOR) this.bus.emit('surfaceEnter', { from: FIRST_FLOOR });
@@ -5464,19 +5512,8 @@ export class Game {
       const story = TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key;
       if (story !== this.treeStoryNow) { this.treeStoryNow = story; this.bus.emit('treeStory', { story }); this.reachCrown(story); }
     }
-    if (band > this.maxDepth) {
-      this.maxDepth = band;
-      this.activate(band);
-      this.carve(band + 1);
-      this.bus.clearDeferred();
-      this.potionsEnded(this.potions.endFloor());
-      // a band with no floor plan (the sandbox's rock under its one room) arrives where the feet are
-      const entered = this.floors.get(band);
-      this.bus.emit('floorEnter', { depth: band, arrival: entered ? arrivalOf(entered.spawn) : { x: b.x, y: b.y, z: b.z } });
-      this.dismissAllies(band);
-      if (entered) this.hud.setFloor(entered, band);
-      this.hud.toast('toast.floor', { n: band });
-    }
+    // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
+    for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
     const r = this.roomAt(b.x, b.y + 0.1, b.z);
     if (r && r.id !== this.room) {
       // allies come through the door with the player, inside one floor only (issue #327)
@@ -5491,12 +5528,29 @@ export class Game {
       const turn = this.roots?.enterRoom(r.floor === FIRST_FLOOR ? r : undefined);
       if (turn && turn.from < FIRST_BOOK_PAGE) this.bus.emit('bookBack', turn);
       this.hud.setRoom(this.floors.get(r.floor)!, r.id, this.visited, this.clearedRooms());
-      if (r.type === 'boss' && !this.bossRooms.has(r.floor)) {
+      // the fall enters no boss room and pays no toll: the floors' fights and holes wait for the landing (OUTER-VOID.md)
+      if (r.type === 'boss' && !this.bossRooms.has(r.floor) && !this.falling) {
         this.activate(r.floor + 1);
         this.enterBossRoom(r);
       }
     }
-    for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+    if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+  }
+
+  /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the
+   *  arrival of its floorEnter (the waymark's checkpoint), the HUD's floor name and its toast. `at` is the body, used where
+   *  a band has no floor plan (the sandbox's rock under its one room). */
+  private enterFloor(k: number, at: { x: number; y: number; z: number }) {
+    this.maxDepth = k;
+    this.activate(k);
+    this.carve(k + 1);
+    this.bus.clearDeferred();
+    this.potionsEnded(this.potions.endFloor());
+    const entered = this.floors.get(k);
+    this.bus.emit('floorEnter', { depth: k, arrival: entered ? arrivalOf(entered.spawn) : { x: at.x, y: at.y, z: at.z } });
+    this.dismissAllies(k);
+    if (entered) this.hud.setFloor(entered, k);
+    this.hud.toast('toast.floor', { n: k });
   }
 
   private enterBossRoom(r: RoomInfo) {
@@ -5762,13 +5816,21 @@ export class Game {
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
     this.ascentBlocks?.pause(!(running && !this.hud.presenceOfferOpen && !this.paused));
-    if (this.below) { this.stream(); this.chunks.streamOuter(this.player.eye.x, this.player.eye.z, this.dw?.terrain?.voidAt(this.player.eye.x, this.player.eye.z) ? VOID_VIEW : OUTER_VIEW); } else this.sky!.stream(this.player.eye);
+    if (this.below) {
+      this.stream();
+      const eye = this.player.eye, t = this.dw?.terrain;
+      this.chunks.streamOuter(eye.x, eye.z, t?.voidAt(eye.x, eye.z) ? VOID_VIEW : OUTER_VIEW, !!t?.cavernAt(eye.x, eye.y, eye.z));
+    } else this.sky!.stream(this.player.eye);
     this.chunks.update();
     const p = this.player, e = p.eye;
     const below = this.below;
     const sky = !below || e.y > SURFACE_Y - 4;
     const inVoid = !!this.dw?.terrain?.voidAt(e.x, e.z);
-    this.chunks.setVisibleRange(e.y - (sky ? 60 : 22), e.y + (sky ? 120 : 22), sky || inVoid, inVoid ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : e.y - (sky ? 60 : 22));
+    // a fall in open air: the Void's cavern, or the stored shaft's column above the sea; the view reaches down to the sea
+    const sc = this.shaftCol;
+    const inShaft = below && !!sc && Math.abs(e.x - sc.x - 0.5) <= SHAFT_HALF + 0.5 && Math.abs(e.z - sc.z - 0.5) <= SHAFT_HALF + 0.5 && e.y < SURFACE_Y - TRAP_DEPTH;
+    const open = below && (inShaft || !!this.dw?.terrain?.cavernAt(e.x, e.y, e.z));
+    this.chunks.setVisibleRange(e.y - (sky ? 60 : 22), e.y + (sky ? 120 : 22), sky || inVoid || open, inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : e.y - (sky ? 60 : 22));
     this.stars.position.set(e.x, 0, e.z);
 
     // camera with a little walking bob and explosion shake
@@ -5800,6 +5862,7 @@ export class Game {
         fog.near = THREE.MathUtils.lerp(fog.near, 6, vm);
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
+      if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
       fog.color.copy(this.fogColor);
     } else { this.sky!.atmosphere(e, this.fogColor, fog, this.stars); this.ascentAtmosphere(fog); }
     easeMaster(dt);
@@ -5857,6 +5920,8 @@ export class Game {
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: v => { const ev = this.bus.emit('jump', { velocity: v }); return ev.cancelled ? null : ev.velocity; },
       land: (fall, x, y, z) => {
+        // a way down ends where the body lands on a block; in the sea it ends at the surface (trackPlace)
+        this.falling = false;
         // falls never hurt in the sky, and the dungeon's floor bands do not apply there (SKY.md §2.5a)
         const cause = !below ? 'sky' : bandOf(b.y) !== this.groundBand ? 'descent' : 'fall';
         this.bus.emit('land', { fallSpeed: fall, cause, x, y, z });
@@ -5864,7 +5929,6 @@ export class Game {
       bump: speed => this.headBump(speed),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces } : { minJump: 1, air: skyAir ?? undefined });
-    if (below) this.voidTrap();
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) { this.dashTrail(dashFrom); this.dashStrike(dashFrom); }

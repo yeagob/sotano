@@ -89,7 +89,7 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(water).toBeGreaterThan(0);
   });
 
-  it('the lava sea lies under the ground, sealed by soil above and bedrock below', () => {
+  it('the lava sea lies at the bottom of a cavern under the Void, with bedrock below and a crust over the cavern', () => {
     const m = make(0xBEEF);
     let lava = 0;
     for (let z = CZ - 30; z <= CZ + 30; z++) for (let x = CX + EDGE_R + 4; x <= CX + EDGE_R + 64; x++) {
@@ -99,7 +99,10 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
         expect(elemKind(m.elemAt(x, y, z))).toBe(EL_LAVA);
         lava++;
       }
-      expect(m.block(x, SURFACE_Y + LAVA_TOP + 1, z)).not.toBe(AIR);
+      const top = SURFACE_Y + m.height(x, z);
+      expect(m.block(x, SURFACE_Y + LAVA_TOP + 1, z)).toBe(AIR);
+      expect(m.block(x, top - TRAP_DEPTH, z)).toBe(AIR);
+      expect(m.block(x, top - TRAP_DEPTH + 1, z)).not.toBe(AIR);
     }
     expect(lava).toBeGreaterThan(0);
   });
@@ -150,21 +153,19 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(w.damaged.has(w.damageKey(x, y, z))).toBe(false);
   });
 
-  it('the trap opens when the feet are ten blocks under the local ground, and the shaft reaches the lava', () => {
+  it('the crust is TRAP_DEPTH thick over the cavern: a dug crust block gives onto open air down to the sea', () => {
     const m = make(0xBEEF);
     const [x, z] = at(2.2, EDGE_R + 50);
     const top = SURFACE_Y + m.height(x, z);
-    expect(m.trapped(x + 0.5, top - TRAP_DEPTH + 0.5, z + 0.5)).toBe(true);
-    expect(m.trapped(x + 0.5, top - TRAP_DEPTH + 1.5, z + 0.5)).toBe(false);
+    expect(m.groundAt(x, z)).toBe(top);
+    expect(m.cavernAt(x + 0.5, top - TRAP_DEPTH - 0.5, z + 0.5)).toBe(true);
+    expect(m.cavernAt(x + 0.5, top - TRAP_DEPTH + 0.5, z + 0.5)).toBe(false);
     const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
     w.terrain = m;
-    const cells = m.shaft(x + 0.5, top - TRAP_DEPTH + 0.5, z + 0.5);
-    expect(cells.length).toBeGreaterThan(0);
-    expect(cells.every(([cx, cy, cz]) => m.breakable(cx, cy, cz))).toBe(true);
-    expect(cells.some(([cx, cy, cz]) => cx === x && cz === z && cy === top - TRAP_DEPTH)).toBe(true);
-    for (const [cx, cy, cz] of cells) w.set(cx, cy, cz, AIR);
-    const fall = top - TRAP_DEPTH;
-    for (let y = fall; y > SURFACE_Y + LAVA_TOP; y--) expect(w.get(x, y, z)).toBe(AIR);
+    for (let y = top - TRAP_DEPTH + 1; y <= top; y++) expect(w.get(x, y, z)).not.toBe(AIR);
+    w.set(x, top - TRAP_DEPTH + 1, z, AIR);
+    expect(w.get(x, top - TRAP_DEPTH + 1, z)).toBe(AIR);
+    for (let y = top - TRAP_DEPTH; y > SURFACE_Y + LAVA_TOP; y--) expect(w.get(x, y, z)).toBe(AIR);
     expect(elemKind(w.elemAt(x, SURFACE_Y + LAVA_TOP, z))).toBe(EL_LAVA);
   });
 

@@ -35,7 +35,7 @@ export interface VoxelSpace {
    *  surface and mountains): it is streamed round the viewer, never by the rows of levels. */
   outerChunk?(cx: number, cz: number): boolean;
   /** The formula ground's chunks to mesh within `radius` blocks of (x, z), nearest first. */
-  outerChunksNear?(x: number, z: number, radius: number): [number, number, number][];
+  outerChunksNear?(x: number, z: number, radius: number, deep?: boolean): [number, number, number][];
   outerVersion?(): number;
   /** True when a chunk is all air with no element (the sky is mostly air). */
   emptyChunk?(cx: number, cy: number, cz: number): boolean;
