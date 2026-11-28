@@ -49,6 +49,7 @@ import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP } from './settings';
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
+import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
 
@@ -218,6 +219,9 @@ export class Hud {
   private mapFollow = false;
   private mapView: MapView | null = null;
   private mapDrawn = '';
+  /** Whether the map may show (setMinimap); the round map's painted base, by its id (drawRound). */
+  private mapOn = true;
+  private roundBase: { id: string; canvas: HTMLCanvasElement } | null = null;
   /** The tunnel layer of the floor on the map, refreshed at most every TUNNEL_REFRESH_S while digging. */
   private mapTunnels: [number, number][] = [];
   private tunnelStamp = -1;
@@ -624,8 +628,9 @@ export class Hud {
     if (this.depthEl.textContent !== text) this.depthEl.textContent = text;
   }
 
-  /** The minimap maps rooms, so it is hidden in the sky. */
+  /** Whether the map shows at all; where it shows, `Game.roundMap` says which map (the grid, a round map, or none). */
   setMinimap(on: boolean) {
+    this.mapOn = on;
     this.map.style.display = on ? '' : 'none';
   }
 
@@ -658,7 +663,13 @@ export class Hud {
    */
   private updateMap(g: Game, dt: number) {
     this.mapYaw = g.player.yaw;
-    if (!this.mapState || this.map.style.display === 'none') return;
+    if (!this.mapOn) return;
+    // the giant tree above the ground and the sky's floors have a round map each; Totality has none (round-map.ts)
+    const round = g.roundMap();
+    const shown = round === null ? 'none' : '';
+    if (this.map.style.display !== shown) this.map.style.display = shown;
+    if (round !== 'grid') { if (round) this.drawRound(round, g.player.body.x, g.player.body.z); return; }
+    if (!this.mapState) return;
     const b = g.player.body;
     const floor = g.floors.get(g.depth) ?? this.mapState.floor;
     if (floor !== this.mapState.floor) this.mapState = { floor, room: g.room, visited: g.visited };
@@ -774,6 +785,28 @@ export class Hud {
     g.fillText(t('map.south'), width / 2, height - mid);
     g.fillText(t('map.east'), width - mid, height / 2);
     g.fillText(t('map.west'), mid, height / 2);
+  }
+
+  /** The round map of a level (round-map.ts): its base painted once per id, then the player's arrow over it. */
+  private drawRound(m: RoundMap, x: number, z: number) {
+    const [px, pz] = roundHere(m, x, z);
+    const key = `R:${m.id}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}`;
+    if (key === this.mapDrawn) return;
+    this.mapDrawn = key;
+    if (this.roundBase?.id !== m.id) {
+      const base = this.roundBase?.canvas ?? document.createElement('canvas');
+      base.width = ROUND_MAP.disc + ROUND_MAP.pips; base.height = ROUND_MAP.disc;
+      const b = base.getContext('2d')!;
+      b.clearRect(0, 0, base.width, base.height);
+      for (const p of roundMapPixels(m)) { b.globalAlpha = p.a; b.fillStyle = palCss(p.tok); b.fillRect(p.x, p.y, 1, 1); }
+      b.globalAlpha = 1;
+      this.roundBase = { id: m.id, canvas: base };
+    }
+    const c = this.map, g = c.getContext('2d')!;
+    c.width = ROUND_MAP.disc + ROUND_MAP.pips; c.height = ROUND_MAP.disc;
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(this.roundBase.canvas, 0, 0);
+    this.mapArrow(g, px, pz, false);
   }
 
   /** The depth of a floor result on the map (its rooms carry their floor). */

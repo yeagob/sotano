@@ -106,7 +106,10 @@ import {
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { ElementSim } from '../world/elements';
-import { GiantTree, TREE_STORIES, TREE_ZONES } from '../world/tree';
+import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
+import { BALL_R } from '../world/branches';
+import { SKY_AXIS } from '../sky/floors/tree';
+import { skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
 import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
 import { TunnelLog } from './minimap';
@@ -541,6 +544,8 @@ export class Game {
   private leavesGift: Pickup | null = null;
   /** The branches' gifts (issue #329): the mobility practice at the centre of each branch's ball, laid at run start. */
   private branchGifts: Pickup[] = [];
+  /** The round map last built (roundMap): rebuilt only when its id changes. */
+  private roundCache: RoundMap | null = null;
   /** The branch courses' moving pieces (src/world/course.ts), one runner per branch once the branch story has grown. */
   private courses: CourseRunner[] = [];
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
@@ -1638,7 +1643,8 @@ export class Game {
     this.underground = null;
     const at = landing ?? t.at;
     this.teleport(at[0], at[1], at[2]);
-    this.hud.setMinimap(t.to === 'dungeon');
+    // the sky's deck and halls have their round map (roundMap); the HUD hides the map on Totality's platforms
+    this.hud.setMinimap(true);
     // the HUD names this place again on the next frame (updateLoop writes the zone label when it differs)
     if (t.to === 'dungeon') this.zone = 'sky';
     this.hud.toast(t.to === 'sky' ? 'toast.skyEnter' : 'toast.skyLeave');
@@ -5035,6 +5041,45 @@ export class Game {
       pads: t.pads.map(p => ({ x: p.x, z: p.z, up: p.up === true })), read: this.starMarks.read,
       here: this.realm === 'dungeon' ? [Math.floor(b.x), Math.floor(b.z)] : null,
     };
+  }
+
+  /** The HUD's map for where the body is (HUD.md "The round map"): a round map of the giant tree's story above the
+   *  ground (inside the trunk at its foot, anywhere above it) or of the sky's deck and halls; 'grid' for the floors'
+   *  map of rooms (under the ground, and on the surface outside the trunk); null where there is no map (Totality's
+   *  platforms). The map's base is cached by its id, so a frame allocates nothing while nothing on it changes. */
+  roundMap(): RoundMap | 'grid' | null {
+    const b = this.player.body;
+    if (this.realm === 'sky') {
+      const sky = this.sky;
+      const n = sky ? sky.floorAt(b.y) : 7;
+      if (!sky || n > 5) return null;
+      const won = new Set(sky.creatures?.all().filter(a => a.role === 'deity' && a.side === 'ally').map(a => a.animal) ?? []);
+      const open = sky.plans.floors.map(f => won.has(f.animal));
+      const id = `sky:${n}:${open.map(o => (o ? 1 : 0)).join('')}`;
+      if (this.roundCache?.id !== id) {
+        const t = sky.plans.tree;
+        this.roundCache = skyRoundMap({
+          cx: SKY_AXIS.x, cz: SKY_AXIS.z, halls: t.halls, trunkRadius: y => t.trunkRadius(y), door: t.door, gates: t.gates,
+          places: sky.plans.floors.map(f => f.graph.places),
+        }, n, open);
+      }
+      return this.roundCache;
+    }
+    const t = this.tree;
+    if (!t || bandOf(b.y) !== SURFACE) return 'grid';
+    const i = t.storyAt(b.y);
+    if (i < 0 || (i === 0 && Math.hypot(b.x - t.cx, b.z - t.cz) > TREE_STORIES[0].r + 0.5)) return 'grid';
+    const gifts = [this.leavesGift, ...this.branchGifts].filter((g): g is Pickup => !!g && !g.taken && !!g.item && t.storyAt(g.y) === i)
+      .map(g => [Math.floor(g.x), Math.floor(g.z)] as const);
+    const id = `tree:${i}:${t.pads.length}:${gifts.map(g => g.join(',')).join(';')}`;
+    if (this.roundCache?.id !== id) {
+      this.roundCache = treeRoundMap({
+        cx: t.cx, cz: t.cz, stories: TREE_STORIES, wall: TRUNK_WALL, stairAt: k => t.stairAt(k),
+        branches: t.branchPlans, ballR: BALL_R, leaves: t.leaves, crown: [CROWN_RX, t.cz - 2], canopyFloor: CANOPY_FLOOR_R,
+        starsDisc: STARS_DISC_R, pads: t.pads,
+      }, i, gifts);
+    }
+    return this.roundCache;
   }
 
   /** The reward of an accepted offer, rolled when the offer is accepted, not while the floor is built. The Listener's

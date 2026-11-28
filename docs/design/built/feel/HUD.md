@@ -25,6 +25,18 @@ A small map in the top right. Cleared rooms show in gold, the current room in th
 - **Explored rooms stay.** The rooms you have been in stay on a floor's map for the whole run: going down a floor, digging into the next floor's band and climbing back, or walking into a room through a dug wall never clears them. A new run starts with empty maps.
 - **Dug tunnels.** Every hole you dig that is more than 2 blocks tall (three dug blocks one above the other, still open) is drawn on the map of each floor whose band it reaches, as a light trail (`bone.dim`, at least 2 map pixels per block column), clearly lighter than the map's background. The trail follows the digging a few times a second; a hole you fill back in leaves the map. Blocks broken by bombs, fire and projections count too: the map shows the rock that is gone. Code: `src/game/minimap.ts` (`TunnelLog`, `mapPlace`), `Hud.updateMap`.
 
+## The round map
+
+Above the ground the levels are round, so their map is round: one disc per level, seen from above, north up, in the same corner and on the same slate as the minimap, with the minimap's arrow for the player (gold with a light border, pointing where you look). It shows in every story of the giant tree (the four trunk stories, the six branches, the leaves and the stars above the crown) and on every floor of the sky (the arrival deck and the five guardians' halls). Totality's platforms have no map. Under the ground, and on the surface outside the trunk, the minimap of rooms shows instead; at the foot of the tree the round map takes over once you are inside the trunk's wall.
+
+- **What a level is built of.** The floor you walk on is the minimap's visited-room grey; the trunk's wall is a ring of bough. The branches story draws the six branches out to their balls of leaves; the leaves draw the crown's dotted outline over its floor of bark and the Leaves (a room of leaves framed in young leaves, its ring of starstone); the stars draw the disc round the last stair and every star pad (the last one with a point above it, as on the star map). A sky hall draws its places (ledges, branches, platforms) faint; the deck draws the trunk standing solid on its disc of cloud.
+- **The ways.** The way up is a ring with a point above it (the stair to the next story, the sky's open way through the slab, the deck's foot well); the way you came up is the same ring, dim and without the point. A sky floor's way up that is still closed (its guardian not won) is a ring of brass with no point.
+- **Practices still waiting.** A branch's ball or the Leaves that still holds its practice carries the minimap's hollow gold diamond of the treasure room; it goes once the practice is taken.
+- **Which level.** A column of small pips beside the disc counts the levels from the bottom (seven for the tree, six for the sky); yours is gold.
+- **The player is always on it.** The arrow is at the body's place; beyond the map's reach it stays on the disc's edge, on the side where you are.
+
+The round map draws no word: the label under it already names the place (the tree's zone, the sky's place). Code: `src/game/round-map.ts` (the model and its pixels), `Game.roundMap` (which map shows), `Hud.drawRound`. Look: [DECISIONS §10.2](../../../art/DECISIONS.md). Tested in `tests/round-map.test.ts`.
+
 ## Banners and toasts
 
 - **Pickup banner.** When a practice is picked up, a banner shows its icon, its name, its quality in stars, its inspiration line, what it changed, and any new synergy. It stays until the player dismisses it, because information is never on a timer.

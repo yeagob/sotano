@@ -80,7 +80,7 @@ export function swapRealm(host: RealmHost, stash: RealmSet, dungeonRoot: THREE.G
 | Intentions in flight, particles, blasts, hazards | shared | shared | Cleared on every passage (`Intents.clear()` and `Particles.clear()` are new [M9]) |
 | Hand, items, stats, hearts, keys, bombs | the player's | | Carried across untouched |
 | Event bus | one per run | | The sky laws install their hooks under the owner tag `sky` on entering; `bus.off(null, 'sky')` removes them on leaving |
-| HUD | shared | | The place label, the boss bar (reused for a deity's hits), the minimap hidden in the sky |
+| HUD | shared | | The place label, the boss bar (reused for a deity's hits), the round map of the deck and the five halls (`src/game/round-map.ts`, `Game.roundMap`), none on Totality |
 
 ### 2.3 Scene roots
 
@@ -941,7 +941,7 @@ Each brief is self-contained: paste it with the rules of §16.1.
 - Unity (issue #95), the solar relic and any rematch with the Spiked Entity.
 - Solar wind as a hindrance or an aid in Totality.
 - Conversion rewards for `factionChange` with source `sky` (m11), in the balance milestone.
-- A height gauge or map for the sky; music per floor.
+- A height gauge for the sky (the round map of each floor is built: [HUD](../design/built/feel/HUD.md#the-round-map)); music per floor.
 - Minions after their floor is cleared; deities that return; a platforming-only floor switch.
 - A second jump practice in the basement using `airJumps` (MOVEMENT-ABILITIES idea); flight.
 - Negative shots at hindrances (abilities open question 4).
