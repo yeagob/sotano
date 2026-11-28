@@ -31,7 +31,16 @@ export function crouchStartsAt(x: number, y: number, width: number, height: numb
   return x >= width * 0.5 && y >= height * (1 - 1 / 12);
 }
 
-export function castPolarityToken(polarity: Polarity): PalToken {
+/**
+ * The fire button's colour for the loaded intention: the gold of a positive one (unchanged), the attack red of a
+ * negative one (owner, 2026-11-28; DECISIONS §14.1). Red is what hurts, and a negative intention hurts.
+ */
+export function fireColourToken(polarity: Polarity): PalToken {
+  return polarity === 'positive' ? 'light.gold' : 'attack.red.base';
+}
+
+/** The bomb's frame colour: gold for a positive intention, ember for a negative one (the fire button's red is its own). */
+export function bombColourToken(polarity: Polarity): PalToken {
   return polarity === 'positive' ? 'light.gold' : 'light.ember';
 }
 
@@ -85,6 +94,26 @@ export function halfTurn(last: number | null, raw: number): { side: number | nul
   return { side, flip: last !== null && last !== side };
 }
 
+/**
+ * Remembers what the set was last painted with, so an unchanged set is not restyled every frame. `reset` forces
+ * the next paint (the half turn and the set coming into play repaint at once, whatever the key says).
+ */
+export class PaintCache {
+  private last: string | null = null;
+  /** True when `key` differs from the last paint (and records it). */
+  changed(key: string): boolean {
+    if (key === this.last) return false;
+    this.last = key;
+    return true;
+  }
+  reset(): void { this.last = null; }
+}
+
+/** The inputs of the contextual set's paint: any change of one of them repaints the set (polarity included). */
+export function paintKey(p: { hand: number; bombs: number; items: number; polarity: Polarity; drink: string; power: string }): string {
+  return `${p.hand}:${p.bombs}:${p.items}:${p.polarity}:${p.drink}:${p.power}`;
+}
+
 interface Track { kind: 'stick' | 'look' | 'button' | 'slot' | 'body'; action?: Action; slot?: number; x: number; y: number; ox: number; oy: number; t: number; swipe?: boolean; crouch?: boolean }
 
 import { KAIROS_CHARGES } from '../game/kairos';
@@ -105,7 +134,7 @@ export class TouchControls {
   private bodyGlyph = '';
   private tracks = new Map<number, Track>();
   private stickId = -1;
-  private key = '';
+  private paint = new PaintCache();
   /** The side of the phone the last landscape turn ended on (90 or 270); a change of side is a half turn. */
   private side: number | null = null;
   /** When the set is on screen (issue #376): woken by a touch, gone TOUCH_IDLE_MS after the last one. */
@@ -312,6 +341,8 @@ export class TouchControls {
     const turn = halfTurn(this.side, raw);
     if (turn.flip) this.input.touchPressed.add('polarity');
     this.side = turn.side;
+    // a turn repaints the set on the next frame, whatever it last showed (the fire colour follows the polarity)
+    this.paint.reset();
   }
 
   /** What the body button does now (context-button.ts), from the practices held, the crouch and the stick. */
@@ -418,7 +449,7 @@ export class TouchControls {
     this.root.classList.toggle('show', show);
     const now = performance.now();
     // coming into play on a phone shows the set once, so the player sees where everything is
-    if (show && !this.shown) this.presence.wake(now);
+    if (show && !this.shown) { this.presence.wake(now); this.paint.reset(); }
     this.shown = show;
     if (!show) { this.presence.sleep(); return; }
     this.root.classList.toggle('awake', this.presence.awake(now, this.tracks.size > 0));
@@ -437,9 +468,8 @@ export class TouchControls {
     const drink = drinkView(p.active);
     // the loaded intention's power (#111): the ring thickens and glows with every step of damage
     const power = intentPowerLevel(g.stats.get('damage')).toFixed(3);
-    const key = `${p.hand.length}:${p.bombs}:${g.inventory.items.length}:${g.polarityNow}:${drink.key}:${power}`;
-    if (key === this.key) return;
-    this.key = key;
+    const key = paintKey({ hand: p.hand.length, bombs: p.bombs, items: g.inventory.items.length, polarity: g.polarityNow, drink: drink.key, power });
+    if (!this.paint.changed(key)) return;
     const bomb = this.buttons.get('bomb')!;
     // a contextual button is there only while it can act (issue #376): nothing in hand, no use button; no seed, no bomb
     this.updateUse(p.hand.length > 0, drink);
@@ -447,12 +477,12 @@ export class TouchControls {
     bomb.querySelector('span')!.textContent = String(p.bombs);
     // the bomb takes the loaded intention's colour: the white seed and its frame when positive, the black seed when negative
     bomb.dataset.polarity = g.polarityNow;
-    bomb.style.setProperty('--pol', palCss(castPolarityToken(g.polarityNow)));
+    bomb.style.setProperty('--pol', palCss(bombColourToken(g.polarityNow)));
     bomb.style.setProperty('--glyph', `var(--ico-${bombGlyph(g.polarityNow)})`);
     this.buttons.get('inventory')!.querySelector('span')!.textContent = g.inventory.items.length ? String(g.inventory.items.length) : '';
     const pol = this.buttons.get('cast')!;
     pol.dataset.polarity = g.polarityNow;
-    pol.style.setProperty('--pol', palCss(castPolarityToken(g.polarityNow)));
+    pol.style.setProperty('--pol', palCss(fireColourToken(g.polarityNow)));
     pol.style.setProperty('--power', power);
   }
 }
