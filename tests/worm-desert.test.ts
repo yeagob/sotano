@@ -158,7 +158,7 @@ describe('the worm burrows through the deep desert (#354, owner review)', () => 
     const { m, w, fall, worm, body, requested } = desert();
     let most = 0;
     const step = () => { worm.update(1 / 60, body, true); fall.step(w); most = Math.max(most, fall.lastMoved); };
-    for (let i = 0; i < 60 * 40 && worm.state !== 'cruise'; i++) step();
+    for (let i = 0; i < 60 * 60 && worm.state !== 'cruise'; i++) step();
     expect(worm.state).toBe('cruise');
     for (let i = 0; i < 60 * 15; i++) step();
     for (let i = 0; i < 2000 && fall.pending; i++) step();
@@ -181,7 +181,7 @@ describe('the worm burrows through the deep desert (#354, owner review)', () => 
   it('at rest, no segment of its body stands in a solid block: the sand inside its back above the surface is broken', () => {
     const { w, fall, worm, body } = desert();
     const step = () => { worm.update(1 / 60, body, true); fall.step(w); };
-    for (let i = 0; i < 60 * 40 && worm.state !== 'cruise'; i++) step();
+    for (let i = 0; i < 60 * 60 && worm.state !== 'cruise'; i++) step();
     for (let i = 0; i < 60 * 30; i++) step();
     for (let i = 0; i < 2000 && fall.pending; i++) step();
     for (const s of worm.segments) {

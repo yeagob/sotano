@@ -59,3 +59,22 @@ export function mouthTeeth(): Tooth[] {
   }
   return out;
 }
+
+/** How far each jaw moves toward the other when the jaw value is `jaw` (1 wide open, 0 shut): they meet in the middle. */
+export function jawShut(jaw: number): number {
+  return (1 - Math.max(0, Math.min(1, jaw))) * (MOUTH_HALF - 0.3);
+}
+
+/**
+ * The cobra's ground marker (owner: where the head will fall). A warning is yellow (DECISIONS: the warning of a hurting
+ * blow is attack.warn.base), with a dark border so it reads on the pale sand and under colour-blindness, where the
+ * yellow alone is close to the sand. Built at radius 1, scaled to the crush's radius: the ring from INNER to OUTER of
+ * it, its border EDGE wide on each side, a dot at the centre once it locks. It lies a hair over the sand and pulses at
+ * MARKER_PULSE_HZ, under the 3 Hz rule.
+ */
+export const MARKER_FILL: PalToken = 'attack.warn.base';
+export const MARKER_BORDER: PalToken = 'ink.void';
+export const MARKER_RING: readonly [number, number, number] = [0.82, 1, 0.06];
+export const MARKER_DOT = 0.12;
+export const MARKER_LIFT = 0.04;
+export const MARKER_PULSE_HZ = 2;

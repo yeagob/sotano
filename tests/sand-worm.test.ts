@@ -199,11 +199,10 @@ describe('the worm of the deep desert (#354)', () => {
     expect(farthest).toBeLessThanOrEqual(WORM_STEER_R + 1e-6);
     expect(farthest).toBeGreaterThan(WORM_STEER_R - 1);
     expect(bodyFar).toBeLessThanOrEqual(WORM_DESERT_R + 0.5);
-    // and it turns where it is told: steering north turns the heading north
-    worm.steer(0, -1);
-    const z0 = worm.head.z;
-    for (let i = 0; i < 60 * 20; i++) { worm.steer(0, -1); frame(worm, body); }
-    expect(worm.head.z).toBeLessThan(z0);
+    // and it turns where it is told: steered back toward the centre from the wall, it comes away from it
+    const r0 = Math.hypot(worm.head.x, worm.head.z);
+    for (let i = 0; i < 60 * 5; i++) { worm.steer(-worm.head.x, -worm.head.z); frame(worm, body); }
+    expect(Math.hypot(worm.head.x, worm.head.z)).toBeLessThan(r0 - 20);
   });
 
   it('a tame worm turns quickly: it reverses its course at full speed in under three seconds, a wild one does not', () => {
