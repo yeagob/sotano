@@ -2027,6 +2027,8 @@ export class Game {
       ground: (x, z) => SURFACE_Y + t.height(Math.floor(x), Math.floor(z)) + 1,
       random: () => rng.next(),
       crack: (x, z) => this.wormCrack(x, z),
+      // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
+      burrow: (x, y, z) => { if (t.deepAt(x, z) && !this.bodyIn(x, y, z)) this.sandFall.remove(x, y, z); },
     }, cx, cz);
   }
 

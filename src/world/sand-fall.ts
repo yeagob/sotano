@@ -21,12 +21,23 @@ const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
 export class SandFall {
   private queue: [number, number, number][] = [];
   private queued = new Set<string>();
+  /** Sand cells to break (the deep desert's worm burrowing, issue #354): they share the step's budget with the falls. */
+  private removals: [number, number, number][] = [];
+  private removing = new Set<string>();
   /** Blocks moved on the last step (tests, debug). */
   lastMoved = 0;
 
-  get pending(): number { return this.queue.length; }
+  get pending(): number { return this.queue.length + this.removals.length; }
 
-  clear() { this.queue = []; this.queued.clear(); }
+  clear() { this.queue = []; this.queued.clear(); this.removals = []; this.removing.clear(); }
+
+  /** Breaks a sand cell on a later step, within the budget (nothing is picked up: the sand above it falls in). */
+  remove(x: number, y: number, z: number) {
+    const k = key(x, y, z);
+    if (this.removing.has(k) || this.removals.length >= SAND_FALL_CAP) return;
+    this.removing.add(k);
+    this.removals.push([x, y, z]);
+  }
 
   /** A cell changed: if it is now air and sand sits on it, that sand will fall. */
   changed(w: SandSpace, x: number, y: number, z: number) {
@@ -45,10 +56,23 @@ export class SandFall {
    * waits for the next step. A move that the world refuses (a cell it cannot change) leaves the sand where it was.
    */
   step(w: SandSpace, budget = SAND_FALL_BUDGET, blocked?: (x: number, y: number, z: number) => boolean): number {
+    let moved = 0;
+    // the breaks first, oldest first: each one is a write of the step's budget
+    let r = 0;
+    for (; r < this.removals.length && moved < budget; r++) {
+      const [x, y, z] = this.removals[r];
+      this.removing.delete(key(x, y, z));
+      if (w.get(x, y, z) !== MAT.sand || blocked?.(x, y, z)) continue;
+      w.set(x, y, z, AIR);
+      if (w.get(x, y, z) !== AIR) continue;
+      if (w.get(x, y + 1, z) === MAT.sand) this.push(x, y + 1, z);
+      moved++;
+    }
+    this.removals = this.removals.slice(r);
     const work = this.queue;
     this.queue = [];
     this.queued.clear();
-    let moved = 0, i = 0;
+    let i = 0;
     for (; i < work.length && moved < budget; i++) {
       const [x, y, z] = work[i];
       if (w.get(x, y, z) !== MAT.sand || w.get(x, y - 1, z) !== AIR) continue;

@@ -50,6 +50,9 @@ export const WORM = {
   mouthDiveS: 2.5,
   /** Explosions in its mouth that kill it, counted across the run (owner: at least three; one or two do not). */
   mouthBlasts: 3,
+  /** Burrowing (owner): the head breaks this many cells of sand under the surface of each column it crosses, and the sand
+   *  above falls into the hole; blocks of travel between two slices it breaks. */
+  burrowDepth: 6, burrowStep: 1,
   /** Blocks between the dead head's face and the pedestal of the kill's practice. */
   pedestalGap: 3,
   /** The mouth: how far it reaches behind and in front of the head's front face (blocks), and its inset from the edge. */
@@ -87,6 +90,8 @@ export interface WormHost {
   random(): number;
   /** The ground cracks at a column: the game breaks its top block if it is sand. */
   crack(x: number, z: number, index: number): void;
+  /** The head breaks a sand cell as it swims (optional): the game queues it on the falling sand's budget. */
+  burrow?(x: number, y: number, z: number): void;
 }
 
 /** What one step of the rider check found. */
@@ -200,6 +205,7 @@ export class SandWorm {
     }
     const before = this.segs;
     this.layout();
+    if (this.visible && (this.state === 'cruise' || this.state === 'dive')) this.burrow();
     // each plate's own motion over the ground (a curving body moves each plate its own way)
     this.segVel = this.segs.map((s, k) => {
       const p = before[k];
@@ -209,6 +215,32 @@ export class SandWorm {
   }
 
   private enter(s: WormState) { this.state = s; this.t = 0; }
+
+  /** Where the head last broke its slice of sand. */
+  private burrowedAt: [number, number] | null = null;
+
+  /**
+   * The worm transforms the desert (owner): each block it swims, the head's face breaks a slice of sand across its whole
+   * width, BURROW_DEPTH cells under the surface of each column (the sand on top falls into the hole and settles lower),
+   * and any sand standing inside the body above the surface. Only requests: the game breaks them on the falling sand's
+   * budget, so the writes a step never pass SAND_FALL_BUDGET.
+   */
+  private burrow() {
+    const s = this.segs[0], host = this.host;
+    if (!s || !host.burrow) return;
+    const fx = s.x + s.hx * WORM.plate / 2, fz = s.z + s.hz * WORM.plate / 2;
+    if (this.burrowedAt && Math.hypot(fx - this.burrowedAt[0], fz - this.burrowedAt[1]) < WORM.burrowStep) return;
+    this.burrowedAt = [fx, fz];
+    const top = Math.floor(s.top), seen = new Set<string>();
+    for (let w = -WORM.radius; w <= WORM.radius; w += 0.5) {
+      const x = Math.floor(fx - s.hz * w), z = Math.floor(fz + s.hx * w), k = `${x},${z}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const surface = Math.floor(host.ground(x + 0.5, z + 0.5)) - 1;
+      for (let y = surface - WORM.burrowDepth; y < surface; y++) host.burrow(x, y, z);
+      for (let y = surface + 1; y <= top; y++) host.burrow(x, y, z);
+    }
+  }
 
   private startTelegraph(body: WormBody) {
     let a = this.host.random() * Math.PI * 2;
