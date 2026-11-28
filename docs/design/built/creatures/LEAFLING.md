@@ -9,6 +9,7 @@ A Leafling is a little light that wanders the leaves: a flat leaf-shaped body wi
 - **Pattern:** wonder.
 - **Health:** 3.
 - **Answers to:** positive intentions only.
+- **Habitat:** the canopy (clouds, dancing rings, pairs, play); the forest ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

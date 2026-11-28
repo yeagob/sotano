@@ -108,6 +108,11 @@ import { CHUNK, type VoxelWorld } from '../world/world';
 import { outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
 import { GiantTree, TREE_STORIES, TREE_ZONES } from '../world/tree';
+import { HabitatLife, SLAIN } from './habitat-life';
+import { biomeTerrainOf, planStory, storyProbe, type BiomeTerrain } from '../world/habitats';
+import { TREE_HABITATS } from '../content/creatures/habitats';
+import { life, type Flock } from '../enemies/life';
+import { setScale } from '../entities/growth';
 import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
 import { TunnelLog } from './minimap';
@@ -200,6 +205,9 @@ const SKY = new THREE.Color(pal('sky.day'));
 const NIGHT = new THREE.Color(pal('ui.night'));
 /** Above this height the dungeon's sky opens into the sky realm (docs/architecture/SKY.md §2.4). */
 const SKY_TOP = SURFACE_Y + SKY_LIMIT - 1.5;
+/** The genocide route's curse: damage, movement and jump times this for the rest of the run (owner, HABITATS.md). */
+const GUILT_FACTOR = 0.5;
+const GUILT_SOURCE = 'guilt';
 /** Seconds of stillness in silence before you are carried up to heaven. */
 const SILENCE_STILL = 3;
 const REST_TIME = 3;
@@ -532,6 +540,12 @@ export class Game {
   private fogColor = new THREE.Color();
   /** The giant tree above the surface (L5) and whether its chunks were sent to be meshed. */
   tree!: GiantTree;
+  /** The flocks of friendly creatures in the tree's stories and the biomes (game/habitat-life.ts), and their run's seed. */
+  habitats!: HabitatLife;
+  private habitatSeed = 0;
+  /** The genocide route was taken this run: every creature of the tree killed (HABITATS.md "The genocide route"). */
+  private guilt = false;
+  private habitatTerrain: BiomeTerrain | null = null;
   private story = NaN;
   /** The loop (L4): silence once visited opens the sky's top; seconds standing still in it. */
   private silenceSeen = false;
@@ -796,6 +810,14 @@ export class Game {
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
+    this.habitats = new HabitatLife({
+      spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
+      remove: e => this.removeHabitatMember(e),
+      unhide: e => { e.hp = e.maxHp; this.enemies.hide(e, false); },
+    });
+    this.habitatSeed = this.rng.fork('habitats').u32();
+    this.guilt = false;
+    this.habitatTerrain = null;
     this.skyAir = null; this.skyWind = null; this.skyWindView?.clear();
     this.story = NaN; this.silenceSeen = false; this.leavesSeen = false; this.stillT = 0;
     this.courses = []; this.branchesAll = false; this.watersWoken = 0;
@@ -852,6 +874,7 @@ export class Game {
     this.showCompletion();
     this.inventory.restore([]);
     this.stats.removeSource('toll');
+    this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
     const p = this.player;
     p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0;
@@ -1973,7 +1996,12 @@ export class Game {
       knockback: t === p ? 1 : 3, cause: this.blasts.current ?? undefined, polarity: intent?.polarity ?? null,
     });
     if (ev.cancelled) return false;
-    if (t !== p) return this.hurtEnemy(t as Enemy, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner));
+    if (t !== p) {
+      const e = t as Enemy, hit = this.hurtEnemy(e, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner));
+      // only the player's own harm counts toward the genocide route: lava, fire and projections never do
+      if (owner === p.id && e.hidden && e.tags.has('habitat') && !e.tags.has(SLAIN)) this.slay(e);
+      return hit;
+    }
     if (ev.amount <= 0) return false;
     if (p.blood) { p.blood = null; sfxHeart.bloodEnd(); this.hud.toast('heart.bloodBroken'); }
     const hit = landHit(p.layers, ev.amount, kind !== 'toll');
@@ -2381,6 +2409,48 @@ export class Game {
     return !!st && (st.defeated || st.open);
   }
 
+  /** The flocks of a grown story of the giant tree (HABITATS.md), planned on its cells from its own fork. */
+  private planStoryLife(i: number) {
+    const probe = storyProbe(this.tree, i, (x, y, z) => this.solid(x, y, z));
+    this.habitats.add(`t${i}`, planStory(TREE_HABITATS[TREE_STORIES[i].key], probe, this.rng.fork('tree', i, 'life').u32()));
+  }
+
+  /** The Outer Void's ground as the biome flocks need it (world/habitats.ts), built once a run. */
+  private biomeTerrain(): BiomeTerrain | null {
+    const m = this.dw?.terrain;
+    if (!m) return null;
+    return this.habitatTerrain ??= biomeTerrainOf(m);
+  }
+
+  /** The habitats' frame: the biome cells round the player, then spawning, removing and keeping the flocks. */
+  private updateHabitats(dt: number) {
+    const b = this.player.body, t = this.biomeTerrain();
+    if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z))) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
+    this.habitats.update(dt, b.x, b.y, b.z);
+  }
+
+  /** Member `k` of a habitat's flock: its kind's body and polarity, the flock's way of living, its remembered growth. */
+  private spawnHabitatMember(flock: Flock, k: number, area: number, x: number, y: number, z: number, scale: number, tags: Set<string>): Enemy {
+    const def = CREATURE_BY_ID.get(flock.def)!;
+    const e = this.enemies.spawn({ ...def, behaviour: life(flock, k) }, this.actors.newId(), area, x, y, z, birthHp(def), def.speed, 0, tags);
+    e.faction = 'neutral';
+    e.spawning = 0;
+    e.timer = flock.ch.song * (k + 1) / (flock.members.length + 1);
+    if (scale !== 1) setScale(e, scale);
+    this.actors.add(e);
+    this.firstTime('bestiary', def.id);
+    return e;
+  }
+
+  /** A habitat's member leaves the world quietly (the player walked away, a new run): no release, no drops. */
+  private removeHabitatMember(e: Enemy) {
+    this.enemies.dissolve(e);
+    this.bus.off(null, `actor:${e.id}`);
+    this.actors.remove(e.id);
+    this.contacts.forget(e.id);
+    this.projectionSeq.delete(e.id);
+  }
+
   /** Allies never change floor (owner, #327): every ally of another floor than `floor` leaves the world. */
   private dismissAllies(floor: number) {
     for (const e of [...this.enemies.list]) {
@@ -2408,7 +2478,7 @@ export class Game {
       worldVersion: () => this.world.version,
       actors: () => this.actors.all(),
       actor: (id: number) => this.actors.get(id),
-      room: (id: number) => this.rooms.get(id)!,
+      room: (id: number) => this.rooms.get(id) ?? this.habitats.area(id)!,
       elemVersion: () => this.world.elemVersion,
       hazard: (e: Enemy, x: number, y: number, z: number) => {
         const d = elemDef(this.world.elemAt(x, y, z)) ?? elemDef(this.world.elemAt(x, y + 1, z));
@@ -2685,6 +2755,20 @@ export class Game {
    * is released), love fills it (at the top it converts), and an ally a negative hit brings to zero
    * relapses. A boss runs on the same bar.
    */
+  /** A habitat creature the player's harm sent into the blocks: it counts as killed for the rest of the run. Only when
+   *  every creature of every story of the tree has been killed does the genocide route's curse fall (no achievement: a
+   *  debuff); the biomes' creatures never count. */
+  private slay(e: Enemy) {
+    e.tags.add(SLAIN);
+    if (this.guilt || !this.habitats.treeSlain(TREE_STORIES.length)) return;
+    this.guilt = true;
+    for (const stat of ['damage', 'moveSpeed', 'jump'] as const) this.stats.add({ stat, layer: 'mul', value: GUILT_FACTOR, source: GUILT_SOURCE });
+    this.hud.flash(pal('heart.black.base'));
+    this.hud.shake(0.4);
+    sfx3.death();
+    this.hud.presenceCard('guilt.name', ['guilt.line.slain', 'guilt.line.curse'], undefined, 'guilt.kicker');
+  }
+
   private hurtEnemy(e: Enemy, amount: number, kx: number, kz: number, intent?: IntentTouch, hostile?: Polarity | null): boolean {
     if (!intent && e.faction !== 'self') {
       if (amount <= 0) return false;
@@ -5593,6 +5677,7 @@ export class Game {
       this.tree.grow(i);
       // the branch courses run once their story has grown (src/world/course.ts)
       if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.map(b => new CourseRunner(b.pieces));
+      if (!this.sandbox) this.planStoryLife(i);
       // the water the tree carved (the galleries' waterfall) is meshed and woken, so it flows by rule
       for (; this.watersWoken < this.tree.waters.length; this.watersWoken++) {
         const q = this.tree.waters[this.watersWoken];
@@ -6072,6 +6157,7 @@ export class Game {
     this.intents.update(dt);
     this.updateMissiles(dt);
     this.enemyElements(dt);
+    if (below && !this.sandbox) this.updateHabitats(dt);
     this.enemies.update(dt);
     this.tempWater.update(this.time);
     this.updateSpheres(dt);

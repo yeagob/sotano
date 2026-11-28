@@ -12,6 +12,7 @@ Past the initial zone (the plain, the ring of mountains and the far plain of [SU
 - **Fog** closes the view at about 90 blocks, warm and dim, so the land reads as a horizon of silhouettes and the next trees appear as you walk.
 - **Far out, four biomes** (below): the land changes as you walk north, south, east or west.
 - **The deep desert** lies in the south of the desert: a basin of sand to the bedrock where a great worm lives (issue #354, [worm-desert](worm-desert/README.md)).
+- **Creatures** live in flocks in the forests, the heights, the ice and the desert, never in the plain Void ([HABITATS](../creatures/HABITATS.md)); hostile beings tied to concrete places are decided, not built ([OUTER-HOSTILES](../../not-built/creatures/OUTER-HOSTILES.md)).
 - **Nothing else** is placed there yet. The other three cardinal elements, the giant structures and the Boss Rush column (issues #331, #332) are not built.
 
 ## Biomes

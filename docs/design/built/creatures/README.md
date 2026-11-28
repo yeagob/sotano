@@ -4,7 +4,9 @@
 
 Pictures and a catalogue entry for each creature are in the [bestiary](../bestiary/README.md). The detail of each creature is in its document below.
 
-Creatures are the living things of the depths: instinct, curiosity, play, rest and care. They are not patterns and never become projections. They are neutral: no projection hunts them, and they hunt nothing. The player can harm them with negative intentions and heal them with positive ones, and they never die. Thirteen are in the game, placed in the rooms of floors 0 to 9 by `src/content/creatures/index.ts`. Each one has its own document; what they share is below.
+Creatures are the living things of the depths: instinct, curiosity, play, rest and care. They are not patterns and never become projections. They are neutral: no projection hunts them, and they hunt nothing. The player can harm them with negative intentions and heal them with positive ones, and they never die. Thirteen are in the game, placed in the rooms of floors 0 to 9 by `src/content/creatures/index.ts`, and by the dozen in the giant tree's seven stories and the outer biomes ([HABITATS](HABITATS.md)). Each one has its own document; what they share is below.
+
+[HABITATS.md](HABITATS.md): the tree's stories and the outer biomes, the six ways a flock lives (circles, circles round one, swarms, pairs, play, files), each kind's character, and the genocide route.
 
 | Document | Creature | Floors | Answers only positive intentions |
 |---|---|---|---|
@@ -33,7 +35,7 @@ Creatures are the living things of the depths: instinct, curiosity, play, rest a
 - **Drops.** No creature drops a pickup or a part. The growth gift is their only reward.
 - **Blasts.** Explosions push creatures gently and never hurt them.
 - **Silence.** No creature speaks. Chirpers sing; others make no sound of their own.
-- **Placement.** Ambient creatures are placed in normal and start rooms of their floors, a few per floor. They are not part of any projection roster.
+- **Placement.** Ambient creatures are placed in normal and start rooms of their floors, a few per floor. They are not part of any projection roster. In the giant tree and the outer biomes they live in flocks ([HABITATS](HABITATS.md)).
 
 ## Open questions (shared)
 
