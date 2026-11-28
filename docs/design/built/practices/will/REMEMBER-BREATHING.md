@@ -6,7 +6,7 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 |---|---|
 | Path | Will; also none |
 | Quality | 4 of 4 |
-| Found in | boss rewards |
+| Found in | only the dimension: completing its post-it of marks gives it on the way back, once per run ([DIMENSION](../../levels/DIMENSION.md)); no pool draws it (`pools: { secret: 1 }`) |
 | Inspired by | Santiago (Game Glover), the owner's words on conscious breathing (as the code and SOURCES credit it) |
 | Code | `src/content/items/kiai.ts` |
 

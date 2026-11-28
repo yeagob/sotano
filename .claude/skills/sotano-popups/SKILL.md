@@ -45,7 +45,7 @@ Never:
 | **Fade** | `#fade` | `fadeOut(seconds)`, `fadeIn()`, `fadeLevel(k)` (the realm gate), `lightLevel(k, easeS)` (its light tone) | Full-screen transition that is not a message. Each call restarts it. The light tone whitens the screen in `light.core` with no ensō, each change easing in over `easeS`; a banner card opened over it stays on top (`#banner.over-light`); `fadeIn` comes back from the light and `lightLevel(0)` gives the dark tone back. | Changing floor or room; the ending of illumination's light (ILLUMINATION.md), whose card is a Presence card. |
 | **Flash and hurt** | `#flash`, `#hurt` | `flash(color)`, `hurt()` | Screen effects, not messages. The flash has a 333 ms budget (`FLASH_BUDGET_MS`). | Damage and bright moments. |
 | **Rotate prompt** | `#rotate` | shown by the device check | Blocks a phone in portrait until the player turns it. | Portrait phones only. |
-| **Loading** | `#loading` | shown while the game starts | Full-screen wait message, localized through `app.loading`. | Start-up only. |
+| **Loading** (the spinner) | `#loading` | `pageSpinner()` (`src/realms/spinner.ts`), and the realm loader's `enter` | Full-screen turning ring, no words (a hidden `app.loading` for screen readers). Only a failure to start writes text there (`app.failed`). The only loading screen (the `sotano-realms` skill). | The first start, and every realm being built (the dimension, the way back). |
 | **Sanctuary view** | `hud.sanctuary`, `hud.sanctuaryOpen` (`src/game/meditation-view.ts`) | opened from the Boundary; sets the input context to meditation | The meditation screen of the Sanctuary, drawn by its own view. | Sanctuary sittings. |
 
 If a type you need is missing from this table, it is not a type yet. Read section 1 again before you add one.
