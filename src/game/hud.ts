@@ -18,7 +18,7 @@ import { copyMods, type ItemDef, type Req, type SynergyDef } from '../items/type
 import { isPromised } from '../items/pool';
 import type { Polarity } from '../combat/polarity';
 import type { Tier } from '../enemies/tiers';
-import { HUD_ICONS } from '../content/hud-icons';
+import { HUD_ICONS, intentGlyph } from '../content/hud-icons';
 import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/palette';
 import { materialTexture } from '../render/atlas';
 import { applyPaletteCss, hudIconUrl, iconDataUrl, qualityStars } from '../render/icons';
@@ -465,6 +465,8 @@ export class Hud {
     this.statusEl.dataset.polarity = this.lastPolarity;
     // the frame's colour: gold for the good intention, ember for the bad one (never cold: it is yours)
     el.style.setProperty('--pol', palCss(positive ? 'light.gold' : 'light.ember'));
+    // the bead itself: the same mapping the phone's fire button draws from (intentGlyph), so both show the same pixels
+    el.style.setProperty('--intent', `var(--ico-${intentGlyph(this.lastPolarity)})`);
     el.title = t(positive ? 'hud.polarity.positive' : 'hud.polarity.negative');
   }
 

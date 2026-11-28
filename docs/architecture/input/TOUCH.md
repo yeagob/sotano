@@ -8,7 +8,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 |---|---|
 | move | left thumb: a floating stick that appears where you put it down (left 42 % of the screen) |
 | look | drag anywhere on the right; dragging the cast button also aims |
-| cast (hold) | the bead of light, the largest button, bottom right. Its ring and panel take the loaded intention's colour, at once and on every change (a half turn repaints the set): gold for a good intention, the attack red for a bad one (`fireColourToken`, `PaintCache` in `src/input/touch.ts`; DECISIONS §14.1, amendment 2026-11-28). The bomb keeps gold and ember |
+| cast (hold) | the bead of light, the largest button, bottom right. Its ring and panel take the loaded intention's colour, at once and on every change (a half turn repaints the set): gold for a good intention, the attack red for a bad one (`fireColourToken`, `PaintCache` in `src/input/touch.ts`; DECISIONS §14.1, amendment 2026-11-28). Its glyph is the PC mark's bead for the same polarity, the gold bead or the charred one (`castGlyph`, the second 2026-11-28 amendment). The red does not reach the bomb |
 | launch a missile (with Dr. Launcher) | a quick double tap on the bead of light (within 0.3 s) |
 | polarity | **a half turn of the phone (180 degrees)**, like a steering wheel: each turn switches between good and bad intentions (its ring shows which: gold for good, the attack red for bad, a 6 px ring on a 92 % panel so it reads on a phone; issue #105, DECISIONS §14.1, amended 2026-11-28). The ring also shows the loaded intention's power: it thickens from 6 to 12 px and gains a glow of the same colour as damage rises, one step per doubling (issue #111, DECISIONS §7.1.1) |
 | dash | the **body button** (§1.1); also a swipe on the left side of the screen, starting right of the stick's zone, at least 60 px within 0.25 s: up is forward, down back (see [DASH](../../design/built/practices/DASH.md)) |
@@ -19,7 +19,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | place | **a tap on the world**: the block under the finger is where the block in your hand goes |
 | throw | the use button (one button for the active hand, owner #376): drawn as the flying block while it throws |
 | drink | the use button, while a flask is on top of the hand: drawn as that potion in its liquid colour (#159; one button with throw since the owner's ruling on #376) |
-| bomb | the bomb (shows the count). For a good intention it is the white seed, framed and counted in gold; for a bad one, the black seed, framed and counted in ember (DECISIONS §14.1) |
+| bomb | the bomb (shows the count), in the bomb's own palette (owner, 2026-11-28): for a good intention the white seed, framed and counted in `bone.paper`; for a bad one the black seed, framed and counted in `ink.void` on a face lifted to stone grey so the black reads (`bombColourToken`, `bombOutlineToken` in `src/input/touch.ts`; DECISIONS §14.1) |
 | miracle (Kairos) | the clock ring, shown only while Kairos is held; its ring is the charge |
 | inventory | the tab button, top bar beside the minimap: opens the screen on its menu tab (shows how many practices you hold) |
 | recipe book | the Recipes tab on the screen (after the tab button), shown only while the Book of Secrets is held; the ✕ or the tab button closes it. No button of its own in play (the seven-button limit) |
@@ -101,7 +101,7 @@ Resuming asks for fullscreen and locks the orientation to landscape where the br
 
 ## 6. Glyphs and feedback
 
-The button glyphs are 12 × 12 pixel strings in `src/content/hud-icons.ts` (`touchCast`, `touchJump`, `touchThrow`, `touchInventory`; the bomb uses `seed`, or `seedLove` for a good intention, chosen by `bombGlyph` in `src/input/touch.ts`), drawn from palette tokens (`sotano-art`). The use button with a flask on top, and the body button, take an item's own icon instead (the flask; Child's Pose or Irimi). Buttons that cannot act are hidden, not dimmed (§1.1), and shrink while pressed. Screen shake vibrates the phone (`navigator.vibrate`).
+The button glyphs are 12 × 12 pixel strings in `src/content/hud-icons.ts` (`touchJump`, `touchThrow`, `touchInventory`). The fire button draws the PC mark's 10 × 10 bead for the loaded intention, `intentPositive` or `intentNegative`, through the same mapping as the PC mark (`intentGlyph` in `hud-icons.ts`, `castGlyph` in `src/input/touch.ts`; owner, 2026-11-28), and rests on `intentPositive` before the first paint. The bomb uses `seed`, or `seedLove` for a good intention, chosen by `bombGlyph` in `src/input/touch.ts`), drawn from palette tokens (`sotano-art`). The use button with a flask on top, and the body button, take an item's own icon instead (the flask; Child's Pose or Irimi). Buttons that cannot act are hidden, not dimmed (§1.1), and shrink while pressed. Screen shake vibrates the phone (`navigator.vibrate`).
 
 ## 7. Why these controls
 

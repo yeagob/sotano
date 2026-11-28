@@ -70,7 +70,8 @@ export const BINDINGS: readonly Binding[] = [
     action: 'cast', kind: 'hold', when: ['play'],
     keyboard: { mouse: [0] },
     gamepad: { buttons: [PAD.RT] },
-    touch: { control: 'button', icon: 'touchCast' },
+    // the resting glyph; touch.ts repaints it with the loaded intention's bead (intentGlyph), as the PC mark shows it
+    touch: { control: 'button', icon: 'intentPositive' },
     refs: { minecraft: 'left click / right trigger to attack and mine', noita: 'left click / right trigger fires the wand while held', isaac: 'holding a fire direction keeps shooting' },
   },
   {

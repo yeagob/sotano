@@ -12,6 +12,7 @@ import { swipeDir } from './gestures';
 import { sizePx, slotFor, slotStyle, SLOT, TouchPresence, touchLayerShown, type TouchSlot } from './touch-layout';
 import { bodyChoice, bodyDashDir, bodyShown, type BodyChoice } from './context-button';
 import { ITEM_BY_ID } from '../content/items';
+import { intentGlyph } from '../content/hud-icons';
 
 const STICK_SPLIT = 0.42;
 const STICK_DEAD = 0.12;
@@ -39,9 +40,26 @@ export function fireColourToken(polarity: Polarity): PalToken {
   return polarity === 'positive' ? 'light.gold' : 'attack.red.base';
 }
 
-/** The bomb's frame colour: gold for a positive intention, ember for a negative one (the fire button's red is its own). */
+/**
+ * The fire button's glyph for the loaded intention: the same bead the PC mark shows (hud-icons.ts intentGlyph), the
+ * gold bead when positive and the charred one when negative (owner, 2026-11-28).
+ */
+export function castGlyph(polarity: Polarity): 'intentPositive' | 'intentNegative' {
+  return intentGlyph(polarity);
+}
+
+/**
+ * The bomb's own palette (owner, 2026-11-28; DECISIONS §14.1): its frame and its count are black for a negative
+ * intention and light for a positive one, as the seed itself is (the black seed, the white seed). Not the light's
+ * gold and not the fire button's red.
+ */
 export function bombColourToken(polarity: Polarity): PalToken {
-  return polarity === 'positive' ? 'light.gold' : 'light.ember';
+  return polarity === 'positive' ? 'bone.paper' : 'ink.void';
+}
+
+/** The outline round the bomb count: dark round the light digit, light round the black one, so it reads on any ground. */
+export function bombOutlineToken(polarity: Polarity): PalToken {
+  return polarity === 'positive' ? 'ink.void' : 'bone.dim';
 }
 
 /** The bomb's glyph: the white seed for a positive intention (a bomb placed then is white), the black seed for a negative one. */
@@ -475,14 +493,17 @@ export class TouchControls {
     this.updateUse(p.hand.length > 0, drink);
     this.showContext('bomb', p.bombs > 0);
     bomb.querySelector('span')!.textContent = String(p.bombs);
-    // the bomb takes the loaded intention's colour: the white seed and its frame when positive, the black seed when negative
+    // the bomb has its own palette: the white seed in a light frame when positive, the black seed in a black frame when negative
     bomb.dataset.polarity = g.polarityNow;
     bomb.style.setProperty('--pol', palCss(bombColourToken(g.polarityNow)));
+    bomb.style.setProperty('--pol-line', palCss(bombOutlineToken(g.polarityNow)));
     bomb.style.setProperty('--glyph', `var(--ico-${bombGlyph(g.polarityNow)})`);
     this.buttons.get('inventory')!.querySelector('span')!.textContent = g.inventory.items.length ? String(g.inventory.items.length) : '';
     const pol = this.buttons.get('cast')!;
     pol.dataset.polarity = g.polarityNow;
     pol.style.setProperty('--pol', palCss(fireColourToken(g.polarityNow)));
+    // the glyph follows the polarity as the PC mark does: the gold bead, or the charred one
+    pol.style.setProperty('--glyph', `var(--ico-${castGlyph(g.polarityNow)})`);
     pol.style.setProperty('--power', power);
   }
 }

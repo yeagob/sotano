@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../src/content/palette';
-import { HUD_ICONS } from '../src/content/hud-icons';
-import { bombColourToken, bombGlyph, fireColourToken, PaintCache, paintKey } from '../src/input/touch';
+import { HUD_ICONS, intentGlyph } from '../src/content/hud-icons';
+import { BINDING } from '../src/input/bindings';
+import { bombColourToken, bombGlyph, bombOutlineToken, castGlyph, fireColourToken, PaintCache, paintKey } from '../src/input/touch';
 
 describe('touch fire button: polarity colour', () => {
   it('is the gold of the positive intention (unchanged)', () => {
@@ -19,9 +21,77 @@ describe('touch fire button: polarity colour', () => {
     expect(pos).not.toBe(neg);
   });
 
-  it('the bomb keeps gold and ember: the fire button\'s red does not reach it', () => {
-    expect(bombColourToken('positive')).toBe('light.gold');
-    expect(bombColourToken('negative')).toBe('light.ember');
+  it('the fire button\'s red does not reach the bomb', () => {
+    expect(bombColourToken('negative')).not.toBe(fireColourToken('negative'));
+  });
+});
+
+describe('touch fire button: the glyph follows the polarity as the PC mark does (owner, 2026-11-28)', () => {
+  it('is the gold bead when positive and the charred bead when negative', () => {
+    expect(castGlyph('positive')).toBe('intentPositive');
+    expect(castGlyph('negative')).toBe('intentNegative');
+  });
+
+  it('is exactly the PC mark\'s glyph for both polarities (one mapping, intentGlyph)', () => {
+    for (const p of ['positive', 'negative'] as const) expect(castGlyph(p)).toBe(intentGlyph(p));
+  });
+
+  it('the two beads differ in pixels, so the glyph changes when the polarity does', () => {
+    const px = (i: { rows: string[]; palette: Record<string, string> }) => i.rows.map(r => [...r].map(c => c === '.' ? '.' : i.palette[c]).join(',')).join('|');
+    expect(px(HUD_ICONS[castGlyph('positive')])).not.toBe(px(HUD_ICONS[castGlyph('negative')]));
+  });
+
+  it('the PC mark reads its bead from the same mapping, not from a CSS rule of its own', () => {
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).toContain('var(--intent, var(--ico-intentPositive))');
+    expect(html).not.toContain('#polarity[data-polarity="negative"]');
+  });
+
+  it('the cast binding rests on the positive bead, not a glyph of its own', () => {
+    expect(BINDING.cast.touch.icon).toBe('intentPositive');
+    expect(HUD_ICONS).not.toHaveProperty('touchCast');
+  });
+});
+
+describe('the bomb has its own palette (owner, 2026-11-28)', () => {
+  const hex = (t: string) => PALETTE[t as keyof typeof PALETTE];
+  const lin = (c: number) => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const lum = (h: string) => { const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(h.slice(i, i + 2), 16))); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const mix = (a: string, b: string, p: number) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * p + parseInt(b.slice(i, i + 2), 16) * (1 - p)).toString(16).padStart(2, '0')).join('');
+
+  it('is black for a negative intention and light for a positive one', () => {
+    expect(bombColourToken('negative')).toBe('ink.void');
+    expect(bombColourToken('positive')).toBe('bone.paper');
+  });
+
+  it('is neither the light\'s gold nor ember, and the count outline is the other value', () => {
+    for (const p of ['positive', 'negative'] as const) {
+      expect(['light.gold', 'light.ember']).not.toContain(bombColourToken(p));
+      expect(bombOutlineToken(p)).not.toBe(bombColourToken(p));
+    }
+  });
+
+  it('follows the seed: the white seed in a light frame, the black seed in a black frame', () => {
+    expect(bombGlyph('positive')).toBe('seedLove');
+    expect(bombGlyph('negative')).toBe('seed');
+  });
+
+  it('the light frame reads on the panel, and the black frame reads on the lifted negative face (≥ 3:1)', () => {
+    const panel = hex('ink.panel');
+    expect(ratio(hex(bombColourToken('positive')), panel)).toBeGreaterThanOrEqual(3);
+    // a black frame on the bare panel would vanish: that is why the negative face is lifted in index.html
+    expect(ratio(hex(bombColourToken('negative')), panel)).toBeLessThan(1.2);
+    const face = mix(hex('bone.faded'), panel, 0.6);
+    expect(ratio(hex(bombColourToken('negative')), face)).toBeGreaterThanOrEqual(3);
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).toContain('.tb-bomb[data-polarity="negative"] { background-color: color-mix(in srgb, var(--pal-bone-faded) 60%, var(--ui-panel))');
+  });
+
+  it('each count digit reads against its outline (≥ 4.5:1)', () => {
+    for (const p of ['positive', 'negative'] as const) {
+      expect(ratio(hex(bombColourToken(p)), hex(bombOutlineToken(p))), p).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 
