@@ -402,8 +402,12 @@ export class Mountains {
     return reliefRamp(Math.hypot(x - this.cx, z - this.cz), EDGE_R);
   }
 
+  /** Every block of the surface's soil breaks (owner, 2026-11-28), down to its bottom layer `DEPTH` under the grass;
+   *  below that the cells are air, so a hole there lets the player fall. In the Void the soil breaks only above the
+   *  lava: the lava sea and the bedrock under it stay as they are (OUTER-VOID.md). */
   breakable(x: number, y: number, z: number): boolean {
-    return this.voidAt(x, z) && y - this.surfaceY > LAVA_TOP;
+    const d = y - this.surfaceY;
+    return this.voidAt(x, z) ? d > LAVA_TOP : d >= -DEPTH;
   }
 
   trapped(x: number, y: number, z: number): boolean {
@@ -419,7 +423,8 @@ export class Mountains {
   }
 
   /** Records an exception (WORLD-STORAGE §5.1): a cell set back to its formula keeps none, unless it
-   *  was placed. The game reaches it only in the Outer Void (decision 8 of WORLD-STORAGE, amended by OUTER-VOID.md). */
+   *  was placed. The game reaches it only where `breakable()` says so: the surface's soil and the Void's soil above
+   *  the lava (WORLD-STORAGE decision 8, as amended). */
   except(x: number, y: number, z: number, m: number, placing = false) {
     const k = chunkNum(x >> 4, y >> 4, z >> 4), li = localOf(x, y, z), b = this.base(x, y, z);
     let e = this.edits.get(k);

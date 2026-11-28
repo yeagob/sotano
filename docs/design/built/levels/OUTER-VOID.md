@@ -30,7 +30,7 @@ The owner's brief: *walk far north, south, east or west and the biome changes; a
 
 ## Digging
 
-Inside the initial zone the ground is still fixed (decision 8 of [WORLD-STORAGE](../../not-built/levels/WORLD-STORAGE.md)). In the Outer Void the player can break the soil and the blocks that stand on it. The bedrock under the lava sea cannot be broken, and nor can the lava.
+The initial zone is diggable too (owner, 2026-11-28: every block breaks, see [SURFACE](SURFACE.md)). In the Outer Void the player can break the soil and the blocks that stand on it, and the trees. The bedrock under the lava sea cannot be broken, and nor can the lava.
 
 ## The lava trap
 

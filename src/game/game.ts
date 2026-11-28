@@ -2878,7 +2878,7 @@ export class Game {
   /** Damages a block through the shared pipeline (`amount` is block damage, before armor). Returns true if it breaks. */
   damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string, debris = true): boolean {
     const id = this.world.get(x, y, z);
-    // the mountains outside the array are a formula: only the Outer Void's soil breaks (issues #10, #330)
+    // the mountains outside the array are a formula with exceptions: every block of the surface's soil breaks (issues #10, #330)
     if (id === AIR || !(this.world.inside(x, y, z) || this.world.breakable?.(x, y, z))) return false;
     const m = mat(id);
     const ev = this.bus.emit('blockDamage', { x, y, z, material: id, amount: blockDamage(amount, m), kind, source });

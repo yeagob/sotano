@@ -3,7 +3,7 @@ import { AIR, MAT } from '../src/content/materials';
 import { EL_LAVA, EL_WATER, elemKind } from '../src/content/elements';
 import { RunRandom } from '../src/core/rng';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
-import { COLUMN_CAP, EDGE_R, Mountains, TERRAIN_CHUNKS } from '../src/world/mountains';
+import { COLUMN_CAP, DEPTH, EDGE_R, Mountains, TERRAIN_CHUNKS } from '../src/world/mountains';
 import { VoxelWorld } from '../src/world/world';
 import { BIOME_R, PEAK_HIGH } from '../src/world/biomes';
 import { BEDROCK, LAVA_FLOOR, LAVA_TOP, RELIEF_HIGH, RELIEF_LOW, SEA, TRAP_DEPTH } from '../src/world/void';
@@ -104,7 +104,7 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(lava).toBeGreaterThan(0);
   });
 
-  it('digging opens the Void only: the soil above the lava breaks, the bedrock and the lava do not', () => {
+  it('digging opens the Void and the surface: soil breaks above the lava, the bedrock and the lava do not', () => {
     const m = make(0xBEEF);
     const [x, z] = at(0.4, EDGE_R + 40);
     const h = m.height(x, z);
@@ -112,10 +112,11 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(m.breakable(x, SURFACE_Y + LAVA_TOP, z)).toBe(false);
     expect(m.breakable(x, SURFACE_Y + BEDROCK, z)).toBe(false);
     const [px, pz] = at(0.4, EDGE_R - 40);
-    expect(m.breakable(px, SURFACE_Y + m.height(px, pz), pz)).toBe(false);
+    expect(m.breakable(px, SURFACE_Y + m.height(px, pz), pz)).toBe(true);
+    expect(m.breakable(px, SURFACE_Y - DEPTH - 1, pz)).toBe(false);
   });
 
-  it('the world digs the Void as an exception of its terrain and leaves the initial zone as it was', () => {
+  it('the world digs the Void and the surface as exceptions of its terrain', () => {
     const terrain = make(0xBEEF);
     const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
     w.terrain = terrain;
@@ -127,9 +128,10 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(w.dirty.size).toBeGreaterThan(0);
     expect(terrain.base(x, y, z)).not.toBe(AIR);
     const [px, pz] = at(1.1, 200);
-    const py = SURFACE_Y;
-    w.set(px, py, pz, AIR);
-    expect(w.get(px, py, pz)).toBe(MAT.grass);
+    w.set(px, SURFACE_Y, pz, AIR);
+    expect(w.get(px, SURFACE_Y, pz)).toBe(AIR);
+    w.set(px, SURFACE_Y - DEPTH, pz, AIR);
+    expect(w.get(px, SURFACE_Y - DEPTH, pz)).toBe(AIR);
   });
 
   it('blows accumulate on the Void\'s soil, and its damage never shares a key with a cell of the array', () => {
