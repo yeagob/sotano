@@ -6,6 +6,8 @@ import { BIOME } from '../src/world/biomes';
 import { Mountains } from '../src/world/mountains';
 import { SandFall, SAND_FALL_BUDGET, type SandSpace } from '../src/world/sand-fall';
 import { VoxelWorld } from '../src/world/world';
+import { Rng } from '../src/core/rng';
+import { SandWorm, type WormBody } from '../src/entities/sand-worm';
 import { DEEP_SAND, WORM_DESERT_DIST, WORM_DESERT_R, WORM_STEER_R, inWormDesert, wormDesertCentre } from '../src/world/worm-desert';
 
 const CX = WORLD_SIZE.sx >> 1, CZ = WORLD_SIZE.sz >> 1;
@@ -70,7 +72,7 @@ describe('the deep desert of the worm lies south, and only south (#354)', () => 
     const [cx, cz] = wormDesertCentre(CX, CZ);
     for (let k = 0; k < 32; k++) {
       const a = k / 32 * Math.PI * 2;
-      expect(inWormDesert(CX, CZ, cx + Math.cos(a) * (WORM_STEER_R + 16), cz + Math.sin(a) * (WORM_STEER_R + 16))).toBe(true);
+      expect(inWormDesert(CX, CZ, cx + Math.cos(a) * (WORM_STEER_R + 7.9), cz + Math.sin(a) * (WORM_STEER_R + 7.9))).toBe(true);
     }
   });
 });
@@ -128,5 +130,65 @@ describe('falling sand (#354)', () => {
     expect(w.get(x, top - 2, z)).toBe(MAT.sand);
     expect(w.get(x, top - 1, z)).toBe(MAT.sand);
     expect(w.get(x, top, z)).toBe(AIR);
+  });
+});
+
+describe('the worm burrows through the deep desert (#354, owner review)', () => {
+  /** The real basin, its world, the falling sand and a worm whose burrowing goes through the queue, as in the game. */
+  function desert() {
+    const m = make();
+    const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
+    w.terrain = m;
+    const fall = new SandFall();
+    w.onChange = (x, y, z) => fall.changed(w, x, y, z);
+    const [cx, cz] = wormDesertCentre(CX, CZ);
+    const rng = new Rng(3);
+    const requested: [number, number, number][] = [];
+    const worm = new SandWorm({
+      ground: (x, z) => SURFACE_Y + m.height(Math.floor(x), Math.floor(z)) + 1,
+      random: () => rng.next(),
+      crack: () => {},
+      burrow: (x, y, z) => { if (m.deepAt(x, z)) { requested.push([x, y, z]); fall.remove(x, y, z); } },
+    }, cx, cz);
+    const body: WormBody = { x: cx + 5, y: SURFACE_Y + m.height(cx + 5, cz) + 1, z: cz, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: true };
+    return { m, w, fall, worm, body, requested };
+  }
+
+  it('breaks sand as it swims, never more than 48 writes a step, and its path leaves a hole the sand settled into', () => {
+    const { m, w, fall, worm, body, requested } = desert();
+    let most = 0;
+    const step = () => { worm.update(1 / 60, body, true); fall.step(w); most = Math.max(most, fall.lastMoved); };
+    for (let i = 0; i < 60 * 40 && worm.state !== 'cruise'; i++) step();
+    expect(worm.state).toBe('cruise');
+    for (let i = 0; i < 60 * 15; i++) step();
+    for (let i = 0; i < 2000 && fall.pending; i++) step();
+    expect(requested.length).toBeGreaterThan(100);
+    expect(most).toBeLessThanOrEqual(SAND_FALL_BUDGET);
+    // the columns it crossed: their surface came down, the sand settled with no air under it, and the bedrock is untouched
+    const crossed = [...new Set(requested.map(([x, , z]) => `${x},${z}`))].map(k => k.split(',').map(Number));
+    let lowered = 0;
+    for (const [x, z] of crossed) {
+      const formula = SURFACE_Y + m.height(x, z);
+      let top = formula + 4;
+      while (top > SURFACE_Y - DEEP_SAND && w.get(x, top, z) === AIR) top--;
+      if (top <= formula - 3) lowered++;
+      for (let y = SURFACE_Y - DEEP_SAND + 1; y <= top; y++) expect(w.get(x, y, z), `${x},${y},${z}`).toBe(MAT.sand);
+      expect(w.get(x, SURFACE_Y - DEEP_SAND, z)).toBe(MAT.bedrock);
+    }
+    expect(lowered / crossed.length).toBeGreaterThan(0.5);
+  });
+
+  it('at rest, no segment of its body stands in a solid block: the sand inside its back above the surface is broken', () => {
+    const { w, fall, worm, body } = desert();
+    const step = () => { worm.update(1 / 60, body, true); fall.step(w); };
+    for (let i = 0; i < 60 * 40 && worm.state !== 'cruise'; i++) step();
+    for (let i = 0; i < 60 * 30; i++) step();
+    for (let i = 0; i < 2000 && fall.pending; i++) step();
+    for (const s of worm.segments) {
+      for (let u = -3; u <= 3; u += 1.5) for (let v = -7; v <= 7; v += 1.75) for (const dy of [0.5, 1.5]) {
+        const x = s.x + s.hx * u - s.hz * v, z = s.z + s.hz * u + s.hx * v, y = s.top - dy;
+        expect(w.get(Math.floor(x), Math.floor(y), Math.floor(z)), `plate at ${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`).toBe(AIR);
+      }
+    }
   });
 });

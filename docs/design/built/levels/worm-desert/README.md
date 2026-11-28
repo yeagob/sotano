@@ -24,6 +24,7 @@ The deep desert is a round basin of sand in the south of the Outer Void's desert
 - **Deep sand.** Inside the basin the ground is sand from its top down to the **bedrock, 100 blocks under the grass**. There is no lava sea and no lava trap under it (owner: no hell under the desert). Outside the basin the desert is as it was: three blocks of sand over stone, the lava sea under it, and the trap ten blocks down.
 - **The ground.** Inside the rim the dunes flatten over 40 blocks into a low swell, two to four blocks above the grass, so the worm's back is the highest thing in sight. Neighbouring columns never differ by more than a block, across the rim too.
 - **Sand falls.** Sand has no hold of its own, as in Minecraft: when the cell under a sand block turns to air (dug, cracked, blown up), the block falls cell by cell until it rests, and the sand above follows. Digging into the basin leaves the hole at the top: the column comes down to fill it. This is true of every sand block of the Outer Void (the desert's three blocks and the sea's shores too). The fall moves at most 48 blocks a step, so a collapse never stalls the frame; sand never falls into a cell the player's body stands in, and waits there until the body moves.
+- **The worm reshapes it.** The worm breaks the sand under the surface along its path and the sand above falls in, so its wake is a sunken track and the basin's surface changes as it wanders ([WORM](WORM.md)). Its breaks share the same 48 writes a step.
 - **Digging.** Every cell of the basin's sand can be broken, down to the cell over the bedrock. The bedrock cannot.
 
 ## Once per run
@@ -35,7 +36,7 @@ The basin and its worm are in every run. The worm gives its gifts once per run: 
 | Thing | Value |
 |---|---|
 | Centre of the basin | 1 600 blocks due south (+z) of the tree's axis |
-| Radius of the deep sand | 150 blocks (the worm stays within 120) |
+| Radius of the deep sand | 150 blocks: its edge is the worm's wall (the head within 142, the body within 150) |
 | Sand to the bedrock | 100 blocks under the grass |
 | The basin's ground | 2 to 4 blocks above the grass, flattened over the last 40 blocks inside the rim |
 | Falling sand | 48 blocks moved a step at most; 4 096 waiting at most |

@@ -17,13 +17,15 @@ It is not a projection: it is no pattern of the mind and has no colour tier. It 
 ## Its body
 
 - **Size.** Sixteen blocks across (owner: 15 to 20), twelve segments nine blocks long: 108 blocks from mouth to tail.
-- **A drawn body.** The worm is a drawn model, not blocks: it moves through the sand without writing a single block, so the mesher never sees it (performance, owner rule). The only blocks it touches are the twelve of the crack line, one at a time.
-- **Its look.** Each segment is a box of the pale stone of the desert, a lighter top, darker flanks and belly, and a dark ring plate at its joint. The head has a dark mouth on its front, ringed with ten pale teeth. A calm worm's ring plates turn the player's gold.
+- **A drawn body that burrows.** The worm is a drawn model, not blocks, so the mesher never draws it. But it transforms the desert (owner, review of PR #412): each block it swims, its head breaks a slice of sand across its whole width, six cells under the surface of each column it crosses, and the sand on top falls into the hole and settles lower, as Minecraft sand does; any sand standing inside its body above the surface is broken too, so no segment ever stands in a block. Its path leaves a sunken track, and the basin's surface changes as it wanders. Nothing is picked up. The breaks go through the falling sand's queue, so the writes of a step never pass 48 (phones stay fast). It burrows only in the deep desert, where the bedrock lies 100 blocks down: there is nothing to fall into but sand.
+- **Its look.** Each segment is a plate of the pale stone of the desert (`limestone.*`: a lighter top, darker flanks and belly), a block shorter than the spacing, and a dark joint (`mat.ashlar.dark`) fills the block between two plates, set in from them on every side: no two faces of the worm share a plane, so nothing flickers (the clipping of the first clip, owner review). A calm worm's joints turn the player's gold.
+- **The head** is copper (`copper.hi` top, `copper.base` flanks, `copper.dark` belly), apart from the body's stone by hue and value (ΔE ≥ 20 face for face) and clear of the gold of the light and the red of life. **Its whole front is a great square mouth**: a copper lip 1.4 blocks wide framing a dark opening (`ink.void`) set back half a block, and 32 sharp teeth (`bone.paper`, four-sided points), eight on each side of the opening, pointing in toward its centre and leaning out of the face, so they show from the front and from the rider's place on the head. The mouth the explosives enter is unchanged (the front of the head, 1.5 blocks either side of the face, inside a rim of 1).
 
 ## Riding it
 
 - **Climbing on.** The back is a platform the whole width of the body. A body that lands on it, or walks on to it where it meets the sand, is attached: while it touches the back it moves with the worm.
 - **Plate to plate.** The plates rise and fall in a slow wave that runs along the back (1.5 blocks each way). A plate more than a step higher than the one you stand on is a wall: you jump to it when the wave brings it low enough. The way to the head is a run of timed jumps from segment to segment.
+- **Jumping on its back.** A body that jumps from a plate keeps that plate's motion in the air, as from a moving train, so a jump from segment to segment lands on the worm, not behind it.
 - **The head.** The front segment is the head. Standing on it, the rider can calm the worm.
 - **Falling off.** A rider who falls or jumps off an untamed worm lands on the sand, with no harm, and can climb on again while it swims.
 
@@ -49,9 +51,9 @@ The owner's corrections (2026-11-28): the worm can be killed, but only by explos
 
 ## Steering it
 
-When it is tame, a toast says how to steer it. Seated on its head, the rider no longer walks: **move steers** the worm in the direction pressed, relative to the view, and it turns slowly (a long, heavy body). It swims faster when tame (8 blocks a second, 6 when wild).
+When it is tame, a toast says how to steer it. Seated on its head, the rider no longer walks: **move steers** the worm in the direction pressed, relative to the view. A tame worm answers quickly (owner): it turns at 1.5 radians a second, so it reverses its course at full speed in about two seconds and goes anywhere in the desert at full speed (8 blocks a second). A wild worm keeps its slow, heavy turn (0.12 radians a second, 6 blocks a second).
 
-**Only inside the desert.** The worm is never steered, nor wanders, farther than 120 blocks from the basin's centre. Near the edge it loses the outward part of a heading and follows the rim, then leans inward; a toast says that the worm will not leave the deep sand.
+**Only inside the desert: its edge is an invisible wall** (owner). The limit is the desert's edge, 150 blocks from the basin's centre: the head is never steered farther than 142 blocks (the edge less the worm's half width), so the whole body stays on the deep sand. Steered outward, a tame worm runs up to the wall at full speed and slides along it; in the last 6 blocks (30 when wild) a heading loses its outward part and leans inward. A toast says that the worm will not leave the deep sand.
 
 ## The dismount
 
@@ -80,9 +82,9 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 | Leap | 2.6 s, 44 blocks forward, 18 blocks of arch |
 | Strike | one heart, once per leap, only to a body not riding it |
 | Back | 3 blocks over the sand; plates rise and fall 1.5 blocks |
-| Speed | 6 blocks a second wild, 8 tame; turns at 0.12 radians a second |
+| Speed | 6 blocks a second wild, 8 tame; turns at 0.12 radians a second wild, 1.5 tame |
 | Calm | 12 positive intentions on the head, from the head |
-| Steering limit | 120 blocks from the basin's centre |
+| Steering limit | the desert's edge (150 blocks from the centre) is a wall: the head within 142, the body within 150 |
 | Dive | after 40 s with no rider; 8 s before the next cracks |
 | Death | the third explosion in the mouth, counted across the run: bombs while it is out of the sand, missiles only in the first 2.5 s of the dive |
 | Corpse | stays for the run; its back 2 blocks over the sand |
