@@ -53,6 +53,7 @@ export function buildMetadata(o) {
     result,
     failure: result === 'fail' ? String(o.failure ?? 'unknown failure') : null,
     files: o.files ?? [],
+    ...(o.run ? { run: o.run } : {}),
   };
 }
 
@@ -88,7 +89,7 @@ export async function startRecording(browser, opts) {
       return join(dir, file);
     },
     /** Ends the run: closes the context (the video is written), names it video.webm, writes metadata.json. Runs once. */
-    async finish({ result = 'info', failure = null } = {}) {
+    async finish({ result = 'info', failure = null, run = null } = {}) {
       if (finished) return finished;
       const end = new Date();
       let videoPath = null;
@@ -105,7 +106,7 @@ export async function startRecording(browser, opts) {
         }
       }
       const meta = buildMetadata({
-        ...opts, start, end, steps, elements, result, failure, files: [...files, 'metadata.json'],
+        ...opts, start, end, steps, elements, result, failure, run, files: [...files, 'metadata.json'],
         commit: opts.commit ?? commitInfo(root),
       });
       writeFileSync(join(dir, 'metadata.json'), JSON.stringify(meta, null, 2) + '\n');

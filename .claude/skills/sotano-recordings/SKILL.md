@@ -44,6 +44,7 @@ This applies to every agent: tests written by hand, the sandbox checks, debuggin
 | `result` | `pass`, `fail` or `info` (a capture with no assertion). |
 | `failure` | The failure message when `result` is `fail`, otherwise `null`. |
 | `files` | The files written beside it, relative to the run folder. |
+| `run` | Optional: the state of the run the game chose that the clip depends on (for the worm: the walk timer, the first wait, the bite windows, the bite rhythm). Absent when the run has none. |
 
 Write only what the run observed. Never invent an element or a time.
 
