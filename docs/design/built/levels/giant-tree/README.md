@@ -23,6 +23,7 @@ The four trunk stories are one hollow column, a wall of bark three blocks thick 
 - **Grown once.** A story is built the first time you come within reach of it, from its own seeded stream, and it stays built for the run. Growing happens in the same run every time, because the stream belongs to the run's seed.
 - **Loaded near you.** Only the stories around you are kept loaded (yours, and the one above and below). Far stories are not drawn until you come near. No projections live in the tree yet. The one element is the galleries' waterfall.
 - **Zones.** The HUD names the zone you stand in: the trunk, the branches, the leaves or heaven. Below the surface a floor's name is shown instead.
+- **The round map.** Each story has its own round map in the HUD's corner (inside the trunk at its foot, anywhere above it): the hall and its wall, the stairs up and down, the branches and their balls, the crown and the Leaves, the star pads, and where you are. See [HUD](../../feel/HUD.md#the-round-map).
 
 ## What the tree is made of
 
