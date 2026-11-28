@@ -9,6 +9,7 @@ A Cinderwalker is a small creature with a stone-grey top and dark sides. It walk
 - **Pattern:** walking through fire without being consumed.
 - **Health:** 6.
 - **Answers to:** both polarities.
+- **Habitat:** the hollows (routes, round an ember-keeper, pairs); the desert (caravans) ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

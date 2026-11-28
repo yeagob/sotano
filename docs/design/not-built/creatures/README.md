@@ -15,6 +15,7 @@ The creatures in the game are built and documented in [built/creatures](../../bu
 | [CLEANING.md](CLEANING.md) | Eating the judgement marks off the floor during fights | Inkmite | proposal |
 | [THAWING.md](THAWING.md) | Thawing the ice of the frozen floor, and the frost's slow | Huddler | proposal |
 | [CROSSING-FIRE.md](CROSSING-FIRE.md) | A path of cooled stone behind a creature crossing lava | Cinderwalker | proposal |
+| [OUTER-HOSTILES.md](OUTER-HOSTILES.md) | Hostile beings tied to concrete places of the outer world (the valley between two mountains, throwing the mountain's blocks) | (new) | decided |
 | [TELEPORT-DOORS.md](TELEPORT-DOORS.md) | Pointing out and joining the teleport doors on the star map | Leafling, Star-mite | proposal |
 
 The design's chirping rule (silence near projections, including ambushes) is partly built and is recorded in the Chirper's document.
