@@ -554,6 +554,8 @@ export class Game {
   private watersWoken = 0;
   /** What the HUD says about where you are (a floor, or a level of the tree). */
   private zone = '';
+  /** The floor the HUD last named, so a change of floor is named even when the zone did not change. */
+  private shownDepth = -1;
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
@@ -5401,10 +5403,13 @@ export class Game {
     if (!this.branchesAll && this.realm === 'dungeon' && holdsAllBranchPractices(id => this.inventory.has(id))) this.branchesComplete();
     // what the HUD calls this place: a floor below, a level of the tree above, silence at the bottom
     const zone = inSilence ? 'silence' : bandOf(b.y) !== SURFACE ? '' : TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].zone;
-    if (zone !== this.zone) {
+    // a floor is named again whenever the player is on a different one: going up or down between floors already
+    // visited changes neither the zone nor the deepest floor, so the zone test alone left the old floor on screen
+    if (zone !== this.zone || (!zone && this.depth !== this.shownDepth)) {
       this.zone = zone;
       if (zone) this.hud.setZone(zone);
       else if (this.floors.get(this.depth)) this.hud.setFloor(this.floors.get(this.depth)!, this.depth);
+      this.shownDepth = zone ? -1 : this.depth;
     }
   }
 
