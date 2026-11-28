@@ -616,6 +616,9 @@ export class Game {
   /** A dig has opened the way down: seconds left for the body to land in the lava, when its projections rise beside it
    *  (OUTER-VOID.md, "The lava trap"). 0 when nothing is pending. */
   private burningDue = 0;
+  /** A body falling down a dug way (digFall) that has not landed yet. The fall counts every floor it passes, one by one,
+   *  and it pays no tolls and enters no boss room: the floors' holes and fights are not part of it (OUTER-VOID.md). */
+  private falling = false;
   /** The column of the stored dungeon's shaft cut by the last dig, or null (the fog and the sea's chunks follow it). */
   private shaftCol: { x: number; z: number } | null = null;
   /** Elements the player's body was in last frame (for elementEnter / elementLeave). */
@@ -804,7 +807,7 @@ export class Game {
     this.input.modal = false;
     setMasterTarget(0.35);
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
-    this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0;
+    this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
     this.debris = this.newDebris();
     this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
@@ -840,7 +843,7 @@ export class Game {
     this.stats.removeSource('toll');
     this.syncWeapon();
     const p = this.player;
-    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0;
+    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
     this.spheres.reset();
@@ -1983,6 +1986,7 @@ export class Game {
       this.cutShaft(x, y, z);
       this.shaftCol = { x, z };
     }
+    this.falling = true;
     this.burningDue = BURNING_LANDING_S;
   }
 
@@ -5444,6 +5448,9 @@ export class Game {
     const b = this.player.body;
     const band = depthOf(b.y);
     this.depth = band;
+    // the fall ends at the sea's surface, the walking level of floor 9: below it no floor is left to count (OUTER-VOID.md).
+    // A swimmer sinks at 1.5 blocks a second, so the landing hook (a fall over 2) never fires in the sea.
+    if (this.falling && b.y <= floorY(LAST_FLOOR)) this.falling = false;
     // the way up: the first step from the Roots' band into the surface band, where the giant tree begins (ACHIEVEMENTS §1)
     const raw = bandOf(b.y);
     if (raw === SURFACE && this.rawBand === FIRST_FLOOR) this.bus.emit('surfaceEnter', { from: FIRST_FLOOR });
@@ -5453,19 +5460,8 @@ export class Game {
       const story = TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key;
       if (story !== this.treeStoryNow) { this.treeStoryNow = story; this.bus.emit('treeStory', { story }); this.reachCrown(story); }
     }
-    if (band > this.maxDepth) {
-      this.maxDepth = band;
-      this.activate(band);
-      this.carve(band + 1);
-      this.bus.clearDeferred();
-      this.potionsEnded(this.potions.endFloor());
-      // a band with no floor plan (the sandbox's rock under its one room) arrives where the feet are
-      const entered = this.floors.get(band);
-      this.bus.emit('floorEnter', { depth: band, arrival: entered ? arrivalOf(entered.spawn) : { x: b.x, y: b.y, z: b.z } });
-      this.dismissAllies(band);
-      if (entered) this.hud.setFloor(entered, band);
-      this.hud.toast('toast.floor', { n: band });
-    }
+    // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
+    for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
     const r = this.roomAt(b.x, b.y + 0.1, b.z);
     if (r && r.id !== this.room) {
       // allies come through the door with the player, inside one floor only (issue #327)
@@ -5480,12 +5476,29 @@ export class Game {
       const turn = this.roots?.enterRoom(r.floor === FIRST_FLOOR ? r : undefined);
       if (turn && turn.from < FIRST_BOOK_PAGE) this.bus.emit('bookBack', turn);
       this.hud.setRoom(this.floors.get(r.floor)!, r.id, this.visited, this.clearedRooms());
-      if (r.type === 'boss' && !this.bossRooms.has(r.floor)) {
+      // the fall enters no boss room and pays no toll: the floors' fights and holes wait for the landing (OUTER-VOID.md)
+      if (r.type === 'boss' && !this.bossRooms.has(r.floor) && !this.falling) {
         this.activate(r.floor + 1);
         this.enterBossRoom(r);
       }
     }
-    for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+    if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+  }
+
+  /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the
+   *  arrival of its floorEnter (the waymark's checkpoint), the HUD's floor name and its toast. `at` is the body, used where
+   *  a band has no floor plan (the sandbox's rock under its one room). */
+  private enterFloor(k: number, at: { x: number; y: number; z: number }) {
+    this.maxDepth = k;
+    this.activate(k);
+    this.carve(k + 1);
+    this.bus.clearDeferred();
+    this.potionsEnded(this.potions.endFloor());
+    const entered = this.floors.get(k);
+    this.bus.emit('floorEnter', { depth: k, arrival: entered ? arrivalOf(entered.spawn) : { x: at.x, y: at.y, z: at.z } });
+    this.dismissAllies(k);
+    if (entered) this.hud.setFloor(entered, k);
+    this.hud.toast('toast.floor', { n: k });
   }
 
   private enterBossRoom(r: RoomInfo) {
@@ -5855,6 +5868,8 @@ export class Game {
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: v => { const ev = this.bus.emit('jump', { velocity: v }); return ev.cancelled ? null : ev.velocity; },
       land: (fall, x, y, z) => {
+        // a way down ends where the body lands on a block; in the sea it ends at the surface (trackPlace)
+        this.falling = false;
         // falls never hurt in the sky, and the dungeon's floor bands do not apply there (SKY.md §2.5a)
         const cause = !below ? 'sky' : bandOf(b.y) !== this.groundBand ? 'descent' : 'fall';
         this.bus.emit('land', { fallSpeed: fall, cause, x, y, z });

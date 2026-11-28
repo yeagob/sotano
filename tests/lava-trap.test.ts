@@ -10,7 +10,8 @@ import { AIR, MAT } from '../src/content/materials';
 import { ELEMENTS, EL_LAVA, elemKind } from '../src/content/elements';
 import { Player } from '../src/entities/player';
 import { RunRandom } from '../src/core/rng';
-import { createDungeonWorld, floorY, LAST_FLOOR, planDungeon, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
+import { bandOf, createDungeonWorld, FIRST_FLOOR, floorY, LAST_FLOOR, planDungeon, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
+import { createBus } from '../src/game/events';
 import { EDGE_R, Mountains } from '../src/world/mountains';
 import { VoxelWorld } from '../src/world/world';
 import { BEDROCK, LAVA_FLOOR, LAVA_TOP, TRAP_DEPTH } from '../src/world/void';
@@ -36,6 +37,7 @@ type Internals = {
   digFall(x: number, y: number, z: number): void;
   cutShaft(x: number, y: number, z: number): void;
   playerElements(dt: number): void;
+  trackPlace(dt: number): void;
 };
 
 const LAVA = ELEMENTS[EL_LAVA]!;
@@ -120,6 +122,7 @@ describe('a dig opens the way down', () => {
     (g as unknown as Internals).digFall(x, y0, z);
     expect(g.shaftCol).toEqual({ x, z });
     expect(g.burningDue).toBeGreaterThan(0);
+    expect(g.falling).toBe(true);
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let y = y0; y > SEA_TOP; y--) {
       if (dx === 1 && dz === 0 && y === y0 - 4) expect(w.get(x + 1, y, z)).toBe(MAT.chest);
       else expect(w.get(x + dx, y, z + dz), `cell ${dx},${dz},${y}`).toBe(AIR);
@@ -169,6 +172,7 @@ describe('a dig opens the way down', () => {
     g.player.spawnAt(x + 0.5, dug + 1, z + 0.5);
     (g as unknown as Internals).digFall(x, dug, z);
     expect(g.burningDue).toBeGreaterThan(0);
+    expect(g.falling).toBe(true);
     const p = g.player as Player;
     const solid = (sx: number, sy: number, sz: number) => w.get(sx, sy, sz) !== AIR;
     const input = { hit: () => false, held: () => false, move: { x: 0, y: 0 }, lookDX: 0, lookDY: 0, sensitivity: 0 } as unknown as Input;
@@ -179,6 +183,107 @@ describe('a dig opens the way down', () => {
     expect(p.body.y).toBeLessThanOrEqual(sea);
     expect(t).toBeLessThan(6);
   }, 20000);
+});
+
+// A fall counts every floor it passes, once and in order, and pays no toll and enters no boss room: the floors' tolls and
+// fights are not part of the way down (OUTER-VOID.md, owner decision). trackPlace is the real method; the floors, rooms,
+// HUD and the boss-room step are stand-ins that record their calls, except updateBossRoom, which runs for real.
+describe('a fall counts every floor and skips the tolls and boss rooms', () => {
+  const TOP_OF_FLOOR_1 = floorY(1) + 13.5;   // 149.5, inside floor 1's band
+  const SEA_BODY = SEA_TOP + 1.5;            // the body's feet at the sea's top
+  const BOSS_FLOOR = 4;
+  const HOLE = { room: 40, x: 10, z: 10, size: 2, yTop: floorY(BOSS_FLOOR), yBottom: floorY(BOSS_FLOOR) - 8 };
+
+  function rig(y: number, falling: boolean, extra: Record<string, unknown> = {}): any {
+    const g: any = Object.create(Game.prototype);
+    const floors = new Map<number, unknown>();
+    for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) {
+      floors.set(k, { spawn: [4, floorY(k) + 1, 4], rooms: [], pedestals: [], chests: [], keys: [], bombs: [], hearts: [], doors: [], hole: k === BOSS_FLOOR ? HOLE : null });
+    }
+    return Object.assign(g, {
+      player: { body: { x: 4.5, y, z: 4.5, hw: 0.3, h: 1.8 } },
+      depth: 0, rawBand: 0, maxDepth: 0, room: -1, visited: new Set(), rooms: new Map(), floors,
+      bossRooms: new Map(), falling, bus: createBus(), world: { get: () => AIR },
+      potions: { endFloor: () => [] }, potionsEnded: vi.fn(), activate: vi.fn(), carve: vi.fn(), dismissAllies: vi.fn(),
+      enterBossRoom: vi.fn(), roomAt: () => null, clearedRooms: () => new Set(), enemies: { crossDoor: vi.fn() },
+      keeper: { showable: 0 },
+      hud: { setFloor: vi.fn(), toast: vi.fn(), setRoom: vi.fn(), openToll: vi.fn(), bannerOpen: false },
+      ...extra,
+    });
+  }
+  const entries = (g: any) => {
+    const depths: number[] = [];
+    g.bus.on('floorEnter', { priority: 0, source: 'test', fn: (p: { depth: number }) => depths.push(p.depth) });
+    return depths;
+  };
+  const ONE_TO_NINE = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+  it('falling past the floors one frame at a time counts floors 1 to 9 once each, in order, then stops at the sea', () => {
+    const g = rig(TOP_OF_FLOOR_1, true);
+    const depths = entries(g);
+    for (let y = TOP_OF_FLOOR_1; y >= SEA_BODY; y -= 0.5) { g.player.body.y = y; (g as Internals).trackPlace(1 / 60); }
+    expect(depths).toEqual(ONE_TO_NINE);
+    expect(g.activate.mock.calls.map((c: number[]) => c[0])).toEqual(ONE_TO_NINE);
+    expect(g.hud.setFloor).toHaveBeenCalledTimes(9);
+    expect(g.maxDepth).toBe(LAST_FLOOR);
+    expect(g.bossRooms.size).toBe(0);
+  });
+
+  it('a fall that passes the floors in one step still counts each of them, once', () => {
+    const g = rig(TOP_OF_FLOOR_1, true);
+    const depths = entries(g);
+    g.player.body.y = SEA_BODY;
+    (g as Internals).trackPlace(1 / 60);
+    expect(depths).toEqual(ONE_TO_NINE);
+    (g as Internals).trackPlace(1 / 60);
+    expect(depths).toEqual(ONE_TO_NINE);
+  });
+
+  it('the fall holds down to the sea\'s surface and ends there, since a swimmer never lands on the sea\'s bottom', () => {
+    const g = rig(floorY(LAST_FLOOR) + 1, true);
+    entries(g);
+    (g as Internals).trackPlace(1 / 60);
+    expect(g.falling).toBe(true);
+    g.player.body.y = floorY(LAST_FLOOR) - 0.5;
+    (g as Internals).trackPlace(1 / 60);
+    expect(g.falling).toBe(false);
+  });
+
+  it('a fall through a boss room enters it for no fight: no room is entered and the floors below still count', () => {
+    const boss = { id: 40, floor: BOSS_FLOOR, type: 'boss', template: 'boss-test' };
+    const g = rig(TOP_OF_FLOOR_1, true, { roomAt: (_x: number, y: number) => (bandOf(y) === BOSS_FLOOR ? boss : null) });
+    const depths = entries(g);
+    for (let y = TOP_OF_FLOOR_1; y >= SEA_BODY; y -= 0.5) { g.player.body.y = y; (g as Internals).trackPlace(1 / 60); }
+    expect(g.enterBossRoom).not.toHaveBeenCalled();
+    expect(g.bossRooms.size).toBe(0);
+    expect(depths).toEqual(ONE_TO_NINE);
+  });
+
+  it('a walk through the same boss room still enters it (the guard is the fall\'s, not the room\'s)', () => {
+    const boss = { id: 40, floor: BOSS_FLOOR, type: 'boss', template: 'boss-test' };
+    const g = rig(floorY(BOSS_FLOOR) + 4, false, { roomAt: (_x: number, y: number) => (bandOf(y) === BOSS_FLOOR ? boss : null) });
+    entries(g);
+    (g as Internals).trackPlace(1 / 60);
+    expect(g.enterBossRoom).toHaveBeenCalledTimes(1);
+    expect(g.enterBossRoom.mock.calls[0][0]).toBe(boss);
+  });
+
+  it('a fall over a floor\'s hole with its boss defeated asks no toll; the same body standing on it, not falling, is asked', () => {
+    const defeated = { room: 40, wake: 0, spawned: true, defeated: true, t: 0, open: false, warned: false, dust: 0, asked: false };
+    // the body hangs just over the hole's two-by-two top, in the boss room's band
+    const at = HOLE.yTop + 1;
+    const over = { player: { body: { x: HOLE.x + 0.5, y: at, z: HOLE.z + 0.5, hw: 0.3, h: 1.8 } }, maxDepth: BOSS_FLOOR };
+    const fallen = rig(at, true, over);
+    fallen.bossRooms.set(BOSS_FLOOR, { ...defeated });
+    (fallen as Internals).trackPlace(1 / 60);
+    expect(fallen.hud.openToll).not.toHaveBeenCalled();
+
+    const standing = rig(at, false, over);
+    standing.bossRooms.set(BOSS_FLOOR, { ...defeated });
+    (standing as Internals).trackPlace(1 / 60);
+    expect(standing.hud.openToll).toHaveBeenCalledTimes(1);
+    expect(standing.hud.openToll.mock.calls[0][1]).toBe(BOSS_FLOOR);
+  });
 });
 
 describe('the landing in the lava', () => {
