@@ -215,9 +215,10 @@ const BEAM_SPEED = 16;
 /** The breath's look (the visual layer only; the ticks never read it). Rings along each drawn tube, sides of each ring. */
 const BREATH_RINGS = 40;
 const BREATH_SIDES = 8;
-/** The breath leaves the mouth thin and opens to its full width over this many blocks. */
-const BREATH_FLARE = 0.9;
-const BREATH_THIN = 0.18;
+/** The breath leaves the mouth thin and opens to its full width over this many blocks: long enough in first person that
+ *  the part nearest the eye stays a thread and does not fill the screen. */
+const BREATH_FLARE = 3;
+const BREATH_THIN = 0.12;
 /** The drawn tube trails the aim: point i follows at 60 / (1 + i × BREATH_LAG) per second, so the far end lags and the breath bends as you turn. */
 const BREATH_FOLLOW = 60;
 const BREATH_LAG = 0.22;

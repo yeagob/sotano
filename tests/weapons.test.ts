@@ -436,11 +436,11 @@ describe('Spiral Growth layers over the beam (issue #258)', () => {
 });
 
 describe('the breath\'s look (the Brimstone technique, visual only)', () => {
-  it('opens from thin at the mouth to its full width a block out', () => {
-    expect(breathTaper(0)).toBeCloseTo(0.18);
-    expect(breathTaper(0.45)).toBeGreaterThan(0.18);
-    expect(breathTaper(0.45)).toBeLessThan(1);
-    expect(breathTaper(2)).toBe(1);
+  it('opens from a thread at the mouth to its full width three blocks out', () => {
+    expect(breathTaper(0)).toBeCloseTo(0.12);
+    expect(breathTaper(1.5)).toBeGreaterThan(0.12);
+    expect(breathTaper(1.5)).toBeLessThan(1);
+    expect(breathTaper(3)).toBe(1);
   });
 
   it('a straight pair stays straight; a bent path becomes a smooth curve through its ends', () => {
