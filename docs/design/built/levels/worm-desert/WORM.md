@@ -10,9 +10,21 @@ It is not a projection: it is no pattern of the mind and has no colour tier. It 
 
 ## How the player meets it
 
-1. **The sand cracks.** A couple of seconds after the player stands on the basin's ground, the sand begins to crack: twelve blocks of the top break **one after another**, two blocks apart, in a straight line. The line runs **toward the point where the worm will leap out**, and that point lies 24 blocks from the player, so the line points across the sand at the player. A rumble and a toast ("The sand is cracking in a line…") come with the first crack. The player has 4.5 seconds to read the line and choose where to stand.
+0. **It comes to you.** Unlike the other secret zones, which sit in one place, the worm can rise anywhere in the desert (owner). Once the player has spent **30 seconds** in the desert (counted while they are in it, and reset to zero when they leave it), the worm's ambush begins at a spot near them; the **first** appearance of a run waits **35 seconds** instead (five more). The spot comes from the worm's seeded stream (the same seed and the same walk give the same first spot), and it always lies inside the basin. Before anything is seen, a **very loud tremor** plays with a long shake of the screen: the player hears it coming.
+1. **The sand cracks.** As the tremor rolls, the sand begins to crack: twelve blocks of the top break **one after another**, two blocks apart, in a straight line. The line runs **toward the point where the worm will leap out**, and that point lies 24 blocks from the player, so the line points across the sand at the player. A rumble and a toast ("The sand is cracking in a line…") come with the first crack. The player has 4.5 seconds to read the line and choose where to stand.
 2. **The leap.** The head bursts out of the sand at the end of the line and leaps **toward the player** along the line, arching up to 18 blocks over its path, and comes down 44 blocks ahead. The body follows the head out of the same hole. A body in the head's way is struck once (one heart) and thrown aside. A body **behind** the leap point, on the cracked line, is safe: that is where the rider waits.
-3. **It swims.** After the leap the worm swims through the sand with its back three blocks over it, wandering inside the basin. With no rider for 40 seconds it dives, and the cracks come again 8 seconds after it is gone.
+3. **It swims, and bites (pattern B).** After the leap the worm swims through the sand with its back three blocks over it, wandering inside the basin, in **bite mode** for a **bite window** of **25 to 45 seconds**, drawn for each surfacing from the worm's seeded stream (the same seed, the same windows; each surfacing its own). This is the player's time to climb its back and reach its head. When the window closes, it sinks, rider or not (a tame worm never sinks this way).
+4. **It sinks and tunnels (pattern A, the burrow ambush).** It dives into the sand, breaking a track as it goes (the sand falls into the holes and settles lower), then stops breaking blocks and is gone: not drawn, not in the world. After the player's next 30 seconds in the desert it rises again near them, with the same tremor and crack telegraph, and leaps at them.
+
+## Its three patterns (owner, after PR #412)
+
+**A, the burrow ambush.** Sinks, tunnels (a broken track), vanishes; rises again near the player after 30 s in the desert, with the tremor and the crack line pointing at its leap point; leaps at the player (the leap's strike is unchanged: one heart and a push of 12 across and 7 up, once a leap).
+
+**B, the bite.** In the bite window the jaws work: they open wide and **snap shut** on a rhythm, one bite every **1.5 s** at the window's start, quickening to one every **1.0 s** by its end. The upper lip and its teeth come down and the lower lip and its teeth come up until they meet. The **snap is the only moment the mouth hurts**: a player inside the opening (the mouth the teeth guard) when it snaps takes **one full heart** and is pushed out (9 across, 5 up); the game's invulnerability after a hurt gates the next snaps, so it is one heart per snap the player is vulnerable to. The player is never swallowed. The bite never hurts the worm (only explosions in its mouth count).
+
+**C, the cobra crush.** Twelve seconds into a surfacing, once, if the player is on the sand within 36 blocks of its head, the worm **rears** (1 s) like a cobra, its head rising **22 blocks** over the sand, and **tracks the player** (0.9 s): a **marker** lies on the sand under the target, a yellow ring (`attack.warn.base`, the warning colour) with a dark border (`ink.void`) so it reads on the pale sand and under colour-blindness, **12 blocks across**, pulsing slowly. Then it **locks** (a dot appears at its centre) and the head **strikes**: slow at first, fast at the end, landing **1.4 s** later. The corrected rule (owner): it is not easy to dodge. Standing still, or drifting, it lands on you; only **leaving the 6-block zone at a walk as soon as it locks** gets you out in time (6 / 4.6 = 1.3 s). It takes **three hearts** when it lands and is never lethal (it always leaves the last point of health), throws sand and breaks a small crater. Then it lowers its head and swims on.
+
+All three are read without text: the tremor, the cracks, the jaws, the ring. No new control: the player only moves, as ever.
 
 ## Its body
 
@@ -85,7 +97,10 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 | Speed | 6 blocks a second wild, 8 tame; turns at 0.12 radians a second wild, 1.5 tame |
 | Calm | 12 positive intentions on the head, from the head |
 | Steering limit | the desert's edge (150 blocks from the centre) is a wall: the head within 142, the body within 150 |
-| Dive | after 40 s with no rider; 8 s before the next cracks |
+| Appearance | after 30 s in the desert (35 s the first time in a run), reset on leaving it; a loud tremor first |
+| Bite window | 25 to 45 s a surfacing, seeded; then it sinks |
+| Bite | one heart on each snap, one snap every 1.5 s slowing to 1.0 s by the window's end; push 9 across, 5 up |
+| Cobra crush | after 12 s up, once a surfacing, within 36 blocks; rear 1 s, aim 0.9 s (the marker tracks), strike 1.4 s (locked); 12 blocks across; three hearts, never lethal |
 | Death | the third explosion in the mouth, counted across the run: bombs while it is out of the sand, missiles only in the first 2.5 s of the dive |
 | Corpse | stays for the run; its back 2 blocks over the sand |
 | The knife's pedestal | 3 blocks in front of the dead head's face, on the sand |

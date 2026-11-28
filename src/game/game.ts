@@ -166,7 +166,7 @@ import { SPIRIT_MAX, type Cell as SkyCell, type RealmGateHost, type RealmHost, t
 import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
-import { SandWorm, WORM } from '../entities/sand-worm';
+import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
 import { WormView } from '../render/worm-view';
 import { SandFall } from '../world/sand-fall';
 import { wormDesertCentre } from '../world/worm-desert';
@@ -2027,6 +2027,8 @@ export class Game {
       ground: (x, z) => SURFACE_Y + t.height(Math.floor(x), Math.floor(z)) + 1,
       random: () => rng.next(),
       crack: (x, z) => this.wormCrack(x, z),
+      // the ambush is heard before it is seen: a loud tremor and a long shake with the first crack (owner)
+      rumble: () => { sfx3.tremor(); this.hud.shake(0.9); },
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
       burrow: (x, y, z) => { if (t.deepAt(x, z) && !this.bodyIn(x, y, z)) this.sandFall.remove(x, y, z); },
     }, cx, cz);
@@ -2060,12 +2062,27 @@ export class Game {
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
     const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z));
-    if (was === 'hidden' && w.state === 'telegraph') { this.hud.toast('toast.wormRumble'); sfx3.rumble(); this.hud.shake(0.25); }
+    if (was === 'hidden' && w.state === 'telegraph') this.hud.toast('toast.wormRumble');
     if (was === 'telegraph' && w.state === 'breach') { sfx2.boom(); this.hud.shake(0.6); }
     if (struck) {
       const h = w.head, dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
-      if (this.damagePlayer(WORM.strike, 'contact', 'worm', 'world')) this.player.push(dx / l * 12, 7, dz / l * 12);
+      if (this.damagePlayer(WORM.strike, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.strikePush[0], WORM.strikePush[1], dz / l * WORM.strikePush[0]);
     }
+    // the bite (one heart on the snap; the invulnerability gates the rest) and the cobra's crush (three hearts, never the last)
+    for (const hit of w.hits) {
+      const dx = b.x - hit.x, dz = b.z - hit.z, l = Math.hypot(dx, dz) || 1;
+      if (hit.kind === 'bite') {
+        sfx.kick();
+        if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.bitePush[0], WORM.bitePush[1], dz / l * WORM.bitePush[0]);
+      } else {
+        sfx2.boom();
+        this.hud.shake(1);
+        this.particles.burst(hit.x, b.y + 0.5, hit.z, pal('mat.palestone.hi'), 40, 7, 0.14);
+        const points = crushDamage(this.player.hp);
+        if (points > 0 && this.damageActor(this.player, points, 'contact', 'worm', 'world')) this.player.push(dx / l * 6, 6, dz / l * 6);
+      }
+    }
+    if (was !== 'crush' && w.state === 'crush') sfx3.launch(false);
     // a loose bomb in its mouth is swallowed and counted: the third explosion in the mouth kills it (the owner's rule)
     if (w.visible) {
       const d = this.debris, n = d.pos.length / 3;

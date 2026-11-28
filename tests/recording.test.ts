@@ -96,3 +96,13 @@ describe('Playwright recordings (sotano-recordings)', () => {
     expect(m.failure).toContain('ERR_CONNECTION_REFUSED');
   });
 });
+
+describe('the run state in the metadata', () => {
+  it('writes an optional run field after the skill\'s fields when the run gives one, and none otherwise', () => {
+    const start = new Date(2026, 10, 28, 9, 5, 7), end = new Date(start.getTime() + 1000);
+    const with_ = buildMetadata({ ...OPTS, start, end, result: 'pass', run: { biteWindow: 31.2 } });
+    expect(Object.keys(with_)).toEqual([...FIELDS, 'run']);
+    expect(with_.run).toEqual({ biteWindow: 31.2 });
+    expect(Object.keys(buildMetadata({ ...OPTS, start, end, result: 'pass' }))).toEqual(FIELDS);
+  });
+});

@@ -66,7 +66,7 @@ describe('the worm\'s look (#354, owner review)', () => {
     expect(WORM.mouthInset).toBe(1);
     const worm = new SandWorm({ ground: () => 20, random: () => 0.3, crack: () => {} }, 0, 0);
     const body: WormBody = { x: 10, y: 20, z: -6, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: true };
-    for (let i = 0; i < 60 * 40 && worm.state !== 'cruise'; i++) worm.update(1 / 60, body, true);
+    for (let i = 0; i < 60 * 60 && worm.state !== 'cruise'; i++) worm.update(1 / 60, body, true);
     const s = worm.segments[0], mid = s.top - WORM.radius;
     const at = (u: number, w: number, dy: number) => worm.mouthAt(s.x + s.hx * u - s.hz * w, mid + dy, s.z + s.hz * u + s.hx * w);
     const face = WORM.plate / 2;

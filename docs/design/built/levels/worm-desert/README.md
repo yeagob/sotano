@@ -27,6 +27,10 @@ The deep desert is a round basin of sand in the south of the Outer Void's desert
 - **The worm reshapes it.** The worm breaks the sand under the surface along its path and the sand above falls in, so its wake is a sunken track and the basin's surface changes as it wanders ([WORM](WORM.md)). Its breaks share the same 48 writes a step.
 - **Digging.** Every cell of the basin's sand can be broken, down to the cell over the bedrock. The bedrock cannot.
 
+## Where the worm rises
+
+The deep desert is not a fixed room: its worm can rise anywhere in it (owner). After the player has spent 30 seconds in the desert (35 the first time in a run; the count is reset when they leave the desert), a very loud tremor rolls and the worm rises near them, inside the basin, from a spot drawn from the run's seed. Its three patterns (the burrow ambush, the bite, the cobra crush) are in [WORM](WORM.md#its-three-patterns-owner-after-pr-412).
+
 ## Once per run
 
 The basin and its worm are in every run. The worm gives its gifts once per run: after the dismount it dives and does not rise again until the next run (the shared rule of the secret rooms, [secret rooms](../../../not-built/levels/secret-rooms/README.md#shared-rules)). The achievement is kept across runs, as every achievement is.
