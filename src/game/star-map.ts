@@ -17,6 +17,8 @@ export interface StarMarks {
   /** The room the Cartographer marked on each floor, with what was asked for; a chart for the zone's ore (presences
    *  README D13g) marks the vault in `room` and the boss in `also`. */
   cartographer: ReadonlyMap<number, { room: number; want: 'vault' | 'boss'; also?: number }>;
+  /** The Cartographer's secret room once revealed (issue #414): its floor and grid cell. It is no room of the plan. */
+  secret?: { floor: number; gx: number; gz: number } | null;
   /** The Star-reader's room once met, on its floor. */
   starReader: { floor: number; room: number } | null;
   /** The Star-reader read the stars for you (its gift was taken). The crown's map shows that in its line of text. */
@@ -87,6 +89,8 @@ export function floorStarMap(floor: FloorInput, depth: number, visited: Readonly
     const state = r.id === current ? 'here' : visited.has(r.id) ? 'visited' : known.has(r.id) ? 'known' : 'told';
     stars.push({ id: r.id, gx: r.gx, gz: r.gz, type: r.type, state, cartographer: cartoRooms.has(r.id), starReader: r.id === reader });
   }
+  // the secret room the Cartographer revealed: a told star with its mark, joined to nothing (it has no door)
+  if (marks.secret?.floor === depth) stars.push({ id: -1, gx: marks.secret.gx, gz: marks.secret.gz, type: 'normal', state: 'told', cartographer: true, starReader: false });
   return { kind: 'floor', depth, w: floor.plan.w, h: floor.plan.h, stars, lines };
 }
 

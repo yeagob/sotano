@@ -72,7 +72,7 @@ const pathColor = (p: string) => palCss(`path.${p}.base` as PalToken);
 const MAP = {
   unvisited: palCss('bone.faded'), visited: palCss('ink.ash'), cleared: palCss('light.gold'), current: palCss('bone.paper'),
   treasure: palCss('light.gold'), vault: palCss('brass.base'), boss: palCss('cold.white'), start: palCss('bone.dim'), challenge: palCss('cold.body'),
-  tunnel: palCss(TUNNEL_TONE),
+  tunnel: palCss(TUNNEL_TONE), secret: palCss('brass.hi'),
 };
 /** Seconds between two looks at the tunnels while the player digs: the map follows the digging without a frame's cost. */
 const TUNNEL_REFRESH_S = 0.25;
@@ -164,6 +164,8 @@ export class Hud {
   private deathEl = $('death');
   private fadeEl = $('fade');
   private map = $('minimap') as HTMLCanvasElement;
+  /** The Cartographer's secret room is revealed: the minimap frames its cell. */
+  private secretShown = false;
   private handKey = '';
   private heartsKey = '';
   private slotUrls = new Map<number, string>();
@@ -671,7 +673,8 @@ export class Hud {
     const [px, pz] = mapPx(this.mapPlace.u, this.mapPlace.v);
     // Prescience (issue #354): every room of the floor and where its practices lie
     this.prescient = g.stats.get('prescience') >= 1;
-    const key = `${g.depth}:${this.mapState.room}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}:` +
+    this.secretShown = g.secretRevealed;
+    const key = `${this.secretShown}:${g.depth}:${this.mapState.room}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}:` +
       `${g.visited.size}:${this.lastCleared.size}:${this.tunnelStamp}:${this.prescient}`;
     if (key === this.mapDrawn) return;
     this.mapDrawn = key;
@@ -728,6 +731,16 @@ export class Hud {
       paint(x, y, rw, rh);
       if (r.type !== 'normal') marks.push([r.type, x + cw / 2, y + ch / 2]);
       if (holds?.has(r.id)) { g.fillStyle = palCss(PRACTICE_MARK); g.fillRect(x + cw - 3, y + 1, 2, 2); }
+    }
+    // the Cartographer's secret room, once revealed (issue #414): its cell framed by four brass corners, as on the star map
+    const secret = floor.secret;
+    if (secret && this.secretShown) {
+      const sx = gap + secret.gx * (cw + gap), sy = gap + secret.gz * (ch + gap);
+      g.fillStyle = MAP.secret;
+      for (const [cx, cy] of [[sx, sy], [sx + cw - 3, sy], [sx, sy + ch - 3], [sx + cw - 3, sy + ch - 3]]) {
+        g.fillRect(cx, cy, 3, 1);
+        g.fillRect(cx + (cx === sx ? 0 : 2), cy, 1, 3);
+      }
     }
     // the tunnels the player dug: a solid light trail over the rock, at least 2 px a column (DECISIONS §10.2, #305)
     if (this.mapTunnels.length && this.tunnelDepth === this.lastDepthOf(floor)) {

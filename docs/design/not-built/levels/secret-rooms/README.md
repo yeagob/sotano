@@ -6,6 +6,8 @@ A secret room is a room the official dungeon does not show. Each one has its own
 
 Four of them are the **cardinal rooms**. From the surface, walking straight north, south, east or west for long enough reaches an element of the Outer Void, and that element opens a portal onto a destination ([CARDINAL-WALK](CARDINAL-WALK.md)). The owner has decided the four destinations: an ice zone to the north, the statue to the east, the labyrinth temple to the west and the desert of the worms to the south. The other rooms are reached in ways the design has not yet set.
 
+The Cartographer's secret room is built ([CARTOGRAPHER-ROOM](../../../built/levels/CARTOGRAPHER-ROOM.md), issue #414): always in the run, in a free cell of the Cartographer's floor, found by digging, shown on the map once the Cartographer has a thread and a shell. Not built: its own look (the owner chooses a palette, decoration and ambience from a proposal), and where its portal leads.
+
 ## Shared rules
 
 Every secret room follows these rules, whatever its way in.
