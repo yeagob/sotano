@@ -3,7 +3,7 @@
 //   hum     the Sun's low hum near its volume: two sines a beat apart, 2.4 s, swelling in and out
 
 import type { SkySoundPart } from '../../sky/types';
-import { audioContext, place } from '../sfx';
+import { audioContext, effectsOut, place } from '../sfx';
 
 /** The Sun's own level (the master's usual level, which silence does not lower). */
 const LEVEL = 0.3;
@@ -15,7 +15,7 @@ function out(ctx: AudioContext, x: number, y: number, z: number): AudioNode {
   if (!bus || bus.context !== ctx) {
     bus = ctx.createGain();
     bus.gain.value = LEVEL;
-    bus.connect(ctx.destination);
+    bus.connect(effectsOut() ?? ctx.destination);
   }
   const p = ctx.createPanner();
   p.panningModel = 'HRTF';

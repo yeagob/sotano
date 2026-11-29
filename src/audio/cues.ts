@@ -1,0 +1,215 @@
+// The sound design as data (issue #217, docs/design/built/feel/AUDIO.md): every cue's family, the spatial profiles,
+// each boss's voice, each projection's and creature's motif, the floor entry, the menus, the mute rule and the
+// voice budget. Pure: no WebAudio here, so the rules are tested in node (tests/sfx-*.test.ts). src/audio/sfx.ts plays them.
+
+/** The families a cue belongs to: each family keeps one recognisable voice (AUDIO.md, "Families"). */
+export type CueFamily =
+  | 'intention' | 'block' | 'door' | 'practice' | 'heart' | 'feedback' | 'world'
+  | 'telegraph' | 'boss' | 'motif' | 'creature' | 'ui' | 'breath';
+
+/** Every one-shot cue, by its call name, and its family. A test checks this list against src/audio/sfx.ts. */
+export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
+  'sfx.shoot': 'intention', 'sfx.hit': 'block', 'sfx.break': 'block', 'sfx.pickup': 'feedback', 'sfx.kick': 'block',
+  'sfx.place': 'block', 'sfx.denied': 'ui', 'sfx.select': 'ui', 'sfx.mend': 'block', 'sfx.headbutt': 'block',
+  'sfx2.boom': 'feedback', 'sfx2.door': 'door', 'sfx2.unlock': 'door', 'sfx2.key': 'door', 'sfx2.item': 'practice',
+  'sfx2.descend': 'world', 'sfx2.swish': 'practice', 'sfx2.charged': 'practice', 'sfx2.beam': 'practice', 'sfx2.greatcut': 'practice',
+  'sfx3.bell': 'breath', 'sfx3.hurt': 'feedback', 'sfx3.heal': 'heart', 'sfx3.bombPickup': 'feedback', 'sfx3.phaseStart': 'practice',
+  'sfx3.phaseTick': 'practice', 'sfx3.fuse': 'feedback', 'sfx3.spawn': 'feedback', 'sfx3.dissolve': 'feedback', 'sfx3.seal': 'door',
+  'sfx3.clear': 'feedback', 'sfx3.rumble': 'world', 'sfx3.tremor': 'world', 'sfx3.polarity': 'intention', 'sfx3.dash': 'practice',
+  'sfx3.launch': 'intention', 'sfx3.loveBoom': 'intention', 'sfx3.converted': 'feedback', 'sfx3.achievement': 'feedback',
+  'sfx3.celestialBells': 'world', 'sfx3.relapsed': 'feedback', 'sfx3.judge': 'feedback', 'sfx3.death': 'feedback', 'sfx3.reveal': 'practice',
+  'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
+  'sfx3.restart': 'ui', 'sfx3.fov': 'ui',
+  'sfxHeart.blue': 'heart', 'sfxHeart.black': 'heart', 'sfxHeart.blackAura': 'heart', 'sfxHeart.stone': 'heart', 'sfxHeart.stoneHit': 'heart',
+  'sfxHeart.blood': 'heart', 'sfxHeart.bloodEnd': 'heart', 'sfxHeart.star': 'heart', 'sfxHeart.starEnd': 'heart', 'sfxHeart.berserk': 'heart',
+  'sfxHeart.layerLost': 'heart', 'sfxHeart.berserkEnd': 'heart', 'sfxHeart.reflect': 'heart',
+  'sfxKairos.beat': 'practice', 'sfxKairos.start': 'practice', 'sfxKairos.mark': 'practice', 'sfxKairos.release': 'practice',
+  'sfxBoss.defeat': 'boss',
+  'sfxWorld.floor': 'world',
+  'sfxUi.play': 'ui',
+  'sfxStat.changes': 'feedback', 'sfxStat.synergy': 'practice',
+};
+
+/** How a placed sound fades with distance (WebAudio's inverse model: gain = ref / (ref + rolloff * (d - ref)), held from max). */
+export interface SpatialProfile { readonly ref: number; readonly rolloff: number; readonly max: number }
+
+/** Three reaches: a small sound is found close, a telegraph is heard across a room, a heavy one across an arena. */
+export const SPATIAL_PROFILES = {
+  near: { ref: 1.5, rolloff: 1.4, max: 18 },
+  room: { ref: 3, rolloff: 1.1, max: 30 },
+  heavy: { ref: 5, rolloff: 0.9, max: 40 },
+} as const satisfies Record<string, SpatialProfile>;
+export type SpatialReach = keyof typeof SPATIAL_PROFILES;
+
+/** Every spatial cue kind (spatial.cue, the omen, breach, slam, motif and creature voices) and its reach. */
+export const SPATIAL_KIND: Readonly<Record<string, SpatialReach>> = {
+  line: 'room', ring: 'room', field: 'room', pull: 'room', sweep: 'room', bolt: 'near', leap: 'near', hide: 'near',
+  chirp: 'near', phase: 'room', windup: 'room', quake: 'heavy', falter: 'room', strike: 'heavy',
+  omen: 'room', breach: 'room', slam: 'heavy', motif: 'near', creature: 'near', boss: 'heavy',
+};
+
+/** The gain of a placed sound at distance `d` under a profile (the inverse model; clamped at `max`, as WebAudio does). */
+export function spatialGain(p: SpatialProfile, d: number): number {
+  const x = Math.min(Math.max(d, p.ref), p.max);
+  return p.ref / (p.ref + p.rolloff * (x - p.ref));
+}
+
+/** A boss's own voice (windup, strike, defeat): a root note, its timbre, the band of its grit (noise) and the interval
+ *  of its second voice. Each one is chosen for what the boss is (AUDIO.md, "Bosses"). */
+export interface BossVoice { readonly root: number; readonly wave: OscillatorType; readonly grit: number; readonly ratio: number }
+
+export const BOSS_VOICE: Readonly<Record<string, BossVoice>> = {
+  resistance: { root: 82, wave: 'sawtooth', grit: 300, ratio: 1.5 },          // a stubborn push: a fifth that leans
+  inertia: { root: 55, wave: 'sine', grit: 120, ratio: 1.01 },                 // heavy and slow: two near tones that beat
+  insatiable: { root: 98, wave: 'square', grit: 600, ratio: 1.19 },            // a gulp: a minor third, hollow
+  overwhelm: { root: 73, wave: 'sawtooth', grit: 900, ratio: 1.414 },          // too much at once: a tritone
+  hoard: { root: 147, wave: 'triangle', grit: 2400, ratio: 1.335 },            // clinking: a fourth over a metal hiss
+  downpour: { root: 110, wave: 'sine', grit: 3200, ratio: 0.75 },              // rain: a falling fourth under a hiss
+  'threshold-guardian': { root: 65, wave: 'triangle', grit: 200, ratio: 2 },   // a gate of stone: a bare octave
+  verdict: { root: 131, wave: 'square', grit: 1500, ratio: 1.5 },              // a gavel: a hard fifth
+  grudge: { root: 92, wave: 'sawtooth', grit: 450, ratio: 1.059 },             // cold and grinding: a minor second
+  'old-rule': { root: 87, wave: 'triangle', grit: 250, ratio: 1.5 },           // an old organ: an open fifth
+  furnace: { root: 62, wave: 'sawtooth', grit: 700, ratio: 1.26 },             // a roar of fire: a major third, rough
+  impostor: { root: 123, wave: 'sine', grit: 1100, ratio: 1.03 },              // a borrowed voice: a wavering unison
+  'many-faces': { root: 104, wave: 'triangle', grit: 1300, ratio: 1.26 },      // many voices: a chorus third
+  shadow: { root: 69, wave: 'sine', grit: 180, ratio: 0.5 },                   // your own voice, an octave under
+};
+
+/** A motif: a short signature of notes (semitones from `root`, one every `gap` seconds) on one timbre. */
+export interface Motif { readonly root: number; readonly wave: OscillatorType; readonly steps: readonly number[]; readonly gap: number }
+
+/** Each projection's motif, heard while it is near (AUDIO.md, "Motifs"). The shape says the pattern. */
+export const PROJECTION_MOTIF: Readonly<Record<string, Motif>> = {
+  doubt: { root: 523, wave: 'sine', steps: [0, 1, -1], gap: 0.1 },                 // a wavering question
+  critic: { root: 330, wave: 'sawtooth', steps: [0, -5], gap: 0.12 },               // a sharp falling fourth
+  panic: { root: 880, wave: 'square', steps: [0, 0, 0, 0], gap: 0.05 },             // a racing tick
+  autopilot: { root: 392, wave: 'triangle', steps: [0, 7, 0, 7], gap: 0.12 },       // a machine's alternation
+  craving: { root: 440, wave: 'sine', steps: [0, 3, 5], gap: 0.1 },                 // reaching up
+  impulse: { root: 587, wave: 'square', steps: [0, 12], gap: 0.05 },                // a sudden jump
+  avoidance: { root: 494, wave: 'sine', steps: [0, -2, -4], gap: 0.1 },             // slipping away
+  procrastination: { root: 262, wave: 'triangle', steps: [0, 0, -2], gap: 0.2 },   // slow, then later
+  'procrastination-b': { root: 330, wave: 'triangle', steps: [0, -2], gap: 0.22 },  // later
+  'procrastination-c': { root: 392, wave: 'triangle', steps: [0], gap: 0.2 },       // later still
+  distraction: { root: 659, wave: 'sine', steps: [0, 9, 4, 11], gap: 0.07 },        // scattered
+  undertow: { root: 196, wave: 'sine', steps: [0, -1, -3], gap: 0.2 },              // pulling under
+  rumination: { root: 349, wave: 'triangle', steps: [0, 2, 0, 2], gap: 0.14 },      // a loop
+  scarcity: { root: 698, wave: 'square', steps: [0, 1], gap: 0.06 },                // tight
+  resentment: { root: 233, wave: 'sawtooth', steps: [0, 6], gap: 0.18 },            // a held tritone
+  gloom: { root: 220, wave: 'sine', steps: [0, -3, -7], gap: 0.19 },                // a minor descent
+  'second-guessing': { root: 466, wave: 'sine', steps: [0, 2, -2], gap: 0.1 },      // back and forth
+  alarm: { root: 932, wave: 'square', steps: [0, 5, 0, 5], gap: 0.06 },             // a siren
+  backlog: { root: 174, wave: 'triangle', steps: [0, 0, 0], gap: 0.12 },            // knocks piling up
+  noise: { root: 784, wave: 'sawtooth', steps: [0, 8, 3], gap: 0.04 },              // clutter
+  perfectionism: { root: 523, wave: 'triangle', steps: [0, 4, 7, 12], gap: 0.09 },  // an exact arpeggio
+  'not-yet': { root: 392, wave: 'sine', steps: [0, 5], gap: 0.3 },                  // held off, unresolved
+  comparison: { root: 440, wave: 'sine', steps: [0, 0.5], gap: 0.1 },               // two tones almost the same
+  'hall-of-mirrors': { root: 622, wave: 'sine', steps: [0, 7, 0, -5], gap: 0.08 },  // reflections
+  paralysis: { root: 147, wave: 'sawtooth', steps: [0], gap: 0.5 },                 // one stuck note
+  margin: { root: 294, wave: 'triangle', steps: [0, -12], gap: 0.15 },              // an edge, an octave down
+  tribunal: { root: 196, wave: 'square', steps: [0, 0, -5], gap: 0.15 },            // two knocks and a fall
+  dread: { root: 110, wave: 'sine', steps: [0, 1], gap: 0.3 },                     // a slow semitone
+  reactivity: { root: 740, wave: 'square', steps: [0, 7], gap: 0.04 },              // a snap
+  sulk: { root: 247, wave: 'sine', steps: [0, -2], gap: 0.3 },                      // a pout
+  shoulds: { root: 440, wave: 'triangle', steps: [0, 0, 5], gap: 0.12 },            // "you should"
+  dogma: { root: 165, wave: 'sawtooth', steps: [0, 7, 12], gap: 0.2 },              // rigid fifths
+  burnout: { root: 311, wave: 'sawtooth', steps: [0, -4, -8], gap: 0.15 },          // fading down
+  spark: { root: 1047, wave: 'sine', steps: [12, 7], gap: 0.05 },                   // a bright spark
+  pretence: { root: 554, wave: 'sine', steps: [0, 4, 3], gap: 0.1 },                // major, then not
+  shortcut: { root: 349, wave: 'triangle', steps: [0, 12, 24], gap: 0.03 },         // a skip
+  numbness: { root: 131, wave: 'sine', steps: [0], gap: 0.4 },                      // dull
+  cynicism: { root: 277, wave: 'square', steps: [0, -6], gap: 0.14 },               // a sneer
+  isolation: { root: 330, wave: 'sine', steps: [0, 12], gap: 0.3 },                 // a far echo
+  'what-if': { root: 415, wave: 'sine', steps: [0, 2, 4, 6], gap: 0.08 },           // a whole-tone question
+};
+
+/** Each friendly creature's idle voice, the same shape as a motif (AUDIO.md, "Creatures"). */
+export const CREATURE_VOICE: Readonly<Record<string, Motif>> = {
+  bubbler: { root: 660, wave: 'sine', steps: [0, 7], gap: 0.06 },
+  chirper: { root: 1760, wave: 'sine', steps: [0, 5, 9], gap: 0.04 },
+  cinderwalker: { root: 330, wave: 'triangle', steps: [0, -3], gap: 0.1 },
+  delver: { root: 220, wave: 'triangle', steps: [0, -5], gap: 0.15 },
+  drifter: { root: 880, wave: 'sine', steps: [0, 2], gap: 0.2 },
+  ferryback: { root: 294, wave: 'sine', steps: [0, 4], gap: 0.25 },
+  huddler: { root: 523, wave: 'sine', steps: [0, 0], gap: 0.1 },
+  inkmite: { root: 1175, wave: 'square', steps: [0, 3], gap: 0.03 },
+  leafling: { root: 988, wave: 'sine', steps: [0, 4, 7], gap: 0.06 },
+  mossling: { root: 392, wave: 'triangle', steps: [0, 2], gap: 0.18 },
+  rootling: { root: 262, wave: 'triangle', steps: [0, -2, 0], gap: 0.12 },
+  'star-mite': { root: 1568, wave: 'sine', steps: [12, 19], gap: 0.05 },
+  wonder: { root: 784, wave: 'sine', steps: [0, 4, 7, 11], gap: 0.08 },
+};
+
+/** A boss's motif while it is near: its voice two octaves up, root then its interval. */
+export function bossMotif(v: BossVoice): Motif {
+  return { root: v.root * 4, wave: v.wave, steps: [0, 12 * Math.log2(v.ratio)], gap: 0.16 };
+}
+
+/** The motif of any being: a projection's, a boss's (from its voice) or a creature's; null when it has none. */
+export function motifOf(def: string): Motif | null {
+  const boss = BOSS_VOICE[def];
+  return PROJECTION_MOTIF[def] ?? (boss ? bossMotif(boss) : null) ?? CREATURE_VOICE[def] ?? null;
+}
+
+/** The frequency of a motif's i-th note. */
+export const motifNote = (m: Motif, i: number) => m.root * Math.pow(2, m.steps[i] / 12);
+
+/** When near beings may sing: within `range` blocks, one voice every `gap` seconds over all of them, each being at most once every `each` seconds. */
+export interface VoiceRule { readonly range: number; readonly gap: number; readonly each: number }
+export const MOTIF_RULE: VoiceRule = { range: 9, gap: 1.6, each: 7 };
+export const CREATURE_RULE: VoiceRule = { range: 8, gap: 3, each: 12 };
+
+/** What a voice scheduler remembers: when anyone last sang, and when each being did. */
+export interface VoiceState { last: number; readonly each: Map<number, number> }
+export const voiceState = (): VoiceState => ({ last: -Infinity, each: new Map() });
+
+/** The nearest being that may sing now under `rule`, or null; a pick is written to `state`. Old entries are forgotten, so the map stays small. */
+export function pickVoice<T extends { readonly id: number; readonly d: number }>(cands: readonly T[], now: number, state: VoiceState, rule: VoiceRule): T | null {
+  for (const [id, at] of state.each) if (now - at >= rule.each) state.each.delete(id);
+  if (now - state.last < rule.gap) return null;
+  let best: T | null = null;
+  for (const c of cands) if (c.d <= rule.range && !state.each.has(c.id) && (!best || c.d < best.d)) best = c;
+  if (best) { state.last = now; state.each.set(best.id, now); }
+  return best;
+}
+
+/** Entering a new floor (more dramatic than a step down): a low drop, then a struck chord one semitone lower for each
+ *  floor, major near the top, minor in the middle circles and diminished in the deepest (the deeper, the darker). */
+export function floorEnterVoice(depth: number): { root: number; steps: readonly number[]; drop: number } {
+  const d = Math.max(0, Math.min(12, Math.round(depth)));
+  const steps = d <= 4 ? [0, 4, 7] : d <= 8 ? [0, 3, 7] : [0, 3, 6];
+  return { root: 392 * Math.pow(2, -d / 12), steps, drop: 58 - d * 1.5 };
+}
+
+/** The menu sounds. */
+export type UiCue = 'move' | 'confirm' | 'back' | 'toggle';
+
+/** The sound of a menu act (Game.act), or null for an act with its own sound (the restart's breath, the field of view tick) or none. */
+export function uiCueFor(act: string): UiCue | null {
+  if (act.startsWith('tab-')) return 'move';
+  if (act === 'presence-offer-accept' || act.startsWith('presence-choice-')) return 'confirm';
+  if (act === 'resume' || act === 'inventory' || act === 'presence-offer-decline') return 'back';
+  return null;
+}
+
+/** A practice's stat changes, as the ticks that follow its fanfare: one rising tick per stat that went up and one falling
+ *  per stat that went down, at most `STAT_TICKS` in all, ups first. */
+export const STAT_TICKS = 4;
+export function statTicks(changes: readonly { from: number; to: number }[]): ('up' | 'down')[] {
+  const up = changes.filter(c => c.to > c.from).length, down = changes.filter(c => c.to < c.from).length;
+  const out: ('up' | 'down')[] = [];
+  for (let i = 0; i < up && out.length < STAT_TICKS; i++) out.push('up');
+  for (let i = 0; i < down && out.length < STAT_TICKS; i++) out.push('down');
+  return out;
+}
+
+/** The effects bus's level for the player's switch (src/audio/mix.ts): 1 heard, 0 muted. */
+export const muteLevel = (muted: boolean) => (muted ? 0 : 1);
+/** How fast the mute fades, per second (an exponential ease: about 0.25 s to silence, never a click). */
+export const MUTE_RATE = 12;
+/** One step of an exponential ease toward `target`. */
+export const easeToward = (current: number, target: number, rate: number, dt: number) =>
+  current + (target - current) * (1 - Math.exp(-rate * Math.max(0, dt)));
+
+/** The voice budget (AUDIO.md, "Voice budget"): one event plays one voice, a voice holds at most this many
+ *  oscillators and noise sources, and the near beings' voices (motifs, creatures) keep to their schedulers. */
+export const VOICE_BUDGET = { oscillators: 5, noises: 2, breaksPerFrame: 4 } as const;
