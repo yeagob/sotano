@@ -174,7 +174,10 @@ import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
 import { WormView } from '../render/worm-view';
 import { SandFall } from '../world/sand-fall';
-import { wormDesertCentre } from '../world/worm-desert';
+import { inWormDesert, wormDesertCentre } from '../world/worm-desert';
+import { BIOME } from '../world/biomes';
+import { music } from '../audio/music';
+import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
 import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
@@ -580,6 +583,8 @@ export class Game {
   private watersWoken = 0;
   /** What the HUD says about where you are (a floor, or a level of the tree). */
   private zone = '';
+  /** When the music zone was last read (tickMusic). */
+  private musicAt = 0;
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
@@ -738,6 +743,7 @@ export class Game {
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
     this.begin(root, null);
+    music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
       this.inventory.restore(keep);
@@ -2912,7 +2918,7 @@ export class Game {
         st.sealed = true;
         this.doors.seal(id, true);
         this.enemies.hideRoom(id, true);
-        if (!st.started) { st.started = true; st.breath = 0.5; st.armed = true; this.slamDoors(id); }
+        if (!st.started) { st.started = true; st.breath = 0.5; st.armed = true; this.slamDoors(id); music.combat(); }
       }
       if (!st.started) continue;
       let remaining = this.enemies.blockingIn(id);
@@ -2945,6 +2951,7 @@ export class Game {
         const ev = this.bus.emit('roomClear', { room: id, drops });
         this.ejectRewards(ev.drops.map(k => this.pickups.add(k, r.hx + 6.5, r.y0 + 1, r.hz + 3.5, id, null, 0.3)), 3.2, 4);
         this.hud.toast('toast.roomClear');
+        music.fightEnd();
         this.potionsEnded(this.potions.endRooms());
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
@@ -2973,6 +2980,7 @@ export class Game {
         st.entries++; st.wave = 0; st.active = true; st.next = 0.8;
         this.doors.seal(r.id, true);
         sfx3.seal();
+        music.combat();
         this.nextWave(r, st);
       }
       st.wasInside = inside;
@@ -2995,6 +3003,7 @@ export class Game {
       this.doors.seal(r.id, false);
       this.roomState.get(r.id)!.cleared = true;
       this.hud.toast('toast.challengeDone');
+      music.fightEnd();
       if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
       sfx3.reveal();
     }
@@ -5663,6 +5672,27 @@ export class Game {
       if (zone) this.hud.setZone(zone);
       else if (this.floors.get(this.depth)) this.hud.setFloor(this.floors.get(this.depth)!, this.depth);
     }
+    this.tickMusic(inSilence);
+  }
+
+  /** The music zone of the body's place, a few times a second (content/music/place.ts, audio/music.ts). */
+  private tickMusic(inSilence: boolean) {
+    const ms = performance.now();
+    if (ms - this.musicAt < 250) return;
+    this.musicAt = ms;
+    const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
+    const skyFloor = this.inSky ? this.sky?.floorAt(b.y) ?? 0 : undefined;
+    const r = this.below && band >= 0 ? this.roomAt(b.x, b.y, b.z) : null;
+    const outer = this.below && band === SURFACE && t?.voidAt(x, z) ? {
+      biome: (Object.keys(BIOME) as (keyof typeof BIOME)[]).find(k => BIOME[k] === t.biomeAt(x, z)) ?? 'void',
+      structure: t.biomes.structures.find(s => x >= s.x0 - 6 && x <= s.x1 + 6 && z >= s.z0 - 6 && z <= s.z1 + 6)?.key,
+      wormDesert: inWormDesert(t.cx, t.cz, x, z), lavaTrap: b.y < SURFACE_Y + LAVA_TOP + 6, inWater: this.elementAt(b.x, b.y + 0.3, b.z)?.key === 'water',
+    } : null;
+    const story = this.below && band === SURFACE && !outer && this.tree && b.y > SURFACE_Y + 3 ? TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key : null;
+    music.place(musicZoneOf({
+      realm: this.inSky ? 'sky' : 'dungeon', skyFloor, skyAnimal: skyFloor ? this.sky?.plans.floors[skyFloor - 1]?.animal : undefined, band, inSilence,
+      room: r && { template: r.template, tollOpen: r.type === 'boss' && !!this.bossRooms.get(r.floor)?.defeated }, outer, treeStory: story, inLeaves: inLeaves(b.x, b.y, b.z),
+    }, id => ROOM_TEMPLATES.find(tp => tp.id === id)), ms);
   }
 
   private stream() {
@@ -5760,6 +5790,7 @@ export class Game {
     this.doors.seal(r.id, true);
     this.slamDoors(r.id);
     sfx3.seal();
+    music.boss();
   }
 
   private summonBoss(f: FloorResult, r: RoomInfo) {
@@ -5783,6 +5814,7 @@ export class Game {
     if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
     this.revealBossItem(f);
     this.hud.toast('toast.bossDown');
+    music.fightEnd();
     this.hud.shake(0.6);
     sfx3.clear();
   }
