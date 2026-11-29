@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Changed
+- The Sanctuary's spoken guidance is on by default. Turning it off is remembered, as before.
+
 ### Fixed
 - The mastery stone of the Roots is no longer shown at mastery level 0, where it read as a stray `N`; it appears from level 1.
 

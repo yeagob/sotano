@@ -281,7 +281,7 @@ Decided by the owner for issue #203 and remade for issue #381. The voice is gene
 
 - **What is spoken:** the guidance lines only (`med.<meditation>.<part>.<n>`, the sampled line of each part, up to six seconds). The part names are not spoken. Breath cues (Breathe in, Hold, Breathe out, Rest, Breathe at your own pace) are **never spoken**: they keep their synthesized breath sound (`src/audio/meditation.ts`).
 - **Languages:** English and Spanish, following the game's language (`src/i18n/`). Each language has its own clips.
-- **Optional:** off until the player turns it on. The **Voice** switch is on the Home screen (with Sound and Calm visuals), on the session bar, and on the keyboard (V), the gamepad (LB) and touch (the Voice button). The choice is remembered.
+- **On by default:** the voice is on until the player turns it off (owner, 2026-11-29). A choice saved on or off stays as it was left. The **Voice** switch is on the Home screen (with Sound and Calm visuals), on the session bar, and on the keyboard (V), the gamepad (LB) and touch (the Voice button). The choice is remembered.
 - **Never overlaps.** A line due while another still plays waits for it to end. Only the newest waiting line is kept: an older one that was never heard is a line for a moment that has passed, so it is dropped. Muting, turning the voice off, pausing (the clip pauses with the clock) and leaving stop it or hold it.
 - **A missing clip is silent.** The game plays nothing for a line whose clip is not there, and the sitting goes on.
 - **Clips:** `public/audio/meditation/<lang>/<key>.mp3`, mono, 24 kHz, **32 kbit/s** (`MP3_BITRATE` in `gemini.py`), 78 lines per language. The file names did not change, so the loader (`clipUrl`) did not change either. Both languages together stay under 20 MB (the script reports the total).
@@ -302,7 +302,7 @@ Outside the app, the six meditations also play during the final ascent of Totali
 Three switches, on the Home screen and on the session bar, remembered between visits. Each says its state in words ("Voice: on") and with a small lamp before them, a filled dot when the thing named is on and an empty ring when it is off, so the state never rests on colour (docs/art/DECISIONS.md §10.8):
 
 - **Sound** on or off.
-- **Voice** on or off: the spoken guidance (§7a). Off at first.
+- **Voice** on or off: the spoken guidance (§7a). On at first.
 - **Calm visuals** (reduced motion). On: no particles, no drifting or zooming of the scene, no parallax; the background is a still gradient and the breath shape fades instead of moving. The timer, the part, the instruction and the breath cue stay exactly as they are. It starts on when the system asks for reduced motion.
 
 ## 9. Controls
