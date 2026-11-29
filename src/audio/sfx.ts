@@ -292,6 +292,8 @@ export const spatial = {
       case 'quake': noise(0.35, 0.42, 140, 0.7, to, 0, 0, 'lowpass'); tone(jitter(55), 0.5, 'sine', 0.32, 0.5, to); noise(0.05, 0.25, 1600, 1.2, to); break;
       // a Red projection released and the rest of its room falters: two soft tones that sink (tiers.ts)
       case 'falter': tone(jitter(392), 0.7, 'sine', 0.08, 0.6, to); tone(jitter(294), 0.8, 'triangle', 0.06, 0.55, to); break;
+      // an omen opens with nothing to see yet: a faint hum that rises over its second, so the coming is heard before it shows
+      case 'omen': tone(jitter(220), 1, 'sine', 0.05, 1.12, to); tone(jitter(330), 0.85, 'triangle', 0.035, 1.12, to, 0.15); break;
       default: noise(0.05, 0.3, 800, 1, to);
     }
   },
