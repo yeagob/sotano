@@ -1,8 +1,8 @@
 Up: [Levels (built)](README.md)
 
-# The Cartographer's secret room
+# The secret room
 
-A sealed room on the Cartographer's floor that no door opens. It exists in every run whose Cartographer waits on a floor, from the start of the run; the Cartographer only shows where it is (issue #414; owner decisions of 2026-11-28).
+A sealed room with its portal, on the floor where the Cartographer waits, that no door opens. The Cartographer appears as it always did; it only knows where the room is, and shows it. The room exists in every run whose Cartographer waits on a floor, from the start of the run (issue #414; owner decisions of 2026-11-28).
 
 ## Where it is
 

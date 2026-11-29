@@ -164,7 +164,7 @@ export class Hud {
   private deathEl = $('death');
   private fadeEl = $('fade');
   private map = $('minimap') as HTMLCanvasElement;
-  /** The Cartographer's secret room is revealed: the minimap frames its cell. */
+  /** The secret room is revealed: the minimap frames its cell. */
   private secretShown = false;
   private handKey = '';
   private heartsKey = '';
@@ -732,7 +732,7 @@ export class Hud {
       if (r.type !== 'normal') marks.push([r.type, x + cw / 2, y + ch / 2]);
       if (holds?.has(r.id)) { g.fillStyle = palCss(PRACTICE_MARK); g.fillRect(x + cw - 3, y + 1, 2, 2); }
     }
-    // the Cartographer's secret room, once revealed (issue #414): its cell framed by four brass corners, as on the star map
+    // the secret room, once the Cartographer has revealed it (issue #414): its cell framed by four brass corners, as on the star map
     const secret = floor.secret;
     if (secret && this.secretShown) {
       const sx = gap + secret.gx * (cw + gap), sy = gap + secret.gz * (ch + gap);

@@ -159,7 +159,7 @@ export interface FloorResult {
   /** The room (plan index) whose space holds each grid cell, -1 for rock: rooms may spread into
    *  empty cells around their own, which the map never shows (docs/architecture/LEVELS.md §10). */
   space: Int16Array;
-  /** The Cartographer's secret room (issue #414), on the floor where the Cartographer waits; null on every other floor. */
+  /** The secret room (issue #414), on the floor where the Cartographer waits; null on every other floor. */
   secret: SecretRoom | null;
 }
 
@@ -662,7 +662,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
       if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
     }
   }
-  // 5. the Cartographer's secret room, last: an empty cell of its floor, from its own fork, so nothing above moves (#414)
+  // 5. the secret room, last: an empty cell of its floor, from its own fork, so nothing above moves (#414)
   let secret: SecretRoom | null = null;
   if (k === cartographerFloor && rooms.some(rm => rm.presence === 'cartographer')) {
     const cell = pickSecretCell(rr, k, plan, space);

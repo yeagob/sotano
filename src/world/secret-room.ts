@@ -1,11 +1,11 @@
-// The Cartographer's secret room (issue #414; docs/design/built/levels/secret-rooms/CARTOGRAPHER-ROOM.md). It exists
+// The secret room (issue #414; docs/design/built/levels/SECRET-ROOM.md). It exists
 // in every run whose Cartographer waits on a floor: a sealed chamber in one empty cell of that floor's grid, drawn from
 // its own fork, found by digging. Its walls are ordinary blocks; inside, a stone frame stands open (the portal).
 //
 // The seed rule (owner, 2026-11-28): every other block of every floor stays as it was. The room is carved last, inside
 // its cell's interior only (13 × 7 at the cell's origin, the band's rows), where no room, shell, door or lava ever reaches:
 // an empty cell is rock, shells stay in the two-block gap between cells, and the lava under a floor lies five and four
-// rows below it. It draws from `fork('floor', k, 'cartographer-room')`, which no other decision reads.
+// rows below it. It draws from `fork('floor', k, 'secret-room')`, which no other decision reads.
 
 import { AIR, MAT } from '../content/materials';
 import { level } from '../content/levels';
@@ -47,7 +47,7 @@ export function secretCells(plan: FloorPlan, space: Int16Array): [number, number
 export function pickSecretCell(rr: RunRandom, k: number, plan: FloorPlan, space: Int16Array): [number, number] | null {
   const cells = secretCells(plan, space);
   if (!cells.length) return null;
-  return rr.fork('floor', k, 'cartographer-room').pick(cells);
+  return rr.fork('floor', k, 'secret-room').pick(cells);
 }
 
 /**
