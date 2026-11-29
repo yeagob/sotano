@@ -59,6 +59,7 @@ export const MIN_PLAY = 12;
 /** Exploring: a long silence (zone's chance) or a short breath between two extracts. */
 export const LONG_SILENCE: Range = [20, 75];
 export const SHORT_SILENCE: Range = [2, 6];
+export const IMMEDIATE_NEXT_CHANCE = 0.275;
 /** Arriving in a zone with another pool: a long silence (zone's chance) or a short one. */
 export const ARRIVAL_LONG: Range = [8, 30];
 export const ARRIVAL_SHORT: Range = [1, 4];
@@ -133,8 +134,9 @@ export class MusicPlanner {
           return this.cue(seg, s.mood, 0, FIGHT_FADE_OUT, FIGHT_FADE_OUT, 0);
         }
         if (z.ambient.silence >= 1) return { kind: 'quiet', fadeOut: QUIET_FADE, wait: this.range(LONG_SILENCE) };
-        const long = this.rand() < z.ambient.silence;
-        return this.ambient(z, this.range(long ? LONG_SILENCE : SHORT_SILENCE));
+        const immediate = this.rand() < IMMEDIATE_NEXT_CHANCE;
+        const long = !immediate && this.rand() < z.ambient.silence;
+        return this.ambient(z, immediate ? 0 : this.range(long ? LONG_SILENCE : SHORT_SILENCE));
       }
     }
   }

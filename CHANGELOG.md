@@ -6,6 +6,14 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.1-alpha.f1 · 2026-11-29
+
+### Added
+- Sometimes, when an extract of music ends, the next one starts at once, with no silence between them.
+
+### Fixed
+- The music stops when the game pauses, when the window loses focus and when the phone locks, and goes on from the same point when you are back.
+
 ## 0.3.1-alpha · 2026-11-29
 
 - Music and effects mute switches on the main menu, the owner's three songs cut into small segments and played by zone (random starts, silences, fights, bosses, a pause in meditation), and a sound pass: every boss has its own voice, every projection a motif, floors an entry sting (#217).
