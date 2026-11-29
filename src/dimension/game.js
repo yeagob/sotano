@@ -1,7 +1,8 @@
-// The dimension (docs/design/built/levels/DIMENSION.md): the owner's statue game, brought in as it was written, with
-// three changes only: every word goes through the game's catalogs (English and Spanish), it tells the run it came from
-// when it is ready, when its post-it is complete and when the player flies into the return portal (./bridge.ts), and
-// a gamepad drives it too. Its names, colours and look are its own world's, not the Roots' (DECISIONS §10.9).
+// The dimension (docs/design/built/levels/DIMENSION.md): the owner's statue game (Joel, branch payaso-silson, commit
+// e546ebf), brought in as it was written, with these changes only: every word goes through the game's catalogs (English
+// and Spanish), the fireworks phrase is the owner's new one, it tells the run it came from when it is ready, when its
+// post-it is complete and when the player flies into the return portal (./bridge.ts), a gamepad drives it too, and the
+// fonts are the Roots' own. Its names, colours and look are its own world's, not the Roots' (DECISIONS §10.9).
 import * as THREE from 'three';
 import { t } from '../i18n';
 import { postToHost } from './bridge';
@@ -150,11 +151,11 @@ function meshVoxels(each, solid, color, scale, off) {
 //  La estatua (rejilla de vóxeles de 1 unidad)
 // =====================================================================
 const P = { stone: 1, stoneD: 2, gold: 3, skin: 4, skinD: 5, hair: 6, hairL: 7, eyeW: 8, iris: 9, pupil: 10, brow: 11, lips: 12,
-  navy: 13, white: 14, black: 15, boot: 16, blade: 17, stick: 18, blush: 19, trim: 20, tape: 21 };
+  navy: 13, white: 14, black: 15, boot: 16, blade: 17, stick: 18, blush: 19, trim: 20, tape: 21, clownRed: 24, orange: 25, yellow: 26, green: 27, blue: 28, purple: 29 };
 const PAL_HEX = { 1: 0xa9a6a2, 2: 0x6f6c6a, 3: 0xf0b92a, 4: 0xecb596, 5: 0xc98b6e, 6: 0x3b2416, 7: 0x5f3b22, 8: 0xf6f2ea, 9: 0x6b4226,
   10: 0x170e09, 11: 0x2b1a10, 12: 0xbf6f63, 13: 0x203f95, 14: 0xf3f3f3, 15: 0x1b1b20, 16: 0x131316, 17: 0xd5dde4, 18: 0x27272c,
   19: 0xe0957f, 20: 0x86828a, 21: 0xdadada,
-  22: 0x4b3a2e, 23: 0x33271f }; // paredes y suelo de la sala secreta
+  22: 0x4b3a2e, 23: 0x33271f, 24: 0xe0231c, 25: 0xff8a1e, 26: 0xffe23a, 27: 0x3fae3f, 28: 0x2a7bd6, 29: 0x8d3fc4 }; // paredes y suelo de la sala secreta, colores del payaso
 const PAL = [];
 for (const k in PAL_HEX) PAL[k] = lin(PAL_HEX[k]);
 
@@ -221,6 +222,9 @@ const v3 = {
 };
 
 const GLYPH = {
+  C: ['111', '100', '100', '100', '111'], A: ['010', '101', '111', '101', '101'], R: ['110', '101', '110', '101', '101'],
+  P: ['110', '101', '110', '100', '100'], D: ['110', '101', '101', '101', '110'], I: ['111', '010', '010', '010', '111'],
+  M: ['101', '111', '111', '101', '101'], N: ['101', '111', '111', '111', '101'], T: ['111', '010', '010', '010', '010'],
   J: ['111', '001', '001', '101', '111'], O: ['111', '101', '101', '101', '111'], E: ['111', '100', '110', '100', '111'],
   L: ['100', '100', '100', '100', '111'], 1: ['010', '110', '010', '010', '111'], 0: ['111', '101', '101', '101', '111'],
 };
@@ -237,7 +241,7 @@ function frontZ(x, yg) { for (let z = S.z0 + S.nz - 1; z >= S.z0; z--) if (sget(
 function backZ(x, yg) { for (let z = S.z0; z < S.z0 + S.nz; z++) if (sget(x, yg, z)) return z; return null; }
 
 function buildStatue() {
-  // ---------- pedestal ----------
+  // ---------- plataforma ----------
   for (let z = -30; z <= 38; z++) for (let y = 0; y <= 19; y++) for (let x = -58; x <= 46; x++) {
     const edge = x === -58 || x === 46 || z === -30 || z === 38;
     if (y <= 2 || y >= 17) {
@@ -250,131 +254,133 @@ function buildStatue() {
       sset(x, y, z, mortar ? P.stoneD : P.stone);
     }
   }
-  drawText('JOEL', 2, -21, 14, (x, y) => { sset(x, y, 37, P.gold); });
+  // una palabra en cada pared, leída desde fuera: CARPE (delante), DIEM (derecha), MEMENTO (detrás), MORI (izquierda)
+  const wallWord = (word, side) => {
+    const half = Math.floor((8 * (word.length - 1) + 6) / 2); // ancho del texto a escala 2, para centrarlo
+    drawText(word, 2, 0, 14, (u, y) => {
+      const k = u - half;
+      if (side === 'front') sset(-6 + k, y, 37, P.gold);
+      else if (side === 'back') sset(-6 - k, y, -29, P.gold);
+      else if (side === 'right') sset(45, y, 4 - k, P.gold);
+      else sset(-57, y, 4 + k, P.gold);
+    });
+  };
+  wallWord('CARPE', 'front'); wallWord('DIEM', 'right'); wallWord('MEMENTO', 'back'); wallWord('MORI', 'left');
   // sala secreta escondida dentro de la plataforma (hueca, con paredes de sótano)
   for (let z = ROOM.z0; z <= ROOM.z1; z++) for (let y = ROOM.y0; y <= ROOM.y1; y++) for (let x = ROOM.x0; x <= ROOM.x1; x++) {
     const inner = x > ROOM.x0 && x < ROOM.x1 && y > ROOM.y0 && y < ROOM.y1 && z > ROOM.z0 && z < ROOM.z1;
     sset(x, y, z, inner ? 0 : y === ROOM.y0 ? 23 : 22);
   }
 
-  // ---------- patines, espinilleras y medias ----------
-  const breezer = (x, y, z) => (Math.abs(z) <= 1 && Math.abs(x) >= 13 ? P.white : P.black);
+  // ---------- banco de hierro forjado (antes el palo de hockey) ----------
+  // Recreación del banco del meme: asiento de listones con borde redondeado, respaldo calado de volutas
+  // y corazones, remates en espiral arriba, patas con el pie curvado hacia fuera y volutas en los costados.
+  // Todo P.stick (la zona del Hockey Stick se cuenta por ese color) y nada por encima de HEAD_Y.
+  const IRON = P.stick;
+  const ring = (dx, dy, r0, r1) => { const r = Math.hypot(dx, dy); return r >= r0 && r <= r1; };
+  // asiento: listones a lo largo con rendijas, y un borde delantero redondeado
+  fill(-42, 29, -13, 42, 31, 8, (x, y, z) => ((z + 13) % 4 === 3 && y === 31 && Math.abs(x) < 41 ? null : 0), IRON);
+  capsule([-42, 30, 9], [42, 30, 9], 1.6, 1.6, IRON);
+  // faldón bajo el asiento: barra con una fila de lazos pequeños
+  fill(-38, 24, 8, 38, 28, 8, (x, y) => {
+    if (y === 28 || y === 24) return 0;
+    const u = ((x + 38) % 8) - 4;
+    return ring(u, y - 26, 1.2, 2.2) ? 0 : null;
+  }, IRON);
+  // respaldo: marco + calado (dos filas de motivos: volutas con corazón arriba, lazos abajo)
+  fill(-40, 32, -13, 40, 63, -12, (x, y) => {
+    const ax = Math.abs(x);
+    if (ax >= 38 || y <= 33 || y >= 61) return 0; // marco
+    if (y === 41) return 0; // travesaño entre las dos filas
+    const u = ((x + 36) % 12 + 12) % 12 - 6; // celda de 12 de ancho, centrada en u=0
+    if (u === -6) return 0; // barrotes verticales entre celdas
+    const au = Math.abs(u);
+    if (y < 41) return ring(u, y - 37.5, 1.4, 2.6) || (au <= 0.5 && Math.abs(y - 37.5) < 0.6) ? 0 : null;
+    // fila alta: dos volutas espalda con espalda que bajan en corazón
+    const v = y - 42; // 0..18
+    if (ring(au - 3, v - 12.5, 1.6, 3.1) && !(au < 3 && v < 12.5)) return 0; // espirales abiertas por dentro-abajo
+    if (Math.hypot(au - 3, v - 12.5) <= 0.8) return 0; // ojo de la voluta
+    if (v >= 2 && v <= 11 && Math.abs(au - (v - 2) * 0.62) <= 0.65) return 0; // lados del corazón
+    if (v <= 1 && au <= 0.5) return 0; // punta del corazón
+    if (v >= 15.5 && Math.abs(au - 6 + (v - 15.5) * 0.5) <= 0.6) return 0; // arco que une las volutas con el barrote
+    return null;
+  }, IRON);
+  // remates en espiral de las esquinas del respaldo (hacia fuera, sin pasar de y=63)
   for (const s of [-1, 1]) {
-    const cx = s * 10;
-    box(cx, 0, -8, cx, 1, 12, P.blade);
-    box(cx - 1, 2, -6, cx + 1, 3, 10, P.white);
-    sbox(cx, 8, 1.5, 5.4, 4.6, 8.6, 3, (x, y, z) => (z >= 7 && Math.abs(x - cx) <= 1 && y >= 6 && y % 2 === 0 ? P.white : y >= 12 ? P.navy : P.boot));
-    capsule([cx, 12, 1], [cx, 37, 1.5], 5.7, 6.8, (x, y) => ((y >= 17 && y <= 19) || (y >= 23 && y <= 24) ? P.white : y === 21 ? P.gold : P.navy));
-    ellipsoid(cx, 35, 3.5, 6.6, 5.5, 5.6, P.navy);
-    ellipsoid(s * 9.5, 46, 0.5, 9.8, 10, 10.6, breezer);
-  }
-  sbox(0, 51, 0, 18.5, 10, 12, 3, breezer);
-
-  // ---------- torso (camiseta) ----------
-  const jersey = (x, y) => (y <= 59 ? P.white : y <= 61 ? P.gold : y <= 63 ? P.white : P.navy);
-  sbox(0, 78, 0, 19.5, 21, 11.5, 3, jersey);
-  ellipsoid(16.5, 90.5, 0, 10, 8, 11.8, P.navy);
-  ellipsoid(-16.5, 90.5, 0, 10, 8, 11.8, P.navy);
-  capsule([0, 92, 0], [0, 104, 1], 6.6, 6, P.skin);
-
-  // ---------- brazos ----------
-  const fore = (x, y, z, t) => (t > 0.4 && t < 0.48 ? P.white : t >= 0.48 && t < 0.55 ? P.gold : t >= 0.55 && t < 0.63 ? P.white : P.navy);
-  const SHL = [21, 90, 0], ELL = [27, 71, 8], HL = [10, 62, 18];
-  const SHR = [-21, 90, 0], ELR = [-25, 68, 10], HR = [-4, 43, 20];
-  capsule(SHL, ELL, 7, 6.4, P.navy); ellipsoid(...ELL, 6.7, 6.7, 6.7, P.navy); capsule(ELL, HL, 6.2, 5.6, fore);
-  capsule(SHR, ELR, 7, 6.4, P.navy); ellipsoid(...ELR, 6.7, 6.7, 6.7, P.navy); capsule(ELR, HR, 6.2, 5.6, fore);
-
-  // ---------- stick ----------
-  const d = v3.sub(HR, HL);
-  const heel = v3.add(HL, v3.mul(d, (HL[1] - 2) / -d[1]));
-  const top = v3.sub(HL, v3.mul(d, 0.32));
-  capsule(top, heel, 1.5, 1.5, (x, y, z, t) => (t > 0.94 ? P.tape : P.stick));
-  const bd = v3.norm([-1, 0, 0.38]);
-  fill(heel[0] - 18, 1, heel[2] - 4, heel[0] + 3, 8, heel[2] + 10, (x, y, z) => {
-    const dx = x - heel[0], dz = z - heel[2];
-    const al = dx * bd[0] + dz * bd[2], ac = -dx * bd[2] + dz * bd[0];
-    if (al < -1 || al > 15 || Math.abs(ac) > 0.95) return null;
-    const topY = 6.5 - al * 0.08 - (al > 12 ? (al - 12) * 0.7 : 0);
-    return y >= 1 && y <= topY ? al : null;
-  }, (x, y, z, al) => (Math.floor(al) % 3 === 0 ? P.white : P.tape));
-
-  // ---------- guantes ----------
-  for (const [h, e] of [[HL, ELL], [HR, ELR]]) {
-    const dir = v3.norm(v3.sub(h, e));
-    capsule(v3.sub(h, v3.mul(dir, 9)), v3.sub(h, v3.mul(dir, 2)), 6.7, 6.3, (x, y, z, t) => (t < 0.28 ? P.white : P.navy));
-    ellipsoid(h[0], h[1], h[2], 5.7, 5.5, 5.9, (x, y, z) => (hash3(x, y, z) < 0.06 ? P.white : P.navy));
+    fill(s * 43 - 3.6, 56, -13, s * 43 + 3.6, 63, -12, (x, y) => (ring(x - s * 43, y - 59.5, 1.7, 3.1) || Math.hypot(x - s * 43, y - 59.5) < 0.8 ? 0 : null), IRON);
+    // patas: traseras rectas (siguen como poste del respaldo) y delanteras; todas acaban en un pie curvado hacia fuera
+    for (const z of [-12, 6]) {
+      capsule([s * 38.5, 29, z], [s * 39.5, 5, z], 1.4, 1.3, IRON);
+      capsule([s * 39.5, 5, z], [s * 42, 2, z], 1.3, 1.2, IRON);
+      capsule([s * 42, 2, z], [s * 44, 1, z], 1.2, 1.1, IRON);
+      sset(s * 44, FY + 2, z, IRON); // la puntita del pie se levanta
+    }
+    // volutas laterales bajo el asiento (en el plano yz) y un travesaño entre patas
+    fill(s * 39, 14, -12, s * 39, 28, 6, (x, y, z) => (ring(z + 6.5, y - 22.5, 2.3, 3.6) || ring(z - 1, y - 18.5, 1.6, 2.8) ? 0 : null), IRON);
+    capsule([s * 39, 12, -11], [s * 39, 12, 5], 0.9, 0.9, IRON);
   }
 
-  // ---------- cabeza ----------
-  fill(-11, 100, -11, 11, 126, 13, (x, y, z) => {
-    let rx = 9.8, rz = 10.6;
-    if (y < 108) { const k = 108 - y; rx *= 1 - k * 0.03; rz *= 1 - k * 0.008; }
-    const v = Math.abs(x / rx) ** 2.6 + Math.abs((y - 113.5) / 12.5) ** 2.6 + Math.abs((z - 1) / rz) ** 3;
-    return v <= 1 ? v : null;
-  }, P.skin);
-  ellipsoid(9.9, 111, 0, 1.7, 3.2, 2.3, P.skin);
-  ellipsoid(-9.9, 111, 0, 1.7, 3.2, 2.3, P.skin);
+  // ---------- el Knight: capa a rayas y patitas colgando del borde del asiento ----------
+  // capa: forma de "V" redondeada (ancha bajo la cabeza, estrecha al llegar al asiento), con rayas claras que
+  // convergen hacia abajo como los pliegues del meme
+  fill(-13, 31, -8, 13, 63, 7, (x, y, z) => {
+    const t = (y - 31) / 32; // 0 en el asiento, 1 bajo la barbilla
+    const hw = 6 + 6.5 * Math.sqrt(t), hd = 4.6 + 2 * t;
+    const v = Math.pow(Math.abs(x) / hw, 2.6) + Math.pow(Math.abs(z + 0.5) / hd, 2.2);
+    return v <= 1 ? x / hw : null;
+  }, (x, y, z, u) => {
+    const f = ((u * 3.2 + 0.5) % 1 + 1) % 1;
+    return f < 0.2 ? P.white : P.navy;
+  });
+  // patas cortas (oscuras) y pies (patines: botín negro con cuchilla)
+  for (const s of [-1, 1]) {
+    const cx = s * 3.2;
+    capsule([cx, 33, 0], [cx, 31.5, 8.5], 2.4, 2.3, P.navy);
+    capsule([cx, 31, 9.5], [cx * 1.15, 24, 11], 2.2, 2.0, P.navy);
+    ellipsoid(cx * 1.15, 22.2, 12, 2.4, 2, 3.2, P.boot);
+    box(cx * 1.15, 19.6, 9.5, cx * 1.15, 20, 14.5, P.blade);
+  }
 
-  // ---------- pelo (flequillo largo y despeinado) ----------
-  const fringe = (x) => { const h = hash3(x, 77, 5); return 114.4 + (h < 0.3 ? -1.3 : h < 0.65 ? 0 : 1.1) + Math.abs(x) * 0.13 + x * 0.07; };
-  fill(-13, 102, -14, 13, 130, 15, (x, y, z) => {
-    const r = 1 + (hash3(x, Math.floor(y / 2), z) - 0.5) * 0.06;
-    const dx = Math.abs(x / (11.3 * r)), dy = Math.abs((y - 116.6) / (11 * r)), dz = Math.abs((z - 0.1) / (12.8 * r));
-    if (dx ** 2.4 + dy ** 2.2 + dz ** 2.4 > 1) return null;
-    let lim;
-    if (z >= 4) lim = fringe(x);
-    else if (z >= -3) lim = Math.abs(x) >= 7.5 ? 108.5 : fringe(x);
-    else lim = 104;
-    return y >= lim ? 0 : null;
-  }, (x, y, z) => (hash3(x, Math.floor(y / 7), Math.floor(z / 6)) < 0.3 ? P.hairL : P.hair));
+  // ---------- cabeza (máscara blanca del Knight) y afro arcoíris ----------
+  // proporciones sacadas de la imagen: afro ~2,8 veces el ancho de la cara, bandas de color en abanico desde la cara
+  // (rojo abajo a la izquierda ... morado abajo a la derecha). Todo queda por encima de HEAD_Y (y local >= 64).
+  ellipsoid(0, 73.4, 1, 10, 9, 8.5, P.white);
+  const HAIR = [P.clownRed, P.orange, P.yellow, P.green, P.blue, P.purple];
+  fill(-31, 66, -20, 31, 112, 14, (x, y, z) => {
+    const ang = Math.atan2(y - 88, x + 0.8);
+    const lobe = 1 + 0.07 * Math.cos(ang * 11) + (hash3(x, y, z) - 0.5) * 0.08; // contorno de nube
+    const dx = (x + 0.8) / (27.5 * lobe), dy = (y - 88.5) / (20.5 * lobe), dz = (z + 3) / (z > -3 ? 9.5 : 15.5); // por delante más plano: la cara sobresale
+    const d = dx * dx + dy * dy + dz * dz;
+    if (d > 1) return null;
+    // hueco para la cara: el pelo la rodea pero no la tapa por delante
+    const fx = x / 9.6, fy = (y - 73.4) / 8.6;
+    if (fx * fx + fy * fy < 1 && z > -3) return null;
+    return d;
+  }, (x, y) => {
+    const deg = Math.atan2(y - 73, x) * 180 / Math.PI;
+    return HAIR[Math.min(5, Math.max(0, Math.floor((190 - (deg < -90 ? deg + 360 : deg)) / 34)))];
+  });
 
-  // ---------- rasgos de la cara ----------
+  // ---------- cara: ojos negros grandes y nariz roja enorme (sin boca, como en el meme) ----------
   const Y = (y) => y + FY;
   const paintF = (x, y, c, only) => { const z = frontZ(x, Y(y)); if (z === null) return; if (only && !only(sget(x, Y(y), z))) return; sset(x, Y(y), z, c); };
-  const paintB = (x, y, c, only) => { const z = backZ(x, Y(y)); if (z === null) return; if (only && !only(sget(x, Y(y), z))) return; sset(x, Y(y), z, c); };
-  const isSkin = (c) => c === P.skin;
-  const W = P.eyeW, I = P.iris, K = P.pupil;
-  const eyes = { 113: [[-5, W], [-4, K], [-3, I], [-2, W], [2, W], [3, K], [4, I], [5, W]],
-    112: [[-5, W], [-4, I], [-3, I], [-2, W], [2, W], [3, I], [4, I], [5, W]] };
-  for (const y in eyes) for (const [x, c] of eyes[y]) {
-    const z = frontZ(x, Y(+y));
-    if (z === null || !isSkin(sget(x, Y(+y), z))) continue;
-    sset(x, Y(+y), z, 0); // ojos hundidos un vóxel
-    sset(x, Y(+y), z - 1, c);
-  }
-  for (const x of [-5, -4, -3, -2, 2, 3, 4, 5]) paintF(x, 114, P.brow, isSkin);
-  for (const x of [-6, -5, -4, -3, -2, 2, 3, 4, 5, 6]) paintF(x, 115, P.brow, isSkin);
-  for (const x of [-4, -3, 3, 4]) paintF(x, 111, P.skinD, isSkin);
-  // nariz
-  for (const [x, y, e] of [[0, 111, 1], [0, 110, 1], [0, 109, 2], [-1, 109, 1], [1, 109, 1], [0, 108, 1], [-1, 108, 1], [1, 108, 1]]) {
-    const z = frontZ(x, Y(y));
-    for (let k = 1; k <= e; k++) sset(x, Y(y), z + k, x !== 0 && y === 108 ? P.skinD : P.skin);
-  }
-  for (const x of [-1, 0, 1]) paintF(x, 107, P.skinD, isSkin);
-  // boca
-  for (const x of [-3, -2, -1, 0, 1, 2, 3]) paintF(x, 105, Math.abs(x) === 3 ? P.skinD : P.lips, isSkin);
-  for (const x of [-2, -1, 0, 1, 2]) paintF(x, 104, P.blush, isSkin);
+  ellipsoid(-6, 73.5, 7.2, 2.7, 3.1, 2.4, P.black);
+  ellipsoid(7, 73.5, 7, 2.7, 3.1, 2.4, P.black);
+  ellipsoid(1.5, 68.6, 9.6, 4.2, 4.2, 3.6, P.clownRed); // nariz roja
 
-  // ---------- escudo del pecho, cuello en V y dorsal ----------
+  // ---------- escudo del pecho: el rombo navy es lo que hay que romper para que salga Pyro ----------
   const jerseyish = (c) => c === P.navy || c === P.white || c === P.gold;
-  for (let y = 70; y <= 88; y++) for (let x = -9; x <= 9; x++) {
-    const r = Math.hypot(x, y - 79);
-    if (r <= 8.6) paintF(x, y, r > 7.3 ? P.gold : P.white, jerseyish);
+  for (let y = 43; y <= 55; y++) for (let x = -6; x <= 6; x++) {
+    const r = Math.hypot(x, y - 49);
+    if (r <= 5.9) paintF(x, y, r > 4.7 ? P.gold : P.white, jerseyish);
   }
-  drawText('J', 2, -3, 84, (x, y) => {
+  for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+    if (Math.abs(dx) + Math.abs(dy) > 4) continue;
+    const x = dx, y = 49 + dy;
     paintF(x, y, P.navy, (c) => c === P.white);
     const z = frontZ(x, Y(y));
-    if (z !== null && sget(x, Y(y), z) === P.navy) jVox.add((x - S.x0) + S.nx * (Y(y) + S.ny * (z - S.z0))); // la J del pecho esconde a Pyro
-  });
-  for (let y = 91; y <= 99; y++) {
-    const half = (y - 91) * 0.5;
-    for (let x = -7; x <= 7; x++) {
-      if (Math.abs(x) > half + 0.6) continue;
-      paintF(x, y, Math.abs(x) >= half - 0.6 ? P.white : P.black, (c) => c === P.navy);
-    }
+    if (z !== null && sget(x, Y(y), z) === P.navy) jVox.add((x - S.x0) + S.nx * (Y(y) + S.ny * (z - S.z0)));
   }
-  drawText('JOEL', 2, -15, 93, (tx, y) => paintB(-tx, y, P.white, jerseyish));
-  drawText('10', 3, -10, 77, (tx, y) => paintB(-tx, y, P.white, jerseyish));
 }
 
 // trozos (chunks) de malla de la estatua
@@ -1153,17 +1159,16 @@ function drawSkyMsg() {
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   const line = (txt, y, size, fill, stroke) => {
     g.font = `${size}px 'Pixelify Sans', sans-serif`;
-    // the phrase is longer than the old one: a line that does not fit is drawn smaller
-    const wide = g.measureText(txt).width;
-    if (wide > 960) { size *= 960 / wide; g.font = `${size}px 'Pixelify Sans', sans-serif`; }
     g.shadowColor = 'rgba(255,90,30,0.95)'; g.shadowBlur = 45;
     g.lineWidth = size * 0.16; g.strokeStyle = stroke; g.strokeText(txt, 512, y);
     g.shadowBlur = 0; g.fillStyle = fill; g.fillText(txt, 512, y);
   };
-  line(t('dimension.phrase.1'), 140, 84, '#ffe066', '#7a1a00');
-  const grad = g.createLinearGradient(0, 260, 0, 440);
+  const fit = (txt, max) => { let s = max; g.font = `${s}px 'Pixelify Sans', sans-serif`; while (g.measureText(txt).width > 940 && s > 30) { s -= 4; g.font = `${s}px 'Pixelify Sans', sans-serif`; } return s; };
+  const r1 = t('dimension.phrase.1'), r2 = t('dimension.phrase.2');
+  line(r1, 165, fit(r1, 150), '#ffe066', '#7a1a00');
+  const grad = g.createLinearGradient(0, 250, 0, 430);
   grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, '#ffc93a');
-  line(t('dimension.phrase.2'), 345, 150, grad, '#b3330e');
+  line(r2, 350, fit(r2, 150), grad, '#b3330e');
   skyMsg.tex.needsUpdate = true;
 }
 drawSkyMsg();
@@ -1361,7 +1366,7 @@ function trace(pts) {
   return null;
 }
 let lastImpactSnd = 0;
-function carve(c, dir, R = 3.4 * beamScale) {
+function carve(c, dir, R = 3.4 * beamScale * needleMul) {
   const R2 = R * R, cx = Math.floor(c.x), cy = Math.floor(c.y), cz = Math.floor(c.z);
   const RI = Math.ceil(R) + 1;
   const removed = [];
@@ -1407,7 +1412,7 @@ function carve(c, dir, R = 3.4 * beamScale) {
 // el primer Mega Brimstone sale con 0,02% por bloque; luego 0,005% y 0,0025% (0,01% / multiplicador)
 let itemChance = 0.0002;
 function setH(bx, bz, v) { if (bx > -TR && bz > -TR && bx < TR && bz < TR) HT[bx + TR + HW * (bz + TR)] = v; }
-function carveTerrain(c, dir, R = 4.2 * beamScale) {
+function carveTerrain(c, dir, R = 4.2 * beamScale * needleMul) {
   const R2 = R * R;
   const removed = [], tmp = [0, 0, 0];
   const bx0 = Math.floor((c.x - R) / 2), bx1 = Math.floor((c.x + R) / 2);
@@ -1480,8 +1485,9 @@ function showAchievement(title) {
 //  Item: Mega Brimstone (guiño a los pedestales de Isaac)
 // =====================================================================
 let beamScale = 1;
+let needleMul = 1; // Needle Strike: multiplica el radio del rayo (1 si no lo tienes)
 // grosor visual exagerado: con el objeto el rayo se ve muchísimo más gordo que su radio de destrucción
-const beamVis = () => (beamScale > 1 ? beamScale * 1.75 : 1);
+const beamVis = () => (beamScale * needleMul > 1 ? beamScale * needleMul * 1.75 : 1);
 const pixTex = (rows, pal) => {
   const cv = document.createElement('canvas'); cv.width = rows[0].length; cv.height = rows.length;
   const g = cv.getContext('2d');
@@ -1617,6 +1623,7 @@ function pickItem(it) {
   if (it.kind === 'tower') {
     buildMode = true;
     upSpawned = false;
+    towerPicked = true;
     name = t('dimension.item.tower.name');
     desc = t('dimension.item.tower.desc');
   } else if (it.kind === 'towerUp') {
@@ -1634,6 +1641,7 @@ function pickItem(it) {
     chainHits = true;
     mark('stick');
     name = t('dimension.item.stick.name');
+    needleMul = 2; // radio del rayo x2 además de la reacción en cadena (el Mega Brimstone sigue siendo la sucesión de objetos)
     desc = t('dimension.item.stick.desc');
   } else if (it.kind === 'pyro') {
     bombsN = 99;
@@ -1707,7 +1715,8 @@ function updateItem(dt) {
 //  Figura destruida → derrumbe final y aparece la torre invertida
 // =====================================================================
 let figureTotal = 0, figureLeft = 0, towerSpawned = false, upSpawned = false;
-const HEAD_Y = FY + 100; // de la barbilla para arriba
+let towerPicked = false; // la torre invertida solo sale mientras no se haya cogido nunca (se reinicia al recargar)
+const HEAD_Y = FY + 64; // de la barbilla para arriba (el afro cuenta como cabeza)
 let headTotal = 0, headLeft = 0, keySpawned = false;
 function countFigure() {
   let n = 0, hn = 0;
@@ -1744,7 +1753,7 @@ function collapseFigure() {
   }
   sfx.impact(1.5);
   setTimeout(() => {
-    spawnItem(PCX, PCZ, 'tower', 20);
+    if (!towerPicked) spawnItem(PCX, PCZ, 'tower', 20); // ya cogida una vez: no vuelve a salir
     for (let i = 0; i < 8; i++) setTimeout(() => { const a = rand(0, Math.PI * 2), r = rand(30, 60); launchRocket(PCX + Math.cos(a) * r, 21, PCZ + Math.sin(a) * r, true); }, i * 200);
   }, 1800);
 }
@@ -1913,28 +1922,31 @@ const megaBombTex = pixTex([
   '..KKKKKKKK.',
   '...KKKKKK..',
 ], { K: '#2a2a30', S: '#101010', L: '#9be7ff', Y: '#ffcf40', R: '#d23a3a' }); // bomba con gafas de sol
+// Swift Step: bota con alas (las alas doradas son el "hermes" del meme)
 const skateTex = pixTex([
-  '..KKKK......',
-  '..KWKK......',
-  '..KKWK......',
-  '..KWKKKKK...',
-  '..KKKKKKKKK.',
-  '..KKKKKKKKKK',
-  '.SSSSSSSSSSS',
-  '..S......S..',
-], { K: '#16161a', W: '#f3f3f3', S: '#cfd6dc' });
-const stickTex = pixTex([
-  '..........KK',
   '.........KK.',
-  '........KK..',
-  '.......KK...',
-  '......KK....',
-  '.....KK.....',
-  '....KK......',
-  '...KK.......',
-  'WWWWK.......',
-  'WWWW........',
-], { K: '#1e1e22', W: '#f2f2f2' });
+  '........KYYK',
+  '.......KYYYK',
+  '..KKKKKKYYK.',
+  '.KWWWWWWWK..',
+  'KWWWWWWWWK..',
+  'KKKKKKKKKKK.',
+  '.SSSSSSSSSS.',
+], { K: '#16161a', W: '#f3f3f3', Y: '#ffcf40', S: '#6b4a2e' });
+// Needle Strike: aguja de acero con su hilo de seda (el hilo es lo que lo hace "Silksong")
+const stickTex = pixTex([
+  '...........K',
+  '..........KW',
+  '.........KWK',
+  '........KWK.',
+  '.......KWK..',
+  '......KWK...',
+  '.....KWK....',
+  '....KWK.....',
+  '...KWK......',
+  '.SKK........',
+  'SSS.........',
+], { K: '#1e1e22', W: '#dfe6ee', S: '#f2e6ff' });
 const perfectTex = pixTex([
   '.....Y.....',
   '....YYY....',
@@ -2038,14 +2050,14 @@ const pyroTex = pixTex([ // montón de bombas
   '...KKKKKKKK...',
   '....KKKKKK....',
 ], { K: '#2a2a30', G: '#80808c', Y: '#ffcf40' });
-// la J del pecho: al romperla aparece Pyro (99 bombas). Marca de bombas = Pyro + Mr. Mega
+// el rombo del pecho: al romperlo aparece Needle Strike, flotando en el centro del pecho. Marca de bombas = Pyro + Mr. Mega
 const jVox = new Set();
-let jTotal = 0, jLeft = 0, pyroSpawned = false, pyroTaken = false;
+let jTotal = 0, jLeft = 0, needleSpawned = false, pyroSpawned = false, pyroTaken = false;
 function checkBombMark() { if (pyroTaken && bombPower > 1) mark('mrmega'); }
 function checkJ() {
-  if (pyroSpawned || jLeft >= jTotal * 0.3) return; // hay que romper el 70% de la J
-  pyroSpawned = true;
-  spawnItem(0, 33, 'pyro', standY(0, 33, FY + 8)); // en la plataforma, delante de la estatua
+  if (needleSpawned || jLeft >= jTotal * 0.3) return; // hay que romper el 70% del rombo
+  needleSpawned = true;
+  spawnItem(0, 8, 'stick', FY + 45); // centro del pecho (la base queda bajo el sprite, a la altura del pecho)
 }
 Object.assign(ITEMS, {
   skates: { mat: spriteMat(skateTex), sx: 3.2, sy: 2.2, glow: 0x9ad8ff, pillar: 0x9ad8ff },
@@ -2344,7 +2356,7 @@ function transformLeviathan() {
 // patines → velocidad permanente · stick → cada bloque que cae rompe el primero que toca
 // pedestal entero → atajo: la estatua se viene abajo · X detrás de la estatua → bombas mucho más fuertes
 let skatesTotal = 0, skatesLeft = 0, stickTotal = 0, stickLeft = 0, pedTotal = 0, pedLeft = 0;
-let skatesSpawned = false, stickSpawned = false, pedCrumbled = false;
+let skatesSpawned = false, pedCrumbled = false;
 let speedMul = 1, chainHits = false, bombPower = 1;
 const isSkate = (c) => c === P.blade || c === P.boot;
 const isStick = (c) => c === P.stick || c === P.tape;
@@ -2410,9 +2422,9 @@ function chainLand(x, top, z, gen) {
   spawnCube(bx * 2 + 1, h * 2 - 0.5, bz * 2 + 1, col, rand(-3, 3), rand(5, 9), rand(-3, 3), 2, false, gen + 1);
 }
 function checkZones() {
-  // los patines aparecen entre las piernas; el stick, delante de la pala del palo
-  if (!skatesSpawned && skatesLeft < skatesTotal * 0.3) { skatesSpawned = true; spawnItem(0, 2, 'skates', standY(0, 2, FY + 8)); }
-  if (!stickSpawned && stickLeft < stickTotal * 0.3) { stickSpawned = true; spawnItem(-41, 34, 'stick', standY(-41, 34, FY + 8)); }
+  // los patines aparecen delante de los pies; el banco suelta Pyro a la izquierda
+  if (!skatesSpawned && skatesLeft < skatesTotal * 0.3) { skatesSpawned = true; spawnItem(0, 26, 'skates', standY(0, 26, FY + 8)); }
+  if (!pyroSpawned && stickLeft < stickTotal * 0.3) { pyroSpawned = true; spawnItem(-34, 14, 'pyro', standY(-34, 14, FY + 8)); }
   if (!pedCrumbled && pedLeft < pedTotal * 0.15) crumblePedestal();
 }
 function crumblePedestal() {
