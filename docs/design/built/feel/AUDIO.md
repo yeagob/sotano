@@ -39,7 +39,7 @@ Sounds that must be found start with a transient (a click or a crack), so the ea
 
 Before the pass every placed sound had one reach (2, 1 and 24).
 
-- **Omens.** An omen opens with a short click, then a hum that rises from the floor, falls from the ceiling, or sits in a wall.
+- **Omens.** An omen opens with a short click, then a hum that rises from the floor, falls from the ceiling, or sits in a wall. A projection that hides and comes out again (Avoidance) opens its omen with a faint rising hum (`omen` cue) and its breakout with the hop sound (`leap`), so the coming is heard before it shows.
 - **Breach.** A projection breaks out of its room: a crack and a square tone at the place of the breach.
 - **Door slam.** A door slams shut at its own place in the room: a low thud, a growl and the knock of the wood.
 - **Projection and boss cues.** Thirteen kinds: a line, a ring, a field, a pull, a sweep, a bolt, a leap, a hiding, a chirp, a phase, a windup (a rising growl before an attack), a quake (a deep thud under a crack of stone) and a falter. The bestiary designs how these sounds are used in a fight (its spatial sound section, [BESTIARY](README.md)).
