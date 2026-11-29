@@ -26,6 +26,7 @@ The desktop scheme. Part of [Input](README.md).
 | star map | M: opens the star map tab of the screen (in play, on the pause card or on another tab); M again or Esc closes it; a click on the Star map tab opens it too |
 | pause | Esc (the browser releases the pointer and the menu tab of the screen shows) |
 | field of view (on the menu) | the left and right arrows, or the mouse on the bar or on − and + |
+| mute music, mute effects (on the menu) | Tab to the switch, then Enter or Space; or click it. Each switch flips its own bus only (#217) |
 | restart | R, while playing or dead |
 | book | H, on the pause card or the death screen (download the book at 100%) |
 | confirm | any mouse button while captured, or Enter; accepts a Presence offer |
