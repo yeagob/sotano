@@ -21,7 +21,7 @@ A **realm** is a world the player is in: the dungeon (the floors, the surface, t
 1. Add its kind to `RealmKind` (`src/sky/types.ts`).
 2. Write its `LiveRealm`: a build (async if it must wait to be ready, with a time limit that brings the player back) and a `release()` that disposes every geometry, material and texture it made, stops its sound and removes its DOM.
    - A realm that is a page of its own (the dimension) runs in a frame and talks to the game through `src/dimension/bridge.ts`: `ready`, and its own events. Removing the frame ends the page and all it held.
-   - A voxel realm releases its chunk meshes with `ChunkRenderer.releaseMeshes()` and builds them again with `remeshAll()`; the spinner stays until `chunks.busy` is false.
+   - A voxel realm is released with `releaseRealm` (its chunk meshes destroyed, every geometry, material and texture under its root disposed) and restored with `restoreRealm`; the gate or the spinner stays until `chunks.busy` is false.
 3. Enter it with `loader.enter(build)` and come back with `loader.enter(() => world)`. Put the player back where they left, out of the trigger, so it does not fire again at once.
 4. Add its round-trip case to `tests/realm-roundtrip.test.ts`, and check the counts in the browser (`renderer.info.memory`, `chunks.meshCount`, the number of frames and DOM nodes) before and after three round trips.
 5. Its words in every catalog (`sotano-i18n`), its controls on keyboard and mouse, gamepad and touch (`sotano-controls`), its look through the art gate or a written exception in the ledger (`sotano-art`), its design document (`sotano-design`), and REALMS.md.
@@ -33,6 +33,6 @@ A **realm** is a world the player is in: the dungeon (the floors, the surface, t
 - Never let the game simulate under a realm that covers it.
 - Never ship a realm without its round-trip case.
 
-## 4. Known gap
+## 4. The sky and the dungeon
 
-The passage between the dungeon and the sky still swaps both sets of systems (`swapRealm`) and keeps the dungeon's set hidden while the player is in the sky; the loader tracks the dimension only. Moving that passage onto `releaseMeshes` / `remeshAll` is the next step (REALMS.md, Open).
+The passage between them keeps its gate (`swapRealm`), and releases the realm it leaves (`releaseRealm`, `src/realms/release.ts`) and restores the one it enters (`restoreRealm`). Any new voxel realm does the same.

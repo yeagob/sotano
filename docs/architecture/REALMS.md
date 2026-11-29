@@ -10,7 +10,7 @@ A realm is a world the player is in. Three exist: the dungeon (the floors, the s
 
 | Realm | Build | Release |
 |---|---|---|
-| Dungeon (or sky) as the run's world | `ChunkRenderer.remeshAll()`, then wait until `chunks.busy` is false (`Game.realmFrame`, ten mesh budgets a frame) | `ChunkRenderer.releaseMeshes()`: every chunk mesh disposed, replies on their way dropped, the renderer held until `remeshAll` |
+| Dungeon or sky | `restoreRealm` (`src/realms/release.ts`): `ChunkRenderer.remeshAll()` and the root shown; the realm gate (sky) or the spinner (dimension) waits until `chunks.busy` is false | `releaseRealm`: `ChunkRenderer.releaseMeshes()` (every chunk mesh destroyed, replies on their way dropped, the renderer held until `remeshAll`), then every geometry, material and texture under the realm's root disposed, which frees the GPU (three.js uploads them again when the realm is drawn) |
 | Dimension | `DimensionRealm.open`: a full-screen frame with `dimension.html`, resolved when the page says `ready` (20 s limit, then the player is brought back) | the frame is removed: its page ends with its renderer, geometries, textures, sound and DOM |
 
 ## The spinner
@@ -28,7 +28,12 @@ While the dimension is open or loading, `Game.frame` returns at once (`realmFram
 - `tests/realm-roundtrip.test.ts`: ten round trips dungeon → dimension → dungeon grow no geometry, texture, frame, listener or sound context; the release comes before the build; a dimension that never starts is removed and reported; only its own frame speaks for it.
 - In the browser (dev server, 2026-11-28): three round trips with `S.game`, counts after each return equal: chunk meshes 656, renderer geometries 28, textures 8, DOM nodes 254, frames 0 (the first return also added the practice card and the breath, once). Inside the dimension the run's chunk meshes were 0. Each return took about 1.5 s.
 
+## The sky passage
+
+`passRealm` swaps the systems (`swapRealm`), then releases the set it left (`Game.releaseSet`) and restores the set it entered if it had been released (`Game.restoreSet`, a set is known by its chunk renderer). `leaveSky` restores the dungeon before it disposes the sky. So in the sky the dungeon holds no chunk mesh and none of its models' GPU resources, and the other way round; the gate keeps its fade until the entered realm is meshed. What stays is data: the voxels, the pickups and projections, the sky's deities and their state, so a won deity stays won.
+
+In the browser (2026-11-29): three round trips dungeon → sky → dungeon: in the sky the dungeon had 0 chunk meshes; back in the dungeon the sky had 0; from the second trip on, renderer geometries were 28 in the sky and 18 in the dungeon, textures 6, after every trip. `tests/realm-roundtrip.test.ts` runs ten such trips headless.
+
 ## Open
 
-- **The sky passage.** The dungeon and the sky still swap both sets (`swapRealm`): the set that is not live keeps its meshes hidden. Moving it onto `releaseMeshes` / `remeshAll` through the loader is the next step; it changes the gate's wait (`ready()`), so its tests move with it.
-- **Pickup and projection models** of the run stay in the scene graph (hidden by the frame not being drawn) while the dimension is open: they are the run's state, and few.
+- **Models as data.** Pickups and projections are released as GPU resources, not rebuilt from data: their objects stay in the scene graph, hidden, and are uploaded again when their realm is drawn.

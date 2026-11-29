@@ -8,6 +8,7 @@ import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2,
 import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
 import { RealmLoader, type LiveRealm } from '../realms/loader';
 import { pageSpinner } from '../realms/spinner';
+import { releaseRealm, restoreRealm } from '../realms/release';
 import { inSecretPortal, type SecretRoom } from '../world/secret-room';
 import { BlastQueue } from '../combat/blasts';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
@@ -370,6 +371,8 @@ export class Game {
   private dimensionGiven = false;
   /** The body stood inside the secret room's portal last frame: it opens only on stepping in. */
   private inPortal = false;
+  /** The realm sets that were left and released (only the current realm stays loaded): each is restored when it is current again. */
+  private released = new WeakSet<object>();
   /** The light in the secret room's stone frame. */
   private portalView: THREE.Mesh | null = null;
   private readonly skyRoot = new THREE.Group();
@@ -1706,6 +1709,10 @@ export class Game {
     if (t.to === this.realm) return;
     const incoming = t.to === 'sky' ? this.skyRealm().set : this.stash!;
     this.stash = swapRealm(this.realmHost(), incoming, this.dungeonRoot, this.skyRoot);
+    // only the current realm stays loaded (REALMS.md): the one left lets its meshes and GPU resources go, the one entered
+    // builds them again; the gate holds the fade until its chunks are meshed (ready)
+    this.releaseSet(this.stash);
+    this.restoreSet(incoming);
     this.player.float = t.float;
     // a capture's landing is carved and activated only now, with the dungeon installed (never into the sky's fields)
     const landing = t.to === 'dungeon' && this.underground !== null ? this.undergroundSpawn(this.underground) : null;
@@ -1737,7 +1744,11 @@ export class Game {
     // a run from the dungeon shows its minimap (passRealm hides it in the sky); begin() comes here too
     this.hud.setMinimap(true);
     if (!this.sky) return;
-    if (this.realm === 'sky') this.stash = swapRealm(this.realmHost(), this.stash!, this.dungeonRoot, this.skyRoot);
+    if (this.realm === 'sky') {
+      const dungeon = this.stash!;
+      this.stash = swapRealm(this.realmHost(), dungeon, this.dungeonRoot, this.skyRoot);
+      this.restoreSet(dungeon);
+    }
     this.sky.dispose();
     this.disposeSet(this.sky.set);
     this.sky = null;
@@ -1749,8 +1760,22 @@ export class Game {
 
   /** The run's world as the loader sees it: releasing it lets its chunk meshes go (its voxels and its state stay). */
   private liveWorld(): LiveRealm {
-    const chunks = this.chunks;
-    return { kind: this.realm, release: () => chunks.releaseMeshes() };
+    const set = this.realmHost().current();
+    return { kind: this.realm, release: () => this.releaseSet(set) };
+  }
+
+  /** The realm being left: its chunk meshes destroyed and every geometry, material and texture under its root freed. */
+  private releaseSet(set: RealmSet) {
+    releaseRealm(set);
+    (this.released ??= new WeakSet()).add(set.chunks);
+  }
+
+  /** A realm that is current again after a release: its chunks mesh again and its root shows (three.js uploads the rest). */
+  private restoreSet(set: RealmSet) {
+    // a set is known by its chunk renderer: the stash and the sky's own set are different objects for the same world
+    if (!this.released?.has(set.chunks)) return;
+    this.released.delete(set.chunks);
+    restoreRealm(set);
   }
 
   /** While the dimension opens or is open, the run stands still and draws nothing; on the way back its chunks mesh again
@@ -1806,7 +1831,7 @@ export class Game {
     if (this.returning) return;
     this.dimension = null;
     this.loader.enter(() => new Promise<LiveRealm>(resolve => {
-      this.chunks.remeshAll();
+      this.restoreSet(this.realmHost().current());
       this.returning = () => resolve(this.liveWorld());
     })).then(() => {
       resumeAudio();

@@ -135,3 +135,65 @@ describe('the realm loader: one realm in memory', () => {
     expect(l.live.listeners).toBe(0);
   });
 });
+
+describe('the sky and the dungeon: the realm left is released (owner, 2026-11-28)', () => {
+  /** A voxel realm: chunk meshes the renderer rebuilds from its voxels, and models under its root (pickups, projections,
+   *  the sky's views) that hold geometry, materials and a texture. The ledger counts what is loaded on the GPU: a resource
+   *  is loaded once drawn and unloaded when disposed (three.js uploads it again the next time it is drawn). */
+  function voxelRealm(kind: 'dungeon' | 'sky', loaded: Set<object>, models = 12, chunks = 30) {
+    const root = new THREE.Group();
+    const tex = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+    for (let i = 0; i < models; i++) root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ map: tex })));
+    let meshes = 0, held = false;
+    const draw = () => {
+      if (!root.visible) return;
+      root.traverse(o => { const m = o as THREE.Mesh; if (m.geometry) { loaded.add(m.geometry); loaded.add(m.material as object); loaded.add(tex); } });
+    };
+    for (const r of [root]) r.traverse(o => {
+      const m = o as THREE.Mesh;
+      if (!m.geometry) return;
+      m.geometry.addEventListener('dispose', () => loaded.delete(m.geometry));
+      (m.material as THREE.Material).addEventListener('dispose', () => loaded.delete(m.material as object));
+    });
+    tex.addEventListener('dispose', () => loaded.delete(tex));
+    const set = {
+      kind, root,
+      chunks: {
+        releaseMeshes: () => { meshes = 0; held = true; },
+        remeshAll: () => { held = false; meshes = chunks; },
+        get busy() { return held; },
+      },
+    };
+    meshes = chunks;
+    return { set, draw, meshes: () => meshes };
+  }
+
+  it('ten round trips dungeon → sky → dungeon leave only the current realm loaded, and the counts come back', async () => {
+    const { swapRealm } = await import('../src/sky/realm');
+    const { releaseRealm, restoreRealm } = await import('../src/realms/release');
+    const loaded = new Set<object>();
+    const dungeon = voxelRealm('dungeon', loaded), sky = voxelRealm('sky', loaded, 20, 50);
+    let fields: any = dungeon.set;
+    const host = { install: (s: any) => { fields = s; }, current: () => fields, clearTransient: () => {}, hooks: () => {} };
+    const released = new Set<object>();
+    // the game's passRealm: swap, release the set left, restore the set entered if it was released
+    const pass = (incoming: any) => {
+      const left = swapRealm(host as any, incoming, dungeon.set.root as THREE.Group, sky.set.root as THREE.Group);
+      releaseRealm(left as any); released.add(left.chunks);
+      if (released.has(incoming.chunks)) { released.delete(incoming.chunks); restoreRealm(incoming); }
+      dungeon.draw(); sky.draw();
+    };
+    dungeon.draw();
+    const inDungeon = loaded.size;
+    for (let i = 0; i < 10; i++) {
+      pass(sky.set);
+      expect(dungeon.meshes()).toBe(0);
+      expect(sky.meshes()).toBe(50);
+      expect(loaded.size).toBe(20 * 2 + 1);
+      pass(dungeon.set);
+      expect(sky.meshes()).toBe(0);
+      expect(dungeon.meshes()).toBe(30);
+      expect(loaded.size).toBe(inDungeon);
+    }
+  });
+});
