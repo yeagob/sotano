@@ -36,6 +36,8 @@ export const TEST_BENCH_ES: { [K in keyof typeof TEST_BENCH_EN]: Message } = {
   'test.sky.hint': 'Los pisos 1 a 5 y la Totalidad te ponen al pie de la ruta del piso, la Totalidad en su primer punto de control. No se gana nada: la deidad sigue ahí.',
   'test.items': 'Prácticas',
   'test.items.all': 'Dar todas',
+  'test.items.search': 'Busca una práctica por nombre o id',
+  'test.items.none': 'Ninguna práctica coincide.',
   'test.items.hint': 'El botón de una práctica la da con su cartel; Dar todas añade todas las prácticas sin carteles.',
   'test.guide': 'Guía',
   'test.guide.below': 'Bajo tierra',
