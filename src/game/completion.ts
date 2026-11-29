@@ -1,6 +1,6 @@
 // The completion percentage (docs/design/built/progression/COMPLETION.md, issue #180): one number for the whole game.
 // Pure: no DOM, no game state. It reads the save record (the achievements, the Roots' page and the first-time records)
-// and the content's ids, and returns the percentage with the share of each part. Nothing is stored as a number: it is
+// and the content's ids, and returns the percentage (the average of the parts shown) with each part's count. Nothing is stored as a number: it is
 // computed from what the player did for the first time, so adding content changes the totals without a code change.
 
 import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, COMPLETION_ACHIEVEMENT } from '../content/achievements';
@@ -43,12 +43,9 @@ export function seenId(def: Pick<EnemyDef, 'id' | 'kind'>, tier: Tier | undefine
   return hasVariations(def) ? variationId(def.id, tier ?? 'black', allied) : def.id;
 }
 
-/** The parts of the percentage and their weights (COMPLETION.md §2). The weights add up to 100. */
+/** The seven parts of the percentage (COMPLETION.md §2). Each one counts the same: the percentage is their average. */
 export const PARTS = ['floors', 'bosses', 'achievements', 'practices', 'bestiary', 'recipes', 'book'] as const;
 export type Part = (typeof PARTS)[number];
-export const PART_WEIGHT: Readonly<Record<Part, number>> = {
-  floors: 25, bosses: 20, achievements: 20, practices: 15, bestiary: 10, recipes: 5, book: 5,
-};
 
 /**
  * The ids the percentage counts, read from the content (or given, in tests). Three routes make the floors: the descent
@@ -105,8 +102,6 @@ export interface PartCount {
   /** How many of the part's ids the player has done at least once. */
   readonly done: number;
   readonly total: number;
-  /** The part's weight in the percentage (its share of the whole). */
-  readonly weight: number;
 }
 
 export function partPercent(part: PartCount): number {
@@ -171,24 +166,22 @@ export function bestiaryComplete(firsts: Partial<Firsts> | undefined, content: C
 /**
  * The completion of a save against the content. A boss is done when its `destroyed` or `converted` achievement is unlocked;
  * the book is reached at the Roots' current page (pages 1 to that page). A part with no content counts as complete.
+ * The percentage is the average of the seven parts' percentages (`partPercent`, the ones the game shows), floored: each
+ * part counts the same, and 100 is only reached when every part is 100.
  */
 export function completion(save: CompletionSave, content: ContentIds = shippedContent()): Completion {
   const has = (id: string) => Object.prototype.hasOwnProperty.call(save.achievements, id);
   const firsts = save.firsts ?? {};
   const bossDone = content.bosses.filter(b => has(`boss.${b}.destroyed`) || has(`boss.${b}.converted`)).length;
   const parts: Record<Part, PartCount> = {
-    floors: { done: countIn(content.floors, firsts.floors), total: content.floors.length, weight: PART_WEIGHT.floors },
-    bosses: { done: bossDone, total: content.bosses.length, weight: PART_WEIGHT.bosses },
-    achievements: { done: content.achievements.filter(has).length, total: content.achievements.length, weight: PART_WEIGHT.achievements },
-    practices: { done: countIn(content.practices, firsts.practices), total: content.practices.length, weight: PART_WEIGHT.practices },
-    bestiary: { done: countBestiary(content, firsts.bestiary), total: content.bestiary.length, weight: PART_WEIGHT.bestiary },
-    recipes: { done: countIn(content.recipes, firsts.recipes), total: content.recipes.length, weight: PART_WEIGHT.recipes },
-    book: { done: Math.min(content.bookPages, Math.max(0, save.roots.page)), total: content.bookPages, weight: PART_WEIGHT.book },
+    floors: { done: countIn(content.floors, firsts.floors), total: content.floors.length },
+    bosses: { done: bossDone, total: content.bosses.length },
+    achievements: { done: content.achievements.filter(has).length, total: content.achievements.length },
+    practices: { done: countIn(content.practices, firsts.practices), total: content.practices.length },
+    bestiary: { done: countBestiary(content, firsts.bestiary), total: content.bestiary.length },
+    recipes: { done: countIn(content.recipes, firsts.recipes), total: content.recipes.length },
+    book: { done: Math.min(content.bookPages, Math.max(0, save.roots.page)), total: content.bookPages },
   };
-  let sum = 0;
-  for (const p of PARTS) {
-    const { done, total, weight } = parts[p];
-    sum += total === 0 ? weight : weight * (done / total);
-  }
-  return { percent: Math.min(100, Math.floor(sum + 1e-9)), parts };
+  const sum = PARTS.reduce((acc, p) => acc + partPercent(parts[p]), 0);
+  return { percent: Math.min(100, Math.floor(sum / PARTS.length)), parts };
 }

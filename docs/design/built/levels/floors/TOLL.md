@@ -21,13 +21,13 @@ Every floor's boss room holds the way down: a hole in its floor that leads to th
 
 On floors 0 to 4 the things you may give are a block or a monster part in your hand, a key, a bomb, or a heart. A monster part is one of the four kinds a projection leaves (flesh, heart, mind or essence, see [PARTS](../../projections/PARTS.md)); it is given away like a block. On floors 5 to 8 only practices you carry are accepted.
 
-The hearts are listed one by one, each with its own tile: every base heart that holds health (a part-filled one shows its quarters), then every bonus heart by its type (blue, stone, berserker). You choose exactly the number the floor asks, and each tile once. The window says what the choice costs before you pay: the bonus hearts given, the base hearts given, and the health and capacity left. Paying opens the hole at once, and a particle burst marks the place. Staying spends nothing.
+The hearts are listed one by one, each with its own tile: every base heart that holds health (a part-filled one shows its quarters), then every bonus heart by its type (blue, stone, berserker). You choose exactly the number the floor asks, and each tile once. The window says what the choice costs before you pay: the bonus hearts given, the base hearts given, and the health left. Paying opens the hole at once, and a particle burst marks the place. Staying spends nothing.
 
 ## What a heart costs
 
-- **A base heart** takes one heart of capacity and the health it holds. A part-filled base heart gives its own part, never a whole heart and never rounded. You cannot give the last base heart container, and some health must stay: a payment that would leave you with none is refused.
-- **A bonus heart** (blue, stone, berserker) goes whole, with whatever it still holds. It never takes base health or base capacity.
-- The capacity a base heart gives up lasts for the run; a new run starts with the full capacity again.
+- **A base heart** gives the health it holds, and only that: it never takes a heart container, so the capacity stays the same. A part-filled base heart gives its own part, never a whole heart and never rounded. Some health must stay: a payment that would leave you with none is refused.
+- **A bonus heart** (blue, stone, berserker) goes whole, with whatever it still holds. It never takes base health.
+- The toll never lowers the capacity (`maxHearts`): no stat change, and nothing to restore at a new run (fixed in the 0.3.1-alpha.f3 hotfix; before it a base heart also took a container).
 
 ## The owner's line
 

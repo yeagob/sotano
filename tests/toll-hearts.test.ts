@@ -1,6 +1,7 @@
 // The toll takes the exact hearts chosen (issue #155): each base heart with the health it holds, each bonus heart
-// whole, and nothing else. The rules are pure (src/game/toll.ts); payToll runs on the real Game method over a
-// stand-in that holds only what it reads, as in game-realm-passage.test.ts.
+// whole, and nothing else. A base heart never costs a container: the capacity stays. The rules are pure
+// (src/game/toll.ts); payToll runs on the real Game method over a stand-in that holds only what it reads, as in
+// game-realm-passage.test.ts.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { HEART } from '../src/entities/actors';
@@ -23,12 +24,12 @@ const stone = (hp = HEART): HeartLayer => ({ kind: 'stone', hp });
 
 describe('the toll lists each heart on its own', () => {
   it('offers one base heart per container that holds health, then one tile per bonus heart', () => {
-    expect(heartTollIds(20, [blue(), stone()], 3)).toEqual(['heart:0', 'heart:1', 'heart:2', 'layer:0', 'layer:1']);
+    expect(heartTollIds(20, [blue(), stone()])).toEqual(['heart:0', 'heart:1', 'heart:2', 'layer:0', 'layer:1']);
   });
 
-  it('offers no base heart while a single base container is left, since that one must stay', () => {
-    expect(heartTollIds(8, [blue()], 1)).toEqual(['layer:0']);
-    expect(heartTollIds(8, [], 1)).toEqual([]);
+  it('offers a base heart even with a single container: its health can be given, the container stays', () => {
+    expect(heartTollIds(8, [blue()])).toEqual(['heart:0', 'layer:0']);
+    expect(heartTollIds(8, [])).toEqual(['heart:0']);
   });
 
   it('charges a partly filled base heart with the health it holds, never rounded to a whole one', () => {
@@ -38,44 +39,47 @@ describe('the toll lists each heart on its own', () => {
 });
 
 describe('the toll plan: exactly the hearts chosen', () => {
-  it('mixed types: a base heart takes its capacity and its health, a bonus heart goes whole', () => {
-    const plan = heartTollPlan(20, 3, [blue(), stone()], [2], [1]);
-    expect(plan).toEqual({ hp: 16, maxHearts: 2, layers: [1], lost: 4 });
+  it('mixed types: a base heart gives its health, a bonus heart goes whole', () => {
+    const plan = heartTollPlan(20, [blue(), stone()], [2], [1]);
+    expect(plan).toEqual({ hp: 16, layers: [1], lost: 4 });
   });
 
-  it('a bonus heart alone leaves base health and capacity as they are', () => {
-    expect(heartTollPlan(24, 3, [blue(), stone()], [], [0])).toEqual({ hp: 24, maxHearts: 3, layers: [0], lost: 0 });
+  it('a bonus heart alone leaves base health as it is', () => {
+    expect(heartTollPlan(24, [blue(), stone()], [], [0])).toEqual({ hp: 24, layers: [0], lost: 0 });
   });
 
   it('duplicate types are separate hearts: two blue hearts can both be given, one index each', () => {
-    const plan = heartTollPlan(16, 2, [blue(), blue(), stone()], [], [0, 1]);
+    const plan = heartTollPlan(16, [blue(), blue(), stone()], [], [0, 1]);
     expect(plan?.layers).toEqual([0, 1]);
     expect(plan?.hp).toBe(16);
   });
 
   it('a repeated index is refused, not paid twice', () => {
-    expect(heartTollPlan(16, 2, [blue()], [], [0, 0])).toBeNull();
-    expect(heartTollPlan(16, 3, [], [1, 1], [])).toBeNull();
+    expect(heartTollPlan(16, [blue()], [], [0, 0])).toBeNull();
+    expect(heartTollPlan(16, [], [1, 1], [])).toBeNull();
   });
 
-  it('insufficient eligible hearts are refused: a heart that is not there, or the last base container', () => {
-    expect(heartTollPlan(8, 3, [blue()], [], [1])).toBeNull();
-    expect(heartTollPlan(8, 3, [], [1], [])).toBeNull();
-    expect(heartTollPlan(16, 1, [], [0], [])).toBeNull();
-    expect(heartTollPlan(16, 2, [], [0, 1], [])).toBeNull();
+  it('a heart that is not there is refused', () => {
+    expect(heartTollPlan(8, [blue()], [], [1])).toBeNull();
+    expect(heartTollPlan(8, [], [1], [])).toBeNull();
+  });
+
+  it('a single base container can give its health, while some health stays', () => {
+    expect(heartTollPlan(12, [], [0], [])).toEqual({ hp: 4, layers: [], lost: 8 });
   });
 
   it('a payment that would leave no health is refused', () => {
-    expect(heartTollPlan(4, 2, [], [0], [])).toBeNull();
-    expect(heartTollPlan(4, 2, [blue()], [], [0])).toEqual({ hp: 4, maxHearts: 2, layers: [0], lost: 0 });
+    expect(heartTollPlan(4, [], [0], [])).toBeNull();
+    expect(heartTollPlan(16, [], [0, 1], [])).toBeNull();
+    expect(heartTollPlan(4, [blue()], [], [0])).toEqual({ hp: 4, layers: [0], lost: 0 });
   });
 
   it('a partly filled base heart at the top leaves the full ones beneath it', () => {
-    expect(heartTollPlan(20, 3, [], [2], [])).toEqual({ hp: 16, maxHearts: 2, layers: [], lost: 4 });
+    expect(heartTollPlan(20, [], [2], [])).toEqual({ hp: 16, layers: [], lost: 4 });
   });
 
-  it('no choice spends nothing: the plan keeps every point and container', () => {
-    expect(heartTollPlan(20, 3, [blue()], [], [])).toEqual({ hp: 20, maxHearts: 3, layers: [], lost: 0 });
+  it('no choice spends nothing: the plan keeps every point and heart', () => {
+    expect(heartTollPlan(20, [blue()], [], [])).toEqual({ hp: 20, layers: [], lost: 0 });
   });
 });
 
@@ -98,9 +102,8 @@ beforeAll(async () => {
 }, 120_000);
 
 /** A run at floor `k` with the hole open to pay: the player's hearts, keys and bombs, and a real stat sheet. */
-function tollRig(k: number, p: { hp: number; layers: HeartLayer[]; keys?: number; bombs?: number; capacityLost?: number }): Rig {
+function tollRig(k: number, p: { hp: number; layers: HeartLayer[]; keys?: number; bombs?: number }): Rig {
   const stats = new StatSheet();
-  if (p.capacityLost) stats.add({ stat: 'maxHearts', layer: 'add', value: -p.capacityLost, source: 'test' });
   const hole = { x: 0, z: 0, size: 2, yTop: 0 };
   const st = { open: false };
   const player = { id: 1, dead: false, hp: p.hp, layers: p.layers, hand: [] as unknown[], keys: p.keys ?? 2, bombs: p.bombs ?? 1, body: { x: 0, y: 0, z: 0 }, invulnT: 0 };
@@ -125,12 +128,12 @@ describe('paying the toll on the game', () => {
     expect(g.stats.get('maxHearts')).toBe(3);
   });
 
-  it('a base heart takes its capacity and the health it holds, not a bonus heart', () => {
+  it('a base heart gives the health it holds and keeps its container', () => {
     const g = tollRig(1, { hp: 20, layers: [blue()] });
     expect(Game.prototype.payToll.call(g, 1, ['heart:2', 'bomb:0'])).toBe(true);
     expect(g.player.hp).toBe(16);
     expect(g.player.layers).toEqual([blue()]);
-    expect(g.stats.get('maxHearts')).toBe(2);
+    expect(g.stats.get('maxHearts')).toBe(3);
     expect(g.player.bombs).toBe(0);
   });
 
@@ -139,16 +142,16 @@ describe('paying the toll on the game', () => {
     expect(Game.prototype.payToll.call(g, 2, ['layer:0', 'layer:1', 'heart:1'])).toBe(true);
     expect(g.player.hp).toBe(16);
     expect(g.player.layers).toEqual([stone()]);
-    expect(g.stats.get('maxHearts')).toBe(2);
+    expect(g.stats.get('maxHearts')).toBe(3);
   });
 
-  it('insufficient eligible hearts spend nothing', () => {
-    const g = tollRig(1, { hp: 16, layers: [blue()], capacityLost: 2 });
-    expect(Game.prototype.payToll.call(g, 1, ['heart:0', 'layer:0'])).toBe(false);
+  it('a heart that is not there spends nothing', () => {
+    const g = tollRig(1, { hp: 16, layers: [blue()] });
+    expect(Game.prototype.payToll.call(g, 1, ['heart:2', 'layer:0'])).toBe(false);
     expect(g.player.hp).toBe(16);
     expect(g.player.layers).toEqual([blue()]);
     expect(g.player.keys).toBe(2);
-    expect(g.stats.get('maxHearts')).toBe(1);
+    expect(g.stats.get('maxHearts')).toBe(3);
   });
 
   it('a payment that would leave no health is refused and spends nothing', () => {
@@ -159,11 +162,10 @@ describe('paying the toll on the game', () => {
     expect(g.stats.get('maxHearts')).toBe(3);
   });
 
-  it('the lost capacity comes back with a new run, which removes the toll source', () => {
+  it('a base heart never takes a container, so the capacity stays after the toll', () => {
     const g = tollRig(1, { hp: 20, layers: [] });
     expect(Game.prototype.payToll.call(g, 1, ['heart:2', 'key:0'])).toBe(true);
-    expect(g.stats.get('maxHearts')).toBe(2);
-    g.stats.removeSource('toll');
+    expect(g.player.hp).toBe(16);
     expect(g.stats.get('maxHearts')).toBe(3);
   });
 
