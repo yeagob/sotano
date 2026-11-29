@@ -1319,6 +1319,10 @@ export const ES: Catalog = {
 
     // ── the achievement card (ACHIEVEMENTS §4) ──
     'achievement.card.kicker': 'Logro',
+    'guilt.kicker': 'Ruta genocida',
+    'guilt.name': 'La culpa te atormenta',
+    'guilt.line.slain': 'Has matado a todas las criaturas del árbol.',
+    'guilt.line.curse': 'Tu daño, tu salto y tu paso quedan a la mitad hasta que acabe esta partida.',
     'achievement.card.mastery': 'Maestría de las raíces: {level} de 100',
 
     // ── the mastery steps (REWARDS §7): what the new level brings ──

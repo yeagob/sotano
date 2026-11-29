@@ -9,6 +9,7 @@ A Delver is a small digger with a cap of dirt on its back. It is play: it wander
 - **Pattern:** play.
 - **Health:** 5.
 - **Answers to:** both polarities.
+- **Habitat:** the rings (at play, and racing in files); the heights ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

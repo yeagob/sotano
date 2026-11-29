@@ -9,6 +9,7 @@ A Chirper is a cellar cricket, dark and small, with two antennae and two glowing
 - **Pattern:** the gut feeling.
 - **Health:** 3.
 - **Answers to:** both polarities.
+- **Habitat:** the rings (choruses round a singer, pairs); the forest ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

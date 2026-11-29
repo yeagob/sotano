@@ -9,6 +9,7 @@ A Ferryback is a slow, broad creature of the deep water, its back flat and pale.
 - **Pattern:** being carried, support.
 - **Health:** 14, the most of any creature.
 - **Answers to:** both polarities.
+- **Habitat:** the galleries (files on the walkway, a resting pair) ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 
