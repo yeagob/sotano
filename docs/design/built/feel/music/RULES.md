@@ -13,7 +13,7 @@ The owner's rules for the music (issue #217), as built in `src/audio/music-plan.
 ## Exploring
 
 - An extract plays to the end of its segment and fades out over its last 3 to 6 s. Then the next extract comes: a random segment of the zone's pool, never the one just heard, from a random point (a fifth of the time from the song's opening).
-- Between two extracts there is **sometimes a long silence** (20 to 75 s, with the zone's chance, 40 % by default) and otherwise a short breath (2 to 6 s).
+- Between two extracts there is **sometimes a long silence** (20 to 75 s, with the zone's chance, 40 % by default) and otherwise a short breath (2 to 6 s). Often enough, 27.5 % of the time, the next extract comes at once: no breath, the fade of the one just heard runs straight into the next (exploring music only; a silent zone stays silent).
 - Walking into a zone with another pool fades the music out and brings the new pool in, after a short silence (1 to 4 s) or, with the zone's arrival chance (30 % by default), a long one (8 to 30 s). A new place must hold for 2 s before it counts, so a doorway is not a journey. A zone with the same pool keeps the music playing.
 - The chamber of silence is silent: its chances are 1, the music fades out there and stays out.
 
@@ -38,6 +38,12 @@ The owner's rules for the music (issue #217), as built in `src/audio/music-plan.
 
 - The main menu's music switch fades the music bus to nothing over 1.2 s. The music goes on under it, so unmuting brings it back where it is, never from the start. A segment that would start while muted is not downloaded; the next one is asked for on unmute.
 - The music never changes the effects' volume, and the effects never change the music's.
+
+## Pause and focus
+
+- The music stops with the game: when the pause card opens, when the window loses focus, and when the page is hidden (a locked phone, a tab left). It stops on the exact sample, and when the game is back it goes on from that same point.
+- The music holds for as long as any of those reasons stands. The clock is the audio's whole clock, so the effects stop with it.
+- The game holds the music through `music.hold` (`src/audio/music.ts`): `pause` from the frame, `blur` and `hidden` from the window and the page events.
 
 ## Loading and memory
 
