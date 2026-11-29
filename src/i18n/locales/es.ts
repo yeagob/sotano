@@ -1227,7 +1227,7 @@ export const ES: Catalog = {
     'achievement.cook.first.name': 'Un plato caliente',
     'achievement.cook.first.desc': 'Prepara una comida en una cocina por primera vez.',
     'achievement.book.page.7.name': 'La primera página',
-    'achievement.book.page.7.desc': 'Llega a la página 6: la primera página del libro.',
+    'achievement.book.page.7.desc': 'Llega a la página 7: la primera página del libro.',
     'achievement.book.page.54.name': 'Número de la suerte',
     'achievement.book.page.54.desc': 'Llega a la página 54 del libro de las raíces.',
     'achievement.book.page.69.name': 'Nice',

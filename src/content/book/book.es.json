@@ -190,7 +190,57 @@
         },
         "roots-door": {
           "north": { "id": "4-door-n", "layout": "prose", "text": "Abajo te esperan todos ellos. Te cerrarán el paso y, aun así, ninguno es tu enemigo: son lo que te queda por mirar." },
-          "south": { "id": "4-door-s", "layout": "prose", "text": "Da otra vuelta entera a las raíces. La página que viene habla de las prácticas, y de por qué este juego está hecho así." }
+          "south": { "id": "4-door-s", "layout": "prose", "text": "Da otra vuelta entera a las raíces. La página que viene habla de quién eres, y de los lugares de este mundo." }
+        }
+      }
+    },
+    {
+      "id": "tutorial-meaning",
+      "kind": "tutorial",
+      "panels": {
+        "roots-hall": {
+          "north": { "id": "5-hall-n", "layout": "prose", "text": "Este juego es un espejo. Aquí nada es solo lo que parece: cada lugar, cada muro y cada criatura habla de algo tuyo. Está hecho para que, jugando, encuentres una parte de ti que habías olvidado que tenías." },
+          "south": { "id": "5-hall-s", "layout": "prose", "text": "Debajo de todo lo que crees ser, hay más. No alguien mejor: alguien más verdadero, que siempre estuvo ahí. Bajar aquí es salir a su encuentro." }
+        },
+        "roots-step": {
+          "north": { "id": "5-step-n", "layout": "prose", "text": "Las raíces son donde empiezas: la tierra, donde todas las puertas están abiertas y no vive ninguna proyección. Son la parte de ti que ya está a salvo, donde aprendes antes de atreverte." },
+          "south": { "id": "5-step-s", "layout": "prose", "text": "Cada piso de abajo es más antiguo que el de arriba. Primero, lo que hiciste ayer; después, lo que sentías en la infancia; al fondo, lo que había antes de que tuvieras palabras. Bajar es viajar hacia atrás, por dentro." }
+        },
+        "roots-dig": {
+          "north": { "id": "5-dig-n", "layout": "prose", "text": "Los cinco primeros pisos crecen con la forma de un árbol: diez salas unidas por caminos, la misma forma en cada piso, cada vez más grande. También lo profundo tiene un orden, y una mente también." },
+          "south": { "id": "5-dig-s", "layout": "prose", "text": "El quinto piso termina en un gran pozo. Más allá, las salas dejan de seguir un dibujo. Lo más hondo de nosotros tampoco tiene mapa: se cruza caminando, sala a sala." }
+        },
+        "roots-mend": {
+          "north": { "id": "5-mend-n", "layout": "prose", "text": "Los pisos de abajo llevan los nombres de los círculos de Dante: el limbo, los vientos, la lluvia, los pesos, la ciénaga. Nadie es castigado en ellos. Son climas que quizá conoces: esperar, ir de un lado a otro, un frío que cala, cargar demasiado, hundirse." },
+          "south": { "id": "5-mend-s", "layout": "prose", "text": "Después, las murallas, los ríos, las zanjas y el hielo. El fondo del todo no es fuego: es frío, lo que se heló hace mucho para dejar de doler. Nadie baja allí para castigarlo. Bajas para mirarlo, por fin." }
+        },
+        "roots-pit": {
+          "north": { "id": "5-pit-n", "layout": "prose", "text": "Bajo el hielo está el silencio. Si te detienes allí, te elevan por encima del gran árbol. El lugar más hondo y el más alto se tocan. Para subir, a veces basta con parar." },
+          "south": { "id": "5-pit-s", "layout": "prose", "text": "Sobre las raíces se alza un árbol gigante: el tronco, las ramas, las hojas y el cielo encima. Si lo profundo es lo que llevas dentro, el árbol es lo que crece de ello: lo que llegas a ser cuando dejas de esconderlo." }
+        },
+        "roots-bridge": {
+          "north": { "id": "5-bridge-n", "layout": "prose", "text": "Arriba y abajo son un mismo lugar visto desde dos lados. Lo que despejas por dentro cambia cómo vives por fuera, y lo que ves desde lo alto te da valor para mirar más abajo." },
+          "south": { "id": "5-bridge-s", "layout": "prose", "text": "Más allá de la llanura que rodea el árbol, la tierra sigue sin fin. También lo desconocido en ti: no está vacío ni está terminado. Siempre queda más de ti por explorar." }
+        },
+        "roots-seal": {
+          "north": { "id": "5-seal-n", "layout": "prose", "text": "Bajaste aquí con todo lo que necesitas. Las prácticas no te dan lo que te falta: despiertan lo que estaba dormido. Por eso una práctica puede sonarte familiar la primera vez que la tienes en la mano." },
+          "south": { "id": "5-seal-s", "layout": "prose", "text": "Tu potencial oculto no es un premio que espera al final. Está en cada sala: detrás de cada muro que te atreves a romper, y en cada muro que te atreves a reparar." }
+        },
+        "roots-crates": {
+          "north": { "id": "5-crates-n", "layout": "prose", "text": "Las proyecciones llevan las máscaras de lo que te frena. Detrás de cada máscara hay fuerza: el miedo que te para es la misma fuerza que podría llevarte, vuelta del revés. Templa una con intenciones buenas y se pasa a tu lado." },
+          "south": { "id": "5-crates-s", "layout": "prose", "text": "No eres los muros, ni las proyecciones, ni los corazones que pierdes. Eres quien mira, elige y sigue. Pase lo que pase en la bajada, eso no se rompe." }
+        },
+        "roots-spring": {
+          "north": { "id": "5-spring-n", "layout": "prose", "text": "Cada criatura de aquí abajo es un don que ya tienes: la curiosidad, el descanso, el calor compartido, la ligereza. No tienes que ganártelos. Solo tienes que darte cuenta de ellos, y darles un poco de bien." },
+          "south": { "id": "5-spring-s", "layout": "prose", "text": "¿Quién eres, de verdad? No el nombre que te pusieron, ni lo que haces, ni lo que temes. Este juego no va a contestar por ti. Te da lugares para preguntártelo con las manos." }
+        },
+        "roots-gift": {
+          "north": { "id": "5-gift-n", "layout": "prose", "text": "Las presencias son las partes de ti que ya conocen el camino. No mandan: ofrecen. La voz más sabia de una persona casi siempre es la más callada." },
+          "south": { "id": "5-gift-s", "layout": "prose", "text": "Cada partida es una vida en pequeño: empiezas con poco, aprendes, pierdes, vuelves a empezar sabiendo más. Si puedes volver a empezar aquí, puedes volver a empezar ahí fuera." }
+        },
+        "roots-door": {
+          "north": { "id": "5-door-n", "layout": "prose", "text": "Despertar no es un instante. Es un camino que se recorre muchas veces, un poco más lejos cada vez, como este anillo de salas. En cada vuelta ves algo que ya estaba ahí." },
+          "south": { "id": "5-door-s", "layout": "prose", "text": "Da otra vuelta al anillo. La página que viene habla de las prácticas, y de por qué este juego está hecho así." }
         }
       }
     },
@@ -199,48 +249,48 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "5-hall-n", "layout": "prose", "text": "Una práctica es algo que se hace muchas veces. Respirar contando, dar las gracias, escribir lo que piensas. Ninguna es mágica el primer día. Lo que cambia a una persona no es lo que sabe: es lo que repite." },
-          "south": { "id": "5-hall-s", "layout": "lesson", "title": "Dónde hay prácticas", "text": "En los pedestales de las salas del tesoro, en el cofre que guarda un Límite y donde se supera a un jefe.", "image": "lesson/practice" }
+          "north": { "id": "6-hall-n", "layout": "prose", "text": "Una práctica es algo que se hace muchas veces. Respirar contando, dar las gracias, escribir lo que piensas. Ninguna es mágica el primer día. Lo que cambia a una persona no es lo que sabe: es lo que repite." },
+          "south": { "id": "6-hall-s", "layout": "lesson", "title": "Dónde hay prácticas", "text": "En los pedestales de las salas del tesoro, en el cofre que guarda un Límite y donde se supera a un jefe.", "image": "lesson/practice" }
         },
         "roots-step": {
-          "north": { "id": "5-step-n", "layout": "lesson", "title": "Caminos", "text": "Cada práctica sigue un camino: milagros, cuerpo, mente, emoción o voluntad. Su marca te dice cuál.", "image": "lesson/paths", "key": "inventory" },
-          "south": { "id": "5-step-s", "layout": "lesson", "title": "Estados de ser", "text": "Reúne tres prácticas de un mismo camino, cuerpo, mente, emoción o voluntad, y alcanzas un estado de ser.", "image": "lesson/state" }
+          "north": { "id": "6-step-n", "layout": "lesson", "title": "Caminos", "text": "Cada práctica sigue un camino: milagros, cuerpo, mente, emoción o voluntad. Su marca te dice cuál.", "image": "lesson/paths", "key": "inventory" },
+          "south": { "id": "6-step-s", "layout": "lesson", "title": "Estados de ser", "text": "Reúne tres prácticas de un mismo camino, cuerpo, mente, emoción o voluntad, y alcanzas un estado de ser.", "image": "lesson/state" }
         },
         "roots-dig": {
-          "north": { "id": "5-dig-n", "layout": "plate", "title": "Cuerpo", "subtitle": "Un camino", "text": "Enraizarte, respirar, moverte. El cuerpo es la primera casa: si él está, tú estás.", "image": "icon/item/grounding" },
-          "south": { "id": "5-dig-s", "layout": "plate", "title": "Mente", "subtitle": "Un camino", "text": "Ordenar lo que piensas, apuntarlo, preguntarte si es verdad. Una mente clara apunta mejor.", "image": "icon/item/secondbrain" }
+          "north": { "id": "6-dig-n", "layout": "plate", "title": "Cuerpo", "subtitle": "Un camino", "text": "Enraizarte, respirar, moverte. El cuerpo es la primera casa: si él está, tú estás.", "image": "icon/item/grounding" },
+          "south": { "id": "6-dig-s", "layout": "plate", "title": "Mente", "subtitle": "Un camino", "text": "Ordenar lo que piensas, apuntarlo, preguntarte si es verdad. Una mente clara apunta mejor.", "image": "icon/item/secondbrain" }
         },
         "roots-mend": {
-          "north": { "id": "5-mend-n", "layout": "plate", "title": "Emoción", "subtitle": "Un camino", "text": "Dar las gracias, aceptar, tratarte con cariño. Sentir no es un fallo: es información.", "image": "icon/item/selfcompassion" },
-          "south": { "id": "5-mend-s", "layout": "plate", "title": "Voluntad", "subtitle": "Un camino", "text": "Un paso pequeño cada día. La voluntad no es fuerza bruta: es volver a empezar.", "image": "icon/item/kaizen" }
+          "north": { "id": "6-mend-n", "layout": "plate", "title": "Emoción", "subtitle": "Un camino", "text": "Dar las gracias, aceptar, tratarte con cariño. Sentir no es un fallo: es información.", "image": "icon/item/selfcompassion" },
+          "south": { "id": "6-mend-s", "layout": "plate", "title": "Voluntad", "subtitle": "Un camino", "text": "Un paso pequeño cada día. La voluntad no es fuerza bruta: es volver a empezar.", "image": "icon/item/kaizen" }
         },
         "roots-pit": {
-          "north": { "id": "5-pit-n", "layout": "plate", "title": "Milagros", "subtitle": "Un camino", "text": "Ir más allá de lo que parecía imposible. Un milagro, aquí, es un límite que deja de serlo.", "image": "icon/item/drlauncher" },
-          "south": { "id": "5-pit-s", "layout": "prose", "text": "Ninguna práctica es invento nuestro. Vienen de tradiciones antiguas y de terapias de hoy: el estoicismo, la meditación, el diario, la respiración. Gente de muchos siglos las probó en su vida antes de que llegaran a este sótano." }
+          "north": { "id": "6-pit-n", "layout": "plate", "title": "Milagros", "subtitle": "Un camino", "text": "Ir más allá de lo que parecía imposible. Un milagro, aquí, es un límite que deja de serlo.", "image": "icon/item/drlauncher" },
+          "south": { "id": "6-pit-s", "layout": "prose", "text": "Ninguna práctica es invento nuestro. Vienen de tradiciones antiguas y de terapias de hoy: el estoicismo, la meditación, el diario, la respiración. Gente de muchos siglos las probó en su vida antes de que llegaran a este sótano." }
         },
         "roots-bridge": {
-          "north": { "id": "5-bridge-n", "layout": "prose", "text": "Tres prácticas de un mismo camino despiertan un estado de ser. Fuera de aquí funciona igual: lo que practicas a menudo deja de ser algo que haces y pasa a ser algo que eres." },
-          "south": { "id": "5-bridge-s", "layout": "prose", "text": "Tres actitudes te llevarán más lejos que cualquier objeto. Querer crecer. Querer conocerte. Y dar lo mejor de ti, hoy, con lo que hoy tienes. No hace falta más. Tampoco vale menos." }
+          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Tres prácticas de un mismo camino despiertan un estado de ser. Fuera de aquí funciona igual: lo que practicas a menudo deja de ser algo que haces y pasa a ser algo que eres." },
+          "south": { "id": "6-bridge-s", "layout": "prose", "text": "Tres actitudes te llevarán más lejos que cualquier objeto. Querer crecer. Querer conocerte. Y dar lo mejor de ti, hoy, con lo que hoy tienes. No hace falta más. Tampoco vale menos." }
         },
         "roots-seal": {
-          "north": { "id": "5-seal-n", "layout": "prose", "text": "Cada muro de aquí abajo lo levantaste un día para estar a salvo. Por eso puedes romperlo. Y por eso también puedes repararlo: no todos los muros sobran." },
-          "south": { "id": "5-seal-s", "layout": "prose", "text": "Tus intenciones son buenas o malas, y las dos hacen falta. Las malas rompen lo que ya no sirve; las buenas curan y hacen crecer. Saber cuál toca es casi todo el juego." }
+          "north": { "id": "6-seal-n", "layout": "prose", "text": "Cada muro de aquí abajo lo levantaste un día para estar a salvo. Por eso puedes romperlo. Y por eso también puedes repararlo: no todos los muros sobran." },
+          "south": { "id": "6-seal-s", "layout": "prose", "text": "Tus intenciones son buenas o malas, y las dos hacen falta. Las malas rompen lo que ya no sirve; las buenas curan y hacen crecer. Saber cuál toca es casi todo el juego." }
         },
         "roots-crates": {
-          "north": { "id": "5-crates-n", "layout": "prose", "text": "Para bajar hay que dejar algo. No es un castigo: nadie avanza cargando con todo. Elegir qué sueltas es parte del camino, aquí y arriba." },
-          "south": { "id": "5-crates-s", "layout": "prose", "text": "Cuando caes, vuelves a las raíces. Lo que llevabas se queda atrás. Lo que las raíces aprendieron de ti, no: su maestría y esta página te esperan. Volver a empezar no es retroceder." }
+          "north": { "id": "6-crates-n", "layout": "prose", "text": "Para bajar hay que dejar algo. No es un castigo: nadie avanza cargando con todo. Elegir qué sueltas es parte del camino, aquí y arriba." },
+          "south": { "id": "6-crates-s", "layout": "prose", "text": "Cuando caes, vuelves a las raíces. Lo que llevabas se queda atrás. Lo que las raíces aprendieron de ti, no: su maestría y esta página te esperan. Volver a empezar no es retroceder." }
         },
         "roots-spring": {
-          "north": { "id": "5-spring-n", "layout": "prose", "text": "Bajas piso a piso, de lo más nuevo a lo más antiguo de ti. Es el camino de una vida, contado hacia dentro. No hay prisa: cuanto más despacio, mejor." },
-          "south": { "id": "5-spring-s", "layout": "prose", "text": "Este juego está hecho así a propósito. Podía haberte contado estas cosas. Prefiere que las hagas: romper, reparar, soltar, sentarte, volver. Lo que se hace con las manos se entiende de otra manera." }
+          "north": { "id": "6-spring-n", "layout": "prose", "text": "Bajas piso a piso, de lo más nuevo a lo más antiguo de ti. Es el camino de una vida, contado hacia dentro. No hay prisa: cuanto más despacio, mejor." },
+          "south": { "id": "6-spring-s", "layout": "prose", "text": "Este juego está hecho así a propósito. Podía haberte contado estas cosas. Prefiere que las hagas: romper, reparar, soltar, sentarte, volver. Lo que se hace con las manos se entiende de otra manera." }
         },
         "roots-gift": {
-          "north": { "id": "5-gift-n", "layout": "prose", "text": "Un regalo rápido, o uno mejor si te quedas. Casi todo lo que vale la pena funciona así." },
-          "south": { "id": "5-gift-s", "layout": "prose", "text": "El Santuario está aquí para una sola cosa: que pares. Si alguna vez dejas el juego un minuto para respirar de verdad, el juego habrá servido." }
+          "north": { "id": "6-gift-n", "layout": "prose", "text": "Un regalo rápido, o uno mejor si te quedas. Casi todo lo que vale la pena funciona así." },
+          "south": { "id": "6-gift-s", "layout": "prose", "text": "El Santuario está aquí para una sola cosa: que pares. Si alguna vez dejas el juego un minuto para respirar de verdad, el juego habrá servido." }
         },
         "roots-door": {
-          "north": { "id": "5-door-n", "layout": "prose", "text": "Hasta aquí, el prólogo. Lo que sigue en estos muros ya no explica el juego. Es un libro: historias de un camino real y lo que enseñaron. Da otra vuelta entera, y empieza." },
-          "south": { "id": "5-door-s", "layout": "prose", "text": "La bajada sigue aquí. El libro también. Puedes hacer las dos cosas." }
+          "north": { "id": "6-door-n", "layout": "prose", "text": "Hasta aquí, el prólogo. Lo que sigue en estos muros ya no explica el juego. Es un libro: historias de un camino real y lo que enseñaron. Da otra vuelta entera, y empieza." },
+          "south": { "id": "6-door-s", "layout": "prose", "text": "La bajada sigue aquí. El libro también. Puedes hacer las dos cosas." }
         }
       }
     },
@@ -250,7 +300,7 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "6-hall-n", "layout": "title", "text": "El Kamino de Santiago" }
+          "north": { "id": "7-hall-n", "layout": "title", "text": "El Kamino de Santiago" }
         }
       }
     },
@@ -260,7 +310,7 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "7-hall-n", "layout": "quote", "text": "Caminante, son tus huellas / el camino y nada más; / caminante, no hay camino, / se hace camino al andar. / Al andar se hace el camino, / y al volver la vista atrás / se ve la senda que nunca / se ha de volver a pisar. / Caminante, no hay camino / sino estelas en la mar.", "author": "Antonio Machado", "work": "Campos de Castilla", "lang": "es" }
+          "north": { "id": "8-hall-n", "layout": "quote", "text": "Caminante, son tus huellas / el camino y nada más; / caminante, no hay camino, / se hace camino al andar. / Al andar se hace el camino, / y al volver la vista atrás / se ve la senda que nunca / se ha de volver a pisar. / Caminante, no hay camino / sino estelas en la mar.", "author": "Antonio Machado", "work": "Campos de Castilla", "lang": "es" }
         }
       }
     },
@@ -270,8 +320,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "8-hall-n", "layout": "prose", "text": "Me llamo Santiago Dopazo. Soy ingeniero de inteligencia artificial y antes hice videojuegos. Me hace muy feliz poder compartir y crear un juego basado en todo lo que he aprendido durante mi vida. Este libro lo firmamos dos: yo, y Claude, coautor del libro y, sobre todo, de este juego." },
-          "south": { "id": "8-hall-s", "layout": "title", "text": "Santiago Dopazo · Claude" }
+          "north": { "id": "9-hall-n", "layout": "prose", "text": "Me llamo Santiago Dopazo. Soy ingeniero de inteligencia artificial y antes hice videojuegos. Me hace muy feliz poder compartir y crear un juego basado en todo lo que he aprendido durante mi vida. Este libro lo firmamos dos: yo, y Claude, coautor del libro y, sobre todo, de este juego." },
+          "south": { "id": "9-hall-s", "layout": "title", "text": "Santiago Dopazo · Claude" }
         }
       }
     },
@@ -281,8 +331,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "9-hall-n", "layout": "prose", "text": "Gracias a mi madre, Blanca Paloma, y a mi padre, José. A mi hermano Hugo y a mi hermana Silvia Dopazo. A toda mi familia, que me ha ayudado tanto, en tantos momentos." },
-          "south": { "id": "9-hall-s", "layout": "prose", "text": "Gracias a Silvia, mi mejor amiga. A Florencia y a Luciana, artistas que me han acompañado buena parte de mi vida y han alimentado mi espíritu de creación. A Soma, por el camino rojo compartido. A Mónica, por todo lo que me ha ayudado a lo largo del camino." }
+          "north": { "id": "10-hall-n", "layout": "prose", "text": "Gracias a mi madre, Blanca Paloma, y a mi padre, José. A mi hermano Hugo y a mi hermana Silvia Dopazo. A toda mi familia, que me ha ayudado tanto, en tantos momentos." },
+          "south": { "id": "10-hall-s", "layout": "prose", "text": "Gracias a Silvia, mi mejor amiga. A Florencia y a Luciana, artistas que me han acompañado buena parte de mi vida y han alimentado mi espíritu de creación. A Soma, por el camino rojo compartido. A Mónica, por todo lo que me ha ayudado a lo largo del camino." }
         }
       }
     },
@@ -292,19 +342,19 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "10-hall-n", "layout": "title", "text": "Este libro es una metáfora de tu vida" },
-          "south": { "id": "10-hall-s", "layout": "prose", "text": "Estoy sentado en mi despacho, mirando por la ventana. Los pájaros atraviesan el cielo, veo las colinas a lo lejos, una casa de colores pastel con el techo anaranjado por el musgo, un campo de cultivo, un mago con un dragón al hombro que lo contempla." }
+          "north": { "id": "11-hall-n", "layout": "title", "text": "Este libro es una metáfora de tu vida" },
+          "south": { "id": "11-hall-s", "layout": "prose", "text": "Estoy sentado en mi despacho, mirando por la ventana. Los pájaros atraviesan el cielo, veo las colinas a lo lejos, una casa de colores pastel con el techo anaranjado por el musgo, un campo de cultivo, un mago con un dragón al hombro que lo contempla." }
         },
         "roots-step": {
-          "north": { "id": "10-step-n", "layout": "prose", "text": "A su lado está el mismísimo San Pedro, y junto a él, la Virgen María. Un poco más adentro, al otro lado de la ventana, hay una botella en la que está escrito: «Como el agua, sé suave; como el agua, sé fuerte»." },
-          "south": { "id": "10-step-s", "layout": "prose", "text": "Este año los San Pedro han florecido dos veces, con al menos seis flores cada vez, y en esta segunda vez una de esas flores a punto de abrirse cayó sana, entera, y yo la recogí." }
+          "north": { "id": "11-step-n", "layout": "prose", "text": "A su lado está el mismísimo San Pedro, y junto a él, la Virgen María. Un poco más adentro, al otro lado de la ventana, hay una botella en la que está escrito: «Como el agua, sé suave; como el agua, sé fuerte»." },
+          "south": { "id": "11-step-s", "layout": "prose", "text": "Este año los San Pedro han florecido dos veces, con al menos seis flores cada vez, y en esta segunda vez una de esas flores a punto de abrirse cayó sana, entera, y yo la recogí." }
         },
         "roots-dig": {
-          "north": { "id": "10-dig-n", "layout": "prose", "text": "La tengo justo delante de mí, sostenida por la botella que os dije antes, con los sépalos verdes y negros como garras de dragón, abrazándola, intentando conseguir que no sea;" },
-          "south": { "id": "10-dig-s", "layout": "prose", "text": "pero ella se abre paso con fuerza, empujando lentamente y, al mismo tiempo, extremadamente rápido para una flor, a punto de florecer en el mundo..." }
+          "north": { "id": "11-dig-n", "layout": "prose", "text": "La tengo justo delante de mí, sostenida por la botella que os dije antes, con los sépalos verdes y negros como garras de dragón, abrazándola, intentando conseguir que no sea;" },
+          "south": { "id": "11-dig-s", "layout": "prose", "text": "pero ella se abre paso con fuerza, empujando lentamente y, al mismo tiempo, extremadamente rápido para una flor, a punto de florecer en el mundo..." }
         },
         "roots-mend": {
-          "north": { "id": "10-mend-n", "layout": "prose", "text": "Perdón, me presento: soy Santiago, que no Santi." }
+          "north": { "id": "11-mend-n", "layout": "prose", "text": "Perdón, me presento: soy Santiago, que no Santi." }
         }
       }
     },
@@ -314,16 +364,16 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "11-hall-n", "layout": "title", "text": "De Santiago" },
-          "south": { "id": "11-hall-s", "layout": "prose", "text": "Creo que fue al llegar al Rainbow. Sí, cuando Gaia me preguntó cómo me llamaba y yo le dije: Santiago. Al principio lo hice consciente: Santi no es un nombre fácil de recordar para gente de otros países. Sin embargo, Santiago, como capital de un país latinoamericano, es más sencillo." }
+          "north": { "id": "12-hall-n", "layout": "title", "text": "De Santiago" },
+          "south": { "id": "12-hall-s", "layout": "prose", "text": "Creo que fue al llegar al Rainbow. Sí, cuando Gaia me preguntó cómo me llamaba y yo le dije: Santiago. Al principio lo hice consciente: Santi no es un nombre fácil de recordar para gente de otros países. Sin embargo, Santiago, como capital de un país latinoamericano, es más sencillo." }
         },
         "roots-step": {
-          "north": { "id": "11-step-n", "layout": "prose", "text": "Pero luego, cuando la gente me llamaba Santiago, me fui dando cuenta de que mi nombre completo tal vez representase a mi «yo» completo. Me gustaba esa idea: la posibilidad de reconciliarme con mi ser original, en total plenitud." },
-          "south": { "id": "11-step-s", "layout": "prose", "text": "«¡Necesitamos 20 personas para el gran fuego de la luna llena!», grité al círculo de la mañana, antes de ir a por los grandes troncos que formarían la pira ceremonial. 15 almas unidas movimos troncos durante unas 2 horas. Otros se encargaron de montar la estructura. Yo preparé y guardé el fuego." }
+          "north": { "id": "12-step-n", "layout": "prose", "text": "Pero luego, cuando la gente me llamaba Santiago, me fui dando cuenta de que mi nombre completo tal vez representase a mi «yo» completo. Me gustaba esa idea: la posibilidad de reconciliarme con mi ser original, en total plenitud." },
+          "south": { "id": "12-step-s", "layout": "prose", "text": "«¡Necesitamos 20 personas para el gran fuego de la luna llena!», grité al círculo de la mañana, antes de ir a por los grandes troncos que formarían la pira ceremonial. 15 almas unidas movimos troncos durante unas 2 horas. Otros se encargaron de montar la estructura. Yo preparé y guardé el fuego." }
         },
         "roots-dig": {
-          "north": { "id": "11-dig-n", "layout": "prose", "text": "Cuidábamos de la llama sagrada. Nunca olvidaré ese momento: ella sentada frente a mí, con el fuego al lado, sosteniendo mi mirada. Llegó el Om, la invocación a las 7 direcciones, las grandes llamas lamiendo el cielo y los aullidos de los bailarines elevándose hacia la hermana luna..." },
-          "south": { "id": "11-dig-s", "layout": "prose", "text": "Ayer se separaron nuestros caminos. Ya estoy volviendo. Soy Santiago y me siento orgulloso." }
+          "north": { "id": "12-dig-n", "layout": "prose", "text": "Cuidábamos de la llama sagrada. Nunca olvidaré ese momento: ella sentada frente a mí, con el fuego al lado, sosteniendo mi mirada. Llegó el Om, la invocación a las 7 direcciones, las grandes llamas lamiendo el cielo y los aullidos de los bailarines elevándose hacia la hermana luna..." },
+          "south": { "id": "12-dig-s", "layout": "prose", "text": "Ayer se separaron nuestros caminos. Ya estoy volviendo. Soy Santiago y me siento orgulloso." }
         }
       }
     },
@@ -333,28 +383,28 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "12-hall-n", "layout": "title", "text": "1. Extraordinario" },
-          "south": { "id": "12-hall-s", "layout": "prose", "text": "Nadie es normal. Nada es normal. Todo es extraordinario. Tu existencia es una casualidad extremadamente improbable. Eres extraordinari@. Básicamente porque nadie es ordinario, cada sistema familiar encierra una enorme complejidad y es extremadamente diferente a todos los demás." }
+          "north": { "id": "13-hall-n", "layout": "title", "text": "1. Extraordinario" },
+          "south": { "id": "13-hall-s", "layout": "prose", "text": "Nadie es normal. Nada es normal. Todo es extraordinario. Tu existencia es una casualidad extremadamente improbable. Eres extraordinari@. Básicamente porque nadie es ordinario, cada sistema familiar encierra una enorme complejidad y es extremadamente diferente a todos los demás." }
         },
         "roots-step": {
-          "north": { "id": "12-step-n", "layout": "prose", "text": "Párate por un momento y mira a tu alrededor. Cada uno de los objetos que te rodean son producto de una complejidad extrema. Los consideramos cotidianos y normales. Pero si analizamos el proceso por el que han pasado para ser creados, nos daremos cuenta de que vivimos en un mundo de fantasía." },
-          "south": { "id": "12-step-s", "layout": "prose", "text": "Tomemos un objeto cualquiera, como el ratón de mi ordenador. ¿Sabías que existen miles de variaciones de polímeros plásticos? El plástico es un subproducto residual del petróleo, que a su vez viene de la transformación de grandes acumulaciones de masa orgánica, durante millones de años." }
+          "north": { "id": "13-step-n", "layout": "prose", "text": "Párate por un momento y mira a tu alrededor. Cada uno de los objetos que te rodean son producto de una complejidad extrema. Los consideramos cotidianos y normales. Pero si analizamos el proceso por el que han pasado para ser creados, nos daremos cuenta de que vivimos en un mundo de fantasía." },
+          "south": { "id": "13-step-s", "layout": "prose", "text": "Tomemos un objeto cualquiera, como el ratón de mi ordenador. ¿Sabías que existen miles de variaciones de polímeros plásticos? El plástico es un subproducto residual del petróleo, que a su vez viene de la transformación de grandes acumulaciones de masa orgánica, durante millones de años." }
         },
         "roots-dig": {
-          "north": { "id": "12-dig-n", "layout": "prose", "text": "Pero es que además alguien ha tenido que modelar este diseño exacto de ratón, en 3D, posiblemente lo hayan prototipado con impresoras 3D para asegurarse que las piezas encajaban correctamente y que el resultado era bueno." },
-          "south": { "id": "12-dig-s", "layout": "prose", "text": "Una vez aprobado el diseño se fabrican moldes metálicos (de acero) para producir las piezas en serie." }
+          "north": { "id": "13-dig-n", "layout": "prose", "text": "Pero es que además alguien ha tenido que modelar este diseño exacto de ratón, en 3D, posiblemente lo hayan prototipado con impresoras 3D para asegurarse que las piezas encajaban correctamente y que el resultado era bueno." },
+          "south": { "id": "13-dig-s", "layout": "prose", "text": "Una vez aprobado el diseño se fabrican moldes metálicos (de acero) para producir las piezas en serie." }
         },
         "roots-mend": {
-          "north": { "id": "12-mend-n", "layout": "prose", "text": "Estos moldes se crean a su vez con herramientas de fresado y torneado. Flipa qué movida y solo estamos hablando de la carcasa de plástico, no estamos entrando en toda la electrónica que hay dentro." },
-          "south": { "id": "12-mend-s", "layout": "prose", "text": "Hemos normalizado la realidad cotidiana y ha dejado de sorprendernos. Pero si, por un momento, miramos más allá, veremos que todo lo que nos rodea es absoluta magia." }
+          "north": { "id": "13-mend-n", "layout": "prose", "text": "Estos moldes se crean a su vez con herramientas de fresado y torneado. Flipa qué movida y solo estamos hablando de la carcasa de plástico, no estamos entrando en toda la electrónica que hay dentro." },
+          "south": { "id": "13-mend-s", "layout": "prose", "text": "Hemos normalizado la realidad cotidiana y ha dejado de sorprendernos. Pero si, por un momento, miramos más allá, veremos que todo lo que nos rodea es absoluta magia." }
         },
         "roots-pit": {
-          "north": { "id": "12-pit-n", "layout": "prose", "text": "Desde tus cubiertos, creados de una mezcla de metales (hierro australiano, cromo finlandés y níquel ruso), hasta la ropa que vistes, cada fibra que forma cada uno de los elementos de tu entorno tiene una historia única y extremadamente compleja, un viaje alucinante que no puedes ni imaginar." },
-          "south": { "id": "12-pit-s", "layout": "prose", "text": "Si comienzas a preguntar a tu chat preferido cómo se ha hecho esto o aquello, no paras de fliparlo. Vivimos en un mundo que es el resultado de un sinfín de sistemas entrelazados, sincronizados y coordinados como los engranajes de un reloj." }
+          "north": { "id": "13-pit-n", "layout": "prose", "text": "Desde tus cubiertos, creados de una mezcla de metales (hierro australiano, cromo finlandés y níquel ruso), hasta la ropa que vistes, cada fibra que forma cada uno de los elementos de tu entorno tiene una historia única y extremadamente compleja, un viaje alucinante que no puedes ni imaginar." },
+          "south": { "id": "13-pit-s", "layout": "prose", "text": "Si comienzas a preguntar a tu chat preferido cómo se ha hecho esto o aquello, no paras de fliparlo. Vivimos en un mundo que es el resultado de un sinfín de sistemas entrelazados, sincronizados y coordinados como los engranajes de un reloj." }
         },
         "roots-bridge": {
-          "north": { "id": "12-bridge-n", "layout": "prose", "text": "Y no queda más remedio que aceptar toda esta brujería y esta extremadamente compleja improbabilidad sostenida, que es nuestro mundo cotidiano. Pero que no te engañen, no hay objeto sencillo. Vivimos rodeados de magia y no está mal, de vez en cuando, pararse a apreciarla." },
-          "south": { "id": "12-bridge-s", "layout": "prose", "text": "Pues pasa lo mismo con las personas. Nadie es normal. Nadie es sencillo. Somos absoluta improbabilidad y por lo tanto más que magia: un milagro." }
+          "north": { "id": "13-bridge-n", "layout": "prose", "text": "Y no queda más remedio que aceptar toda esta brujería y esta extremadamente compleja improbabilidad sostenida, que es nuestro mundo cotidiano. Pero que no te engañen, no hay objeto sencillo. Vivimos rodeados de magia y no está mal, de vez en cuando, pararse a apreciarla." },
+          "south": { "id": "13-bridge-s", "layout": "prose", "text": "Pues pasa lo mismo con las personas. Nadie es normal. Nadie es sencillo. Somos absoluta improbabilidad y por lo tanto más que magia: un milagro." }
         }
       }
     },
@@ -364,11 +414,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "13-hall-n", "layout": "title", "text": "Qué guapo el finde..." },
-          "south": { "id": "13-hall-s", "layout": "prose", "text": "Una Marta llegando de Madrid y un Juanjo y Obscuro en un bar. Después de un vino, la espero solo en la plaza, aparecen los dos de antes y uno entra en la catedral de Santiago. El otro, desde la puerta, hace una llamada a todos los feligreses para que pequen." }
+          "north": { "id": "14-hall-n", "layout": "title", "text": "Qué guapo el finde..." },
+          "south": { "id": "14-hall-s", "layout": "prose", "text": "Una Marta llegando de Madrid y un Juanjo y Obscuro en un bar. Después de un vino, la espero solo en la plaza, aparecen los dos de antes y uno entra en la catedral de Santiago. El otro, desde la puerta, hace una llamada a todos los feligreses para que pequen." }
         },
         "roots-step": {
-          "north": { "id": "13-step-n", "layout": "prose", "text": "Marta y un Obscuro que se escapan, mientras yo hablo con unos peregrinos, que me explican que dentro hay unos teléfonos con los que se puede hablar con Dios, pero que están todo el tiempo ocupados y al final se cansaron de esperar..." }
+          "north": { "id": "14-step-n", "layout": "prose", "text": "Marta y un Obscuro que se escapan, mientras yo hablo con unos peregrinos, que me explican que dentro hay unos teléfonos con los que se puede hablar con Dios, pero que están todo el tiempo ocupados y al final se cansaron de esperar..." }
         }
       }
     },
@@ -378,19 +428,19 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "14-hall-n", "layout": "title", "text": "Hacia el cielo" },
-          "south": { "id": "14-hall-s", "layout": "prose", "text": "Rimaia. Edificio okupado para que sea usado como universidad libre, que fue desalojado unos meses atrás, pero que este sábado reokupamos. Me incluyo, porque participé en el cabaret. Primero actuando y después salvando el día, como técnico de sonido improvisador: se quemó el ampli." }
+          "north": { "id": "15-hall-n", "layout": "title", "text": "Hacia el cielo" },
+          "south": { "id": "15-hall-s", "layout": "prose", "text": "Rimaia. Edificio okupado para que sea usado como universidad libre, que fue desalojado unos meses atrás, pero que este sábado reokupamos. Me incluyo, porque participé en el cabaret. Primero actuando y después salvando el día, como técnico de sonido improvisador: se quemó el ampli." }
         },
         "roots-step": {
-          "north": { "id": "14-step-n", "layout": "prose", "text": "Yo había estado en conciertos donde el ampli se había quemado y, misteriosamente, siempre se había seguido adelante. Pues el sábado me tocó a mí tener fe en el arte: fallan los micros, preguntan si alguien puede mirarlo. Me meto entre los cables, decenas de ellos cruzados locamente." },
-          "south": { "id": "14-step-s", "layout": "prose", "text": "Localizo el micro, pruebo y pruebo y deduzco: se ha quemado el ampli. «¿Entonces no hay música?», me dice el chico que estaba haciendo de técnico. «No», le digo, «excepto que encontremos otro ampli... espera... aquello podría servir»." }
+          "north": { "id": "15-step-n", "layout": "prose", "text": "Yo había estado en conciertos donde el ampli se había quemado y, misteriosamente, siempre se había seguido adelante. Pues el sábado me tocó a mí tener fe en el arte: fallan los micros, preguntan si alguien puede mirarlo. Me meto entre los cables, decenas de ellos cruzados locamente." },
+          "south": { "id": "15-step-s", "layout": "prose", "text": "Localizo el micro, pruebo y pruebo y deduzco: se ha quemado el ampli. «¿Entonces no hay música?», me dice el chico que estaba haciendo de técnico. «No», le digo, «excepto que encontremos otro ampli... espera... aquello podría servir»." }
         },
         "roots-dig": {
-          "north": { "id": "14-dig-n", "layout": "prose", "text": "No sé de quién es, pero veo un amplificador de guitarra contra una pared, a lo lejos. Lo acerco e intento hacerme un esquema de conexión a la mesa, entre las decenas de cables enmarañados y el presentador exprimiendo su repertorio de chistes malos de relleno." },
-          "south": { "id": "14-dig-s", "layout": "prose", "text": "Conecto el ampli a la mesa, lo enciendo, le digo al técnico «prueba». Y suena. Ovación del público, éxtasis del presentador, «¡Ya suena! ¡Pon la 5, vamos!». No sé muy bien lo que he hecho, pero ha funcionado..." }
+          "north": { "id": "15-dig-n", "layout": "prose", "text": "No sé de quién es, pero veo un amplificador de guitarra contra una pared, a lo lejos. Lo acerco e intento hacerme un esquema de conexión a la mesa, entre las decenas de cables enmarañados y el presentador exprimiendo su repertorio de chistes malos de relleno." },
+          "south": { "id": "15-dig-s", "layout": "prose", "text": "Conecto el ampli a la mesa, lo enciendo, le digo al técnico «prueba». Y suena. Ovación del público, éxtasis del presentador, «¡Ya suena! ¡Pon la 5, vamos!». No sé muy bien lo que he hecho, pero ha funcionado..." }
         },
         "roots-mend": {
-          "north": { "id": "14-mend-n", "layout": "prose", "text": "Resultó ser un cabaret memorable. Pero el espectáculo continúa, hasta el final. Hasta el Gran Final." }
+          "north": { "id": "15-mend-n", "layout": "prose", "text": "Resultó ser un cabaret memorable. Pero el espectáculo continúa, hasta el final. Hasta el Gran Final." }
         }
       }
     },
@@ -400,8 +450,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "15-hall-n", "layout": "title", "text": "Escribo a la vida" },
-          "south": { "id": "15-hall-s", "layout": "prose", "text": "¡Escribo a la vida!! ¡Y a la brisa!! ¡Y a tu sonrisa!! ¡Y a tu cara de pez!! ¡Y a los perros de la calle!! ¡¡Porque estoy vivo!!! Diga lo que digan por la tele, ¡¡YO ESTOY VIVO!!" }
+          "north": { "id": "16-hall-n", "layout": "title", "text": "Escribo a la vida" },
+          "south": { "id": "16-hall-s", "layout": "prose", "text": "¡Escribo a la vida!! ¡Y a la brisa!! ¡Y a tu sonrisa!! ¡Y a tu cara de pez!! ¡Y a los perros de la calle!! ¡¡Porque estoy vivo!!! Diga lo que digan por la tele, ¡¡YO ESTOY VIVO!!" }
         }
       }
     },
@@ -411,11 +461,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "16-hall-n", "layout": "title", "text": "¡Estoy vivo!" },
-          "south": { "id": "16-hall-s", "layout": "prose", "text": "Estoy vivo, porque sí, y ¿por qué no? Estoy vivo, porque saboreo, no solo trago. Estoy vivo, porque camino; porque no permito que el mundo camine a mi alrededor. Estoy vivo, porque abro los ojos, no voy dormido. Estoy vivo, porque siento, no solo padezco." }
+          "north": { "id": "17-hall-n", "layout": "title", "text": "¡Estoy vivo!" },
+          "south": { "id": "17-hall-s", "layout": "prose", "text": "Estoy vivo, porque sí, y ¿por qué no? Estoy vivo, porque saboreo, no solo trago. Estoy vivo, porque camino; porque no permito que el mundo camine a mi alrededor. Estoy vivo, porque abro los ojos, no voy dormido. Estoy vivo, porque siento, no solo padezco." }
         },
         "roots-step": {
-          "north": { "id": "16-step-n", "layout": "prose", "text": "Estoy vivo porque solo sé que no sé nada. ¿Quién me lo diría? Tanto tiempo pretendiendo ser alguien que no sería..." }
+          "north": { "id": "17-step-n", "layout": "prose", "text": "Estoy vivo porque solo sé que no sé nada. ¿Quién me lo diría? Tanto tiempo pretendiendo ser alguien que no sería..." }
         }
       }
     },
@@ -424,10 +474,10 @@
       "kind": "book",
       "panels": {
         "roots-hall": {
-          "south": { "id": "17-hall-s", "layout": "prose", "text": "Bajaste al sótano de tu propia mente. Aquí abajo cambia todo aquello en lo que pones tu voluntad. Cada muro es algo que levantaste para estar a salvo. Un día te protegió. Ahora te empequeñece, y tienes permiso para romperlo." }
+          "south": { "id": "18-hall-s", "layout": "prose", "text": "Bajaste al sótano de tu propia mente. Aquí abajo cambia todo aquello en lo que pones tu voluntad. Cada muro es algo que levantaste para estar a salvo. Un día te protegió. Ahora te empequeñece, y tienes permiso para romperlo." }
         },
         "roots-gift": {
-          "north": { "id": "17-gift-n", "layout": "quote", "text": "La autenticidad es no cambiar lo que uno es y acotar lo que uno tiene. Es la capacidad de manifestarse tal y como se es, sin ocultamientos. Lo auténtico es y tiene valor. La autenticidad no es tratar de ser mejor. Esto es sentido del deber, es una obligación, es una orden, una fachada. La verdadera autenticidad es mostrarse, sin juicio, sin temor a ser descalificado.", "author": "Guillermo Borja", "work": "La locura lo cura (extractos)", "publisher": "Editorial La Llave", "year": 1995, "lang": "es" }
+          "north": { "id": "18-gift-n", "layout": "quote", "text": "La autenticidad es no cambiar lo que uno es y acotar lo que uno tiene. Es la capacidad de manifestarse tal y como se es, sin ocultamientos. Lo auténtico es y tiene valor. La autenticidad no es tratar de ser mejor. Esto es sentido del deber, es una obligación, es una orden, una fachada. La verdadera autenticidad es mostrarse, sin juicio, sin temor a ser descalificado.", "author": "Guillermo Borja", "work": "La locura lo cura (extractos)", "publisher": "Editorial La Llave", "year": 1995, "lang": "es" }
         }
       }
     },
@@ -436,7 +486,7 @@
       "kind": "book",
       "panels": {
         "roots-hall": {
-          "south": { "id": "18-hall-s", "layout": "prose", "text": "Las formas que te cierran el paso no son personas. Son patrones: una duda, una voz que juzga, un miedo al borde del cambio. Cada uno quiere algo para ti, a su torpe manera. Témplalos, y algunos se darán la vuelta y caminarán a tu lado." }
+          "south": { "id": "19-hall-s", "layout": "prose", "text": "Las formas que te cierran el paso no son personas. Son patrones: una duda, una voz que juzga, un miedo al borde del cambio. Cada uno quiere algo para ti, a su torpe manera. Témplalos, y algunos se darán la vuelta y caminarán a tu lado." }
         }
       }
     },
@@ -445,7 +495,7 @@
       "kind": "book",
       "panels": {
         "roots-hall": {
-          "south": { "id": "19-hall-s", "layout": "prose", "text": "Sobre las raíces, un gran árbol sube hasta el cielo. Bajo ellas, los pisos descienden, más antiguos y más fríos, hasta el silencio. Es un solo viaje, visto desde sus dos extremos. Lo que aprendes en el fondo crece hacia la luz." }
+          "south": { "id": "20-hall-s", "layout": "prose", "text": "Sobre las raíces, un gran árbol sube hasta el cielo. Bajo ellas, los pisos descienden, más antiguos y más fríos, hasta el silencio. Es un solo viaje, visto desde sus dos extremos. Lo que aprendes en el fondo crece hacia la luz." }
         }
       }
     },
@@ -455,8 +505,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "20-hall-n", "layout": "title", "text": "Flexible, como el bambú" },
-          "south": { "id": "20-hall-s", "layout": "prose", "text": "A mí me gusta ser flexible, como el bambú, que se dobla antes que partirse... Pero sigue siendo recto el resto del tiempo. Es decir, el exceso de flexibilidad es tan contraproducente como el exceso de rectitud." }
+          "north": { "id": "21-hall-n", "layout": "title", "text": "Flexible, como el bambú" },
+          "south": { "id": "21-hall-s", "layout": "prose", "text": "A mí me gusta ser flexible, como el bambú, que se dobla antes que partirse... Pero sigue siendo recto el resto del tiempo. Es decir, el exceso de flexibilidad es tan contraproducente como el exceso de rectitud." }
         }
       }
     },
@@ -466,8 +516,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "21-hall-n", "layout": "title", "text": "Soltándome de todo..." },
-          "south": { "id": "21-hall-s", "layout": "prose", "text": "Suelto el trabajo... Suelto el piso... Suelto las relaciones... Y me dejo llevar a donde quiera que me lleve el flujo universal del amor creciente, palpitante y sintiente. Como si estuviera de viaje, turista del mundo, consciente de que todo termina, tarde o temprano, sin prisas..." }
+          "north": { "id": "22-hall-n", "layout": "title", "text": "Soltándome de todo..." },
+          "south": { "id": "22-hall-s", "layout": "prose", "text": "Suelto el trabajo... Suelto el piso... Suelto las relaciones... Y me dejo llevar a donde quiera que me lleve el flujo universal del amor creciente, palpitante y sintiente. Como si estuviera de viaje, turista del mundo, consciente de que todo termina, tarde o temprano, sin prisas..." }
         }
       }
     },
@@ -477,8 +527,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "22-hall-n", "layout": "title", "text": "País Vasco" },
-          "south": { "id": "22-hall-s", "layout": "prose", "text": "Hubo un tiempo en el que estuve enamorado de ella y tengo que confesar que aún me siento un poco nervioso cuando pienso en verla. Pero es distinto, ya no la deseo, nuestra relación ha evolucionado muchísimo y me ha enseñado a Amar sin poseer lo más mínimo." }
+          "north": { "id": "23-hall-n", "layout": "title", "text": "País Vasco" },
+          "south": { "id": "23-hall-s", "layout": "prose", "text": "Hubo un tiempo en el que estuve enamorado de ella y tengo que confesar que aún me siento un poco nervioso cuando pienso en verla. Pero es distinto, ya no la deseo, nuestra relación ha evolucionado muchísimo y me ha enseñado a Amar sin poseer lo más mínimo." }
         }
       }
     },
@@ -488,11 +538,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "23-hall-n", "layout": "title", "text": "Cuidar el corazón" },
-          "south": { "id": "23-hall-s", "layout": "prose", "text": "Mi corazón es un corazón que le gusta estar en contacto con otros corazones. Por eso, cuando veo a gente que hace tiempo que no veía, pero a la que llevo en mi corazón, parece como si los hubiera visto el día anterior. Es como si esa gente estuviera contigo todo el tiempo, formase parte de ti." }
+          "north": { "id": "24-hall-n", "layout": "title", "text": "Cuidar el corazón" },
+          "south": { "id": "24-hall-s", "layout": "prose", "text": "Mi corazón es un corazón que le gusta estar en contacto con otros corazones. Por eso, cuando veo a gente que hace tiempo que no veía, pero a la que llevo en mi corazón, parece como si los hubiera visto el día anterior. Es como si esa gente estuviera contigo todo el tiempo, formase parte de ti." }
         },
         "roots-step": {
-          "north": { "id": "23-step-n", "layout": "prose", "text": "Tengo la teoría de los gajos de naranja: No somos medias naranjas de nadie. No somos medias nadas, somos completos. Somos gajos completos, que si nos juntamos, hacemos algo mucho más guay: una naranja. Cada persona necesita en su vida otras personas que la complementen, pero no una, sino muchas." }
+          "north": { "id": "24-step-n", "layout": "prose", "text": "Tengo la teoría de los gajos de naranja: No somos medias naranjas de nadie. No somos medias nadas, somos completos. Somos gajos completos, que si nos juntamos, hacemos algo mucho más guay: una naranja. Cada persona necesita en su vida otras personas que la complementen, pero no una, sino muchas." }
         }
       }
     },
@@ -502,8 +552,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "24-hall-n", "layout": "title", "text": "Querido diario..." },
-          "south": { "id": "24-hall-s", "layout": "prose", "text": "Elena dice que no hay medias naranjas, que ya somos naranjas completas. Que para ella el amor era «esto», refiriéndose a ese momento tan agradable, todos juntos. Yo creo que somos como gajos. Ya completos y perfectos, pero que todos juntos podemos hacer una naranja, algo aún más perfecto que un gajo." }
+          "north": { "id": "25-hall-n", "layout": "title", "text": "Querido diario..." },
+          "south": { "id": "25-hall-s", "layout": "prose", "text": "Elena dice que no hay medias naranjas, que ya somos naranjas completas. Que para ella el amor era «esto», refiriéndose a ese momento tan agradable, todos juntos. Yo creo que somos como gajos. Ya completos y perfectos, pero que todos juntos podemos hacer una naranja, algo aún más perfecto que un gajo." }
         }
       }
     },
@@ -513,8 +563,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "25-hall-n", "layout": "title", "text": "Atrévete a ver" },
-          "south": { "id": "25-hall-s", "layout": "prose", "text": "Dios se esconde en los detalles. La Visión Verdadera es comenzar a ver todas las cosas, sin rechazar ninguna. Cuando dejas de juzgar, la visión deja de enfocarse en un punto. Nuestro enfoque se abre y toda la imagen entra en nuestra mente, de una sola a la vez. Somos este Instante Perfecto." }
+          "north": { "id": "26-hall-n", "layout": "title", "text": "Atrévete a ver" },
+          "south": { "id": "26-hall-s", "layout": "prose", "text": "Dios se esconde en los detalles. La Visión Verdadera es comenzar a ver todas las cosas, sin rechazar ninguna. Cuando dejas de juzgar, la visión deja de enfocarse en un punto. Nuestro enfoque se abre y toda la imagen entra en nuestra mente, de una sola a la vez. Somos este Instante Perfecto." }
         }
       }
     },
@@ -524,8 +574,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "26-hall-n", "layout": "title", "text": "Saber lo que quieres" },
-          "south": { "id": "26-hall-s", "layout": "prose", "text": "Pues no, tal vez mañana, la intención se quedó en ducha y siesta. Pero muy reconfortante, he aclarado muchas ideas en esa siesta. Porque cuanto más doy lo mejor de mí mismo más fácil se vuelve y, cada vez, cuesta menos. Y de pronto es natural y hacemos las cosas lo mejor posible todo el tiempo, sin ningún esfuerzo." }
+          "north": { "id": "27-hall-n", "layout": "title", "text": "Saber lo que quieres" },
+          "south": { "id": "27-hall-s", "layout": "prose", "text": "Pues no, tal vez mañana, la intención se quedó en ducha y siesta. Pero muy reconfortante, he aclarado muchas ideas en esa siesta. Porque cuanto más doy lo mejor de mí mismo más fácil se vuelve y, cada vez, cuesta menos. Y de pronto es natural y hacemos las cosas lo mejor posible todo el tiempo, sin ningún esfuerzo." }
         }
       }
     },
@@ -535,8 +585,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "27-hall-n", "layout": "title", "text": "Cómo ligarte a «esa» chica en 2 pasos" },
-          "south": { "id": "27-hall-s", "layout": "prose", "text": "Paso 1. Acércate a ella y dile: «¿Bailas?». ¿Qué? —Responderá ella, o algo similar. ¿Qué si vas a bailar a alguna vez a algún sitio? Sí, ¿Por qué? —Probablemente te diga. Porque me gusta saber de sitios nuevos para ir a bailar. —Le dices tú. ¿Te gusta bailar? —Te preguntará. Paso 2. Aprende a bailar." }
+          "north": { "id": "28-hall-n", "layout": "title", "text": "Cómo ligarte a «esa» chica en 2 pasos" },
+          "south": { "id": "28-hall-s", "layout": "prose", "text": "Paso 1. Acércate a ella y dile: «¿Bailas?». ¿Qué? —Responderá ella, o algo similar. ¿Qué si vas a bailar a alguna vez a algún sitio? Sí, ¿Por qué? —Probablemente te diga. Porque me gusta saber de sitios nuevos para ir a bailar. —Le dices tú. ¿Te gusta bailar? —Te preguntará. Paso 2. Aprende a bailar." }
         }
       }
     },
@@ -546,8 +596,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "28-hall-n", "layout": "title", "text": "Un instante auténtico..." },
-          "south": { "id": "28-hall-s", "layout": "prose", "text": "Un Instante Auténtico es un Trago de Cielo, en el Bar del Tiempo." }
+          "north": { "id": "29-hall-n", "layout": "title", "text": "Un instante auténtico..." },
+          "south": { "id": "29-hall-s", "layout": "prose", "text": "Un Instante Auténtico es un Trago de Cielo, en el Bar del Tiempo." }
         }
       }
     },
@@ -557,8 +607,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "29-hall-n", "layout": "title", "text": "Ideas..." },
-          "south": { "id": "29-hall-s", "layout": "prose", "text": "Las ideas son seres que viven en nosotros y se alimentan de nuestros sueños. No somos sus dueños, es una simbiosis. Las cuidamos o las dejamos marchar. Algunas vuelven más tarde, otras simplemente se van. Simplificar es ganar. Demasiadas ideas, muchos problemas." }
+          "north": { "id": "30-hall-n", "layout": "title", "text": "Ideas..." },
+          "south": { "id": "30-hall-s", "layout": "prose", "text": "Las ideas son seres que viven en nosotros y se alimentan de nuestros sueños. No somos sus dueños, es una simbiosis. Las cuidamos o las dejamos marchar. Algunas vuelven más tarde, otras simplemente se van. Simplificar es ganar. Demasiadas ideas, muchos problemas." }
         }
       }
     },
@@ -568,8 +618,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "30-hall-n", "layout": "title", "text": "La pausa sagrada" },
-          "south": { "id": "30-hall-s", "layout": "prose", "text": "En el viaje a Madrid me di cuenta que una parte muy importante del arte de la victoria es la pausa sagrada. Ese instante antes de la victoria que es el desencadenante de la misma. Ese momento de no acción tras varios momentos de acción máxima. Ese silencio antes del éxtasis. Hay que aprender a parar, en seco." }
+          "north": { "id": "31-hall-n", "layout": "title", "text": "La pausa sagrada" },
+          "south": { "id": "31-hall-s", "layout": "prose", "text": "En el viaje a Madrid me di cuenta que una parte muy importante del arte de la victoria es la pausa sagrada. Ese instante antes de la victoria que es el desencadenante de la misma. Ese momento de no acción tras varios momentos de acción máxima. Ese silencio antes del éxtasis. Hay que aprender a parar, en seco." }
         }
       }
     },
@@ -579,11 +629,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "31-hall-n", "layout": "title", "text": "Movimiento" },
-          "south": { "id": "31-hall-s", "layout": "prose", "text": "El movimiento es continuo. La sangre nunca se detiene. Nuestra respiración nos mantiene, todo el tiempo, bailando con el universo. Átomos de soles lejanos que forman parte de nuestro cuerpo, mañana vibrarán por lejanas galaxias. Muerte y nacimiento son dos instantes de cada segundo en movimiento." }
+          "north": { "id": "32-hall-n", "layout": "title", "text": "Movimiento" },
+          "south": { "id": "32-hall-s", "layout": "prose", "text": "El movimiento es continuo. La sangre nunca se detiene. Nuestra respiración nos mantiene, todo el tiempo, bailando con el universo. Átomos de soles lejanos que forman parte de nuestro cuerpo, mañana vibrarán por lejanas galaxias. Muerte y nacimiento son dos instantes de cada segundo en movimiento." }
         },
         "roots-step": {
-          "north": { "id": "31-step-n", "layout": "prose", "text": "Ondas modulables vibran llenando el aire a nuestro alrededor. Las energías, sin crearse ni destruirse, lo llenan todo. Quedarse parado, en el cero absoluto, solo es tan solo una efímera pausa teatral. Sentir la armonía de todo este caos en movimiento continuo, es como escuchar la Voz de Dios cantarnos al oído..." }
+          "north": { "id": "32-step-n", "layout": "prose", "text": "Ondas modulables vibran llenando el aire a nuestro alrededor. Las energías, sin crearse ni destruirse, lo llenan todo. Quedarse parado, en el cero absoluto, solo es tan solo una efímera pausa teatral. Sentir la armonía de todo este caos en movimiento continuo, es como escuchar la Voz de Dios cantarnos al oído..." }
         }
       }
     },
@@ -593,11 +643,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "32-hall-n", "layout": "title", "text": "He comprendido..." },
-          "south": { "id": "32-hall-s", "layout": "prose", "text": "Desde que te conocí, temí perderte. He sufrido por creer que estabas lejos... Pero ahora me doy cuenta de que nunca hemos estado separados. Lo que amo de ti es que me completas, eres una parte de mí mismo que creí que me faltaba. Pero esa parte también está en mí. Siempre ha estado en mí." }
+          "north": { "id": "33-hall-n", "layout": "title", "text": "He comprendido..." },
+          "south": { "id": "33-hall-s", "layout": "prose", "text": "Desde que te conocí, temí perderte. He sufrido por creer que estabas lejos... Pero ahora me doy cuenta de que nunca hemos estado separados. Lo que amo de ti es que me completas, eres una parte de mí mismo que creí que me faltaba. Pero esa parte también está en mí. Siempre ha estado en mí." }
         },
         "roots-step": {
-          "north": { "id": "32-step-n", "layout": "prose", "text": "Mientras pensaba que no te tenía, estaba alimentando la idea de la separación. Pero ahora sé que siempre has estado en mí, que no puedo perderte, que nunca hemos estado lejos. Hoy estoy contento porque sé que yo también soy ella. Y ahora sé que yo también soy tú. Y eso me llena de Amor." }
+          "north": { "id": "33-step-n", "layout": "prose", "text": "Mientras pensaba que no te tenía, estaba alimentando la idea de la separación. Pero ahora sé que siempre has estado en mí, que no puedo perderte, que nunca hemos estado lejos. Hoy estoy contento porque sé que yo también soy ella. Y ahora sé que yo también soy tú. Y eso me llena de Amor." }
         }
       }
     },
@@ -607,11 +657,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "33-hall-n", "layout": "title", "text": "Amor verdadero" },
-          "south": { "id": "33-hall-s", "layout": "prose", "text": "Me he dado cuenta de que querer a alguien es quererl@ de verdad. Sin límites, sin compromisos que puedan acabar con el amor. Alguien a quien quieres de verdad no puede hacer nada que te pueda hacer daño. ¿L@ amas? entonces ya se lo has perdonado todo. Si no es así, no es Amor, lo siento, es otra cosa." }
+          "north": { "id": "34-hall-n", "layout": "title", "text": "Amor verdadero" },
+          "south": { "id": "34-hall-s", "layout": "prose", "text": "Me he dado cuenta de que querer a alguien es quererl@ de verdad. Sin límites, sin compromisos que puedan acabar con el amor. Alguien a quien quieres de verdad no puede hacer nada que te pueda hacer daño. ¿L@ amas? entonces ya se lo has perdonado todo. Si no es así, no es Amor, lo siento, es otra cosa." }
         },
         "roots-step": {
-          "north": { "id": "33-step-n", "layout": "prose", "text": "Ese Amor es perfecto: Nata y Chocolate. A la nata no le importa que el chocolate se vaya con el helado. Y al chocolate no le importa que cubra tu cuerpo de nata. Es Amor verdadero. La nata y el chocolate se aman de verdad, porque cuando están juntos son perfectos, pero cuando están separados ¡también!" }
+          "north": { "id": "34-step-n", "layout": "prose", "text": "Ese Amor es perfecto: Nata y Chocolate. A la nata no le importa que el chocolate se vaya con el helado. Y al chocolate no le importa que cubra tu cuerpo de nata. Es Amor verdadero. La nata y el chocolate se aman de verdad, porque cuando están juntos son perfectos, pero cuando están separados ¡también!" }
         }
       }
     },
@@ -621,11 +671,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "34-hall-n", "layout": "title", "text": "Conclusiones del camino" },
-          "south": { "id": "34-hall-s", "layout": "prose", "text": "Tras 35 días caminando los casi 800 km del camino del norte, por fin, mañana llegaré a mi destino. Me paro y me doy cuenta de algunas cosas: No es camino para viejos. No hay desafío demasiado grande. Hay que caminar siguiendo las señales... Lo más importante del camino son los encuentros." }
+          "north": { "id": "35-hall-n", "layout": "title", "text": "Conclusiones del camino" },
+          "south": { "id": "35-hall-s", "layout": "prose", "text": "Tras 35 días caminando los casi 800 km del camino del norte, por fin, mañana llegaré a mi destino. Me paro y me doy cuenta de algunas cosas: No es camino para viejos. No hay desafío demasiado grande. Hay que caminar siguiendo las señales... Lo más importante del camino son los encuentros." }
         },
         "roots-step": {
-          "north": { "id": "34-step-n", "layout": "prose", "text": "Cada persona tiene su ritmo. Tanto en la vida como en el camino, cada uno tiene que aprender a escucharlo y seguirlo. Si corres mucho te rompes y si vas muy despacio te cae la noche encima. El camino te cambia, te aclara las ideas y te hace más consciente." }
+          "north": { "id": "35-step-n", "layout": "prose", "text": "Cada persona tiene su ritmo. Tanto en la vida como en el camino, cada uno tiene que aprender a escucharlo y seguirlo. Si corres mucho te rompes y si vas muy despacio te cae la noche encima. El camino te cambia, te aclara las ideas y te hace más consciente." }
         }
       }
     },
@@ -635,11 +685,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "35-hall-n", "layout": "title", "text": "Paseando" },
-          "south": { "id": "35-hall-s", "layout": "prose", "text": "Voy con mi perro por el parque de Galeras. El mar se extiende ante mí, ahí abajo, tras el acantilado. El verdor me rodea y el viento trae olor a vida. No hay ruido del tráfico, solo el sonido de las hojas al rozar una con otras. Camino por un paseo de madera humedecido por el rocío." }
+          "north": { "id": "36-hall-n", "layout": "title", "text": "Paseando" },
+          "south": { "id": "36-hall-s", "layout": "prose", "text": "Voy con mi perro por el parque de Galeras. El mar se extiende ante mí, ahí abajo, tras el acantilado. El verdor me rodea y el viento trae olor a vida. No hay ruido del tráfico, solo el sonido de las hojas al rozar una con otras. Camino por un paseo de madera humedecido por el rocío." }
         },
         "roots-step": {
-          "north": { "id": "35-step-n", "layout": "prose", "text": "Los árboles tapan mi cabeza y las ardillas trepan por ellos. Veo las olas chocar contra las rocas, veo también un castillo sobre una isla y el sol se cuela entre las ramas de los árboles creando maravillosas texturas. Paseo por el cielo cada día, con mi perro." }
+          "north": { "id": "36-step-n", "layout": "prose", "text": "Los árboles tapan mi cabeza y las ardillas trepan por ellos. Veo las olas chocar contra las rocas, veo también un castillo sobre una isla y el sol se cuela entre las ramas de los árboles creando maravillosas texturas. Paseo por el cielo cada día, con mi perro." }
         }
       }
     },
@@ -649,8 +699,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "36-hall-n", "layout": "title", "text": "El ego soy yo" },
-          "south": { "id": "36-hall-s", "layout": "prose", "text": "¡Sonando en el presente en vuestras mentes!! Soy el puente entre tú mismo y quien tú eres. Lo he cogido por los huevos y le he dicho: «cuidadito si te metes con los míos, porque ahora... ¡¡El ego soy yo!!» Tener que querer tener que quererte, es temer al Amor antes de matarte. ¡¡El Ego eres Tú!!" }
+          "north": { "id": "37-hall-n", "layout": "title", "text": "El ego soy yo" },
+          "south": { "id": "37-hall-s", "layout": "prose", "text": "¡Sonando en el presente en vuestras mentes!! Soy el puente entre tú mismo y quien tú eres. Lo he cogido por los huevos y le he dicho: «cuidadito si te metes con los míos, porque ahora... ¡¡El ego soy yo!!» Tener que querer tener que quererte, es temer al Amor antes de matarte. ¡¡El Ego eres Tú!!" }
         }
       }
     },
@@ -660,11 +710,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "37-hall-n", "layout": "title", "text": "Ahora" },
-          "south": { "id": "37-hall-s", "layout": "prose", "text": "Para mí el dinero es un medio, no un fin. Mirar hacia adentro significa escucharme mucho, estar en mi propia compañía. He descubierto que soy buena compañía. No siempre, claro. Por lo general soy sereno y escucho. Muerdo una magdalena. La mastico. Lo peor es la culpa. Ojalá pudiésemos desprendernos de ella." }
+          "north": { "id": "38-hall-n", "layout": "title", "text": "Ahora" },
+          "south": { "id": "38-hall-s", "layout": "prose", "text": "Para mí el dinero es un medio, no un fin. Mirar hacia adentro significa escucharme mucho, estar en mi propia compañía. He descubierto que soy buena compañía. No siempre, claro. Por lo general soy sereno y escucho. Muerdo una magdalena. La mastico. Lo peor es la culpa. Ojalá pudiésemos desprendernos de ella." }
         },
         "roots-step": {
-          "north": { "id": "37-step-n", "layout": "prose", "text": "Vamos a desprendernos de la culpa, haciendo que forme parte del pasado. Con decisión: ¡Estás exiliada! Toma tus cosas y márchate, ya no te necesito. Estoy agradecido por todo lo que me has enseñado, pero quiero lo mejor para mí, así que, se acabó. ¡Soy inocente!" }
+          "north": { "id": "38-step-n", "layout": "prose", "text": "Vamos a desprendernos de la culpa, haciendo que forme parte del pasado. Con decisión: ¡Estás exiliada! Toma tus cosas y márchate, ya no te necesito. Estoy agradecido por todo lo que me has enseñado, pero quiero lo mejor para mí, así que, se acabó. ¡Soy inocente!" }
         }
       }
     },
@@ -674,8 +724,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "38-hall-n", "layout": "title", "text": "Pararse a mirar" },
-          "south": { "id": "38-hall-s", "layout": "prose", "text": "Me ha dado el toque Nuria y con razón. Estaba viviendo en el paraíso, a costa de que otros lo mantuviesen. He estado muy disperso, entre la compañía y las amantes, que me requerían mucha energía. Me he dado cuenta: quiero volver a la informática. Ahora sí, lo tengo claro." }
+          "north": { "id": "39-hall-n", "layout": "title", "text": "Pararse a mirar" },
+          "south": { "id": "39-hall-s", "layout": "prose", "text": "Me ha dado el toque Nuria y con razón. Estaba viviendo en el paraíso, a costa de que otros lo mantuviesen. He estado muy disperso, entre la compañía y las amantes, que me requerían mucha energía. Me he dado cuenta: quiero volver a la informática. Ahora sí, lo tengo claro." }
         }
       }
     },
@@ -685,11 +735,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "39-hall-n", "layout": "title", "text": "Aceptar lo que venga" },
-          "south": { "id": "39-hall-s", "layout": "prose", "text": "Hoy he tenido lo que creo que la mayor parte de la gente denominaría: un mal día. He pensado en poner una nota, pero no tenía boli, así que he puesto mi fe. No ha servido de mucho y ha ocurrido lo que tenía que ocurrir. Ya lo tenía aceptado de antemano y como solo han sido 12€, pues nada, los he pagado y listo." }
+          "north": { "id": "40-hall-n", "layout": "title", "text": "Aceptar lo que venga" },
+          "south": { "id": "40-hall-s", "layout": "prose", "text": "Hoy he tenido lo que creo que la mayor parte de la gente denominaría: un mal día. He pensado en poner una nota, pero no tenía boli, así que he puesto mi fe. No ha servido de mucho y ha ocurrido lo que tenía que ocurrir. Ya lo tenía aceptado de antemano y como solo han sido 12€, pues nada, los he pagado y listo." }
         },
         "roots-step": {
-          "north": { "id": "39-step-n", "layout": "prose", "text": "Me acerqué a la oficina a devolver el coche y me quedé loco al ver que habían cerrado. Respiro, acepto. He dejado las llaves en el buzón y he llamado a un taxi. Listo. Supongo que la suerte se ha tomado el día libre... Acepto, respiro y sigo..." }
+          "north": { "id": "40-step-n", "layout": "prose", "text": "Me acerqué a la oficina a devolver el coche y me quedé loco al ver que habían cerrado. Respiro, acepto. He dejado las llaves en el buzón y he llamado a un taxi. Listo. Supongo que la suerte se ha tomado el día libre... Acepto, respiro y sigo..." }
         }
       }
     },
@@ -699,11 +749,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "40-hall-n", "layout": "title", "text": "El tiempo está de tu lado" },
-          "south": { "id": "40-hall-s", "layout": "prose", "text": "El tiempo juega a nuestro favor, nos permite colocar cualquier cosa que imaginemos dentro de lo posible. Solo necesita: tiempo. La idea del tiempo se ha introducido hasta lo más íntimo de nuestras vidas: vivimos al segundo. Nos hemos hermanado tanto con esta idea, que ahora resulta inconcebible un mundo sin relojes." }
+          "north": { "id": "41-hall-n", "layout": "title", "text": "El tiempo está de tu lado" },
+          "south": { "id": "41-hall-s", "layout": "prose", "text": "El tiempo juega a nuestro favor, nos permite colocar cualquier cosa que imaginemos dentro de lo posible. Solo necesita: tiempo. La idea del tiempo se ha introducido hasta lo más íntimo de nuestras vidas: vivimos al segundo. Nos hemos hermanado tanto con esta idea, que ahora resulta inconcebible un mundo sin relojes." }
         },
         "roots-step": {
-          "north": { "id": "40-step-n", "layout": "prose", "text": "Seguidores del tiempo, nos hemos esforzado en subdividirlo hasta encontrar su expresión más pequeña: la prisa. ¡Acudamos a las cajas de ahorro del tiempo, a que nos den todo el tiempo que nos han ahorrado! Es el momento de recoger lo que es nuestro y empezar a disfrutarlo." }
+          "north": { "id": "41-step-n", "layout": "prose", "text": "Seguidores del tiempo, nos hemos esforzado en subdividirlo hasta encontrar su expresión más pequeña: la prisa. ¡Acudamos a las cajas de ahorro del tiempo, a que nos den todo el tiempo que nos han ahorrado! Es el momento de recoger lo que es nuestro y empezar a disfrutarlo." }
         }
       }
     },
@@ -713,11 +763,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "41-hall-n", "layout": "title", "text": "Seguro que algo se me ocurre" },
-          "south": { "id": "41-hall-s", "layout": "prose", "text": "Siempre hay algo que decir... aunque todo signifique lo mismo, siempre habrá algo que contar, que comentar, que explicar. El mundo parece un gallinero, todo el mundo bla bla bla, po! poo! pooo!! Somos adictos a las palabras, nos masturbamos con ellas a diario... blaaaaa, blaaaaaaaa, blaaaaaaaaaaaaaaaaa!!!" }
+          "north": { "id": "42-hall-n", "layout": "title", "text": "Seguro que algo se me ocurre" },
+          "south": { "id": "42-hall-s", "layout": "prose", "text": "Siempre hay algo que decir... aunque todo signifique lo mismo, siempre habrá algo que contar, que comentar, que explicar. El mundo parece un gallinero, todo el mundo bla bla bla, po! poo! pooo!! Somos adictos a las palabras, nos masturbamos con ellas a diario... blaaaaa, blaaaaaaaa, blaaaaaaaaaaaaaaaaa!!!" }
         },
         "roots-step": {
-          "north": { "id": "41-step-n", "layout": "prose", "text": "Excelente forma de emplear el tiempo, de matarlo, por no matarnos a nosotros mismos. Sin embargo, muchos de los mejores recuerdos son de silencio, sin decir nada. Escenas hermosas en el marco del silencio, tan sólo disfrutando de la existencia silenciosaaaa... La música y el silencio son lo mismo." }
+          "north": { "id": "42-step-n", "layout": "prose", "text": "Excelente forma de emplear el tiempo, de matarlo, por no matarnos a nosotros mismos. Sin embargo, muchos de los mejores recuerdos son de silencio, sin decir nada. Escenas hermosas en el marco del silencio, tan sólo disfrutando de la existencia silenciosaaaa... La música y el silencio son lo mismo." }
         }
       }
     },
@@ -727,8 +777,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "42-hall-n", "layout": "title", "text": "Vida de soltero" },
-          "south": { "id": "42-hall-s", "layout": "prose", "text": "Disfruto de mi vida de soltero como un niño con un juguete guardado en el fondo del armario. Lo hago de la forma más básica: cocino, trabajo, descanso y disfruto para mí. He empezado a escuchar «Cómo crear abundancia» de Deepak Chopra. Elegí crear abundancia en lugar de escuchar como crearla." }
+          "north": { "id": "43-hall-n", "layout": "title", "text": "Vida de soltero" },
+          "south": { "id": "43-hall-s", "layout": "prose", "text": "Disfruto de mi vida de soltero como un niño con un juguete guardado en el fondo del armario. Lo hago de la forma más básica: cocino, trabajo, descanso y disfruto para mí. He empezado a escuchar «Cómo crear abundancia» de Deepak Chopra. Elegí crear abundancia en lugar de escuchar como crearla." }
         }
       }
     },
@@ -738,11 +788,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "43-hall-n", "layout": "title", "text": "Cortando el plástico" },
-          "south": { "id": "43-hall-s", "layout": "prose", "text": "A la gente que graba vinilos se les conoce como cutters. Grabar vinilos es un hermoso arte, ver como se dibuja la música sobre el vinilo, cortada por el diamante. Una vez pensé que nosotros somos como agujas que grabamos la música que Dios toca, sobre este soporte llamado mundo." }
+          "north": { "id": "44-hall-n", "layout": "title", "text": "Cortando el plástico" },
+          "south": { "id": "44-hall-s", "layout": "prose", "text": "A la gente que graba vinilos se les conoce como cutters. Grabar vinilos es un hermoso arte, ver como se dibuja la música sobre el vinilo, cortada por el diamante. Una vez pensé que nosotros somos como agujas que grabamos la música que Dios toca, sobre este soporte llamado mundo." }
         },
         "roots-step": {
-          "north": { "id": "43-step-n", "layout": "prose", "text": "Cuanto más perfecto es el material de la aguja, mejor es la calidad. Los diamantes graban mejor que cualquier otra cosa. Ser diamantes significa ser estructuras perfectas para llevar a cabo, con calidad de sonido y buen volumen, nuestra función en este mundo." }
+          "north": { "id": "44-step-n", "layout": "prose", "text": "Cuanto más perfecto es el material de la aguja, mejor es la calidad. Los diamantes graban mejor que cualquier otra cosa. Ser diamantes significa ser estructuras perfectas para llevar a cabo, con calidad de sonido y buen volumen, nuestra función en este mundo." }
         }
       }
     },
@@ -752,11 +802,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "44-hall-n", "layout": "title", "text": "Manifiest: cómo manifiesto mis sueños" },
-          "south": { "id": "44-hall-s", "layout": "prose", "text": "Comprendí la profundidad del proceso que estoy viviendo. Estaba trabajando en Manifiest porque esperaba conseguir algo a cambio. Entonces, me vi ante unas líneas de código bien escritas. Me sentí muy a gusto y lo comprendí: hay que disfrutar del proceso, de cada paso." }
+          "north": { "id": "45-hall-n", "layout": "title", "text": "Manifiest: cómo manifiesto mis sueños" },
+          "south": { "id": "45-hall-s", "layout": "prose", "text": "Comprendí la profundidad del proceso que estoy viviendo. Estaba trabajando en Manifiest porque esperaba conseguir algo a cambio. Entonces, me vi ante unas líneas de código bien escritas. Me sentí muy a gusto y lo comprendí: hay que disfrutar del proceso, de cada paso." }
         },
         "roots-step": {
-          "north": { "id": "44-step-n", "layout": "prose", "text": "Cuando me centro en el resultado, dejo de disfrutar del camino. Entonces me saturo y me bloqueo. Solo hace falta que una persona crea en mí: yo mismo. Voy a seguir disfrutando del camino que se manifieste ante mí, esperando pacientemente por la oportunidad que me lleve al siguiente nivel." }
+          "north": { "id": "45-step-n", "layout": "prose", "text": "Cuando me centro en el resultado, dejo de disfrutar del camino. Entonces me saturo y me bloqueo. Solo hace falta que una persona crea en mí: yo mismo. Voy a seguir disfrutando del camino que se manifieste ante mí, esperando pacientemente por la oportunidad que me lleve al siguiente nivel." }
         }
       }
     },
@@ -766,11 +816,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "45-hall-n", "layout": "title", "text": "Luna llena" },
-          "south": { "id": "45-hall-s", "layout": "prose", "text": "Luna llena, me lanzo a escribir, como si lo hiciera a la piscina. Suspendido en el aire, sabes que ya no hay vuelta atrás. Recuerdo el salto de fe que hice en México, el momento del salto, en el aire, y de pronto... Hecho una bolita, sano y salvo, seguro en el vientre de la madre tierra." }
+          "north": { "id": "46-hall-n", "layout": "title", "text": "Luna llena" },
+          "south": { "id": "46-hall-s", "layout": "prose", "text": "Luna llena, me lanzo a escribir, como si lo hiciera a la piscina. Suspendido en el aire, sabes que ya no hay vuelta atrás. Recuerdo el salto de fe que hice en México, el momento del salto, en el aire, y de pronto... Hecho una bolita, sano y salvo, seguro en el vientre de la madre tierra." }
         },
         "roots-step": {
-          "north": { "id": "45-step-n", "layout": "prose", "text": "El dinero llega a cuentagotas, no consigo trabajo, han tenido que prestarme dinero. Siempre tan cumplidor, nunca pedir ayuda. Pero ahora sí, estoy perdido y necesito ayuda. La pido con la voz y con el corazón. Porque para encontrarnos primero tenemos que perdernos, pero es difícil hacerlo solos..." }
+          "north": { "id": "46-step-n", "layout": "prose", "text": "El dinero llega a cuentagotas, no consigo trabajo, han tenido que prestarme dinero. Siempre tan cumplidor, nunca pedir ayuda. Pero ahora sí, estoy perdido y necesito ayuda. La pido con la voz y con el corazón. Porque para encontrarnos primero tenemos que perdernos, pero es difícil hacerlo solos..." }
         }
       }
     },
@@ -780,11 +830,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "46-hall-n", "layout": "title", "text": "El gran juego de la vida" },
-          "south": { "id": "46-hall-s", "layout": "prose", "text": "Jugué a ser un cuerpo en un festival. Dormiría sobre el duro suelo, pasaría hambre y frío, pero sería compensado con 3 días de conciertos. Jugué a bailar durante horas, a chocar contra otras personas, a responder con sonrisas a codazos y pisotones." }
+          "north": { "id": "47-hall-n", "layout": "title", "text": "El gran juego de la vida" },
+          "south": { "id": "47-hall-s", "layout": "prose", "text": "Jugué a ser un cuerpo en un festival. Dormiría sobre el duro suelo, pasaría hambre y frío, pero sería compensado con 3 días de conciertos. Jugué a bailar durante horas, a chocar contra otras personas, a responder con sonrisas a codazos y pisotones." }
         },
         "roots-step": {
-          "north": { "id": "46-step-n", "layout": "prose", "text": "Jugué a saltar, a gritar y a perder cualquier tipo de identidad, sumergiéndome en un mar de cuerpos. Jugué a no tener miedo, a caminar sin luces, sólo entre gritos y hogueras. Jugué a llevar el cuerpo al límite. ¿Y sabes qué? Que gané." }
+          "north": { "id": "47-step-n", "layout": "prose", "text": "Jugué a saltar, a gritar y a perder cualquier tipo de identidad, sumergiéndome en un mar de cuerpos. Jugué a no tener miedo, a caminar sin luces, sólo entre gritos y hogueras. Jugué a llevar el cuerpo al límite. ¿Y sabes qué? Que gané." }
         }
       }
     },
@@ -794,8 +844,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "47-hall-n", "layout": "title", "text": "Bailar con la vida" },
-          "south": { "id": "47-hall-s", "layout": "prose", "text": "Ahora atravieso Barcelona, motorizado, por su superficie. Nunca antes me había dado cuenta de la cantidad de motos que hay, pero ahora soy una de ellas. Conecto mi centro a su centro y exploro como le afectan mis movimientos. Las variaciones de mi eje me permiten oscilar suavemente sobre la carretera." }
+          "north": { "id": "48-hall-n", "layout": "title", "text": "Bailar con la vida" },
+          "south": { "id": "48-hall-s", "layout": "prose", "text": "Ahora atravieso Barcelona, motorizado, por su superficie. Nunca antes me había dado cuenta de la cantidad de motos que hay, pero ahora soy una de ellas. Conecto mi centro a su centro y exploro como le afectan mis movimientos. Las variaciones de mi eje me permiten oscilar suavemente sobre la carretera." }
         }
       }
     },
@@ -805,11 +855,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "48-hall-n", "layout": "title", "text": "Caos ordenado" },
-          "south": { "id": "48-hall-s", "layout": "prose", "text": "Me decían: «Estoy encantada de haber encontrado el equilibrio dentro de mi caos». Leo un libro sobre la tendencia al orden en sucesos caóticos del universo. Me doy cuenta de que el universo, cuando se trata de modelos caóticos que tienden al orden, es como mosquitos que rondan una bombilla, sin tocarla." }
+          "north": { "id": "49-hall-n", "layout": "title", "text": "Caos ordenado" },
+          "south": { "id": "49-hall-s", "layout": "prose", "text": "Me decían: «Estoy encantada de haber encontrado el equilibrio dentro de mi caos». Leo un libro sobre la tendencia al orden en sucesos caóticos del universo. Me doy cuenta de que el universo, cuando se trata de modelos caóticos que tienden al orden, es como mosquitos que rondan una bombilla, sin tocarla." }
         },
         "roots-step": {
-          "north": { "id": "48-step-n", "layout": "prose", "text": "El mosquito tiende a la luz, pero sin trazar una trayectoria definida. Se aleja y se acerca, siempre tendiendo a la luz. A veces se aleja demasiado y vuelve a deambular en la oscuridad, perdido. El orden en la vida es estar cerca de la bombilla; el caos, estar más lejos, perdido en la oscuridad." }
+          "north": { "id": "49-step-n", "layout": "prose", "text": "El mosquito tiende a la luz, pero sin trazar una trayectoria definida. Se aleja y se acerca, siempre tendiendo a la luz. A veces se aleja demasiado y vuelve a deambular en la oscuridad, perdido. El orden en la vida es estar cerca de la bombilla; el caos, estar más lejos, perdido en la oscuridad." }
         }
       }
     },
@@ -819,8 +869,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "49-hall-n", "layout": "title", "text": "Tres cosillas" },
-          "south": { "id": "49-hall-s", "layout": "prose", "text": "«Mi padre decía que en este mundo estamos milésimas de segundo». Y la ley de Trufi: «Si algo puede salir bien, seguro que saldrá bien». Murphi es agua pasada. ¡Larga vida a Trufi!! En cuatro elementos se sostiene mi vida: el trabajo, la danza, el curso y el amor." }
+          "north": { "id": "50-hall-n", "layout": "title", "text": "Tres cosillas" },
+          "south": { "id": "50-hall-s", "layout": "prose", "text": "«Mi padre decía que en este mundo estamos milésimas de segundo». Y la ley de Trufi: «Si algo puede salir bien, seguro que saldrá bien». Murphi es agua pasada. ¡Larga vida a Trufi!! En cuatro elementos se sostiene mi vida: el trabajo, la danza, el curso y el amor." }
         }
       }
     },
@@ -830,8 +880,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "50-hall-n", "layout": "title", "text": "Insaciable" },
-          "south": { "id": "50-hall-s", "layout": "prose", "text": "Insaciable... La comida sólo me da más hambre, las bebidas me provocan sed. Nada me sacia hoy. Interesante... no sé si estoy saciado, pero al menos ha desaparecido esa apremiante necesidad de saciarme. Ahora me acepto con mis insatisfacciones y trato de remediarlas." }
+          "north": { "id": "51-hall-n", "layout": "title", "text": "Insaciable" },
+          "south": { "id": "51-hall-s", "layout": "prose", "text": "Insaciable... La comida sólo me da más hambre, las bebidas me provocan sed. Nada me sacia hoy. Interesante... no sé si estoy saciado, pero al menos ha desaparecido esa apremiante necesidad de saciarme. Ahora me acepto con mis insatisfacciones y trato de remediarlas." }
         }
       }
     },
@@ -841,11 +891,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "51-hall-n", "layout": "title", "text": "Perdón" },
-          "south": { "id": "51-hall-s", "layout": "prose", "text": "Hoy he contemplado a la persona a la que menos soporto hablarme 10 minutos. Hace meses le hubiese destruido dialécticamente. Hoy llené mi mente de luz y me repetía: «estoy ante el santo Hijo de Dios», «todo lo que él dice y opina realmente lo digo y opino yo, pues yo he creado todo esto»." }
+          "north": { "id": "52-hall-n", "layout": "title", "text": "Perdón" },
+          "south": { "id": "52-hall-s", "layout": "prose", "text": "Hoy he contemplado a la persona a la que menos soporto hablarme 10 minutos. Hace meses le hubiese destruido dialécticamente. Hoy llené mi mente de luz y me repetía: «estoy ante el santo Hijo de Dios», «todo lo que él dice y opina realmente lo digo y opino yo, pues yo he creado todo esto»." }
         },
         "roots-step": {
-          "north": { "id": "51-step-n", "layout": "prose", "text": "Mi mente se llenaba de amor y de luz. Pero aun así era capaz de insinuar que le escuchaba, aunque lo que realmente hacía era llevar mis rencores ante Dios mismo. Un rato más tarde, empecé a pensar en Jesús y sentí con fuerza que me daba las gracias, jajajaja, ¡a mí!, jajaja." }
+          "north": { "id": "52-step-n", "layout": "prose", "text": "Mi mente se llenaba de amor y de luz. Pero aun así era capaz de insinuar que le escuchaba, aunque lo que realmente hacía era llevar mis rencores ante Dios mismo. Un rato más tarde, empecé a pensar en Jesús y sentí con fuerza que me daba las gracias, jajajaja, ¡a mí!, jajaja." }
         }
       }
     },
@@ -855,11 +905,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "52-hall-n", "layout": "title", "text": "Ayúdame... ¡Please!" },
-          "south": { "id": "52-hall-s", "layout": "prose", "text": "Solo hay dos tipos de pensamientos: pensamientos de amor y peticiones de ayuda. Toda sensación de malestar es una petición de ayuda. Estamos perdidos en el mundo y respondemos con agresividad. Pero si reconocemos que estamos perdidos, serenamente, nos daremos cuenta de que lo que necesitamos es ayuda." }
+          "north": { "id": "53-hall-n", "layout": "title", "text": "Ayúdame... ¡Please!" },
+          "south": { "id": "53-hall-s", "layout": "prose", "text": "Solo hay dos tipos de pensamientos: pensamientos de amor y peticiones de ayuda. Toda sensación de malestar es una petición de ayuda. Estamos perdidos en el mundo y respondemos con agresividad. Pero si reconocemos que estamos perdidos, serenamente, nos daremos cuenta de que lo que necesitamos es ayuda." }
         },
         "roots-step": {
-          "north": { "id": "52-step-n", "layout": "prose", "text": "Este mundo es un gran grito de ayuda, si se sabe ver como tal. Aunque tiene sus voces de amor resonando por todas partes, haciendo soportable, lo que de otra manera sería un verdadero infierno. ¿Me ayudas a ayudarme?" }
+          "north": { "id": "53-step-n", "layout": "prose", "text": "Este mundo es un gran grito de ayuda, si se sabe ver como tal. Aunque tiene sus voces de amor resonando por todas partes, haciendo soportable, lo que de otra manera sería un verdadero infierno. ¿Me ayudas a ayudarme?" }
         }
       }
     },
@@ -869,11 +919,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "53-hall-n", "layout": "title", "text": "Caminando ando..." },
-          "south": { "id": "53-hall-s", "layout": "prose", "text": "El mundo se volvió verde. Gipuzcoa es aún más verde que Galicia. Mi único objetivo es encontrar la siguiente flecha amarilla, acercarme un paso más a Santiago. A veces los carteles parecen putearte: 787 km a Santiago. Como si fueras en coche, pero aquí la velocidad es de 4 km/h." }
+          "north": { "id": "54-hall-n", "layout": "title", "text": "Caminando ando..." },
+          "south": { "id": "54-hall-s", "layout": "prose", "text": "El mundo se volvió verde. Gipuzcoa es aún más verde que Galicia. Mi único objetivo es encontrar la siguiente flecha amarilla, acercarme un paso más a Santiago. A veces los carteles parecen putearte: 787 km a Santiago. Como si fueras en coche, pero aquí la velocidad es de 4 km/h." }
         },
         "roots-step": {
-          "north": { "id": "53-step-n", "layout": "prose", "text": "Muuuuy lento, tan lento, que los paisajes de mares y montañas te penetran profuuuuuundamente, ummmmm!! A ser felices en los caminos de cada uno!!!!" }
+          "north": { "id": "54-step-n", "layout": "prose", "text": "Muuuuy lento, tan lento, que los paisajes de mares y montañas te penetran profuuuuuundamente, ummmmm!! A ser felices en los caminos de cada uno!!!!" }
         }
       }
     },
@@ -883,8 +933,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "54-hall-n", "layout": "title", "text": "Camino a Santiago, segunda parte" },
-          "south": { "id": "54-hall-s", "layout": "prose", "text": "Después de 30km, de trepar hasta 400m, de 8 horas de caminata, llegué al monasterio de Zenarruza... Un monje nos acogió, nos dió de cenar puré, tortilla y natillas. Por la mañana tostadas y café. TODO GRATIS. Flipé, el sitio era super guapo y nos trataron como peregrinos VIP." }
+          "north": { "id": "55-hall-n", "layout": "title", "text": "Camino a Santiago, segunda parte" },
+          "south": { "id": "55-hall-s", "layout": "prose", "text": "Después de 30km, de trepar hasta 400m, de 8 horas de caminata, llegué al monasterio de Zenarruza... Un monje nos acogió, nos dió de cenar puré, tortilla y natillas. Por la mañana tostadas y café. TODO GRATIS. Flipé, el sitio era super guapo y nos trataron como peregrinos VIP." }
         }
       }
     },
@@ -894,8 +944,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "55-hall-n", "layout": "title", "text": "Camino a Santiago. Tercera parte." },
-          "south": { "id": "55-hall-s", "layout": "prose", "text": "Pasé una tarde maravillosa en la playa con buen vino, quesos, buena música. Una alemana y un húngaro me caminaron a mi lado durante 3 días. Llegando a Güemes, pasamos por San Miguel el día del santo, así que nos invitaron a entrar en un bar del que casi no conseguimos salir: «¡Ponles otra birra a los peregrinos!!»" }
+          "north": { "id": "56-hall-n", "layout": "title", "text": "Camino a Santiago. Tercera parte." },
+          "south": { "id": "56-hall-s", "layout": "prose", "text": "Pasé una tarde maravillosa en la playa con buen vino, quesos, buena música. Una alemana y un húngaro me caminaron a mi lado durante 3 días. Llegando a Güemes, pasamos por San Miguel el día del santo, así que nos invitaron a entrar en un bar del que casi no conseguimos salir: «¡Ponles otra birra a los peregrinos!!»" }
         }
       }
     },
@@ -905,11 +955,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "56-hall-n", "layout": "title", "text": "Camino a Santiago, cuarta parte" },
-          "south": { "id": "56-hall-s", "layout": "prose", "text": "Hace 18 días que empecé a caminar. ¿Cuántos días me ha cogido la lluvia? Dos. Ya no tengo miedo. Llevo tantos días bajo el sol o disfrutando de los cambios de luz que regala un día nublado, que he aprendido a saborear la belleza de las cosas tal y como vengan." }
+          "north": { "id": "57-hall-n", "layout": "title", "text": "Camino a Santiago, cuarta parte" },
+          "south": { "id": "57-hall-s", "layout": "prose", "text": "Hace 18 días que empecé a caminar. ¿Cuántos días me ha cogido la lluvia? Dos. Ya no tengo miedo. Llevo tantos días bajo el sol o disfrutando de los cambios de luz que regala un día nublado, que he aprendido a saborear la belleza de las cosas tal y como vengan." }
         },
         "roots-step": {
-          "north": { "id": "56-step-n", "layout": "prose", "text": "También he aprendido que todo lo que podemos necesitar cabe dentro de una mochila. No me falta de nada. Hace una semana me regalaron un camping gas con una olla y una taza. Fue un level up. Desde entonces he cocinado varios arroces y pastas en lugares insólitos." }
+          "north": { "id": "57-step-n", "layout": "prose", "text": "También he aprendido que todo lo que podemos necesitar cabe dentro de una mochila. No me falta de nada. Hace una semana me regalaron un camping gas con una olla y una taza. Fue un level up. Desde entonces he cocinado varios arroces y pastas en lugares insólitos." }
         }
       }
     },
@@ -919,11 +969,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "57-hall-n", "layout": "title", "text": "Camino a Santiago, quinta parte" },
-          "south": { "id": "57-hall-s", "layout": "prose", "text": "No podía ser el típico peregrino que caminase sin más. Llevo mi palo de fuego entrenando de 2 a 5 horas al día. Hace unos días se me ocurrió darle con la navaja hasta que salió algo parecido a una espada. Tantas horas caminando, dan para mucho." }
+          "north": { "id": "58-hall-n", "layout": "title", "text": "Camino a Santiago, quinta parte" },
+          "south": { "id": "58-hall-s", "layout": "prose", "text": "No podía ser el típico peregrino que caminase sin más. Llevo mi palo de fuego entrenando de 2 a 5 horas al día. Hace unos días se me ocurrió darle con la navaja hasta que salió algo parecido a una espada. Tantas horas caminando, dan para mucho." }
         },
         "roots-step": {
-          "north": { "id": "57-step-n", "layout": "prose", "text": "Me despierto cada mañana en un lugar distinto y camino por un paisaje desconocido. Comparto horas con personas que no volveré a ver, pero que extraño cuando se marchan por la mañana. Creo que serían necesarios años, para experimentar todas las emociones que se desatan aquí en unas semanas." }
+          "north": { "id": "58-step-n", "layout": "prose", "text": "Me despierto cada mañana en un lugar distinto y camino por un paisaje desconocido. Comparto horas con personas que no volveré a ver, pero que extraño cuando se marchan por la mañana. Creo que serían necesarios años, para experimentar todas las emociones que se desatan aquí en unas semanas." }
         }
       }
     },
@@ -933,11 +983,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "58-hall-n", "layout": "title", "text": "El camino que camino en solitario" },
-          "south": { "id": "58-hall-s", "layout": "prose", "text": "El camino que camino lo camino en solitario si tú quieres me acompañas y compartimos un tramo. Nos echamos unos bailes y pasamos un buen rato. Solo un rato. Que este gato tiene plan en los tejados. No vengas tú con cuentos, de me debes o te debo. Somos libres si respetas mi respeto." }
+          "north": { "id": "59-hall-n", "layout": "title", "text": "El camino que camino en solitario" },
+          "south": { "id": "59-hall-s", "layout": "prose", "text": "El camino que camino lo camino en solitario si tú quieres me acompañas y compartimos un tramo. Nos echamos unos bailes y pasamos un buen rato. Solo un rato. Que este gato tiene plan en los tejados. No vengas tú con cuentos, de me debes o te debo. Somos libres si respetas mi respeto." }
         },
         "roots-step": {
-          "north": { "id": "58-step-n", "layout": "prose", "text": "¡El camino que camino en solitario lo camino a tu lado si puedes sentir mi mano a través del silencio!!!" }
+          "north": { "id": "59-step-n", "layout": "prose", "text": "¡El camino que camino en solitario lo camino a tu lado si puedes sentir mi mano a través del silencio!!!" }
         }
       }
     },
@@ -947,11 +997,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "59-hall-n", "layout": "title", "text": "La opción menos explorada" },
-          "south": { "id": "59-hall-s", "layout": "prose", "text": "En la plaza de George Orwell, la más vigilada de Barcelona, suena Radiohead en mis cascos. Siento que todo está en su lugar, hasta que escucho: «¿No sabe que está prohibido beber en la calle?». Tengo una cerveza en la mano y me sale responder: «Sí, pero no me acordaba»." }
+          "north": { "id": "60-hall-n", "layout": "title", "text": "La opción menos explorada" },
+          "south": { "id": "60-hall-s", "layout": "prose", "text": "En la plaza de George Orwell, la más vigilada de Barcelona, suena Radiohead en mis cascos. Siento que todo está en su lugar, hasta que escucho: «¿No sabe que está prohibido beber en la calle?». Tengo una cerveza en la mano y me sale responder: «Sí, pero no me acordaba»." }
         },
         "roots-step": {
-          "north": { "id": "59-step-n", "layout": "prose", "text": "Le tiendo mi DNI. Me dejo caer al suelo en la postura del loto y comienzo a meditar. Trato de unificar mi mente, intento perdonar la situación. «Santiago», me dice la agente. Levanto la cabeza, «perdóneme», me dice. Mi mano va hacia mi frente y se despide. Doy media vuelta y me voy..." }
+          "north": { "id": "60-step-n", "layout": "prose", "text": "Le tiendo mi DNI. Me dejo caer al suelo en la postura del loto y comienzo a meditar. Trato de unificar mi mente, intento perdonar la situación. «Santiago», me dice la agente. Levanto la cabeza, «perdóneme», me dice. Mi mano va hacia mi frente y se despide. Doy media vuelta y me voy..." }
         }
       }
     },
@@ -961,11 +1011,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "60-hall-n", "layout": "title", "text": "El futuro, el pasado" },
-          "south": { "id": "60-hall-s", "layout": "prose", "text": "Maestro de Dios, esa es mi nueva pretensión. Me imagino caminando con mi abrigo de cuero por calles oscuras. Me veo saltando y bailando, hablando a todas esas mentes, liberándolas. Abriendo los corazones de la gente, repartiendo amor, siendo el modelo de muchos otros." }
+          "north": { "id": "61-hall-n", "layout": "title", "text": "El futuro, el pasado" },
+          "south": { "id": "61-hall-s", "layout": "prose", "text": "Maestro de Dios, esa es mi nueva pretensión. Me imagino caminando con mi abrigo de cuero por calles oscuras. Me veo saltando y bailando, hablando a todas esas mentes, liberándolas. Abriendo los corazones de la gente, repartiendo amor, siendo el modelo de muchos otros." }
         },
         "roots-step": {
-          "north": { "id": "60-step-n", "layout": "prose", "text": "Tengo tanto miedo. ¿Y si algún colega me ve hablando de Dios? ¿Qué pensará de mí? ¿Qué vergüenza? ufff, qué peso me quito al escribir esto, antes no me atrevía, eran verdades veladas." }
+          "north": { "id": "61-step-n", "layout": "prose", "text": "Tengo tanto miedo. ¿Y si algún colega me ve hablando de Dios? ¿Qué pensará de mí? ¿Qué vergüenza? ufff, qué peso me quito al escribir esto, antes no me atrevía, eran verdades veladas." }
         }
       }
     },
@@ -975,8 +1025,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "61-hall-n", "layout": "title", "text": "¡Atención... pregunta!" },
-          "south": { "id": "61-hall-s", "layout": "prose", "text": "Estás en la ducha sintiendo como el agua calentita te relaja. De repente sale más fría. ¿Qué haces? a) Gritas en quienquiera que haya abierto un grifo. b) Entiendes que es una lección de perdón, cierras los ojos e invocas tu luz. Y aprovechas para aclararte con agua fría. ¿Cuál es la opción?" }
+          "north": { "id": "62-hall-n", "layout": "title", "text": "¡Atención... pregunta!" },
+          "south": { "id": "62-hall-s", "layout": "prose", "text": "Estás en la ducha sintiendo como el agua calentita te relaja. De repente sale más fría. ¿Qué haces? a) Gritas en quienquiera que haya abierto un grifo. b) Entiendes que es una lección de perdón, cierras los ojos e invocas tu luz. Y aprovechas para aclararte con agua fría. ¿Cuál es la opción?" }
         }
       }
     },
@@ -986,8 +1036,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "62-hall-n", "layout": "title", "text": "Primera entrada: Ecstatic Dance" },
-          "south": { "id": "62-hall-s", "layout": "prose", "text": "Primer día de junio de 2015, el año en el que nacerás. Tienes cerca de tres meses. Me asusté cuando nos reunieron en la sala de baile y comenzó a sonar música electrónica distorsionada a todo volumen. Intenté cubrir la barriga de tu mamá con las manos, pero estoy seguro de que tuviste que asustarte un montón." }
+          "north": { "id": "63-hall-n", "layout": "title", "text": "Primera entrada: Ecstatic Dance" },
+          "south": { "id": "63-hall-s", "layout": "prose", "text": "Primer día de junio de 2015, el año en el que nacerás. Tienes cerca de tres meses. Me asusté cuando nos reunieron en la sala de baile y comenzó a sonar música electrónica distorsionada a todo volumen. Intenté cubrir la barriga de tu mamá con las manos, pero estoy seguro de que tuviste que asustarte un montón." }
         }
       }
     },
@@ -997,11 +1047,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "63-hall-n", "layout": "title", "text": "La letra con sangre entra" },
-          "south": { "id": "63-hall-s", "layout": "prose", "text": "Elena lee: «El dolor nos recuerda nuestra condición elevada». «Creo que me vendrá bien recordarla mientras me hacen el tatuaje». Más tarde, en un lugar de paredes blancas, olor a incienso y música tranquila, Rosa me dice: «Te voy a clavar 14 agujas al mismo tiempo, si te interesa saberlo»." }
+          "north": { "id": "64-hall-n", "layout": "title", "text": "La letra con sangre entra" },
+          "south": { "id": "64-hall-s", "layout": "prose", "text": "Elena lee: «El dolor nos recuerda nuestra condición elevada». «Creo que me vendrá bien recordarla mientras me hacen el tatuaje». Más tarde, en un lugar de paredes blancas, olor a incienso y música tranquila, Rosa me dice: «Te voy a clavar 14 agujas al mismo tiempo, si te interesa saberlo»." }
         },
         "roots-step": {
-          "north": { "id": "63-step-n", "layout": "prose", "text": "Durante la hora y media, juego a enfocar de distintas maneras el dolor. Me concentro en las agujas y trato de perdonarlas. Luego buceo hasta los orígenes más abstractos del dolor. Juego a entregarlo al universo. Y me identifico con el dolor: yo soy dolor y el dolor ya no es dolor, es tan sólo una extensión de mi ser." }
+          "north": { "id": "64-step-n", "layout": "prose", "text": "Durante la hora y media, juego a enfocar de distintas maneras el dolor. Me concentro en las agujas y trato de perdonarlas. Luego buceo hasta los orígenes más abstractos del dolor. Juego a entregarlo al universo. Y me identifico con el dolor: yo soy dolor y el dolor ya no es dolor, es tan sólo una extensión de mi ser." }
         }
       }
     },
@@ -1011,8 +1061,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "64-hall-n", "layout": "title", "text": "Sucede" },
-          "south": { "id": "64-hall-s", "layout": "prose", "text": "Bailo en la plaza Pontevedra al ritmo de guitarras y baterías. Me dejo llevar, conecto con la danza sin miedo y me siento bien... Pienso en Sara e Irene, me gustaría tanto que vinieran a verme y bailar con ellas en la noche del Orzán, algo más que en sueños como sucede últimamente..." }
+          "north": { "id": "65-hall-n", "layout": "title", "text": "Sucede" },
+          "south": { "id": "65-hall-s", "layout": "prose", "text": "Bailo en la plaza Pontevedra al ritmo de guitarras y baterías. Me dejo llevar, conecto con la danza sin miedo y me siento bien... Pienso en Sara e Irene, me gustaría tanto que vinieran a verme y bailar con ellas en la noche del Orzán, algo más que en sueños como sucede últimamente..." }
         }
       }
     },
@@ -1022,11 +1072,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "65-hall-n", "layout": "title", "text": "DF" },
-          "south": { "id": "65-hall-s", "layout": "prose", "text": "Me sorprendí pidiendo perdón a una chica a la que rocé en las escaleras mecánicas del metro, ella no dijo nada. En Barcelona evitamos el contacto a toda costa y si tocamos a una persona le pedimos perdón. En DF, roces y choques no eran respondidos con «perdón» o «lo siento»." }
+          "north": { "id": "66-hall-n", "layout": "title", "text": "DF" },
+          "south": { "id": "66-hall-s", "layout": "prose", "text": "Me sorprendí pidiendo perdón a una chica a la que rocé en las escaleras mecánicas del metro, ella no dijo nada. En Barcelona evitamos el contacto a toda costa y si tocamos a una persona le pedimos perdón. En DF, roces y choques no eran respondidos con «perdón» o «lo siento»." }
         },
         "roots-step": {
-          "north": { "id": "65-step-n", "layout": "prose", "text": "En Barcelona hemos llegado a la obsesión por no molestar al otro. Pero ahora estoy en México, cada vez más fuerte, caminando con seguridad, ya no tengo miedo. Siento a la gente, sé que somos hermanos, por eso no tengo miedo." }
+          "north": { "id": "66-step-n", "layout": "prose", "text": "En Barcelona hemos llegado a la obsesión por no molestar al otro. Pero ahora estoy en México, cada vez más fuerte, caminando con seguridad, ya no tengo miedo. Siento a la gente, sé que somos hermanos, por eso no tengo miedo." }
         }
       }
     },
@@ -1036,11 +1086,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "66-hall-n", "layout": "title", "text": "Creer que se puede" },
-          "south": { "id": "66-hall-s", "layout": "prose", "text": "Estuve en una manifestación pacífica. Ante 30 anti-disturbios solté: «Las ratas han ocupado el congreso y os obligan a defenderles. Un día jurasteis proteger al pueblo y ese somos nosotros»." }
+          "north": { "id": "67-hall-n", "layout": "title", "text": "Creer que se puede" },
+          "south": { "id": "67-hall-s", "layout": "prose", "text": "Estuve en una manifestación pacífica. Ante 30 anti-disturbios solté: «Las ratas han ocupado el congreso y os obligan a defenderles. Un día jurasteis proteger al pueblo y ese somos nosotros»." }
         },
         "roots-step": {
-          "north": { "id": "66-step-n", "layout": "prose", "text": "Le pedí a Álvaro que pinchase a Ambito Kinitoh, pero dijo que no tenía cable. Sentí que no le apetecía. Dije: «Pues nada, pon otra cosa». Pero me acordé que, según la física cuántica, existía un universo donde sí pinchaba la música. Así que añadí: «o inténtalo de nuevo»." }
+          "north": { "id": "67-step-n", "layout": "prose", "text": "Le pedí a Álvaro que pinchase a Ambito Kinitoh, pero dijo que no tenía cable. Sentí que no le apetecía. Dije: «Pues nada, pon otra cosa». Pero me acordé que, según la física cuántica, existía un universo donde sí pinchaba la música. Así que añadí: «o inténtalo de nuevo»." }
         }
       }
     },
@@ -1050,8 +1100,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "67-hall-n", "layout": "title", "text": "Individualidad" },
-          "south": { "id": "67-hall-s", "layout": "prose", "text": "Hago Bit Box en mi cabeza. Marco un ritmo, imagino la música y la siento en todo el cuerpo. Muevo la cabeza levemente. Una señora me mira, busca mis cascos. Necesita explicar mi comportamiento, pero no puede. Tuerce el gesto con extrañeza: «está loco, que desagradablemente raro es»." }
+          "north": { "id": "68-hall-n", "layout": "title", "text": "Individualidad" },
+          "south": { "id": "68-hall-s", "layout": "prose", "text": "Hago Bit Box en mi cabeza. Marco un ritmo, imagino la música y la siento en todo el cuerpo. Muevo la cabeza levemente. Una señora me mira, busca mis cascos. Necesita explicar mi comportamiento, pero no puede. Tuerce el gesto con extrañeza: «está loco, que desagradablemente raro es»." }
         }
       }
     },
@@ -1061,11 +1111,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "68-hall-n", "layout": "title", "text": "Enemigos" },
-          "south": { "id": "68-hall-s", "layout": "prose", "text": "Mi mirada se cruza con la de una persona mayor; la aparto rápidamente. ¿Por qué? En el metro, una chica rubia escribe en un cuaderno. Siento curiosidad, la miro y ella se mueve nerviosa. Me pide en silencio que deje de mirarla." }
+          "north": { "id": "69-hall-n", "layout": "title", "text": "Enemigos" },
+          "south": { "id": "69-hall-s", "layout": "prose", "text": "Mi mirada se cruza con la de una persona mayor; la aparto rápidamente. ¿Por qué? En el metro, una chica rubia escribe en un cuaderno. Siento curiosidad, la miro y ella se mueve nerviosa. Me pide en silencio que deje de mirarla." }
         },
         "roots-step": {
-          "north": { "id": "68-step-n", "layout": "prose", "text": "Cada día me cruzo con cientos de personas, con las que comparto espacios muy cercanos, de muy pocos metros. A veces nuestros cuerpos se tocan, pero como un resorte se apartan bruscamente. A veces las miradas se cruzan y rápidamente se apartan, incómodas. Mirando a la gente a los ojos no hay lugar a dudas." }
+          "north": { "id": "69-step-n", "layout": "prose", "text": "Cada día me cruzo con cientos de personas, con las que comparto espacios muy cercanos, de muy pocos metros. A veces nuestros cuerpos se tocan, pero como un resorte se apartan bruscamente. A veces las miradas se cruzan y rápidamente se apartan, incómodas. Mirando a la gente a los ojos no hay lugar a dudas." }
         }
       }
     },
@@ -1075,11 +1125,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "69-hall-n", "layout": "title", "text": "¿Le molesta? No, pero está prohibido." },
-          "south": { "id": "69-hall-s", "layout": "prose", "text": "De vuelta del trabajo, bajo del metro. Una marabunta de gente inunda las escaleras mecánicas y se atasca, como un exceso de agua que satura un embudo. Saco una pegatina de música libre y la pego junto a un monigote que corre hacia la salida de emergencia." }
+          "north": { "id": "70-hall-n", "layout": "title", "text": "¿Le molesta? No, pero está prohibido." },
+          "south": { "id": "70-hall-s", "layout": "prose", "text": "De vuelta del trabajo, bajo del metro. Una marabunta de gente inunda las escaleras mecánicas y se atasca, como un exceso de agua que satura un embudo. Saco una pegatina de música libre y la pego junto a un monigote que corre hacia la salida de emergencia." }
         },
         "roots-step": {
-          "north": { "id": "69-step-n", "layout": "prose", "text": "Una voz dice: —No puedes hacer eso. Me giro, un hombre de 60 años con la cara surcada en arrugas. Le respondo: —¿Le molesta? —No puedes hacer eso, está prohibido. Mientras me doy la vuelta respondo: —Muchas cosas están prohibidas. Y me marcho y el viejo deja de existir en mi mundo." }
+          "north": { "id": "70-step-n", "layout": "prose", "text": "Una voz dice: —No puedes hacer eso. Me giro, un hombre de 60 años con la cara surcada en arrugas. Le respondo: —¿Le molesta? —No puedes hacer eso, está prohibido. Mientras me doy la vuelta respondo: —Muchas cosas están prohibidas. Y me marcho y el viejo deja de existir en mi mundo." }
         }
       }
     },
@@ -1089,11 +1139,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "70-hall-n", "layout": "title", "text": "Un día en la playa" },
-          "south": { "id": "70-hall-s", "layout": "prose", "text": "Llego 20 minutos antes y salgo a bailar con un palo de bambú. La gente me mira, pero yo soy feliz. Viajamos con música, hasta que una chica empieza a cantar como los ángeles y apago la música para escucharla. Estamos gritando «¡Otra!, ¡otra!»." }
+          "north": { "id": "71-hall-n", "layout": "title", "text": "Un día en la playa" },
+          "south": { "id": "71-hall-s", "layout": "prose", "text": "Llego 20 minutos antes y salgo a bailar con un palo de bambú. La gente me mira, pero yo soy feliz. Viajamos con música, hasta que una chica empieza a cantar como los ángeles y apago la música para escucharla. Estamos gritando «¡Otra!, ¡otra!»." }
         },
         "roots-step": {
-          "north": { "id": "70-step-n", "layout": "prose", "text": "Veo como Elena derrama arena en la comida. Se lo digo, pero no me escucha. Ella come sin que ningún grano entre en su boca. Le digo que tenga cuidado, y me responde: «Para mí no existía arena dentro del tupper. Fuiste tú el que fabricó la escena, ¿por qué?»" }
+          "north": { "id": "71-step-n", "layout": "prose", "text": "Veo como Elena derrama arena en la comida. Se lo digo, pero no me escucha. Ella come sin que ningún grano entre en su boca. Le digo que tenga cuidado, y me responde: «Para mí no existía arena dentro del tupper. Fuiste tú el que fabricó la escena, ¿por qué?»" }
         }
       }
     },
@@ -1103,11 +1153,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "71-hall-n", "layout": "title", "text": "A veces me creo especial" },
-          "south": { "id": "71-hall-s", "layout": "prose", "text": "Algunas veces me creo especial por mi espíritu de búsqueda, por los momentos en los que conecto con el alma del mundo. Pero no somos especiales, no somos preciosos copos de nieve distintos. Somos la encarnación de pensamientos, de una sóla mente, no puedo ser más especial que otro, porque el otro y yo somos lo mismo." }
+          "north": { "id": "72-hall-n", "layout": "title", "text": "A veces me creo especial" },
+          "south": { "id": "72-hall-s", "layout": "prose", "text": "Algunas veces me creo especial por mi espíritu de búsqueda, por los momentos en los que conecto con el alma del mundo. Pero no somos especiales, no somos preciosos copos de nieve distintos. Somos la encarnación de pensamientos, de una sóla mente, no puedo ser más especial que otro, porque el otro y yo somos lo mismo." }
         },
         "roots-step": {
-          "north": { "id": "71-step-n", "layout": "prose", "text": "Mientras tanto, me quedo con los colores de unas medias, la luz de un coche deslizándose sobre el suelo, una fachada con un arco de piedra, un baile sobre un círculo de luz, hojas secas caídas por el suelo, miradas, sonrisas, mi compañera recién levantada y la serena certeza de que todo acabará bien." }
+          "north": { "id": "72-step-n", "layout": "prose", "text": "Mientras tanto, me quedo con los colores de unas medias, la luz de un coche deslizándose sobre el suelo, una fachada con un arco de piedra, un baile sobre un círculo de luz, hojas secas caídas por el suelo, miradas, sonrisas, mi compañera recién levantada y la serena certeza de que todo acabará bien." }
         }
       }
     },
@@ -1117,11 +1167,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "72-hall-n", "layout": "title", "text": "Uno se pregunta: ¿¿Qué será lo próximo??" },
-          "south": { "id": "72-hall-s", "layout": "prose", "text": "Algo no quiere que siga, la sombra se proyecta en el techo y me quiere convencer de que ahí no hay nada, de que no mire por la ventana, ahí no hay nada (susurra tarareante), sólo dolor en tus ojos, la ceguera, vuelve a la sombra que es tu amiga, es segura, ¿no te acuerdas?" }
+          "north": { "id": "73-hall-n", "layout": "title", "text": "Uno se pregunta: ¿¿Qué será lo próximo??" },
+          "south": { "id": "73-hall-s", "layout": "prose", "text": "Algo no quiere que siga, la sombra se proyecta en el techo y me quiere convencer de que ahí no hay nada, de que no mire por la ventana, ahí no hay nada (susurra tarareante), sólo dolor en tus ojos, la ceguera, vuelve a la sombra que es tu amiga, es segura, ¿no te acuerdas?" }
         },
         "roots-step": {
-          "north": { "id": "72-step-n", "layout": "prose", "text": "¡Camina por la acera, siéntate con la espalda recta, plancha tus camisas, haz dieta, ponte los calcetines iguales, siente vergüenza, ten miedo y ráscate la espalda! No es tan difícil, lo hiciste ayer. ¡Deja de mirar por la ventana!! Ahí fuera no hay nada, sólo la prohibida libertad. ¡Mira! ¡una sombra nueva!" }
+          "north": { "id": "73-step-n", "layout": "prose", "text": "¡Camina por la acera, siéntate con la espalda recta, plancha tus camisas, haz dieta, ponte los calcetines iguales, siente vergüenza, ten miedo y ráscate la espalda! No es tan difícil, lo hiciste ayer. ¡Deja de mirar por la ventana!! Ahí fuera no hay nada, sólo la prohibida libertad. ¡Mira! ¡una sombra nueva!" }
         }
       }
     },
@@ -1131,11 +1181,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "73-hall-n", "layout": "title", "text": "Om Mani Padme Hum..." },
-          "south": { "id": "73-hall-s", "layout": "prose", "text": "Pensé en relataros mi experiencia de iluminación. Llevaba un símbolo Om en la nuca. Con ese símbolo grabado, invité a mi hermanita de 16 años a un viaje de alucinógenos en Ortigueira, el festival que reúne un universo paralelo de 12.000 tiendas de campaña." }
+          "north": { "id": "74-hall-n", "layout": "title", "text": "Om Mani Padme Hum..." },
+          "south": { "id": "74-hall-s", "layout": "prose", "text": "Pensé en relataros mi experiencia de iluminación. Llevaba un símbolo Om en la nuca. Con ese símbolo grabado, invité a mi hermanita de 16 años a un viaje de alucinógenos en Ortigueira, el festival que reúne un universo paralelo de 12.000 tiendas de campaña." }
         },
         "roots-step": {
-          "north": { "id": "73-step-n", "layout": "prose", "text": "En la primera noche, frente a una hoguera, tomamos una buena dosis de hongos de mi cosecha personal. El viaje empezó precioso, a mi hermana fue a la última a la que le subió, pero cuando comenzó, no podía creérselo. Seguí un seguro y habitual camino del fuego." }
+          "north": { "id": "74-step-n", "layout": "prose", "text": "En la primera noche, frente a una hoguera, tomamos una buena dosis de hongos de mi cosecha personal. El viaje empezó precioso, a mi hermana fue a la última a la que le subió, pero cuando comenzó, no podía creérselo. Seguí un seguro y habitual camino del fuego." }
         }
       }
     },
@@ -1145,10 +1195,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "74-hall-n", "layout": "prose", "text": "La arena parecía agua, del cielo llovían estrellas y el mar nos dedicaba su canción. Me sentía seguro y sin límite. Ejecuté alguna acrobacia de capoeira, decepcionándome por lo sencillo que resultó. Pero en ese estado, sentí el habitual desasosiego en mis aproximaciones a los límites de la existencia." }
+          "north": { "id": "75-hall-n", "layout": "prose", "text": "La arena parecía agua, del cielo llovían estrellas y el mar nos dedicaba su canción. Me sentía seguro y sin límite. Ejecuté alguna acrobacia de capoeira, decepcionándome por lo sencillo que resultó. Pero en ese estado, sentí el habitual desasosiego en mis aproximaciones a los límites de la existencia." }
         },
         "roots-step": {
-          "north": { "id": "74-step-n", "layout": "prose", "text": "Algo dentro de mí me volvía a empujar: «Aprovecha, ahora, busca la verdad en ti.» Les convencí de volver al campamento. Pero algo pasaba, ya no estaba todo bajo control, me sentía perdido. Encendí el fuego. Pero cerca, un grupo de borrachos gritaba para nuestra percepción expandida." }
+          "north": { "id": "75-step-n", "layout": "prose", "text": "Algo dentro de mí me volvía a empujar: «Aprovecha, ahora, busca la verdad en ti.» Les convencí de volver al campamento. Pero algo pasaba, ya no estaba todo bajo control, me sentía perdido. Encendí el fuego. Pero cerca, un grupo de borrachos gritaba para nuestra percepción expandida." }
         }
       }
     },
@@ -1158,10 +1208,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "75-hall-n", "layout": "prose", "text": "Nuestras realidades se fundieron en una sóla mente. Sus frases se mezclaban con nuestra conversación. Necesitaba moverme, algo me empujaba y me levanté. Me alejé, me sumergí en la belleza de la última luz que alumbra el mundo, antes de que la sombra haga presencia y entonces no haya nada..." }
+          "north": { "id": "76-hall-n", "layout": "prose", "text": "Nuestras realidades se fundieron en una sóla mente. Sus frases se mezclaban con nuestra conversación. Necesitaba moverme, algo me empujaba y me levanté. Me alejé, me sumergí en la belleza de la última luz que alumbra el mundo, antes de que la sombra haga presencia y entonces no haya nada..." }
         },
         "roots-step": {
-          "north": { "id": "75-step-n", "layout": "prose", "text": "Escuché que uno de los borrachos respondía a mis pensamientos. Me giré, me empecé a reír y les dije: «jajaja, no existís, os ha creado mi mente». Se quedaron confusos, yo percibía como ellos sentían la totalidad de mi mente. Pero sentí miedo. Eran al menos 6, se iban de malos y subieron el tono de voz. Sentí más miedo." }
+          "north": { "id": "76-step-n", "layout": "prose", "text": "Escuché que uno de los borrachos respondía a mis pensamientos. Me giré, me empecé a reír y les dije: «jajaja, no existís, os ha creado mi mente». Se quedaron confusos, yo percibía como ellos sentían la totalidad de mi mente. Pero sentí miedo. Eran al menos 6, se iban de malos y subieron el tono de voz. Sentí más miedo." }
         }
       }
     },
@@ -1171,10 +1221,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "76-hall-n", "layout": "prose", "text": "Comenzó la pesadilla. Mi mente correcta me decía que mi hermana estaba a salvo. Pero el miedo me hacía oír la conversación del otro grupo. En mi mente, mi hermana aceptaba su propuesta y decidía ir con ellos. Me asomé, superé un poco el miedo, y miré: sólo tinieblas, la hoguera apagada, gritos, risas y poco más." }
+          "north": { "id": "77-hall-n", "layout": "prose", "text": "Comenzó la pesadilla. Mi mente correcta me decía que mi hermana estaba a salvo. Pero el miedo me hacía oír la conversación del otro grupo. En mi mente, mi hermana aceptaba su propuesta y decidía ir con ellos. Me asomé, superé un poco el miedo, y miré: sólo tinieblas, la hoguera apagada, gritos, risas y poco más." }
         },
         "roots-step": {
-          "north": { "id": "76-step-n", "layout": "prose", "text": "Temía preguntar y que mi hermana no estuviera en su tienda, así que elegí la fe de la cordura. Pasaron dos chicas cerca diciendo: «Hola chicos, queréis que nos enrollemos». Aproveché para preguntar, con el corazón en un puño: «¿habéis oído eso?». Respondieron: «sí tío, estoy flipando mucho»." }
+          "north": { "id": "77-step-n", "layout": "prose", "text": "Temía preguntar y que mi hermana no estuviera en su tienda, así que elegí la fe de la cordura. Pasaron dos chicas cerca diciendo: «Hola chicos, queréis que nos enrollemos». Aproveché para preguntar, con el corazón en un puño: «¿habéis oído eso?». Respondieron: «sí tío, estoy flipando mucho»." }
         }
       }
     },
@@ -1184,10 +1234,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "77-hall-n", "layout": "prose", "text": "Tenía la certeza de que todo había sido irreal. Mi mente se expandió y de repente Yo era Ortigueira. Se hizo el silencio más absoluto. Pensé: «si yo soy Ortigueira, voy a provocar un Grito». El grito es un efecto maravilloso del festival: alguien empieza a gritar y a su alrededor lo imitan." }
+          "north": { "id": "78-hall-n", "layout": "prose", "text": "Tenía la certeza de que todo había sido irreal. Mi mente se expandió y de repente Yo era Ortigueira. Se hizo el silencio más absoluto. Pensé: «si yo soy Ortigueira, voy a provocar un Grito». El grito es un efecto maravilloso del festival: alguien empieza a gritar y a su alrededor lo imitan." }
         },
         "roots-step": {
-          "north": { "id": "77-step-n", "layout": "prose", "text": "El grito comenzó... ¡Yo era el grito!, me sentí correr entre las miles de gargantas del festival... las miles de almas eran yo y mi mente eran ellos... pensé: «estoy dentro de todas las mentes, ¿podéis oír lo que pienso?». Y escuché: «síiiii, te oímos». La gente murmuraba asombrada." }
+          "north": { "id": "78-step-n", "layout": "prose", "text": "El grito comenzó... ¡Yo era el grito!, me sentí correr entre las miles de gargantas del festival... las miles de almas eran yo y mi mente eran ellos... pensé: «estoy dentro de todas las mentes, ¿podéis oír lo que pienso?». Y escuché: «síiiii, te oímos». La gente murmuraba asombrada." }
         }
       }
     },
@@ -1197,10 +1247,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "78-hall-n", "layout": "prose", "text": "¡Veía, sentía, oía!!!, pero no me lo creía del todo. Pensé: «Si podéis oírme decid ¡Hola!!», y escuché media docena de voces diciendo «¡Hooolaaa!». Volvió el miedo. Temí no ser lo bastante bueno. Ser Ortigueira era una gran responsabilidad. Llegó otra mente y tomó el relevo." }
+          "north": { "id": "79-hall-n", "layout": "prose", "text": "¡Veía, sentía, oía!!!, pero no me lo creía del todo. Pensé: «Si podéis oírme decid ¡Hola!!», y escuché media docena de voces diciendo «¡Hooolaaa!». Volvió el miedo. Temí no ser lo bastante bueno. Ser Ortigueira era una gran responsabilidad. Llegó otra mente y tomó el relevo." }
         },
         "roots-step": {
-          "north": { "id": "78-step-n", "layout": "prose", "text": "Ya no era Ortigueira, pero mi mente estaba muy expandida y comencé a viajar entre existencias. Había un número limitado de mentes creando otras existencias. Se presentaban como cabezas sin cuerpo y cuando entraba, descubría inmensos universos. Yo era la mente de esos universos, pero luego me echaban." }
+          "north": { "id": "79-step-n", "layout": "prose", "text": "Ya no era Ortigueira, pero mi mente estaba muy expandida y comencé a viajar entre existencias. Había un número limitado de mentes creando otras existencias. Se presentaban como cabezas sin cuerpo y cuando entraba, descubría inmensos universos. Yo era la mente de esos universos, pero luego me echaban." }
         }
       }
     },
@@ -1210,10 +1260,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "79-hall-n", "layout": "prose", "text": "Seguí viajando hasta que encontré un mundo de sufrimiento del que nadie me echaba. Sentí como recibía una paliza, pero yo sólo era espectador. Retorné a la noche de San Juan y sentí que aún estaba allí, que en aquel viaje había soñado todo. Mi mente comenzó a ser caos, el miedo volvió con más fuerza." }
+          "north": { "id": "80-hall-n", "layout": "prose", "text": "Seguí viajando hasta que encontré un mundo de sufrimiento del que nadie me echaba. Sentí como recibía una paliza, pero yo sólo era espectador. Retorné a la noche de San Juan y sentí que aún estaba allí, que en aquel viaje había soñado todo. Mi mente comenzó a ser caos, el miedo volvió con más fuerza." }
         },
         "roots-step": {
-          "north": { "id": "79-step-n", "layout": "prose", "text": "Atrapado en un torbellino, miles de imágenes circulaban ante mí, me estaba volviendo loco, sintiendo como si nunca más fuese a existir fuera de ese torbellino de caos y miedo. No quería estar toda la vida así. Pensé: «Ya está: ¡Suicídate!». Mis manos se acercaron a mi garganta. Entonces paró." }
+          "north": { "id": "80-step-n", "layout": "prose", "text": "Atrapado en un torbellino, miles de imágenes circulaban ante mí, me estaba volviendo loco, sintiendo como si nunca más fuese a existir fuera de ese torbellino de caos y miedo. No quería estar toda la vida así. Pensé: «Ya está: ¡Suicídate!». Mis manos se acercaron a mi garganta. Entonces paró." }
         }
       }
     },
@@ -1223,10 +1273,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "80-hall-n", "layout": "prose", "text": "«Todo pasa, esto pasará», pensé, y comencé a calmarme... A lo lejos escuché Chambao... «déjate llevar... por las sensaciones...», la música era deliciosa, me llenaba de alegría. Sabía que era mi mente la que lo había hecho sonar. Ya no había nada que temer. Me relajé y dejé que la música me transportase." }
+          "north": { "id": "81-hall-n", "layout": "prose", "text": "«Todo pasa, esto pasará», pensé, y comencé a calmarme... A lo lejos escuché Chambao... «déjate llevar... por las sensaciones...», la música era deliciosa, me llenaba de alegría. Sabía que era mi mente la que lo había hecho sonar. Ya no había nada que temer. Me relajé y dejé que la música me transportase." }
         },
         "roots-step": {
-          "north": { "id": "80-step-n", "layout": "prose", "text": "Como mecido por un coro de ángeles, sentí que me llevaban... de pronto una música infinitamente más bella comenzaba a sonar... como campanas... infinitos coros con una belleza infinita, creando la más hermosa armonía jamás escuchada. Me sentía elevándome en un éxtasis de luz... sentí que llegaba a alguna parte..." }
+          "north": { "id": "81-step-n", "layout": "prose", "text": "Como mecido por un coro de ángeles, sentí que me llevaban... de pronto una música infinitamente más bella comenzaba a sonar... como campanas... infinitos coros con una belleza infinita, creando la más hermosa armonía jamás escuchada. Me sentía elevándome en un éxtasis de luz... sentí que llegaba a alguna parte..." }
         }
       }
     },
@@ -1236,10 +1286,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "81-hall-n", "layout": "prose", "text": "Eran seres como animales de peluche, había demasiada luz, pero se desprendía una sensación de infinita luz, amistad y amor. Fueron testigos de mi decisión: «quiero ir hasta el final». Sentí como asentían. Entonces. Lo sentí. Era Yo. El Sonido del Silencio. Sentí como Era... Y como volvía a Ser." }
+          "north": { "id": "82-hall-n", "layout": "prose", "text": "Eran seres como animales de peluche, había demasiada luz, pero se desprendía una sensación de infinita luz, amistad y amor. Fueron testigos de mi decisión: «quiero ir hasta el final». Sentí como asentían. Entonces. Lo sentí. Era Yo. El Sonido del Silencio. Sentí como Era... Y como volvía a Ser." }
         },
         "roots-step": {
-          "north": { "id": "81-step-n", "layout": "prose", "text": "Como latidos del Ser, sentía como cada instante infinito Era. En medio del silencio, lo sentía todo. Estaban, Eran. Absolutos cada uno, sin más definición, Era. Fui devuelto a mi cuerpo. Al día siguiente se lo conté. No se sorprendió, simplemente me dijo: «Claro, es por el símbolo que llevas grabado en tu nuca»" }
+          "north": { "id": "82-step-n", "layout": "prose", "text": "Como latidos del Ser, sentía como cada instante infinito Era. En medio del silencio, lo sentía todo. Estaban, Eran. Absolutos cada uno, sin más definición, Era. Fui devuelto a mi cuerpo. Al día siguiente se lo conté. No se sorprendió, simplemente me dijo: «Claro, es por el símbolo que llevas grabado en tu nuca»" }
         }
       }
     }

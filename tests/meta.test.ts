@@ -1,5 +1,5 @@
-// The save record, version 2 (docs/design/built/progression/SAVE.md): a round trip through a store, the
-// version 1 migration, each field read on its own, and every bad record reads as the default: never an error.
+// The save record, version 3 (docs/design/built/progression/SAVE.md): a round trip through a store, the
+// version 1 and 2 migrations, each field read on its own, and every bad record reads as the default: never an error.
 // A record from a newer build is read-only: it reads as the default and is never written over.
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -18,9 +18,9 @@ function memory(initial: string | null = null): MetaStore & { value: string | nu
   return m;
 }
 
-const DEFAULT = { v: 2, staircase: false, roots: { page: 1 }, achievements: {}, counts: {} };
+const DEFAULT = { v: 3, staircase: false, roots: { page: 1 }, achievements: {}, counts: {} };
 const FULL: MetaState = {
-  v: 2,
+  v: 3,
   staircase: true,
   metAt: 1234,
   roots: { page: 3 },
@@ -50,7 +50,7 @@ describe('loadMeta and saveMeta', () => {
     expect(loadMeta(store).metAt).toBeUndefined();
   });
 
-  it('writes version 2 with only the known fields', () => {
+  it('writes version 3 with only the known fields', () => {
     const store = memory();
     saveMeta({ ...FULL, extra: 'x' } as typeof FULL, store);
     expect(JSON.parse(store.value!)).toEqual(FULL);
@@ -98,7 +98,7 @@ describe('loadMeta and saveMeta', () => {
   });
 });
 
-describe('version 2, field by field', () => {
+describe('version 3, field by field', () => {
   const withField = (field: string, value: unknown) => ({ ...FULL, [field]: value });
 
   it('a staircase that is not true reads as locked, the rest kept', () => {
@@ -149,7 +149,7 @@ describe('version 2, field by field', () => {
 describe('version 1 migration', () => {
   it('keeps the unlock and its time, and sets the new fields to the default', () => {
     expect(loadMeta(memory(raw({ v: 1, staircase: true, metAt: 99 })))).toEqual({
-      v: 2, staircase: true, metAt: 99, roots: { page: 1 }, achievements: {}, counts: {},
+      v: 3, staircase: true, metAt: 99, roots: { page: 1 }, achievements: {}, counts: {},
     });
     expect(loadMeta(memory(raw({ v: 1, staircase: false })))).toEqual(DEFAULT);
   });
@@ -159,15 +159,38 @@ describe('version 1 migration', () => {
     expect(loaded).toEqual({ ...DEFAULT, staircase: true });
   });
 
-  it('is written back as version 2 at the next save', () => {
+  it('is written back as version 3 at the next save', () => {
     const store = memory(raw({ v: 1, staircase: true, metAt: 99 }));
     saveMeta(loadMeta(store), store);
-    expect(JSON.parse(store.value!)).toEqual({ v: 2, staircase: true, metAt: 99, roots: { page: 1 }, achievements: {}, counts: {} });
+    expect(JSON.parse(store.value!)).toEqual({ v: 3, staircase: true, metAt: 99, roots: { page: 1 }, achievements: {}, counts: {} });
+  });
+});
+
+describe('version 2 migration (a tutorial page added at page 5)', () => {
+  it('moves a page from 5 on one on, so the same words show and the new page is not skipped', () => {
+    for (const [saved, now] of [[1, 1], [4, 4], [5, 6], [6, 7], [81, 82]]) {
+      expect(loadMeta(memory(raw({ ...FULL, v: 2, roots: { page: saved } }))).roots, String(saved)).toEqual({ page: now });
+    }
+  });
+
+  it('keeps every other field', () => {
+    expect(loadMeta(memory(raw({ ...FULL, v: 2, roots: { page: 9 } })))).toEqual({ ...FULL, roots: { page: 10 } });
+  });
+
+  it('is written back as version 3 at the next save, and is not moved again', () => {
+    const store = memory(raw({ ...FULL, v: 2, roots: { page: 6 } }));
+    saveMeta(loadMeta(store), store);
+    expect(JSON.parse(store.value!)).toEqual({ ...FULL, roots: { page: 7 } });
+    expect(loadMeta(store).roots).toEqual({ page: 7 });
+  });
+
+  it('never moves a version 3 record', () => {
+    expect(loadMeta(memory(raw({ ...FULL, roots: { page: 6 } }))).roots).toEqual({ page: 6 });
   });
 });
 
 describe('a record from a newer build', () => {
-  const newer = raw({ ...FULL, v: 3 });
+  const newer = raw({ ...FULL, v: 4 });
 
   it('reads as the default, marked read-only', () => {
     expect(loadMeta(memory(newer))).toEqual({ ...DEFAULT, readOnly: true });
@@ -194,7 +217,7 @@ describe('resetMeta', () => {
   it('clears the page, the achievements and the counts, and keeps the staircase and its time', () => {
     const store = memory();
     const reset = resetMeta(FULL, store);
-    const expected = { v: 2, staircase: true, metAt: 1234, roots: { page: 1 }, achievements: {}, counts: {} };
+    const expected = { v: 3, staircase: true, metAt: 1234, roots: { page: 1 }, achievements: {}, counts: {} };
     expect(reset).toEqual(expected);
     expect(loadMeta(store)).toEqual(expected);
   });
@@ -294,7 +317,7 @@ describe('two tabs never overwrite each other (SAVE §3)', () => {
   });
 
   it('a newer build\'s record in the store is never written over', () => {
-    const newer = raw({ v: 3, roots: { page: 9 } });
+    const newer = raw({ v: 4, roots: { page: 9 } });
     const store = memory(newer);
     expect(saveMeta(FULL, store)).toBeUndefined();
     expect(store.value).toBe(newer);
@@ -329,7 +352,7 @@ describe('the debug reset in one tab (S.meta.reset, SAVE §4)', () => {
     const store = memory(raw(FULL));
     const record = loadMeta(store);
     expect(new AchievementKeeper(record, store).reset()).toBe(true);
-    const expected = { v: 2, staircase: true, metAt: 1234, roots: { page: 1 }, achievements: {}, counts: {} };
+    const expected = { v: 3, staircase: true, metAt: 1234, roots: { page: 1 }, achievements: {}, counts: {} };
     expect(loadMeta(store)).toEqual(expected);
     expect(record).toEqual(expected);
   });
@@ -378,7 +401,7 @@ describe('the debug reset in one tab (S.meta.reset, SAVE §4)', () => {
   });
 
   it('a read-only record (a newer build wrote it) refuses and is never written', () => {
-    const newer = raw({ v: 3, roots: { page: 9 } });
+    const newer = raw({ v: 4, roots: { page: 9 } });
     const store = memory(newer);
     const record = loadMeta(store);
     expect(new AchievementKeeper(record, store).reset()).toBe(false);
@@ -389,7 +412,7 @@ describe('the debug reset in one tab (S.meta.reset, SAVE §4)', () => {
   it('a store that now holds a newer build\'s record refuses, and this tab keeps its progress', () => {
     const store = progressed();
     const record = loadMeta(store);
-    const newer = raw({ v: 3, roots: { page: 9 } });
+    const newer = raw({ v: 4, roots: { page: 9 } });
     store.value = newer;
     expect(new AchievementKeeper(record, store).reset()).toBe(false);
     expect(store.value).toBe(newer);

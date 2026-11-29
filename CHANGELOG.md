@@ -24,6 +24,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 - Something waits far to the south of the tree, past the dunes, for whoever walks that far: a new place, a unique practice and an achievement (#354).
 
 ### Changed
+- The tutorial was changed.
 - What waits in the south answers its rider faster, goes as far as its land reaches, and a jump on its back no longer leaves you behind (#354).
 
 ### Fixed

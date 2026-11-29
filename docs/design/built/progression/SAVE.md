@@ -1,14 +1,14 @@
-# The save record, version 2
+# The save record, version 3
 
 Up: [progression](README.md) · Status: built (issue #147). The page, the achievements and the mastery level are kept between runs; generation never reads the save. Code: `src/game/meta.ts` (the record, its reading, merging and writing); `main.ts` reads it once and gives it to `Game` with the browser store; `roots-keeper.ts` writes the page when a run advances; `achievement-keeper.ts` writes an unlock or a count at once. The sandbox and the lab never write.
 
-The record is version 2 under the browser key `the-roots.meta`. A version 1 record (`{ v: 1, staircase: boolean, metAt?: number }`) is read and migrated (§2). The sky encounter still calls a host `saveMeta` (`src/endgame/encounter.ts`, declared in `src/sky/types.ts`) that no host implements yet, so the staircase unlock is not written by the game.
+The record is version 3 under the browser key `the-roots.meta`. A version 1 record (`{ v: 1, staircase: boolean, metAt?: number }`) and a version 2 record are read and migrated (§2). The sky encounter still calls a host `saveMeta` (`src/endgame/encounter.ts`, declared in `src/sky/types.ts`) that no host implements yet, so the staircase unlock is not written by the game.
 
 ## 1. Fields
 
 ```ts
 interface MetaState {
-  v: 2;
+  v: 3;
   staircase: boolean;                 // as version 1
   metAt?: number;                     // as version 1
   pact?: true;                        // the Listener's pact has been made once (ACHIEVEMENTS, Mind Crafter); absent until then
@@ -24,7 +24,7 @@ interface MetaState {
 ```
 
 - `firsts.bestiary` holds a projection as its variations, `<projection>:<tier>` and `<projection>:<tier>:ally` (issue #360, [COMPLETION](COMPLETION.md) §2); an older bare projection id reads as its Black hostile variation. No version bump: they are strings like the other ids.
-- `firsts` is optional and added without a version bump: a version 2 record without it reads as none, and nothing already saved is lost. Its ids are only ever added (a union on merge).
+- `firsts` is optional and added without a version bump: a record without it reads as none, and nothing already saved is lost. Its ids are only ever added (a union on merge).
 
 - The **mastery level** is not stored: it is computed from `achievements` ([MASTERY](MASTERY.md)).
 - The **shown page** (browsing) is not stored.
@@ -34,9 +34,10 @@ interface MetaState {
 
 | What is stored | What is read |
 |---|---|
-| Nothing | The default: `{ v: 2, staircase: false, roots: { page: 1 }, achievements: {}, counts: {} }` |
-| A version 1 record | Migrated: `staircase` and `metAt` kept, `roots.page` 1, no achievements, no counts. Written back as version 2 at the next save |
-| A version 2 record | Each field checked on its own: a page that is not an integer ≥ 1 reads as 1; an achievement whose time is not a finite number is dropped; a count that is not an integer ≥ 0 is dropped; unknown fields are dropped |
+| Nothing | The default: `{ v: 3, staircase: false, roots: { page: 1 }, achievements: {}, counts: {} }` |
+| A version 1 record | Migrated: `staircase` and `metAt` kept, `roots.page` 1, no achievements, no counts. Written back as version 3 at the next save |
+| A version 2 record | Read as version 3, then its page moves one on when it is 5 or more: version 3 added a tutorial page at page 5 (`V3_INSERTED_PAGE`, owner 2026-11-29), so the player keeps reading the same words and does not skip the new page. Written back as version 3 at the next save |
+| A version 3 record | Each field checked on its own: a page that is not an integer ≥ 1 reads as 1; an achievement whose time is not a finite number is dropped; a count that is not an integer ≥ 0 is dropped; unknown fields are dropped |
 | Broken JSON, not an object, `v` missing | The default |
 | A version higher than 2 (a newer build wrote it) | The default **in read-only mode**: the game plays, earns nothing persistent and never writes, so an older build cannot destroy a newer record |
 
