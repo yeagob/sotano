@@ -95,7 +95,7 @@ An image is an **id**, never a path (`src/content/book/images.ts`, `resolveImage
 | `bestiary/<entity id>` | a portrait; the id in `BESTIARY_PORTRAITS` | `public/book/bestiary/<id>.webp`, 512 × 512 |
 | `icon/item/<id>`, `icon/potion/<id>`, `icon/heart/<kind>` | the game's own icon art | nothing to capture |
 
-- **Every file is a WebP under 60 KB** (`tests/book-images.test.ts`); the capture scripts step the quality down until it fits.
+- **Every file is a WebP under 60 KB** (`tests/book-images.test.ts`); the capture scripts step the quality down until it fits. Then shrink it like every image in `public/` (`node scripts/shrink-images.mjs`, see `docs/architecture/DISCOVERABILITY.md`, Image weight): put the new capture in the originals folder first.
 - **The frame crops the centre** (lesson and plate). The image is cover-fitted into a portrait window (lesson 272 × 424 px, plate 352 × 424 px on the 896 × 512 slab), so of a 960 × 540 lesson capture only about the **central third of the width** shows. Keep the lesson in the middle of the frame. The image layout does not crop: it fits the whole picture (section 4).
 - **Capturing.** Lessons: `npm run book:captures -- <name>` (`scripts/book-captures.mjs`; each lesson is an entry of `LESSONS` there: a staged sandbox room, an optional lab script and prep, the eye and the point it looks at; fixed seed and step, so a re-run gives the same file). Portraits: `npm run bestiary -- --portrait <id>` (`scripts/bestiary-capture.mjs`). Both need Playwright with Chromium.
 - **Look at every image** after capturing (open the WebP, then the panel in the gallery): the lesson must be visible inside the crop, true to what the game does today, and readable at panel size.

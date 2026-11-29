@@ -31,6 +31,10 @@ export function easeMaster(dt: number) {
   out.gain.value = easeToward(out.gain.value, muteLevel(muted), MUTE_RATE, dt);
 }
 
+/** The dimension has its own sound (src/realms/dimension.ts): the game's is held while it is open, and given back after. */
+export function suspendAudio() { if (ctx && ctx.state === 'running') void ctx.suspend(); }
+export function resumeAudio() { if (ctx && ctx.state === 'suspended') void ctx.resume(); }
+
 export function unlockAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   ctx = new AudioContext();

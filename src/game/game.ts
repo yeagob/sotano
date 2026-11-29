@@ -4,8 +4,13 @@
 
 import * as THREE from 'three';
 import { BuildCount, CHILD_BUILD_BLOCKS } from './build-count';
-import { easeMaster, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, unlockAudio } from '../audio/sfx';
+import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, suspendAudio, unlockAudio } from '../audio/sfx';
 import { CREATURE_RULE, MOTIF_RULE, pickVoice, uiCueFor, voiceState } from '../audio/cues';
+import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
+import { RealmLoader, type LiveRealm } from '../realms/loader';
+import { pageSpinner } from '../realms/spinner';
+import { releaseRealm, restoreRealm } from '../realms/release';
+import { inSecretPortal, type SecretRoom } from '../world/secret-room';
 import { BlastQueue } from '../combat/blasts';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
 import { intentFromStats, Intents } from '../combat/intents';
@@ -26,6 +31,7 @@ import {
 } from '../content/elements';
 import { ROOM_H, ROOM_TEMPLATES, cellAt } from '../content/rooms';
 import { rollParts } from '../content/parts';
+import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
 import { flaskEffect, flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
@@ -253,6 +259,8 @@ const BOSS_WAKE = 1.2;
 const RESTART_FADE = 0.45;
 const DEATH_GRACE = 1.2;
 const RESTART_HOLD_MAX = 2;
+/** On the way back from the dimension the run's chunks are sent to the mesher this many budgets a frame (the spinner is up). */
+const RETURN_MESH_BUDGETS = 10;
 /** Per frame: at most this many block-break sounds and particle bursts (a great cut breaks dozens). */
 const BREAK_SFX_PER_FRAME = 4;
 const BREAK_FX_PER_FRAME = 24;
@@ -364,6 +372,21 @@ export class Game {
   private readonly spheres = new FreezeSpheres();
   private readonly tempWater = new TempWater();
   private readonly dungeonRoot = new THREE.Group();
+  /** One realm live at a time (docs/architecture/REALMS.md): the dungeon (or the sky) or the dimension. */
+  private readonly loader = new RealmLoader(pageSpinner());
+  /** The dimension while it is open; the run stands still and draws nothing under it. */
+  private dimension: DimensionRealm | null = null;
+  /** On the way back from the dimension: called once the run's chunks are meshed again. */
+  private returning: (() => void) | null = null;
+  /** The dimension's post-it is complete (this visit): Remember Breathing is given on the way back, once per run. */
+  private dimensionComplete = false;
+  private dimensionGiven = false;
+  /** The body stood inside the secret room's portal last frame: it opens only on stepping in. */
+  private inPortal = false;
+  /** The realm sets that were left and released (only the current realm stays loaded): each is restored when it is current again. */
+  private released = new WeakSet<object>();
+  /** The light in the secret room's stone frame. */
+  private portalView: THREE.Mesh | null = null;
   private readonly skyRoot = new THREE.Group();
   private gate!: RealmGate;
   /** The sky's spirit (SkyHost.spirit): special attacks drain it; at zero the player goes underground. */
@@ -425,7 +448,7 @@ export class Game {
   /** Whether the run's Mender has come (MENDER.md): it comes once, to the first vault opened on its floor. */
   private menderCame = false;
   /** The offer on the card: the hand slot and part it asks for (index -1 and no part for a gift). */
-  private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[] } | null = null;
+  private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[]; secret?: SecretPiece } | null = null;
   /** The Rebirth Draught's confirm card is open (it shares the offer card; see `askRebirth`). */
   private pendingRebirth = false;
   /** The practices a Rebirth Draught keeps, read by the next new run (null for any other new run). */
@@ -559,8 +582,12 @@ export class Game {
   /** The Leaves (D14) were entered this run: their name is said once. */
   private leavesSeen = false;
   /** What the star map shows beyond what you walked (D15): the Cartographer's marks, the Star-reader's room and reading. */
-  private starMarks: { cartographer: Map<number, { room: number; want: 'vault' | 'boss'; also?: number }>; starReader: StarMarks['starReader']; read: boolean } =
+  private starMarks: { cartographer: Map<number, { room: number; want: 'vault' | 'boss'; also?: number }>; starReader: StarMarks['starReader']; read: boolean; secret?: StarMarks['secret'] } =
     { cartographer: new Map(), starReader: null, read: false };
+  /** The pieces of the Cartographer's secret given this run (issue #414): a thread and a shell, each taken from the hand. */
+  private secretGiven = new Set<SecretPiece>();
+  /** Both pieces were given: the secret room shows on the map, its floor's minimap and star map. */
+  secretRevealed = false;
   /** The star map was opened at least once in this run: its controls row shows from then on (CONTROL_GATES, issue #349). */
   starMapSeen = false;
   private stillT = 0;
@@ -771,7 +798,10 @@ export class Game {
 
   private begin(root: number, sandbox: Scenario | null) {
     this.endRoots();
+    this.closeDimension();
     this.leaveSky();
+    this.dimensionComplete = false; this.dimensionGiven = false; this.inPortal = false;
+    if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
     this.spirit = SPIRIT_MAX; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
@@ -837,7 +867,8 @@ export class Game {
     this.wormSeg = -1;
     this.wormKnifeLaid = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
-    this.starMarks = { cartographer: new Map(), starReader: null, read: false }; this.starMapSeen = false; this.zone = ''; this.presenceReplies.clear();
+    this.starMarks = { cartographer: new Map(), starReader: null, read: false }; this.starMapSeen = false;
+    this.secretGiven.clear(); this.secretRevealed = false; this.zone = ''; this.presenceReplies.clear();
     this.childBuilds.clear(); this.gardenGiven.clear(); this.builds = new BuildCount(); this.menderCame = false;
     this.idle.clear();
     this.codex = [];
@@ -1042,6 +1073,7 @@ export class Game {
   /** Registers a carved floor: its rooms and their combat state. */
   private addFloor(f: FloorResult) {
     this.floors.set(f.floor, f);
+    if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
       this.labs.set(this.world.idx(x, y, z), lab);
@@ -1712,6 +1744,10 @@ export class Game {
     if (t.to === this.realm) return;
     const incoming = t.to === 'sky' ? this.skyRealm().set : this.stash!;
     this.stash = swapRealm(this.realmHost(), incoming, this.dungeonRoot, this.skyRoot);
+    // only the current realm stays loaded (REALMS.md): the one left lets its meshes and GPU resources go, the one entered
+    // builds them again; the gate holds the fade until its chunks are meshed (ready)
+    this.releaseSet(this.stash);
+    this.restoreSet(incoming);
     this.player.float = t.float;
     // a capture's landing is carved and activated only now, with the dungeon installed (never into the sky's fields)
     const landing = t.to === 'dungeon' && this.underground !== null ? this.undergroundSpawn(this.underground) : null;
@@ -1743,11 +1779,110 @@ export class Game {
     // a run from the dungeon shows its minimap (passRealm hides it in the sky); begin() comes here too
     this.hud.setMinimap(true);
     if (!this.sky) return;
-    if (this.realm === 'sky') this.stash = swapRealm(this.realmHost(), this.stash!, this.dungeonRoot, this.skyRoot);
+    if (this.realm === 'sky') {
+      const dungeon = this.stash!;
+      this.stash = swapRealm(this.realmHost(), dungeon, this.dungeonRoot, this.skyRoot);
+      this.restoreSet(dungeon);
+    }
     this.sky.dispose();
     this.disposeSet(this.sky.set);
     this.sky = null;
     this.stash = null;
+  }
+
+  // ───────────────────────── the dimension (docs/architecture/REALMS.md) ─────────────────────────
+
+
+  /** The run's world as the loader sees it: releasing it lets its chunk meshes go (its voxels and its state stay). */
+  private liveWorld(): LiveRealm {
+    const set = this.realmHost().current();
+    return { kind: this.realm, release: () => this.releaseSet(set) };
+  }
+
+  /** The realm being left: its chunk meshes destroyed and every geometry, material and texture under its root freed. */
+  private releaseSet(set: RealmSet) {
+    releaseRealm(set);
+    (this.released ??= new WeakSet()).add(set.chunks);
+  }
+
+  /** A realm that is current again after a release: its chunks mesh again and its root shows (three.js uploads the rest). */
+  private restoreSet(set: RealmSet) {
+    // a set is known by its chunk renderer: the stash and the sky's own set are different objects for the same world
+    if (!this.released?.has(set.chunks)) return;
+    this.released.delete(set.chunks);
+    restoreRealm(set);
+  }
+
+  /** While the dimension opens or is open, the run stands still and draws nothing; on the way back its chunks mesh again
+   *  behind the spinner. True when the frame is spent here. */
+  private realmFrame(): boolean {
+    if (this.returning) {
+      // nothing else runs while the spinner is up: the meshing takes the frame (ten budgets of chunks)
+      for (let i = 0; i < RETURN_MESH_BUDGETS; i++) this.chunks.update();
+      if (!this.chunks.busy) { const done = this.returning; this.returning = null; done(); }
+      return true;
+    }
+    return !!this.dimension || !!this.loader?.busy;
+  }
+
+  /** The light in the secret room's frame: it breathes slowly, and walking into it opens the dimension. */
+  private showPortal(s: SecretRoom) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 3), new THREE.MeshBasicMaterial({
+      color: pal('light.core'), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    }));
+    m.position.set(s.portal.x + 1, s.portal.y + 1.5, s.portal.z + 0.5);
+    this.dungeonRoot.add(m);
+    this.portalView = m;
+  }
+
+  private updatePortal() {
+    if (this.portalView) (this.portalView.material as THREE.MeshBasicMaterial).opacity = 0.32 + 0.1 * Math.sin(this.time * Math.PI);
+    const s = this.floors.get(this.depth)?.secret;
+    const b = this.player.body;
+    const inside = !!s && inSecretPortal(s, b.x, b.y, b.z);
+    if (inside && !this.inPortal) this.enterDimension(s!);
+    this.inPortal = inside;
+  }
+
+  /** Into the dimension: the run's world lets its meshes go, its sound is held, and the dimension's page opens behind the
+   *  spinner. If it does not start, the player is brought back. */
+  private enterDimension(s: SecretRoom) {
+    if (this.dimension || this.returning || this.loader.busy || this.sandbox) return;
+    this.input.release();
+    suspendAudio();
+    this.loader.adopt(this.liveWorld());
+    this.loader.enter(() => DimensionRealm.open(browserDimensionPage(), {
+      complete: () => { this.dimensionComplete = true; },
+      leave: () => this.leaveDimension(s),
+    })).then(realm => { this.dimension = realm as DimensionRealm; }).catch(err => {
+      console.error('[dimension]', err);
+      this.leaveDimension(s);
+    });
+  }
+
+  /** Back from the dimension to the run it came from: the page goes, the run's chunks mesh again behind the spinner, the
+   *  player stands before the frame, and a complete post-it gives Remember Breathing (once per run, never drawn). */
+  private leaveDimension(s: SecretRoom) {
+    if (this.returning) return;
+    this.dimension = null;
+    this.loader.enter(() => new Promise<LiveRealm>(resolve => {
+      this.restoreSet(this.realmHost().current());
+      this.returning = () => resolve(this.liveWorld());
+    })).then(() => {
+      resumeAudio();
+      this.teleport(s.portal.x + 1, s.portal.y, s.portal.z - 2);
+      this.inPortal = false;
+      if (this.dimensionComplete && !this.dimensionGiven && !this.inventory.has('kiai')) { this.dimensionGiven = true; this.give('kiai'); }
+    });
+  }
+
+  /** A new run never starts inside the dimension: its page goes at once, with nothing given. */
+  private closeDimension() {
+    if (!this.dimension && !this.returning) return;
+    this.dimension?.release();
+    this.dimension = null;
+    this.returning = null;
+    resumeAudio();
   }
 
   private disposeSet(set: RealmSet) {
@@ -1857,7 +1992,6 @@ export class Game {
         const ev = this.bus.emit('fire', { intent: intentFromStats(this.stats.all, this.polarity) });
         return ev.cancelled ? null : ev.intent;
       },
-      castHand: () => this.castHand(),
       strike: (weapon, damage, mining, reach, shot) => {
         const ev = this.bus.emit('strike', { weapon, damage, mining, reach, color: pal('light.hot'), tags: new Set(), polarity: this.polarity });
         if (ev.cancelled) return null;
@@ -5052,9 +5186,12 @@ export class Game {
     if (this.pendingPresenceOffer || this.pendingPresenceChoice) return;
     const b = this.player.body;
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('met') || e.tags.has('silent')) continue;
+      if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('silent')) continue;
+      // the Cartographer still asks for the pieces of its secret after a first exchange (issue #414)
+      const piece = e.def === 'cartographer' ? this.secretPieceInHand(e) : null;
+      if (e.tags.has('met') && !piece) continue;
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
-      if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('ore-declined'); continue; }
+      if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('ore-declined'); e.tags.delete('secret-declined'); continue; }
       if (e.tags.has('offer-declined')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
       // the Child, once the player agreed to build: it asks for its gift when the blocks are placed, and only tells how
@@ -5073,6 +5210,16 @@ export class Game {
         this.hud.presenceCard(talk.name, ['presence.child.more'], { n: CHILD_BUILD_BLOCKS - this.builds.since(mark) });
         return;
       }
+      // the Cartographer's secret (issue #414): with a thread or a shell in hand that it still lacks, it asks for it first;
+      // both given, the secret room shows on the map. Keep takes nothing; it asks again after the player steps away
+      if (id === 'cartographer' && piece && !e.tags.has('secret-declined')) {
+        this.pendingPresenceOffer = { id, enemyId: e.id, index: piece.index, carried: piece.carried, secret: piece.piece };
+        this.hud.presenceOfferCard(talk.name, piece.carried, `presence.offer.cartographer.${piece.piece}` as MessageKey, false, requestOf(id));
+        this.input.modal = true;
+        this.input.unlockFor();
+        return;
+      }
+      if (e.tags.has('met')) continue;
       // the Cartographer's chart: with the ore of its zone in hand, it asks for it first, and charts the whole floor with
       // it; Keep takes nothing and opens the free choice card instead (CARTOGRAPHER.md, README D13)
       if (id === 'cartographer' && !e.tags.has('ore-declined')) {
@@ -5189,6 +5336,8 @@ export class Game {
         this.releasePresence(e);
         return;
       }
+      // Keep with a piece of the Cartographer's secret: nothing is taken, and it asks again after the player steps away
+      if (pending.id === 'cartographer' && pending.secret) { e.tags.add('secret-declined'); return; }
       // Keep with the Cartographer's ore: its free choice card opens next, and the ore is not asked for again until the
       // player steps away
       if (pending.id === 'cartographer') { e.tags.add('ore-declined'); return; }
@@ -5196,6 +5345,8 @@ export class Game {
       return;
     }
 
+    // the Cartographer's secret: the piece is taken; with both, the secret room shows on the map
+    if (pending.id === 'cartographer' && pending.secret) { this.acceptSecretPiece(e, pending.index, pending.secret); return; }
     // the Cartographer's chart: the ore is taken, and both places are marked on one card
     if (pending.id === 'cartographer') { this.acceptCartographerOre(e, pending.index); return; }
     // the Gardener's agreement: a root and a tuft of moss, one card each; it plants once it holds both
@@ -5346,6 +5497,48 @@ export class Game {
     this.hud.presenceCard(talk.name, lines, {
       vault: vault === null ? '' : t(`dir.${vault}` as MessageKey), boss: boss === null ? '' : t(`dir.${boss}` as MessageKey),
     });
+  }
+
+  /** The secret room on the Cartographer's floor (issue #414), or null: on its floor only, never once revealed. */
+  private secretOf(e: Enemy) {
+    const floor = this.rooms.get(e.room)?.floor;
+    return floor === undefined ? null : this.floors.get(floor)?.secret ?? null;
+  }
+
+  /** The first part in the hand (top down) that is a piece of the Cartographer's secret it still lacks; null when none,
+   *  when its floor holds no secret room, or once the room is revealed. */
+  private secretPieceInHand(e: Enemy): { index: number; carried: Carried; piece: SecretPiece } | null {
+    if (this.secretRevealed || !this.secretOf(e)) return null;
+    const hand = this.player.hand;
+    for (let i = hand.length - 1; i >= 0; i--) {
+      const c = hand[i];
+      if (typeof c !== 'object' || isFlask(c)) continue;
+      const piece = secretPieceOf(c.id);
+      if (piece && !this.secretGiven.has(piece)) return { index: i, carried: c, piece };
+    }
+    return null;
+  }
+
+  /** A piece of the Cartographer's secret is given and consumed (owner, 2026-11-28, as the Mender's rule). The first asks
+   *  for the other; the second shows the room on the map and says where it lies from here. */
+  private acceptSecretPiece(e: Enemy, index: number, piece: SecretPiece) {
+    const talk = PRESENCE_TALK.cartographer;
+    this.player.removeAt(index);
+    this.hands.placed();
+    this.secretGiven.add(piece);
+    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('brass.hi'), 8, 1.2, 0.05);
+    const secret = this.secretOf(e), from = this.rooms.get(e.room);
+    if (this.secretGiven.size < 2 || !secret || !from) {
+      e.tags.add('secret-declined');
+      this.hud.presenceCard(talk.name, [piece === 'thread' ? 'presence.cartographer.secret.shell' : 'presence.cartographer.secret.thread']);
+      return;
+    }
+    this.secretRevealed = true;
+    this.starMarks.secret = { floor: secret.floor, gx: secret.gx, gz: secret.gz };
+    this.meet(e);
+    sfx3.reveal();
+    const dir = directionOf(secret.gx - from.gx, secret.gz - from.gz);
+    this.hud.presenceCard(talk.name, ['presence.cartographer.secret.revealed', 'presence.cartographer.secret.dig'], { dir: t(`dir.${dir}` as MessageKey) });
   }
 
   /** The direction of the nearest room of a type on the enemy's floor, read from the map's cells; null when none. */
@@ -5660,6 +5853,7 @@ export class Game {
 
   private updateLoop(dt: number) {
     tickLabs(this.labs.values(), dt);
+    this.updatePortal();
     this.updateRest(dt);
     this.updatePresences();
     this.updateIdle(dt);
@@ -5986,6 +6180,7 @@ export class Game {
   }
 
   frame(dt: number) {
+    if (this.realmFrame()) return;
     dt = Math.min(dt, 0.05);
     const inp = this.input;
     inp.poll(dt);

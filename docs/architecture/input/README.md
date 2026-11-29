@@ -123,6 +123,10 @@ Count: 29 actions in `BINDINGS`, plus 6 verbs that are a new meaning of one (air
 
 Every prompt has a version per device (`intro.play`, `banner.continue`, `death.restart`, `inv.close`, plus `.pad` and `.touch`), and every control row has `controls.<row>.key`, `.pad` and `.touch` in every catalog. The roots' tablets use placeholders (`{move}`, `{cast}`…) filled by `controlParams(device)` and are carved again when the device changes. Screen shake also rumbles the pad or vibrates the phone, through `Hud.shake` → `Input.rumble`.
 
+## 5b. The dimension's own controls
+
+The dimension (docs/design/built/levels/DIMENSION.md) is a page of its own in a frame, with its own input code (`src/dimension/game.js`): it is not in `BINDINGS` and the game reads no input while it is open. Its actions are mapped on the three devices there (fly, look, up and down, charge and fire, bomb, the post-it, start again), following the original game for the keyboard and touch, and Minecraft for the pad (A up, RT fires, View the menu-like card). Its table is in DIMENSION.md. Gap: starting the statue again has no touch control (it never had one).
+
 ## 6. Later
 
 Remapping (DECISIONS §10.4 asks for remappable input): `BINDINGS` is the default layout a settings page would copy and edit. Gyro aiming on phones.
