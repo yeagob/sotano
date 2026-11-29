@@ -21,7 +21,7 @@ The four trunk stories are one hollow column, a wall of bark three blocks thick 
 ## Growing and loading
 
 - **Grown once.** A story is built the first time you come within reach of it, from its own seeded stream, and it stays built for the run. Growing happens in the same run every time, because the stream belongs to the run's seed.
-- **Loaded near you.** Only the stories around you are kept loaded (yours, and the one above and below). Far stories are not drawn until you come near. No projections live in the tree yet. The one element is the galleries' waterfall.
+- **Loaded near you.** Only the stories around you are kept loaded (yours, and the one above and below). Far stories are not drawn until you come near. No projections live in the tree yet; friendly creatures live in every story, by the dozen ([HABITATS](../../creatures/HABITATS.md)). The one element is the galleries' waterfall.
 - **Zones.** The HUD names the zone you stand in: the trunk, the branches, the leaves or heaven. Below the surface a floor's name is shown instead.
 
 ## What the tree is made of
