@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { BuildCount, CHILD_BUILD_BLOCKS } from './build-count';
-import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxKairos, spatial, suspendAudio, unlockAudio } from '../audio/sfx';
+import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, suspendAudio, unlockAudio } from '../audio/sfx';
+import { CREATURE_RULE, MOTIF_RULE, pickVoice, uiCueFor, voiceState } from '../audio/cues';
 import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
 import { RealmLoader, type LiveRealm } from '../realms/loader';
 import { pageSpinner } from '../realms/spinner';
@@ -180,7 +181,10 @@ import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
 import { WormView } from '../render/worm-view';
 import { SandFall } from '../world/sand-fall';
-import { wormDesertCentre } from '../world/worm-desert';
+import { inWormDesert, wormDesertCentre } from '../world/worm-desert';
+import { BIOME } from '../world/biomes';
+import { music } from '../audio/music';
+import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
 import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
@@ -559,6 +563,9 @@ export class Game {
   private contactT = 0;
   private polarityHint = new PolarityHint();
   private breakSfx = 0;
+  /** The near beings' voices (audio/cues.ts): when a projection's motif and a creature's idle call last sounded. */
+  private motifVoices = voiceState();
+  private creatureVoices = voiceState();
   private breakFx = 0;
   private fogColor = new THREE.Color();
   /** The giant tree above the surface (L5) and whether its chunks were sent to be meshed. */
@@ -607,6 +614,8 @@ export class Game {
   private watersWoken = 0;
   /** What the HUD says about where you are (a floor, or a level of the tree). */
   private zone = '';
+  /** When the music zone was last read (tickMusic). */
+  private musicAt = 0;
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
@@ -740,6 +749,7 @@ export class Game {
     addEventListener('keydown', unlockAudio);
     addEventListener('resize', () => this.resize());
     onLocaleChange(() => this.tablets?.redraw());
+    onLocaleChange(() => sfxUi.play('toggle'));
     onDeviceChange(() => this.tablets?.redraw());
     this.input.onPadChange = on => this.hud.toast(on ? 'toast.padConnected' : 'toast.padDisconnected');
     this.hud.rumble = (strength, ms) => this.input.rumble(strength, ms);
@@ -765,6 +775,7 @@ export class Game {
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
     this.begin(root, null);
+    music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
       this.inventory.restore(keep);
@@ -855,6 +866,7 @@ export class Game {
     this.worm = this.newWorm(sandbox !== null);
     this.wormSeg = -1;
     this.wormKnifeLaid = false;
+    this.motifVoices = voiceState(); this.creatureVoices = voiceState();
     this.starMarks = { cartographer: new Map(), starReader: null, read: false }; this.starMapSeen = false;
     this.secretGiven.clear(); this.secretRevealed = false; this.zone = ''; this.presenceReplies.clear();
     this.childBuilds.clear(); this.gardenGiven.clear(); this.builds = new BuildCount(); this.menderCame = false;
@@ -2091,6 +2103,8 @@ export class Game {
     this.particles.burst(b.x, b.y + 1.6, b.z, def.color, 30, 4, 0.08);
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.core'), 16, 3, 0.06);
     sfx2.item();
+    sfxStat.changes(r.changes);
+    if (r.newSynergies.length) sfxStat.synergy();
   }
 
   // ───────────────────────── health ─────────────────────────
@@ -2652,7 +2666,7 @@ export class Game {
       allies: () => summonPool(this.allies, ENEMY_BY_ID),
       summonNear: (e: Enemy, id: string) => this.summonNear(e, id),
       summoned: (e: Enemy) => this.summonedBy(e),
-      cue: (kind: string, x: number, y: number, z: number) => spatial.cue(kind, x, y, z),
+      cue: (kind: string, x: number, y: number, z: number, who?: string) => spatial.cue(kind, x, y, z, who),
       quake: (x: number, y: number, z: number, power: number) => this.quake(x, y, z, power),
       drop: (e: Enemy, x: number, y: number, z: number) => {
         const r = this.rooms.get(e.room);
@@ -2671,6 +2685,30 @@ export class Game {
     const under = this.world.get(Math.floor(x), Math.floor(y) - 1, Math.floor(z));
     if (under !== AIR) this.particles.burstRamp(x, y + 0.1, z, mat(under).colors, Math.min(40, Math.round(10 + power * 40)), 3.5, 0.1);
     spatial.cue('quake', x, y, z);
+  }
+
+  /**
+   * The near beings sing (issue #217): the nearest hostile projection or boss in reach plays its motif, and the nearest
+   * friendly creature its idle call, each under its own scheduler (audio/cues.ts MOTIF_RULE, CREATURE_RULE): at most one
+   * new voice of each kind every few seconds, so a full room never turns into a choir.
+   */
+  private singNear() {
+    const p = this.player.body;
+    const hostile: { id: number; d: number; def: string; x: number; y: number; z: number }[] = [];
+    const calm: typeof hostile = [];
+    for (const e of this.enemies.list) {
+      if (!e.alive || e.hidden || e.spawning > 0) continue;
+      const kind = e.spec.kind;
+      const isCreature = kind === 'creature';
+      if (!isCreature && e.faction !== 'projection') continue;
+      const b = e.body, d = Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z);
+      if (d > Math.max(MOTIF_RULE.range, CREATURE_RULE.range)) continue;
+      (isCreature ? calm : hostile).push({ id: e.id, d, def: e.def, x: b.x, y: b.y + b.h * 0.6, z: b.z });
+    }
+    const m = hostile.length ? pickVoice(hostile, this.time, this.motifVoices, MOTIF_RULE) : null;
+    if (m) spatial.motif(m.def, m.x, m.y, m.z);
+    const c = calm.length ? pickVoice(calm, this.time, this.creatureVoices, CREATURE_RULE) : null;
+    if (c) spatial.creature(c.def, c.x, c.y, c.z);
   }
 
   /** Stones come loose all over the arena (a boss phase): every shadow marked, a beat apart. */
@@ -3046,7 +3084,7 @@ export class Game {
         st.sealed = true;
         this.doors.seal(id, true);
         this.enemies.hideRoom(id, true);
-        if (!st.started) { st.started = true; st.breath = 0.5; st.armed = true; this.slamDoors(id); }
+        if (!st.started) { st.started = true; st.breath = 0.5; st.armed = true; this.slamDoors(id); music.combat(); }
       }
       if (!st.started) continue;
       let remaining = this.enemies.blockingIn(id);
@@ -3079,6 +3117,7 @@ export class Game {
         const ev = this.bus.emit('roomClear', { room: id, drops });
         this.ejectRewards(ev.drops.map(k => this.pickups.add(k, r.hx + 6.5, r.y0 + 1, r.hz + 3.5, id, null, 0.3)), 3.2, 4);
         this.hud.toast('toast.roomClear');
+        music.fightEnd();
         this.potionsEnded(this.potions.endRooms());
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
@@ -3107,6 +3146,7 @@ export class Game {
         st.entries++; st.wave = 0; st.active = true; st.next = 0.8;
         this.doors.seal(r.id, true);
         sfx3.seal();
+        music.combat();
         this.nextWave(r, st);
       }
       st.wasInside = inside;
@@ -3129,6 +3169,7 @@ export class Game {
       this.doors.seal(r.id, false);
       this.roomState.get(r.id)!.cleared = true;
       this.hud.toast('toast.challengeDone');
+      music.fightEnd();
       if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
       sfx3.reveal();
     }
@@ -5857,6 +5898,27 @@ export class Game {
       if (zone) this.hud.setZone(zone);
       else if (this.floors.get(this.depth)) this.hud.setFloor(this.floors.get(this.depth)!, this.depth);
     }
+    this.tickMusic(inSilence);
+  }
+
+  /** The music zone of the body's place, a few times a second (content/music/place.ts, audio/music.ts). */
+  private tickMusic(inSilence: boolean) {
+    const ms = performance.now();
+    if (ms - this.musicAt < 250) return;
+    this.musicAt = ms;
+    const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
+    const skyFloor = this.inSky ? this.sky?.floorAt(b.y) ?? 0 : undefined;
+    const r = this.below && band >= 0 ? this.roomAt(b.x, b.y, b.z) : null;
+    const outer = this.below && band === SURFACE && t?.voidAt(x, z) ? {
+      biome: (Object.keys(BIOME) as (keyof typeof BIOME)[]).find(k => BIOME[k] === t.biomeAt(x, z)) ?? 'void',
+      structure: t.biomes.structures.find(s => x >= s.x0 - 6 && x <= s.x1 + 6 && z >= s.z0 - 6 && z <= s.z1 + 6)?.key,
+      wormDesert: inWormDesert(t.cx, t.cz, x, z), lavaTrap: b.y < SURFACE_Y + LAVA_TOP + 6, inWater: this.elementAt(b.x, b.y + 0.3, b.z)?.key === 'water',
+    } : null;
+    const story = this.below && band === SURFACE && !outer && this.tree && b.y > SURFACE_Y + 3 ? TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key : null;
+    music.place(musicZoneOf({
+      realm: this.inSky ? 'sky' : 'dungeon', skyFloor, skyAnimal: skyFloor ? this.sky?.plans.floors[skyFloor - 1]?.animal : undefined, band, inSilence,
+      room: r && { template: r.template, tollOpen: r.type === 'boss' && !!this.bossRooms.get(r.floor)?.defeated }, outer, treeStory: story, inLeaves: inLeaves(b.x, b.y, b.z),
+    }, id => ROOM_TEMPLATES.find(tp => tp.id === id)), ms);
   }
 
   private stream() {
@@ -5923,6 +5985,7 @@ export class Game {
       this.dismissAllies(band);
       if (entered) this.hud.setFloor(entered, band);
       this.hud.toast('toast.floor', { n: band });
+      sfxWorld.floor(band);
     }
     const r = this.roomAt(b.x, b.y + 0.1, b.z);
     if (r && r.id !== this.room) {
@@ -5954,6 +6017,7 @@ export class Game {
     this.doors.seal(r.id, true);
     this.slamDoors(r.id);
     sfx3.seal();
+    music.boss();
   }
 
   private summonBoss(f: FloorResult, r: RoomInfo) {
@@ -5977,8 +6041,9 @@ export class Game {
     if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
     this.revealBossItem(f);
     this.hud.toast('toast.bossDown');
+    music.fightEnd();
     this.hud.shake(0.6);
-    sfx3.clear();
+    sfxBoss.defeat(f.boss);
   }
 
   /** The boss bar follows the one fight the player is in: the spawned boss of this room, alive, while the player lives. Called every underground frame outside the simulation step, so it also runs under the death screen, a menu, the pause card and the R fade; a death, a reset (which clears bossRooms) or leaving the room hides it, and only a resumed fight shows it again. */
@@ -6287,6 +6352,7 @@ export class Game {
     this.time += dt;
     this.simFrame++;
     this.breakSfx = this.breakFx = this.elemFx = this.elemSfx = 0;
+    this.singNear();
     const inp = this.input;
     this.tickStatuses(dt);
     const solidHere = this.phase ? (x: number, y: number, z: number) => this.phaseSolid(x, y, z) : (x: number, y: number, z: number) => this.solid(x, y, z);
@@ -6486,6 +6552,8 @@ export class Game {
   }
 
   act(act: string) {
+    const ui = uiCueFor(act);
+    if (ui) sfxUi.play(ui);
     if (act === 'book-download') { if (this.keeper.completion.percent >= 100) downloadRootsBook(); return; }
     if (act === 'presence-offer-accept') this.resolvePresenceOffer(true);
     else if (act === 'presence-offer-decline') { if (this.pendingPresenceChoice) this.resolvePresenceChoice(-1); else this.resolvePresenceOffer(false); }

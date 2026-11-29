@@ -12,7 +12,7 @@ The art pass of 26 October made the build follow the guide in colour, materials,
 
 - **One shading model.** Unlit baked cubes, with no scene lights. Today the world and the creatures are still lit by scene lights. Each floor gets its own look and fog table, and the vertex colours are corrected for display.
 - **The texture atlas.** A data array texture with four variants per common material, mipmaps, and a named tile table. Each floor's look repaints its materials.
-- **The creature pipeline.** Face frames swapped by texture coordinates, host-material skins, poses stepped at 12 frames a second, joints at pivots, materialisation from the room's own blocks, and each projection's motif sound.
+- **The creature pipeline.** Face frames swapped by texture coordinates, host-material skins, poses stepped at 12 frames a second, joints at pivots, and materialisation from the room's own blocks. (Each projection's motif sound is built: [AUDIO](../../built/feel/AUDIO.md).)
 
 **Phase B, the look.**
 

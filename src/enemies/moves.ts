@@ -65,6 +65,8 @@ export function moveset(opt: { gait: Gait; pace: [number, number]; moves: Move[]
         e.pulse = Math.min(1, 1 - e.timer / m.windup);
         if (e.timer > 0) return;
         if (!t) { e.state = 'move'; e.timer = rest(e); e.move = -1; e.pulse = 0; return; }
+        // the attack lands: a boss's own strike (heard only for a being with a boss voice, audio/cues.ts)
+        ctx.cue(e, 'strike');
         m.act(e, ctx, t);
         e.state = 'act'; e.act = 0; e.pulse = 0;
         return;
@@ -472,6 +474,7 @@ export function combo(name: string, moves: Move[], o: { recover: number; gap?: n
       e.pulse = Math.min(1, 1 - s.t / m.windup);
       if (s.t > 0) return false;
       if (!t) return true;
+      ctx.cue(e, 'strike');
       m.act(e, ctx, t);
       s.phase = 'act'; s.start = time; e.pulse = 0;
       return false;

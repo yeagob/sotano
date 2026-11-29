@@ -56,6 +56,11 @@ const messages = {
   'seo.description': 'Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install.',
   'intro.play': 'Click to play',
   'intro.language': 'Language',
+  // the two mute switches on the menu (issue #217): they mute the music bus and the effects bus, nothing else
+  'intro.music.on': 'Music: on',
+  'intro.music.off': 'Music: off',
+  'intro.effects.on': 'Effects: on',
+  'intro.effects.off': 'Effects: off',
   'intro.controls': 'Controls',
   'intro.openSource': 'This game is open source and open to collaboration: if you love video games and want to help, you are welcome here.',
   'intro.repo': 'Repository',
