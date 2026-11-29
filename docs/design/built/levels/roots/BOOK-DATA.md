@@ -257,4 +257,7 @@ The book is checked at build time by a test and again when the game loads it. An
 
 ## 8. Writing a new page by hand (for the owner)
 
+The easiest way is the book editor (`npm run book:editor`, [tools/book-editor](../../../../../tools/book-editor/README.md)): a desktop app that shows every page whole, carved by the game, edits both files together, keeps the ids, translates with Gemini and saves in the files' own layout. By hand:
+
+
 Add an entry at the end of `pages` in **both** files, with the same `id` and `kind: "book"`, and one or more slots with `layout: "prose"` and a `text` of at most 320 characters. Give each panel its id: the page number, the room without `roots-`, and `n` or `s` (page 10's prose on `roots-hall` south is `10-hall-s`). Run `npm test`: the book test lists anything out of place. The start room's south slot (`roots-hall` → `south`) is the one the first book pages use; any slot may be used. A quotation goes in `roots-gift` → `north` with `layout: "quote"` (section 2b), the original text in the file of its language, our translation in the other, and its source added to `docs/lore/SOURCES.md`.

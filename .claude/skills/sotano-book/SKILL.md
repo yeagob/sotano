@@ -104,6 +104,9 @@ An image is an **id**, never a path (`src/content/book/images.ts`, `resolveImage
 
 ## 8. How to check a change
 
+The owner edits the book in the **book editor** (`npm run book:editor`, `tools/book-editor/README.md`): a desktop app that carves every page with this renderer, runs this validator live, edits both files together, renumbers ids when pages move, translates with Gemini and saves in the files' own layout (`tests/book-editor-format.test.ts` keeps the layout byte for byte). A change made there still goes through the steps below and the writing rules (section 9): the editor does not check facts, images or sources.
+
+
 1. `npx vitest run tests/book.test.ts tests/book-images.test.ts tests/tablets.test.ts`: the validator lists **every** problem at once (budget, id, shape mismatch between languages, unknown image, placeholder).
 2. **The gallery**: `npm run dev`, open `?gallery=book` (filters: `&lang=en|es`, `&device=keyboard|gamepad|touch`, `&page=3`, `&id=3-pit-s`, `&scale=1`). Every panel of every page is carved by the game's renderer in both languages, and on keyboard, gamepad and touch when it has a key cap or a placeholder. A panel outlined **red** overflows (named in the summary); **yellow** has a missing image. The `samples` group at the end of each language shows the image layout (square and 16:9, with and without a caption), since no page uses it yet. `window.__book` holds the same lists for scripts. Look at the panel in **both languages and all three devices**. The gallery shows the pages' own panels; the remembered panels (`easy`) are not in it, so check those in the game.
 3. **The real game**: `S.roots(3)` then `S.restart()` starts on page 3 (in memory, never saved); walk to the panel. Page 2 and later are in the easy layout.
