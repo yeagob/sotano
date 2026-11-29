@@ -6,7 +6,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
-- The Cartographer's secret room opens onto a world of its own; complete what you find there and you come back breathing differently.
+- The secret room opens onto a world of its own; complete what you find there and you come back breathing differently.
 - The game loads with a turning ring instead of a line of text.
 
 - The Cartographer keeps a secret: bring it what it asks for, and a hidden place on its floor appears on your map (#414).

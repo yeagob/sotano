@@ -2,7 +2,7 @@
 
 Up: [architecture](README.md) · the skill: [sotano-realms](../../.claude/skills/sotano-realms/SKILL.md)
 
-A realm is a world the player is in. Three exist: the dungeon (the floors, the surface and the tree), the sky above the crown ([SKY.md](SKY.md)), and the dimension behind the Cartographer's secret room ([DIMENSION](../design/built/levels/DIMENSION.md)). `RealmKind` (`src/sky/types.ts`) names them.
+A realm is a world the player is in. Three exist: the dungeon (the floors, the surface and the tree), the sky above the crown ([SKY.md](SKY.md)), and the dimension behind the secret room ([DIMENSION](../design/built/levels/DIMENSION.md)). `RealmKind` (`src/sky/types.ts`) names them.
 
 ## The loader
 

@@ -5,7 +5,7 @@ description: Realm discipline for The Roots. Use it EVERY time a new large zone,
 
 # The Roots realms skill
 
-A **realm** is a world the player is in: the dungeon (the floors, the surface, the tree), the sky above the crown, and the dimension behind the Cartographer's secret room. The architecture is [REALMS.md](../../../docs/architecture/REALMS.md); this is the checklist.
+A **realm** is a world the player is in: the dungeon (the floors, the surface, the tree), the sky above the crown, and the dimension behind the secret room. The architecture is [REALMS.md](../../../docs/architecture/REALMS.md); this is the checklist.
 
 ## 1. The rules (owner, 2026-11-28)
 

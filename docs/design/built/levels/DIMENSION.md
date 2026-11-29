@@ -2,7 +2,7 @@ Up: [Levels (built)](README.md)
 
 # The dimension
 
-The world behind the stone frame of the Cartographer's secret room ([CARTOGRAPHER-ROOM](CARTOGRAPHER-ROOM.md)). It is the owner's statue game, brought into the Roots as a realm of its own: a sky at dusk, a field of blocks and trees, and a giant statue the player flies round and breaks with a charged beam (owner, 2026-11-28).
+The world behind the stone frame of the secret room ([SECRET-ROOM](SECRET-ROOM.md)). It is the owner's statue game, brought into the Roots as a realm of its own: a sky at dusk, a field of blocks and trees, and a giant statue the player flies round and breaks with a charged beam (owner, 2026-11-28).
 
 ## How the player meets it
 

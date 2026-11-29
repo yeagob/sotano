@@ -1,4 +1,4 @@
-// The Cartographer's secret room (issue #414): it exists in every run, in an empty cell of the Cartographer's floor,
+// The secret room (issue #414): it exists in every run, in an empty cell of the Cartographer's floor,
 // drawn from its own fork, sealed in ordinary blocks (found by digging), with a stone frame inside. Owner, 2026-11-28.
 import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
@@ -10,7 +10,7 @@ import { buildRun } from './helpers';
 
 const SEEDS = [1, 2, 3, 7, 42, 99, 0xBEEF, 1234, 31337, 777];
 
-describe('the Cartographer\'s secret room', () => {
+describe('the secret room', () => {
   const runs = SEEDS.map(seed => ({ seed, run: buildRun(seed) }));
 
   it('exists in every run, on the Cartographer\'s floor and on no other, beside its Cartographer', () => {

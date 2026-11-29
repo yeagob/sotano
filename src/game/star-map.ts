@@ -17,7 +17,7 @@ export interface StarMarks {
   /** The room the Cartographer marked on each floor, with what was asked for; a chart for the zone's ore (presences
    *  README D13g) marks the vault in `room` and the boss in `also`. */
   cartographer: ReadonlyMap<number, { room: number; want: 'vault' | 'boss'; also?: number }>;
-  /** The Cartographer's secret room once revealed (issue #414): its floor and grid cell. It is no room of the plan. */
+  /** The secret room once the Cartographer revealed it (issue #414): its floor and grid cell. It is no room of the plan. */
   secret?: { floor: number; gx: number; gz: number } | null;
   /** The Star-reader's room once met, on its floor. */
   starReader: { floor: number; room: number } | null;
