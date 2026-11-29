@@ -214,6 +214,23 @@ export const sfx = {
   mend: () => voice('sfx.mend', () => tone(jitter(700), 0.09, 'sine', 0.12, 1.4)),
   /** A block breaks against your head: a dull knock and a little upward chirp. */
   headbutt: () => voice('sfx.headbutt', () => { noise(0.12, 0.4, jitter(420), 1.2); tone(jitter(380), 0.14, 'square', 0.08, 1.9); }),
+  /** The jump: a breath of effort and a short pitch-up in the voice; an air jump is lighter and higher. */
+  jump: (air = false) => voice('sfx.jump', () => {
+    noise(0.07, air ? 0.08 : 0.12, jitter(air ? 2600 : 1700), 1.1, master, 0.008, 0, 'highpass');
+    tone(jitter(air ? 420 : 240), 0.12, 'sine', air ? 0.09 : 0.14, air ? 1.6 : 1.9);
+  }),
+  /** A landing after a fall of `fall` blocks (the body's landing hook, > 2): a soft thud that grows with the fall. */
+  land: (fall = 3) => voice('sfx.land', () => {
+    const s = Math.min(1, Math.max(0, (fall - 2) / 10));
+    noise(0.06 + 0.04 * s, 0.1 + 0.14 * s, jitter(700 - 200 * s), 1, master, 0, 0, 'lowpass');
+    tone(jitter(120 - 30 * s), 0.1 + 0.08 * s, 'sine', 0.12 + 0.14 * s, 0.6);
+  }),
+  /** A loose cube bounces on the ground (`speed` in blocks/s): a very quiet tick, since cubes bounce all the time. */
+  bounce: (speed = 2) => voice('sfx.bounce', () => {
+    const s = Math.min(1, Math.max(0, (speed - 1.5) / 8));
+    noise(0.02, 0.025 + 0.035 * s, jitter(2400), 2, master, 0, 0, 'bandpass');
+    tone(jitter(480 + 120 * s), 0.035, 'triangle', 0.02 + 0.03 * s, 0.7);
+  }),
 };
 
 export const sfx2 = {

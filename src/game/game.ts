@@ -3801,6 +3801,7 @@ export class Game {
   }
 
   private onDebrisImpact(i: number, x: number, y: number, z: number, speed: number) {
+    if (speed > 1.5) sfx.bounce(speed);
     const tags = this.debris.tags[i];
     if (!tags) return;
     // a boss's shed rubble just lands: its mark goes, and nothing (no item) hears about it
@@ -6377,10 +6378,16 @@ export class Game {
     this.player.airShield = this.stats.get('airShield') >= 1;
     if (below) this.wormBefore(dt);
     this.player.update(dt, inp, this.stats.all, solid, {
-      jump: v => { const ev = this.bus.emit('jump', { velocity: v }); return ev.cancelled ? null : ev.velocity; },
+      jump: (v, air) => {
+        const ev = this.bus.emit('jump', { velocity: v });
+        if (ev.cancelled) return null;
+        sfx.jump(air > 0);
+        return ev.velocity;
+      },
       land: (fall, x, y, z) => {
         // falls never hurt in the sky, and the dungeon's floor bands do not apply there (SKY.md §2.5a)
         const cause = !below ? 'sky' : bandOf(b.y) !== this.groundBand ? 'descent' : 'fall';
+        sfx.land(fall);
         this.bus.emit('land', { fallSpeed: fall, cause, x, y, z });
       },
       bump: speed => this.headBump(speed),
