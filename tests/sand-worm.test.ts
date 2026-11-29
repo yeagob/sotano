@@ -313,13 +313,13 @@ describe('the worm dies only of three explosions in its mouth (#354, owner corre
     const { worm, body } = swimming();
     expect(WORM.mouthBlasts).toBe(3);
     expect(worm.mouthAt(...mouth(worm))).toBe(true);
-    expect(worm.explosive(...mouth(worm), 'bomb')).toBe('swallowed');
+    expect(worm.explosive(...mouth(worm))).toBe('swallowed');
     expect(worm.dead).toBe(false);
     expect(worm.visible).toBe(true);
-    expect(worm.explosive(...mouth(worm), 'bomb')).toBe('swallowed');
+    expect(worm.explosive(...mouth(worm))).toBe('swallowed');
     expect(worm.dead).toBe(false);
     expect(worm.mouthBlasts).toBe(2);
-    expect(worm.explosive(...mouth(worm), 'bomb')).toBe('killed');
+    expect(worm.explosive(...mouth(worm))).toBe('killed');
     expect(worm.dead).toBe(true);
     // never rises again, and gives no dismount
     let events = 0;
@@ -331,7 +331,7 @@ describe('the worm dies only of three explosions in its mouth (#354, owner corre
 
   it('its corpse stays lying in the sand where it died: whole, still, solid and harmless', () => {
     const { worm, body } = swimming();
-    for (let i = 0; i < 3; i++) worm.explosive(...mouth(worm), 'bomb');
+    for (let i = 0; i < 3; i++) worm.explosive(...mouth(worm));
     expect(worm.dead).toBe(true);
     expect(worm.visible).toBe(false);
     expect(worm.solid).toBe(true);
@@ -350,14 +350,14 @@ describe('the worm dies only of three explosions in its mouth (#354, owner corre
     const s = worm.segments[6];
     expect(worm.intention(s.x, s.top - 1, s.z, false)).toBe('nothing');
     expect(worm.intention(s.x, s.top - 1, s.z, true)).toBe('nothing');
-    expect(worm.explosive(...mouth(worm), 'bomb')).toBe('body');
+    expect(worm.explosive(...mouth(worm))).toBe('body');
     expect(worm.mouthBlasts).toBe(3);
   });
 
   it('lays the kill\'s pedestal on the ground in front of its mouth, clear of the body; none while it lives', () => {
     const { worm } = swimming();
     expect(worm.pedestalSpot()).toBeNull();
-    for (let i = 0; i < 3; i++) worm.explosive(...mouth(worm), 'bomb');
+    for (let i = 0; i < 3; i++) worm.explosive(...mouth(worm));
     const at = worm.pedestalSpot()!;
     const h = worm.segments[0];
     const face = [h.x + h.hx * WORM.plate / 2, h.z + h.hz * WORM.plate / 2];
@@ -370,56 +370,62 @@ describe('the worm dies only of three explosions in its mouth (#354, owner corre
     const { worm } = swimming();
     const s = worm.segments[4], h = worm.segments[0];
     for (let i = 0; i < 10; i++) {
-      expect(worm.explosive(s.x, s.top - 1, s.z, 'bomb')).toBe('body');
-      expect(worm.explosive(h.x, h.top - 1, h.z, 'bomb')).toBe('body');
+      expect(worm.explosive(s.x, s.top - 1, s.z)).toBe('body');
+      expect(worm.explosive(h.x, h.top - 1, h.z)).toBe('body');
     }
     expect(worm.mouthBlasts).toBe(0);
     expect(worm.dead).toBe(false);
   });
 
-  it('a missile counts only as the worm starts its dive; bombs and missiles add to one count', () => {
+  it('any explosion in its mouth counts, whatever it is, while it swims or dives; all add to one count', () => {
     const { worm, body } = swimming();
-    // swimming: a missile in the mouth is spent on the body, not counted
-    expect(worm.explosive(...mouth(worm), 'missile')).toBe('body');
-    expect(worm.mouthBlasts).toBe(0);
-    // a bomb counts while it swims
-    expect(worm.explosive(...mouth(worm), 'bomb')).toBe('swallowed');
-    until(worm, body, 'dive');
-    expect(worm.t).toBeLessThanOrEqual(WORM.mouthDiveS);
-    expect(worm.explosive(...mouth(worm), 'missile')).toBe('swallowed');
+    // swimming: a bomb, a missile and an explosive crate in the mouth each count
+    expect(worm.explosive(...mouth(worm))).toBe('swallowed');
+    expect(worm.explosive(...mouth(worm))).toBe('swallowed');
     expect(worm.mouthBlasts).toBe(2);
-    expect(worm.explosive(...mouth(worm), 'missile')).toBe('killed');
+    until(worm, body, 'dive');
+    expect(worm.explosive(...mouth(worm))).toBe('killed');
+    expect(worm.mouthBlasts).toBe(WORM.mouthBlasts);
     expect(worm.dead).toBe(true);
   });
 
-  it('a missile in its mouth late in the dive is not counted', () => {
+  it('an explosion in its mouth late in the dive counts too', () => {
     const { worm, body } = swimming();
     until(worm, body, 'dive');
-    while (worm.state === 'dive' && worm.t <= WORM.mouthDiveS) frame(worm, body);
-    if (worm.state === 'dive') expect(worm.explosive(...mouth(worm), 'missile')).not.toBe('swallowed');
+    while (worm.state === 'dive' && worm.t <= 2.5) frame(worm, body);
+    if (worm.state === 'dive') {
+      expect(worm.explosive(...mouth(worm))).toBe('swallowed');
+      expect(worm.mouthBlasts).toBe(1);
+    }
+  });
+
+  it('an explosion on its body, not in its mouth, is not counted', () => {
+    const { worm } = swimming();
+    const s = worm.segments[3];
+    expect(worm.explosive(s.x, s.top - 1, s.z)).toBe('body');
     expect(worm.mouthBlasts).toBe(0);
   });
 
   it('keeps the count across its dives for the whole run', () => {
     const { worm, body } = swimming();
-    expect(worm.explosive(...mouth(worm), 'bomb')).toBe('swallowed');
-    expect(worm.explosive(...mouth(worm), 'bomb')).toBe('swallowed');
+    expect(worm.explosive(...mouth(worm))).toBe('swallowed');
+    expect(worm.explosive(...mouth(worm))).toBe('swallowed');
     // it dives, rests and rises again: the two still count
     until(worm, body, 'dive');
     until(worm, body, 'hidden');
     until(worm, body, 'cruise');
     expect(worm.mouthBlasts).toBe(2);
     for (let i = 0; i < 60; i++) frame(worm, body);
-    expect(worm.explosive(...mouth(worm), 'bomb')).toBe('killed');
+    expect(worm.explosive(...mouth(worm))).toBe('killed');
   });
 
   it('a rider on its back is dropped when it dies, with no reward', () => {
     const { worm, body } = swimming();
     standOn(worm, body, 3);
-    worm.explosive(...mouth(worm), 'bomb');
-    worm.explosive(...mouth(worm), 'bomb');
+    worm.explosive(...mouth(worm));
+    worm.explosive(...mouth(worm));
     expect(worm.rider).not.toBeNull();
-    expect(worm.explosive(...mouth(worm), 'bomb')).toBe('killed');
+    expect(worm.explosive(...mouth(worm))).toBe('killed');
     expect(worm.rider).toBeNull();
     body.y = GROUND; body.onGround = true;
     expect(worm.support(body, false)).toBe('none');
@@ -427,10 +433,10 @@ describe('the worm dies only of three explosions in its mouth (#354, owner corre
 
   it('explosives far from it miss, and nothing explodes into a hidden worm', () => {
     const { worm, body } = rig();
-    expect(worm.explosive(0, GROUND, 0, 'bomb')).toBe('miss');
+    expect(worm.explosive(0, GROUND, 0)).toBe('miss');
     until(worm, body, 'cruise');
     const h = worm.segments[0];
-    expect(worm.explosive(h.x + 300, h.top, h.z, 'missile')).toBe('miss');
+    expect(worm.explosive(h.x + 300, h.top, h.z)).toBe('miss');
     expect(worm.mouthBlasts).toBe(0);
   });
 });
@@ -446,7 +452,7 @@ describe('one way per run: ridden or slain (#354)', () => {
     expect(worm.support(body, true)).toBe('dismounted');
     expect(worm.state).toBe('dive');
     const s = worm.segments[0], at = [s.x + s.hx * (WORM.plate / 2 - 0.5), s.top - WORM.radius, s.z + s.hz * (WORM.plate / 2 - 0.5)] as const;
-    for (let i = 0; i < 5; i++) expect(worm.explosive(...at, 'bomb')).not.toBe('killed');
+    for (let i = 0; i < 5; i++) expect(worm.explosive(...at)).not.toBe('killed');
     expect(worm.mouthBlasts).toBe(0);
     expect(worm.dead).toBe(false);
   });

@@ -2265,7 +2265,7 @@ export class Game {
       for (let i = 0; i < n; i++) {
         if (!d.isAlive(i) || !d.isBomb(i)) continue;
         const x = d.pos[i * 3], y = d.pos[i * 3 + 1], z = d.pos[i * 3 + 2];
-        const hit = w.explosive(x, y, z, 'bomb');
+        const hit = w.explosive(x, y, z);
         if (hit === 'killed') { d.remove(i); this.wormKilled(x, y, z); break; }
         if (hit === 'swallowed') { d.remove(i); this.wormSwallowed(x, y, z); }
       }
@@ -2273,12 +2273,12 @@ export class Game {
     w.carry(b, dt);
   }
 
-  /** A blast whose centre is in the worm's mouth counts once, while the worm is out of the sand (WORM.md: each explosion
-   *  that enters the mouth counts). A missile's blast does not: the missile was counted in the air, or it bursts on the body. */
-  private wormBlast(x: number, y: number, z: number, source: string) {
+  /** A blast of any kind (a bomb, a missile, an explosive crate) whose centre is in the worm's mouth counts once, while the
+   *  worm is out of the sand. A missile counted in the air is spliced before it blows up, so it is not counted twice. */
+  private wormBlast(x: number, y: number, z: number) {
     const w = this.worm;
-    if (!w?.visible || source === 'missile') return;
-    const hit = w.explosive(x, y, z, 'bomb');
+    if (!w?.visible) return;
+    const hit = w.explosive(x, y, z);
     if (hit === 'killed') this.wormKilled(x, y, z);
     else if (hit === 'swallowed') this.wormSwallowed(x, y, z);
   }
@@ -3435,7 +3435,7 @@ export class Game {
   private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause }: Blast) {
     const ev = this.bus.emit('explosion', { x, y, z, radius, damage, actorDamage, source, owner, cause });
     if (ev.cancelled) return;
-    this.wormBlast(x, y, z, source);
+    this.wormBlast(x, y, z);
     const r = ev.radius, ri = Math.ceil(r);
     for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
       const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
@@ -3970,10 +3970,10 @@ export class Game {
   /** Missiles fly; each one that meets something explodes there (a bomb blast, or love if positive). */
   private updateMissiles(dt: number) {
     if (!this.missiles.list.length) return;
-    // a missile that enters the worm's mouth as it starts its dive counts toward its death; one on its body bursts there
+    // a missile that enters the worm's mouth counts toward its death; one on its body bursts there
     const w = this.below ? this.worm : null;
     if (w?.visible) for (let k = this.missiles.list.length - 1; k >= 0; k--) {
-      const m = this.missiles.list[k], hit = w.explosive(m.x, m.y, m.z, 'missile');
+      const m = this.missiles.list[k], hit = w.explosive(m.x, m.y, m.z);
       if (hit === 'miss') continue;
       this.missiles.list.splice(k, 1);
       if (hit === 'killed') this.wormKilled(m.x, m.y, m.z);
