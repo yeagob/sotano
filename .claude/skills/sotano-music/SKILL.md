@@ -25,7 +25,7 @@ The owner keeps adding songs and wants each one to go through the same process. 
    - `opening` (true when it starts a song's introduction; such a segment may be heard from its start only),
    - `loop` (true when its ends can be faded into any other segment of the same pool).
 5. **Encode** with the budgets in §3. Loudness is normalised before encoding, so every zone sits at the same level.
-6. **Place the segments in pools**: `src/content/music/zones.ts` (the single table, see §4). A segment that no pool uses is an error (a test fails). A zone with no pool is an error too.
+6. **Set the song's role** in `scripts/music/songs.json` (calm, combat or boss). A song missing from that file takes its role from its mood. Then **place the segments in pools**: `src/content/music/zones.ts` (the single table, see §4). A segment that no pool uses is an error (a test fails). A zone with no pool is an error too.
 7. **Test**: `npm run typecheck` and `npx vitest run` must pass. The music tests check that every manifest file exists and fits the budget, every zone pool has segments of the right kind, and the probabilities hold.
 8. **Document** in `docs/design/built/feel/music/`: one row per song (its mood, its zones, its segment count, its total size). Move any not-built music idea to `docs/design/not-built/` per `sotano-design`. Add one line under `## Unreleased` in `CHANGELOG.md` with the issue number.
 9. **Listen check**: no agent can hear audio. Say so in the report, and ask the owner to listen to each new pool before it ships.
@@ -34,11 +34,13 @@ The owner keeps adding songs and wants each one to go through the same process. 
 
 | Item | Limit |
 |---|---|
-| Loudness | integrated -16 LUFS (ffmpeg `loudnorm`, two passes), true peak at most -1 dBTP |
-| Encoding, ambient segments | mp3, mono, about 64 kb/s |
-| Encoding, combat and boss segments | mp3, stereo, about 96 kb/s |
-| One segment | at most 200 KB |
-| The whole `public/audio/music/` set | at most 4 MB, counted in the tests |
+| Loudness | each whole song normalised to integrated -16 LUFS (ffmpeg `loudnorm`, two passes, linear), so quiet intros stay quiet |
+| Encoding, ambient segments | mp3, mono, 32 kHz, 48 kb/s |
+| Encoding, combat and boss segments | mp3, stereo, 32 kHz, 48 kb/s |
+| One segment | at most 200 KB (measured: 132 to 189 KB for 22 to 32 s) |
+| The whole `public/audio/music/` set | at most 4 MB including the manifest (measured: 3.56 MiB for 23 segments) |
+
+Measured on a 30 s clip: 96 kb/s stereo gave 361 KB and 64 kb/s mono gave 241 KB, both over the segment limit. The 48 kb/s rates above are the only ones that fit. Measure a new song before choosing; do not trust these numbers for a different source.
 | Boot | no music file is fetched at boot; a zone fetches its pool when the player enters it |
 | Decoded buffers in memory | a small fixed cap (the music player evicts the oldest) |
 
@@ -75,3 +77,4 @@ A zone may share a pool with another. A pool is a set of segments tagged by mood
 ## 6. Owner feedback log (append, newest last)
 
 - (2026-11-29) The owner wants music for every zone and biome and very small files. Lesson: the zone table is the one place to change what plays where, so the owner's edits never need a code change.
+- (2026-11-29, build report) The bitrates first written here (64 and 96 kb/s) could not meet the segment limit; measuring showed 48 kb/s at 32 kHz is the fit. Lesson: a budget written before measuring is a guess; measure, then write the number. Open for the owner: the silence chamber stays quiet, and the sky guardians' floors play the boss song as their exploring music. Both are the music agent's choices, not yet confirmed by the owner.
