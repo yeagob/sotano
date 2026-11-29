@@ -6,6 +6,8 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.1-alpha · 2026-11-29
+
 - Music and effects mute switches on the main menu, the owner's three songs cut into small segments and played by zone (random starts, silences, fights, bosses, a pause in meditation), and a sound pass: every boss has its own voice, every projection a motif, floors an entry sting (#217).
 - The secret room opens onto a world of its own; complete what you find there and you come back breathing differently.
 - The game loads with a turning ring instead of a line of text.
