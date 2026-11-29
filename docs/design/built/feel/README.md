@@ -6,6 +6,8 @@ What the player sees, hears and feels, as built: the HUD and its screens, the so
 
 | Document | Contents |
 |---|---|
+| [HUD.md](HUD.md) | What the HUD shows: hearts, breath, counters, hands, the polarity mark, the minimap, the round map above the ground, the boss bar, banners, toasts, the toll, the screen, the graphics settings (field of view), the death screen |
+| [AUDIO.md](AUDIO.md) | The synthesised sounds: about sixty cues, the spatial layer for omens and breaches, and no music track |
 | [HUD.md](HUD.md) | What the HUD shows: hearts, breath, counters, hands, the polarity mark, the minimap, the boss bar, banners, toasts, the toll, the screen, the graphics settings (field of view), the death screen |
 | [AUDIO.md](AUDIO.md) | The synthesised sound effects: 74 one-shot cues in families, 20 placed sounds with three reaches, every boss's voice, every projection's motif, the creatures' calls, the effects mute, the voice budget and the audit |
 | [music/](music/README.md) | The music: the owner's songs cut into segments, played by zone, with random starts and silences, fights, bosses, the Sanctuary's pause, and its own mute |

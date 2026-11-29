@@ -1,5 +1,11 @@
 # The Roots: Agent Instructions
 
+## Private social-media work
+
+Social-media strategy, campaign planning, platform copy, publishing automation and account operations are owned by ChatGPT/Codex in this workspace. Claude should not use or modify the private social-media skill. The local-only skill lives under `.codex/skills/` and campaign work lives under `.local/marketing/`; both are ignored by Git and must not enter repository history.
+
+The initial publishing targets are YouTube, Instagram and X (Twitter), with TikTok considered as a later channel. Dedicated project accounts are planned. Do not publish, create accounts, contact platforms, or expose credentials without explicit owner approval.
+
 THE ROOTS is a first-person voxel roguelite about intention, practices and going deeper into the layers of the mind. It is a TypeScript game built with Three.js, Vite and Vitest.
 
 ## Start here

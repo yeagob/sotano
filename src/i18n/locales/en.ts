@@ -227,6 +227,10 @@ const messages = {
 
   // ── HUD ──
   'hud.floor': 'Floor {n}',
+  'map.north': 'N',
+  'map.south': 'S',
+  'map.east': 'E',
+  'map.west': 'W',
   'hud.phase.left': '{n} s',
   'hud.spirit': 'Spirit',
   'level.roots': 'The roots',

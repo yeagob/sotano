@@ -132,6 +132,17 @@ describe('the mastery stone: its numeral', () => {
   });
 });
 
+describe('the mastery stone: whether it is cut', () => {
+  it('is absent at mastery 0 (a first game shows no bare N) and present from mastery 1', () => {
+    expect(masteryStoneShown(0)).toBe(false);
+    expect(masteryStoneShown(-3)).toBe(false);
+    expect(masteryStoneShown(Number.NaN)).toBe(false);
+    expect(masteryStoneShown(1)).toBe(true);
+    expect(masteryStoneShown(38)).toBe(true);
+    expect(masteryStoneShown(100)).toBe(true);
+  });
+});
+
 describe('the mastery stone: where it is cut', () => {
   it('sits on the way-down room south wall, facing north, sized to its numeral and clear of the south panel', () => {
     for (let level = 0; level <= 100; level++) {
@@ -152,6 +163,7 @@ describe('the mastery stone: where it is cut', () => {
     expect(masteryStoneWidth(88)).toBeGreaterThan(masteryStoneWidth(38));
   });
 
+  // level 0 has no stone (masteryStoneShown), so the sight lines are checked from level 1
   for (const easyRoots of [false, true]) {
     for (const mastery of [1, 38, 88, 100]) {
       it(`is in sight of the spawn, through the open doors, in the ${easyRoots ? 'easy' : 'teaching'} layout at level ${mastery}`, () => {

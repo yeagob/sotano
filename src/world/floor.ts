@@ -11,7 +11,7 @@
 //  136–140    floor 1 interiors
 //   …         one band of 16 per floor
 //    8–12     floor 9 interiors
-//    1–5      deepstone and obsidian (silence, L4)
+//    1–7      the lava sea, its surface at 8 (floor 9's walking level): the deepstone and obsidian of the rock, made sea (OUTER-VOID.md)
 //    0        bedrock
 //
 // Rocks between floors get harder with depth (each level's `strata`). Each floor is a 7×7 grid of rooms on a 15×9 pitch
@@ -32,6 +32,7 @@ import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { Mountains } from './mountains';
+import { LAVA_FLOOR, LAVA_TOP } from './void';
 import { carveSecretRoom, pickSecretCell, type SecretRoom } from './secret-room';
 import { VoxelWorld } from './world';
 
@@ -277,9 +278,26 @@ export function pedestalSlots(dungeon: DungeonPlan): PedestalSlot[] {
   return slots;
 }
 
+/**
+ * The lava sea under the dungeon (the same sea as the Void's, OUTER-VOID.md): every rock cell from world y 1 up to the
+ * sea's top (y 7) becomes sea, an air cell with a lava source; the bedrock at y 0 stays. It is written before the floors
+ * are carved (they are carved lazily, on activation), so a room's brick floor at y 6 and 7 is carved over it, and floor
+ * 9's air (y 8 and up) is never touched. Written straight into the arrays: a static sea wakes nothing.
+ */
+function fillSea(w: VoxelWorld) {
+  const src = elemByteOf(EL_LAVA);
+  for (let y = SURFACE_Y + LAVA_FLOOR; y <= SURFACE_Y + LAVA_TOP; y++) for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
+    const i = w.idx(x, y, z);
+    if (w.data[i] === MAT.bedrock || w.data[i] === AIR) continue;
+    w.data[i] = AIR;
+    w.elem[i] = src;
+  }
+}
+
 export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWorld {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
+  fillSea(w);
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
   w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w);
@@ -660,6 +678,13 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
       w.data[w.idx(t.x, t.y, t.z)] = stationMat;
       const at = { room: t.room, x: t.x, y: t.y, z: t.z };
       if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
+    }
+  }
+  // the sea's top reaches the bottom of floor 9 (fillSea wrote it first): a block carved over a sea cell drops its element
+  if (k === LAST_FLOOR) {
+    for (let y = 0; y <= SURFACE_Y + LAVA_TOP; y++) for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
+      const i = w.idx(x, y, z);
+      if (w.data[i] !== AIR) w.elem[i] = 0;
     }
   }
   // 5. the secret room, last: an empty cell of its floor, from its own fork, so nothing above moves (#414)

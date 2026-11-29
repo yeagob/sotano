@@ -47,6 +47,55 @@ export function arrowFill(inRoom: boolean): PalToken {
   return inRoom ? 'ink.void' : 'light.gold';
 }
 
+/**
+ * The surface (owner, 2026-11-28): the map is a window that travels with the player. The window is the grid's own size
+ * (the rooms as they are), it moves only when the player comes within FOLLOW_MARGIN of its edge, so the player keeps
+ * room ahead and the map holds still while he stands. The rooms left behind are cut off at the window's edge.
+ */
+export const FOLLOW_MARGIN = 0.25;
+/** The compass strip round the window on the surface: N, S, E, W are drawn in it (`map.north`…, see i18n). */
+export const COMPASS_PX = 10;
+export const COMPASS_FONT_PX = 9;
+export const COMPASS_TONE: PalToken = 'bone.dim';
+
+/** The top-left corner of the window, in map pixels (the same space as `mapPx`). */
+export interface MapView { x: number; y: number }
+
+/** The size of a floor's grid in map pixels, without its rock border: the window the surface shows. */
+export function gridPx(plan: { w: number; h: number }): [number, number] {
+  const { w, h, gap } = MAP_CELL;
+  return [plan.w * (w + gap) + gap, plan.h * (h + gap) + gap];
+}
+
+/**
+ * Where the window sits after this frame. Its first placement centres the target. Inside the window the target keeps
+ * FOLLOW_MARGIN × size clear of both edges, and the window moves only to keep that. A target outside the window (a
+ * teleport, a fall, a lift) is centred again rather than dragged in from the edge.
+ */
+export function followView(view: MapView | null, target: readonly [number, number], size: readonly [number, number], margin = FOLLOW_MARGIN): MapView {
+  const axis = (v: number | null, t: number, s: number): number => {
+    if (v === null || t < v || t > v + s) return t - s / 2;
+    const m = s * margin;
+    if (t - v < m) return t - m;
+    if (t - v > s - m) return t - (s - m);
+    return v;
+  };
+  return { x: axis(view?.x ?? null, target[0], size[0]), y: axis(view?.y ?? null, target[1], size[1]) };
+}
+
+/**
+ * The arrow's three corners in canvas pixels, the tip first. Yaw 0 looks at the top of the map (north, -z); a quarter
+ * turn to the left (yaw π/2) looks at the left edge (west, -x), as Player.forward does.
+ */
+export function arrowPoints(cx: number, cy: number, yaw: number): [number, number][] {
+  const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+  return [
+    [cx + dx * 4.5, cy + dz * 4.5],
+    [cx - dx * 2.5 + dz * 3, cy - dz * 2.5 - dx * 3],
+    [cx - dx * 2.5 - dz * 3, cy - dz * 2.5 + dx * 3],
+  ];
+}
+
 /** The canvas rectangle of a tunnel tile (world column x, z): its block's pixels, grown to TUNNEL_MIN_PX. */
 export function tunnelRect(x: number, z: number): [number, number, number, number] {
   const [ax, az] = mapPx(...gridPoint(x, z)), [bx, bz] = mapPx(...gridPoint(x + 1, z + 1));

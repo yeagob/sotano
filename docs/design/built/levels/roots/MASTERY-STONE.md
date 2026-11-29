@@ -11,7 +11,7 @@ The way-down room carries the Roots' mastery level cut in stone, in Roman numera
 - **Level 0:** no stone. The way-down room's wall stays bare, so a player with no mastery sees nothing there (owner decision, 2026-11-29: the `N` of level 0 read as a stray letter). The stone is cut only when `masteryStoneShown` says so (level 1 and up). The gallery still draws the `N` for 0, as a reference of the numeral.
 - **When it changes:** it is cut when the run starts, from the level the game read then (`runMastery`, the same level floor 0 is carved with). An achievement earned during the run shows on the stone from the next run, like every other gift of mastery. The debug level (`S.mastery(n)`, then `S.restart()`) shows too.
 - **Breaking it:** the tablet is a face on the wall's blocks, not a block. If the player breaks any block behind it, the stone goes until the next run.
-- Only floor 0 has it, and not the sandbox.
+- Only floor 0 has it, from level 1 on, and not the sandbox.
 
 ## Seen from the spawn
 
@@ -19,7 +19,7 @@ The spawn is the `P` of `roots-hall`; the way-down room is south of it, through 
 
 The player wakes facing it: at the start of a run the view turns toward the centre of the doorway between the start room and the way-down room (`arrivalYaw`, `src/game/checkpoint.ts`), which on the carved floor is due south, with the view level. The sandbox keeps facing north.
 
-`tests/mastery-stone.test.ts` proves it on the carved floor: for levels 0, 38, 88 and 100, in both layouts and six seeds, a ray from the spawn eye to 45 points across the tablet crosses only air, and no pickup, chest or Boundary. The same test closes the doorway and checks that every ray is then blocked, and it checks that the tablet's centre and both ends fall inside the first frame's view, from the spawn's facing, at the narrowest and widest field of view the settings allow (70 and 100 degrees) and at a square and a 16:9 screen.
+`tests/mastery-stone.test.ts` proves it on the carved floor: for levels 1, 38, 88 and 100, in both layouts and six seeds, a ray from the spawn eye to 45 points across the tablet crosses only air, and no pickup, chest or Boundary. The same test closes the doorway and checks that every ray is then blocked, and it checks that the tablet's centre and both ends fall inside the first frame's view, from the spawn's facing, at the narrowest and widest field of view the settings allow (70 and 100 degrees) and at a square and a 16:9 screen.
 
 ## Code
 
