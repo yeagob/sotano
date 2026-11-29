@@ -6,6 +6,11 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.1-alpha.f2 · 2026-11-29
+
+### Fixed
+- The Avoidance projection announces itself before it comes out, with a few motes and a hum while it is still hidden. It hops out, steps aside and only then shoots, so you have time to hit it.
+
 ## 0.3.1-alpha.f1 · 2026-11-29
 
 ### Added
