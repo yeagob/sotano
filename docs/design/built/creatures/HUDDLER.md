@@ -9,6 +9,7 @@ A Huddler is a small round creature with a rim of frost, and it gathers in group
 - **Pattern:** warmth shared.
 - **Health:** 4.
 - **Answers to:** positive intentions only. A negative intention passes through it.
+- **Habitat:** the rings (tight circles, round one they warm); the ice (circles and migrations) ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 
