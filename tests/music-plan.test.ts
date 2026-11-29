@@ -95,6 +95,17 @@ describe('music planner', () => {
     expect(offsets.size).toBeGreaterThan(5);
   });
 
+  it('starts the next extract at once about a quarter of the time, with no breath between two', () => {
+    const p = planner(27);
+    let immediate = 0;
+    for (let i = 0; i < N; i++) {
+      const c = cueOf(p.plan({ kind: 'next', zone: roots, mood: 'ambient' }));
+      if (c && c.silence === 0) immediate++;
+    }
+    expect(immediate / N).toBeGreaterThan(0.25);
+    expect(immediate / N).toBeLessThan(0.3);
+  });
+
   it('keeps the chamber of silence quiet', () => {
     const p = planner();
     for (let i = 0; i < 200; i++) {
