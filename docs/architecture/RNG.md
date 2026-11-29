@@ -20,7 +20,7 @@ A run is a 32-bit **root seed**, shared as an 8-character **code** (`ABCD EFGH Â
 |---|---|---|---|
 | **Structure** | Floor plans, rock themes and noise, room templates, mirroring, moods, decor slots, rosters, the floor key, pedestal items | `rng.fork(...path)`, at run start or carve time | Never reads player state, stats or luck. Integer and RNG arithmetic only (no engine-dependent maths). |
 | **Runtime** | Room-clear rewards, enemy drops, item procs, runtime item draws (chests, effects) | Per-room forks (`â€¦'clear'`), per-item-copy forks, `rng.stream('drops' \| 'loot' \| 'ai')` | Isolated from structure; may use luck. No replay promise (the game runs on variable frame time and real-time input). |
-| **Cosmetic** | Particles, sound jitter, camera shake, cube spin, debris launch direction, spawn particles | `fx` (`src/core/fx.ts`) | Must never decide an outcome. **Only `core/fx.ts` may call `Math.random`**; `src/world` and `src/content` may not import `fx` (both checked by tests). The sandbox seeds it (`seedFx`) so a scripted scenario replays exactly; a normal run never does. |
+| **Cosmetic** | Particles, sound jitter, camera shake, cube spin, debris launch direction, spawn particles, the music's choices (segment, start point, fades, silences, whether a fight or boss plays: `src/audio/music.ts` injects `fx.random` into the music planner) | `fx` (`src/core/fx.ts`) | Must never decide an outcome. **Only `core/fx.ts` may call `Math.random`**; `src/world` and `src/content` may not import `fx` (both checked by tests). The sandbox seeds it (`seedFx`) so a scripted scenario replays exactly; a normal run never does. |
 
 ## 4. Paths (the only ones in use)
 

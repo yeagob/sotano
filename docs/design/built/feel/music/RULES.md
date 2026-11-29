@@ -1,0 +1,49 @@
+# When music plays
+
+Up: [music](README.md)
+
+The owner's rules for the music (issue #217), as built in `src/audio/music-plan.ts` and `src/audio/music.ts`. The chances of a fight and a boss, and the silences of each zone, are in the zone table (`src/content/music/zones.ts`); the timings are named constants at the top of the planner.
+
+## The run's start
+
+- A new run (the landing's play, a new run, a rebirth) starts the zone's exploring music after half a second to two and a half seconds of silence.
+- **60 % of the time it starts in the middle of the song**: a middle segment, from a random point in its first half, fading in over 3 to 6 s. The other 40 % it starts from the song's opening, from its first second, with a 0.3 s fade (the opening has its own soft start).
+- The audio cannot start before the player's first click or key (the browser's rule). The run's music waits for it and starts then.
+
+## Exploring
+
+- An extract plays to the end of its segment and fades out over its last 3 to 6 s. Then the next extract comes: a random segment of the zone's pool, never the one just heard, from a random point (a fifth of the time from the song's opening).
+- Between two extracts there is **sometimes a long silence** (20 to 75 s, with the zone's chance, 40 % by default) and otherwise a short breath (2 to 6 s).
+- Walking into a zone with another pool fades the music out and brings the new pool in, after a short silence (1 to 4 s) or, with the zone's arrival chance (30 % by default), a long one (8 to 30 s). A new place must hold for 2 s before it counts, so a doorway is not a journey. A zone with the same pool keeps the music playing.
+- The chamber of silence is silent: its chances are 1, the music fades out there and stays out.
+
+## Fights
+
+- When a room seals with projections (or a challenge room starts), the fight's music comes **80 % of the time**, at once, with a 1.5 s fade in, from near the start of a middle segment of the zone's combat pool. The other 20 % the exploring music goes on.
+- While the fight lasts, each segment hands over to the next with a 2.5 s crossfade, and 60 % of the time the next is the one that follows in the song, so the fight's music runs on.
+- When the room clears, the fight's music fades out and the exploring music comes back after a silence (10 to 35 s, 60 % of the time; otherwise 2 to 5 s).
+
+## Bosses
+
+- When a boss room seals, the boss's music comes **95 % of the time**, with a 1 s fade in; it may start from its song's opening. **The first boss of a run always has music.**
+- When the boss is overcome, its music fades out and the exploring music comes back as after a fight.
+- In the sky, a guardian's floor plays the boss's song as its exploring music.
+
+## The Sanctuary
+
+- Opening a meditation fades the music out over 1.5 s. Nothing plays while the Sanctuary is open (its own generative sound, `src/audio/meditation.ts`, is separate).
+- When the Sanctuary closes, the music comes back **unannounced**, after a pause of 20 to 90 s, from a random point of a middle segment, with a slow fade in (6 to 9 s).
+
+## Mute
+
+- The main menu's music switch fades the music bus to nothing over 1.2 s. The music goes on under it, so unmuting brings it back where it is, never from the start. A segment that would start while muted is not downloaded; the next one is asked for on unmute.
+- The music never changes the effects' volume, and the effects never change the music's.
+
+## Loading and memory
+
+- Nothing is downloaded at boot. The manifest (a few kilobytes) is read when the audio unlocks; each segment is downloaded when a cue needs it and decoded with `decodeAudioData`. At most three decoded segments stay in memory; the oldest is dropped.
+- All timing runs on the AudioContext's clock: a suspended context or a hidden tab stretches a silence and never skips or doubles one.
+
+## Randomness
+
+Every musical choice draws from the cosmetic stream (`fx`, [RNG.md](../../../../architecture/RNG.md)): the music decides no outcome, and the same seed does not give the same music.
