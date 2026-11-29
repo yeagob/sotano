@@ -11,6 +11,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 - The Cartographer keeps a secret: bring it what it asks for, and a hidden place on its floor appears on your map (#414).
 - Remember Breathing is a breath of power now: it leaves your mouth, never a hand, with a new look (a bright core, a solid body and a soft halo that bends as you turn). Its numbers and every practice that changes it are as before.
+- The page loads lighter: the cover, the social card and the book's images were compressed (about 4.5 MB of images down to 2.5 MB).
 
 - The game can start when the browser denies pointer lock, with mouse movement available inside the window.
 

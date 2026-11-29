@@ -40,7 +40,21 @@ what crawlers that do not run scripts read. The `hreflang` links tell search eng
 - The `<noscript>` text is English only on purpose: it is shown only where scripts are off,
   and the game needs scripts to run. Everything the game shows is translated (`sotano-i18n`).
 - If the cover art changes, regenerate `public/social-card.jpg` (1200 × 630, title centred) and
-  check it in a social card preview tool.
+  check it in a social card preview tool, then run the image shrink (below).
+
+## Image weight
+
+Every image in `public/` ships compressed by `node scripts/shrink-images.mjs [originals-dir]`
+(ffmpeg, no npm dependency). Its first run copies each original out of the repository, by default
+into `../Sotano-assets-original`, and never overwrites a copy already there; every run encodes from
+that copy, so it never compresses twice. WebP is re-encoded at quality 72, JPEG at ffmpeg's
+`-q:v 4`, PNG is reduced to its 256 best colours with error diffusion. A file is replaced only when
+the result is smaller, and no image changes its size in pixels, so `og:image` keeps its
+1200 × 630. Originals are never committed. After adding or recapturing an image, copy its new
+original into the originals folder first (delete the old copy there), then run the script.
+
+The audio (`public/**/*.mp3`, 156 files, 3.6 MB) is already 32 kbps mono at 24 kHz; it is not
+touched by the script.
 - Keep the description under about 160 characters, so search results do not cut it.
 - Run `npm run typecheck && npm test` before committing: the i18n tests cover the new keys.
 
