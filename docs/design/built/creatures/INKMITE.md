@@ -9,6 +9,7 @@ An Inkmite is a tiny mite, black as ink, with two glowing eyes. It stands for le
 - **Pattern:** letting things go.
 - **Health:** 2, the least of any creature.
 - **Answers to:** both polarities.
+- **Habitat:** the hollows (swarms, rings, pairs on the decks) ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

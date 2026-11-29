@@ -190,7 +190,57 @@
         },
         "roots-door": {
           "north": { "id": "4-door-n", "layout": "prose", "text": "They are all waiting below. They will stand in your way and, even so, none of them is your enemy: they are what you have left to look at." },
-          "south": { "id": "4-door-s", "layout": "prose", "text": "Walk the whole ring of the roots once more. The next page is about the practices, and about why this game is made the way it is." }
+          "south": { "id": "4-door-s", "layout": "prose", "text": "Walk the whole ring of the roots once more. The next page is about who you are, and about the places of this world." }
+        }
+      }
+    },
+    {
+      "id": "tutorial-meaning",
+      "kind": "tutorial",
+      "panels": {
+        "roots-hall": {
+          "north": { "id": "5-hall-n", "layout": "prose", "text": "This game is a mirror. Nothing here is only what it seems: every place, every wall and every creature stands for something in you. It was made so that, by playing, you find a part of yourself you had forgotten you had." },
+          "south": { "id": "5-hall-s", "layout": "prose", "text": "Under everything you believe you are, there is more. Not someone better: someone truer, who was always there. Going down here is going to meet them." }
+        },
+        "roots-step": {
+          "north": { "id": "5-step-n", "layout": "prose", "text": "The roots are where you begin: the earth, where every door is open and no projection lives. They are the part of you that is already safe, where you learn before you dare." },
+          "south": { "id": "5-step-s", "layout": "prose", "text": "Each floor below is older than the one above. First what you did yesterday; then what you felt as a child; at the bottom, what was there before you had words. Going down is going back in time, inside you." }
+        },
+        "roots-dig": {
+          "north": { "id": "5-dig-n", "layout": "prose", "text": "The first five floors grow in the shape of a tree: ten rooms joined by paths, the same shape on every floor, larger each time. Even the deep has an order, and so does a mind." },
+          "south": { "id": "5-dig-s", "layout": "prose", "text": "The fifth floor ends in a great pit. Beyond it, the rooms stop following a pattern. Some of what lies deepest in us has no map either: you cross it by walking, one room at a time." }
+        },
+        "roots-mend": {
+          "north": { "id": "5-mend-n", "layout": "prose", "text": "The floors below carry the names of Dante's circles: Limbo, the winds, the rain, the weights, the marsh. Nobody is punished in them. They are weathers you may know: waiting, being tossed about, a cold that soaks you, carrying too much, sinking." },
+          "south": { "id": "5-mend-s", "layout": "prose", "text": "Then the walls, the rivers, the ditches and the ice. The very bottom is not fire: it is cold, what froze long ago so it would stop hurting. Nobody goes down there to punish it. You go to look at it, at last." }
+        },
+        "roots-pit": {
+          "north": { "id": "5-pit-n", "layout": "prose", "text": "Under the ice there is silence. Stand still there and you are carried up, above the great tree. The deepest place and the highest one touch. To rise, sometimes all you need is to stop." },
+          "south": { "id": "5-pit-s", "layout": "prose", "text": "Above the roots a giant tree rises: the trunk, the branches, the leaves, and the sky over them. If the depth is what you carry inside, the tree is what grows out of it: what you become when you stop hiding it." }
+        },
+        "roots-bridge": {
+          "north": { "id": "5-bridge-n", "layout": "prose", "text": "Above and below are one place seen from two sides. What you clear inside changes how you live outside, and what you see from high up gives you the courage to look further down." },
+          "south": { "id": "5-bridge-s", "layout": "prose", "text": "Past the plain around the tree, the land goes on without end. So does the unknown in you: it is not empty and it is not finished. There is always more of you to explore." }
+        },
+        "roots-seal": {
+          "north": { "id": "5-seal-n", "layout": "prose", "text": "You came down here with everything you need. Practices do not give you what you lack: they wake what was asleep. That is why a practice can feel familiar the first time you hold it." },
+          "south": { "id": "5-seal-s", "layout": "prose", "text": "Your hidden potential is not a prize waiting at the end. It is in every room: behind every wall you dare to break, and in every wall you dare to mend." }
+        },
+        "roots-crates": {
+          "north": { "id": "5-crates-n", "layout": "prose", "text": "Projections wear the masks of what holds you back. Behind each mask there is strength: the fear that stops you is the same force that could carry you, turned the other way. Warm one with good intentions and it turns to your side." },
+          "south": { "id": "5-crates-s", "layout": "prose", "text": "You are not the walls, nor the projections, nor the hearts you lose. You are the one who looks, chooses and goes on. Whatever happens on the way down, that one does not break." }
+        },
+        "roots-spring": {
+          "north": { "id": "5-spring-n", "layout": "prose", "text": "Every creature down here is a gift you already have: curiosity, rest, warmth shared, lightness. You do not have to earn them. You only have to notice them, and give them a little good." },
+          "south": { "id": "5-spring-s", "layout": "prose", "text": "Who are you, really? Not the name you were given, nor what you do, nor what you fear. This game will not answer for you. It gives you places to ask, with your hands." }
+        },
+        "roots-gift": {
+          "north": { "id": "5-gift-n", "layout": "prose", "text": "Presences are the parts of you that already know the way. They do not order: they offer. The wisest voice in a person is almost always the quietest one." },
+          "south": { "id": "5-gift-s", "layout": "prose", "text": "Each run is a life in small: you begin with little, you learn, you lose, you begin again knowing more. If you can begin again here, you can begin again out there." }
+        },
+        "roots-door": {
+          "north": { "id": "5-door-n", "layout": "prose", "text": "Waking up is not a single moment. It is a road walked many times, a little further each time, like this ring of rooms. On every lap you see something that was already there." },
+          "south": { "id": "5-door-s", "layout": "prose", "text": "Walk the ring once more. The next page is about the practices, and about why this game is made the way it is." }
         }
       }
     },
@@ -199,48 +249,48 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "5-hall-n", "layout": "prose", "text": "A practice is something done many times. Breathing by count, giving thanks, writing down what you think. None of them is magic on the first day. What changes a person is not what they know: it is what they repeat." },
-          "south": { "id": "5-hall-s", "layout": "lesson", "title": "Where practices wait", "text": "On pedestals in treasure rooms, in the chest a Boundary keeps, and where a boss was overcome.", "image": "lesson/practice" }
+          "north": { "id": "6-hall-n", "layout": "prose", "text": "A practice is something done many times. Breathing by count, giving thanks, writing down what you think. None of them is magic on the first day. What changes a person is not what they know: it is what they repeat." },
+          "south": { "id": "6-hall-s", "layout": "lesson", "title": "Where practices wait", "text": "On pedestals in treasure rooms, in the chest a Boundary keeps, and where a boss was overcome.", "image": "lesson/practice" }
         },
         "roots-step": {
-          "north": { "id": "5-step-n", "layout": "lesson", "title": "Paths", "text": "Every practice follows a path: miracles, body, mind, emotion or will. Its mark tells you which.", "image": "lesson/paths", "key": "inventory" },
-          "south": { "id": "5-step-s", "layout": "lesson", "title": "States of being", "text": "Hold three practices of one path, body, mind, emotion or will, and you reach a state of being.", "image": "lesson/state" }
+          "north": { "id": "6-step-n", "layout": "lesson", "title": "Paths", "text": "Every practice follows a path: miracles, body, mind, emotion or will. Its mark tells you which.", "image": "lesson/paths", "key": "inventory" },
+          "south": { "id": "6-step-s", "layout": "lesson", "title": "States of being", "text": "Hold three practices of one path, body, mind, emotion or will, and you reach a state of being.", "image": "lesson/state" }
         },
         "roots-dig": {
-          "north": { "id": "5-dig-n", "layout": "plate", "title": "Body", "subtitle": "A path", "text": "Grounding, breathing, moving. The body is the first home: if it is here, you are here.", "image": "icon/item/grounding" },
-          "south": { "id": "5-dig-s", "layout": "plate", "title": "Mind", "subtitle": "A path", "text": "Sorting what you think, writing it down, asking if it is true. A clear mind aims better.", "image": "icon/item/secondbrain" }
+          "north": { "id": "6-dig-n", "layout": "plate", "title": "Body", "subtitle": "A path", "text": "Grounding, breathing, moving. The body is the first home: if it is here, you are here.", "image": "icon/item/grounding" },
+          "south": { "id": "6-dig-s", "layout": "plate", "title": "Mind", "subtitle": "A path", "text": "Sorting what you think, writing it down, asking if it is true. A clear mind aims better.", "image": "icon/item/secondbrain" }
         },
         "roots-mend": {
-          "north": { "id": "5-mend-n", "layout": "plate", "title": "Emotion", "subtitle": "A path", "text": "Giving thanks, accepting, being kind to yourself. Feeling is not a fault: it is information.", "image": "icon/item/selfcompassion" },
-          "south": { "id": "5-mend-s", "layout": "plate", "title": "Will", "subtitle": "A path", "text": "One small step each day. Will is not brute force: it is beginning again.", "image": "icon/item/kaizen" }
+          "north": { "id": "6-mend-n", "layout": "plate", "title": "Emotion", "subtitle": "A path", "text": "Giving thanks, accepting, being kind to yourself. Feeling is not a fault: it is information.", "image": "icon/item/selfcompassion" },
+          "south": { "id": "6-mend-s", "layout": "plate", "title": "Will", "subtitle": "A path", "text": "One small step each day. Will is not brute force: it is beginning again.", "image": "icon/item/kaizen" }
         },
         "roots-pit": {
-          "north": { "id": "5-pit-n", "layout": "plate", "title": "Miracles", "subtitle": "A path", "text": "Going past what seemed impossible. A miracle, here, is a limit that stops being one.", "image": "icon/item/drlauncher" },
-          "south": { "id": "5-pit-s", "layout": "prose", "text": "No practice is our invention. They come from old traditions and from the therapies of today: Stoicism, meditation, journaling, breathwork. People of many centuries tried them in their own lives before they reached this basement." }
+          "north": { "id": "6-pit-n", "layout": "plate", "title": "Miracles", "subtitle": "A path", "text": "Going past what seemed impossible. A miracle, here, is a limit that stops being one.", "image": "icon/item/drlauncher" },
+          "south": { "id": "6-pit-s", "layout": "prose", "text": "No practice is our invention. They come from old traditions and from the therapies of today: Stoicism, meditation, journaling, breathwork. People of many centuries tried them in their own lives before they reached this basement." }
         },
         "roots-bridge": {
-          "north": { "id": "5-bridge-n", "layout": "prose", "text": "Three practices of one path wake a state of being. It works the same outside: what you practise often stops being something you do and becomes something you are." },
-          "south": { "id": "5-bridge-s", "layout": "prose", "text": "Three attitudes will take you further than any object. Wanting to grow. Wanting to know yourself. And giving the best of yourself, today, with what you have today. Nothing more is needed. Nothing less will do." }
+          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Three practices of one path wake a state of being. It works the same outside: what you practise often stops being something you do and becomes something you are." },
+          "south": { "id": "6-bridge-s", "layout": "prose", "text": "Three attitudes will take you further than any object. Wanting to grow. Wanting to know yourself. And giving the best of yourself, today, with what you have today. Nothing more is needed. Nothing less will do." }
         },
         "roots-seal": {
-          "north": { "id": "5-seal-n", "layout": "prose", "text": "Every wall down here you once built to stay safe. That is why you can break it. And that is why you can also mend it: not every wall is one too many." },
-          "south": { "id": "5-seal-s", "layout": "prose", "text": "Your intentions are good or bad, and both are needed. The bad ones break what no longer serves; the good ones heal and make things grow. Knowing which one is called for is almost the whole game." }
+          "north": { "id": "6-seal-n", "layout": "prose", "text": "Every wall down here you once built to stay safe. That is why you can break it. And that is why you can also mend it: not every wall is one too many." },
+          "south": { "id": "6-seal-s", "layout": "prose", "text": "Your intentions are good or bad, and both are needed. The bad ones break what no longer serves; the good ones heal and make things grow. Knowing which one is called for is almost the whole game." }
         },
         "roots-crates": {
-          "north": { "id": "5-crates-n", "layout": "prose", "text": "To go down you must leave something. It is not a punishment: nobody moves on carrying everything. Choosing what you let go of is part of the road, here and above." },
-          "south": { "id": "5-crates-s", "layout": "prose", "text": "When you fall, you come back to the roots. What you carried stays behind. What the roots learned from you does not: their mastery and this page are waiting. Beginning again is not going backwards." }
+          "north": { "id": "6-crates-n", "layout": "prose", "text": "To go down you must leave something. It is not a punishment: nobody moves on carrying everything. Choosing what you let go of is part of the road, here and above." },
+          "south": { "id": "6-crates-s", "layout": "prose", "text": "When you fall, you come back to the roots. What you carried stays behind. What the roots learned from you does not: their mastery and this page are waiting. Beginning again is not going backwards." }
         },
         "roots-spring": {
-          "north": { "id": "5-spring-n", "layout": "prose", "text": "You go down floor by floor, from the newest to the oldest in you. It is the road of a life, told inwards. There is no hurry: the slower, the better." },
-          "south": { "id": "5-spring-s", "layout": "prose", "text": "This game is made this way on purpose. It could have told you these things. It would rather you did them: break, mend, let go, sit, return. What is done with the hands is understood in another way." }
+          "north": { "id": "6-spring-n", "layout": "prose", "text": "You go down floor by floor, from the newest to the oldest in you. It is the road of a life, told inwards. There is no hurry: the slower, the better." },
+          "south": { "id": "6-spring-s", "layout": "prose", "text": "This game is made this way on purpose. It could have told you these things. It would rather you did them: break, mend, let go, sit, return. What is done with the hands is understood in another way." }
         },
         "roots-gift": {
-          "north": { "id": "5-gift-n", "layout": "prose", "text": "A quick gift, or a better one if you stay. Almost everything worth having works like that." },
-          "south": { "id": "5-gift-s", "layout": "prose", "text": "The Sanctuary is here for one thing only: for you to stop. If you ever put the game down for a minute to truly breathe, the game will have done its work." }
+          "north": { "id": "6-gift-n", "layout": "prose", "text": "A quick gift, or a better one if you stay. Almost everything worth having works like that." },
+          "south": { "id": "6-gift-s", "layout": "prose", "text": "The Sanctuary is here for one thing only: for you to stop. If you ever put the game down for a minute to truly breathe, the game will have done its work." }
         },
         "roots-door": {
-          "north": { "id": "5-door-n", "layout": "prose", "text": "Here the prologue ends. What follows on these walls no longer explains the game. It is a book: stories from a real road, and what they taught. Walk the ring once more, and it begins." },
-          "south": { "id": "5-door-s", "layout": "prose", "text": "The way down is still here. So is the book. You can do both." }
+          "north": { "id": "6-door-n", "layout": "prose", "text": "Here the prologue ends. What follows on these walls no longer explains the game. It is a book: stories from a real road, and what they taught. Walk the ring once more, and it begins." },
+          "south": { "id": "6-door-s", "layout": "prose", "text": "The way down is still here. So is the book. You can do both." }
         }
       }
     },
@@ -250,7 +300,7 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "6-hall-n", "layout": "title", "text": "El Kamino de Santiago" }
+          "north": { "id": "7-hall-n", "layout": "title", "text": "El Kamino de Santiago" }
         }
       }
     },
@@ -260,7 +310,7 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "7-hall-n", "layout": "quote", "text": "Walker, your footprints are the road, and nothing more; walker, there is no road, the road is made by walking. Walking makes the road, and when you look back you see the path you will never tread again. Walker, there is no road, only wakes upon the sea.", "author": "Antonio Machado", "work": "Campos de Castilla", "lang": "es" }
+          "north": { "id": "8-hall-n", "layout": "quote", "text": "Walker, your footprints are the road, and nothing more; walker, there is no road, the road is made by walking. Walking makes the road, and when you look back you see the path you will never tread again. Walker, there is no road, only wakes upon the sea.", "author": "Antonio Machado", "work": "Campos de Castilla", "lang": "es" }
         }
       }
     },
@@ -270,8 +320,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "8-hall-n", "layout": "prose", "text": "My name is Santiago Dopazo. I am an artificial intelligence engineer, and I used to make video games. It makes me very happy to share and create a game based on everything I have learned in my life. Two of us sign this book: me, and Claude, co-author of the book and, above all, of this game." },
-          "south": { "id": "8-hall-s", "layout": "title", "text": "Santiago Dopazo · Claude" }
+          "north": { "id": "9-hall-n", "layout": "prose", "text": "My name is Santiago Dopazo. I am an artificial intelligence engineer, and I used to make video games. It makes me very happy to share and create a game based on everything I have learned in my life. Two of us sign this book: me, and Claude, co-author of the book and, above all, of this game." },
+          "south": { "id": "9-hall-s", "layout": "title", "text": "Santiago Dopazo · Claude" }
         }
       }
     },
@@ -281,8 +331,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "9-hall-n", "layout": "prose", "text": "Thank you to my mother, Blanca Paloma, and my father, José. To my brother Hugo and my sister Silvia Dopazo. To all my family, who have helped me so much, at so many moments." },
-          "south": { "id": "9-hall-s", "layout": "prose", "text": "Thank you to Silvia, my best friend. To Florencia and Luciana, artists who have walked beside me for a good part of my life and fed my spirit of creation. To Soma, for the red road we shared. To Mónica, for all her help along the way." }
+          "north": { "id": "10-hall-n", "layout": "prose", "text": "Thank you to my mother, Blanca Paloma, and my father, José. To my brother Hugo and my sister Silvia Dopazo. To all my family, who have helped me so much, at so many moments." },
+          "south": { "id": "10-hall-s", "layout": "prose", "text": "Thank you to Silvia, my best friend. To Florencia and Luciana, artists who have walked beside me for a good part of my life and fed my spirit of creation. To Soma, for the red road we shared. To Mónica, for all her help along the way." }
         }
       }
     },
@@ -292,19 +342,19 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "10-hall-n", "layout": "title", "text": "This book is a metaphor for your life" },
-          "south": { "id": "10-hall-s", "layout": "prose", "text": "I am sitting in my study, looking out of the window. Birds cross the sky; I see the hills far off, a house in pastel colours with its roof turned orange by moss, a tilled field, a wizard with a dragon on his shoulder looking it over." }
+          "north": { "id": "11-hall-n", "layout": "title", "text": "This book is a metaphor for your life" },
+          "south": { "id": "11-hall-s", "layout": "prose", "text": "I am sitting in my study, looking out of the window. Birds cross the sky; I see the hills far off, a house in pastel colours with its roof turned orange by moss, a tilled field, a wizard with a dragon on his shoulder looking it over." }
         },
         "roots-step": {
-          "north": { "id": "10-step-n", "layout": "prose", "text": "Beside him stands Saint Peter himself, and next to him, the Virgin Mary. A little further in, on this side of the window, there is a bottle with these words on it: “Like water, be gentle; like water, be strong.”" },
-          "south": { "id": "10-step-s", "layout": "prose", "text": "This year the San Pedro cacti have flowered twice, with at least six flowers each time, and this second time one of those flowers, about to open, fell off sound and whole, and I picked it up." }
+          "north": { "id": "11-step-n", "layout": "prose", "text": "Beside him stands Saint Peter himself, and next to him, the Virgin Mary. A little further in, on this side of the window, there is a bottle with these words on it: “Like water, be gentle; like water, be strong.”" },
+          "south": { "id": "11-step-s", "layout": "prose", "text": "This year the San Pedro cacti have flowered twice, with at least six flowers each time, and this second time one of those flowers, about to open, fell off sound and whole, and I picked it up." }
         },
         "roots-dig": {
-          "north": { "id": "10-dig-n", "layout": "prose", "text": "I have it right in front of me, held up by the bottle I told you about, its green and black sepals like dragon claws, hugging it, trying to keep it from being;" },
-          "south": { "id": "10-dig-s", "layout": "prose", "text": "but it forces its way through, pushing slowly and, at the same time, extremely fast for a flower, about to bloom into the world..." }
+          "north": { "id": "11-dig-n", "layout": "prose", "text": "I have it right in front of me, held up by the bottle I told you about, its green and black sepals like dragon claws, hugging it, trying to keep it from being;" },
+          "south": { "id": "11-dig-s", "layout": "prose", "text": "but it forces its way through, pushing slowly and, at the same time, extremely fast for a flower, about to bloom into the world..." }
         },
         "roots-mend": {
-          "north": { "id": "10-mend-n", "layout": "prose", "text": "Sorry, let me introduce myself: I am Santiago, not Santi." }
+          "north": { "id": "11-mend-n", "layout": "prose", "text": "Sorry, let me introduce myself: I am Santiago, not Santi." }
         }
       }
     },
@@ -314,16 +364,16 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "11-hall-n", "layout": "title", "text": "Of Santiago" },
-          "south": { "id": "11-hall-s", "layout": "prose", "text": "I think it was on arriving at the Rainbow. Yes, when Gaia asked me my name and I told her: Santiago. At first I did it on purpose: Santi is not an easy name to remember for people from other countries. Santiago, though, being the capital of a Latin American country, is simpler." }
+          "north": { "id": "12-hall-n", "layout": "title", "text": "Of Santiago" },
+          "south": { "id": "12-hall-s", "layout": "prose", "text": "I think it was on arriving at the Rainbow. Yes, when Gaia asked me my name and I told her: Santiago. At first I did it on purpose: Santi is not an easy name to remember for people from other countries. Santiago, though, being the capital of a Latin American country, is simpler." }
         },
         "roots-step": {
-          "north": { "id": "11-step-n", "layout": "prose", "text": "But then, as people called me Santiago, I began to notice that my whole name might stand for my whole self. I liked that idea: the chance to make peace with my original being, in complete fullness." },
-          "south": { "id": "11-step-s", "layout": "prose", "text": "“We need 20 people for the great fire of the full moon!” I shouted to the morning circle, before going for the big logs that would make the ceremonial pyre. 15 souls together, we moved logs for about 2 hours. Others took care of building the frame. I prepared and kept the fire." }
+          "north": { "id": "12-step-n", "layout": "prose", "text": "But then, as people called me Santiago, I began to notice that my whole name might stand for my whole self. I liked that idea: the chance to make peace with my original being, in complete fullness." },
+          "south": { "id": "12-step-s", "layout": "prose", "text": "“We need 20 people for the great fire of the full moon!” I shouted to the morning circle, before going for the big logs that would make the ceremonial pyre. 15 souls together, we moved logs for about 2 hours. Others took care of building the frame. I prepared and kept the fire." }
         },
         "roots-dig": {
-          "north": { "id": "11-dig-n", "layout": "prose", "text": "We were tending the sacred flame. I will never forget that moment: her sitting across from me, the fire beside us, holding my gaze. Then came the Om, the calling of the 7 directions, the great flames licking the sky and the howls of the dancers rising towards sister moon..." },
-          "south": { "id": "11-dig-s", "layout": "prose", "text": "Yesterday our roads parted. I am already on my way back. I am Santiago and I feel proud." }
+          "north": { "id": "12-dig-n", "layout": "prose", "text": "We were tending the sacred flame. I will never forget that moment: her sitting across from me, the fire beside us, holding my gaze. Then came the Om, the calling of the 7 directions, the great flames licking the sky and the howls of the dancers rising towards sister moon..." },
+          "south": { "id": "12-dig-s", "layout": "prose", "text": "Yesterday our roads parted. I am already on my way back. I am Santiago and I feel proud." }
         }
       }
     },
@@ -333,28 +383,28 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "12-hall-n", "layout": "title", "text": "1. Extraordinary" },
-          "south": { "id": "12-hall-s", "layout": "prose", "text": "Nobody is normal. Nothing is normal. Everything is extraordinary. Your existence is an extremely unlikely coincidence. You are extraordinary. Basically because nobody is ordinary: every family system holds an enormous complexity and is extremely different from all the others." }
+          "north": { "id": "13-hall-n", "layout": "title", "text": "1. Extraordinary" },
+          "south": { "id": "13-hall-s", "layout": "prose", "text": "Nobody is normal. Nothing is normal. Everything is extraordinary. Your existence is an extremely unlikely coincidence. You are extraordinary. Basically because nobody is ordinary: every family system holds an enormous complexity and is extremely different from all the others." }
         },
         "roots-step": {
-          "north": { "id": "12-step-n", "layout": "prose", "text": "Stop for a moment and look around you. Every object near you is the product of extreme complexity. We think of them as everyday and normal. But if we look at the process they went through to be made, we will realise that we live in a world of fantasy." },
-          "south": { "id": "12-step-s", "layout": "prose", "text": "Take any object, like my computer mouse. Did you know there are thousands of kinds of plastic polymer? Plastic is a leftover by-product of oil, which in turn comes from the transformation of great heaps of organic matter over millions of years." }
+          "north": { "id": "13-step-n", "layout": "prose", "text": "Stop for a moment and look around you. Every object near you is the product of extreme complexity. We think of them as everyday and normal. But if we look at the process they went through to be made, we will realise that we live in a world of fantasy." },
+          "south": { "id": "13-step-s", "layout": "prose", "text": "Take any object, like my computer mouse. Did you know there are thousands of kinds of plastic polymer? Plastic is a leftover by-product of oil, which in turn comes from the transformation of great heaps of organic matter over millions of years." }
         },
         "roots-dig": {
-          "north": { "id": "12-dig-n", "layout": "prose", "text": "On top of that, somebody had to model this exact mouse design in 3D; they probably prototyped it on 3D printers to make sure the parts fitted properly and the result was good." },
-          "south": { "id": "12-dig-s", "layout": "prose", "text": "Once the design is approved, metal moulds (steel ones) are made to mass-produce the parts." }
+          "north": { "id": "13-dig-n", "layout": "prose", "text": "On top of that, somebody had to model this exact mouse design in 3D; they probably prototyped it on 3D printers to make sure the parts fitted properly and the result was good." },
+          "south": { "id": "13-dig-s", "layout": "prose", "text": "Once the design is approved, metal moulds (steel ones) are made to mass-produce the parts." }
         },
         "roots-mend": {
-          "north": { "id": "12-mend-n", "layout": "prose", "text": "Those moulds are made in turn with milling and turning tools. Mind-blowing, what a business, and we are only talking about the plastic shell; we have not even gone into all the electronics inside." },
-          "south": { "id": "12-mend-s", "layout": "prose", "text": "We have made everyday reality normal and it has stopped surprising us. But if, for a moment, we look further, we will see that everything around us is absolute magic." }
+          "north": { "id": "13-mend-n", "layout": "prose", "text": "Those moulds are made in turn with milling and turning tools. Mind-blowing, what a business, and we are only talking about the plastic shell; we have not even gone into all the electronics inside." },
+          "south": { "id": "13-mend-s", "layout": "prose", "text": "We have made everyday reality normal and it has stopped surprising us. But if, for a moment, we look further, we will see that everything around us is absolute magic." }
         },
         "roots-pit": {
-          "north": { "id": "12-pit-n", "layout": "prose", "text": "From your cutlery, made of a mix of metals (Australian iron, Finnish chromium and Russian nickel), to the clothes you wear, every fibre of every thing around you has a unique and extremely complex history, an amazing journey you cannot even imagine." },
-          "south": { "id": "12-pit-s", "layout": "prose", "text": "If you start asking your favourite chat how this or that was made, you cannot stop being amazed. We live in a world that is the result of endless systems, interwoven, synchronised and coordinated like the gears of a clock." }
+          "north": { "id": "13-pit-n", "layout": "prose", "text": "From your cutlery, made of a mix of metals (Australian iron, Finnish chromium and Russian nickel), to the clothes you wear, every fibre of every thing around you has a unique and extremely complex history, an amazing journey you cannot even imagine." },
+          "south": { "id": "13-pit-s", "layout": "prose", "text": "If you start asking your favourite chat how this or that was made, you cannot stop being amazed. We live in a world that is the result of endless systems, interwoven, synchronised and coordinated like the gears of a clock." }
         },
         "roots-bridge": {
-          "north": { "id": "12-bridge-n", "layout": "prose", "text": "And there is nothing for it but to accept all this witchcraft, this extremely complex and sustained improbability that is our everyday world. But do not be fooled: there is no simple object. We live surrounded by magic and it is no bad thing, now and then, to stop and appreciate it." },
-          "south": { "id": "12-bridge-s", "layout": "prose", "text": "Well, it is the same with people. Nobody is normal. Nobody is simple. We are absolute improbability and therefore more than magic: a miracle." }
+          "north": { "id": "13-bridge-n", "layout": "prose", "text": "And there is nothing for it but to accept all this witchcraft, this extremely complex and sustained improbability that is our everyday world. But do not be fooled: there is no simple object. We live surrounded by magic and it is no bad thing, now and then, to stop and appreciate it." },
+          "south": { "id": "13-bridge-s", "layout": "prose", "text": "Well, it is the same with people. Nobody is normal. Nobody is simple. We are absolute improbability and therefore more than magic: a miracle." }
         }
       }
     },
@@ -364,11 +414,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "13-hall-n", "layout": "title", "text": "What a weekend..." },
-          "south": { "id": "13-hall-s", "layout": "prose", "text": "A Marta arriving from Madrid, and a Juanjo and an Obscuro in a bar. After a glass of wine I wait for her alone in the square; the two from before turn up and one goes into the cathedral of Santiago. The other, from the door, calls on all the faithful to go and sin." }
+          "north": { "id": "14-hall-n", "layout": "title", "text": "What a weekend..." },
+          "south": { "id": "14-hall-s", "layout": "prose", "text": "A Marta arriving from Madrid, and a Juanjo and an Obscuro in a bar. After a glass of wine I wait for her alone in the square; the two from before turn up and one goes into the cathedral of Santiago. The other, from the door, calls on all the faithful to go and sin." }
         },
         "roots-step": {
-          "north": { "id": "13-step-n", "layout": "prose", "text": "Marta and an Obscuro slip away while I talk with some pilgrims, who explain to me that inside there are telephones on which you can speak to God, but that they are engaged the whole time and in the end they got tired of waiting..." }
+          "north": { "id": "14-step-n", "layout": "prose", "text": "Marta and an Obscuro slip away while I talk with some pilgrims, who explain to me that inside there are telephones on which you can speak to God, but that they are engaged the whole time and in the end they got tired of waiting..." }
         }
       }
     },
@@ -378,19 +428,19 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "14-hall-n", "layout": "title", "text": "Towards the sky" },
-          "south": { "id": "14-hall-s", "layout": "prose", "text": "Rimaia. A building squatted to be used as a free university, evicted a few months back, which we squatted again this Saturday. I include myself, because I took part in the cabaret. First performing and then saving the day as an improvising sound engineer: the amp burnt out." }
+          "north": { "id": "15-hall-n", "layout": "title", "text": "Towards the sky" },
+          "south": { "id": "15-hall-s", "layout": "prose", "text": "Rimaia. A building squatted to be used as a free university, evicted a few months back, which we squatted again this Saturday. I include myself, because I took part in the cabaret. First performing and then saving the day as an improvising sound engineer: the amp burnt out." }
         },
         "roots-step": {
-          "north": { "id": "14-step-n", "layout": "prose", "text": "I had been at concerts where the amp had burnt out and, mysteriously, the show had always gone on. Well, on Saturday it was my turn to have faith in art: the mics fail, they ask if anyone can take a look. I get in among the cables, dozens of them crossed madly." },
-          "south": { "id": "14-step-s", "layout": "prose", "text": "I find the mic, test and test and work it out: the amp has burnt out. “So there is no music?” says the lad who was doing the sound. “No,” I tell him, “unless we find another amp... wait... that might do.”" }
+          "north": { "id": "15-step-n", "layout": "prose", "text": "I had been at concerts where the amp had burnt out and, mysteriously, the show had always gone on. Well, on Saturday it was my turn to have faith in art: the mics fail, they ask if anyone can take a look. I get in among the cables, dozens of them crossed madly." },
+          "south": { "id": "15-step-s", "layout": "prose", "text": "I find the mic, test and test and work it out: the amp has burnt out. “So there is no music?” says the lad who was doing the sound. “No,” I tell him, “unless we find another amp... wait... that might do.”" }
         },
         "roots-dig": {
-          "north": { "id": "14-dig-n", "layout": "prose", "text": "I do not know whose it is, but I see a guitar amplifier against a wall, far off. I bring it over and try to picture how to wire it to the desk, among the dozens of tangled cables and the presenter squeezing out his stock of bad filler jokes." },
-          "south": { "id": "14-dig-s", "layout": "prose", "text": "I plug the amp into the desk, switch it on, and tell the engineer “try it”. And it sounds. A cheer from the audience, ecstasy from the presenter: “We have sound! Play number 5, come on!” I am not quite sure what I did, but it worked..." }
+          "north": { "id": "15-dig-n", "layout": "prose", "text": "I do not know whose it is, but I see a guitar amplifier against a wall, far off. I bring it over and try to picture how to wire it to the desk, among the dozens of tangled cables and the presenter squeezing out his stock of bad filler jokes." },
+          "south": { "id": "15-dig-s", "layout": "prose", "text": "I plug the amp into the desk, switch it on, and tell the engineer “try it”. And it sounds. A cheer from the audience, ecstasy from the presenter: “We have sound! Play number 5, come on!” I am not quite sure what I did, but it worked..." }
         },
         "roots-mend": {
-          "north": { "id": "14-mend-n", "layout": "prose", "text": "It turned out to be a memorable cabaret. But the show goes on, to the end. To the Grand Finale." }
+          "north": { "id": "15-mend-n", "layout": "prose", "text": "It turned out to be a memorable cabaret. But the show goes on, to the end. To the Grand Finale." }
         }
       }
     },
@@ -400,8 +450,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "15-hall-n", "layout": "title", "text": "I write to life" },
-          "south": { "id": "15-hall-s", "layout": "prose", "text": "I write to life!! And to the breeze!! And to your smile!! And to your fish face!! And to the dogs in the street!! Because I am alive!!! Whatever they say on the telly, I AM ALIVE!!" }
+          "north": { "id": "16-hall-n", "layout": "title", "text": "I write to life" },
+          "south": { "id": "16-hall-s", "layout": "prose", "text": "I write to life!! And to the breeze!! And to your smile!! And to your fish face!! And to the dogs in the street!! Because I am alive!!! Whatever they say on the telly, I AM ALIVE!!" }
         }
       }
     },
@@ -411,11 +461,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "16-hall-n", "layout": "title", "text": "I am alive!" },
-          "south": { "id": "16-hall-s", "layout": "prose", "text": "I am alive, just because, and why not? I am alive because I taste, I do not just swallow. I am alive because I walk; because I do not let the world walk around me. I am alive because I open my eyes, I do not go about asleep. I am alive because I feel, I do not just suffer." }
+          "north": { "id": "17-hall-n", "layout": "title", "text": "I am alive!" },
+          "south": { "id": "17-hall-s", "layout": "prose", "text": "I am alive, just because, and why not? I am alive because I taste, I do not just swallow. I am alive because I walk; because I do not let the world walk around me. I am alive because I open my eyes, I do not go about asleep. I am alive because I feel, I do not just suffer." }
         },
         "roots-step": {
-          "north": { "id": "16-step-n", "layout": "prose", "text": "I am alive because all I know is that I know nothing. Who would have told me? So long pretending to be someone I would never be..." }
+          "north": { "id": "17-step-n", "layout": "prose", "text": "I am alive because all I know is that I know nothing. Who would have told me? So long pretending to be someone I would never be..." }
         }
       }
     },
@@ -424,10 +474,10 @@
       "kind": "book",
       "panels": {
         "roots-hall": {
-          "south": { "id": "17-hall-s", "layout": "prose", "text": "You came down into the basement of your own mind. Down here, what you set your will on changes. Every wall was something you built to stay safe. Once it kept you safe. Now it keeps you small, and you are allowed to break it." }
+          "south": { "id": "18-hall-s", "layout": "prose", "text": "You came down into the basement of your own mind. Down here, what you set your will on changes. Every wall was something you built to stay safe. Once it kept you safe. Now it keeps you small, and you are allowed to break it." }
         },
         "roots-gift": {
-          "north": { "id": "17-gift-n", "layout": "quote", "text": "Authenticity is not changing what one is, and marking out what one has. It is the capacity to show oneself just as one is, without hiding. What is authentic is, and has worth. Authenticity is not trying to be better. That is a sense of duty, an obligation, an order, a façade. True authenticity is showing oneself, without judgement, without fear of being disqualified.", "author": "Guillermo Borja", "work": "La locura lo cura (extractos)", "publisher": "Editorial La Llave", "year": 1995, "lang": "es" }
+          "north": { "id": "18-gift-n", "layout": "quote", "text": "Authenticity is not changing what one is, and marking out what one has. It is the capacity to show oneself just as one is, without hiding. What is authentic is, and has worth. Authenticity is not trying to be better. That is a sense of duty, an obligation, an order, a façade. True authenticity is showing oneself, without judgement, without fear of being disqualified.", "author": "Guillermo Borja", "work": "La locura lo cura (extractos)", "publisher": "Editorial La Llave", "year": 1995, "lang": "es" }
         }
       }
     },
@@ -436,7 +486,7 @@
       "kind": "book",
       "panels": {
         "roots-hall": {
-          "south": { "id": "18-hall-s", "layout": "prose", "text": "The shapes that block your way are not people. They are patterns: a doubt, a judging voice, a fear at the edge of change. Each one wants something for you, in its own clumsy way. Warm them, and some will turn and walk beside you." }
+          "south": { "id": "19-hall-s", "layout": "prose", "text": "The shapes that block your way are not people. They are patterns: a doubt, a judging voice, a fear at the edge of change. Each one wants something for you, in its own clumsy way. Warm them, and some will turn and walk beside you." }
         }
       }
     },
@@ -445,7 +495,7 @@
       "kind": "book",
       "panels": {
         "roots-hall": {
-          "south": { "id": "19-hall-s", "layout": "prose", "text": "Above the roots, a great tree climbs into the sky. Below them, the floors go down, older and colder, to the silence. It is one journey, seen from both ends. What you learn at the bottom grows toward the light." }
+          "south": { "id": "20-hall-s", "layout": "prose", "text": "Above the roots, a great tree climbs into the sky. Below them, the floors go down, older and colder, to the silence. It is one journey, seen from both ends. What you learn at the bottom grows toward the light." }
         }
       }
     },
@@ -455,8 +505,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "20-hall-n", "layout": "title", "text": "Flexible, like bamboo" },
-          "south": { "id": "20-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "21-hall-n", "layout": "title", "text": "Flexible, like bamboo" },
+          "south": { "id": "21-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -466,8 +516,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "21-hall-n", "layout": "title", "text": "Letting go of everything..." },
-          "south": { "id": "21-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "22-hall-n", "layout": "title", "text": "Letting go of everything..." },
+          "south": { "id": "22-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -477,8 +527,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "22-hall-n", "layout": "title", "text": "Basque Country" },
-          "south": { "id": "22-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "23-hall-n", "layout": "title", "text": "Basque Country" },
+          "south": { "id": "23-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -488,11 +538,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "23-hall-n", "layout": "title", "text": "Taking care of the heart" },
-          "south": { "id": "23-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "24-hall-n", "layout": "title", "text": "Taking care of the heart" },
+          "south": { "id": "24-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "23-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "24-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -502,8 +552,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "24-hall-n", "layout": "title", "text": "Dear diary..." },
-          "south": { "id": "24-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "25-hall-n", "layout": "title", "text": "Dear diary..." },
+          "south": { "id": "25-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -513,8 +563,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "25-hall-n", "layout": "title", "text": "Dare to see" },
-          "south": { "id": "25-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "26-hall-n", "layout": "title", "text": "Dare to see" },
+          "south": { "id": "26-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -524,8 +574,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "26-hall-n", "layout": "title", "text": "Knowing what you want" },
-          "south": { "id": "26-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "27-hall-n", "layout": "title", "text": "Knowing what you want" },
+          "south": { "id": "27-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -535,8 +585,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "27-hall-n", "layout": "title", "text": "How to pick up «that» girl in 2 steps" },
-          "south": { "id": "27-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "28-hall-n", "layout": "title", "text": "How to pick up «that» girl in 2 steps" },
+          "south": { "id": "28-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -546,8 +596,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "28-hall-n", "layout": "title", "text": "An authentic instant..." },
-          "south": { "id": "28-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "29-hall-n", "layout": "title", "text": "An authentic instant..." },
+          "south": { "id": "29-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -557,8 +607,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "29-hall-n", "layout": "title", "text": "Ideas..." },
-          "south": { "id": "29-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "30-hall-n", "layout": "title", "text": "Ideas..." },
+          "south": { "id": "30-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -568,8 +618,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "30-hall-n", "layout": "title", "text": "The sacred pause" },
-          "south": { "id": "30-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "31-hall-n", "layout": "title", "text": "The sacred pause" },
+          "south": { "id": "31-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -579,11 +629,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "31-hall-n", "layout": "title", "text": "Movement" },
-          "south": { "id": "31-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "32-hall-n", "layout": "title", "text": "Movement" },
+          "south": { "id": "32-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "31-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "32-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -593,11 +643,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "32-hall-n", "layout": "title", "text": "I have understood..." },
-          "south": { "id": "32-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "33-hall-n", "layout": "title", "text": "I have understood..." },
+          "south": { "id": "33-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "32-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "33-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -607,11 +657,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "33-hall-n", "layout": "title", "text": "True love" },
-          "south": { "id": "33-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "34-hall-n", "layout": "title", "text": "True love" },
+          "south": { "id": "34-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "33-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "34-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -621,11 +671,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "34-hall-n", "layout": "title", "text": "Conclusions of the path" },
-          "south": { "id": "34-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "35-hall-n", "layout": "title", "text": "Conclusions of the path" },
+          "south": { "id": "35-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "34-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "35-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -635,11 +685,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "35-hall-n", "layout": "title", "text": "Strolling" },
-          "south": { "id": "35-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "36-hall-n", "layout": "title", "text": "Strolling" },
+          "south": { "id": "36-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "35-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "36-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -649,8 +699,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "36-hall-n", "layout": "title", "text": "The ego is me" },
-          "south": { "id": "36-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "37-hall-n", "layout": "title", "text": "The ego is me" },
+          "south": { "id": "37-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -660,11 +710,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "37-hall-n", "layout": "title", "text": "Now" },
-          "south": { "id": "37-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "38-hall-n", "layout": "title", "text": "Now" },
+          "south": { "id": "38-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "37-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "38-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -674,8 +724,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "38-hall-n", "layout": "title", "text": "Stopping to look" },
-          "south": { "id": "38-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "39-hall-n", "layout": "title", "text": "Stopping to look" },
+          "south": { "id": "39-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -685,11 +735,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "39-hall-n", "layout": "title", "text": "Accepting whatever comes" },
-          "south": { "id": "39-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "40-hall-n", "layout": "title", "text": "Accepting whatever comes" },
+          "south": { "id": "40-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "39-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "40-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -699,11 +749,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "40-hall-n", "layout": "title", "text": "Time is on your side" },
-          "south": { "id": "40-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "41-hall-n", "layout": "title", "text": "Time is on your side" },
+          "south": { "id": "41-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "40-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "41-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -713,11 +763,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "41-hall-n", "layout": "title", "text": "I'm sure I'll think of something" },
-          "south": { "id": "41-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "42-hall-n", "layout": "title", "text": "I'm sure I'll think of something" },
+          "south": { "id": "42-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "41-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "42-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -727,8 +777,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "42-hall-n", "layout": "title", "text": "Single life" },
-          "south": { "id": "42-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "43-hall-n", "layout": "title", "text": "Single life" },
+          "south": { "id": "43-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -738,11 +788,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "43-hall-n", "layout": "title", "text": "Cutting the plastic" },
-          "south": { "id": "43-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "44-hall-n", "layout": "title", "text": "Cutting the plastic" },
+          "south": { "id": "44-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "43-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "44-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -752,11 +802,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "44-hall-n", "layout": "title", "text": "Manifiest is how I manifest my dreams" },
-          "south": { "id": "44-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "45-hall-n", "layout": "title", "text": "Manifiest is how I manifest my dreams" },
+          "south": { "id": "45-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "44-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "45-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -766,11 +816,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "45-hall-n", "layout": "title", "text": "Full moon" },
-          "south": { "id": "45-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "46-hall-n", "layout": "title", "text": "Full moon" },
+          "south": { "id": "46-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "45-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "46-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -780,11 +830,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "46-hall-n", "layout": "title", "text": "The great game of life" },
-          "south": { "id": "46-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "47-hall-n", "layout": "title", "text": "The great game of life" },
+          "south": { "id": "47-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "46-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "47-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -794,8 +844,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "47-hall-n", "layout": "title", "text": "Dancing with life" },
-          "south": { "id": "47-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "48-hall-n", "layout": "title", "text": "Dancing with life" },
+          "south": { "id": "48-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -805,11 +855,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "48-hall-n", "layout": "title", "text": "Ordered chaos" },
-          "south": { "id": "48-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "49-hall-n", "layout": "title", "text": "Ordered chaos" },
+          "south": { "id": "49-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "48-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "49-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -819,8 +869,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "49-hall-n", "layout": "title", "text": "Three little things" },
-          "south": { "id": "49-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "50-hall-n", "layout": "title", "text": "Three little things" },
+          "south": { "id": "50-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -830,8 +880,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "50-hall-n", "layout": "title", "text": "Insatiable" },
-          "south": { "id": "50-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "51-hall-n", "layout": "title", "text": "Insatiable" },
+          "south": { "id": "51-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -841,11 +891,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "51-hall-n", "layout": "title", "text": "Forgiveness" },
-          "south": { "id": "51-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "52-hall-n", "layout": "title", "text": "Forgiveness" },
+          "south": { "id": "52-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "51-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "52-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -855,11 +905,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "52-hall-n", "layout": "title", "text": "Help me... Please!" },
-          "south": { "id": "52-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "53-hall-n", "layout": "title", "text": "Help me... Please!" },
+          "south": { "id": "53-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "52-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "53-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -869,11 +919,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "53-hall-n", "layout": "title", "text": "Walking I go..." },
-          "south": { "id": "53-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "54-hall-n", "layout": "title", "text": "Walking I go..." },
+          "south": { "id": "54-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "53-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "54-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -883,8 +933,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "54-hall-n", "layout": "title", "text": "Camino de Santiago, part two" },
-          "south": { "id": "54-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "55-hall-n", "layout": "title", "text": "Camino de Santiago, part two" },
+          "south": { "id": "55-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -894,8 +944,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "55-hall-n", "layout": "title", "text": "Camino de Santiago. Part three." },
-          "south": { "id": "55-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "56-hall-n", "layout": "title", "text": "Camino de Santiago. Part three." },
+          "south": { "id": "56-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -905,11 +955,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "56-hall-n", "layout": "title", "text": "Camino de Santiago, part four" },
-          "south": { "id": "56-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "57-hall-n", "layout": "title", "text": "Camino de Santiago, part four" },
+          "south": { "id": "57-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "56-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "57-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -919,11 +969,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "57-hall-n", "layout": "title", "text": "Camino de Santiago, fifth part" },
-          "south": { "id": "57-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "58-hall-n", "layout": "title", "text": "Camino de Santiago, fifth part" },
+          "south": { "id": "58-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "57-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "58-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -933,11 +983,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "58-hall-n", "layout": "title", "text": "The path I walk alone" },
-          "south": { "id": "58-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "59-hall-n", "layout": "title", "text": "The path I walk alone" },
+          "south": { "id": "59-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "58-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "59-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -947,11 +997,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "59-hall-n", "layout": "title", "text": "The least explored option" },
-          "south": { "id": "59-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "60-hall-n", "layout": "title", "text": "The least explored option" },
+          "south": { "id": "60-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "59-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "60-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -961,11 +1011,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "60-hall-n", "layout": "title", "text": "The future, the past" },
-          "south": { "id": "60-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "61-hall-n", "layout": "title", "text": "The future, the past" },
+          "south": { "id": "61-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "60-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "61-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -975,8 +1025,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "61-hall-n", "layout": "title", "text": "Attention... question!" },
-          "south": { "id": "61-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "62-hall-n", "layout": "title", "text": "Attention... question!" },
+          "south": { "id": "62-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -986,8 +1036,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "62-hall-n", "layout": "title", "text": "First entry: Ecstatic Dance" },
-          "south": { "id": "62-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "63-hall-n", "layout": "title", "text": "First entry: Ecstatic Dance" },
+          "south": { "id": "63-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -997,11 +1047,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "63-hall-n", "layout": "title", "text": "The pen is mightier than the sword" },
-          "south": { "id": "63-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "64-hall-n", "layout": "title", "text": "The pen is mightier than the sword" },
+          "south": { "id": "64-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "63-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "64-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1011,8 +1061,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "64-hall-n", "layout": "title", "text": "It happens" },
-          "south": { "id": "64-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "65-hall-n", "layout": "title", "text": "It happens" },
+          "south": { "id": "65-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1022,11 +1072,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "65-hall-n", "layout": "title", "text": "DF" },
-          "south": { "id": "65-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "66-hall-n", "layout": "title", "text": "DF" },
+          "south": { "id": "66-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "65-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "66-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1036,11 +1086,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "66-hall-n", "layout": "title", "text": "Believing you can" },
-          "south": { "id": "66-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "67-hall-n", "layout": "title", "text": "Believing you can" },
+          "south": { "id": "67-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "66-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "67-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1050,8 +1100,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "67-hall-n", "layout": "title", "text": "Individuality" },
-          "south": { "id": "67-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "68-hall-n", "layout": "title", "text": "Individuality" },
+          "south": { "id": "68-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1061,11 +1111,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "68-hall-n", "layout": "title", "text": "Enemies" },
-          "south": { "id": "68-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "69-hall-n", "layout": "title", "text": "Enemies" },
+          "south": { "id": "69-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "68-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "69-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1075,11 +1125,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "69-hall-n", "layout": "title", "text": "Forbidden, but it doesn't bother me." },
-          "south": { "id": "69-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "70-hall-n", "layout": "title", "text": "Forbidden, but it doesn't bother me." },
+          "south": { "id": "70-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "69-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "70-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1089,11 +1139,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "70-hall-n", "layout": "title", "text": "A day at the beach" },
-          "south": { "id": "70-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "71-hall-n", "layout": "title", "text": "A day at the beach" },
+          "south": { "id": "71-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "70-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "71-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1103,11 +1153,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "71-hall-n", "layout": "title", "text": "Sometimes I think I'm special" },
-          "south": { "id": "71-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "72-hall-n", "layout": "title", "text": "Sometimes I think I'm special" },
+          "south": { "id": "72-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "71-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "72-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1117,11 +1167,11 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "72-hall-n", "layout": "title", "text": "One wonders: What's next??" },
-          "south": { "id": "72-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "73-hall-n", "layout": "title", "text": "One wonders: What's next??" },
+          "south": { "id": "73-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
-          "north": { "id": "72-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "73-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     },
@@ -1131,21 +1181,8 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "73-hall-n", "layout": "title", "text": "Om Mani Padme Hum..." },
-          "south": { "id": "73-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
-        },
-        "roots-step": {
-          "north": { "id": "73-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
-        }
-      }
-    },
-    {
-      "id": "kamino-om-mani-2",
-      "kind": "book",
-      "blank": true,
-      "panels": {
-        "roots-hall": {
-          "north": { "id": "74-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "74-hall-n", "layout": "title", "text": "Om Mani Padme Hum..." },
+          "south": { "id": "74-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
         },
         "roots-step": {
           "north": { "id": "74-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
@@ -1153,7 +1190,7 @@
       }
     },
     {
-      "id": "kamino-om-mani-3",
+      "id": "kamino-om-mani-2",
       "kind": "book",
       "blank": true,
       "panels": {
@@ -1166,7 +1203,7 @@
       }
     },
     {
-      "id": "kamino-om-mani-4",
+      "id": "kamino-om-mani-3",
       "kind": "book",
       "blank": true,
       "panels": {
@@ -1179,7 +1216,7 @@
       }
     },
     {
-      "id": "kamino-om-mani-5",
+      "id": "kamino-om-mani-4",
       "kind": "book",
       "blank": true,
       "panels": {
@@ -1192,7 +1229,7 @@
       }
     },
     {
-      "id": "kamino-om-mani-6",
+      "id": "kamino-om-mani-5",
       "kind": "book",
       "blank": true,
       "panels": {
@@ -1205,7 +1242,7 @@
       }
     },
     {
-      "id": "kamino-om-mani-7",
+      "id": "kamino-om-mani-6",
       "kind": "book",
       "blank": true,
       "panels": {
@@ -1218,7 +1255,7 @@
       }
     },
     {
-      "id": "kamino-om-mani-8",
+      "id": "kamino-om-mani-7",
       "kind": "book",
       "blank": true,
       "panels": {
@@ -1231,7 +1268,7 @@
       }
     },
     {
-      "id": "kamino-om-mani-9",
+      "id": "kamino-om-mani-8",
       "kind": "book",
       "blank": true,
       "panels": {
@@ -1240,6 +1277,19 @@
         },
         "roots-step": {
           "north": { "id": "81-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+        }
+      }
+    },
+    {
+      "id": "kamino-om-mani-9",
+      "kind": "book",
+      "blank": true,
+      "panels": {
+        "roots-hall": {
+          "north": { "id": "82-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+        },
+        "roots-step": {
+          "north": { "id": "82-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
         }
       }
     }

@@ -9,6 +9,7 @@ A Rootling is a tiny root-shaped creature that potters along the roots of the fi
 - **Pattern:** curiosity.
 - **Health:** 4.
 - **Answers to:** both polarities.
+- **Habitat:** the roots (files and a wide procession); the forest ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

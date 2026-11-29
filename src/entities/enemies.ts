@@ -83,7 +83,8 @@ export interface EnemyHost {
   allies?(): readonly string[];
   summonNear?(e: Enemy, defId: string): boolean;
   summoned?(e: Enemy): number;
-  cue(kind: string, x: number, y: number, z: number): void;
+  /** A placed sound; `who` is the being's def id, so a boss speaks its windup and strike in its own voice (audio/cues.ts). */
+  cue(kind: string, x: number, y: number, z: number, who?: string): void;
   /** A heavy impact: the screen shakes by distance to the player, the floor at the point spits chips. */
   quake(x: number, y: number, z: number, power: number): void;
   /** A stone of the room falls loose from (x, y, z) (a boss's rockfall): a loose cube. */
@@ -448,7 +449,7 @@ export class Enemies {
       others: (e, radius, ids) => this.list.filter(o => o !== e && o.alive && o.room === e.room && ids.includes(o.def)
         && Math.hypot(o.body.x - e.body.x, o.body.z - e.body.z) < radius),
       bounds: e => { const rm = host.room(e.room); return [rm.x0, rm.z0, rm.x0 + (rm.w ?? ROOM_W) - 1, rm.z0 + (rm.d ?? ROOM_D) - 1]; },
-      cue: (e, kind) => host.cue(kind, e.body.x, e.body.y, e.body.z),
+      cue: (e, kind) => host.cue(kind, e.body.x, e.body.y, e.body.z, e.def),
       prize: e => {
         let best: { x: number; y: number; z: number } | null = null, bd = 14;
         for (const p of host.pickupsIn(e.room)) { const d = Math.hypot(p.x - e.body.x, p.z - e.body.z); if (d < bd) { bd = d; best = p; } }
@@ -539,7 +540,7 @@ export class Enemies {
       const from = { x: b.x, y: b.y, z: b.z };
       moveBody(e.ghost ? NO_SOLID : host.solid, b, dt, walls);
       // an ally on the ground never goes over a ledge deeper than its step (issue #327); a hostile still can
-      if (wasGround && !e.ghost && e.flyY < 0 && this.escortHost && isAlly(e)) holdLedge(host.solid, b, from, this.climbStep(e));
+      if (wasGround && !e.ghost && e.flyY < 0 && ((this.escortHost && isAlly(e)) || e.tags.has('habitat'))) holdLedge(host.solid, b, from, this.climbStep(e));
       if (e.spec.breaks && b.onGround && !wasGround) this.crackBelow(e);
       const blockedX = Math.abs(wantX) > 0.05 && b.vx === 0, blockedZ = Math.abs(wantZ) > 0.05 && b.vz === 0;
       if (b.onGround && (blockedX || blockedZ)) {
@@ -1020,6 +1021,7 @@ export class Enemies {
     const you = this.still.has(e.id) ? this.escortHost?.player() : null;
     const t = you ?? (e.targetId >= 0 ? this.host.actor(e.targetId) : undefined);
     if (t) v.group.rotation.y = Math.atan2(t.body.x - b.x, t.body.z - b.z);
+    else if (e.face !== undefined) v.group.rotation.y = e.face;
     // materialise: grow from nothing with a wobble
     const birth = e.spawning > 0 ? Math.max(0.05, 1 - e.spawning / SPAWN_TIME) : 1;
     const pulse = 1 + e.pulse * 0.35;

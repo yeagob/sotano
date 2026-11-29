@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*">
+
+  <title>The Roots — Book editor</title>
+  <link rel="stylesheet" href="./src/editor.css">
+</head>
+<body>
+  <header id="top">
+    <div class="brand">The Roots · <b>Book editor</b></div>
+    <div class="nav">
+      <button id="prev" title="Previous page (Alt+←)">◀</button>
+      <select id="jump" title="Go to page"></select>
+      <button id="next" title="Next page (Alt+→)">▶</button>
+    </div>
+    <div class="seg" id="view-lang" title="Languages shown on the page">
+      <button data-v="en">EN</button><button data-v="es">ES</button><button data-v="both">EN + ES</button>
+    </div>
+    <label class="inline">Device
+      <select id="device"><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option><option value="touch">Touch</option></select>
+    </label>
+    <label class="inline" title="Size of the panels on the page">Zoom <input id="zoom" type="range" min="120" max="440" step="10" value="140"></label>
+    <div class="spacer"></div>
+    <button id="undo" title="Undo change (Ctrl+Alt+Z)">↶</button>
+    <button id="redo" title="Redo change (Ctrl+Alt+Y)">↷</button>
+    <button id="check-all" title="Carve every panel of the book in both languages and every device, and list what overflows">Check whole book</button>
+    <button id="problems-btn" class="pill ok" title="Validator problems">✓ valid</button>
+    <button id="settings-btn" title="Gemini key and model">⚙</button>
+    <button id="save" class="primary" title="Save both files (Ctrl+S)">Save</button>
+    <button id="publish" title="Open a pull request into develop with the saved book, and merge it">Publish ⇪</button>
+  </header>
+
+  <div id="banner" hidden></div>
+
+  <main>
+    <aside id="pages">
+      <input id="search" type="search" placeholder="Search text, id or page…">
+      <ol id="page-list"></ol>
+      <div class="page-ops">
+        <button id="page-add" title="Add a tutorial or a book page before or after this one">+ Page</button>
+        <button id="page-dup" title="Duplicate this page after it">Duplicate</button>
+        <button id="page-up" title="Move this page up">↑</button>
+        <button id="page-down" title="Move this page down">↓</button>
+        <button id="page-del" class="danger" title="Delete this page">Delete</button>
+      </div>
+    </aside>
+
+    <section id="page">
+      <div id="page-head"></div>
+      <div id="grid"></div>
+    </section>
+
+    <aside id="inspector"></aside>
+  </main>
+
+  <dialog id="dialog"></dialog>
+  <div id="toasts"></div>
+
+  <script type="module" src="./src/editor.ts"></script>
+</body>
+</html>

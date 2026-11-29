@@ -1,5 +1,5 @@
 // Weapons that replace the intention, Isaac-style (docs/architecture/WEAPONS.md): the blade of
-// Cut Ties with Toxic Relationships, the charged beam of Remember Breathing, and the great cut of both together. They only act
+// Cut Ties with Toxic Relationships, the charged breath of Remember Breathing, and the great cut of both together. They only act
 // through the host (the game), so every block and actor they touch goes through the shared
 // damage pipeline and its events. No randomness: particles go through the host (core/fx).
 
@@ -21,8 +21,6 @@ export interface WeaponHost {
   casting(): boolean;
   /** The shot a beam is cast with: emits `fire` (intentFromStats) and returns its spec; null if a hook cancelled it. */
   shot(): IntentSpec | null;
-  /** The hand the next cast leaves from (+1 right, -1 left); always +1 without Bilateral Stimulation. Optional. */
-  castHand?(): number;
   /** Emits `strike`; null if a hook cancelled it. `intent` is the shot the stroke carries (its tags, volley and shape). */
   strike(weapon: WeaponId, damage: number, mining: number, reach: number, intent?: IntentSpec): { damage: number; mining: number; reach: number; tags: Set<string> } | null;
   /** The nearest solid block within `range` of the point (its centre), or null. */
@@ -164,7 +162,8 @@ export class Blade implements Weapon {
 class Charge {
   k = 0;
   private full = false;
-  constructor(private host: WeaponHost, private slower = 1) {}
+  /** `glow` shows the charge (0 → 1): the hands by default; the breath gathers it at the mouth instead. */
+  constructor(private host: WeaponHost, private slower = 1, private glow: (k: number) => void = k => host.chargeHands(k)) {}
 
   /** A cancelled strike gives the charge back. */
   refund() { this.k = 1; this.full = true; }
@@ -174,35 +173,35 @@ class Charge {
     if (!busy && this.host.casting()) {
       this.k = Math.min(1, this.k + dt / (chargeTime(this.host.stats()) * this.slower));
       if (this.k >= 1 && !this.full) { this.full = true; this.host.sound('charged'); }
-      this.host.chargeHands(this.k);
+      this.glow(this.k);
       return false;
     }
     const release = this.k >= 1;
     this.k = 0; this.full = false;
-    this.host.chargeHands(0);
+    this.glow(0);
     return release;
   }
 }
 
-// ───────────────────────── Remember Breathing: the beam ─────────────────────────
+// ───────────────────────── Remember Breathing: the breath ─────────────────────────
 
 const BEAM_TIME = 1;
 const BEAM_TICK = 0.1;
 const BEAM_TICKS = Math.round(BEAM_TIME / BEAM_TICK);
 const BEAM_REACH = 24;
-/** Most rays of one hand's cast: a fan of beams, each three strands when it has a formation. */
+/** Most rays of one cast: a fan of beams, each three strands when it has a formation. */
 export const BEAM_MAX_RAYS = 24;
 /** Homing: a projection within this many blocks of a ray, inside a cone of BEAM_CONE; a block within BEAM_BLOCK_RANGE. */
 const BEAM_PROJECTION_RANGE = 8;
 const BEAM_CONE = (25 * Math.PI) / 180;
 const BEAM_BLOCK_RANGE = 6;
-/** A beam leaves a hand a little below the eye, BEAM_HAND_SIDE blocks to its side (the left hand is mirrored). */
-const BEAM_HAND_SIDE = 0.18;
-const BEAM_HAND_DROP = 0.12;
+/** The breath leaves the mouth: the middle of the body, BEAM_MOUTH_DROP below the eye. Never a hand. */
+export const BEAM_MOUTH_DROP = 0.12;
 export const BEAM_WIDTH = 0.09;
-/** Strands (Rule of Three, Spiral Growth) are thinner than the beam; the halo is wider than the core. */
+/** Strands (Rule of Three, Spiral Growth) are thinner than the beam; the halo is wider than the body, the core narrower. */
 const STRAND_WIDTH = 0.6;
 export const HALO_WIDTH = 1.9;
+export const CORE_WIDTH = 0.42;
 /** A ray hits a projection whose body lies within its half-width plus this many blocks. */
 const BEAM_PAD = 0.35;
 /** A spiral strand (Spiral Growth alone) circles its beam at this radius, one turn per block. */
@@ -211,30 +210,53 @@ export const BEAM_HELIX_EASE = 3;
 const BEAM_STEP = 0.5;
 const BEAM_AIM_EVERY = 0.15;
 const BEAM_BEND = (2 * Math.PI) / 180;
-const BEAM_PIECES = 384;
 const BEAM_SPEED = 16;
+
+/** The breath's look (the visual layer only; the ticks never read it). Rings along each drawn tube, sides of each ring. */
+const BREATH_RINGS = 40;
+const BREATH_SIDES = 8;
+/** The breath leaves the mouth thin and opens to its full width over this many blocks: long enough in first person that
+ *  the part nearest the eye stays a thread and does not fill the screen. */
+const BREATH_FLARE = 3;
+const BREATH_THIN = 0.12;
+/** The drawn tube trails the aim: point i follows at 60 / (1 + i × BREATH_LAG) per second, so the far end lags and the breath bends as you turn. */
+const BREATH_FOLLOW = 60;
+const BREATH_LAG = 0.22;
+/** A shimmer of the tube's middle, in blocks; positional only, so it never flashes. */
+const BREATH_SHIMMER = 0.012;
+/** Swell at release and fade at the end, in seconds: the width eases, the brightness never flashes. */
+const BREATH_IN = 0.08;
+const BREATH_OUT = 0.3;
+/** The light gathered at the mouth: drawn this far ahead of it, at most this wide, breathing at 2 Hz when full (under the 3 Hz rule). */
+const ORB_AHEAD = 0.32;
+const ORB_SIZE = 0.07;
+const ORB_FULL_HZ = 2;
+const IMPACT_SIZE = 0.7;
+const BREATH_SLOTS = BEAM_MAX_RAYS + Math.ceil(BEAM_MAX_RAYS / 3);
 
 /** One cast ray: where it starts, where it points (before homing), and the share of the shot it carries. */
 export interface BeamRay { origin: THREE.Vector3; dir: THREE.Vector3; share: number }
-/** What a beam takes from its shot at release (frozen): the fan, the strands, the homing and the hands. */
+/** What a beam takes from its shot at release (frozen): the fan, the strands and the homing. */
 export interface BeamShape {
   readonly volley: number;
   readonly formation?: Formation;
   readonly homing: number;
   readonly homingTarget: 'block' | 'projection';
-  readonly twin: boolean;
   readonly speed?: number;
 }
 
+/** The mouth: the middle of the body, a little below the eye. Every ray of the breath starts here (strands on their orbits round it). */
+export function beamMouth(eye: THREE.Vector3): THREE.Vector3 {
+  return eye.clone().addScaledVector(UP, -BEAM_MOUTH_DROP);
+}
+
 /**
- * The rays of one hand's cast `elapsed` seconds after release. The hand at `side` (±1) starts a little below and to
- * its side of the eye and aims at `end`, where the eye's own ray ends (both hands meet at the crosshair). Fan: beam
- * k > 0 turns around up by ±ceil(k/2) × VOLLEY_SPREAD at VOLLEY_SHARE. Formation: each beam becomes three strands on
- * their orbits (age = elapsed). Pure: the same inputs give the same rays.
+ * The rays of one cast `elapsed` seconds after release. They leave the mouth (beamMouth) and aim at `end`, where the
+ * eye's own ray ends (the crosshair). Fan: beam k > 0 turns around up by ±ceil(k/2) × VOLLEY_SPREAD at VOLLEY_SHARE.
+ * Formation: each beam becomes three strands on their orbits (age = elapsed). Pure: the same inputs give the same rays.
  */
-export function beamRays(shape: BeamShape, eye: THREE.Vector3, forward: THREE.Vector3, end: THREE.Vector3, elapsed: number, side: number): BeamRay[] {
-  const right = new THREE.Vector3().crossVectors(forward, UP).normalize();
-  const origin = eye.clone().addScaledVector(right, BEAM_HAND_SIDE * side).addScaledVector(UP, -BEAM_HAND_DROP);
+export function beamRays(shape: BeamShape, eye: THREE.Vector3, _forward: THREE.Vector3, end: THREE.Vector3, elapsed: number): BeamRay[] {
+  const origin = beamMouth(eye);
   const aim = end.clone().sub(origin).normalize();
   const f = shape.formation, per = f ? 3 : 1;
   const beams = Math.min(Math.max(1, Math.round(shape.volley)), Math.floor(BEAM_MAX_RAYS / per));
@@ -307,8 +329,11 @@ function pathDistance(q: THREE.Vector3, points: THREE.Vector3[]): { dist: number
   return { dist, piece };
 }
 
-interface Seg { points: THREE.Vector3[]; strand: boolean; helix: { phase: number; spin: number } | null }
-interface Slot { core: THREE.Mesh; halo: THREE.Mesh; coreHelix: THREE.BufferGeometry; haloHelix: THREE.BufferGeometry }
+interface Seg { points: THREE.Vector3[]; strand: boolean; hit: boolean; helix: { phase: number; spin: number } | null }
+interface HelixSlot { core: THREE.Mesh; halo: THREE.Mesh; coreHelix: THREE.BufferGeometry; haloHelix: THREE.BufferGeometry }
+type BreathLayer = 'halo' | 'body' | 'core';
+/** One drawn tube of the breath: three layers on one path (halo, body, core), the points it shows (they trail the aim) and its impact glow. */
+interface BreathSlot { layers: [BreathLayer, THREE.Mesh][]; shown: THREE.Vector3[] | null; impact: THREE.Sprite }
 
 export function helixRadiusAt(z: number): number {
   const k = Math.min(1, Math.max(0, z / BEAM_HELIX_EASE));
@@ -335,7 +360,87 @@ function sharedView(src: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
-const BEAM_SLOTS = BEAM_MAX_RAYS * 2;
+const smoothstep = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** How wide the breath is `s` blocks from the mouth, as a share of its full width: thin at the lips, open after BREATH_FLARE. */
+export function breathTaper(s: number): number {
+  return BREATH_THIN + (1 - BREATH_THIN) * smoothstep(0, BREATH_FLARE, s);
+}
+
+/** `n` points evenly spaced along a smooth curve through `points` (a straight pair stays straight). */
+export function breathCurve(points: THREE.Vector3[], n: number): THREE.Vector3[] {
+  if (points.length < 3) {
+    const a = points[0], b = points[points.length - 1];
+    return Array.from({ length: n }, (_, i) => a.clone().lerp(b, i / (n - 1)));
+  }
+  return new THREE.CatmullRomCurve3(points, false, 'centripetal').getSpacedPoints(n - 1);
+}
+
+/** An open tube of BREATH_RINGS rings, its positions written every frame (writeTube). */
+function tubeGeometry(): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  const ring = BREATH_SIDES + 1;
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BREATH_RINGS * ring * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  const index: number[] = [];
+  for (let i = 0; i + 1 < BREATH_RINGS; i++) for (let j = 0; j < BREATH_SIDES; j++) {
+    const a = i * ring + j, b = a + ring;
+    index.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  g.setIndex(index);
+  return g;
+}
+
+/** Writes a tube of radius `radius(i)` round the points (one ring per point), with frames carried along the curve so it never twists. */
+function writeTube(g: THREE.BufferGeometry, pts: THREE.Vector3[], radius: (i: number) => number) {
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  const t = new THREE.Vector3(), n = new THREE.Vector3(), b = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], c = pts[Math.min(pts.length - 1, i + 1)];
+    t.copy(c).sub(a);
+    if (t.lengthSq() < 1e-12) t.set(0, 0, 1);
+    t.normalize();
+    if (i === 0) {
+      n.copy(Math.abs(t.y) < 0.9 ? UP : new THREE.Vector3(1, 0, 0)).cross(t).normalize();
+    } else {
+      n.addScaledVector(t, -n.dot(t));
+      if (n.lengthSq() < 1e-12) n.copy(Math.abs(t.y) < 0.9 ? UP : new THREE.Vector3(1, 0, 0)).cross(t);
+      n.normalize();
+    }
+    b.crossVectors(t, n);
+    const r = radius(i);
+    for (let j = 0; j <= BREATH_SIDES; j++) {
+      const a2 = (j / BREATH_SIDES) * Math.PI * 2;
+      v.copy(pts[i]).addScaledVector(n, Math.cos(a2) * r).addScaledVector(b, Math.sin(a2) * r);
+      pos.setXYZ(i * (BREATH_SIDES + 1) + j, v.x, v.y, v.z);
+    }
+  }
+  pos.needsUpdate = true;
+  g.computeBoundingSphere();
+}
+
+/** A soft round glow as a texture of its own (no canvas, so it builds headless too): white in the middle, gone at the edge. */
+function glowTexture(): THREE.DataTexture {
+  const size = 32, data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const d = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2);
+    const a = Math.max(0, 1 - d);
+    const i = (y * size + x) * 4;
+    data[i] = data[i + 1] = data[i + 2] = 255;
+    data[i + 3] = Math.round(255 * a * a);
+  }
+  const tex = new THREE.DataTexture(data, size, size);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function glowSprite(tex: THREE.Texture, color: number): THREE.Sprite {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  s.visible = false;
+  s.frustumCulled = false;
+  return s;
+}
+
+const HELIX_SLOTS = BEAM_MAX_RAYS;
 
 export class Beam implements Weapon {
   readonly id = 'beam' as const;
@@ -343,44 +448,75 @@ export class Beam implements Weapon {
   private firing = 0;
   private tick = 0;
   private ticksLeft = 0;
-  /** The hand that casts the first tick (+1 right, -1 left). */
-  private hand = 1;
   private spec = { damage: 0, mining: 0, reach: BEAM_REACH };
-  private shape: BeamShape = { volley: 1, homing: 0, homingTarget: 'block', twin: false };
-  /** What each hand's last tick cast: index 0 the right hand (or the only hand), 1 the left. */
-  private segs: Seg[][] = [[], []];
-  private slots: Slot[] = [];
-  private cylinder: THREE.CylinderGeometry;
+  private shape: BeamShape = { volley: 1, homing: 0, homingTarget: 'block' };
+  /** What the last tick cast, all from the mouth. */
+  private segs: Seg[] = [];
+  private helixSlots: HelixSlot[] = [];
+  private breathSlots: BreathSlot[] = [];
   private helixSrc: THREE.TubeGeometry[];
-  private coreMat: THREE.MeshBasicMaterial;
-  private haloMat: THREE.MeshBasicMaterial;
+  private mats: Record<BreathLayer, THREE.MeshBasicMaterial>;
+  private helixMats: { core: THREE.MeshBasicMaterial; halo: THREE.MeshBasicMaterial };
+  private glow: THREE.DataTexture;
+  /** The light that gathers at the mouth while you charge and pours out while the breath runs. */
+  private orb: THREE.Sprite;
+  private chargeK = 0;
+  private clock = 0;
   private tmp = new THREE.Vector3();
 
   constructor(private scene: THREE.Scene, private host: WeaponHost) {
-    this.charge = new Charge(host);
-    this.cylinder = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
-    this.coreMat = glowMaterial(pal('light.core'), 0.95);
-    this.haloMat = glowMaterial(pal('path.will.glow'), 0.35);
+    this.charge = new Charge(host, 1, k => { this.chargeK = k; });
+    // the halo is additive and wide, the body a solid colour that reads on any wall, the core the light itself (the Brimstone's three layers)
+    this.mats = {
+      halo: glowMaterial(pal('path.will.glow'), 0.35),
+      body: new THREE.MeshBasicMaterial({ color: pal('path.will.base'), transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+      core: glowMaterial(pal('light.core'), 0.95),
+    };
+    this.helixMats = { core: glowMaterial(pal('light.core'), 0.95), halo: glowMaterial(pal('path.will.glow'), 0.35) };
     const strandR = BEAM_WIDTH * STRAND_WIDTH;
     this.helixSrc = [helixGeometry(strandR), helixGeometry(strandR * HALO_WIDTH)];
-    for (let i = 0; i < BEAM_SLOTS; i++) this.slot(i);
+    this.glow = glowTexture();
+    this.orb = glowSprite(this.glow, pal('light.hot'));
+    scene.add(this.orb);
   }
 
-  private slot(n: number): Slot | null {
-    if (n < this.slots.length) return this.slots[n];
-    if (n >= BEAM_PIECES) return null;
-    const core = new THREE.Mesh(this.cylinder, this.coreMat), halo = new THREE.Mesh(this.cylinder, this.haloMat);
+  private helixSlot(n: number): HelixSlot | null {
+    if (n < this.helixSlots.length) return this.helixSlots[n];
+    if (n >= HELIX_SLOTS) return null;
+    const coreHelix = sharedView(this.helixSrc[0]), haloHelix = sharedView(this.helixSrc[1]);
+    const core = new THREE.Mesh(coreHelix, this.helixMats.core), halo = new THREE.Mesh(haloHelix, this.helixMats.halo);
     core.frustumCulled = halo.frustumCulled = false;
     core.visible = halo.visible = false;
     this.scene.add(core, halo);
-    const s = { core, halo, coreHelix: sharedView(this.helixSrc[0]), haloHelix: sharedView(this.helixSrc[1]) };
-    this.slots.push(s);
+    const s = { core, halo, coreHelix, haloHelix };
+    this.helixSlots.push(s);
+    return s;
+  }
+
+  private breathSlot(n: number): BreathSlot | null {
+    if (n < this.breathSlots.length) return this.breathSlots[n];
+    if (n >= BREATH_SLOTS) return null;
+    const order: Record<BreathLayer, number> = { halo: 1, body: 2, core: 3 };
+    const layers = (['halo', 'body', 'core'] as const).map(l => {
+      const m = new THREE.Mesh(tubeGeometry(), this.mats[l]);
+      m.frustumCulled = false;
+      m.visible = false;
+      m.renderOrder = order[l];
+      m.userData.breath = l;
+      this.scene.add(m);
+      return [l, m] as [BreathLayer, THREE.Mesh];
+    });
+    const impact = glowSprite(this.glow, pal('light.hot'));
+    this.scene.add(impact);
+    const s: BreathSlot = { layers, shown: null, impact };
+    this.breathSlots.push(s);
     return s;
   }
 
   update(dt: number) {
+    this.clock += dt;
     if (this.charge.update(dt, this.firing > 0)) this.release();
-    if (this.firing <= 0) return;
+    if (this.firing <= 0) { this.drawOrb(); return; }
     this.firing -= dt;
     this.tick -= dt;
     // a fixed accumulator: exactly BEAM_TICKS ticks per beam, whatever the frame rate
@@ -391,47 +527,42 @@ export class Beam implements Weapon {
       this.doTick(i);
     }
     if (this.ticksLeft <= 0 && this.firing < 0) this.firing = 0;
-    if (this.firing <= 0) this.hideAll(); else this.draw();
+    if (this.firing <= 0) this.hideAll(); else this.draw(dt);
+    this.drawOrb();
   }
 
-  /** The shot becomes a beam: `fire` first (a cancelled shot gives the charge back), then `strike`. */
+  /** The shot becomes a breath: `fire` first (a cancelled shot gives the charge back), then `strike`. */
   private release() {
     const shot = this.host.shot();
     if (!shot) { this.charge.refund(); return; }
-    const s = this.host.stats();
     const ev = this.host.strike('beam', shot.damage, shot.mining * 2, BEAM_REACH, shot);
     if (!ev) { this.charge.refund(); return; }
     this.spec = { damage: ev.damage, mining: ev.mining, reach: ev.reach };
-    this.shape = Object.freeze({
-      volley: shot.volley, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, twin: s.twinCast >= 1,
-      speed: shot.speed,
-    });
-    this.hand = this.host.castHand?.() ?? 1;
+    this.shape = Object.freeze({ volley: shot.volley, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, speed: shot.speed });
     this.firing = BEAM_TIME;
     this.tick = 0;
     this.ticksLeft = BEAM_TICKS;
-    this.segs = [[], []];
-    this.host.swingHands();
+    this.segs = [];
+    for (const s of this.breathSlots) s.shown = null;
     this.host.sound('beam');
   }
 
   private doTick(i: number) {
     const eye = this.host.eye(), f = this.host.forward();
     const elapsed = i * BEAM_TICK;
-    const side = this.shape.twin ? (i % 2 ? -this.hand : this.hand) : 1;
     const solid = (x: number, y: number, z: number) => this.host.solid(x, y, z);
     const crosshair = raycastVoxels(solid, eye.x, eye.y, eye.z, f.x, f.y, f.z, BEAM_REACH);
     const aim = eye.clone().addScaledVector(f, crosshair ? crosshair.t : BEAM_REACH);
     const targets = this.host.targets();
-    const rays = beamRays(this.shape, eye, f, aim, elapsed, side);
+    const rays = beamRays(this.shape, eye, f, aim, elapsed);
     const trace = (origin: THREE.Vector3, dir: THREE.Vector3) => beamPath(
       origin, dir, this.spec.reach, this.shape.homing, this.shape.speed ?? BEAM_SPEED, solid, (p, d) => this.aimAt(p, d, targets),
     );
-    const paths: THREE.Vector3[][] = [];
+    const paths: BeamPath[] = [];
     for (const ray of rays) {
       const path = trace(ray.origin, ray.dir);
       const pts = path.points, hit = path.hit;
-      paths.push(pts);
+      paths.push(path);
       if (hit) {
         if (this.host.breakable(hit.x, hit.y, hit.z)) this.host.burn(hit.x, hit.y, hit.z, this.spec.mining * ray.share, 'beam');
         else this.host.answer(hit.x, hit.y, hit.z);
@@ -450,21 +581,20 @@ export class Beam implements Weapon {
     const formation = this.shape.formation;
     const spiral = !!formation && formation.spiral && !formation.triad;
     for (let r = 0; r < rays.length; r++) {
-      if (!spiral) { segs.push({ points: paths[r], strand: !!formation, helix: null }); continue; }
+      if (!spiral) { segs.push({ points: paths[r].points, strand: !!formation, hit: !!paths[r].hit, helix: null }); continue; }
       if (r % 3) continue;
       const off = new THREE.Vector3();
       orbitOffset(strandOrbit(formation, BEAM_TIME, 0), rays[r].dir, elapsed, off);
-      const core = trace(rays[r].origin.clone().sub(off), rays[r].dir).points;
-      segs.push({ points: core, strand: false, helix: null });
+      const core = trace(rays[r].origin.clone().sub(off), rays[r].dir);
+      segs.push({ points: core.points, strand: false, hit: !!core.hit, helix: null });
       for (let j = 0; j < 3; j++) {
-        if (core.length > 2) { segs.push({ points: paths[r + j], strand: true, helix: null }); continue; }
+        if (core.points.length > 2) { segs.push({ points: paths[r + j].points, strand: true, hit: !!paths[r + j].hit, helix: null }); continue; }
         const o = strandOrbit(formation, BEAM_TIME, j);
-        segs.push({ points: core, strand: true, helix: { phase: o.phase, spin: o.spin } });
+        segs.push({ points: core.points, strand: true, hit: false, helix: { phase: o.phase, spin: o.spin } });
       }
     }
-    const hand = side > 0 ? 0 : 1;
-    this.segs[hand] = segs;
-    const tip = paths.length ? paths[0][paths[0].length - 1] : null;
+    this.segs = segs;
+    const tip = paths.length ? paths[0].points[paths[0].points.length - 1] : null;
     if (tip) this.host.particles(tip.x, tip.y, tip.z, pal('light.hot'), 5, 3, 0.08);
     this.host.shake(0.06);
   }
@@ -484,41 +614,79 @@ export class Beam implements Weapon {
     return b ? new THREE.Vector3(b.x, b.y, b.z) : null;
   }
 
-  /** Draws the rays of both hands at constant brightness: only the width breathes. */
-  private draw() {
+  /** The swell at release and the fade at the end, as a share of the width (the brightness stays constant). */
+  private envelope(): number {
     const t = BEAM_TIME - this.firing;
-    const w = BEAM_WIDTH + Math.sin(t * 9) * 0.015;
-    let n = 0;
-    for (const list of this.segs) for (const seg of list) {
-      const width = seg.strand ? w * STRAND_WIDTH : w;
-      if (seg.helix) {
-        const slot = this.slot(n);
-        if (slot) { this.placeHelix(slot, seg, t); n++; }
-        continue;
-      }
-      for (let k = 0; k + 1 < seg.points.length; k++) {
-        const slot = this.slot(n);
-        if (!slot) break;
-        if (this.placePiece(slot, seg.points[k], seg.points[k + 1], width)) n++;
-      }
-    }
-    for (; n < this.slots.length; n++) this.hide(this.slots[n]);
+    return Math.min(1, t / BREATH_IN) * Math.min(1, Math.max(0, this.firing) / BREATH_OUT);
   }
 
-  private placePiece(slot: Slot, from: THREE.Vector3, to: THREE.Vector3, width: number): boolean {
-    const len = from.distanceTo(to);
-    if (len < 1e-6) return false;
-    for (const [m, k] of [[slot.core, 1], [slot.halo, HALO_WIDTH]] as const) {
-      m.geometry = this.cylinder;
-      m.position.copy(from);
-      m.lookAt(to);
-      m.scale.set(width * k, width * k, len);
+  /** Draws the breath at constant brightness: only the width breathes, swells and fades. */
+  private draw(dt: number) {
+    const t = BEAM_TIME - this.firing;
+    const w = (BEAM_WIDTH + Math.sin(t * 9) * 0.015) * Math.max(0.05, this.envelope());
+    let nb = 0, nh = 0;
+    for (const seg of this.segs) {
+      const width = seg.strand ? w * STRAND_WIDTH : w;
+      if (seg.helix) {
+        const slot = this.helixSlot(nh);
+        if (slot) { this.placeHelix(slot, seg, t); nh++; }
+        continue;
+      }
+      const slot = this.breathSlot(nb);
+      if (!slot) continue;
+      if (this.placeBreath(slot, seg, width, dt)) nb++;
+    }
+    for (; nb < this.breathSlots.length; nb++) this.hideBreath(this.breathSlots[nb]);
+    for (; nh < this.helixSlots.length; nh++) this.hideHelix(this.helixSlots[nh]);
+  }
+
+  /** One tube of the breath along `seg`: the shown points trail the path (the far end lags), shimmer a little, and the tube opens from the mouth. */
+  private placeBreath(slot: BreathSlot, seg: Seg, width: number, dt: number): boolean {
+    const from = seg.points[0], to = seg.points[seg.points.length - 1];
+    if (from.distanceTo(to) < 1e-6) { this.hideBreath(slot); return false; }
+    const want = breathCurve(seg.points, BREATH_RINGS);
+    if (!slot.shown) slot.shown = want.map(p => p.clone());
+    const shown = slot.shown;
+    for (let i = 0; i < BREATH_RINGS; i++) {
+      if (i === 0) { shown[0].copy(want[0]); continue; }
+      shown[i].lerp(want[i], 1 - Math.exp(-dt * (BREATH_FOLLOW / (1 + i * BREATH_LAG))));
+    }
+    const drawn = shown.map((p, i) => {
+      if (i === 0 || i === BREATH_RINGS - 1) return p.clone();
+      const c = this.clock;
+      return p.clone().add(this.tmp.set(Math.sin(c * 17 + i), Math.cos(c * 19 + i * 1.3), Math.sin(c * 13 + i * 0.7)).multiplyScalar(BREATH_SHIMMER));
+    });
+    const along: number[] = [0];
+    for (let i = 1; i < drawn.length; i++) along.push(along[i - 1] + drawn[i].distanceTo(drawn[i - 1]));
+    const scale: Record<BreathLayer, number> = { halo: HALO_WIDTH, body: 1, core: CORE_WIDTH };
+    for (const [layer, m] of slot.layers) {
+      writeTube(m.geometry, drawn, i => width * scale[layer] * breathTaper(along[i]));
       m.visible = true;
+      m.userData.start = drawn[0].clone();
+      m.userData.dir = drawn[1].clone().sub(drawn[0]).normalize();
+      m.userData.width = width * scale[layer];
+      m.userData.end = drawn[drawn.length - 1].clone();
+    }
+    slot.impact.visible = seg.hit && !seg.strand;
+    if (slot.impact.visible) {
+      slot.impact.position.copy(drawn[drawn.length - 1]);
+      slot.impact.scale.setScalar(IMPACT_SIZE * (width / BEAM_WIDTH));
     }
     return true;
   }
 
-  private placeHelix(slot: Slot, seg: Seg, elapsed: number) {
+  /** The light at the mouth: it gathers while you charge (breathing at 2 Hz once full) and pours out with the breath. */
+  private drawOrb() {
+    const k = this.firing > 0 ? this.envelope() : this.chargeK;
+    if (k <= 0) { this.orb.visible = false; return; }
+    const eye = this.host.eye(), f = this.host.forward();
+    this.orb.position.copy(beamMouth(eye)).addScaledVector(f, ORB_AHEAD);
+    const full = this.firing <= 0 && k >= 1 ? 1 + 0.12 * Math.sin(this.clock * Math.PI * 2 * ORB_FULL_HZ) : 1;
+    this.orb.scale.setScalar(ORB_SIZE * (0.3 + 0.7 * k) * full);
+    this.orb.visible = true;
+  }
+
+  private placeHelix(slot: HelixSlot, seg: Seg, elapsed: number) {
     const from = seg.points[0], to = seg.points[seg.points.length - 1];
     const len = from.distanceTo(to);
     const ahead = len > 1e-6 ? this.tmp.copy(to) : this.tmp.copy(from).add(UP);
@@ -536,24 +704,39 @@ export class Beam implements Weapon {
     }
   }
 
-  private hide(slot: Slot) { slot.core.visible = slot.halo.visible = false; }
+  private hideBreath(slot: BreathSlot) {
+    for (const [, m] of slot.layers) m.visible = false;
+    slot.impact.visible = false;
+    slot.shown = null;
+  }
+
+  private hideHelix(slot: HelixSlot) { slot.core.visible = slot.halo.visible = false; }
 
   private hideAll() {
-    for (const s of this.slots) this.hide(s);
+    for (const s of this.breathSlots) this.hideBreath(s);
+    for (const s of this.helixSlots) this.hideHelix(s);
   }
 
   dispose() {
-    this.host.chargeHands(0);
-    for (const s of this.slots) {
+    for (const s of this.helixSlots) {
       this.scene.remove(s.core, s.halo);
       s.coreHelix.dispose();
       s.haloHelix.dispose();
     }
+    for (const s of this.breathSlots) {
+      for (const [, m] of s.layers) { this.scene.remove(m); m.geometry.dispose(); }
+      this.scene.remove(s.impact);
+      s.impact.material.dispose();
+    }
+    this.scene.remove(this.orb);
+    this.orb.material.dispose();
+    this.glow.dispose();
     for (const g of this.helixSrc) g.dispose();
-    this.cylinder.dispose();
-    this.coreMat.dispose();
-    this.haloMat.dispose();
-    this.slots = [];
+    for (const m of Object.values(this.mats)) m.dispose();
+    this.helixMats.core.dispose();
+    this.helixMats.halo.dispose();
+    this.helixSlots = [];
+    this.breathSlots = [];
   }
 }
 

@@ -1,0 +1,39 @@
+# Realms: one world in memory
+
+Up: [architecture](README.md) · the skill: [sotano-realms](../../.claude/skills/sotano-realms/SKILL.md)
+
+A realm is a world the player is in. Three exist: the dungeon (the floors, the surface and the tree), the sky above the crown ([SKY.md](SKY.md)), and the dimension behind the secret room ([DIMENSION](../design/built/levels/DIMENSION.md)). `RealmKind` (`src/sky/types.ts`) names them.
+
+## The loader
+
+`RealmLoader` (`src/realms/loader.ts`) holds the one live realm. `enter(build)` shows the spinner, releases the live realm, awaits the build of the next and hides the spinner. A realm is a `LiveRealm`: its kind and a `release()` that lets go of everything it made to show itself (geometry, textures, sound, DOM). The run's state (voxels, pickups, actors, inventory) is data and stays.
+
+| Realm | Build | Release |
+|---|---|---|
+| Dungeon or sky | `restoreRealm` (`src/realms/release.ts`): `ChunkRenderer.remeshAll()` and the root shown; the realm gate (sky) or the spinner (dimension) waits until `chunks.busy` is false | `releaseRealm`: `ChunkRenderer.releaseMeshes()` (every chunk mesh destroyed, replies on their way dropped, the renderer held until `remeshAll`), then every geometry, material and texture under the realm's root disposed, which frees the GPU (three.js uploads them again when the realm is drawn) |
+| Dimension | `DimensionRealm.open`: a full-screen frame with `dimension.html`, resolved when the page says `ready` (20 s limit, then the player is brought back) | the frame is removed: its page ends with its renderer, geometries, textures, sound and DOM |
+
+## The spinner
+
+`#loading` in `index.html` is the only loading screen: a turning ring with no words (a hidden `app.loading` for screen readers). It covers the first start (`src/main.ts` hides it once the game runs) and every realm build (`pageSpinner()`, `src/realms/spinner.ts`). Only a failure to start writes text there (`app.failed`, class `failed`). The dimension's page has the same ring.
+
+## The dimension's link
+
+The dimension is a page of its own (a second Vite entry, `dimension.html`, built with the game). It talks to the game only through `src/dimension/bridge.ts`: `ready`, `complete` (its post-it of marks is complete; said when it completes and on every visit after) and `leave` (the player flew into its return portal). The game takes messages only from its own frame and its own origin.
+
+While the dimension is open or loading, `Game.frame` returns at once (`realmFrame`): nothing simulates or draws, the input is released and the game's sound is held (`suspendAudio`). On `leave` the frame goes, the chunks mesh again behind the spinner, the sound comes back, the player stands two blocks before the frame, and a complete post-it gives Remember Breathing once per run (`Game.give('kiai')`; the practice is in no pool, `pools: { secret: 1 }`).
+
+## Checks
+
+- `tests/realm-roundtrip.test.ts`: ten round trips dungeon → dimension → dungeon grow no geometry, texture, frame, listener or sound context; the release comes before the build; a dimension that never starts is removed and reported; only its own frame speaks for it.
+- In the browser (dev server, 2026-11-28): three round trips with `S.game`, counts after each return equal: chunk meshes 656, renderer geometries 28, textures 8, DOM nodes 254, frames 0 (the first return also added the practice card and the breath, once). Inside the dimension the run's chunk meshes were 0. Each return took about 1.5 s.
+
+## The sky passage
+
+`passRealm` swaps the systems (`swapRealm`), then releases the set it left (`Game.releaseSet`) and restores the set it entered if it had been released (`Game.restoreSet`, a set is known by its chunk renderer). `leaveSky` restores the dungeon before it disposes the sky. So in the sky the dungeon holds no chunk mesh and none of its models' GPU resources, and the other way round; the gate keeps its fade until the entered realm is meshed. What stays is data: the voxels, the pickups and projections, the sky's deities and their state, so a won deity stays won.
+
+In the browser (2026-11-29): three round trips dungeon → sky → dungeon: in the sky the dungeon had 0 chunk meshes; back in the dungeon the sky had 0; from the second trip on, renderer geometries were 28 in the sky and 18 in the dungeon, textures 6, after every trip. `tests/realm-roundtrip.test.ts` runs ten such trips headless.
+
+## Open
+
+- **Models as data.** Pickups and projections are released as GPU resources, not rebuilt from data: their objects stay in the scene graph, hidden, and are uploaded again when their realm is drawn.

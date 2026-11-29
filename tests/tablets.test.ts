@@ -129,9 +129,9 @@ describe('quotes', () => {
     expect(showsTranslationNote('es', { lang: 'en' })).toBe(true);
   });
 
-  it('page 7’s epigraph (Machado, in Spanish) is noted in English and not in Spanish', () => {
-    const en = panelAt(loadBook('en'), 7, 'roots-hall', 'north') as QuotePanel;
-    const es = panelAt(loadBook('es'), 7, 'roots-hall', 'north') as QuotePanel;
+  it('page 8’s epigraph (Machado, in Spanish) is noted in English and not in Spanish', () => {
+    const en = panelAt(loadBook('en'), 8, 'roots-hall', 'north') as QuotePanel;
+    const es = panelAt(loadBook('es'), 8, 'roots-hall', 'north') as QuotePanel;
     expect(en.layout).toBe('quote');
     expect(en.year).toBeUndefined();
     expect(showsTranslationNote('en', en)).toBe(true);
@@ -139,11 +139,11 @@ describe('quotes', () => {
     expect(authorLine(en.author)).toBe('— Antonio Machado');
   });
 
-  it('the Borja quote on page 17 is noted in English and not in Spanish', () => {
+  it('the Borja quote on page 18 is noted in English and not in Spanish', () => {
     // The quote is stored under roots-gift in the JSON. With BOOK_SLOT_MAP,
     // roots-step maps to roots-gift, so panelAt reads the quote at roots-step.
-    const en = panelAt(loadBook('en'), 17, 'roots-step', 'north') as QuotePanel;
-    const es = panelAt(loadBook('es'), 17, 'roots-step', 'north') as QuotePanel;
+    const en = panelAt(loadBook('en'), 18, 'roots-step', 'north') as QuotePanel;
+    const es = panelAt(loadBook('es'), 18, 'roots-step', 'north') as QuotePanel;
     expect(en.layout).toBe('quote');
     expect(showsTranslationNote('en', en)).toBe(true);
     expect(showsTranslationNote('es', es)).toBe(false);
@@ -224,8 +224,8 @@ describe('images', () => {
     const book = loadBook('en');
     expect(panelImageIds(panelAt(book, 1, 'roots-hall', 'north'))).toEqual(['lesson/blocks']);
     expect(panelImageIds(panelAt(book, 1, 'roots-hall', 'south'))).toEqual(['bestiary/doubt']);
-    expect(panelImageIds(panelAt(book, 7, 'roots-hall', 'south'))).toEqual([]);
-    expect(panelImageIds(panelAt(book, 7, 'roots-gift', 'north'))).toEqual([]);
+    expect(panelImageIds(panelAt(book, 8, 'roots-hall', 'south'))).toEqual([]);
+    expect(panelImageIds(panelAt(book, 8, 'roots-gift', 'north'))).toEqual([]);
   });
 
   it('a page preloads every image its 22 slots show, page 1’s where it leaves a slot out', () => {
@@ -237,7 +237,7 @@ describe('images', () => {
         for (const id of panelImageIds(panelAt(book, page, room, side))) expect(ids).toContain(id);
       }
     }
-    expect(PanelImages.pageIds(book, 17)).toContain('lesson/blocks'); // the old book-1 keeps page 1's lessons where it leaves a slot out
+    expect(PanelImages.pageIds(book, 18)).toContain('lesson/blocks'); // the old book-1 keeps page 1's lessons where it leaves a slot out
   });
 
   it('icons are always ready and an unknown id never blocks a panel', () => {

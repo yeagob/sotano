@@ -236,7 +236,7 @@ export function carveSandbox(w: VoxelWorld, rr: RunRandom, s: Scenario): Sandbox
     pedestals: pedestals.map(([x, y, z]) => ({ room: id, x, y, z, item: s.pedestal ?? null, boss: false, chest: false })),
     keys: keys.map(([x, y, z]) => ({ room: id, x, y, z })),
     bombs: [], hearts: [], practices: [], altar: null,
-    space: Int16Array.from(grid),
+    space: Int16Array.from(grid), secret: null,
   };
   return { floor, room, template: t, origin, pedestals, keys };
 }

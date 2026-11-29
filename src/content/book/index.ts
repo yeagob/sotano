@@ -161,7 +161,8 @@ export function bookRefs(): BookRefs {
 
 type Layout = FileLayout;
 
-const LAYOUTS: Record<Layout, { required: readonly string[]; optional: readonly string[] }> = {
+/** The fields each layout requires and allows (BOOK-DATA §2). Exported for the book editor (tools/book-editor). */
+export const LAYOUTS: Record<Layout, { required: readonly string[]; optional: readonly string[] }> = {
   lesson: { required: ['id', 'title', 'text', 'image'], optional: ['key'] },
   plate: { required: ['id', 'title', 'subtitle', 'text', 'image'], optional: ['note'] },
   prose: { required: ['id', 'text'], optional: [] },
@@ -179,8 +180,8 @@ export const IMAGE_CAPTION_BUDGET = 60;
 /** The book's title on its title page, drawn large on the slab (PROLOGUE script: one field, 40 characters). */
 export const TITLE_BUDGET = 40;
 
-/** Characters per text field, counted with each placeholder at its longest label. */
-const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
+/** Characters per text field, counted with each placeholder at its longest label. Exported for the book editor. */
+export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
   lesson: { title: 22, text: 120 },
   plate: { title: 22, subtitle: 30, text: 110, note: 30 },
   prose: { text: 320 },
@@ -255,6 +256,14 @@ function measured(refs: BookRefs, lang: Lang, text: string): number | undefined 
     return label;
   });
   return complete ? length(filled) : undefined;
+}
+
+/**
+ * A text's length as the validator counts it, each `{placeholder}` at its longest label in `lang`, or undefined when a
+ * placeholder has no label. The book editor shows it as the field's counter.
+ */
+export function measuredLength(lang: Lang, text: string, refs: BookRefs = bookRefs()): number | undefined {
+  return measured(refs, lang, text);
 }
 
 function checkText(where: string, field: string, text: string, problems: string[]) {

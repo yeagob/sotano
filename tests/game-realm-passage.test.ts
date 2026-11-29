@@ -44,7 +44,7 @@ function worldSet(kind: 'dungeon' | 'sky') {
     kind,
     root: new THREE.Group(),
     world: { name: kind, get: () => AIR, solid: () => false, elemAt: () => 0, setElem() {} },
-    chunks: { dispose() {} },
+    chunks: { dispose() {}, releaseMeshes() {}, remeshAll() {} },
     elements: { name: kind, wakeAround() {} },
     debris: { name: kind, max: 0, isAlive: () => false },
     pickups: { name: kind, add: vi.fn(), dispose() {} },

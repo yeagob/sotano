@@ -2,33 +2,201 @@
 
 Up: [built feel](README.md)
 
-Every sound in the game is synthesised with WebAudio, with no audio files and no music track. The sounds are made in code, so there is nothing to license and nothing to download. Code: `src/audio/sfx.ts`.
+Every sound effect in the game is synthesised with WebAudio, with no audio files: nothing to license and nothing to download. This document covers the effects; music has its own bus and its own record, not this one. Code: `src/audio/sfx.ts` plays the sounds, `src/audio/cues.ts` holds their design as data (families, reaches, voices, motifs, the mute rule and the voice budget), and `src/audio/sky/` holds the sky creatures' own voices.
 
 ## What is built
 
-- **58 named cues**: 42 one-shot sounds for the game's events, and 16 spatial sounds that have a place in the room. The brief's estimate was "about 60"; this is the count in the code.
-- **No music.** There is no music track. Every sound is one of the cues below.
+- **74 named one-shot cues** in eleven families, and **20 placed (spatial) sounds** that have a place in the room. Sound pass 2 (issue #217) reviewed every earlier cue (the earlier count of 58 left several out) and added the boss defeat, the floor entry, the menu sounds, the stat ticks and the synergy (one-shot), and a boss's strike, the motifs and the creatures' calls (placed).
+- **A voice for every being that fights or lives near you**: each of the 14 bosses has its own windup, strike and defeat; each of the 40 projections has a motif; each of the 13 friendly creatures has an idle call.
+- **One mute switch for the effects.** The effects can be muted and unmuted (the music has its own switch). There are no volume sliders: the owner decided that mute and unmute are the only sound options.
 
-## The one-shot sounds
+## Families
 
-They follow the event they mark, and each family has its own voice:
+Each family keeps one recognisable voice, so the ear learns what kind of thing happened before it knows which.
 
-- **Intentions and blocks.** A shot, a hit, a break, a pickup, a kick, a placement, a denied action, a mend, and a head-break knock.
-- **Doors and keys.** A door, an unlock, a key, and a descent, which is a low tone and a rumble.
-- **Practices.** A pickup fanfare, a charge that is full (a clear bell), the cut of Cut Ties with Toxic Relationships (a quick airy swish), the beam of Remember Breathing (a warm, held roar), and the great cut of One Clear Cut (a deep, long sweep).
-- **Hearts.** Each kind of heart has its own pickup sound, and an extra heart that is spent has a loss sound; the black heart's aura has a soft, low hiss that swells in from silence on each pulse that touches a projection, at most once a second ([BLACK.md](../player/hearts/BLACK.md)).
-- **Feedback.** Hurt, heal, a bomb pickup, a fuse, a spawn, a dissolve, a seal, the clearing of a room, a rumble, the polarity tick, a projection turning to your side (warm and rising), an ally turning back (cold and falling), a judgement, a death, the reveal of a boss's practice, steam, catching fire, a splash, a gulp for breath, creaking, a spit, and the soft breath of a restart.
+- **Intentions.** The shot (a soft falling sine with a breath of air on its onset), the polarity tick, a missile's rising hiss, the love explosion's chord.
+- **Blocks.** A hit, a break, a kick, a placement, a mend and a head-break knock: short noise bursts over a low body, lower and duller for harder blocks.
+- **Doors.** A door (a heavy swing that ends on the latch), an unlock, a key, the seal and the slam.
+- **Practices.** The pickup fanfare, a full charge (a clear bell), Cut Ties (an airy swish), Remember Breathing (a warm, held roar), One Clear Cut (a deep sweep), Irimi's dash, Lucid Dream's swell and its last tick, Kairos's heartbeat, start, mark and release, the reveal of a boss's practice, and a synergy clicking into place (a bright pair with air over it).
+- **Hearts.** Each kind of heart has its own pickup sound, and an extra heart that is spent has a loss sound; the black heart's aura has a soft, low hiss that swells in from silence on each pulse that touches a projection, at most once a second ([BLACK.md](../player/hearts/BLACK.md)). Healing is a rising pair.
+- **Feedback.** Hurt, a bomb pickup, a fuse (a sputtering hiss), a spawn, a dissolve, the clearing of a room, a projection turning to your side (warm and rising), an ally turning back (cold and falling), a judgement, a death, a spit, the achievement chime (three gentle notes with a high shimmer over the last), and the stat ticks that follow a practice's fanfare: one rising tick for each stat that went up and one falling tick for each that went down, at most four.
+- **World.** Steam, catching fire, a splash, a gulp for breath, creaking, the rumble, the worm's tremor (loud on purpose, the owner's rule), the celestial bells, a step down, and the **floor entry**: entering a new floor plays a falling rush, a low drop and a struck chord one semitone lower for each floor, major in the first floors, minor from floor 5 and diminished from floor 9, so the deeper circles sound darker.
+- **Telegraphs.** The spatial cues of projections and bosses (below).
+- **Bosses, motifs and creatures.** The beings' own voices (below).
+- **Menus.** A move between tabs, a confirmation, a step back and a toggle (choosing a language), a denied action, a selection, the restart's soft breath and the field of view tick.
+- **The guided breath.** A soft bell that swells in and fades: heard when a kind's first friend joins and no meditation has been heard yet; its in-breath, out-breath and ending forms are kept for a guided breath.
 
-## The spatial sounds
+## Placed sounds
 
-Sounds that must be found start with a transient (a click or a crack), so the ear can locate the onset. The listener is the camera.
+Sounds that must be found start with a transient (a click or a crack), so the ear can locate the onset. The listener is the camera. Each placed sound has a **reach**, how far it carries (the inverse distance model: full level within the reference distance, then falling by the rolloff, held from the maximum distance on):
+
+| Reach | Reference distance | Rolloff | Maximum distance | For |
+|---|---|---|---|---|
+| Near | 1.5 | 1.4 | 18 | Small sounds found close: a bolt, a leap, a hiding, a chirp, motifs and creatures |
+| Room | 3 | 1.1 | 30 | Telegraphs heard across a room: omens, a breach, a line, a ring, a field, a pull, a sweep, a phase, a windup, a falter |
+| Heavy | 5 | 0.9 | 40 | Heavy sounds heard across an arena: a slam, a quake, a boss's strike |
+
+Before the pass every placed sound had one reach (2, 1 and 24).
 
 - **Omens.** An omen opens with a short click, then a hum that rises from the floor, falls from the ceiling, or sits in a wall.
 - **Breach.** A projection breaks out of its room: a crack and a square tone at the place of the breach.
-- **Door slam.** A door slams shut at its own place in the room.
-- **Projection and boss cues.** Twelve kinds: a line, a ring, a field, a pull, a sweep, a bolt, a leap, a hiding, a chirp, a phase, a boss's windup (a rising growl before an attack), and a quake (a deep thud under a crack of stone). The bestiary designs how these sounds are used in a fight (its spatial sound section, [BESTIARY](README.md)).
-- **Swell.** A low, unpositioned swell before a later wave: more are coming.
+- **Door slam.** A door slams shut at its own place in the room: a low thud, a growl and the knock of the wood.
+- **Projection and boss cues.** Thirteen kinds: a line, a ring, a field, a pull, a sweep, a bolt, a leap, a hiding, a chirp, a phase, a windup (a rising growl before an attack), a quake (a deep thud under a crack of stone) and a falter. The bestiary designs how these sounds are used in a fight (its spatial sound section, [BESTIARY](README.md)).
+- **Swell.** A low, unplaced swell before a later wave: more are coming.
+
+## Bosses
+
+Each boss speaks in its own voice: a root note, a timbre, the band of its grit (a noise layer) and the interval of a second voice, chosen for what it is. Resistance leans on a fifth, Inertia's two near tones beat slowly, the Insatiable gulps a hollow minor third, the Overwhelm piles a tritone, the Hoard clinks a fourth over a metal hiss, the Downpour falls a fourth under rain, the Threshold Guardian is a bare octave of stone, the Verdict strikes a hard fifth like a gavel, the Grudge grinds a minor second, the Old Rule sounds an old organ's fifth, the Furnace roars a rough third, the Impostor wavers on a borrowed unison, the Many Faces sing a chorus third, and the Shadow is your own voice an octave under.
+
+- **Windup.** When a boss stops to wind up an attack, its root and its interval rise under a swell of its grit, at its place (room reach).
+- **Strike.** When the attack lands, a crack of its grit and its interval falling onto the root (heavy reach). Only a boss has a strike sound: a projection's act already has its own cue.
+- **Defeat.** When a boss is overcome, its voice sinks away under a long breath of its grit and the room's release chord rises out of it, heard over the whole arena. It replaces the plain room clear for a boss.
+
+## Motifs
+
+Each projection has a **motif**: a short signature of one to four notes on one timbre, under 0.6 seconds, heard at its place while it is near (within 9 blocks). The shape says the pattern: Doubt wavers, the Critic falls a sharp fourth, Panic races, Autopilot alternates like a machine, Craving reaches up, Gloom descends in minor, the Alarm is a siren, Perfectionism plays an exact arpeggio, Paralysis holds one stuck note, Procrastination is slow and its Laters shorter each time, What If asks in whole tones. No two projections share a motif. A boss's motif is its voice two octaves up. At most one motif plays every 1.6 seconds over all the hostile projections in reach, the nearest first, and each one at most once every 7 seconds, so a full room never turns into a choir.
+
+## Creatures
+
+Each friendly creature has a soft idle call at its place, the same shape as a motif and quieter: the Chirper's high triplet, the Bubbler's fifth, the Star-mite's bright pair, the Wonder's open chord. At most one creature calls every 3 seconds within 8 blocks, each at most once every 12 seconds.
+
+## The mute switch
+
+- The effects bus sits after the master and the slow's low-pass, and every game effect ends there: the one-shot cues, the placed sounds, the beings' voices, the echo, and the sky creatures' voices (the Spiked Entity and the Sun have their own level that the silence does not lower; they reach the speakers through this bus, so the mute still silences them).
+- The effects bus follows the switch through an exponential ease (about a quarter of a second to silence), so muting never clicks. While it is muted and faded out, no new voice is built.
+- **The meditation app is not on this bus**, by decision: the Sanctuary is a guided practice, so its breath, bells and generative sound stay audible when the effects are muted. Its sound has its own path to the speakers. The same path also plays the ascent's blocks and a friend's chime; see the open questions.
+
+## Randomness
+
+Every pitch variation (about ±8 % on a repeated sound, ±3 % on a chime) and every noise slice's starting point comes from the presentation stream (`core/fx.ts`), which never decides an outcome and which the sandbox seeds to replay a scenario. The sound never reads the run's seeded streams.
+
+## Voice budget
+
+- One event plays one **voice**: at most five oscillators and two noise sources, all sharing one placement.
+- Every noise voice plays a slice of one shared three-second noise buffer from a random point: no buffer is built per sound.
+- Sequences (a fanfare, a chime) are scheduled on the audio clock, not on timers.
+- At most four block sounds (hit, break or mend) per simulation step; at most one motif every 1.6 seconds and one creature call every 3 seconds.
+- Nothing is created per frame except by those schedulers.
+
+## The audit (sound pass 2)
+
+Each cue was rendered offline by a stand-in for WebAudio and measured before the master's level, at its reference distance for a placed sound: its peak and its RMS (over the time it sounds), in decibels below full scale. The pass raised the cues that were too quiet for what they mark (the door, the judgement, the fuse, the catching fire, the creak, a line, a pull, a hiding, the windup, the black heart's aura, a hit) and lowered the ones that were loud for how often they play (the kick, the rumble). The worm's tremor stays the loudest sound by the owner's rule. Every tone now starts with a 4 ms ramp and every noise with at least 2 ms (no click on the first sample), the heavy sounds use a low-pass instead of a band-pass for more body, and steam a high-pass for more air. The stat ticks' RMS counts the half second they wait for the fanfare. "new" marks a sound the pass added; for bosses, motifs and creatures one example of each is listed.
+
+| Cue | Family | Reach (ref / rolloff / max) | Peak dB before | RMS dB before | Peak dB now | RMS dB now |
+|---|---|---|---|---|---|---|
+| sfx.shoot | intention | unplaced | -12.3 | -25.4 | -12.2 | -25.0 |
+| sfx.hit | block | unplaced | -18.8 | -34.8 | -17.9 | -33.7 |
+| sfx.break | block | unplaced | -7.5 | -25.2 | -9.7 | -26.7 |
+| sfx.pickup | feedback | unplaced | -18.4 | -27.9 | -19.8 | -29.2 |
+| sfx.kick | block | unplaced | -6.0 | -21.5 | -9.5 | -24.0 |
+| sfx.place | block | unplaced | -13.6 | -28.2 | -12.1 | -28.9 |
+| sfx.denied | ui | unplaced | -18.4 | -28.2 | -20.0 | -30.0 |
+| sfx.select | ui | unplaced | -20.9 | -34.4 | -20.6 | -33.7 |
+| sfx.mend | block | unplaced | -20.2 | -32.6 | -18.7 | -30.8 |
+| sfx.headbutt | block | unplaced | -14.5 | -29.3 | -17.1 | -31.4 |
+| sfx2.boom | feedback | unplaced | -4.2 | -18.4 | -3.0 | -19.1 |
+| sfx2.door | door | unplaced | -24.4 | -38.9 | -18.6 | -33.0 |
+| sfx2.unlock | door | unplaced | -20.0 | -29.9 | -20.0 | -29.3 |
+| sfx2.key | door | unplaced | -17.0 | -31.3 | -17.4 | -30.8 |
+| sfx2.item | practice | unplaced | -15.7 | -28.7 | -16.5 | -28.7 |
+| sfx2.descend | world | unplaced | -11.6 | -25.4 | -13.3 | -26.2 |
+| sfx2.swish | practice | unplaced | -11.8 | -29.3 | -13.2 | -29.7 |
+| sfx2.charged | practice | unplaced | -18.9 | -32.4 | -18.8 | -32.5 |
+| sfx2.beam | practice | unplaced | -13.2 | -29.2 | -15.0 | -29.4 |
+| sfx2.greatcut | practice | unplaced | -5.3 | -22.5 | -6.1 | -23.1 |
+| sfx3.bell | breath | unplaced | -23.1 | -36.1 | -22.6 | -36.1 |
+| sfx3.hurt | feedback | unplaced | -5.8 | -22.0 | -6.4 | -22.8 |
+| sfx3.heal | heart | unplaced | -16.4 | -29.0 | -16.2 | -28.3 |
+| sfx3.bombPickup | feedback | unplaced | -18.4 | -27.7 | -19.5 | -28.8 |
+| sfx3.phaseStart | practice | unplaced | -17.8 | -30.2 | -18.0 | -30.2 |
+| sfx3.phaseTick | practice | unplaced | -22.8 | -36.1 | -21.5 | -34.5 |
+| sfx3.fuse | feedback | unplaced | -26.4 | -42.1 | -16.5 | -36.6 |
+| sfx3.spawn | feedback | unplaced | -14.4 | -28.0 | -15.1 | -28.1 |
+| sfx3.dissolve | feedback | unplaced | -15.3 | -31.7 | -15.0 | -31.5 |
+| sfx3.seal | door | unplaced | -20.4 | -35.2 | -19.8 | -35.8 |
+| sfx3.clear | feedback | unplaced | -16.6 | -30.0 | -17.0 | -29.7 |
+| sfx3.rumble | world | unplaced | -5.6 | -19.8 | -8.0 | -21.6 |
+| sfx3.tremor | world | unplaced | -1.1 | -14.7 | -1.0 | -14.8 |
+| sfx3.polarity | intention | unplaced | -17.7 | -31.7 | -17.3 | -31.3 |
+| sfx3.dash | practice | unplaced | -13.5 | -30.9 | -14.5 | -30.6 |
+| sfx3.launch | intention | unplaced | -13.2 | -31.0 | -11.7 | -31.5 |
+| sfx3.loveBoom | intention | unplaced | -14.3 | -27.4 | -13.1 | -27.3 |
+| sfx3.converted | feedback | unplaced | -17.2 | -29.6 | -17.0 | -28.7 |
+| sfx3.achievement | feedback | unplaced | -19.4 | -32.0 | -17.4 | -31.4 |
+| sfx3.celestialBells | world | unplaced | -22.2 | -36.4 | -22.2 | -36.4 |
+| sfx3.relapsed | feedback | unplaced | -16.5 | -30.8 | -16.1 | -30.6 |
+| sfx3.judge | feedback | unplaced | -24.9 | -38.3 | -19.2 | -34.6 |
+| sfx3.death | feedback | unplaced | -14.0 | -25.4 | -13.6 | -25.2 |
+| sfx3.reveal | practice | unplaced | -15.8 | -27.6 | -16.0 | -27.5 |
+| sfx3.hiss | world | unplaced | -15.5 | -32.9 | -15.5 | -32.1 |
+| sfx3.catch | world | unplaced | -20.5 | -36.5 | -18.2 | -33.6 |
+| sfx3.splash | world | unplaced | -10.8 | -29.6 | -11.8 | -31.1 |
+| sfx3.gulp | world | unplaced | -14.4 | -27.2 | -14.3 | -27.0 |
+| sfx3.creak | world | unplaced | -24.4 | -39.2 | -21.2 | -35.2 |
+| sfx3.spit | feedback | unplaced | -14.5 | -28.8 | -14.3 | -28.4 |
+| sfx3.restart | ui | unplaced | -16.0 | -29.9 | -17.2 | -29.9 |
+| sfx3.fov | ui | unplaced | -22.7 | -36.1 | -21.5 | -34.6 |
+| sfxHeart.blue | heart | unplaced | -17.2 | -30.0 | -17.1 | -28.6 |
+| sfxHeart.black | heart | unplaced | -17.3 | -30.0 | -17.5 | -29.8 |
+| sfxHeart.blackAura | heart | unplaced | -30.4 | -45.1 | -26.5 | -42.1 |
+| sfxHeart.stone | heart | unplaced | -12.7 | -30.7 | -14.8 | -30.8 |
+| sfxHeart.stoneHit | heart | unplaced | -15.7 | -30.8 | -16.9 | -30.7 |
+| sfxHeart.blood | heart | unplaced | -11.1 | -25.4 | -12.1 | -25.8 |
+| sfxHeart.bloodEnd | heart | unplaced | -20.1 | -32.6 | -18.7 | -31.1 |
+| sfxHeart.star | heart | unplaced | -17.0 | -29.7 | -18.1 | -30.3 |
+| sfxHeart.starEnd | heart | unplaced | -21.7 | -34.4 | -20.9 | -33.4 |
+| sfxHeart.berserk | heart | unplaced | -10.5 | -27.0 | -12.9 | -28.2 |
+| sfxHeart.layerLost | heart | unplaced | -11.0 | -30.4 | -13.5 | -31.3 |
+| sfxHeart.berserkEnd | heart | unplaced | -16.4 | -33.4 | -17.3 | -33.8 |
+| sfxHeart.reflect | heart | unplaced | -17.7 | -31.0 | -17.7 | -31.5 |
+| sfxKairos.beat | practice | unplaced | -14.3 | -27.9 | -13.2 | -27.2 |
+| sfxKairos.start | practice | unplaced | -17.1 | -30.0 | -17.0 | -29.9 |
+| sfxKairos.mark | practice | unplaced | -19.0 | -32.9 | -18.8 | -32.5 |
+| sfxKairos.release | practice | unplaced | -10.7 | -26.8 | -11.2 | -27.6 |
+| sfxStat.synergy | practice | unplaced | new | new | -17.5 | -35.9 |
+| spatial.omen-floor | telegraph | room (3 / 1.1 / 30) | -12.5 | -29.0 | -14.0 | -28.9 |
+| spatial.omen-ceiling | telegraph | room (3 / 1.1 / 30) | -12.8 | -29.0 | -13.0 | -28.9 |
+| spatial.omen-wall | telegraph | room (3 / 1.1 / 30) | -11.5 | -30.0 | -13.4 | -29.4 |
+| spatial.breach | door | room (3 / 1.1 / 30) | -13.0 | -28.7 | -11.0 | -29.3 |
+| spatial.slam | door | heavy (5 / 0.9 / 40) | -7.3 | -23.3 | -8.8 | -23.6 |
+| spatial.swell | feedback | unplaced | -14.0 | -29.0 | -14.0 | -29.1 |
+| cue.line | telegraph | room (3 / 1.1 / 30) | -17.6 | -37.7 | -11.6 | -33.4 |
+| cue.ring | telegraph | room (3 / 1.1 / 30) | -12.7 | -27.2 | -11.9 | -27.1 |
+| cue.field | telegraph | room (3 / 1.1 / 30) | -18.0 | -32.8 | -16.8 | -31.8 |
+| cue.pull | telegraph | room (3 / 1.1 / 30) | -24.5 | -40.2 | -17.9 | -33.7 |
+| cue.sweep | telegraph | room (3 / 1.1 / 30) | -16.6 | -33.2 | -17.9 | -33.8 |
+| cue.bolt | telegraph | near (1.5 / 1.4 / 18) | -18.2 | -32.4 | -13.4 | -34.3 |
+| cue.leap | telegraph | near (1.5 / 1.4 / 18) | -16.2 | -30.8 | -17.5 | -31.4 |
+| cue.hide | telegraph | near (1.5 / 1.4 / 18) | -24.3 | -40.6 | -25.2 | -39.8 |
+| cue.chirp | telegraph | near (1.5 / 1.4 / 18) | -21.0 | -33.1 | -24.5 | -36.1 |
+| cue.phase | telegraph | room (3 / 1.1 / 30) | -16.1 | -31.2 | -16.5 | -31.2 |
+| cue.windup | telegraph | room (3 / 1.1 / 30) | -21.7 | -36.9 | -19.7 | -33.1 |
+| cue.quake | telegraph | heavy (5 / 0.9 / 40) | -7.4 | -22.6 | -7.7 | -23.0 |
+| cue.falter | telegraph | room (3 / 1.1 / 30) | -19.2 | -34.6 | -17.5 | -33.3 |
+| boss.resistance.windup | boss | heavy (5 / 0.9 / 40) | new | new | -16.1 | -30.8 |
+| boss.resistance.strike | boss | heavy (5 / 0.9 / 40) | new | new | -7.6 | -24.0 |
+| boss.resistance.defeat | boss | unplaced | new | new | -13.0 | -29.3 |
+| boss.shadow.windup | boss | heavy (5 / 0.9 / 40) | new | new | -15.9 | -30.0 |
+| boss.shadow.strike | boss | heavy (5 / 0.9 / 40) | new | new | -7.9 | -22.3 |
+| boss.shadow.defeat | boss | unplaced | new | new | -14.6 | -28.9 |
+| motif.doubt | motif | near (1.5 / 1.4 / 18) | new | new | -23.1 | -33.8 |
+| motif.critic | motif | near (1.5 / 1.4 / 18) | new | new | -25.3 | -38.3 |
+| motif.panic | motif | near (1.5 / 1.4 / 18) | new | new | -23.3 | -32.1 |
+| creature.bubbler | creature | near (1.5 / 1.4 / 18) | new | new | -22.2 | -34.0 |
+| floor.1 | world | unplaced | new | new | -7.6 | -23.1 |
+| floor.6 | world | unplaced | new | new | -7.6 | -23.1 |
+| floor.12 | world | unplaced | new | new | -7.6 | -23.1 |
+| ui.move | ui | unplaced | new | new | -23.6 | -36.4 |
+| ui.confirm | ui | unplaced | new | new | -22.5 | -35.7 |
+| ui.back | ui | unplaced | new | new | -23.7 | -36.6 |
+| ui.toggle | ui | unplaced | new | new | -25.0 | -37.7 |
+| stat.up | feedback | unplaced | new | new | -23.6 | -45.4 |
+| stat.down | feedback | unplaced | new | new | -23.3 | -44.6 |
+
+## Not built
+
+The sounds the pass did not build are in [AUDIO-NOT-BUILT](../../not-built/feel/AUDIO-NOT-BUILT.md): ambience per floor, element loops (water, lava, fire), creature movement and interaction sounds, the inventory's slot and comparison sounds, and the lion's own roar.
 
 ## Open questions
 
-- None recorded for the audio as built. The bestiary's sound design for each projection's motif is not built ([ART-NOT-BUILT](../../not-built/feel/ART-NOT-BUILT.md)).
+- The meditation app's path also plays the ascent's blocks and a friend's chime outside the Sanctuary, so the effects mute leaves them audible too. Should they move to the effects bus?

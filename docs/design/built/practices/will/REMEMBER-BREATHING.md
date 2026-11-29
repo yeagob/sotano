@@ -6,7 +6,7 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 |---|---|
 | Path | Will; also none |
 | Quality | 4 of 4 |
-| Found in | boss rewards |
+| Found in | only the dimension: completing its post-it of marks gives it on the way back, once per run ([DIMENSION](../../levels/DIMENSION.md)); no pool draws it (`pools: { secret: 1 }`) |
 | Inspired by | Santiago (Game Glover), the owner's words on conscious breathing (as the code and SOURCES credit it) |
 | Code | `src/content/items/kiai.ts` |
 
@@ -16,7 +16,7 @@ Conscious breathing is the most important thing you can do. Gather your breath, 
 
 ## What it does
 
-Replaces your intentions with a charged beam: hold to charge (2.7 divided by fire rate seconds, between 0.35 and 2), release for a 1-second beam of 10 ticks. Each tick deals 2x mining to the block in its way (it burns on through as blocks break) and 1x damage to every projection on it, and destroys their projectiles.
+Replaces your intentions with a charged beam: hold to charge (2.7 divided by fire rate seconds, between 0.35 and 2), release for a 1-second beam of 10 ticks. Each tick deals 2x mining to the block in its way (it burns on through as blocks break) and 1x damage to every projection on it, and destroys their projectiles. Practices that change your shot change the beam: more intentions mean more beams and strands become strands of light, all breathed out from your mouth, the middle of your body; your hands never take turns.
 
 ## Stats and events
 

@@ -4,7 +4,13 @@
 
 import * as THREE from 'three';
 import { BuildCount, CHILD_BUILD_BLOCKS } from './build-count';
-import { easeMaster, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxKairos, spatial, unlockAudio } from '../audio/sfx';
+import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, suspendAudio, unlockAudio } from '../audio/sfx';
+import { CREATURE_RULE, MOTIF_RULE, pickVoice, uiCueFor, voiceState } from '../audio/cues';
+import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
+import { RealmLoader, type LiveRealm } from '../realms/loader';
+import { pageSpinner } from '../realms/spinner';
+import { releaseRealm, restoreRealm } from '../realms/release';
+import { inSecretPortal, type SecretRoom } from '../world/secret-room';
 import { BlastQueue } from '../combat/blasts';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
 import { intentFromStats, Intents } from '../combat/intents';
@@ -25,6 +31,7 @@ import {
 } from '../content/elements';
 import { ROOM_H, ROOM_TEMPLATES, cellAt } from '../content/rooms';
 import { rollParts } from '../content/parts';
+import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
 import { flaskEffect, flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
@@ -105,8 +112,14 @@ import {
 } from '../world/floor';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
+import { outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
 import { GiantTree, TREE_STORIES, TREE_ZONES } from '../world/tree';
+import { HabitatLife, SLAIN } from './habitat-life';
+import { biomeTerrainOf, planStory, storyProbe, type BiomeTerrain } from '../world/habitats';
+import { TREE_HABITATS } from '../content/creatures/habitats';
+import { life, type Flock } from '../enemies/life';
+import { setScale } from '../entities/growth';
 import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
 import { TunnelLog } from './minimap';
@@ -165,6 +178,14 @@ import { SPIRIT_MAX, type Cell as SkyCell, type RealmGateHost, type RealmHost, t
 import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
+import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
+import { WormView } from '../render/worm-view';
+import { SandFall } from '../world/sand-fall';
+import { inWormDesert, wormDesertCentre } from '../world/worm-desert';
+import { BIOME } from '../world/biomes';
+import { music } from '../audio/music';
+import { musicZoneOf } from '../content/music/place';
+import { wormReward } from './worm-rewards';
 import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
 import { frightenProjection } from '../core/fear';
@@ -194,6 +215,9 @@ const SKY = new THREE.Color(pal('sky.day'));
 const NIGHT = new THREE.Color(pal('ui.night'));
 /** Above this height the dungeon's sky opens into the sky realm (docs/architecture/SKY.md §2.4). */
 const SKY_TOP = SURFACE_Y + SKY_LIMIT - 1.5;
+/** The genocide route's curse: damage, movement and jump times this for the rest of the run (owner, HABITATS.md). */
+const GUILT_FACTOR = 0.5;
+const GUILT_SOURCE = 'guilt';
 /** Seconds of stillness in silence before you are carried up to heaven. */
 const SILENCE_STILL = 3;
 const REST_TIME = 3;
@@ -235,6 +259,8 @@ const BOSS_WAKE = 1.2;
 const RESTART_FADE = 0.45;
 const DEATH_GRACE = 1.2;
 const RESTART_HOLD_MAX = 2;
+/** On the way back from the dimension the run's chunks are sent to the mesher this many budgets a frame (the spinner is up). */
+const RETURN_MESH_BUDGETS = 10;
 /** Per frame: at most this many block-break sounds and particle bursts (a great cut breaks dozens). */
 const BREAK_SFX_PER_FRAME = 4;
 const BREAK_FX_PER_FRAME = 24;
@@ -346,6 +372,21 @@ export class Game {
   private readonly spheres = new FreezeSpheres();
   private readonly tempWater = new TempWater();
   private readonly dungeonRoot = new THREE.Group();
+  /** One realm live at a time (docs/architecture/REALMS.md): the dungeon (or the sky) or the dimension. */
+  private readonly loader = new RealmLoader(pageSpinner());
+  /** The dimension while it is open; the run stands still and draws nothing under it. */
+  private dimension: DimensionRealm | null = null;
+  /** On the way back from the dimension: called once the run's chunks are meshed again. */
+  private returning: (() => void) | null = null;
+  /** The dimension's post-it is complete (this visit): Remember Breathing is given on the way back, once per run. */
+  private dimensionComplete = false;
+  private dimensionGiven = false;
+  /** The body stood inside the secret room's portal last frame: it opens only on stepping in. */
+  private inPortal = false;
+  /** The realm sets that were left and released (only the current realm stays loaded): each is restored when it is current again. */
+  private released = new WeakSet<object>();
+  /** The light in the secret room's stone frame. */
+  private portalView: THREE.Mesh | null = null;
   private readonly skyRoot = new THREE.Group();
   private gate!: RealmGate;
   /** The sky's spirit (SkyHost.spirit): special attacks drain it; at zero the player goes underground. */
@@ -407,7 +448,7 @@ export class Game {
   /** Whether the run's Mender has come (MENDER.md): it comes once, to the first vault opened on its floor. */
   private menderCame = false;
   /** The offer on the card: the hand slot and part it asks for (index -1 and no part for a gift). */
-  private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[] } | null = null;
+  private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[]; secret?: SecretPiece } | null = null;
   /** The Rebirth Draught's confirm card is open (it shares the offer card; see `askRebirth`). */
   private pendingRebirth = false;
   /** The practices a Rebirth Draught keeps, read by the next new run (null for any other new run). */
@@ -522,18 +563,31 @@ export class Game {
   private contactT = 0;
   private polarityHint = new PolarityHint();
   private breakSfx = 0;
+  /** The near beings' voices (audio/cues.ts): when a projection's motif and a creature's idle call last sounded. */
+  private motifVoices = voiceState();
+  private creatureVoices = voiceState();
   private breakFx = 0;
   private fogColor = new THREE.Color();
   /** The giant tree above the surface (L5) and whether its chunks were sent to be meshed. */
   tree!: GiantTree;
+  /** The flocks of friendly creatures in the tree's stories and the biomes (game/habitat-life.ts), and their run's seed. */
+  habitats!: HabitatLife;
+  private habitatSeed = 0;
+  /** The genocide route was taken this run: every creature of the tree killed (HABITATS.md "The genocide route"). */
+  private guilt = false;
+  private habitatTerrain: BiomeTerrain | null = null;
   private story = NaN;
   /** The loop (L4): silence once visited opens the sky's top; seconds standing still in it. */
   private silenceSeen = false;
   /** The Leaves (D14) were entered this run: their name is said once. */
   private leavesSeen = false;
   /** What the star map shows beyond what you walked (D15): the Cartographer's marks, the Star-reader's room and reading. */
-  private starMarks: { cartographer: Map<number, { room: number; want: 'vault' | 'boss'; also?: number }>; starReader: StarMarks['starReader']; read: boolean } =
+  private starMarks: { cartographer: Map<number, { room: number; want: 'vault' | 'boss'; also?: number }>; starReader: StarMarks['starReader']; read: boolean; secret?: StarMarks['secret'] } =
     { cartographer: new Map(), starReader: null, read: false };
+  /** The pieces of the Cartographer's secret given this run (issue #414): a thread and a shell, each taken from the hand. */
+  private secretGiven = new Set<SecretPiece>();
+  /** Both pieces were given: the secret room shows on the map, its floor's minimap and star map. */
+  secretRevealed = false;
   /** The star map was opened at least once in this run: its controls row shows from then on (CONTROL_GATES, issue #349). */
   starMapSeen = false;
   private stillT = 0;
@@ -543,12 +597,25 @@ export class Game {
   private branchGifts: Pickup[] = [];
   /** The branch courses' moving pieces (src/world/course.ts), one runner per branch once the branch story has grown. */
   private courses: CourseRunner[] = [];
+  /** The deep desert's worm (issue #354, worm-desert/WORM.md): one per run, null in the sandbox and without the Outer Void. */
+  worm: SandWorm | null = null;
+  private wormView: WormView | null = null;
+  /** The plate the rider stood on last frame (-1: off the worm), for the toasts that guide the climb. */
+  private wormSeg = -1;
+  /** The kill's pedestal was laid this run (once per run). */
+  private wormKnifeLaid = false;
+  private wormDeafAt = -Infinity;
+  private wormEdgeAt = -Infinity;
+  /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
+  readonly sandFall = new SandFall();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
   private branchesAll = false;
   /** How many of the tree's water boxes were woken (the galleries' waterfall flows once its story grows). */
   private watersWoken = 0;
   /** What the HUD says about where you are (a floor, or a level of the tree). */
   private zone = '';
+  /** When the music zone was last read (tickMusic). */
+  private musicAt = 0;
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
@@ -656,7 +723,11 @@ export class Game {
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
-      touched: (x, _y, z, polarity) => this.hearPresences(x, z, polarity),
+      touched: (x, y, z, polarity) => {
+        if (this.wormIntention(x, y, z, polarity)) return true;
+        this.hearPresences(x, z, polarity);
+        return false;
+      },
       hitEnemy: (uid, v, t) => {
         const l = Math.hypot(v.x, v.z) || 1;
         this.intentTouch(uid, t.damage, v.x / l, v.z / l, 'intent', 'intent', t.polarity, true);
@@ -678,6 +749,7 @@ export class Game {
     addEventListener('keydown', unlockAudio);
     addEventListener('resize', () => this.resize());
     onLocaleChange(() => this.tablets?.redraw());
+    onLocaleChange(() => sfxUi.play('toggle'));
     onDeviceChange(() => this.tablets?.redraw());
     this.input.onPadChange = on => this.hud.toast(on ? 'toast.padConnected' : 'toast.padDisconnected');
     this.hud.rumble = (strength, ms) => this.input.rumble(strength, ms);
@@ -703,6 +775,7 @@ export class Game {
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
     this.begin(root, null);
+    music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
       this.inventory.restore(keep);
@@ -725,7 +798,10 @@ export class Game {
 
   private begin(root: number, sandbox: Scenario | null) {
     this.endRoots();
+    this.closeDimension();
     this.leaveSky();
+    this.dimensionComplete = false; this.dimensionGiven = false; this.inPortal = false;
+    if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
     this.spirit = SPIRIT_MAX; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
@@ -775,10 +851,24 @@ export class Game {
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
+    this.habitats = new HabitatLife({
+      spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
+      remove: e => this.removeHabitatMember(e),
+      unhide: e => { e.hp = e.maxHp; this.enemies.hide(e, false); },
+    });
+    this.habitatSeed = this.rng.fork('habitats').u32();
+    this.guilt = false;
+    this.habitatTerrain = null;
     this.skyAir = null; this.skyWind = null; this.skyWindView?.clear();
     this.story = NaN; this.silenceSeen = false; this.leavesSeen = false; this.stillT = 0;
     this.courses = []; this.branchesAll = false; this.watersWoken = 0;
-    this.starMarks = { cartographer: new Map(), starReader: null, read: false }; this.starMapSeen = false; this.zone = ''; this.presenceReplies.clear();
+    this.sandFall.clear();
+    this.worm = this.newWorm(sandbox !== null);
+    this.wormSeg = -1;
+    this.wormKnifeLaid = false;
+    this.motifVoices = voiceState(); this.creatureVoices = voiceState();
+    this.starMarks = { cartographer: new Map(), starReader: null, read: false }; this.starMapSeen = false;
+    this.secretGiven.clear(); this.secretRevealed = false; this.zone = ''; this.presenceReplies.clear();
     this.childBuilds.clear(); this.gardenGiven.clear(); this.builds = new BuildCount(); this.menderCame = false;
     this.idle.clear();
     this.codex = [];
@@ -827,6 +917,7 @@ export class Game {
     this.showCompletion();
     this.inventory.restore([]);
     this.stats.removeSource('toll');
+    this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
     const p = this.player;
     p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0;
@@ -982,6 +1073,7 @@ export class Game {
   /** Registers a carved floor: its rooms and their combat state. */
   private addFloor(f: FloorResult) {
     this.floors.set(f.floor, f);
+    if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
       this.labs.set(this.world.idx(x, y, z), lab);
@@ -1127,6 +1219,8 @@ export class Game {
     this.bus.on('presenceMet', { priority: 300, source, fn: p => this.achieved('presenceMet', p) });
     this.bus.on('branchPracticesAll', { priority: 300, source, fn: p => this.achieved('branchPracticesAll', p) });
     this.bus.on('illumination', { priority: 300, source, fn: p => this.achieved('illumination', p) });
+    this.bus.on('wormDismount', { priority: 300, source, fn: p => this.achieved('wormDismount', p) });
+    this.bus.on('wormKilled', { priority: 300, source, fn: p => this.achieved('wormKilled', p) });
     // the run's friends (ally-tally.ts): every change to the player's side, from the conversion events that exist
     this.bus.on('factionChange', { priority: 300, source: 'allies', fn: p => {
       const kind = allyKindOf(p, (ENEMY_BY_ID.get(p.def) ?? CREATURE_BY_ID.get(p.def))?.kind);
@@ -1478,6 +1572,14 @@ export class Game {
 
   /** The element simulation of a world, with the game's hooks (the same rules in both worlds). */
   private elementSim(world: VoxelSpace, seed: number): ElementSim {
+    const sim = this.newElementSim(world, seed);
+    // falling sand hears every changed cell too (worm-desert/README.md): a cell that turns to air under sand starts it falling
+    const wake = world.onChange;
+    world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z); };
+    return sim;
+  }
+
+  private newElementSim(world: VoxelSpace, seed: number): ElementSim {
     return new ElementSim(world, {
       seed,
       blocked: (x, y, z) => this.solid(x, y, z),
@@ -1609,6 +1711,18 @@ export class Game {
     if (this.below) this.gate.start({ to: 'sky', at: this.skyBounds().deck, float: true });
   }
 
+  /** The test bench's zone buttons: stands the player on the surface of an Outer Void zone (world/outer-zones.ts),
+   *  from underground or the surface. False in the sky, in the sandbox, while a fade runs, or with no surface. */
+  debugZone(zone: OuterZone): boolean {
+    const m = this.dw?.terrain;
+    if (this.sandbox || this.gate.busy || !this.below || !m) return false;
+    const [x, z] = outerZoneColumn(zone, m);
+    // the column's top block is the surface plus its height (topAt is the top block's material, not its height)
+    const y = zoneStandY(m.surfaceY + m.height(x, z), yy => this.dw.solid(x, yy, z));
+    this.teleport(x + 0.5, y, z + 0.5);
+    return true;
+  }
+
   debugSkyFloor(k: number): boolean {
     if (!Number.isInteger(k) || k < 1 || k > 6 || this.sandbox || this.gate.busy) return false;
     const { plans } = this.skyRealm();
@@ -1630,6 +1744,10 @@ export class Game {
     if (t.to === this.realm) return;
     const incoming = t.to === 'sky' ? this.skyRealm().set : this.stash!;
     this.stash = swapRealm(this.realmHost(), incoming, this.dungeonRoot, this.skyRoot);
+    // only the current realm stays loaded (REALMS.md): the one left lets its meshes and GPU resources go, the one entered
+    // builds them again; the gate holds the fade until its chunks are meshed (ready)
+    this.releaseSet(this.stash);
+    this.restoreSet(incoming);
     this.player.float = t.float;
     // a capture's landing is carved and activated only now, with the dungeon installed (never into the sky's fields)
     const landing = t.to === 'dungeon' && this.underground !== null ? this.undergroundSpawn(this.underground) : null;
@@ -1661,11 +1779,110 @@ export class Game {
     // a run from the dungeon shows its minimap (passRealm hides it in the sky); begin() comes here too
     this.hud.setMinimap(true);
     if (!this.sky) return;
-    if (this.realm === 'sky') this.stash = swapRealm(this.realmHost(), this.stash!, this.dungeonRoot, this.skyRoot);
+    if (this.realm === 'sky') {
+      const dungeon = this.stash!;
+      this.stash = swapRealm(this.realmHost(), dungeon, this.dungeonRoot, this.skyRoot);
+      this.restoreSet(dungeon);
+    }
     this.sky.dispose();
     this.disposeSet(this.sky.set);
     this.sky = null;
     this.stash = null;
+  }
+
+  // ───────────────────────── the dimension (docs/architecture/REALMS.md) ─────────────────────────
+
+
+  /** The run's world as the loader sees it: releasing it lets its chunk meshes go (its voxels and its state stay). */
+  private liveWorld(): LiveRealm {
+    const set = this.realmHost().current();
+    return { kind: this.realm, release: () => this.releaseSet(set) };
+  }
+
+  /** The realm being left: its chunk meshes destroyed and every geometry, material and texture under its root freed. */
+  private releaseSet(set: RealmSet) {
+    releaseRealm(set);
+    (this.released ??= new WeakSet()).add(set.chunks);
+  }
+
+  /** A realm that is current again after a release: its chunks mesh again and its root shows (three.js uploads the rest). */
+  private restoreSet(set: RealmSet) {
+    // a set is known by its chunk renderer: the stash and the sky's own set are different objects for the same world
+    if (!this.released?.has(set.chunks)) return;
+    this.released.delete(set.chunks);
+    restoreRealm(set);
+  }
+
+  /** While the dimension opens or is open, the run stands still and draws nothing; on the way back its chunks mesh again
+   *  behind the spinner. True when the frame is spent here. */
+  private realmFrame(): boolean {
+    if (this.returning) {
+      // nothing else runs while the spinner is up: the meshing takes the frame (ten budgets of chunks)
+      for (let i = 0; i < RETURN_MESH_BUDGETS; i++) this.chunks.update();
+      if (!this.chunks.busy) { const done = this.returning; this.returning = null; done(); }
+      return true;
+    }
+    return !!this.dimension || !!this.loader?.busy;
+  }
+
+  /** The light in the secret room's frame: it breathes slowly, and walking into it opens the dimension. */
+  private showPortal(s: SecretRoom) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 3), new THREE.MeshBasicMaterial({
+      color: pal('light.core'), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    }));
+    m.position.set(s.portal.x + 1, s.portal.y + 1.5, s.portal.z + 0.5);
+    this.dungeonRoot.add(m);
+    this.portalView = m;
+  }
+
+  private updatePortal() {
+    if (this.portalView) (this.portalView.material as THREE.MeshBasicMaterial).opacity = 0.32 + 0.1 * Math.sin(this.time * Math.PI);
+    const s = this.floors.get(this.depth)?.secret;
+    const b = this.player.body;
+    const inside = !!s && inSecretPortal(s, b.x, b.y, b.z);
+    if (inside && !this.inPortal) this.enterDimension(s!);
+    this.inPortal = inside;
+  }
+
+  /** Into the dimension: the run's world lets its meshes go, its sound is held, and the dimension's page opens behind the
+   *  spinner. If it does not start, the player is brought back. */
+  private enterDimension(s: SecretRoom) {
+    if (this.dimension || this.returning || this.loader.busy || this.sandbox) return;
+    this.input.release();
+    suspendAudio();
+    this.loader.adopt(this.liveWorld());
+    this.loader.enter(() => DimensionRealm.open(browserDimensionPage(), {
+      complete: () => { this.dimensionComplete = true; },
+      leave: () => this.leaveDimension(s),
+    })).then(realm => { this.dimension = realm as DimensionRealm; }).catch(err => {
+      console.error('[dimension]', err);
+      this.leaveDimension(s);
+    });
+  }
+
+  /** Back from the dimension to the run it came from: the page goes, the run's chunks mesh again behind the spinner, the
+   *  player stands before the frame, and a complete post-it gives Remember Breathing (once per run, never drawn). */
+  private leaveDimension(s: SecretRoom) {
+    if (this.returning) return;
+    this.dimension = null;
+    this.loader.enter(() => new Promise<LiveRealm>(resolve => {
+      this.restoreSet(this.realmHost().current());
+      this.returning = () => resolve(this.liveWorld());
+    })).then(() => {
+      resumeAudio();
+      this.teleport(s.portal.x + 1, s.portal.y, s.portal.z - 2);
+      this.inPortal = false;
+      if (this.dimensionComplete && !this.dimensionGiven && !this.inventory.has('kiai')) { this.dimensionGiven = true; this.give('kiai'); }
+    });
+  }
+
+  /** A new run never starts inside the dimension: its page goes at once, with nothing given. */
+  private closeDimension() {
+    if (!this.dimension && !this.returning) return;
+    this.dimension?.release();
+    this.dimension = null;
+    this.returning = null;
+    resumeAudio();
   }
 
   private disposeSet(set: RealmSet) {
@@ -1775,7 +1992,6 @@ export class Game {
         const ev = this.bus.emit('fire', { intent: intentFromStats(this.stats.all, this.polarity) });
         return ev.cancelled ? null : ev.intent;
       },
-      castHand: () => this.castHand(),
       strike: (weapon, damage, mining, reach, shot) => {
         const ev = this.bus.emit('strike', { weapon, damage, mining, reach, color: pal('light.hot'), tags: new Set(), polarity: this.polarity });
         if (ev.cancelled) return null;
@@ -1887,6 +2103,8 @@ export class Game {
     this.particles.burst(b.x, b.y + 1.6, b.z, def.color, 30, 4, 0.08);
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.core'), 16, 3, 0.06);
     sfx2.item();
+    sfxStat.changes(r.changes);
+    if (r.newSynergies.length) sfxStat.synergy();
   }
 
   // ───────────────────────── health ─────────────────────────
@@ -1926,7 +2144,12 @@ export class Game {
       knockback: t === p ? 1 : 3, cause: this.blasts.current ?? undefined, polarity: intent?.polarity ?? null,
     });
     if (ev.cancelled) return false;
-    if (t !== p) return this.hurtEnemy(t as Enemy, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner));
+    if (t !== p) {
+      const e = t as Enemy, hit = this.hurtEnemy(e, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner));
+      // only the player's own harm counts toward the genocide route: lava, fire and projections never do
+      if (owner === p.id && e.hidden && e.tags.has('habitat') && !e.tags.has(SLAIN)) this.slay(e);
+      return hit;
+    }
     if (ev.amount <= 0) return false;
     if (p.blood) { p.blood = null; sfxHeart.bloodEnd(); this.hud.toast('heart.bloodBroken'); }
     const hit = landHit(p.layers, ev.amount, kind !== 'toll');
@@ -1965,6 +2188,168 @@ export class Game {
       this.spawnBurning(b.x, b.z);
     }
     if (t.voidAt(b.x, b.z) && elemDef(this.dw.elemAt(fx0, fy, fz0))?.key === 'lava') this.finishDeath('lava', 'world');
+  }
+
+  // ───────────────────────── the deep desert's worm (issue #354, worm-desert/WORM.md) ─────────────────────────
+
+  /** The run's worm: in every run with the Outer Void, never in the sandbox. Its moves draw from the run's `worm` fork. */
+  private newWorm(sandbox: boolean): SandWorm | null {
+    const t = this.dw.terrain;
+    if (!t || sandbox) return null;
+    const rng = this.rng.fork('worm');
+    const [cx, cz] = wormDesertCentre(t.cx, t.cz);
+    this.wormView ??= new WormView(this.dungeonRoot);
+    return new SandWorm({
+      ground: (x, z) => SURFACE_Y + t.height(Math.floor(x), Math.floor(z)) + 1,
+      random: () => rng.next(),
+      crack: (x, z) => this.wormCrack(x, z),
+      // the ambush is heard before it is seen: a loud tremor and a long shake with the first crack (owner)
+      rumble: () => { sfx3.tremor(); this.hud.shake(0.9); },
+      // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
+      burrow: (x, y, z) => { if (t.deepAt(x, z) && !this.bodyIn(x, y, z)) this.sandFall.remove(x, y, z); },
+    }, cx, cz);
+  }
+
+  /** One cell of the crack line: the top block of the column breaks if it is sand (one block, never a body's cell). */
+  private wormCrack(x: number, z: number) {
+    const t = this.dw.terrain;
+    if (!t) return;
+    const y = SURFACE_Y + t.height(x, z);
+    if (this.world.get(x, y, z) !== MAT.sand || this.bodyIn(x, y, z)) return;
+    this.world.set(x, y, z, AIR);
+    this.particles.burst(x + 0.5, y + 0.9, z + 0.5, mat(MAT.sand).colors[0], 14, 3.5, 0.1);
+    sfx.break(0);
+  }
+
+  /** Whether the cell holds the player's body (falling sand and the cracks wait for it to move). */
+  private bodyIn(x: number, y: number, z: number): boolean {
+    const b = this.player.body;
+    return x + 1 > b.x - b.hw && x < b.x + b.hw && z + 1 > b.z - b.hw && z < b.z + b.hw && y + 1 > b.y && y < b.y + b.h;
+  }
+
+  /** Before the body moves: the worm moves, its leap may hit, and a body on its back is carried with it. */
+  private wormBefore(dt: number) {
+    const w = this.worm, t = this.dw?.terrain;
+    if (!w || !t) return;
+    const b = this.player.body, was = w.state;
+    if (w.seated) {
+      // seated on a tame head, the move control steers (the walk's own direction, relative to the view)
+      const { x: s, y: f } = this.input.move, sin = Math.sin(this.player.yaw), cos = Math.cos(this.player.yaw);
+      w.steer(-sin * f + cos * s, -cos * f - sin * s);
+    }
+    const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z));
+    if (was === 'hidden' && w.state === 'telegraph') this.hud.toast('toast.wormRumble');
+    if (was === 'telegraph' && w.state === 'breach') { sfx2.boom(); this.hud.shake(0.6); }
+    if (struck) {
+      const h = w.head, dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
+      if (this.damagePlayer(WORM.strike, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.strikePush[0], WORM.strikePush[1], dz / l * WORM.strikePush[0]);
+    }
+    // the bite (one heart on the snap; the invulnerability gates the rest) and the cobra's crush (three hearts, never the last)
+    for (const hit of w.hits) {
+      const dx = b.x - hit.x, dz = b.z - hit.z, l = Math.hypot(dx, dz) || 1;
+      if (hit.kind === 'bite') {
+        sfx.kick();
+        if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.bitePush[0], WORM.bitePush[1], dz / l * WORM.bitePush[0]);
+      } else {
+        sfx2.boom();
+        this.hud.shake(1);
+        this.particles.burst(hit.x, b.y + 0.5, hit.z, pal('mat.palestone.hi'), 40, 7, 0.14);
+        const points = crushDamage(this.player.hp);
+        if (points > 0 && this.damageActor(this.player, points, 'contact', 'worm', 'world')) this.player.push(dx / l * 6, 6, dz / l * 6);
+      }
+    }
+    if (was !== 'crush' && w.state === 'crush') sfx3.launch(false);
+    // a loose bomb in its mouth is swallowed and counted: the third explosion in the mouth kills it (the owner's rule)
+    if (w.visible) {
+      const d = this.debris, n = d.pos.length / 3;
+      for (let i = 0; i < n; i++) {
+        if (!d.isAlive(i) || !d.isBomb(i)) continue;
+        const x = d.pos[i * 3], y = d.pos[i * 3 + 1], z = d.pos[i * 3 + 2];
+        const hit = w.explosive(x, y, z, 'bomb');
+        if (hit === 'killed') { d.remove(i); this.wormKilled(x, y, z); break; }
+        if (hit === 'swallowed') { d.remove(i); this.wormSwallowed(x, y, z); }
+      }
+    }
+    w.carry(b, dt);
+  }
+
+  /** An explosion in the worm's mouth that does not kill it yet: a muffled blast, and the count (MOUTH_BLASTS kill it). */
+  private wormSwallowed(x: number, y: number, z: number) {
+    this.particles.burst(x, y, z, pal('el.smoke'), 24, 4, 0.12);
+    sfx2.boom();
+    this.hud.shake(0.4);
+    this.hud.toast('toast.wormSwallow', { n: this.worm?.mouthBlasts ?? 0, total: WORM.mouthBlasts });
+  }
+
+  /** The worm swallowed its last explosive and dies: a muffled blast inside it, its corpse stays lying in the sand, and
+   *  the kill's practice rises on a pedestal by its mouth (worm-rewards.ts). */
+  private wormKilled(x: number, y: number, z: number) {
+    this.wormSeg = -1;
+    this.particles.burst(x, y, z, pal('el.smoke'), 40, 6, 0.14);
+    this.particles.burst(x, y, z, pal('el.fire.base'), 24, 5, 0.1);
+    sfx2.boom();
+    this.hud.shake(0.8);
+    this.hud.toast('toast.wormDead');
+    this.wormView?.update(this.worm);
+    // the owner's rule: the kill gives its own achievement and the tooth knife on a pedestal by the mouth (not Prescience)
+    const r = wormReward('slain', id => this.inventory.has(id), this.wormKnifeLaid);
+    this.bus.emit('wormKilled', { blasts: this.worm?.mouthBlasts ?? 0 });
+    const at = this.worm?.pedestalSpot(), def = r.pedestal ? ITEM_BY_ID.get(r.pedestal) : undefined;
+    if (at && def) {
+      this.wormKnifeLaid = true;
+      this.dw.set(at.x, at.y, at.z, MAT.pedestal);
+      this.pickups.add('item', at.x + 0.5, at.y + 1, at.z + 0.5, -1, def);
+      this.particles.burst(at.x + 0.5, at.y + 1.6, at.z + 0.5, def.color, 28, 3, 0.08);
+      this.particles.burst(at.x + 0.5, at.y + 1.6, at.z + 0.5, pal('light.core'), 14, 2, 0.06);
+      sfx3.reveal();
+    }
+  }
+
+  /** After the body moved: the back holds it up; the climb's toasts; the dismount gives Prescience and the achievement. */
+  private wormAfter(jumped: boolean) {
+    const w = this.worm;
+    if (!w) return;
+    const ride = w.support(this.player.body, jumped);
+    const seg = w.rider?.seg ?? -1;
+    if (ride === 'mounted' && !w.tamed) this.hud.toast('toast.wormBack');
+    if (seg === 0 && this.wormSeg !== 0 && !w.tamed) this.hud.toast('toast.wormHead', controlParams(activeDevice()));
+    this.wormSeg = seg;
+    if (w.seated && w.heldAtEdge && this.time - this.wormEdgeAt > 6) { this.wormEdgeAt = this.time; this.hud.toast('toast.wormEdge'); }
+    if (ride === 'dismounted') {
+      // the owner's rule: the practice and the achievement come with stepping off, not with the taming
+      const r = wormReward('ridden', id => this.inventory.has(id), this.wormKnifeLaid);
+      this.bus.emit('wormDismount', { warmth: w.warmth });
+      if (r.give) this.give(r.give);
+    }
+    this.wormView?.update(w);
+  }
+
+  /**
+   * An intention at a point: true when it met the worm's body (it ends there). Only a positive intention on the head,
+   * from a rider on the head, calms it; a negative one does nothing at all, anywhere (the worm cannot be hurt).
+   */
+  private wormIntention(x: number, y: number, z: number, polarity: Polarity): boolean {
+    const w = this.worm;
+    if (!w || !this.below) return false;
+    const r = w.intention(x, y, z, polarity === 'positive');
+    if (r === 'miss') return false;
+    const h = w.segments[0];
+    if (r === 'calm' || r === 'tame') {
+      this.particles.burst(x, y, z, pal('light.gold'), 12, 3, 0.07);
+      sfx.mend();
+    }
+    if (r === 'calm') this.hud.toast('toast.wormCalm', { n: w.warmth, total: WORM.tameHits });
+    else if (r === 'tame') {
+      this.hud.toast('toast.wormTame', controlParams(activeDevice()));
+      this.hud.flash(pal('light.gold'));
+      sfx3.converted();
+      if (h) this.particles.burst(h.x, h.top + 1, h.z, pal('light.core'), 40, 5, 0.1);
+    } else if (polarity === 'negative' && this.time - this.wormDeafAt > 3) {
+      this.wormDeafAt = this.time;
+      this.hud.toast('toast.wormDeaf');
+      sfx.denied();
+    }
+    return true;
   }
 
   private spawnBurning(x: number, z: number) {
@@ -2172,6 +2557,48 @@ export class Game {
     return !!st && (st.defeated || st.open);
   }
 
+  /** The flocks of a grown story of the giant tree (HABITATS.md), planned on its cells from its own fork. */
+  private planStoryLife(i: number) {
+    const probe = storyProbe(this.tree, i, (x, y, z) => this.solid(x, y, z));
+    this.habitats.add(`t${i}`, planStory(TREE_HABITATS[TREE_STORIES[i].key], probe, this.rng.fork('tree', i, 'life').u32()));
+  }
+
+  /** The Outer Void's ground as the biome flocks need it (world/habitats.ts), built once a run. */
+  private biomeTerrain(): BiomeTerrain | null {
+    const m = this.dw?.terrain;
+    if (!m) return null;
+    return this.habitatTerrain ??= biomeTerrainOf(m);
+  }
+
+  /** The habitats' frame: the biome cells round the player, then spawning, removing and keeping the flocks. */
+  private updateHabitats(dt: number) {
+    const b = this.player.body, t = this.biomeTerrain();
+    if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z))) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
+    this.habitats.update(dt, b.x, b.y, b.z);
+  }
+
+  /** Member `k` of a habitat's flock: its kind's body and polarity, the flock's way of living, its remembered growth. */
+  private spawnHabitatMember(flock: Flock, k: number, area: number, x: number, y: number, z: number, scale: number, tags: Set<string>): Enemy {
+    const def = CREATURE_BY_ID.get(flock.def)!;
+    const e = this.enemies.spawn({ ...def, behaviour: life(flock, k) }, this.actors.newId(), area, x, y, z, birthHp(def), def.speed, 0, tags);
+    e.faction = 'neutral';
+    e.spawning = 0;
+    e.timer = flock.ch.song * (k + 1) / (flock.members.length + 1);
+    if (scale !== 1) setScale(e, scale);
+    this.actors.add(e);
+    this.firstTime('bestiary', def.id);
+    return e;
+  }
+
+  /** A habitat's member leaves the world quietly (the player walked away, a new run): no release, no drops. */
+  private removeHabitatMember(e: Enemy) {
+    this.enemies.dissolve(e);
+    this.bus.off(null, `actor:${e.id}`);
+    this.actors.remove(e.id);
+    this.contacts.forget(e.id);
+    this.projectionSeq.delete(e.id);
+  }
+
   /** Allies never change floor (owner, #327): every ally of another floor than `floor` leaves the world. */
   private dismissAllies(floor: number) {
     for (const e of [...this.enemies.list]) {
@@ -2199,7 +2626,7 @@ export class Game {
       worldVersion: () => this.world.version,
       actors: () => this.actors.all(),
       actor: (id: number) => this.actors.get(id),
-      room: (id: number) => this.rooms.get(id)!,
+      room: (id: number) => this.rooms.get(id) ?? this.habitats.area(id)!,
       elemVersion: () => this.world.elemVersion,
       hazard: (e: Enemy, x: number, y: number, z: number) => {
         const d = elemDef(this.world.elemAt(x, y, z)) ?? elemDef(this.world.elemAt(x, y + 1, z));
@@ -2239,7 +2666,7 @@ export class Game {
       allies: () => summonPool(this.allies, ENEMY_BY_ID),
       summonNear: (e: Enemy, id: string) => this.summonNear(e, id),
       summoned: (e: Enemy) => this.summonedBy(e),
-      cue: (kind: string, x: number, y: number, z: number) => spatial.cue(kind, x, y, z),
+      cue: (kind: string, x: number, y: number, z: number, who?: string) => spatial.cue(kind, x, y, z, who),
       quake: (x: number, y: number, z: number, power: number) => this.quake(x, y, z, power),
       drop: (e: Enemy, x: number, y: number, z: number) => {
         const r = this.rooms.get(e.room);
@@ -2258,6 +2685,30 @@ export class Game {
     const under = this.world.get(Math.floor(x), Math.floor(y) - 1, Math.floor(z));
     if (under !== AIR) this.particles.burstRamp(x, y + 0.1, z, mat(under).colors, Math.min(40, Math.round(10 + power * 40)), 3.5, 0.1);
     spatial.cue('quake', x, y, z);
+  }
+
+  /**
+   * The near beings sing (issue #217): the nearest hostile projection or boss in reach plays its motif, and the nearest
+   * friendly creature its idle call, each under its own scheduler (audio/cues.ts MOTIF_RULE, CREATURE_RULE): at most one
+   * new voice of each kind every few seconds, so a full room never turns into a choir.
+   */
+  private singNear() {
+    const p = this.player.body;
+    const hostile: { id: number; d: number; def: string; x: number; y: number; z: number }[] = [];
+    const calm: typeof hostile = [];
+    for (const e of this.enemies.list) {
+      if (!e.alive || e.hidden || e.spawning > 0) continue;
+      const kind = e.spec.kind;
+      const isCreature = kind === 'creature';
+      if (!isCreature && e.faction !== 'projection') continue;
+      const b = e.body, d = Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z);
+      if (d > Math.max(MOTIF_RULE.range, CREATURE_RULE.range)) continue;
+      (isCreature ? calm : hostile).push({ id: e.id, d, def: e.def, x: b.x, y: b.y + b.h * 0.6, z: b.z });
+    }
+    const m = hostile.length ? pickVoice(hostile, this.time, this.motifVoices, MOTIF_RULE) : null;
+    if (m) spatial.motif(m.def, m.x, m.y, m.z);
+    const c = calm.length ? pickVoice(calm, this.time, this.creatureVoices, CREATURE_RULE) : null;
+    if (c) spatial.creature(c.def, c.x, c.y, c.z);
   }
 
   /** Stones come loose all over the arena (a boss phase): every shadow marked, a beat apart. */
@@ -2476,6 +2927,20 @@ export class Game {
    * is released), love fills it (at the top it converts), and an ally a negative hit brings to zero
    * relapses. A boss runs on the same bar.
    */
+  /** A habitat creature the player's harm sent into the blocks: it counts as killed for the rest of the run. Only when
+   *  every creature of every story of the tree has been killed does the genocide route's curse fall (no achievement: a
+   *  debuff); the biomes' creatures never count. */
+  private slay(e: Enemy) {
+    e.tags.add(SLAIN);
+    if (this.guilt || !this.habitats.treeSlain(TREE_STORIES.length)) return;
+    this.guilt = true;
+    for (const stat of ['damage', 'moveSpeed', 'jump'] as const) this.stats.add({ stat, layer: 'mul', value: GUILT_FACTOR, source: GUILT_SOURCE });
+    this.hud.flash(pal('heart.black.base'));
+    this.hud.shake(0.4);
+    sfx3.death();
+    this.hud.presenceCard('guilt.name', ['guilt.line.slain', 'guilt.line.curse'], undefined, 'guilt.kicker');
+  }
+
   private hurtEnemy(e: Enemy, amount: number, kx: number, kz: number, intent?: IntentTouch, hostile?: Polarity | null): boolean {
     if (!intent && e.faction !== 'self') {
       if (amount <= 0) return false;
@@ -2619,7 +3084,7 @@ export class Game {
         st.sealed = true;
         this.doors.seal(id, true);
         this.enemies.hideRoom(id, true);
-        if (!st.started) { st.started = true; st.breath = 0.5; st.armed = true; this.slamDoors(id); }
+        if (!st.started) { st.started = true; st.breath = 0.5; st.armed = true; this.slamDoors(id); music.combat(); }
       }
       if (!st.started) continue;
       let remaining = this.enemies.blockingIn(id);
@@ -2652,6 +3117,7 @@ export class Game {
         const ev = this.bus.emit('roomClear', { room: id, drops });
         this.ejectRewards(ev.drops.map(k => this.pickups.add(k, r.hx + 6.5, r.y0 + 1, r.hz + 3.5, id, null, 0.3)), 3.2, 4);
         this.hud.toast('toast.roomClear');
+        music.fightEnd();
         this.potionsEnded(this.potions.endRooms());
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
@@ -2680,6 +3146,7 @@ export class Game {
         st.entries++; st.wave = 0; st.active = true; st.next = 0.8;
         this.doors.seal(r.id, true);
         sfx3.seal();
+        music.combat();
         this.nextWave(r, st);
       }
       st.wasInside = inside;
@@ -2702,6 +3169,7 @@ export class Game {
       this.doors.seal(r.id, false);
       this.roomState.get(r.id)!.cleared = true;
       this.hud.toast('toast.challengeDone');
+      music.fightEnd();
       if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
       sfx3.reveal();
     }
@@ -3490,6 +3958,17 @@ export class Game {
 
   /** Missiles fly; each one that meets something explodes there (a bomb blast, or love if positive). */
   private updateMissiles(dt: number) {
+    if (!this.missiles.list.length) return;
+    // a missile that enters the worm's mouth as it starts its dive counts toward its death; one on its body bursts there
+    const w = this.below ? this.worm : null;
+    if (w?.visible) for (let k = this.missiles.list.length - 1; k >= 0; k--) {
+      const m = this.missiles.list[k], hit = w.explosive(m.x, m.y, m.z, 'missile');
+      if (hit === 'miss') continue;
+      this.missiles.list.splice(k, 1);
+      if (hit === 'killed') this.wormKilled(m.x, m.y, m.z);
+      else if (hit === 'swallowed') this.wormSwallowed(m.x, m.y, m.z);
+      else { this.particles.burst(m.x, m.y, m.z, pal('el.smoke'), 20, 4, 0.1); sfx2.boom(); }
+    }
     if (!this.missiles.list.length) return;
     const ends = this.missiles.update(dt, {
       solid: (x, y, z) => this.solid(x, y, z),
@@ -4707,9 +5186,12 @@ export class Game {
     if (this.pendingPresenceOffer || this.pendingPresenceChoice) return;
     const b = this.player.body;
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('met') || e.tags.has('silent')) continue;
+      if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('silent')) continue;
+      // the Cartographer still asks for the pieces of its secret after a first exchange (issue #414)
+      const piece = e.def === 'cartographer' ? this.secretPieceInHand(e) : null;
+      if (e.tags.has('met') && !piece) continue;
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
-      if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('ore-declined'); continue; }
+      if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('ore-declined'); e.tags.delete('secret-declined'); continue; }
       if (e.tags.has('offer-declined')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
       // the Child, once the player agreed to build: it asks for its gift when the blocks are placed, and only tells how
@@ -4728,6 +5210,16 @@ export class Game {
         this.hud.presenceCard(talk.name, ['presence.child.more'], { n: CHILD_BUILD_BLOCKS - this.builds.since(mark) });
         return;
       }
+      // the Cartographer's secret (issue #414): with a thread or a shell in hand that it still lacks, it asks for it first;
+      // both given, the secret room shows on the map. Keep takes nothing; it asks again after the player steps away
+      if (id === 'cartographer' && piece && !e.tags.has('secret-declined')) {
+        this.pendingPresenceOffer = { id, enemyId: e.id, index: piece.index, carried: piece.carried, secret: piece.piece };
+        this.hud.presenceOfferCard(talk.name, piece.carried, `presence.offer.cartographer.${piece.piece}` as MessageKey, false, requestOf(id));
+        this.input.modal = true;
+        this.input.unlockFor();
+        return;
+      }
+      if (e.tags.has('met')) continue;
       // the Cartographer's chart: with the ore of its zone in hand, it asks for it first, and charts the whole floor with
       // it; Keep takes nothing and opens the free choice card instead (CARTOGRAPHER.md, README D13)
       if (id === 'cartographer' && !e.tags.has('ore-declined')) {
@@ -4844,6 +5336,8 @@ export class Game {
         this.releasePresence(e);
         return;
       }
+      // Keep with a piece of the Cartographer's secret: nothing is taken, and it asks again after the player steps away
+      if (pending.id === 'cartographer' && pending.secret) { e.tags.add('secret-declined'); return; }
       // Keep with the Cartographer's ore: its free choice card opens next, and the ore is not asked for again until the
       // player steps away
       if (pending.id === 'cartographer') { e.tags.add('ore-declined'); return; }
@@ -4851,6 +5345,8 @@ export class Game {
       return;
     }
 
+    // the Cartographer's secret: the piece is taken; with both, the secret room shows on the map
+    if (pending.id === 'cartographer' && pending.secret) { this.acceptSecretPiece(e, pending.index, pending.secret); return; }
     // the Cartographer's chart: the ore is taken, and both places are marked on one card
     if (pending.id === 'cartographer') { this.acceptCartographerOre(e, pending.index); return; }
     // the Gardener's agreement: a root and a tuft of moss, one card each; it plants once it holds both
@@ -5001,6 +5497,48 @@ export class Game {
     this.hud.presenceCard(talk.name, lines, {
       vault: vault === null ? '' : t(`dir.${vault}` as MessageKey), boss: boss === null ? '' : t(`dir.${boss}` as MessageKey),
     });
+  }
+
+  /** The secret room on the Cartographer's floor (issue #414), or null: on its floor only, never once revealed. */
+  private secretOf(e: Enemy) {
+    const floor = this.rooms.get(e.room)?.floor;
+    return floor === undefined ? null : this.floors.get(floor)?.secret ?? null;
+  }
+
+  /** The first part in the hand (top down) that is a piece of the Cartographer's secret it still lacks; null when none,
+   *  when its floor holds no secret room, or once the room is revealed. */
+  private secretPieceInHand(e: Enemy): { index: number; carried: Carried; piece: SecretPiece } | null {
+    if (this.secretRevealed || !this.secretOf(e)) return null;
+    const hand = this.player.hand;
+    for (let i = hand.length - 1; i >= 0; i--) {
+      const c = hand[i];
+      if (typeof c !== 'object' || isFlask(c)) continue;
+      const piece = secretPieceOf(c.id);
+      if (piece && !this.secretGiven.has(piece)) return { index: i, carried: c, piece };
+    }
+    return null;
+  }
+
+  /** A piece of the Cartographer's secret is given and consumed (owner, 2026-11-28, as the Mender's rule). The first asks
+   *  for the other; the second shows the room on the map and says where it lies from here. */
+  private acceptSecretPiece(e: Enemy, index: number, piece: SecretPiece) {
+    const talk = PRESENCE_TALK.cartographer;
+    this.player.removeAt(index);
+    this.hands.placed();
+    this.secretGiven.add(piece);
+    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('brass.hi'), 8, 1.2, 0.05);
+    const secret = this.secretOf(e), from = this.rooms.get(e.room);
+    if (this.secretGiven.size < 2 || !secret || !from) {
+      e.tags.add('secret-declined');
+      this.hud.presenceCard(talk.name, [piece === 'thread' ? 'presence.cartographer.secret.shell' : 'presence.cartographer.secret.thread']);
+      return;
+    }
+    this.secretRevealed = true;
+    this.starMarks.secret = { floor: secret.floor, gx: secret.gx, gz: secret.gz };
+    this.meet(e);
+    sfx3.reveal();
+    const dir = directionOf(secret.gx - from.gx, secret.gz - from.gz);
+    this.hud.presenceCard(talk.name, ['presence.cartographer.secret.revealed', 'presence.cartographer.secret.dig'], { dir: t(`dir.${dir}` as MessageKey) });
   }
 
   /** The direction of the nearest room of a type on the enemy's floor, read from the map's cells; null when none. */
@@ -5315,6 +5853,7 @@ export class Game {
 
   private updateLoop(dt: number) {
     tickLabs(this.labs.values(), dt);
+    this.updatePortal();
     this.updateRest(dt);
     this.updatePresences();
     this.updateIdle(dt);
@@ -5359,6 +5898,27 @@ export class Game {
       if (zone) this.hud.setZone(zone);
       else if (this.floors.get(this.depth)) this.hud.setFloor(this.floors.get(this.depth)!, this.depth);
     }
+    this.tickMusic(inSilence);
+  }
+
+  /** The music zone of the body's place, a few times a second (content/music/place.ts, audio/music.ts). */
+  private tickMusic(inSilence: boolean) {
+    const ms = performance.now();
+    if (ms - this.musicAt < 250) return;
+    this.musicAt = ms;
+    const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
+    const skyFloor = this.inSky ? this.sky?.floorAt(b.y) ?? 0 : undefined;
+    const r = this.below && band >= 0 ? this.roomAt(b.x, b.y, b.z) : null;
+    const outer = this.below && band === SURFACE && t?.voidAt(x, z) ? {
+      biome: (Object.keys(BIOME) as (keyof typeof BIOME)[]).find(k => BIOME[k] === t.biomeAt(x, z)) ?? 'void',
+      structure: t.biomes.structures.find(s => x >= s.x0 - 6 && x <= s.x1 + 6 && z >= s.z0 - 6 && z <= s.z1 + 6)?.key,
+      wormDesert: inWormDesert(t.cx, t.cz, x, z), lavaTrap: b.y < SURFACE_Y + LAVA_TOP + 6, inWater: this.elementAt(b.x, b.y + 0.3, b.z)?.key === 'water',
+    } : null;
+    const story = this.below && band === SURFACE && !outer && this.tree && b.y > SURFACE_Y + 3 ? TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key : null;
+    music.place(musicZoneOf({
+      realm: this.inSky ? 'sky' : 'dungeon', skyFloor, skyAnimal: skyFloor ? this.sky?.plans.floors[skyFloor - 1]?.animal : undefined, band, inSilence,
+      room: r && { template: r.template, tollOpen: r.type === 'boss' && !!this.bossRooms.get(r.floor)?.defeated }, outer, treeStory: story, inLeaves: inLeaves(b.x, b.y, b.z),
+    }, id => ROOM_TEMPLATES.find(tp => tp.id === id)), ms);
   }
 
   private stream() {
@@ -5373,6 +5933,7 @@ export class Game {
       this.tree.grow(i);
       // the branch courses run once their story has grown (src/world/course.ts)
       if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.map(b => new CourseRunner(b.pieces));
+      if (!this.sandbox) this.planStoryLife(i);
       // the water the tree carved (the galleries' waterfall) is meshed and woken, so it flows by rule
       for (; this.watersWoken < this.tree.waters.length; this.watersWoken++) {
         const q = this.tree.waters[this.watersWoken];
@@ -5424,6 +5985,7 @@ export class Game {
       this.dismissAllies(band);
       if (entered) this.hud.setFloor(entered, band);
       this.hud.toast('toast.floor', { n: band });
+      sfxWorld.floor(band);
     }
     const r = this.roomAt(b.x, b.y + 0.1, b.z);
     if (r && r.id !== this.room) {
@@ -5455,6 +6017,7 @@ export class Game {
     this.doors.seal(r.id, true);
     this.slamDoors(r.id);
     sfx3.seal();
+    music.boss();
   }
 
   private summonBoss(f: FloorResult, r: RoomInfo) {
@@ -5478,8 +6041,9 @@ export class Game {
     if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
     this.revealBossItem(f);
     this.hud.toast('toast.bossDown');
+    music.fightEnd();
     this.hud.shake(0.6);
-    sfx3.clear();
+    sfxBoss.defeat(f.boss);
   }
 
   /** The boss bar follows the one fight the player is in: the spawned boss of this room, alive, while the player lives. Called every underground frame outside the simulation step, so it also runs under the death screen, a menu, the pause card and the R fade; a death, a reset (which clears bossRooms) or leaving the room hides it, and only a resumed fight shows it again. */
@@ -5616,6 +6180,7 @@ export class Game {
   }
 
   frame(dt: number) {
+    if (this.realmFrame()) return;
     dt = Math.min(dt, 0.05);
     const inp = this.input;
     inp.poll(dt);
@@ -5787,6 +6352,7 @@ export class Game {
     this.time += dt;
     this.simFrame++;
     this.breakSfx = this.breakFx = this.elemFx = this.elemSfx = 0;
+    this.singNear();
     const inp = this.input;
     this.tickStatuses(dt);
     const solidHere = this.phase ? (x: number, y: number, z: number) => this.phaseSolid(x, y, z) : (x: number, y: number, z: number) => this.solid(x, y, z);
@@ -5802,6 +6368,7 @@ export class Game {
     const skyAir = !below && this.realm === 'sky' ? this.skyAirForces() : null;
     if (skyAir) this.skyWind!.advance(dt);
     this.player.airShield = this.stats.get('airShield') >= 1;
+    if (below) this.wormBefore(dt);
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: v => { const ev = this.bus.emit('jump', { velocity: v }); return ev.cancelled ? null : ev.velocity; },
       land: (fall, x, y, z) => {
@@ -5812,7 +6379,9 @@ export class Game {
       bump: speed => this.headBump(speed),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces } : { minJump: 1, air: skyAir ?? undefined });
+    if (below) this.wormAfter(inp.hit('jump'));
     if (below) this.voidTrap();
+    if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) { this.dashTrail(dashFrom); this.dashStrike(dashFrom); }
@@ -5849,6 +6418,7 @@ export class Game {
     this.intents.update(dt);
     this.updateMissiles(dt);
     this.enemyElements(dt);
+    if (below && !this.sandbox) this.updateHabitats(dt);
     this.enemies.update(dt);
     this.tempWater.update(this.time);
     this.updateSpheres(dt);
@@ -5982,6 +6552,8 @@ export class Game {
   }
 
   act(act: string) {
+    const ui = uiCueFor(act);
+    if (ui) sfxUi.play(ui);
     if (act === 'book-download') { if (this.keeper.completion.percent >= 100) downloadRootsBook(); return; }
     if (act === 'presence-offer-accept') this.resolvePresenceOffer(true);
     else if (act === 'presence-offer-decline') { if (this.pendingPresenceChoice) this.resolvePresenceChoice(-1); else this.resolvePresenceOffer(false); }

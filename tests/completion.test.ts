@@ -148,12 +148,12 @@ describe('the completion percentage', () => {
 });
 
 describe('the first-time records in the save (SAVE §1, §3)', () => {
-  it('a version 2 record without firsts reads as none, and keeps its progress', () => {
+  it('a version 2 record without firsts reads as none, and keeps its progress (its page moved past the page version 3 added)', () => {
     const old = JSON.stringify({ v: 2, staircase: true, roots: { page: 7 }, achievements: { 'a.one': 5 }, counts: {} });
     const loaded = loadMeta({ read: () => old, write: () => undefined });
     expect(loaded.firsts).toBeUndefined();
     expect(loaded.achievements).toEqual({ 'a.one': 5 });
-    expect(loaded.roots.page).toBe(7);
+    expect(loaded.roots.page).toBe(8);
     expect(loaded.staircase).toBe(true);
     expect(completion(loaded, CONTENT).parts.achievements.done).toBe(1);
   });

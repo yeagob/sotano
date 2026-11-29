@@ -51,7 +51,7 @@ the room key for book pages (`kind: "book"`) using `BOOK_SLOT_MAP`:
 | roots-step | roots-gift |
 | roots-door | roots-door |
 
-Tutorial pages (1–5) are not remapped; they were written for the current ring direction.
+Tutorial pages (1–6) are not remapped; they were written for the current ring direction.
 
 ### What a lap is (the rule a test can check)
 
@@ -98,7 +98,7 @@ What the player sees after a forward lap that ends in the start room: the start 
 
 ## 4. The page stone
 
-From page 6 on (the title page, the first book page), one block in the start room shows the shown page's number.
+From page 7 on (the title page, the first book page, `FIRST_BOOK_PAGE`), one block in the start room shows the shown page's number.
 
 - **Where:** the wall block in the middle of the start room's north wall (column 6 of `roots-hall`, the first block of the wall, at height `y0 + 2`), on its face toward the room. The start room has no north door, so this block is always wall.
 - **What:** a square of limestone set in the block's face, the number cut in ink in the serif of the prose panels, with the gold diamond above it (the palette of [PANELS](PANELS.md)). It is a decal on the block's face, not a new block: the geometry does not change.

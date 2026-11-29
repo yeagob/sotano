@@ -39,7 +39,7 @@ function memory(initial: string | null = null) {
 }
 
 /** The save as a store holds it, at a page. */
-const saved = (page: number) => JSON.stringify({ v: 2, staircase: false, roots: { page }, achievements: {}, counts: {} });
+const saved = (page: number) => JSON.stringify({ v: 3, staircase: false, roots: { page }, achievements: {}, counts: {} });
 
 /** The rooms of floor 0 by key, carved with or without the easy layout (buildRun's own carve, no mastery). */
 function floor0(easy: boolean): Map<RoomKey, RoomInfo> {
@@ -104,14 +104,14 @@ describe('a run starts on the saved page', () => {
     }
   });
 
-  it('draws the page stone from page 6 on, and hides it on the tutorial pages', () => {
-    const late = openAt(7);
+  it('draws the page stone from page 7 on, and hides it on the tutorial pages', () => {
+    const late = openAt(8);
     late.keeper.update(late.wall.sink);
-    expect(late.wall.stones.at(-1)).toBe(7);
-    const title = openAt(6);
+    expect(late.wall.stones.at(-1)).toBe(8);
+    const title = openAt(7);
     title.keeper.update(title.wall.sink);
-    expect(title.wall.stones.at(-1)).toBe(6);
-    const tutorial = openAt(5);
+    expect(title.wall.stones.at(-1)).toBe(7);
+    const tutorial = openAt(6);
     tutorial.keeper.update(tutorial.wall.sink);
     expect(tutorial.wall.stones.at(-1)).toBe(null);
   });
@@ -200,7 +200,7 @@ describe('the advance of the page', () => {
   });
 
   it('a read-only record (a newer build’s) advances nothing that persists', () => {
-    const store = memory(JSON.stringify({ v: 3, roots: { page: 4 } }));
+    const store = memory(JSON.stringify({ v: 4, roots: { page: 4 } }));
     const record = loadMeta(store);
     expect(record.readOnly).toBe(true);
     const keeper = openRoots(false, { record, store, book: () => book, images: { preloadPage: () => Promise.resolve() }, inView: () => false })!;
