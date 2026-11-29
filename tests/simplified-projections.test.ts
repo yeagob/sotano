@@ -16,27 +16,86 @@ describe('simplified projections: Procrastination', () => {
 });
 
 describe('simplified projections: Avoidance', () => {
-  it('hides while shut and shows itself only while peeking', () => {
-    const av = ENEMY_BY_ID.get('avoidance')!;
-    const hidden: boolean[] = [];
+  // a stand-in for one frame's world: its own record of what the behaviour asked for
+  const rig = () => {
+    const hidden: boolean[] = [], shots: number[] = [], cues: string[] = [], motes: number[] = [];
     const ctx = {
       dt: 1 / 60,
-      target: () => ({ x: 2, y: 0, z: 0 }),
+      target: () => ({ id: 1, x: 2, y: 0, z: 0 }),
       dist: () => 2,
-      shootAt: () => {},
-      hide: (_e: unknown, h: boolean) => hidden.push(h),
+      safe: () => true,
+      shootAt: () => { shots.push(1); },
+      hide: (_e: unknown, h: boolean) => { hidden.push(h); },
+      cue: (_e: unknown, k: string) => { cues.push(k); },
+      fx: () => { motes.push(1); },
     };
-    const e = { state: 'peek', timer: 0, pulse: 0, wishX: 0, wishZ: 0, tags: new Set<string>() };
-    av.behaviour.update(e as never, ctx as never);
+    const e = { id: 4, state: 'peek', timer: 0, pulse: 0, wishX: 0, wishZ: 0, tags: new Set<string>(), body: { x: 0, y: 0, z: 0, vy: 0 } };
+    const frames = (seconds: number, until?: () => boolean) => {
+      const av = ENEMY_BY_ID.get('avoidance')!;
+      for (let t = 0; t < seconds && !until?.(); t += 1 / 60) av.behaviour.update(e as never, ctx as never);
+    };
+    return { e, hidden, shots, cues, motes, frames };
+  };
+
+  it('shuts after its peek and hides', () => {
+    const { e, hidden, frames } = rig();
+    frames(1 / 60);
     expect(e.state).toBe('shut');
     expect(e.tags.has('shut')).toBe(true);
     expect(hidden).toEqual([true]);
-    e.timer = 0;
-    e.state = 'move';
-    av.behaviour.update(e as never, ctx as never);
-    expect(e.state).toBe('peek');
-    expect(e.tags.has('shut')).toBe(false);
+  });
+
+  it('announces itself with a few motes and a sound while still hidden, then breaks out with a hop', () => {
+    const { e, hidden, shots, cues, motes, frames } = rig();
+    e.state = 'shut'; e.timer = 0;
+    frames(1 / 60);
+    expect(e.state).toBe('omen');
+    expect(cues).toEqual(['omen']);
+    expect(hidden).toEqual([true]);
+    frames(0.9);
+    expect(e.state).toBe('omen');
+    expect(motes.length).toBeGreaterThan(4);
+    expect(motes.length).toBeLessThan(30);
+    expect(shots).toEqual([]);
+    frames(0.2, () => e.state !== 'omen');
+    expect(e.state).toBe('emerge');
     expect(hidden).toEqual([true, false]);
+    expect(e.tags.has('shut')).toBe(false);
+    expect(e.body.vy).toBe(5.5);
+    expect(cues).toEqual(['omen', 'leap']);
+    expect(shots).toEqual([]);
+  });
+
+  it('shoots only after it has been out for half a second to a second, never at once', () => {
+    const { e, shots, frames } = rig();
+    e.state = 'emerge'; e.timer = 0.55;
+    let out = 0;
+    for (let t = 0; t < 3 && shots.length === 0; t += 1 / 60) { frames(1 / 60); out += 1 / 60; }
+    expect(shots.length).toBe(1);
+    expect(out).toBeGreaterThanOrEqual(0.5);
+    expect(out).toBeLessThanOrEqual(1);
+    expect(e.state).toBe('peek');
+  });
+
+  it('steps sideways while it is out, then stands still to aim', () => {
+    const { e, frames } = rig();
+    e.state = 'omen'; e.timer = 0;
+    frames(1 / 60);
+    expect(e.state).toBe('emerge');
+    frames(0.1);
+    expect(Math.hypot(e.wishX, e.wishZ)).toBeGreaterThan(0);
+    frames(1, () => e.state === 'peek');
+    expect(e.state).toBe('peek');
+    expect(e.wishX).toBe(0);
+    expect(e.wishZ).toBe(0);
+  });
+
+  it('stays out for its peek after the shot, then shuts again', () => {
+    const { e, hidden, frames } = rig();
+    e.state = 'peek'; e.timer = 1.2;
+    frames(1.25);
+    expect(e.state).toBe('shut');
+    expect(hidden).toEqual([true]);
   });
 });
 
