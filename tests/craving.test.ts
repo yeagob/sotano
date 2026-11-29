@@ -96,7 +96,7 @@ describe('craving wind sound (issue #46): the onset fades in', () => {
       const wind = gains[gains.length - 1].gain.calls;
       expect(wind[0][0]).toBe('set');
       expect(wind[0][1]).toBeLessThan(0.001);
-      expect(wind[1]).toEqual(['lin', 0.12, expect.any(Number)]);
+      expect(wind[1]).toEqual(['lin', 0.22, expect.any(Number)]);
     } finally {
       vi.unstubAllGlobals();
     }

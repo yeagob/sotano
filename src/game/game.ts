@@ -4,7 +4,8 @@
 
 import * as THREE from 'three';
 import { BuildCount, CHILD_BUILD_BLOCKS } from './build-count';
-import { easeMaster, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxKairos, spatial, unlockAudio } from '../audio/sfx';
+import { easeMaster, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, unlockAudio } from '../audio/sfx';
+import { CREATURE_RULE, MOTIF_RULE, pickVoice, uiCueFor, voiceState } from '../audio/cues';
 import { BlastQueue } from '../combat/blasts';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
 import { intentFromStats, Intents } from '../combat/intents';
@@ -536,6 +537,9 @@ export class Game {
   private contactT = 0;
   private polarityHint = new PolarityHint();
   private breakSfx = 0;
+  /** The near beings' voices (audio/cues.ts): when a projection's motif and a creature's idle call last sounded. */
+  private motifVoices = voiceState();
+  private creatureVoices = voiceState();
   private breakFx = 0;
   private fogColor = new THREE.Color();
   /** The giant tree above the surface (L5) and whether its chunks were sent to be meshed. */
@@ -713,6 +717,7 @@ export class Game {
     addEventListener('keydown', unlockAudio);
     addEventListener('resize', () => this.resize());
     onLocaleChange(() => this.tablets?.redraw());
+    onLocaleChange(() => sfxUi.play('toggle'));
     onDeviceChange(() => this.tablets?.redraw());
     this.input.onPadChange = on => this.hud.toast(on ? 'toast.padConnected' : 'toast.padDisconnected');
     this.hud.rumble = (strength, ms) => this.input.rumble(strength, ms);
@@ -825,6 +830,7 @@ export class Game {
     this.worm = this.newWorm(sandbox !== null);
     this.wormSeg = -1;
     this.wormKnifeLaid = false;
+    this.motifVoices = voiceState(); this.creatureVoices = voiceState();
     this.starMarks = { cartographer: new Map(), starReader: null, read: false }; this.starMapSeen = false; this.zone = ''; this.presenceReplies.clear();
     this.childBuilds.clear(); this.gardenGiven.clear(); this.builds = new BuildCount(); this.menderCame = false;
     this.idle.clear();
@@ -1957,6 +1963,8 @@ export class Game {
     this.particles.burst(b.x, b.y + 1.6, b.z, def.color, 30, 4, 0.08);
     this.particles.burst(b.x, b.y + 1.6, b.z, pal('light.core'), 16, 3, 0.06);
     sfx2.item();
+    sfxStat.changes(r.changes);
+    if (r.newSynergies.length) sfxStat.synergy();
   }
 
   // ───────────────────────── health ─────────────────────────
@@ -2518,7 +2526,7 @@ export class Game {
       allies: () => summonPool(this.allies, ENEMY_BY_ID),
       summonNear: (e: Enemy, id: string) => this.summonNear(e, id),
       summoned: (e: Enemy) => this.summonedBy(e),
-      cue: (kind: string, x: number, y: number, z: number) => spatial.cue(kind, x, y, z),
+      cue: (kind: string, x: number, y: number, z: number, who?: string) => spatial.cue(kind, x, y, z, who),
       quake: (x: number, y: number, z: number, power: number) => this.quake(x, y, z, power),
       drop: (e: Enemy, x: number, y: number, z: number) => {
         const r = this.rooms.get(e.room);
@@ -2537,6 +2545,30 @@ export class Game {
     const under = this.world.get(Math.floor(x), Math.floor(y) - 1, Math.floor(z));
     if (under !== AIR) this.particles.burstRamp(x, y + 0.1, z, mat(under).colors, Math.min(40, Math.round(10 + power * 40)), 3.5, 0.1);
     spatial.cue('quake', x, y, z);
+  }
+
+  /**
+   * The near beings sing (issue #217): the nearest hostile projection or boss in reach plays its motif, and the nearest
+   * friendly creature its idle call, each under its own scheduler (audio/cues.ts MOTIF_RULE, CREATURE_RULE): at most one
+   * new voice of each kind every few seconds, so a full room never turns into a choir.
+   */
+  private singNear() {
+    const p = this.player.body;
+    const hostile: { id: number; d: number; def: string; x: number; y: number; z: number }[] = [];
+    const calm: typeof hostile = [];
+    for (const e of this.enemies.list) {
+      if (!e.alive || e.hidden || e.spawning > 0) continue;
+      const kind = e.spec.kind;
+      const isCreature = kind === 'creature';
+      if (!isCreature && e.faction !== 'projection') continue;
+      const b = e.body, d = Math.hypot(b.x - p.x, b.y - p.y, b.z - p.z);
+      if (d > Math.max(MOTIF_RULE.range, CREATURE_RULE.range)) continue;
+      (isCreature ? calm : hostile).push({ id: e.id, d, def: e.def, x: b.x, y: b.y + b.h * 0.6, z: b.z });
+    }
+    const m = hostile.length ? pickVoice(hostile, this.time, this.motifVoices, MOTIF_RULE) : null;
+    if (m) spatial.motif(m.def, m.x, m.y, m.z);
+    const c = calm.length ? pickVoice(calm, this.time, this.creatureVoices, CREATURE_RULE) : null;
+    if (c) spatial.creature(c.def, c.x, c.y, c.z);
   }
 
   /** Stones come loose all over the arena (a boss phase): every shadow marked, a beat apart. */
@@ -5729,6 +5761,7 @@ export class Game {
       this.dismissAllies(band);
       if (entered) this.hud.setFloor(entered, band);
       this.hud.toast('toast.floor', { n: band });
+      sfxWorld.floor(band);
     }
     const r = this.roomAt(b.x, b.y + 0.1, b.z);
     if (r && r.id !== this.room) {
@@ -5784,7 +5817,7 @@ export class Game {
     this.revealBossItem(f);
     this.hud.toast('toast.bossDown');
     this.hud.shake(0.6);
-    sfx3.clear();
+    sfxBoss.defeat(f.boss);
   }
 
   /** The boss bar follows the one fight the player is in: the spawned boss of this room, alive, while the player lives. Called every underground frame outside the simulation step, so it also runs under the death screen, a menu, the pause card and the R fade; a death, a reset (which clears bossRooms) or leaving the room hides it, and only a resumed fight shows it again. */
@@ -6092,6 +6125,7 @@ export class Game {
     this.time += dt;
     this.simFrame++;
     this.breakSfx = this.breakFx = this.elemFx = this.elemSfx = 0;
+    this.singNear();
     const inp = this.input;
     this.tickStatuses(dt);
     const solidHere = this.phase ? (x: number, y: number, z: number) => this.phaseSolid(x, y, z) : (x: number, y: number, z: number) => this.solid(x, y, z);
@@ -6291,6 +6325,8 @@ export class Game {
   }
 
   act(act: string) {
+    const ui = uiCueFor(act);
+    if (ui) sfxUi.play(ui);
     if (act === 'book-download') { if (this.keeper.completion.percent >= 100) downloadRootsBook(); return; }
     if (act === 'presence-offer-accept') this.resolvePresenceOffer(true);
     else if (act === 'presence-offer-decline') { if (this.pendingPresenceChoice) this.resolvePresenceChoice(-1); else this.resolvePresenceOffer(false); }
