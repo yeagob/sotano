@@ -6,7 +6,8 @@ Every sound effect in the game is synthesised with WebAudio, with no audio files
 
 ## What is built
 
-- **74 named one-shot cues** in eleven families, and **20 placed (spatial) sounds** that have a place in the room. Sound pass 2 (issue #217) reviewed every earlier cue (the earlier count of 58 left several out) and added the boss defeat, the floor entry, the menu sounds, the stat ticks and the synergy (one-shot), and a boss's strike, the motifs and the creatures' calls (placed).
+- **75 named one-shot cues** in eleven families, and **20 placed (spatial) sounds** that have a place in the room. Sound pass 2 (issue #217) reviewed every earlier cue (the earlier count of 58 left several out) and added the boss defeat, the floor entry, the menu sounds, the stat ticks and the synergy (one-shot), and a boss's strike, the motifs and the creatures' calls (placed). The game-feel pass (below) added the way out of the water.
+- **A game-feel layer over the impacts**: each impact is built of a transient, a body and a tail, every play varies a little in level, the splash and a hurt scale with their event, and a cue fired again at once is quieter or dropped (see "Game feel").
 - **A voice for every being that fights or lives near you**: each of the 14 bosses has its own windup, strike and defeat; each of the 40 projections has a motif; each of the 13 friendly creatures has an idle call.
 - **One mute switch for the effects.** The effects can be muted and unmuted (the music has its own switch). There are no volume sliders: the owner decided that mute and unmute are the only sound options.
 
@@ -20,7 +21,7 @@ Each family keeps one recognisable voice, so the ear learns what kind of thing h
 - **Practices.** The pickup fanfare, a full charge (a clear bell), Cut Ties (an airy swish), Remember Breathing (a warm, held roar), One Clear Cut (a deep sweep), Irimi's dash, Lucid Dream's swell and its last tick, Kairos's heartbeat, start, mark and release, the reveal of a boss's practice, and a synergy clicking into place (a bright pair with air over it).
 - **Hearts.** Each kind of heart has its own pickup sound, and an extra heart that is spent has a loss sound; the black heart's aura has a soft, low hiss that swells in from silence on each pulse that touches a projection, at most once a second ([BLACK.md](../player/hearts/BLACK.md)). Healing is a rising pair.
 - **Feedback.** Hurt, a bomb pickup, a fuse (a sputtering hiss), a spawn, a dissolve, the clearing of a room, a projection turning to your side (warm and rising), an ally turning back (cold and falling), a judgement, a death, a spit, the achievement chime (three gentle notes with a high shimmer over the last), and the stat ticks that follow a practice's fanfare: one rising tick for each stat that went up and one falling tick for each that went down, at most four.
-- **World.** Steam, catching fire, a splash, a gulp for breath, creaking, the rumble, the worm's tremor (loud on purpose, the owner's rule), the celestial bells, a step down, and the **floor entry**: entering a new floor plays a falling rush, a low drop and a struck chord one semitone lower for each floor, major in the first floors, minor from floor 5 and diminished from floor 9, so the deeper circles sound darker.
+- **World.** Steam, catching fire, a splash that grows with the fall, the way out of the water, a gulp for breath, creaking, the rumble, the worm's tremor (loud on purpose, the owner's rule), the celestial bells, a step down, and the **floor entry**: entering a new floor plays a falling rush, a low drop and a struck chord one semitone lower for each floor, major in the first floors, minor from floor 5 and diminished from floor 9, so the deeper circles sound darker.
 - **Telegraphs.** The spatial cues of projections and bosses (below).
 - **Bosses, motifs and creatures.** The beings' own voices (below).
 - **Menus.** A move between tabs, a confirmation, a step back and a toggle (choosing a language), a denied action, a selection, the restart's soft breath and the field of view tick.
@@ -68,15 +69,47 @@ Each friendly creature has a soft idle call at its place, the same shape as a mo
 
 ## Randomness
 
-Every pitch variation (about ±8 % on a repeated sound, ±3 % on a chime) and every noise slice's starting point comes from the presentation stream (`core/fx.ts`), which never decides an outcome and which the sandbox seeds to replay a scenario. The sound never reads the run's seeded streams.
+Every pitch variation (about ±8 % on a repeated sound, ±3 % on a chime), every level spread (±1.5 dB, below), every bubble's pitch and moment, and every noise slice's starting point comes from the presentation stream (`core/fx.ts`), which never decides an outcome and which the sandbox seeds to replay a scenario. The sound never reads the run's seeded streams.
 
 ## Voice budget
 
-- One event plays one **voice**: at most five oscillators and two noise sources, all sharing one placement.
+- One event plays one **voice**: at most five oscillators and three noise sources (an impact's transient, body and tail are each their own band), all sharing one placement.
 - Every noise voice plays a slice of one shared three-second noise buffer from a random point: no buffer is built per sound.
 - Sequences (a fanfare, a chime) are scheduled on the audio clock, not on timers.
 - At most four block sounds (hit, break or mend) per simulation step; at most one motif every 1.6 seconds and one creature call every 3 seconds.
 - Nothing is created per frame except by those schedulers.
+
+## Game feel
+
+The owner found the earlier sounds poor, the water splash above all. A sound is judged by its transient (the onset that says "now"), its body (the weight, low and short) and its tail (what the event leaves in the air), and by how it scales with the event. Code: `src/audio/cues.ts` (the sizes, the spread and the retrigger rules, pure and tested) and the `voice` wrapper in `src/audio/sfx.ts`.
+
+- **The splash.** Falling or jumping into water plays, in under 1.2 seconds: a short high-passed hiss of spray (the transient), the slap of the surface (band-passed noise near 1 kHz, lower for a bigger splash), a low plunge that sweeps down (and, from about a three-block fall, a sub thump near 68 Hz), then a fizz of air (high-passed noise) and two or three bubbles that chirp upward. Its size is the speed the body meets the water at, clamped: a walk in (0 blocks/s) is a small wade, a one-block hop (7.5) about a third, a fall of seven blocks or more (20) the biggest. Lengths grow with the size and levels with its square root, so a hop already sounds well over a wade. A landing on a shallow floor that stopped the body in the same frame still counts its last frame's speed.
+- **The way out.** Leaving the water plays a lighter slap, the water running off the body and two drops, larger for a faster rise (a swim out is 5.2 blocks/s, a jump about 8).
+- **Weight.** A hurt is heavier and lower for more damage (half a heart the smallest, two hearts or more the biggest); a block's hit and break are lower and heavier for a harder material (its tier).
+- **Layers added.** A hit gained a click, a low knock and a little grit; a break a crack, a low thud and the crumble of its pieces; a kick the tap of the foot; the blast the rumble of the room settling; the shot a small low body; the gulp a burble and its bubbles; catching fire a low body and the crackle going on after; the stone heart's half-hit a click and a body; a breach a low body and its debris.
+- **Spread.** Each of those plays at a level spread ±1.5 dB, on top of the pitch variation, so no two plays are the same.
+- **Retrigger.** A cue that can fire in a quick run (a stream of shots, mining, a chain of blasts, a refused key, the splash) has a gap and a window: fired again inside the gap it is dropped, inside the window it is quieter (from about half to two thirds of its level, back to whole at the window's end). The gaps are 30 to 200 ms and the windows 0.25 to 0.7 s.
+- **Levels.** The biggest splash peaks at about a boss strike's level and never above it; the worm's tremor, the blast and the floor entry stay the loudest. Measured offline by `tests/sfx-render.test.ts` (a stand-in for WebAudio in `tests/helpers/offline-audio.ts`), before the master's level, on one seeded play:
+
+| Cue | Peak dB before | RMS dB before | Peak dB now | RMS dB now |
+|---|---|---|---|---|
+| sfx3.splash, walk in | -13.4 | -33.2 | -14.9 | -33.3 |
+| sfx3.splash, one-block hop | -13.4 | -33.2 | -11.9 | -29.8 |
+| sfx3.splash, long fall | -13.4 | -33.2 | -7.3 | -25.5 |
+| sfx3.emerge, swim out | none | none | -17.6 | -34.5 |
+| sfx.shoot | -11.8 | -25.9 | -9.9 | -25.4 |
+| sfx.hit | -18.1 | -36.1 | -12.2 | -30.3 |
+| sfx.break | -9.5 | -28.0 | -10.0 | -28.5 |
+| sfx.kick | -10.7 | -24.5 | -10.8 | -24.6 |
+| sfx2.boom | -4.1 | -19.2 | -3.6 | -21.7 |
+| sfx3.hurt, one heart | -7.0 | -22.9 | -8.8 | -23.8 |
+| sfx3.gulp | -14.3 | -27.5 | -13.2 | -28.9 |
+| sfx3.catch | -18.7 | -37.6 | -16.0 | -34.7 |
+| sfxHeart.stoneHit | -17.8 | -31.4 | -11.1 | -27.1 |
+| spatial.breach | -14.0 | -30.1 | -10.4 | -28.7 |
+| boss strike (reference, unchanged) | -8.3 | -24.3 | -8.4 | -24.3 |
+
+The longer tails lower an RMS that is taken over the whole time a sound is heard (the blast, the break). This renderer is not the one the table below was measured on, so compare within each table.
 
 ## The audit (sound pass 2)
 

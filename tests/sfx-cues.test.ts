@@ -185,7 +185,7 @@ describe('the mute rule', () => {
 
 describe('the randomness rule', () => {
   it('the effects draw their jitter from the presentation stream, never Math.random', () => {
-    for (const f of ['src/audio/sfx.ts', 'src/audio/cues.ts']) expect(src(f), f).not.toMatch(/Math\.random/);
+    for (const f of sources('src/audio')) expect(src(f), f).not.toMatch(/Math\.random/);
     expect(src('src/audio/sfx.ts')).toContain("from '../core/fx'");
   });
 });
