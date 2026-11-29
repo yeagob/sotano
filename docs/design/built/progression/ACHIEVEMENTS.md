@@ -107,7 +107,7 @@ The current page reaching a number at a run's end ([PAGES §1](../levels/roots/P
 
 | Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
-| `book.page.7` | `pageReached` with page 6 (the title page, the first page of the book; the id is kept) | The First Page | La primera página | Reach page 6: the first page of the book. | Llega a la página 6: la primera página del libro. |
+| `book.page.7` | `pageReached` with page 7 (the title page, the first page of the book, `FIRST_BOOK_PAGE`) | The First Page | La primera página | Reach page 7: the first page of the book. | Llega a la página 7: la primera página del libro. |
 | `book.page.54` | `pageReached` with page 54 | Lucky Number | Número de la suerte | Reach page 54 of the Roots' book. | Llega a la página 54 del libro de las raíces. |
 | `book.page.69` | `pageReached` with page 69 | Nice | Nice | Reach page 69 of the Roots' book. | Llega a la página 69 del libro de las raíces. |
 | `book.page.100` | `pageReached` with page 100 | Still Reading | Sigues leyendo | Reach page 100 of the Roots' book. | Llega a la página 100 del libro de las raíces. |

@@ -40,11 +40,11 @@ Since pages 3 to 6 fill every slot (section 1b), a remembered panel shows only w
 |---|---|---|
 | 1 | all 22 (the validator requires it) | |
 | 2 | 14: the ingredients, the alembic, the kitchen, the drink, the recipes and the potions without one | page 1's panel, or in the easy layout the slot's remembered panel |
-| 3, 4, 5 | **all 22**: no slot shows a panel of an earlier page, so the whole floor reads one theme (owner: "from page 3 on, ALL the panels change") | nothing: they leave no slot out |
-| 6 to 16 (book) | the title page (6), the epigraph (7), the author (8), the thanks (9) and the seven Kamino pages (10 to 16) fill what they need | **`blank: true`**: an empty slab (plate stone, frame, mason's mark, no words), never page 1's panel and never a remembered one |
-| 17 to 19 (book) | any, usually one or two (today's three book pages) | page 1's panel, or in the easy layout the remembered panel |
+| 3, 4, 5, 6 | **all 22**: no slot shows a panel of an earlier page, so the whole floor reads one theme (owner: "from page 3 on, ALL the panels change") | nothing: they leave no slot out |
+| 7 to 17 and 21 to 82 (book) | the title page (7), the epigraph (8), the author (9), the thanks (10), the Kamino pages (11 to 17 and 21 to 82) fill what they need | **`blank: true`**: an empty slab (plate stone, frame, mason's mark, no words), never page 1's panel and never a remembered one |
+| 18 to 20 (book) | any, usually one or two (today's three book pages) | page 1's panel, or in the easy layout the remembered panel |
 
-The test `tests/book.test.ts` ("which pages fill which slots") checks that pages 3 to 5 fill all 22 slots in both languages, that no slot of theirs falls back in either layout, that page 2 fills fourteen, and that the blank pages are exactly 6 to 16. The slot-by-slot content is in [TUTORIAL-PAGES](TUTORIAL-PAGES.md).
+The test `tests/book.test.ts` ("which pages fill which slots") checks that tutorial pages 3 to 6 fill all 22 slots in both languages, that no slot of theirs falls back in either layout, that page 2 fills fourteen, and that the blank pages are exactly 7 to 17 and 21 to 82. The slot-by-slot content is in [TUTORIAL-PAGES](TUTORIAL-PAGES.md).
 
 ## 2. Fields
 

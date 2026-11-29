@@ -173,17 +173,17 @@ describe('stations and pages (ACHIEVEMENTS §1)', () => {
     expect(ids(session(record, store).track('cook', { meal: 'meal-small', part: 'flesh' }, NOW))).toEqual(['cook.first']);
   });
 
-  it('reaching page 6 (the title page, the first page of the book) unlocks book.page.7, and page 5 does not', () => {
+  it('reaching page 7 (the title page, the first page of the book) unlocks book.page.7, and page 6 does not', () => {
     const { record, store } = fresh();
     const k = session(record, store);
-    expect(k.track('pageReached', { page: 5 }, NOW)).toEqual([]);
-    expect(ids(k.track('pageReached', { page: 6 }, NOW))).toEqual(['book.page.7']);
+    expect(k.track('pageReached', { page: 6 }, NOW)).toEqual([]);
+    expect(ids(k.track('pageReached', { page: 7 }, NOW))).toEqual(['book.page.7']);
   });
 
   it('a notice for the page reached at a run\'s end waits in the queue for the next run', () => {
     const { record, store } = fresh();
     const endOfRun = session(record, store);
-    endOfRun.track('pageReached', { page: 6 }, NOW);
+    endOfRun.track('pageReached', { page: 7 }, NOW);
     expect(endOfRun.pending).toBe(1);
     // the queue is the session's, not the run's: the next run's keeper is the same one
     const card = endOfRun.peek();
@@ -285,7 +285,7 @@ describe('the sandbox and the lab (ACHIEVEMENTS §2)', () => {
   });
 
   it('a record from a newer build is read-only: nothing is tracked or written', () => {
-    const store = memory(JSON.stringify({ ...defaultMeta(), v: 3 }));
+    const store = memory(JSON.stringify({ ...defaultMeta(), v: 4 }));
     const record = loadMeta(store);
     expect(record.readOnly).toBe(true);
     const k = session(record, store);
@@ -554,11 +554,11 @@ describe('the Roots\' mastery on floor 0 (REWARDS §3-§6)', () => {
 
 // A keeper that is handed a record with the default fields reads them as the save does (SAVE §2).
 describe('the record the keeper writes', () => {
-  it('reads back as the same fields, version 2', () => {
+  it('reads back as the same fields, version 3', () => {
     const { record, store } = fresh();
     session(record, store).track('cook', { meal: 'meal-small', part: 'flesh' }, NOW);
     const back = loadMeta(store);
-    expect(back.v).toBe(2);
+    expect(back.v).toBe(3);
     expect(back.achievements).toEqual({ 'cook.first': NOW });
     expect(back.roots.page).toBe(1);
   });
