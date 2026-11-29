@@ -9,6 +9,7 @@ A Mossling is a round moss creature, asleep on the floor. It is the slowest crea
 - **Pattern:** rest.
 - **Health:** 6.
 - **Answers to:** positive intentions only. A negative intention passes through it: no harm, no flight.
+- **Habitat:** the roots (asleep in circles, some round an old one); the forest ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

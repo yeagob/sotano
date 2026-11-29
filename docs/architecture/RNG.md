@@ -58,6 +58,8 @@ A run is a 32-bit **root seed**, shared as an 8-character **code** (`ABCD EFGH �
 | `fork('mountains')` | Structure | The surface and its mountains (`Mountains`, [LEVELS.md §13](LEVELS.md#13-the-surface-and-its-mountains-issue-10)): the passes' angles, each ridge's summit, the crest's phases, the seed of the ledges' jitter, then the offset of the stairs (`GEN_VERSION` 28) |
 | `fork('sandbox', 'layout')` | Structure | The sandbox room's decor slots ([SANDBOX.md](SANDBOX.md)) |
 | `fork('floor', 0, 'creatures')` | Structure | Where the roots' peaceful creatures start |
+| `fork('tree', story, 'life')` | Structure | One `u32`: the seed of a grown story's flocks (`planStory`); every flock's count, seed, place and stops are `hash3` of it, so the order the player meets them changes nothing |
+| `fork('habitats')` | Structure | One `u32` at run start: the seed of the outer biomes' flocks (`biomeFlock`): each 44-block cell's roll, kind, seed and place are `hash3` of (seed, cell). Flocks move by `hash3` of their own seed, never `fx` |
 | `fork('floor', k, 'space')` | Structure | Which room may spread into each empty cell of floor k (`allotSpace`), drawn before any room's layout |
 | `fork('boss', 'life', id)` | Structure (read at spawn) | Boss `id`'s life factor, uniform in [0.7, 1.5) (`bossLifeFactor`, issue #315): its life is `bossHp(floor) × 1.3 × factor`. Each spawn makes a fresh fork, so it moves no stream; the structure and the golden hash are unchanged, so `GEN_VERSION` is not bumped |
 | `fork('plan', k, 'challenge')` | Structure | Whether floor k keeps a challenge room (`CHALLENGE_ROOM`) and which |

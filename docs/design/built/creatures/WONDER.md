@@ -9,6 +9,7 @@ Wonder is a small moth of pale paper that drifts among the roots and keeps away 
 - **Pattern:** curiosity.
 - **Health:** 3.
 - **Answers to:** both polarities. A positive intention heals it; a negative one sends it into the blocks until its room clears.
+- **Habitat:** the roots (pairs and clouds); the forest ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

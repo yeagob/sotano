@@ -9,6 +9,7 @@ A Drifter is a flat creature that floats in the air of tall rooms, a pale plate 
 - **Pattern:** lightness.
 - **Health:** 5.
 - **Answers to:** both polarities.
+- **Habitat:** the branches (wide rings, pairs, a drift); the heights ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

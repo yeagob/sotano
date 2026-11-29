@@ -128,6 +128,8 @@ export interface Enemy extends Actor {
   fear: number;
   fearRest: number;
   aimX: number; aimZ: number;
+  /** The heading it faces while it has no target (a habitat's life sets it, enemies/life.ts); drawing only. */
+  face?: number;
   flyY: number;
   /** Hover height over the surface below it, in blocks, or -1: a flyer that follows the terrain, keeps clear of the ceiling and steers round walls (Enemies.steerFlier). It sets flyY itself. */
   hover: number;
