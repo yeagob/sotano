@@ -27,7 +27,7 @@ import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floo
 import { AIR } from '../content/materials';
 import {
   ARROW_BORDER, ARROW_BORDER_PX, arrowFill, arrowPoints, bandRange, COMPASS_FONT_PX, COMPASS_PX, COMPASS_TONE, FOLLOW_MARGIN, followView, gridPx,
-  MAP_CELL, MAP_PAD, mapPlace as placeOnMap, mapPx, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
+  knownRooms, MAP_CELL, MAP_PAD, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
 } from './minimap';
 import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
@@ -76,7 +76,7 @@ const pathColor = (p: string) => palCss(`path.${p}.base` as PalToken);
 const MAP = {
   unvisited: palCss('bone.faded'), visited: palCss('ink.ash'), cleared: palCss('light.gold'), current: palCss('bone.paper'),
   treasure: palCss('light.gold'), vault: palCss('brass.base'), boss: palCss('cold.white'), start: palCss('bone.dim'), challenge: palCss('cold.body'),
-  tunnel: palCss(TUNNEL_TONE),
+  tunnel: palCss(TUNNEL_TONE), secret: palCss('brass.hi'),
 };
 /** Seconds between two looks at the tunnels while the player digs: the map follows the digging without a frame's cost. */
 const TUNNEL_REFRESH_S = 0.25;
@@ -168,6 +168,8 @@ export class Hud {
   private deathEl = $('death');
   private fadeEl = $('fade');
   private map = $('minimap') as HTMLCanvasElement;
+  /** The secret room is revealed: the minimap frames its cell. */
+  private secretShown = false;
   private handKey = '';
   private heartsKey = '';
   private slotUrls = new Map<number, string>();
@@ -213,6 +215,8 @@ export class Hud {
   private lastCleared = new Set<number>();
   private mapState: { floor: FloorResult; room: number; visited: Set<number> } | null = null;
   private mapYaw = 0;
+  /** The player holds Prescience: the map shows every room and where the practices lie (issue #354). */
+  private prescient = false;
   /** Where the arrow is (updateMap), and what the map was last drawn from: it redraws only when that changes. */
   private mapPlace: MapPlace | null = null;
   /** On the surface the map is a window that follows the player (minimap.ts followView); under the ground it is the grid. */
@@ -691,9 +695,12 @@ export class Hud {
         this.tunnelWait = TUNNEL_REFRESH_S;
       }
     }
+    // Prescience (issue #354): every room of the floor and where its practices lie
+    this.prescient = g.stats.get('prescience') >= 1;
+    this.secretShown = g.secretRevealed;
     const win = this.mapView ? `${Math.round(this.mapView.x)}:${Math.round(this.mapView.y)}` : '';
-    const key = `${g.depth}:${this.mapState.room}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}:` +
-      `${g.visited.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}`;
+    const key = `${this.secretShown}:${g.depth}:${this.mapState.room}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}:` +
+      `${g.visited.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}:${this.prescient}`;
     if (key === this.mapDrawn) return;
     this.mapDrawn = key;
     this.drawMap(floor, this.mapState.room, g.visited);
@@ -713,13 +720,9 @@ export class Hud {
     const [vx, vy] = view ? [Math.round(view.x), Math.round(view.y)] : [0, 0];
     g.translate(padX - vx, padZ - vy);
     if (view) { g.save(); g.beginPath(); g.rect(vx, vy, gridW, gridH); g.clip(); }
-    const known = new Set<number>();
+    const known = knownRooms(floor, visited, this.prescient, id => Object.values(floor.plan.rooms[id % ROOM_ID_STRIDE].links).map(i => floor.rooms[i as number].id));
+    const holds = this.prescient ? practiceRooms(floor) : null;
     const marks: [string, number, number][] = [];
-    for (const r of floor.rooms) {
-      if (!visited.has(r.id)) continue;
-      known.add(r.id);
-      for (const i of Object.values(floor.plan.rooms[r.id % ROOM_ID_STRIDE].links)) known.add(floor.rooms[i as number].id);
-    }
     for (const r of floor.rooms) {
       if (!known.has(r.id)) continue;
       const x = gap + r.gx * (cw + gap), y = gap + r.gz * (ch + gap);
@@ -756,6 +759,17 @@ export class Hud {
       }
       paint(x, y, rw, rh);
       if (r.type !== 'normal') marks.push([r.type, x + cw / 2, y + ch / 2]);
+      if (holds?.has(r.id)) { g.fillStyle = palCss(PRACTICE_MARK); g.fillRect(x + cw - 3, y + 1, 2, 2); }
+    }
+    // the secret room, once the Cartographer has revealed it (issue #414): its cell framed by four brass corners, as on the star map
+    const secret = floor.secret;
+    if (secret && this.secretShown) {
+      const sx = gap + secret.gx * (cw + gap), sy = gap + secret.gz * (ch + gap);
+      g.fillStyle = MAP.secret;
+      for (const [cx, cy] of [[sx, sy], [sx + cw - 3, sy], [sx, sy + ch - 3], [sx + cw - 3, sy + ch - 3]]) {
+        g.fillRect(cx, cy, 3, 1);
+        g.fillRect(cx + (cx === sx ? 0 : 2), cy, 1, 3);
+      }
     }
     // the tunnels the player dug: a solid light trail over the rock, at least 2 px a column (DECISIONS §10.2, #305)
     if (this.mapTunnels.length && this.tunnelDepth === this.lastDepthOf(floor)) {

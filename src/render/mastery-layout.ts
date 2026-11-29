@@ -3,14 +3,6 @@ import type { Mount } from './panel-layout';
 
 export const MASTERY_ZERO = 'N';
 
-/**
- * Whether the stone is cut at a mastery level. Never at 0: a first game has no mastery to show, so the way-down room
- * carries no stone (owner, bug report: a brand-new game showed a bare `N`). From level 1 on it shows.
- */
-export function masteryStoneShows(level: number): boolean {
-  return clampLevel(level) >= 1;
-}
-
 const NUMERALS: readonly (readonly [number, string])[] = [
   [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I'],
 ];
@@ -21,6 +13,11 @@ export function romanNumeral(level: number): string {
   let out = '';
   for (const [value, glyph] of NUMERALS) while (n >= value) { out += glyph; n -= value; }
   return out;
+}
+
+/** The stone is cut only from mastery level 1: at level 0 the way-down room's wall is bare (no `N`). */
+export function masteryStoneShown(level: number): boolean {
+  return clampLevel(level) > 0;
 }
 
 export const MASTERY_STONE = {

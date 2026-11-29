@@ -27,6 +27,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | pause | none of its own: the menu is the screen the tab button opens |
 | restart | "New run" on the menu tab, "Begin again" on the death screen |
 | book | "Download the book" on the pause card or the death screen (at 100%) |
+| mute music, mute effects | tap the two switches under the language choice on the menu tab (44 px square). None in play (#217) |
 | confirm | tap a Presence offer button; tap anywhere to dismiss other banners; on a practice card, tap its "Tap to continue" line or tap outside it (the release decides, a drag never closes it: #375); "Tap to play" on the menu tab |
 | back | no separate binding for offers: tap Keep to decline |
 

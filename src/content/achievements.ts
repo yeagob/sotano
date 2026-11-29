@@ -16,9 +16,10 @@
  * presences' first exchange, `presenceMet` (one per presence, the codex's rule), `branchPracticesAll`, the six practices
  * of the giant tree's branches held in one run (#329), the ending of illumination, `illumination` (issue #351, once
  * per run when the Sun's light is full), and `bestiaryComplete`, emitted once when every variation of every projection
- * has been seen (COMPLETION.md §2, issue #360).
+ * has been seen (COMPLETION.md §2, issue #360), and `wormDismount`, the player stepping off the deep desert's worm after
+ * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -106,7 +107,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'cook.first', on: 'cook' },
 
   // Book pages: the Roots' book reached at a page number (4). Pages 54, 69 and 100 need that many pages in the book.
-  { id: 'book.page.7', on: 'pageReached', where: { page: 6 } }, // FIRST_BOOK_PAGE (the title page of the book); the id is kept, saves hold it
+  { id: 'book.page.7', on: 'pageReached', where: { page: 7 } }, // FIRST_BOOK_PAGE (the title page of the book)
   { id: 'book.page.54', on: 'pageReached', where: { page: 54 } },
   { id: 'book.page.69', on: 'pageReached', where: { page: 69 } },
   { id: 'book.page.100', on: 'pageReached', where: { page: 100 } },
@@ -170,6 +171,12 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'sun.illumination', on: 'illumination' },
   // The bestiary complete: every projection seen in Black, Yellow and Red, hostile and as an ally (issue #360) (1).
   { id: BESTIARY_ACHIEVEMENT, on: 'bestiaryComplete' },
+  // The deep desert's worm: stepping off it after calming it (issue #354, the owner's criterion: the dismount, not the
+  // taming) (1).
+  { id: 'desert.worm.ridden', on: 'wormDismount' },
+  // The deep desert's worm, the other way: killing it with three explosions in its mouth (issue #354, the owner's
+  // criterion). One of the two in a run: a worm that gave its dismount cannot be killed, and a dead one gives none (1).
+  { id: 'desert.worm.slain', on: 'wormKilled' },
 ];
 
 /** The most achievements the catalogue can hold: the mastery level is capped at this. */

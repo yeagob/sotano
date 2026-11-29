@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 // Shown on the pause card: the package version plus the UTC build time (YYMMDDHHmm),
@@ -17,6 +18,8 @@ export default defineConfig({
   },
   server: { port: 5174 },
   worker: { format: 'es' },
+  // two pages: the game, and the dimension it opens in a frame (src/realms/dimension.ts)
+  build: { rollupOptions: { input: { main: fileURLToPath(new URL('./index.html', import.meta.url)), dimension: fileURLToPath(new URL('./dimension.html', import.meta.url)) } } },
   // whole worlds of ten floors take a few seconds to carve: a generous default timeout
   test: { environment: 'node', include: ['tests/**/*.test.ts'], testTimeout: 60000 },
 } as any);

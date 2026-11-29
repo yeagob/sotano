@@ -48,11 +48,13 @@ describe('sealed rooms (#301): a projection that hides on its own comes out agai
     run(0.05);
     expect(e.hidden).toBe(true);
     expect(en.at(3.5, 0.2, 3.5, 0.3)).toBe(-1);
-    // before the fix a hidden projection never ran its behaviour again: shut for good, counted, unhittable
-    run(4);
+    // before the fix a hidden projection never ran its behaviour again: shut for good, counted, unhittable.
+    // Its cycle to the next peek is shut 3 s, omen 1 s, emerge 0.55 s, aim 0.3 s (avoidance.ts)
+    run(5.5);
     expect(e.state).toBe('peek');
     expect(e.hidden).toBe(false);
-    expect(en.at(3.5, 0.2, 3.5, 0.3)).toBe(e.id);
+    // it has stepped out of its spot: hittable where it stands now
+    expect(en.at(e.body.x, 0.2, e.body.z, 0.3)).toBe(e.id);
   });
 });
 

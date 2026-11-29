@@ -9,6 +9,7 @@ A Bubbler is a small fish of the deep water, long and round, with a dark tail an
 - **Pattern:** breath, the body's rhythm.
 - **Health:** 4.
 - **Answers to:** both polarities.
+- **Habitat:** the galleries (schools, a whirl, pairs) ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 

@@ -13,7 +13,7 @@ import { bandOf, GRID, roomOrigin, floorY, levelIndex, ROOM_ID_STRIDE, WORLD_SIZ
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
-  return { sfx: silent, sfx2: silent, sfx3: silent, easeMaster: () => {}, setMasterTarget: () => {}, spatial: silent, unlockAudio: () => {} };
+  return { sfx: silent, sfx2: silent, sfx3: silent, easeMaster: () => {}, setMasterTarget: () => {}, sfxBoss: silent, sfxStat: silent, sfxUi: silent, sfxWorld: silent, spatial: silent, unlockAudio: () => {} };
 });
 
 let Game: typeof import('../src/game/game').Game;

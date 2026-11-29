@@ -1,0 +1,239 @@
+// The music player (issue #217, docs/design/built/feel/music/README.md, the sotano-music skill). It plays the planner's
+// cues (music-plan.ts) on its own bus, straight to the speakers: the effects' master (sfx.ts) never touches it, and it
+// never touches the effects. Segments are fetched one at a time when a cue needs them (never at boot), decoded, and at
+// most DECODED_CAP of them stay in memory. Clocks are the AudioContext's, so a suspended context or a hidden tab only
+// stretches a silence, never skips one. Mute (mix.ts) fades the bus; the music keeps its place underneath.
+
+import { fx } from '../core/fx';
+import { zoneMusic, type ZoneId } from '../content/music/zones';
+import { isMuted, onMixChange } from './mix';
+import { MusicPlanner, type Cue, type Mood, type Plan, type Segment, type Situation } from './music-plan';
+import { audioContext } from './sfx';
+
+/** The music bus level (the effects' master sits at 0.35). */
+export const MUSIC_LEVEL = 0.32;
+/** Fades of the mute switch and of a stop, in seconds. */
+export const MUTE_FADE = 1.2;
+export const STOP_FADE = 1.5;
+/** Decoded segments kept in memory (a 30 s stereo buffer is about 10 MB). */
+export const DECODED_CAP = 3;
+/** Seconds a new place must hold before its music takes over (a doorway is not a journey). */
+export const PLACE_SETTLE = 2;
+/** Retry period while the audio is still locked or the manifest is loading. */
+const RETRY_MS = 500;
+
+type Kind = Situation['kind'];
+interface Voice { src: AudioBufferSourceNode; gain: GainNode; cue: Cue }
+
+const base = () => `${import.meta.env?.BASE_URL ?? '/'}audio/music/`;
+
+let ctx: AudioContext | null = null;
+let bus: GainNode | null = null;
+let planner: MusicPlanner | null = null;
+let manifest: Promise<void> | null = null;
+let voice: Voice | null = null;
+let mood: Mood = 'ambient';
+let zone: ZoneId = 'landing';
+let candidate: { id: ZoneId; since: number } | null = null;
+let meditating = false;
+let firstBossDone = false;
+/** Bumped by every new plan: a timer or a fetch of an older plan does nothing. */
+let gen = 0;
+let pending: Exclude<Kind, 'next' | 'enter'> | null = null;
+/** A cue that could not start while muted: the next one is asked for on unmute. */
+let heldByMute = false;
+let retry: ReturnType<typeof setTimeout> | null = null;
+const decoded = new Map<string, AudioBuffer>();
+const loading = new Map<string, Promise<AudioBuffer>>();
+export type Hold = 'pause' | 'blur' | 'hidden';
+const holds = new Set<Hold>();
+let frozen = false;
+
+function freeze() {
+  const c = ctx;
+  if (!c) return;
+  if (holds.size > 0 && c.state === 'running') { frozen = true; void c.suspend(); }
+  else if (holds.size === 0 && frozen) { frozen = false; if (c.state === 'suspended') void c.resume(); }
+}
+
+/** The audio is unlocked, the bus exists and the manifest is read. */
+function ready(): boolean {
+  const c = audioContext();
+  if (!c) return false;
+  if (!bus || ctx !== c) {
+    ctx = c;
+    bus = c.createGain();
+    bus.gain.value = isMuted('music') ? 0 : MUSIC_LEVEL;
+    bus.connect(c.destination);
+    onMixChange(mixChanged);
+    freeze();
+  }
+  if (!manifest) {
+    manifest = fetch(`${base()}manifest.json`).then(r => r.json()).then((m: { segments: Segment[] }) => {
+      planner = new MusicPlanner(m.segments, fx.random);
+    }).catch(() => { manifest = null; });
+  }
+  return !!planner;
+}
+
+/** Ask for `kind` now, or as soon as the audio and the manifest are ready. */
+function ask(kind: Kind) {
+  if (meditating && kind !== 'meditation-end') return;
+  if (!ready()) {
+    if (kind !== 'next' && kind !== 'enter') pending = kind;
+    // locked audio is retried by the next call (place() runs every frame); a manifest on its way, by a timer
+    if (audioContext() && !retry) retry = setTimeout(() => { retry = null; if (pending) ask(pending); }, RETRY_MS);
+    return;
+  }
+  pending = null;
+  const z = zoneMusic(kind === 'meditation-end' ? 'sanctuary' : zone);
+  const s: Situation = kind === 'boss' ? { kind, zone: z, first: !firstBossDone }
+    : kind === 'next' ? { kind, zone: z, mood } : { kind, zone: z };
+  const plan = planner!.plan(s);
+  if (kind === 'boss' && plan.kind === 'play') firstBossDone = true;
+  apply(plan);
+}
+
+function apply(plan: Plan) {
+  if (plan.kind === 'keep') return;
+  const g = ++gen;
+  if (plan.kind === 'quiet') {
+    fadeOut(plan.fadeOut);
+    mood = 'ambient';
+    at(now() + plan.wait, g, () => ask('next'));
+    return;
+  }
+  const cue = plan.cue;
+  mood = cue.mood;
+  // the music playing gives way: over the new fade when it comes at once, over a stop fade before a silence
+  fadeOut(cue.silence > 0 ? STOP_FADE : Math.max(cue.fadeIn, 0.8));
+  at(now() + cue.silence, g, () => void start(cue, g));
+}
+
+async function start(cue: Cue, g: number) {
+  if (isMuted('music')) { heldByMute = true; return; }
+  let buffer: AudioBuffer;
+  try { buffer = await load(cue.segment); } catch { if (g === gen) at(now() + 10, g, () => ask('next')); return; }
+  if (g !== gen || !ctx || !bus) return;
+  const t = now(), offset = Math.min(cue.offset, Math.max(0, buffer.duration - 1));
+  const play = buffer.duration - offset, fadeIn = Math.min(cue.fadeIn, play / 3), fadeOut = Math.min(cue.fadeOut, play / 3);
+  const src = ctx.createBufferSource(), gain = ctx.createGain();
+  src.buffer = buffer;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(1, t + fadeIn);
+  gain.gain.setValueAtTime(1, t + play - fadeOut);
+  gain.gain.linearRampToValueAtTime(0, t + play);
+  src.connect(gain).connect(bus);
+  src.start(t, offset);
+  src.stop(t + play + 0.05);
+  src.onended = () => { src.disconnect(); gain.disconnect(); if (voice?.src === src) voice = null; };
+  voice = { src, gain, cue };
+  // the next extract is planned as this one starts to fade, so a fight's music runs on without a gap
+  at(t + play - fadeOut, g, () => ask('next'));
+}
+
+function fadeOut(seconds: number) {
+  const v = voice;
+  if (!v || !ctx) return;
+  voice = null;
+  const t = now(), g = v.gain.gain;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(0, t + seconds);
+  try { v.src.stop(t + seconds + 0.05); } catch { /* already stopped */ }
+}
+
+/** Decoded segments, the oldest evicted past DECODED_CAP. */
+function load(seg: Segment): Promise<AudioBuffer> {
+  const hit = decoded.get(seg.id);
+  if (hit) { decoded.delete(seg.id); decoded.set(seg.id, hit); return Promise.resolve(hit); }
+  let p = loading.get(seg.id);
+  if (!p) {
+    const c = ctx!;
+    p = fetch(`${base()}${seg.file}`).then(r => { if (!r.ok) throw new Error(`${seg.file}: ${r.status}`); return r.arrayBuffer(); })
+      .then(b => c.decodeAudioData(b))
+      .then(buf => {
+        decoded.set(seg.id, buf);
+        while (decoded.size > DECODED_CAP) decoded.delete(decoded.keys().next().value!);
+        return buf;
+      })
+      .finally(() => loading.delete(seg.id));
+    loading.set(seg.id, p);
+  }
+  return p;
+}
+
+const now = () => ctx?.currentTime ?? 0;
+
+/** Runs `fn` when the AudioContext's clock reaches `t`, if no newer plan came meanwhile. A suspended context stops its
+ *  clock, and a hidden tab slows timers: the timer simply checks again until the music's own time has come. */
+function at(t: number, g: number, fn: () => void) {
+  const tick = () => {
+    if (g !== gen) return;
+    const left = t - now();
+    if (left > 0.02) { setTimeout(tick, Math.max(250, left * 1000)); return; }
+    fn();
+  };
+  setTimeout(tick, Math.max(0, (t - now()) * 1000));
+}
+
+function mixChanged() {
+  if (!bus || !ctx) return;
+  const muted = isMuted('music'), t = now(), g = bus.gain;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(muted ? 0 : MUSIC_LEVEL, t + MUTE_FADE);
+  if (!muted && heldByMute) { heldByMute = false; if (!voice && !meditating) ask('next'); }
+}
+
+/** The music player's API: the game calls these from the moments that know (game.ts, meditation-view.ts). */
+export const music = {
+  /** A new run begins (the landing's play or a new run). The first boss of the run will always play. */
+  runStart() {
+    firstBossDone = false;
+    meditating = false;
+    mood = 'ambient';
+    ask('run-start');
+  },
+  /** A room seals with projections in it (or a challenge room starts). */
+  combat() { if (mood === 'ambient') ask('combat'); },
+  /** A boss room seals with its boss. */
+  boss() { if (mood !== 'boss') ask('boss'); },
+  /** The fight is over (the room cleared, the boss overcome). */
+  fightEnd() { if (mood !== 'ambient') ask('fight-end'); else if (pending === 'combat' || pending === 'boss') pending = null; },
+  /** The player's place, every frame or so (place.ts). A new place with another pool takes over once it has settled. */
+  place(id: ZoneId, nowMs: number) {
+    if (pending && !retry) ask(pending);
+    if (id === zone) { candidate = null; return; }
+    if (!candidate || candidate.id !== id) { candidate = { id, since: nowMs }; return; }
+    if (nowMs - candidate.since < PLACE_SETTLE * 1000) return;
+    const before = zoneMusic(zone).ambient.pool;
+    zone = id;
+    candidate = null;
+    if (mood === 'ambient' && !meditating && zoneMusic(id).ambient.pool !== before) ask('enter');
+  },
+  hold(reason: Hold, on: boolean) {
+    if (on) holds.add(reason); else holds.delete(reason);
+    freeze();
+  },
+  /** The Sanctuary opens: the music stops. */
+  meditationOpen() {
+    meditating = true;
+    gen++;
+    pending = null;
+    fadeOut(STOP_FADE);
+    mood = 'ambient';
+  },
+  /** The Sanctuary closes: the music comes back later, unannounced, at a random point. */
+  meditationClose() {
+    if (!meditating) return;
+    meditating = false;
+    ask('meditation-end');
+  },
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('blur', () => music.hold('blur', true));
+  window.addEventListener('focus', () => music.hold('blur', false));
+  document.addEventListener('visibilitychange', () => music.hold('hidden', document.hidden));
+}

@@ -63,10 +63,10 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  Re-recorded the world at GEN_VERSION 43: the rock under the dungeon from y 1 to 7 is the lava sea (OUTER-VOID.md), so the
  *  world's voxels change; floor 0, its band and floors 1 to 9 are unchanged. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 2837050948, band: 1591722983, world: 3807343666, floors1to9: 197575734 },
-  '1/22': { shape: 3643470687, band: 1081796789, world: 2120420848, floors1to9: 197575734 },
-  '48879/0': { shape: 3120355548, band: 2222142443, world: 3557126187, floors1to9: 264450680 },
-  '48879/22': { shape: 3020055117, band: 4268051601, world: 367539649, floors1to9: 264450680 },
+  '1/0': { shape: 2837050948, band: 1591722983, world: 1773906556, floors1to9: 3368755898 },
+  '1/22': { shape: 3643470687, band: 1081796789, world: 1354725310, floors1to9: 3368755898 },
+  '48879/0': { shape: 3120355548, band: 2222142443, world: 963590167, floors1to9: 1690590843 },
+  '48879/22': { shape: 3020055117, band: 4268051601, world: 3525767277, floors1to9: 1690590843 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──

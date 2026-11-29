@@ -6,6 +6,56 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Fixed
+- The mastery stone of the Roots is no longer shown at mastery level 0, where it read as a stray `N`; it appears from level 1.
+
+### Changed
+- Digging deep now drops into the hell: a lava sea under the ground at the depth of the ninth floor, reached by a long fall that counts each floor it passes. Water and lava that fall with you keep falling.
+
+## 0.3.1-alpha.f2 · 2026-11-29
+
+### Fixed
+- The Avoidance projection announces itself before it comes out, with a few motes and a hum while it is still hidden. It hops out, steps aside and only then shoots, so you have time to hit it.
+
+## 0.3.1-alpha.f1 · 2026-11-29
+
+### Added
+- Sometimes, when an extract of music ends, the next one starts at once, with no silence between them.
+
+### Fixed
+- The music stops when the game pauses, when the window loses focus and when the phone locks, and goes on from the same point when you are back.
+
+## 0.3.1-alpha · 2026-11-29
+
+- Music and effects mute switches on the main menu, the owner's three songs cut into small segments and played by zone (random starts, silences, fights, bosses, a pause in meditation), and a sound pass: every boss has its own voice, every projection a motif, floors an entry sting (#217).
+- The secret room opens onto a world of its own; complete what you find there and you come back breathing differently.
+- The game loads with a turning ring instead of a line of text.
+
+- The Cartographer keeps a secret: bring it what it asks for, and a hidden place on its floor appears on your map (#414).
+- Remember Breathing is a breath of power now: it leaves your mouth, never a hand, with a new look (a bright core, a solid body and a soft halo that bends as you turn). Its numbers and every practice that changes it are as before.
+- The page loads lighter: the cover, the social card and the book's images were compressed (about 4.5 MB of images down to 2.5 MB).
+
+- The game can start when the browser denies pointer lock, with mouse movement available inside the window.
+
+- Cut Ties with Toxic Relationships is found only as the worm's knife: it left the boss pools, so seeds change (#354).
+
+- What lives in the south is no longer waiting in one place: it comes to you, heard before it is seen, and it fights back in three ways (#354).
+
+### Added
+- The giant tree and the far biomes are alive: dozens of friendly creatures in every story of the tree, each kind in its own home, and flocks in the forests, the mountains, the ice and the desert. They gather in circles (some round one of them), drift in swarms, go in pairs, play, and walk in files; step into a circle and it breaks until you leave. Kill every creature of the tree and guilt will follow you for the rest of the run.
+- Something waits far to the south of the tree, past the dunes, for whoever walks that far: a new place, a unique practice and an achievement (#354).
+
+### Changed
+- The tutorial was changed.
+- What waits in the south answers its rider faster, goes as far as its land reaches, and a jump on its back no longer leaves you behind (#354).
+
+### Fixed
+- The test bench's secret zone buttons stand you on the ground instead of under it.
+## 0.3.0-alpha.f1 · 2026-11-27
+
+### Fixed
+- The meditations' spoken guidance plays again in the sitting after you leave the Sanctuary.
+
 ## 0.3.0-alpha · 2026-11-27
 
 ### Added

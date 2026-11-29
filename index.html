@@ -322,6 +322,11 @@
     #lang span { color: var(--ui-faded); margin-right: 2px; }
     #lang button { font: inherit; font-weight: normal; color: var(--ui-text); background: var(--ui-line); border: 0; box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); padding: 2px 10px; cursor: pointer; }
     #lang button:hover, #lang button.on { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    /* the two mute switches (#217): the language's look; a muted bus is drawn faded, a sounding one in full */
+    #sound { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; font-size: 14px; }
+    #sound button { font: inherit; font-weight: normal; color: var(--ui-text); background: var(--ui-line); border: 0; box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); padding: 2px 10px; cursor: pointer; }
+    #sound button[aria-pressed="false"] { color: var(--ui-faded); }
+    #sound button:hover, #sound button:focus-visible { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); outline: none; }
     #overlay .actions .seed { margin: 2px 0 0; text-align: left; }
     .completion { margin: 8px 0 0; font-size: 14px; color: var(--ui-text); }
     .completion h2 { margin: 0 0 2px; font-size: 16px; color: var(--ui-gold); font-weight: normal; }
@@ -508,7 +513,15 @@
     #banner.over-light { z-index: 51; }
     .seed { font-size: 14px; color: var(--ui-faded); letter-spacing: 1px; text-align: center; cursor: copy; }
     .seed:hover { color: var(--ui-gold); }
-    #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--pal-ink-void); color: var(--pal-bone-paper); }
+    /* the spinner: the only loading screen, at the first start and while a realm is built (src/realms/spinner.ts, the
+       sotano-realms skill). A ring that turns, no words; only a failure to start writes its message here (.failed) */
+    #loading { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: var(--pal-ink-void); color: var(--pal-bone-paper); }
+    #loading.hide { display: none; }
+    #loading .spin { width: 48px; height: 48px; border-radius: 50%; border: 4px solid color-mix(in srgb, var(--pal-light-core, currentColor) 18%, transparent); border-top-color: var(--pal-light-core, currentColor); animation: spin 1.1s linear infinite; }
+    #loading .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    #loading.failed .spin { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #loading .spin { animation-duration: 3s; } }
     #touch { position: fixed; inset: 0; display: none; touch-action: none; -webkit-touch-callout: none; }
     #touch.show { display: block; }
     /* contextual touch controls (issue #376, DECISIONS §14.11): places and sizes come from src/input/touch-layout.ts
@@ -735,6 +748,8 @@
     #overlay .panel-menu h2::before { content: '\25C6  '; }
     #overlay #lang button { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; padding: 5px 8px 6px; box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
     #overlay #lang button:hover, #overlay #lang button:focus-visible, #overlay #lang button.on { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    #overlay #sound button { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; padding: 5px 8px 6px; box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
+    #overlay #sound button:hover, #overlay #sound button:focus-visible { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
     #graphics output { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
     #overlay #graphics button { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; }
     #overlay #controls td:first-child { color: var(--ui-gold); }
@@ -745,6 +760,8 @@
     body.dev-touch #controls tbody { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     body.dev-touch #overlay #controls td:first-child { white-space: normal; }
     body.dev-touch #overlay .actions button { padding: 12px 14px; }
+    /* the mute switches are tapped on a phone: at least 44 px square */
+    body.dev-touch #overlay #sound button { min-width: 44px; min-height: 44px; padding: 10px 12px; }
   </style>
 </head>
 <body>
@@ -805,6 +822,10 @@
           <button type="button" class="go" id="play" data-act="resume" data-i18n="intro.play">Click to play</button>
           <button type="button" id="newrun" data-act="restart" data-i18n="pause.newRun">New run</button>
           <div id="lang"></div>
+          <div id="sound">
+            <button type="button" data-bus="music" aria-pressed="true"></button>
+            <button type="button" data-bus="sfx" aria-pressed="true"></button>
+          </div>
           <section id="graphics">
             <h2 data-i18n="graphics.title">Graphics</h2>
             <div class="row"><label for="fov" data-i18n="graphics.fov">Field of view</label><output id="fov-value" for="fov">75°</output></div>
@@ -840,7 +861,7 @@
     </div>
   </div>
   <div id="rotate" data-i18n="touch.rotate">Turn your device sideways to play</div>
-  <div id="loading" data-i18n="app.loading">Loading…</div>
+  <div id="loading" role="status"><div class="spin"></div><span class="sr" data-i18n="app.loading">Loading…</span></div>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

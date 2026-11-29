@@ -1,4 +1,4 @@
-// The save record, version 2 (docs/design/built/progression/SAVE.md): what the player keeps between
+// The save record, version 3 (docs/design/built/progression/SAVE.md): what the player keeps between
 // runs. The Roots' page, the achievements and their counts, and the staircase unlock the Spiked Entity
 // opens (docs/architecture/SKY.md §10.3). Browser storage, like the language: a private window, blocked
 // storage or cleared data simply read as the default, and no write ever throws.
@@ -6,14 +6,21 @@
 // This module is pure: it touches no game state and no DOM beyond the default browser store. main.ts loads
 // the record once and hands it to the game with the browser store (game.ts `GameSave`); the sandbox, the lab
 // and the tests use an in-memory record with `noStore`. Generation never reads it: the game passes the page
-// and, later, the mastery level to the carving. A version 1 record (only the unlock) is migrated on read and
-// written back as version 2 at the next save. A record from a newer build reads as the default in read-only
+// and, later, the mastery level to the carving. A version 1 record (only the unlock) and a version 2 record (before the
+// prologue's page 5 was added) are migrated on read and written back as version 3 at the next save. A record from a newer build reads as the default in read-only
 // mode, and is never written over.
 
-export const META_VERSION = 2;
+export const META_VERSION = 3;
+
+/**
+ * Version 3 added a tutorial page at page 5 (the prologue's page about who you are): every page from 5 on moved one on.
+ * A version 2 record saved on page 5 or later is moved one on too, so the player keeps reading the same words and does
+ * not skip the new page (SAVE.md, Versions).
+ */
+export const V3_INSERTED_PAGE = 5;
 
 export interface MetaState {
-  v: 2;
+  v: 3;
   staircase: boolean;
   metAt?: number;
   roots: { page: number };
@@ -119,7 +126,8 @@ export const noStore: MetaStore = { read: () => null, write: () => undefined };
 
 /**
  * Reads the record. Missing, broken or not-an-object records, and records without a version, read as the
- * default. A version 1 record is migrated. A newer version reads as the default with readOnly set.
+ * default. A version 1 record is migrated, and a version 2 record moves its page past the page version 3 added. A newer
+ * version reads as the default with readOnly set.
  */
 export function loadMeta(store: MetaStore = browserStore): LoadedMeta {
   try {
@@ -129,7 +137,9 @@ export function loadMeta(store: MetaStore = browserStore): LoadedMeta {
     if (!isObj(o) || typeof o.v !== 'number' || !Number.isInteger(o.v) || o.v < 1) return defaultMeta();
     if (o.v > META_VERSION) return { ...defaultMeta(), readOnly: true };
     if (o.v === 1) return clean({ staircase: o.staircase, metAt: o.metAt });
-    return clean(o);
+    const s = clean(o);
+    if (o.v === 2 && s.roots.page >= V3_INSERTED_PAGE) s.roots.page += 1;
+    return s;
   } catch {
     return defaultMeta();
   }
@@ -170,7 +180,7 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
 }
 
 /**
- * Remembers the record as version 2, merged with what the store holds at this moment (SAVE §3): two tabs never overwrite
+ * Remembers the record as version 3, merged with what the store holds at this moment (SAVE §3): two tabs never overwrite
  * each other's progress. A store holding a newer build's record is never written over, and a read-only record is never
  * written. If the store refuses, nothing is kept. Returns the merged record now in the store, or undefined when nothing
  * was written; the caller may take it over as its own.

@@ -33,6 +33,7 @@ import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { Mountains } from './mountains';
 import { LAVA_FLOOR, LAVA_TOP } from './void';
+import { carveSecretRoom, pickSecretCell, type SecretRoom } from './secret-room';
 import { VoxelWorld } from './world';
 
 /** How many floors go down (0 … LAST_FLOOR). */
@@ -159,6 +160,8 @@ export interface FloorResult {
   /** The room (plan index) whose space holds each grid cell, -1 for rock: rooms may spread into
    *  empty cells around their own, which the map never shows (docs/architecture/LEVELS.md §10). */
   space: Int16Array;
+  /** The secret room (issue #414), on the floor where the Cartographer waits; null on every other floor. */
+  secret: SecretRoom | null;
 }
 
 export function roomOrigin(gx: number, gz: number): [number, number] {
@@ -487,6 +490,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
   }
 
   placePresences(rooms, k, rr.fork('floor', k, 'presence'));
+  const cartographerFloor = dwellerFloorOf(rr, 'cartographer');
   // the Trickster (a dead end of its seeded floor), the Echo (where the last run faded, from the save) and the Wanderer
   // (one or two seeded floors), after the Listener
   placeMessengers(rooms, k, rr.fork('floor', k, 'messenger'), {
@@ -496,7 +500,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
     wandererFloors: wandererFloorsOf(rr),
     gardenerFloor: gardenerFloorOf(rr),
     elderFloor: dwellerFloorOf(rr, 'elder'),
-    cartographerFloor: dwellerFloorOf(rr, 'cartographer'),
+    cartographerFloor,
     childFloor: dwellerFloorOf(rr, 'child'),
     boatmanFloor: boatmanFloorOf(rr),
     witnessFloor: WITNESS_FLOOR,
@@ -683,7 +687,16 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
       if (w.data[i] !== AIR) w.elem[i] = 0;
     }
   }
-  return { floor: k, boss: null, plan, rooms, doors, spawn, pedestals, chests, keys, bombs, hearts, practices, altar, hole, silence, laboratory, kitchen, space };
+  // 5. the secret room, last: an empty cell of its floor, from its own fork, so nothing above moves (#414)
+  let secret: SecretRoom | null = null;
+  if (k === cartographerFloor && rooms.some(rm => rm.presence === 'cartographer')) {
+    const cell = pickSecretCell(rr, k, plan, space);
+    if (cell) {
+      const [hx, hz] = roomOrigin(cell[0], cell[1]);
+      secret = carveSecretRoom(w, k, cell[0], cell[1], hx, hz, y0);
+    }
+  }
+  return { floor: k, boss: null, plan, rooms, doors, spawn, pedestals, chests, keys, bombs, hearts, practices, altar, hole, silence, laboratory, kitchen, space, secret };
 }
 
 /**

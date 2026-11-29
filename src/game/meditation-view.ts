@@ -10,6 +10,7 @@ import {
   type Moment, type Outcome, type PaletteRole, type SceneId, type SequenceId,
 } from '../content/presences/meditations';
 import { MeditationAudio } from '../audio/meditation';
+import { music } from '../audio/music';
 import { NarrationQueue, clipUrl, htmlPlayer } from '../audio/meditation-voice';
 import { makeScene, paintEnding, paintHome, type SceneFrame, type ScenePainter } from '../render/meditation-scenes';
 import { activeDevice, type Input } from '../input/input';
@@ -134,6 +135,7 @@ export class MeditationView {
     this.endAt = 0;
     this.audio.setMuted(this.app.prefs.mute);
     this.audio.ui('open');
+    music.meditationOpen();
     const root = this.root!;
     root.classList.add('on');
     void root.offsetWidth;
@@ -188,6 +190,7 @@ export class MeditationView {
     this.done = null;
     this.audio.stop();
     this.voice.stop();
+    music.meditationClose();
     this.audio.ui(outcome === 'cancel' ? 'back' : 'pick');
     void this.wake?.release().catch(() => {});
     this.wake = null;

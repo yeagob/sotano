@@ -1,0 +1,13 @@
+{
+  "name": "the-roots-book-editor",
+  "private": true,
+  "description": "A desktop editor for The Roots' book (src/content/book/book.en.json and book.es.json).",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "web": "node server.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.3.2"
+  }
+}

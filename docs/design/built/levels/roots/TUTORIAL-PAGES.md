@@ -1,14 +1,14 @@
-# The tutorial: the prologue (five pages)
+# The tutorial: the prologue (six pages)
 
 Up: [the Roots](README.md) · Status: built (the prologue of the owner's book, 2026-11-15). The words live in the book files ([`book.en.json`](../../../../../src/content/book/book.en.json), [`book.es.json`](../../../../../src/content/book/book.es.json)); this document gives each slot's purpose and the code its fact rests on. If the two disagree, the files are the text and this document is the reason.
 
-The tutorial is a prologue to the book. It moves from the technical to the meaning: page 1 the basics, page 2 the ingredients and the recipes, page 3 the further technical lessons, page 4 who lives down here and why they are named so, page 5 the practices, the attitude and why the game is made this way. After page 5 the walls begin the book's front matter, then the Kamino pages, then the three book pages ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
+The tutorial is a prologue to the book. It moves from the technical to the meaning: page 1 the basics, page 2 the ingredients and the recipes, page 3 the further technical lessons, page 4 who lives down here and why they are named so, page 5 who you are and what the places of this world mean (owner, 2026-11-29: a game to wake and explore our hidden potential, and to find out through metaphors who we really are), page 6 the practices, the attitude and why the game is made this way. After page 6 the walls begin the book's front matter, then the Kamino pages, then the three book pages ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
 
 ## How the pages are built
 
 - **Page 1 fills all 22 slots**, teaching layout. It is the only page the validator makes full; its texts are the ones the owner kept, plus the new lesson on taking and placing a block (`1-step-s`).
 - **Page 2 fills 14 slots**: the ingredients, the alembic, the kitchen, the drinking lesson and every recipe, one panel per recipe. Its other eight slots show page 1's panel, or in the easy layout the remembered one.
-- **Pages 3, 4 and 5 fill all 22 slots**, so no slot of theirs shows a panel of an earlier page (owner's rule, 2026-11-13; tested in both languages).
+- **Pages 3, 4, 5 and 6 fill all 22 slots**, so no slot of theirs shows a panel of an earlier page (owner's rule, 2026-11-13; tested in both languages). Page 5 is prose only.
 - **The order of a page** is the forward ring from the start room: in each room, the wall a forward walker faces first, then the other. The tables below list the slots in that order (hall, step, dig, mend, pit, bridge, seal, crates, spring, gift, door; north then south).
 - **From page 2 on the rooms are carved in the easy layout** ([EASY-LAYOUT](EASY-LAYOUT.md)): the four lesson walls whose exercise is gone show a remembered panel where a page leaves the slot out (`easy-*`).
 - **Reading the file:** the text of each slot is the file's text in English. Spanish is in `book.es.json` with the same ids, layouts and keys.
@@ -28,6 +28,7 @@ Checked in the code on 2026-11-15 for this prologue:
 - **Toll and leaving behind** (`src/game/toll.ts`): the way down asks one thing from the hand or the hearts. A new run clears the hand, the keys, the bombs, the bonus hearts and the practices (`begin` in `src/game/game.ts`: `inventory.restore([])`); the save keeps the achievements, the mastery and the book's page (`src/game/meta.ts`).
 - **Hearts** (`src/entities/hearts.ts`, `src/content/hud-icons.ts`): red, blue, black, stone, star, berserker, blood; the rare ones are the six that are not red.
 - **Floors**: kitchens on the odd floors 1, 3, 5, 7; the way down after each boss.
+- **Places** (page 5, checked on 2026-11-29): the roots have every door open and no projection (`docs/design/built/levels/floors/ROOTS.md`); floors 1 to 5 are the Tree of Life, ten emanation rooms joined by paths, larger each floor, and floor 5 ends in a great pit (`TREE-OF-LIFE.md`); floors 6 to 9 are random plans (`CIRCLES.md`); the circles' names on the HUD are Limbo, the winds, the rain, the weights, the marsh, the walls, the rivers, the ditches and the ice (`level.circle1`–`9` in `src/i18n`), the ninth frozen; standing still in the silence carries the player up above the giant tree (`SILENCE.md`); the tree's levels are the trunk, the branches and the leaves (`level.trunk`, `level.branches`, `level.leaves`); past the plain round the tree the land goes on without end (`OUTER-VOID.md`); good intentions turn a projection to the player's side and make a creature grow.
 
 Not closed in the design (not named on any panel, as the owner asked): the presences of [not-built/presences](../../../not-built/presences/README.md) (the Witness, the Elder, the Child, the Cartographer, the Boatman, the Mender, the Star-reader, the Wanderer, the Trickster, the Echo), the bosses of [not-built/bosses](../../../not-built/bosses/README.md), and the creature acts of [not-built/creatures](../../../not-built/creatures/README.md). `4-bridge-s` and `4-spring-s` say, without naming any of them, that there are presences and forms still to come.
 
@@ -38,9 +39,11 @@ Not closed in the design (not named on any panel, as the owner asked): the prese
 - `3-door-n` says the hands-on lessons end here ("El porqué" / "The why"); the walls to come speak of the why.
 - The Machado epigraph and the author's page are on the book side of the book ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
 
-## Pull request notes: saves at pages 6 to 9
+## Pull request notes: saves and the first book page
 
-The book is longer than the tutorial, so a saved page moves with the book. A save holds a page number (`roots.page`, read in `src/game/meta.ts` as an integer of at least 1; `RootsBook` caps it at the page count), so no save breaks. Players saved on page 6 (the old sixth tutorial page) now open on the title page; players saved on pages 7, 8 or 9 (the old first three book pages) open on the epigraph, the author's page and the thanks, and reach the old book pages at 17 to 19. No migration (owner's decision, 2026-11-15). The first book page (`book.page.7`) unlocks at page 6, the title page; its id is kept, saves hold it.
+The book is longer than the tutorial, so a saved page moves with the book. A save holds a page number (`roots.page`, read in `src/game/meta.ts` as an integer of at least 1; `RootsBook` caps it at the page count), so no save breaks. Players saved on page 6 (the old sixth tutorial page) now open on the title page; players saved on pages 7, 8 or 9 (the old first three book pages) open on the epigraph, the author's page and the thanks, and reach the old book pages at 17 to 19. No migration (owner's decision, 2026-11-15).
+
+On 2026-11-29 the owner added page 5 (`tutorial-meaning`) before the prologue's closing page, which became page 6, and the book now starts on page 7 (`FIRST_BOOK_PAGE`), where `book.page.7` unlocks again. This time the owner asked for a migration: the save went to version 3, and a version 2 record saved on page 5 or later moves one page on (`V3_INSERTED_PAGE` in `src/game/meta.ts`, [SAVE](../../progression/SAVE.md)), so a player keeps reading the same words and does not skip the new page. `4-door-s` now announces page 5, and `5-door-s` announces page 6 (the practices), as `4-door-s` did before.
 
 ## The tables
 
@@ -103,7 +106,7 @@ The tables are generated from the English file; the Spanish file has the same id
 | dig N | 3-dig-n | lesson | Chests | A padlock's keyholes tell how many keys a chest asks. Brass trim means a practice waits inside. |  | lesson/chests |
 | dig S | 3-dig-s | lesson | The seal | Step into a room with projections and its doors slam shut until the last one is gone. The roots never seal. |  | lesson/seal |
 | mend N | 3-mend-n | lesson | Warm a boss | Bosses can be warmed too. Fill one with good intentions until it turns to your side: that also overcomes it. | polarity | lesson/warm-boss |
-| mend S | 3-mend-s | lesson | White bombs | Drop a bomb with good intentions: it bursts in light, mends blocks and turns lava into water. | bomb | lesson/white-bomb |
+| mend S | 3-mend-s | lesson | White bombs | Drop a bomb with good intentions: it bursts in light, mends blocks, turns lava to water and heals you nearby. | bomb | lesson/white-bomb |
 | pit N | 3-pit-n | lesson | Above and below | Above the great tree, the sky has five floors, each with a guardian and a herd. Here they meet the creatures below. |  | lesson/sky |
 | pit S | 3-pit-s | lesson | Creatures | Creatures are not patterns, and they never die. Hurt one and it hides until its room is cleared. |  | lesson/creatures |
 | bridge N | 3-bridge-n | plate | The Listener (A presence · floors 1–5) | Offer it the heart part of a released pattern, and it gives you something back. |  | bestiary/listener |
@@ -144,31 +147,58 @@ The tables are generated from the English file; the Spanish file has the same id
 | gift N | 4-gift-n | plate | The Sanctuary (Behind the Boundary) | A place to sit. Staying to the end of a meditation gives a better gift than leaving early. |  | bestiary/boundary |
 | gift S | 4-gift-s | prose |  | Sitting is playing too. This game does not reward you for running: it rewards you for stopping, breathing, and staying a little longer than you felt like. |  |  |
 | door N | 4-door-n | prose |  | They are all waiting below. They will stand in your way and, even so, none of them is your enemy: they are what you have left to look at. |  |  |
-| door S | 4-door-s | prose |  | Walk the whole ring of the roots once more. The next page is about the practices, and about why this game is made the way it is. |  |  |
+| door S | 4-door-s | prose |  | Walk the whole ring of the roots once more. The next page is about who you are, and about the places of this world. |  |  |
 
-## Page 5 (`tutorial-5`), 22 slots
+## Page 5 (`tutorial-meaning`), 22 slots
 
 | Slot | Id | Layout | Title | Text (English) | Key | Image |
 |---|---|---|---|---|---|---|
-| hall N | 5-hall-n | prose |  | A practice is something done many times. Breathing by count, giving thanks, writing down what you think. None of them is magic on the first day. What changes a person is not what they know: it is what they repeat. |  |  |
-| hall S | 5-hall-s | lesson | Where practices wait | On pedestals in treasure rooms, in the chest a Boundary keeps, and where a boss was overcome. |  | lesson/practice |
-| step N | 5-step-n | lesson | Paths | Every practice follows a path: miracles, body, mind, emotion or will. Its mark tells you which. | inventory | lesson/paths |
-| step S | 5-step-s | lesson | States of being | Hold three practices of one path, body, mind, emotion or will, and you reach a state of being. |  | lesson/state |
-| dig N | 5-dig-n | plate | Body (A path) | Grounding, breathing, moving. The body is the first home: if it is here, you are here. |  | icon/item/grounding |
-| dig S | 5-dig-s | plate | Mind (A path) | Sorting what you think, writing it down, asking if it is true. A clear mind aims better. |  | icon/item/secondbrain |
-| mend N | 5-mend-n | plate | Emotion (A path) | Giving thanks, accepting, being kind to yourself. Feeling is not a fault: it is information. |  | icon/item/selfcompassion |
-| mend S | 5-mend-s | plate | Will (A path) | One small step each day. Will is not brute force: it is beginning again. |  | icon/item/kaizen |
-| pit N | 5-pit-n | plate | Miracles (A path) | Going past what seemed impossible. A miracle, here, is a limit that stops being one. |  | icon/item/drlauncher |
-| pit S | 5-pit-s | prose |  | No practice is our invention. They come from old traditions and from the therapies of today: Stoicism, meditation, journaling, breathwork. People of many centuries tried them in their own lives before they reached this basement. |  |  |
-| bridge N | 5-bridge-n | prose |  | Three practices of one path wake a state of being. It works the same outside: what you practise often stops being something you do and becomes something you are. |  |  |
-| bridge S | 5-bridge-s | prose |  | Three attitudes will take you further than any object. Wanting to grow. Wanting to know yourself. And giving the best of yourself, today, with what you have today. Nothing more is needed. Nothing less will do. |  |  |
-| seal N | 5-seal-n | prose |  | Every wall down here you once built to stay safe. That is why you can break it. And that is why you can also mend it: not every wall is one too many. |  |  |
-| seal S | 5-seal-s | prose |  | Your intentions are good or bad, and both are needed. The bad ones break what no longer serves; the good ones heal and make things grow. Knowing which one is called for is almost the whole game. |  |  |
-| crates N | 5-crates-n | prose |  | To go down you must leave something. It is not a punishment: nobody moves on carrying everything. Choosing what you let go of is part of the road, here and above. |  |  |
-| crates S | 5-crates-s | prose |  | When you fall, you come back to the roots. What you carried stays behind. What the roots learned from you does not: their mastery and this page are waiting. Beginning again is not going backwards. |  |  |
-| spring N | 5-spring-n | prose |  | You go down floor by floor, from the newest to the oldest in you. It is the road of a life, told inwards. There is no hurry: the slower, the better. |  |  |
-| spring S | 5-spring-s | prose |  | This game is made this way on purpose. It could have told you these things. It would rather you did them: break, mend, let go, sit, return. What is done with the hands is understood in another way. |  |  |
-| gift N | 5-gift-n | prose |  | A quick gift, or a better one if you stay. Almost everything worth having works like that. |  |  |
-| gift S | 5-gift-s | prose |  | The Sanctuary is here for one thing only: for you to stop. If you ever put the game down for a minute to truly breathe, the game will have done its work. |  |  |
-| door N | 5-door-n | prose |  | Here the prologue ends. What follows on these walls no longer explains the game. It is a book: stories from a real road, and what they taught. Walk the ring once more, and it begins. |  |  |
-| door S | 5-door-s | prose |  | The way down is still here. So is the book. You can do both. |  |  |
+| hall N | 5-hall-n | prose |  | This game is a mirror. Nothing here is only what it seems: every place, every wall and every creature stands for something in you. It was made so that, by playing, you find a part of yourself you had forgotten you had. |  |  |
+| hall S | 5-hall-s | prose |  | Under everything you believe you are, there is more. Not someone better: someone truer, who was always there. Going down here is going to meet them. |  |  |
+| step N | 5-step-n | prose |  | The roots are where you begin: the earth, where every door is open and no projection lives. They are the part of you that is already safe, where you learn before you dare. |  |  |
+| step S | 5-step-s | prose |  | Each floor below is older than the one above. First what you did yesterday; then what you felt as a child; at the bottom, what was there before you had words. Going down is going back in time, inside you. |  |  |
+| dig N | 5-dig-n | prose |  | The first five floors grow in the shape of a tree: ten rooms joined by paths, the same shape on every floor, larger each time. Even the deep has an order, and so does a mind. |  |  |
+| dig S | 5-dig-s | prose |  | The fifth floor ends in a great pit. Beyond it, the rooms stop following a pattern. Some of what lies deepest in us has no map either: you cross it by walking, one room at a time. |  |  |
+| mend N | 5-mend-n | prose |  | The floors below carry the names of Dante's circles: Limbo, the winds, the rain, the weights, the marsh. Nobody is punished in them. They are weathers you may know: waiting, being tossed about, a cold that soaks you, carrying too much, sinking. |  |  |
+| mend S | 5-mend-s | prose |  | Then the walls, the rivers, the ditches and the ice. The very bottom is not fire: it is cold, what froze long ago so it would stop hurting. Nobody goes down there to punish it. You go to look at it, at last. |  |  |
+| pit N | 5-pit-n | prose |  | Under the ice there is silence. Stand still there and you are carried up, above the great tree. The deepest place and the highest one touch. To rise, sometimes all you need is to stop. |  |  |
+| pit S | 5-pit-s | prose |  | Above the roots a giant tree rises: the trunk, the branches, the leaves, and the sky over them. If the depth is what you carry inside, the tree is what grows out of it: what you become when you stop hiding it. |  |  |
+| bridge N | 5-bridge-n | prose |  | Above and below are one place seen from two sides. What you clear inside changes how you live outside, and what you see from high up gives you the courage to look further down. |  |  |
+| bridge S | 5-bridge-s | prose |  | Past the plain around the tree, the land goes on without end. So does the unknown in you: it is not empty and it is not finished. There is always more of you to explore. |  |  |
+| seal N | 5-seal-n | prose |  | You came down here with everything you need. Practices do not give you what you lack: they wake what was asleep. That is why a practice can feel familiar the first time you hold it. |  |  |
+| seal S | 5-seal-s | prose |  | Your hidden potential is not a prize waiting at the end. It is in every room: behind every wall you dare to break, and in every wall you dare to mend. |  |  |
+| crates N | 5-crates-n | prose |  | Projections wear the masks of what holds you back. Behind each mask there is strength: the fear that stops you is the same force that could carry you, turned the other way. Warm one with good intentions and it turns to your side. |  |  |
+| crates S | 5-crates-s | prose |  | You are not the walls, nor the projections, nor the hearts you lose. You are the one who looks, chooses and goes on. Whatever happens on the way down, that one does not break. |  |  |
+| spring N | 5-spring-n | prose |  | Every creature down here is a gift you already have: curiosity, rest, warmth shared, lightness. You do not have to earn them. You only have to notice them, and give them a little good. |  |  |
+| spring S | 5-spring-s | prose |  | Who are you, really? Not the name you were given, nor what you do, nor what you fear. This game will not answer for you. It gives you places to ask, with your hands. |  |  |
+| gift N | 5-gift-n | prose |  | Presences are the parts of you that already know the way. They do not order: they offer. The wisest voice in a person is almost always the quietest one. |  |  |
+| gift S | 5-gift-s | prose |  | Each run is a life in small: you begin with little, you learn, you lose, you begin again knowing more. If you can begin again here, you can begin again out there. |  |  |
+| door N | 5-door-n | prose |  | Waking up is not a single moment. It is a road walked many times, a little further each time, like this ring of rooms. On every lap you see something that was already there. |  |  |
+| door S | 5-door-s | prose |  | Walk the ring once more. The next page is about the practices, and about why this game is made the way it is. |  |  |
+
+## Page 6 (`tutorial-5`), 22 slots
+
+| Slot | Id | Layout | Title | Text (English) | Key | Image |
+|---|---|---|---|---|---|---|
+| hall N | 6-hall-n | prose |  | A practice is something done many times. Breathing by count, giving thanks, writing down what you think. None of them is magic on the first day. What changes a person is not what they know: it is what they repeat. |  |  |
+| hall S | 6-hall-s | lesson | Where practices wait | On pedestals in treasure rooms, in the chest a Boundary keeps, and where a boss was overcome. |  | lesson/practice |
+| step N | 6-step-n | lesson | Paths | Every practice follows a path: miracles, body, mind, emotion or will. Its mark tells you which. | inventory | lesson/paths |
+| step S | 6-step-s | lesson | States of being | Hold three practices of one path, body, mind, emotion or will, and you reach a state of being. |  | lesson/state |
+| dig N | 6-dig-n | plate | Body (A path) | Grounding, breathing, moving. The body is the first home: if it is here, you are here. |  | icon/item/grounding |
+| dig S | 6-dig-s | plate | Mind (A path) | Sorting what you think, writing it down, asking if it is true. A clear mind aims better. |  | icon/item/secondbrain |
+| mend N | 6-mend-n | plate | Emotion (A path) | Giving thanks, accepting, being kind to yourself. Feeling is not a fault: it is information. |  | icon/item/selfcompassion |
+| mend S | 6-mend-s | plate | Will (A path) | One small step each day. Will is not brute force: it is beginning again. |  | icon/item/kaizen |
+| pit N | 6-pit-n | plate | Miracles (A path) | Going past what seemed impossible. A miracle, here, is a limit that stops being one. |  | icon/item/drlauncher |
+| pit S | 6-pit-s | prose |  | No practice is our invention. They come from old traditions and from the therapies of today: Stoicism, meditation, journaling, breathwork. People of many centuries tried them in their own lives before they reached this basement. |  |  |
+| bridge N | 6-bridge-n | prose |  | Three practices of one path wake a state of being. It works the same outside: what you practise often stops being something you do and becomes something you are. |  |  |
+| bridge S | 6-bridge-s | prose |  | Three attitudes will take you further than any object. Wanting to grow. Wanting to know yourself. And giving the best of yourself, today, with what you have today. Nothing more is needed. Nothing less will do. |  |  |
+| seal N | 6-seal-n | prose |  | Every wall down here you once built to stay safe. That is why you can break it. And that is why you can also mend it: not every wall is one too many. |  |  |
+| seal S | 6-seal-s | prose |  | Your intentions are good or bad, and both are needed. The bad ones break what no longer serves; the good ones heal and make things grow. Knowing which one is called for is almost the whole game. |  |  |
+| crates N | 6-crates-n | prose |  | To go down you must leave something. It is not a punishment: nobody moves on carrying everything. Choosing what you let go of is part of the road, here and above. |  |  |
+| crates S | 6-crates-s | prose |  | When you fall, you come back to the roots. What you carried stays behind. What the roots learned from you does not: their mastery and this page are waiting. Beginning again is not going backwards. |  |  |
+| spring N | 6-spring-n | prose |  | You go down floor by floor, from the newest to the oldest in you. It is the road of a life, told inwards. There is no hurry: the slower, the better. |  |  |
+| spring S | 6-spring-s | prose |  | This game is made this way on purpose. It could have told you these things. It would rather you did them: break, mend, let go, sit, return. What is done with the hands is understood in another way. |  |  |
+| gift N | 6-gift-n | prose |  | A quick gift, or a better one if you stay. Almost everything worth having works like that. |  |  |
+| gift S | 6-gift-s | prose |  | The Sanctuary is here for one thing only: for you to stop. If you ever put the game down for a minute to truly breathe, the game will have done its work. |  |  |
+| door N | 6-door-n | prose |  | Here the prologue ends. What follows on these walls no longer explains the game. It is a book: stories from a real road, and what they taught. Walk the ring once more, and it begins. |  |  |
+| door S | 6-door-s | prose |  | The way down is still here. So is the book. You can do both. |  |  |

@@ -1,14 +1,14 @@
 // Sound part 'entity' of the sky (docs/architecture/SKY.md §13), synthesised like src/audio/sfx.ts. Owned by: EN.
 //
 // The Spiked Entity waits in silence, where the master volume falls to nothing. Its voices go through their
-// own gain straight to the speakers, so in the one quiet place of the world the only thing you hear is it:
+// own gain to the effects bus (past the master, so the player's mute still reaches them), so in the one quiet place of the world the only thing you hear is it:
 //   drone  a low, slow-beating hum (2.4 s, swells in and out: play it again as it ends while the player is near)
 //   tink   a touch bounces: a small, dull, stony tick (rate-limited, so a beam does not buzz)
 //   chord  the staircase opens: open fifths rising one after another, unresolved, upward
 
 import { fx } from '../../core/fx';
 import type { SkySoundPart } from '../../sky/types';
-import { audioContext, place } from '../sfx';
+import { audioContext, effectsOut, place } from '../sfx';
 
 /** The entity's own level (the master's usual level, which silence does not lower). */
 const LEVEL = 0.35;
@@ -23,7 +23,7 @@ function out(ctx: AudioContext, x: number, y: number, z: number): AudioNode {
   if (!bus || bus.context !== ctx) {
     bus = ctx.createGain();
     bus.gain.value = LEVEL;
-    bus.connect(ctx.destination);
+    bus.connect(effectsOut() ?? ctx.destination);
   }
   const p = ctx.createPanner();
   p.panningModel = 'HRTF';

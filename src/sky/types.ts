@@ -30,7 +30,9 @@ export type Fork = (...path: (string | number)[]) => Rng;
 
 // ───────────────────────── realms (§2) ─────────────────────────
 
-export type RealmKind = 'dungeon' | 'sky';
+/** The realms the loader knows (src/realms/loader.ts): the dungeon and the sky are voxel worlds of this game, swapped by
+ *  the realm gate; the dimension is a page of its own (src/realms/dimension.ts). One is live at a time. */
+export type RealmKind = 'dungeon' | 'sky' | 'dimension';
 
 /** The systems that belong to one world. Swapping them is how the game changes worlds. */
 export interface RealmSet {

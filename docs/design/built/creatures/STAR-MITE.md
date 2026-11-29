@@ -9,6 +9,7 @@ A Star-mite is a tiny dark mite with three glowing points, set in a triangle on 
 - **Pattern:** joining what is apart.
 - **Health:** 2.
 - **Answers to:** positive intentions only.
+- **Habitat:** the stars (constellations on the pads, pairs) ([HABITATS](HABITATS.md)).
 
 ## Movement and character
 
