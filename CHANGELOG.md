@@ -6,6 +6,8 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+- Music and effects mute switches on the main menu, the owner's three songs cut into small segments and played by zone (random starts, silences, fights, bosses, a pause in meditation), and a sound pass: every boss has its own voice, every projection a motif, floors an entry sting (#217).
+
 - The game can start when the browser denies pointer lock, with mouse movement available inside the window.
 
 - Cut Ties with Toxic Relationships is found only as the worm's knife: it left the boss pools, so seeds change (#354).
