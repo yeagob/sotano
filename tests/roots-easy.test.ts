@@ -59,12 +59,16 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  Re-recorded again at GEN_VERSION 38, once for the whole practices iteration (the new practices join the pools, which changes floor 0 and floors 1 to 9; the band and the world are unchanged). Earlier note: Re-recorded at GEN_VERSION 38 (the redrawn and new room layouts of #115 change the world and floors 1 to 9; the practices of the
  *  November practices iteration join the pools, so the practices reserved on floor 0 differ too); the band is unchanged.
  *  Re-recorded at GEN_VERSION 40, once for iteration 0.2.10 (the Double Jump, the Wall Jump and the other new practices join
- *  the pools, which changes floor 0 and floors 1 to 9; the band and the world are unchanged). */
+ *  the pools, which changes floor 0 and floors 1 to 9; the band and the world are unchanged).
+ *  The world re-recorded without a GEN_VERSION bump (owner, 2026-11-28, issue #414): the secret room is
+ *  carved in one empty cell of its floor; the band, floor 0 and floors 1 to 9 are unchanged, and a 23-seed comparison
+ *  found every block outside the room's cell identical. Re-recorded once more when its fork was renamed
+ *  'secret-room' (owner: there is no Cartographer's room, only the secret room), which moves the room to another free cell. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 2837050948, band: 1591722983, world: 1550744343, floors1to9: 2994946587 },
-  '1/22': { shape: 3643470687, band: 1081796789, world: 1420980245, floors1to9: 2994946587 },
-  '48879/0': { shape: 3120355548, band: 2222142443, world: 2131378710, floors1to9: 3262214258 },
-  '48879/22': { shape: 3020055117, band: 4268051601, world: 3309429804, floors1to9: 3262214258 },
+  '1/0': { shape: 2837050948, band: 1591722983, world: 1101166233, floors1to9: 2994946587 },
+  '1/22': { shape: 3643470687, band: 1081796789, world: 2779744859, floors1to9: 2994946587 },
+  '48879/0': { shape: 3120355548, band: 2222142443, world: 2737521594, floors1to9: 3262214258 },
+  '48879/22': { shape: 3020055117, band: 4268051601, world: 4158786544, floors1to9: 3262214258 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──
