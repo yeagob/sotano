@@ -3,10 +3,11 @@
 // As in game-realm-passage.test.ts, Game's methods run on a stand-in object that holds only what they read.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { ITEMS } from '../src/content/items';
 import { LEVELS } from '../src/content/levels';
 import { createBus } from '../src/game/events';
 import { EN } from '../src/i18n/locales/en';
-import { TestBench, bossesOf, dungeonGuide, skyGuide, testBenchOn, type BenchHelpers } from '../src/debug/test-bench';
+import { TestBench, bossesOf, dungeonGuide, findPractices, skyGuide, testBenchOn, type BenchHelpers } from '../src/debug/test-bench';
 import { SPIRIT_MAX } from '../src/sky/types';
 import { BASE_STATS } from '../src/core/stats';
 import { Player } from '../src/entities/player';
@@ -250,5 +251,34 @@ describe('the flags in the body', () => {
     ghost.run(2);
     expect(ghost.p.body.x).toBeGreaterThan(8);
     expect(ghost.p.body.y).toBeCloseTo(9, 1);
+  });
+});
+
+describe('the practice finder', () => {
+  const byName = (d: { name: string }) => d.name;
+
+  it('matches a practice by part of its name, ignoring case', () => {
+    const target = ITEMS[0];
+    const part = target.name.slice(1, 5);
+    const found = findPractices(ITEMS, part.toUpperCase(), byName);
+    expect(found).toContain(target);
+    for (const d of found) expect(`${d.id} ${d.name}`.toLowerCase()).toContain(part.toLowerCase());
+  });
+
+  it('matches a practice by its id', () => {
+    const target = ITEMS[ITEMS.length - 1];
+    expect(findPractices(ITEMS, target.id, byName)).toContain(target);
+  });
+
+  it('matches the name the player reads, not only the English one', () => {
+    const items = [{ id: 'double_jump', label: 'Salto doble' }];
+    const label = (d: { label: string }) => d.label;
+    expect(findPractices(items, 'SALTO', label)).toEqual(items);
+    expect(findPractices(items, 'jump', label)).toEqual(items);
+  });
+
+  it('shows every practice for an empty query, and nothing when no practice matches', () => {
+    expect(findPractices(ITEMS, '   ', byName)).toHaveLength(ITEMS.length);
+    expect(findPractices(ITEMS, 'no-such-practice-xq', byName)).toEqual([]);
   });
 });

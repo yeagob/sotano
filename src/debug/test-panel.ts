@@ -9,7 +9,7 @@ import { onLocaleChange, t } from '../i18n';
 import { enemyText, itemText } from '../i18n/content';
 import type { MessageKey } from '../i18n/locales/en';
 import { SPIRIT_MAX } from '../sky/types';
-import { OUTER_ZONES, TestBench, bossesOf, dungeonGuide, skyGuide, type BenchGame, type BenchHelpers, type GuideEntry, type GuideRow } from './test-bench';
+import { OUTER_ZONES, TestBench, bossesOf, dungeonGuide, findPractices, skyGuide, type BenchGame, type BenchHelpers, type GuideEntry, type GuideRow } from './test-bench';
 
 /** How often god mode is kept applied and the status line redrawn. */
 const TICK_MS = 250;
@@ -31,6 +31,8 @@ const CSS = `
 #testbench button.on { background: var(--ui-text, #eee); color: var(--pal-ink-void, #111); font-weight: 700; }
 #testbench .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
 #testbench .items { max-height: 180px; overflow-y: auto; }
+#testbench input[type=search] { display: block; box-sizing: border-box; width: 100%; margin: 6px 0; padding: 5px 8px; font: inherit; font-size: 13px;
+  background: var(--ui-line, #333); color: var(--ui-text, #eee); border: 1px solid var(--ui-text-2, #777); border-radius: 4px; }
 #testbench .status { font-weight: 600; color: var(--ui-text, #eee); }
 #testbench details { margin: 4px 0; }
 #testbench summary { cursor: pointer; font-weight: 600; }
@@ -95,6 +97,8 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers): TestBenc
   let godBtn: HTMLButtonElement | null = null;
   let flyBtn: HTMLButtonElement | null = null;
   let ghostBtn: HTMLButtonElement | null = null;
+  // the practice finder's text: kept across a redraw (a locale change) so the list stays filtered
+  let practiceQuery = '';
   const button = (text: string, act: () => void) => {
     const b = el('button', undefined, text);
     b.type = 'button';
@@ -161,9 +165,26 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers): TestBenc
 
     panel.append(el('h3', undefined, t('test.items')), el('p', undefined, t('test.items.hint')));
     panel.append(button(t('test.items.all'), () => bench.giveAll()));
-    const items = el('div', 'grid items');
-    for (const def of ITEMS) items.append(button(itemText(def).name, () => bench.give(def.id)));
-    panel.append(items);
+    const search = el('input');
+    search.type = 'search';
+    search.placeholder = t('test.items.search');
+    search.setAttribute('aria-label', t('test.items.search'));
+    search.value = practiceQuery;
+    // the game reads keys on the window: a key typed here stays in the box (Space and the arrows would be prevented)
+    search.addEventListener('keydown', e => e.stopPropagation());
+    search.addEventListener('keyup', e => e.stopPropagation());
+    const list = el('div', 'items');
+    const grid = el('div', 'grid');
+    const none = el('p', undefined, t('test.items.none'));
+    const drawPractices = () => {
+      const found = findPractices(ITEMS, practiceQuery, d => itemText(d).name);
+      grid.replaceChildren(...found.map(def => button(itemText(def).name, () => bench.give(def.id))));
+      none.hidden = found.length > 0;
+    };
+    search.addEventListener('input', () => { practiceQuery = search.value; drawPractices(); });
+    list.append(grid, none);
+    drawPractices();
+    panel.append(search, list);
 
     panel.append(el('h3', undefined, t('test.guide')));
     panel.append(guideSection(t('test.guide.below'), dungeonGuide()), guideSection(t('test.guide.above'), skyGuide()));
