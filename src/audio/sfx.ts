@@ -4,6 +4,7 @@
 
 import { fx } from '../core/fx';
 import { isMuted, onMixChange } from './mix';
+import type { Polarity } from '../combat/polarity';
 import {
   BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
   motifNote, motifOf, muteLevel, retriggerGain, splashSize, statTicks, variedGain, type BossVoice, type Motif, type SpatialReach, type UiCue,
@@ -157,6 +158,72 @@ function noise(dur: number, vol: number, freq: number, q = 1, to: AudioNode = ma
   src.stop(t + dur + 0.02);
 }
 
+/**
+ * One oscillator with a shaped pitch and onset: `pitch` lists [ratio of `freq`, seconds from its start] points, the
+ * first its start (at 0) and each next one reached by an exponential ramp (a glide), or a linear one with `linear` (a
+ * wobble, a spring). `attack` is the onset (at least 2 ms, never a click).
+ */
+function shaped(freq: number, dur: number, type: OscillatorType, vol: number, pitch: readonly (readonly [number, number])[] = [],
+  attack = ATTACK, at = 0, to: AudioNode = master, linear = false) {
+  if (!ctx || silent()) return;
+  vol *= level;
+  const p = voicePitch;
+  if (p !== 1) { freq *= p; dur /= p; at /= p; attack /= p; }
+  const t = ctx.currentTime + at;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq * (pitch[0]?.[0] ?? 1), t);
+  for (let i = 1; i < pitch.length; i++) {
+    const [r, s] = pitch[i], when = t + Math.min(dur, s / p), f = Math.max(30, freq * r);
+    if (linear) o.frequency.linearRampToValueAtTime(f, when); else o.frequency.exponentialRampToValueAtTime(f, when);
+  }
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + Math.max(0.002, Math.min(attack, dur / 4)));
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(to);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+
+/** Filtered noise whose band moves from `from` to `toFreq` Hz over its length (a sweep, a rush that rises or sinks). */
+function swept(dur: number, vol: number, from: number, toFreq: number, q: number, shape: BiquadFilterType = 'bandpass', attack = 0, at = 0, to: AudioNode = master) {
+  if (!ctx || !noiseBuf || silent()) return;
+  vol *= level;
+  if (voicePitch !== 1) { from *= voicePitch; toFreq *= voicePitch; dur /= voicePitch; attack /= voicePitch; at /= voicePitch; }
+  const t = ctx.currentTime + at;
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuf;
+  const f = ctx.createBiquadFilter();
+  f.type = shape; f.Q.value = q;
+  f.frequency.setValueAtTime(from, t);
+  f.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + Math.max(0.002, Math.min(attack, dur / 2)));
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f).connect(g).connect(to);
+  src.start(t, fx.random() * (NOISE_SECONDS - dur));
+  src.stop(t + dur + 0.02);
+}
+
+/** The shot's two characters (AUDIO.md, "The shot"): one family, the same four layers, a different centre and motion.
+ *  Positive sits on C5, clean and bright, its pitch lifting into a rising air; negative a minor third under, on A4,
+ *  darker and heavier, dropping from above and falling away into a sinking rush. */
+export const SHOT_VOICE = {
+  positive: { root: 523.25, from: 0.94, settle: 0.018, end: 1.05, dur: 0.12, over: 2, overWave: 'sine', overVol: 0.06,
+    click: 5200, clickShape: 'highpass', subVol: 0.08, subEnd: 0.9, subDur: 0.07, air: [2400, 5200], airDur: 0.14, attack: [0.0015, 0.003] },
+  negative: { root: 440, from: 1.14, settle: 0.024, end: 0.86, dur: 0.15, over: 1.003, overWave: 'triangle', overVol: 0.06,
+    click: 3400, clickShape: 'bandpass', subVol: 0.11, subEnd: 0.75, subDur: 0.11, air: [1800, 700], airDur: 0.17, attack: [0.003, 0.006] },
+} as const satisfies Record<Polarity, {
+  root: number; from: number; settle: number; end: number; dur: number; over: number; overWave: OscillatorType; overVol: number;
+  click: number; clickShape: BiquadFilterType; subVol: number; subEnd: number; subDur: number; air: readonly [number, number]; airDur: number;
+  attack: readonly [number, number];
+}>;
+
+/** How far one shot strays from its centre: the pitch ±1.5 % (about a quarter tone in all), the onset's glide ±0.03, the
+ *  click's band ±12 %, the overtone's level ±25 %, the tail's length ±12 %. Each shot draws afresh around the same centre,
+ *  so it lives without wandering. */
+export const SHOT_SPREAD = { pitch: 0.015, glide: 0.03, click: 0.12, over: 0.25, tail: 0.12 } as const;
+
 /** Pitch variation so a repeated sound never repeats exactly (the presentation stream, core/fx.ts): ±8 %, or ±3 % for a chime. */
 const jitter = (f: number) => f * (0.92 + fx.random() * 0.16);
 const nudge = (f: number) => f * (0.97 + fx.random() * 0.06);
@@ -183,9 +250,21 @@ function bubbles(n: number, lo: number, hi: number, from: number, span: number, 
 }
 
 export const sfx = {
-  /** The shot: a soft falling sine with a breath of air on its onset and a small low body under it. */
-  shoot: () => voice('sfx.shoot', () => {
-    tone(jitter(520), 0.09, 'sine', 0.25, 0.6); noise(0.03, 0.08, jitter(3200), 2); tone(jitter(170), 0.07, 'sine', 0.1, 0.55);
+  /**
+   * The shot, in the intention it carries (SHOT_VOICE): a click, a body whose pitch moves (settling onto its note, then
+   * lifting or sinking), an overtone that gives it its colour, a low weight under it and a tail of air, all on one note.
+   * Every shot strays a little from the last (SHOT_SPREAD), never far.
+   */
+  shoot: (polarity: Polarity = 'positive') => voice('sfx.shoot', () => {
+    const v = SHOT_VOICE[polarity], s = SHOT_SPREAD;
+    const root = v.root * (1 + fx.spread(s.pitch)), from = v.from + fx.spread(s.glide), tail = 1 + fx.spread(s.tail);
+    const attack = fx.range(v.attack[0], v.attack[1]), dur = v.dur * tail;
+    noise(0.01, 0.08, v.click * (1 + fx.spread(s.click)), v.clickShape === 'highpass' ? 0.7 : 1.6, master, 0, 0, v.clickShape);
+    const glide = [[from, 0], [1, v.settle], [v.end, dur]] as const;
+    shaped(root, dur, 'sine', 0.22, glide, attack);
+    shaped(root * v.over, dur * 0.55, v.overWave, v.overVol * (1 + fx.spread(s.over)), glide, attack);
+    shaped(root / 2, v.subDur * tail, 'sine', v.subVol, [[1.06, 0], [v.subEnd, v.subDur * tail]], attack + 0.002);
+    swept(v.airDur * tail, 0.05, v.air[0], v.air[1], 1.3, 'bandpass', 0.012);
   }),
   /** A block is hit (`tier` 0 soft to 3 hard): a click, the knock of the material over a low body, and a little grit after. */
   hit: (tier: number) => voice('sfx.hit', () => {
@@ -242,8 +321,37 @@ export const sfx2 = {
   /** A door: a heavy swing and the latch catching at the end. */
   door: () => { noise(0.35, 0.42, jitter(240), 1.4, master, 0.04); tone(85, 0.32, 'sawtooth', 0.1, 1.4); noise(0.03, 0.22, 2400, 2, master, 0, 0.27); },
   unlock: () => notes([nudge(880), 660], 0.07, 0.09, 'square', 0.1),
-  key: () => notes([nudge(1320), 1760], 0.08, 0.11, 'triangle', 0.14),
-  item: () => notes([523, 659, 784, 1047], 0.09, 0.2, 'triangle', 0.15),
+  /**
+   * A key: a brass tick, a small struck bell on G5 with two inharmonic partials (×2.32, ×4.18) and a low knock under it,
+   * then the lock's spring: a latch click and a short note on D6 that wobbles and settles. Under 0.8 s.
+   */
+  key: () => voice('sfx2.key', () => {
+    const k = nudge(1);
+    noise(0.012, 0.12, jitter(4200), 6);
+    shaped(784 * k, 0.62, 'sine', 0.1);
+    shaped(784 * 2.32 * k, 0.3, 'sine', 0.05);
+    shaped(784 * 4.18 * k, 0.12, 'sine', 0.03);
+    shaped(294 * k, 0.07, 'sine', 0.09, [[1.1, 0], [0.9, 0.07]]);
+    noise(0.018, 0.08, jitter(2600), 5, master, 0, 0.1);
+    shaped(1175 * k, 0.3, 'triangle', 0.035,
+      [[1, 0], [1.06, 0.015], [0.95, 0.035], [1.04, 0.055], [0.97, 0.075], [1.02, 0.095], [0.99, 0.115], [1, 0.14]], 0.003, 0.1, master, true);
+  }),
+  /**
+   * A practice is gained: a short rising sweep of air leads into a warm bell on C5 whose octave beats slowly against a
+   * twin (a living shimmer), a glassy G6 blooms out of it (a rising fifth, the cue's identity), a soft C3 foundation
+   * holds under it and a breath of high air hangs over the end. Under 1.2 s; nudged ±3 % so it is never twice the same.
+   */
+  item: () => voice('sfx2.item', () => {
+    const k = nudge(1);
+    swept(0.24, 0.08, 500, 5500, 1.2, 'bandpass', 0.14);
+    noise(0.006, 0.04, 3500, 2, master, 0, 0.065);
+    shaped(523.25 * k, 1.04, 'sine', 0.13, [], 0.003, 0.065);
+    shaped(1046.5 * k, 0.7, 'sine', 0.065, [], 0.003, 0.065);
+    shaped(1046.5 * 1.0057 * k, 0.75, 'sine', 0.05, [], 0.006, 0.065);
+    shaped(1568 * k, 0.85, 'sine', 0.045, [[0.985, 0], [1, 0.08]], 0.01, 0.16);
+    shaped(130.8 * k, 0.9, 'sine', 0.11, [], 0.03, 0.04);
+    noise(0.6, 0.03, 7000, 0.7, master, 0.08, 0.12, 'highpass');
+  }),
   /** A step down (kept for its callers): a low tone that sinks and a rumble. The floor's own entry is sfxWorld.floor. */
   descend: () => { tone(330, 0.5, 'sine', 0.22, 0.3); noise(0.6, 0.2, 200, 0.7, master, 0.05); },
   /** Cut Ties with Toxic Relationships: a quick airy cut. */
@@ -440,7 +548,22 @@ export const sfx3 = {
     tone(jitter(220), 0.18, 'square', 0.15 * k, 0.5, to); noise(0.12, 0.27 * k, jitter(600), 1, to); tone(jitter(95 - 20 * s), 0.14 + 0.08 * s, 'sine', 0.28 * k, 0.6, to);
   }),
   heal: () => notes([523, 784], 0.09, 0.15, 'sine', 0.15),
-  bombPickup: () => notes([nudge(330), 440], 0.06, 0.1, 'square', 0.1),
+  /**
+   * A bomb is picked up: the casing snaps (a click and a short metal tink of two inharmonic sines), its latch catches
+   * a moment later, a tiny fuse hiss sparks and dies, and a low warm pulse beats twice under it, like something alive
+   * in the hand. Under 0.5 s; no bell and no sustained note, so it is never heard as a key or a shot.
+   */
+  bombPickup: () => voice('sfx3.bombPickup', () => {
+    noise(0.006, 0.12, jitter(3800), 0.7, master, 0, 0, 'highpass');
+    shaped(jitter(2350), 0.045, 'sine', 0.045);
+    shaped(2350 * 1.47 * nudge(1), 0.03, 'sine', 0.025);
+    noise(0.02, 0.09, jitter(2200), 4, master, 0, 0.035);
+    noise(0.14, 0.045, jitter(6500), 0.7, master, 0.01, 0.05, 'highpass');
+    const k = nudge(1);
+    shaped(110 * k, 0.2, 'sine', 0.2, [[1.3, 0], [1, 0.04]], 0.004, 0.02);
+    shaped(220 * k, 0.12, 'triangle', 0.05, [[1.3, 0], [1, 0.04]], 0.004, 0.02);
+    shaped(110 * k, 0.2, 'sine', 0.12, [[1.25, 0], [1, 0.04]], 0.006, 0.24);
+  }),
   /** Lucid Dream starts: a soft low swell that opens upward, the walls going thin. */
   phaseStart: () => { tone(196, 0.5, 'sine', 0.12, 2); tone(392, 0.6, 'sine', 0.1, 1.5, master, 0.14); },
   /** The last second of a phase: one soft tick. */

@@ -4404,7 +4404,7 @@ export class Game {
     this.enemies.mirror(p.body.x, p.body.z, 16, dir.x, dir.y, dir.z);
     this.hands.fire(side);
     if (this.stats.all.twinCast >= 1) p.castSide = nextCastSide(side);
-    sfx.shoot();
+    sfx.shoot(this.polarity);
   }
 
   /** The hand that casts now: with `twinCast` the hands take turns; otherwise the right hand always casts. */

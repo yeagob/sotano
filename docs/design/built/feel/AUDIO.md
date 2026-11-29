@@ -15,12 +15,12 @@ Every sound effect in the game is synthesised with WebAudio, with no audio files
 
 Each family keeps one recognisable voice, so the ear learns what kind of thing happened before it knows which.
 
-- **Intentions.** The shot (a soft falling sine with a breath of air on its onset), the polarity tick, a missile's rising hiss, the love explosion's chord.
+- **Intentions.** The shot, in the intention it carries (see "The shot and the pickups"), the polarity tick, a missile's rising hiss, the love explosion's chord.
 - **Blocks.** A hit, a break, a kick, a placement, a mend and a head-break knock: short noise bursts over a low body, lower and duller for harder blocks.
-- **Doors.** A door (a heavy swing that ends on the latch), an unlock, a key, the seal and the slam.
-- **Practices.** The pickup fanfare, a full charge (a clear bell), Cut Ties (an airy swish), Remember Breathing (a warm, held roar), One Clear Cut (a deep sweep), Irimi's dash, Lucid Dream's swell and its last tick, Kairos's heartbeat, start, mark and release, the reveal of a boss's practice, and a synergy clicking into place (a bright pair with air over it).
+- **Doors.** A door (a heavy swing that ends on the latch), an unlock, a key (a brass tick, a small inharmonic bell and the lock's spring), the seal and the slam.
+- **Practices.** The pickup fanfare (a rising sweep into a warm bell and a glassy fifth over a low foundation), a full charge (a clear bell), Cut Ties (an airy swish), Remember Breathing (a warm, held roar), One Clear Cut (a deep sweep), Irimi's dash, Lucid Dream's swell and its last tick, Kairos's heartbeat, start, mark and release, the reveal of a boss's practice, and a synergy clicking into place (a bright pair with air over it).
 - **Hearts.** Each kind of heart has its own pickup sound, and an extra heart that is spent has a loss sound; the black heart's aura has a soft, low hiss that swells in from silence on each pulse that touches a projection, at most once a second ([BLACK.md](../player/hearts/BLACK.md)). Healing is a rising pair.
-- **Feedback.** Hurt, a bomb pickup, a fuse (a sputtering hiss), a spawn, a dissolve, the clearing of a room, a projection turning to your side (warm and rising), an ally turning back (cold and falling), a judgement, a death, a spit, the achievement chime (three gentle notes with a high shimmer over the last), and the stat ticks that follow a practice's fanfare: one rising tick for each stat that went up and one falling tick for each that went down, at most four.
+- **Feedback.** Hurt, a bomb pickup (a casing snap, a fuse spark and a warm double pulse), a fuse (a sputtering hiss), a spawn, a dissolve, the clearing of a room, a projection turning to your side (warm and rising), an ally turning back (cold and falling), a judgement, a death, a spit, the achievement chime (three gentle notes with a high shimmer over the last), and the stat ticks that follow a practice's fanfare: one rising tick for each stat that went up and one falling tick for each that went down, at most four.
 - **World.** Steam, catching fire, a splash that grows with the fall, the way out of the water, a gulp for breath, creaking, the rumble, the worm's tremor (loud on purpose, the owner's rule), the celestial bells, a step down, and the **floor entry**: entering a new floor plays a falling rush, a low drop and a struck chord one semitone lower for each floor, major in the first floors, minor from floor 5 and diminished from floor 9, so the deeper circles sound darker.
 - **Telegraphs.** The spatial cues of projections and bosses (below).
 - **Bosses, motifs and creatures.** The beings' own voices (below).
@@ -110,6 +110,27 @@ The owner found the earlier sounds poor, the water splash above all. A sound is 
 | boss strike (reference, unchanged) | -8.3 | -24.3 | -8.4 | -24.3 |
 
 The longer tails lower an RMS that is taken over the whole time a sound is heard (the blast, the break). This renderer is not the one the table below was measured on, so compare within each table.
+
+### The shot and the pickups
+
+The owner found the shot, the practice pickup, the bomb pickup and the key cheap and without intention: the shot was one falling sine for both intentions, and the pickups were two or four plain notes. They were rebuilt as layered voices, each within the voice budget. Code: `sfx.shoot`, `sfx2.item`, `sfx3.bombPickup` and `sfx2.key` in `src/audio/sfx.ts` (`SHOT_VOICE`, `SHOT_SPREAD`); tests in `tests/sfx-render.test.ts`.
+
+- **The shot.** It is told the intention the player holds (`sfx.shoot(polarity)`). Both intentions are one family with the same five layers: a click, a body whose pitch moves, an overtone, a low weight an octave under, and a tail of air. **Positive** sits on C5: a high-passed click near 5.2 kHz, a 1.5 to 3 ms onset, a body that rises onto its note from 6 % under and lifts 5 % by its end, a clean sine an octave up, a light weight on C4, and air that sweeps up from 2.4 to 5.2 kHz; about 0.17 s. **Negative** sits a minor third under, on A4: a duller band-passed click near 3.4 kHz, a 3 to 6 ms onset, a body that drops onto its note from 14 % over and sinks 14 % by its end, a triangle on the note itself (darker, a little thicker), a heavier weight on A3 that falls further, and a rush that sinks from 1.8 kHz to 700 Hz; about 0.19 s.
+- **Every shot is a little different.** Each one draws afresh from the presentation stream around the same centre: its note ±1.5 %, the depth of its onset glide ±0.03, the click's band ±12 %, the overtone's level ±25 %, its length ±12 % and its onset within its range, on top of the ±1.5 dB level spread. It never wanders: every draw is from the same centre, not from the last shot. Its retrigger rule is a 40 ms gap and a floor of 0.7 over 0.22 s, so a fast stream stays full and never stacks.
+- **The practice pickup.** A rising sweep of air (500 Hz to 5.5 kHz, swelling in over 0.14 s) leads into a warm bell struck on C5 at 65 ms with a soft mallet tick; its octave is doubled by a twin a few cents apart, so it beats slowly and shimmers; a glassy G6 blooms out of it at 0.16 s, a rising fifth that is the cue's identity; a soft C3 foundation swells under it; a breath of high air hangs over the end. About 1.1 s, nudged ±3 % a play.
+- **The bomb pickup.** The casing snaps (a high click and a short metal tink of two inharmonic sines near 2.35 and 3.45 kHz), its latch catches 35 ms later, a tiny fuse hiss sparks and dies, and a low warm pulse on A2 (with a triangle an octave up on the first beat) beats twice, like something alive in the hand. About 0.46 s; no bell and no held note, so it is never heard as a key or a shot.
+- **The key.** A brass tick (a narrow band of noise near 4.2 kHz), a small struck bell on G5 with two inharmonic partials (×2.32 and ×4.18) over a short low knock on D4, then the lock's spring: a latch click at 0.1 s and a short note on D6 that wobbles and settles. About 0.64 s. Brighter, shorter and more metallic than the practice pickup, which is warm and harmonic.
+- The key and the bomb pickup have a retrigger rule (a 60 ms gap), since several can be collected at once.
+
+Measured on the renderer above, mean of eight plays (the peak's maximum over them in brackets):
+
+| Cue | Peak dB before | RMS dB before | Length s before | Peak dB now | RMS dB now | Length s now |
+|---|---|---|---|---|---|---|
+| sfx.shoot, positive | -10.7 (-9.8) | -25.8 | 0.11 | -10.3 (-9.1) | -27.0 | 0.17 |
+| sfx.shoot, negative | same as positive | same | same | -8.9 (-7.6) | -24.5 | 0.19 |
+| sfx2.item | -16.3 | -28.9 | 0.49 | -10.0 (-8.6) | -27.5 | 1.12 |
+| sfx3.bombPickup | -19.7 | -28.9 | 0.18 | -14.2 (-12.4) | -29.4 | 0.46 |
+| sfx2.key | -17.2 | -31.2 | 0.21 | -13.0 (-11.3) | -32.1 | 0.64 |
 
 ## The audit (sound pass 2)
 

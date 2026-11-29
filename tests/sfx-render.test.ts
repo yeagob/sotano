@@ -1,12 +1,14 @@
 // The effects rendered offline (tests/helpers/offline-audio.ts) and measured before the master's level: the splash's
 // size and headroom, the retrigger rule and the level of each family (docs/design/built/feel/AUDIO.md, "Game feel").
 // AUDIO_TABLE=<file> writes the peak and RMS of every cue (the audit table).
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeContext, measure, renderInto, type FakeNode } from './helpers/offline-audio';
 import { seedFx } from '../src/core/fx';
 import * as audio from '../src/audio/sfx';
-import { CUE_FAMILY, GAIN_SPREAD_DB, RETRIGGER, retriggerGain, splashSize, variedGain } from '../src/audio/cues';
+import { SHOT_SPREAD, SHOT_VOICE } from '../src/audio/sfx';
+import { CUE_FAMILY, GAIN_SPREAD_DB, RETRIGGER, VOICE_BUDGET, retriggerGain, splashSize, variedGain } from '../src/audio/cues';
 
 let ctx: FakeContext;
 let master: FakeNode;
@@ -29,7 +31,7 @@ function render(play: () => void, seconds = 3, gap = 10) {
 }
 
 const CUES: [string, () => void][] = [
-  ['sfx.shoot', () => audio.sfx.shoot()], ['sfx.hit', () => audio.sfx.hit(1)], ['sfx.break', () => audio.sfx.break(1)],
+  ['sfx.shoot (positive)', () => audio.sfx.shoot('positive')], ['sfx.shoot (negative)', () => audio.sfx.shoot('negative')], ['sfx.hit', () => audio.sfx.hit(1)], ['sfx.break', () => audio.sfx.break(1)],
   ['sfx.pickup', () => audio.sfx.pickup()], ['sfx.kick', () => audio.sfx.kick()], ['sfx.place', () => audio.sfx.place()],
   ['sfx.denied', () => audio.sfx.denied()], ['sfx.select', () => audio.sfx.select()], ['sfx.mend', () => audio.sfx.mend()],
   ['sfx.headbutt', () => audio.sfx.headbutt()],
@@ -106,6 +108,89 @@ describe('the splash', () => {
 
   it('a jump out of the water is lighter than a fall in', () => {
     expect(mean(() => audio.sfx3.emerge(8)).rms).toBeLessThan(mean(() => audio.sfx3.splash(20)).rms);
+  });
+});
+
+/** One play with what it built: the rendered buffer, its measures and the oscillators and noise sources it created. */
+function take(play: () => void, seconds = 2) {
+  clock += 10;
+  ctx.currentTime = clock;
+  const mark = ctx.nodes.length;
+  play();
+  const fresh = ctx.nodes.slice(mark), buf = renderInto(ctx, master, mark, seconds);
+  return { buf, m: measure(buf), oscs: fresh.filter(n => n.constructor.name === 'Osc'), noises: fresh.filter(n => n.constructor.name === 'BufSrc') };
+}
+
+/** Brightness: the RMS of the signal's slope over its RMS (grows with the mean frequency of what sounds). */
+function brightness(buf: Float32Array) {
+  let e = 0, d = 0;
+  for (let i = 1; i < buf.length; i++) { e += buf[i] * buf[i]; d += (buf[i] - buf[i - 1]) ** 2; }
+  return Math.sqrt(d / Math.max(1e-12, e));
+}
+
+describe('the shot, the practice, the bomb and the key (redesigned)', () => {
+  const LIMITS: [string, () => void, number][] = [
+    ['shot, positive', () => audio.sfx.shoot('positive'), 0.3], ['shot, negative', () => audio.sfx.shoot('negative'), 0.3],
+    ['practice', () => audio.sfx2.item(), 1.2], ['bomb', () => audio.sfx3.bombPickup(), 0.5], ['key', () => audio.sfx2.key(), 0.8],
+  ];
+
+  it('each is layered within the voice budget, peaks under -6 dB before the master and keeps to its length', () => {
+    for (const [name, play, max] of LIMITS) {
+      for (let i = 0; i < 6; i++) {
+        const t = take(play);
+        expect(t.m.peak, name).toBeLessThan(-6);
+        expect(t.m.peak, name).toBeGreaterThan(-24);
+        expect(t.m.length, name).toBeLessThan(max);
+        expect(t.oscs.length, name).toBeGreaterThanOrEqual(3);
+        expect(t.oscs.length, name).toBeLessThanOrEqual(VOICE_BUDGET.oscillators);
+        expect(t.noises.length, name).toBeGreaterThanOrEqual(1);
+        expect(t.noises.length, name).toBeLessThanOrEqual(VOICE_BUDGET.noises);
+      }
+    }
+  });
+
+  it('a positive shot is brighter and shorter than a negative one, of the same family', () => {
+    let pos = 0, neg = 0, posLen = 0, negLen = 0;
+    for (let i = 0; i < 8; i++) {
+      const p = take(() => audio.sfx.shoot('positive')), n = take(() => audio.sfx.shoot('negative'));
+      pos += brightness(p.buf) / 8; neg += brightness(n.buf) / 8; posLen += p.m.length / 8; negLen += n.m.length / 8;
+      expect(p.oscs.length).toBe(n.oscs.length);
+      expect(p.noises.length).toBe(n.noises.length);
+    }
+    expect(pos).toBeGreaterThan(neg * 1.1);
+    expect(negLen).toBeGreaterThan(posLen);
+    // the body's note: C5 for positive, A4 (a minor third under) for negative
+    expect(SHOT_VOICE.positive.root / SHOT_VOICE.negative.root).toBeCloseTo(Math.pow(2, 3 / 12), 2);
+    // positive lifts at its end, negative sinks
+    expect(SHOT_VOICE.positive.end).toBeGreaterThan(1);
+    expect(SHOT_VOICE.negative.end).toBeLessThan(1);
+  });
+
+  it('no two shots are the same, and every one stays near its note', () => {
+    for (const pol of ['positive', 'negative'] as const) {
+      const notes: number[] = [];
+      let last: Float32Array | null = null;
+      for (let i = 0; i < 16; i++) {
+        const t = take(() => audio.sfx.shoot(pol), 0.4);
+        if (last) {
+          let diff = 0;
+          for (let j = 0; j < t.buf.length; j++) diff = Math.max(diff, Math.abs(t.buf[j] - last[j]));
+          expect(diff, pol).toBeGreaterThan(1e-3);
+        }
+        last = t.buf;
+        // the body is the first oscillator; its second pitch point is the note it settles on
+        notes.push((t.oscs[0] as unknown as { frequency: { events: { value: number }[] } }).frequency.events[1].value);
+      }
+      const root = SHOT_VOICE[pol].root, spread = SHOT_SPREAD.pitch;
+      for (const f of notes) expect(Math.abs(f / root - 1)).toBeLessThanOrEqual(spread + 1e-9);
+      expect(Math.max(...notes) - Math.min(...notes)).toBeGreaterThan(root * spread * 0.3);
+      // it lives around its note and does not wander: the mean stays within a third of the spread
+      expect(Math.abs(notes.reduce((a, b) => a + b, 0) / notes.length / root - 1)).toBeLessThan(spread / 3);
+    }
+  });
+
+  it('the shot is fed the intention the player holds', () => {
+    expect(readFileSync(join(__dirname, '..', 'src/game/game.ts'), 'utf8')).toContain('sfx.shoot(this.polarity)');
   });
 });
 
