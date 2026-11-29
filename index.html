@@ -320,6 +320,11 @@
     #lang span { color: var(--ui-faded); margin-right: 2px; }
     #lang button { font: inherit; font-weight: normal; color: var(--ui-text); background: var(--ui-line); border: 0; box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); padding: 2px 10px; cursor: pointer; }
     #lang button:hover, #lang button.on { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    /* the two mute switches (#217): the language's look; a muted bus is drawn faded, a sounding one in full */
+    #sound { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; font-size: 14px; }
+    #sound button { font: inherit; font-weight: normal; color: var(--ui-text); background: var(--ui-line); border: 0; box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); padding: 2px 10px; cursor: pointer; }
+    #sound button[aria-pressed="false"] { color: var(--ui-faded); }
+    #sound button:hover, #sound button:focus-visible { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); outline: none; }
     #overlay .actions .seed { margin: 2px 0 0; text-align: left; }
     .completion { margin: 8px 0 0; font-size: 14px; color: var(--ui-text); }
     .completion h2 { margin: 0 0 2px; font-size: 16px; color: var(--ui-gold); font-weight: normal; }
@@ -730,6 +735,8 @@
     #overlay .panel-menu h2::before { content: '\25C6  '; }
     #overlay #lang button { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; padding: 5px 8px 6px; box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
     #overlay #lang button:hover, #overlay #lang button:focus-visible, #overlay #lang button.on { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    #overlay #sound button { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; padding: 5px 8px 6px; box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
+    #overlay #sound button:hover, #overlay #sound button:focus-visible { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
     #graphics output { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
     #overlay #graphics button { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; }
     #overlay #controls td:first-child { color: var(--ui-gold); }
@@ -740,6 +747,8 @@
     body.dev-touch #controls tbody { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     body.dev-touch #overlay #controls td:first-child { white-space: normal; }
     body.dev-touch #overlay .actions button { padding: 12px 14px; }
+    /* the mute switches are tapped on a phone: at least 44 px square */
+    body.dev-touch #overlay #sound button { min-width: 44px; min-height: 44px; padding: 10px 12px; }
   </style>
 </head>
 <body>
@@ -800,6 +809,10 @@
           <button type="button" class="go" id="play" data-act="resume" data-i18n="intro.play">Click to play</button>
           <button type="button" id="newrun" data-act="restart" data-i18n="pause.newRun">New run</button>
           <div id="lang"></div>
+          <div id="sound">
+            <button type="button" data-bus="music" aria-pressed="true"></button>
+            <button type="button" data-bus="sfx" aria-pressed="true"></button>
+          </div>
           <section id="graphics">
             <h2 data-i18n="graphics.title">Graphics</h2>
             <div class="row"><label for="fov" data-i18n="graphics.fov">Field of view</label><output id="fov-value" for="fov">75°</output></div>

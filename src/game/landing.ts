@@ -1,8 +1,10 @@
+import { type Bus, isMuted, onMixChange, toggleMuted } from '../audio/mix';
 import type { HudIcon } from '../content/hud-icons';
 import { onLocaleChange, t } from '../i18n';
 import { activeDevice, onDeviceChange } from '../input/input';
 import { hudIconUrl } from '../render/icons';
 import type { Game } from './game';
+import { muteLabelKey } from './mute-buttons';
 
 const COFFEE: HudIcon = {
   rows: [
@@ -47,7 +49,27 @@ export function initLanding(game: Game) {
   const coffee = document.querySelector<HTMLElement>('#overlay .coffee');
   const bug = document.querySelector<HTMLElement>('#overlay .bug');
   const newRun = document.getElementById('newrun');
+  // the two mute switches (#217): each button names its bus and shows its state; a change from anywhere redraws them
+  const muteButtons = [...document.querySelectorAll<HTMLButtonElement>('#sound button[data-bus]')];
+  const renderMute = () => {
+    for (const b of muteButtons) {
+      const bus = b.dataset.bus as Bus;
+      const muted = isMuted(bus);
+      b.textContent = t(muteLabelKey(bus, muted));
+      b.setAttribute('aria-pressed', String(!muted));
+    }
+  };
+  for (const b of muteButtons) {
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      toggleMuted(b.dataset.bus as Bus);
+    });
+    // Enter and Space press the focused switch; they must not reach the game, where confirm resumes play from the menu
+    b.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') e.stopPropagation(); });
+  }
+  onMixChange(renderMute);
   const render = () => {
+    renderMute();
     const label = t('intro.coffee');
     if (coffee) { coffee.title = label; coffee.setAttribute('aria-label', label); }
     const bugLabel = t('intro.bug');
