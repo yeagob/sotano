@@ -990,6 +990,13 @@ Meaning test: (a) more time, another sitting, one reward, a voice to guide; (b) 
 
 **Not done, and owed:** greyscale and the three colour-blindness filters (the app is not in `?gallery`; its meaning does not rest on hue, but the captures were not taken); a portrait phone (touch is landscape only: the rotate card covers the app, as it covers the game); a real phone and a real gamepad; the sound, which nobody has heard; and the pass by the dedicated art agent that §0 of the art skill asks for (done on paper for the #160 and #203 tiles, 2026-11-19; their browser captures were not taken, since the preview pane never finished loading, so the End row at 812 × 375 and the lamp at both sizes are still to be seen in the browser).
 
+### 10.9 The dimension keeps its own look; the spinner (2026-11-28; OWNER to confirm)
+
+- **The dimension** (DIMENSION.md) is the owner's statue game brought in as a realm. Like the Sanctuary (§10.8), it is a deliberate exception: its sky, colours, models, sounds and cards are its own world's, written as hex inside `src/dimension/game.js` and `dimension.html` (outside the palette ratchet, which reads `src` TypeScript and `index.html`). What still binds it: no outside font (it uses Pixelify Sans, self-hosted), every word through the catalogs, and nothing flashing faster than 3 Hz in what was added (the portals' light breathes at 0.5 Hz). Kept as the original had them, for the owner to rule against ART-GUIDE §11: the blood on the completed post-it, and the player's winged, horned figure.
+- **The secret room's frame** shows its opening as a `light.core` pane, additive, 0.32 to 0.42 opacity at 0.5 Hz. The room's own palette, decoration and ambience are not chosen (a proposal waits for the owner).
+- **The spinner** (`#loading`): a 48 px ring, 4 px thick, `light.core` at 18 % with a full `light.core` arc, turning once in 1.1 s (3 s with reduced motion). Before the palette is written it falls back to the text colour, so it never shows as nothing. No words.
+- **Gate status.** Not captured in `?gallery`; seen in the browser only (the spinner, the frame's light, the dimension and its phrase).
+
 ## 11. Iconographic motifs and the meaning test
 
 Mea's vocabulary, adopted by all. Repetition makes a language; a motif out of place breaks it.

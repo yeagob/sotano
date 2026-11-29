@@ -18,7 +18,7 @@ async function boot() {
   if (params.has('gallery')) {
     const { runGallery } = await import('./debug/gallery');
     runGallery(params);
-    document.getElementById('loading')?.remove();
+    document.getElementById('loading')?.classList.add('hide');
     return;
   }
   // the save record is read once here; the game writes it through the browser's store (SAVE.md)
@@ -34,7 +34,7 @@ async function boot() {
   if (params.has('sandbox')) {
     const { sandboxConsole } = await import('./sandbox/console');
     sb = sandboxConsole(game, params.get('sandbox') || 'blank', params.has('lab'));
-    if (params.has('lab')) { document.getElementById('loading')?.remove(); return; }
+    if (params.has('lab')) { document.getElementById('loading')?.classList.add('hide'); return; }
   }
   const v = params.get('v');
   if (v && Number(v) !== GEN_VERSION) game.hud.toast('toast.seedVersion', { v, build: GEN_VERSION });
@@ -105,11 +105,12 @@ async function boot() {
     try { game.frame(dt); } catch (err) { console.error('[frame] failed', err); }
   };
   requestAnimationFrame(loop);
-  document.getElementById('loading')?.remove();
+  // the spinner stays in the page: the realm loader shows it again while a realm is built (src/realms/spinner.ts)
+  document.getElementById('loading')?.classList.add('hide');
 }
 
 boot().catch(err => {
   console.error(err);
   const el = document.getElementById('loading');
-  if (el) el.textContent = t('app.failed', { error: String(err?.message ?? err) });
+  if (el) { el.classList.remove('hide'); el.classList.add('failed'); el.textContent = t('app.failed', { error: String(err?.message ?? err) }); }
 });

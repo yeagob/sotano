@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+- The secret room opens onto a world of its own; complete what you find there and you come back breathing differently.
+- The game loads with a turning ring instead of a line of text.
+
 - The Cartographer keeps a secret: bring it what it asks for, and a hidden place on its floor appears on your map (#414).
 - Remember Breathing is a breath of power now: it leaves your mouth, never a hand, with a new look (a bright core, a solid body and a soft halo that bends as you turn). Its numbers and every practice that changes it are as before.
 - The page loads lighter: the cover, the social card and the book's images were compressed (about 4.5 MB of images down to 2.5 MB).

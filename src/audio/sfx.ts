@@ -13,6 +13,10 @@ export function easeMaster(dt: number) {
   master.gain.value += (masterTarget - master.gain.value) * (1 - Math.exp(-2 * dt));
 }
 
+/** The dimension has its own sound (src/realms/dimension.ts): the game's is held while it is open, and given back after. */
+export function suspendAudio() { if (ctx && ctx.state === 'running') void ctx.suspend(); }
+export function resumeAudio() { if (ctx && ctx.state === 'suspended') void ctx.resume(); }
+
 export function unlockAudio() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   ctx = new AudioContext();

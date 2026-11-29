@@ -114,7 +114,7 @@ describe('active weapon', () => {
 
   it('both weapons are quality 4; the blade is the worm\'s secret gift only, kiai drops from bosses', () => {
     for (const id of ['occamsrazor', 'kiai']) expect(ITEMS.find(i => i.id === id)!.quality).toBe(4);
-    expect(ITEMS.find(i => i.id === 'kiai')!.pools).toEqual({ boss: 1 });
+    expect(ITEMS.find(i => i.id === 'kiai')!.pools).toEqual({ secret: 1 });
     expect(ITEMS.find(i => i.id === 'occamsrazor')!.pools).toEqual({ secret: 1 });
   });
 

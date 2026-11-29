@@ -20,6 +20,7 @@ Code: the floor structure in `src/world/floor.ts` and `src/world/floorplan.ts`, 
 | [floors/](floors/README.md) | The ten underground floors: the roots, the Tree-of-Life floors, the circles, the silence chamber, the way down and the toll |
 | [roots/](roots/README.md) | The Roots (floor 0): the book on their walls, the teaching and easy layouts, the rewards by mastery, the page stone, the mastery stone |
 | [rooms/](rooms/README.md) | The room templates, their height and ceilings, rooms bigger than their cell, challenge rooms and doors |
+| [DIMENSION.md](DIMENSION.md) | The dimension behind the secret room's frame: the owner's statue game as a realm, the fireworks phrase, the post-it of marks and its unlock, Remember Breathing, the return portal, its controls |
 | [SECRET-ROOM.md](SECRET-ROOM.md) | The secret room and its portal: always in the run, in a free cell of its floor, sealed, found by digging, shown on the map for a thread and a shell (issue #414) |
 | [SURFACE.md](SURFACE.md) | The surface round the tree: the plain, the ring of mountains, its ledges, stairs and passes (issue #10) |
 | [OUTER-VOID.md](OUTER-VOID.md) | The Outer Void past the surface: endless undulating ground, trees, lakes, digging and the lava trap (issue #330), and its four far biomes: sea and stilt village, desert, mountains and temple, ice |

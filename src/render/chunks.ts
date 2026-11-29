@@ -41,6 +41,8 @@ export class ChunkRenderer {
   /** The formula ground's chunks meshed round the viewer, and the chunk column the viewer was in. */
   private outerKeys = new Set<string>();
   private outerAt = '';
+  /** Released for another realm (releaseMeshes): nothing is sent or built until remeshAll. */
+  private held = false;
 
   constructor(private world: VoxelSpace, private scene: THREE.Object3D, atlas: THREE.Texture, private perFrame = 4, private elemPerFrame = 3) {
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true });
@@ -55,6 +57,7 @@ export class ChunkRenderer {
 
   /** Sends dirty chunks off to be meshed: at most `perFrame` block chunks and `elemPerFrame` element chunks. */
   update() {
+    if (this.held) return;
     this.send('blocks', this.world.dirty, this.perFrame);
     this.send('elem', this.world.elemDirty, this.elemPerFrame);
   }
@@ -89,6 +92,7 @@ export class ChunkRenderer {
   }
 
   remeshNow(keys: string[]) {
+    if (this.held) return;
     for (const key of keys) {
       if (!this.world.dirty.has(key) || !this.loaded(key)) continue;
       this.world.dirty.delete(key);
@@ -107,7 +111,7 @@ export class ChunkRenderer {
   private receive(d: Reply) {
     const layer = d.layer;
     this.inFlight[layer].delete(d.key);
-    if (d.version !== this.version[layer].get(d.key) || !this.loaded(d.key)) return;
+    if (this.held || d.version !== this.version[layer].get(d.key) || !this.loaded(d.key)) return;
     const meshes = this.meshes[layer];
     const old = meshes.get(d.key);
     if (old) { old.geometry.dispose(); this.scene.remove(old); meshes.delete(d.key); }
@@ -140,6 +144,33 @@ export class ChunkRenderer {
     for (const m of this.elemMaterials) m.dispose();
     for (const t of Object.values(this.tex)) t.dispose();
   }
+
+  /** Lets every chunk mesh go (the realm loader, docs/architecture/REALMS.md): their geometries are disposed and replies
+   *  still on their way are dropped. The world's voxels stay: `remeshAll` builds the meshes again from them. */
+  releaseMeshes() {
+    for (const layer of ['blocks', 'elem'] as Layer[]) {
+      for (const m of this.meshes[layer].values()) { m.geometry.dispose(); this.scene.remove(m); }
+      this.meshes[layer].clear();
+      for (const key of this.inFlight[layer]) this.version[layer].set(key, (this.version[layer].get(key) ?? 0) + 1);
+      this.inFlight[layer].clear();
+    }
+    this.outerKeys = new Set();
+    this.outerAt = '';
+    this.held = true;
+  }
+
+  /** Marks every loaded chunk to be meshed again (after `releaseMeshes`); `busy` stays true until they are. */
+  remeshAll() {
+    this.held = false;
+    const r0 = this.rows ? this.rows[0] : 0, r1 = this.rows ? this.rows[1] : this.world.ncy - 1;
+    for (let cy = r0; cy <= r1; cy++) for (let cz = 0; cz < this.world.ncz; cz++) for (let cx = 0; cx < this.world.ncx; cx++) {
+      this.world.dirty.add(chunkKey(cx, cy, cz));
+      this.world.elemDirty.add(chunkKey(cx, cy, cz));
+    }
+  }
+
+  /** How many chunk meshes exist now (the realm round trip checks it never grows). */
+  get meshCount() { return this.meshes.blocks.size + this.meshes.elem.size; }
 
   /** Streams the formula ground outside the stored world round (x, z): the chunks within
    *  OUTER_VIEW are queued nearest first, the ones left behind lose their meshes. Cheap when the

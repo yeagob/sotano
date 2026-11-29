@@ -4,7 +4,12 @@
 
 import * as THREE from 'three';
 import { BuildCount, CHILD_BUILD_BLOCKS } from './build-count';
-import { easeMaster, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxKairos, spatial, unlockAudio } from '../audio/sfx';
+import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxKairos, spatial, suspendAudio, unlockAudio } from '../audio/sfx';
+import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
+import { RealmLoader, type LiveRealm } from '../realms/loader';
+import { pageSpinner } from '../realms/spinner';
+import { releaseRealm, restoreRealm } from '../realms/release';
+import { inSecretPortal, type SecretRoom } from '../world/secret-room';
 import { BlastQueue } from '../combat/blasts';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
 import { intentFromStats, Intents } from '../combat/intents';
@@ -250,6 +255,8 @@ const BOSS_WAKE = 1.2;
 const RESTART_FADE = 0.45;
 const DEATH_GRACE = 1.2;
 const RESTART_HOLD_MAX = 2;
+/** On the way back from the dimension the run's chunks are sent to the mesher this many budgets a frame (the spinner is up). */
+const RETURN_MESH_BUDGETS = 10;
 /** Per frame: at most this many block-break sounds and particle bursts (a great cut breaks dozens). */
 const BREAK_SFX_PER_FRAME = 4;
 const BREAK_FX_PER_FRAME = 24;
@@ -361,6 +368,21 @@ export class Game {
   private readonly spheres = new FreezeSpheres();
   private readonly tempWater = new TempWater();
   private readonly dungeonRoot = new THREE.Group();
+  /** One realm live at a time (docs/architecture/REALMS.md): the dungeon (or the sky) or the dimension. */
+  private readonly loader = new RealmLoader(pageSpinner());
+  /** The dimension while it is open; the run stands still and draws nothing under it. */
+  private dimension: DimensionRealm | null = null;
+  /** On the way back from the dimension: called once the run's chunks are meshed again. */
+  private returning: (() => void) | null = null;
+  /** The dimension's post-it is complete (this visit): Remember Breathing is given on the way back, once per run. */
+  private dimensionComplete = false;
+  private dimensionGiven = false;
+  /** The body stood inside the secret room's portal last frame: it opens only on stepping in. */
+  private inPortal = false;
+  /** The realm sets that were left and released (only the current realm stays loaded): each is restored when it is current again. */
+  private released = new WeakSet<object>();
+  /** The light in the secret room's stone frame. */
+  private portalView: THREE.Mesh | null = null;
   private readonly skyRoot = new THREE.Group();
   private gate!: RealmGate;
   /** The sky's spirit (SkyHost.spirit): special attacks drain it; at zero the player goes underground. */
@@ -765,7 +787,10 @@ export class Game {
 
   private begin(root: number, sandbox: Scenario | null) {
     this.endRoots();
+    this.closeDimension();
     this.leaveSky();
+    this.dimensionComplete = false; this.dimensionGiven = false; this.inPortal = false;
+    if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
     this.spirit = SPIRIT_MAX; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
@@ -1036,6 +1061,7 @@ export class Game {
   /** Registers a carved floor: its rooms and their combat state. */
   private addFloor(f: FloorResult) {
     this.floors.set(f.floor, f);
+    if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
       this.labs.set(this.world.idx(x, y, z), lab);
@@ -1706,6 +1732,10 @@ export class Game {
     if (t.to === this.realm) return;
     const incoming = t.to === 'sky' ? this.skyRealm().set : this.stash!;
     this.stash = swapRealm(this.realmHost(), incoming, this.dungeonRoot, this.skyRoot);
+    // only the current realm stays loaded (REALMS.md): the one left lets its meshes and GPU resources go, the one entered
+    // builds them again; the gate holds the fade until its chunks are meshed (ready)
+    this.releaseSet(this.stash);
+    this.restoreSet(incoming);
     this.player.float = t.float;
     // a capture's landing is carved and activated only now, with the dungeon installed (never into the sky's fields)
     const landing = t.to === 'dungeon' && this.underground !== null ? this.undergroundSpawn(this.underground) : null;
@@ -1737,11 +1767,110 @@ export class Game {
     // a run from the dungeon shows its minimap (passRealm hides it in the sky); begin() comes here too
     this.hud.setMinimap(true);
     if (!this.sky) return;
-    if (this.realm === 'sky') this.stash = swapRealm(this.realmHost(), this.stash!, this.dungeonRoot, this.skyRoot);
+    if (this.realm === 'sky') {
+      const dungeon = this.stash!;
+      this.stash = swapRealm(this.realmHost(), dungeon, this.dungeonRoot, this.skyRoot);
+      this.restoreSet(dungeon);
+    }
     this.sky.dispose();
     this.disposeSet(this.sky.set);
     this.sky = null;
     this.stash = null;
+  }
+
+  // ───────────────────────── the dimension (docs/architecture/REALMS.md) ─────────────────────────
+
+
+  /** The run's world as the loader sees it: releasing it lets its chunk meshes go (its voxels and its state stay). */
+  private liveWorld(): LiveRealm {
+    const set = this.realmHost().current();
+    return { kind: this.realm, release: () => this.releaseSet(set) };
+  }
+
+  /** The realm being left: its chunk meshes destroyed and every geometry, material and texture under its root freed. */
+  private releaseSet(set: RealmSet) {
+    releaseRealm(set);
+    (this.released ??= new WeakSet()).add(set.chunks);
+  }
+
+  /** A realm that is current again after a release: its chunks mesh again and its root shows (three.js uploads the rest). */
+  private restoreSet(set: RealmSet) {
+    // a set is known by its chunk renderer: the stash and the sky's own set are different objects for the same world
+    if (!this.released?.has(set.chunks)) return;
+    this.released.delete(set.chunks);
+    restoreRealm(set);
+  }
+
+  /** While the dimension opens or is open, the run stands still and draws nothing; on the way back its chunks mesh again
+   *  behind the spinner. True when the frame is spent here. */
+  private realmFrame(): boolean {
+    if (this.returning) {
+      // nothing else runs while the spinner is up: the meshing takes the frame (ten budgets of chunks)
+      for (let i = 0; i < RETURN_MESH_BUDGETS; i++) this.chunks.update();
+      if (!this.chunks.busy) { const done = this.returning; this.returning = null; done(); }
+      return true;
+    }
+    return !!this.dimension || !!this.loader?.busy;
+  }
+
+  /** The light in the secret room's frame: it breathes slowly, and walking into it opens the dimension. */
+  private showPortal(s: SecretRoom) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 3), new THREE.MeshBasicMaterial({
+      color: pal('light.core'), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    }));
+    m.position.set(s.portal.x + 1, s.portal.y + 1.5, s.portal.z + 0.5);
+    this.dungeonRoot.add(m);
+    this.portalView = m;
+  }
+
+  private updatePortal() {
+    if (this.portalView) (this.portalView.material as THREE.MeshBasicMaterial).opacity = 0.32 + 0.1 * Math.sin(this.time * Math.PI);
+    const s = this.floors.get(this.depth)?.secret;
+    const b = this.player.body;
+    const inside = !!s && inSecretPortal(s, b.x, b.y, b.z);
+    if (inside && !this.inPortal) this.enterDimension(s!);
+    this.inPortal = inside;
+  }
+
+  /** Into the dimension: the run's world lets its meshes go, its sound is held, and the dimension's page opens behind the
+   *  spinner. If it does not start, the player is brought back. */
+  private enterDimension(s: SecretRoom) {
+    if (this.dimension || this.returning || this.loader.busy || this.sandbox) return;
+    this.input.release();
+    suspendAudio();
+    this.loader.adopt(this.liveWorld());
+    this.loader.enter(() => DimensionRealm.open(browserDimensionPage(), {
+      complete: () => { this.dimensionComplete = true; },
+      leave: () => this.leaveDimension(s),
+    })).then(realm => { this.dimension = realm as DimensionRealm; }).catch(err => {
+      console.error('[dimension]', err);
+      this.leaveDimension(s);
+    });
+  }
+
+  /** Back from the dimension to the run it came from: the page goes, the run's chunks mesh again behind the spinner, the
+   *  player stands before the frame, and a complete post-it gives Remember Breathing (once per run, never drawn). */
+  private leaveDimension(s: SecretRoom) {
+    if (this.returning) return;
+    this.dimension = null;
+    this.loader.enter(() => new Promise<LiveRealm>(resolve => {
+      this.restoreSet(this.realmHost().current());
+      this.returning = () => resolve(this.liveWorld());
+    })).then(() => {
+      resumeAudio();
+      this.teleport(s.portal.x + 1, s.portal.y, s.portal.z - 2);
+      this.inPortal = false;
+      if (this.dimensionComplete && !this.dimensionGiven && !this.inventory.has('kiai')) { this.dimensionGiven = true; this.give('kiai'); }
+    });
+  }
+
+  /** A new run never starts inside the dimension: its page goes at once, with nothing given. */
+  private closeDimension() {
+    if (!this.dimension && !this.returning) return;
+    this.dimension?.release();
+    this.dimension = null;
+    this.returning = null;
+    resumeAudio();
   }
 
   private disposeSet(set: RealmSet) {
@@ -5683,6 +5812,7 @@ export class Game {
 
   private updateLoop(dt: number) {
     tickLabs(this.labs.values(), dt);
+    this.updatePortal();
     this.updateRest(dt);
     this.updatePresences();
     this.updateIdle(dt);
@@ -5985,6 +6115,7 @@ export class Game {
   }
 
   frame(dt: number) {
+    if (this.realmFrame()) return;
     dt = Math.min(dt, 0.05);
     const inp = this.input;
     inp.poll(dt);

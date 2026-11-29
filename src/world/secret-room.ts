@@ -93,3 +93,9 @@ export type SecretPiece = 'thread' | 'shell';
 export function secretPieceOf(partId: string): SecretPiece | null {
   return CARTOGRAPHER_THREADS.has(partId) ? 'thread' : CARTOGRAPHER_SHELLS.has(partId) ? 'shell' : null;
 }
+
+/** Is a body standing at (x, y, z) (its feet) inside the frame's opening, the portal itself? */
+export function inSecretPortal(s: SecretRoom, x: number, y: number, z: number): boolean {
+  const p = s.portal;
+  return x >= p.x && x < p.x + 2 && z >= p.z - 0.3 && z < p.z + 1.3 && y >= p.y - 0.5 && y < p.y + 3;
+}

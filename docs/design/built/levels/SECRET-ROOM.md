@@ -9,7 +9,7 @@ A sealed room with its portal, on the floor where the Cartographer waits, that n
 - **Always there.** The Cartographer waits on one seeded floor from 1 to 9 ([CARTOGRAPHER](../presences/CARTOGRAPHER.md)). That floor holds the secret room in the same run, whether or not the player ever meets the Cartographer.
 - **Anywhere free.** It takes one empty cell of the floor's grid that no room uses, chosen by the run's seed with no pattern: next to any room, or out in the rock. A floor of a different seed puts it elsewhere.
 - **Sealed.** Its walls, floor and ceiling are the floor's own ordinary blocks. Beyond them is the rock between cells. No door, corridor or passage leads to it: the player reaches it by digging.
-- **Inside.** An eleven by five room, six blocks high, with a stone frame standing across its middle: four blocks wide, five high, open in its middle (two by three). The frame is the portal of the room, seen from inside.
+- **Inside.** An eleven by five room, six blocks high, with a stone frame standing across its middle: four blocks wide, five high, open in its middle (two by three). The opening holds a slow, pale light: it is the portal of the room. Walking into it opens the dimension ([DIMENSION](DIMENSION.md)), and coming back from it puts the player two blocks before the frame.
 
 ## How the player finds it
 
@@ -25,6 +25,5 @@ Every floor is the same block for block as before the room existed, except insid
 ## Not built yet
 
 - **Its look.** The room uses the floor's ordinary wall, floor and trim. Its own palette, decoration and ambience wait for the owner's choice ([not-built](../../not-built/levels/secret-rooms/README.md)).
-- **The portal.** The stone frame stands, but it opens onto nothing yet.
 
 Code: `src/world/secret-room.ts` (the cell, the carving, the pieces), `src/world/floor.ts` (`carveFloor`, step 5), `src/game/game.ts` (`secretPieceInHand`, `acceptSecretPiece`), `src/game/hud.ts` (the minimap mark), `src/game/star-map.ts` (the star). Tests: `tests/secret-room.test.ts`.
