@@ -8,6 +8,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ### Fixed
 - The mastery stone of the Roots is no longer shown at mastery level 0, where it read as a stray `N`; it appears from level 1.
+- A bomb that goes off in the deep desert worm's mouth now counts toward killing it, as a bomb it swallows does.
 
 ## 0.3.1-alpha.f1 · 2026-11-29
 

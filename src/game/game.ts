@@ -2273,6 +2273,16 @@ export class Game {
     w.carry(b, dt);
   }
 
+  /** A blast whose centre is in the worm's mouth counts once, while the worm is out of the sand (WORM.md: each explosion
+   *  that enters the mouth counts). A missile's blast does not: the missile was counted in the air, or it bursts on the body. */
+  private wormBlast(x: number, y: number, z: number, source: string) {
+    const w = this.worm;
+    if (!w?.visible || source === 'missile') return;
+    const hit = w.explosive(x, y, z, 'bomb');
+    if (hit === 'killed') this.wormKilled(x, y, z);
+    else if (hit === 'swallowed') this.wormSwallowed(x, y, z);
+  }
+
   /** An explosion in the worm's mouth that does not kill it yet: a muffled blast, and the count (MOUTH_BLASTS kill it). */
   private wormSwallowed(x: number, y: number, z: number) {
     this.particles.burst(x, y, z, pal('el.smoke'), 24, 4, 0.12);
@@ -3425,6 +3435,7 @@ export class Game {
   private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause }: Blast) {
     const ev = this.bus.emit('explosion', { x, y, z, radius, damage, actorDamage, source, owner, cause });
     if (ev.cancelled) return;
+    this.wormBlast(x, y, z, source);
     const r = ev.radius, ri = Math.ceil(r);
     for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
       const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;

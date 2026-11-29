@@ -51,8 +51,8 @@ All three are read without text: the tremor, the cracks, the jaws, the ring. No 
 
 The owner's corrections (2026-11-28): the worm can be killed, but only by explosions in its mouth, and it takes **at least three**. One bomb or one missile does not kill it. The mouth is the front of the head, a block and a half behind and in front of its front face, inside its rim.
 
-- **What counts.** Each explosion that enters the mouth counts once, bombs and missiles together, and the count is kept for the whole run (across its dives). The **third** kills it. Explosions that miss the mouth do not count.
-- **A bomb it swallows.** A lit bomb (placed, thrown or kicked) that reaches its mouth while it is out of the sand is swallowed and counted.
+- **What counts.** Each explosion whose centre is in the mouth counts once, bombs and missiles together, and the count is kept for the whole run (across its dives). The **third** kills it. Explosions that miss the mouth do not count.
+- **A bomb it swallows, or one that blows up there.** A lit bomb (placed, thrown or kicked) that reaches its mouth while it is out of the sand is swallowed and counted. A bomb that goes off in the mouth while it is out of the sand is counted by its blast (the bomb's own fuse, a chain, or another blast). A missile's blast is not counted again: the missile counted in the air, or it burst on the body.
 - **A missile as it dives.** A missile (Dr. Launcher) counts only if it enters the mouth in the first 2.5 seconds of its dive. At any other moment a missile that meets the worm bursts on its body and is not counted.
 - **Nothing else.** An explosive anywhere else on the body does nothing to it; negative intentions still do nothing to the body.
 - **Before the third.** A muffled blast, smoke from the mouth, a shake and a toast that counts (`The worm swallowed the blast and shudders: 1 of 3.`).
