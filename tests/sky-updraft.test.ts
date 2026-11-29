@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Body } from '../src/physics/voxel-collide';
-import { CARRY, CATCH, Updraft } from '../src/sky/laws/updraft';
+import { CARRY, CATCH, MAX_SAVES, Updraft } from '../src/sky/laws/updraft';
 import type { Place, SkyHost, Vec3 } from '../src/sky/types';
 
 const DT = 1 / 60;
@@ -44,6 +44,22 @@ function fakeHost() {
     u.update(DT);
   };
   return { host, body, calls, step };
+}
+
+/** Stands the player on the checkpoint's top centre, feet on the ground. */
+function standOn(h: ReturnType<typeof fakeHost>, u: Updraft, p: Place) {
+  h.body.x = p.x + 0.5; h.body.z = p.z + 0.5; h.body.y = p.y; h.body.vy = 0; h.body.onGround = true;
+  h.step(u);
+}
+
+/** Steps off the edge of the checkpoint stood on and falls; true when the updraft catches the fall. */
+function fallOff(h: ReturnType<typeof fakeHost>, u: Updraft): boolean {
+  h.body.x += 4; h.body.onGround = false;
+  let guard = 0;
+  while (!u.carrying && guard++ < 600) h.step(u);
+  const caught = u.carrying;
+  while (u.carrying) h.step(u);
+  return caught;
 }
 
 describe('the updraft (fall recovery in Totality)', () => {
@@ -131,5 +147,42 @@ describe('the updraft (fall recovery in Totality)', () => {
     }
     expect(calls.carry).toHaveLength(4);
     expect(calls.toast).toEqual(['toast.updraft']);
+  });
+
+  it('saves MAX_SAVES falls on one checkpoint, and the next fall is not caught', () => {
+    const h = fakeHost();
+    const u = new Updraft(h.host, [CP]);
+    standOn(h, u, CP);
+    for (let n = 0; n < MAX_SAVES; n++) {
+      expect(fallOff(h, u)).toBe(true);
+      standOn(h, u, CP);
+    }
+    expect(fallOff(h, u)).toBe(false);
+    expect(h.calls.carry).toHaveLength(MAX_SAVES * 2);
+  });
+
+  it('standing again on the same checkpoint does not reset the count', () => {
+    const h = fakeHost();
+    const u = new Updraft(h.host, [CP]);
+    standOn(h, u, CP);
+    for (let n = 0; n < MAX_SAVES; n++) expect(fallOff(h, u)).toBe(true);
+    standOn(h, u, CP);
+    standOn(h, u, CP);
+    expect(fallOff(h, u)).toBe(false);
+  });
+
+  it('standing on a different checkpoint resets the count for that one', () => {
+    const h = fakeHost();
+    const u = new Updraft(h.host, [CP, OTHER]);
+    standOn(h, u, CP);
+    for (let n = 0; n < MAX_SAVES; n++) expect(fallOff(h, u)).toBe(true);
+    expect(fallOff(h, u)).toBe(false);
+    standOn(h, u, OTHER);
+    expect(u.checkpoint).toBe(OTHER);
+    expect(fallOff(h, u)).toBe(true);
+    // back on CP is a different checkpoint again: its count starts over too
+    standOn(h, u, CP);
+    expect(u.checkpoint).toBe(CP);
+    expect(fallOff(h, u)).toBe(true);
   });
 });

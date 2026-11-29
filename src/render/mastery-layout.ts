@@ -15,6 +15,11 @@ export function romanNumeral(level: number): string {
   return out;
 }
 
+/** The stone is cut only from mastery level 1: at level 0 the way-down room's wall is bare (no `N`). */
+export function masteryStoneShown(level: number): boolean {
+  return clampLevel(level) > 0;
+}
+
 export const MASTERY_STONE = {
   dx: 6.5, dy: 3.6, h: 1.5, minW: 2, maxW: 4.75, snap: 0.125, inset: 0.015,
   pxPerBlock: 256, fontPx: 176, tracking: 0.06, dot: 16, dotGap: 36, margin: 48,

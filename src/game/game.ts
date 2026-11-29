@@ -102,7 +102,7 @@ import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
-import { masteryStoneBlocks } from '../render/mastery-layout';
+import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
 import { loadBook } from '../content/book';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
@@ -600,12 +600,10 @@ export class Game {
   /** The deep desert's worm (issue #354, worm-desert/WORM.md): one per run, null in the sandbox and without the Outer Void. */
   worm: SandWorm | null = null;
   private wormView: WormView | null = null;
-  /** The plate the rider stood on last frame (-1: off the worm), for the toasts that guide the climb. */
-  private wormSeg = -1;
   /** The kill's pedestal was laid this run (once per run). */
   private wormKnifeLaid = false;
+  /** The last denied intention's sound (throttled, so the sound does not stack). */
   private wormDeafAt = -Infinity;
-  private wormEdgeAt = -Infinity;
   /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
   readonly sandFall = new SandFall();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
@@ -866,7 +864,6 @@ export class Game {
     this.courses = []; this.branchesAll = false; this.watersWoken = 0;
     this.sandFall.clear();
     this.worm = this.newWorm(sandbox !== null);
-    this.wormSeg = -1;
     this.wormKnifeLaid = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
     this.starMarks = { cartographer: new Map(), starReader: null, read: false }; this.starMapSeen = false;
@@ -1117,7 +1114,7 @@ export class Game {
         // the wall block behind the stone: the stone is its face (pageStoneMount sits 0.015 in front of z0)
         this.stoneBlock = [r.hx + 6, r.y0 + 2, r.hz - 1];
       }
-      if (r.type === 'boss') {
+      if (r.type === 'boss' && masteryStoneShown(this.runMastery)) {
         this.masteryStone.mount(r.hx, r.y0, r.hz, this.runMastery);
         this.masteryBlocks = masteryStoneBlocks(r.hx, r.y0, r.hz, this.runMastery);
       }
@@ -2240,7 +2237,6 @@ export class Game {
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
     const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z));
-    if (was === 'hidden' && w.state === 'telegraph') this.hud.toast('toast.wormRumble');
     if (was === 'telegraph' && w.state === 'breach') { sfx2.boom(); this.hud.shake(0.6); }
     if (struck) {
       const h = w.head, dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
@@ -2280,18 +2276,15 @@ export class Game {
     this.particles.burst(x, y, z, pal('el.smoke'), 24, 4, 0.12);
     sfx2.boom();
     this.hud.shake(0.4);
-    this.hud.toast('toast.wormSwallow', { n: this.worm?.mouthBlasts ?? 0, total: WORM.mouthBlasts });
   }
 
   /** The worm swallowed its last explosive and dies: a muffled blast inside it, its corpse stays lying in the sand, and
    *  the kill's practice rises on a pedestal by its mouth (worm-rewards.ts). */
   private wormKilled(x: number, y: number, z: number) {
-    this.wormSeg = -1;
     this.particles.burst(x, y, z, pal('el.smoke'), 40, 6, 0.14);
     this.particles.burst(x, y, z, pal('el.fire.base'), 24, 5, 0.1);
     sfx2.boom();
     this.hud.shake(0.8);
-    this.hud.toast('toast.wormDead');
     this.wormView?.update(this.worm);
     // the owner's rule: the kill gives its own achievement and the tooth knife on a pedestal by the mouth (not Prescience)
     const r = wormReward('slain', id => this.inventory.has(id), this.wormKnifeLaid);
@@ -2307,16 +2300,11 @@ export class Game {
     }
   }
 
-  /** After the body moved: the back holds it up; the climb's toasts; the dismount gives Prescience and the achievement. */
+  /** After the body moved: the back holds it up; the dismount gives Prescience and the achievement. */
   private wormAfter(jumped: boolean) {
     const w = this.worm;
     if (!w) return;
     const ride = w.support(this.player.body, jumped);
-    const seg = w.rider?.seg ?? -1;
-    if (ride === 'mounted' && !w.tamed) this.hud.toast('toast.wormBack');
-    if (seg === 0 && this.wormSeg !== 0 && !w.tamed) this.hud.toast('toast.wormHead', controlParams(activeDevice()));
-    this.wormSeg = seg;
-    if (w.seated && w.heldAtEdge && this.time - this.wormEdgeAt > 6) { this.wormEdgeAt = this.time; this.hud.toast('toast.wormEdge'); }
     if (ride === 'dismounted') {
       // the owner's rule: the practice and the achievement come with stepping off, not with the taming
       const r = wormReward('ridden', id => this.inventory.has(id), this.wormKnifeLaid);
@@ -2340,15 +2328,12 @@ export class Game {
       this.particles.burst(x, y, z, pal('light.gold'), 12, 3, 0.07);
       sfx.mend();
     }
-    if (r === 'calm') this.hud.toast('toast.wormCalm', { n: w.warmth, total: WORM.tameHits });
-    else if (r === 'tame') {
-      this.hud.toast('toast.wormTame', controlParams(activeDevice()));
+    if (r === 'tame') {
       this.hud.flash(pal('light.gold'));
       sfx3.converted();
       if (h) this.particles.burst(h.x, h.top + 1, h.z, pal('light.core'), 40, 5, 0.1);
     } else if (polarity === 'negative' && this.time - this.wormDeafAt > 3) {
       this.wormDeafAt = this.time;
-      this.hud.toast('toast.wormDeaf');
       sfx.denied();
     }
     return true;

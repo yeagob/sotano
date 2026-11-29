@@ -24,6 +24,8 @@ const MAX_STEP = 8;
 const EPS = 0.05;
 /** Seconds between two puffs of motes along the carry. */
 const MOTES_EVERY = 0.12;
+/** Falls one checkpoint saves; the next fall on it is an ordinary fall. Standing on another checkpoint starts the count again. */
+export const MAX_SAVES = 3;
 
 export class Updraft implements UpdraftApi {
   private last: Place | null = null;
@@ -33,6 +35,8 @@ export class Updraft implements UpdraftApi {
   private prevY: number | null = null;
   private motes = 0;
   private told = false;
+  /** Falls caught on the current checkpoint (`last`). */
+  private saves = 0;
 
   constructor(private readonly host: SkyHost, private readonly checkpoints: readonly Place[]) {}
 
@@ -47,12 +51,15 @@ export class Updraft implements UpdraftApi {
       return;
     }
     const on = b.onGround ? this.checkpointUnder(b.x, b.y, b.z) : null;
-    if (on) this.last = on;
+    if (on) {
+      if (!this.last || on.id !== this.last.id) this.saves = 0;
+      this.last = on;
+    }
     const cp = this.last, prev = this.prevY;
     this.prevY = b.y;
     if (!cp || b.onGround || prev === null) return;
     const line = cp.y - CATCH;
-    if (prev >= line && b.y < line && prev - b.y <= MAX_STEP) this.catch(cp);
+    if (prev >= line && b.y < line && prev - b.y <= MAX_STEP && this.saves < MAX_SAVES) this.catch(cp);
   }
 
   /** The platform's top centre, in world coordinates (the feet land there). */
@@ -73,6 +80,7 @@ export class Updraft implements UpdraftApi {
 
   private catch(cp: Place) {
     const player = this.host.player(), b = player.body;
+    this.saves++;
     this.left = CARRY;
     this.leg = 1;
     this.motes = MOTES_EVERY;

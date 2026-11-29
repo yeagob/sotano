@@ -9,6 +9,15 @@ Changes to the tutorial and to the book are listed without their content, so not
 ### Changed
 - The sounds have more weight: falling into water makes a bigger splash the higher you fall, leaving the water has its own sound, and hits, breaks, blasts, hurts, fire, drowning and breaches have a sharper onset, more body and a tail, vary a little each time and no longer pile up when they repeat fast (#217).
 - The shot sounds different for a good and a bad intention and a little different every time, and picking up a practice, a bomb or a key has its own fuller sound (#217).
+- The worm fight shows no pop-up text.
+
+### Fixed
+- The mastery stone of the Roots is no longer shown at mastery level 0, where it read as a stray `N`; it appears from level 1.
+
+## 0.3.1-alpha.f2 · 2026-11-29
+
+### Fixed
+- The Avoidance projection announces itself before it comes out, with a few motes and a hum while it is still hidden. It hops out, steps aside and only then shoots, so you have time to hit it.
 
 ## 0.3.1-alpha.f1 · 2026-11-29
 
