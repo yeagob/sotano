@@ -671,6 +671,8 @@ export class Game {
   private elemFx = 0;
   private elemSfx = 0;
   private drownT = 0;
+  /** The player's vertical speed at the end of the last frame: the splash's size when this frame's landing stopped it. */
+  private playerLastVy = 0;
   /** lavaWalk (posttraumatic): the seconds the body has stood in lava since it last left it (see lavaWalkLeft). */
   private lavaSpent = 0;
   /** Elements the player's body was in last frame (for elementEnter / elementLeave). */
@@ -2154,7 +2156,7 @@ export class Game {
     for (const k of hit.lost) this.heartLost(k);
     p.hp = Math.max(0, p.hp - hit.rest);
     p.invulnT = this.stats.get('invuln');
-    this.hurtFeedback(from, ev.knockback);
+    this.hurtFeedback(from, ev.knockback, ev.amount);
     if (p.hp <= 0) {
       const d = this.bus.emit('death', { source });
       if (d.cancelled) { p.hp = Math.max(1, p.hp); return true; }
@@ -2349,7 +2351,7 @@ export class Game {
     }
   }
 
-  private hurtFeedback(from: HurtFrom | null, scale: number) {
+  private hurtFeedback(from: HurtFrom | null, scale: number, amount: number) {
     const p = this.player, b = p.body;
     const k = hurtKnock(b, from, p.wishX, p.wishZ, scale, p.swimming);
     const l = Math.hypot(k.vx, k.vz);
@@ -2357,7 +2359,7 @@ export class Game {
     p.push(blocked ? 0 : k.vx, k.vy, blocked ? 0 : k.vz);
     const angle = hurtAngle(b, p.yaw, from);
     this.hud.hurt(angle);
-    sfx3.hurt(hurtPan(angle));
+    sfx3.hurt(hurtPan(angle), amount);
   }
 
   private harmfulAt(x: number, y: number, z: number): boolean {
@@ -3784,6 +3786,7 @@ export class Game {
   }
 
   private onDebrisImpact(i: number, x: number, y: number, z: number, speed: number) {
+    if (speed > 1.5) sfx.bounce(speed);
     const tags = this.debris.tags[i];
     if (!tags) return;
     // a boss's shed rubble just lands: its mark goes, and nothing (no item) hears about it
@@ -4185,13 +4188,17 @@ export class Game {
       if (kind === 'player' && key === 'water') {
         const b = this.player.body;
         this.particles.burst(b.x, b.y + 0.4, b.z, pal('el.water.foam'), 16, 3, 0.08);
-        sfx3.splash();
+        // the speed it meets the water at: this frame's or the last one's, whichever falls faster (a landing on a
+        // shallow floor has already stopped the body by now)
+        sfx3.splash(Math.max(0, -Math.min(b.vy, this.playerLastVy)));
       }
     }
     for (const key of [...inside]) if (!now.has(key)) {
       inside.delete(key);
       this.bus.emit('elementLeave', { target: id, targetKind: kind, def, element: key });
+      if (kind === 'player' && key === 'water') sfx3.emerge(Math.max(0, this.player.body.vy));
     }
+    if (kind === 'player') this.playerLastVy = this.player.body.vy;
   }
 
   /** Projections in the elements: their senses set their speed, element hits (paced), and reactions on entering. */
@@ -4382,7 +4389,7 @@ export class Game {
     this.enemies.mirror(p.body.x, p.body.z, 16, dir.x, dir.y, dir.z);
     this.hands.fire(side);
     if (this.stats.all.twinCast >= 1) p.castSide = nextCastSide(side);
-    sfx.shoot();
+    sfx.shoot(this.polarity);
   }
 
   /** The hand that casts now: with `twinCast` the hands take turns; otherwise the right hand always casts. */
@@ -6356,10 +6363,16 @@ export class Game {
     this.player.airShield = this.stats.get('airShield') >= 1;
     if (below) this.wormBefore(dt);
     this.player.update(dt, inp, this.stats.all, solid, {
-      jump: v => { const ev = this.bus.emit('jump', { velocity: v }); return ev.cancelled ? null : ev.velocity; },
+      jump: (v, air) => {
+        const ev = this.bus.emit('jump', { velocity: v });
+        if (ev.cancelled) return null;
+        sfx.jump(air > 0);
+        return ev.velocity;
+      },
       land: (fall, x, y, z) => {
         // falls never hurt in the sky, and the dungeon's floor bands do not apply there (SKY.md §2.5a)
         const cause = !below ? 'sky' : bandOf(b.y) !== this.groundBand ? 'descent' : 'fall';
+        sfx.land(fall);
         this.bus.emit('land', { fallSpeed: fall, cause, x, y, z });
       },
       bump: speed => this.headBump(speed),

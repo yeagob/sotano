@@ -7,6 +7,8 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 ### Changed
+- The sounds have more weight: falling into water makes a bigger splash the higher you fall, leaving the water has its own sound, and hits, breaks, blasts, hurts, fire, drowning and breaches have a sharper onset, more body and a tail, vary a little each time and no longer pile up when they repeat fast (#217).
+- The shot sounds different for a good and a bad intention and a little different every time, and picking up a practice, a bomb or a key has its own fuller sound (#217).
 - The worm fight shows no pop-up text.
 
 ### Fixed
