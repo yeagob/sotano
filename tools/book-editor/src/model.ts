@@ -234,6 +234,27 @@ export function addBookPage(pair: Pair, index: number, id: string, blank: boolea
   insertPage(pair, index, { en: page, es: page });
 }
 
+/** The words a new panel holds until someone writes it, the same in both files (the book's own convention). */
+export const PENDING_TEXT = 'PENDING — to be reviewed.';
+
+/**
+ * Inserts a tutorial page at `index` (0-based), inside the prologue: from page 3 on a tutorial page fills all 22 slots
+ * (the owner's rule, tests/book.test.ts), so it starts with a pending prose panel in each; page 2 starts empty.
+ * Every later page moves one on: the code's FIRST_BOOK_PAGE and the page achievements must follow (sotano-book §10).
+ */
+export function addTutorialPage(pair: Pair, index: number, id: string) {
+  const panels: RawPanels = {};
+  if (index >= 2) {
+    for (const room of ROOM_KEYS) {
+      const slot: RawSlot = {};
+      for (const side of SIDES) slot[side] = { id: '', layout: 'prose', text: PENDING_TEXT };
+      panels[room] = slot;
+    }
+  }
+  const page: RawPage = { id, kind: 'tutorial', panels };
+  insertPage(pair, index, { en: page, es: page });
+}
+
 export function duplicatePage(pair: Pair, index: number) {
   const id = freshPageId(pair, `${pair.en.pages[index].id}-copy`);
   insertPage(pair, index + 1, { en: { ...clone(pair.en.pages[index]), id }, es: { ...clone(pair.es.pages[index]), id } });

@@ -1,12 +1,13 @@
 // The book editor's local server: the project's own Vite dev server (so the editor page imports the game's real
 // panel renderer and validator from src/), plus a small API under /__book/ that reads and writes the two book files
-// and asks Gemini for a translation. It listens on 127.0.0.1 only. Started by main.cjs (the desktop window) or alone
+// asks Gemini for a translation, and publishes the book as a pull request into develop (publish.mjs). It listens on 127.0.0.1 only. Started by main.cjs (the desktop window) or alone
 // with `node tools/book-editor/server.mjs` (then open the printed address in a browser).
 
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { mergePr, prStatus, publishBook, publishStatus } from './publish.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..');
@@ -168,6 +169,25 @@ function bookApi(store) {
             if (typeof body.model === 'string') { if (body.model.trim()) s.model = body.model.trim(); else delete s.model; }
             store.write(s);
             return send(res, 200, { ok: true });
+          }
+          if (url.pathname === '/__book/publish' && req.method === 'GET') {
+            return send(res, 200, { ...(await publishStatus(REPO)), lastPr: store.read().lastPr ?? null });
+          }
+          if (url.pathname === '/__book/publish' && req.method === 'POST') {
+            const out = await publishBook(REPO, await readBody(req));
+            store.write({ ...store.read(), lastPr: { number: out.number, url: out.url, branch: out.branch } });
+            return send(res, 200, out);
+          }
+          if (url.pathname === '/__book/pr' && req.method === 'GET') {
+            const number = Number(url.searchParams.get('number'));
+            if (!Number.isInteger(number) || number <= 0) return send(res, 400, { error: 'bad pull request number' });
+            return send(res, 200, await prStatus(REPO, number));
+          }
+          if (url.pathname === '/__book/merge' && req.method === 'POST') {
+            const body = await readBody(req);
+            const number = Number(body.number);
+            if (!Number.isInteger(number) || number <= 0) return send(res, 400, { error: 'bad pull request number' });
+            return send(res, 200, await mergePr(REPO, number, { auto: Boolean(body.auto) }));
           }
           if (url.pathname === '/__book/translate' && req.method === 'POST') return send(res, 200, await translate(store.read(), await readBody(req)));
           return send(res, 404, { error: 'not found' });

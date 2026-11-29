@@ -13,7 +13,7 @@ import { PANEL_H, PANEL_W, panelImageIds } from '../../../src/render/panel-layou
 import { carvePanel, panelImages, type PanelReport } from '../../../src/render/tablets';
 import { formatBook } from './format';
 import {
-  FILE_LAYOUTS, LANGS, addBookPage, allSlots, clone, copySlot, deletePage, duplicatePage, factFields, freshPageId,
+  FILE_LAYOUTS, LANGS, addBookPage, addTutorialPage, allSlots, clone, copySlot, deletePage, duplicatePage, factFields, freshPageId,
   idFor, isRequired, movePage, other, panelMatches, panelOf, pasteSlot, problemTarget, renumber, setField, setLayout,
   setPageProp, swapSlots, tutorialCount, untranslated, wallRoom, wordFields,
   type Pair, type RawBook, type RawPanel, type SlotRef,
@@ -830,6 +830,159 @@ function listDialog(title: string, items: { ref?: SlotRef; page?: PageSel; text:
   const dlg = openDialog(title, [items.length ? list : el('div', { class: 'muted' }, 'Nothing to report.')], [{ label: 'Close', primary: true }]);
 }
 
+// ── adding a page ──
+
+/**
+ * A new page of either kind, before or after the page shown. Tutorial pages stay inside the prologue (after page 1,
+ * before the first book page); book pages stay after it. A tutorial page moves every book page one on, so the dialog
+ * names what the code must follow (FIRST_BOOK_PAGE and the page achievements, sotano-book §10).
+ */
+function addPageDialog() {
+  const here = S.page === 'easy' ? pageCount() : S.page;
+  const tutorials = tutorialCount(S.pair.en);
+  const kind = el('select', {}, el('option', { value: 'book' }, 'Book page'), el('option', { value: 'tutorial' }, 'Tutorial page')) as HTMLSelectElement;
+  kind.value = typeof S.page === 'number' && S.page <= tutorials ? 'tutorial' : 'book';
+  const where = el('select', {},
+    el('option', { value: 'before' }, `Before page ${here}`),
+    el('option', { value: 'after' }, `After page ${here}`),
+  ) as HTMLSelectElement;
+  where.value = 'after';
+  const id = el('input', { type: 'text', size: 26 }) as HTMLInputElement;
+  const blank = el('input', { type: 'checkbox', checked: true }) as HTMLInputElement;
+  const blankRow = el('div', { class: 'row' }, el('label', {}, 'Blank'), blank, el('span', { class: 'muted' }, 'slots it leaves out show an empty slab (else they fall back to page 1)'));
+  const note = el('div', { class: 'muted' });
+  const err = el('div', { style: 'color:var(--red);min-height:1.2em' });
+  const index = () => (where.value === 'before' ? here - 1 : here);
+  const refresh = () => {
+    const tutorial = kind.value === 'tutorial';
+    blankRow.style.display = tutorial ? 'none' : '';
+    if (!id.dataset.touched) id.value = freshPageId(S.pair, tutorial ? `tutorial-${index() + 1}` : 'book-new');
+    const at = index();
+    const ok = tutorial ? at >= 1 && at <= tutorials : at >= tutorials;
+    err.textContent = ok ? '' : tutorial
+      ? `A tutorial page goes after page 1 and before the first book page (page ${tutorials + 1}).`
+      : `A book page goes after the tutorial (from page ${tutorials + 1}).`;
+    note.textContent = tutorial
+      ? `It becomes page ${at + 1}${at >= 2 ? ', with a pending prose panel in each of the 22 slots (tutorial pages from 3 on fill every slot)' : ''}. Every later page moves one on and its panel ids change. The book will start on page ${tutorials + 2}: the code must follow — FIRST_BOOK_PAGE (src/game/roots-book.ts), the first-page achievement and its text, the tests and TUTORIAL-PAGES (sotano-book §10).`
+      : `It becomes page ${at + 1}. Every later page moves one on and its panel ids change.`;
+    return ok;
+  };
+  id.addEventListener('input', () => { id.dataset.touched = '1'; });
+  kind.addEventListener('change', refresh);
+  where.addEventListener('change', refresh);
+  const dlg = openDialog('Add a page', [
+    el('div', { class: 'row' }, el('label', {}, 'Kind'), kind),
+    el('div', { class: 'row' }, el('label', {}, 'Where'), where),
+    el('div', { class: 'row' }, el('label', {}, 'Page id'), id),
+    blankRow, note, err,
+  ], [{ label: 'Cancel' }, {
+    label: 'Add page', primary: true, run: () => {
+      if (!refresh()) return;
+      const name = id.value.trim();
+      if (!/^[a-z0-9-]+$/.test(name) || S.pair.en.pages.some(p => p.id === name)) { err.textContent = 'The id is lower-case letters, digits and dashes, and not used by another page.'; return; }
+      const at = index();
+      dlg.close();
+      if (kind.value === 'tutorial') change(pair => addTutorialPage(pair, at, name));
+      else change(pair => addBookPage(pair, at, name, blank.checked));
+      goto(at + 1);
+    },
+  }]);
+  refresh();
+}
+
+// ── publishing (publish.mjs): a pull request into develop, then the merge ──
+
+interface PublishStatus { branch: string; changed: boolean; ids: string[]; lines: string[]; pagesBefore: number; pagesAfter: number; lastPr: { number: number; url: string; branch: string } | null }
+interface PrStatus { number: number; url: string; state: string; title: string; mergeable: string; mergeState: string; checks: { passing: number; failing: number; pending: number; failed: string[] } }
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(path, { cache: 'no-store', ...init, headers: { 'content-type': 'application/json' } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? `${path} failed (${res.status})`);
+  return body as T;
+}
+
+async function openPublish() {
+  if (isDirty()) {
+    if (!confirm('Publishing sends the saved book. Save your changes first?')) return;
+    if (!(await save())) return;
+  }
+  const body = el('div', {}, el('div', { class: 'muted' }, 'Reading what changed…'));
+  openDialog('Publish the book', [body], [{ label: 'Close' }]);
+  let status: PublishStatus;
+  try { status = await api<PublishStatus>('/__book/publish'); }
+  catch (e) { body.replaceChildren(el('div', { style: 'color:var(--red)' }, String((e as Error).message))); return; }
+
+  const message = el('input', { type: 'text', size: 48, placeholder: 'Commit subject (optional): Change the book' }) as HTMLInputElement;
+  const prBox = el('div');
+  const openBtn = el('button', { class: 'primary', disabled: !status.changed }, 'Open pull request') as HTMLButtonElement;
+
+  const showPr = async (number: number): Promise<void> => {
+    prBox.replaceChildren(el('div', { class: 'muted' }, `Reading pull request #${number}…`));
+    let pr: PrStatus;
+    try { pr = await api<PrStatus>(`/__book/pr?number=${number}`); }
+    catch (e) { prBox.replaceChildren(el('div', { style: 'color:var(--red)' }, String((e as Error).message))); return; }
+    const c = pr.checks;
+    const ready = pr.state === 'OPEN' && c.failing === 0 && c.pending === 0 && pr.mergeable !== 'CONFLICTING';
+    const merge = el('button', { class: 'primary', disabled: !ready }, 'Merge into develop') as HTMLButtonElement;
+    const auto = el('button', {
+      disabled: pr.state !== 'OPEN' || ready || c.failing > 0,
+      title: 'GitHub merges it by itself once CI passes (the repository must allow auto-merge)',
+    }, 'Merge when CI passes') as HTMLButtonElement;
+    const doMerge = async (autoMerge: boolean) => {
+      if (!confirm(autoMerge ? `Merge #${pr.number} into develop as soon as CI passes?` : `Merge #${pr.number} into develop now?`)) return;
+      merge.disabled = auto.disabled = true;
+      try {
+        const after = await api<PrStatus>('/__book/merge', { method: 'POST', body: JSON.stringify({ number: pr.number, auto: autoMerge }) });
+        toast(after.state === 'MERGED' ? `#${pr.number} is in develop.` : `#${pr.number} will merge when CI passes.`);
+      } catch (e) { toast(String((e as Error).message), true); }
+      void showPr(pr.number);
+    };
+    merge.addEventListener('click', () => void doMerge(false));
+    auto.addEventListener('click', () => void doMerge(true));
+    const state = pr.state === 'MERGED' ? 'merged into develop ✓'
+      : pr.state === 'CLOSED' ? 'closed'
+      : c.failing ? `CI failed: ${c.failed.join(', ')}`
+      : c.pending ? `CI running (${c.passing} passed, ${c.pending} running)`
+      : pr.mergeable === 'CONFLICTING' ? 'has conflicts with develop'
+      : 'CI passed, ready to merge';
+    prBox.replaceChildren(
+      el('div', { class: 'row' }, el('label', {}, 'Pull request'), el('a', { href: pr.url, target: '_blank', style: 'color:var(--accent)' }, `#${pr.number} ${pr.title}`)),
+      el('div', { class: 'row' }, el('label', {}, 'State'), el('span', { style: c.failing ? 'color:var(--red)' : pr.state === 'MERGED' ? 'color:var(--green)' : '' }, state)),
+      el('div', { class: 'row' }, el('label', {}), el('button', { onclick: () => void showPr(pr.number) }, 'Refresh'), merge, auto),
+      pr.state === 'MERGED' ? el('div', { class: 'muted' }, 'Develop has it now. This checkout still shows the change as an uncommitted edit of the two book files, with the same content: pull develop here when you can.') : el('span'),
+    );
+  };
+
+  openBtn.addEventListener('click', async () => {
+    openBtn.disabled = true;
+    openBtn.textContent = 'Publishing… (fetching develop, running the book tests)';
+    try {
+      const out = await api<{ url: string; number: number }>('/__book/publish', { method: 'POST', body: JSON.stringify({ message: message.value }) });
+      toast(`Pull request #${out.number} opened.`);
+      openBtn.textContent = 'Opened';
+      void showPr(out.number);
+    } catch (e) {
+      openBtn.disabled = false;
+      openBtn.textContent = 'Open pull request';
+      prBox.replaceChildren(el('pre', { style: 'color:var(--red);white-space:pre-wrap;max-height:40vh;overflow:auto' }, String((e as Error).message)));
+    }
+  });
+
+  body.replaceChildren(
+    el('div', { class: 'muted', style: 'max-width:640px' }, `A new branch from the latest develop gets the saved book’s changes (against this checkout’s last commit, on ${status.branch}), the changelog line, which names only the action, and the book tests. Then it is pushed and opened as a pull request into develop. Nothing is committed in this checkout.`),
+    el('div', { class: 'row' }, el('label', {}, 'Changes'), el('span', {}, status.changed
+      ? `${status.ids.length} panel${status.ids.length === 1 ? '' : 's'}${status.pagesAfter !== status.pagesBefore ? `, pages ${status.pagesBefore} → ${status.pagesAfter}` : ''}`
+      : 'none: the saved book is the same as this checkout’s last commit')),
+    status.changed ? el('div', { class: 'muted', style: 'max-height:90px;overflow:auto;max-width:640px' }, status.ids.join(', ')) : el('span'),
+    status.changed ? el('div', { class: 'row' }, el('label', {}, 'Changelog'), el('span', {}, status.lines.join(' '))) : el('span'),
+    el('div', { class: 'row' }, el('label', {}, 'Message'), message),
+    el('div', { class: 'row' }, el('label', {}), openBtn),
+    prBox,
+  );
+  if (status.lastPr) void showPr(status.lastPr.number);
+}
+
 // ── settings ──
 
 async function openSettings() {
@@ -904,22 +1057,12 @@ function wire() {
   $('#redo').addEventListener('click', redo);
   $('#save').addEventListener('click', () => void save());
   $('#settings-btn').addEventListener('click', () => void openSettings());
+  $('#publish').addEventListener('click', () => void openPublish());
   $('#problems-btn').addEventListener('click', showProblems);
   $('#check-all').addEventListener('click', () => void checkAll());
   $<HTMLInputElement>('#search').addEventListener('input', e => { S.search = (e.target as HTMLInputElement).value; renderPageList(); renderGrid(); });
 
-  $('#page-add').addEventListener('click', () => {
-    const index = S.page === 'easy' ? pageCount() : S.page;
-    const id = freshPageId(S.pair, 'book-new');
-    const name = prompt('Id of the new book page (a-z, 0-9 and -):', id);
-    if (!name) return;
-    if (!/^[a-z0-9-]+$/.test(name) || S.pair.en.pages.some(p => p.id === name)) { toast('That id is not valid or already used.', true); return; }
-    const blank = confirm('Make it a blank page (slots it leaves out show empty slabs)? Cancel for a page that falls back to page 1.');
-    if (index < tutorialCount(S.pair.en)) { toast('Book pages go after the tutorial: added after the last tutorial page.'); }
-    const at = Math.max(index, tutorialCount(S.pair.en));
-    change(pair => addBookPage(pair, at, name, blank));
-    goto(at + 1);
-  });
+  $('#page-add').addEventListener('click', () => addPageDialog());
   $('#page-dup').addEventListener('click', () => {
     if (typeof S.page !== 'number') return;
     const index = S.page - 1;
@@ -981,7 +1124,7 @@ function recall() {
 
 // for the desktop window's menu (main.cjs) and for scripts
 (window as unknown as { __editor: unknown }).__editor = {
-  save, undo, redo, step, reloadFromDisk, openGallery, openSettings,
+  save, undo, redo, step, reloadFromDisk, openGallery, openSettings, openPublish,
   dirty: () => isDirty(),
   translatePage: (from: Lang) => translatePageDialog(from),
   state: () => S,

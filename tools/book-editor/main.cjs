@@ -19,6 +19,7 @@ function menu() {
       label: 'File',
       submenu: [
         { label: 'Save book', accelerator: 'CmdOrCtrl+S', click: () => run('window.__editor?.save()') },
+        { label: 'Publish (pull request into develop)…', accelerator: 'CmdOrCtrl+Shift+P', click: () => run('window.__editor?.openPublish()') },
         { label: 'Reload from disk', accelerator: 'CmdOrCtrl+Shift+R', click: () => run('window.__editor?.reloadFromDisk()') },
         { type: 'separator' },
         { label: 'Open the panel gallery (saved book)', click: () => run('window.__editor?.openGallery()') },

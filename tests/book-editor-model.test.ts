@@ -6,7 +6,7 @@ import bookEn from '../src/content/book/book.en.json';
 import bookEs from '../src/content/book/book.es.json';
 import { bookRefs, validateBook } from '../src/content/book';
 import {
-  addBookPage, clone, deletePage, duplicatePage, movePage, panelOf, problemTarget, setField, setLayout, swapSlots,
+  PENDING_TEXT, addBookPage, addTutorialPage, clone, deletePage, duplicatePage, movePage, panelOf, problemTarget, setField, setLayout, swapSlots,
   untranslated, type Pair,
 } from '../tools/book-editor/src/model';
 import { formatBook } from '../tools/book-editor/src/format';
@@ -70,6 +70,18 @@ describe('book editor changes', () => {
     deletePage(pair, 9);
     expect(pair.en.pages.length).toBe(count + 1);
     expect(pair.en.pages.map(p => p.id)).toEqual(pair.es.pages.map(p => p.id));
+    expect(() => valid(pair)).not.toThrow();
+  });
+
+  it('inserts a tutorial page inside the prologue, every slot pending, every later id moved on', () => {
+    const pair = fresh();
+    const count = pair.en.pages.length;
+    addTutorialPage(pair, 4, 'tutorial-new');
+    expect(pair.en.pages.length).toBe(count + 1);
+    expect(pair.es.pages[4].kind).toBe('tutorial');
+    expect(panelOf(pair.en, { page: 5, room: 'roots-door', side: 'south' })).toEqual({ id: '5-door-s', layout: 'prose', text: PENDING_TEXT });
+    expect(panelOf(pair.en, { page: 6, room: 'roots-door', side: 'north' })?.text).toBe(panelOf(fresh().en, { page: 5, room: 'roots-door', side: 'north' })?.text);
+    expect(panelOf(pair.en, { page: 6, room: 'roots-door', side: 'north' })?.id).toBe('6-door-n');
     expect(() => valid(pair)).not.toThrow();
   });
 
