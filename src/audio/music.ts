@@ -45,6 +45,16 @@ let heldByMute = false;
 let retry: ReturnType<typeof setTimeout> | null = null;
 const decoded = new Map<string, AudioBuffer>();
 const loading = new Map<string, Promise<AudioBuffer>>();
+export type Hold = 'pause' | 'blur' | 'hidden';
+const holds = new Set<Hold>();
+let frozen = false;
+
+function freeze() {
+  const c = ctx;
+  if (!c) return;
+  if (holds.size > 0 && c.state === 'running') { frozen = true; void c.suspend(); }
+  else if (holds.size === 0 && frozen) { frozen = false; if (c.state === 'suspended') void c.resume(); }
+}
 
 /** The audio is unlocked, the bus exists and the manifest is read. */
 function ready(): boolean {
@@ -56,6 +66,7 @@ function ready(): boolean {
     bus.gain.value = isMuted('music') ? 0 : MUSIC_LEVEL;
     bus.connect(c.destination);
     onMixChange(mixChanged);
+    freeze();
   }
   if (!manifest) {
     manifest = fetch(`${base()}manifest.json`).then(r => r.json()).then((m: { segments: Segment[] }) => {
@@ -201,6 +212,10 @@ export const music = {
     candidate = null;
     if (mood === 'ambient' && !meditating && zoneMusic(id).ambient.pool !== before) ask('enter');
   },
+  hold(reason: Hold, on: boolean) {
+    if (on) holds.add(reason); else holds.delete(reason);
+    freeze();
+  },
   /** The Sanctuary opens: the music stops. */
   meditationOpen() {
     meditating = true;
@@ -216,3 +231,9 @@ export const music = {
     ask('meditation-end');
   },
 };
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('blur', () => music.hold('blur', true));
+  window.addEventListener('focus', () => music.hold('blur', false));
+  document.addEventListener('visibilitychange', () => music.hold('hidden', document.hidden));
+}
