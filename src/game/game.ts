@@ -263,6 +263,8 @@ const HOLE_DELAY = 1.5;
 const BOSS_WAKE = 1.2;
 /** Seconds of the fade to black before a new run (R). The fade back waits for the world's meshes. */
 const RESTART_FADE = 0.45;
+/** Seconds of the fade to black when the Sun sends a player without the guardians back to the base of the sky. */
+const EXPEL_FADE = 1.6;
 const DEATH_GRACE = 1.2;
 const RESTART_HOLD_MAX = 2;
 /** On the way back from the dimension the run's chunks are sent to the mesher this many budgets a frame (the spinner is up). */
@@ -501,6 +503,8 @@ export class Game {
   private bossUsed = new Set<string>();
   /** R: > 0 while fading to black; then the new run stays dark until its meshes are ready. */
   private restartT = 0;
+  /** The Sun's refusal: > 0 while fading to black, then the player is set down at the base of the sky under a card. */
+  private expelT = 0;
   private revealT = -1;
   private groundBand = FIRST_FLOOR;
   private atlas = buildAtlas();
@@ -1643,6 +1647,7 @@ export class Game {
       fx: (kind, x, y, z, n) => this.skyFx(kind, x, y, z, n),
       cue: (kind, x, y, z) => playSkyCue(kind, x, y, z),
       enterUnity: () => this.sky?.enterUnity(),
+      expel: () => this.expelFromSun(),
       toast: (key, params) => this.hud.toast(key, params),
       card: (name, lines) => this.hud.presenceCard(name, lines),
       bar: b => this.hud.bossBar(b ? { name: t(b.name), ratio: b.ratio } : null),
@@ -6290,6 +6295,10 @@ export class Game {
     else if (ctx === 'dead' && this.deadT > DEATH_GRACE && inp.hit('confirm')) this.requestRestart();
     if (ctx === 'paused' && (inp.hit('confirm') || (inp.hitBy('pause') ?? 'keyboard') !== 'keyboard')) inp.resume();
     else if (ctx === 'play' && inp.hit('pause')) inp.release();
+    if (this.expelT > 0) {
+      this.expelT -= dt;
+      if (this.expelT <= 0) this.finishExpel();
+    }
     if (this.restartT > 0) {
       this.restartT -= dt;
       if (this.restartT <= 0) {
@@ -6666,6 +6675,23 @@ export class Game {
     sfx3.restart();
   }
 
+  /**
+   * The Sun refused the player's jump: the screen fades to black (a transition, never a cut), then the player is set
+   * down on the deck, the base of the sky, under a card that says why. Repeated jumps during the fade change nothing.
+   */
+  private expelFromSun() {
+    if (this.expelT > 0 || this.restartT > 0 || this.gate.busy) return;
+    this.expelT = EXPEL_FADE;
+    this.hud.fadeOut(EXPEL_FADE);
+  }
+
+  private finishExpel() {
+    const at = this.skyBounds().deck;
+    this.teleport(at[0], at[1], at[2]);
+    this.hud.fadeIn();
+    this.hud.presenceCard('sun.gate.name', ['sun.gate.line']);
+  }
+
   act(act: string) {
     const ui = uiCueFor(act);
     if (ui) sfxUi.play(ui);
@@ -6694,7 +6720,7 @@ export class Game {
   }
 
   /** Fading between runs (R): the world is frozen and the screen goes dark. */
-  get transitioning() { return this.restartT > 0 || this.revealT >= 0 || this.gate.busy; }
+  get transitioning() { return this.restartT > 0 || this.expelT > 0 || this.revealT >= 0 || this.gate.busy; }
 
   /** What the debug HUD shows. */
   get debug() {

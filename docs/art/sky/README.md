@@ -51,7 +51,7 @@ Pillar 2 says warm light that is not the player's hurts (*warmth that isn't your
 
 - It **only washes the sky**: the fog and clear colour of Totality's upper stratum (`sky.strata.dawn` → `sky.strata.corona`, [blocks.md](blocks.md)) and the Sun's own render (TT, `src/sky/render/sun.ts`).
 - It **never lights the blocks**: no warm bake, no emissive texel, no warm light pool; the solar glass and the sun seal keep their own ramps.
-- It is **never a `light.*` token**: the corona is a pale sand-gold (`#DCC497`) kept ΔE 36.9 from `light.gold`, so the player's gold marks still read against it.
+- It is **never a `light.*` token**: the corona is a pale sand-gold (`#DCC497`) kept ΔE 36.9 from `light.gold`, so the player's gold marks still read against it. The Sun's own render is fire since 2026-11-30 (owner): its four `sky.sun.*` tokens are not `light.*` either and keep ΔE ≥ 20 from `light.gold` ([totality.md](totality.md) §5).
 - It never flashes: the wash eases in over about 200 blocks of climbing (no step of one block changes the colour by more than 3 ΔE, enforced).
 
 Recorded here by AB; applied by TT ([totality.md](totality.md)). The design text: [TOTALITY.md](../../design/not-built/levels/TOTALITY.md) §3.

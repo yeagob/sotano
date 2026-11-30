@@ -34,6 +34,27 @@ A checkpoint (every sixth platform) is 3 × 3 whatever its stratum. Each platfor
 
 ## 5. The Sun
 
+**Amendment (owner, 2026-11-30): a Sun of fire.** The owner asked for "a more beautiful, radiant, bright Sun that lights its surroundings and feels like fire". The ruling of 2026-11-06 (the entrance stays a flat field, §6) is superseded for the Sun's look only. The old pale disc is kept below as superseded; the fade, placement and far rules below still hold.
+
+- **The fire ramp** (palette part `sky-totality`, `SUN_FIRE` in `sun.ts`), hottest first. ΔE76, normal / deuteranopia:
+
+  | Token | Hex | L* (n / deutan) | to `light.gold` | to `attack.red.base` | to `life.heart` |
+  |---|---|---|---|---|---|
+  | `sky.sun.core` | `#FFFFFF` | 100 / 100 | 65.6 / 64.5 | 94.3 / 67.1 | 81.2 / 55.5 |
+  | `sky.sun.body` | `#FFE48F` | 91.1 / 92.1 | 22.0 / 19.9 | 78.3 / 33.5 | 74.8 / 38.4 |
+  | `sky.sun.flame` | `#FF8A1F` | 69.1 / 72.7 | 35.0 / 12.8 | 39.1 / 21.3 | 50.6 / 41.2 |
+  | `sky.sun.ember` | `#E0641E` | 57.1 / 61.0 | 45.7 / 21.2 | 24.8 / 7.2 | 34.9 / 28.1 |
+
+  All four are also ≥ 20 from `light.core`, `light.ember`, `attack.red.dim` and `attack.warn.base` (normal vision). **Limits:** `sky.sun.body` is 8.3 from `light.hot` and `sky.sun.ember` 20.1 from `light.dusk`: the fire is kin to the player's light, which comes from this Sun. Under deuteranopia the flame and ember fall near the gold and the attack red; the Sun is told by its place, its size and its value steps (L* 100 → 92 → 73 → 61 in deutan), never by hue, and it never appears as a blow or a mark.
+- **The disc**, radius 30 blocks (the Sun's volume's radius, `SUN_RADIUS`), opaque `sky.sun.flame`.
+- **The face**, a plane that always faces the eye, scaled to the disc's apparent limb (`r·d/√(d²−r²)` on the plane through the centre), so its steps sit on the disc at any distance: `sky.sun.body` to 0.84 of the limb and the white-hot `sky.sun.core` to 0.56, leaving the flame's orange as a ring at the limb (stepped, no gradient). Hidden inside the Sun.
+- **Flame tongues**: two crowns of 12 licks (`SUN_TONGUES`) rising from behind the limb, additive: the ember's long and wide (0.5–0.95 of the limb, opacity 0.5) behind, the flame's shorter (0.32–0.62, opacity 0.7) on top, offset half a step. Each stretches ±24 % and thins on its own breath (2.2 to 5.1 s); the crowns turn once in 140 s. Near the Sun they keep 55 % of their strength as the halo fades, so the fire stays round the disc.
+- **Bloom**: two additive discs behind the disc on the face, `sky.sun.body` to 1.45 of the limb (0.38) and `sky.sun.flame` to 2.1 (0.26), breathing ±5 % on 3.1 s and 4.2 s; they fade with the corona.
+- **The corona lights the air**: three additive shells (`CORONA_SHELLS`), radius 90 `sky.sun.ember` at 0.12, 60 `sky.sun.flame` at 0.16, 40 `sky.sun.body` at 0.22, each breathing ±2.5 % in size (3.8 to 6.4 s). Draw order, back to front: shells, blooms, ember tongues, flame tongues, disc, body, core.
+- **Motion**: only sizes and the crowns' turn move; no opacity pulses at a fixed eye; every period is ≥ 2 s (`SUN_PERIODS`, enforced by `tests/sun-fire.test.ts`). About 260 triangles more than the old Sun; nothing is allocated per frame.
+
+*Before 2026-11-30 (superseded):*
+
 - A disc of `sky.strata.corona` (`#DCC497`), radius 30 blocks (the Sun's volume's radius, `SUN_RADIUS`), drawn at full opacity.
 - A corona of the same token as three additive shells (`CORONA_SHELLS` in `sun.ts`): outer radius 90 at 0.10 opacity, 60 at 0.14, 40 at 0.16, so it falls off outward in three soft steps (stepped, as the guide asks: no smooth gradients). The shells are drawn first (renderOrder -2) and the disc after (renderOrder -1), so the additive light never brightens the disc.
 - **Fade with distance.** The corona's strength is `coronaFade` of the eye's distance from the Sun's centre: 0 at the disc's edge (30 blocks), full from 180 blocks (`CORONA_FULL_AT`), smoothstep between. Inside the outer shell the corona is a gentle wash, not a full-screen one.
@@ -49,5 +70,6 @@ A checkpoint (every sixth platform) is 3 × 3 whatever its stratum. Each platfor
 - The checkpoint's soft beacon is not drawn yet.
 - **Art gate passed for the far view (Opus art reviewer, 2026-11-05, on `ec2d966`; covers the §4 and §5 amendments).** `?gallery=sky-totality` in colour and grey: the Earth's body covers the rim's centre and only the limb shows; the Sun's disc is flat and unbrightened, with the corona as three falling steps round it; both read in greyscale. The entrance frame is left to the owner (below). CVD captures and the 20-block fog frames are deferred (owner: not needed for these floors yet).
 - Captures: the three frames of `?gallery=sky-totality` are the gate for this page; they are attached when the browser run is done (see the change's report).
-- **The Sun's entrance stays a flat field (owner, 2026-11-06).** The flat beige frame of the final checkpoint (the entrance capture, the Sun's entrance from its last checkpoint) is the look: the entrance shows the disc and nothing more.
+- ~~**The Sun's entrance stays a flat field (owner, 2026-11-06).**~~ **Superseded for the Sun's look (owner, 2026-11-30): the Sun is fire (§5 amendment).** From the last checkpoint the entrance now shows the fire's face (core, body, orange limb) and its tongues round the edge.
+- **Not captured yet (2026-11-30):** `?gallery=sky-totality` for the Sun of fire, in colour, greyscale and the three CVD filters; the owner rules on the look.
 - Ruled by the owner (2026-11-06): the Earth's continents and the flat entrance, above. The rest is not ruled yet. The Spanish of the place names is a translation for the owner to review. The Sun's disc is drawn at the Sun's volume in the game (`sun.ts`, W4-C; §5 amendment): the owner ruled that it does not (2026-11-06).

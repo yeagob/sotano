@@ -1318,6 +1318,8 @@ const messages = {
   'sun.ending.1': 'Congratulations, you have reached illumination.',
   'sun.ending.2': 'No one is illuminated alone. Together we reached illumination, together with @.',
   'sun.ending.3': 'At last you have all turned to light.',
+  'sun.gate.name': 'The gods of nature',
+  'sun.gate.line': 'Only the company and the approval of the gods of nature can take you toward totality.',
   'achievement.bestiary.full.name': 'Know Thyself',
   'achievement.bestiary.full.desc': 'Complete the bestiary: see every projection in black, yellow and red, hostile and as an ally.',
 

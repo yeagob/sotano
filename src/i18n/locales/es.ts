@@ -1307,6 +1307,8 @@ export const ES: Catalog = {
     'achievement.tree.branches.all.desc': 'Ten a la vez las seis prácticas de las ramas del gran árbol en la misma partida.',
     'achievement.sun.illumination.name': 'Convertido en luz',
     'achievement.sun.illumination.desc': 'Gana a los cinco guardianes del cielo y sube en la última plataforma hasta el Sol.',
+    'sun.gate.name': 'Los dioses de la naturaleza',
+    'sun.gate.line': 'Solo la compañía y la aprobación de los dioses de la naturaleza pueden acompañarte hacia la totalidad.',
     'sun.ending.1': 'Felicidades, has alcanzado la iluminación.',
     'sun.ending.2': 'Nadie se ilumina solo. Alcanzamos juntas la iluminación, juntas con @.',
     'sun.ending.3': 'Finalmente os habéis convertido en luz.',

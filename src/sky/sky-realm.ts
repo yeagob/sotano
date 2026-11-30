@@ -150,8 +150,12 @@ export class SkyRealm implements SkyRealmApi {
   /** The placed tower the player stands on this frame, if any (law 3.9): the creatures read it. */
   get standingTower(): Tower | null { return this.tower; }
 
-  /** The player's last jump entered the Sun (Threshold). Unity is pending (issue #95): this records the entrance and nothing else. */
+  /**
+   * The player's jump entered the Sun (Threshold). Only with the five guardians is the entrance accepted (the rise
+   * carries them in); without them the Sun sends the player back to the base of the sky (the owner's rule, 2026-11-30).
+   */
   enterUnity(): void {
+    if (!this.fiveWon) { this.host.expel(); return; }
     this.unityEntered = true;
   }
 
