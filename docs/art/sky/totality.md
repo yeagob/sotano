@@ -6,7 +6,7 @@ Captures: `?gallery=sky-totality` (three frames: the Earth from the void, the Su
 
 ## 1. The meaning
 
-The Earth is the world seen from outside: what the player left, small and whole. The platforms are the matter of the climb (leaf, resin, stone, meteor glass, solar glass). The Sun is the one light the player's light comes from, and the last jump of the climb enters it (owner, 2026-11-05; Unity is pending and does nothing yet). The side of each is the world's and the sky's air (the README's shared rulings §1); nothing here is a projection, a cold colour or a harm colour.
+The Earth is the world seen from outside: what the player left, small and whole. The platforms are the matter of the climb (leaf, resin, stone, meteor glass, solar glass). The Sun is the one light the player's light comes from, and the last jump of the climb enters it (owner, 2026-11-05; the ending in the Sun is Unity, built, owner 2026-11-30). The side of each is the world's and the sky's air (the README's shared rulings §1); nothing here is a projection, a cold colour or a harm colour.
 
 ## 2. The platforms: the strata's matter
 
@@ -20,8 +20,8 @@ A checkpoint (every sixth platform) is 3 × 3 whatever its stratum. Each platfor
 
 ## 3. The entrance: no gate
 
-- The plan places no wall and no floor of sun seal. The sun seal (`tier` and `hp` infinite, the README's rule §6) stays a material for Unity; nothing in the climb is sealed.
-- The Sun's volume is a sphere of radius 30 blocks (`SUN_RADIUS` in `chain.ts`, 60 across), centred at the last checkpoint's height, its near surface 4 blocks past the checkpoint's far edge: the last jump reaches it. Entering it is not drawn: it calls the entrance (`threshold.ts`), which activates Unity.
+- The plan places no wall and no floor of sun seal. The sun seal (`tier` and `hp` infinite, the README's rule §6) stays a material, unused by the climb; nothing in the climb is sealed.
+- The Sun's volume is a sphere of radius 30 blocks (`SUN_RADIUS` in `chain.ts`, 60 across), centred at the last checkpoint's height, its near surface 4 blocks past the checkpoint's far edge: the last jump reaches it. Entering it is not drawn: it calls the entrance (`threshold.ts`), which is accepted with the five guardians and refused without them. The ending is Unity: the rise from the last checkpoint ([ILLUMINATION](../../design/built/levels/totality/ILLUMINATION.md)).
 - A low hum comes from the Sun while the player is near its surface (`totality.hum`). No refusal and no push exist.
 
 ## 4. The Earth
