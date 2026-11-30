@@ -22,6 +22,12 @@ Changes to the tutorial and to the book are listed without their content, so not
 ### Changed
 - Digging deep now drops into the hell: a lava sea under the ground at the depth of the ninth floor, reached by a long fall that counts each floor it passes. Water and lava that fall with you keep falling.
 
+## 0.3.1-alpha.f3 · 2026-11-29
+
+### Fixed
+- Paying a heart to go down takes the health of that heart and never a heart container: your maximum hearts stay the same.
+- The completion percentage is the average of the seven parts shown on the pause card and the death screen, so it matches the numbers beside it.
+
 ## 0.3.1-alpha.f2 · 2026-11-29
 
 ### Fixed

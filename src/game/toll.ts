@@ -15,20 +15,18 @@ export function tollIndex(at: string | undefined): number | null {
 export const baseFill = (hp: number, i: number) => Math.max(0, Math.min(HEART, hp - i * HEART));
 
 /**
- * One tile per heart the toll can take, each one separately: `heart:i` for every base heart that holds health
- * (none while the player has a single base heart left, which must stay), then `layer:j` for every bonus heart.
+ * One tile per heart the toll can take, each one separately: `heart:i` for every base heart that holds health,
+ * then `layer:j` for every bonus heart. A base heart is paid in health only; the container stays.
  */
-export function heartTollIds(hp: number, layers: readonly HeartLayer[], maxHearts: number): string[] {
-  const base = maxHearts > 1 ? Array.from({ length: Math.ceil(hp / HEART - 1e-9) }, (_, i) => `heart:${i}`) : [];
+export function heartTollIds(hp: number, layers: readonly HeartLayer[]): string[] {
+  const base = Array.from({ length: Math.ceil(hp / HEART - 1e-9) }, (_, i) => `heart:${i}`);
   return [...base, ...layers.map((_, j) => `layer:${j}`)];
 }
 
-/** What giving the chosen hearts does: the health left, the base capacity left, and which bonus hearts go. */
+/** What giving the chosen hearts does: the health left, which bonus hearts go, and the health the base hearts took. */
 export interface HeartToll {
   /** Health left, in damage points. */
   hp: number;
-  /** Base heart containers left. */
-  maxHearts: number;
   /** Bonus heart indexes to remove (into `layers`), each one whole. */
   layers: number[];
   /** Health given with the base hearts, in damage points. */
@@ -36,18 +34,17 @@ export interface HeartToll {
 }
 
 /**
- * The payment of these hearts, or null when it cannot be paid: a base heart that is not there, a payment that
- * would leave no base heart container, or one that would leave no health. Bonus hearts never touch base health.
+ * The payment of these hearts, or null when it cannot be paid: a base heart that is not there, or a payment that
+ * would leave no health. A base heart gives the health it holds and never a container; bonus hearts never touch base health.
  */
-export function heartTollPlan(hp: number, maxHearts: number, layers: readonly HeartLayer[], base: readonly number[], bonus: readonly number[]): HeartToll | null {
+export function heartTollPlan(hp: number, layers: readonly HeartLayer[], base: readonly number[], bonus: readonly number[]): HeartToll | null {
   const count = Math.ceil(hp / HEART - 1e-9);
   if (base.some(i => i >= count) || bonus.some(j => j >= layers.length)) return null;
   if (new Set(base).size !== base.length || new Set(bonus).size !== bonus.length) return null;
-  if (maxHearts - base.length < 1) return null;
   const lost = base.reduce((sum, i) => sum + baseFill(hp, i), 0);
   const left = hp - lost;
   if (left <= 1e-9) return null;
-  return { hp: left, maxHearts: maxHearts - base.length, layers: [...bonus], lost };
+  return { hp: left, layers: [...bonus], lost };
 }
 
 /** The base and bonus indexes of the heart tiles a player chose (`heart:i` and `layer:j`). */
