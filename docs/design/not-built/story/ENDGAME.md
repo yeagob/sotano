@@ -2,7 +2,7 @@
 
 Up: [not-built story](README.md) · [ENDING-AND-RETURN](../levels/ENDING-AND-RETURN.md) · [UNITY](../levels/UNITY.md)
 
-Status: decided (owner, 2026-11-03) for the staircase cutting upward through every floor to the surface, and the permanent unlock on floor 0, the roots. The first overcome of the Shadow, the final boss of the underground, unlocks it (owner, issue #450). The bottom encounter, the solar relic and the rematch are removed (owner, 2026-11-30). The ending of the Sun is Unity, built (owner, 2026-11-30; issues #95 and #116 closed).
+Status: decided (owner, 2026-11-03) for the staircase cutting upward through every floor to the surface, and the permanent unlock on floor 0, the roots. The first overcome of the Shadow, the final boss of the underground, unlocks it (owner, issue #450). The bottom encounter and what followed it are removed (owner, 2026-11-30). The ending of the Sun is Unity, built (owner, 2026-11-30; issues #95 and #116 closed).
 
 ## 1. The Ascending Staircase
 

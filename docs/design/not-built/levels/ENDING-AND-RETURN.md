@@ -2,7 +2,7 @@
 
 Up: [not-built levels](README.md) · [ENDGAME](../story/ENDGAME.md) · [UNITY](UNITY.md)
 
-Status: decided (owner, 2026-11-03) for the upward staircase through all floors to the surface, the meta-progression staircase on floor 0, the roots, and the sky realm above the crown. The staircase is unlocked by the first overcome of the Shadow, the final boss of the underground (owner, issue #450). The bottom encounter, the solar relic and the rematch are removed (owner, 2026-11-30). The ending of the Sun is Unity, built (owner, 2026-11-30; issues #95 and #116 closed).
+Status: decided (owner, 2026-11-03) for the upward staircase through all floors to the surface, the meta-progression staircase on floor 0, the roots, and the sky realm above the crown. The staircase is unlocked by the first overcome of the Shadow, the final boss of the underground (owner, issue #450). The bottom encounter and what followed it are removed (owner, 2026-11-30). The ending of the Sun is Unity, built (owner, 2026-11-30; issues #95 and #116 closed).
 
 ## 1. What the build does
 
