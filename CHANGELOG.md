@@ -17,6 +17,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 - The Sanctuary's spoken guidance is on by default. Turning it off is remembered, as before.
 
 ### Fixed
+- Starting a new run while the berserker state is on no longer plays its end sound or shows its toast (#97).
 - The mastery stone of the Roots is no longer shown at mastery level 0, where it read as a stray `N`; it appears from level 1.
 - Any explosion in the deep desert worm's mouth counts toward killing it: a bomb, a missile or an explosive crate.
 
