@@ -8,8 +8,8 @@ Part of [blocks (not built)](README.md).
 
 ## The design
 
-- **Sand and cobweb** are tier zero, for decoration on the first floor ([DESIGN.md, section 5](README.md)).
-- **Rune stone** is tier three, for special places and seals ([DESIGN.md, section 5](README.md)). The design also says the rune block is something to be discovered; that belongs to [ACTIVE-BLOCKS.md](ACTIVE-BLOCKS.md).
+- **Cobweb** is tier zero, for decoration on the first floor.
+- **Rune stone** is tier three, for special places and seals. The design also says the rune block is something to be discovered; that belongs to [ACTIVE-BLOCKS.md](ACTIVE-BLOCKS.md).
 
 Every material is data: its tier, hit points, armour and flags are set in one place, the materials list, and the built rules then apply to it ([built/blocks/TIERS.md](../../built/blocks/TIERS.md)).
 
