@@ -15,7 +15,7 @@ Everything about the game, organised in sections. Each section has its own READM
 | [promo/](promo/README.md) | Promotional videos for social networks: one folder and script per feature |
 | [process/](process/README.md) | How the project is built and released: GitFlow branches, versions, issues, releases and hotfixes |
 | [testing/](testing/TEST-BENCH.md) | The test bench of the game ([TEST-BENCH.md](testing/TEST-BENCH.md)) |
-| [book editor](../tools/book-editor/README.md) | The desktop app for editing the Roots' book: every page whole, both languages, Gemini translation (`npm run book:editor`) |
+| [editor](../tools/book-editor/README.md) | The desktop app for the game's words and numbers (`npm run book:editor`): the Roots' book, every page whole, and the practices, their texts in both languages, their stats and their cards as the player sees them; Gemini translation and publishing to develop |
 
 ## Rules for these docs
 
