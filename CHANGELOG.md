@@ -6,6 +6,11 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.2-alpha.f1 · 2026-11-30
+
+### Fixed
+- Broken blocks crack and leave their loose cube again: a presence that waits outside every room stopped the frame, so nothing was drawn after it.
+
 ## 0.3.2-alpha · 2026-11-30
 
 ### Added
