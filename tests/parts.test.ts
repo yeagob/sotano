@@ -1,4 +1,4 @@
-// Parts (docs/design/BESTIARY.md §5.7): twelve parts for the three projections, rolled per
+// Parts (docs/design/built/projections/PARTS.md): twelve parts for the three projections, rolled per
 // release at 30 / 12 / 5 / 2 %, named in both shipped languages.
 
 import { describe, expect, it } from 'vitest';

@@ -55,7 +55,7 @@ The exact behaviour of every guardian and every minion is not decided here. It i
 - The abilities folder: [abilities](../abilities/README.md) and its eight documents.
 - The minions contract: [minions](../minions/README.md).
 - The projections and bosses that are built, for shape and feel: the built bestiary under `docs/design/built/` when that branch exists, and until then the existing [BESTIARY](../README.md). Read them for how a fight is paced and telegraphed, not for their content.
-- The naming rules in [STORY](../../../built/projections/README.md), section 4 and section 5.
+- The naming rules in [first draft](../../../built/projections/README.md), section 4 and section 5.
 
 **Output to write:**
 

@@ -4,7 +4,7 @@ import { bars, charge, combo, fan, moveset, nova, slam } from '../../enemies/mov
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, TX } from '../../enemies/types';
 
-// The gate at the edge of change, on the route of shadow (BESTIARY §6.5). 1 Bars: bars of force cross
+// The gate at the edge of change, on the route of shadow (docs/design/built/bosses/THRESHOLD-GUARDIAN.md). 1 Bars: bars of force cross
 // the room where you stand, in grids; it walks after you. 2 Tests: volleys across the room, aimed
 // and in rings. 3 Steps aside: it charges along the edge of the pit and lands on you, barring as it goes.
 export default defineEnemy({

@@ -14,7 +14,7 @@ Part of [blocks](README.md).
 
 ## The rule behind it
 
-The design makes the kick a combat mechanic, not just an inconvenience: a kicked block hurts enemies, and more if it is heavy ([DESIGN.md, section 6](README.md)). The built damage follows the material's hardness and speed; it has no heavy bonus.
+The kick is a combat mechanic, not just an inconvenience: a kicked block hurts what it hits. The built damage follows the material's hardness and speed; it has no heavy bonus, because the heavy flag is read by nothing (see [MATERIAL-FLAGS.md](MATERIAL-FLAGS.md)).
 
 Code: `src/game/game.ts` (the kick, lines 1692-1728; the throw, lines 1953-1980; a flying cube hitting a projection, lines 1640-1660), `src/core/damage.ts` (the damage of a cube by its material and speed, lines 21-25).
 
@@ -26,4 +26,4 @@ Code: `src/game/game.ts` (the kick, lines 1692-1728; the throw, lines 1953-1980;
 
 ## Open questions
 
-1. **Heavy blocks hurt more.** The design says a kicked block hurts enemies, more if it is heavy ([DESIGN.md, section 6](README.md)). The built damage has no heavy bonus, and the heavy flag is read by nothing (`src/core/damage.ts`, lines 21-25; see [MATERIAL-FLAGS.md](MATERIAL-FLAGS.md)). Should heavy blocks hit harder?
+None recorded. A heavier hit for heavy blocks is a proposal, not built: see [not-built/blocks/MATERIAL-PROPERTIES.md](../../not-built/blocks/MATERIAL-PROPERTIES.md).

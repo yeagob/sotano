@@ -63,6 +63,6 @@ Code: `src/content/room-layouts.ts` (`mirror-hall`), `src/world/floorplan.ts` an
 
 ## Open questions
 
-- **Eleven toast-only arenas.** Build them, or remove them? Each of these names is a promise in the toast that the room changes. Until the owner decides, the toast is ahead of the room (see [Not-built bosses](../../not-built/bosses/README.md)). The verdict, the grudge, the many-faces, the impostor, the shadow and the furnace each have a design for their arena, recorded in their own documents.
-- **`walls` placement.** The design asks for walls that cut the arena into a corridor. The build raises a central column with gaps. Confirm the shape.
-- **`rockfall` and `spill` on the same boss.** Inertia, Insatiable and Hoard reuse them. Is that a deliberate shared language (falling stones are the room's weight, spilling is the boss's hoard) or a shortcut to be replaced?
+- **Eleven toast-only arenas (for the owner).** Each of these names is a promise in its toast that the room changes, and the room does not change yet. Build the change, or change the toast. The designs for the verdict, the grudge, the many-faces, the impostor, the shadow and the furnace are in their own documents, as not built.
+- **`walls` placement.** The built walls arena raises a central column with gaps. A corridor of walls, as the first design sketched it, is not built.
+- **Shared language.** `rockfall` and `spill` appear on Inertia, Insatiable and Hoard. Falling stones as the room's weight and spilling as the boss's hoard is a deliberate shared language; whether it stays is the owner's call.

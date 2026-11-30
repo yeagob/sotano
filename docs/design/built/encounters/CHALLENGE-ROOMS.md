@@ -19,8 +19,7 @@ On hostile floors (1 to 9, never the tutorial floor), a floor may keep one chall
 There is one round per room. Rewards depend on the player's luck, plus the wave number.
 
 ## Open questions
-
-- **Leaving mid-round.** The round keeps running while the player is away; check whether the doors hold a player in during a wave.
-- **Name.** The room's template is called `gauntlet`. The design's gauntlet is a corridor on the Tree with no seal, which is not built. Rename the template, or the design's corridor, before the two are confused.
-- **Trial rooms.** The owner approved a trial room with a pedestal practice after four to six waves on timers. The build has the three waves and the per-wave reward, not the pedestal. See [Trial room pedestal](../../not-built/encounters/TRIAL-ROOM-PEDESTAL.md).
-- **Length.** Three waves for every floor. Should the deep floors run more?
+- **Leaving mid-round (to check in play).** The round keeps running while the player is away; check whether the doors hold a player in during a wave.
+- **Name (for the owner).** The room's template is called `gauntlet`. The design's gauntlet is a corridor on the Tree with no seal, which is not built. Rename the template, or the design's corridor, before the two are confused.
+- **Trial rooms (not built).** The owner approved a trial room with a pedestal practice after four to six waves on timers. The build has the three waves and the per-wave reward, not the pedestal. See [Trial room pedestal](../../not-built/encounters/TRIAL-ROOM-PEDESTAL.md).
+- **Length (for the owner).** Three waves for every floor. Should the deep floors run more?

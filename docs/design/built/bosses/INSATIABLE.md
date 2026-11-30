@@ -54,6 +54,6 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's well of clean water is 
 
 ## Open questions
 
-- **Feeding.** The design lets the player feed it a bomb to stop its pull. The build's inhale bites what reaches the mouth; whether a bomb in the mouth is spat out or ends the inhale is to be checked in play.
-- **Core.** The design shows a core that is hit once the cup cracks. The build has glowing cores only; there is no weak point.
-- **Release.** A clean-water well as the reward is not built (see [Voxel bodies](../../not-built/bosses/VOXEL-BODIES.md)).
+- **Feeding (to check in play).** The build's inhale bites what reaches the mouth. Whether a bomb in the mouth is spat out or ends the inhale is to be checked in play.
+- **Core (not built).** The design shows a core that is hit once the cup cracks. The build has glowing cores only; there is no weak point.
+- **Release (not built).** A clean-water well as the reward is not built (see [Voxel bodies](../../not-built/bosses/VOXEL-BODIES.md)).

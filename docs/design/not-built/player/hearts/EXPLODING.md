@@ -8,7 +8,7 @@ Part of [kinds of heart (not built)](README.md).
 
 ## The design
 
-The design gives three kinds of heart as the initial set ([DESIGN.md, section 4](../README.md)): red hearts, soul hearts lost first, and a third kind with an effect when it is lost. Red hearts and the soul hearts (as the blue heart) are built ([built/player/hearts](../../../built/player/hearts/README.md)). The third kind has its own name and its own art.
+The design gives three kinds of heart as the initial set ([first draft, section 4](../README.md)): red hearts, soul hearts lost first, and a third kind with an effect when it is lost. Red hearts and the soul hearts (as the blue heart) are built ([built/player/hearts](../../../built/player/hearts/README.md)). The third kind has its own name and its own art.
 
 ## Open questions
 

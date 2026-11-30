@@ -20,13 +20,10 @@ Part of [intentions](README.md).
 
 ## The rule behind it
 
-The design text says good intentions mend, can turn projections to your side, and that bad ones break blocks and wound everything that is yours, creatures included ([DESIGN.md, section 4](README.md)). The built rules do the mending and the breaking as written. For projections, a good intention fills a bar that bad ones drain, and converts it at the top, and for creatures a bad one wounds without killing; the open questions below record where that differs from the text. The rules cite the polarity review in the architecture reviews.
+Good intentions mend what is damaged and never break a block. Against a projection, a good intention fills a bar that a bad one drains: at the top the projection turns to your side, at zero it is released ([the bar](../encounters/POLARITY.md#the-bar-owner-2026-11-26)). Against a creature, a bad intention wounds it and never kills it. The rules cite the polarity review in the architecture reviews.
 
 Code: `src/game/polarity-hint.ts` (the hint's count and its repeat rules, tests in `tests/polarity-hint.test.ts`), `src/combat/polarity.ts` (the pure rules: the bar, conversion, relapse and the ally heal), `src/game/game.ts` (the applied rules on projections and allies, lines 1048-1124; the block rules, lines 1473-1490 and 1592-1602), `src/entities/enemies.ts` (a creature at zero hides, line 193).
 
 ## Open questions
 
-1. **Healing projections.** The design text says good intentions heal projections and damaged blocks ([DESIGN.md, section 4](README.md)). The code does not heal a hostile projection: a positive intention halves its damage and builds warmth until it converts (`src/combat/polarity.ts`, lines 10-15, 24-25; `src/game/game.ts`, lines 1048-1063, where only allies are healed). Which is the intent? The current code is the one that is playable.
-2. **Killing creatures.** The design text says bad intentions wound "everything that is yours too, creatures included" ([DESIGN.md, section 4](README.md)). The code wounds creatures but never kills them: a creature at zero hides at one point of health (`src/entities/enemies.ts`, line 193). Should a negative intention be able to kill a creature, or is hiding the rule?
-3. **Names.** The game's messages say good and bad intentions, the design text says the same, and the code and this document say positive and negative. The owner should choose the words the player reads, and the naming rules should follow.
-4. **The hint.** The hint says good intentions only heal. Against a projection a good intention halves damage and converts it, as built (point 1 above). The hint's wording should follow the decision on point 1.
+1. **Names.** The game's messages say good and bad intentions, and the code and this document say positive and negative. The owner should choose the words the player reads, and the naming rules should follow.

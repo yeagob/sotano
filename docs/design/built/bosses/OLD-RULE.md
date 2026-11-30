@@ -46,6 +46,6 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's tomb-temple arena, its 
 
 ## Open questions
 
-- **Crumble.** The toast promises rings across the room. The build's phase 3 is a charge; the rings are not built.
-- **Rules.** The design gives two rules at once and names them (no jumping, no casting, no carrying, no standing still). The build's two fields are mute and slow, not named rules. Keep it simple or name them?
-- **Mute.** Muting the player while they stand in a field is a strong rule. Check in play that it is readable.
+- **Crumble (for the owner).** The toast promises rings across the room. The build's phase 3 is a charge; the rings are not built. Build the rings, or change the toast?
+- **Rules (for the owner).** The design gives two rules at once and names them (no jumping, no casting, no carrying, no standing still). The build's two fields are mute and slow, not named rules. Keep it simple or name them?
+- **Mute (to check in play).** Muting the player while they stand in a field is a strong rule. Check in play that it is readable.

@@ -25,6 +25,5 @@ A Bubbler is a small fish of the deep water, long and round, with a dark tail an
 - Heal it: a positive intention heals it.
 
 ## Open questions
-
-- **Bubbles.** The design has bubbles that refill the player's breath when swum through. The build has no bubbles. Not built: see [Water and ferry](../../not-built/creatures/WATER-AND-FERRY.md).
-- **Breath.** The design's breath is not a stat in the build. Decide whether the player has breath before the bubbles are built.
+- **Bubbles (not built).** The design has bubbles that refill the player's breath when swum through. The build has no bubbles, and the player has no breath stat. See [Water and ferry](../../not-built/creatures/WATER-AND-FERRY.md).
+- **Breath (for the owner).** Decide whether the player has breath before the bubbles are built.

@@ -25,7 +25,6 @@ A Chirper is a cellar cricket, dark and small, with two antennae and two glowing
 - Heal it: a positive intention heals it.
 
 ## Open questions
-
-- **Silent when near.** The design says a Chirper goes silent when projections are near, including ambushes. The build silences the whole room whenever any blocking projection is in it, not only near ones. Keep the room rule?
-- **Ambush.** An ambush that seems empty is not built (see [Ambush](../../not-built/encounters/AMBUSH.md)). Until then, the chirp is the only warning.
+- **Silent when near (for the owner).** The build silences the whole room while any blocking projection is in it; the design's near-only rule (including ambushes) is not built. Keep the room rule?
+- **Ambush (not built).** An ambush that seems empty is not built (see [Ambush](../../not-built/encounters/AMBUSH.md)). Until then, the chirp is the only warning.
 - **Hidden creatures.** A hidden Chirper cannot warn. This is intended, but check in play.

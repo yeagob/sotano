@@ -821,7 +821,7 @@ export const ES: Catalog = {
     'toll.costNone': 'Aún no has elegido nada. Quedarte no gasta nada.',
     'toll.costBonus': 'Corazones extra entregados: {list}. Cada uno se entrega entero.',
     'toll.costBase': 'Corazones base entregados: {n}, cada uno con la vida que tiene.',
-    'toll.costNow': 'Vida: de {hpFrom} a {hpTo} corazones. Capacidad: de {capFrom} a {capTo} corazones.',
+    'toll.costNow': 'Vida: de {hpFrom} a {hpTo} corazones.',
     'toll.cannot': 'Esa elección no se puede pagar: un corazón base no puede ser el último, y debe quedar algo de vida.',
     'toll.sec.item': 'Prácticas',
     'cause.fire': 'el fuego',

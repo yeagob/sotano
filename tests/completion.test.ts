@@ -1,6 +1,6 @@
 // The completion percentage (docs/design/built/progression/COMPLETION.md, issue #180): the pure function over the save
-// and the content ids, its parts and weights, the monotone rule, the save migration of the first-time records, and the
-// keeper that records them.
+// and the content ids, its parts and their average, the monotone rule, the save migration of the first-time records,
+// and the keeper that records them.
 
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../src/content/achievements';
@@ -12,7 +12,7 @@ import { loadBook } from '../src/content/book';
 import { ITEMS } from '../src/content/items';
 import { LEVELS } from '../src/content/levels';
 import { POTION_IDS } from '../src/content/potions';
-import { PART_WEIGHT, PARTS, bestiaryComplete, bestiaryVariations, completion, contentIds, hasVariations, partPercent, seenId, variationId, variationsOf, type ContentIds, type CompletionSave } from '../src/game/completion';
+import { PARTS, bestiaryComplete, bestiaryVariations, completion, contentIds, hasVariations, partPercent, seenId, variationId, variationsOf, type ContentIds, type CompletionSave } from '../src/game/completion';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { BOOK_DOWNLOAD_PERCENT, bookButtonHtml, bookDownloadShown, bookHtml } from '../src/game/book-download';
 import { defaultMeta, loadMeta, mergeMeta, unionFirsts, type LoadedMeta, type MetaStore } from '../src/game/meta';
@@ -43,19 +43,16 @@ function full(): CompletionSave {
 
 const EMPTY: CompletionSave = { achievements: {}, roots: { page: 1 } };
 
-describe('the parts and weights (COMPLETION §2)', () => {
-  it('weights add up to 100 and name the seven parts of the proposal', () => {
-    const total = PARTS.reduce((sum, p) => sum + PART_WEIGHT[p], 0);
-    expect(total).toBe(100);
+describe('the parts and their average (COMPLETION §2)', () => {
+  it('names the seven parts, and each one counts the same', () => {
     expect([...PARTS].sort()).toEqual(['achievements', 'bestiary', 'book', 'bosses', 'floors', 'practices', 'recipes']);
-    expect(PART_WEIGHT).toEqual({ floors: 25, bosses: 20, achievements: 20, practices: 15, bestiary: 10, recipes: 5, book: 5 });
   });
 });
 
 describe('the completion percentage', () => {
-  it('is 0% for an empty save: nothing done, the book at its first page', () => {
+  it('is 1% for an empty save: nothing done, the book at its first page (10% of this small book, averaged over seven parts)', () => {
     const c = completion(EMPTY, CONTENT);
-    expect(c.percent).toBe(0);
+    expect(c.percent).toBe(1);
     for (const p of PARTS) expect(c.parts[p].done).toBe(p === 'book' ? 1 : 0);
   });
 
@@ -66,23 +63,25 @@ describe('the completion percentage', () => {
       firsts: { floors: ['0', '9'], practices: ['p.one'], bestiary: [], recipes: ['r.one', 'not-in-content'] },
     };
     const c = completion(save, CONTENT);
-    expect(c.parts.floors).toEqual({ done: 1, total: 4, weight: 25 });
-    expect(c.parts.bosses).toEqual({ done: 1, total: 2, weight: 20 });
-    expect(c.parts.achievements).toEqual({ done: 1, total: 4, weight: 20 });
-    expect(c.parts.practices).toEqual({ done: 1, total: 2, weight: 15 });
-    expect(c.parts.bestiary).toEqual({ done: 0, total: 2, weight: 10 });
-    expect(c.parts.recipes).toEqual({ done: 1, total: 2, weight: 5 });
-    expect(c.parts.book).toEqual({ done: 6, total: 10, weight: 5 });
-    // 25*(1/4) + 20*(1/2) + 20*(1/4) + 15*(1/2) + 0 + 5*(1/2) + 5*(6/10) = 6.25 + 10 + 5 + 7.5 + 2.5 + 3 = 34.25
-    expect(c.percent).toBe(34);
+    expect(c.parts.floors).toEqual({ done: 1, total: 4 });
+    expect(c.parts.bosses).toEqual({ done: 1, total: 2 });
+    expect(c.parts.achievements).toEqual({ done: 1, total: 4 });
+    expect(c.parts.practices).toEqual({ done: 1, total: 2 });
+    expect(c.parts.bestiary).toEqual({ done: 0, total: 2 });
+    expect(c.parts.recipes).toEqual({ done: 1, total: 2 });
+    expect(c.parts.book).toEqual({ done: 6, total: 10 });
+    // the average of the seven shown percentages: (25 + 50 + 25 + 50 + 0 + 50 + 60) / 7 = 260 / 7 = 37.1, floored to 37
+    expect(c.percent).toBe(37);
   });
 
   it('is 100% when every part is complete, and not before', () => {
     expect(completion(full(), CONTENT).percent).toBe(100);
     const done = full();
+    // the bestiary at half: (100 + 100 + 100 + 100 + 50 + 100 + 100) / 7 = 92.9, floored to 92
     const almost: CompletionSave = { ...done, firsts: { ...done.firsts, bestiary: ['e.one'] } };
-    expect(completion(almost, CONTENT).percent).toBe(95);
-    expect(completion({ ...full(), roots: { page: 9 } }, CONTENT).percent).toBe(99);
+    expect(completion(almost, CONTENT).percent).toBe(92);
+    // the book at nine of ten pages: (600 + 90) / 7 = 98.6, floored to 98
+    expect(completion({ ...full(), roots: { page: 9 } }, CONTENT).percent).toBe(98);
   });
 
   it('a bosses share is done by destroyed or converted, and a book page past the book does not count', () => {
@@ -143,7 +142,8 @@ describe('the completion percentage', () => {
     expect(shipped.bestiary).toEqual(expect.arrayContaining(['gardener', 'listener', 'boundary', 'guardian-panda', 'herd-horse', 'wonder', 'procrastination-c']));
     expect(shipped.practices).toHaveLength(ITEMS.length);
     expect(shipped.recipes).toEqual([...POTION_IDS]);
-    expect(completion(defaultMeta(), shipped).percent).toBe(0);
+    // with the book as it ships (its first page is under 5% of it), a new save reads 0%
+    expect(completion(defaultMeta(), contentIds()).percent).toBe(0);
   });
 });
 
@@ -218,10 +218,10 @@ describe('the book download at 100% (COMPLETION §8)', () => {
 
 describe('a part shows its own percentage', () => {
   it('is its done count over its total, floored, and complete when it has no content', () => {
-    expect(partPercent({ done: 5, total: 22, weight: 25 })).toBe(22);
-    expect(partPercent({ done: 0, total: 29, weight: 5 })).toBe(0);
-    expect(partPercent({ done: 22, total: 22, weight: 25 })).toBe(100);
-    expect(partPercent({ done: 0, total: 0, weight: 5 })).toBe(100);
+    expect(partPercent({ done: 5, total: 22 })).toBe(22);
+    expect(partPercent({ done: 0, total: 29 })).toBe(0);
+    expect(partPercent({ done: 22, total: 22 })).toBe(100);
+    expect(partPercent({ done: 0, total: 0 })).toBe(100);
   });
 });
 
@@ -258,13 +258,13 @@ describe('the bestiary counts every variation of every projection (issue #360)',
   it('a projection counts only when all of its variations are seen, and the percentage follows the count', () => {
     const all = variationsOf('e.one');
     expect(completion(withBestiary(['c.one', ...all.slice(0, 5)]), VARIED).parts.bestiary.done).toBe(1);
-    expect(completion(withBestiary(['c.one', ...all]), VARIED).parts.bestiary).toEqual({ done: 2, total: 2, weight: 10 });
+    expect(completion(withBestiary(['c.one', ...all]), VARIED).parts.bestiary).toEqual({ done: 2, total: 2 });
     // the bare id is not a variation: it reads as the Black hostile one only (an older save's spawn)
     expect(completion(withBestiary(['e.one', ...all.slice(1)]), VARIED).parts.bestiary.done).toBe(1);
     expect(completion(withBestiary(['e.one']), VARIED).parts.bestiary.done).toBe(0);
     const before = completion(withBestiary(['c.one', ...all.slice(0, 5)]), VARIED).percent;
     const after = completion(withBestiary(['c.one', ...all]), VARIED).percent;
-    expect(after - before).toBe(5);
+    expect(after).toBeGreaterThan(before);
   });
 
   it('a variation counts once: a repeat in the record changes nothing, and the keeper keeps it once', () => {

@@ -13,7 +13,7 @@ Blocks you kick become volatile: they burst on impact, like thrown blocks under 
 
 ## Design text
 
-Kicked blocks burst too (STORY section 5).
+Kicked blocks burst too (first draft, section 5).
 
 ## Open questions
 

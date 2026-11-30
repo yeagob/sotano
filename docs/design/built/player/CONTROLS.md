@@ -22,7 +22,7 @@ Part of [the player](README.md).
 
 ## The rule behind it
 
-Every action is defined once and every device reaches it. The three control schemes, keyboard and mouse, gamepad and touch in landscape, all ship complete, so a player can switch device at any time and keep playing. The design text settled this as a decision ([DESIGN.md, section 13, question 7](../README.md)).
+Every action is defined once and every device reaches it. The three control schemes, keyboard and mouse, gamepad and touch in landscape, all ship complete, so a player can switch device at any time and keep playing. The design text settled this as a decision ([first draft, section 13, question 7](../README.md)).
 
 The device mapping, the contexts in which each action is live, and the words shown for each device are in [the input document](../../../architecture/input/README.md).
 

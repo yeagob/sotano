@@ -32,7 +32,7 @@ The HUD shows active potions as small flasks beside the hearts, with one dot per
 ## 5. Agreements, the codex and the Compost
 
 - **The codex.** The first time a recipe is brewed, the codex ([BESTIARY](../../presences/GIFTS.md) §9) draws it as icons (parts to flask), kept across runs as knowledge, never power. It also drives the bulb's colour preview: a bulb matching a known recipe takes that potion's colour; otherwise it stays grey.
-- **Agreements.** From Zone III, an agreement may ask for a potion instead of a part: "the Mender asks for a Restoring Draught, to mend a vessel". The doability rule of BESTIARY §8.6 still holds: only potions whose parts the floor can give.
+- **Agreements.** From Zone III, an agreement may ask for a potion instead of a part: "the Mender asks for a Restoring Draught, to mend a vessel". The doability rule of first bestiary draft §8.6 still holds: only potions whose parts the floor can give.
 - **The Compost** stays the steady source of parts. The laboratory is the zone's other half. (The station named Compost in [stations](../../stations/COMPOST.md) is a different thing; see [OPEN-QUESTIONS](OPEN-QUESTIONS.md).)
 
 ## 6. Random streams

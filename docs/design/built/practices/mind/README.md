@@ -2,7 +2,7 @@
 
 Up: [all practices](../README.md) · [built design](../../README.md)
 
-Mind is the path of clarity, focus and belief (STORY section 3). Mind practices change where your intentions go and how far they reach. Three of them make the state of being Lucid.
+Mind is the path of clarity, focus and belief (first draft, section 3). Mind practices change where your intentions go and how far they reach. Three of them make the state of being Lucid.
 
 The folder holds the practices whose first path tag is mind. Practices that also carry this path are listed below the table, with a link to their own folder. Their state of being is [Lucid](../states-of-being/LUCID.md).
 
@@ -44,5 +44,5 @@ The folder holds the practices whose first path tag is mind. Practices that also
 - [Second Brain](SECOND-BRAIN.md): Naming N2: the name is the title of a 2022 book by the credited author. The lore rule allows that title only as credit. The owner decides whether the name stays or the generic idea (external memory) becomes the name.
 - [Growth Mindset](GROWTH-MINDSET.md): Naming N4: "growth mindset" is the term the credited author coined for her book. Under the lore rule (Caution: a coined term owned by its author) the owner decides whether the name stays.
 - [Thinking, Waiting, Fasting](THINKING-WAITING-FASTING.md): Naming N10: the name paraphrases a line of the credited novel (not its title). The owner confirms it is an acceptable name.
-- [Cut Ties with Toxic Relationships](CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md): Credit C1: STORY section 5 credits William of Ockham. The code and SOURCES credit the owner's words (Santiago, Game Glover). The code follows SOURCES. The owner decides which credit stands.
+- [Cut Ties with Toxic Relationships](CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md): Credit C1: first draft, section 5 credits William of Ockham. The code and SOURCES credit the owner's words (Santiago, Game Glover). The code follows SOURCES. The owner decides which credit stands.
 - [Cut Ties with Toxic Relationships](CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md): Naming N9: the phrase is common in self-help writing. Verify whether it is the title of a modern book or course. The owner decides.

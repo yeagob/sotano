@@ -298,7 +298,7 @@ interface IntentTouch { polarity: Polarity; warm: boolean }
 
 interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause }
 
-/** A normal room: its roster in waves (BESTIARY §2.4). `wave` is -1 until the first one starts. */
+/** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
 interface RoomState {
   cleared: boolean; started: boolean; sealed: boolean;
   waves: string[][]; wave: number;
@@ -310,7 +310,7 @@ interface RoomState {
 interface ChallengeState { entries: number; wave: number; active: boolean; done: boolean; queue: string[]; next: number; wasInside: boolean }
 const CHALLENGE_WAVES = 3;
 const WAVE_GAP = 1.4;
-/** The breath between two waves of a normal room (BESTIARY §2.4). */
+/** The breath between two waves of a normal room (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
 const BREATH = 1.5;
 
 /** The save record and the store it is written through (main.ts gives the browser's; the sandbox and the tests give none). */
@@ -469,7 +469,7 @@ export class Game {
   private activated = new Set<number>();
   private roomState = new Map<number, RoomState>();
   private challenges = new Map<number, ChallengeState>();
-  /** Omens open now: projections announcing themselves at a spawn point (BESTIARY §2.3). */
+  /** Omens open now: projections announcing themselves at a spawn point (docs/design/built/encounters/SEAL-AND-OMENS.md). */
   private omens: Omen[] = [];
   /** Per room: how many spawns it has announced, so each spawn point roll has its own seed path. */
   private spawnSeq = new Map<number, number>();
@@ -528,7 +528,7 @@ export class Game {
   /** Seconds since the sealed-room watchdog last recounted, and whether this step recounts (room-watchdog.ts). */
   private roomWatch = new RecountClock();
   private recountRooms = false;
-  /** The loaded intention's polarity (BESTIARY §1.1); F switches it. */
+  /** The loaded intention's polarity (docs/design/built/intentions/POLARITY.md); F switches it. */
   private polarity: Polarity = 'positive';
   get polarityNow() { return this.polarity; }
   /** The sky's spirit, and whether the player is in the sky: the HUD's outline shows only there (SKY.md §5.2). */
@@ -2309,12 +2309,22 @@ export class Game {
       for (let i = 0; i < n; i++) {
         if (!d.isAlive(i) || !d.isBomb(i)) continue;
         const x = d.pos[i * 3], y = d.pos[i * 3 + 1], z = d.pos[i * 3 + 2];
-        const hit = w.explosive(x, y, z, 'bomb');
+        const hit = w.explosive(x, y, z);
         if (hit === 'killed') { d.remove(i); this.wormKilled(x, y, z); break; }
         if (hit === 'swallowed') { d.remove(i); this.wormSwallowed(x, y, z); }
       }
     }
     w.carry(b, dt);
+  }
+
+  /** A blast of any kind (a bomb, a missile, an explosive crate) whose centre is in the worm's mouth counts once, while the
+   *  worm is out of the sand. A missile counted in the air is spliced before it blows up, so it is not counted twice. */
+  private wormBlast(x: number, y: number, z: number) {
+    const w = this.worm;
+    if (!w?.visible) return;
+    const hit = w.explosive(x, y, z);
+    if (hit === 'killed') this.wormKilled(x, y, z);
+    else if (hit === 'swallowed') this.wormSwallowed(x, y, z);
   }
 
   /** An explosion in the worm's mouth that does not kill it yet: a muffled blast, and the count (MOUTH_BLASTS kill it). */
@@ -3104,7 +3114,7 @@ export class Game {
   }
 
   /** Room combat: seal when the player is fully inside, announce the roster wave by wave at spawn
-   *  points, open the doors when every projection of the room is gone (BESTIARY §2). */
+   *  points, open the doors when every projection of the room is gone (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
   private updateCombat(dt: number) {
     const b = this.player.body;
     this.recountRooms = this.roomWatch.tick(dt);
@@ -3216,7 +3226,7 @@ export class Game {
     this.hud.toast('toast.challengeWave', { n: st.wave });
   }
 
-  /** Opens an omen for one projection at a spawn point of the room (BESTIARY §2.2–§2.3). */
+  /** Opens an omen for one projection at a spawn point of the room (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
   private announce(defId: string, r: RoomInfo) {
     const def = ENEMY_BY_ID.get(defId);
     if (!def) return;
@@ -3460,6 +3470,7 @@ export class Game {
   private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause }: Blast) {
     const ev = this.bus.emit('explosion', { x, y, z, radius, damage, actorDamage, source, owner, cause });
     if (ev.cancelled) return;
+    this.wormBlast(x, y, z);
     const r = ev.radius, ri = Math.ceil(r);
     for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
       const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
@@ -3995,10 +4006,10 @@ export class Game {
   /** Missiles fly; each one that meets something explodes there (a bomb blast, or love if positive). */
   private updateMissiles(dt: number) {
     if (!this.missiles.list.length) return;
-    // a missile that enters the worm's mouth as it starts its dive counts toward its death; one on its body bursts there
+    // a missile that enters the worm's mouth counts toward its death; one on its body bursts there
     const w = this.below ? this.worm : null;
     if (w?.visible) for (let k = this.missiles.list.length - 1; k >= 0; k--) {
-      const m = this.missiles.list[k], hit = w.explosive(m.x, m.y, m.z, 'missile');
+      const m = this.missiles.list[k], hit = w.explosive(m.x, m.y, m.z);
       if (hit === 'miss') continue;
       this.missiles.list.splice(k, 1);
       if (hit === 'killed') this.wormKilled(m.x, m.y, m.z);
@@ -6189,14 +6200,13 @@ export class Game {
       else return false;
     }
     // every heart is checked before anything is taken: a refused payment spends nothing
-    const plan = heartTollPlan(p.hp, Math.floor(this.stats.get('maxHearts')), p.layers, base, bonus);
+    const plan = heartTollPlan(p.hp, p.layers, base, bonus);
     if (!plan) return false;
     for (const i of hands.sort((a, b) => b - a)) p.removeAt(i);
     p.keys -= keys;
     p.bombs -= bombs;
     for (const id of items) this.loseItem(id);
-    // a base heart takes its capacity and the health it holds; a bonus heart goes whole and leaves base health alone
-    if (base.length) this.stats.add({ stat: 'maxHearts', layer: 'add', value: -base.length, source: 'toll' });
+    // a base heart gives the health it holds, never its container; a bonus heart goes whole and leaves base health alone
     p.hp = plan.hp;
     this.clampHealth();
     for (const j of [...plan.layers].sort((a, b) => b - a)) this.heartLost(p.layers.splice(j, 1)[0].kind);

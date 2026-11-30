@@ -14,7 +14,7 @@ Each idea the game is built on: where it comes from (ids from [SOURCES.md](SOURC
 | **A setback points somewhere** | `resilience`, `cbt`, `dialectic` | The Bounce family ([BOUNCE](../design/built/practices/BOUNCE.md)): intentions rebound (Bounce Back), split into two opposed views (Dialectic), and turn toward what matters (Reframing) |
 | **As above, so below** | `emerald-tablet`, `kybalion` (correspondence) | The depth and the surface mirror each other and connect in the endgame ([COSMOLOGY.md](COSMOLOGY.md)) |
 | **The obstacle is the way** | `meditations` | Broken blocks become material you carry and build with |
-| **Projection** (what you see outside mirrors what is inside) | `course-in-miracles`, `jung` | Enemies are *projections* of inner blocks, rising from the room's own matter (announced by omens), never through the doors ([BESTIARY §2](../design/built/encounters/SEAL-AND-OMENS.md)) |
+| **Projection** (what you see outside mirrors what is inside) | `course-in-miracles`, `jung` | Enemies are *projections* of inner blocks, rising from the room's own matter (announced by omens), never through the doors ([first bestiary draft §2](../design/built/encounters/SEAL-AND-OMENS.md)) |
 | **A miracle is a shift in perception** | `course-in-miracles` | Practices that change how a hit is perceived (Forgiveness, Nothing Personal); future: rooms that change when seen differently |
 | **Forgiveness as release** | `course-in-miracles` | **Forgiveness**: what touches you is hurt instead of you |
 | **Transcending limits** ("No hay nada imposible...", the owner's line) | `no-impossible` | **Dr. Launcher** (the Miracles path): its missile keeps its line where a thrown bomb would fall ([DR-LAUNCHER.md](../design/built/practices/milagros/DR-LAUNCHER.md)) |
@@ -32,21 +32,21 @@ Each idea the game is built on: where it comes from (ids from [SOURCES.md](SOURC
 | **Personal legend and omens** | `the-alchemist` | **Follow the Omens**: luck; the treasure that was where you started (endgame) |
 | **Inner alchemy** (transmutation) | `emerald-tablet`, `the-alchemist` | Furnaces turning raw blocks into refined ones; states of being |
 | **Softness overcomes hardness** | `tao-te-ching` | **Tao Te Ching**: intentions flow through anything |
-| **Parts of a projection** (flesh, heart, mind, essence) | — | What a released projection leaves behind, named after its pattern (the Doubt's pause, the Lectern's silk); collected, never practices ([BESTIARY §5.7](../design/built/projections/PARTS.md)) |
+| **Parts of a projection** (flesh, heart, mind, essence) | — | What a released projection leaves behind, named after its pattern (the Doubt's pause, the Lectern's silk); collected, never practices ([first bestiary draft §5.7](../design/built/projections/PARTS.md)) |
 | **Descent and return** | `monomyth`, `jung` | A run: down to grow, up to win |
 | **Turning the light around** (attention withdrawn inward) | `golden-flower` | Not built: a practice whose intention turns back onto the player, reflecting inward instead of outward ([SOURCES](SOURCES.md)) |
 | **The golden flower** (the self that blooms when consciousness turns inward) | `golden-flower`, `jung` | Not built: an endgame symbol, what blooms at the deepest point ([COSMOLOGY.md §3](COSMOLOGY.md#3-the-endgame-connection)) |
 | **All beings are kin** ("for all my relations") | `camino-rojo`, `constellations` | Not built: "Por todas mis relaciones", a practice whose effects reach allies and weaken nearby projections ([CAMINO-ROJO.md](../design/not-built/practices/CAMINO-ROJO.md)) |
 | **Choice creates the moment** | `conversations-with-god` | Not built: a mechanic in which the player's choices shape the run's environment |
 | **Inner voices as guides** (signal, not noise) | `voices-beyond` (Caution: a book presented as true, later acknowledged as fiction) | Not built: a practice about listening to inner voices. The idea is not attributed to the book |
-| **The shadow** | `jung` | The keystone boss of floor 9 ([BESTIARY §6](../design/built/bosses/README.md)) |
-| **Polarity of intention** (opposites are degrees of one thing; move a state along its own pole) | `kybalion` | Positive intentions mend and can convert projections; negative ones wound, the living included; a control switches them ([BESTIARY §1.1](../design/built/intentions/POLARITY.md)) |
-| **Keeping your word** (agreements, promises) | `four-agreements` | Presences make agreements; the gifts are *promised* and cannot be lost ([BESTIARY §8.6–§8.7](../design/not-built/presences/AGREEMENTS.md)) |
-| **Patterns deepen when left alone** | `jung`, `dante` | Lineages: Doubt → Second-Guessing → Paralysis; rooted variants ([BESTIARY §4](../design/not-built/projections/ZONES.md)) |
+| **The shadow** | `jung` | The keystone boss of floor 9 ([first bestiary draft §6](../design/built/bosses/README.md)) |
+| **Polarity of intention** (opposites are degrees of one thing; move a state along its own pole) | `kybalion` | Positive intentions mend and can convert projections; negative ones wound, the living included; a control switches them ([first bestiary draft §1.1](../design/built/intentions/POLARITY.md)) |
+| **Keeping your word** (agreements, promises) | `four-agreements` | Presences make agreements; the gifts are *promised* and cannot be lost ([first bestiary draft §8.6–§8.7](../design/not-built/presences/AGREEMENTS.md)) |
+| **Patterns deepen when left alone** | `jung`, `dante` | Lineages: Doubt → Second-Guessing → Paralysis; rooted variants ([first bestiary draft §4](../design/not-built/projections/ZONES.md)) |
 | **The threshold guardian** (the fear at the edge of change) | `monomyth` | The keystone boss at floor 5's great pit, which steps aside instead of falling |
-| **Archetypes** (the wise one, the trickster, the witness) | `jung`, `monomyth` | Presences: immortal beings who ask, listen and teach; never gods or real people ([BESTIARY §8](../design/built/presences/README.md)) |
+| **Archetypes** (the wise one, the trickster, the witness) | `jung`, `monomyth` | Presences: immortal beings who ask, listen and teach; never gods or real people ([first bestiary draft §8](../design/built/presences/README.md)) |
 | **The witness** (seeing without judging) | `jung` (concept generic) | The Witness in silence reads your run back to you |
-| **What keeps living anyway** (instinct, curiosity, play, rest) | — (our own) | Creatures: the living beings of the depths, never hostile ([BESTIARY §7](../design/built/creatures/README.md)) |
+| **What keeps living anyway** (instinct, curiosity, play, rest) | — (our own) | Creatures: the living beings of the depths, never hostile ([first bestiary draft §7](../design/built/creatures/README.md)) |
 | **Boundaries** | — (our own) | The Boundary: a guardian that wakes only if you break a sanctuary, and settles when you mend it; the Sanctuary, its meditation app: the space a boundary keeps for you ([MEDITATION-APP.md](../design/built/presences/MEDITATION-APP.md)) |
 | **Resistance** | `war-of-art` | A future boss |
 | **What's in your control** | `meditations`, `enchiridion` | Stoic Resolve |

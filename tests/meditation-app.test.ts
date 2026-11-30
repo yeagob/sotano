@@ -385,7 +385,8 @@ describe('every control on every input type', () => {
     app.act('pause', 1000);
     app.act('mute', 1000);
     app.act('calm', 1000);
-    expect(app.prefs).toEqual({ mute: true, calm: true, voice: false });
+    // the voice was never touched: it is on by default
+    expect(app.prefs).toEqual({ mute: true, calm: true, voice: true });
     app.act('leave', 1000);
     expect(app.tiles).toEqual(['stay', 'quick']);
     expect(app.act('quick', 1000)).toBe('quick');

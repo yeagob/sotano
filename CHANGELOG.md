@@ -13,12 +13,20 @@ Changes to the tutorial and to the book are listed without their content, so not
 - The sounds have more weight: falling into water makes a bigger splash the higher you fall, leaving the water has its own sound, and hits, breaks, blasts, hurts, fire, drowning and breaches have a sharper onset, more body and a tail, vary a little each time and no longer pile up when they repeat fast (#217).
 - The shot sounds different for a good and a bad intention and a little different every time, and picking up a practice, a bomb or a key has its own fuller sound (#217).
 - The worm fight shows no pop-up text.
+- The Sanctuary's spoken guidance is on by default. Turning it off is remembered, as before.
 
 ### Fixed
 - The mastery stone of the Roots is no longer shown at mastery level 0, where it read as a stray `N`; it appears from level 1.
+- Any explosion in the deep desert worm's mouth counts toward killing it: a bomb, a missile or an explosive crate.
 
 ### Changed
 - Digging deep now drops into the hell: a lava sea under the ground at the depth of the ninth floor, reached by a long fall that counts each floor it passes. Water and lava that fall with you keep falling.
+
+## 0.3.1-alpha.f3 · 2026-11-29
+
+### Fixed
+- Paying a heart to go down takes the health of that heart and never a heart container: your maximum hearts stay the same.
+- The completion percentage is the average of the seven parts shown on the pause card and the death screen, so it matches the numbers beside it.
 
 ## 0.3.1-alpha.f2 · 2026-11-29
 

@@ -2,7 +2,7 @@
 
 Status: idea. Practice ideas, not built, not yet through [sotano-items](../../../../.claude/skills/sotano-items/SKILL.md). Names are generic technique names, and any work they credit goes in the sources list ([lore](../../../lore/SOURCES.md)). Index: [stations](README.md).
 
-Each practice is a generic name, as the naming rules require ([STORY](README.md)). The effect is a proposal.
+Each practice is a generic name, as the naming rules require ([first draft](README.md)). The effect is a proposal.
 
 | Practice idea | Path | Effect |
 |---|---|---|

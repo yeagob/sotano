@@ -16,10 +16,10 @@ These are the questions 4 to 12 of the proposal's §7 (the original POTIONS docu
 4. **Holding.** A flask in the hand, competing with blocks and parts, rather than a pocket counter like keys and bombs? Default: the hand.
 5. **Durations in rooms cleared**, never seconds on screen? Default: yes.
 6. **The Distillate** lasts the whole run, one per pattern? Default: yes.
-7. **Recipes fixed in every run**, or some that change with the seed ([DESIGN](README.md) §9)? Default: fixed now; one seeded recipe can come later.
+7. **Recipes fixed in every run**, or some that change with the seed ([first draft](README.md) §9)? Default: fixed now; one seeded recipe can come later.
 8. **The codex** keeps brewed recipes across runs? Default: yes, as knowledge only.
 9. **The shop.** Does the alembic, with the agreements, close the "parts need a purpose" task and keep "no coins, no shop"? Default: yes; the Trickster's trades stay the only exchange. The owner approved "no shop"; the Trickster part is the default only.
-10. **A care route to parts.** Should a converted ally's gift at full health (BESTIARY §1.1, not built) be its pattern's essence? Default: no; force gives parts, care gives a friend (BESTIARY §8.8).
+10. **A care route to parts.** Should a converted ally's gift at full health (first bestiary draft §1.1, not built) be its pattern's essence? Default: no; force gives parts, care gives a friend (first bestiary draft §8.8).
 11. **Drinking leaves the player exposed** for 0.4 seconds, with no casting? Default: yes.
 12. **Agreements may ask for potions** from Zone III on? Default: yes.
 
@@ -33,7 +33,7 @@ Questions 1 to 3 of the proposal are approved (one alembic per zone, later chang
 | "Eat with F" | [POTIONS §0 and §5](README.md) say STATIONS uses F to eat. The STATIONS text says the use key | None here; the controls skill chooses the key. F is polarity ([KEYBOARD](../../../../architecture/input/KEYBOARD.md)) |
 | One laboratory per zone | [BREWING-RULES](BREWING-RULES.md) §1 (approved: one per zone, five per run) against the build (floors 2, 4, 6 and 8, four per run) | Decided by the owner on 2026-10-30: four laboratories, on floors 2, 4, 6 and 8 |
 | Laboratory floors | [STATIONS themed rooms](../../stations/THEMED-ROOMS.md) put the laboratory on floors 3 and 8; this folder puts it on 2, 4, 6 and 8 | Which floors |
-| The name Compost | [BESTIARY §8.8](../../encounters/COMPOST.md) (a farming room) and [the station](../../stations/COMPOST.md) | One name |
+| The name Compost | [first bestiary draft §8.8](../../encounters/COMPOST.md) (a farming room) and [the station](../../stations/COMPOST.md) | One name |
 | Parts held in the hand, or in the inventory | This folder and src/content/parts.ts header disagree | The owner decides which is true; see [PARTS-AND-SUPPLY](PARTS-AND-SUPPLY.md) §2 |
 | The Distillate's contents | Table (heart, mind and essence) against the text ("the whole bulb") | [DISTILLATE](DISTILLATE.md), question 1 |
 
@@ -87,4 +87,4 @@ Built as a proposal ([TYPES-AND-VARIANTS](../../../built/laboratory/recipes/TYPE
 |---|---|---|
 | Zone V's laboratory (floor 9) is on the same floor as its Compost; the proposal's own rule puts the laboratory on a floor without the Compost | [ALEMBIC](../../stations/ALEMBIC.md), where the table is | The owner or the proposal's author chooses floor 9 or another floor |
 | The proposal says "only a gold intention prepares a potion"; the rest of the text says "positive" | [POTIONS §1](README.md) | Confirm that gold is the positive colour in the intentions folder ([built/intentions](../../../built/intentions/POLARITY.md)); not checked here |
-| The proposal's step 4 names a "codex" that the bestiary also names; the bestiary's codex is not checked here | [BESTIARY §9](../../presences/CODEX.md) | Check the bestiary before the codex is built |
+| The proposal's step 4 names a "codex" that the bestiary also names; the bestiary's codex is not checked here | [first bestiary draft §9](../../presences/CODEX.md) | Check the bestiary before the codex is built |

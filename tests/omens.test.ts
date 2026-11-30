@@ -1,4 +1,4 @@
-// Omens and waves (docs/design/BESTIARY.md §2): a projection is announced at a spawn point that is
+// Omens and waves (docs/design/built/encounters/SEAL-AND-OMENS.md): a projection is announced at a spawn point that is
 // never by a door and preferably away from the player; a room's roster splits into waves of three.
 
 import { describe, expect, it } from 'vitest';
@@ -76,7 +76,7 @@ describe('omen timing', () => {
   });
 });
 
-describe('waves: the patience timer (BESTIARY §2.4)', () => {
+describe('waves: the patience timer (docs/design/built/encounters/SPAWNS-AND-WAVES.md#waves)', () => {
   it('a wave opens at one projection left, or once it has stood for the patience, whichever comes first', () => {
     expect(waveDue(-1, 5, 0)).toBe(true);
     expect(waveDue(0, 2, 0)).toBe(false);

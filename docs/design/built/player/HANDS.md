@@ -15,7 +15,7 @@ Part of [the player](README.md).
 
 ## The rule behind it
 
-Carrying is the one way the player moves matter. The hands are the limit: a limit is what makes climbing back up a problem to plan, not a repetition to endure ([DESIGN.md, sections 4 and 6](README.md)). The base is two hands, one block each (the owner's decision, issue #50); before that it was one. Parts are collectible but not items: they take a slot and have no effect of their own. Keys and bombs are the only counters that cost no slot.
+Carrying is the one way the player moves matter. The hands are the limit: a limit is what makes climbing back up a problem to plan, not a repetition to endure ([first draft, sections 4 and 6](README.md)). The base is two hands, one block each (the owner's decision, issue #50); before that it was one. Parts are collectible but not items: they take a slot and have no effect of their own. Keys and bombs are the only counters that cost no slot.
 
 Code: `src/entities/player.ts` (the hand and the stack), `src/game/game.ts` (walking into a loose block, lines 1691-1728; the parts pickup, lines 2088-2092; placing and throwing, lines 1913-1980), `src/content/parts.ts` (the header: parts have no effect), `src/render/hands.ts` (the hands in view and the raised hand, lines 111-122).
 
@@ -25,4 +25,4 @@ The number of blocks you can hold is the carry stat, floored. Its base is 2 (`sr
 
 ## Open questions
 
-1. **The name of the carry item.** The design text names a practice "Builder's Hands" that gives plus one carry and, in the practices list, "carry 2 blocks" ([DESIGN.md, sections 6 and 10](README.md)). In the code the plus one comes from a practice called Second Brain (`src/content/items/secondbrain.ts`, the stat line). Is the name the owner's choice, and which name should players see? The same item and its name belong to the practices section.
+1. **The name of the carry item.** The first design draft named a practice "Builder's Hands" that gives plus one carry, and "carry 2 blocks" in its practices list. In the code the plus one comes from a practice called Second Brain (`src/content/items/secondbrain.ts`, the stat line). Is the name the owner's choice, and which name should players see? The same item and its name belong to the practices section.

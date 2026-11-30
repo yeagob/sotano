@@ -43,7 +43,7 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's causeway across the mar
 
 ## Open questions
 
-- **Sulks.** The design has Sulk projections rise around it when it waits. The build has no Sulks around the Grudge.
-- **Waiting.** The design has it surface "where you aren't". The build moves it to where the ring lands unless the player is close. Is that the same?
-- **The core.** The design puts its core in its back. The build has only the eyes.
+- **Sulks (not built).** The design has Sulk projections rise around it when it waits. The build has none around the Grudge.
+- **Waiting (not built).** The design has it surface "where you aren't". The build moves it to where the ring lands unless the player is close.
+- **The core (not built).** The design puts its core in its back. The build has only the eyes.
 - The full design is in [not-built/bosses/GRUDGE.md](../../not-built/bosses/GRUDGE.md).

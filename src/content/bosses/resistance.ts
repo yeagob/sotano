@@ -4,7 +4,7 @@ import { barrage, charge, combo, moveset, rocks, shockwave, slam } from '../../e
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, TX } from '../../enemies/types';
 
-// A door that walks (BESTIARY §6.3). 1 Blocks: it comes at you and rams, and what it rams breaks.
+// A door that walks (docs/design/built/bosses/RESISTANCE.md). 1 Blocks: it comes at you and rams, and what it rams breaks.
 // 2 Walls in: it cuts the room with walls and rams twice, through them. 3 Sits: it will not walk any
 // more; it grows heavy and drops on you, and the ceiling comes down with it.
 export default defineEnemy({

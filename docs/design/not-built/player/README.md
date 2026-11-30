@@ -15,4 +15,4 @@ Back to [not-built](../README.md) · [the design document](../../README.md)
 
 ## Open questions shared by the folder
 
-1. **Camera.** The first-person camera is built and the design asks for it ([DESIGN.md, section 13, question 6](../README.md)). The design also suggests prototyping a steeper, top-down camera, closer to Isaac and easier to read on a phone, before the first person is locked in. Should the owner prototype it, or keep the first person as decided?
+1. **Camera.** The first-person camera is built and the design asks for it ([first draft, section 13, question 6](../README.md)). The design also suggests prototyping a steeper, top-down camera, closer to Isaac and easier to read on a phone, before the first person is locked in. Should the owner prototype it, or keep the first person as decided?

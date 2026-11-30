@@ -37,8 +37,7 @@ Presences are the beings of the depths who speak: the parts of the player that a
 - **Look.** The Listener is built from bone tones. The Boundary is limestone, like its vault. Neither uses the cold or the living tones.
 
 ## Open questions (shared)
-
-- **Sanctuary.** The design gives each presence a sanctuary: projections never enter its room, and none spawn in its ring. The build does not enforce this beyond the empty room.
-- **Kind.** The Boundary is a projection in the code and a creature in the design (see its document). The shared rules above assume a presence is neither.
+- **Sanctuary (not built).** The design gives each presence a sanctuary: projections never enter its room, and none spawn in its ring. The build enforces only the empty room.
+- **Kind (for the owner).** The Boundary is a projection in the code and a creature in the design (see its document). The shared rules above assume a presence is neither.
 - **Naming.** The design's roster names thirteen presences placed in the build (the Listener, the Boundary, the Trickster, the Echo, the Wanderer, the Gardener, the Elder, the Cartographer, the Child, the Witness, the Boatman, the Mender and the Star-reader). The rest are in [not-built/presences](../../not-built/presences/README.md).
 - **Consent.** Every delivery shows the exact part, takes it only on confirmation and keeps everything on a refusal. The Trickster and the Echo's defaults (their costs, weights and places) are proposed, pending owner ruling; see each document.

@@ -40,7 +40,7 @@ export default defineItem({
       e.intent.tags.add(BURNING);
       e.intent.color = pal('el.fire.hi');
     }, { id: 'kindle', priority: 20 }),
-    // Positive intentions only mend (BESTIARY polarity), so a positive shot neither ignites nor hurts.
+    // Positive intentions only mend (docs/design/built/intentions/POLARITY.md), so a positive shot neither ignites nor hurts.
     hook('intentHit', (e, api) => {
       if (!e.intent.tags.has(BURNING) || e.intent.polarity !== 'negative') return;
       if (e.kind === 'block') {

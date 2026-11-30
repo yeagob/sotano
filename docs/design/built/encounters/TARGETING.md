@@ -27,7 +27,6 @@ Every quarter of a second (4 Hz) a being picks the nearest valid target:
 A being's shot goes at the point it aims at, not at a target it has lost. A projectile hits the first hostile actor it touches on its way (see [Attacks](ATTACKS.md)).
 
 ## Open questions
-
 - **Allies.** A projection's attacks reach a converted ally. The design does not say whether the ally should be spared. Decide the rule.
 - **Creatures in the way.** A projection's shot does not hurt a creature, since creatures are neutral. Check that the rule holds for bosses' cubes too.
 - **The room bias.** The twenty-block penalty for another room is a tuned number. Should a boss that has the player in view ignore it?

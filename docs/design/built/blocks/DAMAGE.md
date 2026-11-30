@@ -14,6 +14,6 @@ Part of [blocks](README.md).
 
 ## The rule behind it
 
-Damage to blocks and damage to projections are separate numbers everywhere: an intention carries damage for projections and mining for blocks, and nothing multiplies one by the other ([DESIGN.md, section 4](README.md) and the architecture of actors). A positive intention is the one way the player repairs the world, and it can only repair what has already been hurt.
+Damage to blocks and damage to projections are separate numbers everywhere: an intention carries damage for projections and mining for blocks, and nothing multiplies one by the other (see [ACTORS](../../../architecture/ACTORS.md)). A positive intention is the one way the player repairs the world, and it can only repair what has already been hurt.
 
 Code: `src/core/damage.ts` (the damage a block takes after armour, lines 9-16), `src/game/game.ts` (the damage to a block, lines 1376-1390; the repair, lines 1592-1602; the intention's rule on a block, lines 1473-1490).

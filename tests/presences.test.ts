@@ -161,7 +161,7 @@ describe('presences: they have a body the player cannot walk through', () => {
   });
 });
 
-describe('presences: silence (BESTIARY §8.1)', () => {
+describe('presences: silence (docs/design/built/presences/README.md)', () => {
   it('a negative intention within two blocks silences them; a positive one lifts silence within eight', () => {
     expect(presenceReaction('negative', 1.5)).toBe('silence');
     expect(presenceReaction('negative', 2.5)).toBe(null);

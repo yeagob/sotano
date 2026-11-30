@@ -15,7 +15,7 @@ A station is a fixed object in a room that **transforms what the player brings t
 
 ## Rules of the proposals
 
-1. **Everything is a cube.** A carryable is a small cube with its own texture, picked up by walking over it, kicked, thrown and placed like stone. There are no menus and no inventory grid ([DESIGN](../README.md) describes the one-block hand).
+1. **Everything is a cube.** A carryable is a small cube with its own texture, picked up by walking over it, kicked, thrown and placed like stone. There are no menus and no inventory grid ([first draft](../README.md) describes the one-block hand).
 2. **Stations are verbs.** The player feeds a station by throwing, kicking or placing a cube into its mouth. The station answers in the world: a cube pops out, a flame grows, a door moves. Its state shows on the block itself (glow, smoke, a filled slot), readable with no text.
 3. **The use key is chosen by the controls.** Where a document says "use", the key is not fixed here. F is the polarity key ([KEYBOARD](../../../architecture/input/KEYBOARD.md)), so no station may use it.
 4. **Every prop answers an intention.** Even decoration breaks into shards or reacts. A prop that never reacts is a fixed point with a stated reason (an altar, a bell). Meaning test: [ART-GUIDE §12](../../../art/ART-GUIDE.md).

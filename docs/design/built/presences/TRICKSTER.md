@@ -43,8 +43,7 @@ Both are drawn from the run's `drops` stream when the trade is accepted, from `t
 - **The weights** 4 to 1 for practice over health practice.
 
 ## Open questions
-
-- **Costs.** The design asks for the price of each quality. Only quality three is built, as one heart part for one practice.
-- **Bombs for keys.** Not built; needs the owner's costs.
+- **Costs (not built).** The design asks for the price of each quality. Only quality three is built, as one heart part for one practice. The prices of the other qualities await the owner's costs.
+- **Bombs for keys (not built).** Needs the owner's costs.
 - **Lines.** The English and Spanish lines await owner approval.
 - **Look.** It uses the Listener's body until it has its own art (the art agent's follow-up).

@@ -50,9 +50,9 @@ The owner's text does not state these; the review's mediator added them, and the
 
 ## Open questions
 
-- **Bosses.** A good intention can convert any boss through the same bar, which ends its fight. The design gives conversion to the Threshold Guardian only. See [Fight flow](../bosses/FIGHT-FLOW.md#7-defeat).
+- **Bosses.** Any boss can be converted through the same bar, and converting it counts as beating it (see [Fight flow](../bosses/FIGHT-FLOW.md#7-defeat)). Whether a converted boss should stay an ally, or end as a release, is the owner's call.
 - **Bar decay.** A projection's bar does not drift back to the middle over time (Not Yet mends only its harm side, as before). The design has no rule yet; decide whether it should.
 - **Heavy projections.** With one scale for both endings, a heavy projection needs as many good hits as bad ones: Backlog (120) takes 35 hits of 3.5 either way, where five good hits turned it before. A Red tier (×2.5 health) multiplies both. The owner's playtest decides whether the hit's damage is the right step.
-- **Hint.** The design asks for a hint after three good intentions in a row on the same undamaged block, saying that good intentions only heal and that the player should switch to bad ones. The build shows it (`src/game/polarity-hint.ts`); on a phone it repeats, as [intentions](../intentions/POLARITY.md) describes. Check the wording against the toast set.
+- **Hint wording.** The hint appears after three good intentions in a row on the same undamaged block (`src/game/polarity-hint.ts`). The wording is checked against the toast set; on a phone it repeats, as [intentions](../intentions/POLARITY.md) describes.
 - **The bad colour.** The bad intention keeps its round shape with a darker core and a cold rim. The exact colour is the owner's ruling and is awaiting it.
-- **Gifts at full health.** A converted projection at full health is meant to give a gift. The gift is not built.
+- **Gifts at full health.** A converted projection at full health is meant to give a gift. The gift is not built (see [not-built presences](../../not-built/presences/GIFTS.md)).

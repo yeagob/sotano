@@ -1,5 +1,5 @@
 // Enemies are projections: patterns that block intention, given a body of cubes
-// (docs/design/STORY.md §4). Like items, they are data plus code: a definition with stats,
+// (docs/design/built/projections/README.md). Like items, they are data plus code: a definition with stats,
 // a cube model and a behaviour built by a factory (see behaviours.ts). One file per enemy
 // in src/content/enemies/.
 

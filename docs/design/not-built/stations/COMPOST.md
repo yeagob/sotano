@@ -4,7 +4,7 @@ Status: idea. Index: [stations](README.md).
 
 A compost heap turns what defeated the player into ground for something new: husks, ash and dirt become rich soil that makes planters grow faster. Growing from what defeated you.
 
-**Name conflict:** the Compost in [BESTIARY §8.8](../encounters/COMPOST.md) is a farming room that yields parts, a different mechanic. This station uses the same word. The owner must rename one of them before either is built; see [OPEN-QUESTIONS](OPEN-QUESTIONS.md).
+**Name conflict:** the Compost in [first bestiary draft §8.8](../encounters/COMPOST.md) is a farming room that yields parts, a different mechanic. This station uses the same word. The owner must rename one of them before either is built; see [OPEN-QUESTIONS](OPEN-QUESTIONS.md).
 
 ## Design
 

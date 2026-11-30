@@ -6,11 +6,11 @@ Status: idea (the owner's pending task of 28 October 2026; the owner has not dec
 
 ## The idea
 
-Items and parts need a purpose, and many have none yet. A shop, where what you carry can be traded for other things, would give them one. The question is in the design text as the eighth open question of the design section ([DESIGN, section 13](../player/SHOP.md)).
+Items and parts need a purpose, and many have none yet. A shop, where what you carry can be traded for other things, would give them one. The question is in the design text as the eighth open question of the design section ([first draft, section 13](../player/SHOP.md)).
 
 ## Why it is open
 
-- The design says "no coins, no shop" (DESIGN, section 4): the consumables are bombs and keys, as in Isaac, and there is no currency.
+- The design says "no coins, no shop" (first draft, section 4): the consumables are bombs and keys, as in Isaac, and there is no currency.
 - The owner's pending task asks for a way for parts and practices to have a purpose. A shop is one answer, and the design text leaves it open.
 - A part is built as a collectible that takes a hand slot and has no effect (see [PARTS-PURPOSE](PARTS-PURPOSE.md)). Without a use, it is only weight in the hand.
 

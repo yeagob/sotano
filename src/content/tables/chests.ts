@@ -1,4 +1,4 @@
-// Chests (docs/design/CHESTS.md): how many keys one costs (decided at carve time, so a seed
+// Chests (docs/design/built/chests/CHESTS.md): how many keys one costs (decided at carve time, so a seed
 // always gives the same locks) and what a free-standing one holds (rolled when opened).
 
 import { table } from '../../core/tables';

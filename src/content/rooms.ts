@@ -23,7 +23,7 @@
 //   =  a dry pit, 2 deep (too deep to climb out of without a block)
 //  ' ' (space) not room: the rock stays (irregular halls in templates bigger than one cell)
 //
-// Height (docs/design/LEVELS.md, the sotano-levels skill): `height` raises the interior up to
+// Height (docs/design/built/levels/rooms/HEIGHT-AND-CEILINGS.md, the sotano-levels skill): `height` raises the interior up to
 // MAX_ROOM_H, `ceiling` shapes the extra height into a vault or a dome, and `layers` add grids of
 // blocks above the floor (bridges, balconies, galleries). A room never reaches the floor above or
 // below: the validator caps height and depth so rock always remains between bands.
@@ -57,7 +57,7 @@ export interface RoomTemplate {
   mirror?: boolean;
   rows: string[];
   /** The floors it may appear on, [first, last] (default: every floor). Hazards stay off the
-   *  tutorial floor (0); lava begins on the third circle (docs/design/LEVELS.md). */
+   *  tutorial floor (0); lava begins on the third circle (docs/design/built/levels/floors/README.md). */
   floors?: [number, number];
   /** Interior height in blocks, ROOM_H (default) to MAX_ROOM_H. */
   height?: number;
@@ -319,7 +319,7 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
       'C...........C',
     ],
   },
-  // ── element rooms: water, fire and lava as the protagonists (docs/design/LEVELS.md §4) ──
+  // ── element rooms: water, fire and lava as the protagonists (docs/design/built/levels/rooms/ELEMENT-ROOMS.md) ──
   {
     // a flooded hall under a barrel vault: deep water on both sides of a causeway, a gallery on
     // each side over the water, reached by brick steps in the corners
@@ -1559,7 +1559,7 @@ export function validateTemplate(t: RoomTemplate): string[] {
 }
 
 /**
- * The rules for height and elements (docs/design/LEVELS.md): rooms stay inside their band, layers
+ * The rules for height and elements (docs/design/built/levels/rooms/HEIGHT-AND-CEILINGS.md, docs/design/built/levels/rooms/ELEMENT-ROOMS.md): rooms stay inside their band, layers
  * never block a doorway, the spawn column, the pedestal or the shaft, and nothing reacts on load
  * (water next to lava, a flame next to something that burns).
  */
