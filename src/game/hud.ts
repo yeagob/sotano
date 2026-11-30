@@ -1375,7 +1375,7 @@ export class Hud {
       ids.push(...handTollIds(p.hand));
       for (let i = 0; i < p.keys; i++) ids.push(`key:${i}`);
       for (let i = 0; i < p.bombs; i++) ids.push(`bomb:${i}`);
-      ids.push(...heartTollIds(p.hp, p.layers, Math.floor(g.stats.get('maxHearts'))));
+      ids.push(...heartTollIds(p.hp, p.layers));
     }
     return [...ids, 'pay', 'close'];
   }
@@ -1406,7 +1406,7 @@ export class Hud {
       `<button type="button" class="tile${this.tollPicked.has(id) ? ' on' : ''}${id === cur ? ' cur' : ''}" data-id="${id}"><img src="${icon}" alt=""><span class="lbl">${esc(label)}</span></button>`;
     const section = (key: MessageKey, body: string) => (body ? `<h3>${th(key)}</h3>${body}` : '');
     // each heart is its own tile: base hearts with the health they hold, bonus hearts by their type
-    const hearts = heartTollIds(p.hp, p.layers, Math.floor(g.stats.get('maxHearts'))).map(id => {
+    const hearts = heartTollIds(p.hp, p.layers).map(id => {
       const [kind, at] = id.split(':'), i = Number(at);
       if (kind === 'heart') return tile(id, hudIconUrl(HUD_ICONS.heart), tollHeartLabel(t('toll.heart'), heartQuarters(p.hp, i)));
       const layer = p.layers[i];
@@ -1439,20 +1439,17 @@ export class Hud {
     }
   }
 
-  /** What the picks would cost, in words: the bonus hearts by type, the base hearts, and the health and capacity left. */
+  /** What the picks would cost, in words: the bonus hearts by type, the base hearts, and the health left. */
   private tollCost(g: Game): string {
-    const p = g.player, maxHearts = Math.floor(g.stats.get('maxHearts'));
+    const p = g.player;
     const { base, bonus } = splitHeartPicks(this.tollPicked);
     if (!base.length && !bonus.length) return th('toll.costNone');
-    const plan = heartTollPlan(p.hp, maxHearts, p.layers, base, bonus);
+    const plan = heartTollPlan(p.hp, p.layers, base, bonus);
     if (!plan) return th('toll.cannot');
     const lines: string[] = [];
     if (bonus.length) lines.push(th('toll.costBonus', { list: bonus.map(j => t(`toll.layer.${p.layers[j].kind}`)).join(', ') }));
     if (base.length) lines.push(th('toll.costBase', { n: base.length }));
-    lines.push(th('toll.costNow', {
-      hpFrom: fmtNum(p.hp / HEART, 2), hpTo: fmtNum(plan.hp / HEART, 2),
-      capFrom: fmtNum(maxHearts, 0), capTo: fmtNum(plan.maxHearts, 0),
-    }));
+    lines.push(th('toll.costNow', { hpFrom: fmtNum(p.hp / HEART, 2), hpTo: fmtNum(plan.hp / HEART, 2) }));
     return lines.join('<br>');
   }
 
