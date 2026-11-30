@@ -6,6 +6,8 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.2-alpha · 2026-11-30
+
 ### Added
 - A new building room on floors 3 and 4, the windbreak: brick walls and a chasm, every pair of doors needs a build (#451).
 - The staircase to the surface opens in every later run once the Shadow is overcome; it climbs from the roots to the surface (#450).
