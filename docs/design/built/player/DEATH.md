@@ -15,6 +15,6 @@ Part of [the player](README.md).
 
 ## The rule behind it
 
-The design text says R starts a new run behind a short fade, so that the player never sees the world assemble ([first draft, section "Surface, sky and new runs"](../levels/README.md)). That the death ends the run, with no respawn, is what the code does; the design does not state a respawn rule, so the owner has not decided one.
+R starts a new run behind a short fade to black (about 0.45 seconds), so that the player never sees the world assemble (`src/game/game.ts`, `RESTART_FADE`). That the death ends the run, with no respawn, is what the code does; the design does not state a respawn rule, so the owner has not decided one.
 
 Code: `src/game/game.ts` (the death, lines 835-841; the restart input, lines 2493-2499; the fade, lines 2632-2640; the restart fade and hold, lines 119-121), `src/game/hud.ts` (the death screen, lines 523-538).

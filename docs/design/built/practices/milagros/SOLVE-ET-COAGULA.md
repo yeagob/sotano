@@ -43,5 +43,5 @@ In both a conversion stops at 256 cells nearest the touched one. Another intenti
 
 ## Open questions
 
-- A negative intention that enters water turns the water at its own cell into lava and is put out by it in the same frame. The design text says it keeps flying and that lava puts it out; both are kept, so the item's negative case always ends the intention. Whether the touched cell should be spared (so the intention survives and only the pool beyond it turns) is the owner's to decide.
+- A negative intention that enters water turns the water at its own cell into lava, and the lava puts the intention out in the same frame, so the negative case always ends the intention. Whether the touched cell should be spared (so the intention survives and only the pool beyond it turns) is the owner's to decide.
 - Whether the Spanish name of the practice stays in Latin (as written) or takes a Spanish form is the owner's.

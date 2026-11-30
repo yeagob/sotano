@@ -32,4 +32,4 @@ Code: `src/entities/actors.ts` (the heart and the quarter, lines 16-24), `src/ga
 
 ## Open questions
 
-None recorded. The drawing in quarters is the built one; half hearts are not planned.
+None recorded. The hearts are drawn in quarters, as built.
