@@ -55,6 +55,13 @@ export const SUN_FACE = {
 } as const;
 
 /**
+ * The core's and the body's largest angular radius as the eye sees them (radians). From the solar approach they are the
+ * fractions above of the limb; at the last checkpoint the limb lies beyond the view, so the layers stop growing here and
+ * the view keeps its white centre, its yellow ring and the flame round them.
+ */
+export const SUN_FACE_ANGLE = { core: 0.2, body: 0.42 } as const;
+
+/**
  * The flame tongues: two crowns of licks that rise from behind the limb, the ember's long and wide behind, the flame's
  * shorter on top, offset by half a step. Each tongue stretches and thins on its own slow breath; the crowns turn slowly.
  */
@@ -116,6 +123,7 @@ export class SunView implements SkyViewApi {
   /** The crowns of tongues, which turn slowly inside the face. */
   private readonly crown = new THREE.Group();
   private readonly core: THREE.Mesh;
+  private readonly faceBody: THREE.Mesh;
   private readonly blooms: THREE.Mesh[] = [];
   private readonly emberMat: THREE.MeshBasicMaterial;
   private readonly flameMat: THREE.MeshBasicMaterial;
@@ -168,6 +176,7 @@ export class SunView implements SkyViewApi {
     this.faceMats.push(bodyMat, coreMat);
     const body = new THREE.Mesh(this.faceGeo, bodyMat);
     body.scale.setScalar(SUN_FACE.body);
+    this.faceBody = body;
     this.core = new THREE.Mesh(this.faceGeo, coreMat);
     this.core.scale.setScalar(SUN_FACE.core);
     this.face.add(...this.blooms, this.crown, body, this.core);
@@ -219,14 +228,21 @@ export class SunView implements SkyViewApi {
       g.mesh.scale.set(g.width * (1 - SUN_TONGUES.stretch * s / 3), g.length * (1 + SUN_TONGUES.stretch * s), 1);
     }
     this.crown.rotation.z = tau * t / SUN_PERIODS.turn;
-    this.core.scale.setScalar(SUN_FACE.core * (1 + BREATH.core * Math.sin(tau * t / SUN_PERIODS.core)));
+    const core = SUN_FACE.core * (1 + BREATH.core * Math.sin(tau * t / SUN_PERIODS.core));
 
     // the face matches the disc as the eye sees it: a sphere of radius r seen from d shows a limb of r·d/√(d²−r²) on
     // the plane through its centre. Inside the Sun (the entrance) there is no face to see.
     this.face.visible = d > v.r * 1.02;
     if (this.face.visible) {
-      this.face.scale.setScalar(Math.min(4, d / Math.sqrt(d * d - v.r * v.r)) * v.r);
+      const limb = Math.min(4, d / Math.sqrt(d * d - v.r * v.r)) * v.r;
+      this.face.scale.setScalar(limb);
       this.face.lookAt(eye.x, eye.y, eye.z);
+      // up close the limb is beyond the view, so the core and the body keep their angles (SUN_FACE_ANGLE) and the
+      // flame shows round them, instead of the whole view filling with white
+      this.core.scale.setScalar(Math.min(core, Math.tan(SUN_FACE_ANGLE.core) * d / limb));
+      this.faceBody.scale.setScalar(Math.min(SUN_FACE.body, Math.tan(SUN_FACE_ANGLE.body) * d / limb));
+    } else {
+      this.core.scale.setScalar(core);
     }
   }
 

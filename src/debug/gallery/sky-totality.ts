@@ -81,12 +81,8 @@ export function skyTotalityGallery(g: GalleryKit) {
   const eye = { x: last.x, y: last.y + 2, z: last.z };
   g.fig(r, frame('totality', eye, { x: sun.x, y: sun.y + 2.5, z: sun.z }, root => {
     solids(plan, root);
-    // the Sun's volume, as the sphere the last jump enters (the disc of the view is camera-relative, sun.ts)
-    const volume = new THREE.Mesh(
-      new THREE.SphereGeometry(sun.r, 32, 24),
-      new THREE.MeshBasicMaterial({ color: palCss('sky.strata.corona'), fog: false }),
-    );
-    volume.position.set(sun.x, sun.y, sun.z);
-    root.add(volume);
-  }), 'the last checkpoint: the last jump enters the Sun\'s volume beyond it (Unity pending)');
+    // the game's own Sun from the checkpoint (sun.ts): its face, tongues and halo, as the last jump sees them
+    const view = new SunView(root, sun);
+    view.update(eye, 0);
+  }), 'the last checkpoint: the Sun from the last jump, its face and flame filling the view (Unity pending)');
 }
