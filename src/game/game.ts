@@ -3858,7 +3858,8 @@ export class Game {
     if (!tags) return;
     // a boss's shed rubble just lands: its mark goes, and nothing (no item) hears about it
     if (tags.size === 1 && tags.has('shed')) { this.debris.tags[i] = null; return; }
-    const ev = this.bus.emit('debrisImpact', { cube: i, x, y, z, material: this.debris.material[i], speed, tags, keepTags: false });
+    const ev = this.bus.emit('debrisImpact', { cube: i, x, y, z, material: this.debris.material[i], speed, tags, keepTags: false, destroy: false });
+    if (ev.destroy) { this.debris.remove(i); return; }
     if (!ev.keepTags) this.debris.tags[i] = null;
   }
 
