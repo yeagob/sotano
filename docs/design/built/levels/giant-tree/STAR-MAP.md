@@ -21,7 +21,7 @@ The pause card's controls list shows the map row once the star map has been open
 - **Rooms are stars, doors are the lines between them.** A room you have been in is a bright four-point star; a room whose door you have seen is a small dim star; the lines are the doors you have seen, dotted.
 - **You** are the star in gold, with a gold bar under it.
 - **Special rooms** keep the minimap's marks: the start's house, the treasure room's hollow diamond, the vault's ▭ in brass, the boss's ▣.
-- **The Cartographer's mark.** When the Cartographer marks the vault or the boss, that room gets four brass corners on the map, on its floor, even before you have seen a door to it.
+- **The Cartographer's secret.** Once its secret room is revealed, that room gets four brass corners on the map, on its floor, even before you have seen a door to it. The charted floor shows all its rooms ([CARTOGRAPHER](../../presences/CARTOGRAPHER.md)).
 - **The Star-reader's room.** When you take the Star-reader's light, its room gets a ring of eight points on its floor's map.
 
 ## The crown from above

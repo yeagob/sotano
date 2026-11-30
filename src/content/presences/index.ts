@@ -2,8 +2,8 @@ import type { EnemyDef } from '../../enemies/types';
 import type { Rng, RunRandom } from '../../core/rng';
 import type { MessageKey } from '../../i18n';
 import type { Carried } from '../../entities/player';
-import { LAST_FLOOR, level, oreOf } from '../levels';
-import { GARDEN_MATERIALS, MAT } from '../materials';
+import { LAST_FLOOR, level } from '../levels';
+import { GARDEN_MATERIALS } from '../materials';
 import type { PartKind } from '../parts';
 import { isFlask } from '../potions';
 import echo from './echo';
@@ -31,7 +31,7 @@ export const PRESENCE_BY_ID: ReadonlyMap<string, EnemyDef> = new Map(PRESENCES.m
 export type PresenceKey = PartKind | 'any' | 'none' | 'block' | 'garden';
 
 export const PRESENCE_KEY: Record<PresenceId, PresenceKey> = {
-  gardener: 'garden', listener: 'heart', trickster: 'heart', echo: 'any', wanderer: 'none', elder: 'none', cartographer: 'none', child: 'none',
+  gardener: 'garden', listener: 'heart', trickster: 'heart', echo: 'any', wanderer: 'none', elder: 'none', cartographer: 'mind', child: 'none',
   witness: 'none', boatman: 'block', mender: 'any', 'star-reader': 'none',
 };
 
@@ -40,27 +40,10 @@ export function gardenerWants(given: readonly number[]): number[] {
   return GARDEN_MATERIALS.filter(m => !given.includes(m));
 }
 
-/** The ore the Cartographer charts with: the ore of the zone of the floor it waits on (levels.ts ZONES). One object per
- *  card (README D11): the ore of every zone crossed waits on multi-part cards. */
-export function cartographerOre(floor: number): number {
-  return MAT[oreOf(floor)];
-}
-
-/** The presences that take the ore of their zone, beside the answer on their card (the Cartographer charts both places
- *  for it; `findCartographerOre`). The Recipe Book reads this to say who takes ore (src/game/recipe-book.ts). */
-export const PRESENCE_TAKES_ORE: ReadonlySet<PresenceId> = new Set<PresenceId>(['cartographer']);
-
-/** The offer of the Cartographer's ore: the hand slot that holds its zone's ore, from the top down, or none. */
-export function findCartographerOre(floor: number, hand: readonly Carried[]): { index: number; carried: number } | undefined {
-  const ore = cartographerOre(floor);
-  for (let index = hand.length - 1; index >= 0; index--) if (hand[index] === ore) return { index, carried: ore };
-  return undefined;
-}
-
 /** The presences that ask a question on a choice card instead of an offer of a part: the card's options and its question. */
 export const PRESENCE_CHOICE: Partial<Record<PresenceId, { question: MessageKey; options: readonly MessageKey[] }>> = {
   elder: { question: 'presence.elder.question', options: ['path.body', 'path.mind', 'path.emotion', 'path.will'] },
-  cartographer: { question: 'presence.cartographer.question', options: ['presence.cartographer.opt.vault', 'presence.cartographer.opt.boss'] },
+  cartographer: { question: 'presence.cartographer.question', options: ['presence.cartographer.opt.map'] },
 };
 
 export function unlocksPresence(id: PresenceId, carried: Carried | undefined): boolean {

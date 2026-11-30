@@ -217,6 +217,8 @@ export class Hud {
   private mapYaw = 0;
   /** The player holds Prescience: the map shows every room and where the practices lie (issue #354). */
   private prescient = false;
+  /** The rooms the Cartographer charted (its mind part, CARTOGRAPHER.md): on the minimap they are known as if walked. */
+  private charted: ReadonlySet<number> = new Set();
   /** Where the arrow is (updateMap), and what the map was last drawn from: it redraws only when that changes. */
   private mapPlace: MapPlace | null = null;
   /** On the surface the map is a window that follows the player (minimap.ts followView); under the ground it is the grid. */
@@ -656,6 +658,13 @@ export class Hud {
     this.drawMap(floor, -1, this.mapState.visited);
   }
 
+  /** The rooms the Cartographer charted: the minimap shows them at once, and a new run starts with none. */
+  setCharted(charted: ReadonlySet<number>) {
+    this.charted = charted;
+    this.mapDrawn = '';
+    if (this.mapState) this.drawMap(this.mapState.floor, this.mapState.room, this.mapState.visited);
+  }
+
   setRoom(floor: FloorResult, room: number, visited: Set<number>, cleared: Set<number> = this.lastCleared) {
     this.lastCleared = cleared;
     this.mapState = { floor, room, visited };
@@ -700,7 +709,7 @@ export class Hud {
     this.secretShown = g.secretRevealed;
     const win = this.mapView ? `${Math.round(this.mapView.x)}:${Math.round(this.mapView.y)}` : '';
     const key = `${this.secretShown}:${g.depth}:${this.mapState.room}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}:` +
-      `${g.visited.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}:${this.prescient}`;
+      `${g.visited.size}:${this.charted.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}:${this.prescient}`;
     if (key === this.mapDrawn) return;
     this.mapDrawn = key;
     this.drawMap(floor, this.mapState.room, g.visited);
@@ -721,6 +730,7 @@ export class Hud {
     g.translate(padX - vx, padZ - vy);
     if (view) { g.save(); g.beginPath(); g.rect(vx, vy, gridW, gridH); g.clip(); }
     const known = knownRooms(floor, visited, this.prescient, id => Object.values(floor.plan.rooms[id % ROOM_ID_STRIDE].links).map(i => floor.rooms[i as number].id));
+    for (const r of floor.rooms) if (this.charted.has(r.id)) known.add(r.id);
     const holds = this.prescient ? practiceRooms(floor) : null;
     const marks: [string, number, number][] = [];
     for (const r of floor.rooms) {

@@ -46,6 +46,12 @@ export function capturesMouse(target: EventTarget | null): boolean {
 
 const BUTTON_ACTIONS =BINDINGS.filter(b => b.kind !== 'axis').map(b => b.action);
 
+/** Whether a suppressed action lifts this frame: its input is up, and no press of it is still waiting to be read (a fast click's
+ *  press is read by the next poll, after the click has already acted). */
+export function suppressionLifts(held: boolean, pressUnread: boolean): boolean {
+  return !held && !pressUnread;
+}
+
 export class Input {
   readonly keys = new Set<string>();
   readonly pressed = new Set<string>();
@@ -122,6 +128,10 @@ export class Input {
     document.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.el;
+      // a card that is open (modal) keeps the cursor free: a lock that arrives while it is open (a request still pending
+      // from play) is given back, so the mouse reaches its buttons and not the canvas (CARTOGRAPHER.md, #441 follow-up)
+      // (it gives the lock back as unlockFor does: still playing, only the cursor is free)
+      if (this.locked && this.modal) { this.giveBack(); return; }
       this.skipLookEvent = this.locked;
       if (!this.locked) {
         this.mouse.clear(); this.keys.clear();
@@ -200,6 +210,11 @@ export class Input {
 
   unlockFor() {
     if (!this.locked) return;
+    this.giveBack();
+  }
+
+  /** Releases the pointer lock as a card needs it, and keeps playing: only the cursor is free. */
+  private giveBack() {
     this.expectUnlock = true;
     this.engaged = true;
     document.exitPointerLock?.();
@@ -295,7 +310,8 @@ export class Input {
 
   poll(dt: number) {
     this.readPad(dt);
-    for (const a of [...this.suppressed]) if (!this.raw(a)) this.suppressed.delete(a);
+    // a suppression lifts once the action is up AND its last press has been read (a fast click's press waits for the poll)
+    for (const a of [...this.suppressed]) if (suppressionLifts(this.raw(a), this.rawHit(a))) this.suppressed.delete(a);
   }
 
   private readPad(dt: number) {

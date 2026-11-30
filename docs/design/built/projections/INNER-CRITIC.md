@@ -31,6 +31,7 @@ Good intentions fill its [bar](../encounters/POLARITY.md#the-bar-owner-2026-11-2
 ## Numbers
 
 - **Pickups on release:** heart 10%, key 8%, bomb 6%.
+- **Its mind part** is the Lectern's silk (*hilo de seda del Atril*): the silk the Cartographer asks for its secret room ([SECRET-ROOM](../levels/SECRET-ROOM.md), owner, 2026-11-30).
 - **Forms:** the second form is [Margin](MARGIN.md) (floors 3 to 6); the third is [Tribunal](TRIBUNAL.md) (floors 6 to 9).
 
 ## Status

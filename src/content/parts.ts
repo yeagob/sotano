@@ -35,7 +35,7 @@ export const PARTS: readonly PartDef[] = [
   part('doubt', 'essence', "Doubt's upright light", 'A light that stands up when nothing else does.'),
   part('critic', 'flesh', "The Lectern's ruled page", 'Lined, and marked in advance.'),
   part('critic', 'heart', "The Lectern's ink tick", 'A small mark that counts what was wrong.'),
-  part('critic', 'mind', "The Lectern's margin note", 'A note in the margin, about you.'),
+  part('critic', 'mind', "The Lectern's silk", 'A long silk thread, drawn out of the margin.'),
   part('critic', 'essence', "The Lectern's blank page", 'Nothing written yet. Nothing judged yet.'),
   part('panic', 'flesh', "Panic's cracked husk", 'The shell that broke and kept its shape.'),
   part('panic', 'heart', "Panic's captive ember", 'A warm spark held shut, not burning out.'),

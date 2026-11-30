@@ -139,7 +139,7 @@ import { MENDERS_THREAD, gainKeepsThread, menderDropsThread } from '../content/p
 import { DONE_CHOICE, StillWatch, TRUST_START, answerDone, doneGift } from '../content/presences/trust';
 import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMend } from '../content/presences/mended';
 import { IDLE_PRESENCES, IdleTimer, idleWindowOf } from '../content/presences/idle';
-import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, findCartographerOre, gardenerWants, answerDue, unlocksPresence, menderComesTo, type PresenceId } from '../content/presences';
+import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerWants, answerDue, unlocksPresence, menderComesTo, type PresenceId } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
 import { seenId } from './completion';
 import { downloadRootsBook } from './book-download';
@@ -595,9 +595,9 @@ export class Game {
   /** The Leaves (D14) were entered this run: their name is said once. */
   private leavesSeen = false;
   /** What the star map shows beyond what you walked (D15): the Cartographer's marks, the Star-reader's room and reading. */
-  private starMarks: { cartographer: Map<number, { room: number; want: 'vault' | 'boss'; also?: number }>; starReader: StarMarks['starReader']; read: boolean; secret?: StarMarks['secret'] } =
-    { cartographer: new Map(), starReader: null, read: false };
-  /** The pieces of the Cartographer's secret given this run (issue #414): a thread and a shell, each taken from the hand. */
+  private starMarks: { starReader: StarMarks['starReader']; read: boolean; secret?: StarMarks['secret']; charted: Set<number> } =
+    { starReader: null, read: false, charted: new Set() };
+  /** The pieces of the Cartographer's secret given this run (issue #414): a silk and a shell, each taken from the hand. */
   private secretGiven = new Set<SecretPiece>();
   /** Both pieces were given: the secret room shows on the map, its floor's minimap and star map. */
   secretRevealed = false;
@@ -892,7 +892,7 @@ export class Game {
     this.worm = this.newWorm(sandbox !== null);
     this.wormKnifeLaid = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
-    this.starMarks = { cartographer: new Map(), starReader: null, read: false }; this.starMapSeen = false;
+    this.starMarks = { starReader: null, read: false, charted: new Set() }; this.hud.setCharted(this.starMarks.charted); this.starMapSeen = false;
     this.secretGiven.clear(); this.secretRevealed = false; this.zone = ''; this.presenceReplies.clear();
     this.childBuilds.clear(); this.gardenGiven.clear(); this.builds = new BuildCount(); this.menderCame = false;
     this.idle.clear();
@@ -5255,11 +5255,18 @@ export class Game {
       if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('silent')) continue;
       // the Cartographer still asks for the pieces of its secret after a first exchange (issue #414)
       const piece = e.def === 'cartographer' ? this.secretPieceInHand(e) : null;
-      if (e.tags.has('met') && !piece) continue;
+      // with one piece of its secret given, the Cartographer asks for the other by name, whether it is carried or not
+      const askSecret = e.def === 'cartographer' && !piece && this.secretGiven.size === 1 && !this.secretRevealed && !!this.secretOf(e);
+      if (e.tags.has('met') && !piece && !askSecret) continue;
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
-      if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('ore-declined'); e.tags.delete('secret-declined'); continue; }
+      if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); e.tags.delete('secret-declined'); e.tags.delete('secret-asked'); continue; }
       if (e.tags.has('offer-declined')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
+      // the other piece of the Cartographer's secret, asked once per approach (issue #414)
+      if (askSecret) {
+        if (!e.tags.has('secret-asked')) { e.tags.add('secret-asked'); this.hud.presenceCard(talk.name, [this.secretGiven.has('silk') ? 'presence.cartographer.secret.shell' : 'presence.cartographer.secret.silk']); }
+        continue;
+      }
       // the Child, once the player agreed to build: it asks for its gift when the blocks are placed, and only tells how
       // many are left until then (one card per approach)
       if (id === 'child' && this.childBuilds.has(e.id)) {
@@ -5276,7 +5283,9 @@ export class Game {
         this.hud.presenceCard(talk.name, ['presence.child.more'], { n: CHILD_BUILD_BLOCKS - this.builds.since(mark) });
         return;
       }
-      // the Cartographer's secret (issue #414): with a thread or a shell in hand that it still lacks, it asks for it first;
+      // the Cartographer's secret (issue #414): with a silk or a shell in hand that it still lacks, it asks for it first
+      // (the silk, the Lectern's, is a mind part too: it goes to the secret first, and to the chart only when the secret is
+      // declined or the room is revealed);
       // both given, the secret room shows on the map. Keep takes nothing; it asks again after the player steps away
       if (id === 'cartographer' && piece && !e.tags.has('secret-declined')) {
         this.pendingPresenceOffer = { id, enemyId: e.id, index: piece.index, carried: piece.carried, secret: piece.piece };
@@ -5286,13 +5295,13 @@ export class Game {
         return;
       }
       if (e.tags.has('met')) continue;
-      // the Cartographer's chart: with the ore of its zone in hand, it asks for it first, and charts the whole floor with
-      // it; Keep takes nothing and opens the free choice card instead (CARTOGRAPHER.md, README D13)
-      if (id === 'cartographer' && !e.tags.has('ore-declined')) {
-        const ore = findCartographerOre(this.rooms.get(e.room)?.floor ?? 0, this.player.hand);
-        if (ore) {
-          this.pendingPresenceOffer = { id, enemyId: e.id, index: ore.index, carried: ore.carried };
-          this.hud.presenceOfferCard(talk.name, ore.carried, 'presence.offer.cartographer.ore', false, requestOf(id));
+      // the Cartographer's chart: with a mind part in hand, it asks for it first, and charts the whole floor with it; Keep
+      // takes nothing and opens the free choice card instead (CARTOGRAPHER.md)
+      if (id === 'cartographer' && !e.tags.has('mind-declined')) {
+        const mind = findPresenceOffer(id, this.player.hand);
+        if (mind?.carried !== undefined) {
+          this.pendingPresenceOffer = { id, enemyId: e.id, index: mind.index, carried: mind.carried };
+          this.hud.presenceOfferCard(talk.name, mind.carried, 'presence.offer.cartographer.mind', false, requestOf(id));
           this.input.modal = true;
           this.input.unlockFor();
           return;
@@ -5380,10 +5389,8 @@ export class Game {
     const e = this.enemies.list.find(enemy => enemy.id === pending.enemyId);
     const carried = pending.index < 0 ? undefined : this.player.hand[pending.index];
     // every object the card named must still be in its slot: nothing is taken unless the whole exchange still holds.
-    // The Cartographer's ore is not its key (it asks on a choice card): the offer holds while the same ore is in hand
     const rest = pending.rest ?? [];
-    const unlocks = pending.id === 'cartographer' ? carried !== undefined && carried === pending.carried
-      : unlocksPresence(pending.id, carried) && rest.every(r => unlocksPresence(pending.id, r.carried));
+    const unlocks = unlocksPresence(pending.id, carried) && rest.every(r => unlocksPresence(pending.id, r.carried));
     const outcome = offerOutcome(pending.id, accept, {
       present: !!e?.alive && e.tags.has('presence'), met: !!e?.tags.has('met'),
       sameCarried: carried === pending.carried && rest.every(r => this.player.hand[r.index] === r.carried),
@@ -5404,17 +5411,17 @@ export class Game {
       }
       // Keep with a piece of the Cartographer's secret: nothing is taken, and it asks again after the player steps away
       if (pending.id === 'cartographer' && pending.secret) { e.tags.add('secret-declined'); return; }
-      // Keep with the Cartographer's ore: its free choice card opens next, and the ore is not asked for again until the
-      // player steps away
-      if (pending.id === 'cartographer') { e.tags.add('ore-declined'); return; }
+      // Keep with the Cartographer's mind part: its free choice card opens next, and the part is not asked for again until
+      // the player steps away
+      if (pending.id === 'cartographer') { e.tags.add('mind-declined'); return; }
       e.tags.add('offer-declined');
       return;
     }
 
     // the Cartographer's secret: the piece is taken; with both, the secret room shows on the map
     if (pending.id === 'cartographer' && pending.secret) { this.acceptSecretPiece(e, pending.index, pending.secret); return; }
-    // the Cartographer's chart: the ore is taken, and both places are marked on one card
-    if (pending.id === 'cartographer') { this.acceptCartographerOre(e, pending.index); return; }
+    // the Cartographer's chart: the mind part is taken, and the whole floor is charted
+    if (pending.id === 'cartographer') { this.acceptCartographerMind(e, pending.index); return; }
     // the Gardener's agreement: a root and a tuft of moss, one card each; it plants once it holds both
     if (pending.id === 'gardener' && typeof carried === 'number') {
       const given = [...(this.gardenGiven.get(e.id) ?? []), carried];
@@ -5487,6 +5494,13 @@ export class Game {
       return;
     }
     const talk = PRESENCE_TALK[pending.id];
+    // the Cartographer's one answer: the map of its floor, for a part of the mind in hand (CARTOGRAPHER.md)
+    if (pending.id === 'cartographer') {
+      const mind = findPresenceOffer('cartographer', this.player.hand);
+      if (index !== 0 || mind?.carried === undefined) { this.hud.presenceCard(talk.name, ['presence.cartographer.map.need']); return; }
+      this.acceptCartographerMind(e, mind.index);
+      return;
+    }
     this.meet(e);
     if (pending.id === 'elder') {
       const path = ['body', 'mind', 'emotion', 'will'][index];
@@ -5494,14 +5508,6 @@ export class Game {
       this.keepCovenantPiece('elder');
       sfx3.reveal();
       this.hud.presenceCard(talk.name, ['presence.elder.reading', talk.lines[1]], { path: t(`path.${path}` as MessageKey) });
-    } else if (pending.id === 'cartographer') {
-      const want = index === 0 ? 'vault' : 'boss';
-      const dir = this.directionToNearest(e, want);
-      // the mark goes on the star map too (D15): the room itself, on its floor
-      const marked = this.nearestRoom(e, want);
-      if (marked) this.starMarks.cartographer.set(marked.floor, { room: marked.id, want });
-      const key = (dir === null ? 'presence.cartographer.mark.none' : `presence.cartographer.mark.${want}`) as MessageKey;
-      this.hud.presenceCard(talk.name, [key, talk.lines[1]], dir === null ? undefined : { dir: t(`dir.${dir}` as MessageKey) });
     }
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
   }
@@ -5541,28 +5547,21 @@ export class Game {
     this.hud.toast('covenant.light.crown');
   }
 
-  /** The Cartographer's chart (CARTOGRAPHER.md): the ore of its zone is taken, and the nearest vault and the nearest boss
-   *  of the floor are both marked in words. It keeps its place, as after a single mark. */
-  private acceptCartographerOre(e: Enemy, index: number) {
+  /** The Cartographer's chart (CARTOGRAPHER.md; owner, 2026-12-01): a mind part of any source is taken, and every room of
+   *  the floor it waits on is charted, on the minimap and the star map, as if walked. Its function is done on that floor,
+   *  so it leaves, as the presences do once their part is played. */
+  private acceptCartographerMind(e: Enemy, index: number) {
     const talk = PRESENCE_TALK.cartographer;
     this.player.removeAt(index);
     this.hands.placed();
     this.meet(e);
-    const vault = this.directionToNearest(e, 'vault'), boss = this.directionToNearest(e, 'boss');
-    // both places go on the star map too (D15): the vault, and the boss beside it
-    const vr = this.nearestRoom(e, 'vault'), br = this.nearestRoom(e, 'boss');
-    const first = vr ?? br;
-    if (first) this.starMarks.cartographer.set(first.floor, { room: first.id, want: vr ? 'vault' : 'boss', ...(vr && br ? { also: br.id } : {}) });
-    const lines: MessageKey[] = [
-      vault === null ? 'presence.cartographer.chart.novault' : 'presence.cartographer.chart.vault',
-      boss === null ? 'presence.cartographer.chart.noboss' : 'presence.cartographer.chart.boss',
-      'presence.cartographer.chart.done',
-    ];
+    const floor = this.floors.get(this.rooms.get(e.room)?.floor ?? -1);
+    if (floor) for (const r of floor.rooms) this.starMarks.charted.add(r.id);
+    this.hud.setCharted(this.starMarks.charted);
     sfx3.reveal();
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-    this.hud.presenceCard(talk.name, lines, {
-      vault: vault === null ? '' : t(`dir.${vault}` as MessageKey), boss: boss === null ? '' : t(`dir.${boss}` as MessageKey),
-    });
+    this.hud.presenceCard(talk.name, ['presence.cartographer.chart.whole', talk.lines[1]]);
+    this.releasePresence(e);
   }
 
   /** The secret room on the Cartographer's floor (issue #414), or null: on its floor only, never once revealed. */
@@ -5596,7 +5595,7 @@ export class Game {
     const secret = this.secretOf(e), from = this.rooms.get(e.room);
     if (this.secretGiven.size < 2 || !secret || !from) {
       e.tags.add('secret-declined');
-      this.hud.presenceCard(talk.name, [piece === 'thread' ? 'presence.cartographer.secret.shell' : 'presence.cartographer.secret.thread']);
+      this.hud.presenceCard(talk.name, [piece === 'silk' ? 'presence.cartographer.secret.shell' : 'presence.cartographer.secret.silk']);
       return;
     }
     this.secretRevealed = true;
@@ -5605,24 +5604,6 @@ export class Game {
     sfx3.reveal();
     const dir = directionOf(secret.gx - from.gx, secret.gz - from.gz);
     this.hud.presenceCard(talk.name, ['presence.cartographer.secret.revealed', 'presence.cartographer.secret.dig'], { dir: t(`dir.${dir}` as MessageKey) });
-  }
-
-  /** The direction of the nearest room of a type on the enemy's floor, read from the map's cells; null when none. */
-  private directionToNearest(e: Enemy, type: RoomInfo['type']): ReturnType<typeof directionOf> | null {
-    const from = this.rooms.get(e.room), best = this.nearestRoom(e, type);
-    return from && best ? directionOf(best.gx - from.gx, best.gz - from.gz) : null;
-  }
-
-  /** The nearest room of a type on the enemy's floor, by the map's cells; null when none. */
-  private nearestRoom(e: Enemy, type: RoomInfo['type']): RoomInfo | null {
-    const from = this.rooms.get(e.room);
-    if (!from) return null;
-    let best: RoomInfo | null = null;
-    for (const r of this.rooms.values()) {
-      if (r.floor !== from.floor || r.type !== type) continue;
-      if (!best || Math.hypot(r.gx - from.gx, r.gz - from.gz) < Math.hypot(best.gx - from.gx, best.gz - from.gz)) best = r;
-    }
-    return best;
   }
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
@@ -6339,11 +6320,12 @@ export class Game {
       if (n.x || n.y) this.hud.moveChoice(n.x || n.y);
       this.choiceGuard.tick(dt);
       const confirmedBy = inp.hitBy('confirm');
-      if (confirmedBy && confirmedBy !== 'touch' && this.choiceGuard.ready) this.resolvePresenceChoice(this.hud.choiceSelected);
+      // a mouse press on an answer is its click (the button's own act), never a confirm of the highlighted one
+      if (confirmedBy && confirmedBy !== 'touch' && !inp.pointerConfirm) this.resolvePresenceChoice(this.hud.choiceSelected);
       else if (inp.hit('back')) this.resolvePresenceChoice(-1);
     } else if (ctx === 'prompt' && this.hud.presenceOfferOpen) {
       const confirmedBy = inp.hitBy('confirm');
-      if (confirmedBy && confirmedBy !== 'touch') this.resolvePresenceOffer(true);
+      if (confirmedBy && confirmedBy !== 'touch' && !inp.pointerConfirm) this.resolvePresenceOffer(true);
       else if (inp.hit('back')) this.resolvePresenceOffer(false);
     } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
       this.hud.confirmBanner();

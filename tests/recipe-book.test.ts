@@ -7,7 +7,7 @@ import { FAMILIES, FLESH_TONICS, RECIPES, ECHO, FALLBACK } from '../src/content/
 import { POTION_IDS, POTIONS, type PotionId } from '../src/content/potions';
 import { PART_KINDS, PARTS } from '../src/content/parts';
 import { MATERIALS } from '../src/content/materials';
-import { PRESENCE_TAKES_ORE, PRESENCE_TALK, PRESENCES, unlocksPresence, type PresenceId } from '../src/content/presences';
+import { PRESENCE_TALK, PRESENCES, unlocksPresence, type PresenceId } from '../src/content/presences';
 import { ITEM_BY_ID } from '../src/content/items';
 import { mealOf } from '../src/game/kitchen';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome, potionName, type Way } from '../src/game/recipe-book';
@@ -69,7 +69,7 @@ describe('the Recipe Book covers what the data defines', () => {
   it('every presence that takes something from the hand has a page, and every page takes something', () => {
     const samples: Carried[] = [...PARTS, ...MATERIALS.map(m => m.id), { potion: 'plain-tonic' }];
     const takers = PRESENCES.map(p => p.id as PresenceId)
-      .filter(id => PRESENCE_TAKES_ORE.has(id) || samples.some(c => unlocksPresence(id, c)));
+      .filter(id => samples.some(c => unlocksPresence(id, c)));
     expect(book.offerings.map(o => o.presence).sort()).toEqual([...takers].sort());
     for (const o of book.offerings) expect(o.takes.length, o.presence).toBeGreaterThan(0);
     expect(takers.length).toBeGreaterThan(0);

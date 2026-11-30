@@ -12,20 +12,19 @@ import { forDevice } from '../input/labels';
 import type { Device } from '../input/bindings';
 import type { RoomType } from '../world/floorplan';
 
-/** What the Cartographer and the Star-reader marked, per floor: room ids (RoomInfo.id). */
+/** What the Star-reader marked, and the Cartographer's secret and chart (room ids, RoomInfo.id). */
 export interface StarMarks {
-  /** The room the Cartographer marked on each floor, with what was asked for; a chart for the zone's ore (presences
-   *  README D13g) marks the vault in `room` and the boss in `also`. */
-  cartographer: ReadonlyMap<number, { room: number; want: 'vault' | 'boss'; also?: number }>;
   /** The secret room once the Cartographer revealed it (issue #414): its floor and grid cell. It is no room of the plan. */
   secret?: { floor: number; gx: number; gz: number } | null;
+  /** The rooms the Cartographer charted (its mind part): every room of its floor is known, linked as if walked. */
+  charted?: ReadonlySet<number>;
   /** The Star-reader's room once met, on its floor. */
   starReader: { floor: number; room: number } | null;
   /** The Star-reader read the stars for you (its gift was taken). The crown's map shows that in its line of text. */
   read: boolean;
 }
 
-export const NO_MARKS: StarMarks = { cartographer: new Map(), starReader: null, read: false };
+export const NO_MARKS: StarMarks = { starReader: null, read: false, charted: new Set() };
 
 /** A room as the floor's star map draws it. */
 export interface MapStar {
@@ -69,25 +68,25 @@ export interface FloorInput {
  *  presences told you of. A room the Cartographer marked is drawn even if no door to it has been seen. */
 export function floorStarMap(floor: FloorInput, depth: number, visited: ReadonlySet<number>, current: number, marks: StarMarks): FloorStarMap {
   const known = new Set<number>(), lines: [number, number][] = [];
-  const mark = marks.cartographer.get(depth);
-  const cartoRooms = new Set<number>(mark ? [mark.room, ...(mark.also !== undefined ? [mark.also] : [])] : []);
+  const charted = marks.charted ?? new Set<number>();
+  const seen = (id: number) => visited.has(id) || charted.has(id);
   const reader = marks.starReader?.floor === depth ? marks.starReader.room : -1;
   floor.rooms.forEach((r, i) => {
-    if (!visited.has(r.id)) return;
+    if (!seen(r.id)) return;
     known.add(r.id);
     for (const n of Object.values(floor.plan.rooms[i]?.links ?? {})) {
       const o = floor.rooms[n as number];
       if (!o) continue;
       known.add(o.id);
-      if (!visited.has(o.id) || r.id < o.id) lines.push([r.id, o.id]);
+      if (!seen(o.id) || r.id < o.id) lines.push([r.id, o.id]);
     }
   });
   const stars: MapStar[] = [];
   for (const r of floor.rooms) {
-    const told = cartoRooms.has(r.id) || r.id === reader;
+    const told = r.id === reader;
     if (!known.has(r.id) && !told) continue;
     const state = r.id === current ? 'here' : visited.has(r.id) ? 'visited' : known.has(r.id) ? 'known' : 'told';
-    stars.push({ id: r.id, gx: r.gx, gz: r.gz, type: r.type, state, cartographer: cartoRooms.has(r.id), starReader: r.id === reader });
+    stars.push({ id: r.id, gx: r.gx, gz: r.gz, type: r.type, state, cartographer: false, starReader: r.id === reader });
   }
   // the secret room the Cartographer revealed: a told star with its mark, joined to nothing (it has no door)
   if (marks.secret?.floor === depth) stars.push({ id: -1, gx: marks.secret.gx, gz: marks.secret.gz, type: 'normal', state: 'told', cartographer: true, starReader: false });

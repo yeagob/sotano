@@ -310,9 +310,9 @@ describe('the Gardener: where it waits and what it asks (GARDENER.md)', () => {
 });
 
 describe('the choice card: the Elder and the Cartographer (ELDER.md, CARTOGRAPHER.md)', () => {
-  it('the Elder asks which of four paths still holds; the Cartographer asks for a vault or a boss', () => {
+  it('the Elder asks which of four paths still holds; the Cartographer asks for the map of its floor', () => {
     expect(PRESENCE_CHOICE.elder!.options).toEqual(['path.body', 'path.mind', 'path.emotion', 'path.will']);
-    expect(PRESENCE_CHOICE.cartographer!.options).toEqual(['presence.cartographer.opt.vault', 'presence.cartographer.opt.boss']);
+    expect(PRESENCE_CHOICE.cartographer!.options).toEqual(['presence.cartographer.opt.map']);
     for (const id of ['elder', 'cartographer'] as const) expect(PRESENCE_CHOICE[id]!.options.length).toBeLessThanOrEqual(4);
     expect(PRESENCE_CHOICE.listener).toBeUndefined();
   });

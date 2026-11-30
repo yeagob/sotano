@@ -2,33 +2,31 @@
 
 # The Cartographer
 
-Built. A dweller of knowing where you stand: it waits in one quiet room of one seeded floor per run, from floor 1 down. With the ore of its zone in hand, it asks for it and charts the whole floor. Otherwise it answers with a question: it asks which place to mark, the vault or the boss, and says in words where that place lies from where it stands. It stays where it is. Code: `src/content/presences/cartographer.ts` (its identity), `src/content/presences/index.ts` (the floor, the placement, its options, its lines and the direction word), `src/game/game.ts` (the choice and the nearest place). Its floor and its wording are **proposed, pending owner ruling** (see [the not-built part](../../not-built/presences/CARTOGRAPHER.md)).
+Built. A dweller of knowing where you stand: it waits in one quiet room of one seeded floor per run, from floor 1 down. Give it a part of the mind, of any source, and it charts the whole floor: every room is on the minimap and the star map, linked as the rooms you walked are. Its work is done on that floor, so it leaves. Until then it asks a question on a card: the map of the floor, or Not now. It also keeps the pieces of a secret room (one silk and one shell). Code: `src/content/presences/cartographer.ts` (its identity), `src/content/presences/index.ts` (the floor, the placement, its key `mind`, its one choice), `src/game/game.ts` (`acceptCartographerMind`, the choice, the secret pieces), `src/game/hud.ts` (`setCharted`, the minimap), `src/game/star-map.ts` (`floorStarMap`). The floor, the wording of its card and the leaving rule are proposed, pending owner ruling (see [the not-built part](../../not-built/presences/CARTOGRAPHER.md)).
 
 - **Pattern:** knowing where you stand.
 - **Health:** one point, which nothing removes (as every presence).
-- **Kind:** a dweller. It keeps its place for the floor and gives no reward.
+- **Kind:** a dweller. It keeps its place for the floor until it charts it.
 
 ## Where it is
 
 - **One floor per run, from floor 1.** `dwellerFloorOf(run, 'cartographer')` draws the floor from the run's root (`fork('presence', 'cartographer')`). Never the tutorial floor.
-- **The room.** A quiet normal room of that floor with no projections, not the start room, not a room that holds another presence. The Tree's crossroads are not built; the room stands in for them.
+- **The room.** A quiet normal room of that floor with no projections, not the start room, not a room that holds another presence.
 
 ## What the player meets
 
-- **The ore of its zone (owner ruling D13, the presences README D13g).** Within about two blocks, with the ore of the zone it waits in carried (iron on floors 1 and 2, copper on 3 and 4, tin on 5 and 6, quicksilver on 7 and 8, lead on 9; see [floors](../levels/floors/README.md#ores-by-zone)), its consent card asks first: *Give {item} to The Cartographer? With the ore of this zone it charts the whole floor: the vault and the boss.* Give takes that ore and marks both on one card (*The vault lies {vault}.*, *The boss lies {boss}.*, or *This floor keeps no vault.* / *This floor keeps no boss.*), then *The rock of this zone has drawn its own map. Read it as you go.* Keep takes nothing and opens the question below. An ore of another zone is not asked for.
-- **The question.** Within about two blocks, a choice card asks *What do you want marked on this floor?* with two answers: the vault and the boss.
-- **Mark.** The nearest room of the chosen type on the same floor is read from the map's cells, and the card says where it lies from here: *The vault lies north of here.* (east, south or west of here the same way), or *in this room* when they share a cell. The card's second line is the Cartographer's line: *Go on. The map is yours to read.*
-- **No such place.** A floor with no vault, or no boss, gets: *I have no mark for that on this floor.*
-- **Not now.** Nothing is marked. The Cartographer asks again only after the player steps away and returns.
+- **The mind part (owner, 2026-12-01).** Within about two blocks, with a part of kind mind carried (any source: `PARTS` of kind `mind`), its card asks *Give {item} to The Cartographer? With a part of the mind, it charts the whole floor.* Give takes that part and charts the floor: *The whole floor is charted. Its rooms are on your map now.* Then it leaves (the presence's function is done on this floor). It leaves even if its secret is unfinished (owner, 2026-12-01). The pieces already given stay given, but with the Cartographer gone the secret room cannot be finished on that floor. Keep takes nothing; the Cartographer then opens its question card.
+- **The question.** Its one choice card asks *Do you want the map of this floor?* with **The map of this floor** and **Not now**. The map takes a mind part from the hand; with none, the Cartographer says it needs one (*Bring me a part of the mind, and I will chart the whole floor.*). Not now takes nothing, and the card asks again only after the player steps away and returns.
+- **The secret (issue #414).** With a silk or a shell in hand that it still lacks, it asks for that piece first, and even after a first exchange. The silk is the Lectern's silk (a mind part, so the secret asks for it before the chart does); the shells are six parts whose description says shell: Avoidance's shell, Avoidance's open shell, Alarm's cracked shell, Panic's cracked husk, Dread's hard ring and Perfectionism's plate (owner rulings, 2026-11-30 and 2026-12-02). Both can be found on whichever floor it waits on: the Lectern and Panic walk every floor (the list, the floor rule and the replaced sources are in [SECRET-ROOM](../levels/SECRET-ROOM.md)). Each piece given is consumed. After the first, it names the other piece (*Bring me a shell* / *Bring me a silk thread*) and asks for it once per approach, whether that part is carried or not. With both, it says where the secret room lies, and the room shows on the map ([SECRET-ROOM](../levels/SECRET-ROOM.md)) with the brass corners of the Cartographer's mark.
 
-- **The secret (issue #414).** With a thread or a shell in hand that it still lacks, it asks for that piece first, before the ore and the question, and even after a first exchange. Each piece given is consumed. With both, it says where its floor's secret room lies and the room shows on the map ([SECRET-ROOM](../levels/SECRET-ROOM.md)). Its look, its place and its ore and mark dialogue are as before: the request is part of the same encounter.
+## The map
 
-The mark is also drawn on the star map: four brass corners round the marked room, on its floor, even before a door to it has been seen ([STAR-MAP](../levels/giant-tree/STAR-MAP.md)). A chart for the zone's ore draws both rooms, the vault and the boss.
+The charted rooms are known on the minimap and on the star map as if they had been walked: their cells and the links between them show, and a room not yet entered is drawn as unvisited. The chart is per run and resets with the run ([STAR-MAP](../levels/giant-tree/STAR-MAP.md)).
 
 ## Owed (not checked in a browser)
 
-- The choice card with a gamepad and with touch (see [ELDER.md](ELDER.md#owed-not-checked-in-a-browser)).
-- The direction read on a floor with a vault and a boss: only the direction function and the placement are unit-tested; the in-game mark was not played.
+- The gamepad and touch paths of the mind card and the choice card.
+- The leaving of the Cartographer on the chart: its particles and sound are owed (owner: a separate pass with Opus 5.5 for every presence that leaves).
 
 ## Look
 

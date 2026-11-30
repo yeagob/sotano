@@ -1,5 +1,5 @@
 // The presences' materials (docs/design/not-built/presences/README.md D13, owner ruling 2026-11-19): a living root and a
-// tuft of cave moss for the Gardener, and the ore of each zone for the Cartographer's chart.
+// tuft of cave moss for the Gardener, and the Cartographer's mind part (CARTOGRAPHER.md).
 
 import { describe, expect, it } from 'vitest';
 import { GARDEN_MATERIALS, MAT, MATERIALS, ORES, mat } from '../src/content/materials';
@@ -8,7 +8,7 @@ import { MATERIAL_TILES, tileFor } from '../src/content/tiles';
 import { RECIPES } from '../src/content/recipes';
 import { LISTENER_GIFT_TABLE } from '../src/content/tables/heart-gifts';
 import {
-  cartographerOre, findCartographerOre, findPresenceOffer, gardenerWants, unlocksPresence, PRESENCE_KEY,
+  findPresenceOffer, gardenerWants, unlocksPresence, PRESENCE_KEY,
 } from '../src/content/presences';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
@@ -106,23 +106,26 @@ describe('the Gardener asks for a root and a tuft of moss (GARDENER.md)', () => 
   });
 });
 
-describe('the Cartographer charts the floor with the ore of its zone (CARTOGRAPHER.md)', () => {
-  it('asks for the ore of the zone it waits in, and no other', () => {
-    for (let k = 1; k <= LAST_FLOOR; k++) {
-      const ore = cartographerOre(k);
-      expect(ore).toBe(MAT[oreOf(k)]);
-      expect(findCartographerOre(k, [MAT.stone, ore, PARTS[0]])).toEqual({ index: 1, carried: ore });
-      for (const other of ORES) if (other !== ore) expect(findCartographerOre(k, [other])).toBeUndefined();
-    }
-    expect(findCartographerOre(1, [])).toBeUndefined();
+describe('the Cartographer charts the whole floor with a part of the mind (CARTOGRAPHER.md)', () => {
+  it('asks for a part of kind mind, of any source, and for nothing else', () => {
+    expect(PRESENCE_KEY.cartographer).toBe('mind');
+    const mind = PARTS.find(p => p.kind === 'mind')!;
+    const flesh = PARTS.find(p => p.kind === 'flesh')!;
+    expect(findPresenceOffer('cartographer', [MAT.stone, flesh, mind])).toEqual({ index: 2, carried: mind });
+    for (const p of PARTS) expect(unlocksPresence('cartographer', p), p.id).toBe(p.kind === 'mind');
+    expect(unlocksPresence('cartographer', MAT.stone)).toBe(false);
+    expect(findPresenceOffer('cartographer', [MAT.stone])).toBeUndefined();
   });
 
-  it('its chart lines exist in both languages, with the places they name', () => {
+  it('every source has a mind part, so any monster can give it', () => {
+    const sources = new Set(PARTS.map(p => p.source));
+    for (const source of sources) expect(PARTS.some(p => p.source === source && p.kind === 'mind'), source).toBe(true);
+  });
+
+  it('its chart line exists in both languages', () => {
     for (const cat of [EN, ES]) {
-      expect(cat.messages['presence.offer.cartographer.ore']).toContain('{item}');
-      expect(cat.messages['presence.cartographer.chart.vault']).toContain('{vault}');
-      expect(cat.messages['presence.cartographer.chart.boss']).toContain('{boss}');
-      for (const k of ['novault', 'noboss', 'done'] as const) expect(cat.messages[`presence.cartographer.chart.${k}`]).toBeTruthy();
+      expect(cat.messages['presence.offer.cartographer.mind']).toContain('{item}');
+      expect(cat.messages['presence.cartographer.chart.whole']).toBeTruthy();
     }
   });
 });
