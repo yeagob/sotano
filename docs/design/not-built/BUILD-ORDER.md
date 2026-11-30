@@ -2,6 +2,8 @@ Up: [Not built](README.md) · [the design document](../README.md)
 
 # Build order, systems and status snapshot
 
+*Removed by the owner, 2026-12-02: the Witness, the Boatman and the Star-reader. Where this document names them, the text is history.*
+
 Status: proposal. This document holds three things from the bestiary: the systems the design needs, the order in which the owner's plan builds them, and a snapshot of what the game held against that plan on 2026-10-28. The snapshot is history: each document's own status line is the current truth.
 
 The systems table describes how the design maps onto the build; the design itself is in the documents it names. Each key system goes through the three-party review ([`sotano-docs` §4](../../../.claude/skills/sotano-docs/SKILL.md)) before it is built.

@@ -51,6 +51,8 @@ export interface EnemyHost {
   actors(): Iterable<Actor>;
   actor(id: number): Actor | undefined;
   room(id: number): RoomArea;
+  /** The loop of a room, in world cells in order (EnemyCtx.circuit), or undefined for a room without one. */
+  circuit?(room: number): readonly (readonly [number, number])[] | undefined;
   pickupsIn(room: number): { kind: PickupKind; x: number; y: number; z: number; take(): void }[];
   /** Elements version (flow fields rebuild when a hazard appears or goes). */
   elemVersion(): number;
@@ -434,6 +436,7 @@ export class Enemies {
       },
       dist: (e, t) => Math.hypot(t.x - e.body.x, t.z - e.body.z),
       toward: (e, t) => this.toward(e, t),
+      circuit: e => host.circuit?.(e.room) ?? null,
       shootAt: (e, x, y, z) => this.shoot(e, x, y, z),
       burst: (e, r) => host.burst(e, r),
       kill: e => this.kill(e),
@@ -1024,9 +1027,11 @@ export class Enemies {
     else if (e.face !== undefined) v.group.rotation.y = e.face;
     // materialise: grow from nothing with a wobble
     const birth = e.spawning > 0 ? Math.max(0.05, 1 - e.spawning / SPAWN_TIME) : 1;
-    const pulse = 1 + e.pulse * 0.35;
+    // the wind-up swells the body, unless its definition says it telegraphs by light alone (`swells: false`)
+    const swell = e.spec.swells === false ? 0 : e.pulse;
+    const pulse = 1 + swell * 0.35;
     const s = e.scale * birth;
-    v.group.scale.set(s * pulse, s * (1 + e.pulse * 0.2), s * pulse);
+    v.group.scale.set(s * pulse, s * (1 + swell * 0.2), s * pulse);
     // walk cycle on named limbs
     const walk = Math.sin(this.time * 9 + e.id) * Math.min(1, Math.hypot(b.vx, b.vz) / 2) * 0.5;
     for (const l of v.parts.get('legL') ?? []) l.rotation.x = walk;

@@ -548,6 +548,37 @@ export function loadBook(lang: Lang): Book {
   return checked[lang];
 }
 
+/** The text fields a panel carries, in the order they are read. */
+const TEXT_FIELDS = ['title', 'subtitle', 'text', 'note', 'caption'] as const;
+
+/** The blocks of a page in reading order, in one language: one block per panel (room by room, north before south), each with
+ *  its text fields in order (title, subtitle, text, note, caption). Placeholders stay as written; the reader fills them with
+ *  the device's labels. The Elder reads one block per confirm (ELDER.md); the same data the walls draw. */
+export function bookPageBlocks(lang: Lang, id: string): string[][] {
+  const page = loadBook(lang).pages.find(p => p.id === id);
+  const blocks: string[][] = [];
+  for (const slot of Object.values(page?.panels ?? {})) {
+    for (const side of SIDES) {
+      const panel = slot?.[side] as unknown as Record<string, unknown> | undefined;
+      if (!panel) continue;
+      const fields = TEXT_FIELDS.map(field => panel[field]).filter((value): value is string => typeof value === 'string' && value !== '');
+      if (fields.length > 0) blocks.push(fields);
+    }
+  }
+  return blocks;
+}
+
+/** The pages the Elder may read (ELDER.md): every page of the book's two files with text (the tutorial pages and the hidden
+ *  book), in book order, whose text is written in both languages (no `PENDING` placeholder) and whose blocks match in number. */
+export function elderBookPages(): readonly string[] {
+  const written = (id: string, lang: Lang) => !bookPageBlocks(lang, id).flat().some(line => line.includes('PENDING'));
+  return loadBook('en').pages
+    .filter(page => bookPageBlocks('en', page.id).length > 0)
+    .filter(page => written(page.id, 'en') && written(page.id, 'es'))
+    .filter(page => bookPageBlocks('en', page.id).length === bookPageBlocks('es', page.id).length)
+    .map(page => page.id);
+}
+
 /** The panel with this id (BOOK-DATA §2) on any page of the book or among the remembered panels, or undefined. Ids are unique in a validated file. */
 export function panelById(book: Book, id: string): Panel | undefined {
   for (const page of book.pages) {

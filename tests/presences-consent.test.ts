@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHOICE_CONFIRM_GRACE_S, ChoiceGuard, boatmanCrossing, choiceOutcome, offerOutcome, type OfferState } from '../src/content/presences/consent';
+import { CHOICE_CONFIRM_GRACE_S, ChoiceGuard, choiceOutcome, offerOutcome, type OfferState } from '../src/content/presences/consent';
 import { PRESENCE_TALK, findPresenceOffer, leavesOnDecline, type PresenceId } from '../src/content/presences';
-import { EN } from '../src/i18n/locales/en';
-import { ES } from '../src/i18n/locales/es';
 
 const valid: OfferState = { present: true, met: false, sameCarried: true, unlocks: true };
 const ids = Object.keys(PRESENCE_TALK) as PresenceId[];
@@ -85,29 +83,5 @@ describe('the choice card grace: a stray double confirm cannot pick the first an
   it('the grace is short: under half a second', () => {
     expect(CHOICE_CONFIRM_GRACE_S).toBeGreaterThan(0);
     expect(CHOICE_CONFIRM_GRACE_S).toBeLessThan(0.5);
-  });
-});
-
-describe("the Boatman's toll is taken only when the ferry lands", () => {
-  it('with an island the ferry crosses; with none there is no crossing', () => {
-    expect(boatmanCrossing({ x: 1, y: 2, z: 3 })).toBe('ferry');
-    expect(boatmanCrossing(null)).toBe('no-crossing');
-  });
-
-  it('with no crossing the block stays in hand and nothing is given', () => {
-    const hand: unknown[] = [7];
-    let rewards = 0;
-    const cross = (landing: unknown) => { if (boatmanCrossing(landing) === 'ferry') { hand.splice(0, 1); rewards++; } };
-    cross(null);
-    expect(hand).toEqual([7]);
-    expect(rewards).toBe(0);
-    cross({ x: 0, y: 0, z: 0 });
-    expect(hand).toEqual([]);
-    expect(rewards).toBe(1);
-  });
-
-  it('the no-crossing line exists in English and Spanish', () => {
-    expect(EN.messages['presence.boatman.nocross']).toBeTruthy();
-    expect(ES.messages['presence.boatman.nocross']).toBeTruthy();
   });
 });

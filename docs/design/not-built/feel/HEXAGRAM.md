@@ -1,5 +1,7 @@
 # The run's hexagram
 
+*Removed by the owner, 2026-12-02: the Witness, the Boatman and the Star-reader. Where this document names them, the text is history.*
+
 Up: [not-built feel](README.md)
 
 Status: decided in the cosmology (the run's seed is read as a hexagram), not built. Where it shows, and the changing lines, are partly decided and partly open.

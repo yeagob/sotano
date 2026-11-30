@@ -2,6 +2,8 @@
 
 # Dialogue
 
+*Removed by the owner, 2026-12-02: the Witness, the Boatman and the Star-reader. Where this document names them, the text is history.*
+
 Status: **proposal** (design text, bestiary section 8.2). The built card shows two lines and no choices (see [the Listener](../../built/presences/LISTENER.md)).
 
 What a presence says, how it asks, and what talking gives. Presences ask more than they tell: a presence's best line is a question.

@@ -80,6 +80,8 @@ export interface EnemyDef {
   /** A shell of plates in front of the core: hits break plates first, and the core takes none until they are gone. */
   shell?: { plates: number; plateHp: number };
   breaks?: { tier: number; power: number };
+  /** False: the body never swells before a shot. Its wind-up is its light alone (the Boundary). Default true. */
+  swells?: boolean;
   /** On the player's side it steps up and lets itself down two blocks instead of one (issue #327, MOVEMENT.md "Climbers"). A hostile ignores it. */
   climber?: boolean;
   /** Bosses only: this boss's design needs a small room (its design doc must say why). Without it,
@@ -134,6 +136,7 @@ export interface Enemy extends Actor {
   /** Hover height over the surface below it, in blocks, or -1: a flyer that follows the terrain, keeps clear of the ceiling and steers round walls (Enemies.steerFlier). It sets flyY itself. */
   hover: number;
   ghost: boolean;
+  /** Behaviour counter: a sequence index (a route's step, the cell of a circuit the Wanderer walks to). */
   seq: number;
   clock: number;
   /** The boss move in progress (index into its moveset, -1 none) and seconds since it acted (enemies/moves.ts). */
@@ -184,6 +187,8 @@ export interface EnemyCtx {
   summoned?(e: Enemy): number;
   /** The enemy's current target, or null (then it idles). */
   target(e: Enemy): TargetView | null;
+  /** The loop this enemy walks, in world cells (x, z) in order, or null when its room has none (the Wanderer's circuit). */
+  circuit(e: Enemy): readonly (readonly [number, number])[] | null;
   /** The nearest actor of the self (the player, its allies), whatever the enemy's side: peaceful
    *  creatures use it to keep you company. */
   near(e: Enemy): TargetView | null;

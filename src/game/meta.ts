@@ -9,7 +9,13 @@
 // prologue's page 5 was added) are migrated on read and written back as version 3 at the next save. A record from a newer build reads as the default in read-only
 // mode, and is never written over.
 
+import type { EchoKept } from '../content/presences/echo';
+
 export const META_VERSION = 3;
+
+/** The Echo's place (ECHO.md): the depth the last run died on and what the death kept for the Echo. Only a place with
+ *  something kept is stored; a record without it (an older build's `{ floor }`) reads as no Echo. */
+export type FadeRecord = { floor: number; kept: EchoKept };
 
 /**
  * Version 3 added a tutorial page at page 5 (the prologue's page about who you are): every page from 5 on moved one on.
@@ -27,9 +33,9 @@ export interface MetaState {
   counts: Record<string, number>;
   /** The player has made the Listener's pact at least once (the first pact, ACHIEVEMENTS "Mind Crafter"). Optional: absent means not yet. */
   pact?: true;
-  /** The depth the last run faded on (its death), for the Echo (ECHO.md): it waits on that floor in the next run that
-   *  reaches it, once, and the record forgets it when the Echo is met. Optional: absent means no Echo waits. */
-  fade?: { floor: number };
+  /** The depth the last run faded on (its death) and what it kept, for the Echo (ECHO.md): it waits on that floor in the
+   *  next run that reaches it, once, and the record forgets it when the Echo is met. Optional: absent means no Echo waits. */
+  fade?: FadeRecord;
   /** The first-time records of the completion percentage (COMPLETION.md): ids only, each kept once. Optional: absent means none yet. */
   firsts?: Firsts;
   /** How many requests the player has answered "yes" to (REQUESTS.md, safety rule 6: the only request data kept). Never
@@ -71,6 +77,24 @@ export function defaultMeta(): MetaState {
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
+function cleanKept(x: unknown): EchoKept | undefined {
+  if (!isObj(x)) return undefined;
+  if (x.kind === 'bomb' || x.kind === 'key') {
+    return typeof x.count === 'number' && Number.isInteger(x.count) && x.count >= 1 ? { kind: x.kind, count: x.count } : undefined;
+  }
+  if (x.kind === 'practice' && typeof x.item === 'string' && x.item.length > 0) return { kind: 'practice', item: x.item };
+  return undefined;
+}
+
+function cleanFade(x: unknown): FadeRecord | undefined {
+  if (!isObj(x)) return undefined;
+  const kept = cleanKept(x.kept);
+  if (typeof x.floor !== 'number' || !Number.isInteger(x.floor) || x.floor < 1 || !kept) return undefined;
+  return { floor: x.floor, kept };
+}
+
+const copyFade = (f: FadeRecord): FadeRecord => ({ floor: f.floor, kept: { ...f.kept } });
+
 /** Keeps every field on its own: a bad one reads as its default and the others are kept. Unknown fields are dropped. */
 function clean(input: unknown): MetaState {
   const o: Record<string, unknown> = isObj(input) ? input : {};
@@ -79,8 +103,8 @@ function clean(input: unknown): MetaState {
   if (typeof o.metAt === 'number' && Number.isFinite(o.metAt)) s.metAt = o.metAt;
   if (o.pact === true) s.pact = true;
   if (typeof o.requests === 'number' && Number.isInteger(o.requests) && o.requests > 0) s.requests = o.requests;
-  const fade = isObj(o.fade) ? o.fade.floor : undefined;
-  if (typeof fade === 'number' && Number.isInteger(fade) && fade >= 1) s.fade = { floor: fade };
+  const fade = cleanFade(o.fade);
+  if (fade) s.fade = fade;
   const roots = isObj(o.roots) ? o.roots : {};
   const page = roots.page;
   if (typeof page === 'number' && Number.isInteger(page) && page >= 1) s.roots.page = page;
@@ -170,7 +194,7 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   const requests = Math.max(stored.requests ?? 0, mine.requests ?? 0);
   if (requests > 0) out.requests = requests;
   // the Echo's place is the tab's own latest word: a death writes it, meeting the Echo forgets it (ECHO.md)
-  if (mine.fade) out.fade = { floor: mine.fade.floor };
+  if (mine.fade) out.fade = copyFade(mine.fade);
   const firsts = unionFirsts(stored.firsts, mine.firsts);
   if (firsts) out.firsts = firsts;
   const times = [stored.metAt, mine.metAt].filter((t): t is number => t !== undefined);
@@ -206,7 +230,7 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   target.counts = { ...from.counts };
   if (from.pact) target.pact = true; else delete target.pact;
   if (from.requests) target.requests = from.requests; else delete target.requests;
-  if (from.fade) target.fade = { floor: from.fade.floor }; else delete target.fade;
+  if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;
 }
 
@@ -220,7 +244,7 @@ export function resetMeta(s: LoadedMeta, store: MetaStore = browserStore): Loade
   out.staircase = s.staircase;
   if (s.metAt !== undefined) out.metAt = s.metAt;
   // the Echo's place is a dweller's memory, not the Roots: it is kept (ECHO.md)
-  if (s.fade) out.fade = { floor: s.fade.floor };
+  if (s.fade) out.fade = copyFade(s.fade);
   if (s.readOnly || loadMeta(store).readOnly) { out.readOnly = true; return out; }
   try { store.write(JSON.stringify(clean(out))); } catch { /* not remembered */ }
   return out;

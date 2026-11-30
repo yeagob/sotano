@@ -2,6 +2,8 @@
 
 # Gifts of the depths
 
+*Removed by the owner, 2026-12-02: the Witness, the Boatman and the Star-reader. Where this document names them, the text is history.*
+
 Status: **proposal** (design text, bestiary section 8.7). Names are proposals; effects go through the items skill when built.
 
 The presences give gifts: objects with a name, a line of text and a plain effect line, like practices, shown in the inventory. A gift is the reward of a request or an agreement.

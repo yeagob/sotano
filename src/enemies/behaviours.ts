@@ -49,6 +49,34 @@ export function chase(opt: { lunge?: number; hesitate?: { every: number; pause: 
   };
 }
 
+/**
+ * Walk a loop of cells in order, at the enemy's own speed (the Wanderer, WANDERER.md). The loop is the room's circuit in
+ * world cells (ctx.circuit). `e.seq` is the index of the cell it walks to: once it is within `arrive` blocks of that cell's
+ * centre it takes the next cell, one cell at a time, so it turns at every cell and never leaves the loop. The wish is a
+ * unit vector, so the body keeps the pace of `e.speed`.
+ */
+export function walkCircuit(opt: { arrive: number }): Behaviour {
+  return {
+    name: 'circuit',
+    update(e, ctx) {
+      e.pulse = 0;
+      const loop = ctx.circuit(e);
+      if (!loop || loop.length < 2) { e.wishX = 0; e.wishZ = 0; return; }
+      const n = loop.length;
+      let i = ((e.seq % n) + n) % n;
+      let dx = loop[i][0] + 0.5 - e.body.x, dz = loop[i][1] + 0.5 - e.body.z;
+      if (Math.hypot(dx, dz) < opt.arrive) {
+        i = (i + 1) % n;
+        e.seq = i;
+        dx = loop[i][0] + 0.5 - e.body.x; dz = loop[i][1] + 0.5 - e.body.z;
+      }
+      const l = Math.hypot(dx, dz);
+      if (l < 1e-6) { e.wishX = 0; e.wishZ = 0; return; }
+      e.wishX = dx / l; e.wishZ = dz / l;
+    },
+  };
+}
+
 /** Keep a distance from the target and lob projectiles in arcs (Inner Critic). */
 export function ranged(opt: { keep: number; cooldown: number; windup: number }): Behaviour {
   return {

@@ -70,7 +70,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   projectionConverted: () => ({ def: 'doubt', boss: false }),
   projectionDestroyed: () => ({ def: 'doubt', boss: false }),
   synergyOn: () => ({ synergy: 'embodied' }),
-  presenceMet: () => ({ presence: 'boatman' }),
+  presenceMet: () => ({ presence: 'listener' }),
   branchPracticesAll: () => ({ practices: 6 }),
   illumination: () => ({ friends: 5 }),
   wormDismount: () => ({ warmth: 12 }),

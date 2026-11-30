@@ -8,12 +8,11 @@ import { ES } from '../src/i18n/locales/es';
 import { PARTS } from '../src/content/parts';
 
 describe('requests from the depths (REQUESTS.md): one shared mechanism on the consent card', () => {
-  it('only the presences whose designs name a request carry one: the Gardener, the Boatman, the Child and the Elder', () => {
-    expect(Object.keys(PRESENCE_REQUEST).sort()).toEqual(['boatman', 'child', 'elder', 'gardener']);
+  it('only the Child and the Elder carry a request: the Gardener\'s breathing line is removed (owner, 2026-12-02)', () => {
+    expect(Object.keys(PRESENCE_REQUEST).sort()).toEqual(['child', 'elder']);
     expect(requestOf('child')?.kind).toBe('draw');
     expect(requestOf('elder')?.kind).toBe('still');
-    expect(requestOf('gardener')?.kind).toBe('breathe');
-    expect(requestOf('boatman')?.kind).toBe('move');
+    expect(requestOf('gardener')).toBeUndefined();
     expect(requestOf('listener')).toBeUndefined();
   });
 
@@ -27,10 +26,13 @@ describe('requests from the depths (REQUESTS.md): one shared mechanism on the co
     }
   });
 
-  it('a request asks for nothing more: the exchange is the same offer, and the part the card names is still the one taken', () => {
-    const hand = [MAT.stone, MAT.root, PARTS[0]];
+  it('a request asks for nothing more: the exchange is the same offer, and the three the card names are still the ones taken', () => {
+    const hand = [MAT.stone, MAT.leaves, PARTS[0], MAT.log, MAT.grass];
     const offer = findPresenceOffer('gardener', hand);
-    expect(offer).toEqual({ index: 1, carried: MAT.root });
+    expect(offer).toEqual({
+      index: 4, carried: MAT.grass,
+      rest: [{ index: 3, carried: MAT.log }, { index: 1, carried: MAT.leaves }],
+    });
     expect(unlocksPresence('gardener', PARTS[0])).toBe(false);
   });
 

@@ -35,11 +35,6 @@ export function choiceOutcome(index: number, options: number, s: Pick<OfferState
   return index >= 0 && index < options ? 'answer' : 'wait';
 }
 
-/** The Boatman's toll is taken only when the ferry lands: no island in the room, no crossing and nothing taken. */
-export function boatmanCrossing(landing: unknown): 'ferry' | 'no-crossing' {
-  return landing ? 'ferry' : 'no-crossing';
-}
-
 /** Seconds of game time after a choice card opens during which a confirm (key or button) is ignored, so a stray double
  *  confirm cannot pick the first answer by accident. A click or tap on a named answer is deliberate and is not delayed. */
 export const CHOICE_CONFIRM_GRACE_S = 0.4;

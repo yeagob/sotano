@@ -1,14 +1,24 @@
 import { MAT } from '../src/content/materials';
 import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { RunRandom } from '../src/core/rng';
 import {
-  DWELLERS, PRESENCE_CHOICE, directionOf, dwellerFloorOf, GIFT_OFFER, PRESENCE_KEY, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, TRICKSTER_FIRST_FLOOR, gardenerFloorOf, findPresenceOffer, leavesAfterOffer, leavesOnDecline,
-  placeMessengers, placePresences, tricksterFloorOf, unlocksPresence, wandererFloorsOf, type PlacedRoom,
+  DWELLERS, PRESENCE_CHOICE, WALKERS, directionOf, dwellerFloorOf, GIFT_OFFER, PRESENCE_KEY, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, TRICKSTER_FIRST_FLOOR, findPresenceOffer, leavesAfterOffer, leavesOnDecline,
+  placeMessengers, placePresences, tricksterFloorOf, unlocksPresence, wandererFloorsOf, wandererRoomOf, type PlacedRoom,
 } from '../src/content/presences';
+import { GARDEN_FAR, GARDEN_NEAR, gardenerSpotOf } from '../src/content/presences/gardener-spot';
+import { gardenGroundOf } from '../src/world/garden-ground';
+import { BIOME_LIFE_FROM, biomeTerrainOf, zoneAt } from '../src/world/habitats';
+import { EN } from '../src/i18n/locales/en';
+import { ES } from '../src/i18n/locales/es';
+import { buildRun } from './helpers';
 import { LAST_FLOOR } from '../src/content/levels';
-import { GIFT_HEART_KINDS, ELDER_LESSON_TABLE, rollElderLesson } from '../src/content/tables/heart-gifts';
+import { GIFT_HEART_KINDS } from '../src/content/tables/heart-gifts';
 import { ITEMS } from '../src/content/items';
-import { ECHO_GIFT_TABLE, TRICKSTER_DEAL_TABLE, WANDERER_GIFT_TABLE, rollEchoGift, rollTricksterPractice, rollWandererGift } from '../src/content/tables/heart-gifts';
+import { TRICKSTER_DEAL_TABLE, WANDERER_GIFT_TABLE, rollTricksterPractice, rollWandererGift } from '../src/content/tables/heart-gifts';
+import { echoReleases, keepForEcho, keepablePractices, type EchoKept } from '../src/content/presences/echo';
+import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { PARTS } from '../src/content/parts';
 import { POTION_IDS } from '../src/content/potions';
 import { adoptMeta, defaultMeta, loadMeta, resetMeta, saveMeta, type MetaStore } from '../src/game/meta';
@@ -103,27 +113,29 @@ describe('the Trickster and the Echo: where they wait', () => {
 });
 
 describe('the Trickster and the Echo: what they take and give', () => {
-  it('the Trickster asks for a heart; the Echo asks for any part in hand, and never a block or a flask', () => {
+  it('the Trickster asks for no part (its price is a red container); the Echo asks for no part either, and no part opens its card', () => {
     const heart = PARTS.find(p => p.kind === 'heart')!;
-    expect(unlocksPresence('trickster', heart)).toBe(true);
+    expect(unlocksPresence('trickster', heart)).toBe(false);
     expect(unlocksPresence('trickster', PARTS.find(p => p.kind === 'flesh')!)).toBe(false);
-    for (const part of PARTS) expect(unlocksPresence('echo', part)).toBe(true);
+    for (const part of PARTS) expect(unlocksPresence('echo', part)).toBe(false);
     expect(unlocksPresence('echo', 3)).toBe(false);
     expect(unlocksPresence('echo', { potion: POTION_IDS[0] })).toBe(false);
-    expect(unlocksPresence('echo', undefined)).toBe(false);
+    expect(unlocksPresence('echo', undefined)).toBe(true);
+    expect(findPresenceOffer('echo', PARTS)).toEqual({ index: -1 });
   });
 
-  it('a trade (the Trickster) and a gift (the Echo) both leave the room when their reward appears; the Gardener stays', () => {
+  it('a trade (the Trickster) leaves the room when its reward appears; the Echo leaves by its touch; the Gardener stays', () => {
     expect(leavesAfterOffer('trickster')).toBe(true);
-    expect(leavesAfterOffer('echo')).toBe(true);
+    expect(leavesAfterOffer('echo')).toBe(false);
+    expect(PRESENCE_TALK.echo.drops).toBe(false);
     expect(leavesAfterOffer('gardener')).toBe(false);
   });
 
-  it('the Trickster has a laugh for a declined trade, and every presence line exists in its talk record', () => {
+  it('the Trickster has a laugh for a declined trade, and the Echo asks no question on a card', () => {
     expect(PRESENCE_TALK.trickster.farewell).toBe('presence.trickster.laugh');
     expect(PRESENCE_TALK.echo.farewell).toBeUndefined();
     expect(PRESENCE_OFFER_QUESTION.trickster).toBe('presence.offer.trade.question');
-    expect(PRESENCE_OFFER_QUESTION.echo).toBe('presence.offer.echo.question');
+    expect(PRESENCE_OFFER_QUESTION.echo).toBeUndefined();
     expect(PRESENCE_OFFER_QUESTION.listener).toBeUndefined();
   });
 
@@ -139,43 +151,126 @@ describe('the Trickster and the Echo: what they take and give', () => {
     expect(healthy / 2000).toBeGreaterThan(0.1);
     expect(healthy / 2000).toBeLessThan(0.3);
   });
+});
 
-  it('the Echo gives one key or one bomb, an even draw, and both come up', () => {
-    expect(ECHO_GIFT_TABLE.entries.map(e => [e.value, e.weight])).toEqual([['key', 1], ['bomb', 1]]);
-    const rng = new RunRandom(12).fork('echo-test');
+describe('the Echo keeps one thing at a death (ECHO.md)', () => {
+  const bombs = (n: number) => ({ bombs: n, keys: 0, practices: [] as typeof ITEMS });
+  const keys = (n: number) => ({ bombs: 0, keys: n, practices: [] as typeof ITEMS });
+  const quality = (q: 0 | 1 | 2 | 3 | 4) => ITEMS.filter(item => item.quality === q);
+
+  it('a death keeps exactly one thing, and each of the three kinds comes up across seeds', () => {
+    const carried = { bombs: 6, keys: 4, practices: quality(1).slice(0, 1) };
     const seen = new Set<string>();
-    for (let i = 0; i < 100; i++) seen.add(rollEchoGift(rng));
-    expect([...seen].sort()).toEqual(['bomb', 'key']);
+    for (let seed = 1; seed <= 300; seed++) {
+      const kept = keepForEcho(carried, new RunRandom(seed).stream('echo'));
+      expect(kept).toBeDefined();
+      seen.add(kept!.kind === 'practice' ? 'practice' : kept!.kind);
+      if (kept!.kind === 'practice') expect(Object.keys(kept!).sort()).toEqual(['item', 'kind']);
+      else expect(Object.keys(kept!).sort()).toEqual(['count', 'kind']);
+    }
+    expect([...seen].sort()).toEqual(['bomb', 'key', 'practice']);
   });
 
-  it('the same seed gives the same gift', () => {
-    const a = [1, 2, 3].map(() => rollEchoGift(new RunRandom(77).fork('same')));
-    const b = [1, 2, 3].map(() => rollEchoGift(new RunRandom(77).fork('same')));
-    expect(a).toEqual(b);
+  it('the draw is the same from the same root and stream', () => {
+    const carried = { bombs: 6, keys: 4, practices: quality(2).slice(0, 2) };
+    expect(keepForEcho(carried, new RunRandom(31).stream('echo'))).toEqual(keepForEcho(carried, new RunRandom(31).stream('echo')));
+  });
+
+  it('half of the bombs or of the keys is kept, rounded down', () => {
+    expect(keepForEcho(bombs(5), new RunRandom(1).stream('echo'))).toEqual({ kind: 'bomb', count: 2 });
+    expect(keepForEcho(bombs(2), new RunRandom(1).stream('echo'))).toEqual({ kind: 'bomb', count: 1 });
+    expect(keepForEcho(keys(7), new RunRandom(1).stream('echo'))).toEqual({ kind: 'key', count: 3 });
+    expect(keepForEcho(keys(99), new RunRandom(1).stream('echo'))).toEqual({ kind: 'key', count: 49 });
+  });
+
+  it('zero or one bomb (or key) means another kind: never a count of zero, and the other kinds are drawn', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      expect(keepForEcho(bombs(1), new RunRandom(seed).stream('echo'))).toBeUndefined();
+      expect(keepForEcho(keys(1), new RunRandom(seed).stream('echo'))).toBeUndefined();
+      expect(keepForEcho(bombs(0), new RunRandom(seed).stream('echo'))).toBeUndefined();
+      const one = { bombs: 1, keys: 0, practices: quality(1).slice(0, 1) };
+      expect(keepForEcho(one, new RunRandom(seed).stream('echo'))?.kind).toBe('practice');
+      const withKeys = { bombs: 1, keys: 4, practices: [] as typeof ITEMS };
+      expect(keepForEcho(withKeys, new RunRandom(seed).stream('echo'))).toEqual({ kind: 'key', count: 2 });
+    }
+  });
+
+  it('nothing to keep means nothing kept, so no Echo waits', () => {
+    expect(keepForEcho({ bombs: 1, keys: 1, practices: [] }, new RunRandom(3).stream('echo'))).toBeUndefined();
+  });
+
+  it('a practice kept is of quality one or two; quality three and four are never kept', () => {
+    expect(keepablePractices(quality(3))).toEqual([]);
+    expect(keepablePractices(quality(4))).toEqual([]);
+    for (const item of keepablePractices(ITEMS)) expect([1, 2]).toContain(item.quality);
+    for (let seed = 1; seed <= 50; seed++) {
+      const kept = keepForEcho({ bombs: 0, keys: 0, practices: [...quality(1).slice(0, 1), ...quality(3).slice(0, 1)] }, new RunRandom(seed).stream('echo'));
+      expect(kept).toEqual({ kind: 'practice', item: quality(1)[0].id });
+    }
   });
 });
 
-describe('the Echo remembers where the last run faded (save record)', () => {
-  it('a fade on a dungeon floor is kept; a fade on floor 0 or a bad value reads as none', () => {
-    const store = memory(JSON.stringify({ v: 2, fade: { floor: 4 } }));
-    expect(loadMeta(store).fade).toEqual({ floor: 4 });
-    expect(loadMeta(memory(JSON.stringify({ v: 2, fade: { floor: 0 } }))).fade).toBeUndefined();
-    expect(loadMeta(memory(JSON.stringify({ v: 2, fade: { floor: 'x' } }))).fade).toBeUndefined();
-    expect(loadMeta(memory(JSON.stringify({ v: 2, fade: 3 }))).fade).toBeUndefined();
+describe('the Echo gives back what was kept, and forgets it (ECHO.md)', () => {
+  const byId = (id: string) => ITEMS.find(item => item.id === id);
+
+  it('the stored bombs or keys come back as one pickup each; a stored practice as that practice', () => {
+    expect(echoReleases({ kind: 'bomb', count: 3 }, byId)).toEqual([{ type: 'bomb' }, { type: 'bomb' }, { type: 'bomb' }]);
+    expect(echoReleases({ kind: 'key', count: 2 }, byId)).toEqual([{ type: 'key' }, { type: 'key' }]);
+    const item = ITEMS[0];
+    expect(echoReleases({ kind: 'practice', item: item.id }, byId)).toEqual([{ type: 'item', item }]);
   });
 
-  it('a fade is saved and adopted, and it survives a reset of the Roots', () => {
+  it('a practice no longer in the catalogue gives nothing', () => {
+    expect(echoReleases({ kind: 'practice', item: 'no-such-practice' }, byId)).toEqual([]);
+  });
+
+  it('a death records the place with what it kept; the touch releases it and clears the place', () => {
     const store = memory();
-    const record = { ...defaultMeta(), fade: { floor: 6 } };
+    const keeper = new AchievementKeeper(defaultMeta(), store);
+    const kept: EchoKept = { kind: 'bomb', count: 2 };
+    keeper.recordFade(4, kept);
+    expect(keeper.fade).toBe(4);
+    expect(keeper.fadeKept).toEqual(kept);
+    expect(loadMeta(store).fade).toEqual({ floor: 4, kept });
+    expect(echoReleases(keeper.fadeKept!, byId)).toEqual([{ type: 'bomb' }, { type: 'bomb' }]);
+    keeper.clearFade();
+    expect(keeper.fade).toBeUndefined();
+    expect(keeper.fadeKept).toBeUndefined();
+    expect(loadMeta(store).fade).toBeUndefined();
+  });
+
+  it('a death that kept nothing forgets the place: no Echo waits for it; a floor 0 death records nothing', () => {
+    const store = memory();
+    const keeper = new AchievementKeeper(defaultMeta(), store);
+    keeper.recordFade(3, { kind: 'key', count: 1 });
+    keeper.recordFade(5);
+    expect(keeper.fade).toBeUndefined();
+    keeper.recordFade(0, { kind: 'key', count: 1 });
+    expect(keeper.fade).toBeUndefined();
+  });
+
+  it('a record with no kept thing (an older build) reads as no Echo; a valid one is read back', () => {
+    expect(loadMeta(memory(JSON.stringify({ v: 3, fade: { floor: 4 } }))).fade).toBeUndefined();
+    expect(loadMeta(memory(JSON.stringify({ v: 3, fade: { floor: 0, kept: { kind: 'bomb', count: 1 } } }))).fade).toBeUndefined();
+    expect(loadMeta(memory(JSON.stringify({ v: 3, fade: { floor: 4, kept: { kind: 'bomb', count: 0 } } }))).fade).toBeUndefined();
+    expect(loadMeta(memory(JSON.stringify({ v: 3, fade: { floor: 4, kept: { kind: 'practice', item: 'x' } } }))).fade)
+      .toEqual({ floor: 4, kept: { kind: 'practice', item: 'x' } });
+    expect(loadMeta(memory(JSON.stringify({ v: 3, fade: 3 }))).fade).toBeUndefined();
+  });
+
+  it('a kept place is saved, adopted and survives a reset of the Roots', () => {
+    const store = memory();
+    const kept: EchoKept = { kind: 'key', count: 3 };
+    const record = { ...defaultMeta(), fade: { floor: 6, kept } };
     saveMeta(record, store);
-    expect(loadMeta(store).fade).toEqual({ floor: 6 });
+    expect(loadMeta(store).fade).toEqual({ floor: 6, kept });
     const target = { ...defaultMeta(), readOnly: undefined } as ReturnType<typeof loadMeta>;
     adoptMeta(target, record);
-    expect(target.fade).toEqual({ floor: 6 });
+    expect(target.fade).toEqual({ floor: 6, kept });
     adoptMeta(target, defaultMeta());
     expect(target.fade).toBeUndefined();
-    const kept = resetMeta({ ...defaultMeta(), fade: { floor: 2 } }, memory());
-    expect(kept.fade).toEqual({ floor: 2 });
+    const reset = resetMeta({ ...defaultMeta(), fade: { floor: 2, kept } }, memory());
+    expect(reset.fade).toEqual({ floor: 2, kept });
   });
 });
 
@@ -194,31 +289,30 @@ describe('the Wanderer: where it is (WANDERER.md)', () => {
     expect(counts.get(2)).toBeGreaterThan(0);
   });
 
-  it('the Wanderer waits in a quiet normal room of its floor, never the start room or another presence', () => {
-    for (let seed = 1; seed <= 20; seed++) {
-      const set = rooms(['start', 'normal', 'normal', 'treasure'], [[], ['doubt'], [], []], [1]);
-      placeMessengers(set.rooms, 5, new RunRandom(seed).fork('floor', 5, 'messenger'), {
-        deadEnds: set.deadEnds, tricksterFloor: 9, wandererFloors: [5],
-      });
-      const placed = set.rooms.filter(r => r.presence === 'wanderer');
-      expect(placed).toHaveLength(1);
-      expect(placed[0].type).toBe('normal');
-      expect(placed[0].enemies).toEqual([]);
-      expect(set.rooms[0].presence).toBeUndefined();
+  it('the Wanderer waits in one candidate room of its own floors, never on floor 0 (its room is chosen before the carve)', () => {
+    const candidates = [1, 2, 3];
+    for (let seed = 1; seed <= 50; seed++) {
+      const floors = wandererFloorsOf(new RunRandom(seed));
+      for (let k = 0; k <= LAST_FLOOR; k++) {
+        const at = wandererRoomOf(new RunRandom(seed), k, candidates);
+        if (floors.includes(k)) expect(candidates).toContain(at);
+        else expect(at).toBe(-1);
+      }
+      expect(wandererRoomOf(new RunRandom(seed), 5, [])).toBe(-1);
     }
   });
 
-  it('the Wanderer waits only on its own floors, and never on floor 0', () => {
-    const set = rooms(['normal', 'normal'], [[], []], [0, 1]);
-    placeMessengers(set.rooms, 6, new RunRandom(4).fork('floor', 6, 'messenger'), {
-      deadEnds: set.deadEnds, tricksterFloor: 9, wandererFloors: [2, 3],
-    });
-    expect(set.rooms.some(r => r.presence)).toBe(false);
-    const tutorial = rooms(['normal', 'normal'], [[], []]);
-    placeMessengers(tutorial.rooms, 0, new RunRandom(4).fork('floor', 0, 'messenger'), {
-      deadEnds: tutorial.deadEnds, tricksterFloor: 0, wandererFloors: [0],
-    });
-    expect(tutorial.rooms.some(r => r.presence)).toBe(false);
+  it('a room that already holds the Wanderer is never given another presence by the messengers', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const set = rooms(['normal', 'normal', 'normal'], [[], [], []], [0, 2]);
+      set.rooms[1].presence = 'wanderer';
+      placeMessengers(set.rooms, 5, new RunRandom(seed).fork('floor', 5, 'messenger'), {
+        deadEnds: set.deadEnds, tricksterFloor: 5, echoFloor: 5,
+      });
+      expect(set.rooms[1].presence).toBe('wanderer');
+      expect(set.rooms[0].presence).toBeDefined();
+      expect(set.rooms[2].presence).toBeDefined();
+    }
   });
 });
 
@@ -233,7 +327,9 @@ describe('the Wanderer: what it asks and gives', () => {
   it('is a gift, so its consent card says Take and Decline, and it walks on when declined', () => {
     expect(GIFT_OFFER.has('wanderer')).toBe(true);
     expect(GIFT_OFFER.has('trickster')).toBe(false);
-    expect(leavesAfterOffer('wanderer')).toBe(true);
+    // a Take does not leave: the Wanderer walks its circuit, and the gift comes at the end of one lap (WANDERER.md)
+    expect(leavesAfterOffer('wanderer')).toBe(false);
+    expect(WALKERS.has('wanderer')).toBe(true);
     expect(leavesOnDecline('wanderer')).toBe(true);
     expect(PRESENCE_TALK.wanderer.farewell).toBe('presence.wanderer.walk');
     expect(PRESENCE_OFFER_QUESTION.wanderer).toBe('presence.offer.wanderer.question');
@@ -266,71 +362,80 @@ describe('the Wanderer: what it asks and gives', () => {
   });
 });
 
-describe('the Gardener: where it waits and what it asks (GARDENER.md)', () => {
-  it('a run draws one floor from floor 1 to the last, the same from the same root, never the tutorial', () => {
-    const seen = new Set<number>();
+describe('the Gardener: where it waits on the surface, and what it asks (GARDENER.md, owner\'s ruling of 2026-12-02)', () => {
+  // a flat grass ground round the axis (0, 0), every column clear: the spot draw alone decides where it stands
+  const plain = { cx: 0, cz: 0, standY: () => 168, clear: () => true };
+
+  it('its spot is drawn from the run\'s root: the same seed, the same spot, in the far zones, past the flocks\' edge', () => {
+    const seen = new Set<string>();
     for (let seed = 1; seed <= 200; seed++) {
-      const k = gardenerFloorOf(new RunRandom(seed));
-      expect(k).toBeGreaterThanOrEqual(1);
-      expect(k).toBeLessThanOrEqual(LAST_FLOOR);
-      expect(gardenerFloorOf(new RunRandom(seed))).toBe(k);
-      seen.add(k);
+      const spot = gardenerSpotOf(new RunRandom(seed), plain)!;
+      expect(spot).not.toBeNull();
+      expect(gardenerSpotOf(new RunRandom(seed), plain)).toEqual(spot);
+      const d = Math.hypot(spot.x, spot.z);
+      expect(d).toBeGreaterThanOrEqual(GARDEN_NEAR - 1);
+      expect(d).toBeLessThanOrEqual(GARDEN_FAR + 1);
+      expect(spot.y).toBe(168);
+      seen.add(`${spot.x},${spot.z}`);
     }
-    expect(seen.size).toBeGreaterThan(3);
+    expect(seen.size).toBeGreaterThan(150);
   });
 
-  it('the Gardener waits in a quiet normal room of its floor, and only there', () => {
+  it('a seed with no suitable ground in any try has no Gardener: no spot', () => {
+    expect(gardenerSpotOf(new RunRandom(7), { ...plain, standY: () => null })).toBeNull();
+    expect(gardenerSpotOf(new RunRandom(7), { ...plain, clear: () => false })).toBeNull();
+  });
+
+  it('in the seeded far zones the spot is a forest column (the flocks\' label), grass with the air above it, for most seeds', () => {
+    let placed = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const run = buildRun(seed);
+      const t = run.w.terrain!;
+      const ground = gardenGroundOf(run.w)!;
+      const spot = gardenerSpotOf(new RunRandom(seed), ground);
+      if (!spot) continue;
+      placed++;
+      expect(zoneAt(biomeTerrainOf(t), spot.x, spot.z)).toBe('forest');
+      expect(Math.hypot(spot.x - t.cx, spot.z - t.cz)).toBeGreaterThanOrEqual(BIOME_LIFE_FROM);
+      expect(t.topAt(spot.x, spot.z)).toBe(MAT.grass);
+      expect(spot.y).toBe(t.surfaceY + t.height(spot.x, spot.z) + 1);
+    }
+    expect(placed).toBeGreaterThanOrEqual(6);
+  });
+
+  it('never on a dungeon floor: no floor\'s plan holds a Gardener, whatever the seed', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const set = rooms(['start', 'normal', 'normal'], [[], ['doubt'], []]);
-      placeMessengers(set.rooms, 3, new RunRandom(seed).fork('floor', 3, 'messenger'), {
-        deadEnds: set.deadEnds, tricksterFloor: 9, gardenerFloor: 3,
-      });
-      const placed = set.rooms.filter(r => r.presence === 'gardener');
-      expect(placed).toHaveLength(1);
-      expect(placed[0].enemies).toEqual([]);
-      expect(set.rooms[0].presence).toBeUndefined();
-      const elsewhere = rooms(['normal', 'normal'], [[], []]);
-      placeMessengers(elsewhere.rooms, 4, new RunRandom(seed).fork('floor', 4, 'messenger'), {
-        deadEnds: elsewhere.deadEnds, tricksterFloor: 9, gardenerFloor: 3,
-      });
-      expect(elsewhere.rooms.some(r => r.presence)).toBe(false);
+      for (let k = 0; k <= LAST_FLOOR; k++) {
+        const set = rooms(['start', 'normal', 'normal', 'normal'], [[], ['doubt'], [], []]);
+        placeMessengers(set.rooms, k, new RunRandom(seed).fork('floor', k, 'messenger'), { deadEnds: set.deadEnds, tricksterFloor: 9 });
+        expect(set.rooms.some(r => r.presence === 'gardener')).toBe(false);
+      }
     }
   });
 
-  it('asks for a root and a tuft of moss, gives nothing, and stays: a dweller, not a messenger', () => {
+  it('asks for three living things on one card, gives nothing, and stays: a dweller, not a messenger', () => {
     expect(PRESENCE_KEY.gardener).toBe('garden');
-    expect(unlocksPresence('gardener', MAT.root)).toBe(true);
-    expect(unlocksPresence('gardener', MAT.cavemoss)).toBe(true);
+    expect(unlocksPresence('gardener', MAT.leaves)).toBe(true);
     expect(unlocksPresence('gardener', PARTS.find(p => p.kind === 'flesh')!)).toBe(false);
     expect(unlocksPresence('gardener', MAT.stone)).toBe(false);
     expect(leavesAfterOffer('gardener')).toBe(false);
     expect(leavesOnDecline('gardener')).toBe(false);
+    expect(DWELLERS.has('gardener')).toBe(true);
     expect(PRESENCE_OFFER_QUESTION.gardener).toBe('presence.offer.gardener.question');
+  });
+
+  it('has no trust meter and no idle window: the modules are gone and no question follows the exchange', () => {
+    expect(existsSync(resolve(process.cwd(), 'src/content/presences/trust.ts'))).toBe(false);
+    expect(existsSync(resolve(process.cwd(), 'src/content/presences/idle.ts'))).toBe(false);
+    for (const cat of [EN, ES]) expect((cat.messages as Record<string, string>)['request.done.question']).toBeUndefined();
   });
 });
 
-describe('the choice card: the Elder and the Cartographer (ELDER.md, CARTOGRAPHER.md)', () => {
-  it('the Elder asks which of four paths still holds; the Cartographer asks for the map of its floor', () => {
-    expect(PRESENCE_CHOICE.elder!.options).toEqual(['path.body', 'path.mind', 'path.emotion', 'path.will']);
+describe('the choice card: the Cartographer (CARTOGRAPHER.md; the Elder has no choice card since ELDER.md)', () => {
+  it('the Cartographer asks for the map of its floor; the Elder asks no choice', () => {
     expect(PRESENCE_CHOICE.cartographer!.options).toEqual(['presence.cartographer.opt.map']);
-    for (const id of ['elder', 'cartographer'] as const) expect(PRESENCE_CHOICE[id]!.options.length).toBeLessThanOrEqual(4);
+    expect(PRESENCE_CHOICE.elder).toBeUndefined();
     expect(PRESENCE_CHOICE.listener).toBeUndefined();
-  });
-
-  it('the Elder gives a practice carrying the chosen path, of quality one (weight 3) or two (weight 1)', () => {
-    expect(ELDER_LESSON_TABLE.entries.map(e => [e.value, e.weight])).toEqual([[1, 3], [2, 1]]);
-    for (const path of ['body', 'mind', 'emotion', 'will']) {
-      expect(ITEMS.some(item => item.quality !== undefined && [1, 2].includes(item.quality) && item.tags?.includes(path))).toBe(true);
-      const rng = new RunRandom(31).fork('elder-test', path);
-      let twos = 0;
-      for (let i = 0; i < 1000; i++) {
-        const item = rollElderLesson(rng, path);
-        expect(item.tags).toContain(path);
-        if (item.quality === 2) twos++;
-      }
-      // the Will has quality-one practices too (Spagyric Art, STACKING.md): the weights hold on every path
-      expect(twos / 1000).toBeGreaterThan(0.1); expect(twos / 1000).toBeLessThan(0.4);
-    }
   });
 
   it('the Cartographer names a direction from the map: the larger axis, or in this room', () => {
@@ -342,18 +447,16 @@ describe('the choice card: the Elder and the Cartographer (ELDER.md, CARTOGRAPHE
     expect(directionOf(2, 2)).toBe('east');
   });
 
-  it('the Elder and the Cartographer keep their place after their answer (dwellers), and each gets its own floor', () => {
+  it('the Elder and the Cartographer keep their place after their answer (dwellers), and the Cartographer gets its own floor', () => {
     expect(DWELLERS.has('elder')).toBe(true);
     expect(DWELLERS.has('cartographer')).toBe(true);
     expect(leavesAfterOffer('elder')).toBe(false);
     expect(leavesAfterOffer('cartographer')).toBe(false);
     expect(leavesAfterOffer('listener')).toBe(true);
     for (let seed = 1; seed <= 50; seed++) {
-      for (const id of ['elder', 'cartographer'] as const) {
-        const k = dwellerFloorOf(new RunRandom(seed), id);
-        expect(k).toBeGreaterThanOrEqual(1);
-        expect(k).toBeLessThanOrEqual(LAST_FLOOR);
-      }
+      const k = dwellerFloorOf(new RunRandom(seed), 'cartographer');
+      expect(k).toBeGreaterThanOrEqual(1);
+      expect(k).toBeLessThanOrEqual(LAST_FLOOR);
     }
   });
 

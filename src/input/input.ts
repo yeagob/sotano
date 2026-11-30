@@ -158,12 +158,6 @@ export class Input {
 
   get device() { return current; }
 
-  /** Whether any input moved this frame: a key, a mouse button, the look, a pad button or stick, or a touch control. The
-   *  trust meter's stillness reads it (content/presences/trust.ts); it says nothing about the player beyond the input. */
-  get active(): boolean {
-    return this.keys.size > 0 || this.mouse.size > 0 || this.lookDX !== 0 || this.lookDY !== 0 || this.padHeld.size > 0
-      || this.padMove.x !== 0 || this.padMove.y !== 0 || this.touchHeld.size > 0 || this.touchMove.x !== 0 || this.touchMove.y !== 0;
-  }
 
   /** Whether this frame's confirm came from a pointer (a touch, or a mouse button), not from a key or the pad (#375). */
   get pointerConfirm(): boolean {

@@ -14,44 +14,34 @@ import wanderer from './wanderer';
 import elder from './elder';
 import cartographer from './cartographer';
 import child from './child';
-import witness from './witness';
-import boatman from './boatman';
 import mender from './mender';
-import starReader from './star-reader';
 
-export type PresenceId = 'gardener' | 'listener' | 'trickster' | 'echo' | 'wanderer' | 'elder' | 'cartographer' | 'child' | 'witness' | 'boatman' | 'mender' | 'star-reader';
+export type PresenceId = 'gardener' | 'listener' | 'trickster' | 'echo' | 'wanderer' | 'elder' | 'cartographer' | 'child' | 'mender';
 
 export type RoomPresence = PresenceId | 'boundary';
 
-export const PRESENCES: readonly EnemyDef[] = [gardener, listener, trickster, echo, wanderer, elder, cartographer, child, witness, boatman, mender, starReader];
+export const PRESENCES: readonly EnemyDef[] = [gardener, listener, trickster, echo, wanderer, elder, cartographer, child, mender];
 export const PRESENCE_BY_ID: ReadonlyMap<string, EnemyDef> = new Map(PRESENCES.map(p => [p.id, p]));
 
-/** What a presence takes: one kind of monster part, any part (the Echo asks for any part in hand), or nothing (the
- *  Wanderer offers a gift, and asks for no part). */
-export type PresenceKey = PartKind | 'any' | 'none' | 'block' | 'garden';
+/** What a presence takes: one kind of monster part, any part (the Mender's two shards pick their kinds), or nothing (the
+ *  Wanderer offers a gift, and asks for no part; the Echo gives back what it kept, and asks for nothing). */
+export type PresenceKey = PartKind | 'any' | 'none' | 'garden';
 
 export const PRESENCE_KEY: Record<PresenceId, PresenceKey> = {
-  gardener: 'garden', listener: 'heart', trickster: 'heart', echo: 'any', wanderer: 'none', elder: 'none', cartographer: 'mind', child: 'none',
-  witness: 'none', boatman: 'block', mender: 'any', 'star-reader': 'none',
+  // the Trickster asks for no part: its price is a red heart container of the player's own (tricksterTrades)
+  gardener: 'garden', listener: 'heart', trickster: 'none', echo: 'none', wanderer: 'none', elder: 'none', cartographer: 'mind', child: 'none',
+  mender: 'any',
 };
-
-/** What the Gardener still asks for, once it holds the materials in `given` (GARDEN_MATERIALS, in order). */
-export function gardenerWants(given: readonly number[]): number[] {
-  return GARDEN_MATERIALS.filter(m => !given.includes(m));
-}
 
 /** The presences that ask a question on a choice card instead of an offer of a part: the card's options and its question. */
 export const PRESENCE_CHOICE: Partial<Record<PresenceId, { question: MessageKey; options: readonly MessageKey[] }>> = {
-  elder: { question: 'presence.elder.question', options: ['path.body', 'path.mind', 'path.emotion', 'path.will'] },
   cartographer: { question: 'presence.cartographer.question', options: ['presence.cartographer.opt.map'] },
 };
 
 export function unlocksPresence(id: PresenceId, carried: Carried | undefined): boolean {
   const key = PRESENCE_KEY[id];
   if (key === 'none') return carried === undefined;
-  // the Boatman's toll: one block (a material in hand, a number) is left on the shore
-  if (key === 'block') return typeof carried === 'number';
-  // the Gardener's agreement: a living root and a tuft of cave moss, one card each (GARDENER.md, README D13)
+  // the Gardener's agreement: leaves, living wood and grass, all three on one card (GARDENER.md)
   if (key === 'garden') return typeof carried === 'number' && GARDEN_MATERIALS.includes(carried);
   if (typeof carried !== 'object' || isFlask(carried)) return false;
   return key === 'any' || carried.kind === key;
@@ -60,7 +50,7 @@ export function unlocksPresence(id: PresenceId, carried: Carried | undefined): b
 /** The presences whose agreement names several parts on one card (AGREEMENTS.md, multi-part cards; owner, #228, D11): how
  *  many parts, each of a different kind. The Mender asks for two shards of different kinds, to mend a vessel (the design's
  *  three shards scaled to floors 3 to 5, where an agreement asks for two things). The others ask for one. */
-export const PRESENCE_PARTS: Partial<Record<PresenceId, number>> = { mender: 2 };
+export const PRESENCE_PARTS: Partial<Record<PresenceId, number>> = { mender: 2, gardener: GARDEN_MATERIALS.length };
 
 /** The most objects one card may name (the design's largest agreement: three shards). */
 export const MAX_OFFER_PARTS = 3;
@@ -68,9 +58,20 @@ export const MAX_OFFER_PARTS = 3;
 /** One object a card names: its hand slot and what is in it. */
 export interface OfferPick { index: number; carried: Carried }
 
+/** The presences whose multi-part card may name fewer parts than it asks for: the card names what the hand holds of the
+ *  parts still asked (one, two or all three), and the rest is asked on a later visit (GARDENER.md, owner's ruling). */
+export const PARTIAL_OFFERS: ReadonlySet<PresenceId> = new Set<PresenceId>(['gardener']);
+
+/** The materials the Gardener still asks for, in order: those it has not taken yet (`given`). */
+export function gardenerAsks(given: readonly number[]): number[] {
+  return GARDEN_MATERIALS.filter(m => !given.includes(m));
+}
+
 /** The offer of a presence: the hand slot it takes and the part, or no slot (index -1) for a presence that takes nothing.
  *  A multi-part agreement (PRESENCE_PARTS) also names the other parts in `rest`, each of a kind not yet named, read from
- *  the interaction item down; with too few kinds in hand there is no offer, and nothing is named. */
+ *  the interaction item down; with too few kinds in hand there is no offer, and nothing is named, unless the presence is
+ *  a partial one (PARTIAL_OFFERS), which names whatever of its parts the hand holds. `given` are the materials the
+ *  Gardener has already taken: it never asks for them again. */
 export function findPresenceOffer(id: PresenceId, hand: readonly Carried[], given: readonly number[] = []): { index: number; carried?: Carried; rest?: OfferPick[] } | undefined {
   if (PRESENCE_KEY[id] === 'none') return { index: -1 };
   const want = Math.min(MAX_OFFER_PARTS, PRESENCE_PARTS[id] ?? 1);
@@ -78,9 +79,7 @@ export function findPresenceOffer(id: PresenceId, hand: readonly Carried[], give
   const kinds = new Set<string>();
   for (let index = hand.length - 1; index >= 0 && picks.length < want; index--) {
     const carried = hand[index];
-    // the Gardener asks only for what it does not have yet
-    if (typeof carried === 'number' && given.includes(carried)) continue;
-    if (carried === undefined || !unlocksPresence(id, carried)) continue;
+    if (carried === undefined || (typeof carried === 'number' && given.includes(carried)) || !unlocksPresence(id, carried)) continue;
     if (want > 1) {
       const kind = typeof carried === 'object' && !isFlask(carried) ? carried.kind : String(carried);
       if (kinds.has(kind)) continue;
@@ -88,7 +87,7 @@ export function findPresenceOffer(id: PresenceId, hand: readonly Carried[], give
     }
     picks.push({ index, carried });
   }
-  if (picks.length < want) return undefined;
+  if (!picks.length || (picks.length < want && !PARTIAL_OFFERS.has(id))) return undefined;
   const [first, ...rest] = picks;
   return rest.length ? { ...first, rest } : first;
 }
@@ -97,18 +96,14 @@ export function findPresenceOffer(id: PresenceId, hand: readonly Carried[], give
  *  plain question ("Offer {item} to {presence}?"). */
 export const PRESENCE_OFFER_QUESTION: Partial<Record<PresenceId, MessageKey>> = {
   trickster: 'presence.offer.trade.question',
-  echo: 'presence.offer.echo.question',
   wanderer: 'presence.offer.wanderer.question',
   gardener: 'presence.offer.gardener.question',
   child: 'presence.offer.child.build',
-  witness: 'presence.offer.witness.question',
-  boatman: 'presence.offer.boatman.toll',
   mender: 'presence.offer.mender.question',
-  'star-reader': 'presence.offer.starreader.question',
 };
 
 /** The presences whose offer is a gift to take, not a part to give: the card says Take and Decline, not Give and Keep. */
-export const GIFT_OFFER: ReadonlySet<PresenceId> = new Set<PresenceId>(['wanderer', 'child', 'witness', 'star-reader']);
+export const GIFT_OFFER: ReadonlySet<PresenceId> = new Set<PresenceId>(['wanderer', 'child']);
 
 export interface PresenceTalk {
   name: MessageKey;
@@ -128,21 +123,13 @@ export const PRESENCE_TALK: Record<PresenceId, PresenceTalk> = {
     name: 'presence.trickster.name', lines: ['presence.trickster.1', 'presence.trickster.2'], silent: 'presence.trickster.silent',
     hint: 'presence.trickster.hint', drops: true, farewell: 'presence.trickster.laugh',
   },
-  echo: { name: 'presence.echo.name', lines: ['presence.echo.1', 'presence.echo.2'], silent: 'presence.echo.silent', hint: 'presence.echo.hint', drops: true },
-  elder: { name: 'presence.elder.name', lines: ['presence.elder.1', 'presence.elder.2'], silent: 'presence.elder.silent', hint: 'presence.elder.hint', drops: true },
+  echo: { name: 'presence.echo.name', lines: ['presence.echo.1', 'presence.echo.2'], silent: 'presence.echo.silent', hint: 'presence.echo.hint', drops: false },
+  elder: { name: 'presence.elder.name', lines: ['presence.elder.1', 'presence.elder.2'], silent: 'presence.elder.silent', hint: 'presence.elder.hint', drops: false },
   child: {
     name: 'presence.child.name', lines: ['presence.child.1', 'presence.child.2'], silent: 'presence.child.silent',
     hint: 'presence.child.hint', drops: true,
   },
   cartographer: { name: 'presence.cartographer.name', lines: ['presence.cartographer.1', 'presence.cartographer.2'], silent: 'presence.cartographer.silent', hint: 'presence.cartographer.hint', drops: false },
-  witness: {
-    name: 'presence.witness.name', lines: ['presence.witness.1', 'presence.witness.2'], silent: 'presence.witness.silent',
-    hint: 'presence.witness.hint', drops: true,
-  },
-  boatman: {
-    name: 'presence.boatman.name', lines: ['presence.boatman.1', 'presence.boatman.2'], silent: 'presence.boatman.silent',
-    hint: 'presence.boatman.hint', drops: true,
-  },
   wanderer: {
     name: 'presence.wanderer.name', lines: ['presence.wanderer.1', 'presence.wanderer.2'], silent: 'presence.wanderer.silent',
     hint: 'presence.wanderer.hint', drops: true, farewell: 'presence.wanderer.walk',
@@ -150,10 +137,6 @@ export const PRESENCE_TALK: Record<PresenceId, PresenceTalk> = {
   mender: {
     name: 'presence.mender.name', lines: ['presence.mender.1', 'presence.mender.2'], silent: 'presence.mender.silent',
     hint: 'presence.mender.hint', drops: true,
-  },
-  'star-reader': {
-    name: 'presence.starreader.name', lines: ['presence.starreader.1', 'presence.starreader.2'], silent: 'presence.starreader.silent',
-    hint: 'presence.starreader.hint', drops: true,
   },
 };
 
@@ -165,11 +148,15 @@ export function leavesOnDecline(id: PresenceId): boolean {
 /** A presence that gives its reward leaves at once, in the frame the reward appears: its room is ordinary again, and its
  *  silence goes with it (docs/design/built/presences/LISTENER.md). The Trickster also leaves when its trade is declined. */
 export function leavesAfterOffer(id: PresenceId): boolean {
-  return PRESENCE_TALK[id].drops && !DWELLERS.has(id);
+  return PRESENCE_TALK[id].drops && !DWELLERS.has(id) && !WALKERS.has(id);
 }
 
 /** Presences that keep their place after their reward (the Gardener, the Elder, the Cartographer). */
-export const DWELLERS: ReadonlySet<PresenceId> = new Set<PresenceId>(['gardener', 'elder', 'cartographer', 'child', 'boatman', 'mender', 'star-reader']);
+export const DWELLERS: ReadonlySet<PresenceId> = new Set<PresenceId>(['gardener', 'elder', 'cartographer', 'child', 'mender']);
+
+/** Presences that walk after their offer is taken, and give their reward when the walk is done (WANDERER.md): they stay in
+ *  the world until then, and the Take does not give the gift. */
+export const WALKERS: ReadonlySet<PresenceId> = new Set<PresenceId>(['wanderer']);
 
 export const TALK_REACH = 2.2;
 
@@ -205,6 +192,44 @@ export function tricksterFloorOf(run: RunRandom): number {
   return run.fork('presence', 'trickster').pick(floors);
 }
 
+/** The Trickster's price: one red heart container (the stat maxHearts) of the player's own, never a part (TRICKSTER.md). */
+export const TRICKSTER_CONTAINER_PRICE = 1;
+
+/** The stat source of the Trickster's trade (the stat sheet clears it on a new run). */
+export const TRICKSTER_SOURCE = 'trickster';
+
+/** What the Trickster sees of the player's hearts: the red heart containers and how many other hearts are held (special
+ *  hearts, a blood heart filling, a star). */
+export interface HeartsHeld { containers: number; others: number }
+
+/** The Trickster is hidden only with exactly one red heart container and no other heart of any kind. It is shown with two
+ *  or more containers, or with any other heart, with or without containers (TRICKSTER.md). */
+export function tricksterVisible(held: HeartsHeld): boolean {
+  return !(Math.floor(held.containers) === 1 && held.others === 0);
+}
+
+/** The trade needs its price and one container left: two red containers or more. Shown without it, the Trickster names
+ *  its trade and does not offer it. */
+export function tricksterTrades(held: HeartsHeld): boolean {
+  return Math.floor(held.containers) >= TRICKSTER_CONTAINER_PRICE + 1;
+}
+
+/** The answer to the Trickster's trade card, from the hearts the player held when the card was shown (`offered`) and when
+ *  the answer comes (`answered`). No card, nothing. A decline leaves with its laugh. An accept takes the trade only if the
+ *  player still has two containers; otherwise it takes nothing and leaves quietly (TRICKSTER.md). */
+export type TricksterAnswer = 'none' | 'leave' | 'quiet' | 'trade';
+
+export function tricksterAnswer(offered: HeartsHeld | undefined, answered: HeartsHeld, accept: boolean): TricksterAnswer {
+  if (!offered || !tricksterTrades(offered)) return 'none';
+  if (!accept) return 'leave';
+  return tricksterTrades(answered) ? 'trade' : 'quiet';
+}
+
+/** The health the player keeps after a container is taken: never above the new maximum. */
+export function healthWithin(hp: number, maxHp: number): number {
+  return Math.min(hp, maxHp);
+}
+
 /** The Wanderer's floors: one or two from floor 1 to the last floor, drawn from the run's root with weights 3 (one floor) to
  *  2 (two floors). Read from the run's root, never from the player (WANDERER.md, proposed). */
 export const WANDERER_COUNT_TABLE: readonly (readonly [number, number])[] = [[1, 3], [2, 2]];
@@ -219,17 +244,27 @@ export function wandererFloorsOf(run: RunRandom): number[] {
   return out.sort((a, b) => a - b);
 }
 
-/** The Gardener's floor: one seeded floor from floor 1 to the last floor (GARDENER.md, proposed). Never the tutorial. */
-export function gardenerFloorOf(run: RunRandom): number {
-  const floors: number[] = [];
-  for (let k = 1; k <= LAST_FLOOR; k++) floors.push(k);
-  return run.fork('presence', 'gardener').pick(floors);
+/** The plan room the Wanderer walks on this floor, or -1 when it does not wait here. `candidates` are the plan's rooms that
+ *  may hold it (one-cell normal rooms). Drawn from the floor's own fork, and decided before the rooms are carved, because
+ *  its room is carved from its own circuit template (WANDERER.md, rooms.ts WANDERER_ROOM). */
+export function wandererRoomOf(run: RunRandom, floor: number, candidates: readonly number[]): number {
+  if (!candidates.length || !wandererFloorsOf(run).includes(floor)) return -1;
+  return run.fork('floor', floor, 'wanderer').pick(candidates);
 }
 
-/** The Elder's, the Cartographer's and the Child's floor: one seeded floor each from floor 1 to the last (ELDER.md,
- *  CARTOGRAPHER.md and CHILD.md, proposed: the Ledger Halls, the Tree and the Cellar of Habits are not built). Never the
- *  tutorial. */
-export function dwellerFloorOf(run: RunRandom, id: 'elder' | 'cartographer' | 'child'): number {
+/** The first floor on which the Elder may wait: floor 5 and every floor below it, to the last (ELDER.md, owner's ruling). */
+export const ELDER_FIRST_FLOOR = 5;
+
+/** The Elder's floor: one seeded floor from ELDER_FIRST_FLOOR to the last floor, drawn from the run's root. */
+export function elderFloorOf(run: RunRandom): number {
+  const floors: number[] = [];
+  for (let k = ELDER_FIRST_FLOOR; k <= LAST_FLOOR; k++) floors.push(k);
+  return run.fork('presence', 'elder').pick(floors);
+}
+
+/** The Cartographer's and the Child's floor: one seeded floor each from floor 1 to the last (CARTOGRAPHER.md and CHILD.md,
+ *  proposed: the Tree and the Cellar of Habits are not built). Never the tutorial. */
+export function dwellerFloorOf(run: RunRandom, id: 'cartographer' | 'child'): number {
   const floors: number[] = [];
   for (let k = 1; k <= LAST_FLOOR; k++) floors.push(k);
   return run.fork('presence', id).pick(floors);
@@ -243,20 +278,6 @@ export function directionOf(dx: number, dz: number): 'here' | 'north' | 'south' 
 }
 
 export interface PlacedRoom { type: string; enemies: string[]; presence?: RoomPresence; template?: string }
-
-/** The Witness's place: the last floor, the Silence (WITNESS.md). The Silence below the ninth is not built, so the Witness
- *  waits in a quiet room of the ninth floor. Fixed, not seeded: it draws nothing. */
-export const WITNESS_FLOOR = LAST_FLOOR;
-
-/** The room template that holds the Boatman's deep water and its island (BOATMAN.md): the drowned nave, on Zone II. */
-export const BOATMAN_TEMPLATE = 'drowned-nave';
-
-/** The Boatman's floor: one seeded floor of Zone II (3 or 4), read from the run's root (BOATMAN.md, proposed). */
-export const BOATMAN_FLOORS: readonly number[] = [3, 4];
-
-export function boatmanFloorOf(run: RunRandom): number {
-  return run.fork('presence', 'boatman').pick([...BOATMAN_FLOORS]);
-}
 
 /** The Mender's floors: the vaults of floors 3 to 5, the last floors that keep a vault (MENDER.md, proposed: the Zone III
  *  vault rule). The Mender waits on this floor, and comes only once the player has opened a vault there. Read from the
@@ -272,42 +293,25 @@ export function menderComesTo(run: RunRandom, floor: number, came: boolean): boo
   return !came && floor === menderFloorOf(run);
 }
 
-/** The Star-reader's floor: one seeded floor of the Tree (the Tree-of-Life floors, levels of kind 'tree', floors 1 to 5),
- *  read from the run's root (STAR-READER.md, proposed: the Leaves of the giant tree are not a room yet). */
-export function starReaderFloorOf(run: RunRandom): number {
-  const floors: number[] = [];
-  for (let k = 1; k <= LAST_FLOOR; k++) if (level(k).kind === 'tree') floors.push(k);
-  return run.fork('presence', 'star-reader').pick(floors);
-}
-
 export interface MessengerPlan {
   /** Per room, whether it is a dead end of the floor plan (one doorway). Aligned with the rooms. */
   deadEnds: readonly boolean[];
   /** The run's Trickster floor (tricksterFloorOf). */
   tricksterFloor: number;
-  /** The depth the last run faded on (the save's `fade`), or undefined. The Echo waits there, once. */
+  /** The depth the last run faded on (the save's `fade`), or undefined. The Echo waits there, once; it is set only when the
+   *  death kept something (ECHO.md). */
   echoFloor?: number;
-  /** The floors on which this run's Wanderer waits (wandererFloorsOf); none when absent. */
-  wandererFloors?: readonly number[];
-  /** The floor on which this run's Gardener waits (gardenerFloorOf); none when absent. */
-  gardenerFloor?: number;
-  /** The floors on which this run's Elder and Cartographer wait (elderFloorOf, cartographerFloorOf); none when absent. */
+  /** The floors on which this run's Elder and Cartographer wait (elderFloorOf, dwellerFloorOf); none when absent. */
   elderFloor?: number;
   cartographerFloor?: number;
   /** The floor on which this run's Child waits (dwellerFloorOf 'child'); none when absent. */
   childFloor?: number;
-  /** The floor on which this run's Boatman may wait (boatmanFloorOf); it waits only in a drowned nave of that floor. */
-  boatmanFloor?: number;
-  /** Whether the Witness waits on this floor (the last floor, WITNESS_FLOOR). */
-  witnessFloor?: number;
-  /** The floor on which this run's Star-reader waits (starReaderFloorOf); none when absent. */
-  starReaderFloor?: number;
 }
 
 /** One Listener per Tree floor, in a quiet normal room. */
 export function placePresences(rooms: PlacedRoom[], floor: number, rng: Rng): void {
   if (floor === 0 || level(floor).kind !== 'tree') return;
-  const normal = rooms.filter(r => r.type === 'normal');
+  const normal = rooms.filter(r => r.type === 'normal' && r.presence === undefined);
   if (!normal.length) return;
   const quiet = normal.filter(r => r.enemies.length === 0);
   const room = rng.pick(quiet.length ? quiet : normal);
@@ -337,29 +341,8 @@ export function placeMessengers(rooms: PlacedRoom[], floor: number, rng: Rng, pl
       room.presence = 'echo';
     }
   }
-  // the Wanderer last, in a quiet normal room that holds no other presence (WANDERER.md)
-  if (plan.wandererFloors?.includes(floor)) {
-    const left = rooms.map((_, i) => i).filter(i => rooms[i].type === 'normal' && rooms[i].presence === undefined);
-    const quiet = left.filter(i => rooms[i].enemies.length === 0);
-    const pool = quiet.length ? quiet : left;
-    if (pool.length) {
-      const room = rooms[rng.pick(pool)];
-      room.enemies = [];
-      room.presence = 'wanderer';
-    }
-  }
-  // the Gardener last, in a quiet normal room that holds no other presence (GARDENER.md)
-  if (plan.gardenerFloor === floor) {
-    const left = rooms.map((_, i) => i).filter(i => rooms[i].type === 'normal' && rooms[i].presence === undefined);
-    const quiet = left.filter(i => rooms[i].enemies.length === 0);
-    const pool = quiet.length ? quiet : left;
-    if (pool.length) {
-      const room = rooms[rng.pick(pool)];
-      room.enemies = [];
-      room.presence = 'gardener';
-    }
-  }
-  // the Elder, the Cartographer and the Child last, each in a quiet normal room that holds no other presence
+  // the Elder, the Cartographer and the Child last, each in a quiet normal room that holds no other presence (the Elder's
+  // floors are the lower ones: ELDER_FIRST_FLOOR)
   for (const [id, at] of [['elder', plan.elderFloor], ['cartographer', plan.cartographerFloor], ['child', plan.childFloor]] as const) {
     if (at !== floor) continue;
     const left = rooms.map((_, i) => i).filter(i => rooms[i].type === 'normal' && rooms[i].presence === undefined);
@@ -369,40 +352,6 @@ export function placeMessengers(rooms: PlacedRoom[], floor: number, rng: Rng, pl
       const room = rooms[rng.pick(pool)];
       room.enemies = [];
       room.presence = id;
-    }
-  }
-  // the Star-reader on the Tree: a quiet normal room of its floor that holds no other presence (STAR-READER.md)
-  if (plan.starReaderFloor === floor) {
-    const left = rooms.map((_, i) => i).filter(i => rooms[i].type === 'normal' && rooms[i].presence === undefined);
-    const quiet = left.filter(i => rooms[i].enemies.length === 0);
-    const pool = quiet.length ? quiet : left;
-    if (pool.length) {
-      const room = rooms[rng.pick(pool)];
-      room.enemies = [];
-      room.presence = 'star-reader';
-    }
-  }
-  // the Witness in the Silence: a quiet normal room of the last floor that holds no other presence (WITNESS.md)
-  if (plan.witnessFloor === floor) {
-    const left = rooms.map((_, i) => i).filter(i => rooms[i].type === 'normal' && rooms[i].presence === undefined);
-    const quiet = left.filter(i => rooms[i].enemies.length === 0);
-    const pool = quiet.length ? quiet : left;
-    if (pool.length) {
-      const room = rooms[rng.pick(pool)];
-      room.enemies = [];
-      room.presence = 'witness';
-    }
-  }
-  // the Boatman by the deep water: a quiet drowned nave of its floor, the only room that holds one (BOATMAN.md). A floor
-  // with no such nave holds no Boatman this run.
-  if (plan.boatmanFloor === floor) {
-    const nave = rooms.map((_, i) => i).filter(i => rooms[i].type === 'normal' && rooms[i].presence === undefined && rooms[i].template === BOATMAN_TEMPLATE);
-    const quiet = nave.filter(i => rooms[i].enemies.length === 0);
-    const pool = quiet.length ? quiet : nave;
-    if (pool.length) {
-      const room = rooms[rng.pick(pool)];
-      room.enemies = [];
-      room.presence = 'boatman';
     }
   }
 }

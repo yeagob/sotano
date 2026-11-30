@@ -29,7 +29,7 @@ import { AIR, MAT, mat, MATERIALS, isPlaceable } from '../content/materials';
 import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
 } from '../content/elements';
-import { ROOM_H, ROOM_TEMPLATES, cellAt } from '../content/rooms';
+import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
 import { rollParts } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
@@ -103,7 +103,8 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
-import { loadBook } from '../content/book';
+import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
+import { controlLabelKey, fillControls } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
   BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, openHole, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
@@ -132,14 +133,17 @@ import { ROOTED_HP, rootedChance } from '../content/rooted';
 import { spawnTier, tierStats, type Tier } from '../enemies/tiers';
 import { difficultyOf } from '../enemies/difficulty';
 import { requestOf } from '../content/presences/requests';
+import { echoReleases, keepForEcho } from '../content/presences/echo';
 import { covenantComplete, keepPiece, remembersInRun, NO_COVENANT, type Covenant, type CovenantSource } from '../content/presences/covenant';
-import { ChoiceGuard, boatmanCrossing, choiceOutcome, offerOutcome } from '../content/presences/consent';
+import { ChoiceGuard, choiceOutcome, offerOutcome } from '../content/presences/consent';
+import { FOLLOW_HEIGHT, FOLLOW_REACH, WanderLap, circuitCells } from '../content/presences/wanderer-walk';
 import { LISTENER_LESSON_CHOICE, crownGivesLight, lessonLine, lessonPathOf } from '../content/presences/lesson';
 import { MENDERS_THREAD, gainKeepsThread, menderDropsThread } from '../content/presences/thread';
-import { DONE_CHOICE, StillWatch, TRUST_START, answerDone, doneGift } from '../content/presences/trust';
+import { gardenerSpotOf } from '../content/presences/gardener-spot';
+import { gardenGroundOf } from '../world/garden-ground';
 import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMend } from '../content/presences/mended';
-import { IDLE_PRESENCES, IdleTimer, idleWindowOf } from '../content/presences/idle';
-import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerWants, answerDue, unlocksPresence, menderComesTo, type PresenceId } from '../content/presences';
+import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
+import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
 import { seenId } from './completion';
 import { downloadRootsBook } from './book-download';
@@ -148,7 +152,7 @@ import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/ro
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { crateChanceInBand, floorCrateChance, rollCrate } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
-import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollEchoGift, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderLesson, rollChildGift, rollWitnessGift, rollBoatmanGift, rollMenderGift, rollStarReaderGift } from '../content/tables/heart-gifts';
+import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
 import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_BUDGET, BLOOD_SECONDS, BLOOD_SLOT_SOURCE, berserk, heartFits, isLayer, landHit, STAR_SECONDS, tickBlood, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
@@ -157,7 +161,7 @@ import { applyFov, FOV_DEFAULT, loadSettings, saveSettings, stepFov } from './se
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
-import { Hud, floorLabel } from './hud';
+import { Hud } from './hud';
 import { CHECKPOINT_TAG, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
 import { CheckpointMark } from './checkpoint-mark';
 import { CloudLayer } from './cloud-layer';
@@ -200,10 +204,10 @@ import { WATER_PACE } from '../sky/laws/water';
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
 
 // safety layer 1 at startup: report catalogue problems, and keep invalid items out of the pools
-/** How near the player must be, in blocks, for a presence to ask "Have you done it?" when its idle window closes. */
-const DONE_REACH = 6;
 /** One reward a presence or a creature launches (launchGiftPickups). */
 type GiftReward = { type: 'item'; item: ItemDef } | { type: 'heart'; heart: HeartKind } | { type: 'key' | 'bomb' };
+/** The whole arc, in radians, the Echo's released bombs or keys fan across (launchGiftPickups); a single gift needs none. */
+const ECHO_RELEASE_ARC = 2.4;
 const CATALOGUE_ERRORS = validateCatalogue(ITEMS, SYNERGIES);
 for (const e of CATALOGUE_ERRORS) console.error('[items]', e);
 const PLAYABLE_ITEMS = ITEMS.filter(i => validateItem(i).length === 0);
@@ -250,8 +254,6 @@ const MAGNET_SPEED = 9;
 const POP_IN_PULL = 0.45;
 const PICKUP_FX = { key: pal('light.gold'), bomb: pal('light.ember'), heart: pal('life.heart') } as const;
 
-/** The seconds the Boatman's ferry takes to carry the player to the island (BOATMAN.md, proposed). */
-const BOATMAN_FERRY_S = 1.6;
 const PART_DROP_DELAY = 0.6;
 const COUNTER_CAP = 99;
 /** The sandbox's fixed step (seconds). */
@@ -430,14 +432,23 @@ export class Game {
   /** Sandbox: the world only moves through `step()` (the console steps it). */
   paused = false;
   private presenceReplies = new Map<number, number>();
-  /** The idle windows of the requesting presences that have had their exchange, in seconds left (idle.ts). */
-  private idle = new IdleTimer();
+  /** Each walking Wanderer's lap, by its enemy id: the followers' count of cells walked (wanderer-walk.ts). */
+  private wanderLaps = new Map<number, WanderLap>();
+  /** The world cells of each room's circuit, cached per room (circuitOf). */
+  private circuits = new WeakMap<object, [number, number][] | null>();
   /** The presences met this run, in the order met: the codex (CODEX.md). */
   private codex: PresenceId[] = [];
   /** The Covenant's pieces held in this run, in the order given (COVENANT.md). Kept for the run only. */
   private covenant: Covenant = NO_COVENANT;
   /** Whether this run has heard a Listener's Lesson (a path answered): the crown then gives the Light (reachCrown). */
   private heardLesson = false;
+  /** The Elder's story in progress (elder-story.ts) and the enemy it is on; the encounters begun in this run (each draws
+   *  its own start page); whether the Elder's reward is given in this run (it gives it once). */
+  private elderStory: { reading: ElderReading; page: string; enemyId: number } | null = null;
+  /** The page and block the Elder's reading is kept at, when the player left in the middle of a page (this run only). */
+  private elderProgress: ElderPlace | null = null;
+  private elderEncounters = 0;
+  private elderGiven = false;
   /** Whether the Mender has dropped its Thread in this run (thread.ts): it drops it once. */
   private threadDropped = false;
   /** The projections released in this run, by floor, for the Mender's integration (mended.ts). */
@@ -446,26 +457,22 @@ export class Game {
   private seamT = 0;
   /** Set when the Mender's exchange brought a projection back, for the line on its card. */
   private mendedNow = false;
-  /** The trust meter's hidden step, kept for the run only and never shown (trust.ts, REQUESTS.md). */
-  private trust = TRUST_START;
-  /** The longest still stretch inside each running idle window (trust.ts). */
-  private still = new StillWatch();
   /** The Covenant's pieces held, for the inventory's labels (read only). */
   get covenantPieces(): Covenant { return this.covenant; }
   /** The Children the player agreed to build with: each enemy id maps to the placement mark when the build began (CHILD.md). */
   private childBuilds = new Map<number, number>();
-  /** The Gardener's agreement: the materials it already holds, by its enemy id (GARDENER.md: a root and a tuft of moss). */
-  private gardenGiven = new Map<number, number[]>();
   /** Whether the run's Mender has come (MENDER.md): it comes once, to the first vault opened on its floor. */
   private menderCame = false;
+  /** The materials the Gardener has taken, by its enemy id: it asks for the rest on a later visit (GARDENER.md). */
+  private gardenGiven = new Map<number, number[]>();
   /** The offer on the card: the hand slot and part it asks for (index -1 and no part for a gift). */
-  private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[]; secret?: SecretPiece } | null = null;
+  private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[]; secret?: SecretPiece; held?: HeartsHeld } | null = null;
   /** The Rebirth Draught's confirm card is open (it shares the offer card; see `askRebirth`). */
   private pendingRebirth = false;
   /** The practices a Rebirth Draught keeps, read by the next new run (null for any other new run). */
   private rebirthKeep: SavedItem[] | null = null;
   /** The choice card on screen: the presence that asks, and the enemy it is on (PRESENCE_CHOICE). */
-  private pendingPresenceChoice: { id: PresenceId; enemyId: number; done?: true; still?: number } | null = null;
+  private pendingPresenceChoice: { id: PresenceId; enemyId: number } | null = null;
   /** The choice card's grace: a confirm right after it opens is ignored (consent.ts). */
   private choiceGuard = new ChoiceGuard();
 
@@ -489,6 +496,8 @@ export class Game {
   private alembicViews!: Alembics;
   private kitchenViews!: Kitchens;
   private boundaryRing = new Map<number, [number, number, number][]>();
+  /** The Boundaries whose broken ring has already spoken in this break (a card once per break, see updateBoundaries). */
+  private boundarySpoke = new Set<number>();
   private iceWalls = new Map<number, [number, number, number][]>();
   private spits: { t: number; run: () => void }[] = [];
   private bossRooms = new Map<number, BossRoom>();   // floor → its boss room's state
@@ -594,9 +603,8 @@ export class Game {
   private silenceSeen = false;
   /** The Leaves (D14) were entered this run: their name is said once. */
   private leavesSeen = false;
-  /** What the star map shows beyond what you walked (D15): the Cartographer's marks, the Star-reader's room and reading. */
-  private starMarks: { starReader: StarMarks['starReader']; read: boolean; secret?: StarMarks['secret']; charted: Set<number> } =
-    { starReader: null, read: false, charted: new Set() };
+  /** What the star map shows beyond what you walked (D15): the Cartographer's marks. */
+  private starMarks: { secret?: StarMarks['secret']; charted: Set<number> } = { charted: new Set() };
   /** The pieces of the Cartographer's secret given this run (issue #414): a silk and a shell, each taken from the hand. */
   private secretGiven = new Set<SecretPiece>();
   /** Both pieces were given: the secret room shows on the map, its floor's minimap and star map. */
@@ -892,17 +900,18 @@ export class Game {
     this.worm = this.newWorm(sandbox !== null);
     this.wormKnifeLaid = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
-    this.starMarks = { starReader: null, read: false, charted: new Set() }; this.hud.setCharted(this.starMarks.charted); this.starMapSeen = false;
-    this.secretGiven.clear(); this.secretRevealed = false; this.zone = ''; this.presenceReplies.clear();
+    this.starMarks = { charted: new Set() }; this.hud.setCharted(this.starMarks.charted); this.starMapSeen = false;
+    this.secretGiven.clear(); this.secretRevealed = false; this.zone = ''; this.presenceReplies.clear(); this.wanderLaps.clear();
     this.childBuilds.clear(); this.gardenGiven.clear(); this.builds = new BuildCount(); this.menderCame = false;
-    this.idle.clear();
     this.codex = [];
     this.covenant = NO_COVENANT;
     this.heardLesson = false;
+    this.elderStory = null;
+    this.elderEncounters = 0;
+    this.elderGiven = false;
+    this.elderProgress = null;
     this.threadDropped = false;
     this.releases.clear();
-    this.trust = TRUST_START;
-    this.still.clear();
     this.hud.setCodex(this.codex);
     this.pendingPresenceOffer = null;
     this.input.modal = false;
@@ -945,7 +954,7 @@ export class Game {
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
     const p = this.player;
-    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
+    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.stats.removeSource(BLOOD_SLOT_SOURCE); this.stats.removeSource(TRICKSTER_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
     this.spheres.reset();
@@ -983,6 +992,7 @@ export class Game {
     // the Leaves' gift (#316), after the call: the crown's practice is never the Roots' to call
     this.leavesGift = box ? null : this.placeLeavesGift();
     this.branchGifts = box ? [] : this.placeBranchGifts();
+    if (!box) this.spawnGardener();
     this.carve(FIRST_FLOOR + 1);
     p.spawnAt(...this.floors.get(k)!.spawn);
     p.yaw = box ? 0 : arrivalYaw(this.floors.get(k)!); p.pitch = 0;
@@ -1341,6 +1351,9 @@ export class Game {
         const e = this.enemies.spawn(boundaryDef, this.actors.newId(), spec.room, spec.x + 0.5, spec.y + 1, spec.z + 0.5, birthHp(boundaryDef), boundaryDef.speed, 0, new Set(['boundary']));
         e.faction = 'neutral';
         e.spawning = 0;
+        // with no body turn of its own, the Boundary looks at the start room, the way the player came in (its eye is its front, +z)
+        const start = f.rooms.find(r => r.type === 'start');
+        if (start) e.face = Math.atan2(start.x0 + start.w / 2 - e.body.x, start.z0 + start.d / 2 - e.body.z);
         this.actors.add(e);
         this.firstTime('bestiary', boundaryDef.id);
       }
@@ -1376,7 +1389,10 @@ export class Game {
         continue;
       }
       const def = PRESENCE_BY_ID.get(r.presence)!;
-      const e = this.enemies.spawn(def, this.actors.newId(), r.id, r.hx + 6.5, r.y0 + 1, r.hz + 3.5, birthHp(def), def.speed, 0, new Set(['presence']));
+      // the Wanderer starts on the first cell of its circuit and walks the loop from there (WANDERER.md)
+      const start = def.id === 'wanderer' ? this.circuitOf(r)?.[0] : undefined;
+      const sx = start ? start[0] + 0.5 : r.hx + 6.5, sz = start ? start[1] + 0.5 : r.hz + 3.5;
+      const e = this.enemies.spawn(def, this.actors.newId(), r.id, sx, r.y0 + 1, sz, birthHp(def), def.speed, 0, new Set(['presence']));
       e.faction = 'neutral';
       e.spawning = 0;
       this.actors.add(e);
@@ -2204,8 +2220,10 @@ export class Game {
     sfx3.death();
     this.hud.showDeath(this.maxDepth, this.inventory.items.map(i => i.def), source, typeof owner === 'number' ? this.projectionTier.get(owner) : undefined);
     this.endRoots();
-    // the Echo remembers where this run faded (ECHO.md): the deepest floor reached
-    this.keeper.recordFade(this.maxDepth);
+    // the Echo remembers where this run faded (ECHO.md): the deepest floor reached, and one thing the death kept (drawn from
+    // the run's 'echo' stream only, so no other draw moves)
+    const kept = keepForEcho({ bombs: p.bombs, keys: p.keys, practices: this.inventory.items.map(i => i.def) }, this.rng.stream('echo'));
+    this.keeper.recordFade(this.maxDepth, kept);
   }
 
   /** A dig of the block under the feet, at the crust's last block (TRAP_DEPTH blocks under the ground) or deeper, opens the
@@ -2679,6 +2697,7 @@ export class Game {
       actors: () => this.actors.all(),
       actor: (id: number) => this.actors.get(id),
       room: (id: number) => this.rooms.get(id) ?? this.habitats.area(id)!,
+      circuit: (id: number) => this.circuitOf(this.rooms.get(id)),
       elemVersion: () => this.world.elemVersion,
       hazard: (e: Enemy, x: number, y: number, z: number) => {
         const d = elemDef(this.world.elemAt(x, y, z)) ?? elemDef(this.world.elemAt(x, y + 1, z));
@@ -2936,11 +2955,32 @@ export class Game {
     this.launchGiftPickups(e, [{ type: 'heart', heart }]);
   }
 
-  private launchGiftPickups(e: Enemy, rewards: GiftReward[], at?: { x: number; y: number; z: number }) {
-    const b = at ?? e.body, player = this.player.body;
+  /**
+   * The Echo, touched (ECHO.md): it gives back what the death kept, then leaves, and the record forgets the place. No consent
+   * is asked. With nothing kept it says its hint once and gives nothing (it does not spawn without a record).
+   */
+  private touchEcho(e: Enemy) {
+    const talk = PRESENCE_TALK.echo;
+    const kept = this.keeper.fadeKept;
+    if (!kept) {
+      if (!e.tags.has('hinted')) { e.tags.add('hinted'); this.hud.presenceCard(talk.name, [talk.hint]); }
+      return;
+    }
+    this.keeper.clearFade();
+    this.meet(e);
+    const rewards = echoReleases(kept, id => ITEM_BY_ID.get(id));
+    if (rewards.length) this.launchGiftPickups(e, rewards, Math.min(0.6, ECHO_RELEASE_ARC / Math.max(1, rewards.length - 1)));
+    sfx3.reveal();
+    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 12, 1.6, 0.05);
+    this.releasePresence(e);
+    this.hud.presenceCard(talk.name, this.exchangeLines(talk.lines));
+  }
+
+  private launchGiftPickups(e: Enemy, rewards: GiftReward[], spread = 0.6) {
+    const b = e.body, player = this.player.body;
     const base = Math.atan2(b.z - player.z, b.x - player.x);
     rewards.forEach((reward, i) => {
-      const angle = base + (i - (rewards.length - 1) / 2) * 0.6;
+      const angle = base + (i - (rewards.length - 1) / 2) * spread;
       const x = b.x + Math.cos(angle) * 0.45, z = b.z + Math.sin(angle) * 0.45;
       const pickup = reward.type === 'item'
         ? this.pickups.add('item', x, b.y + 1.02, z, e.room, reward.item, 0.3)
@@ -5031,6 +5071,7 @@ export class Game {
       this.summonMender(room, { x: e.body.x, y: e.body.y, z: e.body.z });
       this.contacts.forget(e.id);
       this.boundaryRing.delete(e.id);
+      this.boundarySpoke.delete(e.id);
     }
   }
 
@@ -5230,6 +5271,12 @@ export class Game {
       const rm = this.rooms.get(e.room);
       const inside = !!rm && b.x > rm.x0 && b.x < rm.x0 + rm.w && b.z > rm.z0 && b.z < rm.z0 + rm.d;
       const broken = (this.boundaryRing.get(e.id) ?? []).some(([x, y, z]) => !this.solid(x, y, z));
+      // a restored ring makes the next break speak again; a break speaks once, when it turns hostile in its room
+      if (!broken) this.boundarySpoke.delete(e.id);
+      else if (inside && !this.boundarySpoke.has(e.id)) {
+        this.boundarySpoke.add(e.id);
+        this.hud.presenceCard('presence.boundary.name', ['presence.boundary.broken']);
+      }
       const faction = broken && inside ? 'projection' : 'neutral';
       if (e.faction !== faction) e.faction = faction;
     }
@@ -5237,7 +5284,7 @@ export class Game {
 
   private hearPresences(x: number, z: number, polarity: Polarity) {
     for (const e of this.enemies.list) {
-      if (!e.alive || !e.tags.has('presence') || !e.tags.has('met')) continue;
+      if (!e.alive || !e.tags.has('presence') || !e.tags.has('met') || this.elderStory?.enemyId === e.id) continue;
       const reaction = presenceReaction(polarity, Math.hypot(e.body.x - x, e.body.z - z));
       if (reaction === 'lift') e.tags.delete('silent');
       if (reaction !== 'silence' || e.tags.has('silent')) continue;
@@ -5258,11 +5305,21 @@ export class Game {
       const piece = e.def === 'cartographer' ? this.secretPieceInHand(e) : null;
       // with one piece of its secret given, the Cartographer asks for the other by name, whether it is carried or not
       const askSecret = e.def === 'cartographer' && !piece && this.secretGiven.size === 1 && !this.secretRevealed && !!this.secretOf(e);
-      if (e.tags.has('met') && !piece && !askSecret) continue;
+      if (e.tags.has('met') && !piece && !askSecret && !this.elderReads(e)) continue;
+      // a walking Wanderer is not offered again: its Take is the exchange, and the gift comes at the end of its lap
+      if (e.tags.has('walking')) continue;
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
       if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); e.tags.delete('secret-declined'); e.tags.delete('secret-asked'); continue; }
       if (e.tags.has('offer-declined')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
+      // the Elder tells its story to the end, from a random page (ELDER.md): one encounter at a time
+      if (id === 'elder') {
+        if (e.tags.has('answering')) continue;
+        this.startElder(e);
+        return;
+      }
+      // the Echo gives back what it kept on the touch: it asks for nothing (ECHO.md)
+      if (id === 'echo') { this.touchEcho(e); return; }
       // the other piece of the Cartographer's secret, asked once per approach (issue #414)
       if (askSecret) {
         if (!e.tags.has('secret-asked')) { e.tags.add('secret-asked'); this.hud.presenceCard(talk.name, [this.secretGiven.has('silk') ? 'presence.cartographer.secret.shell' : 'presence.cartographer.secret.silk']); }
@@ -5313,6 +5370,24 @@ export class Game {
         this.pendingPresenceChoice = { id, enemyId: e.id };
         this.choiceGuard.open();
         this.hud.presenceChoiceCard(talk.name, choice.question, choice.options, requestOf(id));
+        this.input.modal = true;
+        this.input.unlockFor();
+        return;
+      }
+      // the Trickster (TRICKSTER.md): it names its trade on one card, and offers the trade on the next approach. With one
+      // container and another heart it names the trade and offers nothing, since the price needs two containers; with one
+      // container and no other heart it is hidden (syncTricksterVisibility) and never gets here
+      if (id === 'trickster') {
+        if (e.tags.has('answering')) continue;
+        const held = this.heartsHeld();
+        if (!tricksterTrades(held) || !e.tags.has('hinted')) {
+          e.tags.add('hinted');
+          e.tags.add('answering');
+          this.hud.presenceCard(talk.name, [talk.hint]);
+          return;
+        }
+        this.pendingPresenceOffer = { id, enemyId: e.id, index: -1, held };
+        this.hud.presenceOfferCard(talk.name, undefined, PRESENCE_OFFER_QUESTION[id], false, requestOf(id));
         this.input.modal = true;
         this.input.unlockFor();
         return;
@@ -5388,6 +5463,11 @@ export class Game {
     this.input.resume();
 
     const e = this.enemies.list.find(enemy => enemy.id === pending.enemyId);
+    // the Trickster's trade: a yes without two containers left takes nothing, and it leaves quietly (TRICKSTER.md)
+    if (pending.id === 'trickster') {
+      const answer = tricksterAnswer(pending.held, this.heartsHeld(), accept);
+      if (answer === 'none' || answer === 'quiet') { if (e) this.releasePresence(e); return; }
+    }
     const carried = pending.index < 0 ? undefined : this.player.hand[pending.index];
     // every object the card named must still be in its slot: nothing is taken unless the whole exchange still holds.
     const rest = pending.rest ?? [];
@@ -5423,26 +5503,31 @@ export class Game {
     if (pending.id === 'cartographer' && pending.secret) { this.acceptSecretPiece(e, pending.index, pending.secret); return; }
     // the Cartographer's chart: the mind part is taken, and the whole floor is charted
     if (pending.id === 'cartographer') { this.acceptCartographerMind(e, pending.index); return; }
-    // the Gardener's agreement: a root and a tuft of moss, one card each; it plants once it holds both
-    if (pending.id === 'gardener' && typeof carried === 'number') {
-      const given = [...(this.gardenGiven.get(e.id) ?? []), carried];
+    // the Gardener takes what the card names, one, two or all three; the rest is asked on a later visit, and it plants
+    // once it holds all three (GARDENER.md). A partial give leaves the card until the player steps away and returns.
+    if (pending.id === 'gardener') {
+      const taken = [carried, ...rest.map(r => r.carried)].filter((c): c is number => typeof c === 'number');
+      const given = [...(this.gardenGiven.get(e.id) ?? []), ...taken];
       this.gardenGiven.set(e.id, given);
-      const left = gardenerWants(given);
+      const left = gardenerAsks(given);
       if (left.length) {
-        this.player.removeAt(pending.index);
+        for (const i of [pending.index, ...rest.map(r => r.index)].sort((a, b) => b - a)) this.player.removeAt(i);
         this.hands.placed();
         this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('mat.grass.base'), 6, 1, 0.05);
-        // the next card waits until the player steps away and comes back with the other half
         e.tags.add('offer-declined');
-        this.hud.presenceCard(PRESENCE_TALK.gardener.name, ['presence.gardener.more'], { item: materialName(left[0]) });
+        this.hud.presenceCard(PRESENCE_TALK.gardener.name, ['presence.gardener.more'], { item: left.map(m => materialName(m)).join(', ') });
         return;
       }
     }
 
     // the Child's two answers: the consent to build, and later the gift (acceptChild)
     if (pending.id === 'child') { this.acceptChild(e); return; }
-    // the Boatman's toll: one block left on the shore, then the ferry and its gift (acceptBoatman)
-    if (pending.id === 'boatman') { this.acceptBoatman(e, pending.index); return; }
+
+    // the Wanderer's Take starts its walk; the gift comes at the end of one lap (acceptWanderer, updateWanderers)
+    if (pending.id === 'wanderer') { this.acceptWanderer(e); return; }
+
+    // the Trickster's price is a red heart container, not a part (payTricksterContainer)
+    if (pending.id === 'trickster') this.payTricksterContainer();
 
     // a gift asks for no part: nothing leaves the hand; a multi-part agreement takes every named part, last slot first
     if (pending.index >= 0) {
@@ -5453,27 +5538,23 @@ export class Game {
     const eye = this.player.eye, fwd = this.player.forward;
     this.particles.burst(eye.x + fwd.x * 0.6, eye.y - 0.4, eye.z + fwd.z * 0.6, color, 10, 1.2, 0.05);
     const talk = PRESENCE_TALK[pending.id];
-    // the Echo's place is read before the record forgets it, so its line can name the floor it faded on
-    const faded = this.keeper.fade ?? this.maxDepth;
     this.meet(e);
     // the Listener's pact: the first one is saved, and the Mind Crafter blocks count from it (ACHIEVEMENTS §1)
     if (pending.id === 'listener') this.keeper.recordPact();
-    if (pending.id === 'echo') this.keeper.clearFade();
     if (talk.drops) this.dropPresenceReward(pending.id, e);
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-    this.startIdle(e, pending.id);
     if (leavesAfterOffer(pending.id)) this.releasePresence(e);
     // the Listener's Lesson: once it has left, its choice card asks which path weighs (lesson.ts)
     if (pending.id === 'listener') { this.askLesson(); return; }
     const mended = this.mendedNow;
     this.mendedNow = false;
     const lines: readonly MessageKey[] = mended ? [...talk.lines, 'presence.mender.return'] : talk.lines;
-    this.hud.presenceCard(talk.name, this.exchangeLines(lines), pending.id === 'echo' ? { floor: floorLabel(faded) } : undefined);
+    this.hud.presenceCard(talk.name, this.exchangeLines(lines));
   }
 
-  /** A choice card's answer (index into the presence's options) or a decline (-1). The Elder gives a lesson of the path
-   *  chosen and reads it back; the Cartographer marks the nearest vault or boss on the floor, in words. Both keep their
-   *  place (DWELLERS). A decline takes nothing, and the presence asks again only after the player steps away. */
+  /** A choice card's answer (index into the presence's options) or a decline (-1). The Cartographer marks the nearest vault
+   *  or boss on the floor, in words, and keeps its place (DWELLERS). A decline takes nothing, and the presence asks again
+   *  only after the player steps away. The Elder's answers are its own (answerElder). */
   private resolvePresenceChoice(index: number) {
     const pending = this.pendingPresenceChoice;
     if (!pending) return;
@@ -5484,8 +5565,6 @@ export class Game {
     this.input.resume();
     // the Listener has already left with its reward: its Lesson needs no body
     if (pending.id === 'listener') { this.answerLesson(index); return; }
-    // the question at the end of an idle window (trust.ts): its own answer, before the choice rules of a first meeting
-    if (pending.done) { this.answerDone(this.enemies.list.find(enemy => enemy.id === pending.enemyId), index, pending.still ?? 0); return; }
     const e = this.enemies.list.find(enemy => enemy.id === pending.enemyId);
     const outcome = choiceOutcome(index, PRESENCE_CHOICE[pending.id]?.options.length ?? 0, { present: !!e?.alive && !!e?.tags.has('presence'), met: !!e?.tags.has('met') });
     if (outcome === 'stale' || !e) { this.hud.toast('presence.offer.stale'); return; }
@@ -5503,14 +5582,98 @@ export class Game {
       return;
     }
     this.meet(e);
-    if (pending.id === 'elder') {
-      const path = ['body', 'mind', 'emotion', 'will'][index];
-      this.launchGiftPickups(e, [{ type: 'item', item: rollElderLesson(this.rng.stream('drops'), path) }]);
-      this.keepCovenantPiece('elder');
-      sfx3.reveal();
-      this.hud.presenceCard(talk.name, ['presence.elder.reading', talk.lines[1]], { path: t(`path.${path}` as MessageKey) });
-    }
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
+  }
+
+  /** The Elder's encounter (ELDER.md): its two lines of introduction, then one random page of the book, block by block. A page
+   *  left in the middle is kept for the run: a return reads the same page from the same block. The page is drawn from a fork of
+   *  the run's root, one per encounter. */
+  private startElder(e: Enemy) {
+    const pages = elderBookPages();
+    const place = elderResume(this.elderProgress, () => pages[elderPageOf(this.rng, this.elderEncounters++, pages)]);
+    this.elderProgress = place;
+    this.elderStory = { reading: new ElderReading(bookPageBlocks('en', place.page).length, place.block), page: place.page, enemyId: e.id };
+    e.tags.add('answering');
+    this.input.modal = true;
+    this.input.unlockFor();
+    this.hud.presenceCard(PRESENCE_TALK.elder.name, PRESENCE_TALK.elder.lines, undefined, undefined, () => this.elderBlock());
+  }
+
+  /** The current block of the page on the card: one card per panel of the page, its text read again on each redraw. Reaching the
+   *  last block gives the reward, once per run, and the page is finished. */
+  private elderBlock() {
+    const elder = this.elderStory;
+    const now = elder?.reading.now;
+    if (!elder || now === undefined) return;
+    const fields = bookPageBlocks('en', elder.page)[now];
+    this.hud.presenceCard(PRESENCE_TALK.elder.name, fields.map((_, k) => () => this.elderText(elder.page, now, k)), undefined, undefined, () => this.elderRead());
+    if (!elder.reading.reached || this.elderGiven) return;
+    const e = this.enemies.list.find(enemy => enemy.id === elder.enemyId);
+    if (!e) return;
+    this.meet(e);
+    this.dropElderReward(e);
+    this.elderGiven = true;
+    this.elderProgress = null;
+  }
+
+  /** A block was confirmed: the next block, or the end of the page, with the Elder's last words. The page is finished. */
+  private elderRead() {
+    const elder = this.elderStory;
+    if (!elder) return;
+    if (!elder.reading.confirm()) { this.elderBlock(); return; }
+    this.elderProgress = null;
+    this.endElder();
+    this.hud.presenceCard(PRESENCE_TALK.elder.name, ['presence.elder.done']);
+  }
+
+  /** Back on the reading: the encounter ends. Nothing is given, and before the last block the page's place is kept for the
+   *  return (elderProgress). The Elder stays, and asks again only after the player steps away. */
+  private leaveElder() {
+    const elder = this.elderStory;
+    if (!elder) return;
+    elder.reading.leave();
+    if (!elder.reading.reached) this.elderProgress = { page: elder.page, block: elder.reading.position };
+    this.enemies.list.find(enemy => enemy.id === elder.enemyId)?.tags.add('offer-declined');
+    this.hud.dismissBanner();
+    this.endElder();
+  }
+
+  /** The Elder's encounter is over: the reading and its answering tag are released, and the input is back in play. */
+  private endElder() {
+    const elder = this.elderStory;
+    this.elderStory = null;
+    this.enemies.list.find(enemy => enemy.id === elder?.enemyId)?.tags.delete('answering');
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+  }
+
+  /** The reward of the page's last block (ELDER.md): a practice of quality three or four, or two special hearts. */
+  private dropElderReward(e: Enemy) {
+    const gift = rollElderGift(this.rng.stream('drops'));
+    const rewards: GiftReward[] = gift.kind === 'item'
+      ? [{ type: 'item', item: gift.item }]
+      : gift.hearts.map(heart => ({ type: 'heart' as const, heart }));
+    this.launchGiftPickups(e, rewards);
+    sfx3.reveal();
+  }
+
+  /** The Elder keeps talking to the player until its reward is given: a met Elder is not silent before that. */
+  private elderReads(e: Enemy): boolean {
+    return e.def === 'elder' && !this.elderGiven;
+  }
+
+  /** One text field of a block: the book's own words, with `{action}` placeholders filled with the labels of the player's
+   *  device, in the player's language. */
+  private elderText(page: string, block: number, field: number): string {
+    const lang = this.bookLang(), device = activeDevice();
+    const raw = bookPageBlocks(lang, page)[block]?.[field] ?? '';
+    return fillControls(raw, action => bookMessage(lang, controlLabelKey(action, device)) ?? action);
+  }
+
+  /** The book's language for the Elder's lines: the player's language, English or Spanish. */
+  private bookLang(): Lang {
+    return locale() === 'es' ? 'es' : 'en';
   }
 
   /** The Listener's Lesson (LISTENER.md, decided by agent): after its reward, the choice card asks which path weighs on the
@@ -5616,7 +5779,7 @@ export class Game {
     return {
       kind: 'crown', sx: this.dw.sx, sz: this.dw.sz, centre: [t.cx, t.cz], trunk: TREE_STORIES[0].r, crown: [54, t.cz - 2],
       leaves: { x0: L.x0, z0: L.z0, w: L.w, d: L.d }, stair: t.stairAt(TREE_STORIES.length - 2),
-      pads: t.pads.map(p => ({ x: p.x, z: p.z, up: p.up === true })), read: this.starMarks.read,
+      pads: t.pads.map(p => ({ x: p.x, z: p.z, up: p.up === true })),
       here: this.realm === 'dungeon' ? [Math.floor(b.x), Math.floor(b.z)] : null,
     };
   }
@@ -5660,28 +5823,42 @@ export class Game {
     return this.roundCache;
   }
 
+  /** The red heart containers and the other hearts the player holds now: what the Trickster reads at each approach. */
+  private heartsHeld(): HeartsHeld {
+    const p = this.player;
+    return { containers: this.stats.get('maxHearts'), others: p.layers.length + (p.blood ? 1 : 0) + (p.starT > 0 ? 1 : 0) };
+  }
+
+  /** A hidden Trickster neither talks nor offers (updatePresences skips it) and does not hold the player (pushPresences).
+   *  Checked every frame, so it follows the player's hearts at each approach (TRICKSTER.md). */
+  private syncTricksterVisibility() {
+    const hidden = !tricksterVisible(this.heartsHeld());
+    for (const e of this.enemies.list) {
+      if (e.alive && e.def === 'trickster' && e.hidden !== hidden) this.enemies.hide(e, hidden);
+    }
+  }
+
+  /** The Trickster's price: one red heart container, taken from the player's maximum health. The current health is clamped
+   *  to the new maximum, so it is never left above it. The stat's own limit keeps at least one container. */
+  private payTricksterContainer() {
+    this.stats.add({ stat: 'maxHearts', layer: 'add', value: -TRICKSTER_CONTAINER_PRICE, source: TRICKSTER_SOURCE });
+    this.player.hp = healthWithin(this.player.hp, this.maxHp);
+  }
+
   /** The reward of an accepted offer, rolled when the offer is accepted, not while the floor is built. The Listener's
-   *  15/75/10 table is unchanged (LISTENER.md); the Trickster's and the Echo's are seeded weighted tables (their docs). */
-  private dropPresenceReward(id: PresenceId, e: Enemy, at?: { x: number; y: number; z: number }) {
+   *  15/75/10 table is unchanged (LISTENER.md); the Trickster's and the Wanderer's are seeded weighted tables (their docs). */
+  private dropPresenceReward(id: PresenceId, e: Enemy) {
     // the Mender's piece is an item, kept when it is picked up (thread.ts); the others are kept on the exchange
     if (id !== 'mender') this.keepCovenantPiece(id);
     const rng = this.rng.stream('drops');
     if (id === 'listener') return this.dropListenerReward(e);
     if (id === 'trickster') this.launchGiftPickups(e, [{ type: 'item', item: rollTricksterPractice(rng) }]);
-    else if (id === 'echo') this.launchGiftPickups(e, [{ type: rollEchoGift(rng) }]);
     else if (id === 'wanderer') {
       const gift = rollWandererGift(rng);
       this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }]);
     } else if (id === 'child') {
       const gift = rollChildGift(rng);
       this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }]);
-    } else if (id === 'witness') {
-      const gift = rollWitnessGift(rng);
-      this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }]);
-    } else if (id === 'boatman') {
-      // the gift lies on the island the Boatman ferried the player to (at), not by the shore
-      const gift = rollBoatmanGift(rng);
-      this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }], at);
     } else if (id === 'mender') {
       const gift = rollMenderGift(rng);
       const rewards: GiftReward[] = [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }];
@@ -5693,13 +5870,6 @@ export class Game {
       }
       this.launchGiftPickups(e, rewards);
       this.mendReleased(e);
-    } else if (id === 'star-reader') {
-      // the Star-reader reads the stars for you (D15): its room and the crown's chain go on the star map
-      const r = this.rooms.get(e.room);
-      if (r) this.starMarks.starReader = { floor: r.floor, room: r.id };
-      this.starMarks.read = true;
-      const gift = rollStarReaderGift(rng);
-      this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }]);
     }
     sfx3.reveal();
   }
@@ -5739,6 +5909,20 @@ export class Game {
     }
   }
 
+  /** The Gardener waits on the surface, once per run, at one seeded quiet spot of the plain (GARDENER.md, gardener-spot.ts).
+   *  A seed with no suitable spot has no Gardener. Its room is -1: no room holds it. */
+  private spawnGardener() {
+    const ground = gardenGroundOf(this.dw);
+    const spot = ground ? gardenerSpotOf(this.rng, ground) : null;
+    if (!spot) return;
+    const def = PRESENCE_BY_ID.get('gardener')!;
+    const e = this.enemies.spawn(def, this.actors.newId(), -1, spot.x + 0.5, spot.y, spot.z + 0.5, birthHp(def), def.speed, 0, new Set(['presence']));
+    e.faction = 'neutral';
+    e.spawning = 0;
+    this.actors.add(e);
+    this.firstTime('bestiary', def.id);
+  }
+
   /** The Mender comes to the first vault the player opens on its floor (MENDER.md, proposed): once that vault's Boundary
    *  has left, the Mender stands where the Boundary stood. It comes once per run. The floor is read from the run's root. */
   private summonMender(room: number, at: { x: number; y: number; z: number }) {
@@ -5753,38 +5937,6 @@ export class Game {
     // the Mender is not placed with the floor, so its bestiary first time is recorded when it comes (COMPLETION.md)
     this.firstTime('bestiary', def.id);
     this.particles.burst(at.x, at.y + 1.2, at.z, pal('light.gold'), 12, 1.6, 0.05);
-  }
-
-  /** The island of a room's template: its 'K' tile, read through the room's flips, on the floor's height. Null when the
-   *  template has none (the Boatman's nave has one, BOATMAN.md). */
-  private landingOf(room: RoomInfo): { x: number; y: number; z: number } | null {
-    const t = ROOM_TEMPLATES.find(tp => tp.id === room.template);
-    if (!t) return null;
-    for (let r = 0; r < t.rows.length; r++) for (let c = 0; c < t.rows[r].length; c++) {
-      if (cellAt(t, c, r, room.flipX, room.flipZ) === 'K') return { x: room.x0 + c + 0.5, y: room.y0 + 1, z: room.z0 + r + 0.5 };
-    }
-    return null;
-  }
-
-  /** The Boatman's exchange (BOATMAN.md, proposed): one block is left on the shore, the Boatman ferries the player across
-   *  the deep water to the island, and the gift lies there. It stays (a dweller). */
-  private acceptBoatman(e: Enemy, index: number) {
-    const room = this.rooms.get(e.room);
-    const landing = room ? this.landingOf(room) : null;
-    // the toll is taken only when the ferry lands: no island, no crossing, and the block stays in hand
-    if (boatmanCrossing(landing) === 'no-crossing' || !landing) {
-      e.tags.add('offer-declined');
-      this.hud.presenceCard(PRESENCE_TALK.boatman.name, ['presence.boatman.nocross']);
-      return;
-    }
-    this.player.removeAt(index);
-    this.hands.placed();
-    this.meet(e);
-    this.startIdle(e, 'boatman');
-    this.player.carry(landing, BOATMAN_FERRY_S);
-    this.dropPresenceReward('boatman', e, landing);
-    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-    this.hud.presenceCard(PRESENCE_TALK.boatman.name, this.exchangeLines(PRESENCE_TALK.boatman.lines));
   }
 
   /** The Child's two answers. The first is the consent: from this count of placed blocks on, the Child watches the player
@@ -5807,6 +5959,53 @@ export class Game {
     this.hud.presenceCard(talk.name, this.exchangeLines(talk.lines));
   }
 
+  /** The world cells of a room's circuit (the Wanderer's loop, WANDERER.md), in order, or undefined for a room without one.
+   *  Cached per room, so the walk reads the same list every frame. */
+  private circuitOf(room: { template: string; x0: number; z0: number; flipX: boolean; flipZ: boolean } | undefined): [number, number][] | undefined {
+    if (!room) return undefined;
+    let cells = this.circuits.get(room);
+    if (cells === undefined) {
+      const t = ROOM_TEMPLATES.find(q => q.id === room.template);
+      cells = (t && circuitCells(t, room)) ?? null;
+      this.circuits.set(room, cells);
+    }
+    return cells ?? undefined;
+  }
+
+  /** The Wanderer's Take (WANDERER.md): nothing leaves the hand and no gift comes yet. It starts walking its circuit, and
+   *  the follower's lap starts with the next frame in reach. The card says that it walks and asks for one lap. */
+  private acceptWanderer(e: Enemy) {
+    e.tags.add('walking');
+    this.wanderLaps.set(e.id, new WanderLap());
+    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
+    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, ['presence.wanderer.walking', 'presence.wanderer.lap']);
+  }
+
+  /** While a Wanderer walks (WANDERER.md): a player who stays within FOLLOW_REACH of it counts its cells, and a lap of the
+   *  whole circuit gives the gift. Leaving the reach resets the lap (WanderLap). */
+  private updateWanderers() {
+    const b = this.player.body;
+    for (const e of [...this.enemies.list]) {
+      const lap = this.wanderLaps.get(e.id);
+      if (!e.alive || !lap || !e.tags.has('walking')) continue;
+      const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= FOLLOW_REACH && Math.abs(e.body.y - b.y) <= FOLLOW_HEIGHT;
+      const loop = this.circuitOf(this.rooms.get(e.room));
+      if (!loop) continue;
+      if (lap.observe(near, e.seq, loop.length)) this.completeWanderer(e);
+    }
+  }
+
+  /** The end of one lap: the gift (the same roll as any gift, dropPresenceReward), the meeting, and the Wanderer leaves in the
+   *  same frame, with its thanks. Once per Wanderer: the lap is dropped with it. */
+  private completeWanderer(e: Enemy) {
+    this.wanderLaps.delete(e.id);
+    this.meet(e);
+    this.dropPresenceReward('wanderer', e);
+    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
+    this.releasePresence(e);
+    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, ['presence.wanderer.2']);
+  }
+
   /** The Listener's reward is chosen when its heart is accepted, not while the floor is built. */
   private dropListenerReward(e: Enemy) {
     const gift = rollListenerGift(this.rng.stream('drops'));
@@ -5826,13 +6025,7 @@ export class Game {
     this.actors.remove(e.id);
     this.contacts.forget(e.id);
     this.presenceReplies.delete(e.id);
-  }
-
-  /** A requesting presence stays for its idle window after the exchange, then leaves (idle.ts, pending owner ruling). */
-  private startIdle(e: Enemy, id: PresenceId) {
-    if (!IDLE_PRESENCES.has(id)) return;
-    this.idle.start(e.id, idleWindowOf(this.rng, id));
-    this.still.start(e.id);
+    this.wanderLaps.delete(e.id);
   }
 
   /** The Covenant (COVENANT.md): the piece a presence gives, if it gives one, and the toast when the set is whole. */
@@ -5859,50 +6052,6 @@ export class Game {
     }
     // once per presence encounter: the achievements count it once in the save (ACHIEVEMENTS §1)
     if (first) this.bus.emit('presenceMet', { presence: id });
-  }
-
-  /** Counts the idle windows down on game time; a presence whose window ran out leaves in that frame. */
-  private updateIdle(dt: number) {
-    this.still.tick(dt, this.input.active);
-    for (const key of this.idle.tick(dt)) {
-      const e = this.enemies.list.find(enemy => enemy.id === key && enemy.alive);
-      const still = this.still.take(key);
-      if (!e) continue;
-      // the window closed: with the player near and no card open, the presence asks "Have you done it?" (trust.ts)
-      const b = this.player.body;
-      const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= DONE_REACH && Math.abs(e.body.y - b.y) <= 3;
-      if (near && !this.pendingPresenceOffer && !this.pendingPresenceChoice && !this.player.dead) this.askDone(e, still);
-      else this.releasePresence(e);
-    }
-  }
-
-  /** The question at the end of a request's idle window (REQUESTS.md, trust.ts): the choice card with "Yes" and "Not now". */
-  private askDone(e: Enemy, still: number) {
-    const id = e.def as PresenceId;
-    this.pendingPresenceChoice = { id, enemyId: e.id, done: true, still };
-    this.choiceGuard.open();
-    this.hud.presenceChoiceCard(PRESENCE_TALK[id].name, DONE_CHOICE.question, DONE_CHOICE.options);
-    this.input.modal = true;
-    this.input.unlockFor();
-  }
-
-  /** The answer to "Have you done it?": a yes moves the hidden step (honest completion up, early yes down) and gives the
-   *  gift of the step after it, never nothing, with the same words either way; the count of requests answered is saved.
-   *  "Not now" gives nothing and changes nothing. The presence leaves after either answer: its window is over. */
-  private answerDone(e: Enemy | undefined, index: number, still: number) {
-    if (!e || !e.alive) return;
-    const talk = PRESENCE_TALK[e.def as PresenceId];
-    if (index === 0) {
-      this.trust = answerDone(this.trust, still);
-      this.launchGiftPickups(e, [doneGift(this.trust)]);
-      this.keeper.recordRequest();
-      sfx3.reveal();
-      this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-      this.hud.presenceCard(talk.name, this.exchangeLines(['request.done.thanks']));
-    } else {
-      this.hud.presenceCard(talk.name, ['request.done.later']);
-    }
-    this.releasePresence(e);
   }
 
   private pushPresences() {
@@ -5942,8 +6091,9 @@ export class Game {
     tickLabs(this.labs.values(), dt);
     this.updatePortal();
     this.updateRest(dt);
+    this.syncTricksterVisibility();
     this.updatePresences();
-    this.updateIdle(dt);
+    this.updateWanderers();
     this.updateSeams(dt);
     this.touchGuards();
     this.pushPresences();
@@ -6331,6 +6481,9 @@ export class Game {
     } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
+    } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
+      // Back in the middle of one of the Elder's pages: the encounter ends with nothing given (ELDER.md)
+      this.leaveElder();
     }
     if (ctx === 'play' || ctx === 'paused' || ctx === 'inventory') {
       const by = inp.hitBy('inventory');

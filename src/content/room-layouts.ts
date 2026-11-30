@@ -204,6 +204,20 @@ export const LAYOUTS_115: RoomTemplate[] = [
     ],
   },
   {
+    // a windbreak (floors 3–4, issue #451): only the north door walks to the middle; brick walls shut the west and south
+    // doors away behind plugs, and a chasm from the north wall cuts off the east ledge. Every pair of doors, in every
+    // flip, needs a build: dig a plug for blocks, bridge the chasm
+    id: 'windbreak', types: ['normal', 'path'], floors: [3, 4], weight: 3, height: 8, ceiling: 'pointed-z', rows: [
+      '...#....===..',
+      '...#....===..',
+      '...D....===..',
+      '...D..K.===..',
+      '...Dd..d===..',
+      '...##DDD#####',
+      '...#.........',
+    ],
+  },
+  {
     // a pillared hall: columns against the walls by the doors and on the cross, never in the corners
     id: 'pillared-hall', types: ['normal'], floors: [2, 9], height: 8, ceiling: 'cross', rows: [
       '....#...#....',

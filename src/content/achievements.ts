@@ -150,8 +150,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'synergy.hearth', on: 'synergyOn', where: { synergy: 'hearth' } },
   { id: 'synergy.doublehelix', on: 'synergyOn', where: { synergy: 'doublehelix' } },
 
-  // Presences: the first exchange with each one, once each (12). The id is the presence's (`presence` of `presenceMet`).
-  { id: 'presence.boatman', on: 'presenceMet', where: { presence: 'boatman' } },
+  // Presences: the first exchange with each one, once each (9, the nine of PRESENCES). The id is the presence's (`presence` of `presenceMet`).
   { id: 'presence.cartographer', on: 'presenceMet', where: { presence: 'cartographer' } },
   { id: 'presence.child', on: 'presenceMet', where: { presence: 'child' } },
   { id: 'presence.echo', on: 'presenceMet', where: { presence: 'echo' } },
@@ -159,10 +158,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'presence.gardener', on: 'presenceMet', where: { presence: 'gardener' } },
   { id: 'presence.listener', on: 'presenceMet', where: { presence: 'listener' } },
   { id: 'presence.mender', on: 'presenceMet', where: { presence: 'mender' } },
-  { id: 'presence.star-reader', on: 'presenceMet', where: { presence: 'star-reader' } },
   { id: 'presence.trickster', on: 'presenceMet', where: { presence: 'trickster' } },
   { id: 'presence.wanderer', on: 'presenceMet', where: { presence: 'wanderer' } },
-  { id: 'presence.witness', on: 'presenceMet', where: { presence: 'witness' } },
 
   // The giant tree's six branches (#329, the owner's criterion): the six branch practices held in the same run (1). It is
   // what opens "Andar despacio" (Camina Despacio, #340; the hook in src/game/branch-gifts.ts).

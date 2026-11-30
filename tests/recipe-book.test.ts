@@ -70,7 +70,8 @@ describe('the Recipe Book covers what the data defines', () => {
     const samples: Carried[] = [...PARTS, ...MATERIALS.map(m => m.id), { potion: 'plain-tonic' }];
     const takers = PRESENCES.map(p => p.id as PresenceId)
       .filter(id => samples.some(c => unlocksPresence(id, c)));
-    expect(book.offerings.map(o => o.presence).sort()).toEqual([...takers].sort());
+    // the Trickster takes no part from the hand: its page shows its price, one red heart container (TRICKSTER.md)
+    expect(book.offerings.map(o => o.presence).sort()).toEqual([...takers, 'trickster'].sort());
     for (const o of book.offerings) expect(o.takes.length, o.presence).toBeGreaterThan(0);
     expect(takers.length).toBeGreaterThan(0);
   });

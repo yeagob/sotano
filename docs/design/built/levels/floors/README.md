@@ -70,7 +70,7 @@ The Cartographer charts its floor for a part of the mind ([CARTOGRAPHER](../../p
 
 ## Roots and moss in the rock
 
-The rock of every floor holds a living root (strands two blocks tall) and tufts of cave moss, what the Gardener asks for ([GARDENER](../../presences/GARDENER.md)). Each is a share of the rock that is not ore: 3 % on the roots, 2 % on floors 1 and 2, 1.5 % on 3 and 4, 1 % on 5 and 6, 0.8 % on 7 to 9 (`garden` in `src/content/levels.ts`). They come from the rock's own hash, not a new draw, so the rooms and plans are unchanged. No room template holds them.
+The rock of every floor holds a living root (strands two blocks tall) and tufts of cave moss (no presence asks for them since the owner's ruling of 2026-12-02: the Gardener asks for leaves, living wood and grass, see [GARDENER](../../presences/GARDENER.md)). Each is a share of the rock that is not ore: 3 % on the roots, 2 % on floors 1 and 2, 1.5 % on 3 and 4, 1 % on 5 and 6, 0.8 % on 7 to 9 (`garden` in `src/content/levels.ts`). They come from the rock's own hash, not a new draw, so the rooms and plans are unchanged. No room template holds them.
 
 Bigger rooms become more likely as you go down: the weight of templates that spread over more than one cell grows from 1 on the roots to 4 on floors 8 and 9 (see [rooms/MULTI-CELL](../rooms/MULTI-CELL.md)).
 
