@@ -52,7 +52,7 @@ export type Part = (typeof PARTS)[number];
  * (`LEVELS`, by number), the giant tree (`TREE_STORIES`, `tree.<story>`) and the sky (`DEITIES`, `sky.<animal>`).
  * The bestiary holds every projection and creature that is spawned, every Presence (the Boundary included) and the
  * sky's guardians and herds (`guardian-<animal>`, `herd-<animal>`). A projection counts only when all of its variations
- * are seen (`variations`, issue #360). The Spiked Entity is not counted: it is not wired in the game yet (COMPLETION.md §2).
+ * are seen (`variations`, issue #360).
  */
 export interface ContentIds {
   readonly floors: readonly string[];

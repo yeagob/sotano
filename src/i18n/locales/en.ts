@@ -1103,7 +1103,6 @@ const messages = {
   ...SKY_PARTS_EN.lion,
   ...SKY_PARTS_EN.horse,
   ...SKY_PARTS_EN.totality,
-  ...SKY_PARTS_EN.endgame,
   ...TEST_BENCH_EN,
   'unit.missileOn': 'double tap',
   'unit.dashOn': 'double tap',
