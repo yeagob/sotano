@@ -27,7 +27,7 @@ export interface GameEvents {
   // ── shooting ──
   /** On cast: the intention can be modified or the shot cancelled. */
   fire: { intent: IntentSpec };
-  /** The player toggled the loaded intention's polarity (BESTIARY §1.1). React only. */
+  /** The player toggled the loaded intention's polarity (docs/design/built/intentions/POLARITY.md). React only. */
   polarityChange: { from: Polarity; to: Polarity };
   /** A weapon that replaces the intention is about to act (a swing, a beam's release, a great cut).
    *  `damage` (to each actor hit, per tick for the beam), `mining` (to blocks) and `reach` (blocks)

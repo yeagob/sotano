@@ -4,7 +4,7 @@ import { charge, combo, fan, moveset, nova, shockwave, tide } from '../../enemie
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, TX } from '../../enemies/types';
 
-// A tide with a face of foam (BESTIARY §6.3). 1 Rises: it surges at you and sends a wave across the
+// A tide with a face of foam (docs/design/built/bosses/OVERWHELM.md). 1 Rises: it surges at you and sends a wave across the
 // room. 2 Breaks: the room floods and the waves come from every side, one after another (jump them).
 // 3 Recedes: the water drains and it throws all it has left: waves, spray and surges.
 export default defineEnemy({

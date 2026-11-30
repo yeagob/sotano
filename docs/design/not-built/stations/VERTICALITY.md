@@ -2,7 +2,7 @@
 
 Status: idea. How the stations help the player go up and down. Index: [stations](README.md).
 
-The world is built from floors of 16 blocks, rooms are up to 8 high with galleries, and climbing back is a planned puzzle ([DESIGN](README.md), the climbing problem). The stations give the player new ways up and down, and each one asks the player to plan.
+The world is built from floors of 16 blocks, rooms are up to 8 high with galleries, and climbing back is a planned puzzle ([first draft](README.md), the climbing problem). The stations give the player new ways up and down, and each one asks the player to plan.
 
 ## Ways up and down
 

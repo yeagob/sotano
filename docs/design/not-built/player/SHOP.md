@@ -8,9 +8,9 @@ Part of [the player (not built)](README.md).
 
 ## The design
 
-The owner has a pending task on this, recorded on 2026-10-28: "items and parts need a purpose, and many have none yet. A shop where they can be traded for other things would give them one." ([DESIGN.md, section 13, question 8](../README.md)).
+The owner has a pending task on this, recorded on 2026-10-28: "items and parts need a purpose, and many have none yet. A shop where they can be traded for other things would give them one." ([first draft, section 13, question 8](../README.md)).
 
-The design also says, in its section on consumables, "No coins, no shop" ([DESIGN.md, section 4](README.md)). That line and the pending task contradict each other, and this document does not decide between them.
+The design also says, in its section on consumables, "No coins, no shop" ([first draft, section 4](README.md)). That line and the pending task contradict each other, and this document does not decide between them.
 
 The design also says that only a carried thing can be handed to someone, which is the part of the trade that touches the hand ([built/player/HANDS.md](../../built/player/HANDS.md)).
 

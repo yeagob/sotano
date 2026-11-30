@@ -38,8 +38,7 @@ Creatures are the living things of the depths: instinct, curiosity, play, rest a
 - **Placement.** Ambient creatures are placed in normal and start rooms of their floors, a few per floor. They are not part of any projection roster. In the giant tree and the outer biomes they live in flocks ([HABITATS](HABITATS.md)).
 
 ## Open questions (shared)
-
-- **Hidden for good.** A creature hidden by a negative intention, or by fire, in a room that never holds projections is never shown again: the room never seals, so the clear that brings creatures back never happens. Check in play (the code reading suggests it).
-- **Living palette.** The design calls the living side a proposal awaiting an art ruling. The build uses it already. The ruling is still needed for the colour-blind and grey tests.
-- **The Tree.** Leafling and Star-mite are placed on floors 1 to 5, the level kind the code calls the tree. The design places them on the Tree above the surface, which is not built. See their documents.
+- **Hidden for good (to check in play; possibly a bug).** A creature hidden by a negative intention, or by fire, in a room that never holds projections is never shown again: the room never seals, so the clear that brings creatures back never happens. The code reading suggests it. The owner decides whether this is the rule.
+- **Living palette (for the owner).** The living side is a proposal awaiting an art ruling. The build uses it already. The ruling is still needed for the colour-blind and grey tests.
+- **The Tree (for the owner).** Leafling and Star-mite are placed on floors 1 to 5, the level kind the code calls the tree. The design places them on the Tree above the surface, which is not built. See their documents.
 - Interactions (burrowing, befriending, rides, thawing, cleaning, doors) are not built. They are in [not-built/creatures](../../not-built/creatures/README.md).

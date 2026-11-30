@@ -18,7 +18,7 @@ The proposal says a part is held **in the hand**, like a block: player.hand hold
 
 ## 3. What parts do today
 
-Nothing. Agreements (BESTIARY §8.6) and the Compost (BESTIARY §8.8) are designed and not built. [DESIGN](README.md) §13.8 asks for a use, and DESIGN §4 says "no coins, no shop". The potions give parts their first use.
+Nothing. Agreements (first bestiary draft §8.6) and the Compost (first bestiary draft §8.8) are designed and not built. [first draft](README.md) §13.8 asks for a use, and first draft §4 says "no coins, no shop". The potions give parts their first use.
 
 ## 4. Supply
 

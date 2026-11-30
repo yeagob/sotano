@@ -19,6 +19,6 @@ The beam is a shot first: releasing it emits the same fire event an intention do
 
 ## The rule behind it
 
-The design describes the beam as "hold to charge, release a beam that burns through blocks tick by tick" ([DESIGN.md, section "Weapons that replace the intention"](WEAPONS.md)). The built beam matches that description; the charge and the one-second length are the numbers the code uses.
+The beam is held to charge and released as a beam that burns through blocks tick by tick, the weapon the owner chose in [WEAPONS.md](WEAPONS.md). The charge and the one-second length are the numbers the code uses.
 
 Code: `src/combat/weapons.ts` (`Charge`, and `Beam` with `beamMouth`, `beamRays`, `beamPath`, `breathCurve`, `breathTaper`).

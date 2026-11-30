@@ -1,4 +1,4 @@
-// The item catalogue: practices the player picks up (see docs/design/STORY.md §5 for names and
+// The item catalogue: practices the player picks up (see docs/design/built/practices/README.md for names and
 // meaning, docs/architecture/ITEMS.md for how they work). To add one: create a file next to this
 // one and list it here (and follow the sotano-items skill).
 // Ids must be unique (checked by tests/items.test.ts).

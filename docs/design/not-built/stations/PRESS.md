@@ -14,6 +14,6 @@ The press is pressure that makes you hard. It is always empty and it is used as 
 
 ## Open questions
 
-1. Which tiers count as "soft"? The tier table is in [DESIGN](README.md).
+1. Which tiers count as "soft"? The tier table is in [first draft](README.md).
 2. Is the press's plate floor a breakable block, and does breaking it count as a way down?
 3. Is the press welcome at all (see [OPEN-QUESTIONS](OPEN-QUESTIONS.md))?

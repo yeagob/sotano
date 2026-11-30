@@ -14,6 +14,6 @@ Field notes are a lectern with a book. Every reaction the player discovers is dr
 
 ## Open questions
 
-1. Should discoveries persist across runs at all? The brainstorm asks this as question 4 of [OPEN-QUESTIONS](OPEN-QUESTIONS.md); it cites STORY's open question 3 ([STORY](README.md)).
+1. Should discoveries persist across runs at all? The brainstorm asks this as question 4 of [OPEN-QUESTIONS](OPEN-QUESTIONS.md); it cites STORY's open question 3 ([first draft](README.md)).
 2. If yes, is the book a meta-progression that unlocks anything, or only a record?
 3. Does the Inner Critic take the lectern, as proposed in [PROJECTIONS-AT-STATIONS](PROJECTIONS-AT-STATIONS.md)?

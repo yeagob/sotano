@@ -12,10 +12,10 @@ Part of [blocks](README.md).
 
 ## The rule behind it
 
-Flags are data: a material says what it is, and the systems that read the flag decide what it does. The design lists the planned flags and says that items and enemies read them ([DESIGN.md, section 5](README.md)). Only the flags with a reader are built.
+Flags are data: a material says what it is, and the systems that read the flag decide what it does. The planned flags, and the effects they would have, are in [not-built/blocks/MATERIAL-PROPERTIES.md](../../not-built/blocks/MATERIAL-PROPERTIES.md). Only the flags with a reader are built.
 
 Code: `src/content/materials.ts` (the flags on each material), `src/game/game.ts` (the fire that ignites a flammable block, the ignition rule, and the loose cube in water, the water rule), `src/entities/player.ts` (the grip on a slippery block, the medium read from the block under the feet), `src/content/materials.ts` (the heavy flag, read nowhere).
 
 ## Open questions
 
-1. **Heavy.** The design says a heavy block hurts what it lands on, and that a falling heavy block crushes an enemy ([DESIGN.md, section 5](README.md)). The code declares the flag on obsidian and iron ore and reads it nowhere. The owner should decide whether the flag should do something before anything is built on it.
+1. **Heavy.** The code declares the flag on obsidian and iron ore and reads it nowhere, so a heavy block does nothing special. The owner chooses which planned effect of heavy comes first (see the not-built document above).

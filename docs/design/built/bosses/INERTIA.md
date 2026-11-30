@@ -54,6 +54,6 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's ramp, the slope it roll
 
 ## Open questions
 
-- **Wake threshold.** The wake speed decides how hard a push wakes it. Is 1.5 blocks a second the right line, given that a single intention shot knocks the boss?
-- **Growth.** The design has it pick up loose cubes and grow as it rolls. The build sheds and pulls cubes but does not grow. Keep the simpler version?
-- **Shell.** The design has a shell of gathered cubes to break in phase 3. There is no shell; the boss is hittable at any time after it wakes.
+- **Wake threshold (to tune in play).** The wake speed decides how hard a push wakes it. Is 1.5 blocks a second the right line, given that a single intention shot knocks the boss?
+- **Growth (not built).** The design has it pick up loose cubes and grow as it rolls. The build sheds and pulls cubes but does not grow.
+- **Shell (not built).** The design has a shell of gathered cubes to break in phase 3. There is no shell; the boss is hittable at any time after it wakes.

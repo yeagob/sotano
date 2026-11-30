@@ -4,7 +4,7 @@ import { altitude, barrage, bars, combo, moveset, nova, puddles } from '../../en
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, TX } from '../../enemies/types';
 
-// A low ceiling of cloud (BESTIARY §6.3). It drifts over you, never as fast as you run. 1 Rains: cold
+// A low ceiling of cloud (docs/design/built/bosses/DOWNPOUR.md). It drifts over you, never as fast as you run. 1 Rains: cold
 // rain falls on where you are going, every drop marked, and stinging puddles. 2 Lowers: it comes
 // down, the floor fills with rain, and lightning bars the room. 3 Thins: low enough to reach; it
 // throws the rest of its rain at once.

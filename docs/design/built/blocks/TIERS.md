@@ -13,7 +13,7 @@ Part of [blocks](README.md).
 
 ## The rule behind it
 
-Every breakable block breaks with enough hits. Armour reduces the damage of each hit, but never to zero: at least a tenth always gets through, so "with enough intent you can break anything" holds, while the high tiers are still a real time wall ([DESIGN.md, section 5](README.md)). The tiers and their hit points are data, not code, and the materials list is the one place they are set.
+Every breakable block breaks with enough hits. Armour reduces the damage of each hit, but never to zero: at least a tenth always gets through, so "with enough intent you can break anything" holds, while the high tiers are still a real time wall. The tiers and their hit points are data, not code, and the materials list is the one place they are set.
 
 Code: `src/content/materials.ts` (the material definitions, the tier, hit points and armour of each), `src/core/damage.ts` (the hits a block takes, lines 9-25).
 
@@ -27,14 +27,17 @@ The hits below are for a starting intention with mining 3.5 and no items. The nu
 | 0 | Grass | 3 | 0 | 1 |
 | 0 | Crate, living root | 4 | 0 | 2 |
 | 0 | Leaves, young leaves, cave moss | 2 | 0 | 1 |
+| 0 | Sand (the desert's block; it falls, and the Worm's crack breaks it) | 2 | 0 | 1 |
 | 1 | Dungeon brick, stone, dark brick, slate, ashlar, rubble masonry, wet brick, flagstone, packed earth | 10 to 12 | 0.5 | 4 |
 | 1 | Living wood, root bark, old bark, bough | 14 | 0.5 | 5 |
+| 1 | Cloud, sky wood, sky leaf, bamboo, moss, pale stone, fence wood, mist, star resin, meteor glass, solar glass | 12 | 0.5 | 4 |
 | 1 | Ice | 6 | 0 | 2 |
 | 2 | Iron ore, copper ore, tin ore, quicksilver ore, lead ore | 18 | 1 | 8 |
 | 2 | Deepstone | 25 | 1.5 | 13 |
 | 2 | Door frame, brass frame, obsidian frame | 30 | 1.5 | 15 |
 | 3 | Obsidian | 40 | 3 | 80 |
 | 3 | Pedestal, star stone | 60 | 3 | 120 |
+| 3 | Raft wood, dry leaves, pale bough, shade bough, breath leaves (the tree's branch courses) | 60 | 3 | 120 |
 | none | Bedrock | never | none | never |
 | none | Chest, open chest, alembic, kitchen | never | none | never |
 | none | Heartwood, sun seal (sky realm) | never | none | never |
@@ -43,5 +46,4 @@ The door frames sit one tier above the walls, so the threshold of a room reads a
 
 ## Open questions
 
-1. **Obsidian and deepstone hit counts.** The design table gives about thirty hits or more for tier 3 and about ten for tier 2 with starting intentions ([DESIGN.md, section 5](README.md)). The code gives 80 hits for obsidian and 13 for deepstone at the same mining (`src/content/materials.ts`, the obsidian and deepstone lines; `src/core/damage.ts`). Which numbers does the owner want? The code is playable; the design is a target.
-2. **Rune stone and sand.** The design lists rune stone in tier 3 and sand and cobweb in tier 0 ([DESIGN.md, section 5](README.md)). None of them exists in the code. They are in [not-built/blocks/NEW-MATERIALS.md](../../not-built/blocks/NEW-MATERIALS.md).
+- **Cobweb and rune stone** are not built. They are in [not-built/blocks/NEW-MATERIALS.md](../../not-built/blocks/NEW-MATERIALS.md), with their open questions.

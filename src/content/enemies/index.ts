@@ -1,4 +1,4 @@
-// The bestiary: projections of patterns that block intention (docs/design/STORY.md §4).
+// The bestiary: projections of patterns that block intention (docs/design/built/projections/README.md).
 // To add one: create a file next to this one, list it here and give it weight in
 // src/content/tables/enemies.ts.
 

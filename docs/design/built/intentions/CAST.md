@@ -14,6 +14,6 @@ Part of [intentions](README.md).
 
 ## The rule behind it
 
-The shot is a cast of will, never a tear. The design calls the player's attack an intention, and the name is final ([DESIGN.md, section 4](README.md)). Holding cast is the simplest action for a repeated shot: the player aims, holds, and adjusts.
+The shot is a cast of will, never a tear. The player's attack is an intention, and the name is final. Holding cast is the simplest action for a repeated shot: the player aims, holds, and adjusts.
 
 Code: `src/game/game.ts` (the fire action: the cooldown from the rate of fire, lines 1898-1905), `src/combat/intents.ts` (the spec and the launch, lines 11-32 and 111-150).

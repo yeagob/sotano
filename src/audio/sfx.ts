@@ -365,7 +365,7 @@ export const sfx2 = {
 };
 
 /**
- * Spatial sound (BESTIARY §2.3): a 3D panner at each source, with the listener on the camera.
+ * Spatial sound (docs/design/built/feel/AUDIO.md): a 3D panner at each source, with the listener on the camera.
  * Sounds meant to be found start with a transient (a click, a crack) so the ear can locate the onset.
  * How far each one carries is its reach (cues.ts SPATIAL_KIND): near, room or heavy.
  */

@@ -17,7 +17,7 @@ The first prototype brief gave the enemies a Minecraft look and original names, 
 | Spider | Climbs walls and ceilings | Ignores gravity on blocks |
 | Bat | Erratic flight | None |
 
-The superseded parts: the Minecraft-style names and the Zombie, Skeleton, Slime, Spider and Bat types are not in the design. The projections are patterns of the mind ([STORY](../../built/story/README.md)), and their current designs are the cards. The idea that an enemy can break blocks is kept in the design of the attacks: see the cards and [built/encounters/ATTACKS](../../built/encounters/ATTACKS.md).
+The superseded parts: the Minecraft-style names and the Zombie, Skeleton, Slime, Spider and Bat types are not in the design. The projections are patterns of the mind ([first draft](../../built/story/README.md)), and their current designs are the cards. The idea that an enemy can break blocks is kept in the design of the attacks: see the cards and [built/encounters/ATTACKS](../../built/encounters/ATTACKS.md).
 
 ## The first boss idea
 

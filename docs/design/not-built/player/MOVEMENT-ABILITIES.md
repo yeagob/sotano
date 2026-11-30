@@ -8,7 +8,7 @@ Part of [the player (not built)](README.md).
 
 ## The design
 
-The design gives the player walk and jump, with no sprint at first, and says that some items could grant flight, a double jump, and similar abilities ([DESIGN.md, section 4](README.md)). The built movement is in [built/player/MOVEMENT.md](../../built/player/MOVEMENT.md).
+The design gives the player walk and jump, with no sprint at first, and says that some items could grant flight, a double jump, and similar abilities ([first draft, section 4](README.md)). The built movement is in [built/player/MOVEMENT.md](../../built/player/MOVEMENT.md).
 
 ## What exists in design
 

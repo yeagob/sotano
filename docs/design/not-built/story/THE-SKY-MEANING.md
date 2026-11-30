@@ -6,7 +6,7 @@ Status: open question (left open on purpose: the story says so, and the owner ha
 
 ## What the story says
 
-Above the roots a giant tree rises into the sky, and the depths and the tree are one journey seen from its two ends. The deepest point and the highest one meet, and the silence loops back to heaven. What the sky means as a game layer, and how silence connects with heaven, is left open on purpose ([STORY, open question 2](../../built/story/PREMISE.md)).
+Above the roots a giant tree rises into the sky, and the depths and the tree are one journey seen from its two ends. The deepest point and the highest one meet, and the silence loops back to heaven. What the sky means as a game layer, and how silence connects with heaven, is left open on purpose ([first draft, open question 2](../../built/story/PREMISE.md)).
 
 The cosmology gives the frame: the tree of light descends through ten emanations and the soul climbs back up along the paths, so below and above are one tree ([COSMOLOGY](../../../lore/COSMOLOGY.md)). The respect rules apply: the tree is a structure taken from a living tradition, its sacred names are never used, and no figure from it is made an enemy.
 

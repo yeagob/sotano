@@ -86,7 +86,7 @@ const FLASH_BUDGET_MS = 333;
 /** A presence's request as the consent card shows it: what it asks, and the alternative (requests.ts, REQUESTS.md). */
 export interface PresenceRequestText { ask: MessageKey; alt: MessageKey }
 
-/** "Floor 3 · The rain": the number and the circle's image (docs/design/LEVELS.md). */
+/** "Floor 3 · The rain": the number and the circle's image (docs/design/built/levels/floors/README.md). */
 export function floorLabel(depth: number): string {
   return `${t('hud.floor', { n: depth })} · ${t(`level.${level(depth).key}` as MessageKey)}`;
 }

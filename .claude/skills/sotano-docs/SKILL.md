@@ -10,7 +10,7 @@ The owner wants **everything documented thoroughly, always in English**, in a pr
 ## 0. Language and tone
 
 - **English only**: docs, code comments, identifiers, commit messages, and the source text of the game. (Talk to the owner in their language in chat; write the repo in English.) Players read the game in every shipped language: translations live in `src/i18n/locales/` (`sotano-i18n` skill).
-- Respectful tone around mental health, therapy and personal growth: practices are not magic cures, enemies are *patterns*, never people or diagnoses (see `docs/design/STORY.md`).
+- Respectful tone around mental health, therapy and personal growth: practices are not magic cures, enemies are *patterns*, never people or diagnoses (see `docs/design/built/story/README.md`).
 
 ## 1. Know where things go
 

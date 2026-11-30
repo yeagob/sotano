@@ -15,7 +15,7 @@ Move speed x1.15 and kick strength x1.3.
 
 ## Design text
 
-Faster, harder to knock back; the hands change colour (STORY section 3).
+Faster, harder to knock back; the hands change colour (first draft, section 3).
 
 ## Visuals
 

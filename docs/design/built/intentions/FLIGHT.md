@@ -16,6 +16,6 @@ Part of [intentions](README.md).
 
 ## The rule behind it
 
-An intention falls under gravity and breaks on contact, so that it is a physical object in the same world as the blocks. The design calls it "small orbs of will that fly, drop and hit" ([DESIGN.md, section 4](README.md)). The visual language is still open; the art decisions that exist are in the art ledger, and the open question is in [not-built/intentions/README.md](../../not-built/intentions/README.md).
+An intention falls under gravity and breaks on contact, so that it is a physical object in the same world as the blocks. An intention is a small orb of will that flies, drops and hits. The visual language is still open; the art decisions that exist are in the art ledger, and the open question is in [not-built/intentions/README.md](../../not-built/intentions/README.md).
 
 Code: `src/combat/intents.ts` (the update of the flight, the fall, the contact with projections, cubes and blocks, lines 160-260; the drawing at the end of the file; `intentLook` gives the size, halo, glow and trail from damage and effects; `intentPowerLevel` gives the fire button's power), `src/content/palette.ts` (the gold and ash tokens).

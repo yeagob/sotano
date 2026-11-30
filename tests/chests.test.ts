@@ -1,4 +1,4 @@
-// Chests and hard walls (docs/design/CHESTS.md).
+// Chests and hard walls (docs/design/built/chests/CHESTS.md).
 import { describe, expect, it } from 'vitest';
 import { MAT, mat } from '../src/content/materials';
 import { blockDamage } from '../src/core/damage';

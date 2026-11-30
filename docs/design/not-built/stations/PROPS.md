@@ -34,6 +34,6 @@ The depths mirror the surface, as the cosmology says ([COSMOLOGY](../../../lore/
 
 ## Open questions
 
-1. "Toys in the oldest rooms (childhood, gently)": the owner decides how far this goes. Respect and tone are in [STORY](README.md).
-2. Circle 4's stacks of coins: does a coin imply currency, and the owner has ruled out a shop ([DESIGN](README.md) "no coins, no shop")? The coins are blocks, not money, and the text must say so.
+1. "Toys in the oldest rooms (childhood, gently)": the owner decides how far this goes. Respect and tone are in [first draft](README.md).
+2. Circle 4's stacks of coins: does a coin imply currency, and the owner has ruled out a shop ([first draft](README.md) "no coins, no shop")? The coins are blocks, not money, and the text must say so.
 3. Are the trunk and branch props part of the tree floors, which are not built?

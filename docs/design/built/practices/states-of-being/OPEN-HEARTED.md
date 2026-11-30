@@ -15,7 +15,7 @@ Luck +2.
 
 ## Design text
 
-Enemies that touch you take damage too; more hearts drop (STORY section 3).
+Enemies that touch you take damage too; more hearts drop (first draft, section 3).
 
 ## Visuals
 

@@ -36,10 +36,10 @@ const WALL_TOUCH = 0.05;
 const PUSH_DRAG = 8, PUSH_DRAG_ICE = 1, PUSH_DRAG_AIR = 2;
 const FLY_SPEED = 9;
 
-/** What the hand holds: a block (its material), a part a projection left (DESIGN §6), or a flask brewed in a laboratory. */
+/** What the hand holds: a block (its material), a part a projection left (docs/design/built/projections/PARTS.md), or a flask brewed in a laboratory. */
 export type Carried = number | PartDef | Flask;
 
-/** What the player's body is in this frame (docs/design/ELEMENTS.md §2: wade with your feet in, swim with your head under). */
+/** What the player's body is in this frame (docs/design/built/player/SWIMMING.md: wade with your feet in, swim with your head under). */
 export interface PlayerMedium { feet: ElementDef | null; head: ElementDef | null; slippery?: boolean }
 
 /** Options of one `Player.update` call. */

@@ -15,7 +15,7 @@ Part of [the player](README.md).
 
 ## The rule behind it
 
-The movement is kept simple on purpose: the challenge of the dungeon is in the blocks, the enemies and the choices, not in acrobatics. The forgiving jump exists so that a jump that the player meant is not lost to a frame of timing. The design text also says the player walks and jumps "with no sprint at first" ([DESIGN.md, section 4](README.md)).
+The movement is kept simple on purpose: the challenge of the dungeon is in the blocks, the enemies and the choices, not in acrobatics. The forgiving jump exists so that a jump that the player meant is not lost to a frame of timing. There is no sprint yet; the planned movement is in [not-built/player/MOVEMENT-ABILITIES.md](../../not-built/player/MOVEMENT-ABILITIES.md).
 
 ## Numbers
 
@@ -32,4 +32,4 @@ Code: `src/entities/player.ts` (the update of the body, lines 88-140; the consta
 
 ## Open questions
 
-1. **Jump height.** The design text says the player jumps about one block ([DESIGN.md, section 4](README.md)). The code gives about 1.26 blocks: the stat's own comment says about 1.25 (`src/core/stats.ts`, the jump line) and the constants in `src/entities/player.ts` give 1.26. Which is the intended height? The code is the current truth; the owner should confirm the number.
+None recorded. The jump height is the one in the numbers above (`src/core/stats.ts` gives the jump's relative height, and `src/entities/player.ts` the speed and gravity that make 1.26 blocks).

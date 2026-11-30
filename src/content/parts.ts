@@ -1,4 +1,4 @@
-// What a projection leaves behind when it is released (BESTIARY §5.7): flesh, heart, mind or
+// What a projection leaves behind when it is released (docs/design/built/projections/PARTS.md): flesh, heart, mind or
 // essence, named after the pattern it came from. Parts are collectible and sit in the inventory,
 // but they have no effect: they are not items and never enter the Inventory.
 
@@ -10,7 +10,7 @@ import { bestiaryPartIcon, PART_ICONS } from './part-icons';
 export const PART_KINDS = ['flesh', 'heart', 'mind', 'essence'] as const;
 export type PartKind = (typeof PART_KINDS)[number];
 
-/** Chance per release, per kind (BESTIARY §5.7). Rolled in this order, so the order is part of the seed's meaning. */
+/** Chance per release, per kind (docs/design/built/projections/PARTS.md). Rolled in this order, so the order is part of the seed's meaning. */
 export const PART_CHANCE: Record<PartKind, number> = { flesh: 0.3, mind: 0.12, heart: 0.05, essence: 0.02 };
 
 export interface PartDef {

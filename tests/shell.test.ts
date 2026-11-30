@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { shellHit, shellStart } from '../src/enemies/shell';
 import { ENEMY_BY_ID } from '../src/content/enemies';
 
-describe('a shell of plates (BESTIARY §5.1, Perfectionism)', () => {
+describe('a shell of plates (docs/design/built/projections/PERFECTIONISM.md)', () => {
   const shell = { plates: 6, plateHp: 4 };
 
   it('breaks one plate per plate of damage, and shields the core until the last plate is gone', () => {

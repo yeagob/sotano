@@ -24,6 +24,5 @@ A Leafling is a little light that wanders the leaves: a flat leaf-shaped body wi
 - Watch it drift. It is the one creature the design sends to the Tree above.
 
 ## Open questions
-
-- **Which tree.** The design places Leaflings on the Tree (floors 1 to 5). The build places them on floors 1 to 5 of the underground, which the code calls the tree level; the giant tree above is not built. Rename the level or move the creature.
-- **Teleport doors.** The design has Leaflings point out the teleport doors on the star map. Not built: see [Teleport doors](../../not-built/creatures/TELEPORT-DOORS.md).
+- **Which tree (for the owner).** The build places Leaflings on floors 1 to 5 of the underground, which the code calls the tree level; the giant tree above is not built. The design places them on the Tree above the surface. Rename the level or move the creature?
+- **Teleport doors (not built).** Leaflings do not point out the teleport doors yet. See [Teleport doors](../../not-built/creatures/TELEPORT-DOORS.md).

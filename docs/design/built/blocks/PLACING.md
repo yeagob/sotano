@@ -15,6 +15,6 @@ Part of [blocks](README.md).
 
 ## The rule behind it
 
-The design asks for placing like Minecraft: aim at a block face and place it, with about four blocks of starting reach (issue #162; [DESIGN.md, section 6](README.md)). The one rule the player meets on top of that is that a block cannot be placed inside the player's own body, so you cannot trap yourself by accident.
+Placing works like Minecraft: aim at a block face and place it, with about four blocks of starting reach (issue #162). The one rule the player meets on top of that is that a block cannot be placed inside the player's own body, so you cannot trap yourself by accident.
 
 Code: `src/game/game.ts` (`tryPlace`: placing a block or a part, the throw fallback, the tap rule and the body nudge within the same function).

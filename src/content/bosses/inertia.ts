@@ -4,7 +4,7 @@ import { barrage, charge, combo, inhale, moveset, shockwave, slam } from '../../
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, TX } from '../../enemies/types';
 
-// A mass of packed earth, asleep (BESTIARY §6.3). 1 Sleeps: you must move it (a kick, a bomb, a hard
+// A mass of packed earth, asleep (docs/design/built/bosses/INERTIA.md). 1 Sleeps: you must move it (a kick, a bomb, a hard
 // shot); awake, it rolls at you and bounces off the walls back at you. 2 Rolls: faster, more bounces,
 // and it lands on you. 3 Gathers: it pulls the room in, then rolls through what it gathered.
 export default defineEnemy({

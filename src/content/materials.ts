@@ -1,4 +1,4 @@
-// Block materials: data, not code (see docs/DESIGN.md §5). Colours are palette ramps
+// Block materials: data, not code (see docs/design/built/blocks/TIERS.md). Colours are palette ramps
 // (docs/art/DECISIONS.md §6.2); the atlas paints each pattern from them.
 
 import { pal, type PalToken } from './palette';

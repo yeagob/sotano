@@ -298,7 +298,7 @@ interface IntentTouch { polarity: Polarity; warm: boolean }
 
 interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause }
 
-/** A normal room: its roster in waves (BESTIARY §2.4). `wave` is -1 until the first one starts. */
+/** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
 interface RoomState {
   cleared: boolean; started: boolean; sealed: boolean;
   waves: string[][]; wave: number;
@@ -310,7 +310,7 @@ interface RoomState {
 interface ChallengeState { entries: number; wave: number; active: boolean; done: boolean; queue: string[]; next: number; wasInside: boolean }
 const CHALLENGE_WAVES = 3;
 const WAVE_GAP = 1.4;
-/** The breath between two waves of a normal room (BESTIARY §2.4). */
+/** The breath between two waves of a normal room (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
 const BREATH = 1.5;
 
 /** The save record and the store it is written through (main.ts gives the browser's; the sandbox and the tests give none). */
@@ -469,7 +469,7 @@ export class Game {
   private activated = new Set<number>();
   private roomState = new Map<number, RoomState>();
   private challenges = new Map<number, ChallengeState>();
-  /** Omens open now: projections announcing themselves at a spawn point (BESTIARY §2.3). */
+  /** Omens open now: projections announcing themselves at a spawn point (docs/design/built/encounters/SEAL-AND-OMENS.md). */
   private omens: Omen[] = [];
   /** Per room: how many spawns it has announced, so each spawn point roll has its own seed path. */
   private spawnSeq = new Map<number, number>();
@@ -528,7 +528,7 @@ export class Game {
   /** Seconds since the sealed-room watchdog last recounted, and whether this step recounts (room-watchdog.ts). */
   private roomWatch = new RecountClock();
   private recountRooms = false;
-  /** The loaded intention's polarity (BESTIARY §1.1); F switches it. */
+  /** The loaded intention's polarity (docs/design/built/intentions/POLARITY.md); F switches it. */
   private polarity: Polarity = 'positive';
   get polarityNow() { return this.polarity; }
   /** The sky's spirit, and whether the player is in the sky: the HUD's outline shows only there (SKY.md §5.2). */
@@ -3114,7 +3114,7 @@ export class Game {
   }
 
   /** Room combat: seal when the player is fully inside, announce the roster wave by wave at spawn
-   *  points, open the doors when every projection of the room is gone (BESTIARY §2). */
+   *  points, open the doors when every projection of the room is gone (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
   private updateCombat(dt: number) {
     const b = this.player.body;
     this.recountRooms = this.roomWatch.tick(dt);
@@ -3226,7 +3226,7 @@ export class Game {
     this.hud.toast('toast.challengeWave', { n: st.wave });
   }
 
-  /** Opens an omen for one projection at a spawn point of the room (BESTIARY §2.2–§2.3). */
+  /** Opens an omen for one projection at a spawn point of the room (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
   private announce(defId: string, r: RoomInfo) {
     const def = ENEMY_BY_ID.get(defId);
     if (!def) return;

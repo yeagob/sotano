@@ -56,6 +56,6 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's stair down, made of its
 
 ## Open questions
 
-- **Top-down breaking.** The design says a sitting Resistance must be broken from the top down. The build has no such rule: any hit that lands counts. Keep it, or build the rule?
-- **Phase 1 identity.** The design has it plant itself in the way and push. The build charges across the room. Which one is the boss?
-- **Walls.** The walls stay in the room after the phase, and after the boss is defeated. Should they fall when the boss is?
+- **Top-down breaking (not built).** The design says a sitting Resistance must be broken from the top down. The build has no such rule: any hit that lands counts.
+- **Phase 1 (not built).** The design has it plant itself in the way and push. The build charges across the room.
+- **Walls (for the owner).** The walls stay in the room after the phase, and after the boss is defeated. Should they fall when the boss is?

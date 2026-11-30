@@ -53,6 +53,6 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's shaft of light down int
 
 ## Open questions
 
-- **The cloud's core.** The design has holes open in the cloud in the last phase. The build only lowers it. Keep it, or open the holes?
-- **Drops in the open.** Every drop is marked as it falls. Confirm that the marks are readable in the rain the phase 3 floor makes.
+- **The cloud's core (not built).** The design opens holes in the cloud in the last phase. The build only lowers it.
+- **Drops in the open.** Every drop is marked as it falls. Confirm in play that the marks read in the rain the phase 3 floor makes.
 - **Puddles.** Puddles sting while the player stands in them. The effect is a sting, not a slow, so check the balance of walking through them.

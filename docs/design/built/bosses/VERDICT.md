@@ -45,7 +45,7 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's blank floor of ledger s
 
 ## Open questions
 
-- **Marks.** The toast says marks cover the floor. The build drops a few slow fields. Make the toast true, or the floor true?
-- **Lecterns.** The design fires the seven lecterns in sequence, left to right. The build fires three bolts from one body. Which?
-- **The back.** The design has the bench turn and its back open to hits. The build has no turn; the phase 3 charge runs at the player with the front toward them.
+- **Marks (for the owner).** The toast says marks cover the floor. The build drops a few slow fields. Make the toast true, or the floor true?
+- **Lecterns (not built).** The design fires the seven lecterns in sequence, left to right. The build fires three bolts from one body.
+- **The back (not built).** The design has the bench turn and its back open to hits. The build has no turn; the phase 3 charge runs at the player with the front toward them.
 - The full design is in [not-built/bosses/VERDICT.md](../../not-built/bosses/VERDICT.md).

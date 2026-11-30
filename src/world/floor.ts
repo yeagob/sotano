@@ -115,7 +115,7 @@ export interface DoorSpec {
   x0: number; x1: number; y0: number; y1: number; z0: number; z1: number;
 }
 
-/** An unbreakable chest block (docs/design/CHESTS.md). Opening it spends `keys` keys (0 = free). */
+/** An unbreakable chest block (docs/design/built/chests/CHESTS.md). Opening it spends `keys` keys (0 = free). */
 export interface ChestSpec {
   room: number; x: number; y: number; z: number;
   keys: number;

@@ -126,7 +126,7 @@ The owner's verdict on the first bosses was that they felt weak: few and poor at
 
 ## Open questions
 
-- **Entrance omen.** The design asks for a 2.5-second omen where the whole arena's motes converge and the floor cracks along the boss's outline. The code uses the standard 1.5-second omen and no outline crack.
-- **Convertible bosses.** The code lets a positive intention convert any boss through the bar, the Shadow included: the bar fills, the boss stays alive at half health on the player's side, and the room is counted defeated. The design gives conversion to the Threshold Guardian only. Should the other bosses be convertible, and should a converted boss stay as an ally, or end as a release?
+- **Entrance omen (not built).** The design asks for a 2.5-second omen where the whole arena's motes converge and the floor cracks along the boss's outline. The build uses the standard 1.5-second omen and no outline crack.
+- **Convertible bosses.** Any boss can be converted through the bar: the bar fills, the boss stays alive at half health on the player's side, and the room is counted defeated. Whether a converted boss stays an ally, or ends as a release, is the owner's call.
 - **Floors 6 to 9.** Their bosses still use the older single-behaviour phases for some moves. The gap between each boss's built phases and its design is in its document.
-- **Release.** A defeated boss dissolves. The design says its blocks become architecture (a stair, a bridge, a light, a door). That is not built: see [Voxel bodies](../../not-built/bosses/VOXEL-BODIES.md).
+- **Release (not built).** A defeated boss dissolves. The design says its blocks become architecture (a stair, a bridge, a light, a door); that is not built: see [Voxel bodies](../../not-built/bosses/VOXEL-BODIES.md).

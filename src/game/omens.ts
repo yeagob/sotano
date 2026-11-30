@@ -1,4 +1,4 @@
-// Omens and waves: how a projection announces itself before it exists (docs/design/BESTIARY.md §2).
+// Omens and waves: how a projection announces itself before it exists (docs/design/built/encounters/SEAL-AND-OMENS.md).
 // Pure rules only: where a spawn may happen and how a room's roster splits into waves. The game
 // draws the particles, plays the spatial sound and spawns the projection when the omen breaches.
 
@@ -8,11 +8,11 @@ import type { Rng } from '../core/rng';
 /** Seconds of gathering motes before the crack, then the breach that lets the projection out. */
 export const OMEN_GATHER = 1.3;
 export const OMEN_BREACH = 0.2;
-/** Projections per wave at most (BESTIARY §2.4: a wave is one clear announcement, not a flood). */
+/** Projections per wave at most (docs/design/built/encounters/SPAWNS-AND-WAVES.md#waves: a wave is one clear announcement, not a flood). */
 export const WAVE_SIZE = 3;
-/** A spawn point is never closer than this to a door (BESTIARY §2.2, rule 1). */
+/** A spawn point is never closer than this to a door (docs/design/built/encounters/SPAWNS-AND-WAVES.md#where-a-projection-rises). */
 export const DOOR_CLEARANCE = 3;
-/** A spawn point is preferably this far from the player (BESTIARY §2.2, rule 2). */
+/** A spawn point is preferably this far from the player (docs/design/built/encounters/SPAWNS-AND-WAVES.md#where-a-projection-rises). */
 export const PLAYER_CLEARANCE = 3.5;
 
 export interface Cell { x: number; z: number }
