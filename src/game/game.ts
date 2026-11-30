@@ -6219,14 +6219,13 @@ export class Game {
       else return false;
     }
     // every heart is checked before anything is taken: a refused payment spends nothing
-    const plan = heartTollPlan(p.hp, Math.floor(this.stats.get('maxHearts')), p.layers, base, bonus);
+    const plan = heartTollPlan(p.hp, p.layers, base, bonus);
     if (!plan) return false;
     for (const i of hands.sort((a, b) => b - a)) p.removeAt(i);
     p.keys -= keys;
     p.bombs -= bombs;
     for (const id of items) this.loseItem(id);
-    // a base heart takes its capacity and the health it holds; a bonus heart goes whole and leaves base health alone
-    if (base.length) this.stats.add({ stat: 'maxHearts', layer: 'add', value: -base.length, source: 'toll' });
+    // a base heart gives the health it holds, never its container; a bonus heart goes whole and leaves base health alone
     p.hp = plan.hp;
     this.clampHealth();
     for (const j of [...plan.layers].sort((a, b) => b - a)) this.heartLost(p.layers.splice(j, 1)[0].kind);

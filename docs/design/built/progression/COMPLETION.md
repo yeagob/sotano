@@ -6,24 +6,24 @@ One number for the whole game: the share of the game the player has done at leas
 
 ## 1. What is built
 
-- A pure function, `completion(save, content)` in `src/game/completion.ts`, computes the percentage (0 to 100, floored: 100 only when every part is complete) and each part's done count, total and weight, from the save record and the content ids. Nothing is stored as a number.
+- A pure function, `completion(save, content)` in `src/game/completion.ts`, computes the percentage (0 to 100: the average of the seven parts' percentages, floored, so 100 only when every part is complete) and each part's done count and total, from the save record and the content ids. Nothing is stored as a number.
 - The totals come from the content: a new floor, boss, achievement, practice, creature, potion or book page changes the totals with no code change (`contentIds()`).
-- The display is one render function (`completionHtml` in `src/game/hud.ts`), shown on the pause card and on the death screen: the percentage, then each part with its own percentage (its done count over its total, floored, `partPercent`). The counts and the weights are not shown: a row's number is the real share of its part. At 100% it also shows the book's download button (§8).
+- The display is one render function (`completionHtml` in `src/game/hud.ts`), shown on the pause card and on the death screen: the percentage, then each part with its own percentage (its done count over its total, floored, `partPercent`). The counts are not shown: a row's number is the real share of its part. At 100% it also shows the book's download button (§8).
 - At 100% the final achievement "Made Omh" unlocks once (§8).
 
 ## 2. The parts, weights and totals
 
-The weights are the proposal of issue #180, unchanged (they add up to 100). The totals are what the content holds today.
+The seven parts count the same: each one's percentage is its done count over its total (floored, `partPercent`), and the percentage is the average of those seven numbers, floored (§7 decision 11). The totals are what the content holds today.
 
-| Part | Weight | Counts as done | Total today | Read from |
-|---|---|---|---|---|
-| Floors | 25 | the floor was entered for the first time, on any of three routes | 22: the descent 10, the giant tree 7, the sky 5 | `LEVELS` (`0` to `9`), `TREE_STORIES` (`tree.<story>`), `DEITIES` (`sky.<animal>`) |
-| Bosses | 20 | the boss was destroyed or turned to your side (either achievement unlocked) | 14 | `ACHIEVEMENT_BOSSES` |
-| Achievements | 20 | the achievement is unlocked | 77 | `ACHIEVEMENTS`, without `completion.full` (§8) |
-| Practices | 15 | the practice was held at least once | 46 | `ITEMS` |
-| Bestiary | 10 | the creature, presence or sky creature was met; a projection only when every one of its six variations was seen (issue #360) | 76 (the 40 projections need 240 variations) | see below |
-| Recipes | 5 | the potion or meal was made at least once | 27 | `POTION_IDS` (twenty-five potions, the Echo counted once whatever practice it carries, and two meals) |
-| The hidden book | 5 | the page was reached | 19 pages | the Roots' book; reached = the Roots' current page |
+| Part | Counts as done | Total today | Read from |
+|---|---|---|---|
+| Floors | the floor was entered for the first time, on any of three routes | 22: the descent 10, the giant tree 7, the sky 5 | `LEVELS` (`0` to `9`), `TREE_STORIES` (`tree.<story>`), `DEITIES` (`sky.<animal>`) |
+| Bosses | the boss was destroyed or turned to your side (either achievement unlocked) | 14 | `ACHIEVEMENT_BOSSES` |
+| Achievements | the achievement is unlocked | 77 | `ACHIEVEMENTS`, without `completion.full` (§8) |
+| Practices | the practice was held at least once | 46 | `ITEMS` |
+| Bestiary | the creature, presence or sky creature was met; a projection only when every one of its six variations was seen (issue #360) | 76 (the 40 projections need 240 variations) | see below |
+| Recipes | the potion or meal was made at least once | 27 | `POTION_IDS` (twenty-five potions, the Echo counted once whatever practice it carries, and two meals) |
+| The hidden book | the page was reached | 19 pages | the Roots' book; reached = the Roots' current page |
 
 **The floors** are the three routes of the world (§7 decision 2):
 - the **descent**: the ten underground floors, 0 (the Roots) to 9 (the frozen circle). Silence, below the ninth, is not a floor;
@@ -80,7 +80,7 @@ Four first-time lists in the save record, optional (see [SAVE](SAVE.md) §1): `f
 
 ## 6. Tests
 
-`tests/completion.test.ts`: 0% on an empty save, a partial state with each part worked out by hand, 100% when complete (and 99 at one page short), the bosses by either ending, the book past its last page, a part with no content, the totals growing with content, the monotone steps, the shipped content reading 0% (22 floors across the three routes, 76 bestiary ids, the final achievement not counted), the migration of an older record without the lists, the union on merge, the keeper recording each first time once and nothing in the sandbox, the book download hidden below 100% and shown at 100%, and the book's page self-contained. The variations (#360): six per projection and none for bosses, creatures or presences, a sighting kept under its variation, a projection counted only with all six, the percentage following the count, a bare id read as Black hostile, a variation kept once, the bestiary complete only at the last variation, and the sandbox recording nothing. `tests/achievements-game.test.ts` checks that `completionFull` unlocks `completion.full` once and nothing else, and that `bestiaryComplete` unlocks `bestiary.full` once and nothing else.
+`tests/completion.test.ts`: the empty save, a partial state with each part worked out by hand (37% as the average of its seven parts), 100% when complete (and 98 with the book one page short of its last page, the average of six full parts and a part at 90%), the bosses by either ending, the book past its last page, a part with no content, the totals growing with content, the monotone steps, the shipped content reading 0% (22 floors across the three routes, 76 bestiary ids, the final achievement not counted), the migration of an older record without the lists, the union on merge, the keeper recording each first time once and nothing in the sandbox, the book download hidden below 100% and shown at 100%, and the book's page self-contained. The variations (#360): six per projection and none for bosses, creatures or presences, a sighting kept under its variation, a projection counted only with all six, the percentage following the count, a bare id read as Black hostile, a variation kept once, the bestiary complete only at the last variation, and the sandbox recording nothing. `tests/achievements-game.test.ts` checks that `completionFull` unlocks `completion.full` once and nothing else, and that `bestiaryComplete` unlocks `bestiary.full` once and nothing else.
 
 ## 7. Decisions, pending owner ruling
 
@@ -94,6 +94,7 @@ Four first-time lists in the save record, optional (see [SAVE](SAVE.md) §1): `f
 8. **Where else it shows** (the title screen, the Roots' room): not shown there. Pending owner ruling.
 9. **The Roots' page as book progress.** The book's reached count is the Roots' current page, which is the page the next run starts on. Pending owner ruling.
 10. **The tutorial pages count as book pages for the percentage** (they are in the file: 19 pages). The download holds only the 14 book pages (§8).
+11. **The percentage is the average of the seven parts shown, equal weights** (owner ruling, hotfix 0.3.1-alpha.f3, 2026-11-29). It replaces the weights of issue #180 (25, 20, 20, 15, 10, 5, 5): the owner saw a total of 34% beside parts at 6% and 1% that no average of the shown numbers could reach. The average is over the floored part percentages the player reads, then floored.
 
 ## 8. The final achievement and the book download
 

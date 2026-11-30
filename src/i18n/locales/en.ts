@@ -277,7 +277,7 @@ const messages = {
   'toll.costNone': 'Nothing chosen yet. Staying spends nothing.',
   'toll.costBonus': 'Bonus hearts given: {list}. Each one goes whole.',
   'toll.costBase': 'Base hearts given: {n}, each with the health it holds.',
-  'toll.costNow': 'Health: {hpFrom} to {hpTo} hearts. Capacity: {capFrom} to {capTo} hearts.',
+  'toll.costNow': 'Health: {hpFrom} to {hpTo} hearts.',
   'toll.cannot': 'That choice cannot be paid: a base heart cannot be the last one, and some health must stay.',
   'toll.sec.item': 'Practices',
 
