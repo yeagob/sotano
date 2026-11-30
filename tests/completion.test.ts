@@ -135,7 +135,7 @@ describe('the completion percentage', () => {
     expect(shipped.floors).toHaveLength(22);
     expect(shipped.floors.slice(0, LEVELS.length)).toEqual(LEVELS.map(l => String(l.floor)));
     expect(shipped.floors).toEqual(expect.arrayContaining(['tree.roots', 'tree.canopy', 'tree.stars', 'sky.panda', 'sky.horse']));
-    // every projection, creature, presence, guardian and herd the player can meet (the Spiked Entity is not wired yet)
+    // every projection, creature, presence, guardian and herd the player can meet
     expect(shipped.bestiary).toHaveLength(73);
     // every presence of #149 counts once met (placed or come), with the Boundary
     for (const id of ['gardener', 'listener', 'trickster', 'echo', 'wanderer', 'elder', 'cartographer', 'child', 'mender', 'boundary']) expect(shipped.bestiary).toContain(id);

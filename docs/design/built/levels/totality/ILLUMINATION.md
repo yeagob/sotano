@@ -1,14 +1,17 @@
-# The ending of illumination
+# Unity: the ending of illumination
 
 Up: [Totality](README.md) · how a run ends in the Sun, with the friends the player made rising alongside (issue #351).
+
+The ending of the Sun is Unity (owner, 2026-11-30). Issues #95 and #116 are closed and nothing else is needed for it. The rest of this document is the ending as built.
 
 When the player has won the five guardians of the sky and climbed the whole of Totality, the last checkpoint rises and carries them into the Sun. The friends of the run rise with them. The screen fills with light, three lines are read, celestial bells ring, the achievement "Turned to Light" is granted, and the run ends.
 
 ## 1. The trigger
 
 - **The five animals** are the five guardians of the sky, the deities of its five floors: the panda, the koala, the elephant, the lion and the horse. A guardian counts as passed once it is won (it has turned to the player's side). The code counts exactly these five, one per floor.
-- **The whole ascent** is made when the player's feet stand on the last checkpoint, the last of the 108 platforms of Totality, the one before the Sun.
-- The rise begins the first time both are true, once per run. Without all five guardians, the last checkpoint stays where it is and the last jump enters the Sun as before ([THRESHOLD.md](THRESHOLD.md)): the entrance is recorded and nothing follows.
+- **The whole ascent** is made when the player leaps from the last checkpoint into the Sun, the last of the 108 platforms of Totality, the one before the Sun.
+- The rise begins with the leap of faith: the jump from the last checkpoint into the Sun, taken with the five guardians won. Standing on the last checkpoint does not start it. Without the five, the Sun refuses the leap (THRESHOLD.md). The rise begins once per run.
+- Without all five guardians, the last checkpoint stays where it is, and a jump into the Sun is refused: the player is set down on the deck, the base of the sky ([THRESHOLD.md](THRESHOLD.md)). Nothing rises.
 
 ## 2. The sequence
 
@@ -58,7 +61,7 @@ The owner wrote the lines in Spanish. The "@" and the plural "os" are kept exact
 
 ## 5. The end of the run
 
-Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the card is gone, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. Unity (#95, #116) is not built, so nothing follows inside the Sun.
+Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the card is gone, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. Nothing follows the card inside the Sun.
 
 ## 6. The achievement
 

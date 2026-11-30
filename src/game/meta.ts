@@ -1,6 +1,5 @@
 // The save record, version 3 (docs/design/built/progression/SAVE.md): what the player keeps between
-// runs. The Roots' page, the achievements and their counts, and the staircase unlock the Spiked Entity
-// opens (docs/architecture/SKY.md §10.3). Browser storage, like the language: a private window, blocked
+// runs. The Roots' page, the achievements and their counts, and the staircase unlock (docs/architecture/SKY.md §10.3). Browser storage, like the language: a private window, blocked
 // storage or cleared data simply read as the default, and no write ever throws.
 //
 // This module is pure: it touches no game state and no DOM beyond the default browser store. main.ts loads

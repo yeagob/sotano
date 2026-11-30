@@ -2,7 +2,7 @@
 
 Up: [Art decisions](../DECISIONS.md)
 
-The binding art rulings for the sky realm, Totality and the Spiked Entity ([architecture: SKY.md §11](../../architecture/SKY.md)). Each package that draws a part of the sky rules it in its own page, with its captures from `?gallery=sky-<part>`. Where a page here and [DECISIONS.md](../DECISIONS.md) disagree, DECISIONS.md wins unless the page records a stated exception.
+The binding art rulings for the sky realm and Totality ([architecture: SKY.md §11](../../architecture/SKY.md)). Each package that draws a part of the sky rules it in its own page, with its captures from `?gallery=sky-<part>`. Where a page here and [DECISIONS.md](../DECISIONS.md) disagree, DECISIONS.md wins unless the page records a stated exception.
 
 ## The sky's shared rulings (art agent, 2026-11-03; OWNER to confirm)
 
@@ -51,7 +51,7 @@ Pillar 2 says warm light that is not the player's hurts (*warmth that isn't your
 
 - It **only washes the sky**: the fog and clear colour of Totality's upper stratum (`sky.strata.dawn` → `sky.strata.corona`, [blocks.md](blocks.md)) and the Sun's own render (TT, `src/sky/render/sun.ts`).
 - It **never lights the blocks**: no warm bake, no emissive texel, no warm light pool; the solar glass and the sun seal keep their own ramps.
-- It is **never a `light.*` token**: the corona is a pale sand-gold (`#DCC497`) kept ΔE 36.9 from `light.gold`, so the player's gold marks still read against it.
+- It is **never a `light.*` token**: the corona is a pale sand-gold (`#DCC497`) kept ΔE 36.9 from `light.gold`, so the player's gold marks still read against it. The Sun's own render is fire since 2026-11-30 (owner): its four `sky.sun.*` tokens are not `light.*` either and keep ΔE ≥ 20 from `light.gold` ([totality.md](totality.md) §5).
 - It never flashes: the wash eases in over about 200 blocks of climbing (no step of one block changes the colour by more than 3 ΔE, enforced).
 
 Recorded here by AB; applied by TT ([totality.md](totality.md)). The design text: [TOTALITY.md](../../design/not-built/levels/TOTALITY.md) §3.
@@ -71,7 +71,6 @@ The sky changes as the player climbs, so no two heights look alike (issue #12): 
 | [lion.md](lion.md) | The lion's floor and beings |
 | [horse.md](horse.md) | The horse's floor and beings |
 | [totality.md](totality.md) | Totality, the Earth and the Sun |
-| [entity.md](entity.md) | The Spiked Entity |
 | [hindrances-core.md](hindrances-core.md) | Hindrances: knockback and wind |
 | [hindrances-ground.md](hindrances-ground.md) | Hindrances: opening holes and fading platforms |
 | [hindrances-hold.md](hindrances-hold.md) | Hindrances: dense ground and cube cage |

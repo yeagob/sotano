@@ -176,7 +176,6 @@ describe('the mute rule', () => {
   });
 
   it('reaches the sky voices that skip the master, and not the meditation app', () => {
-    expect(src('src/audio/sky/entity.ts')).toContain('effectsOut()');
     expect(src('src/audio/sky/totality.ts')).toContain('effectsOut()');
     expect(src('src/audio/meditation.ts')).not.toContain('effectsOut');
     expect(src('src/audio/sfx.ts')).toContain("isMuted('sfx')");

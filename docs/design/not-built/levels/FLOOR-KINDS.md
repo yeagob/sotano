@@ -21,7 +21,7 @@ The design lists three floor kinds for the giant tree, each a different kind of 
 
 The design text calls the tree's upper part "three upper floors" in one place, and its built paragraph calls the tree "seven stories". Both are in the level design. The build follows seven stories. The owner has not said which to keep.
 
-The owner has also said that two stories are still missing from the tree, totality and unity, and that they are to be defined. They are documented as ideas in [totality](TOTALITY.md) and [unity](UNITY.md).
+The owner has also said that two stories are still missing from the tree, totality and unity, and that they are to be defined. Totality is built ([built totality](../../built/levels/totality/README.md)); Unity is built as the ending of the Sun (owner, 2026-11-30, [ILLUMINATION](../../built/levels/totality/ILLUMINATION.md)). What is not built of either stays in [totality](TOTALITY.md) and [unity](UNITY.md).
 
 ## What the three maps would need
 

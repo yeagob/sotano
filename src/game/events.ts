@@ -100,7 +100,7 @@ export interface GameEvents {
   drop: { material: number; how: 'place' | 'throw' };
   /** A tagged cube (thrown or kicked) hit something hard. Its tags are cleared afterwards
    *  unless a hook sets `keepTags`. */
-  debrisImpact: { cube: number; x: number; y: number; z: number; material: number; speed: number; tags: Set<string>; keepTags: boolean };
+  debrisImpact: { cube: number; x: number; y: number; z: number; material: number; speed: number; tags: Set<string>; keepTags: boolean; /** A hook sets it to destroy the cube (it is gone for good, not a loose block to pick up or throw again). */ destroy?: boolean };
 
   // ── movement ──
   /** About to jump. Change `velocity` for higher jumps, or cancel. `air` is the jump's step on the

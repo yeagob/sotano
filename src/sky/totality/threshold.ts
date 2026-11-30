@@ -1,7 +1,7 @@
 // The Sun's entrance (docs/architecture/SKY.md §8; built: docs/design/built/levels/totality/THRESHOLD.md). The last
 // jump of the chain, taken from the last checkpoint, that carries the player's body into the Sun's volume calls
-// the host's enterUnity once. Unity is issue #95 and is pending: the host records the entrance and nothing else
-// (owner, 2026-11-05). No refusal exists any more: the Sun is entered, not opened.
+// the host's enterUnity once. The host decides: with the five guardians it records the entrance (Unity, the ending of
+// illumination, starts from the last checkpoint: ascension.ts), without them it refuses (owner, 2026-11-30).
 
 import type { Place, SkyHost, ThresholdApi, TotalityPlan } from '../types';
 import { footprint } from './chain';
@@ -27,7 +27,7 @@ export class Threshold implements ThresholdApi {
     this.sun = plan.sun;
   }
 
-  /** True once the player's body has entered the Sun from the last checkpoint's jump. */
+  /** True once a jump from the last checkpoint has carried the body into the Sun (the host accepts it or refuses it). */
   get entered(): boolean {
     return this.done;
   }
@@ -51,7 +51,10 @@ export class Threshold implements ThresholdApi {
       if (this.standing && b.vy > 0) this.armed = true;
       this.standing = false;
     }
-    if (!this.done && this.armed && d <= s.r) {
+    // every jump into the Sun is an attempt: the host decides whether it is accepted, and a refused player (no guardians
+    // with them) may jump again later. One jump calls it once: the entrance is disarmed until the next jump off the checkpoint
+    if (this.armed && d <= s.r) {
+      this.armed = false;
       this.done = true;
       this.host.enterUnity();
     }

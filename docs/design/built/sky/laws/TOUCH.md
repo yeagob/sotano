@@ -21,6 +21,5 @@ Negative intentions do not work on sky creatures; they are won with positive int
 
 - **Thrown cubes** do not reach sky creatures yet: a kicked or thrown cube passes them by.
 - **The puff's sound.** The soft "pff" is named but silent: the sky's core sounds are not synthesised yet.
-- **The Spiked Entity** is not routed yet (it is the endgame's, not the sky's).
 
 Code: `src/combat/touch-router.ts` (the router), `src/sky/creatures/puff.ts` (the puff and its toast), `src/sky/creatures/system.ts` (`SkyCreatures`, the provider); the seams in `src/game/game.ts` are listed in [SKY.md](../../../../architecture/SKY.md) section 5.7. Tests: `tests/touch-router.test.ts`, `tests/game-realm-passage.test.ts`.

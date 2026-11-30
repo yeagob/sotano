@@ -48,7 +48,6 @@ An omen alone, a projection still announcing itself, is not a sighting. The sand
 **Completing the bestiary is an achievement**: "Know Thyself" (`bestiary.full`, [ACHIEVEMENTS](ACHIEVEMENTS.md) §1), unlocked once when the last variation of the last projection is seen (`bestiaryComplete`). Only the projections' variations count for it, not the creatures or the presences.
 
 Not counted, on purpose:
-- **the Spiked Entity** (`src/endgame/`): its `Encounter` class exists but nothing in the game builds it yet, so no player can meet it. It joins the bestiary when it is wired.
 - **the item `boundaries`** (`src/content/items/boundaries.ts`): a practice file that is not in `ITEMS` and has no Spanish text, so no player can hold it. It joins the practices when the owner registers it and it is translated.
 - **the parts** (monster parts, the sky's hindrances, the potion and meal kinds beyond the recipes): they are not practices, projections or creatures.
 
@@ -86,7 +85,7 @@ Four first-time lists in the save record, optional (see [SAVE](SAVE.md) §1): `f
 
 1. **Floors count as "entered", not "cleared".** The game has no floor-clear event; `floorEnter` (descent), `treeStory` (tree) and the sky's floor are the first events that say a floor was reached. A clear event would be a new emit site. Pending owner ruling. (The original proposal said "cleared".)
 2. **The routes.** Round two of the owner's review: all three routes count (the descent, the tree, the sky), so 22 floors. The sky's deck and Totality do not count (Totality is not built). Pending owner ruling on Totality once it is built.
-3. **Bestiary counts projections (each with all its variations, issue #360), creatures, the Presences and the sky's guardians and herds.** The owner asked for every creature the player meets; the Spiked Entity and the item `boundaries` are left out because they are not reachable or registered (§2). The owner ruled it inside (2026-11-19): every Presence counts, as the bestiary row says.
+3. **Bestiary counts projections (each with all its variations, issue #360), creatures, the Presences and the sky's guardians and herds.** The owner asked for every creature the player meets; the item `boundaries` is left out because it is not reachable or registered (§2). The owner ruled it inside (2026-11-19): every Presence counts, as the bestiary row says.
 4. **Bosses and achievements overlap.** Each boss has two achievements, so a boss's two achievements count toward both parts. Kept as proposed. Pending owner ruling.
 5. **Recipes include meals.** Cooking a meal counts as a recipe, as brewing a potion does.
 6. **The percentage unlocks one thing: the final achievement.** At 100% "Made Omh" unlocks (§8; its name and text are proposed, pending the owner's name). The percentage unlocks nothing else (no title, no change in the Roots).

@@ -28,7 +28,7 @@ import { SpiritLaw } from './laws/spirit';
 import { towerUnder } from './laws/tower';
 import { Updraft } from './laws/updraft';
 import { Threshold } from './totality/threshold';
-import { Ascension, onLast } from './totality/ascension';
+import { Ascension } from './totality/ascension';
 import { footprint } from './totality/chain';
 import { RisingPlatformView } from './render/rising-platform';
 import { AIR } from '../content/materials';
@@ -79,7 +79,7 @@ export class SkyRealm implements SkyRealmApi {
   private readonly spawners: MinionSpawner[];
   private tower: Tower | null = null;
   private unityEntered = false;
-  /** The ending of illumination: the last checkpoint rises into the Sun once the five guardians are won. */
+  /** The ending of illumination: the last checkpoint rises into the Sun when the leap of faith enters it, once the five guardians are won. */
   private readonly rise: Ascension;
   private platformView: RisingPlatformView | null = null;
   /** The feet's offset from the platform's top centre when the rise began: the ride keeps it. */
@@ -150,9 +150,15 @@ export class SkyRealm implements SkyRealmApi {
   /** The placed tower the player stands on this frame, if any (law 3.9): the creatures read it. */
   get standingTower(): Tower | null { return this.tower; }
 
-  /** The player's last jump entered the Sun (Threshold). Unity is pending (issue #95): this records the entrance and nothing else. */
+  /**
+   * The player's jump entered the Sun (Threshold). Only with the five guardians is the entrance accepted (the rise
+   * carries them in); without them the Sun sends the player back to the base of the sky (the owner's rule, 2026-11-30).
+   */
   enterUnity(): void {
+    if (!this.fiveWon) { this.host.expel(); return; }
     this.unityEntered = true;
+    // the leap of faith starts the rise: the jump into the Sun is what activates the ending (owner, 2026-11-30)
+    if (this.rise.tryBegin(true, true)) this.beginRise();
   }
 
   get enteredUnity(): boolean { return this.unityEntered; }
@@ -183,7 +189,6 @@ export class SkyRealm implements SkyRealmApi {
     if (floor >= 1 && floor <= this.spawners.length) this.spawners[floor - 1].update(dt);
     this.creatures.update(dt, floor);
     // the ending of illumination (ILLUMINATION.md): while it runs, the ride carries the body and no fall is caught
-    if (!this.rise.started && floor === 6 && this.rise.tryBegin(this.fiveWon, onLast(this.rise.last, body))) this.beginRise();
     if (this.rise.started) { this.rise.update(dt); this.ride(dt); } else this.updraft.update(dt);
     this.threshold.update(dt);
     if (floor !== this.reachedFloor) {

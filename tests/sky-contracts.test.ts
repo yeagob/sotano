@@ -11,7 +11,6 @@ import { SKY_SOUND_PARTS, cuePart, playSkyCue, skyAmbience } from '../src/audio/
 import { PALETTE } from '../src/content/palette';
 import { SKY_BLOCKS_PALETTE } from '../src/content/palette/sky-blocks';
 import { SKY_ELEPHANT_PALETTE } from '../src/content/palette/sky-elephant';
-import { SKY_ENTITY_PALETTE } from '../src/content/palette/sky-entity';
 import { SKY_HORSE_PALETTE } from '../src/content/palette/sky-horse';
 import { SKY_KOALA_PALETTE } from '../src/content/palette/sky-koala';
 import { SKY_LION_PALETTE } from '../src/content/palette/sky-lion';
@@ -19,9 +18,6 @@ import { SKY_PANDA_PALETTE } from '../src/content/palette/sky-panda';
 import { SKY_TOTALITY_PALETTE } from '../src/content/palette/sky-totality';
 import { Rng } from '../src/core/rng';
 import { ActorRegistry } from '../src/entities/actors';
-import { Encounter } from '../src/endgame/encounter';
-import { SpikedEntity } from '../src/endgame/entity';
-import { EntityView } from '../src/endgame/entity-view';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 import { SKY_PARTS_EN, SKY_PARTS_ES } from '../src/i18n/locales/sky';
@@ -62,11 +58,11 @@ import { STRATA, stratumAt } from '../src/sky/totality/strata';
 import { Threshold } from '../src/sky/totality/threshold';
 import {
   ANIMALS, HINDRANCE_IDS, TELEGRAPH, MIN_TELEGRAPH,
-  type CreatureDeps, type CreatureViewCtor, type DeityCtor, type EncounterCtor, type EncounterHost, type EntityViewCtor,
+  type CreatureDeps, type CreatureViewCtor, type DeityCtor,
   type HindranceCtx, type HindranceRunnerCtor, type HitMarksCtor, type InstallNoHarm, type MinionCtor, type NestsCtor,
   type OutsideWatchCtor, type OwnershipCtor, type PuffCtor, type RealmGateCtor, type RealmHost, type RealmSet,
   type RegrowthCtor, type SkyCreaturesCtor, type SkyEffectsCtor, type SkyHost, type SkyRealmCtor, type SkyRealmSet,
-  type SkyActor, type SkyViewCtor, type SkyWorldApi, type SpikedEntityCtor, type SunViewCtor, type SwapRealm, type ThresholdCtor,
+  type SkyActor, type SkyViewCtor, type SkyWorldApi, type SunViewCtor, type SwapRealm, type ThresholdCtor,
   type TowerKnockCtor, type TowerUnder, type UpdraftCtor, type Vec3,
 } from '../src/sky/types';
 import { createBus, type GameBus } from '../src/game/events';
@@ -80,17 +76,15 @@ const contracts: [
   RegrowthCtor, OwnershipCtor, InstallNoHarm, NestsCtor, TowerUnder, UpdraftCtor, OutsideWatchCtor,
   HindranceRunnerCtor, SkyEffectsCtor, SkyCreaturesCtor, DeityCtor, MinionCtor, PuffCtor, TowerKnockCtor,
   HitMarksCtor, CreatureViewCtor, SkyViewCtor, SunViewCtor, ThresholdCtor, RealmGateCtor, SwapRealm, SkyRealmCtor,
-  SpikedEntityCtor, EntityViewCtor, EncounterCtor,
 ] = [
   Regrowth, Ownership, installNoHarm, Nests, towerUnder, Updraft, OutsideWatch,
   HindranceRunner, SkyEffects, SkyCreatures, Deity, Minion, Puff, TowerKnock,
   HitMarks, CreatureView, EarthView, SunView, Threshold, RealmGate, swapRealm, SkyRealm,
-  SpikedEntity, EntityView, Encounter,
 ];
 
 const ROOT = join(__dirname, '..');
-const PARTS = ['core', 'panda', 'koala', 'elephant', 'lion', 'horse', 'totality', 'endgame'] as const;
-const SECTIONS = ['blocks', 'panda', 'koala', 'elephant', 'lion', 'horse', 'totality', 'entity',
+const PARTS = ['core', 'panda', 'koala', 'elephant', 'lion', 'horse', 'totality'] as const;
+const SECTIONS = ['blocks', 'panda', 'koala', 'elephant', 'lion', 'horse', 'totality',
   'hindrances-core', 'hindrances-ground', 'hindrances-hold', 'hindrances-flow'] as const;
 
 /** Keys that appear in more than one of the objects. */
@@ -138,10 +132,9 @@ describe('sky registries', () => {
   });
 
   it('maps every sound cue to its part', () => {
-    expect(Object.keys(SKY_SOUND_PARTS).sort()).toEqual(['core', ...ANIMALS, 'totality', 'entity'].sort());
+    expect(Object.keys(SKY_SOUND_PARTS).sort()).toEqual(['core', ...ANIMALS, 'totality'].sort());
     expect(cuePart('core.puff')).toEqual(['core', 'puff']);
     expect(cuePart('panda.grumble')).toEqual(['panda', 'grumble']);
-    expect(cuePart('entity.tink')).toEqual(['entity', 'tink']);
     expect(() => { playSkyCue('totality.hum', 0, 0, 0); skyAmbience('deck', 0.016); }).not.toThrow();
   });
 });
@@ -161,7 +154,7 @@ describe('sky parts', () => {
   });
 
   it('palette parts are disjoint and spread into PALETTE', () => {
-    const parts = [SKY_BLOCKS_PALETTE, SKY_TOTALITY_PALETTE, SKY_ENTITY_PALETTE, SKY_PANDA_PALETTE,
+    const parts = [SKY_BLOCKS_PALETTE, SKY_TOTALITY_PALETTE, SKY_PANDA_PALETTE,
       SKY_KOALA_PALETTE, SKY_ELEPHANT_PALETTE, SKY_LION_PALETTE, SKY_HORSE_PALETTE];
     expect(shared(parts)).toEqual([]);
     for (const part of parts) for (const [k, v] of Object.entries(part)) expect((PALETTE as Record<string, string>)[k], k).toBe(v);
@@ -190,7 +183,7 @@ describe('sky stubs', () => {
   const at = { x: 1, y: 2, z: 3 };
 
   it('every stub constructs and does nothing', () => {
-    expect(contracts.length).toBe(25);
+    expect(contracts.length).toBe(22);
     const runner = new HindranceRunner({} as HindranceCtx);
     const effects = new SkyEffects(host);
     const puff = new Puff(host);
@@ -253,12 +246,6 @@ describe('sky stubs', () => {
     expect(realm.set).toBe(set);
     expect(realm.creatures.all()).toHaveLength(5); // the five deities exist from the start (SKY.md §5.3)
     // realm.update needs a player: the passage and the frame are tested in realm-gate and sky-acceptance
-    const entity = new SpikedEntity(1, at, { bounce: () => {} });
-    expect(entity.body.y).toBe(2);
-    new EntityView(root).sync(entity, 1);
-    const encounter = new Encounter({} as EncounterHost);
-    encounter.update(1, { x: 100, y: 2, z: 3 }, at); // out of range: built by EN, tests/endgame.test.ts covers the rest
-    expect(encounter.holdsStill).toBe(false);
   });
 });
 

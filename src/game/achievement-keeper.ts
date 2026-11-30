@@ -106,6 +106,17 @@ export class AchievementKeeper {
     if (merged) adoptMeta(this.record, merged);
   }
 
+  /** The staircase to the surface is unlocked (the save's `staircase`): from the first overcome of the Shadow, the final
+   *  boss of the underground (issue #450). Kept across runs. */
+  get staircase(): boolean { return this.record.staircase; }
+
+  /** Unlocks the staircase and saves it at once. Nothing is written in the sandbox, the lab or a read-only record. */
+  recordStaircase(): void {
+    if (!this.live || this.record.readOnly || this.record.staircase) return;
+    this.record.staircase = true;
+    this.save();
+  }
+
   /** The depth the last run faded on, for the Echo (the save's `fade`), or undefined when no Echo waits. */
   get fade(): number | undefined { return this.record.fade?.floor; }
 

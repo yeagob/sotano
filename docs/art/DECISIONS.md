@@ -8,6 +8,8 @@
 
 **The sky realm** has its own ledger pages, one per part: [sky/README.md](sky/README.md).
 
+**Amendment (owner, 2026-11-30): the Sun is fire.** The owner asked for a more beautiful, radiant, bright Sun that lights its surroundings and reads as fire. This supersedes the ruling of 2026-11-06 that "the Sun's entrance stays a flat field", for the Sun's look only (its volume, placement and entrance are unchanged). The Sun is now a white-hot core, a pale flame body, an orange limb, two crowns of slow flame tongues and an additive halo, in four new tokens `sky.sun.core` `#FFFFFF`, `sky.sun.body` `#FFE48F`, `sky.sun.flame` `#FF8A1F`, `sky.sun.ember` `#E0641E`, each ΔE ≥ 20 from `light.gold`, `light.core`, `light.ember`, `life.heart`, `attack.red.*` and `attack.warn.base` (normal vision; `tests/sun-fire.test.ts`). Still unlit, no scene light, nothing faster than one cycle per 2 s. Details and the measured numbers: [sky/totality.md](sky/totality.md) §5.
+
 ---
 
 ## 1. The style: "Vessel Light"

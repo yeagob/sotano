@@ -1,7 +1,6 @@
 // The touch router (docs/architecture/SKY.md §5.7): the one way an intention, a weapon stroke, a blast or a
 // thrown cube finds an actor that is not a projection. Pure: no three.js and no game state. Each provider
-// (SkyCreatures now, the Spiked Entity later) owns its ids; a parked creature is never routed, because a
-// provider's targets() leaves it out.
+// (the sky creatures) owns its ids; a parked creature is never routed, because a provider's targets() leaves it out.
 
 import type { DamageKind } from '../core/damage';
 import type { TouchProvider, TouchTarget, Vec3 } from '../sky/types';
