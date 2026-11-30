@@ -74,7 +74,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
     ],
   }),
 
-  // ── states of being: three practices of the same path (docs/design/STORY.md §3) ──
+  // ── states of being: three practices of the same path (docs/design/built/practices/states-of-being/README.md) ──
   defineSynergy({
     id: 'embodied',
     name: 'Embodied',

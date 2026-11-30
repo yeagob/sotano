@@ -1,5 +1,5 @@
 // Loose blocks: a broken block becomes a cube that falls, tumbles, settles, can be picked up,
-// kicked or thrown, and despawns after a while (see docs/DESIGN.md §5).
+// kicked or thrown, and despawns after a while (see docs/design/built/blocks/CUBES.md).
 //
 // Same approach as the Joel gift project, which handled thousands of cubes smoothly:
 // no physics engine, just typed arrays and a ring buffer. Each cube is an axis-aligned box

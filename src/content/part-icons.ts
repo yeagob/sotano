@@ -1,4 +1,4 @@
-// The 12×12 icons of the parts a released projection leaves (BESTIARY §5.7). The kind is the
+// The 12×12 icons of the parts a released projection leaves (docs/design/built/projections/PARTS.md). The kind is the
 // shape (flesh heavy, heart compact, mind drawn, essence open); the source is the colour and mark.
 
 import type { ItemIcon } from '../items/types';

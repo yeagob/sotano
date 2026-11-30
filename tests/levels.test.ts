@@ -1,4 +1,4 @@
-// Rooms that use height and elements (docs/design/LEVELS.md): every room stays inside its band,
+// Rooms that use height and elements (docs/design/built/levels/rooms/HEIGHT-AND-CEILINGS.md): every room stays inside its band,
 // no element ever sits inside a block, and the template features carve what they promise.
 
 import { describe, expect, it } from 'vitest';

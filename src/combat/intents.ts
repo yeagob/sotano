@@ -1,5 +1,5 @@
 // Intentions (the player's projectiles): fly straight for `flight` seconds, then fall under
-// gravity (see docs/DESIGN.md §4).
+// gravity (see docs/design/built/intentions/FLIGHT.md).
 
 import * as THREE from 'three';
 import { pal } from '../content/palette';
@@ -121,7 +121,7 @@ interface Intent { spec: IntentSpec; pos: THREE.Vector3; vel: THREE.Vector3; age
   inEl: 'water' | 'lava' | 'fire' | null;
   flown: number }
 
-/** Polarity (BESTIARY §1.1): both stay round, warm and yours; the negative one is darker, never cold. */
+/** Polarity (docs/design/built/intentions/POLARITY.md): both stay round, warm and yours; the negative one is darker, never cold. */
 const CORE_POSITIVE = new THREE.Color(pal('light.core'));
 const CORE_NEGATIVE = new THREE.Color(pal('light.ember'));
 /** The negative halo's strength relative to the positive one (additive, so colour × strength). */
