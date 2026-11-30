@@ -2,7 +2,7 @@
 
 Up: [built feel](README.md)
 
-Every sound effect in the game is synthesised with WebAudio, with no audio files: nothing to license and nothing to download. This document covers the effects; music has its own bus and its own record, not this one. Code: `src/audio/sfx.ts` plays the sounds, `src/audio/cues.ts` holds their design as data (families, reaches, voices, motifs, the mute rule and the voice budget), and `src/audio/sky/` holds the sky creatures' own voices.
+Every sound effect in the game is synthesised with WebAudio, with no audio files: nothing to license and nothing to download. This document covers the effects; music has its own bus and its own record, not this one. The process for adding or changing any sound, and for asking whether a feature needs a music moment, is the skill [sotano-sound](../../../../.claude/skills/sotano-sound/SKILL.md). Code: `src/audio/sfx.ts` plays the sounds, `src/audio/cues.ts` holds their design as data (families, reaches, voices, motifs, the mute rule and the voice budget), and `src/audio/sky/` holds the sky creatures' own voices.
 
 ## What is built
 
