@@ -16,6 +16,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ### Fixed
 - The mastery stone of the Roots is no longer shown at mastery level 0, where it read as a stray `N`; it appears from level 1.
+- Any explosion in the deep desert worm's mouth counts toward killing it: a bomb, a missile or an explosive crate.
 
 ### Changed
 - Digging deep now drops into the hell: a lava sea under the ground at the depth of the ninth floor, reached by a long fall that counts each floor it passes. Water and lava that fall with you keep falling.

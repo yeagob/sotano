@@ -1,6 +1,6 @@
 // The great worm of the deep desert (issue #354, docs/design/built/levels/worm-desert/WORM.md). One creature, not a
-// projection: no intention hurts it; it is calmed by good ones, or killed only by three explosions in its mouth (bombs it
-// swallows, or missiles that enter its mouth as it starts its dive), counted across the run. Pure rules, no Game and no THREE, so the tests
+// projection: no intention hurts it; it is calmed by good ones, or killed only by three explosions in its mouth (a bomb,
+// a missile or an explosive crate, whichever), counted across the run. Pure rules, no Game and no THREE, so the tests
 // drive it.
 //
 // The worm is a chain of box segments that follow the head's trail (follow the leader). It swims through the sand
@@ -62,8 +62,6 @@ export const WORM = {
   diveRate: 3,
   /** Positive intentions on the head that calm it (owner: "enough"). */
   tameHits: 12,
-  /** Seconds from the start of its dive in which a missile that enters its mouth kills it (owner: "as it starts its dive"). */
-  mouthDiveS: 2.5,
   /** Explosions in its mouth that kill it, counted across the run (owner: at least three; one or two do not). */
   mouthBlasts: 3,
   /** Burrowing (owner): the head breaks this many cells of sand under the surface of each column it crosses, and the sand
@@ -682,16 +680,16 @@ export class SandWorm {
   mouthBlasts = 0;
 
   /**
-   * An explosive at a point (the owner's rule): an explosion in its mouth counts once, a bomb at any time it is out of
-   * the sand, a missile only as it starts its dive (the first MOUTH_DIVE_S of the dive); the count is kept for the run,
-   * and the MOUTH_BLASTS-th kills it. Anywhere else on the body an explosive does nothing to it and is not counted.
-   * The caller spends the explosive on any answer but 'miss', so each one is counted once.
+   * An explosive at a point (the owner's rule, 2026-11-29: any explosion counts, a bomb, a missile or an explosive crate,
+   * it does not matter which): an explosion in its mouth counts once, while the worm is out of the sand (the caller
+   * checks `visible`); the count is kept for the run, and the MOUTH_BLASTS-th kills it. Anywhere else on the body an
+   * explosive does nothing to it and is not counted. The caller spends the explosive on any answer but 'miss'.
    */
-  explosive(x: number, y: number, z: number, kind: 'bomb' | 'missile'): ExplosiveHit {
+  explosive(x: number, y: number, z: number): ExplosiveHit {
     if (!this.solid) return 'miss';
     if (this.dead) return this.segmentAt(x, y, z, 0.3) >= 0 ? 'body' : 'miss';
     // one way per run: a worm that gave its dismount is leaving, and its mouth no longer counts
-    if (!this.rewarded && this.mouthAt(x, y, z) && (kind === 'bomb' || (this.state === 'dive' && this.t <= WORM.mouthDiveS))) {
+    if (!this.rewarded && this.mouthAt(x, y, z)) {
       this.mouthBlasts++;
       if (this.mouthBlasts < WORM.mouthBlasts) return 'swallowed';
       this.kill();

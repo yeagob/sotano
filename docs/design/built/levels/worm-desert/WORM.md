@@ -51,9 +51,10 @@ All three are read without text: the tremor, the cracks, the jaws, the ring. No 
 
 The owner's corrections (2026-11-28): the worm can be killed, but only by explosions in its mouth, and it takes **at least three**. One bomb or one missile does not kill it. The mouth is the front of the head, a block and a half behind and in front of its front face, inside its rim.
 
-- **What counts.** Each explosion that enters the mouth counts once, bombs and missiles together, and the count is kept for the whole run (across its dives). The **third** kills it. Explosions that miss the mouth do not count.
-- **A bomb it swallows.** A lit bomb (placed, thrown or kicked) that reaches its mouth while it is out of the sand is swallowed and counted.
-- **A missile as it dives.** A missile (Dr. Launcher) counts only if it enters the mouth in the first 2.5 seconds of its dive. At any other moment a missile that meets the worm bursts on its body and is not counted.
+- **What counts.** Any explosion whose centre is in the mouth counts once, whatever it is: a bomb, a missile (Dr. Launcher) or an explosive crate (owner, 2026-11-29: "da igual"). The count is kept for the whole run (across its dives). The **third** kills it. Explosions that miss the mouth do not count.
+- **A lit bomb it swallows.** A lit bomb (placed, thrown or kicked) that reaches its mouth is swallowed and counted before it goes off. A blast that goes off in the mouth (the bomb's own fuse, a chain, a missile, a crate) is counted by its blast.
+- **Out of the sand.** The worm counts explosions only while it is out of the sand (leaping, cruising, diving, rearing, striking, recovering). A blast in the mouth while it is hidden or telegraphing goes into the sand and counts for nothing.
+- **A missile in the air.** A missile that enters the mouth counts there, and it is spent: it does not blow up again on the worm.
 - **Nothing else.** An explosive anywhere else on the body does nothing to it; negative intentions still do nothing to the body.
 - **Before the third.** A muffled blast, smoke from the mouth and a shake. The fight shows no toast, so the count is not written.
 - **Its death.** A muffled blast inside it, smoke and fire bursting from the mouth and a shake. The fight shows no toast. A rider is dropped, and there is no dismount.
@@ -101,7 +102,7 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 | Bite window | 25 to 45 s a surfacing, seeded; then it sinks |
 | Bite | one heart on each snap, one snap every 1.5 s slowing to 1.0 s by the window's end; push 9 across, 5 up |
 | Cobra crush | after 12 s up, once a surfacing, within 36 blocks; rear 1 s, aim 0.9 s (the marker tracks), strike 1.4 s (locked); 12 blocks across; three hearts, never lethal |
-| Death | the third explosion in the mouth, counted across the run: bombs while it is out of the sand, missiles only in the first 2.5 s of the dive |
+| Death | the third explosion in the mouth, of any kind (bomb, missile, explosive crate), counted across the run while it is out of the sand |
 | Corpse | stays for the run; its back 2 blocks over the sand |
 | The knife's pedestal | 3 blocks in front of the dead head's face, on the sand |
 
