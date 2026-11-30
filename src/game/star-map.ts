@@ -1,7 +1,7 @@
 // The star map (owner decision D15 of #149: it belongs to the crown, and Opus designs it; docs/design/built/levels/
 // giant-tree/STAR-MAP.md, the look in docs/art/DECISIONS.md §14.3). A tab of the menu screen: under the ground it
 // draws the floor you stand on as a constellation (the rooms are stars, the doors are the lines between them, as the
-// minimap knows them) with the room the Cartographer marked and the Star-reader's room; above the ground it draws the
+// minimap knows them) with the room the Cartographer marked; above the ground it draws the
 // crown from above: the Leaves, the last stair, and the star pads, drawn without links (the pads carry no teleport).
 // Pure: a model from the game's state, and pixel art as an SVG string, so it is tested without a page. Every word goes
 // through i18n; every colour is a palette token.
@@ -12,25 +12,21 @@ import { forDevice } from '../input/labels';
 import type { Device } from '../input/bindings';
 import type { RoomType } from '../world/floorplan';
 
-/** What the Star-reader marked, and the Cartographer's secret and chart (room ids, RoomInfo.id). */
+/** What the Cartographer marked: its secret and its chart (room ids, RoomInfo.id). */
 export interface StarMarks {
   /** The secret room once the Cartographer revealed it (issue #414): its floor and grid cell. It is no room of the plan. */
   secret?: { floor: number; gx: number; gz: number } | null;
   /** The rooms the Cartographer charted (its mind part): every room of its floor is known, linked as if walked. */
   charted?: ReadonlySet<number>;
-  /** The Star-reader's room once met, on its floor. */
-  starReader: { floor: number; room: number } | null;
-  /** The Star-reader read the stars for you (its gift was taken). The crown's map shows that in its line of text. */
-  read: boolean;
 }
 
-export const NO_MARKS: StarMarks = { starReader: null, read: false, charted: new Set() };
+export const NO_MARKS: StarMarks = { charted: new Set() };
 
 /** A room as the floor's star map draws it. */
 export interface MapStar {
   id: number; gx: number; gz: number; type: RoomType;
   state: 'here' | 'visited' | 'known' | 'told';
-  cartographer: boolean; starReader: boolean;
+  cartographer: boolean;
 }
 
 export interface FloorStarMap {
@@ -52,7 +48,6 @@ export interface CrownStarMap {
   leaves: { x0: number; z0: number; w: number; d: number };
   stair: [number, number];
   pads: { x: number; z: number; up: boolean }[];
-  read: boolean;
   here: [number, number] | null;
 }
 
@@ -64,13 +59,12 @@ export interface FloorInput {
   rooms: readonly { id: number; gx: number; gz: number; type: RoomType }[];
 }
 
-/** The floor as a constellation: the rooms you have been in, the rooms whose doors you have seen, the rooms the
- *  presences told you of. A room the Cartographer marked is drawn even if no door to it has been seen. */
+/** The floor as a constellation: the rooms you have been in, the rooms whose doors you have seen, and the rooms the
+ *  Cartographer charted. A room the Cartographer marked is drawn even if no door to it has been seen. */
 export function floorStarMap(floor: FloorInput, depth: number, visited: ReadonlySet<number>, current: number, marks: StarMarks): FloorStarMap {
   const known = new Set<number>(), lines: [number, number][] = [];
   const charted = marks.charted ?? new Set<number>();
   const seen = (id: number) => visited.has(id) || charted.has(id);
-  const reader = marks.starReader?.floor === depth ? marks.starReader.room : -1;
   floor.rooms.forEach((r, i) => {
     if (!seen(r.id)) return;
     known.add(r.id);
@@ -83,13 +77,12 @@ export function floorStarMap(floor: FloorInput, depth: number, visited: Readonly
   });
   const stars: MapStar[] = [];
   for (const r of floor.rooms) {
-    const told = r.id === reader;
-    if (!known.has(r.id) && !told) continue;
-    const state = r.id === current ? 'here' : visited.has(r.id) ? 'visited' : known.has(r.id) ? 'known' : 'told';
-    stars.push({ id: r.id, gx: r.gx, gz: r.gz, type: r.type, state, cartographer: false, starReader: r.id === reader });
+    if (!known.has(r.id)) continue;
+    const state = r.id === current ? 'here' : visited.has(r.id) ? 'visited' : 'known';
+    stars.push({ id: r.id, gx: r.gx, gz: r.gz, type: r.type, state, cartographer: false });
   }
   // the secret room the Cartographer revealed: a told star with its mark, joined to nothing (it has no door)
-  if (marks.secret?.floor === depth) stars.push({ id: -1, gx: marks.secret.gx, gz: marks.secret.gz, type: 'normal', state: 'told', cartographer: true, starReader: false });
+  if (marks.secret?.floor === depth) stars.push({ id: -1, gx: marks.secret.gx, gz: marks.secret.gz, type: 'normal', state: 'told', cartographer: true });
   return { kind: 'floor', depth, w: floor.plan.w, h: floor.plan.h, stars, lines };
 }
 
@@ -138,8 +131,6 @@ export const GLYPHS = {
   boss: ['wwwww', 'w...w', 'w.w.w', 'w...w', 'wwwww'],
   /** The Cartographer's mark: four corners of brass round the room (9 × 9). */
   cartographer: ['hh.....hh', 'h.......h', '.........', '.........', '.........', '.........', '.........', 'h.......h', 'hh.....hh'],
-  /** The Star-reader's room: a ring of eight points round it (9 × 9). */
-  starReader: ['....p....', '.p.....p.', '.........', '.........', 'p.......p', '.........', '.........', '.p.....p.', '....p....'],
   /** You: the player's light under the star, a bar of gold. */
   here: ['ggggg'],
   /** You on the crown's map: a small gold star (the player's light). */
@@ -195,7 +186,6 @@ export function starMapSvg(m: StarMap, scale = 4): string {
       else px.glyph(x, y, glyphOf(s), INKS, dim);
       if (s.state === 'here') px.glyph(x, y + 4, GLYPHS.here, INKS);
       if (s.cartographer) px.glyph(x, y, GLYPHS.cartographer, INKS);
-      if (s.starReader) px.glyph(x, y, GLYPHS.starReader, INKS, 0.8);
     }
     return px.svg(W, H, starMapTitle(m), scale);
   }
@@ -242,7 +232,6 @@ export function legendRows(m: StarMap): { glyph: readonly string[]; inks?: Recor
     const has = (f: (s: MapStar) => boolean) => m.stars.some(f);
     for (const type of ['start', 'treasure', 'vault', 'boss'] as const) if (has(s => s.type === type)) rows.push({ glyph: GLYPHS[type], key: `starmap.legend.${type}` });
     if (has(s => s.cartographer)) rows.push({ glyph: GLYPHS.cartographer, key: 'starmap.legend.cartographer' });
-    if (has(s => s.starReader)) rows.push({ glyph: GLYPHS.starReader, key: 'starmap.legend.starreader' });
     return rows;
   }
   const rows: { glyph: readonly string[]; inks?: Record<string, PalToken>; key: MessageKey }[] = [
@@ -257,7 +246,7 @@ export function legendRows(m: StarMap): { glyph: readonly string[]; inks?: Recor
 /** The tab's content: the card with its header (title, a line of what it shows, how to close it), the map and the legend. */
 export function starMapHtml(m: StarMap, device: Device): string {
   const sub: MessageKey = m.kind === 'floor' ? 'starmap.floor.sub'
-    : !m.pads.length ? 'starmap.crown.nostars' : m.read ? 'starmap.crown.read' : 'starmap.crown.unread';
+    : !m.pads.length ? 'starmap.crown.nostars' : 'starmap.crown.stars';
   const legend = legendRows(m).map(r => {
     const px = new Pixels(), w = Math.max(...r.glyph.map(g => g.length)), h = r.glyph.length;
     px.glyph(w >> 1, h >> 1, r.glyph, r.inks ?? INKS);

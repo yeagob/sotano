@@ -2,53 +2,67 @@
 
 # The Echo
 
-Built, with proposed defaults **pending owner ruling** (the design left the stored place, the frequency and the ask open). Code: `src/content/presences/echo.ts` (its identity), `src/content/presences/index.ts` (the placement and its lines), `src/game/meta.ts` and `src/game/achievement-keeper.ts` (the stored place), `src/game/game.ts` (the death that records it, the run that reads it, the offer), `src/content/tables/heart-gifts.ts` (the gift).
-
-The Echo is a messenger of learning from failure. When a run ends by death, the depth it reached is kept in the save. In the next run that reaches that depth, a faint copy of the player waits in a quiet room of that floor. It says how far the player got last time, asks for a part the player carries, gives back one key or one bomb, and fades into them. It never quotes a failure back.
+Built. The owner's ruling (binding) sets the rules below: the Echo works like the soul in the Souls games. When the player dies, something of what they carried is kept, and it is recovered at the place where they died, in the next run. Code: `src/content/presences/echo.ts` (its identity, the rule that keeps a thing, the release), `src/content/presences/index.ts` (the placement, the talk record), `src/game/meta.ts` and `src/game/achievement-keeper.ts` (the save's `fade` record), `src/game/game.ts` (`finishDeath` keeps the thing, `updatePresences` and `touchEcho` give it back), `src/i18n/locales/` (`presence.echo.*`).
 
 - **Pattern:** learning from failure.
 - **Health:** one point, which nothing removes (as the Listener).
-- **Answers to:** positive intentions, once it has been met. It leaves when it is met.
-- **Kind:** a messenger. It comes once and goes.
+- **Answers to:** nothing. It asks for no part and needs no consent: the touch is the exchange.
+- **Kind:** a messenger. It comes once, gives back, and goes. It may never be met at all.
+
+## What a death keeps
+
+When the run ends by death, the game draws at random one of three kinds of thing and stores it in the save:
+
+| Kind | Kept | When it applies |
+|---|---|---|
+| Bombs | Half of the bombs carried, rounded down | The player carried two or more bombs |
+| Keys | Half of the keys carried, rounded down | The player carried two or more keys |
+| A practice | One practice of quality one or two | The player carried one such practice |
+
+- **The choice.** The kind is drawn uniformly from the kinds that apply; a practice is then drawn uniformly from the practices of quality one or two that the player carried. The draw uses the run's `echo` stream (`rng.stream('echo')`, see [RNG](../../../architecture/RNG.md)), read only at the death. No other draw moves.
+- **Practices kept.** Only quality one and two. A promised piece (the Mender's Thread, which only its source hands out) and an unlock never count.
+- **Nothing to keep.** When no kind applies, nothing is kept and no Echo waits. A death that keeps nothing also forgets the place of an earlier death: the record is always the last run's.
+- **No deaths on floor 0.** The tutorial floor records nothing.
+- **Older records.** A record saved by an earlier build (a place with no kept thing) reads as no Echo.
+
+The save keeps it as `fade: { floor, kept }`, where `kept` is `{ kind: 'bomb' | 'key', count }` or `{ kind: 'practice', item }`. It is kept until the Echo is met.
 
 ## Where it is
 
-- **The stored place.** When a run ends by death, the deepest floor reached (`maxDepth`) is written to the save as `fade: { floor }`, only if that floor is a dungeon floor (1 or deeper). A Roots reset keeps it, because it is a dweller's memory and not the Roots.
-- **The floor.** When a run starts, the stored floor is read once and passed to the floor generator (`echoFloor`), as the mastery level is. Generation does not read the save: it only uses the depth to pick which floor holds the Echo.
-- **The room.** A quiet normal room of that floor (no projections), never the start room, never a room that already holds a presence. The room is picked by the floor's seed. If the floor has no quiet normal room, any normal room (proposed, pending owner ruling).
-- **Once.** When the Echo is met, the save forgets the place (`fade` is removed), so it waits only once. A new death writes a new place.
+- **The floor.** The depth where the player died (the deepest floor reached), as before. When a run starts, the stored floor is read once and passed to the floor generator (`echoFloor`). Generation does not read the save.
+- **The room.** One quiet normal room of that floor (no projections), never the start room, never a room that already holds a presence. The room is picked by the floor's seed. If the floor has no quiet normal room, any normal room.
+- **Once.** The Echo waits only when the record holds a kept thing. Meeting it forgets the place, so it waits only once. A new death writes a new place.
+- **It may never be met.** The Echo waits on one floor of one run's death. A player who never reaches that floor, or who dies again first, never meets it.
 - **Body.** The player cannot walk through it.
 
 ## What the player meets
 
-- **Hint.** Within about two blocks, with no part carried, it says that a faint copy waits and asks for any part the player carries.
-- **Wrong thing.** Anything that is not a part (a block or a flask) gets the shared reply, once every four seconds.
-- **The ask.** Within about two blocks it offers the first part it finds in the hand, from the top down, whatever its kind. The card names the exact part and asks: *Give {item} to {presence} for a key or a bomb?* Accept takes only that part and gives one key or one bomb. Decline takes nothing; the Echo stays and asks again after the player steps away and returns.
-- **Accept.** The part is taken; the gift appears on the floor in an arc away from the player; the card shows two lines. The first says the floor it faded on, from the place read before the save forgot it: *You were here before, and you got as far as {floor}.* The second says: *Take what I kept for you, and start from here.* The card stays until it is dismissed, and the Echo leaves in the frame the gift appears.
+- **The touch.** Within about two blocks, the Echo gives back what the death kept, with no question and no consent. Bombs or keys come out as one pickup each, in an arc away from the player (`launchGiftPickups`); a practice comes out as that practice. The card shows two lines. The Echo leaves in the frame the gift appears, and the save forgets the kept thing (`clearFade`). Meeting it counts as the presence's first exchange (the achievement is unchanged).
+- **Nothing kept.** The Echo does not spawn without a record. If one is ever met with nothing kept, it says its hint once and gives nothing.
 
-## The gift
+## Lines
 
-| Outcome | Weight | Meaning |
+| Key | English | Spanish |
 |---|---|---|
-| A key | 1 (50%) | One key, for a locked door or chest |
-| A bomb | 1 (50%) | One bomb |
+| `presence.echo.1` | You have recovered a part of yourself, from an earlier journey. | Has recuperado una parte de ti, de un viaje anterior. |
+| `presence.echo.2` | What you carried before is yours again. | Lo que llevabas antes vuelve a ser tuyo. |
+| `presence.echo.hint` | A faint copy of you waits here. | Una copia tenue de ti espera aquí. |
+| `presence.echo.silent` | That does not reach me. Say something kinder. | Eso no me alcanza. Dime algo más amable. |
 
-Drawn from the run's `drops` stream when the part is accepted, from `echo-gift` in `src/content/tables/heart-gifts.ts`.
+The lines are a wink at the Souls games: the player has recovered a part of themselves from an earlier journey or an earlier life. They never quote how the run ended.
 
-## Decisions taken (proposed, pending owner ruling)
+## Decisions taken (under the owner's ruling)
 
-- **The stored place is a depth.** The design asked for the position where the last run faded. The build stores the deepest floor reached, since the rooms of a new run are new. The room is chosen again by the seed.
-- **Once, then forgotten.** The design's frequency question is answered as "once": meeting the Echo clears its place. A new death writes a new one.
-- **The ask is any part in hand.** The design's agreement table asks for "a part the player did not use", and the Echo's own page asks nothing. The reading here is any one part the player carries, of any kind. This is a consent exchange, so declining keeps everything.
-- **Key or bomb, evenly.** The design gave a key or a bomb with no weights; the weights are even.
-- **No deaths on floor 0.** The tutorial floor never holds an Echo, so a death there records nothing.
-- **The line never quotes a failure.** It names the floor reached and nothing about how the run ended.
+- **Uniform kind.** The ruling leaves the draw open; the kinds that apply are drawn evenly, so a player with bombs, keys and a quality one practice meets each kind a third of the time.
+- **Two or more.** "Half, rounded down, and if it is 0 or 1 use the other kinds" reads as: a player carrying zero or one bomb (or key) has no bomb (or key) kept. Two bombs keep one.
+- **Promised and unlock practices are never kept.** Only their own source may hand them out (see [Covenant](COVENANT.md)).
+- **A new death clears an old place.** The record holds the last run's death only.
+- **Release arc.** Each bomb or key is its own pickup, fanned over at most 2.4 radians (launchGiftPickups), so a large count stays in one arc.
+- **The hint.** Its line no longer asks for a part, since the Echo asks for nothing.
 
 ## Open questions
 
-- **Frequency and stored place.** Confirm "once" and the depth as the place.
-- **The ask.** Confirm "any part in hand" against the design's table.
-- **Weights.** Confirm the even split between a key and a bomb.
-- **Lines.** The English and Spanish lines await owner approval.
+- **The practice's quality.** The ruling says one practice of quality one or two. Whether a quality three practice should also be kept is for the owner.
+- **Frequency.** The Echo may never be met. Whether a run should always carry a place is for the owner.
 - **Look.** It uses the Listener's body until it has its own art (the art agent's follow-up).
-- **Memory.** It is the first presence memory in the save. Counts, codex pages and the rest of [Memory](../../not-built/presences/MEMORY.md) are not built.
+- **Memory.** The kept thing is the Echo's only save data besides the depth. Counts, codex pages and the rest of [Memory](../../not-built/presences/MEMORY.md) are not built.

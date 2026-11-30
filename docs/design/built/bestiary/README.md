@@ -13,7 +13,7 @@ The detail is written once, in that document: behaviour, numbers, pickups, growt
 | Projections | 40 | [1](#1-projections) | Patterns that block intention, given a body of the room's own matter. Hostile until warmed to the player's side |
 | Creatures | 13 | [2](#2-creatures) | The living things of the depths. Neutral: they never fight and never die |
 | Bosses | 14 | [3](#3-bosses) | One per floor from a zone's pool, plus the Threshold Guardian and the Shadow as keystones |
-| Presences | 3 | [4](#4-presences) | Immortal archetypes who speak in cards: the Listener, the Gardener (defined, not placed) and the Boundary |
+| Presences | 3 | [4](#4-presences) | Immortal archetypes who speak in cards: the Listener, the Gardener (placed in a far forest) and the Boundary |
 | Voices | 1 | [5](#5-voices) | Speech with no body of its own: the Sanctuary's guided meditations |
 | Sky guardians | 5 | [6](#6-the-sky-guardians) | The five deities of the sky tree, won by positive hits |
 | Sky minions | 5 herds | [7](#7-the-sky-minions) | The animals of each sky floor, embodied as smaller creatures |
@@ -631,9 +631,9 @@ Three presences. They are immortal, never gods or people, and never give orders.
 
 ![The Gardener](img/gardener.png)
 
-- **Kind and floors:** presence; defined in `src/content/presences/gardener.ts`, **not placed** in any floor (the owner ruled on 2026-10-29 that the tutorial floor holds none).
+- **Kind and floors:** presence; defined in `src/content/presences/gardener.ts`, **placed** once per run in one seeded quiet spot of a forest of the far zones, outside the dungeon floors (`src/content/presences/gardener-spot.ts`, `src/world/garden-ground.ts`); no floor holds it.
 - **What it is:** care, patience and cultivation. A bone-coloured figure with its arms held out and a few living tones on its hands.
-- **Document:** [GARDENER.md](../../not-built/presences/GARDENER.md) (not built).
+- **Document:** [GARDENER.md](../presences/GARDENER.md).
 
 ### The Boundary
 
@@ -776,7 +776,7 @@ These are the entities this bestiary cannot yet describe fully or picture. Each 
 ### Meaning not yet documented
 
 - **The sky guardians** (section 6: Giant panda, Koala, Elephant, Lion, Horse) and **the sky herds** (section 7: little pandas, koalas, young elephants, the pride, the herd). The built sky documents describe what they do, not what they mean, so each entry says "not yet documented". The owner is asked for their meaning.
-- **The Gardener:** its meaning is written in the design, but it is not placed (the owner ruled on 2026-10-29), so the meaning is recorded as not built.
+- **The Gardener:** placed in a forest of the far zones, outside the dungeon floors (once per run, in one seeded quiet spot); it asks for leaves, living wood and grass on one card. Its document is [GARDENER.md](../presences/GARDENER.md).
 
 ## Found while writing
 

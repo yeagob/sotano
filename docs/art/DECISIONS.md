@@ -1276,9 +1276,9 @@ Decided by agent, pending owner ruling.
 |---|---|---|---|
 | Every presence | A small portrait for the codex list | World; who the player met | A 32 px icon per presence from its model, captured in colour, greyscale and CVD; the codex is text-only until then |
 | The Mender | Gold seams on its body | Repair (gold's reserved use) | Seams on a pale bone body, readable at 20 blocks in fog |
-| The Star-reader | An abstract star-shaped body | World; what the sky shows | Not a person, not a sacred symbol (ART-GUIDE §11) |
-| The Witness | A non-human shape | World; seeing and keeping | Must not read as a human, a god or an eye of judgement |
-| The Boatman | A ferryman's body, by the water | World; the crossing | No skull, no death imagery (§11 red lines) |
+| The Star-reader (removed by the owner, 2026-12-02) | An abstract star-shaped body | World; what the sky shows | Not a person, not a sacred symbol (ART-GUIDE §11) |
+| The Witness (removed by the owner, 2026-12-02) | A non-human shape | World; seeing and keeping | Must not read as a human, a god or an eye of judgement |
+| The Boatman (removed by the owner, 2026-12-02) | A ferryman's body, by the water | World; the crossing | No skull, no death imagery (§11 red lines) |
 | The Child | Its own body of loose cubes, joyful, never crying | World; play and building | Never a real child's likeness, never distress |
 
 ### 14.3 The Leaves and the star map (lead agent, Opus 5.5, 2026-11-19, issue #149 decisions D14 and D15; OWNER to confirm)
@@ -1298,12 +1298,12 @@ Decided by agent after the owner's rulings (the Leaves are a room; the star map 
 | Start, treasure, vault, boss | the minimap's marks (§10.2): house, hollow ◇, ▭, ▣ | as the minimap |
 | A door seen | a dotted line, one pixel in two | `bone.faded` at 60 % |
 | The Cartographer's mark | four brass corners, 9 × 9 | `brass.hi` |
-| The Star-reader's room | a ring of eight points, 9 × 9 | `bone.paper` at 80 % |
+| The Star-reader's room (removed by the owner, 2026-12-02) | a ring of eight points, 9 × 9 | `bone.paper` at 80 % |
 | The crown, the trunk | a dotted ellipse of leaves, a dotted ring of bough | `mat.leaf.hi`, `mat.bough.base` |
 | The Leaves | a 13 × 7 room of `mat.leaf.dark` framed in `mat.youngleaf.hi`, its 3 × 3 ring at the centre | ring `bone.paper` |
 | The last stair | a 5 × 5 ring | `mat.bough.hi` |
 | A star pad; the last one | a 3 × 3 cross; the cross with a point above it | `bone.paper` |
-| The chain of the stars (after the Star-reader's reading) | dotted lines, one pixel in three | `bone.dim` at 70 % |
+| The chain of the stars (after the Star-reader's reading, removed by the owner, 2026-12-02) | dotted lines, one pixel in three | `bone.dim` at 70 % |
 | You (crown) | a 3 × 3 cross with the bar under it | `light.gold` |
 
 Rules kept: shape before colour (every state differs in shape, not only in tone; the player's place carries the bar), no ✗ anywhere (crosses are upright), cold only on the boss's ▣ (a projection's, as on the minimap), gold only on the player, nothing animates. Every glyph is named in a legend under the map with its words.

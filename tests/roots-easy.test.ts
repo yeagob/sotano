@@ -61,12 +61,14 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  Re-recorded at GEN_VERSION 40, once for iteration 0.2.10 (the Double Jump, the Wall Jump and the other new practices join
  *  the pools, which changes floor 0 and floors 1 to 9; the band and the world are unchanged).
  *  Re-recorded the world at GEN_VERSION 43: the rock under the dungeon from y 1 to 7 is the lava sea (OUTER-VOID.md), so the
- *  world's voxels change; floor 0, its band and floors 1 to 9 are unchanged. */
+ *  world's voxels change; floor 0, its band and floors 1 to 9 are unchanged.
+ *  Re-recorded at GEN_VERSION 44 (the presence rework: the removed presences' placements, the Wanderer's circuit room, the Gardener's
+ *  and the Elder's placement changes): floor 0 and its band are unchanged; the world and floors 1 to 9 moved. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 2837050948, band: 1591722983, world: 1773906556, floors1to9: 3368755898 },
-  '1/22': { shape: 3643470687, band: 1081796789, world: 1354725310, floors1to9: 3368755898 },
-  '48879/0': { shape: 3120355548, band: 2222142443, world: 963590167, floors1to9: 1690590843 },
-  '48879/22': { shape: 3020055117, band: 4268051601, world: 3525767277, floors1to9: 1690590843 },
+  '1/0': { shape: 2837050948, band: 1591722983, world: 3834095603, floors1to9: 2218749250 },
+  '1/22': { shape: 3643470687, band: 1081796789, world: 1604886001, floors1to9: 2218749250 },
+  '48879/0': { shape: 3120355548, band: 2222142443, world: 2951477841, floors1to9: 892910486 },
+  '48879/22': { shape: 3020055117, band: 4268051601, world: 2831980651, floors1to9: 892910486 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──

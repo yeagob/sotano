@@ -15,7 +15,7 @@ Each section below is a folder with its own README. Open questions are listed in
 | [chests](chests/README.md) | What the chest and key design says that the code does not do, or does differently |
 | [projections](projections/README.md) | The gaps in partly built projections, and the projection that exists only in the design |
 | [creatures](creatures/README.md) | Creature interactions and befriending |
-| [presences](presences/README.md) | The presences not built yet: the Gardener, the Witness, the Elder, the Child, the Covenant and the codex |
+| [presences](presences/README.md) | The presences not built yet: the Gardener, the Elder, the Child, the Covenant and the codex |
 | [encounters](encounters/README.md) | Spawn kinds, wave triggers, omen signals, fairness rules, movement and ambush ideas |
 | [bosses](bosses/README.md) | Boss mechanics not built: voxel bodies, the Guardian's route of light, the Verdict and the Grudge, and the rest |
 | [practices](practices/README.md) | Practices not built, the shop, the purpose of parts, and early sketches |

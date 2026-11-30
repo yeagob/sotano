@@ -187,8 +187,9 @@ The roots (floor 0) are the eleven lesson templates, marked `0`. They are descri
 | throne-hall | boss | 2–4 | 8 pointed-x | 2×1 | 1 | layers, terraces, element, stone |
 | ember-throne | boss | 6–8 | 8 cave | 2×1 | 1 | element, stone |
 | mirror-hall | boss | 9 | 8 | 2×2 | 1 | terraces, element, crates, ore, stone (the Shadow's room, [ARENAS](../../bosses/ARENAS.md#the-shadows-room-built)) |
+| wanderer-circuit | none (never drawn) | 1–9 | 5 | 1×1 | - | ring, dip, loop (the Wanderer's room, [WANDERER](../../presences/WANDERER.md)) |
 
-"All" means every floor. The roots draw only from their own eleven templates.
+"All" means every floor. The roots draw only from their own eleven templates. `wanderer-circuit` has no kind: it is never drawn at random, only carved on the Wanderer's floor for the Wanderer's room.
 
 ## The rooms the player builds through
 

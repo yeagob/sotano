@@ -2,6 +2,8 @@
 
 # Agreements: things you bring
 
+*Removed by the owner, 2026-12-02: the Witness, the Boatman and the Star-reader. Where this document names them, the text is history.*
+
 Status: **partly built** (issue #149; multi-part cards built for #228, D11, issue #233). The Trickster and the Echo take a part on a consent card, the Boatman one block, and the Mender two parts of different kinds on one multi-part card; the other agreements are proposals, and the owner has not confirmed the readings k to o (design section 13). The agreements not built are listed below, with the reason.
 
 Some presences make an agreement instead of asking for an action: "bring me this". They ask for objects from the world: hard, valuable materials, or parts of projections. The player delivers them in person, in the presence's room. Handing the item over closes the agreement and gives its gift. Every delivery is opt-in: the presence names all requested objects and asks before taking any of them. Declining costs nothing and leaves the agreement open.
@@ -34,7 +36,7 @@ Some presences make an agreement instead of asking for an action: "bring me this
 
 Parts exist in the build: a released projection can leave one of its parts as a pickup (see the projections' documents). Two presences ask for one, each with a consent card that names the exact part and keeps everything on a refusal: the Trickster (a heart, for a practice of quality three) and the Echo (any one part in hand, for a key or a bomb). Both are in [built/presences](../../built/presences/README.md), with their proposed defaults. The other agreements in the table are not built.
 
-**Multi-part cards (built; owner, #228, D11).** One consent card may name up to three objects. The card names every object of the exchange in one sentence ("A and B", "A, B and C", one message per count in each language). Nothing is given before a confirmed yes: on Give, every named object must still be in its slot, or the card is stale and nothing is taken. Declining keeps everything. The Mender is the first: two parts of different kinds, read from the interaction item down. Code: `PRESENCE_PARTS` and `findPresenceOffer` in `src/content/presences/index.ts`, `offerList` in `src/game/hud.ts`, `resolvePresenceOffer` in `src/game/game.ts`. Tested in `tests/presences-mender-starreader.test.ts` and `tests/presences-trust.test.ts`.
+**Multi-part cards (built; owner, #228, D11).** One consent card may name up to three objects. The card names every object of the exchange in one sentence ("A and B", "A, B and C", one message per count in each language). Nothing is given before a confirmed yes: on Give, every named object must still be in its slot, or the card is stale and nothing is taken. Declining keeps everything. The Mender is the first: two parts of different kinds, read from the interaction item down. Code: `PRESENCE_PARTS` and `findPresenceOffer` in `src/content/presences/index.ts`, `offerList` in `src/game/hud.ts`, `resolvePresenceOffer` in `src/game/game.ts`. Tested in `tests/presences-mender.test.ts` and `tests/presences-trust.test.ts`.
 
 ## Open questions
 

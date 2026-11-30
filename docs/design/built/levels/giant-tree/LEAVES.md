@@ -20,7 +20,7 @@ The Leaves are the one room of the giant tree: a hall of leaves high in the crow
 - **Its name.** The first time you stand in it in a run, a toast says *The Leaves, at the top of the tree*.
 - **The gift (issue #316).** The jump practice, the [Triple Jump](../../player/TRIPLE-JUMP.md), floats over the ring's east stone, the one-high block of starstone that faces the ring's open west side, as a pedestal's practice floats over its pedestal. It is there from the start of every run. Standing in the ring, or stepping up to the stone, takes it, with the usual banner. It is the crown's reward for the climb (owner, issue #316): the crown starts the ascent through the sky, and the star pads above are the climb to the sun ([STARS](STARS.md)). The centre of the ring stays free for the crown's place. If you already hold the Triple Jump (the horse's gift), it leaves the stone, so it is never given twice.
 
-No projections and no element live in the Leaves: the tree holds none yet (see [README](README.md)). The Star-reader keeps its quiet room on its Tree floor (decided with D14, see [STAR-READER](../../presences/STAR-READER.md)).
+No projections and no element live in the Leaves: the tree holds none yet (see [README](README.md)). The Star-reader, which kept a quiet room on a Tree floor, was removed by the owner on 2026-12-02 (see [presences](../../presences/README.md)).
 
 ## The room in the levels' grammar
 

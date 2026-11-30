@@ -199,7 +199,7 @@ export interface GameEvents {
   synergyOn: { synergy: string };
   /** A presence is met for the first time on this enemy: its first exchange is done (the gift taken, the choice answered,
    *  the toll paid, the ore given, the Child's build finished), the rule the codex keeps (CODEX.md). `presence` is its id
-   *  ('boatman', 'star-reader'…). Once per presence and encounter; the achievements count it once in the save. React only (ACHIEVEMENTS §1). */
+   *  ('listener', 'mender'…). Once per presence and encounter; the achievements count it once in the save. React only (ACHIEVEMENTS §1). */
   presenceMet: { presence: string };
   /** The ending of illumination (ILLUMINATION.md): the last checkpoint carried the player into the Sun and the screen
    *  is all light; the card is shown. Once per run, by the game. `friends` is the run's befriended beings (ally-tally.ts).

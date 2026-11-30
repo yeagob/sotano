@@ -60,7 +60,10 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const th = (key: MessageKey, params?: Params) => esc(t(key, params));
 /** A parameter of the Presence card: text, a number, or a function that gives the text on each redraw (see presenceCard). */
 export type CardParams = Record<string, string | number | (() => string)>;
-interface CardSpec { nameKey: MessageKey; lineKeys: readonly MessageKey[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void }
+/** A line of the Presence card: a message key, or a function that gives the text on each redraw (the book's own pages, read in the
+ *  player's language, sotano-book). */
+export type CardLine = MessageKey | (() => string);
+interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void }
 /** A heart's name in the toll window, with its quarters when it is not whole (the window's tiles show them). */
 const tollHeartLabel = (name: string, quarters: number) => (quarters >= 4 ? name : t('toll.heartPart', { name, q: quarters }));
 
@@ -877,7 +880,7 @@ export class Hud {
    * called again on every redraw, so a line that names a sentence built from other keys follows a language change.
    * `onRead` runs only when the player confirms this card (`confirmBanner`), never when it is cut off.
    */
-  presenceCard(nameKey: MessageKey, lineKeys: readonly MessageKey[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
+  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
     this.hideAchievement();
     this.lastBanner = null;
     this.lastCard = { nameKey, lineKeys, params, kicker, onRead };
@@ -896,7 +899,7 @@ export class Hud {
     this.bannerEl.style.setProperty('--gold', palCss('light.gold'));
     this.bannerEl.innerHTML =
       `<div class="ribbon slate"><div>${c.kicker ? `<em class="kicker">${th(c.kicker)}</em>` : ''}<b>${th(c.nameKey)}</b>` +
-      c.lineKeys.map(k => `<span>${th(k, params)}</span>`).join('') +
+      c.lineKeys.map(k => `<span>${typeof k === 'function' ? esc(k()) : th(k, params)}</span>`).join('') +
       `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p></div></div>`;
   }
 

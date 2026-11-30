@@ -30,8 +30,8 @@ const boss = (id: string, how: string) => ({ event: 'bossOvercome', payload: { b
 const ids = (defs: readonly AchievementDef[]) => defs.map(d => d.id);
 
 describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
-  it('holds the 80 achievements: the 48 before them (the 40 of #147, the 6 of #179, Made Omh and the hour of meditation), the 7 of the blocks, the projections and the four states of being, and the 19 of the owner\'s list (the fifth state, six synergies, twelve presences), the six branches of the tree (#329), the ending of illumination (#351), the Shadow at the maximum difficulty (#353), the bestiary complete (#360) and the deep desert\'s worm ridden and slain (#354), and is well formed', () => {
-    expect(ACHIEVEMENTS).toHaveLength(80);
+  it('holds the 77 achievements: the 48 before them (the 40 of #147, the 6 of #179, Made Omh and the hour of meditation), the 7 of the blocks, the projections and the four states of being, and the 16 of the owner\'s list (the fifth state, six synergies, nine presences), the six branches of the tree (#329), the ending of illumination (#351), the Shadow at the maximum difficulty (#353), the bestiary complete (#360) and the deep desert\'s worm ridden and slain (#354), and is well formed', () => {
+    expect(ACHIEVEMENTS).toHaveLength(77);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
 
@@ -73,9 +73,9 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
     }
   });
 
-  it('has twelve presence achievements, one per presence of the game, each on presenceMet with its own id', () => {
+  it('has nine presence achievements, one per presence of the game (PRESENCES), each on presenceMet with its own id', () => {
     const presences = ACHIEVEMENTS.filter(d => d.on === 'presenceMet');
-    expect(presences).toHaveLength(12);
+    expect(presences).toHaveLength(9);
     expect([...presences.map(d => d.where?.presence as string)].sort()).toEqual([...PRESENCE_BY_ID.keys()].sort());
     for (const d of presences) {
       expect(d.id).toBe(`presence.${d.where?.presence}`);
@@ -350,9 +350,9 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(ids(run(first.state, 'synergyOn', { synergy: 'lucid' }).unlocked)).toEqual([]);
   });
 
-  it('each of the nineteen approved achievements unlocks on its own event and payload, and on no other, once', () => {
+  it('each of the sixteen approved achievements unlocks on its own event and payload, and on no other, once', () => {
     const approved = ACHIEVEMENTS.filter(d => d.id === 'state.transcendent' || d.id.startsWith('synergy.') || d.id.startsWith('presence.'));
-    expect(approved).toHaveLength(19);
+    expect(approved).toHaveLength(16);
     for (const d of approved) {
       const payload = { ...d.where } as Payload;
       const r = run(EMPTY, d.on, payload);
@@ -374,10 +374,10 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
   });
 
   it('a presence achievement fires once per presence: its first meeting unlocks it, another presence does not', () => {
-    const first = run(EMPTY, 'presenceMet', { presence: 'star-reader' });
-    expect(ids(first.unlocked)).toEqual(['presence.star-reader']);
-    expect(ids(run(first.state, 'presenceMet', { presence: 'star-reader' }).unlocked)).toEqual([]);
-    expect(ids(run(first.state, 'presenceMet', { presence: 'witness' }).unlocked)).toEqual(['presence.witness']);
+    const first = run(EMPTY, 'presenceMet', { presence: 'cartographer' });
+    expect(ids(first.unlocked)).toEqual(['presence.cartographer']);
+    expect(ids(run(first.state, 'presenceMet', { presence: 'cartographer' }).unlocked)).toEqual([]);
+    expect(ids(run(first.state, 'presenceMet', { presence: 'child' }).unlocked)).toEqual(['presence.child']);
     expect(ids(run(EMPTY, 'presenceMet', { presence: 'unknown' }).unlocked)).toEqual([]);
   });
 
@@ -408,10 +408,10 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(ids(run(first.state, 'branchPracticesAll', { practices: 6 }).unlocked)).toEqual([]);
   });
 
-  it('the twelve presences and the six synergies, with the five states, make the 19 of the owner\'s list; the total stays under the cap', () => {
+  it('the nine presences and the six synergies, with the five states, make the 16 of the owner\'s list; the total stays under the cap', () => {
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS.filter(x => x.id.startsWith('presence.') || x.id.startsWith('synergy.') || x.id === 'state.transcendent')) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(19);
+    expect(mastery({ achievements: all })).toBe(16);
     expect(ACHIEVEMENTS.length).toBeLessThanOrEqual(ACHIEVEMENT_CAP);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
@@ -424,11 +424,11 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
 });
 
 describe('mastery (MASTERY §1)', () => {
-  it('counts the unlocked catalogue ids: 0 at the start, 80 with every achievement', () => {
+  it('counts the unlocked catalogue ids: 0 at the start, 77 with every achievement', () => {
     expect(mastery(EMPTY)).toBe(0);
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(80);
+    expect(mastery({ achievements: all })).toBe(77);
   });
 
   it('a book-page achievement counts toward the level like any other', () => {

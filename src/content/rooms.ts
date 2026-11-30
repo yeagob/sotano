@@ -73,7 +73,38 @@ export interface RoomTemplate {
   /** Boss rooms: where the boss rises. Default: a seeded open tile away from the doors and the player (`pickSpawnCell`).
    *  `'far'`: the open floor tile farthest from the player, so the fight starts across the whole room (the Shadow's arena). */
   bossStart?: 'far';
+  /** A loop the Wanderer walks (WANDERER.md): its cells in order, clockwise, from the first cell (its start), as [col, row]
+   *  on the ground grid. The loop is closed: the last cell is next to the first, and each cell is next to the one before
+   *  and the one after. Every cell is a walkable tile ('.' or a marker), no cell twice, and each door's approach lies on
+   *  the loop, so every door opens onto it. Only for a room with no projections (`types: []`): nothing is placed on it. */
+  circuit?: [number, number][];
 }
+
+/** The id of the Wanderer's room (WANDERER.md). */
+export const WANDERER_ROOM = 'wanderer-circuit';
+
+/** The template of the Wanderer's room: a room it walks, never drawn at random (its types are empty). Carved on the
+ *  Wanderer's floors by `wandererRoomIn` (src/world/floor.ts), so it is listed in ROOM_TEMPLATES for the record only. */
+export const WANDERER_TEMPLATE: RoomTemplate = {
+  // A two-block ring of floor round a sunken centre (a dip one block down). The loop runs along the outer strip, past
+  // every door, from its north-west corner clockwise; the ring is the rim the Wanderer walks. No projections spawn here
+  // and nothing (chest, key, station, practice) is placed on the loop.
+  id: WANDERER_ROOM, types: [], floors: [1, 9], mirror: false, rows: [
+    '.............',
+    '.............',
+    '.._________..',
+    '.._________..',
+    '.._________..',
+    '.............',
+    '.............',
+  ],
+  circuit: [
+    [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0], [12, 0],
+    [12, 1], [12, 2], [12, 3], [12, 4], [12, 5], [12, 6],
+    [11, 6], [10, 6], [9, 6], [8, 6], [7, 6], [6, 6], [5, 6], [4, 6], [3, 6], [2, 6], [1, 6], [0, 6],
+    [0, 5], [0, 4], [0, 3], [0, 2], [0, 1],
+  ],
+};
 
 /** A template's size in blocks (columns, rows). */
 export const templateDims = (t: RoomTemplate): [number, number] => {
@@ -1391,6 +1422,8 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
       '.............',
     ],
   },
+  // ── the Wanderer's room (WANDERER.md, WANDERER_TEMPLATE) ──
+  WANDERER_TEMPLATE,
   // ── the layouts of issue #115 (src/content/room-layouts.ts) ──
   ...LAYOUTS_115,
 ];
@@ -1535,6 +1568,7 @@ export function validateTemplate(t: RoomTemplate): string[] {
     if (mark === 'H' && tiles.some(([x, z]) => t.rows[z]?.[x] === 'T')) errs.push(`${t.id}: the pedestal can't stand on the 2×2 shaft`);
   });
   errs.push(...validateVolume(t, shaftTiles));
+  if (t.circuit) errs.push(...validateCircuit(t));
   // the shaft lands on P and opens at H: both at the centre, which every flip keeps in place
   for (const mark of ['P', 'H']) t.rows.forEach((row, r) => { const c = row.indexOf(mark); if (c >= 0 && (c !== CC || r !== CR)) errs.push(`${t.id}: "${mark}" must be at the centre (${CC},${CR})`); });
   // building puzzles never trap: you land in a start room you can walk out of, and the projections
@@ -1554,6 +1588,25 @@ export function validateTemplate(t: RoomTemplate): string[] {
       if (!MARKERS.has(t.rows[r]?.[c] ?? '#')) errs.push(`${t.id}: the start room's 4×4 centre (columns ${CC - 1}–${CC + 2}, rows ${CR - 1}–${CR + 2}) must be clear for the great pit`);
     const centre = parts.get('centre');
     if (centre !== undefined && !['N', 'S', 'E', 'W'].some(d => parts.get(d) === centre)) errs.push(`${t.id}: the centre must reach at least one door on foot (projections spawn there)`);
+  }
+  return errs;
+}
+
+/** The rules for a `circuit` (the Wanderer's loop, RoomTemplate.circuit): closed, walkable, no cell twice, every door on it. */
+function validateCircuit(t: RoomTemplate): string[] {
+  const errs: string[] = [];
+  const loop = t.circuit ?? [];
+  if (t.types.length) errs.push(`${t.id}: a circuit room holds no projections, so its types stay empty`);
+  if (loop.length < 4) errs.push(`${t.id}: a circuit needs at least four cells`);
+  if (new Set(loop.map(([c, r]) => `${c},${r}`)).size !== loop.length) errs.push(`${t.id}: a circuit visits a cell twice`);
+  loop.forEach(([c, r], i) => {
+    const ch = t.rows[r]?.[c];
+    if (ch === undefined || !MARKERS.has(ch)) errs.push(`${t.id}: circuit cell ${c},${r} is not walkable ("${ch ?? 'outside'}")`);
+    const [nc, nr] = loop[(i + 1) % loop.length];
+    if (Math.abs(nc - c) + Math.abs(nr - r) !== 1) errs.push(`${t.id}: circuit cell ${c},${r} is not next to the cell after it (${nc},${nr})`);
+  });
+  for (const tiles of Object.values(doorApproach(t))) for (const [c, r] of tiles ?? []) {
+    if (!loop.some(([lc, lr]) => lc === c && lr === r)) errs.push(`${t.id}: the door approach ${c},${r} is not on the circuit`);
   }
   return errs;
 }

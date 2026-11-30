@@ -42,8 +42,8 @@ export interface MealPage { potion: PotionId; parts: PartKind[] }
 /** What a presence takes from the hand. */
 export type Takes =
   | { kind: 'part'; part: PartKind | 'any'; count: number }
-  | { kind: 'block' }
-  | { kind: 'materials'; materials: readonly number[] };
+  | { kind: 'materials'; materials: readonly number[] }
+  | { kind: 'container' };
 
 export interface OfferingPage { presence: PresenceId; takes: Takes[] }
 
@@ -93,9 +93,10 @@ export function recipeBook(): RecipeBook {
   const offerings: OfferingPage[] = PRESENCES.map(p => p.id as PresenceId).map(presence => {
     const takes: Takes[] = [];
     const key = PRESENCE_KEY[presence];
-    if (key === 'block') takes.push({ kind: 'block' });
-    else if (key === 'garden') takes.push({ kind: 'materials', materials: GARDEN_MATERIALS });
+    if (key === 'garden') takes.push({ kind: 'materials', materials: GARDEN_MATERIALS });
     else if (key !== 'none') takes.push({ kind: 'part', part: key, count: PRESENCE_PARTS[presence] ?? 1 });
+    // the Trickster asks for no part: its price is one red heart container (TRICKSTER.md)
+    if (presence === 'trickster') takes.push({ kind: 'container' });
     return { presence, takes };
   }).filter(o => o.takes.length);
   return { potions, meals, offerings, bulb: BULB, brews: BREWS, cooks: COOKS };
@@ -178,8 +179,8 @@ function mealHtml(m: MealPage, icons: BookIcons): string {
 function takesHtml(k: Takes, icons: BookIcons): string {
   switch (k.kind) {
     case 'part': return partChip(k.part, k.count, k.count > 1 ? ` <small>${th('recipes.takes.distinct')}</small>` : '');
-    case 'block': return `<span class="chip block">${th('recipes.takes.block')}</span>`;
     case 'materials': return `${materialsChip(k.materials, icons)}<small class="rule">${th('recipes.takes.each')}</small>`;
+    case 'container': return `<span class="chip container">${th('recipes.takes.container')}</span>`;
   }
 }
 

@@ -45,7 +45,7 @@ Each idea the game is built on: where it comes from (ids from [SOURCES.md](SOURC
 | **Patterns deepen when left alone** | `jung`, `dante` | Lineages: Doubt → Second-Guessing → Paralysis; rooted variants ([first bestiary draft §4](../design/not-built/projections/ZONES.md)) |
 | **The threshold guardian** (the fear at the edge of change) | `monomyth` | The keystone boss at floor 5's great pit, which steps aside instead of falling |
 | **Archetypes** (the wise one, the trickster, the witness) | `jung`, `monomyth` | Presences: immortal beings who ask, listen and teach; never gods or real people ([first bestiary draft §8](../design/built/presences/README.md)) |
-| **The witness** (seeing without judging) | `jung` (concept generic) | The Witness in silence reads your run back to you |
+| **The witness** (seeing without judging) | `jung` (concept generic) | The Witness presence (removed by the owner, 2026-12-02) read your run back to you in silence; the concept stays |
 | **What keeps living anyway** (instinct, curiosity, play, rest) | — (our own) | Creatures: the living beings of the depths, never hostile ([first bestiary draft §7](../design/built/creatures/README.md)) |
 | **Boundaries** | — (our own) | The Boundary: a guardian that wakes only if you break a sanctuary, and settles when you mend it; the Sanctuary, its meditation app: the space a boundary keeps for you ([MEDITATION-APP.md](../design/built/presences/MEDITATION-APP.md)) |
 | **Resistance** | `war-of-art` | A future boss |

@@ -18,12 +18,12 @@
 // (13×7 interior + 2-block shared walls). The next floor's start room sits right under the
 // boss room above, and a 2×2 shaft joins them when the boss room opens.
 
-import { boatmanFloorOf, dwellerFloorOf, gardenerFloorOf, placeMessengers, placePresences, starReaderFloorOf, tricksterFloorOf, wandererFloorsOf, WITNESS_FLOOR, type RoomPresence } from '../content/presences';
+import { dwellerFloorOf, elderFloorOf, placeMessengers, placePresences, tricksterFloorOf, wandererRoomOf, type RoomPresence } from '../content/presences';
 import { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { AIR, MAT } from '../content/materials';
 import { EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
 import { FIRST_FLOOR, LAST_FLOOR, level, LEVELS, type LevelDef } from '../content/levels';
-import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, cellAt, ceilingAt, DECOR_CHARS, homeAt, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
+import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, homeAt, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
 import { CHEST_LOCK, ITEM_IN_CHEST, ROOM_CHEST } from '../content/tables/chests';
 import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
 import { rootsRewards } from '../content/tables/roots-mastery';
@@ -226,6 +226,15 @@ export function planDungeon(rr: RunRandom): DungeonPlan {
 export interface FittedRoom { t: RoomTemplate; flipX: boolean; flipZ: boolean; layout: Rng }
 
 /**
+ * The plan room that the Wanderer walks on floor k (WANDERER.md), or -1. It is a normal room one cell wide, chosen from
+ * the floor's own fork before any room is carved: its template is the circuit (WANDERER_ROOM), which is not drawn at random.
+ */
+export function wandererRoomIn(rr: RunRandom, k: number, plan: FloorPlan): number {
+  const cells = plan.rooms.filter(pr => { const [sx, sz] = sizeOf(pr); return pr.type === 'normal' && sx === 1 && sz === 1; }).map(pr => pr.id);
+  return wandererRoomOf(rr, k, cells);
+}
+
+/**
  * Every room's template and flips on floor k, and the space each takes, from the plan and the
  * floor's own forks only (nothing is carved). The boss room claims the empty cells east and west of
  * it first, and on floor 0 and below it always gets a large template unless its boss asks for a
@@ -237,17 +246,21 @@ export function fitTemplates(rr: RunRandom, k: number, plan: FloorPlan, template
   const allot = allotSpace(plan, rr.fork('floor', k, 'space'), bossRoom?.id, !!lv.plan.bossBlock);
   const space = new Int16Array(plan.grid);
   const fitted = new Map<number, FittedRoom>();
+  const wanderer = wandererRoomIn(rr, k, plan);
   for (const pr of plan.rooms) {
     const layout = rr.fork('floor', k, 'room', pr.id, 'layout');
     const mirror = (t: RoomTemplate) => t.mirror !== false && pr.type !== 'start';
     const cell = lv.tutorial ? TUTORIAL_CELLS[TUTORIAL_LAYOUT[pr.gz][pr.gx]] : undefined;
     const fits = (t: RoomTemplate) => flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t)).length > 0;
     // the easy layout (EASY-LAYOUT §7) takes the cell's easy template; the cell's own flips stay
-    const fixed = cell && templates.find(q => q.id === (easyRoots && cell.easy ? cell.easy : cell.template));
+    // the Wanderer's room takes its own circuit template, never drawn at random (WANDERER.md)
+    const fixed = pr.id === wanderer
+      ? WANDERER_TEMPLATE
+      : cell && templates.find(q => q.id === (easyRoots && cell.easy ? cell.easy : cell.template));
     const large = pr === bossRoom && bossRoomIsLarge(k, bossSmallRoom);
     const t = fixed || pickTemplate(templates, pr.type, k, layout, pr.size, fits, lv.bigRooms, large);
     const flips = flipsThatFit(t, pr, allot, plan.w, plan.h, mirror(t));
-    const [flipX, flipZ] = fixed ? [false, !!cell!.flipZ] : flips.length ? flips[layout.int(0, flips.length - 1)] : [false, false];
+    const [flipX, flipZ] = fixed ? [false, !!cell?.flipZ] : flips.length ? flips[layout.int(0, flips.length - 1)] : [false, false];
     for (const [cx, cz] of spaceCells(t, pr, flipX, flipZ)) space[cx + cz * plan.w] = pr.id;
     fitted.set(pr.id, { t, flipX, flipZ, layout });
   }
@@ -362,7 +375,9 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
   // a floor holds the alembic (even laboratory floors) or the kitchen (odd kitchen floors), never both
   const stationKind: 'laboratory' | 'kitchen' | null = LABORATORY_FLOORS.includes(k) ? 'laboratory' : KITCHEN_FLOORS.includes(k) ? 'kitchen' : null;
   const labRng = rr.fork('floor', k, stationKind ?? 'laboratory');
-  const normalRooms = plan.rooms.filter(p => p.type === 'normal');
+  // the Wanderer's room (WANDERER.md) is the one room with no station, chest or key: its loop stays clear
+  const wanderer = wandererRoomIn(rr, k, plan);
+  const normalRooms = plan.rooms.filter(p => p.type === 'normal' && p.id !== wanderer);
   const labRoom = stationKind && !lv.tutorial && normalRooms.length ? labRng.pick(normalRooms).id : -1;
   const stationMat = stationKind === 'kitchen' ? MAT.kitchen : MAT.alembic;
   let laboratory: FloorResult['laboratory'] = null;
@@ -463,7 +478,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
     }
     if (pr.type === 'normal') {
       // a free-standing chest in many rooms; the rest of the open tiles stay free for keys
-      let spots = freeSpots(t, flipX, flipZ);
+      let spots = pr.id === wanderer ? [] : freeSpots(t, flipX, flipZ);
       for (const [c, r] of spots) labTiles.push({ x: x0 + c, y: y0, z: z0 + r, room: gid(pr.id) });
       if (pr.id === labRoom && spots.length) {
         const [col, row] = labRng.pick(spots);
@@ -484,27 +499,23 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
       id: gid(pr.id), floor: k, type: pr.type, gx: pr.gx, gz: pr.gz, x0, y0, z0, hx, hz, height, w: RW, d: RD, open: openMask, template: t.id, flipX, flipZ, mood, doors: {},
       // the tutorial floor is peaceful: no roster at all
       // a bigger room holds more of them (the roster budget grows with its open floor, a cell at a time); the difficulty adds more
-      enemies: fights && !lv.tutorial ? opt.enemies.pick(rr.fork('floor', k, 'room', pr.id, 'roster'), k, Math.max(1, Math.round(openTiles / (ROOM_W * ROOM_D))), opt.difficulty ?? 1) : [],
-      presence: pr.type === 'vault' && !lv.tutorial ? 'boundary' : undefined,
+      // the Wanderer's room holds no projections (its loop stays clear)
+      enemies: fights && !lv.tutorial && pr.id !== wanderer ? opt.enemies.pick(rr.fork('floor', k, 'room', pr.id, 'roster'), k, Math.max(1, Math.round(openTiles / (ROOM_W * ROOM_D))), opt.difficulty ?? 1) : [],
+      presence: pr.type === 'vault' && !lv.tutorial ? 'boundary' : pr.id === wanderer ? 'wanderer' : undefined,
     });
   }
 
   placePresences(rooms, k, rr.fork('floor', k, 'presence'));
   const cartographerFloor = dwellerFloorOf(rr, 'cartographer');
-  // the Trickster (a dead end of its seeded floor), the Echo (where the last run faded, from the save) and the Wanderer
-  // (one or two seeded floors), after the Listener
+  // the Trickster (a dead end of its seeded floor) and the Echo (where the last run faded, from the save), after the Listener;
+  // the Wanderer's room was set above, before the rooms were carved (wandererRoomIn)
   placeMessengers(rooms, k, rr.fork('floor', k, 'messenger'), {
     deadEnds: plan.rooms.map(pr => Object.keys(pr.links).length === 1),
     tricksterFloor: tricksterFloorOf(rr),
     echoFloor: opt.echoFloor,
-    wandererFloors: wandererFloorsOf(rr),
-    gardenerFloor: gardenerFloorOf(rr),
-    elderFloor: dwellerFloorOf(rr, 'elder'),
+    elderFloor: elderFloorOf(rr),
     cartographerFloor,
     childFloor: dwellerFloorOf(rr, 'child'),
-    boatmanFloor: boatmanFloorOf(rr),
-    witnessFloor: WITNESS_FLOOR,
-    starReaderFloor: starReaderFloorOf(rr),
   });
 
   // 2. doorways between linked rooms (each pair once: only east and south links)

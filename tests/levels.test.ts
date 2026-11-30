@@ -131,7 +131,7 @@ describe('levels: rooms with height and elements', () => {
 
 describe('rooms as carved, with their real doors (L3c)', () => {
   it('over many seeds, at least half the fighting rooms with two or more doors need building, on every hostile floor', { timeout: 240000 }, async () => {
-    const { needsBuildingIn } = await import('../src/content/rooms');
+    const { needsBuildingIn, WANDERER_ROOM } = await import('../src/content/rooms');
     const { buildRun } = await import('./helpers');
     const tally = new Map<number, [number, number]>();
     for (let s = 1; s <= 24; s++) {
@@ -140,6 +140,8 @@ describe('rooms as carved, with their real doors (L3c)', () => {
         if (r.type !== 'normal' && r.type !== 'path') continue;
         const sides = Object.keys(r.doors);
         if (sides.length < 2) continue;
+        // the Wanderer's circuit room is a pass, not a fight (owner, 2026-12-02): it needs no building and is not counted
+        if (r.template === WANDERER_ROOM) continue;
         const t = ROOM_TEMPLATES.find(q => q.id === r.template)!;
         const [n, b] = tally.get(f.floor) ?? [0, 0];
         tally.set(f.floor, [n + 1, b + (needsBuildingIn(t, r.flipX, r.flipZ, sides) ? 1 : 0)]);

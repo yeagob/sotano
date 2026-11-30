@@ -19,4 +19,4 @@ What all three share:
 - **Every word in both languages.** Names, descriptions, the notice and the step lines are message keys in `src/i18n/locales/`.
 - **The sandbox and the lab write nothing** and unlock nothing.
 
-Still to design, and not built: the other 22 achievements ([pending](../../not-built/levels/roots/PENDING.md#achievements-still-to-define), issue #179; the register of the 80 is #363), the unlockables (#113). The completion percentage (#180) is built, with its open questions pending the owner. See [not-built/progression](../../not-built/progression/README.md).
+Still to design, and not built: the other 22 achievements ([pending](../../not-built/levels/roots/PENDING.md#achievements-still-to-define), issue #179; the register of the 77 is #363), the unlockables (#113). The completion percentage (#180) is built, with its open questions pending the owner. See [not-built/progression](../../not-built/progression/README.md).

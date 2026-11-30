@@ -6,8 +6,8 @@ import { ES } from '../src/i18n/locales/es';
 const ids = PRESENCES.map(p => p.id) as PresenceId[];
 
 describe('the codex (CODEX.md): every presence that can be met has its entry in both languages', () => {
-  it('lists the twelve presences of the roster, the Boundary aside (it is a guardian and is never met)', () => {
-    expect(ids).toHaveLength(12);
+  it('lists the nine presences of the roster, the Boundary aside (it is a guardian and is never met)', () => {
+    expect(ids).toHaveLength(9);
     expect(ids).not.toContain('boundary' as PresenceId);
   });
 
