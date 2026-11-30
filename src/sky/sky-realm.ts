@@ -46,8 +46,12 @@ const PLACE_DROP = 8;
 /** Provisional: the floors' nests hold this material until the floor generators choose theirs (F1–F5). */
 const NEST_MATERIAL = 31;
 
-/** The place label the HUD shows: `level.skyDeck` on the deck, `level.sky` above it. */
-const placeLabel = (floor: number): MessageKey => (floor === 0 ? 'level.skyDeck' : 'level.sky');
+/** The place label the HUD shows: `level.skyDeck` on the deck, the guardian floor's own name (`level.sky1`–`level.sky5`), `level.sky` above. */
+export const placeLabel = (floor: number): MessageKey => {
+  if (floor === 0) return 'level.skyDeck';
+  if (floor >= 1 && floor <= 5) return `level.sky${floor}` as MessageKey;
+  return 'level.sky';
+};
 
 export class SkyRealm implements SkyRealmApi {
   /** Builds the layout from fork('sky', …), then the set through `makeSet`. Nothing is simulated until the game installs it. */

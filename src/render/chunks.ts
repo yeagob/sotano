@@ -175,12 +175,12 @@ export class ChunkRenderer {
   /** Streams the formula ground outside the stored world round (x, z): the chunks within
    *  OUTER_VIEW are queued nearest first, the ones left behind lose their meshes. Cheap when the
    *  viewer stays in the same chunk column. */
-  streamOuter(x: number, z: number, view = OUTER_VIEW) {
+  streamOuter(x: number, z: number, view = OUTER_VIEW, deep = false) {
     if (!this.world.outerChunksNear) return;
-    const at = `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)},${view},${this.world.outerVersion?.() ?? 0}`;
+    const at = `${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)},${view},${deep ? 1 : 0},${this.world.outerVersion?.() ?? 0}`;
     if (at === this.outerAt) return;
     this.outerAt = at;
-    const next = new Set(this.world.outerChunksNear(x, z, view).map(([cx, cy, cz]) => chunkKey(cx, cy, cz)));
+    const next = new Set(this.world.outerChunksNear(x, z, view, deep).map(([cx, cy, cz]) => chunkKey(cx, cy, cz)));
     for (const key of this.outerKeys) {
       if (next.has(key)) continue;
       for (const layer of ['blocks', 'elem'] as Layer[]) {

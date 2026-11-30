@@ -2,8 +2,18 @@
 // key with an eye. Drawn by `hudIconUrl` from palette tokens; no SVG, no hex.
 
 import type { PalToken } from './palette';
+import type { Polarity } from '../combat/polarity';
 
 export interface HudIcon { rows: string[]; palette: Record<string, PalToken> }
+
+/**
+ * The loaded intention's glyph for a polarity: the gold bead for the good one, the charred bead for the bad one.
+ * The one mapping both the PC mark (#polarity, hud.ts) and the phone's fire button (touch.ts) draw from, so the
+ * two always show the same pixels (owner, 2026-11-28; DECISIONS §14.1).
+ */
+export function intentGlyph(polarity: Polarity): 'intentPositive' | 'intentNegative' {
+  return polarity === 'positive' ? 'intentPositive' : 'intentNegative';
+}
 
 const HEART_ROWS = [
   '.ooo...ooo.',
@@ -199,23 +209,6 @@ export const HUD_ICONS = {
       '..oooo..',
     ],
     palette: { o: 'el.water.body' },
-  },
-  touchCast: {
-    rows: [
-      '....oooo....',
-      '..oohhhhoo..',
-      '.ohcchhhhgo.',
-      '.ohcchhhggo.',
-      'ohhhhhhgggeo',
-      'ohhhhhggggeo',
-      'ohhhhggggeeo',
-      'oghhgggggeeo',
-      '.oggggggeeo.',
-      '.ogggggeeeo.',
-      '..ooeeeeoo..',
-      '....oooo....',
-    ],
-    palette: { o: 'ink.void', c: 'light.core', h: 'light.hot', g: 'light.gold', e: 'light.ember' },
   },
   touchJump: {
     rows: [

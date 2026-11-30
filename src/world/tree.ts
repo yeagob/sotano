@@ -41,8 +41,11 @@ export const YOUNG_LEAF_SHARE = 0.3;
 /** Stands for "this story's bark" in the builders; `put` resolves it cell by cell (`barkAt`). */
 const BARK = -1;
 const WALL = 3;
-/** The trunk's wall thickness, the canopy floor's radius and the stars' disc radius (the habitats plan inside them). */
+/** The trunk's wall, in blocks (the round map reads it: src/game/round-map.ts). */
 export const TRUNK_WALL = WALL;
+/** The crown from above: its ellipse of leaves reaches CROWN_RX east and west (and the world's half depth less two north
+ *  and south), over a floor of bark CANOPY_FLOOR_R round; the stars' disc is STARS_DISC_R round the last stair. */
+export const CROWN_RX = 54;
 export const CANOPY_FLOOR_R = 30;
 export const STARS_DISC_R = 9;
 const STAIR_R = 6.5;
@@ -616,10 +619,10 @@ export class GiantTree {
   }
 
   private canopy(i: number, put: Put, fy: number, ceil: number, rng: Rng) {
-    const { cx, cz } = this, rx = 54, rz = this.cz - 2, ry = ceil - fy;
-    for (let dz = -CANOPY_FLOOR_R; dz <= CANOPY_FLOOR_R; dz++) for (let dx = -CANOPY_FLOOR_R; dx <= CANOPY_FLOOR_R; dx++) {
+    const { cx, cz } = this, rx = CROWN_RX, rz = this.cz - 2, ry = ceil - fy, F = CANOPY_FLOOR_R;
+    for (let dz = -F; dz <= F; dz++) for (let dx = -F; dx <= F; dx++) {
       const d = Math.hypot(dx, dz);
-      if (d > CANOPY_FLOOR_R || (d > 22 && hash3(13, cx + dx, i, cz + dz) < 0.35)) continue;
+      if (d > F || (d > 22 && hash3(13, cx + dx, i, cz + dz) < 0.35)) continue;
       put(cx + dx, fy - 2, cz + dz, BARK); put(cx + dx, fy - 1, cz + dz, BARK);
     }
     for (let y = fy - 2; y <= ceil; y++) for (let z = cz - rz; z <= cz + rz; z++) for (let x = cx - rx; x <= cx + rx; x++) {
@@ -677,7 +680,8 @@ export class GiantTree {
 
   private stars(put: Put, fy: number, rng: Rng) {
     const [sx, sz] = this.stairAt(TREE_STORIES.length - 2);
-    for (let dz = -STARS_DISC_R; dz <= STARS_DISC_R; dz++) for (let dx = -STARS_DISC_R; dx <= STARS_DISC_R; dx++) if (dx * dx + dz * dz <= STARS_DISC_R * STARS_DISC_R) {
+    const R = STARS_DISC_R;
+    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dz * dz <= R * R) {
       put(sx + dx, fy - 2, sz + dz, BARK); put(sx + dx, fy - 1, sz + dz, BARK);
     }
     // the base pads: the first one on the disc, then three constellations rising from the tree's centre. Every position is

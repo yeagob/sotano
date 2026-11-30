@@ -6,6 +6,7 @@ import { createDungeonWorld, planDungeon, SURFACE_Y, WORLD_SIZE } from '../src/w
 import {
   COLUMN_CAP, CREST_R, EDGE_R, FOOT_R, Mountains, PASS_HALF, PEAK, PLAIN_R, STAIR_ARC, TERRACE, TERRAIN_CHUNKS,
 } from '../src/world/mountains';
+import { VoxelWorld } from '../src/world/world';
 
 const CX = WORLD_SIZE.sx >> 1, CZ = WORLD_SIZE.sz >> 1;
 const make = (seed: number) => new Mountains(new RunRandom(seed).fork('mountains'), CX, CZ, SURFACE_Y, WORLD_SIZE);
@@ -210,9 +211,12 @@ describe('the dungeon world reads the surface outside its array', () => {
     const [px, pz] = m.summits[0];
     expect(w.solid(px, SURFACE_Y + PEAK, pz)).toBe(true);
     expect(w.solid(px, SURFACE_Y + PEAK + 1, pz)).toBe(false);
-    // the mountains cannot be built on or broken (decision 8): the world refuses writes outside the array
-    w.set(px, SURFACE_Y + PEAK + 1, pz, MAT.dirt);
-    expect(w.solid(px, SURFACE_Y + PEAK + 1, pz)).toBe(false);
+    // the surface takes writes like the array (owner, 2026-11-28). A world of its own, so the chunks it dirties do not
+    // leak into the streaming tests below
+    const own = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
+    own.terrain = make(0xBEEF);
+    own.set(px, SURFACE_Y + PEAK + 1, pz, MAT.dirt);
+    expect(own.solid(px, SURFACE_Y + PEAK + 1, pz)).toBe(true);
     expect(Number.isFinite(w.hp(px, SURFACE_Y + PEAK, pz))).toBe(true);
   });
 

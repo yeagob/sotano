@@ -5,7 +5,7 @@ import { RunRandom } from '../src/core/rng';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { BIOME, BIOME_BLEND, BIOME_R, DECK, DOCK, PEAK_HIGH, TEMPLE_HALF } from '../src/world/biomes';
 import { COLUMN_CAP, EDGE_R, Mountains, TERRAIN_CHUNKS } from '../src/world/mountains';
-import { BEDROCK, LAVA_FLOOR, LAVA_TOP, RELIEF_LOW, SEA } from '../src/world/void';
+import { BEDROCK, LAVA_FLOOR, LAVA_TOP, RELIEF_LOW, SEA, TRAP_DEPTH } from '../src/world/void';
 
 const CX = WORLD_SIZE.sx >> 1, CZ = WORLD_SIZE.sz >> 1;
 const make = (seed: number) => new Mountains(new RunRandom(seed).fork('mountains'), CX, CZ, SURFACE_Y, WORLD_SIZE);
@@ -207,16 +207,18 @@ describe('the Outer Void\'s biomes: sea to the east, desert to the south, mounta
         if (m.block(x, y, z) !== m.base(x, y, z)) throw new Error(`cell ${x},${y},${z} differs from its formula`);
   });
 
-  it('the lava sea stays sealed under the biomes, at least ten blocks of soil over it', () => {
+  it('the lava sea lies under the biomes, with the cavern and its crust over it', () => {
     const m = make(0xBEEF);
     const v = m.biomes.village;
     // the south point is short of the worm's basin, which has no lava sea (tests/worm-desert.test.ts)
     for (const [x0, z0] of [at(NORTH, 1500), at(SOUTH, 1350), at(WEST, 1350), [v.x, v.z] as [number, number]])
       for (let z = z0 - 10; z <= z0 + 10; z++) for (let x = x0 - 10; x <= x0 + 10; x++) {
-        expect(m.height(x, z) - LAVA_TOP).toBeGreaterThanOrEqual(10);
+        const top = SURFACE_Y + m.height(x, z);
         expect(m.block(x, SURFACE_Y + BEDROCK, z)).toBe(MAT.bedrock);
         expect(elemKind(m.elemAt(x, SURFACE_Y + LAVA_FLOOR, z))).toBe(EL_LAVA);
-        expect(m.block(x, SURFACE_Y + LAVA_TOP + 1, z)).not.toBe(AIR);
+        expect(m.block(x, SURFACE_Y + LAVA_TOP + 1, z)).toBe(AIR);
+        expect(m.block(x, top - TRAP_DEPTH, z)).toBe(AIR);
+        expect(m.block(x, top - TRAP_DEPTH + 1, z)).not.toBe(AIR);
       }
   });
 

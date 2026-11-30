@@ -4,8 +4,9 @@
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
-  ARROW_BORDER, ARROW_BORDER_PX, arrowFill, bandRange, gridPoint, MAP_BG, MAP_CELL, MAP_PAD, mapPlace, mapPx, TUNNEL_MIN_HEIGHT, TUNNEL_MIN_PX,
-  TUNNEL_TONE, TunnelLog, tunnelRect, type MapFloor,
+  ARROW_BORDER, ARROW_BORDER_PX, arrowFill, arrowPoints, bandRange, COMPASS_FONT_PX, COMPASS_PX, COMPASS_TONE, FOLLOW_MARGIN, followView,
+  gridPoint, gridPx, MAP_BG, MAP_CELL, MAP_PAD, mapPlace, mapPx, TUNNEL_MIN_HEIGHT, TUNNEL_MIN_PX,
+  TUNNEL_TONE, TunnelLog, tunnelRect, type MapFloor, type MapView,
 } from '../src/game/minimap';
 import { PALETTE } from '../src/content/palette';
 import { bandOf, GRID, roomOrigin, floorY, levelIndex, ROOM_ID_STRIDE, WORLD_SIZE } from '../src/world/floor';
@@ -224,5 +225,76 @@ describe('explored rooms stay on the map (trackPlace)', () => {
     at(g, inside(a).x, Y0 - 3, inside(a).z);
     at(g, inside(a).x, Y0, inside(a).z);
     expect(firsts).toEqual([true, false]);
+  });
+});
+
+describe('the surface map follows the player (owner, 2026-11-28)', () => {
+  const SIZE: [number, number] = [114, 79];
+  /** The target sits inside the window with the margin clear on both sides. */
+  const clear = (v: MapView, t: [number, number]) => [
+    t[0] - v.x >= SIZE[0] * FOLLOW_MARGIN - 1e-9 && t[0] - v.x <= SIZE[0] * (1 - FOLLOW_MARGIN) + 1e-9,
+    t[1] - v.y >= SIZE[1] * FOLLOW_MARGIN - 1e-9 && t[1] - v.y <= SIZE[1] * (1 - FOLLOW_MARGIN) + 1e-9,
+  ];
+
+  it('is centred on the player the first time', () => {
+    expect(followView(null, [500, 300], SIZE)).toEqual({ x: 500 - 57, y: 300 - 39.5 });
+  });
+
+  it('holds still while the player stays clear of the margin', () => {
+    const v = followView(null, [500, 300], SIZE);
+    expect(followView(v, [510, 305], SIZE)).toEqual(v);
+  });
+
+  it('advances only when the player nears an edge, and keeps the margin ahead of him', () => {
+    const v = followView(null, [500, 300], SIZE);
+    const edge = v.x + SIZE[0] * (1 - FOLLOW_MARGIN);
+    const moved = followView(v, [edge + 1, 300], SIZE);
+    expect(moved.x).toBeGreaterThan(v.x);
+    expect(moved.x + SIZE[0] * (1 - FOLLOW_MARGIN)).toBeCloseTo(edge + 1);
+    expect(moved.y).toBe(v.y);
+    // walking back the other way moves it too, so the player never leaves the window
+    const back = followView(v, [v.x + SIZE[0] * FOLLOW_MARGIN - 1, 300], SIZE);
+    expect(back.x).toBeLessThan(v.x);
+  });
+
+  it('a long walk out of the grid keeps the player inside the window at every step', () => {
+    let v: MapView | null = null;
+    // the grid is 114 px wide: walk 600 px east and up to 360 px north-west in small steps
+    for (let i = 0; i <= 600; i++) {
+      const t: [number, number] = [-40 + i, 150 - i * 0.6];
+      v = followView(v, t, SIZE);
+      expect(clear(v, t)).toEqual([true, true]);
+    }
+  });
+
+  it('a teleport re-centres the window rather than dragging it from the edge', () => {
+    const v = followView(null, [0, 0], SIZE);
+    const far = followView(v, [4000, -900], SIZE);
+    expect(far.x).toBeCloseTo(4000 - 57);
+    expect(far.y).toBeCloseTo(-900 - 39.5);
+  });
+
+  it('the window is the floor grid\'s own size, without the rock border', () => {
+    expect(gridPx({ w: 7, h: 7 })).toEqual([7 * 16 + 2, 7 * 11 + 2]);
+  });
+});
+
+describe('heading and compass (owner, 2026-11-28)', () => {
+  // the arrow's tip as Player.forward reads it: yaw 0 looks at -z (north, the top), yaw π/2 at -x (west, the left)
+  const tip = (yaw: number) => arrowPoints(100, 100, yaw)[0];
+
+  it('yaw 0 points up (north), a quarter turn left points left (west), a half turn points down (south)', () => {
+    const [x0, y0] = tip(0);
+    expect(y0).toBeLessThan(100);
+    expect(x0).toBeCloseTo(100);
+    const [xw, yw] = tip(Math.PI / 2);
+    expect(xw).toBeLessThan(100);
+    expect(yw).toBeCloseTo(100);
+    expect(tip(Math.PI)[1]).toBeGreaterThan(100);
+  });
+
+  it('the compass letters are legible on the map\'s background, and fit their strip', () => {
+    expect(contrast(PALETTE[COMPASS_TONE], PALETTE[MAP_BG])).toBeGreaterThanOrEqual(4.5);
+    expect(COMPASS_PX).toBeGreaterThanOrEqual(COMPASS_FONT_PX);
   });
 });

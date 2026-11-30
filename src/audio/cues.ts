@@ -10,6 +10,7 @@ export type CueFamily =
 /** Every one-shot cue, by its call name, and its family. A test checks this list against src/audio/sfx.ts. */
 export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx.shoot': 'intention', 'sfx.hit': 'block', 'sfx.break': 'block', 'sfx.pickup': 'feedback', 'sfx.kick': 'block',
+  'sfx.jump': 'intention', 'sfx.land': 'block', 'sfx.bounce': 'block',
   'sfx.place': 'block', 'sfx.denied': 'ui', 'sfx.select': 'ui', 'sfx.mend': 'block', 'sfx.headbutt': 'block',
   'sfx2.boom': 'feedback', 'sfx2.door': 'door', 'sfx2.unlock': 'door', 'sfx2.key': 'door', 'sfx2.item': 'practice',
   'sfx2.descend': 'world', 'sfx2.swish': 'practice', 'sfx2.charged': 'practice', 'sfx2.beam': 'practice', 'sfx2.greatcut': 'practice',
@@ -18,7 +19,7 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx3.clear': 'feedback', 'sfx3.rumble': 'world', 'sfx3.tremor': 'world', 'sfx3.polarity': 'intention', 'sfx3.dash': 'practice',
   'sfx3.launch': 'intention', 'sfx3.loveBoom': 'intention', 'sfx3.converted': 'feedback', 'sfx3.achievement': 'feedback',
   'sfx3.celestialBells': 'world', 'sfx3.relapsed': 'feedback', 'sfx3.judge': 'feedback', 'sfx3.death': 'feedback', 'sfx3.reveal': 'practice',
-  'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
+  'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.emerge': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
   'sfx3.restart': 'ui', 'sfx3.fov': 'ui',
   'sfxHeart.blue': 'heart', 'sfxHeart.black': 'heart', 'sfxHeart.blackAura': 'heart', 'sfxHeart.stone': 'heart', 'sfxHeart.stoneHit': 'heart',
   'sfxHeart.blood': 'heart', 'sfxHeart.bloodEnd': 'heart', 'sfxHeart.star': 'heart', 'sfxHeart.starEnd': 'heart', 'sfxHeart.berserk': 'heart',
@@ -211,5 +212,66 @@ export const easeToward = (current: number, target: number, rate: number, dt: nu
   current + (target - current) * (1 - Math.exp(-rate * Math.max(0, dt)));
 
 /** The voice budget (AUDIO.md, "Voice budget"): one event plays one voice, a voice holds at most this many
- *  oscillators and noise sources, and the near beings' voices (motifs, creatures) keep to their schedulers. */
-export const VOICE_BUDGET = { oscillators: 5, noises: 2, breaksPerFrame: 4 } as const;
+ *  oscillators and noise sources (three noises: an impact's transient, body and tail are each their own band), and the
+ *  near beings' voices (motifs, creatures) keep to their schedulers. */
+export const VOICE_BUDGET = { oscillators: 5, noises: 3, breaksPerFrame: 4 } as const;
+
+// ---- Game feel (AUDIO.md, "Game feel"): every play varies a little, scales with its event, and a cue that fires again
+// at once is quieter or dropped, so rapid events never stack into noise.
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/** An event's size from 0 to 1: `x` from `lo` (0) to `hi` (1), clamped, so a small event is small and a huge one is capped. */
+export const impactSize = (x: number, lo: number, hi: number) => (Number.isFinite(x) ? clamp01((x - lo) / (hi - lo)) : 0);
+
+/** The splash: from the speed (blocks/s) the body meets the water at. A walk in (0) is a wade, a one-block hop (7.5) is
+ *  about a third, a fall of seven blocks or more (20) is the biggest. */
+export const SPLASH_SPEED = { lo: 1.5, hi: 20 } as const;
+export const splashSize = (speed: number) => impactSize(Math.abs(speed), SPLASH_SPEED.lo, SPLASH_SPEED.hi);
+/** Leaving the water: from the speed going up (a swim out is 5.2, a jump about 8). */
+export const emergeSize = (vy: number) => impactSize(vy, 0, 9);
+/** A hurt: from the damage (a half heart is 4, a heart 8): half a heart is the smallest, two hearts or more the biggest. */
+export const hurtSize = (amount: number) => impactSize(amount, 4, 16);
+
+/** The gain spread of one play: ±1.5 dB around 1, from one draw of the presentation stream (`r` in [0, 1)). */
+export const GAIN_SPREAD_DB = 1.5;
+export const variedGain = (r: number) => Math.pow(10, ((clamp01(r) * 2 - 1) * GAIN_SPREAD_DB) / 20);
+
+/** How a cue that fires again soon is played: dropped within `gap` seconds of its last play, then quieter, back to full
+ *  over `window` seconds (from `floor` of its level). */
+export interface Retrigger { readonly gap: number; readonly window: number; readonly floor: number }
+
+/** The level of a play `since` seconds after the cue's last play: 0 (dropped) inside the gap, 1 once the window is over. */
+export function retriggerGain(since: number, r: Retrigger): number {
+  if (!(since >= r.gap)) return 0;
+  if (since >= r.window) return 1;
+  return r.floor + (1 - r.floor) * (since - r.gap) / (r.window - r.gap);
+}
+
+/** The cues that can fire in quick runs (a stream of shots, mining, a chain of blasts, a pressed key that is refused). */
+export const RETRIGGER: Readonly<Record<string, Retrigger>> = {
+  // the shot: a short gap and a high floor, so a fast stream stays full and never stacks
+  'sfx.shoot': { gap: 0.04, window: 0.22, floor: 0.7 },
+  'sfx2.key': { gap: 0.06, window: 0.35, floor: 0.6 },
+  'sfx3.bombPickup': { gap: 0.06, window: 0.3, floor: 0.6 },
+  'sfx.jump': { gap: 0.1, window: 0.4, floor: 0.6 },
+  'sfx.land': { gap: 0.08, window: 0.35, floor: 0.6 },
+  'sfx.bounce': { gap: 0.03, window: 0.25, floor: 0.4 },
+  'sfx.hit': { gap: 0.04, window: 0.3, floor: 0.6 },
+  'sfx.break': { gap: 0.03, window: 0.25, floor: 0.6 },
+  'sfx.kick': { gap: 0.05, window: 0.3, floor: 0.6 },
+  'sfx.place': { gap: 0.05, window: 0.25, floor: 0.7 },
+  'sfx.pickup': { gap: 0.04, window: 0.3, floor: 0.6 },
+  'sfx.denied': { gap: 0.12, window: 0.5, floor: 0.5 },
+  'sfx.mend': { gap: 0.04, window: 0.25, floor: 0.6 },
+  'sfx.headbutt': { gap: 0.08, window: 0.3, floor: 0.6 },
+  'sfx2.boom': { gap: 0.06, window: 0.5, floor: 0.55 },
+  'sfx3.hurt': { gap: 0.08, window: 0.4, floor: 0.6 },
+  'sfx3.splash': { gap: 0.15, window: 0.7, floor: 0.45 },
+  'sfx3.emerge': { gap: 0.2, window: 0.7, floor: 0.45 },
+  'sfx3.gulp': { gap: 0.1, window: 0.4, floor: 0.6 },
+  'sfx3.catch': { gap: 0.06, window: 0.4, floor: 0.55 },
+  'sfx3.hiss': { gap: 0.08, window: 0.5, floor: 0.5 },
+  'sfxHeart.stoneHit': { gap: 0.08, window: 0.4, floor: 0.6 },
+  'sfxHeart.reflect': { gap: 0.05, window: 0.3, floor: 0.6 },
+};

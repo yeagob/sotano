@@ -101,6 +101,13 @@ export class TestBench {
   }
 }
 
+/** The practice finder's match: an item whose name (as the player reads it) or whose id holds the query, ignoring case. An empty query matches all. */
+export function findPractices<T extends { id: string }>(items: readonly T[], query: string, nameOf: (item: T) => string): T[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [...items];
+  return items.filter(item => item.id.toLowerCase().includes(q) || nameOf(item).toLowerCase().includes(q));
+}
+
 // ───────────────────────── the guide (the same text as docs/testing/TEST-BENCH.md) ─────────────────────────
 
 export interface GuideRow { label?: MessageKey; text: MessageKey | { key: MessageKey; params: Record<string, string | number> } | { boss: number } }

@@ -3,7 +3,7 @@ import { AIR, MAT } from '../src/content/materials';
 import { EL_LAVA, EL_WATER, elemKind } from '../src/content/elements';
 import { RunRandom } from '../src/core/rng';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
-import { COLUMN_CAP, EDGE_R, Mountains, TERRAIN_CHUNKS } from '../src/world/mountains';
+import { COLUMN_CAP, DEPTH, EDGE_R, Mountains, TERRAIN_CHUNKS } from '../src/world/mountains';
 import { VoxelWorld } from '../src/world/world';
 import { BIOME_R, PEAK_HIGH } from '../src/world/biomes';
 import { BEDROCK, LAVA_FLOOR, LAVA_TOP, RELIEF_HIGH, RELIEF_LOW, SEA, TRAP_DEPTH } from '../src/world/void';
@@ -89,7 +89,7 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(water).toBeGreaterThan(0);
   });
 
-  it('the lava sea lies under the ground, sealed by soil above and bedrock below', () => {
+  it('the lava sea lies at the bottom of a cavern under the Void, with bedrock below and a crust over the cavern', () => {
     const m = make(0xBEEF);
     let lava = 0;
     for (let z = CZ - 30; z <= CZ + 30; z++) for (let x = CX + EDGE_R + 4; x <= CX + EDGE_R + 64; x++) {
@@ -99,12 +99,15 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
         expect(elemKind(m.elemAt(x, y, z))).toBe(EL_LAVA);
         lava++;
       }
-      expect(m.block(x, SURFACE_Y + LAVA_TOP + 1, z)).not.toBe(AIR);
+      const top = SURFACE_Y + m.height(x, z);
+      expect(m.block(x, SURFACE_Y + LAVA_TOP + 1, z)).toBe(AIR);
+      expect(m.block(x, top - TRAP_DEPTH, z)).toBe(AIR);
+      expect(m.block(x, top - TRAP_DEPTH + 1, z)).not.toBe(AIR);
     }
     expect(lava).toBeGreaterThan(0);
   });
 
-  it('digging opens the Void only: the soil above the lava breaks, the bedrock and the lava do not', () => {
+  it('digging opens the Void and the surface: soil breaks above the lava, the bedrock and the lava do not', () => {
     const m = make(0xBEEF);
     const [x, z] = at(0.4, EDGE_R + 40);
     const h = m.height(x, z);
@@ -112,10 +115,11 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(m.breakable(x, SURFACE_Y + LAVA_TOP, z)).toBe(false);
     expect(m.breakable(x, SURFACE_Y + BEDROCK, z)).toBe(false);
     const [px, pz] = at(0.4, EDGE_R - 40);
-    expect(m.breakable(px, SURFACE_Y + m.height(px, pz), pz)).toBe(false);
+    expect(m.breakable(px, SURFACE_Y + m.height(px, pz), pz)).toBe(true);
+    expect(m.breakable(px, SURFACE_Y - DEPTH - 1, pz)).toBe(false);
   });
 
-  it('the world digs the Void as an exception of its terrain and leaves the initial zone as it was', () => {
+  it('the world digs the Void and the surface as exceptions of its terrain', () => {
     const terrain = make(0xBEEF);
     const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
     w.terrain = terrain;
@@ -127,9 +131,10 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(w.dirty.size).toBeGreaterThan(0);
     expect(terrain.base(x, y, z)).not.toBe(AIR);
     const [px, pz] = at(1.1, 200);
-    const py = SURFACE_Y;
-    w.set(px, py, pz, AIR);
-    expect(w.get(px, py, pz)).toBe(MAT.grass);
+    w.set(px, SURFACE_Y, pz, AIR);
+    expect(w.get(px, SURFACE_Y, pz)).toBe(AIR);
+    w.set(px, SURFACE_Y - DEPTH, pz, AIR);
+    expect(w.get(px, SURFACE_Y - DEPTH, pz)).toBe(AIR);
   });
 
   it('blows accumulate on the Void\'s soil, and its damage never shares a key with a cell of the array', () => {
@@ -148,21 +153,19 @@ describe('the Outer Void: endless procedural ground past the initial zone', () =
     expect(w.damaged.has(w.damageKey(x, y, z))).toBe(false);
   });
 
-  it('the trap opens when the feet are ten blocks under the local ground, and the shaft reaches the lava', () => {
+  it('the crust is TRAP_DEPTH thick over the cavern: a dug crust block gives onto open air down to the sea', () => {
     const m = make(0xBEEF);
     const [x, z] = at(2.2, EDGE_R + 50);
     const top = SURFACE_Y + m.height(x, z);
-    expect(m.trapped(x + 0.5, top - TRAP_DEPTH + 0.5, z + 0.5)).toBe(true);
-    expect(m.trapped(x + 0.5, top - TRAP_DEPTH + 1.5, z + 0.5)).toBe(false);
+    expect(m.groundAt(x, z)).toBe(top);
+    expect(m.cavernAt(x + 0.5, top - TRAP_DEPTH - 0.5, z + 0.5)).toBe(true);
+    expect(m.cavernAt(x + 0.5, top - TRAP_DEPTH + 0.5, z + 0.5)).toBe(false);
     const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
     w.terrain = m;
-    const cells = m.shaft(x + 0.5, top - TRAP_DEPTH + 0.5, z + 0.5);
-    expect(cells.length).toBeGreaterThan(0);
-    expect(cells.every(([cx, cy, cz]) => m.breakable(cx, cy, cz))).toBe(true);
-    expect(cells.some(([cx, cy, cz]) => cx === x && cz === z && cy === top - TRAP_DEPTH)).toBe(true);
-    for (const [cx, cy, cz] of cells) w.set(cx, cy, cz, AIR);
-    const fall = top - TRAP_DEPTH;
-    for (let y = fall; y > SURFACE_Y + LAVA_TOP; y--) expect(w.get(x, y, z)).toBe(AIR);
+    for (let y = top - TRAP_DEPTH + 1; y <= top; y++) expect(w.get(x, y, z)).not.toBe(AIR);
+    w.set(x, top - TRAP_DEPTH + 1, z, AIR);
+    expect(w.get(x, top - TRAP_DEPTH + 1, z)).toBe(AIR);
+    for (let y = top - TRAP_DEPTH; y > SURFACE_Y + LAVA_TOP; y--) expect(w.get(x, y, z)).toBe(AIR);
     expect(elemKind(w.elemAt(x, SURFACE_Y + LAVA_TOP, z))).toBe(EL_LAVA);
   });
 
