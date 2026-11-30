@@ -133,7 +133,7 @@ No sky material is flammable. A sky floor is neither a room nor a floor for item
 | [minions/](minions/README.md) | The shared minion contract: the animal embodied, its movement, allies (the engine, herds and spawners built: [built/sky/minions](../../built/sky/minions/README.md)) | Proposal, with the allies rule and the rule that minions never die decided |
 | [abilities/](abilities/README.md) | The eight hindrances the animals use, and the shared rules for them (all eight built: [built/sky/abilities](../../built/sky/abilities/README.md)) | Proposal; no hindrance takes health (decided, owner, 2026-11-03); hindrances only push, slow or hold (provisional) |
 | [Totality](../levels/TOTALITY.md) | Sky floor 6: precision long-distance platforming into space via the triple jump | Decided (mechanics and ascent); the last jump enters the Sun (owner, 2026-11-05); the climb, the updraft and the views built ([built Totality](../../built/levels/totality/README.md)) |
-| [Unity](../levels/UNITY.md) | The ending in the Sun | Built as the ending of illumination (owner, 2026-11-30; [built](../../built/levels/totality/ILLUMINATION.md)); the solar relic and the rematch are open |
+| [Unity](../levels/UNITY.md) | The ending in the Sun | Built as the ending of illumination (owner, 2026-11-30; [built](../../built/levels/totality/ILLUMINATION.md)); the Sun's other ideas are open |
 
 ## 5. Open questions
 

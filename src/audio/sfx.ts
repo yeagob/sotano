@@ -86,7 +86,7 @@ export function soundPitch() { return voicePitch; }
 /** The context once audio is unlocked, else null: for sound parts that synthesise their own voices (src/audio/sky/). */
 export function audioContext(): AudioContext | null { return ctx; }
 
-/** The effects bus once audio is unlocked: a sound part with its own level (the sky's entity and Sun, which the
+/** The effects bus once audio is unlocked: a sound part with its own level (the sky's Sun, which the
  *  silence's master does not lower) connects here instead of the speakers, so the player's mute reaches it too. */
 export function effectsOut(): AudioNode | null { return ctx ? out : null; }
 

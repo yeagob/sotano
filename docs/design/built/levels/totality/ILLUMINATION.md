@@ -61,7 +61,7 @@ The owner wrote the lines in Spanish. The "@" and the plural "os" are kept exact
 
 ## 5. The end of the run
 
-Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the card is gone, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. Nothing follows the card inside the Sun. The solar relic and the rematch with the Spiked Entity are not built; they are open in [not-built UNITY](../../../not-built/levels/UNITY.md).
+Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the card is gone, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. Nothing follows the card inside the Sun.
 
 ## 6. The achievement
 

@@ -842,10 +842,9 @@ export type SkyFx = 'puff' | 'shimmer' | 'hit' | 'gold' | 'motes' | 'updraft' | 
 
 export type CoreCue = 'puff' | 'shimmer' | 'regrow' | 'hit' | 'gate' | 'updraft' | 'pop' | 'gold' | 'grumble';
 export type TotalityCue = 'hum';
-export type EntityCue = 'drone' | 'tink' | 'chord';
 /** An animal's part names its own sounds, one per telegraph of its document. */
-export type SkyCue = `core.${CoreCue}` | `${Animal}.${string}` | `totality.${TotalityCue}` | `entity.${EntityCue}`;
-export type SkyAudioPartName = 'core' | Animal | 'totality' | 'entity';
+export type SkyCue = `core.${CoreCue}` | `${Animal}.${string}` | `totality.${TotalityCue}`;
+export type SkyAudioPartName = 'core' | Animal | 'totality';
 export interface SkySoundPart {
   /** `name` is the cue after its part's prefix. */
   play(name: string, x: number, y: number, z: number): void;
@@ -916,38 +915,3 @@ export interface TouchProvider {
   targets(): readonly TouchTarget[];
   touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind): void;
 }
-
-// ───────────────────────── the endgame (§10.1) ─────────────────────────
-
-export interface EncounterHost {
-  card(name: MessageKey, lines: readonly MessageKey[]): void;
-  rumble(seconds: number): void;
-  toast(key: MessageKey): void;
-  openStairs(): void;
-  saveMeta(): void;
-  holdStill(on: boolean): void;
-}
-export interface EncounterApi {
-  update(dt: number, player: Pos, entity: Pos): void;
-  /** The card was dismissed. */
-  dismiss(): void;
-  /** From the turn until the staircase's first flight. */
-  readonly holdsStill: boolean;
-  readonly met: boolean;
-}
-export type EncounterCtor = new (host: EncounterHost) => EncounterApi;
-
-export interface EntityHost {
-  /** The bounce: a tink, cold motes, a shimmer on the spikes. */
-  bounce(x: number, y: number, z: number): void;
-}
-export interface SpikedEntityApi extends TouchProvider {
-  readonly id: number;
-  readonly body: Body;
-  /** Radians; it turns toward the player at the revelation. */
-  facing: number;
-}
-export type SpikedEntityCtor = new (id: number, at: Vec3, host: EntityHost) => SpikedEntityApi;
-
-export interface EntityViewApi { sync(e: SpikedEntityApi, dt: number): void; shimmer(): void; dispose(): void }
-export type EntityViewCtor = new (root: THREE.Object3D) => EntityViewApi;

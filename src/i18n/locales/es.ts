@@ -1089,7 +1089,6 @@ export const ES: Catalog = {
     ...SKY_PARTS_ES.lion,
     ...SKY_PARTS_ES.horse,
     ...SKY_PARTS_ES.totality,
-    ...SKY_PARTS_ES.endgame,
     ...TEST_BENCH_ES,
     'unit.missileOn': 'doble toque',
     'unit.dashOn': 'doble toque',

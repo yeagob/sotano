@@ -5,7 +5,6 @@
 
 import { SKY_BLOCKS_PALETTE } from './palette/sky-blocks';
 import { SKY_ELEPHANT_PALETTE } from './palette/sky-elephant';
-import { SKY_ENTITY_PALETTE } from './palette/sky-entity';
 import { SKY_HORSE_PALETTE } from './palette/sky-horse';
 import { SKY_KOALA_PALETTE } from './palette/sky-koala';
 import { SKY_LION_PALETTE } from './palette/sky-lion';
@@ -164,7 +163,6 @@ export const PALETTE = {
   // The sky realm (docs/architecture/SKY.md §11): one part per package, never edited here.
   ...SKY_BLOCKS_PALETTE,
   ...SKY_TOTALITY_PALETTE,
-  ...SKY_ENTITY_PALETTE,
   ...SKY_PANDA_PALETTE,
   ...SKY_KOALA_PALETTE,
   ...SKY_ELEPHANT_PALETTE,

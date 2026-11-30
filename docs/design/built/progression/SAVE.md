@@ -2,7 +2,7 @@
 
 Up: [progression](README.md) · Status: built (issue #147). The page, the achievements and the mastery level are kept between runs; generation never reads the save. Code: `src/game/meta.ts` (the record, its reading, merging and writing); `main.ts` reads it once and gives it to `Game` with the browser store; `roots-keeper.ts` writes the page when a run advances; `achievement-keeper.ts` writes an unlock or a count at once. The sandbox and the lab never write.
 
-The record is version 3 under the browser key `the-roots.meta`. A version 1 record (`{ v: 1, staircase: boolean, metAt?: number }`) and a version 2 record are read and migrated (§2). The sky encounter still calls a host `saveMeta` (`src/endgame/encounter.ts`, declared in `src/sky/types.ts`) that no host implements yet, so the staircase unlock is not written by the game.
+The record is version 3 under the browser key `the-roots.meta`. A version 1 record (`{ v: 1, staircase: boolean, metAt?: number }`) and a version 2 record are read and migrated (§2). Nothing in the game sets the staircase unlock yet: a new record keeps it `false`.
 
 ## 1. Fields
 
