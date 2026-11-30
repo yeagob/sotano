@@ -1,5 +1,5 @@
 // The ending of illumination, which is Unity (owner, 2026-11-30; issue #351; built: docs/design/built/levels/totality/ILLUMINATION.md). Once the five
-// guardians are won and the player stands on the last checkpoint, that platform rises and carries the player into
+// guardians are won and the player leaps from the last checkpoint into the Sun, that platform rises and carries the player into
 // the Sun; the screen whitens in steps until everything is light; then the card is due. Every timing lives in
 // ASCENSION. Pure: time comes from update(dt), never from the seed or the clock.
 
@@ -54,7 +54,7 @@ export function ridePath(last: Place, sun: TotalityPlan['sun']): { from: Vec3; t
   return { from, to: { x: sun.x + dx / l * k, y: sun.y + ASCENSION.RISE_HEIGHT, z: sun.z + dz / l * k } };
 }
 
-/** The feet stand on the last checkpoint's top. */
+/** The feet stand on the last checkpoint's top (the leap starts from there). */
 export function onLast(last: Place, b: { x: number; y: number; z: number; onGround: boolean }): boolean {
   const f = footprint(last);
   return b.onGround && Math.abs(b.y - last.y) <= STAND && b.x >= f.x0 && b.x < f.x1 && b.z >= f.z0 && b.z < f.z1;
@@ -83,7 +83,7 @@ export class Ascension {
   /** The screen's light now (0 while waiting). */
   get light(): number { return lightAt(this.t); }
 
-  /** Begins the rise once, only when the five guardians are won and the feet stand on the last checkpoint. */
+  /** Begins the rise once, only when the five guardians are won. Called by the accepted leap into the Sun (sky-realm enterUnity). */
   tryBegin(fiveWon: boolean, standing: boolean): boolean {
     if (this.t >= 0 || !fiveWon || !standing) return false;
     this.t = 0;

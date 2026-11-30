@@ -9,8 +9,8 @@ When the player has won the five guardians of the sky and climbed the whole of T
 ## 1. The trigger
 
 - **The five animals** are the five guardians of the sky, the deities of its five floors: the panda, the koala, the elephant, the lion and the horse. A guardian counts as passed once it is won (it has turned to the player's side). The code counts exactly these five, one per floor.
-- **The whole ascent** is made when the player's feet stand on the last checkpoint, the last of the 108 platforms of Totality, the one before the Sun.
-- The rise begins the first time both are true, once per run. The jump into the Sun is not needed for it: standing on the last checkpoint with the five guardians is enough.
+- **The whole ascent** is made when the player leaps from the last checkpoint into the Sun, the last of the 108 platforms of Totality, the one before the Sun.
+- The rise begins with the leap of faith: the jump from the last checkpoint into the Sun, taken with the five guardians won. Standing on the last checkpoint does not start it. Without the five, the Sun refuses the leap (THRESHOLD.md). The rise begins once per run.
 - Without all five guardians, the last checkpoint stays where it is, and a jump into the Sun is refused: the player is set down on the deck, the base of the sky ([THRESHOLD.md](THRESHOLD.md)). Nothing rises.
 
 ## 2. The sequence
