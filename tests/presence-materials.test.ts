@@ -1,5 +1,5 @@
 // The presences' materials (docs/design/not-built/presences/README.md D13, owner ruling 2026-11-19): a living root and a
-// tuft of cave moss for the Gardener, and the ore of each zone for the Cartographer's chart.
+// tuft of cave moss for the Gardener, and the Cartographer's mind part (CARTOGRAPHER.md).
 
 import { describe, expect, it } from 'vitest';
 import { GARDEN_MATERIALS, MAT, MATERIALS, ORES, mat } from '../src/content/materials';
@@ -8,7 +8,7 @@ import { MATERIAL_TILES, tileFor } from '../src/content/tiles';
 import { RECIPES } from '../src/content/recipes';
 import { LISTENER_GIFT_TABLE } from '../src/content/tables/heart-gifts';
 import {
-  cartographerOre, findCartographerOre, findPresenceOffer, gardenerWants, unlocksPresence, PRESENCE_KEY,
+  findPresenceOffer, gardenerAsks, unlocksPresence, PRESENCE_KEY, PRESENCE_PARTS, PARTIAL_OFFERS,
 } from '../src/content/presences';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
@@ -81,48 +81,78 @@ describe('the rock of every floor holds the Gardener\'s root and moss and its zo
   });
 });
 
-describe('the Gardener asks for a root and a tuft of moss (GARDENER.md)', () => {
-  it('takes either one, and then only the one it does not hold yet', () => {
+describe('the Gardener asks for three living things, one card for what the hand holds (GARDENER.md)', () => {
+  it('asks for leaves, living wood and grass, and for no other material', () => {
     expect(PRESENCE_KEY.gardener).toBe('garden');
-    expect(GARDEN_MATERIALS).toEqual([MAT.root, MAT.cavemoss]);
+    expect(GARDEN_MATERIALS).toEqual([MAT.leaves, MAT.log, MAT.grass]);
     for (const m of GARDEN_MATERIALS) expect(unlocksPresence('gardener', m)).toBe(true);
-    expect(unlocksPresence('gardener', MAT.ore)).toBe(false);
+    for (const m of [MAT.root, MAT.cavemoss, MAT.stone, MAT.ore]) expect(unlocksPresence('gardener', m), mat(m).key).toBe(false);
     expect(unlocksPresence('gardener', PARTS[0])).toBe(false);
-    const hand = [MAT.cavemoss, MAT.stone, MAT.root];
-    expect(findPresenceOffer('gardener', hand)).toEqual({ index: 2, carried: MAT.root });
-    expect(findPresenceOffer('gardener', hand, [MAT.root])).toEqual({ index: 0, carried: MAT.cavemoss });
-    expect(findPresenceOffer('gardener', [MAT.root], [MAT.root])).toBeUndefined();
-    expect(gardenerWants([])).toEqual([MAT.root, MAT.cavemoss]);
-    expect(gardenerWants([MAT.root])).toEqual([MAT.cavemoss]);
-    expect(gardenerWants([MAT.cavemoss, MAT.root])).toEqual([]);
+    expect(PRESENCE_PARTS.gardener).toBe(3);
+    expect(PARTIAL_OFFERS.has('gardener')).toBe(true);
   });
 
-  it('its lines name the materials in both languages', () => {
+  it('its card names what the hand holds of the three: one, two or all three', () => {
+    expect(findPresenceOffer('gardener', [MAT.stone, MAT.grass])).toEqual({ index: 1, carried: MAT.grass });
+    expect(findPresenceOffer('gardener', [MAT.leaves, MAT.stone, MAT.log])).toEqual({
+      index: 2, carried: MAT.log, rest: [{ index: 0, carried: MAT.leaves }],
+    });
+    expect(findPresenceOffer('gardener', [MAT.leaves, MAT.stone, MAT.log, MAT.grass])).toEqual({
+      index: 3, carried: MAT.grass,
+      rest: [{ index: 2, carried: MAT.log }, { index: 0, carried: MAT.leaves }],
+    });
+    expect(findPresenceOffer('gardener', [MAT.stone, MAT.root, MAT.cavemoss])).toBeUndefined();
+    expect(findPresenceOffer('gardener', [])).toBeUndefined();
+  });
+
+  it('one kind counts once: a second leaf does not stand for living wood or grass', () => {
+    const offer = findPresenceOffer('gardener', [MAT.grass, MAT.leaves, MAT.leaves, MAT.log]);
+    expect(offer).toEqual({
+      index: 3, carried: MAT.log,
+      rest: [{ index: 2, carried: MAT.leaves }, { index: 0, carried: MAT.grass }],
+    });
+    expect(findPresenceOffer('gardener', [MAT.leaves, MAT.leaves])).toEqual({ index: 1, carried: MAT.leaves });
+  });
+
+  it('what it has taken is never asked again: the rest is asked on a later visit', () => {
+    expect(gardenerAsks([])).toEqual([MAT.leaves, MAT.log, MAT.grass]);
+    expect(gardenerAsks([MAT.leaves, MAT.log])).toEqual([MAT.grass]);
+    expect(gardenerAsks(GARDEN_MATERIALS)).toEqual([]);
+    // a second leaf after the first was given is not the Gardener's business any more
+    expect(findPresenceOffer('gardener', [MAT.leaves, MAT.log], [MAT.leaves])).toEqual({ index: 1, carried: MAT.log });
+    expect(findPresenceOffer('gardener', [MAT.leaves, MAT.grass], [MAT.leaves, MAT.log])).toEqual({ index: 1, carried: MAT.grass });
+    expect(findPresenceOffer('gardener', [MAT.leaves], [MAT.leaves, MAT.log, MAT.grass])).toBeUndefined();
+  });
+
+  it('its lines name the items in both languages, and the question names the items', () => {
     for (const cat of [EN, ES]) {
-      expect(cat.messages['presence.gardener.more']).toContain('{item}');
       expect(cat.messages['presence.offer.gardener.question']).toContain('{item}');
+      expect(cat.messages['presence.gardener.more']).toContain('{item}');
       expect(cat.messages['presence.gardener.hint']).toBeTruthy();
     }
   });
 });
 
-describe('the Cartographer charts the floor with the ore of its zone (CARTOGRAPHER.md)', () => {
-  it('asks for the ore of the zone it waits in, and no other', () => {
-    for (let k = 1; k <= LAST_FLOOR; k++) {
-      const ore = cartographerOre(k);
-      expect(ore).toBe(MAT[oreOf(k)]);
-      expect(findCartographerOre(k, [MAT.stone, ore, PARTS[0]])).toEqual({ index: 1, carried: ore });
-      for (const other of ORES) if (other !== ore) expect(findCartographerOre(k, [other])).toBeUndefined();
-    }
-    expect(findCartographerOre(1, [])).toBeUndefined();
+describe('the Cartographer charts the whole floor with a part of the mind (CARTOGRAPHER.md)', () => {
+  it('asks for a part of kind mind, of any source, and for nothing else', () => {
+    expect(PRESENCE_KEY.cartographer).toBe('mind');
+    const mind = PARTS.find(p => p.kind === 'mind')!;
+    const flesh = PARTS.find(p => p.kind === 'flesh')!;
+    expect(findPresenceOffer('cartographer', [MAT.stone, flesh, mind])).toEqual({ index: 2, carried: mind });
+    for (const p of PARTS) expect(unlocksPresence('cartographer', p), p.id).toBe(p.kind === 'mind');
+    expect(unlocksPresence('cartographer', MAT.stone)).toBe(false);
+    expect(findPresenceOffer('cartographer', [MAT.stone])).toBeUndefined();
   });
 
-  it('its chart lines exist in both languages, with the places they name', () => {
+  it('every source has a mind part, so any monster can give it', () => {
+    const sources = new Set(PARTS.map(p => p.source));
+    for (const source of sources) expect(PARTS.some(p => p.source === source && p.kind === 'mind'), source).toBe(true);
+  });
+
+  it('its chart line exists in both languages', () => {
     for (const cat of [EN, ES]) {
-      expect(cat.messages['presence.offer.cartographer.ore']).toContain('{item}');
-      expect(cat.messages['presence.cartographer.chart.vault']).toContain('{vault}');
-      expect(cat.messages['presence.cartographer.chart.boss']).toContain('{boss}');
-      for (const k of ['novault', 'noboss', 'done'] as const) expect(cat.messages[`presence.cartographer.chart.${k}`]).toBeTruthy();
+      expect(cat.messages['presence.offer.cartographer.mind']).toContain('{item}');
+      expect(cat.messages['presence.cartographer.chart.whole']).toBeTruthy();
     }
   });
 });

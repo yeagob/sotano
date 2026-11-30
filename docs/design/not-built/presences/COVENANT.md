@@ -2,6 +2,8 @@
 
 # The Covenant
 
+*Removed by the owner, 2026-12-02: the Witness, the Boatman and the Star-reader. Where this document names them, the text is history.*
+
 Status: **built** (issue #149, see [built/presences/COVENANT.md](../../built/presences/COVENANT.md)). The set effect is decided (owner 2026-10-27). The record, the four pieces, the closed-set rule and the set effect are built; the closed-set reading is decided by agent, pending owner ruling (README, D3). The owner ruled the Light's place (the crown of the tree, D4) and the Thread's form (an item, D10) on #228. What remains here is the wording.
 
 The Covenant is a closed set of four pieces, given only by four presences. No other source gives them: no shop, no drop, no other presence. Each piece comes from one presence, and each has a meaning.

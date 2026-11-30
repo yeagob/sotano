@@ -18,6 +18,13 @@ A subtle layer per floor: peaceful in the Roots, darker and more complex in the 
 
 The creatures' idle calls are built. Their steps, their flight and a sound when the player touches or feeds one are not: they would follow the same near-voice scheduler as the calls.
 
+## Swimming and ducking
+
+The game-feel pass built the splash, the way out of the water and the retrigger rule. Two ideas it left out:
+
+- **Swim strokes.** A soft stroke of water each time the player swims up (Space under water). There is no stroke event today, only a held key.
+- **Ducking under a big impact.** A blast, a long-fall splash or a boss strike would lower the rest of the effects for a moment so it stands out. The master's level is eased every frame toward the world's volume (the silence), so a duck would need its own gain after it, not a change to that ease.
+
 ## Inventory
 
 A slot switch, an item comparison and a sound when the inventory opens and closes. The menu sounds (a move between tabs, a confirmation, a step back, a toggle) and the synergy sound are built.

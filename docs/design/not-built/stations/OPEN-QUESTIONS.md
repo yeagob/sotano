@@ -19,7 +19,7 @@ Status: idea. Questions the stations brainstorm asked, the conflicts found betwe
 | The alembic makes an essence from water and a husk, or brews positive intentions from parts | [STATIONS §4.4](ALEMBIC.md) against [POTIONS §2](../practices/potions/README.md) | Which alembic. The owner approved the brewing rules on 2026-10-28; whether the essence version survives is not decided |
 | "Eat with F" | [POTIONS §0 and §5](../practices/potions/README.md) say that STATIONS uses F to eat; the STATIONS text says the use key, not F. F is the polarity key ([KEYBOARD](../../../architecture/input/KEYBOARD.md)) | Nothing to decide here: the use key is not fixed, and the controls skill chooses it |
 | The laboratory floors | [THEMED-ROOMS](THEMED-ROOMS.md) (3 and 8) against [POTIONS §2](../practices/potions/README.md) (2, 4, 6, 8) | Which floors hold the laboratory |
-| The name Compost | [COMPOST](COMPOST.md) (station) against [BESTIARY §8.8](../encounters/COMPOST.md) (farming room) | One name for each |
+| The name Compost | [COMPOST](COMPOST.md) (station) against [first bestiary draft §8.8](../encounters/COMPOST.md) (farming room) | One name for each |
 | The chest is built or designed | [CHESTS](../../built/chests/CHESTS.md) says built; [CHEST-STORAGE](../elements/CHEST-STORAGE.md) lists chest storage as design | Which branch the chest belongs to. Not decided here |
 | "Breath" as an effect | [CAULDRON](CAULDRON.md) (sap tea) | "Breath" is not a stat in [ITEMS](../../../architecture/ITEMS.md); a stat or another effect |
 | Alchemy and the bulb | [PRACTICES-USING-STATIONS](PRACTICES-USING-STATIONS.md) (one in three) | Whether a random result belongs to the station or the practice |

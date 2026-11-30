@@ -10,7 +10,7 @@ The player is a first-person view with no face. The only body the player sees is
 
 ## What the story says
 
-The protagonist is gender-neutral and faceless (first person) by default. The story's open question asks whether the player is ever shown. The recommendation there is that only the hands show, and that the hands change with the state of being, which is not built ([STORY, open question 1](../../built/story/PREMISE.md)).
+The protagonist is gender-neutral and faceless (first person) by default. The story's open question asks whether the player is ever shown. The recommendation there is that only the hands show, and that the hands change with the state of being, which is not built ([first draft, open question 1](../../built/story/PREMISE.md)).
 
 The states of being change the player through the paths ([PATHS](../../built/story/PATHS.md)). Showing the change is the one visual the protagonist is meant to have, and no state changes the hands today.
 

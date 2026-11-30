@@ -54,7 +54,6 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   boltfromtheblue: { how: 'adapted', blast: 6 },
   bookofsecrets: S('tables'),
   bounceback: S('shot'),
-  boundaries: { how: 'adapted', harmless: true },
   boxbreathing: S('defence'),
   breakingbread: S('nourish'),
   catharsis: S('world'),

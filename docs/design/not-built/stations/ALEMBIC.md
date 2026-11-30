@@ -24,7 +24,7 @@ The brewing version is the one the owner approved in part: positive intentions o
 
 The potion proposal placed one laboratory per zone (the owner has since chosen four, on floors 2, 4, 6 and 8), on a zone floor that does not hold that zone's Compost, so the player harvests on one floor and brews on another ([POTIONS §2](../practices/potions/README.md)):
 
-| Zone (BESTIARY §4.1) | Compost floor | Laboratory floor |
+| Zone (first bestiary draft §4.1) | Compost floor | Laboratory floor |
 |---|---|---|
 | I · Cellar of Habits | 1 | 2 |
 | II · Flooded Rooms | 3 | 4 |

@@ -15,7 +15,7 @@ Range x1.25 and reach +1.
 
 ## Design text
 
-Intentions home in slightly; you see hidden pockets nearby (STORY section 3).
+Intentions home in slightly; you see hidden pockets nearby (first draft, section 3).
 
 ## Visuals
 

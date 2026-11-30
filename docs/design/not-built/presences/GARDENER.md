@@ -2,7 +2,7 @@
 
 # The Gardener
 
-Status: **partly built**. The Gardener is placed on one seeded floor from floor 1, in a quiet room, and asks for a root and a tuft of moss ([built/presences/GARDENER.md](../../built/presences/GARDENER.md)). The parts below are not built.
+Status: **partly built**. The Gardener is placed once per run in one seeded quiet spot of a far-zone forest, outside the dungeon floors, and asks for leaves, living wood and grass, what the hand holds of them (owner's ruling of 2026-12-02, [built/presences/GARDENER.md](../../built/presences/GARDENER.md)). The parts below are not built.
 
 A dweller of care, patience and cultivation. In the design it is the tutorial's voice; the owner ruled on 2026-10-29 that the tutorial floor holds no presence, so the teaching stays in the tutorial's own rooms.
 

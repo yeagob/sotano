@@ -1,4 +1,4 @@
-// Block materials: data, not code (see docs/DESIGN.md §5). Colours are palette ramps
+// Block materials: data, not code (see docs/design/built/blocks/TIERS.md). Colours are palette ramps
 // (docs/art/DECISIONS.md §6.2); the atlas paints each pattern from them.
 
 import { pal, type PalToken } from './palette';
@@ -157,8 +157,9 @@ export function mat(id: number): MaterialDef { return MATERIALS[id]; }
  *  asked for (a recipe slot, the Cartographer's chart). */
 export const ORES: readonly number[] = ['ore', 'copperore', 'tinore', 'quicksilverore', 'leadore'].map(k => MAT[k]);
 
-/** What the Gardener asks for (GARDENER.md): a root and a tuft of moss. */
-export const GARDEN_MATERIALS: readonly number[] = [MAT.root, MAT.cavemoss];
+/** What the Gardener asks for, all three on one card (GARDENER.md, owner's ruling of 2026-12-02): leaves, living wood and
+ *  grass, the living things of the surface. Each is a block a player breaks and carries. */
+export const GARDEN_MATERIALS: readonly number[] = [MAT.leaves, MAT.log, MAT.grass];
 
 /** Materials an item may place as a copy of a block it touched (Affirmation). Only ordinary blocks with
  *  finite health: never the unbreakable ones, the models (chests, alembic, kitchen), the door frames, the

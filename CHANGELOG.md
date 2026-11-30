@@ -6,6 +6,31 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.2-alpha · 2026-11-30
+
+### Added
+- A new building room on floors 3 and 4, the windbreak: brick walls and a chasm, every pair of doors needs a build (#451).
+- The staircase to the surface opens in every later run once the Shadow is overcome; it climbs from the roots to the surface (#450).
+- A sound skill (`.claude/skills/sotano-sound`): every feature and every sound is checked against the player's events, and a feature is asked whether it needs a music moment (#217).
+
+### Changed
+- The sounds have more weight: falling into water makes a bigger splash the higher you fall, leaving the water has its own sound, and hits, breaks, blasts, hurts, fire, drowning and breaches have a sharper onset, more body and a tail, vary a little each time and no longer pile up when they repeat fast (#217).
+- The shot sounds different for a good and a bad intention and a little different every time, and picking up a practice, a bomb or a key has its own fuller sound (#217).
+- The worm fight shows no pop-up text.
+- Every potion and meal can be drunk, even at full health: items that gain from drinking or eating now work (#309).
+- Rule of Three describes only its own effect: its text no longer mentions Spiral Growth (#312).
+- Solve et Coagula converts up to 24 connected cells at a time, in each direction, instead of 256; a bigger pool is converted by the next intentions (#370).
+- The Sanctuary's spoken guidance is on by default. Turning it off is remembered, as before.
+
+### Fixed
+- Starting a new run while the berserker state is on no longer plays its end sound or shows its toast (#97).
+- A thrown block that bursts with Symbolic Act is destroyed by its blast, no longer left as a loose block to throw again (#407).
+- The mastery stone of the Roots is no longer shown at mastery level 0, where it read as a stray `N`; it appears from level 1.
+- Any explosion in the deep desert worm's mouth counts toward killing it: a bomb, a missile or an explosive crate.
+
+### Changed
+- Digging deep now drops into the hell: a lava sea under the ground at the depth of the ninth floor, reached by a long fall that counts each floor it passes. Water and lava that fall with you keep falling.
+
 ## 0.3.1-alpha.f3 · 2026-11-29
 
 ### Fixed

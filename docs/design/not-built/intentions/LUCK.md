@@ -8,7 +8,7 @@ Part of [intentions (not built)](README.md).
 
 ## The design
 
-The design gives luck as the chance of special effects, with a base of zero ([DESIGN.md, section 4](README.md)).
+The design gives luck as the chance of special effects, with a base of zero ([first draft, section 4](README.md)).
 
 ## What the game does today
 

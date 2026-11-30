@@ -11,7 +11,7 @@ Each review records the critique, the ruling and the engineer's resolution.
 | Review | Subject | Outcome |
 |---|---|---|
 | [habitats.md](habitats.md) | Friendly creatures outside the rooms: flocks in the giant tree's stories and the outer biomes, habitat areas, streaming, the genocide route ([../architecture/ENTITIES.md](../architecture/ENTITIES.md) "Habitats") | Accepted with changes; built |
-| [sky.md](sky.md) | The sky realm as a formula world, the five guardian floors, Totality to the closed Sun, the Spiked Entity, the staircase and the unlock ([../architecture/SKY.md](../architecture/SKY.md)) | Accepted with changes; not built |
+| [sky.md](sky.md) | The sky realm as a formula world, the five guardian floors, Totality to the closed Sun, the staircase and the unlock ([../architecture/SKY.md](../architecture/SKY.md)) | Accepted with changes; not built |
 | [items-architecture.md](items-architecture.md) | Items, synergies and exceptions ([../architecture/ITEMS.md](../architecture/ITEMS.md)) | Accepted with changes (M1) |
 | [entities.md](entities.md) | Health, bombs, enemies, loot, stacked floors ([../architecture/ENTITIES.md](../architecture/ENTITIES.md)) | Accepted with changes (M1.5) |
 | [rng.md](rng.md) | Seeds and randomness across the whole game ([../architecture/RNG.md](../architecture/RNG.md)) | Accepted with changes |
@@ -25,6 +25,6 @@ Each review records the critique, the ruling and the engineer's resolution.
 | [levels-l3.md](levels-l3.md) | Levels L3: footprint rooms, the great pit, checks per carved room ([../architecture/LEVELS.md](../architecture/LEVELS.md) §7) | Accepted with changes; split L3c (built), L3a, L3b |
 | [levels-l2.md](levels-l2.md) | Levels L2: Tree-of-Life floors, paths, and rooms you build your way through ([../architecture/LEVELS.md](../architecture/LEVELS.md) §5) | Accepted with changes; built |
 | [levels.md](levels.md) | Levels L1: ten floors, the tutorial roots, ids, surface band, pools, rock by depth ([../architecture/LEVELS.md](../architecture/LEVELS.md)) | Accepted with changes; L1 built |
-| [polarity.md](polarity.md) | Intention polarity: positive mends, negative harms, the bar that converts or releases (2026-11-26, replacing warmth), allies that heal and relapse, the F toggle ([../design/BESTIARY.md](../design/built/intentions/POLARITY.md) §1.1) | Accepted with changes; built (added rules for owner ruling in §3) |
+| [polarity.md](polarity.md) | Intention polarity: positive mends, negative harms, the bar that converts or releases (2026-11-26, replacing warmth), allies that heal and relapse, the F toggle ([design: BESTIARY](../design/built/intentions/POLARITY.md) §1.1) | Accepted with changes; built (added rules for owner ruling in §3) |
 | [elements.md](elements.md) | Fire, water and lava: element layer, flow, reactions, rendering, actors and rooms with height ([../architecture/ELEMENTS.md](../architecture/ELEMENTS.md) §9) | Accepted with changes; built |
 | [input.md](input.md) | Input: keyboard and mouse, gamepad, touch from one action table ([../architecture/input/](../architecture/input/README.md)) | Accepted with changes; built |

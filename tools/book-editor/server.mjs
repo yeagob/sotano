@@ -7,7 +7,8 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSyn
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mergePr, prStatus, publishBook, publishStatus } from './publish.mjs';
+import { mergePr, prStatus, practicesAtHead, practicesPublishStatus, publishBook, publishPractices, publishStatus } from './publish.mjs';
+import { CATALOG_FILES, ITEMS_PATH, readPractices, savePractices } from './practices-data.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '..', '..');
@@ -68,9 +69,15 @@ function writeFiles(files) {
 
 const LANG_NAME = { en: 'English', es: 'Spanish (Spain)' };
 
-function translationPrompt(from, to, items) {
+function translationPrompt(from, to, items, context) {
   return [
-    `You translate the wall panels of "The Roots", a gentle video game about going down into the basement of one's own mind.`,
+    context === 'practice'
+      ? `You translate the texts of a practice in "The Roots", a gentle video game about going down into the basement of one's own mind. A practice is an item the player picks up: a real technique, book or tradition for growing. Its texts are its name, its meaning, its effect in the game (with exact numbers), its credit, a short teaching and how to live it, and short messages the game shows.`
+      : `You translate the wall panels of "The Roots", a gentle video game about going down into the basement of one's own mind.`,
+    ...(context === 'practice' ? [
+      `- Numbers are written the way ${LANG_NAME[to]} writes them${to === 'es' ? ' (a decimal comma: 1,5; a space before %: 20 %)' : ' (a decimal point: 1.5; no space before %: 20%)'}. Never change a number's value.`,
+      "- Names of the game's stats keep the game's own words; a credit keeps the author and the original title of a work.",
+    ] : []),
     `Translate every item from ${LANG_NAME[from]} into ${LANG_NAME[to]}.`,
     'Rules:',
     '- Write as a native writer of the target language would, for a child and an adult at once: short, warm, concrete. Never word for word.',
@@ -89,7 +96,7 @@ function translationPrompt(from, to, items) {
   ].join('\n');
 }
 
-async function translate(settings, { from, to, items }) {
+async function translate(settings, { from, to, items, context }) {
   const key = settings.geminiKey || process.env.GEMINI_API_KEY;
   if (!key) throw Object.assign(new Error('No Gemini API key. Set one in Settings.'), { status: 400 });
   if (!LANGS.includes(from) || !LANGS.includes(to) || from === to) throw Object.assign(new Error('bad languages'), { status: 400 });
@@ -100,7 +107,7 @@ async function translate(settings, { from, to, items }) {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: translationPrompt(from, to, items) }] }],
+      contents: [{ role: 'user', parts: [{ text: translationPrompt(from, to, items, context) }] }],
       generationConfig: {
         temperature: 0.3,
         responseMimeType: 'application/json',
@@ -148,13 +155,15 @@ function bookApi(store) {
     name: 'book-editor-api',
     // The editor reads the files through the API: a save must never reload the page it came from.
     handleHotUpdate(ctx) {
-      if (ctx.file.replace(/\\/g, '/').includes('/src/content/book/book.')) return [];
+      // the same for the practices' files (item files and the catalogs): the page keeps its own copy of their words
+      const f = ctx.file.replace(/\\/g, '/');
+      if (f.includes('/src/content/book/book.') || f.includes('/src/content/items/') || /\/src\/i18n\/locales\/(en|es)\.ts$/.test(f)) return [];
     },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url ?? '/', 'http://local');
         if (url.pathname === '/') { res.statusCode = 302; res.setHeader('location', EDITOR_PATH); res.end(); return; }
-        if (!url.pathname.startsWith('/__book/')) return next();
+        if (!url.pathname.startsWith('/__book/') && !url.pathname.startsWith('/__practices/')) return next();
         try {
           if (url.pathname === '/__book/files' && req.method === 'GET') return send(res, 200, readFiles());
           if (url.pathname === '/__book/files' && req.method === 'POST') return send(res, 200, writeFiles(await readBody(req)));
@@ -176,6 +185,23 @@ function bookApi(store) {
           if (url.pathname === '/__book/publish' && req.method === 'POST') {
             const out = await publishBook(REPO, await readBody(req));
             store.write({ ...store.read(), lastPr: { number: out.number, url: out.url, branch: out.branch } });
+            return send(res, 200, out);
+          }
+          // the practices (practices-data.mjs): read, save, publish
+          if (url.pathname === '/__practices/data' && req.method === 'GET') {
+            if (url.searchParams.get('at') === 'HEAD') return send(res, 200, await practicesAtHead(REPO, readPractices, { ITEMS_PATH, CATALOG_FILES }));
+            return send(res, 200, readPractices(REPO));
+          }
+          if (url.pathname === '/__practices/data' && req.method === 'POST') {
+            const body = await readBody(req);
+            return send(res, 200, { ...savePractices(REPO, body.changes), ...readPractices(REPO) });
+          }
+          if (url.pathname === '/__practices/publish' && req.method === 'GET') {
+            return send(res, 200, { ...(await practicesPublishStatus(REPO)), lastPr: store.read().lastPracticesPr ?? null });
+          }
+          if (url.pathname === '/__practices/publish' && req.method === 'POST') {
+            const out = await publishPractices(REPO, await readBody(req));
+            store.write({ ...store.read(), lastPracticesPr: { number: out.number, url: out.url, branch: out.branch } });
             return send(res, 200, out);
           }
           if (url.pathname === '/__book/pr' && req.method === 'GET') {

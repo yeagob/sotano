@@ -15,7 +15,7 @@ Damage x1.15 and mining x1.2.
 
 ## Design text
 
-Every tenth intention is a bomb (a small explosion) (STORY section 3).
+Every tenth intention is a bomb (a small explosion) (first draft, section 3).
 
 ## Visuals
 

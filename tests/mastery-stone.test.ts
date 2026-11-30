@@ -4,7 +4,7 @@ import { MAT } from '../src/content/materials';
 import { EYE_STAND } from '../src/entities/stance';
 import { arrivalYaw } from '../src/game/checkpoint';
 import { FOV_MAX, FOV_MIN } from '../src/game/settings';
-import { MASTERY_STONE, MASTERY_ZERO, masteryStoneBlocks, masteryStoneMount, masteryStoneWidth, romanNumeral } from '../src/render/mastery-layout';
+import { MASTERY_STONE, MASTERY_ZERO, masteryStoneBlocks, masteryStoneMount, masteryStoneShown, masteryStoneWidth, romanNumeral } from '../src/render/mastery-layout';
 import { panelMount } from '../src/render/panel-layout';
 import type { FloorResult, RoomInfo } from '../src/world/floor';
 import type { VoxelWorld } from '../src/world/world';
@@ -97,10 +97,19 @@ function inView(f: FloorResult, target: V, fov: number, aspect: number): boolean
 }
 
 describe('the mastery stone: its numeral', () => {
-  it('cuts the level in Roman numerals, N for level 0', () => {
+  it('cuts the level in Roman numerals (the N of level 0 is never cut into the Roots)', () => {
     const cases: [number, string][] = [[0, 'N'], [1, 'I'], [4, 'IV'], [9, 'IX'], [40, 'XL'], [90, 'XC'], [100, 'C']];
     for (const [level, glyph] of cases) expect(romanNumeral(level)).toBe(glyph);
     expect(MASTERY_ZERO).toBe('N');
+  });
+
+  it('is cut only from level 1: at level 0 the wall is bare, and the clamp keeps it so', () => {
+    expect(masteryStoneShown(0)).toBe(false);
+    expect(masteryStoneShown(-3)).toBe(false);
+    expect(masteryStoneShown(Number.NaN)).toBe(false);
+    expect(masteryStoneShown(1)).toBe(true);
+    expect(masteryStoneShown(100)).toBe(true);
+    expect(masteryStoneShown(150)).toBe(true);
   });
 
   it('gives the classical form for every level and clamps outside 0 to 100', () => {
@@ -120,6 +129,17 @@ describe('the mastery stone: its numeral', () => {
     expect(romanNumeral(12.7)).toBe('XII');
     expect(romanNumeral(Number.NaN)).toBe('N');
     expect(Math.max(...Array.from({ length: 101 }, (_, n) => romanNumeral(n).length))).toBe(8);
+  });
+});
+
+describe('the mastery stone: whether it is cut', () => {
+  it('is absent at mastery 0 (a first game shows no bare N) and present from mastery 1', () => {
+    expect(masteryStoneShown(0)).toBe(false);
+    expect(masteryStoneShown(-3)).toBe(false);
+    expect(masteryStoneShown(Number.NaN)).toBe(false);
+    expect(masteryStoneShown(1)).toBe(true);
+    expect(masteryStoneShown(38)).toBe(true);
+    expect(masteryStoneShown(100)).toBe(true);
   });
 });
 
@@ -143,8 +163,9 @@ describe('the mastery stone: where it is cut', () => {
     expect(masteryStoneWidth(88)).toBeGreaterThan(masteryStoneWidth(38));
   });
 
+  // level 0 has no stone (masteryStoneShown), so the sight lines are checked from level 1
   for (const easyRoots of [false, true]) {
-    for (const mastery of [0, 38, 88, 100]) {
+    for (const mastery of [1, 38, 88, 100]) {
       it(`is in sight of the spawn, through the open doors, in the ${easyRoots ? 'easy' : 'teaching'} layout at level ${mastery}`, () => {
         for (const seed of [1, 2, 3, 7, 11, 0xBEEF]) {
           const run = buildRun(seed, 1, undefined, { mastery, easyRoots });
@@ -162,7 +183,7 @@ describe('the mastery stone: where it is cut', () => {
   }
 
   for (const easyRoots of [false, true]) {
-    for (const mastery of [0, 38, 88, 100]) {
+    for (const mastery of [1, 38, 88, 100]) {
       it(`is in front of the player at the first frame, in the ${easyRoots ? 'easy' : 'teaching'} layout at level ${mastery}`, () => {
         for (const seed of [1, 2, 3, 7, 11, 0xBEEF]) {
           const run = buildRun(seed, 1, undefined, { mastery, easyRoots });

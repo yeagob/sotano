@@ -1,4 +1,4 @@
-// Boss movesets (docs/design/BESTIARY.md §6.6). A boss is never idle: between attacks it walks its
+// Boss movesets (docs/design/built/bosses/FIGHT-FLOW.md#5-moves). A boss is never idle: between attacks it walks its
 // gait (stalks you, keeps its distance, hovers over you), and every few seconds it picks the next
 // move of its phase. Each move has three beats, like Isaac's bosses: a windup (it stops, its tells
 // brighten, a growl, and the attack's shape is drawn on the floor), the act, and a recovery (the

@@ -8,7 +8,7 @@ Part of [blocks (not built)](README.md).
 
 ## The design
 
-Some blocks would have an active effect when they are placed or dropped ([DESIGN.md, section 6](README.md)):
+Some blocks would have an active effect when they are placed or dropped ([first draft, section 6](README.md)):
 
 - **TNT**: placed, it explodes after a delay.
 - **Light block**: lights up dark areas.

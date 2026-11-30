@@ -4,7 +4,7 @@ import { barrage, combo, fan, inhale, moveset, nova, rocks, shockwave } from '..
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, TX } from '../../enemies/types';
 
-// A giant open cup of stone, a maw at floor level (BESTIARY §6.3). It never walks: the room comes to
+// A giant open cup of stone, a maw at floor level (docs/design/built/bosses/INSATIABLE.md). It never walks: the room comes to
 // it. 1 Inhales: it pulls the whole room toward its biting mouth, and spits between breaths. 2 Spits:
 // it throws back everything it swallowed, rain and spirals. 3 Hollow: it can't pull any more; it
 // cracks, rings, and the ceiling falls with it.

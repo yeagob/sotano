@@ -125,7 +125,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `kick` | `speed`, `lift`, `tags`, or cancel | kicking a cube |
 | `throw` | `speed`, `lift`, `tags`, or cancel | Q, or right click with nowhere to place |
 | `drop` | — (react) | a block leaves your hand (`how`: place or throw) |
-| `debrisImpact` | `keepTags` | a tagged cube hits something hard |
+| `debrisImpact` | `keepTags`, or `destroy` (the cube is removed for good, not left as a loose block) | a tagged cube hits something hard |
 | `jump` | `velocity`, or cancel (`air`: the step of an air jump, 1 then 2; absent on the ground) | jumping |
 | `land` | — (react) | touching ground after a fall (`fallSpeed` in blocks/s; the feet's position `x, y, z`) |
 | `doorOpen` | `needsKey`, or cancel | approaching a door |
@@ -175,7 +175,7 @@ The owner's list, mapped: the carry limit is `carry` plus `touchCube`; health is
 
 **Formations** (`formation`, set from the `triad` and `spiral` stats) make a shot fly as three strands. Each strand is an ordinary intention with a share of the damage and mining (70% for the triangle, 100% and 40% and 40% for a helix; the shares multiply when both apply). A strand carries an `orbit` that keeps it on its circle around the flight line (`Intents.update`), and it lives 3 seconds where a plain intention lives 6, so three strands per direction stay under the cap of 200 intentions. At the cap the oldest intention is dropped; a stress shot (two Bilaterals, a triangle and Triangulation, 10.8 shots a second) is checked in `tests/multishot.test.ts`.
 
-**Tags on cubes** carry intent across time: a hook on `throw` or `kick` adds a tag, and a hook on `debrisImpact` reacts to it later. The core clears a cube's tags after its impact unless a hook sets `keepTags` (so a volatile cube explodes once, not on every bounce). Items export their tag names as constants.
+**Tags on cubes** carry intent across time: a hook on `throw` or `kick` adds a tag, and a hook on `debrisImpact` reacts to it later. The core clears a cube's tags after its impact unless a hook sets `keepTags` (so a volatile cube explodes once, not on every bounce). A hook that spends a cube sets `destroy`: the cube is removed, so a Symbolic Act block that bursts is gone, not a loose block to throw again (#407). Items export their tag names as constants.
 
 ## 4. Priorities, failures and chain reactions
 

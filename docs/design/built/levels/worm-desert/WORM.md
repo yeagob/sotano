@@ -11,7 +11,7 @@ It is not a projection: it is no pattern of the mind and has no colour tier. It 
 ## How the player meets it
 
 0. **It comes to you.** Unlike the other secret zones, which sit in one place, the worm can rise anywhere in the desert (owner). Once the player has spent **30 seconds** in the desert (counted while they are in it, and reset to zero when they leave it), the worm's ambush begins at a spot near them; the **first** appearance of a run waits **35 seconds** instead (five more). The spot comes from the worm's seeded stream (the same seed and the same walk give the same first spot), and it always lies inside the basin. Before anything is seen, a **very loud tremor** plays with a long shake of the screen: the player hears it coming.
-1. **The sand cracks.** As the tremor rolls, the sand begins to crack: twelve blocks of the top break **one after another**, two blocks apart, in a straight line. The line runs **toward the point where the worm will leap out**, and that point lies 24 blocks from the player, so the line points across the sand at the player. A rumble and a toast ("The sand is cracking in a line…") come with the first crack. The player has 4.5 seconds to read the line and choose where to stand.
+1. **The sand cracks.** As the tremor rolls, the sand begins to crack: twelve blocks of the top break **one after another**, two blocks apart, in a straight line. The line runs **toward the point where the worm will leap out**, and that point lies 24 blocks from the player, so the line points across the sand at the player. A rumble comes with the first crack; the fight shows no toast. The player has 4.5 seconds to read the line and choose where to stand.
 2. **The leap.** The head bursts out of the sand at the end of the line and leaps **toward the player** along the line, arching up to 18 blocks over its path, and comes down 44 blocks ahead. The body follows the head out of the same hole. A body in the head's way is struck once (one heart) and thrown aside. A body **behind** the leap point, on the cracked line, is safe: that is where the rider waits.
 3. **It swims, and bites (pattern B).** After the leap the worm swims through the sand with its back three blocks over it, wandering inside the basin, in **bite mode** for a **bite window** of **25 to 45 seconds**, drawn for each surfacing from the worm's seeded stream (the same seed, the same windows; each surfacing its own). This is the player's time to climb its back and reach its head. When the window closes, it sinks, rider or not (a tame worm never sinks this way).
 4. **It sinks and tunnels (pattern A, the burrow ambush).** It dives into the sand, breaking a track as it goes (the sand falls into the holes and settles lower), then stops breaking blocks and is gone: not drawn, not in the world. After the player's next 30 seconds in the desert it rises again near them, with the same tremor and crack telegraph, and leaps at them.
@@ -43,29 +43,30 @@ All three are read without text: the tremor, the cracks, the jaws, the ring. No 
 
 ## Calming it
 
-- **Only positive intentions count.** A positive intention that hits the head, fired by a rider standing on the head, calms the worm: a gold spark, a soft chime and a toast that counts (`The worm grows calm: 5 of 12`). Twelve make it tame.
+- **Only positive intentions count.** A positive intention that hits the head, fired by a rider standing on the head, calms the worm: a gold spark and a soft chime. The fight shows no toast, so no count is written. Twelve make it tame.
 - **Kept.** The calm it has taken is kept for the run, even if the rider falls off.
-- **Everything else does nothing.** A negative intention anywhere on the worm does nothing at all, and a toast says so ("Intentions do not harm the worm…"). A positive intention on any other segment, or from anywhere but the head, is spent on the body and does nothing. The worm has no health bar: intentions never kill it.
+- **Everything else does nothing.** A negative intention anywhere on the worm does nothing at all, and the fight shows no toast for it, only the denied sound. A positive intention on any other segment, or from anywhere but the head, is spent on the body and does nothing. The worm has no health bar: intentions never kill it.
 
 ## Killing it
 
 The owner's corrections (2026-11-28): the worm can be killed, but only by explosions in its mouth, and it takes **at least three**. One bomb or one missile does not kill it. The mouth is the front of the head, a block and a half behind and in front of its front face, inside its rim.
 
-- **What counts.** Each explosion that enters the mouth counts once, bombs and missiles together, and the count is kept for the whole run (across its dives). The **third** kills it. Explosions that miss the mouth do not count.
-- **A bomb it swallows.** A lit bomb (placed, thrown or kicked) that reaches its mouth while it is out of the sand is swallowed and counted.
-- **A missile as it dives.** A missile (Dr. Launcher) counts only if it enters the mouth in the first 2.5 seconds of its dive. At any other moment a missile that meets the worm bursts on its body and is not counted.
+- **What counts.** Any explosion whose centre is in the mouth counts once, whatever it is: a bomb, a missile (Dr. Launcher) or an explosive crate (owner, 2026-11-29: "da igual"). The count is kept for the whole run (across its dives). The **third** kills it. Explosions that miss the mouth do not count.
+- **A lit bomb it swallows.** A lit bomb (placed, thrown or kicked) that reaches its mouth is swallowed and counted before it goes off. A blast that goes off in the mouth (the bomb's own fuse, a chain, a missile, a crate) is counted by its blast.
+- **Out of the sand.** The worm counts explosions only while it is out of the sand (leaping, cruising, diving, rearing, striking, recovering). A blast in the mouth while it is hidden or telegraphing goes into the sand and counts for nothing.
+- **A missile in the air.** A missile that enters the mouth counts there, and it is spent: it does not blow up again on the worm.
 - **Nothing else.** An explosive anywhere else on the body does nothing to it; negative intentions still do nothing to the body.
-- **Before the third.** A muffled blast, smoke from the mouth, a shake and a toast that counts (`The worm swallowed the blast and shudders: 1 of 3.`).
-- **Its death.** A muffled blast inside it, smoke and fire bursting from the mouth, a shake and a toast ("The worm swallowed the blast…"). A rider is dropped, and there is no dismount.
+- **Before the third.** A muffled blast, smoke from the mouth and a shake. The fight shows no toast, so the count is not written.
+- **Its death.** A muffled blast inside it, smoke and fire bursting from the mouth and a shake. The fight shows no toast. A rider is dropped, and there is no dismount.
 - **Its corpse.** The huge body does not vanish: it lies in the sand where it died for the rest of the run, each segment settled at its swimming height with no wave (its back two blocks over the sand). It does not move, strike or rise again. It is still solid: it can be stood on, and intentions and blasts are spent on it with no effect.
 - **What the kill gives.** The practice **Cut Ties with Toxic Relationships** (`occamsrazor`), the knife of the worm's tooth, rises on a pedestal on the sand three blocks in front of the dead head's mouth, with a light and a chime; it is taken by touch, as every pedestal practice is. And the achievement **Bane of the Deep** (*Azote de lo profundo*, `desert.worm.slain`; provisional name). The kill does not give Prescience: that is the dismount's (owner, 2026-11-28). The knife is laid once per run, and not at all for a player who already holds it; the achievement comes either way. The practice keeps its effect; it left the boss pools and is now the worm's alone (owner, 2026-11-28; its pool is `secret`, so seeds moved); its icon changed: a knife made from one of the worm's teeth. The water of life of the issue comment is not built: it waits for the owner's definition.
 - **One way per run.** A worm that gave its dismount no longer counts explosions in its mouth, so it cannot also be slain; a slain worm gives no dismount. Each way has its own achievement.
 
 ## Steering it
 
-When it is tame, a toast says how to steer it. Seated on its head, the rider no longer walks: **move steers** the worm in the direction pressed, relative to the view. A tame worm answers quickly (owner): it turns at 1.5 radians a second, so it reverses its course at full speed in about two seconds and goes anywhere in the desert at full speed (8 blocks a second). A wild worm keeps its slow, heavy turn (0.12 radians a second, 6 blocks a second).
+When it is tame, the fight shows no toast about how to steer it. Seated on its head, the rider no longer walks: **move steers** the worm in the direction pressed, relative to the view. A tame worm answers quickly (owner): it turns at 1.5 radians a second, so it reverses its course at full speed in about two seconds and goes anywhere in the desert at full speed (8 blocks a second). A wild worm keeps its slow, heavy turn (0.12 radians a second, 6 blocks a second).
 
-**Only inside the desert: its edge is an invisible wall** (owner). The limit is the desert's edge, 150 blocks from the basin's centre: the head is never steered farther than 142 blocks (the edge less the worm's half width), so the whole body stays on the deep sand. Steered outward, a tame worm runs up to the wall at full speed and slides along it; in the last 6 blocks (30 when wild) a heading loses its outward part and leans inward. A toast says that the worm will not leave the deep sand.
+**Only inside the desert: its edge is an invisible wall** (owner). The limit is the desert's edge, 150 blocks from the basin's centre: the head is never steered farther than 142 blocks (the edge less the worm's half width), so the whole body stays on the deep sand. Steered outward, a tame worm runs up to the wall at full speed and slides along it; in the last 6 blocks (30 when wild) a heading loses its outward part and leans inward. The fight shows no toast for it, not even when the worm will not leave the deep sand.
 
 ## The dismount
 
@@ -101,7 +102,7 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 | Bite window | 25 to 45 s a surfacing, seeded; then it sinks |
 | Bite | one heart on each snap, one snap every 1.5 s slowing to 1.0 s by the window's end; push 9 across, 5 up |
 | Cobra crush | after 12 s up, once a surfacing, within 36 blocks; rear 1 s, aim 0.9 s (the marker tracks), strike 1.4 s (locked); 12 blocks across; three hearts, never lethal |
-| Death | the third explosion in the mouth, counted across the run: bombs while it is out of the sand, missiles only in the first 2.5 s of the dive |
+| Death | the third explosion in the mouth, of any kind (bomb, missile, explosive crate), counted across the run while it is out of the sand |
 | Corpse | stays for the run; its back 2 blocks over the sand |
 | The knife's pedestal | 3 blocks in front of the dead head's face, on the sand |
 

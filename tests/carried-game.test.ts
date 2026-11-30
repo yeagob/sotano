@@ -179,15 +179,13 @@ describe('the game chooses and uses the active carried item', () => {
 describe('drinking a healing potion or meal at full health', () => {
   const healing = POTION_IDS.filter(id => POTIONS[id].heal);
 
-  it.each(healing)('%s is not drunk at full health: it stays in the hand and a toast says why', (id) => {
+  it.each(healing)('%s is drunk at full health too: its effects still apply, so items that gain from drinking work (#309)', (id) => {
     const g = rig([{ potion: id }], 0);
     g.player.hp = g.maxHp;
     g.drink();
-    expect(g.heal).not.toHaveBeenCalled();
-    expect(g.potions.drink).not.toHaveBeenCalled();
-    expect(g.player.hand).toEqual([{ potion: id }]);
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.fullHealth', expect.objectContaining({ name: expect.any(String) }));
-    expect(g.hud.toast).not.toHaveBeenCalledWith('potion.drunk', expect.anything());
+    expect(g.potions.drink).toHaveBeenCalled();
+    expect(g.player.hand).toEqual([]);
+    expect(g.hud.toast).toHaveBeenCalledWith('potion.drunk', expect.anything());
   });
 
   it.each(healing)('%s is drunk below full health and heals', (id) => {

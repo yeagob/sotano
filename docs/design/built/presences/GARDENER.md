@@ -2,26 +2,36 @@
 
 # The Gardener
 
-Built. A dweller of care: it waits in one quiet room of one seeded floor per run, from floor 1 down, and asks for a living root and a tuft of cave moss, its agreement. It gives nothing back and stays where it is. Code: `src/content/presences/gardener.ts` (its identity and body), `src/content/presences/index.ts` (the floor, the placement, its lines and its offer question), `src/game/game.ts` (the offer). The placement is **proposed, pending owner ruling**; the root and the moss are the owner's ruling D13 of 2026-11-19, built as the presences README D13f says (see [the not-built part](../../not-built/presences/GARDENER.md)).
+Built. A dweller of care: it waits once per run in one quiet spot of a forest of the far zones, the Outer Void's forest, beyond the flocks' edge. It asks for three living things on one card (leaves, living wood and grass). The card takes whatever of the three the player holds at that moment; the rest is asked on a later visit. When all three have been given it says its last lines and stays where it is. It gives nothing back. Code: `src/content/presences/gardener.ts` (its identity and body), `src/content/presences/gardener-spot.ts` (the seeded spot), `src/world/garden-ground.ts` (`gardenGroundOf`, the forest as the spot asks it), `src/content/presences/index.ts` (its materials, its partial offer and its question), `src/game/game.ts` (`spawnGardener`, the offer and the exchange).
 
 - **Pattern:** care, patience, cultivation.
 - **Health:** one point, which nothing removes (as every presence).
-- **Kind:** a dweller. It keeps its place after its part is taken for its idle window, a seeded 30 to 60 seconds, then leaves (pending owner ruling: the built version kept its place for the floor; see [REQUESTS.md](../../not-built/presences/REQUESTS.md)).
-- **Request (proposed, pending owner ruling):** the consent card also asks the player to breathe slowly for a moment, seated if they like, with the alternative of saying nothing. Shared mechanism: `src/content/presences/requests.ts`; Give or Keep decides, as before.
+- **Kind:** a dweller. It keeps its place after the exchange, as the Elder and the Cartographer do.
+- **No question afterwards.** There is no idle window, no "Have you done it?" question and no hidden counter. The owner removed them for the Gardener on 2026-12-02 (see [REQUESTS](REQUESTS.md)). Its breathing request line is removed too.
 
 ## Where it is
 
-- **One floor per run, from floor 1.** `gardenerFloorOf` draws one floor from floor 1 to the last floor, from the run's root (`fork('presence', 'gardener')`). Never the tutorial floor, which holds no presence (owner ruling, 2026-10-29).
-- **The room.** A quiet normal room of that floor with no projections, not the start room, and not a room that holds another presence. Its room is cleared, so it never seals a door.
+- **Once per run, in a forest of the far zones.** `spawnGardener` (`game.ts`) places it when a run starts, after the dungeon's world exists, and never in a sandbox. No room holds it (its room is -1), and no floor's plan lists it. It is never on a dungeon floor, and it is not on the plain round the tree.
+- **The forest.** The label is the one the creatures' flocks already use: `zoneAt` (`world/habitats.ts`) returns `forest` for a column of the Outer Void's mountains whose height is at most 20 blocks above the grass, at or beyond `BIOME_LIFE_FROM` (1250 blocks) from the tree's axis. The far zones are desert, ice, mountains and port (`world/outer-zones.ts`). The Gardener uses the forest only, and not the worm's basin or the temple and village (`kept`).
+- **The spot.** `gardenerSpotOf` (`gardener-spot.ts`) draws up to 400 columns from the run's root (`fork('presence', 'gardener', 'surface')`): an angle, and a distance from the tree's axis between 1250 and 1850 blocks. A column qualifies when it is in that forest, its top is grass, the air is above it and no trunk or leaf stands within two cells. The first qualifying column is the spot. The same seed always gives the same spot. Forest creatures are neutral flocks; no projection spawns in the far zones.
+- **No spot, no Gardener.** A seed whose 400 tries find no clear forest column has no Gardener in that run. In the probe of seeds 1 to 40, every seed had a spot.
 
 ## What the player meets
 
-- **What it asks for.** A living root and a tuft of cave moss, two blocks found in the rock of every floor, more near the surface (see [floors](../levels/floors/README.md#rock-by-depth)). One card names one of them, in either order (presences README D13f).
-- **The offer.** Within about two blocks, with a root or a moss carried that it does not hold yet, its card asks: *Give {item} to The Gardener? It will be planted where you were.* The hand is searched from the top down, and the first one is offered. Give takes that block only; Keep takes nothing, and the Gardener asks again only after the player steps away and returns.
-- **Half of it.** After the first of the two, it says *The roots have it. Now bring me {item}.*, naming the other, and asks again after the player steps away and returns.
-- **Both.** Once it holds the root and the moss, the Gardener's two lines show on the card: *Walk slowly. The roots remember where you have been.* and *Nothing here has to be finished today.* It stays where it is, and it answers positive intentions as the other dwellers do.
-- **Nothing it wants.** Within about two blocks, with neither a root nor a moss, it gives its hint (*Roots and moss grow in the rock, more of them near the surface. Bring me a root and a tuft of moss, and I will plant something where you were.*) and then answers each approach with the name of what the player holds, once every four seconds, as the other presences do.
+- **What it asks for.** Three living things, each a block the player breaks and carries: **Leaves** (`leaves`), **Living wood** (`log`) and **Grass** (`grass`). Three distinct kinds, as the card requires.
+- **One card, what the hand holds.** The card opens when the hand holds at least one of the three the Gardener still asks for. It names exactly those (one, two or all three) in one Give or Keep card (*Give {item} to The Gardener?*), as the Mender's two-part card does. The hand is read from the top down, one object of each kind, so a second leaf does not count twice.
+- **Give.** Give takes the named objects from the hand, and nothing else. What was taken is kept by the Gardener for this run. If the Gardener still asks for some, it says *Good. Still to bring me: {item}.* and keeps its place; the card is asked again only after the player steps away and comes back. Nothing is lost on a partial give: the objects not named stay in the hand.
+- **All three.** When the last of the three is given, the Gardener's two lines show on the card: *Walk slowly. The roots remember where you have been.* and *Nothing here has to be finished today.* It stays where it is and answers positive intentions as the other dwellers do.
+- **Keep.** Keep takes nothing. The card is asked again only after the player steps away and comes back.
+- **Nothing it wants in hand.** Without any of the three still asked for, no card is shown. The Gardener gives its hint the first time (*Bring me leaves, living wood and grass, whatever you hold of them. When I have all three, I will plant something where you were.*), then answers each approach with the name of what the player holds, once every four seconds.
+- **Carrying.** The hand holds two blocks by default (the `carry` stat). Three at once needs a practice that raises it, such as the Furoshiki; with two, the Gardener takes two in one visit and one on a later one.
+
+## Checked
+
+- `tests/presence-materials.test.ts`: the three materials; the card names what the hand holds (one, two, three); one kind counts once; what was given is never asked again; both languages name the items.
+- `tests/presences-messengers.test.ts`: the spot is seeded and lies in the forest beyond the flocks' edge; no spot when the ground has none; in the seeded far zones the spot is a forest column with grass and air above it; no floor's plan holds the Gardener; the trust and idle modules are gone.
+- `tests/presences-requests.test.ts`: the Gardener has no request line; the offer names what the hand holds.
 
 ## Not built yet
 
-The teaching on floor 0 (ruled out), the memory of how far the player went, and a gift for the agreement (open question) are in [not-built](../../not-built/presences/GARDENER.md). The Gardener uses its own body (defined in the code, with its bone tones and living hands); it has no new art.
+The Gardener's gift for the agreement (an open question: nothing is given), the teaching on floor 0 (ruled out), and the memory of how far the player went are in [not-built](../../not-built/presences/GARDENER.md). The Gardener uses its own body (defined in the code, with its bone tones and living hands); it has no new art.

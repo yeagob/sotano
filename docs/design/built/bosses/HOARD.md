@@ -54,6 +54,6 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's pile of loose cubes and
 
 ## Open questions
 
-- **Pickups.** The design has it suck pickups back from the floor. The build's inhale pulls what is near; it does not say which pickups. Confirm in play and decide the rule.
-- **Core.** The design hides the core in the pile. The build's core is two glowing blocks on the front.
-- **Stolen items.** The design's "plus one" on release is not built.
+- **Pickups (to confirm in play).** The design has it suck pickups back from the floor (not built). The build's inhale pulls what is near; it does not say which pickups.
+- **Core (not built).** The design hides the core in the pile. The build's core is two glowing blocks on the front.
+- **Stolen items (not built).** The design's "plus one" on release is not built.

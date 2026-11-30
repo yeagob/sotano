@@ -96,12 +96,13 @@ Sixty-two templates were added (`src/content/room-layouts.ts`), fifty-three of t
 | From 2 (fire) | rotunda, canals, watchtowers, pillared-hall, braziers, fire-lanes, trials, arches, twin-courts (two cells) to 9; hypostyle (two cells) to 6 |
 | From 3 (water and lava) | forge, locks, quench and the lava-ring challenge to 9; causeway and flooded-cloister to 6; cistern-hall and lake-hall (two cells) to 5 |
 | From 4 | lava-lake, boilers |
+| 3 and 4 only | windbreak (added for issue #451) |
 | From 5 | ember-hall (two cells) |
 | The deep circles, 6 to 9 | ash-field, crypt, catacombs (two cells); ice-floes on 8 and 9 |
 
 And for the other kinds: two starts (landing, court), three treasure rooms (enclosure, lantern-hall, crate-cache), two vaults (strongbox, vigil) and two bosses' halls of two cells (throne-hall on floors 2 to 4, ember-throne on 6 to 9; floor 5 keeps the great pit).
 
-Fifteen of the new fighting rooms need building (pier, ramparts, broken-bridge, dikes, trapdoors, fire-lanes, trials, barricades, brick-halls, locks, quench, lava-lake, twin-courts, ember-hall, catacombs) and weigh three; the open arenas weigh one, and the simplest of them stay on the first five or six floors, so at least half of every floor's fighting rooms still need building. Some carry a chain for the player to find: in the locks, breaking a plug lets the flooded side hall in; in quench, breaking the obsidian lets the pool run into the lava and make the bridge; in the ramparts, the stair onto the wall is a way you cannot walk back.
+Fifteen of the new fighting rooms need building (pier, ramparts, broken-bridge, dikes, trapdoors, fire-lanes, trials, barricades, brick-halls, locks, quench, lava-lake, twin-courts, ember-hall, catacombs) and weigh three; the open arenas weigh one, and the simplest of them stay on the first five or six floors, so at least half of every floor's fighting rooms still need building. The Wanderer's circuit room takes the place of a drawn room on its floors and is not counted; on floor 3 that left 241 of 486 carved fighting rooms (49.6 %) needing building over the test's 24 seeds, so one more building room, windbreak (floors 3 and 4, normal or path, weight 3), was added (issue #451): 250 of 486 (51.4 %) on floor 3 and 257 of 488 (52.7 %) on floor 4. Some carry a chain for the player to find: in the locks, breaking a plug lets the flooded side hall in; in quench, breaking the obsidian lets the pool run into the lava and make the bridge; in the ramparts, the stair onto the wall is a way you cannot walk back.
 
 ## How many layouts
 
@@ -110,7 +111,7 @@ The issue left the count to the owner. The target set here is **double the fight
 | Band | Before | Target | Now |
 |---|---|---|---|
 | F1, floors 1–2 | 38 | 76 | 76 |
-| F2, floors 3–4 | 48 | 96 | 96 |
+| F2, floors 3–4 | 48 | 96 | 97 |
 | F3, floors 5–6 | 33 | 66 | 85 |
 | F4, floors 7–9 | 19 | 38 | 47 |
 

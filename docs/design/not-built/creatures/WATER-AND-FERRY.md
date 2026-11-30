@@ -19,4 +19,4 @@ Bubbler and Ferryback drift in water, and the player cannot ride or refill anyth
 
 - **Breath.** Does the game need a breath resource? Decide that first; the bubbles depend on it.
 - **Carrying.** Can the player stand on a Ferryback without it hiding (a creature that is hurt by a stand would be a mistake)? The stand must be a gentle act.
-- **Overlap.** The Boatman presence is also a ferry (see [the Boatman](../presences/BOATMAN.md)). Decide whether the creature or the presence carries.
+- **Overlap.** The Boatman presence was also a ferry; the owner removed it on 2026-12-02, so this overlap is gone. Decide whether the creature alone carries.

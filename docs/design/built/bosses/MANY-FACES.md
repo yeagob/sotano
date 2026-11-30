@@ -41,7 +41,7 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's ten masks becoming step
 
 ## Open questions
 
-- **Masks.** The design has ten masks around a ring; the model has six. Which number?
-- **Charms.** The design has each mask copy one projection of the floor. The build summons one of three basic patterns. Is that the intent?
-- **Swaps.** The design has the masks change places and only the one facing away be real. The build moves the boss and no mask is real or false.
+- **Masks (not built).** The design has ten masks around a ring; the build has six. The build's number is the one in the model.
+- **Charms (not built).** The design has each mask copy one projection of the floor. The build summons one of three basic patterns.
+- **Swaps (not built).** The design has the masks change places, with only the one facing away real. The build moves the boss and no mask is real or false.
 - The full design is in [not-built/bosses/MANY-FACES.md](../../not-built/bosses/MANY-FACES.md).

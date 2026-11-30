@@ -96,12 +96,12 @@ describe('Game.convertFluid', () => {
     expect(elemKind(cells.get(key(0, 0, 0))!)).toBe(EL_WATER);
   });
 
-  it('stops at the cap: a 20 by 20 pool gives 256 cells, nearest the touched one first', () => {
+  it('stops at the cap: a 20 by 20 pool gives 24 cells, nearest the touched one first', () => {
     const { g, cells, fill } = rig();
     fill(EL_LAVA, 0, 19, 0, 0, 19);    // 400 cells
-    expect(g.convertFluid(10, 0, 10, 'lava', 'water', 256, 'solvecoagula')).toBe(256);
+    expect(g.convertFluid(10, 0, 10, 'lava', 'water', 24, 'solvecoagula')).toBe(24);
     const water = [...cells.values()].filter(v => elemKind(v) === EL_WATER).length;
-    expect(water).toBe(256);
+    expect(water).toBe(24);
     expect(elemKind(cells.get(key(10, 0, 10))!)).toBe(EL_WATER);
     expect(elemKind(cells.get(key(0, 0, 0))!)).toBe(EL_LAVA);   // the far corner is the last to go
   });
@@ -178,14 +178,14 @@ describe('the hook', () => {
     return api;
   };
 
-  it('a positive intention in lava converts lava to water, up to 256', () => {
+  it('a positive intention in lava converts lava to water, up to 24', () => {
     const api = run('lava', 'positive', 9);
-    expect(api.convertFluid).toHaveBeenCalledWith(1, 0, 1, 'lava', 'water', 256, 'solvecoagula');
+    expect(api.convertFluid).toHaveBeenCalledWith(1, 0, 1, 'lava', 'water', 24, 'solvecoagula');
     expect(api.toast).not.toHaveBeenCalled();
   });
 
   it('a negative intention in water converts water to lava, and says so when refused', () => {
-    expect(run('water', 'negative', 9).convertFluid).toHaveBeenCalledWith(1, 0, 1, 'water', 'lava', 256, 'solvecoagula');
+    expect(run('water', 'negative', 9).convertFluid).toHaveBeenCalledWith(1, 0, 1, 'water', 'lava', 24, 'solvecoagula');
     const refused = run('water', 'negative', -1);
     expect(refused.toast).toHaveBeenCalledWith('refused');
   });

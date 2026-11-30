@@ -43,6 +43,7 @@ The status line says where you are: the floor and its name, or the sky and the s
 | Floors | **1 · The giant panda … 5 · The horse**, **6 · Totality** | `Game.debugSkyFloor(k)`: from underground the gate fades you up to the sky first; in the sky you are placed at once. Floors 1 to 5 stand you at the foot of the floor's route, Totality at its first checkpoint. Nothing is won and no way up is opened |
 | Sky | **Refill spirit** | `Game.refillSpirit()`: spirit back to 100 |
 | Practices | **Give all** | Every practice, the sky's Triple Jump included, through `Game.grant`: no banners |
+| Practices | **Find a practice** (search box above the list) | Filters the list as you type: matches the name in the player's language or the id, ignoring case; nothing else changes |
 | Practices | one button per practice | `Game.give(id)`: the practice with its banner, light and sound, as from a pedestal |
 | Guide | **Underground**, **The sky** | The guide of section 4, folded by floor, in the player's language |
 
@@ -82,7 +83,7 @@ The sky floors follow their specified layouts (provisional) and are not verified
 | 3 · The elephant (the channels) | A stepped mountain of five rings up to the Basin, a pool at its top. Channels run down to the waterhole on the ground ring and fill when the elephant calls the water. | Land 36 positive hits. Only hits on the small body seen over the rim, or on the head while the trunk is raised, count. An ally in the waterhole adds a hit every 6 s. | The way up opens over the tusk line when the elephant is won. |
 | 4 · The lion (the plain) | A plain of ledges at several heights with wide gaps and no walls: your own blocks are the cover. The lion paces in the air over the Sunning Ledge. | Land 42 positive hits: no guard, but it paces and pounces. Keep looking at it: the Stare-down drains spirit after 5 s of looking away. | The way up opens over the thorn tree when the lion is won. |
 | 5 · The horse (the meadow) | A wide meadow of raised paddocks and platforms that fade and return, with gusts of wind. The horse walks and leaps; it does not float. | Land 48 positive hits. Stand still on its Paddock or within 8 blocks of it for 1.5 s: it comes up Gentled for 3 s and each hit counts twice. Won, it leaves the Triple Jump on its paddock. | The way up is at the top of the mast, into Totality. |
-| Totality | Platforms spiralling up from the crown to the Sun, about 60 hops; every sixth is a checkpoint, where the updraft brings you back after a fall. | | Needs the Triple Jump (the horse's gift, or give it from Practices). The last jump from the last checkpoint enters the Sun; Unity is not built, so nothing follows yet. |
+| Totality | Platforms spiralling up from the crown to the Sun, about 60 hops; every sixth is a checkpoint, where the updraft brings you back after a fall. | | Needs the Triple Jump (the horse's gift, or give it from Practices). The last jump from the last checkpoint enters the Sun (refused without the five guardians). With the five, standing on the last checkpoint starts Unity, the ending of illumination. |
 
 **Spirit and the sky's rules.**
 
@@ -96,7 +97,7 @@ The hit counts, guards and allies' timers are the code's (`HITS` and the `hits`,
 
 Not bugs to fix from the bench: these are reported as not built yet.
 
-- **The Sun's entrance** is built as the approved flat field: the last jump enters the Sun and records it, and Unity (issue #95) does nothing yet.
+- **The Sun's entrance** is built as the approved flat field: with the five guardians the last jump enters the Sun and records it (refused without them), and Unity, the ending of illumination, is built: standing on the last checkpoint with the five starts it.
 - **Elephant:** positive shots that go into the dust circle; grey water or stone in flight; the tower sweep; no sound.
 - **Lion:** the ledges settling when it is won; the rally's minions; a wall that stops the roar's ring; the tower glide.
 - **Horse:** the leap to a tower; its sounds.

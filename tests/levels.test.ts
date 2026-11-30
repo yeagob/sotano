@@ -1,4 +1,4 @@
-// Rooms that use height and elements (docs/design/LEVELS.md): every room stays inside its band,
+// Rooms that use height and elements (docs/design/built/levels/rooms/HEIGHT-AND-CEILINGS.md): every room stays inside its band,
 // no element ever sits inside a block, and the template features carve what they promise.
 
 import { describe, expect, it } from 'vitest';
@@ -8,7 +8,8 @@ import { level } from '../src/content/levels';
 import { AIR, MAT } from '../src/content/materials';
 import { cellAt, MAX_PIT, MAX_ROOM_H, ROOM_D, ROOM_TEMPLATES, ROOM_W, validateTemplate, type RoomTemplate } from '../src/content/rooms';
 import { RunRandom } from '../src/core/rng';
-import { carveFloor, ceilingRise, createDungeonWorld, FIRST_FLOOR, floorY, LAST_FLOOR, planDungeon } from '../src/world/floor';
+import { carveFloor, ceilingRise, createDungeonWorld, FIRST_FLOOR, floorY, LAST_FLOOR, planDungeon, SURFACE_Y } from '../src/world/floor';
+import { LAVA_TOP } from '../src/world/void';
 import type { RoomType } from '../src/world/floorplan';
 
 /** Templates that use height or elements; for each room type, only those (when there are any). */
@@ -56,7 +57,8 @@ describe('levels: rooms with height and elements', () => {
       for (const f of floors) {
         const y0 = floorY(f.floor);
         let lava = 0;
-        for (let y = y0 - 7; y <= y0 - 3; y++) for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
+        // the sea under floor 9 (LEVELS §14) is the Void's sea, not the lava in the rock: its cells are not counted here
+        for (let y = Math.max(y0 - 7, SURFACE_Y + LAVA_TOP + 1); y <= y0 - 3; y++) for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
           if (elemKind(w.elemAt(x, y, z)) !== EL_LAVA) continue;
           lava++;
           expect([y0 - 5, y0 - 4], `lava row on floor ${f.floor}`).toContain(y);
@@ -129,7 +131,7 @@ describe('levels: rooms with height and elements', () => {
 
 describe('rooms as carved, with their real doors (L3c)', () => {
   it('over many seeds, at least half the fighting rooms with two or more doors need building, on every hostile floor', { timeout: 240000 }, async () => {
-    const { needsBuildingIn } = await import('../src/content/rooms');
+    const { needsBuildingIn, WANDERER_ROOM } = await import('../src/content/rooms');
     const { buildRun } = await import('./helpers');
     const tally = new Map<number, [number, number]>();
     for (let s = 1; s <= 24; s++) {
@@ -138,6 +140,8 @@ describe('rooms as carved, with their real doors (L3c)', () => {
         if (r.type !== 'normal' && r.type !== 'path') continue;
         const sides = Object.keys(r.doors);
         if (sides.length < 2) continue;
+        // the Wanderer's circuit room is a pass, not a fight (owner, 2026-12-02): it needs no building and is not counted
+        if (r.template === WANDERER_ROOM) continue;
         const t = ROOM_TEMPLATES.find(q => q.id === r.template)!;
         const [n, b] = tally.get(f.floor) ?? [0, 0];
         tally.set(f.floor, [n + 1, b + (needsBuildingIn(t, r.flipX, r.flipZ, sides) ? 1 : 0)]);

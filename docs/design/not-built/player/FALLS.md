@@ -8,7 +8,7 @@ Part of [the player (not built)](README.md).
 
 ## The design
 
-The design leaves falling open: "falling far hurts (TBD; maybe half a heart beyond N blocks)" ([DESIGN.md, section 7](README.md)). It also marks fall damage as an open question, because it strongly affects the freedom to dig down ([DESIGN.md, section 13, question 5](../README.md)).
+The design leaves falling open: "falling far hurts (TBD; maybe half a heart beyond N blocks)" ([first draft, section 7](README.md)). It also marks fall damage as an open question, because it strongly affects the freedom to dig down ([first draft, section 13, question 5](../README.md)).
 
 ## What the game does today
 

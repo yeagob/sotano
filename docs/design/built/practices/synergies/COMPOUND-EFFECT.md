@@ -13,7 +13,7 @@ Intentions pierce stone and brick as well: the pierce tier is at least 1.
 
 ## Design text
 
-Pierce through stone and brick as well (STORY section 5, the same).
+Pierce through stone and brick as well (first draft, section 5, the same).
 
 ## Open questions
 

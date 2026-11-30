@@ -1,6 +1,6 @@
 # Review: intention polarity
 
-Subject: positive and negative intentions, the polarity toggle, warmth on projections, allies that can be harmed or healed and turn back ([../design/BESTIARY.md §1.1](../design/built/intentions/POLARITY.md)). Written before the code, as [`sotano-docs` §4](../../.claude/skills/sotano-docs/SKILL.md) asks. This change touches damage, factions and the room clear, so it is a key decision.
+Subject: positive and negative intentions, the polarity toggle, warmth on projections, allies that can be harmed or healed and turn back ([design: BESTIARY §1.1](../design/built/intentions/POLARITY.md)). Written before the code, as [`sotano-docs` §4](../../.claude/skills/sotano-docs/SKILL.md) asks. This change touches damage, factions and the room clear, so it is a key decision.
 
 The three parties are: **engineer** (part 1, the proposal), **architect** (part 2, the critique, a read-only review of the proposal against the code), **mediator** (part 3, the ruling: now, later or reject, after fact-checking the critique against the code and representing the owner's interests). Part 4 records what the engineer built from the ruling.
 

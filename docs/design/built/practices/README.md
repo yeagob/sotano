@@ -137,7 +137,7 @@ Credit questions:
 
 | Code | Practices | Where | Question |
 |---|---|---|---|
-| C1 | Cut Ties with Toxic Relationships and Remember Breathing | mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md and will/REMEMBER-BREATHING.md | STORY section 5 credits William of Ockham and the Japanese martial arts; the code and SOURCES credit the owner's words (Santiago, Game Glover). The code follows SOURCES. |
+| C1 | Cut Ties with Toxic Relationships and Remember Breathing | mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md and will/REMEMBER-BREATHING.md | first draft, section 5 credits William of Ockham and the Japanese martial arts; the code and SOURCES credit the owner's words (Santiago, Game Glover). The code follows SOURCES. |
 | C2 | Systemic Constellation | emotion/SYSTEMIC-CONSTELLATION.md | The credit names Bert Hellinger, whose work is contested; SOURCES asks to avoid founder-branded terms. |
 
 Scope and mechanic questions:
@@ -148,4 +148,4 @@ Scope and mechanic questions:
 | F1 | Flooding (synergy) | synergies/FLOODING.md | Shatter on contact (story text) or on every block break (built). |
 | S1-S4 | The four states of being | states-of-being/ | Effects in the design text and in the code differ for all four states. |
 
-The STORY catalogue (section 5) agrees with the code for all 44 practices except the credits and the scope above.
+The first draft's catalogue (section 5) agrees with the code for all 44 practices except the credits and the scope above.

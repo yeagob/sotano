@@ -4,7 +4,7 @@ import { barrage, bars, charge, combo, inhale, moveset, nova, rocks, tide } from
 import { evasive } from '../../enemies/evade';
 import { defineEnemy, TX } from '../../enemies/types';
 
-// A mound of everything kept (BESTIARY §6.3). 1 Pushes weights: great weights roll across the room
+// A mound of everything kept (docs/design/built/bosses/HOARD.md). 1 Pushes weights: great weights roll across the room
 // and it rams after them. 2 Clutches: it pulls everything back to its pile and throws what it holds.
 // 3 Spills: it bursts open; what it kept flies out in every direction while it thrashes.
 export default defineEnemy({

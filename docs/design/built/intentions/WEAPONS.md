@@ -16,7 +16,7 @@ The weapons that exist are the [blade](BLADE.md), the [beam](BEAM.md) and the [g
 
 ## The rule behind it
 
-The owner decided that weapons replace the shot, as in the game this one is taken from, and that the combination of two weapons becomes a weapon of its own ([DESIGN.md, section "Weapons that replace the intention"](../README.md)). The owner also decided that the blade keeps the shot beside it, so the intention is not lost when the blade arrives. The full contract for weapons and for the items that touch them is in [the weapons architecture](../../../architecture/WEAPONS.md).
+The owner decided that weapons replace the shot, as in the game this one is taken from, and that the combination of two weapons becomes a weapon of its own. The owner also decided that the blade keeps the shot beside it, so the intention is not lost when the blade arrives. The full contract for weapons and for the items that touch them is in [the weapons architecture](../../../architecture/WEAPONS.md).
 
 Code: `src/combat/weapons.ts` (the weapon classes and their charge), `src/game/events.ts` (the weapon identifiers, and the list of weapons that keep the shot, lines 14-17), `src/content/items/kiai.ts` (the beam practice), `src/content/items/occamsrazor.ts` (the blade practice), `src/content/synergies.ts` (the great cut synergy, lines 10-19).
 

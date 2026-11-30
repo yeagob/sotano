@@ -9,6 +9,7 @@
 // write nothing. A record from a newer build is read-only: nothing is tracked or written.
 
 import { ACHIEVEMENT_CAP, ACHIEVEMENTS } from '../content/achievements';
+import type { EchoKept } from '../content/presences/echo';
 import { gainsAt, type GainLine } from '../content/tables/roots-mastery';
 import type { MessageKey } from '../i18n';
 import type { Params } from '../i18n';
@@ -105,24 +106,29 @@ export class AchievementKeeper {
     if (merged) adoptMeta(this.record, merged);
   }
 
-  /** How many requests the player has answered "yes" to, in any run (the save's `requests`). */
-  get requests(): number { return this.record.requests ?? 0; }
+  /** The staircase to the surface is unlocked (the save's `staircase`): from the first overcome of the Shadow, the final
+   *  boss of the underground (issue #450). Kept across runs. */
+  get staircase(): boolean { return this.record.staircase; }
 
-  /** A request was answered "yes" (REQUESTS.md): the count goes up by one and is saved at once. It is the only request
-   *  data kept. Nothing is written in the sandbox, the lab or a read-only record. */
-  recordRequest(): void {
-    if (!this.live || this.record.readOnly) return;
-    this.record.requests = (this.record.requests ?? 0) + 1;
+  /** Unlocks the staircase and saves it at once. Nothing is written in the sandbox, the lab or a read-only record. */
+  recordStaircase(): void {
+    if (!this.live || this.record.readOnly || this.record.staircase) return;
+    this.record.staircase = true;
     this.save();
   }
 
   /** The depth the last run faded on, for the Echo (the save's `fade`), or undefined when no Echo waits. */
   get fade(): number | undefined { return this.record.fade?.floor; }
 
-  /** The run ended by a death on `floor` (ECHO.md). Only dungeon floors count, and only in a live run; the save is written at once. */
-  recordFade(floor: number): void {
+  /** What the death kept for the Echo (ECHO.md), or undefined when nothing waits. */
+  get fadeKept(): EchoKept | undefined { return this.record.fade?.kept; }
+
+  /** The run ended by a death on `floor` (ECHO.md). Only dungeon floors count, and only in a live run; the save is written at
+   *  once. A death that kept nothing (`kept` undefined) forgets the place: no Echo waits for it. */
+  recordFade(floor: number, kept?: EchoKept): void {
     if (!this.live || this.record.readOnly || floor < 1) return;
-    this.record.fade = { floor };
+    if (kept) this.record.fade = { floor, kept };
+    else delete this.record.fade;
     this.save();
   }
 

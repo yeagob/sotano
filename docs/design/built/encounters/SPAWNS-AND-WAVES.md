@@ -68,8 +68,6 @@ A roster is split into waves of at most three projections, in roster order.
 - The fairness rules for spawns beyond the ones above: at most four open omens at once, a point used at most once per wave, a point resting after it spawns, and walkers reaching the player's area by the flow field. See [fairness rules](../../not-built/encounters/FAIRNESS-RULES.md).
 
 ## Open questions
-
-- **The room's centre fallback.** When no cell is clear of the player, the centre is used even if the player stands next to it. Is holding the omen enough, or should the fallback be another cell?
-- **Patience.** A wave of one projection left for 25 seconds opens the next. Is 25 seconds the right patience on every floor?
-- **Budget.** The design's budget is 2 plus the floor; the level data uses 2 plus 80 percent of the floor, rounded up, capped at 9. The level data is the build's rule.
-- **Depth pacing.** The design wants the first floors to teach with one wave and the deep floors to run two or three waves with mixed spawn kinds. Not built.
+- **The room's centre fallback (for the owner).** When no cell is clear of the player, the centre is used even if the player stands next to it. Is holding the omen enough, or should the fallback be another cell?
+- **Patience (to tune in play).** A wave of one projection left for 25 seconds opens the next. Is 25 seconds the right patience on every floor?
+- **Depth pacing (not built).** The design wants the first floors to teach with one wave and the deep floors to run two or three waves with mixed spawn kinds. Not built.

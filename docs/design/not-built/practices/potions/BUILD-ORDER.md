@@ -16,7 +16,7 @@ Each step goes through [sotano-docs](../../../../../.claude/skills/sotano-docs/S
 
 - [BESTIARY](../../../built/projections/PARTS.md) §5.7 (where parts matter, and the stale count), §8.6 and §9.
 - [STATIONS](../../stations/ALEMBIC.md) §4.4 and §8, and the alembic's entry in the stations index.
-- [DESIGN](README.md) §6 and §13.8.
+- [first draft](README.md) §6 and §13.8.
 - [ITEMS](../../../../architecture/ITEMS.md): a new effect source and two events.
 - [RNG](../../../../architecture/RNG.md): the new paths.
 - The input documents and the device documents ([input](../../../../architecture/input/README.md)).

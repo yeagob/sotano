@@ -2,7 +2,7 @@
 
 Up: [not-built levels](README.md) · [ENDGAME](../story/ENDGAME.md) · [UNITY](UNITY.md)
 
-Status: decided (owner, 2026-11-03) for the bottom revelation (the Spiked Entity, waiting in the chamber of silence), the upward staircase through all floors to the surface, the meta-progression staircase unlock on floor 0, the roots, and the sky realm above the crown. No rematch in this build: the solar relic and the cosmic loop it would close are later, with Unity (issue #95).
+Status: decided (owner, 2026-11-03) for the upward staircase through all floors to the surface, the meta-progression staircase on floor 0, the roots, and the sky realm above the crown. The staircase is unlocked by the first overcome of the Shadow, the final boss of the underground (owner, issue #450). The bottom encounter and what followed it are removed (owner, 2026-11-30). The ending of the Sun is Unity, built (owner, 2026-11-30; issues #95 and #116 closed).
 
 ## 1. What the build does
 
@@ -12,16 +12,11 @@ Status: decided (owner, 2026-11-03) for the bottom revelation (the Spiked Entity
 
 ## 2. The Endgame structure (Status: decided)
 
-1. **Reaching the lowest depth**:
-   - The player reaches the lowest floor and encounters the indestructible Spiked Entity, which waits in the chamber of silence ([ENDGAME](../story/ENDGAME.md)).
-   - The entity reveals that the true path is upward: *"The true path was not to reach this place; the true path is to go upward."*
-2. **The Ascending Stairway**:
-   - Meeting the entity unlocks a staircase carving upward through every floor to the surface.
-   - Once unlocked, future runs feature an upward staircase directly from floor 0, the roots, offering an immediate route to the surface and the Giant Tree.
-3. **The Upward Journey to Unity**:
-   - The player ascends the Giant Tree, overcomes the five deities, earns the Triple Jump from the Horse, climbs through the cosmic void in [Totality](TOTALITY.md), and its last jump enters the Sun. [Unity](UNITY.md) is issue #95 and not built: entering activates it, and it does nothing yet; the ending of illumination, built for a player who has won the five guardians, ends the run in the Sun ([ILLUMINATION](../../built/levels/totality/ILLUMINATION.md), issue #351) (decided, owner, 2026-11-05).
-4. **The Solar Relic & Final Confrontation** (later, not in this build; no rematch, owner, 2026-11-03):
-   - At the Sun, the player receives a solar artifact that grants the power to challenge and overcome the invulnerable Spiked Entity at the bottom of the world.
+1. **The Ascending Stairway**:
+   - A staircase carves upward through every floor to the surface. The first overcome of the Shadow unlocks it (issue #450).
+   - Once unlocked, every later run carves an upward staircase from floor 0, the roots, offering an immediate route to the surface and the Giant Tree.
+2. **The Upward Journey to Unity**:
+   - The player ascends the Giant Tree, overcomes the five deities, earns the Triple Jump from the Horse, climbs through the cosmic void in [Totality](TOTALITY.md), and its last jump enters the Sun. With the five guardians won, the entrance is accepted and the ending is [Unity](UNITY.md), built: the ending of illumination ends the run in the Sun ([ILLUMINATION](../../built/levels/totality/ILLUMINATION.md), issue #351) (decided, owner, 2026-11-05; Unity named, owner, 2026-11-30).
 
 ## 3. Open questions
 

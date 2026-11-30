@@ -54,6 +54,6 @@ Its defeat is the same as any boss's: the boss room opens and the way down is cr
 
 ## Open questions
 
-- **The way through.** In the build the Guardian starts hostile, and a positive intention can convert it like any boss (see [Fight flow](FIGHT-FLOW.md#7-defeat)). The design says it starts as a gate that asks, and only turns hostile when attacked with negative intentions. Which one is the keystone?
-- **Light route.** The route of light (a five-second test, the arch over the pit) is not built. See [its document](../../not-built/bosses/THRESHOLD-GUARDIAN-LIGHT.md).
-- **Phase 3 charges.** The design has the charges run along the pit's edge. The build's charges run toward the player.
+- **The way through (for the owner).** In the build the Guardian starts hostile, and a positive intention can convert it like any boss (see [Fight flow](FIGHT-FLOW.md#7-defeat)). The design says it starts as a gate that asks, and only turns hostile when attacked with negative intentions. Which one is the keystone?
+- **Light route (not built).** The route of light (a five-second test, the arch over the pit) is not built. See [its document](../../not-built/bosses/THRESHOLD-GUARDIAN-LIGHT.md).
+- **Phase 3 charges (not built).** The design has the charges run along the pit's edge. The build's charges run toward the player.

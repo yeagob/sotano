@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*">
 
   <title>The Roots — Book editor</title>
   <link rel="stylesheet" href="./src/editor.css">
 </head>
 <body>
   <header id="top">
-    <div class="brand">The Roots · <b>Book editor</b></div>
+    <nav class="modes"><a href="./index.html" class="on" data-mode="book">Book</a><a href="./practices.html" data-mode="practices">Practices</a></nav>
     <div class="nav">
       <button id="prev" title="Previous page (Alt+←)">◀</button>
       <select id="jump" title="Go to page"></select>

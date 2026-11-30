@@ -2,7 +2,7 @@
 
 Up: [rooms](README.md) · Status: built.
 
-The build's 150 templates in six kinds, and the rooms of the floors that they fill. Each template lists the floors it may appear on (blank floors mean every floor), its height and ceiling (flat when none is given), its footprint in cells, its weight among templates of its kind, and what it features.
+The build's 151 templates in six kinds, and the rooms of the floors that they fill. Each template lists the floors it may appear on (blank floors mean every floor), its height and ceiling (flat when none is given), its footprint in cells, its weight among templates of its kind, and what it features.
 
 ## Kinds
 
@@ -10,7 +10,7 @@ The build's 150 templates in six kinds, and the rooms of the floors that they fi
 |---|---|---|
 | Start | 6 | Where you land on a floor; never needs building |
 | Normal | 83 | A room with projections and doors, on its own |
-| Normal or path | 31 | A normal room, or a corridor of the Tree between two emanations |
+| Normal or path | 32 | A normal room, or a corridor of the Tree between two emanations |
 | Path | 1 | A corridor only (the ford) |
 | Treasure | 9 | Holds the floor's practice on a pedestal (or in a chest) |
 | Boss | 10 | Holds the way down (the hole) and the boss's practice; below the roots always a two-cell room ([MULTI-CELL](MULTI-CELL.md#boss-rooms-are-always-large)) |
@@ -139,6 +139,7 @@ The roots (floor 0) are the eleven lesson templates, marked `0`. They are descri
 | watchtowers | normal | 2–9 | 8 pointed-z | 1×1 | 1 | terraces |
 | dikes | normal | 1–9 | 6 | 1×1 | 3 | element, stone |
 | trapdoors | normal or path | 1–9 | 6 | 1×1 | 3 | pit |
+| windbreak | normal or path | 3–4 | 8 pointed-z | 1×1 | 3 | pit, door-plug |
 | pillared-hall | normal | 2–9 | 8 cross | 1×1 | 1 | - |
 | mud-flats | normal | 1–5 | 6 | 1×1 | 1 | dip, element |
 | split-level | normal | 1–5 | 6 vault-x | 1×1 | 1 | terraces |
@@ -187,8 +188,9 @@ The roots (floor 0) are the eleven lesson templates, marked `0`. They are descri
 | throne-hall | boss | 2–4 | 8 pointed-x | 2×1 | 1 | layers, terraces, element, stone |
 | ember-throne | boss | 6–8 | 8 cave | 2×1 | 1 | element, stone |
 | mirror-hall | boss | 9 | 8 | 2×2 | 1 | terraces, element, crates, ore, stone (the Shadow's room, [ARENAS](../../bosses/ARENAS.md#the-shadows-room-built)) |
+| wanderer-circuit | none (never drawn) | 1–9 | 5 | 1×1 | - | ring, dip, loop (the Wanderer's room, [WANDERER](../../presences/WANDERER.md)) |
 
-"All" means every floor. The roots draw only from their own eleven templates.
+"All" means every floor. The roots draw only from their own eleven templates. `wanderer-circuit` has no kind: it is never drawn at random, only carved on the Wanderer's floor for the Wanderer's room.
 
 ## The rooms the player builds through
 
@@ -217,6 +219,7 @@ Each of these makes the player use blocks: a gap to bridge, a wall to climb, a p
 | broken-bridge | 1–9 | Finish the bridge over the pit |
 | dikes | 1–9 | Break or climb the stone walls |
 | trapdoors | 1–9 | Bridge the wide pits to the north and south doors |
+| windbreak | 3–4 | Only the north door walks to the middle: dig the brick plugs to the west and south doors for blocks, and bridge the chasm to the east ledge. Every pair of doors needs a build, in every flip (issue #451) |
 | trials | 2–9 | Dig the brick wall's plug, bridge the trench, or dig the obsidian wall's plug: a different trial at each door |
 | barricades, brick-halls | 1–5 | Break, burn or climb the crate walls; dig the brick walls' plugs |
 | twin-courts, catacombs | 2–9, 6–9 | Dig the plug into the far court or the crypt |

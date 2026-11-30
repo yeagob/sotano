@@ -46,6 +46,12 @@ export function capturesMouse(target: EventTarget | null): boolean {
 
 const BUTTON_ACTIONS =BINDINGS.filter(b => b.kind !== 'axis').map(b => b.action);
 
+/** Whether a suppressed action lifts this frame: its input is up, and no press of it is still waiting to be read (a fast click's
+ *  press is read by the next poll, after the click has already acted). */
+export function suppressionLifts(held: boolean, pressUnread: boolean): boolean {
+  return !held && !pressUnread;
+}
+
 export class Input {
   readonly keys = new Set<string>();
   readonly pressed = new Set<string>();
@@ -122,6 +128,10 @@ export class Input {
     document.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.el;
+      // a card that is open (modal) keeps the cursor free: a lock that arrives while it is open (a request still pending
+      // from play) is given back, so the mouse reaches its buttons and not the canvas (CARTOGRAPHER.md, #441 follow-up)
+      // (it gives the lock back as unlockFor does: still playing, only the cursor is free)
+      if (this.locked && this.modal) { this.giveBack(); return; }
       this.skipLookEvent = this.locked;
       if (!this.locked) {
         this.mouse.clear(); this.keys.clear();
@@ -148,12 +158,6 @@ export class Input {
 
   get device() { return current; }
 
-  /** Whether any input moved this frame: a key, a mouse button, the look, a pad button or stick, or a touch control. The
-   *  trust meter's stillness reads it (content/presences/trust.ts); it says nothing about the player beyond the input. */
-  get active(): boolean {
-    return this.keys.size > 0 || this.mouse.size > 0 || this.lookDX !== 0 || this.lookDY !== 0 || this.padHeld.size > 0
-      || this.padMove.x !== 0 || this.padMove.y !== 0 || this.touchHeld.size > 0 || this.touchMove.x !== 0 || this.touchMove.y !== 0;
-  }
 
   /** Whether this frame's confirm came from a pointer (a touch, or a mouse button), not from a key or the pad (#375). */
   get pointerConfirm(): boolean {
@@ -200,6 +204,11 @@ export class Input {
 
   unlockFor() {
     if (!this.locked) return;
+    this.giveBack();
+  }
+
+  /** Releases the pointer lock as a card needs it, and keeps playing: only the cursor is free. */
+  private giveBack() {
     this.expectUnlock = true;
     this.engaged = true;
     document.exitPointerLock?.();
@@ -295,7 +304,8 @@ export class Input {
 
   poll(dt: number) {
     this.readPad(dt);
-    for (const a of [...this.suppressed]) if (!this.raw(a)) this.suppressed.delete(a);
+    // a suppression lifts once the action is up AND its last press has been read (a fast click's press waits for the poll)
+    for (const a of [...this.suppressed]) if (suppressionLifts(this.raw(a), this.rawHit(a))) this.suppressed.delete(a);
   }
 
   private readPad(dt: number) {

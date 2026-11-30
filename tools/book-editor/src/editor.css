@@ -138,3 +138,10 @@ dialog .muted { color: var(--muted); font-size: 12px; }
 .toast { background: #2f2619; border: 1px solid var(--gold); border-radius: 8px; padding: 8px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
 .toast.err { border-color: var(--red); }
 #inspector .field > .fname .ph { text-transform: none; letter-spacing: 0; font-size: 11px; margin-left: 12px; text-align: right; }
+
+/* the two modes of the editor (book, practices) */
+nav.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+nav.modes a { padding: 5px 12px; color: var(--muted); text-decoration: none; }
+nav.modes a.on { background: #4a3a1c; color: var(--gold); font-weight: 600; }
+nav.modes a:hover:not(.on) { color: var(--text); }
+

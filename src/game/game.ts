@@ -18,7 +18,7 @@ import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
-import { LAVA_FLOOR, LAVA_TOP } from '../world/void';
+import { LAVA_FLOOR, LAVA_TOP, SHAFT_HALF, TRAP_DEPTH } from '../world/void';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
 import { enemyText, materialName, partText } from '../i18n/content';
@@ -29,7 +29,7 @@ import { AIR, MAT, mat, MATERIALS, isPlaceable } from '../content/materials';
 import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
 } from '../content/elements';
-import { ROOM_H, ROOM_TEMPLATES, cellAt } from '../content/rooms';
+import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
 import { rollParts } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
@@ -102,19 +102,24 @@ import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
-import { masteryStoneBlocks } from '../render/mastery-layout';
-import { loadBook } from '../content/book';
+import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
+import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
+import { controlLabelKey, fillControls } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
   BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, openHole, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
+import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
-import { GiantTree, TREE_STORIES, TREE_ZONES } from '../world/tree';
+import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
+import { BALL_R } from '../world/branches';
+import { SKY_AXIS } from '../sky/floors/tree';
+import { skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
 import { HabitatLife, SLAIN } from './habitat-life';
 import { biomeTerrainOf, planStory, storyProbe, type BiomeTerrain } from '../world/habitats';
 import { TREE_HABITATS } from '../content/creatures/habitats';
@@ -128,14 +133,17 @@ import { ROOTED_HP, rootedChance } from '../content/rooted';
 import { spawnTier, tierStats, type Tier } from '../enemies/tiers';
 import { difficultyOf } from '../enemies/difficulty';
 import { requestOf } from '../content/presences/requests';
+import { echoReleases, keepForEcho } from '../content/presences/echo';
 import { covenantComplete, keepPiece, remembersInRun, NO_COVENANT, type Covenant, type CovenantSource } from '../content/presences/covenant';
-import { ChoiceGuard, boatmanCrossing, choiceOutcome, offerOutcome } from '../content/presences/consent';
+import { ChoiceGuard, choiceOutcome, offerOutcome } from '../content/presences/consent';
+import { FOLLOW_HEIGHT, FOLLOW_REACH, WanderLap, circuitCells } from '../content/presences/wanderer-walk';
 import { LISTENER_LESSON_CHOICE, crownGivesLight, lessonLine, lessonPathOf } from '../content/presences/lesson';
 import { MENDERS_THREAD, gainKeepsThread, menderDropsThread } from '../content/presences/thread';
-import { DONE_CHOICE, StillWatch, TRUST_START, answerDone, doneGift } from '../content/presences/trust';
+import { gardenerSpotOf } from '../content/presences/gardener-spot';
+import { gardenGroundOf } from '../world/garden-ground';
 import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMend } from '../content/presences/mended';
-import { IDLE_PRESENCES, IdleTimer, idleWindowOf } from '../content/presences/idle';
-import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, findCartographerOre, gardenerWants, answerDue, unlocksPresence, menderComesTo, type PresenceId } from '../content/presences';
+import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
+import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
 import { seenId } from './completion';
 import { downloadRootsBook } from './book-download';
@@ -144,7 +152,7 @@ import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/ro
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { crateChanceInBand, floorCrateChance, rollCrate } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
-import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollEchoGift, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderLesson, rollChildGift, rollWitnessGift, rollBoatmanGift, rollMenderGift, rollStarReaderGift } from '../content/tables/heart-gifts';
+import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
 import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_BUDGET, BLOOD_SECONDS, BLOOD_SLOT_SOURCE, berserk, heartFits, isLayer, landHit, STAR_SECONDS, tickBlood, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
@@ -153,7 +161,7 @@ import { applyFov, FOV_DEFAULT, loadSettings, saveSettings, stepFov } from './se
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
-import { Hud, floorLabel } from './hud';
+import { Hud } from './hud';
 import { CHECKPOINT_TAG, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
 import { CheckpointMark } from './checkpoint-mark';
 import { CloudLayer } from './cloud-layer';
@@ -196,10 +204,10 @@ import { WATER_PACE } from '../sky/laws/water';
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
 
 // safety layer 1 at startup: report catalogue problems, and keep invalid items out of the pools
-/** How near the player must be, in blocks, for a presence to ask "Have you done it?" when its idle window closes. */
-const DONE_REACH = 6;
 /** One reward a presence or a creature launches (launchGiftPickups). */
 type GiftReward = { type: 'item'; item: ItemDef } | { type: 'heart'; heart: HeartKind } | { type: 'key' | 'bomb' };
+/** The whole arc, in radians, the Echo's released bombs or keys fan across (launchGiftPickups); a single gift needs none. */
+const ECHO_RELEASE_ARC = 2.4;
 const CATALOGUE_ERRORS = validateCatalogue(ITEMS, SYNERGIES);
 for (const e of CATALOGUE_ERRORS) console.error('[items]', e);
 const PLAYABLE_ITEMS = ITEMS.filter(i => validateItem(i).length === 0);
@@ -208,6 +216,9 @@ const MAX_CUBES = IS_TOUCH ? 1000 : 2000;
 const DUNGEON_FOG = new THREE.Color(pal('fog.f1'));
 const VOID_FOG = new THREE.Color(pal('fog.warm'));
 const VOID_FAR = 90;
+/** The fog of a fall in open air (the Void's cavern, a dug shaft): far enough to reach the sea 150 blocks down, so the
+ *  sea shows from the top of the fall and clears as the body nears it. */
+const FALL_FAR = 170;
 /** The fog of each underground floor (its level's), blended to the sky near the surface. */
 const LEVEL_FOG = LEVELS.map(l => new THREE.Color(pal(l.fog)));
 const SKY = new THREE.Color(pal('sky.day'));
@@ -243,8 +254,6 @@ const MAGNET_SPEED = 9;
 const POP_IN_PULL = 0.45;
 const PICKUP_FX = { key: pal('light.gold'), bomb: pal('light.ember'), heart: pal('life.heart') } as const;
 
-/** The seconds the Boatman's ferry takes to carry the player to the island (BOATMAN.md, proposed). */
-const BOATMAN_FERRY_S = 1.6;
 const PART_DROP_DELAY = 0.6;
 const COUNTER_CAP = 99;
 /** The sandbox's fixed step (seconds). */
@@ -257,6 +266,8 @@ const HOLE_DELAY = 1.5;
 const BOSS_WAKE = 1.2;
 /** Seconds of the fade to black before a new run (R). The fade back waits for the world's meshes. */
 const RESTART_FADE = 0.45;
+/** Seconds of the fade to black when the Sun sends a player without the guardians back to the base of the sky. */
+const EXPEL_FADE = 1.6;
 const DEATH_GRACE = 1.2;
 const RESTART_HOLD_MAX = 2;
 /** On the way back from the dimension the run's chunks are sent to the mesher this many budgets a frame (the spinner is up). */
@@ -279,6 +290,8 @@ const ELEMENT_SFX_PER_FRAME = 2;
 const ELEMENT_HIT_GAP = 0.5;
 /** Seconds between drowning hits once breath runs out. */
 const DROWN_GAP = 1.5;
+/** Seconds the body has to land in the lava after the Outer Void's trap opens; its projections rise then (OUTER-VOID.md). */
+const BURNING_LANDING_S = 6;
 /** Breath refills this many times faster than it drains. */
 const BREATH_REFILL = 4;
 
@@ -290,7 +303,7 @@ interface IntentTouch { polarity: Polarity; warm: boolean }
 
 interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause }
 
-/** A normal room: its roster in waves (BESTIARY §2.4). `wave` is -1 until the first one starts. */
+/** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
 interface RoomState {
   cleared: boolean; started: boolean; sealed: boolean;
   waves: string[][]; wave: number;
@@ -302,7 +315,7 @@ interface RoomState {
 interface ChallengeState { entries: number; wave: number; active: boolean; done: boolean; queue: string[]; next: number; wasInside: boolean }
 const CHALLENGE_WAVES = 3;
 const WAVE_GAP = 1.4;
-/** The breath between two waves of a normal room (BESTIARY §2.4). */
+/** The breath between two waves of a normal room (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
 const BREATH = 1.5;
 
 /** The save record and the store it is written through (main.ts gives the browser's; the sandbox and the tests give none). */
@@ -419,14 +432,23 @@ export class Game {
   /** Sandbox: the world only moves through `step()` (the console steps it). */
   paused = false;
   private presenceReplies = new Map<number, number>();
-  /** The idle windows of the requesting presences that have had their exchange, in seconds left (idle.ts). */
-  private idle = new IdleTimer();
+  /** Each walking Wanderer's lap, by its enemy id: the followers' count of cells walked (wanderer-walk.ts). */
+  private wanderLaps = new Map<number, WanderLap>();
+  /** The world cells of each room's circuit, cached per room (circuitOf). */
+  private circuits = new WeakMap<object, [number, number][] | null>();
   /** The presences met this run, in the order met: the codex (CODEX.md). */
   private codex: PresenceId[] = [];
   /** The Covenant's pieces held in this run, in the order given (COVENANT.md). Kept for the run only. */
   private covenant: Covenant = NO_COVENANT;
   /** Whether this run has heard a Listener's Lesson (a path answered): the crown then gives the Light (reachCrown). */
   private heardLesson = false;
+  /** The Elder's story in progress (elder-story.ts) and the enemy it is on; the encounters begun in this run (each draws
+   *  its own start page); whether the Elder's reward is given in this run (it gives it once). */
+  private elderStory: { reading: ElderReading; page: string; enemyId: number } | null = null;
+  /** The page and block the Elder's reading is kept at, when the player left in the middle of a page (this run only). */
+  private elderProgress: ElderPlace | null = null;
+  private elderEncounters = 0;
+  private elderGiven = false;
   /** Whether the Mender has dropped its Thread in this run (thread.ts): it drops it once. */
   private threadDropped = false;
   /** The projections released in this run, by floor, for the Mender's integration (mended.ts). */
@@ -435,33 +457,29 @@ export class Game {
   private seamT = 0;
   /** Set when the Mender's exchange brought a projection back, for the line on its card. */
   private mendedNow = false;
-  /** The trust meter's hidden step, kept for the run only and never shown (trust.ts, REQUESTS.md). */
-  private trust = TRUST_START;
-  /** The longest still stretch inside each running idle window (trust.ts). */
-  private still = new StillWatch();
   /** The Covenant's pieces held, for the inventory's labels (read only). */
   get covenantPieces(): Covenant { return this.covenant; }
   /** The Children the player agreed to build with: each enemy id maps to the placement mark when the build began (CHILD.md). */
   private childBuilds = new Map<number, number>();
-  /** The Gardener's agreement: the materials it already holds, by its enemy id (GARDENER.md: a root and a tuft of moss). */
-  private gardenGiven = new Map<number, number[]>();
   /** Whether the run's Mender has come (MENDER.md): it comes once, to the first vault opened on its floor. */
   private menderCame = false;
+  /** The materials the Gardener has taken, by its enemy id: it asks for the rest on a later visit (GARDENER.md). */
+  private gardenGiven = new Map<number, number[]>();
   /** The offer on the card: the hand slot and part it asks for (index -1 and no part for a gift). */
-  private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[]; secret?: SecretPiece } | null = null;
+  private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[]; secret?: SecretPiece; held?: HeartsHeld } | null = null;
   /** The Rebirth Draught's confirm card is open (it shares the offer card; see `askRebirth`). */
   private pendingRebirth = false;
   /** The practices a Rebirth Draught keeps, read by the next new run (null for any other new run). */
   private rebirthKeep: SavedItem[] | null = null;
   /** The choice card on screen: the presence that asks, and the enemy it is on (PRESENCE_CHOICE). */
-  private pendingPresenceChoice: { id: PresenceId; enemyId: number; done?: true; still?: number } | null = null;
+  private pendingPresenceChoice: { id: PresenceId; enemyId: number } | null = null;
   /** The choice card's grace: a confirm right after it opens is ignored (consent.ts). */
   private choiceGuard = new ChoiceGuard();
 
   private activated = new Set<number>();
   private roomState = new Map<number, RoomState>();
   private challenges = new Map<number, ChallengeState>();
-  /** Omens open now: projections announcing themselves at a spawn point (BESTIARY §2.3). */
+  /** Omens open now: projections announcing themselves at a spawn point (docs/design/built/encounters/SEAL-AND-OMENS.md). */
   private omens: Omen[] = [];
   /** Per room: how many spawns it has announced, so each spawn point roll has its own seed path. */
   private spawnSeq = new Map<number, number>();
@@ -478,6 +496,8 @@ export class Game {
   private alembicViews!: Alembics;
   private kitchenViews!: Kitchens;
   private boundaryRing = new Map<number, [number, number, number][]>();
+  /** The Boundaries whose broken ring has already spoken in this break (a card once per break, see updateBoundaries). */
+  private boundarySpoke = new Set<number>();
   private iceWalls = new Map<number, [number, number, number][]>();
   private spits: { t: number; run: () => void }[] = [];
   private bossRooms = new Map<number, BossRoom>();   // floor → its boss room's state
@@ -493,6 +513,8 @@ export class Game {
   private bossUsed = new Set<string>();
   /** R: > 0 while fading to black; then the new run stays dark until its meshes are ready. */
   private restartT = 0;
+  /** The Sun's refusal: > 0 while fading to black, then the player is set down at the base of the sky under a card. */
+  private expelT = 0;
   private revealT = -1;
   private groundBand = FIRST_FLOOR;
   private atlas = buildAtlas();
@@ -520,7 +542,7 @@ export class Game {
   /** Seconds since the sealed-room watchdog last recounted, and whether this step recounts (room-watchdog.ts). */
   private roomWatch = new RecountClock();
   private recountRooms = false;
-  /** The loaded intention's polarity (BESTIARY §1.1); F switches it. */
+  /** The loaded intention's polarity (docs/design/built/intentions/POLARITY.md); F switches it. */
   private polarity: Polarity = 'positive';
   get polarityNow() { return this.polarity; }
   /** The sky's spirit, and whether the player is in the sky: the HUD's outline shows only there (SKY.md §5.2). */
@@ -581,10 +603,9 @@ export class Game {
   private silenceSeen = false;
   /** The Leaves (D14) were entered this run: their name is said once. */
   private leavesSeen = false;
-  /** What the star map shows beyond what you walked (D15): the Cartographer's marks, the Star-reader's room and reading. */
-  private starMarks: { cartographer: Map<number, { room: number; want: 'vault' | 'boss'; also?: number }>; starReader: StarMarks['starReader']; read: boolean; secret?: StarMarks['secret'] } =
-    { cartographer: new Map(), starReader: null, read: false };
-  /** The pieces of the Cartographer's secret given this run (issue #414): a thread and a shell, each taken from the hand. */
+  /** What the star map shows beyond what you walked (D15): the Cartographer's marks. */
+  private starMarks: { secret?: StarMarks['secret']; charted: Set<number> } = { charted: new Set() };
+  /** The pieces of the Cartographer's secret given this run (issue #414): a silk and a shell, each taken from the hand. */
   private secretGiven = new Set<SecretPiece>();
   /** Both pieces were given: the secret room shows on the map, its floor's minimap and star map. */
   secretRevealed = false;
@@ -595,17 +616,17 @@ export class Game {
   private leavesGift: Pickup | null = null;
   /** The branches' gifts (issue #329): the mobility practice at the centre of each branch's ball, laid at run start. */
   private branchGifts: Pickup[] = [];
+  /** The round map last built (roundMap): rebuilt only when its id changes. */
+  private roundCache: RoundMap | null = null;
   /** The branch courses' moving pieces (src/world/course.ts), one runner per branch once the branch story has grown. */
   private courses: CourseRunner[] = [];
   /** The deep desert's worm (issue #354, worm-desert/WORM.md): one per run, null in the sandbox and without the Outer Void. */
   worm: SandWorm | null = null;
   private wormView: WormView | null = null;
-  /** The plate the rider stood on last frame (-1: off the worm), for the toasts that guide the climb. */
-  private wormSeg = -1;
   /** The kill's pedestal was laid this run (once per run). */
   private wormKnifeLaid = false;
+  /** The last denied intention's sound (throttled, so the sound does not stack). */
   private wormDeafAt = -Infinity;
-  private wormEdgeAt = -Infinity;
   /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
   readonly sandFall = new SandFall();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
@@ -614,6 +635,8 @@ export class Game {
   private watersWoken = 0;
   /** What the HUD says about where you are (a floor, or a level of the tree). */
   private zone = '';
+  /** The floor the HUD last named, so a change of floor is named even when the zone did not change. */
+  private shownDepth = -1;
   /** When the music zone was last read (tickMusic). */
   private musicAt = 0;
   private stars: THREE.Points;
@@ -673,8 +696,18 @@ export class Game {
   private elemFx = 0;
   private elemSfx = 0;
   private drownT = 0;
+  /** The player's vertical speed at the end of the last frame: the splash's size when this frame's landing stopped it. */
+  private playerLastVy = 0;
   /** lavaWalk (posttraumatic): the seconds the body has stood in lava since it last left it (see lavaWalkLeft). */
   private lavaSpent = 0;
+  /** A dig has opened the way down: seconds left for the body to land in the lava, when its projections rise beside it
+   *  (OUTER-VOID.md, "The lava trap"). 0 when nothing is pending. */
+  private burningDue = 0;
+  /** A body falling down a dug way (digFall) that has not landed yet. The fall counts every floor it passes, one by one,
+   *  and it pays no tolls and enters no boss room: the floors' holes and fights are not part of it (OUTER-VOID.md). */
+  private falling = false;
+  /** The column of the stored dungeon's shaft cut by the last dig, or null (the fog and the sea's chunks follow it). */
+  private shaftCol: { x: number; z: number } | null = null;
   /** Elements the player's body was in last frame (for elementEnter / elementLeave). */
   private playerIn = new Set<ElementKey>();
   private playerMedium: PlayerMedium = { feet: null, head: null };
@@ -848,6 +881,7 @@ export class Game {
     });
     this.dw = createDungeonWorld(this.rng, this.dungeon);
     this.world = this.dw;
+    this.shaftCol = null;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
@@ -864,26 +898,26 @@ export class Game {
     this.courses = []; this.branchesAll = false; this.watersWoken = 0;
     this.sandFall.clear();
     this.worm = this.newWorm(sandbox !== null);
-    this.wormSeg = -1;
     this.wormKnifeLaid = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
-    this.starMarks = { cartographer: new Map(), starReader: null, read: false }; this.starMapSeen = false;
-    this.secretGiven.clear(); this.secretRevealed = false; this.zone = ''; this.presenceReplies.clear();
+    this.starMarks = { charted: new Set() }; this.hud.setCharted(this.starMarks.charted); this.starMapSeen = false;
+    this.secretGiven.clear(); this.secretRevealed = false; this.zone = ''; this.presenceReplies.clear(); this.wanderLaps.clear();
     this.childBuilds.clear(); this.gardenGiven.clear(); this.builds = new BuildCount(); this.menderCame = false;
-    this.idle.clear();
     this.codex = [];
     this.covenant = NO_COVENANT;
     this.heardLesson = false;
+    this.elderStory = null;
+    this.elderEncounters = 0;
+    this.elderGiven = false;
+    this.elderProgress = null;
     this.threadDropped = false;
     this.releases.clear();
-    this.trust = TRUST_START;
-    this.still.clear();
     this.hud.setCodex(this.codex);
     this.pendingPresenceOffer = null;
     this.input.modal = false;
     setMasterTarget(0.35);
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
-    this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0;
+    this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
     this.debris = this.newDebris();
     this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
@@ -920,7 +954,7 @@ export class Game {
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
     const p = this.player;
-    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0;
+    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.stats.removeSource(BLOOD_SLOT_SOURCE); this.stats.removeSource(TRICKSTER_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
     this.spheres.reset();
@@ -941,6 +975,8 @@ export class Game {
       for (let z = r.z0 - 1; z <= r.z0 + r.d; z++) for (let y = r.y0 - 3; y <= r.y0 + r.height; y++)
         for (let x = r.x0 - 1; x <= r.x0 + r.w; x++) this.elements.wake(x, y, z);
     } else this.carve(FIRST_FLOOR);
+    // the staircase, once the Shadow is overcome: carved from floor 0 up to the surface in every later run (issue #450)
+    if (!box && this.keeper.staircase) carveStairNow(this.dw, [...this.floors.values()], STAIR_START_FLOOR);
     // the Roots' practices are drawn now, after every pedestal of every floor has been reserved (REWARDS §4); they never
     // mark an item taken (roots-draws.ts)
     const roots0 = this.floors.get(FIRST_FLOOR);
@@ -956,6 +992,7 @@ export class Game {
     // the Leaves' gift (#316), after the call: the crown's practice is never the Roots' to call
     this.leavesGift = box ? null : this.placeLeavesGift();
     this.branchGifts = box ? [] : this.placeBranchGifts();
+    if (!box) this.spawnGardener();
     this.carve(FIRST_FLOOR + 1);
     p.spawnAt(...this.floors.get(k)!.spawn);
     p.yaw = box ? 0 : arrivalYaw(this.floors.get(k)!); p.pitch = 0;
@@ -1115,7 +1152,7 @@ export class Game {
         // the wall block behind the stone: the stone is its face (pageStoneMount sits 0.015 in front of z0)
         this.stoneBlock = [r.hx + 6, r.y0 + 2, r.hz - 1];
       }
-      if (r.type === 'boss') {
+      if (r.type === 'boss' && masteryStoneShown(this.runMastery)) {
         this.masteryStone.mount(r.hx, r.y0, r.hz, this.runMastery);
         this.masteryBlocks = masteryStoneBlocks(r.hx, r.y0, r.hz, this.runMastery);
       }
@@ -1314,6 +1351,9 @@ export class Game {
         const e = this.enemies.spawn(boundaryDef, this.actors.newId(), spec.room, spec.x + 0.5, spec.y + 1, spec.z + 0.5, birthHp(boundaryDef), boundaryDef.speed, 0, new Set(['boundary']));
         e.faction = 'neutral';
         e.spawning = 0;
+        // with no body turn of its own, the Boundary looks at the start room, the way the player came in (its eye is its front, +z)
+        const start = f.rooms.find(r => r.type === 'start');
+        if (start) e.face = Math.atan2(start.x0 + start.w / 2 - e.body.x, start.z0 + start.d / 2 - e.body.z);
         this.actors.add(e);
         this.firstTime('bestiary', boundaryDef.id);
       }
@@ -1349,7 +1389,10 @@ export class Game {
         continue;
       }
       const def = PRESENCE_BY_ID.get(r.presence)!;
-      const e = this.enemies.spawn(def, this.actors.newId(), r.id, r.hx + 6.5, r.y0 + 1, r.hz + 3.5, birthHp(def), def.speed, 0, new Set(['presence']));
+      // the Wanderer starts on the first cell of its circuit and walks the loop from there (WANDERER.md)
+      const start = def.id === 'wanderer' ? this.circuitOf(r)?.[0] : undefined;
+      const sx = start ? start[0] + 0.5 : r.hx + 6.5, sz = start ? start[1] + 0.5 : r.hz + 3.5;
+      const e = this.enemies.spawn(def, this.actors.newId(), r.id, sx, r.y0 + 1, sz, birthHp(def), def.speed, 0, new Set(['presence']));
       e.faction = 'neutral';
       e.spawning = 0;
       this.actors.add(e);
@@ -1623,6 +1666,7 @@ export class Game {
       fx: (kind, x, y, z, n) => this.skyFx(kind, x, y, z, n),
       cue: (kind, x, y, z) => playSkyCue(kind, x, y, z),
       enterUnity: () => this.sky?.enterUnity(),
+      expel: () => this.expelFromSun(),
       toast: (key, params) => this.hud.toast(key, params),
       card: (name, lines) => this.hud.presenceCard(name, lines),
       bar: b => this.hud.bossBar(b ? { name: t(b.name), ratio: b.ratio } : null),
@@ -1756,7 +1800,8 @@ export class Game {
     this.underground = null;
     const at = landing ?? t.at;
     this.teleport(at[0], at[1], at[2]);
-    this.hud.setMinimap(t.to === 'dungeon');
+    // the sky's deck and halls have their round map (roundMap); the HUD hides the map on Totality's platforms
+    this.hud.setMinimap(true);
     // the HUD names this place again on the next frame (updateLoop writes the zone label when it differs)
     if (t.to === 'dungeon') this.zone = 'sky';
     this.hud.toast(t.to === 'sky' ? 'toast.skyEnter' : 'toast.skyLeave');
@@ -2157,7 +2202,7 @@ export class Game {
     for (const k of hit.lost) this.heartLost(k);
     p.hp = Math.max(0, p.hp - hit.rest);
     p.invulnT = this.stats.get('invuln');
-    this.hurtFeedback(from, ev.knockback);
+    this.hurtFeedback(from, ev.knockback, ev.amount);
     if (p.hp <= 0) {
       const d = this.bus.emit('death', { source });
       if (d.cancelled) { p.hp = Math.max(1, p.hp); return true; }
@@ -2175,19 +2220,45 @@ export class Game {
     sfx3.death();
     this.hud.showDeath(this.maxDepth, this.inventory.items.map(i => i.def), source, typeof owner === 'number' ? this.projectionTier.get(owner) : undefined);
     this.endRoots();
-    // the Echo remembers where this run faded (ECHO.md): the deepest floor reached
-    this.keeper.recordFade(this.maxDepth);
+    // the Echo remembers where this run faded (ECHO.md): the deepest floor reached, and one thing the death kept (drawn from
+    // the run's 'echo' stream only, so no other draw moves)
+    const kept = keepForEcho({ bombs: p.bombs, keys: p.keys, practices: this.inventory.items.map(i => i.def) }, this.rng.stream('echo'));
+    this.keeper.recordFade(this.maxDepth, kept);
   }
 
-  private voidTrap() {
-    const t = this.dw?.terrain, p = this.player, b = p.body;
-    if (!t || p.dead) return;
-    const fx0 = Math.floor(b.x), fy = Math.floor(b.y), fz0 = Math.floor(b.z);
-    if (t.trapped(b.x, b.y, b.z) && this.dw.solid(fx0, fy - 1, fz0)) {
-      for (const [x, y, z] of t.shaft(b.x, b.y, b.z)) this.world.set(x, y, z, AIR);
-      this.spawnBurning(b.x, b.z);
+  /** A dig of the block under the feet, at the crust's last block (TRAP_DEPTH blocks under the ground) or deeper, opens the
+   *  way down to the sea (OUTER-VOID.md, LEVELS §14). In the Void the crust's last block gives onto the cavern and the body
+   *  falls on its own; in the stored dungeon the 3 × 3 shaft is cut here. The projections rise when the body lands in the lava, not here: the sea is about 150 blocks below (playerElements). */
+  private digFall(x: number, y: number, z: number) {
+    const t = this.dw?.terrain, b = this.player.body;
+    if (!t || this.player.dead) return;
+    if (Math.floor(b.x) !== x || Math.floor(b.z) !== z || Math.floor(b.y) - 1 !== y) return;
+    // the crust is TRAP_DEPTH blocks thick: its last block (the tenth from the top, depth TRAP_DEPTH - 1) gives onto the way down
+    if (t.groundAt(x, z) - y < TRAP_DEPTH - 1) return;
+    if (this.world.inside(x, y, z)) {
+      // floors are carved one ahead of the player (carve), so a floor carved during the fall would build its rooms into
+      // the shaft: every floor is carved before the way is cut
+      for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) this.carve(k);
+      this.cutShaft(x, y, z);
+      this.shaftCol = { x, z };
     }
-    if (t.voidAt(b.x, b.z) && elemDef(this.dw.elemAt(fx0, fy, fz0))?.key === 'lava') this.finishDeath('lava', 'world');
+    this.falling = true;
+    this.burningDue = BURNING_LANDING_S;
+  }
+
+  /** The stored dungeon's way down: every block of the 3 × 3 column from the dug cell to the sea's surface, except the
+   *  unbreakable ones (chests, the alembic, the kitchen), and the doors in its square (a shot doorway stays open). */
+  private cutShaft(x: number, y: number, z: number) {
+    for (let dz = -SHAFT_HALF; dz <= SHAFT_HALF; dz++) for (let dx = -SHAFT_HALF; dx <= SHAFT_HALF; dx++) {
+      for (let yy = y; yy > SURFACE_Y + LAVA_TOP; yy--) {
+        const m = this.world.get(x + dx, yy, z + dz);
+        if (m === AIR || mat(m).tier === Infinity) continue;
+        this.world.set(x + dx, yy, z + dz, AIR);
+      }
+    }
+    for (const d of this.doors.list) {
+      if (d.x1 >= x - SHAFT_HALF && d.x0 <= x + SHAFT_HALF && d.z1 >= z - SHAFT_HALF && d.z0 <= z + SHAFT_HALF) this.doors.break(d);
+    }
   }
 
   // ───────────────────────── the deep desert's worm (issue #354, worm-desert/WORM.md) ─────────────────────────
@@ -2238,7 +2309,6 @@ export class Game {
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
     const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z));
-    if (was === 'hidden' && w.state === 'telegraph') this.hud.toast('toast.wormRumble');
     if (was === 'telegraph' && w.state === 'breach') { sfx2.boom(); this.hud.shake(0.6); }
     if (struck) {
       const h = w.head, dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
@@ -2265,7 +2335,7 @@ export class Game {
       for (let i = 0; i < n; i++) {
         if (!d.isAlive(i) || !d.isBomb(i)) continue;
         const x = d.pos[i * 3], y = d.pos[i * 3 + 1], z = d.pos[i * 3 + 2];
-        const hit = w.explosive(x, y, z, 'bomb');
+        const hit = w.explosive(x, y, z);
         if (hit === 'killed') { d.remove(i); this.wormKilled(x, y, z); break; }
         if (hit === 'swallowed') { d.remove(i); this.wormSwallowed(x, y, z); }
       }
@@ -2273,23 +2343,30 @@ export class Game {
     w.carry(b, dt);
   }
 
+  /** A blast of any kind (a bomb, a missile, an explosive crate) whose centre is in the worm's mouth counts once, while the
+   *  worm is out of the sand. A missile counted in the air is spliced before it blows up, so it is not counted twice. */
+  private wormBlast(x: number, y: number, z: number) {
+    const w = this.worm;
+    if (!w?.visible) return;
+    const hit = w.explosive(x, y, z);
+    if (hit === 'killed') this.wormKilled(x, y, z);
+    else if (hit === 'swallowed') this.wormSwallowed(x, y, z);
+  }
+
   /** An explosion in the worm's mouth that does not kill it yet: a muffled blast, and the count (MOUTH_BLASTS kill it). */
   private wormSwallowed(x: number, y: number, z: number) {
     this.particles.burst(x, y, z, pal('el.smoke'), 24, 4, 0.12);
     sfx2.boom();
     this.hud.shake(0.4);
-    this.hud.toast('toast.wormSwallow', { n: this.worm?.mouthBlasts ?? 0, total: WORM.mouthBlasts });
   }
 
   /** The worm swallowed its last explosive and dies: a muffled blast inside it, its corpse stays lying in the sand, and
    *  the kill's practice rises on a pedestal by its mouth (worm-rewards.ts). */
   private wormKilled(x: number, y: number, z: number) {
-    this.wormSeg = -1;
     this.particles.burst(x, y, z, pal('el.smoke'), 40, 6, 0.14);
     this.particles.burst(x, y, z, pal('el.fire.base'), 24, 5, 0.1);
     sfx2.boom();
     this.hud.shake(0.8);
-    this.hud.toast('toast.wormDead');
     this.wormView?.update(this.worm);
     // the owner's rule: the kill gives its own achievement and the tooth knife on a pedestal by the mouth (not Prescience)
     const r = wormReward('slain', id => this.inventory.has(id), this.wormKnifeLaid);
@@ -2305,16 +2382,11 @@ export class Game {
     }
   }
 
-  /** After the body moved: the back holds it up; the climb's toasts; the dismount gives Prescience and the achievement. */
+  /** After the body moved: the back holds it up; the dismount gives Prescience and the achievement. */
   private wormAfter(jumped: boolean) {
     const w = this.worm;
     if (!w) return;
     const ride = w.support(this.player.body, jumped);
-    const seg = w.rider?.seg ?? -1;
-    if (ride === 'mounted' && !w.tamed) this.hud.toast('toast.wormBack');
-    if (seg === 0 && this.wormSeg !== 0 && !w.tamed) this.hud.toast('toast.wormHead', controlParams(activeDevice()));
-    this.wormSeg = seg;
-    if (w.seated && w.heldAtEdge && this.time - this.wormEdgeAt > 6) { this.wormEdgeAt = this.time; this.hud.toast('toast.wormEdge'); }
     if (ride === 'dismounted') {
       // the owner's rule: the practice and the achievement come with stepping off, not with the taming
       const r = wormReward('ridden', id => this.inventory.has(id), this.wormKnifeLaid);
@@ -2338,33 +2410,31 @@ export class Game {
       this.particles.burst(x, y, z, pal('light.gold'), 12, 3, 0.07);
       sfx.mend();
     }
-    if (r === 'calm') this.hud.toast('toast.wormCalm', { n: w.warmth, total: WORM.tameHits });
-    else if (r === 'tame') {
-      this.hud.toast('toast.wormTame', controlParams(activeDevice()));
+    if (r === 'tame') {
       this.hud.flash(pal('light.gold'));
       sfx3.converted();
       if (h) this.particles.burst(h.x, h.top + 1, h.z, pal('light.core'), 40, 5, 0.1);
     } else if (polarity === 'negative' && this.time - this.wormDeafAt > 3) {
       this.wormDeafAt = this.time;
-      this.hud.toast('toast.wormDeaf');
       sfx.denied();
     }
     return true;
   }
 
-  private spawnBurning(x: number, z: number) {
+  /** The trap's projections: five, neutral, round the body where it lands in the lava, so they burn beside it. */
+  private spawnBurning(x: number, y: number, z: number) {
     const r = this.rooms.get(this.floors.get(this.depth)?.rooms[0]?.id ?? -1);
     if (!r) return;
     for (let k = 0; k < 5; k++) {
       const def = ENEMIES[Math.floor(fx.range(0, ENEMIES.length))];
       const seq = this.spawnSeq.get(r.id) ?? 0;
       this.spawnSeq.set(r.id, seq + 1);
-      const e = this.spawnEnemy(def.id, r, seq, x + fx.range(-3, 3), SURFACE_Y + LAVA_TOP + 1.5, z + fx.range(-3, 3));
+      const e = this.spawnEnemy(def.id, r, seq, x + fx.range(-2, 2), y + 0.4, z + fx.range(-2, 2));
       if (e) { e.spawning = 0; this.setFaction(e, 'neutral', 'void'); }
     }
   }
 
-  private hurtFeedback(from: HurtFrom | null, scale: number) {
+  private hurtFeedback(from: HurtFrom | null, scale: number, amount: number) {
     const p = this.player, b = p.body;
     const k = hurtKnock(b, from, p.wishX, p.wishZ, scale, p.swimming);
     const l = Math.hypot(k.vx, k.vz);
@@ -2372,7 +2442,7 @@ export class Game {
     p.push(blocked ? 0 : k.vx, k.vy, blocked ? 0 : k.vz);
     const angle = hurtAngle(b, p.yaw, from);
     this.hud.hurt(angle);
-    sfx3.hurt(hurtPan(angle));
+    sfx3.hurt(hurtPan(angle), amount);
   }
 
   private harmfulAt(x: number, y: number, z: number): boolean {
@@ -2431,7 +2501,7 @@ export class Game {
 
   private berserkOn = false;
 
-  private setBerserk(on: boolean) {
+  private setBerserk(on: boolean, quiet = false) {
     if (on === this.berserkOn) return;
     this.berserkOn = on;
     this.stats.removeSource('berserk');
@@ -2445,7 +2515,7 @@ export class Game {
       sfxHeart.berserk();
       this.hud.shake(0.35);
       this.particles.burst(b.x, b.y + 1, b.z, pal(HEART_FX.berserker), 60, 6, 0.1);
-    } else if (!this.player.dead) {
+    } else if (!this.player.dead && !quiet) {
       sfxHeart.berserkEnd();
       this.hud.toast('berserk.off');
     }
@@ -2627,6 +2697,7 @@ export class Game {
       actors: () => this.actors.all(),
       actor: (id: number) => this.actors.get(id),
       room: (id: number) => this.rooms.get(id) ?? this.habitats.area(id)!,
+      circuit: (id: number) => this.circuitOf(this.rooms.get(id)),
       elemVersion: () => this.world.elemVersion,
       hazard: (e: Enemy, x: number, y: number, z: number) => {
         const d = elemDef(this.world.elemAt(x, y, z)) ?? elemDef(this.world.elemAt(x, y + 1, z));
@@ -2884,11 +2955,32 @@ export class Game {
     this.launchGiftPickups(e, [{ type: 'heart', heart }]);
   }
 
-  private launchGiftPickups(e: Enemy, rewards: GiftReward[], at?: { x: number; y: number; z: number }) {
-    const b = at ?? e.body, player = this.player.body;
+  /**
+   * The Echo, touched (ECHO.md): it gives back what the death kept, then leaves, and the record forgets the place. No consent
+   * is asked. With nothing kept it says its hint once and gives nothing (it does not spawn without a record).
+   */
+  private touchEcho(e: Enemy) {
+    const talk = PRESENCE_TALK.echo;
+    const kept = this.keeper.fadeKept;
+    if (!kept) {
+      if (!e.tags.has('hinted')) { e.tags.add('hinted'); this.hud.presenceCard(talk.name, [talk.hint]); }
+      return;
+    }
+    this.keeper.clearFade();
+    this.meet(e);
+    const rewards = echoReleases(kept, id => ITEM_BY_ID.get(id));
+    if (rewards.length) this.launchGiftPickups(e, rewards, Math.min(0.6, ECHO_RELEASE_ARC / Math.max(1, rewards.length - 1)));
+    sfx3.reveal();
+    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 12, 1.6, 0.05);
+    this.releasePresence(e);
+    this.hud.presenceCard(talk.name, this.exchangeLines(talk.lines));
+  }
+
+  private launchGiftPickups(e: Enemy, rewards: GiftReward[], spread = 0.6) {
+    const b = e.body, player = this.player.body;
     const base = Math.atan2(b.z - player.z, b.x - player.x);
     rewards.forEach((reward, i) => {
-      const angle = base + (i - (rewards.length - 1) / 2) * 0.6;
+      const angle = base + (i - (rewards.length - 1) / 2) * spread;
       const x = b.x + Math.cos(angle) * 0.45, z = b.z + Math.sin(angle) * 0.45;
       const pickup = reward.type === 'item'
         ? this.pickups.add('item', x, b.y + 1.02, z, e.room, reward.item, 0.3)
@@ -3070,7 +3162,7 @@ export class Game {
   }
 
   /** Room combat: seal when the player is fully inside, announce the roster wave by wave at spawn
-   *  points, open the doors when every projection of the room is gone (BESTIARY §2). */
+   *  points, open the doors when every projection of the room is gone (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
   private updateCombat(dt: number) {
     const b = this.player.body;
     this.recountRooms = this.roomWatch.tick(dt);
@@ -3182,7 +3274,7 @@ export class Game {
     this.hud.toast('toast.challengeWave', { n: st.wave });
   }
 
-  /** Opens an omen for one projection at a spawn point of the room (BESTIARY §2.2–§2.3). */
+  /** Opens an omen for one projection at a spawn point of the room (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
   private announce(defId: string, r: RoomInfo) {
     const def = ENEMY_BY_ID.get(defId);
     if (!def) return;
@@ -3346,7 +3438,7 @@ export class Game {
   /** Damages a block through the shared pipeline (`amount` is block damage, before armor). Returns true if it breaks. */
   damageBlock(x: number, y: number, z: number, amount: number, kind: DamageKind, source: string, debris = true): boolean {
     const id = this.world.get(x, y, z);
-    // the mountains outside the array are a formula: only the Outer Void's soil breaks (issues #10, #330)
+    // the mountains outside the array are a formula with exceptions: every block of the surface's soil breaks (issues #10, #330)
     if (id === AIR || !(this.world.inside(x, y, z) || this.world.breakable?.(x, y, z))) return false;
     const m = mat(id);
     const ev = this.bus.emit('blockDamage', { x, y, z, material: id, amount: blockDamage(amount, m), kind, source });
@@ -3382,6 +3474,7 @@ export class Game {
     if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.break(Math.min(3, mat(id).tier));
     // dungeon only: no loot and no floor activation in the sky (SKY.md §2.5a)
     if (this.below) {
+      this.digFall(x, y, z);
       this.tunnels.dig(x, y, z);
       // what burns away leaves nothing, not even loot an item would add (no burning loot farms)
       if (kind !== 'fire') this.rollLoot(x, y, z, id, source);
@@ -3425,6 +3518,7 @@ export class Game {
   private blast({ x, y, z, radius, damage, actorDamage, source, owner, cause }: Blast) {
     const ev = this.bus.emit('explosion', { x, y, z, radius, damage, actorDamage, source, owner, cause });
     if (ev.cancelled) return;
+    this.wormBlast(x, y, z);
     const r = ev.radius, ri = Math.ceil(r);
     for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
       const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
@@ -3799,11 +3893,13 @@ export class Game {
   }
 
   private onDebrisImpact(i: number, x: number, y: number, z: number, speed: number) {
+    if (speed > 1.5) sfx.bounce(speed);
     const tags = this.debris.tags[i];
     if (!tags) return;
     // a boss's shed rubble just lands: its mark goes, and nothing (no item) hears about it
     if (tags.size === 1 && tags.has('shed')) { this.debris.tags[i] = null; return; }
-    const ev = this.bus.emit('debrisImpact', { cube: i, x, y, z, material: this.debris.material[i], speed, tags, keepTags: false });
+    const ev = this.bus.emit('debrisImpact', { cube: i, x, y, z, material: this.debris.material[i], speed, tags, keepTags: false, destroy: false });
+    if (ev.destroy) { this.debris.remove(i); return; }
     if (!ev.keepTags) this.debris.tags[i] = null;
   }
 
@@ -3959,10 +4055,10 @@ export class Game {
   /** Missiles fly; each one that meets something explodes there (a bomb blast, or love if positive). */
   private updateMissiles(dt: number) {
     if (!this.missiles.list.length) return;
-    // a missile that enters the worm's mouth as it starts its dive counts toward its death; one on its body bursts there
+    // a missile that enters the worm's mouth counts toward its death; one on its body bursts there
     const w = this.below ? this.worm : null;
     if (w?.visible) for (let k = this.missiles.list.length - 1; k >= 0; k--) {
-      const m = this.missiles.list[k], hit = w.explosive(m.x, m.y, m.z, 'missile');
+      const m = this.missiles.list[k], hit = w.explosive(m.x, m.y, m.z);
       if (hit === 'miss') continue;
       this.missiles.list.splice(k, 1);
       if (hit === 'killed') this.wormKilled(m.x, m.y, m.z);
@@ -4163,6 +4259,11 @@ export class Game {
     const feet = walk && m.feet?.key === 'lava' ? { ...m.feet, wade: 1 } : m.feet;
     const onLava = [m.feet, m.mid, m.head].some(d => d?.key === 'lava') || this.elementAt(b.x, b.y - 0.05, b.z)?.key === 'lava';
     this.lavaSpent = onLava && this.stats.get('lavaWalk') > 0 ? this.lavaSpent + dt : 0;
+    // the trap's projections rise where the body lands in the lava; the window runs out if it never does
+    if (this.burningDue > 0) {
+      if (onLava) { this.burningDue = 0; this.elementFx('catch', b.x, b.y, b.z); this.spawnBurning(b.x, b.y, b.z); }
+      else this.burningDue = Math.max(0, this.burningDue - dt);
+    }
     const slowWater = feet?.key === 'water' && (this.inSky || this.tempWater.near(this.world, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)));
     this.playerMedium = { ...m, feet: slowWater && feet ? { ...feet, wade: WATER_PACE } : feet, slippery: !!mat(this.world.get(Math.floor(b.x), Math.floor(b.y - 0.05), Math.floor(b.z))).slippery };
     this.actorEnterLeave(p.id, 'player', 'player', this.playerIn, m);
@@ -4200,13 +4301,17 @@ export class Game {
       if (kind === 'player' && key === 'water') {
         const b = this.player.body;
         this.particles.burst(b.x, b.y + 0.4, b.z, pal('el.water.foam'), 16, 3, 0.08);
-        sfx3.splash();
+        // the speed it meets the water at: this frame's or the last one's, whichever falls faster (a landing on a
+        // shallow floor has already stopped the body by now)
+        sfx3.splash(Math.max(0, -Math.min(b.vy, this.playerLastVy)));
       }
     }
     for (const key of [...inside]) if (!now.has(key)) {
       inside.delete(key);
       this.bus.emit('elementLeave', { target: id, targetKind: kind, def, element: key });
+      if (kind === 'player' && key === 'water') sfx3.emerge(Math.max(0, this.player.body.vy));
     }
+    if (kind === 'player') this.playerLastVy = this.player.body.vy;
   }
 
   /** Projections in the elements: their senses set their speed, element hits (paced), and reactions on entering. */
@@ -4397,7 +4502,7 @@ export class Game {
     this.enemies.mirror(p.body.x, p.body.z, 16, dir.x, dir.y, dir.z);
     this.hands.fire(side);
     if (this.stats.all.twinCast >= 1) p.castSide = nextCastSide(side);
-    sfx.shoot();
+    sfx.shoot(this.polarity);
   }
 
   /** The hand that casts now: with `twinCast` the hands take turns; otherwise the right hand always casts. */
@@ -4482,7 +4587,6 @@ export class Game {
     if (!top || !isFlask(top)) { sfx.denied(); return; }
     if (POTIONS[top.potion].rebirth) { this.askRebirth(); return; }
     const def = POTIONS[top.potion];
-    if (def.heal && p.hp >= this.maxHp) { sfx.denied(); this.hud.toast('potion.fullHealth', { name: t(def.name) }); return; }
     const rooms = flaskRooms(top);
     p.takeActive();
     this.hands.placed();
@@ -4510,7 +4614,9 @@ export class Game {
     if (hit && this.world.get(hit.x, hit.y, hit.z) === MAT.alembic) { this.feedLab(hit.x, hit.y, hit.z); return; }
     if (hit && this.world.get(hit.x, hit.y, hit.z) === MAT.kitchen) { this.cookAt(hit.x, hit.y, hit.z); return; }
     const x = hit ? hit.x + hit.nx : 0, y = hit ? hit.y + hit.ny : 0, z = hit ? hit.z + hit.nz : 0;
-    const ok = hit && (hit.nx || hit.ny || hit.nz) && this.world.inside(x, y, z) && !this.solid(x, y, z)
+    // a cell the world stores: inside its array, or outside it where the world can dig (the Outer Void's formula ground)
+    const stores = this.world.inside(x, y, z) || !!this.world.breakable?.(x, y, z);
+    const ok = hit && (hit.nx || hit.ny || hit.nz) && stores && !this.solid(x, y, z)
       && !(this.below && this.doors.inDoorway(x, y, z));
     // a face in reach whose cell cannot take a block (a doorway, the world's edge) is refused like a
     // blocked placement, never thrown: only aiming at nothing throws the block
@@ -4964,6 +5070,7 @@ export class Game {
       this.summonMender(room, { x: e.body.x, y: e.body.y, z: e.body.z });
       this.contacts.forget(e.id);
       this.boundaryRing.delete(e.id);
+      this.boundarySpoke.delete(e.id);
     }
   }
 
@@ -5163,6 +5270,12 @@ export class Game {
       const rm = this.rooms.get(e.room);
       const inside = !!rm && b.x > rm.x0 && b.x < rm.x0 + rm.w && b.z > rm.z0 && b.z < rm.z0 + rm.d;
       const broken = (this.boundaryRing.get(e.id) ?? []).some(([x, y, z]) => !this.solid(x, y, z));
+      // a restored ring makes the next break speak again; a break speaks once, when it turns hostile in its room
+      if (!broken) this.boundarySpoke.delete(e.id);
+      else if (inside && !this.boundarySpoke.has(e.id)) {
+        this.boundarySpoke.add(e.id);
+        this.hud.presenceCard('presence.boundary.name', ['presence.boundary.broken']);
+      }
       const faction = broken && inside ? 'projection' : 'neutral';
       if (e.faction !== faction) e.faction = faction;
     }
@@ -5170,7 +5283,7 @@ export class Game {
 
   private hearPresences(x: number, z: number, polarity: Polarity) {
     for (const e of this.enemies.list) {
-      if (!e.alive || !e.tags.has('presence') || !e.tags.has('met')) continue;
+      if (!e.alive || !e.tags.has('presence') || !e.tags.has('met') || this.elderStory?.enemyId === e.id) continue;
       const reaction = presenceReaction(polarity, Math.hypot(e.body.x - x, e.body.z - z));
       if (reaction === 'lift') e.tags.delete('silent');
       if (reaction !== 'silence' || e.tags.has('silent')) continue;
@@ -5189,11 +5302,28 @@ export class Game {
       if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('silent')) continue;
       // the Cartographer still asks for the pieces of its secret after a first exchange (issue #414)
       const piece = e.def === 'cartographer' ? this.secretPieceInHand(e) : null;
-      if (e.tags.has('met') && !piece) continue;
+      // with one piece of its secret given, the Cartographer asks for the other by name, whether it is carried or not
+      const askSecret = e.def === 'cartographer' && !piece && this.secretGiven.size === 1 && !this.secretRevealed && !!this.secretOf(e);
+      if (e.tags.has('met') && !piece && !askSecret && !this.elderReads(e)) continue;
+      // a walking Wanderer is not offered again: its Take is the exchange, and the gift comes at the end of its lap
+      if (e.tags.has('walking')) continue;
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
-      if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('ore-declined'); e.tags.delete('secret-declined'); continue; }
+      if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); e.tags.delete('secret-declined'); e.tags.delete('secret-asked'); continue; }
       if (e.tags.has('offer-declined')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
+      // the Elder tells its story to the end, from a random page (ELDER.md): one encounter at a time
+      if (id === 'elder') {
+        if (e.tags.has('answering')) continue;
+        this.startElder(e);
+        return;
+      }
+      // the Echo gives back what it kept on the touch: it asks for nothing (ECHO.md)
+      if (id === 'echo') { this.touchEcho(e); return; }
+      // the other piece of the Cartographer's secret, asked once per approach (issue #414)
+      if (askSecret) {
+        if (!e.tags.has('secret-asked')) { e.tags.add('secret-asked'); this.hud.presenceCard(talk.name, [this.secretGiven.has('silk') ? 'presence.cartographer.secret.shell' : 'presence.cartographer.secret.silk']); }
+        continue;
+      }
       // the Child, once the player agreed to build: it asks for its gift when the blocks are placed, and only tells how
       // many are left until then (one card per approach)
       if (id === 'child' && this.childBuilds.has(e.id)) {
@@ -5210,7 +5340,9 @@ export class Game {
         this.hud.presenceCard(talk.name, ['presence.child.more'], { n: CHILD_BUILD_BLOCKS - this.builds.since(mark) });
         return;
       }
-      // the Cartographer's secret (issue #414): with a thread or a shell in hand that it still lacks, it asks for it first;
+      // the Cartographer's secret (issue #414): with a silk or a shell in hand that it still lacks, it asks for it first
+      // (the silk, the Lectern's, is a mind part too: it goes to the secret first, and to the chart only when the secret is
+      // declined or the room is revealed);
       // both given, the secret room shows on the map. Keep takes nothing; it asks again after the player steps away
       if (id === 'cartographer' && piece && !e.tags.has('secret-declined')) {
         this.pendingPresenceOffer = { id, enemyId: e.id, index: piece.index, carried: piece.carried, secret: piece.piece };
@@ -5220,13 +5352,13 @@ export class Game {
         return;
       }
       if (e.tags.has('met')) continue;
-      // the Cartographer's chart: with the ore of its zone in hand, it asks for it first, and charts the whole floor with
-      // it; Keep takes nothing and opens the free choice card instead (CARTOGRAPHER.md, README D13)
-      if (id === 'cartographer' && !e.tags.has('ore-declined')) {
-        const ore = findCartographerOre(this.rooms.get(e.room)?.floor ?? 0, this.player.hand);
-        if (ore) {
-          this.pendingPresenceOffer = { id, enemyId: e.id, index: ore.index, carried: ore.carried };
-          this.hud.presenceOfferCard(talk.name, ore.carried, 'presence.offer.cartographer.ore', false, requestOf(id));
+      // the Cartographer's chart: with a mind part in hand, it asks for it first, and charts the whole floor with it; Keep
+      // takes nothing and opens the free choice card instead (CARTOGRAPHER.md)
+      if (id === 'cartographer' && !e.tags.has('mind-declined')) {
+        const mind = findPresenceOffer(id, this.player.hand);
+        if (mind?.carried !== undefined) {
+          this.pendingPresenceOffer = { id, enemyId: e.id, index: mind.index, carried: mind.carried };
+          this.hud.presenceOfferCard(talk.name, mind.carried, 'presence.offer.cartographer.mind', false, requestOf(id));
           this.input.modal = true;
           this.input.unlockFor();
           return;
@@ -5237,6 +5369,24 @@ export class Game {
         this.pendingPresenceChoice = { id, enemyId: e.id };
         this.choiceGuard.open();
         this.hud.presenceChoiceCard(talk.name, choice.question, choice.options, requestOf(id));
+        this.input.modal = true;
+        this.input.unlockFor();
+        return;
+      }
+      // the Trickster (TRICKSTER.md): it names its trade on one card, and offers the trade on the next approach. With one
+      // container and another heart it names the trade and offers nothing, since the price needs two containers; with one
+      // container and no other heart it is hidden (syncTricksterVisibility) and never gets here
+      if (id === 'trickster') {
+        if (e.tags.has('answering')) continue;
+        const held = this.heartsHeld();
+        if (!tricksterTrades(held) || !e.tags.has('hinted')) {
+          e.tags.add('hinted');
+          e.tags.add('answering');
+          this.hud.presenceCard(talk.name, [talk.hint]);
+          return;
+        }
+        this.pendingPresenceOffer = { id, enemyId: e.id, index: -1, held };
+        this.hud.presenceOfferCard(talk.name, undefined, PRESENCE_OFFER_QUESTION[id], false, requestOf(id));
         this.input.modal = true;
         this.input.unlockFor();
         return;
@@ -5312,12 +5462,15 @@ export class Game {
     this.input.resume();
 
     const e = this.enemies.list.find(enemy => enemy.id === pending.enemyId);
+    // the Trickster's trade: a yes without two containers left takes nothing, and it leaves quietly (TRICKSTER.md)
+    if (pending.id === 'trickster') {
+      const answer = tricksterAnswer(pending.held, this.heartsHeld(), accept);
+      if (answer === 'none' || answer === 'quiet') { if (e) this.releasePresence(e); return; }
+    }
     const carried = pending.index < 0 ? undefined : this.player.hand[pending.index];
     // every object the card named must still be in its slot: nothing is taken unless the whole exchange still holds.
-    // The Cartographer's ore is not its key (it asks on a choice card): the offer holds while the same ore is in hand
     const rest = pending.rest ?? [];
-    const unlocks = pending.id === 'cartographer' ? carried !== undefined && carried === pending.carried
-      : unlocksPresence(pending.id, carried) && rest.every(r => unlocksPresence(pending.id, r.carried));
+    const unlocks = unlocksPresence(pending.id, carried) && rest.every(r => unlocksPresence(pending.id, r.carried));
     const outcome = offerOutcome(pending.id, accept, {
       present: !!e?.alive && e.tags.has('presence'), met: !!e?.tags.has('met'),
       sameCarried: carried === pending.carried && rest.every(r => this.player.hand[r.index] === r.carried),
@@ -5338,37 +5491,42 @@ export class Game {
       }
       // Keep with a piece of the Cartographer's secret: nothing is taken, and it asks again after the player steps away
       if (pending.id === 'cartographer' && pending.secret) { e.tags.add('secret-declined'); return; }
-      // Keep with the Cartographer's ore: its free choice card opens next, and the ore is not asked for again until the
-      // player steps away
-      if (pending.id === 'cartographer') { e.tags.add('ore-declined'); return; }
+      // Keep with the Cartographer's mind part: its free choice card opens next, and the part is not asked for again until
+      // the player steps away
+      if (pending.id === 'cartographer') { e.tags.add('mind-declined'); return; }
       e.tags.add('offer-declined');
       return;
     }
 
     // the Cartographer's secret: the piece is taken; with both, the secret room shows on the map
     if (pending.id === 'cartographer' && pending.secret) { this.acceptSecretPiece(e, pending.index, pending.secret); return; }
-    // the Cartographer's chart: the ore is taken, and both places are marked on one card
-    if (pending.id === 'cartographer') { this.acceptCartographerOre(e, pending.index); return; }
-    // the Gardener's agreement: a root and a tuft of moss, one card each; it plants once it holds both
-    if (pending.id === 'gardener' && typeof carried === 'number') {
-      const given = [...(this.gardenGiven.get(e.id) ?? []), carried];
+    // the Cartographer's chart: the mind part is taken, and the whole floor is charted
+    if (pending.id === 'cartographer') { this.acceptCartographerMind(e, pending.index); return; }
+    // the Gardener takes what the card names, one, two or all three; the rest is asked on a later visit, and it plants
+    // once it holds all three (GARDENER.md). A partial give leaves the card until the player steps away and returns.
+    if (pending.id === 'gardener') {
+      const taken = [carried, ...rest.map(r => r.carried)].filter((c): c is number => typeof c === 'number');
+      const given = [...(this.gardenGiven.get(e.id) ?? []), ...taken];
       this.gardenGiven.set(e.id, given);
-      const left = gardenerWants(given);
+      const left = gardenerAsks(given);
       if (left.length) {
-        this.player.removeAt(pending.index);
+        for (const i of [pending.index, ...rest.map(r => r.index)].sort((a, b) => b - a)) this.player.removeAt(i);
         this.hands.placed();
         this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('mat.grass.base'), 6, 1, 0.05);
-        // the next card waits until the player steps away and comes back with the other half
         e.tags.add('offer-declined');
-        this.hud.presenceCard(PRESENCE_TALK.gardener.name, ['presence.gardener.more'], { item: materialName(left[0]) });
+        this.hud.presenceCard(PRESENCE_TALK.gardener.name, ['presence.gardener.more'], { item: left.map(m => materialName(m)).join(', ') });
         return;
       }
     }
 
     // the Child's two answers: the consent to build, and later the gift (acceptChild)
     if (pending.id === 'child') { this.acceptChild(e); return; }
-    // the Boatman's toll: one block left on the shore, then the ferry and its gift (acceptBoatman)
-    if (pending.id === 'boatman') { this.acceptBoatman(e, pending.index); return; }
+
+    // the Wanderer's Take starts its walk; the gift comes at the end of one lap (acceptWanderer, updateWanderers)
+    if (pending.id === 'wanderer') { this.acceptWanderer(e); return; }
+
+    // the Trickster's price is a red heart container, not a part (payTricksterContainer)
+    if (pending.id === 'trickster') this.payTricksterContainer();
 
     // a gift asks for no part: nothing leaves the hand; a multi-part agreement takes every named part, last slot first
     if (pending.index >= 0) {
@@ -5379,27 +5537,23 @@ export class Game {
     const eye = this.player.eye, fwd = this.player.forward;
     this.particles.burst(eye.x + fwd.x * 0.6, eye.y - 0.4, eye.z + fwd.z * 0.6, color, 10, 1.2, 0.05);
     const talk = PRESENCE_TALK[pending.id];
-    // the Echo's place is read before the record forgets it, so its line can name the floor it faded on
-    const faded = this.keeper.fade ?? this.maxDepth;
     this.meet(e);
     // the Listener's pact: the first one is saved, and the Mind Crafter blocks count from it (ACHIEVEMENTS §1)
     if (pending.id === 'listener') this.keeper.recordPact();
-    if (pending.id === 'echo') this.keeper.clearFade();
     if (talk.drops) this.dropPresenceReward(pending.id, e);
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-    this.startIdle(e, pending.id);
     if (leavesAfterOffer(pending.id)) this.releasePresence(e);
     // the Listener's Lesson: once it has left, its choice card asks which path weighs (lesson.ts)
     if (pending.id === 'listener') { this.askLesson(); return; }
     const mended = this.mendedNow;
     this.mendedNow = false;
     const lines: readonly MessageKey[] = mended ? [...talk.lines, 'presence.mender.return'] : talk.lines;
-    this.hud.presenceCard(talk.name, this.exchangeLines(lines), pending.id === 'echo' ? { floor: floorLabel(faded) } : undefined);
+    this.hud.presenceCard(talk.name, this.exchangeLines(lines));
   }
 
-  /** A choice card's answer (index into the presence's options) or a decline (-1). The Elder gives a lesson of the path
-   *  chosen and reads it back; the Cartographer marks the nearest vault or boss on the floor, in words. Both keep their
-   *  place (DWELLERS). A decline takes nothing, and the presence asks again only after the player steps away. */
+  /** A choice card's answer (index into the presence's options) or a decline (-1). The Cartographer marks the nearest vault
+   *  or boss on the floor, in words, and keeps its place (DWELLERS). A decline takes nothing, and the presence asks again
+   *  only after the player steps away. The Elder's answers are its own (answerElder). */
   private resolvePresenceChoice(index: number) {
     const pending = this.pendingPresenceChoice;
     if (!pending) return;
@@ -5410,8 +5564,6 @@ export class Game {
     this.input.resume();
     // the Listener has already left with its reward: its Lesson needs no body
     if (pending.id === 'listener') { this.answerLesson(index); return; }
-    // the question at the end of an idle window (trust.ts): its own answer, before the choice rules of a first meeting
-    if (pending.done) { this.answerDone(this.enemies.list.find(enemy => enemy.id === pending.enemyId), index, pending.still ?? 0); return; }
     const e = this.enemies.list.find(enemy => enemy.id === pending.enemyId);
     const outcome = choiceOutcome(index, PRESENCE_CHOICE[pending.id]?.options.length ?? 0, { present: !!e?.alive && !!e?.tags.has('presence'), met: !!e?.tags.has('met') });
     if (outcome === 'stale' || !e) { this.hud.toast('presence.offer.stale'); return; }
@@ -5421,23 +5573,106 @@ export class Game {
       return;
     }
     const talk = PRESENCE_TALK[pending.id];
-    this.meet(e);
-    if (pending.id === 'elder') {
-      const path = ['body', 'mind', 'emotion', 'will'][index];
-      this.launchGiftPickups(e, [{ type: 'item', item: rollElderLesson(this.rng.stream('drops'), path) }]);
-      this.keepCovenantPiece('elder');
-      sfx3.reveal();
-      this.hud.presenceCard(talk.name, ['presence.elder.reading', talk.lines[1]], { path: t(`path.${path}` as MessageKey) });
-    } else if (pending.id === 'cartographer') {
-      const want = index === 0 ? 'vault' : 'boss';
-      const dir = this.directionToNearest(e, want);
-      // the mark goes on the star map too (D15): the room itself, on its floor
-      const marked = this.nearestRoom(e, want);
-      if (marked) this.starMarks.cartographer.set(marked.floor, { room: marked.id, want });
-      const key = (dir === null ? 'presence.cartographer.mark.none' : `presence.cartographer.mark.${want}`) as MessageKey;
-      this.hud.presenceCard(talk.name, [key, talk.lines[1]], dir === null ? undefined : { dir: t(`dir.${dir}` as MessageKey) });
+    // the Cartographer's one answer: the map of its floor, for a part of the mind in hand (CARTOGRAPHER.md)
+    if (pending.id === 'cartographer') {
+      const mind = findPresenceOffer('cartographer', this.player.hand);
+      if (index !== 0 || mind?.carried === undefined) { this.hud.presenceCard(talk.name, ['presence.cartographer.map.need']); return; }
+      this.acceptCartographerMind(e, mind.index);
+      return;
     }
+    this.meet(e);
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
+  }
+
+  /** The Elder's encounter (ELDER.md): its two lines of introduction, then one random page of the book, block by block. A page
+   *  left in the middle is kept for the run: a return reads the same page from the same block. The page is drawn from a fork of
+   *  the run's root, one per encounter. */
+  private startElder(e: Enemy) {
+    const pages = elderBookPages();
+    const place = elderResume(this.elderProgress, () => pages[elderPageOf(this.rng, this.elderEncounters++, pages)]);
+    this.elderProgress = place;
+    this.elderStory = { reading: new ElderReading(bookPageBlocks('en', place.page).length, place.block), page: place.page, enemyId: e.id };
+    e.tags.add('answering');
+    this.input.modal = true;
+    this.input.unlockFor();
+    this.hud.presenceCard(PRESENCE_TALK.elder.name, PRESENCE_TALK.elder.lines, undefined, undefined, () => this.elderBlock());
+  }
+
+  /** The current block of the page on the card: one card per panel of the page, its text read again on each redraw. Reaching the
+   *  last block gives the reward, once per run, and the page is finished. */
+  private elderBlock() {
+    const elder = this.elderStory;
+    const now = elder?.reading.now;
+    if (!elder || now === undefined) return;
+    const fields = bookPageBlocks('en', elder.page)[now];
+    this.hud.presenceCard(PRESENCE_TALK.elder.name, fields.map((_, k) => () => this.elderText(elder.page, now, k)), undefined, undefined, () => this.elderRead());
+    if (!elder.reading.reached || this.elderGiven) return;
+    const e = this.enemies.list.find(enemy => enemy.id === elder.enemyId);
+    if (!e) return;
+    this.meet(e);
+    this.dropElderReward(e);
+    this.elderGiven = true;
+    this.elderProgress = null;
+  }
+
+  /** A block was confirmed: the next block, or the end of the page, with the Elder's last words. The page is finished. */
+  private elderRead() {
+    const elder = this.elderStory;
+    if (!elder) return;
+    if (!elder.reading.confirm()) { this.elderBlock(); return; }
+    this.elderProgress = null;
+    this.endElder();
+    this.hud.presenceCard(PRESENCE_TALK.elder.name, ['presence.elder.done']);
+  }
+
+  /** Back on the reading: the encounter ends. Nothing is given, and before the last block the page's place is kept for the
+   *  return (elderProgress). The Elder stays, and asks again only after the player steps away. */
+  private leaveElder() {
+    const elder = this.elderStory;
+    if (!elder) return;
+    elder.reading.leave();
+    if (!elder.reading.reached) this.elderProgress = { page: elder.page, block: elder.reading.position };
+    this.enemies.list.find(enemy => enemy.id === elder.enemyId)?.tags.add('offer-declined');
+    this.hud.dismissBanner();
+    this.endElder();
+  }
+
+  /** The Elder's encounter is over: the reading and its answering tag are released, and the input is back in play. */
+  private endElder() {
+    const elder = this.elderStory;
+    this.elderStory = null;
+    this.enemies.list.find(enemy => enemy.id === elder?.enemyId)?.tags.delete('answering');
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+  }
+
+  /** The reward of the page's last block (ELDER.md): a practice of quality three or four, or two special hearts. */
+  private dropElderReward(e: Enemy) {
+    const gift = rollElderGift(this.rng.stream('drops'));
+    const rewards: GiftReward[] = gift.kind === 'item'
+      ? [{ type: 'item', item: gift.item }]
+      : gift.hearts.map(heart => ({ type: 'heart' as const, heart }));
+    this.launchGiftPickups(e, rewards);
+    sfx3.reveal();
+  }
+
+  /** The Elder keeps talking to the player until its reward is given: a met Elder is not silent before that. */
+  private elderReads(e: Enemy): boolean {
+    return e.def === 'elder' && !this.elderGiven;
+  }
+
+  /** One text field of a block: the book's own words, with `{action}` placeholders filled with the labels of the player's
+   *  device, in the player's language. */
+  private elderText(page: string, block: number, field: number): string {
+    const lang = this.bookLang(), device = activeDevice();
+    const raw = bookPageBlocks(lang, page)[block]?.[field] ?? '';
+    return fillControls(raw, action => bookMessage(lang, controlLabelKey(action, device)) ?? action);
+  }
+
+  /** The book's language for the Elder's lines: the player's language, English or Spanish. */
+  private bookLang(): Lang {
+    return locale() === 'es' ? 'es' : 'en';
   }
 
   /** The Listener's Lesson (LISTENER.md, decided by agent): after its reward, the choice card asks which path weighs on the
@@ -5475,28 +5710,21 @@ export class Game {
     this.hud.toast('covenant.light.crown');
   }
 
-  /** The Cartographer's chart (CARTOGRAPHER.md): the ore of its zone is taken, and the nearest vault and the nearest boss
-   *  of the floor are both marked in words. It keeps its place, as after a single mark. */
-  private acceptCartographerOre(e: Enemy, index: number) {
+  /** The Cartographer's chart (CARTOGRAPHER.md; owner, 2026-12-01): a mind part of any source is taken, and every room of
+   *  the floor it waits on is charted, on the minimap and the star map, as if walked. Its function is done on that floor,
+   *  so it leaves, as the presences do once their part is played. */
+  private acceptCartographerMind(e: Enemy, index: number) {
     const talk = PRESENCE_TALK.cartographer;
     this.player.removeAt(index);
     this.hands.placed();
     this.meet(e);
-    const vault = this.directionToNearest(e, 'vault'), boss = this.directionToNearest(e, 'boss');
-    // both places go on the star map too (D15): the vault, and the boss beside it
-    const vr = this.nearestRoom(e, 'vault'), br = this.nearestRoom(e, 'boss');
-    const first = vr ?? br;
-    if (first) this.starMarks.cartographer.set(first.floor, { room: first.id, want: vr ? 'vault' : 'boss', ...(vr && br ? { also: br.id } : {}) });
-    const lines: MessageKey[] = [
-      vault === null ? 'presence.cartographer.chart.novault' : 'presence.cartographer.chart.vault',
-      boss === null ? 'presence.cartographer.chart.noboss' : 'presence.cartographer.chart.boss',
-      'presence.cartographer.chart.done',
-    ];
+    const floor = this.floors.get(this.rooms.get(e.room)?.floor ?? -1);
+    if (floor) for (const r of floor.rooms) this.starMarks.charted.add(r.id);
+    this.hud.setCharted(this.starMarks.charted);
     sfx3.reveal();
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-    this.hud.presenceCard(talk.name, lines, {
-      vault: vault === null ? '' : t(`dir.${vault}` as MessageKey), boss: boss === null ? '' : t(`dir.${boss}` as MessageKey),
-    });
+    this.hud.presenceCard(talk.name, ['presence.cartographer.chart.whole', talk.lines[1]]);
+    this.releasePresence(e);
   }
 
   /** The secret room on the Cartographer's floor (issue #414), or null: on its floor only, never once revealed. */
@@ -5530,7 +5758,7 @@ export class Game {
     const secret = this.secretOf(e), from = this.rooms.get(e.room);
     if (this.secretGiven.size < 2 || !secret || !from) {
       e.tags.add('secret-declined');
-      this.hud.presenceCard(talk.name, [piece === 'thread' ? 'presence.cartographer.secret.shell' : 'presence.cartographer.secret.thread']);
+      this.hud.presenceCard(talk.name, [piece === 'silk' ? 'presence.cartographer.secret.shell' : 'presence.cartographer.secret.silk']);
       return;
     }
     this.secretRevealed = true;
@@ -5539,24 +5767,6 @@ export class Game {
     sfx3.reveal();
     const dir = directionOf(secret.gx - from.gx, secret.gz - from.gz);
     this.hud.presenceCard(talk.name, ['presence.cartographer.secret.revealed', 'presence.cartographer.secret.dig'], { dir: t(`dir.${dir}` as MessageKey) });
-  }
-
-  /** The direction of the nearest room of a type on the enemy's floor, read from the map's cells; null when none. */
-  private directionToNearest(e: Enemy, type: RoomInfo['type']): ReturnType<typeof directionOf> | null {
-    const from = this.rooms.get(e.room), best = this.nearestRoom(e, type);
-    return from && best ? directionOf(best.gx - from.gx, best.gz - from.gz) : null;
-  }
-
-  /** The nearest room of a type on the enemy's floor, by the map's cells; null when none. */
-  private nearestRoom(e: Enemy, type: RoomInfo['type']): RoomInfo | null {
-    const from = this.rooms.get(e.room);
-    if (!from) return null;
-    let best: RoomInfo | null = null;
-    for (const r of this.rooms.values()) {
-      if (r.floor !== from.floor || r.type !== type) continue;
-      if (!best || Math.hypot(r.gx - from.gx, r.gz - from.gz) < Math.hypot(best.gx - from.gx, best.gz - from.gz)) best = r;
-    }
-    return best;
   }
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
@@ -5568,33 +5778,86 @@ export class Game {
     return {
       kind: 'crown', sx: this.dw.sx, sz: this.dw.sz, centre: [t.cx, t.cz], trunk: TREE_STORIES[0].r, crown: [54, t.cz - 2],
       leaves: { x0: L.x0, z0: L.z0, w: L.w, d: L.d }, stair: t.stairAt(TREE_STORIES.length - 2),
-      pads: t.pads.map(p => ({ x: p.x, z: p.z, up: p.up === true })), read: this.starMarks.read,
+      pads: t.pads.map(p => ({ x: p.x, z: p.z, up: p.up === true })),
       here: this.realm === 'dungeon' ? [Math.floor(b.x), Math.floor(b.z)] : null,
     };
   }
 
+  /** The HUD's map for where the body is (HUD.md "The round map"): a round map of the giant tree's story above the
+   *  ground (inside the trunk at its foot, anywhere above it) or of the sky's deck and halls; 'grid' for the floors'
+   *  map of rooms (under the ground, and on the surface outside the trunk); null where there is no map (Totality's
+   *  platforms). The map's base is cached by its id, so a frame allocates nothing while nothing on it changes. */
+  roundMap(): RoundMap | 'grid' | null {
+    const b = this.player.body;
+    if (this.realm === 'sky') {
+      const sky = this.sky;
+      const n = sky ? sky.floorAt(b.y) : 7;
+      if (!sky || n > 5) return null;
+      const won = new Set(sky.creatures?.all().filter(a => a.role === 'deity' && a.side === 'ally').map(a => a.animal) ?? []);
+      const open = sky.plans.floors.map(f => won.has(f.animal));
+      const id = `sky:${n}:${open.map(o => (o ? 1 : 0)).join('')}`;
+      if (this.roundCache?.id !== id) {
+        const t = sky.plans.tree;
+        this.roundCache = skyRoundMap({
+          cx: SKY_AXIS.x, cz: SKY_AXIS.z, halls: t.halls, trunkRadius: y => t.trunkRadius(y), door: t.door, gates: t.gates,
+          places: sky.plans.floors.map(f => f.graph.places),
+        }, n, open);
+      }
+      return this.roundCache;
+    }
+    const t = this.tree;
+    if (!t || bandOf(b.y) !== SURFACE) return 'grid';
+    const i = t.storyAt(b.y);
+    if (i < 0 || (i === 0 && Math.hypot(b.x - t.cx, b.z - t.cz) > TREE_STORIES[0].r + 0.5)) return 'grid';
+    const gifts = [this.leavesGift, ...this.branchGifts].filter((g): g is Pickup => !!g && !g.taken && !!g.item && t.storyAt(g.y) === i)
+      .map(g => [Math.floor(g.x), Math.floor(g.z)] as const);
+    const id = `tree:${i}:${t.pads.length}:${gifts.map(g => g.join(',')).join(';')}`;
+    if (this.roundCache?.id !== id) {
+      this.roundCache = treeRoundMap({
+        cx: t.cx, cz: t.cz, stories: TREE_STORIES, wall: TRUNK_WALL, stairAt: k => t.stairAt(k),
+        branches: t.branchPlans, ballR: BALL_R, leaves: t.leaves, crown: [CROWN_RX, t.cz - 2], canopyFloor: CANOPY_FLOOR_R,
+        starsDisc: STARS_DISC_R, pads: t.pads,
+      }, i, gifts);
+    }
+    return this.roundCache;
+  }
+
+  /** The red heart containers and the other hearts the player holds now: what the Trickster reads at each approach. */
+  private heartsHeld(): HeartsHeld {
+    const p = this.player;
+    return { containers: this.stats.get('maxHearts'), others: p.layers.length + (p.blood ? 1 : 0) + (p.starT > 0 ? 1 : 0) };
+  }
+
+  /** A hidden Trickster neither talks nor offers (updatePresences skips it) and does not hold the player (pushPresences).
+   *  Checked every frame, so it follows the player's hearts at each approach (TRICKSTER.md). */
+  private syncTricksterVisibility() {
+    const hidden = !tricksterVisible(this.heartsHeld());
+    for (const e of this.enemies.list) {
+      if (e.alive && e.def === 'trickster' && e.hidden !== hidden) this.enemies.hide(e, hidden);
+    }
+  }
+
+  /** The Trickster's price: one red heart container, taken from the player's maximum health. The current health is clamped
+   *  to the new maximum, so it is never left above it. The stat's own limit keeps at least one container. */
+  private payTricksterContainer() {
+    this.stats.add({ stat: 'maxHearts', layer: 'add', value: -TRICKSTER_CONTAINER_PRICE, source: TRICKSTER_SOURCE });
+    this.player.hp = healthWithin(this.player.hp, this.maxHp);
+  }
+
   /** The reward of an accepted offer, rolled when the offer is accepted, not while the floor is built. The Listener's
-   *  15/75/10 table is unchanged (LISTENER.md); the Trickster's and the Echo's are seeded weighted tables (their docs). */
-  private dropPresenceReward(id: PresenceId, e: Enemy, at?: { x: number; y: number; z: number }) {
+   *  15/75/10 table is unchanged (LISTENER.md); the Trickster's and the Wanderer's are seeded weighted tables (their docs). */
+  private dropPresenceReward(id: PresenceId, e: Enemy) {
     // the Mender's piece is an item, kept when it is picked up (thread.ts); the others are kept on the exchange
     if (id !== 'mender') this.keepCovenantPiece(id);
     const rng = this.rng.stream('drops');
     if (id === 'listener') return this.dropListenerReward(e);
     if (id === 'trickster') this.launchGiftPickups(e, [{ type: 'item', item: rollTricksterPractice(rng) }]);
-    else if (id === 'echo') this.launchGiftPickups(e, [{ type: rollEchoGift(rng) }]);
     else if (id === 'wanderer') {
       const gift = rollWandererGift(rng);
       this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }]);
     } else if (id === 'child') {
       const gift = rollChildGift(rng);
       this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }]);
-    } else if (id === 'witness') {
-      const gift = rollWitnessGift(rng);
-      this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }]);
-    } else if (id === 'boatman') {
-      // the gift lies on the island the Boatman ferried the player to (at), not by the shore
-      const gift = rollBoatmanGift(rng);
-      this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }], at);
     } else if (id === 'mender') {
       const gift = rollMenderGift(rng);
       const rewards: GiftReward[] = [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }];
@@ -5606,13 +5869,6 @@ export class Game {
       }
       this.launchGiftPickups(e, rewards);
       this.mendReleased(e);
-    } else if (id === 'star-reader') {
-      // the Star-reader reads the stars for you (D15): its room and the crown's chain go on the star map
-      const r = this.rooms.get(e.room);
-      if (r) this.starMarks.starReader = { floor: r.floor, room: r.id };
-      this.starMarks.read = true;
-      const gift = rollStarReaderGift(rng);
-      this.launchGiftPickups(e, [gift.kind === 'item' ? { type: 'item', item: gift.item } : { type: 'heart', heart: gift.heart }]);
     }
     sfx3.reveal();
   }
@@ -5652,6 +5908,20 @@ export class Game {
     }
   }
 
+  /** The Gardener waits on the surface, once per run, at one seeded quiet spot of the plain (GARDENER.md, gardener-spot.ts).
+   *  A seed with no suitable spot has no Gardener. Its room is -1: no room holds it. */
+  private spawnGardener() {
+    const ground = gardenGroundOf(this.dw);
+    const spot = ground ? gardenerSpotOf(this.rng, ground) : null;
+    if (!spot) return;
+    const def = PRESENCE_BY_ID.get('gardener')!;
+    const e = this.enemies.spawn(def, this.actors.newId(), -1, spot.x + 0.5, spot.y, spot.z + 0.5, birthHp(def), def.speed, 0, new Set(['presence']));
+    e.faction = 'neutral';
+    e.spawning = 0;
+    this.actors.add(e);
+    this.firstTime('bestiary', def.id);
+  }
+
   /** The Mender comes to the first vault the player opens on its floor (MENDER.md, proposed): once that vault's Boundary
    *  has left, the Mender stands where the Boundary stood. It comes once per run. The floor is read from the run's root. */
   private summonMender(room: number, at: { x: number; y: number; z: number }) {
@@ -5666,38 +5936,6 @@ export class Game {
     // the Mender is not placed with the floor, so its bestiary first time is recorded when it comes (COMPLETION.md)
     this.firstTime('bestiary', def.id);
     this.particles.burst(at.x, at.y + 1.2, at.z, pal('light.gold'), 12, 1.6, 0.05);
-  }
-
-  /** The island of a room's template: its 'K' tile, read through the room's flips, on the floor's height. Null when the
-   *  template has none (the Boatman's nave has one, BOATMAN.md). */
-  private landingOf(room: RoomInfo): { x: number; y: number; z: number } | null {
-    const t = ROOM_TEMPLATES.find(tp => tp.id === room.template);
-    if (!t) return null;
-    for (let r = 0; r < t.rows.length; r++) for (let c = 0; c < t.rows[r].length; c++) {
-      if (cellAt(t, c, r, room.flipX, room.flipZ) === 'K') return { x: room.x0 + c + 0.5, y: room.y0 + 1, z: room.z0 + r + 0.5 };
-    }
-    return null;
-  }
-
-  /** The Boatman's exchange (BOATMAN.md, proposed): one block is left on the shore, the Boatman ferries the player across
-   *  the deep water to the island, and the gift lies there. It stays (a dweller). */
-  private acceptBoatman(e: Enemy, index: number) {
-    const room = this.rooms.get(e.room);
-    const landing = room ? this.landingOf(room) : null;
-    // the toll is taken only when the ferry lands: no island, no crossing, and the block stays in hand
-    if (boatmanCrossing(landing) === 'no-crossing' || !landing) {
-      e.tags.add('offer-declined');
-      this.hud.presenceCard(PRESENCE_TALK.boatman.name, ['presence.boatman.nocross']);
-      return;
-    }
-    this.player.removeAt(index);
-    this.hands.placed();
-    this.meet(e);
-    this.startIdle(e, 'boatman');
-    this.player.carry(landing, BOATMAN_FERRY_S);
-    this.dropPresenceReward('boatman', e, landing);
-    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-    this.hud.presenceCard(PRESENCE_TALK.boatman.name, this.exchangeLines(PRESENCE_TALK.boatman.lines));
   }
 
   /** The Child's two answers. The first is the consent: from this count of placed blocks on, the Child watches the player
@@ -5720,6 +5958,53 @@ export class Game {
     this.hud.presenceCard(talk.name, this.exchangeLines(talk.lines));
   }
 
+  /** The world cells of a room's circuit (the Wanderer's loop, WANDERER.md), in order, or undefined for a room without one.
+   *  Cached per room, so the walk reads the same list every frame. */
+  private circuitOf(room: { template: string; x0: number; z0: number; flipX: boolean; flipZ: boolean } | undefined): [number, number][] | undefined {
+    if (!room) return undefined;
+    let cells = this.circuits.get(room);
+    if (cells === undefined) {
+      const t = ROOM_TEMPLATES.find(q => q.id === room.template);
+      cells = (t && circuitCells(t, room)) ?? null;
+      this.circuits.set(room, cells);
+    }
+    return cells ?? undefined;
+  }
+
+  /** The Wanderer's Take (WANDERER.md): nothing leaves the hand and no gift comes yet. It starts walking its circuit, and
+   *  the follower's lap starts with the next frame in reach. The card says that it walks and asks for one lap. */
+  private acceptWanderer(e: Enemy) {
+    e.tags.add('walking');
+    this.wanderLaps.set(e.id, new WanderLap());
+    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
+    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, ['presence.wanderer.walking', 'presence.wanderer.lap']);
+  }
+
+  /** While a Wanderer walks (WANDERER.md): a player who stays within FOLLOW_REACH of it counts its cells, and a lap of the
+   *  whole circuit gives the gift. Leaving the reach resets the lap (WanderLap). */
+  private updateWanderers() {
+    const b = this.player.body;
+    for (const e of [...this.enemies.list]) {
+      const lap = this.wanderLaps.get(e.id);
+      if (!e.alive || !lap || !e.tags.has('walking')) continue;
+      const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= FOLLOW_REACH && Math.abs(e.body.y - b.y) <= FOLLOW_HEIGHT;
+      const loop = this.circuitOf(this.rooms.get(e.room));
+      if (!loop) continue;
+      if (lap.observe(near, e.seq, loop.length)) this.completeWanderer(e);
+    }
+  }
+
+  /** The end of one lap: the gift (the same roll as any gift, dropPresenceReward), the meeting, and the Wanderer leaves in the
+   *  same frame, with its thanks. Once per Wanderer: the lap is dropped with it. */
+  private completeWanderer(e: Enemy) {
+    this.wanderLaps.delete(e.id);
+    this.meet(e);
+    this.dropPresenceReward('wanderer', e);
+    this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
+    this.releasePresence(e);
+    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, ['presence.wanderer.2']);
+  }
+
   /** The Listener's reward is chosen when its heart is accepted, not while the floor is built. */
   private dropListenerReward(e: Enemy) {
     const gift = rollListenerGift(this.rng.stream('drops'));
@@ -5739,13 +6024,7 @@ export class Game {
     this.actors.remove(e.id);
     this.contacts.forget(e.id);
     this.presenceReplies.delete(e.id);
-  }
-
-  /** A requesting presence stays for its idle window after the exchange, then leaves (idle.ts, pending owner ruling). */
-  private startIdle(e: Enemy, id: PresenceId) {
-    if (!IDLE_PRESENCES.has(id)) return;
-    this.idle.start(e.id, idleWindowOf(this.rng, id));
-    this.still.start(e.id);
+    this.wanderLaps.delete(e.id);
   }
 
   /** The Covenant (COVENANT.md): the piece a presence gives, if it gives one, and the toast when the set is whole. */
@@ -5772,50 +6051,6 @@ export class Game {
     }
     // once per presence encounter: the achievements count it once in the save (ACHIEVEMENTS §1)
     if (first) this.bus.emit('presenceMet', { presence: id });
-  }
-
-  /** Counts the idle windows down on game time; a presence whose window ran out leaves in that frame. */
-  private updateIdle(dt: number) {
-    this.still.tick(dt, this.input.active);
-    for (const key of this.idle.tick(dt)) {
-      const e = this.enemies.list.find(enemy => enemy.id === key && enemy.alive);
-      const still = this.still.take(key);
-      if (!e) continue;
-      // the window closed: with the player near and no card open, the presence asks "Have you done it?" (trust.ts)
-      const b = this.player.body;
-      const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= DONE_REACH && Math.abs(e.body.y - b.y) <= 3;
-      if (near && !this.pendingPresenceOffer && !this.pendingPresenceChoice && !this.player.dead) this.askDone(e, still);
-      else this.releasePresence(e);
-    }
-  }
-
-  /** The question at the end of a request's idle window (REQUESTS.md, trust.ts): the choice card with "Yes" and "Not now". */
-  private askDone(e: Enemy, still: number) {
-    const id = e.def as PresenceId;
-    this.pendingPresenceChoice = { id, enemyId: e.id, done: true, still };
-    this.choiceGuard.open();
-    this.hud.presenceChoiceCard(PRESENCE_TALK[id].name, DONE_CHOICE.question, DONE_CHOICE.options);
-    this.input.modal = true;
-    this.input.unlockFor();
-  }
-
-  /** The answer to "Have you done it?": a yes moves the hidden step (honest completion up, early yes down) and gives the
-   *  gift of the step after it, never nothing, with the same words either way; the count of requests answered is saved.
-   *  "Not now" gives nothing and changes nothing. The presence leaves after either answer: its window is over. */
-  private answerDone(e: Enemy | undefined, index: number, still: number) {
-    if (!e || !e.alive) return;
-    const talk = PRESENCE_TALK[e.def as PresenceId];
-    if (index === 0) {
-      this.trust = answerDone(this.trust, still);
-      this.launchGiftPickups(e, [doneGift(this.trust)]);
-      this.keeper.recordRequest();
-      sfx3.reveal();
-      this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-      this.hud.presenceCard(talk.name, this.exchangeLines(['request.done.thanks']));
-    } else {
-      this.hud.presenceCard(talk.name, ['request.done.later']);
-    }
-    this.releasePresence(e);
   }
 
   private pushPresences() {
@@ -5855,8 +6090,9 @@ export class Game {
     tickLabs(this.labs.values(), dt);
     this.updatePortal();
     this.updateRest(dt);
+    this.syncTricksterVisibility();
     this.updatePresences();
-    this.updateIdle(dt);
+    this.updateWanderers();
     this.updateSeams(dt);
     this.touchGuards();
     this.pushPresences();
@@ -5893,10 +6129,13 @@ export class Game {
     if (!this.branchesAll && this.realm === 'dungeon' && holdsAllBranchPractices(id => this.inventory.has(id))) this.branchesComplete();
     // what the HUD calls this place: a floor below, a level of the tree above, silence at the bottom
     const zone = inSilence ? 'silence' : bandOf(b.y) !== SURFACE ? '' : TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].zone;
-    if (zone !== this.zone) {
+    // a floor is named again whenever the player is on a different one: going up or down between floors already
+    // visited changes neither the zone nor the deepest floor, so the zone test alone left the old floor on screen
+    if (zone !== this.zone || (!zone && this.depth !== this.shownDepth)) {
       this.zone = zone;
       if (zone) this.hud.setZone(zone);
       else if (this.floors.get(this.depth)) this.hud.setFloor(this.floors.get(this.depth)!, this.depth);
+      this.shownDepth = zone ? -1 : this.depth;
     }
     this.tickMusic(inSilence);
   }
@@ -5964,6 +6203,9 @@ export class Game {
     const b = this.player.body;
     const band = depthOf(b.y);
     this.depth = band;
+    // the fall ends at the sea's surface, the walking level of floor 9: below it no floor is left to count (OUTER-VOID.md).
+    // A swimmer sinks at 1.5 blocks a second, so the landing hook (a fall over 2) never fires in the sea.
+    if (this.falling && b.y <= floorY(LAST_FLOOR)) this.falling = false;
     // the way up: the first step from the Roots' band into the surface band, where the giant tree begins (ACHIEVEMENTS §1)
     const raw = bandOf(b.y);
     if (raw === SURFACE && this.rawBand === FIRST_FLOOR) this.bus.emit('surfaceEnter', { from: FIRST_FLOOR });
@@ -5973,20 +6215,8 @@ export class Game {
       const story = TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key;
       if (story !== this.treeStoryNow) { this.treeStoryNow = story; this.bus.emit('treeStory', { story }); this.reachCrown(story); }
     }
-    if (band > this.maxDepth) {
-      this.maxDepth = band;
-      this.activate(band);
-      this.carve(band + 1);
-      this.bus.clearDeferred();
-      this.potionsEnded(this.potions.endFloor());
-      // a band with no floor plan (the sandbox's rock under its one room) arrives where the feet are
-      const entered = this.floors.get(band);
-      this.bus.emit('floorEnter', { depth: band, arrival: entered ? arrivalOf(entered.spawn) : { x: b.x, y: b.y, z: b.z } });
-      this.dismissAllies(band);
-      if (entered) this.hud.setFloor(entered, band);
-      this.hud.toast('toast.floor', { n: band });
-      sfxWorld.floor(band);
-    }
+    // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
+    for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
     const r = this.roomAt(b.x, b.y + 0.1, b.z);
     if (r && r.id !== this.room) {
       // allies come through the door with the player, inside one floor only (issue #327)
@@ -6001,12 +6231,30 @@ export class Game {
       const turn = this.roots?.enterRoom(r.floor === FIRST_FLOOR ? r : undefined);
       if (turn && turn.from < FIRST_BOOK_PAGE) this.bus.emit('bookBack', turn);
       this.hud.setRoom(this.floors.get(r.floor)!, r.id, this.visited, this.clearedRooms());
-      if (r.type === 'boss' && !this.bossRooms.has(r.floor)) {
+      // the fall enters no boss room and pays no toll: the floors' fights and holes wait for the landing (OUTER-VOID.md)
+      if (r.type === 'boss' && !this.bossRooms.has(r.floor) && !this.falling) {
         this.activate(r.floor + 1);
         this.enterBossRoom(r);
       }
     }
-    for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+    if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+  }
+
+  /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the
+   *  arrival of its floorEnter (the waymark's checkpoint), the HUD's floor name and its toast. `at` is the body, used where
+   *  a band has no floor plan (the sandbox's rock under its one room). */
+  private enterFloor(k: number, at: { x: number; y: number; z: number }) {
+    this.maxDepth = k;
+    this.activate(k);
+    this.carve(k + 1);
+    this.bus.clearDeferred();
+    this.potionsEnded(this.potions.endFloor());
+    const entered = this.floors.get(k);
+    this.bus.emit('floorEnter', { depth: k, arrival: entered ? arrivalOf(entered.spawn) : { x: at.x, y: at.y, z: at.z } });
+    this.dismissAllies(k);
+    if (entered) this.hud.setFloor(entered, k);
+    this.hud.toast('toast.floor', { n: k });
+    sfxWorld.floor(k);
   }
 
   private enterBossRoom(r: RoomInfo) {
@@ -6039,6 +6287,8 @@ export class Game {
     const f = this.floors.get(floor)!;
     // `mastery`: the level the run was carved with (a debug level counts as 0), for the Shadow at the maximum difficulty (#353)
     if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
+    // the Shadow, the final boss of the underground, unlocks the staircase to the surface for every later run (issue #450)
+    if (f.boss === 'shadow') this.keeper.recordStaircase();
     this.revealBossItem(f);
     this.hud.toast('toast.bossDown');
     music.fightEnd();
@@ -6191,6 +6441,10 @@ export class Game {
     else if (ctx === 'dead' && this.deadT > DEATH_GRACE && inp.hit('confirm')) this.requestRestart();
     if (ctx === 'paused' && (inp.hit('confirm') || (inp.hitBy('pause') ?? 'keyboard') !== 'keyboard')) inp.resume();
     else if (ctx === 'play' && inp.hit('pause')) inp.release();
+    if (this.expelT > 0) {
+      this.expelT -= dt;
+      if (this.expelT <= 0) this.finishExpel();
+    }
     if (this.restartT > 0) {
       this.restartT -= dt;
       if (this.restartT <= 0) {
@@ -6216,15 +6470,19 @@ export class Game {
       if (n.x || n.y) this.hud.moveChoice(n.x || n.y);
       this.choiceGuard.tick(dt);
       const confirmedBy = inp.hitBy('confirm');
-      if (confirmedBy && confirmedBy !== 'touch' && this.choiceGuard.ready) this.resolvePresenceChoice(this.hud.choiceSelected);
+      // a mouse press on an answer is its click (the button's own act), never a confirm of the highlighted one
+      if (confirmedBy && confirmedBy !== 'touch' && !inp.pointerConfirm) this.resolvePresenceChoice(this.hud.choiceSelected);
       else if (inp.hit('back')) this.resolvePresenceChoice(-1);
     } else if (ctx === 'prompt' && this.hud.presenceOfferOpen) {
       const confirmedBy = inp.hitBy('confirm');
-      if (confirmedBy && confirmedBy !== 'touch') this.resolvePresenceOffer(true);
+      if (confirmedBy && confirmedBy !== 'touch' && !inp.pointerConfirm) this.resolvePresenceOffer(true);
       else if (inp.hit('back')) this.resolvePresenceOffer(false);
     } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
+    } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {
+      // Back in the middle of one of the Elder's pages: the encounter ends with nothing given (ELDER.md)
+      this.leaveElder();
     }
     if (ctx === 'play' || ctx === 'paused' || ctx === 'inventory') {
       const by = inp.hitBy('inventory');
@@ -6275,13 +6533,21 @@ export class Game {
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
     this.ascentBlocks?.pause(!(running && !this.hud.presenceOfferOpen && !this.paused));
     music.hold('pause', ctx === 'paused');
-    if (this.below) { this.stream(); this.chunks.streamOuter(this.player.eye.x, this.player.eye.z, this.dw?.terrain?.voidAt(this.player.eye.x, this.player.eye.z) ? VOID_VIEW : OUTER_VIEW); } else this.sky!.stream(this.player.eye);
+    if (this.below) {
+      this.stream();
+      const eye = this.player.eye, t = this.dw?.terrain;
+      this.chunks.streamOuter(eye.x, eye.z, t?.voidAt(eye.x, eye.z) ? VOID_VIEW : OUTER_VIEW, !!t?.cavernAt(eye.x, eye.y, eye.z));
+    } else this.sky!.stream(this.player.eye);
     this.chunks.update();
     const p = this.player, e = p.eye;
     const below = this.below;
     const sky = !below || e.y > SURFACE_Y - 4;
     const inVoid = !!this.dw?.terrain?.voidAt(e.x, e.z);
-    this.chunks.setVisibleRange(e.y - (sky ? 60 : 22), e.y + (sky ? 120 : 22), sky || inVoid, inVoid ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : e.y - (sky ? 60 : 22));
+    // a fall in open air: the Void's cavern, or the stored shaft's column above the sea; the view reaches down to the sea
+    const sc = this.shaftCol;
+    const inShaft = below && !!sc && Math.abs(e.x - sc.x - 0.5) <= SHAFT_HALF + 0.5 && Math.abs(e.z - sc.z - 0.5) <= SHAFT_HALF + 0.5 && e.y < SURFACE_Y - TRAP_DEPTH;
+    const open = below && (inShaft || !!this.dw?.terrain?.cavernAt(e.x, e.y, e.z));
+    this.chunks.setVisibleRange(e.y - (sky ? 60 : 22), e.y + (sky ? 120 : 22), sky || inVoid || open, inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : e.y - (sky ? 60 : 22));
     this.stars.position.set(e.x, 0, e.z);
 
     // camera with a little walking bob and explosion shake
@@ -6313,6 +6579,7 @@ export class Game {
         fog.near = THREE.MathUtils.lerp(fog.near, 6, vm);
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
+      if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
       fog.color.copy(this.fogColor);
     } else { this.sky!.atmosphere(e, this.fogColor, fog, this.stars); this.ascentAtmosphere(fog); }
     easeMaster(dt);
@@ -6370,17 +6637,24 @@ export class Game {
     this.player.airShield = this.stats.get('airShield') >= 1;
     if (below) this.wormBefore(dt);
     this.player.update(dt, inp, this.stats.all, solid, {
-      jump: v => { const ev = this.bus.emit('jump', { velocity: v }); return ev.cancelled ? null : ev.velocity; },
+      jump: (v, air) => {
+        const ev = this.bus.emit('jump', { velocity: v });
+        if (ev.cancelled) return null;
+        sfx.jump(air > 0);
+        return ev.velocity;
+      },
       land: (fall, x, y, z) => {
+        // a way down ends where the body lands on a block; in the sea it ends at the surface (trackPlace)
+        this.falling = false;
         // falls never hurt in the sky, and the dungeon's floor bands do not apply there (SKY.md §2.5a)
         const cause = !below ? 'sky' : bandOf(b.y) !== this.groundBand ? 'descent' : 'fall';
+        sfx.land(fall);
         this.bus.emit('land', { fallSpeed: fall, cause, x, y, z });
       },
       bump: speed => this.headBump(speed),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces } : { minJump: 1, air: skyAir ?? undefined });
     if (below) this.wormAfter(inp.hit('jump'));
-    if (below) this.voidTrap();
     if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
@@ -6551,6 +6825,23 @@ export class Game {
     sfx3.restart();
   }
 
+  /**
+   * The Sun refused the player's jump: the screen fades to black (a transition, never a cut), then the player is set
+   * down on the deck, the base of the sky, under a card that says why. Repeated jumps during the fade change nothing.
+   */
+  private expelFromSun() {
+    if (this.expelT > 0 || this.restartT > 0 || this.gate.busy) return;
+    this.expelT = EXPEL_FADE;
+    this.hud.fadeOut(EXPEL_FADE);
+  }
+
+  private finishExpel() {
+    const at = this.skyBounds().deck;
+    this.teleport(at[0], at[1], at[2]);
+    this.hud.fadeIn();
+    this.hud.presenceCard('sun.gate.name', ['sun.gate.line']);
+  }
+
   act(act: string) {
     const ui = uiCueFor(act);
     if (ui) sfxUi.play(ui);
@@ -6579,7 +6870,7 @@ export class Game {
   }
 
   /** Fading between runs (R): the world is frozen and the screen goes dark. */
-  get transitioning() { return this.restartT > 0 || this.revealT >= 0 || this.gate.busy; }
+  get transitioning() { return this.restartT > 0 || this.expelT > 0 || this.revealT >= 0 || this.gate.busy; }
 
   /** What the debug HUD shows. */
   get debug() {

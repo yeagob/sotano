@@ -23,6 +23,8 @@ export default defineEnemy({
   contactDamage: 0,
   cost: 99,
   minFloor: 99,
+  // it throws on the same beat as before, but never swells before a cube: the wind-up is its eye, not its size
+  swells: false,
   behaviour: volley({ every: 2.4, shot: throwCube, then: still }),
   model: [
     { size: [6 * TX, 34 * TX, 6 * TX], pos: [0, 17 * TX, 0], color: pal('limestone.dark'), name: 'body' },

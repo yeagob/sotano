@@ -77,15 +77,16 @@ describe('presences: the part each one takes', () => {
     expect(PRESENCE_TALK.listener.hint).toBe('presence.listener.hint');
   });
 
-  it('each Presence takes one kind of monster part, and no other thing (the Echo takes any part)', () => {
-    expect(PRESENCE_KEY).toEqual({ gardener: 'garden', listener: 'heart', trickster: 'heart', echo: 'any', wanderer: 'none', elder: 'none', cartographer: 'none', child: 'none', witness: 'none', boatman: 'block', mender: 'any', 'star-reader': 'none' });
+  it('each Presence takes one kind of monster part, and no other thing (the Echo takes nothing: it gives back)', () => {
+    expect(PRESENCE_KEY).toEqual({ gardener: 'garden', listener: 'heart', trickster: 'none', echo: 'none', wanderer: 'none', elder: 'none', cartographer: 'mind', child: 'none', mender: 'any' });
     for (const id of ['listener', 'trickster', 'echo'] as const) {
       for (const kind of PART_KINDS) {
         const part = PARTS.find(p => p.kind === kind)!;
         expect(unlocksPresence(id, part), `${id} and ${kind}`).toBe(PRESENCE_KEY[id] === 'any' || kind === PRESENCE_KEY[id]);
       }
       expect(unlocksPresence(id, 3)).toBe(false);
-      expect(unlocksPresence(id, undefined)).toBe(false);
+      // the Trickster asks for no part, so nothing in hand is its exchange; its price is a container (TRICKSTER.md)
+      expect(unlocksPresence(id, undefined)).toBe(PRESENCE_KEY[id] === 'none');
     }
   });
 });
@@ -161,7 +162,7 @@ describe('presences: they have a body the player cannot walk through', () => {
   });
 });
 
-describe('presences: silence (BESTIARY §8.1)', () => {
+describe('presences: silence (docs/design/built/presences/README.md)', () => {
   it('a negative intention within two blocks silences them; a positive one lifts silence within eight', () => {
     expect(presenceReaction('negative', 1.5)).toBe('silence');
     expect(presenceReaction('negative', 2.5)).toBe(null);

@@ -5,11 +5,20 @@ export const RELIEF_RAMP = 96;
 export const RELIEF_LOW = -10;
 export const RELIEF_HIGH = 13;
 export const SEA = 0;
-export const LAVA_TOP = -22;
-export const LAVA_FLOOR = -30;
-export const BEDROCK = LAVA_FLOOR - 1;
+// Depths are measured down from the grass (SURFACE_Y, 167 in world/floor.ts). The sea's surface sits at
+// floorY(LAST_FLOOR) = 8, the walking level of floor 9 (the bottom of the ninth floor): its top cell is world y 7, and it
+// is seven layers deep (world y 1 to 7) on the bedrock at world y 0. The stored dungeon is carved lazily, so a sea cell
+// at y 8 would flood the air of floor 9's rooms; the sea therefore stops at 7. void.ts cannot import floor.ts (floor
+// reaches mountains, which reaches this file), so the numbers are written here; a test pins them to floorY.
+export const LAVA_TOP = 7 - 167;       // -160: world y 7, the top cell of the sea (its surface is y 8)
+export const LAVA_FLOOR = 1 - 167;     // -166: world y 1
+export const BEDROCK = LAVA_FLOOR - 1; // -167: world y 0, the bottom of the world
+// The crust: the ground under the Void is this thick (TRAP_DEPTH blocks under its top); below it lies the cavern,
+// open air down to the sea. Digging the crust's last block under your feet is the way down (game.ts `digFall`).
 export const TRAP_DEPTH = 10;
-export const SHAFT_HALF = 4;
+// A way down cut in the stored dungeon is SHAFT_HALF blocks each way from the dug column: 3 × 3, enough for the body
+// (0.6 wide) to fall without catching on the walls.
+export const SHAFT_HALF = 1;
 export const TREE_CHANCE = 0.012;
 export const BUSH_CHANCE = 0.03;
 const TRUNK_MIN = 4;

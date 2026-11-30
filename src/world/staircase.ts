@@ -1,4 +1,5 @@
-// The staircase: the way up the Spiked Entity opens (docs/architecture/SKY.md §10.2).
+// The staircase: the way up to the surface (docs/architecture/SKY.md §10.2). Unlocked by the first overcome of the Shadow,
+// the final boss of the underground (issue #450); carved from floor 0 in every later run (game.ts, run start).
 //
 // A stairwell in the world's margin, the solid rock round every floor, at the north-west corner:
 // a two-wide spiral round a one-block core of living wood, rising one block per step, from the

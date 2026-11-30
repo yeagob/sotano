@@ -1,4 +1,4 @@
-// The world's levels as data (docs/design/LEVELS.md, docs/architecture/LEVELS.md). Ten floors go
+// The world's levels as data (docs/design/built/levels/floors/README.md, docs/architecture/LEVELS.md). Ten floors go
 // down from the roots (0) into the unconscious, Dante's nine circles in order (1–9, the ninth
 // frozen); a giant tree rises above the surface (trunk, branches, leaves; milestone L5). Silence,
 // below the ninth, loops back to heaven (L4). Everything that used to read "floor k of 4" reads here.

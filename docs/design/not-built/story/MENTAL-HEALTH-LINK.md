@@ -10,7 +10,7 @@ The game has no link to any mental-health resource. The start page, the pause ca
 
 ## What the story says
 
-The game uses therapy names for its practices, so the story recommends a short, sober link in the menu, phrased as "if you're struggling", as a kindness toward a player who may need one ([STORY, open question 4](../../built/story/PREMISE.md)). The story leaves the decision to the owner.
+The game uses therapy names for its practices, so the story recommends a short, sober link in the menu, phrased as "if you're struggling", as a kindness toward a player who may need one ([first draft, open question 4](../../built/story/PREMISE.md)). The story leaves the decision to the owner.
 
 ## Why it is a real question
 

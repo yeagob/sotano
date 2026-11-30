@@ -84,7 +84,7 @@ export class MeditationApp {
   private seen = { part: -1, line: -1, beat: -1 };
 
   constructor(
-    readonly prefs: Prefs = { mute: false, calm: false, voice: false },
+    readonly prefs: Prefs = { mute: false, calm: false, voice: true },
     private readonly random: () => number = () => 0,
   ) {}
 

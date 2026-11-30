@@ -176,7 +176,6 @@ describe('the mute rule', () => {
   });
 
   it('reaches the sky voices that skip the master, and not the meditation app', () => {
-    expect(src('src/audio/sky/entity.ts')).toContain('effectsOut()');
     expect(src('src/audio/sky/totality.ts')).toContain('effectsOut()');
     expect(src('src/audio/meditation.ts')).not.toContain('effectsOut');
     expect(src('src/audio/sfx.ts')).toContain("isMuted('sfx')");
@@ -185,7 +184,7 @@ describe('the mute rule', () => {
 
 describe('the randomness rule', () => {
   it('the effects draw their jitter from the presentation stream, never Math.random', () => {
-    for (const f of ['src/audio/sfx.ts', 'src/audio/cues.ts']) expect(src(f), f).not.toMatch(/Math\.random/);
+    for (const f of sources('src/audio')) expect(src(f), f).not.toMatch(/Math\.random/);
     expect(src('src/audio/sfx.ts')).toContain("from '../core/fx'");
   });
 });

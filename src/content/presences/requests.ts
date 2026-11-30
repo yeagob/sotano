@@ -5,7 +5,7 @@ import type { PresenceId } from './index';
  *  on the consent card beside the exchange. The exchange still completes only on the card's own answer (Give or Keep);
  *  the request adds a line of text and an alternative, and nothing else. Every physical request has an alternative, and
  *  a request is never urgent or timed on the card. */
-export type RequestKind = 'breathe' | 'still' | 'write' | 'draw' | 'move';
+export type RequestKind = 'breathe' | 'still' | 'write' | 'draw';
 
 export interface PresenceRequest {
   kind: RequestKind;
@@ -15,12 +15,10 @@ export interface PresenceRequest {
   alt: MessageKey;
 }
 
-/** The requests built so far. The Gardener asks to breathe (REQUESTS.md, decided); the Boatman asks to move before the
- *  crossing. The Child asks to draw on its build card, and the Elder asks to be still on its choice card (proposed, pending
- *  owner ruling: REQUESTS.md says both run in the idle window, which is built for the Gardener and the Boatman only). */
+/** The request lines on the cards. The Child asks to draw on its build card, and the Elder asks to be still on its choice
+ *  card (proposed, pending owner ruling). The Gardener asks for nothing in the real world (owner's ruling of 2026-12-02:
+ *  its breathing line is removed). None of them has an idle window or a follow-up question. */
 export const PRESENCE_REQUEST: Partial<Record<PresenceId, PresenceRequest>> = {
-  gardener: { kind: 'breathe', ask: 'request.breathe', alt: 'request.breathe.alt' },
-  boatman: { kind: 'move', ask: 'request.move', alt: 'request.move.alt' },
   child: { kind: 'draw', ask: 'request.draw', alt: 'request.draw.alt' },
   elder: { kind: 'still', ask: 'request.still', alt: 'request.still.alt' },
 };

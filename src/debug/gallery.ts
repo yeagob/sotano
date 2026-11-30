@@ -7,7 +7,7 @@
 //   ?gallery=book            the Roots' wall panels, every page, both languages, every device (gallery/book.ts;
 //                            only by name: it is not part of `all`)
 //   ?gallery=sky-<part>      one sky section (docs/architecture/SKY.md §11): blocks, the five animals,
-//                            totality, entity, hindrances-core|ground|hold|flow
+//                            totality, hindrances-core|ground|hold|flow
 //   &filter=grey|deutan|protan|tritan|silhouette
 //   &angle=35                turntable angle for enemies and pickups (degrees)
 //   &id=critic               one enemy or item only
@@ -33,7 +33,6 @@ import { bombsGallery } from './gallery/bombs';
 import { bookGallery } from './gallery/book';
 import { skyBlocksGallery } from './gallery/sky-blocks';
 import { skyElephantGallery } from './gallery/sky-elephant';
-import { skyEntityGallery } from './gallery/sky-entity';
 import { skyHindrancesCoreGallery } from './gallery/sky-hindrances-core';
 import { skyHindrancesFlowGallery } from './gallery/sky-hindrances-flow';
 import { skyHindrancesGroundGallery } from './gallery/sky-hindrances-ground';
@@ -67,7 +66,6 @@ const SKY_SECTIONS: readonly [string, (g: GalleryKit) => void][] = [
   ['sky-lion', skyLionGallery],
   ['sky-horse', skyHorseGallery],
   ['sky-totality', skyTotalityGallery],
-  ['sky-entity', skyEntityGallery],
   ['sky-hindrances-core', skyHindrancesCoreGallery],
   ['sky-hindrances-ground', skyHindrancesGroundGallery],
   ['sky-hindrances-hold', skyHindrancesHoldGallery],

@@ -88,7 +88,7 @@ No pure `#000` or `#FFF`, except 1–4 px cores of `light.core`.
 | `life.empty` | `#4A2226` | Empty heart fill |
 | `life.rim` | `#7A3A3E` | Empty heart rim |
 
-**Attack red and warning yellow** (issue #47; owner ruling 2026-10-31): the warning of an attack that deals damage is `attack.warn.base` `#EEE33C` (a lemon yellow, not the player's gold; `attack.warn.dim` `#A8A02E` for a growing ring's reach), and its live blow is `attack.red.base` `#F23D33`, as is every hostile shot. Red is the only red besides hearts, and neither the warning nor the blow is ever a particle. Particles and decoration are the pale ramp, `cold.body` and `cold.white`.
+**Attack red and warning yellow** (issue #47; owner ruling 2026-10-31): the warning of an attack that deals damage is `attack.warn.base` `#EEE33C` (a lemon yellow, not the player's gold; `attack.warn.dim` `#A8A02E` for a growing ring's reach), and its live blow is `attack.red.base` `#F23D33`, as is every hostile shot, and the phone's fire button for a negative intention (what hurts; DECISIONS §14.1, 2026-11-28). Red is the only red besides hearts, and neither the warning nor the blow is ever a particle. Particles and decoration are the pale ramp, `cold.body` and `cold.white`.
 
 ### 3.5 The five paths (colour-blind verified)
 

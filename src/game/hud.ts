@@ -11,21 +11,24 @@ import { heartCount } from '../entities/hearts';
 import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, fmtStat, statLabel, type StatName } from '../core/stats';
-import { fill, fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
+import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
 import { effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
-import { copyMods, type ItemDef, type Req, type SynergyDef } from '../items/types';
+import { type ItemDef, type Req, type SynergyDef } from '../items/types';
 import { isPromised } from '../items/pool';
 import type { Polarity } from '../combat/polarity';
 import type { Tier } from '../enemies/tiers';
-import { HUD_ICONS } from '../content/hud-icons';
+import { HUD_ICONS, intentGlyph } from '../content/hud-icons';
 import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/palette';
 import { materialTexture } from '../render/atlas';
-import { applyPaletteCss, hudIconUrl, iconDataUrl, qualityStars } from '../render/icons';
+import { applyPaletteCss, hudIconUrl, iconDataUrl } from '../render/icons';
 import { createSpiritRing, paintSpiritRing } from '../render/spirit-ring';
-import { ROOM_ID_STRIDE, type FloorResult } from '../world/floor';
+import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floor';
 import { AIR } from '../content/materials';
-import { ARROW_BORDER, ARROW_BORDER_PX, arrowFill, bandRange, knownRooms, MAP_CELL, MAP_PAD, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace } from './minimap';
+import {
+  ARROW_BORDER, ARROW_BORDER_PX, arrowFill, arrowPoints, bandRange, COMPASS_FONT_PX, COMPASS_PX, COMPASS_TONE, FOLLOW_MARGIN, followView, gridPx,
+  knownRooms, MAP_CELL, MAP_PAD, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
+} from './minimap';
 import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
 import { flaskEffect, flaskName } from '../content/potion-text';
@@ -46,8 +49,10 @@ import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP } from './settings';
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
+import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
+import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
 
 const $ = (id: string) => document.getElementById(id)!;
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -56,7 +61,10 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 const th = (key: MessageKey, params?: Params) => esc(t(key, params));
 /** A parameter of the Presence card: text, a number, or a function that gives the text on each redraw (see presenceCard). */
 export type CardParams = Record<string, string | number | (() => string)>;
-interface CardSpec { nameKey: MessageKey; lineKeys: readonly MessageKey[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void }
+/** A line of the Presence card: a message key, or a function that gives the text on each redraw (the book's own pages, read in the
+ *  player's language, sotano-book). */
+export type CardLine = MessageKey | (() => string);
+interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void }
 /** A heart's name in the toll window, with its quarters when it is not whole (the window's tiles show them). */
 const tollHeartLabel = (name: string, quarters: number) => (quarters >= 4 ? name : t('toll.heartPart', { name, q: quarters }));
 
@@ -82,7 +90,7 @@ const FLASH_BUDGET_MS = 333;
 /** A presence's request as the consent card shows it: what it asks, and the alternative (requests.ts, REQUESTS.md). */
 export interface PresenceRequestText { ask: MessageKey; alt: MessageKey }
 
-/** "Floor 3 · The rain": the number and the circle's image (docs/design/LEVELS.md). */
+/** "Floor 3 · The rain": the number and the circle's image (docs/design/built/levels/floors/README.md). */
 export function floorLabel(depth: number): string {
   return `${t('hud.floor', { n: depth })} · ${t(`level.${level(depth).key}` as MessageKey)}`;
 }
@@ -213,9 +221,17 @@ export class Hud {
   private mapYaw = 0;
   /** The player holds Prescience: the map shows every room and where the practices lie (issue #354). */
   private prescient = false;
+  /** The rooms the Cartographer charted (its mind part, CARTOGRAPHER.md): on the minimap they are known as if walked. */
+  private charted: ReadonlySet<number> = new Set();
   /** Where the arrow is (updateMap), and what the map was last drawn from: it redraws only when that changes. */
   private mapPlace: MapPlace | null = null;
+  /** On the surface the map is a window that follows the player (minimap.ts followView); under the ground it is the grid. */
+  private mapFollow = false;
+  private mapView: MapView | null = null;
   private mapDrawn = '';
+  /** Whether the map may show (setMinimap); the round map's painted base, by its id (drawRound). */
+  private mapOn = true;
+  private roundBase: { id: string; canvas: HTMLCanvasElement } | null = null;
   /** The tunnel layer of the floor on the map, refreshed at most every TUNNEL_REFRESH_S while digging. */
   private mapTunnels: [number, number][] = [];
   private tunnelStamp = -1;
@@ -283,6 +299,8 @@ export class Hud {
     this.handKey = '';
     this.setItems(this.lastItems);
     if (this.lastDepth >= 0) this.depthEl.textContent = floorLabel(this.lastDepth);
+    // the map's compass letters are text: the map redraws in the new language
+    if (this.mapState) { this.mapDrawn = ''; this.drawMap(this.mapState.floor, this.mapState.room, this.mapState.visited); }
     this.renderSeed();
     this.renderCompletion();
     this.renderPolarity();
@@ -457,6 +475,8 @@ export class Hud {
     this.statusEl.dataset.polarity = this.lastPolarity;
     // the frame's colour: gold for the good intention, ember for the bad one (never cold: it is yours)
     el.style.setProperty('--pol', palCss(positive ? 'light.gold' : 'light.ember'));
+    // the bead itself: the same mapping the phone's fire button draws from (intentGlyph), so both show the same pixels
+    el.style.setProperty('--intent', `var(--ico-${intentGlyph(this.lastPolarity)})`);
     el.title = t(positive ? 'hud.polarity.positive' : 'hud.polarity.negative');
   }
 
@@ -620,8 +640,9 @@ export class Hud {
     if (this.depthEl.textContent !== text) this.depthEl.textContent = text;
   }
 
-  /** The minimap maps rooms, so it is hidden in the sky. */
+  /** Whether the map shows at all; where it shows, `Game.roundMap` says which map (the grid, a round map, or none). */
   setMinimap(on: boolean) {
+    this.mapOn = on;
     this.map.style.display = on ? '' : 'none';
   }
 
@@ -641,6 +662,13 @@ export class Hud {
     this.drawMap(floor, -1, this.mapState.visited);
   }
 
+  /** The rooms the Cartographer charted: the minimap shows them at once, and a new run starts with none. */
+  setCharted(charted: ReadonlySet<number>) {
+    this.charted = charted;
+    this.mapDrawn = '';
+    if (this.mapState) this.drawMap(this.mapState.floor, this.mapState.room, this.mapState.visited);
+  }
+
   setRoom(floor: FloorResult, room: number, visited: Set<number>, cleared: Set<number> = this.lastCleared) {
     this.lastCleared = cleared;
     this.mapState = { floor, room, visited };
@@ -654,12 +682,22 @@ export class Hud {
    */
   private updateMap(g: Game, dt: number) {
     this.mapYaw = g.player.yaw;
-    if (!this.mapState || this.map.style.display === 'none') return;
+    if (!this.mapOn) return;
+    // the giant tree above the ground and the sky's floors have a round map each; Totality has none (round-map.ts)
+    const round = g.roundMap();
+    const shown = round === null ? 'none' : '';
+    if (this.map.style.display !== shown) this.map.style.display = shown;
+    if (round !== 'grid') { if (round) this.drawRound(round, g.player.body.x, g.player.body.z); return; }
+    if (!this.mapState) return;
     const b = g.player.body;
     const floor = g.floors.get(g.depth) ?? this.mapState.floor;
     if (floor !== this.mapState.floor) this.mapState = { floor, room: g.room, visited: g.visited };
     this.mapState.visited = g.visited;
     this.mapPlace = placeOnMap(floor, b.x, b.y, b.z);
+    const [px, pz] = mapPx(this.mapPlace.u, this.mapPlace.v);
+    // the surface's window travels with the player; under the ground the whole grid is shown, as it always was
+    this.mapFollow = bandOf(b.y) === SURFACE;
+    this.mapView = this.mapFollow ? followView(this.mapView, [px, pz], gridPx(floor.plan), FOLLOW_MARGIN) : null;
     this.tunnelWait -= dt;
     if (g.tunnels.version !== this.tunnelStamp || g.depth !== this.tunnelDepth) {
       if (this.tunnelWait <= 0 || g.depth !== this.tunnelDepth) {
@@ -670,12 +708,12 @@ export class Hud {
         this.tunnelWait = TUNNEL_REFRESH_S;
       }
     }
-    const [px, pz] = mapPx(this.mapPlace.u, this.mapPlace.v);
     // Prescience (issue #354): every room of the floor and where its practices lie
     this.prescient = g.stats.get('prescience') >= 1;
     this.secretShown = g.secretRevealed;
+    const win = this.mapView ? `${Math.round(this.mapView.x)}:${Math.round(this.mapView.y)}` : '';
     const key = `${this.secretShown}:${g.depth}:${this.mapState.room}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}:` +
-      `${g.visited.size}:${this.lastCleared.size}:${this.tunnelStamp}:${this.prescient}`;
+      `${g.visited.size}:${this.charted.size}:${this.lastCleared.size}:${this.tunnelStamp}:${win}:${this.prescient}`;
     if (key === this.mapDrawn) return;
     this.mapDrawn = key;
     this.drawMap(floor, this.mapState.room, g.visited);
@@ -685,13 +723,18 @@ export class Hud {
   private drawMap(floor: FloorResult, current: number, visited: Set<number>) {
     const c = this.map, g = c.getContext('2d')!;
     const { w: cw, h: ch, gap } = MAP_CELL;
-    const { w, h } = floor.plan;
-    // the grid sits inside a border of rock (MAP_PAD), so the tunnels and the arrow in the floor's margin stay on it (#305)
-    const [padX, padZ] = MAP_PAD;
-    c.width = w * (cw + gap) + gap + 2 * padX; c.height = h * (ch + gap) + gap + 2 * padZ;
+    // on the surface the window (the grid's size) is cut out of the map and the compass strips frame it; under the
+    // ground the grid sits inside a border of rock (MAP_PAD), so the tunnels and the arrow in the floor's margin stay on it (#305)
+    const view: MapView | null = this.mapFollow ? this.mapView ?? { x: 0, y: 0 } : null;
+    const [gridW, gridH] = gridPx(floor.plan);
+    const [padX, padZ] = view ? [COMPASS_PX, COMPASS_PX] : MAP_PAD;
+    c.width = gridW + 2 * padX; c.height = gridH + 2 * padZ;
     g.clearRect(0, 0, c.width, c.height);
-    g.translate(padX, padZ);
+    const [vx, vy] = view ? [Math.round(view.x), Math.round(view.y)] : [0, 0];
+    g.translate(padX - vx, padZ - vy);
+    if (view) { g.save(); g.beginPath(); g.rect(vx, vy, gridW, gridH); g.clip(); }
     const known = knownRooms(floor, visited, this.prescient, id => Object.values(floor.plan.rooms[id % ROOM_ID_STRIDE].links).map(i => floor.rooms[i as number].id));
+    for (const r of floor.rooms) if (this.charted.has(r.id)) known.add(r.id);
     const holds = this.prescient ? practiceRooms(floor) : null;
     const marks: [string, number, number][] = [];
     for (const r of floor.rooms) {
@@ -754,6 +797,46 @@ export class Hud {
     const here = current >= 0 ? floor.rooms.find(r => r.id === current) : undefined;
     if (place) { const [px, pz] = mapPx(place.u, place.v); this.mapArrow(g, px, pz, place.room >= 0); }
     else if (here) this.mapArrow(g, gap + here.gx * (cw + gap) + cw / 2, gap + here.gz * (ch + gap) + ch / 2, true);
+    if (view) { g.restore(); this.mapCompass(g, c.width, c.height); }
+  }
+
+  /**
+   * The surface's compass: N, S, E and W on the strips round the window (owner, 2026-11-28). The map is north up, so the
+   * letters stay on its edges and the arrow shows the way the player looks.
+   */
+  private mapCompass(g: CanvasRenderingContext2D, width: number, height: number) {
+    g.resetTransform();
+    g.fillStyle = palCss(COMPASS_TONE);
+    g.font = `${COMPASS_FONT_PX}px "Pixelify Sans", system-ui, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const mid = COMPASS_PX / 2;
+    g.fillText(t('map.north'), width / 2, mid);
+    g.fillText(t('map.south'), width / 2, height - mid);
+    g.fillText(t('map.east'), width - mid, height / 2);
+    g.fillText(t('map.west'), mid, height / 2);
+  }
+
+  /** The round map of a level (round-map.ts): its base painted once per id, then the player's arrow over it. */
+  private drawRound(m: RoundMap, x: number, z: number) {
+    const [px, pz] = roundHere(m, x, z);
+    const key = `R:${m.id}:${Math.round(px)}:${Math.round(pz)}:${Math.round(this.mapYaw * 64)}`;
+    if (key === this.mapDrawn) return;
+    this.mapDrawn = key;
+    if (this.roundBase?.id !== m.id) {
+      const base = this.roundBase?.canvas ?? document.createElement('canvas');
+      base.width = ROUND_MAP.disc + ROUND_MAP.pips; base.height = ROUND_MAP.disc;
+      const b = base.getContext('2d')!;
+      b.clearRect(0, 0, base.width, base.height);
+      for (const p of roundMapPixels(m)) { b.globalAlpha = p.a; b.fillStyle = palCss(p.tok); b.fillRect(p.x, p.y, 1, 1); }
+      b.globalAlpha = 1;
+      this.roundBase = { id: m.id, canvas: base };
+    }
+    const c = this.map, g = c.getContext('2d')!;
+    c.width = ROUND_MAP.disc + ROUND_MAP.pips; c.height = ROUND_MAP.disc;
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(this.roundBase.canvas, 0, 0);
+    this.mapArrow(g, px, pz, false);
   }
 
   /** The depth of a floor result on the map (its rooms carry their floor). */
@@ -763,11 +846,11 @@ export class Hud {
 
   /** The player's arrow: a light border under the fill, so it reads on the dark map and on the room's cell (#305). */
   private mapArrow(g: CanvasRenderingContext2D, cx: number, cy: number, inRoom: boolean) {
-    const dx = -Math.sin(this.mapYaw), dz = -Math.cos(this.mapYaw);
+    const [tip, left, right] = arrowPoints(cx, cy, this.mapYaw);
     g.beginPath();
-    g.moveTo(cx + dx * 4.5, cy + dz * 4.5);
-    g.lineTo(cx - dx * 2.5 + dz * 3, cy - dz * 2.5 - dx * 3);
-    g.lineTo(cx - dx * 2.5 - dz * 3, cy - dz * 2.5 + dx * 3);
+    g.moveTo(...tip);
+    g.lineTo(...left);
+    g.lineTo(...right);
     g.closePath();
     // the stroke is centred on the edge: twice the border width leaves ARROW_BORDER_PX outside the fill
     g.strokeStyle = palCss(ARROW_BORDER);
@@ -798,7 +881,7 @@ export class Hud {
    * called again on every redraw, so a line that names a sentence built from other keys follows a language change.
    * `onRead` runs only when the player confirms this card (`confirmBanner`), never when it is cut off.
    */
-  presenceCard(nameKey: MessageKey, lineKeys: readonly MessageKey[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
+  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
     this.hideAchievement();
     this.lastBanner = null;
     this.lastCard = { nameKey, lineKeys, params, kicker, onRead };
@@ -817,7 +900,7 @@ export class Hud {
     this.bannerEl.style.setProperty('--gold', palCss('light.gold'));
     this.bannerEl.innerHTML =
       `<div class="ribbon slate"><div>${c.kicker ? `<em class="kicker">${th(c.kicker)}</em>` : ''}<b>${th(c.nameKey)}</b>` +
-      c.lineKeys.map(k => `<span>${th(k, params)}</span>`).join('') +
+      c.lineKeys.map(k => `<span>${typeof k === 'function' ? esc(k()) : th(k, params)}</span>`).join('') +
       `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p></div></div>`;
   }
 
@@ -946,20 +1029,8 @@ export class Hud {
   }
 
   private renderBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[]) {
-    const lines = changes.map(c => {
-      const up = c.to > c.from;
-      return `<i class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${esc(statLabel(c.stat))} ${esc(fmtStat(c.stat, c.from))} → ${esc(fmtStat(c.stat, c.to))}</i>`;
-    });
-    const syn = synergies.map(s => { const st = synergyText(s); return `<i class="syn">✦ ${esc(st.name)} — ${esc(st.description)}</i>`; });
-    const tx = itemText(def);
     this.bannerEl.style.setProperty('--c', hex(def.color));
-    this.bannerEl.innerHTML =
-      `<div class="ribbon slate"><img src="${iconDataUrl(def, 5)}" alt=""><div>` +
-      `<b>${esc(tx.name)}</b><em class="q q${def.quality}">${qualityStars(def.quality)}</em>` +
-      `<span>${esc(tx.description)}</span>` +
-      `<p class="effect">${esc(fill(tx.effect, controlParams(activeDevice())))}</p>` +
-      (tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : '') +
-      `${lines.concat(syn).join('')}<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p></div></div>`;
+    this.bannerEl.innerHTML = practiceBannerHtml(def, itemText(def), changes, synergies, activeDevice());
   }
 
   /** The practice card (the item banner) is on screen: its text scrolls, and a tap's release closes it (#375). */
@@ -1540,26 +1611,9 @@ export class Hud {
     return partText(c).name;
   }
 
-  /**
-   * A practice in three blocks, always in this order (issue #202): the teaching (a phrase that carries the practice into
-   * everyday life, how to live it, and its credit), what it does in the game, and the stats it changes.
-   */
+  /** A practice in the inventory: its teaching, what it does in the game and its stats (practice-card.ts, issue #202). */
   private itemDetail(d: ItemDef, copies: readonly number[] = []) {
-    const fx = copyMods(d, 0).map(m => {
-      const n = fmtNum(m.value);
-      const v = m.layer === 'mul' ? t('unit.times', { n }) : m.layer === 'final' ? `= ${n}` : `${m.value > 0 ? '+' : ''}${n}`;
-      const dir = m.layer === 'mul' ? (m.value >= 1 ? 'up' : 'down') : m.layer === 'final' ? 'set' : m.value >= 0 ? 'up' : 'down';
-      return `<li class="${dir}"><span>${esc(statLabel(m.stat))}</span><b>${esc(v)}</b></li>`;
-    }).join('');
-    const paths = (d.tags ?? []).filter(isPath).map(p => `<em class="path" style="--p:${pathColor(p)}">${PATH_GLYPH[p as PathName]} ${esc(pathName(p))}</em>`).join('');
-    const tx = itemText(d), lesson = practiceTeaching(d);
-    return `<div class="detail" style="--c:${hex(d.color)}"><header class="d-head"><img src="${iconDataUrl(d, 6)}" alt="">` +
-      `<div><b class="d-name">${esc(tx.name)}</b><span class="q q${d.quality}">${qualityStars(d.quality)}</span> ${paths}</div></header>` +
-      `<section class="d-block d-teach"><h4>${th('inv.teaching')}</h4><blockquote>${esc(lesson.quote)}</blockquote><p>${esc(lesson.lesson)}</p>` +
-      `${tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : ''}</section>` +
-      `<section class="d-block d-game"><h4>${th('inv.inGame')}</h4><p>${esc(tx.description)}</p><p class="effect">${esc(tx.effect)}</p>` +
-      `${d.stack && copies.length ? `<p class="stacks">${copies.map(n => th('inv.stacks', { n, max: d.stack!.max })).join(' · ')}</p>` : ''}</section>` +
-      `<section class="d-block d-stats"><h4>${th('inv.stats')}</h4>${fx ? `<ul class="fx">${fx}</ul>` : `<p class="none">${th('inv.noStats')}</p>`}</section></div>`;
+    return practiceDetailHtml(d, itemText(d), practiceTeaching(d), copies);
   }
 
   private reqLabel(r: Req, g: Game) {

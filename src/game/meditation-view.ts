@@ -35,13 +35,13 @@ const COVER_MS = 900;
 
 export const prefsStore: MetaStore = localStore('the-roots.sanctuary');
 
-/** The voice is off until the player asks for it: it is optional, and its clips are not in every build. */
+/** The voice is on by default (the owner's choice); a choice the player saved, on or off, stays as they left it. */
 export function loadPrefs(store: MetaStore = prefsStore, reduced = false): Prefs {
   try {
     const o = JSON.parse(store.read() ?? 'null');
-    if (o && typeof o === 'object') return { mute: o.mute === true, calm: typeof o.calm === 'boolean' ? o.calm : reduced, voice: o.voice === true };
+    if (o && typeof o === 'object') return { mute: o.mute === true, calm: typeof o.calm === 'boolean' ? o.calm : reduced, voice: typeof o.voice === 'boolean' ? o.voice : true };
   } catch { /* a broken record reads as the default */ }
-  return { mute: false, calm: reduced, voice: false };
+  return { mute: false, calm: reduced, voice: true };
 }
 
 export function savePrefs(p: Prefs, store: MetaStore = prefsStore) {

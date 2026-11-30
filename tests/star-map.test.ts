@@ -1,5 +1,5 @@
 // The star map (owner decision D15 of #149; docs/design/built/levels/giant-tree/STAR-MAP.md): the floor as a
-// constellation with the Cartographer's and the Star-reader's marks, the crown from above with its stars, pixel art in
+// constellation with the Cartographer's marks, the crown from above with its stars, pixel art in
 // palette tokens only, every word in English and Spanish, and reached and closed on keyboard, mouse, gamepad and touch.
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -24,7 +24,7 @@ const FLOOR: FloorInput = {
 const CROWN: CrownStarMap = {
   kind: 'crown', sx: WORLD_SIZE.sx, sz: WORLD_SIZE.sz, centre: [WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1], trunk: 34, crown: [54, 36],
   leaves: { x0: LEAVES.x0, z0: LEAVES.z0, w: LEAVES.w, d: LEAVES.d }, stair: [69, 40],
-  pads: [{ x: 60, z: 30, up: false }, { x: 80, z: 20, up: false }, { x: 100, z: 60, up: true }], read: false, here: [70, 40],
+  pads: [{ x: 60, z: 30, up: false }, { x: 80, z: 20, up: false }, { x: 100, z: 60, up: true }], here: [70, 40],
 };
 
 const hexes = (svg: string) => [...svg.matchAll(/fill="(#[0-9A-Fa-f]{6})"/g)].map(m => m[1].toUpperCase());
@@ -39,16 +39,13 @@ describe('the star map: the floor as a constellation', () => {
     expect(m.lines).toEqual([[400, 401], [401, 402]]);
   });
 
-  it("draws the Cartographer's mark and the Star-reader's room even before their doors are seen", () => {
-    const marks = { cartographer: new Map([[4, { room: 404, want: 'boss' as const }]]), starReader: { floor: 4, room: 403 }, read: true };
+  it("draws the Cartographer's revealed secret even before its doors are seen", () => {
+    const marks = { secret: { floor: 4, gx: 2, gz: 2 } };
     const m = floorStarMap(FLOOR, 4, new Set([400]), 400, marks);
-    expect(m.stars.find(s => s.id === 404)).toMatchObject({ state: 'told', cartographer: true });
-    expect(m.stars.find(s => s.id === 403)).toMatchObject({ state: 'told', starReader: true });
+    expect(m.stars.find(s => s.id === -1)).toMatchObject({ state: 'told', cartographer: true });
     // a mark of another floor stays on its floor
-    expect(floorStarMap(FLOOR, 5, new Set([400]), 400, marks).stars.some(s => s.cartographer || s.starReader)).toBe(false);
-    const keys = legendRows(m).map(r => r.key);
-    expect(keys).toContain('starmap.legend.cartographer');
-    expect(keys).toContain('starmap.legend.starreader');
+    expect(floorStarMap(FLOOR, 5, new Set([400]), 400, marks).stars.some(s => s.cartographer)).toBe(false);
+    expect(legendRows(m).map(r => r.key)).toContain('starmap.legend.cartographer');
   });
 
   it('is pixel art in palette colours only, at an integer scale, cropped to the stars it shows', () => {
@@ -61,18 +58,16 @@ describe('the star map: the floor as a constellation', () => {
 
 describe('the star map: the crown from above', () => {
   it('draws the Leaves, the stair and the stars, with no links between the stars (the pads carry no teleport, #325)', () => {
-    const unread = starMapSvg(CROWN), read = starMapSvg({ ...CROWN, read: true });
-    expect(read).toBe(unread);
-    for (const h of hexes(read)) expect(tokens.has(h), h).toBe(true);
+    const svg = starMapSvg(CROWN);
+    for (const h of hexes(svg)) expect(tokens.has(h), h).toBe(true);
     expect(legendRows(CROWN).map(r => r.key)).toEqual(['starmap.legend.you', 'starmap.legend.leaves', 'starmap.legend.stair', 'starmap.legend.pad', 'starmap.legend.padUp']);
-    expect(starMapHtml(CROWN, 'keyboard')).toContain(EN.messages['starmap.crown.unread']);
-    expect(starMapHtml({ ...CROWN, read: true }, 'keyboard')).toContain(EN.messages['starmap.crown.read']);
+    expect(starMapHtml(CROWN, 'keyboard')).toContain(EN.messages['starmap.crown.stars']);
     expect(starMapHtml({ ...CROWN, pads: [] }, 'keyboard')).toContain(EN.messages['starmap.crown.nostars']);
   });
 });
 
 describe('the star map: both languages', () => {
-  const maps = [floorStarMap(FLOOR, 4, new Set([400, 401]), 401, { cartographer: new Map([[4, { room: 404, want: 'boss' as const }]]), starReader: { floor: 4, room: 403 }, read: true }), CROWN];
+  const maps = [floorStarMap(FLOOR, 4, new Set([400, 401]), 401, { secret: { floor: 4, gx: 2, gz: 2 } }), CROWN];
   it('every word it shows exists in English and Spanish, and the page shows the language on screen', () => {
     const en = EN.messages as Record<string, string>, es = ES.messages as Record<string, string>;
     for (const m of maps) for (const r of legendRows(m)) { expect(en[r.key], r.key).toBeTruthy(); expect(es[r.key], r.key).toBeTruthy(); }

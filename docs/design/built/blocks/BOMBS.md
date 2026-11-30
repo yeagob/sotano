@@ -33,12 +33,10 @@ Part of [blocks](README.md).
 
 ## The rule behind it
 
-The design says bombs are loose cubes too: you can kick them, enemies and intentions push them, and a bomb is set off by its fuse or a blast ([DESIGN.md, section 6](README.md)). The built rules follow that, with the two differences in the open questions below.
+A bomb is a loose cube with a fuse. You can kick it, an intention pushes it without setting it off, and its fuse or a blast sets it off. Enemies walk past a bomb and never push it, so only your kicks, your intentions and the blasts move one (`src/physics/debris.ts`, `DebrisSystem.hit`).
 
 Code: `src/game/game.ts` (placing a bomb, lines 1731-1747; the fuse and the blast, lines 415-421 and 1434-1466), `src/physics/debris.ts` (a bomb is a cube with a fuse, line 83; a bomb is only pushed by a hit, lines 137-146), `src/core/stats.ts` (the bomb radius and damage, lines 46-47). The white bomb: the `love` flag of `DebrisSystem` (`src/physics/debris.ts`), set in `Game.placeBomb` and read in `Game.newDebris` (`onFuse`); the white bomb is `LOOKS` in `src/render/seed-model.ts`; lava to water is `Game.loveLava`, and a bomb in lava is fused at once in `Game.debrisElements`. Tests: `tests/love-bomb.test.ts`.
 
 ## Open questions
 
-1. **An intention hit sets a bomb off.** The design says an intention hit sets a bomb off at once ([DESIGN.md, section 6](README.md)). The code only pushes a bomb on a hit; the fuse or another blast sets it off (`src/physics/debris.ts`, lines 137-146). Which one does the owner want? Pushing is the built rule.
-2. **Enemies push bombs.** The design says enemies shove the loose blocks and bombs they walk into ([DESIGN.md, section 6](README.md)). The code's enemy push skips bombs entirely, so only the player's kicks and the blasts move them. Should enemies move bombs?
-3. **The word (resolved).** The owner ruled on 2026-11-13: bomb everywhere. The material, the lessons, the death screen and the descriptions say bomb; the old name bomb is gone.
+- **The word (resolved).** The owner ruled on 2026-11-13: bomb everywhere. The material, the lessons, the death screen and the descriptions say bomb; the old name is gone.

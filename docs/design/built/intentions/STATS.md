@@ -32,10 +32,10 @@ Most of these stats have a floor and a ceiling, so that no practice pushes a sho
 
 ## The rule behind it
 
-Damage and mining are separate numbers on purpose: the design calls mining "a very useful design lever" that lets items make a fighter who is a poor miner, and the reverse ([DESIGN.md, section 4](README.md)).
+Damage and mining are separate numbers on purpose: mining is its own lever, so items can make a fighter who is a poor miner, and the reverse.
 
 ## Open questions
 
-1. **Luck.** The design text gives luck as the chance of special effects, with a base of zero ([DESIGN.md, section 4](README.md)). The code uses luck only to weight loot rolls: room rewards and chests (`src/game/game.ts`, the reward roll at lines 1208-1211 and the chest roll at lines 2141-2145). No special effect reads it. The planned meaning is in [not-built/intentions/LUCK.md](../../not-built/intentions/LUCK.md). The owner should decide which one stands.
+None recorded for the built stats. The other meaning of luck, a chance of special effects with a base of zero, is an idea that is not built: see [not-built/intentions/LUCK.md](../../not-built/intentions/LUCK.md).
 
 Code: `src/core/stats.ts` (the base values and limits, lines 27-49), `src/combat/intents.ts` (the spec made from the stats, lines 11-32).

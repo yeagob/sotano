@@ -1,8 +1,8 @@
 import { pal } from '../palette';
 import { defineItem, hook } from '../../items/types';
 
-/** Most cells one conversion turns (a whole pool of the rooms' size fits; see docs/design/built/practices/milagros). */
-const CAP = 256;
+/** Most cells one conversion turns: a section of 24 connected cells (issue #370; see docs/design/built/practices/milagros). */
+const CAP = 24;
 const SOURCE = 'solvecoagula';
 
 export default defineItem({

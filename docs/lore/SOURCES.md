@@ -147,7 +147,7 @@ Living traditions of indigenous nations of the Americas are presented as traditi
 |---|---|---|---|
 | `jung` | C. G. Jung: the shadow, the descent into the unconscious, *The Red Book* | Credit (concepts generic) | The descent into the basement; the boss **The Shadow** (planned). His commentary on *The Secret of the Golden Flower* is in `golden-flower` |
 | `monomyth` | Joseph Campbell, *The Hero with a Thousand Faces* (1949) | Credit (concept generic) | Descent and return as the shape of a run; the threshold guardian (boss of floor 5, [BESTIARY](../design/built/projections/README.md)) |
-| `dante` | Dante Alighieri, *Inferno* (*Divine Comedy*, c. 1308–1321) | PD (structure and images only; never his figures, never punishment of people) | The nine circles as floors 1–9 ([LEVELS](../design/built/levels/floors/CIRCLES.md)); each zone's image (winds, rain, weights, marsh, tombs, burning sand, ditches, ice) shapes its projections and bosses ([BESTIARY §4](../design/not-built/projections/ZONES.md)) |
+| `dante` | Dante Alighieri, *Inferno* (*Divine Comedy*, c. 1308–1321) | PD (structure and images only; never his figures, never punishment of people) | The nine circles as floors 1–9 ([LEVELS](../design/built/levels/floors/CIRCLES.md)); each zone's image (winds, rain, weights, marsh, tombs, burning sand, ditches, ice) shapes its projections and bosses ([first bestiary draft §4](../design/not-built/projections/ZONES.md)) |
 
 ### Fiction
 
@@ -188,10 +188,11 @@ Not listed, because they are not works: the saints and the Virgin in the scene o
 | `isaac` | *The Binding of Isaac* | Rooms, floors, items and synergies, pools, quality, transformations; bestiary mechanics (chargers, leapers, splitters, hiding hosts, wall shooters, mimics, thieves, champions as rooted variants, challenge rooms, deals with a cost) ([BESTIARY](../design/built/projections/README.md)) | Names, characters, art, sounds, silhouettes |
 | `minecraft` | *Minecraft* | Blocks, breaking and placing, materials, furnaces, chests, fluids | Textures, mob names, sounds |
 | `silksong` | *Hollow Knight: Silksong* (Team Cherry, 2025) *(verify)* | A statue in the spirit of its world, as a paraphrased wink | Its names, characters, assets and exact lines |
+| `hollow-knight` | *Hollow Knight* (Team Cherry, 2017) *(verify)* | The empty shell, as an image: the shell the Cartographer asks for its secret room (owner, 2026-11-30; [SECRET-ROOM](../design/built/levels/SECRET-ROOM.md)) | Its names, characters, assets and exact lines |
 | `noita` | *Noita* | Material interactions, secrets by knowledge, parallel worlds; creatures that live in the matter (burrowing worms, slime trails, electric creatures, resurrecting casters, sanctuary guardians that wake when you break their place) ([BESTIARY](../design/built/projections/README.md)) | Assets, names, silhouettes |
 | `doom` | *Doom* | Doors that slide up as you approach | Assets |
 | `space-opera` | The swords of light of space opera (*Star Wars*, Lucasfilm, 1977, and its heirs) | A blade made of light that cuts through anything | Names, sounds, designs, the word for it |
 | `charged-beams` | The charged beams of dungeon crawlers (*The Binding of Isaac*'s blood beam) | Hold to charge, release a beam that passes through everything | Names, blood imagery, art |
 | `platformers` | The classic 2D platformers (*Super Mario Bros.*, Nintendo, 1985, and its heirs) | The mushroom that makes you bigger, breaking bricks with your head, the princess who is "in another castle" (as a paraphrased wink) | Names, characters, sprites, music, exact quotes |
 
-The project is meant to be full of these winks, out of love for games (see [STORY.md, A love letter to games](../design/built/story/NAMING.md)): every game we wink at gets a row here, with what we take and what we never take.
+The project is meant to be full of these winks, out of love for games (see [first draft, A love letter to games](../design/built/story/NAMING.md)): every game we wink at gets a row here, with what we take and what we never take.

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; frame-src 'self' about: data:; worker-src 'self' blob:; connect-src 'self' ws://127.0.0.1:* ws://localhost:*">
+  <title>The Roots — Practices editor</title>
+  <link rel="stylesheet" href="./src/editor.css">
+  <link rel="stylesheet" href="./src/practices.css">
+</head>
+<body>
+  <header id="top">
+    <nav class="modes"><a href="./index.html" data-mode="book">Book</a><a href="./practices.html" class="on" data-mode="practices">Practices</a></nav>
+    <div class="seg" id="view" title="What the middle shows">
+      <button data-v="one">Practice</button><button data-v="table">Balance table</button>
+    </div>
+    <div class="seg" id="view-lang" title="Languages of the previews">
+      <button data-v="en">EN</button><button data-v="es">ES</button><button data-v="both">EN + ES</button>
+    </div>
+    <label class="inline">Device
+      <select id="device"><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option><option value="touch">Touch</option></select>
+    </label>
+    <div class="spacer"></div>
+    <button id="undo" title="Undo change (Ctrl+Alt+Z)">↶</button>
+    <button id="redo" title="Redo change (Ctrl+Alt+Y)">↷</button>
+    <button id="problems-btn" class="pill ok" title="What the game's validator and the editor find">✓ valid</button>
+    <button id="settings-btn" title="Gemini key and model">⚙</button>
+    <button id="save" class="primary" title="Save the practices' files (Ctrl+S)">Save</button>
+    <button id="publish" title="Open a pull request into develop with the saved practices, and merge it">Publish ⇪</button>
+  </header>
+
+  <div id="banner-msg" hidden></div>
+
+  <main class="practices">
+    <aside id="list">
+      <input id="search" type="search" placeholder="Search name, id, text…">
+      <div class="seg paths" id="paths"></div>
+      <ol id="practice-list"></ol>
+      <div class="list-foot" id="list-foot"></div>
+    </aside>
+    <section id="center"></section>
+    <aside id="previews"></aside>
+  </main>
+
+  <dialog id="dialog"></dialog>
+  <div id="toasts"></div>
+
+  <script type="module" src="./src/practices.ts"></script>
+</body>
+</html>

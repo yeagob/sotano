@@ -4,7 +4,6 @@
 import type { SkyAudioPartName, SkyCue, SkyPlace, SkySoundPart } from '../../sky/types';
 import { SKY_CORE_SOUND } from './core';
 import { SKY_ELEPHANT_SOUND } from './elephant';
-import { SKY_ENTITY_SOUND } from './entity';
 import { SKY_HORSE_SOUND } from './horse';
 import { SKY_KOALA_SOUND } from './koala';
 import { SKY_LION_SOUND } from './lion';
@@ -19,7 +18,6 @@ export const SKY_SOUND_PARTS: { readonly [P in SkyAudioPartName]: SkySoundPart }
   lion: SKY_LION_SOUND,
   horse: SKY_HORSE_SOUND,
   totality: SKY_TOTALITY_SOUND,
-  entity: SKY_ENTITY_SOUND,
 };
 
 /** The part and the name within it: 'panda.grumble' → ['panda', 'grumble']. */

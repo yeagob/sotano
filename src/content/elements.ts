@@ -1,4 +1,4 @@
-// Elements as data: fire, water and lava (docs/design/ELEMENTS.md, docs/architecture/ELEMENTS.md §9).
+// Elements as data: fire, water and lava (docs/design/built/elements/README.md, docs/architecture/ELEMENTS.md §9).
 // They live in their own layer of the world (`VoxelWorld.elem`, one byte per voxel, encoded below),
 // never in the block data, so a cell holding an element is air to everything that asks `solid()`.
 //
@@ -22,7 +22,7 @@ export interface ElementDef {
   id: number;
   key: ElementKey;
   name: string;
-  /** What it stands for (docs/design/ELEMENTS.md §1, the art's meaning test). */
+  /** What it stands for (docs/design/built/elements/README.md, the art's meaning test). */
   concept: string;
   /** Fluids flow: `drop` levels lost per sideways step (reach = 8 / drop), every `every` ticks (10 Hz). */
   fluid?: { drop: number; every: number };

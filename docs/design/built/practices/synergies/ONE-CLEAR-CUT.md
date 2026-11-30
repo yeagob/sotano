@@ -13,7 +13,7 @@ Charge and release a giant blade of light that sweeps 140 degrees and cuts every
 
 ## Design text
 
-Charge and release a giant blade of light that sweeps 140 degrees and cuts everything in it (STORY section 5, the same).
+Charge and release a giant blade of light that sweeps 140 degrees and cuts everything in it (first draft, section 5, the same).
 
 ## Open questions
 

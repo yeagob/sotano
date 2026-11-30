@@ -8,7 +8,7 @@ Part of [blocks (not built)](README.md).
 
 ## The design
 
-The design says the player can always try to dig out of a room, and that the game does not forbid it but makes it expensive ([DESIGN.md, section 7](README.md)):
+The design says the player can always try to dig out of a room, and that the game does not forbid it but makes it expensive ([first draft, section 7](README.md)):
 
 - The walls of a room are one tier harder than the rock around them.
 - During combat the walls reinforce visibly: glowing runes, worth one temporary tier more.

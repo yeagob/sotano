@@ -18,10 +18,11 @@ export type CovenantSource = PresenceId | 'crown';
  *  pieces, each with exactly one source, given once and never taken back. No shop, drop, other presence, sandbox or save
  *  gives a piece. The Listener's plain exchange gives none: only the crown, after a Lesson, gives the Light. Frozen, so no rule can add
  *  a source at run time. */
+// The Seal has no source: the Witness that gave it was removed (owner decision, 2026-12-02). Until the owner rules on the
+// Seal, the record can hold three pieces at most, so the Covenant is never complete.
 export const PIECE_SOURCE: Readonly<Partial<Record<CovenantSource, CovenantPiece>>> = Object.freeze({
   mender: 'thread',
   elder: 'page',
-  witness: 'seal',
   crown: 'light',
 });
 
