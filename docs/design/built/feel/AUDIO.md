@@ -63,7 +63,7 @@ Each friendly creature has a soft idle call at its place, the same shape as a mo
 
 ## The mute switch
 
-- The effects bus sits after the master and the slow's low-pass, and every game effect ends there: the one-shot cues, the placed sounds, the beings' voices, the echo, and the sky creatures' voices (the Spiked Entity and the Sun have their own level that the silence does not lower; they reach the speakers through this bus, so the mute still silences them).
+- The effects bus sits after the master and the slow's low-pass, and every game effect ends there: the one-shot cues, the placed sounds, the beings' voices, the echo, and the sky creatures' voices (the Sun has its own level that the silence does not lower; it reaches the speakers through this bus, so the mute still silences it).
 - The effects bus follows the switch through an exponential ease (about a quarter of a second to silence), so muting never clicks. While it is muted and faded out, no new voice is built.
 - **The meditation app is not on this bus**, by decision: the Sanctuary is a guided practice, so its breath, bells and generative sound stay audible when the effects are muted. Its sound has its own path to the speakers. The same path also plays the ascent's blocks and a friend's chime; see the open questions.
 

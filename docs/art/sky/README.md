@@ -2,7 +2,7 @@
 
 Up: [Art decisions](../DECISIONS.md)
 
-The binding art rulings for the sky realm, Totality and the Spiked Entity ([architecture: SKY.md §11](../../architecture/SKY.md)). Each package that draws a part of the sky rules it in its own page, with its captures from `?gallery=sky-<part>`. Where a page here and [DECISIONS.md](../DECISIONS.md) disagree, DECISIONS.md wins unless the page records a stated exception.
+The binding art rulings for the sky realm and Totality ([architecture: SKY.md §11](../../architecture/SKY.md)). Each package that draws a part of the sky rules it in its own page, with its captures from `?gallery=sky-<part>`. Where a page here and [DECISIONS.md](../DECISIONS.md) disagree, DECISIONS.md wins unless the page records a stated exception.
 
 ## The sky's shared rulings (art agent, 2026-11-03; OWNER to confirm)
 
@@ -71,7 +71,6 @@ The sky changes as the player climbs, so no two heights look alike (issue #12): 
 | [lion.md](lion.md) | The lion's floor and beings |
 | [horse.md](horse.md) | The horse's floor and beings |
 | [totality.md](totality.md) | Totality, the Earth and the Sun |
-| [entity.md](entity.md) | The Spiked Entity |
 | [hindrances-core.md](hindrances-core.md) | Hindrances: knockback and wind |
 | [hindrances-ground.md](hindrances-ground.md) | Hindrances: opening holes and fading platforms |
 | [hindrances-hold.md](hindrances-hold.md) | Hindrances: dense ground and cube cage |
