@@ -33,5 +33,5 @@ A knife made from one of the deep desert's worm's teeth (owner, issue #354): a m
 
 ## Open questions
 
-- Credit C1: STORY section 5 credits William of Ockham. The code and SOURCES credit the owner's words (Santiago, Game Glover). The code follows SOURCES. The owner decides which credit stands.
+- Credit C1: first draft, section 5 credits William of Ockham. The code and SOURCES credit the owner's words (Santiago, Game Glover). The code follows SOURCES. The owner decides which credit stands.
 - Naming N9: the phrase is common in self-help writing. Verify whether it is the title of a modern book or course. The owner decides.

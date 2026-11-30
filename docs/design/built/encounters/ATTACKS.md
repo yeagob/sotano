@@ -46,8 +46,7 @@ A projectile hits the first actor that is hostile to its thrower and that it tou
 Attacks deal their own damage. A boss's touch deals 8, the same as a full heart. Projections' contact is smaller; see their documents.
 
 ## Open questions
-
-- **Dashes.** The design asks for the dashed line to last 0.6 to 0.9 seconds before a charge. The build's line lasts the windup, which the move sets (0.45 to 0.9 seconds). Check the marks read in time.
+- **Dashes (to check in play).** The build's dashed line lasts the windup, which the move sets (0.45 to 0.9 seconds); the design asked for 0.6 to 0.9 seconds before a charge. Check the marks read in time.
 - **Crossing rooms.** Line and sweep attacks cross the whole room. The design asks that they always leave an answer: a height to stand on, a block to put in the way, a gap. Each boss move is checked in its document; the sweep's height is one block.
-- **The sting.** A field can sting. In the build the sting does nothing to the player. Decide whether it should hurt.
-- **Glyphs and ✗ marks.** The design's ✗ marks and glyph rings are a projection's signature. Only the glyph ring is built, as a field.
+- **The sting (for the owner).** A field can sting. In the build the sting does nothing to the player. Should it hurt?
+- **Glyphs and ✗ marks (not built).** The design's ✗ marks are a projection's signature. Only the glyph ring is built, as a field.

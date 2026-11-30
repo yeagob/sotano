@@ -13,7 +13,7 @@ Habit Stacking's neighbour rule is switched off while Flooding is held. In its p
 
 ## Design text
 
-Blocks you shatter by contact break their neighbours outright (STORY section 5).
+Blocks you shatter by contact break their neighbours outright (first draft, section 5).
 
 ## Open questions
 

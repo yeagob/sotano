@@ -41,7 +41,7 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's cold hearth with a ligh
 
 ## Open questions
 
-- **Exhaustion.** The toast says it goes cold and cracks. The build keeps firing a ring from its body; nothing cools or cracks. Build the exhaustion, or change the toast?
-- **Feeding.** The design has it pull loose cubes into its mouth and burn hotter. The build's pull acts on the player.
-- **The cool arena.** Its name says the room cools; the build leaves the fire alone in phase 3.
+- **Exhaustion (for the owner).** The toast says it goes cold and cracks. The build keeps firing a ring from its body; nothing cools or cracks. Build the exhaustion, or change the toast?
+- **Feeding (not built).** The design has it pull loose cubes into its mouth and burn hotter. The build's pull acts on the player.
+- **The cool arena (for the owner).** Its name says the room cools; the build leaves the fire alone in phase 3.
 - The full design is in [not-built/bosses/FURNACE.md](../../not-built/bosses/FURNACE.md).

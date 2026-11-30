@@ -12,7 +12,7 @@ Each release rolls the four kinds independently: flesh 30% of the time, mind 12%
 
 ## Why it is open
 
-A part with no effect and a hand slot is weight. The owner's pending task asks for a purpose ([SHOP](SHOP.md) and [DESIGN, section 13](../player/SHOP.md)).
+A part with no effect and a hand slot is weight. The owner's pending task asks for a purpose ([SHOP](SHOP.md) and [first draft, section 13](../player/SHOP.md)).
 
 The design has several candidate uses, none decided:
 

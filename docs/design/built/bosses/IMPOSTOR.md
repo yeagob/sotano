@@ -41,7 +41,6 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's empty frame standing as
 
 ## Open questions
 
-- **Imitation.** The design has it imitate the bosses the player has met this run, in brass. The build summons the three basic projections instead. Is the mimicry worth building?
-- **The small figure.** The design has the figure exposed when the frame breaks. The build has no weak point: the boss's health runs out as it does for any boss.
-- **Status line.** The design table does not mark the Impostor as a proposal. Confirm that it is decided.
+- **Imitation (for the owner).** The design has it imitate the bosses the player has met this run, in brass (not built). The build summons the three basic projections instead. Is the mimicry worth building?
+- **The small figure (not built).** The design has the figure exposed when the frame breaks. The build has no weak point: the boss's health runs out as it does for any boss.
 - The full design is in [not-built/bosses/IMPOSTOR.md](../../not-built/bosses/IMPOSTOR.md).

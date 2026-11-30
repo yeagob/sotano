@@ -8,7 +8,7 @@ Part of [blocks (not built)](README.md).
 
 ## The design
 
-Every material could carry properties, data rather than code. Items and enemies would read them: a fire intention burns wood, an explosive enemy breaks stone, a falling heavy block crushes an enemy ([DESIGN.md, section 5](README.md)).
+Every material could carry properties, data rather than code. Items and enemies would read them: a fire intention burns wood, an explosive enemy breaks stone, a falling heavy block crushes an enemy ([first draft, section 5](README.md)).
 
 The list in the design is: flammable, explosive, conductive, fragile, heavy, luminous, bouncy, sticky, and liquid in a later phase.
 
@@ -17,7 +17,7 @@ The list in the design is: flammable, explosive, conductive, fragile, heavy, lum
 - **Flammable**: built. Fire or lava burns it away ([built/blocks/MATERIAL-FLAGS.md](../../built/blocks/MATERIAL-FLAGS.md)).
 - **Explosive**: the design gives no effect of its own for the flag; it says enemies and items would read it, and an explosive enemy breaks stone. A candidate reading is a block that blasts when it breaks.
 - **Conductive**: the design gives no effect. Electricity is part of the elements section.
-- **Fragile**: breaks when it falls ([DESIGN.md, section 5](README.md)).
+- **Fragile**: breaks when it falls ([first draft, section 5](README.md)).
 - **Heavy**: hurts what it lands on, and a kicked heavy block hurts more ([built/blocks/KICK-AND-THROW.md](../../built/blocks/KICK-AND-THROW.md)). The flag is declared on two built materials and read by nothing.
 - **Luminous**: the design gives no effect of its own; the light block in [ACTIVE-BLOCKS.md](ACTIVE-BLOCKS.md) is the design's light.
 - **Bouncy**: the design gives no effect. A candidate reading is a surface that returns what lands on it.

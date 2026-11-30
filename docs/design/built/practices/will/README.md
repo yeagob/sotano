@@ -2,7 +2,7 @@
 
 Up: [all practices](../README.md) · [built design](../../README.md)
 
-Will is the path of consistency, discipline and small steps that compound (STORY section 3). Will practices make intentions heavier, faster or more persistent. Three of them make the state of being Resolute.
+Will is the path of consistency, discipline and small steps that compound (first draft, section 3). Will practices make intentions heavier, faster or more persistent. Three of them make the state of being Resolute.
 
 The folder holds the practices whose first path tag is will. Practices that also carry this path are listed below the table, with a link to their own folder. Their state of being is [Resolute](../states-of-being/RESOLUTE.md).
 
@@ -36,4 +36,4 @@ The folder holds the practices whose first path tag is will. Practices that also
 
 - [Habit Stacking](HABIT-STACKING.md): Naming N8: "habit stacking" is a term used by the two credited books. Check whether it is a coined term of their authors (lore rule: Caution). The owner decides whether the name stays.
 - [Letters from a Stoic](LETTERS-FROM-A-STOIC.md): Naming N3: "Letters from a Stoic" may be the English title of a modern translation of Seneca (verify). The owner decides whether the name stays; the Latin work itself is public domain.
-- [Remember Breathing](REMEMBER-BREATHING.md): Credit C1: STORY section 5 credits "the focused shout of Japanese martial arts". The code and SOURCES credit the owner's words. The code follows SOURCES. The owner decides which credit stands.
+- [Remember Breathing](REMEMBER-BREATHING.md): Credit C1: first draft, section 5 credits "the focused shout of Japanese martial arts". The code and SOURCES credit the owner's words. The code follows SOURCES. The owner decides which credit stands.

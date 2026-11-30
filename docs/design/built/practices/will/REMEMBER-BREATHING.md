@@ -30,4 +30,4 @@ Replaces your intentions with a charged beam: hold to charge (2.7 divided by fir
 
 ## Open questions
 
-- Credit C1: STORY section 5 credits "the focused shout of Japanese martial arts". The code and SOURCES credit the owner's words. The code follows SOURCES. The owner decides which credit stands.
+- Credit C1: first draft, section 5 credits "the focused shout of Japanese martial arts". The code and SOURCES credit the owner's words. The code follows SOURCES. The owner decides which credit stands.

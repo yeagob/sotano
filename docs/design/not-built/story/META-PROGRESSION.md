@@ -21,8 +21,8 @@ The page of the Roots' hidden book, achievements and the Roots' mastery level ar
 
 ## The ideas (Other meta-progression)
 
-- **Knowledge, not power.** Between runs you do not get stronger; you learn. The design's principle is persistent knowledge, not persistent power ([DESIGN, section 9](../levels/HIDDEN-LAYER.md)).
-- **Death leaves an insight.** The story asks whether the next run carries a small insight from the death, which fits the design's knowledge principle ([STORY, open question 3](../../built/story/PREMISE.md)).
+- **Knowledge, not power.** Between runs you do not get stronger; you learn. The design's principle is persistent knowledge, not persistent power ([first draft, section 9](../levels/HIDDEN-LAYER.md)).
+- **Death leaves an insight.** The story asks whether the next run carries a small insight from the death, which fits the design's knowledge principle ([first draft, open question 3](../../built/story/PREMISE.md)).
 - **Unlocks in the pools.** New practices enter the pools (the treasure and boss pools, as in Isaac) when the player learns something.
 - **Hidden pockets.** Small caves with an item or an altar, with no hint on any map.
 - **Side biomes.** Whole side areas that open through special rituals or knowledge.

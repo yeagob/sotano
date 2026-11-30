@@ -25,6 +25,5 @@ A Rootling is a tiny root-shaped creature that potters along the roots of the fi
 - Heal it: a positive intention heals it.
 
 ## Open questions
-
-- **Pockets.** The design has it burrow toward hidden pockets. Not built. See [Burrowing](../../not-built/creatures/BURROWING.md).
-- **Tutorial.** The design has the Rootling show the tutorial's next step on floor 0. Not built: floor 0 has no such cue from it.
+- **Pockets (not built).** The design has it burrow toward hidden pockets. See [Burrowing](../../not-built/creatures/BURROWING.md).
+- **Tutorial (not built).** The design has the Rootling show the tutorial's next step on floor 0. Floor 0 has no such cue from it.

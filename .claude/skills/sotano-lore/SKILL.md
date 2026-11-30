@@ -14,7 +14,7 @@ The owner will keep sharing references (books, courses, techniques, therapies, g
 | `docs/lore/SOURCES.md` | The **library**: one row per source (id, title, author, year, kind, naming status, key ideas, where it shows up) |
 | `docs/lore/CONCEPTS.md` | The **glossary**: one row per idea, with source ids and its expressions in the game |
 | `docs/lore/COSMOLOGY.md` | The **world's shape**: depth and surface as mirrors, the Hermetic principles as systems, the endgame connection |
-| `docs/design/STORY.md` | Player-facing story, item catalogue and **naming rules** (wins on names and tone) |
+| `docs/design/built/story/README.md` | Player-facing story, item catalogue and **naming rules** (wins on names and tone) |
 | `docs/lore/README.md` | Index of the section |
 
 ## 2. When the owner shares a reference

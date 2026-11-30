@@ -25,6 +25,5 @@ An Inkmite is a tiny mite, black as ink, with two glowing eyes. It stands for le
 - Heal it: a positive intention heals it.
 
 ## Open questions
-
-- **Cleaning.** The design has the Inkmites clean the judgements (the marks of the Lectern and the Margin) off the floor during fights. Not built: see [Cleaning](../../not-built/creatures/CLEANING.md).
-- **Colour.** Its body is the ink tone, not the living tone. The design's living side does not include it. Is that a deliberate exception?
+- **Cleaning (not built).** The design has the Inkmites clean the judgements (the marks of the Lectern and the Margin) off the floor during fights. See [Cleaning](../../not-built/creatures/CLEANING.md).
+- **Colour (for the owner).** Its body is the ink tone, not the living tone. The design's living side does not include it. Is that a deliberate exception?

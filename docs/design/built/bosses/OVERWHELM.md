@@ -55,6 +55,6 @@ As in [Fight flow](FIGHT-FLOW.md#7-defeat). The design's stepping stones over st
 
 ## Open questions
 
-- **Galleries.** The design has the player fight from galleries above the flood. The build has no gallery shape for it to use; the flood reaches the player's level. Is that acceptable?
-- **Core.** The design's stranded core vessel is not built; the boss simply ends.
-- **Water and the level.** The flood's water level reaches the whole room. Check in play that it is never a trap with no way out.
+- **Galleries (for the owner).** The design has the player fight from galleries above the flood (not built). The build has no gallery shape for it to use; the flood reaches the player's level. Is that acceptable?
+- **Core (not built).** The design's stranded core vessel is not built; the boss simply ends.
+- **Water and the level (to check in play).** The flood's water level reaches the whole room. Check in play that it is never a trap with no way out.

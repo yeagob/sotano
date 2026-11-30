@@ -39,7 +39,7 @@ Decided by agent (issue #149); the Light's place ruled by the owner (issue #228,
 
 ## Silence
 
-The silence rule (BESTIARY §8.1) applies to presences that stay, the Gardener among them. The Listener does not stay: it leaves at its drop, so its silence leaves with it, and a negative intention in its old room has no effect there. Before its part is accepted it is not yet heard, so it cannot be silenced either.
+The silence rule (first bestiary draft §8.1) applies to presences that stay, the Gardener among them. The Listener does not stay: it leaves at its drop, so its silence leaves with it, and a negative intention in its old room has no effect there. Before its part is accepted it is not yet heard, so it cannot be silenced either.
 
 ## Decisions taken for #65
 
@@ -59,7 +59,6 @@ The silence rule (BESTIARY §8.1) applies to presences that stay, the Gardener a
 - **The Listener leaves at once.** The owner's answer on #84: the Listener leaves as soon as it drops, and does not wait for the drop to be picked up. The release is in the same frame as the reward, with the existing release path.
 
 ## Open questions
-
-- **Standing still.** The design has the player stand still beside it. The build talks on contact, without stillness.
-- **The tree.** The design places one Listener in a quiet side emanation of each Tree floor. The build places it in any quiet normal room of floors 1 to 5, which the code calls the tree level.
-- **Lines.** The lines are English and Spanish texts awaiting owner approval (the design leaves names and lines open).
+- **Standing still (not built).** The design has the player stand still beside it. The build talks on contact, without stillness.
+- **The tree (for the owner).** The build places a Listener in any quiet normal room of floors 1 to 5, which the code calls the tree level. The design places one in a quiet side emanation of each Tree floor. Keep the build's placement?
+- **Lines (for the owner).** The lines are English and Spanish texts awaiting owner approval (the design leaves names and lines open).

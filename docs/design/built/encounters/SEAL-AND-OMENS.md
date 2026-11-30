@@ -58,8 +58,7 @@ A room must never stay sealed with nothing left to fight (issue #301). Three rul
 - **The watchdog.** Every 2 seconds, each sealed room on its last wave is recounted from what is really there. If every projection still keeping it shut is out of reach (buried where no open spot is near, or fallen more than 8 blocks under the room's floor), they are released in the middle of the room, their drops with them, and the room clears as always: doors, reward, toast. A room with any projection the player can still reach is never touched. Two seconds is longer than any honest wait the rules make, and short enough that the player barely notices it.
 
 ## Open questions
-
-- **Gather length.** The design gives 1.0 seconds on most floors, 1.4 on floors 1 and 2, and 0.8 from floor 6. The build uses one length for every floor (1.3 seconds). The design's per-floor pacing is in [not-built/encounters](../../not-built/encounters/README.md).
-- **Held omens.** A held omen may hang for a long time while the player stands near. Is there a cap?
-- **Doors and the player.** The design says a door whose opening holds the player waits until it is clear. Check the build with a player standing in a doorway when a seal starts.
+- **Gather length (not built).** The design's per-floor pacing (1.0 seconds on most floors, 1.4 on floors 1 and 2, 0.8 from floor 6) is not built: the build uses one length for every floor, 1.3 seconds. The pacing is in [not-built/encounters](../../not-built/encounters/README.md).
+- **Held omens (for the owner).** A held omen may hang for a long time while the player stands near. Is there a cap?
+- **Doors and the player (to check in play).** The design says a door whose opening holds the player waits until it is clear. Check the build with a player standing in a doorway when a seal starts.
 - **Creatures after a seal.** A creature hidden by a seal in a room that is later cleared comes back; a creature hidden by a negative intention in a room that never seals does not (see [the creatures' shared questions](../creatures/README.md)).

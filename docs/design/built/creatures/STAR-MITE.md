@@ -24,6 +24,5 @@ A Star-mite is a tiny dark mite with three glowing points, set in a triangle on 
 - Watch the three points. They are the one place in the game where the constellation shape is visible in a creature.
 
 ## Open questions
-
-- **Which tree.** Like the Leafling, the design places it on the Tree and the build places it on the underground floors 1 to 5 (the level the code calls the tree).
-- **Joining.** The design has the Star-mite join the player's teleport doors on the star map. Not built: see [Teleport doors](../../not-built/creatures/TELEPORT-DOORS.md).
+- **Which tree (for the owner).** Like the Leafling, the build places it on the underground floors 1 to 5 (the level the code calls the tree), not on the Tree above the surface.
+- **Joining (not built).** The design has the Star-mite join the player's teleport doors on the star map. Not built: see [Teleport doors](../../not-built/creatures/TELEPORT-DOORS.md).
