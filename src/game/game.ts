@@ -944,7 +944,7 @@ export class Game {
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
     const p = this.player;
-    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
+    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.stats.removeSource(BLOOD_SLOT_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
     this.spheres.reset();
@@ -2480,7 +2480,7 @@ export class Game {
 
   private berserkOn = false;
 
-  private setBerserk(on: boolean) {
+  private setBerserk(on: boolean, quiet = false) {
     if (on === this.berserkOn) return;
     this.berserkOn = on;
     this.stats.removeSource('berserk');
@@ -2494,7 +2494,7 @@ export class Game {
       sfxHeart.berserk();
       this.hud.shake(0.35);
       this.particles.burst(b.x, b.y + 1, b.z, pal(HEART_FX.berserker), 60, 6, 0.1);
-    } else if (!this.player.dead) {
+    } else if (!this.player.dead && !quiet) {
       sfxHeart.berserkEnd();
       this.hud.toast('berserk.off');
     }
