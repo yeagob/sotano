@@ -17,10 +17,10 @@ Part of [intentions](README.md) · see also [WEAPONS.md](WEAPONS.md).
 
 ## The rule behind it
 
-The design calls One Clear Cut "a charged, giant blade of light that sweeps the room" and says it comes from the combination of the two weapons ([DESIGN.md, section "Weapons that replace the intention"](WEAPONS.md)). The built sweep covers a 140-degree arc, not the whole room; see the open question below.
+One Clear Cut is a charged, giant blade of light that comes from the combination of the two weapons ([WEAPONS.md](WEAPONS.md)). The built sweep covers a 140-degree arc in front of the player, not the whole room.
 
 Code: `src/combat/weapons.ts` (the great cut, its arc and its reach, lines 265-360), `src/content/synergies.ts` (the synergy and its priority, lines 10-19).
 
 ## Open questions
 
-1. **Sweeps the room, or sweeps in front.** The design says the great cut "sweeps the room" ([DESIGN.md](README.md)). The code sweeps a 140-degree arc in front of the player, up to eighteen blocks. Which does the owner want? The arc is the built behaviour.
+None recorded. The arc is the built sweep.

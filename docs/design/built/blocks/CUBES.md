@@ -19,12 +19,10 @@ Part of [blocks](README.md).
 
 ## The rule behind it
 
-"There's no floating item drop like in Minecraft: the broken block *is* the object" ([DESIGN.md, section 5](README.md)). A broken block stays in the world as itself, which is why it can be picked up, kicked, thrown, pushed and placed again.
+There is no floating item drop, as in Minecraft: the broken block *is* the object. A broken block stays in the world as itself, which is why it can be picked up, kicked, thrown, pushed and placed again.
 
 Code: `src/physics/debris.ts` (the constants: the size, the lifetime, the shrink and the hops, lines 11-18; the spawn and the cap, lines 90-110; the shatter on a hit, lines 140-146; the update of the cube, lines 180-200), `src/game/game.ts` (the cubes hit by intentions, lines 1618-1622; the enemies shoving cubes, line 1665; the walk-into rule, lines 1692-1728; the water rule for debris, lines 1866-1893).
 
 ## Open questions
 
-1. **Shatter on the first shot, or four hits.** The design says loose blocks are tough but not eternal: intentions push them and after four hits they shatter ([DESIGN.md, section 6](README.md)). The code shatters a loose cube on the first intention that hits it (`src/physics/debris.ts`, lines 137-146). Which one does the owner want?
-2. **Picking up once settled.** The design says a cube can be picked up once it settles ([DESIGN.md, section 5](README.md)). The code lets you pick up any cube you walk into, unless it was just launched. Should a cube in flight stay out of reach?
-3. **Lifetime.** The design gives sixty to a hundred and twenty seconds; the code uses ninety. This is inside the range, so no decision is needed unless the owner wants a single number.
+None recorded.

@@ -1,6 +1,6 @@
 # New materials
 
-Three materials the design names and the game does not have yet: sand, cobweb and rune stone.
+Two materials the design names and the game does not have yet: cobweb and rune stone. Sand is built as the desert's block (see [built/levels/worm-desert](../../built/levels/worm-desert/README.md)).
 
 Status: proposal
 
@@ -15,6 +15,5 @@ Every material is data: its tier, hit points, armour and flags are set in one pl
 
 ## Open questions
 
-1. **Does sand fall.** The design does not say whether sand should fall like a block without support, or stay where it is. The falling of loose matter is a physics question the owner should answer before sand is built.
-2. **What a cobweb does.** The design names it as decoration. Does a cobweb slow the player, hold an intention, or do nothing?
-3. **What rune stone is for.** The design says rune stone seals special places. Which places, and what opens a seal, is not decided. The ritual of the deep floors belongs to the levels and story sections.
+1. **What a cobweb does.** It is named as decoration. Does a cobweb slow the player, hold an intention, or do nothing?
+2. **What rune stone is for.** It seals special places. Which places, and what opens a seal, is not decided. The ritual of the deep floors belongs to the levels and story sections.

@@ -17,7 +17,7 @@ Part of [the player](README.md).
 
 ## The rule behind it
 
-The owner's design text puts health in hearts that can be recovered, with a second kind of heart that is lost first ([DESIGN.md, section 4](README.md)); the kinds of heart are in [hearts/](hearts/README.md), and what is still open about them in [not-built/player/hearts](../../not-built/player/hearts/README.md). Health is counted in points so that a small reduction from an item still shows on the hearts.
+Health is in hearts that can be recovered, and some kinds of heart are lost first. The kinds of heart are in [hearts/](hearts/README.md), and what is still open about them in [not-built/player/hearts](../../not-built/player/hearts/README.md). Health is counted in points so that a small reduction from an item still shows on the hearts.
 
 Code: `src/entities/actors.ts` (the heart and the quarter, lines 16-24), `src/game/hud.ts` (the drawn hearts, lines 219-235), `src/game/game.ts` (the maximum, line 805; the damage pipeline for every actor, lines 812-846; heals, lines 846-862; the pickup rule for hearts, line 2097), `src/core/stats.ts` (the maximum hearts and invulnerability stats, lines 44-45).
 
@@ -25,11 +25,11 @@ Code: `src/entities/actors.ts` (the heart and the quarter, lines 16-24), `src/ga
 
 - Starting hearts: 3 (24 points).
 - Heart: 8 points, four quarters of 2 points.
-- Heart pickup: one heart (8 points); the design counts it as 100 health.
+- Heart pickup: one heart (8 points).
 - Invulnerability after a hit: 1 second, which items can lengthen.
 - A hit that lands knocks you back a little, away from its source, and lights the screen edge on that side ([FEEDBACK](../feel/FEEDBACK.md#knockback-on-a-hit)).
 - Drowning: 4 points every 1.5 seconds (see [SWIMMING.md](SWIMMING.md)).
 
 ## Open questions
 
-1. **Half hearts or quarter hearts.** The design text says the player has Isaac-style half hearts ([DESIGN.md, section 4](README.md)). The code draws hearts in quarters, two points each (`src/entities/actors.ts`, lines 16-24, and `src/game/hud.ts`, lines 219-235). Which one does the owner want? Both are playable; the drawing and the pickups would change together.
+None recorded. The drawing in quarters is the built one; half hearts are not planned.

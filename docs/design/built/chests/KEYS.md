@@ -22,10 +22,11 @@ Floors are numbered as the code numbers them: the roots are floor 0, the frozen 
 - **The locked vault door.** Each floor with a locked door has one key. It lies on a key spot of a normal room, or in the middle of a normal room if no template has one.
 - **The chests of the floor.** For the chests, a floor leaves about three keys for every four its chests ask (rounded up), on open tiles of normal rooms. You cannot open every chest on a floor.
 - **Chest contents.** A key is one of the four rolls in a chest (weight 3 of 10, with luck).
+- **Crates.** A crate that breaks may give a key, a heart or a small bomb (see [TIERS](../blocks/TIERS.md)).
 - **Room clear.** When the last projection of a room is gone, the room may drop a key. The clear table is heart 3, bomb 2, key 2, nothing 7; luck raises the chance of a drop.
 - **The roots.** The roots always lay one key and one bomb loose on a free tile of a roots room, as a fixed reward.
 
-Breaking a block gives nothing: no key, bomb, heart or item drops from breaking blocks. Keys come only from the sources above.
+Breaking a block gives nothing except a crate's chance. Keys come only from the sources above.
 
 ## Where keys go
 
@@ -39,6 +40,6 @@ Keys and bombs each cap at 99. A pickup past 99 is lost.
 
 ## Notes
 
-- The design said keys change only through chests. The build also spends keys on the vault door and the toll, and gives them from room clears and the roots. That contradiction is open: see [not-built/chests/KEY-SOURCES.md](../../not-built/chests/KEY-SOURCES.md).
+- Keys are not only a chest's currency. The build also spends them on the vault door and the toll, and gives them from room clears, crates and the roots. Whether keys should change only through chests is the owner's decision, open in [not-built/chests/KEY-SOURCES.md](../../not-built/chests/KEY-SOURCES.md).
 
 Code: `src/content/tables/chests.ts` (the lock table), `src/world/floor.ts` (the floor's keys and chest keys), `src/content/tables/rewards.ts` (room clear), `src/game/game.ts` (spending keys on chests, the vault door and the toll; the cap).
