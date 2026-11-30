@@ -84,5 +84,5 @@ export function skyTotalityGallery(g: GalleryKit) {
     // the game's own Sun from the checkpoint (sun.ts): its face, tongues and halo, as the last jump sees them
     const view = new SunView(root, sun);
     view.update(eye, 0);
-  }), 'the last checkpoint: the Sun from the last jump, its face and flame filling the view (Unity pending)');
+  }), 'the last checkpoint: the Sun from the last jump, its face and flame filling the view (the entrance to Unity)');
 }

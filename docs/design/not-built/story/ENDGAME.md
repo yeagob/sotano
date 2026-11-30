@@ -2,7 +2,7 @@
 
 Up: [not-built story](README.md) · [ENDING-AND-RETURN](../levels/ENDING-AND-RETURN.md) · [UNITY](../levels/UNITY.md)
 
-Status: decided (owner, 2026-11-03) for the bottom encounter: the invulnerable Spiked Entity, which waits in the chamber of silence; its revelation; the staircase cutting upward to the surface; and the permanent unlock on floor 0, the roots. No rematch in this build (owner, 2026-11-03): the solar relic and the rematch it would enable are later, with Unity (issue #95). Proposal for the entity's visual staging.
+Status: decided (owner, 2026-11-03) for the bottom encounter: the invulnerable Spiked Entity, which waits in the chamber of silence; its revelation; the staircase cutting upward to the surface; and the permanent unlock on floor 0, the roots. No rematch in this build (owner, 2026-11-03): the solar relic and the rematch it would enable are not decided (open in [UNITY](../levels/UNITY.md)). The ending of the Sun is Unity, built (owner, 2026-11-30; issues #95 and #116 closed). Proposal for the entity's visual staging.
 
 ## 1. What the Endgame is
 
@@ -29,8 +29,8 @@ Immediately following this revelation:
 
 The true progression of the game forms a complete cosmic polarity:
 1. **Descent**: Dive into the bottom, meet the Spiked Entity, and receive the revelation.
-2. **Ascent**: Climb the Giant Tree, defeat the five sky deities ([HORSE](../sky/guardians/HORSE.md)), obtain the Triple Jump, conquer the cosmic platforming of [Totality](../levels/TOTALITY.md), and enter the Sun with its last jump. [Unity](../levels/UNITY.md) is issue #95 and not built: entering activates it, and it does nothing yet; the ending of illumination, built for a player who has won the five guardians, ends the run in the Sun ([ILLUMINATION](../../built/levels/totality/ILLUMINATION.md), issue #351) (decided, owner, 2026-11-05).
-3. **The Solar Relic** (later, with Unity; not in this build): at Unity in the Sun, the player is granted a sacred solar artifact/relic of pure celestial light.
+2. **Ascent**: Climb the Giant Tree, defeat the five sky deities ([HORSE](../sky/guardians/HORSE.md)), obtain the Triple Jump, conquer the cosmic platforming of [Totality](../levels/TOTALITY.md), and enter the Sun with its last jump. The Sun is entered with the five guardians won, and the ending is [Unity](../levels/UNITY.md), built: the ending of illumination ends the run in the Sun ([ILLUMINATION](../../built/levels/totality/ILLUMINATION.md), issue #351) (decided, owner, 2026-11-05; Unity named, owner, 2026-11-30).
+3. **The Solar Relic** (not decided; not in this build): the idea that Unity grants a sacred solar artifact/relic of pure celestial light is open ([UNITY](../levels/UNITY.md)). The built ending grants none.
 4. **The Rematch** (not in this build: no rematch, owner, 2026-11-03): armed with this solar relic, the player is finally empowered to confront, pierce the invulnerability of, and overcome the Spiked Entity at the bottom of the world.
 
 ## 5. Open questions

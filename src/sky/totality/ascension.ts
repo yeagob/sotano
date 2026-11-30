@@ -1,4 +1,4 @@
-// The ending of illumination (issue #351; built: docs/design/built/levels/totality/ILLUMINATION.md). Once the five
+// The ending of illumination, which is Unity (owner, 2026-11-30; issue #351; built: docs/design/built/levels/totality/ILLUMINATION.md). Once the five
 // guardians are won and the player stands on the last checkpoint, that platform rises and carries the player into
 // the Sun; the screen whitens in steps until everything is light; then the card is due. Every timing lives in
 // ASCENSION. Pure: time comes from update(dt), never from the seed or the clock.

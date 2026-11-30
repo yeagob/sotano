@@ -2,7 +2,7 @@
 
 Up: [not-built levels](README.md) · [The realm of the sky](../sky/README.md)
 
-Status: decided for the placement (level 6 going up, above the five deities), the core mechanic (high-altitude, long-distance platforming across small platforms), the ascent theme (leaving the tree and the Earth behind, climbing through deep space toward the Sun), and the requirement of the triple jump reward. Decided (owner, 2026-11-05, replacing the closed threshold of 2026-11-03): the last jump of the climb enters the Sun; entering activates Unity (issue #95, pending), which does nothing yet; the ending of illumination, built for a player who has won the five guardians, ends the run in the Sun ([ILLUMINATION](../../built/levels/totality/ILLUMINATION.md), issue #351). Built: the climb, the fall recovery (the updraft), the views of the Earth and the Sun and the entrance ([built Totality](../../built/levels/totality/README.md)). Decided and not built: the Earth's continents (owner, 2026-11-06).
+Status: decided for the placement (level 6 going up, above the five deities), the core mechanic (high-altitude, long-distance platforming across small platforms), the ascent theme (leaving the tree and the Earth behind, climbing through deep space toward the Sun), and the requirement of the triple jump reward. Decided (owner, 2026-11-05, replacing the closed threshold of 2026-11-03): the last jump of the climb enters the Sun. The ending is Unity (owner, 2026-11-30): the ending of illumination, built for a player who has won the five guardians, ends the run in the Sun ([ILLUMINATION](../../built/levels/totality/ILLUMINATION.md), issue #351). Issues #95 and #116 are closed. Built: the climb, the fall recovery (the updraft), the views of the Earth and the Sun and the entrance ([built Totality](../../built/levels/totality/README.md)). Decided and not built: the Earth's continents (owner, 2026-11-06).
 
 ## 1. What Totality is
 
@@ -36,7 +36,7 @@ The ascent through Totality is divided into three distinct strata:
   - The blinding corona of the Sun fills the upper hemisphere. Golden light washes out shadows.
   - The platforms glow like incandescent glass and solar embers.
   - Distances between platforms stretch to their maximum, requiring full commitment to the $8\times$ leap.
-  - The last jump of the climb, taken from the final checkpoint, enters the Sun's volume (decided, owner, 2026-11-05). Entering activates [Unity](UNITY.md), which is issue #95, pending, and does nothing yet. The entrance is built and moved to [built/levels/totality/THRESHOLD.md](../../built/levels/totality/THRESHOLD.md). The 107 hops stay as they are for now.
+  - The last jump of the climb, taken from the final checkpoint, enters the Sun's volume (decided, owner, 2026-11-05). With the five guardians, entering is accepted and recorded, and the ending is [Unity](UNITY.md), built ([ILLUMINATION](../../built/levels/totality/ILLUMINATION.md)). Without them the Sun refuses. The entrance is built and moved to [built/levels/totality/THRESHOLD.md](../../built/levels/totality/THRESHOLD.md). The 107 hops stay as they are for now.
   - The Sun's warm light is an exception to art pillar 2 (warm light is earned and yours), provisional (owner, 2026-11-03). It is recorded in the sky art ledger ([sky art](../../../art/sky/README.md)).
 
 ## 4. Platforming design and player feel

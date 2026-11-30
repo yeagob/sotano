@@ -9,7 +9,7 @@ Totality is the last stretch of the sky: three strata above the crown of the sky
 | Document | Contents |
 |---|---|
 | [THRESHOLD.md](THRESHOLD.md) | The last checkpoint and the entrance to the Sun |
-| [ILLUMINATION.md](ILLUMINATION.md) | The ending: the last platform rises into the Sun, the friends rise alongside, the light, the card, the bells, the achievement |
+| [ILLUMINATION.md](ILLUMINATION.md) | Unity, the ending of illumination: the last platform rises into the Sun, the friends rise alongside, the light, the card, the bells, the achievement |
 | [UPDRAFT.md](UPDRAFT.md) | The fall recovery: a fall is carried back to the last checkpoint |
 | [VIEWS.md](VIEWS.md) | The Earth and the Sun in view, the strata's colour, the far view |
 

@@ -252,7 +252,7 @@ export interface TotalityPlan {
   hops: Hop[];
   /** Place ids, every sixth platform. */
   checkpoints: number[];
-  /** The Sun's volume, beyond the last checkpoint: the last jump that enters it activates Unity (pending, issue #95). */
+  /** The Sun's volume, beyond the last checkpoint: the last jump that enters it is the entrance to Unity (the ending of illumination). */
   sun: { x: number; y: number; z: number; r: number };
 }
 
@@ -819,7 +819,7 @@ export interface SkyRealmApi {
   /** 0 the deck, 1–5 a guardian floor, 6 Totality. */
   floorAt(y: number): number;
   readonly creatures: SkyCreaturesApi | null;
-  /** The player's last jump entered the Sun: the realm records it (Unity is pending, issue #95; nothing else happens yet). */
+  /** The player's last jump entered the Sun: with the five guardians the realm records it (Unity's entrance), without them the Sun refuses (`expel`). */
   enterUnity(): void;
   /** True once `enterUnity` has been called. */
   readonly enteredUnity: boolean;
