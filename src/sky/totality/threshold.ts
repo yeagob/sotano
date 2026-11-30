@@ -27,7 +27,7 @@ export class Threshold implements ThresholdApi {
     this.sun = plan.sun;
   }
 
-  /** True once the player's body has entered the Sun from the last checkpoint's jump. */
+  /** True once a jump from the last checkpoint has carried the body into the Sun (the host accepts it or refuses it). */
   get entered(): boolean {
     return this.done;
   }
@@ -51,7 +51,10 @@ export class Threshold implements ThresholdApi {
       if (this.standing && b.vy > 0) this.armed = true;
       this.standing = false;
     }
-    if (!this.done && this.armed && d <= s.r) {
+    // every jump into the Sun is an attempt: the host decides whether it is accepted, and a refused player (no guardians
+    // with them) may jump again later. One jump calls it once: the entrance is disarmed until the next jump off the checkpoint
+    if (this.armed && d <= s.r) {
+      this.armed = false;
       this.done = true;
       this.host.enterUnity();
     }

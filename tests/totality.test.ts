@@ -311,15 +311,34 @@ describe('the Sun\'s entrance (SKY.md §8; owner, 2026-11-05)', () => {
     const set = { world: {} } as unknown as SkyRealmSet;
     const actors = new ActorRegistry();
     actors.setRealm('sky');
+    const expel = vi.fn();
     const host = {
       fork: (...path: (string | number)[]) => new Rng(hashPath(3, path)),
       actors: () => actors,
       debris: () => ({ spawn: () => 0 }),
+      expel,
     } as unknown as SkyHost;
     const realm = SkyRealm.create(host, new THREE.Group(), () => set);
     expect(realm.enteredUnity).toBe(false);
+    // without the five guardians the Sun refuses the jump: the player is expelled, and nothing is accepted
     realm.enterUnity();
-    expect(realm.enteredUnity).toBe(true);
+    expect(expel).toHaveBeenCalledTimes(1);
+    expect(realm.enteredUnity).toBe(false);
+  });
+
+  it('a refused jump disarms the entrance: the next jump off the checkpoint is tried again (the guardians may come later)', () => {
+    const { t, put, last, sun, enter } = rig(6);
+    put(last.x, last.y, last.z, true);
+    t.update(0.1);
+    put(sun.x, sun.y - 0.9, sun.z, false, 8);
+    t.update(0.1);
+    expect(enter).toHaveBeenCalledTimes(1);
+    // back on the checkpoint, then a second jump
+    put(last.x, last.y, last.z, true);
+    t.update(0.1);
+    put(sun.x, sun.y - 0.9, sun.z, false, 8);
+    t.update(0.1);
+    expect(enter).toHaveBeenCalledTimes(2);
   });
 
   it('the seal is unbreakable: its material has infinite toughness', () => {

@@ -880,8 +880,10 @@ export interface SkyHost {
   /** Puff, shimmer, hit mark, telegraph motes. */
   fx(kind: SkyFx, x: number, y: number, z: number, n?: number): void;
   cue(kind: SkyCue, x: number, y: number, z: number): void;
-  /** The player's last jump entered the Sun's volume (Threshold): Unity is activated. Pending, issue #95; does nothing yet. */
+  /** The player's jump entered the Sun's volume (Threshold). The realm accepts it only with the five guardians, else calls `expel`. */
   enterUnity(): void;
+  /** The Sun refuses a player who came without the guardians: the game sends them to the base of the sky, under a card. */
+  expel(): void;
   toast(key: MessageKey, params?: Params): void;
   card(name: MessageKey, lines: readonly MessageKey[]): void;
   /** The boss bar shows a deity's hits in gold. */
