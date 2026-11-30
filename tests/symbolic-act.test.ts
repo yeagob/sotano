@@ -44,6 +44,15 @@ describe('Symbolic Act', () => {
     expect(explode).toHaveBeenCalledWith(1, 1, 1, 1.8, 14, 'volatile');
   });
 
+  it('a thrown block is spent by its blast: the event asks the game to destroy the cube (#407)', () => {
+    const { bus, inv } = rig([catharsis]);
+    inv.gain('catharsis');
+    const thrown = throwCube(bus, 5);
+    const ev = { cube: 5, x: 1, y: 1, z: 1, material: 1, speed: 8, tags: thrown.tags, keepTags: false, destroy: false };
+    bus.emit('debrisImpact', ev);
+    expect(ev.destroy).toBe(true);
+  });
+
   it('a block that falls on you with full hands is kicked, not charged: it does not explode', () => {
     const { bus, inv, explode } = rig([catharsis]);
     inv.gain('catharsis');

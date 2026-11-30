@@ -40,7 +40,11 @@ export default defineItem({
     // the synergies' kick hooks, so Somatic Release can still arm kicks at the default priority.
     hook('kick', e => { e.tags.delete(VOLATILE); }, { id: 'disarm-kicks', priority: 10 }),
     hook('debrisImpact', (e, api) => {
-      if (e.tags.has(VOLATILE)) api.explode(e.x, e.y, e.z, 1.8, 14, 'volatile');
+      if (e.tags.has(VOLATILE)) {
+        api.explode(e.x, e.y, e.z, 1.8, 14, 'volatile');
+        // the block that burst is spent: it does not survive the blast as a loose block to throw again (#407)
+        e.destroy = true;
+      }
     }, { id: 'explode' }),
   ],
 });
