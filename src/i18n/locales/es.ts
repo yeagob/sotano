@@ -1520,7 +1520,7 @@ export const ES: Catalog = {
       ruleofthree: {
         name: 'Regla de tres',
         description: 'Tres cosas conocidas dan la que no conoces. Tres hebras, cada una con su parte de la respuesta.',
-        effect: 'Cada intención vuela como tres, en un triángulo que se ensancha al avanzar; cada una hace el 70 % del daño y de la excavación. Con Espiral de crecimiento, el triángulo gira.',
+        effect: 'Cada intención vuela como tres, en un triángulo que se ensancha al avanzar; cada una hace el 70 % del daño y de la excavación.',
         inspiredBy: 'la regla de tres, una proporción de tres términos conocidos (aritmética clásica)',
       },
       spiralgrowth: {
