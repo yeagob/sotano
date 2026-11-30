@@ -29,6 +29,8 @@ export default defineItem({
 
 Then add it to `src/content/items/index.ts`.
 
+**The practices editor** (`npm run book:editor`, then Practices; `tools/book-editor/README.md`) edits a practice's words in both languages and the numbers of its stat modifiers, shows its card and its inventory detail as the game draws them, and publishes to develop. It never changes code, quality or pools. A new practice is still written by hand, with this skill.
+
 ## 2. Rules (enforced by `src/items/validate.ts` and the tests)
 
 1. **Prefer stats over hooks.** If a stat exists for it, use it; if a behaviour should be reusable by many items, add a stat in `core/stats.ts` (add it to `BASE_STATS` with a comment, its range in `STAT_LIMITS` (a 0/1 switch gets `[0, 1]`), its format in `STAT_FMT`, the `stat.<name>` label in every catalog, and make the game read it with `get('<name>')`: the contract test 'every stat is read by the game' fails otherwise). Example: carrying more blocks is `carry`, not a hook.

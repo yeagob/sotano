@@ -49,6 +49,13 @@ function menu() {
       ],
     },
     {
+      label: 'Mode',
+      submenu: [
+        { label: 'Book', accelerator: 'CmdOrCtrl+1', click: () => run("window.__editor?.goMode('book')") },
+        { label: 'Practices', accelerator: 'CmdOrCtrl+2', click: () => run("window.__editor?.goMode('practices')") },
+      ],
+    },
+    {
       label: 'View',
       submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }],
     },
@@ -61,7 +68,7 @@ async function createWindow() {
   origin = started.origin;
   win = new BrowserWindow({
     width: 1600, height: 1000, minWidth: 1100, minHeight: 700,
-    title: 'The Roots — Book editor',
+    title: 'The Roots — Editor',
     backgroundColor: '#17130f',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   });

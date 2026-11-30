@@ -1,6 +1,11 @@
-# The book editor
+# The editor (book and practices)
 
-A desktop app for editing the Roots' book: the two files `src/content/book/book.en.json` and `book.es.json` (the data is described in [BOOK-DATA](../../docs/design/built/levels/roots/BOOK-DATA.md), the rules in the [`sotano-book`](../../.claude/skills/sotano-book/SKILL.md) skill). It is a tool for the people who write the book. It is not part of the game and is never shipped.
+A desktop app for editing the game's words and numbers, in two modes (the "Book | Practices" switch at the top left, or `Ctrl+1` / `Ctrl+2`):
+
+- **Book**: the Roots' book, the two files `src/content/book/book.en.json` and `book.es.json` (the data is described in [BOOK-DATA](../../docs/design/built/levels/roots/BOOK-DATA.md), the rules in the [`sotano-book`](../../.claude/skills/sotano-book/SKILL.md) skill).
+- **Practices**: every practice of the catalogue, its words in English and Spanish and the numbers of its stat modifiers, with its card and its pause-menu detail drawn as the game draws them (the rules in the [`sotano-items`](../../.claude/skills/sotano-items/SKILL.md) skill).
+
+It is a tool for the people who write and balance the game. It is not part of the game and is never shipped. Both modes save, translate and publish the same way.
 
 ## Start it
 
@@ -12,7 +17,7 @@ The first run installs Electron into `tools/book-editor/node_modules` (about 100
 
 Without Electron, `npm run book:editor:web` starts the same server and prints an address to open in a browser.
 
-## What it does
+## The book mode
 
 - **Every page, whole.** The left column lists every page: the prologue (tutorial pages), the book, and the remembered panels of the easy layout. The middle shows the page's 22 slots, a row per room with its north and south walls, each carved by the game's own renderer (`carvePanel`, `src/render/tablets.ts`), in English, Spanish or both, for keyboard, gamepad or touch. A slot the page leaves out shows, faded, what the game shows there instead: page 1's panel, the remembered panel or an empty slab. On a book page the room the slot is shown in is named ("on the wall of Gift", `BOOK_SLOT_MAP`).
 - **Edit a panel.** Click a slot. The inspector on the right gives its layout (lesson, plate, prose, quote, image, title, or empty), its facts once for both files (image, key cap, author, work, publisher, year, original language), and its words in two columns, English and Spanish, each with its budget counted the way the validator counts it (a `{placeholder}` at its longest label). Under them, both languages are carved large, and anything that does not fit is named.
@@ -24,6 +29,18 @@ Without Electron, `npm run book:editor:web` starts the same server and prints an
 - **Publish.** "Publish ⇪" (`Ctrl+Shift+P`) sends the saved book to `develop` the GitFlow way, without committing anything in the checkout the editor runs in: it takes the two book files' changes against the checkout's last commit, applies them on a new `feature/book-edit-<time>` branch from the latest `origin/develop` (in a temporary worktree), adds the changelog line the book rule allows (only "The tutorial was changed.", "The book was changed." or "The book was extended."), runs the book tests, pushes, and opens a pull request into `develop` whose body lists the panel ids. The same dialog shows the pull request's CI and merges it into `develop` ("Merge into develop" once CI passes, or "Merge when CI passes"). It needs `git` and the GitHub CLI (`gh`, signed in). Changes to code (a new tutorial page's FIRST_BOOK_PAGE, achievements) are not the editor's: they go in a branch of their own.
 - **Undo.** `Ctrl+Alt+Z` / `Ctrl+Alt+Y` (or the arrows in the top bar) undo and redo every change, translations included, until the window closes. Inside a text field `Ctrl+Z` is the field's own undo.
 - **Keys.** `Alt+←` / `Alt+→` (or `PageUp` / `PageDown`) turn the page. Double-click a panel to start typing.
+
+## The practices mode
+
+- **Every practice.** The left column lists the practices of the catalogue (`ITEMS`), with their Spanish name under the English one, filtered by path or by any word. A file that is not in the catalogue is named at the foot and not shown. `↑` / `↓` go to the previous or next practice.
+- **Its words, in both languages.** Name, meaning (`description`), effect, credit (`inspiredBy`), the teaching's phrase and how to live it (`teach.<id>.quote`, `teach.<id>.lesson`), and the messages it shows while held, side by side, English and Spanish, each with an arrow to translate it (or the whole practice). English lives in the practice's own file and in `en.ts`, Spanish in `es.ts`; a field that changed is outlined in gold, a missing one in red.
+- **Its two places, as the player sees them.** On the right, the card that opens when the practice is taken (the item banner) and its detail in the inventory of the pause menu, in English, Spanish or both, for keyboard, gamepad or touch. They are the game's own markup (`src/game/practice-card.ts`, which the HUD uses too) inside the game's own stylesheet (read from `index.html`) and palette, so what they show is what the game shows, edited numbers included (the card lists every stat the practice moves from the base sheet).
+- **Its numbers.** The stat modifiers (`stats`), the ones of each copy (`copyStats`) and of each stack (`stack`), when they are written as plain literals: stat, layer (add, multiply, set) and value, with the stat's base and what it becomes, flagged when the limits clamp it. Modifiers can be added and removed. When a value moves, the page says where the old number is still written: in the effect or meaning texts of either language ("Replace it" rewrites it, with the Spanish decimal comma), or in the code (a hook or its message, by line), which the page cannot change.
+- **The balance table.** Every practice in one table: path, quality, modifiers, hooks and pools, sortable; "Compare one stat" keeps the practices that move that stat and shows what each makes of it.
+- **Read only here**: the quality and the pools (they decide what every seed puts on its pedestals, `sotano-items` rule 19), the paths, and the hooks (the behaviour in the code, listed by event and id).
+- **Checks.** The game's own validator (`validateItem`) and the editor's checks (every word in both languages, the teaching, the messages) run on every change; the count in the top bar opens the list.
+- **Save.** `Ctrl+S` writes only the literals that changed, in the practice's file, `en.ts` and `es.ts` (the parser gives each literal's place, `practices-data.mjs`), so a diff shows exactly the words and numbers that moved and never touches the code around them. A file that would no longer parse is never written.
+- **Publish.** Like the book's: a new `feature/practice-edit-<time>` branch from the latest `origin/develop`, with a changelog line the page proposes and the owner may rewrite ("Practices rebalanced: …" or "Practice texts improved: …"), then the typecheck and every test (some tests pin a practice's numbers: a few minutes), then the push, the pull request (its body lists every practice and what moved) and, from the same dialog, the merge into `develop`.
 
 ## The Gemini key
 
@@ -38,8 +55,10 @@ It does not check facts against the code, capture images or record quotation sou
 | File | What |
 |---|---|
 | `main.cjs` | The Electron window, its menu and the close guard |
-| `server.mjs` | The project's Vite server plus the `/__book/` API: read and write the files, settings, translation, publishing |
-| `publish.mjs` | Publishing: the branch, the changelog line, the book tests, the push, the pull request and the merge (tested in `tests/book-editor-publish.test.ts`) |
-| `index.html`, `src/editor.ts`, `src/editor.css` | The editor page |
+| `server.mjs` | The project's Vite server plus the `/__book/` and `/__practices/` API: read and write the files, settings, translation, publishing |
+| `publish.mjs` | Publishing, for both modes: the branch, the changelog line, the checks, the push, the pull request and the merge (tested in `tests/book-editor-publish.test.ts` and `tests/practices-editor.test.ts`) |
+| `practices-data.mjs` | The practices read from their files and catalogs, and written back literal by literal (tested in `tests/practices-editor.test.ts`) |
+| `index.html`, `src/editor.ts`, `src/editor.css` | The book page |
+| `practices.html`, `src/practices.ts`, `src/practices.css` | The practices page |
 | `src/model.ts` | Every change to the two files, pure (tested in `tests/book-editor-model.test.ts`) |
 | `src/format.ts` | The files' own layout (tested in `tests/book-editor-format.test.ts`: the shipped files come back byte for byte) |

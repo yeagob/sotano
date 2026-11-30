@@ -11,17 +11,17 @@ import { heartCount } from '../entities/hearts';
 import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, fmtStat, statLabel, type StatName } from '../core/stats';
-import { fill, fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
+import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
 import { effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
-import { copyMods, type ItemDef, type Req, type SynergyDef } from '../items/types';
+import { type ItemDef, type Req, type SynergyDef } from '../items/types';
 import { isPromised } from '../items/pool';
 import type { Polarity } from '../combat/polarity';
 import type { Tier } from '../enemies/tiers';
 import { HUD_ICONS, intentGlyph } from '../content/hud-icons';
 import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/palette';
 import { materialTexture } from '../render/atlas';
-import { applyPaletteCss, hudIconUrl, iconDataUrl, qualityStars } from '../render/icons';
+import { applyPaletteCss, hudIconUrl, iconDataUrl } from '../render/icons';
 import { createSpiritRing, paintSpiritRing } from '../render/spirit-ring';
 import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floor';
 import { AIR } from '../content/materials';
@@ -52,6 +52,7 @@ import { mapKeyOutcome, starMapHtml } from './star-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
+import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
 
 const $ = (id: string) => document.getElementById(id)!;
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -1028,20 +1029,8 @@ export class Hud {
   }
 
   private renderBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[]) {
-    const lines = changes.map(c => {
-      const up = c.to > c.from;
-      return `<i class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${esc(statLabel(c.stat))} ${esc(fmtStat(c.stat, c.from))} → ${esc(fmtStat(c.stat, c.to))}</i>`;
-    });
-    const syn = synergies.map(s => { const st = synergyText(s); return `<i class="syn">✦ ${esc(st.name)} — ${esc(st.description)}</i>`; });
-    const tx = itemText(def);
     this.bannerEl.style.setProperty('--c', hex(def.color));
-    this.bannerEl.innerHTML =
-      `<div class="ribbon slate"><img src="${iconDataUrl(def, 5)}" alt=""><div>` +
-      `<b>${esc(tx.name)}</b><em class="q q${def.quality}">${qualityStars(def.quality)}</em>` +
-      `<span>${esc(tx.description)}</span>` +
-      `<p class="effect">${esc(fill(tx.effect, controlParams(activeDevice())))}</p>` +
-      (tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : '') +
-      `${lines.concat(syn).join('')}<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p></div></div>`;
+    this.bannerEl.innerHTML = practiceBannerHtml(def, itemText(def), changes, synergies, activeDevice());
   }
 
   /** The practice card (the item banner) is on screen: its text scrolls, and a tap's release closes it (#375). */
@@ -1622,26 +1611,9 @@ export class Hud {
     return partText(c).name;
   }
 
-  /**
-   * A practice in three blocks, always in this order (issue #202): the teaching (a phrase that carries the practice into
-   * everyday life, how to live it, and its credit), what it does in the game, and the stats it changes.
-   */
+  /** A practice in the inventory: its teaching, what it does in the game and its stats (practice-card.ts, issue #202). */
   private itemDetail(d: ItemDef, copies: readonly number[] = []) {
-    const fx = copyMods(d, 0).map(m => {
-      const n = fmtNum(m.value);
-      const v = m.layer === 'mul' ? t('unit.times', { n }) : m.layer === 'final' ? `= ${n}` : `${m.value > 0 ? '+' : ''}${n}`;
-      const dir = m.layer === 'mul' ? (m.value >= 1 ? 'up' : 'down') : m.layer === 'final' ? 'set' : m.value >= 0 ? 'up' : 'down';
-      return `<li class="${dir}"><span>${esc(statLabel(m.stat))}</span><b>${esc(v)}</b></li>`;
-    }).join('');
-    const paths = (d.tags ?? []).filter(isPath).map(p => `<em class="path" style="--p:${pathColor(p)}">${PATH_GLYPH[p as PathName]} ${esc(pathName(p))}</em>`).join('');
-    const tx = itemText(d), lesson = practiceTeaching(d);
-    return `<div class="detail" style="--c:${hex(d.color)}"><header class="d-head"><img src="${iconDataUrl(d, 6)}" alt="">` +
-      `<div><b class="d-name">${esc(tx.name)}</b><span class="q q${d.quality}">${qualityStars(d.quality)}</span> ${paths}</div></header>` +
-      `<section class="d-block d-teach"><h4>${th('inv.teaching')}</h4><blockquote>${esc(lesson.quote)}</blockquote><p>${esc(lesson.lesson)}</p>` +
-      `${tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : ''}</section>` +
-      `<section class="d-block d-game"><h4>${th('inv.inGame')}</h4><p>${esc(tx.description)}</p><p class="effect">${esc(tx.effect)}</p>` +
-      `${d.stack && copies.length ? `<p class="stacks">${copies.map(n => th('inv.stacks', { n, max: d.stack!.max })).join(' · ')}</p>` : ''}</section>` +
-      `<section class="d-block d-stats"><h4>${th('inv.stats')}</h4>${fx ? `<ul class="fx">${fx}</ul>` : `<p class="none">${th('inv.noStats')}</p>`}</section></div>`;
+    return practiceDetailHtml(d, itemText(d), practiceTeaching(d), copies);
   }
 
   private reqLabel(r: Req, g: Game) {

@@ -1100,10 +1100,21 @@ function wire() {
     else if (!typing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !electron) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
   });
   window.addEventListener('beforeunload', e => { if (!navigator.userAgent.includes('Electron') && isDirty()) e.preventDefault(); });
+  document.querySelectorAll<HTMLAnchorElement>('nav.modes a').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    goMode(a.dataset.mode as 'book' | 'practices');
+  }));
   window.addEventListener('focus', () => void checkDisk());
 
   const ids = el('datalist', { id: 'image-ids' }, ...[...knownImageIds()].sort().map(id => el('option', { value: id })));
   document.body.append(ids);
+}
+
+/** The other mode of the editor (practices.html); nothing unsaved is left behind by accident. */
+function goMode(mode: 'book' | 'practices') {
+  if (mode === 'book') return;
+  if (isDirty() && !confirm('The book has unsaved changes. Leave without saving them?')) return;
+  location.href = './practices.html';
 }
 
 // what the window remembers between sessions: the view, not the book
@@ -1124,7 +1135,7 @@ function recall() {
 
 // for the desktop window's menu (main.cjs) and for scripts
 (window as unknown as { __editor: unknown }).__editor = {
-  save, undo, redo, step, reloadFromDisk, openGallery, openSettings, openPublish,
+  save, undo, redo, step, reloadFromDisk, openGallery, openSettings, openPublish, goMode,
   dirty: () => isDirty(),
   translatePage: (from: Lang) => translatePageDialog(from),
   state: () => S,
