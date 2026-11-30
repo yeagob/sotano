@@ -54,6 +54,19 @@ export const ENEMIES: readonly EnemyDef[] = [
 ];
 export const ENEMY_BY_ID: ReadonlyMap<string, EnemyDef> = new Map([...ENEMIES, ...BOSSES].map(e => [e.id, e]));
 
+/** Can this projection be drawn into a room on this floor? The one rule the room and wave rosters apply to a ROSTER pick. */
+const drawableOn = (def: EnemyDef | undefined, floor: number): def is EnemyDef => !!def && def.minFloor <= floor;
+
+/**
+ * Every projection a room or a challenge wave on floor k can draw (the ROSTER table's entries for the floor that pass
+ * `drawableOn`), without duplicates, in table order. Pure: it reads only the table, and the rolls never call it.
+ */
+export function rosterOf(floor: number): string[] {
+  const out: string[] = [];
+  for (const { value } of ROSTER.weights({ floor })) if (drawableOn(ENEMY_BY_ID.get(value), floor) && !out.includes(value)) out.push(value);
+  return out;
+}
+
 /**
  * A normal room's roster on floor k (structure: rolled at carve time from the room's own fork).
  * Budget 2 + floor (at most 8 until the deep floors are tuned, docs/architecture/LEVELS.md L4), spent on enemies drawn from the ROSTER table that fit the remaining budget.
@@ -69,7 +82,7 @@ export function pickWave(rng: Rng, floor: number, budget: number, difficulty = 1
   for (let guard = 0; guard < 24 && budget > 0 && out.length < 7; guard++) {
     const id = ROSTER.roll(rng, { floor });
     const def = id ? ENEMY_BY_ID.get(id) : undefined;
-    if (!def || def.minFloor > floor || def.cost > budget) continue;
+    if (!drawableOn(def, floor) || def.cost > budget) continue;
     out.push(def.id);
     budget -= def.cost;
   }
@@ -92,7 +105,7 @@ export const ENEMY_BUDGET = {
     for (let guard = 0; guard < 12 && budget > 0; guard++) {
       const id = ROSTER.roll(rng, { floor });
       const def = id ? ENEMY_BY_ID.get(id) : undefined;
-      if (!def || def.minFloor > floor) continue;
+      if (!drawableOn(def, floor)) continue;
       if (def.cost > budget) { if (budget < 1) break; continue; }
       out.push(def.id);
       budget -= def.cost;

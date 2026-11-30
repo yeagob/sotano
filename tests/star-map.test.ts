@@ -39,11 +39,11 @@ describe('the star map: the floor as a constellation', () => {
     expect(m.lines).toEqual([[400, 401], [401, 402]]);
   });
 
-  it("draws the Cartographer's mark and the Star-reader's room even before their doors are seen", () => {
-    const marks = { cartographer: new Map([[4, { room: 404, want: 'boss' as const }]]), starReader: { floor: 4, room: 403 }, read: true };
+  it("draws the Star-reader's room and the Cartographer's revealed secret even before their doors are seen", () => {
+    const marks = { starReader: { floor: 4, room: 403 }, read: true, secret: { floor: 4, gx: 2, gz: 2 } };
     const m = floorStarMap(FLOOR, 4, new Set([400]), 400, marks);
-    expect(m.stars.find(s => s.id === 404)).toMatchObject({ state: 'told', cartographer: true });
     expect(m.stars.find(s => s.id === 403)).toMatchObject({ state: 'told', starReader: true });
+    expect(m.stars.find(s => s.id === -1)).toMatchObject({ state: 'told', cartographer: true });
     // a mark of another floor stays on its floor
     expect(floorStarMap(FLOOR, 5, new Set([400]), 400, marks).stars.some(s => s.cartographer || s.starReader)).toBe(false);
     const keys = legendRows(m).map(r => r.key);
@@ -72,7 +72,7 @@ describe('the star map: the crown from above', () => {
 });
 
 describe('the star map: both languages', () => {
-  const maps = [floorStarMap(FLOOR, 4, new Set([400, 401]), 401, { cartographer: new Map([[4, { room: 404, want: 'boss' as const }]]), starReader: { floor: 4, room: 403 }, read: true }), CROWN];
+  const maps = [floorStarMap(FLOOR, 4, new Set([400, 401]), 401, { starReader: { floor: 4, room: 403 }, read: true, secret: { floor: 4, gx: 2, gz: 2 } }), CROWN];
   it('every word it shows exists in English and Spanish, and the page shows the language on screen', () => {
     const en = EN.messages as Record<string, string>, es = ES.messages as Record<string, string>;
     for (const m of maps) for (const r of legendRows(m)) { expect(en[r.key], r.key).toBeTruthy(); expect(es[r.key], r.key).toBeTruthy(); }

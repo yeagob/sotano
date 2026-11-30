@@ -66,7 +66,7 @@ The ore of a floor is the ore of its zone: its veins in the rock, and every ore 
 | IV, the Furnace | 7 to 8 | Quicksilver ore | what takes every shape the heat gives it |
 | V, the Frozen Bottom | 9 | Lead ore | the weight that sank to the bottom, waiting to be turned |
 
-The Cartographer charts its floor for the ore of its zone ([CARTOGRAPHER](../../presences/CARTOGRAPHER.md)).
+The Cartographer charts its floor for a part of the mind ([CARTOGRAPHER](../../presences/CARTOGRAPHER.md)); the ore is no longer asked for by any presence.
 
 ## Roots and moss in the rock
 

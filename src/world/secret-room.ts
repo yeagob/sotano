@@ -84,14 +84,25 @@ export function inSecretRoom(s: SecretRoom, x: number, y: number, z: number): bo
   return x >= s.x0 && x < s.x0 + s.w && z >= s.z0 && z < s.z0 + s.d && y >= s.y0 && y < s.y0 + s.h;
 }
 
-/** The parts the Cartographer takes for its secret (issue #414): a thread, and a shell. */
-export const CARTOGRAPHER_THREADS: ReadonlySet<string> = new Set(['resentment.flesh', 'paralysis.heart']);
-export const CARTOGRAPHER_SHELLS: ReadonlySet<string> = new Set(['panic.flesh', 'avoidance.flesh', 'alarm.flesh', 'dread.flesh', 'avoidance.essence']);
-export type SecretPiece = 'thread' | 'shell';
+/** The parts the Cartographer takes for its secret (issue #414): one silk, and one shell (owner rulings, 2026-11-30 and
+ *  2026-12-02). The silk is the long thread the tall Lectern leaves, its mind part (its icon is a quill trailing a long,
+ *  winding line); it keeps its kind, mind, so it adds no drop roll and the Listener's heart rule never reads it. The
+ *  Lectern walks every floor, so the silk can be found wherever the Cartographer waits. The shells are the six parts whose
+ *  description says shell (in Spanish their names say "Caparazón"): Avoidance's (floors 1-2), Alarm's (3-6),
+ *  Perfectionism's plate (3-6), Dread's hard ring (6-9) and Panic's cracked husk, which walks every floor, so every floor
+ *  has a shell. Resentment's thread and Paralysis' thread were the first silk sources, and Panic's husk and Dread's ring
+ *  the first shells; the second ruling (2026-11-30) kept only the three parts named "shell", which left floors 7-9 with
+ *  none, so the third (2026-12-02) took back the husk and the ring and added the plate. Perfectionism's core (a figure
+ *  under the shell) and the ring-only parts are not shells. The silk is never the Mender's Thread, which is an item. */
+export const CARTOGRAPHER_SILKS: ReadonlySet<string> = new Set(['critic.mind']);
+export const CARTOGRAPHER_SHELLS: ReadonlySet<string> = new Set([
+  'avoidance.flesh', 'alarm.flesh', 'avoidance.essence', 'panic.flesh', 'dread.flesh', 'perfectionism.flesh',
+]);
+export type SecretPiece = 'silk' | 'shell';
 
 /** Which piece a part is for the Cartographer, if any. */
 export function secretPieceOf(partId: string): SecretPiece | null {
-  return CARTOGRAPHER_THREADS.has(partId) ? 'thread' : CARTOGRAPHER_SHELLS.has(partId) ? 'shell' : null;
+  return CARTOGRAPHER_SILKS.has(partId) ? 'silk' : CARTOGRAPHER_SHELLS.has(partId) ? 'shell' : null;
 }
 
 /** Is a body standing at (x, y, z) (its feet) inside the frame's opening, the portal itself? */

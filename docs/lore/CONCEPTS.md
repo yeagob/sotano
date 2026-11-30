@@ -32,7 +32,7 @@ Each idea the game is built on: where it comes from (ids from [SOURCES.md](SOURC
 | **Personal legend and omens** | `the-alchemist` | **Follow the Omens**: luck; the treasure that was where you started (endgame) |
 | **Inner alchemy** (transmutation) | `emerald-tablet`, `the-alchemist` | Furnaces turning raw blocks into refined ones; states of being |
 | **Softness overcomes hardness** | `tao-te-ching` | **Tao Te Ching**: intentions flow through anything |
-| **Parts of a projection** (flesh, heart, mind, essence) | — | What a released projection leaves behind, named after its pattern (the Doubt's pause, the Lectern's margin note); collected, never practices ([BESTIARY §5.7](../design/built/projections/PARTS.md)) |
+| **Parts of a projection** (flesh, heart, mind, essence) | — | What a released projection leaves behind, named after its pattern (the Doubt's pause, the Lectern's silk); collected, never practices ([BESTIARY §5.7](../design/built/projections/PARTS.md)) |
 | **Descent and return** | `monomyth`, `jung` | A run: down to grow, up to win |
 | **Turning the light around** (attention withdrawn inward) | `golden-flower` | Not built: a practice whose intention turns back onto the player, reflecting inward instead of outward ([SOURCES](SOURCES.md)) |
 | **The golden flower** (the self that blooms when consciousness turns inward) | `golden-flower`, `jung` | Not built: an endgame symbol, what blooms at the deepest point ([COSMOLOGY.md §3](COSMOLOGY.md#3-the-endgame-connection)) |

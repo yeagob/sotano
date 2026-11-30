@@ -1,18 +1,17 @@
 // The Recipe Book (the Book of Secrets, docs/design/built/practices/RECIPE-BOOK.md): a tab of the menu screen that
 // explains every brew of the alembic, every meal of the kitchen and what each presence takes. Everything in it is read
 // from the game's own data (RECIPES, FAMILIES, FLESH_TONICS, POTIONS, mealOf, PRESENCE_KEY, PRESENCE_PARTS,
-// GARDEN_MATERIALS, PRESENCE_TAKES_ORE, ZONES), so a new recipe or presence shows up here without a word copied by hand
+// GARDEN_MATERIALS), so a new recipe or presence shows up here without a word copied by hand
 // (tests/recipe-book.test.ts fails when one is missing). Pure: a model, then HTML from it; the HUD passes the icons.
 // Every word goes through i18n; every colour is a palette token.
 
 import { ECHO, FALLBACK, FAMILIES, FLESH_TONICS, ICE, RECIPES, type DeepKind, type FamilyPath, type Slot } from '../content/recipes';
 import { flaskRooms, POTION_IDS, POTIONS, type PotionId } from '../content/potions';
 import { PART_KINDS, type PartKind } from '../content/parts';
-import { GARDEN_MATERIALS, MAT } from '../content/materials';
-import { ZONES } from '../content/levels';
+import { GARDEN_MATERIALS } from '../content/materials';
 import { ENEMY_BY_ID } from '../content/enemies';
 import {
-  PRESENCE_KEY, PRESENCE_PARTS, PRESENCE_TAKES_ORE, PRESENCE_TALK, PRESENCES, type PresenceId,
+  PRESENCE_KEY, PRESENCE_PARTS, PRESENCE_TALK, PRESENCES, type PresenceId,
 } from '../content/presences';
 import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/palette';
 import { locale, t, type MessageKey } from '../i18n';
@@ -44,8 +43,7 @@ export interface MealPage { potion: PotionId; parts: PartKind[] }
 export type Takes =
   | { kind: 'part'; part: PartKind | 'any'; count: number }
   | { kind: 'block' }
-  | { kind: 'materials'; materials: readonly number[] }
-  | { kind: 'ore'; zones: readonly { from: number; to: number; ore: number }[] };
+  | { kind: 'materials'; materials: readonly number[] };
 
 export interface OfferingPage { presence: PresenceId; takes: Takes[] }
 
@@ -98,9 +96,6 @@ export function recipeBook(): RecipeBook {
     if (key === 'block') takes.push({ kind: 'block' });
     else if (key === 'garden') takes.push({ kind: 'materials', materials: GARDEN_MATERIALS });
     else if (key !== 'none') takes.push({ kind: 'part', part: key, count: PRESENCE_PARTS[presence] ?? 1 });
-    if (PRESENCE_TAKES_ORE.has(presence)) {
-      takes.push({ kind: 'ore', zones: ZONES.map(z => ({ from: z.floors[0], to: z.floors[1], ore: MAT[z.ore] })) });
-    }
     return { presence, takes };
   }).filter(o => o.takes.length);
   return { potions, meals, offerings, bulb: BULB, brews: BREWS, cooks: COOKS };
@@ -185,8 +180,6 @@ function takesHtml(k: Takes, icons: BookIcons): string {
     case 'part': return partChip(k.part, k.count, k.count > 1 ? ` <small>${th('recipes.takes.distinct')}</small>` : '');
     case 'block': return `<span class="chip block">${th('recipes.takes.block')}</span>`;
     case 'materials': return `${materialsChip(k.materials, icons)}<small class="rule">${th('recipes.takes.each')}</small>`;
-    case 'ore': return `<ul class="ores">${k.zones.map(z => `<li><span class="chip block"><img src="${icons.material(z.ore)}" alt="">` +
-      `${th(z.from === z.to ? 'recipes.takes.oreOne' : 'recipes.takes.ore', { ore: materialName(z.ore), from: z.from, to: z.to })}</span></li>`).join('')}</ul>`;
   }
 }
 

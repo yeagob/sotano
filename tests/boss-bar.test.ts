@@ -74,6 +74,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     player, hud, input,
     kairos: new Kairos(), inventory: { has: () => false, memoryFor: () => ({}) },
     simulateUnlocked: false, paused: false, sandbox: undefined,
+    choiceGuard: { open() {}, tick() {}, get ready() { return true; } },
     restartT: 0, revealT: -1, deadT: 0, fpsAcc: 0, fpsN: 0, fovNow: 0, time: 0,
     world: null, fogColor: anything, camDir: anything, camera: anything, scene: anything, stars: anything,
     renderer: anything, hands: anything, touch: anything, sky: anything,

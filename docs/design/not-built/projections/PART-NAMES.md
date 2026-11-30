@@ -13,8 +13,8 @@ Every projection names its four parts after its own pattern, so a part tells you
 | Projection | Flesh | Heart | Mind | Essence |
 |---|---|---|---|---|
 | Doubt | Doubt's sack-stone | Doubt's pause | Doubt's question | Doubt's upright light |
-| The Lectern | The Lectern's ruled page | The Lectern's ink tick | The Lectern's margin note | The Lectern's blank page |
-| Panic | Panic's cracked husk | Panic's captive ember | Panic's alarm | Panic's shut eyes |
+| The Lectern | The Lectern's ruled page | The Lectern's ink tick | The Lectern's silk (was: margin note; renamed as the Cartographer's silk, owner, 2026-11-30) | The Lectern's blank page |
+| Panic | Panic's cracked husk (a shell for the Cartographer's secret; Spanish *Caparazón roto del Pánico*, owner, 2026-12-02) | Panic's captive ember | Panic's alarm | Panic's shut eyes |
 
 ## Where parts matter (proposal)
 
