@@ -110,6 +110,7 @@ import {
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
+import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
@@ -965,6 +966,8 @@ export class Game {
       for (let z = r.z0 - 1; z <= r.z0 + r.d; z++) for (let y = r.y0 - 3; y <= r.y0 + r.height; y++)
         for (let x = r.x0 - 1; x <= r.x0 + r.w; x++) this.elements.wake(x, y, z);
     } else this.carve(FIRST_FLOOR);
+    // the staircase, once the Shadow is overcome: carved from floor 0 up to the surface in every later run (issue #450)
+    if (!box && this.keeper.staircase) carveStairNow(this.dw, [...this.floors.values()], STAIR_START_FLOOR);
     // the Roots' practices are drawn now, after every pedestal of every floor has been reserved (REWARDS §4); they never
     // mark an item taken (roots-draws.ts)
     const roots0 = this.floors.get(FIRST_FLOOR);
@@ -6153,6 +6156,8 @@ export class Game {
     const f = this.floors.get(floor)!;
     // `mastery`: the level the run was carved with (a debug level counts as 0), for the Shadow at the maximum difficulty (#353)
     if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
+    // the Shadow, the final boss of the underground, unlocks the staircase to the surface for every later run (issue #450)
+    if (f.boss === 'shadow') this.keeper.recordStaircase();
     this.revealBossItem(f);
     this.hud.toast('toast.bossDown');
     music.fightEnd();

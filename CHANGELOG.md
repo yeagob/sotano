@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 ### Added
+- The staircase to the surface opens in every later run once the Shadow is overcome; it climbs from the roots to the surface (#450).
 - A sound skill (`.claude/skills/sotano-sound`): every feature and every sound is checked against the player's events, and a feature is asked whether it needs a music moment (#217).
 
 ### Changed
