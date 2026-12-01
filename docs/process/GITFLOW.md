@@ -83,7 +83,7 @@ For a bug in the stable version that cannot wait for the next release:
 ## Rules
 
 - **No direct commits to `main`.** Every change reaches it through a `release/*` or `hotfix/*` pull request. CI blocks any other source branch.
-- **No direct commits to `develop`** after the process is set up. Use a `feature/*` or `fix/*` branch.
+- **No direct commits to `develop`** after the process is set up. Use a `feature/*` or `fix/*` branch. The exception: a deploy the owner asks for, pushed as a fast-forward of `develop` from a branch that has passed `npm run typecheck` and `npx vitest run`, never a force push.
 - **Pull requests into `main` come only from `release/*` or `hotfix/*`.** The CI job `gitflow` enforces this.
 - **Keep `develop` green.** A failing `develop` blocks every other branch; fix it first.
 - **Docs travel with the change.** See [the documentation rules](../README.md).
