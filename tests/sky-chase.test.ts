@@ -54,8 +54,7 @@ function rig(seed = 3) {
     time: () => now, player: () => player, actors: () => actors, world: () => world!, debris: () => debris, hazards: () => hazards,
     fork: forkOf(seed), fx: () => {}, cue: () => {}, enterUnity: () => {}, toast: () => {},
     card: () => {}, bar: () => {}, place: () => {}, meetFloor: () => {}, gift: (id: string) => { log.gifts.push(id); }, travel: () => {},
-    drainSpirit: () => {}, spirit: () => SPIRIT_MAX, refillSpirit: () => {},
-    takeRandomPractice: () => null, sendUnderground: () => true,
+    drainSpirit: () => {}, spirit: () => SPIRIT_MAX, takeRandomPractice: () => null, sendUnderground: () => true,
   } as unknown as SkyHost;
   const realm = SkyRealm.create(host, new THREE.Group(), layout => ({ kind: 'sky', world: (world = new SkyWorld(layout)), debris } as unknown as SkyRealmSet));
   const runner = (realm as unknown as { runner: HindranceRunnerApi }).runner;

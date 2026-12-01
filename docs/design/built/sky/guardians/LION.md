@@ -31,7 +31,7 @@ The spreading rings of the roar and the dusk call are the lion's own hindrance (
 
 ## Won
 
-At 42 positive hits the lion lies down and its pride with it ("The lion lies down, and its pride lies down with it."): the stare ends, the lion settles over its ledge, purring, the floor's way up over the thorn tree opens and spirit refills. An ally lion rubbing against it adds a hit every 5 s, at most 14 in all (provisional: a third of the target).
+At 42 positive hits the lion lies down and its pride with it ("The lion lies down, and its pride lies down with it."): the stare ends, the lion settles over its ledge, purring, the floor's way up over the thorn tree opens. An ally lion rubbing against it adds a hit every 5 s, at most 14 in all (provisional: a third of the target).
 
 ## Not built
 

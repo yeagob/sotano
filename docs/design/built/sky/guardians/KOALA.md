@@ -31,7 +31,7 @@ The koala's own hindrances (the hug, the haze, the bellow, the lob, the lullaby,
 
 ## Won
 
-At 30 positive hits the koala lets go of its branch ("The koala lets go of its branch"), the floor's way up over a trunk's knots opens and spirit refills. Whether the branches then give way is open. An ally koala hugging it adds a hit every 4 s, at most 10 in all (provisional: a third of the target).
+At 30 positive hits the koala lets go of its branch ("The koala lets go of its branch"), the floor's way up over a trunk's knots opens. Whether the branches then give way is open. An ally koala hugging it adds a hit every 4 s, at most 10 in all (provisional: a third of the target).
 
 ## Not built
 

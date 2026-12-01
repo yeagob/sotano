@@ -431,9 +431,8 @@ export interface SkyHost {
   travel(t: Travel): void;
   drainSpirit(amount: number): void;                                      // called by the spirit gate (SpiritLaw) only, never health
   spirit(): number;                                                       // 0 to SPIRIT_MAX
-  refillSpirit(): void;                                                   // a won deity: spirit to SPIRIT_MAX (provisional)
   takeRandomPractice(): ItemId | null;                                    // a capture takes one practice for the run
-  sendUnderground(floors: readonly number[], rng: Rng): boolean;         // spirit at zero: one floor; the refill comes at the teleport; false while the gate is busy
+  sendUnderground(floors: readonly number[], rng: Rng): boolean;         // spirit at zero: one floor, and the loss of half of what the player carries; false while the gate is busy
 }
 ```
 
@@ -947,7 +946,7 @@ Each brief is self-contained: paste it with the rules of §16.1.
 7. The way up between sky floors opens only when that floor's deity is won.
 8. The player cannot die in the sky (owner, 2026-11-03): no sky creature takes health. A deity can capture the player and take one practice; special attacks drain spirit; spirit at zero teleports the player to a random underground floor (the defaults below are provisional).
 
-**Provisional (the engineer's proposal, taken by the owner).** The koala and the horse teleport. The Triple Jump has no forward boost and full air steering. The Sun's warm light is the one stated exception to art pillar 2 (ledger, provisional). A knocked-down tower falls as loose cubes. A positive shot removes a player block with no cube back. The unlock is forgotten by a console command only. Rising past the top of the dungeon's sky from outside the tree also opens the realm. The god that comes outside the tree is the guardian of that height. Sky materials are not flammable. A sky floor is neither a room nor a floor for item events. The capture defaults: held 3 s (`CAPTURE_TIME`), released by the player; no move or jump while held, looking and shooting kept; one practice held at random is taken for the rest of the run, not returned on release. The spirit defaults: at most 100 (`SPIRIT_MAX`); spirit refilled to full after the teleport; the teleport lands on a random underground floor from 0 to 9, the silence chamber excluded. Which attacks are special, and the spirit each drains, are proposed in each guardian document's B3b; the owner accepts the amounts for now (2026-11-05).
+**Provisional (the engineer's proposal, taken by the owner).** The koala and the horse teleport. The Triple Jump has no forward boost and full air steering. The Sun's warm light is the one stated exception to art pillar 2 (ledger, provisional). A knocked-down tower falls as loose cubes. A positive shot removes a player block with no cube back. The unlock is forgotten by a console command only. Rising past the top of the dungeon's sky from outside the tree also opens the realm. The god that comes outside the tree is the guardian of that height. Sky materials are not flammable. A sky floor is neither a room nor a floor for item events. The capture defaults: held 3 s (`CAPTURE_TIME`), released by the player; no move or jump while held, looking and shooting kept; one practice held at random is taken for the rest of the run, not returned on release. The spirit defaults: at most 100 (`SPIRIT_MAX`); spirit refilled to full only on the roots (floor 0), and half of what the player carries lost at the fall (owner, 2026-12-01); the teleport lands on a random underground floor from 0 to 9, the silence chamber excluded. Which attacks are special, and the spirit each drains, are proposed in each guardian document's B3b; the owner accepts the amounts for now (2026-11-05).
 
 **Decided by the owner (2026-11-05).**
 
@@ -968,6 +967,6 @@ Each brief is self-contained: paste it with the rules of §16.1.
 
 1. **A broken original sky block drops no loose cube** (mediator, provisional): with regrowth every block would otherwise be an endless supply, and the nests exist because cubes are scarce up there.
 2. **Names:** the Triple Jump's (MOVEMENT-ABILITIES open question 1).
-4. **Spirit refill on a deity's defeat** (provisional default, owner, 2026-11-05).
+4. **Spirit refill on a deity's defeat** (dropped by the owner, 2026-12-01: a won deity does not refill spirit).
 5. **Which deities have two phases** (provisional: the panda only).
 6. **The way back down during a fight:** whether "cannot change floor" also closes the way in from the floor below until the deity is defeated (§7.1).

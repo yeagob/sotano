@@ -33,7 +33,7 @@ const forkOf = (seed: number) => (...path: (string | number)[]) => {
 function rig(seed = 1) {
   let now = 0, spirit = SPIRIT_MAX;
   const body: Body = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: true };
-  const log = { pushes: 0, slows: 0, holds: 0, carries: 0, drains: 0, refills: 0, toasts: [] as string[] };
+  const log = { pushes: 0, slows: 0, holds: 0, carries: 0, drains: 0, toasts: [] as string[] };
   const player = {
     body, get eye() { return { x: body.x, y: body.y + 1.6, z: body.z }; }, aim: { x: 0, y: 0, z: 1 }, hand: [], held: false,
     push: () => { log.pushes++; }, slow: () => { log.slows++; }, hold: () => { log.holds++; }, carry: () => { log.carries++; },
@@ -53,7 +53,6 @@ function rig(seed = 1) {
     fork: forkOf(seed), fx: () => {}, cue: () => {}, enterUnity: () => {}, toast: (k: string) => { log.toasts.push(k); },
     card: () => {}, bar: () => {}, place: () => {}, meetFloor: () => {}, gift: () => {}, travel: () => {},
     drainSpirit: (n: number) => { spirit -= n; log.drains++; }, spirit: () => spirit,
-    refillSpirit: () => { spirit = SPIRIT_MAX; log.refills++; },
     takeRandomPractice: () => null, sendUnderground: () => { spirit = SPIRIT_MAX; return true; },
   } as unknown as SkyHost;
   const realm = SkyRealm.create(host, new THREE.Group(), layout => ({ kind: 'sky', world: (world = new SkyWorld(layout)), debris } as unknown as SkyRealmSet));
@@ -196,7 +195,6 @@ describe('the five floors are won in order', () => {
       expect(deity.parked, `floor ${n} parked before`).toBe(true);
       expect(r.realm.creatures.targets().some(t => t.id === deity.id)).toBe(false);
       expect(membrane(r, n).every(m => m === MAT.heartwood), `floor ${n} closed`).toBe(true);
-      const before = { ...r.log };
       const f = fight(r, n);
       expect(deity.parked, `floor ${n} awake`).toBe(false);
       expect(f.seen.has('Attacking'), `floor ${n} telegraphs: ${[...f.seen]}`).toBe(true);
@@ -204,7 +202,6 @@ describe('the five floors are won in order', () => {
       expect(f.touches, `floor ${n} touched`).toBeGreaterThan(0);
       expect(deity.state, `floor ${n} won after ${f.touches} touches, ${deity.hits} hits`).toBe('Won');
       expect(deity.hits).toBeGreaterThan(0);
-      expect(r.log.refills).toBeGreaterThan(before.refills);
       expect(membrane(r, n).every(m => m === AIR), `floor ${n} open`).toBe(true);
       // the other deities stay parked while the player is here
       for (let k = 1; k <= 5; k++) if (k !== n) expect(deityOn(r, k).parked, `floor ${k} while on ${n}`).toBe(true);

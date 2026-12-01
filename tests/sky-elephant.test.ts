@@ -72,8 +72,7 @@ function rig(def: DeityDef = elephantDeity) {
     debris: () => ({ spawn: () => 0 }), hazards: () => hazards, fork: (...p: (string | number)[]) => new Rng(p.length + 3),
     fx: () => {}, cue: () => {}, toast: (k: string) => { log.toasts.push(k); }, card: () => {}, bar: () => {}, place: () => {},
     gift: () => {}, travel: () => {}, enterUnity: () => {},
-    drainSpirit: (n: number) => { spirit -= n; log.drains.push([now, n]); }, spirit: () => spirit, refillSpirit: () => { spirit = SPIRIT_MAX; },
-    takeRandomPractice: () => { log.taken++; return 'x'; }, sendUnderground: () => true,
+    drainSpirit: (n: number) => { spirit -= n; log.drains.push([now, n]); }, spirit: () => spirit, takeRandomPractice: () => { log.taken++; return 'x'; }, sendUnderground: () => true,
   } as unknown as SkyHost;
   const effects = new SkyEffects(host);
   const runner = new HindranceRunner({ host, effects, hazards, time: () => now });

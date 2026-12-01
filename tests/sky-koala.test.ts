@@ -64,8 +64,7 @@ function rig(def: DeityDef | null = koalaDeity, seed = 1) {
     fork: (...path: (string | number)[]) => new Rng(seed * 97 + path.join('/').length * 13 + Number(path[path.length - 1]) || 1),
     fx: () => {}, cue: (k: string) => { log.cues.push(k); }, toast: (k: string) => { log.toasts.push(k); },
     card: () => {}, bar: () => {}, place: () => {}, gift: () => {}, travel: () => {}, enterUnity: () => {},
-    drainSpirit: (n: number) => { log.drains.push([n, now]); spirit -= n; }, spirit: () => spirit, refillSpirit: () => { spirit = 100; },
-    takeRandomPractice: () => { log.taken++; return 'x'; }, sendUnderground: () => true,
+    drainSpirit: (n: number) => { log.drains.push([n, now]); spirit -= n; }, spirit: () => spirit, takeRandomPractice: () => { log.taken++; return 'x'; }, sendUnderground: () => true,
   } as unknown as SkyHost;
   const effects = new SkyEffects(host);
   const runner = new HindranceRunner({ host, effects, hazards, time: () => now });
