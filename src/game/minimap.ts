@@ -97,15 +97,15 @@ export function arrowPoints(cx: number, cy: number, yaw: number): [number, numbe
 }
 
 /** The canvas rectangle of a tunnel tile (world column x, z): its block's pixels, grown to TUNNEL_MIN_PX. */
-export function tunnelRect(x: number, z: number): [number, number, number, number] {
-  const [ax, az] = mapPx(...gridPoint(x, z)), [bx, bz] = mapPx(...gridPoint(x + 1, z + 1));
+export function tunnelRect(plan: { ox: number; oz: number }, x: number, z: number): [number, number, number, number] {
+  const [ax, az] = mapPx(...gridPoint(plan, x, z)), [bx, bz] = mapPx(...gridPoint(plan, x + 1, z + 1));
   const x0 = Math.round(ax), z0 = Math.round(az);
   return [x0, z0, Math.max(TUNNEL_MIN_PX, Math.round(bx) - x0), Math.max(TUNNEL_MIN_PX, Math.round(bz) - z0)];
 }
 
 /** The floor as the minimap reads it. */
 export interface MapFloor {
-  plan: { w: number; h: number };
+  plan: { w: number; h: number; ox: number; oz: number };
   space: ArrayLike<number>;
   rooms: readonly Pick<RoomInfo, 'id' | 'gx' | 'gz' | 'x0' | 'z0' | 'y0' | 'w' | 'd' | 'height' | 'open'>[];
 }
@@ -119,8 +119,8 @@ export interface MapPlace {
 }
 
 /** The grid position of a world point, continuous: the cell's west edge is a whole number. */
-export function gridPoint(x: number, z: number): [number, number] {
-  return [(x - MARGIN - 1) / PITCH_X, (z - MARGIN - 1) / PITCH_Z];
+export function gridPoint(plan: { ox: number; oz: number }, x: number, z: number): [number, number] {
+  return [(x - MARGIN - 1) / PITCH_X - plan.ox, (z - MARGIN - 1) / PITCH_Z - plan.oz];
 }
 
 /**
@@ -129,14 +129,14 @@ export function gridPoint(x: number, z: number): [number, number] {
  * player is always on the map.
  */
 export function mapPlace(floor: MapFloor, x: number, y: number, z: number): MapPlace {
-  const [gx, gz] = cellOf(x, z);
+  const [gx, gz] = cellOf(floor.plan, x, z);
   if (gx >= 0 && gz >= 0 && gx < floor.plan.w && gz < floor.plan.h) {
     const i = floor.space[gx + gz * floor.plan.w];
     const r = i >= 0 ? floor.rooms[i] : undefined;
     // pools sink up to 2 blocks under the floor and still belong to the room
     if (r && inRoomSpace(r as RoomInfo, x, z) && y >= r.y0 - 3 && y < r.y0 + r.height) return { room: r.id, u: r.gx + 0.5, v: r.gz + 0.5 };
   }
-  const [u, v] = gridPoint(x, z);
+  const [u, v] = gridPoint(floor.plan, x, z);
   return { room: -1, u, v };
 }
 

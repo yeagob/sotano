@@ -61,7 +61,7 @@ describe('the Outer Void\'s biomes: sea to the east, desert to the south, mounta
   });
 
   it('the north is frozen: ice on the ground and on the lakes; the south has none', () => {
-    const m = make(0xBEEF);
+    const m = make(11);
     const [nx, nz] = at(NORTH, 1500), [sx, sz] = at(SOUTH, 1500);
     let frozenLake = 0;
     const ice = count(m, nx - 40, nx + 40, nz - 40, nz + 40, SURFACE_Y - 4, SURFACE_Y + 8, (b, x, y, z) => {
@@ -142,7 +142,7 @@ describe('the Outer Void\'s biomes: sea to the east, desert to the south, mounta
   });
 
   it('the mountains are stone higher up, ice at the summits, grass and trees in the foothills', () => {
-    const m = make(0xBEEF);
+    const m = make(11);
     const t = m.biomes.temple, tops = new Map<number, number>();
     let trees = 0;
     for (let z = t.z - 200; z <= t.z + 200; z += 2) for (let x = t.x - 200; x <= t.x + 200; x += 2) {

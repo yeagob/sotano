@@ -50,6 +50,7 @@ export function growFootprint(plan: FloorPlan, room: PlanRoom, size: [number, nu
 
 export interface FloorPlan {
   w: number; h: number;
+  ox: number; oz: number;
   rooms: PlanRoom[];
   /** Room id per grid cell, -1 if empty. */
   grid: Int16Array;
@@ -60,7 +61,7 @@ export interface FloorPlan {
  *  wide always fits there (docs/design/built/levels/README.md, boss rooms). */
 /** `bossBlock`: more than that, the boss room must sit at the corner of an empty two-by-two block of cells, so a
  *  boss room of four cells always fits there (floor 9, the Shadow's arena: docs/design/built/bosses/ARENAS.md). */
-export interface PlanOptions { w: number; h: number; minRooms: number; maxRooms: number; wideBoss?: boolean; bossBlock?: boolean }
+export interface PlanOptions { w: number; h: number; minRooms: number; maxRooms: number; wideBoss?: boolean; bossBlock?: boolean; hub?: boolean }
 
 export const DEFAULT_PLAN: PlanOptions = { w: 7, h: 7, minRooms: 8, maxRooms: 11 };
 
@@ -73,7 +74,8 @@ export function generatePlan(rng: Rng, opt: PlanOptions = DEFAULT_PLAN, start?: 
   for (let relax = 0; relax <= opt.minRooms - 5; relax++) {
     const o = { ...opt, minRooms: opt.minRooms - relax };
     for (let attempt = 0; attempt < 150; attempt++) {
-      const plan = tryPlan(rng, o, start ?? [opt.w >> 1, opt.h >> 1], fromExit);
+      const at = start ?? [opt.w >> 1, opt.h >> 1];
+      const plan = opt.hub && !fromExit ? tryHub(rng, o, at) : tryPlan(rng, o, at, fromExit);
       if (plan) return plan;
     }
   }
@@ -146,7 +148,115 @@ function tryPlan(rng: Rng, { w, h, minRooms, maxRooms, wideBoss, bossBlock }: Pl
   treasure.type = 'treasure';
   if (rest.length) rest[rng.int(0, rest.length - 1)].type = 'vault';
 
-  return { w, h, rooms, grid, start: startId };
+  return { w, h, ox: 0, oz: 0, rooms, grid, start: startId };
+}
+
+function tryHub(rng: Rng, { w, h, minRooms, maxRooms, wideBoss, bossBlock }: PlanOptions, [sx, sz]: [number, number]): FloorPlan | null {
+  const target = rng.int(minRooms, maxRooms);
+  const grid = new Int16Array(w * h).fill(-1);
+  const at = (x: number, z: number) => (x < 0 || z < 0 || x >= w || z >= h ? -2 : grid[x + z * w]);
+  const cells: [number, number][] = [];
+  const add = (x: number, z: number) => { grid[x + z * w] = cells.length; cells.push([x, z]); };
+  const filledNeighbours = (x: number, z: number) =>
+    Object.values(SIDES).filter(([dx, dz]) => at(x + dx, z + dz) >= 0).length;
+
+  const owner: number[] = [];
+  add(sx, sz);
+  owner.push(-1);
+  const queue: [number, number][] = [];
+  for (const [dx, dz] of Object.values(SIDES)) if (at(sx + dx, sz + dz) === -1) { owner.push(cells.length); add(sx + dx, sz + dz); queue.push([sx + dx, sz + dz]); }
+  let guard = 0;
+  while (queue.length && cells.length < target && guard++ < 4000) {
+    const [x, z] = queue.shift()!;
+    const from = owner[grid[x + z * w]];
+    for (const [dx, dz] of Object.values(SIDES)) {
+      const nx = x + dx, nz = z + dz;
+      if (cells.length >= target) break;
+      if (at(nx, nz) !== -1) continue;
+      if (filledNeighbours(nx, nz) > 1) continue;
+      if (rng.chance(0.5)) continue;
+      owner.push(from);
+      add(nx, nz);
+      queue.push([nx, nz]);
+    }
+    if (!queue.length && cells.length < target) {
+      const grows = (i: number) => i > 0 && Object.values(SIDES).some(([dx, dz]) => {
+        const nx = cells[i][0] + dx, nz = cells[i][1] + dz;
+        return at(nx, nz) === -1 && filledNeighbours(nx, nz) <= 1;
+      });
+      const live = cells.map((_, i) => i).filter(grows);
+      if (!live.length) break;
+      const size = (b: number) => owner.filter(o => o === b).length;
+      const least = Math.min(...live.map(i => size(owner[i])));
+      const small = live.filter(i => size(owner[i]) === least);
+      queue.push(cells[small[rng.int(0, small.length - 1)]]);
+    }
+  }
+  if (cells.length < minRooms) return null;
+  if ([...new Set(owner.filter(o => o >= 0))].filter(b => owner.filter(o => o === b).length >= 3).length < 3) return null;
+
+  const rooms: PlanRoom[] = cells.map(([gx, gz], id) => ({ id, gx, gz, type: 'normal', dist: -1, links: {} }));
+  linkByAdjacency(rooms, grid, w, h);
+  if (Object.keys(rooms[0].links).length < 3) return null;
+  const branch = branchesOf(rooms, 0);
+  distances(rooms, 0);
+  const radius = Math.max(...rooms.map(r => r.dist));
+  const span = diameterOf(rooms);
+  if (radius > Math.ceil(span / 2) + 1) return null;
+  const deadEnds = rooms.filter(r => r.id !== 0 && Object.keys(r.links).length === 1);
+  const roomy = (r: PlanRoom) => bossBlock ? blockBeside(at, r.gx, r.gz) !== null : !wideBoss || [-1, 1].some(dx => at(r.gx + dx, r.gz) === -1);
+  const far = Math.max(3, Math.ceil(span / 2));
+  const inside = (r: PlanRoom) => r.gx > 1 && r.gz > 1 && r.gx < w - 2 && r.gz < h - 2;
+  const apart = (r: PlanRoom) => Math.abs(r.gx - sx) + Math.abs(r.gz - sz);
+  const bosses = deadEnds.filter(r => r.dist >= far && roomy(r) && inside(r) && apart(r) >= Math.ceil(w / 3));
+  if (!bosses.length) return null;
+  const best = Math.max(...bosses.map(r => r.dist));
+  const boss = bosses.filter(r => r.dist >= best - 1).sort((a, b) => apart(b) - apart(a) || b.dist - a.dist || a.id - b.id)[0];
+  boss.type = 'boss';
+  rooms[0].type = 'start';
+  const taken = new Set([branch[boss.id]]);
+  const endOf = (type: RoomType) => {
+    const open = deadEnds.filter(r => r.type === 'normal' && !taken.has(branch[r.id]));
+    const pool = open.some(r => r.dist >= 2) ? open.filter(r => r.dist >= 2) : open;
+    if (!pool.length) return false;
+    const top = Math.max(...pool.map(r => r.dist));
+    const ends = pool.filter(r => r.dist === top);
+    const r = ends[rng.int(0, ends.length - 1)];
+    r.type = type;
+    taken.add(branch[r.id]);
+    return true;
+  };
+  if (!endOf('treasure')) return null;
+  endOf('vault');
+  return { w, h, ox: 0, oz: 0, rooms, grid, start: 0 };
+}
+
+export function branchesOf(rooms: readonly PlanRoom[], from: number): number[] {
+  const branch = rooms.map(() => -1);
+  branch[from] = from;
+  const bfs: number[] = [];
+  for (const n of Object.values(rooms[from].links) as number[]) { branch[n] = n; bfs.push(n); }
+  while (bfs.length) {
+    const r = bfs.shift()!;
+    for (const n of Object.values(rooms[r].links) as number[]) if (branch[n] < 0) { branch[n] = branch[r]; bfs.push(n); }
+  }
+  return branch;
+}
+
+export function diameterOf(rooms: readonly PlanRoom[]): number {
+  const far = (from: number): [number, number] => {
+    const d = rooms.map(() => -1);
+    d[from] = 0;
+    const bfs = [from];
+    let last = from;
+    while (bfs.length) {
+      const r = bfs.shift()!;
+      last = r;
+      for (const n of Object.values(rooms[r].links) as number[]) if (d[n] < 0) { d[n] = d[r] + 1; bfs.push(n); }
+    }
+    return [last, d[last]];
+  };
+  return far(far(0)[0])[1];
 }
 
 /** The first empty two-by-two block of cells with (x, z) at its corner, as the [dx, dz] it spreads to, or null. */
@@ -209,7 +319,7 @@ export function treePlan(mirrored: boolean, vault: boolean, wideCrown = false): 
   linkByAdjacency(rooms, grid, w, h);
   const start = rooms.find(r => r.type === 'start')!.id;
   distances(rooms, start);
-  const plan = { w, h, rooms, grid, start };
+  const plan = { w, h, ox: 0, oz: 0, rooms, grid, start };
   // the last Tree floor ends in the great pit: its crown spreads into the empty cell east of it
   if (wideCrown) growFootprint(plan, rooms.find(r => r.type === 'boss')!, [2, 1]);
   return plan;
@@ -240,7 +350,7 @@ export function tutorialPlan(): FloorPlan {
   linkByAdjacency(rooms, grid, w, h);
   const start = rooms.find(r => r.type === 'start')!.id;
   distances(rooms, start);
-  return { w, h, rooms, grid, start };
+  return { w, h, ox: 0, oz: 0, rooms, grid, start };
 }
 
 function linkByAdjacency(rooms: PlanRoom[], grid: Int16Array, w: number, h: number) {

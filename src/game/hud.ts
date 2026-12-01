@@ -788,7 +788,7 @@ export class Hud {
     // the tunnels the player dug: a solid light trail over the rock, at least 2 px a column (DECISIONS §10.2, #305)
     if (this.mapTunnels.length && this.tunnelDepth === this.lastDepthOf(floor)) {
       g.fillStyle = MAP.tunnel;
-      for (const [x, z] of this.mapTunnels) g.fillRect(...tunnelRect(x, z));
+      for (const [x, z] of this.mapTunnels) g.fillRect(...tunnelRect(floor.plan, x, z));
     }
     // the room marks over the tunnels, so a glyph always reads whole
     for (const [type, mx, mz] of marks) this.mapMark(g, type, mx, mz);

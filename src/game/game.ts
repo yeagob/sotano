@@ -117,6 +117,7 @@ import { CHUNK, type VoxelWorld } from '../world/world';
 import { outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
+import { GROUND } from '../world/grid';
 import { BALL_R } from '../world/branches';
 import { SKY_AXIS } from '../sky/floors/tree';
 import { skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
@@ -1510,7 +1511,7 @@ export class Game {
     if (!this.below) return null;
     const f = this.floors.get(bandOf(y));
     if (!f) return null;
-    const [gx, gz] = cellOf(x, z);
+    const [gx, gz] = cellOf(f.plan, x, z);
     if (gx < 0 || gz < 0 || gx >= f.plan.w || gz >= f.plan.h) return null;
     // the room whose space holds the cell (a room may spread into empty cells the map never shows)
     const i = f.space[gx + gz * f.plan.w];
@@ -5775,11 +5776,13 @@ export class Game {
     const floor = this.floors.get(this.depth);
     if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) return floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks);
     const t = this.tree, L = t.leaves;
+    const ox = t.cx - (GROUND.sx >> 1), oz = t.cz - (GROUND.sz >> 1);
+    const [stx, stz] = t.stairAt(TREE_STORIES.length - 2);
     return {
-      kind: 'crown', sx: this.dw.sx, sz: this.dw.sz, centre: [t.cx, t.cz], trunk: TREE_STORIES[0].r, crown: [54, t.cz - 2],
-      leaves: { x0: L.x0, z0: L.z0, w: L.w, d: L.d }, stair: t.stairAt(TREE_STORIES.length - 2),
-      pads: t.pads.map(p => ({ x: p.x, z: p.z, up: p.up === true })),
-      here: this.realm === 'dungeon' ? [Math.floor(b.x), Math.floor(b.z)] : null,
+      kind: 'crown', sx: GROUND.sx, sz: GROUND.sz, centre: [t.cx - ox, t.cz - oz], trunk: TREE_STORIES[0].r, crown: [54, (GROUND.sz >> 1) - 2],
+      leaves: { x0: L.x0 - ox, z0: L.z0 - oz, w: L.w, d: L.d }, stair: [stx - ox, stz - oz],
+      pads: t.pads.map(p => ({ x: p.x - ox, z: p.z - oz, up: p.up === true })),
+      here: this.realm === 'dungeon' ? [Math.floor(b.x) - ox, Math.floor(b.z) - oz] : null,
     };
   }
 

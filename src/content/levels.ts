@@ -25,7 +25,7 @@ export interface LevelDef {
    *  practices lasts the whole run (review levels.md point 4). */
   vaults: boolean;
   /** Rooms in its plan. */
-  plan: { minRooms: number; maxRooms: number; bossBlock?: boolean };
+  plan: { minRooms: number; maxRooms: number; size: number; bossBlock?: boolean };
   /** How much more often templates bigger than one cell are chosen where they fit (× their weight). */
   bigRooms: number;
   /** What its rooms are built from (material keys): the walls and ceiling, the floor under the
@@ -72,7 +72,7 @@ const gardenOf = (floor: number) => {
 };
 
 const L = (floor: number, key: string, kind: LevelKind, rock: LevelDef['rock'], strata: LevelDef['strata'], extra: Partial<LevelDef> = {}): LevelDef => ({
-  floor, key, kind, rock, ore: oreOf(floor), garden: gardenOf(floor), fog: `fog.${rock}` as PalToken, vaults: floor <= 5, plan: { minRooms: 8, maxRooms: 11 }, bigRooms: 1, palette: { wall: 'brick', floor: 'flagstone', trim: 'brick' }, enemyBudget: Math.min(2 + Math.ceil(floor * 0.8), 9), strata, ...extra,
+  floor, key, kind, rock, ore: oreOf(floor), garden: gardenOf(floor), fog: `fog.${rock}` as PalToken, vaults: floor <= 5, plan: { minRooms: 8, maxRooms: 11, size: 7 }, bigRooms: 1, palette: { wall: 'brick', floor: 'flagstone', trim: 'brick' }, enemyBudget: Math.min(2 + Math.ceil(floor * 0.8), 9), strata, ...extra,
 });
 
 /** Underground floors, top to bottom. */
@@ -84,10 +84,10 @@ export const LEVELS: readonly LevelDef[] = [
   L(3, 'circle3', 'tree', 'f2', { deep: 0.3, obsidian: 0.02, pockets: 0.06, ore: 0.08 }, { circle: 3, bigRooms: 2.5, palette: { wall: 'wetbrick', floor: 'ashlar', trim: 'wetbrick' } }),
   L(4, 'circle4', 'tree', 'f2', { deep: 0.45, obsidian: 0.04, pockets: 0.04, ore: 0.09 }, { circle: 4, bigRooms: 3, palette: { wall: 'ashlar', floor: 'wetbrick', trim: 'ashlar' } }),
   L(5, 'circle5', 'tree', 'f3', { deep: 0.6, obsidian: 0.06, pockets: 0.02, ore: 0.1 }, { circle: 5, bigRooms: 3, lava: { layer: 0, pockets: 1, reach: 1 }, palette: { wall: 'slate', floor: 'darkbrick', trim: 'slate' } }),
-  L(6, 'circle6', 'random', 'f3', { deep: 0.75, obsidian: 0.1, pockets: 0, ore: 0.1 }, { circle: 6, bigRooms: 3, lava: { layer: 0.25, pockets: 2, reach: 2 }, palette: { wall: 'darkbrick', floor: 'slate', trim: 'darkbrick' } }),
-  L(7, 'circle7', 'random', 'f4', { deep: 0.85, obsidian: 0.15, pockets: 0, ore: 0.11 }, { circle: 7, bigRooms: 3.5, lava: { layer: 0.5, pockets: 3, reach: 2 }, palette: { wall: 'darkbrick', floor: 'darkbrick', trim: 'slate' } }),
-  L(8, 'circle8', 'random', 'f4', { deep: 0.9, obsidian: 0.22, pockets: 0, ore: 0.12 }, { circle: 8, bigRooms: 4, lava: { layer: 1, pockets: 4, reach: 3 }, palette: { wall: 'darkbrick', floor: 'slate', trim: 'slate' } }),
-  L(9, 'circle9', 'random', 'f4', { deep: 0.9, obsidian: 0.3, pockets: 0, ore: 0.12 }, { circle: 9, bigRooms: 4, frozen: true, plan: { minRooms: 8, maxRooms: 11, bossBlock: true }, palette: { wall: 'darkbrick', floor: 'ashlar', trim: 'ashlar' } }),
+  L(6, 'circle6', 'random', 'f3', { deep: 0.75, obsidian: 0.1, pockets: 0, ore: 0.1 }, { circle: 6, bigRooms: 3, plan: { minRooms: 18, maxRooms: 21, size: 9 }, lava: { layer: 0.25, pockets: 2, reach: 2 }, palette: { wall: 'darkbrick', floor: 'slate', trim: 'darkbrick' } }),
+  L(7, 'circle7', 'random', 'f4', { deep: 0.85, obsidian: 0.15, pockets: 0, ore: 0.11 }, { circle: 7, bigRooms: 3.5, plan: { minRooms: 24, maxRooms: 28, size: 11 }, lava: { layer: 0.5, pockets: 3, reach: 2 }, palette: { wall: 'darkbrick', floor: 'darkbrick', trim: 'slate' } }),
+  L(8, 'circle8', 'random', 'f4', { deep: 0.9, obsidian: 0.22, pockets: 0, ore: 0.12 }, { circle: 8, bigRooms: 4, plan: { minRooms: 30, maxRooms: 34, size: 13 }, lava: { layer: 1, pockets: 4, reach: 3 }, palette: { wall: 'darkbrick', floor: 'slate', trim: 'slate' } }),
+  L(9, 'circle9', 'random', 'f4', { deep: 0.9, obsidian: 0.3, pockets: 0, ore: 0.12 }, { circle: 9, bigRooms: 4, frozen: true, plan: { minRooms: 36, maxRooms: 40, size: 15, bossBlock: true }, palette: { wall: 'darkbrick', floor: 'ashlar', trim: 'ashlar' } }),
 ];
 
 export const FIRST_FLOOR = 0;

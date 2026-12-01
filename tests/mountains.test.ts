@@ -206,7 +206,7 @@ describe('the dungeon world reads the surface outside its array', () => {
     expect(m).toBeTruthy();
     expect(w.get(-1, SURFACE_Y, 10)).toBe(MAT.grass);
     expect(w.get(-1, SURFACE_Y + 1, 10)).toBe(MAT.air);
-    expect(w.get(-200, SURFACE_Y, 10)).toBe(MAT.grass);
+    expect(w.get(CX - 259, SURFACE_Y, 10)).toBe(MAT.grass);
     expect(w.get(10, SURFACE_Y, 10)).toBe(MAT.grass);
     const [px, pz] = m.summits[0];
     expect(w.solid(px, SURFACE_Y + PEAK, pz)).toBe(true);

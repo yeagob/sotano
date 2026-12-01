@@ -5,6 +5,7 @@ import { hash3, type Rng } from '../core/rng';
 import { MARGIN, reach } from '../sky/totality/reach';
 import { EL_WATER, SOURCE, elemByte } from '../content/elements';
 import { BALL_R, TIP_U, branchPlans, type BranchPlan, type Cell } from './branches';
+import { GROUND } from './grid';
 import type { VoxelWorld } from './world';
 
 export type TreeZone = 'trunk' | 'branches' | 'leaves' | 'heaven';
@@ -284,6 +285,7 @@ export function leavesBandOk(y0: number, height: number, base: number): boolean 
 
 export class GiantTree {
   readonly cx: number; readonly cz: number;
+  private readonly gx0: number; private readonly gz0: number; private readonly gx1: number; private readonly gz1: number;
   readonly base: number;
   readonly top: number;
   readonly pads: StarPad[] = [];
@@ -305,6 +307,8 @@ export class GiantTree {
 
   constructor(private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng) {
     this.cx = w.sx >> 1; this.cz = w.sz >> 1; this.base = surfaceY + 1;
+    this.gx0 = this.cx - (GROUND.sx >> 1); this.gz0 = this.cz - (GROUND.sz >> 1);
+    this.gx1 = this.gx0 + GROUND.sx - 1; this.gz1 = this.gz0 + GROUND.sz - 1;
     this.salt = fork(TREE_STORIES.length).u32() & 0x7fffffff;
     this.top = Math.min(w.sy - 1, this.base + TREE_STORIES[TREE_STORIES.length - 1].y0 + TREE_STORIES[TREE_STORIES.length - 1].h - 1);
     this.leaves = leavesRoomAt(this.cx, this.cz, this.base);
@@ -334,14 +338,14 @@ export class GiantTree {
     const h = y - this.range(i)[0];
     if (h >= BARK_BLEND) return own;
     const below = MAT[STORY_BARK[TREE_STORIES[i - 1].key]];
-    return hash3(this.salt, x >> 1, y, z >> 1) < (BARK_BLEND - h) / (BARK_BLEND + 1) ? below : own;
+    return hash3(this.salt, (x - this.gx0) >> 1, y, (z - this.gz0) >> 1) < (BARK_BLEND - h) / (BARK_BLEND + 1) ? below : own;
   }
 
   /** The crown's leaves at a cell: patches of young leaves, more of them the higher the cell. */
   leafAt(x: number, y: number, z: number): number {
     const [y0, y1] = this.range(TREE_STORIES.findIndex(s => s.key === 'canopy'));
     const t = Math.min(1, Math.max(0, (y - y0) / (y1 - y0)));
-    return hash3(this.salt + 1, x >> 2, y >> 2, z >> 2) < YOUNG_LEAF_SHARE * (0.4 + 1.2 * t) ? MAT.youngleaf : MAT.leaves;
+    return hash3(this.salt + 1, (x - this.gx0) >> 2, y >> 2, (z - this.gz0) >> 2) < YOUNG_LEAF_SHARE * (0.4 + 1.2 * t) ? MAT.youngleaf : MAT.leaves;
   }
 
   grow(i: number) {
@@ -351,7 +355,7 @@ export class GiantTree {
     const s = TREE_STORIES[i], [cy0, cy1] = this.range(i);
     const rng = this.fork(i);
     const put = (x: number, y: number, z: number, m: number) => {
-      if (x < 1 || z < 1 || x > this.w.sx - 2 || z > this.w.sz - 2 || y < cy0 || y > cy1) return;
+      if (x < this.gx0 + 1 || z < this.gz0 + 1 || x > this.gx1 - 1 || z > this.gz1 - 1 || y < cy0 || y > cy1) return;
       if (m === BARK) m = this.barkAt(x, y, z);
       const k = this.w.idx(x, y, z);
       if (this.w.data[k] === m) return;
@@ -480,7 +484,7 @@ export class GiantTree {
       for (let s = r - 2; s < 80; s++) {
         const t = (s - r + 2) / 40, aa = a + bend * t * t;
         const x = cx + Math.round(Math.cos(aa) * s), z = cz + Math.round(Math.sin(aa) * s);
-        if (x < 1 || z < 1 || x > this.w.sx - 2 || z > this.w.sz - 2) break;
+        if (x < this.gx0 + 1 || z < this.gz0 + 1 || x > this.gx1 - 1 || z > this.gz1 - 1) break;
         const height = Math.round(10 * (1 - t) * (1 - t)), half = Math.max(0, Math.round(2 * (1 - t)));
         if (height <= 0) break;
         for (let o = -half; o <= half; o++) for (let y = 0; y < height - Math.abs(o); y++)
@@ -533,7 +537,7 @@ export class GiantTree {
       if (d > inner + 0.5 || d < inner - 4.5) continue;
       if (this.nearStairs(i, cx + dx, cz + dz, GALLERY_CLEAR)) continue;
       put(cx + dx, fy + level - 1, cz + dz, BARK);
-      if (d < inner - 3.5 && hash3(7, cx + dx, i, cz + dz) > 0.3) put(cx + dx, fy + level, cz + dz, BARK);
+      if (d < inner - 3.5 && hash3(7, cx + dx - this.gx0, i, cz + dz - this.gz0) > 0.3) put(cx + dx, fy + level, cz + dz, BARK);
     }
     for (let k = 0; k < 2; k++) {
       const a0 = rng.range(0, Math.PI * 2) + k * Math.PI, rr = inner - 2;
@@ -567,7 +571,7 @@ export class GiantTree {
     }
     const deck = fy + 9;
     for (const [ax, az] of posts) for (const [bx, bz] of posts) {
-      if ((bx <= ax && bz <= az) || Math.hypot(bx - ax, bz - az) > 11 || hash3(11, ax + bx, i, az + bz) < 0.45) continue;
+      if ((bx <= ax && bz <= az) || Math.hypot(bx - ax, bz - az) > 11 || hash3(11, ax + bx - 2 * this.gx0, i, az + bz - 2 * this.gz0) < 0.45) continue;
       const n = Math.max(Math.abs(bx - ax), Math.abs(bz - az));
       for (let t = 0; t <= n; t++) {
         const x = Math.round(ax + (bx - ax) * t / n), z = Math.round(az + (bz - az) * t / n);
@@ -619,16 +623,16 @@ export class GiantTree {
   }
 
   private canopy(i: number, put: Put, fy: number, ceil: number, rng: Rng) {
-    const { cx, cz } = this, rx = CROWN_RX, rz = this.cz - 2, ry = ceil - fy, F = CANOPY_FLOOR_R;
+    const { cx, cz } = this, rx = CROWN_RX, rz = (GROUND.sz >> 1) - 2, ry = ceil - fy, F = CANOPY_FLOOR_R;
     for (let dz = -F; dz <= F; dz++) for (let dx = -F; dx <= F; dx++) {
       const d = Math.hypot(dx, dz);
-      if (d > F || (d > 22 && hash3(13, cx + dx, i, cz + dz) < 0.35)) continue;
+      if (d > F || (d > 22 && hash3(13, cx + dx - this.gx0, i, cz + dz - this.gz0) < 0.35)) continue;
       put(cx + dx, fy - 2, cz + dz, BARK); put(cx + dx, fy - 1, cz + dz, BARK);
     }
     for (let y = fy - 2; y <= ceil; y++) for (let z = cz - rz; z <= cz + rz; z++) for (let x = cx - rx; x <= cx + rx; x++) {
       const e = ((x - cx) / rx) ** 2 + ((y - fy + 2) / (ry + 2)) ** 2 + ((z - cz) / rz) ** 2;
       if (e > 1 || e < 0.84) continue;
-      if (hash3(17, x >> 3, y >> 3, z >> 3) < 0.18) continue;
+      if (hash3(17, (x - this.gx0) >> 3, y >> 3, (z - this.gz0) >> 3) < 0.18) continue;
       if (this.w.data[this.w.idx(x, y, z)] === AIR) put(x, y, z, this.leafAt(x, y, z));
     }
     for (let k = 0; k < 5; k++) {
@@ -693,14 +697,14 @@ export class GiantTree {
       const a0 = (c / 3) * Math.PI * 2;
       for (let s = 0; s < CONSTELLATION_PADS; s++) {
         const r = 12 + s * 8 + 2 + (LENGTHENED.has(`${c}.${s}`) ? LENGTHEN : 0), aa = a0 + s * 0.4;
-        const x = Math.max(4, Math.min(this.w.sx - 5, this.cx + Math.round(Math.cos(aa) * r)));
-        const z = Math.max(4, Math.min(this.w.sz - 5, this.cz + Math.round(Math.sin(aa) * r)));
+        const x = Math.max(this.gx0 + 4, Math.min(this.gx1 - 4, this.cx + Math.round(Math.cos(aa) * r)));
+        const z = Math.max(this.gz0 + 4, Math.min(this.gz1 - 4, this.cz + Math.round(Math.sin(aa) * r)));
         const y = Math.min(this.w.sy - 8, fy + 16 + c * 26 + s * 4 + 2);
         spots.push({ x, y, z });
       }
     }
     // every hop of the route is one the Triple Jump makes (STARS.md): the bridges between the base pads are pads too
-    const clamp = (x: number, z: number): [number, number] => [Math.max(4, Math.min(this.w.sx - 5, x)), Math.max(4, Math.min(this.w.sz - 5, z))];
+    const clamp = (x: number, z: number): [number, number] => [Math.max(this.gx0 + 4, Math.min(this.gx1 - 4, x)), Math.max(this.gz0 + 4, Math.min(this.gz1 - 4, z))];
     for (const { x, y, z } of bridgePads(spots, clamp)) {
       // the pad's size: one seeded draw. A loss of one to three blocks of width (never below one block across), or a gain of one or two (STARS.md)
       const width = Math.max(1, PAD_WIDTH + PAD_SIZE_STEPS[rng.int(0, PAD_SIZE_STEPS.length - 1)]);

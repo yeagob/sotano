@@ -24,6 +24,7 @@ import { elemByte, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
 import { hash3, type Rng } from '../core/rng';
 import { ExceptionKind } from '../sky/types';
 import { ChunkCache, type SkyChunk } from '../sky/world/cache';
+import { GROUND } from './grid';
 import { TREE_ZONES } from './tree';
 import { CHUNK } from './world';
 import {
@@ -202,7 +203,7 @@ export class Mountains {
   /** Ledges and cliffs: the profile cut into steps of TERRACE, rugged by a block in 2 × 2 patches. */
   private terrace(x: number, z: number, h0: number): number {
     let h = TERRACE * Math.floor(h0 / TERRACE);
-    if (h >= TERRACE && hash3(this.noise, x >> 1, 0, z >> 1) < 0.5) h += 1;
+    if (h >= TERRACE && hash3(this.noise, (x - this.cx + (GROUND.sx >> 1)) >> 1, 0, (z - this.cz + (GROUND.sz >> 1)) >> 1) < 0.5) h += 1;
     return Math.max(0, Math.min(PEAK, h));
   }
 

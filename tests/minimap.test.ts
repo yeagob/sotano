@@ -10,6 +10,7 @@ import {
 } from '../src/game/minimap';
 import { PALETTE } from '../src/content/palette';
 import { bandOf, GRID, roomOrigin, floorY, levelIndex, ROOM_ID_STRIDE, WORLD_SIZE } from '../src/world/floor';
+import { originOf } from '../src/world/grid';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -29,10 +30,11 @@ beforeAll(async () => {
 const K = 2;
 const Y0 = floorY(K);
 const id = (i: number) => levelIndex(K) * ROOM_ID_STRIDE + i;
+const AT = { ox: originOf(7), oz: originOf(7) };
 
 /** One room of a cell, all of it open, on floor K. */
 function room(i: number, gx: number, gz: number) {
-  const [x0, z0] = roomOrigin(gx, gz);
+  const [x0, z0] = roomOrigin(AT, gx, gz);
   return { id: id(i), floor: K, type: 'normal', template: 'plain', gx, gz, x0, z0, hx: x0, hz: z0, y0: Y0, w: 13, d: 7, height: 5, open: new Uint8Array(13 * 7).fill(1) };
 }
 
@@ -42,7 +44,7 @@ function floor() {
   const space = new Int16Array(49).fill(-1);
   space[1 + 3 * 7] = 0;
   space[2 + 3 * 7] = 1;
-  return { plan: { w: 7, h: 7, rooms: [{ links: {} }, { links: {} }] }, rooms, space };
+  return { plan: { w: 7, h: 7, ...AT, rooms: [{ links: {} }, { links: {} }] }, rooms, space };
 }
 
 const inside = (r: ReturnType<typeof room>) => ({ x: r.x0 + 6.5, z: r.z0 + 3.5 });
@@ -67,10 +69,10 @@ describe('the player on the map', () => {
     expect(wall.u).toBeGreaterThan(a.gx + 0.5);
     expect(wall.u).toBeLessThan(b.gx + 0.5);
     // a cell with no room (rock) and a hole three blocks under room A's floor
-    expect(mapPlace(f, roomOrigin(4, 4)[0] + 3, Y0, roomOrigin(4, 4)[1] + 3).room).toBe(-1);
+    expect(mapPlace(f, roomOrigin(AT, 4, 4)[0] + 3, Y0, roomOrigin(AT, 4, 4)[1] + 3).room).toBe(-1);
     const deep = mapPlace(f, inside(a).x, Y0 - 4, inside(a).z);
     expect(deep.room).toBe(-1);
-    expect(deep.u).toBeCloseTo(gridPoint(inside(a).x, 0)[0]);
+    expect(deep.u).toBeCloseTo(gridPoint(AT, inside(a).x, 0)[0]);
   });
 });
 
@@ -148,19 +150,19 @@ describe('the map reads on its dark background (issue #305)', () => {
   it('a tunnel tile is clearly lighter than the background and at least 2 px on a side', () => {
     expect(luminance(PALETTE[TUNNEL_TONE])).toBeGreaterThan(luminance(bg));
     expect(contrast(PALETTE[TUNNEL_TONE], bg)).toBeGreaterThanOrEqual(4.5);
-    const [, , w, h] = tunnelRect(30, 40);
+    const [, , w, h] = tunnelRect(AT, 90, 76);
     expect(Math.min(w, h)).toBeGreaterThanOrEqual(TUNNEL_MIN_PX);
     expect(TUNNEL_MIN_PX).toBeGreaterThanOrEqual(2);
   });
 });
 
 describe('the rock around the grid is on the map (issue #305)', () => {
-  it('a tunnel tile in the outer margin, on every side, lands inside the padded canvas', () => {
+  it('a tunnel tile in the outer margin of the widest floor, on every side, lands inside the padded canvas', () => {
     const [padX, padZ] = MAP_PAD;
     const W = GRID * (MAP_CELL.w + MAP_CELL.gap) + MAP_CELL.gap, H = GRID * (MAP_CELL.h + MAP_CELL.gap) + MAP_CELL.gap;
     // the world's first column and the last column of the margin past the grid's south-east corner
     for (const [x, z] of [[0, 0], [WORLD_SIZE.sx - 1, WORLD_SIZE.sz - 1]]) {
-      const [x0, z0, w, h] = tunnelRect(x, z);
+      const [x0, z0, w, h] = tunnelRect({ ox: originOf(GRID), oz: originOf(GRID) }, x, z);
       expect(x0 + padX).toBeGreaterThanOrEqual(0);
       expect(z0 + padZ).toBeGreaterThanOrEqual(0);
       expect(x0 + w).toBeLessThanOrEqual(W + padX);

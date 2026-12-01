@@ -5,3 +5,4 @@ Short videos that present one feature of THE ROOTS, playing for real, for social
 | Folder | Feature | Platforms |
 |---|---|---|
 | [berserker/](berserker/SCRIPT.md) | The berserker heart | YouTube (16:9, Shorts), X |
+| [underground-pyramid/](underground-pyramid/PROPOSAL.md) | The root pyramid: the underground grows wider with each floor (proposal, #457) | YouTube (16:9, Shorts), X |
