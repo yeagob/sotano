@@ -897,11 +897,9 @@ export interface SkyHost {
   /** Special attacks drain spirit, never health. Called by the spirit gate (SpiritLaw) only. */
   drainSpirit(amount: number): void;
   spirit(): number;
-  /** A won deity refills spirit to SPIRIT_MAX (provisional, SKY.md §19). */
-  refillSpirit(): void;
   /** A capture takes one practice the player holds, at random, for the rest of the run. */
   takeRandomPractice(): ItemId | null;
-  /** Spirit at zero: the game picks one floor of `floors` with `rng` and sends the player there; spirit refills to SPIRIT_MAX at the teleport. False when the game refuses now (its gate is busy): the caller asks again. */
+  /** Spirit at zero: the game picks one floor of `floors` with `rng` and sends the player there. False when the game refuses now (its gate is busy): the caller asks again. */
   sendUnderground(floors: readonly number[], rng: Rng): boolean;
 }
 

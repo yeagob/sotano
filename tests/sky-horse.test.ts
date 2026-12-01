@@ -71,8 +71,7 @@ function rig(at?: (plan: ReturnType<typeof horse.generate>, world: SkyWorld) => 
     debris: () => ({ spawn: () => 0 }), fork: (...path: (string | number)[]) => new Rng(path.length * 7 + 5),
     fx: () => {}, cue: (k: string) => { log.cues.push(k); }, toast: (k: string) => { log.toasts.push(k); },
     card: () => {}, bar: () => {}, place: () => {}, gift: (id: string) => { log.gifts.push(id); }, travel: () => {},
-    drainSpirit: (n: number) => { log.drains.push(n); spirit -= n; }, spirit: () => spirit, refillSpirit: () => { spirit = 100; },
-    takeRandomPractice: () => { log.taken++; return 'x'; }, sendUnderground: () => true, enterUnity: () => {},
+    drainSpirit: (n: number) => { log.drains.push(n); spirit -= n; }, spirit: () => spirit, takeRandomPractice: () => { log.taken++; return 'x'; }, sendUnderground: () => true, enterUnity: () => {},
   } as unknown as SkyHost;
   const effects = new SkyEffects(host);
   const runner = new HindranceRunner({ host, effects, hazards, time: () => now });

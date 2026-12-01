@@ -82,7 +82,7 @@ function rig(world: SkyWorld, x = 20, z = 20) {
     fx: (k: string) => { fx.push(k); }, cue: () => {}, toast: () => {}, card: () => {}, bar: () => {}, place: () => {}, gift: () => {},
     travel: () => bad.add('travel'), drainSpirit: () => bad.add('drainSpirit'), spirit: () => 100,
     takeRandomPractice: () => { bad.add('takeRandomPractice'); return null; }, sendUnderground: () => { bad.add('sendUnderground'); return true; },
-    refillSpirit: () => {}, enterUnity: () => {},
+    enterUnity: () => {},
   } as unknown as SkyHost;
   const effects = new SkyEffects(host);
   const runner = new HindranceRunner({ host, effects, hazards, time: () => now });

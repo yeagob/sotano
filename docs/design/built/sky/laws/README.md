@@ -13,7 +13,7 @@ The sky keeps its own laws, written by the owner in [not-built/sky](../../../not
 | [WAY-UP.md](WAY-UP.md) | 3.5 | Each floor's way up opens when its deity is won |
 | [OUTSIDE-WATCH.md](OUTSIDE-WATCH.md) | 3.8, 3.9 | A tower outside the tree is warned of, then knocked down by the guardian of that height |
 | [NESTS.md](NESTS.md) | shared 6.3 | Hollows of three loose cubes that refill |
-| [SPIRIT.md](SPIRIT.md) | 3.10 | Spirit, the outline of the hearts: the drain gate, the fall underground, the refill |
+| [SPIRIT.md](SPIRIT.md) | 3.10 | Spirit, the outline of the hearts: the drain gate, the fall underground and its loss, the refill on the roots |
 
 What every law shares:
 

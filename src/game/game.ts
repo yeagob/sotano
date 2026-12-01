@@ -81,6 +81,7 @@ import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type SavedItem } from '../items/inventory';
 import { ItemPools, isPromised } from '../items/pool';
+import { pickFallLoss } from '../items/fall-loss';
 import type { HostApi, ItemDef } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
@@ -324,6 +325,8 @@ export interface GameSave { readonly meta: LoadedMeta; readonly store: MetaStore
 
 interface BossRoom { room: number; wake: number; spawned: boolean; defeated: boolean; t: number; open: boolean; warned: boolean; dust: number; asked: boolean }
 
+type FallUnit = { kind: 'item'; id: string } | { kind: 'key' } | { kind: 'bomb' } | { kind: 'hand'; at: number };
+
 export class Game {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -409,6 +412,7 @@ export class Game {
   private captures = 0;
   /** The floor the next passage down lands on (SkyHost.sendUnderground), carved when the passage runs. */
   private underground: number | null = null;
+  private fallLost = 0;
   floors = new Map<number, FloorResult>();
   /** The laboratories' alembics, by the world index of their block (game/alembic.ts). */
   private labs = new Map<number, Alembic>();
@@ -1269,6 +1273,7 @@ export class Game {
     // the first-time records of the completion percentage (COMPLETION.md): each kept once, shown on the pause card and the death screen
     const first = 'completion';
     this.bus.on('floorEnter', { priority: 300, source: first, fn: p => this.firstTime('floors', String(p.depth)) });
+    this.bus.on('floorEnter', { priority: 300, source: 'spirit', fn: p => { if (p.depth === FIRST_FLOOR) this.refillSpirit(); } });
     this.bus.on('itemGained', { priority: 300, source: first, fn: p => this.firstTime('practices', p.id) });
     // the Mender's Thread is the Covenant's Thread once the Thread the Mender dropped is picked up (thread.ts)
     this.bus.on('itemGained', { priority: 300, source: 'covenant', fn: p => { if (gainKeepsThread(p.id, this.threadDropped)) this.keepCovenantPiece('mender'); } });
@@ -1677,7 +1682,6 @@ export class Game {
       travel: tr => this.gate.start(tr),
       drainSpirit: n => { this.spirit = Math.max(0, this.spirit - n); },
       spirit: () => this.spirit,
-      refillSpirit: () => this.refillSpirit(),
       takeRandomPractice: () => (p.shielded ? null : this.takePractice()),
       sendUnderground: (floors, rng) => this.sendUnderground(floors, rng),
     };
@@ -1719,15 +1723,34 @@ export class Game {
     return id;
   }
 
-  /** Spirit at zero: one of the floors is picked and the player goes there; spirit refills at the teleport, in passRealm (SKY.md §5.2). False while the gate is busy: SpiritLaw asks again. */
   private sendUnderground(floors: readonly number[], rng: Rng): boolean {
     if (!floors.length || this.gate.busy) return false;
     this.underground = floors[rng.int(0, floors.length - 1)];
+    this.fallLost = this.loseHalf(rng);
     this.gate.start({ to: 'dungeon', at: this.skyBounds().crown, float: true });
     return true;
   }
 
-  /** Spirit back to full (a won deity, the test bench). */
+  private loseHalf(rng: Rng): number {
+    const p = this.player;
+    const units: FallUnit[] = [
+      ...this.inventory.items.filter(i => !isPromised(i.def)).map((i): FallUnit => ({ kind: 'item', id: i.def.id })),
+      ...Array.from({ length: p.keys }, (): FallUnit => ({ kind: 'key' })),
+      ...Array.from({ length: p.bombs }, (): FallUnit => ({ kind: 'bomb' })),
+      ...p.hand.map((_, at): FallUnit => ({ kind: 'hand', at })),
+    ];
+    const taken = pickFallLoss(units, rng);
+    const hands: number[] = [];
+    for (const u of taken) {
+      if (u.kind === 'item') { if (this.loseItem(u.id)) this.pools.giveBack(u.id); }
+      else if (u.kind === 'key') p.keys--;
+      else if (u.kind === 'bomb') p.bombs--;
+      else hands.push(u.at);
+    }
+    for (const i of hands.sort((a, b) => b - a)) p.removeAt(i);
+    return taken.length;
+  }
+
   refillSpirit() { this.spirit = SPIRIT_MAX; }
 
   /**
@@ -1795,9 +1818,8 @@ export class Game {
     this.restoreSet(incoming);
     this.player.float = t.float;
     // a capture's landing is carved and activated only now, with the dungeon installed (never into the sky's fields)
+    const fell = this.underground !== null;
     const landing = t.to === 'dungeon' && this.underground !== null ? this.undergroundSpawn(this.underground) : null;
-    // spirit refills at the teleport, so the HUD reads 0 through the gate's fade (SKY.md §5.2)
-    if (this.underground !== null) this.spirit = SPIRIT_MAX;
     this.underground = null;
     const at = landing ?? t.at;
     this.teleport(at[0], at[1], at[2]);
@@ -1805,7 +1827,8 @@ export class Game {
     this.hud.setMinimap(true);
     // the HUD names this place again on the next frame (updateLoop writes the zone label when it differs)
     if (t.to === 'dungeon') this.zone = 'sky';
-    this.hud.toast(t.to === 'sky' ? 'toast.skyEnter' : 'toast.skyLeave');
+    this.hud.toast(t.to === 'sky' ? 'toast.skyEnter' : !fell ? 'toast.skyLeave' : this.fallLost ? 'toast.spiritFall' : 'toast.spiritFallNothing');
+    this.fallLost = 0;
     sfx3.rumble();
   }
 
@@ -6212,6 +6235,7 @@ export class Game {
     // the way up: the first step from the Roots' band into the surface band, where the giant tree begins (ACHIEVEMENTS §1)
     const raw = bandOf(b.y);
     if (raw === SURFACE && this.rawBand === FIRST_FLOOR) this.bus.emit('surfaceEnter', { from: FIRST_FLOOR });
+    if (raw === FIRST_FLOOR && this.rawBand !== FIRST_FLOOR) this.refillSpirit();
     this.rawBand = raw;
     // the story of the giant tree the body is in, above the surface: its canopy is the crown (ACHIEVEMENTS §1)
     if (raw === SURFACE && this.tree) {

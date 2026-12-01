@@ -34,7 +34,7 @@ The spreading rings of Leap and land and Mane shake are the horse's own hindranc
 
 ## Won
 
-At 48 positive hits the horse stops leaping and the wind drops ("The horse stops leaping, and the wind drops."): the floor's way up at the top of the mast opens, spirit refills, and the horse leaves its gift on its paddock, the **Triple Jump** ([TRIPLE-JUMP](../../player/TRIPLE-JUMP.md)), the way into Totality. An ally horse grazing beside it brings calm instead of hits: it gentles the horse every 10 s.
+At 48 positive hits the horse stops leaping and the wind drops ("The horse stops leaping, and the wind drops."): the floor's way up at the top of the mast opens, and the horse leaves its gift on its paddock, the **Triple Jump** ([TRIPLE-JUMP](../../player/TRIPLE-JUMP.md)), the way into Totality. An ally horse grazing beside it brings calm instead of hits: it gentles the horse every 10 s.
 
 ## Not built
 

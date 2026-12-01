@@ -93,6 +93,12 @@ export class ItemPools {
   /** The player got this item (from anywhere): it won't be drawn again at runtime. */
   remove(id: string) { this.taken.add(id); }
 
+  giveBack(id: string) {
+    this.taken.delete(id);
+    this.reservedIds.delete(id);
+    for (const [key, item] of this.reserved) if (item === id) this.reserved.delete(key);
+  }
+
   isTaken(id: string) { return this.taken.has(id); }
 
   size(pool: PoolName) {

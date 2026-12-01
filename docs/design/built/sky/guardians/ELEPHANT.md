@@ -30,7 +30,7 @@ The third deity: a great grey elephant head on a small plush body, floating one 
 
 ## Won
 
-At 36 positive hits the elephant sets its weight down and the water drains ("The elephant sets its weight down. The water drains from the channels."), the floor's way up over the tusk line opens and spirit refills. Ally elephants in the waterhole answer its trumpet with their own: one hit every 6 s, with no cap below the hit count (allies alone may win slowly, provisional).
+At 36 positive hits the elephant sets its weight down and the water drains ("The elephant sets its weight down. The water drains from the channels."), the floor's way up over the tusk line opens. Ally elephants in the waterhole answer its trumpet with their own: one hit every 6 s, with no cap below the hit count (allies alone may win slowly, provisional).
 
 ## Not built
 

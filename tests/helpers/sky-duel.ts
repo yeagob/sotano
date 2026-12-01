@@ -74,7 +74,6 @@ export function duel(floor: number, kit: Kit, cap = 300, seed = 3): DuelResult {
     fork: forkOf(seed), fx: () => {}, cue: () => {}, enterUnity: () => {}, toast: () => {},
     card: () => {}, bar: () => {}, place: () => {}, meetFloor: () => {}, gift: () => {}, travel: () => {},
     drainSpirit: (n: number) => { spirit -= n; events.drain += n; frameEvents++; }, spirit: () => spirit,
-    refillSpirit: () => { spirit = SPIRIT_MAX; },
     takeRandomPractice: () => null, sendUnderground: () => { underground++; spirit = SPIRIT_MAX; return true; },
   } as unknown as SkyHost;
   const realm = SkyRealm.create(host, new THREE.Group(), layout => ({ kind: 'sky', world: (world = new SkyWorld(layout)), debris } as unknown as SkyRealmSet));

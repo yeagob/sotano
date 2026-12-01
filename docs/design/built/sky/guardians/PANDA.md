@@ -30,7 +30,7 @@ The bamboo stump and the thicket are the panda's own hindrance (`panda-bamboo`):
 
 ## Won
 
-At 24 positive hits the panda settles on its seat, wide awake and friendly ("The panda settles on its seat, wide awake and friendly."), the floor's way up over the ledge strip opens and spirit refills. An ally panda sitting against the deity adds a hit every 4 s, with no cap below the hit count (provisional).
+At 24 positive hits the panda settles on its seat, wide awake and friendly ("The panda settles on its seat, wide awake and friendly."), the floor's way up over the ledge strip opens. An ally panda sitting against the deity adds a hit every 4 s, with no cap below the hit count (provisional).
 
 ## Not built
 

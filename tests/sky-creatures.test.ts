@@ -451,7 +451,7 @@ function newRealm(seed = 1): SkyRealm {
     debris: () => ({ spawn: () => 0, max: 0 }),
     fork: (...path: (string | number)[]) => new Rng(path.length * 7 + seed),
     fx: noop, cue: noop, toast: noop, card: noop, bar: noop, place: noop, gift: noop, travel: noop,
-    drainSpirit: (n: number) => { lastDrains.push(n); }, spirit: () => 100, refillSpirit: noop, takeRandomPractice: () => null, sendUnderground: noop,
+    drainSpirit: (n: number) => { lastDrains.push(n); }, spirit: () => 100, takeRandomPractice: () => null, sendUnderground: noop,
   } as unknown as SkyHost;
   return SkyRealm.create(host, new THREE.Group(), layout => ({ kind: 'sky', world: (world = new SkyWorld(layout)) } as unknown as SkyRealmSet));
 }

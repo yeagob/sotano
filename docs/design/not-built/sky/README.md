@@ -98,7 +98,7 @@ When the player builds a tower that brings them to a deity's height, the deity l
 
 ### 3.10 The player cannot die in the sky
 
-Status: decided (owner, 2026-11-03) for the rule and its consequences. Provisional for every default under it, listed at the end of this section. Built: [SPIRIT](../../built/sky/laws/SPIRIT.md): the spirit gate, the deities' drains and captures, the fall underground at zero, the refill, and the spirit outline in the sky (DECISIONS §10.7; its dark frame on the light deck accepted by the owner, 2026-11-06).
+Status: decided (owner, 2026-11-03) for the rule and its consequences. Provisional for every default under it, listed at the end of this section. Built: [SPIRIT](../../built/sky/laws/SPIRIT.md): the spirit gate, the deities' drains and captures, the fall underground at zero with its loss of half of what the player carries, the refill on the roots, and the spirit outline in the sky (DECISIONS §10.7; its dark frame on the light deck accepted by the owner, 2026-11-06).
 
 The player cannot die in the sky, and no sky creature takes the player's health. The owner's rule (decided, owner, 2026-11-03): if a deity captures the player, it takes one of the player's practices; if the player's spirit reaches zero, the player is teleported to a random floor of the underground. The three parts:
 
@@ -115,8 +115,8 @@ Provisional defaults (to confirm with the owner):
 - Spirit is at most 100 (`SPIRIT_MAX`).
 - Spirit is shown as a number out of 100, and each drain is a number on that scale (decided, owner, 2026-11-05).
 - Every deity, the panda included, has special attacks; each guardian document proposes them and their drains, and the owner accepts the amounts for now, to adjust later (owner, 2026-11-05).
-- After the teleport, spirit is refilled to full.
-- When a deity is defeated, spirit is refilled to full (the owner's default, 2026-11-05; built, and kept provisional by the owner, 2026-11-06).
+- The fall takes half of what the player carries, rounded up (owner, 2026-12-01).
+- Spirit is refilled to full only on the roots, floor 0 (owner, 2026-12-01). A deity defeated does not refill it.
 - The teleport lands on a random underground floor from floor 0 to floor 9. The silence chamber is excluded.
 
 ### 3.11 Sky blocks and item events
