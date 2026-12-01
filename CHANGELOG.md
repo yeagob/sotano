@@ -10,6 +10,8 @@ Changes to the tutorial and to the book are listed without their content, so not
 - The underground floors were extended: from floor 6 down, each floor is wider than the one above and holds it inside, a pyramid of roots under the tree. The deeper floors have two to four times the rooms, the start room is the hub in the middle, and each branch leads to an important place, the boss room at the far end of one of them. A seed now builds a different underground than it did before (#457).
 - Promotion proposal for the root pyramid: [docs/promo/underground-pyramid/PROPOSAL.md](docs/promo/underground-pyramid/PROPOSAL.md) (#457).
 - A fall into the depths at zero spirit takes half of what you carry, rounded up; spirit refills only on the roots, and a won deity no longer refills it.
+- The giant tree's branches are narrower: the solid bough under each course is one block wide, wider only where it meets the stair.
+
 ## 0.3.2-alpha.f1 · 2026-11-30
 
 ### Fixed

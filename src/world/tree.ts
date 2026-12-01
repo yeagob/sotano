@@ -590,12 +590,11 @@ export class GiantTree {
     const { cx, cz } = this, r = TREE_STORIES[i].r;
     for (const b of this.branchPlans) {
       const L = b.limb, at = (u: number) => b.x0 + b.dir * u;
-      // the limb: five wide, three deep by the trunk and two out by the tip, and its tunnel through the wall
       const u0 = (b.xIn - b.x0) * b.dir;
       for (let u = u0; u <= TIP_U; u++) for (let v = -2; v <= 2; v++) {
         const x = at(u), z = b.zl + v;
         if (this.nearStairs(i, x, z)) continue;
-        for (let y = L - (u < 10 ? 2 : 1); y <= L; y++) put(x, y, z, MAT.bough);
+        if (v === 0 || (u >= -1 && u <= 4)) for (let y = L - (u < 10 ? 2 : 1); y <= L; y++) put(x, y, z, MAT.bough);
         if (Math.hypot(x - cx, z - cz) <= r + 1) for (let y = L + 1; y <= L + 4; y++) put(x, y, z, AIR);
       }
       const [tx, , tz] = b.tip;
