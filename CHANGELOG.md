@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Changed
+- The giant tree's branches are narrower: the solid bough under each course is one block wide, wider only where it meets the stair.
+
 ## 0.3.2-alpha · 2026-11-30
 
 ### Added

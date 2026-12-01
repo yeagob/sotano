@@ -8,9 +8,9 @@ The branches are the story that leaves the trunk. In the owner's words, each mai
 
 - **Six branches, every run, always the same.** Three leave east and three west, on three lines eleven blocks apart, because the world is wider east to west than north to south. Every layout and every jump distance is fixed: the seed does not change them, so a course can be learnt. The one thing the seed draws is the decoration of the beams' branch: six loose cubes of bough, eight to ten blocks over its course, out of every jump's reach.
 - **Free order, one start.** Every branch starts in the same hall, the top story of the trunk, where the hollows' stair arrives. Take them in any order.
-- **The limb.** Each limb leaves the hall at its floor through a tunnel in the wall. It is five blocks wide (three deep by the trunk, two out at the tip) and runs straight out to a round platform under its ball. A walk along the limb takes you to the tip, under the ball.
+- **The limb.** Each limb leaves the hall at its floor through a tunnel in the wall. Its solid bough is one block wide, straight out from the trunk to a round platform under its ball. The one exception is the junction with the stair: from one block into the wall to four blocks out, under the stair's foot, the limb is five blocks wide (v −2 to 2), so the walk can go round the stair. A walk along the limb takes you to the tip, under the ball.
 - **The course.** By the trunk, a short stair of three steps climbs from the limb to the start ledge, three blocks over the limb. The course then crosses about eighteen blocks of air, rising four blocks to the perch. The perch is a plank that runs through a hole in the side of the ball, into its hollow centre.
-- **The fall.** A fall from any piece lands on the limb, three to seven blocks below. Walk back to the stair by the trunk and start again. No practice and no block is needed to get back.
+- **The fall.** A fall from a piece onto the limb lands three to seven blocks below it. Walk back to the stair by the trunk and start again. No practice and no block is needed to get back. A fall that steps off the side of the one-block limb lands on the ground under the tree and does not walk back: that is the limb's one gap, and the owner has not decided it yet.
 - **The ball and its practice.** The ball of leaves is as before: radius five, eight blocks over the tip. It now has a hollow at its centre, a hole on the course's side for the perch, and a three-by-three eye on top that lets the sky in. The branch's practice floats in the hollow and is taken by touch, like the Leaves' gift. If you already hold that practice (from a room, say), its ball is empty.
 
 ## The six mechanics
@@ -60,7 +60,8 @@ Tested in `tests/tree-climb.test.ts`:
 - Each ball has a hollow centre reached on foot from the perch through its hole.
 - The six practices are all different, and the built ones exist.
 - The real Player at base stats (one ground jump, no block) crosses every branch, from its ledge to its ball's centre, with the moving pieces running.
-- A fall lands on the limb, from which the stair leads back to the ledge. No piece is in jump reach from the limb.
+- The solid limb is one block wide, five wide only at the junction with the stair (u −1 to 4).
+- A fall onto the limb walks back to the ledge with the real Player, through the junction. No piece is in jump reach from the limb.
 - The pieces at run time: a slide carries its rider, a crumble goes and comes back, never inside a body, and the pairs alternate and reset.
 - The gifts lie at the ball centres, and the hook's spot is open floor.
 
