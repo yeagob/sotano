@@ -177,7 +177,7 @@ Content that repeats is never stored cell by cell:
 | Tree | written into the array | under 2 000 shapes ≈ 0.2 MB | the number of features |
 | Floors | written into the array | plans and stamps: tens of KB | the number of rooms |
 | Player changes | already inside the 7.8 MB | 4 bytes a changed cell (sparse), or 6 bytes a run | what the player changes |
-| Chunk cache | none | capped (target 4 MB); the voxels, cache included, stay under 16 MB (decision 7) | fixed |
+| Chunk cache | none | capped (target 4 MB); the voxels, cache included, stay under 40 MB (decision 7) | fixed |
 
 For the surface of issue #10 four times wider on each side: about 125 MB as an array (§2), against the same few MB as now with the formula. Doubling the world's width again changes only the parameters and the shapes that the new space holds.
 
@@ -235,6 +235,6 @@ The owner decided the nine questions this proposal left open. Each question is k
 4. **Regrowth below the sky.** Should broken blocks stay broken below the sky for the whole run? Decision: confirmed, no regrowth below the sky.
 5. **What a save remembers.** Should saves keep cracks and flowing elements? Decision: no. Saves keep only the player's changes, not cracks or flowing elements.
 6. **Saves across versions.** What happens to old saves when the generator changes? Decision: old saves are discarded when the generator changes, and the save version is bumped.
-7. **Memory ceiling.** Decision: 16 MB for the voxels, cache included.
+7. **Memory ceiling.** Decision: 40 MB for the voxels, cache included (raised from 16 MB with the root pyramid, owner decision 2026-12-01).
 8. **Breakable mountains.** Should the mountains be breakable and buildable? Decision (2026-11-09): not breakable for now. **Superseded 2026-11-28 by the owner:** yes, every block of the surface's soil breaks; the soil ends six blocks under the grass and the air under it lets a hole fall.
 9. **Engine.** One engine for both realms, or a separate formula world for the dungeon? Decision: one engine, the one the sky realm already uses (`src/sky/world/sky-world.ts`).
