@@ -4,8 +4,7 @@
 //   - at most once per attack run (the deity's own flag, Deity.drain);
 //   - at least 6 s between two drains;
 //   - never while the player is held, nor within 1 s after.
-// At zero spirit the player goes to a random floor of the underground (floors 0 to 9, silence excluded); the refill
-// comes with the teleport (game.ts passRealm), not here. The fall is owed once per zero: while the host refuses it
+// At zero spirit the player goes to a random floor of the underground (floors 0 to 9, silence excluded). The fall is owed once per zero: while the host refuses it
 // (its gate is busy) it is asked again each frame, with the same rng, until it is taken or spirit is back above zero.
 
 import type { Rng } from '../../core/rng';

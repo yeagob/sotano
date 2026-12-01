@@ -22,7 +22,7 @@ const SEAT = { x: 0, y: 10, z: 0 };
 
 /**
  * A host with a clock the test moves, a player it can hold, and a spirit it can drain. The gate is busy after a
- * fall is taken until the test lets the player arrive (the teleport refills spirit, as passRealm does).
+ * fall is taken until the test lets the player arrive.
  */
 function fakeHost(spirit = 100) {
   const clock = { t: 0 };
@@ -32,7 +32,6 @@ function fakeHost(spirit = 100) {
     drainAt: [] as number[],
     sendUnderground: [] as { floors: readonly number[] }[],
     refused: 0,
-    refills: 0,
   };
   const body: Body = { x: 6, y: 10, z: 0, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: true };
   const host = {
@@ -45,7 +44,6 @@ function fakeHost(spirit = 100) {
     fx() {}, cue() {}, toast() {}, gift() {},
     drainSpirit: (n: number) => { calls.drainSpirit.push(n); calls.drainAt.push(clock.t); state.spirit = Math.max(0, state.spirit - n); },
     spirit: () => state.spirit,
-    refillSpirit: () => { calls.refills++; state.spirit = 100; },
     sendUnderground: (floors: readonly number[]) => {
       if (state.busy) { calls.refused++; return false; }
       state.busy = true;
@@ -273,8 +271,8 @@ describe('a deity drains through the gate', () => {
   });
 });
 
-describe('a won deity refills spirit', () => {
-  it('SkyRealm refills spirit when a deity is won, and not before', () => {
+describe('a won deity does not refill spirit', () => {
+  it('SkyRealm leaves spirit where it is when a deity is won', () => {
     const h = fakeHost(40);
     const actors = new ActorRegistry();
     actors.setRealm('sky');
@@ -286,10 +284,8 @@ describe('a won deity refills spirit', () => {
     realm.creatures.update(DT, 1);
     const p = { x: actor.body.x, y: actor.body.y + 0.5, z: actor.body.z };
     for (let i = 0; i < 23; i++) realm.creatures.touch(actor.id, 'positive', true, p, 'intent');
-    expect(h.calls.refills).toBe(0);
     realm.creatures.touch(actor.id, 'positive', true, p, 'intent');
     expect(actor.state).toBe('Won');
-    expect(h.calls.refills).toBe(1);
-    expect(h.state.spirit).toBe(100);
+    expect(h.state.spirit).toBe(40);
   });
 });

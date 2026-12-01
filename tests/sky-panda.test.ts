@@ -89,7 +89,7 @@ function rig(def: DeityDef = pandaDeity, at = SPOT) {
     card: () => {}, bar: () => {}, place: () => {}, gift: () => {},
     travel: () => bad.add('travel'), drainSpirit: () => bad.add('drainSpirit'), spirit: () => 100,
     takeRandomPractice: () => { practices++; return 'x'; }, sendUnderground: () => { bad.add('sendUnderground'); return true; },
-    refillSpirit: () => {}, enterUnity: () => {},
+    enterUnity: () => {},
   } as unknown as SkyHost;
   const effects = new SkyEffects(host);
   const runner = new HindranceRunner({ host, effects, hazards, time: () => now });

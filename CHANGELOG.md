@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Changed
+- A fall into the depths at zero spirit takes half of what you carry, rounded up; spirit refills only on the roots, and a won deity no longer refills it.
+
 ## 0.3.2-alpha · 2026-11-30
 
 ### Added

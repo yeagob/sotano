@@ -102,9 +102,9 @@ export class SkyRealm implements SkyRealmApi {
     // All five deities exist from the sky's birth, once: deterministic ids, never respawned or reset, so a won deity
     // stays won for the run. Each starts parked, and update() unparks only the player's floor's deity.
     for (const f of plans.floors) this.creatures.spawnDeity(DEITIES[f.animal], f).parked = true;
-    // A won deity refills spirit (provisional, SKY.md §19), then opens its floor's way up (owner, 2026-11-05);
+    // A won deity opens its floor's way up (owner, 2026-11-05);
     // openGate is idempotent, so a repeat changes nothing.
-    this.creatures.onWon = (_d, floor) => { host.refillSpirit(); openGate(this.world, plans.tree, floor); };
+    this.creatures.onWon = (_d, floor) => { openGate(this.world, plans.tree, floor); };
     // Each guardian floor keeps its herd at its counts while the player is on it (SKY.md §5.4). The spawner counts
     // the floor's minions, parked or not, so a herd left behind is not doubled on the way back.
     this.spawners = plans.floors.map(f => {
