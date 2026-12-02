@@ -12,6 +12,11 @@ Changes to the tutorial and to the book are listed without their content, so not
 - A fall into the depths at zero spirit takes half of what you carry, rounded up; spirit refills only on the roots, and a won deity no longer refills it.
 - The giant tree's branches are narrower: the solid bough under each course is one block wide, wider only where it meets the stair.
 
+## 0.3.2-alpha.f2 · 2026-12-02
+
+### Fixed
+- Breaking a block in the dungeon no longer opens a fatal shaft through the floors to the lava sea (#469).
+
 ## 0.3.2-alpha.f1 · 2026-11-30
 
 ### Fixed

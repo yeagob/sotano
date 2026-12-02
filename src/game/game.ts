@@ -18,7 +18,7 @@ import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
-import { LAVA_FLOOR, LAVA_TOP, SHAFT_HALF, TRAP_DEPTH } from '../world/void';
+import { LAVA_FLOOR, LAVA_TOP } from '../world/void';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
 import { enemyText, materialName, partText } from '../i18n/content';
@@ -711,8 +711,6 @@ export class Game {
   /** A body falling down a dug way (digFall) that has not landed yet. The fall counts every floor it passes, one by one,
    *  and it pays no tolls and enters no boss room: the floors' holes and fights are not part of it (OUTER-VOID.md). */
   private falling = false;
-  /** The column of the stored dungeon's shaft cut by the last dig, or null (the fog and the sea's chunks follow it). */
-  private shaftCol: { x: number; z: number } | null = null;
   /** Elements the player's body was in last frame (for elementEnter / elementLeave). */
   private playerIn = new Set<ElementKey>();
   private playerMedium: PlayerMedium = { feet: null, head: null };
@@ -886,7 +884,6 @@ export class Game {
     });
     this.dw = createDungeonWorld(this.rng, this.dungeon);
     this.world = this.dw;
-    this.shaftCol = null;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
@@ -2250,39 +2247,14 @@ export class Game {
     this.keeper.recordFade(this.maxDepth, kept);
   }
 
-  /** A dig of the block under the feet, at the crust's last block (TRAP_DEPTH blocks under the ground) or deeper, opens the
-   *  way down to the sea (OUTER-VOID.md, LEVELS §14). In the Void the crust's last block gives onto the cavern and the body
-   *  falls on its own; in the stored dungeon the 3 × 3 shaft is cut here. The projections rise when the body lands in the lava, not here: the sea is about 150 blocks below (playerElements). */
+  /** Breaking the last block of the Outer Void's crust exposes its natural cavern. */
   private digFall(x: number, y: number, z: number) {
     const t = this.dw?.terrain, b = this.player.body;
-    if (!t || this.player.dead) return;
+    if (!t || this.player.dead || this.world.inside(x, y, z)) return;
     if (Math.floor(b.x) !== x || Math.floor(b.z) !== z || Math.floor(b.y) - 1 !== y) return;
-    // the crust is TRAP_DEPTH blocks thick: its last block (the tenth from the top, depth TRAP_DEPTH - 1) gives onto the way down
-    if (t.groundAt(x, z) - y < TRAP_DEPTH - 1) return;
-    if (this.world.inside(x, y, z)) {
-      // floors are carved one ahead of the player (carve), so a floor carved during the fall would build its rooms into
-      // the shaft: every floor is carved before the way is cut
-      for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) this.carve(k);
-      this.cutShaft(x, y, z);
-      this.shaftCol = { x, z };
-    }
+    if (!t.trapped(x, y - 1, z)) return;
     this.falling = true;
     this.burningDue = BURNING_LANDING_S;
-  }
-
-  /** The stored dungeon's way down: every block of the 3 × 3 column from the dug cell to the sea's surface, except the
-   *  unbreakable ones (chests, the alembic, the kitchen), and the doors in its square (a shot doorway stays open). */
-  private cutShaft(x: number, y: number, z: number) {
-    for (let dz = -SHAFT_HALF; dz <= SHAFT_HALF; dz++) for (let dx = -SHAFT_HALF; dx <= SHAFT_HALF; dx++) {
-      for (let yy = y; yy > SURFACE_Y + LAVA_TOP; yy--) {
-        const m = this.world.get(x + dx, yy, z + dz);
-        if (m === AIR || mat(m).tier === Infinity) continue;
-        this.world.set(x + dx, yy, z + dz, AIR);
-      }
-    }
-    for (const d of this.doors.list) {
-      if (d.x1 >= x - SHAFT_HALF && d.x0 <= x + SHAFT_HALF && d.z1 >= z - SHAFT_HALF && d.z0 <= z + SHAFT_HALF) this.doors.break(d);
-    }
   }
 
   // ───────────────────────── the deep desert's worm (issue #354, worm-desert/WORM.md) ─────────────────────────
@@ -6570,10 +6542,8 @@ export class Game {
     const below = this.below;
     const sky = !below || e.y > SURFACE_Y - 4;
     const inVoid = !!this.dw?.terrain?.voidAt(e.x, e.z);
-    // a fall in open air: the Void's cavern, or the stored shaft's column above the sea; the view reaches down to the sea
-    const sc = this.shaftCol;
-    const inShaft = below && !!sc && Math.abs(e.x - sc.x - 0.5) <= SHAFT_HALF + 0.5 && Math.abs(e.z - sc.z - 0.5) <= SHAFT_HALF + 0.5 && e.y < SURFACE_Y - TRAP_DEPTH;
-    const open = below && (inShaft || !!this.dw?.terrain?.cavernAt(e.x, e.y, e.z));
+    // A fall in the Void's cavern can see down to the sea.
+    const open = below && !!this.dw?.terrain?.cavernAt(e.x, e.y, e.z);
     this.chunks.setVisibleRange(e.y - (sky ? 60 : 22), e.y + (sky ? 120 : 22), sky || inVoid || open, inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : e.y - (sky ? 60 : 22));
     this.stars.position.set(e.x, 0, e.z);
 
