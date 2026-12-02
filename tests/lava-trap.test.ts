@@ -1,9 +1,5 @@
-// The way down to the lava sea (OUTER-VOID.md, "The lava trap"; LEVELS §14). The sea lies under the whole underground, at the
-// walking level of floor 9: under the Void it lies at the bottom of a cavern under a crust TRAP_DEPTH thick, and in the
-// stored dungeon it is the rock under the floors. A dig through the crust's last block (or the dungeon's rock at the same
-// depth) opens the way down: the body falls to the sea. Falling into the lava hurts at the lava's normal rate and never
-// kills at once, and the projections rise where the body lands in the lava. As in chest-realm.test.ts, Game's methods run
-// on a stand-in object that holds only what they read.
+// The Outer Void crust opens naturally into the cavern above the lava sea. Breaking a dungeon block must never cut a shaft.
+// Game methods run on stand-ins that hold only what they read.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
@@ -14,6 +10,7 @@ import { bandOf, createDungeonWorld, FIRST_FLOOR, floorY, LAST_FLOOR, planDungeo
 import { createBus } from '../src/game/events';
 import { EDGE_R, Mountains } from '../src/world/mountains';
 import { VoxelWorld } from '../src/world/world';
+import { wormDesertCentre } from '../src/world/worm-desert';
 import { BEDROCK, LAVA_FLOOR, LAVA_TOP, TRAP_DEPTH } from '../src/world/void';
 import type { Input } from '../src/input/input';
 import { BASE_STATS } from '../src/core/stats';
@@ -35,7 +32,6 @@ beforeAll(async () => {
 
 type Internals = {
   digFall(x: number, y: number, z: number): void;
-  cutShaft(x: number, y: number, z: number): void;
   playerElements(dt: number): void;
   trackPlace(dt: number): void;
 };
@@ -90,7 +86,7 @@ describe('the sea under the Void reaches the horizon', () => {
   });
 });
 
-// The stored dungeon: the rock under the floors is the same sea, and a dug shaft reaches it.
+// The stored dungeon: the rock under the floors is the same sea.
 describe('the sea under the stored dungeon', () => {
   const rr = new RunRandom(0xBEEF);
   const w = createDungeonWorld(rr, planDungeon(rr));
@@ -107,53 +103,60 @@ describe('the sea under the stored dungeon', () => {
 });
 
 describe('a dig opens the way down', () => {
-  it('in the stored dungeon, the dug column is cut to the sea and the door frames and chests stay', () => {
+  it('breaking a block or crate underfoot on every floor changes only that cell', () => {
     const rr = new RunRandom(0xBEEF);
     const w = createDungeonWorld(rr, planDungeon(rr));
     const [x, z] = [60, 38];
-    const y0 = SURFACE_Y - (TRAP_DEPTH - 1);
-    for (let y = y0 - 2; y > SEA_TOP; y--) w.set(x, y, z, MAT.stone);
-    w.set(x + 1, y0 - 4, z, MAT.chest);
     const g = Object.assign(Object.create(Game.prototype), {
-      player: Object.assign(new Player(), {}), world: w, dw: w, doors: { list: [], break: () => {} }, shaftCol: null, burningDue: 0,
-      carve: () => {},
+      player: new Player(), world: w, dw: w, realm: 'dungeon', burningDue: 0, falling: false,
+      bus: createBus(), chunks: { remeshNow: vi.fn() }, debris: { wake: vi.fn(), spawn: vi.fn() },
+      particles: { burst: vi.fn() }, breakFx: 0, breakSfx: 0, tunnels: { dig: vi.fn() },
+      rollLoot: vi.fn(), activate: vi.fn(), carve: vi.fn(), maxDepth: LAST_FLOOR,
     });
-    g.player.spawnAt(x + 0.5, y0 + 1, z + 0.5);
-    (g as unknown as Internals).digFall(x, y0, z);
-    expect(g.shaftCol).toEqual({ x, z });
-    expect(g.burningDue).toBeGreaterThan(0);
-    expect(g.falling).toBe(true);
-    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (let y = y0; y > SEA_TOP; y--) {
-      if (dx === 1 && dz === 0 && y === y0 - 4) expect(w.get(x + 1, y, z)).toBe(MAT.chest);
-      else expect(w.get(x + dx, y, z + dz), `cell ${dx},${dz},${y}`).toBe(AIR);
+    for (let floor = FIRST_FLOOR; floor <= LAST_FLOOR; floor++) for (const id of [MAT.stone, MAT.crate]) {
+      const y = floorY(floor);
+      // A solid column and neighboring cells detect even a partial cut toward the lava sea.
+      for (let yy = SEA_TOP + 1; yy <= y; yy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) w.set(x + dx, yy, z + dz, MAT.stone);
+      w.set(x, y, z, id);
+      g.player.spawnAt(x + 0.5, y + 1, z + 0.5);
+      expect(g.breakBlock(x, y, z, 'intent', 'test', false)).toBe(true);
+      expect(w.get(x, y, z)).toBe(AIR);
+      for (let yy = SEA_TOP + 1; yy <= y; yy++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        if (dx || dz || yy !== y) expect(w.get(x + dx, yy, z + dz), 'floor ' + floor + ', material ' + id + ', cell ' + [dx, yy, dz]).toBe(MAT.stone);
+      }
+      expect(g.carve).not.toHaveBeenCalled();
+      expect(g.falling).toBe(false);
+      expect(g.burningDue).toBe(0);
     }
-    expect(elemKind(w.elemAt(x, SEA_TOP, z))).toBe(EL_LAVA);
-    // the body falls the shaft to the sea's surface (the rock is cut, so nothing stops it before the lava)
-    for (let y = y0 + 1; y <= SURFACE_Y; y++) w.set(x, y, z, AIR);
-    const p = g.player as Player;
-    p.spawnAt(x + 0.5, y0 + 1, z + 0.5);
-    const solid = (sx: number, sy: number, sz: number) => w.get(sx, sy, sz) !== AIR;
-    const input = { hit: () => false, held: () => false, move: { x: 0, y: 0 }, lookDX: 0, lookDY: 0, sensitivity: 0 } as unknown as Input;
-    const hooks = { jump: (v: number) => v, land: () => {}, bump: (v: number) => v };
-    const sea = SEA_TOP + 1.5;
-    let t = 0;
-    while (p.body.y > sea && t < 12) { p.update(1 / 60, input, { ...BASE_STATS }, solid, hooks); t += 1 / 60; }
-    expect(p.body.y).toBeLessThanOrEqual(sea);
-    expect(t).toBeLessThan(6);
   }, 20000);
 
-  it('a dig above the crust\'s last block, or beside the feet, opens nothing', () => {
-    const rr = new RunRandom(0xBEEF);
-    const w = createDungeonWorld(rr, planDungeon(rr));
-    const [x, z] = [60, 38];
-    const y0 = SURFACE_Y - (TRAP_DEPTH - 1);
-    const g = Object.assign(Object.create(Game.prototype), {
-      player: new Player(), world: w, dw: w, doors: { list: [] }, shaftCol: null, burningDue: 0,
-    });
-    g.player.spawnAt(x + 0.5, y0 + 1, z + 0.5);
-    (g as unknown as Internals).digFall(x, y0 - 3, z);
-    (g as unknown as Internals).digFall(x + 1, y0, z);
-    expect(g.shaftCol).toBeNull();
+  it('a Void dig above the last crust block or beside the feet does not trigger a fall', () => {
+    const m = new Mountains(new RunRandom(0xBEEF).fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, SURFACE_Y, WORLD_SIZE);
+    const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
+    w.terrain = m;
+    const x = Math.round((WORLD_SIZE.sx >> 1) + Math.cos(2.2) * (EDGE_R + 50)), z = Math.round((WORLD_SIZE.sz >> 1) + Math.sin(2.2) * (EDGE_R + 50));
+    const dug = SURFACE_Y + m.height(x, z) - TRAP_DEPTH + 1;
+    const g = Object.assign(Object.create(Game.prototype), { player: new Player(), world: w, dw: w, burningDue: 0, falling: false });
+    g.player.spawnAt(x + 0.5, dug + 2, z + 0.5);
+    (g as unknown as Internals).digFall(x, dug + 1, z);
+    g.player.spawnAt(x + 0.5, dug + 1, z + 0.5);
+    (g as unknown as Internals).digFall(x + 1, dug, z);
+    expect(g.falling).toBe(false);
+    expect(g.burningDue).toBe(0);
+  });
+
+  it('digging deep sand underfoot does not trigger a lava fall', () => {
+    const cx = WORLD_SIZE.sx >> 1, cz = WORLD_SIZE.sz >> 1;
+    const m = new Mountains(new RunRandom(0xBEEF).fork('mountains'), cx, cz, SURFACE_Y, WORLD_SIZE);
+    const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
+    w.terrain = m;
+    const [x, z] = wormDesertCentre(cx, cz);
+    const y = SURFACE_Y - 60;
+    expect(m.deepAt(x, z)).toBe(true);
+    const g = Object.assign(Object.create(Game.prototype), { player: new Player(), world: w, dw: w, burningDue: 0, falling: false });
+    g.player.spawnAt(x + 0.5, y + 1, z + 0.5);
+    (g as unknown as Internals).digFall(x, y, z);
+    expect(g.falling).toBe(false);
     expect(g.burningDue).toBe(0);
   });
 
@@ -167,7 +170,7 @@ describe('a dig opens the way down', () => {
     // the player dug this column down to his feet himself, so the air over the dug block is his own
     for (let y = dug; y <= top; y++) w.set(x, y, z, AIR);
     const g = Object.assign(Object.create(Game.prototype), {
-      player: new Player(), world: w, dw: w, doors: { list: [] }, shaftCol: null, burningDue: 0,
+      player: new Player(), world: w, dw: w, burningDue: 0,
     });
     g.player.spawnAt(x + 0.5, dug + 1, z + 0.5);
     (g as unknown as Internals).digFall(x, dug, z);
