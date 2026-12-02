@@ -88,7 +88,7 @@ The sky floors follow their specified layouts (provisional) and are not verified
 **Spirit and the sky's rules.**
 
 - Nothing in the sky takes health. Special attacks drain spirit (out of 100): at most once per attack, 6 s apart, never while you are held nor within 1 s after.
-- At 0 spirit you are sent to a random underground floor, 0 to 9, and spirit refills. A won deity refills it too. A capture holds you 3 s and takes one practice.
+- At 0 spirit you are sent to a random underground floor, 0 to 9, and lose half of what you carry. Spirit refills on the roots (floor 0); a won deity does not refill it. A capture holds you 3 s and takes one practice.
 - Only positive intentions work on sky creatures: a negative one goes out in a puff. A tower of your blocks that reaches a deity's height is knocked down after a warning. Broken sky blocks grow back.
 
 The hit counts, guards and allies' timers are the code's (`HITS` and the `hits`, `guard` and `ally` fields of each deity definition), all targets of the guardian documents, provisional until the owner tunes them.

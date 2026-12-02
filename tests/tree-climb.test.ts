@@ -107,6 +107,51 @@ function jumper(w: VoxelWorld, from: Cell, box: Box) {
   return seen;
 }
 
+function route(w: VoxelWorld, from: Cell, goal: Cell): Cell[] | null {
+  const key = (c: Cell) => w.idx(...c);
+  const back = new Map<number, Cell | null>([[key(from), null]]), queue: Cell[] = [from];
+  for (let qi = 0; qi < queue.length; qi++) {
+    const c = queue[qi];
+    if (key(c) === key(goal)) {
+      const out: Cell[] = [];
+      for (let p: Cell | null | undefined = c; p; p = back.get(key(p))) out.unshift(p);
+      return out;
+    }
+    const [x, y, z] = c;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, nz = z + dz;
+      if (!w.inside(nx, y, nz)) continue;
+      for (const dy of [1, 0, -1, -2, -3]) {
+        const ny = y + dy;
+        if (dy === 1 && w.solid(x, y + 2, z)) continue;
+        if (dy < 0 && [...Array(-dy)].some((_, k) => w.solid(nx, y - k, nz) || w.solid(nx, y - k + 1, nz))) continue;
+        if (!stands(w, nx, ny, nz) || back.has(w.idx(nx, ny, nz))) continue;
+        back.set(w.idx(nx, ny, nz), c);
+        queue.push([nx, ny, nz]);
+        break;
+      }
+    }
+  }
+  return null;
+}
+
+function courseFalls(w: VoxelWorld, b: BranchPlan): Cell[] {
+  const out: Cell[] = [];
+  for (const p of b.pieces) for (const [x0, y, z0] of p.cells) {
+    const home: Cell[] = p.kind === 'slide'
+      ? [...Array(2 * (p.range ?? 0) + 1)].map((_, k): Cell => [x0, y, z0 + k - (p.range ?? 0)])
+      : p.kind === 'lift' ? [...Array((p.range ?? 0) + 1)].map((_, k): Cell => [x0, y + k, z0]) : [[x0, y, z0]];
+    for (const [x, yy, z] of home) {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, nz = z + dz;
+        if (!w.inside(nx, yy, nz) || w.solid(nx, yy, nz) || w.solid(nx, yy + 1, nz)) continue;
+        out.push([nx, yy, nz]);
+      }
+    }
+  }
+  return out;
+}
+
 function trunkBox(t: GiantTree, i: number): Box {
   const r = TREE_STORIES[i].r + 1;
   return { x0: t.cx - r, x1: t.cx + r, z0: t.cz - r, z1: t.cz + r, y0: t.range(i)[0], y1: t.range(i + 1)[1] };
@@ -417,6 +462,39 @@ describe('the six branches (issue #329)', () => {
       for (const p of b.pieces.slice(1)) for (const [, y] of p.cells) expect(y - b.limb, b.mechanic).toBeGreaterThanOrEqual(3);
     }
   });
+
+  it('the solid limb is one block wide, five wide only at its junction with the stair (u -1 to 4)', () => {
+    const { w, t } = tree(6, [BRANCHES]);
+    for (const b of t.branchPlans) {
+      const at = (u: number) => b.x0 + b.dir * u;
+      for (let u = -1; u <= 4; u++) for (let v = -2; v <= 2; v++) expect(w.get(at(u), b.limb, b.zl + v), `${b.mechanic} junction u${u} v${v}`).toBe(MAT.bough);
+      for (let u = 5; u <= 22; u++) {
+        expect(w.get(at(u), b.limb, b.zl), `${b.mechanic} limb u${u}`).toBe(MAT.bough);
+        for (const v of [-2, -1, 1, 2]) expect(w.get(at(u), b.limb, b.zl + v), `${b.mechanic} limb u${u} v${v}`).not.toBe(MAT.bough);
+      }
+    }
+  });
+
+  it('every fall that lands on a limb walks back to the start ledge, by the real body', () => {
+    for (const seed of [6, 27]) {
+      const { w, t } = tree(seed, [BRANCHES]);
+      for (const b of t.branchPlans) {
+        const goal = cellOf(standOn(b.pieces[0])), solid = (x: number, y: number, z: number) => w.solid(x, y, z);
+        let landed = 0;
+        for (const [x, y, z] of courseFalls(w, b)) {
+          let yy = y - 1;
+          while (yy > 0 && !w.solid(x, yy, z)) yy--;
+          if (yy !== b.limb || w.get(x, yy, z) !== MAT.bough) continue;
+          landed++;
+          const path = route(w, [x, yy + 1, z], goal);
+          expect(path, `seed ${seed} ${b.mechanic} fall into (${x}, ${y}, ${z})`).not.toBeNull();
+          const legs: Target[] = path!.map(c => ({ at: { x: c[0] + 0.5, y: c[1], z: c[2] + 0.5 } }));
+          expect(parkour(solid, { x: x + 0.5, y: yy + 1, z: z + 0.5 }, legs), `seed ${seed} ${b.mechanic} fall into (${x}, ${y}, ${z})`).toMatchObject({ ok: true });
+        }
+        expect(landed, `seed ${seed} ${b.mechanic}`).toBeGreaterThan(0);
+      }
+    }
+  }, 300000);
 });
 
 describe('the course pieces at run time (src/world/course.ts)', () => {

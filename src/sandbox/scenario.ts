@@ -18,7 +18,8 @@ import { POTIONS, type PotionId } from '../content/potions';
 import { PRESENCE_BY_ID } from '../content/presences';
 import boundaryDef from '../content/presences/boundary';
 import type { RunRandom } from '../core/rng';
-import { carveInterior, cellOf, floorY, GRID, roomGid, roomOrigin, type FloorResult, type RoomInfo } from '../world/floor';
+import { carveInterior, cellOf, floorY, roomGid, roomOrigin, type FloorResult, type RoomInfo } from '../world/floor';
+import { originOf, ROOTS_GRID as GRID } from '../world/grid';
 import type { FloorPlan } from '../world/floorplan';
 import type { VoxelWorld } from '../world/world';
 
@@ -198,7 +199,8 @@ export function carveSandbox(w: VoxelWorld, rr: RunRandom, s: Scenario): Sandbox
   const k = s.floor ?? 1;
   const t = scenarioTemplate(s);
   const width = t.rows[0].length, depth = t.rows.length;
-  const [x0, z0] = roomOrigin(CELL[0], CELL[1]);
+  const at = { ox: originOf(GRID), oz: originOf(GRID) };
+  const [x0, z0] = roomOrigin(at, CELL[0], CELL[1]);
   const y0 = floorY(k);
   const flipX = !!s.flipX, flipZ = !!s.flipZ;
   const markers = carveInterior(w, t, x0, y0, z0, flipX, flipZ, s.mood ?? 'normal', rr.fork('sandbox', 'layout'), k);
@@ -228,9 +230,9 @@ export function carveSandbox(w: VoxelWorld, rr: RunRandom, s: Scenario): Sandbox
   for (let x = x0 - 2; x <= x0 + width + 2; x += 8) for (let z = z0 - 2; z <= z0 + depth + 2; z += 8)
     for (let y = y0 - 4; y <= y0 + height + 2; y += 4) if (w.inside(x, y, z)) { w.markDirty(x, y, z); w.markElemDirty(x, y, z); }
   const grid = new Int16Array(GRID * GRID).fill(-1);
-  const [gx1, gz1] = cellOf(x0 + width - 1, z0 + depth - 1);
+  const [gx1, gz1] = cellOf(at, x0 + width - 1, z0 + depth - 1);
   for (let gz = CELL[1]; gz <= gz1; gz++) for (let gx = CELL[0]; gx <= gx1; gx++) grid[gx + gz * GRID] = 0;
-  const plan: FloorPlan = { w: GRID, h: GRID, rooms: [{ id: 0, gx: CELL[0], gz: CELL[1], type: 'normal', dist: 0, links: {} }], grid, start: 0 };
+  const plan: FloorPlan = { w: GRID, h: GRID, ...at, rooms: [{ id: 0, gx: CELL[0], gz: CELL[1], type: 'normal', dist: 0, links: {} }], grid, start: 0 };
   const floor: FloorResult = {
     floor: k, boss: null, plan, rooms: [room], doors: [], spawn, chests: [], hole: null, silence: null, laboratory: null, kitchen: null,
     pedestals: pedestals.map(([x, y, z]) => ({ room: id, x, y, z, item: s.pedestal ?? null, boss: false, chest: false })),

@@ -158,14 +158,14 @@ describe('the surface is a formula with exceptions: memory never grows with its 
     expect(sizes[2].cacheBytes).toBeLessThanOrEqual(COLUMN_CAP * (18 * 18 * 2 + 2 * 256) + TERRAIN_CHUNKS * 2 * 4096);
   });
 
-  it('the voxels stay under the 16 MB ceiling on the whole surface, array and caches included', () => {
+  it('the voxels stay under the 40 MB ceiling on the whole surface, array and caches included', () => {
     const rr = new RunRandom(0xBEEF);
     const w = createDungeonWorld(rr, planDungeon(rr));
     const m = w.terrain!;
     walk(m, EDGE_R);
     const bytes = w.data.byteLength + w.elem.byteLength + m.stats().bytes;
     // measured: the array is 7.5 MB, the formula under 1 KB, the capped caches about 3 MB
-    expect(bytes).toBeLessThan(16 * MB);
+    expect(bytes).toBeLessThan(40 * MB);
     expect(m.stats().formula).toBeLessThan(2048);
   });
 
@@ -206,7 +206,7 @@ describe('the dungeon world reads the surface outside its array', () => {
     expect(m).toBeTruthy();
     expect(w.get(-1, SURFACE_Y, 10)).toBe(MAT.grass);
     expect(w.get(-1, SURFACE_Y + 1, 10)).toBe(MAT.air);
-    expect(w.get(-200, SURFACE_Y, 10)).toBe(MAT.grass);
+    expect(w.get(CX - 259, SURFACE_Y, 10)).toBe(MAT.grass);
     expect(w.get(10, SURFACE_Y, 10)).toBe(MAT.grass);
     const [px, pz] = m.summits[0];
     expect(w.solid(px, SURFACE_Y + PEAK, pz)).toBe(true);

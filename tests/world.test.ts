@@ -72,7 +72,7 @@ describe('dungeon generation', () => {
   it('is deterministic per seed', { timeout: 60000 }, () => {
     const a = dungeon(5), b = dungeon(5);
     expect(a.floors.map(f => f.rooms.map(r => r.template))).toEqual(b.floors.map(f => f.rooms.map(r => r.template)));
-    expect(a.w.data).toEqual(b.w.data);
+    expect(Buffer.compare(a.w.data, b.w.data)).toBe(0);
   });
 
   it('always has a start, a treasure room and a boss room far from the start', () => {
@@ -245,7 +245,8 @@ describe('Tree-of-Life floors', () => {
       for (let k = 1; k < 7; k++) {
         const above = run.floors[k - 1].plan.rooms.find(r => r.type === 'boss')!;
         const start = run.floors[k].plan.rooms.find(r => r.type === 'start')!;
-        expect([start.gx, start.gz], `floor ${k}, seed ${seed}`).toEqual([above.gx, above.gz]);
+        const up = run.floors[k - 1].plan, here = run.floors[k].plan;
+        expect([here.ox + start.gx, here.oz + start.gz], `floor ${k}, seed ${seed}`).toEqual([up.ox + above.gx, up.oz + above.gz]);
       }
     }
   });
@@ -443,7 +444,8 @@ describe('silence, the ice and the tree (L4, L5)', () => {
     for (let i = 1; i < TREE_STORIES.length; i++) expect(a.t.range(i)[0]).toBe(a.t.range(i - 1)[1] + 1);
     expect(a.t.range(0)[0]).toBe(SURFACE_Y - 1);
     expect(a.t.range(TREE_STORIES.length - 1)[1]).toBe(SURFACE_Y + SKY_LIMIT);
-    expect(TREE_STORIES[0].r * 2).toBeGreaterThan(WORLD_SIZE.sz * 0.85);
+    const { GROUND } = await import('../src/world/grid');
+    expect(TREE_STORIES[0].r * 2).toBeGreaterThan(GROUND.sz * 0.85);
     const lazy = grow(5, [0]);
     expect(lazy.t.isGrown(1)).toBe(false);
     expect(lazy.t.voxels).toBeLessThan(a.t.voxels / 3);

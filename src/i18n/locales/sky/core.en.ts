@@ -5,6 +5,8 @@ export const SKY_CORE_EN = {
   'level.skyDeck': 'The deck',
   'toast.skyEnter': 'You are in the sky. Nothing here takes your health.',
   'toast.skyLeave': 'You fall back to the crown of the tree.',
+  'toast.spiritFall': 'You fall into the depths. Half of what you carried is gone.',
+  'toast.spiritFallNothing': 'You fall into the depths. You had nothing to lose.',
   'toast.skyPuff': 'Only a good intention lands here. The rest puffs away.',
   'toast.skyIntentOnly': 'Only good intentions reach it.',
   'toast.gateOpens': 'The way up opens.',

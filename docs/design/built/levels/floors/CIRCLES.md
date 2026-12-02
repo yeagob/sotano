@@ -2,15 +2,16 @@
 
 Up: [floors](README.md) · Status: built.
 
-The last four underground floors are Dante's circles six to nine, laid out as random plans in the style of Isaac: a handful of rooms joined at random, with the special rooms at the dead ends. Each circle is harder, with more rock and more elements than the one above, and the ninth is frozen.
+The last four underground floors are Dante's circles six to nine, laid out as random plans in the style of Isaac: rooms joined at random round a start hub, with the special rooms at the ends of the branches. Each is one ring of cells wider than the floor above it ([PYRAMID](PYRAMID.md)). Each circle is harder, with more rock and more elements than the one above, and the ninth is frozen.
 
 ## How the plans work
 
-- **Size.** Eight to eleven rooms per floor.
-- **The boss.** The boss room sits at the dead end farthest from the start. It holds the way down.
-- **The treasure.** Another dead end holds the treasure room.
+- **Size.** Floor 6 is 9 × 9 cells with 18 to 21 rooms, floor 7 11 × 11 with 24 to 28, floor 8 13 × 13 with 30 to 34, floor 9 15 × 15 with 36 to 40 ([PYRAMID](PYRAMID.md)).
+- **The hub.** The start room opens on every side it can; three branches or more grow from it, and it is the middle of the floor's network.
+- **The boss.** The boss room ends a branch, at least half the floor's longest walk from the start, never beside it, at least a third of the floor's width away across it, at least two cells in from the floor's edge. It holds the way down.
+- **The treasure.** The far end of another branch holds the treasure room.
 - **No vault.** These floors keep no locked vault: the vault rooms become normal rooms, so the catalogue of practices lasts the whole run.
-- **A challenge room.** A challenge room may take a dead end on any hostile floor, two plans in five (see [rooms/CHALLENGE](../rooms/CHALLENGE.md)).
+- **A challenge room.** A challenge room may take a dead end on any hostile floor, two plans in five (see [rooms/CHALLENGE](../rooms/CHALLENGE.md)); on these floors it ends a branch of its own, the vault's slot when it can.
 - **Bigger rooms.** Templates that spread over more than one cell are chosen more often here: their weight is multiplied by 3 to 4 on these floors (see [rooms/MULTI-CELL](../rooms/MULTI-CELL.md)).
 
 ## The circles

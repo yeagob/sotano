@@ -2,7 +2,7 @@
 
 Up: [levels](../README.md) · the ten underground floors, the place each one stands for, and how each is laid out.
 
-Each floor is one band of the world, numbered as the design numbers it: floor 0 is the roots, floors 1 to 9 are Dante's circles in order, with the ninth frozen. A floor is one of two kinds of plan: the Tree of Life (floors 1 to 5, a fixed map of ten emanations joined by paths) and the random plan (floors 6 to 9, an Isaac-style plan of rooms joined at random). The roots are a third, fixed tutorial plan. Every floor has a depth, a rock ramp, a fog, its own palette of wall, floor and trim, and a share of deepstone and obsidian in its rock that grows as you go down.
+Each floor is one band of the world, numbered as the design numbers it: floor 0 is the roots, floors 1 to 9 are Dante's circles in order, with the ninth frozen. A floor is one of two kinds of plan: the Tree of Life (floors 1 to 5, a fixed map of ten emanations joined by paths) and the random plan (floors 6 to 9, a start hub with branches that end at the important places). The roots and the Tree are 7 × 7 cells; from floor 6 down each floor is one ring of cells wider than the one above it, so the underground is a pyramid under the tree ([PYRAMID](PYRAMID.md)). The roots are a third, fixed tutorial plan. Every floor has a depth, a rock ramp, a fog, its own palette of wall, floor and trim, and a share of deepstone and obsidian in its rock that grows as you go down.
 
 | Floor | Name on the HUD | Kind | Rock ramp | Vaults | Way down |
 |---|---|---|---|---|---|
@@ -98,6 +98,7 @@ Their own behaviour is in the bestiary; the roots' creatures are in [ROOTS](ROOT
 | [ROOTS.md](ROOTS.md) | Floor 0: the earth and the fixed tutorial, its lessons on the walls, its peaceful creatures |
 | [TREE-OF-LIFE.md](TREE-OF-LIFE.md) | Floors 1 to 5: the ten emanations, the paths, the mirrored floors, the great pit |
 | [CIRCLES.md](CIRCLES.md) | Floors 6 to 9: the random plans, the walls of Dis and the ice, the rules for using Dante |
+| [PYRAMID.md](PYRAMID.md) | The root pyramid: floors 6 to 9 grow one ring of cells wider each, a start hub with branches to the important places (#457) |
 | [SILENCE.md](SILENCE.md) | The chamber under the ninth floor, standing still to be carried up, and the loop back |
 | [TOLL.md](TOLL.md) | The way down from each floor, and what the toll asks for |
 | [LAVA-BELOW.md](LAVA-BELOW.md) | Lava in the rock between floors 5 and 9: pockets and sheets that grow with depth, never on the way down |

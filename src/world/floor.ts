@@ -30,7 +30,8 @@ import { rootsRewards } from '../content/tables/roots-mastery';
 import type { HeartKind } from '../content/heart-art';
 import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from '../content/tables/rooms';
 import { hash3, type Rng, type RunRandom } from '../core/rng';
-import { DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
+import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
+import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
 import { Mountains } from './mountains';
 import { LAVA_FLOOR, LAVA_TOP } from './void';
 import { carveSecretRoom, pickSecretCell, type SecretRoom } from './secret-room';
@@ -40,16 +41,13 @@ import { VoxelWorld } from './world';
 export const FLOORS = LEVELS.length;
 export { FIRST_FLOOR, LAST_FLOOR };
 export const BAND = 16;
-export const PITCH_X = ROOM_W + 2;   // 15
-export const PITCH_Z = ROOM_D + 2;   // 9
-export const MARGIN = 6;             // solid rock around the whole floor
-export const GRID = 7;
+export { GRID, MARGIN, PITCH_X, PITCH_Z };
 export const DOOR_H = 3;
 export const SURFACE_Y = floorY(FIRST_FLOOR) + 15; // 167
 /** How many blocks of open sky sit above the grass (the build limit). It is depth 0 to anything that
  *  asks how deep you are (`depthOf`), and the band `SURFACE` to the structure (`bandOf`). */
 export const SKY_LIMIT = 260;
-export const WORLD_SIZE = { sx: MARGIN * 2 + 2 + GRID * PITCH_X, sy: SURFACE_Y + 1 + SKY_LIMIT, sz: MARGIN * 2 + 2 + GRID * PITCH_Z };
+export const WORLD_SIZE = { ...boxOf(GRID), sy: SURFACE_Y + 1 + SKY_LIMIT };
 /** Global room id = levelIndex(floor) × ROOM_ID_STRIDE + room index in that floor's plan; doors
  *  likewise. Always positive (tree floors below 0 will fit too). */
 export const ROOM_ID_STRIDE = 100;
@@ -164,13 +162,13 @@ export interface FloorResult {
   secret: SecretRoom | null;
 }
 
-export function roomOrigin(gx: number, gz: number): [number, number] {
-  return [MARGIN + 2 + gx * PITCH_X, MARGIN + 2 + gz * PITCH_Z];
+export function roomOrigin(plan: { ox: number; oz: number }, gx: number, gz: number): [number, number] {
+  return [MARGIN + 2 + (plan.ox + gx) * PITCH_X, MARGIN + 2 + (plan.oz + gz) * PITCH_Z];
 }
 
 /** Grid cell under a world position (may be outside the plan). */
-export function cellOf(x: number, z: number): [number, number] {
-  return [Math.floor((x - MARGIN - 1) / PITCH_X), Math.floor((z - MARGIN - 1) / PITCH_Z)];
+export function cellOf(plan: { ox: number; oz: number }, x: number, z: number): [number, number] {
+  return [Math.floor((x - MARGIN - 1) / PITCH_X) - plan.ox, Math.floor((z - MARGIN - 1) / PITCH_Z) - plan.oz];
 }
 
 /**
@@ -202,10 +200,14 @@ export function planDungeon(rr: RunRandom): DungeonPlan {
       plan = generatePlan(rr.fork('plan', k, lv.kind), { ...DEFAULT_PLAN, ...lv.plan }, treeCell(TREE_ENTRY, treeIndex(k + 1) % 2 === 1), true);
     } else {
       // the boss room must be able to spread east or west into a large room
-      plan = generatePlan(rr.fork('plan', k, lv.kind), { ...DEFAULT_PLAN, ...lv.plan, wideBoss: true }, boss ? [boss.gx, boss.gz] : undefined);
+      const o = originOf(lv.plan.size);
+      const start: [number, number] | undefined = boss ? [above.ox + boss.gx - o, above.oz + boss.gz - o] : undefined;
+      plan = generatePlan(rr.fork('plan', k, lv.kind), { ...DEFAULT_PLAN, ...lv.plan, w: lv.plan.size, h: lv.plan.size, wideBoss: true, hub: true }, start);
     }
+    plan.ox = plan.oz = originOf(lv.plan.size);
     // deep floors keep no vault (the catalogue of practices must last the run): it stays a quiet room
-    if (!lv.vaults) for (const r of plan.rooms) if (r.type === 'vault') r.type = 'normal';
+    let quiet: PlanRoom | undefined;
+    if (!lv.vaults) for (const r of plan.rooms) if (r.type === 'vault') { r.type = 'normal'; quiet = r; }
     // hostile floors may keep a challenge room, a dead end when there is one, never next to the start
     if (!lv.tutorial) {
       const ch = rr.fork('plan', k, 'challenge');
@@ -213,7 +215,10 @@ export function planDungeon(rr: RunRandom): DungeonPlan {
         const start = plan.rooms[plan.start];
         const ok = plan.rooms.filter(r => r.type === 'normal' && sizeOf(r)[0] * sizeOf(r)[1] === 1 && !Object.values(start.links).includes(r.id));
         const dead = ok.filter(r => Object.keys(r.links).length === 1);
-        const pool = dead.length ? dead : ok;
+        const branch = branchesOf(plan.rooms, plan.start);
+        const taken = new Set(plan.rooms.filter(r => r.type !== 'normal' && r.type !== 'path' && r.type !== 'start').map(r => branch[r.id]));
+        const free = lv.kind === 'random' ? dead.filter(r => !taken.has(branch[r.id])) : [];
+        const pool = quiet && ok.includes(quiet) ? [quiet] : free.length ? free : dead.length ? dead : ok;
         if (pool.length) pool[ch.int(0, pool.length - 1)].type = 'challenge';
       }
     }
@@ -393,7 +398,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
   // 1. room shells and interiors
   for (const pr of plan.rooms) {
     const { t, flipX, flipZ, layout } = fitted.get(pr.id)!;
-    const [hx, hz] = roomOrigin(pr.gx, pr.gz);
+    const [hx, hz] = roomOrigin(plan, pr.gx, pr.gz);
     const [oc, or] = homeAt(t, flipX, flipZ);
     const x0 = hx - oc, z0 = hz - or;
     const [RW, RD] = templateDims(t);
@@ -703,7 +708,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
   if (k === cartographerFloor && rooms.some(rm => rm.presence === 'cartographer')) {
     const cell = pickSecretCell(rr, k, plan, space);
     if (cell) {
-      const [hx, hz] = roomOrigin(cell[0], cell[1]);
+      const [hx, hz] = roomOrigin(plan, cell[0], cell[1]);
       secret = carveSecretRoom(w, k, cell[0], cell[1], hx, hz, y0);
     }
   }
@@ -983,33 +988,35 @@ function hardened(m: number): number {
  */
 function fillRock(w: VoxelWorld, layers: [number, number], themes: RockTheme[]) {
   const n = (x: number, y: number, z: number, layer: 0 | 1) => hash3(layers[layer], x, y, z);
-  // the sky above the grass is left as it was created: air
-  for (let z = 0; z < w.sz; z++) for (let y = 0; y <= SURFACE_Y; y++) for (let x = 0; x < w.sx; x++) {
-    let m: number;
+  const rows = Array.from({ length: SURFACE_Y + 1 }, (_, y) => {
     const band = bandOf(y);
-    if (y === 0) m = MAT.bedrock;
-    else if (y === SURFACE_Y) m = MAT.grass;
-    else if (band === SURFACE) m = MAT.dirt;
-    else if (y <= 5) m = n(x >> 1, y >> 1, z >> 1, 0) < 0.12 ? MAT.obsidian : MAT.deepstone;
-    else {
-      // each floor's band from its level's strata, nudged by the run's rock theme for that floor:
-      // the roots are mostly soil, the middle floors stone and deepstone, the bottom obsidian
-      const v = n(x >> 1, y >> 1, z >> 1, 1);
-      const s = level(band).strata, t = themes[band];
-      const obs = s.obsidian + t.hard * 0.1, deep = obs + s.deep + t.hard * 0.4, dirt = deep + s.pockets + t.pockets * (1 - s.deep);
-      m = v < obs ? MAT.obsidian : v < deep ? MAT.deepstone : v < dirt ? MAT.dirt : MAT.stone;
-      const lv = level(band);
-      if (v > 1 - (s.ore + t.ore) / 2) m = MAT[lv.ore];
+    if (y === 0 || y === SURFACE_Y || band === SURFACE || y <= 5) return { band, obs: 0, deep: 0, dirt: 0, ore: 0, oreMat: 0, root: 0, moss: 0 };
+    const s = level(band).strata, t = themes[band], lv = level(band);
+    const obs = s.obsidian + t.hard * 0.1, deep = obs + s.deep + t.hard * 0.4, dirt = deep + s.pockets + t.pockets * (1 - s.deep);
+    return { band, obs, deep, dirt, ore: 1 - (s.ore + t.ore) / 2, oreMat: MAT[lv.ore], root: lv.garden.root, moss: 1 - lv.garden.moss };
+  });
+  for (let z = 0; z < w.sz; z++) for (let y = 0; y <= SURFACE_Y; y++) {
+    const r = rows[y], edgeRow = y < SURFACE_Y && (z === 0 || z === w.sz - 1);
+    let i = w.idx(0, y, z);
+    for (let x = 0; x < w.sx; x++, i++) {
+      let m: number;
+      if (y === 0) m = MAT.bedrock;
+      else if (y === SURFACE_Y) m = MAT.grass;
+      else if (r.band === SURFACE) m = MAT.dirt;
+      else if (y <= 5) m = n(x >> 1, y >> 1, z >> 1, 0) < 0.12 ? MAT.obsidian : MAT.deepstone;
       else {
-        // the Gardener's root (strands two blocks tall) and tufts of cave moss, from the same hash layer at its own grain:
-        // no new draw, so the rest of the rock is unchanged (GARDENER.md, README D13)
-        const g = n(x, y >> 1, z, 0);
-        if (g < lv.garden.root) m = MAT.root;
-        else if (g > 1 - lv.garden.moss) m = MAT.cavemoss;
+        const v = n(x >> 1, y >> 1, z >> 1, 1);
+        m = v < r.obs ? MAT.obsidian : v < r.deep ? MAT.deepstone : v < r.dirt ? MAT.dirt : MAT.stone;
+        if (v > r.ore) m = r.oreMat;
+        else {
+          const g = n(x, y >> 1, z, 0);
+          if (g < r.root) m = MAT.root;
+          else if (g > r.moss) m = MAT.cavemoss;
+        }
       }
+      if (edgeRow || (y < SURFACE_Y && (x === 0 || x === w.sx - 1))) m = MAT.bedrock;
+      w.data[i] = m;
     }
-    if (y < SURFACE_Y && (x === 0 || z === 0 || x === w.sx - 1 || z === w.sz - 1)) m = MAT.bedrock;
-    w.data[w.idx(x, y, z)] = m;
   }
   // only the surface is meshed now (the grass you see from the sky); floors are marked when they
   // are carved, and digging marks what it opens (review levels.md point 9)

@@ -29,7 +29,7 @@ export interface LevelDef {
   circle?: number;               // Dante's circle (1–9)
   rock: 'f1' | 'f2' | 'f3' | 'f4'; // which floor rock ramp and fog (art ledger §9) until each level gets its own
   peaceful?: boolean;            // no projections (floor 0)
-  plan: { minRooms: number; maxRooms: number };
+  plan: { minRooms: number; maxRooms: number; size: number; bossBlock?: boolean };
   /** Rock mix in its band: the share of deepstone and obsidian, dirt pockets, ore. */
   strata: { deep: number; obsidian: number; pockets: number; ore: number };
 }
@@ -292,7 +292,7 @@ Every trunk story has a two-block floor slab, a wall three blocks thick and knot
 
 Owner, issue #10 (first pass, 2026-11-06): the ground round the tree was very small and the world felt closed in. The first pass built a ring of mountains round a plain of 76 blocks, baked into a heightmap. Second pass (2026-11-09), decided by the owner's delegate: the surface about four times wider on each side; the mountains at most as tall as the tree, with walls of climbable steps or ledges so the player can reach the other areas later; the mountains not breakable for now (superseded on 2026-11-28, see below). The storage follows [WORLD-STORAGE](../design/not-built/levels/WORLD-STORAGE.md) (a formula with exceptions, on the sky's engine, decisions 7–9).
 
-**Which tree, and which square.** The dungeon world's giant tree (`GiantTree`, centred at `sx >> 1, sz >> 1`). The dungeon array is only the floors' footprint, 119 × 77 blocks; everything outside it on the surface is `VoxelWorld.terrain`.
+**Which tree, and which square.** The dungeon world's giant tree (`GiantTree`, centred at `sx >> 1, sz >> 1`). The dungeon array is the floors' footprint, 239 × 149 blocks since the root pyramid (§15); the tree keeps to its old ground, the 119 × 77 blocks over the roots (`GROUND` in `src/world/grid.ts`), and draws its bark and leaf patterns from coordinates relative to it. Everything outside the array on the surface is `VoxelWorld.terrain`.
 
 **What is built (`src/world/mountains.ts`, `Mountains`).** The ground outside the array is a formula of the run's seed (`fork('mountains')`). Heights above the grass, distances from the tree's axis:
 
@@ -358,3 +358,16 @@ The design is [built/levels/worm-desert](../design/built/levels/worm-desert/READ
 - **`src/game/game.ts`**: `newWorm` (one per run when the terrain exists, never in the sandbox; its draws come from `fork('worm')`), `wormBefore` (steering, the worm's step, the leap's blow, the carry), `wormAfter` (the support, the dismount: `wormDismount`, then `give('prescience')`), `wormIntention` (the intentions' `touched` hook: a hook that returns true ends the intention, `src/combat/intents.ts`), the loose bombs scanned in `wormBefore` and the missiles in `updateMissiles` (`explosive`, then `wormSwallowed` or `wormKilled`, which emits `wormKilled` and lays the knife's pedestal at `SandWorm.pedestalSpot()`; what each way gives is `wormReward` in `src/game/worm-rewards.ts`). A dead worm's segments are kept where it fell (`solid`, the corpse).
 
 Tests: `tests/worm-desert.test.ts` (south only, at a fixed distance, three seeds; sand to the bedrock with no lava and no trap; the rim without a step; falling sand in a column, within its budget, around a body and through the real terrain), `tests/sand-worm.test.ts` (the crack line toward the leap point, the leap and the swim, the carry, the plate walls, the positive-only rule and no death, the taming threshold, steering inside the desert, the dismount once and only after taming, the leap's blow, the controls on every device).
+
+## 15. The root pyramid (issue #457)
+
+Design: [built/levels/floors/PYRAMID](../design/built/levels/floors/PYRAMID.md); what is open: [not-built/levels/PYRAMID-OPEN](../design/not-built/levels/PYRAMID-OPEN.md).
+
+- **Sizes as data.** `LevelDef.plan.size` is each floor's square of cells: 7 for floors 0 to 5, 9, 11, 13 and 15 for floors 6 to 9. `src/world/grid.ts` derives the world's grid (`GRID`, the largest size, 15), the roots' grid (`ROOTS_GRID`, 7), a floor's origin (`originOf(size)`, centred) and the ground box of the surface (`GROUND`, the old 119 × 77 array). `WORLD_SIZE` is `boxOf(GRID)`: 239 × 428 × 149 (15.2 M voxels, 29.1 MB with the element layer; it was 3.9 M and 7.5 MB).
+- **Plans keep their own coordinates.** A `FloorPlan` is `w × h` cells with `ox`, `oz`, its place in the world's grid; `planDungeon` sets them. Floors 0 to 5 keep their 7 × 7 plans, unchanged, at `ox = oz = 4`. `roomOrigin(plan, gx, gz)` and `cellOf(plan, x, z)` convert between a plan's cells and world blocks; the minimap's `gridPoint` and `tunnelRect` take the plan too.
+- **The hub generator.** `generatePlan(…, { hub: true })` runs `tryHub` (ROOMS.md §1). The start of floor k + 1 is floor k's boss cell, converted between the two plans' origins, so every shaft stays at the same world column.
+- **The surface did not move.** The world's centre is still the tree's axis and still sits over the same cell of the roots (four cells of 15 × 9 blocks further from the array's corner than before). `GiantTree` clamps its roots and pads to `GROUND` round its axis instead of the array's edges, and its bark, leaves, galleries and canopy floor hash coordinates relative to that box; `Mountains.terrace` hashes relative to the same box. Compared block by block for seeds `0xBEEF`, 7 and 123456 against GEN_VERSION 45: every block from the grass up inside the ground box is the same, and the surface's heights are the same within 600 blocks of the trunk. The crown's star map is drawn in the ground box's coordinates (`Game.starMap`), so it looks as before.
+- **What moved.** Everything in world coordinates under the ground moved by 60 blocks in x and 36 in z; the staircase's well stays in the world's north-west corner, so it comes out further from the trunk; the outer zones past 600 blocks keep their directions and distances, but their fine relief is hashed from world coordinates and differs in detail for a seed.
+- **Cost.** `fillRock` hoists each row's thresholds out of the inner loop (byte for byte the same rock): `createDungeonWorld` takes about 0.33 to 0.39 s for the wider world (0.25 s for the old one before the change, same machine). Carving a floor stays under 40 ms: floor 6 about 10 ms, 7 about 12, 8 about 16, 9 about 23 on average (27 at most), five seeds; floors 0 to 5 are unchanged (4 to 8 ms).
+- **Tests.** `tests/pyramid.test.ts`: the footprints grow and contain the one above, the roots and the Tree are the same plans, every shaft lines up and lands in the start room, the counts rise, the start is a hub in the middle of its network, the boss is far and ends a branch, every special room ends its own branch, floor 9 keeps the Shadow's block, the world stays under 16 M voxels.
+

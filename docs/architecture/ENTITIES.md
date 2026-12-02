@@ -4,7 +4,7 @@ Status: **built (M1.5)**, after the three-party review in [../reviews/entities.m
 
 ## 1. Stacked floors (`world/floor.ts`)
 
-- One `VoxelWorld` (119 × 268 × 77) holds the whole dungeon: **10 floors (0–9) on 16-block bands** ([LEVELS.md](LEVELS.md)), deep rock and bedrock below, dirt, grass and **100 blocks of open sky** above (`SKY_LIMIT`: the build limit). Above floor 0's band, `bandOf` returns `SURFACE` (−1) to the structure, and `depthOf` returns **0** to anything that asks how deep you are (the surface counts as depth 0).
+- One `VoxelWorld` (239 × 428 × 149 since the root pyramid, #457: floor 9's 15 × 15 cells; floors 0 to 5 use the 7 × 7 in its middle) holds the whole dungeon: **10 floors (0–9) on 16-block bands** ([LEVELS.md](LEVELS.md)), deep rock and bedrock below, dirt, grass and **100 blocks of open sky** above (`SKY_LIMIT`: the build limit). Above floor 0's band, `bandOf` returns `SURFACE` (−1) to the structure, and `depthOf` returns **0** to anything that asks how deep you are (the surface counts as depth 0).
   - Floor *k* (1 = top) has its room interiors at `floorY(k) = 8 + (4 − k) · 16`: 56, 40, 24, 8. `bandOf(y)` maps a height to its floor.
   - Rock between floors gets harder with depth: stone and dirt (floors 1–2), stone and deepstone (3), deepstone and obsidian (4).
 - `createDungeonWorld(seed)` fills the whole column once per run. `carveFloor(world, rng, k, opts)` carves one floor with **per-floor RNG streams** (`floor<k>:plan`, `:rooms`, `:loot`, `:enemies`), so a floor's layout never depends on when it was carved. Pedestal items are drawn at carve time, so a seed always gives the same items.

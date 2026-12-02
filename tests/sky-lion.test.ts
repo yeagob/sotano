@@ -87,8 +87,7 @@ function rig(def: DeityDef = lionDeity, at: Vec3 = { x: LEDGE.x + 0.5, y: LEDGE.
     debris: () => ({ spawn: () => 0 }), fork: (...p: (string | number)[]) => new Rng(p.length + 3),
     fx: () => {}, cue: (k: string) => { log.cues.push(k); }, toast: (k: string) => { log.toasts.push(k); },
     card: () => {}, bar: () => {}, place: () => {}, gift: () => {}, enterUnity: () => {},
-    travel: () => log.bad.add('travel'), drainSpirit: () => log.bad.add('drainSpirit'), spirit: () => 100, refillSpirit: () => {},
-    takeRandomPractice: () => { log.taken++; return 'a-practice'; }, sendUnderground: () => { log.bad.add('sendUnderground'); return true; },
+    travel: () => log.bad.add('travel'), drainSpirit: () => log.bad.add('drainSpirit'), spirit: () => 100, takeRandomPractice: () => { log.taken++; return 'a-practice'; }, sendUnderground: () => { log.bad.add('sendUnderground'); return true; },
   } as unknown as SkyHost;
   const effects = new SkyEffects(host);
   const runner = new HindranceRunner({ host, effects, hazards, time: () => now });

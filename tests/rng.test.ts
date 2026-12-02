@@ -73,7 +73,7 @@ describe('determinism and isolation', () => {
   it('the same seed builds the same ten floors (voxels, rooms, pedestals, rosters)', { timeout: 60000 }, () => {
     const a = buildRun(0xC0FFEE), b = buildRun(0xC0FFEE);
     expect(signature(a)).toBe(signature(b));
-    expect(a.w.data).toEqual(b.w.data);
+    expect(Buffer.compare(a.w.data, b.w.data)).toBe(0);
   });
 
   it('runtime randomness never changes the structure', { timeout: 60000 }, () => {
@@ -85,7 +85,7 @@ describe('determinism and isolation', () => {
       for (let i = 0; i < 500; i++) { rr.stream('drops').next(); rr.stream('ai').next(); rr.fork('item', 'kaizen', 0).next(); }
     });
     expect(signature(busy)).toBe(signature(plain));
-    expect(busy.w.data).toEqual(plain.w.data);
+    expect(Buffer.compare(busy.w.data, plain.w.data)).toBe(0);
   });
 
   it('runtime draws never take a reserved pedestal item', () => {
@@ -114,7 +114,7 @@ describe('determinism and isolation', () => {
     const f1 = carveFloor(w1, rr1, 1, d1.plans[0], { templates: ROOM_TEMPLATES, pedestalItem: () => 'meditations', enemies: ENEMY_BUDGET });
     const f2 = carveFloor(w2, rr2, 1, d2.plans[0], { templates: ROOM_TEMPLATES, pedestalItem: () => null, enemies: { pick: () => [] } });
     expect(f1.rooms.map(r => [r.template, r.flipX, r.flipZ, r.mood])).toEqual(f2.rooms.map(r => [r.template, r.flipX, r.flipZ, r.mood]));
-    expect(w1.data).toEqual(w2.data);
+    expect(Buffer.compare(w1.data, w2.data)).toBe(0);
   });
 
   it('room-clear rewards are pre-rolled per room: same seed and luck, same reward, in any clear order', () => {
@@ -225,8 +225,8 @@ describe('golden seed', () => {
     });
     let h = 0x811c9dc5;
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-    expect([GEN_VERSION, h.toString(16)]).toEqual([45, GOLDEN]);
+    expect([GEN_VERSION, h.toString(16)]).toEqual([46, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
-const GOLDEN = '8db738f2';
+const GOLDEN = '5e348cc1';
