@@ -6,6 +6,11 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.2-alpha.f2 · 2026-12-02
+
+### Fixed
+- Breaking a block in the dungeon no longer opens a fatal shaft through the floors to the lava sea (#469).
+
 ## 0.3.2-alpha.f1 · 2026-11-30
 
 ### Fixed

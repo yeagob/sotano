@@ -16,9 +16,6 @@ export const BEDROCK = LAVA_FLOOR - 1; // -167: world y 0, the bottom of the wor
 // The crust: the ground under the Void is this thick (TRAP_DEPTH blocks under its top); below it lies the cavern,
 // open air down to the sea. Digging the crust's last block under your feet is the way down (game.ts `digFall`).
 export const TRAP_DEPTH = 10;
-// A way down cut in the stored dungeon is SHAFT_HALF blocks each way from the dug column: 3 × 3, enough for the body
-// (0.6 wide) to fall without catching on the walls.
-export const SHAFT_HALF = 1;
 export const TREE_CHANCE = 0.012;
 export const BUSH_CHANCE = 0.03;
 const TRUNK_MIN = 4;
