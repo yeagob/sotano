@@ -81,6 +81,8 @@ Nothing else survives. A run in progress is **not saved**: the seed, the floors,
 
 ## 7. Decided and open (issue #186, the first version of the full persistence)
 
+**Status (2026-12-03, branch feature/186-save-system):** built in code and tested: the file envelope and the import plan (`src/save/file.ts`, `transfer.ts`), the play-write log of the dungeon and its fingerprints (`src/world/world.ts`, `src/save/voxel-log.ts`), the run store in memory and IndexedDB (`src/save/run-store.ts`), and the snapshot, resume and calm rule of the Game (`src/save/run-snapshot*.ts`, `run-calm.ts`, `run-census.ts`), with a whole-Game round trip. Not built: the triggers, the import of a run, the export menu. Section 2 above does not list them as stored until they ship.
+
 **Decided by the owner (2026-12-03, answers to the issue's questions):**
 
 - The scope is the **run in progress** plus **export**: the player can save the game in progress and export it to a file. (This overrides the earlier note in `WORLD-STORAGE.md` §9.1 that saving a run is out of scope; that section must be updated in the same change.)
@@ -105,4 +107,5 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 
 ### Log
 
+- 2026-12-03: the run save is built in code on feature/186-save-system (slices 1, 3, 4, 5a): file codec, world log and fingerprints, run store, snapshot and resume with the whole-Game round trip. Still open: slice 5b (triggers, import of a run), the berserk and guilt sources, the export menu (UI).
 - 2026-12-03: skill created. Current state: save record v3 (`the-roots.meta`), settings v1, sanctuary prefs, photos v1, language, audio mute. Run save and export in design (issue #186). Owner decisions as in section 7.
