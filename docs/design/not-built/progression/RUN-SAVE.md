@@ -119,6 +119,8 @@ What the persistence skill §5 lists (anything from `Math.random`, the shown pag
 
 **Resume.** Regenerate: begin the run from the generation inputs, carve the saved floors in the saved order, grow the saved tree stories, compare each floor's fingerprint (§9.3), then write the logged cells and the mountains' exceptions, then wake the element simulation over the changed cells so template water and lava settle again (decision 5).
 
+**Generation reads the generated world (owner decision, accepted 2026-12-03).** The decisions of generation (the staircase's air test, tree growth, the carving of the floors) read the generated world through `genGet` and `generatedAt`, never the data array. So a block the player places in generated air beside the staircase, lava or a leaf, or a block the player breaks, does not change what generation makes. The log still keeps the player's changes: a broken block comes back as air after a resume, a placed block comes back as placed. Pinned by `tests/save-generation-reads.test.ts`, which must fail if `genGet` reads the data array.
+
 **After the formula world.** When WORLD-STORAGE is built for the dungeon, the log becomes its per-chunk exception store and the save writes WORLD-STORAGE §5.4's block exceptions instead. The run version is bumped then (§9.2); no migration.
 
 ## 8. The file
