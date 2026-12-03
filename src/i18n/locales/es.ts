@@ -1229,7 +1229,6 @@ export const ES: Catalog = {
     'achievement.bedrock.touch.name': 'El suelo que no cede',
     'achievement.bedrock.touch.desc': 'Excava hasta tocar el lecho de roca, desde cualquier lado.',
 
-    // ── los logros de los bloques, las proyecciones y los chakras (ACHIEVEMENTS §1; nombres pendientes de la dueña) ──
     'achievement.blocks.placed.name': 'Ladrillo a ladrillo',
     'achievement.blocks.placed.desc': 'Coloca 1000 bloques, sumando todas tus partidas.',
     'achievement.projections.converted.name': 'Muchos vuelven a casa',

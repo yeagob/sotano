@@ -1,9 +1,3 @@
-// Synergies: what happens when specific practices meet, and the seven chakras opened by
-// holding four practices of the same chakra. This file is also where exceptions live:
-// a synergy can add stats or hooks, and can `suppress` a single hook of an item
-// ("itemId.hookId") to replace or cancel its behaviour while the combination is held.
-// The inventory re-evaluates these every time the item list changes.
-
 import { defineSynergy, hook, type SynergyDef } from '../items/types';
 import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
 import { VOLATILE } from './items/catharsis';

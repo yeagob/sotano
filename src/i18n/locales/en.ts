@@ -1236,7 +1236,6 @@ const messages = {
   'achievement.bedrock.touch.name': 'The Unbreakable Floor',
   'achievement.bedrock.touch.desc': 'Dig until you touch bedrock, from any side.',
 
-  // ── the achievements of the blocks, the projections and the chakras (ACHIEVEMENTS §1; names pending the owner) ──
   'achievement.blocks.placed.name': 'Brick by Brick',
   'achievement.blocks.placed.desc': 'Place 1000 blocks, across all your runs.',
   'achievement.projections.converted.name': 'Many Come Home',

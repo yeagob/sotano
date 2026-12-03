@@ -1,5 +1,3 @@
-// Runtime reward tables. Luck tilts them (Gratitude Journal, the Heart chakra…).
-
 import { table } from '../../core/tables';
 import type { PickupKind } from '../../game/events';
 

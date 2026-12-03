@@ -194,8 +194,6 @@ export interface GameEvents {
   /** A hostile projection died of harm: its health reached zero (`hurtEnemy`, the explosions, the hazards), so a
    *  self-ending (an alarm's blast, a fall) is not one. `boss` as above. React only. */
   projectionDestroyed: { def: string; boss: boolean };
-  /** A practice gained turned the synergy `synergy` (its id) on: the first time in this inventory it met its
-   *  requirement. A chakra opening is one of these (ACHIEVEMENTS §1). React only. */
   synergyOn: { synergy: string };
   /** A presence is met for the first time on this enemy: its first exchange is done (the gift taken, the choice answered,
    *  the toll paid, the ore given, the Child's build finished), the rule the codex keeps (CODEX.md). `presence` is its id
@@ -208,8 +206,6 @@ export interface GameEvents {
   /** Every variation of every projection has been seen (its three tiers, hostile and allied; COMPLETION.md §2, issue #360):
    *  `projections` is how many projections that is. Emitted once, by the game, while `bestiary.full` is locked. React only. */
   bestiaryComplete: { projections: number };
-  /** The seven chakra achievements are unlocked in the save (issue #362, CHAKRAS.md): `chakras` is how many (7). Emitted once,
-   *  by the game, while `chakra.all` is locked. React only. */
   chakrasAll: { chakras: number };
   /** The player stepped off the deep desert's worm after calming it (worm-desert/README.md, issue #354): the dismount that gives
    *  Prescience. `warmth` is the positive intentions the worm's head took. Once per run at most, by the game. React only. */

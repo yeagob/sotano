@@ -1,5 +1,3 @@
-// The Crown chakra's aura (docs/design/built/practices/chakras/CROWN.md): a positive intention carries an
-// aura of three times its size. It takes the blocks it touches, adds their armor to its damage, and warms a projection.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Intents, intentFromStats, type IntentHooks } from '../src/combat/intents';
