@@ -221,7 +221,7 @@ describe('the controls list shows the controls the player has (issue #349)', () 
   });
 
   it('the rows keep the CONTROL_ROWS order', () => {
-    const all = visibleControlRows(held({ stats: { run: 1, crouch: 1, dash: 1, recipes: 1 }, items: ['kairos'], starMapSeen: true }));
+    const all = visibleControlRows(held({ stats: { run: 1, crouch: 1, dash: 1, recipes: 1 }, items: ['kairos', 'instant-camera'], starMapSeen: true }));
     expect(all).toEqual(CONTROL_ROWS);
   });
 

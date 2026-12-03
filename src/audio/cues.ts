@@ -20,7 +20,7 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx3.launch': 'intention', 'sfx3.loveBoom': 'intention', 'sfx3.converted': 'feedback', 'sfx3.achievement': 'feedback',
   'sfx3.celestialBells': 'world', 'sfx3.relapsed': 'feedback', 'sfx3.judge': 'feedback', 'sfx3.death': 'feedback', 'sfx3.reveal': 'practice',
   'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.emerge': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
-  'sfx3.restart': 'ui', 'sfx3.fov': 'ui',
+  'sfx3.restart': 'ui', 'sfx3.fov': 'ui', 'sfx3.shutter': 'feedback', 'sfx3.photoGone': 'ui',
   'sfxHeart.blue': 'heart', 'sfxHeart.black': 'heart', 'sfxHeart.blackAura': 'heart', 'sfxHeart.stone': 'heart', 'sfxHeart.stoneHit': 'heart',
   'sfxHeart.blood': 'heart', 'sfxHeart.bloodEnd': 'heart', 'sfxHeart.star': 'heart', 'sfxHeart.starEnd': 'heart', 'sfxHeart.berserk': 'heart',
   'sfxHeart.layerLost': 'heart', 'sfxHeart.berserkEnd': 'heart', 'sfxHeart.reflect': 'heart',
@@ -252,6 +252,7 @@ export function retriggerGain(since: number, r: Retrigger): number {
 export const RETRIGGER: Readonly<Record<string, Retrigger>> = {
   // the shot: a short gap and a high floor, so a fast stream stays full and never stacks
   'sfx.shoot': { gap: 0.04, window: 0.22, floor: 0.7 },
+  'sfx3.photoGone': { gap: 0.08, window: 0.4, floor: 0.6 },
   'sfx2.key': { gap: 0.06, window: 0.35, floor: 0.6 },
   'sfx3.bombPickup': { gap: 0.06, window: 0.3, floor: 0.6 },
   'sfx.jump': { gap: 0.1, window: 0.4, floor: 0.6 },

@@ -1,5 +1,6 @@
 import { Game } from './game/game';
-import { browserStore, loadMeta } from './game/meta';
+import { browserStore, loadMeta, localStore } from './game/meta';
+import { PHOTOS_KEY } from './game/polaroid';
 import { ITEMS } from './content/items';
 import { MAT } from './content/materials';
 import { GEN_VERSION } from './core/seed';
@@ -22,7 +23,7 @@ async function boot() {
     return;
   }
   // the save record is read once here; the game writes it through the browser's store (SAVE.md)
-  const save = { meta: loadMeta(browserStore), store: browserStore };
+  const save = { meta: loadMeta(browserStore), store: browserStore, photos: localStore(PHOTOS_KEY) };
   // ?seed=ABCD-EFGH replays a run; without it every run is new
   const game = new Game(document.getElementById('game') as HTMLCanvasElement, params.get('seed') ?? undefined, save);
   initLanding(game);
