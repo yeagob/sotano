@@ -66,13 +66,16 @@ Nothing else survives. A run in progress is **not saved**: the seed, the floors,
 ## 5. Things that must never be persisted
 
 - Anything that comes from `Math.random` or the RNG state. Generation is from the seed and the page.
-- Practice scratch memory (`ItemApi.memory()`), the trust meter's step (kept for the run only, `SAVE.md` §1 `requests`), the shown page of the book, debug overrides.
+- Practice scratch memory (`ItemApi.memory()`), the shown page of the book, debug overrides.
+- The trust meter. The owner removed it on 2026-12-02 (`docs/design/built/presences/REQUESTS.md`). The save's `requests` count is still read and merged for older saves, but nothing writes it now.
 - Cracks and flowing elements of the world (WORLD-STORAGE §9.5, owner decision: saves keep only the player's changes).
 - Anything a sandbox or lab run produced.
 
 ## 6. The current known drift (fix it when you touch the area)
 
-- `docs/design/built/progression/README.md` and `docs/design/built/README.md` still say "save record (version 2)"; the record is version 3.
+- `docs/design/built/progression/README.md` and `docs/design/built/README.md` still say "save record (version 2)"; the record is version 3. `SAVE.md` §2 says "a version higher than 2" where it means 3.
+- `docs/design/not-built/levels/WORLD-STORAGE.md` §9.1 (and §7.3, §7.4, §8 step 6) say a run save is out of scope. The owner's decision of 2026-12-03 puts it in scope; amend it when the run save ships its design.
+- `docs/research/TECHNICAL.md` §11 plans IndexedDB for the meta record too. The built record stays in localStorage.
 - `src/game/meta.ts` refers to "SAVE.md, Versions" for the migration history, but `SAVE.md` has no such section. Add it (section 3 of this skill is the summary).
 - `the-roots.sanctuary` has no `v` field; add one before anything else reads it.
 
