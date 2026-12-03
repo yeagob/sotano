@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'Fire rate ×2. Your hands take turns: each shot is cast by the other hand, and every practice you carry applies to each shot.',
   inspiredBy: 'Bilateral stimulation, alternating left and right (EMDR, Francine Shapiro)',
   pools: { treasure: 1 },
-  tags: ['emotion', 'intent'],
+  tags: ['sacral', 'emotion', 'intent'],
   color: pal('path.emotion.glow'),
   quality: 3,
   icon: {

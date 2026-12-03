@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Jump height ×2. Jumping into dirt, crates, stone or brick (tier 1 or lower) breaks them with your head.',
   inspiredBy: "Lion's mane mushroom (Hericium erinaceus); a nod to the platformers that taught a generation to jump",
   pools: { treasure: 1, boss: 2 },
-  tags: ['body', 'movement'],
+  tags: ['heart', 'body', 'movement'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

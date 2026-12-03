@@ -55,7 +55,7 @@ export default defineItem({
   effect: 'Placing 4 connected blocks in the same room heals a quarter heart. Once per room, and in four rooms per floor at most.',
   inspiredBy: 'Art therapy; the idea that making art transforms people',
   pools: { treasure: 1 },
-  tags: ['emotion', 'body', 'blocks'],
+  tags: ['sacral', 'emotion', 'body', 'blocks'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {

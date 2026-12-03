@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Every 3 s a sphere of stillness leaves you and grows to 4 blocks in 1.5 s. Each projection or sky creature it reaches is frozen for 3 s, unless it thawed less than 3 s ago. It never freezes you.',
   inspiredBy: 'The Secret of the Golden Flower (Chinese Taoist text): guarding the centre in stillness',
   pools: { sky: 1 },
-  tags: ['body'],
+  tags: ['crown', 'body'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

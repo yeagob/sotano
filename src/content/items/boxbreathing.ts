@@ -9,7 +9,7 @@ export default defineItem({
   teaching: 'Four equal sides: breathe in, hold, breathe out, rest. A steady rhythm calms the mind and body.',
   inspiredBy: 'Box breathing (paced breathing)',
   pools: { treasure: 1, boss: 1 },
-  tags: ['body', 'emotion'],
+  tags: ['heart', 'body', 'emotion'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

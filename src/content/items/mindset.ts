@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Jump height ×1.7.',
   inspiredBy: 'Mindset (Carol Dweck)',
   pools: { treasure: 1, boss: 1 },
-  tags: ['mind', 'movement'],
+  tags: ['solar', 'mind', 'movement'],
   color: pal('path.mind.glow'),
   quality: 1,
   icon: {

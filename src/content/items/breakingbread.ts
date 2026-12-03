@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Every meal you eat: damage +0.35, up to 6 times (starts at 1).',
   inspiredBy: 'Sharing a meal as reconciliation (many traditions)',
   pools: { treasure: 0.5 },
-  tags: ['emotion', 'meal', 'nourish'],
+  tags: ['heart', 'emotion', 'meal', 'nourish'],
   color: pal('path.emotion.glow'),
   quality: 1,
   icon: {

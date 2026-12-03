@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Luck +1. Every cleared room leaves a heart, bomb or key.',
   inspiredBy: 'The Alchemist (Paulo Coelho): omens and the personal legend',
   pools: { treasure: 1 },
-  tags: ['mind', 'emotion'],
+  tags: ['brow', 'mind', 'emotion'],
   color: pal('path.mind.glow'),
   quality: 2,
   icon: {

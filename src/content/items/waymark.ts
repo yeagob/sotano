@@ -30,7 +30,7 @@ export default defineItem({
   effect: 'Marks where you stand, and the start of each new floor. When you would die, you return there with full hearts, 2.5 s of invulnerability and everything you carry. Used up when it saves you: one copy, one extra life.',
   inspiredBy: 'Cairns and waymarks on pilgrim routes',
   pools: { vault: 1, boss: 0.5 },
-  tags: ['will', 'life', CHECKPOINT_TAG],
+  tags: ['root', 'will', 'life', CHECKPOINT_TAG],
   color: pal('path.will.glow'),
   quality: 3,
   icon: {

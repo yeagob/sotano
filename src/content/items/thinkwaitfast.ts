@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Range ×1.25. +0.6 s of invulnerability after being hit. Luck +1.',
   inspiredBy: 'Siddhartha (Hermann Hesse): "I can think, I can wait, I can fast"',
   pools: { treasure: 1 },
-  tags: ['mind', 'will'],
+  tags: ['crown', 'mind', 'will'],
   color: pal('path.mind.glow'),
   quality: 2,
   icon: {

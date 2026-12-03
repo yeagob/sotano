@@ -12,7 +12,7 @@ export default defineItem({
   effect: 'A positive intention that touches lava turns the connected lava (up to 256 cells) into water. A negative one turns connected water into lava, never water you stand in.',
   inspiredBy: 'The alchemical formula solve et coagula (dissolve and coagulate), an old image of transformation',
   pools: { treasure: 1, vault: 1 },
-  tags: ['milagros', 'miracle', 'intent', 'element'],
+  tags: ['crown', 'milagros', 'miracle', 'intent', 'element'],
   color: pal('path.milagros.glow'),
   quality: 3,
   icon: {

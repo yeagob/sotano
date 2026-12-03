@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Carry 2 more things in your hand.',
   inspiredBy: 'Furoshiki, the Japanese wrapping cloth',
   pools: { treasure: 1 },
-  tags: ['body', 'blocks'],
+  tags: ['root', 'body', 'blocks'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'Bombs: blast radius +0.8 blocks and damage ×1.6. Gives 2 bombs.',
   inspiredBy: 'Emotional release and the \'pressure cooker\' model of anger',
   pools: { treasure: 1 },
-  tags: ['emotion', 'explosive', 'bomb'],
+  tags: ['sacral', 'emotion', 'explosive', 'bomb'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {

@@ -3,6 +3,7 @@
 // object and falls back field by field to the definition, so a missing translation shows English
 // and nothing here ever writes to a definition (localized text must never reach the simulation).
 
+import { CHAKRAS, type ChakraId } from '../content/chakras';
 import { ENEMY_BY_ID } from '../content/enemies';
 import { ITEM_BY_ID } from '../content/items';
 import { mat } from '../content/materials';
@@ -61,6 +62,8 @@ export function materialName(id: number) {
 
 export const isPath = (tag: string): tag is PathTag => (PATHS as readonly string[]).includes(tag);
 export const pathName = (tag: PathTag) => t(`path.${tag}`);
+export const chakraName = (c: ChakraId) => t(`chakra.${c}`);
+export const chakraNames = () => Object.fromEntries(CHAKRAS.map(c => [c, chakraName(c)])) as Record<ChakraId, string>;
 
 /** Causes with their own message (`cause.<id>`). */
 type CauseId<K = MessageKey> = K extends `cause.${infer C}` ? C : never;

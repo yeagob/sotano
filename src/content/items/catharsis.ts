@@ -11,7 +11,7 @@ export default defineItem({
   effect: 'Blocks you throw explode when they hit something (radius 1.8, can hurt you). Throw strength ×1.3.',
   inspiredBy: 'Psychomagic (Alejandro Jodorowsky); catharsis in psychodrama (J. L. Moreno)',
   pools: { treasure: 1 },
-  tags: ['emotion', 'blocks', 'explosive'],
+  tags: ['sacral', 'emotion', 'blocks', 'explosive'],
   color: pal('path.emotion.glow'),
   quality: 3,
   icon: {

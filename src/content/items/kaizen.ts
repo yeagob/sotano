@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Your intentions break through up to 2 extra soft blocks (dirt, crates) and keep flying. Reach +1 block.',
   inspiredBy: 'Kaizen, the practice of continuous small improvement',
   pools: { treasure: 1 },
-  tags: ['will', 'intent', 'mining'],
+  tags: ['solar', 'will', 'intent', 'mining'],
   color: pal('path.will.glow'),
   quality: 2,
   icon: {

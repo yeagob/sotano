@@ -1,0 +1,158 @@
+import { describe, expect, it } from 'vitest';
+import { ACHIEVEMENTS } from '../src/content/achievements';
+import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId, chakraOf, chakrasComplete, chakrasOf, chakraSynergyId } from '../src/content/chakras';
+import { ITEM_BY_ID, ITEMS } from '../src/content/items';
+import { PALETTE } from '../src/content/palette';
+import { SYNERGIES } from '../src/content/synergies';
+import { Rng } from '../src/core/rng';
+import { BASE_STATS, StatSheet } from '../src/core/stats';
+import { createBus, type GameBus } from '../src/game/events';
+import { EN } from '../src/i18n/locales/en';
+import { ES } from '../src/i18n/locales/es';
+import { Inventory } from '../src/items/inventory';
+import { ItemPools } from '../src/items/pool';
+import type { HostApi } from '../src/items/types';
+import { validateCatalogue, validateItem } from '../src/items/validate';
+import { CHAKRA_WALL, chakraMarks, chakraWallBlocks, chakraWallMount, chakraWallPx } from '../src/render/chakra-wall';
+
+function inventory() {
+  const bus: GameBus = createBus();
+  const stats = new StatSheet();
+  const api = {
+    bus, stats: () => stats.all, defer: (fn: () => void) => bus.defer(fn), heal: () => {}, collect: () => true,
+    damagePlayer: () => {}, rng: () => new Rng(1), message: () => {}, has: (id: string) => inv.has(id), toast: () => {},
+  } as unknown as HostApi;
+  const inv = new Inventory(ITEM_BY_ID, SYNERGIES, stats, () => bus, () => api);
+  return { inv, stats };
+}
+
+const quiet = (c: string) => ITEMS.filter(d => chakraOf(d) === c && !d.onGain && !d.weapon && d.id !== KUNDALINI_ITEM);
+
+describe('the seven chakras (#362)', () => {
+  it('are seven, in order from root to crown, each with its own glyph and colour token', () => {
+    expect(CHAKRAS).toEqual(['root', 'sacral', 'solar', 'heart', 'throat', 'brow', 'crown']);
+    const glyphs = CHAKRAS.map(c => CHAKRA_LOOK[c].glyph);
+    expect(new Set(glyphs).size).toBe(7);
+    const bases = CHAKRAS.map(c => CHAKRA_LOOK[c].base);
+    expect(new Set(bases).size).toBe(7);
+    for (const c of CHAKRAS) for (const t of [CHAKRA_LOOK[c].base, CHAKRA_LOOK[c].glow, CHAKRA_LOOK[c].dark]) expect(PALETTE[t], `${c} ${t}`).toBeDefined();
+  });
+
+  it('every practice belongs to exactly one chakra, and the validator refuses none or two', () => {
+    for (const d of ITEMS) expect(chakrasOf(d), d.id).toHaveLength(1);
+    expect(validateCatalogue(ITEMS, SYNERGIES)).toEqual([]);
+    const base = ITEM_BY_ID.get('gratitude')!;
+    expect(validateItem({ ...base, tags: ['heart', 'root'] }).some(e => e.includes('exactly one chakra'))).toBe(true);
+    expect(validateItem({ ...base, tags: ['emotion'] }).some(e => e.includes('exactly one chakra'))).toBe(true);
+  });
+
+  it('spreads the practices roughly evenly: every chakra holds 13 or 14', () => {
+    const counts = CHAKRAS.map(c => ITEMS.filter(d => chakraOf(d) === c).length);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(ITEMS.length);
+    for (const n of counts) expect(n).toBeGreaterThanOrEqual(13);
+    for (const n of counts) expect(n).toBeLessThanOrEqual(14);
+  });
+
+  it('puts every Miracles practice in the crown', () => {
+    const miracles = ITEMS.filter(d => d.tags?.includes('milagros')).map(d => d.id);
+    expect(miracles.sort()).toEqual(['drlauncher', 'kairos', 'luciddream', 'solvecoagula']);
+    for (const id of miracles) expect(chakraOf(ITEM_BY_ID.get(id)!), id).toBe('crown');
+  });
+
+  it('has one synergy per chakra that needs four practices of it, and no state of being is left', () => {
+    expect(CHAKRA_THRESHOLD).toBe(4);
+    for (const c of CHAKRAS) {
+      const s = SYNERGIES.find(x => x.id === chakraSynergyId(c));
+      expect(s, c).toBeDefined();
+      expect(s!.requires).toEqual([{ tag: c, count: 4 }]);
+    }
+    for (const old of ['embodied', 'lucid', 'open_hearted', 'resolute', 'transcendent']) expect(SYNERGIES.some(s => s.id === old)).toBe(false);
+  });
+
+  it('opens a chakra with the fourth practice, not the third', () => {
+    for (const c of CHAKRAS) {
+      const ids = quiet(c).slice(0, 4).map(d => d.id);
+      expect(ids, c).toHaveLength(4);
+      const { inv } = inventory();
+      for (const id of ids.slice(0, 3)) inv.gain(id);
+      expect(inv.synergiesActive.some(s => s.id === chakraSynergyId(c)), `${c} with three`).toBe(false);
+      const r = inv.gain(ids[3])!;
+      expect(r.newSynergies.map(s => s.id), `${c} with four`).toContain(chakraSynergyId(c));
+    }
+  });
+
+  it('has seven achievements, one per chakra, and the all-seven achievement that waits for the seven', () => {
+    for (const c of CHAKRAS) expect(ACHIEVEMENTS.find(d => d.id === chakraAchievementId(c))).toEqual({ id: `chakra.${c}`, on: 'synergyOn', where: { synergy: `chakra_${c}` } });
+    expect(ACHIEVEMENTS.find(d => d.id === CHAKRAS_ALL_ACHIEVEMENT)).toEqual({ id: 'chakra.all', on: 'chakrasAll' });
+    const six = new Set(CHAKRAS.slice(0, 6).map(chakraAchievementId));
+    expect(chakrasComplete(id => six.has(id))).toBe(false);
+    expect(chakrasComplete(id => six.has(id) || id === 'chakra.crown')).toBe(true);
+  });
+
+  it('names every chakra and its achievements in English and Spanish', () => {
+    for (const cat of [EN, ES]) {
+      const m = cat.messages as Record<string, string>;
+      for (const c of CHAKRAS) for (const k of [`chakra.${c}`, `achievement.chakra.${c}.name`, `achievement.chakra.${c}.desc`]) expect(m[k], k).toBeTruthy();
+      for (const k of ['achievement.chakra.all.name', 'achievement.chakra.all.desc', 'inv.chakras']) expect(m[k], k).toBeTruthy();
+    }
+    for (const c of CHAKRAS) expect(ES.content.synergies[chakraSynergyId(c)]?.name, c).toBeTruthy();
+  });
+});
+
+describe('the Kundalini Serpent (#362)', () => {
+  const def = ITEM_BY_ID.get(KUNDALINI_ITEM)!;
+
+  it('is a valid practice of the root, handed out by the all-seven moment only: no pool draws it', () => {
+    expect(validateItem(def)).toEqual([]);
+    expect(chakraOf(def)).toBe('root');
+    expect(Object.keys(def.pools)).toEqual(['unlock']);
+    const pools = new ItemPools(ITEMS);
+    const rng = new Rng(7);
+    for (let i = 0; i < 300; i++) for (const p of ['treasure', 'boss', 'vault'] as const) expect(pools.drawRuntime(p, rng)).not.toBe(KUNDALINI_ITEM);
+  });
+
+  it('raises every stat it touches, and only raises', () => {
+    const { inv, stats } = inventory();
+    inv.gain(KUNDALINI_ITEM);
+    for (const m of def.stats!) {
+      expect(m.layer === 'mul' ? m.value > 1 : m.value > 0, m.stat).toBe(true);
+      expect(stats.all[m.stat], m.stat).toBeGreaterThan(BASE_STATS[m.stat]);
+    }
+    const touched = new Set(def.stats!.map(m => m.stat));
+    for (const s of ['damage', 'fireRate', 'shotSpeed', 'range', 'mining', 'moveSpeed', 'jump', 'luck', 'maxHearts'] as const) expect(touched.has(s), s).toBe(true);
+  });
+
+  it('has its words and teaching in Spanish', () => {
+    expect(ES.content.items[KUNDALINI_ITEM]?.name).toBe('Serpiente Kundalini');
+    const m = ES.messages as Record<string, string>;
+    expect(m['teach.kundalini.quote']).toBeTruthy();
+    expect(m['teach.kundalini.lesson']).toBeTruthy();
+  });
+});
+
+describe('the all-seven drawing on the start room\'s west wall (#362)', () => {
+  it('hangs on the west wall, above the west doorway, clear of the south wall and the floor', () => {
+    const m = chakraWallMount(100, 10, 200);
+    expect(m.x).toBeCloseTo(100.02, 9);
+    expect(m.rotY).toBeCloseTo(Math.PI / 2, 9);
+    expect(m.y - m.h / 2).toBeGreaterThanOrEqual(10 + 3);
+    expect(m.y + m.h / 2).toBeLessThanOrEqual(10 + 5);
+    expect(m.z - m.w / 2).toBeGreaterThan(200);
+    expect(m.z + m.w / 2).toBeLessThan(200 + 7);
+    for (const [x, y, z] of chakraWallBlocks(100, 10, 200)) {
+      expect(x).toBe(99);
+      expect(y).toBeGreaterThanOrEqual(13);
+      expect(z).toBeGreaterThanOrEqual(200);
+      expect(z).toBeLessThanOrEqual(206);
+    }
+  });
+
+  it('marks the seven chakras on one spine, crown at the top and root at the bottom', () => {
+    const { w, h } = chakraWallPx();
+    expect(w / h).toBeCloseTo((CHAKRA_WALL.z1 - CHAKRA_WALL.z0) / (CHAKRA_WALL.y1 - CHAKRA_WALL.y0), 2);
+    const marks = chakraMarks(w, h);
+    expect(marks.map(m => m.chakra)).toEqual(['crown', 'brow', 'throat', 'heart', 'solar', 'sacral', 'root']);
+    for (let i = 1; i < marks.length; i++) expect(marks[i].y).toBeGreaterThan(marks[i - 1].y);
+    expect(new Set(marks.map(m => m.x)).size).toBe(1);
+  });
+});

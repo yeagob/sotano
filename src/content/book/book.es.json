@@ -254,7 +254,7 @@
         },
         "roots-step": {
           "north": { "id": "6-step-n", "layout": "lesson", "title": "Caminos", "text": "Cada práctica sigue un camino: milagros, cuerpo, mente, emoción o voluntad. Su marca te dice cuál.", "image": "lesson/paths", "key": "inventory" },
-          "south": { "id": "6-step-s", "layout": "lesson", "title": "Estados de ser", "text": "Reúne tres prácticas de un mismo camino, cuerpo, mente, emoción o voluntad, y alcanzas un estado de ser.", "image": "lesson/state" }
+          "south": { "id": "6-step-s", "layout": "lesson", "title": "Los siete chakras", "text": "Cada práctica pertenece a uno de los siete chakras, de la Raíz al Coronal. Reúne cuatro de uno y se abre.", "image": "lesson/state" }
         },
         "roots-dig": {
           "north": { "id": "6-dig-n", "layout": "plate", "title": "Cuerpo", "subtitle": "Un camino", "text": "Enraizarte, respirar, moverte. El cuerpo es la primera casa: si él está, tú estás.", "image": "icon/item/grounding" },
@@ -269,7 +269,7 @@
           "south": { "id": "6-pit-s", "layout": "prose", "text": "Ninguna práctica es invento nuestro. Vienen de tradiciones antiguas y de terapias de hoy: el estoicismo, la meditación, el diario, la respiración. Gente de muchos siglos las probó en su vida antes de que llegaran a este sótano." }
         },
         "roots-bridge": {
-          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Tres prácticas de un mismo camino despiertan un estado de ser. Fuera de aquí funciona igual: lo que practicas a menudo deja de ser algo que haces y pasa a ser algo que eres." },
+          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Cuatro prácticas de un mismo chakra lo abren. Fuera de aquí funciona igual: lo que practicas a menudo deja de ser algo que haces y pasa a ser algo que eres." },
           "south": { "id": "6-bridge-s", "layout": "prose", "text": "Tres actitudes te llevarán más lejos que cualquier objeto. Querer crecer. Querer conocerte. Y dar lo mejor de ti, hoy, con lo que hoy tienes. No hace falta más. Tampoco vale menos." }
         },
         "roots-seal": {

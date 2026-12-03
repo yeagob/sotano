@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Mining ×4 and damage ×1.5: walls crumble. Shot speed +50%, intentions drop half as much.',
   inspiredBy: 'James Allen, As a Man Thinketh (public domain)',
   pools: { treasure: 1, vault: 2 },
-  tags: ['mind', 'mining'],
+  tags: ['brow', 'mind', 'mining'],
   color: pal('path.mind.glow'),
   quality: 4,
   icon: {

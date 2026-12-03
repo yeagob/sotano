@@ -87,6 +87,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   kiai: A,
   kindling: { how: 'adapted', burst: true },
   kinship: S('life'),
+  kundalini: C,
   lionsmane: C,
   luciddream: S('miracle'),
   manthinketh: C,

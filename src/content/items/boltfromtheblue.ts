@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'Your bomb blasts arc lightning to up to 3 projections within 3 blocks of the blast\'s edge, 6 damage each.',
   inspiredBy: 'The sudden flash of insight (the \'aha\' of Gestalt psychology)',
   pools: { treasure: 1 },
-  tags: ['mind', 'explosive', 'bomb', 'lightning'],
+  tags: ['brow', 'mind', 'explosive', 'bomb', 'lightning'],
   color: pal('path.mind.glow'),
   quality: 3,
   icon: {

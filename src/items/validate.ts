@@ -3,10 +3,10 @@
 // tests (problems fail the build). See the sotano-items skill for the rules it enforces.
 
 import { BASE_STATS, type StatName } from '../core/stats';
+import { CHAKRAS, chakrasOf } from '../content/chakras';
 import { WEAPON_IDS } from '../game/events';
 import { ACTOR_EVENTS, type Effect, type ItemDef, type SynergyDef } from './types';
 
-export const PATHS = ['milagros', 'body', 'mind', 'emotion', 'will'] as const;
 const STATS = new Set(Object.keys(BASE_STATS) as StatName[]);
 const ID = /^[a-z][a-z0-9_-]*$/;
 
@@ -27,7 +27,7 @@ export function validateItem(d: ItemDef): string[] {
   if (!d.effect?.trim()) e.push(`${at}: missing effect (what it does, plainly, with numbers)`);
   if (!d.inspiredBy?.trim()) e.push(`${at}: missing inspiredBy (credit the practice or work)`);
   if (!(d.quality >= 0 && d.quality <= 4 && Number.isInteger(d.quality))) e.push(`${at}: quality must be 0..4`);
-  if (!d.tags?.some(t => (PATHS as readonly string[]).includes(t))) e.push(`${at}: needs a path tag (${PATHS.join(', ')})`);
+  if (chakrasOf(d).length !== 1) e.push(`${at}: needs exactly one chakra tag (${CHAKRAS.join(', ')})`);
   if (!Object.values(d.pools).some(w => (w ?? 0) > 0)) e.push(`${at}: in no pool`);
   if ((d.pools.sky ?? 0) > 0 && Object.entries(d.pools).some(([p, w]) => p !== 'sky' && (w ?? 0) > 0)) e.push(`${at}: the sky pool must be its only pool`);
   if ((d.pools.covenant ?? 0) > 0 && Object.entries(d.pools).some(([p, w]) => p !== 'covenant' && (w ?? 0) > 0)) e.push(`${at}: the covenant pool must be its only pool`);

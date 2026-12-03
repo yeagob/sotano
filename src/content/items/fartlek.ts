@@ -11,7 +11,7 @@ export default defineItem({
   effect: 'Hold Shift (L3, or push the stick to its edge) to run 45% faster.',
   inspiredBy: 'Fartlek, the Swedish "speed play" training',
   pools: { treasure: 1 },
-  tags: ['body', 'movement'],
+  tags: ['sacral', 'body', 'movement'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

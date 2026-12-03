@@ -3,7 +3,7 @@ floor 1 · seed 1 · room 13×7×5 · 600 ticks (10.0 s)
 
 t 0 (0.0 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [crate crate] · bombs 99 · keys 99
-  practices pressurevalve controlledburn boltfromtheblue serendipity catharsis kindling firewalking tummo · synergies hearth open_hearted resolute
+  practices pressurevalve controlledburn boltfromtheblue serendipity catharsis kindling firewalking tummo · synergies hearth chakra_solar
   doubt#2 hp 24.0/24 · projection · at 10.5 0.0 3.5
   doubt#3 hp 36.0/36 · projection · at 6.5 0.0 6.5
   blocks stone 8 · crate 16
@@ -12,7 +12,7 @@ t 0 (0.0 s)
 
 t 200 (3.3 s)
   player hp 16/24 · at 0.4 0.0 3.5 · hand [stone] · bombs 99 · keys 99
-  practices pressurevalve controlledburn boltfromtheblue serendipity catharsis kindling firewalking tummo · synergies hearth open_hearted resolute
+  practices pressurevalve controlledburn boltfromtheblue serendipity catharsis kindling firewalking tummo · synergies hearth chakra_solar
   doubt#2 hp 1.6/24 · projection · at 9.4 0.0 4.4
   doubt#3 hp 24.0/36 · projection · at 1.9 0.0 5.4
   blocks crate 2
@@ -23,7 +23,7 @@ t 200 (3.3 s)
 
 t 400 (6.7 s)
   player hp 13/24 · at 6.5 -2.0 3.5 · hand [stone brick] · bombs 99 · keys 99
-  practices pressurevalve controlledburn boltfromtheblue serendipity catharsis kindling firewalking tummo · synergies hearth open_hearted resolute
+  practices pressurevalve controlledburn boltfromtheblue serendipity catharsis kindling firewalking tummo · synergies hearth chakra_solar
   doubt#3 hp 20.0/36 · projection · at 3.3 0.0 3.5
   blocks —
   elements —
@@ -33,7 +33,7 @@ t 400 (6.7 s)
 
 t 600 (10.0 s)
   player hp 10/24 · at 7.5 -2.0 3.8 · hand [stone brick] · bombs 99 · keys 99
-  practices pressurevalve controlledburn boltfromtheblue serendipity catharsis kindling firewalking tummo · synergies hearth open_hearted resolute
+  practices pressurevalve controlledburn boltfromtheblue serendipity catharsis kindling firewalking tummo · synergies hearth chakra_solar
   doubt#3 hp 7.5/36 · projection · at 7.7 -2.0 4.0
   blocks —
   elements —
