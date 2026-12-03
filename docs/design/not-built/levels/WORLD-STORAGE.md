@@ -195,14 +195,14 @@ For a set of fixed seeds, build today's `VoxelWorld` (strata, the mountains, eve
 - Walk a probe across the whole surface and up the whole tree with prefetch: the cache never passes its cap, and the exception count stays at zero.
 - Break 10 000 blocks in one chunk region: memory grows by at most 4 bytes a cell, and less once the chunk switches to runs.
 
-### 7.3 Round-trip (for the save, out of scope now: decision 1)
+### 7.3 Round-trip (for the run save, in scope since 2026-12-03: decision 1, amended)
 
 - Make random edits of every kind (break, place, replace, story, element) across many chunks, including a cell set back to its formula value (no exception left, unless `Placed`).
 - Serialise, then load into a fresh world built from the same seed: every chunk is byte-identical to the original, and `kindAt` is the same for every cell.
 - `serialise(load(save))` equals `save` byte for byte.
 - A chunk evicted from the cache and materialised again is identical to before eviction.
 
-### 7.4 Save (for the save, out of scope now: decision 1)
+### 7.4 Save (for the run save, in scope since 2026-12-03: decision 1, amended)
 
 - A run with no changes saves only the header (under 100 bytes), whatever the size of the world.
 - A run with N changed cells saves at most about 4N bytes plus a fixed cost per chunk; a dense chunk saves runs and never more than the sparse form.
@@ -221,7 +221,9 @@ For a set of fixed seeds, build today's `VoxelWorld` (strata, the mountains, eve
 3. Turn `GiantTree` into a shape builder (same forks, same order); pass the golden test for the tree.
 4. Turn `carveFloor`'s writes into the floor layer; pass the golden test for the floors.
 5. Switch the game to the formula world; delete the flat array.
-6. Add the save format and its tests. Out of scope for this proposal (decision 1); the format in §5.4 must allow it later.
+6. Add the save format and its tests. In scope since 2026-12-03 (decision 1, amended). Its design is [RUN-SAVE](../progression/RUN-SAVE.md); until step 5 the save uses the play-write log of RUN-SAVE §7.
+
+Note (2026-12-03): decision 3 (the whole tree generated at the run's start) is not built yet; the tree still grows its stories on approach. The run save records the stories grown so far (RUN-SAVE §6.2).
 
 A change of this size is a key architecture decision: it goes through the three-party review (engineer, architect, mediator) before step 1, and its record goes to `docs/reviews/`.
 
@@ -229,7 +231,7 @@ A change of this size is a key architecture decision: it goes through the three-
 
 The owner decided the nine questions this proposal left open. Each question is kept with its decision, in the order asked. The sections above already follow these decisions.
 
-1. **Run save in scope now?** Decision: no. Saving and resuming a run is out of scope for this proposal. The storage format (§5.4) must allow it later.
+1. **Run save in scope now?** Decision (2026-11-09): no. **Amended 2026-12-03 (owner, issue #186): yes.** Saving and resuming the run, and exporting it to a file, is in scope. It is designed in [RUN-SAVE](../progression/RUN-SAVE.md). Until the formula world exists (step 5 of §8), the dungeon's changes are kept by the play-write log of RUN-SAVE §7, not by the §5.4 exception store; §5.4 remains the target format once the formula world is built, and the run's version is bumped then (RUN-SAVE §9.2).
 2. **Exactness of the tree.** Must the tree be identical block for block to today's tree? Decision: it looks the same; it is not required to be identical block for block.
 3. **Growth.** Should the whole tree exist from the start of the run, or appear story by story? Decision: the whole tree is generated at the start of the run.
 4. **Regrowth below the sky.** Should broken blocks stay broken below the sky for the whole run? Decision: confirmed, no regrowth below the sky.

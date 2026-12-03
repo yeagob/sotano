@@ -254,7 +254,9 @@ Each slice is one pull request an implementation agent can take, with its tests;
 - WORLD-STORAGE decision 1 and §7.3, §7.4, §8 step 6 say the run save is out of scope (§2 above). Its §5.4 assumes the formula world, which the dungeon does not have yet (§7 above). Its decision 3 (the whole tree from the start) is not built. (Slice 3.)
 - TECHNICAL §11 plans IndexedDB for the meta part as well; this design keeps the record in `localStorage` (§5).
 
-## 16. Open questions for the owner
+## 16. Questions, and the defaults the build uses
+
+On 2026-12-03 the owner asked for the save system to be completed and documented, without the menu (the UI is being redesigned, and its design agent will link the buttons later). The recommended default of each question below is what the build uses. The owner may change any of them.
 
 1. **Engine**: IndexedDB for the run, the record staying in `localStorage`? Recommended: yes (§5).
 2. **Where the resumed run starts**: at the last calm moment (a room's door, or the last calm minute outdoors), with the room's fight not saved? Recommended: yes (§4).
