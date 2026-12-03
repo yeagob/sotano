@@ -81,6 +81,11 @@ const WATER_CELL = elemByte(EL_WATER, SOURCE) << 8;
 const BIAS = 1024;
 const colKey = (cx: number, cz: number) => (cx + BIAS) + 2048 * (cz + BIAS);
 const chunkNum = (cx: number, cy: number, cz: number) => colKey(cx, cz) * 64 + cy;
+/** The chunk coordinates of a chunk key (the inverse of `chunkNum`; the terrain's chunks have y from 0 to 63). */
+const chunkOf = (k: number) => {
+  const cy = k % 64, col = (k - cy) / 64;
+  return { cx: (col % 2048) - BIAS, cy, cz: Math.floor(col / 2048) - BIAS };
+};
 const localOf = (x: number, y: number, z: number) => (x & 15) + CHUNK * ((y & 15) + CHUNK * (z & 15));
 
 export interface Ridge {
@@ -101,6 +106,10 @@ const soil = (y: number, top: number, m: number) => {
   return m !== MAT.stone && m !== MAT.ice && y >= top - 3 ? MAT.dirt : MAT.stone;
 };
 const FROZEN = 1 + BIOME.ice;
+
+/** One exception as the run save writes it (RUN-SAVE §6.2): the chunk, the local index, the material and the kind
+ *  of src/sky/types.ts (`ExceptionKind`: 1 broken, 2 replaced, 3 placed, 4 transient, 5 story). */
+export interface TerrainEdit { chunk: [number, number, number]; li: number; m: number; kind: number }
 
 export interface TerrainStats {
   /** Bytes of the formula's parameters (passes, ridges, phases, stairs, summits). */
@@ -464,6 +473,43 @@ export class Mountains {
     const c = this.cache.peek(k);
     if (c === EMPTY) this.cache.delete(k);
     else if (c) { c.blocks[li] = m; if (c.elem && m !== AIR) c.elem[li] = 0; } else this.cache.forget(k);
+  }
+
+  /** The exceptions as a plain list, sorted by chunk, then by local index (the run save's part, RUN-SAVE §6.2). */
+  exportEdits(): TerrainEdit[] {
+    const out: TerrainEdit[] = [];
+    for (const k of [...this.edits.keys()].sort((a, b) => a - b)) {
+      const e = this.edits.get(k)!, { cx, cy, cz } = chunkOf(k);
+      for (const li of [...e.keys()].sort((a, b) => a - b)) {
+        const v = e.get(li)!;
+        out.push({ chunk: [cx, cy, cz], li, m: v & 255, kind: v >> 8 });
+      }
+    }
+    return out;
+  }
+
+  /** Puts exceptions back as they were exported (the replay of a save): each is applied as stored, with its kind,
+   *  and the chunks already in the cache are updated as `except` updates them. Entries with a bad field are skipped.
+   *  Returns the number applied. */
+  importEdits(list: readonly TerrainEdit[]): number {
+    let n = 0;
+    for (const { chunk: [cx, cy, cz], li, m, kind } of list) {
+      if (![cx, cy, cz, li, m, kind].every(Number.isInteger)) continue;
+      if (cx + BIAS < 0 || cx + BIAS >= 2048 || cz + BIAS < 0 || cz + BIAS >= 2048 || cy < 0 || cy > 63) continue;
+      if (li < 0 || li >= C3 || m < 0 || m > 255 || kind < 1 || kind > 5) continue;
+      const k = chunkNum(cx, cy, cz);
+      let e = this.edits.get(k);
+      if (!e) { e = new Map(); this.edits.set(k, e); }
+      e.set(li, m | kind << 8);
+      const ck = colKey(cx, cz), low = this.editLow.get(ck);
+      if (low === undefined || cy < low) this.editLow.set(ck, cy);
+      this.editVersion++;
+      const c = this.cache.peek(k);
+      if (c === EMPTY) this.cache.delete(k);
+      else if (c) { c.blocks[li] = m; if (c.elem && m !== AIR) c.elem[li] = 0; } else this.cache.forget(k);
+      n++;
+    }
+    return n;
   }
 
   stats(): TerrainStats {

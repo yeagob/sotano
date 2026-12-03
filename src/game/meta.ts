@@ -156,7 +156,19 @@ export function loadMeta(store: MetaStore = browserStore): LoadedMeta {
   try {
     const raw = store.read();
     if (raw === null) return defaultMeta();
-    const o: unknown = JSON.parse(raw);
+    return parseMeta(JSON.parse(raw));
+  } catch {
+    return defaultMeta();
+  }
+}
+
+/**
+ * Reads an already parsed record (the rules of `loadMeta`, without the store). Pure: it never throws, and it is the one
+ * reading the save file's meta part uses too (src/save/meta-part.ts), so a file and the store read alike.
+ */
+export function parseMeta(raw: unknown): LoadedMeta {
+  try {
+    const o: unknown = raw;
     if (!isObj(o) || typeof o.v !== 'number' || !Number.isInteger(o.v) || o.v < 1) return defaultMeta();
     if (o.v > META_VERSION) return { ...defaultMeta(), readOnly: true };
     if (o.v === 1) return clean({ staircase: o.staircase, metAt: o.metAt });

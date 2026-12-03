@@ -29,11 +29,81 @@ export class VoxelWorld implements VoxelSpace {
   readonly ncx: number; readonly ncy: number; readonly ncz: number;
   /** The ground outside the array (the surface and its mountains, issue #10): a formula, read-only for now. */
   terrain: Mountains | null = null;
+  /** Play-write log (RUN-SAVE §7): on while the run is played, off while the world is generated. */
+  private logOn = false;
+  /** Open generation scopes (`generate`): writes inside them are generation writes, never logged. */
+  private genDepth = 0;
+  /** The logged cells: index → the material the generator gave it (its baseline). A cell is logged while it differs
+   *  from its baseline, or while play holds a solid block in it (a placement, as the sky's `Placed` kind): a cell that
+   *  play set back to air where the generator left air is not logged. */
+  private readonly played = new Map<number, number>();
 
   constructor(readonly sx: number, readonly sy: number, readonly sz: number) {
     this.data = new Uint8Array(sx * sy * sz);
     this.elem = new Uint8Array(sx * sy * sz);
     this.ncx = Math.ceil(sx / CHUNK); this.ncy = Math.ceil(sy / CHUNK); this.ncz = Math.ceil(sz / CHUNK);
+  }
+
+  /** Starts recording play's writes: from now on every block write made by play is logged. */
+  enableLog(): void { this.logOn = true; }
+  disableLog(): void { this.logOn = false; }
+
+  /** Runs `fn` as generation (carving a floor, growing a tree story, the staircase): its writes are never logged, and
+   *  each one forgets a logged index it overwrites, so a later carve wins as it did in the live run. */
+  generate<T>(fn: () => T): T {
+    this.genDepth++;
+    try { return fn(); } finally { this.genDepth--; }
+  }
+
+  /** The play-write log: every logged cell as (index, current material), sorted by index. */
+  loggedCells(): [number, number][] {
+    return [...this.played.keys()].sort((a, b) => a - b).map(i => [i, this.data[i]]);
+  }
+
+  /** The material the generator gave a cell: a logged cell's baseline, else its current material (an unlogged cell
+   *  holds what generation left there). A floor's fingerprint reads this, so play before a carve does not change it. */
+  generatedAt(i: number): number {
+    if (!this.played.size) return this.data[i];
+    const base = this.played.get(i);
+    return base === undefined ? this.data[i] : base;
+  }
+
+  /** The material the generator gave a cell, read by generation's own decisions (out of the box: `get`). Play edits
+   *  do not reach it, so a regenerated world makes the same decisions as the live one did (RUN-SAVE §7). */
+  genGet(x: number, y: number, z: number): number {
+    return this.inside(x, y, z) ? this.generatedAt(this.idx(x, y, z)) : this.get(x, y, z);
+  }
+
+  /** Writes saved log entries back onto a freshly generated world, as play writes (the cells then keep the log
+   *  rule of `played`). Entries outside the box or with a bad material are skipped. Returns the cells that changed. */
+  applyLog(entries: Iterable<readonly [number, number]>): number {
+    let changed = 0;
+    for (const [i, m] of entries) {
+      if (!Number.isInteger(i) || i < 0 || i >= this.data.length || !Number.isInteger(m) || m < 0 || m > 255) continue;
+      const base = this.data[i];
+      if (m === base) { if (m !== AIR) this.played.set(i, base); continue; }
+      this.writeBlock(i, m, true);
+      const [x, y, z] = this.coords(i);
+      this.settle(x, y, z, i, m);
+      changed++;
+    }
+    return changed;
+  }
+
+  /** The one write path of the block array: every write to `data` goes through here (play, generation and the
+   *  replay of the log). `play` is a play write: by default, while the log is on and no generation scope is open. */
+  writeBlock(i: number, m: number, play = this.logOn && this.genDepth === 0): void {
+    if (!play) {
+      // a generation write forgets a logged index it overwrites
+      if (this.played.size) this.played.delete(i);
+      this.data[i] = m;
+      return;
+    }
+    const old = this.data[i];
+    if (old === m && !this.played.has(i)) return;
+    const base = this.played.get(i) ?? old;
+    this.data[i] = m;
+    if (m !== base || m !== AIR) this.played.set(i, base); else this.played.delete(i);
   }
 
   inside(x: number, y: number, z: number) {
@@ -75,8 +145,14 @@ export class VoxelWorld implements VoxelSpace {
       return;
     }
     const i = this.idx(x, y, z);
-    if (this.data[i] === m) return;
-    this.data[i] = m;
+    const same = this.data[i] === m;
+    this.writeBlock(i, m);
+    if (!same) this.settle(x, y, z, i, m);
+  }
+
+  /** What a changed block leaves behind (its element, its crack, its meshes, the elements beside it): the part of
+   *  `set` after the write itself, shared with the replay of the log. */
+  private settle(x: number, y: number, z: number, i: number, m: number) {
     // a solid block displaces whatever element was there
     if (m !== AIR && this.elem[i]) { this.elem[i] = 0; this.elemVersion++; this.markElemDirty(x, y, z); }
     this.damaged.delete(i);

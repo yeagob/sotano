@@ -34,6 +34,17 @@ export class ReleaseLog {
     this.byFloor.clear();
     this.tiersByFloor.clear();
   }
+
+  /** The releases as a run save keeps them (RUN-SAVE §6.2): per floor, the defs and their tiers, in order. */
+  exportState(): [number, string[], Tier[]][] {
+    return [...this.byFloor].map(([floor, defs]) => [floor, [...defs], [...(this.tiersByFloor.get(floor) ?? [])]]);
+  }
+
+  /** The releases back from a run save, replacing these. */
+  importState(s: readonly (readonly [number, readonly string[], readonly Tier[]])[]): void {
+    this.clear();
+    for (const [floor, defs, tiers] of s) { this.byFloor.set(floor, [...defs]); this.tiersByFloor.set(floor, [...tiers]); }
+  }
 }
 
 /** Whether a death is a release the Mender may bring back: a plain projection (not a boss), and not one already mended. */

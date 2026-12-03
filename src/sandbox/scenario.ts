@@ -208,7 +208,7 @@ export function carveSandbox(w: VoxelWorld, rr: RunRandom, s: Scenario): Sandbox
   if (s.shell && s.shell !== 'brick') {
     for (let z = z0 - 2; z <= z0 + depth + 1; z++) for (let y = y0 - 2; y <= y0 + height + 1; y++) for (let x = x0 - 2; x <= x0 + width + 1; x++) {
       const inside = x >= x0 && x < x0 + width && z >= z0 && z < z0 + depth && y >= y0 && y < y0 + height;
-      if (!inside && w.inside(x, y, z) && w.data[w.idx(x, y, z)] === MAT.brick) w.data[w.idx(x, y, z)] = MAT[s.shell];
+      if (!inside && w.inside(x, y, z) && w.data[w.idx(x, y, z)] === MAT.brick) w.writeBlock(w.idx(x, y, z), MAT[s.shell]);
     }
   }
   const origin: Vec3 = [x0, y0, z0];
@@ -217,7 +217,7 @@ export function carveSandbox(w: VoxelWorld, rr: RunRandom, s: Scenario): Sandbox
   let spawn: Vec3 = [x0 + width / 2, y0, z0 + depth / 2];
   for (const m of markers) {
     if (m.ch === 'P') spawn = [m.x + 0.5, y0, m.z + 0.5];
-    if (m.ch === 'T') { w.data[w.idx(m.x, y0, m.z)] = MAT.pedestal; pedestals.push([m.x, y0 + 1, m.z]); }
+    if (m.ch === 'T') { w.writeBlock(w.idx(m.x, y0, m.z), MAT.pedestal); pedestals.push([m.x, y0 + 1, m.z]); }
     if (m.ch === 'K') keys.push([m.x, y0, m.z]);
   }
   if (s.player) spawn = [x0 + s.player[0] + 0.5, y0 + s.player[1], z0 + s.player[2] + 0.5];

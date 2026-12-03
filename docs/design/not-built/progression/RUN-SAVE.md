@@ -1,0 +1,270 @@
+# The run save, and the save file (export and import)
+
+Up: [not-built progression](README.md) · Status: partly built (issue #186, branch feature/186-save-system): the file codec and the import plan (slice 1), the world's play-write log, fingerprints and RNG state (slice 3), the run store in memory and IndexedDB (slice 5a), the snapshot, resume and the calm rule (slice 4), and a whole-Game round trip test. Not built: the triggers that save and delete the run, the import of a run with its question (slice 5b), the export and import menu (UI, a separate design agent), and the berserk and guilt sources, which are rebuilt from their flags. This stays in not-built until slice 5b ships. The defaults of §16 are the ones the build uses. Built neighbour: the save record, version 3 ([SAVE](../../built/progression/SAVE.md)). Voxel storage: [WORLD-STORAGE](../levels/WORLD-STORAGE.md). Living rules: the `sotano-persistence` skill.
+
+The first full persistence of The Roots: the run in progress is saved so that a closed tab or a reload resumes it, and the player can export everything they keep (the save record, the photos and the run) to one file and import it on another browser or device.
+
+## 1. What the player notices
+
+- They close the tab in the middle of a run, on floor 3. When they come back the menu offers **Continue**: the run comes back at the door of the last room they walked into, with their practices, hearts, keys, bombs, hand, the blocks they broke and placed, the chests they opened and the projections they released.
+- Death ends the run and its save. A finished run ends its save too. There is never a save to "go back to" after a death.
+- In the menu, a **Saved game** section says when the run was last saved and offers **Export save** and **Import save**. Export downloads one file. Import reads one file: the progress in it is added to the progress already here (never lowered), and the run in it, if any, replaces the saved run after a question.
+- Nothing else changes. Autosave makes no sound and shows no toast.
+
+## 2. Owner decisions (binding, 2026-12-03)
+
+1. **Scope**: save the run in progress, export it to a file and import it (issue #186 asks for both).
+2. **No encryption.** The file is plain; compression and base64 are allowed; no XOR, no key in the client. The issue's "light encryption" is dropped.
+3. **Another generator**: a save made with another `GEN_VERSION` (`src/core/seed.ts`, today 46) is discarded when the generator changes, and the save version is bumped ([WORLD-STORAGE](../levels/WORLD-STORAGE.md) decision 6).
+4. **What the world keeps**: only the player's changes, never cracks or flowing elements (WORLD-STORAGE decision 5). The tree is whole from the run's start (decision 3).
+5. **The meta part**: the save record v3 is built; the export carries it, and on import the meta part merges by the rules of [SAVE](../../built/progression/SAVE.md) §3; the run part is replaced.
+
+**Conflict this resolves.** [WORLD-STORAGE](../levels/WORLD-STORAGE.md) decision 1 (§9.1) says "Run save in scope now? no", and its §7.3, §7.4 and §8 step 6 are marked "out of scope now". Decision 1 above supersedes it. WORLD-STORAGE must get an amendment line pointing here in the same change that builds slice 3 (§14); this proposal did not edit it, because that document is outside its folder.
+
+## 3. What a run holds today
+
+Read from the code (`src/game/game.ts` and the modules it owns). `Game` has about two hundred fields. Each falls in one of three classes:
+
+| Class | Meaning | Examples |
+|---|---|---|
+| **Regenerated** | Rebuilt from the seed and the generation inputs (§6.1), in the same order, so it is not saved | the dungeon plan, item pools and pedestal reservations, every carved floor (`carveFloor`), the boss of each floor and `bossUsed`, the giant tree's stories, habitats' seed, the mountains' formula, rosters and waves of rooms not yet entered, the Roots' drawn practices and sites |
+| **Saved** | Changed by play and not derivable | see §6 |
+| **Dropped** | Transient, or a view of other state; rebuilt empty or recomputed | every Three.js object (meshes, views, scene groups, `ChunkRenderer`, particles, crack view), debris cubes, intentions in flight, missiles, bomb blasts and their causes, enemy projectiles, `spits` (closures), flow fields, the bus and its listeners (rebuilt by `inventory.rebuild` and `listenAchievements`), WeakMaps and WeakSets, the fps counters, sound voices, cosmetic randomness (`seedFx`), cracks (`damaged`), the element array (`elem`) |
+
+What is **not serializable** today, and what the design does about it:
+
+- **Closures**: `spits` (delayed actions), `returning`, the heart-kind roller on `pickups`, installed item effects. A save is only taken when no delayed action is pending (the calm rule, §4); the rest is rebuilt by the code that made it.
+- **RNG streams**: `RunRandom` keeps up to seven runtime streams (`drops`, `loot`, `ai`, `guard`, `hearts`, `gifts`, `echo`), each an sfc32 `Rng` with four private 32-bit words. Forks are pure functions of the path and need nothing. The streams need two small accessors (state out, state in): 16 bytes a stream. Without them a resumed run would replay the drops from the run's start, which a player could learn and exploit.
+- **Three.js objects**: never saved; everything visible is rebuilt from the saved state.
+- **Practice memory** (`ItemApi.memory()`): plain numbers per practice, serializable. `docs/architecture/ITEMS.md` says "never saved"; that rule was written for between runs. See open question 5.
+- **The voxels**: the dungeon is still the flat array `VoxelWorld` (7.8 MB, `src/world/world.ts`); WORLD-STORAGE's per-chunk exception store exists only for the ground outside it (`Mountains.edits`, `src/world/mountains.ts`), already in the 4-bytes-a-cell sparse form with the kinds of `src/sky/types.ts` (`Broken`, `Replaced`, `Placed`, `Story`). §7 says how the array's changes are captured.
+- **The trust meter** named in the `sotano-persistence` skill no longer exists: the owner removed it on 2026-12-02 ([REQUESTS](../../built/presences/REQUESTS.md)). Nothing to save.
+- **The sky and the dimension** are realms rebuilt on entry and released on leaving (`sotano-realms`); their changes do not survive leaving them today, so the run save does not keep them (§4).
+
+## 4. The save point: a calm moment
+
+A save is a snapshot of a **calm moment**, so that nothing in flight has to be saved. The run is calm when all of these hold:
+
+- the run is live: not the sandbox or the lab, not started with a debug override (`S.roots`, `S.mastery`), the save record is not read-only;
+- the player is alive, in the dungeon realm (not the sky, the dimension or the Sanctuary), on the ground, not in an element and not falling;
+- no room is sealed or fighting; no wave, challenge or boss is under way;
+- no bomb, intention, missile, projectile or delayed action (`spits`) is live;
+- no blocking window is open except the menu (no banner, offer, choice, toll, death screen), no rite or ceremony is running, time runs at its normal scale.
+
+The resumed run starts **where the snapshot was taken**, facing the same way. Because the snapshot is calm, the resume needs no combat state: awake projections in a cleared room keep their place, life, tier and faction, and start their behaviour fresh.
+
+## 5. Storage engine
+
+**Recommendation: IndexedDB for the run; the save record stays in `localStorage`.**
+
+Estimated size of one run save (JSON, before compression):
+
+| Part | Typical run (floor 4 to 6) | Heavy run (digger, builder) |
+|---|---|---|
+| Header and generation inputs | under 1 KB | under 1 KB |
+| Room states of carved floors, chests, labs, kitchens, flags | 8 to 12 KB | 15 KB |
+| Projections alive on activated floors (about 120 B each) | 6 to 24 KB | 40 KB |
+| Pickups lying in the world (about 60 B each) | 3 to 18 KB | 30 KB |
+| Player, practices, statuses, practice memory, RNG streams | 2 to 4 KB | 5 KB |
+| Voxel changes at about 4 B a cell (WORLD-STORAGE §5.2) | 10 000 to 30 000 cells: 40 to 120 KB | 250 000 cells: 1 MB |
+| **Total** | **60 to 180 KB**, about 20 to 60 KB gzipped | **about 1.1 MB**, about 400 KB gzipped |
+
+`localStorage` could hold a typical run, but it is the wrong place:
+
+- it stores strings only, so binary voxel data needs base64 (+33 %);
+- it is synchronous: writing 0.5 to 1.5 MB at a room's door stalls a phone's frame;
+- its quota (about 5 MB an origin) is shared with the save record and the photos (up to 24 images, about 0.6 MB): a heavy run filling the quota would make the next **achievement write** fail. Isolating the run in another engine protects the record.
+
+IndexedDB stores bytes directly, is asynchronous, has a far larger quota and writes one value in one transaction (a half-written save cannot exist). It is the plan of [TECHNICAL](../../../research/TECHNICAL.md) §11. Its cost is an asynchronous interface, hidden behind a small store (§13) with an in-memory fake for the tests. If IndexedDB cannot be opened (blocked storage, an old private window), the run is simply not saved, once told by a toast, and nothing throws (rule 1 of the persistence skill).
+
+The save record stays in `localStorage`: it is small, written synchronously at the moment of an unlock (a closed tab never loses it), merged across tabs, and built and tested. TECHNICAL §11 planned IndexedDB for it too; there is no strong reason to move it, so that line of TECHNICAL is superseded for the meta part.
+
+Layout: database `the-roots`, object store `run`, one key `current`. Its value: a small plain header (run version, `GEN_VERSION`, run id, saved time, floor, seed label, play time) beside the compressed run bytes, so the menu can show **Continue** without decompressing.
+
+## 6. The run snapshot
+
+### 6.1 Generation inputs (what `newRun` was handed)
+
+A run is generated from the seed **and** from values read from the save record at the run's start. The record changes during the run (an unlock raises the mastery level; meeting the Echo forgets its floor), so these are stored in the snapshot and the resume regenerates from them, never from the record:
+
+- the seed (32-bit root) and its code;
+- the run's mastery level and the global difficulty it set;
+- the Roots' page the run started on (it decides floor 0's easy layout) and whether the run will advance it at its end;
+- the Echo's floor and what it kept, as read at the start;
+- whether the staircase was carved (the staircase unlock at the start).
+
+### 6.2 What is saved
+
+| Group | Content |
+|---|---|
+| Header | run version, `GEN_VERSION`, run id (random, made at the run's start), saved time, play time, a fingerprint per carved floor (§9.3) |
+| World | the floors carved, in carving order; the tree stories grown (until the whole tree exists at the start, decision 3, which is not built: `stream()` still grows stories on approach); the dungeon array's changes (§7); the mountains' exceptions as they are stored (chunk, local index, material and kind) |
+| Rooms | per room of each carved floor: visited, cleared, challenge entries and done; per floor: activated, the boss room defeated and open; the tunnels log; the deepest floor reached |
+| Things in the world | each chest's opened or refused flag (in creation order); each alembic's and kitchen's state; doors unlocked; pickups lying in the world (kind, position, room, practice id or heart kind); the Waymark checkpoint |
+| Projections | each living projection on an activated floor: its definition, tier, faction, room, position, life, scale, tags; the id counters (`spawnSeq`, `projectionSeq`, `projectionTier`, `summoner`) and the ally tally |
+| Player | position, yaw, pitch, life, heart layers, star time, blood, breath, keys, bombs, the hand and its active slot, polarity, weapon, berserk, statuses and potion effects with the seconds left, stat sources that come from play (toll, guilt, blood, trickster) |
+| Practices | the inventory as `Inventory.serialize()` already writes it (ids and stacks, in order); practice memory (open question 5) |
+| Story of the run | the codex, the covenant, the Elder's reading and progress, presences' replies, the Gardener's gifts, the Mender, releases, star marks and secret pieces, the photo floors spent, the build count, the Roots' sites taken, the worm and serpent flags, the dimension's completion, spirit and captures, and the other run-scoped flags |
+| Random | the state of each runtime stream that was used |
+
+**The census test.** A test lists every own field of a `Game` and fails when a field is in none of the three classes of §3. A new field then cannot be forgotten: whoever adds it must say whether it is saved, regenerated or dropped.
+
+### 6.3 What is never saved
+
+What the persistence skill §5 lists (anything from `Math.random`, the shown page of the book, debug overrides, cracks, flowing elements, anything a sandbox or lab made), plus everything in the **Dropped** class of §3. Achievements, counts, the page and the Echo's place are never in the run part: they live in the save record and are written at once, as today.
+
+## 7. The voxels
+
+**Today (flat array).** The dungeon box has no exception store. The proposal adds a **play-write log** to `VoxelWorld`: the set of array indices written by play (breaking, placing, bombs, element reactions that change a block, game events such as a hole opened or a boss shaft). Writes made by generation (carving a floor, growing a tree story, the staircase) are not logged, and they remove any logged index they overwrite, so a later carve wins as it did in the live run. At save time the log is written as sorted indices with the current material of each cell: delta-coded indices and one byte of material, about 2 to 5 bytes a cell before compression. Cells outside the array keep using `Mountains.edits` as they are.
+
+**Resume.** Regenerate: begin the run from the generation inputs, carve the saved floors in the saved order, grow the saved tree stories, compare each floor's fingerprint (§9.3), then write the logged cells and the mountains' exceptions, then wake the element simulation over the changed cells so template water and lava settle again (decision 5).
+
+**Generation reads the generated world (owner decision, accepted 2026-12-03).** The decisions of generation (the staircase's air test, tree growth, the carving of the floors) read the generated world through `genGet` and `generatedAt`, never the data array. So a block the player places in generated air beside the staircase, lava or a leaf, or a block the player breaks, does not change what generation makes. The log still keeps the player's changes: a broken block comes back as air after a resume, a placed block comes back as placed. Pinned by `tests/save-generation-reads.test.ts`, which must fail if `genGet` reads the data array.
+
+**After the formula world.** When WORLD-STORAGE is built for the dungeon, the log becomes its per-chunk exception store and the save writes WORLD-STORAGE §5.4's block exceptions instead. The run version is bumped then (§9.2); no migration.
+
+## 8. The file
+
+One line: **`ROOTSAVE` magic, a 16-bit file version, then a gzip stream of one UTF-8 JSON document `{ meta, photos?, run? }`; extension `.roots`; at most 8 MB on disk and 32 MB inflated.**
+
+| Field | Decision |
+|---|---|
+| Magic | The 8 ASCII bytes `ROOTSAVE` at offset 0 |
+| File version | Unsigned 16-bit, little-endian, at offset 8. `FILE_VERSION = 1`. It is outside the compressed part, so a future version may change the compression |
+| Body | Offset 10 to the end: gzip (`CompressionStream('gzip')`), raw binary, no base64 (the file is a download, not text to paste) |
+| JSON | `{ meta, photos?, run? }`. `meta`: the save record exactly as `the-roots.meta` holds it, with its own `v`. `photos`: the album as `the-roots.photos` holds it, with its own `v`. `run`: the run part: its header (run version, `GEN_VERSION`) and the snapshot, the voxel log as a base64 string inside the JSON |
+| Name | `the-roots-save-YYYY-MM-DD.roots`, MIME `application/octet-stream` |
+| Settings, language, mute, Sanctuary preferences | Not exported: they belong to the device |
+| Limits | The file is refused before it is read when over 8 MB; inflation stops and refuses past 32 MB (a compressed bomb); one photo over 200 KB is dropped |
+
+**A bad file never crashes.** Reading is a pure function that returns either the parts or one reason, and each reason is a toast:
+
+| Check, in order | Reason |
+|---|---|
+| Size over the cap | `tooLarge` |
+| Fewer than 10 bytes, or the magic differs | `notASave` |
+| File version higher than `FILE_VERSION` | `newer` |
+| Inflation fails or passes the cap, the bytes are not UTF-8, the JSON does not parse, the top is not an object, `meta` is missing | `corrupt` |
+| `meta.v` higher than `META_VERSION` | `newer` (the whole import is refused, as a newer record is never merged: SAVE §2) |
+| `run` with a higher run version or `GEN_VERSION` | the run part is set aside (`runNewer`); the meta part is still imported |
+| `run` with a lower run version or `GEN_VERSION`, or any run field invalid | the run part is dropped (`runDiscarded`); the meta part is still imported |
+
+The meta part is read by the same per-field cleaning as `loadMeta` (older versions 1 and 2 migrated, bad fields at their default); photos are checked one by one. A run part is all or nothing: a run with one bad field cannot be resumed safely.
+
+## 9. Versioning
+
+### 9.1 Separate numbers
+
+| Number | Covers | Today |
+|---|---|---|
+| `FILE_VERSION` | the file's envelope (magic, header, compression, the part names) | 1 |
+| `META_VERSION` | the save record, in `localStorage` and in the file | 3 (unchanged) |
+| `PHOTOS_VERSION` | the album | 1 (unchanged) |
+| `RUN_VERSION` | the run snapshot's layout | 1 |
+| `GEN_VERSION` | the generator, stored beside `RUN_VERSION` | 46 |
+
+They stay separate: the record is long-lived and migrates forward; a run lives for an hour and is never migrated.
+
+### 9.2 Reading a run part (the store or a file)
+
+| Stored run | Result |
+|---|---|
+| Same `RUN_VERSION` and same `GEN_VERSION`, every field valid, fingerprints match | Resumable |
+| Lower `RUN_VERSION` or lower `GEN_VERSION` | Discarded and deleted from the store (decision 3); a toast says the run could not be kept |
+| Higher `RUN_VERSION` or higher `GEN_VERSION` (a newer build wrote it; an older build was opened) | **Read-only**: not offered, not deleted, never written over. Runs played in this build are not saved; a toast says so once. An older build never destroys a newer save (the rule of SAVE §2) |
+
+Decision 3's "the save version is bumped" is met by storing `GEN_VERSION` in the run part: a generator bump is a run-save bump. `RUN_VERSION` itself is bumped by hand when the snapshot's layout changes (a field an older reader would misread).
+
+### 9.3 The fingerprint: a safety net for a forgotten bump
+
+`GEN_VERSION` is bumped by hand "when generation changes enough that old codes produce different runs". A run save is stricter than a seed code: the voxel log only means something over a bit-exact regeneration. So each floor, right after it is carved, gets a fingerprint (a 32-bit hash of its band of the array, under a millisecond); the snapshot stores them; the resume compares each regenerated floor's fingerprint before applying the log, and a mismatch discards the save like an older `GEN_VERSION`. A golden test keeps fingerprints of fixed seeds with the `GEN_VERSION` they were made under and fails when they change without a bump, so a generator change cannot ship unnoticed.
+
+## 10. When the run is saved, and when the save ends
+
+| Moment | What happens |
+|---|---|
+| Entering a room (`roomEnter`), entering a floor (`floorEnter`) | Snapshot if calm |
+| Every 60 s of play while calm (the surface, the tree, the Void have few doors) | Snapshot |
+| Opening the menu | Snapshot if calm; the menu then shows its time |
+| The tab hidden (`visibilitychange`) or closed (`pagehide`) | The pending write is flushed; best effort, the last saved snapshot stands if it does not finish |
+| Writes | Coalesced: at most one write in flight; a newer snapshot replaces a pending one |
+| Death (`playerDied`) | The run save is deleted before the death screen shows |
+| A finished run (the ending, illumination) | Deleted when the run ends |
+| New run, Rebirth Draught | The old save is deleted when the new run begins; the new run saves at its first calm moment |
+| Never | From generation (carving, `begin`, `newRun` before play), from the sandbox or the lab, from a debug-override run, from a read-only record, while not calm |
+
+Two tabs: the run slot is single and the last writer wins (each tab plays its own run). The save record keeps merging as today.
+
+## 11. Export and import rules
+
+**Export** writes the save record as the store holds it now, the photos, and the last saved run if one exists (the menu's opening has just taken a snapshot if the moment was calm). It never forces a save of a moment that is not calm. It works in a read-only build too (it only reads).
+
+**Import**:
+
+| Part | Rule |
+|---|---|
+| Meta | Merged with the store by `mergeMeta` (SAVE §3): the union of achievements at the earlier time, the higher page, the higher counts, the staircase if either has it. Import can only add progress, never lower it. One exception to the tab rule: the Echo's place is the file's if the file holds a run, otherwise the local one is kept. The merged record is written and taken over by the tab (`adoptMeta`); the run already under way keeps the generation inputs it started with |
+| Photos | The union by photo id, the newest kept up to 24 |
+| Run | Replaces the saved run. If a run save exists here, or a run is under way past floor 0, a question asks first ("The run in this file replaces your saved run"). Accepting loads it at once. A saved run here that is newer than this build is never replaced: the file's run is not applied (its header is not used) and the meta still imports; the Echo's place stays the local one |
+| Refused whole | A newer file version or a newer `meta.v`; a read-only record here; the sandbox and the lab (the entries are hidden there) |
+
+A reset (`resetMeta`) stays the only write that replaces the record without a merge; import is never a reset.
+
+## 12. Where it lives in the interface
+
+Every window is an existing type of the `sotano-popups` skill; **no new type is needed**.
+
+| Need | Type reused |
+|---|---|
+| **Continue**, **Export save**, **Import save**, the line "Saved on floor 3, 2 minutes ago" | The **Menu and inventory screen** (`#overlay`), menu tab: Continue joins the actions beside New run; a "Saved game" section like the Graphics section holds the two buttons and an **Inline hint** for the time |
+| "Save exported", "Save imported", "This file is not a save of The Roots", "This save was made by a newer version", "The run in this file could not be kept", "Runs are not saved in this window" | **Toast** |
+| "The run in this file replaces your saved run" (accept, decline); "New run? Your saved run will be lost" when a save exists | **Presence offer** with its `answers` keys, as the Rebirth Draught's confirm does |
+| Rebuilding the run on Continue or after an import | **Loading** (the spinner, the only loading screen) and the **Fade** |
+
+- **Controls** (`sotano-controls`): the new buttons are menu buttons, reached by keyboard, mouse, gamepad and touch like the others. The file picker is the system's own dialog; a gamepad-only player may need the system's pointer for it (say so in the controls doc).
+- **Words** (`sotano-i18n`): about 15 new keys, English and Spanish, under `menu.*`, `save.*` and `toast.save.*`.
+- **Sound** (`sotano-sound`): the buttons use the menu's existing sounds; autosave is a decided silence; no music moment.
+
+## 13. Code layout and tests
+
+New folder `src/save/`, pure, no DOM, no three.js, testable in Node (vitest):
+
+| Module | Does | Tests |
+|---|---|---|
+| `file.ts` | encode and decode the envelope (§8): magic, version, size caps, the reasons | round trip; wrong magic; under 10 bytes; truncated gzip; garbage gzip; inflation past the cap; newer file version; JSON that is not an object; missing `meta` |
+| `meta-part.ts` | the meta part through the record's own cleaning (a pure parse split out of `loadMeta`), the photos part, the import merge (§11) | version 1 and 2 migrated; newer `meta.v` refused; union never lowers; Echo place rule; read-only refused; photos union capped at 24 |
+| `run-snapshot.ts` | the snapshot type, its validator, the version and `GEN_VERSION` rules (§9.2) | round trip; each bad field drops the whole run; lower and higher versions; fingerprint mismatch |
+| `voxel-log.ts` | delta-coded indices and materials; the mountains' exceptions | round trip; a cell set back to its generated value keeps no entry unless placed; size bound (at most 5 bytes a cell before compression) |
+| `run-store.ts` | the store interface (read header, read, write, delete; asynchronous, never throws), an IndexedDB store and an in-memory store | the in-memory store in every game test; a throwing store reads as empty and skips writes |
+
+Game-side (outside `src/save/`): `Game.snapshot()` and `Game.resume()`, the calm check, the triggers, the census test (§6.2), and a world round trip in the headless `Game` the tests already build: play a scripted run (practices, broken and placed blocks, floor 2, a chest, a released projection), snapshot, resume in a fresh `Game`, and the second snapshot equals the first and the arrays are byte-equal. One Playwright check (save, reload, Continue) recorded under `sotano-recordings`.
+
+## 14. Slices
+
+Each slice is one pull request an implementation agent can take, with its tests; `npm run typecheck && npm test` green in each.
+
+1. **The file codec** (`src/save/file.ts`, `meta-part.ts`; the pure parse split out of `loadMeta`). Done when: every test of §13 for these two modules passes; nothing in `src/save/` imports the DOM; no player-visible change.
+2. **Export and import of the record and the photos** (no run yet): the menu's Saved game section, download, file picker, merge, toasts, words in both languages, the controls doc, the persistence skill and SAVE.md updated (the export moves to built). Done when: a file exported on one profile imports on another and the progress is the union; a bad file only shows a toast.
+3. **The world's changes**: the play-write log, the mountains' exceptions out and in, the floor fingerprints and their golden test, the RNG stream accessors; WORLD-STORAGE amended (§2). Done when: for three fixed seeds with random edits, regeneration plus the log gives byte-equal arrays, and generation writes are never logged.
+4. **Snapshot and resume of the run** (`run-snapshot.ts`, `Game.snapshot`, `Game.resume`, the calm check, the census test). Done when: the scripted-run round trip of §13 passes, a snapshot is refused when not calm, in the sandbox and in a debug run.
+5. **The run store and the triggers**: IndexedDB store, autosave moments, deletion on death, end and new run, Continue, the run in the export and the import with its question, the read-only newer run. Done when: with the in-memory store, death deletes, writes coalesce, a newer stored run is never written over; the recorded Playwright check passes; this document moves to `built/progression/`.
+
+## 15. Drift found in the docs (fix in the slice that touches the place)
+
+- [SAVE](../../built/progression/SAVE.md) §2's last row says "a version higher than 2"; the record is version 3. The built progression README and the built README still say "save record (version 2)". `src/game/meta.ts` cites "SAVE.md, Versions", a section that does not exist. (Slice 2.)
+- The persistence skill §5 and §7 name the trust meter, removed on 2026-12-02. (Slice 2.)
+- WORLD-STORAGE decision 1 and §7.3, §7.4, §8 step 6 say the run save is out of scope (§2 above). Its §5.4 assumes the formula world, which the dungeon does not have yet (§7 above). Its decision 3 (the whole tree from the start) is not built. (Slice 3.)
+- TECHNICAL §11 plans IndexedDB for the meta part as well; this design keeps the record in `localStorage` (§5).
+
+## 16. Questions, and the defaults the build uses
+
+On 2026-12-03 the owner asked for the save system to be completed and documented, without the menu (the UI is being redesigned, and its design agent will link the buttons later). The recommended default of each question below is what the build uses. The owner may change any of them.
+
+1. **Engine**: IndexedDB for the run, the record staying in `localStorage`? Recommended: yes (§5).
+2. **Where the resumed run starts**: at the last calm moment (a room's door, or the last calm minute outdoors), with the room's fight not saved? Recommended: yes (§4).
+3. **Save-scumming**: the save lives until death and is overwritten at each calm moment; importing an older file of one's own is allowed. Recommended: allow it (a single-player game; the file is the player's). The alternative, Isaac's "the save is consumed when continued", makes a crash lose the run.
+4. **The sky, the dimension and the Sanctuary**: no save inside them; the last dungeon save stands and a new one is taken on return. Recommended: yes, until those realms keep their changes.
+5. **Practice memory** (`memory()`): saved in the run, with ITEMS.md's "never saved" read as "never between runs"? Recommended: yes; otherwise a reload resets a practice's counters.
+6. **Photos in the file**: exported and merged by id (up to 24)? Recommended: yes; they are what the player keeps of their runs.
+7. **Continue at start**: when a save exists, the landing's main button becomes Continue and New run asks before deleting the save? Recommended: yes.
+8. **File extension**: `.roots`? Recommended: yes; the alternative `.json.gz` is easier to inspect but invites editing.
