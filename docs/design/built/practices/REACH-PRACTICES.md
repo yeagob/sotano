@@ -16,7 +16,7 @@ Reach is how far the hand can place a block. The starting reach was cut by 20% a
 | [Grounding](body/GROUNDING.md) | Kicks ×2 | Rooted, you place from where you stand, one block further |
 | [Kaizen](will/KAIZEN.md) | Pierce +2 soft blocks | Each small step reaches a little further than the last |
 
-- Other reach sources, unchanged: [Letters from a Stoic](will/LETTERS-FROM-A-STOIC.md) (+2 blocks) and the Lucid state of being (+1 block, a state, not a practice).
+- Other reach sources, unchanged: [Letters from a Stoic](will/LETTERS-FROM-A-STOIC.md) (+2 blocks) and the open Third eye chakra (+1 block, a chakra, not a practice; #362).
 - The intention **range** practices (Visualization, Thinking, Waiting, Fasting, Satori) do not change. Range is how far intentions fly, not block reach.
 - No upper limit is set on `reach` in `STAT_LIMITS`, so several reach sources add up.
 

@@ -5,6 +5,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Mind; also none |
+| Chakra | [Third eye](../chakras/BROW.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Building a Second Brain (Tiago Forte); external memory |
@@ -27,9 +28,9 @@ Carry 1 more block. It adds to whatever you carry, so with the two hands you car
 
 Something else holds what you carry, and a tool in the other hand reaches what your own arm cannot. The external memory that holds the extra block also reaches a little further for the place it goes.
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Third eye chakra](../chakras/BROW.md) (counts the brow tag; four open it)
 
 ## Open questions
 

@@ -45,7 +45,7 @@ These are decisions the orchestrator took on the owner's behalf:
 
 1. **Spanish names.** Dowsing is *Radiestesia*, the established word; Eye Contact is *Contacto visual*. Confirm both.
 2. **Placement is interior only.** The copy never goes into a corridor, a doorway or a wall, even when the cell looks empty. Confirm this is the intended reach of the copy.
-3. **States of being.** Both practices carry a path tag, so they count toward Lucid (mind) and Resolute (will). Lucid now needs two other mind practices, and Resolute two other will practices, to start counting Dowsing or Eye Contact.
+3. **Chakras.** Since #362 Dowsing counts toward the Third eye and Eye Contact toward the Throat; each chakra opens with four of its practices.
 4. **Who is chased.** A negative intention is steered only toward hostile projections; a positive one toward any projection it meets, hurt allies included (the same rule the shot uses to hit them).
 5. **Recipes.** Rule 14 of the items skill asks for a crafting recipe for every practice. No practice in the code has one yet (the crafting table, issue #112, is not resolved), so neither new practice has one. Record it when #112 lands.
 6. **Homing range for blocks stays at 6.** Only projections use 8.

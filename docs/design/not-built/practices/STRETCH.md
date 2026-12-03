@@ -4,7 +4,7 @@ Up: [practices (not built)](README.md) · [built design](../../built/README.md)
 
 Status: built in code (`src/content/items/stretch.ts`); this document waits here until the owner accepts it, then it moves to `built/practices/body/`.
 
-Stretch is a body practice (quality 1, treasure rooms), inspired by yoga and its stretching postures (`docs/lore/SOURCES.md`). Its effect is the `magnet` stat: 3 blocks. It counts toward the state of being Embodied, as a body practice.
+Stretch is a body practice (quality 1, treasure rooms), inspired by yoga and its stretching postures (`docs/lore/SOURCES.md`). Its effect is the `magnet` stat: 3 blocks. It counts toward the Root chakra (it carries the `root` tag; four open it).
 
 - Keys, bombs and hearts lying on the floor within the magnet's reach fly to the player's chest at 9 blocks a second, after their pop-in.
 - Practices (items on pedestals) and parts are never pulled.

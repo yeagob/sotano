@@ -5,6 +5,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Mind; also none |
+| Chakra | [Third eye](../chakras/BROW.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Chunking (George A. Miller, The Magical Number Seven, 1956) |
@@ -23,9 +24,9 @@ An intention that hits a projection or a block splits into two: each has half th
 - each piece: half damage and mining, x0.6 speed
 - when an intention hits: it splits in two (pieces do not split again)
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Third eye chakra](../chakras/BROW.md) (counts the brow tag; four open it)
 
 ## Open questions
 

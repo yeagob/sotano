@@ -5,6 +5,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | | |
 |---|---|
 | Path | Emotion; also none |
+| Chakra | [Heart](../chakras/HEART.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | A Course in Miracles (Helen Schucman) |
@@ -23,9 +24,9 @@ Projections that touch you take 4 damage. Half of their contact hits on you are 
 - heart containers: +1
 - when a projection touches you: it takes 4 damage; half the time its hit does nothing
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
 
 ## Open questions
 

@@ -1,25 +1,48 @@
-# States of being
+# The seven chakras
 
 Up: [practices](../README.md) · [built design](../../README.md)
 
-Three practices of the same path make a **state of being**: a bigger, visible change in the person the player is becoming (first draft, section 3). A practice counts toward the state of each path tag it carries. Satori carries all four, so it adds one to each state.
+The practice tree is seven chakras, from the root at the base of the spine to the crown above the head (issue #362). They replace the four paths' states of being (Embodied, Lucid, Open-hearted, Resolute) and Transcendent. Every practice belongs to exactly one chakra: its first tag in `src/content/items/` is the chakra id, and the validator (`src/items/validate.ts`) refuses a practice with none or with two. The old path tags (body, mind, emotion, will, milagros) stay on the practices for what still reads them (the Echo potion, the path chips of the folders below); they no longer open anything.
 
-In code, each state is a tag-count synergy in `src/content/synergies.ts`: it turns on when three practices carry the tag, and its stat changes apply while it lasts. Nothing else is built for a state: no hand colour, no HUD mark and no aura change. Those are design (first draft, section 3) and art plans (the art ledger, phase D).
+Holding **four** practices of one chakra opens it (`CHAKRA_THRESHOLD` in `src/content/chakras.ts`). An open chakra is a tag-count synergy, `chakra_<id>`, in `src/content/synergies.ts`, and its effect lasts while the four are held.
 
-| State | Path | Practices that count | Effect as built | Design text (first draft, section 3) |
-|---|---|---|---|---|
-| [Embodied](EMBODIED.md) | Body | 10 | Move speed x1.15 and kick strength x1.3. | Faster, harder to knock back; the hands change colour (first draft, section 3). |
-| [Lucid](LUCID.md) | Mind | 20 | Range x1.25 and reach +1. | Intentions home in slightly; you see hidden pockets nearby (first draft, section 3). |
-| [Open-hearted](OPEN-HEARTED.md) | Emotion | 16 | Luck +2. | Enemies that touch you take damage too; more hearts drop (first draft, section 3). |
-| [Resolute](RESOLUTE.md) | Will | 13 | Damage x1.15 and mining x1.2. | Every tenth intention is a bomb (a small explosion) (first draft, section 3). |
-| Transcendent (Trascendente) | Miracles | 3 | A positive intention carries an aura three times its size: it takes the destructible blocks it touches, adds their armor to its damage, and warms the projections it touches. Negative intentions are unchanged. | None yet: a new state, named in this change (owner to confirm the name). |
+## The tree
 
-The design text and the code disagree for all four states. The code is what is built, and each state document keeps the design text beside it. The owner decides which effect each state keeps.
+| Chakra | Spanish | Glyph | Element | Practices | Effect when open | Achievement |
+|---|---|---|---|---|---|---|
+| [Crown](CROWN.md) | Coronal | ⬟ | beyond | 13 | The positive intention's aura (blocks absorbed, armor added to damage). | Beyond the Self |
+| [Third eye](BROW.md) | Tercer ojo | ◉ | light | 13 | Range x1.25, reach +1. | Seeing Clearly |
+| [Throat](THROAT.md) | Garganta | ⬡ | ether | 13 | Intention speed x1.25, size x1.15. | Finding Your Voice |
+| [Heart](HEART.md) | Corazón | ◆ | air | 13 | Luck +2. | An Open Heart |
+| [Solar plexus](SOLAR.md) | Plexo solar | ▲ | fire | 13 | Damage x1.15, mining x1.2. | A Steady Flame |
+| [Sacral](SACRAL.md) | Sacro | ● | water | 13 | Fire rate x1.15, jump x1.15. | The River Within |
+| [Root](ROOT.md) | Raíz | ■ | earth | 14 | Move speed x1.15, kick x1.3. | Feet on the Ground |
+
+The root holds 14 because the Kundalini Serpent sits there. Every Miracles practice (Dr. Launcher, Kairos, Lucid Dream, Solve et Coagula) and Satori are in the crown, as the issue asks.
+
+How the practices were regrouped: by what each one does in the body and in the game. Ground, rest, food and slow movement go to the root; flow, jumps, water and release to the sacral; discipline, fire and drive to the solar plexus; love, forgiveness and company to the heart; words, questions, voice and the rebound to the throat; sight, focus, omens and insight to the third eye; the impossible and the meditative to the crown.
+
+## Colours and glyphs
+
+Four chakras reuse the path tokens they grew from (root `path.body`, sacral `path.emotion`, solar `path.will`, heart `path.mind`, crown `path.milagros`); the throat and the third eye have new tokens, `chakra.throat` and `chakra.brow` (`src/content/palette/chakras.ts`). Each chakra has its own glyph, so colour is never the only cue. The art ledger records the decision ([DECISIONS](../../../../art/DECISIONS.md)).
+
+## Where the player sees them
+
+- **Inventory.** The right column has a Chakras tree, crown at the top and root at the bottom. A closed chakra shows "n of 4"; an open one shows its description and "Open". Chakra synergies are not repeated in the Synergies list below it.
+- **Practice card and pickup banner.** One chip with the chakra's glyph and name, in its colour.
+- **The all-seven drawing.** When all seven chakra achievements are unlocked, the right-hand (west) wall of the Roots' start room shows a carved drawing of one seated body with the seven chakras marked on its spine and named, above the west doorway (`src/render/chakra-wall.ts`).
+
+## Achievements
+
+Seven achievements, `chakra.root` to `chakra.crown`, unlock the first time each chakra opens (the `synergyOn` event). The eighth, `chakra.all` (The Serpent Wakes), unlocks at the end of a run once all seven are unlocked, across runs, through the `chakrasAll` event. See [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md).
+
+## The Kundalini Serpent
+
+Unlocking all seven wakes the [Kundalini Serpent](../../../not-built/practices/KUNDALINI-SERPENT.md): a practice no pool draws (pool `unlock`), given when `chakra.all` unlocks and at the start of every later run. It raises every stat it touches (x1.1 to damage, fire rate, intention speed, range, mining, speed, jump, kick, throw, invulnerability, breath, bomb radius and bomb damage; luck +1, reach +1, one more heart). Code: `src/content/items/kundalini.ts`.
 
 ## Open questions
 
-- S1 Embodied: [harder to knock back](EMBODIED.md) (design) or [kick strength](EMBODIED.md) (built).
-- S2 Lucid: [homing and hidden pockets](LUCID.md) (design) or [range and reach](LUCID.md) (built). Hidden pockets are not built.
-- S3 Open-hearted: [contact damage](OPEN-HEARTED.md) (design; already the built practice Forgiveness) or [luck](OPEN-HEARTED.md) (built).
-- S4 Resolute: [every tenth intention](RESOLUTE.md) (design) or [damage and mining](RESOLUTE.md) (built).
-- S5 Transcendent: the name and the aura (3 times the intention size; blocks absorbed; armor added to damage) are built as the owner described them on 2026-11-20; the owner may change them.
+- K1: the chakra names in both languages (Coronal or Coronilla; Third eye or Brow).
+- K2: the effect of each chakra, above all the two new ones (sacral and throat).
+- K3: the colours: element colours from the old paths, or the traditional rainbow from red to violet.
+- K4: the regrouping of practices: the owner moves any practice to another chakra.

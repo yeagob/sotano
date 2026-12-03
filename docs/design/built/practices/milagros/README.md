@@ -17,4 +17,4 @@ The folder holds the practices whose first path tag is `milagros`. The path is c
 
 ## Open questions
 
-- The state of being of Miracles is built as Transcendent (see [states of being](../states-of-being/README.md)). Its name is provisional: the owner may rename it.
+- Since #362 every Miracles practice is in the crown chakra (see [chakras](../chakras/README.md)); Transcendent became the Crown chakra.

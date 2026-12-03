@@ -5,6 +5,7 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Will; also none |
+| Chakra | [Solar plexus](../chakras/SOLAR.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Marcus Aurelius, Meditations; Epictetus, Enchiridion (public domain) |
@@ -24,9 +25,9 @@ Damage +2. Intentions are 40% bigger and drop twice as fast.
 - intention size: x1.4
 - intention drop: x2
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
+- [Solar plexus chakra](../chakras/SOLAR.md) (counts the solar tag; four open it)
 
 ## Open questions
 

@@ -5,6 +5,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Mind; also none |
+| Chakra | [Third eye](../chakras/BROW.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Insight learning (Wolfgang Köhler, The Mentality of Apes, 1925) |
@@ -22,9 +23,9 @@ Intentions that hit a projection arc to the nearest other projection within 4 bl
 
 - when an intention hits a projection: arcs to up to 2 nearby projections at half damage
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Third eye chakra](../chakras/BROW.md) (counts the brow tag; four open it)
 
 ## Open questions
 

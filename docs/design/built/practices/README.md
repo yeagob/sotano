@@ -10,7 +10,7 @@ This folder has one document per practice, in a folder for its path. The two ste
 
 ## Folders
 
-| Folder | Path develops | Practices | State of being at three |
+| Folder | Path develops | Practices | State of being (until #362) |
 |---|---|---|---|
 | [Miracles](milagros/README.md) | Transcending limits: what was thought impossible | 4 | none yet (four practices now: the owner names it) |
 | [Body](body/README.md) | Presence, energy, nervous-system regulation | 18 | Embodied |
@@ -109,11 +109,11 @@ A note on reach, the four practices that give a little of it back, and the cut t
 
 Like in Isaac, two practices replace the intention. Remember Breathing turns it into a charged beam that burns through blocks tick by tick. Cut Ties with Toxic Relationships adds a blade of light beside the intentions, which keep flying: the blade cuts every breakable block in reach, slices the rubble in two, and hits projections and their projectiles. Both are quality 4 and come only from boss rewards. Together they make One Clear Cut, a charged, giant blade of light that sweeps the room ([One Clear Cut](synergies/ONE-CLEAR-CUT.md)). The weapons are built in `src/combat/weapons.ts`; a practice's weapon outranks the others by a priority number.
 
-## Synergies and states of being
+## Synergies and chakras
 
 - [The Bounce family](BOUNCE.md): Bounce Back, Dialectic and Reframing, the three practices that act when an intention rebounds, and the event they share.
 - [Synergies](synergies/README.md): six combinations of two practices, built in `src/content/synergies.ts`.
-- [States of being](states-of-being/README.md): the four states, reached by holding three practices of one path. They are also synergies in code, with a tag-count requirement.
+- [The seven chakras](chakras/README.md): the practice tree. Every practice belongs to one chakra; four practices of one chakra open it. They are also synergies in code, with a tag-count requirement (#362).
 
 ## Open questions
 
@@ -146,6 +146,6 @@ Scope and mechanic questions:
 |---|---|---|---|
 | A1 | Radical Acceptance | emotion/RADICAL-ACCEPTANCE.md | Scope: bombs only (story text) or also thrown-block explosions (built). |
 | F1 | Flooding (synergy) | synergies/FLOODING.md | Shatter on contact (story text) or on every block break (built). |
-| S1-S4 | The four states of being | states-of-being/ | Effects in the design text and in the code differ for all four states. |
+| K1-K4 | The seven chakras | chakras/ | Names, effects, colours and the regrouping wait for the owner (#362). |
 
 The first draft's catalogue (section 5) agrees with the code for all 44 practices except the credits and the scope above.

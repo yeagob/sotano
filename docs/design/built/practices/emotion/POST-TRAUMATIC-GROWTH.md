@@ -5,6 +5,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | | |
 |---|---|
 | Path | Emotion; also Fire (tag `fire`) |
+| Chakra | [Sacral](../chakras/SACRAL.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Tedeschi and Calhoun's post-traumatic growth (1996): growth that can follow a hard experience |

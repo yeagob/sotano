@@ -5,6 +5,7 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Will; also none |
+| Chakra | [Solar plexus](../chakras/SOLAR.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Self-efficacy (Albert Bandura, 1977) |
@@ -28,9 +29,9 @@ A projection hit by an intention runs away from you for 3 seconds instead of att
 
 Believing you can climb is believing you can get there. The practice's belief now also stretches what your hand can place, so the same confidence that moves the projection moves the block.
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
+- [Solar plexus chakra](../chakras/SOLAR.md) (counts the solar tag; four open it)
 
 ## Open questions
 

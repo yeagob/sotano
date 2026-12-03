@@ -5,6 +5,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Mind; also none |
+| Chakra | [Third eye](../chakras/BROW.md) |
 | Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
 | Inspired by | James Allen, As a Man Thinketh (public domain) |
@@ -25,9 +26,9 @@ Mining x4 and damage x1.5: walls crumble. Shot speed +50%, intentions drop half 
 - shot speed: +50%
 - intention drop: x0.5
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Third eye chakra](../chakras/BROW.md) (counts the brow tag; four open it)
 
 ## Open questions
 

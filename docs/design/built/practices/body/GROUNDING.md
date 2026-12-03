@@ -5,6 +5,7 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Body; also none |
+| Chakra | [Root](../chakras/ROOT.md) |
 | Quality | 1 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Somatic grounding techniques |
@@ -27,10 +28,10 @@ Kicks are twice as strong. Reach +1 block.
 
 Rooted, you do not move your feet to reach: the weight that pushes harder also places from where you stand, one block further.
 
-## Synergies and states of being
+## Synergies and chakra
 
 - [Somatic Release](../synergies/SOMATIC-RELEASE.md)
-- [Embodied](../states-of-being/EMBODIED.md) (counts the body tag)
+- [Root chakra](../chakras/ROOT.md) (counts the root tag; four open it)
 
 ## Open questions
 

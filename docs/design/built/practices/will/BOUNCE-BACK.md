@@ -5,6 +5,7 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Will; also none |
+| Chakra | [Solar plexus](../chakras/SOLAR.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Resilience (developmental psychology: bouncing back from setbacks) |
@@ -23,9 +24,9 @@ Intentions that don't break a block bounce off it, up to 2 times, keeping 75% of
 - bounces: +2
 - when an intention is fired: two bounces
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
+- [Solar plexus chakra](../chakras/SOLAR.md) (counts the solar tag; four open it)
 
 ## Open questions
 

@@ -5,6 +5,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | | |
 |---|---|
 | Path | Emotion; also none |
+| Chakra | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Self-compassion (Kristin Neff, Self-Compassion, 2011) |
@@ -23,9 +24,9 @@ You speak to yourself the way you would to a friend, and a little more room open
 - heart containers: +1
 - when picked up: heals one heart
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
 
 ## Open questions
 

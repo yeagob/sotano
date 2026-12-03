@@ -5,6 +5,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Mind; also none |
+| Chakra | [Solar plexus](../chakras/SOLAR.md) |
 | Quality | 1 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Mindset (Carol Dweck) |
@@ -22,9 +23,9 @@ Jump height x1.7.
 
 - jump height: x1.7
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Solar plexus chakra](../chakras/SOLAR.md) (counts the solar tag; four open it)
 
 ## Open questions
 

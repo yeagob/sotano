@@ -5,6 +5,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | | |
 |---|---|
 | Path | Emotion; also none |
+| Chakra | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Radical acceptance (Dialectical Behaviour Therapy) |
@@ -23,9 +24,9 @@ Your own bomb and thrown-block explosions no longer damage you. +1 heart contain
 - heart containers: +1
 - when damage is about to reach you from an explosion of your own: it is cancelled
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
 
 ## Open questions
 

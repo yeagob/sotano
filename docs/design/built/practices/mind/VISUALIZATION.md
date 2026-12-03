@@ -5,6 +5,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Mind; also none |
+| Chakra | [Third eye](../chakras/BROW.md) |
 | Quality | 1 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Mental rehearsal in sports psychology |
@@ -23,9 +24,9 @@ Range x1.6: intentions fly straight for longer. Shot speed +30%.
 - range: x1.6
 - shot speed: +30%
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Third eye chakra](../chakras/BROW.md) (counts the brow tag; four open it)
 
 ## Open questions
 

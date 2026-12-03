@@ -1,26 +1,22 @@
-# Open-hearted
+# Heart chakra
 
-Up: [states of being](README.md) · [practices](../README.md) · [built design](../../README.md)
+Up: [chakras](README.md) · [practices](../README.md) · [built design](../../README.md)
 
 | | |
 |---|---|
-| Path | Emotion |
-| Requires | three practices carrying the emotion tag |
-| Code | `src/content/synergies.ts` |
-| Practices that count (15) | [Exposure](../emotion/EXPOSURE.md), [Symbolic Act](../emotion/SYMBOLIC-ACT.md), [Tao Te Ching](../mind/TAO-TE-CHING.md), [Satori](../body/SATORI.md), [Gratitude Journal](../emotion/GRATITUDE-JOURNAL.md), [Box Breathing](../body/BOX-BREATHING.md), [Radical Acceptance](../emotion/RADICAL-ACCEPTANCE.md), [Forgiveness](../emotion/FORGIVENESS.md), [Nothing Personal](../emotion/NOTHING-PERSONAL.md), [Systemic Constellation](../emotion/SYSTEMIC-CONSTELLATION.md), [Art Therapy](../emotion/ART-THERAPY.md), [Follow the Omens](../mind/FOLLOW-THE-OMENS.md), [Affirmation](../emotion/AFFIRMATION.md), [Rapport](../emotion/RAPPORT.md), [Self-Compassion](../emotion/SELF-COMPASSION.md) |
+| Spanish | Corazón |
+| Glyph and element | ◆ air |
+| Colour tokens | `path.mind.base`, `path.mind.glow`, `path.mind.dark` |
+| Requires | four practices carrying the `heart` tag |
+| Synergy id | `chakra_heart` (`src/content/synergies.ts`) |
+| Achievement | An Open Heart (`chakra.heart`) |
+| Replaces | Open-hearted (emotion path) |
+| Practices (13) | [Box Breathing](../body/BOX-BREATHING.md), Breaking Bread (`breakingbread`), [Forgiveness](../emotion/FORGIVENESS.md), Grace Before Meals (`grace`), [Gratitude Journal](../emotion/GRATITUDE-JOURNAL.md), Kinship (`kinship`), [Lion's Mane](../body/LIONS-MANE.md), [Mender's Thread](../emotion/MENDERS-THREAD.md), [Nothing Personal](../emotion/NOTHING-PERSONAL.md), [Radical Acceptance](../emotion/RADICAL-ACCEPTANCE.md), [Rapport](../emotion/RAPPORT.md), [Self-Compassion](../emotion/SELF-COMPASSION.md), [Systemic Constellation](../emotion/SYSTEMIC-CONSTELLATION.md) |
 
 ## Effect as built
 
 Luck +2.
 
-## Design text
-
-Enemies that touch you take damage too; more hearts drop (first draft, section 3).
-
-## Visuals
-
-No visual is built.
-
 ## Open questions
 
-- S3: the design text promises that enemies touching you take damage. That idea is already the built practice Forgiveness, so the state would repeat it. More hearts dropping is not built. The owner decides.
+- The effect is provisional: the owner confirms it or gives the chakra its own (#362).

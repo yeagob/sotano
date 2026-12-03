@@ -5,6 +5,7 @@ Up: [Miracles folder](README.md) · [all practices](../README.md) · [built desi
 | | |
 |---|---|
 | Path | Miracles; also the intention and the elements (tags `intent`, `element`) |
+| Chakra | [Crown](../chakras/CROWN.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms, vault rooms |
 | Inspired by | The alchemical formula *solve et coagula* (dissolve and coagulate), an old image of transformation |

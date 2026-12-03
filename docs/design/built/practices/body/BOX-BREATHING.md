@@ -5,6 +5,7 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Body; also Emotion |
+| Chakra | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Box breathing (paced breathing) |
@@ -23,10 +24,9 @@ In for four, hold for four, out for four: one more heart, and you heal completel
 - heart containers: +1
 - when picked up: full heal
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Embodied](../states-of-being/EMBODIED.md) (counts the body tag)
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
 
 ## Open questions
 

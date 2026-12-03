@@ -28,7 +28,7 @@ Intentions and weapon strokes deal no damage to projections. Each one an intenti
 
 ## Synergies and states of being
 
-- [Open-hearted](../../built/practices/states-of-being/OPEN-HEARTED.md) (would count the emotion tag; shelved, so it does not count now)
+- [Heart chakra](../../built/practices/chakras/HEART.md) (would count the heart tag; shelved, so it does not count now)
 
 ## Open questions
 

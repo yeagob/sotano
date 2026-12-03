@@ -5,6 +5,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | | |
 |---|---|
 | Path | Emotion; also none |
+| Chakra | [Sacral](../chakras/SACRAL.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Psychomagic (Alejandro Jodorowsky); catharsis in psychodrama (J. L. Moreno) |
@@ -25,10 +26,10 @@ Blocks you throw explode when they hit something (radius 1.8, can hurt you). Thr
 - when a block is kicked (including one that falls on you while your hands are full, or a thrown block you kick later): the volatile mark is removed, so it does not explode (#198). Somatic Release arms kicks again.
 - when a thrown block lands: if it is volatile, it explodes (radius 1.8, 14 damage)
 
-## Synergies and states of being
+## Synergies and chakra
 
 - [Somatic Release](../synergies/SOMATIC-RELEASE.md)
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Sacral chakra](../chakras/SACRAL.md) (counts the sacral tag; four open it)
 
 ## Open questions
 

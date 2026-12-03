@@ -5,6 +5,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | | |
 |---|---|
 | Path | Emotion; also Body |
+| Chakra | [Sacral](../chakras/SACRAL.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Art therapy; the idea that making art transforms people |
@@ -28,10 +29,9 @@ A structure built while the player is at full health does not heal, and does not
 - when a room is entered on a floor: the floor's count of healed rooms is kept per floor, so a floor starts at zero the first time it is entered and going back up does not refill it
 - the memory belongs to the run (its event bus): a new run starts clean
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
-- [Embodied](../states-of-being/EMBODIED.md) (counts the body tag)
+- [Sacral chakra](../chakras/SACRAL.md) (counts the sacral tag; four open it)
 
 ## Open questions
 

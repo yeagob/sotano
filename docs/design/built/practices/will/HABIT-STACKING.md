@@ -5,6 +5,7 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Will; also none |
+| Chakra | [Solar plexus](../chakras/SOLAR.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Atomic Habits (James Clear); Tiny Habits (BJ Fogg) |
@@ -22,10 +23,10 @@ When you break a block, its same-material neighbours take 60% of their HP as dam
 
 - when a block breaks: same-material neighbours take 60% of their HP; damage from this rule does not chain again
 
-## Synergies and states of being
+## Synergies and chakra
 
 - [Flooding](../synergies/FLOODING.md)
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
+- [Solar plexus chakra](../chakras/SOLAR.md) (counts the solar tag; four open it)
 
 ## Open questions
 

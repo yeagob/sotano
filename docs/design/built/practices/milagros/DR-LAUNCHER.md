@@ -5,6 +5,7 @@ Up: [Miracles folder](README.md) · [all practices](../README.md) · [built desi
 | | |
 |---|---|
 | Path | Miracles; also none |
+| Chakra | [Crown](../chakras/CROWN.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Transcending limits (Santiago Dopazo, the owner's line) |
@@ -61,8 +62,9 @@ The owner answered the proposal of issue #59 in issue #89, and the open points w
 9. Synergies: only with bombs (none built yet).
 10. The path is **Miracles**, a new path, placed first. The name is **Dr. Launcher**: the owner judges "Dr." too loose a reference to count as a third-party name, a deliberate exception to the naming rule ([NAMING](../../story/NAMING.md)).
 
-## Synergies and states of being
+## Synergies and chakra
 
+- [Crown chakra](../chakras/CROWN.md) (counts the crown tag; four open it)
 - None yet. Miracles has no state of being: it needs three practices of its path, and this is the first.
 
 ## Open questions

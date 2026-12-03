@@ -5,6 +5,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | | |
 |---|---|
 | Path | Emotion; also Body |
+| Chakra | [Root](../chakras/ROOT.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Exposure therapy (cognitive behavioural therapy) |
@@ -22,11 +23,10 @@ Walking into any block around you (never the ones below) wears it down: 20 block
 
 - contact wear: +20 block damage per second (a core rule of contact, not a hook)
 
-## Synergies and states of being
+## Synergies and chakra
 
 - [Flooding](../synergies/FLOODING.md)
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
-- [Embodied](../states-of-being/EMBODIED.md) (counts the body tag)
+- [Root chakra](../chakras/ROOT.md) (counts the root tag; four open it)
 
 ## Open questions
 

@@ -12,7 +12,7 @@ A synergy is a rule that switches on while a set of practices is held together. 
 | [Hearth](../FIRE.md#hearth-synergy) | Three practices with the fire tag (Kindling counts) | Damage +1 and fire rate ×1.1. A fire burst (Kindling's flare, Stolen Fire's burst) warms you a quarter heart, at most every 4 s, while you are hurt. |
 | [Flooding](FLOODING.md) | Exposure + Habit Stacking | Habit Stacking's neighbour rule is switched off while Flooding is held. In its place, every block break (except the chain of a break that came from this rule) shatters the same-material neighbours outright. |
 
-The four states of being are also synergies in code, with a count of practices that share a path tag. They have their own folder: [states of being](../states-of-being/README.md).
+The seven chakras are also synergies in code, with a count of four practices that share a chakra tag. They have their own folder: [chakras](../chakras/README.md).
 
 ## Open questions
 

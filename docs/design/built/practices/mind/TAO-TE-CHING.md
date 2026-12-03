@@ -5,6 +5,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Mind; also Emotion |
+| Chakra | [Crown](../chakras/CROWN.md) |
 | Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
 | Inspired by | Lao Tzu, Tao Te Ching (public domain) |
@@ -24,10 +25,9 @@ Intentions pass through up to 5 blocks of ANY tier (even obsidian), damaging eve
 - pass-through count: +5 blocks of any tier
 - when an intention is fired
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Crown chakra](../chakras/CROWN.md) (counts the crown tag; four open it)
 
 ## Open questions
 

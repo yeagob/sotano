@@ -5,6 +5,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | | |
 |---|---|
 | Path | Emotion; also Mind |
+| Chakra | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | The Four Agreements (don Miguel Ruiz) |
@@ -22,10 +23,9 @@ Two out of three contact hits from projections do nothing to you.
 
 - when a projection touches you: two times in three its hit does nothing
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
 
 ## Open questions
 

@@ -16,7 +16,7 @@ The counts are the first path of each practice; several practices carry a second
 
 ## How the tag is used
 
-- Every practice in the code carries one or more path tags. The first one decides its folder in the documents. The tags are the game's way to count: three practices with the same tag make that path's state of being ([states of being](../practices/states-of-being/README.md)).
+- Every practice in the code carries one or more path tags. The first one decides its folder in the documents. The tags are the game's way to count: since #362 the paths no longer open anything: every practice also carries one chakra tag, and four practices of one chakra open it ([chakras](../practices/chakras/README.md)).
 - A practice with several tags counts for each of them. Satori carries body, mind, emotion and will, so it adds one to each of their states. Miracles has no state of being yet: it has one practice.
 - The tags are labels. They do not change a practice's effect; the effect is the stat or the event it has.
 - Mechanical tags that are not paths (such as blocks, explosive, contact, weapon, electric, fire, movement, mining, intent) describe what a practice touches. They are not part of the path count.

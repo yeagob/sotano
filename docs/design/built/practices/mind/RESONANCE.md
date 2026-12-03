@@ -5,6 +5,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Path | Mind; also none |
+| Chakra | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Sympathetic resonance (physics); a nod to attunement in therapy |
@@ -22,9 +23,9 @@ When you fire an intention, every other intention in flight in your room adds 1%
 
 - when you fire (`fire`, priority 90, after the other shot changes): damage × (1 + 0.01 × the other intentions in flight in your room, `intentsHere`). Intentions in flight in other rooms do not count.
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Throat chakra](../chakras/THROAT.md) (counts the throat tag; four open it)
 
 ## Open questions
 
