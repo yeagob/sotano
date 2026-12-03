@@ -4,8 +4,8 @@ Up: [Miracles folder](README.md) · [all practices](../README.md) · [built desi
 
 | | |
 |---|---|
-| Path | Miracles; also none |
-| Chakra | [Crown](../chakras/CROWN.md) |
+| Old path tags | Miracles; also none |
+| Path (chakra) | [Crown](../chakras/CROWN.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Transcending limits (Santiago Dopazo, the owner's line) |
@@ -64,7 +64,7 @@ The owner answered the proposal of issue #59 in issue #89, and the open points w
 
 ## Synergies and chakra
 
-- [Crown chakra](../chakras/CROWN.md) (counts the crown tag; four open it)
+- [Crown path](../chakras/CROWN.md) (counts the crown tag; four practices open the path)
 - None yet. Miracles has no state of being: it needs three practices of its path, and this is the first.
 
 ## Open questions

@@ -6,7 +6,7 @@ Status: built in code, waits for the owner's acceptance (#362). Then it moves to
 
 | | |
 |---|---|
-| Chakra | Root (it coils at the base of the spine) |
+| Path (chakra) | Root (it coils at the base of the spine; provisional) |
 | Quality | 4 of 4 |
 | Found in | no pool draws it (`unlock`): opening all seven chakras gives it |
 | Inspired by | Kundalini, the serpent energy of the yogic and tantric traditions (`chakras` in `docs/lore/SOURCES.md`) |
@@ -25,6 +25,6 @@ The energy coiled at the root rises through all seven centres: once every chakra
 
 ## Open questions
 
-- Q1: given at the start of every run after the achievement, or once only.
-- Q2: its chakra: the root (where the serpent sleeps) or the crown (where it arrives).
+- Q1: given at the start of every run after the achievement, or once only. Provisional: every run.
+- Q2: its path: the Root (where the serpent sleeps) or the Crown (where it arrives). Provisional: the Root.
 - Q3: the size of the lift (x1.1 to every stat).

@@ -4,8 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion; also none |
-| Chakra | [Throat](../chakras/THROAT.md) |
+| Old path tags | Emotion; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Autosuggestion and self-talk (Émile Coué, early 1900s) |
@@ -26,7 +26,7 @@ A positive intention that hits a block places a copy of that block beside it, of
 
 ## Synergies and chakra
 
-- [Throat chakra](../chakras/THROAT.md) (counts the throat tag; four open it)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 
 ## Open questions
 

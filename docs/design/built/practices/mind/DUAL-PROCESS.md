@@ -4,8 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
-| Chakra | [Third eye](../chakras/BROW.md) |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Dual-process theory (Daniel Kahneman, Thinking, Fast and Slow, 2011) |
@@ -26,7 +26,7 @@ Each shot fires two intentions; the second one deals 60% damage and mining.
 
 ## Synergies and chakra
 
-- [Third eye chakra](../chakras/BROW.md) (counts the brow tag; four open it)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions
 

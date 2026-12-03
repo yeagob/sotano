@@ -104,6 +104,7 @@ From page 7 on (the title page, the first book page, `FIRST_BOOK_PAGE`), one blo
 - **What:** a square of limestone set in the block's face, the number cut in ink in the serif of the prose panels, with the gold diamond above it (the palette of [PANELS](PANELS.md)). It is a decal on the block's face, not a new block: the geometry does not change.
 - **When:** it shows a number only while the shown page is a book page (`kind: "book"`); on tutorial pages the block is plain. It changes under the same rule as the start room's panels (section 3).
 - If the player breaks the block, the stone goes with it until the next run.
+- The same north wall carries, east of the page stone, the map of the seven paths: bare until the first path achievement, then each path achievement reveals its path ([chakras](../../practices/chakras/README.md#where-the-player-sees-them)).
 
 ## 5. What the player learns about all this
 

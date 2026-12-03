@@ -4,8 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [Bounce fami
 
 | | |
 |---|---|
-| Path | Emotion; also none |
-| Chakra | [Throat](../chakras/THROAT.md) |
+| Old path tags | Emotion; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Cognitive reframing (cognitive therapy) |
@@ -28,7 +28,7 @@ Intentions bounce once more. After each rebound an intention turns toward the ne
 
 ## Synergies and chakra
 
-- [Throat chakra](../chakras/THROAT.md) (counts the throat tag; four open it)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 - Compatibility with Bounce Back and Dialectic: see [the Bounce family](../BOUNCE.md#compatibility).
 
 ## Open questions

@@ -4,8 +4,8 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Body; also none |
-| Chakra | [Root](../chakras/ROOT.md) |
+| Old path tags | Body; also none |
+| Path (chakra) | [Root](../chakras/ROOT.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Somatic Experiencing (Peter Levine, Waking the Tiger, 1997) |
@@ -25,7 +25,7 @@ Landing from a fall of about two blocks or more sends a shockwave out of your fe
 
 ## Synergies and chakra
 
-- [Root chakra](../chakras/ROOT.md) (counts the root tag; four open it)
+- [Root path](../chakras/ROOT.md) (counts the root tag; four practices open the path)
 
 ## Open questions
 

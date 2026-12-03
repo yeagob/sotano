@@ -4,8 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
-| Chakra | [Throat](../chakras/THROAT.md) |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 4 of 4 |
 | Found in | the worm's secret gift only (owner, 2026-11-28: it left the boss pools); on a pedestal by the mouth of the deep desert's worm, once it is killed ([WORM](../../levels/worm-desert/WORM.md), issue #354) |
 | Inspired by | Santiago (Game Glover), the owner's words on toxic relationships (as the code and SOURCES credit it) |
@@ -30,7 +30,7 @@ A knife made from one of the deep desert's worm's teeth (owner, issue #354): a m
 ## Synergies and chakra
 
 - [One Clear Cut](../synergies/ONE-CLEAR-CUT.md)
-- [Throat chakra](../chakras/THROAT.md) (counts the throat tag; four open it)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 
 ## Open questions
 

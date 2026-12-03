@@ -6,8 +6,8 @@ Status: built in code, waits for the owner's acceptance (issue #364; umbrella #3
 
 | | |
 |---|---|
-| Path | Body (tags `body`, `movement`); also none |
-| Chakra | [Root](../chakras/ROOT.md) |
+| Old path tags | Body (tags `body`, `movement`); also none |
+| Path (chakra) | [Root](../chakras/ROOT.md) |
 | Quality | 4 of 4 (Tier 5 in #340: Tier N = quality N − 1) |
 | Found in | no pool draws it: its only pool is `unlock`. A branch achievement lays it by id (`walk-slow`) at a room centre; that placement is built with the tree, not here |
 | Inspired by | Santiago Dopazo: «El acto más revolucionario que puedes llevar a cabo es caminar despacio» ("The most revolutionary act you can carry out is to walk slowly"); "Firma SD" in #340 is this credit |
@@ -42,7 +42,7 @@ It only helps: the player chooses when to slow the world, to read a projection's
 
 ## Synergies and chakra
 
-- [Root chakra](../chakras/ROOT.md) (counts the root tag; four open it)
+- [Root path](../chakras/ROOT.md) (counts the root tag; four practices open the path)
 - No synergy yet.
 
 ## Open questions

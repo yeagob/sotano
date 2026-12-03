@@ -1,22 +1,27 @@
-# Heart chakra
+# The Heart path
 
-Up: [chakras](README.md) · [practices](../README.md) · [built design](../../README.md)
+Up: [the seven paths](README.md) · [practices](../README.md) · [built design](../../README.md)
+
+The Heart chakra is one of the seven paths (#362). Four practices of this path open it.
 
 | | |
 |---|---|
 | Spanish | Corazón |
+| What it develops | The emotions (las emociones), the owner's |
 | Glyph and element | ◆ air |
 | Colour tokens | `path.mind.base`, `path.mind.glow`, `path.mind.dark` |
-| Requires | four practices carrying the `heart` tag |
+| Opens with | four practices on this path (the `heart` tag) |
 | Synergy id | `chakra_heart` (`src/content/synergies.ts`) |
-| Achievement | An Open Heart (`chakra.heart`) |
-| Replaces | Open-hearted (emotion path) |
-| Practices (13) | [Box Breathing](../body/BOX-BREATHING.md), Breaking Bread (`breakingbread`), [Forgiveness](../emotion/FORGIVENESS.md), Grace Before Meals (`grace`), [Gratitude Journal](../emotion/GRATITUDE-JOURNAL.md), Kinship (`kinship`), [Lion's Mane](../body/LIONS-MANE.md), [Mender's Thread](../emotion/MENDERS-THREAD.md), [Nothing Personal](../emotion/NOTHING-PERSONAL.md), [Radical Acceptance](../emotion/RADICAL-ACCEPTANCE.md), [Rapport](../emotion/RAPPORT.md), [Self-Compassion](../emotion/SELF-COMPASSION.md), [Systemic Constellation](../emotion/SYSTEMIC-CONSTELLATION.md) |
+| Achievement | An Open Heart (`chakra.heart`), which also reveals this path on the map of the Roots' back wall |
+| Replaces | Open-hearted (the old emotion path) |
+| Practices (13) | Breaking Bread (`breakingbread`), [Exposure](../emotion/EXPOSURE.md), [Follow the Omens](../mind/FOLLOW-THE-OMENS.md), [Forgiveness](../emotion/FORGIVENESS.md), Grace Before Meals (`grace`), [Gratitude Journal](../emotion/GRATITUDE-JOURNAL.md), Kinship (`kinship`), [Mender's Thread](../emotion/MENDERS-THREAD.md), [Nothing Personal](../emotion/NOTHING-PERSONAL.md), [Radical Acceptance](../emotion/RADICAL-ACCEPTANCE.md), [Rapport](../emotion/RAPPORT.md), [Self-Compassion](../emotion/SELF-COMPASSION.md), [Systemic Constellation](../emotion/SYSTEMIC-CONSTELLATION.md) |
 
 ## Effect as built
 
 Luck +2.
 
+Fits loosely: an open heart meets more good fortune (the old Open-hearted state's effect).
+
 ## Open questions
 
-- The effect is provisional: the owner confirms it or gives the chakra its own (#362).
+- The effect is provisional: the owner confirms it or gives the path its own (#362).

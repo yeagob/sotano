@@ -4,8 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion; also Body |
-| Chakra | [Root](../chakras/ROOT.md) |
+| Old path tags | Emotion; also Body |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Exposure therapy (cognitive behavioural therapy) |
@@ -26,7 +26,7 @@ Walking into any block around you (never the ones below) wears it down: 20 block
 ## Synergies and chakra
 
 - [Flooding](../synergies/FLOODING.md)
-- [Root chakra](../chakras/ROOT.md) (counts the root tag; four open it)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

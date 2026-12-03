@@ -4,8 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion; also Mind |
-| Chakra | [Heart](../chakras/HEART.md) |
+| Old path tags | Emotion; also Mind |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | The Four Agreements (don Miguel Ruiz) |
@@ -25,7 +25,7 @@ Two out of three contact hits from projections do nothing to you.
 
 ## Synergies and chakra
 
-- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

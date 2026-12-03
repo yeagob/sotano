@@ -4,8 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion; also Body |
-| Chakra | [Sacral](../chakras/SACRAL.md) |
+| Old path tags | Emotion; also Body |
+| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Art therapy; the idea that making art transforms people |
@@ -31,7 +31,7 @@ A structure built while the player is at full health does not heal, and does not
 
 ## Synergies and chakra
 
-- [Sacral chakra](../chakras/SACRAL.md) (counts the sacral tag; four open it)
+- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions
 

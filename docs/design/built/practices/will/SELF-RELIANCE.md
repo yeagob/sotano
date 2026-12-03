@@ -4,8 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also none |
-| Chakra | [Solar plexus](../chakras/SOLAR.md) |
+| Old path tags | Will; also none |
+| Path (chakra) | [Solar plexus](../chakras/SOLAR.md) |
 | Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
 | Inspired by | Ralph Waldo Emerson, Self-Reliance (public domain) |
@@ -26,7 +26,7 @@ Fire rate x2. Damage +1.5.
 
 ## Synergies and chakra
 
-- [Solar plexus chakra](../chakras/SOLAR.md) (counts the solar tag; four open it)
+- [Solar plexus path](../chakras/SOLAR.md) (counts the solar tag; four practices open the path)
 
 ## Open questions
 

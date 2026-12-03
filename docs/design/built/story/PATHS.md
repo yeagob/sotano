@@ -1,32 +1,34 @@
-# The five paths
+# The seven paths
 
 Up: [built story](README.md)
 
-Every practice moves the person along one or more paths. The paths are how a practice is filed, how it counts toward a state of being, and how the HUD names it. The five paths as built:
+The paths are the seven chakras, from the Root at the base of the spine to the Crown above the head (issue #362, the owner's decision). They replace the five old paths and their states of being (Body, Mind, Emotion, Will and Miracles), which grouped the practices and the masteries. Every practice is on exactly one path; four practices of one path open it. Each path has its achievement, and the owner names one mastery per path (an open question in [MASTERY](../progression/MASTERY.md#not-decided)).
 
-| Path | Glyph | What it develops | Practices (first path) |
-|---|---|---|---|
-| **Miracles** | ⬟ | Transcending limits: what was thought impossible (the owner's path, placed first; issue #89) | 1 (folder: [milagros](../practices/milagros/README.md)) |
-| **Body** | ■ | Presence, energy, nervous-system regulation | 7 (folder: [body](../practices/body/README.md)) |
-| **Mind** | ◆ | Clarity, focus, belief | 16 (folder: [mind](../practices/mind/README.md)) |
-| **Emotion** | ● | Feeling instead of avoiding; release; compassion | 12 (folder: [emotion](../practices/emotion/README.md)) |
-| **Will** | ▲ | Consistency, discipline, small steps compounding | 10 (folder: [will](../practices/will/README.md)) |
+| Path (chakra) | Spanish | Glyph | What it develops | Practices |
+|---|---|---|---|---|
+| **Crown** | Coronal | ⬟ | The spirit: what was thought impossible, the meditative (the Miracles are here) | 13 |
+| **Third eye** | Tercer ojo | ◉ | The mind: clarity, focus, insight, belief (the Instant Camera is here) | 14 |
+| **Throat** | Garganta | ⬡ | Communication: words, questions, the voice, the rebound | 13 |
+| **Heart** | Corazón | ◆ | The emotions: feeling instead of avoiding, forgiveness, company | 13 |
+| **Solar plexus** | Plexo solar | ▲ | Proposed: the will. Discipline, small steps, inner fire | 13 |
+| **Sacral** | Sacro | ● | Proposed: creativity. Flow, play, making, water, release | 13 |
+| **Root** | Raíz | ■ | The body: ground, rest, food, breath, slow movement | 14 |
 
-The counts are the first path of each practice; several practices carry a second path, so the paths overlap. The full list with the second paths is in each folder's README.
+The owner gave the themes of the Root, the Heart, the Throat, the Third eye and the Crown. The themes of the Sacral and the Solar plexus are proposals ([lore](../../../lore/CONCEPTS.md)), open questions in the [chakras](../practices/chakras/README.md#open-questions) document.
 
-## How the tag is used
+## How the path is used
 
-- Every practice in the code carries one or more path tags. The first one decides its folder in the documents. The tags are the game's way to count: since #362 the paths no longer open anything: every practice also carries one chakra tag, and four practices of one chakra open it ([chakras](../practices/chakras/README.md)).
-- A practice with several tags counts for each of them. Satori carries body, mind, emotion and will, so it adds one to each of their states. Miracles has no state of being yet: it has one practice.
-- The tags are labels. They do not change a practice's effect; the effect is the stat or the event it has.
-- Mechanical tags that are not paths (such as blocks, explosive, contact, weapon, electric, fire, movement, mining, intent) describe what a practice touches. They are not part of the path count.
+- Every practice carries exactly one path tag, the first of its `tags`: `root`, `sacral`, `solar`, `heart`, `throat`, `brow` or `crown` (`src/content/chakras.ts`). The validator refuses a practice with none or with two.
+- The practices are placed on their paths with the practices editor (`tools/book-editor/practices.html`, the Path menu).
+- The old tags (`body`, `mind`, `emotion`, `will`, `milagros`) stay on some practices as old labels; they open nothing and are not paths any more. The potions' path types come from the projections' patterns, not from these tags.
+- Mechanical tags (blocks, explosive, contact, weapon, electric, fire, movement, mining, intent) describe what a practice touches. They are not paths.
 
 ## How the path is shown
 
-- The HUD shows a path chip next to a practice's name: the path's colour, always with its glyph and its word, so the colour is never the only signal.
-- Each path has a colour family in the palette (a base and a glow). A practice is coloured by its first path's glow.
-- The glyphs are the path's identity on the screen. The art record lists them as ⬟ milagros (a pentagon, the face of the fifth solid), ■ body, ● emotion, ◆ mind and ▲ will. Miracles is magenta.
+- The practice card, the pickup banner and the inventory show a path chip: the path's colour, always with its glyph and its name, so the colour is never the only signal.
+- The inventory has a tree of the seven paths, Crown at the top and Root at the bottom: "n of 4" while closed, its effect when open.
+- The back wall of the Roots' start room shows the map of the body with each path the player has opened ([chakras](../practices/chakras/README.md#where-the-player-sees-them)).
 
 ## What the paths are not
 
-The paths are not a character class. The protagonist does not pick one at the start, and no path is better than the others. The state of being is a reward for focus, not a grade.
+The paths are not a character class. The protagonist does not pick one at the start, and no path is better than the others. Opening a path is a reward for focus, not a grade.

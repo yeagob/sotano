@@ -4,8 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also none |
-| Chakra | [Solar plexus](../chakras/SOLAR.md) |
+| Old path tags | Will; also none |
+| Path (chakra) | [Solar plexus](../chakras/SOLAR.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Self-efficacy (Albert Bandura, 1977) |
@@ -31,7 +31,7 @@ Believing you can climb is believing you can get there. The practice's belief no
 
 ## Synergies and chakra
 
-- [Solar plexus chakra](../chakras/SOLAR.md) (counts the solar tag; four open it)
+- [Solar plexus path](../chakras/SOLAR.md) (counts the solar tag; four practices open the path)
 
 ## Open questions
 

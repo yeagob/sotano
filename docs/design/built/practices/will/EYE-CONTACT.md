@@ -4,8 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also Aim (mechanic tag) |
-| Chakra | [Throat](../chakras/THROAT.md) |
+| Old path tags | Will; also Aim (mechanic tag) |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Eye contact in exposure and assertiveness training |
@@ -34,7 +34,7 @@ Eye Contact and [Dowsing](../mind/DOWSING.md) cannot both guide. The one gained 
 
 ## Synergies and chakra
 
-- [Throat chakra](../chakras/THROAT.md) (counts the throat tag; four open it)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 
 ## Open questions
 

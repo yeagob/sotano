@@ -4,8 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
-| Chakra | [Third eye](../chakras/BROW.md) |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 1 of 4 |
 | Found in | no pool: the Roots lay it from mastery level 7 |
 | Inspired by | Instant photography (Edwin Land's one-step film, 1947) and photography as a practice of attention |
@@ -26,7 +26,7 @@ Each time a toll is paid below the Roots, the view turns into a square camera: o
 
 ## Synergies and chakra
 
-- [Third eye chakra](../chakras/BROW.md) (counts the brow tag; four open it)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions
 

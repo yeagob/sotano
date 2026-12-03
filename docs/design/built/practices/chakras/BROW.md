@@ -1,22 +1,27 @@
-# Third eye chakra
+# The Third eye path
 
-Up: [chakras](README.md) · [practices](../README.md) · [built design](../../README.md)
+Up: [the seven paths](README.md) · [practices](../README.md) · [built design](../../README.md)
+
+The Third eye chakra is one of the seven paths (#362). Four practices of this path open it.
 
 | | |
 |---|---|
 | Spanish | Tercer ojo |
+| What it develops | The mind (la mente), the owner's |
 | Glyph and element | ◉ light |
 | Colour tokens | `chakra.brow.base`, `chakra.brow.glow`, `chakra.brow.dark` |
-| Requires | four practices carrying the `brow` tag |
+| Opens with | four practices on this path (the `brow` tag) |
 | Synergy id | `chakra_brow` (`src/content/synergies.ts`) |
-| Achievement | Seeing Clearly (`chakra.brow`) |
-| Replaces | Lucid (mind path) |
-| Practices (14) | [Aha Moment](../mind/AHA-MOMENT.md), [Instant Camera](../mind/INSTANT-CAMERA.md), [As a Man Thinketh](../mind/AS-A-MAN-THINKETH.md), Bolt from the Blue (`boltfromtheblue`), [Chunking](../mind/CHUNKING.md), [Deep Focus](../mind/DEEP-FOCUS.md), [Dowsing](../mind/DOWSING.md), [Dual Process](../mind/DUAL-PROCESS.md), [Follow the Omens](../mind/FOLLOW-THE-OMENS.md), Prescience (`prescience`), Rule of Three (`ruleofthree`), [Second Brain](../mind/SECOND-BRAIN.md), [Triangulation](../mind/TRIANGULATION.md), [Visualization](../mind/VISUALIZATION.md) |
+| Achievement | Seeing Clearly (`chakra.brow`), which also reveals this path on the map of the Roots' back wall |
+| Replaces | Lucid (the old mind path) |
+| Practices (14) | [Aha Moment](../mind/AHA-MOMENT.md), [As a Man Thinketh](../mind/AS-A-MAN-THINKETH.md), Bolt from the Blue (`boltfromtheblue`), [Chunking](../mind/CHUNKING.md), [Deep Focus](../mind/DEEP-FOCUS.md), [Dowsing](../mind/DOWSING.md), [Dual Process](../mind/DUAL-PROCESS.md), [Instant Camera](../mind/INSTANT-CAMERA.md), [Lion's Mane](../body/LIONS-MANE.md), [Prescience](../../../not-built/practices/PRESCIENCE.md), [Rule of Three](../../../not-built/practices/RULE-OF-THREE.md), [Second Brain](../mind/SECOND-BRAIN.md), [Triangulation](../mind/TRIANGULATION.md), [Visualization](../mind/VISUALIZATION.md) |
 
 ## Effect as built
 
 Range x1.25 and reach +1.
 
+Fits the theme: a clear mind sees and reaches further.
+
 ## Open questions
 
-- The effect is provisional: the owner confirms it or gives the chakra its own (#362).
+- The effect is provisional: the owner confirms it or gives the path its own (#362).

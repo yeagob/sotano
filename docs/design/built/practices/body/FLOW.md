@@ -4,8 +4,8 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Body; also none |
-| Chakra | [Sacral](../chakras/SACRAL.md) |
+| Old path tags | Body; also none |
+| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Flow (Mihaly Csikszentmihalyi) |
@@ -26,7 +26,7 @@ Movement speed +30%. Fire rate +0.5 per second.
 
 ## Synergies and chakra
 
-- [Sacral chakra](../chakras/SACRAL.md) (counts the sacral tag; four open it)
+- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions
 

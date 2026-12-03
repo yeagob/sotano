@@ -4,8 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also none |
-| Chakra | [Solar plexus](../chakras/SOLAR.md) |
+| Old path tags | Will; also none |
+| Path (chakra) | [Solar plexus](../chakras/SOLAR.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Kindling, the growing warmth of a fire (a nod to the kindling model in neuroscience) |
@@ -25,7 +25,7 @@ When a projection hurts you, fire bursts out of you: 2.5 blocks, 4 points to pro
 
 ## Synergies and chakra
 
-- [Solar plexus chakra](../chakras/SOLAR.md) (counts the solar tag; four open it)
+- [Solar plexus path](../chakras/SOLAR.md) (counts the solar tag; four practices open the path)
 - [Hearth](../FIRE.md#hearth-synergy) (its flare is a fire burst, which warms you)
 
 ## Open questions

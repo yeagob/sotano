@@ -4,8 +4,8 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Body; also none |
-| Chakra | [Heart](../chakras/HEART.md) |
+| Old path tags | Body; also none |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Lion's mane mushroom (Hericium erinaceus); a nod to the platformers that taught a generation to jump |
@@ -27,7 +27,7 @@ Jump height x2. Jumping into dirt, crates, stone or brick (tier 1 or lower) brea
 
 ## Synergies and chakra
 
-- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions
 

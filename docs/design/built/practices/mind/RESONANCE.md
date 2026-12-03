@@ -4,8 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
-| Chakra | [Throat](../chakras/THROAT.md) |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Sympathetic resonance (physics); a nod to attunement in therapy |
@@ -25,7 +25,7 @@ When you fire an intention, every other intention in flight in your room adds 1%
 
 ## Synergies and chakra
 
-- [Throat chakra](../chakras/THROAT.md) (counts the throat tag; four open it)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 
 ## Open questions
 

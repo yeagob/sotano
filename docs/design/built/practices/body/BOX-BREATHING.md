@@ -4,8 +4,8 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Body; also Emotion |
-| Chakra | [Heart](../chakras/HEART.md) |
+| Old path tags | Body; also Emotion |
+| Path (chakra) | [Root](../chakras/ROOT.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Box breathing (paced breathing) |
@@ -26,7 +26,7 @@ In for four, hold for four, out for four: one more heart, and you heal completel
 
 ## Synergies and chakra
 
-- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
+- [Root path](../chakras/ROOT.md) (counts the root tag; four practices open the path)
 
 ## Open questions
 

@@ -4,8 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion |
-| Chakra | [Heart](../chakras/HEART.md) |
+| Old path tags | Emotion |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 3 of 4 |
 | Found in | only from the Mender, once a run, beside its gift ([MENDER.md](../../presences/MENDER.md#the-menders-thread-owner-228-d10)) |
 | Inspired by | Kintsugi (the Japanese craft of mending pottery with gold) |
@@ -27,7 +27,7 @@ What broke was mended with gold, and the seam shows. It is stronger where it bro
 
 ## Synergies and chakra
 
-- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

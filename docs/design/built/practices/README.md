@@ -10,7 +10,9 @@ This folder has one document per practice, in a folder for its path. The two ste
 
 ## Folders
 
-| Folder | Path develops | Practices | State of being (until #362) |
+**The paths are the seven chakras** (#362, the owner's decision): every practice is on exactly one of them, and four practices of one path open it. The seven paths, their themes and their practices are in [the seven paths](chakras/README.md). The folders below are only how these documents are filed: they keep the five old paths, which open nothing any more.
+
+| Folder (old path, filing only) | What it gathered | Practices | Old state of being (replaced by the paths) |
 |---|---|---|---|
 | [Miracles](milagros/README.md) | Transcending limits: what was thought impossible | 4 | none yet (four practices now: the owner names it) |
 | [Body](body/README.md) | Presence, energy, nervous-system regulation | 18 | Embodied |
@@ -110,11 +112,11 @@ A note on reach, the four practices that give a little of it back, and the cut t
 
 Like in Isaac, two practices replace the intention. Remember Breathing turns it into a charged beam that burns through blocks tick by tick. Cut Ties with Toxic Relationships adds a blade of light beside the intentions, which keep flying: the blade cuts every breakable block in reach, slices the rubble in two, and hits projections and their projectiles. Both are quality 4 and come only from boss rewards. Together they make One Clear Cut, a charged, giant blade of light that sweeps the room ([One Clear Cut](synergies/ONE-CLEAR-CUT.md)). The weapons are built in `src/combat/weapons.ts`; a practice's weapon outranks the others by a priority number.
 
-## Synergies and chakras
+## Synergies and paths
 
 - [The Bounce family](BOUNCE.md): Bounce Back, Dialectic and Reframing, the three practices that act when an intention rebounds, and the event they share.
 - [Synergies](synergies/README.md): six combinations of two practices, built in `src/content/synergies.ts`.
-- [The seven chakras](chakras/README.md): the practice tree. Every practice belongs to one chakra; four practices of one chakra open it. They are also synergies in code, with a tag-count requirement (#362).
+- [The seven paths](chakras/README.md): the chakras. Every practice is on one path; four practices of one path open it. They are also synergies in code, with a tag-count requirement (#362).
 
 ## Open questions
 

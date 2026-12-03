@@ -4,8 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion; also none |
-| Chakra | [Heart](../chakras/HEART.md) |
+| Old path tags | Emotion; also none |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Radical acceptance (Dialectical Behaviour Therapy) |
@@ -26,7 +26,7 @@ Your own bomb and thrown-block explosions no longer damage you. +1 heart contain
 
 ## Synergies and chakra
 
-- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

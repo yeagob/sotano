@@ -4,8 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion; also Mind |
-| Chakra | [Heart](../chakras/HEART.md) |
+| Old path tags | Emotion; also Mind |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Family and systemic constellations (Bert Hellinger and later systemic practitioners) |
@@ -27,7 +27,7 @@ Projections materialise with 30% less health and 15% slower.
 
 ## Synergies and chakra
 
-- [Heart chakra](../chakras/HEART.md) (counts the heart tag; four open it)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

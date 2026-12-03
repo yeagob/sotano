@@ -4,8 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
-| Chakra | [Third eye](../chakras/BROW.md) |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Building a Second Brain (Tiago Forte); external memory |
@@ -30,7 +30,7 @@ Something else holds what you carry, and a tool in the other hand reaches what y
 
 ## Synergies and chakra
 
-- [Third eye chakra](../chakras/BROW.md) (counts the brow tag; four open it)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions
 

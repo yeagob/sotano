@@ -4,8 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
-| Chakra | [Third eye](../chakras/BROW.md) |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 1 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Mental rehearsal in sports psychology |
@@ -26,7 +26,7 @@ Range x1.6: intentions fly straight for longer. Shot speed +30%.
 
 ## Synergies and chakra
 
-- [Third eye chakra](../chakras/BROW.md) (counts the brow tag; four open it)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions
 

@@ -4,8 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also Mind |
-| Chakra | [Crown](../chakras/CROWN.md) |
+| Old path tags | Will; also Mind |
+| Path (chakra) | [Crown](../chakras/CROWN.md) |
 | Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
 | Inspired by | Santiago Dopazo, on daily meditation; the Eastern meditation traditions |
@@ -25,7 +25,7 @@ Damage x3, then +2. The strongest damage boost in the game.
 
 ## Synergies and chakra
 
-- [Crown chakra](../chakras/CROWN.md) (counts the crown tag; four open it)
+- [Crown path](../chakras/CROWN.md) (counts the crown tag; four practices open the path)
 
 ## Open questions
 

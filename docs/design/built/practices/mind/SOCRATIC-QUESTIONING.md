@@ -4,8 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
-| Chakra | [Throat](../chakras/THROAT.md) |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 1 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Socratic questioning (cognitive behavioural therapy) |
@@ -26,7 +26,7 @@ Question the belief behind the lock: two keys now, and locked doors sometimes ju
 
 ## Synergies and chakra
 
-- [Throat chakra](../chakras/THROAT.md) (counts the throat tag; four open it)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 
 ## Open questions
 

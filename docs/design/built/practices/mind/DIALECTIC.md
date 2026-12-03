@@ -4,8 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [Bounce family]
 
 | | |
 |---|---|
-| Path | Mind; also none |
-| Chakra | [Throat](../chakras/THROAT.md) |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | The dialectical method (Hegel; Socratic dialogue) |
@@ -30,7 +30,7 @@ Intentions bounce once more. Each time one rebounds off a block, it splits into 
 
 ## Synergies and chakra
 
-- [Throat chakra](../chakras/THROAT.md) (counts the throat tag; four open it)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 - Compatibility with Bounce Back and Reframing: see [the Bounce family](../BOUNCE.md#compatibility).
 
 ## Open questions

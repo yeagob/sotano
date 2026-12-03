@@ -1,22 +1,27 @@
-# Root chakra
+# The Root path
 
-Up: [chakras](README.md) · [practices](../README.md) · [built design](../../README.md)
+Up: [the seven paths](README.md) · [practices](../README.md) · [built design](../../README.md)
+
+The Root chakra is one of the seven paths (#362). Four practices of this path open it.
 
 | | |
 |---|---|
 | Spanish | Raíz |
+| What it develops | The body (el cuerpo), the owner's |
 | Glyph and element | ■ earth |
 | Colour tokens | `path.body.base`, `path.body.glow`, `path.body.dark` |
-| Requires | four practices carrying the `root` tag |
+| Opens with | four practices on this path (the `root` tag) |
 | Synergy id | `chakra_root` (`src/content/synergies.ts`) |
-| Achievement | Feet on the Ground (`chakra.root`) |
-| Replaces | Embodied (body path) |
-| Practices (14) | [Child's Pose](../RUN-AND-CROUCH.md), [Discharge](../body/DISCHARGE.md), [Exposure](../emotion/EXPOSURE.md), Furoshiki (`furoshiki`), [Grounding](../body/GROUNDING.md), Hara Hachi Bu (`harahachibu`), Herbal Lore (`herbalism`), Kundalini Serpent (`kundalini`), Mindful Eating (`mindfuleating`), Nourishment (`nourishment`), [Sleep Hygiene](../body/SLEEP-HYGIENE.md), [Stretch](../body/STRETCH.md), [Walk Slowly](../body/WALK-SLOWLY.md), [Waymark](../will/WAYMARK.md) |
+| Achievement | Feet on the Ground (`chakra.root`), which also reveals this path on the map of the Roots' back wall |
+| Replaces | Embodied (the old body path) |
+| Practices (14) | [Box Breathing](../body/BOX-BREATHING.md), Child's Pose (`balasana`), [Discharge](../body/DISCHARGE.md), Furoshiki (`furoshiki`), [Grounding](../body/GROUNDING.md), Hara Hachi Bu (`harahachibu`), Herbal Lore (`herbalism`), Irimi (`irimi`), [Kundalini Serpent](../../../not-built/practices/KUNDALINI-SERPENT.md), Mindful Eating (`mindfuleating`), Nourishment (`nourishment`), [Sleep Hygiene](../body/SLEEP-HYGIENE.md), Stretch (`stretch`), [Walk Slowly](../body/WALK-SLOWLY.md) |
 
 ## Effect as built
 
 Move speed x1.15 and kick strength x1.3.
 
+Fits the theme: a body that moves faster and pushes harder.
+
 ## Open questions
 
-- The effect is provisional: the owner confirms it or gives the chakra its own (#362).
+- The effect is provisional: the owner confirms it or gives the path its own (#362).
