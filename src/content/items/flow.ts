@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Movement speed +30%. Fire rate +0.5 per second.',
   inspiredBy: 'Flow (Mihaly Csikszentmihalyi)',
   pools: { treasure: 1, boss: 1 },
-  tags: ['sacral', 'body', 'movement'],
+  tags: ['brow', 'body', 'movement'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

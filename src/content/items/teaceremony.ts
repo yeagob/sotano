@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Every potion you drink: move speed +5%, up to 6 times (starts at 1).',
   inspiredBy: 'The Japanese tea ceremony (chadō)',
   pools: { treasure: 0.5 },
-  tags: ['sacral', 'mind', 'potion', 'nourish'],
+  tags: ['crown', 'mind', 'potion', 'nourish'],
   color: pal('path.mind.glow'),
   quality: 1,
   icon: {

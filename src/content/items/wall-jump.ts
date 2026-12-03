@@ -13,7 +13,7 @@ export default defineItem({
   effect: 'One more jump in the air, and only from a wall: press jump while you are off the ground with a solid block touching your side. It rises like the next air jump (2× a ground jump as the first, then 8×, and 16× at most) and pushes you nowhere forward. Landing restores it. It counts toward the air jumps, so with the Triple Jump held it is the last of them and needs a wall.',
   inspiredBy: 'Platform games: the wall jump (a generic mechanic name)',
   pools: { treasure: 1 },
-  tags: ['sacral', 'body'],
+  tags: ['root', 'body'],
   color: pal('path.body.glow'),
   quality: 3,
   icon: {

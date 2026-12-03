@@ -12,7 +12,7 @@ export default defineItem({
   effect: 'Two more jumps in the air: press jump again while you are off the ground. The first rises 2× a ground jump; the second rises 8× and gives full steering in the air. Neither pushes you forward. Landing restores them. A second copy adds one more jump, which rises 16×, twice the one before it. A third copy adds nothing.',
   inspiredBy: 'Athletics: the triple jump (a sport, its generic name)',
   pools: { sky: 1 },
-  tags: ['sacral', 'body'],
+  tags: ['root', 'body'],
   color: pal('path.body.glow'),
   quality: 3,
   icon: {

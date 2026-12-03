@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Intentions that don\'t break a block bounce off it, up to 2 times, keeping 75% of their speed each time.',
   inspiredBy: 'Resilience (developmental psychology: bouncing back from setbacks)',
   pools: { treasure: 1 },
-  tags: ['solar', 'will', 'intent'],
+  tags: ['sacral', 'will', 'intent'],
   color: pal('path.will.glow'),
   quality: 2,
   icon: {

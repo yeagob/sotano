@@ -5,7 +5,7 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Old path tags | Will; also none |
-| Path (chakra) | [Solar plexus](../chakras/SOLAR.md) |
+| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Atomic Habits (James Clear); Tiny Habits (BJ Fogg) |
@@ -26,7 +26,7 @@ When you break a block, its same-material neighbours take 60% of their HP as dam
 ## Synergies and chakra
 
 - [Flooding](../synergies/FLOODING.md)
-- [Solar plexus path](../chakras/SOLAR.md) (counts the solar tag; four practices open the path)
+- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions
 

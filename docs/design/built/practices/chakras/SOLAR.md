@@ -7,20 +7,20 @@ The Solar plexus chakra is one of the seven paths, and its state of being (#362)
 | | |
 |---|---|
 | Spanish | Plexo solar |
-| What it develops | The will (la voluntad), the owner's |
+| What it develops | Not given by the owner: an open question. Proposed: transformation (la transformación), the inner fire that turns one thing into another |
 | Glyph and element | ▲ fire |
 | Colour tokens | `path.will.base`, `path.will.glow`, `path.will.dark` |
 | Opens with | four practices on this path (the `solar` tag) |
 | Synergy id | `chakra_solar` (`src/content/synergies.ts`) |
 | Achievement | A Steady Flame (`chakra.solar`), which also reveals this path on the map of the Roots' back wall |
 | Replaces | Resolute (the old will path) |
-| Practices (13) | [Bounce Back](../will/BOUNCE-BACK.md), Controlled Burn (`controlledburn`), Firewalking (`firewalking`), [Growth Mindset](../mind/GROWTH-MINDSET.md), [Habit Stacking](../will/HABIT-STACKING.md), Inner Fire (`tummo`), [Kaizen](../will/KAIZEN.md), [Kindling](../will/KINDLING.md), [Self-Efficacy](../will/SELF-EFFICACY.md), [Self-Reliance](../will/SELF-RELIANCE.md), Spagyric Art (`spagyric`), [Stoic Resolve](../will/STOIC-RESOLVE.md), Waymark (`waymark`) |
+| Practices (7) | Controlled Burn (`controlledburn`), Distillation (`distillation`), Firewalking (`firewalking`), Inner Fire (`tummo`), [Kindling](../will/KINDLING.md), Spagyric Art (`spagyric`), Waymark (`waymark`) |
 
 ## Effect as built
 
 Damage x1.15 and mining x1.2.
 
-Fits the theme: will is force, in the strike and in the stone.
+Was chosen for the will (force, in the strike and in the stone); with the theme open, it waits for the owner (#362).
 
 ## Open questions
 

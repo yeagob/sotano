@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'A projection hit by an intention runs away from you for 3 seconds instead of attacking, then cannot be scared again for 5 to 10 seconds. Reach +1 block.',
   inspiredBy: 'Self-efficacy (Albert Bandura, 1977)',
   pools: { treasure: 1 },
-  tags: ['solar', 'will', 'intent'],
+  tags: ['sacral', 'will', 'intent'],
   color: pal('path.will.glow'),
   quality: 3,
   icon: {

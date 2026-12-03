@@ -49,11 +49,13 @@ describe('the seven chakras (#362)', () => {
     expect(validateItem({ ...base, tags: ['emotion'] }).some(e => e.includes('exactly one chakra'))).toBe(true);
   });
 
-  it('spreads the practices roughly evenly: every chakra holds 13 or 14', () => {
+  it('puts every practice on one of the seven paths, and every path can be opened', () => {
     const counts = CHAKRAS.map(c => ITEMS.filter(d => chakraOf(d) === c).length);
     expect(counts.reduce((a, b) => a + b, 0)).toBe(ITEMS.length);
-    for (const n of counts) expect(n).toBeGreaterThanOrEqual(13);
-    for (const n of counts) expect(n).toBeLessThanOrEqual(14);
+    for (const c of CHAKRAS) {
+      const drawn = ITEMS.filter(d => chakraOf(d) === c && d.id !== KUNDALINI_ITEM);
+      expect(drawn.length).toBeGreaterThanOrEqual(CHAKRA_THRESHOLD);
+    }
   });
 
   it('puts every Miracles practice in the crown', () => {

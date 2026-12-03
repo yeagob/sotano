@@ -5,7 +5,7 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 | | |
 |---|---|
 | Old path tags | Emotion; also none |
-| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Psychomagic (Alejandro Jodorowsky); catharsis in psychodrama (J. L. Moreno) |
@@ -29,7 +29,7 @@ Blocks you throw explode when they hit something (radius 1.8, can hurt you). Thr
 ## Synergies and chakra
 
 - [Somatic Release](../synergies/SOMATIC-RELEASE.md)
-- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

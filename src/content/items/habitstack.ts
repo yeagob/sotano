@@ -14,7 +14,7 @@ export default defineItem({
   effect: 'When you break a block, its same-material neighbours take 60% of their HP as damage.',
   inspiredBy: 'Habit stacking (Atomic Habits, James Clear; Tiny Habits, BJ Fogg)',
   pools: { treasure: 1 },
-  tags: ['solar', 'will', 'blocks'],
+  tags: ['sacral', 'will', 'blocks'],
   color: pal('path.will.glow'),
   quality: 3,
   icon: {

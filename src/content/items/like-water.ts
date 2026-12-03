@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'A positive intention that hits a block leaves running water on that face for 3 s, then it dries. Hitting that water again only restarts its 3 s. Every being in it moves at half speed.',
   inspiredBy: 'Tao Te Ching, chapters 8 and 78 (water as the highest good)',
   pools: { sky: 1 },
-  tags: ['sacral', 'emotion'],
+  tags: ['crown', 'emotion'],
   color: pal('path.emotion.glow'),
   quality: 3,
   icon: {

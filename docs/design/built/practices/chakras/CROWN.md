@@ -14,7 +14,7 @@ The Crown chakra is one of the seven paths, and its state of being (#362). Holdi
 | Synergy id | `chakra_crown` (`src/content/synergies.ts`) |
 | Achievement | Beyond the Self (`chakra.crown`), which also reveals this path on the map of the Roots' back wall |
 | Replaces | Transcendent (the old Miracles path) |
-| Practices (13) | [Daily Meditation](../will/MEDITATIONS.md), [Dr. Launcher](../milagros/DR-LAUNCHER.md), Guarding the Centre (`guarding-the-centre`), Kairos (`kairos`), Lucid Dream (`luciddream`), [Satori](../body/SATORI.md), Serendipity (`serendipity`), Shield (`shield`), [Solve et Coagula](../milagros/SOLVE-ET-COAGULA.md), [Spiral Growth](../../../not-built/practices/SPIRAL-GROWTH.md), Stolen Fire (`prometheus`), [Tao Te Ching](../mind/TAO-TE-CHING.md), [Thinking, Waiting, Fasting](../mind/THINKING-WAITING-FASTING.md) |
+| Practices (15) | [Daily Meditation](../will/MEDITATIONS.md), [Dr. Launcher](../milagros/DR-LAUNCHER.md), Guarding the Centre (`guarding-the-centre`), Kairos (`kairos`), Like Water (`like-water`), Lucid Dream (`luciddream`), [Satori](../body/SATORI.md), Serendipity (`serendipity`), Shield (`shield`), [Solve et Coagula](../milagros/SOLVE-ET-COAGULA.md), [Spiral Growth](../../../not-built/practices/SPIRAL-GROWTH.md), Stolen Fire (`prometheus`), [Tao Te Ching](../mind/TAO-TE-CHING.md), Tea Ceremony (`teaceremony`), [Thinking, Waiting, Fasting](../mind/THINKING-WAITING-FASTING.md) |
 
 ## Effect as built
 

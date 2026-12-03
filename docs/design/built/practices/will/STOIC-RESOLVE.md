@@ -5,7 +5,7 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Old path tags | Will; also none |
-| Path (chakra) | [Solar plexus](../chakras/SOLAR.md) |
+| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Marcus Aurelius, Meditations; Epictetus, Enchiridion (public domain) |
@@ -27,7 +27,7 @@ Damage +2. Intentions are 40% bigger and drop twice as fast.
 
 ## Synergies and chakra
 
-- [Solar plexus path](../chakras/SOLAR.md) (counts the solar tag; four practices open the path)
+- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions
 

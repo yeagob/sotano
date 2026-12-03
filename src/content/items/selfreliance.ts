@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Fire rate ×2. Damage +1.5.',
   inspiredBy: 'Ralph Waldo Emerson, Self-Reliance (public domain)',
   pools: { treasure: 1, vault: 2 },
-  tags: ['solar', 'will', 'intent'],
+  tags: ['sacral', 'will', 'intent'],
   color: pal('path.will.glow'),
   quality: 4,
   icon: {

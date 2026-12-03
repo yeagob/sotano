@@ -14,7 +14,7 @@ The Heart chakra is one of the seven paths, and its state of being (#362). Holdi
 | Synergy id | `chakra_heart` (`src/content/synergies.ts`) |
 | Achievement | An Open Heart (`chakra.heart`), which also reveals this path on the map of the Roots' back wall |
 | Replaces | Open-hearted (the old emotion path) |
-| Practices (13) | Breaking Bread (`breakingbread`), [Exposure](../emotion/EXPOSURE.md), [Follow the Omens](../mind/FOLLOW-THE-OMENS.md), [Forgiveness](../emotion/FORGIVENESS.md), Grace Before Meals (`grace`), [Gratitude Journal](../emotion/GRATITUDE-JOURNAL.md), Kinship (`kinship`), [Mender's Thread](../emotion/MENDERS-THREAD.md), [Nothing Personal](../emotion/NOTHING-PERSONAL.md), [Radical Acceptance](../emotion/RADICAL-ACCEPTANCE.md), [Rapport](../emotion/RAPPORT.md), [Self-Compassion](../emotion/SELF-COMPASSION.md), [Systemic Constellation](../emotion/SYSTEMIC-CONSTELLATION.md) |
+| Practices (18) | [Art Therapy](../emotion/ART-THERAPY.md), [Bilateral Stimulation](../../../not-built/practices/BILATERAL-STIMULATION.md), Breaking Bread (`breakingbread`), [Exposure](../emotion/EXPOSURE.md), [Follow the Omens](../mind/FOLLOW-THE-OMENS.md), [Forgiveness](../emotion/FORGIVENESS.md), Grace Before Meals (`grace`), [Gratitude Journal](../emotion/GRATITUDE-JOURNAL.md), Kinship (`kinship`), [Mender's Thread](../emotion/MENDERS-THREAD.md), [Nothing Personal](../emotion/NOTHING-PERSONAL.md), [Post-Traumatic Growth](../emotion/POST-TRAUMATIC-GROWTH.md), Pressure Valve (`pressurevalve`), [Radical Acceptance](../emotion/RADICAL-ACCEPTANCE.md), [Rapport](../emotion/RAPPORT.md), [Self-Compassion](../emotion/SELF-COMPASSION.md), [Symbolic Act](../emotion/SYMBOLIC-ACT.md), [Systemic Constellation](../emotion/SYSTEMIC-CONSTELLATION.md) |
 
 ## Effect as built
 

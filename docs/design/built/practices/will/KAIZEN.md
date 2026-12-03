@@ -5,7 +5,7 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Old path tags | Will; also none |
-| Path (chakra) | [Solar plexus](../chakras/SOLAR.md) |
+| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Kaizen, the practice of continuous small improvement |
@@ -32,7 +32,7 @@ Each small step reaches a little further than the last. A continuous improvement
 ## Synergies and chakra
 
 - [Compound Effect](../synergies/COMPOUND-EFFECT.md)
-- [Solar plexus path](../chakras/SOLAR.md) (counts the solar tag; four practices open the path)
+- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions
 

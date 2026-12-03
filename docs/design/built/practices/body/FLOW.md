@@ -5,7 +5,7 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 | | |
 |---|---|
 | Old path tags | Body; also none |
-| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Flow (Mihaly Csikszentmihalyi) |
@@ -26,7 +26,7 @@ Movement speed +30%. Fire rate +0.5 per second.
 
 ## Synergies and chakra
 
-- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions
 
