@@ -2,19 +2,19 @@
 
 Up: [built story](README.md)
 
-The paths are the seven chakras, from the Root at the base of the spine to the Crown above the head (issue #362, the owner's decision). They replace the five old paths and their states of being (Body, Mind, Emotion, Will and Miracles), which grouped the practices and the masteries. Every practice is on exactly one path; four practices of one path open it. Each path has its achievement, and the owner names one mastery per path (an open question in [MASTERY](../progression/MASTERY.md#not-decided)).
+The seven paths are the seven chakras and the seven states of being (issue #362, the owner's decision), from the Root at the base of the spine to the Crown above the head. They are the seven masteries the owner speaks of. Every practice is on exactly one path; holding four practices of one path is reaching its state of being, and opens the chakra. They replace the five old paths (Body, Mind, Emotion, Will and Miracles) and their old states of being at three. Each path has one achievement, which adds one level to the Roots' single mastery level like any other ([MASTERY](../progression/MASTERY.md)).
 
-| Path (chakra) | Spanish | Glyph | What it develops | Practices |
-|---|---|---|---|---|
-| **Crown** | Coronal | ⬟ | The spirit: what was thought impossible, the meditative (the Miracles are here) | 13 |
-| **Third eye** | Tercer ojo | ◉ | The mind: clarity, focus, insight, belief (the Instant Camera is here) | 14 |
-| **Throat** | Garganta | ⬡ | Communication: words, questions, the voice, the rebound | 13 |
-| **Heart** | Corazón | ◆ | The emotions: feeling instead of avoiding, forgiveness, company | 13 |
-| **Solar plexus** | Plexo solar | ▲ | Proposed: the will. Discipline, small steps, inner fire | 13 |
-| **Sacral** | Sacro | ● | Proposed: creativity. Flow, play, making, water, release | 13 |
-| **Root** | Raíz | ■ | The body: ground, rest, food, breath, slow movement | 14 |
+| Path (chakra) | Spanish | Glyph | What it develops |
+|---|---|---|---|
+| **Crown** | Coronal | ⬟ | The spirit: what was thought impossible, the meditative (the Miracles are here) |
+| **Third eye** | Tercer ojo | ◉ | The mind: clarity, focus, insight, belief (the Instant Camera is here) |
+| **Throat** | Garganta | ⬡ | Communication: words, questions, the voice, the rebound |
+| **Heart** | Corazón | ◆ | The emotions: feeling instead of avoiding, forgiveness, company |
+| **Solar plexus** | Plexo solar | ▲ | The will: discipline, small steps, inner fire |
+| **Sacral** | Sacro | ● | The physical, the most physical (matter): flow, jumps, water, release |
+| **Root** | Raíz | ■ | The body: ground, rest, food, breath, slow movement |
 
-The owner gave the themes of the Root, the Heart, the Throat, the Third eye and the Crown. The themes of the Sacral and the Solar plexus are proposals ([lore](../../../lore/CONCEPTS.md)), open questions in the [chakras](../practices/chakras/README.md#open-questions) document.
+The owner gave all seven themes. The Root's (the body) and the Sacral's (the most physical) overlap, an open question in the [chakras](../practices/chakras/README.md#open-questions) document. The practices of each path are listed there ([the practices of each path](../practices/chakras/README.md#the-practices-of-each-path)).
 
 ## How the path is used
 

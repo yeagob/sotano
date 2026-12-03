@@ -2,12 +2,12 @@
 
 Up: [the seven paths](README.md) · [practices](../README.md) · [built design](../../README.md)
 
-The Solar plexus chakra is one of the seven paths (#362). Four practices of this path open it.
+The Solar plexus chakra is one of the seven paths, and its state of being (#362). Holding four practices of this path reaches the state of being and opens it.
 
 | | |
 |---|---|
 | Spanish | Plexo solar |
-| What it develops | The will (la voluntad): a proposal, open question |
+| What it develops | The will (la voluntad), the owner's |
 | Glyph and element | ▲ fire |
 | Colour tokens | `path.will.base`, `path.will.glow`, `path.will.dark` |
 | Opens with | four practices on this path (the `solar` tag) |
@@ -20,7 +20,7 @@ The Solar plexus chakra is one of the seven paths (#362). Four practices of this
 
 Damage x1.15 and mining x1.2.
 
-Fits the proposed theme: will is force, in the strike and in the stone.
+Fits the theme: will is force, in the strike and in the stone.
 
 ## Open questions
 

@@ -2,12 +2,12 @@
 
 Up: [the seven paths](README.md) · [practices](../README.md) · [built design](../../README.md)
 
-The Sacral chakra is one of the seven paths (#362). Four practices of this path open it.
+The Sacral chakra is one of the seven paths, and its state of being (#362). Holding four practices of this path reaches the state of being and opens it.
 
 | | |
 |---|---|
 | Spanish | Sacro |
-| What it develops | Creativity (la creatividad): a proposal, open question |
+| What it develops | The physical (lo más físico, la materia), the owner's; it overlaps the Root's body, an open question |
 | Glyph and element | ● water |
 | Colour tokens | `path.emotion.base`, `path.emotion.glow`, `path.emotion.dark` |
 | Opens with | four practices on this path (the `sacral` tag) |
@@ -20,8 +20,9 @@ The Sacral chakra is one of the seven paths (#362). Four practices of this path 
 
 Fire rate x1.15 and jump x1.15.
 
-Fits the proposed theme loosely: creative flow casts more often and leaps higher. Owner to confirm (#362).
+Fits the physical theme only loosely: a body that casts more often and leaps higher. Provisional (#362).
 
 ## Open questions
 
 - The effect is provisional: the owner confirms it or gives the path its own (#362).
+- The theme overlaps the Root's (the body): how the two differ is open.

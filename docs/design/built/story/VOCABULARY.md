@@ -12,7 +12,7 @@ The words the player reads in the game, and the words the design uses for them. 
 | **Projection** | Projection | A pattern that blocks intention, given a body of the same blocks as the walls | Yes |
 | **Practice** | Practice (shown as an item on a pedestal) | Something people use to grow, picked up to change what you can do and who you are | Yes |
 | **Path** | Path (the seven chakras: Root, Sacral, Solar plexus, Heart, Throat, Third eye, Crown) | One of seven ways a practice develops the person; four practices of one path open it ([PATHS](PATHS.md)) | Yes |
-| **State of being** | Not used since #362 | The old change at three practices of one path, replaced by opening a path at four | No |
+| **State of being** | State of being | A path reached: holding four practices of one path. The seven states of being are the seven paths, the seven chakras | Yes |
 | **Polarity** | Good or bad intention | The kind of your loaded intention | Yes |
 | **Presence** | Presence | An immortal, non-hostile being you can meet. Its kinds are in the [presences](../presences/README.md) document | Partly: two presence kinds and one room presence are in the code |
 | **Creature** | Creature | A living being of the depths, not hostile. The bestiary describes what each one does ([BESTIARY](README.md)) | Yes (fourteen kinds in the code) |

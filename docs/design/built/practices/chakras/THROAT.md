@@ -2,7 +2,7 @@
 
 Up: [the seven paths](README.md) · [practices](../README.md) · [built design](../../README.md)
 
-The Throat chakra is one of the seven paths (#362). Four practices of this path open it.
+The Throat chakra is one of the seven paths, and its state of being (#362). Holding four practices of this path reaches the state of being and opens it.
 
 | | |
 |---|---|
