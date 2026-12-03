@@ -22,7 +22,7 @@ Invulnerability after a hit x1.5 (`CROWN_INVULN` in `src/content/synergies.ts`):
 
 Fits the theme: the self held more lightly is hurt less often.
 
-Before this change (#362, the owner's decision) the Crown carried the positive intention's aura; the aura moved to the [Kundalini Serpent](../../../not-built/practices/KUNDALINI-SERPENT.md).
+Before this change (#362, the owner's decision) the Crown carried the positive intention's aura; the aura moved to the [Kundalini Serpent](KUNDALINI-SERPENT.md).
 
 ## Open questions
 
