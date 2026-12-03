@@ -28,27 +28,36 @@ export function chakraWallBlocks(hx: number, y0: number, hz: number): [number, n
 
 export interface ChakraMark { chakra: ChakraId; x: number; y: number; side: -1 | 1 }
 
+export const CHAKRA_FIGURE = { drop: 0.11, head: 0.17, headR: 0.085 } as const;
+
+export const CHAKRA_HEIGHT: Readonly<Record<ChakraId, number>> = {
+  crown: 0.15, brow: 0.28, throat: 0.4, heart: 0.5, solar: 0.6, sacral: 0.69, root: 0.78,
+};
+
 export function chakraMarks(w: number, h: number): ChakraMark[] {
-  const cx = w / 2, top = h * 0.14, bottom = h * 0.8;
+  const cx = w / 2;
   return [...CHAKRAS].reverse().map((chakra, i) => ({
-    chakra, x: cx, y: top + (bottom - top) * (i / (CHAKRAS.length - 1)), side: i % 2 === 0 ? -1 : 1,
+    chakra, x: cx, y: h * CHAKRA_HEIGHT[chakra], side: i % 2 === 0 ? -1 : 1,
   }));
 }
 
 function figure(g: CanvasRenderingContext2D, w: number, h: number) {
-  const cx = w / 2;
+  const cx = w / 2, f = CHAKRA_FIGURE, y = (k: number) => h * (k + f.drop), inner = 24;
+  g.save();
+  g.beginPath(); g.rect(inner, inner, w - inner * 2, h - inner * 2); g.clip();
   g.fillStyle = palCss('limestone.dark');
-  g.beginPath(); g.arc(cx, h * 0.17, h * 0.085, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(cx, y(f.head), h * f.headR, 0, Math.PI * 2); g.fill();
   g.beginPath();
-  g.moveTo(cx - h * 0.05, h * 0.27);
-  g.quadraticCurveTo(cx - h * 0.17, h * 0.31, cx - h * 0.15, h * 0.62);
-  g.lineTo(cx - h * 0.36, h * 0.84);
-  g.quadraticCurveTo(cx, h * 0.95, cx + h * 0.36, h * 0.84);
-  g.lineTo(cx + h * 0.15, h * 0.62);
-  g.quadraticCurveTo(cx + h * 0.17, h * 0.31, cx + h * 0.05, h * 0.27);
+  g.moveTo(cx - h * 0.05, y(0.27));
+  g.quadraticCurveTo(cx - h * 0.17, y(0.31), cx - h * 0.15, y(0.62));
+  g.lineTo(cx - h * 0.36, y(0.84));
+  g.quadraticCurveTo(cx, y(0.95), cx + h * 0.36, y(0.84));
+  g.lineTo(cx + h * 0.15, y(0.62));
+  g.quadraticCurveTo(cx + h * 0.17, y(0.31), cx + h * 0.05, y(0.27));
   g.closePath(); g.fill();
+  g.restore();
   g.strokeStyle = palCss('ink.line'); g.lineWidth = 4;
-  g.beginPath(); g.moveTo(cx, h * 0.12); g.lineTo(cx, h * 0.8); g.stroke();
+  g.beginPath(); g.moveTo(cx, h * CHAKRA_HEIGHT.crown); g.lineTo(cx, h * CHAKRA_HEIGHT.root); g.stroke();
 }
 
 export interface ChakraDrawing { chakra: ChakraId; k: number }
