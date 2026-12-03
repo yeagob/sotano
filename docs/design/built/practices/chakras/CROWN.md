@@ -8,7 +8,7 @@ The Crown chakra is one of the seven paths, and its state of being (#362). Holdi
 |---|---|
 | Spanish | Coronal |
 | What it develops | The spirit (el espíritu), the owner's |
-| Glyph and element | ⬟ beyond |
+| Glyph | ⬟ |
 | Colour tokens | `path.milagros.base`, `path.milagros.glow`, `path.milagros.dark` |
 | Opens with | four practices on this path (the `crown` tag) |
 | Synergy id | `chakra_crown` (`src/content/synergies.ts`) |

@@ -7,8 +7,8 @@ The Solar plexus chakra is one of the seven paths, and its state of being (#362)
 | | |
 |---|---|
 | Spanish | Plexo solar |
-| What it develops | Not given by the owner: an open question. Proposed: transformation (la transformación), the inner fire that turns one thing into another |
-| Glyph and element | ▲ fire |
+| What it develops | Not given by the owner: an open question |
+| Glyph | ▲ |
 | Colour tokens | `path.will.base`, `path.will.glow`, `path.will.dark` |
 | Opens with | four practices on this path (the `solar` tag) |
 | Synergy id | `chakra_solar` (`src/content/synergies.ts`) |

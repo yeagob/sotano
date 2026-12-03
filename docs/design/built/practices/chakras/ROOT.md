@@ -8,7 +8,7 @@ The Root chakra is one of the seven paths, and its state of being (#362). Holdin
 |---|---|
 | Spanish | Raíz |
 | What it develops | The body, the most physical practices (el cuerpo, lo más físico), the owner's |
-| Glyph and element | ■ earth |
+| Glyph | ■ |
 | Colour tokens | `path.body.base`, `path.body.glow`, `path.body.dark` |
 | Opens with | four practices on this path (the `root` tag) |
 | Synergy id | `chakra_root` (`src/content/synergies.ts`) |

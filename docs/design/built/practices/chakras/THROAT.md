@@ -8,7 +8,7 @@ The Throat chakra is one of the seven paths, and its state of being (#362). Hold
 |---|---|
 | Spanish | Garganta |
 | What it develops | Communication (la comunicación), the owner's |
-| Glyph and element | ⬡ ether |
+| Glyph | ⬡ |
 | Colour tokens | `chakra.throat.base`, `chakra.throat.glow`, `chakra.throat.dark` |
 | Opens with | four practices on this path (the `throat` tag) |
 | Synergy id | `chakra_throat` (`src/content/synergies.ts`) |

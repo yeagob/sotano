@@ -8,7 +8,7 @@ The Heart chakra is one of the seven paths, and its state of being (#362). Holdi
 |---|---|
 | Spanish | Corazón |
 | What it develops | The emotions (las emociones), the owner's |
-| Glyph and element | ◆ air |
+| Glyph | ◆ |
 | Colour tokens | `path.mind.base`, `path.mind.glow`, `path.mind.dark` |
 | Opens with | four practices on this path (the `heart` tag) |
 | Synergy id | `chakra_heart` (`src/content/synergies.ts`) |

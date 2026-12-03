@@ -11,15 +11,15 @@ The seven paths are the seven chakras and the seven states of being (issue #362,
 
 ## The seven paths
 
-| Path | Spanish | Glyph | Element | What it develops | Effect when open | Achievement |
+| Path | Spanish | Glyph | What it develops | Practices | Effect when open | Achievement |
 |---|---|---|---|---|---|---|
-| [Crown](CROWN.md) | Coronal | ⬟ | beyond | The spirit. The Miracles are here | The positive intention's aura (blocks absorbed, armor added to damage) | Beyond the Self |
-| [Third eye](BROW.md) | Tercer ojo | ◉ | light | The mind. The Instant Camera is here | Range x1.25, reach +1 | Seeing Clearly |
-| [Throat](THROAT.md) | Garganta | ⬡ | ether | Communication | Intention speed x1.25, size x1.15 | Finding Your Voice |
-| [Heart](HEART.md) | Corazón | ◆ | air | The emotions | Luck +2 | An Open Heart |
-| [Solar plexus](SOLAR.md) | Plexo solar | ▲ | fire | Not given: an open question. Proposed: transformation, the inner fire | Damage x1.15, mining x1.2 | A Steady Flame |
-| [Sacral](SACRAL.md) | Sacro | ● | water | The will | Fire rate x1.15, jump x1.15 | The River Within |
-| [Root](ROOT.md) | Raíz | ■ | earth | The body: the most physical practices | Move speed x1.15, kick x1.3 | Feet on the Ground |
+| [Crown](CROWN.md) | Coronal | ⬟ | The spirit. The Miracles are here | 15 | The positive intention's aura (blocks absorbed, armor added to damage) | Beyond the Self |
+| [Third eye](BROW.md) | Tercer ojo | ◉ | The mind. The Instant Camera is here | 15 | Range x1.25, reach +1 | Seeing Clearly |
+| [Throat](THROAT.md) | Garganta | ⬡ | Communication | 13 | Intention speed x1.25, size x1.15 | Finding Your Voice |
+| [Heart](HEART.md) | Corazón | ◆ | The emotions | 18 | Luck +2 | An Open Heart |
+| [Solar plexus](SOLAR.md) | Plexo solar | ▲ | Not given by the owner (open question) | 7 | Damage x1.15, mining x1.2 | A Steady Flame |
+| [Sacral](SACRAL.md) | Sacro | ● | The will | 7 | Fire rate x1.15, jump x1.15 | The River Within |
+| [Root](ROOT.md) | Raíz | ■ | The body: the most physical practices | 18 | Move speed x1.15, kick x1.3 | Feet on the Ground |
 
 ## The practices of each path
 
@@ -33,7 +33,7 @@ Every practice is on exactly one path. 93 practices in all (the files of `src/co
 - **Sacral (Sacro):** Bounce Back, Growth Mindset, Habit Stacking, Kaizen, Self-Efficacy, Self-Reliance, Stoic Resolve.
 - **Root (Raíz):** Box Breathing, Child's Pose, Discharge, Double Jump, Fartlek, Furoshiki, Grounding, Hara Hachi Bu, Herbal Lore, Irimi, Kundalini Serpent, Mindful Eating, Nourishment, Sleep Hygiene, Stretch, Triple Jump, Walk Slowly, Wall Jump.
 
-How they were placed, by the theme of each path: the body itself (rest, food, breath, the body's movement, the jumps and the run) on the Root; discipline, small steps, belief in oneself and resilience on the Sacral; fire, alchemy and what turns one thing into another on the Solar plexus; feeling, release, forgiveness, company and intuition on the Heart; words, questions, the voice and the rebound on the Throat; sight, focus, absorption, insight and memory on the Third eye; the impossible, the meditative and the Tao's water on the Crown.
+How they were placed, by the theme of each path: the body itself (rest, food, breath, the body's movement, the jumps and the run) on the Root; discipline, small steps, belief in oneself and resilience on the Sacral; what was left of the old will path (fire, alchemy, the waymark) on the Solar plexus, which has no theme yet; feeling, release, forgiveness, company and intuition on the Heart; words, questions, the voice and the rebound on the Throat; sight, focus, absorption, insight and memory on the Third eye; the impossible, the meditative and the Tao's water on the Crown.
 
 ## Colours and glyphs
 
@@ -59,6 +59,7 @@ A save from before #362 loads without error. Its five state achievements (`state
 
 ## Open questions
 
-- K1: the Solar plexus's theme. The owner moved the will to the Sacral and has not given the Solar plexus a theme. Proposed: transformation (la transformación), the inner fire that turns one thing into another, which is what its remaining practices share (Controlled Burn, Distillation, Firewalking, Inner Fire, Kindling, Spagyric Art). Waymark fits it least.
+- K1: the Solar plexus's theme. The owner moved the will to the Sacral and has not given the Solar plexus a theme; until then it is named only by its path (Plexo solar).
 - K2: the effects of the Sacral (fire rate and jump, which fit the will only loosely), the Throat (intention speed and size) and the Solar plexus (damage and mining, chosen for the will). All provisional.
 - K3: the Kundalini Serpent: given at the start of every run after the achievement, and on the Root path (both provisional).
+- K4: the balance of the paths. With the moves of #362 the paths hold Root 18, Sacral 7, Solar plexus 7, Heart 18, Throat 13, Third eye 15 and Crown 15; whether this balance is acceptable is the owner's decision.

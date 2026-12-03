@@ -8,7 +8,7 @@ The Sacral chakra is one of the seven paths, and its state of being (#362). Hold
 |---|---|
 | Spanish | Sacro |
 | What it develops | The will (la voluntad), the owner's |
-| Glyph and element | ● water |
+| Glyph | ● |
 | Colour tokens | `path.emotion.base`, `path.emotion.glow`, `path.emotion.dark` |
 | Opens with | four practices on this path (the `sacral` tag) |
 | Synergy id | `chakra_sacral` (`src/content/synergies.ts`) |

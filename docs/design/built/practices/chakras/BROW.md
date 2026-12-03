@@ -8,7 +8,7 @@ The Third eye chakra is one of the seven paths, and its state of being (#362). H
 |---|---|
 | Spanish | Tercer ojo |
 | What it develops | The mind (la mente), the owner's |
-| Glyph and element | ◉ light |
+| Glyph | ◉ |
 | Colour tokens | `chakra.brow.base`, `chakra.brow.glow`, `chakra.brow.dark` |
 | Opens with | four practices on this path (the `brow` tag) |
 | Synergy id | `chakra_brow` (`src/content/synergies.ts`) |
