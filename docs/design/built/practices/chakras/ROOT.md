@@ -22,6 +22,6 @@ Move speed x1.15 and kick strength x1.3.
 
 Fits the theme: a body that moves faster and pushes harder.
 
-## Open questions
+## Decided by the owner (#362)
 
-- The effect is provisional: the owner confirms it or gives the path its own (#362).
+- The effect is confirmed by the owner (#362).

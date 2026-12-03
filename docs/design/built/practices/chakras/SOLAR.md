@@ -20,8 +20,8 @@ The Solar plexus chakra is one of the seven paths, and its state of being (#362)
 
 Damage x1.15 and mining x1.2.
 
-Fits the theme: fire that transforms strikes harder and breaks the stone. Provisional (#362).
+Fits the theme: fire that transforms strikes harder and breaks the stone.
 
-## Open questions
+## Decided by the owner (#362)
 
-- The effect is provisional: the owner confirms it or gives the path its own (#362).
+- The effect is confirmed by the owner (#362).

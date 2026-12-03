@@ -20,8 +20,8 @@ The Sacral chakra is one of the seven paths, and its state of being (#362). Hold
 
 Fire rate x1.15 and jump x1.15.
 
-Fits the will loosely: a steady will casts more often and lifts higher. Provisional (#362).
+Fits the will loosely: a steady will casts more often and lifts higher.
 
-## Open questions
+## Decided by the owner (#362)
 
-- The effect is provisional: the owner confirms it or gives the path its own (#362).
+- The effect is confirmed by the owner (#362).
