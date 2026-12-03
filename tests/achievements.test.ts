@@ -30,8 +30,8 @@ const boss = (id: string, how: string) => ({ event: 'bossOvercome', payload: { b
 const ids = (defs: readonly AchievementDef[]) => defs.map(d => d.id);
 
 describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
-  it('holds the 80 achievements: the 48 before them (the 40 of #147, the 6 of #179, Made Omh and the hour of meditation), the 3 of the blocks and the projections, the 8 of the chakras (#362), the 15 of the owner\'s list (six synergies, nine presences), the six branches of the tree (#329), the ending of illumination (#351), the Shadow at the maximum difficulty (#353), the bestiary complete (#360) and the deep desert\'s worm ridden and slain (#354), and is well formed', () => {
-    expect(ACHIEVEMENTS).toHaveLength(80);
+  it('holds the 81 achievements: the 48 before them (the 40 of #147, the 6 of #179, Made Omh and the hour of meditation), the 3 of the blocks and the projections, the 8 of the chakras (#362), the 15 of the owner\'s list (six synergies, nine presences), the six branches of the tree (#329), the ending of illumination (#351), the Shadow at the maximum difficulty (#353), the bestiary complete (#360) and the deep desert\'s worm ridden and slain (#354) and the full photo wall (#355), and is well formed', () => {
+    expect(ACHIEVEMENTS).toHaveLength(81);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
 
@@ -433,11 +433,11 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
 });
 
 describe('mastery (MASTERY §1)', () => {
-  it('counts the unlocked catalogue ids: 0 at the start, 80 with every achievement', () => {
+  it('counts the unlocked catalogue ids: 0 at the start, 81 with every achievement', () => {
     expect(mastery(EMPTY)).toBe(0);
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(80);
+    expect(mastery({ achievements: all })).toBe(81);
   });
 
   it('a book-page achievement counts toward the level like any other', () => {

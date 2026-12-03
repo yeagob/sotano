@@ -1,0 +1,123 @@
+import * as THREE from 'three';
+import { palCss } from '../content/palette';
+import { BOARD_COLS, BOARD_ROWS, PHOTO_BOARD, photoBoardMount, photosBySlot, type PhotoCache } from '../game/polaroid';
+import { hashString, seededRandom } from './panel-layout';
+import { carveSlab } from './tablets';
+
+export function photoBoardPx(): { w: number; h: number } {
+  const b = PHOTO_BOARD;
+  return { w: Math.round(b.w * b.pxPerBlock), h: Math.round(b.h * b.pxPerBlock) };
+}
+
+export interface PrintFrame { x: number; y: number; w: number; h: number; photo: number; border: number; tilt: number }
+
+export function printFrame(slot: number, W: number, H: number): PrintFrame {
+  const m = PHOTO_BOARD.margin;
+  const cw = (W - 2 * m) / BOARD_COLS, ch = (H - 2 * m) / BOARD_ROWS;
+  const col = slot % BOARD_COLS, row = Math.floor(slot / BOARD_COLS);
+  const photo = Math.floor(Math.min(cw * 0.74, ch * 0.66));
+  const border = Math.max(4, Math.round(photo * 0.07));
+  const w = photo + 2 * border, h = photo + border + Math.round(photo * 0.22);
+  const rnd = seededRandom(hashString(`print-${slot}`));
+  const tilt = (rnd() - 0.5) * 0.12;
+  return { x: m + col * cw + (cw - w) / 2, y: m + row * ch + (ch - h) / 2 + 6, w, h, photo, border, tilt };
+}
+
+function pin(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  g.fillStyle = palCss('light.gold');
+  g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy); g.closePath(); g.fill();
+  g.save(); g.globalAlpha = 0.35; g.fillStyle = palCss('light.dusk');
+  g.beginPath(); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.closePath(); g.fill();
+  g.restore();
+}
+
+export function carvePhotoBoard(g: CanvasRenderingContext2D, cache: PhotoCache, images: ReadonlyMap<string, CanvasImageSource>) {
+  const { w: W, h: H } = photoBoardPx();
+  carveSlab(g, 'photo-board', W, H, 16, 8);
+  photosBySlot(cache).forEach((p, slot) => {
+    if (!p) return;
+    const f = printFrame(slot, W, H);
+    g.save();
+    g.translate(f.x + f.w / 2, f.y + f.h / 2);
+    g.rotate(f.tilt);
+    g.translate(-f.w / 2, -f.h / 2);
+    g.fillStyle = palCss('ink.bevel');
+    g.globalAlpha = 0.45;
+    g.fillRect(4, 5, f.w, f.h);
+    g.globalAlpha = 1;
+    g.fillStyle = palCss('bone.paper');
+    g.fillRect(0, 0, f.w, f.h);
+    const img = images.get(p.id);
+    if (img) g.drawImage(img, f.border, f.border, f.photo, f.photo);
+    else { g.fillStyle = palCss('ink.panel'); g.fillRect(f.border, f.border, f.photo, f.photo); }
+    g.restore();
+    pin(g, f.x + f.w / 2, f.y + 2, 7);
+  });
+}
+
+export class PhotoBoard {
+  private readonly canvas = document.createElement('canvas');
+  private readonly texture: THREE.CanvasTexture;
+  private readonly mesh: THREE.Mesh;
+  private readonly images = new Map<string, HTMLImageElement>();
+  private cache: PhotoCache | null = null;
+  private mounted = false;
+  private gone = false;
+
+  constructor(private scene: THREE.Object3D) {
+    const px = photoBoardPx();
+    this.canvas.width = px.w;
+    this.canvas.height = px.h;
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.texture.anisotropy = 4;
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.texture }));
+    this.mesh.visible = false;
+    scene.add(this.mesh);
+  }
+
+  mount(x0: number, y0: number, z0: number) {
+    const m = photoBoardMount(x0, y0, z0);
+    this.mesh.position.set(m.x, m.y, m.z);
+    this.mesh.rotation.y = m.rotY;
+    this.mesh.scale.set(m.w, m.h, 1);
+    this.mounted = true;
+    this.gone = false;
+    this.refresh();
+  }
+
+  show(cache: PhotoCache) {
+    this.cache = cache;
+    for (const p of cache.photos) {
+      if (this.images.has(p.id)) continue;
+      const img = new Image();
+      img.onload = () => { if (this.cache?.photos.some(q => q.id === p.id)) this.refresh(); };
+      img.src = p.src;
+      this.images.set(p.id, img);
+    }
+    for (const id of [...this.images.keys()]) if (!cache.photos.some(p => p.id === id)) this.images.delete(id);
+    this.refresh();
+  }
+
+  hide() {
+    this.gone = true;
+    this.mesh.visible = false;
+  }
+
+  private refresh() {
+    const cache = this.cache;
+    if (!this.mounted || this.gone || !cache || !cache.photos.length) { this.mesh.visible = false; return; }
+    const ready = new Map<string, CanvasImageSource>();
+    for (const [id, img] of this.images) if (img.complete && img.naturalWidth > 0) ready.set(id, img);
+    carvePhotoBoard(this.canvas.getContext('2d')!, cache, ready);
+    this.texture.needsUpdate = true;
+    this.mesh.visible = true;
+  }
+
+  dispose() {
+    this.texture.dispose();
+    this.mesh.geometry.dispose();
+    (this.mesh.material as THREE.Material).dispose();
+    this.scene.remove(this.mesh);
+  }
+}

@@ -104,6 +104,10 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
+import { PhotoBoard } from '../render/photo-board';
+import { capturePhoto } from '../render/photo-capture';
+import { keyRefusal, keyOpensPhoto, photoBoardBlocks, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, type PhotoReason } from './polaroid';
+import { photoAfterDelete } from './photos-view';
 import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
 import { controlLabelKey, fillControls } from '../render/panel-layout';
@@ -323,7 +327,7 @@ const WAVE_GAP = 1.4;
 const BREATH = 1.5;
 
 /** The save record and the store it is written through (main.ts gives the browser's; the sandbox and the tests give none). */
-export interface GameSave { readonly meta: LoadedMeta; readonly store: MetaStore }
+export interface GameSave { readonly meta: LoadedMeta; readonly store: MetaStore; readonly photos?: MetaStore }
 
 interface BossRoom { room: number; wake: number; spawned: boolean; defeated: boolean; t: number; open: boolean; warned: boolean; dust: number; asked: boolean }
 
@@ -697,6 +701,12 @@ export class Game {
   private masteryBlocks: [number, number, number][] = [];
   private chakraWall!: ChakraWall;
   private chakraBlocks: [number, number, number][] = [];
+  readonly album: PhotoAlbum;
+  private photoBoard!: PhotoBoard;
+  private photoBlocks: [number, number, number][] = [];
+  private photoSpent = new Set<number>();
+  private photo: { floor: number; reason: PhotoReason } | null = null;
+  private photoTaken = 0;
   private readonly walls: WallSink = {
     show: (room, side, panel, page) => this.tablets.show(room, side, panel, page),
     stone: page => this.setStone(page),
@@ -725,6 +735,7 @@ export class Game {
     this.meta = save?.meta ?? defaultMeta();
     this.metaStore = save?.store ?? noStore;
     this.keeper = new AchievementKeeper(this.meta, this.metaStore);
+    this.album = new PhotoAlbum(save?.photos ?? noStore);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.autoClear = false;
@@ -796,6 +807,8 @@ export class Game {
     this.input.onPadChange = on => this.hud.toast(on ? 'toast.padConnected' : 'toast.padDisconnected');
     this.hud.rumble = (strength, ms) => this.input.rumble(strength, ms);
     this.hud.onAct = act => this.act(act);
+    this.hud.setPhotos(this.album.cache);
+    this.album.onChange(() => { this.hud.setPhotos(this.album.cache); this.photoBoard?.show(this.album.cache); });
     this.hud.onFov = fov => this.setFov(fov);
     this.fovNow = applyFov(this.camera, loadSettings().fov);
     this.hud.setFov(this.fovNow);
@@ -882,6 +895,11 @@ export class Game {
     this.chakraWall?.dispose();
     this.chakraWall = new ChakraWall(this.dungeonRoot);
     this.chakraBlocks = [];
+    this.photoBoard?.dispose();
+    this.photoBoard = new PhotoBoard(this.dungeonRoot);
+    this.photoBlocks = [];
+    this.photoSpent.clear();
+    this.leavePhoto();
     // the walls exist before floor 0 is carved: the page the run starts on decides its layout (EASY-LAYOUT §7)
     this.roots = openRoots(sandbox !== null, {
       record: this.meta,
@@ -1004,6 +1022,7 @@ export class Game {
     // the Leaves' gift (#316), after the call: the crown's practice is never the Roots' to call
     this.leavesGift = box ? null : this.placeLeavesGift();
     this.branchGifts = box ? [] : this.placeBranchGifts();
+    if (!box) this.placePolaroid();
     if (!box) this.spawnGardener();
     this.carve(FIRST_FLOOR + 1);
     p.spawnAt(...this.floors.get(k)!.spawn);
@@ -1164,6 +1183,9 @@ export class Game {
         this.chakraBlocks = chakraWallBlocks(r.hx, r.y0, r.hz);
       }
       if (key === keeper.start) {
+        this.photoBoard.mount(r.hx, r.y0, r.hz);
+        this.photoBoard.show(this.album.cache);
+        this.photoBlocks = photoBoardBlocks(r.hx, r.y0, r.hz);
         this.pageStone.mount(r.hx, r.y0, r.hz);
         // the wall block behind the stone: the stone is its face (pageStoneMount sits 0.015 in front of z0)
         this.stoneBlock = [r.hx + 6, r.y0 + 2, r.hz - 1];
@@ -1199,6 +1221,10 @@ export class Game {
     if (this.masteryBlocks.some(([x, y, z]) => !this.solid(x, y, z))) {
       this.masteryBlocks = [];
       this.masteryStone.hide();
+    }
+    if (this.photoBlocks.some(([x, y, z]) => !this.solid(x, y, z))) {
+      this.photoBlocks = [];
+      this.photoBoard.hide();
     }
   }
 
@@ -1278,6 +1304,7 @@ export class Game {
     this.bus.on('illumination', { priority: 300, source, fn: p => this.achieved('illumination', p) });
     this.bus.on('wormDismount', { priority: 300, source, fn: p => this.achieved('wormDismount', p) });
     this.bus.on('wormKilled', { priority: 300, source, fn: p => this.achieved('wormKilled', p) });
+    this.bus.on('photoPanelFull', { priority: 300, source, fn: p => this.achieved('photoPanelFull', p) });
     // the run's friends (ally-tally.ts): every change to the player's side, from the conversion events that exist
     this.bus.on('factionChange', { priority: 300, source: 'allies', fn: p => {
       const kind = allyKindOf(p, (ENEMY_BY_ID.get(p.def) ?? CREATURE_BY_ID.get(p.def))?.kind);
@@ -1472,6 +1499,81 @@ export class Game {
     const at = walkSlowSpot(this.tree.cx, this.tree.cz, this.tree.base + TREE_STORIES[i].y0 + 2);
     this.dw.set(at.x, at.y, at.z, MAT.pedestal);
     this.pickups.add('item', at.x + 0.5, at.y + 1, at.z + 0.5, -1, def);
+  }
+
+  private placePolaroid() {
+    const def = ITEM_BY_ID.get(POLAROID_ITEM);
+    const start = this.floors.get(FIRST_FLOOR)?.rooms.find(r => r.type === 'start');
+    if (!def || !start || !polaroidGranted(this.runMastery)) return;
+    const s = polaroidSpot(start.hx, start.y0, start.hz);
+    this.pickups.add('item', s.x, s.y, s.z, start.id, def);
+  }
+
+  private photoFloor(): number {
+    return this.below ? this.depth : -1;
+  }
+
+  private photoRule(floor = this.photoFloor()) {
+    return { floor, held: this.inventory.has(POLAROID_ITEM), spent: this.photoSpent, cache: this.album.cache };
+  }
+
+  get photoMode(): boolean { return this.photo !== null; }
+
+  private enterPhoto(reason: PhotoReason, floor = this.photoFloor()) {
+    this.photo = { floor, reason };
+    this.input.suppress('cast');
+  }
+
+  private leavePhoto() {
+    this.photo = null;
+    this.hud.viewfinder(false);
+  }
+
+  photoKey(): boolean {
+    if (this.photo) { this.leavePhoto(); return false; }
+    if (this.sandbox || this.player.dead) return false;
+    const why = keyRefusal(this.photoRule());
+    if (why === 'none') { this.enterPhoto('key'); return true; }
+    if (why === 'full') this.hud.toast('toast.photo.full');
+    else if (why === 'spent') this.hud.toast('toast.photo.spent');
+    return false;
+  }
+
+  shutter(): boolean {
+    const shot = this.photo;
+    if (!shot) return false;
+    const p = this.player, e = p.eye;
+    this.camera.position.set(e.x, e.y, e.z);
+    this.camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+    this.camera.updateMatrixWorld();
+    const src = capturePhoto(this.renderer, this.scene, this.camera);
+    this.leavePhoto();
+    if (!src) return false;
+    const at = Date.now();
+    const slot = this.album.add({ id: photoId(shot.floor, at, ++this.photoTaken), floor: shot.floor, at, src });
+    if (slot === null) return false;
+    this.photoSpent.add(shot.floor);
+    sfx3.shutter();
+    this.hud.flash(pal('bone.paper'));
+    this.hud.toast('toast.photo.taken');
+    if (this.album.full) this.bus.emit('photoPanelFull', { photos: this.album.count });
+    return true;
+  }
+
+  private photoFrame() {
+    this.player.look(this.input);
+    if (this.input.hit('cast')) this.shutter();
+  }
+
+  erasePhoto(id: string | null): boolean {
+    if (!id || !this.album.find(id)) return false;
+    const next = photoAfterDelete(this.album.cache, id);
+    this.hud.closePhoto();
+    if (!this.album.remove(id)) return false;
+    sfx3.photoGone();
+    this.hud.selectPhoto(next);
+    this.hud.toast('toast.photo.gone');
+    return true;
   }
 
   /** Floor 0's Roots pedestals (extra practices and the altar) hold their practices from the moment floor 0 activates. */
@@ -6398,6 +6500,7 @@ export class Game {
     for (const j of [...plan.layers].sort((a, b) => b - a)) this.heartLost(p.layers.splice(j, 1)[0].kind);
     st.open = true;
     openHole(this.dw, f.hole);
+    if (!this.sandbox && tollOpensPhoto(this.photoRule(k))) this.enterPhoto('toll', k);
     const h = f.hole;
     this.particles.burst(h.x + h.size / 2, h.yTop + 1, h.z + h.size / 2, pal('limestone.dark'), 40, 4, 0.15);
     this.hud.shake(0.5);
@@ -6465,7 +6568,9 @@ export class Game {
     const restartBy = inp.hitBy('restart');
     if (restartBy === 'keyboard' ? ctx === 'play' || ctx === 'dead' : restartBy && (ctx === 'paused' || ctx === 'dead')) this.requestRestart();
     else if (ctx === 'dead' && this.deadT > DEATH_GRACE && inp.hit('confirm')) this.requestRestart();
-    if (ctx === 'paused' && (inp.hit('confirm') || (inp.hitBy('pause') ?? 'keyboard') !== 'keyboard')) inp.resume();
+    const photoBy = inp.hitBy('photo');
+    if ((photoBy === 'keyboard' && ctx === 'play') || (photoBy === 'gamepad' && ctx === 'paused')) this.act('photo');
+    else if (ctx === 'paused' && (inp.hit('confirm') || (inp.hitBy('pause') ?? 'keyboard') !== 'keyboard')) inp.resume();
     else if (ctx === 'play' && inp.hit('pause')) inp.release();
     if (this.expelT > 0) {
       this.expelT -= dt;
@@ -6528,15 +6633,20 @@ export class Game {
       if (n.x) this.setFov(stepFov(this.fovNow, n.x));
     }
     if (ctx === 'inventory') {
-      if (inp.hit('back')) this.hud.closeScreen(this);
+      if (inp.hit('back')) { if (this.hud.photoEnlarged) this.hud.closePhoto(); else this.hud.closeScreen(this); }
       else {
         const n = inp.navigate();
         if (this.hud.menuShown) { if (n.x) this.setFov(stepFov(this.fovNow, n.x)); }
         else if (this.hud.recipesShown) { if (n.y) this.hud.scrollRecipes(n.y); }
+        else if (this.hud.photosShown) { if (!this.hud.photoEnlarged && (n.x || n.y)) this.hud.movePhoto(n.x, n.y); }
         else if (!this.hud.mapShown && (n.x || n.y)) this.hud.moveSelection(n.x, n.y);
       }
+      if (this.hud.photosShown) {
+        if (inp.hit('erase')) this.erasePhoto(this.hud.photoSelected);
+        else if (inp.hit('pick')) { if (this.hud.photoEnlarged) this.hud.closePhoto(); else this.hud.openPhoto(null); }
+      }
       // a number key picks its slot; Enter or A picks the highlighted carried item (not on the star map)
-      if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried()); }
+      else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried()); }
     }
     if (ctx === 'toll') {
       if (inp.hit('back')) this.hud.closeToll(this);
@@ -6553,6 +6663,8 @@ export class Game {
     this.showAchievement(ctx);
     this.awakenKundalini(ctx);
     const running = playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
+    this.hud.viewfinder(!!this.photo && ctx === 'play');
+    this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
     if (running && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
     // Walk Slowly: the sound follows the slowed world; menus, pauses and Kairos's stop sound as they always did
@@ -6620,7 +6732,7 @@ export class Game {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
-      this.renderer.render(this.hands.scene, this.hands.camera);
+      if (!this.photo) this.renderer.render(this.hands.scene, this.hands.camera);
     }
 
     this.fpsAcc += dt; this.fpsN++;
@@ -6637,6 +6749,7 @@ export class Game {
     // Walk Slowly: crouched on the ground, every system below gets half the step (game/time-scale.ts).
     const p0 = this.player;
     const frame = worldFrame(realDt, { kairosStopped: this.kairos.stopped, walkSlow: this.stats.get('walkSlow'), onGround: p0.body.onGround, crouching: p0.crouching });
+    if (this.photo) { this.photoFrame(); return; }
     if (frame.kind === 'stopped') { this.stopTime(frame.dt); return; }
     if (this.input.hit('miracle') && this.startKairos()) return;
     const dt = frame.dt;
@@ -6884,6 +6997,16 @@ export class Game {
     else if (act === 'tab-items') this.hud.openScreen(this, 'items');
     else if (act === 'tab-map') this.hud.openScreen(this, 'map');
     else if (act === 'tab-recipes' && this.stats.get('recipes') >= 1) this.hud.openScreen(this, 'recipes');
+    else if (act === 'tab-photos' && this.album.count > 0) this.hud.openScreen(this, 'photos');
+    else if (act === 'photo' && !this.player.dead) {
+      if (this.hud.screenOpen) this.hud.closeScreen(this);
+      else if (!this.input.playing) this.input.resume();
+      this.photoKey();
+    }
+    else if (act.startsWith('photo-open-')) this.hud.openPhoto(act.slice('photo-open-'.length));
+    else if (act.startsWith('photo-erase-')) this.erasePhoto(act.slice('photo-erase-'.length));
+    else if (act === 'photo-close') this.hud.closePhoto();
+    else if (act === 'photo-delete') this.erasePhoto(this.hud.photoSelected);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
   }
 

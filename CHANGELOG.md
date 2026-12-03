@@ -26,6 +26,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## 0.3.2-alpha · 2026-11-30
 
 ### Added
+- The Instant Camera and the photo wall of the Roots were added (#355).
 - A new building room on floors 3 and 4, the windbreak: brick walls and a chasm, every pair of doors needs a build (#451).
 - The staircase to the surface opens in every later run once the Shadow is overcome; it climbs from the roots to the surface (#450).
 - A sound skill (`.claude/skills/sotano-sound`): every feature and every sound is checked against the player's events, and a feature is asked whether it needs a music moment (#217).

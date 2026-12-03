@@ -5,7 +5,8 @@ export type Context = 'play' | 'prompt' | 'paused' | 'dead' | 'inventory' | 'tol
 
 export type Action =
   | 'move' | 'look' | 'jump' | 'cast' | 'place' | 'throw' | 'drink' | 'bomb' | 'polarity' | 'dash' | 'run' | 'crouch' | 'miracle'
-  | 'previous' | 'next' | 'pick' | 'inventory' | 'map' | 'recipes' | 'pause' | 'restart' | 'book' | 'confirm' | 'navigate' | 'back' | 'skip' | 'mute' | 'calm' | 'voice';
+  | 'previous' | 'next' | 'pick' | 'inventory' | 'map' | 'recipes' | 'pause' | 'restart' | 'book' | 'confirm' | 'navigate' | 'back' | 'skip' | 'mute' | 'calm' | 'voice'
+  | 'photo' | 'erase';
 
 export const PAD = {
   A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11,
@@ -261,6 +262,19 @@ export const BINDINGS: readonly Binding[] = [
     gamepad: { buttons: [PAD.UP] },
     touch: { control: 'button', icon: 'touchMiracle' },
     refs: { minecraft: 'an item you hold up is used by its own button, never the attack', noita: 'a wand\'s special spell has its own key, held apart from the fire', isaac: 'the active item on its own button (Space / right trigger); one button per active' },
+  },  {
+    action: 'photo', kind: 'press', when: ['play', 'paused', 'inventory'],
+    keyboard: { keys: ['KeyP'], when: ['play'] },
+    gamepad: { buttons: [PAD.RB], when: ['paused'] },
+    touch: { control: 'menuButton', when: ['paused', 'inventory'] },
+    refs: { minecraft: 'F2 takes a screenshot on the keyboard; a controller and a phone take it from the menu', noita: 'the replay and the screenshot live on their own key, apart from play', isaac: 'one key, one thing; on a pad, what is not play lives in the pause menu' },
+  },
+  {
+    action: 'erase', kind: 'press', when: ['inventory'],
+    keyboard: { keys: ['Delete', 'Backspace'] },
+    gamepad: { buttons: [PAD.X] },
+    touch: { control: 'menuButton' },
+    refs: { minecraft: 'a world is deleted from its own button on the selection screen, and asked once', noita: 'X on a pad drops or removes the selected slot of the inventory', isaac: 'X on a pad drops what is selected; nothing in a menu is removed by the confirm button' },
   },
 ];
 
@@ -275,7 +289,7 @@ export const BINDING = Object.fromEntries(BINDINGS.map(b => [b.action, b])) as R
 export const PASSIVE = ['pickup', 'doors'] as const;
 
 export const CONTROL_ROWS: readonly (Action | typeof PASSIVE[number])[] = [
-  'look', 'move', 'jump', 'cast', 'polarity', 'dash', 'run', 'crouch', 'pickup', 'place', 'throw', 'drink', 'bomb', 'miracle', 'doors', 'previous', 'next', 'pick', 'inventory', 'map', 'recipes', 'restart', 'pause',
+  'look', 'move', 'jump', 'cast', 'polarity', 'dash', 'run', 'crouch', 'pickup', 'place', 'throw', 'drink', 'bomb', 'miracle', 'photo', 'doors', 'previous', 'next', 'pick', 'inventory', 'map', 'recipes', 'restart', 'pause',
 ];
 
 export type ControlRow = (typeof CONTROL_ROWS)[number];
@@ -296,6 +310,7 @@ export const CONTROL_GATES: Partial<Record<ControlRow, ControlGate>> = {
   recipes: { stat: 'recipes' },  // the Book of Secrets (the book row)
   miracle: { item: 'kairos' },   // Kairos, the miracle
   map: { starMapSeen: true },    // the star map: no item grants it, so its first opening in the run does
+  photo: { item: 'instant-camera' },
 };
 
 /** What the controls list reads from the player: the stats, the practices held by id, and the star map's first opening. */

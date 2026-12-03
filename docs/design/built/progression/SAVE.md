@@ -29,6 +29,7 @@ interface MetaState {
 - The **mastery level** is not stored: it is computed from `achievements` ([MASTERY](MASTERY.md)).
 - The **shown page** (browsing) is not stored.
 - The settings (`the-roots.settings`) and the language keep their own keys and are not part of this record.
+- The photos of the Roots' wall keep their own key too (`the-roots.photos`, [PHOTOS](../levels/roots/PHOTOS.md#4-the-cache)): a cache of up to 24 images that never shares a write with this record.
 
 ## 2. Reading
 

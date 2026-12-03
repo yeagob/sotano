@@ -11,14 +11,14 @@ Holding **four** practices of one chakra opens it (`CHAKRA_THRESHOLD` in `src/co
 | Chakra | Spanish | Glyph | Element | Practices | Effect when open | Achievement |
 |---|---|---|---|---|---|---|
 | [Crown](CROWN.md) | Coronal | ⬟ | beyond | 13 | The positive intention's aura (blocks absorbed, armor added to damage). | Beyond the Self |
-| [Third eye](BROW.md) | Tercer ojo | ◉ | light | 13 | Range x1.25, reach +1. | Seeing Clearly |
+| [Third eye](BROW.md) | Tercer ojo | ◉ | light | 14 | Range x1.25, reach +1. | Seeing Clearly |
 | [Throat](THROAT.md) | Garganta | ⬡ | ether | 13 | Intention speed x1.25, size x1.15. | Finding Your Voice |
 | [Heart](HEART.md) | Corazón | ◆ | air | 13 | Luck +2. | An Open Heart |
 | [Solar plexus](SOLAR.md) | Plexo solar | ▲ | fire | 13 | Damage x1.15, mining x1.2. | A Steady Flame |
 | [Sacral](SACRAL.md) | Sacro | ● | water | 13 | Fire rate x1.15, jump x1.15. | The River Within |
 | [Root](ROOT.md) | Raíz | ■ | earth | 14 | Move speed x1.15, kick x1.3. | Feet on the Ground |
 
-The root holds 14 because the Kundalini Serpent sits there. Every Miracles practice (Dr. Launcher, Kairos, Lucid Dream, Solve et Coagula) and Satori are in the crown, as the issue asks.
+The root holds 14 because the Kundalini Serpent sits there; the third eye holds 14 because the Instant Camera (#355) joined it. Every Miracles practice (Dr. Launcher, Kairos, Lucid Dream, Solve et Coagula) and Satori are in the crown, as the issue asks.
 
 How the practices were regrouped: by what each one does in the body and in the game. Ground, rest, food and slow movement go to the root; flow, jumps, water and release to the sacral; discipline, fire and drive to the solar plexus; love, forgiveness and company to the heart; words, questions, voice and the rebound to the throat; sight, focus, omens and insight to the third eye; the impossible and the meditative to the crown.
 

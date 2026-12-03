@@ -104,6 +104,7 @@ Three complete schemes; the game follows whichever device you used last (details
 | Dash 4.5 blocks that way (with the practice Irimi) | A double tap of a movement key | A double flick of the left stick | The body button while you move, or a swipe on the left side |
 | Run 45% faster (with the practice Fartlek) | Hold Shift | Click L3 (toggles) or push the stick to its edge | Push the left stick to its edge |
 | Crouch: fit through 1-block gaps, never fall off edges (with the practice Child's Pose) | Hold C | Click R3 (toggles) | The body button (toggles; standing still if you also hold Irimi) |
+| Take this floor's photo for the Roots' wall (with the Instant Camera; once per floor, 24 at most) | **P**, then **left click** | **RB** on the pause card, then **RT** | Take this floor's photo on the menu, then the bead of light |
 | Open a door | Doors open by themselves when there are no projections; locked ones open with a key; a bomb destroys any door | same | same |
 | Offer a carried piece to a Presence | **Enter** accepts; **Esc** declines | **A** accepts; **B** declines | Tap **Give** or **Keep** |
 | Practices and stats | **Tab** (or **I**): the practices tab of the menu | **Y** (d-pad moves, **B** closes) | The tab button (top), then Practices |

@@ -72,6 +72,8 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | calm | press | meditation | C | Y | the Calm visuals button |
 | voice | press | meditation | V | LB | the Voice button (the Sanctuary's spoken guidance) |
 | miracle | press | play | V | D-pad Up | the clock ring, shown only while Kairos is held (its charge fills the ring) |
+| photo | press | play, paused, inventory (keyboard: play; gamepad: paused; touch: paused, inventory) | P (P again puts the camera away; the shutter is cast) | RB on the pause card (the shutter is RT) | the Take this floor's photo button on the pause card and the menu tab, shown while the Instant Camera is held (the shutter is the bead of light) |
+| erase | press | inventory (the Photos tab) | Delete / Backspace, or right click on a photo | X | the Delete for ever button under an enlarged photo |
 
 **The choice card (prompt).** A presence's question with up to four answers (`Hud.presenceChoiceCard`) reads `navigate` to move the selection (left and right, or up and down, wrap at the ends); confirm picks the selected answer; back, or Not now, answers nothing. A tap on an answer picks it. Owed in a browser: the gamepad and touch paths were not checked (see ELDER.md and CARTOGRAPHER.md).
 
@@ -90,6 +92,7 @@ Every verb the player has, against each device, including the verbs that are a n
 | **dash** | Irimi (`dash`) | double tap a direction | double flick | **the body button** (+ the swipe) | **gap**: only a hidden swipe, no visible control |
 | slow time | Walk Slow | crouch on the ground | crouch | the body button | gap (through crouch) |
 | miracle | Kairos | V | D-pad Up | the clock ring | had it |
+| photo, erase | Instant Camera (`photo`, issue #355) | P; Delete | RB on the pause card; X | the Take this floor's photo button; the Delete for ever button | new (#355) |
 | recipe book | Book of Secrets (`recipes`) | J | D-pad Down | Recipes tab of the screen | had it |
 | brew at the alembic | the laboratory | cast at it | RT | the bead | had it (a meaning of cast) |
 | take a flask, pick up | the world | walk over it | walk over it | walk over it | passive |

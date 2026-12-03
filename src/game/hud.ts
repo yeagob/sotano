@@ -54,6 +54,8 @@ import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map
 import { backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
 import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
+import { emptyCache, type PhotoCache } from './polaroid';
+import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
 
 const $ = (id: string) => document.getElementById(id)!;
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -100,7 +102,7 @@ export function floorLabel(depth: number): string {
 
 /** The tabs of the screen: the menu (pause, controls, language), the practices, the star map (D15 of #149), and the
  *  Recipe Book (only while the Book of Secrets is held: the `recipes` stat). */
-export type ScreenTab = 'menu' | 'items' | 'map' | 'recipes';
+export type ScreenTab = 'menu' | 'items' | 'map' | 'recipes' | 'photos';
 
 /** The objects of one exchange in one phrase, in the player's language: "A", "A and B" or "A, B and C" (one message per
  *  count, so the word order can change). A card names at most three (MAX_OFFER_PARTS), so a fourth is never asked for. */
@@ -160,6 +162,14 @@ export class Hud {
   private recipesHeld = false;
   /** The book has been opened since the practice was taken: its tab loses the new mark. */
   private recipesRead = false;
+  private photosEl = $('photos');
+  private stripEl = $('photostrip');
+  private photoTakeEl = $('phototake');
+  private viewfinderEl = $('viewfinder');
+  private photoCache: PhotoCache = emptyCache();
+  private photoSel: string | null = null;
+  private photoBig = false;
+  private photoButton: 'take' | 'putAway' | null = null;
   private tollEl = $('toll');
   tollOpen = false;
   private tollFloor = 0;
@@ -246,6 +256,16 @@ export class Hud {
     addEventListener('keydown', e => { if (e.code === 'F3') { e.preventDefault(); this.showDebug = !this.showDebug; } });
     this.fadeEl.style.setProperty('--fade-bg', palCss('ink.void'));
     this.fadeEl.style.setProperty('--fade-ink', palCss('bone.paper'));
+    this.viewfinderEl.style.setProperty('--vf-mask', palCss('ink.void'));
+    this.viewfinderEl.style.setProperty('--vf-line', palCss('bone.paper'));
+    this.photosEl.style.setProperty('--photo-paper', palCss('bone.paper'));
+    this.photosEl.style.setProperty('--photo-bad', palCss('light.dusk'));
+    this.photosEl.addEventListener('contextmenu', e => {
+      const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-photo]');
+      if (!b) return;
+      e.preventDefault();
+      this.onAct?.(`photo-erase-${b.dataset.photo}`);
+    });
     document.documentElement.style.setProperty('--berserk-edge', palCss(BERSERKER_FRAME.edge));
     document.documentElement.style.setProperty('--berserk-glow', palCss(BERSERKER_FRAME.glow));
     document.documentElement.style.setProperty('--star-glow', palCss(STAR_GLOW));
@@ -354,11 +374,14 @@ export class Hud {
     const nr = document.getElementById('newrun');
     if (nr) nr.textContent = t('pause.newRun');
     for (const b of document.querySelectorAll<HTMLElement>('#overlay .tabs button')) {
-      b.textContent = t(b.dataset.tab === 'items' ? 'inv.title' : b.dataset.tab === 'map' ? 'tab.map' : b.dataset.tab === 'recipes' ? 'tab.recipes' : 'tab.menu');
+      b.textContent = t(b.dataset.tab === 'items' ? 'inv.title' : b.dataset.tab === 'map' ? 'tab.map' : b.dataset.tab === 'recipes' ? 'tab.recipes' : b.dataset.tab === 'photos' ? 'tab.photos' : 'tab.menu');
     }
     const rot = document.getElementById('rotate');
     if (rot) rot.textContent = t('touch.rotate');
     this.renderCodex();
+    this.renderStrip();
+    this.renderPhotoButton();
+    this.renderViewfinder();
   }
 
   /** The codex (CODEX.md): the presences met this run, with what each asks and what it gives. Text only, in the language on screen. */
@@ -384,6 +407,73 @@ export class Hud {
 
   /** The Recipe Book is the tab on screen: navigate scrolls it, pick does nothing. */
   get recipesShown() { return this.screenOpen && this.screenTab === 'recipes'; }
+
+  get photosShown() { return this.screenOpen && this.screenTab === 'photos'; }
+  get photoEnlarged() { return this.photosShown && this.photoBig; }
+  get photoSelected(): string | null { return this.photoSel; }
+
+  setPhotos(cache: PhotoCache) {
+    this.photoCache = cache;
+    if (this.photoSel && !cache.photos.some(p => p.id === this.photoSel)) { this.photoSel = null; this.photoBig = false; }
+    this.renderStrip();
+    if (this.screenOpen && this.game) this.renderScreen(this.game);
+  }
+
+  selectPhoto(id: string | null) {
+    this.photoSel = id;
+    if (!id) this.photoBig = false;
+    if (this.photosShown && this.game) this.renderScreen(this.game);
+  }
+
+  movePhoto(dx: number, dy: number) {
+    this.photoSel = movePhotoSelection(this.photoCache, this.photoSel, dx, dy);
+    if (this.game) this.renderScreen(this.game);
+    this.photosEl.querySelector<HTMLElement>('.print.sel')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  openPhoto(id: string | null) {
+    const target = id ?? this.photoSel ?? movePhotoSelection(this.photoCache, null, 0, 0);
+    if (!target || !this.photoCache.photos.some(p => p.id === target)) return;
+    this.photoSel = target;
+    this.photoBig = true;
+    if (this.game) this.renderScreen(this.game);
+  }
+
+  closePhoto() {
+    this.photoBig = false;
+    if (this.game) this.renderScreen(this.game);
+  }
+
+  viewfinder(on: boolean) {
+    if (this.viewfinderEl.hidden === !on) return;
+    this.viewfinderEl.hidden = !on;
+    document.body.classList.toggle('photo-mode', on);
+    if (on) this.renderViewfinder();
+  }
+
+  setPhotoButton(state: 'take' | 'putAway' | null) {
+    if (state === this.photoButton) return;
+    this.photoButton = state;
+    this.renderPhotoButton();
+  }
+
+  private renderPhotoButton() {
+    const b = this.photoTakeEl;
+    b.hidden = this.photoButton === null;
+    if (this.photoButton) b.textContent = t(this.photoButton === 'take' ? 'photos.take' : 'photos.putAway');
+  }
+
+  private renderViewfinder() {
+    const hint = this.viewfinderEl.querySelector('.hint');
+    if (hint) hint.textContent = t(forDevice('viewfinder.hint', activeDevice()));
+  }
+
+  private renderStrip() {
+    this.stripEl.innerHTML = photoStripHtml(this.photoCache);
+    const tab = this.overlay.querySelector<HTMLElement>('.tabs button[data-tab="photos"]');
+    const any = this.photoCache.photos.length > 0;
+    if (tab && tab.hidden === any) tab.hidden = !any;
+  }
 
   setFov(fov: number) {
     this.fovShown = fov;
@@ -1315,6 +1405,7 @@ export class Hud {
       if (g.input.device === 'keyboard') g.input.unlockFor(); else g.input.release();
       this.selected = g.inventory.items.at(-1)?.def.id ?? null;
     }
+    if (tab !== 'photos') this.photoBig = false;
     this.screenTab = tab;
     this.renderScreen(g);
   }
@@ -1323,6 +1414,7 @@ export class Hud {
   closeScreen(g: Game) {
     if (!this.screenOpen) return;
     this.screenOpen = false;
+    this.photoBig = false;
     this.showTab('menu');
     if (g.input.device === 'keyboard') { g.input.release(); g.input.lock(); }
     else g.input.resume();
@@ -1370,6 +1462,11 @@ export class Hud {
 
   private renderScreen(g: Game) {
     if (this.screenTab === 'recipes' && g.stats.get('recipes') < 1) this.screenTab = 'menu';
+    if (this.screenTab === 'photos' && !this.photoCache.photos.length) { this.screenTab = 'menu'; this.photoBig = false; }
+    if (this.screenTab === 'photos') {
+      if (!this.photoSel) this.photoSel = movePhotoSelection(this.photoCache, null, 0, 0);
+      this.photosEl.innerHTML = photosTabHtml(this.photoCache, this.photoSel, this.photoBig, activeDevice());
+    }
     this.showTab(this.screenTab);
     if (this.screenTab === 'items') this.renderInventory(g);
     if (this.screenTab === 'map') this.mapEl.innerHTML = starMapHtml(g.starMap(), activeDevice());

@@ -124,6 +124,8 @@ The six tutorial pages and the book pages are inside every budget in both langua
 
 The mounts are data: one table per **layout variant** of the Roots' rooms (`MOUNT_TABLES` in `src/render/panel-layout.ts`, `panelMount(room, side, x0, y0, z0, layout)`), a default for each side plus the rooms whose own exercise asks for another place. Two variants exist, named as the book's layouts: `teaching` (the teaching rooms) and `easy` (the standard mount in every room, EASY-LAYOUT §5). A further set of room templates adds its own table, and `Tablets.mountRoom` takes the variant. For `teaching`: the **north** panel on the north wall, west of the door (centre `x0 + 2.0`, `y0 + 2.0`, `z0 + 0.02`, facing south); the **south** panel on the south wall, east of the door (centre `x0 + 11.0`, `y0 + 2.0`, `z0 + 6.98`, facing north). Size 3.7 × 2.1 blocks.
 
+The start room's south wall also carries the **photo wall** (issue #355), not a panel of the book: centre `x0 + 2.0`, `y0 + 2.5`, 3.7 × 2.9 blocks, on the free part of the wall west of the door, to the right of the page panel as the player sees it at spawn. It never overlaps or moves the page panel ([PHOTOS](PHOTOS.md#5-the-wall-in-the-roots)).
+
 Three rooms hide part of their panels behind their own exercise. The geometry of the rooms does not change; the panels move a little ([open question 5](../../../not-built/levels/roots/OPEN-QUESTIONS.md), built with its default):
 
 | Room | What hides it | Mount as built |

@@ -81,6 +81,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   habitstack: S('world'),
   harahachibu: S('nourish'),
   herbalism: S('nourish'),
+  'instant-camera': S('loot'),
   irimi: C,
   kairos: S('miracle'),
   kaizen: S('world'),
