@@ -21,6 +21,7 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx3.celestialBells': 'world', 'sfx3.relapsed': 'feedback', 'sfx3.judge': 'feedback', 'sfx3.death': 'feedback', 'sfx3.reveal': 'practice',
   'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.emerge': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
   'sfx3.restart': 'ui', 'sfx3.fov': 'ui', 'sfx3.shutter': 'feedback', 'sfx3.photoGone': 'ui',
+  'sfx3.chakraOpen': 'practice', 'sfx3.chakraLine': 'practice', 'sfx3.serpentLand': 'practice',
   'sfxHeart.blue': 'heart', 'sfxHeart.black': 'heart', 'sfxHeart.blackAura': 'heart', 'sfxHeart.stone': 'heart', 'sfxHeart.stoneHit': 'heart',
   'sfxHeart.blood': 'heart', 'sfxHeart.bloodEnd': 'heart', 'sfxHeart.star': 'heart', 'sfxHeart.starEnd': 'heart', 'sfxHeart.berserk': 'heart',
   'sfxHeart.layerLost': 'heart', 'sfxHeart.berserkEnd': 'heart', 'sfxHeart.reflect': 'heart',
@@ -276,3 +277,11 @@ export const RETRIGGER: Readonly<Record<string, Retrigger>> = {
   'sfxHeart.stoneHit': { gap: 0.08, window: 0.4, floor: 0.6 },
   'sfxHeart.reflect': { gap: 0.05, window: 0.3, floor: 0.6 },
 };
+
+const CHAKRA_ROOT_HZ = 196;
+const CHAKRA_STEPS = [0, 2, 4, 5, 7, 9, 11] as const;
+
+export function chakraPitch(step: number): number {
+  const i = Math.min(CHAKRA_STEPS.length - 1, Math.max(0, Math.round(step)));
+  return CHAKRA_ROOT_HZ * Math.pow(2, CHAKRA_STEPS[i] / 12);
+}

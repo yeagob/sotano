@@ -115,7 +115,7 @@ export interface GameEvents {
   /** Anything about to hurt an actor, in damage points (a heart is 8; the player loses exactly
    *  that, shown in quarter hearts). Cancel to ignore it. `polarity` is set for player intentions
    *  (shots and weapon strokes), already halved if positive; the ceiling of positive ones is applied after this event. */
-  actorDamage: { target: ActorId; targetKind: ActorKind; def: string; amount: number; kind: DamageKind; source: string; owner: Owner; knockback: number; cause?: Cause; polarity: Polarity | null };
+  actorDamage: { target: ActorId; targetKind: ActorKind; def: string; amount: number; kind: DamageKind; source: string; owner: Owner; knockback: number; cause?: Cause; polarity: Polarity | null; ally?: boolean; befriend?: boolean };
   /** A projection touches an actor it is hostile to (at most once per pair every 0.5 s):
    *  `toTarget` and `toAttacker` are damage points. */
   contact: { attacker: ActorId; attackerDef: string; target: ActorId; targetKind: ActorKind; toTarget: number; toAttacker: number };

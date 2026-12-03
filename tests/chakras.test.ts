@@ -15,7 +15,7 @@ import { Inventory } from '../src/items/inventory';
 import { ItemPools } from '../src/items/pool';
 import type { HostApi } from '../src/items/types';
 import { validateCatalogue, validateItem } from '../src/items/validate';
-import { CHAKRA_WALL, chakraMarks, chakraWallBlocks, chakraWallMount, chakraWallPx } from '../src/render/chakra-wall';
+import { CHAKRA_FIGURE, CHAKRA_WALL, chakraMarks, chakraWallBlocks, chakraWallMount, chakraWallPx } from '../src/render/chakra-wall';
 import { pageStoneMount, panelMount } from '../src/render/panel-layout';
 
 function inventory() {
@@ -163,6 +163,21 @@ describe('the chakra map on the start room\'s back wall (#362)', () => {
     expect(marks.map(m => m.chakra)).toEqual(['crown', 'brow', 'throat', 'heart', 'solar', 'sacral', 'root']);
     for (let i = 1; i < marks.length; i++) expect(marks[i].y).toBeGreaterThan(marks[i - 1].y);
     expect(new Set(marks.map(m => m.x)).size).toBe(1);
+  });
+
+  it('sits each chakra on its own place of the lowered body: the crown just above the head, the third eye in it, the root kept low', () => {
+    const { w, h } = chakraWallPx();
+    const at = Object.fromEntries(chakraMarks(w, h).map(m => [m.chakra, m.y / h]));
+    const order = [...CHAKRAS].reverse();
+    expect(order).toEqual(['crown', 'brow', 'throat', 'heart', 'solar', 'sacral', 'root']);
+    for (let i = 1; i < order.length; i++) expect(at[order[i]]).toBeGreaterThan(at[order[i - 1]]);
+    expect(at.crown).toBeLessThan(at.brow);
+    const head = CHAKRA_FIGURE.head + CHAKRA_FIGURE.drop, r = CHAKRA_FIGURE.headR, dot = 0.032;
+    expect(at.crown + dot).toBeLessThan(head - r);
+    expect(Math.abs(at.brow - head)).toBeLessThan(r);
+    expect(at.throat).toBeGreaterThan(head + r);
+    expect(CHAKRA_FIGURE.drop).toBeGreaterThan(0.08);
+    expect(at.root).toBeLessThanOrEqual(0.8);
   });
 
   it('reveals one chakra for each chakra achievement, none before the first and all seven at the end', () => {

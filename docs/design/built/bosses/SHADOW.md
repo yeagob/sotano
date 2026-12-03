@@ -129,7 +129,7 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Remember Breathing | `kiai` | adapted | The beam, charged as yours, never under 0.8 s |
 | Kindling | `kindling` | adapted | Hurt, it sends a ring of 2.5 blocks, 4 points (converted), at most every 2 s |
 | Kinship | `kinship` | skipped | Life: heals from allies |
-| Kundalini Serpent | `kundalini` | copied | Damage, fire rate, shot speed, range and speed ×1.1, luck +1 (every stat it raises) |
+| Kundalini Serpent | `kundalini` | copied | Damage, fire rate, shot speed, range and speed ×1.1, luck +1 (every stat it raises); its aura is not copied (the mirror reads stats only) |
 | Lion's Mane | `lionsmane` | copied | Jump ×2 (headbutts break blocks: no meaning for it) |
 | Lucid Dream | `luciddream` | skipped | Miracle: through walls |
 | As a Man Thinketh | `manthinketh` | copied | Damage ×1.5, shot speed +50% |

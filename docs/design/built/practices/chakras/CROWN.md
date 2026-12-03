@@ -18,10 +18,12 @@ The Crown chakra is one of the seven paths, and its state of being (#362). Holdi
 
 ## Effect as built
 
-A positive intention carries an aura three times its size: it takes the destructible blocks it touches, adds their armor to its damage, and warms the projections it touches. Negative intentions are unchanged.
+Invulnerability after a hit x1.5 (`CROWN_INVULN` in `src/content/synergies.ts`): after the player takes damage, the time in which nothing can hurt them again is half as long again.
 
-Fits the theme: the spirit takes what was thought solid.
+Fits the theme: the self held more lightly is hurt less often.
+
+Before this change (#362, the owner's decision) the Crown carried the positive intention's aura; the aura moved to the [Kundalini Serpent](../../../not-built/practices/KUNDALINI-SERPENT.md).
 
 ## Open questions
 
-- The effect is provisional: the owner confirms it or gives the path its own (#362).
+- The x1.5 is the owner's decision (#362).

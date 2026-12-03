@@ -47,3 +47,7 @@ export function chakrasRevealed(unlocked: (id: string) => boolean): ReadonlySet<
 }
 
 export const KUNDALINI_ITEM = 'kundalini';
+
+export function chakrasUnlockedIn(ids: readonly string[]): ChakraId[] {
+  return CHAKRAS.filter(c => ids.includes(chakraAchievementId(c)));
+}
