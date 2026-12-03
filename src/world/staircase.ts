@@ -186,8 +186,8 @@ export function carveStair(w: VoxelWorld, floors: readonly FloorResult[], from: 
     next(budget: number) {
       for (let n = 0; n < budget && i < ops.length; n++, i++) {
         const [x, y, z, m, ifAir] = ops[i];
-        if (ifAir && w.get(x, y, z) !== AIR) continue;
-        w.set(x, y, z, m);
+        if (ifAir && w.genGet(x, y, z) !== AIR) continue;
+        w.generate(() => w.set(x, y, z, m)); // the staircase is generation, carved during play
       }
       return i >= ops.length;
     },
