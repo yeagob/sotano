@@ -22,6 +22,6 @@ Range x1.25 and reach +1.
 
 Fits the theme: a clear mind sees and reaches further.
 
-## Open questions
+## Decided by the owner (#362)
 
-- The effect is provisional: the owner confirms it or gives the path its own (#362).
+- The effect is confirmed by the owner (#362).
