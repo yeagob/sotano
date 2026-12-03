@@ -107,7 +107,8 @@ export function keyOpensPhoto(r: PhotoRule): boolean {
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
-function cleanPhoto(x: unknown): Photo | null {
+/** One photo of the album as the store or a save file holds it, or null when it is not a valid photo. */
+export function cleanPhoto(x: unknown): Photo | null {
   if (!isObj(x)) return null;
   const { id, slot, floor, at, src } = x;
   if (typeof id !== 'string' || !id || typeof src !== 'string' || !src.startsWith('data:image/')) return null;

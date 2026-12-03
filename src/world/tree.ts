@@ -328,6 +328,8 @@ export class GiantTree {
   }
 
   isGrown(i: number) { return this.grown.has(i); }
+  /** The stories grown, in the order they grew (RUN-SAVE §7: the resume grows them again in this order). */
+  grownOrder(): number[] { return [...this.grown]; }
 
   /** The bark at a cell: its story's bark, with ragged patches of the bark below in the story's
    *  lowest rows, so a change of bark is a seam of patches and never a straight line. */
@@ -348,7 +350,12 @@ export class GiantTree {
     return hash3(this.salt + 1, (x - this.gx0) >> 2, y >> 2, (z - this.gz0) >> 2) < YOUNG_LEAF_SHARE * (0.4 + 1.2 * t) ? MAT.youngleaf : MAT.leaves;
   }
 
+  /** Grows story i (generation: never logged, even while the play log is on; the tree grows on approach). */
   grow(i: number) {
+    this.w.generate(() => this.growStory(i));
+  }
+
+  private growStory(i: number) {
     // NaN fails every comparison, so only a whole number is a story (a NaN height must not index the table)
     if (!Number.isInteger(i) || i < 0 || i >= TREE_STORIES.length || this.grown.has(i)) return;
     this.grown.add(i);
@@ -357,10 +364,10 @@ export class GiantTree {
     const put = (x: number, y: number, z: number, m: number) => {
       if (x < this.gx0 + 1 || z < this.gz0 + 1 || x > this.gx1 - 1 || z > this.gz1 - 1 || y < cy0 || y > cy1) return;
       if (m === BARK) m = this.barkAt(x, y, z);
-      const k = this.w.idx(x, y, z);
-      if (this.w.data[k] === m) return;
-      if (m !== AIR && this.w.data[k] === AIR) this.voxels++;
-      this.w.data[k] = m;
+      const k = this.w.idx(x, y, z), old = this.w.generatedAt(k);
+      this.w.writeBlock(k, m); // a generation write: it forgets a logged index it overwrites, even an equal one
+      if (old === m) return;
+      if (m !== AIR && old === AIR) this.voxels++;
       this.w.elem[k] = 0;
     };
     const fy = this.base + s.y0 + (i === 0 ? 0 : 2), ceil = this.base + s.y0 + s.h - 1;
@@ -462,7 +469,7 @@ export class GiantTree {
     for (const [x, z] of cols) for (let y = fy; y <= top; y++) {
       if (!this.w.inside(x, y, z)) continue;
       const k = this.w.idx(x, y, z);
-      if (this.w.data[k] !== AIR) this.w.data[k] = AIR;
+      this.w.writeBlock(k, AIR); // a generation write: it forgets a logged index it overwrites
       this.w.elem[k] = y === top ? elemByte(EL_WATER, SOURCE) : elemByte(EL_WATER, SOURCE, true);
     }
     const xs = cols.map(c => c[0]), zs = cols.map(c => c[1]);
@@ -611,7 +618,7 @@ export class GiantTree {
         if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) put(bx + dx, by + 3, bz + dz, AIR);
       }
       for (let u = TIP_U - BALL_R - 1; u <= TIP_U; u++) for (let v = -1; v <= 1; v++) for (let y = by; y <= by + 2; y++) {
-        if (this.w.get(at(u), y, b.zl + v) === MAT.leaves) put(at(u), y, b.zl + v, AIR);
+        if (this.w.genGet(at(u), y, b.zl + v) === MAT.leaves) put(at(u), y, b.zl + v, AIR);
       }
       if (b.mechanic === 'beams') for (let n = 0; n < 6; n++) {
         const c: Cell = [at(rng.int(6, 20)), L + 11 + rng.int(0, 2), b.zl + rng.int(-3, 3)];
@@ -632,7 +639,7 @@ export class GiantTree {
       const e = ((x - cx) / rx) ** 2 + ((y - fy + 2) / (ry + 2)) ** 2 + ((z - cz) / rz) ** 2;
       if (e > 1 || e < 0.84) continue;
       if (hash3(17, (x - this.gx0) >> 3, y >> 3, (z - this.gz0) >> 3) < 0.18) continue;
-      if (this.w.data[this.w.idx(x, y, z)] === AIR) put(x, y, z, this.leafAt(x, y, z));
+      if (this.w.generatedAt(this.w.idx(x, y, z)) === AIR) put(x, y, z, this.leafAt(x, y, z));
     }
     for (let k = 0; k < 5; k++) {
       const a = rng.range(0, Math.PI * 2), len = 26 + rng.int(0, 10);
@@ -733,6 +740,6 @@ function blob(w: VoxelWorld, put: Put, x0: number, y0: number, z0: number, r: nu
   for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
     if (dx * dx + dy * dy * 2 + dz * dz > r * r) continue;
     const x = x0 + dx, y = y0 + dy, z = z0 + dz;
-    if (w.inside(x, y, z) && w.data[w.idx(x, y, z)] === AIR) put(x, y, z, MAT.leaves);
+    if (w.inside(x, y, z) && w.generatedAt(w.idx(x, y, z)) === AIR) put(x, y, z, MAT.leaves);
   }
 }

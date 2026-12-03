@@ -32,7 +32,13 @@ import {
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
 import { rollParts } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
-import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
+import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId } from '../content/potions';
+import { COVENANT_PIECES } from '../content/presences/covenant';
+import { RUN_VERSION } from '../save/run-version';
+import { classifyRun, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
+import { calmRefusal, type CalmView } from '../save/run-calm';
+import { captureWorld, restoreWorld } from '../save/run-world';
+import { beingDef, carriedFrom, carriedPlain } from './run-carried';
 import { flaskEffect, flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
 import { defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
@@ -53,15 +59,15 @@ import { pal } from '../content/palette';
 import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
-import { hash3, RunRandom } from '../core/rng';
+import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
 import { decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
-import { StatSheet } from '../core/stats';
+import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
 import type { FieldEffect } from '../enemies/attacks';
 import { Doors, type Door } from '../entities/doors';
 import { Enemies } from '../entities/enemies';
-import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup } from '../entities/pickups';
+import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } from '../entities/pickups';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
 import { ejectAngle, throwReach, type Ground } from '../entities/eject';
 import { Alembics } from '../entities/alembics';
@@ -181,7 +187,7 @@ import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
 import { ASCENSION, bellTimes } from '../sky/totality/ascension';
-import { AllyTally, allyKindOf, type AllyKind } from './ally-tally';
+import { ALLY_KINDS, AllyTally, allyKindOf, type AllyKind } from './ally-tally';
 import { AscentCompanions, roster } from './ascent-companions';
 import { CompanionView } from '../render/companion-view';
 import { MeditationAudio } from '../audio/meditation';
@@ -265,6 +271,10 @@ const PICKUP_FX = { key: pal('light.gold'), bomb: pal('light.ember'), heart: pal
 
 const PART_DROP_DELAY = 0.6;
 const COUNTER_CAP = 99;
+/** The stat sources play adds that a run save keeps (RUN-SAVE §6.2); guilt and berserk are rebuilt from their flags. */
+const SAVED_SOURCES = [BLOOD_SLOT_SOURCE, TRICKSTER_SOURCE, 'toll'] as const;
+/** Every kind of pickup a run save may hold (RUN-SAVE §6.2). */
+const PICKUP_TYPES: ReadonlySet<string> = new Set<PickupType>(['key', 'bomb', 'heart', 'item', 'part', 'flask']);
 /** The sandbox's fixed step (seconds). */
 export const SANDBOX_DT = 1 / 60;
 const SPAWN_GAP = 0.45;
@@ -634,6 +644,8 @@ export class Game {
   private courses: CourseRunner[] = [];
   /** The deep desert's worm (issue #354, worm-desert/WORM.md): one per run, null in the sandbox and without the Outer Void. */
   worm: SandWorm | null = null;
+  /** The worm's own stream (the run's `worm` fork), kept so a run save can carry its words. */
+  private wormRng: Rng | null = null;
   private wormView: WormView | null = null;
   /** The kill's pedestal was laid this run (once per run). */
   private wormKnifeLaid = false;
@@ -676,6 +688,15 @@ export class Game {
   private runDifficulty = 1;
   /** Debug (S.mastery): the level the next runs start with, in memory only. Null reads the save. */
   private debugMastery: number | null = null;
+  /** The run save (RUN-SAVE §6): a random id made at the run's start, the game time the run started at, the generation
+   *  inputs read from the record then (§6.1), and whether a debug override (S.roots, S.mastery) started it. */
+  private runId = '';
+  private playStart = 0;
+  private startInputs: Omit<GenInputs, 'seed'> = { mastery: 0, difficulty: 1, rootsPage: 1, echoFloor: null, echoKept: null, staircase: false };
+  private runDebug = false;
+  /** A resumed run's saved generation inputs (RUN-SAVE §6.1), read by `begin` and `carve` in place of the record; null
+   *  for a fresh run. */
+  private resumeInputs: GenInputs | null = null;
   /** Floor 0's Roots pedestals (extra practices and the altar): each site, the item it shows and its pickup (roots-draws.ts). */
   private rootsSpots: { site: RootsSite; item: string | null; again: number; pickup: Pickup | null }[] = [];
   /** The Roots' call (issue #295): from mastery level 50 what the Roots lay comes to the player. Null below it and in the sandbox. */
@@ -833,6 +854,7 @@ export class Game {
     let root: number | null = typeof seed === 'number' ? seed >>> 0 : typeof seed === 'string' ? decodeSeed(seed) : null;
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
+    this.resumeInputs = null;
     this.begin(root, null);
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
@@ -852,6 +874,7 @@ export class Game {
    */
   newSandbox(s: Scenario) {
     this.cancelKairos();
+    this.resumeInputs = null;
     this.begin((s.seed ?? 1) >>> 0, s);
   }
 
@@ -866,9 +889,11 @@ export class Game {
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
     this.keeper.live = sandbox === null;
     this.heightWatch.reset();
-    this.runMastery = sandbox ? 0 : clampLevel(this.debugMastery ?? achievedMastery(this.meta));
-    this.runMasteryDebug = !sandbox && this.debugMastery !== null;
-    this.runDifficulty = difficultyOf(this.runMastery);
+    // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
+    const resume = this.resumeInputs;
+    this.runMastery = sandbox ? 0 : clampLevel(resume?.mastery ?? this.debugMastery ?? achievedMastery(this.meta));
+    this.runMasteryDebug = !sandbox && !resume && this.debugMastery !== null;
+    this.runDifficulty = resume && !sandbox ? resume.difficulty : difficultyOf(this.runMastery);
     seedFx(sandbox ? root : null);
     this.seed = root;
     this.seedCode = encodeSeed(root);
@@ -911,11 +936,24 @@ export class Game {
       book: () => loadBook(currentVoice().lang),
       images: panelImages,
       inView: room => this.rootsInView(room),
-      startPage: this.debugRootsPage ?? undefined,
+      startPage: resume ? undefined : this.debugRootsPage ?? undefined,
+      resumePage: resume?.rootsPage,
     });
+    this.runDebug = !sandbox && (this.runMasteryDebug || (!resume && this.debugRootsPage !== null));
+    this.startInputs = {
+      mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
+      echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
+      echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
+      staircase: resume ? resume.staircase : this.keeper.staircase,
+    };
+    this.runId = randomRoot().toString(16).padStart(8, '0');
+    this.playStart = this.time;
     this.dw = createDungeonWorld(this.rng, this.dungeon);
     this.world = this.dw;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
+    // the play-write log (RUN-SAVE §7) records what the player changes from here on; generation (carved floors, the
+    // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
+    if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
     this.habitats = new HabitatLife({
@@ -1011,7 +1049,7 @@ export class Game {
         for (let x = r.x0 - 1; x <= r.x0 + r.w; x++) this.elements.wake(x, y, z);
     } else this.carve(FIRST_FLOOR);
     // the staircase, once the Shadow is overcome: carved from floor 0 up to the surface in every later run (issue #450)
-    if (!box && this.keeper.staircase) carveStairNow(this.dw, [...this.floors.values()], STAIR_START_FLOOR);
+    if (!box && this.startInputs.staircase) carveStairNow(this.dw, [...this.floors.values()], STAIR_START_FLOOR);
     // the Roots' practices are drawn now, after every pedestal of every floor has been reserved (REWARDS §4); they never
     // mark an item taken (roots-draws.ts)
     const roots0 = this.floors.get(FIRST_FLOOR);
@@ -1119,6 +1157,373 @@ export class Game {
     return `${formatSeed(this.seedCode)} · v${GEN_VERSION}`;
   }
 
+  // ───────────────────────── the run save (RUN-SAVE §4, §6, §7) ─────────────────────────
+
+  /** The state the calm rule reads (RUN-SAVE §4), as plain values: `calmRefusal` (save/run-calm.ts) decides. */
+  calmView(): CalmView {
+    const states = [...this.roomState.values()];
+    return {
+      sandbox: this.sandbox !== null,
+      debug: this.runDebug,
+      readOnly: this.meta.readOnly === true,
+      dead: this.player.dead,
+      realm: this.dimension ? 'dimension' : this.realm,
+      sanctuaryOpen: this.hud.sanctuaryOpen,
+      onGround: this.player.body.onGround,
+      inElement: this.playerIn.size > 0,
+      falling: this.falling || this.serpentFalling,
+      roomSealed: states.some(r => r.sealed),
+      fighting: states.some(r => r.started && !r.cleared) || this.omens.length > 0,
+      challenge: [...this.challenges.values()].some(c => c.active),
+      boss: [...this.bossRooms.values()].some(b => b.spawned && !b.defeated) || (this.worm !== null && !this.worm.calm),
+      bombs: (this.debris.fuse.some(f => f > 0) ? 1 : 0) + this.bombBlast.size,
+      intentions: this.intents.count,
+      missiles: this.missiles.list.length,
+      projectiles: this.enemies.pressure().projectiles,
+      blasts: this.blasts.pending,
+      delayed: this.spits.length + (this.returning ? 1 : 0),
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth,
+      rite: this.rite.active || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
+      timeScale: this.timeScale,
+    };
+  }
+
+  /** The run as this calm moment holds it (RUN-SAVE §6), or null when the moment is not calm (§4). Writes nothing. */
+  snapshot(now = Date.now()): RunSnapshot | null {
+    if (calmRefusal(this.calmView()) !== null) return null;
+    const p = this.player, b = p.body;
+    const random = {} as RunSnapshot['random'];
+    for (const name of RUNTIME_STREAMS) random[name] = this.rng.streamState(name);
+    const dungeonRoom = (room: number) => this.rooms.has(room);
+    const beings = this.enemies.list.filter(e => e.alive && dungeonRoom(e.room));
+    const allies: Record<string, string[]> = {};
+    for (const kind of ALLY_KINDS) allies[kind] = [...this.allies.defs(kind)];
+    const lying = this.pickups.list.filter(q => !q.taken);
+    return {
+      header: {
+        runVersion: RUN_VERSION, genVersion: GEN_VERSION, runId: this.runId, savedAt: now, floor: this.depth,
+        seedLabel: this.seedLabel, playMs: Math.max(0, Math.round((this.time - this.playStart) * 1000)),
+      },
+      inputs: { seed: this.seed, ...this.startInputs },
+      world: captureWorld({ w: this.dw, floors: [...this.floors.keys()], stories: this.tree.grownOrder(), terrain: this.dw.terrain }),
+      rooms: {
+        visited: [...this.visited], activated: [...this.activated],
+        rooms: [...this.roomState].map(([id, r]) => ({ id, cleared: r.cleared, started: r.started })),
+        challenges: [...this.challenges].map(([room, c]) => ({ room, entries: c.entries, done: c.done })),
+        bosses: [...this.bossRooms].map(([floor, r]) => ({ floor, spawned: r.spawned, defeated: r.defeated, open: r.open, asked: r.asked, warned: r.warned })),
+        room: this.room, depth: this.depth, maxDepth: this.maxDepth,
+      },
+      things: {
+        chests: this.chests.map(c => ({ opened: c.opened, refused: c.refused })),
+        doors: this.doors.list.map(d => ({ locked: !!d.locked, broken: d.broken })),
+        pickups: lying.map(q => ({
+          type: q.type, x: q.x, y: q.y, z: q.z, room: q.room, item: q.item?.id ?? null,
+          carried: q.carried ? carriedPlain(q.carried) : null, heart: q.heart,
+        })),
+        respawn: this.respawn ? { x: this.respawn.x, y: this.respawn.y, z: this.respawn.z } : null,
+        labs: [...this.labs].map(([at, l]) => ({ at, bulb: l.bulb.map(carriedPlain), brews: l.brews })),
+        kitchens: [...this.kitchens].map(([at, k]) => ({ at, cooks: k.cooks })),
+      },
+      projections: {
+        list: beings.map(e => ({
+          id: e.id, def: e.def, tier: e.tier ?? 'black', faction: e.faction, room: e.room, x: e.body.x, y: e.body.y, z: e.body.z,
+          yaw: e.face ?? 0, hp: e.hp, maxHp: e.maxHp, scale: e.scale, tags: [...e.tags],
+        })),
+        spawnSeq: [...this.spawnSeq],
+        projectionTier: [...this.projectionTier],
+        byId: {
+          presenceReplies: [...this.presenceReplies].map(([id, n]) => [id, [n]]),
+          gardenGiven: [...this.gardenGiven].map(([id, ms]) => [id, [...ms]]),
+          childBuilds: [...this.childBuilds].map(([id, n]) => [id, [n]]),
+        },
+        allies,
+      },
+      player: {
+        x: b.x, y: b.y, z: b.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp, layers: p.layers.map(l => ({ kind: l.kind, hp: l.hp })),
+        starT: p.starT, blood: p.blood ? { left: p.blood.left, t: p.blood.t } : null, breath: p.breath, keys: p.keys, bombs: p.bombs,
+        hand: p.hand.map(carriedPlain), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
+        statuses: [...this.statuses],
+        potions: this.potions.active.map(a => (a.echo !== undefined ? { potion: a.potion, rooms: a.rooms, locks: a.locks, echo: a.echo } : { potion: a.potion, rooms: a.rooms, locks: a.locks })),
+      },
+      practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
+      story: {
+        flags: {
+          dimensionComplete: this.dimensionComplete, dimensionGiven: this.dimensionGiven, heardLesson: this.heardLesson,
+          elderGiven: this.elderGiven, threadDropped: this.threadDropped, menderCame: this.menderCame, guilt: this.guilt,
+          silenceSeen: this.silenceSeen, leavesSeen: this.leavesSeen, secretRevealed: this.secretRevealed, starMapSeen: this.starMapSeen,
+          wormKnifeLaid: this.wormKnifeLaid, branchesAll: this.branchesAll, missileHinted: this.missileHinted, stoneGone: this.stoneGone,
+        },
+        counters: {
+          spirit: this.spirit, captures: this.captures, elderEncounters: this.elderEncounters, rootsHearts: this.rootsHearts,
+          builds: this.builds.mark(),
+        },
+        lists: {
+          codex: [...this.codex], covenant: [...this.covenant], secretGiven: [...this.secretGiven], rootsDrawn: [...this.rootsDrawn],
+          heardThisRun: [...this.heardThisRun], elderProgress: this.elderProgress ? [this.elderProgress.page, String(this.elderProgress.block)] : [],
+        },
+        numbers: { photoSpent: [...this.photoSpent], charted: [...this.starMarks.charted] },
+      },
+      extra: this.captureExtra(lying),
+      random,
+    };
+  }
+
+  /** The run's logs and memories (RUN-SAVE §6.2) that have their own small layouts. */
+  private captureExtra(lying: readonly Pickup[]): ExtraPart {
+    const e = this.elderStory, ph = this.phase, w = this.worm;
+    return {
+      tunnels: this.tunnels.exportCols(),
+      releases: this.releases.exportState(),
+      elder: e ? { page: e.page, at: e.reading.position, left: e.reading.hasLeft, enemyId: e.enemyId } : null,
+      wanderLaps: [...this.wanderLaps].map(([id, lap]) => [id, ...lap.state()]),
+      summoner: [...this.summoner],
+      projectionSeq: [...this.projectionSeq],
+      worm: w && this.wormRng ? { ...w.saveState(), rng: this.wormRng.state() } : null,
+      serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
+      rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
+      lavaSpent: this.lavaSpent,
+      phase: ph ? { box: { ...ph.box }, room: ph.room?.id ?? -1, interior: { ...ph.interior } } : null,
+      sources: SAVED_SOURCES.flatMap(src => this.stats.modsOf(src)),
+      book: this.roots ? this.roots.book.exportState() : null,
+    };
+  }
+
+  /** The run's logs and memories back (after the beings: `id` maps a saved actor id to its new one). */
+  private restoreExtra(x: ExtraPart, laid: readonly Pickup[], id: (old: number) => number) {
+    this.tunnels.importCols(x.tunnels);
+    this.releases.importState(x.releases.map(([f, defs, tiers]) => [f, defs, tiers as Tier[]]));
+    if (x.elder) {
+      const reading = new ElderReading(bookPageBlocks('en', x.elder.page).length, x.elder.at);
+      if (x.elder.left) reading.leave();
+      this.elderStory = { reading, page: x.elder.page, enemyId: id(x.elder.enemyId) };
+    } else this.elderStory = null;
+    this.wanderLaps = new Map(x.wanderLaps.map(([k, active, last, steps]) => [id(k), WanderLap.from([active, last, steps])]));
+    this.summoner = new Map(x.summoner.map(([k, v]) => [id(k), id(v)]));
+    this.projectionSeq = new Map(x.projectionSeq.map(([k, v]) => [id(k), v]));
+    if (this.worm && x.worm) {
+      this.worm.loadState(x.worm);
+      this.wormRng?.setState(x.worm.rng);
+    }
+    this.serpent = x.serpent >= 0 ? laid[x.serpent] ?? null : null;
+    this.rootsGuards = new Map(x.rootsGuards.map(([k, words]) => { const r = this.rng.fork('restore', k); r.setState(words); return [k, r]; }));
+    this.lavaSpent = x.lavaSpent;
+    this.phase = x.phase ? { box: { ...x.phase.box }, room: this.rooms.get(x.phase.room) ?? null, interior: { ...x.phase.interior } } : null;
+    for (const src of SAVED_SOURCES) this.stats.removeSource(src);
+    for (const m of x.sources) if ((SAVED_SOURCES as readonly string[]).includes(m.source)) this.stats.add({ stat: m.stat as StatName, layer: m.layer as StatLayer, value: m.value, source: m.source } satisfies StatMod);
+    if (x.book) this.roots?.book.importState(x.book);
+  }
+
+  /**
+   * Rebuilds a saved run (RUN-SAVE §7 Resume): regenerates it from the saved inputs through `begin`, carves the saved
+   * floors and grows the saved stories in their order, checks each floor's fingerprint (§9.3), then writes the voxel log,
+   * the mountains' exceptions and the run's state, and wakes the elements over the changed cells. A refused save leaves
+   * nothing half-applied of its play: the run then stands regenerated at the saved seed (or untouched, for a version or a
+   * bad id), and the caller starts a new one.
+   */
+  resume(s: RunSnapshot): ResumeResult {
+    const cls = classifyRun(s, { runVersion: RUN_VERSION, genVersion: GEN_VERSION });
+    if (cls !== 'resumable') return { ok: false, reason: cls === 'readOnly' ? 'newer' : 'older' };
+    const unknown = this.unknownIds(s);
+    if (unknown) return { ok: false, reason: 'invalid', detail: unknown };
+    this.cancelKairos();
+    this.resumeInputs = s.inputs;
+    this.begin(s.inputs.seed >>> 0, null);
+    music.runStart();
+    for (const k of s.world.floors) this.carve(k);
+    for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);
+    const world = restoreWorld(this.dw, s.world);
+    if (!world.ok) return { ok: false, reason: world.reason };
+    for (const k of s.rooms.activated) this.activate(k);
+    this.restoreRooms(s);
+    const laid = this.restoreThings(s);
+    this.restorePractices(s);
+    this.restorePlayer(s);
+    this.restoreStory(s);
+    const remap = this.restoreProjections(s);
+    this.restoreExtra(s.extra, laid, old => remap.get(old) ?? old);
+    for (const name of RUNTIME_STREAMS) this.rng.setStreamState(name, s.random[name]);
+    // template water and lava settle again over what the player changed (decision 5)
+    for (const [x, y, z] of world.changed) { this.elements.wake(x, y, z); for (const [dx, dy, dz] of FACES) this.elements.wake(x + dx, y + dy, z + dz); }
+    this.runId = s.header.runId;
+    this.playStart = this.time - s.header.playMs / 1000;
+    this.story = NaN;
+    this.stream();
+    this.hud.setItems(this.inventory.items.map(i => i.def));
+    const f = this.floors.get(this.depth);
+    if (f) this.hud.setFloor(f, this.depth);
+    return { ok: true };
+  }
+
+  /** The first id in a snapshot this build does not know (an item, a being, a carried thing), or null. */
+  private unknownIds(s: RunSnapshot): string | null {
+    for (const it of s.practices.items) { const id = typeof it === 'string' ? it : it.id; if (!ITEM_BY_ID.has(id)) return `item ${id}`; }
+    for (const q of s.things.pickups) {
+      if (!PICKUP_TYPES.has(q.type)) return `pickup ${q.type}`;
+      if (q.item !== null && !ITEM_BY_ID.has(q.item)) return `item ${q.item}`;
+      if (q.carried !== null && !carriedFrom(q.carried)) return `carried ${JSON.stringify(q.carried)}`;
+      if (!(q.heart in HEART_FX)) return `heart ${q.heart}`;
+    }
+    for (const c of [...s.player.hand, ...s.things.labs.flatMap(l => l.bulb)]) if (!carriedFrom(c)) return `carried ${JSON.stringify(c)}`;
+    for (const l of s.player.layers) if (!isLayer(l.kind as HeartKind)) return `layer ${l.kind}`;
+    for (const q of s.player.potions) if (!(q.potion in POTIONS)) return `potion ${q.potion}`;
+    for (const e of s.projections.list) if (!beingDef(e.def)) return `being ${e.def}`;
+    for (const id of s.story.lists.codex ?? []) if (!PRESENCE_BY_ID.has(id)) return `presence ${id}`;
+    for (const id of s.story.lists.covenant ?? []) if (!(COVENANT_PIECES as readonly string[]).includes(id)) return `covenant ${id}`;
+    for (const id of s.story.lists.secretGiven ?? []) if (id !== 'silk' && id !== 'shell') return `secret ${id}`;
+    for (const kind of Object.keys(s.projections.allies)) if (!(ALLY_KINDS as readonly string[]).includes(kind)) return `ally ${kind}`;
+    return null;
+  }
+
+  private restoreRooms(s: RunSnapshot) {
+    const r = s.rooms;
+    for (const f of r.rooms) {
+      const st = this.roomState.get(f.id);
+      if (st) { st.cleared = f.cleared; st.started = f.started; st.sealed = false; }
+    }
+    for (const c of r.challenges) this.challenges.set(c.room, { entries: c.entries, wave: 0, active: false, done: c.done, queue: [], next: 0, wasInside: false });
+    for (const q of r.bosses) {
+      const room = this.floors.get(q.floor)?.rooms.find(x => x.type === 'boss');
+      if (room) this.bossRooms.set(q.floor, { room: room.id, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open, warned: q.warned, dust: 0, asked: q.asked });
+    }
+    this.visited = new Set(r.visited);
+    this.room = r.room;
+    this.depth = this.groundBand = r.depth;
+    this.maxDepth = r.maxDepth;
+  }
+
+  private restoreThings(s: RunSnapshot): Pickup[] {
+    const t = s.things;
+    t.chests.forEach((c, i) => {
+      const live = this.chests[i];
+      if (!live) return;
+      live.opened = c.opened; live.refused = c.refused;
+      // an opened chest has dispensed: its model leaves the scene, the opened block comes from the voxel log
+      if (c.opened) this.chestViews.remove(live.view);
+    });
+    t.doors.forEach((d, i) => {
+      const live = this.doors.list[i];
+      if (!live) return;
+      if (d.broken) this.doors.break(live);
+      else if (!d.locked && live.locked) this.doors.unlock(live);
+    });
+    // regenerated pickups the save still holds keep their objects (the Roots' spots and the gifts point at them); the
+    // rest were taken; what play dropped is laid again
+    const free = this.pickups.list.filter(q => !q.taken), used = new Set<Pickup>(), laid: Pickup[] = [];
+    for (const sp of t.pickups) {
+      const item = sp.item ? ITEM_BY_ID.get(sp.item) ?? null : null;
+      const carried = sp.carried ? carriedFrom(sp.carried) ?? null : null;
+      const same = free.filter(q => !used.has(q) && q.type === sp.type && (q.item?.id ?? null) === sp.item && q.room === sp.room && q.heart === sp.heart
+        && JSON.stringify(q.carried ? carriedPlain(q.carried) : null) === JSON.stringify(sp.carried));
+      same.sort((a, b2) => Math.hypot(a.x - sp.x, a.y - sp.y, a.z - sp.z) - Math.hypot(b2.x - sp.x, b2.y - sp.y, b2.z - sp.z));
+      const q = same[0] ?? this.pickups.add(sp.type as PickupType, sp.x, sp.y, sp.z, sp.room, item, 0, typeof carried === 'number' ? null : carried, sp.heart as HeartKind);
+      q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
+      used.add(q);
+      laid.push(q);
+    }
+    for (const q of free) if (!used.has(q)) this.pickups.take(q);
+    this.setRespawn(t.respawn);
+    for (const l of t.labs) { const lab = this.labs.get(l.at); if (lab) { lab.bulb = l.bulb.map(c => carriedFrom(c)!); lab.brews = l.brews; } }
+    for (const k of t.kitchens) { const kit = this.kitchens.get(k.at); if (kit) kit.cooks = k.cooks; }
+    return laid;
+  }
+
+  private restorePractices(s: RunSnapshot) {
+    this.inventory.restore(s.practices.items);
+    this.inventory.restoreMemory(s.practices.memory);
+    this.pools.importState(s.practices.pools);
+    this.syncWeapon();
+  }
+
+  private restorePlayer(s: RunSnapshot) {
+    const p = this.player, q = s.player;
+    p.spawnAt(q.x, q.y, q.z);
+    p.body.onGround = true;
+    p.yaw = q.yaw; p.pitch = q.pitch;
+    p.layers = q.layers.map(l => ({ kind: l.kind as LayerKind, hp: l.hp }));
+    p.starT = q.starT;
+    p.blood = q.blood ? { left: q.blood.left, t: q.blood.t } : null;
+    p.keys = q.keys; p.bombs = q.bombs;
+    p.hand = q.hand.map(c => carriedFrom(c)!);
+    p.activeSlot = q.activeSlot;
+    this.polarity = q.polarity;
+    this.hud.setPolarity(this.polarity);
+    this.setBerserk(q.berserk, true);
+    this.statuses = new Map(q.statuses);
+    this.potions.clear();
+    for (const a of q.potions) {
+      const f: Flask = { potion: a.potion as PotionId };
+      if (a.echo !== undefined) f.echo = a.echo;
+      this.potions.drink(f);
+      const live = this.potions.active.find(x => x.potion === a.potion);
+      if (live) { live.rooms = a.rooms; live.locks = a.locks; }
+    }
+    // health last: the practices and potions above set its maximum
+    p.hp = q.hp;
+    p.breath = q.breath;
+  }
+
+  private restoreStory(s: RunSnapshot) {
+    const { flags: f, counters: c, lists: l, numbers: n } = s.story;
+    this.dimensionComplete = f.dimensionComplete ?? false; this.dimensionGiven = f.dimensionGiven ?? false;
+    this.heardLesson = f.heardLesson ?? false; this.elderGiven = f.elderGiven ?? false; this.threadDropped = f.threadDropped ?? false;
+    this.menderCame = f.menderCame ?? false; this.silenceSeen = f.silenceSeen ?? false; this.leavesSeen = f.leavesSeen ?? false;
+    this.secretRevealed = f.secretRevealed ?? false; this.starMapSeen = f.starMapSeen ?? false; this.wormKnifeLaid = f.wormKnifeLaid ?? false;
+    this.branchesAll = f.branchesAll ?? false; this.missileHinted = f.missileHinted ?? false;
+    if (f.guilt && !this.guilt) {
+      this.guilt = true;
+      for (const stat of ['damage', 'moveSpeed', 'jump'] as const) this.stats.add({ stat, layer: 'mul', value: GUILT_FACTOR, source: GUILT_SOURCE });
+    }
+    if (f.stoneGone) { this.stoneGone = true; this.pageStone.hide(); }
+    this.spirit = c.spirit ?? this.spirit; this.captures = c.captures ?? 0; this.elderEncounters = c.elderEncounters ?? 0;
+    this.rootsHearts = c.rootsHearts ?? 0;
+    for (let i = this.builds.mark(); i < (c.builds ?? 0); i++) this.builds.record();
+    this.codex = (l.codex ?? []) as PresenceId[];
+    this.hud.setCodex(this.codex);
+    this.covenant = (l.covenant ?? []) as Covenant;
+    this.secretGiven = new Set((l.secretGiven ?? []) as SecretPiece[]);
+    this.rootsDrawn = new Set(l.rootsDrawn ?? []);
+    this.heardThisRun = [...(l.heardThisRun ?? [])];
+    const ep = l.elderProgress ?? [];
+    this.elderProgress = ep.length === 2 && Number.isFinite(Number(ep[1])) ? { page: ep[0], block: Number(ep[1]) } : null;
+    this.photoSpent = new Set(n.photoSpent ?? []);
+    this.starMarks = { charted: new Set(n.charted ?? []) };
+    this.hud.setCharted(this.starMarks.charted);
+  }
+
+  /** The beings of the activated floors: each regenerated one the save still holds keeps its actor id (and what is keyed
+   *  by it, as the Boundary's ring); the save's state is laid over it. A regenerated one the save lacks was released; a
+   *  saved one with no match (an ally that followed, a mended one) is spawned again under a new id. */
+  private restoreProjections(s: RunSnapshot): Map<number, number> {
+    const free = this.enemies.list.filter(e => e.alive && this.rooms.has(e.room)), used = new Set<Enemy>();
+    const remap = new Map<number, number>();
+    for (const q of s.projections.list) {
+      let e = free.find(x => !used.has(x) && x.def === q.def && x.room === q.room);
+      if (!e) {
+        const def = beingDef(q.def)!;
+        const stats = q.tier === 'black' ? { speed: def.speed, contactDamage: def.contactDamage } : tierStats(def, q.tier as Tier, q.maxHp);
+        e = this.enemies.spawn(def, this.actors.newId(), q.room, q.x, q.y, q.z, q.maxHp, stats.speed, stats.contactDamage, new Set(), q.tier as Tier);
+        this.actors.add(e);
+      }
+      used.add(e);
+      remap.set(q.id, e.id);
+      Object.assign(e.body, { x: q.x, y: q.y, z: q.z, vx: 0, vy: 0, vz: 0 });
+      e.faction = q.faction as Faction; e.spawning = 0;
+      e.maxHp = q.maxHp; e.hp = q.hp; e.tags = new Set(q.tags);
+      if (q.yaw !== 0 || e.face !== undefined) e.face = q.yaw;
+      if (e.scale !== q.scale) setScale(e, q.scale);
+    }
+    for (const e of free) if (!used.has(e)) { this.enemies.dissolve(e); this.actors.remove(e.id); }
+    const id = (old: number) => remap.get(old) ?? old;
+    this.spawnSeq = new Map(s.projections.spawnSeq);
+    this.projectionTier = new Map(s.projections.projectionTier.map(([k, v]) => [id(k), v as Tier]));
+    const by = s.projections.byId;
+    this.presenceReplies = new Map((by.presenceReplies ?? []).map(([k, v]) => [id(k), v[0] ?? 0]));
+    this.gardenGiven = new Map((by.gardenGiven ?? []).map(([k, v]) => [id(k), [...v]]));
+    this.childBuilds = new Map((by.childBuilds ?? []).map(([k, v]) => [id(k), v[0] ?? 0]));
+    for (const [kind, defs] of Object.entries(s.projections.allies)) for (const d of defs) this.allies.record(kind as AllyKind, d);
+    return remap;
+  }
+
   /** Carves floor k into the world (one floor ahead of the player), from the run's plan. */
   private carve(k: number) {
     if (k > LAST_FLOOR || this.floors.has(k)) return;
@@ -1133,7 +1538,7 @@ export class Game {
       // the Roots' layout, read once at run start (EASY-LAYOUT §7); only floor 0 reads it
       easyRoots: k === FIRST_FLOOR && (this.roots?.easyRoots ?? false),
       // the depth the last run faded on, read at run start from the save (ECHO.md); undefined when no Echo waits
-      echoFloor: this.keeper.fade,
+      echoFloor: this.resumeInputs ? this.resumeInputs.echoFloor ?? undefined : this.keeper.fade,
       // the Roots' mastery level, read once at run start (REWARDS §4-§6); only floor 0 reads it
       mastery: this.runMastery,
       // the global difficulty (#352): more projections in each room above level 0, on the room's own roster fork
@@ -2500,6 +2905,7 @@ export class Game {
     const t = this.dw.terrain;
     if (!t || sandbox) return null;
     const rng = this.rng.fork('worm');
+    this.wormRng = rng;
     const [cx, cz] = wormDesertCentre(t.cx, t.cz);
     this.wormView ??= new WormView(this.dungeonRoot);
     return new SandWorm({
@@ -6407,22 +6813,28 @@ export class Game {
     for (const n of [s - 1, s, s + 1]) {
       const i = -n - 1;
       if (i < 0 || i >= TREE_STORIES.length || this.tree.isGrown(i)) continue;
-      this.tree.grow(i);
-      // the branch courses run once their story has grown (src/world/course.ts)
-      if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.map(b => new CourseRunner(b.pieces));
-      if (!this.sandbox) this.planStoryLife(i);
-      // the water the tree carved (the galleries' waterfall) is meshed and woken, so it flows by rule
-      for (; this.watersWoken < this.tree.waters.length; this.watersWoken++) {
-        const q = this.tree.waters[this.watersWoken];
-        for (let y = q.y0; y <= q.y1; y += 4) this.world.markElemDirty(q.x0, y, q.z0), this.world.markElemDirty(q.x1, y, q.z1);
-        this.elements.wakeBox(q.x0, q.y0, q.z0, q.x1, q.y1, q.z1);
-      }
-      const [y0, y1] = this.tree.range(i);
-      for (let y = y0; y <= y1 + CHUNK; y += CHUNK) for (let z = 0; z < this.world.sz + CHUNK; z += CHUNK) for (let x = 0; x < this.world.sx + CHUNK; x += CHUNK)
-        this.world.markDirty(Math.min(x, this.world.sx - 1), Math.min(y, y1), Math.min(z, this.world.sz - 1));
-      this.world.version++;
+      this.growStory(i);
     }
     this.chunks.setLoadedRange(this.storyRange(s + 1)[0], this.storyRange(s - 1)[1]);
+  }
+
+  /** Grows one of the tree's stories and what lives on it (its courses, its life, its water): `stream` on approach, and
+   *  the resume of a saved run in the order the stories grew (RUN-SAVE §7). */
+  private growStory(i: number) {
+    this.tree.grow(i);
+    // the branch courses run once their story has grown (src/world/course.ts)
+    if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.map(b => new CourseRunner(b.pieces));
+    if (!this.sandbox) this.planStoryLife(i);
+    // the water the tree carved (the galleries' waterfall) is meshed and woken, so it flows by rule
+    for (; this.watersWoken < this.tree.waters.length; this.watersWoken++) {
+      const q = this.tree.waters[this.watersWoken];
+      for (let y = q.y0; y <= q.y1; y += 4) this.world.markElemDirty(q.x0, y, q.z0), this.world.markElemDirty(q.x1, y, q.z1);
+      this.elements.wakeBox(q.x0, q.y0, q.z0, q.x1, q.y1, q.z1);
+    }
+    const [y0, y1] = this.tree.range(i);
+    for (let y = y0; y <= y1 + CHUNK; y += CHUNK) for (let z = 0; z < this.world.sz + CHUNK; z += CHUNK) for (let x = 0; x < this.world.sx + CHUNK; x += CHUNK)
+      this.world.markDirty(Math.min(x, this.world.sx - 1), Math.min(y, y1), Math.min(z, this.world.sz - 1));
+    this.world.version++;
   }
 
   private storyOf(y: number) {

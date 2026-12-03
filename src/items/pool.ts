@@ -32,6 +32,9 @@ export const isSecretGift = (item: ItemDef) => (item.pools.secret ?? 0) > 0;
 /** An item no pool draws: a sky gift, a promised piece, a gift of the Roots, an unlock or a secret room's reward. */
 export const isHandedOut = (item: ItemDef) => isSkyGift(item) || isPromised(item) || isRootsGift(item) || isUnlockGift(item) || isSecretGift(item);
 
+/** The pools' play state, as a run save keeps it. */
+export interface PoolState { taken: string[]; reserved: [string, string][]; reservedIds: string[] }
+
 export class ItemPools {
   private weights = new Map<PoolName, Map<string, number>>();
   private reserved = new Map<string, string>();   // key (e.g. room id) → item id
@@ -100,6 +103,18 @@ export class ItemPools {
   }
 
   isTaken(id: string) { return this.taken.has(id); }
+
+  /** What play changed in the pools (RUN-SAVE §6.2): the items taken and the reservations still standing. */
+  exportState(): PoolState {
+    return { taken: [...this.taken], reserved: [...this.reserved], reservedIds: [...this.reservedIds] };
+  }
+
+  /** Puts saved pool state back over the regenerated pools (the resume of a run). */
+  importState(s: PoolState) {
+    this.taken = new Set(s.taken);
+    this.reserved = new Map(s.reserved);
+    this.reservedIds = new Set(s.reservedIds);
+  }
 
   size(pool: PoolName) {
     return [...(this.weights.get(pool)?.keys() ?? [])].filter(id => !this.reservedIds.has(id) && !this.taken.has(id)).length;
