@@ -23,6 +23,7 @@ The folder holds the practices whose first path tag is mind. Practices that also
 | [Cut Ties with Toxic Relationships](CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md) | 4 | none | boss rewards |
 | [Aha Moment](AHA-MOMENT.md) | 2 | none | treasure rooms |
 | [Chunking](CHUNKING.md) | 3 | none | treasure rooms |
+| [Instant Camera](INSTANT-CAMERA.md) | 1 | none | no pool: the Roots lay it from mastery level 7 (issue #355) |
 | [Dual Process](DUAL-PROCESS.md) | 2 | none | treasure rooms |
 | [Dialectic](DIALECTIC.md) | 3 | none | treasure rooms |
 | [Resonance](RESONANCE.md) | 3 | none | treasure rooms |

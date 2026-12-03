@@ -21,6 +21,8 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | drink | the use button, while a flask is on top of the hand: drawn as that potion in its liquid colour (#159; one button with throw since the owner's ruling on #376) |
 | bomb | the bomb (shows the count), in the bomb's own palette (owner, 2026-11-28): for a good intention the white seed, framed and counted in `bone.paper`; for a bad one the black seed, framed and counted in `ink.void` on a face lifted to stone grey so the black reads (`bombColourToken`, `bombOutlineToken` in `src/input/touch.ts`; DECISIONS §14.1) |
 | miracle (Kairos) | the clock ring, shown only while Kairos is held; its ring is the charge |
+| photo (with the Instant Camera, issue #355) | the Take this floor's photo button on the pause card and the menu tab; the bead of light is the shutter. No button of its own in play (the seven-button limit) |
+| erase a photo (the Photos tab of the screen) | tap a photo to enlarge it, then Delete for ever |
 | inventory | the tab button, top bar beside the minimap: opens the screen on its menu tab (shows how many practices you hold) |
 | recipe book | the Recipes tab on the screen (after the tab button), shown only while the Book of Secrets is held; the ✕ or the tab button closes it. No button of its own in play (the seven-button limit) |
 | star map | the Star map tab on the screen (after the tab button); the ✕ or the tab button closes it. No button of its own in play (the seven-button limit) |

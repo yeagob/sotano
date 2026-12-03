@@ -6,7 +6,7 @@ A practice is something people use to grow: a technique, a therapy, a book's ide
 
 Each practice has two texts, shown on pickup and in the inventory: a **description** (what it means, in the story's voice) and an **effect** (what it does in the game, with numbers). Each one has a 12 by 12 pixel icon.
 
-This folder has one document per practice, in a folder for its path. The two steering practices that exclude each other (Dowsing and Eye Contact) and Affirmation's copy are explained together in [the aim pair](AIM-PRACTICES.md); the iteration's other sets have one document each (stacking, bounce, fire, bombs, dash, miracles, run and crouch, hand, life, allies and tables). The catalogue is the code (`src/content/items/`, 79 practices; Boundaries is shelved and not counted); these documents describe what it does. The table below is the index.
+This folder has one document per practice, in a folder for its path. The two steering practices that exclude each other (Dowsing and Eye Contact) and Affirmation's copy are explained together in [the aim pair](AIM-PRACTICES.md); the iteration's other sets have one document each (stacking, bounce, fire, bombs, dash, miracles, run and crouch, hand, life, allies and tables). The catalogue is the code (`src/content/items/`, 80 practices; Boundaries is shelved and not counted); these documents describe what it does. The table below is the index.
 
 ## Folders
 
@@ -14,7 +14,7 @@ This folder has one document per practice, in a folder for its path. The two ste
 |---|---|---|---|
 | [Miracles](milagros/README.md) | Transcending limits: what was thought impossible | 4 | none yet (four practices now: the owner names it) |
 | [Body](body/README.md) | Presence, energy, nervous-system regulation | 18 | Embodied |
-| [Mind](mind/README.md) | Clarity, focus, belief | 22 | Lucid |
+| [Mind](mind/README.md) | Clarity, focus, belief | 23 | Lucid |
 | [Emotion](emotion/README.md) | Feeling instead of avoiding; release; compassion | 20 | Open-hearted |
 | [Will](will/README.md) | Consistency, discipline, small steps compounding | 15 | Resolute |
 
@@ -47,6 +47,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Satori](body/SATORI.md) | Body | 4 | treasure rooms, vault rooms |
 | [Sleep Hygiene](body/SLEEP-HYGIENE.md) | Body | 2 | treasure rooms |
 | [Walk Slowly](body/WALK-SLOWLY.md) | Body (movement) | 4 | no pool: an achievement lays it |
+| [Instant Camera](mind/INSTANT-CAMERA.md) | Mind | 1 | no pool: the Roots lay it from mastery level 7 |
 | [Aha Moment](mind/AHA-MOMENT.md) | Mind | 2 | treasure rooms |
 | [As a Man Thinketh](mind/AS-A-MAN-THINKETH.md) | Mind | 4 | treasure rooms, vault rooms |
 | [Chunking](mind/CHUNKING.md) | Mind | 3 | treasure rooms |
