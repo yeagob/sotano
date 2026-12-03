@@ -278,8 +278,8 @@ export const RETRIGGER: Readonly<Record<string, Retrigger>> = {
   'sfxHeart.reflect': { gap: 0.05, window: 0.3, floor: 0.6 },
 };
 
-export const CHAKRA_ROOT_HZ = 196;
-export const CHAKRA_STEPS = [0, 2, 4, 5, 7, 9, 11] as const;
+const CHAKRA_ROOT_HZ = 196;
+const CHAKRA_STEPS = [0, 2, 4, 5, 7, 9, 11] as const;
 
 export function chakraPitch(step: number): number {
   const i = Math.min(CHAKRA_STEPS.length - 1, Math.max(0, Math.round(step)));

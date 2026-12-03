@@ -128,12 +128,11 @@ export class ChakraCeremony {
     }
   }
 
-  abort(): ChakraId | null {
+  abort() {
     const r = this.rite;
-    if (!r) return null;
+    if (!r) return;
     this.rite = null;
-    if (r.step === 'drop' || r.step === 'back' || r.step === 'leave' || r.step === 'return') return null;
+    if (r.step === 'drop' || r.step === 'back' || r.step === 'leave' || r.step === 'return') return;
     this.queue.unshift(r.chakra);
-    return r.chakra;
   }
 }

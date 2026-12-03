@@ -26,4 +26,4 @@ Before this change (#362, the owner's decision) the Crown carried the positive i
 
 ## Open questions
 
-- The effect is provisional: the owner confirms it or gives the path its own (#362).
+- The x1.5 is the owner's decision (#362).

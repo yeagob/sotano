@@ -368,13 +368,13 @@ describe('the reveal ceremony (#362)', () => {
     c.add(['brow']);
     c.begin({ far: false, wall: true, drop: false });
     c.advance(0.5, ready);
-    expect(c.abort()).toBe('brow');
-    expect(c.waiting).toBe(true);
+    c.abort();
+    expect([c.active, c.waiting, [...c.unshown()]]).toEqual([false, true, ['brow']]);
     c.begin({ far: false, wall: true, drop: false });
     for (let i = 0; i < 200 && c.step !== 'back'; i++) c.advance(1 / 30, ready);
     expect(c.step).toBe('back');
-    expect(c.abort()).toBeNull();
-    expect(c.waiting).toBe(false);
+    c.abort();
+    expect([c.active, c.waiting]).toEqual([false, false]);
   });
 
   it('the camera starts at the player, ends facing the map from the room, and the line grows in three parts', () => {

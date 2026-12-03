@@ -47,7 +47,7 @@ The colours are settled: five paths reuse the old path tokens they grew from (Ro
 
 ## Achievements
 
-Seven achievements, `chakra.root` to `chakra.crown`, unlock the first time each path opens (the `synergyOn` event). The eighth, `chakra.all` (The Serpent Wakes), unlocks at the end of a run once all seven are unlocked, across runs, through the `chakrasAll` event. See [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md).
+Seven achievements, `chakra.root` to `chakra.crown`, unlock the first time each path opens (the `synergyOn` event). The eighth, `chakra.all` (The Serpent Wakes), unlocks with the seventh: the moment the last of the seven is unlocked (across runs), through the `chakrasAll` event. See [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md).
 
 ## The reveal ceremony
 
