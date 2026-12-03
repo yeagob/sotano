@@ -135,3 +135,53 @@ describe('planImport: the run part', () => {
     expect(planImport(file({ v: 3 }, null), local({}, { hasRun: true }))).toMatchObject({ ok: true, run: 'none' });
   });
 });
+
+describe('planImport: a run newer than this build is never written over (RUN-SAVE §9.2, §11)', () => {
+  const newerSaved = { runVersion: RUN_VERSION + 1, genVersion: GEN_VERSION, runId: 'newer', savedAt: 1, floor: 9, seedLabel: 'N-1', playMs: 1 };
+  const sameSaved = { ...newerSaved, runVersion: RUN_VERSION, runId: 'same' };
+  const localFade = { floor: 4, kept: { kind: 'bomb' as const, count: 2 } };
+  const fileFade = { floor: 7, kept: { kind: 'key' as const, count: 1 } };
+
+  it('a file run of this build is not applied when the local saved run is newer; the meta still imports', () => {
+    const plan = planImport(
+      file({ v: 3, roots: { page: 6 }, fade: fileFade }, goodRun),
+      local({ roots: { page: 2 }, fade: localFade }, { hasRun: true, savedRun: newerSaved }),
+    );
+    expect(plan).toMatchObject({ ok: true, run: 'localRunNewer', needsQuestion: false });
+    if (!plan.ok) return;
+    expect(plan.meta.roots.page).toBe(6);
+    expect(plan.meta.fade).toEqual(localFade);
+  });
+
+  it('a local saved run of this build still gets replaced, and asks', () => {
+    const plan = planImport(file({ v: 3 }, goodRun), local({}, { hasRun: true, savedRun: sameSaved }));
+    expect(plan).toMatchObject({ ok: true, run: 'replace', needsQuestion: true });
+  });
+});
+
+describe('planImport: the Echo place follows the run that is kept (RUN-SAVE §11)', () => {
+  const localFade = { floor: 4, kept: { kind: 'bomb' as const, count: 2 } };
+  const fileFade = { floor: 7, kept: { kind: 'key' as const, count: 1 } };
+
+  it('a file run from a newer build does not carry the file Echo place', () => {
+    const run = { ...goodRun, runVersion: RUN_VERSION + 1 };
+    const plan = planImport(file({ v: 3, fade: fileFade }, run), local({ fade: localFade }));
+    expect(plan).toMatchObject({ ok: true, run: 'runNewer' });
+    if (!plan.ok) return;
+    expect(plan.meta.fade).toEqual(localFade);
+  });
+
+  it('a file run from an older build does not carry the file Echo place', () => {
+    const run = { ...goodRun, genVersion: GEN_VERSION - 1 };
+    const plan = planImport(file({ v: 3, fade: fileFade }, run), local({ fade: localFade }));
+    expect(plan).toMatchObject({ ok: true, run: 'runDiscarded' });
+    if (!plan.ok) return;
+    expect(plan.meta.fade).toEqual(localFade);
+  });
+
+  it('a file run whose header is not valid does not carry the file Echo place', () => {
+    const plan = planImport(file({ v: 3, fade: fileFade }, { runVersion: 'x' }), local({ fade: localFade }));
+    if (!plan.ok) throw new Error('refused');
+    expect(plan.meta.fade).toEqual(localFade);
+  });
+});

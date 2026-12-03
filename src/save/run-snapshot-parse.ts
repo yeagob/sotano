@@ -4,9 +4,10 @@
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
   BossFlags, CarriedPlain, CellBoxPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
-  RunSnapshot, RunSnapshotHeader, SavedPickup, SavedProjection, StoryPart, TerrainEditPlain, ThingsPart, WorldPart,
+  RunSnapshot, SavedPickup, SavedProjection, StoryPart, TerrainEditPlain, ThingsPart, WorldPart,
 } from './run-snapshot';
 import { unpackVoxels } from './run-snapshot';
+import type { RunHeader } from './run-store';
 
 /** Thrown inside the parse only, caught at its top: a field is not what the layout says. */
 class Bad extends Error {}
@@ -34,7 +35,7 @@ const oneOf = <T extends string>(x: unknown, what: string, values: readonly T[])
 const pair = <A, B>(x: unknown, what: string, a: (v: unknown, w: string) => A, b: (v: unknown, w: string) => B): [A, B] =>
   Array.isArray(x) && x.length === 2 ? [a(x[0], what), b(x[1], what)] : bad(what);
 
-function header(x: unknown): RunSnapshotHeader {
+function header(x: unknown): RunHeader {
   const o = obj(x, 'header');
   return {
     runVersion: int(o.runVersion, 'runVersion'), genVersion: int(o.genVersion, 'genVersion'),

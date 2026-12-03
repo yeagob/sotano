@@ -203,7 +203,7 @@ Two tabs: the run slot is single and the last writer wins (each tab plays its ow
 |---|---|
 | Meta | Merged with the store by `mergeMeta` (SAVE §3): the union of achievements at the earlier time, the higher page, the higher counts, the staircase if either has it. Import can only add progress, never lower it. One exception to the tab rule: the Echo's place is the file's if the file holds a run, otherwise the local one is kept. The merged record is written and taken over by the tab (`adoptMeta`); the run already under way keeps the generation inputs it started with |
 | Photos | The union by photo id, the newest kept up to 24 |
-| Run | Replaces the saved run. If a run save exists here, or a run is under way past floor 0, a question asks first ("The run in this file replaces your saved run"). Accepting loads it at once |
+| Run | Replaces the saved run. If a run save exists here, or a run is under way past floor 0, a question asks first ("The run in this file replaces your saved run"). Accepting loads it at once. A saved run here that is newer than this build is never replaced: the file's run is not applied (its header is not used) and the meta still imports; the Echo's place stays the local one |
 | Refused whole | A newer file version or a newer `meta.v`; a read-only record here; the sandbox and the lab (the entries are hidden there) |
 
 A reset (`resetMeta`) stays the only write that replaces the record without a merge; import is never a reset.

@@ -19,6 +19,9 @@ export type RunHeader = {
   playMs: number;
 };
 
+/** The two numbers a run is judged by (RUN-SAVE §9.1); every header of a run carries them. */
+export type RunVersions = Pick<RunHeader, 'runVersion' | 'genVersion'>;
+
 export type StoredRun = { header: RunHeader; bytes: Uint8Array };
 
 /** Every method is asynchronous and never throws: a refused answer is null (read) or false (write, remove). */
@@ -35,7 +38,7 @@ export type RunClass = 'resumable' | 'discard' | 'readOnly';
  * RUN-SAVE §9.2. A stored run from a newer build (higher version in either number) is read-only, even when
  * the other number is lower: a mixed run is never destroyed. A lower version is discarded. Equal is resumable.
  */
-export function classifyStored(header: RunHeader, build: { runVersion: number; genVersion: number }): RunClass {
+export function classifyStored(header: RunVersions, build: RunVersions): RunClass {
   if (header.runVersion > build.runVersion || header.genVersion > build.genVersion) return 'readOnly';
   if (header.runVersion < build.runVersion || header.genVersion < build.genVersion) return 'discard';
   return 'resumable';
@@ -289,17 +292,25 @@ export interface RunWriter {
   flush(): Promise<void>;
   /** Drops the pending snapshot (a death, or a new run before a delete). A write in flight still lands. */
   cancel(): void;
+  /**
+   * Drops the pending snapshot, waits for the write in flight to settle, then deletes the stored run, so the delete is
+   * always the last write. Never throws; resolves with the store's answer (false when it refused).
+   */
+  remove(): Promise<boolean>;
 }
 
 export function createRunWriter(store: RunStore): RunWriter {
   let pending: StoredRun | null = null;
   let running: Promise<void> | null = null;
+  // Bumped by cancel: a write that was in flight when its run was cancelled must not restore that run on failure.
+  let epoch = 0;
 
   // A failed write stops the drain and leaves the latest pending run (or the failed one) for the next submit
   // or flush: no retry loop, so a refusing store is not hammered.
   const drain = async (): Promise<void> => {
     while (pending !== null) {
       const next: StoredRun = pending;
+      const sentAt = epoch;
       pending = null;
       let ok = false;
       try {
@@ -308,10 +319,14 @@ export function createRunWriter(store: RunStore): RunWriter {
         ok = false;
       }
       if (!ok) {
-        pending ??= next;
+        if (sentAt === epoch) pending ??= next;
         return;
       }
     }
+  };
+  const cancel = (): void => {
+    epoch++;
+    pending = null;
   };
 
   const start = (): Promise<void> => {
@@ -332,8 +347,15 @@ export function createRunWriter(store: RunStore): RunWriter {
       if (running === null && pending !== null) void start();
       while (running !== null) await running;
     },
-    cancel(): void {
-      pending = null;
+    cancel,
+    async remove(): Promise<boolean> {
+      cancel();
+      while (running !== null) await running;
+      try {
+        return await store.remove();
+      } catch {
+        return false;
+      }
     },
   };
 }

@@ -310,3 +310,87 @@ describe('createRunWriter', () => {
     expect((await store.readHeader())?.runId).toBe('run-2');
   });
 });
+
+describe('createRunWriter: a remove is always the last write (RUN-SAVE §10)', () => {
+  /** A store whose write waits for `release`, so a test decides when the write in flight lands. */
+  function slowStore() {
+    const mem = new MemoryRunStore();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const store: RunStore = {
+      readHeader: () => mem.readHeader(),
+      read: () => mem.read(),
+      async write(r: StoredRun) {
+        await gate;
+        return mem.write(r);
+      },
+      remove: () => mem.remove(),
+    };
+    return { store, mem, release };
+  }
+
+  it('remove waits for a write in flight: the stored run is absent after both settle', async () => {
+    const slow = slowStore();
+    const writer = createRunWriter(slow.store);
+    writer.submit(run(1));
+    await settle();
+    const removed = writer.remove();
+    slow.release();
+    await expect(removed).resolves.toBe(true);
+    expect(await slow.mem.readHeader()).toBeNull();
+  });
+
+  it('cancel then remove: the write in flight does not bring the dead run back', async () => {
+    const slow = slowStore();
+    const writer = createRunWriter(slow.store);
+    writer.submit(run(1));
+    writer.submit(run(2));
+    await settle();
+    writer.cancel();
+    const removed = writer.remove();
+    slow.release();
+    await removed;
+    expect(await slow.mem.readHeader()).toBeNull();
+  });
+
+  it('a write that fails after cancel does not restore the cancelled run for a later flush', async () => {
+    const writes: StoredRun[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const store: RunStore = {
+      ...refusingStore,
+      async write(r: StoredRun) {
+        writes.push(r);
+        if (writes.length === 1) {
+          await gate;
+          return false;
+        }
+        return true;
+      },
+      async remove() {
+        return true;
+      },
+    };
+    const writer = createRunWriter(store);
+    writer.submit(run(1));
+    await settle();
+    writer.cancel();
+    release();
+    await settle();
+    await writer.flush();
+    expect(writes).toHaveLength(1);
+  });
+
+  it('a failed write keeps the pending run (the rule is unchanged without a cancel)', async () => {
+    const gate = gatedStore();
+    const writer = createRunWriter(gate.store);
+    const first = run(1);
+    writer.submit(first);
+    gate.answer(false);
+    await settle();
+    const retry = writer.flush();
+    expect(gate.writes[1]).toBe(first);
+    gate.answer(true);
+    await retry;
+  });
+});

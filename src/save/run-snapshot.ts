@@ -3,23 +3,8 @@
 // inside it as base64 (§8). The validator is in run-snapshot-parse.ts; the version rules (§9.2) are here.
 
 import type { RuntimeStream } from '../core/rng';
-import { classifyStored, type RunClass } from './run-store';
+import { classifyStored, type RunClass, type RunHeader } from './run-store';
 import { decodeVoxelLog, encodeVoxelLog, type VoxelLogEntry } from './voxel-log';
-
-/** The plain header the store keeps beside the bytes (RUN-SAVE §5): the menu reads it without decompressing. */
-export interface RunSnapshotHeader {
-  runVersion: number;
-  genVersion: number;
-  /** Random, made at the run's start: the same run saved twice keeps it. */
-  runId: string;
-  /** Wall-clock milliseconds of the save (Date.now). */
-  savedAt: number;
-  /** The floor the player stands on. */
-  floor: number;
-  seedLabel: string;
-  /** Milliseconds of play in this run. */
-  playMs: number;
-}
 
 /** What `newRun` was handed (RUN-SAVE §6.1): read from the save record at the run's start, so the resume regenerates
  *  from these, never from the record as it is now. */
@@ -186,7 +171,8 @@ export interface ExtraPart {
 }
 
 export interface RunSnapshot {
-  header: RunSnapshotHeader;
+  /** The plain header the store keeps beside the bytes (RUN-SAVE §5), defined in run-store.ts. */
+  header: RunHeader;
   inputs: GenInputs;
   world: WorldPart;
   rooms: RoomsPart;
