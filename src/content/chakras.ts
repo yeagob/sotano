@@ -43,4 +43,8 @@ export function chakrasComplete(unlocked: (id: string) => boolean): boolean {
   return CHAKRAS.every(c => unlocked(chakraAchievementId(c)));
 }
 
+export function chakrasRevealed(unlocked: (id: string) => boolean): ReadonlySet<ChakraId> {
+  return new Set(CHAKRAS.filter(c => unlocked(chakraAchievementId(c))));
+}
+
 export const KUNDALINI_ITEM = 'kundalini';

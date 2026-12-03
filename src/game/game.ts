@@ -152,7 +152,7 @@ import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMen
 import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
-import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete } from '../content/chakras';
+import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed } from '../content/chakras';
 import { seenId } from './completion';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
@@ -801,7 +801,7 @@ export class Game {
     addEventListener('keydown', unlockAudio);
     addEventListener('resize', () => this.resize());
     onLocaleChange(() => this.tablets?.redraw());
-    onLocaleChange(() => this.chakraWall?.redraw(chakraNames()));
+    onLocaleChange(() => this.showChakraWall());
     onLocaleChange(() => sfxUi.play('toggle'));
     onDeviceChange(() => this.tablets?.redraw());
     this.input.onPadChange = on => this.hud.toast(on ? 'toast.padConnected' : 'toast.padDisconnected');
@@ -1178,9 +1178,10 @@ export class Game {
         new THREE.Vector3(r.x0 - 1, r.y0 - 1, r.z0 - 1),
         new THREE.Vector3(r.x0 + r.w + 1, r.y0 + r.height + 1, r.z0 + r.d + 1),
       ));
-      if (key === keeper.start && this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT)) {
-        this.chakraWall.mount(r.hx, r.y0, r.hz, chakraNames());
+      if (key === keeper.start) {
+        this.chakraWall.place(r.hx, r.y0, r.hz);
         this.chakraBlocks = chakraWallBlocks(r.hx, r.y0, r.hz);
+        this.showChakraWall();
       }
       if (key === keeper.start) {
         this.photoBoard.mount(r.hx, r.y0, r.hz);
@@ -1336,6 +1337,11 @@ export class Game {
   private achieved(event: string, payload: object) {
     this.keeper.track(event, { ...payload } as Payload, Date.now());
     this.showCompletion();
+    this.showChakraWall();
+  }
+
+  private showChakraWall() {
+    this.chakraWall?.show(chakraNames(), chakrasRevealed(id => this.keeper.unlocked(id)));
   }
 
   /** A first time for the completion percentage: kept once in the save (achievement-keeper.ts), then shown (COMPLETION.md). */

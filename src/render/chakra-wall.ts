@@ -7,29 +7,29 @@ import { carveSlab } from './tablets';
 const SERIF = 'Georgia, "Times New Roman", serif';
 
 export const CHAKRA_WALL = {
-  z0: 0.15, z1: 6.85, y0: 3.05, y1: 4.95, inset: 0.02, pxPerBlock: 256,
+  x0: 7.4, x1: 12.6, y0: 1.35, y1: 4.15, inset: 0.02, pxPerBlock: 256,
 } as const;
 
 export function chakraWallPx(): { w: number; h: number } {
   const s = CHAKRA_WALL;
-  return { w: Math.round((s.z1 - s.z0) * s.pxPerBlock), h: Math.round((s.y1 - s.y0) * s.pxPerBlock) };
+  return { w: Math.round((s.x1 - s.x0) * s.pxPerBlock), h: Math.round((s.y1 - s.y0) * s.pxPerBlock) };
 }
 
 export function chakraWallMount(hx: number, y0: number, hz: number): Mount {
   const s = CHAKRA_WALL;
-  return { x: hx + s.inset, y: y0 + (s.y0 + s.y1) / 2, z: hz + (s.z0 + s.z1) / 2, rotY: Math.PI / 2, w: s.z1 - s.z0, h: s.y1 - s.y0 };
+  return { x: hx + (s.x0 + s.x1) / 2, y: y0 + (s.y0 + s.y1) / 2, z: hz + s.inset, rotY: 0, w: s.x1 - s.x0, h: s.y1 - s.y0 };
 }
 
 export function chakraWallBlocks(hx: number, y0: number, hz: number): [number, number, number][] {
   const out: [number, number, number][] = [];
-  for (let z = 0; z <= 6; z++) for (const y of [3, 4]) out.push([hx - 1, y0 + y, hz + z]);
+  for (let x = 7; x <= 12; x++) for (let y = 1; y <= 4; y++) out.push([hx + x, y0 + y, hz - 1]);
   return out;
 }
 
 export interface ChakraMark { chakra: ChakraId; x: number; y: number; side: -1 | 1 }
 
 export function chakraMarks(w: number, h: number): ChakraMark[] {
-  const cx = w / 2, top = h * 0.12, bottom = h * 0.8;
+  const cx = w / 2, top = h * 0.14, bottom = h * 0.8;
   return [...CHAKRAS].reverse().map((chakra, i) => ({
     chakra, x: cx, y: top + (bottom - top) * (i / (CHAKRAS.length - 1)), side: i % 2 === 0 ? -1 : 1,
   }));
@@ -51,13 +51,18 @@ function figure(g: CanvasRenderingContext2D, w: number, h: number) {
   g.beginPath(); g.moveTo(cx, h * 0.12); g.lineTo(cx, h * 0.8); g.stroke();
 }
 
-export function carveChakraWall(g: CanvasRenderingContext2D, names: Readonly<Record<ChakraId, string>>) {
+export function carveChakraWall(g: CanvasRenderingContext2D, names: Readonly<Record<ChakraId, string>>, open: ReadonlySet<ChakraId>) {
   const { w, h } = chakraWallPx();
   carveSlab(g, 'chakra-wall', w, h, 16, 8);
   figure(g, w, h);
-  const label = Math.round(h * 0.085), r = h * 0.04, reach = h * 0.55;
+  const label = Math.round(h * 0.062), r = h * 0.032, reach = w * 0.17;
   g.textBaseline = 'middle';
   for (const m of chakraMarks(w, h)) {
+    if (!open.has(m.chakra)) {
+      g.save(); g.globalAlpha = 0.35; g.strokeStyle = palCss('ink.line'); g.lineWidth = 2;
+      g.beginPath(); g.arc(m.x, m.y, r * 0.6, 0, Math.PI * 2); g.stroke(); g.restore();
+      continue;
+    }
     const look = CHAKRA_LOOK[m.chakra];
     const end = m.x + m.side * reach;
     g.strokeStyle = palCss('ink.line'); g.lineWidth = 2;
@@ -79,6 +84,7 @@ export class ChakraWall {
   private readonly canvas = document.createElement('canvas');
   private readonly texture: THREE.CanvasTexture;
   private readonly mesh: THREE.Mesh;
+  private placed = false;
 
   constructor(private scene: THREE.Object3D) {
     this.texture = new THREE.CanvasTexture(this.canvas);
@@ -89,28 +95,25 @@ export class ChakraWall {
     scene.add(this.mesh);
   }
 
-  mount(hx: number, y0: number, hz: number, names: Readonly<Record<ChakraId, string>>) {
+  place(hx: number, y0: number, hz: number) {
     const m = chakraWallMount(hx, y0, hz);
     this.mesh.position.set(m.x, m.y, m.z);
     this.mesh.rotation.y = m.rotY;
     this.mesh.scale.set(m.w, m.h, 1);
-    this.carve(names);
-    this.mesh.visible = true;
+    this.placed = true;
   }
 
-  redraw(names: Readonly<Record<ChakraId, string>>) {
-    if (this.mesh.visible) this.carve(names);
-  }
-
-  private carve(names: Readonly<Record<ChakraId, string>>) {
+  show(names: Readonly<Record<ChakraId, string>>, open: ReadonlySet<ChakraId>) {
+    if (!this.placed || open.size === 0) { this.mesh.visible = false; return; }
     const px = chakraWallPx();
     this.canvas.width = px.w;
     this.canvas.height = px.h;
-    carveChakraWall(this.canvas.getContext('2d')!, names);
+    carveChakraWall(this.canvas.getContext('2d')!, names, open);
     this.texture.needsUpdate = true;
+    this.mesh.visible = true;
   }
 
-  hide() { this.mesh.visible = false; }
+  hide() { this.placed = false; this.mesh.visible = false; }
 
   get shown(): boolean { return this.mesh.visible; }
 

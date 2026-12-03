@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from '../src/content/achievements';
-import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId, chakraOf, chakrasComplete, chakrasOf, chakraSynergyId } from '../src/content/chakras';
+import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId, chakraOf, chakrasComplete, chakrasOf, chakrasRevealed, chakraSynergyId } from '../src/content/chakras';
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 import { PALETTE } from '../src/content/palette';
 import { SYNERGIES } from '../src/content/synergies';
@@ -9,11 +9,14 @@ import { BASE_STATS, StatSheet } from '../src/core/stats';
 import { createBus, type GameBus } from '../src/game/events';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
+import { mastery } from '../src/game/achievements';
+import { loadMeta } from '../src/game/meta';
 import { Inventory } from '../src/items/inventory';
 import { ItemPools } from '../src/items/pool';
 import type { HostApi } from '../src/items/types';
 import { validateCatalogue, validateItem } from '../src/items/validate';
 import { CHAKRA_WALL, chakraMarks, chakraWallBlocks, chakraWallMount, chakraWallPx } from '../src/render/chakra-wall';
+import { pageStoneMount, panelMount } from '../src/render/panel-layout';
 
 function inventory() {
   const bus: GameBus = createBus();
@@ -130,29 +133,61 @@ describe('the Kundalini Serpent (#362)', () => {
   });
 });
 
-describe('the all-seven drawing on the start room\'s west wall (#362)', () => {
-  it('hangs on the west wall, above the west doorway, clear of the south wall and the floor', () => {
+describe('the chakra map on the start room\'s back wall (#362)', () => {
+  it('hangs on the north wall, east of the page number and clear of the north panel, inside the wall', () => {
     const m = chakraWallMount(100, 10, 200);
-    expect(m.x).toBeCloseTo(100.02, 9);
-    expect(m.rotY).toBeCloseTo(Math.PI / 2, 9);
-    expect(m.y - m.h / 2).toBeGreaterThanOrEqual(10 + 3);
-    expect(m.y + m.h / 2).toBeLessThanOrEqual(10 + 5);
-    expect(m.z - m.w / 2).toBeGreaterThan(200);
-    expect(m.z + m.w / 2).toBeLessThan(200 + 7);
+    const stone = pageStoneMount(100, 10, 200);
+    const panel = panelMount('roots-hall', 'north', 100, 10, 200);
+    expect(m.z).toBeCloseTo(200.02, 9);
+    expect(m.rotY).toBe(0);
+    expect(m.x - m.w / 2).toBeGreaterThan(stone.x + stone.w / 2);
+    expect(m.x - m.w / 2).toBeGreaterThan(panel.x + panel.w / 2);
+    expect(m.x + m.w / 2).toBeLessThan(100 + 13);
+    expect(m.y - m.h / 2).toBeGreaterThan(10 + 1);
+    expect(m.y + m.h / 2).toBeLessThan(10 + 5);
     for (const [x, y, z] of chakraWallBlocks(100, 10, 200)) {
-      expect(x).toBe(99);
-      expect(y).toBeGreaterThanOrEqual(13);
-      expect(z).toBeGreaterThanOrEqual(200);
-      expect(z).toBeLessThanOrEqual(206);
+      expect(z).toBe(199);
+      expect(x).toBeGreaterThanOrEqual(107);
+      expect(x).toBeLessThanOrEqual(112);
+      expect(y).toBeGreaterThanOrEqual(11);
+      expect(y).toBeLessThanOrEqual(14);
     }
   });
 
   it('marks the seven chakras on one spine, crown at the top and root at the bottom', () => {
     const { w, h } = chakraWallPx();
-    expect(w / h).toBeCloseTo((CHAKRA_WALL.z1 - CHAKRA_WALL.z0) / (CHAKRA_WALL.y1 - CHAKRA_WALL.y0), 2);
+    expect(w / h).toBeCloseTo((CHAKRA_WALL.x1 - CHAKRA_WALL.x0) / (CHAKRA_WALL.y1 - CHAKRA_WALL.y0), 2);
     const marks = chakraMarks(w, h);
     expect(marks.map(m => m.chakra)).toEqual(['crown', 'brow', 'throat', 'heart', 'solar', 'sacral', 'root']);
     for (let i = 1; i < marks.length; i++) expect(marks[i].y).toBeGreaterThan(marks[i - 1].y);
     expect(new Set(marks.map(m => m.x)).size).toBe(1);
+  });
+
+  it('reveals one chakra for each chakra achievement, none before the first and all seven at the end', () => {
+    const saved = (ids: string[]) => (id: string) => ids.includes(id);
+    expect(chakrasRevealed(saved([])).size).toBe(0);
+    expect([...chakrasRevealed(saved(['chakra.heart', 'state.embodied']))]).toEqual(['heart']);
+    expect([...chakrasRevealed(saved(['chakra.heart', 'chakra.root']))]).toEqual(['root', 'heart']);
+    expect(chakrasRevealed(saved([...CHAKRAS.map(chakraAchievementId), CHAKRAS_ALL_ACHIEVEMENT])).size).toBe(7);
+  });
+});
+
+describe('a save from before the seven paths (#362)', () => {
+  const old = JSON.stringify({
+    v: 3, staircase: false, roots: { page: 4 },
+    achievements: { 'state.embodied': 1, 'state.lucid': 2, 'state.open-hearted': 3, 'state.resolute': 4, 'state.transcendent': 5, 'brew.first': 6 },
+    counts: { 'blocks.placed': 12 },
+  });
+
+  it('loads without error, keeps the rest of the save, and its old state achievements no longer count toward mastery', () => {
+    let written = '';
+    const meta = loadMeta({ read: () => old, write: s => { written = s; } });
+    expect(meta.readOnly).toBeFalsy();
+    expect(meta.roots.page).toBe(4);
+    expect(meta.counts['blocks.placed']).toBe(12);
+    expect(mastery(meta)).toBe(1);
+    expect(chakrasRevealed(id => id in meta.achievements).size).toBe(0);
+    expect(chakrasComplete(id => id in meta.achievements)).toBe(false);
+    expect(written).toBe('');
   });
 });

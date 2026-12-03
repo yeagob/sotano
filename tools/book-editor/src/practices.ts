@@ -5,10 +5,12 @@
 // game's own markup (src/game/practice-card.ts) and stylesheet (index.html), in both languages.
 
 import { HUD_ICONS } from '../../../src/content/hud-icons';
+import { CHAKRA_LOOK, CHAKRAS, isChakra, type ChakraId } from '../../../src/content/chakras';
 import { ITEMS, ITEM_BY_ID } from '../../../src/content/items';
 import { BASE_STATS, STAT_LIMITS, computeStats, diffStats, fmtStat, statLabel, type StatLayer, type StatName } from '../../../src/core/stats';
 import { practiceBannerHtml, practiceDetailHtml } from '../../../src/game/practice-card';
 import { locale, setLocale } from '../../../src/i18n';
+import { EN } from '../../../src/i18n/locales/en';
 import type { Device } from '../../../src/input/bindings';
 import { copyMods, type ItemDef } from '../../../src/items/types';
 import { validateItem } from '../../../src/items/validate';
@@ -22,7 +24,7 @@ interface Mod { stat: StatName; layer: StatLayer; value: number }
 interface Words { name?: string; description?: string; effect?: string; inspiredBy?: string; quote?: string; lesson?: string; messages: Record<string, string> }
 interface Practice {
   id: string; file: string; en: Words; es: Words;
-  quality: number; pools: Record<string, number>; tags: string[]; rarity: string | null;
+  quality: number; pools: Record<string, number>; tags: string[]; path: ChakraId | null; rarity: string | null;
   stats: Mod[] | null; hasStats: boolean;
   copyStats?: Mod[][] | null;
   stack?: { max: number; stats: Mod[] } | null;
@@ -42,8 +44,8 @@ const WORD_FIELDS: { key: keyof Omit<Words, 'messages'>; label: string; where: s
 ];
 const STAT_NAMES = Object.keys(BASE_STATS) as StatName[];
 const LAYERS: StatLayer[] = ['add', 'mul', 'final'];
-const PATHS = ['milagros', 'body', 'mind', 'emotion', 'will'];
-const PATH_LABEL: Record<string, string> = { milagros: '⬟ Miracles', body: '■ Body', mind: '◆ Mind', emotion: '● Emotion', will: '▲ Will' };
+const PATHS: readonly ChakraId[] = CHAKRAS;
+const PATH_LABEL = Object.fromEntries(CHAKRAS.map(c => [c, `${CHAKRA_LOOK[c].glyph} ${EN.messages[`chakra.${c}`]}`])) as Record<ChakraId, string>;
 
 // ── state ──
 
@@ -56,7 +58,7 @@ const S = {
   previewLang: 'both' as Lang | 'both',
   device: 'keyboard' as Device,
   search: '',
-  path: '' as string,
+  path: '' as ChakraId | '',
   sortBy: 'name' as string,
   sortStat: '' as string,
   undo: [] as string[],
@@ -97,6 +99,7 @@ function previewDef(p: Practice): ItemDef {
   if (p.hasStats && p.stats) def.stats = p.stats;
   if (p.copyStats) def.copyStats = p.copyStats;
   if (p.stack && base.stack) def.stack = { max: p.stack.max, stats: p.stack.stats };
+  if (p.path) def.tags = [p.path, ...(base.tags ?? []).filter(t => !isChakra(t))];
   return def;
 }
 
@@ -183,7 +186,7 @@ function renderTop() {
 function visibleIds(): string[] {
   const q = S.search.trim().toLowerCase();
   return [...S.cur.values()].filter(p => {
-    if (S.path && !p.tags.includes(S.path)) return false;
+    if (S.path && p.path !== S.path) return false;
     if (!q) return true;
     if (p.id.includes(q)) return true;
     return LANGS.some(l => Object.values(p[l]).some(v => (typeof v === 'string' ? v : Object.values(v ?? {}).join(' ')).toLowerCase().includes(q)));
@@ -194,7 +197,7 @@ function renderList() {
   const paths = $('#paths');
   paths.replaceChildren(
     el('button', { class: S.path === '' ? 'on' : '', onclick: () => { S.path = ''; renderList(); renderCenter(); } }, 'All'),
-    ...PATHS.map(p => el('button', { class: S.path === p ? 'on' : '', title: PATH_LABEL[p], onclick: () => { S.path = p; renderList(); renderCenter(); } }, PATH_LABEL[p].split(' ')[0])),
+    ...PATHS.map(p => el('button', { class: S.path === p ? 'on' : '', title: PATH_LABEL[p], onclick: () => { S.path = p; renderList(); renderCenter(); } }, CHAKRA_LOOK[p].glyph)),
   );
   const ids = visibleIds();
   $('#practice-list').replaceChildren(...ids.map(id => {
@@ -237,7 +240,8 @@ function renderCenter() {
     el('span', {}, 'File ', el('b', {}, p.file)),
     el('span', { class: 'ro', title: 'Read only here: the quality decides which pedestals a practice can take, so it changes what every seed builds (sotano-items rule 19). Change it in the code, in an iteration that re-records the seed pins.' }, 'Quality ', el('b', {}, qualityStars(p.quality))),
     el('span', { class: 'ro', title: 'Read only here: the pools and their weights change what every seed builds (sotano-items rule 19).' }, 'Pools ', el('b', {}, pools)),
-    el('span', {}, 'Paths ', el('b', {}, p.tags.filter(t => PATHS.includes(t)).map(t => PATH_LABEL[t]).join(' ') || '—')),
+    el('label', { class: 'inline' }, 'Path ', el('select', { onchange: (e: Event) => { const v = (e.target as HTMLSelectElement).value as ChakraId; change(() => { p.path = v; }); } },
+      ...PATHS.map(c => el('option', { value: c, selected: p.path === c }, PATH_LABEL[c])))),
     p.rarity ? el('span', {}, 'Rarity ', el('b', {}, p.rarity)) : undefined,
   ));
   checksBox = el('div');
@@ -441,7 +445,7 @@ function balanceTable(): HTMLElement {
   let rows = ids.map(id => S.cur.get(id)!);
   if (S.sortStat) rows = rows.filter(p => valueOf(p) !== undefined);
   const key: Record<string, (p: Practice) => string | number> = {
-    name: p => nameOf(p.id), quality: p => -p.quality, path: p => p.tags.find(t => PATHS.includes(t)) ?? 'z',
+    name: p => nameOf(p.id), quality: p => -p.quality, path: p => (p.path ? PATHS.indexOf(p.path) : 99),
     mods: p => -allMods(p).length, hooks: p => -p.hooks.length, value: p => -(valueOf(p) ?? -Infinity),
   };
   const k = key[S.sortBy] ?? key.name;
@@ -458,7 +462,7 @@ function balanceTable(): HTMLElement {
       ...rows.map(p => el('tr', { onclick: () => select(p.id) },
         el('td', {}, el('img', { src: iconDataUrl(ITEM_BY_ID.get(p.id)!, 2), alt: '' })),
         el('td', {}, nameOf(p.id), isDirty(p.id) ? ' ●' : '', el('div', { class: 'muted' }, p.id)),
-        el('td', {}, p.tags.filter(t => PATHS.includes(t)).map(t => PATH_LABEL[t].split(' ')[0]).join(' ')),
+        el('td', {}, p.path ? PATH_LABEL[p.path] : '—'),
         el('td', {}, qualityStars(p.quality)),
         S.sortStat ? el('td', { class: 'num' }, fmtStat(S.sortStat as StatName, valueOf(p)!)) : undefined,
         el('td', {}, allMods(p).map(fmtMod).join(', ') || el('span', { class: 'muted' }, '—')),
@@ -610,6 +614,7 @@ function changeOf(id: string) {
     if (Object.keys(msgs).length) w.messages = msgs;
     if (Object.keys(w).length) out[lang] = w;
   }
+  if (a.path !== b.path) out.path = b.path;
   if (JSON.stringify(a.stats) !== JSON.stringify(b.stats)) out.stats = b.stats;
   if (JSON.stringify(a.copyStats) !== JSON.stringify(b.copyStats)) out.copyStats = b.copyStats;
   if (JSON.stringify(a.stack) !== JSON.stringify(b.stack)) out.stack = b.stack;

@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Walking into any block around you (never the ones below) wears it down: 20 block damage per second, armor still counts. Soft blocks fall at once, obsidian takes seconds.',
   inspiredBy: 'Exposure therapy (cognitive behavioural therapy)',
   pools: { treasure: 1 },
-  tags: ['root', 'emotion', 'body', 'contact'],
+  tags: ['heart', 'emotion', 'body', 'contact'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {

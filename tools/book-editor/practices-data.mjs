@@ -18,6 +18,7 @@ export const ITEMS_PATH = ITEMS_DIR;
 export const CATALOG_FILES = CATALOG;
 export const TEXT_FIELDS = ['name', 'description', 'effect', 'inspiredBy'];
 export const LAYERS = ['add', 'mul', 'final'];
+export const PATHS = ['root', 'sacral', 'solar', 'heart', 'throat', 'brow', 'crown'];
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
@@ -87,6 +88,18 @@ function itemObject(program) {
     if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'defineItem' && bare(n.arguments[0])?.type === 'ObjectExpression') { found = bare(n.arguments[0]); return false; }
   });
   return found;
+}
+
+function idOf(program, obj) {
+  const node = bare(props(obj).get('id')?.value);
+  const direct = plain(node);
+  if (typeof direct === 'string' || node?.type !== 'Identifier') return direct;
+  for (const st of program.body) {
+    const decl = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
+    if (decl?.type !== 'VariableDeclaration') continue;
+    for (const d of decl.declarations) if (d.id.type === 'Identifier' && d.id.name === node.name) return plain(d.init);
+  }
+  return undefined;
 }
 
 /** The top-level `const name = { … }` objects of a file, by name. */
@@ -165,10 +178,11 @@ export function readPractices(repo, io = diskReader(repo)) {
     if (!name.endsWith('.ts') || name === 'index.ts') continue;
     const file = `${ITEMS_DIR}/${name}`;
     const text = io.read(file);
-    const obj = itemObject(parse(file, text));
+    const program = parse(file, text);
+    const obj = itemObject(program);
     if (!obj) continue;
     const m = props(obj);
-    const id = plain(m.get('id')?.value);
+    const id = idOf(program, obj);
     if (typeof id !== 'string') continue;
     const en = {}, es = {};
     for (const f of TEXT_FIELDS) { const v = plain(m.get(f)?.value); if (v !== undefined) en[f] = v; }
@@ -217,6 +231,7 @@ export function readPractices(repo, io = diskReader(repo)) {
       quality: plain(m.get('quality')?.value),
       pools: m.get('pools') ? plainObject(m.get('pools').value) : {},
       tags: bare(m.get('tags')?.value)?.elements?.map(plain).filter(v => typeof v === 'string') ?? [],
+      path: (bare(m.get('tags')?.value)?.elements?.map(plain) ?? []).find(t => PATHS.includes(t)) ?? null,
       rarity: plain(m.get('rarity')?.value) ?? null,
       stats: m.get('stats') ? (stats ? mods(stats) : null) : [],
       hasStats: m.has('stats'),
@@ -307,6 +322,17 @@ function apply(text, edits) {
   return out;
 }
 
+function pathEdits(m, path, where) {
+  if (!PATHS.includes(path)) throw fail(`${where}: the path must be one of ${PATHS.join(', ')}`);
+  const arr = bare(m.get('tags')?.value);
+  if (arr?.type !== 'ArrayExpression') throw fail(`${where} has no tags list: add one in the code first`);
+  const on = arr.elements.map(literal).filter(l => l && PATHS.includes(l.value));
+  if (on.length > 1) throw fail(`${where} is on more than one path: fix it in the code`);
+  if (on.length === 1) return on[0].value === path ? [] : [{ start: on[0].start, end: on[0].end, text: quote(path) }];
+  const first = arr.elements[0];
+  return first ? [{ start: first.start, end: first.start, text: `${quote(path)}, ` }] : [{ start: arr.start + 1, end: arr.start + 1, text: quote(path) }];
+}
+
 /**
  * Writes the changes the page sends: `[{ id, en: { name, …, quote, lesson, messages }, es: { … }, stats, copyStats, stack }]`,
  * every part optional. Each file is read again first, so the spans are those of the file on disk. Returns the files
@@ -323,8 +349,9 @@ export function savePractices(repo, changes) {
   const files = new Map(readdirSync(join(repo, ITEMS_DIR)).filter(n => n.endsWith('.ts') && n !== 'index.ts').map(n => {
     const file = `${ITEMS_DIR}/${n}`;
     const text = read(file);
-    const obj = itemObject(parse(file, text));
-    const id = obj ? plain(props(obj).get('id')?.value) : undefined;
+    const program = parse(file, text);
+    const obj = itemObject(program);
+    const id = obj ? idOf(program, obj) : undefined;
     return [id, { file, obj }];
   }).filter(([id]) => typeof id === 'string'));
 
@@ -386,6 +413,7 @@ export function savePractices(repo, changes) {
       if (arr?.type !== 'ArrayExpression' || !Array.isArray(c.copyStats) || arr.elements.length !== c.copyStats.length) throw fail(`${where}: copyStats can change its values here, not its copies`);
       arr.elements.forEach((el, i) => add(file, modEdits(text, modList(el), c.copyStats[i], `${where} copy ${i + 1}`)));
     }
+    if (c.path !== undefined) add(file, pathEdits(m, c.path, where));
     if (c.stack !== undefined) {
       if (!m.get('stack')) throw fail(`${where} does not stack`);
       const { max, list } = stackParts(m.get('stack').value);
