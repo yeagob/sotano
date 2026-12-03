@@ -222,7 +222,7 @@ The owner's direction (#360): completing the bestiary is an achievement. The bes
 
 ### The full photo wall (1, issue #355)
 
-The owner's criterion: filling the photo wall of the Roots (24 photos, the most it holds) unlocks one achievement ([PHOTOS](../levels/roots/PHOTOS.md)). It fires each time a photo fills the wall; the tracker unlocks it once. Photos taken in the sandbox never reach the wall. The name is the owner's.
+The owner's criterion: filling the photo wall of the Roots (24 photos, the most it holds) unlocks one achievement ([PHOTOS](../levels/roots/PHOTOS.md)). It fires each time a photo fills the wall; the tracker unlocks it once. Photos taken in the sandbox never reach the wall. The name is confirmed by the owner.
 
 | Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|

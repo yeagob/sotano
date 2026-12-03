@@ -10,11 +10,11 @@ The seven paths are the seven chakras and the seven states of being (issue #362,
 | **Third eye** | Tercer ojo | ◉ | The mind: clarity, focus, insight, belief (the Instant Camera is here) |
 | **Throat** | Garganta | ⬡ | Communication: words, questions, the voice, the rebound |
 | **Heart** | Corazón | ◆ | The emotions: feeling instead of avoiding, forgiveness, company |
-| **Solar plexus** | Plexo solar | ▲ | Not given by the owner: an open question |
+| **Solar plexus** | Plexo solar | ▲ | Fire and transformation: fire, alchemy, what turns one thing into another |
 | **Sacral** | Sacro | ● | The will: discipline, small steps, belief in oneself, resilience |
 | **Root** | Raíz | ■ | The body, the most physical practices: rest, food, breath, movement, the jumps and the run |
 
-The owner gave six themes. The Solar plexus has none since the will moved to the Sacral: an open question in the [chakras](../practices/chakras/README.md#open-questions) document. The practices of each path are listed there ([the practices of each path](../practices/chakras/README.md#the-practices-of-each-path)).
+The owner gave all seven themes. The owner accepts the current balance of practices and plans to add practices to the Sacral and the Solar plexus later. The practices of each path are listed there ([the practices of each path](../practices/chakras/README.md#the-practices-of-each-path)).
 
 ## How the path is used
 

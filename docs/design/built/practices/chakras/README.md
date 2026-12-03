@@ -17,13 +17,13 @@ The seven paths are the seven chakras and the seven states of being (issue #362,
 | [Third eye](BROW.md) | Tercer ojo | ◉ | The mind. The Instant Camera is here | 15 | Range x1.25, reach +1 | Seeing Clearly |
 | [Throat](THROAT.md) | Garganta | ⬡ | Communication | 13 | Intention speed x1.25, size x1.15 | Finding Your Voice |
 | [Heart](HEART.md) | Corazón | ◆ | The emotions | 18 | Luck +2 | An Open Heart |
-| [Solar plexus](SOLAR.md) | Plexo solar | ▲ | Not given by the owner (open question) | 7 | Damage x1.15, mining x1.2 | A Steady Flame |
+| [Solar plexus](SOLAR.md) | Plexo solar | ▲ | Fire and transformation | 7 | Damage x1.15, mining x1.2 | A Steady Flame |
 | [Sacral](SACRAL.md) | Sacro | ● | The will | 7 | Fire rate x1.15, jump x1.15 | The River Within |
 | [Root](ROOT.md) | Raíz | ■ | The body: the most physical practices | 18 | Move speed x1.15, kick x1.3 | Feet on the Ground |
 
 ## The practices of each path
 
-Every practice is on exactly one path. 93 practices in all (the files of `src/content/items/`, without `index.ts` and `stacking.ts`).
+Every practice is on exactly one path. 93 practices in all (the files of `src/content/items/`, without `index.ts` and `stacking.ts`). The paths hold Root 18, Sacral 7, Solar plexus 7, Heart 18, Throat 13, Third eye 15 and Crown 15; the owner accepts this balance and plans to add practices to the Sacral and the Solar plexus later.
 
 - **Crown (Coronal):** Daily Meditation, Dr. Launcher, Guarding the Centre, Kairos, Like Water, Lucid Dream, Satori, Serendipity, Shield, Solve et Coagula, Spiral Growth, Stolen Fire, Tao Te Ching, Tea Ceremony, “Thinking, Waiting, Fasting”.
 - **Third eye (Tercer ojo):** Aha Moment, As a Man Thinketh, Bolt from the Blue, Chunking, Deep Focus, Dowsing, Dual Process, Flow, Instant Camera, Lion's Mane, Prescience, Rule of Three, Second Brain, Triangulation, Visualization.
@@ -33,7 +33,7 @@ Every practice is on exactly one path. 93 practices in all (the files of `src/co
 - **Sacral (Sacro):** Bounce Back, Growth Mindset, Habit Stacking, Kaizen, Self-Efficacy, Self-Reliance, Stoic Resolve.
 - **Root (Raíz):** Box Breathing, Child's Pose, Discharge, Double Jump, Fartlek, Furoshiki, Grounding, Hara Hachi Bu, Herbal Lore, Irimi, Kundalini Serpent, Mindful Eating, Nourishment, Sleep Hygiene, Stretch, Triple Jump, Walk Slowly, Wall Jump.
 
-How they were placed, by the theme of each path: the body itself (rest, food, breath, the body's movement, the jumps and the run) on the Root; discipline, small steps, belief in oneself and resilience on the Sacral; what was left of the old will path (fire, alchemy, the waymark) on the Solar plexus, which has no theme yet; feeling, release, forgiveness, company and intuition on the Heart; words, questions, the voice and the rebound on the Throat; sight, focus, absorption, insight and memory on the Third eye; the impossible, the meditative and the Tao's water on the Crown.
+How they were placed, by the theme of each path: the body itself (rest, food, breath, the body's movement, the jumps and the run) on the Root; discipline, small steps, belief in oneself and resilience on the Sacral; fire, alchemy and what turns one thing into another on the Solar plexus; feeling, release, forgiveness, company and intuition on the Heart; words, questions, the voice and the rebound on the Throat; sight, focus, absorption, insight and memory on the Third eye; the impossible, the meditative and the Tao's water on the Crown.
 
 ## Colours and glyphs
 
@@ -59,7 +59,6 @@ A save from before #362 loads without error. Its five state achievements (`state
 
 ## Open questions
 
-- K1: the Solar plexus's theme. The owner moved the will to the Sacral and has not given the Solar plexus a theme; until then it is named only by its path (Plexo solar).
-- K2: the effects of the Sacral (fire rate and jump, which fit the will only loosely), the Throat (intention speed and size) and the Solar plexus (damage and mining, chosen for the will). All provisional.
-- K3: the Kundalini Serpent: given at the start of every run after the achievement, and on the Root path (both provisional).
-- K4: the balance of the paths. With the moves of #362 the paths hold Root 18, Sacral 7, Solar plexus 7, Heart 18, Throat 13, Third eye 15 and Crown 15; whether this balance is acceptable is the owner's decision.
+- K1: the effects of the Sacral (fire rate and jump, which fit the will only loosely), the Throat (intention speed and size) and the Solar plexus (damage and mining, chosen for the will). All provisional.
+- K2: the Kundalini Serpent: given at the start of every run after the achievement, and on the Root path (both provisional).
+

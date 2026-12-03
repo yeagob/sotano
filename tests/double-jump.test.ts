@@ -72,7 +72,7 @@ describe('the Double Jump item', () => {
     expect(Object.keys(doubleJump.pools)).toEqual(['treasure']);
     expect(isSkyGift(doubleJump)).toBe(false);
     expect(doubleJump.quality).toBe(3);
-    expect(doubleJump.tags).toEqual(['sacral', 'body']);
+    expect(doubleJump.tags).toEqual(['root', 'body']);
   });
 
   it('gives one air jump on the airJumps stat: the Double Jump alone gives 1', () => {

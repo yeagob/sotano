@@ -7,7 +7,7 @@ The Solar plexus chakra is one of the seven paths, and its state of being (#362)
 | | |
 |---|---|
 | Spanish | Plexo solar |
-| What it develops | Not given by the owner: an open question |
+| What it develops | Fire and transformation (fuego y transformación), the owner's |
 | Glyph | ▲ |
 | Colour tokens | `path.will.base`, `path.will.glow`, `path.will.dark` |
 | Opens with | four practices on this path (the `solar` tag) |
@@ -20,7 +20,7 @@ The Solar plexus chakra is one of the seven paths, and its state of being (#362)
 
 Damage x1.15 and mining x1.2.
 
-Was chosen for the will (force, in the strike and in the stone); with the theme open, it waits for the owner (#362).
+Fits the theme: fire that transforms strikes harder and breaks the stone. Provisional (#362).
 
 ## Open questions
 

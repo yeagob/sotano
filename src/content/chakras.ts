@@ -7,20 +7,19 @@ export const CHAKRA_THRESHOLD = 4;
 
 export interface ChakraLook {
   readonly glyph: string;
-  readonly element: 'earth' | 'water' | 'fire' | 'air' | 'ether' | 'light' | 'beyond';
   readonly base: PalToken;
   readonly glow: PalToken;
   readonly dark: PalToken;
 }
 
 export const CHAKRA_LOOK: Readonly<Record<ChakraId, ChakraLook>> = {
-  root: { glyph: '■', element: 'earth', base: 'path.body.base', glow: 'path.body.glow', dark: 'path.body.dark' },
-  sacral: { glyph: '●', element: 'water', base: 'path.emotion.base', glow: 'path.emotion.glow', dark: 'path.emotion.dark' },
-  solar: { glyph: '▲', element: 'fire', base: 'path.will.base', glow: 'path.will.glow', dark: 'path.will.dark' },
-  heart: { glyph: '◆', element: 'air', base: 'path.mind.base', glow: 'path.mind.glow', dark: 'path.mind.dark' },
-  throat: { glyph: '⬡', element: 'ether', base: 'chakra.throat.base', glow: 'chakra.throat.glow', dark: 'chakra.throat.dark' },
-  brow: { glyph: '◉', element: 'light', base: 'chakra.brow.base', glow: 'chakra.brow.glow', dark: 'chakra.brow.dark' },
-  crown: { glyph: '⬟', element: 'beyond', base: 'path.milagros.base', glow: 'path.milagros.glow', dark: 'path.milagros.dark' },
+  root: { glyph: '■', base: 'path.body.base', glow: 'path.body.glow', dark: 'path.body.dark' },
+  sacral: { glyph: '●', base: 'path.emotion.base', glow: 'path.emotion.glow', dark: 'path.emotion.dark' },
+  solar: { glyph: '▲', base: 'path.will.base', glow: 'path.will.glow', dark: 'path.will.dark' },
+  heart: { glyph: '◆', base: 'path.mind.base', glow: 'path.mind.glow', dark: 'path.mind.dark' },
+  throat: { glyph: '⬡', base: 'chakra.throat.base', glow: 'chakra.throat.glow', dark: 'chakra.throat.dark' },
+  brow: { glyph: '◉', base: 'chakra.brow.base', glow: 'chakra.brow.glow', dark: 'chakra.brow.dark' },
+  crown: { glyph: '⬟', base: 'path.milagros.base', glow: 'path.milagros.glow', dark: 'path.milagros.dark' },
 };
 
 export const isChakra = (tag: string): tag is ChakraId => (CHAKRAS as readonly string[]).includes(tag);
