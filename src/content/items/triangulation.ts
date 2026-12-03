@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Each shot fires three intentions in a fan; the two extra ones deal 60% damage and mining.',
   inspiredBy: 'Triangulation: seeing a thing from several places at once (surveying, and reasoning)',
   pools: { treasure: 1, vault: 2 },
-  tags: ['mind', 'intent'],
+  tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),
   quality: 4,
   icon: {

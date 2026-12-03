@@ -11,7 +11,7 @@ export default defineItem({
   effect: 'Each projection you turn to your side heals you a quarter heart, once per room visit.',
   inspiredBy: 'Kinship with all beings (many traditions)',
   pools: { treasure: 1 },
-  tags: ['emotion', 'allies'],
+  tags: ['heart', 'emotion', 'allies'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {

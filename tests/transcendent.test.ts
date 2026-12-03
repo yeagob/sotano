@@ -1,5 +1,3 @@
-// The Transcendent state (docs/design/built/practices/states-of-being/TRANSCENDENT.md): a positive intention carries an
-// aura of three times its size. It takes the blocks it touches, adds their armor to its damage, and warms a projection.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Intents, intentFromStats, type IntentHooks } from '../src/combat/intents';
@@ -56,9 +54,14 @@ describe('the Transcendent aura', () => {
     expect(seen.hit.length).toBeLessThanOrEqual(2);
   });
 
-  it('the state is the synergy that needs three Miracles practices and sets the aura on positive fire only', () => {
-    const s = SYNERGIES.find(x => x.id === 'transcendent');
+  it('the aura is the Crown chakra: four Crown practices, and it sets the aura on positive fire only', () => {
+    const s = SYNERGIES.find(x => x.id === 'chakra_crown');
     expect(s).toBeDefined();
-    expect(s!.requires).toEqual([{ tag: 'milagros', count: 3 }]);
+    expect(s!.requires).toEqual([{ tag: 'crown', count: 4 }]);
+    const fire = s!.hooks!.find(h => h.event === 'fire')!;
+    const pos = { intent: { polarity: 'positive', absorb: 0 } }, neg = { intent: { polarity: 'negative', absorb: 0 } };
+    fire.fn(pos as never, {} as never);
+    fire.fn(neg as never, {} as never);
+    expect([pos.intent.absorb, neg.intent.absorb]).toEqual([3, 0]);
   });
 });

@@ -4,7 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also Will |
+| Old path tags | Mind; also Will |
+| Path (chakra) | [Crown](../chakras/CROWN.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Siddhartha (Hermann Hesse): "I can think, I can wait, I can fast" |
@@ -24,10 +25,9 @@ Range x1.25. +0.6 s of invulnerability after being hit. Luck +1.
 - invulnerability after a hit: +0.6 s
 - luck: +1
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
+- [Crown path](../chakras/CROWN.md) (counts the crown tag; four practices open the path)
 
 ## Open questions
 

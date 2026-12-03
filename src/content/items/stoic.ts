@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Damage +2. Intentions are 40% bigger and drop twice as fast.',
   inspiredBy: 'Marcus Aurelius, Meditations; Epictetus, Enchiridion',
   pools: { treasure: 1, boss: 1 },
-  tags: ['will', 'intent'],
+  tags: ['sacral', 'will', 'intent'],
   color: pal('path.will.glow'),
   quality: 2,
   icon: {

@@ -4,7 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also none |
+| Old path tags | Will; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 4 of 4 |
 | Found in | only the dimension: completing its post-it of marks gives it on the way back, once per run ([DIMENSION](../../levels/DIMENSION.md)); no pool draws it (`pools: { secret: 1 }`) |
 | Inspired by | Santiago (Game Glover), the owner's words on conscious breathing (as the code and SOURCES credit it) |
@@ -23,10 +24,10 @@ Replaces your intentions with a charged beam: hold to charge (2.7 divided by fir
 - a weapon: the beam (it replaces the intention)
 - when the beam strikes: its damage and mining can be changed by a synergy
 
-## Synergies and states of being
+## Synergies and chakra
 
 - [One Clear Cut](../synergies/ONE-CLEAR-CUT.md)
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 
 ## Open questions
 

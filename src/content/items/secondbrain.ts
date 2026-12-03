@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Carry 1 more block. Reach +1 block.',
   inspiredBy: 'Building a Second Brain (Tiago Forte); external memory',
   pools: { treasure: 1 },
-  tags: ['mind', 'blocks'],
+  tags: ['brow', 'mind', 'blocks'],
   color: pal('path.mind.glow'),
   quality: 3,
   icon: {

@@ -94,6 +94,7 @@ import bilateral from './bilateral';
 import ruleofthree from './ruleofthree';
 import spiralgrowth from './spiralgrowth';
 import walkslow from './walkslow';
+import kundalini from './kundalini';
 import prescience from './prescience';
 import instantcamera from './instantcamera';
 
@@ -120,6 +121,7 @@ export const ITEMS: readonly ItemDef[] = [
   bilateral, ruleofthree, spiralgrowth,
   walkslow,
   prescience,
+  kundalini,
   instantcamera,
 ];
 

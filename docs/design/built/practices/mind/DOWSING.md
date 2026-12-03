@@ -4,7 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also Blocks and Aim (mechanic tags) |
+| Old path tags | Mind; also Blocks and Aim (mechanic tags) |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Dowsing, the folk practice of finding water and ore with a rod |
@@ -31,9 +32,9 @@ It only adds steering. Damage, mining and the shot's size stay as they are, and 
 
 Dowsing and [Eye Contact](../will/EYE-CONTACT.md) cannot both guide. The one gained last writes the target of the shot; the rule and its tests are in [AIM-PRACTICES](../AIM-PRACTICES.md).
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions
 

@@ -9,7 +9,7 @@ export default defineItem({
   inspiredBy: 'Santiago (Game Glover), on conscious breathing',
   // never drawn: the dimension gives it, by id, when its post-it of marks is complete (owner, 2026-11-28; game.ts leaveDimension)
   pools: { secret: 1 },
-  tags: ['will', 'weapon'],
+  tags: ['throat', 'will', 'weapon'],
   color: pal('path.will.glow'),
   quality: 4,
   icon: {

@@ -75,6 +75,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   illumination: () => ({ friends: 5 }),
   wormDismount: () => ({ warmth: 12 }),
   wormKilled: () => ({ blasts: 3 }),
+  chakrasAll: () => ({ chakras: 7 }),
   photoPanelFull: () => ({ photos: 24 }),
   bestiaryComplete: () => ({ projections: 40 }),
   heartLost: () => ({ heart: 'blue' }) as const,

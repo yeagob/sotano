@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'Intentions curve toward the nearest projection within 8 blocks. If you also carry Dowsing, the one you got last is the one that guides.',
   inspiredBy: 'Eye contact in exposure and assertiveness training',
   pools: { treasure: 1 },
-  tags: ['will', 'aim'],
+  tags: ['throat', 'will', 'aim'],
   color: pal('path.will.glow'),
   quality: 3,
   icon: {

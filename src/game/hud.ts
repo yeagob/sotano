@@ -12,7 +12,7 @@ import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, fmtStat, statLabel, type StatName } from '../core/stats';
 import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
-import { effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
+import { chakraName, effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
 import { type ItemDef, type Req, type SynergyDef } from '../items/types';
 import { isPromised } from '../items/pool';
@@ -20,6 +20,7 @@ import type { Polarity } from '../combat/polarity';
 import type { Tier } from '../enemies/tiers';
 import { HUD_ICONS, intentGlyph } from '../content/hud-icons';
 import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/palette';
+import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, chakraSynergyId, isChakra } from '../content/chakras';
 import { materialTexture } from '../render/atlas';
 import { applyPaletteCss, hudIconUrl, iconDataUrl } from '../render/icons';
 import { createSpiritRing, paintSpiritRing } from '../render/spirit-ring';
@@ -69,6 +70,8 @@ export type CardLine = MessageKey | (() => string);
 interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void }
 /** A heart's name in the toll window, with its quarters when it is not whole (the window's tiles show them). */
 const tollHeartLabel = (name: string, quarters: number) => (quarters >= 4 ? name : t('toll.heartPart', { name, q: quarters }));
+
+const CHAKRA_SYNERGIES: ReadonlySet<string> = new Set(CHAKRAS.map(chakraSynergyId));
 
 const STAT_ORDER: StatName[] = [
   'damage', 'fireRate', 'shotSpeed', 'range', 'gravity', 'size', 'mining',
@@ -1652,7 +1655,8 @@ export class Hud {
       : `<p class="none">${th('inv.empty')}</p>`;
 
     const active = new Set(g.inventory.synergiesActive.map(x => x.id));
-    const synRows = SYNERGIES.map(sy => {
+    const tree = this.chakraTree(g, active);
+    const synRows = SYNERGIES.filter(sy => !CHAKRA_SYNERGIES.has(sy.id)).map(sy => {
       const met = sy.requires.filter(r => g.inventory.meets(r)).length;
       if (!active.has(sy.id) && met === 0) return '';
       const reqs = sy.requires.map(r => this.reqLabel(r, g)).join(' + ');
@@ -1676,7 +1680,7 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}</section>` +
-      `<section class="right"><h3>${th('inv.state')}</h3><table>${stats}</table></section></div></div>`;
+      `<section class="right">${tree}<h3>${th('inv.state')}</h3><table>${stats}</table></section></div></div>`;
 
     // the carried items are the HUD's own hand slots, chosen by a click or a tap
     this.invEl.querySelector('.hand-row')?.replaceChildren(...hand.map((c, i) => {
@@ -1713,9 +1717,21 @@ export class Hud {
     return practiceDetailHtml(d, itemText(d), practiceTeaching(d), copies);
   }
 
+  private chakraTree(g: Game, active: ReadonlySet<string>) {
+    const rows = [...CHAKRAS].reverse().map(c => {
+      const look = CHAKRA_LOOK[c], open = active.has(chakraSynergyId(c));
+      const have = Math.min(g.inventory.countTag(c), CHAKRA_THRESHOLD);
+      const sy = SYNERGIES.find(x => x.id === chakraSynergyId(c));
+      return `<li class="${open ? 'on' : 'off'}"><b><em class="path" style="--p:${palCss(look.base)}">${look.glyph} ${esc(chakraName(c))}</em></b>` +
+        `${open && sy ? `<span>${esc(synergyText(sy).description)}</span>` : ''}<small>${open ? th('inv.chakraOpen') : th('inv.chakraCount', { n: have, need: CHAKRA_THRESHOLD })}</small></li>`;
+    }).join('');
+    return `<h3>${th('inv.chakras')}</h3><ul class="syns chakras">${rows}</ul>`;
+  }
+
   private reqLabel(r: Req, g: Game) {
     if (typeof r !== 'string') {
       const have = g.inventory.countTag(r.tag), need = r.count ?? 1;
+      if (isChakra(r.tag)) return `<em class="path" style="--p:${palCss(CHAKRA_LOOK[r.tag].base)}">${CHAKRA_LOOK[r.tag].glyph} ${esc(chakraName(r.tag))} ${Math.min(have, need)}/${need}</em>`;
       const label = isPath(r.tag) ? `${PATH_GLYPH[r.tag as PathName]} ${pathName(r.tag)}` : r.tag;
       return `<em class="path" style="--p:${isPath(r.tag) ? pathColor(r.tag) : palCss('bone.dim')}">${esc(label)} ${Math.min(have, need)}/${need}</em>`;
     }

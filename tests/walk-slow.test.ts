@@ -235,7 +235,7 @@ describe('the practice Walk Slowly', () => {
     expect(def).toBeDefined();
     expect(validateItem(def)).toEqual([]);
     expect(def.quality).toBe(4);
-    expect(def.tags).toEqual(['body', 'movement']);
+    expect(def.tags).toEqual(['root', 'body', 'movement']);
     const s = computeStats(def.stats!.map(m => ({ ...m, source: def.id })));
     expect(s.walkSlow).toBe(1);
     expect(s.crouch).toBe(1);
@@ -247,7 +247,7 @@ describe('the practice Walk Slowly', () => {
     expect(Object.keys(def.pools)).toEqual(['unlock']);
     expect(isUnlockGift(def)).toBe(true);
     expect(isHandedOut(def)).toBe(true);
-    expect(ITEMS.filter(isUnlockGift).map(i => i.id)).toEqual(['walk-slow']);
+    expect(ITEMS.filter(isUnlockGift).map(i => i.id)).toEqual(['walk-slow', 'kundalini']);
     const pools = new ItemPools(ITEMS);
     const rng = new RunRandom(1).fork('probe');
     for (let i = 0; i < 200; i++) for (const p of ['treasure', 'boss', 'vault', 'unlock'] as const) expect(pools.drawRuntime(p, rng)).not.toBe('walk-slow');

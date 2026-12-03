@@ -4,7 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [Bounce family]
 
 | | |
 |---|---|
-| Path | Mind; also none |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | The dialectical method (Hegel; Socratic dialogue) |
@@ -27,9 +28,9 @@ Intentions bounce once more. Each time one rebounds off a block, it splits into 
 - Lineage: the first split marks both halves `dialectic-1`; a split of a marked intention marks its halves `dialectic-2` and they never split again. At most two splits per lineage, so one shot makes at most four intentions.
 - Degenerate case: when the reflected heading is within 10° of the normal, the turn is around world up instead, or around world X when the face is a ceiling or floor.
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 - Compatibility with Bounce Back and Reframing: see [the Bounce family](../BOUNCE.md#compatibility).
 
 ## Open questions

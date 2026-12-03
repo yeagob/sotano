@@ -1,6 +1,6 @@
 # Achievements
 
-Up: [progression](README.md) · Status: built (issue #147, owner's decisions 8 and 10). The 78 entries are in `src/content/achievements.ts` (the 46 of #147 and #179, the hour of meditation, §1, the 7 of the blocks, the projections and the states of being, §1, the 16 of the owner's approved list, §1, the nine presences of the game (the three presences removed on 2026-12-02 have none), the six branches of the tree, §1, issue #329, the ending of illumination of #351, §1, the Shadow at the maximum difficulty of #353, §1, the bestiary complete of #360, §1, the deep desert's worm of #354, ridden and slain, §1, and the full photo wall of #355, §1). The final one of #180, "Made Omh", is a constant of the same file, which the completion percentage unlocks. The names are the shipped proposal, awaiting the owner's word ([pending](../../not-built/levels/roots/PENDING.md#names-awaiting-the-owner)).
+Up: [progression](README.md) · Status: built (issue #147, owner's decisions 8 and 10). The 81 entries are in `src/content/achievements.ts` (the 46 of #147 and #179, the hour of meditation, §1, the 3 of the blocks and the projections, §1, the 8 of the seven chakras and all seven of #362, §1, the 15 of the owner's approved list, §1, the nine presences of the game (the three presences removed on 2026-12-02 have none), the six branches of the tree, §1, issue #329, the ending of illumination of #351, §1, the Shadow at the maximum difficulty of #353, §1, the bestiary complete of #360, §1, the deep desert's worm of #354, ridden and slain, §1, and the full photo wall of #355, §1). The final one of #180, "Made Omh", is a constant of the same file, which the completion percentage unlocks. With the 22 still pending in #179 the total would be 103, above the cap of 100; the owner accepts that for now and keeps every proposed achievement (the question is open in #179). The names are the shipped proposal, awaiting the owner's word ([pending](../../not-built/levels/roots/PENDING.md#names-awaiting-the-owner)).
 
 An achievement is a moment the game recognises once and keeps for ever: the first time a boss is destroyed or turned to your side, a meditation sat three times, a first potion, a first meal, a page of the hidden book reached. Each one raises the Roots' [mastery level](MASTERY.md) by one and tells the player what the Roots gained.
 
@@ -63,7 +63,7 @@ Why these names: each answers the boss's pattern (`pattern` in its definition), 
 
 #### The Shadow at the maximum difficulty (1, issue #353)
 
-The owner's direction: with the maximum global difficulty, defeat the Shadow (El Espejo, #339). The maximum difficulty (2) is reached at mastery level 100, which this achievement would itself be needed for; the owner's answer to that loop (2026-11-26): **from mastery level 99 on, the maximum counts**. So it unlocks when the Shadow is overcome in any way (destroyed, turned to your side, or the stillness ending) in a run carved at mastery level 99 or more ([DIFFICULTY](DIFFICULTY.md)). The level is the one the run started with, read once at run start; a level earned during the run counts from the next. A run started on the debug level (`S.mastery`) counts as level 0. It unlocks beside the Shadow's own destroyed or converted achievement, both on the same event. It cannot be earned yet: level 99 needs 99 other achievements, and 76 others exist (73 reachable with a book of 9 pages, [MASTERY](MASTERY.md)); it opens as the pending ones of #179 enter.
+The owner's direction: with the maximum global difficulty, defeat the Shadow (El Espejo, #339). The maximum difficulty (2) is reached at mastery level 100, which this achievement would itself be needed for; the owner's answer to that loop (2026-11-26): **from mastery level 99 on, the maximum counts**. So it unlocks when the Shadow is overcome in any way (destroyed, turned to your side, or the stillness ending) in a run carved at mastery level 99 or more ([DIFFICULTY](DIFFICULTY.md)). The level is the one the run started with, read once at run start; a level earned during the run counts from the next. A run started on the debug level (`S.mastery`) counts as level 0. It unlocks beside the Shadow's own destroyed or converted achievement, both on the same event. It cannot be earned yet: level 99 needs 99 other achievements, and 80 others exist (77 reachable with a book of 9 pages, [MASTERY](MASTERY.md)); it opens as the pending ones of #179 enter.
 
 | Id | Boss | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
@@ -128,7 +128,7 @@ The names for 54 and 69 are the owner's; "Nice" stays as it is in both languages
 
 The names are proposals, for the owner to change, as the others are. `mind.crafter` counts only after the **first pact with the Listener**, which is accepting its heart offer (`resolvePresenceOffer`); the pact is saved in the record as `pact` (SAVE.md), so the count holds in later runs. A reset of the Roots forgets it, like the other unlocks.
 
-### Blocks, projections and states of being (7, the owner's request of 2026-11-22)
+### Blocks, projections and the seven chakras (10; the four states of the owner's request of 2026-11-22 became the seven chakras in #362)
 
 Names are proposals, pending the owner's word. Each one is a first time or a count kept across runs, saved at once like the others.
 
@@ -137,26 +137,28 @@ Names are proposals, pending the owner's word. Each one is a first time or a cou
 | `blocks.placed` | `blockPlaced`, **1000 times across runs**, whatever the pact. Beside `mind.crafter`, which counts the same placements only after the pact; both exist | Brick by Brick | Ladrillo a ladrillo | Place 1000 blocks, across all your runs. | Coloca 1000 bloques, sumando todas tus partidas. |
 | `projections.converted` | `projectionConverted` with `boss` false, **100 times across runs**: a projection turned to your side | Many Come Home | Muchos vuelven a casa | Turn 100 projections to your side, across all your runs. | Pon de tu lado a 100 proyecciones, sumando todas tus partidas. |
 | `projections.destroyed` | `projectionDestroyed` with `boss` false, **100 times across runs**: a hostile projection whose health reached zero by harm | Clearing the Way | Despejar el camino | Destroy 100 projections, across all your runs. | Destruye 100 proyecciones, sumando todas tus partidas. |
-| `state.embodied` | `synergyOn` with `synergy` `embodied`: the first time the state turns on | Back in the Body | De vuelta en el cuerpo | Reach the state of being Embodied: hold three body practices. | Alcanza el estado de ser Encarnado: lleva a la vez tres prácticas del cuerpo. |
-| `state.lucid` | `synergyOn` with `synergy` `lucid` | A Clear Mind | Mente clara | Reach the state of being Lucid: hold three mind practices. | Alcanza el estado de ser Lúcido: lleva a la vez tres prácticas de la mente. |
-| `state.open-hearted` | `synergyOn` with `synergy` `open_hearted` | An Open Heart | Abrir el corazón | Reach the state of being Open-hearted: hold three emotion practices. | Alcanza el estado de ser Corazón abierto: lleva a la vez tres prácticas de la emoción. |
-| `state.resolute` | `synergyOn` with `synergy` `resolute` | Steady Will | Voluntad firme | Reach the state of being Resolute: hold three will practices. | Alcanza el estado de ser Resuelto: lleva a la vez tres prácticas de la voluntad. |
+| `chakra.root` | `synergyOn` with `synergy` `chakra_root`: the first time the chakra opens | Feet on the Ground | Los pies en la tierra | Open the Root chakra: hold four Root practices at once. | Abre el chakra Raíz: lleva a la vez cuatro prácticas de la Raíz. |
+| `chakra.sacral` | `synergyOn` with `synergy` `chakra_sacral`: the first time the chakra opens | The River Within | El río de dentro | Open the Sacral chakra: hold four Sacral practices at once. | Abre el chakra Sacro: lleva a la vez cuatro prácticas del Sacro. |
+| `chakra.solar` | `synergyOn` with `synergy` `chakra_solar`: the first time the chakra opens | A Steady Flame | Una llama firme | Open the Solar plexus chakra: hold four Solar plexus practices at once. | Abre el chakra del Plexo solar: lleva a la vez cuatro prácticas del Plexo solar. |
+| `chakra.heart` | `synergyOn` with `synergy` `chakra_heart`: the first time the chakra opens | An Open Heart | Un corazón abierto | Open the Heart chakra: hold four Heart practices at once. | Abre el chakra del Corazón: lleva a la vez cuatro prácticas del Corazón. |
+| `chakra.throat` | `synergyOn` with `synergy` `chakra_throat`: the first time the chakra opens | Finding Your Voice | Encontrar la voz | Open the Throat chakra: hold four Throat practices at once. | Abre el chakra de la Garganta: lleva a la vez cuatro prácticas de la Garganta. |
+| `chakra.brow` | `synergyOn` with `synergy` `chakra_brow`: the first time the chakra opens | Seeing Clearly | Ver con claridad | Open the Third eye chakra: hold four Third eye practices at once. | Abre el chakra del Tercer ojo: lleva a la vez cuatro prácticas del Tercer ojo. |
+| `chakra.crown` | `synergyOn` with `synergy` `chakra_crown`: the first time the chakra opens | Beyond the Self | Más allá de uno mismo | Open the Crown chakra: hold four Crown practices at once. | Abre el chakra Coronal: lleva a la vez cuatro prácticas Coronales. |
 
 The choices made for this set, for the owner to confirm (also in *Not decided*):
 
 - **Bosses do not count** toward the 100 conversions or the 100 destructions. A boss already has its two achievements.
 - **Destroyed** is a hostile projection whose health is at zero after a harm (`onEnemyDeath` in `game.ts`, with `e.hp <= 0` and the faction still hostile). A good intention never takes the last point (`src/combat/polarity.ts`). A projection that ends on its own (an alarm's blast, a fall out of the world) keeps its health above zero and does not count. An ally killed by harm does not count: it is no longer a projection.
 - **Converted** counts each turn to your side. A projection that relapses and is converted again counts again.
-- **The states** are the first time each one's synergy turns on in the save. Reaching a state and unlocking it are the same moment, so there is one achievement per state. The event `synergyOn` is emitted by `Game.give` for each synergy a practice gained turns on (`Inventory.gain` lists them as `newSynergies`).
+- **The paths** are the seven chakras: one achievement for each, the first time its synergy turns on in the save (#362). They replace the five `state.*` achievements of the old paths. A save from before loads without error; its `state.*` ids stay in the record and no longer count, so their mastery is lost (accepted by the owner for the alpha). Each path achievement also reveals its path on the map of the Roots' back wall. Opening a chakra and unlocking it are the same moment, so there is one achievement per chakra ([chakras](../practices/chakras/README.md)). The event `synergyOn` is emitted by `Game.give` for each synergy a practice gained turns on (`Inventory.gain` lists them as `newSynergies`).
 - **Completion.** The completion percentage counts every catalogue entry in its achievements part except "Made Omh" (`src/game/completion.ts`), so these seven, and the sixteen below, raise that count's total.
 
-### Transcendence, six synergies and nine presences (16, the owner's approved list of issue #179)
+### Six synergies and nine presences (15, the owner's approved list of issue #179; its Transcendence entry is now the Crown chakra above)
 
 The owner approved these ids, names and events as a list. The names are the owner's; the descriptions are written in the style of the rest. Each synergy is its first time on (`synergyOn`, the synergy's id); each presence is its first exchange (`presenceMet`, once per presence and encounter, counted once in the save).
 
 | Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
-| `state.transcendent` | `synergyOn` with `synergy` `transcendent`: the fifth state of being | Beyond the Self | Más allá de uno mismo | Reach the state of being Transcendent: hold three milagros practices. | Alcanza el estado de ser Trascendente: lleva a la vez tres prácticas de milagros. |
 | `synergy.one-clear-cut` | `synergyOn` with `synergy` `one_clear_cut` | One Clean Cut | Un corte limpio | Hold Cut Ties with Toxic Relationships and Remember Breathing together: the synergy One Clear Cut turns on. | Lleva a la vez Corta con las relaciones tóxicas y Recuerda respirar: se activa la sinergia Un corte claro. |
 | `synergy.somatic-release` | `synergyOn` with `synergy` `somatic_release` | The Body Lets Go | El cuerpo suelta | Hold Symbolic Act and Grounding together: the synergy Somatic Release turns on. | Lleva a la vez Acto simbólico y Enraizamiento: se activa la sinergia Liberación somática. |
 | `synergy.compound-effect` | `synergyOn` with `synergy` `compound_effect` | Small Gains Add Up | Lo pequeño suma | Hold Kaizen and Deep Focus together: the synergy Compound Effect turns on. | Lleva a la vez Kaizen y Concentración profunda: se activa la sinergia Efecto compuesto. |
@@ -182,6 +184,14 @@ The owner approved these ids, names and events as a list. The names are the owne
 | `tree.branches.all` | `branchPracticesAll` | Every Way Out | Todos los caminos | Hold the six practices of the branches of the giant tree in the same run. | Ten a la vez las seis prácticas de las ramas del gran árbol en la misma partida. |
 
 The owner says it "enables" Camina Despacio (#340, item id `walk-slow`). That practice is not built here. The hook is built: at the moment the achievement fires, the game puts `walk-slow` on a pedestal at the centre of the branch story's hall, if the build has the item (`src/game/branch-gifts.ts`, BRANCHES.md). Two of the six practices, the double jump (#293) and the wall jump (#294), are built too (both merged in iteration 0.2.10), so the six can be held together.
+
+### All seven chakras (1, issue #362)
+
+| Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
+|---|---|---|---|---|---|
+| `chakra.all` | `chakrasAll`, emitted on the completion screen of a live run when the seven `chakra.*` achievements are unlocked (in any runs) and `chakra.all` is not | The Serpent Wakes | Despierta la serpiente | Open all seven chakras, each one at least once, in any runs. | Abre los siete chakras, cada uno al menos una vez, en las partidas que sea. |
+
+Unlocking it gives the [Kundalini Serpent](../../not-built/practices/KUNDALINI-SERPENT.md) at once (once no banner is open) and at the start of every later run, and completes the map of the seven paths on the back (north) wall of the Roots' start room, which each path achievement fills in one path at a time. The sandbox never emits `chakrasAll`.
 
 ### The ending of illumination (1, issue #351)
 
@@ -212,11 +222,11 @@ The owner's direction (#360): completing the bestiary is an achievement. The bes
 
 ### The full photo wall (1, issue #355)
 
-The owner's criterion: filling the photo wall of the Roots (24 photos, the most it holds) unlocks one achievement ([PHOTOS](../levels/roots/PHOTOS.md)). It fires each time a photo fills the wall; the tracker unlocks it once. Photos taken in the sandbox never reach the wall. The name is provisional.
+The owner's criterion: filling the photo wall of the Roots (24 photos, the most it holds) unlocks one achievement ([PHOTOS](../levels/roots/PHOTOS.md)). It fires each time a photo fills the wall; the tracker unlocks it once. Photos taken in the sandbox never reach the wall. The name is confirmed by the owner.
 
 | Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
-| `photos.panel.full` | `photoPanelFull`: a photo was hung and the wall holds 24 | Moments Kept | Instantes guardados | Fill the photo wall in the Roots: hang 24 photos. | Llena el muro de fotos de las raíces: cuelga 24 fotos. |
+| `photos.panel.full` | `photoPanelFull`: a photo was hung and the wall holds 24 | Good memories | Buenos recuerdos | Fill the photo wall in the Roots: hang 24 photos. | Llena el muro de fotos de las raíces: cuelga 24 fotos. |
 
 ## 2. The data model (takes the rest without code changes)
 
@@ -231,7 +241,7 @@ interface AchievementDef {
 }
 ```
 
-The 77 entries are written as data: `{ id: 'boss.resistance.destroyed', on: 'bossOvercome', where: { boss: 'resistance', how: 'destroyed' } }`, `{ id: 'boss.shadow.converted', on: 'bossOvercome', where: { boss: 'shadow', how: ['converted', 'stillness'] } }`, `{ id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 }`, `{ id: 'brew.first', on: 'brew' }`, `{ id: 'cook.first', on: 'cook' }`, `{ id: 'book.page.7', on: 'pageReached', where: { page: 7 } }`. The tracker (`src/game/achievements.ts`) matches `where` against the payload, counts matches per id in the save when `times` > 1, and unlocks the id when the count is reached. The game feeds it through `listenAchievements` (`game.ts`), which has one listener per name in `ACHIEVEMENT_EVENTS`; an event the tracker is not listening to never unlocks anything. A new achievement for #179 is a new entry and two message keys (`achievement.<id>.name`, `achievement.<id>.desc`); it needs new code only if no existing event says what it waits for. Then the event is added: its payload in `GameEvents` (`src/game/events.ts`), its name in `ACHIEVEMENT_EVENTS`, its emit site, a sample in the synergy matrix (`tests/synergy-matrix.test.ts`, which checks each `where` field against it), and a listener in `listenAchievements`.
+The 81 entries are written as data: `{ id: 'boss.resistance.destroyed', on: 'bossOvercome', where: { boss: 'resistance', how: 'destroyed' } }`, `{ id: 'boss.shadow.converted', on: 'bossOvercome', where: { boss: 'shadow', how: ['converted', 'stillness'] } }`, `{ id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 }`, `{ id: 'brew.first', on: 'brew' }`, `{ id: 'cook.first', on: 'cook' }`, `{ id: 'book.page.7', on: 'pageReached', where: { page: 7 } }`. The tracker (`src/game/achievements.ts`) matches `where` against the payload, counts matches per id in the save when `times` > 1, and unlocks the id when the count is reached. The game feeds it through `listenAchievements` (`game.ts`), which has one listener per name in `ACHIEVEMENT_EVENTS`; an event the tracker is not listening to never unlocks anything. A new achievement for #179 is a new entry and two message keys (`achievement.<id>.name`, `achievement.<id>.desc`); it needs new code only if no existing event says what it waits for. Then the event is added: its payload in `GameEvents` (`src/game/events.ts`), its name in `ACHIEVEMENT_EVENTS`, its emit site, a sample in the synergy matrix (`tests/synergy-matrix.test.ts`, which checks each `where` field against it), and a listener in `listenAchievements`.
 
 New events the 46 need (`src/game/events.ts`):
 
@@ -249,6 +259,7 @@ New events the 46 need (`src/game/events.ts`):
 | `cook` | `{ meal: 'meal-small' \| 'meal-hearty'; part: string }` | When a kitchen turns a part into a meal (`src/game/kitchen.ts`) |
 | `projectionConverted` | `{ def: string; boss: boolean }` | In `convert`, once per conversion (`boss` true for a boss) |
 | `projectionDestroyed` | `{ def: string; boss: boolean }` | In `onEnemyDeath`, when a hostile projection dies with its health at zero (not a self-ending) |
+| `chakrasAll` | `{ chakras: number }` | In `Game.showCompletion`, on a live run, when the seven chakra achievements are unlocked and `chakra.all` is not |
 | `synergyOn` | `{ synergy: string }` | In `Game.give`, for each synergy a practice gained turns on (its id, as in `src/content/synergies.ts`) |
 | `illumination` | `{ friends: number }` | Once per run, in `Game.illuminate`, when the ending's light is full and its card shows (ILLUMINATION §2); `friends` is the run's friend count (`AllyTally`). React only |
 | `presenceMet` | `{ presence: string }` | In `Game.meet`, the first time a presence's enemy is met: its first exchange is done (its id, as in `src/content/presences`). Once per presence and encounter |
@@ -286,7 +297,7 @@ When an achievement is earned the player sees, in one corner notice: its name, i
 
 - "The first ten improvements are earned sequentially, at most one boss step per run": replaced by decision 8 and its correction (two achievements per boss, destroyed and converted; every first time counts, several per run, any order).
 - "A first clear of each sky plant grants its improvement": out of scope (decision 11).
-- "Keep later objectives as explicitly pending entries": the catalogue holds only the 77 defined ones (the 46, the hour of meditation, the seven of the blocks, the projections and the states of being, the sixteen of the owner's list, the six branches of the tree, the ending of illumination, the Shadow at the maximum difficulty, the bestiary complete, the deep desert's worm ridden and slain, and "Made Omh", the final one that the completion percentage unlocks at 100%); the others are pending in #179 and enter as data when the owner defines them ([pending](../../not-built/levels/roots/PENDING.md#achievements-still-to-define)).
+- "Keep later objectives as explicitly pending entries": the catalogue holds only the 81 defined ones (the 46, the hour of meditation, the three of the blocks and the projections, the seven chakras and all seven of #362, the fifteen of the owner's list, the six branches of the tree, the ending of illumination, the Shadow at the maximum difficulty, the bestiary complete, the deep desert's worm ridden and slain, the full photo wall of #355, and "Made Omh", the final one that the completion percentage unlocks at 100%); the others are pending in #179 and enter as data when the owner defines them ([pending](../../not-built/levels/roots/PENDING.md#achievements-still-to-define)).
 
 ## Not decided
 

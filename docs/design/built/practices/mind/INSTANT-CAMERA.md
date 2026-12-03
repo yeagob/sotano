@@ -4,7 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 1 of 4 |
 | Found in | no pool: the Roots lay it from mastery level 7 |
 | Inspired by | Instant photography (Edwin Land's one-step film, 1947) and photography as a practice of attention |
@@ -21,12 +22,16 @@ Each time a toll is paid below the Roots, the view turns into a square camera: o
 ## Stats and events
 
 - no stats
-- emits `photoPanelFull` when the 24th photo is hung (the achievement "Moments Kept")
+- emits `photoPanelFull` when the 24th photo is hung (the achievement "Good memories")
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
-## Open questions
+## Decided by the owner
 
-- The name: the issue calls it a Polaroid, a trademark; the game names it Instant Camera. The owner confirms the name.
+- The name: Instant Camera (Cámara instantánea). The issue called it a Polaroid, a trademark.
+- The photo key is RB on the pause card.
+- A bad intention deletes a photo with no confirmation.
+- A photo counts for the old Lucid state, which is now the Third eye path: the camera is on that path.
+- The wall's achievement is "Good memories" ("Buenos recuerdos").

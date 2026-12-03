@@ -21,7 +21,7 @@ import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../con
 import { LAVA_FLOOR, LAVA_TOP } from '../world/void';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
-import { enemyText, materialName, partText } from '../i18n/content';
+import { chakraNames, enemyText, materialName, partText } from '../i18n/content';
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
@@ -103,6 +103,7 @@ import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
+import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
 import { PhotoBoard } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
 import { keyRefusal, keyOpensPhoto, photoBoardBlocks, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, type PhotoReason } from './polaroid';
@@ -151,6 +152,7 @@ import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMen
 import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
+import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed } from '../content/chakras';
 import { seenId } from './completion';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
@@ -640,6 +642,7 @@ export class Game {
   readonly sandFall = new SandFall();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
   private branchesAll = false;
+  private kundaliniDue = false;
   /** How many of the tree's water boxes were woken (the galleries' waterfall flows once its story grows). */
   private watersWoken = 0;
   /** What the HUD says about where you are (a floor, or a level of the tree). */
@@ -696,6 +699,8 @@ export class Game {
   private stoneGone = false;
   private masteryStone!: MasteryStone;
   private masteryBlocks: [number, number, number][] = [];
+  private chakraWall!: ChakraWall;
+  private chakraBlocks: [number, number, number][] = [];
   readonly album: PhotoAlbum;
   private photoBoard!: PhotoBoard;
   private photoBlocks: [number, number, number][] = [];
@@ -796,6 +801,7 @@ export class Game {
     addEventListener('keydown', unlockAudio);
     addEventListener('resize', () => this.resize());
     onLocaleChange(() => this.tablets?.redraw());
+    onLocaleChange(() => this.showChakraWall());
     onLocaleChange(() => sfxUi.play('toggle'));
     onDeviceChange(() => this.tablets?.redraw());
     this.input.onPadChange = on => this.hud.toast(on ? 'toast.padConnected' : 'toast.padDisconnected');
@@ -886,6 +892,9 @@ export class Game {
     this.masteryStone?.dispose();
     this.masteryStone = new MasteryStone(this.dungeonRoot);
     this.masteryBlocks = [];
+    this.chakraWall?.dispose();
+    this.chakraWall = new ChakraWall(this.dungeonRoot);
+    this.chakraBlocks = [];
     this.photoBoard?.dispose();
     this.photoBoard = new PhotoBoard(this.dungeonRoot);
     this.photoBlocks = [];
@@ -915,7 +924,7 @@ export class Game {
     this.habitatTerrain = null;
     this.skyAir = null; this.skyWind = null; this.skyWindView?.clear();
     this.story = NaN; this.silenceSeen = false; this.leavesSeen = false; this.stillT = 0;
-    this.courses = []; this.branchesAll = false; this.watersWoken = 0;
+    this.courses = []; this.branchesAll = false; this.kundaliniDue = false; this.watersWoken = 0;
     this.sandFall.clear();
     this.worm = this.newWorm(sandbox !== null);
     this.wormKnifeLaid = false;
@@ -970,6 +979,7 @@ export class Game {
     this.listenAchievements();
     this.showCompletion();
     this.inventory.restore([]);
+    if (!sandbox && this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT)) this.inventory.gain(KUNDALINI_ITEM);
     this.stats.removeSource('toll');
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
@@ -1169,6 +1179,11 @@ export class Game {
         new THREE.Vector3(r.x0 + r.w + 1, r.y0 + r.height + 1, r.z0 + r.d + 1),
       ));
       if (key === keeper.start) {
+        this.chakraWall.place(r.hx, r.y0, r.hz);
+        this.chakraBlocks = chakraWallBlocks(r.hx, r.y0, r.hz);
+        this.showChakraWall();
+      }
+      if (key === keeper.start) {
         this.photoBoard.mount(r.hx, r.y0, r.hz);
         this.photoBoard.show(this.album.cache);
         this.photoBlocks = photoBoardBlocks(r.hx, r.y0, r.hz);
@@ -1199,6 +1214,10 @@ export class Game {
     if (b && !this.stoneGone && !this.solid(b[0], b[1], b[2])) {
       this.stoneGone = true;
       this.pageStone.hide();
+    }
+    if (this.chakraBlocks.some(([x, y, z]) => !this.solid(x, y, z))) {
+      this.chakraBlocks = [];
+      this.chakraWall.hide();
     }
     if (this.masteryBlocks.some(([x, y, z]) => !this.solid(x, y, z))) {
       this.masteryBlocks = [];
@@ -1294,6 +1313,8 @@ export class Game {
     } });
     this.bus.on('meditationComplete', { priority: 300, source: 'allies', fn: p => { if (!this.heardThisRun.includes(p.meditation)) this.heardThisRun.push(p.meditation); } });
     this.bus.on('bestiaryComplete', { priority: 300, source, fn: p => this.achieved('bestiaryComplete', p) });
+    this.bus.on('chakrasAll', { priority: 300, source, fn: p => this.achieved('chakrasAll', p) });
+    this.bus.on('chakrasAll', { priority: 300, source: 'kundalini', fn: () => { if (!this.inventory.has(KUNDALINI_ITEM)) this.kundaliniDue = true; } });
     // the first-time records of the completion percentage (COMPLETION.md): each kept once, shown on the pause card and the death screen
     const first = 'completion';
     this.bus.on('floorEnter', { priority: 300, source: first, fn: p => this.firstTime('floors', String(p.depth)) });
@@ -1306,10 +1327,21 @@ export class Game {
     this.bus.on('treeStory', { priority: 300, source: first, fn: p => this.firstTime('floors', `tree.${p.story}`) });
   }
 
+  private awakenKundalini(ctx: string) {
+    if (!this.kundaliniDue || ctx !== 'play' || this.hud.bannerOpen || this.transitioning || this.player.dead) return;
+    this.kundaliniDue = false;
+    if (!this.inventory.has(KUNDALINI_ITEM)) this.give(KUNDALINI_ITEM);
+  }
+
   /** One event to the tracker: an unlock is saved at once and queued as its card (achievement-keeper.ts). */
   private achieved(event: string, payload: object) {
     this.keeper.track(event, { ...payload } as Payload, Date.now());
     this.showCompletion();
+    this.showChakraWall();
+  }
+
+  private showChakraWall() {
+    this.chakraWall?.show(chakraNames(), chakrasRevealed(id => this.keeper.unlocked(id)));
   }
 
   /** A first time for the completion percentage: kept once in the save (achievement-keeper.ts), then shown (COMPLETION.md). */
@@ -1341,6 +1373,7 @@ export class Game {
     if (c.percent >= 100 && this.keeper.live && !this.keeper.unlocked(COMPLETION_ACHIEVEMENT)) this.bus.emit('completionFull', { percent: c.percent });
     // the bestiary's achievement, once, when the last variation of the last projection is seen (issue #360)
     if (this.keeper.live && !this.keeper.unlocked(BESTIARY_ACHIEVEMENT) && this.keeper.bestiaryComplete) this.bus.emit('bestiaryComplete', { projections: this.keeper.variations.projections });
+    if (this.keeper.live && !this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT) && chakrasComplete(id => this.keeper.unlocked(id))) this.bus.emit('chakrasAll', { chakras: CHAKRAS.length });
   }
 
   /**
@@ -6634,6 +6667,7 @@ export class Game {
     // time stays stopped only while the game is running or paused; any other screen ends it, nothing fired
     if (this.kairos.stopped && ((ctx !== 'play' && ctx !== 'paused') || this.transitioning || this.player.dead)) this.cancelKairos();
     this.showAchievement(ctx);
+    this.awakenKundalini(ctx);
     const running = playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
     this.hud.viewfinder(!!this.photo && ctx === 'play');
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);

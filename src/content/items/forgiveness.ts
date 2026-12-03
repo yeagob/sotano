@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Projections that touch you take 4 damage. Half of their contact hits on you are ignored. +1 heart container.',
   inspiredBy: 'A Course in Miracles (Helen Schucman): forgiveness as release; perception as a mirror',
   pools: { treasure: 1 },
-  tags: ['emotion'],
+  tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),
   quality: 3,
   icon: {

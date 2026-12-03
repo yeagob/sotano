@@ -38,7 +38,7 @@ Proposed: a practice that trades short-term power for long-term gain. The player
 ## How it would connect to existing systems
 
 - **Body path**: all three develop presence, regulation and inner work.
-- **States of being**: the three could feed the Embodied state, or unlock a state tied to this tradition.
+- **Chakras**: the three could count toward the Root chakra (#362), or unlock something tied to this tradition.
 - **Encounters**: the temazcal could be a safe room with a timed ceremony.
 - **Meta-progression**: a completed vision quest could mark the root floor (see path unlocks, #193).
 - **Lore**: "all beings are kin" extends the systemic thinking of constellations and the Tree of Life with an indigenous framing ([COSMOLOGY.md §4](../../../lore/COSMOLOGY.md#4-other-maps-of-the-same-world)).

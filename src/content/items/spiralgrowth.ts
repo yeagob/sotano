@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'Fire rate ×2. Your hands take turns. Each intention flies as three spiralling strands (one full, two at 40% damage and mining), and every practice applies to each.',
   inspiredBy: 'The spiral of growth, seen in shells, leaves and seed heads (phyllotaxis)',
   pools: { boss: 1, vault: 1 },
-  tags: ['body', 'intent'],
+  tags: ['crown', 'body', 'intent'],
   color: pal('path.body.glow'),
   quality: 4,
   icon: {

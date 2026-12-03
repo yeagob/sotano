@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'Intentions that hit a loose cube charge it. A charged cube that lands hard discharges: 4 points to projections within 2.5 blocks, shoved back.',
   inspiredBy: 'Rapport, the working alliance of therapy (Carl Rogers, On Becoming a Person, 1961)',
   pools: { treasure: 1 },
-  tags: ['emotion', 'electric', 'blocks'],
+  tags: ['heart', 'emotion', 'electric', 'blocks'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {

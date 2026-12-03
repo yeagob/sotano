@@ -8,7 +8,7 @@ export default defineItem({
   effect: '+1 heart container, and invulnerability after a hit lasts 0.5 s longer.',
   inspiredBy: 'Sleep hygiene (cognitive behavioural therapy for insomnia)',
   pools: { treasure: 1 },
-  tags: ['body'],
+  tags: ['root', 'body'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

@@ -211,7 +211,7 @@ defineSynergy({
 ```
 
 - A synergy is an `Effect` like an item: stats, hooks, plus `requires` and `suppress`.
-- `requires` takes item ids and `{ tag, count? }`. **States of being** (Embodied, Lucid, Open-hearted, Resolute) are synergies that require three practices of one path: Isaac's transformations.
+- `requires` takes item ids and `{ tag, count? }`. **The seven chakras** (`chakra_root` to `chakra_crown`, `src/content/chakras.ts`) are synergies that require four practices of one chakra (`CHAKRA_THRESHOLD`): Isaac's transformations. Every practice carries exactly one chakra tag; `validateItem` refuses none or two (#362).
 - `suppress` names hooks as `itemId.hookId`. Synergy hooks must have ids too.
 - **All exceptions live in this one file.** Fixing a bad interaction between two items means adding or editing one entry here, never patching either item or the core.
 - Tests check that every `suppress` points at a real hook, that no hook is suppressed by two synergies, and that synergy ids never collide with item ids.

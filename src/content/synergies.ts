@@ -1,12 +1,7 @@
-// Synergies: what happens when specific practices meet, and the states of being reached by
-// holding three practices of the same path. This file is also where exceptions live:
-// a synergy can add stats or hooks, and can `suppress` a single hook of an item
-// ("itemId.hookId") to replace or cancel its behaviour while the combination is held.
-// The inventory re-evaluates these every time the item list changes.
-
 import { defineSynergy, hook, type SynergyDef } from '../items/types';
 import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
 import { VOLATILE } from './items/catharsis';
+import { CHAKRA_THRESHOLD } from './chakras';
 
 /** The item ids whose bursts are fire bursts (Hearth warms you when one goes off). */
 const FIRE_BURSTS: ReadonlySet<string> = new Set(['kindling', 'prometheus']);
@@ -74,42 +69,54 @@ export const SYNERGIES: readonly SynergyDef[] = [
     ],
   }),
 
-  // ── states of being: three practices of the same path (docs/design/built/practices/states-of-being/README.md) ──
   defineSynergy({
-    id: 'embodied',
-    name: 'Embodied',
-    description: 'State of being: present in the body. Faster, and your kicks land harder.',
-    requires: [{ tag: 'body', count: 3 }],
+    id: 'chakra_root',
+    name: 'Root Chakra',
+    description: 'Chakra open: your feet find the ground. Faster, and your kicks land harder.',
+    requires: [{ tag: 'root', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'moveSpeed', layer: 'mul', value: 1.15 }, { stat: 'kick', layer: 'mul', value: 1.3 }],
   }),
   defineSynergy({
-    id: 'lucid',
-    name: 'Lucid',
-    description: 'State of being: a clear mind. Intentions go further and you reach further.',
-    requires: [{ tag: 'mind', count: 3 }],
-    stats: [{ stat: 'range', layer: 'mul', value: 1.25 }, { stat: 'reach', layer: 'add', value: 1 }],
+    id: 'chakra_sacral',
+    name: 'Sacral Chakra',
+    description: 'Chakra open: you move like water. You cast faster and jump higher.',
+    requires: [{ tag: 'sacral', count: CHAKRA_THRESHOLD }],
+    stats: [{ stat: 'fireRate', layer: 'mul', value: 1.15 }, { stat: 'jump', layer: 'mul', value: 1.15 }],
   }),
   defineSynergy({
-    id: 'open_hearted',
-    name: 'Open-hearted',
-    description: 'State of being: feeling instead of avoiding. Fortune favours you.',
-    requires: [{ tag: 'emotion', count: 3 }],
+    id: 'chakra_solar',
+    name: 'Solar Plexus Chakra',
+    description: 'Chakra open: a steady fire in the centre. More damage, and blocks give way sooner.',
+    requires: [{ tag: 'solar', count: CHAKRA_THRESHOLD }],
+    stats: [{ stat: 'damage', layer: 'mul', value: 1.15 }, { stat: 'mining', layer: 'mul', value: 1.2 }],
+  }),
+  defineSynergy({
+    id: 'chakra_heart',
+    name: 'Heart Chakra',
+    description: 'Chakra open: feeling instead of avoiding. Fortune favours you.',
+    requires: [{ tag: 'heart', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'luck', layer: 'add', value: 2 }],
   }),
   defineSynergy({
-    id: 'transcendent',
-    name: 'Transcendent',
-    description: 'State of being: the limits give way. Your positive intentions take the blocks around them and hit harder for each one.',
-    requires: [{ tag: 'milagros', count: 3 }],
-    // a positive intention gets an aura three times its own size (Intents.absorb); negative ones are not changed
-    hooks: [hook('fire', e => { if (e.intent.polarity === 'positive') e.intent.absorb = 3; }, { id: 'aura', priority: 30 })],
+    id: 'chakra_throat',
+    name: 'Throat Chakra',
+    description: 'Chakra open: your voice carries. Intentions fly faster and are bigger.',
+    requires: [{ tag: 'throat', count: CHAKRA_THRESHOLD }],
+    stats: [{ stat: 'shotSpeed', layer: 'mul', value: 1.25 }, { stat: 'size', layer: 'mul', value: 1.15 }],
   }),
   defineSynergy({
-    id: 'resolute',
-    name: 'Resolute',
-    description: 'State of being: steady will. More damage, and blocks give way sooner.',
-    requires: [{ tag: 'will', count: 3 }],
-    stats: [{ stat: 'damage', layer: 'mul', value: 1.15 }, { stat: 'mining', layer: 'mul', value: 1.2 }],
+    id: 'chakra_brow',
+    name: 'Third Eye Chakra',
+    description: 'Chakra open: a clear sight. Intentions go further and you reach further.',
+    requires: [{ tag: 'brow', count: CHAKRA_THRESHOLD }],
+    stats: [{ stat: 'range', layer: 'mul', value: 1.25 }, { stat: 'reach', layer: 'add', value: 1 }],
+  }),
+  defineSynergy({
+    id: 'chakra_crown',
+    name: 'Crown Chakra',
+    description: 'Chakra open: the limits give way. Your positive intentions take the blocks around them and hit harder for each one.',
+    requires: [{ tag: 'crown', count: CHAKRA_THRESHOLD }],
+    hooks: [hook('fire', e => { if (e.intent.polarity === 'positive') e.intent.absorb = 3; }, { id: 'aura', priority: 30 })],
   }),
   defineSynergy({
     id: 'doublehelix',

@@ -4,7 +4,8 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Body; also none |
+| Old path tags | Body; also none |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Flow (Mihaly Csikszentmihalyi) |
@@ -23,9 +24,9 @@ Movement speed +30%. Fire rate +0.5 per second.
 - move speed: +30%
 - fire rate: +0.5 per second
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Embodied](../states-of-being/EMBODIED.md) (counts the body tag)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions
 
