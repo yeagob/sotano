@@ -51,32 +51,46 @@ function figure(g: CanvasRenderingContext2D, w: number, h: number) {
   g.beginPath(); g.moveTo(cx, h * 0.12); g.lineTo(cx, h * 0.8); g.stroke();
 }
 
-export function carveChakraWall(g: CanvasRenderingContext2D, names: Readonly<Record<ChakraId, string>>, open: ReadonlySet<ChakraId>) {
+export interface ChakraDrawing { chakra: ChakraId; k: number }
+
+export function drawingParts(k: number): { dot: number; line: number; label: number } {
+  const part = (a: number, b: number) => Math.min(1, Math.max(0, (k - a) / (b - a)));
+  return { dot: part(0, 0.25), line: part(0.2, 0.75), label: part(0.7, 1) };
+}
+
+export function carveChakraWall(g: CanvasRenderingContext2D, names: Readonly<Record<ChakraId, string>>, open: ReadonlySet<ChakraId>, drawing?: ChakraDrawing) {
   const { w, h } = chakraWallPx();
   carveSlab(g, 'chakra-wall', w, h, 16, 8);
   figure(g, w, h);
   const label = Math.round(h * 0.062), r = h * 0.032, reach = w * 0.17;
   g.textBaseline = 'middle';
   for (const m of chakraMarks(w, h)) {
-    if (!open.has(m.chakra)) {
+    const d = drawing?.chakra === m.chakra ? drawingParts(drawing.k) : null;
+    if (!open.has(m.chakra) && !d) {
       g.save(); g.globalAlpha = 0.35; g.strokeStyle = palCss('ink.line'); g.lineWidth = 2;
       g.beginPath(); g.arc(m.x, m.y, r * 0.6, 0, Math.PI * 2); g.stroke(); g.restore();
       continue;
     }
     const look = CHAKRA_LOOK[m.chakra];
+    const parts = d ?? { dot: 1, line: 1, label: 1 };
     const end = m.x + m.side * reach;
-    g.strokeStyle = palCss('ink.line'); g.lineWidth = 2;
-    g.beginPath(); g.moveTo(m.x + m.side * r, m.y); g.lineTo(end, m.y); g.stroke();
-    g.fillStyle = palCss(look.dark);
-    g.beginPath(); g.arc(m.x, m.y, r + 4, 0, Math.PI * 2); g.fill();
-    g.fillStyle = palCss(look.base);
-    g.beginPath(); g.arc(m.x, m.y, r, 0, Math.PI * 2); g.fill();
+    if (parts.line > 0) {
+      g.strokeStyle = palCss('ink.line'); g.lineWidth = 2;
+      g.beginPath(); g.moveTo(m.x + m.side * r, m.y); g.lineTo(m.x + m.side * r + (end - m.x - m.side * r) * parts.line, m.y); g.stroke();
+    }
+    if (parts.dot > 0) {
+      g.fillStyle = palCss(look.dark);
+      g.beginPath(); g.arc(m.x, m.y, (r + 4) * parts.dot, 0, Math.PI * 2); g.fill();
+      g.fillStyle = palCss(look.base);
+      g.beginPath(); g.arc(m.x, m.y, r * parts.dot, 0, Math.PI * 2); g.fill();
+    }
+    if (parts.label <= 0) continue;
     g.font = `bold ${label}px ${SERIF}`;
     g.textAlign = m.side < 0 ? 'right' : 'left';
     const text = `${look.glyph} ${names[m.chakra]}`;
     const tx = end + m.side * 12;
-    g.save(); g.globalAlpha = 0.55; g.fillStyle = palCss('limestone.hi'); g.fillText(text, tx + 2, m.y + 3); g.restore();
-    g.fillStyle = palCss('ink.line'); g.fillText(text, tx, m.y);
+    g.save(); g.globalAlpha = 0.55 * parts.label; g.fillStyle = palCss('limestone.hi'); g.fillText(text, tx + 2, m.y + 3); g.restore();
+    g.save(); g.globalAlpha = parts.label; g.fillStyle = palCss('ink.line'); g.fillText(text, tx, m.y); g.restore();
   }
 }
 
@@ -103,12 +117,12 @@ export class ChakraWall {
     this.placed = true;
   }
 
-  show(names: Readonly<Record<ChakraId, string>>, open: ReadonlySet<ChakraId>) {
-    if (!this.placed || open.size === 0) { this.mesh.visible = false; return; }
+  show(names: Readonly<Record<ChakraId, string>>, open: ReadonlySet<ChakraId>, drawing?: ChakraDrawing) {
+    if (!this.placed || (open.size === 0 && !drawing)) { this.mesh.visible = false; return; }
     const px = chakraWallPx();
     this.canvas.width = px.w;
     this.canvas.height = px.h;
-    carveChakraWall(this.canvas.getContext('2d')!, names, open);
+    carveChakraWall(this.canvas.getContext('2d')!, names, open, drawing);
     this.texture.needsUpdate = true;
     this.mesh.visible = true;
   }
@@ -116,6 +130,8 @@ export class ChakraWall {
   hide() { this.placed = false; this.mesh.visible = false; }
 
   get shown(): boolean { return this.mesh.visible; }
+
+  get standing(): boolean { return this.placed; }
 
   dispose() {
     this.texture.dispose();

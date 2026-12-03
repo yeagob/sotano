@@ -181,46 +181,46 @@ export class Pickups {
 
   update(dt: number, solid: Solid) {
     this.time += dt;
-    for (const p of this.list) {
-      if (p.taken) continue;
-      p.delay = Math.max(0, p.delay - dt);
-      if (p.age < POP_IN) {
-        // pop in: grow with a small overshoot (ease-out-back)
-        p.age = Math.min(POP_IN, p.age + dt);
-        const k = p.age / POP_IN - 1;
-        p.obj.scale.setScalar(Math.max(0.001, 1 + 2.2 * k * k * k + 1.2 * k * k));
-      }
-      if (!p.homing && p.flying && (p.vx || p.vz)) {
-        const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt, cy = Math.floor(p.y + 0.05);
-        if (solid(Math.floor(nx), cy, Math.floor(p.z))) p.vx *= -0.3; else p.x = nx;
-        if (solid(Math.floor(p.x), cy, Math.floor(nz))) p.vz *= -0.3; else p.z = nz;
-      }
-      if (!p.homing && (p.type !== 'item' || p.flying)) {
-        // fall until resting on something solid (re-checked every frame: the floor may break)
-        const below = solid(Math.floor(p.x), Math.floor(p.y - 0.01), Math.floor(p.z));
-        if (!below || p.vy > 0) {
-          p.vy -= PICKUP_GRAVITY * dt;
-          let ny = p.y + p.vy * dt;
-          if (p.vy < 0 && solid(Math.floor(p.x), Math.floor(ny), Math.floor(p.z))) { ny = Math.floor(ny) + 1; p.vy = 0; }
-          p.y = ny;
-          if (p.y < -10) { this.take(p); continue; }
-        } else if (p.flying) { p.flying = false; p.vx = 0; p.vz = 0; }
-      }
-      const seed = p.obj.userData.seed as SeedModel | undefined;
-      if (seed) breatheSeed(seed, this.time + p.x);
-      p.obj.rotation.y = this.time * (p.type === 'heart' && p.heart === 'star' ? 3.2 : 1.6) + p.x;
-      if (p.type === 'heart' && p.age >= POP_IN && (p.heart === 'blood' || p.heart === 'berserker')) {
-        const hz = p.heart === 'blood' ? 0.7 : 1.4;
-        const beat = Math.max(0, Math.sin(this.time * Math.PI * 2 * hz + p.x)) ** 6;
-        p.obj.scale.setScalar(1 + beat * (p.heart === 'blood' ? 0.14 : 0.22));
-      }
-      const bob = Math.sin(this.time * 2.2 + p.x) * (p.type === 'item' ? 0.08 : 0.04);
-      p.obj.position.set(p.x, p.y + (p.type === 'item' ? 0.55 : p.type === 'part' || p.type === 'flask' ? 0.3 : 0.12) + bob, p.z);
-      if (p.type === 'item') {
-        p.obj.rotation.y = 0;
-        const glow = p.obj.getObjectByName('glow') as THREE.Sprite | undefined;
-        if (glow) { const k = 1.25 + Math.sin(this.time * 3) * 0.1; glow.scale.set(k, k, 1); }
-      }
+    for (const p of this.list) this.step(p, dt, solid);
+  }
+
+  step(p: Pickup, dt: number, solid: Solid) {
+    if (p.taken) return;
+    p.delay = Math.max(0, p.delay - dt);
+    if (p.age < POP_IN) {
+      p.age = Math.min(POP_IN, p.age + dt);
+      const k = p.age / POP_IN - 1;
+      p.obj.scale.setScalar(Math.max(0.001, 1 + 2.2 * k * k * k + 1.2 * k * k));
+    }
+    if (!p.homing && p.flying && (p.vx || p.vz)) {
+      const nx = p.x + p.vx * dt, nz = p.z + p.vz * dt, cy = Math.floor(p.y + 0.05);
+      if (solid(Math.floor(nx), cy, Math.floor(p.z))) p.vx *= -0.3; else p.x = nx;
+      if (solid(Math.floor(p.x), cy, Math.floor(nz))) p.vz *= -0.3; else p.z = nz;
+    }
+    if (!p.homing && (p.type !== 'item' || p.flying)) {
+      const below = solid(Math.floor(p.x), Math.floor(p.y - 0.01), Math.floor(p.z));
+      if (!below || p.vy > 0) {
+        p.vy -= PICKUP_GRAVITY * dt;
+        let ny = p.y + p.vy * dt;
+        if (p.vy < 0 && solid(Math.floor(p.x), Math.floor(ny), Math.floor(p.z))) { ny = Math.floor(ny) + 1; p.vy = 0; }
+        p.y = ny;
+        if (p.y < -10) { this.take(p); return; }
+      } else if (p.flying) { p.flying = false; p.vx = 0; p.vz = 0; }
+    }
+    const seed = p.obj.userData.seed as SeedModel | undefined;
+    if (seed) breatheSeed(seed, this.time + p.x);
+    p.obj.rotation.y = this.time * (p.type === 'heart' && p.heart === 'star' ? 3.2 : 1.6) + p.x;
+    if (p.type === 'heart' && p.age >= POP_IN && (p.heart === 'blood' || p.heart === 'berserker')) {
+      const hz = p.heart === 'blood' ? 0.7 : 1.4;
+      const beat = Math.max(0, Math.sin(this.time * Math.PI * 2 * hz + p.x)) ** 6;
+      p.obj.scale.setScalar(1 + beat * (p.heart === 'blood' ? 0.14 : 0.22));
+    }
+    const bob = Math.sin(this.time * 2.2 + p.x) * (p.type === 'item' ? 0.08 : 0.04);
+    p.obj.position.set(p.x, p.y + (p.type === 'item' ? 0.55 : p.type === 'part' || p.type === 'flask' ? 0.3 : 0.12) + bob, p.z);
+    if (p.type === 'item') {
+      p.obj.rotation.y = 0;
+      const glow = p.obj.getObjectByName('glow') as THREE.Sprite | undefined;
+      if (glow) { const k = 1.25 + Math.sin(this.time * 3) * 0.1; glow.scale.set(k, k, 1); }
     }
   }
 }

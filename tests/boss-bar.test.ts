@@ -9,6 +9,7 @@
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Kairos } from '../src/game/kairos';
+import { ChakraCeremony } from '../src/game/chakra-ceremony';
 import { BOSS_BY_ID } from '../src/content/bosses';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { defaultMeta, noStore } from '../src/game/meta';
@@ -73,7 +74,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     realm, depth: 1, maxDepth: 99, room: ROOM,
     floors: new Map(), bossRooms: new Map(), enemies: { list: [] as unknown[] },
     player, hud, input,
-    kairos: new Kairos(), inventory: { has: () => false, memoryFor: () => ({}) },
+    kairos: new Kairos(), rite: new ChakraCeremony(), inventory: { has: () => false, memoryFor: () => ({}) },
     album: new PhotoAlbum(noStore), photo: null, photoSpent: new Set<number>(),
     simulateUnlocked: false, paused: false, sandbox: undefined,
     choiceGuard: { open() {}, tick() {}, get ready() { return true; } },

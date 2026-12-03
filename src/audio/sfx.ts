@@ -6,7 +6,7 @@ import { fx } from '../core/fx';
 import { isMuted, onMixChange } from './mix';
 import type { Polarity } from '../combat/polarity';
 import {
-  BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
+  BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
   motifNote, motifOf, muteLevel, retriggerGain, splashSize, statTicks, variedGain, type BossVoice, type Motif, type SpatialReach, type UiCue,
 } from './cues';
 
@@ -605,6 +605,28 @@ export const sfx3 = {
   relapsed: () => { tone(330, 0.16, 'triangle', 0.16, 0.6); tone(220, 0.25, 'triangle', 0.14, 0.7, master, 0.11); },
   judge: () => { tone(880, 0.12, 'sawtooth', 0.09, 0.5); noise(0.04, 0.16, 1800, 2); },
   death: () => notes([392, 330, 262, 196], 0.22, 0.42, 'sine', 0.2),
+  chakraOpen: (step = 0) => voice('sfx3.chakraOpen', () => {
+    const f = chakraPitch(step);
+    noise(0.006, 0.1, jitter(4200), 0.8, master, 0, 0, 'highpass');
+    shaped(f / 2, 0.9, 'sine', 0.16, [[1.12, 0], [1, 0.25]], 0.004);
+    tone(nudge(f), 2.6, 'sine', 0.1);
+    tone(f * 1.006, 2.6, 'sine', 0.07);
+    tone(f * 2.76, 1.4, 'sine', 0.025, 0, master, 0.02);
+    noise(1.6, 0.05, f * 4, 2, master, 0.3, 0.1);
+  }),
+  chakraLine: (step = 0) => voice('sfx3.chakraLine', () => {
+    const f = chakraPitch(step);
+    noise(0.005, 0.08, jitter(5200), 0.9, master, 0, 0, 'highpass');
+    swept(1.5, 0.07, 900, 2600, 1.6, 'bandpass', 0.05);
+    shaped(f * 2, 1.6, 'triangle', 0.045, [[1, 0], [1.5, 1.2]], 0.05);
+    tone(f * 3, 1.2, 'sine', 0.03, 0, master, 1.1);
+  }),
+  serpentLand: () => voice('sfx3.serpentLand', () => {
+    noise(0.008, 0.16, jitter(2600), 0.8, master, 0, 0, 'highpass');
+    shaped(jitter(120), 0.35, 'sine', 0.3, [[1.4, 0], [0.7, 0.3]], 0.003);
+    noise(0.25, 0.12, jitter(500), 1.2, master, 0.005);
+    notes([chakraPitch(0) * 2, chakraPitch(4) * 2, chakraPitch(0) * 4], 0.09, 1.1, 'sine', 0.06, 0, master, 0.12);
+  }),
   /** The boss's practice appears: a rising, open chord. */
   reveal: () => notes([392, 587, 784, 1175], 0.12, 0.5, 'sine', 0.12),
   /** Water meets fire or lava: a hiss of steam (louder for a quench). */

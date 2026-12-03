@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Intents, intentFromStats, type IntentHooks } from '../src/combat/intents';
 import { BASE_STATS } from '../src/core/stats';
 import { SYNERGIES } from '../src/content/synergies';
+import { ITEM_BY_ID } from '../src/content/items';
 
 function rig(opts: { armor: number; foe: number }) {
   const seen = { absorbed: [] as number[], hit: [] as number[] };
@@ -54,11 +55,9 @@ describe('the Transcendent aura', () => {
     expect(seen.hit.length).toBeLessThanOrEqual(2);
   });
 
-  it('the aura is the Crown chakra: four Crown practices, and it sets the aura on positive fire only', () => {
-    const s = SYNERGIES.find(x => x.id === 'chakra_crown');
-    expect(s).toBeDefined();
-    expect(s!.requires).toEqual([{ tag: 'crown', count: 4 }]);
-    const fire = s!.hooks!.find(h => h.event === 'fire')!;
+  it('the aura is the Kundalini Serpent\'s since #362: it sets the aura on positive fire only, and the Crown has none', () => {
+    expect(SYNERGIES.find(x => x.id === 'chakra_crown')!.hooks ?? []).toEqual([]);
+    const fire = ITEM_BY_ID.get('kundalini')!.hooks!.find(h => h.event === 'fire')!;
     const pos = { intent: { polarity: 'positive', absorb: 0 } }, neg = { intent: { polarity: 'negative', absorb: 0 } };
     fire.fn(pos as never, {} as never);
     fire.fn(neg as never, {} as never);

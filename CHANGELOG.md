@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 ### Changed
+- Opening a chakra for the first time stops time and draws it on the map of the Roots; the Throat and the Heart make your friends' hits turn enemies into friends, the Crown lengthens the invulnerability after a hit, and the Kundalini Serpent, now carrying the Crown's old aura, falls in front of the map and waits there every run (#362).
 - The practices now walk seven paths, the chakras from the root to the crown: every practice is on one path, four practices open it, each path has its achievement, and opening all seven wakes the Kundalini Serpent. A map of the body on the back wall of the Roots' first room shows each path as you open it (#362).
 - The underground floors were extended: from floor 6 down, each floor is wider than the one above and holds it inside, a pyramid of roots under the tree. The deeper floors have two to four times the rooms, the start room is the hub in the middle, and each branch leads to an important place, the boss room at the far end of one of them. A seed now builds a different underground than it did before (#457).
 - Promotion proposal for the root pyramid: [docs/promo/underground-pyramid/PROPOSAL.md](docs/promo/underground-pyramid/PROPOSAL.md) (#457).

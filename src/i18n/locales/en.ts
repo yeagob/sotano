@@ -1031,6 +1031,14 @@ const messages = {
   'chakra.throat': 'Throat',
   'chakra.brow': 'Third eye',
   'chakra.crown': 'Crown',
+  'chakra.root.meaning': 'The body. Your feet find the ground, and the body carries you.',
+  'chakra.sacral.meaning': 'The will. A steady will flows on like a river.',
+  'chakra.solar.meaning': 'Fire and transformation. What burns in the centre turns one thing into another.',
+  'chakra.heart.meaning': 'The emotions. Feeling instead of avoiding, and a friend\'s hit turns a foe into a friend.',
+  'chakra.throat.meaning': 'Communication. Your voice carries, and a friend\'s word turns a foe.',
+  'chakra.brow.meaning': 'The mind. A clear sight sees further.',
+  'chakra.crown.meaning': 'The spirit. Held more lightly, the self is hurt less often.',
+  'chakra.rite.kicker': 'A chakra opens',
 
   // ── stats: labels (`stat.<name>`) and units ──
   'stat.damage': 'Damage',

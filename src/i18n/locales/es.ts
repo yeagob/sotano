@@ -1026,6 +1026,14 @@ export const ES: Catalog = {
     'chakra.throat': 'Garganta',
     'chakra.brow': 'Tercer ojo',
     'chakra.crown': 'Coronal',
+    'chakra.root.meaning': 'El cuerpo. Tus pies encuentran el suelo, y el cuerpo te sostiene.',
+    'chakra.sacral.meaning': 'La voluntad. Una voluntad firme fluye como un río.',
+    'chakra.solar.meaning': 'Fuego y transformación. Lo que arde en el centro convierte una cosa en otra.',
+    'chakra.heart.meaning': 'Las emociones. Sentir en lugar de evitar, y el golpe de un amigo convierte a un enemigo en amigo.',
+    'chakra.throat.meaning': 'La comunicación. Tu voz llega lejos, y la palabra de un amigo gana a un enemigo.',
+    'chakra.brow.meaning': 'La mente. Una mirada clara ve más lejos.',
+    'chakra.crown.meaning': 'El espíritu. Sostenido con más ligereza, el yo se hiere menos.',
+    'chakra.rite.kicker': 'Se abre un chakra',
 
     'stat.damage': 'Daño',
     'stat.fireRate': 'Cadencia',
@@ -1545,7 +1553,7 @@ export const ES: Catalog = {
       kundalini: {
         name: 'Serpiente Kundalini',
         description: 'La serpiente duerme enroscada en la base de la columna. Cuando cada centro del cuerpo se ha abierto una vez, despierta y sube por los siete, y todo lo que eres se eleva un poco con ella.',
-        effect: 'Daño, cadencia, velocidad de disparo, alcance, minería, velocidad, salto, patada, lanzamiento, invulnerabilidad, aliento, radio de bomba y daño de bomba ×1,1. Suerte +1, alcance de construcción +1 y un contenedor de corazón más. La llevas desde el principio de cada partida una vez abiertos los siete chakras.',
+        effect: 'Daño, cadencia, velocidad de disparo, alcance, minería, velocidad, salto, patada, lanzamiento, invulnerabilidad, aliento, radio de bomba y daño de bomba ×1,1. Suerte +1, alcance de construcción +1 y un contenedor de corazón más. Tus intenciones positivas llevan un aura 3 veces su tamaño: absorben los bloques que tocan, suman su armadura a su daño y templan las proyecciones que tocan. Una vez abiertos los siete chakras cae delante del mapa de los chakras, y te espera allí al principio de cada partida.',
         inspiredBy: 'la kundalini, la energía enroscada de las tradiciones del yoga y el tantra',
       },
       prescience: {
@@ -1992,10 +2000,10 @@ export const ES: Catalog = {
       chakra_root: { name: 'Chakra Raíz', description: 'Chakra abierto: tus pies encuentran el suelo. Más rápido, y tus patadas golpean más fuerte.' },
       chakra_sacral: { name: 'Chakra Sacro', description: 'Chakra abierto: te mueves como el agua. Lanzas más rápido y saltas más alto.' },
       chakra_solar: { name: 'Chakra del Plexo solar', description: 'Chakra abierto: un fuego firme en el centro. Más daño, y los bloques ceden antes.' },
-      chakra_heart: { name: 'Chakra del Corazón', description: 'Chakra abierto: sentir en vez de evitar. La fortuna te sonríe.' },
-      chakra_throat: { name: 'Chakra de la Garganta', description: 'Chakra abierto: tu voz llega lejos. Las intenciones vuelan más rápido y son más grandes.' },
+      chakra_heart: { name: 'Chakra del Corazón', description: 'Chakra abierto: sentir en vez de evitar. La fortuna te sonríe, y el golpe de un amigo a una proyección hostil actúa como tu intención positiva: no la hiere y llena su barra hasta que se pasa a tu lado.' },
+      chakra_throat: { name: 'Chakra de la Garganta', description: 'Chakra abierto: tu voz llega lejos. Las intenciones vuelan más rápido y son más grandes, y el golpe de un amigo a una proyección hostil actúa como tu intención positiva: no la hiere y llena su barra hasta que se pasa a tu lado.' },
       chakra_brow: { name: 'Chakra del Tercer ojo', description: 'Chakra abierto: una mirada clara. Las intenciones llegan más lejos y tú alcanzas más.' },
-      chakra_crown: { name: 'Chakra Coronal', description: 'Chakra abierto: los límites ceden. Tus intenciones positivas absorben los bloques de alrededor y pegan más fuerte por cada uno.' },
+      chakra_crown: { name: 'Chakra Coronal', description: 'Chakra abierto: el yo se sostiene con más ligereza. Después de que te hieran, sigues intocable durante más tiempo.' },
     },
 
     enemies: {

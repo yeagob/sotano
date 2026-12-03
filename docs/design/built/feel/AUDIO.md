@@ -8,6 +8,7 @@ Every sound effect in the game is synthesised with WebAudio, with no audio files
 
 - **75 named one-shot cues** in eleven families, and **20 placed (spatial) sounds** that have a place in the room. Sound pass 2 (issue #217) reviewed every earlier cue (the earlier count of 58 left several out) and added the boss defeat, the floor entry, the menu sounds, the stat ticks and the synergy (one-shot), and a boss's strike, the motifs and the creatures' calls (placed). The game-feel pass (below) added the way out of the water.
 - **The Instant Camera (issue #355)** adds two cues: `sfx3.shutter` (feedback), a high click, two square clacks of the shutter, a low knock and the whir of the print coming out; `sfx3.photoGone` (ui), a tick, a falling tone and a breath for a photo deleted for ever. Opening and closing the viewfinder, enlarging a photo and filling the wall are silent by decision: the toll's own sound and the achievement's fanfare already mark the moment ([PHOTOS](../levels/roots/PHOTOS.md#7-sound)).
+- **The chakra reveal ceremony (issue #362)** adds three practice cues: `sfx3.chakraOpen`, a mallet's click, a low swell and a singing bowl on the path's own note (`chakraPitch` in `src/audio/cues.ts`: the seven notes of a major scale from G3, root low and crown high) with a slow beat and a long ring, when time stops for the ceremony; `sfx3.chakraLine`, a scratch, a rising band of noise and a soft glide up a fifth while the path's line is drawn; `sfx3.serpentLand`, a click, a dropping thud, a short rush and an open chord when the Kundalini Serpent lands. The card's words and the return of time are silent by decision ([CEREMONY](../practices/chakras/CEREMONY.md#sound)).
 - **A game-feel layer over the impacts**: each impact is built of a transient, a body and a tail, every play varies a little in level, the splash and a hurt scale with their event, and a cue fired again at once is quieter or dropped (see "Game feel").
 - **A voice for every being that fights or lives near you**: each of the 14 bosses has its own windup, strike and defeat; each of the 40 projections has a motif; each of the 13 friendly creatures has an idle call.
 - **One mute switch for the effects.** The effects can be muted and unmuted (the music has its own switch). There are no volume sliders: the owner decided that mute and unmute are the only sound options.
@@ -193,6 +194,9 @@ Each cue was rendered offline by a stand-in for WebAudio and measured before the
 | sfx3.fov | ui | unplaced | -22.7 | -36.1 | -21.5 | -34.6 |
 | sfx3.shutter | feedback | unplaced | new | new | -12.3 | -37.0 |
 | sfx3.photoGone | ui | unplaced | new | new | -18.8 | -33.4 |
+| sfx3.chakraOpen | practice | unplaced | new | new | -9.5 | -28.6 |
+| sfx3.chakraLine | practice | unplaced | new | new | -20.5 | -40.2 |
+| sfx3.serpentLand | practice | unplaced | new | new | -11.1 | -29.5 |
 | sfxHeart.blue | heart | unplaced | -17.2 | -30.0 | -17.1 | -28.6 |
 | sfxHeart.black | heart | unplaced | -17.3 | -30.0 | -17.5 | -29.8 |
 | sfxHeart.blackAura | heart | unplaced | -30.4 | -45.1 | -26.5 | -42.1 |

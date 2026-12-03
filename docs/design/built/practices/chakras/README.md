@@ -13,10 +13,10 @@ The seven paths are the seven chakras and the seven states of being (issue #362,
 
 | Path | Spanish | Glyph | What it develops | Practices | Effect when open | Achievement |
 |---|---|---|---|---|---|---|
-| [Crown](CROWN.md) | Coronal | ⬟ | The spirit. The Miracles are here | 15 | The positive intention's aura (blocks absorbed, armor added to damage) | Beyond the Self |
+| [Crown](CROWN.md) | Coronal | ⬟ | The spirit. The Miracles are here | 15 | Invulnerability after a hit x1.5 | Beyond the Self |
 | [Third eye](BROW.md) | Tercer ojo | ◉ | The mind. The Instant Camera is here | 15 | Range x1.25, reach +1 | Seeing Clearly |
-| [Throat](THROAT.md) | Garganta | ⬡ | Communication | 13 | Intention speed x1.25, size x1.15 | Finding Your Voice |
-| [Heart](HEART.md) | Corazón | ◆ | The emotions | 18 | Luck +2 | An Open Heart |
+| [Throat](THROAT.md) | Garganta | ⬡ | Communication | 13 | Intention speed x1.25, size x1.15; an ally's hit makes a hostile projection a friend | Finding Your Voice |
+| [Heart](HEART.md) | Corazón | ◆ | The emotions | 18 | Luck +2; an ally's hit makes a hostile projection a friend | An Open Heart |
 | [Solar plexus](SOLAR.md) | Plexo solar | ▲ | Fire and transformation | 7 | Damage x1.15, mining x1.2 | A Steady Flame |
 | [Sacral](SACRAL.md) | Sacro | ● | The will | 7 | Fire rate x1.15, jump x1.15 | The River Within |
 | [Root](ROOT.md) | Raíz | ■ | The body: the most physical practices | 18 | Move speed x1.15, kick x1.3 | Feet on the Ground |
@@ -43,15 +43,19 @@ The colours are settled: five paths reuse the old path tokens they grew from (Ro
 
 - **Inventory.** The right column has the tree of the seven paths, Crown at the top and Root at the bottom. A closed path shows "n of 4"; an open one shows its effect and "Open". The path synergies are not repeated in the Synergies list.
 - **Practice card and pickup banner.** One chip with the path's glyph and name, in its colour.
-- **The map on the back wall.** The Roots' start room carries a carved map of one seated body on its north wall, the wall behind the player at the start, east of the page number (x0 + 7.4 to x0 + 12.6, y0 + 1.35 to y0 + 4.15; `src/render/chakra-wall.ts`). It is progressive: before any path achievement the wall is bare; the first path achievement makes the map appear with that path marked and named on the body; each further path achievement reveals its own; with all seven the map is whole. A path not yet found is a faint ring on the spine, with no colour and no name. If a block behind it is broken, the map comes down for that run.
+- **The map on the back wall.** The Roots' start room carries a carved map of one seated body on its north wall, the wall behind the player at the start, east of the page number (x0 + 7.4 to x0 + 12.6, y0 + 1.35 to y0 + 4.15; `src/render/chakra-wall.ts`). It is progressive: before any path achievement the wall is bare; the first path achievement makes the map appear with that path marked and named on the body; each further path achievement reveals its own, drawn in front of the player during its [reveal ceremony](CEREMONY.md); with all seven the map is whole. A path not yet found is a faint ring on the spine, with no colour and no name. If a block behind it is broken, the map comes down for that run.
 
 ## Achievements
 
 Seven achievements, `chakra.root` to `chakra.crown`, unlock the first time each path opens (the `synergyOn` event). The eighth, `chakra.all` (The Serpent Wakes), unlocks at the end of a run once all seven are unlocked, across runs, through the `chakrasAll` event. See [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md).
 
+## The reveal ceremony
+
+The first time each path achievement unlocks, time stops and the camera goes to the map to draw that path's line: [CEREMONY](CEREMONY.md).
+
 ## The Kundalini Serpent
 
-All seven wake the [Kundalini Serpent](../../../not-built/practices/KUNDALINI-SERPENT.md): a practice no pool draws (pool `unlock`), on the Root path, given when `chakra.all` unlocks and at the start of every later run. It raises every stat it touches. Code: `src/content/items/kundalini.ts`.
+All seven wake the [Kundalini Serpent](../../../not-built/practices/KUNDALINI-SERPENT.md): a practice no pool draws (pool `unlock`), on the Root path. After the seventh ceremony it falls in front of the map, and it stands there at the start of every later run; it is taken by touch. It raises every stat it touches and carries the positive intention's aura that the Crown had. Code: `src/content/items/kundalini.ts`, placed in `src/game/game.ts`.
 
 ## A save from before
 
@@ -60,5 +64,6 @@ A save from before #362 loads without error. Its five state achievements (`state
 ## Open questions
 
 - K1: the effects of the Sacral (fire rate and jump, which fit the will only loosely), the Throat (intention speed and size) and the Solar plexus (damage and mining, chosen for the will). All provisional.
-- K2: the Kundalini Serpent: given at the start of every run after the achievement, and on the Root path (both provisional).
+- K2: the Kundalini Serpent: on the Root path (provisional).
+- K3: the friend effect of the Throat and the Heart fills the bar as the positive intention does; the owner also spoke of healing ("curación"), which has no counterpart in the positive intention and is left out until the owner says what is healed.
 

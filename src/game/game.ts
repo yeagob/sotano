@@ -86,6 +86,7 @@ import type { HostApi, ItemDef } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
+import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
 import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH, dealMarks, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
@@ -152,7 +153,7 @@ import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMen
 import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
-import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed } from '../content/chakras';
+import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { seenId } from './completion';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
@@ -642,7 +643,10 @@ export class Game {
   readonly sandFall = new SandFall();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
   private branchesAll = false;
-  private kundaliniDue = false;
+  private readonly rite = new ChakraCeremony();
+  private riteDrawn = -1;
+  private serpent: Pickup | null = null;
+  private serpentFalling = false;
   /** How many of the tree's water boxes were woken (the galleries' waterfall flows once its story grows). */
   private watersWoken = 0;
   /** What the HUD says about where you are (a floor, or a level of the tree). */
@@ -924,7 +928,9 @@ export class Game {
     this.habitatTerrain = null;
     this.skyAir = null; this.skyWind = null; this.skyWindView?.clear();
     this.story = NaN; this.silenceSeen = false; this.leavesSeen = false; this.stillT = 0;
-    this.courses = []; this.branchesAll = false; this.kundaliniDue = false; this.watersWoken = 0;
+    this.courses = []; this.branchesAll = false; this.watersWoken = 0;
+    this.abortRite();
+    this.serpent = null; this.serpentFalling = false;
     this.sandFall.clear();
     this.worm = this.newWorm(sandbox !== null);
     this.wormKnifeLaid = false;
@@ -979,7 +985,6 @@ export class Game {
     this.listenAchievements();
     this.showCompletion();
     this.inventory.restore([]);
-    if (!sandbox && this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT)) this.inventory.gain(KUNDALINI_ITEM);
     this.stats.removeSource('toll');
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
@@ -1023,6 +1028,7 @@ export class Game {
     this.leavesGift = box ? null : this.placeLeavesGift();
     this.branchGifts = box ? [] : this.placeBranchGifts();
     if (!box) this.placePolaroid();
+    if (!box) this.placeKundalini();
     if (!box) this.spawnGardener();
     this.carve(FIRST_FLOOR + 1);
     p.spawnAt(...this.floors.get(k)!.spawn);
@@ -1314,7 +1320,6 @@ export class Game {
     this.bus.on('meditationComplete', { priority: 300, source: 'allies', fn: p => { if (!this.heardThisRun.includes(p.meditation)) this.heardThisRun.push(p.meditation); } });
     this.bus.on('bestiaryComplete', { priority: 300, source, fn: p => this.achieved('bestiaryComplete', p) });
     this.bus.on('chakrasAll', { priority: 300, source, fn: p => this.achieved('chakrasAll', p) });
-    this.bus.on('chakrasAll', { priority: 300, source: 'kundalini', fn: () => { if (!this.inventory.has(KUNDALINI_ITEM)) this.kundaliniDue = true; } });
     // the first-time records of the completion percentage (COMPLETION.md): each kept once, shown on the pause card and the death screen
     const first = 'completion';
     this.bus.on('floorEnter', { priority: 300, source: first, fn: p => this.firstTime('floors', String(p.depth)) });
@@ -1327,21 +1332,115 @@ export class Game {
     this.bus.on('treeStory', { priority: 300, source: first, fn: p => this.firstTime('floors', `tree.${p.story}`) });
   }
 
-  private awakenKundalini(ctx: string) {
-    if (!this.kundaliniDue || ctx !== 'play' || this.hud.bannerOpen || this.transitioning || this.player.dead) return;
-    this.kundaliniDue = false;
-    if (!this.inventory.has(KUNDALINI_ITEM)) this.give(KUNDALINI_ITEM);
-  }
-
   /** One event to the tracker: an unlock is saved at once and queued as its card (achievement-keeper.ts). */
   private achieved(event: string, payload: object) {
-    this.keeper.track(event, { ...payload } as Payload, Date.now());
+    const fresh = this.keeper.track(event, { ...payload } as Payload, Date.now());
+    this.rite.add(chakrasUnlockedIn(fresh.map(n => n.id)));
     this.showCompletion();
     this.showChakraWall();
   }
 
   private showChakraWall() {
-    this.chakraWall?.show(chakraNames(), chakrasRevealed(id => this.keeper.unlocked(id)));
+    const hidden = this.rite.unshown(), now = this.rite.chakra, k = this.rite.drawn();
+    const open = new Set([...chakrasRevealed(id => this.keeper.unlocked(id))].filter(c => !hidden.has(c) && c !== now));
+    const drawing = now && !hidden.has(now) ? { chakra: now, k } : undefined;
+    if (drawing && k >= 1) open.add(drawing.chakra);
+    this.chakraWall?.show(chakraNames(), open, drawing && k < 1 ? drawing : undefined);
+  }
+
+  private startRoom() {
+    return this.floors.get(FIRST_FLOOR)?.rooms.find(r => r.type === 'start') ?? null;
+  }
+
+  private riteMayBegin(ctx: string): boolean {
+    if (ctx !== 'play' || this.rite.active || !this.rite.waiting || !this.keeper.live || !this.below) return false;
+    if (this.hud.bannerOpen || this.transitioning || this.gate.busy || this.restartT > 0 || this.revealT >= 0) return false;
+    return !this.player.dead && !this.kairos.stopped && !this.photo && this.startRoom() !== null;
+  }
+
+  private beginRite(ctx: string) {
+    if (!this.riteMayBegin(ctx)) return;
+    const start = this.startRoom()!;
+    const drop = this.rite.last && this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT) && !this.serpent && !this.inventory.has(KUNDALINI_ITEM);
+    const cues = this.rite.begin({ far: this.room !== start.id, wall: this.chakraWall.standing, drop });
+    document.body.classList.add('chakra-rite');
+    sfx3.chakraOpen(CHAKRAS.indexOf(this.rite.chakra!));
+    this.riteDrawn = -1;
+    this.riteCues(cues);
+    this.showChakraWall();
+  }
+
+  private riteFrame(dt: number) {
+    const cues = this.rite.advance(dt, { ready: !this.chunks.busy, cardOpen: this.hud.bannerOpen });
+    if (this.rite.step === 'draw') {
+      const k = this.rite.drawn();
+      if (k - this.riteDrawn >= 0.04) { this.riteDrawn = k; this.showChakraWall(); }
+    }
+    if (this.rite.dropping) this.fallSerpent(dt);
+    this.riteCues(cues);
+  }
+
+  private riteCues(cues: readonly CeremonyCue[]) {
+    const c = this.rite.chakra;
+    for (const cue of cues) {
+      switch (cue) {
+        case 'fadeOut': this.hud.fadeOut(CEREMONY.fade); break;
+        case 'atMap': this.chunks.setLoadedRange(this.storyRange(FIRST_FLOOR + 1)[0], this.storyRange(FIRST_FLOOR - 1)[1]); break;
+        case 'fadeIn': this.hud.fadeIn(); break;
+        case 'draw': if (c) sfx3.chakraLine(CHAKRAS.indexOf(c)); this.showChakraWall(); break;
+        case 'card': if (c) this.hud.presenceCard(`chakra.${c}`, [`chakra.${c}.meaning`], undefined, 'chakra.rite.kicker'); this.showChakraWall(); break;
+        case 'drop': this.dropSerpent(); break;
+        case 'atPlayer': this.story = NaN; break;
+        case 'end': this.endRite(); break;
+      }
+    }
+  }
+
+  private endRite() {
+    document.body.classList.remove('chakra-rite');
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
+    this.showChakraWall();
+  }
+
+  private abortRite() {
+    if (!this.rite.active) return;
+    const far = this.rite.far;
+    this.rite.abort();
+    document.body.classList.remove('chakra-rite');
+    if (far) { this.story = NaN; this.hud.fadeIn(); }
+  }
+
+  private ritePose(): Pose | null {
+    const start = this.startRoom();
+    if (!this.rite.active || !start) return null;
+    const p = this.player, e = p.eye;
+    return this.rite.view({ x: e.x, y: e.y, z: e.z, yaw: p.yaw, pitch: p.pitch }, d => mapPose(start.hx, start.y0, start.hz, d));
+  }
+
+  private placeKundalini() {
+    const def = ITEM_BY_ID.get(KUNDALINI_ITEM), start = this.startRoom();
+    if (!def || !start || !this.keeper.live || !this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT)) return;
+    const s = kundaliniSpot(start.hx, start.y0, start.hz);
+    this.serpent = this.pickups.add('item', s.x, s.y, s.z, start.id, def);
+  }
+
+  private dropSerpent() {
+    const def = ITEM_BY_ID.get(KUNDALINI_ITEM), start = this.startRoom();
+    if (!def || !start || this.serpent) return;
+    const s = kundaliniSpot(start.hx, start.y0, start.hz);
+    this.serpent = this.pickups.add('item', s.x, start.y0 + SERPENT_DROP_HEIGHT, s.z, start.id, def);
+    this.pickups.launch(this.serpent, 0, 0, 0);
+    this.serpentFalling = true;
+  }
+
+  private fallSerpent(dt: number) {
+    const p = this.serpent;
+    if (!p || !this.serpentFalling) return;
+    this.pickups.step(p, dt, (x, y, z) => this.solid(x, y, z));
+    if (p.flying) return;
+    this.serpentFalling = false;
+    sfx3.serpentLand();
+    this.particles.burst(p.x, p.y + 0.4, p.z, pal('path.milagros.glow'), 18, 1.8, 0.06);
   }
 
   /** A first time for the completion percentage: kept once in the save (achievement-keeper.ts), then shown (COMPLETION.md). */
@@ -1381,7 +1480,7 @@ export class Game {
    * the walls and the passage settled (ACHIEVEMENTS §4). One card at a time; the next waits for the player to confirm it.
    */
   private showAchievement(ctx: string) {
-    if (ctx !== 'play' || this.keeper.pending === 0 || !this.keeper.live || this.hud.achievementOpen) return;
+    if (ctx !== 'play' || this.keeper.pending === 0 || !this.keeper.live || this.hud.achievementOpen || this.rite.active) return;
     if (this.transitioning || this.gate.busy || this.restartT > 0 || this.revealT >= 0) return;
     const rs = this.roomState.get(this.room);
     if (rs?.sealed && !rs.cleared) return;
@@ -2340,11 +2439,13 @@ export class Game {
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
     if (t.kind === 'projection' && kind === 'explosion' && (t as Enemy).spec.kind === 'creature') { t.body.vx += kx; t.body.vz += kz; return false; }
+    const ally = t !== p && !intent && t.faction === 'projection' && this.allyOwns(owner);
     const ev = this.bus.emit('actorDamage', {
       target: t.id, targetKind: t.kind, def: t.def, amount, kind, source, owner,
-      knockback: t === p ? 1 : 3, cause: this.blasts.current ?? undefined, polarity: intent?.polarity ?? null,
+      knockback: t === p ? 1 : 3, cause: this.blasts.current ?? undefined, polarity: intent?.polarity ?? null, ally, befriend: false,
     });
     if (ev.cancelled) return false;
+    if (t !== p && ally && ev.befriend) return this.befriend(t as Enemy, ev.amount, kx * ev.knockback, kz * ev.knockback);
     if (t !== p) {
       const e = t as Enemy, hit = this.hurtEnemy(e, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner));
       // only the player's own harm counts toward the genocide route: lava, fire and projections never do
@@ -3029,6 +3130,14 @@ export class Game {
     if (kind !== 'projectile' || typeof owner !== 'number') return null;
     const o = this.enemies.get(owner);
     return o && o.faction === 'projection' ? o.spec.intends ?? null : null;
+  }
+
+  private allyOwns(owner: Owner): boolean {
+    return typeof owner === 'number' && owner !== this.player.id && this.enemies.get(owner)?.faction === 'self';
+  }
+
+  private befriend(e: Enemy, amount: number, kx: number, kz: number): boolean {
+    return this.hurtEnemy(e, amount, kx, kz, { polarity: 'positive', warm: false });
   }
 
   /** Moves an actor to another side (e.g. a projection that becomes part of the self). */
@@ -6666,8 +6775,8 @@ export class Game {
     this.touch.update(this, ctx);
     // time stays stopped only while the game is running or paused; any other screen ends it, nothing fired
     if (this.kairos.stopped && ((ctx !== 'play' && ctx !== 'paused') || this.transitioning || this.player.dead)) this.cancelKairos();
+    this.beginRite(ctx);
     this.showAchievement(ctx);
-    this.awakenKundalini(ctx);
     const running = playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
     this.hud.viewfinder(!!this.photo && ctx === 'play');
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
@@ -6684,7 +6793,7 @@ export class Game {
       this.chunks.streamOuter(eye.x, eye.z, t?.voidAt(eye.x, eye.z) ? VOID_VIEW : OUTER_VIEW, !!t?.cavernAt(eye.x, eye.y, eye.z));
     } else this.sky!.stream(this.player.eye);
     this.chunks.update();
-    const p = this.player, e = p.eye;
+    const p = this.player, rite = this.ritePose(), e = rite ?? p.eye;
     const below = this.below;
     const sky = !below || e.y > SURFACE_Y - 4;
     const inVoid = !!this.dw?.terrain?.voidAt(e.x, e.z);
@@ -6697,7 +6806,7 @@ export class Game {
     const bob = Math.sin(p.walkPhase * 3.2) * 0.035;
     const sh = this.hud.shakeAmount();
     this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2));
-    this.camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
+    this.camera.rotation.set(rite ? rite.pitch : p.pitch, rite ? rite.yaw : p.yaw, 0, 'YXZ');
 
     // fog: dark dungeon below, sky above; the element your eyes are in closes it in
     const fog = this.scene.fog as THREE.Fog;
@@ -6738,7 +6847,7 @@ export class Game {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
-      if (!this.photo) this.renderer.render(this.hands.scene, this.hands.camera);
+      if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
 
     this.fpsAcc += dt; this.fpsN++;
@@ -6750,6 +6859,7 @@ export class Game {
   }
 
   private simulate(realDt: number) {
+    if (this.rite.active) { this.riteFrame(realDt); return; }
     // Kairos (#123): while time is stopped this is the only branch of the world: the view turns, the marks
     // and the countdown run; the body, intentions, projections, elements, doors and timers do not.
     // Walk Slowly: crouched on the ground, every system below gets half the step (game/time-scale.ts).

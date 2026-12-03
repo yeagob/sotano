@@ -20,6 +20,8 @@ The Heart chakra is one of the seven paths, and its state of being (#362). Holdi
 
 Luck +2.
 
+On top of that, the friend effect (#362, the owner's decision): while the path is open, a hit from one of the player's allies (a projection the player turned to their side) on a hostile projection deals no damage. It does exactly what the player's positive intention does to a hostile projection: it fills the projection's bar by the hit's strength, and at the top the projection turns to the player's side, a friend. The damage is replaced, not added to. It is the same rule the player's positive intention uses (`befriend` hook on `actorDamage`, `src/content/synergies.ts`; the hit goes through the game's positive-intention path in `src/game/game.ts`). The Throat and the Heart each give it; with both open it is the same effect, not doubled. Nothing else is healed: the positive intention heals no one when it fills a hostile's bar, so neither does this.
+
 Fits loosely: an open heart meets more good fortune (the old Open-hearted state's effect).
 
 ## Open questions

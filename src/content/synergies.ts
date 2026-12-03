@@ -3,6 +3,11 @@ import { CHAIN_SOURCE, NEIGHBOURS } from './items/habitstack';
 import { VOLATILE } from './items/catharsis';
 import { CHAKRA_THRESHOLD } from './chakras';
 
+export const BEFRIEND_HOOK = 'befriend';
+export const CROWN_INVULN = 1.5;
+
+const befriend = () => hook('actorDamage', e => { if (e.ally) e.befriend = true; }, { id: BEFRIEND_HOOK, priority: 40, target: 'projection' });
+
 /** The item ids whose bursts are fire bursts (Hearth warms you when one goes off). */
 const FIRE_BURSTS: ReadonlySet<string> = new Set(['kindling', 'prometheus']);
 
@@ -93,16 +98,18 @@ export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
     id: 'chakra_heart',
     name: 'Heart Chakra',
-    description: 'Chakra open: feeling instead of avoiding. Fortune favours you.',
+    description: 'Chakra open: feeling instead of avoiding. Fortune favours you, and a friend\'s hit on a hostile projection works as your positive intention: it harms nothing and fills its bar until it turns to your side.',
     requires: [{ tag: 'heart', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'luck', layer: 'add', value: 2 }],
+    hooks: [befriend()],
   }),
   defineSynergy({
     id: 'chakra_throat',
     name: 'Throat Chakra',
-    description: 'Chakra open: your voice carries. Intentions fly faster and are bigger.',
+    description: 'Chakra open: your voice carries. Intentions fly faster and are bigger, and a friend\'s hit on a hostile projection works as your positive intention: it harms nothing and fills its bar until it turns to your side.',
     requires: [{ tag: 'throat', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'shotSpeed', layer: 'mul', value: 1.25 }, { stat: 'size', layer: 'mul', value: 1.15 }],
+    hooks: [befriend()],
   }),
   defineSynergy({
     id: 'chakra_brow',
@@ -114,9 +121,9 @@ export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
     id: 'chakra_crown',
     name: 'Crown Chakra',
-    description: 'Chakra open: the limits give way. Your positive intentions take the blocks around them and hit harder for each one.',
+    description: 'Chakra open: the self is held more lightly. After you are hurt, you stay untouchable for longer.',
     requires: [{ tag: 'crown', count: CHAKRA_THRESHOLD }],
-    hooks: [hook('fire', e => { if (e.intent.polarity === 'positive') e.intent.absorb = 3; }, { id: 'aura', priority: 30 })],
+    stats: [{ stat: 'invuln', layer: 'mul', value: CROWN_INVULN }],
   }),
   defineSynergy({
     id: 'doublehelix',

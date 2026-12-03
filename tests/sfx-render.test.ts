@@ -8,7 +8,7 @@ import { FakeContext, measure, renderInto, type FakeNode } from './helpers/offli
 import { seedFx } from '../src/core/fx';
 import * as audio from '../src/audio/sfx';
 import { SHOT_SPREAD, SHOT_VOICE } from '../src/audio/sfx';
-import { CUE_FAMILY, GAIN_SPREAD_DB, RETRIGGER, VOICE_BUDGET, retriggerGain, splashSize, variedGain } from '../src/audio/cues';
+import { CUE_FAMILY, chakraPitch, GAIN_SPREAD_DB, RETRIGGER, VOICE_BUDGET, retriggerGain, splashSize, variedGain } from '../src/audio/cues';
 
 let ctx: FakeContext;
 let master: FakeNode;
@@ -241,5 +241,21 @@ describe('the game-feel layer', () => {
 
   it('every retrigger rule names a cue of the register', () => {
     for (const k of Object.keys(RETRIGGER)) expect(CUE_FAMILY[k], k).toBeDefined();
+  });
+});
+
+describe('the reveal ceremony\'s cues (#362)', () => {
+  it('each makes a sound with a ringing tail, none clips, and the bowl sits higher for the crown than for the root', () => {
+    const cues: [string, () => void][] = [
+      ['sfx3.chakraOpen', () => audio.sfx3.chakraOpen(0)], ['sfx3.chakraLine', () => audio.sfx3.chakraLine(3)], ['sfx3.serpentLand', () => audio.sfx3.serpentLand()],
+    ];
+    for (const [name, play] of cues) {
+      const m = render(play);
+      expect(m.peak, name).toBeGreaterThan(-40);
+      expect(m.peak, name).toBeLessThan(-6);
+      expect(m.length, name).toBeGreaterThan(1);
+    }
+    expect(chakraPitch(6)).toBeGreaterThan(chakraPitch(0));
+    expect(chakraPitch(0)).toBe(196);
   });
 });
