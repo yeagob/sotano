@@ -22,7 +22,7 @@ Each time a toll is paid below the Roots, the view turns into a square camera: o
 ## Stats and events
 
 - no stats
-- emits `photoPanelFull` when the 24th photo is hung (the achievement "Moments Kept")
+- emits `photoPanelFull` when the 24th photo is hung (the achievement "Good memories")
 
 ## Synergies and chakra
 

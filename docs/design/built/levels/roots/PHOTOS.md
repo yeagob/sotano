@@ -58,7 +58,7 @@ Music: no special moment. The floor's music goes on.
 
 ## 8. The achievement
 
-`photos.panel.full`, "Moments Kept" ("Instantes guardados"): fill the photo wall, 24 photos. The event `photoPanelFull` is emitted when a photo fills the last slot ([ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md)). Deleting a photo later does not take it back.
+`photos.panel.full`, "Good memories" ("Buenos recuerdos"): fill the photo wall, 24 photos. The event `photoPanelFull` is emitted when a photo fills the last slot ([ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md)). Deleting a photo later does not take it back.
 
 ## Code
 

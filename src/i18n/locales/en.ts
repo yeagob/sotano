@@ -1208,7 +1208,7 @@ const messages = {
   'achievement.desert.worm.ridden.name': 'Rider of the Sands',
   'achievement.desert.worm.slain.name': 'Bane of the Deep',
   'achievement.desert.worm.slain.desc': 'Make the great worm of the deep desert swallow three explosions.',
-  'achievement.photos.panel.full.name': 'Moments Kept',
+  'achievement.photos.panel.full.name': 'Good memories',
   'achievement.photos.panel.full.desc': 'Fill the photo wall in the Roots: hang 24 photos.',
   'achievement.desert.worm.ridden.desc': 'Calm the great worm of the deep desert from its head, then step off its back.',
   'achievement.cook.first.name': 'A Warm Meal',

@@ -226,7 +226,7 @@ The owner's criterion: filling the photo wall of the Roots (24 photos, the most 
 
 | Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
-| `photos.panel.full` | `photoPanelFull`: a photo was hung and the wall holds 24 | Moments Kept | Instantes guardados | Fill the photo wall in the Roots: hang 24 photos. | Llena el muro de fotos de las raíces: cuelga 24 fotos. |
+| `photos.panel.full` | `photoPanelFull`: a photo was hung and the wall holds 24 | Good memories | Buenos recuerdos | Fill the photo wall in the Roots: hang 24 photos. | Llena el muro de fotos de las raíces: cuelga 24 fotos. |
 
 ## 2. The data model (takes the rest without code changes)
 

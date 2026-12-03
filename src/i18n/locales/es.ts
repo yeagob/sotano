@@ -1201,7 +1201,7 @@ export const ES: Catalog = {
     'achievement.desert.worm.ridden.name': 'Jinete de las arenas',
     'achievement.desert.worm.slain.name': 'Azote de lo profundo',
     'achievement.desert.worm.slain.desc': 'Haz que el gran gusano del desierto profundo se trague tres explosiones.',
-    'achievement.photos.panel.full.name': 'Instantes guardados',
+    'achievement.photos.panel.full.name': 'Buenos recuerdos',
     'achievement.photos.panel.full.desc': 'Llena el muro de fotos de las raíces: cuelga 24 fotos.',
     'achievement.desert.worm.ridden.desc': 'Calma al gran gusano del desierto profundo desde su cabeza y luego baja de su lomo.',
     'achievement.cook.first.name': 'Un plato caliente',
