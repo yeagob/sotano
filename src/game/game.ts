@@ -916,6 +916,9 @@ export class Game {
     this.dw = createDungeonWorld(this.rng, this.dungeon);
     this.world = this.dw;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
+    // the play-write log (RUN-SAVE §7) records what the player changes from here on; generation (carved floors, the
+    // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
+    if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
     this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
     this.habitats = new HabitatLife({

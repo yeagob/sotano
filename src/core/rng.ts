@@ -28,6 +28,12 @@ export class Rng {
     return t;
   }
 
+  /** The generator's four words (RUN-SAVE §3), for a save: `setState` with the same words makes the next draws identical. */
+  state(): [number, number, number, number] { return [this.a >>> 0, this.b >>> 0, this.c >>> 0, this.d >>> 0]; }
+  setState(s: readonly [number, number, number, number]): void {
+    this.a = s[0] >>> 0; this.b = s[1] >>> 0; this.c = s[2] >>> 0; this.d = s[3] >>> 0;
+  }
+
   /** [0, 1) */
   next(): number { return this.u32() / 4294967296; }
   range(min: number, max: number) { return min + (max - min) * this.next(); }
@@ -103,7 +109,15 @@ export class RunRandom {
     if (!r) { r = this.fork('run', name); this.streams.set(name, r); }
     return r;
   }
+
+  /** The state of a runtime stream, for a save: a stream never drawn from reads its fresh state. */
+  streamState(name: RuntimeStream): [number, number, number, number] { return this.stream(name).state(); }
+
+  /** Puts a runtime stream back to saved words: its next draws are the ones that followed the save. */
+  setStreamState(name: RuntimeStream, s: readonly [number, number, number, number]): void { this.stream(name).setState(s); }
 }
 
 /** Runtime streams: outcomes during play (no replay promise; isolated from structure). */
 export type RuntimeStream = 'drops' | 'loot' | 'ai' | 'guard' | 'hearts' | 'gifts' | 'echo';
+/** Every runtime stream, in a fixed order (the run save writes them all). */
+export const RUNTIME_STREAMS: readonly RuntimeStream[] = ['drops', 'loot', 'ai', 'guard', 'hearts', 'gifts', 'echo'];
