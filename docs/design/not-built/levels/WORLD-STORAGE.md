@@ -34,8 +34,8 @@ Everything below was read from the code; the numbers are computed from the const
 | Damaged blocks already keep only the cells that were hit (`damaged: Map`) | `src/world/world.ts:21` |
 | The sky realm already is a formula world with exceptions: shapes, a chunk index, an LRU chunk cache, exceptions keyed by cell and kind | `src/sky/world/sky-world.ts:1-22`, `docs/architecture/SKY.md` §3 |
 | Both worlds already share one interface (`VoxelSpace`) and one contract test | `src/world/space.ts`, `tests/voxel-space.test.ts` |
-| There is no run save today: only meta-progression is stored (`localStorage`) | `src/game/meta.ts:15-45` |
-| A run save is planned as seed + voxel deltas + entity state, in IndexedDB, on room change | `docs/research/TECHNICAL.md:174`, `:259` |
+| The save record (meta-progression) is stored in `localStorage` | `src/game/meta.ts` (SAVE v3) |
+| The run save (2026-12-03, in scope): the flat array keeps a play-write log of the cells play changed (`src/world/world.ts`, `enableLog`, `loggedCells`, `applyLog`); the mountains' exceptions export and import (`src/world/mountains.ts`); the run's store is IndexedDB (`src/save/run-store.ts`). Design: [RUN-SAVE](../progression/RUN-SAVE.md) §5 and §7 | `docs/design/not-built/progression/RUN-SAVE.md` |
 
 **Why it matters for issue #10.** The array costs two bytes per cell of the whole box. A surface four times wider on each side (476 × 308 columns) with the same height would cost 476 × 428 × 308 × 2 ≈ **125 MB**, almost all of it air and rock nobody touches.
 
