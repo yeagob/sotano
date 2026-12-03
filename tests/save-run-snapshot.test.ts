@@ -64,7 +64,7 @@ describe('the run snapshot (RUN-SAVE §6, §8)', () => {
   });
 
   it('drops unknown fields', () => {
-    const s = { ...sampleSnapshot(), extra: 1 };
+    const s = { ...sampleSnapshot(), unknownPart: 1 };
     expect(parseRunSnapshot(s)).toEqual(sampleSnapshot());
   });
 });

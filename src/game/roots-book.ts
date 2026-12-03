@@ -121,6 +121,9 @@ export function rootsLayout(): RootsLayout {
  * "New run", a new seed). `wallPage` answers the page a room should show now; `pageStone` the number
  * the page stone shows. A new instance begins its first run in the start room.
  */
+/** A run's walk through the Roots, as a run save keeps it (RootsBook.exportState). */
+export interface RootsBookState { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean }
+
 export class RootsBook {
   readonly layout: RootsLayout;
   private readonly pages: number;
@@ -221,6 +224,26 @@ export class RootsBook {
     this.savedCurrent += 1;
     this.shownPage = this.savedCurrent;
     return true;
+  }
+
+  /** What this run's walk through the Roots decided so far (RUN-SAVE §6.2): the rooms entered (they decide whether the
+   *  page advances at the end), the shown page, the lap in progress and the page each room shows. */
+  exportState(): RootsBookState {
+    return {
+      visited: [...this.visited], shown: this.shownPage, last: this.last ?? null, steps: this.steps,
+      painted: [...this.painted], here: this.here ?? null, ended: this.ended,
+    };
+  }
+
+  /** The walk back from a run save. Pages are kept inside the book's range. */
+  importState(s: RootsBookState): void {
+    this.visited = new Set(s.visited.filter(r => this.layout.rooms.includes(r) || r === this.layout.door));
+    this.shownPage = Math.min(Math.max(1, Math.floor(s.shown)), this.pages);
+    this.last = s.last ?? undefined;
+    this.steps = s.steps;
+    this.painted = new Map(s.painted.filter(([r]) => this.layout.rooms.includes(r)).map(([r, p]) => [r, Math.min(Math.max(1, p), this.pages)] as const));
+    this.here = s.here ?? undefined;
+    this.ended = s.ended;
   }
 
   /** A new run: a run still open ends first (once), then the walls show the current page again. */

@@ -56,6 +56,10 @@ describe('the census of the Game (RUN-SAVE §6.2)', () => {
     }
   });
 
+  it('leaves no saved field out of the snapshot (none pending)', () => {
+    expect(Object.entries(GAME_CENSUS).filter(([, e]) => e.pending).map(([k]) => k)).toEqual([]);
+  });
+
   it('a new field fails the census until it is classified', () => {
     const src = 'export class Game {\n  private fresh = 1;\n  known = 2;\n  method() { return 1; }\n}\n';
     expect(gameFields(src)).toEqual(['fresh', 'known']);

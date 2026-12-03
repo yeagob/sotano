@@ -151,6 +151,40 @@ export interface StoryPart {
   numbers: Record<string, number[]>;
 }
 
+export interface CellBoxPlain { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }
+export type Words = [number, number, number, number];
+
+/** The rest of the run's state (RUN-SAVE §6.2): logs and memories with their own small layouts. */
+export interface ExtraPart {
+  /** The minimap's dug cells: each column's key and its rows. */
+  tunnels: [number, number[]][];
+  /** The projections released, per floor: their defs and tiers (the Mender's integration). */
+  releases: [number, string[], string[]][];
+  /** The Elder's reading in progress: its page, block, whether it was left, and the Elder's saved actor id. */
+  elder: { page: string; at: number; left: boolean; enemyId: number } | null;
+  /** Each walking Wanderer's lap: its saved actor id, whether the lap runs, its last cell and the cells walked. */
+  wanderLaps: [number, boolean, number, number][];
+  /** A summon's saved actor id → its summoner's. */
+  summoner: [number, number][];
+  /** A live projection's saved actor id → its omen's spawn count (the seed path of its parts). */
+  projectionSeq: [number, number][];
+  /** The worm, calm (hidden, gone or dead), and its own stream's words; null when the run has no worm. */
+  worm: { state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[]; rng: Words } | null;
+  /** The rite's Kundalini pickup: its index in things.pickups, or -1. */
+  serpent: number;
+  /** The Sanctuary sittings' draws of each Roots chest: the chest's key and its fork's words. */
+  rootsGuards: [string, Words][];
+  /** lavaWalk: the seconds spent standing in lava. */
+  lavaSpent: number;
+  /** Lucid Dream: the cells the phased body may be in, its room (-1 none) and the room's inside. */
+  phase: { box: CellBoxPlain; room: number; interior: CellBoxPlain } | null;
+  /** Stat modifiers play added (the blood slot, the Trickster's price, the toll), as StatSheet holds them. */
+  sources: { stat: string; layer: string; value: number; source: string }[];
+  /** The Roots' book of this run: the rooms entered (they decide whether the page advances at the end), the shown page,
+   *  the lap in progress and the page each room shows. Null in a run with no Roots. */
+  book: { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean } | null;
+}
+
 export interface RunSnapshot {
   header: RunSnapshotHeader;
   inputs: GenInputs;
@@ -161,6 +195,7 @@ export interface RunSnapshot {
   player: PlayerPart;
   practices: PracticesPart;
   story: StoryPart;
+  extra: ExtraPart;
   /** The four words of each runtime stream (rng.ts), by name. */
   random: Record<RuntimeStream, [number, number, number, number]>;
 }

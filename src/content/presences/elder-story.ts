@@ -44,6 +44,9 @@ export class ElderReading {
     return this.at >= this.blocks;
   }
 
+  /** Whether the player left the reading (a run save keeps it, RUN-SAVE §6.2). */
+  get hasLeft(): boolean { return this.left; }
+
   /** Back: the reading ends. It gives nothing unless the last block was already reached (the reward was due then). */
   leave(): void {
     this.left = true;

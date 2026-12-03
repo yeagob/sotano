@@ -42,6 +42,16 @@ export function sampleSnapshot(): RunSnapshot {
       pools: { taken: ['kairos'], reserved: [['12', 'other']], reservedIds: ['other'] },
     },
     story: { flags: { guilt: false }, counters: { spirit: 3 }, lists: { codex: ['elder'] }, numbers: { charted: [1, 2] } },
+    extra: {
+      tunnels: [[4100, [150, 151, 152]]], releases: [[1, ['doubt', 'fear'], ['black', 'red']]],
+      elder: { page: 'p3', at: 2, left: false, enemyId: 9 }, wanderLaps: [[7, true, 3, 5]], summoner: [[11, 12]],
+      projectionSeq: [[4, 0]],
+      worm: { state: 'hidden', warmth: 1, tamed: false, rodeTame: false, rewarded: false, walked: 12.5, appearances: 1, windows: [3.5], rng: [1, 2, 3, 4] },
+      serpent: 1, rootsGuards: [['1,2,3', [5, 6, 7, 8]]], lavaSpent: 0.5,
+      phase: { box: { x0: 1, y0: 2, z0: 3, x1: 4, y1: 5, z1: 6 }, room: 10, interior: { x0: 2, y0: 2, z0: 3, x1: 3, y1: 5, z1: 5 } },
+      sources: [{ stat: 'maxHearts', layer: 'add', value: 1, source: 'blood-slot' }],
+      book: { visited: ['a', 'b'], shown: 2, last: 'b', steps: 1, painted: [['a', 2]], here: 'b', ended: false },
+    },
     random,
   };
 }

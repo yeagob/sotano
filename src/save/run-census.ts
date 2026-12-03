@@ -9,7 +9,6 @@ export interface CensusEntry { readonly cls: CensusClass; readonly why: string; 
 
 const R = (why: string): CensusEntry => ({ cls: 'regenerated', why });
 const S = (why: string): CensusEntry => ({ cls: 'saved', why });
-const P = (why: string): CensusEntry => ({ cls: 'saved', why, pending: true });
 const D = (why: string): CensusEntry => ({ cls: 'dropped', why });
 
 const VIEW = 'a three.js object or view, rebuilt from state';
@@ -81,10 +80,8 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   leavesSeen: S('story.flags'), secretRevealed: S('story.flags'), starMapSeen: S('story.flags'), wormKnifeLaid: S('story.flags'),
   branchesAll: S('story.flags'), missileHinted: S('story.flags'), stoneGone: S('story.flags'), spirit: S('story.counters'),
   captures: S('story.counters'), elderEncounters: S('story.counters'), rootsHearts: S('story.counters'), builds: S('story.counters'),
-  // saved class, not in the snapshot yet (no accessor, or a reference into live objects)
-  tunnels: P('TunnelLog has no export: the minimap forgets dug tunnels'), releases: P('ReleaseLog has no export: the Mender\'s integration'),
-  elderStory: P('the Elder\'s reading in progress (an object with the enemy id)'), wanderLaps: P('the Wanderer\'s lap'),
-  summoner: P('a summon\'s summoner (only during the Shadow\'s fight)'), projectionSeq: P('the seed path of each projection\'s parts'),
-  worm: P('the worm\'s state (ridden, killed)'), serpent: P('the rite\'s Kundalini pickup reference'), rootsGuards: P('the Sanctuary sittings\' draws per chest'),
-  lavaSpent: P('lavaWalk seconds spent'), phase: P('the Lucid Dream box (the status is saved, the box is not)'),
+  tunnels: S('extra.tunnels'), releases: S('extra.releases'), elderStory: S('extra.elder'), wanderLaps: S('extra.wanderLaps'),
+  summoner: S('extra.summoner'), projectionSeq: S('extra.projectionSeq'), worm: S('extra.worm (calm only)'),
+  wormRng: S('extra.worm.rng'), serpent: S('extra.serpent (an index into things.pickups)'), rootsGuards: S('extra.rootsGuards'),
+  lavaSpent: S('extra.lavaSpent'), phase: S('extra.phase'),
 };

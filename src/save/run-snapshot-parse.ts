@@ -3,7 +3,7 @@
 
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
-  BossFlags, CarriedPlain, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
+  BossFlags, CarriedPlain, CellBoxPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
   RunSnapshot, RunSnapshotHeader, SavedPickup, SavedProjection, StoryPart, TerrainEditPlain, ThingsPart, WorldPart,
 } from './run-snapshot';
 import { unpackVoxels } from './run-snapshot';
@@ -189,14 +189,68 @@ function story(x: unknown): StoryPart {
   };
 }
 
+function words(x: unknown, w: string): [number, number, number, number] {
+  const a = arr(x, w, u32);
+  return a.length === 4 ? [a[0], a[1], a[2], a[3]] : bad(w);
+}
+
+function box(x: unknown, w: string): CellBoxPlain {
+  const o = obj(x, w);
+  return { x0: int(o.x0, w), y0: int(o.y0, w), z0: int(o.z0, w), x1: int(o.x1, w), y1: int(o.y1, w), z1: int(o.z1, w) };
+}
+
+function extra(x: unknown): ExtraPart {
+  const o = obj(x, 'extra');
+  const ints = (v: unknown, w: string) => arr(v, w, int);
+  return {
+    tunnels: arr(o.tunnels, 'tunnels', (v, w) => pair(v, w, int, ints)),
+    releases: arr(o.releases, 'releases', (v, w) => {
+      if (!Array.isArray(v) || v.length !== 3) bad(w);
+      const r = v as unknown[];
+      const defs = arr(r[1], w, str), tiers = arr(r[2], w, (t, tw) => oneOf(t, tw, ['black', 'yellow', 'red'] as const));
+      return defs.length === tiers.length ? [int(r[0], w), defs, tiers] as [number, string[], string[]] : bad(w);
+    }),
+    elder: nullable(o.elder, 'elder', (v, w) => {
+      const e = obj(v, w);
+      return { page: str(e.page, w), at: int(e.at, w), left: bool(e.left, w), enemyId: int(e.enemyId, w) };
+    }),
+    wanderLaps: arr(o.wanderLaps, 'wanderLaps', (v, w) => {
+      if (!Array.isArray(v) || v.length !== 4) bad(w);
+      const l = v as unknown[];
+      return [int(l[0], w), bool(l[1], w), int(l[2], w), num(l[3], w)] as [number, boolean, number, number];
+    }),
+    summoner: arr(o.summoner, 'summoner', (v, w) => pair(v, w, int, int)),
+    projectionSeq: arr(o.projectionSeq, 'projectionSeq', (v, w) => pair(v, w, int, int)),
+    worm: nullable(o.worm, 'worm', (v, w) => {
+      const m = obj(v, w);
+      return {
+        state: oneOf(m.state, w, ['hidden', 'gone', 'dead'] as const), warmth: num(m.warmth, w), tamed: bool(m.tamed, w),
+        rodeTame: bool(m.rodeTame, w), rewarded: bool(m.rewarded, w), walked: num(m.walked, w), appearances: int(m.appearances, w),
+        windows: arr(m.windows, w, num), rng: words(m.rng, w),
+      };
+    }),
+    serpent: int(o.serpent, 'serpent'),
+    rootsGuards: arr(o.rootsGuards, 'rootsGuards', (v, w) => pair(v, w, str, words)),
+    lavaSpent: num(o.lavaSpent, 'lavaSpent'),
+    phase: nullable(o.phase, 'phase', (v, w) => { const p = obj(v, w); return { box: box(p.box, w), room: int(p.room, w), interior: box(p.interior, w) }; }),
+    sources: arr(o.sources, 'sources', (v, w) => {
+      const m = obj(v, w);
+      return { stat: str(m.stat, w), layer: oneOf(m.layer, w, ['add', 'mul', 'final'] as const), value: num(m.value, w), source: str(m.source, w) };
+    }),
+    book: nullable(o.book, 'book', (v, w) => {
+      const b = obj(v, w);
+      return {
+        visited: arr(b.visited, w, str), shown: int(b.shown, w), last: nullable(b.last, w, str), steps: int(b.steps, w),
+        painted: arr(b.painted, w, (e, ew) => pair(e, ew, str, int)), here: nullable(b.here, w, str), ended: bool(b.ended, w),
+      };
+    }),
+  };
+}
+
 function random(x: unknown): RunSnapshot['random'] {
   const o = obj(x, 'random');
   const out = {} as RunSnapshot['random'];
-  for (const name of RUNTIME_STREAMS) {
-    const words = arr(o[name], name, u32);
-    if (words.length !== 4) bad(name);
-    out[name] = [words[0], words[1], words[2], words[3]];
-  }
+  for (const name of RUNTIME_STREAMS) out[name] = words(o[name], name);
   return out;
 }
 
@@ -208,7 +262,7 @@ export function parseRunSnapshot(raw: unknown): RunSnapshot | null {
     return {
       header: header(o.header), inputs: inputs(o.inputs), world: world(o.world), rooms: rooms(o.rooms), things: things(o.things),
       projections: projections(o.projections), player: player(o.player), practices: practices(o.practices), story: story(o.story),
-      random: random(o.random),
+      extra: extra(o.extra), random: random(o.random),
     };
   } catch {
     // a Bad field, or anything else a strange value set off: the run is dropped whole

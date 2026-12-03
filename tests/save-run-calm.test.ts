@@ -56,7 +56,7 @@ describe('Game.calmView and Game.snapshot on a stand-in', () => {
       enemies: { pressure: () => ({ hazards: 0, projectiles: 0 }) }, blasts: { pending: 0 }, spits: [], returning: null,
       pendingPresenceOffer: null, pendingPresenceChoice: null, pendingRebirth: false, rite: { active: false }, photo: null,
       restartT: 0, expelT: 0, revealT: -1, gate: { busy: false }, kairos: { stopped: false }, burningDue: 0, illuminated: false,
-      timeScale: 1,
+      timeScale: 1, worm: null,
       ...over,
     }) as InstanceType<typeof Game>;
   }
@@ -78,6 +78,7 @@ describe('Game.calmView and Game.snapshot on a stand-in', () => {
     ['a banner', { hud: { sanctuaryOpen: false, bannerOpen: true, tollOpen: false } }, 'window'],
     ['the sky', { realm: 'sky' }, 'realm'],
     ['slowed time', { timeScale: 0.5 }, 'timeScale'],
+    ['the worm up', { worm: { calm: false } }, 'boss'],
   ];
   for (const [what, over, reason] of refused) {
     it(`snapshot is refused: ${what}`, () => {
