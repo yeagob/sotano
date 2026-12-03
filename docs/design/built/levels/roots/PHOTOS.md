@@ -32,7 +32,7 @@ From mastery level 7 the Roots give the **Instant Camera**. Each time the player
 
 ## 5. The wall in the Roots
 
-- On the **south wall of the start room**, the wall the player faces at spawn, centred at `x0 + 2.0`, `y0 + 2.5`, `z0 + 6.98`, 3.7 × 2.9 blocks, facing north (`PHOTO_BOARD`, `photoBoardMount`). The page panel of that wall hangs at `x0 + 11.0`: on the screen the photo wall is to its **right**, in the free part of the wall, without overlapping it or moving it. The west wall (the right-hand wall at spawn) is left free (the tree-of-life drawing of issue #362 goes there).
+- On the **south wall of the start room**, the wall the player faces at spawn, centred at `x0 + 2.0`, `y0 + 2.5`, `z0 + 6.98`, 3.7 × 2.9 blocks, facing north (`PHOTO_BOARD`, `photoBoardMount`). The page panel of that wall hangs at `x0 + 11.0`: on the screen the photo wall is to its **right**, in the free part of the wall, without overlapping it or moving it. The map of the seven paths (issue #362) is on the back (north) wall, to the right of the page number, and appears path by path as the path achievements unlock ([chakras](../../practices/chakras/README.md#where-the-player-sees-them)).
 - It appears only once the first photo exists, and hides with the wall when a block behind it breaks, as a panel does.
 - A grid of 6 columns by 4 rows. Photos **fill the sides first**: the outer columns, then inward (columns 0, 5, 1, 4, 2, 3), each column top to bottom (`slotOrder`). A deleted photo frees its slot, and the next photo takes the first free slot in that order.
 - Each photo is a print: the image on a `bone.paper` border with a wider bottom edge, a small seeded tilt, a shadow and a gold pin (`carvePhotoBoard`, `src/render/photo-board.ts`), on a limestone slab like the panels'.

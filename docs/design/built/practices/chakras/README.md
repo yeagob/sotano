@@ -17,23 +17,23 @@ The seven paths are the seven chakras and the seven states of being (issue #362,
 | [Third eye](BROW.md) | Tercer ojo | ◉ | light | The mind. The Instant Camera is here | Range x1.25, reach +1 | Seeing Clearly |
 | [Throat](THROAT.md) | Garganta | ⬡ | ether | Communication | Intention speed x1.25, size x1.15 | Finding Your Voice |
 | [Heart](HEART.md) | Corazón | ◆ | air | The emotions | Luck +2 | An Open Heart |
-| [Solar plexus](SOLAR.md) | Plexo solar | ▲ | fire | The will | Damage x1.15, mining x1.2 | A Steady Flame |
-| [Sacral](SACRAL.md) | Sacro | ● | water | The physical: matter, the most physical of the body | Fire rate x1.15, jump x1.15 | The River Within |
-| [Root](ROOT.md) | Raíz | ■ | earth | The body | Move speed x1.15, kick x1.3 | Feet on the Ground |
+| [Solar plexus](SOLAR.md) | Plexo solar | ▲ | fire | Not given: an open question. Proposed: transformation, the inner fire | Damage x1.15, mining x1.2 | A Steady Flame |
+| [Sacral](SACRAL.md) | Sacro | ● | water | The will | Fire rate x1.15, jump x1.15 | The River Within |
+| [Root](ROOT.md) | Raíz | ■ | earth | The body: the most physical practices | Move speed x1.15, kick x1.3 | Feet on the Ground |
 
 ## The practices of each path
 
 Every practice is on exactly one path. 93 practices in all (the files of `src/content/items/`, without `index.ts` and `stacking.ts`).
 
-- **Crown (Coronal):** Daily Meditation, Dr. Launcher, Guarding the Centre, Kairos, Lucid Dream, Satori, Serendipity, Shield, Solve et Coagula, Spiral Growth, Stolen Fire, Tao Te Ching, “Thinking, Waiting, Fasting”.
-- **Third eye (Tercer ojo):** Aha Moment, As a Man Thinketh, Bolt from the Blue, Chunking, Deep Focus, Dowsing, Dual Process, Instant Camera, Lion's Mane, Prescience, Rule of Three, Second Brain, Triangulation, Visualization.
+- **Crown (Coronal):** Daily Meditation, Dr. Launcher, Guarding the Centre, Kairos, Like Water, Lucid Dream, Satori, Serendipity, Shield, Solve et Coagula, Spiral Growth, Stolen Fire, Tao Te Ching, Tea Ceremony, “Thinking, Waiting, Fasting”.
+- **Third eye (Tercer ojo):** Aha Moment, As a Man Thinketh, Bolt from the Blue, Chunking, Deep Focus, Dowsing, Dual Process, Flow, Instant Camera, Lion's Mane, Prescience, Rule of Three, Second Brain, Triangulation, Visualization.
 - **Throat (Garganta):** Affirmation, Apprenticeship, Book of Secrets, Cut Ties with Toxic Relationships, Dialectic, Eye Contact, Letters from a Stoic, Reframing, Remember Breathing, Resonance, Self-Distancing, Socratic Questioning, Thought Stopping.
-- **Heart (Corazón):** Breaking Bread, Exposure, Follow the Omens, Forgiveness, Grace Before Meals, Gratitude Journal, Kinship, Mender's Thread, Nothing Personal, Radical Acceptance, Rapport, Self-Compassion, Systemic Constellation.
-- **Solar plexus (Plexo solar):** Bounce Back, Controlled Burn, Firewalking, Growth Mindset, Habit Stacking, Inner Fire, Kaizen, Kindling, Self-Efficacy, Self-Reliance, Spagyric Art, Stoic Resolve, Waymark.
-- **Sacral (Sacro):** Art Therapy, Bilateral Stimulation, Distillation, Double Jump, Fartlek, Flow, Like Water, Post-Traumatic Growth, Pressure Valve, Symbolic Act, Tea Ceremony, Triple Jump, Wall Jump.
-- **Root (Raíz):** Box Breathing, Child's Pose, Discharge, Furoshiki, Grounding, Hara Hachi Bu, Herbal Lore, Irimi, Kundalini Serpent, Mindful Eating, Nourishment, Sleep Hygiene, Stretch, Walk Slowly.
+- **Heart (Corazón):** Art Therapy, Bilateral Stimulation, Breaking Bread, Exposure, Follow the Omens, Forgiveness, Grace Before Meals, Gratitude Journal, Kinship, Mender's Thread, Nothing Personal, Post-Traumatic Growth, Pressure Valve, Radical Acceptance, Rapport, Self-Compassion, Symbolic Act, Systemic Constellation.
+- **Solar plexus (Plexo solar):** Controlled Burn, Distillation, Firewalking, Inner Fire, Kindling, Spagyric Art, Waymark.
+- **Sacral (Sacro):** Bounce Back, Growth Mindset, Habit Stacking, Kaizen, Self-Efficacy, Self-Reliance, Stoic Resolve.
+- **Root (Raíz):** Box Breathing, Child's Pose, Discharge, Double Jump, Fartlek, Furoshiki, Grounding, Hara Hachi Bu, Herbal Lore, Irimi, Kundalini Serpent, Mindful Eating, Nourishment, Sleep Hygiene, Stretch, Triple Jump, Walk Slowly, Wall Jump.
 
-How they were placed, by the theme of each path: ground, rest, food, breath and the body's movement on the Root; the physical, flow, jumps, water, matter and release on the Sacral; discipline, fire and small steps on the Solar plexus; feeling, forgiveness, company and intuition on the Heart; words, questions, the voice and the rebound on the Throat; sight, focus, insight and memory on the Third eye; the impossible and the meditative on the Crown.
+How they were placed, by the theme of each path: the body itself (rest, food, breath, the body's movement, the jumps and the run) on the Root; discipline, small steps, belief in oneself and resilience on the Sacral; fire, alchemy and what turns one thing into another on the Solar plexus; feeling, release, forgiveness, company and intuition on the Heart; words, questions, the voice and the rebound on the Throat; sight, focus, absorption, insight and memory on the Third eye; the impossible, the meditative and the Tao's water on the Crown.
 
 ## Colours and glyphs
 
@@ -59,6 +59,6 @@ A save from before #362 loads without error. Its five state achievements (`state
 
 ## Open questions
 
-- K1: the Sacral's theme overlaps the Root's. The owner's words point at the body for both: the Root is the body, the Sacral the most physical (matter). How the two differ is open.
-- K2: the effects of the Sacral (fire rate and jump, which fit the physical theme only loosely) and the Throat (intention speed and size). Both provisional.
+- K1: the Solar plexus's theme. The owner moved the will to the Sacral and has not given the Solar plexus a theme. Proposed: transformation (la transformación), the inner fire that turns one thing into another, which is what its remaining practices share (Controlled Burn, Distillation, Firewalking, Inner Fire, Kindling, Spagyric Art). Waymark fits it least.
+- K2: the effects of the Sacral (fire rate and jump, which fit the will only loosely), the Throat (intention speed and size) and the Solar plexus (damage and mining, chosen for the will). All provisional.
 - K3: the Kundalini Serpent: given at the start of every run after the achievement, and on the Root path (both provisional).

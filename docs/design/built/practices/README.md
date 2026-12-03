@@ -149,6 +149,6 @@ Scope and mechanic questions:
 |---|---|---|---|
 | A1 | Radical Acceptance | emotion/RADICAL-ACCEPTANCE.md | Scope: bombs only (story text) or also thrown-block explosions (built). |
 | F1 | Flooding (synergy) | synergies/FLOODING.md | Shatter on contact (story text) or on every block break (built). |
-| K1-K3 | The seven paths | chakras/ | The Sacral's theme overlaps the Root's; the Sacral and Throat effects and the Kundalini Serpent are provisional (#362). |
+| K1-K3 | The seven paths | chakras/ | The Solar plexus has no theme from the owner (transformation proposed); the Sacral, Throat and Solar plexus effects and the Kundalini Serpent are provisional (#362). |
 
 The first draft's catalogue (section 5) agrees with the code for all 44 practices except the credits and the scope above.

@@ -22,7 +22,7 @@ Leaving the ground is not the end of the lift: the body can rise once more befor
 - The jump rises twice a ground jump (about 2.5 blocks at base stats), steers in the air the way the first air jump of the Triple Jump does (partial control), and pushes you nowhere forward.
 - Landing gives it back.
 - Your practices raise every jump with no cap, as for the Triple Jump.
-- It counts toward the Sacral chakra (it carries the `sacral` tag; four open it).
+- It counts toward the Root path (it carries the `root` tag; four practices open the path).
 
 Positive outcome: an air jump only adds height. Nothing it does hurts you or takes away a jump you had.
 
@@ -47,7 +47,7 @@ Stacking: each held copy adds one (the `add` layer, like every stat practice). T
 
 ## Synergies and states of being
 
-- **Sacral chakra** ([chakras](../../built/practices/chakras/README.md)): four sacral practices. The Double Jump counts toward it, as the Triple Jump does.
+- **Root path** ([chakras](../../built/practices/chakras/README.md)): four Root practices. The Double Jump counts toward it, as the Triple Jump and the Wall Jump do.
 
 ## Open questions
 
