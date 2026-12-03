@@ -21,7 +21,7 @@
 import { dwellerFloorOf, elderFloorOf, placeMessengers, placePresences, tricksterFloorOf, wandererRoomOf, type RoomPresence } from '../content/presences';
 import { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { AIR, MAT } from '../content/materials';
-import { EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
+import { elemKind, EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
 import { FIRST_FLOOR, LAST_FLOOR, level, LEVELS, type LevelDef } from '../content/levels';
 import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, homeAt, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
 import { CHEST_LOCK, ITEM_IN_CHEST, ROOM_CHEST } from '../content/tables/chests';
@@ -885,6 +885,50 @@ export function allotSpace(plan: FloorPlan, rng: Rng, claim?: number, block = fa
 export function openHole(w: VoxelWorld, hole: NonNullable<FloorResult['hole']>) {
   for (let y = hole.yBottom; y <= hole.yTop; y++)
     for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) w.set(hole.x + dx, y, hole.z + dz, AIR);
+}
+
+/** Drains the arena and seals breaches into the sea before opening the final way down. */
+export function openShadowExit(w: VoxelWorld, hole: NonNullable<FloorResult['hole']>, arena: RoomInfo,
+  silence: NonNullable<FloorResult['silence']>): [number, number, number][] {
+  const rim: [number, number, number][] = [];
+  const inShaft = (x: number, z: number) => x >= hole.x && x < hole.x + hole.size && z >= hole.z && z < hole.z + hole.size;
+  const drain = (x: number, y: number, z: number) => {
+    if (elemKind(w.elemAt(x, y, z)) === EL_LAVA) { w.setElemByte(x, y, z, 0); }
+  };
+  for (let z = silence.z0 - 1; z <= silence.z1 + 1; z++) {
+    for (let x = silence.x0 - 1; x <= silence.x1 + 1; x++) {
+      const wall = x < silence.x0 || x > silence.x1 || z < silence.z0 || z > silence.z1;
+      for (let y = silence.y0; y <= silence.y1 + 1; y++) {
+        if ((wall || (y === silence.y1 + 1 && !inShaft(x, z))) && w.get(x, y, z) === AIR) {
+          w.set(x, y, z, MAT.obsidian);
+        }
+        if (!wall) { drain(x, y, z); }
+      }
+    }
+  }
+  for (let dz = 0; dz < arena.d; dz++) {
+    for (let dx = 0; dx < arena.w; dx++) {
+      const x = arena.x0 + dx, z = arena.z0 + dz;
+      for (let y = hole.yTop - 1; y < arena.y0 + arena.height; y++) { drain(x, y, z); }
+      if (!arena.open[dx + dz * arena.w]) { continue; }
+      if (inShaft(x, z)) {
+        for (let y = arena.y0; y < arena.y0 + 2; y++) {
+          if (w.get(x, y, z) === MAT.crate) { w.set(x, y, z, AIR); }
+        }
+        continue;
+      }
+      for (let y = hole.yTop - 1; y <= hole.yTop; y++) {
+        if (w.get(x, y, z) === AIR) { w.set(x, y, z, MAT.obsidian); }
+      }
+      const beside = inShaft(x + 1, z) || inShaft(x - 1, z) || inShaft(x, z + 1) || inShaft(x, z - 1);
+      if (beside && w.get(x, arena.y0, z) === AIR && w.get(x, arena.y0 + 1, z) === AIR) {
+        w.set(x, hole.yTop, z, MAT.goldframe);
+        rim.push([x + 0.5, arena.y0, z + 0.5]);
+      }
+    }
+  }
+  openHole(w, hole);
+  return rim;
 }
 
 /** Interior size in blocks of a footprint of [cells east, cells south]: the walls between its

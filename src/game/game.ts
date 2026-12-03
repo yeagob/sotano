@@ -108,7 +108,7 @@ import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from
 import { controlLabelKey, fillControls } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
-  BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, openHole, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
+  BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, openHole, openShadowExit, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
@@ -6323,7 +6323,7 @@ export class Game {
       else if (!st.asked && tollMayOpen(this.keeper.showable, this.hud.bannerOpen)) { st.asked = true; this.hud.openToll(this, k); }
       return;
     }
-    if (this.standsOnHole(hole)) {
+    if (f.boss !== 'shadow' && this.standsOnHole(hole)) {
       if (!st.warned) { st.warned = true; this.hud.toast('toast.holeWait'); sfx3.rumble(); }
       st.dust -= dt;
       if (st.dust <= 0) {
@@ -6333,7 +6333,18 @@ export class Game {
       return;
     }
     st.open = true;
-    openHole(this.dw, hole);
+    const arena = this.rooms.get(st.room);
+    if (f.boss === 'shadow' && f.silence && arena) {
+      const p = this.player.body;
+      const inArena = p.x >= arena.x0 && p.x < arena.x0 + arena.w && p.z >= arena.z0 && p.z < arena.z0 + arena.d;
+      const rim = openShadowExit(this.dw, hole, arena, f.silence);
+      if (inArena && p.y > f.silence.y1 && p.y < arena.y0 && rim.length && boxHits(this.dw.solid.bind(this.dw), p.x, p.y, p.z, p.hw, p.h)) {
+        const [x, y, z] = rim[0];
+        this.teleport(x, y, z);
+      }
+    } else {
+      openHole(this.dw, hole);
+    }
     this.particles.burst(hole.x + hole.size / 2, hole.yTop + 1, hole.z + hole.size / 2, pal('limestone.dark'), 40, 4, 0.15);
     this.hud.shake(0.5);
     this.hud.toast('toast.wayDown');
