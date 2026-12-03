@@ -19,7 +19,7 @@
  * has been seen (COMPLETION.md §2, issue #360), and `wormDismount`, the player stepping off the deep desert's worm after
  * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'photoPanelFull'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -174,6 +174,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // The deep desert's worm, the other way: killing it with three explosions in its mouth (issue #354, the owner's
   // criterion). One of the two in a run: a worm that gave its dismount cannot be killed, and a dead one gives none (1).
   { id: 'desert.worm.slain', on: 'wormKilled' },
+  { id: 'photos.panel.full', on: 'photoPanelFull' },
 ];
 
 /** The most achievements the catalogue can hold: the mastery level is capped at this. */

@@ -1,6 +1,6 @@
 # Achievements
 
-Up: [progression](README.md) · Status: built (issue #147, owner's decisions 8 and 10). The 77 entries are in `src/content/achievements.ts` (the 46 of #147 and #179, the hour of meditation, §1, the 7 of the blocks, the projections and the states of being, §1, the 16 of the owner's approved list, §1, the nine presences of the game (the three presences removed on 2026-12-02 have none), the six branches of the tree, §1, issue #329, the ending of illumination of #351, §1, the Shadow at the maximum difficulty of #353, §1, the bestiary complete of #360, §1, and the deep desert's worm of #354, ridden and slain, §1). The final one of #180, "Made Omh", is a constant of the same file, which the completion percentage unlocks. The names are the shipped proposal, awaiting the owner's word ([pending](../../not-built/levels/roots/PENDING.md#names-awaiting-the-owner)).
+Up: [progression](README.md) · Status: built (issue #147, owner's decisions 8 and 10). The 78 entries are in `src/content/achievements.ts` (the 46 of #147 and #179, the hour of meditation, §1, the 7 of the blocks, the projections and the states of being, §1, the 16 of the owner's approved list, §1, the nine presences of the game (the three presences removed on 2026-12-02 have none), the six branches of the tree, §1, issue #329, the ending of illumination of #351, §1, the Shadow at the maximum difficulty of #353, §1, the bestiary complete of #360, §1, the deep desert's worm of #354, ridden and slain, §1, and the full photo wall of #355, §1). The final one of #180, "Made Omh", is a constant of the same file, which the completion percentage unlocks. The names are the shipped proposal, awaiting the owner's word ([pending](../../not-built/levels/roots/PENDING.md#names-awaiting-the-owner)).
 
 An achievement is a moment the game recognises once and keeps for ever: the first time a boss is destroyed or turned to your side, a meditation sat three times, a first potion, a first meal, a page of the hidden book reached. Each one raises the Roots' [mastery level](MASTERY.md) by one and tells the player what the Roots gained.
 
@@ -210,6 +210,14 @@ The owner's direction (#360): completing the bestiary is an achievement. The bes
 
 **What "met" means.** A presence is met when the player finishes its first exchange with it: the gift taken, the choice answered, the toll paid, the ore given, or the Child's build finished. This is the rule the codex already keeps (`meet` in `game.ts`, CODEX.md): the tag `met` is set only there, so the event `presenceMet` is emitted at the same point, the first time that enemy is met. The presence's card opening is not the moment, because a player can open a card and decline it.
 
+### The full photo wall (1, issue #355)
+
+The owner's criterion: filling the photo wall of the Roots (24 photos, the most it holds) unlocks one achievement ([PHOTOS](../levels/roots/PHOTOS.md)). It fires each time a photo fills the wall; the tracker unlocks it once. Photos taken in the sandbox never reach the wall. The name is provisional.
+
+| Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
+|---|---|---|---|---|---|
+| `photos.panel.full` | `photoPanelFull`: a photo was hung and the wall holds 24 | Moments Kept | Instantes guardados | Fill the photo wall in the Roots: hang 24 photos. | Llena el muro de fotos de las raíces: cuelga 24 fotos. |
+
 ## 2. The data model (takes the rest without code changes)
 
 The catalogue is data, in `src/content/achievements.ts`:
@@ -248,6 +256,7 @@ New events the 46 need (`src/game/events.ts`):
 | `bestiaryComplete` | `{ projections: number }` | In `Game.showCompletion`, once, when every variation of every projection has been seen (`bestiaryComplete` in `completion.ts`) and `bestiary.full` is still locked; never in the sandbox or the lab |
 | `wormDismount` | `{ warmth: number }` | In `Game.wormAfter`, when the rider steps off a tame worm onto the ground (`SandWorm.support`), once per run; `warmth` is the positive intentions its head took. There is no worm in the sandbox or the lab. React only |
 | `wormKilled` | `{ blasts: number }` | In `Game.wormKilled`, when the third explosion that entered the worm's mouth kills it (`SandWorm.explosive`), once per run; `blasts` is the explosions it swallowed. Never in the sandbox or the lab. React only |
+| `photoPanelFull` | `{ photos: number }` | In `Game.shutter`, when the photo just hung makes the wall hold 24 (`PhotoAlbum.full`); `photos` is the count. Never in the sandbox (photo mode is off there). React only |
 
 Rules the tracker keeps:
 

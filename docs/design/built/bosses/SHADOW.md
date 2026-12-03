@@ -122,6 +122,7 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Habit Stacking | `habitstack` | skipped | World: blocks |
 | Hara Hachi Bu | `harahachibu` | skipped | Meals |
 | Herbal Lore | `herbalism` | skipped | Potions |
+| Instant Camera | `instant-camera` | skipped | Loot: photos for the Roots' wall; the Shadow keeps none |
 | Irimi | `irimi` | copied | Your dash: 4.5 blocks, 1.2 s cooldown; its dodge becomes the dash too |
 | Kairos | `kairos` | skipped | Miracle: stopped time |
 | Kaizen | `kaizen` | skipped | World: piercing blocks, reach |

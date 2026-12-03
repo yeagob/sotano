@@ -48,6 +48,7 @@ const CUES: [string, () => void][] = [
   ['sfx3.splash (walk in)', () => audio.sfx3.splash(0)], ['sfx3.splash (hop, 7.5)', () => audio.sfx3.splash(7.5)],
   ['sfx3.splash (fall, 20)', () => audio.sfx3.splash(20)], ['sfx3.emerge (swim out, 5.2)', () => audio.sfx3.emerge(5.2)], ['sfx3.gulp', () => audio.sfx3.gulp()], ['sfx3.creak', () => audio.sfx3.creak()],
   ['sfx3.spit', () => audio.sfx3.spit()], ['sfx3.restart', () => audio.sfx3.restart()], ['sfx3.fov', () => audio.sfx3.fov(true)],
+  ['sfx3.shutter', () => audio.sfx3.shutter()], ['sfx3.photoGone', () => audio.sfx3.photoGone()],
   ...Object.keys(audio.sfxHeart).map(k => [`sfxHeart.${k}`, () => (audio.sfxHeart as Record<string, () => void>)[k]()] as [string, () => void]),
   ...Object.keys(audio.sfxKairos).map(k => [`sfxKairos.${k}`, () => (audio.sfxKairos as Record<string, () => void>)[k]()] as [string, () => void]),
   ['sfxBoss.defeat', () => audio.sfxBoss.defeat('resistance')], ['sfxWorld.floor', () => audio.sfxWorld.floor(6)],

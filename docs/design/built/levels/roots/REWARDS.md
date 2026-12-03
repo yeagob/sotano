@@ -17,6 +17,8 @@ The Roots read one number when a run starts: the mastery level, 0 to 100. Everyt
 
 "Poorer at level 0" applies only to the loose loot and the crates of the lesson rooms; the two practices of the Roots are the same at every level.
 
+From level 7 the start room also holds the **Instant Camera**, floating over tile (2, 4). It is not a step of the table below and draws nothing from the seed: the game lays it after floor 0 is built, so the table, the call and `GEN_VERSION` are unchanged ([PHOTOS](PHOTOS.md#1-the-practice-and-where-it-lies)).
+
 ## 2. The table
 
 Each row is the level at which something changes. Every step is kept at every higher level (monotonic). Levels 1 to 40 each bring one named step (77 achievements exist); level 30 brings two (the Book of Secrets, and crates). From 41 to 100, the crate factor grows a little every level and a few larger steps come on top.

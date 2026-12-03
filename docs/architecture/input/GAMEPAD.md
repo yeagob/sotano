@@ -15,6 +15,8 @@ Any controller the browser exposes with the **standard mapping** (Xbox, PlayStat
 | throw | B |
 | drink | X |
 | miracle (Kairos) | D-pad Up |
+| photo (with the Instant Camera, issue #355) | RB on the pause card (every button is taken in play); RT is the shutter; RB again on the pause card puts the camera away |
+| erase a photo (the Photos tab of the screen) | X deletes the selected photo for ever; A enlarges it, B closes it |
 | bomb | RB |
 | polarity | LB |
 | dash | press | play | double-flick the left stick (push past 0.8, return under 0.3, push again the same way within 0.25 s) | `doubleFlick: left`; no button |

@@ -1,0 +1,260 @@
+import { describe, expect, it } from 'vitest';
+import { AIR } from '../src/content/materials';
+import { ITEMS, ITEM_BY_ID } from '../src/content/items';
+import { ACHIEVEMENTS } from '../src/content/achievements';
+import { FIXED_PRACTICES } from '../src/content/tables/roots-mastery';
+import { BINDING } from '../src/input/bindings';
+import { EN } from '../src/i18n/locales/en';
+import { ES } from '../src/i18n/locales/es';
+import { isHandedOut, isRootsGift, ItemPools } from '../src/items/pool';
+import { RunRandom } from '../src/core/rng';
+import { track } from '../src/game/achievements';
+import { panelMount } from '../src/render/panel-layout';
+import { movePhotoSelection, photoAfterDelete, photoBoardHtml, photoStripHtml } from '../src/game/photos-view';
+import {
+  BOARD_COLS, BOARD_ROWS, MAX_PHOTOS, PHOTO_ASPECT, PHOTO_BOARD, POLAROID_AT, POLAROID_ITEM, PhotoAlbum, SLOT_ORDER, addPhoto, emptyCache,
+  freeSlot, keyOpensPhoto, keyRefusal, panelFull, parsePhotos, photoBoardBlocks, photoBoardMount, polaroidGranted, polaroidSpot,
+  removePhoto, serializePhotos, slotCell, tollOpensPhoto, viewfinderRect, type PhotoCache,
+} from '../src/game/polaroid';
+import { buildRun } from './helpers';
+
+const SRC = 'data:image/jpeg;base64,AAAA';
+
+function memoryStore(initial: string | null = null) {
+  let value = initial, writes = 0;
+  return { read: () => value, write: (s: string) => { value = s; writes++; }, get value() { return value; }, get writes() { return writes; } };
+}
+
+function filled(n: number): PhotoCache {
+  let cache = emptyCache();
+  for (let i = 0; i < n; i++) cache = addPhoto(cache, { id: `p${i}`, floor: i % 9, at: i, src: SRC }).cache;
+  return cache;
+}
+
+const rule = (over: Partial<Parameters<typeof tollOpensPhoto>[0]> = {}) => ({ floor: 3, held: true, spent: new Set<number>(), cache: emptyCache(), ...over });
+
+describe('the Instant Camera is granted at mastery level 7, in a fixed place, from no pool (issue #355)', () => {
+  it('a save at level 6 has no camera; level 7 and above grant it', () => {
+    expect(POLAROID_AT).toBe(7);
+    expect(polaroidGranted(0)).toBe(false);
+    expect(polaroidGranted(6)).toBe(false);
+    expect(polaroidGranted(7)).toBe(true);
+    expect(polaroidGranted(100)).toBe(true);
+  });
+
+  it('is a Roots gift that no pool draws and no fixed pedestal lays', () => {
+    const def = ITEM_BY_ID.get(POLAROID_ITEM)!;
+    expect(def).toBeDefined();
+    expect(def.pools).toEqual({ roots: 1 });
+    expect(isRootsGift(def)).toBe(true);
+    expect(isHandedOut(def)).toBe(true);
+    expect(FIXED_PRACTICES.some(p => p.item === POLAROID_ITEM)).toBe(false);
+    const pools = new ItemPools(ITEMS);
+    const rng = new RunRandom(1).fork('draws');
+    for (let i = 0; i < 400; i++) {
+      for (const pool of ['treasure', 'vault', 'boss', 'secret', 'sky', 'covenant'] as const) expect(pools.drawRuntime(pool, rng)).not.toBe(POLAROID_ITEM);
+    }
+  });
+
+  it('always floats on the same tile of the start room, an open tile no generated thing takes, at every level', () => {
+    for (const seed of [1, 7, 0xbeef]) for (const level of [7, 50, 80, 100]) {
+      const run = buildRun(seed, 1, undefined, { mastery: level });
+      const f0 = run.floors[0];
+      const start = f0.rooms.find(r => r.type === 'start')!;
+      const s = polaroidSpot(start.hx, start.y0, start.hz);
+      expect(s).toEqual(polaroidSpot(start.hx, start.y0, start.hz));
+      const tx = Math.floor(s.x), tz = Math.floor(s.z);
+      expect(run.w.get(tx, start.y0, tz)).toBe(AIR);
+      expect(run.w.get(tx, start.y0 + 1, tz)).toBe(AIR);
+      const taken = [...f0.practices, ...(f0.altar ? [f0.altar] : []), ...f0.keys, ...f0.bombs, ...f0.hearts, ...f0.chests]
+        .map(p => `${p.x},${p.z}`);
+      expect(taken).not.toContain(`${tx},${tz}`);
+      const [sx, , sz] = f0.spawn;
+      expect(Math.floor(sx) !== tx || Math.floor(sz) !== tz).toBe(true);
+    }
+  });
+});
+
+describe('photo mode opens at each toll but the Roots floor', () => {
+  it('paying the toll of any floor below the Roots opens it; the Roots floor does not', () => {
+    expect(tollOpensPhoto(rule({ floor: 0 }))).toBe(false);
+    for (let k = 1; k <= 8; k++) expect(tollOpensPhoto(rule({ floor: k })), `floor ${k}`).toBe(true);
+  });
+
+  it('needs the camera held', () => {
+    expect(tollOpensPhoto(rule({ held: false }))).toBe(false);
+    expect(keyRefusal(rule({ held: false }))).toBe('notHeld');
+  });
+
+  it('once the floor photo is spent, by the key or by the toll, the toll does not open it again on that floor', () => {
+    const spent = new Set([3]);
+    expect(tollOpensPhoto(rule({ spent }))).toBe(false);
+    expect(keyOpensPhoto(rule({ spent }))).toBe(false);
+    expect(keyRefusal(rule({ spent }))).toBe('spent');
+    expect(tollOpensPhoto(rule({ spent, floor: 4 }))).toBe(true);
+  });
+
+  it('the key works on any floor, the Roots too, once per floor', () => {
+    expect(keyOpensPhoto(rule({ floor: 0 }))).toBe(true);
+    expect(keyOpensPhoto(rule({ floor: 0, spent: new Set([0]) }))).toBe(false);
+  });
+
+  it('a full wall opens nothing, by the toll or by the key', () => {
+    const cache = filled(MAX_PHOTOS);
+    expect(panelFull(cache)).toBe(true);
+    expect(tollOpensPhoto(rule({ cache }))).toBe(false);
+    expect(keyOpensPhoto(rule({ cache }))).toBe(false);
+    expect(keyRefusal(rule({ cache }))).toBe('full');
+  });
+
+  it('the camera is square, and its view is the centred square of the screen', () => {
+    expect(PHOTO_ASPECT).toBe(1);
+    expect(viewfinderRect(1920, 1080)).toEqual({ x: 420, y: 0, size: 1080 });
+    expect(viewfinderRect(800, 800)).toEqual({ x: 0, y: 0, size: 800 });
+  });
+
+  it('one shot hangs exactly one photo', () => {
+    const store = memoryStore();
+    const album = new PhotoAlbum(store);
+    expect(album.add({ id: 'a', floor: 2, at: 1, src: SRC })).toBe(SLOT_ORDER[0]);
+    expect(album.count).toBe(1);
+    expect(store.writes).toBe(1);
+    expect(album.add({ id: 'a', floor: 2, at: 1, src: SRC })).toBeNull();
+    expect(album.count).toBe(1);
+  });
+
+  it('the camera, the photo key and the erase are mapped on keyboard and mouse, gamepad and touch', () => {
+    expect(BINDING.photo.keyboard.keys).toEqual(['KeyP']);
+    expect(BINDING.photo.gamepad.buttons?.length).toBe(1);
+    expect(BINDING.photo.touch.control).toBe('menuButton');
+    expect(BINDING.erase.keyboard.keys).toContain('Delete');
+    expect(BINDING.erase.gamepad.buttons?.length).toBe(1);
+    expect(BINDING.erase.touch.control).toBe('menuButton');
+    expect(BINDING.cast.keyboard.mouse).toEqual([0]);
+  });
+});
+
+describe('the photo wall of the Roots', () => {
+  it('fills the sides first: the two outer columns, then the next two, inward', () => {
+    expect(SLOT_ORDER).toHaveLength(MAX_PHOTOS);
+    expect(new Set(SLOT_ORDER).size).toBe(MAX_PHOTOS);
+    expect(BOARD_COLS * BOARD_ROWS).toBe(MAX_PHOTOS);
+    const cols = SLOT_ORDER.map(s => slotCell(s).col);
+    expect(cols.slice(0, 4)).toEqual([0, 0, 0, 0]);
+    expect(cols.slice(4, 8)).toEqual([5, 5, 5, 5]);
+    expect(cols.slice(8, 16)).toEqual([1, 1, 1, 1, 4, 4, 4, 4]);
+    expect(cols.slice(16)).toEqual([2, 2, 2, 2, 3, 3, 3, 3]);
+    let cache = emptyCache();
+    for (let i = 0; i < 8; i++) {
+      const r = addPhoto(cache, { id: `p${i}`, floor: 1, at: i, src: SRC });
+      expect([0, BOARD_COLS - 1]).toContain(slotCell(r.slot!).col);
+      cache = r.cache;
+    }
+  });
+
+  it('a photo let go frees its slot, and the next photo takes the first free slot by the same rule', () => {
+    let cache = filled(5);
+    cache = removePhoto(cache, 'p1');
+    expect(freeSlot(cache)).toBe(SLOT_ORDER[1]);
+  });
+
+  it('hangs on the wall the player faces at the start, to the right of the page panel, without touching it or the corner', () => {
+    const x0 = 100, y0 = 20, z0 = 300;
+    const board = photoBoardMount(x0, y0, z0);
+    const page = panelMount('roots-hall', 'south', x0, y0, z0, 'teaching');
+    const easy = panelMount('roots-hall', 'south', x0, y0, z0, 'easy');
+    expect(board.rotY).toBe(page.rotY);
+    expect(Math.abs(board.z - page.z)).toBeLessThan(0.05);
+    for (const p of [page, easy]) expect(board.x + board.w / 2).toBeLessThan(p.x - p.w / 2);
+    expect(board.x - board.w / 2).toBeGreaterThan(x0);
+    expect(board.x + board.w / 2).toBeLessThan(x0 + 4.5);
+    expect(board.y - board.h / 2).toBeGreaterThan(y0 + 0.5);
+    expect(board.y + board.h / 2).toBeLessThan(y0 + 5);
+    expect(PHOTO_BOARD.w).toBeGreaterThan(0);
+  });
+
+  it('stands on whole wall blocks of the start room on every seed and layout, clear of the door', () => {
+    for (const seed of [1, 7, 0xbeef]) for (const easyRoots of [false, true]) {
+      const run = buildRun(seed, 1, undefined, { easyRoots });
+      const start = run.floors[0].rooms.find(r => r.type === 'start')!;
+      for (const [x, y, z] of photoBoardBlocks(start.hx, start.y0, start.hz)) expect(run.w.get(x, y, z), `${x},${y},${z}`).not.toBe(AIR);
+      for (let x = start.hx; x < start.hx + 4; x++) for (let y = start.y0 + 1; y < start.y0 + 4; y++)
+        expect(run.w.get(x, y, start.hz + 6), `in front ${x},${y}`).toBe(AIR);
+    }
+  });
+
+  it('is drawn only from the first photo: the board and the menu strip are empty without photos', () => {
+    expect(photoStripHtml(emptyCache())).toBe('');
+    expect(photoStripHtml(filled(2))).toContain('data-act="tab-photos"');
+    expect(photoBoardHtml(filled(2), null).match(/class="print/g)).toHaveLength(2);
+  });
+});
+
+describe('the photo cache survives across runs', () => {
+  it('a new album on the same store reads the same photos, in the same slots', () => {
+    const store = memoryStore();
+    const a = new PhotoAlbum(store);
+    a.add({ id: 'a', floor: 1, at: 1, src: SRC });
+    a.add({ id: 'b', floor: 2, at: 2, src: SRC });
+    const b = new PhotoAlbum(store);
+    expect(b.cache).toEqual(a.cache);
+    expect(photoStripHtml(b.cache).match(/<img/g)).toHaveLength(2);
+  });
+
+  it('reads a broken, foreign or oversized cache safely', () => {
+    expect(parsePhotos(null)).toEqual(emptyCache());
+    expect(parsePhotos('not json')).toEqual(emptyCache());
+    expect(parsePhotos(JSON.stringify({ v: 9, photos: [] }))).toEqual(emptyCache());
+    const bad = { v: 1, photos: [{ id: 'x', slot: 99, src: SRC }, { id: 'y', slot: 0, src: 'javascript:1' }, { id: 'z', slot: 0, src: SRC, floor: 3, at: 4 }, { id: 'w', slot: 0, src: SRC }] };
+    expect(parsePhotos(JSON.stringify(bad)).photos.map(p => p.id)).toEqual(['z']);
+    const many = { v: 1, photos: Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, slot: i % 24, src: SRC })) };
+    expect(parsePhotos(JSON.stringify(many)).photos).toHaveLength(24);
+    expect(parsePhotos(serializePhotos(filled(3)))).toEqual(filled(3));
+  });
+});
+
+describe('a good look enlarges, a bad one deletes for ever', () => {
+  it('a single delete removes exactly one photo, and nothing brings it back', () => {
+    const store = memoryStore();
+    const album = new PhotoAlbum(store);
+    for (const id of ['a', 'b', 'c']) album.add({ id, floor: 1, at: 1, src: SRC });
+    expect(album.remove('b')).toBe(true);
+    expect(album.cache.photos.map(p => p.id)).toEqual(['a', 'c']);
+    expect(album.remove('b')).toBe(false);
+    expect(new PhotoAlbum(store).find('b')).toBeUndefined();
+    expect(store.value).not.toContain('"b"');
+    expect(album.count).toBe(2);
+  });
+
+  it('after a delete the selection moves to a photo that is still there; moving walks the wall', () => {
+    const cache = filled(4);
+    expect(photoAfterDelete(cache, 'p0')).toBe('p1');
+    expect(photoAfterDelete(filled(1), 'p0')).toBeNull();
+    expect(movePhotoSelection(cache, 'p0', 1, 0)).toBe('p0');
+    const wide = filled(5);
+    expect(slotCell(wide.photos.find(p => p.id === movePhotoSelection(wide, 'p0', 1, 0))!.slot).col).toBe(BOARD_COLS - 1);
+    expect(movePhotoSelection(cache, 'p0', 0, 1)).toBe('p1');
+  });
+});
+
+describe('the full wall achievement', () => {
+  it('is one catalogue entry: the 24th photo hung unlocks photos.panel.full, once', () => {
+    expect(ACHIEVEMENTS.filter(a => a.on === 'photoPanelFull')).toEqual([{ id: 'photos.panel.full', on: 'photoPanelFull' }]);
+    const first = track({ achievements: {}, counts: {} }, 'photoPanelFull', { photos: MAX_PHOTOS }, 1);
+    expect(first.unlocked.map(d => d.id)).toEqual(['photos.panel.full']);
+    expect(track(first.state, 'photoPanelFull', { photos: MAX_PHOTOS }, 2).unlocked).toEqual([]);
+  });
+});
+
+describe('every word in English and Spanish', () => {
+  const keys = [
+    'tab.photos', 'photos.title', 'photos.count', 'photos.hint', 'photos.hint.pad', 'photos.hint.touch', 'photos.back', 'photos.delete', 'photos.alt',
+    'photos.menu', 'photos.take', 'photos.putAway', 'viewfinder.hint', 'viewfinder.hint.pad', 'viewfinder.hint.touch', 'toast.photo.taken',
+    'toast.photo.spent', 'toast.photo.full', 'toast.photo.gone', 'controls.photo', 'controls.photo.key', 'controls.photo.pad', 'controls.photo.touch',
+    'controls.erase', 'controls.erase.key', 'controls.erase.pad', 'controls.erase.touch', 'achievement.photos.panel.full.name',
+    'achievement.photos.panel.full.desc', 'teach.instant-camera.quote', 'teach.instant-camera.lesson',
+  ];
+  it('has each key in both catalogs', () => {
+    for (const c of [EN, ES]) for (const k of keys) expect((c.messages as Record<string, string>)[k], k).toBeTruthy();
+  });
+});

@@ -9,6 +9,8 @@ import type { HeartLayer } from '../src/entities/hearts';
 import { createBus } from '../src/game/events';
 import { baseFill, heartTollIds, heartTollPlan, splitHeartPicks } from '../src/game/toll';
 import { StatSheet } from '../src/core/stats';
+import { noStore } from '../src/game/meta';
+import { PhotoAlbum } from '../src/game/polaroid';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -110,7 +112,8 @@ function tollRig(k: number, p: { hp: number; layers: HeartLayer[]; keys?: number
   return Object.assign(Object.create(Game.prototype), {
     player, stats, st,
     floors: new Map([[k, { hole }]]), bossRooms: new Map([[k, st]]),
-    inventory: { items: [], lose: vi.fn() },
+    inventory: { items: [], lose: vi.fn(), has: () => false },
+    album: new PhotoAlbum(noStore), photoSpent: new Set<number>(),
     hud: { setItems: vi.fn(), shake: vi.fn(), toast: vi.fn() },
     particles: { burst: vi.fn() },
     bus: createBus(),

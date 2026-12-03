@@ -647,6 +647,18 @@ export const sfx3 = {
   /** R: a soft breath out as the screen goes dark. */
   restart: () => { tone(294, 0.6, 'sine', 0.14, 0.5); noise(0.5, 0.08, 500, 0.8, master, 0.05); },
   fov: (wider: boolean) => tone(wider ? 660 : 520, 0.06, 'triangle', 0.09, wider ? 1.3 : 0.8),
+  shutter: () => voice('sfx3.shutter', () => {
+    noise(0.005, 0.16, jitter(6000), 0.7, master, 0, 0, 'highpass');
+    shaped(jitter(1900), 0.03, 'square', 0.05, [[1, 0], [0.55, 0.03]]);
+    shaped(jitter(1400), 0.035, 'square', 0.04, [[1, 0], [0.6, 0.035]], 0.002, 0.07);
+    tone(jitter(140), 0.08, 'sine', 0.12, 0.7);
+    swept(0.42, 0.09, 900, 2400, 3, 'bandpass', 0.02, 0.14);
+  }),
+  photoGone: () => voice('sfx3.photoGone', () => {
+    noise(0.006, 0.06, jitter(3200), 0.8, master, 0, 0, 'highpass');
+    shaped(jitter(520), 0.4, 'sine', 0.1, [[1, 0], [0.35, 0.4]]);
+    noise(0.55, 0.06, 700, 0.7, master, 0.04, 0.05, 'lowpass');
+  }),
 };
 
 let echoWet: GainNode | null = null;

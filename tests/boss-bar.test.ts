@@ -12,6 +12,7 @@ import { Kairos } from '../src/game/kairos';
 import { BOSS_BY_ID } from '../src/content/bosses';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { defaultMeta, noStore } from '../src/game/meta';
+import { PhotoAlbum } from '../src/game/polaroid';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -57,7 +58,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     sanctuary: { covering: false },
     sanctuaryOpen: false, screenOpen: false, tollOpen: false, bannerOpen: false, presenceOfferOpen: false,
     kairos() {}, update() {}, fadeIn() {}, fadeOut() {}, dismissBanner() {}, screenKey() {}, closeScreen() {}, closeToll() {},
-    moveSelection() {}, confirmToll() {}, setFov() {},
+    moveSelection() {}, confirmToll() {}, setFov() {}, viewfinder() {}, setPhotoButton() {},
   };
   // `restart` is the device that presses R this frame (null: no press)
   const input: any = {
@@ -73,6 +74,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     floors: new Map(), bossRooms: new Map(), enemies: { list: [] as unknown[] },
     player, hud, input,
     kairos: new Kairos(), inventory: { has: () => false, memoryFor: () => ({}) },
+    album: new PhotoAlbum(noStore), photo: null, photoSpent: new Set<number>(),
     simulateUnlocked: false, paused: false, sandbox: undefined,
     choiceGuard: { open() {}, tick() {}, get ready() { return true; } },
     restartT: 0, revealT: -1, deadT: 0, fpsAcc: 0, fpsN: 0, fovNow: 0, time: 0,
