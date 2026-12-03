@@ -2445,7 +2445,7 @@ export class Game {
       knockback: t === p ? 1 : 3, cause: this.blasts.current ?? undefined, polarity: intent?.polarity ?? null, ally, befriend: false,
     });
     if (ev.cancelled) return false;
-    if (t !== p && ally && ev.befriend) return this.befriend(t as Enemy, ev.amount, kx * ev.knockback, kz * ev.knockback);
+    if (t !== p && ally && ev.befriend) return this.intentTouch(t.id, ev.amount, kx, kz, kind, source, 'positive', true);
     if (t !== p) {
       const e = t as Enemy, hit = this.hurtEnemy(e, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner));
       // only the player's own harm counts toward the genocide route: lava, fire and projections never do
@@ -3136,10 +3136,6 @@ export class Game {
     return typeof owner === 'number' && owner !== this.player.id && this.enemies.get(owner)?.faction === 'self';
   }
 
-  private befriend(e: Enemy, amount: number, kx: number, kz: number): boolean {
-    return this.hurtEnemy(e, amount, kx, kz, { polarity: 'positive', warm: false });
-  }
-
   /** Moves an actor to another side (e.g. a projection that becomes part of the self). */
   setFaction(a: Actor, faction: Faction, source: string) {
     if (a.faction === faction || a.faction === 'neutral') return;
@@ -3162,10 +3158,10 @@ export class Game {
    * hits an ally, by its whole damage. The rules are in combat/polarity.ts. `warm` is false for the
    * repeat ticks of a beam (only a creature's growth reads it).
    */
-  private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean) {
-    if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind); return; }
+  private intentTouch(id: number, damage: number, kx: number, kz: number, kind: DamageKind, source: string, polarity: Polarity, warm: boolean): boolean {
+    if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind); return true; }
     const e = this.enemies.get(id);
-    if (!e) return;
+    if (!e) return false;
     if (e.faction !== 'projection' && polarity === 'positive') {
       // a warm love shot grows a friendly creature (issue #51, #102); a beam's repeat ticks do not
       const oldScale = e.scale;
@@ -3175,7 +3171,7 @@ export class Game {
       e.hp += heal;
       this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 4, 1, 0.05);
       if (warm && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
-      return;
+      return true;
     }
     // a warm negative shot takes a grown friendly creature one step back down (#102); it still harms it as before
     if (warm && e.faction !== 'projection' && growsUnder(e) && e.scale > 1 && this.meets(e, polarity)) {
@@ -3183,7 +3179,7 @@ export class Game {
       const b = e.body;
       this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('mat.dirt.base'), 4, 1, 0.05);
     }
-    this.damageActor(e, damage, kind, source, this.player.id, kx, kz, { polarity, warm });
+    return this.damageActor(e, damage, kind, source, this.player.id, kx, kz, { polarity, warm });
   }
 
   private dropCreatureGrowthGift(e: Enemy) {

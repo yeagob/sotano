@@ -98,7 +98,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
     id: 'chakra_heart',
     name: 'Heart Chakra',
-    description: 'Chakra open: feeling instead of avoiding. Fortune favours you, and a friend\'s hit on a hostile projection works as your positive intention: it harms nothing and fills its bar until it turns to your side.',
+    description: 'Chakra open: feeling instead of avoiding. Fortune favours you, and a friend\'s hit on a hostile projection is your positive intention, as strong as the hit: it harms nothing and can turn it to your side.',
     requires: [{ tag: 'heart', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'luck', layer: 'add', value: 2 }],
     hooks: [befriend()],
@@ -106,7 +106,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
     id: 'chakra_throat',
     name: 'Throat Chakra',
-    description: 'Chakra open: your voice carries. Intentions fly faster and are bigger, and a friend\'s hit on a hostile projection works as your positive intention: it harms nothing and fills its bar until it turns to your side.',
+    description: 'Chakra open: your voice carries. Intentions fly faster and are bigger, and a friend\'s hit on a hostile projection is your positive intention, as strong as the hit: it harms nothing and can turn it to your side.',
     requires: [{ tag: 'throat', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'shotSpeed', layer: 'mul', value: 1.25 }, { stat: 'size', layer: 'mul', value: 1.15 }],
     hooks: [befriend()],

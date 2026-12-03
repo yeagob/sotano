@@ -100,14 +100,17 @@ const doubt = () => ENEMY_BY_ID.get('doubt')!;
 
 describe('the Throat and the Heart: a friend\'s hit makes a friend (#362)', () => {
   for (const path of ['throat', 'heart'] as const) {
-    it(`with the ${path} open, a friend's touch on a hostile projection harms nothing and fills its bar as a positive intention`, () => {
+    it(`with the ${path} open, a friend's hit is the positive intention's impact, its value the friend's damage`, () => {
       const { g, inv, spawn, healed } = rig([path]);
+      const touch = vi.spyOn(g, 'intentTouch');
       expect(inv.synergiesActive.some(s => s.id === chakraSynergyId(path))).toBe(true);
       const friend = spawn(doubt(), 20, 'self');
       const foe = spawn(doubt(), 31, 'projection');
       const start = foe.hp;
       expect(start).toBe(barStart(foe.maxHp));
       g.damageActor(foe, 2, 'contact', 'doubt', friend.id);
+      expect(touch).toHaveBeenCalledTimes(1);
+      expect(touch.mock.calls[0]).toEqual([foe.id, 2, 0, 0, 'contact', 'doubt', 'positive', true]);
       expect(foe.hp).toBeCloseTo(start + 2);
       expect(foe.faction).toBe('projection');
       for (let i = 0; i < 200 && foe.faction === 'projection'; i++) g.damageActor(foe, 2, 'contact', 'doubt', friend.id);
@@ -116,6 +119,20 @@ describe('the Throat and the Heart: a friend\'s hit makes a friend (#362)', () =
       expect(healed).toEqual([]);
     });
   }
+
+  it('a friend\'s hit of 3 does to a hostile exactly what the player\'s positive intention of 3 does, and heals no one', () => {
+    const { g, spawn, healed } = rig(['heart']);
+    const friend = spawn(doubt(), 20, 'self');
+    const a = spawn(doubt(), 31, 'projection'), b = spawn(doubt(), 32, 'projection');
+    for (let i = 0; i < 200 && (a.faction === 'projection' || b.faction === 'projection'); i++) {
+      g.damageActor(a, 3, 'contact', 'doubt', friend.id);
+      g.intentTouch(b.id, 3, 0, 0, 'contact', 'doubt', 'positive', true);
+      expect([a.hp, a.faction, a.alive]).toEqual([b.hp, b.faction, b.alive]);
+    }
+    expect(a.faction).toBe('self');
+    expect(friend.hp).toBe(birthHp(doubt()));
+    expect(healed).toEqual([]);
+  });
 
   it('without the Throat or the Heart, a friend\'s hit harms as before', () => {
     const { g, spawn } = rig(['root', 'brow']);

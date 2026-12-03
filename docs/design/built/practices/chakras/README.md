@@ -65,5 +65,4 @@ A save from before #362 loads without error. Its five state achievements (`state
 
 - K1: the effects of the Sacral (fire rate and jump, which fit the will only loosely), the Throat (intention speed and size) and the Solar plexus (damage and mining, chosen for the will). All provisional.
 - K2: the Kundalini Serpent: on the Root path (provisional).
-- K3: the friend effect of the Throat and the Heart fills the bar as the positive intention does; the owner also spoke of healing ("curación"), which has no counterpart in the positive intention and is left out until the owner says what is healed.
 
