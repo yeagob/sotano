@@ -24,6 +24,6 @@ On top of that, the friend effect (#362, the owner's decision): while the path i
 
 Fits loosely: an open heart meets more good fortune (the old Open-hearted state's effect).
 
-## Open questions
+## Decided by the owner (#362)
 
-- The effect is provisional: the owner confirms it or gives the path its own (#362).
+- The effect is confirmed by the owner (#362).

@@ -61,8 +61,7 @@ All seven wake the [Kundalini Serpent](KUNDALINI-SERPENT.md): a practice no pool
 
 A save from before #362 loads without error. Its five state achievements (`state.*`) stay in the record but are no longer in the catalogue, so they no longer count toward mastery, and they reveal nothing on the map. The owner accepted this loss for the alpha (tested in `tests/chakras.test.ts`).
 
-## Open questions
+## Decided by the owner (#362)
 
-- K1: the effects of the Sacral (fire rate and jump, which fit the will only loosely), the Throat (intention speed and size) and the Solar plexus (damage and mining, chosen for the will). All provisional.
-- K2: the Kundalini Serpent: on the Root path (provisional).
+- The effects of the seven paths and the Kundalini Serpent on the Root path are confirmed by the owner. No question is left open here.
 
