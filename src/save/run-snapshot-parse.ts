@@ -1,0 +1,222 @@
+// The run snapshot's validator (RUN-SAVE §8): all or nothing. A run with one bad field cannot be resumed safely, so
+// one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
+
+import { RUNTIME_STREAMS } from '../core/rng';
+import type {
+  BossFlags, CarriedPlain, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
+  RunSnapshot, RunSnapshotHeader, SavedPickup, SavedProjection, StoryPart, TerrainEditPlain, ThingsPart, WorldPart,
+} from './run-snapshot';
+import { unpackVoxels } from './run-snapshot';
+
+/** Thrown inside the parse only, caught at its top: a field is not what the layout says. */
+class Bad extends Error {}
+const bad = (what: string): never => { throw new Bad(what); };
+
+type Obj = Record<string, unknown>;
+const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+const obj = (x: unknown, what: string): Obj => (isObj(x) ? x : bad(what));
+const num = (x: unknown, what: string): number => (typeof x === 'number' && Number.isFinite(x) ? x : bad(what));
+const int = (x: unknown, what: string): number => (Number.isInteger(x) ? (x as number) : bad(what));
+const u32 = (x: unknown, what: string): number => { const n = int(x, what); return n >= 0 && n <= 0xffffffff ? n : bad(what); };
+const str = (x: unknown, what: string): string => (typeof x === 'string' ? x : bad(what));
+const bool = (x: unknown, what: string): boolean => (typeof x === 'boolean' ? x : bad(what));
+const arr = <T>(x: unknown, what: string, item: (v: unknown, w: string) => T): T[] =>
+  Array.isArray(x) ? x.map((v, i) => item(v, `${what}[${i}]`)) : bad(what);
+const nullable = <T>(x: unknown, what: string, item: (v: unknown, w: string) => T): T | null => (x === null ? null : item(x, what));
+const record = <T>(x: unknown, what: string, item: (v: unknown, w: string) => T): Record<string, T> => {
+  const o = obj(x, what), out: Record<string, T> = {};
+  for (const k of Object.keys(o)) out[k] = item(o[k], `${what}.${k}`);
+  return out;
+};
+const oneOf = <T extends string>(x: unknown, what: string, values: readonly T[]): T =>
+  (values as readonly unknown[]).includes(x) ? (x as T) : bad(what);
+const pair = <A, B>(x: unknown, what: string, a: (v: unknown, w: string) => A, b: (v: unknown, w: string) => B): [A, B] =>
+  Array.isArray(x) && x.length === 2 ? [a(x[0], what), b(x[1], what)] : bad(what);
+
+function header(x: unknown): RunSnapshotHeader {
+  const o = obj(x, 'header');
+  return {
+    runVersion: int(o.runVersion, 'runVersion'), genVersion: int(o.genVersion, 'genVersion'),
+    runId: str(o.runId, 'runId'), savedAt: num(o.savedAt, 'savedAt'), floor: int(o.floor, 'floor'),
+    seedLabel: str(o.seedLabel, 'seedLabel'), playMs: num(o.playMs, 'playMs'),
+  };
+}
+
+function echoKept(x: unknown, w: string): EchoKeptPlain {
+  const o = obj(x, w);
+  if (o.kind === 'practice') return { kind: 'practice', item: str(o.item, w) };
+  return { kind: oneOf(o.kind, w, ['bomb', 'key'] as const), count: int(o.count, w) };
+}
+
+function inputs(x: unknown): GenInputs {
+  const o = obj(x, 'inputs');
+  return {
+    seed: u32(o.seed, 'seed'), mastery: int(o.mastery, 'mastery'), difficulty: num(o.difficulty, 'difficulty'),
+    rootsPage: int(o.rootsPage, 'rootsPage'), echoFloor: nullable(o.echoFloor, 'echoFloor', int),
+    echoKept: nullable(o.echoKept, 'echoKept', echoKept), staircase: bool(o.staircase, 'staircase'),
+  };
+}
+
+function terrainEdit(x: unknown, w: string): TerrainEditPlain {
+  const o = obj(x, w);
+  const c = arr(o.chunk, w, int);
+  if (c.length !== 3) bad(w);
+  return { chunk: [c[0], c[1], c[2]], li: int(o.li, w), m: int(o.m, w), kind: int(o.kind, w) };
+}
+
+function world(x: unknown): WorldPart {
+  const o = obj(x, 'world');
+  const floors = arr(o.floors, 'floors', int), fingerprints = arr(o.fingerprints, 'fingerprints', u32);
+  if (floors.length !== fingerprints.length || new Set(floors).size !== floors.length) bad('floors');
+  const voxels = str(o.voxels, 'voxels');
+  if (!unpackVoxels(voxels)) bad('voxels');
+  return { floors, fingerprints, stories: arr(o.stories, 'stories', int), voxels, terrain: arr(o.terrain, 'terrain', terrainEdit) };
+}
+
+function rooms(x: unknown): RoomsPart {
+  const o = obj(x, 'rooms');
+  const room = (v: unknown, w: string): RoomFlags => { const r = obj(v, w); return { id: int(r.id, w), cleared: bool(r.cleared, w), started: bool(r.started, w) }; };
+  const challenge = (v: unknown, w: string): ChallengeFlags => { const r = obj(v, w); return { room: int(r.room, w), entries: int(r.entries, w), done: bool(r.done, w) }; };
+  const boss = (v: unknown, w: string): BossFlags => {
+    const r = obj(v, w);
+    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated: bool(r.defeated, w), open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w) };
+  };
+  return {
+    visited: arr(o.visited, 'visited', int), activated: arr(o.activated, 'activated', int),
+    rooms: arr(o.rooms, 'rooms', room), challenges: arr(o.challenges, 'challenges', challenge), bosses: arr(o.bosses, 'bosses', boss),
+    room: int(o.room, 'room'), depth: int(o.depth, 'depth'), maxDepth: int(o.maxDepth, 'maxDepth'),
+  };
+}
+
+function carried(x: unknown, w: string): CarriedPlain {
+  if (typeof x === 'number') { const m = int(x, w); return m > 0 && m < 256 ? m : bad(w); }
+  const o = obj(x, w);
+  if ('part' in o) return { part: str(o.part, w) };
+  const f: { potion: string; iced?: true; echo?: string } = { potion: str(o.potion, w) };
+  if (o.iced !== undefined) { if (o.iced !== true) bad(w); f.iced = true; }
+  if (o.echo !== undefined) f.echo = str(o.echo, w);
+  return f;
+}
+
+function things(x: unknown): ThingsPart {
+  const o = obj(x, 'things');
+  const pickup = (v: unknown, w: string): SavedPickup => {
+    const p = obj(v, w);
+    return {
+      type: str(p.type, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), room: int(p.room, w),
+      item: nullable(p.item, w, str), carried: nullable(p.carried, w, carried), heart: str(p.heart, w),
+    };
+  };
+  const spot = (v: unknown, w: string) => { const s = obj(v, w); return { x: num(s.x, w), y: num(s.y, w), z: num(s.z, w) }; };
+  return {
+    chests: arr(o.chests, 'chests', (v, w) => { const c = obj(v, w); return { opened: bool(c.opened, w), refused: bool(c.refused, w) }; }),
+    doors: arr(o.doors, 'doors', (v, w) => { const d = obj(v, w); return { locked: bool(d.locked, w), broken: bool(d.broken, w) }; }),
+    pickups: arr(o.pickups, 'pickups', pickup),
+    respawn: nullable(o.respawn, 'respawn', spot),
+    labs: arr(o.labs, 'labs', (v, w) => { const l = obj(v, w); return { at: int(l.at, w), bulb: arr(l.bulb, w, carried), brews: int(l.brews, w) }; }),
+    kitchens: arr(o.kitchens, 'kitchens', (v, w) => { const k = obj(v, w); return { at: int(k.at, w), cooks: int(k.cooks, w) }; }),
+  };
+}
+
+function projections(x: unknown): ProjectionsPart {
+  const o = obj(x, 'projections');
+  const one = (v: unknown, w: string): SavedProjection => {
+    const p = obj(v, w);
+    return {
+      id: int(p.id, w), def: str(p.def, w), tier: oneOf(p.tier, w, ['black', 'yellow', 'red'] as const), faction: oneOf(p.faction, w, ['projection', 'neutral', 'self'] as const),
+      room: int(p.room, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), yaw: num(p.yaw, w),
+      hp: num(p.hp, w), maxHp: num(p.maxHp, w), scale: num(p.scale, w), tags: arr(p.tags, w, str),
+    };
+  };
+  return {
+    list: arr(o.list, 'list', one),
+    spawnSeq: arr(o.spawnSeq, 'spawnSeq', (v, w) => pair(v, w, int, int)),
+    projectionTier: arr(o.projectionTier, 'projectionTier', (v, w) => pair(v, w, int, (t, tw) => oneOf(t, tw, ['black', 'yellow', 'red'] as const))),
+    byId: record(o.byId, 'byId', (v, w) => arr(v, w, (e, ew) => pair(e, ew, int, (n, nw) => arr(n, nw, num)))),
+    allies: record(o.allies, 'allies', (v, w) => arr(v, w, str)),
+  };
+}
+
+function player(x: unknown): PlayerPart {
+  const o = obj(x, 'player');
+  return {
+    x: num(o.x, 'x'), y: num(o.y, 'y'), z: num(o.z, 'z'), yaw: num(o.yaw, 'yaw'), pitch: num(o.pitch, 'pitch'),
+    hp: num(o.hp, 'hp'),
+    layers: arr(o.layers, 'layers', (v, w) => { const l = obj(v, w); return { kind: str(l.kind, w), hp: num(l.hp, w) }; }),
+    starT: num(o.starT, 'starT'),
+    blood: nullable(o.blood, 'blood', (v, w) => { const b = obj(v, w); return { left: num(b.left, w), t: num(b.t, w) }; }),
+    breath: num(o.breath, 'breath'), keys: int(o.keys, 'keys'), bombs: int(o.bombs, 'bombs'),
+    hand: arr(o.hand, 'hand', carried), activeSlot: int(o.activeSlot, 'activeSlot'),
+    polarity: oneOf(o.polarity, 'polarity', ['positive', 'negative'] as const), berserk: bool(o.berserk, 'berserk'),
+    statuses: arr(o.statuses, 'statuses', (v, w) => pair(v, w, str, num)),
+    potions: arr(o.potions, 'potions', (v, w) => {
+      const p = obj(v, w);
+      const out: PlayerPart['potions'][number] = { potion: str(p.potion, w), rooms: num(p.rooms, w), locks: num(p.locks, w) };
+      if (p.echo !== undefined) out.echo = str(p.echo, w);
+      return out;
+    }),
+  };
+}
+
+function pools(x: unknown): PracticesPart['pools'] {
+  const o = obj(x, 'pools');
+  return {
+    taken: arr(o.taken, 'taken', str),
+    reserved: arr(o.reserved, 'reserved', (v, w) => pair(v, w, str, str)),
+    reservedIds: arr(o.reservedIds, 'reservedIds', str),
+  };
+}
+
+function practices(x: unknown): PracticesPart {
+  const o = obj(x, 'practices');
+  return {
+    items: arr(o.items, 'items', (v, w) => {
+      if (typeof v === 'string') return v;
+      const s = obj(v, w);
+      return { id: str(s.id, w), stacks: int(s.stacks, w) };
+    }),
+    memory: record(o.memory, 'memory', (v, w) => record(v, w, num)),
+    pools: pools(o.pools),
+  };
+}
+
+function story(x: unknown): StoryPart {
+  const o = obj(x, 'story');
+  return {
+    flags: record(o.flags, 'flags', bool), counters: record(o.counters, 'counters', num),
+    lists: record(o.lists, 'lists', (v, w) => arr(v, w, str)), numbers: record(o.numbers, 'numbers', (v, w) => arr(v, w, num)),
+  };
+}
+
+function random(x: unknown): RunSnapshot['random'] {
+  const o = obj(x, 'random');
+  const out = {} as RunSnapshot['random'];
+  for (const name of RUNTIME_STREAMS) {
+    const words = arr(o[name], name, u32);
+    if (words.length !== 4) bad(name);
+    out[name] = [words[0], words[1], words[2], words[3]];
+  }
+  return out;
+}
+
+/** A parsed snapshot, or null when any field is missing or of the wrong kind (RUN-SAVE §8: the run is all or nothing).
+ *  Unknown fields are dropped. Never throws. */
+export function parseRunSnapshot(raw: unknown): RunSnapshot | null {
+  try {
+    const o = obj(raw, 'snapshot');
+    return {
+      header: header(o.header), inputs: inputs(o.inputs), world: world(o.world), rooms: rooms(o.rooms), things: things(o.things),
+      projections: projections(o.projections), player: player(o.player), practices: practices(o.practices), story: story(o.story),
+      random: random(o.random),
+    };
+  } catch {
+    // a Bad field, or anything else a strange value set off: the run is dropped whole
+    return null;
+  }
+}
+
+/** The run part's JSON text to a snapshot, or null (bad JSON or a bad field). */
+export function decodeRunSnapshot(text: string): RunSnapshot | null {
+  try { return parseRunSnapshot(JSON.parse(text)); } catch { return null; }
+}

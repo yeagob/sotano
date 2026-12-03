@@ -1,0 +1,234 @@
+// The run snapshot (docs/design/not-built/progression/RUN-SAVE.md §6): what a calm moment of a run holds that the seed
+// and the generation inputs cannot rebuild. Pure: no DOM, no three.js. Every field is plain JSON; the voxel log rides
+// inside it as base64 (§8). The validator is in run-snapshot-parse.ts; the version rules (§9.2) are here.
+
+import type { RuntimeStream } from '../core/rng';
+import { classifyStored, type RunClass } from './run-store';
+import { decodeVoxelLog, encodeVoxelLog, type VoxelLogEntry } from './voxel-log';
+
+/** The plain header the store keeps beside the bytes (RUN-SAVE §5): the menu reads it without decompressing. */
+export interface RunSnapshotHeader {
+  runVersion: number;
+  genVersion: number;
+  /** Random, made at the run's start: the same run saved twice keeps it. */
+  runId: string;
+  /** Wall-clock milliseconds of the save (Date.now). */
+  savedAt: number;
+  /** The floor the player stands on. */
+  floor: number;
+  seedLabel: string;
+  /** Milliseconds of play in this run. */
+  playMs: number;
+}
+
+/** What `newRun` was handed (RUN-SAVE §6.1): read from the save record at the run's start, so the resume regenerates
+ *  from these, never from the record as it is now. */
+export interface GenInputs {
+  /** The 32-bit root. */
+  seed: number;
+  /** The run's mastery level and the global difficulty it set. */
+  mastery: number;
+  difficulty: number;
+  /** The Roots' page the run started on (it decides floor 0's layout). */
+  rootsPage: number;
+  /** The Echo's floor and what it kept, as read at the start; null when no Echo waited. */
+  echoFloor: number | null;
+  echoKept: EchoKeptPlain | null;
+  /** The staircase was carved at the start (the staircase unlock). */
+  staircase: boolean;
+}
+
+export type EchoKeptPlain = { kind: 'bomb' | 'key'; count: number } | { kind: 'practice'; item: string };
+
+/** One mountains exception as `Mountains.exportEdits` writes it. */
+export interface TerrainEditPlain { chunk: [number, number, number]; li: number; m: number; kind: number }
+
+export interface WorldPart {
+  /** The floors carved, in carving order, and each one's fingerprint after the whole regeneration (§9.3). */
+  floors: number[];
+  fingerprints: number[];
+  /** The tree's stories grown, in growing order. */
+  stories: number[];
+  /** The play-write log (voxel-log.ts), base64. */
+  voxels: string;
+  terrain: TerrainEditPlain[];
+}
+
+export interface RoomFlags { id: number; cleared: boolean; started: boolean }
+export interface ChallengeFlags { room: number; entries: number; done: boolean }
+export interface BossFlags { floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean }
+
+export interface RoomsPart {
+  /** Every room entered this run (global ids). */
+  visited: number[];
+  /** The floors whose rooms, doors and pickups were laid, in activation order. */
+  activated: number[];
+  rooms: RoomFlags[];
+  challenges: ChallengeFlags[];
+  bosses: BossFlags[];
+  room: number;
+  depth: number;
+  maxDepth: number;
+}
+
+/** A thing the player carries: a block's material, a part by id, or a flask. */
+export type CarriedPlain = number | { part: string } | { potion: string; iced?: true; echo?: string };
+
+export interface SavedPickup {
+  type: string;
+  x: number; y: number; z: number;
+  room: number;
+  item: string | null;
+  carried: CarriedPlain | null;
+  heart: string;
+}
+
+export interface ThingsPart {
+  /** Each chest of the activated floors, in creation order. */
+  chests: { opened: boolean; refused: boolean }[];
+  /** Each door of the activated floors, in creation order. */
+  doors: { locked: boolean; broken: boolean }[];
+  pickups: SavedPickup[];
+  respawn: { x: number; y: number; z: number } | null;
+  labs: { at: number; bulb: CarriedPlain[]; brews: number }[];
+  kitchens: { at: number; cooks: number }[];
+}
+
+export interface SavedProjection {
+  /** Its actor id in the saved run: maps keyed by a projection's id are saved under it and remapped on resume. */
+  id: number;
+  def: string;
+  tier: string;
+  faction: string;
+  room: number;
+  x: number; y: number; z: number;
+  yaw: number;
+  hp: number; maxHp: number;
+  scale: number;
+  tags: string[];
+}
+
+export interface ProjectionsPart {
+  list: SavedProjection[];
+  spawnSeq: [number, number][];
+  projectionTier: [number, string][];
+  /** Maps keyed by a projection's id (presences' replies, the Gardener's gifts), under the saved ids. */
+  byId: Record<string, [number, number[]][]>;
+  allies: Record<string, string[]>;
+}
+
+export interface PlayerPart {
+  x: number; y: number; z: number;
+  yaw: number; pitch: number;
+  hp: number;
+  layers: { kind: string; hp: number }[];
+  starT: number;
+  blood: { left: number; t: number } | null;
+  breath: number;
+  keys: number; bombs: number;
+  hand: CarriedPlain[];
+  activeSlot: number;
+  polarity: 'positive' | 'negative';
+  berserk: boolean;
+  statuses: [string, number][];
+  potions: { potion: string; rooms: number; locks: number; echo?: string }[];
+}
+
+export interface PracticesPart {
+  /** `Inventory.serialize()`: ids, or `{ id, stacks }`, in order. */
+  items: (string | { id: string; stacks: number })[];
+  /** Practice memory (RUN-SAVE open question 5, default yes): owner id → its numbers. */
+  memory: Record<string, Record<string, number>>;
+  /** The item pools' play state (items.ts `ItemPools.exportState`). */
+  pools: { taken: string[]; reserved: [string, string][]; reservedIds: string[] };
+}
+
+/** The story of the run (RUN-SAVE §6.2): run-scoped flags, counters and lists, by name. */
+export interface StoryPart {
+  flags: Record<string, boolean>;
+  counters: Record<string, number>;
+  lists: Record<string, string[]>;
+  numbers: Record<string, number[]>;
+}
+
+export interface RunSnapshot {
+  header: RunSnapshotHeader;
+  inputs: GenInputs;
+  world: WorldPart;
+  rooms: RoomsPart;
+  things: ThingsPart;
+  projections: ProjectionsPart;
+  player: PlayerPart;
+  practices: PracticesPart;
+  story: StoryPart;
+  /** The four words of each runtime stream (rng.ts), by name. */
+  random: Record<RuntimeStream, [number, number, number, number]>;
+}
+
+/** What `Game.resume` answers: the run is back, or the reason the save is discarded (an older or newer version, an id
+ *  this build does not know, a floor whose regeneration differs, a log that does not decode). */
+export type ResumeResult =
+  | { ok: true }
+  | { ok: false; reason: 'older' | 'newer' | 'invalid' | 'fingerprint' | 'voxels' | 'terrain'; detail?: string };
+
+/** RUN-SAVE §9.2 for a parsed snapshot: newer in either number is read-only, older is discarded, equal is resumable. */
+export function classifyRun(snapshot: Pick<RunSnapshot, 'header'>, build: { runVersion: number; genVersion: number }): RunClass {
+  const h = snapshot.header;
+  return classifyStored({ ...h }, build);
+}
+
+// ───────────────────────── base64 and the voxel log ─────────────────────────
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+const B64_INDEX = new Map([...B64].map((c, i) => [c, i]));
+
+/** Bytes to standard base64 (with padding). Pure, so it runs the same in the browser and in Node. */
+export function toBase64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i], b = bytes[i + 1], c = bytes[i + 2];
+    out += B64[a >> 2] + B64[((a & 3) << 4) | ((b ?? 0) >> 4)]
+      + (b === undefined ? '=' : B64[((b & 15) << 2) | ((c ?? 0) >> 6)])
+      + (c === undefined ? '=' : B64[c & 63]);
+  }
+  return out;
+}
+
+/** Standard base64 to bytes, or null when the text is not base64 (length, letter or padding). */
+export function fromBase64(text: string): Uint8Array | null {
+  if (text.length % 4 !== 0) return null;
+  const pad = text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0;
+  const out = new Uint8Array(text.length / 4 * 3 - pad);
+  let o = 0;
+  for (let i = 0; i < text.length; i += 4) {
+    const q = [0, 1, 2, 3].map(j => {
+      const ch = text[i + j];
+      if (ch === '=' && i + 4 === text.length && j >= 4 - pad) return 0;
+      return B64_INDEX.get(ch) ?? -1;
+    });
+    if (q.some(v => v < 0)) return null;
+    const n = (q[0] << 18) | (q[1] << 12) | (q[2] << 6) | q[3];
+    if (o < out.length) out[o++] = (n >> 16) & 255;
+    if (o < out.length) out[o++] = (n >> 8) & 255;
+    if (o < out.length) out[o++] = n & 255;
+  }
+  return out;
+}
+
+/** The world's log as the snapshot carries it. */
+export function packVoxels(entries: readonly VoxelLogEntry[]): string {
+  return toBase64(encodeVoxelLog(entries));
+}
+
+/** The snapshot's log back to entries, or null when it is not one. */
+export function unpackVoxels(text: string): VoxelLogEntry[] | null {
+  const bytes = fromBase64(text);
+  return bytes ? decodeVoxelLog(bytes) : null;
+}
+
+// ───────────────────────── JSON ─────────────────────────
+
+/** The snapshot as the run part's JSON text. */
+export function encodeRunSnapshot(s: RunSnapshot): string {
+  return JSON.stringify(s);
+}

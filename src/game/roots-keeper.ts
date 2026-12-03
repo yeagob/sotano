@@ -38,6 +38,9 @@ export interface RootsKeeperOptions {
    * `endRun` writes nothing, so a debug page cannot reach the store.
    */
   readonly startPage?: number;
+  /** The resume of a saved run (RUN-SAVE §6.1): the page that run started on. Unlike `startPage` it is not a debug
+   *  override, so the resumed run advances the save at its end as the run would have. */
+  readonly resumePage?: number;
 }
 
 /**
@@ -76,7 +79,7 @@ export class RootsKeeper {
   private forgotten = false;
 
   constructor(private readonly o: RootsKeeperOptions) {
-    const start = o.startPage ?? o.record.roots.page;
+    const start = o.startPage ?? o.resumePage ?? o.record.roots.page;
     this.book = new RootsBook({
       pages: pageCount(o.book()),
       current: start,

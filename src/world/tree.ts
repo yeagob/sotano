@@ -328,6 +328,8 @@ export class GiantTree {
   }
 
   isGrown(i: number) { return this.grown.has(i); }
+  /** The stories grown, in the order they grew (RUN-SAVE §7: the resume grows them again in this order). */
+  grownOrder(): number[] { return [...this.grown]; }
 
   /** The bark at a cell: its story's bark, with ragged patches of the bark below in the story's
    *  lowest rows, so a change of bark is a seam of patches and never a straight line. */
