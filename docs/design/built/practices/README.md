@@ -117,6 +117,7 @@ Like in Isaac, two practices replace the intention. Remember Breathing turns it 
 - [The Bounce family](BOUNCE.md): Bounce Back, Dialectic and Reframing, the three practices that act when an intention rebounds, and the event they share.
 - [Synergies](synergies/README.md): six combinations of two practices, built in `src/content/synergies.ts`.
 - [The seven paths](chakras/README.md): the chakras. Every practice is on one path; four practices of one path open it. They are also synergies in code, with a tag-count requirement (#362).
+- [Kundalini Serpent](chakras/KUNDALINI-SERPENT.md): the serpent the seven paths wake. Root path; no pool draws it; it stands in front of the chakra map from the start of every later run (#362).
 
 ## Open questions
 
@@ -149,6 +150,6 @@ Scope and mechanic questions:
 |---|---|---|---|
 | A1 | Radical Acceptance | emotion/RADICAL-ACCEPTANCE.md | Scope: bombs only (story text) or also thrown-block explosions (built). |
 | F1 | Flooding (synergy) | synergies/FLOODING.md | Shatter on contact (story text) or on every block break (built). |
-| K1-K2 | The seven paths | chakras/ | The Sacral, Throat and Solar plexus effects and the Kundalini Serpent's path are provisional (#362). |
+| K1 | The seven paths | chakras/ | The Sacral, Throat and Solar plexus effects are provisional (#362). |
 
 The first draft's catalogue (section 5) agrees with the code for all 44 practices except the credits and the scope above.

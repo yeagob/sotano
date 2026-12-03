@@ -14,7 +14,7 @@ The Root chakra is one of the seven paths, and its state of being (#362). Holdin
 | Synergy id | `chakra_root` (`src/content/synergies.ts`) |
 | Achievement | Feet on the Ground (`chakra.root`), which also reveals this path on the map of the Roots' back wall |
 | Replaces | Embodied (the old body path) |
-| Practices (18) | [Box Breathing](../body/BOX-BREATHING.md), Child's Pose (`balasana`), [Discharge](../body/DISCHARGE.md), [Double Jump](../../../not-built/practices/DOUBLE-JUMP.md), Fartlek (`fartlek`), Furoshiki (`furoshiki`), [Grounding](../body/GROUNDING.md), Hara Hachi Bu (`harahachibu`), Herbal Lore (`herbalism`), Irimi (`irimi`), [Kundalini Serpent](../../../not-built/practices/KUNDALINI-SERPENT.md), Mindful Eating (`mindfuleating`), Nourishment (`nourishment`), [Sleep Hygiene](../body/SLEEP-HYGIENE.md), Stretch (`stretch`), Triple Jump (`triple-jump`), [Walk Slowly](../body/WALK-SLOWLY.md), Wall Jump (`wall-jump`) |
+| Practices (18) | [Box Breathing](../body/BOX-BREATHING.md), Child's Pose (`balasana`), [Discharge](../body/DISCHARGE.md), [Double Jump](../../../not-built/practices/DOUBLE-JUMP.md), Fartlek (`fartlek`), Furoshiki (`furoshiki`), [Grounding](../body/GROUNDING.md), Hara Hachi Bu (`harahachibu`), Herbal Lore (`herbalism`), Irimi (`irimi`), [Kundalini Serpent](KUNDALINI-SERPENT.md), Mindful Eating (`mindfuleating`), Nourishment (`nourishment`), [Sleep Hygiene](../body/SLEEP-HYGIENE.md), Stretch (`stretch`), Triple Jump (`triple-jump`), [Walk Slowly](../body/WALK-SLOWLY.md), Wall Jump (`wall-jump`) |
 
 ## Effect as built
 

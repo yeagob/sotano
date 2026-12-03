@@ -16,7 +16,7 @@ If several paths open together, their ceremonies run one after another. A ceremo
 
 ## After the seventh
 
-When the seventh path achievement unlocks, the all-seven achievement (`chakra.all`) unlocks with it, in the same moment. At the end of that seventh ceremony, before control returns, the [Kundalini Serpent](../../../not-built/practices/KUNDALINI-SERPENT.md) falls from just under the ceiling onto the floor in front of the map (tile 10, 2 of the start room; `KUNDALINI_SPOT` in `src/game/chakra-ceremony.ts`), with a landing sound and a burst of its colour. If the player is on another floor, it stays there for them to climb back and take it by touch. From then on every run starts with it standing on that tile. It is in no pool.
+When the seventh path achievement unlocks, the all-seven achievement (`chakra.all`) unlocks with it, in the same moment. At the end of that seventh ceremony, before control returns, the [Kundalini Serpent](KUNDALINI-SERPENT.md) falls from just under the ceiling onto the floor in front of the map (tile 10, 2 of the start room; `KUNDALINI_SPOT` in `src/game/chakra-ceremony.ts`), with a landing sound and a burst of its colour. If the player is on another floor, it stays there for them to climb back and take it by touch. From then on every run starts with it standing on that tile. It is in no pool.
 
 ## Sound
 

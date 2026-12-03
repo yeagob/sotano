@@ -55,7 +55,7 @@ The first time each path achievement unlocks, time stops and the camera goes to 
 
 ## The Kundalini Serpent
 
-All seven wake the [Kundalini Serpent](../../../not-built/practices/KUNDALINI-SERPENT.md): a practice no pool draws (pool `unlock`), on the Root path. After the seventh ceremony it falls in front of the map, and it stands there at the start of every later run; it is taken by touch. It raises every stat it touches and carries the positive intention's aura that the Crown had. Code: `src/content/items/kundalini.ts`, placed in `src/game/game.ts`.
+All seven wake the [Kundalini Serpent](KUNDALINI-SERPENT.md): a practice no pool draws (pool `unlock`), on the Root path. After the seventh ceremony it falls in front of the map, and it stands there at the start of every later run; it is taken by touch. It raises every stat it touches and carries the positive intention's aura that the Crown had. Code: `src/content/items/kundalini.ts`, placed in `src/game/game.ts`.
 
 ## A save from before
 

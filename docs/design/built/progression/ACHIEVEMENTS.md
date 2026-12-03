@@ -191,7 +191,7 @@ The owner says it "enables" Camina Despacio (#340, item id `walk-slow`). That pr
 |---|---|---|---|---|---|
 | `chakra.all` | `chakrasAll`, emitted on the completion screen of a live run when the seven `chakra.*` achievements are unlocked (in any runs) and `chakra.all` is not | The Serpent Wakes | Despierta la serpiente | Open all seven chakras, each one at least once, in any runs. | Abre los siete chakras, cada uno al menos una vez, en las partidas que sea. |
 
-Unlocking it gives the [Kundalini Serpent](../../not-built/practices/KUNDALINI-SERPENT.md) at once (once no banner is open) and at the start of every later run, and completes the map of the seven paths on the back (north) wall of the Roots' start room, which each path achievement fills in one path at a time. The sandbox never emits `chakrasAll`.
+Unlocking it gives the [Kundalini Serpent](../practices/chakras/KUNDALINI-SERPENT.md) at once (once no banner is open) and at the start of every later run, and completes the map of the seven paths on the back (north) wall of the Roots' start room, which each path achievement fills in one path at a time. The sandbox never emits `chakrasAll`.
 
 ### The ending of illumination (1, issue #351)
 
