@@ -1,0 +1,105 @@
+---
+name: sotano-persistence
+description: How The Roots stores anything between sessions or runs - every browser key, the save record and its versions, the run save and the export file (issue #186), what must never be written, and how a change to storage is recorded. Use it EVERY time a feature or implementation reads or writes browser storage (localStorage, sessionStorage, IndexedDB, files), adds a field to a saved record, changes a version, a migration, a reset, the export or import, or the run save, and EVERY time something must survive a reload, a closed tab or a new run. This skill is living: after each change to how persistence works, update it in the same change (section 8).
+---
+
+# The Roots persistence skill
+
+Persistence is young: the save record is the first version and the run save and the export file are being designed (issue #186). Every rule below was decided by the owner or is built in code today. Read section 2 (what exists) before you touch storage, and section 7 (what is decided, what is open) before you design anything new.
+
+Related: [sotano-docs](../sotano-docs/SKILL.md) (docs in English, indexed), [sotano-issues](../sotano-issues/SKILL.md) (how an issue is resolved), [sotano-achievements](../sotano-achievements/SKILL.md) (unlocks are writes), [sotano-i18n](../sotano-i18n/SKILL.md) (any new text shown to the player).
+
+## 1. When to read this skill
+
+Read it, and the design docs it names, when a change does any of these:
+
+- writes or reads `localStorage`, `sessionStorage`, IndexedDB, a file or a download;
+- adds, renames or removes a field of a saved record, or changes what a record means;
+- bumps a version, adds a migration, changes a reset, or touches the merge of two tabs;
+- makes something survive a reload, a closed tab, a death or a new run;
+- adds the run save, the export or the import (issue #186).
+
+If the change only reads a value the game already holds in memory, this skill does not apply.
+
+## 2. What is stored today (built)
+
+Source of truth for the record: `docs/design/built/progression/SAVE.md`. Code: `src/game/meta.ts`.
+
+| Key or store | Module | Format | What it holds | Who writes it |
+|---|---|---|---|---|
+| `the-roots.meta` (localStorage) | `src/game/meta.ts` | JSON, `v: 3` (`META_VERSION`) | The save record: the Roots' page, achievements and their unlock times, counts, the staircase unlock, the pact, the Echo's place (`fade`), requests answered, first-time lists (`firsts`) | `saveMeta` on every unlock, count change, run end with the page advanced, the Echo, the pact |
+| `the-roots.settings` (localStorage) | `src/game/settings.ts` | JSON `{ v: 1, fov }` | Field of view. Read as the default when broken | `saveSettings` |
+| `the-roots.sanctuary` (localStorage) | `src/game/meditation-view.ts` | JSON `{ mute, calm, voice }`, no `v` field | Sanctuary preferences | `savePrefs` |
+| `the-roots.photos` (localStorage) | `src/game/polaroid.ts` (`PHOTOS_KEY`) | JSON `{ v: 1, photos[] }` (`PHOTOS_VERSION`), at most `MAX_PHOTOS` = 24 | The polaroid album, each photo a small image | `PhotoAlbum`, through `main.ts` |
+| language (localStorage, `STORAGE_KEY`) | `src/i18n/dom.ts` | the locale code as a string | The chosen language | `setLocale` |
+| `roots.mute.music`, `roots.mute.sfx` (localStorage) | `src/audio/mix.ts` | `'1'` or `'0'` | Each bus's mute | the mixer |
+| `sotano.dimension.postit` (localStorage) | `src/dimension/game.js` | JSON | Post-it marks of the dimension page (a separate page, not The Roots) | the dimension page |
+| `sotano.dimension.restart` (sessionStorage) | `src/dimension/game.js` | `'1'` | A one-shot restart flag of the dimension page | the dimension page |
+
+Nothing else survives. A run in progress is **not saved**: the seed, the floors, the inventory, the chests, the enemies and the practices' scratch memory live in memory and are lost at reload (`docs/architecture/ITEMS.md`: `memory()` "never saved"; `docs/design/built/practices/potions/IN-HAND-AND-REBIRTH.md`: "No save write from generation").
+
+### 2.1 Rules the code already keeps (do not break them)
+
+1. **Storage never throws.** Blocked storage, a private window or a full quota read as the default and skip the write. Wrap every access in try/catch (`localStore` in `meta.ts`, `dom.ts` as the model).
+2. **A newer build's record is read-only.** `v` higher than the build's version reads as the default with `readOnly`: the game plays, earns nothing persistent and never writes. An older build must never destroy a newer record.
+3. **Each field is checked on its own.** A bad field reads as its default; the good ones are kept; unknown fields are dropped (`clean` in `meta.ts`).
+4. **Writes merge with the store.** `saveMeta` re-reads the store and writes the union (`mergeMeta`): unlocks at the earlier time, the higher page, the higher count, the earlier times. Two tabs never overwrite each other.
+5. **Generation never reads the save.** The game hands `newRun` the page and the mastery level at that moment; carving never touches storage. The `localStorage` flag read inside `carve()` was rejected (`docs/reviews/sky.md` row M7).
+6. **The sandbox and the lab never write.** They use an in-memory record with `noStore`. A debug page (`S.roots(n)`) is in memory only and never reaches the store.
+7. **A reset is the one write that is not merged.** `resetMeta` forgets the Roots (page, achievements, counts) and keeps the staircase unlock and the Echo's place (`SAVE.md` §4).
+8. **Migrations move forward, once.** A version 1 or 2 record is migrated on read and written back as the current version at the next save. Version 3 inserted page 5, so a version 2 record on page 5 or later moves one page on (`V3_INSERTED_PAGE`), so the player does not skip the new page.
+9. **An unlock is written at once.** A closed tab never loses it (`achievement-keeper.ts`).
+
+## 3. Versioning policy (what the code does now)
+
+- Each saved record carries an integer `v`. A missing or broken `v` reads as the default.
+- The current record version is `META_VERSION` (3). Bumping it needs: a migration in `loadMeta`, a row in the reading table of `SAVE.md` §2, and tests for the old version.
+- Optional fields are added **without** a bump when an old record reads correctly without them (`firsts`, `pact`, `fade`, `requests`). A bump is for a change an older reader would misread.
+- Versions of other keys (settings `v: 1`, photos `v: 1`) follow the same rule: a bad or newer `v` reads as the default, never written over.
+
+## 4. Tests that must stay green
+
+- `tests/meta.test.ts` (the record: round trip, broken JSON, unknown or newer version, migrations 1 to 3, merge of two tabs, reset), `tests/settings.test.ts`, `tests/polaroid.test.ts` (the album), and `tests/roots-book-game.test.ts` (the page on a run).
+- A change to storage adds tests with an in-memory `MetaStore` (`noStore` or a plain object with `read`/`write`), never with the real `localStorage`.
+- `npm run typecheck` and `npm test` before every commit (`CLAUDE.md`).
+
+## 5. Things that must never be persisted
+
+- Anything that comes from `Math.random` or the RNG state. Generation is from the seed and the page.
+- Practice scratch memory (`ItemApi.memory()`), the trust meter's step (kept for the run only, `SAVE.md` §1 `requests`), the shown page of the book, debug overrides.
+- Cracks and flowing elements of the world (WORLD-STORAGE §9.5, owner decision: saves keep only the player's changes).
+- Anything a sandbox or lab run produced.
+
+## 6. The current known drift (fix it when you touch the area)
+
+- `docs/design/built/progression/README.md` and `docs/design/built/README.md` still say "save record (version 2)"; the record is version 3.
+- `src/game/meta.ts` refers to "SAVE.md, Versions" for the migration history, but `SAVE.md` has no such section. Add it (section 3 of this skill is the summary).
+- `the-roots.sanctuary` has no `v` field; add one before anything else reads it.
+
+## 7. Decided and open (issue #186, the first version of the full persistence)
+
+**Decided by the owner (2026-12-03, answers to the issue's questions):**
+
+- The scope is the **run in progress** plus **export**: the player can save the game in progress and export it to a file. (This overrides the earlier note in `WORLD-STORAGE.md` §9.1 that saving a run is out of scope; that section must be updated in the same change.)
+- The exported file is **not encrypted**. The issue's "light encryption" is dropped: any key in the client is obfuscation, not protection.
+- A save from another `GEN_VERSION` is **discarded** when the generator changes, and the save version is bumped (`WORLD-STORAGE.md` §9.6).
+- Voxels: a save keeps only the player's changes (§9.5 above); the tree is generated whole at the start of the run (§9.3).
+
+**Open (to be decided before the code):**
+
+- Storage engine for the run save: `localStorage` (as the record today, 5 MB quota) or IndexedDB (`docs/research/TECHNICAL.md` §11 plans IndexedDB for the run and the meta). The voxel deltas may exceed the quota.
+- The export file's format (JSON, compressed, base64) and its name and size limits.
+- The import rules: which version and `GEN_VERSION` are accepted, and what happens to an import that would overwrite the current progress (the merge rules of section 2.1 apply to the meta part; the run part is replaced).
+- When the run is saved: on room change (`TECHNICAL.md` §11) or on a timer, and how a death removes it.
+
+Until these are decided, the design goes through `docs/design/not-built/` and the three-party review (`sotano-design`, `sotano-docs`).
+
+## 8. Keeping this skill alive
+
+- Any change that alters a key, a format, a version, a reset, a migration, the merge or what is never saved updates this skill **in the same change**, and `SAVE.md` (or the new design doc) with it.
+- Move a decided item from section 7 into section 2 when its code ships. Remove it from section 6 when its drift is fixed.
+- Record each change of the persistence rules in the log below, with the date and the issue or PR.
+
+### Log
+
+- 2026-12-03: skill created. Current state: save record v3 (`the-roots.meta`), settings v1, sanctuary prefs, photos v1, language, audio mute. Run save and export in design (issue #186). Owner decisions as in section 7.
