@@ -158,11 +158,12 @@ describe('polarity look: the bomb and the marks', () => {
     expect(bombGlyph('negative')).toBe('seed');
   });
 
-  it('the polarity marks and the white seed are 10 × 10, and every colour they use is a palette token', () => {
-    for (const name of ['seedLove', 'intentPositive', 'intentNegative'] as const) {
+  it('the 10-pixel polarity marks and 12-pixel bomb glyphs use only palette tokens', () => {
+    for (const name of ['seed', 'seedLove', 'intentPositive', 'intentNegative'] as const) {
       const icon = HUD_ICONS[name] as { rows: string[]; palette: Record<string, string> };
-      expect(icon.rows, name).toHaveLength(10);
-      for (const row of icon.rows) expect(row, name).toHaveLength(10);
+      const size = name.startsWith('seed') ? 12 : 10;
+      expect(icon.rows, name).toHaveLength(size);
+      for (const row of icon.rows) expect(row, name).toHaveLength(size);
       for (const row of icon.rows) for (const ch of row) {
         if (ch === '.') continue;
         const token = icon.palette[ch];

@@ -57,3 +57,5 @@ The Boundary's meditation app takes the arrow keys (move between the choices), E
 ## Pointer lock unavailable
 
 The play button requests pointer lock from its click. If the browser denies it, play continues with an unlocked pointer: mouse movement and buttons still work within the window, and Escape pauses. Looking is limited by the screen edges until the pointer is repositioned. Leaving the window pauses as usual. A pending denied request cannot resume a game that was paused in the meantime.
+
+In the title and pause menus, Tab and Shift+Tab move focus. Enter or Space activates a control. Escape returns from an Options page or cancels the new-run confirmation.

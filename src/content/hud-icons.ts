@@ -28,6 +28,22 @@ const HEART_ROWS = [
   '.....o.....',
 ];
 
+// A short bent fuse, a square neck and a wide split seed. The same silhouette survives a polarity change.
+const BOMB_ROWS = [
+  '........ce..',
+  '.......ed...',
+  '.....oooo...',
+  '....obbo....',
+  '..oohhhboo..',
+  '.ohhhbscbbo.',
+  'ohhbbscbbbdo',
+  'ohbbbbsccbdo',
+  'obbbbbscbbdo',
+  '.obbbbsccdo.',
+  '..odbbbddo..',
+  '...oooooo...',
+];
+
 export const HUD_ICONS = {
   /** A full heart: life is the only red. */
   heart: { rows: HEART_ROWS, palette: { o: 'ink.void', f: 'life.heart', h: 'bone.paper', d: 'life.dark' } },
@@ -102,34 +118,12 @@ export const HUD_ICONS = {
     palette: { e: 'heart.berserker.ember', b: 'mat.obsidian.dark', g: 'mat.obsidian.hi', y: 'light.hot', c: 'light.core' },
   },
   seed: {
-    rows: [
-      '....oo....',
-      '...ohbo...',
-      '..ohbeso..',
-      '.ohbbesbo.',
-      '.ohbecsbo.',
-      'ohbbccsbdo',
-      'obbbcesbdo',
-      '.obbesbdo.',
-      '..odesdo..',
-      '...oooo...',
-    ],
+    rows: BOMB_ROWS,
     palette: { o: 'ink.void', b: 'mat.seed.base', h: 'mat.seed.hi', d: 'mat.seed.dark', e: 'light.ember', s: 'light.dusk', c: 'light.core' },
   },
   /** The white seed: the bomb of a positive intention (a bomb placed at positive polarity is white, DECISIONS §7.8). */
   seedLove: {
-    rows: [
-      '....oo....',
-      '...ohbo...',
-      '..ohbeso..',
-      '.ohbbesbo.',
-      '.ohbecsbo.',
-      'ohbbccsbdo',
-      'obbbcesbdo',
-      '.obbesbdo.',
-      '..odesdo..',
-      '...oooo...',
-    ],
+    rows: BOMB_ROWS,
     palette: { o: 'ink.void', b: 'bone.paper', h: 'light.core', d: 'bone.dim', e: 'light.hot', s: 'light.hot', c: 'light.core' },
   },
   /** The loaded intention, positive: a bead of light, a gold shell round a white core in an ember halo (the intention's own look, §14.1). */

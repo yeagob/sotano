@@ -4,6 +4,8 @@ Up: [built story](README.md)
 
 A person goes down into the basement of their own mind. Down there, reality bends to intention: what you direct your will at changes. The whole game is a metaphor for unlocking inner potential through intention, and the metaphor is fixed here so that mechanics, names and art all point the same way.
 
+The promotional subtitle expresses that journey: **“Go deeper within, break free from what holds you back, and know yourself.”** It is the English source for `intro.tagline`; each shipped language carries its localized wording.
+
 ## The person
 
 Every item is a practice: something people have used to grow, such as a book, a course, a technique or a therapy. Picking one up changes not only what you can do but who you are. The protagonist is not a fixed character who collects gear. The person moves along seven paths, the seven chakras, as they collect practices: every practice is on one path, and four practices of one path open it ([PATHS](PATHS.md), [chakras](../practices/chakras/README.md)). The protagonist is faceless and gender-neutral by default; the open question of showing them is in [PROTAGONIST](../../not-built/story/PROTAGONIST.md).

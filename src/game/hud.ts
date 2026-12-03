@@ -51,6 +51,7 @@ import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
+import { LandingMenu } from './landing-menu';
 import { backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
 import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
@@ -122,6 +123,7 @@ export class Hud {
   private itemsBar = $('items');
   private debugEl = $('debug');
   private overlay = $('overlay');
+  readonly menu = new LandingMenu(this.overlay);
   private bannerEl = $('banner');
   /** The achievement notice's own element (sotano-popups §2): a corner panel, not the banner. */
   private achievementEl = $('achievement');
@@ -290,16 +292,14 @@ export class Hud {
     this.renderGraphics();
     addEventListener('click', e => {
       const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
-      if (el) { e.stopPropagation(); if (el.closest('#graphics')) el.blur(); this.onAct?.(el.dataset.act!); return; }
+      if (el) { e.stopPropagation(); this.onAct?.(el.dataset.act!); return; }
       // the mouse: a click on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
       // itself; a press inside the menu never captures the mouse (input.ts capturesMouse, #356)
-      if (backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
+      if (this.menu.started && !this.menu.inSection && backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.onAct?.('resume');
         return;
       }
-      if (activeDevice() !== 'touch' || this.screenOpen || !this.overlay.contains(e.target as Node)) return;
-      if ((e.target as HTMLElement).closest('[data-lang], .seed, #graphics')) return;
-      this.onAct?.('resume');
+
     });
     // the practice card closes on the release of a tap, never on a press (#375, practiceReleaseCloses)
     addEventListener('pointerdown', e => this.practicePress(e), true);
@@ -308,12 +308,48 @@ export class Hud {
     addEventListener('pointercancel', () => { this.press = null; }, true);
     // with the pointer locked, a wheel targets the canvas, not the card: the card still scrolls
     addEventListener('wheel', e => { if (this.practiceOpen && !this.bannerEl.contains(e.target as Node)) this.scrollPractice(e.deltaY); }, { passive: true });
-    // capture phase, like the seed: choosing a language must not also capture the mouse
-    addEventListener('mousedown', e => {
-      const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-lang]');
-      if (!b) return;
+    this.overlay.addEventListener('click', e => {
+      const button = (e.target as HTMLElement).closest<HTMLElement>('[data-lang]');
+      if (!button) return;
       e.stopPropagation();
-      chooseLocale(b.dataset.lang!);
+      chooseLocale(button.dataset.lang!);
+      this.overlay.querySelector<HTMLElement>('[data-lang="' + locale() + '"]')?.focus();
+    });
+    addEventListener('keydown', e => {
+      if (this.tollOpen && e.code === 'Tab') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const choices = [...this.tollEl.querySelectorAll<HTMLButtonElement>('.tile')];
+        const at = choices.indexOf(document.activeElement as HTMLButtonElement);
+        const next = choices[(at + (e.shiftKey ? -1 : 1) + choices.length) % choices.length];
+        if (next) { next.focus(); this.moveCursor(next.dataset.id!); }
+        return;
+      }
+      if (this.tollOpen && (e.code === 'Enter' || e.code === 'Space') && this.tollEl.contains(document.activeElement)) {
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (this.screenOpen && document.activeElement?.matches('#inventory summary') && (e.code === 'Enter' || e.code === 'Space')) {
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (!this.overlay.getClientRects().length || !this.menuShown) return;
+      if (e.code === 'Tab') {
+        e.stopImmediatePropagation();
+        if (!this.overlay.contains(document.activeElement)) {
+          e.preventDefault();
+          this.menu.navigate(1);
+        }
+      } else if (e.code === 'Enter' || e.code === 'Space') {
+        e.stopImmediatePropagation();
+        if (!this.overlay.contains(document.activeElement) || document.activeElement?.matches('[role="button"]:not(button)')) {
+          e.preventDefault();
+          this.menu.activate();
+        }
+      } else if (e.code === 'Escape' && this.menu.back()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
     }, true);
   }
 
@@ -369,8 +405,7 @@ export class Hud {
     const table = document.getElementById('controls');
     if (table) table.innerHTML = this.controlRows.map(r =>
       `<tr><td>${th(controlKey(r, d))}</td><td>${th(`controls.${r}` as MessageKey)}</td></tr>`).join('');
-    const go = document.getElementById('play');
-    if (go) go.textContent = t(forDevice('intro.play', d));
+    this.menu.refresh();
     const nr = document.getElementById('newrun');
     if (nr) nr.textContent = t('pause.newRun');
     for (const b of document.querySelectorAll<HTMLElement>('#overlay .tabs button')) {
@@ -496,7 +531,7 @@ export class Hud {
   private renderLanguages() {
     const el = document.getElementById('lang');
     if (!el) return;
-    el.innerHTML = `<span>${th('intro.language')}</span>` + locales().map(l =>
+    el.innerHTML = locales().map(l =>
       `<button type="button" data-lang="${l.code}"${l.code === locale() ? ' class="on" aria-pressed="true"' : ''}>${esc(l.name)}</button>`).join('');
   }
 
@@ -579,8 +614,11 @@ export class Hud {
     this.syncRecipesTab(g);
     this.syncControls(g);
     // the screen is the overlay's tab while it is open; otherwise the pause card shows the menu
+    if (g.input.playing && !this.screenOpen) this.menu.enteredPlay();
     this.showTab(this.screenOpen ? this.screenTab : 'menu');
-    this.overlay.style.display = running || this.tollOpen || this.sanctuaryOpen || g.player.dead ? 'none' : 'flex';
+    const menuVisible = !running && !this.tollOpen && !this.sanctuaryOpen && !g.player.dead;
+    this.overlay.style.display = menuVisible ? 'flex' : 'none';
+    document.body.classList.toggle('game-menu-visible', menuVisible);
 
     this.updateMap(g, dt);
 
@@ -1358,8 +1396,7 @@ export class Hud {
     this.renderSeed();
     if (this.seedListener) return;
     this.seedListener = true;
-    // capture phase: copying must not also capture the mouse or fire
-    addEventListener('mousedown', e => {
+    addEventListener('click', e => {
       const t = (e.target as HTMLElement | null)?.closest?.('.seed');
       if (!t) return;
       e.stopPropagation();
@@ -1399,6 +1436,7 @@ export class Hud {
   /** Opens the screen on a tab (or switches tabs when it is open). Opening pauses the world. */
   openScreen(g: Game, tab: ScreenTab) {
     this.game = g;
+    if (tab !== 'menu') this.menu.home();
     if (tab === 'map') g.starMapSeen = true;
     if (!this.screenOpen) {
       this.screenOpen = true;
@@ -1504,13 +1542,15 @@ export class Hud {
     const g = this.game;
     if (!g) return;
     const root = this.tollOpen ? this.tollEl : this.invEl;
-    const tiles = [...root.querySelectorAll<HTMLElement>('.tile, .hand-row .slot')];
+    const tiles = [...root.querySelectorAll<HTMLElement>('.tile, .hand-row .slot, summary[data-id]')];
     if (!tiles.length) return;
     const cols = Math.max(1, tiles.filter(b => b.offsetTop === tiles[0].offsetTop).length);
     const at = Math.max(0, tiles.findIndex(b => b.dataset.id === this.selected));
     const next = Math.min(tiles.length - 1, Math.max(0, at + dx + dy * cols));
     this.selected = tiles[next].dataset.id!;
-    if (this.tollOpen) this.renderToll(g); else this.renderInventory(g);
+    if (this.tollOpen) this.renderToll(g);
+    else if (tiles[next].matches('summary')) { tiles[next].focus(); return; }
+    else this.renderInventory(g);
     root.querySelector<HTMLElement>('.tile.sel, .tile.cur, .slot.sel')?.scrollIntoView({ block: 'nearest' });
   }
 
@@ -1520,6 +1560,7 @@ export class Hud {
     this.tollFloor = k;
     this.tollPicked.clear();
     this.tollEl.classList.add('show');
+    g.input.modal = true;
     g.input.unlockFor();
     this.selected = this.tollIds(g)[0];
     this.renderToll(g);
@@ -1528,6 +1569,7 @@ export class Hud {
   closeToll(g: Game) {
     this.tollOpen = false;
     this.tollEl.classList.remove('show');
+    g.input.modal = false;
     if (g.input.device === 'keyboard') { g.input.release(); g.input.lock(); }
     else g.input.resume();
   }
@@ -1573,8 +1615,13 @@ export class Hud {
     const p = g.player;
     const ids = this.tollIds(g);
     const cur = this.selected && ids.includes(this.selected) ? this.selected : ids[0];
-    const tile = (id: string, icon: string, label: string) =>
-      `<button type="button" class="tile${this.tollPicked.has(id) ? ' on' : ''}${id === cur ? ' cur' : ''}" data-id="${id}"><img src="${icon}" alt=""><span class="lbl">${esc(label)}</span></button>`;
+    const offering: string[] = [];
+    const tile = (id: string, icon: string, label: string) => {
+      const picked = this.tollPicked.has(id);
+      const image = `<img src="${icon}" alt="">`;
+      if (picked) offering.push(`<li>${image}<span>${esc(label)}</span></li>`);
+      return `<button type="button" class="tile${picked ? ' on' : ''}${id === cur ? ' cur' : ''}" data-id="${id}" aria-pressed="${picked}">${image}<span class="lbl">${esc(label)}</span></button>`;
+    };
     const section = (key: MessageKey, body: string) => (body ? `<h3>${th(key)}</h3>${body}` : '');
     // each heart is its own tile: base hearts with the health they hold, bonus hearts by their type
     const hearts = heartTollIds(p.hp, p.layers).map(id => {
@@ -1584,7 +1631,7 @@ export class Hud {
       return tile(id, hudIconUrl(HEART_HUD[layer.kind]), tollHeartLabel(t(`toll.layer.${layer.kind}`), heartQuarters(layer.hp, 0)));
     }).join('');
     const keys = Array.from({ length: p.keys }, (_, i) => tile(`key:${i}`, hudIconUrl(HUD_ICONS.key), t('toll.key'))).join('');
-    const bombs = Array.from({ length: p.bombs }, (_, i) => tile(`bomb:${i}`, hudIconUrl(HUD_ICONS.seed), t('toll.bomb'))).join('');
+    const bombs = Array.from({ length: p.bombs }, (_, i) => tile(`bomb:${i}`, hudIconUrl(this.lastPolarity === 'positive' ? HUD_ICONS.seedLove : HUD_ICONS.seed), t('toll.bomb'))).join('');
     const hands = p.hand.map((m, i) => (typeof m === 'number'
       ? tile(`hand:${i}`, this.slotUrl(m), materialName(m))
       : isFlask(m)
@@ -1594,16 +1641,23 @@ export class Hud {
     const body = toll.practices
       ? section('toll.sec.item', items)
       : section('toll.sec.hand', hands) + section('toll.sec.key', keys) + section('toll.sec.bomb', bombs) + section('toll.sec.heart', hearts);
-    const ready = this.tollPicked.size === toll.count;
-    const device = activeDevice();
+    const heartsGiven = splitHeartPicks(this.tollPicked);
+    const ready = this.tollPicked.size === toll.count && !!heartTollPlan(p.hp, p.layers, heartsGiven.base, heartsGiven.bonus);
+    const tip = th('toll.hint', controlParams(activeDevice()));
+    const hadFocus = this.tollEl.contains(document.activeElement);
+    const focusId = (document.activeElement as HTMLElement | null)?.dataset.id;
     this.tollEl.innerHTML =
-      `<div class="card slate"><header><h2>${th('toll.title')}</h2>` +
-      `<small>${th(toll.practices ? 'toll.leadPractices' : 'toll.lead', { n: toll.count })} · <b class="count">${th('toll.chosen', { n: this.tollPicked.size, total: toll.count })}</b></small></header>` +
-      `<p class="hint">${th('toll.hint', controlParams(device))}</p>` +
-      `<p class="hint cost">${this.tollCost(g)}</p>` +
-      `<div class="grid">${body || `<p class="none">${th('toll.none')}</p>`}</div>` +
-      `<div class="go-row"><button type="button" class="tile go${ready ? '' : ' off'}${cur === 'pay' ? ' cur' : ''}" data-id="pay"><span class="lbl">${th('toll.go')}</span></button>` +
-      `<button type="button" class="tile go${cur === 'close' ? ' cur' : ''}" data-id="close"><span class="lbl">${th('toll.stay')}</span></button></div></div>`;
+      `<div class="card slate"><header><small>${esc(floorLabel(this.tollFloor))}</small><h2 id="toll-title">${th('toll.title')}</h2>` +
+      `<p class="threshold">${th('toll.threshold')}</p></header>` +
+      `<div class="offering-layout"><section><small>${th(toll.practices ? 'toll.leadPractices' : 'toll.lead', { n: toll.count })}</small>` +
+      `<div class="grid">${body || `<p class="none">${th('toll.none')}</p>`}</div></section>` +
+      `<section class="offering-summary" aria-live="polite"><h3>${th('toll.offering')}</h3>` +
+      `<b class="count">${th('toll.chosen', { n: this.tollPicked.size, total: toll.count })}</b>` +
+      (offering.length ? `<ul>${offering.join('')}</ul>` : `<p class="hint">${th('toll.offerEmpty')}</p>`) +
+      `<p class="hint cost">${this.tollCost(g)}</p></section></div>` +
+      `<div class="go-row"><button type="button" class="tile go${ready ? '' : ' off'}${cur === 'pay' ? ' cur' : ''}" aria-disabled="${!ready}" data-id="pay"><span class="lbl">${th('toll.go')}</span></button>` +
+      `<button type="button" class="tile go${cur === 'close' ? ' cur' : ''}" data-id="close"><span class="lbl">${th('toll.stay')}</span></button></div><p class="hint">${tip}</p></div>`;
+    if (hadFocus && focusId) this.tollEl.querySelector<HTMLElement>(`[data-id="${focusId}"]`)?.focus({ preventScroll: true });
     for (const b of this.tollEl.querySelectorAll<HTMLButtonElement>('.tile')) {
       b.addEventListener('mouseenter', () => this.moveCursor(b.dataset.id!));
       b.addEventListener('click', () => { this.moveCursor(b.dataset.id!); this.tollAct(g, b.dataset.id!); });
@@ -1614,7 +1668,7 @@ export class Hud {
   private tollCost(g: Game): string {
     const p = g.player;
     const { base, bonus } = splitHeartPicks(this.tollPicked);
-    if (!base.length && !bonus.length) return th('toll.costNone');
+    if (!base.length && !bonus.length) return th(this.tollPicked.size ? 'toll.noHealthCost' : 'toll.costNone');
     const plan = heartTollPlan(p.hp, p.layers, base, bonus);
     if (!plan) return th('toll.cannot');
     const lines: string[] = [];
@@ -1628,6 +1682,16 @@ export class Hud {
     this.selected = id;
     this.tollEl.querySelector('.tile.cur')?.classList.remove('cur');
     this.tollEl.querySelector(`.tile[data-id="${id}"]`)?.classList.add('cur');
+  }
+
+  private expandedChakras = false;
+  private expandedStats = false;
+
+  toggleInventorySection(): boolean {
+    const section = this.invEl.querySelector<HTMLDetailsElement>('summary:focus')?.parentElement;
+    if (!(section instanceof HTMLDetailsElement)) return false;
+    section.open = !section.open;
+    return true;
   }
 
   private renderInventory(g: Game) {
@@ -1676,12 +1740,23 @@ export class Hud {
 
     const stats = STAT_ORDER.map(n => `<tr><td>${esc(statLabel(n))}</td><td>${esc(fmtStat(n, s[n]))}</td></tr>`).join('');
 
+    const bombIcon = this.lastPolarity === 'positive' ? HUD_ICONS.seedLove : HUD_ICONS.seed;
+    const supplies = `<div class="supplies"><span><img src="${hudIconUrl(bombIcon)}" alt="${th('toll.bomb')}">${fmtNum(g.player.bombs)}</span>` +
+      `<span><img src="${hudIconUrl(HUD_ICONS.key)}" alt="${th('toll.key')}">${fmtNum(g.player.keys)}</span></div>`;
+
     this.invEl.innerHTML =
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}</section>` +
-      `<section class="right">${tree}<h3>${th('inv.state')}</h3><table>${stats}</table></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.expandedStats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><table>${stats}</table></details></section></div></div>`;
 
+    for (const section of this.invEl.querySelectorAll<HTMLDetailsElement>('details')) {
+      section.addEventListener('toggle', () => {
+        if (!section.isConnected) return;
+        if (section.querySelector('summary')?.dataset.id === 'chakras') this.expandedChakras = section.open;
+        else this.expandedStats = section.open;
+      });
+    }
     // the carried items are the HUD's own hand slots, chosen by a click or a tap
     this.invEl.querySelector('.hand-row')?.replaceChildren(...hand.map((c, i) => {
       const slot = this.handSlot(c, i === chosen);
@@ -1725,7 +1800,7 @@ export class Hud {
       return `<li class="${open ? 'on' : 'off'}"><b><em class="path" style="--p:${palCss(look.base)}">${look.glyph} ${esc(chakraName(c))}</em></b>` +
         `${open && sy ? `<span>${esc(synergyText(sy).description)}</span>` : ''}<small>${open ? th('inv.chakraOpen') : th('inv.chakraCount', { n: have, need: CHAKRA_THRESHOLD })}</small></li>`;
     }).join('');
-    return `<h3>${th('inv.chakras')}</h3><ul class="syns chakras">${rows}</ul>`;
+    return `<details${this.expandedChakras ? ' open' : ''}><summary data-id="chakras">${th('inv.chakras')}</summary><ul class="syns chakras">${rows}</ul></details>`;
   }
 
   private reqLabel(r: Req, g: Game) {

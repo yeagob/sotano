@@ -53,6 +53,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
   // the achievements' keeper the frame checks for a card (the constructor makes it; this rig skips the constructor)
   g.keeper = new AchievementKeeper(defaultMeta(), noStore);
   const hud: any = {
+    menu: { started: true, page: 'home', open(page: string) { this.page = page; } },
     bar: null as unknown,
     bossBar(b: unknown) { this.bar = b; },
     shakeAmount: () => 0,
@@ -168,7 +169,7 @@ describe('the boss bar (issue #163)', () => {
     expect(bar(g)).toBeNull();
   });
 
-  it('a pause card does not leave the fight, and the pad restart from the pause card resets it', () => {
+  it('a pause and the pad restart confirmation keep the fight until a new run is confirmed', () => {
     const g = rig();
     fightOn(g);
     frames(g, 1);
@@ -176,6 +177,10 @@ describe('the boss bar (issue #163)', () => {
     frames(g, 1);
     expect(bar(g)).not.toBeNull();
     pressRestart(g, 'gamepad');
+    expect(g.hud.menu.page).toBe('restart');
+    expect(bar(g)).not.toBeNull();
+    g.act('restart');
+    frames(g, RESTART_FRAMES);
     expect(g.bossRooms.size).toBe(0);
     expect(bar(g)).toBeNull();
   });
