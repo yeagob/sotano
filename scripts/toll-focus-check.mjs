@@ -7,8 +7,9 @@ const url = new URL('?seed=TOLL484', process.argv[2] ?? 'http://127.0.0.1:5173')
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const rec = await startRecording(browser, {
   feature: 'ui-redesign', slug: 'toll-mixed-input', issue: 484, title: 'Toll focus across input devices',
-  description: 'Select a bomb with the mouse, navigate to the payment with arrows and Tab, and press Enter. The same highlighted button must receive the payment.',
+  description: 'At a mobile viewport, switch from gamepad to mouse in the toll, select a bomb, tab through visible offerings and pay the highlighted choice.',
   designDoc: 'docs/design/built/feel/INTERFACE.md', seed: 'TOLL484', url, navigate: false,
+  viewport: { width: 667, height: 375 },
 });
 const page = rec.page;
 const selection = () => page.evaluate(() => ({
@@ -26,22 +27,28 @@ try {
     game.hud.openToll(game, 0);
   });
   assert.equal((await selection()).focused, 'bomb:0');
+  await page.evaluate(() => window.S.game.input.use('gamepad'));
   await page.locator('#toll [data-id="bomb:0"]').click();
-  rec.step('select a bomb with the mouse');
+  rec.step('switch from gamepad to mouse and select a bomb');
   assert.equal(await page.locator('#toll .offering-summary li').count(), 1);
-  const steps = await page.locator('#toll .tile').evaluateAll(tiles => tiles.findIndex(el => el.dataset.id === 'pay'));
-  for (let i = 0; i < steps; i++) {
-    await page.keyboard.press('ArrowRight');
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.keyboard.press('Tab');
+  const focusedBounds = await page.locator('#toll .tile.cur').evaluate(el => {
+    const tile = el.getBoundingClientRect();
+    const viewport = el.closest('.offering-layout').getBoundingClientRect();
+    return { top: tile.top, bottom: tile.bottom, viewportTop: viewport.top, viewportBottom: viewport.bottom };
+  });
+  assert.ok(focusedBounds.top >= focusedBounds.viewportTop - 1 && focusedBounds.bottom <= focusedBounds.viewportBottom + 1,
+    'Tab must scroll the selected toll offering into view');
+  const maxTabs = await page.locator('#toll .tile').count();
+  for (let i = 0; i < maxTabs && (await selection()).focused !== 'pay'; i++) {
+    await page.keyboard.press('Tab');
     const current = await selection();
     assert.equal(current.focused, current.highlighted);
   }
   assert.deepEqual(await selection(), { focused: 'pay', highlighted: 'pay' });
-  await page.keyboard.press('Tab');
-  assert.deepEqual(await selection(), { focused: 'close', highlighted: 'close' });
-  await page.keyboard.press('Shift+Tab');
-  assert.deepEqual(await selection(), { focused: 'pay', highlighted: 'pay' });
-  rec.step('navigate to payment, tab to Stay and shift-tab back');
+  assert.equal(await page.locator('#toll .go-row').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), true,
+    'both toll decisions must remain within the mobile viewport');
+  rec.step('Tab scrolls the focused offering into view and reaches payment');
   rec.element('payment button', await page.locator('#toll [data-id="pay"]').innerText());
   await rec.shot('focused-payment');
   await page.keyboard.press('Enter');

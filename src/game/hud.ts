@@ -281,7 +281,8 @@ export class Hud {
         this.renderControls();
         this.renderGraphics();
         this.renderPresenceOfferControls();
-      } else this.relocalize();
+      } else if (this.tollOpen) this.updateTollHint();
+      else this.relocalize();
     });
     this.applyDevice(activeDevice());
     this.renderControls();
@@ -1646,6 +1647,7 @@ export class Hud {
     const ready = this.tollPicked.size === toll.count && !!heartTollPlan(p.hp, p.layers, heartsGiven.base, heartsGiven.bonus);
     const tip = th('toll.hint', controlParams(activeDevice()));
     const hadFocus = this.tollEl.contains(document.activeElement);
+    const scrollTop = this.tollEl.querySelector<HTMLElement>('.offering-layout')?.scrollTop ?? 0;
     this.tollEl.innerHTML =
       `<div class="card slate"><header><small>${esc(floorLabel(this.tollFloor))}</small><h2 id="toll-title">${th('toll.title')}</h2>` +
       `<p class="threshold">${th('toll.threshold')}</p></header>` +
@@ -1657,6 +1659,8 @@ export class Hud {
       `<p class="hint cost">${this.tollCost(g)}</p></section></div>` +
       `<div class="go-row"><button type="button" class="tile go${ready ? '' : ' off'}${cur === 'pay' ? ' cur' : ''}" aria-disabled="${!ready}" data-id="pay"><span class="lbl">${th('toll.go')}</span></button>` +
       `<button type="button" class="tile go${cur === 'close' ? ' cur' : ''}" data-id="close"><span class="lbl">${th('toll.stay')}</span></button></div><p class="hint">${tip}</p></div>`;
+    const offeringLayout = this.tollEl.querySelector<HTMLElement>('.offering-layout');
+    if (offeringLayout) offeringLayout.scrollTop = scrollTop;
     if (hadFocus && cur) this.moveCursor(cur);
     for (const b of this.tollEl.querySelectorAll<HTMLButtonElement>('.tile')) {
       b.addEventListener('pointermove', () => { if (b.dataset.id !== this.selected) this.moveCursor(b.dataset.id!); });
@@ -1684,6 +1688,12 @@ export class Hud {
     const button = this.tollEl.querySelector<HTMLButtonElement>(`.tile[data-id="${id}"]`);
     button?.classList.add('cur');
     button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: 'nearest' });
+  }
+
+  private updateTollHint() {
+    const hint = this.tollEl.querySelector<HTMLElement>('.card > .hint');
+    if (hint) hint.innerHTML = th('toll.hint', controlParams(activeDevice()));
   }
 
   private expandedChakras = false;
