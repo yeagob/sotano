@@ -34,14 +34,16 @@ export class Doors {
   constructor(private scene: THREE.Object3D) { scene.add(this.group); }
 
   /** Adds a floor's doors (floors are activated one at a time). */
-  add(specs: DoorSpec[]) {
+  add(specs: DoorSpec[], openAtStart?: number) {
     for (const s of specs) {
       const w = s.x1 - s.x0 + 1, h = s.y1 - s.y0 + 1, d = s.z1 - s.z0 + 1;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, h, d - 0.02), this.material(lookOf(s)));
       const cx = (s.x0 + s.x1 + 1) / 2, cy = (s.y0 + s.y1 + 1) / 2, cz = (s.z0 + s.z1 + 1) / 2;
-      mesh.position.set(cx, cy, cz);
+      // Start the title passage visibly open, but let the first simulation tick request it as usual.
+      const open = s.id === openAtStart && !s.locked ? 1 : 0;
+      mesh.position.set(cx, cy + open * TRAVEL, cz);
       this.group.add(mesh);
-      this.list.push({ ...s, open: 0, wantOpen: false, refused: false, sealed: false, broken: false, mesh, cx, cy, cz });
+      this.list.push({ ...s, open, wantOpen: false, refused: false, sealed: false, broken: false, mesh, cx, cy, cz });
     }
   }
 

@@ -167,6 +167,14 @@ export class Pickups {
     return p;
   }
 
+  /** Show a stationary practice at its normal resting pose without advancing pickup physics. */
+  showStationaryItem(p: Pickup) {
+    if (p.type !== 'item' || p.taken || p.flying) return;
+    p.age = POP_IN;
+    p.obj.scale.setScalar(1);
+    this.pose(p);
+  }
+
   launch(p: Pickup, vx: number, vy: number, vz: number) {
     p.vx = vx; p.vy = vy; p.vz = vz;
     p.flying = true;
@@ -207,6 +215,10 @@ export class Pickups {
         if (p.y < -10) { this.take(p); return; }
       } else if (p.flying) { p.flying = false; p.vx = 0; p.vz = 0; }
     }
+    this.pose(p);
+  }
+
+  private pose(p: Pickup) {
     const seed = p.obj.userData.seed as SeedModel | undefined;
     if (seed) breatheSeed(seed, this.time + p.x);
     p.obj.rotation.y = this.time * (p.type === 'heart' && p.heart === 'star' ? 3.2 : 1.6) + p.x;
