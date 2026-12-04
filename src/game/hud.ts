@@ -1677,9 +1677,9 @@ export class Hud {
     if (!plan) return th('toll.cannot');
     const lines: string[] = [];
     if (bonus.length) lines.push(th('toll.costBonus', { list: bonus.map(j => t(`toll.layer.${p.layers[j].kind}`)).join(', ') }));
-    if (base.length) lines.push(th('toll.costBase', { n: base.length }));
+    if (base.length) lines.push(th('toll.costBase'));
     if (base.length) lines.push(th('toll.costNow', {
-      hpLost: fmtNum((p.hp - plan.hp) / HEART, 2), hpFrom: fmtNum(p.hp / HEART, 2), hpTo: fmtNum(plan.hp / HEART, 2),
+      hpFrom: fmtNum(p.hp / HEART, 2), hpTo: fmtNum(plan.hp / HEART, 2),
     }));
     return lines.join('<br>');
   }

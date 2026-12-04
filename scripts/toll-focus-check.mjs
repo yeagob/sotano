@@ -36,8 +36,14 @@ try {
   await page.locator('#toll [data-id="heart:0"]').click();
   assert.equal(await page.locator('#toll .offering-summary li').count(), 1);
   const cost = await page.locator('#toll .offering-summary .cost').innerText();
-  assert.match(cost, /Esto te hará daño/);
-  assert.match(cost, /conservas los contenedores/);
+  assert.match(cost, /Te hará daño/);
+  assert.match(cost, /contenedores base se conservan/);
+  const [costBounds, offeringBounds] = await Promise.all([
+    page.locator('#toll .offering-summary .cost').boundingBox(),
+    page.locator('#toll .offering-layout').boundingBox(),
+  ]);
+  assert.ok(costBounds && offeringBounds && costBounds.y + costBounds.height <= offeringBounds.y + offeringBounds.height + 1,
+    'the full health consequence must fit in the mobile offering panel');
   rec.step('select a base heart and read the damage-equivalent health loss');
   await rec.shot('heart-cost');
   await page.keyboard.press('Tab');

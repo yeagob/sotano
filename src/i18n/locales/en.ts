@@ -295,9 +295,9 @@ const messages = {
   'toll.layer.berserker': 'Berserker heart',
   'toll.heartPart': '{name} ({q}/4)',
   'toll.costNone': 'Nothing chosen yet. Staying spends nothing.',
-  'toll.costBonus': 'Bonus hearts given: {list}. Each bonus layer is removed whole and does not reduce base health.',
-  'toll.costBase': 'Base hearts given: {n}. You lose the current health they hold, but keep the containers.',
-  'toll.costNow': 'This hurts you: you lose {hpLost} hearts of current health, going from {hpFrom} to {hpTo}.',
+  'toll.costBonus': 'Bonus hearts given: {list}. Each layer is removed whole; base health stays the same.',
+  'toll.costBase': 'Your base heart containers remain.',
+  'toll.costNow': 'This hurts you: current health drops from {hpFrom} to {hpTo} hearts.',
   'toll.cannot': 'That choice cannot be paid: a base heart cannot be the last one, and some health must stay.',
   'toll.sec.item': 'Practices',
 
