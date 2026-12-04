@@ -6,10 +6,15 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.4 · 2026-12-04
+
 ### Changed
 - The title opens with Play and Options, the pause menu groups settings and run details, and the descent shows what you leave behind. The screens share the Practices slate and a new polarity-aware bomb glyph (#484, #304).
 - Opening a chakra for the first time shows it on the map of the Roots (#362).
-- The practices now walk seven paths, the chakras from the root to the crown: every practice is on one path, four practices open it, each path has its achievement, and opening all seven wakes the Kundalini Serpent. A map of the body on the back wall of the Roots' first room shows each path as you open it (#362).
+
+## 0.3.3 · 2026-12-02
+
+### Changed
 - The underground floors were extended: from floor 6 down, each floor is wider than the one above and holds it inside, a pyramid of roots under the tree. The deeper floors have two to four times the rooms, the start room is the hub in the middle, and each branch leads to an important place, the boss room at the far end of one of them. A seed now builds a different underground than it did before (#457).
 - Promotion proposal for the root pyramid: [docs/promo/underground-pyramid/PROPOSAL.md](docs/promo/underground-pyramid/PROPOSAL.md) (#457).
 - A fall into the depths at zero spirit takes half of what you carry, rounded up; spirit refills only on the roots, and a won deity no longer refills it.
@@ -28,7 +33,6 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## 0.3.2-alpha · 2026-11-30
 
 ### Added
-- The Instant Camera and the photo wall of the Roots were added (#355).
 - A new building room on floors 3 and 4, the windbreak: brick walls and a chasm, every pair of doors needs a build (#451).
 - The staircase to the surface opens in every later run once the Shadow is overcome; it climbs from the roots to the surface (#450).
 - A sound skill (`.claude/skills/sotano-sound`): every feature and every sound is checked against the player's events, and a feature is asked whether it needs a music moment (#217).
