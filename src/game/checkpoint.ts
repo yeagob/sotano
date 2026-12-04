@@ -47,9 +47,14 @@ export function releasedRooms(live: readonly number[], here: number | null): num
   return live.filter(id => id !== here);
 }
 
-export function arrivalYaw(f: Pick<FloorResult, 'spawn' | 'rooms' | 'doors'>): number {
+/** The first passage on the path through the Roots, not one of its side doors. */
+export function arrivalDoor(f: Pick<FloorResult, 'rooms' | 'doors'>) {
   const start = f.rooms.find(r => r.type === 'start'), way = f.rooms.find(r => r.type === 'boss');
-  const door = start && way ? f.doors.find(d => d.rooms.includes(start.id) && d.rooms.includes(way.id)) : undefined;
+  return start && way ? f.doors.find(d => d.rooms.includes(start.id) && d.rooms.includes(way.id)) : undefined;
+}
+
+export function arrivalYaw(f: Pick<FloorResult, 'spawn' | 'rooms' | 'doors'>): number {
+  const door = arrivalDoor(f);
   if (!door) return 0;
   const dx = (door.x0 + door.x1 + 1) / 2 - f.spawn[0], dz = (door.z0 + door.z1 + 1) / 2 - f.spawn[2];
   return Math.atan2(-dx, -dz);
