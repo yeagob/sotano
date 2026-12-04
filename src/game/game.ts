@@ -120,7 +120,7 @@ import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from
 import { controlLabelKey, fillControls } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
-  BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, openHole, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
+  BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, openHole, openShadowExit, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
@@ -177,7 +177,7 @@ import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, 
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
 import { Hud } from './hud';
-import { CHECKPOINT_TAG, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
+import { CHECKPOINT_TAG, arrivalDoor, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
 import { CheckpointMark } from './checkpoint-mark';
 import { CloudLayer } from './cloud-layer';
 import { PHASE_STATUS, PHASE_WARN_S, phasedSolid, roomBox, roomInterior, fallbackBox, rescueSpot, inBox, type CellBox, type RescueArea } from './phase';
@@ -1908,7 +1908,8 @@ export class Game {
     const f = this.floors.get(k);
     if (!f || this.activated.has(k)) return;
     this.activated.add(k);
-    this.doors.add(f.doors);
+    const opening = k === FIRST_FLOOR && !this.sandbox && !this.hud.menu.started ? arrivalDoor(f) : undefined;
+    this.doors.add(f.doors, opening?.id);
     // the boss's pedestal stays bare until the boss is overcome (revealBossItem)
     for (const p of f.pedestals) if (!p.boss && !p.chest) this.placePedestalItem(p);
     for (const spec of f.chests) {
@@ -1971,7 +1972,11 @@ export class Game {
    *  some other way (then a runtime draw from the room's pool). */
   private placePedestalItem(p: { room: number; x: number; y: number; z: number; item: string | null }) {
     const def = this.pedestalDef(p);
-    this.pickups.add('item', p.x + 0.5, p.y, p.z + 0.5, p.room, def);
+    const pickup = this.pickups.add('item', p.x + 0.5, p.y, p.z + 0.5, p.room, def);
+    // The title runs before simulation, so settle just the practice in the room on view.
+    if (!this.hud.menu.started && !this.sandbox && p.room === this.floors.get(FIRST_FLOOR)?.rooms.find(r => r.type === 'boss')?.id) {
+      this.pickups.showStationaryItem(pickup);
+    }
     return def;
   }
 
@@ -6975,7 +6980,7 @@ export class Game {
       else if (!st.asked && tollMayOpen(this.keeper.showable, this.hud.bannerOpen)) { st.asked = true; this.hud.openToll(this, k); }
       return;
     }
-    if (this.standsOnHole(hole)) {
+    if (f.boss !== 'shadow' && this.standsOnHole(hole)) {
       if (!st.warned) { st.warned = true; this.hud.toast('toast.holeWait'); sfx3.rumble(); }
       st.dust -= dt;
       if (st.dust <= 0) {
@@ -6985,7 +6990,18 @@ export class Game {
       return;
     }
     st.open = true;
-    openHole(this.dw, hole);
+    const arena = this.rooms.get(st.room);
+    if (f.boss === 'shadow' && f.silence && arena) {
+      const p = this.player.body;
+      const inArena = p.x >= arena.x0 && p.x < arena.x0 + arena.w && p.z >= arena.z0 && p.z < arena.z0 + arena.d;
+      const rim = openShadowExit(this.dw, hole, arena, f.silence);
+      if (inArena && p.y > f.silence.y1 && p.y < arena.y0 && rim.length && boxHits(this.dw.solid.bind(this.dw), p.x, p.y, p.z, p.hw, p.h)) {
+        const [x, y, z] = rim[0];
+        this.teleport(x, y, z);
+      }
+    } else {
+      openHole(this.dw, hole);
+    }
     this.particles.burst(hole.x + hole.size / 2, hole.yTop + 1, hole.z + hole.size / 2, pal('limestone.dark'), 40, 4, 0.15);
     this.hud.shake(0.5);
     this.hud.toast('toast.wayDown');

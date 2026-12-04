@@ -129,23 +129,23 @@
 
 /* The room is the title image. Keep the centre and the player's line of sight clear. */
 .game-menu-visible :is(#status,#corner,#crosshair,#banner,#boss,#hand,#held,#achievement,#toast,#viewfinder) { visibility: hidden; }
-#overlay[data-phase="title"] { background: linear-gradient(90deg, color-mix(in srgb, var(--ui-line) 82%, transparent), transparent 68%); }
+#overlay[data-phase="title"] { background: linear-gradient(270deg, color-mix(in srgb, var(--ui-line) 82%, transparent), transparent 68%); }
 #overlay[data-phase="title"][data-page="home"][data-tab="menu"] > .card {
-  width: min(380px, 88vw); margin: auto auto max(6vh, 24px) clamp(10px, 4vw, 72px);
+  width: min(380px, 88vw); margin: auto clamp(10px, 4vw, 72px) max(6vh, 24px) auto;
   outline: 0; border: 0; box-shadow: none; background: none; clip-path: none;
 }
 #overlay[data-phase="title"][data-page="home"] .utilities { position: fixed; top: max(16px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); }
 #overlay[data-phase="title"] .home { border: 0; padding: 0; }
 .title-lockup { display: none; }
-#overlay[data-phase="title"] .title-lockup { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 14px; color: var(--ui-text); text-shadow: 0 2px var(--ui-line); }
+#overlay[data-phase="title"] .title-lockup { display: flex; flex-direction: column; align-items: flex-end; margin: 0 0 14px; color: var(--ui-text); text-shadow: 0 2px var(--ui-line); }
 .title-lockup small { font: 600 13px/1 system-ui; letter-spacing: .38em; }
 .title-lockup span { font: 46px/1 var(--ui-display); letter-spacing: .05em; }
-#overlay[data-phase="title"] .tagline { font-size: 17px; text-align: left; margin: 0 0 18px; max-width: 29ch; color: var(--ui-text); text-shadow: 0 1px 2px var(--ui-line); }
-#overlay[data-phase="title"] .primary-actions { justify-content: flex-start; }
+#overlay[data-phase="title"] .tagline { font-size: 17px; text-align: right; margin: 0 0 18px auto; max-width: 29ch; color: var(--ui-text); text-shadow: 0 1px 2px var(--ui-line); }
+#overlay[data-phase="title"] .primary-actions { justify-content: flex-end; }
 #overlay[data-phase="title"] .menu-action { min-width: 122px; min-height: 50px; padding: 11px 20px; }
 #overlay[data-phase="title"] .menu-action strong { font-size: 22px; }
 .build-stamp { display: block; margin: 14px 0 0; color: var(--ui-text-2); font: 13px/1.3 system-ui; letter-spacing: .06em; text-align: center; }
-#overlay[data-phase="title"] .build-stamp { text-align: left; color: var(--ui-text); text-shadow: 0 1px var(--ui-line); }
+#overlay[data-phase="title"] .build-stamp { text-align: right; color: var(--ui-text); text-shadow: 0 1px var(--ui-line); }
 #overlay .credits :is(.bug,.coffee) { width: auto; height: auto; min-height: 44px; padding: 11px 10px 8px 36px; background-position: 8px center; background-size: 20px; }
 #overlay .credits p { flex: 1 1 100%; }
 #overlay #inventory .tile { width: 72px; min-height: 0; }

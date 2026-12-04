@@ -4,7 +4,7 @@ Up: [Feel](README.md). The title and pause share the navigation in `src/game/lan
 
 | Where | What the player can do | Presentation |
 |---|---|---|
-| First entry | Play the generated run or open Options. The globe opens Language and the speaker opens Sound. | The live room fills the frame. The wordmark, short line, two actions and build number sit at one edge. |
+| First entry | Play the generated run or open Options. The globe opens Language and the speaker opens Sound. | The live room fills the frame from the player’s original starting viewpoint. The passage is open and its pedestal’s practice is already visible. The wordmark, short line, two actions and build number sit at the right edge. |
 | Pause | Continue the current run or start a new one. New run asks whether to keep this run or end it. | A small pause heading and the same controls, plus tabs for reference during play. |
 | Options | Open Graphics, Controls, Sound, Language, Run journal or Credits. The journal holds the seed, completion, met presences, book download and available camera actions. | A short list of destinations. Back restores the section and focus of the button that opened the page. |
 | Practices | Select a carried object or practice and read its teaching, effect and changes to stats. Check bomb and key counts beside the character's stats. | Labelled tiles, a separate reading area and folding Chakras and State panels. |
