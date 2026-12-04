@@ -1655,12 +1655,13 @@ export class Hud {
       `<div class="grid">${body || `<p class="none">${th('toll.none')}</p>`}</div></section>` +
       `<section class="offering-summary" aria-live="polite"><h3>${th('toll.offering')}</h3>` +
       `<b class="count">${th('toll.chosen', { n: this.tollPicked.size, total: toll.count })}</b>` +
+      `<p class="hint cost">${this.tollCost(g)}</p>` +
       (offering.length ? `<ul>${offering.join('')}</ul>` : `<p class="hint">${th('toll.offerEmpty')}</p>`) +
-      `<p class="hint cost">${this.tollCost(g)}</p></section></div>` +
+      `</section></div>` +
       `<div class="go-row"><button type="button" class="tile go${ready ? '' : ' off'}${cur === 'pay' ? ' cur' : ''}" aria-disabled="${!ready}" data-id="pay"><span class="lbl">${th('toll.go')}</span></button>` +
       `<button type="button" class="tile go${cur === 'close' ? ' cur' : ''}" data-id="close"><span class="lbl">${th('toll.stay')}</span></button></div><p class="hint">${tip}</p></div>`;
     const offeringLayout = this.tollEl.querySelector<HTMLElement>('.offering-layout');
-    if (offeringLayout) offeringLayout.scrollTop = scrollTop;
+    if (offeringLayout) offeringLayout.scrollTop = matchMedia('(max-height: 540px) and (min-width: 561px)').matches ? 0 : scrollTop;
     if (hadFocus && cur) this.moveCursor(cur);
     for (const b of this.tollEl.querySelectorAll<HTMLButtonElement>('.tile')) {
       b.addEventListener('pointermove', () => { if (b.dataset.id !== this.selected) this.moveCursor(b.dataset.id!); });
@@ -1676,7 +1677,12 @@ export class Hud {
     const plan = heartTollPlan(p.hp, p.layers, base, bonus);
     if (!plan) return th('toll.cannot');
     const lines: string[] = [];
-    if (bonus.length) lines.push(th('toll.costBonus', { list: bonus.map(j => t(`toll.layer.${p.layers[j].kind}`)).join(', ') }));
+    if (bonus.length) {
+      lines.push(th('toll.costBonus'));
+    }
+    if (bonus.length && !base.length) {
+      lines.push(th('toll.costBonusNoBase'));
+    }
     if (base.length) lines.push(th('toll.costBase'));
     if (base.length) lines.push(th('toll.costNow', {
       hpFrom: fmtNum(p.hp / HEART, 2), hpTo: fmtNum(plan.hp / HEART, 2),
@@ -1690,7 +1696,16 @@ export class Hud {
     const button = this.tollEl.querySelector<HTMLButtonElement>(`.tile[data-id="${id}"]`);
     button?.classList.add('cur');
     button?.focus({ preventScroll: true });
-    button?.scrollIntoView({ block: 'nearest' });
+    if (button && matchMedia('(max-height: 540px) and (min-width: 561px)').matches) {
+      const scroller = button.closest('.offering-summary')?.querySelector<HTMLElement>('ul') ??
+        button.closest('#toll .offering-layout > section');
+      if (scroller) {
+        const item = button.getBoundingClientRect();
+        const view = scroller.getBoundingClientRect();
+        if (item.top < view.top) scroller.scrollTop -= view.top - item.top;
+        else if (item.bottom > view.bottom) scroller.scrollTop += item.bottom - view.bottom;
+      }
+    } else button?.scrollIntoView({ block: 'nearest' });
   }
 
   private updateTollHint() {

@@ -176,3 +176,15 @@
   #toll .tile.go { margin-top: 0; }
   #toll .card > .hint { flex: none; margin-top: 3px; }
 }
+@media (max-height: 540px) and (min-width: 561px) {
+  #toll .offering-layout { display: flex; align-items: stretch; overflow: hidden; }
+  #toll .offering-layout > section:first-child {
+    flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  }
+  #toll .offering-summary { flex: 0 1 46%; min-width: 245px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 8px 10px; }
+  #toll .offering-summary h3 { margin-bottom: 3px; font-size: 17px; line-height: 1.15; white-space: nowrap; }
+  #toll .offering-summary .cost { flex: none; margin: 4px 0; font-size: 12px; line-height: 1.2; }
+  #toll .offering-summary ul { flex: 1 1 36px; min-height: 36px; overflow-y: auto; overscroll-behavior: contain; margin: 4px 0 0; }
+  #toll .offering-summary li { gap: 5px; padding: 1px 0; font-size: 13px; }
+  #toll .offering-summary img { width: 18px; height: 18px; }
+}
