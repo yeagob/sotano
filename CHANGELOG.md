@@ -6,6 +6,11 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.4.f2 · 2026-12-04
+
+### Fixed
+- Fixed a late-run passage that could remain blocked after a victory (#489).
+
 ## 0.3.4.f1 · 2026-12-04
 
 ### Fixed
