@@ -6,6 +6,7 @@ What the player sees, hears and feels, as built: the HUD and its screens, the so
 
 | Document | Contents |
 |---|---|
+| [INTERFACE.md](INTERFACE.md) | The title, pause, sections and visual rules across the game screens |
 | [HUD.md](HUD.md) | What the HUD shows: hearts, breath, counters, hands, the polarity mark, the minimap, the round map above the ground, the boss bar, banners, toasts, the toll, the screen, the graphics settings (field of view), the death screen |
 | [AUDIO.md](AUDIO.md) | The synthesised sounds: about sixty cues, the spatial layer for omens and breaches, and no music track |
 | [HUD.md](HUD.md) | What the HUD shows: hearts, breath, counters, hands, the polarity mark, the minimap, the boss bar, banners, toasts, the toll, the screen, the graphics settings (field of view), the death screen |

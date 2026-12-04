@@ -34,7 +34,7 @@ The game is about intention. What you aim your will at changes the world around 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/art/img/readme/landing.png" alt="The landing menu: the cover art, the menu, the controls and the links" width="100%">
+  <img src="docs/art/img/readme/landing.png" alt="The game menu and cover art" width="100%">
 </p>
 <p align="center">
   <img src="docs/art/img/readme/circle.png" alt="A room of the depths, with a locked door and the minimap" width="49%">
@@ -111,9 +111,9 @@ Three complete schemes; the game follows whichever device you used last (details
 | Menu and pause | **Esc**: the menu tab (controls, language, graphics, new run) | **Menu** | The tab button (top), the Menu tab |
 | Recipe Book (with the Book of Secrets: every recipe, and what each presence takes) | **J** (J or **Esc** closes) | **D-pad Down** (**B** closes) | The tab button (top), the Recipes tab |
 | Star map (the floor you are on, or the crown) | **M** (M or **Esc** closes) | **View** (View or **B** closes) | The tab button (top), the Star map tab |
-| Field of view (on the menu) | **← →**, or drag the bar or click − and + | D-pad **← →** | Drag the bar, or tap − and + |
-| New run | **R** | **View** (paused or dead) | "New run" on the landing and the pause card |
-| Download the book (at 100% completion) | **B** (paused or dead) | **X** (paused or dead) | "Download the book" on the pause card and the death screen |
+| Field of view (on the menu) | Focus the slider and use **← →**, drag it, or click − and + | D-pad **← →** on the slider | Drag the bar, or tap − and + |
+| New run | **R** | **View** (paused or dead) | New run on the pause menu, then confirm |
+| Download the book (at 100% completion) | **H** (paused or dead) | **X** (paused or dead) | Options → Run journal → Download the book, or the death screen |
 
 The Sanctuary, the meditation app a Boundary opens, has its own keys: arrows or the d-pad to choose, Enter or A to confirm (and to pause a sitting), N or RB for the next part, M or X for sound, C or Y for calm visuals, Esc or B to go back or leave. On a phone everything is a button.
 

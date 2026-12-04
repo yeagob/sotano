@@ -7089,11 +7089,13 @@ export class Game {
     const playing = inp.playing || this.simulateUnlocked;
     const ctx = this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
     const restartBy = inp.hitBy('restart');
-    if (restartBy === 'keyboard' ? ctx === 'play' || ctx === 'dead' : restartBy && (ctx === 'paused' || ctx === 'dead')) this.requestRestart();
+    if (ctx === 'paused' && restartBy === 'gamepad' && this.hud.menu.started) this.hud.menu.open('restart');
+    else if (restartBy === 'keyboard' ? ctx === 'play' || ctx === 'dead' : restartBy && ctx === 'dead') this.requestRestart();
     else if (ctx === 'dead' && this.deadT > DEATH_GRACE && inp.hit('confirm')) this.requestRestart();
     const photoBy = inp.hitBy('photo');
     if ((photoBy === 'keyboard' && ctx === 'play') || (photoBy === 'gamepad' && ctx === 'paused')) this.act('photo');
-    else if (ctx === 'paused' && (inp.hit('confirm') || (inp.hitBy('pause') ?? 'keyboard') !== 'keyboard')) inp.resume();
+    else if (ctx === 'paused' && inp.hitBy('confirm') === 'gamepad') this.hud.menu.activate();
+    else if (ctx === 'paused' && inp.hitBy('pause') === 'gamepad' && this.hud.menu.started) this.act('resume');
     else if (ctx === 'play' && inp.hit('pause')) inp.release();
     if (this.expelT > 0) {
       this.expelT -= dt;
@@ -7142,7 +7144,7 @@ export class Game {
       const by = inp.hitBy('inventory');
       if (by) this.hud.screenKey(this, by);
       // the star map (D15): M or View opens the screen on it, and closes it when it is the tab on screen
-      else if (inp.hit('map')) this.hud.mapKey(this);
+      else if (inp.hit('map') && !(ctx === 'paused' && restartBy === 'gamepad')) this.hud.mapKey(this);
       // the Recipe Book (Book of Secrets): J, or D-pad Down in play only (in the menus the d-pad navigates)
       else {
         const rb = inp.hitBy('recipes');
@@ -7153,30 +7155,32 @@ export class Game {
     if ((ctx === 'paused' || ctx === 'dead') && inp.hit('book')) this.act('book-download');
     if (ctx === 'paused') {
       const n = inp.navigate();
-      if (n.x) this.setFov(stepFov(this.fovNow, n.x));
+      if (n.x || n.y) this.hud.menu.navigate(n.y || n.x, !n.y);
+      if (inp.hitBy('back') === 'gamepad') this.hud.menu.back();
     }
     if (ctx === 'inventory') {
-      if (inp.hit('back')) { if (this.hud.photoEnlarged) this.hud.closePhoto(); else this.hud.closeScreen(this); }
+      if (inp.hit('back')) { if (this.hud.photoEnlarged) this.hud.closePhoto(); else if (!(this.hud.menuShown && this.hud.menu.back())) this.hud.closeScreen(this); }
       else {
         const n = inp.navigate();
-        if (this.hud.menuShown) { if (n.x) this.setFov(stepFov(this.fovNow, n.x)); }
+        if (this.hud.menuShown) { if (n.x || n.y) this.hud.menu.navigate(n.y || n.x, !n.y); }
         else if (this.hud.recipesShown) { if (n.y) this.hud.scrollRecipes(n.y); }
         else if (this.hud.photosShown) { if (!this.hud.photoEnlarged && (n.x || n.y)) this.hud.movePhoto(n.x, n.y); }
         else if (!this.hud.mapShown && (n.x || n.y)) this.hud.moveSelection(n.x, n.y);
       }
-      if (this.hud.photosShown) {
+      if (this.hud.menuShown) { if (inp.hitBy('pick') === 'gamepad') this.hud.menu.activate(); }
+      else if (this.hud.photosShown) {
         if (inp.hit('erase')) this.erasePhoto(this.hud.photoSelected);
         else if (inp.hit('pick')) { if (this.hud.photoEnlarged) this.hud.closePhoto(); else this.hud.openPhoto(null); }
       }
       // a number key picks its slot; Enter or A picks the highlighted carried item (not on the star map)
-      else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried()); }
+      else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); if (d >= 0 || !this.hud.toggleInventorySection()) this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried()); }
     }
     if (ctx === 'toll') {
       if (inp.hit('back')) this.hud.closeToll(this);
       else {
         const n = inp.navigate();
         if (n.x || n.y) this.hud.moveSelection(n.x, n.y);
-        if (inp.hit('confirm')) this.hud.confirmToll(this);
+        if (inp.hit('confirm') && !inp.pointerConfirm) this.hud.confirmToll(this);
       }
     }
     if (ctx === 'meditation') this.hud.sanctuary.input(inp, performance.now());

@@ -1,0 +1,103 @@
+import { locale, t } from '../i18n';
+import { isMuted } from '../audio/mix';
+
+type Page = 'home' | 'options' | 'controls' | 'graphics' | 'language' | 'sound' | 'journal' | 'credits' | 'restart';
+
+/** The title and pause share one menu. Back returns focus to the control which opened a section. */
+export class LandingMenu {
+  private history: { page: Page; trigger: HTMLElement | null }[] = [];
+  private page: Page = 'home';
+  private entered = false;
+
+  constructor(private overlay: HTMLElement) {
+    overlay.addEventListener('click', e => {
+      const button = (e.target as HTMLElement).closest<HTMLElement>('[data-page-link], #menu-back');
+      if (!button) return;
+      e.stopPropagation();
+      if (button.id === 'menu-back') this.back();
+      else this.open(button.dataset.pageLink as Page, button);
+    });
+    this.refresh();
+  }
+
+  get inSection() { return this.page !== 'home'; }
+  get started() { return this.entered; }
+
+  enteredPlay() {
+    if (!this.entered) {
+      this.entered = true;
+      this.overlay.dataset.phase = 'pause';
+      this.refresh();
+    }
+    if (this.inSection) this.home();
+  }
+
+  home() {
+    this.history = [];
+    this.show('home');
+  }
+
+  open(page: Page, trigger: HTMLElement | null = null) {
+    if (page === 'home') { this.home(); this.focusPlay(); return; }
+    if (page !== this.page) this.history.push({ page: this.page, trigger });
+    this.show(page);
+    const section = this.overlay.querySelector<HTMLElement>('[data-menu-page="' + page + '"]');
+    const first = section?.querySelector<HTMLElement>('button:not([hidden]),input,a');
+    (first ?? this.overlay.querySelector<HTMLElement>('#menu-back'))?.focus({ preventScroll: true });
+  }
+
+  back(): boolean {
+    const last = this.history.pop();
+    if (!last) return false;
+    this.show(last.page);
+    if (last.trigger?.isConnected) last.trigger.focus({ preventScroll: true });
+    else this.focusPlay();
+    return true;
+  }
+
+  private show(page: Page) {
+    this.page = page;
+    this.overlay.dataset.page = page;
+    this.overlay.querySelector<HTMLElement>('.section-pages')!.hidden = page === 'home';
+    for (const section of this.overlay.querySelectorAll<HTMLElement>('[data-menu-page]')) {
+      section.hidden = section.dataset.menuPage !== page;
+    }
+    this.overlay.scrollTop = 0;
+  }
+
+  refresh() {
+    const lang = this.overlay.querySelector<HTMLButtonElement>('.utility[data-page-link="language"]')!;
+    const sound = this.overlay.querySelector<HTMLButtonElement>('.utility[data-page-link="sound"]')!;
+    lang.title = t('intro.language');
+    lang.setAttribute('aria-label', lang.title);
+    this.overlay.querySelector<HTMLElement>('#locale-code')!.textContent = locale().toUpperCase();
+    sound.title = t('menu.sound');
+    sound.setAttribute('aria-label', sound.title);
+    sound.classList.toggle('muted', isMuted('music') && isMuted('sfx'));
+    this.overlay.querySelector<HTMLElement>('#play-label')!.textContent = t(this.entered ? 'menu.continue' : 'menu.play');
+  }
+
+  private controls() {
+    return [...this.overlay.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input,[role="button"][tabindex]')]
+      .filter(el => el.getClientRects().length > 0);
+  }
+
+  private focusPlay() { this.overlay.querySelector<HTMLElement>('#play')?.focus(); }
+
+  navigate(step: number, horizontal = false) {
+    if (horizontal && document.activeElement?.id === 'fov') {
+      this.overlay.querySelector<HTMLElement>(step < 0 ? '[data-act="fov-down"]' : '[data-act="fov-up"]')?.click();
+      return;
+    }
+    const controls = this.controls();
+    const at = controls.indexOf(document.activeElement as HTMLElement);
+    if (at < 0 && !this.inSection) { this.focusPlay(); return; }
+    controls[(at + step + controls.length) % controls.length]?.focus();
+  }
+
+  activate() {
+    const focused = document.activeElement as HTMLElement;
+    if (this.controls().includes(focused)) focused.click();
+    else if (!this.inSection) this.overlay.querySelector<HTMLElement>('#play')?.click();
+  }
+}
