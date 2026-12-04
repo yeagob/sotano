@@ -254,7 +254,7 @@
         },
         "roots-step": {
           "north": { "id": "6-step-n", "layout": "lesson", "title": "Paths", "text": "Every practice follows a path: miracles, body, mind, emotion or will. Its mark tells you which.", "image": "lesson/paths", "key": "inventory" },
-          "south": { "id": "6-step-s", "layout": "lesson", "title": "States of being", "text": "Hold three practices of one path, body, mind, emotion or will, and you reach a state of being.", "image": "lesson/state" }
+          "south": { "id": "6-step-s", "layout": "lesson", "title": "The seven chakras", "text": "Every practice belongs to one of seven chakras, from the root to the crown. Hold four of one and it opens.", "image": "lesson/state" }
         },
         "roots-dig": {
           "north": { "id": "6-dig-n", "layout": "plate", "title": "Body", "subtitle": "A path", "text": "Grounding, breathing, moving. The body is the first home: if it is here, you are here.", "image": "icon/item/grounding" },
@@ -269,7 +269,7 @@
           "south": { "id": "6-pit-s", "layout": "prose", "text": "No practice is our invention. They come from old traditions and from the therapies of today: Stoicism, meditation, journaling, breathwork. People of many centuries tried them in their own lives before they reached this basement." }
         },
         "roots-bridge": {
-          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Three practices of one path wake a state of being. It works the same outside: what you practise often stops being something you do and becomes something you are." },
+          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Four practices of one chakra open it. It works the same outside: what you practise often stops being something you do and becomes something you are." },
           "south": { "id": "6-bridge-s", "layout": "prose", "text": "Three attitudes will take you further than any object. Wanting to grow. Wanting to know yourself. And giving the best of yourself, today, with what you have today. Nothing more is needed. Nothing less will do." }
         },
         "roots-seal": {

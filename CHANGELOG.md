@@ -6,10 +6,21 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
-## 0.3.3.f1
+## 0.3.4.f2 · 2026-12-04
 
 ### Fixed
 - Fixed a late-run passage that could remain blocked after a victory (#489).
+
+## 0.3.4.f1 · 2026-12-04
+
+### Fixed
+- The title menu no longer obscures the room, and the passage is open before you play (#494).
+
+## 0.3.4 · 2026-12-04
+
+### Changed
+- The title opens with Play and Options, the pause menu groups settings and run details, and the descent shows what you leave behind. The screens share the Practices slate and a new polarity-aware bomb glyph (#484, #304).
+- Opening a chakra for the first time shows it on the map of the Roots (#362).
 
 ## 0.3.3 · 2026-12-02
 

@@ -20,7 +20,7 @@ export default defineItem({
   effect: 'One intention in five (20%) is a fire seed. A negative seed bursts on impact (1.6 blocks, 5 damage) and sets flammable blocks within 1.5 blocks on fire. The burst never hurts you. A positive seed warms you instead: a quarter heart, at most every 5 seconds.',
   inspiredBy: 'The myth of Prometheus (Hesiod, Aeschylus)',
   pools: { treasure: 1 },
-  tags: ['emotion', 'fire', 'intent'],
+  tags: ['crown', 'emotion', 'fire', 'intent'],
   color: pal('path.emotion.glow'),
   quality: 3,
   icon: {

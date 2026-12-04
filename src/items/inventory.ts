@@ -63,6 +63,19 @@ export class Inventory {
     return m;
   }
 
+  /** Every practice's scratch memory (RUN-SAVE open question 5: kept within a run, never between runs). */
+  memoryState(): Record<string, Record<string, number>> {
+    const out: Record<string, Record<string, number>> = {};
+    for (const [k, m] of this.memories) out[k] = { ...m };
+    return out;
+  }
+
+  /** Puts saved scratch memory back after `restore` (the resume of a run): only owners still held keep theirs. */
+  restoreMemory(saved: Readonly<Record<string, Readonly<Record<string, number>>>>) {
+    for (const [k, m] of Object.entries(saved)) Object.assign(this.memoryOf(k), m);
+    this.rebuild();
+  }
+
   /** The scratch memory of a held practice, read by the game (the Kairos charge). Empty when it is not held. */
   memoryFor(itemId: string): Record<string, number> {
     return this.held.some(i => i.def.id === itemId) ? this.memoryOf(itemId) : {};

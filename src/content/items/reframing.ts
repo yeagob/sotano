@@ -13,7 +13,7 @@ export default defineItem({
   effect: 'Intentions bounce once more. After each bounce an intention turns toward the nearest projection within 8 blocks and deals +25% damage.',
   inspiredBy: 'Cognitive reframing (cognitive therapy)',
   pools: { treasure: 1 },
-  tags: ['emotion', 'intent', 'bounce'],
+  tags: ['throat', 'emotion', 'intent', 'bounce'],
   color: pal('path.emotion.glow'),
   quality: 3,
   icon: {

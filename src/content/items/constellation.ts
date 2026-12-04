@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Projections materialise with 30% less health and 15% slower.',
   inspiredBy: 'Family and systemic constellations (Bert Hellinger and later systemic practitioners)',
   pools: { treasure: 1 },
-  tags: ['emotion', 'mind'],
+  tags: ['heart', 'emotion', 'mind'],
   color: pal('path.emotion.glow'),
   quality: 3,
   icon: {

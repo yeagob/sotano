@@ -77,6 +77,12 @@ describe('the bomb has its own palette (owner, 2026-11-28)', () => {
     expect(bombGlyph('negative')).toBe('seed');
   });
 
+  it('keeps the charred shell legible with a thin bone rim on the ink panel', () => {
+    const rim = HUD_ICONS.seed.palette.o;
+    expect(rim).toBe('bone.faded');
+    expect(ratio(hex(rim), hex('ink.panel'))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('the light frame reads on the panel, and the black frame reads on the lifted negative face (≥ 3:1)', () => {
     const panel = hex('ink.panel');
     expect(ratio(hex(bombColourToken('positive')), panel)).toBeGreaterThanOrEqual(3);
@@ -158,11 +164,12 @@ describe('polarity look: the bomb and the marks', () => {
     expect(bombGlyph('negative')).toBe('seed');
   });
 
-  it('the polarity marks and the white seed are 10 × 10, and every colour they use is a palette token', () => {
-    for (const name of ['seedLove', 'intentPositive', 'intentNegative'] as const) {
+  it('the 10-pixel polarity marks and 12-pixel bomb glyphs use only palette tokens', () => {
+    for (const name of ['seed', 'seedLove', 'intentPositive', 'intentNegative'] as const) {
       const icon = HUD_ICONS[name] as { rows: string[]; palette: Record<string, string> };
-      expect(icon.rows, name).toHaveLength(10);
-      for (const row of icon.rows) expect(row, name).toHaveLength(10);
+      const size = name.startsWith('seed') ? 12 : 10;
+      expect(icon.rows, name).toHaveLength(size);
+      for (const row of icon.rows) expect(row, name).toHaveLength(size);
       for (const row of icon.rows) for (const ch of row) {
         if (ch === '.') continue;
         const token = icon.palette[ch];

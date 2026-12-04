@@ -11,7 +11,7 @@ export default defineItem({
   effect: 'Your bomb blasts set flammable blocks in their radius on fire and burn projections for +4 damage. The fire never hurts you within 4 blocks of a blast, for 8 seconds.',
   inspiredBy: 'Controlled burns in forest management',
   pools: { treasure: 1 },
-  tags: ['will', 'explosive', 'bomb', 'fire'],
+  tags: ['solar', 'will', 'explosive', 'bomb', 'fire'],
   color: pal('path.will.glow'),
   quality: 2,
   icon: {

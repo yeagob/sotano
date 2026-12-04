@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Breaks blocks twice as fast (mining ×2). Damage ×0.8.',
   inspiredBy: 'Deep Work (Cal Newport)',
   pools: { treasure: 1, boss: 1 },
-  tags: ['mind', 'will', 'mining'],
+  tags: ['brow', 'mind', 'will', 'mining'],
   color: pal('path.mind.glow'),
   quality: 2,
   icon: {

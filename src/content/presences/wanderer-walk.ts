@@ -44,4 +44,14 @@ export class WanderLap {
 
   /** The cells walked so far in this lap. */
   get walked(): number { return this.steps; }
+
+  /** The lap as a run save keeps it (RUN-SAVE §6.2): whether it is under way, the last cell and the cells walked. */
+  state(): [boolean, number, number] { return [this.active, this.last, this.steps]; }
+
+  /** A lap back from a run save. */
+  static from(s: readonly [boolean, number, number]): WanderLap {
+    const lap = new WanderLap();
+    lap.active = s[0]; lap.last = s[1]; lap.steps = s[2];
+    return lap;
+  }
 }

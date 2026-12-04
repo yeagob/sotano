@@ -11,7 +11,7 @@ export default defineItem({
   effect: 'Every brew and cook heals you a quarter heart. Brewed flasks come out iced: a potion that lasts rooms lasts one room more.',
   inspiredBy: 'The craft apprenticeship (guild tradition)',
   pools: { treasure: 1 },
-  tags: ['mind', 'tables'],
+  tags: ['throat', 'mind', 'tables'],
   color: pal('path.mind.glow'),
   quality: 2,
   icon: {

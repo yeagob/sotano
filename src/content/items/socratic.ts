@@ -8,7 +8,7 @@ export default defineItem({
   effect: '+2 keys when picked up. Locked doors open without a key 35% of the time.',
   inspiredBy: 'Socratic questioning (cognitive behavioural therapy)',
   pools: { treasure: 1 },
-  tags: ['mind'],
+  tags: ['throat', 'mind'],
   color: pal('path.mind.glow'),
   quality: 1,
   icon: {

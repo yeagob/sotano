@@ -391,5 +391,36 @@
         12
       ]
     }
+  },
+  "photo": {
+    "keyboard": {
+      "keys": [
+        "KeyP"
+      ],
+      "when": [
+        "play"
+      ]
+    },
+    "gamepad": {
+      "buttons": [
+        5
+      ],
+      "when": [
+        "paused"
+      ]
+    }
+  },
+  "erase": {
+    "keyboard": {
+      "keys": [
+        "Delete",
+        "Backspace"
+      ]
+    },
+    "gamepad": {
+      "buttons": [
+        2
+      ]
+    }
   }
 }

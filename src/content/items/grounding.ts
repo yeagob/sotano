@@ -9,7 +9,7 @@ export default defineItem({
   teaching: 'Feel the ground beneath your feet. When you are rooted, every action carries your full weight.',
   inspiredBy: 'Somatic grounding techniques',
   pools: { treasure: 1 },
-  tags: ['body', 'contact'],
+  tags: ['root', 'body', 'contact'],
   color: pal('path.body.glow'),
   quality: 1,
   icon: {

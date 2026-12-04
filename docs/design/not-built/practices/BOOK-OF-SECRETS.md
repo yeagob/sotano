@@ -24,7 +24,7 @@ The books of secrets were the recipe books of their day: remedies, meals and sma
 - It sets the `recipes` stat to 1 (a switch from 0 to 1). While it is 1 the menu shows the Recipes tab and the book's key opens it. Losing the practice (a toll) hides the tab again.
 - **Positive outcome (sotano-items rule 15).** It only gives: knowledge of every recipe and offering. It changes no number of the world and costs nothing.
 - **The Roots' gift.** Its only pool is `roots`: no chest, pedestal, presence or echo draws it, so adding it moved no seed. From mastery level 30 the Roots always lay it (REWARDS §4); the level's notice line is `mastery.gain.recipeBook`.
-- It counts toward the mind state of being (Lucid) like any mind practice.
+- It counts toward the Throat chakra (it carries the `throat` tag; four open it).
 - No recipe yet for the crafting table (issue #112).
 
 ## Open questions

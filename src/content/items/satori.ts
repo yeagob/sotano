@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Damage +1.5, fire rate +1, speed +30%, range ×1.3, jump ×1.3, mining ×1.3, luck +2.',
   inspiredBy: 'Satori, sudden awakening in Zen Buddhism',
   pools: { treasure: 1, vault: 2 },
-  tags: ['body', 'mind', 'emotion', 'will'],
+  tags: ['crown', 'body', 'mind', 'emotion', 'will'],
   color: pal('path.body.glow'),
   quality: 4,
   icon: {

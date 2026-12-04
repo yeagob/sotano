@@ -391,6 +391,40 @@
     #starmap .legend svg { flex: none; display: block; min-width: 15px; image-rendering: pixelated; }
     /* the Recipe Book (Book of Secrets, DECISIONS §14.5): the star map's card finish; chapters of chamfered pages with
        a 2 u bar in the potion's path colour, its flask at 3×, and chips for what a recipe asks. No new colour. */
+    #photos { display: none; }
+    #overlay[data-tab="photos"] #photos { display: block; }
+    #overlay[data-tab="photos"] .panel-menu { display: none; }
+    #overlay #photos .card { width: auto; max-height: none; overflow: visible; padding: 0 calc(6 * var(--u)); background: none; outline: none; box-shadow: none; }
+    #photos .card > header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; border-bottom: 2px solid var(--ui-line); padding-bottom: calc(2 * var(--u)); margin-bottom: 12px; }
+    #photos .card > header small { flex: 1 1 14em; color: var(--ui-text-2); font-size: 14px; }
+    #overlay #photos h2 { margin: 0; font: 28px/1.1 "Pixelify Sans", system-ui, sans-serif; letter-spacing: 0; color: var(--ui-text); }
+    #photos header .close { margin-left: auto; font: 20px/1 "Pixelify Sans", system-ui, sans-serif; color: var(--ui-text); background: var(--ui-line); border: 0; width: 36px; height: 36px; cursor: pointer; clip-path: var(--cut); }
+    #photos header .close:hover, #photos header .close:focus-visible { color: var(--ui-gold); outline: none; box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    body.dev-touch #photos header .close { width: 44px; height: 44px; }
+    #photos .board { width: min(100%, calc((100vh - 240px) * 1.25)); margin: 0 auto; box-sizing: border-box; display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: calc(2 * var(--u)); padding: calc(3 * var(--u)); background: var(--ui-line); box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
+    #photos .board .empty { aspect-ratio: 1 / 1.16; box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); opacity: .5; }
+    #photos .print { display: block; padding: 6% 6% 22%; background: var(--photo-paper); border: 0; cursor: pointer; box-shadow: 3px 4px 0 var(--ui-bevel-hi); }
+    #photos .print:nth-child(odd) { transform: rotate(-1.5deg); }
+    #photos .print:nth-child(even) { transform: rotate(1.2deg); }
+    #photos .print img, #photos .big img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+    #photos .print.sel, #photos .print:hover, #photos .print:focus-visible { outline: 3px solid var(--ui-gold); outline-offset: 2px; }
+    #photos .hint { margin: 10px 0 0; color: var(--ui-text-2); font-size: 15px; }
+    #photos .big { margin: 0 auto; max-width: min(calc(100vh - 290px), 100%); }
+    #photos .big .shot { display: block; width: 100%; padding: 4% 4% 14%; background: var(--photo-paper); border: 0; cursor: pointer; }
+    #photos .big figcaption { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+    #photos .big figcaption button { font: inherit; font-weight: bold; color: var(--ui-text); background: var(--ui-line); border: 0; padding: 8px 16px; cursor: pointer; clip-path: var(--cut); }
+    #photos .big figcaption button:hover, #photos .big figcaption button:focus-visible { color: var(--ui-gold); outline: none; box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    #photos .big figcaption .bad { color: var(--photo-bad); box-shadow: inset 0 0 0 2px var(--photo-bad); }
+    #photostrip .strip { display: flex; align-items: center; gap: 10px; margin: 0 auto 10px; padding: 6px 10px; font: inherit; color: var(--ui-text-2); background: none; border: 0; cursor: pointer; max-width: 100%; }
+    #photostrip .strip .row { display: flex; gap: 4px; overflow: hidden; }
+    #photostrip .strip img { width: 40px; height: 40px; flex: none; padding: 2px 2px 6px; background: var(--ui-text); image-rendering: auto; }
+    #photostrip .strip:hover, #photostrip .strip:focus-visible { color: var(--ui-gold); outline: none; }
+    #viewfinder { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
+    #viewfinder[hidden] { display: none; }
+    body.photo-mode #status, body.photo-mode #hand, body.photo-mode #held, body.photo-mode #corner, body.photo-mode #crosshair,
+    body.chakra-rite #status, body.chakra-rite #hand, body.chakra-rite #held, body.chakra-rite #corner, body.chakra-rite #crosshair { visibility: hidden; }
+    #viewfinder .frame { position: absolute; left: 50%; top: 50%; width: min(100vw, 100vh); height: min(100vw, 100vh); transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--vf-mask) 82%, transparent); outline: 2px solid color-mix(in srgb, var(--vf-line) 70%, transparent); outline-offset: -14px; }
+    #viewfinder .hint { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; text-align: center; font: 18px/1.3 "Pixelify Sans", system-ui, sans-serif; color: var(--vf-line); text-shadow: 0 2px 0 var(--vf-mask); }
     #recipebook { display: none; }
     #overlay[data-tab="recipes"] #recipebook { display: block; }
     #overlay[data-tab="recipes"] .panel-menu { display: none; }
@@ -763,6 +797,7 @@
     /* the mute switches are tapped on a phone: at least 44 px square */
     body.dev-touch #overlay #sound button { min-width: 44px; min-height: 44px; padding: 10px 12px; }
   </style>
+  <link rel="stylesheet" href="/src/game/interface.css" />
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -781,6 +816,7 @@
   <div id="flash"></div>
   <div id="hurt"></div>
   <div id="hurt-side"></div>
+  <div id="viewfinder" hidden><div class="frame"></div><p class="hint"></p></div>
   <div id="star"></div>
   <div id="berserk"></div>
   <div id="status" data-polarity="positive">
@@ -804,32 +840,69 @@
   <div id="debug"></div>
   <div id="banner"></div>
   <div id="achievement" aria-live="polite"></div>
-  <div id="toast" class="slate"></div>
+  <div id="toast" class="slate" role="status" aria-live="polite"></div>
   <div id="boss" hidden><span id="bossname"></span><div><i id="bossfill"></i><b id="bosslove"></b><u></u></div></div>
-  <div id="toll"></div>
+  <div id="toll" data-menu role="dialog" aria-modal="true" aria-labelledby="toll-title"></div>
   <div id="death"></div>
   <div id="fade"><i></i></div>
-  <div id="overlay" data-menu>
+  <div id="overlay" data-menu data-phase="title" data-page="home">
     <div class="card slate">
       <nav class="tabs">
         <button type="button" data-act="tab-menu" data-tab="menu" aria-selected="true"></button>
         <button type="button" data-act="tab-items" data-tab="items" aria-selected="false"></button>
         <button type="button" data-act="tab-map" data-tab="map" aria-selected="false"></button>
         <button type="button" data-act="tab-recipes" data-tab="recipes" aria-selected="false" hidden></button>
+        <button type="button" data-act="tab-photos" data-tab="photos" aria-selected="false" hidden></button>
       </nav>
       <div class="panel-menu">
-      <h1 class="cover"><img src="/the-roots-cover.jpg" alt="THE ROOTS" width="1663" height="640" /></h1>
-      <p class="tagline" data-i18n="intro.tagline">Go down into yourself. Break what holds you. Find the way back up.</p>
-      <div class="menu">
-        <div class="actions">
-          <button type="button" class="go" id="play" data-act="resume" data-i18n="intro.play">Click to play</button>
-          <button type="button" id="newrun" data-act="restart" data-i18n="pause.newRun">New run</button>
-          <div id="lang"></div>
-          <div id="sound">
-            <button type="button" data-bus="music" aria-pressed="true"></button>
-            <button type="button" data-bus="sfx" aria-pressed="true"></button>
+        <div class="menu-mast">
+          <h1 class="pause-heading" data-i18n="menu.paused">Paused</h1>
+          <div class="utilities">
+            <button type="button" class="utility" data-page-link="language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span id="locale-code"></span></button>
+            <button type="button" class="utility" data-page-link="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M15 8q5 4 0 8m3-11q8 7 0 14"/><path class="slash" d="m15 8 7 8m0-8-7 8"/></svg></button>
           </div>
-          <section id="graphics">
+        </div>
+        <section class="menu-page home" data-menu-page="home">
+          <h1 class="title-lockup" aria-label="The Roots"><small>THE</small><span>ROOTS</span></h1>
+          <p class="tagline" data-i18n="intro.tagline">Go deeper within, break free from what holds you back, and know yourself.</p>
+          <div class="primary-actions">
+            <button type="button" class="menu-action primary" id="play" data-act="resume"><span aria-hidden="true">▸</span><strong id="play-label" data-i18n="menu.play">Play</strong></button>
+            <button type="button" class="menu-action run-only" data-page-link="restart"><strong data-i18n="pause.newRun">New run</strong></button>
+            <button type="button" class="menu-action" data-page-link="options"><strong data-i18n="menu.options">Options</strong></button>
+          </div>
+          <small class="build-stamp" id="version"></small>
+        </section>
+        <div class="section-pages" hidden>
+          <button type="button" id="menu-back"><span aria-hidden="true">‹</span> <span data-i18n="menu.back">Back</span></button>
+          <section class="menu-page" data-menu-page="options" hidden>
+            <h2 data-i18n="menu.options">Options</h2>
+            <div class="section-grid">
+              <button type="button" data-page-link="graphics" data-i18n="graphics.title">Graphics</button>
+              <button type="button" data-page-link="controls" data-i18n="intro.controls">Controls</button>
+              <button type="button" data-page-link="sound" data-i18n="menu.sound">Sound</button>
+              <button type="button" data-page-link="language" data-i18n="intro.language">Language</button>
+              <button type="button" data-page-link="journal" data-i18n="menu.journal">Run journal</button>
+              <button type="button" data-page-link="credits" data-i18n="menu.credits">Credits</button>
+            </div>
+          </section>
+          <section class="menu-page" data-menu-page="restart" hidden>
+            <h2 data-i18n="pause.newRun">New run</h2>
+            <p data-i18n="menu.restartHint">This run will end. Your progress in the Roots is kept.</p>
+            <div class="section-grid">
+              <button type="button" data-page-link="home" data-i18n="menu.keepPlaying">Keep this run</button>
+              <button type="button" id="newrun" data-act="restart" data-i18n="pause.newRun">New run</button>
+            </div>
+          </section>
+          <section class="menu-page" data-menu-page="language" hidden>
+            <h2 data-i18n="intro.language">Language</h2><div id="lang"></div>
+          </section>
+          <section class="menu-page" data-menu-page="sound" hidden>
+            <h2 data-i18n="menu.sound">Sound</h2><div id="sound" class="section-grid">
+              <button type="button" data-bus="music" aria-pressed="true"></button>
+              <button type="button" data-bus="sfx" aria-pressed="true"></button>
+            </div>
+          </section>
+          <div class="menu-page" data-menu-page="graphics" hidden><section id="graphics">
             <h2 data-i18n="graphics.title">Graphics</h2>
             <div class="row"><label for="fov" data-i18n="graphics.fov">Field of view</label><output id="fov-value" for="fov">75°</output></div>
             <div class="row">
@@ -838,29 +911,34 @@
               <button type="button" data-act="fov-up" aria-label="Wider field of view">+</button>
             </div>
             <p id="fov-hint" class="hint"></p>
+          </section></div>
+          <section class="menu-page" data-menu-page="controls" hidden>
+            <h2 data-i18n="intro.controls">Controls</h2><table id="controls"></table>
           </section>
-          <div id="completion"></div>
-          <p id="seed" class="seed"></p>
-        </div>
-        <section>
-          <h2 data-i18n="intro.controls">Controls</h2>
-          <table id="controls"></table>
-        </section>
-      </div>
+          <section class="menu-page" data-menu-page="journal" hidden>
+            <h2 data-i18n="menu.journal">Run journal</h2>
+            <p id="seed" class="seed" tabindex="0" role="button"></p>
+            <div id="completion"></div><div id="photostrip"></div>
+            <button type="button" id="phototake" data-act="photo" hidden></button>
       <section id="codex">
         <h2 data-i18n="codex.title">Presences met</h2>
         <ul class="codex"></ul>
       </section>
-      <footer class="credits">
+          </section>
+          <section class="menu-page" data-menu-page="credits" hidden>
+            <h2 data-i18n="menu.credits">Credits</h2>
+            <footer class="credits">
         <p><span data-i18n="intro.openSource">This game is open source and open to collaboration: if you love video games and want to help, you are welcome here.</span> <a href="https://github.com/yeagob/sotano" target="_blank" rel="noopener" data-i18n="intro.repo">Repository</a></p>
-        <span id="version"></span>
-        <a class="bug" href="https://github.com/yeagob/sotano/issues/new?template=bug_report.md" target="_blank" rel="noopener" title="Report a bug" aria-label="Report a bug"></a>
-        <a class="coffee" href="https://buymeacoffee.com/yeagob" target="_blank" rel="noopener" title="Buy me a coffee" aria-label="Buy me a coffee"></a>
+        <a class="bug" href="https://github.com/yeagob/sotano/issues/new?template=bug_report.md" target="_blank" rel="noopener" title="Report a bug" aria-label="Report a bug"><span data-i18n="intro.bug">Report a bug</span></a>
+        <a class="coffee" href="https://buymeacoffee.com/yeagob" target="_blank" rel="noopener" title="Buy me a coffee" aria-label="Buy me a coffee"><span data-i18n="intro.coffee">Buy me a coffee</span></a>
       </footer>
+          </section>
+        </div>
       </div>
       <div id="inventory"></div>
       <div id="starmap"></div>
       <div id="recipebook"></div>
+      <div id="photos"></div>
     </div>
   </div>
   <div id="rotate" data-i18n="touch.rotate">Turn your device sideways to play</div>

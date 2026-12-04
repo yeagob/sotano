@@ -131,6 +131,11 @@ interface Point { x: number; y: number; z: number }
 
 const TRAIL_STEP = 1;
 
+/** A calm worm as a run save keeps it (SandWorm.saveState). */
+export interface WormSave {
+  state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[];
+}
+
 export class SandWorm {
   state: WormState = 'hidden';
   /** Seconds in the current state. */
@@ -180,6 +185,29 @@ export class SandWorm {
   heldAtEdge = false;
 
   constructor(private readonly host: WormHost, readonly cx: number, readonly cz: number) {}
+
+  /** Whether the worm is quiet enough for a run save (RUN-SAVE §4): hidden under the sand, gone or dead, nobody riding. */
+  get calm(): boolean {
+    return (this.state === 'hidden' || this.state === 'gone' || this.state === 'dead') && this.rider === null;
+  }
+
+  /** What a run save keeps of a calm worm (RUN-SAVE §6.2): its state, its taming and its appearances so far. */
+  saveState(): WormSave {
+    return {
+      state: this.state, warmth: this.warmth, tamed: this.tamed, rodeTame: this.rodeTame, rewarded: this.rewarded,
+      walked: this.walked, appearances: this.appearances, windows: [...this.windows],
+    };
+  }
+
+  /** A calm worm back from a run save. A state that is not calm reads as hidden. */
+  loadState(s: WormSave): void {
+    this.state = s.state === 'gone' || s.state === 'dead' ? s.state : 'hidden';
+    this.t = 0;
+    this.warmth = s.warmth; this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
+    this.walked = s.walked; this.appearances = s.appearances;
+    this.windows.length = 0;
+    this.windows.push(...s.windows);
+  }
 
   get length(): number { return WORM.segments * WORM.segLen; }
   get visible(): boolean {

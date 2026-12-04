@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Damage ×3, then +2. The strongest damage boost in the game.',
   inspiredBy: 'Santiago Dopazo, on daily meditation; the Eastern meditation traditions',
   pools: { treasure: 1, vault: 2 },
-  tags: ['will', 'mind', 'intent'],
+  tags: ['crown', 'will', 'mind', 'intent'],
   color: pal('path.will.glow'),
   quality: 4,
   icon: {

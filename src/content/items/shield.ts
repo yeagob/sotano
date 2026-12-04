@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'While you are in the air nothing reaches you: no damage, push, hold, freeze, drain, capture or wind. On the ground you are as before.',
   inspiredBy: 'The shield, an old symbol of protection (heraldry and myth)',
   pools: { sky: 1 },
-  tags: ['will'],
+  tags: ['crown', 'will'],
   color: pal('path.will.glow'),
   quality: 4,
   icon: {

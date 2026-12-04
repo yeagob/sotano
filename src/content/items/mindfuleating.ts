@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Every meal you eat: move speed +5%, up to 6 times (starts at 1).',
   inspiredBy: 'Mindful eating (contemplative practice)',
   pools: { treasure: 0.5 },
-  tags: ['body', 'meal', 'nourish'],
+  tags: ['root', 'body', 'meal', 'nourish'],
   color: pal('path.body.glow'),
   quality: 1,
   icon: {

@@ -1,0 +1,190 @@
+/* The Practices slate supplies the material, type and cut corners for every game screen. */
+:root {
+  --ui-display: "Pixelify Sans", system-ui, sans-serif;
+  --ui-gutter: clamp(16px, 3.2vw, 36px);
+  --ui-edge: color-mix(in srgb, var(--ui-text-2) 32%, var(--ui-panel));
+  --ui-raised: color-mix(in srgb, var(--ui-bevel-hi) 65%, var(--ui-panel));
+}
+#overlay { cursor: auto; overscroll-behavior: contain; scrollbar-color: var(--ui-edge) var(--ui-line); }
+#overlay > .card { width: min(990px, 100%); padding: 18px 0 22px; background-color: var(--ui-panel); }
+#overlay[data-tab="menu"] > .card { width: min(810px, 100%); padding: 0; }
+#overlay[data-phase="title"][data-tab="menu"] .tabs,
+#overlay[data-phase="title"] .run-only,
+#overlay [hidden] { display: none !important; }
+#overlay[data-phase="title"] { background: var(--ui-line); }
+#overlay[data-phase="title"] > .card { width: min(960px, 100%); }
+#overlay .menu-mast { position: relative; }
+#overlay:not([data-page="home"]) .utilities { z-index: 1; }
+#overlay .utilities { position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; }
+#overlay .utility, #menu-back, .section-grid > button, #lang button, .menu-action, #phototake {
+  font: inherit; color: var(--ui-text); border: 1px solid var(--ui-edge); border-radius: 0;
+  background: var(--ui-panel); clip-path: var(--cut); cursor: pointer; min-height: 44px;
+}
+#overlay .utility { display: inline-flex; gap: 5px; align-items: center; justify-content: center; min-width: 44px; padding: 0 10px; font-size: 13px; font-weight: 650; }
+#overlay .utility svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: bevel; }
+.utility .slash, .utility.muted .waves { display: none; }
+.utility.muted .slash { display: block; }
+#overlay .menu-page { padding: 0; }
+#overlay .home { padding: 18px var(--ui-gutter) 26px; border-top: 1px solid var(--ui-edge); }
+#overlay .tagline { color: var(--ui-text-2); font: italic 16px/1.5 Georgia, serif; margin: 0 auto 18px; text-align: center; text-wrap: balance; }
+.primary-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#overlay .menu-action { display: inline-flex; justify-content: center; align-items: center; gap: 10px; min-width: 138px; padding: 10px 24px; background: var(--ui-raised); }
+#overlay .menu-action strong { font: 20px/1.1 var(--ui-display); }
+#overlay #play { color: var(--ui-line); background: var(--ui-text); box-shadow: none; }
+#overlay #play > span { font: 15px/1 system-ui; }
+#overlay button:focus-visible, #overlay a:focus-visible, #overlay [role="button"]:focus-visible,
+#overlay .menu-action:hover, #overlay .utility:hover, #overlay .section-grid > button:hover,
+#overlay #menu-back:hover, #toll button:focus-visible, #death button:focus-visible {
+  outline: 2px solid currentColor; outline-offset: -4px; box-shadow: inset 0 0 0 2px var(--ui-text);
+}
+#overlay .section-pages { padding: 12px var(--ui-gutter) 24px; border-top: 1px solid var(--ui-edge); }
+#overlay .menu-page h2 { font: 28px/1.15 var(--ui-display); letter-spacing: 0; text-transform: none; color: var(--ui-text); margin: 12px 0; }
+#menu-back { padding: 4px 12px; color: var(--ui-text-2); font-size: 14px; }
+.section-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.section-grid > button, #lang button, #phototake { padding: 9px 14px; text-align: left; }
+#overlay .section-grid > button { background: var(--ui-raised); }
+#overlay .section-grid > button[data-page-link]::after { content: '›'; float: right; color: var(--ui-text-2); }
+#overlay #lang { display: flex; gap: 8px; }
+#overlay #lang button { min-width: 110px; }
+#overlay #lang .on, #overlay #sound button[aria-pressed="true"] { border-color: var(--ui-text-2); }
+#overlay #sound button[aria-pressed="true"]::before, #overlay #lang .on::before { content: '✓ '; }
+#overlay #sound { display: grid; }
+#overlay #graphics { max-width: 32rem; margin: 0; padding: 0; border: 0; }
+#overlay #graphics button { min-width: 44px; min-height: 44px; }
+#overlay #graphics input { accent-color: var(--ui-text); }
+#overlay #codex { margin: 18px 0 0; }
+#overlay .credits { margin: 0; flex-wrap: wrap; }
+#overlay .credits .bug, #overlay .credits .coffee { width: 44px; height: 44px; }
+#overlay .tabs { gap: 3px; flex-wrap: wrap; margin: 0; padding: 0 var(--ui-gutter) 12px; }
+#overlay[data-tab="menu"] .tabs { padding: 12px var(--ui-gutter); }
+#overlay .tabs button { min-height: 44px; padding: 6px 12px; font: 15px/1.2 system-ui; text-transform: none; letter-spacing: 0; background: transparent; box-shadow: none; }
+#overlay .tabs button[aria-selected="true"] { color: var(--ui-text); background: var(--ui-raised); box-shadow: inset 0 -3px 0 var(--ui-text); }
+#overlay .tabs button:hover, #overlay .tabs button:focus-visible { box-shadow: inset 0 0 0 2px var(--ui-text); }
+#overlay :is(#inventory,#starmap,#recipebook,#photos) .card { padding-inline: var(--ui-gutter); }
+#overlay :is(#inventory,#starmap,#recipebook,#photos) .card > header { border-color: var(--ui-edge); padding: 8px 0 14px; margin-bottom: 16px; }
+#overlay :is(#inventory,#starmap,#recipebook,#photos) .card > header h2 { font: 28px/1.1 var(--ui-display); letter-spacing: 0; color: var(--ui-text); text-transform: none; }
+#overlay :is(#inventory,#starmap,#recipebook,#photos) header .close { width: 44px; height: 44px; }
+#inventory .grid { gap: 8px; }
+#inventory .tile { width: 86px; min-height: 80px; padding: 8px 6px; background: var(--ui-raised); }
+#inventory .tile .lbl { width: 100%; }
+#inventory .right { padding: 12px 14px; border-top: 2px solid var(--ui-edge); }
+#inventory .detail { margin-top: 14px; }
+#inventory table td { padding-block: 4px; }
+#starmap .legend li, #recipebook .page, #photos .tile { border-bottom: 1px solid var(--ui-edge); }
+#toll .card { width: min(810px, 100%); padding: clamp(16px, 3vw, 30px); border-left: 0; }
+#toll header { border-bottom: 1px solid var(--ui-edge); padding-bottom: 14px; margin-bottom: 14px; }
+#toll header > small { display: block; margin-bottom: 5px; }
+#toll h2 { font-size: 28px; }
+#toll .threshold { margin: 8px 0 0; font: italic 17px/1.4 Georgia, serif; color: var(--ui-text-2); }
+#toll .offering-layout { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(215px, .85fr); gap: 20px; align-items: start; }
+#toll .offering-summary { background: var(--ui-line); border-top: 2px solid var(--ui-text-2); padding: 12px 14px; }
+#toll .offering-summary h3 { margin: 0 0 6px; font: 20px/1.2 var(--ui-display); }
+#toll .offering-summary ul { list-style: none; padding: 0; margin: 8px 0; }
+#toll .offering-summary li { display: flex; align-items: center; gap: 7px; padding: 3px 0; }
+#toll .offering-summary img { width: 24px; height: 24px; object-fit: contain; }
+#toll .grid h3 { letter-spacing: 0; text-transform: none; }
+#toll .grid h3:first-child { margin-top: 0; }
+#toll .grid h3::before { content: none; }
+#toll .go-row { border-top: 1px solid var(--ui-edge); padding-top: 12px; }
+#toll .tile.go .lbl { display: block; }
+#toll .tile.go.off { opacity: .7; }
+#toll .tile.go[data-id="pay"]:not(.off) { background: var(--ui-text); color: var(--ui-line); box-shadow: none; }
+#death .card { border-top: 2px solid var(--ui-edge); padding-inline: clamp(16px, 3vw, 36px); }
+#death h1 { font-family: var(--ui-display); font-weight: 400; letter-spacing: .02em; }
+#death .go, #banner .offer-actions button { min-height: 44px; }
+#banner .ribbon, #achievement .ach { padding-inline: clamp(12px, 2vw, 22px); }
+#toast { max-width: min(36rem, 86vw); text-align: center; width: max-content; }
+#corner #depth, #boss span, #held { text-shadow: 0 1px 2px var(--ui-line), 1px 0 var(--ui-line), -1px 0 var(--ui-line); }
+#boss div { height: 8px; }
+#status .counter { font-variant-numeric: tabular-nums; }
+#sanctuary :is(.tile,.choice,.ctl):focus-visible { outline: 2px solid var(--m-ink); outline-offset: -4px; }
+#sanctuary .ctl { min-height: 44px; }
+#rotate { padding: 34px; font: 28px/1.35 var(--ui-display); text-wrap: balance; }
+@media (max-width: 800px) {
+  #inventory .cols { grid-template-columns: minmax(0, 1fr) minmax(170px, 30%); gap: 12px; }
+  #toll .offering-layout { gap: 12px; }
+}
+@media (max-width: 560px) {
+  .section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #inventory .cols, #toll .offering-layout { grid-template-columns: 1fr; }
+  #overlay .menu-action { min-width: 0; flex: 1 1 120px; padding-inline: 10px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #overlay .home { padding-block: 10px 14px; }
+  #overlay .tagline { margin-bottom: 8px; }
+  #overlay > .card { padding-block: 8px; }
+  #overlay[data-tab="menu"] .tabs { padding-block: 4px; }
+  #overlay:not([data-page="home"]) .utilities { display: none; }
+  #toll .card { max-height: 94vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #death.show, #banner.show { animation: none; opacity: 1; }
+  #banner.show { transform: translate(-50%, 0); }
+  #toast, #boss i, #boss b { transition: none; }
+}
+
+#inventory .supplies { display: flex; flex-wrap: wrap; gap: 16px; padding: 2px 0 10px; margin-bottom: 12px; border-bottom: 1px solid var(--ui-edge); }
+#inventory .supplies span { display: flex; align-items: center; gap: 6px; font: 20px/1 var(--ui-display); }
+#inventory .supplies img { width: 24px; height: 24px; object-fit: contain; }
+
+/* The room is the title image. Keep the centre and the player's line of sight clear. */
+.game-menu-visible :is(#status,#corner,#crosshair,#banner,#boss,#hand,#held,#achievement,#toast,#viewfinder) { visibility: hidden; }
+#overlay[data-phase="title"] { background: linear-gradient(270deg, color-mix(in srgb, var(--ui-line) 82%, transparent), transparent 68%); }
+#overlay[data-phase="title"][data-page="home"][data-tab="menu"] > .card {
+  width: min(380px, 88vw); margin: auto clamp(10px, 4vw, 72px) max(6vh, 24px) auto;
+  outline: 0; border: 0; box-shadow: none; background: none; clip-path: none;
+}
+#overlay[data-phase="title"][data-page="home"] .utilities { position: fixed; top: max(16px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); }
+#overlay[data-phase="title"] .home { border: 0; padding: 0; }
+.title-lockup { display: none; }
+#overlay[data-phase="title"] .title-lockup { display: flex; flex-direction: column; align-items: flex-end; margin: 0 0 14px; color: var(--ui-text); text-shadow: 0 2px var(--ui-line); }
+.title-lockup small { font: 600 13px/1 system-ui; letter-spacing: .38em; }
+.title-lockup span { font: 46px/1 var(--ui-display); letter-spacing: .05em; }
+#overlay[data-phase="title"] .tagline { font-size: 17px; text-align: right; margin: 0 0 18px auto; max-width: 29ch; color: var(--ui-text); text-shadow: 0 1px 2px var(--ui-line); }
+#overlay[data-phase="title"] .primary-actions { justify-content: flex-end; }
+#overlay[data-phase="title"] .menu-action { min-width: 122px; min-height: 50px; padding: 11px 20px; }
+#overlay[data-phase="title"] .menu-action strong { font-size: 22px; }
+.build-stamp { display: block; margin: 14px 0 0; color: var(--ui-text-2); font: 13px/1.3 system-ui; letter-spacing: .06em; text-align: center; }
+#overlay[data-phase="title"] .build-stamp { text-align: right; color: var(--ui-text); text-shadow: 0 1px var(--ui-line); }
+#overlay .credits :is(.bug,.coffee) { width: auto; height: auto; min-height: 44px; padding: 11px 10px 8px 36px; background-position: 8px center; background-size: 20px; }
+#overlay .credits p { flex: 1 1 100%; }
+#overlay #inventory .tile { width: 72px; min-height: 0; }
+#inventory summary { cursor: pointer; min-height: 44px; padding: 10px 3px; border-top: 1px solid var(--ui-edge); color: var(--ui-text); font: 20px/1.2 var(--ui-display); }
+#inventory summary:focus { outline: 2px solid var(--ui-text); outline-offset: -2px; }
+@media (max-height: 480px) and (orientation: landscape) {
+  #overlay[data-phase="title"][data-page="home"][data-tab="menu"] > .card { margin-bottom: 12px; }
+  #overlay[data-phase="title"] .tagline { margin-bottom: 8px; }
+  .build-stamp { margin-top: 7px; }
+}
+
+.pause-heading { margin: 0; padding: 18px var(--ui-gutter); font: 28px/1.2 var(--ui-display); color: var(--ui-text); }
+#overlay[data-phase="title"] .pause-heading, #overlay:not([data-page="home"]) .pause-heading,
+#overlay[data-phase="pause"] .home .tagline { display: none; }
+#overlay[data-phase="pause"] .home { padding-block: 14px; }
+
+#inventory .tile .lbl, #toll .tile .lbl {
+  display: block; width: 100%; overflow: visible; overflow-wrap: anywhere; hyphens: auto; white-space: normal;
+}
+@media (max-width: 900px) { #overlay #inventory .tile { width: 88px; } }
+/* Keep both decisions in reach even with a hand full of objects on a landscape phone. */
+@media (max-height: 540px), (max-width: 560px) {
+  #toll .card { display: flex; flex-direction: column; overflow: hidden; max-height: 94dvh; padding: 12px 16px; }
+  #toll .card > header { flex: none; margin-bottom: 6px; padding-bottom: 6px; }
+  #toll .threshold { margin-top: 3px; }
+  #toll .offering-layout { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  #toll .go-row { flex: none; margin-top: 6px; padding-top: 4px; }
+  #toll .tile.go { margin-top: 0; }
+  #toll .card > .hint { flex: none; margin-top: 3px; }
+}
+@media (max-height: 540px) and (min-width: 561px) {
+  #toll .offering-layout { display: flex; align-items: stretch; overflow: hidden; }
+  #toll .offering-layout > section:first-child {
+    flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  }
+  #toll .offering-summary { flex: 0 1 46%; min-width: 245px; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 8px 10px; }
+  #toll .offering-summary h3 { margin-bottom: 3px; font-size: 17px; line-height: 1.15; white-space: nowrap; }
+  #toll .offering-summary .cost { flex: none; margin: 4px 0; font-size: 12px; line-height: 1.2; }
+  #toll .offering-summary ul { flex: 1 1 36px; min-height: 36px; overflow-y: auto; overscroll-behavior: contain; margin: 4px 0 0; }
+  #toll .offering-summary li { gap: 5px; padding: 1px 0; font-size: 13px; }
+  #toll .offering-summary img { width: 18px; height: 18px; }
+}

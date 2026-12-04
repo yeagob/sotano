@@ -64,4 +64,4 @@ The element notes name Stagnation as a future projection made of mud. It has no 
 
 ## 10. "Transformations": which meaning the owner wanted
 
-The owner's word "transformations" (the bestiary's answer of 2026-10-27) was read as the lineage forms of projections: each pattern has three forms (see [ZONES](ZONES.md)). The states of being are a different system ([built/practices/states-of-being](../../built/practices/states-of-being/README.md)). The reading is not confirmed. Question: did the owner mean the lineage forms, or the states of being? Until the owner answers, the lineage forms are the reading.
+The owner's word "transformations" (the bestiary's answer of 2026-10-27) was read as the lineage forms of projections: each pattern has three forms (see [ZONES](ZONES.md)). The states of being are a different system ([built/practices/chakras](../../built/practices/chakras/README.md); since #362 the states of being are the seven chakras). The reading is not confirmed. Question: did the owner mean the lineage forms, or the states of being? Until the owner answers, the lineage forms are the reading.

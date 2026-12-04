@@ -4,7 +4,8 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Body; also none |
+| Old path tags | Body; also none |
+| Path (chakra) | [Third eye](../chakras/BROW.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Lion's mane mushroom (Hericium erinaceus); a nod to the platformers that taught a generation to jump |
@@ -24,9 +25,9 @@ Jump height x2. Jumping into dirt, crates, stone or brick (tier 1 or lower) brea
 - head-break reach: tier 1 or lower
 - when your head breaks a block: now and then (1 in 5) a short wink message shows
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Embodied](../states-of-being/EMBODIED.md) (counts the body tag)
+- [Third eye path](../chakras/BROW.md) (counts the brow tag; four practices open the path)
 
 ## Open questions
 

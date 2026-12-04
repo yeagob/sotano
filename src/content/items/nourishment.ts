@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Every potion or meal you drink: move speed +2%, damage +0.15, jump +2.5%, fire rate +0.05 per second, up to 8 times (starts at 1).',
   inspiredBy: 'Nourishment as care of the whole self',
   pools: { treasure: 0.5 },
-  tags: ['body', 'potion', 'meal', 'nourish'],
+  tags: ['root', 'body', 'potion', 'meal', 'nourish'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

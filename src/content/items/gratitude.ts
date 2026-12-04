@@ -9,7 +9,7 @@ export default defineItem({
   teaching: 'When you notice what is good, more good things appear. Gratitude opens the door to abundance.',
   inspiredBy: 'Gratitude journaling (positive psychology)',
   pools: { treasure: 1 },
-  tags: ['emotion'],
+  tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),
   quality: 1,
   icon: {

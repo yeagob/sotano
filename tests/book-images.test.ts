@@ -20,7 +20,7 @@ const PENDING: Record<string, string> = {
   ring: 'the minimap of the whole Roots needs a real run of floor 0; the sandbox is one room',
   drink: 'a flask on top of the hand: the sandbox hand carries blocks and parts, not potions',
   paths: 'the practices tab of the inventory screen: the sandbox does not open the inventory yet',
-  state: 'the banner of a state of being: shown only after three practices of one path',
+  state: 'the banner of a chakra opening: shown only after four practices of one chakra',
   'boss-room': 'a boss room after its fight: the lit pedestal needs a defeated boss',
   chests: 'the locked chest with keyholes is a model the floor generator places',
   // pages 3 to 6 filling all 22 slots (owner, 2026-11-13): not captured yet (BOOK-DATA §4 says what each must show)

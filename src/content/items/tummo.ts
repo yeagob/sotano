@@ -15,7 +15,7 @@ export default defineItem({
   effect: 'Negative intentions burn: they set flammable blocks within 1 block on fire and deal +1.5 fire damage to projections. Fire hurts you half as much.',
   inspiredBy: 'Tummo, the Tibetan inner-heat meditation',
   pools: { treasure: 1 },
-  tags: ['body', 'fire', 'intent'],
+  tags: ['solar', 'body', 'fire', 'intent'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

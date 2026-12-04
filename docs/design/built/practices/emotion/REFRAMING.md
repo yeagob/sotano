@@ -4,7 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [Bounce fami
 
 | | |
 |---|---|
-| Path | Emotion; also none |
+| Old path tags | Emotion; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Cognitive reframing (cognitive therapy) |
@@ -25,9 +26,9 @@ Intentions bounce once more. After each rebound an intention turns toward the ne
 - when you fire (`fire`, priority 20, the rebound): bounces + 1.
 - on each rebound (`intentBounce`, priority 50, before Dialectic's split): if `api.nearestProjection` finds a projection within 8 blocks of the bounce point, the velocity points at its centre with the speed it had at the rebound. In any case the damage × 1.25.
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) counts the emotion tag.
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 - Compatibility with Bounce Back and Dialectic: see [the Bounce family](../BOUNCE.md#compatibility).
 
 ## Open questions

@@ -25,7 +25,7 @@ export default defineItem({
     marksFull: 'Five marks is all the moment holds.',
     released: 'Time runs again: five intentions, one at each mark.',
   },
-  tags: ['milagros', 'miracle', 'intent'],
+  tags: ['crown', 'milagros', 'miracle', 'intent'],
   color: pal('path.milagros.glow'),
   quality: 4,
   icon: {

@@ -55,7 +55,7 @@ export default defineItem({
   effect: 'Intentions bounce once more. Each bounce splits the intention into two going opposite ways, each at half damage (at most twice per shot).',
   inspiredBy: 'The dialectical method (Hegel; Socratic dialogue)',
   pools: { treasure: 1 },
-  tags: ['mind', 'intent', 'bounce'],
+  tags: ['throat', 'mind', 'intent', 'bounce'],
   color: pal('path.mind.glow'),
   quality: 3,
   icon: {

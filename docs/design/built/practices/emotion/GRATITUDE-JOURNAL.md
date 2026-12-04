@@ -4,7 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion; also none |
+| Old path tags | Emotion; also none |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 1 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Gratitude journaling (positive psychology) |
@@ -22,9 +23,9 @@ Luck +1.5: cleared rooms leave a reward more often.
 
 - luck: +1.5
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

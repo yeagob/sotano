@@ -62,14 +62,14 @@ export function carveSecretRoom(w: VoxelWorld, k: number, gx: number, gz: number
   for (let z = hz; z < hz + ROOM_D; z++) for (let x = hx; x < hx + ROOM_W; x++) for (let y = y0 - 1; y <= y0 + SECRET_H; y++) {
     const inside = x >= x0 && x < x0 + SECRET_W && z >= z0 && z < z0 + SECRET_D && y >= y0 && y < y0 + SECRET_H;
     const i = w.idx(x, y, z);
-    w.data[i] = inside ? AIR : y === y0 - 1 ? floor : wall;
+    w.writeBlock(i, inside ? AIR : y === y0 - 1 ? floor : wall);
     w.elem[i] = 0;
   }
   // the frame: across the middle of the chamber, its opening two wide and three high
   const px = x0 + ((SECRET_W - PORTAL_W) >> 1), pz = z0 + (SECRET_D >> 1);
   for (let dx = 0; dx < PORTAL_W; dx++) for (let dy = 0; dy < PORTAL_H; dy++) {
     const edge = dx === 0 || dx === PORTAL_W - 1 || dy === 0 || dy === PORTAL_H - 1;
-    if (edge) w.data[w.idx(px + dx, y0 + dy, pz)] = frame;
+    if (edge) w.writeBlock(w.idx(px + dx, y0 + dy, pz), frame);
   }
   for (let x = hx; x < hx + ROOM_W; x += 8) for (let z = hz; z < hz + ROOM_D; z += 4) for (let y = y0 - 1; y <= y0 + SECRET_H; y += 4) {
     w.markDirty(x, y, z);

@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'Intentions curve toward the nearest block within 6 blocks. If you also carry Eye Contact, the one you got last is the one that guides.',
   inspiredBy: 'Dowsing, the folk practice of finding water and ore with a rod',
   pools: { treasure: 1 },
-  tags: ['mind', 'blocks', 'aim'],
+  tags: ['brow', 'mind', 'blocks', 'aim'],
   color: pal('path.mind.glow'),
   quality: 2,
   icon: {

@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'Each other intention in flight in the room adds 1% damage to the intention you fire.',
   inspiredBy: 'Sympathetic resonance (physics); a nod to attunement in therapy',
   pools: { treasure: 1 },
-  tags: ['mind', 'electric', 'intent'],
+  tags: ['throat', 'mind', 'electric', 'intent'],
   color: pal('path.mind.glow'),
   quality: 3,
   icon: {

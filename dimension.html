@@ -151,6 +151,18 @@
   .vbtn.pressed{background:rgba(255,255,255,.35)}
   #up{bottom:calc(104px + env(safe-area-inset-bottom))}
   #down{bottom:calc(34px + env(safe-area-inset-bottom))}
+  /* The dimension keeps its own colours. Its entry, unlocks and controls follow the game's spacing and focus rhythm. */
+  #hint { max-width:min(36rem,calc(100vw - 48px)); box-sizing:border-box; padding:16px 24px; }
+  #hint .d { text-wrap:balance; }
+  #streak .desc { line-height:1.35; }
+  #inv { gap:8px; }
+  #ach { max-width:calc(100vw - 32px); }
+  @media (max-height:460px) { #hint { padding:8px 16px; } #hint .d { margin:5px 0; } }
+  @media (prefers-reduced-motion:reduce) {
+    #msg .l, #msg.out, #hint .go { animation:none; }
+    #msg .l { opacity:1; transform:none; }
+    #hint, #hud, #fire { transition:none; }
+  }
 </style>
 <script>try { if (sessionStorage.getItem('sotano.dimension.restart')) { sessionStorage.removeItem('sotano.dimension.restart'); document.documentElement.classList.add('restart'); } } catch {}</script>
 </head>

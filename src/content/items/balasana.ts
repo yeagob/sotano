@@ -11,7 +11,7 @@ export default defineItem({
   effect: 'Press C to crouch and press it again to stand (R3, or the body button on a phone, toggles it). Fit through 1-block gaps, never fall off edges, take half contact damage. Crouched you move at 45% speed.',
   inspiredBy: 'Balasana, the child\'s pose of yoga',
   pools: { treasure: 1 },
-  tags: ['body', 'movement'],
+  tags: ['root', 'body', 'movement'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

@@ -137,7 +137,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `pickupCollect` | `amount`, or cancel (`heart` names the kind of a heart other than red; a red heart has none) | collecting a key, bomb or heart |
 | `berserkChange` *(react only)* | nothing: `on` says whether the berserker state just started or ended (a berserker heart held or a Berserker Draught drunk) | the berserker state changes |
 | `heartLost` *(react only)* | nothing: `heart` is the blue, stone or berserker heart just spent | an extra heart is spent by a hit |
-| `actorDamage` *(target required)* | `amount` (damage points; 8 = a heart, 2 = a quarter), `knockback` (for the player, a multiplier of the hurt knockback: 1 by default, 0 takes it away), or cancel (`targetKind`, `kind`, `source`, `owner`, `cause` tell you what it is; `polarity` is set for player intentions, already halved if positive: a positive one cannot kill a projection after your hooks, [ENTITIES.md §5](ENTITIES.md)) | anything hurting the player or a projection |
+| `actorDamage` *(target required)* | `amount` (damage points; 8 = a heart, 2 = a quarter), `knockback` (for the player, a multiplier of the hurt knockback: 1 by default, 0 takes it away), or cancel (`targetKind`, `kind`, `source`, `owner`, `cause` tell you what it is; `polarity` is set for player intentions, already halved if positive: a positive one cannot kill a projection after your hooks, [ENTITIES.md §5](ENTITIES.md); `ally` is true when the hit comes from one of the player's allies and reaches a hostile projection, and a hook may then set `befriend`: the hit harms nothing and becomes the impact of the player's positive intention, its value the hit's damage (the Throat and Heart chakras, #362)) | anything hurting the player or a projection |
 | `contact` *(target required)* | `toTarget`, `toAttacker` (points) | a projection touching an actor it is hostile to (once per pair every 0.5 s) |
 | `heal` | `amount` (points), or cancel | healing |
 | `death` | cancel (survive; Waymark cancels it at priority 150 and spends a copy) | the player reaching 0 hearts |
@@ -163,6 +163,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `illumination` | — (react) | the ending of illumination's card shows, once per run (`friends`, the run's befriended beings); the achievement `sun.illumination` |
 | `presenceMet` | — (react) | a presence is met for the first time on its enemy: its first exchange is done (`presence`, its id); the presences' achievements |
 | `wormDismount` | — (react) | the player stepped off the deep desert's tame worm onto the ground, once per run (`warmth`, the positive intentions its head took); the achievement `desert.worm.ridden` and the gift of Prescience ([WORM](../design/built/levels/worm-desert/WORM.md)) |
+| `photoPanelFull` | — (react) | the photo wall of the Roots holds 24 photos after a shot of the Instant Camera (`photos`, the count); the achievement `photos.panel.full` ([PHOTOS](../design/built/levels/roots/PHOTOS.md)) |
 | `wormKilled` | — (react) | the deep desert's worm died of the third explosion in its mouth, once per run (`blasts`, the explosions it swallowed); the achievement `desert.worm.slain`. The game then lays Cut Ties with Toxic Relationships on a pedestal by the mouth (`wormReward` in `src/game/worm-rewards.ts`) ([WORM](../design/built/levels/worm-desert/WORM.md)) |
 
 **Actor events** (`actorDamage`, `contact`, `actorDeath`) cover the player and every projection, so a hook on them must say which actors it is for: `hook('actorDamage', fn, { target: 'player' })` (`'player'`, `'projection'` or `'any'`). The inventory skips the others; the validator and a contract test require it. See [ACTORS.md](ACTORS.md).
@@ -210,7 +211,7 @@ defineSynergy({
 ```
 
 - A synergy is an `Effect` like an item: stats, hooks, plus `requires` and `suppress`.
-- `requires` takes item ids and `{ tag, count? }`. **States of being** (Embodied, Lucid, Open-hearted, Resolute) are synergies that require three practices of one path: Isaac's transformations.
+- `requires` takes item ids and `{ tag, count? }`. **The seven chakras** (`chakra_root` to `chakra_crown`, `src/content/chakras.ts`) are synergies that require four practices of one chakra (`CHAKRA_THRESHOLD`): Isaac's transformations. Every practice carries exactly one chakra tag; `validateItem` refuses none or two (#362).
 - `suppress` names hooks as `itemId.hookId`. Synergy hooks must have ids too.
 - **All exceptions live in this one file.** Fixing a bad interaction between two items means adding or editing one entry here, never patching either item or the core.
 - Tests check that every `suppress` points at a real hook, that no hook is suppressed by two synergies, and that synergy ids never collide with item ids.

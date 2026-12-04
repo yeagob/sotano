@@ -4,7 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also Body |
+| Old path tags | Will; also Body |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
 | Inspired by | Seneca, Moral Letters to Lucilius (public domain) |
@@ -25,10 +26,9 @@ Carry 3 more blocks. Kicks and throws x2. Reach +2 blocks. The carry adds to wha
 - throw strength: x2
 - reach: +2 blocks
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
-- [Embodied](../states-of-being/EMBODIED.md) (counts the body tag)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 
 ## Open questions
 

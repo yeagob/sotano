@@ -4,7 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion |
+| Old path tags | Emotion |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 3 of 4 |
 | Found in | only from the Mender, once a run, beside its gift ([MENDER.md](../../presences/MENDER.md#the-menders-thread-owner-228-d10)) |
 | Inspired by | Kintsugi (the Japanese craft of mending pottery with gold) |
@@ -24,9 +25,9 @@ What broke was mended with gold, and the seam shows. It is stronger where it bro
 - invulnerability after a hit: +0.25 s
 - promised: its only pool is `covenant`, which nothing draws; the toll card neither offers nor accepts it; a sky capture never takes it; no presence table gives it; it has no recipe (one source only)
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 
