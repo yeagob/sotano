@@ -177,7 +177,7 @@ import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, 
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
 import { Hud } from './hud';
-import { CHECKPOINT_TAG, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
+import { CHECKPOINT_TAG, arrivalDoor, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
 import { CheckpointMark } from './checkpoint-mark';
 import { CloudLayer } from './cloud-layer';
 import { PHASE_STATUS, PHASE_WARN_S, phasedSolid, roomBox, roomInterior, fallbackBox, rescueSpot, inBox, type CellBox, type RescueArea } from './phase';
@@ -1908,7 +1908,8 @@ export class Game {
     const f = this.floors.get(k);
     if (!f || this.activated.has(k)) return;
     this.activated.add(k);
-    this.doors.add(f.doors);
+    const opening = k === FIRST_FLOOR && !this.sandbox && !this.hud.menu.started ? arrivalDoor(f) : undefined;
+    this.doors.add(f.doors, opening?.id);
     // the boss's pedestal stays bare until the boss is overcome (revealBossItem)
     for (const p of f.pedestals) if (!p.boss && !p.chest) this.placePedestalItem(p);
     for (const spec of f.chests) {
@@ -1971,7 +1972,11 @@ export class Game {
    *  some other way (then a runtime draw from the room's pool). */
   private placePedestalItem(p: { room: number; x: number; y: number; z: number; item: string | null }) {
     const def = this.pedestalDef(p);
-    this.pickups.add('item', p.x + 0.5, p.y, p.z + 0.5, p.room, def);
+    const pickup = this.pickups.add('item', p.x + 0.5, p.y, p.z + 0.5, p.room, def);
+    // The title runs before simulation, so settle just the practice in the room on view.
+    if (!this.hud.menu.started && !this.sandbox && p.room === this.floors.get(FIRST_FLOOR)?.rooms.find(r => r.type === 'boss')?.id) {
+      this.pickups.showStationaryItem(pickup);
+    }
     return def;
   }
 
