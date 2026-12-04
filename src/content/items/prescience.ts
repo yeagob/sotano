@@ -13,7 +13,7 @@ export default defineItem({
   inspiredBy: 'Frank Herbert, Dune (1965): the prescience the desert gives',
   pools: { secret: 1 },
   rarity: 'unique',
-  tags: ['mind'],
+  tags: ['brow', 'mind'],
   color: pal('path.mind.glow'),
   quality: 3,
   icon: {

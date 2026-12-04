@@ -2,9 +2,9 @@
 
 Up: [all practices](../README.md) · [built design](../../README.md)
 
-Mind is the path of clarity, focus and belief (first draft, section 3). Mind practices change where your intentions go and how far they reach. Three of them make the state of being Lucid.
+Mind is the path of clarity, focus and belief (first draft, section 3). Mind practices change where your intentions go and how far they reach. Since #362 the path opens nothing: each practice belongs to one of the seven chakras.
 
-The folder holds the practices whose first path tag is mind. Practices that also carry this path are listed below the table, with a link to their own folder. Their state of being is [Lucid](../states-of-being/LUCID.md).
+The folder holds the practices whose first path tag is mind. Practices that also carry this path are listed below the table, with a link to their own folder. Since #362 a path opens nothing: each practice belongs to one of the [seven chakras](../chakras/README.md), named in its document.
 
 ## Practices in this folder
 
@@ -23,6 +23,7 @@ The folder holds the practices whose first path tag is mind. Practices that also
 | [Cut Ties with Toxic Relationships](CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md) | 4 | none | boss rewards |
 | [Aha Moment](AHA-MOMENT.md) | 2 | none | treasure rooms |
 | [Chunking](CHUNKING.md) | 3 | none | treasure rooms |
+| [Instant Camera](INSTANT-CAMERA.md) | 1 | none | no pool: the Roots lay it from mastery level 7 (issue #355) |
 | [Dual Process](DUAL-PROCESS.md) | 2 | none | treasure rooms |
 | [Dialectic](DIALECTIC.md) | 3 | none | treasure rooms |
 | [Resonance](RESONANCE.md) | 3 | none | treasure rooms |

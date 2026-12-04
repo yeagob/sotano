@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Your own bomb and thrown-block explosions no longer damage you. +1 heart container.',
   inspiredBy: 'Radical acceptance (Dialectical Behaviour Therapy)',
   pools: { treasure: 1 },
-  tags: ['emotion'],
+  tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {

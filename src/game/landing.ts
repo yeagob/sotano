@@ -1,7 +1,6 @@
 import { type Bus, isMuted, onMixChange, toggleMuted } from '../audio/mix';
 import type { HudIcon } from '../content/hud-icons';
 import { onLocaleChange, t } from '../i18n';
-import { activeDevice, onDeviceChange } from '../input/input';
 import { hudIconUrl } from '../render/icons';
 import type { Game } from './game';
 import { muteLabelKey } from './mute-buttons';
@@ -67,18 +66,17 @@ export function initLanding(game: Game) {
     // Enter and Space press the focused switch; they must not reach the game, where confirm resumes play from the menu
     b.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') e.stopPropagation(); });
   }
-  onMixChange(renderMute);
+  onMixChange(() => { renderMute(); game.hud.menu.refresh(); });
   const render = () => {
     renderMute();
     const label = t('intro.coffee');
     if (coffee) { coffee.title = label; coffee.setAttribute('aria-label', label); }
     const bugLabel = t('intro.bug');
     if (bug) { bug.title = bugLabel; bug.setAttribute('aria-label', bugLabel); }
-    if (newRun) newRun.textContent = t(activeDevice() === 'gamepad' ? 'pause.newRun.pad' : 'pause.newRun');
+    game.hud.menu.refresh();
   };
   render();
   onLocaleChange(render);
-  onDeviceChange(render);
   // a press anywhere in #overlay keeps the mouse (data-menu, input.ts capturesMouse); a link's click is not a tap to resume
   addEventListener('click', e => {
     if ((e.target as HTMLElement | null)?.closest?.('#overlay a')) e.stopPropagation();

@@ -5,9 +5,10 @@
 
 import { fmtStat, statLabel, type StatName } from '../core/stats';
 import { fill, fmtNum, t, type MessageKey, type Params } from '../i18n';
-import { isPath, pathName, synergyText } from '../i18n/content';
+import { chakraName, synergyText } from '../i18n/content';
 import { copyMods, type ItemDef, type SynergyDef } from '../items/types';
-import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/palette';
+import { palCss } from '../content/palette';
+import { CHAKRA_LOOK, chakraOf, type ChakraId } from '../content/chakras';
 import { iconDataUrl, qualityStars } from '../render/icons';
 import type { Device } from '../input/bindings';
 import { controlParams, forDevice } from '../input/labels';
@@ -15,7 +16,7 @@ import { controlParams, forDevice } from '../input/labels';
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const th = (key: MessageKey, params?: Params) => esc(t(key, params));
-const pathColor = (p: string) => palCss(`path.${p}.base` as PalToken);
+export const chakraChip = (c: ChakraId) => `<em class="path" style="--p:${palCss(CHAKRA_LOOK[c].base)}">${CHAKRA_LOOK[c].glyph} ${esc(chakraName(c))}</em>`;
 
 /** A practice's words as the cards show them (`itemText` in i18n/content). */
 export interface PracticeWords { name: string; description: string; effect: string; inspiredBy?: string }
@@ -31,7 +32,7 @@ export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: rea
   });
   const syn = synergies.map(s => { const st = synergyText(s); return `<i class="syn">✦ ${esc(st.name)} — ${esc(st.description)}</i>`; });
   return `<div class="ribbon slate"><img src="${iconDataUrl(def, 5)}" alt=""><div>` +
-    `<b>${esc(tx.name)}</b><em class="q q${def.quality}">${qualityStars(def.quality)}</em>` +
+    `<b>${esc(tx.name)}</b><em class="q q${def.quality}">${qualityStars(def.quality)}</em>${chakraOf(def) ? ` ${chakraChip(chakraOf(def)!)}` : ''}` +
     `<span>${esc(tx.description)}</span>` +
     `<p class="effect">${esc(fill(tx.effect, controlParams(device)))}</p>` +
     (tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : '') +
@@ -49,7 +50,8 @@ export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: Prac
     const dir = m.layer === 'mul' ? (m.value >= 1 ? 'up' : 'down') : m.layer === 'final' ? 'set' : m.value >= 0 ? 'up' : 'down';
     return `<li class="${dir}"><span>${esc(statLabel(m.stat))}</span><b>${esc(v)}</b></li>`;
   }).join('');
-  const paths = (def.tags ?? []).filter(isPath).map(p => `<em class="path" style="--p:${pathColor(p)}">${PATH_GLYPH[p as PathName]} ${esc(pathName(p))}</em>`).join('');
+  const chakra = chakraOf(def);
+  const paths = chakra ? chakraChip(chakra) : '';
   return `<div class="detail" style="--c:${hex(def.color)}"><header class="d-head"><img src="${iconDataUrl(def, 6)}" alt="">` +
     `<div><b class="d-name">${esc(tx.name)}</b><span class="q q${def.quality}">${qualityStars(def.quality)}</span> ${paths}</div></header>` +
     `<section class="d-block d-teach"><h4>${th('inv.teaching')}</h4><blockquote>${esc(lesson.quote)}</blockquote><p>${esc(lesson.lesson)}</p>` +

@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'An intention that hits a projection or a block splits into two: each has half the damage and mining, 60% of the speed, and flies on in its own direction.',
   inspiredBy: 'Chunking (George A. Miller, The Magical Number Seven, 1956)',
   pools: { treasure: 1 },
-  tags: ['mind', 'intent'],
+  tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),
   quality: 3,
   icon: {

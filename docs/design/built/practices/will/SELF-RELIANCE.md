@@ -4,7 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also none |
+| Old path tags | Will; also none |
+| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
 | Quality | 4 of 4 |
 | Found in | treasure rooms, vault rooms |
 | Inspired by | Ralph Waldo Emerson, Self-Reliance (public domain) |
@@ -23,9 +24,9 @@ Fire rate x2. Damage +1.5.
 - fire rate: x2
 - damage: +1.5
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
+- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions
 

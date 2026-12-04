@@ -10,7 +10,7 @@ export default defineItem({
   effect: 'Each intention flies as three in a triangle that widens as it travels; each deals 70% damage and mining.',
   inspiredBy: 'The rule of three, a proportion from three known terms (classical arithmetic)',
   pools: { treasure: 1 },
-  tags: ['mind', 'intent'],
+  tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),
   quality: 3,
   icon: {

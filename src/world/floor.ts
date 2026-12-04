@@ -306,20 +306,45 @@ function fillSea(w: VoxelWorld) {
   const src = elemByteOf(EL_LAVA);
   for (let y = SURFACE_Y + LAVA_FLOOR; y <= SURFACE_Y + LAVA_TOP; y++) for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
     const i = w.idx(x, y, z);
-    if (w.data[i] === MAT.bedrock || w.data[i] === AIR) continue;
-    w.data[i] = AIR;
+    if (w.generatedAt(i) === MAT.bedrock || w.generatedAt(i) === AIR) continue;
+    w.writeBlock(i, AIR);
     w.elem[i] = src;
   }
 }
 
 export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWorld {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
-  fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
-  fillSea(w);
+  w.generate(() => {
+    fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
+    fillSea(w);
+  });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
   w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w);
   return w;
+}
+
+/** The rows of floor k's band: the sixteen rows `bandOf` gives to k (floor 0's band is 150 to 165). */
+export function bandRows(k: number): [number, number] {
+  const y0 = 6 + BAND * (LAST_FLOOR - k);
+  return [y0, y0 + BAND - 1];
+}
+
+/**
+ * A 32-bit fingerprint of floor k's band of the array's blocks: FNV-1a over the generated material of each cell (what
+ * the generator gave it: `VoxelWorld.generatedAt`), row by row. Taken right after the floor is carved, it tells a
+ * resumed run whether its regenerated floor is the one that was saved (RUN-SAVE §9.3): a generator change that is not
+ * bumped shows up here before a save is applied. Elements are not hashed: flows and placements change them without a
+ * log entry, so their state is not a function of the seed alone (RUN-SAVE §3).
+ */
+export function floorFingerprint(w: VoxelWorld, k: number): number {
+  const [y0, y1] = bandRows(k);
+  let h = 0x811c9dc5;
+  for (let y = y0; y <= y1; y++) for (let z = 0; z < w.sz; z++) {
+    const from = w.idx(0, y, z);
+    for (let i = from, end = from + w.sx; i < end; i++) h = Math.imul(h ^ w.generatedAt(i), 0x01000193);
+  }
+  return h >>> 0;
 }
 
 /** Enemy roster per room: what can appear and how many, by floor. */
@@ -362,7 +387,13 @@ export function bossRoomIsLarge(floor: number, smallRoom = false): boolean {
  * (`floor/k/room/i/layout` for template → flipX → flipZ → mood → decor slots row by row, and
  * `floor/k/room/i/roster`), so changing one room never changes another.
  */
+/** Carves floor k into the array. Generation: every write is a generation write, never logged, even while the play
+ *  log is on (floors are carved on activation, during play). */
 export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions): FloorResult {
+  return w.generate(() => carveFloorInto(w, rr, k, plan, opt));
+}
+
+function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions): FloorResult {
   const y0 = floorY(k), y1 = y0 + ROOM_H - 1;
   const keyRng = rr.fork('floor', k, 'key');
   const gid = (i: number) => roomGid(k, i);
@@ -435,10 +466,10 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
         const m = harden(built(s.m, ch === '#'));
         // '#' reaches the ceiling (whatever its height); 'X' stops two blocks under it
         const n = ch === '#' ? top - y0 + 1 : ch === 'X' ? top - y0 - 1 : s.h;
-        for (let h = 0; h < n; h++) w.data[w.idx(x, y0 + h, z)] = m;
+        for (let h = 0; h < n; h++) w.writeBlock(w.idx(x, y0 + h, z), m);
         // a plug's wall goes on above its dirt
         const plug = CELL_PLUG[ch];
-        if (plug) for (let h = s.h; h < top - y0 + 1 - plug.under; h++) w.data[w.idx(x, y0 + h, z)] = harden(built(plug.m, true));
+        if (plug) for (let h = s.h; h < top - y0 + 1 - plug.under; h++) w.writeBlock(w.idx(x, y0 + h, z), harden(built(plug.m, true)));
       }
       const el = CELL_ELEMENT[ch];
       if (el) carveElement(w, x, y0, z, el, !!lv.frozen, pal.floor);
@@ -447,14 +478,14 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
         const ls = CELL_STACK[lc];
         if (ls) {
           const m = ls.m === MAT.brick ? pal.trim : zoned(ls.m, k);
-          w.data[w.idx(x, ly, z)] = mood === 'reinforced' ? hardened(m) : m;
+          w.writeBlock(w.idx(x, ly, z), mood === 'reinforced' ? hardened(m) : m);
         }
         else if (lc === 'f') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_FIRE);
       }
       if (DECOR_CHARS.has(ch)) {
         // decor slot: rolled in row order from the room's own layout fork
         const key = DECOR_SLOTS[mood][ch as '?' | '~' | '!'].roll(layout, { floor: k });
-        if (key) w.data[w.idx(x, y0, z)] = zoned(MAT[key], k);
+        if (key) w.writeBlock(w.idx(x, y0, z), zoned(MAT[key], k));
       }
       if (ch === 'P') spawn = [x + 0.5, y0, z + 0.5];
       if (ch === 'T') {
@@ -465,7 +496,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
         // the boss's practice is earned, never locked away; most others wait in a chest
         const meditationChest = lv.tutorial && pr.type === 'treasure';
         const inChest = guarded || meditationChest || (!boss && !lv.tutorial && chestRng.chance(ITEM_IN_CHEST));
-        w.data[w.idx(x, y0, z)] = inChest ? MAT.chest : MAT.pedestal;
+        w.writeBlock(w.idx(x, y0, z), inChest ? MAT.chest : MAT.pedestal);
         if (inChest && guarded) chests.push({ room: gid(pr.id), x, y: y0, z, keys: 0, item: null, guard: true });
         else if (inChest) chests.push({
           room: gid(pr.id), x, y: y0, z, keys: meditationChest ? 0 : CHEST_LOCK.roll(chestRng, { floor: k })!,
@@ -479,7 +510,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
     if (pr.type === 'vault' && !lv.tutorial) {
       let spots = freeSpots(t, flipX, flipZ);
       const ring = (c: number, r: number) => Math.max(Math.abs(c - (ROOM_W - 1) / 2), Math.abs(r - (ROOM_D - 1) / 2)) === SANCTUARY_RADIUS;
-      for (const [c, r] of spots) if (ring(c, r)) w.data[w.idx(x0 + c, y0, z0 + r)] = MAT.pedestal;
+      for (const [c, r] of spots) if (ring(c, r)) w.writeBlock(w.idx(x0 + c, y0, z0 + r), MAT.pedestal);
     }
     if (pr.type === 'normal') {
       // a free-standing chest in many rooms; the rest of the open tiles stay free for keys
@@ -487,14 +518,14 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
       for (const [c, r] of spots) labTiles.push({ x: x0 + c, y: y0, z: z0 + r, room: gid(pr.id) });
       if (pr.id === labRoom && spots.length) {
         const [col, row] = labRng.pick(spots);
-        w.data[w.idx(x0 + col, y0, z0 + row)] = stationMat;
+        w.writeBlock(w.idx(x0 + col, y0, z0 + row), stationMat);
         const at = { room: gid(pr.id), x: x0 + col, y: y0, z: z0 + row };
         if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
         spots = spots.filter(([c, r]) => r !== row || c !== col);
       }
       if (spots.length && !lv.tutorial && chestRng.chance(ROOM_CHEST)) {
         const [col, row] = chestRng.pick(spots);
-        w.data[w.idx(x0 + col, y0, z0 + row)] = MAT.chest;
+        w.writeBlock(w.idx(x0 + col, y0, z0 + row), MAT.chest);
         chests.push({ room: gid(pr.id), x: x0 + col, y: y0, z: z0 + row, keys: CHEST_LOCK.roll(chestRng, { floor: k })!, item: null });
         spots = spots.filter(([c, r]) => c !== col || r !== row);
       }
@@ -606,7 +637,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
       const spot = takeFree(rPractice, freeByRoom, lessons.filter(id => !pedestalRooms.includes(id)));
       if (!spot) break;
       pedestalRooms.push(spot.room);
-      w.data[w.idx(spot.x, y0, spot.z)] = MAT.pedestal;
+      w.writeBlock(w.idx(spot.x, y0, spot.z), MAT.pedestal);
       practices.push(laid(spot.room, spot.x, spot.z));
     }
 
@@ -615,7 +646,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
       const spots = freeIn(start);
       if (spots.length) {
         const [x, z] = rAltar.pick(spots);
-        w.data[w.idx(x, y0, z)] = MAT.pedestal;
+        w.writeBlock(w.idx(x, y0, z), MAT.pedestal);
         altar = laid(gid(start.id), x, z);
       }
     }
@@ -625,7 +656,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
       const spots = freeIn(way);
       if (spots.length) {
         const [x, z] = rSanctuary.pick(spots);
-        w.data[w.idx(x, y0, z)] = MAT.chest;
+        w.writeBlock(w.idx(x, y0, z), MAT.chest);
         chests.push({ room: gid(way.id), x, y: y0, z, keys: 0, item: null, meditation: true });
       }
     }
@@ -635,7 +666,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
       const spot = takeFree(rChest, freeByRoom, lessons.filter(id => !chestRooms.includes(id)));
       if (!spot) break;
       chestRooms.push(spot.room);
-      w.data[w.idx(spot.x, y0, spot.z)] = MAT.chest;
+      w.writeBlock(w.idx(spot.x, y0, spot.z), MAT.chest);
       chests.push({ room: spot.room, x: spot.x, y: y0, z: spot.z, keys: 0, item: null, draws: { ...roots.chestDraws } });
     }
 
@@ -688,10 +719,10 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
   if (labRoom >= 0 && !placed()) {
     const onOther = (t: { x: number; z: number }) =>
       keys.some(k => k.x === t.x && k.z === t.z) || bombs.some(b => b.x === t.x && b.z === t.z) || (spawn[0] === t.x + 0.5 && spawn[2] === t.z + 0.5);
-    const free = labTiles.filter(t => w.get(t.x, t.y, t.z) === AIR && !onOther(t));
+    const free = labTiles.filter(t => w.genGet(t.x, t.y, t.z) === AIR && !onOther(t));
     if (free.length) {
       const t = labRng.pick(free);
-      w.data[w.idx(t.x, t.y, t.z)] = stationMat;
+      w.writeBlock(w.idx(t.x, t.y, t.z), stationMat);
       const at = { room: t.room, x: t.x, y: t.y, z: t.z };
       if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
     }
@@ -700,7 +731,7 @@ export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorP
   if (k === LAST_FLOOR) {
     for (let y = 0; y <= SURFACE_Y + LAVA_TOP; y++) for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
       const i = w.idx(x, y, z);
-      if (w.data[i] !== AIR) w.elem[i] = 0;
+      if (w.generatedAt(i) !== AIR) w.elem[i] = 0;
     }
   }
   // 5. the secret room, last: an empty cell of its floor, from its own fork, so nothing above moves (#414)
@@ -734,29 +765,29 @@ export function carveInterior(w: VoxelWorld, t: RoomTemplate, x0: number, y0: nu
     const x = x0 + col, z = z0 + row;
     // the height above ROOM_H, shaped into a vault or a dome
     const top = y1 + ceilingRise(t.ceiling ?? 'flat', height - ROOM_H, col, row, RW, RD);
-    for (let y = y1 + 1; y <= top; y++) w.data[w.idx(x, y, z)] = AIR;
+    for (let y = y1 + 1; y <= top; y++) w.writeBlock(w.idx(x, y, z), AIR);
     const s = CELL_STACK[ch];
     if (s) {
       const m = mood === 'reinforced' ? hardened(zoned(s.m, k)) : zoned(s.m, k);
       // '#' reaches the ceiling (whatever its height); 'X' stops two blocks under it
       const n = ch === '#' ? top - y0 + 1 : ch === 'X' ? top - y0 - 1 : s.h;
-      for (let h = 0; h < n; h++) w.data[w.idx(x, y0 + h, z)] = m;
+      for (let h = 0; h < n; h++) w.writeBlock(w.idx(x, y0 + h, z), m);
       // a plug's wall goes on above its dirt
       const plug = CELL_PLUG[ch];
-      if (plug) for (let h = s.h; h < top - y0 + 1 - plug.under; h++) w.data[w.idx(x, y0 + h, z)] = mood === 'reinforced' ? hardened(plug.m) : plug.m;
+      if (plug) for (let h = s.h; h < top - y0 + 1 - plug.under; h++) w.writeBlock(w.idx(x, y0 + h, z), mood === 'reinforced' ? hardened(plug.m) : plug.m);
     }
     const el = CELL_ELEMENT[ch];
     if (el) carveElement(w, x, y0, z, el, frozen);
     for (const layer of t.layers ?? []) {
       const lc = cellAt({ ...t, rows: layer.rows }, col, row, flipX, flipZ), ly = y0 + layer.y;
       const ls = CELL_STACK[lc];
-      if (ls) w.data[w.idx(x, ly, z)] = mood === 'reinforced' ? hardened(zoned(ls.m, k)) : zoned(ls.m, k);
+      if (ls) w.writeBlock(w.idx(x, ly, z), mood === 'reinforced' ? hardened(zoned(ls.m, k)) : zoned(ls.m, k));
       else if (lc === 'f') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_FIRE);
     }
     if (DECOR_CHARS.has(ch)) {
       // decor slot: rolled in row order from the room's own layout fork
       const key = DECOR_SLOTS[mood][ch as '?' | '~' | '!'].roll(layout, { floor: k });
-      if (key) w.data[w.idx(x, y0, z)] = zoned(MAT[key], k);
+      if (key) w.writeBlock(w.idx(x, y0, z), zoned(MAT[key], k));
     }
     if ('PTKH'.includes(ch)) markers.push({ ch, x, z });
   }
@@ -776,7 +807,7 @@ function hardenShell(w: VoxelWorld, rm: RoomInfo, shell: number[]) {
     if (x >= rm.x0 && x <= x1 && z >= rm.z0 && z <= z1 && y >= rm.y0 && y <= top) continue;
     if (!w.inside(x, y, z)) continue;
     const i = w.idx(x, y, z);
-    if (shell.includes(w.data[i])) w.data[i] = MAT.obsidian;
+    if (shell.includes(w.generatedAt(i))) w.writeBlock(i, MAT.obsidian);
   }
 }
 
@@ -912,11 +943,11 @@ function carveElement(w: VoxelWorld, x: number, y0: number, z: number, el: { el:
     const i = w.idx(x, y0 - d, z);
     // the ninth circle is frozen: its pools are ice (solid, slippery, breakable), never water
     // (only its surface: the water stays liquid under the ice, review levels L4–L6 point 9)
-    if (frozen && el.el === 'water' && d === 1) { w.data[i] = MAT.ice; w.elem[i] = 0; continue; }
-    w.data[i] = AIR;
+    if (frozen && el.el === 'water' && d === 1) { w.writeBlock(i, MAT.ice); w.elem[i] = 0; continue; }
+    w.writeBlock(i, AIR);
     w.elem[i] = el.el && el.el !== 'fire' ? elemByteOf(EL_ID[el.el]) : 0;
   }
-  if (el.depth >= 2) w.data[w.idx(x, y0 - el.depth - 1, z)] = lining;
+  if (el.depth >= 2) w.writeBlock(w.idx(x, y0 - el.depth - 1, z), lining);
   if (el.el === 'fire') w.elem[w.idx(x, y0, z)] = elemByteOf(EL_FIRE);
 }
 
@@ -929,9 +960,9 @@ function carveLavaBelow(w: VoxelWorld, rng: Rng, y0: number, lava: NonNullable<L
   const nearShaft = (x: number, z: number) =>
     x >= hole.x - LAVA_CLEAR && x < hole.x + hole.size + LAVA_CLEAR && z >= hole.z - LAVA_CLEAR && z < hole.z + hole.size + LAVA_CLEAR;
   const put = (x: number, y: number, z: number) => {
-    if (x < 1 || z < 1 || x > w.sx - 2 || z > w.sz - 2 || w.get(x, y, z) === AIR || w.get(x, y, z) === MAT.bedrock || nearShaft(x, z)) return;
+    if (x < 1 || z < 1 || x > w.sx - 2 || z > w.sz - 2 || w.genGet(x, y, z) === AIR || w.genGet(x, y, z) === MAT.bedrock || nearShaft(x, z)) return;
     const i = w.idx(x, y, z);
-    w.data[i] = AIR;
+    w.writeBlock(i, AIR);
     w.elem[i] = elemByteOf(EL_LAVA);
     w.markDirty(x, y, z);
   };
@@ -1015,7 +1046,7 @@ function fillRock(w: VoxelWorld, layers: [number, number], themes: RockTheme[]) 
         }
       }
       if (edgeRow || (y < SURFACE_Y && (x === 0 || x === w.sx - 1))) m = MAT.bedrock;
-      w.data[i] = m;
+      w.writeBlock(i, m);
     }
   }
   // only the surface is meshed now (the grass you see from the sky); floors are marked when they
@@ -1041,5 +1072,5 @@ function carveDoorway(w: VoxelWorld, d: DoorSpec) {
 /** Fills a box with a material; it also clears the element layer (a carved wall holds no water). */
 function fillBox(w: VoxelWorld, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: number) {
   for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++)
-    if (w.inside(x, y, z)) { const i = w.idx(x, y, z); w.data[i] = m; w.elem[i] = 0; }
+    if (w.inside(x, y, z)) { const i = w.idx(x, y, z); w.writeBlock(i, m); w.elem[i] = 0; }
 }

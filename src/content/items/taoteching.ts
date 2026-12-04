@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Intentions pass through up to 5 blocks of ANY tier (even obsidian), damaging every block they cross, and keep flying. Mining ×1.5.',
   inspiredBy: 'Lao Tzu, Tao Te Ching (public domain)',
   pools: { treasure: 1, vault: 2 },
-  tags: ['mind', 'emotion', 'intent', 'mining'],
+  tags: ['crown', 'mind', 'emotion', 'intent', 'mining'],
   color: pal('path.mind.glow'),
   quality: 4,
   icon: {

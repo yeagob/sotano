@@ -1,0 +1,298 @@
+// The whole-run round trip (RUN-SAVE §13): a real Game built in Node, with only the render, WebGL, the DOM, input and
+// audio stubbed (tests/helpers/stub.ts). A scripted run (practices, blocks broken and placed, a chest opened, a
+// projection released), then snapshot, JSON, parse, resume into a fresh Game, snapshot again: the two snapshots are
+// equal and the voxel arrays byte-equal.
+
+import { describe, expect, it, vi } from 'vitest';
+
+vi.hoisted(() => {
+  const g = globalThis as Record<string, unknown>;
+  const noop = () => undefined;
+  // a 2D context that accepts every call (icons and textures draw into it)
+  const ctx: unknown = new Proxy(function () { /* ctx */ }, {
+    get: (_t, k) => (k === 'then' ? undefined : k === 'canvas' ? { width: 64, height: 64 } : k === 'measureText' ? () => ({ width: 1 }) : k === 'getImageData' ? (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(Math.max(1, w * h * 4)), width: w, height: h }) : ctx),
+    apply: () => ctx, set: () => true,
+  });
+  g.matchMedia ??= () => ({ matches: false, addEventListener: noop, removeEventListener: noop });
+  g.devicePixelRatio ??= 1;
+  g.addEventListener ??= noop;
+  g.removeEventListener ??= noop;
+  g.innerWidth ??= 800; g.innerHeight ??= 600;
+  g.document ??= {
+    addEventListener: noop, removeEventListener: noop,
+    body: { classList: { add: noop, remove: noop, toggle: noop, contains: () => false } },
+    createElement: () => ({ getContext: () => ctx, width: 64, height: 64, style: {}, classList: { add: noop, remove: noop }, addEventListener: noop, appendChild: noop, toDataURL: () => '' }),
+    getElementById: () => null, querySelector: () => null,
+  };
+  g.requestAnimationFrame ??= noop;
+});
+
+const S = async () => (await import('./helpers/stub')).stubModule;
+vi.mock('three', async (orig) => ({ ...(await orig<typeof import('three')>()), WebGLRenderer: (await import('./helpers/stub')).stub }));
+vi.mock('../src/render/atlas', async () => (await S())());
+vi.mock('../src/render/chakra-wall', async () => (await S())({ chakraWallBlocks: () => [] }));
+vi.mock('../src/render/chunks', async () => (await S())({ OUTER_VIEW: 64, VOID_VIEW: 64 }));
+vi.mock('../src/render/companion-view', async () => (await S())());
+vi.mock('../src/render/debris-view', async () => (await S())());
+vi.mock('../src/render/hands', async () => (await S())());
+vi.mock('../src/render/mastery-stone', async () => (await S())());
+vi.mock('../src/render/missile-view', async () => (await S())({ LOVE_BLAST: 0, MISSILE_TRAIL: 0 }));
+vi.mock('../src/render/page-stone', async () => (await S())());
+vi.mock('../src/render/particles', async () => (await S())());
+vi.mock('../src/render/photo-board', async () => (await S())());
+vi.mock('../src/render/photo-capture', async () => (await S())());
+vi.mock('../src/render/tablets', async () => (await S())({ currentVoice: () => ({ lang: 'en' }), panelImages: { preloadPage: () => Promise.resolve() } }));
+vi.mock('../src/render/wind-view', async () => (await S())());
+vi.mock('../src/render/worm-view', async () => (await S())());
+vi.mock('../src/sky/render/meditation-sky', async () => (await S())({ STAR_DIM: 0 }));
+vi.mock('../src/input/input', async () => (await S())({ activeDevice: () => 'keyboard', onDeviceChange: () => undefined }));
+vi.mock('../src/input/touch', async () => (await S())());
+vi.mock('../src/input/fullscreen-button', async () => (await S())());
+vi.mock('../src/game/hud', async () => (await S())());
+vi.mock('../src/realms/spinner', async () => (await S())());
+vi.mock('../src/audio/sfx', async () => (await S())());
+vi.mock('../src/audio/music', async () => (await S())());
+vi.mock('../src/audio/meditation', async () => (await S())());
+vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () => '' }));
+vi.mock('../src/audio/sky', async () => (await S())());
+vi.mock('../src/game/book-download', async () => (await S())());
+
+import type { Game as GameT } from '../src/game/game';
+import { MAT, AIR } from '../src/content/materials';
+import { ITEMS } from '../src/content/items';
+import { encodeRunSnapshot, type RunSnapshot } from '../src/save/run-snapshot';
+import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
+import { calmRefusal } from '../src/save/run-calm';
+import { ElderReading } from '../src/content/presences/elder-story';
+import { WanderLap } from '../src/content/presences/wanderer-walk';
+import { elderBookPages } from '../src/content/book';
+import { BLOOD_SLOT_SOURCE } from '../src/entities/hearts';
+import { TRICKSTER_SOURCE } from '../src/content/presences';
+
+type Any = any; // the scripted run reaches the Game's private parts, as the other game tests do
+
+/** Steps the world until the moment is calm (the drops of a release are delayed actions), at most `max` steps. */
+function settle(g: GameT, max = 600): string | null {
+  for (let i = 0; i < max; i++) {
+    const why = calmRefusal(g.calmView());
+    if (why === null) return null;
+    g.step();
+  }
+  return calmRefusal(g.calmView());
+}
+
+/** A scripted run on floor 0: two practices, blocks broken and placed, a chest opened, a projection released. */
+function play(g: GameT) {
+  const x = g as Any;
+  const items = ITEMS.filter(i => !i.weapon).slice(0, 2);
+  for (const it of items) expect(g.grant(it.id)).toBe(true);
+  const b = g.player.body;
+  const px = Math.floor(b.x), py = Math.floor(b.y), pz = Math.floor(b.z);
+  // break the wall blocks around the start, place bricks on the floor beside the body
+  let broken = 0;
+  for (let dx = -8; dx <= 8 && broken < 6; dx++) for (let dz = -8; dz <= 8 && broken < 6; dz++) {
+    const wx = px + dx, wz = pz + dz;
+    if (g.dw.get(wx, py + 1, wz) !== AIR && g.breakBlock(wx, py + 1, wz, 'intent', 'test', false)) broken++;
+  }
+  g.dw.set(px + 2, py, pz + 2, MAT.brick);
+  g.dw.set(px - 2, py, pz - 2, MAT.brick);
+  // floor 1 is laid as entering it lays it, and one of its chests is opened
+  x.activate(1);
+  const chest = x.chests.find((c: Any) => !c.opened && !c.spec.meditation);
+  if (chest) x.openChest(chest, 0);
+  // a projection in a room of floor 0, released at once
+  const room = [...x.rooms.values()].find((r: Any) => r.floor === 0 && r.type !== 'start');
+  const e = x.spawnEnemy('doubt', room, 0, room.x0 + 2.5, room.y0 + 1, room.z0 + 2.5);
+  expect(e).toBeTruthy();
+  e.spawning = 0;
+  x.enemies.kill(e);
+  return { broken, chest: !!chest };
+}
+
+describe('the whole run, saved and resumed (RUN-SAVE §13)', () => {
+  it('a Game built in Node: play, snapshot, JSON, parse, resume in a fresh Game, an equal second snapshot', { timeout: 120000 }, async () => {
+    const { Game } = await import('../src/game/game');
+    const g = new Game({} as HTMLCanvasElement, 'ABCD-EFGH');
+    expect(settle(g)).toBeNull();
+    const done = play(g);
+    expect(done.broken).toBeGreaterThan(0);
+    expect(settle(g)).toBeNull();
+    const first = g.snapshot(1000) as RunSnapshot;
+    expect(first).not.toBeNull();
+    expect(first.practices.items.length).toBeGreaterThanOrEqual(2);
+    expect(done.chest).toBe(true);
+    expect(first.things.chests.some(c => c.opened)).toBe(true);
+    expect(first.world.voxels.length).toBeGreaterThan(8);
+    const parsed = decodeRunSnapshot(encodeRunSnapshot(first))!;
+    expect(parsed).not.toBeNull();
+
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    expect(h.resume(parsed)).toEqual({ ok: true });
+    expect(calmRefusal(h.calmView())).toBeNull();
+    const second = h.snapshot(1000) as RunSnapshot;
+    expect(second).not.toBeNull();
+    expect(Buffer.from(h.dw.data).equals(Buffer.from(g.dw.data))).toBe(true);
+    for (const part of Object.keys(first) as (keyof RunSnapshot)[]) expect(second[part], part).toEqual(first[part]);
+  });
+});
+
+/** A fresh Game at a calm moment of a fixed seed. */
+async function calmGame(): Promise<GameT> {
+  const { Game } = await import('../src/game/game');
+  const g = new Game({} as HTMLCanvasElement, 'ABCD-EFGH');
+  expect(settle(g)).toBeNull();
+  return g;
+}
+
+/** Snapshot, JSON, parse, resume in a fresh Game: the resumed Game, and the first snapshot. */
+async function roundTrip(g: GameT): Promise<{ h: GameT; first: RunSnapshot; second: RunSnapshot }> {
+  const { Game } = await import('../src/game/game');
+  const why = calmRefusal(g.calmView());
+  expect(why).toBeNull();
+  const first = g.snapshot(1000)!;
+  const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+  expect(h.resume(decodeRunSnapshot(encodeRunSnapshot(first))!)).toEqual({ ok: true });
+  const second = h.snapshot(1000)!;
+  expect(second).toEqual(first);
+  return { h, first, second };
+}
+
+/** The beings of the dungeon's rooms, alive. */
+const beings = (g: GameT): Any[] => (g as Any).enemies.list.filter((e: Any) => e.alive && (g as Any).rooms.has(e.room));
+/** The being of `h` at the same place and of the same kind as `e` of the other Game. */
+const twin = (h: GameT, e: Any): Any => beings(h).find(o => o.def === e.def && o.body.x === e.body.x && o.body.z === e.body.z);
+
+describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', () => {
+  const T = { timeout: 60000 };
+
+  it('tunnels: the minimap\'s dug cells', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    x.tunnels.dig(10, 150, 12); x.tunnels.dig(10, 151, 12); x.tunnels.dig(40, 150, 7);
+    const { h } = await roundTrip(g);
+    expect((h as Any).tunnels.exportCols()).toEqual(x.tunnels.exportCols());
+  });
+
+  it('releases: the projections released, per floor, with their tiers', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    x.releases.record(1, 'doubt', 'red'); x.releases.record(1, 'fear'); x.releases.record(2, 'doubt', 'yellow');
+    const { h } = await roundTrip(g);
+    expect((h as Any).releases.exportState()).toEqual(x.releases.exportState());
+    expect((h as Any).releases.lastTier(1)).toBe('black');
+  });
+
+  it('elderStory: the Elder\'s reading in progress, on the same being', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    const e = beings(g)[0], page = elderBookPages()[0];
+    const reading = new ElderReading(6, 2);
+    x.elderStory = { reading, page, enemyId: e.id };
+    const { h } = await roundTrip(g);
+    const story = (h as Any).elderStory;
+    expect(story.page).toBe(page);
+    expect(story.reading.position).toBe(2);
+    expect(story.reading.hasLeft).toBe(false);
+    expect(story.enemyId).toBe(twin(h, e).id);
+  });
+
+  it('wanderLaps: a Wanderer\'s lap, on the same being', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    const e = beings(g)[0];
+    x.wanderLaps.set(e.id, WanderLap.from([true, 3, 5]));
+    const { h } = await roundTrip(g);
+    expect((h as Any).wanderLaps.get(twin(h, e).id).state()).toEqual([true, 3, 5]);
+  });
+
+  it('summoner: a summon\'s summoner, both ids remapped', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    const [a, b] = beings(g);
+    x.summoner.set(a.id, b.id);
+    const { h } = await roundTrip(g);
+    expect([...(h as Any).summoner]).toEqual([[twin(h, a).id, twin(h, b).id]]);
+  });
+
+  it('projectionSeq: a projection\'s spawn count', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    const e = beings(g)[1];
+    x.projectionSeq.set(e.id, 7);
+    const { h } = await roundTrip(g);
+    expect((h as Any).projectionSeq.get(twin(h, e).id)).toBe(7);
+  });
+
+  it('worm: the calm worm\'s state and its stream', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    expect(x.worm).not.toBeNull();
+    x.worm.walked = 17.5; x.worm.appearances = 2; x.worm.windows.push(4.25, 3.5); x.worm.tamed = true; x.worm.warmth = 3;
+    for (let i = 0; i < 5; i++) x.wormRng.next();
+    const { h } = await roundTrip(g);
+    expect((h as Any).worm.saveState()).toEqual(x.worm.saveState());
+    expect((h as Any).wormRng.state()).toEqual(x.wormRng.state());
+  });
+
+  it('worm: a worm that is up refuses the save', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    x.worm.state = 'cruise';
+    expect(calmRefusal(g.calmView())).toBe('boss');
+  });
+
+  it('serpent: the rite\'s pickup is the same pickup after the resume', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    const lying = x.pickups.list.filter((q: Any) => !q.taken);
+    x.serpent = lying[lying.length - 1];
+    const { h } = await roundTrip(g);
+    const s = (h as Any).serpent;
+    expect(s).toBeTruthy();
+    expect([s.type, s.x, s.y, s.z, s.item?.id]).toEqual([x.serpent.type, x.serpent.x, x.serpent.y, x.serpent.z, x.serpent.item?.id]);
+    expect((h as Any).pickups.list).toContain(s);
+  });
+
+  it('rootsGuards: each Roots chest\'s draws continue where they were', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    const r = x.rng.fork('test-guard');
+    r.next(); r.next();
+    x.rootsGuards.set('5,150,9', r);
+    const { h } = await roundTrip(g);
+    const back = (h as Any).rootsGuards.get('5,150,9');
+    expect(back.state()).toEqual(r.state());
+    expect(back.next()).toBe(r.next());
+  });
+
+  it('lavaSpent: the seconds of lavaWalk spent', T, async () => {
+    const g = await calmGame();
+    (g as Any).lavaSpent = 1.75;
+    const { h } = await roundTrip(g);
+    expect((h as Any).lavaSpent).toBe(1.75);
+  });
+
+  it('phase: the Lucid Dream box and its room', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    const room = [...x.rooms.values()][0];
+    x.phase = { box: { x0: 1, y0: 2, z0: 3, x1: 9, y1: 8, z1: 7 }, room, interior: { x0: 2, y0: 2, z0: 4, x1: 8, y1: 7, z1: 6 } };
+    const { h } = await roundTrip(g);
+    const ph = (h as Any).phase;
+    expect(ph.box).toEqual(x.phase.box);
+    expect(ph.interior).toEqual(x.phase.interior);
+    expect(ph.room).toBe((h as Any).rooms.get(room.id));
+  });
+
+  it('stat sources: the blood slot and the Trickster\'s price (the maximum health follows)', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    x.stats.add({ stat: 'maxHearts', layer: 'add', value: 1, source: BLOOD_SLOT_SOURCE });
+    x.stats.add({ stat: 'maxHearts', layer: 'add', value: -1, source: TRICKSTER_SOURCE });
+    x.stats.add({ stat: 'maxHearts', layer: 'add', value: 2, source: BLOOD_SLOT_SOURCE });
+    const { h } = await roundTrip(g);
+    expect((h as Any).stats.modsOf(BLOOD_SLOT_SOURCE)).toEqual(x.stats.modsOf(BLOOD_SLOT_SOURCE));
+    expect((h as Any).stats.modsOf(TRICKSTER_SOURCE)).toEqual(x.stats.modsOf(TRICKSTER_SOURCE));
+    expect(h.maxHp).toBe(g.maxHp);
+  });
+
+  it('the Roots\' book: the rooms entered decide the page at the end, as in the live run', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    const book = x.roots.book;
+    for (const room of book.layout.ring) book.enterRoom(room);
+    book.enterRoom(book.layout.door);
+    const { h } = await roundTrip(g);
+    const back = (h as Any).roots.book;
+    expect(back.exportState()).toEqual(book.exportState());
+    // both runs would advance the page at their end
+    expect(back.endRun()).toBe(book.endRun());
+  });
+});

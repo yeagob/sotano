@@ -4,7 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also none |
+| Old path tags | Will; also none |
+| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Kaizen, the practice of continuous small improvement |
@@ -28,10 +29,10 @@ Your intentions break through up to 2 extra soft blocks (dirt, crates) and keep 
 
 Each small step reaches a little further than the last. A continuous improvement adds one block to what you can place, the way a small change adds up over time.
 
-## Synergies and states of being
+## Synergies and chakra
 
 - [Compound Effect](../synergies/COMPOUND-EFFECT.md)
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
+- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions
 

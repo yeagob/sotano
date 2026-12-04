@@ -1,5 +1,3 @@
-// Runtime reward tables. Luck tilts them (Gratitude Journal, states of being…).
-
 import { table } from '../../core/tables';
 import type { PickupKind } from '../../game/events';
 

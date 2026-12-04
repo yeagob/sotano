@@ -5,6 +5,7 @@
 
 import { afterEach, describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS } from '../src/content/achievements';
+import { chakrasComplete } from '../src/content/chakras';
 import { ITEM_BY_ID } from '../src/content/items';
 import { CRATE_DROP_MIN, crateChanceInBand } from '../src/content/tables/crates';
 import { CRATE_CHANCE_CAP, EXTRA_PRACTICE_BAND, FIXED_PRACTICES, gainsAt, rootsRewards, rootsCrateChance } from '../src/content/tables/roots-mastery';
@@ -192,7 +193,7 @@ describe('stations and pages (ACHIEVEMENTS §1)', () => {
   });
 });
 
-describe('blocks, projections and states of being (ACHIEVEMENTS §1)', () => {
+describe('blocks, projections and chakras (ACHIEVEMENTS §1)', () => {
   it('blocks.placed counts across runs: a second session on the saved record carries the count on, and unlocks at 1000', () => {
     const { record, store } = fresh();
     const first = session(record, store);
@@ -228,14 +229,28 @@ describe('blocks, projections and states of being (ACHIEVEMENTS §1)', () => {
     expect(ids(next.track('projectionDestroyed', { def: 'doubt', boss: false }, NOW + 1))).toEqual(['projections.destroyed']);
   });
 
-  it('each state of being unlocks the first time its synergy turns on, in any run, and a second time gives nothing', () => {
+  it('each chakra unlocks the first time its synergy turns on, in any run, and a second time gives nothing', () => {
     const { record, store } = fresh();
-    expect(ids(session(record, store).track('synergyOn', { synergy: 'resolute' }, NOW))).toEqual(['state.resolute']);
+    expect(ids(session(record, store).track('synergyOn', { synergy: 'chakra_solar' }, NOW))).toEqual(['chakra.solar']);
     const later = session(loadMeta(store), store);
-    expect(later.track('synergyOn', { synergy: 'resolute' }, NOW + 1)).toEqual([]);
-    expect(ids(later.track('synergyOn', { synergy: 'open_hearted' }, NOW + 2))).toEqual(['state.open-hearted']);
+    expect(later.track('synergyOn', { synergy: 'chakra_solar' }, NOW + 1)).toEqual([]);
+    expect(ids(later.track('synergyOn', { synergy: 'chakra_heart' }, NOW + 2))).toEqual(['chakra.heart']);
     expect(later.level).toBe(2);
-    expect(later.pending).toBe(1); // the second session's own queue: the first session's notice is its card, not this one
+    expect(later.pending).toBe(1);
+  });
+
+  it('the seven chakras, opened across runs, let chakra.all unlock once, saved, and the save then reads every chakra', () => {
+    const { record, store } = fresh();
+    const k = session(record, store);
+    for (const c of ['root', 'sacral', 'solar', 'heart', 'throat', 'brow']) k.track('synergyOn', { synergy: `chakra_${c}` }, NOW);
+    expect(chakrasComplete(id => k.unlocked(id))).toBe(false);
+    const later = session(loadMeta(store), store);
+    later.track('synergyOn', { synergy: 'chakra_crown' }, NOW + 1);
+    expect(chakrasComplete(id => later.unlocked(id))).toBe(true);
+    expect(ids(later.track('chakrasAll', { chakras: 7 }, NOW + 2))).toEqual(['chakra.all']);
+    expect(later.track('chakrasAll', { chakras: 7 }, NOW + 3)).toEqual([]);
+    expect(loadMeta(store).achievements['chakra.all']).toBe(NOW + 2);
+    expect(later.level).toBe(8);
   });
 
   it('the sandbox and the lab unlock none of them and write nothing', () => {
@@ -243,7 +258,8 @@ describe('blocks, projections and states of being (ACHIEVEMENTS §1)', () => {
     const k = session(record, store);
     k.live = false;
     for (let i = 0; i < 1000; i++) k.track('blockPlaced', { afterPact: true }, NOW);
-    expect(k.track('synergyOn', { synergy: 'embodied' }, NOW)).toEqual([]);
+    expect(k.track('synergyOn', { synergy: 'chakra_root' }, NOW)).toEqual([]);
+    expect(k.track('chakrasAll', { chakras: 7 }, NOW)).toEqual([]);
     expect(k.track('projectionConverted', { def: 'doubt', boss: false }, NOW)).toEqual([]);
     expect(k.track('projectionDestroyed', { def: 'doubt', boss: false }, NOW)).toEqual([]);
     expect(k.pending).toBe(0);

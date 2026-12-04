@@ -4,7 +4,8 @@ Up: [Body folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Body; also none |
+| Old path tags | Body; also none |
+| Path (chakra) | [Root](../chakras/ROOT.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Sleep hygiene (cognitive behavioural therapy for insomnia) |
@@ -23,9 +24,9 @@ Rest is not lost time: it is where the body rebuilds what the day wore down.
 - heart containers: +1
 - invulnerability after a hit: +0.5 s
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Embodied](../states-of-being/EMBODIED.md) (counts the body tag)
+- [Root path](../chakras/ROOT.md) (counts the root tag; four practices open the path)
 
 ## Open questions
 

@@ -177,6 +177,17 @@ export class TunnelLog {
     this.version++;
   }
 
+  /** The dug cells as a run save keeps them (RUN-SAVE §6.2): each column's key and its rows, in insertion order. */
+  exportCols(): [number, number[]][] {
+    return [...this.cols].map(([k, ys]) => [k, [...ys]]);
+  }
+
+  /** The dug cells back from a run save, replacing these. */
+  importCols(cols: readonly (readonly [number, readonly number[]])[]) {
+    this.cols = new Map(cols.map(([k, ys]) => [k, new Set(ys)]));
+    this.version++;
+  }
+
   /** The tunnel tiles of the band [y0, y1], as world (x, z) columns. `open` says whether a block is still air. */
   tiles(y0: number, y1: number, open: (x: number, y: number, z: number) => boolean, min = TUNNEL_MIN_HEIGHT): [number, number][] {
     const out: [number, number][] = [];

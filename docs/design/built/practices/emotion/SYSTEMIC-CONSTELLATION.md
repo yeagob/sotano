@@ -4,7 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion; also Mind |
+| Old path tags | Emotion; also Mind |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Family and systemic constellations (Bert Hellinger and later systemic practitioners) |
@@ -24,10 +25,9 @@ Projections materialise with 30% less health and 15% slower.
 - projection speed at materialisation: x0.85
 - when a projection is materialised
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

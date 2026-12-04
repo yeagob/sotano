@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Every meal you eat: jump +6%, up to 6 times (starts at 1).',
   inspiredBy: 'Hara hachi bu, the Okinawan habit of eating until 80% full',
   pools: { treasure: 0.5 },
-  tags: ['body', 'meal', 'nourish'],
+  tags: ['root', 'body', 'meal', 'nourish'],
   color: pal('path.body.glow'),
   quality: 1,
   icon: {

@@ -60,7 +60,7 @@ describe('the Wall Jump item', () => {
   it('is in the catalogue under its id, a quality 3 body practice in the treasure pool (the common one)', () => {
     expect(ITEM_BY_ID.get('wall-jump')).toBe(wallJump);
     expect(Object.keys(wallJump.pools)).toEqual(['treasure']);
-    expect(wallJump.tags).toEqual(['body']);
+    expect(wallJump.tags).toEqual(['root', 'body']);
     expect(wallJump.quality).toBe(3);
   });
 

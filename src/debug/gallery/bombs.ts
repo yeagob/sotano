@@ -5,7 +5,9 @@
 // Colour, greyscale and the colour-blindness filters are the gallery's &filter parameter.
 
 import * as THREE from 'three';
-import { pal, type PalToken } from '../../content/palette';
+import { HUD_ICONS } from '../../content/hud-icons';
+import { hudIconUrl } from '../../render/icons';
+import { pal, palCss, type PalToken } from '../../content/palette';
 import { DEBRIS_SIZE } from '../../physics/debris';
 import { buildSeed, disposeSeed, fuseSeed, SEED_H, SEED_VOXEL, type SeedKind } from '../../render/seed-model';
 import type { GalleryKit } from '../gallery';
@@ -42,6 +44,22 @@ function frame(kind: SeedKind, fuse: number, dist: number, bg: PalToken, fog?: P
 }
 
 export function bombsGallery(g: GalleryKit) {
+  g.head('HUD seeds at phone size');
+  const icons = g.row();
+  icons.id = 'bomb-hud-proof';
+  for (const bg of ['ink.panel', 'bone.paper'] as const) {
+    for (const [name, glyph] of [['Negative', HUD_ICONS.seed], ['Positive', HUD_ICONS.seedLove]] as const) {
+      const field = document.createElement('div');
+      field.style.cssText = 'display:grid;place-items:center;width:92px;height:60px;background:' + palCss(bg);
+      const img = new Image(24, 24);
+      img.alt = '';
+      img.style.imageRendering = 'pixelated';
+      img.src = hudIconUrl(glyph);
+      field.append(img);
+      g.fig(icons, field, name + ' · ' + bg);
+    }
+  }
+
   g.head('Bombs: the bomb (negative, black) and the white bomb (placed at positive polarity), at rest and at fuse 0.3');
   for (const bg of ['rock.f1.base', 'ink.void'] as PalToken[]) {
     const r = g.row();

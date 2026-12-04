@@ -9,9 +9,11 @@
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Kairos } from '../src/game/kairos';
+import { ChakraCeremony } from '../src/game/chakra-ceremony';
 import { BOSS_BY_ID } from '../src/content/bosses';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { defaultMeta, noStore } from '../src/game/meta';
+import { PhotoAlbum } from '../src/game/polaroid';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -51,13 +53,14 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
   // the achievements' keeper the frame checks for a card (the constructor makes it; this rig skips the constructor)
   g.keeper = new AchievementKeeper(defaultMeta(), noStore);
   const hud: any = {
+    menu: { started: true, page: 'home', open(page: string) { this.page = page; } },
     bar: null as unknown,
     bossBar(b: unknown) { this.bar = b; },
     shakeAmount: () => 0,
     sanctuary: { covering: false },
     sanctuaryOpen: false, screenOpen: false, tollOpen: false, bannerOpen: false, presenceOfferOpen: false,
     kairos() {}, update() {}, fadeIn() {}, fadeOut() {}, dismissBanner() {}, screenKey() {}, closeScreen() {}, closeToll() {},
-    moveSelection() {}, confirmToll() {}, setFov() {},
+    moveSelection() {}, confirmToll() {}, setFov() {}, viewfinder() {}, setPhotoButton() {},
   };
   // `restart` is the device that presses R this frame (null: no press)
   const input: any = {
@@ -72,7 +75,8 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     realm, depth: 1, maxDepth: 99, room: ROOM,
     floors: new Map(), bossRooms: new Map(), enemies: { list: [] as unknown[] },
     player, hud, input,
-    kairos: new Kairos(), inventory: { has: () => false, memoryFor: () => ({}) },
+    kairos: new Kairos(), rite: new ChakraCeremony(), inventory: { has: () => false, memoryFor: () => ({}) },
+    album: new PhotoAlbum(noStore), photo: null, photoSpent: new Set<number>(),
     simulateUnlocked: false, paused: false, sandbox: undefined,
     choiceGuard: { open() {}, tick() {}, get ready() { return true; } },
     restartT: 0, revealT: -1, deadT: 0, fpsAcc: 0, fpsN: 0, fovNow: 0, time: 0,
@@ -165,7 +169,7 @@ describe('the boss bar (issue #163)', () => {
     expect(bar(g)).toBeNull();
   });
 
-  it('a pause card does not leave the fight, and the pad restart from the pause card resets it', () => {
+  it('a pause and the pad restart confirmation keep the fight until a new run is confirmed', () => {
     const g = rig();
     fightOn(g);
     frames(g, 1);
@@ -173,6 +177,10 @@ describe('the boss bar (issue #163)', () => {
     frames(g, 1);
     expect(bar(g)).not.toBeNull();
     pressRestart(g, 'gamepad');
+    expect(g.hud.menu.page).toBe('restart');
+    expect(bar(g)).not.toBeNull();
+    g.act('restart');
+    frames(g, RESTART_FRAMES);
     expect(g.bossRooms.size).toBe(0);
     expect(bar(g)).toBeNull();
   });

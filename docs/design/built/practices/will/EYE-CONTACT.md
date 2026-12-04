@@ -4,7 +4,8 @@ Up: [Will folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Will; also Aim (mechanic tag) |
+| Old path tags | Will; also Aim (mechanic tag) |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Eye contact in exposure and assertiveness training |
@@ -31,9 +32,9 @@ It only adds steering. Damage, mining and the shot's size stay as they are; a po
 
 Eye Contact and [Dowsing](../mind/DOWSING.md) cannot both guide. The one gained last writes the target of the shot; the rule and its tests are in [AIM-PRACTICES](../AIM-PRACTICES.md).
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Resolute](../states-of-being/RESOLUTE.md) (counts the will tag)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 
 ## Open questions
 

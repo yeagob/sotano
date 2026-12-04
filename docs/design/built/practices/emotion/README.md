@@ -2,9 +2,9 @@
 
 Up: [all practices](../README.md) · [built design](../../README.md)
 
-Emotion is the path of feeling instead of avoiding: release, compassion and facing what hurts (first draft, section 3). Emotion practices change how projections touch you and what your intentions do to them. Three of them make the state of being Open-hearted.
+Emotion is the path of feeling instead of avoiding: release, compassion and facing what hurts (first draft, section 3). Emotion practices change how projections touch you and what your intentions do to them. Since #362 the path opens nothing: each practice belongs to one of the seven chakras.
 
-The folder holds the practices whose first path tag is emotion. Practices that also carry this path are listed below the table, with a link to their own folder. Their state of being is [Open-hearted](../states-of-being/OPEN-HEARTED.md).
+The folder holds the practices whose first path tag is emotion. Practices that also carry this path are listed below the table, with a link to their own folder. Since #362 a path opens nothing: each practice belongs to one of the [seven chakras](../chakras/README.md), named in its document.
 
 ## Practices in this folder
 

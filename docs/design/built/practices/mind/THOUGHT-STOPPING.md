@@ -4,7 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Thought stopping (cognitive behavioural therapy) |
@@ -22,9 +23,9 @@ A projection hit by an intention freezes for 2 seconds: it stops moving and cann
 
 - when an intention hits a projection: it is frozen for 2 seconds
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Throat path](../chakras/THROAT.md) (counts the throat tag; four practices open the path)
 
 ## Open questions
 

@@ -13,7 +13,7 @@ export default defineItem({
   effect: '+1 heart container, and 0.25 s more invulnerability after each hit. Promised: no capture, toll or rule can take it from you.',
   inspiredBy: 'Kintsugi (the Japanese craft of mending pottery with gold)',
   pools: { covenant: 1 },
-  tags: ['emotion'],
+  tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),
   quality: 3,
   icon: {

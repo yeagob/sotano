@@ -12,7 +12,7 @@ export default defineItem({
   effect: 'Picking up a bomb, key or heart lets you walk through blocks for 3 seconds (more pickups add time, up to 6). Unbreakable blocks stay solid. You always come out in free space.',
   inspiredBy: 'Lucid dreaming (Frederik van Eeden, 1913)',
   pools: { vault: 1, boss: 0.5 },
-  tags: ['milagros', 'miracle', 'movement'],
+  tags: ['crown', 'milagros', 'miracle', 'movement'],
   color: pal('path.milagros.glow'),
   quality: 4,
   icon: {

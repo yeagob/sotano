@@ -13,6 +13,8 @@ The desktop scheme. Part of [Input](README.md).
 | launch a missile (with Dr. Launcher) | a quick double click of the left button (within 0.3 s; counts only while the pointer is locked) |
 | place | right click (throws the block if there is nowhere to place it) |
 | miracle (Kairos, when charged: stops time; press again to release the marks) | V |
+| photo (with the Instant Camera, issue #355) | P in play opens the square viewfinder, once per floor; P again puts the camera away; left click is the shutter. After a toll paid below the Roots the viewfinder opens by itself |
+| erase a photo (the Photos tab of the screen) | Delete or Backspace on the selected photo, or a right click on it: it is gone for ever. Enter or a click enlarges it |
 | throw | Q |
 | drink | G |
 | bomb | E |
@@ -55,3 +57,5 @@ The Boundary's meditation app takes the arrow keys (move between the choices), E
 ## Pointer lock unavailable
 
 The play button requests pointer lock from its click. If the browser denies it, play continues with an unlocked pointer: mouse movement and buttons still work within the window, and Escape pauses. Looking is limited by the screen edges until the pointer is repositioned. Leaving the window pauses as usual. A pending denied request cannot resume a game that was paused in the meantime.
+
+In the title and pause menus, Tab and Shift+Tab move focus. Enter or Space activates a control. Escape returns from an Options page or cancels the new-run confirmation.

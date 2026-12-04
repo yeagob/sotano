@@ -4,6 +4,7 @@ Each idea the game is built on: where it comes from (ids from [SOURCES.md](SOURC
 
 | Concept | Sources | In the game |
 |---|---|---|
+| **Growth rises from the root to the crown** | `chakras` | The seven paths: the chakras are the paths a person walks, from the body (Root) to the spirit (Crown), through the will (Sacral), fire and transformation (Solar plexus), the emotions (Heart), communication (Throat) and the mind (Third eye). Every practice is on one path; four of one path reach its state of being; all seven wake the serpent, a lift to every stat ([chakras](../design/built/practices/chakras/README.md)) |
 | **What cannot be fought can be ridden** | `dune` | The deep desert's great worm: no intention hurts it (only three explosions in its mouth kill it); good intentions from its head calm it, and a calm worm carries you ([WORM](../design/built/levels/worm-desert/WORM.md)) |
 | **Foresight from above** | `dune` | Prescience: having ridden the worm, the map of every floor shows all its rooms and where its practices lie ([PRESCIENCE](../design/not-built/practices/PRESCIENCE.md)) |
 | **No one is illuminated alone** | `lathe-of-heaven` | The ending of illumination: the friends of the run rise into the Sun with the player ([ILLUMINATION.md](../design/built/levels/totality/ILLUMINATION.md)) |
@@ -19,6 +20,7 @@ Each idea the game is built on: where it comes from (ids from [SOURCES.md](SOURC
 | **Forgiveness as release** | `course-in-miracles` | **Forgiveness**: what touches you is hurt instead of you |
 | **Transcending limits** ("No hay nada imposible...", the owner's line) | `no-impossible` | **Dr. Launcher** (the Miracles path): its missile keeps its line where a thrown bomb would fall ([DR-LAUNCHER.md](../design/built/practices/milagros/DR-LAUNCHER.md)) |
 | **Walking slowly** ("El acto más revolucionario...", the owner's line) | `walk-slowly` | **Walk Slowly** (Body): crouched on the ground, the world slows to half ([WALK-SLOWLY.md](../design/built/practices/body/WALK-SLOWLY.md)) |
+| **The threshold photo** (stop at the way down and keep one moment) | `instant-photography` | **Instant Camera** (Mind): each toll below the Roots frames one square photo; 24 of them make the wall where the player wakes ([PHOTOS](../design/built/levels/roots/PHOTOS.md)) |
 | **The love explosion** (our own, reusable) | — (our own) | Built: a positive missile of **Dr. Launcher** ends in an area explosion that mends blocks, heals allies, warms projections and grows creatures instead of breaking, in the bomb's radius ([DR-LAUNCHER.md](../design/built/practices/milagros/DR-LAUNCHER.md)) |
 | **Don't take anything personally** | `four-agreements` | **Nothing Personal**: contact hits often slide off |
 | **Be impeccable with your word** | `four-agreements` | Future: intentions that never miss what they're aimed at |
@@ -30,7 +32,7 @@ Each idea the game is built on: where it comes from (ids from [SOURCES.md](SOURC
 | **Listening to the river** | `siddhartha`, `tao-te-ching` | Water as emotion ([ELEMENTS](../design/built/elements/WATER.md)); a future river place in the depths |
 | **Think, wait, fast** | `siddhartha` | **Thinking, Waiting, Fasting**: reach further, recover longer, luck |
 | **Personal legend and omens** | `the-alchemist` | **Follow the Omens**: luck; the treasure that was where you started (endgame) |
-| **Inner alchemy** (transmutation) | `emerald-tablet`, `the-alchemist` | Furnaces turning raw blocks into refined ones; states of being |
+| **Inner alchemy** (transmutation) | `emerald-tablet`, `the-alchemist` | Furnaces turning raw blocks into refined ones; the paths opening as practices are held |
 | **Softness overcomes hardness** | `tao-te-ching` | **Tao Te Ching**: intentions flow through anything |
 | **Parts of a projection** (flesh, heart, mind, essence) | — | What a released projection leaves behind, named after its pattern (the Doubt's pause, the Lectern's silk); collected, never practices ([first bestiary draft §5.7](../design/built/projections/PARTS.md)) |
 | **Descent and return** | `monomyth`, `jung` | A run: down to grow, up to win |

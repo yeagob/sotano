@@ -24,7 +24,7 @@ Checked in the code on 2026-11-15 for this prologue:
 - **Creatures** (`src/content/creatures`, the creatures README): never die, never attack, grow with good intentions; the names and their meanings are the game's (Wonder, Mossling, Huddler, Drifter, Ferryback).
 - **Presences** (`src/content/presences`, the presences README): the Listener (takes a part, gives a reward, leaves), the Boundary (keeps the Sanctuary). The Sanctuary's meditations and rewards: `MEDITATION-APP.md`.
 - **Sky** (`docs/design/built/sky/README.md`): five guardians (panda, koala, elephant, lion, horse) and their herds, above the great tree.
-- **Practices and paths** (`src/content/items`, `src/content/palette.ts` `PATHS`): five paths (miracles, body, emotion, mind, will); three practices of one path make a state of being (`src/content/synergies.ts`). Miracles has one practice in code, Dr. Launcher (`drlauncher.ts`). Forgiveness is an emotion practice.
+- **Practices and paths** (`src/content/items`, `src/content/chakras.ts`): seven paths, the seven chakras (Root, Sacral, Solar plexus, Heart, Throat, Third eye, Crown); four practices of one path open it (`src/content/synergies.ts`). The Miracles, Dr. Launcher among them, are on the Crown. Forgiveness is a Heart practice.
 - **Toll and leaving behind** (`src/game/toll.ts`): the way down asks one thing from the hand or the hearts. A new run clears the hand, the keys, the bombs, the bonus hearts and the practices (`begin` in `src/game/game.ts`: `inventory.restore([])`); the save keeps the achievements, the mastery and the book's page (`src/game/meta.ts`).
 - **Hearts** (`src/entities/hearts.ts`, `src/content/hud-icons.ts`): red, blue, black, stone, star, berserker, blood; the rare ones are the six that are not red.
 - **Floors**: kitchens on the odd floors 1, 3, 5, 7; the way down after each boss.
@@ -183,14 +183,14 @@ The tables are generated from the English file; the Spanish file has the same id
 | hall N | 6-hall-n | prose |  | A practice is something done many times. Breathing by count, giving thanks, writing down what you think. None of them is magic on the first day. What changes a person is not what they know: it is what they repeat. |  |  |
 | hall S | 6-hall-s | lesson | Where practices wait | On pedestals in treasure rooms, in the chest a Boundary keeps, and where a boss was overcome. |  | lesson/practice |
 | step N | 6-step-n | lesson | Paths | Every practice follows a path: miracles, body, mind, emotion or will. Its mark tells you which. | inventory | lesson/paths |
-| step S | 6-step-s | lesson | States of being | Hold three practices of one path, body, mind, emotion or will, and you reach a state of being. |  | lesson/state |
+| step S | 6-step-s | lesson | The seven chakras | Every practice belongs to one of seven chakras, from the root to the crown. Hold four of one and it opens. |  | lesson/state |
 | dig N | 6-dig-n | plate | Body (A path) | Grounding, breathing, moving. The body is the first home: if it is here, you are here. |  | icon/item/grounding |
 | dig S | 6-dig-s | plate | Mind (A path) | Sorting what you think, writing it down, asking if it is true. A clear mind aims better. |  | icon/item/secondbrain |
 | mend N | 6-mend-n | plate | Emotion (A path) | Giving thanks, accepting, being kind to yourself. Feeling is not a fault: it is information. |  | icon/item/selfcompassion |
 | mend S | 6-mend-s | plate | Will (A path) | One small step each day. Will is not brute force: it is beginning again. |  | icon/item/kaizen |
 | pit N | 6-pit-n | plate | Miracles (A path) | Going past what seemed impossible. A miracle, here, is a limit that stops being one. |  | icon/item/drlauncher |
 | pit S | 6-pit-s | prose |  | No practice is our invention. They come from old traditions and from the therapies of today: Stoicism, meditation, journaling, breathwork. People of many centuries tried them in their own lives before they reached this basement. |  |  |
-| bridge N | 6-bridge-n | prose |  | Three practices of one path wake a state of being. It works the same outside: what you practise often stops being something you do and becomes something you are. |  |  |
+| bridge N | 6-bridge-n | prose |  | Four practices of one chakra open it. It works the same outside: what you practise often stops being something you do and becomes something you are. |  |  |
 | bridge S | 6-bridge-s | prose |  | Three attitudes will take you further than any object. Wanting to grow. Wanting to know yourself. And giving the best of yourself, today, with what you have today. Nothing more is needed. Nothing less will do. |  |  |
 | seal N | 6-seal-n | prose |  | Every wall down here you once built to stay safe. That is why you can break it. And that is why you can also mend it: not every wall is one too many. |  |  |
 | seal S | 6-seal-s | prose |  | Your intentions are good or bad, and both are needed. The bad ones break what no longer serves; the good ones heal and make things grow. Knowing which one is called for is almost the whole game. |  |  |

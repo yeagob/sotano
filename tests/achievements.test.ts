@@ -30,8 +30,8 @@ const boss = (id: string, how: string) => ({ event: 'bossOvercome', payload: { b
 const ids = (defs: readonly AchievementDef[]) => defs.map(d => d.id);
 
 describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
-  it('holds the 77 achievements: the 48 before them (the 40 of #147, the 6 of #179, Made Omh and the hour of meditation), the 7 of the blocks, the projections and the four states of being, and the 16 of the owner\'s list (the fifth state, six synergies, nine presences), the six branches of the tree (#329), the ending of illumination (#351), the Shadow at the maximum difficulty (#353), the bestiary complete (#360) and the deep desert\'s worm ridden and slain (#354), and is well formed', () => {
-    expect(ACHIEVEMENTS).toHaveLength(77);
+  it('holds the 81 achievements: the 48 before them (the 40 of #147, the 6 of #179, Made Omh and the hour of meditation), the 3 of the blocks and the projections, the 8 of the chakras (#362), the 15 of the owner\'s list (six synergies, nine presences), the six branches of the tree (#329), the ending of illumination (#351), the Shadow at the maximum difficulty (#353), the bestiary complete (#360) and the deep desert\'s worm ridden and slain (#354) and the full photo wall (#355), and is well formed', () => {
+    expect(ACHIEVEMENTS).toHaveLength(81);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
 
@@ -52,10 +52,12 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
     expect(ACHIEVEMENTS.find(d => d.id === 'projections.destroyed')).toEqual({ id: 'projections.destroyed', on: 'projectionDestroyed', where: { boss: false }, times: 100 });
   });
 
-  it('has one first-time achievement per state of being, each waiting for its own synergy, and every one of them is a real synergy', () => {
-    const states = ACHIEVEMENTS.filter(d => d.id.startsWith('state.'));
-    expect(states.map(d => d.id)).toEqual(['state.embodied', 'state.lucid', 'state.open-hearted', 'state.resolute', 'state.transcendent']);
+  it('has one first-time achievement per chakra, root to crown, each waiting for its own chakra synergy, and no state of being is left', () => {
+    expect(ACHIEVEMENTS.filter(d => d.id.startsWith('state.'))).toEqual([]);
+    const states = ACHIEVEMENTS.filter(d => d.id.startsWith('chakra.') && d.id !== 'chakra.all');
+    expect(states.map(d => d.id)).toEqual(['chakra.root', 'chakra.sacral', 'chakra.solar', 'chakra.heart', 'chakra.throat', 'chakra.brow', 'chakra.crown']);
     for (const d of states) {
+      expect(d.where).toEqual({ synergy: `chakra_${d.id.slice('chakra.'.length)}` });
       expect(d.on).toBe('synergyOn');
       expect(d.times).toBeUndefined();
       const synergy = d.where?.synergy;
@@ -342,17 +344,18 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(ids(run(EMPTY, 'projectionDestroyed', { def: 'doubt', boss: false }).unlocked)).toEqual([]);
   });
 
-  it('a state of being unlocks on its own synergy the first time, and another synergy never unlocks it', () => {
+  it('a chakra unlocks on its own synergy the first time, and another synergy never unlocks it', () => {
     expect(ids(run(EMPTY, 'synergyOn', { synergy: 'hearth' }).unlocked)).toEqual(['synergy.hearth']);
-    expect(ids(run(EMPTY, 'synergyOn', { synergy: 'embodied' }).unlocked)).toEqual(['state.embodied']);
-    const first = run(EMPTY, 'synergyOn', { synergy: 'lucid' });
-    expect(ids(first.unlocked)).toEqual(['state.lucid']);
-    expect(ids(run(first.state, 'synergyOn', { synergy: 'lucid' }).unlocked)).toEqual([]);
+    expect(ids(run(EMPTY, 'synergyOn', { synergy: 'chakra_root' }).unlocked)).toEqual(['chakra.root']);
+    const first = run(EMPTY, 'synergyOn', { synergy: 'chakra_brow' });
+    expect(ids(first.unlocked)).toEqual(['chakra.brow']);
+    expect(ids(run(first.state, 'synergyOn', { synergy: 'chakra_brow' }).unlocked)).toEqual([]);
+    expect(ids(run(EMPTY, 'synergyOn', { synergy: 'embodied' }).unlocked)).toEqual([]);
   });
 
-  it('each of the sixteen approved achievements unlocks on its own event and payload, and on no other, once', () => {
-    const approved = ACHIEVEMENTS.filter(d => d.id === 'state.transcendent' || d.id.startsWith('synergy.') || d.id.startsWith('presence.'));
-    expect(approved).toHaveLength(16);
+  it('each of the fifteen approved achievements and the eight of the chakras unlocks on its own event and payload, and on no other, once', () => {
+    const approved = ACHIEVEMENTS.filter(d => d.id.startsWith('chakra.') || d.id.startsWith('synergy.') || d.id.startsWith('presence.'));
+    expect(approved).toHaveLength(23);
     for (const d of approved) {
       const payload = { ...d.where } as Payload;
       const r = run(EMPTY, d.on, payload);
@@ -361,9 +364,11 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     }
   });
 
-  it('state.transcendent unlocks on the transcendent synergy only, the first time it turns on', () => {
-    expect(ids(run(EMPTY, 'synergyOn', { synergy: 'transcendent' }).unlocked)).toEqual(['state.transcendent']);
-    expect(ids(run(EMPTY, 'synergyOn', { synergy: 'resolute' }).unlocked)).not.toContain('state.transcendent');
+  it('chakra.all unlocks on chakrasAll only, once, and no chakra synergy unlocks it', () => {
+    const first = run(EMPTY, 'chakrasAll', { chakras: 7 });
+    expect(ids(first.unlocked)).toEqual(['chakra.all']);
+    expect(ids(run(first.state, 'chakrasAll', { chakras: 7 }).unlocked)).toEqual([]);
+    expect(ids(run(EMPTY, 'synergyOn', { synergy: 'chakra_crown' }).unlocked)).toEqual(['chakra.crown']);
   });
 
   it('a synergy achievement unlocks on its own synergy only, and an event for another synergy leaves it locked', () => {
@@ -408,12 +413,16 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(ids(run(first.state, 'branchPracticesAll', { practices: 6 }).unlocked)).toEqual([]);
   });
 
-  it('the nine presences and the six synergies, with the five states, make the 16 of the owner\'s list; the total stays under the cap', () => {
+  it('the nine presences and the six synergies make the 15 of the owner\'s list; the total stays under the cap', () => {
     const all: Record<string, number> = {};
-    for (const d of ACHIEVEMENTS.filter(x => x.id.startsWith('presence.') || x.id.startsWith('synergy.') || x.id === 'state.transcendent')) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(16);
+    for (const d of ACHIEVEMENTS.filter(x => x.id.startsWith('presence.') || x.id.startsWith('synergy.'))) all[d.id] = NOW;
+    expect(mastery({ achievements: all })).toBe(15);
     expect(ACHIEVEMENTS.length).toBeLessThanOrEqual(ACHIEVEMENT_CAP);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
+  });
+
+  it('a removed state of being in an old save is kept and no longer counted (#362)', () => {
+    expect(mastery({ achievements: { 'state.embodied': NOW, 'state.transcendent': NOW, 'chakra.root': NOW } })).toBe(1);
   });
 
   it('an unknown id in the save is kept, not counted and not an error', () => {
@@ -424,11 +433,11 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
 });
 
 describe('mastery (MASTERY §1)', () => {
-  it('counts the unlocked catalogue ids: 0 at the start, 77 with every achievement', () => {
+  it('counts the unlocked catalogue ids: 0 at the start, 81 with every achievement', () => {
     expect(mastery(EMPTY)).toBe(0);
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(77);
+    expect(mastery({ achievements: all })).toBe(81);
   });
 
   it('a book-page achievement counts toward the level like any other', () => {

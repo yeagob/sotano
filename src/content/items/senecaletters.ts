@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Carry 3 more blocks. Kicks and throws ×2. Reach +2 blocks.',
   inspiredBy: 'Seneca, Moral Letters to Lucilius (public domain)',
   pools: { treasure: 1, vault: 2 },
-  tags: ['will', 'body', 'blocks'],
+  tags: ['throat', 'will', 'body', 'blocks'],
   color: pal('path.will.glow'),
   quality: 4,
   icon: {

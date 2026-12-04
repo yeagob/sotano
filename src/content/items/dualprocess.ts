@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Each shot fires two intentions; the second one deals 60% damage and mining.',
   inspiredBy: 'Dual-process theory (Daniel Kahneman, Thinking, Fast and Slow, 2011)',
   pools: { treasure: 1 },
-  tags: ['mind', 'intent'],
+  tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),
   quality: 2,
   icon: {

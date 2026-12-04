@@ -4,7 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Path | Emotion; also none |
+| Old path tags | Emotion; also none |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Rapport, the working alliance of therapy (Carl Rogers, On Becoming a Person, 1961) |
@@ -23,9 +24,9 @@ Intentions that hit a loose cube charge it. A charged cube that lands hard disch
 - when an intention hits a loose cube: the cube is charged
 - when a loose cube lands: if it is charged, it discharges (2.5 blocks, 4 damage)
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

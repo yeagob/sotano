@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Walk on lava for 2 seconds per copy, up to 6 seconds, then the lava burns you as usual. The time comes back once you are out of it. Your intentions still go out in it.',
   inspiredBy: "Tedeschi and Calhoun's post-traumatic growth (1996)",
   pools: { treasure: 1 },
-  tags: ['emotion', 'fire'],
+  tags: ['heart', 'emotion', 'fire'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {

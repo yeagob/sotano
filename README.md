@@ -9,8 +9,8 @@
 Think of it as *Minecraft* and *The Binding of Isaac* had a child: a world made of cubes you can break, carry and build with, and runs where every item changes how you play.
 
 <p align="center">
-  <a href="https://sotano-yeagobs-projects.vercel.app"><b>▶ PLAY IN YOUR BROWSER</b></a><br>
-  <a href="https://sotano-yeagobs-projects.vercel.app">https://sotano-yeagobs-projects.vercel.app</a><br>
+  <a href="https://theroots.localplayer.dev"><b>▶ PLAY IN YOUR BROWSER</b></a><br>
+  <a href="https://theroots.localplayer.dev">https://theroots.localplayer.dev</a><br>
   <a href="CHANGELOG.md">What changed in each version</a><br>
   <sub>No install. Desktop browser with a keyboard and mouse, a gamepad, or a phone in landscape.</sub>
 </p>
@@ -34,7 +34,7 @@ The game is about intention. What you aim your will at changes the world around 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/art/img/readme/landing.png" alt="The landing menu: the cover art, the menu, the controls and the links" width="100%">
+  <img src="docs/art/img/readme/landing.png" alt="The game menu and cover art" width="100%">
 </p>
 <p align="center">
   <img src="docs/art/img/readme/circle.png" alt="A room of the depths, with a locked door and the minimap" width="49%">
@@ -104,15 +104,16 @@ Three complete schemes; the game follows whichever device you used last (details
 | Dash 4.5 blocks that way (with the practice Irimi) | A double tap of a movement key | A double flick of the left stick | The body button while you move, or a swipe on the left side |
 | Run 45% faster (with the practice Fartlek) | Hold Shift | Click L3 (toggles) or push the stick to its edge | Push the left stick to its edge |
 | Crouch: fit through 1-block gaps, never fall off edges (with the practice Child's Pose) | Hold C | Click R3 (toggles) | The body button (toggles; standing still if you also hold Irimi) |
+| Take this floor's photo for the Roots' wall (with the Instant Camera; once per floor, 24 at most) | **P**, then **left click** | **RB** on the pause card, then **RT** | Take this floor's photo on the menu, then the bead of light |
 | Open a door | Doors open by themselves when there are no projections; locked ones open with a key; a bomb destroys any door | same | same |
 | Offer a carried piece to a Presence | **Enter** accepts; **Esc** declines | **A** accepts; **B** declines | Tap **Give** or **Keep** |
 | Practices and stats | **Tab** (or **I**): the practices tab of the menu | **Y** (d-pad moves, **B** closes) | The tab button (top), then Practices |
 | Menu and pause | **Esc**: the menu tab (controls, language, graphics, new run) | **Menu** | The tab button (top), the Menu tab |
 | Recipe Book (with the Book of Secrets: every recipe, and what each presence takes) | **J** (J or **Esc** closes) | **D-pad Down** (**B** closes) | The tab button (top), the Recipes tab |
 | Star map (the floor you are on, or the crown) | **M** (M or **Esc** closes) | **View** (View or **B** closes) | The tab button (top), the Star map tab |
-| Field of view (on the menu) | **← →**, or drag the bar or click − and + | D-pad **← →** | Drag the bar, or tap − and + |
-| New run | **R** | **View** (paused or dead) | "New run" on the landing and the pause card |
-| Download the book (at 100% completion) | **B** (paused or dead) | **X** (paused or dead) | "Download the book" on the pause card and the death screen |
+| Field of view (on the menu) | Focus the slider and use **← →**, drag it, or click − and + | D-pad **← →** on the slider | Drag the bar, or tap − and + |
+| New run | **R** | **View** (paused or dead) | New run on the pause menu, then confirm |
+| Download the book (at 100% completion) | **H** (paused or dead) | **X** (paused or dead) | Options → Run journal → Download the book, or the death screen |
 
 The Sanctuary, the meditation app a Boundary opens, has its own keys: arrows or the d-pad to choose, Enter or A to confirm (and to pause a sitting), N or RB for the next part, M or X for sound, C or Y for calm visuals, Esc or B to go back or leave. On a phone everything is a button.
 
@@ -124,7 +125,7 @@ Language: English or Spanish, picked from your browser. Switch it on the menu (i
 
 ### Play it
 
-Open **[sotano-yeagobs-projects.vercel.app](https://sotano-yeagobs-projects.vercel.app)** and click the screen. That's it.
+Open **[theroots.localplayer.dev](https://theroots.localplayer.dev)** and click the screen. That's it.
 
 Every run gets a fresh seed, shown as `ABCD EFGH` on the pause, inventory and death screens. Share a run by adding `?seed=ABCD-EFGH` to the URL: it replays exactly.
 

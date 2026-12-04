@@ -9,7 +9,7 @@ export default defineItem({
   teaching: 'Treat yourself as you would a friend. Kindness to yourself creates space for growth and healing.',
   inspiredBy: 'Self-compassion (Kristin Neff, Self-Compassion, 2011)',
   pools: { treasure: 1 },
-  tags: ['emotion'],
+  tags: ['heart', 'emotion'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {

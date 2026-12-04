@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Every potion you drink: jump +6%, up to 6 times (starts at 1).',
   inspiredBy: 'Alchemical distillation: "separate the subtle from the gross" (Emerald Tablet)',
   pools: { treasure: 0.5 },
-  tags: ['mind', 'potion', 'nourish'],
+  tags: ['solar', 'mind', 'potion', 'nourish'],
   color: pal('path.mind.glow'),
   quality: 1,
   icon: {

@@ -6,15 +6,16 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
+import { CHAKRAS, chakraOf } from '../src/content/chakras';
 import { ITEMS } from '../src/content/items';
 import { ES } from '../src/i18n/locales/es';
 // @ts-expect-error plain ES modules without types (the editor's Node side)
-import { readPractices, savePractices } from '../tools/book-editor/practices-data.mjs';
+import { PATHS, readPractices, savePractices } from '../tools/book-editor/practices-data.mjs';
 // @ts-expect-error a plain ES module without types (the editor's Node side)
 import { practiceChangelogLine } from '../tools/book-editor/publish.mjs';
 
 type Mod = { stat: string; layer: string; value: number };
-type Practice = { id: string; en: Record<string, unknown>; es: Record<string, unknown>; stats: Mod[] | null; stack?: { max: number; stats: Mod[] } | null; quality: number };
+type Practice = { id: string; path: string | null; tags: string[]; en: Record<string, unknown>; es: Record<string, unknown>; stats: Mod[] | null; stack?: { max: number; stats: Mod[] } | null; quality: number };
 
 const REPO = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 const FILES = ['src/content/items', 'src/i18n/locales/en.ts', 'src/i18n/locales/es.ts'];
@@ -97,6 +98,30 @@ describe('practices editor', () => {
     expect(savePractices(dir, [{ id: 'gratitude', en: { name: g.en.name }, stats: g.stats }]).written).toEqual([]);
     expect(() => savePractices(dir, [{ id: 'nope', en: { name: 'x' } }])).toThrow(/no practice/);
     expect(() => savePractices(dir, [{ id: 'gratitude', stats: [{ stat: 'luck', layer: 'pow', value: 1 }] }])).toThrow(/layer/);
+  });
+
+  it('offers the seven paths and reads every practice on exactly the path of its chakra tag', () => {
+    expect(PATHS).toEqual([...CHAKRAS]);
+    for (const def of ITEMS) {
+      const p = read.get(def.id);
+      expect(p, def.id).toBeDefined();
+      expect(p!.path, def.id).toBe(chakraOf(def));
+    }
+  });
+
+  it('moves a practice to another path by rewriting only its chakra tag', () => {
+    const dir = copy();
+    made.push(dir);
+    const file = 'src/content/items/gratitude.ts';
+    const before = readFileSync(join(dir, file), 'utf8');
+    const { written } = savePractices(dir, [{ id: 'gratitude', path: 'throat' }]);
+    expect(written).toEqual([file]);
+    expect(changedLines(before, readFileSync(join(dir, file), 'utf8'))).toBe(1);
+    const back = byId((readPractices(dir) as { items: Practice[] }).items).get('gratitude')!;
+    expect(back.path).toBe('throat');
+    expect(back.tags.filter(t => (PATHS as string[]).includes(t))).toEqual(['throat']);
+    expect(savePractices(dir, [{ id: 'gratitude', path: 'throat' }]).written).toEqual([]);
+    expect(() => savePractices(dir, [{ id: 'gratitude', path: 'body' }])).toThrow(/path/);
   });
 
   it('proposes a changelog line that names the practices', () => {

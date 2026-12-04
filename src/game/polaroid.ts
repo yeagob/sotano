@@ -1,0 +1,208 @@
+import { clampLevel } from '../content/tables/roots-mastery';
+import type { MetaStore } from './meta';
+
+export const POLAROID_ITEM = 'instant-camera';
+export const POLAROID_AT = 7;
+export const MAX_PHOTOS = 24;
+export const BOARD_COLS = 6;
+export const BOARD_ROWS = 4;
+export const PHOTO_PX = 320;
+export const PHOTO_QUALITY = 0.72;
+export const PHOTO_ASPECT = 1;
+export const PHOTOS_VERSION = 1;
+export const PHOTOS_KEY = 'the-roots.photos';
+
+export interface Photo {
+  readonly id: string;
+  readonly slot: number;
+  readonly floor: number;
+  readonly at: number;
+  readonly src: string;
+}
+
+export interface PhotoCache {
+  readonly v: 1;
+  readonly photos: readonly Photo[];
+}
+
+export type PhotoReason = 'toll' | 'key';
+
+export function emptyCache(): PhotoCache {
+  return { v: PHOTOS_VERSION, photos: [] };
+}
+
+export function polaroidGranted(level: number): boolean {
+  return clampLevel(level) >= POLAROID_AT;
+}
+
+export function slotOrder(cols = BOARD_COLS, rows = BOARD_ROWS): number[] {
+  const columns: number[] = [];
+  for (let i = 0; i < Math.ceil(cols / 2); i++) {
+    columns.push(i);
+    if (cols - 1 - i !== i) columns.push(cols - 1 - i);
+  }
+  const out: number[] = [];
+  for (const c of columns) for (let r = 0; r < rows; r++) out.push(r * cols + c);
+  return out;
+}
+
+export const SLOT_ORDER: readonly number[] = slotOrder();
+
+export function slotCell(slot: number): { col: number; row: number } {
+  return { col: slot % BOARD_COLS, row: Math.floor(slot / BOARD_COLS) };
+}
+
+export function panelFull(cache: PhotoCache): boolean {
+  return cache.photos.length >= MAX_PHOTOS;
+}
+
+export function freeSlot(cache: PhotoCache): number | null {
+  const used = new Set(cache.photos.map(p => p.slot));
+  return SLOT_ORDER.find(s => !used.has(s)) ?? null;
+}
+
+export function addPhoto(cache: PhotoCache, photo: { id: string; floor: number; at: number; src: string }): { cache: PhotoCache; slot: number | null } {
+  const slot = panelFull(cache) ? null : freeSlot(cache);
+  if (slot === null || cache.photos.some(p => p.id === photo.id)) return { cache, slot: null };
+  return { cache: { v: PHOTOS_VERSION, photos: [...cache.photos, { ...photo, slot }] }, slot };
+}
+
+export function removePhoto(cache: PhotoCache, id: string): PhotoCache {
+  return cache.photos.some(p => p.id === id) ? { v: PHOTOS_VERSION, photos: cache.photos.filter(p => p.id !== id) } : cache;
+}
+
+export function photosBySlot(cache: PhotoCache): (Photo | null)[] {
+  const out: (Photo | null)[] = Array.from({ length: BOARD_COLS * BOARD_ROWS }, () => null);
+  for (const p of cache.photos) out[p.slot] = p;
+  return out;
+}
+
+export function photosInOrder(cache: PhotoCache): Photo[] {
+  return [...cache.photos].sort((a, b) => a.slot - b.slot);
+}
+
+export interface PhotoRule {
+  readonly floor: number;
+  readonly held: boolean;
+  readonly spent: ReadonlySet<number>;
+  readonly cache: PhotoCache;
+}
+
+export type PhotoRefusal = 'none' | 'notHeld' | 'spent' | 'full';
+
+export function keyRefusal(r: PhotoRule): PhotoRefusal {
+  if (!r.held) return 'notHeld';
+  if (panelFull(r.cache)) return 'full';
+  if (r.spent.has(r.floor)) return 'spent';
+  return 'none';
+}
+
+export function tollOpensPhoto(r: PhotoRule): boolean {
+  return r.floor !== 0 && keyRefusal(r) === 'none';
+}
+
+export function keyOpensPhoto(r: PhotoRule): boolean {
+  return keyRefusal(r) === 'none';
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+/** One photo of the album as the store or a save file holds it, or null when it is not a valid photo. */
+export function cleanPhoto(x: unknown): Photo | null {
+  if (!isObj(x)) return null;
+  const { id, slot, floor, at, src } = x;
+  if (typeof id !== 'string' || !id || typeof src !== 'string' || !src.startsWith('data:image/')) return null;
+  if (typeof slot !== 'number' || !Number.isInteger(slot) || slot < 0 || slot >= BOARD_COLS * BOARD_ROWS) return null;
+  return { id, slot, floor: typeof floor === 'number' && Number.isFinite(floor) ? floor : 0, at: typeof at === 'number' && Number.isFinite(at) ? at : 0, src };
+}
+
+export function parsePhotos(raw: string | null): PhotoCache {
+  if (!raw) return emptyCache();
+  let data: unknown;
+  try { data = JSON.parse(raw); } catch { return emptyCache(); }
+  if (!isObj(data) || data.v !== PHOTOS_VERSION || !Array.isArray(data.photos)) return emptyCache();
+  const photos: Photo[] = [], slots = new Set<number>(), ids = new Set<string>();
+  for (const x of data.photos) {
+    const p = cleanPhoto(x);
+    if (!p || slots.has(p.slot) || ids.has(p.id) || photos.length >= MAX_PHOTOS) continue;
+    slots.add(p.slot); ids.add(p.id);
+    photos.push(p);
+  }
+  return { v: PHOTOS_VERSION, photos };
+}
+
+export function serializePhotos(cache: PhotoCache): string {
+  return JSON.stringify({ v: PHOTOS_VERSION, photos: cache.photos });
+}
+
+export class PhotoAlbum {
+  private state: PhotoCache;
+  private listeners = new Set<() => void>();
+
+  constructor(private readonly store: MetaStore) {
+    this.state = parsePhotos(store.read());
+  }
+
+  get cache(): PhotoCache { return this.state; }
+  get count(): number { return this.state.photos.length; }
+  get full(): boolean { return panelFull(this.state); }
+
+  find(id: string): Photo | undefined { return this.state.photos.find(p => p.id === id); }
+
+  onChange(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => { this.listeners.delete(fn); };
+  }
+
+  add(photo: { id: string; floor: number; at: number; src: string }): number | null {
+    const r = addPhoto(this.state, photo);
+    if (r.slot === null) return null;
+    this.commit(r.cache);
+    return r.slot;
+  }
+
+  remove(id: string): boolean {
+    const next = removePhoto(this.state, id);
+    if (next === this.state) return false;
+    this.commit(next);
+    return true;
+  }
+
+  private commit(next: PhotoCache) {
+    this.state = next;
+    this.store.write(serializePhotos(next));
+    for (const fn of this.listeners) fn();
+  }
+}
+
+export function viewfinderRect(width: number, height: number): { x: number; y: number; size: number } {
+  const size = Math.max(0, Math.min(width, height));
+  return { x: (width - size) / 2, y: (height - size) / 2, size };
+}
+
+export function photoId(floor: number, at: number, n: number): string {
+  return `p${Math.max(0, Math.floor(at)).toString(36)}-${floor}-${n}`;
+}
+
+export const PHOTO_BOARD = {
+  dx: 2.0, dy: 2.5, w: 3.7, h: 2.9, inset: 0.02, pxPerBlock: 256, margin: 34,
+} as const;
+
+export function photoBoardMount(x0: number, y0: number, z0: number): { x: number; y: number; z: number; rotY: number; w: number; h: number } {
+  const b = PHOTO_BOARD;
+  return { x: x0 + b.dx, y: y0 + b.dy, z: z0 + 7 - b.inset, rotY: Math.PI, w: b.w, h: b.h };
+}
+
+export function photoBoardBlocks(x0: number, y0: number, z0: number): [number, number, number][] {
+  const b = PHOTO_BOARD, out: [number, number, number][] = [];
+  for (let x = Math.floor(b.dx - b.w / 2); x <= Math.ceil(b.dx + b.w / 2) - 1; x++)
+    for (let y = Math.floor(b.dy - b.h / 2); y <= Math.ceil(b.dy + b.h / 2) - 1; y++)
+      out.push([x0 + x, y0 + y, z0 + 7]);
+  return out;
+}
+
+export const POLAROID_SPOT = { col: 2, row: 4, lift: 0.45 } as const;
+
+export function polaroidSpot(x0: number, y0: number, z0: number): { x: number; y: number; z: number } {
+  return { x: x0 + POLAROID_SPOT.col + 0.5, y: y0 + POLAROID_SPOT.lift, z: z0 + POLAROID_SPOT.row + 0.5 };
+}

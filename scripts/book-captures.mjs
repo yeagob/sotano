@@ -31,7 +31,7 @@ const PENDING = {
   ring: 'the minimap of the whole Roots needs a real run of floor 0; the sandbox is one room',
   drink: 'a flask on top of the hand: the sandbox hand carries blocks and parts, not potions',
   paths: 'the practices tab of the inventory screen: the sandbox does not open the inventory yet',
-  state: 'the banner of a state of being: shown only after three practices of one path, not in the sandbox',
+  state: 'the banner of a chakra opening: shown only after four practices of one chakra, not in the sandbox',
   'boss-room': 'a boss room after its fight: the lit pedestal needs a defeated boss, which the sandbox cannot stage',
   chests: 'the locked chest with keyholes is a model the floor generator places; the sandbox cannot place it',
   // pages 3 to 6 filling all 22 slots (owner, 2026-11-13): not captured yet; BOOK-DATA §4 says what each must show

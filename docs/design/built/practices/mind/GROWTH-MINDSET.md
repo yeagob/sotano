@@ -4,7 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also none |
+| Old path tags | Mind; also none |
+| Path (chakra) | [Sacral](../chakras/SACRAL.md) |
 | Quality | 1 of 4 |
 | Found in | treasure rooms, boss rewards |
 | Inspired by | Mindset (Carol Dweck) |
@@ -22,9 +23,9 @@ Jump height x1.7.
 
 - jump height: x1.7
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
+- [Sacral path](../chakras/SACRAL.md) (counts the sacral tag; four practices open the path)
 
 ## Open questions
 

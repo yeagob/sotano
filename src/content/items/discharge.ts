@@ -8,7 +8,7 @@ export default defineItem({
   effect: 'Landing from a fall of about two blocks or more sends a shockwave out of your feet: 3 blocks, 4 points to every projection in it, shoved back.',
   inspiredBy: 'Somatic Experiencing (Peter Levine, Waking the Tiger, 1997)',
   pools: { treasure: 1 },
-  tags: ['body', 'electric'],
+  tags: ['root', 'body', 'electric'],
   color: pal('path.body.glow'),
   quality: 2,
   icon: {

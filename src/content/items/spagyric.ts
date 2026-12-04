@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Every potion you drink: fire rate +0.12 per second, up to 6 times (starts at 1).',
   inspiredBy: 'Paracelsus\' spagyric medicine (16th century)',
   pools: { treasure: 0.5 },
-  tags: ['will', 'potion', 'nourish'],
+  tags: ['solar', 'will', 'potion', 'nourish'],
   color: pal('path.will.glow'),
   quality: 1,
   icon: {

@@ -13,7 +13,7 @@ export default defineItem({
   effect: 'Opens the Recipe Book (J, D-pad Down, or its tab in the menu): every potion and meal recipe, and what each presence takes.',
   inspiredBy: 'The Renaissance books of secrets (Alessio Piemontese, Secreti, 1555)',
   pools: { roots: 1 },
-  tags: ['mind', 'potion'],
+  tags: ['throat', 'mind', 'potion'],
   color: pal('path.mind.glow'),
   quality: 1,
   icon: {

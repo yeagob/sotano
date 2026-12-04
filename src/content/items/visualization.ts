@@ -9,7 +9,7 @@ export default defineItem({
   teaching: 'What you can see clearly in your mind, you can reach in the world. Picture your path before you walk it.',
   inspiredBy: 'Mental rehearsal in sports psychology',
   pools: { treasure: 1, boss: 1 },
-  tags: ['mind', 'intent'],
+  tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),
   quality: 1,
   icon: {

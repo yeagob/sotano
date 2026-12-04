@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Every potion you drink: damage +0.35, up to 6 times (starts at 1).',
   inspiredBy: 'Hildegard of Bingen, Physica (12th century)',
   pools: { treasure: 0.5 },
-  tags: ['body', 'potion', 'nourish'],
+  tags: ['root', 'body', 'potion', 'nourish'],
   color: pal('path.body.glow'),
   quality: 1,
   icon: {

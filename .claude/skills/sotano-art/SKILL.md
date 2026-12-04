@@ -11,7 +11,7 @@ Source of truth, in order: [DECISIONS.md](../../../docs/art/DECISIONS.md) (the l
 
 ## 0. Who draws (owner, 2026-10-27)
 
-**Every art element is made by a dedicated agent running Opus 5.5** (`claude-opus-5-5`, spawned with `model: "opus"`), never by the main session in passing. This covers every element the player can see: characters, projections, inhabitants, presences, bosses, blocks and scenery, textures, icons, the HUD, particles, lighting, colour and hands. The main session briefs the agent with this skill, the guide and the ledger, and reviews what comes back against the gate in §3.
+**Every art element is made by a dedicated agent running Opus 5.5 or Astra 6.2** (`claude-opus-5-5`, spawned with `model: "opus"`, or `gpt-6.2-astra`), never by the main session in passing. The owner may choose either model for a task; both are authorized to make the visual decisions and proposals for that assignment. This covers every element the player can see: characters, projections, inhabitants, presences, bosses, blocks and scenery, textures, icons, the HUD, particles, lighting, colour and hands. The main session briefs the agent with this skill, the guide and the ledger, and reviews what comes back against the gate in §3.
 
 ## 1. Before you draw anything
 
@@ -27,7 +27,7 @@ Source of truth, in order: [DECISIONS.md](../../../docs/art/DECISIONS.md) (the l
 - **16 texels per block** for everything. Creature boxes are whole texels; joints are pivots.
 - **Projections:** the host room's pattern, never its value. Dark husk (body L* ≤ 14, cold rim) or pale husk (≥ host + 20 L*, ≥ 55). One family eye: a 2 × 2 `cold.white` light in a socket. A 0.4 s telegraph on three channels. A release, not a kill, with a shard. A sound that resolves.
 - **Gentle:** nothing flashes faster than 3 Hz; full-screen effects obey the flash budget; the HUD never distorts to express a mood; no gore; no panic simulation on the player.
-- **Paths:** always with their glyph (⬟ ■ ● ◆ ▲). Pairs keep ΔE ≥ 20 under colour-blindness simulation.
+- **Paths and chakras:** always with their glyph (paths ⬟ ■ ● ◆ ▲; chakras root ■, sacral ●, solar ▲, heart ◆, throat ⬡, third eye ◉, crown ⬟, `src/content/chakras.ts`). Pairs keep ΔE ≥ 20 under colour-blindness simulation.
 - **Shape before colour.** Player shots are round; hostile shots are cubes or ✗.
 
 ## 3. The gate (before you say it is done)
@@ -85,3 +85,9 @@ Append the lesson to the log below, and update the ledger if a ruling changes. A
 *Owner rulings, sky wave 4 and 5 (2026-11-06):* a positive missile is the white bomb (§7.8); the spirit ring stays a dark frame on the light deck (§10.7); the Sun's entrance stays a flat field and the Earth gets continents (`docs/art/sky/totality.md`); Pixelify Sans is approved, not yet added (§10.2). Lesson: when a gate leaves a look to the owner ("reads as flat", "reads as a dark frame"), record the ruling in the ledger and the part page the same day, and mark what is decided but not built (the continents) so the next art pass picks it up.
 
 *Owner request (2026-11-30): "a more beautiful, radiant, bright Sun that lights its surroundings and feels like fire."* It supersedes the flat-field ruling for the Sun's look (`docs/art/sky/totality.md` §5). Lessons: (1) fire reads from a value ramp (white-hot core, pale yellow, orange limb, ember outside) and from motion of shape (tongues that stretch and thin), not from a flickering opacity: animate sizes on periods of 2 s or more and keep opacity still; (2) the fire ramp is the player's light ramp's kin, so measure every step against all of `light.*`, not only gold, and say where it sits close (body to `light.hot`); (3) on an unlit sphere, stepped layers on a plane that faces the eye, scaled to the limb as seen, give a disc depth at every distance.
+
+*Owner ruling (2026-12-03, #484 and #304):* a dedicated Opus 5.5 or Astra 6.2 agent may make visual proposals. Keep the first menu small over the live scene and show the build. Carry the hierarchy of Practices into other screens. A bomb needs a round body and a legible fuse in both polarities at phone size.
+
+*Owner feedback, 2026-12-04, UI branding:* the owner chose the threshold descent scene as the main promotional direction and the carved block wordmark, symbol and button from the strata study. Remove foreground cubical plants and noisy orange moss that read like broken geometry; keep the roots, arches and stone. The tree in the strata image is an early-game secret, so reserve that image for a special or secret promotion. Later photoreal variants drift too far from the game's voxel style. Lesson: separate scene reference from identity reference, protect story reveals in first-contact art, and preserve clean block silhouettes.
+
+*Owner feedback, 2026-12-04, bomb glyph:* the first HUD redraw still looked too flat. Make the shell rounder while keeping the bent fuse, polarity contrast, and legibility at phone size.

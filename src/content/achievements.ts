@@ -7,19 +7,22 @@
 // `destroyed` and `converted`; the Shadow's `converted` also takes the stillness ending (`how: 'stillness'`). The Shadow
 // has a third, overcome at the maximum difficulty (#353).
 
+import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
+
 /**
  * The events the catalogue listens to, all declared in GameEvents (game/events.ts): `pageReached` (the current page of the
  * Roots' book at a run's end, emitted by `Game.endRoots`), `bossOvercome`, `meditationComplete`, `cook`, `brew`, and the
  * five of #179: `playerDied`, `surfaceEnter`, `blockPlaced`, `bookBack`, `bedrockTouch` (all React only), and
  * `completionFull`, emitted once when the completion percentage reaches 100 (COMPLETION.md §8), and the three of the
- * block, projection and state-of-being achievements: `projectionConverted`, `projectionDestroyed` and `synergyOn`, and the
+ * block, projection and chakra achievements: `projectionConverted`, `projectionDestroyed` and `synergyOn`, and the
  * presences' first exchange, `presenceMet` (one per presence, the codex's rule), `branchPracticesAll`, the six practices
  * of the giant tree's branches held in one run (#329), the ending of illumination, `illumination` (issue #351, once
  * per run when the Sun's light is full), and `bestiaryComplete`, emitted once when every variation of every projection
  * has been seen (COMPLETION.md §2, issue #360), and `wormDismount`, the player stepping off the deep desert's worm after
- * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354).
+ * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354), and `chakrasAll`, the seven
+ * chakra achievements unlocked (issue #362).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -135,12 +138,14 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'projections.converted', on: 'projectionConverted', where: { boss: false }, times: 100 },
   { id: 'projections.destroyed', on: 'projectionDestroyed', where: { boss: false }, times: 100 },
 
-  // States of being: the first time each one's synergy turns on, once in the save (5, the owner's list of issue #179).
-  { id: 'state.embodied', on: 'synergyOn', where: { synergy: 'embodied' } },
-  { id: 'state.lucid', on: 'synergyOn', where: { synergy: 'lucid' } },
-  { id: 'state.open-hearted', on: 'synergyOn', where: { synergy: 'open_hearted' } },
-  { id: 'state.resolute', on: 'synergyOn', where: { synergy: 'resolute' } },
-  { id: 'state.transcendent', on: 'synergyOn', where: { synergy: 'transcendent' } },
+  { id: 'chakra.root', on: 'synergyOn', where: { synergy: 'chakra_root' } },
+  { id: 'chakra.sacral', on: 'synergyOn', where: { synergy: 'chakra_sacral' } },
+  { id: 'chakra.solar', on: 'synergyOn', where: { synergy: 'chakra_solar' } },
+  { id: 'chakra.heart', on: 'synergyOn', where: { synergy: 'chakra_heart' } },
+  { id: 'chakra.throat', on: 'synergyOn', where: { synergy: 'chakra_throat' } },
+  { id: 'chakra.brow', on: 'synergyOn', where: { synergy: 'chakra_brow' } },
+  { id: 'chakra.crown', on: 'synergyOn', where: { synergy: 'chakra_crown' } },
+  { id: CHAKRAS_ALL_ACHIEVEMENT, on: 'chakrasAll' },
 
   // Synergies: the first time each one's synergy turns on, from two practices held together or three of one tag (6).
   { id: 'synergy.one-clear-cut', on: 'synergyOn', where: { synergy: 'one_clear_cut' } },
@@ -174,6 +179,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // The deep desert's worm, the other way: killing it with three explosions in its mouth (issue #354, the owner's
   // criterion). One of the two in a run: a worm that gave its dismount cannot be killed, and a dead one gives none (1).
   { id: 'desert.worm.slain', on: 'wormKilled' },
+  { id: 'photos.panel.full', on: 'photoPanelFull' },
 ];
 
 /** The most achievements the catalogue can hold: the mastery level is capped at this. */

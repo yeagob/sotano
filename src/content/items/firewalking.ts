@@ -17,7 +17,7 @@ export default defineItem({
   effect: 'Fire never hurts you. Standing in fire heals a quarter heart every 3 seconds (up to 1 heart per room). Lava still burns.',
   inspiredBy: 'Firewalking rituals (e.g. the Anastenaria of Greece and Bulgaria)',
   pools: { treasure: 1 },
-  tags: ['will', 'fire'],
+  tags: ['solar', 'will', 'fire'],
   color: pal('path.will.glow'),
   quality: 2,
   icon: {

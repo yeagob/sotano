@@ -4,7 +4,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 | | |
 |---|---|
-| Path | Mind; also Emotion |
+| Old path tags | Mind; also Emotion |
+| Path (chakra) | [Heart](../chakras/HEART.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | The Alchemist (Paulo Coelho): omens and the personal legend |
@@ -23,10 +24,9 @@ Luck +1. Every cleared room leaves a heart, bomb or key.
 - luck: +1
 - when a room is cleared: if it dropped nothing, it drops a heart, a bomb or a key
 
-## Synergies and states of being
+## Synergies and chakra
 
-- [Lucid](../states-of-being/LUCID.md) (counts the mind tag)
-- [Open-hearted](../states-of-being/OPEN-HEARTED.md) (counts the emotion tag)
+- [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
 ## Open questions
 

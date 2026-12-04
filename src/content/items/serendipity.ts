@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Luck +1. Each of your bomb blasts has a 25% chance (+5% per luck, up to 60%) to leave a key, a bomb or a heart.',
   inspiredBy: 'Serendipity, the word coined by Horace Walpole (1754)',
   pools: { treasure: 1 },
-  tags: ['emotion', 'bomb', 'luck'],
+  tags: ['crown', 'emotion', 'bomb', 'luck'],
   color: pal('path.emotion.glow'),
   quality: 2,
   icon: {

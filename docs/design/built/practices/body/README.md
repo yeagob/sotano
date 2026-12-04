@@ -2,9 +2,9 @@
 
 Up: [all practices](../README.md) · [built design](../../README.md)
 
-Body is the path of presence: the energy of the body, the nervous system and the ground under your feet (first draft, section 3). Body practices move you, push you and let you rest. Three of them make the state of being Embodied.
+Body is the path of presence: the energy of the body, the nervous system and the ground under your feet (first draft, section 3). Body practices move you, push you and let you rest. Since #362 the path opens nothing: each practice belongs to one of the seven chakras.
 
-The folder holds the practices whose first path tag is body. Practices that also carry this path are listed below the table, with a link to their own folder. Their state of being is [Embodied](../states-of-being/EMBODIED.md).
+The folder holds the practices whose first path tag is body. Practices that also carry this path are listed below the table, with a link to their own folder. Since #362 a path opens nothing: each practice belongs to one of the [seven chakras](../chakras/README.md), named in its document.
 
 ## Practices in this folder
 

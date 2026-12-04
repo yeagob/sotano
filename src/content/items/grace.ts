@@ -9,7 +9,7 @@ export default defineItem({
   effect: 'Every meal you eat: fire rate +0.12 per second, up to 6 times (starts at 1).',
   inspiredBy: 'Saying grace, gratitude before eating',
   pools: { treasure: 0.5 },
-  tags: ['emotion', 'meal', 'nourish'],
+  tags: ['heart', 'emotion', 'meal', 'nourish'],
   color: pal('path.emotion.glow'),
   quality: 1,
   icon: {

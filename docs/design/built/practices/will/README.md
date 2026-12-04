@@ -2,9 +2,9 @@
 
 Up: [all practices](../README.md) · [built design](../../README.md)
 
-Will is the path of consistency, discipline and small steps that compound (first draft, section 3). Will practices make intentions heavier, faster or more persistent. Three of them make the state of being Resolute.
+Will is the path of consistency, discipline and small steps that compound (first draft, section 3). Will practices make intentions heavier, faster or more persistent. Since #362 the path opens nothing: each practice belongs to one of the seven chakras.
 
-The folder holds the practices whose first path tag is will. Practices that also carry this path are listed below the table, with a link to their own folder. Their state of being is [Resolute](../states-of-being/RESOLUTE.md).
+The folder holds the practices whose first path tag is will. Practices that also carry this path are listed below the table, with a link to their own folder. Since #362 a path opens nothing: each practice belongs to one of the [seven chakras](../chakras/README.md), named in its document.
 
 ## Practices in this folder
 
