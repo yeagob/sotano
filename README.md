@@ -9,8 +9,8 @@
 Think of it as *Minecraft* and *The Binding of Isaac* had a child: a world made of cubes you can break, carry and build with, and runs where every item changes how you play.
 
 <p align="center">
-  <a href="https://sotano-yeagobs-projects.vercel.app"><b>▶ PLAY IN YOUR BROWSER</b></a><br>
-  <a href="https://sotano-yeagobs-projects.vercel.app">https://sotano-yeagobs-projects.vercel.app</a><br>
+  <a href="https://theroots.localplayer.dev"><b>▶ PLAY IN YOUR BROWSER</b></a><br>
+  <a href="https://theroots.localplayer.dev">https://theroots.localplayer.dev</a><br>
   <a href="CHANGELOG.md">What changed in each version</a><br>
   <sub>No install. Desktop browser with a keyboard and mouse, a gamepad, or a phone in landscape.</sub>
 </p>
@@ -125,7 +125,7 @@ Language: English or Spanish, picked from your browser. Switch it on the menu (i
 
 ### Play it
 
-Open **[sotano-yeagobs-projects.vercel.app](https://sotano-yeagobs-projects.vercel.app)** and click the screen. That's it.
+Open **[theroots.localplayer.dev](https://theroots.localplayer.dev)** and click the screen. That's it.
 
 Every run gets a fresh seed, shown as `ABCD EFGH` on the pause, inventory and death screens. Share a run by adding `?seed=ABCD-EFGH` to the URL: it replays exactly.
 
