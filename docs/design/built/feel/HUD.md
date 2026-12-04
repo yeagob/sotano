@@ -44,7 +44,7 @@ The round map draws no word: the label under it already names the place (the tre
 
 ## The toll window
 
-Going down asks a price. The toll window lists what you carry (keys, bombs, hearts, blocks from the hand, and from the sixth level on, practices). You choose exactly the number the window asks for. The rule is in [MECHANICS](../story/MECHANICS-AND-METAPHOR.md#notes) and the levels documents. The window places a tray beside the player's belongings. Each chosen tile is marked with a tick and appears by name in the tray, along with the health consequence. The primary action becomes available when the full offering can be paid.
+Going down asks a price. The toll window lists what you carry (keys, bombs, hearts, blocks from the hand, and from the sixth level on, practices). You choose exactly the number the window asks for. The rule is in [MECHANICS](../story/MECHANICS-AND-METAPHOR.md#notes) and the levels documents. The window places a tray beside the player's belongings. Each chosen tile is marked with a tick and appears by name in the tray. Giving a base heart takes the current health it holds, like damage, but keeps the base container; giving a bonus heart removes that layer whole without reducing base health. The preview states the health before and after the offering, and the primary action refuses a payment that would leave no health.
 
 ## The screen
 

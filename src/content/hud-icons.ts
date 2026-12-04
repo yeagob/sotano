@@ -28,20 +28,20 @@ const HEART_ROWS = [
   '.....o.....',
 ];
 
-// A short bent fuse, a square neck and a wide split seed. The same silhouette survives a polarity change.
+// A short bent fuse above a round, split shell. The same silhouette survives a polarity change.
 const BOMB_ROWS = [
   '........ce..',
   '.......ed...',
   '.....oooo...',
   '....obbo....',
-  '..oohhhboo..',
-  '.ohhhbscbbo.',
-  'ohhbbscbbbdo',
-  'ohbbbbsccbdo',
-  'obbbbbscbbdo',
-  '.obbbbsccdo.',
-  '..odbbbddo..',
-  '...oooooo...',
+  '...ohhbbo...',
+  '..ohhbscbo..',
+  '.ohbbscbbdo.',
+  '.ohbbbsccdo.',
+  '.obbbbscbdo.',
+  '..obbbscdo..',
+  '...oddddo...',
+  '....oooo....',
 ];
 
 export const HUD_ICONS = {

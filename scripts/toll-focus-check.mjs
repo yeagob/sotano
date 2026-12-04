@@ -31,6 +31,15 @@ try {
   await page.locator('#toll [data-id="bomb:0"]').click();
   rec.step('switch from gamepad to mouse and select a bomb');
   assert.equal(await page.locator('#toll .offering-summary li').count(), 1);
+  await page.locator('#toll [data-id="bomb:0"]').click();
+  assert.equal(await page.locator('#toll .offering-summary li').count(), 0);
+  await page.locator('#toll [data-id="heart:0"]').click();
+  assert.equal(await page.locator('#toll .offering-summary li').count(), 1);
+  const cost = await page.locator('#toll .offering-summary .cost').innerText();
+  assert.match(cost, /Esto te hará daño/);
+  assert.match(cost, /conservas los contenedores/);
+  rec.step('select a base heart and read the damage-equivalent health loss');
+  await rec.shot('heart-cost');
   await page.keyboard.press('Tab');
   const focusedBounds = await page.locator('#toll .tile.cur').evaluate(el => {
     const tile = el.getBoundingClientRect();
@@ -52,7 +61,7 @@ try {
   rec.element('payment button', await page.locator('#toll [data-id="pay"]').innerText());
   await rec.shot('focused-payment');
   await page.keyboard.press('Enter');
-  assert.deepEqual(await page.evaluate(() => window.tollFocusPayments), [{ floor: 0, ids: ['bomb:0'] }]);
+  assert.deepEqual(await page.evaluate(() => window.tollFocusPayments), [{ floor: 0, ids: ['heart:0'] }]);
   assert.equal(await page.locator('#toll').isVisible(), false);
   rec.step('Enter pays the highlighted offering exactly once');
   await rec.finish({ result: 'pass' });
