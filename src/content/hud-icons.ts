@@ -119,7 +119,7 @@ export const HUD_ICONS = {
   },
   seed: {
     rows: BOMB_ROWS,
-    palette: { o: 'ink.void', b: 'mat.seed.base', h: 'mat.seed.hi', d: 'mat.seed.dark', e: 'light.ember', s: 'light.dusk', c: 'light.core' },
+    palette: { o: 'bone.faded', b: 'mat.seed.base', h: 'mat.seed.hi', d: 'mat.seed.dark', e: 'light.ember', s: 'light.dusk', c: 'light.core' },
   },
   /** The white seed: the bomb of a positive intention (a bomb placed at positive polarity is white, DECISIONS §7.8). */
   seedLove: {

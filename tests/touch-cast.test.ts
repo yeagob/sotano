@@ -77,6 +77,12 @@ describe('the bomb has its own palette (owner, 2026-11-28)', () => {
     expect(bombGlyph('negative')).toBe('seed');
   });
 
+  it('keeps the charred shell legible with a thin bone rim on the ink panel', () => {
+    const rim = HUD_ICONS.seed.palette.o;
+    expect(rim).toBe('bone.faded');
+    expect(ratio(hex(rim), hex('ink.panel'))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('the light frame reads on the panel, and the black frame reads on the lifted negative face (≥ 3:1)', () => {
     const panel = hex('ink.panel');
     expect(ratio(hex(bombColourToken('positive')), panel)).toBeGreaterThanOrEqual(3);

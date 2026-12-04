@@ -167,3 +167,4 @@ A feature is done only when all of this is true:
 
 - **Title, pause and descent (owner, 2026-12-03, #484):** use Practices as the reference for game interfaces. The first screen needs only two or three primary choices and direct access to language and sound. At the descent, show the possessions the player must leave behind alongside the material cost.
 - **Second pass (owner, 2026-12-03):** show the live starting room behind a small menu and put the build on that screen. Keep GitHub, support and bug reporting together in a secondary destination. Preserve the Practices composition and let players fold its Chakras and State panels.
+- **Brand and menu direction (owner, 2026-12-04):** keep the menu minimal and scene-led, but give its wordmark, subtitle and actions a little more size so they do not feel tiny. The build remains on the title screen; support links stay one step away. Use the approved bilingual tagline and keep the tree out of first-contact art.

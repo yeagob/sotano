@@ -322,7 +322,7 @@ export class Hud {
         const choices = [...this.tollEl.querySelectorAll<HTMLButtonElement>('.tile')];
         const at = choices.indexOf(document.activeElement as HTMLButtonElement);
         const next = choices[(at + (e.shiftKey ? -1 : 1) + choices.length) % choices.length];
-        if (next) { next.focus(); this.moveCursor(next.dataset.id!); }
+        if (next) this.moveCursor(next.dataset.id!);
         return;
       }
       if (this.tollOpen && (e.code === 'Enter' || e.code === 'Space') && this.tollEl.contains(document.activeElement)) {
@@ -1548,7 +1548,7 @@ export class Hud {
     const at = Math.max(0, tiles.findIndex(b => b.dataset.id === this.selected));
     const next = Math.min(tiles.length - 1, Math.max(0, at + dx + dy * cols));
     this.selected = tiles[next].dataset.id!;
-    if (this.tollOpen) this.renderToll(g);
+    if (this.tollOpen) this.moveCursor(this.selected);
     else if (tiles[next].matches('summary')) { tiles[next].focus(); return; }
     else this.renderInventory(g);
     root.querySelector<HTMLElement>('.tile.sel, .tile.cur, .slot.sel')?.scrollIntoView({ block: 'nearest' });
@@ -1564,6 +1564,7 @@ export class Hud {
     g.input.unlockFor();
     this.selected = this.tollIds(g)[0];
     this.renderToll(g);
+    this.moveCursor(this.selected);
   }
 
   closeToll(g: Game) {
@@ -1645,7 +1646,6 @@ export class Hud {
     const ready = this.tollPicked.size === toll.count && !!heartTollPlan(p.hp, p.layers, heartsGiven.base, heartsGiven.bonus);
     const tip = th('toll.hint', controlParams(activeDevice()));
     const hadFocus = this.tollEl.contains(document.activeElement);
-    const focusId = (document.activeElement as HTMLElement | null)?.dataset.id;
     this.tollEl.innerHTML =
       `<div class="card slate"><header><small>${esc(floorLabel(this.tollFloor))}</small><h2 id="toll-title">${th('toll.title')}</h2>` +
       `<p class="threshold">${th('toll.threshold')}</p></header>` +
@@ -1657,9 +1657,9 @@ export class Hud {
       `<p class="hint cost">${this.tollCost(g)}</p></section></div>` +
       `<div class="go-row"><button type="button" class="tile go${ready ? '' : ' off'}${cur === 'pay' ? ' cur' : ''}" aria-disabled="${!ready}" data-id="pay"><span class="lbl">${th('toll.go')}</span></button>` +
       `<button type="button" class="tile go${cur === 'close' ? ' cur' : ''}" data-id="close"><span class="lbl">${th('toll.stay')}</span></button></div><p class="hint">${tip}</p></div>`;
-    if (hadFocus && focusId) this.tollEl.querySelector<HTMLElement>(`[data-id="${focusId}"]`)?.focus({ preventScroll: true });
+    if (hadFocus && cur) this.moveCursor(cur);
     for (const b of this.tollEl.querySelectorAll<HTMLButtonElement>('.tile')) {
-      b.addEventListener('mouseenter', () => this.moveCursor(b.dataset.id!));
+      b.addEventListener('pointermove', () => { if (b.dataset.id !== this.selected) this.moveCursor(b.dataset.id!); });
       b.addEventListener('click', () => { this.moveCursor(b.dataset.id!); this.tollAct(g, b.dataset.id!); });
     }
   }
@@ -1681,7 +1681,9 @@ export class Hud {
   private moveCursor(id: string) {
     this.selected = id;
     this.tollEl.querySelector('.tile.cur')?.classList.remove('cur');
-    this.tollEl.querySelector(`.tile[data-id="${id}"]`)?.classList.add('cur');
+    const button = this.tollEl.querySelector<HTMLButtonElement>(`.tile[data-id="${id}"]`);
+    button?.classList.add('cur');
+    button?.focus({ preventScroll: true });
   }
 
   private expandedChakras = false;

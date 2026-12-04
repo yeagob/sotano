@@ -14,9 +14,6 @@
 #overlay[data-phase="title"] { background: var(--ui-line); }
 #overlay[data-phase="title"] > .card { width: min(960px, 100%); }
 #overlay .menu-mast { position: relative; }
-#overlay .cover img { height: clamp(122px, 29vh, 300px); max-height: none; object-fit: cover; object-position: center 46%; }
-#overlay[data-phase="title"][data-page="home"] .cover img { height: auto; max-height: 47vh; object-fit: cover; }
-#overlay:not([data-page="home"]) .cover { display: none; }
 #overlay:not([data-page="home"]) .utilities { z-index: 1; }
 #overlay .utilities { position: absolute; top: 10px; right: 12px; display: flex; gap: 6px; }
 #overlay .utility, #menu-back, .section-grid > button, #lang button, .menu-action, #phototake {
@@ -110,16 +107,13 @@
 @media (max-width: 560px) {
   .section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #inventory .cols, #toll .offering-layout { grid-template-columns: 1fr; }
-  #overlay .menu-action { min-width: 0; flex: 1 1 95px; padding-inline: 8px; }
+  #overlay .menu-action { min-width: 0; flex: 1 1 120px; padding-inline: 10px; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  #overlay[data-phase="title"][data-page="home"] .cover img { max-height: 45vh; object-position: center 43%; }
-  #overlay .cover img { max-height: 20vh; }
   #overlay .home { padding-block: 10px 14px; }
   #overlay .tagline { margin-bottom: 8px; }
   #overlay > .card { padding-block: 8px; }
   #overlay[data-tab="menu"] .tabs { padding-block: 4px; }
-  #overlay:not([data-page="home"]) .cover { display: none; }
   #overlay:not([data-page="home"]) .utilities { display: none; }
   #toll .card { max-height: 94vh; }
 }
@@ -137,20 +131,20 @@
 .game-menu-visible :is(#status,#corner,#crosshair,#banner,#boss,#hand,#held,#achievement,#toast,#viewfinder) { visibility: hidden; }
 #overlay[data-phase="title"] { background: linear-gradient(90deg, color-mix(in srgb, var(--ui-line) 82%, transparent), transparent 68%); }
 #overlay[data-phase="title"][data-page="home"][data-tab="menu"] > .card {
-  width: min(335px, 85vw); margin: auto auto max(6vh, 24px) clamp(10px, 4vw, 72px);
+  width: min(380px, 88vw); margin: auto auto max(6vh, 24px) clamp(10px, 4vw, 72px);
   outline: 0; border: 0; box-shadow: none; background: none; clip-path: none;
 }
-#overlay[data-phase="title"] .cover { display: none; }
 #overlay[data-phase="title"][data-page="home"] .utilities { position: fixed; top: max(16px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); }
 #overlay[data-phase="title"] .home { border: 0; padding: 0; }
 .title-lockup { display: none; }
-#overlay[data-phase="title"] .title-lockup { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 12px; color: var(--ui-text); text-shadow: 0 2px var(--ui-line); }
-.title-lockup small { font: 600 12px/1 system-ui; letter-spacing: .38em; }
-.title-lockup span { font: 40px/1 var(--ui-display); letter-spacing: .05em; }
-#overlay[data-phase="title"] .tagline { text-align: left; margin: 0 0 18px; max-width: 29ch; color: var(--ui-text); text-shadow: 0 1px 2px var(--ui-line); }
+#overlay[data-phase="title"] .title-lockup { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 14px; color: var(--ui-text); text-shadow: 0 2px var(--ui-line); }
+.title-lockup small { font: 600 13px/1 system-ui; letter-spacing: .38em; }
+.title-lockup span { font: 46px/1 var(--ui-display); letter-spacing: .05em; }
+#overlay[data-phase="title"] .tagline { font-size: 17px; text-align: left; margin: 0 0 18px; max-width: 29ch; color: var(--ui-text); text-shadow: 0 1px 2px var(--ui-line); }
 #overlay[data-phase="title"] .primary-actions { justify-content: flex-start; }
-#overlay[data-phase="title"] .menu-action { min-width: 108px; padding: 10px 18px; }
-.build-stamp { display: block; margin: 14px 0 0; color: var(--ui-text-2); font: 12px/1.3 system-ui; letter-spacing: .06em; text-align: center; }
+#overlay[data-phase="title"] .menu-action { min-width: 122px; min-height: 50px; padding: 11px 20px; }
+#overlay[data-phase="title"] .menu-action strong { font-size: 22px; }
+.build-stamp { display: block; margin: 14px 0 0; color: var(--ui-text-2); font: 13px/1.3 system-ui; letter-spacing: .06em; text-align: center; }
 #overlay[data-phase="title"] .build-stamp { text-align: left; color: var(--ui-text); text-shadow: 0 1px var(--ui-line); }
 #overlay .credits :is(.bug,.coffee) { width: auto; height: auto; min-height: 44px; padding: 11px 10px 8px 36px; background-position: 8px center; background-size: 20px; }
 #overlay .credits p { flex: 1 1 100%; }
@@ -161,4 +155,24 @@
   #overlay[data-phase="title"][data-page="home"][data-tab="menu"] > .card { margin-bottom: 12px; }
   #overlay[data-phase="title"] .tagline { margin-bottom: 8px; }
   .build-stamp { margin-top: 7px; }
+}
+
+.pause-heading { margin: 0; padding: 18px var(--ui-gutter); font: 28px/1.2 var(--ui-display); color: var(--ui-text); }
+#overlay[data-phase="title"] .pause-heading, #overlay:not([data-page="home"]) .pause-heading,
+#overlay[data-phase="pause"] .home .tagline { display: none; }
+#overlay[data-phase="pause"] .home { padding-block: 14px; }
+
+#inventory .tile .lbl, #toll .tile .lbl {
+  display: block; width: 100%; overflow: visible; overflow-wrap: anywhere; hyphens: auto; white-space: normal;
+}
+@media (max-width: 900px) { #overlay #inventory .tile { width: 88px; } }
+/* Keep both decisions in reach even with a hand full of objects on a landscape phone. */
+@media (max-height: 540px), (max-width: 560px) {
+  #toll .card { display: flex; flex-direction: column; overflow: hidden; max-height: 94dvh; padding: 12px 16px; }
+  #toll .card > header { flex: none; margin-bottom: 6px; padding-bottom: 6px; }
+  #toll .threshold { margin-top: 3px; }
+  #toll .offering-layout { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
+  #toll .go-row { flex: none; margin-top: 6px; padding-top: 4px; }
+  #toll .tile.go { margin-top: 0; }
+  #toll .card > .hint { flex: none; margin-top: 3px; }
 }
