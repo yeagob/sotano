@@ -5,7 +5,7 @@ Up: [built practices](README.md)
 Irimi is the entering step of aikido: step into the movement instead of away from it. Its practice gives the Roots a dash: a quick step, four and a half blocks, in the direction you choose, untouchable while it lasts. Whatever it passes through feels it: each projection it touches takes damage, and the blocks in its way break. It is a **body** practice (path tags `body`, `movement`), quality 4 (issue #261; it was 3), found in treasure rooms.
 
 - **Code:** `src/content/items/irimi.ts` (the practice), the `dash` stat (`src/core/stats.ts`), `Player.startDash` and `dashStep` (`src/entities/player.ts`), the geometry, the cells it breaks and the touch along its path (`src/entities/dash.ts`: `dashDisplacement`, `dashCells`, `dashTouches`), the strike, the breaking and the trail (`Game.dashStrike`, `Game.dashBreak`, `Game.dashTrail` in `src/game/game.ts`), the gestures (`src/input/gestures.ts`, `src/input/input.ts`, `src/input/touch.ts`), the action `dash` in `src/input/bindings.ts`.
-- **Tests:** `tests/dash.test.ts`, `tests/irimi-dash.test.ts`, `tests/controls.test.ts`. **Sandbox:** `src/sandbox/scenarios/irimi-*.json`.
+- **Tests:** `tests/dash.test.ts`, `tests/irimi-dash.test.ts`, `tests/irimi-feel.test.ts` (streaks, aura, camera push), `tests/controls.test.ts`. **Sandbox:** `src/sandbox/scenarios/irimi-*.json`.
 
 ## 1. What the player does
 
@@ -41,7 +41,19 @@ A dash cannot be a punishment: it costs nothing but its cooldown and the one air
 
 ## 4. Feedback
 
-A whoosh (`sfx3.dash`), a burst of the practice's glow at the feet, a trail that follows the body while it runs (light motes of the body path, `path.body.base` at the feet, `path.body.glow` at the waist and `path.body.dark` at the head, laid along the path travelled in each frame, up to four points a frame, with no gravity), pale chips (`cold.body`) where a projection is struck, the break chips of each block it breaks, and a slight widening of the field of view (4 degrees at the middle of the dash). The cooldown has no HUD of its own: no fitting element exists, and no new HUD was added.
+A whoosh (`sfx3.dash`), a burst of the practice's glow at the feet, a trail that follows the body while it runs (light motes of the body path, `path.body.base` at the feet, `path.body.glow` at the waist and `path.body.dark` at the head, laid along the path travelled in each frame, up to four points a frame, with no gravity), pale chips (`cold.body`) where a projection is struck, and the break chips of each block it breaks. The cooldown has no HUD of its own: no fitting element exists, and no new HUD was added.
+
+Issue #306 added three more, in `src/game/dash-feel.ts` (the rules) and `Game.dashAura`, `Game.dashSpeedStreaks`, `Game.kickFov` (the drawing); the look is ruled in [DECISIONS §14.17](../../../art/DECISIONS.md):
+
+| Effect | When | What |
+|---|---|---|
+| **Speed streaks** | Only a forward dash, every frame it runs | 3 thin lines of air (`cold.white`, 0.025 blocks thick, 0.7 to 1.1 long) a frame, born 2 to 5 blocks ahead of the eye and 0.8 to 1.6 blocks off the line of the dash (never within 9 degrees of the reticle), lying along the dash and drifting back at 6 blocks/s for 0.3 s, so the body runs past them. Back, left and right draw none |
+| **Power aura** | Every dash, every direction, every frame it runs | 10 motes of the practice's light (`path.body.glow` and `path.body.base`, 0.07) a frame on a level ring round the body, one in each tenth of the circle, between 10 % and 80 % of the body's height (always under the eye). The ring's radius, 0.95 blocks, is the body's half width, the dash's reach and a typical projection's half width: a projection whose middle is inside the ring is struck. The motes are pushed outwards (1.4 blocks/s) and stay where they are born for 0.3 s, so the ring trails to the sides and behind as the body runs |
+| **Camera push** | Every dash | The field of view widens by 8 degrees on a forward dash and 4 on the others, rising (ease-out) through the 0.18 s of the dash to its peak as it ends, then settling back over 0.16 s (ease-in-out): 0.34 s in all, one smooth pulse, no shake and no roll |
+
+**Reduced motion.** The game has no motion setting of its own yet, so it reads the system's `prefers-reduced-motion` (`prefersReducedMotion` in `src/game/settings.ts`): with it, the camera push is off and a forward dash lays 1 streak a frame instead of 3. The aura and the trail stay: they are in the world, not on the view.
+
+**Sound.** The three add no sound of their own (a decided silence): the dash's whoosh already carries the start, the strike and the breaking keep theirs, and a second layer on a 0.18 s move would only crowd it.
 
 ## 5. Controls and words
 
@@ -61,3 +73,4 @@ Decisions taken on the owner's behalf (review these):
 8. **Positive-intention rule.** Not applicable: no intention is involved.
 9. **Tier 4 numbers (issue #261).** The contact damage (7, two base intentions), the block damage (27, just enough for deepstone, not for door frames or obsidian), the rule that the dash never digs below its start and the rule that it leaves untouched what it cannot break outright were chosen by the implementer: the issue asked that everything touched takes damage and that blocks in the way break, without numbers. Door frames, obsidian and pedestals are spared so a dash cannot open a room's walls or take a pedestal.
 10. **Quality 4 and the gifts.** At quality 4 Irimi leaves the quality-3 tables of the Trickster's trade and the Mender's gift, and the gift pedestals of the Roots (the `roots-gift` rooms, capped at quality 3) no longer reserve it. That changes which practices the same seeds reserve on floor 0, so the floor 0 pins (`tests/rng.test.ts`, `tests/roots-easy.test.ts`) are re-recorded once by the orchestrator (`sotano-items` rule 19).
+11. **The feel of issue #306 (designer, Opus 5.5, 2026-12-05).** The streak shape, the aura's radius and look, and the camera push (8 and 4 degrees, 0.34 s, off with reduced motion) were chosen by the designer: the issue asked for them without numbers. The push replaces the old 4 degrees at the middle of the dash, which peaked mid-dash and ended with it (0.18 s). Not yet seen by the owner at phone size.

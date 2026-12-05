@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Changed
+- Irimi's dash feels faster: speed streaks on a forward dash, an aura of light round the body in every direction, and a short widening of the view that is off with reduced motion (#306).
+
 ## 0.3.4.f2 · 2026-12-04
 
 ### Fixed

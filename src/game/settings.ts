@@ -27,6 +27,22 @@ export function applyFov(camera: PerspectiveCamera, v: number): number {
   return fov;
 }
 
+/**
+ * The player's system asks for reduced motion (`prefers-reduced-motion: reduce`). The game has no motion
+ * setting of its own yet (DECISIONS §10.4 plans one), so camera effects read this: false where it cannot be read.
+ */
+export function prefersReducedMotion(): boolean {
+  if (reducedQuery === undefined) {
+    try {
+      reducedQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') ?? null : null;
+    } catch {
+      reducedQuery = null;
+    }
+  }
+  return !!reducedQuery?.matches;
+}
+let reducedQuery: MediaQueryList | null | undefined;
+
 export function loadSettings(store: MetaStore = settingsStore): Settings {
   try {
     const raw = store.read();
