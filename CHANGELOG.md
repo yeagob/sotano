@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Added
+- The menu has an Achievements section: your count out of 100, each achievement earned with when you earned it and what you did, and a question mark for each one still hidden (#503).
+
 ## 0.3.4.f2 · 2026-12-04
 
 ### Fixed
