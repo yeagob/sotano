@@ -11,18 +11,19 @@ Spirit is the outline of the hearts: the reserve a deity's special attack can di
 - **Contact.** A hostile guardian or minion that touches the player drains 4 spirit, through the same gate: never while the player is held or shielded, and at most once every 1.5 s across all creatures. It does not wait for the 6 s gap of the attacks, so a contact never takes a special attack's drain.
 - **When a drain may land.** At most once per attack; at least 6 s after the last drain; never while the player is held in any way, nor within 1 s after a hold. A deity does not even begin a drain attack's telegraph while the gate would refuse it.
 - **A capture.** A deity's capture holds the player for 3 s: they cannot move or jump, and can still look and shoot. It takes one practice the player holds, chosen at random, for the rest of the run; it is not returned (provisional). A capture comes at most once every 30 s on each floor that has one.
-- **At zero.** The player is sent to a random underground floor from floor 0 to floor 9 (the chamber of silence excluded), through the realm gate's fade. The number reads 0 through the fade and stays 0 on arrival, until the player reaches the roots.
-- **The fall takes half.** At the fall the player loses half of what they carry, rounded up, for good (owner, 2026-12-01): every practice held, every key and every bomb, and every block, part or flask in hand. Hearts and layers are health, not carried things, and are not counted. The promised pieces are never taken, so they are not counted either. Each lost practice goes back into the pool of practices, so a chest or a pedestal may give it again; the player cannot take it back. The choice is random. The fall has no sound of its own: the passage's rumble plays. A toast says it: "Half of what you carried is gone", or "You had nothing to lose" when nothing was carried.
+- **At zero.** The player is sent back to the Roots, floor 0, through the realm gate's fade. The number reads 0 through the fade and stays 0 on arrival, until the player reaches the roots (issue #387).
+- **The fall takes half.** At the fall the player loses half of what they carry, rounded up, for good (owner, 2026-12-01): every practice held, every key and every bomb, and every block, part or flask in hand. Hearts and layers are health, not carried things, and are not counted. The promised pieces are never taken, and neither are a guardian's practices (the five gifts a deity hands out when it is won), so they are not counted either. Each lost practice goes back into the pool of practices, so a chest or a pedestal may give it again; the player cannot take it back. The choice is random. The fall has no sound of its own: the passage's rumble plays. A toast says it: "Half of what you carried is gone", or "You had nothing to lose" when nothing was carried.
 - **The roots refill spirit.** Every arrival on the roots (floor 0) refills spirit to full. It is the only way to refill it (owner, 2026-12-01).
 - **When a deity is won**, its way up opens. Spirit does not refill (owner, 2026-12-01).
 - Hindrances never drain spirit or capture (provisional, owner to confirm). Minions drain only by contact (see the contact rule above). Health is never touched in the sky ([NO-HARM](NO-HARM.md)).
 
 ## The rule
 
-The player cannot die in the sky (owner, 2026-11-03): a capture takes one practice; spirit at zero sends the player to a random underground floor. Spirit is a number out of 100, and each drain a number on that scale (owner, 2026-11-05). The owner accepts the proposed drain amounts for now, to adjust later.
+The player cannot die in the sky (owner, 2026-11-03): a capture takes one practice; spirit at zero sends the player back to the Roots, floor 0 (issue #387). Spirit is a number out of 100, and each drain a number on that scale (owner, 2026-11-05). The owner accepts the proposed drain amounts for now, to adjust later.
 
 ## Not built
 
+- **The half of practices (issue #387, owner answer, not built).** The owner asked for half of the player's practices to be lost at zero, drawn at random from the practices that are not a guardian's, rounded down (5 lose 2). It conflicts with the 2026-12-01 rule above (half of everything carried, keys, bombs and hand included, rounded up), so it waits for the owner to choose between them.
 - The art gate's colour-blindness and fog captures of the ring are not taken (see [guardians](../guardians/README.md), the shared gaps).
 - What a captured practice looks like as it is taken, beyond the deity's own toast, is not designed.
 

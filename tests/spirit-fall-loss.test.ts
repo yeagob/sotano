@@ -3,7 +3,7 @@ import { ITEMS, ITEM_BY_ID } from '../src/content/items';
 import { Rng } from '../src/core/rng';
 import { createBus } from '../src/game/events';
 import { fallLoss } from '../src/items/fall-loss';
-import { ItemPools, isPromised } from '../src/items/pool';
+import { ItemPools, isPromised, isSkyGift } from '../src/items/pool';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -20,8 +20,10 @@ beforeAll(async () => {
   }
 });
 
-const practices = ITEMS.filter(i => !isPromised(i)).slice(0, 5);
+const practices = ITEMS.filter(i => !isPromised(i) && !isSkyGift(i)).slice(0, 5);
 const promised = ITEMS.filter(isPromised);
+// the guardians' practices: the five sky gifts, handed out by each deity's won gift (issue #387)
+const guardians = ITEMS.filter(isSkyGift);
 
 function rig(opts: { held: string[]; keys: number; bombs: number; hand: unknown[]; gateBusy?: boolean }) {
   const g = Object.create(Game.prototype) as Record<string, any>;
@@ -74,6 +76,23 @@ describe('a spirit fall takes half of what the player carries', () => {
     const lost = [...new Set(before)].filter(id => count(before, id) > count(after, id));
     expect(lost.length).toBeGreaterThan(0);
     for (const id of lost) expect(pools.isTaken(id)).toBe(false);
+  });
+
+  it('never takes a guardian practice, whatever the draw (issue #387)', () => {
+    expect(guardians.length).toBeGreaterThan(0);
+    for (let seed = 1; seed <= 25; seed++) {
+      const { g, held } = rig({ held: [...guardians.map(p => p.id), ...practices.map(p => p.id)], keys: 2, bombs: 1, hand: [] });
+      g.sendUnderground([0], new Rng(seed));
+      const after = held.map(h => h.def.id);
+      for (const p of guardians) expect(after).toContain(p.id);
+    }
+  });
+
+  it('with only guardian practices carried, loses nothing and reports nothing lost', () => {
+    const { g, held } = rig({ held: guardians.map(p => p.id), keys: 0, bombs: 0, hand: [] });
+    expect(g.sendUnderground([0], new Rng(9))).toBe(true);
+    expect(g.fallLost).toBe(0);
+    expect(held.length).toBe(guardians.length);
   });
 
   it('with nothing carried, loses nothing and reports nothing lost', () => {

@@ -86,7 +86,7 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type SavedItem } from '../items/inventory';
-import { ItemPools, isPromised } from '../items/pool';
+import { ItemPools, isPromised, isSkyGift } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import type { HostApi, ItemDef } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
@@ -2375,7 +2375,8 @@ export class Game {
   private loseHalf(rng: Rng): number {
     const p = this.player;
     const units: FallUnit[] = [
-      ...this.inventory.items.filter(i => !isPromised(i.def)).map((i): FallUnit => ({ kind: 'item', id: i.def.id })),
+      // a promised piece and a guardian's practice (a sky gift, issue #387) are never taken
+      ...this.inventory.items.filter(i => !isPromised(i.def) && !isSkyGift(i.def)).map((i): FallUnit => ({ kind: 'item', id: i.def.id })),
       ...Array.from({ length: p.keys }, (): FallUnit => ({ kind: 'key' })),
       ...Array.from({ length: p.bombs }, (): FallUnit => ({ kind: 'bomb' })),
       ...p.hand.map((_, at): FallUnit => ({ kind: 'hand', at })),
