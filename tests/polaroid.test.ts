@@ -3,7 +3,7 @@ import { AIR } from '../src/content/materials';
 import { ITEMS, ITEM_BY_ID } from '../src/content/items';
 import { ACHIEVEMENTS } from '../src/content/achievements';
 import { FIXED_PRACTICES } from '../src/content/tables/roots-mastery';
-import { BINDING } from '../src/input/bindings';
+import { BINDING, contextsFor } from '../src/input/bindings';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 import { isHandedOut, isRootsGift, ItemPools } from '../src/items/pool';
@@ -15,7 +15,9 @@ import {
   BOARD_COLS, BOARD_ROWS, MAX_PHOTOS, PHOTO_ASPECT, PHOTO_BOARD, POLAROID_AT, POLAROID_ITEM, PhotoAlbum, SLOT_ORDER, addPhoto, emptyCache,
   freeSlot, keyOpensPhoto, keyRefusal, panelFull, parsePhotos, photoBoardBlocks, photoBoardMount, polaroidGranted, polaroidSpot,
   removePhoto, serializePhotos, slotCell, tollOpensPhoto, viewfinderRect, type PhotoCache,
+  ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom, photoFov, zoomedFov, PRINT_SCALE,
 } from '../src/game/polaroid';
+import { boardPx, photoBoardPx, printAt, printFrame, printHit } from '../src/render/photo-board';
 import { buildRun } from './helpers';
 
 const SRC = 'data:image/jpeg;base64,AAAA';
@@ -72,6 +74,59 @@ describe('the Instant Camera is granted at mastery level 7, in a fixed place, fr
       const [sx, , sz] = f0.spawn;
       expect(Math.floor(sx) !== tx || Math.floor(sz) !== tz).toBe(true);
     }
+  });
+});
+
+/** The tangent of a half field (degrees): framing is compared by it, since a field of view is not linear in its extent. */
+const tanHalf = (deg: number) => Math.tan(deg * Math.PI / 360);
+
+describe('the camera zooms in steps and by pinch, and the photo is the square it frames (issue #499)', () => {
+  it('a zoom of 1 is the player\'s own field; a closer zoom narrows it; the zoom stays within its limits', () => {
+    expect(zoomedFov(62, 1)).toBeCloseTo(62, 9);
+    expect(zoomedFov(62, 2)).toBeLessThan(62);
+    expect(zoomedFov(62, 0.2)).toBeCloseTo(62, 9);
+    expect(zoomedFov(62, 99)).toBeCloseTo(zoomedFov(62, ZOOM_MAX), 9);
+    expect(clampZoom(99)).toBe(ZOOM_MAX);
+    expect(clampZoom(0)).toBe(ZOOM_MIN);
+    expect(clampZoom(NaN)).toBe(ZOOM_MIN);
+    expect(ZOOM_MAX).toBeGreaterThan(ZOOM_MIN);
+    expect(ZOOM_STEP).toBeGreaterThan(1);
+  });
+
+  it('a zoom of z divides the tangent of the half field by z: the view is a true zoom, not a crop', () => {
+    expect(tanHalf(zoomedFov(62, 2))).toBeCloseTo(tanHalf(62) / 2, 9);
+    expect(tanHalf(zoomedFov(62, 4))).toBeCloseTo(tanHalf(62) / 4, 9);
+  });
+
+  it('the photo covers exactly the square of the view the viewfinder shows, in landscape, portrait and square', () => {
+    for (const [w, h] of [[1920, 1080], [1080, 1920], [800, 800], [844, 390], [390, 844]] as const) {
+      const size = viewfinderRect(w, h).size;
+      // the square's half extent on the live view is tan(live / 2) * size / h; the photo (aspect 1) has tan(photo / 2)
+      expect(tanHalf(photoFov(62, w / h)), `${w}x${h}`).toBeCloseTo(tanHalf(62) * size / h, 9);
+    }
+    // landscape keeps the field: the square is the screen's full height
+    expect(photoFov(62, 1920 / 1080)).toBeCloseTo(62, 9);
+  });
+
+  it('zooming changes the framing and the photo follows it: a closer zoom is a narrower photo, in every shape of screen', () => {
+    for (const [w, h] of [[1920, 1080], [390, 844]] as const) {
+      const wide = photoFov(zoomedFov(62, 1), w / h), near = photoFov(zoomedFov(62, 3), w / h);
+      expect(near).toBeLessThan(wide);
+      expect(tanHalf(near)).toBeCloseTo(tanHalf(photoFov(62, w / h)) / 3, 9);
+    }
+  });
+
+  it('the zoom keys, the wheel and the pinch are mapped on every device, in the photo context only', () => {
+    expect(BINDING.zoomIn.keyboard).toEqual({ keys: ['Equal', 'NumpadAdd'], wheel: -1 });
+    expect(BINDING.zoomOut.keyboard).toEqual({ keys: ['Minus', 'NumpadSubtract'], wheel: 1 });
+    expect(BINDING.zoomIn.gamepad.buttons).toEqual([12]);
+    expect(BINDING.zoomOut.gamepad.buttons).toEqual([13]);
+    expect(BINDING.zoomIn.touch.control).toBe('pinch');
+    expect(BINDING.zoomOut.touch.control).toBe('pinch');
+    for (const b of [BINDING.zoomIn, BINDING.zoomOut]) expect(contextsFor(b, 'keyboard')).toEqual(['photo']);
+    // the wheel still moves the carried item in play: the zoom takes it only with the camera out
+    expect(BINDING.previous.keyboard.wheel).toBe(-1);
+    expect(contextsFor(BINDING.previous, 'keyboard')).toEqual(['play']);
   });
 });
 
@@ -213,6 +268,74 @@ describe('the photo cache survives across runs', () => {
   });
 });
 
+describe('the prints are half as large again, and a positive intention on one opens it (issue #500)', () => {
+  const { w: W, h: H } = photoBoardPx();
+  const cell = { w: (W - 2 * PHOTO_BOARD.margin) / BOARD_COLS, h: (H - 2 * PHOTO_BOARD.margin) / BOARD_ROWS };
+  /** The mount a board hung at (x0, y0, z0) has: the same one the game keeps. */
+  const mount = photoBoardMount(10, 20, 30);
+  /** The world point on the board's face under a canvas point (px). */
+  const worldAt = (u: number, v: number) => ({ x: mount.x + mount.w / 2 - u / W * mount.w, y: mount.y + mount.h / 2 - v / H * mount.h });
+  const at = (slot: number, id: string, floor = 1): PhotoCache => ({ v: 1, photos: [{ id, slot, floor, at: 1, src: SRC }] });
+
+  it('each print is PRINT_SCALE times the size it had, and every print stays inside the board', () => {
+    expect(PRINT_SCALE).toBe(1.5);
+    for (let slot = 0; slot < BOARD_COLS * BOARD_ROWS; slot++) {
+      const f = printFrame(slot, W, H);
+      const before = Math.floor(Math.min(cell.w * 0.74, cell.h * 0.66));
+      expect(f.photo, `slot ${slot}`).toBeGreaterThanOrEqual(Math.floor(before * 1.45));
+      expect(f.photo, `slot ${slot}`).toBeLessThanOrEqual(Math.ceil(before * 1.55));
+      expect(f.x).toBeGreaterThanOrEqual(0);
+      expect(f.y).toBeGreaterThanOrEqual(0);
+      expect(f.x + f.w).toBeLessThanOrEqual(W);
+      expect(f.y + f.h).toBeLessThanOrEqual(H);
+    }
+  });
+
+  it('the board is turned to the player: its left is the world\'s +x side and its top the world\'s +y', () => {
+    const centre = boardPx(mount, mount.x, mount.y, W, H);
+    expect(centre.u).toBeCloseTo(W / 2, 6);
+    expect(centre.v).toBeCloseTo(H / 2, 6);
+    const topLeft = boardPx(mount, mount.x + mount.w / 2, mount.y + mount.h / 2, W, H);
+    expect(topLeft.u).toBeCloseTo(0, 6);
+    expect(topLeft.v).toBeCloseTo(0, 6);
+    const bottomRight = boardPx(mount, mount.x - mount.w / 2, mount.y - mount.h / 2, W, H);
+    expect(bottomRight.u).toBeCloseTo(W, 6);
+    expect(bottomRight.v).toBeCloseTo(H, 6);
+  });
+
+  it('a point at a print\'s centre finds that print, and a point on the bare board finds none', () => {
+    for (let slot = 0; slot < BOARD_COLS * BOARD_ROWS; slot++) {
+      const f = printFrame(slot, W, H);
+      const cache = at(slot, `p${slot}`);
+      expect(printAt(cache, f.x + f.w / 2, f.y + f.h / 2, W, H)?.id, `slot ${slot}`).toBe(`p${slot}`);
+    }
+    expect(printAt(at(0, 'a'), 2, 2, W, H)).toBeNull();
+    expect(printAt(emptyCache(), W / 2, H / 2, W, H)).toBeNull();
+  });
+
+  it('where two neighbours overlap, the one drawn last (the higher slot) is the one the point finds', () => {
+    const left = printFrame(0, W, H), right = printFrame(1, W, H);
+    expect(right.x).toBeLessThan(left.x + left.w);   // they overlap
+    const cache: PhotoCache = { v: 1, photos: [{ id: 'left', slot: 0, floor: 1, at: 1, src: SRC }, { id: 'right', slot: 1, floor: 2, at: 2, src: SRC }] };
+    const u = (Math.max(right.x, left.x) + Math.min(left.x + left.w, right.x + right.w)) / 2;
+    const v = left.y + left.h / 2;
+    expect(printAt(cache, u, v, W, H)?.id).toBe('right');
+  });
+
+  it('a positive hit on the wall\'s face finds the print it shows, and the album keeps every photo', () => {
+    const cache: PhotoCache = { v: 1, photos: [{ id: 'a', slot: 0, floor: 1, at: 1, src: SRC }, { id: 'b', slot: 5, floor: 2, at: 2, src: SRC }, { id: 'c', slot: 1, floor: 3, at: 3, src: SRC }] };
+    const before = JSON.stringify(cache);
+    const f = printFrame(5, W, H);
+    const hit = worldAt(f.x + f.w / 2, f.y + f.h / 2);
+    expect(printHit(cache, mount, hit.x, hit.y, W, H)?.id).toBe('b');
+    // a point off the board, or on the board's margin, finds nothing
+    expect(printHit(cache, mount, mount.x + mount.w, mount.y, W, H)).toBeNull();
+    expect(printHit(cache, mount, worldAt(2, 2).x, worldAt(2, 2).y, W, H)).toBeNull();
+    // the lookup changes nothing: a photo leaves the wall only from the menu
+    expect(JSON.stringify(cache)).toBe(before);
+  });
+});
+
 describe('a good look enlarges, a bad one deletes for ever', () => {
   it('a single delete removes exactly one photo, and nothing brings it back', () => {
     const store = memoryStore();
@@ -252,6 +375,8 @@ describe('every word in English and Spanish', () => {
     'photos.menu', 'photos.take', 'photos.putAway', 'viewfinder.hint', 'viewfinder.hint.pad', 'viewfinder.hint.touch', 'toast.photo.taken',
     'toast.photo.spent', 'toast.photo.full', 'toast.photo.gone', 'controls.photo', 'controls.photo.key', 'controls.photo.pad', 'controls.photo.touch',
     'controls.erase', 'controls.erase.key', 'controls.erase.pad', 'controls.erase.touch', 'achievement.photos.panel.full.name',
+    'controls.zoomIn', 'controls.zoomIn.key', 'controls.zoomIn.pad', 'controls.zoomIn.touch',
+    'controls.zoomOut', 'controls.zoomOut.key', 'controls.zoomOut.pad', 'controls.zoomOut.touch',
     'achievement.photos.panel.full.desc', 'teach.instant-camera.quote', 'teach.instant-camera.lesson',
   ];
   it('has each key in both catalogs', () => {

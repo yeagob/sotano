@@ -16,12 +16,13 @@ From mastery level 7 the Roots give the **Instant Camera**. Each time the player
 - **The toll**: when a toll is paid and the hole opens on floors 1 and deeper, photo mode turns on by itself, if the camera is held, the wall has room and this floor's photo is not yet taken (`tollOpensPhoto`). On the Roots (floor 0) it never does.
 - **The photo key**: P (keyboard, in play), RB on the pause card (gamepad: every pad button is taken in play) and the "Take this floor's photo" button on the pause card or the menu tab (touch, and any device by click). It opens photo mode once per floor. A second press puts the camera away without a photo. Refused with a toast when this floor's photo is taken ("This floor's photo is taken.") or the wall is full ("The photo wall is full.").
 - **The view**: a 1:1 first-person camera. The screen keeps the game's field of view; a square of `min(width, height)` in the middle stays clear and the rest is masked dark, with corner marks and a one-line hint (the **Viewfinder**, `#viewfinder`, the popups skill). The hand, the crosshair, the status and the corner HUD hide; the player can still look around, but does not move. The world holds still while the viewfinder is up, as it does while Kairos stops time: no projection, element or timer moves, so a photo is never paid for with a hit.
+- **The zoom** (issue #499): the wheel, + and - (or =), the d-pad's up and down, and a pinch of two fingers on the right side bring the view closer or farther, a quarter a step, from 1 to 4 times the player's own view (`ZOOM_STEP`, `ZOOM_MIN`, `ZOOM_MAX`, `zoomedFov` in `src/game/polaroid.ts`). The zoom is kept while the camera is out and starts again at 1 each time it opens. While the camera is out the wheel does not switch the carried item, the d-pad's down does not open the recipe book, and two fingers that pinch do not turn the view. The zoom is not kept between photos.
 - **The shutter** is the cast action: left click, RT, the bead of light. One press takes one photo (the cast that press would make is suppressed), closes photo mode, flashes the screen in `bone.paper`, plays the shutter and shows "The photo hangs on the Roots wall."
 - **When the wall is full** the camera never opens: neither the toll nor the key.
 
 ## 3. The photo
 
-- Rendered from the player's eye with the same vertical field of view and a square aspect, to a 320 × 320 target, read back and kept as a JPEG data URL at quality 0.72 (`capturePhoto`, `src/render/photo-capture.ts`): about 15 to 30 KB each. What the photo shows is what the clear square of the viewfinder showed.
+- Rendered from the camera as the last frame drew it (its bob, its shake and its zoom), with a square aspect and the field of the square of the view the viewfinder shows (`photoFov`: the same field in landscape, narrower in portrait), to a 320 × 320 target, read back and kept as a JPEG data URL at quality 0.72 (`capturePhoto`, `src/render/photo-capture.ts`): about 15 to 30 KB each. What the photo shows is what the clear square of the viewfinder showed when the shutter was pressed.
 - Each photo keeps its id, its slot on the wall, its floor and its time.
 
 ## 4. The cache
@@ -35,13 +36,15 @@ From mastery level 7 the Roots give the **Instant Camera**. Each time the player
 - On the **south wall of the start room**, the wall the player faces at spawn, centred at `x0 + 2.0`, `y0 + 2.5`, `z0 + 6.98`, 3.7 × 2.9 blocks, facing north (`PHOTO_BOARD`, `photoBoardMount`). The page panel of that wall hangs at `x0 + 11.0`: on the screen the photo wall is to its **right**, in the free part of the wall, without overlapping it or moving it. The map of the seven paths (issue #362) is on the back (north) wall, to the right of the page number, and appears path by path as the path achievements unlock ([chakras](../../practices/chakras/README.md#where-the-player-sees-them)).
 - It appears only once the first photo exists, and hides with the wall when a block behind it breaks, as a panel does.
 - A grid of 6 columns by 4 rows. Photos **fill the sides first**: the outer columns, then inward (columns 0, 5, 1, 4, 2, 3), each column top to bottom (`slotOrder`). A deleted photo frees its slot, and the next photo takes the first free slot in that order.
-- Each photo is a print: the image on a `bone.paper` border with a wider bottom edge, a small seeded tilt, a shadow and a gold pin (`carvePhotoBoard`, `src/render/photo-board.ts`), on a limestone slab like the panels'.
+- Each photo is a print: the image on a `bone.paper` border with a wider bottom edge, a small seeded tilt, a shadow and a gold pin (`carvePhotoBoard`, `src/render/photo-board.ts`), on a limestone slab like the panels'. A print is 1.5 times the size it was (`PRINT_SCALE`, #500): neighbours overlap a little, and the print drawn last is on top.
+- **A positive intention that hits a print opens it** (#500): the shot must come from in front of the board and meet the board's own block; the print under the point it hits (`printHit`, `printAt`, `boardPx`) opens on the photos tab, enlarged (`Hud.openWallPhoto`). Nothing is deleted. Leaving the enlarged photo returns to play, not to the grid. A hit on the board's margin, or on a bare part of it, does nothing (`Game.wallIntention`).
+- **A negative intention never damages the board** (`Game.intentHitsBlock`): its blocks refuse it as the kitchen's do, so the board stays, the prints stay, and the wall does not hide. The shot still stops at the board's face, as it stops at any block it does not break; no print opens and nothing is deleted.
 
 ## 6. The menu
 
 - The **menu tab** shows a strip of the photos under the tagline ("Your photos"), shown only while the cache holds one; it opens the photos tab.
 - The **photos tab** of the screen ("The photo wall", "n of 24 photos") draws the wall's grid. The arrows, the d-pad or the stick move the selection.
-- **The good intention enlarges** a photo: a click, Enter, A or a tap. The enlarged photo has Back and "Delete for ever".
+- **The good intention enlarges** a photo: a click, Enter, A or a tap. The enlarged photo has Back and "Delete for ever". From play, a positive intention on the print itself does the same (§5).
 - **The bad intention deletes** it for ever: a right click, Delete or Backspace, X, or the "Delete for ever" button. There is no confirmation and no undo. It plays `sfx3.photoGone` and shows "The photo is gone for ever."; the selection moves to the next photo.
 
 ## 7. Sound
@@ -51,6 +54,7 @@ From mastery level 7 the Roots give the **Instant Camera**. Each time the player
 | The shutter | `sfx3.shutter` (feedback): a high click, two square clacks, a low knock, the whir of the print |
 | A photo deleted | `sfx3.photoGone` (ui): a tick, a falling tone, a breath |
 | Photo mode opens (toll or key), the camera put away | silent by decision: the toll and the key already make their own sound, and the viewfinder is a quiet moment |
+| A zoom step (wheel, keys, d-pad, pinch) | silent by decision: the view itself moves, and a tick on every wheel notch would ring through a zoom |
 | A photo enlarged or closed | the menu's own sounds |
 | The wall full | the achievement's fanfare |
 
@@ -62,4 +66,4 @@ Music: no special moment. The floor's music goes on.
 
 ## Code
 
-`src/game/polaroid.ts` (the rules, the cache, the wall's geometry), `src/game/photos-view.ts` (the menu's markup), `src/render/photo-board.ts`, `src/render/photo-capture.ts`, `src/content/items/instantcamera.ts`, the photo branch of `src/game/game.ts` and `src/game/hud.ts`, `index.html` (`#photos`, `#photostrip`, `#phototake`, `#viewfinder`). Tests: `tests/polaroid.test.ts`.
+`src/game/polaroid.ts` (the rules, the cache, the wall's geometry), `src/game/photos-view.ts` (the menu's markup), `src/render/photo-board.ts`, `src/render/photo-capture.ts`, `src/content/items/instantcamera.ts`, the photo branch of `src/game/game.ts` and `src/game/hud.ts`, `index.html` (`#photos`, `#photostrip`, `#phototake`, `#viewfinder`). Tests: `tests/polaroid.test.ts` (the rules, the zoom, the wall's geometry) and `tests/photo-wall-intention.test.ts` (a shot on the wall in a real Game).

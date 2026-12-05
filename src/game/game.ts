@@ -37,11 +37,12 @@ import { COVENANT_PIECES } from '../content/presences/covenant';
 import { RUN_VERSION } from '../save/run-version';
 import { classifyRun, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
 import { calmRefusal, type CalmView } from '../save/run-calm';
+import type { RunAutosave } from '../save/run-autosave';
 import { captureWorld, restoreWorld } from '../save/run-world';
 import { beingDef, carriedFrom, carriedPlain } from './run-carried';
 import { flaskEffect, flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
-import { defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
+import { adoptMeta, defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaState, type MetaStore } from './meta';
 import { debugRootsPage, openRoots, roomKeyOf, type RootsKeeper, type WallSink } from './roots-keeper';
 import { FIRST_BOOK_PAGE } from './roots-book';
 import { mastery as achievedMastery, type Payload } from './achievements';
@@ -110,9 +111,9 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
-import { PhotoBoard } from '../render/photo-board';
+import { PhotoBoard, photoBoardPx, printHit } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
-import { keyRefusal, keyOpensPhoto, photoBoardBlocks, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, type PhotoReason } from './polaroid';
+import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
 import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
@@ -696,6 +697,10 @@ export class Game {
   /** A resumed run's saved generation inputs (RUN-SAVE §6.1), read by `begin` and `carve` in place of the record; null
    *  for a fresh run. */
   private resumeInputs: GenInputs | null = null;
+  /** The run's autosave (RUN-SAVE §10, issue #497), attached by main.ts; null in the tests, the sandbox and the lab. */
+  private runSave: RunAutosave | null = null;
+  /** The frame's input context, last frame: opening the menu from play asks for a save. */
+  private autosaveCtx = '';
   /** Floor 0's Roots pedestals (extra practices and the altar): each site, the item it shows and its pickup (roots-draws.ts). */
   private rootsSpots: { site: RootsSite; item: string | null; again: number; pickup: Pickup | null }[] = [];
   /** The Roots' call (issue #295): from mastery level 50 what the Roots lay comes to the player. Null below it and in the sandbox. */
@@ -728,8 +733,11 @@ export class Game {
   readonly album: PhotoAlbum;
   private photoBoard!: PhotoBoard;
   private photoBlocks: [number, number, number][] = [];
+  /** Where the board hangs (photoBoardMount), for a shot's point on the wall to find its print (#500). */
+  private photoMount: { x: number; y: number; w: number; h: number } | null = null;
   private photoSpent = new Set<number>();
-  private photo: { floor: number; reason: PhotoReason } | null = null;
+  /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
+  private photo: { floor: number; reason: PhotoReason; zoom: number } | null = null;
   private photoTaken = 0;
   private readonly walls: WallSink = {
     show: (room, side, panel, page) => this.tablets.show(room, side, panel, page),
@@ -847,13 +855,17 @@ export class Game {
    * Starts a new run: a fresh dungeon, items, counters and pools; floor 1.
    * `seed`: a seed code ("ABCD-EFGH"), a numeric root (tests), or nothing for a fresh random run.
    * Everything structural (all floor plans, rock themes, pedestal items) is decided here.
+   * `opts.keepSaved`: the stored run is not deleted (the fallback after a refused Continue or a refused file's run,
+   * save-flow.ts): it is replaced only when this run saves over it, once it has really started.
    */
-  newRun(seed?: string | number, keep?: readonly SavedItem[]) {
+  newRun(seed?: string | number, keep?: readonly SavedItem[], opts?: { keepSaved?: boolean }) {
     this.cancelKairos();
     let root: number | null = typeof seed === 'number' ? seed >>> 0 : typeof seed === 'string' ? decodeSeed(seed) : null;
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
     this.resumeInputs = null;
+    // a new run (the menu, R, a death's restart, the Rebirth Draught) ends the saved one (RUN-SAVE §10)
+    if (!opts?.keepSaved) void this.runSave?.discard();
     this.begin(root, null);
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
@@ -926,6 +938,7 @@ export class Game {
     this.photoBoard?.dispose();
     this.photoBoard = new PhotoBoard(this.dungeonRoot);
     this.photoBlocks = [];
+    this.photoMount = null;
     this.photoSpent.clear();
     this.leavePhoto();
     // the walls exist before floor 0 is carved: the page the run starts on decides its layout (EASY-LAYOUT §7)
@@ -1157,6 +1170,21 @@ export class Game {
   }
 
   // ───────────────────────── the run save (RUN-SAVE §4, §6, §7) ─────────────────────────
+
+  /** Attaches the run's autosave (main.ts): from here on checkpoints save the run, and a death, the ending or a new run
+   *  deletes it (RUN-SAVE §10). Never in the sandbox or the lab. */
+  attachRunSave(save: RunAutosave) {
+    this.runSave = save;
+  }
+
+  /** The save record this tab holds (read-only view): the import plan reads it (src/save/transfer.ts). */
+  get saveRecord(): Readonly<LoadedMeta> { return this.meta; }
+
+  /** Takes over a record already written to the store (an import, merged by saveMeta), and redraws what shows it. */
+  adoptRecord(from: MetaState) {
+    adoptMeta(this.meta, from);
+    this.showCompletion();
+  }
 
   /** The state the calm rule reads (RUN-SAVE §4), as plain values: `calmRefusal` (save/run-calm.ts) decides. */
   calmView(): CalmView {
@@ -1597,6 +1625,7 @@ export class Game {
         this.photoBoard.mount(r.hx, r.y0, r.hz);
         this.photoBoard.show(this.album.cache);
         this.photoBlocks = photoBoardBlocks(r.hx, r.y0, r.hz);
+        this.photoMount = photoBoardMount(r.hx, r.y0, r.hz);
         this.pageStone.mount(r.hx, r.y0, r.hz);
         // the wall block behind the stone: the stone is its face (pageStoneMount sits 0.015 in front of z0)
         this.stoneBlock = [r.hx + 6, r.y0 + 2, r.hz - 1];
@@ -1635,6 +1664,7 @@ export class Game {
     }
     if (this.photoBlocks.some(([x, y, z]) => !this.solid(x, y, z))) {
       this.photoBlocks = [];
+      this.photoMount = null;
       this.photoBoard.hide();
     }
   }
@@ -1716,6 +1746,7 @@ export class Game {
     this.bus.on('wormDismount', { priority: 300, source, fn: p => this.achieved('wormDismount', p) });
     this.bus.on('wormKilled', { priority: 300, source, fn: p => this.achieved('wormKilled', p) });
     this.bus.on('photoPanelFull', { priority: 300, source, fn: p => this.achieved('photoPanelFull', p) });
+    this.bus.on('intentHit', { priority: 300, source, fn: p => this.wallIntention(p) });
     // the run's friends (ally-tally.ts): every change to the player's side, from the conversion events that exist
     this.bus.on('factionChange', { priority: 300, source: 'allies', fn: p => {
       const kind = allyKindOf(p, (ENEMY_BY_ID.get(p.def) ?? CREATURE_BY_ID.get(p.def))?.kind);
@@ -2034,13 +2065,35 @@ export class Game {
   get photoMode(): boolean { return this.photo !== null; }
 
   private enterPhoto(reason: PhotoReason, floor = this.photoFloor()) {
-    this.photo = { floor, reason };
+    this.photo = { floor, reason, zoom: 1 };
     this.input.suppress('cast');
+    this.input.takePinch();   // a pinch from before the camera came out is not this photo's zoom
+    this.input.cameraMode = true;
   }
 
   private leavePhoto() {
     this.photo = null;
+    this.input.cameraMode = false;
     this.hud.viewfinder(false);
+  }
+
+  /** The field the live view uses: the player's, narrowed by the camera's zoom while the camera is out (#499). */
+  private viewFov(): number {
+    return this.photo ? zoomedFov(this.fovNow, this.photo.zoom) : this.fovNow;
+  }
+
+  /**
+   * The camera's framing (#499): the wheel, + and -, the pad's up and down, and a pinch zoom the photo, in play while
+   * the camera is out. The pinch is taken every frame the camera is out, so it never waits for the next photo.
+   */
+  private frameZoom(live: boolean) {
+    if (!this.photo) return;
+    const inp = this.input, pinch = inp.takePinch();
+    if (!live) return;
+    let z = this.photo.zoom * pinch;
+    if (inp.hit('zoomIn')) z *= ZOOM_STEP;
+    if (inp.hit('zoomOut')) z /= ZOOM_STEP;
+    this.photo.zoom = clampZoom(z);
   }
 
   photoKey(): boolean {
@@ -2056,10 +2109,7 @@ export class Game {
   shutter(): boolean {
     const shot = this.photo;
     if (!shot) return false;
-    const p = this.player, e = p.eye;
-    this.camera.position.set(e.x, e.y, e.z);
-    this.camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
-    this.camera.updateMatrixWorld();
+    // the photo is the view on the screen: the camera as the last frame drew it, with its bob, its shake and its zoom
     const src = capturePhoto(this.renderer, this.scene, this.camera);
     this.leavePhoto();
     if (!src) return false;
@@ -2077,6 +2127,21 @@ export class Game {
   private photoFrame() {
     this.player.look(this.input);
     if (this.input.hit('cast')) this.shutter();
+  }
+
+  /**
+   * A positive intention that hits a print on the photo wall opens that photo, enlarged (#500). It deletes nothing: a photo
+   * leaves the wall only from the menu (PHOTOS §6). A shot from another side, or one that meets another block, does nothing.
+   */
+  private wallIntention(p: { kind: 'actor' | 'cube' | 'block'; x: number; y: number; z: number; nz: number; intent: IntentSpec }) {
+    if (p.kind !== 'block' || p.intent.polarity !== 'positive' || p.nz >= 0 || !this.photoMount) return;
+    if (this.photo || this.hud.screenOpen || this.hud.bannerOpen || this.player.dead || this.sandbox) return;
+    // the hit point lies on the board's face; nudged a hair into the block (against the normal), float rounding cannot put it in the air cell (#500)
+    const bx = Math.floor(p.x), by = Math.floor(p.y), bz = Math.floor(p.z - p.nz * 1e-3);
+    if (!this.photoBlocks.some(([x, y, z]) => x === bx && y === by && z === bz)) return;
+    const { w, h } = photoBoardPx();
+    const print = printHit(this.album.cache, this.photoMount, p.x, p.y, w, h);
+    if (print) this.hud.openWallPhoto(this, print.id);
   }
 
   erasePhoto(id: string | null): boolean {
@@ -2883,6 +2948,8 @@ export class Game {
     const p = this.player;
     p.hp = 0;
     p.dead = true;
+    // death ends the run and its save, before the death screen shows (RUN-SAVE §10): Continue never offers it
+    void this.runSave?.discard();
     this.bus.emit('playerDied', { floor: bandOf(p.body.y), source });
     this.bus.emit('actorDeath', { target: p.id, targetKind: 'player', def: 'player', x: p.body.x, y: p.body.y, z: p.body.z, drops: [] });
     sfx3.death();
@@ -4225,6 +4292,8 @@ export class Game {
     if (id === AIR) return false; // a door
     if (id === MAT.alembic) { this.hitLab(hit.x, hit.y, hit.z, polarity); return false; }
     if (id === MAT.kitchen) return false;   // unbreakable, and an intention does nothing to it
+    // a negative intention never damages the photo wall's board: it does nothing to it, as to the kitchen (PHOTOS §5)
+    if (polarity === 'negative' && this.photoBlocks.some(([x, y, z]) => x === hit.x && y === hit.y && z === hit.z)) return false;
     if (polarity === 'positive') {
       if (this.skyPositiveBlock(hit.x, hit.y, hit.z, 'intent')) return true;
       const block = this.world.idx(hit.x, hit.y, hit.z);
@@ -4729,13 +4798,14 @@ export class Game {
    * The camera's push through a dash (issue #306, DASH.md §4): the field of view widens as the dash runs and
    * settles back just after it (`dashFovKick`), never with reduced motion. Back at its own value after it, and at
    * once when a pause, a death or a screen stops the world mid-dash.
+   * The base is the live view's field (`viewFov`), so a camera zoom (#499) is kept under the push.
    */
   private kickFov(running: boolean) {
     const p = this.player;
     // a pause, a death or any screen that holds the world ends the push at once: the dash's clock stops with the
     // world, so the view would stay widened; the dash itself (its way, its invulnerability) is untouched
     if (!running) p.endDashFeel();
-    const want = this.fovNow + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion());
+    const want = this.viewFov() + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion());
     if (Math.abs(this.camera.fov - want) < 1e-3) return;
     this.camera.fov = want;
     this.camera.updateProjectionMatrix();
@@ -6948,6 +7018,8 @@ export class Game {
       const first = !this.visited.has(r.id);
       this.visited.add(r.id);
       this.bus.emit('roomEnter', { room: r.id, floor: r.floor, type: r.type, template: r.template, firstVisit: first });
+      // a checkpoint: the run is saved at the first calm moment from here (RUN-SAVE §10)
+      this.runSave?.request();
       // the tutorial book turned back a page (its pages 1 to 6): ACHIEVEMENTS "Turning Back"
       const turn = this.roots?.enterRoom(r.floor === FIRST_FLOOR ? r : undefined);
       if (turn && turn.from < FIRST_BOOK_PAGE) this.bus.emit('bookBack', turn);
@@ -6972,6 +7044,7 @@ export class Game {
     this.potionsEnded(this.potions.endFloor());
     const entered = this.floors.get(k);
     this.bus.emit('floorEnter', { depth: k, arrival: entered ? arrivalOf(entered.spawn) : { x: at.x, y: at.y, z: at.z } });
+    this.runSave?.request();
     this.dismissAllies(k);
     if (entered) this.hud.setFloor(entered, k);
     this.hud.toast('toast.floor', { n: k });
@@ -7169,6 +7242,8 @@ export class Game {
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
     const ctx = this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
+    // with the camera out, the pad's down zooms the photo out: it does not open the recipe book (#499)
+    if (this.photo) inp.suppress('recipes');
     const restartBy = inp.hitBy('restart');
     if (ctx === 'paused' && restartBy === 'gamepad' && this.hud.menu.started) this.hud.menu.open('restart');
     else if (restartBy === 'keyboard' ? ctx === 'play' || ctx === 'dead' : restartBy && ctx === 'dead') this.requestRestart();
@@ -7178,6 +7253,7 @@ export class Game {
     else if (ctx === 'paused' && inp.hitBy('confirm') === 'gamepad') this.hud.menu.activate();
     else if (ctx === 'paused' && inp.hitBy('pause') === 'gamepad' && this.hud.menu.started) this.act('resume');
     else if (ctx === 'play' && inp.hit('pause')) inp.release();
+    this.autosave(dt, ctx);
     if (this.expelT > 0) {
       this.expelT -= dt;
       if (this.expelT <= 0) this.finishExpel();
@@ -7271,6 +7347,7 @@ export class Game {
     this.beginRite(ctx);
     this.showAchievement(ctx);
     const running = this.worldRuns(playing);
+    this.frameZoom(ctx === 'play');
     this.hud.viewfinder(!!this.photo && ctx === 'play');
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
@@ -7506,6 +7583,8 @@ export class Game {
   /** The light is full: the bells ring, the achievement is granted (tracked by the keeper, never in the sandbox) and the card shows. */
   private illuminate() {
     this.illuminated = true;
+    // the finished run ends its save (RUN-SAVE §10)
+    void this.runSave?.discard();
     this.bus.emit('illumination', { friends: this.allies.total });
     sfx3.celestialBells(bellTimes());
     this.hud.presenceCard('sun.ending.1', ['sun.ending.2', 'sun.ending.3']);
@@ -7565,6 +7644,15 @@ export class Game {
     const heard = SEQUENCE_IDS.filter(id => this.heardThisRun.includes(id) || this.keeper.unlocked(`meditation.${id}`));
     if (!heard.length) { sfx3.bell('rest'); return; }
     this.companionAudio.chime(SEQUENCE[heard[this.companionChimes++ % heard.length]]);
+  }
+
+  /** The autosave's frame (RUN-SAVE §10): only once the player has entered the run (never behind the title, where
+   *  Continue may still replace it); opening the menu from play asks for a save; play time counts toward the timed one. */
+  private autosave(dt: number, ctx: string) {
+    if (!this.runSave || !this.hud.menu.started) return;
+    if (ctx === 'paused' && this.autosaveCtx === 'play') this.runSave.request();
+    this.autosaveCtx = ctx;
+    this.runSave.tick(dt, ctx === 'play', this);
   }
 
   requestRestart() {

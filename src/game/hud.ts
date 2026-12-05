@@ -171,6 +171,8 @@ export class Hud {
   private photoCache: PhotoCache = emptyCache();
   private photoSel: string | null = null;
   private photoBig = false;
+  /** The enlarged photo was opened by a positive intention on the wall (#500): leaving it returns to play. */
+  private photoFromWall = false;
   private photoButton: 'take' | 'putAway' | null = null;
   private tollEl = $('toll');
   tollOpen = false;
@@ -452,14 +454,14 @@ export class Hud {
 
   setPhotos(cache: PhotoCache) {
     this.photoCache = cache;
-    if (this.photoSel && !cache.photos.some(p => p.id === this.photoSel)) { this.photoSel = null; this.photoBig = false; }
+    if (this.photoSel && !cache.photos.some(p => p.id === this.photoSel)) { this.photoSel = null; this.photoBig = false; this.photoFromWall = false; }
     this.renderStrip();
     if (this.screenOpen && this.game) this.renderScreen(this.game);
   }
 
   selectPhoto(id: string | null) {
     this.photoSel = id;
-    if (!id) this.photoBig = false;
+    if (!id) { this.photoBig = false; this.photoFromWall = false; }
     if (this.photosShown && this.game) this.renderScreen(this.game);
   }
 
@@ -477,7 +479,16 @@ export class Hud {
     if (this.game) this.renderScreen(this.game);
   }
 
+  /** A positive intention on a print of the photo wall (#500): the photos tab opens with that photo enlarged. */
+  openWallPhoto(g: Game, id: string) {
+    this.openScreen(g, 'photos');
+    this.openPhoto(id);
+    this.photoFromWall = this.photoBig;
+  }
+
+  /** Back from an enlarged photo: to the grid, or, for a photo opened from the wall, back to play (#500). */
   closePhoto() {
+    if (this.photoFromWall && this.game) { this.closeScreen(this.game); return; }
     this.photoBig = false;
     if (this.game) this.renderScreen(this.game);
   }
@@ -1449,7 +1460,7 @@ export class Hud {
       if (g.input.device === 'keyboard') g.input.unlockFor(); else g.input.release();
       this.selected = g.inventory.items.at(-1)?.def.id ?? null;
     }
-    if (tab !== 'photos') this.photoBig = false;
+    if (tab !== 'photos') { this.photoBig = false; this.photoFromWall = false; }
     this.screenTab = tab;
     this.renderScreen(g);
   }
@@ -1459,6 +1470,7 @@ export class Hud {
     if (!this.screenOpen) return;
     this.screenOpen = false;
     this.photoBig = false;
+    this.photoFromWall = false;
     this.showTab('menu');
     if (g.input.device === 'keyboard') { g.input.release(); g.input.lock(); }
     else g.input.resume();

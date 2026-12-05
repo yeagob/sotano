@@ -151,6 +151,8 @@ export class TouchControls {
   private bodyStats = { crouch: false, dash: false };
   private bodyGlyph = '';
   private tracks = new Map<number, Track>();
+  /** The spread of the look pair at the last move (null when no pinch is going on). */
+  private pinchGap: number | null = null;
   private stickId = -1;
   private paint = new PaintCache();
   /** The side of the phone the last landscape turn ended on (90 or 270); a change of side is a half turn. */
@@ -281,6 +283,8 @@ export class TouchControls {
   private moveTouches(e: TouchEvent) {
     e.preventDefault();
     this.presence.wake(performance.now());
+    // with the camera out, two fingers on the look side pinch the zoom and do not turn the view (#499)
+    const pair = this.input.cameraMode ? this.lookPair() : null;
     for (const tc of e.changedTouches) {
       const tr = this.tracks.get(tc.identifier);
       if (!tr) continue;
@@ -297,12 +301,29 @@ export class TouchControls {
         this.input.touchMove.x = dx / r * k;
         this.input.touchMove.y = -dy / r * k;
         this.placeStick(tr.ox, tr.oy, dx, dy);
-      } else if (tr.kind === 'look' || tr.action === 'cast') {
+      } else if ((tr.kind === 'look' && !pair) || tr.action === 'cast') {
+        // a pinching finger only moves its own spread (the pair above): the view stays where it is
         this.input.touchLook(x - tr.x, y - tr.y);
         if (tr.swipe || tr.crouch) this.checkSwipe(tr, x, y);
       }
       tr.x = x; tr.y = y;
     }
+    this.pinch(pair);
+  }
+
+  /** The first two fingers on the look side, or null when there are fewer than two. */
+  private lookPair(): [Track, Track] | null {
+    const looks: Track[] = [];
+    for (const tr of this.tracks.values()) if (tr.kind === 'look') looks.push(tr);
+    return looks.length >= 2 ? [looks[0], looks[1]] : null;
+  }
+
+  /** The spread of the pair now against the last move: its ratio is this frame's pinch (Input.takePinch). */
+  private pinch(pair: [Track, Track] | null) {
+    if (!pair) { this.pinchGap = null; return; }
+    const gap = Math.hypot(pair[0].x - pair[1].x, pair[0].y - pair[1].y);
+    if (this.pinchGap && this.pinchGap > 0 && gap > 0) this.input.pinchBy(gap / this.pinchGap);
+    this.pinchGap = gap;
   }
 
   /** The index of the carried slot under a point of the hand row (bottom centre), or -1. */
@@ -318,6 +339,8 @@ export class TouchControls {
   private end(e: TouchEvent) {
     e.preventDefault();
     this.presence.wake(performance.now());
+    // a lifted finger ends the pinch: the next pair starts a new spread, with no ratio of its own
+    this.pinchGap = null;
     for (const tc of e.changedTouches) {
       const tr = this.tracks.get(tc.identifier);
       this.tracks.delete(tc.identifier);
