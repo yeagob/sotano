@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 ### Changed
+- The blood heart is charged: it adds a heart container that fills over thirty seconds without a hit, then stays as one more heart; any hit takes it back (#498).
 - When your spirit runs out in the sky you go back to the Roots, floor 0. A guardian's practices are never lost, neither in the fall nor to a capture (#387).
 
 ## 0.3.4.f2 · 2026-12-04
