@@ -37,11 +37,12 @@ import { COVENANT_PIECES } from '../content/presences/covenant';
 import { RUN_VERSION } from '../save/run-version';
 import { classifyRun, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
 import { calmRefusal, type CalmView } from '../save/run-calm';
+import type { RunAutosave } from '../save/run-autosave';
 import { captureWorld, restoreWorld } from '../save/run-world';
 import { beingDef, carriedFrom, carriedPlain } from './run-carried';
 import { flaskEffect, flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
-import { defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
+import { adoptMeta, defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaState, type MetaStore } from './meta';
 import { debugRootsPage, openRoots, roomKeyOf, type RootsKeeper, type WallSink } from './roots-keeper';
 import { FIRST_BOOK_PAGE } from './roots-book';
 import { mastery as achievedMastery, type Payload } from './achievements';
@@ -697,6 +698,10 @@ export class Game {
   /** A resumed run's saved generation inputs (RUN-SAVE §6.1), read by `begin` and `carve` in place of the record; null
    *  for a fresh run. */
   private resumeInputs: GenInputs | null = null;
+  /** The run's autosave (RUN-SAVE §10, issue #497), attached by main.ts; null in the tests, the sandbox and the lab. */
+  private runSave: RunAutosave | null = null;
+  /** The frame's input context, last frame: opening the menu from play asks for a save. */
+  private autosaveCtx = '';
   /** Floor 0's Roots pedestals (extra practices and the altar): each site, the item it shows and its pickup (roots-draws.ts). */
   private rootsSpots: { site: RootsSite; item: string | null; again: number; pickup: Pickup | null }[] = [];
   /** The Roots' call (issue #295): from mastery level 50 what the Roots lay comes to the player. Null below it and in the sandbox. */
@@ -855,6 +860,8 @@ export class Game {
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
     this.resumeInputs = null;
+    // a new run (the menu, R, a death's restart, the Rebirth Draught) ends the saved one (RUN-SAVE §10)
+    void this.runSave?.discard();
     this.begin(root, null);
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
@@ -1158,6 +1165,21 @@ export class Game {
   }
 
   // ───────────────────────── the run save (RUN-SAVE §4, §6, §7) ─────────────────────────
+
+  /** Attaches the run's autosave (main.ts): from here on checkpoints save the run, and a death, the ending or a new run
+   *  deletes it (RUN-SAVE §10). Never in the sandbox or the lab. */
+  attachRunSave(save: RunAutosave) {
+    this.runSave = save;
+  }
+
+  /** The save record this tab holds (read-only view): the import plan reads it (src/save/transfer.ts). */
+  get saveRecord(): Readonly<LoadedMeta> { return this.meta; }
+
+  /** Takes over a record already written to the store (an import, merged by saveMeta), and redraws what shows it. */
+  adoptRecord(from: MetaState) {
+    adoptMeta(this.meta, from);
+    this.showCompletion();
+  }
 
   /** The state the calm rule reads (RUN-SAVE §4), as plain values: `calmRefusal` (save/run-calm.ts) decides. */
   calmView(): CalmView {
@@ -2882,6 +2904,8 @@ export class Game {
     const p = this.player;
     p.hp = 0;
     p.dead = true;
+    // death ends the run and its save, before the death screen shows (RUN-SAVE §10): Continue never offers it
+    void this.runSave?.discard();
     this.bus.emit('playerDied', { floor: bandOf(p.body.y), source });
     this.bus.emit('actorDeath', { target: p.id, targetKind: 'player', def: 'player', x: p.body.x, y: p.body.y, z: p.body.z, drops: [] });
     sfx3.death();
@@ -6883,6 +6907,8 @@ export class Game {
       const first = !this.visited.has(r.id);
       this.visited.add(r.id);
       this.bus.emit('roomEnter', { room: r.id, floor: r.floor, type: r.type, template: r.template, firstVisit: first });
+      // a checkpoint: the run is saved at the first calm moment from here (RUN-SAVE §10)
+      this.runSave?.request();
       // the tutorial book turned back a page (its pages 1 to 6): ACHIEVEMENTS "Turning Back"
       const turn = this.roots?.enterRoom(r.floor === FIRST_FLOOR ? r : undefined);
       if (turn && turn.from < FIRST_BOOK_PAGE) this.bus.emit('bookBack', turn);
@@ -6907,6 +6933,7 @@ export class Game {
     this.potionsEnded(this.potions.endFloor());
     const entered = this.floors.get(k);
     this.bus.emit('floorEnter', { depth: k, arrival: entered ? arrivalOf(entered.spawn) : { x: at.x, y: at.y, z: at.z } });
+    this.runSave?.request();
     this.dismissAllies(k);
     if (entered) this.hud.setFloor(entered, k);
     this.hud.toast('toast.floor', { n: k });
@@ -7113,6 +7140,7 @@ export class Game {
     else if (ctx === 'paused' && inp.hitBy('confirm') === 'gamepad') this.hud.menu.activate();
     else if (ctx === 'paused' && inp.hitBy('pause') === 'gamepad' && this.hud.menu.started) this.act('resume');
     else if (ctx === 'play' && inp.hit('pause')) inp.release();
+    this.autosave(dt, ctx);
     if (this.expelT > 0) {
       this.expelT -= dt;
       if (this.expelT <= 0) this.finishExpel();
@@ -7439,6 +7467,8 @@ export class Game {
   /** The light is full: the bells ring, the achievement is granted (tracked by the keeper, never in the sandbox) and the card shows. */
   private illuminate() {
     this.illuminated = true;
+    // the finished run ends its save (RUN-SAVE §10)
+    void this.runSave?.discard();
     this.bus.emit('illumination', { friends: this.allies.total });
     sfx3.celestialBells(bellTimes());
     this.hud.presenceCard('sun.ending.1', ['sun.ending.2', 'sun.ending.3']);
@@ -7498,6 +7528,15 @@ export class Game {
     const heard = SEQUENCE_IDS.filter(id => this.heardThisRun.includes(id) || this.keeper.unlocked(`meditation.${id}`));
     if (!heard.length) { sfx3.bell('rest'); return; }
     this.companionAudio.chime(SEQUENCE[heard[this.companionChimes++ % heard.length]]);
+  }
+
+  /** The autosave's frame (RUN-SAVE §10): only once the player has entered the run (never behind the title, where
+   *  Continue may still replace it); opening the menu from play asks for a save; play time counts toward the timed one. */
+  private autosave(dt: number, ctx: string) {
+    if (!this.runSave || !this.hud.menu.started) return;
+    if (ctx === 'paused' && this.autosaveCtx === 'play') this.runSave.request();
+    this.autosaveCtx = ctx;
+    this.runSave.tick(dt, ctx === 'play', this);
   }
 
   requestRestart() {

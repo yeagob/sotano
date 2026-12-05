@@ -7,6 +7,9 @@ import { GEN_VERSION } from './core/seed';
 import { setLocale, t } from './i18n';
 import { initDom } from './i18n/dom';
 import { initLanding } from './game/landing';
+import { initSaveMenu } from './game/save-menu';
+import { IndexedDbRunStore } from './save/run-store';
+import { RunAutosave } from './save/run-autosave';
 import { testBenchOn } from './debug/test-bench';
 import type { HeartKind } from './content/heart-art';
 
@@ -23,10 +26,18 @@ async function boot() {
     return;
   }
   // the save record is read once here; the game writes it through the browser's store (SAVE.md)
-  const save = { meta: loadMeta(browserStore), store: browserStore, photos: localStore(PHOTOS_KEY) };
+  const photoStore = localStore(PHOTOS_KEY);
+  const save = { meta: loadMeta(browserStore), store: browserStore, photos: photoStore };
   // ?seed=ABCD-EFGH replays a run; without it every run is new
   const game = new Game(document.getElementById('game') as HTMLCanvasElement, params.get('seed') ?? undefined, save);
   initLanding(game);
+  // the run save (RUN-SAVE §10, issues #497, #504): IndexedDB, one slot; never in the sandbox, the lab or a sky debug start
+  if (!params.has('sandbox') && !params.has('sky')) {
+    const autosave = new RunAutosave(new IndexedDbRunStore());
+    const opened = autosave.open();
+    game.attachRunSave(autosave);
+    initSaveMenu({ game, autosave, metaStore: browserStore, photoStore }, opened);
+  }
   // ?sky: the run starts on the sky's deck (docs/architecture/SKY.md §15; R2 adds the floors)
   if (params.has('sky')) game.debugSky();
   // ?sandbox[=scenario]: the creative room; &lab runs the scenario's script and prints its report

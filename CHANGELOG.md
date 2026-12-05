@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Added
+- The run saves itself at safe moments, and the title offers Continue only when a saved run can be resumed; the menu's new Save and load page saves the game to a `.rootsave` file and loads one back (#504, #497).
+
 ## 0.3.4.f2 · 2026-12-04
 
 ### Fixed

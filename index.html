@@ -866,8 +866,10 @@
           <h1 class="title-lockup" aria-label="The Roots"><small>THE</small><span>ROOTS</span></h1>
           <p class="tagline" data-i18n="intro.tagline">Go deeper within, break free from what holds you back, and know yourself.</p>
           <div class="primary-actions">
+            <button type="button" class="menu-action primary title-only" id="continue-run" hidden><span aria-hidden="true">▸</span><strong data-i18n="menu.continue">Continue</strong></button>
             <button type="button" class="menu-action primary" id="play" data-act="resume"><span aria-hidden="true">▸</span><strong id="play-label" data-i18n="menu.play">Play</strong></button>
             <button type="button" class="menu-action run-only" data-page-link="restart"><strong data-i18n="pause.newRun">New run</strong></button>
+            <button type="button" class="menu-action" data-page-link="saves"><strong data-i18n="menu.saves">Save and load</strong></button>
             <button type="button" class="menu-action" data-page-link="options"><strong data-i18n="menu.options">Options</strong></button>
           </div>
           <small class="build-stamp" id="version"></small>
@@ -891,6 +893,24 @@
             <div class="section-grid">
               <button type="button" data-page-link="home" data-i18n="menu.keepPlaying">Keep this run</button>
               <button type="button" id="newrun" data-act="restart" data-i18n="pause.newRun">New run</button>
+            </div>
+          </section>
+          <section class="menu-page" data-menu-page="saves" hidden>
+            <h2 data-i18n="menu.saves">Save and load</h2>
+            <p id="save-run" class="hint"></p>
+            <div class="section-grid">
+              <button type="button" id="save-export" data-i18n="save.export">Save to file</button>
+              <button type="button" id="save-import" data-i18n="save.import">Load from file</button>
+            </div>
+            <p class="hint" data-i18n="save.importHint">Loading a file adds its progress to yours, and its run replaces the run you are playing.</p>
+            <p id="save-status" class="hint" role="status" aria-live="polite"></p>
+          </section>
+          <section class="menu-page" data-menu-page="replace-save" hidden>
+            <h2 data-i18n="save.playNew">Start a new run</h2>
+            <p data-i18n="save.replaceHint">You have a saved run. A new run replaces it.</p>
+            <div class="section-grid">
+              <button type="button" data-page-link="home" data-i18n="save.keep">Keep my saved run</button>
+              <button type="button" id="play-new" data-i18n="save.playNew">Start a new run</button>
             </div>
           </section>
           <section class="menu-page" data-menu-page="language" hidden>

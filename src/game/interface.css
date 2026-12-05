@@ -188,3 +188,13 @@
   #toll .offering-summary li { gap: 5px; padding: 1px 0; font-size: 13px; }
   #toll .offering-summary img { width: 18px; height: 18px; }
 }
+
+/* Save and load (issue #504): Continue leads the title while a run is saved; Play steps back beside it. */
+#overlay[data-phase="pause"] .title-only { display: none !important; }
+#overlay #continue-run { color: var(--ui-line); background: var(--ui-text); box-shadow: none; }
+#overlay #continue-run > span { font: 15px/1 system-ui; }
+#overlay[data-phase="title"][data-saved-run] #play { color: var(--ui-text); background: var(--ui-raised); }
+#overlay [data-menu-page="saves"] .hint { margin: 10px 0; color: var(--ui-text-2); font-size: 15px; max-width: 46ch; }
+#overlay [data-menu-page="saves"] .section-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 32rem; }
+#overlay #save-status:empty { display: none; }
+#overlay #save-status { color: var(--ui-text); }

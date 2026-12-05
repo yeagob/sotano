@@ -1,7 +1,7 @@
 import { locale, t } from '../i18n';
 import { isMuted } from '../audio/mix';
 
-type Page = 'home' | 'options' | 'controls' | 'graphics' | 'language' | 'sound' | 'journal' | 'credits' | 'restart';
+type Page = 'home' | 'options' | 'controls' | 'graphics' | 'language' | 'sound' | 'journal' | 'credits' | 'restart' | 'saves' | 'replace-save';
 
 /** The title and pause share one menu. Back returns focus to the control which opened a section. */
 export class LandingMenu {
