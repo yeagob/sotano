@@ -431,8 +431,8 @@ export interface SkyHost {
   travel(t: Travel): void;
   drainSpirit(amount: number): void;                                      // called by the spirit gate (SpiritLaw) only, never health
   spirit(): number;                                                       // 0 to SPIRIT_MAX
-  takeRandomPractice(): ItemId | null;                                    // a capture takes one practice for the run
-  sendUnderground(floors: readonly number[], rng: Rng): boolean;         // spirit at zero: one floor, and the loss of half of what the player carries; false while the gate is busy
+  takeRandomPractice(): ItemId | null;                                    // a capture takes one practice for the run, never a guardian's practice (issue #387)
+  sendUnderground(floors: readonly number[], rng: Rng): boolean;         // spirit at zero: one floor, and the loss of half of what the player carries (a guardian's practice is never lost, issue #387); false while the gate is busy
 }
 ```
 

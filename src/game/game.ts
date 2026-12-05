@@ -2356,8 +2356,9 @@ export class Game {
 
   /** A capture takes one practice the player holds, at random, for the rest of the run (SKY.md §19, provisional). */
   private takePractice(): string | null {
-    // a promised piece (the Mender's Thread) is never taken (GIFTS.md, the promised trait); the draw is over the others
-    const held = this.inventory.items.filter(it => !isPromised(it.def));
+    // a promised piece (the Mender's Thread) and a guardian's practice (a sky gift, issue #387) are never taken, as in
+    // loseHalf; the draw is over the others
+    const held = this.inventory.items.filter(it => !isPromised(it.def) && !isSkyGift(it.def));
     if (!held.length) return null;
     const id = held[this.rng.fork('sky', 'capture', this.captures++).int(0, held.length - 1)].def.id;
     this.loseItem(id);

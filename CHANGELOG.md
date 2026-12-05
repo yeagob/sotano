@@ -7,7 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 ### Changed
-- When your spirit runs out in the sky you go back to the Roots, floor 0, and a guardian's practices are never lost in the fall (#387).
+- When your spirit runs out in the sky you go back to the Roots, floor 0. A guardian's practices are never lost, neither in the fall nor to a capture (#387).
 
 ## 0.3.4.f2 · 2026-12-04
 

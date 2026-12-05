@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ITEMS, ITEM_BY_ID } from '../src/content/items';
-import { Rng } from '../src/core/rng';
+import { Rng, RunRandom } from '../src/core/rng';
 import { createBus } from '../src/game/events';
 import { fallLoss } from '../src/items/fall-loss';
 import { ItemPools, isPromised, isSkyGift } from '../src/items/pool';
@@ -25,7 +25,7 @@ const promised = ITEMS.filter(isPromised);
 // the guardians' practices: the five sky gifts, handed out by each deity's won gift (issue #387)
 const guardians = ITEMS.filter(isSkyGift);
 
-function rig(opts: { held: string[]; keys: number; bombs: number; hand: unknown[]; gateBusy?: boolean }) {
+function rig(opts: { held: string[]; keys: number; bombs: number; hand: unknown[]; gateBusy?: boolean; seed?: number }) {
   const g = Object.create(Game.prototype) as Record<string, any>;
   const held = opts.held.map(id => ({ def: ITEM_BY_ID.get(id)! }));
   const hand = [...opts.hand];
@@ -33,7 +33,7 @@ function rig(opts: { held: string[]; keys: number; bombs: number; hand: unknown[
   for (const id of opts.held) pools.remove(id);
   Object.assign(g, {
     realm: 'sky', spirit: 0, underground: null, fallLost: 0, sandbox: null, respawn: null,
-    bus: createBus(),
+    bus: createBus(), rng: new RunRandom(opts.seed ?? 1), captures: 0,
     inventory: {
       items: held,
       lose: (id: string) => {
@@ -110,5 +110,35 @@ describe('a spirit fall takes half of what the player carries', () => {
     expect(g.player.bombs).toBe(1);
     expect(hand.length).toBe(1);
     expect(g.fallLost).toBe(0);
+  });
+});
+
+describe('a capture takes one practice, never a guardian practice (issue #387)', () => {
+  it('never takes a guardian practice across 25 seeds, and takes a practice of the player', () => {
+    expect(guardians.length).toBeGreaterThan(0);
+    for (let seed = 1; seed <= 25; seed++) {
+      const { g, held } = rig({ held: [...guardians.map(p => p.id), ...practices.map(p => p.id)], keys: 0, bombs: 0, hand: [], seed });
+      const taken = g.takePractice() as string | null;
+      expect(taken).not.toBeNull();
+      expect(guardians.map(p => p.id)).not.toContain(taken);
+      expect(practices.map(p => p.id)).toContain(taken);
+      const after = held.map(h => h.def.id);
+      for (const p of guardians) expect(after).toContain(p.id);
+    }
+  });
+
+  it('still takes a non-guardian practice when one exists', () => {
+    for (let seed = 1; seed <= 25; seed++) {
+      const { g, held } = rig({ held: [...guardians.map(p => p.id), practices[0].id], keys: 0, bombs: 0, hand: [], seed });
+      expect(g.takePractice()).toBe(practices[0].id);
+      expect(held.map(h => h.def.id)).toEqual(guardians.map(p => p.id));
+    }
+  });
+
+  it('with only guardian practices carried, takes nothing and draws nothing', () => {
+    const { g, held } = rig({ held: guardians.map(p => p.id), keys: 0, bombs: 0, hand: [] });
+    expect(g.takePractice()).toBeNull();
+    expect(held.length).toBe(guardians.length);
+    expect(g.captures).toBe(0);
   });
 });
