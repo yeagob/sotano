@@ -79,8 +79,7 @@ import { dashTouches, DASH_DAMAGE, DASH_MINING } from '../entities/dash';
 import { castOrigin, crouchedContact } from '../entities/stance';
 import { Input, activeDevice, onDeviceChange } from '../input/input';
 import { DOUBLE_TAP_MS } from '../input/bindings';
-/** Degrees the field of view widens at the middle of a dash (DASH.md §4). */
-const DASH_FOV_KICK = 4;
+import { auraMotes, dashFovKick, streakSpawns, AURA_LIFE, AURA_SIZE, STREAK_LIFE, STREAK_THICK } from './dash-feel';
 import { PolarityHint } from './polarity-hint';
 import { hotFrom, hurtAngle, hurtKnock, hurtPan, type HurtFrom } from './hurt-feedback';
 import { controlParams } from '../input/labels';
@@ -174,7 +173,7 @@ import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
 import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_SLOT_SOURCE, berserk, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
-import { applyFov, FOV_DEFAULT, loadSettings, saveSettings, stepFov } from './settings';
+import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov } from './settings';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
@@ -4752,6 +4751,30 @@ export class Game {
     }
   }
 
+  /**
+   * The aura of a dash (issue #306, DASH.md §4): a ring of the practice's light round the body, in every
+   * direction, as wide as what the dash touches, pushed outwards. Left where it is born, it trails to the
+   * sides and behind as the body runs.
+   */
+  private dashAura() {
+    const b = this.player.body;
+    const glow = pal('path.body.glow'), base = pal('path.body.base');
+    auraMotes(b, fx.random).forEach((m, i) => this.particles.mote({
+      x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz,
+      color: i % 2 ? base : glow, size: AURA_SIZE, life: AURA_LIFE,
+    }));
+  }
+
+  /** The speed streaks of a forward dash (issue #306): thin lines of air ahead of the eye that the body runs past. */
+  private dashSpeedStreaks() {
+    const p = this.player, b = p.body;
+    const eye = { x: b.x, y: b.y + p.eyeHeight, z: b.z };
+    const white = pal('cold.white');
+    for (const s of streakSpawns(p.dashDir, eye, p.dashVelocity, fx.random, prefersReducedMotion())) {
+      this.particles.mote({ x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, color: white, size: STREAK_THICK, life: STREAK_LIFE, len: s.len, dir: s.dir });
+    }
+  }
+
   private dashStrike(from: { x: number; y: number; z: number }) {
     const p = this.player, b = p.body;
     for (const e of this.enemies.list) {
@@ -4770,9 +4793,23 @@ export class Game {
     return this.damageBlock(x, y, z, DASH_MINING, 'melee', 'irimi');
   }
 
-  /** A slight widening of the view through a dash (DASH.md §4): the field of view plus a few degrees, back at its own value after it. */
-  private kickFov() {
-    const want = this.viewFov() + DASH_FOV_KICK * this.player.dashKick;
+  /** The world runs: the player plays (or the sandbox simulates unlocked), alive, with no screen over the world. */
+  private worldRuns(playing = this.input.playing || this.simulateUnlocked) {
+    return playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
+  }
+
+  /**
+   * The camera's push through a dash (issue #306, DASH.md §4): the field of view widens as the dash runs and
+   * settles back just after it (`dashFovKick`), never with reduced motion. Back at its own value after it, and at
+   * once when a pause, a death or a screen stops the world mid-dash.
+   * The base is the live view's field (`viewFov`), so a camera zoom (#499) is kept under the push.
+   */
+  private kickFov(running: boolean) {
+    const p = this.player;
+    // a pause, a death or any screen that holds the world ends the push at once: the dash's clock stops with the
+    // world, so the view would stay widened; the dash itself (its way, its invulnerability) is untouched
+    if (!running) p.endDashFeel();
+    const want = this.viewFov() + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion());
     if (Math.abs(this.camera.fov - want) < 1e-3) return;
     this.camera.fov = want;
     this.camera.updateProjectionMatrix();
@@ -7337,7 +7374,7 @@ export class Game {
     if (this.kairos.stopped && ((ctx !== 'play' && ctx !== 'paused') || this.transitioning || this.player.dead)) this.cancelKairos();
     this.beginRite(ctx);
     this.showAchievement(ctx);
-    const running = playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
+    const running = this.worldRuns(playing);
     this.frameZoom(ctx === 'play');
     this.hud.viewfinder(!!this.photo && ctx === 'play');
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
@@ -7402,7 +7439,7 @@ export class Game {
     this.camera.getWorldDirection(this.camDir);
     spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
-    this.kickFov();
+    this.kickFov(running);
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     if (!this.hud.sanctuary.covering) {
       this.renderer.clear();
@@ -7473,7 +7510,9 @@ export class Game {
     if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
-    if (dashing || this.player.dashStarted) { this.dashTrail(dashFrom); this.dashStrike(dashFrom); }
+    if (dashing || this.player.dashStarted) {
+      this.dashTrail(dashFrom); this.dashAura(); this.dashSpeedStreaks(); this.dashStrike(dashFrom);
+    }
     this.clampHealth();
     this.updateHearts(dt);
     this.touchBlocks(dt);

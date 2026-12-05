@@ -5,7 +5,18 @@ import * as THREE from 'three';
 import { pal } from '../content/palette';
 import { HEART_PICKUP } from '../content/heart-art';
 
-interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; calm?: boolean }
+interface P {
+  x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; s: number; calm?: boolean;
+  /** A streak: a thin box `len` blocks long, laid along (ux, uy, uz). */
+  len?: number; ux?: number; uy?: number; uz?: number;
+}
+
+/** One mote with its own velocity and life (no spread): `len` and `dir` make it a streak laid along `dir`. */
+export interface MoteSpec {
+  x: number; y: number; z: number; vx: number; vy: number; vz: number;
+  color: number; size: number; life: number; calm?: boolean;
+  len?: number; dir?: { x: number; y: number; z: number };
+}
 
 export interface HeartCell { i: number; j: number; shade: number }
 
@@ -60,6 +71,7 @@ export class Particles {
   private up = new THREE.Vector3(0, 1, 0);
   private v = new THREE.Vector3();
   private k = new THREE.Vector3();
+  private zAxis = new THREE.Vector3(0, 0, 1);
 
   constructor(scene: THREE.Scene, private max = 600, private maxHearts = 120) {
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), max);
@@ -120,6 +132,15 @@ export class Particles {
     }
   }
 
+  /** One mote exactly as given (Irimi's aura and speed streaks, issue #306). */
+  mote(m: MoteSpec) {
+    if (this.list.length >= this.max) { this.list.shift(); this.rgb.shift(); }
+    const p: P = { x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz, life: m.life, max: m.life, s: m.size, calm: m.calm ?? true };
+    if (m.len && m.dir) { p.len = m.len; p.ux = m.dir.x; p.uy = m.dir.y; p.uz = m.dir.z; }
+    this.list.push(p);
+    this.rgb.push(m.color);
+  }
+
   /**
    * Motes that drift in from a ring around a point and arrive there when `life` runs out (an omen
    * gathering). `floor` is the height of the ground under the point: no mote starts below floor + 0.1.
@@ -157,7 +178,11 @@ export class Particles {
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i];
       const s = p.s * Math.min(1, p.life / p.max * 2);
-      this.m.makeScale(s, s, s).setPosition(p.x, p.y, p.z);
+      if (p.len) {
+        // a streak keeps its thickness and shortens as it fades
+        this.q.setFromUnitVectors(this.zAxis, this.v.set(p.ux!, p.uy!, p.uz!));
+        this.m.compose(this.v.set(p.x, p.y, p.z), this.q, this.k.set(p.s, p.s, p.len * Math.min(1, p.life / p.max * 2)));
+      } else this.m.makeScale(s, s, s).setPosition(p.x, p.y, p.z);
       this.mesh.setMatrixAt(n, this.m);
       this.c.setHex(this.rgb[i]);
       this.colors[n * 3] = this.c.r; this.colors[n * 3 + 1] = this.c.g; this.colors[n * 3 + 2] = this.c.b;
