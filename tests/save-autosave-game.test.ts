@@ -227,7 +227,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect((await runs.readHeader())!.runId).toBe(localId);
 
     // accepted: the progress is merged (never lowered) and the file's run replaces the run here, in play and in the store
-    const out = applyImport(step, { game: g, metaStore: store });
+    const out = applyImport(step, { game: g, metaStore: store, autosave, runUnderWay: true });
     expect('run' in out).toBe(true);
     if (!('run' in out)) return;
     expect(await resumeSaved(out.run, { game: g, autosave, origin: 'import', runUnderWay: true })).toEqual({ ok: true });
@@ -272,5 +272,38 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(await resumeSaved(differs, { game: g, autosave, origin: 'import', runUnderWay: true })).toEqual({ ok: false, touched: true, restored: true });
     expect(g.seedLabel).toBe(label);
     await storedStill();
+  });
+  it("a file's run over a run under way that is not calm writes nothing: the run and the stored run stay (#504)", T, async () => {
+    const { store } = memoryRecord();
+    const runs = new MemoryRunStore();
+    const { g, autosave } = await game('ABCD-EFGH', store, runs);
+    expect(settle(g)).toBeNull();
+    const fileRun = g.snapshot(7000)!;
+    const extra = ACHIEVEMENTS[5].id;
+    const fileMeta = defaultMeta();
+    fileMeta.achievements[extra] = 500;
+    const decoded = await decodeSave(await encodeSave({ meta: fileMeta, photos: emptyCache(), run: runPart(fileRun) }));
+    if (!decoded.ok) throw new Error('decode');
+    g.newRun('ZZZZ-ZZZZ');
+    expect(settle(g)).toBeNull();
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const localLabel = g.seedLabel;
+    const localId = (await runs.readHeader())!.runId;
+    const recordText = store.read();
+    const step = prepareImport(decoded, { game: g, autosave, runUnderWay: true });
+    if (step.kind !== 'ready') throw new Error('step');
+
+    // the moment is not calm (a fight, a fall): the run under way cannot be saved, so the file is not applied
+    const calm = vi.spyOn(g, 'snapshot').mockReturnValue(null);
+    expect(applyImport(step, { game: g, metaStore: store, autosave, runUnderWay: true })).toEqual({ key: 'save.importNotCalm' });
+    expect(await resumeSaved(step.run!, { game: g, autosave, origin: 'import', runUnderWay: true })).toEqual({ ok: false, touched: false, restored: false });
+    calm.mockRestore();
+    await autosave.flush();
+    expect(store.read()).toBe(recordText);
+    expect(g.saveRecord.achievements[extra]).toBeUndefined();
+    expect(g.seedLabel).toBe(localLabel);
+    expect((await runs.readHeader())!.runId).toBe(localId);
+    expect(autosave.header?.runId).toBe(localId);
   });
 });

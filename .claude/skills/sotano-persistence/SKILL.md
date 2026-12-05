@@ -53,7 +53,7 @@ Nothing else survives. The run in progress is saved only at calm moments (RUN-SA
 10. **The run save never touches the record.** Saving, deleting, continuing or importing a run never writes `the-roots.meta` or the photos; an import merges its meta part by `saveMeta` (never lowered) and replaces only the run (`tests/save-autosave-game.test.ts`).
 11. **Continue only for a resumable run.** The store is read once at the start (`RunAutosave.open`): a run of this build that parses whole is offered; an older or broken run is deleted; a newer build's run is never offered, written over or deleted, and runs of this build are then not saved. Nothing is written or deleted before that read (`discard` does nothing until then), and nothing behind the title (Continue may still replace the run there).
 12. **A death, the ending and a new run delete the run save**, through the writer, so the delete is the last write. The sandbox, the lab and a `?sky` start never attach the autosave.
-13. **An import asks before it writes, and a refused rebuild never deletes.** When a file's run would replace a run here (saved or under way), nothing (record, photos, run) is written until the player agrees on the replace-save page (`prepareImport`, then `applyImport`, `src/game/save-flow.ts`). A refused Continue or file's run never deletes the stored run: the fallback run is `newRun(…, { keepSaved: true })` (`resumeSaved`; `tests/save-autosave-game.test.ts`).
+13. **An import asks before it writes, and a refused rebuild never deletes.** When a file's run would replace a run here (saved or under way), nothing (record, photos, run) is written until the player agrees on the replace-save page (`prepareImport`, then `applyImport`, `src/game/save-flow.ts`). A refused Continue or file's run never deletes the stored run: the fallback run is `newRun(…, { keepSaved: true })` (`resumeSaved`; `tests/save-autosave-game.test.ts`). Play asks before a new run whenever a run is stored (`RunAutosave.header` non-null), even one Continue could not rebuild. A file's run over a run under way that is not calm (so cannot be saved first) writes nothing (`applyImport` answers `save.importNotCalm`).
 
 ## 3. Versioning policy (what the code does now)
 
@@ -113,6 +113,8 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 - Record each change of the persistence rules in the log below, with the date and the issue or PR.
 
 ### Log
+
+- 2026-12-05: issue #504 second review: Play asks before a new run whenever a run is stored, also after a refused Continue (before, Play skipped the question there and the new run replaced the stored run); a file's run over a run under way that is not calm writes nothing; an agreed import while the menu is busy stays pending. Rule 13 extended.
 
 - 2026-12-05: issue #504 review fixes: an import whose run replaces one here asks first and writes nothing before the answer; a refused Continue or file's run never deletes the stored run (`newRun` `keepSaved`); `RunAutosave.discard` does nothing before `open` has read the store. Rule 13 added, rule 11 extended.
 - 2026-12-05: issues #497 and #504: the run save ships. Autosave through `RunAutosave` at the calm moment after a room, a floor, the menu or 60 s of play; deleted by death, the ending and a new run; Continue only for a resumable run; Save to file and Load from file in the menu's Save and load page (download and the system's file picker, no list of saves). The file's run part is `{ runVersion, genVersion, snapshot }`. Rules 10 to 12 added.

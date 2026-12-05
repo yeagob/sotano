@@ -90,6 +90,7 @@ const messages = {
   'save.importReplaceHint': "This file holds a run. Loading it replaces the run you are playing or have saved, and adds the file's progress to yours.",
   'save.keepRun': 'Keep my run',
   'save.importKept': 'Nothing was loaded. Your run and your progress are as they were.',
+  'save.importNotCalm': 'Nothing was loaded. Your run cannot be saved at this moment, so it would be lost. Try again in a calm moment.',
   'save.runFailed': 'The saved run could not be rebuilt in this version. It is kept until a new run replaces it.',
   'save.fileRunFailed': "The file's progress was added, but its run could not be rebuilt in this version. Your saved run was kept.",
   'toll.offering': 'What you will leave behind',

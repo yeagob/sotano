@@ -178,6 +178,7 @@ export const ES: Catalog = {
     'save.importReplaceHint': 'Este archivo contiene una partida. Al cargarla, sustituye a la que estás jugando o tienes guardada, y el progreso del archivo se suma al tuyo.',
     'save.keepRun': 'Conservar mi partida',
     'save.importKept': 'No se ha cargado nada. Tu partida y tu progreso siguen como estaban.',
+    'save.importNotCalm': 'No se ha cargado nada. Tu partida no se puede guardar en este momento y se perdería. Vuelve a intentarlo en un momento de calma.',
     'save.runFailed': 'La partida guardada no se pudo reconstruir en esta versión. Se conserva hasta que una partida nueva la sustituya.',
     'save.fileRunFailed': 'El progreso del archivo se ha sumado, pero su partida no se pudo reconstruir en esta versión. Tu partida guardada se ha conservado.',
     'toll.offering': 'Lo que dejarás atrás',

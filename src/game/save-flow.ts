@@ -47,9 +47,12 @@ export function prepareImport(decoded: OkDecode, deps: { game: FlowGame; autosav
 /**
  * The second step, after the player agreed (or nothing needed asking): the progress is merged with the store (never
  * lowered) and taken over by the tab, the photos become the union. Returns the run to start, or the line to show.
+ * When the file's run would replace a run under way, that run is saved first, at this moment; when the moment is not
+ * calm it cannot be saved, so nothing of the file is written and the run here and the stored run stay as they were.
  */
-export function applyImport(step: Extract<ImportStep, { kind: 'ready' }>, deps: { game: FlowGame; metaStore: MetaStore }): { run: RunSnapshot } | { key: MessageKey } {
+export function applyImport(step: Extract<ImportStep, { kind: 'ready' }>, deps: { game: FlowGame; metaStore: MetaStore; autosave: RunAutosave; runUnderWay: boolean }): { run: RunSnapshot } | { key: MessageKey } {
   const { game } = deps;
+  if (step.run && deps.runUnderWay && !deps.autosave.saveNow(game)) return { key: 'save.importNotCalm' };
   const merged = saveMeta(step.plan.meta, deps.metaStore);
   if (merged) game.adoptRecord(merged);
   game.album.replace(step.plan.photos);
@@ -70,6 +73,7 @@ export type ResumeOutcome = { readonly ok: true } | { readonly ok: false; readon
 
 /**
  * Rebuilds a saved run (Continue, or a file's run once agreed). A refused rebuild never deletes the stored run:
+ * - a run under way that cannot be saved now (not calm), under an import: nothing is tried, nothing changes;
  * - refused before `begin` (a version, an unknown id): nothing changed, in the game or in the store;
  * - refused after it (a fingerprint, the voxel log, the terrain, a throw): an import with a run under way rebuilds the
  *   stored run, which holds the run under way as of its last calm moment (saved just before); otherwise a new run is
@@ -77,8 +81,9 @@ export type ResumeOutcome = { readonly ok: true } | { readonly ok: false; readon
  */
 export async function resumeSaved(s: RunSnapshot, deps: { game: FlowGame; autosave: RunAutosave; origin: 'continue' | 'import'; runUnderWay: boolean }): Promise<ResumeOutcome> {
   const { game, autosave, origin, runUnderWay } = deps;
-  // the run under way goes to the store first, at a calm moment, so a refused file brings it back
-  if (origin === 'import' && runUnderWay) autosave.saveNow(game);
+  // the run under way goes to the store first, at a calm moment, so a refused file brings it back; not calm, the file's
+  // run is not tried at all (applyImport refuses this case before it writes anything)
+  if (origin === 'import' && runUnderWay && !autosave.saveNow(game)) return { ok: false, touched: false, restored: false };
   const first = attempt(game, s);
   if (first.ok) {
     autosave.adopt(s);

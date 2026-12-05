@@ -1,6 +1,7 @@
 // The menu's Continue, Save and Load (issues #504, #497; docs/design/not-built/progression/RUN-SAVE.md §11, §12).
 // - Continue leads the title only while a run of this build is saved whole (RunAutosave.open says so). It rebuilds that
-//   run behind the spinner and starts play. Play then asks first, because a new run replaces the saved one.
+//   run behind the spinner and starts play. Play asks first whenever a run is stored (even one Continue could not
+//   rebuild), because a new run replaces the stored one.
 // - Save to file downloads one `.rootsave` file: the save record, the photos and the saved run (file.ts envelope).
 // - Load from file opens the system's file picker. When the file's run would replace a run here (one saved, or one under
 //   way), the replace-save page asks first and nothing is written before the answer (RUN-SAVE §11). Agreed, the file's
@@ -118,9 +119,10 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
     void playSaved(resumable, 'continue').finally(() => { busy = false; });
   });
 
-  // Play over a saved run asks first: the new run's first save would replace it (RUN-SAVE §16.7)
+  // Play over a stored run asks first: the new run's first save would replace it (RUN-SAVE §16.7). It asks whenever a
+  // run is stored, also when it cannot be resumed (after a refused Continue), so a declined Play never loses it.
   play.addEventListener('click', e => {
-    if (!resumable || game.hud.menu.started) return;
+    if (autosave.header === null || game.hud.menu.started) return;
     e.stopPropagation();
     pending = null;
     question('play');
@@ -137,9 +139,10 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   playNew?.addEventListener('click', e => {
     e.stopPropagation();
     if (pending) {
+      // busy (an export or a rebuild in flight): the agreed file stays pending on this page, to be pressed again
+      if (busy) return;
       const step = pending;
       pending = null;
-      if (busy) return;
       busy = true;
       game.hud.menu.back();
       void finishImport(step).finally(() => { busy = false; });
@@ -225,7 +228,7 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   /** Writes an import the player agreed to (or that asked nothing): the progress, the photos, then its run. */
   async function finishImport(step: Extract<ImportStep, { kind: 'ready' }>) {
     try {
-      const out = applyImport(step, { game, metaStore: deps.metaStore });
+      const out = applyImport(step, { game, metaStore: deps.metaStore, autosave, runUnderWay: game.hud.menu.started });
       if ('run' in out) await playSaved(out.run, 'import');
       else say(out.key);
     } catch (err) {
