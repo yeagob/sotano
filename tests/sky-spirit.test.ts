@@ -145,14 +145,14 @@ describe('the spirit gate (SpiritLaw)', () => {
     expect(h.calls.drainSpirit).toEqual([6]);
   });
 
-  it('at zero spirit calls sendUnderground once, with the floors 0 to 9 (silence excluded)', () => {
+  it('at zero spirit calls sendUnderground once, with floor 0 only (the Roots, issue #387)', () => {
     const h = fakeHost(6);
     const law = new SpiritLaw(h.host);
     h.clock.t = 30;
     expect(law.drain(6)).toBe(true);
     expect(h.state.spirit).toBe(0);
-    expect(h.calls.sendUnderground).toEqual([{ floors: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }]);
-    expect(UNDERGROUND_FLOORS).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(h.calls.sendUnderground).toEqual([{ floors: [0] }]);
+    expect(UNDERGROUND_FLOORS).toEqual([0]);
   });
 
   it('does not send the player underground while spirit is left', () => {
@@ -175,7 +175,7 @@ describe('the spirit gate (SpiritLaw)', () => {
     expect(h.calls.refused).toBe(21);
     h.state.busy = false;
     law.update();
-    expect(h.calls.sendUnderground).toEqual([{ floors: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }]);
+    expect(h.calls.sendUnderground).toEqual([{ floors: [0] }]);
     // the fall is taken: no more asks while the player is on the way, and the zero is not owed twice
     for (let i = 0; i < 20; i++) law.update();
     expect(h.calls.refused).toBe(21);
@@ -262,7 +262,7 @@ describe('a deity drains through the gate', () => {
   it('at zero the deity sends the player underground once, however often it drains again while the fall is on its way', () => {
     const r = rig([attack('d', ctx => ctx.drain(6), 6)], fakeHost(6));
     until(r, () => r.h.calls.sendUnderground.length > 0);
-    expect(r.h.calls.sendUnderground).toEqual([{ floors: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] }]);
+    expect(r.h.calls.sendUnderground).toEqual([{ floors: [0] }]);
     // the gate stays busy until the player arrives: the deity keeps attacking at zero, and each fall is refused
     tick(r, 300);
     expect(r.h.calls.refused).toBeGreaterThan(0);

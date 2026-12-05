@@ -7,7 +7,7 @@ Part of [intentions](README.md).
 ## What the player sees and feels
 
 - An intention flies straight for its flight time, then drops under gravity. A shot aimed at a high ceiling is therefore a dig into the ceiling; a shot lobbed over a wall reaches the enemy behind it.
-- It ends on contact. Against a block, it breaks the block if it can, and then it is gone (unless an item says otherwise, see [SHOT-CHANGES.md](SHOT-CHANGES.md)). Against a loose cube, it shatters the cube, except a bomb, which it only pushes. Against a projection, it hits and is gone.
+- It ends on contact. Against a block, it breaks the block if it can, and then it is gone (unless an item says otherwise, see [SHOT-CHANGES.md](SHOT-CHANGES.md)). Against a loose cube, a negative one shatters the cube; a positive one pushes it, or places it back into its cell when a solid block touches that cell (see [CUBES.md](../blocks/CUBES.md)). A bomb is the exception under either polarity: it is only pushed. Against a projection, it hits and is gone.
 - An intention that is still flying six seconds after it left is removed.
 - Water drags it: it keeps going, but slower. Lava puts it out.
 - Presences in the world hear it: a positive one lifts them and a negative one silences them. The presences are part of the bestiary, not of this document.

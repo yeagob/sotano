@@ -1,6 +1,6 @@
 # Kinds of heart
 
-Seven kinds of heart the player can pick up (issue #31; black added in #154). Red hearts fill the containers; blue, black, stone and berserker hearts sit on top of the containers as extra hearts and are lost for good once spent; blood and star hearts act the moment they are taken and store nothing. Each kind has its own document.
+Seven kinds of heart the player can pick up (issue #31; black added in #154). Red hearts fill the containers; blue, black, stone and berserker hearts sit on top of the containers as extra hearts and are lost for good once spent; a blood heart opens a provisional container that a thirty-second charge without a hit makes permanent, and a star heart acts the moment it is taken. Each kind has its own document.
 
 Part of [the player](../README.md). Health itself (points, quarters, invulnerability) is in [HEALTH.md](../HEALTH.md).
 
@@ -10,7 +10,7 @@ Part of [the player](../README.md). Health itself (points, quarters, invulnerabi
 | [BLUE.md](BLUE.md) | One more heart, lost for good when spent |
 | [BLACK.md](BLACK.md) | One more heart, lost for good when spent, rarer than blue (issue #154); while held, a toxic aura hurts projections within two blocks (issue #178) |
 | [STONE.md](STONE.md) | One more heart that halves every hit while it takes the blows |
-| [BLOOD.md](BLOOD.md) | Slow healing, up to two hearts over two minutes, broken by any hit; at full health, one more container, filled |
+| [BLOOD.md](BLOOD.md) | A provisional container that fills over thirty seconds without a hit, then becomes one more heart container; any hit removes it |
 | [STAR.md](STAR.md) | One heart back and thirty seconds untouchable |
 | [BERSERKER.md](BERSERKER.md) | The rarest: stronger, faster and higher while it is held, with short intentions, a frame and an echo |
 
@@ -18,7 +18,7 @@ Part of [the player](../README.md). Health itself (points, quarters, invulnerabi
 
 - **The unit.** The design counts a heart as 100 health and a quarter as 25. The game counts a heart as 8 points (a quarter is 2), so 100 design health is one heart, and every number below is in design health.
 - **Order of loss.** Extra hearts (blue, stone, berserker) are drawn after the containers, in the order they were picked up. A hit always takes the most recently picked up extra heart first, then the one before it, and only then the red health in the containers.
-- **Room for hearts.** Containers and extra hearts together are at most 12. An extra heart that has no room stays on the floor.
+- **Room for hearts.** Containers and extra hearts together are at most 12; a blood charge in progress counts as one. A heart that has no room stays on the floor.
 - **Where they come from.** Every heart the game drops (projections, cleared rooms, crates, the Listener) is one kind or another. Each rare kind has a chance range; each floor of each run draws its exact chance inside that range from the seed, and each drop rolls its kind from those chances. Red is what is left.
 
 | Kind | Chance range per heart drop |

@@ -1,13 +1,15 @@
 import { locale, t } from '../i18n';
 import { isMuted } from '../audio/mix';
 
-type Page = 'home' | 'options' | 'controls' | 'graphics' | 'language' | 'sound' | 'journal' | 'credits' | 'restart';
+export type Page = 'home' | 'options' | 'controls' | 'graphics' | 'language' | 'sound' | 'journal' | 'credits' | 'restart' | 'saves' | 'replace-save' | 'achievements';
 
 /** The title and pause share one menu. Back returns focus to the control which opened a section. */
 export class LandingMenu {
   private history: { page: Page; trigger: HTMLElement | null }[] = [];
   private page: Page = 'home';
   private entered = false;
+  /** Called each time a page is shown, before it takes focus: a section that draws from live data draws here (achievements-page.ts). */
+  private shownHooks = new Map<Page, () => void>();
 
   constructor(private overlay: HTMLElement) {
     overlay.addEventListener('click', e => {
@@ -21,7 +23,11 @@ export class LandingMenu {
   }
 
   get inSection() { return this.page !== 'home'; }
+  get current(): Page { return this.page; }
   get started() { return this.entered; }
+
+  /** Runs `fn` each time `page` is shown. */
+  whenShown(page: Page, fn: () => void) { this.shownHooks.set(page, fn); }
 
   enteredPlay() {
     if (!this.entered) {
@@ -62,6 +68,7 @@ export class LandingMenu {
     for (const section of this.overlay.querySelectorAll<HTMLElement>('[data-menu-page]')) {
       section.hidden = section.dataset.menuPage !== page;
     }
+    this.shownHooks.get(page)?.();
     this.overlay.scrollTop = 0;
   }
 
@@ -78,7 +85,7 @@ export class LandingMenu {
   }
 
   private controls() {
-    return [...this.overlay.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input,[role="button"][tabindex]')]
+    return [...this.overlay.querySelectorAll<HTMLElement>('button:not(:disabled),a[href],input,[role="button"][tabindex],[data-focus][tabindex]')]
       .filter(el => el.getClientRects().length > 0);
   }
 

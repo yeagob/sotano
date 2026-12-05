@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { PHOTO_ASPECT, PHOTO_PX, PHOTO_QUALITY } from '../game/polaroid';
+import { PHOTO_ASPECT, PHOTO_PX, PHOTO_QUALITY, photoFov } from '../game/polaroid';
 
+/** The square photo of the camera's view as it is: the field and the framing the player sees, cut to the viewfinder's square. */
 export function capturePhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, px = PHOTO_PX): string | null {
   const cam = camera.clone();
   cam.aspect = PHOTO_ASPECT;
+  cam.fov = photoFov(camera.fov, camera.aspect);
   cam.updateProjectionMatrix();
   const target = new THREE.WebGLRenderTarget(px, px, { colorSpace: THREE.SRGBColorSpace });
   const before = renderer.getRenderTarget();

@@ -8,6 +8,18 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ### Changed
 - Updated the official cover art and link-sharing previews.
+=======
+- Refined block, door and chest textures and added a soft light around dungeon arches (#501).
+- The blood heart is charged: it adds a heart container that fills over thirty seconds without a hit, then stays as one more heart; any hit takes it back (#498).
+- At full health, walking into a red heart on the Roots pushes it away from you instead of leaving it still; it can fall through an opened descent and stays on the floor below (#473).
+- When your spirit runs out in the sky you go back to the Roots, floor 0. A guardian's practices are never lost, neither in the fall nor to a capture (#387).
+- The Instant Camera zooms: the mouse wheel, + and -, the d-pad's up and down, and a pinch of two fingers frame the photo closer, and the photo is the square the viewfinder shows (#499).
+- The prints on the photo wall are about 50% larger, and a positive intention that hits one opens that photo enlarged, without deleting it; leaving it returns to play (#500).
+- A positive intention no longer breaks a loose cube: it pushes it, or places it back into its cell when a block touches that cell (#479).
+- Irimi's dash feels faster: speed streaks on a forward dash, an aura of light round the body in every direction, and a short widening of the view that is off with reduced motion (#306).
+- The menu has an Achievements section: your count out of 100, each achievement earned with when you earned it and what you did, and a question mark for each one still hidden (#503).
+- The run saves itself at safe moments, and the title offers Continue only when a saved run can be resumed; the menu's new Save and load page saves the game to a `.rootsave` file and loads one back (#504, #497).
+
 
 ## 0.3.4.f2 · 2026-12-04
 
