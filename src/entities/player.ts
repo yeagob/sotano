@@ -231,6 +231,12 @@ export class Player implements Actor {
   }
 
   /**
+   * Ends the dash's feel (the camera's push) at once, as a new run does: a pause, a death or a screen stops
+   * the world mid-dash. The dash itself, its way and its invulnerability, are untouched (issue #306).
+   */
+  endDashFeel() { this.dashAge = Infinity; }
+
+  /**
    * Starts a dash in a camera direction (DASH.md). Refused, with no effect, without the `dash` stat, during
    * the cooldown, a dash under way, a carry or a hold, and a second dash in the air before landing. It is
    * invulnerable for its length (a hit cannot land while it lasts), and a dash in water covers half the way.

@@ -59,6 +59,8 @@ function gameRig(player: Player) {
   const camera = { fov: 75, updateProjectionMatrix: vi.fn() };
   const g: Rig = Object.assign(Object.create(Game.prototype), {
     player, particles: { mote: (m: unknown) => motes.push(m), burst: vi.fn() }, camera, fovNow: 75,
+    input: { playing: true }, simulateUnlocked: false, restartT: 0, expelT: 0, revealT: -1, gate: { busy: false },
+    hud: { screenOpen: false, tollOpen: false, sanctuaryOpen: false },
   });
   return { g, motes, camera };
 }
@@ -149,15 +151,74 @@ describe('the camera push: active through the dash, ended after it', () => {
   it('in the game, the field of view widens during the dash and is back at its own value after it', () => {
     const r = rig();
     const { g, camera } = gameRig(r.p);
-    g.kickFov();
+    g.kickFov(true);
     expect(camera.fov).toBe(75);
     r.step('forward');
     const seen: number[] = [];
-    while (r.p.dashT > 0) { g.kickFov(); seen.push(camera.fov); r.step(); }
+    while (r.p.dashT > 0) { g.kickFov(true); seen.push(camera.fov); r.step(); }
     expect(Math.min(...seen)).toBeGreaterThan(75);
     expect(Math.max(...seen)).toBeLessThanOrEqual(75 + DASH_FOV_FORWARD + 1e-9);
     for (let t = 0; t < DASH_FOV_RELAX + DT; t += DT) r.step();
-    g.kickFov();
+    g.kickFov(true);
+    expect(camera.fov).toBe(75);
+  });
+});
+
+describe('the camera push ends when the world stops mid-dash', () => {
+  /** One game frame as `frame` draws it: the world steps only while it runs, the view is drawn every frame. */
+  function frame(r: ReturnType<typeof rig>, g: Rig) {
+    const running = g.worldRuns();
+    if (running) r.step();
+    g.kickFov(running);
+  }
+  function midDash() {
+    const r = rig();
+    const { g, camera } = gameRig(r.p);
+    r.step('forward');
+    for (let i = 0; i < 4; i++) frame(r, g);
+    expect(r.p.dashT).toBeGreaterThan(0);
+    expect(camera.fov).toBeGreaterThan(75);
+    return { r, g, camera };
+  }
+
+  it('a dash with no interruption still follows its curve, frame by frame', () => {
+    const r = rig();
+    const { g, camera } = gameRig(r.p);
+    r.step('forward');
+    for (let i = 0; i < 40; i++) {
+      frame(r, g);
+      expect(camera.fov).toBeCloseTo(75 + dashFovKick(r.p.dashAge, 'forward', false), 9);
+    }
+    expect(camera.fov).toBe(75);
+  });
+
+  it('opening the pause menu mid-dash puts the view back at its own value, and it stays there when play resumes', () => {
+    const { r, g, camera } = midDash();
+    const invuln = r.p.invulnT, left = r.p.dashT;
+    g.input.playing = false;
+    frame(r, g);
+    expect(camera.fov).toBe(75);
+    for (let i = 0; i < 30; i++) frame(r, g);
+    expect(camera.fov).toBe(75);
+    // the pause holds the dash, it does not end it: its way and its invulnerability are as they were
+    expect(r.p.dashT).toBe(left);
+    expect(r.p.invulnT).toBe(invuln);
+    g.input.playing = true;
+    for (let i = 0; i < 30; i++) { frame(r, g); expect(camera.fov).toBe(75); }
+  });
+
+  it('a death mid-dash puts the view back at its own value while the death screen shows', () => {
+    const { r, g, camera } = midDash();
+    r.p.dead = true;
+    frame(r, g);
+    expect(camera.fov).toBe(75);
+    for (let i = 0; i < 30; i++) { frame(r, g); expect(camera.fov).toBe(75); }
+  });
+
+  it('a screen over the world (the inventory) does the same', () => {
+    const { r, g, camera } = midDash();
+    g.hud.screenOpen = true;
+    frame(r, g);
     expect(camera.fov).toBe(75);
   });
 });

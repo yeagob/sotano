@@ -4718,12 +4718,21 @@ export class Game {
     return this.damageBlock(x, y, z, DASH_MINING, 'melee', 'irimi');
   }
 
+  /** The world runs: the player plays (or the sandbox simulates unlocked), alive, with no screen over the world. */
+  private worldRuns(playing = this.input.playing || this.simulateUnlocked) {
+    return playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
+  }
+
   /**
    * The camera's push through a dash (issue #306, DASH.md §4): the field of view widens as the dash runs and
-   * settles back just after it (`dashFovKick`), never with reduced motion. Back at its own value after it.
+   * settles back just after it (`dashFovKick`), never with reduced motion. Back at its own value after it, and at
+   * once when a pause, a death or a screen stops the world mid-dash.
    */
-  private kickFov() {
+  private kickFov(running: boolean) {
     const p = this.player;
+    // a pause, a death or any screen that holds the world ends the push at once: the dash's clock stops with the
+    // world, so the view would stay widened; the dash itself (its way, its invulnerability) is untouched
+    if (!running) p.endDashFeel();
     const want = this.fovNow + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion());
     if (Math.abs(this.camera.fov - want) < 1e-3) return;
     this.camera.fov = want;
@@ -7259,7 +7268,7 @@ export class Game {
     if (this.kairos.stopped && ((ctx !== 'play' && ctx !== 'paused') || this.transitioning || this.player.dead)) this.cancelKairos();
     this.beginRite(ctx);
     this.showAchievement(ctx);
-    const running = playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
+    const running = this.worldRuns(playing);
     this.hud.viewfinder(!!this.photo && ctx === 'play');
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
@@ -7323,7 +7332,7 @@ export class Game {
     this.camera.getWorldDirection(this.camDir);
     spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
-    this.kickFov();
+    this.kickFov(running);
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     if (!this.hud.sanctuary.covering) {
       this.renderer.clear();
