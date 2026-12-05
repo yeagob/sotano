@@ -106,7 +106,7 @@ Every verb the player has, against each device, including the verbs that are a n
 | confirm, navigate, back | menus | Enter / click, arrows, Esc | A, d-pad, B | tap, tap, ✕ / Keep | had it |
 | the Sanctuary (skip, mute, calm, voice) | the Boundary | N, M, C, V | RB, X, Y, LB | its bar's buttons | had it |
 
-Count: 29 actions in `BINDINGS`, plus 6 verbs that are a new meaning of one (air jumps, missile, slow time, brewing, polarity's half turn, riding the deep desert's worm). Before #377 two actions (crouch, dash) and the slow time that rides on crouch had no visible touch control; after it, none.
+Count: 33 actions in `BINDINGS`, plus 6 verbs that are a new meaning of one (air jumps, missile, slow time, brewing, polarity's half turn, riding the deep desert's worm). Before #377 two actions (crouch, dash) and the slow time that rides on crouch had no visible touch control; after it, none.
 
 **Shared touch buttons.** One: the **body button**, for crouch and dash (`touch.shared: 'body'`, `SHARED_TOUCH` in `bindings.ts`, the rule in `src/input/context-button.ts`). They share because both are body verbs given by a practice, and most runs hold only one of them, so one place on screen is enough; with both, the stick decides: still kneels, moving dashes (TOUCH §1.1). No other touch control is shared; the test lists every clash and allows only this one.
 
