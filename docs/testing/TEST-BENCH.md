@@ -39,7 +39,7 @@ The status line says where you are: the floor and its name, or the sky and the s
 | Floors | **Sky deck** | `Game.debugSky()`: the gate fades you up to the sky's deck. It does nothing when you are already in the sky |
 | Secret zones | **Desert, Ice, Mountains, Port** | `Game.debugZone(zone)`: stands you on the surface of one of the Outer Void's four secret zones ([world/outer-zones.ts](../../src/world/outer-zones.ts)). Desert and Ice lie 1600 blocks south and north of the tree's axis; Mountains is the temple peak; Port is the village by the sea. From underground or the surface; refused in the sky, the sandbox and while a fade runs |
 | God mode | **Fly: on / off** | `player.flying`: no gravity, and the body moves where the view points (jump rises, crouch sinks). Stays on across runs until switched off |
-| God mode | **Walk through walls: on / off** | `player.ghost`: blocks do not stop the body sideways; the floor and the ceiling still do |
+| God mode | **Walk through walls: on / off** | `player.ghost`: blocks do not stop the body sideways; while Fly is on, the body also passes through floors and ceilings |
 | Floors | **1 · The giant panda … 5 · The horse**, **6 · Totality** | `Game.debugSkyFloor(k)`: from underground the gate fades you up to the sky first; in the sky you are placed at once. Floors 1 to 5 stand you at the foot of the floor's route, Totality at its first checkpoint. Nothing is won and no way up is opened |
 | Sky | **Refill spirit** | `Game.refillSpirit()`: spirit back to 100 |
 | Practices | **Give all** | Every practice, the sky's Triple Jump included, through `Game.grant`: no banners |

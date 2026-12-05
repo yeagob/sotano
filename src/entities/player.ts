@@ -426,6 +426,11 @@ export class Player implements Actor {
 
   private moveFree(solid: (x: number, y: number, z: number) => boolean, b: Body, dt: number) {
     if (!this.ghost) { moveBody(solid, b, dt); return; }
+    if (this.flying) {
+      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+      b.onGround = false;
+      return;
+    }
     const vx = b.vx, vz = b.vz;
     b.vx = 0; b.vz = 0;
     moveBody(solid, b, dt);
