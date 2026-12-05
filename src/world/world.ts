@@ -114,12 +114,19 @@ export class VoxelWorld implements VoxelSpace {
     return -1 - ((x + 16384) + 32768 * (y + 1024 * (z + 16384)));
   }
   idx(x: number, y: number, z: number) { return x + this.sx * (y + this.sy * z); }
-  /** The cell of a voxel index (the inverse of `idx`). */
+  /** The cell of a voxel index or an outside-terrain damage key. */
   coords(i: number): [number, number, number] {
+    if (i < 0) {
+      const n = -1 - i, x = n % 32768, yz = Math.floor(n / 32768);
+      return [x - 16384, yz % 1024, Math.floor(yz / 1024) - 16384];
+    }
     return [i % this.sx, Math.floor(i / this.sx) % this.sy, Math.floor(i / (this.sx * this.sy))];
   }
-  /** The material at a voxel index (no bounds check: the index came from `idx`). */
-  getAt(i: number): number { return this.data[i]; }
+  /** The material at a voxel index or outside-terrain damage key. */
+  getAt(i: number): number {
+    if (i < 0) { const [x, y, z] = this.coords(i); return this.get(x, y, z); }
+    return this.data[i];
+  }
   /** The element byte at a voxel index (no bounds check). */
   elemAtIndex(i: number): number { return this.elem[i]; }
 
