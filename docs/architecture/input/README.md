@@ -36,6 +36,7 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | `dead` | The death screen |
 | `inventory` | The screen is open on its menu, practices or star map tab (it pauses the world) |
 | `toll` | The way-down window: pick what to give, confirm gives, back stays (LEVELS §2.3c) |
+| `photo` | The camera is out (the Instant Camera, `Game.photo`, PHOTOS §2): a sub-state of `play`, so the world holds still. Its zoom is read here (wheel, + and -, the pad's up and down, a pinch); the wheel and the pad's down do what they do in `play` only when the camera is put away |
 | `meditation` | The Sanctuary, the Boundary's meditation app, over the paused world: navigate moves between the choices of its screen, confirm chooses (and pauses or resumes a sitting), skip moves to the next part, mute and calm are its two switches, back goes one screen back (not now on its first screen, the leave sheet in a sitting). A click on it never captures the mouse (`Input.modal`) ([MEDITATION-APP.md](../../design/built/presences/MEDITATION-APP.md)) |
 
 ## 3. The actions
@@ -74,6 +75,8 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | miracle | press | play | V | D-pad Up | the clock ring, shown only while Kairos is held (its charge fills the ring) |
 | photo | press | play, paused, inventory (keyboard: play; gamepad: paused; touch: paused, inventory) | P (P again puts the camera away; the shutter is cast) | RB on the pause card (the shutter is RT) | the Take this floor's photo button on the pause card and the menu tab, shown while the Instant Camera is held (the shutter is the bead of light) |
 | erase | press | inventory (the Photos tab) | Delete / Backspace, or right click on a photo | X | the Delete for ever button under an enlarged photo |
+| zoomIn | press | photo (the camera out, a sub-state of play) | mouse wheel up; + or = | D-pad Up | a pinch: spread two fingers on the right side (the view does not turn while they pinch) |
+| zoomOut | press | photo (the camera out) | mouse wheel down; - | D-pad Down | a pinch: bring two fingers together on the right side |
 
 **The choice card (prompt).** A presence's question with up to four answers (`Hud.presenceChoiceCard`) reads `navigate` to move the selection (left and right, or up and down, wrap at the ends); confirm picks the selected answer; back, or Not now, answers nothing. A tap on an answer picks it. Owed in a browser: the gamepad and touch paths were not checked (see ELDER.md and CARTOGRAPHER.md).
 
@@ -93,6 +96,7 @@ Every verb the player has, against each device, including the verbs that are a n
 | slow time | Walk Slow | crouch on the ground | crouch | the body button | gap (through crouch) |
 | miracle | Kairos | V | D-pad Up | the clock ring | had it |
 | photo, erase | Instant Camera (`photo`, issue #355) | P; Delete | RB on the pause card; X | the Take this floor's photo button; the Delete for ever button | new (#355) |
+| zoom the camera | Instant Camera, camera out (`zoomIn`, `zoomOut`, issue #499) | mouse wheel (up in, down out); + and - | D-pad Up and Down | a pinch of two fingers on the right side | new (#499) |
 | recipe book | Book of Secrets (`recipes`) | J | D-pad Down | Recipes tab of the screen | had it |
 | brew at the alembic | the laboratory | cast at it | RT | the bead | had it (a meaning of cast) |
 | take a flask, pick up | the world | walk over it | walk over it | walk over it | passive |
@@ -102,7 +106,7 @@ Every verb the player has, against each device, including the verbs that are a n
 | confirm, navigate, back | menus | Enter / click, arrows, Esc | A, d-pad, B | tap, tap, ✕ / Keep | had it |
 | the Sanctuary (skip, mute, calm, voice) | the Boundary | N, M, C, V | RB, X, Y, LB | its bar's buttons | had it |
 
-Count: 29 actions in `BINDINGS`, plus 6 verbs that are a new meaning of one (air jumps, missile, slow time, brewing, polarity's half turn, riding the deep desert's worm). Before #377 two actions (crouch, dash) and the slow time that rides on crouch had no visible touch control; after it, none.
+Count: 33 actions in `BINDINGS`, plus 6 verbs that are a new meaning of one (air jumps, missile, slow time, brewing, polarity's half turn, riding the deep desert's worm). Before #377 two actions (crouch, dash) and the slow time that rides on crouch had no visible touch control; after it, none.
 
 **Shared touch buttons.** One: the **body button**, for crouch and dash (`touch.shared: 'body'`, `SHARED_TOUCH` in `bindings.ts`, the rule in `src/input/context-button.ts`). They share because both are body verbs given by a practice, and most runs hold only one of them, so one place on screen is enough; with both, the stick decides: still kneels, moving dashes (TOUCH §1.1). No other touch control is shared; the test lists every clash and allows only this one.
 

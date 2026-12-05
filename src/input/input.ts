@@ -67,6 +67,13 @@ export class Input {
   readonly touchMove = { x: 0, y: 0 };
   /** Where the last tap on the world landed (screen pixels); `place` aims at it. */
   readonly touchTap = { x: 0, y: 0 };
+  /** The camera is out (the Instant Camera's photo mode, #499): two fingers on the look side pinch the zoom, and do not turn the view. */
+  cameraMode = false;
+  private pinchRatio = 1;
+  /** Multiplies this frame's pinch by the ratio of the finger spread now to the spread before (touch.ts). */
+  pinchBy(ratio: number) { if (Number.isFinite(ratio) && ratio > 0) this.pinchRatio *= ratio; }
+  /** The pinch since it was last read, as a ratio (1 when none), and starts a new one. */
+  takePinch(): number { const k = this.pinchRatio; this.pinchRatio = 1; return k; }
   private padHeld = new Set<number>();
   private padPrev = new Set<number>();
   private padMove = { x: 0, y: 0 };
