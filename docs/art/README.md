@@ -12,3 +12,5 @@ How The Roots looks, and why. The style is **Vessel Light**: the world is a husk
 Proposal (not a decision): [cavern scenery in the spirit of the cover art](../design/not-built/levels/CAVERN-SCENERY.md), LEVELS §6.
 
 Any proposal that generates art follows the [`sotano-art`](../../.claude/skills/sotano-art/SKILL.md) skill, which applies the guide, the meaning test and the gallery gate.
+
+- [Official cover and derivatives: Umbral](BRANDING.md)

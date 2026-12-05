@@ -1,7 +1,7 @@
 # THE ROOTS
 
 <p align="center">
-  <img src="public/the-roots-cover.jpg" alt="THE ROOTS: a voxel cavern, and a figure looking down into the light" width="100%">
+  <img src="public/the-roots-cover.jpg" alt="THE ROOTS: three voxel dungeon doorways frame a turquoise relic on a stone altar" width="100%">
 </p>
 
 **A first-person voxel roguelite about going deeper: break the structures that hold you, meet the patterns and the creatures down below, and grow.**
@@ -11,7 +11,7 @@ Think of it as *Minecraft* and *The Binding of Isaac* had a child: a world made 
 <p align="center">
   <a href="https://theroots.localplayer.dev"><b>▶ PLAY IN YOUR BROWSER</b></a><br>
   <a href="https://theroots.localplayer.dev">https://theroots.localplayer.dev</a><br>
-  <a href="CHANGELOG.md">What changed in each version</a><br>
+  <a href="CHANGELOG.md">What changed in each version</a> · <a href="docs/art/BRANDING.md">Press and key art</a><br>
   <sub>No install. Desktop browser with a keyboard and mouse, a gamepad, or a phone in landscape.</sub>
 </p>
 

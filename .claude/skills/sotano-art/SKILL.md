@@ -15,6 +15,10 @@ Source of truth, in order: [DECISIONS.md](../../../docs/art/DECISIONS.md) (the l
 
 ## 1. Before you draw anything
 
+For the public cover and derived assets, use the [Umbral branding guide](../../../docs/art/BRANDING.md).
+It also describes the stone and room reference for #501 and #502. Key art is not proof that those
+changes have shipped, and a technique from the cover does not override the art ledger.
+
 1. **Name the side.** World / vessel, the player's light, or projection (ART-GUIDE §2). The side fixes colour, value and glow.
 2. **Name the meaning.** One sentence in the story's voice and a `concept:` id from [CONCEPTS.md](../../../docs/lore/CONCEPTS.md). No concept means decoration: cut it or find its meaning.
 3. **Name what the intention does to it.** It breaks, cracks, frees, lights or repairs; or it is a fixed point with a stated reason (bedrock, the house).
