@@ -100,6 +100,7 @@ import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, ty
 import { PotionEffects } from './potion-effects';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
+import { attachArchLight } from '../render/arch-light';
 import { ChunkRenderer, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
@@ -541,6 +542,7 @@ export class Game {
   private revealT = -1;
   private groundBand = FIRST_FLOOR;
   private atlas = buildAtlas();
+  private readonly archLightSource = new THREE.Vector3(0, -10000, 0);
   private chunks!: ChunkRenderer;
   private debrisView: DebrisView;
   private cutHalves: CutHalves;
@@ -776,7 +778,7 @@ export class Game {
     this.touch = new TouchControls(this.input);
     // the phone's way back to fullscreen after it was left (#161); its failures use the shared toast
     new FullscreenButton(this.input, key => this.hud.toast(key));
-    this.hands = new Hands(1);
+    this.hands = new Hands(1, this.atlas);
     this.scene.fog = new THREE.Fog(DUNGEON_FOG, 6, 34);
     // each world's scene objects hang under its own group; only the active one is visible (SKY.md §2.3)
     this.scene.add(this.dungeonRoot, this.skyRoot);
@@ -1005,6 +1007,7 @@ export class Game {
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
     this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
+    attachArchLight(this.chunks.material, this.archLightSource);
     this.debris = this.newDebris();
     this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
     this.missiles.clear(); this.lastCastTap = -Infinity; this.missileHinted = false;
@@ -1084,6 +1087,7 @@ export class Game {
     this.carve(FIRST_FLOOR + 1);
     p.spawnAt(...this.floors.get(k)!.spawn);
     p.yaw = box ? 0 : arrivalYaw(this.floors.get(k)!); p.pitch = 0;
+    this.updateArchLight(this.floors.get(k)?.rooms.find(r => r.type === 'start'));
     this.stream();
     this.depth = this.maxDepth = this.groundBand = k;
     this.room = -1;
@@ -1434,6 +1438,7 @@ export class Game {
       if (d.broken) this.doors.break(live);
       else if (!d.locked && live.locked) this.doors.unlock(live);
     });
+    this.updateArchLight(this.rooms.get(this.room));
     // regenerated pickups the save still holds keep their objects (the Roots' spots and the gifts point at them); the
     // rest were taken; what play dropped is laid again
     const free = this.pickups.list.filter(q => !q.taken), used = new Set<Pickup>(), laid: Pickup[] = [];
@@ -5545,6 +5550,7 @@ export class Game {
       const ev = this.bus.emit('doorBreak', { door: d.id, locked: d.locked, source });
       if (ev.cancelled) continue;
       this.doors.break(d);
+      if (d.rooms.includes(this.room)) this.updateArchLight(this.rooms.get(this.room));
       this.particles.burst(d.cx, d.cy, d.cz, mat(MAT.crate).colors[0], 30, 6, 0.14);
       this.particles.burst(d.cx, d.cy, d.cz, pal('ink.ash'), 16, 3, 0.2);
       sfx.break(2);
@@ -6978,6 +6984,7 @@ export class Game {
       if (from && from.floor === r.floor) this.enemies.crossDoor(from.id, r.id);
       this.room = r.id;
       this.player.room = r.id;
+      this.updateArchLight(r);
       const first = !this.visited.has(r.id);
       this.visited.add(r.id);
       this.bus.emit('roomEnter', { room: r.id, floor: r.floor, type: r.type, template: r.template, firstVisit: first });
@@ -6994,6 +7001,26 @@ export class Game {
       }
     }
     if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+  }
+
+  /** Keep a single reflected glow on the local threshold. The room's baked light stays as-is. */
+  private updateArchLight(room: RoomInfo | undefined) {
+    this.archLightSource.set(0, -10000, 0);
+    if (!room || this.sandbox) return;
+    if (room.floor === FIRST_FLOOR) {
+      const tutorial = this.floors.get(FIRST_FLOOR);
+      const hall = tutorial?.rooms.find(r => r.template === 'roots-hall');
+      const sanctuary = tutorial?.chests.find(c => c.meditation);
+      if (room.id !== hall?.id && room.id !== sanctuary?.room) return;
+      const west = this.doors.list.find(d => d.id === hall?.doors.W && sanctuary && !d.broken && d.rooms.includes(sanctuary.room));
+      if (west) this.archLightSource.set(west.cx - 0.9, west.cy + 0.18, west.cz);
+      return;
+    }
+    const door = this.doors.list.find(d => d.rooms.includes(room.id) && !d.broken && (d.kind === 'normal' || d.kind === 'treasure'));
+    if (!door) return;
+    const alongX = door.axis === 'x';
+    const side = Math.sign(alongX ? door.cx - room.x0 - room.w / 2 : door.cz - room.z0 - room.d / 2);
+    this.archLightSource.set(door.cx + (alongX ? side : 0) * 0.9, door.cy + 0.18, door.cz + (alongX ? 0 : side) * 0.9);
   }
 
   /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the

@@ -70,7 +70,7 @@ export class Hands {
   private chargeK = 0;
   static readonly HOLD_TIME = 1.6;
 
-  constructor(aspect: number) {
+  constructor(aspect: number, private readonly blockAtlas?: THREE.CanvasTexture) {
     this.camera = new THREE.PerspectiveCamera(60, aspect, 0.01, 10);
     this.scene.add(new THREE.HemisphereLight(pal('light.core'), pal('ink.ash'), 2.2));
     const sun = new THREE.DirectionalLight(pal('sky.albedo'), 1.2);
@@ -197,7 +197,7 @@ export class Hands {
 
   private blockMaterial(m: number) {
     let mat = this.blockMats.get(m);
-    if (!mat) { mat = new THREE.MeshLambertMaterial({ map: materialTexture(m) }); this.blockMats.set(m, mat); }
+    if (!mat) { mat = new THREE.MeshLambertMaterial({ map: materialTexture(m, this.blockAtlas) }); this.blockMats.set(m, mat); }
     return mat;
   }
 
