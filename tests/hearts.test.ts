@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { HEART } from '../src/entities/actors';
-import { BLOOD_BUDGET, BLOOD_RATE, BLOOD_SECONDS, BLOOD_SLOT_SOURCE, HEALTH_UNIT, berserk, hasHeartRoom, heartCount, isLayer, landHit, stoneHalve, tickBlood, TOXIC_DAMAGE, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type BloodRegen, type HeartLayer, type ToxicCandidate } from '../src/entities/hearts';
+import { BLOOD_CHARGE_SECONDS, BLOOD_SLOT_SOURCE, HEALTH_UNIT, berserk, bloodFill, hasHeartRoom, heartCount, heartFits, isLayer, landHit, stoneHalve, tickBloodCharge, TOXIC_DAMAGE, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type BloodCharge, type HeartLayer, type ToxicCandidate } from '../src/entities/hearts';
 import { floorHeartChances, HEART_CHANCE, RARE_HEARTS, rollHeart } from '../src/content/tables/hearts';
 import { Rng, RunRandom } from '../src/core/rng';
 import { StatSheet } from '../src/core/stats';
@@ -104,6 +104,9 @@ describe('black heart', () => {
     expect(hasHeartRoom(8, [])).toBe(true);
     expect(hasHeartRoom(10, [{ kind: 'blue', hp: HEART }])).toBe(true);
     expect(hasHeartRoom(10, [{ kind: 'blue', hp: HEART }, { kind: 'black', hp: HEART }])).toBe(false);
+    // a running blood charge is a provisional container, so it holds a slot too (#498)
+    expect(hasHeartRoom(11, [], true)).toBe(false);
+    expect(hasHeartRoom(10, [], true)).toBe(true);
   });
 
   it('is rare: 1 to 2 % of heart drops, below the blue and stone hearts', () => {
@@ -271,32 +274,17 @@ describe('black heart aura (#178)', () => {
   });
 });
 
-describe('blood heart', () => {
-  it('heals 3 per second, up to 200 in all, for at most two minutes', () => {
-    const r = { left: BLOOD_BUDGET, t: BLOOD_SECONDS };
-    let hp = 0, healed = 0, steps = 0;
-    for (;;) {
-      const s = tickBlood(r, 0.5, hp, HEART * 10);
-      hp += s.heal; healed += s.heal; steps++;
-      if (s.done) break;
-    }
-    expect(BLOOD_RATE).toBeCloseTo(u(3));
-    expect(healed).toBeCloseTo(u(200));
-    expect(steps * 0.5).toBeLessThanOrEqual(BLOOD_SECONDS);
-  });
-
-  it('ends early at maximum health', () => {
-    const r = { left: BLOOD_BUDGET, t: BLOOD_SECONDS };
-    const s = tickBlood(r, 10, HEART * 3 - u(10), HEART * 3);
-    expect(s.heal).toBeCloseTo(u(10));
-    expect(s.done).toBe(true);
-  });
-
-  it('stops after two minutes even with budget left', () => {
-    const r = { left: BLOOD_BUDGET, t: BLOOD_SECONDS };
-    let hp = 0;
-    for (let i = 0; i < 130; i++) { const s = tickBlood(r, 1, hp, HEART * 100); hp += s.heal; if (s.done) break; }
-    expect(hp).toBeLessThanOrEqual(BLOOD_BUDGET + 1e-9);
+describe('blood charge (#498)', () => {
+  it('completes after about 30 seconds of uninterrupted charge, and reports its fill on the way', () => {
+    const c: BloodCharge = { t: 0 };
+    expect(BLOOD_CHARGE_SECONDS).toBe(30);
+    let seconds = 0;
+    while (!tickBloodCharge(c, 1 / 60)) { seconds += 1 / 60; expect(bloodFill(c)).toBeLessThan(1); }
+    seconds += 1 / 60;
+    expect(seconds).toBeGreaterThan(29.9);
+    expect(seconds).toBeLessThan(30.1);
+    expect(c.t).toBe(BLOOD_CHARGE_SECONDS);
+    expect(bloodFill(c)).toBe(1);
   });
 });
 
@@ -324,9 +312,9 @@ describe('blood heart at full health (#146)', () => {
   });
 });
 
-describe('collecting a blood heart (#146)', () => {
-  // The real Game.collectHeart on a stand-in object (Object.create(Game.prototype)) that holds only
-  // what it reads: the stat sheet, the player, the bus, the HUD toast and the particles.
+describe('blood heart in the game (#498)', () => {
+  // The real Game methods on a stand-in object (Object.create(Game.prototype)) that holds only what they read:
+  // the stat sheet, the player, the bus, the HUD toast, the particles and the few systems the damage path calls.
   let Game: typeof import('../src/game/game').Game;
   beforeAll(async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -342,41 +330,94 @@ describe('collecting a blood heart (#146)', () => {
     const stats = new StatSheet();
     for (let i = 0; i < extra; i++) stats.add({ stat: 'maxHearts', layer: 'add', value: 1, source: 'test' });
     const maxHp = Math.floor(stats.get('maxHearts')) * HEART;
-    const player = { hp: hpOf(maxHp), layers: [] as HeartLayer[], blood: null as BloodRegen | null, body: { x: 0, y: 0, z: 0 } };
+    const player = new Player();
+    player.hp = hpOf(maxHp);
     const toast = vi.fn();
     const g = Object.assign(Object.create(Game.prototype), {
-      player, stats, bus: createBus(), hud: { toast }, particles: { burst: () => {} },
+      player, stats, bus: createBus(), hud: { toast, setBerserk: () => {} }, particles: { burst: () => {} },
+      potions: { active: [] }, berserkOn: false, blasts: { current: null }, allyOwns: () => false, hurtFeedback: () => {},
     }) as Game;
     return { g, player, stats, toast };
   }
+  type GameMethods = { collectHeart(kind: string): boolean; updateHearts(dt: number): void; damageActor(...a: unknown[]): boolean };
+  // read after beforeAll, when the game module is loaded
+  const m = new Proxy({} as Record<string, unknown>, { get: (_t, name) => (Game.prototype as unknown as Record<string, unknown>)[name as string] }) as unknown as GameMethods;
+  /** Runs the game's heart clock for `seconds` in 60 steps a second (the frame clock the game uses). */
+  const run = (g: Game, seconds: number) => { for (let i = 0; i < Math.round(seconds * 60); i++) m.updateHearts.call(g, 1 / 60); };
+  const hit = (g: Game, player: Player, amount: number) => m.damageActor.call(g, player, amount, 'contact', 'test', 'world');
 
-  it('at full health it opens one heart container and fills it to the new maximum', () => {
-    const { g, player, stats, toast } = rig(0, max => max);
-    expect(g.collectHeart('blood')).toBe(true);
-    expect(stats.get('maxHearts')).toBe(4);
-    expect(player.hp).toBe(4 * HEART);
-    expect(player.blood).toBeNull();
-    expect(toast).toHaveBeenCalledWith('heart.bloodSlot');
-  });
-
-  it('below full health it still starts the slow healing and opens no container', () => {
-    const { g, player, stats, toast } = rig(0, () => HEART);
-    expect(g.collectHeart('blood')).toBe(true);
+  it('picking one up grants a provisional container: it charges, the containers and the health stay as they were', () => {
+    const { g, player, stats, toast } = rig(0, max => max - HEART);
+    expect(m.collectHeart.call(g, 'blood')).toBe(true);
+    expect(player.blood).toEqual({ t: 0 });
     expect(stats.get('maxHearts')).toBe(3);
-    expect(player.hp).toBe(HEART);
-    expect(player.blood).toEqual({ left: BLOOD_BUDGET, t: BLOOD_SECONDS });
+    expect(player.hp).toBe(2 * HEART);
     expect(toast).toHaveBeenCalledWith('heart.blood');
   });
 
-  it('at the twelve-slot cap it is refused at full health and stays on the floor', () => {
-    const { g, player, stats, toast } = rig(9, max => max);
-    expect(stats.get('maxHearts')).toBe(12);
-    const hp = player.hp;
-    expect(g.collectHeart('blood')).toBe(false);
-    expect(stats.get('maxHearts')).toBe(12);
-    expect(player.hp).toBe(hp);
-    expect(player.blood).toBeNull();
+  it('a second blood heart waits while a charge runs, and the twelve-slot cap refuses one outright', () => {
+    const { g, player, toast } = rig(0, max => max);
+    player.blood = { t: 5 };
+    expect(m.collectHeart.call(g, 'blood')).toBe(false);
+    expect(player.blood).toEqual({ t: 5 });
     expect(toast).not.toHaveBeenCalled();
+    const full = rig(9, max => max);
+    expect(m.collectHeart.call(full.g, 'blood')).toBe(false);
+    expect(full.player.blood).toBeNull();
+    expect(heartFits('blood', HEART * 3, HEART * 3, 3, [], true)).toBe(false);
+    expect(heartFits('blood', HEART * 3, HEART * 3, 3, [])).toBe(true);
+  });
+
+  it('an uninterrupted charge completes after about 30 seconds: a heart container, and one heart of health', () => {
+    const { g, player, stats, toast } = rig(0, max => max - HEART);
+    m.collectHeart.call(g, 'blood');
+    run(g, 29);
+    expect(player.blood).not.toBeNull();
+    expect(stats.get('maxHearts')).toBe(3);
+    expect(player.hp).toBe(2 * HEART);
+    run(g, 1.5);
+    expect(player.blood).toBeNull();
+    expect(stats.get('maxHearts')).toBe(4);
+    expect(player.hp).toBe(3 * HEART);
+    expect(toast).toHaveBeenLastCalledWith('heart.bloodSlot');
+  });
+
+  it('a small hit during the charge removes the whole provisional container and its fill, and nothing is granted', () => {
+    const { g, player, stats, toast } = rig(0, max => max);
+    m.collectHeart.call(g, 'blood');
+    run(g, 12);
+    const before = player.hp;
+    expect(hit(g, player, HEALTH_UNIT)).toBe(true);
+    expect(player.blood).toBeNull();
+    expect(player.hp).toBeCloseTo(before - HEALTH_UNIT);
+    expect(toast).toHaveBeenLastCalledWith('heart.bloodBroken');
+    run(g, 40);
+    expect(stats.get('maxHearts')).toBe(3);
+    expect(toast).not.toHaveBeenCalledWith('heart.bloodSlot');
+  });
+
+  it('a hit after the container has completed does not remove it', () => {
+    const { g, player, stats, toast } = rig(0, max => max);
+    m.collectHeart.call(g, 'blood');
+    run(g, 31);
+    expect(stats.get('maxHearts')).toBe(4);
+    const before = player.hp;
+    expect(hit(g, player, HEALTH_UNIT)).toBe(true);
+    expect(stats.get('maxHearts')).toBe(4);
+    expect(player.blood).toBeNull();
+    expect(player.hp).toBeCloseTo(before - HEALTH_UNIT);
+    expect(toast).not.toHaveBeenCalledWith('heart.bloodBroken');
+  });
+
+  it('a hit that does no damage (an invulnerable player) leaves the charge running', () => {
+    const { g, player, stats } = rig(0, max => max);
+    m.collectHeart.call(g, 'blood');
+    run(g, 5);
+    player.invulnT = 1;
+    expect(hit(g, player, HEALTH_UNIT)).toBe(false);
+    expect(player.blood).toEqual({ t: expect.closeTo(5, 1) });
+    run(g, 26);
+    expect(stats.get('maxHearts')).toBe(4);
   });
 });
 
