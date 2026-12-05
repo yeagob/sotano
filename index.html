@@ -799,6 +799,7 @@
     body.dev-touch #overlay #sound button { min-width: 44px; min-height: 44px; padding: 10px 12px; }
   </style>
   <link rel="stylesheet" href="/src/game/interface.css" />
+  <link rel="stylesheet" href="/src/game/achievements-page.css" />
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -872,6 +873,7 @@
             <button type="button" class="menu-action run-only" data-page-link="restart"><strong data-i18n="pause.newRun">New run</strong></button>
             <button type="button" class="menu-action" data-page-link="saves"><strong data-i18n="menu.saves">Save and load</strong></button>
             <button type="button" class="menu-action" data-page-link="options"><strong data-i18n="menu.options">Options</strong></button>
+            <button type="button" class="menu-action" data-page-link="achievements"><strong data-i18n="menu.achievements">Achievements</strong></button>
           </div>
           <small class="build-stamp" id="version"></small>
         </section>
@@ -953,6 +955,9 @@
         <a class="bug" href="https://github.com/yeagob/sotano/issues/new?template=bug_report.md" target="_blank" rel="noopener" title="Report a bug" aria-label="Report a bug"><span data-i18n="intro.bug">Report a bug</span></a>
         <a class="coffee" href="https://buymeacoffee.com/yeagob" target="_blank" rel="noopener" title="Buy me a coffee" aria-label="Buy me a coffee"><span data-i18n="intro.coffee">Buy me a coffee</span></a>
       </footer>
+          </section>
+          <section class="menu-page" data-menu-page="achievements" hidden>
+            <h2 data-i18n="menu.achievements">Achievements</h2><div id="achievements"></div>
           </section>
         </div>
       </div>

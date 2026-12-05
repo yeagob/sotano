@@ -33,6 +33,10 @@ export interface Pickup {
   age: number;
   /** Carried by the Roots' call (game/roots-call.ts): it moves itself, so it neither falls nor drifts here. */
   homing?: boolean;
+  /** Pushed by the player (`Pickups.push`): it slides on the floor and stops by friction, like a loose cube. */
+  pushed?: boolean;
+  /** Seconds until the player may push it again (a player who stays in reach does not push it every frame). */
+  pushWait?: number;
   obj: THREE.Object3D;
 }
 
@@ -43,6 +47,11 @@ const POP_IN = 0.45;
 
 /** Downward acceleration of falling pickups, blocks per second squared. */
 export const PICKUP_GRAVITY = 22;
+/** A push (a red heart at full health, issue #473): its speed when it leaves, blocks a second, and the friction that slows it on the floor, blocks a second squared. Stops about two blocks away. */
+export const PUSH_SPEED = 3.2;
+export const PUSH_FRICTION = 2.6;
+/** Seconds after a push before the same pickup can be pushed again. */
+export const PUSH_WAIT = 0.3;
 
 function box(g: THREE.Group, m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z = 0) {
   const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -180,6 +189,19 @@ export class Pickups {
     p.flying = true;
   }
 
+  /**
+   * Pushes a pickup along (dx, dz), normalised here: it slides at `PUSH_SPEED`, bounces off walls like any flying
+   * pickup, falls off ledges and through open shafts, and stops by friction on the floor. False when it is still
+   * waiting from its last push (or the direction is empty).
+   */
+  push(p: Pickup, dx: number, dz: number): boolean {
+    const l = Math.hypot(dx, dz);
+    if (p.taken || l < 1e-6 || (p.pushWait ?? 0) > 0) return false;
+    p.vx = (dx / l) * PUSH_SPEED; p.vz = (dz / l) * PUSH_SPEED;
+    p.flying = true; p.pushed = true; p.pushWait = PUSH_WAIT;
+    return true;
+  }
+
   take(p: Pickup) {
     p.taken = true;
     this.group.remove(p.obj);
@@ -195,6 +217,7 @@ export class Pickups {
   step(p: Pickup, dt: number, solid: Solid) {
     if (p.taken) return;
     p.delay = Math.max(0, p.delay - dt);
+    if (p.pushWait) p.pushWait = Math.max(0, p.pushWait - dt);
     if (p.age < POP_IN) {
       p.age = Math.min(POP_IN, p.age + dt);
       const k = p.age / POP_IN - 1;
@@ -213,6 +236,11 @@ export class Pickups {
         if (p.vy < 0 && solid(Math.floor(p.x), Math.floor(ny), Math.floor(p.z))) { ny = Math.floor(ny) + 1; p.vy = 0; }
         p.y = ny;
         if (p.y < -10) { this.take(p); return; }
+      } else if (p.pushed) {
+        // a pushed pickup on the floor slows by friction and is a plain pickup again once it stops
+        const v = Math.hypot(p.vx, p.vz), left = v - PUSH_FRICTION * dt;
+        if (left > 0) { p.vx *= left / v; p.vz *= left / v; }
+        else { p.pushed = false; p.flying = false; p.vx = 0; p.vz = 0; }
       } else if (p.flying) { p.flying = false; p.vx = 0; p.vz = 0; }
     }
     this.pose(p);
