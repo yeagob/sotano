@@ -59,7 +59,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   courses: R('on growth'), watersWoken: R('on growth'), bossUsed: R('carve order'), boundaryRing: R('activate'),
   leavesGift: R('laid at start; matched to the saved pickups'), branchGifts: R('laid at start; matched to the saved pickups'),
   rootsSpots: R('drawn at start; their pickups matched'), call: R('from the mastery level'), stoneBlock: R('hangRoots'),
-  masteryBlocks: R('hangRoots'), chakraBlocks: R('hangRoots'), photoBlocks: R('hangRoots'), elements: R('rebuilt, then woken over the changed cells'),
+  masteryBlocks: R('hangRoots'), chakraBlocks: R('hangRoots'), photoBlocks: R('hangRoots'), photoMount: R('hangRoots'), elements: R('rebuilt, then woken over the changed cells'),
   stats: R('rebuilt by the inventory, the potions and the sources'), weapon: R('syncWeapon'), weaponId: R('syncWeapon'),
   actors: R('one id space, rebuilt by begin and the beings\' restore'), roots: R('opened on inputs.rootsPage'),
   // saved

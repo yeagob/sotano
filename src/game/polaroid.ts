@@ -180,6 +180,33 @@ export function viewfinderRect(width: number, height: number): { x: number; y: n
   return { x: (width - size) / 2, y: (height - size) / 2, size };
 }
 
+/** The zoom of the camera: 1 is the player's own view, ZOOM_MAX the closest. One step (the wheel, + and -, the pad's arrows) is ZOOM_STEP. */
+export const ZOOM_MIN = 1;
+export const ZOOM_MAX = 4;
+export const ZOOM_STEP = 1.25;
+
+export function clampZoom(z: number): number {
+  return Number.isFinite(z) ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)) : ZOOM_MIN;
+}
+
+const halfTan = (deg: number) => Math.tan(deg * Math.PI / 360);
+const fovOf = (tan: number) => 2 * Math.atan(tan) * 180 / Math.PI;
+
+/** The vertical field of view (degrees) the live view uses at a zoom: the player's field, narrowed by the zoom. */
+export function zoomedFov(baseDeg: number, zoom: number): number {
+  return fovOf(halfTan(baseDeg) / clampZoom(zoom));
+}
+
+/**
+ * The vertical field of view (degrees) of the square photo, taken from a live view with this field and this aspect
+ * (width / height). The viewfinder is the centred square of the screen (viewfinderRect), `min(width, height)` on a side:
+ * the photo covers exactly that square of the view. Landscape keeps the field; portrait narrows it by the aspect.
+ */
+export function photoFov(liveDeg: number, aspect: number): number {
+  if (!(aspect > 0)) return liveDeg;
+  return fovOf(halfTan(liveDeg) * Math.min(1, aspect));
+}
+
 export function photoId(floor: number, at: number, n: number): string {
   return `p${Math.max(0, Math.floor(at)).toString(36)}-${floor}-${n}`;
 }
@@ -187,6 +214,9 @@ export function photoId(floor: number, at: number, n: number): string {
 export const PHOTO_BOARD = {
   dx: 2.0, dy: 2.5, w: 3.7, h: 2.9, inset: 0.02, pxPerBlock: 256, margin: 34,
 } as const;
+
+/** The visible prints are this many times the size they were on the wall (#500): a little overlap between neighbours is fine. */
+export const PRINT_SCALE = 1.5;
 
 export function photoBoardMount(x0: number, y0: number, z0: number): { x: number; y: number; z: number; rotY: number; w: number; h: number } {
   const b = PHOTO_BOARD;
