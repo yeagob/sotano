@@ -4,7 +4,7 @@
 // features are ≥ 2 px; mortar and gaps are the outline. Cracks are cracks of light (§6.3).
 
 import * as THREE from 'three';
-import { MATERIALS, type MaterialDef } from '../content/materials';
+import { MAT, MATERIALS, type MaterialDef } from '../content/materials';
 import { palCss, type PalToken } from '../content/palette';
 import { ATLAS_COLS, ATLAS_ROWS, CRACK_STAGES, TILE_BAMBOO_TOP, TILE_CRACK0, TILE_GRASS_TOP, TILE_LOG_TOP, TILE_PX, TILE_SKYWOOD_TOP } from '../content/tiles';
 import { Rng } from '../core/rng';
@@ -879,23 +879,22 @@ export function buildAtlas(): THREE.CanvasTexture {
 
 let standaloneAtlas: THREE.CanvasTexture | undefined;
 
-/** One material's tile on its own canvas (the gallery, the inventory). */
-export function materialCanvas(matId: number, atlas?: THREE.CanvasTexture): HTMLCanvasElement {
+function atlasTileCanvas(tile: number, atlas?: THREE.CanvasTexture): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.width = T; c.height = T;
-  const g = c.getContext('2d')!;
-  const grass = matId === MATERIALS.find(m => m.key === 'grass')!.id;
   const source = atlas ?? (standaloneAtlas ??= buildAtlas());
-  const tile = grass ? TILE_GRASS_TOP : matId;
-  g.drawImage(source.image as HTMLCanvasElement, tile % ATLAS_COLS * T, Math.floor(tile / ATLAS_COLS) * T, T, T, 0, 0, T, T);
+  c.getContext('2d')!.drawImage(source.image as HTMLCanvasElement,
+    tile % ATLAS_COLS * T, Math.floor(tile / ATLAS_COLS) * T, T, T, 0, 0, T, T);
   return c;
 }
 
+/** One material's tile on its own canvas (the gallery and inventory). */
+export function materialCanvas(matId: number, atlas?: THREE.CanvasTexture): HTMLCanvasElement {
+  return atlasTileCanvas(matId === MAT.grass ? TILE_GRASS_TOP : matId, atlas);
+}
+
 export function logTopCanvas(): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = T; c.height = T;
-  paintLogTopTile(c.getContext('2d')!, 0, 0);
-  return c;
+  return atlasTileCanvas(TILE_LOG_TOP);
 }
 
 /** The end faces of sky wood (its own growth rings) and bamboo (open culms). */
@@ -906,10 +905,7 @@ function paintSkyTop(g: CanvasRenderingContext2D, ox: number, oy: number, key: '
 }
 
 export function skyTopCanvas(key: 'skywood' | 'bamboo'): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = T; c.height = T;
-  paintSkyTop(c.getContext('2d')!, 0, 0, key);
-  return c;
+  return atlasTileCanvas(key === 'skywood' ? TILE_SKYWOOD_TOP : TILE_BAMBOO_TOP);
 }
 
 function paintLogTopTile(g: CanvasRenderingContext2D, ox: number, oy: number) {
