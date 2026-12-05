@@ -6,6 +6,11 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.5.f2 · 2026-12-05
+
+### Fixed
+- Restored visible cracks on partially damaged blocks, including the terrain outside the dungeon (#530).
+
 ## 0.3.5.f1 · 2026-12-05
 
 ### Fixed
