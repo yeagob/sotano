@@ -793,7 +793,7 @@ export class Game {
       debrisAt: (x, y, z, r) => this.debrisAt(x, y, z, r),
       hitDebris: (i, v, t) => {
         const k = t.knock * 6 / Math.max(1, v.length());
-        this.hitCube(i, v.x * k, v.y * k + 1, v.z * k);
+        this.hitCube(i, v.x * k, v.y * k + 1, v.z * k, t.polarity);
       },
       enemyAt: (x, y, z, r, polarity) => {
         const routed = this.router.at(x, y, z, r);
@@ -4474,14 +4474,47 @@ export class Game {
     return -1;
   }
 
-  /** A shot hits a loose block: it shatters, or a bomb is only pushed (see `DebrisSystem.hit`). */
-  private hitCube(i: number, vx: number, vy: number, vz: number) {
+  /**
+   * An intention hits a loose block. A negative one shatters it (`DebrisSystem.hit`). A positive one never breaks
+   * it: a loose cube touched next to a solid block is placed back into its cell (`mendCube`), any other is pushed.
+   * A bomb is only pushed, whatever the polarity (`DebrisSystem.hit`).
+   */
+  private hitCube(i: number, vx: number, vy: number, vz: number, polarity: Polarity) {
     const d = this.debris, i3 = i * 3;
+    if (polarity === 'positive' && !d.isBomb(i)) { this.mendCube(i, vx, vy, vz); return; }
     if (!d.hit(i, vx, vy, vz)) return;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], m = d.material[i];
     d.remove(i);
     this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
     sfx.break(Math.min(3, mat(m).tier));
+  }
+
+  /**
+   * A positive intention touches a loose cube (not a bomb). If one of the six face neighbours of the cell the cube
+   * is in is solid, and the cell is free, the cube is placed back into that cell and is scenery again. Otherwise it
+   * is pushed with physics and keeps flying. Placing follows the player's placement (no blockPlace or blockPlaced).
+   */
+  private mendCube(i: number, vx: number, vy: number, vz: number) {
+    const d = this.debris, i3 = i * 3;
+    const x = Math.floor(d.pos[i3]), y = Math.floor(d.pos[i3 + 1]), z = Math.floor(d.pos[i3 + 2]);
+    const faces: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    const touching = faces.some(([dx, dy, dz]) => this.solid(x + dx, y + dy, z + dz));
+    if (!touching || !this.cubeCellFree(i, x, y, z)) { d.push(i, vx, vy, vz); return; }
+    const m = d.material[i];
+    d.remove(i);
+    this.world.set(x, y, z, m);
+    d.clearCell(x, y, z);
+    this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(m).colors[0], 8, 2.5, 0.08);
+    sfx.place();
+  }
+
+  /** A cell a mended cube can go back into: inside the world, empty, not a doorway, with no body and no other cube in it. */
+  private cubeCellFree(i: number, x: number, y: number, z: number): boolean {
+    if (!this.world.inside(x, y, z) || this.world.get(x, y, z) !== AIR || this.solid(x, y, z)) return false;
+    if (this.below && this.doors.inDoorway(x, y, z)) return false;
+    if (cellOverlap(this.player.body, x, y, z)) return false;
+    if (cellTaken([...this.actors.all()].filter(a => a.body), x, y, z)) return false;
+    return !this.debris.holds(x, y, z, i);
   }
 
   /**

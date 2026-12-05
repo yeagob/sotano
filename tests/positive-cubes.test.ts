@@ -1,0 +1,159 @@
+// Loose cubes under the two polarities (issue #479). A negative intention shatters a loose block, as before. A
+// positive one never breaks it: it places the cube back into its cell when a face neighbour of that cell is solid
+// and the cell is free, and otherwise pushes it with physics. A bomb is only pushed, whatever the polarity. The real
+// Game.hitCube runs on a stand-in (Object.create(Game.prototype)) that holds only what it reads; the loose cubes are
+// the real DebrisSystem. The world is a small in-memory stand-in whose ground (every cell below y 0) is stone.
+
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { BlastQueue } from '../src/combat/blasts';
+import type { Polarity } from '../src/combat/polarity';
+import { TouchRouter } from '../src/combat/touch-router';
+import { seedFx } from '../src/core/fx';
+import { AIR, MAT } from '../src/content/materials';
+import { createBus } from '../src/game/events';
+
+vi.mock('../src/audio/sfx', () => {
+  const silent = new Proxy({}, { get: () => () => {} });
+  return { sfx: silent, sfx2: silent, sfx3: silent, easeMaster: () => {}, setMasterTarget: () => {}, spatial: () => {}, unlockAudio: () => {} };
+});
+
+type Rig = Record<string, any>;
+
+let Game: typeof import('../src/game/game').Game;
+beforeAll(async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  try {
+    ({ Game } = await import('../src/game/game'));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+}, 60_000); // the game module is large: a cold import can outlast the default hook timeout
+
+const STONE = MAT.stone, BRICK = MAT.brick, BOMB = MAT.bomb;
+
+/** A world of blocks the test places; every cell below y 0 is stone. */
+function world() {
+  const cells = new Map<string, number>();
+  return {
+    inside: () => true,
+    get: (x: number, y: number, z: number) => (y < 0 ? STONE : cells.get(`${x},${y},${z}`) ?? AIR),
+    set: (x: number, y: number, z: number, m: number) => { cells.set(`${x},${y},${z}`, m); },
+    solid: (x: number, y: number, z: number) => (y < 0 ? true : (cells.get(`${x},${y},${z}`) ?? AIR) !== AIR),
+  };
+}
+
+/** A game stand-in with no body near the test cells (the player stands at (50, 1, 50)). */
+function rig(polarity: Polarity) {
+  const w = world();
+  const player = { id: 0, hp: 8, body: { x: 50.5, y: 1, z: 50.5, hw: 0.3, h: 1.8 }, forward: new THREE.Vector3(0, 0, -1) };
+  const g: Rig = Object.assign(Object.create(Game.prototype), {
+    world: w,
+    bus: createBus(),
+    polarity,
+    router: new TouchRouter(),
+    player,
+    hud: { shake() {}, toast() {}, presenceCard() {} },
+    stats: { get: () => 0 },
+    particles: { burst() {}, hearts() {} },
+    elements: { wakeAround() {} },
+    chunks: { remeshNow() {} },
+    actors: { all: () => [] },
+    enemies: { list: [] },
+    doors: { solidAt: () => false, inDoorway: () => false, list: [] },
+    bombCause: new Map(), bombBlast: new Map(),
+    blasts: new BlastQueue(),
+    breakFx: 0,
+    breakSfx: 0,
+    realm: 'sky',
+  });
+  g.debris = g.newDebris();
+  return { g, w, player };
+}
+
+/** Two seconds of loose-cube time at the usual frame step. */
+const runFor = (g: Rig, seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) g.debris.update(1 / 60); };
+
+describe('loose cubes under positive and negative intentions (issue #479)', () => {
+  beforeEach(() => seedFx(7));
+
+  it('a positive hit pushes a loose cube in the air and keeps it alive', () => {
+    const { g, w } = rig('positive');
+    const set = vi.spyOn(w, 'set');
+    const c = g.debris.spawn(STONE, 5.5, 3.5, 5.5);
+    g.hitCube(c, 4, 1, 0, 'positive');
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(g.debris.vel[c * 3]).toBeCloseTo(4, 5);
+    runFor(g, 0.3);
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(g.debris.pos[c * 3]).toBeGreaterThan(5.5);
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('a positive hit next to a wall places the cube back into its cell, as scenery', () => {
+    const { g, w } = rig('positive');
+    w.set(6, 1, 5, BRICK); // the wall, on the +x face of the cube's cell (5, 1, 5)
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.hitCube(c, 4, 1, 0, 'positive');
+    expect(g.debris.isAlive(c)).toBe(false);
+    expect(g.debris.count).toBe(0);
+    expect(w.get(5, 1, 5)).toBe(STONE);
+  });
+
+  it('a positive hit on a cube resting on the floor places it in its cell', () => {
+    const { g, w } = rig('positive');
+    const c = g.debris.spawn(STONE, 5.5, 0.36, 5.5); // in cell (5, 0, 5), on the stone ground below
+    g.hitCube(c, 0, 1, 3, 'positive');
+    expect(g.debris.isAlive(c)).toBe(false);
+    expect(w.get(5, 0, 5)).toBe(STONE);
+  });
+
+  it('a positive hit pushes instead of placing when the cell is occupied by another loose cube', () => {
+    const { g, w } = rig('positive');
+    w.set(5, 0, 5, BRICK); // the floor of cell (5, 1, 5)
+    const a = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.debris.spawn(STONE, 5.3, 1.6, 5.3); // its centre is in the same cell
+    g.hitCube(a, 4, 0, 0, 'positive');
+    expect(g.debris.isAlive(a)).toBe(true);
+    expect(g.debris.vel[a * 3]).toBeCloseTo(4, 5);
+    expect(w.get(5, 1, 5)).toBe(AIR);
+  });
+
+  it('a positive hit pushes instead of placing when the player stands in the cell', () => {
+    const { g, w, player } = rig('positive');
+    w.set(6, 1, 5, BRICK);
+    player.body.x = 5.5; player.body.y = 1; player.body.z = 5.5;
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.hitCube(c, 4, 0, 0, 'positive');
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(w.get(5, 1, 5)).toBe(AIR);
+  });
+
+  it('a negative hit still shatters a loose cube, next to a wall or not', () => {
+    const { g, w } = rig('negative');
+    w.set(6, 1, 5, BRICK);
+    const set = vi.spyOn(w, 'set');
+    const next = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.hitCube(next, 4, 0, 0, 'negative');
+    expect(g.debris.isAlive(next)).toBe(false);
+    const alone = g.debris.spawn(STONE, 20.5, 3.5, 20.5);
+    g.hitCube(alone, 4, 0, 0, 'negative');
+    expect(g.debris.isAlive(alone)).toBe(false);
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('a bomb is only pushed, by either polarity: never placed, never broken', () => {
+    for (const polarity of ['positive', 'negative'] as const) {
+      const { g, w } = rig(polarity);
+      w.set(6, 1, 5, BRICK); // a wall beside the bomb's cell: it would be placed if it were a loose cube
+      const set = vi.spyOn(w, 'set');
+      const b = g.debris.spawn(BOMB, 5.5, 1.5, 5.5);
+      g.debris.fuse[b] = 1.8;
+      g.hitCube(b, 4, 0, 0, polarity);
+      expect(g.debris.isAlive(b), polarity).toBe(true);
+      expect(g.debris.fuse[b], polarity).toBeGreaterThan(1.7);
+      expect(g.debris.vel[b * 3], polarity).toBeCloseTo(4, 5);
+      expect(set, polarity).not.toHaveBeenCalled();
+    }
+  });
+});

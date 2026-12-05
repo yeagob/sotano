@@ -11,7 +11,8 @@ Part of [blocks](README.md).
 - A cube that lands right beside another cube, on the edge of one, or packed tight among others in a small space comes to rest and stays still. It never keeps turning in place, and when it settles it keeps the way it was facing.
 - A cube lives about ninety seconds. For the last eight seconds it shrinks smoothly to nothing.
 - There is a cap on the cubes in the world: about two thousand on a keyboard and a thousand on touch. When the cap is reached, a new cube takes the slot that comes next in the ring, which is usually the oldest; bombs are not taken.
-- An intention that hits a loose cube shatters it. A bomb is the exception: an intention only pushes it.
+- A negative intention that hits a loose cube shatters it. A bomb is the exception: an intention only pushes it.
+- A positive intention never breaks a loose cube. It pushes it with physics, and the cube flies off as a kick would send it. But if one of the six faces of the cell the cube is in touches a solid block (a wall or the floor), and that cell is free, the positive intention places the cube back into its cell: it is scenery again, with the same material. A cell is not free when a body stands in it, it is a doorway, or another loose cube's centre is in it; then the cube is pushed instead. A bomb is never placed, whatever the polarity: it is only pushed.
 - Enemies push the cubes they walk into, at walking pace, away from them. They never push a bomb.
 - A cube that has just been kicked, thrown or launched cannot be picked up again for a moment.
 - Walking into a cube picks it up if your hand has room, and kicks it if not: see [HANDS.md](../player/HANDS.md) and [KICK-AND-THROW.md](KICK-AND-THROW.md).
@@ -21,7 +22,7 @@ Part of [blocks](README.md).
 
 There is no floating item drop, as in Minecraft: the broken block *is* the object. A broken block stays in the world as itself, which is why it can be picked up, kicked, thrown, pushed and placed again.
 
-Code: `src/physics/debris.ts` (the constants: the size, the lifetime, the shrink and the hops, lines 11-18; the spawn and the cap, lines 90-110; the shatter on a hit, lines 140-146; the update of the cube, lines 180-200), `src/game/game.ts` (the cubes hit by intentions, lines 1618-1622; the enemies shoving cubes, line 1665; the walk-into rule, lines 1692-1728; the water rule for debris, lines 1866-1893).
+Code: `src/physics/debris.ts` (the constants: the size, the lifetime, the shrink and the hops, lines 11-18; the spawn and the cap, lines 90-110; the shatter on a negative hit, `hit`; the cell test for a placed cube, `holds`; the update of the cube, lines 180-200), `src/game/game.ts` (`hitCube`: the polarity split; `mendCube`: the placing back and the push; `cubeCellFree`: the cell test; the enemies shoving cubes; the walk-into rule; the water rule for debris), `src/combat/intents.ts` (`hitDebris`: the hook that hands the intention's polarity on).
 
 ## Open questions
 
