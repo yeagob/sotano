@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Changed
+- The Instant Camera zooms: the mouse wheel, + and -, the d-pad's up and down, and a pinch of two fingers frame the photo closer, and the photo is the square the viewfinder shows (#499).
+
 ## 0.3.4.f2 · 2026-12-04
 
 ### Fixed

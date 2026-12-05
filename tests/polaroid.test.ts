@@ -3,7 +3,7 @@ import { AIR } from '../src/content/materials';
 import { ITEMS, ITEM_BY_ID } from '../src/content/items';
 import { ACHIEVEMENTS } from '../src/content/achievements';
 import { FIXED_PRACTICES } from '../src/content/tables/roots-mastery';
-import { BINDING } from '../src/input/bindings';
+import { BINDING, contextsFor } from '../src/input/bindings';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 import { isHandedOut, isRootsGift, ItemPools } from '../src/items/pool';
@@ -15,6 +15,7 @@ import {
   BOARD_COLS, BOARD_ROWS, MAX_PHOTOS, PHOTO_ASPECT, PHOTO_BOARD, POLAROID_AT, POLAROID_ITEM, PhotoAlbum, SLOT_ORDER, addPhoto, emptyCache,
   freeSlot, keyOpensPhoto, keyRefusal, panelFull, parsePhotos, photoBoardBlocks, photoBoardMount, polaroidGranted, polaroidSpot,
   removePhoto, serializePhotos, slotCell, tollOpensPhoto, viewfinderRect, type PhotoCache,
+  ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom, photoFov, zoomedFov,
 } from '../src/game/polaroid';
 import { buildRun } from './helpers';
 
@@ -72,6 +73,59 @@ describe('the Instant Camera is granted at mastery level 7, in a fixed place, fr
       const [sx, , sz] = f0.spawn;
       expect(Math.floor(sx) !== tx || Math.floor(sz) !== tz).toBe(true);
     }
+  });
+});
+
+/** The tangent of a half field (degrees): framing is compared by it, since a field of view is not linear in its extent. */
+const tanHalf = (deg: number) => Math.tan(deg * Math.PI / 360);
+
+describe('the camera zooms in steps and by pinch, and the photo is the square it frames (issue #499)', () => {
+  it('a zoom of 1 is the player\'s own field; a closer zoom narrows it; the zoom stays within its limits', () => {
+    expect(zoomedFov(62, 1)).toBeCloseTo(62, 9);
+    expect(zoomedFov(62, 2)).toBeLessThan(62);
+    expect(zoomedFov(62, 0.2)).toBeCloseTo(62, 9);
+    expect(zoomedFov(62, 99)).toBeCloseTo(zoomedFov(62, ZOOM_MAX), 9);
+    expect(clampZoom(99)).toBe(ZOOM_MAX);
+    expect(clampZoom(0)).toBe(ZOOM_MIN);
+    expect(clampZoom(NaN)).toBe(ZOOM_MIN);
+    expect(ZOOM_MAX).toBeGreaterThan(ZOOM_MIN);
+    expect(ZOOM_STEP).toBeGreaterThan(1);
+  });
+
+  it('a zoom of z divides the tangent of the half field by z: the view is a true zoom, not a crop', () => {
+    expect(tanHalf(zoomedFov(62, 2))).toBeCloseTo(tanHalf(62) / 2, 9);
+    expect(tanHalf(zoomedFov(62, 4))).toBeCloseTo(tanHalf(62) / 4, 9);
+  });
+
+  it('the photo covers exactly the square of the view the viewfinder shows, in landscape, portrait and square', () => {
+    for (const [w, h] of [[1920, 1080], [1080, 1920], [800, 800], [844, 390], [390, 844]] as const) {
+      const size = viewfinderRect(w, h).size;
+      // the square's half extent on the live view is tan(live / 2) * size / h; the photo (aspect 1) has tan(photo / 2)
+      expect(tanHalf(photoFov(62, w / h)), `${w}x${h}`).toBeCloseTo(tanHalf(62) * size / h, 9);
+    }
+    // landscape keeps the field: the square is the screen's full height
+    expect(photoFov(62, 1920 / 1080)).toBeCloseTo(62, 9);
+  });
+
+  it('zooming changes the framing and the photo follows it: a closer zoom is a narrower photo, in every shape of screen', () => {
+    for (const [w, h] of [[1920, 1080], [390, 844]] as const) {
+      const wide = photoFov(zoomedFov(62, 1), w / h), near = photoFov(zoomedFov(62, 3), w / h);
+      expect(near).toBeLessThan(wide);
+      expect(tanHalf(near)).toBeCloseTo(tanHalf(photoFov(62, w / h)) / 3, 9);
+    }
+  });
+
+  it('the zoom keys, the wheel and the pinch are mapped on every device, in the photo context only', () => {
+    expect(BINDING.zoomIn.keyboard).toEqual({ keys: ['Equal', 'NumpadAdd'], wheel: -1 });
+    expect(BINDING.zoomOut.keyboard).toEqual({ keys: ['Minus', 'NumpadSubtract'], wheel: 1 });
+    expect(BINDING.zoomIn.gamepad.buttons).toEqual([12]);
+    expect(BINDING.zoomOut.gamepad.buttons).toEqual([13]);
+    expect(BINDING.zoomIn.touch.control).toBe('pinch');
+    expect(BINDING.zoomOut.touch.control).toBe('pinch');
+    for (const b of [BINDING.zoomIn, BINDING.zoomOut]) expect(contextsFor(b, 'keyboard')).toEqual(['photo']);
+    // the wheel still moves the carried item in play: the zoom takes it only with the camera out
+    expect(BINDING.previous.keyboard.wheel).toBe(-1);
+    expect(contextsFor(BINDING.previous, 'keyboard')).toEqual(['play']);
   });
 });
 
@@ -252,6 +306,8 @@ describe('every word in English and Spanish', () => {
     'photos.menu', 'photos.take', 'photos.putAway', 'viewfinder.hint', 'viewfinder.hint.pad', 'viewfinder.hint.touch', 'toast.photo.taken',
     'toast.photo.spent', 'toast.photo.full', 'toast.photo.gone', 'controls.photo', 'controls.photo.key', 'controls.photo.pad', 'controls.photo.touch',
     'controls.erase', 'controls.erase.key', 'controls.erase.pad', 'controls.erase.touch', 'achievement.photos.panel.full.name',
+    'controls.zoomIn', 'controls.zoomIn.key', 'controls.zoomIn.pad', 'controls.zoomIn.touch',
+    'controls.zoomOut', 'controls.zoomOut.key', 'controls.zoomOut.pad', 'controls.zoomOut.touch',
     'achievement.photos.panel.full.desc', 'teach.instant-camera.quote', 'teach.instant-camera.lesson',
   ];
   it('has each key in both catalogs', () => {

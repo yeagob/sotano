@@ -16,6 +16,7 @@ Any controller the browser exposes with the **standard mapping** (Xbox, PlayStat
 | drink | X |
 | miracle (Kairos) | D-pad Up |
 | photo (with the Instant Camera, issue #355) | RB on the pause card (every button is taken in play); RT is the shutter; RB again on the pause card puts the camera away |
+| zoom the camera (camera out, issue #499) | D-pad Up zooms in and D-pad Down zooms out, one step a press; the recipe book does not open on Down while the camera is out |
 | erase a photo (the Photos tab of the screen) | X deletes the selected photo for ever; A enlarges it, B closes it |
 | bomb | RB |
 | polarity | LB |
@@ -46,7 +47,8 @@ The gamepad becomes the active device only on new input: a button going down, or
 
 ## 4. Menus, death and disconnection
 
-- At the title, A starts the run. In a menu, the D-pad moves focus, A presses the selected control and B returns from a section. Menu resumes a paused run, while View opens the new-run confirmation. Left and right change the field of view when the slider has focus. Both mute switches and languages are reachable from the title and pause.
+- The landing and the pause card: A or Menu resume, View starts a new run, the d-pad left and right narrow or widen the field of view.
+- The mute switches for music and effects (#217) are not reachable with a pad yet: the menu has no focus model for its buttons, so they are a keyboard, mouse and touch control only. Adding a focus model is an open item.
 - The inventory: Y opens it, the d-pad moves the selection by tile and row, B or Y closes it and play resumes.
 - The death screen: A or View begins again, A only after 1.2 s so a held button never skips it.
 - Disconnecting the pad while it is active pauses the game; a toast says the controller connected or disconnected.

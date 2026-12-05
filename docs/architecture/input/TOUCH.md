@@ -22,6 +22,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | bomb | the bomb (shows the count), in the bomb's own palette (owner, 2026-11-28): for a good intention the white seed, framed and counted in `bone.paper`; for a bad one the black seed, framed and counted in `ink.void` on a face lifted to stone grey so the black reads (`bombColourToken`, `bombOutlineToken` in `src/input/touch.ts`; DECISIONS §14.1) |
 | miracle (Kairos) | the clock ring, shown only while Kairos is held; its ring is the charge |
 | photo (with the Instant Camera, issue #355) | the Take this floor's photo button on the pause card and the menu tab; the bead of light is the shutter. No button of its own in play (the seven-button limit) |
+| zoom the camera (camera out, issue #499) | a pinch: spread two fingers on the right side to zoom in, bring them together to zoom out. While two fingers pinch, the view does not turn; one finger still turns it |
 | erase a photo (the Photos tab of the screen) | tap a photo to enlarge it, then Delete for ever |
 | inventory | the tab button, top bar beside the minimap: opens the screen on its menu tab (shows how many practices you hold) |
 | recipe book | the Recipes tab on the screen (after the tab button), shown only while the Book of Secrets is held; the ✕ or the tab button closes it. No button of its own in play (the seven-button limit) |
@@ -90,7 +91,7 @@ So with both practices the button kneels while you stand still and dashes while 
 
 ## 3. The screen
 
-The tab button opens the pause menu. Continue returns to play, New run opens a confirmation, and Options opens the sections for controls, graphics, sound, language, the journal and credits. Tap the globe or speaker for direct access. Practices and the map are tabs above the pause menu. The world stops while the screen is open.
+The tab button opens the screen (the same one Esc and Tab open on the keyboard, see [KEYBOARD.md](KEYBOARD.md) §1), on its **Menu** tab: the pause card, controls, language, the field of view (drag its bar, or tap − and +; 40 px buttons) and New run. The **Practices** tab is one tap away at the top of the same screen. Tapping the button again, or "Tap to play", returns to the game. The world stops while the screen is open, on every device.
 
 ## 4. What leaves the screen
 

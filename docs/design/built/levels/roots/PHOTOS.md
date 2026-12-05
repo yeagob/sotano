@@ -16,12 +16,13 @@ From mastery level 7 the Roots give the **Instant Camera**. Each time the player
 - **The toll**: when a toll is paid and the hole opens on floors 1 and deeper, photo mode turns on by itself, if the camera is held, the wall has room and this floor's photo is not yet taken (`tollOpensPhoto`). On the Roots (floor 0) it never does.
 - **The photo key**: P (keyboard, in play), RB on the pause card (gamepad: every pad button is taken in play) and the "Take this floor's photo" button on the pause card or the menu tab (touch, and any device by click). It opens photo mode once per floor. A second press puts the camera away without a photo. Refused with a toast when this floor's photo is taken ("This floor's photo is taken.") or the wall is full ("The photo wall is full.").
 - **The view**: a 1:1 first-person camera. The screen keeps the game's field of view; a square of `min(width, height)` in the middle stays clear and the rest is masked dark, with corner marks and a one-line hint (the **Viewfinder**, `#viewfinder`, the popups skill). The hand, the crosshair, the status and the corner HUD hide; the player can still look around, but does not move. The world holds still while the viewfinder is up, as it does while Kairos stops time: no projection, element or timer moves, so a photo is never paid for with a hit.
+- **The zoom** (issue #499): the wheel, + and - (or =), the d-pad's up and down, and a pinch of two fingers on the right side bring the view closer or farther, a quarter a step, from 1 to 4 times the player's own view (`ZOOM_STEP`, `ZOOM_MIN`, `ZOOM_MAX`, `zoomedFov` in `src/game/polaroid.ts`). The zoom is kept while the camera is out and starts again at 1 each time it opens. While the camera is out the wheel does not switch the carried item, the d-pad's down does not open the recipe book, and two fingers that pinch do not turn the view. The zoom is not kept between photos.
 - **The shutter** is the cast action: left click, RT, the bead of light. One press takes one photo (the cast that press would make is suppressed), closes photo mode, flashes the screen in `bone.paper`, plays the shutter and shows "The photo hangs on the Roots wall."
 - **When the wall is full** the camera never opens: neither the toll nor the key.
 
 ## 3. The photo
 
-- Rendered from the player's eye with the same vertical field of view and a square aspect, to a 320 × 320 target, read back and kept as a JPEG data URL at quality 0.72 (`capturePhoto`, `src/render/photo-capture.ts`): about 15 to 30 KB each. What the photo shows is what the clear square of the viewfinder showed.
+- Rendered from the camera as the last frame drew it (its bob, its shake and its zoom), with a square aspect and the field of the square of the view the viewfinder shows (`photoFov`: the same field in landscape, narrower in portrait), to a 320 × 320 target, read back and kept as a JPEG data URL at quality 0.72 (`capturePhoto`, `src/render/photo-capture.ts`): about 15 to 30 KB each. What the photo shows is what the clear square of the viewfinder showed when the shutter was pressed.
 - Each photo keeps its id, its slot on the wall, its floor and its time.
 
 ## 4. The cache
@@ -51,6 +52,7 @@ From mastery level 7 the Roots give the **Instant Camera**. Each time the player
 | The shutter | `sfx3.shutter` (feedback): a high click, two square clacks, a low knock, the whir of the print |
 | A photo deleted | `sfx3.photoGone` (ui): a tick, a falling tone, a breath |
 | Photo mode opens (toll or key), the camera put away | silent by decision: the toll and the key already make their own sound, and the viewfinder is a quiet moment |
+| A zoom step (wheel, keys, d-pad, pinch) | silent by decision: the view itself moves, and a tick on every wheel notch would ring through a zoom |
 | A photo enlarged or closed | the menu's own sounds |
 | The wall full | the achievement's fanfare |
 

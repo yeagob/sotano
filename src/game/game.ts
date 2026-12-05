@@ -113,7 +113,7 @@ import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
 import { PhotoBoard } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
-import { keyRefusal, keyOpensPhoto, photoBoardBlocks, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, type PhotoReason } from './polaroid';
+import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
 import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
@@ -730,7 +730,8 @@ export class Game {
   private photoBoard!: PhotoBoard;
   private photoBlocks: [number, number, number][] = [];
   private photoSpent = new Set<number>();
-  private photo: { floor: number; reason: PhotoReason } | null = null;
+  /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
+  private photo: { floor: number; reason: PhotoReason; zoom: number } | null = null;
   private photoTaken = 0;
   private readonly walls: WallSink = {
     show: (room, side, panel, page) => this.tablets.show(room, side, panel, page),
@@ -2035,13 +2036,35 @@ export class Game {
   get photoMode(): boolean { return this.photo !== null; }
 
   private enterPhoto(reason: PhotoReason, floor = this.photoFloor()) {
-    this.photo = { floor, reason };
+    this.photo = { floor, reason, zoom: 1 };
     this.input.suppress('cast');
+    this.input.takePinch();   // a pinch from before the camera came out is not this photo's zoom
+    this.input.cameraMode = true;
   }
 
   private leavePhoto() {
     this.photo = null;
+    this.input.cameraMode = false;
     this.hud.viewfinder(false);
+  }
+
+  /** The field the live view uses: the player's, narrowed by the camera's zoom while the camera is out (#499). */
+  private viewFov(): number {
+    return this.photo ? zoomedFov(this.fovNow, this.photo.zoom) : this.fovNow;
+  }
+
+  /**
+   * The camera's framing (#499): the wheel, + and -, the pad's up and down, and a pinch zoom the photo, in play while
+   * the camera is out. The pinch is taken every frame the camera is out, so it never waits for the next photo.
+   */
+  private frameZoom(live: boolean) {
+    if (!this.photo) return;
+    const inp = this.input, pinch = inp.takePinch();
+    if (!live) return;
+    let z = this.photo.zoom * pinch;
+    if (inp.hit('zoomIn')) z *= ZOOM_STEP;
+    if (inp.hit('zoomOut')) z /= ZOOM_STEP;
+    this.photo.zoom = clampZoom(z);
   }
 
   photoKey(): boolean {
@@ -2057,10 +2080,7 @@ export class Game {
   shutter(): boolean {
     const shot = this.photo;
     if (!shot) return false;
-    const p = this.player, e = p.eye;
-    this.camera.position.set(e.x, e.y, e.z);
-    this.camera.rotation.set(p.pitch, p.yaw, 0, 'YXZ');
-    this.camera.updateMatrixWorld();
+    // the photo is the view on the screen: the camera as the last frame drew it, with its bob, its shake and its zoom
     const src = capturePhoto(this.renderer, this.scene, this.camera);
     this.leavePhoto();
     if (!src) return false;
@@ -4693,7 +4713,7 @@ export class Game {
 
   /** A slight widening of the view through a dash (DASH.md §4): the field of view plus a few degrees, back at its own value after it. */
   private kickFov() {
-    const want = this.fovNow + DASH_FOV_KICK * this.player.dashKick;
+    const want = this.viewFov() + DASH_FOV_KICK * this.player.dashKick;
     if (Math.abs(this.camera.fov - want) < 1e-3) return;
     this.camera.fov = want;
     this.camera.updateProjectionMatrix();
@@ -7104,6 +7124,8 @@ export class Game {
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
     const ctx = this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
+    // with the camera out, the pad's down zooms the photo out: it does not open the recipe book (#499)
+    if (this.photo) inp.suppress('recipes');
     const restartBy = inp.hitBy('restart');
     if (ctx === 'paused' && restartBy === 'gamepad' && this.hud.menu.started) this.hud.menu.open('restart');
     else if (restartBy === 'keyboard' ? ctx === 'play' || ctx === 'dead' : restartBy && ctx === 'dead') this.requestRestart();
@@ -7206,6 +7228,7 @@ export class Game {
     this.beginRite(ctx);
     this.showAchievement(ctx);
     const running = playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
+    this.frameZoom(ctx === 'play');
     this.hud.viewfinder(!!this.photo && ctx === 'play');
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
