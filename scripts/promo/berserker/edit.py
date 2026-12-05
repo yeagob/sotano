@@ -21,9 +21,9 @@ gameT = 690/30
 font = '/usr/share/fonts/opentype/inter/Inter-Bold.otf'
 def render(w, h, out, crop):
     vf = (f"[0:v]fps=30,{crop},scale={w}:{h},setsar=1,format=yuv420p[g];"
-          f"[1:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},eq=brightness=-0.1,"
+          f"[1:v]scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=0x191310,eq=brightness=-0.1,"
           f"drawtext=fontfile={font}:text='{title[1]}':fontcolor=0xF2C14E:box=1:boxcolor=0x0E0B10@0.6:boxborderw=12:fontsize={int(h*0.05)}:x=(w-tw)/2:y=h*0.72,"
-          f"drawtext=fontfile={font}:text='github.com/yeagob/sotano':fontcolor=0xC4B8A3:box=1:boxcolor=0x0E0B10@0.6:boxborderw=8:fontsize={int(h*0.03)}:x=(w-tw)/2:y=h*0.80,"
+          f"drawtext=fontfile={font}:text='theroots.localplayer.dev':fontcolor=0xC4B8A3:box=1:boxcolor=0x0E0B10@0.6:boxborderw=8:fontsize={int(h*0.03)}:x=(w-tw)/2:y=h*0.80,"
           f"trim=0:{end-gameT},setpts=PTS-STARTPTS,fps=30,format=yuv420p,setsar=1[t];"
           f"[g][t]concat=n=2:v=1:a=0,subtitles=berserker-{lang}.srt:force_style='Fontname=Inter,Fontsize={9 if h>w else 14},PrimaryColour=&H00D0E4ED,BackColour=&HC010110E,BorderStyle=4,Outline=0,Shadow=0,MarginV={70 if h>w else 30}'[v];")
     subprocess.check_call(['ffmpeg','-loglevel','error','-y','-framerate','30','-i',f'{FR}/f%05d.png','-loop','1','-framerate','30','-i',os.path.join(ROOT, 'public', 'the-roots-cover.jpg'),*vo_in,

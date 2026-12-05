@@ -8,7 +8,7 @@ import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 import { controlKey } from '../src/input/labels';
 
-const CONTEXTS: Context[] = ['play', 'prompt', 'paused', 'dead', 'inventory', 'toll', 'meditation'];
+const CONTEXTS: Context[] = ['play', 'prompt', 'paused', 'dead', 'inventory', 'toll', 'meditation', 'photo'];
 const messages = EN.messages as Record<string, unknown>;
 
 function inputs(b: Binding, d: Device): string[] {

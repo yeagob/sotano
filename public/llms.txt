@@ -6,7 +6,7 @@ Keywords: voxel roguelite, roguelike, Minecraft-like, The Binding of Isaac-like,
 
 ## Play
 
-- [Play in your browser](https://sotano-yeagobs-projects.vercel.app/): the game itself, free, no install. Add `?lang=es` for Spanish.
+- [Play in your browser](https://theroots.localplayer.dev/): the game itself, free, no install. Add `?lang=es` for Spanish.
 
 ## About the project
 

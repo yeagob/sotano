@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { palCss } from '../content/palette';
-import { BOARD_COLS, BOARD_ROWS, PHOTO_BOARD, photoBoardMount, photosBySlot, type PhotoCache } from '../game/polaroid';
+import { BOARD_COLS, BOARD_ROWS, PHOTO_BOARD, PRINT_SCALE, photoBoardMount, photosBySlot, type Photo, type PhotoCache } from '../game/polaroid';
 import { hashString, seededRandom } from './panel-layout';
 import { carveSlab } from './tablets';
 
@@ -15,12 +15,46 @@ export function printFrame(slot: number, W: number, H: number): PrintFrame {
   const m = PHOTO_BOARD.margin;
   const cw = (W - 2 * m) / BOARD_COLS, ch = (H - 2 * m) / BOARD_ROWS;
   const col = slot % BOARD_COLS, row = Math.floor(slot / BOARD_COLS);
-  const photo = Math.floor(Math.min(cw * 0.74, ch * 0.66));
+  const photo = Math.floor(Math.min(cw * 0.74, ch * 0.66) * PRINT_SCALE);
   const border = Math.max(4, Math.round(photo * 0.07));
   const w = photo + 2 * border, h = photo + border + Math.round(photo * 0.22);
   const rnd = seededRandom(hashString(`print-${slot}`));
   const tilt = (rnd() - 0.5) * 0.12;
   return { x: m + col * cw + (cw - w) / 2, y: m + row * ch + (ch - h) / 2 + 6, w, h, photo, border, tilt };
+}
+
+/**
+ * The board's canvas point (px, from its top left) under a point of the world, from the board's mount. The board is turned
+ * to face the player, so its left edge is the world's +x side and its top is the world's +y.
+ */
+export function boardPx(m: { x: number; y: number; w: number; h: number }, wx: number, wy: number, W: number, H: number): { u: number; v: number } {
+  return { u: (m.x - wx + m.w / 2) / m.w * W, v: (m.y + m.h / 2 - wy) / m.h * H };
+}
+
+/**
+ * The print under a point of the board's canvas, or null. The prints are drawn in slot order, so the one drawn last is on
+ * top: an overlapping print takes the point it covers. Each print is tested as it is drawn, tilt included.
+ */
+export function printAt(cache: PhotoCache, u: number, v: number, W: number, H: number): Photo | null {
+  const bySlot = photosBySlot(cache);
+  for (let slot = bySlot.length - 1; slot >= 0; slot--) {
+    const p = bySlot[slot];
+    if (!p) continue;
+    const f = printFrame(slot, W, H);
+    const dx = u - (f.x + f.w / 2), dy = v - (f.y + f.h / 2);
+    const c = Math.cos(f.tilt), s = Math.sin(f.tilt);
+    // the print's own frame: turn the point back by its tilt about its centre
+    const lx = dx * c + dy * s + f.w / 2, ly = -dx * s + dy * c + f.h / 2;
+    if (lx >= 0 && lx <= f.w && ly >= 0 && ly <= f.h) return p;
+  }
+  return null;
+}
+
+/** The print a point of the world on the wall's face shows, or null: the point must lie on the board, not on its frame. */
+export function printHit(cache: PhotoCache, mount: { x: number; y: number; w: number; h: number }, wx: number, wy: number, W: number, H: number): Photo | null {
+  const { u, v } = boardPx(mount, wx, wy, W, H);
+  if (u < 0 || v < 0 || u >= W || v >= H) return null;
+  return printAt(cache, u, v, W, H);
 }
 
 function pin(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {

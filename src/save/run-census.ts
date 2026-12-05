@@ -52,6 +52,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   // the record and debug: never in the run part (§6.3)
   meta: D('the save record'), metaStore: D('the save record'), keeper: D('the save record'), album: D('the photos'),
   debugMastery: D('debug, never saved'), debugRootsPage: D('debug, never saved'), runMasteryDebug: D(CALM), runDebug: D(CALM),
+  runSave: D('the run store itself (run-autosave.ts)'), autosaveCtx: D('last frame'),
   // regenerated from the seed and the inputs
   dungeon: R('planDungeon'), world: R('the dungeon world'), dw: R('regenerated; play is the world part (voxel log)'),
   floors: R('carved again in world.floors order'), rooms: R('from the floors'), seedCode: R('from the seed'),
@@ -59,7 +60,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   courses: R('on growth'), watersWoken: R('on growth'), bossUsed: R('carve order'), boundaryRing: R('activate'),
   leavesGift: R('laid at start; matched to the saved pickups'), branchGifts: R('laid at start; matched to the saved pickups'),
   rootsSpots: R('drawn at start; their pickups matched'), call: R('from the mastery level'), stoneBlock: R('hangRoots'),
-  masteryBlocks: R('hangRoots'), chakraBlocks: R('hangRoots'), photoBlocks: R('hangRoots'), elements: R('rebuilt, then woken over the changed cells'),
+  masteryBlocks: R('hangRoots'), chakraBlocks: R('hangRoots'), photoBlocks: R('hangRoots'), photoMount: R('hangRoots'), elements: R('rebuilt, then woken over the changed cells'),
   stats: R('rebuilt by the inventory, the potions and the sources'), weapon: R('syncWeapon'), weaponId: R('syncWeapon'),
   actors: R('one id space, rebuilt by begin and the beings\' restore'), roots: R('opened on inputs.rootsPage'),
   // saved

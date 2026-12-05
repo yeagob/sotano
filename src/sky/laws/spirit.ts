@@ -4,7 +4,7 @@
 //   - at most once per attack run (the deity's own flag, Deity.drain);
 //   - at least 6 s between two drains;
 //   - never while the player is held, nor within 1 s after.
-// At zero spirit the player goes to a random floor of the underground (floors 0 to 9, silence excluded). The fall is owed once per zero: while the host refuses it
+// At zero spirit the player goes back to the Roots (floor 0), by the underground fall (issue #387). The fall is owed once per zero: while the host refuses it
 // (its gate is busy) it is asked again each frame, with the same rng, until it is taken or spirit is back above zero.
 
 import type { Rng } from '../../core/rng';
@@ -14,8 +14,8 @@ import type { SkyHost, SpiritApi } from '../types';
 export const DRAIN_GAP = 6;
 /** Seconds after a hold ends in which no drain lands. */
 export const DRAIN_CALM = 1;
-/** The floors the player can be sent to at zero spirit (the silence chamber is excluded). */
-export const UNDERGROUND_FLOORS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+/** The floors the player can be sent to at zero spirit: the Roots only (issue #387). */
+export const UNDERGROUND_FLOORS: readonly number[] = [0];
 
 export class SpiritLaw implements SpiritApi {
   /** The game time of the last frame in which the player was held. */

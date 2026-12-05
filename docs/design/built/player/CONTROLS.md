@@ -20,6 +20,8 @@ Part of [the player](README.md).
 - **Confirm** dismisses an information banner, and confirms on the death screen and in the way-down window.
 - **Navigate** moves through the practices screen and the way-down window; **Back** closes them.
 
+The menu's Continue, Save to file and Load from file (issue #504) are menu buttons: the mouse, a tap, Tab and Enter, and the pad's Navigate and Confirm reach them like the others. Load from file opens the system's own file picker; a player on a gamepad alone may need the system's pointer or keyboard to choose the file there.
+
 ## The rule behind it
 
 Every action is defined once and every device reaches it. The three control schemes, keyboard and mouse, gamepad and touch in landscape, all ship complete, so a player can switch device at any time and keep playing. The design text settled this as a decision ([first draft, section 13, question 7](../README.md)).

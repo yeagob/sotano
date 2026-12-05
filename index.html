@@ -8,30 +8,30 @@
   <meta name="keywords" content="THE ROOTS, voxel roguelite, roguelite, roguelike, Minecraft-like, Binding of Isaac-like, Noita-like, voxel game, sandbox, first-person, browser game, free browser game, no install, open source, indie game" />
   <meta name="author" content="Santiago Dopazo (yeagob)" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <link rel="canonical" href="https://sotano-yeagobs-projects.vercel.app/" />
-  <link rel="alternate" hreflang="en" href="https://sotano-yeagobs-projects.vercel.app/" />
-  <link rel="alternate" hreflang="es" href="https://sotano-yeagobs-projects.vercel.app/?lang=es" />
-  <link rel="alternate" hreflang="x-default" href="https://sotano-yeagobs-projects.vercel.app/" />
+  <link rel="canonical" href="https://theroots.localplayer.dev/" />
+  <link rel="alternate" hreflang="en" href="https://theroots.localplayer.dev/" />
+  <link rel="alternate" hreflang="es" href="https://theroots.localplayer.dev/?lang=es" />
+  <link rel="alternate" hreflang="x-default" href="https://theroots.localplayer.dev/" />
 
   <!-- Social previews (Open Graph and X/Twitter cards). The image is 1200x630: docs/architecture/DISCOVERABILITY.md -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="THE ROOTS" />
   <meta property="og:title" content="THE ROOTS: a voxel roguelite, free in your browser" />
   <meta property="og:description" content="Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install." />
-  <meta property="og:url" content="https://sotano-yeagobs-projects.vercel.app/" />
-  <meta property="og:image" content="https://sotano-yeagobs-projects.vercel.app/social-card.jpg" />
-  <meta property="og:image:secure_url" content="https://sotano-yeagobs-projects.vercel.app/social-card.jpg" />
+  <meta property="og:url" content="https://theroots.localplayer.dev/" />
+  <meta property="og:image" content="https://theroots.localplayer.dev/social-card-umbral.jpg" />
+  <meta property="og:image:secure_url" content="https://theroots.localplayer.dev/social-card-umbral.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="THE ROOTS: a voxel cavern, and a figure looking down into the light" />
+  <meta property="og:image:alt" content="THE ROOTS: three voxel dungeon doorways frame a turquoise relic on a stone altar" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="es_ES" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="THE ROOTS: a voxel roguelite, free in your browser" />
   <meta name="twitter:description" content="Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install." />
-  <meta name="twitter:image" content="https://sotano-yeagobs-projects.vercel.app/social-card.jpg" />
-  <meta name="twitter:image:alt" content="THE ROOTS: a voxel cavern, and a figure looking down into the light" />
+  <meta name="twitter:image" content="https://theroots.localplayer.dev/social-card-umbral.jpg" />
+  <meta name="twitter:image:alt" content="THE ROOTS: three voxel dungeon doorways frame a turquoise relic on a stone altar" />
 
   <!-- Structured data for search engines and AI assistants: what the game is, where it runs, that it is free -->
   <script type="application/ld+json">
@@ -40,11 +40,11 @@
     "@graph": [
       {
         "@type": "VideoGame",
-        "@id": "https://sotano-yeagobs-projects.vercel.app/#game",
+        "@id": "https://theroots.localplayer.dev/#game",
         "name": "THE ROOTS",
         "alternateName": "Sotano",
-        "url": "https://sotano-yeagobs-projects.vercel.app/",
-        "image": "https://sotano-yeagobs-projects.vercel.app/social-card.jpg",
+        "url": "https://theroots.localplayer.dev/",
+        "image": "https://theroots.localplayer.dev/social-card-umbral.jpg",
         "description": "A first-person voxel roguelite about going deeper. Break the structures that hold you, meet the patterns and creatures below, and grow. Minecraft's cubes you can break and build with, and Binding of Isaac-style runs where every item changes how you play.",
         "genre": ["Roguelite", "Roguelike", "Voxel", "Sandbox", "Action", "Adventure"],
         "keywords": "voxel roguelite, roguelike, Minecraft-like, The Binding of Isaac-like, Noita-like, first-person, sandbox, browser game, open source",
@@ -64,11 +64,11 @@
       },
       {
         "@type": "WebSite",
-        "@id": "https://sotano-yeagobs-projects.vercel.app/#website",
-        "url": "https://sotano-yeagobs-projects.vercel.app/",
+        "@id": "https://theroots.localplayer.dev/#website",
+        "url": "https://theroots.localplayer.dev/",
         "name": "THE ROOTS",
         "inLanguage": ["en", "es"],
-        "about": { "@id": "https://sotano-yeagobs-projects.vercel.app/#game" }
+        "about": { "@id": "https://theroots.localplayer.dev/#game" }
       }
     ]
   }
@@ -130,8 +130,9 @@
     .heart.full.k-black { background-image: var(--ico-heartBlack); }
     .heart.full.k-stone { background-image: var(--ico-heartStone); }
     .heart.full.k-berserker { background-image: var(--ico-heartBerserker); }
+    /* the blood heart's provisional container: the empty outline, with its fill rising from the bottom (#498) */
+    .heart.full.k-blood { background-image: var(--ico-heartBlood); }
     #hearts.star > .heart { outline: 1px solid var(--star-glow); filter: drop-shadow(0 0 3px var(--star-glow)); }
-    #hearts.blood > .heart:not(.layer) { animation: beat 1.6s ease-in-out infinite; }
     body.berserk #hearts > .heart.layer:has(.k-berserker) { filter: drop-shadow(0 0 4px var(--berserk-glow)); }
     @keyframes beat { 50% { transform: scale(1.12); } }
     /* breath under water: bubbles that pop one by one; the last one pulses when it is almost gone */
@@ -798,6 +799,7 @@
     body.dev-touch #overlay #sound button { min-width: 44px; min-height: 44px; padding: 10px 12px; }
   </style>
   <link rel="stylesheet" href="/src/game/interface.css" />
+  <link rel="stylesheet" href="/src/game/achievements-page.css" />
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -866,9 +868,12 @@
           <h1 class="title-lockup" aria-label="The Roots"><small>THE</small><span>ROOTS</span></h1>
           <p class="tagline" data-i18n="intro.tagline">Go deeper within, break free from what holds you back, and know yourself.</p>
           <div class="primary-actions">
+            <button type="button" class="menu-action primary title-only" id="continue-run" hidden><span aria-hidden="true">▸</span><strong data-i18n="menu.continue">Continue</strong></button>
             <button type="button" class="menu-action primary" id="play" data-act="resume"><span aria-hidden="true">▸</span><strong id="play-label" data-i18n="menu.play">Play</strong></button>
             <button type="button" class="menu-action run-only" data-page-link="restart"><strong data-i18n="pause.newRun">New run</strong></button>
+            <button type="button" class="menu-action" data-page-link="saves"><strong data-i18n="menu.saves">Save and load</strong></button>
             <button type="button" class="menu-action" data-page-link="options"><strong data-i18n="menu.options">Options</strong></button>
+            <button type="button" class="menu-action" data-page-link="achievements"><strong data-i18n="menu.achievements">Achievements</strong></button>
           </div>
           <small class="build-stamp" id="version"></small>
         </section>
@@ -891,6 +896,24 @@
             <div class="section-grid">
               <button type="button" data-page-link="home" data-i18n="menu.keepPlaying">Keep this run</button>
               <button type="button" id="newrun" data-act="restart" data-i18n="pause.newRun">New run</button>
+            </div>
+          </section>
+          <section class="menu-page" data-menu-page="saves" hidden>
+            <h2 data-i18n="menu.saves">Save and load</h2>
+            <p id="save-run" class="hint"></p>
+            <div class="section-grid">
+              <button type="button" id="save-export" data-i18n="save.export">Save to file</button>
+              <button type="button" id="save-import" data-i18n="save.import">Load from file</button>
+            </div>
+            <p class="hint" data-i18n="save.importHint">Loading a file adds its progress to yours, and its run replaces the run you are playing.</p>
+            <p id="save-status" class="hint" role="status" aria-live="polite"></p>
+          </section>
+          <section class="menu-page" data-menu-page="replace-save" hidden>
+            <h2 id="replace-title" data-i18n="save.playNew">Start a new run</h2>
+            <p id="replace-hint" data-i18n="save.replaceHint">You have a saved run. A new run replaces it.</p>
+            <div class="section-grid">
+              <button type="button" id="replace-keep" data-page-link="home" data-i18n="save.keep">Keep my saved run</button>
+              <button type="button" id="play-new" data-i18n="save.playNew">Start a new run</button>
             </div>
           </section>
           <section class="menu-page" data-menu-page="language" hidden>
@@ -932,6 +955,9 @@
         <a class="bug" href="https://github.com/yeagob/sotano/issues/new?template=bug_report.md" target="_blank" rel="noopener" title="Report a bug" aria-label="Report a bug"><span data-i18n="intro.bug">Report a bug</span></a>
         <a class="coffee" href="https://buymeacoffee.com/yeagob" target="_blank" rel="noopener" title="Buy me a coffee" aria-label="Buy me a coffee"><span data-i18n="intro.coffee">Buy me a coffee</span></a>
       </footer>
+          </section>
+          <section class="menu-page" data-menu-page="achievements" hidden>
+            <h2 data-i18n="menu.achievements">Achievements</h2><div id="achievements"></div>
           </section>
         </div>
       </div>

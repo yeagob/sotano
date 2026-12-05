@@ -9,6 +9,11 @@ A promotional video shows **one feature, playing for real**, in under a minute, 
 
 ## 1. Platforms
 
+For headers, thumbnails and end cards, start from the approved Umbral master and use the
+[branding guide](../../../docs/art/BRANDING.md) for sizing and safe areas. For video body, use
+real gameplay; the key art is not gameplay footage. Keep campaign assets and account operations
+in their existing private workspace, outside Git.
+
 | Output | Size | Length | Format |
 |---|---|---|---|
 | YouTube (main) | 1920 × 1080, 16:9, 30 or 60 fps | 30–90 s | H.264 high, yuv420p, AAC 48 kHz stereo, `-movflags +faststart` |
@@ -41,7 +46,7 @@ Every output gets burned-in captions (people watch muted) and a separate `.srt` 
 
 ## 5. Edit and export
 
-- Assemble with ffmpeg: clips cut to the script, narration lines placed with `adelay`, captions from the `.srt` with the `subtitles` filter (the HUD font, bone paper on an ink box), a 2 s title card at the end built from the landing art.
+- Assemble with ffmpeg: clips cut to the script, narration lines placed with `adelay`, captions from the `.srt` with the `subtitles` filter (the HUD font, bone paper on an ink box), a 2 s title card at the end built from the official Umbral key art; fit the logo and tagline inside the frame.
 - Export each platform in §1 from the same edit. Name them `<feature>-<platform>-<lang>.mp4`.
 - **Never commit videos or audio** to the repository. Outputs go to the scratchpad or a release asset; the repository keeps only the script and the tools.
 

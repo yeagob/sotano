@@ -1,0 +1,35 @@
+/* The menu's Achievements section (issue #503): the cellar slate's finish (DECISIONS §10.2), the achievement notice's
+   gold accent and medal for what is earned, and dim ink slots with a question mark for what is not. No new colour. */
+#achievements { display: flex; flex-direction: column; gap: 12px; }
+#achievements .ach-count { display: flex; align-items: center; gap: 14px; margin: 0; }
+#achievements .ach-count b { flex: none; font: 28px/1 var(--ui-display); font-variant-numeric: tabular-nums; color: var(--ui-gold); }
+#achievements .ach-bar { flex: 1 1 auto; display: block; height: calc(2 * var(--u)); min-height: 4px; background: var(--ui-line); box-shadow: inset 0 0 0 1px var(--ui-edge); }
+#achievements .ach-bar > i { display: block; height: 100%; background: var(--ui-gold); }
+#achievements .ach-earned { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#achievements .ach-row {
+  display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px 12px; background: var(--ui-raised);
+  border: 1px solid var(--ui-edge); border-left: calc(2 * var(--u)) solid var(--ui-gold); clip-path: var(--cut);
+  box-shadow: inset 2px 2px 0 var(--ui-bevel-hi);
+}
+#achievements .ach-medal { flex: none; width: 30px; height: 30px; margin-top: 2px; background: no-repeat center / contain var(--ico-achievement); image-rendering: pixelated; }
+#achievements .ach-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#achievements .ach-name { font: 20px/1.1 var(--ui-display); font-weight: 400; color: var(--ui-text); overflow-wrap: anywhere; }
+#achievements .ach-when { font-size: 14px; line-height: 1.3; color: var(--ui-gold); font-variant-numeric: tabular-nums; }
+#achievements .ach-desc { font-size: 16px; line-height: 1.4; color: var(--ui-text-2); }
+#achievements .ach-none { margin: 0; color: var(--ui-text-2); font-size: 16px; line-height: 1.4; }
+#achievements .ach-hidden-title { margin: 8px 0 0; font: 20px/1 var(--ui-display); font-weight: 400; color: var(--ui-text-2); }
+#achievements .ach-locked { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 6px; }
+#achievements .ach-slot {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 1; min-height: 36px;
+  font: 20px/1 var(--ui-display); color: var(--ui-text-2); background: var(--ui-line);
+  border: 1px solid var(--ui-edge); clip-path: var(--cut); cursor: default; user-select: none;
+}
+#overlay #achievements [data-focus]:focus-visible { outline: 2px solid var(--ui-text); outline-offset: -4px; }
+#overlay #achievements .ach-locked:focus-visible { outline-offset: 2px; }
+@media (max-width: 700px) {
+  #achievements .ach-earned { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #achievements .ach-row { padding-block: 6px 8px; }
+  #achievements .ach-desc { font-size: 14px; }
+}

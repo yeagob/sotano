@@ -18,4 +18,4 @@ User-agent: Bytespider
 User-agent: meta-externalagent
 Allow: /
 
-Sitemap: https://sotano-yeagobs-projects.vercel.app/sitemap.xml
+Sitemap: https://theroots.localplayer.dev/sitemap.xml

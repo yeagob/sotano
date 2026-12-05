@@ -1,12 +1,13 @@
 export type Device = 'keyboard' | 'gamepad' | 'touch';
 export const DEVICES: readonly Device[] = ['keyboard', 'gamepad', 'touch'];
 
-export type Context = 'play' | 'prompt' | 'paused' | 'dead' | 'inventory' | 'toll' | 'meditation';
+/** `photo` is the camera out (the Instant Camera, #499): a sub-state of play, read by the game, and its own context for the table. */
+export type Context = 'play' | 'prompt' | 'paused' | 'dead' | 'inventory' | 'toll' | 'meditation' | 'photo';
 
 export type Action =
   | 'move' | 'look' | 'jump' | 'cast' | 'place' | 'throw' | 'drink' | 'bomb' | 'polarity' | 'dash' | 'run' | 'crouch' | 'miracle'
   | 'previous' | 'next' | 'pick' | 'inventory' | 'map' | 'recipes' | 'pause' | 'restart' | 'book' | 'confirm' | 'navigate' | 'back' | 'skip' | 'mute' | 'calm' | 'voice'
-  | 'photo' | 'erase';
+  | 'photo' | 'erase' | 'zoomIn' | 'zoomOut';
 
 export const PAD = {
   A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11,
@@ -20,7 +21,7 @@ export type PadButton = typeof PAD[keyof typeof PAD];
  * action has no touch button of its own: it is reached through another (the tab button opens the menu).
  * `swipe` is a stroke across the screen with no button of its own.
  */
-export type TouchControl = 'stick' | 'stickEdge' | 'lookPad' | 'button' | 'systemButton' | 'menuButton' | 'tap' | 'worldTap' | 'turn' | 'swipe' | 'none';
+export type TouchControl = 'stick' | 'stickEdge' | 'lookPad' | 'button' | 'systemButton' | 'menuButton' | 'tap' | 'worldTap' | 'turn' | 'swipe' | 'pinch' | 'none';
 
 /** The touch context buttons: one button, several actions, only one of which applies at a time (issue #377). */
 export type ContextButton = 'body' | 'use';
@@ -268,6 +269,22 @@ export const BINDINGS: readonly Binding[] = [
     gamepad: { buttons: [PAD.RB], when: ['paused'] },
     touch: { control: 'menuButton', when: ['paused', 'inventory'] },
     refs: { minecraft: 'F2 takes a screenshot on the keyboard; a controller and a phone take it from the menu', noita: 'the replay and the screenshot live on their own key, apart from play', isaac: 'one key, one thing; on a pad, what is not play lives in the pause menu' },
+  },
+  {
+    // the camera's zoom (#499): the wheel, the + and - keys, the pad's up and down, and a pinch of two fingers. Live only
+    // with the camera out; a pinch is read as a ratio of the finger spread (Input.takePinch), never as a press.
+    action: 'zoomIn', kind: 'press', when: ['photo'],
+    keyboard: { keys: ['Equal', 'NumpadAdd'], wheel: -1 },
+    gamepad: { buttons: [PAD.UP] },
+    touch: { control: 'pinch' },
+    refs: { minecraft: 'a spyglass zooms while its use button is held; the camera zooms in by steps and by pinch instead', noita: 'Noita has no camera zoom; its wheel switches the wand, and the camera takes the wheel only while it is out', isaac: 'Isaac has no zoom; the camera takes the d-pad and the wheel only while it is out, one step at a time' },
+  },
+  {
+    action: 'zoomOut', kind: 'press', when: ['photo'],
+    keyboard: { keys: ['Minus', 'NumpadSubtract'], wheel: 1 },
+    gamepad: { buttons: [PAD.DOWN] },
+    touch: { control: 'pinch' },
+    refs: { minecraft: 'a spyglass zooms out when its use button is let go; the camera zooms out by steps and by pinch instead', noita: 'Noita has no camera zoom; its wheel switches the wand, and the camera takes the wheel only while it is out', isaac: 'Isaac has no zoom; the camera takes the d-pad and the wheel only while it is out, one step at a time' },
   },
   {
     action: 'erase', kind: 'press', when: ['inventory'],

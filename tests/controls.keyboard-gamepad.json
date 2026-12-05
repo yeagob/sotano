@@ -422,5 +422,33 @@
         2
       ]
     }
+  },
+  "zoomIn": {
+    "keyboard": {
+      "keys": [
+        "Equal",
+        "NumpadAdd"
+      ],
+      "wheel": -1
+    },
+    "gamepad": {
+      "buttons": [
+        12
+      ]
+    }
+  },
+  "zoomOut": {
+    "keyboard": {
+      "keys": [
+        "Minus",
+        "NumpadSubtract"
+      ],
+      "wheel": 1
+    },
+    "gamepad": {
+      "buttons": [
+        13
+      ]
+    }
   }
 }

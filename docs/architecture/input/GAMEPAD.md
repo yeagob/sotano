@@ -16,6 +16,7 @@ Any controller the browser exposes with the **standard mapping** (Xbox, PlayStat
 | drink | X |
 | miracle (Kairos) | D-pad Up |
 | photo (with the Instant Camera, issue #355) | RB on the pause card (every button is taken in play); RT is the shutter; RB again on the pause card puts the camera away |
+| zoom the camera (camera out, issue #499) | D-pad Up zooms in and D-pad Down zooms out, one step a press; the recipe book does not open on Down while the camera is out |
 | erase a photo (the Photos tab of the screen) | X deletes the selected photo for ever; A enlarges it, B closes it |
 | bomb | RB |
 | polarity | LB |

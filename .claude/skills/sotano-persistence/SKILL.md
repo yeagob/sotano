@@ -33,10 +33,11 @@ Source of truth for the record: `docs/design/built/progression/SAVE.md`. Code: `
 | `the-roots.photos` (localStorage) | `src/game/polaroid.ts` (`PHOTOS_KEY`) | JSON `{ v: 1, photos[] }` (`PHOTOS_VERSION`), at most `MAX_PHOTOS` = 24 | The polaroid album, each photo a small image | `PhotoAlbum`, through `main.ts` |
 | language (localStorage, `STORAGE_KEY`) | `src/i18n/dom.ts` | the locale code as a string | The chosen language | `setLocale` |
 | `roots.mute.music`, `roots.mute.sfx` (localStorage) | `src/audio/mix.ts` | `'1'` or `'0'` | Each bus's mute | the mixer |
+| IndexedDB `the-roots`, object store `run`, key `current` | `src/save/run-store.ts`, `src/save/run-autosave.ts` | `{ header, bytes }`: the plain `RunHeader` beside the gzipped JSON of the `RunSnapshot` (`RUN_VERSION` 1 with `GEN_VERSION`) | The one saved run in progress (issue #497) | `RunAutosave`: at the first calm moment after entering a room or a floor, opening the menu, 60 s of play, or the tab hidden; deleted by a death, the ending and a new run |
 | `sotano.dimension.postit` (localStorage) | `src/dimension/game.js` | JSON | Post-it marks of the dimension page (a separate page, not The Roots) | the dimension page |
 | `sotano.dimension.restart` (sessionStorage) | `src/dimension/game.js` | `'1'` | A one-shot restart flag of the dimension page | the dimension page |
 
-Nothing else survives. A run in progress is **not saved**: the seed, the floors, the inventory, the chests, the enemies and the practices' scratch memory live in memory and are lost at reload (`docs/architecture/ITEMS.md`: `memory()` "never saved"; `docs/design/built/practices/potions/IN-HAND-AND-REBIRTH.md`: "No save write from generation").
+Nothing else survives. The run in progress is saved only at calm moments (RUN-SAVE §4) and only in the IndexedDB slot above; everything between two saves is lost at reload. The export file (`.rootsave`, RUN-SAVE §8) is a download the player keeps; the game stores no list of files.
 
 ### 2.1 Rules the code already keeps (do not break them)
 
@@ -49,6 +50,10 @@ Nothing else survives. A run in progress is **not saved**: the seed, the floors,
 7. **A reset is the one write that is not merged.** `resetMeta` forgets the Roots (page, achievements, counts) and keeps the staircase unlock and the Echo's place (`SAVE.md` §4).
 8. **Migrations move forward, once.** A version 1 or 2 record is migrated on read and written back as the current version at the next save. Version 3 inserted page 5, so a version 2 record on page 5 or later moves one page on (`V3_INSERTED_PAGE`), so the player does not skip the new page.
 9. **An unlock is written at once.** A closed tab never loses it (`achievement-keeper.ts`).
+10. **The run save never touches the record.** Saving, deleting, continuing or importing a run never writes `the-roots.meta` or the photos; an import merges its meta part by `saveMeta` (never lowered) and replaces only the run (`tests/save-autosave-game.test.ts`).
+11. **Continue only for a resumable run.** The store is read once at the start (`RunAutosave.open`): a run of this build that parses whole is offered; an older or broken run is deleted; a newer build's run is never offered, written over or deleted, and runs of this build are then not saved. Nothing is written or deleted before that read (`discard` does nothing until then), and nothing behind the title (Continue may still replace the run there).
+12. **A death, the ending and a new run delete the run save**, through the writer, so the delete is the last write. The sandbox, the lab and a `?sky` start never attach the autosave.
+13. **An import asks before it writes, and a refused rebuild never deletes.** When a file's run would replace a run here (saved or under way), nothing (record, photos, run) is written until the player agrees on the replace-save page (`prepareImport`, then `applyImport`, `src/game/save-flow.ts`). A refused Continue or file's run never deletes the stored run: the fallback run is `newRun(…, { keepSaved: true })` (`resumeSaved`; `tests/save-autosave-game.test.ts`). Play asks before a new run whenever a run is stored (`RunAutosave.header` non-null), even one Continue could not rebuild. A file's run over a run under way that is not calm (so cannot be saved first) writes nothing (`applyImport` answers `save.importNotCalm`).
 
 ## 3. Versioning policy (what the code does now)
 
@@ -81,7 +86,9 @@ Nothing else survives. A run in progress is **not saved**: the seed, the floors,
 
 ## 7. Decided and open (issue #186, the first version of the full persistence)
 
-**Status (2026-12-03, branch feature/186-save-system):** built in code and tested: the file envelope and the import plan (`src/save/file.ts`, `transfer.ts`), the play-write log of the dungeon and its fingerprints (`src/world/world.ts`, `src/save/voxel-log.ts`), the run store in memory and IndexedDB (`src/save/run-store.ts`), and the snapshot, resume and calm rule of the Game (`src/save/run-snapshot*.ts`, `run-calm.ts`, `run-census.ts`), with a whole-Game round trip. Not built: the triggers, the import of a run, the export menu. Section 2 above does not list them as stored until they ship.
+**Status (2026-12-05, issue #504):** the triggers, Continue, the export and the import of a run are built (`src/save/run-autosave.ts`, `run-part.ts`, `src/game/save-menu.ts`). Owner's file name: `.rootsave` (#504); `.roots` is still accepted by the picker. Not encrypted (decision below). The recorded Playwright check of RUN-SAVE §13 is still to do.
+
+**Earlier status (2026-12-03, branch feature/186-save-system):** built in code and tested: the file envelope and the import plan (`src/save/file.ts`, `transfer.ts`), the play-write log of the dungeon and its fingerprints (`src/world/world.ts`, `src/save/voxel-log.ts`), the run store in memory and IndexedDB (`src/save/run-store.ts`), and the snapshot, resume and calm rule of the Game (`src/save/run-snapshot*.ts`, `run-calm.ts`, `run-census.ts`), with a whole-Game round trip. Not built: the triggers, the import of a run, the export menu. Section 2 above does not list them as stored until they ship.
 
 **Decided by the owner (2026-12-03, answers to the issue's questions):**
 
@@ -107,6 +114,11 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 
 ### Log
 
+- 2026-12-05: the run snapshot's blood field is the blood heart's provisional container, `{ t }` (seconds charged), replacing the old healing `{ left, t }` (issue #498). The parser reads only `t`, so an old `{ left, t }` would load as a charge with the old seconds. `RUN_VERSION` stays 1 on purpose, as RUN-SAVE §9 decides: the game writes no run save yet, so no older save can exist in the wild, and this is accepted for that reason. Later shape changes bump the version by hand.
+- 2026-12-05: issue #504 second review: Play asks before a new run whenever a run is stored, also after a refused Continue (before, Play skipped the question there and the new run replaced the stored run); a file's run over a run under way that is not calm writes nothing; an agreed import while the menu is busy stays pending. Rule 13 extended.
+
+- 2026-12-05: issue #504 review fixes: an import whose run replaces one here asks first and writes nothing before the answer; a refused Continue or file's run never deletes the stored run (`newRun` `keepSaved`); `RunAutosave.discard` does nothing before `open` has read the store. Rule 13 added, rule 11 extended.
+- 2026-12-05: issues #497 and #504: the run save ships. Autosave through `RunAutosave` at the calm moment after a room, a floor, the menu or 60 s of play; deleted by death, the ending and a new run; Continue only for a resumable run; Save to file and Load from file in the menu's Save and load page (download and the system's file picker, no list of saves). The file's run part is `{ runVersion, genVersion, snapshot }`. Rules 10 to 12 added.
 - 2026-12-03: generation reads the generated world (owner decision, RUN-SAVE §7): play writes beside the staircase, lava or leaves never change generation (`tests/save-generation-reads.test.ts`).
 - 2026-12-03: import and run store fixes (issue #186): a saved run newer than this build is never replaced by an import (`localRunNewer`); the Echo's place comes from the file only when the file's run is kept; `RunWriter.remove()` deletes after the write in flight, and a write that fails after a cancel does not restore the cancelled run; one `RunHeader` (run-store.ts).
 - 2026-12-03: the run save is built in code on feature/186-save-system (slices 1, 3, 4, 5a): file codec, world log and fingerprints, run store, snapshot and resume with the whole-Game round trip. Still open: slice 5b (triggers, import of a run), the berserk and guilt sources, the export menu (UI).

@@ -7,7 +7,7 @@
 // LOCALIZATION.md); `relocalize()` redraws whatever is on screen when the language changes.
 
 import { heartQuarters, HEART } from '../entities/actors';
-import { heartCount } from '../entities/hearts';
+import { bloodFill, heartCount } from '../entities/hearts';
 import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, fmtStat, statLabel, type StatName } from '../core/stats';
@@ -171,6 +171,8 @@ export class Hud {
   private photoCache: PhotoCache = emptyCache();
   private photoSel: string | null = null;
   private photoBig = false;
+  /** The enlarged photo was opened by a positive intention on the wall (#500): leaving it returns to play. */
+  private photoFromWall = false;
   private photoButton: 'take' | 'putAway' | null = null;
   private tollEl = $('toll');
   tollOpen = false;
@@ -191,6 +193,8 @@ export class Hud {
   private secretShown = false;
   private handKey = '';
   private heartsKey = '';
+  /** The provisional container's fill while a blood heart charges (#498): its clip is set each frame, not rebuilt. */
+  private chargeFillEl: HTMLElement | null = null;
   private slotUrls = new Map<number, string>();
   private debugTimer = 0;
   private toastTimer = 0;
@@ -450,14 +454,14 @@ export class Hud {
 
   setPhotos(cache: PhotoCache) {
     this.photoCache = cache;
-    if (this.photoSel && !cache.photos.some(p => p.id === this.photoSel)) { this.photoSel = null; this.photoBig = false; }
+    if (this.photoSel && !cache.photos.some(p => p.id === this.photoSel)) { this.photoSel = null; this.photoBig = false; this.photoFromWall = false; }
     this.renderStrip();
     if (this.screenOpen && this.game) this.renderScreen(this.game);
   }
 
   selectPhoto(id: string | null) {
     this.photoSel = id;
-    if (!id) this.photoBig = false;
+    if (!id) { this.photoBig = false; this.photoFromWall = false; }
     if (this.photosShown && this.game) this.renderScreen(this.game);
   }
 
@@ -475,7 +479,16 @@ export class Hud {
     if (this.game) this.renderScreen(this.game);
   }
 
+  /** A positive intention on a print of the photo wall (#500): the photos tab opens with that photo enlarged. */
+  openWallPhoto(g: Game, id: string) {
+    this.openScreen(g, 'photos');
+    this.openPhoto(id);
+    this.photoFromWall = this.photoBig;
+  }
+
+  /** Back from an enlarged photo: to the grid, or, for a photo opened from the wall, back to play (#500). */
   closePhoto() {
+    if (this.photoFromWall && this.game) { this.closeScreen(this.game); return; }
     this.photoBig = false;
     if (this.game) this.renderScreen(this.game);
   }
@@ -638,13 +651,16 @@ export class Hud {
         html += q === 0 ? '<span class="heart"></span>' : `<span class="heart">${fill(q, '')}</span>`;
       }
       for (const l of p.layers) html += `<span class="heart layer">${fill(heartQuarters(l.hp, 0), `k-${l.kind}`)}</span>`;
+      // the blood heart's provisional container: an empty heart that fills from the bottom while it charges (#498)
+      if (p.blood) html += '<span class="heart charge"><span class="heart full k-blood"></span></span>';
       this.heartsEl.innerHTML = html;
+      this.chargeFillEl = p.blood ? this.heartsEl.querySelector<HTMLElement>('.heart.charge > .heart') : null;
       this.heartsEl.classList.toggle('safe', p.invulnT > 0 && !star);
       this.heartsEl.classList.toggle('star', star);
-      this.heartsEl.classList.toggle('blood', !!p.blood);
       this.heartsEl.classList.toggle('low', hp > 0 && heartCount(hp, p.layers) <= 1 && hp + p.layers.reduce((a, l) => a + l.hp, 0) <= HEART);
       this.starEl.classList.toggle('on', star);
     }
+    if (this.chargeFillEl && p.blood) this.chargeFillEl.style.clipPath = `inset(${((1 - bloodFill(p.blood)) * 100).toFixed(2)}% 0 0 0)`;
     // spirit: only in the sky; the outline slides (CSS) to the new length, and the number is whole
     const sky = g.inSky;
     this.heartsRow.classList.toggle('sky', sky);
@@ -1444,7 +1460,7 @@ export class Hud {
       if (g.input.device === 'keyboard') g.input.unlockFor(); else g.input.release();
       this.selected = g.inventory.items.at(-1)?.def.id ?? null;
     }
-    if (tab !== 'photos') this.photoBig = false;
+    if (tab !== 'photos') { this.photoBig = false; this.photoFromWall = false; }
     this.screenTab = tab;
     this.renderScreen(g);
   }
@@ -1454,6 +1470,7 @@ export class Hud {
     if (!this.screenOpen) return;
     this.screenOpen = false;
     this.photoBig = false;
+    this.photoFromWall = false;
     this.showTab('menu');
     if (g.input.device === 'keyboard') { g.input.release(); g.input.lock(); }
     else g.input.resume();
