@@ -13,10 +13,13 @@ import { seedFx } from '../src/core/fx';
 import { AIR, MAT } from '../src/content/materials';
 import { EL_FIRE, EL_LAVA, EL_WATER, SOURCE, elemByte } from '../src/content/elements';
 import { createBus } from '../src/game/events';
+import { sfx } from '../src/audio/sfx';
 
+// every cue is a spy, so a test can read which sound a path played (the spies are cleared before each test)
 vi.mock('../src/audio/sfx', () => {
-  const silent = new Proxy({}, { get: () => () => {} });
-  return { sfx: silent, sfx2: silent, sfx3: silent, easeMaster: () => {}, setMasterTarget: () => {}, spatial: () => {}, unlockAudio: () => {} };
+  const cues = new Map<string, ReturnType<typeof vi.fn>>();
+  const spied = new Proxy({}, { get: (_t, k) => { const name = String(k); if (!cues.has(name)) cues.set(name, vi.fn()); return cues.get(name); } });
+  return { sfx: spied, sfx2: spied, sfx3: spied, easeMaster: () => {}, setMasterTarget: () => {}, spatial: () => {}, unlockAudio: () => {} };
 });
 
 type Rig = Record<string, any>;
@@ -79,7 +82,7 @@ function rig(polarity: Polarity) {
 const runFor = (g: Rig, seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) g.debris.update(1 / 60); };
 
 describe('loose cubes under positive and negative intentions (issue #479)', () => {
-  beforeEach(() => seedFx(7));
+  beforeEach(() => { seedFx(7); vi.clearAllMocks(); });
 
   it('a positive hit pushes a loose cube in the air and keeps it alive', () => {
     const { g, w } = rig('positive');
@@ -194,5 +197,64 @@ describe('loose cubes under positive and negative intentions (issue #479)', () =
       expect(g.debris.isAlive(c), `element ${kind}`).toBe(true);
       expect(w.get(5, 1, 5), `element ${kind}`).toBe(AIR);
     }
+  });
+
+  it('a mend emits blockPlace and blockPlaced exactly once, in the placement order', () => {
+    const { g, w } = rig('positive');
+    w.set(6, 1, 5, BRICK);
+    const order: string[] = [];
+    const emit = vi.spyOn(g.bus, 'emit').mockImplementation((name: any, payload: any) => { order.push(name); return { ...payload, cancelled: false }; });
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.hitCube(c, 4, 1, 0, 'positive');
+    expect(order).toEqual(['blockPlace', 'blockPlaced']);
+    expect(emit.mock.calls[0][1]).toEqual({ x: 5, y: 1, z: 5, material: STONE });
+    expect(emit.mock.calls[1][1]).toEqual({ afterPact: false });
+    expect(w.get(5, 1, 5)).toBe(STONE);
+  });
+
+  it('a mend that a blockPlace hook cancels leaves the cube flying and the world unchanged', () => {
+    const { g, w } = rig('positive');
+    w.set(6, 1, 5, BRICK);
+    const emit = vi.spyOn(g.bus, 'emit').mockImplementation((name: any, payload: any) => ({ ...payload, cancelled: name === 'blockPlace' }));
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.hitCube(c, 4, 1, 0, 'positive');
+    expect(emit.mock.calls.map(call => call[0])).toEqual(['blockPlace']);
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(w.get(5, 1, 5)).toBe(AIR);
+  });
+
+  it('a positive push plays the ground-bounce sound and not the place sound', () => {
+    const { g, w } = rig('positive');
+    w.set(5, 0, 5, BRICK);
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    w.set(5, 1, 5, BRICK); // a solid block in the cell: the cell is taken, so the cube is pushed, not placed
+    g.hitCube(c, 4, 1, 0, 'positive');
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(sfx.bounce).toHaveBeenCalledTimes(1);
+    expect(sfx.place).not.toHaveBeenCalled();
+  });
+
+  it('a mend plays the place sound and not the bounce sound', () => {
+    const { g, w } = rig('positive');
+    w.set(6, 1, 5, BRICK);
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.hitCube(c, 4, 1, 0, 'positive');
+    expect(sfx.place).toHaveBeenCalledTimes(1);
+    expect(sfx.bounce).not.toHaveBeenCalled();
+  });
+
+  it('a mend in the sky realm writes the cell without the Placed marking', () => {
+    const { g, w: world } = rig('positive');
+    const w: any = world;
+    w.set(6, 1, 5, BRICK);
+    // the sky world marks a write Placed only while its `placing` flag is set (SKY.md §3.4): record the flag at each write
+    const flags: boolean[] = [];
+    const set = w.set;
+    w.placing = false;
+    w.set = (x: number, y: number, z: number, m: number) => { flags.push(w.placing); set(x, y, z, m); };
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.hitCube(c, 4, 1, 0, 'positive');
+    expect(w.get(5, 1, 5)).toBe(STONE);
+    expect(flags).toEqual([false]);
   });
 });

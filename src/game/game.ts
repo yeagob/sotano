@@ -4495,21 +4495,35 @@ export class Game {
 
   /**
    * A positive intention touches a loose cube (not a bomb). If one of the six face neighbours of the cell the cube
-   * is in is solid, and the cell is free, the cube is placed back into that cell and is scenery again. Otherwise it
-   * is pushed with physics and keeps flying. Placing follows the player's placement (no blockPlace or blockPlaced).
+   * is in is solid, and the cell is free, the cube is placed back into that cell: a mend counts as a placed block,
+   * so it emits the same blockPlace and blockPlaced events tryPlace emits (once per mend), and plays the place sound.
+   * Otherwise it is pushed with physics (the ground-bounce sound) and keeps flying.
    */
   private mendCube(i: number, vx: number, vy: number, vz: number) {
     const d = this.debris, i3 = i * 3;
     const x = Math.floor(d.pos[i3]), y = Math.floor(d.pos[i3 + 1]), z = Math.floor(d.pos[i3 + 2]);
     const faces: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     const touching = faces.some(([dx, dy, dz]) => this.solid(x + dx, y + dy, z + dz));
-    if (!touching || !this.cubeCellFree(i, x, y, z)) { d.push(i, vx, vy, vz); return; }
-    const m = d.material[i];
+    if (!touching || !this.cubeCellFree(i, x, y, z)) { this.pushCube(i, vx, vy, vz); return; }
+    // the same emission as tryPlace, in the same order: blockPlace first (a hook may swap the material or cancel it,
+    // and a cancelled mend leaves the cube flying), then the write, then blockPlaced
+    const ev = this.bus.emit('blockPlace', { x, y, z, material: d.material[i] });
+    if (ev.cancelled) { this.pushCube(i, vx, vy, vz); return; }
+    const m = ev.material;
     d.remove(i);
+    // Not marked Placed in the sky realm: the world is written without its `placing` flag (the flag tryPlace sets
+    // for the player's own block, SKY.md §3.4), so the mended cube is scenery again, not a block the player placed.
     this.world.set(x, y, z, m);
     d.clearCell(x, y, z);
+    this.bus.emit('blockPlaced', { afterPact: this.keeper?.pact === true });
     this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(m).colors[0], 8, 2.5, 0.08);
     sfx.place();
+  }
+
+  /** A positive intention pushes a loose cube it does not mend: the same push, with the ground-bounce sound. */
+  private pushCube(i: number, vx: number, vy: number, vz: number) {
+    this.debris.push(i, vx, vy, vz);
+    sfx.bounce();
   }
 
   /** A cell a mended cube can go back into: inside the world, empty, no element on it (water, lava, fire), not a doorway,
