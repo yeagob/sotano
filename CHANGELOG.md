@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 ### Changed
+- The blood heart is charged: it adds a heart container that fills over thirty seconds without a hit, then stays as one more heart; any hit takes it back (#498).
 - The Instant Camera zooms: the mouse wheel, + and -, the d-pad's up and down, and a pinch of two fingers frame the photo closer, and the photo is the square the viewfinder shows (#499).
 - The prints on the photo wall are about 50% larger, and a positive intention that hits one opens that photo enlarged, without deleting it; leaving it returns to play (#500).
 
