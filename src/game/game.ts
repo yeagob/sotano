@@ -169,7 +169,7 @@ import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tab
 import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
-import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_BUDGET, BLOOD_SECONDS, BLOOD_SLOT_SOURCE, berserk, heartFits, isLayer, landHit, STAR_SECONDS, tickBlood, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
+import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_SLOT_SOURCE, berserk, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
 import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov } from './settings';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, type Actor, type Faction } from '../entities/actors';
@@ -1239,7 +1239,7 @@ export class Game {
       },
       player: {
         x: b.x, y: b.y, z: b.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp, layers: p.layers.map(l => ({ kind: l.kind, hp: l.hp })),
-        starT: p.starT, blood: p.blood ? { left: p.blood.left, t: p.blood.t } : null, breath: p.breath, keys: p.keys, bombs: p.bombs,
+        starT: p.starT, blood: p.blood ? { t: p.blood.t } : null, breath: p.breath, keys: p.keys, bombs: p.bombs,
         hand: p.hand.map(carriedPlain), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
         statuses: [...this.statuses],
         potions: this.potions.active.map(a => (a.echo !== undefined ? { potion: a.potion, rooms: a.rooms, locks: a.locks, echo: a.echo } : { potion: a.potion, rooms: a.rooms, locks: a.locks })),
@@ -1440,7 +1440,7 @@ export class Game {
     p.yaw = q.yaw; p.pitch = q.pitch;
     p.layers = q.layers.map(l => ({ kind: l.kind as LayerKind, hp: l.hp }));
     p.starT = q.starT;
-    p.blood = q.blood ? { left: q.blood.left, t: q.blood.t } : null;
+    p.blood = q.blood ? { t: q.blood.t } : null;
     p.keys = q.keys; p.bombs = q.bombs;
     p.hand = q.hand.map(c => carriedFrom(c)!);
     p.activeSlot = q.activeSlot;
@@ -3103,9 +3103,7 @@ export class Game {
 
   collectHeart(kind: HeartKind): boolean {
     const p = this.player;
-    // a blood heart at full health opens one heart slot and fills it (#146); below full it heals over time
-    const slot = kind === 'blood' && p.hp >= this.maxHp;
-    if (!heartFits(kind, p.hp, this.maxHp, this.stats.get('maxHearts'), p.layers)) return false;
+    if (!heartFits(kind, p.hp, this.maxHp, this.stats.get('maxHearts'), p.layers, p.blood !== null)) return false;
     if (kind === 'red') return this.collect('heart', 2);
     const ev = this.bus.emit('pickupCollect', { kind: 'heart', amount: 2, heart: kind });
     if (ev.cancelled) return false;
@@ -3115,22 +3113,32 @@ export class Game {
       if (kind === 'blue') sfxHeart.blue();
       else if (kind === 'black') sfxHeart.black();
       else if (kind === 'stone') sfxHeart.stone();
-    } else if (slot) {
-      this.stats.add({ stat: 'maxHearts', layer: 'add', value: 1, source: BLOOD_SLOT_SOURCE });
-      p.hp = this.maxHp;
-      sfxHeart.blood();
     } else if (kind === 'blood') {
-      p.blood = { left: BLOOD_BUDGET, t: BLOOD_SECONDS };
+      // a provisional container: it fills in BLOOD_CHARGE_SECONDS without a hit, then becomes a heart container (#498)
+      p.blood = { t: 0 };
       sfxHeart.blood();
     } else {
       this.heal(pts, 'pickup');
       p.starT = STAR_SECONDS;
       sfxHeart.star();
     }
-    this.hud.toast(slot ? 'heart.bloodSlot' : `heart.${kind}`);
+    this.hud.toast(`heart.${kind}`);
     const b = p.body;
     this.particles.burst(b.x, b.y + 1.2, b.z, pal(HEART_FX[kind]), 24, 3, 0.07);
     return true;
+  }
+
+  /**
+   * A blood charge that ran its full time without a hit (#498): the provisional container becomes a normal extra
+   * heart container. It heals nothing.
+   */
+  private completeBloodCharge() {
+    const p = this.player, b = p.body;
+    p.blood = null;
+    this.stats.add({ stat: 'maxHearts', layer: 'add', value: 1, source: BLOOD_SLOT_SOURCE });
+    sfxHeart.blood();
+    this.particles.burst(b.x, b.y + 1.2, b.z, pal(HEART_FX.blood), 30, 3, 0.07);
+    this.hud.toast('heart.bloodSlot');
   }
 
   private heartLost(kind: LayerKind) {
@@ -3172,11 +3180,7 @@ export class Game {
       if (p.starT === 0) { sfxHeart.starEnd(); this.hud.toast('heart.starEnd'); }
     }
     starTheme(p.starT > 0 && !p.dead);
-    if (p.blood) {
-      const r = tickBlood(p.blood, dt, p.hp, this.maxHp);
-      if (r.heal > 0) p.hp = Math.min(this.maxHp, p.hp + r.heal);
-      if (r.done) { p.blood = null; sfxHeart.bloodEnd(); }
-    }
+    if (p.blood && !p.dead && tickBloodCharge(p.blood, dt)) this.completeBloodCharge();
     const on = (berserk(p.layers) || this.potions.active.some(a => POTIONS[a.potion].berserk)) && !p.dead;
     if (on !== this.berserkOn) this.setBerserk(on);
     if (on) this.berserkTread();
@@ -5503,6 +5507,24 @@ export class Game {
     }
   }
 
+  /**
+   * A loose red heart of the Roots at full health is pushed, not taken (issue #473): it stays unconsumed and slides
+   * toward the descent. Only the Roots (floor 0's band); a heart that has fallen below is an ordinary pickup again.
+   */
+  private pushesHeart(p: Pickup): boolean {
+    return p.type === 'heart' && p.heart === 'red' && this.player.hp >= this.maxHp && bandOf(p.y) === FIRST_FLOOR;
+  }
+
+  /** Pushes a red heart away from the player, along the way the player moves when they are running (as a loose cube's kick). */
+  private pushHeart(p: Pickup, b: { x: number; z: number; vx: number; vz: number }) {
+    const dx = p.x - b.x, dz = p.z - b.z, horiz = Math.hypot(dx, dz);
+    const speed = Math.hypot(b.vx, b.vz);
+    let kx = horiz > 0.01 ? dx / horiz : -Math.sin(this.player.yaw), kz = horiz > 0.01 ? dz / horiz : -Math.cos(this.player.yaw);
+    if (speed > 0.5) { kx = kx * 0.5 + (b.vx / speed) * 0.5; kz = kz * 0.5 + (b.vz / speed) * 0.5; }
+    if (!this.pickups.push(p, kx, kz)) return;
+    sfx.kick();
+  }
+
   private pullPickups(dt: number) {
     const reach = this.stats.get('magnet');
     if (reach <= 0) return;
@@ -5510,6 +5532,8 @@ export class Game {
     for (const p of this.pickups.list) {
       if (p.taken || p.delay > 0 || p.homing || p.age < POP_IN_PULL) continue;
       if (p.type !== 'key' && p.type !== 'bomb' && p.type !== 'heart') continue;
+      // a red heart the player would push is not dragged back to them by the magnet
+      if (this.pushesHeart(p)) continue;
       const dx = b.x - p.x, dy = b.y + 0.9 - p.y, dz = b.z - p.z;
       const d = Math.hypot(dx, dy, dz);
       if (d > reach || d < 1e-3) continue;
@@ -5532,6 +5556,7 @@ export class Game {
         continue;
       }
       if (horiz > 0.8 || dy < -1.2 || dy > 1.2) continue;
+      if (this.pushesHeart(p)) { this.pushHeart(p, b); continue; }
       if (p.type === 'part' || p.type === 'flask') {
         const carried = p.carried;
         if (carried && p.delay <= 0 && this.player.hand.length < Math.floor(this.stats.get('carry'))) {
@@ -5588,8 +5613,10 @@ export class Game {
           // the hearts already flying count as taken: a second red heart does not set off for health the first will fill
           const flying = (call.inFlight as Pickup[]).filter(q => q.type === 'heart');
           const heal = flying.filter(q => q.heart === 'red').length * 2 * HALF_HEART;
-          const layers = [...this.player.layers, ...flying.filter(q => isLayer(q.heart) || q.heart === 'blood').map(() => ({ kind: 'blue' as const, hp: HEART }))];
-          return heartFits(p.heart, this.player.hp + heal, this.maxHp, this.stats.get('maxHearts'), layers);
+          // a blood heart in flight is a charge that has started: a second one waits for it
+          const layers = [...this.player.layers, ...flying.filter(q => isLayer(q.heart)).map(() => ({ kind: 'blue' as const, hp: HEART }))];
+          const charging = this.player.blood !== null || flying.some(q => q.heart === 'blood');
+          return heartFits(p.heart, this.player.hp + heal, this.maxHp, this.stats.get('maxHearts'), layers, charging);
         }
         return p.type === 'key' || p.type === 'bomb';
       },

@@ -7,6 +7,7 @@ import { GEN_VERSION } from './core/seed';
 import { setLocale, t } from './i18n';
 import { initDom } from './i18n/dom';
 import { initLanding } from './game/landing';
+import { initAchievementsPage } from './game/achievements-page';
 import { testBenchOn } from './debug/test-bench';
 import type { HeartKind } from './content/heart-art';
 
@@ -27,6 +28,8 @@ async function boot() {
   // ?seed=ABCD-EFGH replays a run; without it every run is new
   const game = new Game(document.getElementById('game') as HTMLCanvasElement, params.get('seed') ?? undefined, save);
   initLanding(game);
+  // the menu's Achievements section reads the same record the game keeps (issue #503); it never writes it
+  initAchievementsPage(game.hud.menu, save.meta);
   // ?sky: the run starts on the sky's deck (docs/architecture/SKY.md §15; R2 adds the floors)
   if (params.has('sky')) game.debugSky();
   // ?sandbox[=scenario]: the creative room; &lab runs the scenario's script and prints its report

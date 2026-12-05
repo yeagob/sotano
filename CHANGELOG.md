@@ -7,7 +7,12 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 ### Changed
+- The blood heart is charged: it adds a heart container that fills over thirty seconds without a hit, then stays as one more heart; any hit takes it back (#498).
+- At full health, walking into a red heart on the Roots pushes it away from you instead of leaving it still; it can fall through an opened descent and stays on the floor below (#473).
 - Irimi's dash feels faster: speed streaks on a forward dash, an aura of light round the body in every direction, and a short widening of the view that is off with reduced motion (#306).
+
+### Added
+- The menu has an Achievements section: your count out of 100, each achievement earned with when you earned it and what you did, and a question mark for each one still hidden (#503).
 
 ## 0.3.4.f2 · 2026-12-04
 
