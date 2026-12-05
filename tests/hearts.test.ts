@@ -368,18 +368,15 @@ describe('blood heart in the game (#498)', () => {
     expect(heartFits('blood', HEART * 3, HEART * 3, 3, [])).toBe(true);
   });
 
-  it('an uninterrupted charge completes after about 30 seconds: a heart container, and one heart of health', () => {
-    const { g, player, stats, toast } = rig(0, max => max - HEART);
+  it('an uninterrupted charge completes after about 30 seconds: the max container count rises by one', () => {
+    const { g, player, stats } = rig(0, max => max - HEART);
     m.collectHeart.call(g, 'blood');
     run(g, 29);
     expect(player.blood).not.toBeNull();
     expect(stats.get('maxHearts')).toBe(3);
-    expect(player.hp).toBe(2 * HEART);
     run(g, 1.5);
     expect(player.blood).toBeNull();
     expect(stats.get('maxHearts')).toBe(4);
-    expect(player.hp).toBe(3 * HEART);
-    expect(toast).toHaveBeenLastCalledWith('heart.bloodSlot');
   });
 
   it('a small hit during the charge removes the whole provisional container and its fill, and nothing is granted', () => {

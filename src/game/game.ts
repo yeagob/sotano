@@ -3130,14 +3130,13 @@ export class Game {
   }
 
   /**
-   * A blood charge that ran its full time without a hit (#498): the provisional container becomes a heart container,
-   * and it comes full (one heart of health, as a red container from a practice would give it).
+   * A blood charge that ran its full time without a hit (#498): the provisional container becomes a normal extra
+   * heart container. It heals nothing.
    */
   private completeBloodCharge() {
     const p = this.player, b = p.body;
     p.blood = null;
     this.stats.add({ stat: 'maxHearts', layer: 'add', value: 1, source: BLOOD_SLOT_SOURCE });
-    p.hp = Math.min(this.maxHp, p.hp + HEART);
     sfxHeart.blood();
     this.particles.burst(b.x, b.y + 1.2, b.z, pal(HEART_FX.blood), 30, 3, 0.07);
     this.hud.toast('heart.bloodSlot');
