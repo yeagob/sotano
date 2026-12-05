@@ -8,6 +8,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ### Changed
 - The Instant Camera zooms: the mouse wheel, + and -, the d-pad's up and down, and a pinch of two fingers frame the photo closer, and the photo is the square the viewfinder shows (#499).
+- The prints on the photo wall are about 50% larger, and a positive intention that hits one opens that photo enlarged, without deleting it; leaving it returns to play (#500).
 
 ## 0.3.4.f2 · 2026-12-04
 

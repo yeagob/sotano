@@ -215,6 +215,9 @@ export const PHOTO_BOARD = {
   dx: 2.0, dy: 2.5, w: 3.7, h: 2.9, inset: 0.02, pxPerBlock: 256, margin: 34,
 } as const;
 
+/** The visible prints are this many times the size they were on the wall (#500): a little overlap between neighbours is fine. */
+export const PRINT_SCALE = 1.5;
+
 export function photoBoardMount(x0: number, y0: number, z0: number): { x: number; y: number; z: number; rotY: number; w: number; h: number } {
   const b = PHOTO_BOARD;
   return { x: x0 + b.dx, y: y0 + b.dy, z: z0 + 7 - b.inset, rotY: Math.PI, w: b.w, h: b.h };

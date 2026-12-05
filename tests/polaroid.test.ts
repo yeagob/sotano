@@ -15,8 +15,9 @@ import {
   BOARD_COLS, BOARD_ROWS, MAX_PHOTOS, PHOTO_ASPECT, PHOTO_BOARD, POLAROID_AT, POLAROID_ITEM, PhotoAlbum, SLOT_ORDER, addPhoto, emptyCache,
   freeSlot, keyOpensPhoto, keyRefusal, panelFull, parsePhotos, photoBoardBlocks, photoBoardMount, polaroidGranted, polaroidSpot,
   removePhoto, serializePhotos, slotCell, tollOpensPhoto, viewfinderRect, type PhotoCache,
-  ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom, photoFov, zoomedFov,
+  ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom, photoFov, zoomedFov, PRINT_SCALE,
 } from '../src/game/polaroid';
+import { boardPx, photoBoardPx, printAt, printFrame, printHit } from '../src/render/photo-board';
 import { buildRun } from './helpers';
 
 const SRC = 'data:image/jpeg;base64,AAAA';
@@ -264,6 +265,74 @@ describe('the photo cache survives across runs', () => {
     const many = { v: 1, photos: Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, slot: i % 24, src: SRC })) };
     expect(parsePhotos(JSON.stringify(many)).photos).toHaveLength(24);
     expect(parsePhotos(serializePhotos(filled(3)))).toEqual(filled(3));
+  });
+});
+
+describe('the prints are half as large again, and a positive intention on one opens it (issue #500)', () => {
+  const { w: W, h: H } = photoBoardPx();
+  const cell = { w: (W - 2 * PHOTO_BOARD.margin) / BOARD_COLS, h: (H - 2 * PHOTO_BOARD.margin) / BOARD_ROWS };
+  /** The mount a board hung at (x0, y0, z0) has: the same one the game keeps. */
+  const mount = photoBoardMount(10, 20, 30);
+  /** The world point on the board's face under a canvas point (px). */
+  const worldAt = (u: number, v: number) => ({ x: mount.x + mount.w / 2 - u / W * mount.w, y: mount.y + mount.h / 2 - v / H * mount.h });
+  const at = (slot: number, id: string, floor = 1): PhotoCache => ({ v: 1, photos: [{ id, slot, floor, at: 1, src: SRC }] });
+
+  it('each print is PRINT_SCALE times the size it had, and every print stays inside the board', () => {
+    expect(PRINT_SCALE).toBe(1.5);
+    for (let slot = 0; slot < BOARD_COLS * BOARD_ROWS; slot++) {
+      const f = printFrame(slot, W, H);
+      const before = Math.floor(Math.min(cell.w * 0.74, cell.h * 0.66));
+      expect(f.photo, `slot ${slot}`).toBeGreaterThanOrEqual(Math.floor(before * 1.45));
+      expect(f.photo, `slot ${slot}`).toBeLessThanOrEqual(Math.ceil(before * 1.55));
+      expect(f.x).toBeGreaterThanOrEqual(0);
+      expect(f.y).toBeGreaterThanOrEqual(0);
+      expect(f.x + f.w).toBeLessThanOrEqual(W);
+      expect(f.y + f.h).toBeLessThanOrEqual(H);
+    }
+  });
+
+  it('the board is turned to the player: its left is the world\'s +x side and its top the world\'s +y', () => {
+    const centre = boardPx(mount, mount.x, mount.y, W, H);
+    expect(centre.u).toBeCloseTo(W / 2, 6);
+    expect(centre.v).toBeCloseTo(H / 2, 6);
+    const topLeft = boardPx(mount, mount.x + mount.w / 2, mount.y + mount.h / 2, W, H);
+    expect(topLeft.u).toBeCloseTo(0, 6);
+    expect(topLeft.v).toBeCloseTo(0, 6);
+    const bottomRight = boardPx(mount, mount.x - mount.w / 2, mount.y - mount.h / 2, W, H);
+    expect(bottomRight.u).toBeCloseTo(W, 6);
+    expect(bottomRight.v).toBeCloseTo(H, 6);
+  });
+
+  it('a point at a print\'s centre finds that print, and a point on the bare board finds none', () => {
+    for (let slot = 0; slot < BOARD_COLS * BOARD_ROWS; slot++) {
+      const f = printFrame(slot, W, H);
+      const cache = at(slot, `p${slot}`);
+      expect(printAt(cache, f.x + f.w / 2, f.y + f.h / 2, W, H)?.id, `slot ${slot}`).toBe(`p${slot}`);
+    }
+    expect(printAt(at(0, 'a'), 2, 2, W, H)).toBeNull();
+    expect(printAt(emptyCache(), W / 2, H / 2, W, H)).toBeNull();
+  });
+
+  it('where two neighbours overlap, the one drawn last (the higher slot) is the one the point finds', () => {
+    const left = printFrame(0, W, H), right = printFrame(1, W, H);
+    expect(right.x).toBeLessThan(left.x + left.w);   // they overlap
+    const cache: PhotoCache = { v: 1, photos: [{ id: 'left', slot: 0, floor: 1, at: 1, src: SRC }, { id: 'right', slot: 1, floor: 2, at: 2, src: SRC }] };
+    const u = (Math.max(right.x, left.x) + Math.min(left.x + left.w, right.x + right.w)) / 2;
+    const v = left.y + left.h / 2;
+    expect(printAt(cache, u, v, W, H)?.id).toBe('right');
+  });
+
+  it('a positive hit on the wall\'s face finds the print it shows, and the album keeps every photo', () => {
+    const cache: PhotoCache = { v: 1, photos: [{ id: 'a', slot: 0, floor: 1, at: 1, src: SRC }, { id: 'b', slot: 5, floor: 2, at: 2, src: SRC }, { id: 'c', slot: 1, floor: 3, at: 3, src: SRC }] };
+    const before = JSON.stringify(cache);
+    const f = printFrame(5, W, H);
+    const hit = worldAt(f.x + f.w / 2, f.y + f.h / 2);
+    expect(printHit(cache, mount, hit.x, hit.y, W, H)?.id).toBe('b');
+    // a point off the board, or on the board's margin, finds nothing
+    expect(printHit(cache, mount, mount.x + mount.w, mount.y, W, H)).toBeNull();
+    expect(printHit(cache, mount, worldAt(2, 2).x, worldAt(2, 2).y, W, H)).toBeNull();
+    // the lookup changes nothing: a photo leaves the wall only from the menu
+    expect(JSON.stringify(cache)).toBe(before);
   });
 });
 

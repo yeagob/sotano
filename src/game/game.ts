@@ -111,9 +111,9 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
-import { PhotoBoard } from '../render/photo-board';
+import { PhotoBoard, photoBoardPx, printHit } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
-import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
+import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
 import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
@@ -729,6 +729,8 @@ export class Game {
   readonly album: PhotoAlbum;
   private photoBoard!: PhotoBoard;
   private photoBlocks: [number, number, number][] = [];
+  /** Where the board hangs (photoBoardMount), for a shot's point on the wall to find its print (#500). */
+  private photoMount: { x: number; y: number; w: number; h: number } | null = null;
   private photoSpent = new Set<number>();
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
   private photo: { floor: number; reason: PhotoReason; zoom: number } | null = null;
@@ -928,6 +930,7 @@ export class Game {
     this.photoBoard?.dispose();
     this.photoBoard = new PhotoBoard(this.dungeonRoot);
     this.photoBlocks = [];
+    this.photoMount = null;
     this.photoSpent.clear();
     this.leavePhoto();
     // the walls exist before floor 0 is carved: the page the run starts on decides its layout (EASY-LAYOUT §7)
@@ -1599,6 +1602,7 @@ export class Game {
         this.photoBoard.mount(r.hx, r.y0, r.hz);
         this.photoBoard.show(this.album.cache);
         this.photoBlocks = photoBoardBlocks(r.hx, r.y0, r.hz);
+        this.photoMount = photoBoardMount(r.hx, r.y0, r.hz);
         this.pageStone.mount(r.hx, r.y0, r.hz);
         // the wall block behind the stone: the stone is its face (pageStoneMount sits 0.015 in front of z0)
         this.stoneBlock = [r.hx + 6, r.y0 + 2, r.hz - 1];
@@ -1637,6 +1641,7 @@ export class Game {
     }
     if (this.photoBlocks.some(([x, y, z]) => !this.solid(x, y, z))) {
       this.photoBlocks = [];
+      this.photoMount = null;
       this.photoBoard.hide();
     }
   }
@@ -1718,6 +1723,7 @@ export class Game {
     this.bus.on('wormDismount', { priority: 300, source, fn: p => this.achieved('wormDismount', p) });
     this.bus.on('wormKilled', { priority: 300, source, fn: p => this.achieved('wormKilled', p) });
     this.bus.on('photoPanelFull', { priority: 300, source, fn: p => this.achieved('photoPanelFull', p) });
+    this.bus.on('intentHit', { priority: 300, source, fn: p => this.wallIntention(p) });
     // the run's friends (ally-tally.ts): every change to the player's side, from the conversion events that exist
     this.bus.on('factionChange', { priority: 300, source: 'allies', fn: p => {
       const kind = allyKindOf(p, (ENEMY_BY_ID.get(p.def) ?? CREATURE_BY_ID.get(p.def))?.kind);
@@ -2098,6 +2104,20 @@ export class Game {
   private photoFrame() {
     this.player.look(this.input);
     if (this.input.hit('cast')) this.shutter();
+  }
+
+  /**
+   * A positive intention that hits a print on the photo wall opens that photo, enlarged (#500). It deletes nothing: a photo
+   * leaves the wall only from the menu (PHOTOS §6). A shot from another side, or one that meets another block, does nothing.
+   */
+  private wallIntention(p: { kind: 'actor' | 'cube' | 'block'; x: number; y: number; z: number; nz: number; intent: IntentSpec }) {
+    if (p.kind !== 'block' || p.intent.polarity !== 'positive' || p.nz >= 0 || !this.photoMount) return;
+    if (this.photo || this.hud.screenOpen || this.hud.bannerOpen || this.player.dead || this.sandbox) return;
+    const bx = Math.floor(p.x), by = Math.floor(p.y), bz = Math.floor(p.z);
+    if (!this.photoBlocks.some(([x, y, z]) => x === bx && y === by && z === bz)) return;
+    const { w, h } = photoBoardPx();
+    const print = printHit(this.album.cache, this.photoMount, p.x, p.y, w, h);
+    if (print) this.hud.openWallPhoto(this, print.id);
   }
 
   erasePhoto(id: string | null): boolean {

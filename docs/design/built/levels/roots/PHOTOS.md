@@ -36,13 +36,14 @@ From mastery level 7 the Roots give the **Instant Camera**. Each time the player
 - On the **south wall of the start room**, the wall the player faces at spawn, centred at `x0 + 2.0`, `y0 + 2.5`, `z0 + 6.98`, 3.7 × 2.9 blocks, facing north (`PHOTO_BOARD`, `photoBoardMount`). The page panel of that wall hangs at `x0 + 11.0`: on the screen the photo wall is to its **right**, in the free part of the wall, without overlapping it or moving it. The map of the seven paths (issue #362) is on the back (north) wall, to the right of the page number, and appears path by path as the path achievements unlock ([chakras](../../practices/chakras/README.md#where-the-player-sees-them)).
 - It appears only once the first photo exists, and hides with the wall when a block behind it breaks, as a panel does.
 - A grid of 6 columns by 4 rows. Photos **fill the sides first**: the outer columns, then inward (columns 0, 5, 1, 4, 2, 3), each column top to bottom (`slotOrder`). A deleted photo frees its slot, and the next photo takes the first free slot in that order.
-- Each photo is a print: the image on a `bone.paper` border with a wider bottom edge, a small seeded tilt, a shadow and a gold pin (`carvePhotoBoard`, `src/render/photo-board.ts`), on a limestone slab like the panels'.
+- Each photo is a print: the image on a `bone.paper` border with a wider bottom edge, a small seeded tilt, a shadow and a gold pin (`carvePhotoBoard`, `src/render/photo-board.ts`), on a limestone slab like the panels'. A print is 1.5 times the size it was (`PRINT_SCALE`, #500): neighbours overlap a little, and the print drawn last is on top.
+- **A positive intention that hits a print opens it** (#500): the shot must come from in front of the board and meet the board's own block; the print under the point it hits (`printHit`, `printAt`, `boardPx`) opens on the photos tab, enlarged (`Hud.openWallPhoto`). Nothing is deleted. Leaving the enlarged photo returns to play, not to the grid. A hit on the board's margin, on a bare part of it, or a negative intention does nothing (`Game.wallIntention`).
 
 ## 6. The menu
 
 - The **menu tab** shows a strip of the photos under the tagline ("Your photos"), shown only while the cache holds one; it opens the photos tab.
 - The **photos tab** of the screen ("The photo wall", "n of 24 photos") draws the wall's grid. The arrows, the d-pad or the stick move the selection.
-- **The good intention enlarges** a photo: a click, Enter, A or a tap. The enlarged photo has Back and "Delete for ever".
+- **The good intention enlarges** a photo: a click, Enter, A or a tap. The enlarged photo has Back and "Delete for ever". From play, a positive intention on the print itself does the same (§5).
 - **The bad intention deletes** it for ever: a right click, Delete or Backspace, X, or the "Delete for ever" button. There is no confirmation and no undo. It plays `sfx3.photoGone` and shows "The photo is gone for ever."; the selection moves to the next photo.
 
 ## 7. Sound
@@ -64,4 +65,4 @@ Music: no special moment. The floor's music goes on.
 
 ## Code
 
-`src/game/polaroid.ts` (the rules, the cache, the wall's geometry), `src/game/photos-view.ts` (the menu's markup), `src/render/photo-board.ts`, `src/render/photo-capture.ts`, `src/content/items/instantcamera.ts`, the photo branch of `src/game/game.ts` and `src/game/hud.ts`, `index.html` (`#photos`, `#photostrip`, `#phototake`, `#viewfinder`). Tests: `tests/polaroid.test.ts`.
+`src/game/polaroid.ts` (the rules, the cache, the wall's geometry), `src/game/photos-view.ts` (the menu's markup), `src/render/photo-board.ts`, `src/render/photo-capture.ts`, `src/content/items/instantcamera.ts`, the photo branch of `src/game/game.ts` and `src/game/hud.ts`, `index.html` (`#photos`, `#photostrip`, `#phototake`, `#viewfinder`). Tests: `tests/polaroid.test.ts` (the rules, the zoom, the wall's geometry) and `tests/photo-wall-intention.test.ts` (a shot on the wall in a real Game).
