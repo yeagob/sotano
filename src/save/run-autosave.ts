@@ -158,12 +158,13 @@ export class RunAutosave {
 
   /**
    * Deletes the saved run: a death, the ending, a new run (RUN-SAVE §10). A newer build's run is never deleted.
-   * Resolves with the store's answer.
+   * Resolves with the store's answer. Before `open` has read the store it does nothing and resolves false: a run not
+   * yet read (and not yet offered as Continue) is never deleted; the new run replaces it when it first saves.
    */
   async discard(): Promise<boolean> {
     this.wanted = false;
     this.sincePlay = 0;
-    if (this.newer) return false;
+    if (!this.ready || this.newer) return false;
     this.seq++;
     this.saved = null;
     return this.writer.remove();

@@ -64,6 +64,11 @@ import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
+import { decodeSave, encodeSave } from '../src/save/file';
+import { runPart } from '../src/save/run-part';
+import type { RunSnapshot } from '../src/save/run-snapshot';
+import { applyImport, prepareImport, resumeSaved } from '../src/game/save-flow';
+import { emptyCache } from '../src/game/polaroid';
 
 type Any = any; // the tests reach the Game's private parts, as the other game tests do
 
@@ -183,5 +188,89 @@ describe('the autosave in a whole Game (#497)', () => {
     await runs.write({ header: { ...stored.header, genVersion: stored.header.genVersion - 1 }, bytes: stored.bytes });
     expect((await new RunAutosave(runs).open()).kind).toBe('discarded');
     expect(await runs.read()).toBeNull();
+  });
+
+  it('a file whose run replaces the run under way asks first: declining changes nothing, accepting replaces it (#504)', T, async () => {
+    const { store } = memoryRecord();
+    const runs = new MemoryRunStore();
+    const { g, autosave } = await game('ABCD-EFGH', store, runs);
+    // the file: this seed's run, and progress the local record lacks
+    expect(settle(g)).toBeNull();
+    const fileRun = g.snapshot(7000)!;
+    const extra = ACHIEVEMENTS[5].id;
+    const fileMeta = defaultMeta();
+    fileMeta.achievements[extra] = 500;
+    const decoded = await decodeSave(await encodeSave({ meta: fileMeta, photos: emptyCache(), run: runPart(fileRun) }));
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    // the run here: another seed, under way and saved
+    g.newRun('ZZZZ-ZZZZ');
+    expect(settle(g)).toBeNull();
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const localLabel = g.seedLabel;
+    const localId = (await runs.readHeader())!.runId;
+    expect(localId).not.toBe(fileRun.header.runId);
+    const recordText = store.read();
+
+    // a saved run alone asks too; a run under way asks
+    expect(prepareImport(decoded, { game: g, autosave, runUnderWay: false })).toMatchObject({ kind: 'ready', ask: true });
+    const step = prepareImport(decoded, { game: g, autosave, runUnderWay: true });
+    expect(step).toMatchObject({ kind: 'ready', ask: true });
+    if (step.kind !== 'ready') return;
+
+    // declined: the question wrote nothing, so the run, the stored run and the record are as they were
+    await autosave.flush();
+    expect(store.read()).toBe(recordText);
+    expect(g.saveRecord.achievements[extra]).toBeUndefined();
+    expect(g.seedLabel).toBe(localLabel);
+    expect((await runs.readHeader())!.runId).toBe(localId);
+
+    // accepted: the progress is merged (never lowered) and the file's run replaces the run here, in play and in the store
+    const out = applyImport(step, { game: g, metaStore: store });
+    expect('run' in out).toBe(true);
+    if (!('run' in out)) return;
+    expect(await resumeSaved(out.run, { game: g, autosave, origin: 'import', runUnderWay: true })).toEqual({ ok: true });
+    await autosave.flush();
+    expect(g.seedLabel).toBe(fileRun.header.seedLabel);
+    expect((await runs.readHeader())!.runId).toBe(fileRun.header.runId);
+    expect(loadMeta(store).achievements[extra]).toBe(500);
+    kept(store);
+  });
+
+  it('a refused rebuild never deletes the stored run (Continue and a file, before and after the world is rebuilt)', T, async () => {
+    const { store } = memoryRecord();
+    const runs = new MemoryRunStore();
+    const { g, autosave } = await game('ABCD-EFGH', store, runs);
+    expect(settle(g)).toBeNull();
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const snap = g.snapshot(7000)!;
+    const storedId = (await runs.readHeader())!.runId;
+    const label = g.seedLabel;
+    const storedStill = async () => {
+      await autosave.flush();
+      await new Promise(r => setTimeout(r, 0));
+      expect((await runs.readHeader())?.runId).toBe(storedId);
+      expect(autosave.header?.runId).toBe(storedId);
+    };
+
+    // refused before the world is touched (an id this build does not know): nothing changes
+    const unknown: RunSnapshot = { ...snap, practices: { ...snap.practices, items: ['no-such-practice'] } };
+    expect(await resumeSaved(unknown, { game: g, autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: false, touched: false, restored: false });
+    expect(g.seedLabel).toBe(label);
+    await storedStill();
+
+    // refused after it (a floor's fingerprint differs): a fresh run stands in, and the stored run stays
+    expect(snap.world.fingerprints.length).toBeGreaterThan(0);
+    const differs: RunSnapshot = { ...snap, world: { ...snap.world, fingerprints: snap.world.fingerprints.map(f => (f + 1) >>> 0) } };
+    expect(await resumeSaved(differs, { game: g, autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: false, touched: true, restored: false });
+    await storedStill();
+
+    // a file's run refused over a run under way: the stored run (the run under way, saved first) is rebuilt
+    expect(g.resume(snap)).toEqual({ ok: true });
+    expect(await resumeSaved(differs, { game: g, autosave, origin: 'import', runUnderWay: true })).toEqual({ ok: false, touched: true, restored: true });
+    expect(g.seedLabel).toBe(label);
+    await storedStill();
   });
 });

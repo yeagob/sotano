@@ -853,15 +853,17 @@ export class Game {
    * Starts a new run: a fresh dungeon, items, counters and pools; floor 1.
    * `seed`: a seed code ("ABCD-EFGH"), a numeric root (tests), or nothing for a fresh random run.
    * Everything structural (all floor plans, rock themes, pedestal items) is decided here.
+   * `opts.keepSaved`: the stored run is not deleted (the fallback after a refused Continue or a refused file's run,
+   * save-flow.ts): it is replaced only when this run saves over it, once it has really started.
    */
-  newRun(seed?: string | number, keep?: readonly SavedItem[]) {
+  newRun(seed?: string | number, keep?: readonly SavedItem[], opts?: { keepSaved?: boolean }) {
     this.cancelKairos();
     let root: number | null = typeof seed === 'number' ? seed >>> 0 : typeof seed === 'string' ? decodeSeed(seed) : null;
     const invalid = typeof seed === 'string' && root === null;
     root ??= randomRoot();
     this.resumeInputs = null;
     // a new run (the menu, R, a death's restart, the Rebirth Draught) ends the saved one (RUN-SAVE §10)
-    void this.runSave?.discard();
+    if (!opts?.keepSaved) void this.runSave?.discard();
     this.begin(root, null);
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects

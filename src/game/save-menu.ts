@@ -2,19 +2,21 @@
 // - Continue leads the title only while a run of this build is saved whole (RunAutosave.open says so). It rebuilds that
 //   run behind the spinner and starts play. Play then asks first, because a new run replaces the saved one.
 // - Save to file downloads one `.rootsave` file: the save record, the photos and the saved run (file.ts envelope).
-// - Load from file opens the system's file picker. The file's progress is merged into this one (never lowered); its run,
-//   if any, replaces the saved run and starts at once. The page's line says so before the picker opens.
+// - Load from file opens the system's file picker. When the file's run would replace a run here (one saved, or one under
+//   way), the replace-save page asks first and nothing is written before the answer (RUN-SAVE §11). Agreed, the file's
+//   progress is merged into this one (never lowered) and its run starts. A refused rebuild never deletes the stored run
+//   (save-flow.ts).
 // Every outcome is written in the page's status line (an Inline hint): toasts are hidden while the menu shows.
 
 import { locale, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
 import { pageSpinner } from '../realms/spinner';
 import { decodeSave, encodeSave, FILE_LIMITS } from '../save/file';
 import type { RunAutosave, SavedRun } from '../save/run-autosave';
-import { runFromPart, runPart, SAVE_ACCEPT, SAVE_MIME, saveFileName } from '../save/run-part';
+import { runPart, SAVE_ACCEPT, SAVE_MIME, saveFileName } from '../save/run-part';
 import type { RunSnapshot } from '../save/run-snapshot';
-import { planImport } from '../save/transfer';
 import type { Game } from './game';
-import { saveMeta, type LoadedMeta, type MetaStore } from './meta';
+import type { LoadedMeta, MetaStore } from './meta';
+import { applyImport, prepareImport, resumeSaved, type ImportStep } from './save-flow';
 
 export interface SaveMenuDeps {
   readonly game: Game;
@@ -39,6 +41,9 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   const importBtn = document.getElementById('save-import');
   const runLine = document.getElementById('save-run');
   const statusLine = document.getElementById('save-status');
+  const replaceTitle = document.getElementById('replace-title');
+  const replaceHint = document.getElementById('replace-hint');
+  const replaceKeep = document.getElementById('replace-keep');
   if (!overlay || !continueBtn || !play || !exportBtn || !importBtn) return;
   const spinner = pageSpinner();
 
@@ -46,6 +51,16 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
   let newer = false;
   let status: { key: MessageKey; params?: Params } | null = null;
   let busy = false;
+  /** A file whose run waits for the player's answer on the replace-save page; nothing of it is written yet. */
+  let pending: Extract<ImportStep, { kind: 'ready' }> | null = null;
+
+  /** The replace-save page asks one of two questions: Play over a saved run, or a file's run over the run here. */
+  const question = (mode: 'play' | 'import') => {
+    const keys: [HTMLElement | null, MessageKey][] = mode === 'play'
+      ? [[replaceTitle, 'save.playNew'], [replaceHint, 'save.replaceHint'], [replaceKeep, 'save.keep'], [playNew, 'save.playNew']]
+      : [[replaceTitle, 'save.loadRun'], [replaceHint, 'save.importReplaceHint'], [replaceKeep, 'save.keepRun'], [playNew, 'save.loadRun']];
+    for (const [el, key] of keys) if (el) { el.dataset.i18n = key; el.textContent = t(key); }
+  };
 
   const render = () => {
     const show = resumable !== null && !game.hud.menu.started;
@@ -72,47 +87,64 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
     if (resumable && document.activeElement === document.body) continueBtn.focus({ preventScroll: true });
   });
 
-  /** Rebuilds a saved run behind the spinner and starts play. A refused run leaves a fresh run and says why. */
-  const playSaved = async (s: RunSnapshot): Promise<boolean> => {
+  /**
+   * Rebuilds a saved run behind the spinner and starts play. A refused run never deletes the stored run (save-flow.ts):
+   * after a refused Continue it stays until a new run saves over it; after a refused file, Continue is offered again.
+   */
+  const playSaved = async (s: RunSnapshot, origin: 'continue' | 'import'): Promise<boolean> => {
+    const before = resumable;
+    const runUnderWay = game.hud.menu.started;
     spinner.show();
     await nextPaint();
-    let ok = false;
-    try {
-      ok = game.resume(s).ok;
-    } catch (err) {
-      console.error('[save] resume failed', err);
-    }
-    if (!ok) game.newRun(); // a refused save is deleted by the new run (RUN-SAVE §9.2)
+    const out = await resumeSaved(s, { game, autosave, origin, runUnderWay });
     spinner.hide();
-    resumable = null;
-    if (ok) {
-      autosave.adopt(s);
+    resumable = out.ok || origin === 'continue' || runUnderWay ? null : before;
+    if (out.ok) {
       status = null;
       render();
       game.act('resume');
     } else {
-      status = { key: 'save.runDiscarded' };
+      status = { key: origin === 'continue' ? 'save.runFailed' : 'save.fileRunFailed' };
       render();
-      game.hud.menu.open('saves');
+      if (origin === 'continue') game.hud.menu.open('saves');
     }
-    return ok;
+    return out.ok;
   };
 
   continueBtn.addEventListener('click', e => {
     e.stopPropagation();
     if (busy || !resumable) return;
     busy = true;
-    void playSaved(resumable).finally(() => { busy = false; });
+    void playSaved(resumable, 'continue').finally(() => { busy = false; });
   });
 
   // Play over a saved run asks first: the new run's first save would replace it (RUN-SAVE §16.7)
   play.addEventListener('click', e => {
     if (!resumable || game.hud.menu.started) return;
     e.stopPropagation();
+    pending = null;
+    question('play');
     game.hud.menu.open('replace-save', play);
+  });
+  // a file's run, declined: nothing was written; back to the Save and load page
+  replaceKeep?.addEventListener('click', e => {
+    if (!pending) return; // the Play question: its data-page-link goes home
+    e.stopPropagation();
+    pending = null;
+    game.hud.menu.back();
+    say('save.importKept');
   });
   playNew?.addEventListener('click', e => {
     e.stopPropagation();
+    if (pending) {
+      const step = pending;
+      pending = null;
+      if (busy) return;
+      busy = true;
+      game.hud.menu.back();
+      void finishImport(step).finally(() => { busy = false; });
+      return;
+    }
     resumable = null;
     void autosave.discard();
     render();
@@ -173,25 +205,29 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
       if (file.size > FILE_LIMITS.maxBytes) { say('save.tooLarge'); return; }
       const decoded = await decodeSave(new Uint8Array(await file.arrayBuffer()));
       if (!decoded.ok) { say(`save.${decoded.reason}` as MessageKey); return; }
-      const plan = planImport(decoded, {
-        meta: game.saveRecord as LoadedMeta,
-        photos: game.album.cache,
-        hasRun: autosave.header !== null,
-        runUnderWay: game.hud.menu.started,
-        savedRun: autosave.newerHeader ?? autosave.header,
-      });
-      if (!plan.ok) { say(plan.reason === 'newer' ? 'save.newer' : 'save.readOnly'); return; }
-      // the progress: merged with the store (never lowered) and taken over by this tab; the photos: the union
-      const merged = saveMeta(plan.meta, deps.metaStore);
-      if (merged) game.adoptRecord(merged);
-      game.album.replace(plan.photos);
-      if (plan.run === 'replace') {
-        const s = runFromPart(decoded.run);
-        if (!s) { say('save.runDiscarded'); return; }
-        await playSaved(s);
+      const step = prepareImport(decoded, { game, autosave, runUnderWay: game.hud.menu.started });
+      if (step.kind === 'done') { say(step.key); return; }
+      if (step.ask) {
+        // RUN-SAVE §11: the file's run would replace a run here, so the player answers first; nothing is written yet
+        pending = step;
+        question('import');
+        say(null);
+        game.hud.menu.open('replace-save', importBtn);
         return;
       }
-      say(plan.run === 'runNewer' ? 'save.runNewer' : plan.run === 'runDiscarded' ? 'save.runDiscarded' : plan.run === 'localRunNewer' ? 'save.localRunNewer' : 'save.loadedProgress');
+      await finishImport(step);
+    } catch (err) {
+      console.error('[save] import failed', err);
+      say('save.corrupt');
+    }
+  }
+
+  /** Writes an import the player agreed to (or that asked nothing): the progress, the photos, then its run. */
+  async function finishImport(step: Extract<ImportStep, { kind: 'ready' }>) {
+    try {
+      const out = applyImport(step, { game, metaStore: deps.metaStore });
+      if ('run' in out) await playSaved(out.run, 'import');
+      else say(out.key);
     } catch (err) {
       console.error('[save] import failed', err);
       say('save.corrupt');

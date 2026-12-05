@@ -100,6 +100,21 @@ describe('autosave at safe checkpoints (RUN-SAVE §10)', () => {
     expect(await store.read()).toBeNull();
   });
 
+  it('a delete before the store was read does nothing: an unread run is never deleted (#504)', async () => {
+    const store = new MemoryRunStore();
+    await store.write(await packRun(sampleSnapshot()));
+    const a = new RunAutosave(store);
+    // a new run before open() has read the store (the Game's first run, R pressed early)
+    expect(await a.discard()).toBe(false);
+    await a.flush();
+    expect((await store.readHeader())?.runId).toBe(sampleSnapshot().header.runId);
+    // the store is then read whole, and the run is still offered
+    expect((await a.open()).kind).toBe('resumable');
+    expect(await a.discard()).toBe(true);
+    await a.flush();
+    expect(await store.read()).toBeNull();
+  });
+
   it('a checkpoint saves at the first calm moment, not before', async () => {
     const { a, store } = await opened();
     const busy = source(null);
