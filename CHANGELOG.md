@@ -6,6 +6,8 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Changed
+- The blood heart is charged: it adds a heart container that fills over thirty seconds without a hit, then stays as one more heart; any hit takes it back (#498).
 ### Added
 - The run saves itself at safe moments, and the title offers Continue only when a saved run can be resumed; the menu's new Save and load page saves the game to a `.rootsave` file and loads one back (#504, #497).
 

@@ -146,7 +146,7 @@ function player(x: unknown): PlayerPart {
     hp: num(o.hp, 'hp'),
     layers: arr(o.layers, 'layers', (v, w) => { const l = obj(v, w); return { kind: str(l.kind, w), hp: num(l.hp, w) }; }),
     starT: num(o.starT, 'starT'),
-    blood: nullable(o.blood, 'blood', (v, w) => { const b = obj(v, w); return { left: num(b.left, w), t: num(b.t, w) }; }),
+    blood: nullable(o.blood, 'blood', (v, w) => { const b = obj(v, w); return { t: num(b.t, w) }; }),
     breath: num(o.breath, 'breath'), keys: int(o.keys, 'keys'), bombs: int(o.bombs, 'bombs'),
     hand: arr(o.hand, 'hand', carried), activeSlot: int(o.activeSlot, 'activeSlot'),
     polarity: oneOf(o.polarity, 'polarity', ['positive', 'negative'] as const), berserk: bool(o.berserk, 'berserk'),

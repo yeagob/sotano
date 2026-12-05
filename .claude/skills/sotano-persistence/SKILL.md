@@ -114,6 +114,7 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 
 ### Log
 
+- 2026-12-05: the run snapshot's blood field is the blood heart's provisional container, `{ t }` (seconds charged), replacing the old healing `{ left, t }` (issue #498). The parser reads only `t`, so an old `{ left, t }` would load as a charge with the old seconds. `RUN_VERSION` stays 1 on purpose, as RUN-SAVE §9 decides: the game writes no run save yet, so no older save can exist in the wild, and this is accepted for that reason. Later shape changes bump the version by hand.
 - 2026-12-05: issue #504 second review: Play asks before a new run whenever a run is stored, also after a refused Continue (before, Play skipped the question there and the new run replaced the stored run); a file's run over a run under way that is not calm writes nothing; an agreed import while the menu is busy stays pending. Rule 13 extended.
 
 - 2026-12-05: issue #504 review fixes: an import whose run replaces one here asks first and writes nothing before the answer; a refused Continue or file's run never deletes the stored run (`newRun` `keepSaved`); `RunAutosave.discard` does nothing before `open` has read the store. Rule 13 added, rule 11 extended.
