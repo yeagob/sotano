@@ -4508,9 +4508,11 @@ export class Game {
     sfx.place();
   }
 
-  /** A cell a mended cube can go back into: inside the world, empty, not a doorway, with no body and no other cube in it. */
+  /** A cell a mended cube can go back into: inside the world, empty, no element on it (water, lava, fire), not a doorway,
+   *  with no body and no other cube in it, and only a material isPlaceable allows (the same rule as Game.placeItemBlock). */
   private cubeCellFree(i: number, x: number, y: number, z: number): boolean {
-    if (!this.world.inside(x, y, z) || this.world.get(x, y, z) !== AIR || this.solid(x, y, z)) return false;
+    if (!isPlaceable(this.debris.material[i])) return false;
+    if (!this.world.inside(x, y, z) || this.world.get(x, y, z) !== AIR || this.solid(x, y, z) || this.elementAt(x, y, z)) return false;
     if (this.below && this.doors.inDoorway(x, y, z)) return false;
     if (cellOverlap(this.player.body, x, y, z)) return false;
     if (cellTaken([...this.actors.all()].filter(a => a.body), x, y, z)) return false;

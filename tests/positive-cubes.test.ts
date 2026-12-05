@@ -11,6 +11,7 @@ import type { Polarity } from '../src/combat/polarity';
 import { TouchRouter } from '../src/combat/touch-router';
 import { seedFx } from '../src/core/fx';
 import { AIR, MAT } from '../src/content/materials';
+import { EL_FIRE, EL_LAVA, EL_WATER, SOURCE, elemByte } from '../src/content/elements';
 import { createBus } from '../src/game/events';
 
 vi.mock('../src/audio/sfx', () => {
@@ -35,11 +36,14 @@ const STONE = MAT.stone, BRICK = MAT.brick, BOMB = MAT.bomb;
 /** A world of blocks the test places; every cell below y 0 is stone. */
 function world() {
   const cells = new Map<string, number>();
+  const elems = new Map<string, number>();
   return {
     inside: () => true,
     get: (x: number, y: number, z: number) => (y < 0 ? STONE : cells.get(`${x},${y},${z}`) ?? AIR),
     set: (x: number, y: number, z: number, m: number) => { cells.set(`${x},${y},${z}`, m); },
     solid: (x: number, y: number, z: number) => (y < 0 ? true : (cells.get(`${x},${y},${z}`) ?? AIR) !== AIR),
+    elemAt: (x: number, y: number, z: number) => elems.get(`${x},${y},${z}`) ?? 0,
+    setElem: (x: number, y: number, z: number, b: number) => { elems.set(`${x},${y},${z}`, b); },
   };
 }
 
@@ -154,6 +158,41 @@ describe('loose cubes under positive and negative intentions (issue #479)', () =
       expect(g.debris.fuse[b], polarity).toBeGreaterThan(1.7);
       expect(g.debris.vel[b * 3], polarity).toBeCloseTo(4, 5);
       expect(set, polarity).not.toHaveBeenCalled();
+    }
+  });
+
+  it('a positive hit pushes instead of placing when the cell is a doorway', () => {
+    const { g, w } = rig('positive');
+    g.realm = 'dungeon'; // doorways exist in the dungeon only: Game.below (realm === 'dungeon') gates the doorway test
+    g.doors.inDoorway = () => true; // this test only
+    w.set(6, 1, 5, BRICK);
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.hitCube(c, 4, 0, 0, 'positive');
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(g.debris.vel[c * 3]).toBeCloseTo(4, 5);
+    expect(w.get(5, 1, 5)).toBe(AIR);
+  });
+
+  it('a positive hit pushes instead of placing when an actor other than the player stands in the cell', () => {
+    const { g, w } = rig('positive');
+    g.actors.all = () => [{ alive: true, body: { x: 5.5, y: 1, z: 5.5, hw: 0.3, h: 1.8 } }]; // this test only
+    w.set(6, 1, 5, BRICK);
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    g.hitCube(c, 4, 0, 0, 'positive');
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(g.debris.vel[c * 3]).toBeCloseTo(4, 5);
+    expect(w.get(5, 1, 5)).toBe(AIR);
+  });
+
+  it('a positive hit pushes instead of placing when the cell holds water, lava or fire', () => {
+    for (const kind of [EL_WATER, EL_LAVA, EL_FIRE]) {
+      const { g, w } = rig('positive');
+      w.setElem(5, 1, 5, elemByte(kind, SOURCE));
+      w.set(6, 1, 5, BRICK); // the wall that would place the cube if the cell were free
+      const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+      g.hitCube(c, 4, 0, 0, 'positive');
+      expect(g.debris.isAlive(c), `element ${kind}`).toBe(true);
+      expect(w.get(5, 1, 5), `element ${kind}`).toBe(AIR);
     }
   });
 });

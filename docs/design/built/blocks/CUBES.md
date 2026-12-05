@@ -22,7 +22,7 @@ Part of [blocks](README.md).
 
 There is no floating item drop, as in Minecraft: the broken block *is* the object. A broken block stays in the world as itself, which is why it can be picked up, kicked, thrown, pushed and placed again.
 
-Code: `src/physics/debris.ts` (the constants: the size, the lifetime, the shrink and the hops, lines 11-18; the spawn and the cap, lines 90-110; the shatter on a negative hit, `hit`; the cell test for a placed cube, `holds`; the update of the cube, lines 180-200), `src/game/game.ts` (`hitCube`: the polarity split; `mendCube`: the placing back and the push; `cubeCellFree`: the cell test; the enemies shoving cubes; the walk-into rule; the water rule for debris), `src/combat/intents.ts` (`hitDebris`: the hook that hands the intention's polarity on).
+Code: `src/physics/debris.ts` (the constants: the size, the lifetime, the shrink and the hops, lines 11-18; the spawn and the cap, lines 107-137; the shatter on a negative hit, `hit`; the cell test for a placed cube, `holds`; the update of the cube, lines 216-273), `src/game/game.ts` (`hitCube`: the polarity split; `mendCube`: the placing back and the push; `cubeCellFree`: the cell test; the enemies shoving cubes; the walk-into rule; the water rule for debris), `src/combat/intents.ts` (`hitDebris`: the hook that hands the intention's polarity on).
 
 ## Open questions
 
