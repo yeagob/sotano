@@ -34,6 +34,7 @@ Design, for depth: [ACHIEVEMENTS](../../../docs/design/built/progression/ACHIEVE
 | The events | [src/game/events.ts](../../../src/game/events.ts) `GameEvents` | `bossOvercome`, `meditationComplete`, `brew`, `cook`, `pageReached` |
 | Listening and the card | `src/game/game.ts` | `listenAchievements`, `achieved`, `showAchievement`, `presentAchievement` |
 | The save | [src/game/meta.ts](../../../src/game/meta.ts) | `achievements: { id: unlock time }`, `counts: { id: n }` in the version 2 record |
+| The menu's Achievements section (#503) | [src/game/achievements-view.ts](../../../src/game/achievements-view.ts), `achievements-page.ts`, `achievements-page.css` | Reads the record only: `N / 100`, earned rows (name, unlock time, condition), a `?` slot per locked level. Never tracks or writes |
 | The rewards table | [src/content/tables/roots-mastery.ts](../../../src/content/tables/roots-mastery.ts) | `rootsRewards(level)`, `gainsAt(level)` |
 | Words | `src/i18n/locales/en.ts`, `es.ts` | `achievement.<id>.name`, `achievement.<id>.desc`, `achievement.card.*`, `mastery.gain.*` |
 

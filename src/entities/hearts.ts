@@ -3,13 +3,13 @@ import type { HeartKind } from '../content/heart-art';
 
 export type LayerKind = 'blue' | 'black' | 'stone' | 'berserker';
 export interface HeartLayer { kind: LayerKind; hp: number }
-export interface BloodRegen { left: number; t: number }
+/** The blood heart's provisional container: seconds of uninterrupted charge so far (#498). */
+export interface BloodCharge { t: number }
 export const HEALTH_UNIT = HEART / 100;
 export const MAX_TOTAL_HEARTS = 12;
 export const STAR_SECONDS = 30;
-export const BLOOD_SECONDS = 120;
-export const BLOOD_BUDGET = 200 * HEALTH_UNIT;
-export const BLOOD_RATE = 3 * HEALTH_UNIT;
+/** Seconds of charge without a hit before the provisional container becomes a heart container (#498). */
+export const BLOOD_CHARGE_SECONDS = 30;
 export const BERSERK_DAMAGE = 1.5;
 export const BERSERK_SPEED = 1.5;
 export const BERSERK_JUMP = 1.5;
@@ -19,18 +19,23 @@ export const isLayer = (k: HeartKind): k is LayerKind => k === 'blue' || k === '
 export const stoneHalve = (amount: number) => Math.floor(amount / HEALTH_UNIT / 2 + 1e-6) * HEALTH_UNIT;
 export const heartCount = (hp: number, layers: readonly HeartLayer[]) => Math.ceil(hp / HEART - 1e-9) + layers.length;
 export const heartSlots = (maxHearts: number, layers: readonly HeartLayer[]) => maxHearts + layers.length;
-/** Containers and extra hearts together stay within MAX_TOTAL_HEARTS: a new heart needs room. */
-export const hasHeartRoom = (maxHearts: number, layers: readonly HeartLayer[]) => heartSlots(Math.floor(maxHearts), layers) < MAX_TOTAL_HEARTS;
 /**
- * Whether a heart of this kind would be taken now (`Game.collectHeart`): a red one needs missing health; a layer, or a
- * blood heart at full health (which opens a slot), needs room for one more heart.
+ * Containers and extra hearts together stay within MAX_TOTAL_HEARTS: a new heart needs room. A blood charge holds one
+ * slot while it runs (it is the provisional container), so it counts here too.
  */
-export function heartFits(kind: HeartKind, hp: number, maxHp: number, maxHearts: number, layers: readonly HeartLayer[]): boolean {
-  const slot = kind === 'blood' && hp >= maxHp;
-  if (kind === 'red' && hp >= maxHp) return false;
-  return !((isLayer(kind) || slot) && !hasHeartRoom(maxHearts, layers));
+export const hasHeartRoom = (maxHearts: number, layers: readonly HeartLayer[], charging = false) =>
+  heartSlots(Math.floor(maxHearts), layers) + (charging ? 1 : 0) < MAX_TOTAL_HEARTS;
+/**
+ * Whether a heart of this kind would be taken now (`Game.collectHeart`): a red one needs missing health; a layer needs
+ * room for one more heart; a blood heart needs room and no charge already running (one provisional container at a time).
+ */
+export function heartFits(kind: HeartKind, hp: number, maxHp: number, maxHearts: number, layers: readonly HeartLayer[], charging = false): boolean {
+  if (kind === 'red') return hp < maxHp;
+  if (kind === 'blood') return !charging && hasHeartRoom(maxHearts, layers);
+  if (isLayer(kind)) return hasHeartRoom(maxHearts, layers, charging);
+  return true;
 }
-/** The stat source of heart containers that a blood heart opened at full health (#146). Cleared on a new run. */
+/** The stat source of the heart containers that completed blood charges opened (#146, #498). Cleared on a new run. */
 export const BLOOD_SLOT_SOURCE = 'bloodHeart';
 export function landHit(layers: HeartLayer[], amount: number, halve = true): { rest: number; dealt: number; lost: LayerKind[]; halved: boolean } {
   const halved = halve && layers.at(-1)?.kind === 'stone';
@@ -45,12 +50,13 @@ export function landHit(layers: HeartLayer[], amount: number, halve = true): { r
   }
   return { rest: Math.max(0, rest), dealt, lost, halved };
 }
-export function tickBlood(r: BloodRegen, dt: number, hp: number, maxHp: number): { heal: number; done: boolean } {
-  const room = Math.max(0, maxHp - hp);
-  const heal = Math.min(BLOOD_RATE * Math.min(dt, r.t), r.left, room);
-  r.left -= heal; r.t -= dt;
-  return { heal, done: r.t <= 0 || r.left <= 1e-9 || hp + heal >= maxHp - 1e-9 };
+/** Advances a blood charge by `dt` seconds and says whether it is complete (it stops at the full time). */
+export function tickBloodCharge(c: BloodCharge, dt: number): boolean {
+  c.t = Math.min(BLOOD_CHARGE_SECONDS, c.t + dt);
+  return c.t >= BLOOD_CHARGE_SECONDS;
 }
+/** The share of the provisional container that is filled, 0 to 1. */
+export const bloodFill = (c: BloodCharge) => Math.min(1, Math.max(0, c.t / BLOOD_CHARGE_SECONDS));
 
 export const berserk = (layers: readonly HeartLayer[]) => layers.some(l => l.kind === 'berserker');
 

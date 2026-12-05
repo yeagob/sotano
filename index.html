@@ -130,8 +130,9 @@
     .heart.full.k-black { background-image: var(--ico-heartBlack); }
     .heart.full.k-stone { background-image: var(--ico-heartStone); }
     .heart.full.k-berserker { background-image: var(--ico-heartBerserker); }
+    /* the blood heart's provisional container: the empty outline, with its fill rising from the bottom (#498) */
+    .heart.full.k-blood { background-image: var(--ico-heartBlood); }
     #hearts.star > .heart { outline: 1px solid var(--star-glow); filter: drop-shadow(0 0 3px var(--star-glow)); }
-    #hearts.blood > .heart:not(.layer) { animation: beat 1.6s ease-in-out infinite; }
     body.berserk #hearts > .heart.layer:has(.k-berserker) { filter: drop-shadow(0 0 4px var(--berserk-glow)); }
     @keyframes beat { 50% { transform: scale(1.12); } }
     /* breath under water: bubbles that pop one by one; the last one pulses when it is almost gone */
@@ -798,6 +799,7 @@
     body.dev-touch #overlay #sound button { min-width: 44px; min-height: 44px; padding: 10px 12px; }
   </style>
   <link rel="stylesheet" href="/src/game/interface.css" />
+  <link rel="stylesheet" href="/src/game/achievements-page.css" />
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -869,6 +871,7 @@
             <button type="button" class="menu-action primary" id="play" data-act="resume"><span aria-hidden="true">▸</span><strong id="play-label" data-i18n="menu.play">Play</strong></button>
             <button type="button" class="menu-action run-only" data-page-link="restart"><strong data-i18n="pause.newRun">New run</strong></button>
             <button type="button" class="menu-action" data-page-link="options"><strong data-i18n="menu.options">Options</strong></button>
+            <button type="button" class="menu-action" data-page-link="achievements"><strong data-i18n="menu.achievements">Achievements</strong></button>
           </div>
           <small class="build-stamp" id="version"></small>
         </section>
@@ -932,6 +935,9 @@
         <a class="bug" href="https://github.com/yeagob/sotano/issues/new?template=bug_report.md" target="_blank" rel="noopener" title="Report a bug" aria-label="Report a bug"><span data-i18n="intro.bug">Report a bug</span></a>
         <a class="coffee" href="https://buymeacoffee.com/yeagob" target="_blank" rel="noopener" title="Buy me a coffee" aria-label="Buy me a coffee"><span data-i18n="intro.coffee">Buy me a coffee</span></a>
       </footer>
+          </section>
+          <section class="menu-page" data-menu-page="achievements" hidden>
+            <h2 data-i18n="menu.achievements">Achievements</h2><div id="achievements"></div>
           </section>
         </div>
       </div>
