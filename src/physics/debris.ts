@@ -159,12 +159,23 @@ export class DebrisSystem {
   }
 
   /**
-   * A shot hits the cube. A loose block shatters on the spot (returns true, the caller removes it).
-   * A bomb is only pushed: it is never set off by a hit, only by its fuse or an explosion.
+   * A negative shot hits the cube. A loose block shatters on the spot (returns true, the caller removes it).
+   * A bomb is only pushed: it is never set off by a hit, only by its fuse or an explosion. A positive
+   * intention does not come here for a loose block: the game mends it or pushes it (see Game.hitCube).
    */
   hit(i: number, vx: number, vy: number, vz: number): boolean {
     if (this.fuse[i] > 0) { this.push(i, vx, vy, vz); return false; }
     return true;
+  }
+
+  /** Is the centre of another live cube (not `except`) in this block cell? */
+  holds(x: number, y: number, z: number, except: number): boolean {
+    for (let j = 0; j < this.max; j++) {
+      if (j === except || !this.state[j]) continue;
+      const j3 = j * 3;
+      if (Math.floor(this.pos[j3]) === x && Math.floor(this.pos[j3 + 1]) === y && Math.floor(this.pos[j3 + 2]) === z) return true;
+    }
+    return false;
   }
 
   /** Adds to the velocity (an intention or explosion hitting it). */

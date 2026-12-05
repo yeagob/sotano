@@ -193,7 +193,8 @@ export interface IntentHooks {
   absorbAt?(x: number, y: number, z: number, r: number): number;
   /** Index of a loose cube touching this sphere, or -1. */
   debrisAt(x: number, y: number, z: number, r: number): number;
-  /** Something hit a loose cube with this velocity. */
+  /** Something hit a loose cube with this velocity. The intent's polarity decides what happens: a negative one breaks
+   *  the cube, a positive one pushes it or places it back (the game's rule, not this module's). */
   hitDebris(i: number, vel: THREE.Vector3, intent: IntentSpec): void;
   /** Actor id of an enemy this intention meets at this sphere, or -1 (allies let positive ones pass when healthy). */
   enemyAt(x: number, y: number, z: number, r: number, polarity: Polarity): number;
