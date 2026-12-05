@@ -75,6 +75,13 @@ describe('the Achievements section of the menu (#503)', () => {
     expect(achievementsHtml({ achievements: { 'brew.first': 0 } }, TZ)).toContain('<small class="ach-when">Level 1</small>');
   });
 
+  it('shows the level alone, without throwing, when the save holds a time past the largest date', () => {
+    expect(earnedWhen(1e20)).toBeNull();
+    let html = '';
+    expect(() => { html = achievementsHtml({ achievements: { 'brew.first': 1e20 } }, TZ); }).not.toThrow();
+    expect(html).toContain('<small class="ach-when">Level 1</small>');
+  });
+
   it('never writes the save and never changes the record', () => {
     let writes = 0;
     const store: MetaStore = { read: () => JSON.stringify({ ...defaultMeta(), achievements: { 'brew.first': T1 }, counts: { 'meditation.ground': 1 } }), write: () => { writes++; } };

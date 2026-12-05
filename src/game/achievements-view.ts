@@ -45,13 +45,15 @@ export function achievementsModel(state: Pick<AchievementState, 'achievements'>,
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>();
+/** The largest time a JavaScript Date holds (ms since the epoch); past it, `Intl.DateTimeFormat.format` throws. */
+const MAX_DATE_MS = 8.64e15;
 
 /**
  * The date and time an achievement was earned, in the language on screen and the player's own time zone: "Dec 5, 2026,
- * 3:04 PM" in English, "5 dic 2026, 15:04" in Spanish. Null for a time the save cannot vouch for (not a positive number).
+ * 3:04 PM" in English, "5 dic 2026, 15:04" in Spanish. Null for a time the save cannot vouch for (not a positive date).
  */
 export function earnedWhen(time: number, code: string = locale(), timeZone?: string): string | null {
-  if (!Number.isFinite(time) || time <= 0) return null;
+  if (!Number.isFinite(time) || time <= 0 || time > MAX_DATE_MS) return null;
   const k = `${code}|${timeZone ?? ''}`;
   let f = formats.get(k);
   if (!f) {
