@@ -6,9 +6,15 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.5.f1 · 2026-12-05
+
+### Fixed
+- A quick tap of R can no longer end your run. Hold it for two seconds to restart; release early to cancel (#525).
+
+## 0.3.5 · 2026-12-05
+
 ### Changed
 - Updated the official cover art and link-sharing previews.
-=======
 - Refined block, door and chest textures and added a soft light around dungeon arches (#501).
 - The blood heart is charged: it adds a heart container that fills over thirty seconds without a hit, then stays as one more heart; any hit takes it back (#498).
 - At full health, walking into a red heart on the Roots pushes it away from you instead of leaving it still; it can fall through an opened descent and stays on the floor below (#473).

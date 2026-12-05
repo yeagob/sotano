@@ -188,6 +188,7 @@ export class Hud {
   private starEl = $('star');
   private deathEl = $('death');
   private fadeEl = $('fade');
+  private restartHoldEl = $('restart-hold');
   private map = $('minimap') as HTMLCanvasElement;
   /** The secret room is revealed: the minimap frames its cell. */
   private secretShown = false;
@@ -1307,6 +1308,12 @@ export class Hud {
     void el.offsetWidth;
     el.classList.add('on');
     this.shake(0.2);
+  }
+
+  /** Keeps the hold preview independent of the actual transition and the world's other fades. */
+  restartHoldProgress(progress: number) {
+    const opacity = progress > 0 ? String(progress) : '';
+    if (this.restartHoldEl.style.opacity !== opacity) this.restartHoldEl.style.opacity = opacity;
   }
 
   /** R: the screen eases to black over `seconds` (one transition, within the flash budget). */

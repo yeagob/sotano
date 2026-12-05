@@ -62,7 +62,7 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | map | press | play, paused, inventory (gamepad: play, inventory; touch: paused, inventory) | M | View | the Star map tab of the screen |
 | recipes | press | play, paused, inventory (gamepad: play; touch: paused, inventory) | J | D-pad Down | the Recipes tab of the screen (shown only while the Book of Secrets is held) |
 | pause | press | play, paused | Esc | Menu | none: the tab button opens the same screen |
-| restart | press | see each device | R | View | "New run" on the landing and the pause card |
+| restart | hold (keyboard), press (other devices) | see each device | Hold R for 2 seconds | View | "New run" on the landing and the pause card |
 | book | press | paused, dead | H | X | the "Download the book" button, at 100% completion (COMPLETION §8) |
 | confirm | press | prompt, paused, dead, toll, meditation | click / Enter | A | tap |
 | navigate | axis | inventory, toll, paused, meditation, prompt | arrows | d-pad | tap a tile; on the menu, drag the field-of-view bar or tap − and + |
@@ -102,7 +102,7 @@ Every verb the player has, against each device, including the verbs that are a n
 | take a flask, pick up | the world | walk over it | walk over it | walk over it | passive |
 | choose a carried item | always | 1-9, wheel | d-pad left / right | tap a hand slot | had it |
 | inventory, pause, map | always | Tab / I, Esc, M | Y, Menu, View | the tab button; the map tab | had it |
-| restart, book | menus | R, H | View, X | buttons of the card | had it |
+| restart, book | menus | Hold R for 2 seconds (death screen), H | View, X | buttons of the card | had it |
 | confirm, navigate, back | menus | Enter / click, arrows, Esc | A, d-pad, B | tap, tap, ✕ / Keep | had it |
 | the Sanctuary (skip, mute, calm, voice) | the Boundary | N, M, C, V | RB, X, Y, LB | its bar's buttons | had it |
 
