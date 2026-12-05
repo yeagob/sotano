@@ -130,8 +130,9 @@
     .heart.full.k-black { background-image: var(--ico-heartBlack); }
     .heart.full.k-stone { background-image: var(--ico-heartStone); }
     .heart.full.k-berserker { background-image: var(--ico-heartBerserker); }
+    /* the blood heart's provisional container: the empty outline, with its fill rising from the bottom (#498) */
+    .heart.full.k-blood { background-image: var(--ico-heartBlood); }
     #hearts.star > .heart { outline: 1px solid var(--star-glow); filter: drop-shadow(0 0 3px var(--star-glow)); }
-    #hearts.blood > .heart:not(.layer) { animation: beat 1.6s ease-in-out infinite; }
     body.berserk #hearts > .heart.layer:has(.k-berserker) { filter: drop-shadow(0 0 4px var(--berserk-glow)); }
     @keyframes beat { 50% { transform: scale(1.12); } }
     /* breath under water: bubbles that pop one by one; the last one pulses when it is almost gone */
