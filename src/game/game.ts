@@ -100,7 +100,7 @@ import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, ty
 import { PotionEffects } from './potion-effects';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
-import { attachArchLight } from '../render/arch-light';
+import { archLightPosition, attachArchLight } from '../render/arch-light';
 import { ChunkRenderer, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
@@ -542,7 +542,6 @@ export class Game {
   private revealT = -1;
   private groundBand = FIRST_FLOOR;
   private atlas = buildAtlas();
-  private readonly archLightSource = new THREE.Vector3(0, -10000, 0);
   private chunks!: ChunkRenderer;
   private debrisView: DebrisView;
   private cutHalves: CutHalves;
@@ -1007,7 +1006,7 @@ export class Game {
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
     this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
-    attachArchLight(this.chunks.material, this.archLightSource);
+    attachArchLight(this.chunks.material);
     this.debris = this.newDebris();
     this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
     this.missiles.clear(); this.lastCastTap = -Infinity; this.missileHinted = false;
@@ -7005,7 +7004,9 @@ export class Game {
 
   /** Keep a single reflected glow on the local threshold. The room's baked light stays as-is. */
   private updateArchLight(room: RoomInfo | undefined) {
-    this.archLightSource.set(0, -10000, 0);
+    const source = archLightPosition(this.chunks?.material);
+    if (!source) return;
+    source.set(0, -10000, 0);
     if (!room || this.sandbox) return;
     if (room.floor === FIRST_FLOOR) {
       const tutorial = this.floors.get(FIRST_FLOOR);
@@ -7013,14 +7014,14 @@ export class Game {
       const sanctuary = tutorial?.chests.find(c => c.meditation);
       if (room.id !== hall?.id && room.id !== sanctuary?.room) return;
       const west = this.doors.list.find(d => d.id === hall?.doors.W && sanctuary && !d.broken && d.rooms.includes(sanctuary.room));
-      if (west) this.archLightSource.set(west.cx - 0.9, west.cy + 0.18, west.cz);
+      if (west) source.set(west.cx - 0.9, west.cy + 0.18, west.cz);
       return;
     }
     const door = this.doors.list.find(d => d.rooms.includes(room.id) && !d.broken && (d.kind === 'normal' || d.kind === 'treasure'));
     if (!door) return;
     const alongX = door.axis === 'x';
     const side = Math.sign(alongX ? door.cx - room.x0 - room.w / 2 : door.cz - room.z0 - room.d / 2);
-    this.archLightSource.set(door.cx + (alongX ? side : 0) * 0.9, door.cy + 0.18, door.cz + (alongX ? 0 : side) * 0.9);
+    source.set(door.cx + (alongX ? side : 0) * 0.9, door.cy + 0.18, door.cz + (alongX ? 0 : side) * 0.9);
   }
 
   /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the

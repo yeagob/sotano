@@ -3,8 +3,16 @@ import { MAT } from '../content/materials';
 import { pal } from '../content/palette';
 import { ATLAS_COLS, ATLAS_ROWS } from '../content/tiles';
 
+const sources = new WeakMap<THREE.MeshBasicMaterial, THREE.Vector3>();
+
+export function archLightPosition(material: THREE.MeshBasicMaterial | undefined) {
+  return material && sources.get(material);
+}
+
 /** World space color gradient around the doorway's inner lip. The atlas is sampled as usual. */
-export function attachArchLight(material: THREE.MeshBasicMaterial, source: THREE.Vector3) {
+export function attachArchLight(material: THREE.MeshBasicMaterial) {
+  const source = new THREE.Vector3(0, -10000, 0);
+  sources.set(material, source);
   material.customProgramCacheKey = () => 'umbral-sanctuary-arch-v1';
   material.onBeforeCompile = shader => {
     shader.uniforms.umbralSource = { value: source };
