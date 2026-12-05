@@ -14,6 +14,8 @@ import { BOSS_BY_ID } from '../src/content/bosses';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { defaultMeta, noStore } from '../src/game/meta';
 import { PhotoAlbum } from '../src/game/polaroid';
+import { FOV_DEFAULT } from '../src/game/settings';
+import { Player } from '../src/entities/player';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -70,7 +72,11 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     hitBy: (name: string) => (name === 'restart' ? input.restart : null),
     navigate: () => ({ x: 0, y: 0 }),
   };
-  const player = { dead: false, id: 0, eye: { x: 0, y: 0, z: 0 }, body: { x: 0, y: 0, z: 0 }, walkPhase: 0, pitch: 0, yaw: 0 };
+  // the dash's clock as a new player has it (no dash under way); kickFov ends it through the real Player method
+  const player = {
+    dead: false, id: 0, eye: { x: 0, y: 0, z: 0 }, body: { x: 0, y: 0, z: 0 }, walkPhase: 0, pitch: 0, yaw: 0,
+    dashAge: Infinity, dashDir: null, endDashFeel: (Player.prototype as any).endDashFeel,
+  };
   return Object.assign(g, {
     realm, depth: 1, maxDepth: 99, room: ROOM,
     floors: new Map(), bossRooms: new Map(), enemies: { list: [] as unknown[] },
@@ -79,7 +85,9 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     album: new PhotoAlbum(noStore), photo: null, photoSpent: new Set<number>(),
     simulateUnlocked: false, paused: false, sandbox: undefined,
     choiceGuard: { open() {}, tick() {}, get ready() { return true; } },
-    restartT: 0, revealT: -1, deadT: 0, fpsAcc: 0, fpsN: 0, fovNow: 0, time: 0,
+    restartT: 0, revealT: -1, deadT: 0, fpsAcc: 0, fpsN: 0, fovNow: FOV_DEFAULT, time: 0,
+    // the real live-view field (#499), read by kickFov each frame: it needs only `photo` and `fovNow`, both here
+    viewFov: (Game.prototype as any).viewFov,
     world: null, fogColor: anything, camDir: anything, camera: anything, scene: anything, stars: anything,
     renderer: anything, hands: anything, touch: anything, sky: anything,
     // `transitioning` (a getter) reads restartT, revealT and gate.busy: no transition unless a test starts one

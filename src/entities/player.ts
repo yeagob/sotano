@@ -117,8 +117,10 @@ export class Player implements Actor {
   private dashV = { x: 0, y: 0, z: 0 };
   /** How far through the dash the body is, 0 to 1 (0 when it is not dashing). */
   get dashProgress() { return this.dashT > 0 ? 1 - this.dashT / DASH_TIME : 0; }
-  /** The fOV kick of a dash: 0 at its start and end, 1 in the middle. */
-  get dashKick() { return this.dashT > 0 ? Math.sin(Math.PI * this.dashProgress) : 0; }
+  /** Seconds since the last dash started (Infinity before the first): the camera's push outlasts the dash (issue #306). */
+  dashAge = Infinity;
+  /** The way the dash under way runs, in blocks per second (zero on an axis a wall stopped). */
+  get dashVelocity(): Readonly<{ x: number; y: number; z: number }> { return this.dashV; }
   slowT = 0;
   muteT = 0;
   dead = false;
@@ -225,8 +227,14 @@ export class Player implements Actor {
     this.slowT = 0;
     this.muteT = 0;
     this.float = false;
-    this.dashT = 0; this.dashCool = 0; this.dashAirUsed = false;
+    this.dashT = 0; this.dashCool = 0; this.dashAirUsed = false; this.dashAge = Infinity;
   }
+
+  /**
+   * Ends the dash's feel (the camera's push) at once, as a new run does: a pause, a death or a screen stops
+   * the world mid-dash. The dash itself, its way and its invulnerability, are untouched (issue #306).
+   */
+  endDashFeel() { this.dashAge = Infinity; }
 
   /**
    * Starts a dash in a camera direction (DASH.md). Refused, with no effect, without the `dash` stat, during
@@ -246,6 +254,7 @@ export class Player implements Actor {
     this.dashCool = DASH_COOLDOWN;
     this.dashDir = dir;
     this.dashStarted = true;
+    this.dashAge = 0;
     this.dashHits.clear();
     this.dashFloor = Math.floor(b.y + 1e-3);
     this.invulnT = Math.max(this.invulnT, DASH_TIME);
@@ -362,6 +371,7 @@ export class Player implements Actor {
     else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
     else if (this.flying) this.flyStep(dt, input, solid);
     else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, opts.air);
+    this.dashAge += dt;
     if (b.onGround) this.walkPhase += Math.hypot(b.vx, b.vz) * dt;
     this.fireCooldown -= dt;
     this.invulnT = Math.max(0, this.invulnT - dt);

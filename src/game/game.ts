@@ -79,8 +79,7 @@ import { dashTouches, DASH_DAMAGE, DASH_MINING } from '../entities/dash';
 import { castOrigin, crouchedContact } from '../entities/stance';
 import { Input, activeDevice, onDeviceChange } from '../input/input';
 import { DOUBLE_TAP_MS } from '../input/bindings';
-/** Degrees the field of view widens at the middle of a dash (DASH.md §4). */
-const DASH_FOV_KICK = 4;
+import { auraMotes, dashFovKick, streakSpawns, AURA_LIFE, AURA_SIZE, STREAK_LIFE, STREAK_THICK } from './dash-feel';
 import { PolarityHint } from './polarity-hint';
 import { hotFrom, hurtAngle, hurtKnock, hurtPan, type HurtFrom } from './hurt-feedback';
 import { controlParams } from '../input/labels';
@@ -100,6 +99,7 @@ import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, ty
 import { PotionEffects } from './potion-effects';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
+import { archLightPosition, attachArchLight } from '../render/arch-light';
 import { ChunkRenderer, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
@@ -173,7 +173,7 @@ import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
 import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_SLOT_SOURCE, berserk, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
-import { applyFov, FOV_DEFAULT, loadSettings, saveSettings, stepFov } from './settings';
+import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov } from './settings';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
@@ -776,7 +776,7 @@ export class Game {
     this.touch = new TouchControls(this.input);
     // the phone's way back to fullscreen after it was left (#161); its failures use the shared toast
     new FullscreenButton(this.input, key => this.hud.toast(key));
-    this.hands = new Hands(1);
+    this.hands = new Hands(1, this.atlas);
     this.scene.fog = new THREE.Fog(DUNGEON_FOG, 6, 34);
     // each world's scene objects hang under its own group; only the active one is visible (SKY.md §2.3)
     this.scene.add(this.dungeonRoot, this.skyRoot);
@@ -1005,6 +1005,7 @@ export class Game {
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
     this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
+    attachArchLight(this.chunks.material);
     this.debris = this.newDebris();
     this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
     this.missiles.clear(); this.lastCastTap = -Infinity; this.missileHinted = false;
@@ -1084,6 +1085,7 @@ export class Game {
     this.carve(FIRST_FLOOR + 1);
     p.spawnAt(...this.floors.get(k)!.spawn);
     p.yaw = box ? 0 : arrivalYaw(this.floors.get(k)!); p.pitch = 0;
+    this.updateArchLight(this.floors.get(k)?.rooms.find(r => r.type === 'start'));
     this.stream();
     this.depth = this.maxDepth = this.groundBand = k;
     this.room = -1;
@@ -1434,6 +1436,7 @@ export class Game {
       if (d.broken) this.doors.break(live);
       else if (!d.locked && live.locked) this.doors.unlock(live);
     });
+    this.updateArchLight(this.rooms.get(this.room));
     // regenerated pickups the save still holds keep their objects (the Roots' spots and the gifts point at them); the
     // rest were taken; what play dropped is laid again
     const free = this.pickups.list.filter(q => !q.taken), used = new Set<Pickup>(), laid: Pickup[] = [];
@@ -4797,6 +4800,30 @@ export class Game {
     }
   }
 
+  /**
+   * The aura of a dash (issue #306, DASH.md §4): a ring of the practice's light round the body, in every
+   * direction, as wide as what the dash touches, pushed outwards. Left where it is born, it trails to the
+   * sides and behind as the body runs.
+   */
+  private dashAura() {
+    const b = this.player.body;
+    const glow = pal('path.body.glow'), base = pal('path.body.base');
+    auraMotes(b, fx.random).forEach((m, i) => this.particles.mote({
+      x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz,
+      color: i % 2 ? base : glow, size: AURA_SIZE, life: AURA_LIFE,
+    }));
+  }
+
+  /** The speed streaks of a forward dash (issue #306): thin lines of air ahead of the eye that the body runs past. */
+  private dashSpeedStreaks() {
+    const p = this.player, b = p.body;
+    const eye = { x: b.x, y: b.y + p.eyeHeight, z: b.z };
+    const white = pal('cold.white');
+    for (const s of streakSpawns(p.dashDir, eye, p.dashVelocity, fx.random, prefersReducedMotion())) {
+      this.particles.mote({ x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, color: white, size: STREAK_THICK, life: STREAK_LIFE, len: s.len, dir: s.dir });
+    }
+  }
+
   private dashStrike(from: { x: number; y: number; z: number }) {
     const p = this.player, b = p.body;
     for (const e of this.enemies.list) {
@@ -4815,9 +4842,23 @@ export class Game {
     return this.damageBlock(x, y, z, DASH_MINING, 'melee', 'irimi');
   }
 
-  /** A slight widening of the view through a dash (DASH.md §4): the field of view plus a few degrees, back at its own value after it. */
-  private kickFov() {
-    const want = this.viewFov() + DASH_FOV_KICK * this.player.dashKick;
+  /** The world runs: the player plays (or the sandbox simulates unlocked), alive, with no screen over the world. */
+  private worldRuns(playing = this.input.playing || this.simulateUnlocked) {
+    return playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
+  }
+
+  /**
+   * The camera's push through a dash (issue #306, DASH.md §4): the field of view widens as the dash runs and
+   * settles back just after it (`dashFovKick`), never with reduced motion. Back at its own value after it, and at
+   * once when a pause, a death or a screen stops the world mid-dash.
+   * The base is the live view's field (`viewFov`), so a camera zoom (#499) is kept under the push.
+   */
+  private kickFov(running: boolean) {
+    const p = this.player;
+    // a pause, a death or any screen that holds the world ends the push at once: the dash's clock stops with the
+    // world, so the view would stay widened; the dash itself (its way, its invulnerability) is untouched
+    if (!running) p.endDashFeel();
+    const want = this.viewFov() + dashFovKick(p.dashAge, p.dashDir, prefersReducedMotion());
     if (Math.abs(this.camera.fov - want) < 1e-3) return;
     this.camera.fov = want;
     this.camera.updateProjectionMatrix();
@@ -5594,6 +5635,7 @@ export class Game {
       const ev = this.bus.emit('doorBreak', { door: d.id, locked: d.locked, source });
       if (ev.cancelled) continue;
       this.doors.break(d);
+      if (d.rooms.includes(this.room)) this.updateArchLight(this.rooms.get(this.room));
       this.particles.burst(d.cx, d.cy, d.cz, mat(MAT.crate).colors[0], 30, 6, 0.14);
       this.particles.burst(d.cx, d.cy, d.cz, pal('ink.ash'), 16, 3, 0.2);
       sfx.break(2);
@@ -7027,6 +7069,7 @@ export class Game {
       if (from && from.floor === r.floor) this.enemies.crossDoor(from.id, r.id);
       this.room = r.id;
       this.player.room = r.id;
+      this.updateArchLight(r);
       const first = !this.visited.has(r.id);
       this.visited.add(r.id);
       this.bus.emit('roomEnter', { room: r.id, floor: r.floor, type: r.type, template: r.template, firstVisit: first });
@@ -7043,6 +7086,28 @@ export class Game {
       }
     }
     if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+  }
+
+  /** Keep a single reflected glow on the local threshold. The room's baked light stays as-is. */
+  private updateArchLight(room: RoomInfo | undefined) {
+    const source = archLightPosition(this.chunks?.material);
+    if (!source) return;
+    source.set(0, -10000, 0);
+    if (!room || this.sandbox) return;
+    if (room.floor === FIRST_FLOOR) {
+      const tutorial = this.floors.get(FIRST_FLOOR);
+      const hall = tutorial?.rooms.find(r => r.template === 'roots-hall');
+      const sanctuary = tutorial?.chests.find(c => c.meditation);
+      if (room.id !== hall?.id && room.id !== sanctuary?.room) return;
+      const west = this.doors.list.find(d => d.id === hall?.doors.W && sanctuary && !d.broken && d.rooms.includes(sanctuary.room));
+      if (west) source.set(west.cx - 0.9, west.cy + 0.18, west.cz);
+      return;
+    }
+    const door = this.doors.list.find(d => d.rooms.includes(room.id) && !d.broken && (d.kind === 'normal' || d.kind === 'treasure'));
+    if (!door) return;
+    const alongX = door.axis === 'x';
+    const side = Math.sign(alongX ? door.cx - room.x0 - room.w / 2 : door.cz - room.z0 - room.d / 2);
+    source.set(door.cx + (alongX ? side : 0) * 0.9, door.cy + 0.18, door.cz + (alongX ? 0 : side) * 0.9);
   }
 
   /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the
@@ -7358,7 +7423,7 @@ export class Game {
     if (this.kairos.stopped && ((ctx !== 'play' && ctx !== 'paused') || this.transitioning || this.player.dead)) this.cancelKairos();
     this.beginRite(ctx);
     this.showAchievement(ctx);
-    const running = playing && !this.player.dead && !this.hud.screenOpen && !this.hud.tollOpen && !this.hud.sanctuaryOpen && !this.transitioning;
+    const running = this.worldRuns(playing);
     this.frameZoom(ctx === 'play');
     this.hud.viewfinder(!!this.photo && ctx === 'play');
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
@@ -7423,7 +7488,7 @@ export class Game {
     this.camera.getWorldDirection(this.camDir);
     spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
-    this.kickFov();
+    this.kickFov(running);
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     if (!this.hud.sanctuary.covering) {
       this.renderer.clear();
@@ -7494,7 +7559,9 @@ export class Game {
     if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
-    if (dashing || this.player.dashStarted) { this.dashTrail(dashFrom); this.dashStrike(dashFrom); }
+    if (dashing || this.player.dashStarted) {
+      this.dashTrail(dashFrom); this.dashAura(); this.dashSpeedStreaks(); this.dashStrike(dashFrom);
+    }
     this.clampHealth();
     this.updateHearts(dt);
     this.touchBlocks(dt);
