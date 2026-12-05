@@ -16,6 +16,7 @@ import { defaultMeta, noStore } from '../src/game/meta';
 import { PhotoAlbum } from '../src/game/polaroid';
 import { FOV_DEFAULT } from '../src/game/settings';
 import { Player } from '../src/entities/player';
+import { RestartHold } from '../src/input/restart-hold';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -62,12 +63,16 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     sanctuary: { covering: false },
     sanctuaryOpen: false, screenOpen: false, tollOpen: false, bannerOpen: false, presenceOfferOpen: false,
     kairos() {}, update() {}, fadeIn() {}, fadeOut() {}, dismissBanner() {}, screenKey() {}, closeScreen() {}, closeToll() {},
-    moveSelection() {}, confirmToll() {}, setFov() {}, viewfinder() {}, setPhotoButton() {},
+    moveSelection() {}, confirmToll() {}, setFov() {}, viewfinder() {}, setPhotoButton() {}, restartHoldProgress() {},
   };
-  // `restart` is the device that presses R this frame (null: no press)
+  const hold = new RestartHold();
+  let elapsed = 0;
   const input: any = {
-    playing: true, restart: null as string | null,
-    poll() {}, endFrame() {}, resume() {}, release() {}, suppress() {},
+    playing: true, restart: null as string | null, hold,
+    poll(dt: number) { elapsed += dt * 1000; },
+    keyboardRestartProgress: (allowed: boolean) => hold.progress(elapsed, allowed),
+    pressR: () => hold.press(elapsed),
+    endFrame() {}, resume() {}, release() {}, suppress() {},
     hit: () => false,
     hitBy: (name: string) => (name === 'restart' ? input.restart : null),
     navigate: () => ({ x: 0, y: 0 }),
@@ -117,11 +122,17 @@ function fightOn(g: any, room = ROOM, hp = 50) {
 /** The bar as the player sees it: the last value the HUD was given. */
 const bar = (g: any) => g.hud.bar;
 
-/** Press R on a device for one frame, then let the fade and the reveal run out. */
+/** Hold R on the keyboard or press the pad button, then let the fade and reveal run out. */
 function pressRestart(g: any, device: 'keyboard' | 'gamepad') {
-  g.input.restart = device;
-  frames(g, 1);
-  g.input.restart = null;
+  if (device === 'keyboard') {
+    g.input.pressR();
+    frames(g, 121);
+    g.input.hold.cancel();
+  } else {
+    g.input.restart = device;
+    frames(g, 1);
+    g.input.restart = null;
+  }
   return frames(g, RESTART_FRAMES);
 }
 
@@ -167,7 +178,18 @@ describe('the boss bar (issue #163)', () => {
     expect(bar(g)).toBeNull();
   });
 
-  it('hides when R resets the fight', () => {
+  it('keeps the active fight after R is released early', () => {
+    const g = rig();
+    fightOn(g);
+    g.input.pressR();
+    frames(g, 119);
+    g.input.hold.cancel();
+    frames(g, RESTART_FRAMES);
+    expect(g.bossRooms.size).toBe(1);
+    expect(bar(g)).not.toBeNull();
+  });
+
+  it('hides when holding R resets the fight', () => {
     const g = rig();
     fightOn(g);
     frames(g, 1);
