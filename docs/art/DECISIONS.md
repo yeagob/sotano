@@ -12,6 +12,8 @@
 
 ---
 
+**Material finish and doorway light (owner review, #501).** Keep the original bonds, silhouettes and palette of each block. Prefer restrained wear, quiet faces and clean joints, including on doors and chests. The dungeon may give one nearby threshold a soft warm gradient on the stone or brass frame alone. It uses the existing atlas sample, with no relief sampling or additional scene lights; the baked room shading and visual damage marks are preserved.
+
 ## 1. The style: "Vessel Light"
 
 **Ruling.** The style is called **Vessel Light** (OWNER to confirm the name; Q1). Proposed by Dir as an alternative, adopted by Cre, Mat, Mea, Tech and Ply in round 2. "Lantern Clay" (Dir r1) lost because it names a texture; "Vessel Light" names the cosmology (shattered vessels, shards, repair) and the rule.

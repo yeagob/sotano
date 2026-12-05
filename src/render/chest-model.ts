@@ -33,6 +33,18 @@ function planks(r: Ramp, inside: boolean): THREE.CanvasTexture {
       for (let k = 0; k < gl; k++) px((gx + k) % 16, p * 3 + 1, r.d);
     }
   }
+  if (!inside) {
+    for (let row = 0; row < 4; row++) {
+      const [x, width] = grain[row];
+      for (let j = 0; j < width + 2; j++) {
+        if ((x + j) % 16 === joints[row]) continue;
+        g.globalAlpha = 0.50;
+        px((x + j) % 16, row * 3, r.b);
+        px((x + j + 1) % 16, row * 3 + 2, r.h);
+      }
+    }
+    g.globalAlpha = 1;
+  }
   const t = new THREE.CanvasTexture(c);
   t.magFilter = THREE.NearestFilter;
   t.minFilter = THREE.NearestFilter;
@@ -94,6 +106,7 @@ export function buildChest(opts: { keys: number; practice: boolean }): ChestMode
   const keys = Math.max(0, Math.min(3, Math.floor(opts.keys)));
   const locked = keys > 0;
   const m = mats();
+  const wood = m.wood;
   const band = opts.practice ? m.brass : m.band;
   const cap = opts.practice ? m.brassHi : locked ? m.capLocked : m.capFree;
   const bw = locked ? 3 : 2;
@@ -102,11 +115,11 @@ export function buildChest(opts: { keys: number; practice: boolean }): ChestMode
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
-  box(body, faces(m.wood, m.inside, 2), -6, 6, 0, 3, -4, 4);
-  box(body, faces(m.wood, m.inside, 5), -7, 7, 0, 8, 4, 5);
-  box(body, faces(m.wood, m.inside, 4), -7, 7, 0, 8, -5, -4);
-  box(body, faces(m.wood, m.inside, 1), 6, 7, 0, 8, -4, 4);
-  box(body, faces(m.wood, m.inside, 0), -7, -6, 0, 8, -4, 4);
+  box(body, faces(wood, m.inside, 2), -6, 6, 0, 3, -4, 4);
+  box(body, faces(wood, m.inside, 5), -7, 7, 0, 8, 4, 5);
+  box(body, faces(wood, m.inside, 4), -7, 7, 0, 8, -5, -4);
+  box(body, faces(wood, m.inside, 1), 6, 7, 0, 8, -4, 4);
+  box(body, faces(wood, m.inside, 0), -7, -6, 0, 8, -4, 4);
   for (const x0 of [-8, 6]) for (const z0 of [-6, 4]) box(body, cap, x0, x0 + 2, 0, 2, z0, z0 + 2);
   const trimmed = locked || opts.practice;
   for (const x of bx) {
@@ -121,9 +134,9 @@ export function buildChest(opts: { keys: number; practice: boolean }): ChestMode
   const top = new THREE.Group();
   top.position.set(0, -HINGE_Y * T, -HINGE_Z * T);
   lid.add(top);
-  box(top, faces(m.wood, m.inside, 3), -7, 7, 8, 10, -5, 6);
-  box(top, m.wood, -7, 7, 10, 12, -4, 5);
-  box(top, m.wood, -7, 7, 12, 13, -2, 3);
+  box(top, faces(wood, m.inside, 3), -7, 7, 8, 10, -5, 6);
+  box(top, wood, -7, 7, 10, 12, -4, 5);
+  box(top, wood, -7, 7, 12, 13, -2, 3);
   for (const x of bx) {
     // the band's underside sits a hair above the lid's inside face: flush, the two flicker (z-fighting)
     box(top, band, x, x + bw, opts.practice ? 9 : 8.05, 11, -5, 7);
