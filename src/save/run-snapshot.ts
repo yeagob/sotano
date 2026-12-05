@@ -108,7 +108,8 @@ export interface PlayerPart {
   hp: number;
   layers: { kind: string; hp: number }[];
   starT: number;
-  blood: { left: number; t: number } | null;
+  /** The blood heart's provisional container: seconds charged so far (#498). */
+  blood: { t: number } | null;
   breath: number;
   keys: number; bombs: number;
   hand: CarriedPlain[];

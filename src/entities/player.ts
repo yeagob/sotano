@@ -13,7 +13,7 @@ import type { ElementDef } from '../content/elements';
 import type { PartDef } from '../content/parts';
 import type { Flask } from '../content/potions';
 import type { Actor, ActorId, Faction } from './actors';
-import type { BloodRegen, HeartLayer } from './hearts';
+import type { BloodCharge, HeartLayer } from './hearts';
 import type { DashDir } from '../input/gestures';
 import { dashCells, dashDisplacement, DASH_COOLDOWN, DASH_SAMPLE, DASH_TIME } from './dash';
 import { CROUCH_H, CROUCH_SPEED, EYE_CROUCH, EYE_STAND, RUN_SPEED, roomToStand, STAND_H, supportedAt } from './stance';
@@ -98,7 +98,8 @@ export class Player implements Actor {
   hp = 24;
   layers: HeartLayer[] = [];
   starT = 0;
-  blood: BloodRegen | null = null;
+  /** The blood heart's provisional container while it charges (#498); null when none is charging. */
+  blood: BloodCharge | null = null;
   /** Seconds of invulnerability left after a hit. */
   invulnT = 0;
   /** Child's Pose (RUN-AND-CROUCH.md): the body is crouched (a block shorter, eye lowered, slower, never off a ledge). */

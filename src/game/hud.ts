@@ -7,7 +7,7 @@
 // LOCALIZATION.md); `relocalize()` redraws whatever is on screen when the language changes.
 
 import { heartQuarters, HEART } from '../entities/actors';
-import { heartCount } from '../entities/hearts';
+import { bloodFill, heartCount } from '../entities/hearts';
 import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
 import { BASE_STATS, fmtStat, statLabel, type StatName } from '../core/stats';
@@ -191,6 +191,8 @@ export class Hud {
   private secretShown = false;
   private handKey = '';
   private heartsKey = '';
+  /** The provisional container's fill while a blood heart charges (#498): its clip is set each frame, not rebuilt. */
+  private chargeFillEl: HTMLElement | null = null;
   private slotUrls = new Map<number, string>();
   private debugTimer = 0;
   private toastTimer = 0;
@@ -638,13 +640,16 @@ export class Hud {
         html += q === 0 ? '<span class="heart"></span>' : `<span class="heart">${fill(q, '')}</span>`;
       }
       for (const l of p.layers) html += `<span class="heart layer">${fill(heartQuarters(l.hp, 0), `k-${l.kind}`)}</span>`;
+      // the blood heart's provisional container: an empty heart that fills from the bottom while it charges (#498)
+      if (p.blood) html += '<span class="heart charge"><span class="heart full k-blood"></span></span>';
       this.heartsEl.innerHTML = html;
+      this.chargeFillEl = p.blood ? this.heartsEl.querySelector<HTMLElement>('.heart.charge > .heart') : null;
       this.heartsEl.classList.toggle('safe', p.invulnT > 0 && !star);
       this.heartsEl.classList.toggle('star', star);
-      this.heartsEl.classList.toggle('blood', !!p.blood);
       this.heartsEl.classList.toggle('low', hp > 0 && heartCount(hp, p.layers) <= 1 && hp + p.layers.reduce((a, l) => a + l.hp, 0) <= HEART);
       this.starEl.classList.toggle('on', star);
     }
+    if (this.chargeFillEl && p.blood) this.chargeFillEl.style.clipPath = `inset(${((1 - bloodFill(p.blood)) * 100).toFixed(2)}% 0 0 0)`;
     // spirit: only in the sky; the outline slides (CSS) to the new length, and the number is whole
     const sky = g.inSky;
     this.heartsRow.classList.toggle('sky', sky);
