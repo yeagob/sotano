@@ -91,7 +91,7 @@ So with both practices the button kneels while you stand still and dashes while 
 
 ## 3. The screen
 
-The tab button opens the screen (the same one Esc and Tab open on the keyboard, see [KEYBOARD.md](KEYBOARD.md) §1), on its **Menu** tab: the pause card, controls, language, the field of view (drag its bar, or tap − and +; 40 px buttons) and New run. The **Practices** tab is one tap away at the top of the same screen. Tapping the button again, or "Tap to play", returns to the game. The world stops while the screen is open, on every device.
+The tab button opens the pause menu. Continue returns to play, New run opens a confirmation, and Options opens the sections for controls, graphics, sound, language, the journal and credits. Tap the globe or speaker for direct access. Practices and the map are tabs above the pause menu. The world stops while the screen is open.
 
 ## 4. What leaves the screen
 

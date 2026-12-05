@@ -2113,7 +2113,8 @@ export class Game {
   private wallIntention(p: { kind: 'actor' | 'cube' | 'block'; x: number; y: number; z: number; nz: number; intent: IntentSpec }) {
     if (p.kind !== 'block' || p.intent.polarity !== 'positive' || p.nz >= 0 || !this.photoMount) return;
     if (this.photo || this.hud.screenOpen || this.hud.bannerOpen || this.player.dead || this.sandbox) return;
-    const bx = Math.floor(p.x), by = Math.floor(p.y), bz = Math.floor(p.z);
+    // the hit point lies on the board's face; nudged a hair into the block (against the normal), float rounding cannot put it in the air cell (#500)
+    const bx = Math.floor(p.x), by = Math.floor(p.y), bz = Math.floor(p.z - p.nz * 1e-3);
     if (!this.photoBlocks.some(([x, y, z]) => x === bx && y === by && z === bz)) return;
     const { w, h } = photoBoardPx();
     const print = printHit(this.album.cache, this.photoMount, p.x, p.y, w, h);
@@ -4260,6 +4261,8 @@ export class Game {
     if (id === AIR) return false; // a door
     if (id === MAT.alembic) { this.hitLab(hit.x, hit.y, hit.z, polarity); return false; }
     if (id === MAT.kitchen) return false;   // unbreakable, and an intention does nothing to it
+    // a negative intention never damages the photo wall's board: it does nothing to it, as to the kitchen (PHOTOS §5)
+    if (polarity === 'negative' && this.photoBlocks.some(([x, y, z]) => x === hit.x && y === hit.y && z === hit.z)) return false;
     if (polarity === 'positive') {
       if (this.skyPositiveBlock(hit.x, hit.y, hit.z, 'intent')) return true;
       const block = this.world.idx(hit.x, hit.y, hit.z);

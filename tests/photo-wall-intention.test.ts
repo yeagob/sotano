@@ -122,4 +122,45 @@ describe('a positive intention on a print of the photo wall (issue #500)', () =>
     expect(probe.opened).toEqual(['b', 'a']);
     expect(x.album.count).toBe(3);
   });
+
+  it('a hit exactly on the board face, or a hair short of it (float rounding), opens the print (issue #500 review)', { timeout: 120000 }, async () => {
+    const { Game } = await import('../src/game/game');
+    const { photoBoardPx, printFrame } = await import('../src/render/photo-board');
+    const g = new Game({} as HTMLCanvasElement, 'ABCD-EFGH');
+    const x = g as Any;
+    expect(x.album.add({ id: 'a', floor: 1, at: 1, src: 'data:image/jpeg;base64,AAAA' })).not.toBeNull();
+    const m = x.photoMount;
+    const z0 = Math.ceil(m.z) - 7; // the board's block is the cell z0 + 7; its face toward the player is at z0 + 7
+    const { w: W, h: H } = photoBoardPx();
+    const f = printFrame(x.album.find('a')!.slot, W, H);
+    const u = f.x + f.w / 2, v = f.y + f.h / 2;
+    const px = m.x + m.w / 2 - u / W * m.w, py = m.y + m.h / 2 - v / H * m.h;
+    const hitAt = (z: number) => x.bus.emit('intentHit', { kind: 'block', target: -1, x: px, y: py, z, nx: 0, ny: 0, nz: -1, vx: 0, vy: 0, vz: 1, intent: { polarity: 'positive' } });
+    const before = probe.opened.length;
+
+    hitAt(z0 + 7);
+    expect(probe.opened.slice(before)).toEqual(['a']);
+
+    hitAt(z0 + 7 - 1e-9);
+    expect(probe.opened.slice(before)).toEqual(['a', 'a']);
+    expect(x.album.count).toBe(1);
+  });
+
+  it('a negative intention on the board does not damage it: its blocks, the wall and the prints stay (PHOTOS §5)', { timeout: 120000 }, async () => {
+    const { Game } = await import('../src/game/game');
+    const g = new Game({} as HTMLCanvasElement, 'ABCD-EFGH');
+    const x = g as Any;
+    expect(x.album.add({ id: 'a', floor: 1, at: 1, src: 'data:image/jpeg;base64,AAAA' })).not.toBeNull();
+    const cells: [number, number, number][] = x.photoBlocks.slice();
+    expect(cells.length).toBeGreaterThan(0);
+    const before = cells.map(([a, b, c]) => x.world.get(a, b, c));
+
+    // a strong negative intention (mining 1e6) on every board block: each refuses, as it does for the kitchen
+    for (const [a, b, c] of cells) expect(x.intentHitsBlock({ x: a, y: b, z: c, nx: 0, ny: 0, nz: -1 }, 1e6, 'negative')).toBe(false);
+
+    expect(cells.map(([a, b, c]) => x.world.get(a, b, c))).toEqual(before);
+    expect(x.photoBlocks).toEqual(cells);
+    expect(x.photoMount).toBeTruthy();
+    expect(x.album.count).toBe(1);
+  });
 });
