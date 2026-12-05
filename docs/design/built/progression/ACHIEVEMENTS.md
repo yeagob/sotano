@@ -293,6 +293,15 @@ When an achievement is earned the player sees, in one corner notice: its name, i
 - **Juice.** A burst of gold motes around the player, a soft rising chime (a new short WebAudio cue, gentle, no repetition), no screen shake. The card is redrawn on a language change like the item banner (`Hud.relocalize`).
 - **Cap.** At level 100 the gain line names no step if none is left; the mastery line still shows 100 of 100.
 
+## 4b. The menu's Achievements section (issue #503)
+
+The title and pause menu has an **Achievements** button on its home page that opens a section of the same menu (`data-menu-page="achievements"`, a page of the Menu and inventory screen of `sotano-popups`, not a new type). It reads the save's `achievements` record and nothing else; it never tracks, unlocks, counts or writes (`src/game/achievements-view.ts`, pure; `src/game/achievements-page.ts` draws it each time the section opens and on a language change; style in `src/game/achievements-page.css`).
+
+- **Counter:** `achievements.count`, "N / 100" in Pixelify Sans 28 px gold, with a thin gold bar. N is the catalogue ids earned, capped at 100, the same count as `mastery`.
+- **Earned:** a ladder in the order earned (oldest first, ties in catalogue order), each row with the medal glyph and the notice's gold accent bar: `achievement.<id>.name`, then `achievements.earnedAt` ("Level {level} · earned {when}"), the unlock time the save holds, formatted for the language on screen and the player's time zone (`Intl.DateTimeFormat`, medium date, short time: "Nov 20, 2026, 10:00 AM" / "20 nov 2026, 10:00"), then the condition, `achievement.<id>.desc`. A time that is not a positive number shows the level alone (`achievements.level`). Ids the catalogue no longer has are not shown.
+- **Locked:** one slot with a question mark per level not yet earned, up to 100 (the 22 pending levels of #179 are slots like the others), under `achievements.hidden` ("{n} still hidden"). A slot never says what it hides.
+- **Controls:** every earned row and the locked grid take focus (`data-focus`, `landing-menu.ts` `controls`), so the arrows, Tab, the pad's stick or d-pad move down the page and scroll it; Back, Esc and the pad's B leave it; touch scrolls with a finger and taps the button. Two columns of rows on a wide screen, one at 700 px or less.
+
 ## 5. What the issue asked that the owner's decisions replace
 
 - "The first ten improvements are earned sequentially, at most one boss step per run": replaced by decision 8 and its correction (two achievements per boss, destroyed and converted; every first time counts, several per run, any order).

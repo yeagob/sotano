@@ -5482,6 +5482,24 @@ export class Game {
     }
   }
 
+  /**
+   * A loose red heart of the Roots at full health is pushed, not taken (issue #473): it stays unconsumed and slides
+   * toward the descent. Only the Roots (floor 0's band); a heart that has fallen below is an ordinary pickup again.
+   */
+  private pushesHeart(p: Pickup): boolean {
+    return p.type === 'heart' && p.heart === 'red' && this.player.hp >= this.maxHp && bandOf(p.y) === FIRST_FLOOR;
+  }
+
+  /** Pushes a red heart away from the player, along the way the player moves when they are running (as a loose cube's kick). */
+  private pushHeart(p: Pickup, b: { x: number; z: number; vx: number; vz: number }) {
+    const dx = p.x - b.x, dz = p.z - b.z, horiz = Math.hypot(dx, dz);
+    const speed = Math.hypot(b.vx, b.vz);
+    let kx = horiz > 0.01 ? dx / horiz : -Math.sin(this.player.yaw), kz = horiz > 0.01 ? dz / horiz : -Math.cos(this.player.yaw);
+    if (speed > 0.5) { kx = kx * 0.5 + (b.vx / speed) * 0.5; kz = kz * 0.5 + (b.vz / speed) * 0.5; }
+    if (!this.pickups.push(p, kx, kz)) return;
+    sfx.kick();
+  }
+
   private pullPickups(dt: number) {
     const reach = this.stats.get('magnet');
     if (reach <= 0) return;
@@ -5489,6 +5507,8 @@ export class Game {
     for (const p of this.pickups.list) {
       if (p.taken || p.delay > 0 || p.homing || p.age < POP_IN_PULL) continue;
       if (p.type !== 'key' && p.type !== 'bomb' && p.type !== 'heart') continue;
+      // a red heart the player would push is not dragged back to them by the magnet
+      if (this.pushesHeart(p)) continue;
       const dx = b.x - p.x, dy = b.y + 0.9 - p.y, dz = b.z - p.z;
       const d = Math.hypot(dx, dy, dz);
       if (d > reach || d < 1e-3) continue;
@@ -5511,6 +5531,7 @@ export class Game {
         continue;
       }
       if (horiz > 0.8 || dy < -1.2 || dy > 1.2) continue;
+      if (this.pushesHeart(p)) { this.pushHeart(p, b); continue; }
       if (p.type === 'part' || p.type === 'flask') {
         const carried = p.carried;
         if (carried && p.delay <= 0 && this.player.hand.length < Math.floor(this.stats.get('carry'))) {
