@@ -5,6 +5,7 @@ import {
 } from './bindings';
 import { enterFullscreen, FullscreenEscape } from './fullscreen';
 import { DoubleFlick, DoubleTap, type DashDir } from './gestures';
+import { RestartHold } from './restart-hold';
 
 let current: Device = 'keyboard';
 
@@ -78,6 +79,7 @@ export class Input {
   private padPrev = new Set<number>();
   private padMove = { x: 0, y: 0 };
   private padIndex = -1;
+  private restartHold = new RestartHold();
   private doubleTap = new DoubleTap();
   private flick = new DoubleFlick();
   private gestureNow: Gesture | null = null;
@@ -109,13 +111,19 @@ export class Input {
       this.use('keyboard');
       const inFullscreen = typeof document !== 'undefined' && !!document.fullscreenElement;
       if (this.fullscreenEscape.takes(e.code, inFullscreen, performance.now())) return;
-      if (!e.repeat && !this.keys.has(e.code)) this.pressed.add(e.code);
+      if (!e.repeat && !this.keys.has(e.code)) {
+        this.pressed.add(e.code);
+        if (BINDING.restart.keyboard.keys?.includes(e.code)) this.restartHold.press(performance.now());
+      }
       this.keys.add(e.code);
       const dir = KEY_DIR[e.code];
       if (dir && !e.repeat && this.doubleTap.press(dir, performance.now() / 1000)) this.gesture('dash', dir, 'keyboard');
       if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
     });
-    addEventListener('keyup', e => this.keys.delete(e.code));
+    addEventListener('keyup', e => {
+      this.keys.delete(e.code);
+      if (BINDING.restart.keyboard.keys?.includes(e.code)) this.restartHold.cancel();
+    });
     addEventListener('blur', () => this.lost());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.lost(); });
     document.addEventListener('fullscreenchange', () => this.fullscreenEscape.changed(!!document.fullscreenElement, performance.now()));
@@ -141,7 +149,7 @@ export class Input {
       if (this.locked && this.modal) { this.giveBack(); return; }
       this.skipLookEvent = this.locked;
       if (!this.locked) {
-        this.mouse.clear(); this.keys.clear();
+        this.mouse.clear(); this.keys.clear(); this.restartHold.cancel();
         if (!this.expectUnlock) this.engaged = false;
       }
       this.expectUnlock = false;
@@ -224,7 +232,7 @@ export class Input {
   release() {
     this.lockAttempt++;
     this.engaged = false;
-    this.mouse.clear(); this.keys.clear();
+    this.mouse.clear(); this.keys.clear(); this.restartHold.cancel();
     if (this.locked) document.exitPointerLock?.();
   }
 
@@ -269,6 +277,11 @@ export class Input {
   digit(): number {
     for (let i = 1; i <= 9; i++) if (this.pressed.has(`Digit${i}`)) return i - 1;
     return -1;
+  }
+
+  /** Keyboard restart is a hold; the pad and touch still use the menu's press actions. */
+  keyboardRestartProgress(allowed: boolean) {
+    return this.restartHold.progress(performance.now(), allowed && !this.suppressed.has('restart'));
   }
 
   held(a: Action) { return !this.suppressed.has(a) && this.raw(a); }

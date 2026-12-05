@@ -7312,7 +7312,11 @@ export class Game {
   }
 
   frame(dt: number) {
-    if (this.realmFrame()) return;
+    if (this.realmFrame()) {
+      this.input.keyboardRestartProgress(false);
+      this.hud.restartHoldProgress(0);
+      return;
+    }
     dt = Math.min(dt, 0.05);
     const inp = this.input;
     inp.poll(dt);
@@ -7322,9 +7326,18 @@ export class Game {
     // with the camera out, the pad's down zooms the photo out: it does not open the recipe book (#499)
     if (this.photo) inp.suppress('recipes');
     const restartBy = inp.hitBy('restart');
-    if (ctx === 'paused' && restartBy === 'gamepad' && this.hud.menu.started) this.hud.menu.open('restart');
-    else if (restartBy === 'keyboard' ? ctx === 'play' || ctx === 'dead' : restartBy && ctx === 'dead') this.requestRestart();
-    else if (ctx === 'dead' && this.deadT > DEATH_GRACE && inp.hit('confirm')) this.requestRestart();
+    const restartAllowed = (ctx === 'play' || ctx === 'dead') && !this.transitioning && !this.photo &&
+      !inp.hit('pause') && !inp.hit('inventory') && !inp.hit('map') && !inp.hit('recipes') && !inp.hit('photo');
+    const restartProgress = inp.keyboardRestartProgress(restartAllowed);
+    if (restartProgress === 1) {
+      this.hud.restartHoldProgress(1);
+      this.requestRestart();
+    } else {
+      if (this.restartT <= 0) this.hud.restartHoldProgress(restartProgress);
+      if (ctx === 'paused' && restartBy === 'gamepad' && this.hud.menu.started) this.hud.menu.open('restart');
+      else if (ctx === 'dead' && (restartBy === 'gamepad' || restartBy === 'touch')) this.requestRestart();
+      else if (ctx === 'dead' && this.deadT > DEATH_GRACE && inp.hit('confirm')) this.requestRestart();
+    }
     const photoBy = inp.hitBy('photo');
     if ((photoBy === 'keyboard' && ctx === 'play') || (photoBy === 'gamepad' && ctx === 'paused')) this.act('photo');
     else if (ctx === 'paused' && inp.hitBy('confirm') === 'gamepad') this.hud.menu.activate();
@@ -7338,6 +7351,7 @@ export class Game {
     if (this.restartT > 0) {
       this.restartT -= dt;
       if (this.restartT <= 0) {
+        this.hud.restartHoldProgress(0);
         if (this.sandbox) this.newSandbox(this.sandbox);
         else { const keep = this.rebirthKeep ?? undefined; this.rebirthKeep = null; this.newRun(undefined, keep); }
         this.revealT = 0;
