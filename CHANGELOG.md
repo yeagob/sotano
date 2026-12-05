@@ -6,6 +6,11 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.5.f1 · 2026-12-05
+
+### Fixed
+- A quick tap of R can no longer end your run. Hold it for two seconds to restart; release early to cancel (#525).
+
 ## 0.3.5 · 2026-12-05
 
 ### Changed

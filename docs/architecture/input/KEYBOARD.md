@@ -30,7 +30,7 @@ The desktop scheme. Part of [Input](README.md).
 | pause | Esc (the browser releases the pointer and the menu tab of the screen shows) |
 | field of view (on the menu) | the left and right arrows, or the mouse on the bar or on − and + |
 | mute music, mute effects (on the menu) | Tab to the switch, then Enter or Space; or click it. Each switch flips its own bus only (#217) |
-| restart | R, while playing or dead |
+| restart | Hold R for 2 seconds while playing or dead. The screen darkens; releasing early or losing focus cancels. |
 | book | H, on the pause card or the death screen (download the book at 100%) |
 | confirm | any mouse button while captured, or Enter; accepts a Presence offer |
 | back | Esc; declines a Presence offer |
