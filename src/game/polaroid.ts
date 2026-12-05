@@ -168,6 +168,11 @@ export class PhotoAlbum {
     return true;
   }
 
+  /** Takes over a whole album (an imported save's union, src/save/transfer.ts), written at once. */
+  replace(next: PhotoCache) {
+    this.commit(next);
+  }
+
   private commit(next: PhotoCache) {
     this.state = next;
     this.store.write(serializePhotos(next));

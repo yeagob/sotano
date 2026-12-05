@@ -70,13 +70,14 @@ function magicMatches(bytes: Uint8Array): boolean {
   return true;
 }
 
-async function gzip(data: Uint8Array): Promise<Uint8Array> {
+/** Gzip of some bytes (the save file body, and the run store's bytes: run-bytes.ts). Rejects only if the platform cannot compress. */
+export async function gzip(data: Uint8Array): Promise<Uint8Array> {
   const source = streamOf(data);
   return collect(source.pipeThrough(new CompressionStream('gzip')), Infinity) as Promise<Uint8Array>;
 }
 
 /** Inflates, or returns null when the output passes `limit` bytes. A truncated or garbage stream throws (the caller reads it as corrupt). */
-async function gunzip(data: Uint8Array, limit: number): Promise<Uint8Array | null> {
+export async function gunzip(data: Uint8Array, limit: number): Promise<Uint8Array | null> {
   return collect(streamOf(data).pipeThrough(new DecompressionStream('gzip')), limit);
 }
 
