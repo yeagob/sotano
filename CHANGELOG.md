@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Changed
+- At full health, walking into a red heart on the Roots pushes it toward the way down instead of leaving it still; it falls through an opened descent and stays on the floor below (#473).
+
 ## 0.3.4.f2 · 2026-12-04
 
 ### Fixed
