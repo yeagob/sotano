@@ -3921,6 +3921,7 @@ export class Game {
       // a room only clears once its last wave is down and queued blasts (e.g. a last Panic's burst) have gone off
       if (lastWave && remaining === 0 && this.omensIn(id) === 0 && this.blasts.pending === 0) {
         st.cleared = true;
+        st.sealed = false;
         this.doors.seal(id, false);
         this.enemies.hideRoom(id, false);
         // Isaac-style clear reward, pre-rolled per room: the room's own fork gives one uniform
@@ -3936,6 +3937,7 @@ export class Game {
         this.potionsEnded(this.potions.endRooms());
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
+        this.runSave?.request();
       } else if (!inside && st.sealed) {
         // the player dug their way out: keep the doors shut until it's cleared, reseal on return
         st.sealed = false;
@@ -3987,6 +3989,7 @@ export class Game {
       music.fightEnd();
       if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
       sfx3.reveal();
+      this.runSave?.request();
     }
   }
 
@@ -7154,7 +7157,9 @@ export class Game {
     st.defeated = true;
     st.t = HOLE_DELAY;
     this.doors.seal(st.room, false);
-    this.roomState.get(st.room)!.cleared = true;
+    const room = this.roomState.get(st.room)!;
+    room.cleared = true;
+    room.sealed = false;
     const f = this.floors.get(floor)!;
     // `mastery`: the level the run was carved with (a debug level counts as 0), for the Shadow at the maximum difficulty (#353)
     if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
@@ -7165,6 +7170,7 @@ export class Game {
     music.fightEnd();
     this.hud.shake(0.6);
     sfxBoss.defeat(f.boss);
+    this.runSave?.request();
   }
 
   /** The boss bar follows the one fight the player is in: the spawned boss of this room, alive, while the player lives. Called every underground frame outside the simulation step, so it also runs under the death screen, a menu, the pause card and the R fade; a death, a reset (which clears bossRooms) or leaving the room hides it, and only a resumed fight shows it again. */
