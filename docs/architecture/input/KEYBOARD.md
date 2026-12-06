@@ -16,6 +16,7 @@ The desktop scheme. Part of [Input](README.md).
 | photo (with the Instant Camera, issue #355) | P in play opens the square viewfinder, once per floor; P again puts the camera away; left click is the shutter. After a toll paid below the Roots the viewfinder opens by itself |
 | zoom the camera (camera out, issue #499) | the mouse wheel (up zooms in, down zooms out), or = and - (the numpad's + and - too): one step is a quarter, from 1 to 4 times. While the camera is out the wheel zooms and does not switch the carried item |
 | erase a photo (the Photos tab of the screen) | Delete or Backspace on the selected photo, or a right click on it: it is gone for ever. Enter or a click enlarges it |
+| the full-screen photo (issue #529) | the wheel zooms about the cursor and a drag pans; + and - step 0.5 (the numpad too); the arrows pan; Enter toggles 1 and 2; S shares; D downloads; Esc returns to the grid. A click on the backdrop does nothing |
 | throw | Q |
 | drink | G |
 | bomb | E |

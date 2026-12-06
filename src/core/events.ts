@@ -57,6 +57,14 @@ export class EventBus<Events extends { [K in keyof Events]: object }> {
     if (type === null) this.deferred = this.deferred.filter(d => d.source !== source);
   }
 
+  /** `off(null, source)` for every source in the set, in one pass over each event's hooks (the rebuild of the items
+   *  removes all of its sources together: one pass per list instead of one per source). */
+  offSources(sources: ReadonlySet<string>) {
+    if (sources.size === 0) return;
+    for (const [k, list] of this.hooks) this.hooks.set(k, list.filter(h => !sources.has(h.source)));
+    this.deferred = this.deferred.filter(d => !sources.has(d.source));
+  }
+
   /** Emits the event and returns the context (as modified by the hooks). */
   emit<K extends keyof Events>(type: K, payload: Events[K]): Events[K] & EventCtx {
     const ctx = payload as Events[K] & EventCtx;

@@ -82,8 +82,9 @@ function cleanKept(x: unknown): EchoKept | undefined {
   if (x.kind === 'bomb' || x.kind === 'key') {
     return typeof x.count === 'number' && Number.isInteger(x.count) && x.count >= 1 ? { kind: x.kind, count: x.count } : undefined;
   }
-  if (x.kind === 'practice' && typeof x.item === 'string' && x.item.length > 0) return { kind: 'practice', item: x.item };
-  return undefined;
+  if (x.kind !== 'practice' || typeof x.item !== 'string' || x.item.length === 0) return undefined;
+  const pool = Array.isArray(x.pool) ? [...new Set(x.pool.filter((id): id is string => typeof id === 'string' && id.length > 0))] : [];
+  return pool.length ? { kind: 'practice', item: x.item, pool } : { kind: 'practice', item: x.item };
 }
 
 function cleanFade(x: unknown): FadeRecord | undefined {
@@ -93,7 +94,8 @@ function cleanFade(x: unknown): FadeRecord | undefined {
   return { floor: x.floor, kept };
 }
 
-const copyFade = (f: FadeRecord): FadeRecord => ({ floor: f.floor, kept: { ...f.kept } });
+const copyKept = (k: EchoKept): EchoKept => (k.kind === 'practice' && k.pool ? { ...k, pool: [...k.pool] } : { ...k });
+const copyFade = (f: FadeRecord): FadeRecord => ({ floor: f.floor, kept: copyKept(f.kept) });
 
 /** Keeps every field on its own: a bad one reads as its default and the others are kept. Unknown fields are dropped. */
 function clean(input: unknown): MetaState {
