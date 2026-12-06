@@ -22,7 +22,7 @@ Floors are numbered as the code numbers them: the roots are floor 0, the frozen 
 - **The locked vault door.** Each floor with a locked door has one key. It lies on a key spot of a normal room, or in the middle of a normal room if no template has one.
 - **The chests of the floor.** For the chests, a floor leaves about three keys for every four its chests ask (rounded up), on open tiles of normal rooms. You cannot open every chest on a floor.
 - **Chest contents.** A key is one of the four rolls in a chest (weight 3 of 10, with luck).
-- **Crates.** A crate that breaks may give a key, a heart or a small bomb (see [TIERS](../blocks/TIERS.md)).
+- **Crates.** A crate that breaks may give a key, a heart, a small bomb, or a potion or meal (see [TIERS](../blocks/TIERS.md)).
 - **Room clear.** When the last projection of a room is gone, the room may drop a key. The clear table is heart 3, bomb 2, key 2, nothing 7; luck raises the chance of a drop.
 - **The roots.** The roots always lay one key and one bomb loose on a free tile of a roots room, as a fixed reward.
 

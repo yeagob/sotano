@@ -130,7 +130,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `land` | — (react) | touching ground after a fall (`fallSpeed` in blocks/s; the feet's position `x, y, z`) |
 | `doorOpen` | `needsKey`, or cancel | approaching a door |
 | `chestOpen` | `cost` (keys, 0 = free), or cancel | walking up to a closed chest |
-| `blockLoot` | `drops` (blocks drop nothing but themselves, except a crate's roll of a key, heart or bomb, at its floor's chance of 10% to 30%) | after a block breaks |
+| `blockLoot` | `drops` (blocks drop nothing but themselves, except a crate's ordinary roll of a key, heart or bomb; its potion or meal alternative is a flask, not a `PickupKind` in this hook) | after a block breaks |
 | `burst` *(react only)* | nothing: `source` names the item whose pulse went off (Kindling, Stolen Fire) | a pulse (`ItemApi.pulse`) goes off: damage to the projections in a sphere |
 | `bombPlace` | `fuse`, or cancel | pressing E |
 | `missileLaunch` | `speed` (steady, blocks/s), `range` (blocks), `polarity` (negative: a bomb blast; positive: a love explosion), or cancel (no bomb is spent) | a quick double tap of the fire control with the `missile` stat, a bomb in the counter and room to arm |
