@@ -11,10 +11,11 @@ export function hoverRedraws(selected: string | null, hovered: string): boolean 
   return selected !== hovered;
 }
 
-/** Whether a mouse click starts play from the pause card: only on its backdrop (outside the card and its scrollbar),
- *  only on the keyboard and mouse, and never while the screen (items, map, recipes) is open. */
+/** Whether a click or a tap on the pause card's backdrop starts play, as Continue does (#533): only on its backdrop (outside
+ *  the card and its scrollbar), on the keyboard and mouse or on touch (a tap is a click too), never on the gamepad, and
+ *  never while the screen (items, map, recipes) is open. */
 export function backdropResumes(o: { device: Device; screenOpen: boolean; onBackdrop: boolean; offsetX: number; clientWidth: number }): boolean {
-  return o.device === 'keyboard' && !o.screenOpen && o.onBackdrop && o.offsetX < o.clientWidth;
+  return (o.device === 'keyboard' || o.device === 'touch') && !o.screenOpen && o.onBackdrop && o.offsetX < o.clientWidth;
 }
 
 /** Whether a click on the menu's backdrop (outside its card, not its scrollbar) closes the open main-menu pop-up, the same
