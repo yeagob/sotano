@@ -109,6 +109,7 @@ import { WindView } from '../render/wind-view';
 import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
+import { RoomDressing } from '../render/room-dressing';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
@@ -671,6 +672,8 @@ export class Game {
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
+  /** The lamps and dirt of every carved room (render/room-dressing.ts, issue #502). Rebuilt at each run start. */
+  private dressing?: RoomDressing;
   private pageStone!: PageStone;
   /** The save record (meta.ts). It is written through `metaStore` when a run advances the Roots' page; achievements (D2) save the same way. */
   private readonly meta: LoadedMeta;
@@ -927,6 +930,8 @@ export class Game {
     this.enemies?.dispose();
     this.tablets?.dispose();
     this.tablets = new Tablets(this.dungeonRoot);
+    this.dressing?.dispose();
+    this.dressing = new RoomDressing(this.dungeonRoot);
     this.pageStone?.dispose();
     this.pageStone = new PageStone(this.dungeonRoot);
     this.stoneGone = false; this.stoneBlock = undefined;
@@ -1583,6 +1588,7 @@ export class Game {
   /** Registers a carved floor: its rooms and their combat state. */
   private addFloor(f: FloorResult) {
     this.floors.set(f.floor, f);
+    this.dressing?.addFloor(f.floor, f.rooms, this.dw);
     if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
@@ -7616,6 +7622,7 @@ export class Game {
     this.blasts.run(b => this.blast(b));
     this.bus.flush();
     if (below) {
+      this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false);
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);

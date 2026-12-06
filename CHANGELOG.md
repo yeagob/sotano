@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Added
+- Rooms have wall fire lamps and dirt, moss and soot on their joins and corners; a lamp lights when its room is cleared (#502).
+
 ## 0.3.5.f2 · 2026-12-05
 
 ### Fixed
