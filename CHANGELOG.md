@@ -8,6 +8,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ### Changed
 - The title shows a preview of the saved run under Continue (its floor, time, keys and bombs), and Continue appears only for an unfinished run of this version (#519).
+- The tunnel from the staircase now leads into the giant tree's centre by a longer covered walk (#522).
 
 ### Added
 - Chests can now rarely hold a potion or a meal, on any floor (#526).

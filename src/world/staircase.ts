@@ -28,7 +28,8 @@
 
 import { AIR, MAT } from '../content/materials';
 import { ROOM_D, ROOM_W } from '../content/rooms';
-import { FIRST_FLOOR, floorY, GRID, MARGIN, PITCH_X, PITCH_Z, SURFACE_Y, type FloorResult, type RoomInfo } from './floor';
+import { FIRST_FLOOR, floorY, GRID, MARGIN, PITCH_X, PITCH_Z, SURFACE_Y, WORLD_SIZE, type FloorResult, type RoomInfo } from './floor';
+import { walkwayOps } from './walkway';
 import type { VoxelWorld } from './world';
 
 /** The floor the permanent shortcut starts from in every run with the unlock: floor 0, the roots
@@ -226,6 +227,8 @@ function stairOps(floors: readonly FloorResult[], from: number | 'silence'): Op[
       else ops.push([x, y, z, AIR, false]);
     }
   }
+  // the walkway from the well's top to the tree's centre, above the surface (walkway.ts, issue #522)
+  for (const [x, y, z, m] of walkwayOps(WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, SURFACE_Y)) ops.push([x, y, z, m, false]);
   // the landings, from floor 0 down, each with a floor laid under its tunnel where the rock is gone
   const lowest = from === 'silence' ? Infinity : from;
   for (const [k, f] of [...byFloor].sort((a, b) => a[0] - b[0])) {
