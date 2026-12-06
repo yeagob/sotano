@@ -286,3 +286,48 @@ describe('a persuaded boss stays on the player\'s side (issue #537)', () => {
     expect(second.live.keeper.bossAllied(floor2.boss)).toBe(false);
   });
 });
+
+
+it('does not wake Resistance in a dug pocket above the arena, but does on a real entry', T, async () => {
+  const {live, room, boss} = await world(memoryStore());
+  expect(boss).toBe('resistance');
+  const upper = live.floors.get(0);
+  const y = upper.spawn[1] - 4;
+  const sample = [...room.open.entries()].find(([i, value]) => {
+    if (!value) return false;
+    const x=room.x0 + i % room.w, z=room.z0 + Math.floor(i / room.w);
+    return live.roomAt(x+.5,y+.1,z+.5)?.id === room.id && !live.world.solid(x,room.y0,z);
+  })!;
+  expect(sample).toBeTruthy();
+  const x = room.x0 + sample[0] % room.w + .5;
+  const z = room.z0 + Math.floor(sample[0] / room.w) + .5;
+  expect(y).toBeGreaterThanOrEqual(room.y0+room.height);
+  live.player.spawnAt(upper.spawn[0],upper.spawn[1],upper.spawn[2]);
+  live.trackPlace(0);
+  const top = { x, y, z };
+  // An isolated breach cut into the separator, not into the actual arena.
+  for(let dy=0;dy<3;dy++) live.world.set(Math.floor(x),y+dy,Math.floor(z),0);
+  expect(live.solid(Math.floor(x),y,Math.floor(z))).toBe(false);
+  Object.assign(live.player.body,top);
+  live.trackPlace(0);
+  for (let i=0;i<30;i++) live.trackPlace(.05);
+  for (let i=0;i<80;i++) live.updateOmens(.05);
+  const bar: Any = {data:null, bossBar(v:Any){this.data=v;}};
+  live.hud = new Proxy(live.hud, { get: (target, key) => key === 'bossBar' ? bar.bossBar.bind(bar) : Reflect.get(target, key) });
+  live.syncBossBar();
+  expect(live.room).not.toBe(room.id);
+  expect(live.bossRooms.has(1)).toBe(false);
+  expect(bar.data).toBeNull();
+  Object.assign(live.player.body, { x, y: room.y0, z });
+  live.falling = true;
+  live.trackPlace(0);
+  expect(live.bossRooms.has(1)).toBe(false);
+  live.falling = false;
+  live.trackPlace(0);
+  expect(live.bossRooms.has(1)).toBe(true);
+  for (let i=0;i<30;i++) live.trackPlace(.05);
+  for (let i=0;i<80;i++) live.updateOmens(.05);
+  live.syncBossBar();
+  expect(live.enemies.list.some((e: Any) => e.alive && e.def === 'resistance' && e.room === room.id)).toBe(true);
+  expect(bar.data?.name).toBeTruthy();
+});
