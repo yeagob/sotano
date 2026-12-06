@@ -329,6 +329,13 @@ const BREATH_REFILL = 4;
 /** A loose cube must fly at least this fast (blocks/s) to hurt a projection it hits. */
 const CUBE_HIT_SPEED = 4;
 
+/** A thrown block that hits a projection shoves it along the impact by this much velocity (blocks/s), at the throw's
+ *  base speed; a faster throw shoves harder, between half and one and a half times. It rides the projection's own walk
+ *  blend, so it slides about a block on the ground, and any wall stops it (moveBody). Other hits keep their knockback
+ *  (issue #534). */
+const THROW_KNOCK = 9;
+const THROW_BASE_SPEED = 9;
+
 /** An intention's touch on an actor: its polarity, and whether this is the stroke's first touch on it (`warm`). */
 interface IntentTouch { polarity: Polarity; warm: boolean }
 
@@ -4773,12 +4780,25 @@ export class Game {
         if ((vx * nx + vy * ny + vz * nz) / nl < CUBE_HIT_SPEED) continue;
         const dmg = cubeDamage(d.material[i], speed);
         const l = Math.hypot(vx, vz) || 1;
-        this.damageActor(e, dmg, 'kick', 'cube', this.player.id, vx / l, vz / l);
+        const thrown = d.thrown[i] === 1;
+        const hit = this.damageActor(e, dmg, 'kick', 'cube', this.player.id, vx / l, vz / l);
+        if (thrown && hit && e.alive) this.throwKnock(e, cx, cz, vx, vz, speed);
         d.launch(i, -vx * 0.25 + fx.spread(1), Math.abs(vy) * 0.3 + 1.5, -vz * 0.25 + fx.spread(1));
         this.particles.burst(cx, cy, cz, mat(d.material[i]).colors[0], 8, 2.5, 0.07);
         sfx.kick();
       }
     }
+  }
+
+  /** A thrown block that hit `e` shoves it along the impact: its flight's horizontal direction, or from the cube toward
+   *  the body when the cube came down on it. Adds to the body's velocity like every knockback, so walls stop it. */
+  private throwKnock(e: Enemy, cx: number, cz: number, vx: number, vz: number, speed: number) {
+    let ux = vx, uz = vz, l = Math.hypot(ux, uz);
+    if (l < 0.5) { ux = e.body.x - cx; uz = e.body.z - cz; l = Math.hypot(ux, uz); }
+    if (l < 1e-3) return;
+    const k = THROW_KNOCK * Math.min(1.5, Math.max(0.5, speed / THROW_BASE_SPEED)) / l;
+    e.body.vx += ux * k;
+    e.body.vz += uz * k;
   }
 
   /** Enemies shove the loose blocks they walk into. Bombs are only ever moved by your own shots. */
@@ -4843,6 +4863,7 @@ export class Game {
       });
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
+      d.thrown[i] = 0;
       d.tags[i] = kick.tags.size ? kick.tags : null;
       d.cooldown[i] = 0.45;
       sfx.kick();
@@ -5647,6 +5668,7 @@ export class Game {
     const ev = this.bus.emit('throw', { cube, material: m, speed: 9 * this.stats.get('throw'), lift: 2, tags: new Set() });
     if (ev.cancelled) { this.debris.remove(cube); return; }
     this.debris.launch(cube, dir.x * ev.speed + p.body.vx, dir.y * ev.speed + ev.lift, dir.z * ev.speed + p.body.vz);
+    this.debris.thrown[cube] = 1;
     this.debris.tags[cube] = ev.tags.size ? ev.tags : null;
     this.debris.cooldown[cube] = 0.6;
     p.takeActive();
