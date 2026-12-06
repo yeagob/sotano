@@ -25,7 +25,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   kitchenViews: D(VIEW), companionView: D(VIEW), wormView: D(VIEW), skyWindView: D(VIEW), fogColor: D(VIEW), camDir: D(FX),
   frustum: D(FX), frustumM: D(FX), rootsBoxes: D('rebuilt by hangRoots'), walls: D('a sink of closures'), loader: D('the realm loader'),
   gate: D('the realm gate'), router: D('rebuilt each frame'), api: D('closures'), weaponHost: D('closures'), intents: D(CALM),
-  fpsAcc: D(FX), fpsN: D(FX), fps: D(FX), failures: D(FX), breakSfx: D(FX), breakFx: D(FX), elemFx: D(FX), elemSfx: D(FX),
+  fpsAcc: D(FX), fpsN: D(FX), fps: D(FX), failures: D(FX), breakSfx: D(FX), breakFx: D(FX), elemFx: D(FX), elemSfx: D(FX), waves: D(FX),
   motifVoices: D('sound voices'), creatureVoices: D('sound voices'), companionAudio: D('sound'), blockAudio: D('sound'),
   blockVoice: D('sound'), musicAt: D(FX), zone: D('recomputed'), story: D('the story streamed last; recomputed by stream()'), shownDepth: D('recomputed'), simulateUnlocked: D('a test flag'),
   paused: D('the sandbox'), sandbox: D(CALM), polarityHint: D(FX), roundCache: D('a cache'), circuits: D('a cache'),
