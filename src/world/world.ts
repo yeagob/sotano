@@ -37,6 +37,8 @@ export class VoxelWorld implements VoxelSpace {
    *  from its baseline, or while play holds a solid block in it (a placement, as the sky's `Placed` kind): a cell that
    *  play set back to air where the generator left air is not logged. */
   private readonly played = new Map<number, number>();
+  /** Retired dressing keeps its old generator material for the save fingerprint, but is not a play edit. */
+  private readonly retired = new Map<number, number>();
 
   constructor(readonly sx: number, readonly sy: number, readonly sz: number) {
     this.data = new Uint8Array(sx * sy * sz);
@@ -63,9 +65,22 @@ export class VoxelWorld implements VoxelSpace {
   /** The material the generator gave a cell: a logged cell's baseline, else its current material (an unlogged cell
    *  holds what generation left there). A floor's fingerprint reads this, so play before a carve does not change it. */
   generatedAt(i: number): number {
+    if (this.retired.size) {
+      const legacy = this.retired.get(i);
+      if (legacy !== undefined) return legacy;
+    }
     if (!this.played.size) return this.data[i];
     const base = this.played.get(i);
     return base === undefined ? this.data[i] : base;
+  }
+
+  /** Clears a known decorative generator block without changing fingerprints or creating a player edit. */
+  retireDressing(i: number, material: number): void {
+    if (material === AIR || this.data[i] !== material || this.played.has(i)) return;
+    this.writeBlock(i, AIR, false);
+    this.retired.set(i, material);
+    const [x, y, z] = this.coords(i);
+    this.settle(x, y, z, i, AIR);
   }
 
   /** The material the generator gave a cell, read by generation's own decisions (out of the box: `get`). Play edits
@@ -96,6 +111,7 @@ export class VoxelWorld implements VoxelSpace {
     if (!play) {
       // a generation write forgets a logged index it overwrites
       if (this.played.size) this.played.delete(i);
+      if (this.retired.size) this.retired.delete(i);
       this.data[i] = m;
       return;
     }
