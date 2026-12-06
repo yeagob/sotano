@@ -53,7 +53,7 @@ import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
-import { backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
+import { OptionPress, backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
 import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
@@ -242,6 +242,8 @@ export class Hud {
   private lastFlash = 0;
   rumble: ((strength: number, ms: number) => void) | null = null;
   onAct: ((act: string) => void) | null = null;
+  /** The popup options act on the press (#523); the click that the release sends is consumed here. */
+  private readonly optionPress = new OptionPress(name => this.onAct?.(name));
   onFov: ((fov: number) => void) | null = null;
   private fovInput = $('fov') as HTMLInputElement;
   private fovShown = FOV_DEFAULT;
@@ -314,6 +316,7 @@ export class Hud {
     this.fovInput.addEventListener('input', () => this.onFov?.(Number(this.fovInput.value)));
     this.renderGraphics();
     addEventListener('click', e => {
+      if (this.optionPress.click()) { e.stopPropagation(); return; }
       const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
       if (el) { e.stopPropagation(); this.onAct?.(el.dataset.act!); return; }
       // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
@@ -330,11 +333,12 @@ export class Hud {
 
     });
     // the practice card closes on the release of a tap, never on a press (#375, practiceReleaseCloses)
-    addEventListener('pointerdown', e => this.practicePress(e), true);
+    addEventListener('pointerdown', e => { this.optionDown(e); this.practicePress(e); }, true);
     addEventListener('pointerdown', e => { this.pressedBackdrop = e.target === this.overlay; }, true);
-    addEventListener('pointermove', e => this.practiceMove(e), true);
-    addEventListener('pointerup', e => this.practiceRelease(e), true);
-    addEventListener('pointercancel', () => { this.press = null; }, true);
+    addEventListener('keydown', () => this.optionPress.key(), true);
+    addEventListener('pointermove', e => { this.optionPress.move(e.pointerId, e.clientX, e.clientY); this.practiceMove(e); }, true);
+    addEventListener('pointerup', e => { this.optionPress.up(e.pointerId); this.practiceRelease(e); }, true);
+    addEventListener('pointercancel', () => { this.optionPress.cancel(); this.press = null; }, true);
     // with the pointer locked, a wheel targets the canvas, not the card: the card still scrolls
     addEventListener('wheel', e => { if (this.practiceOpen && !this.bannerEl.contains(e.target as Node)) this.scrollPractice(e.deltaY); }, { passive: true });
     this.overlay.addEventListener('click', e => {
@@ -1323,6 +1327,13 @@ export class Hud {
   /** Scrolls the practice card's text by `dy` pixels: the keyboard, the pad stick, a wheel the card does not get. */
   scrollPractice(dy: number) {
     this.bannerEl.querySelector<HTMLElement>('.ribbon')?.scrollBy({ top: dy });
+  }
+
+  /** A press on an option of the presence offer or the presence choice: the primary button only (#523). */
+  private optionDown(e: PointerEvent) {
+    const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
+    const option = e.button === 0 && this.bannerEl.dataset.offer === 'true' && el && this.bannerEl.contains(el) ? el.dataset.act! : null;
+    this.optionPress.down(option, { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' });
   }
 
   private practicePress(e: PointerEvent) {
