@@ -106,6 +106,8 @@ export class CrackView {
         map: crackTexture(s), transparent: true, depthWrite: false,
         polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
       }), max);
+      // drawn after the wall panels' sheets (SHEET_RENDER_ORDER), which hide the cracks of the block behind them (#567)
+      mesh.renderOrder = 0;
       mesh.frustumCulled = false;
       mesh.count = 0;
       scene.add(mesh);

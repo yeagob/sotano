@@ -27,7 +27,7 @@ import { locale } from '../i18n';
 import type { Device } from '../input/bindings';
 import { activeDevice } from '../input/input';
 import { iconCanvas } from './icons';
-import { hash1, holoEmitter, holoHalo, holoMaterial } from './panel-holo';
+import { hash1, holoEmitter, holoHalo, holoMaterial, SHEET_RENDER_ORDER } from './panel-holo';
 import {
   IMAGE_CAPTION, PANEL_H, PANEL_W, authorLine, controlLabelKey, fillControls, fitBlock, fitLine, hashString, imageFrame,
   keycapGlyph, keycapLabelKey, keycapVerbKey, keycapWidth, panelImageIds, panelMount, seededRandom, showsTranslationNote,
@@ -695,6 +695,7 @@ export class Tablets {
     texture.anisotropy = 4;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(m.w, m.h), holoMaterial(texture, w, h, hash1(m.x * 31.7 + m.z * 17.3 + m.y)));
     mesh.add(holoHalo(m.w, m.h), holoEmitter(m.w, m.h));
+    mesh.renderOrder = SHEET_RENDER_ORDER;
     mesh.position.set(m.x, m.y, m.z);
     mesh.rotation.y = m.rotY;
     mesh.visible = false;

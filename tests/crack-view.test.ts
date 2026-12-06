@@ -5,6 +5,8 @@ import { VoxelWorld } from '../src/world/world';
 import { Mountains } from '../src/world/mountains';
 import { RunRandom } from '../src/core/rng';
 import { CrackView } from '../src/render/debris-view';
+import { Tablets } from '../src/render/tablets';
+import { SHEET_RENDER_ORDER } from '../src/render/panel-holo';
 
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0,
   getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) });
@@ -30,6 +32,31 @@ describe('block damage crack rendering', () => {
     expect(new THREE.Vector3().setFromMatrixPosition(matrix).toArray()).toEqual([-.5, 28.5, 7.5]);
     w.set(...outside, AIR); w.set(...inside, AIR); view.update(w);
     expect(layers.reduce((n, l) => n + l.count, 0)).toBe(0);
+  });
+
+  it('draws a wall panel before the crack layers and writes its depth, so a crack behind the sign stays hidden (#567)', () => {
+    const scene = new THREE.Scene();
+    new Tablets(scene).mountRoom('roots-hall', 0, 0, 0);
+    new CrackView(scene);
+    const group = scene.children.find((c): c is THREE.Group => c instanceof THREE.Group)!;
+    const sheets = group.children as THREE.Mesh[];
+    const layers = scene.children.filter((c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh);
+    expect(sheets.length).toBe(2);
+    expect(layers.length).toBeGreaterThan(0);
+    for (const sheet of sheets) {
+      expect(sheet.renderOrder).toBe(SHEET_RENDER_ORDER);
+      expect((sheet.material as THREE.Material).depthWrite).toBe(true);
+      for (const layer of layers) {
+        expect(layer.renderOrder).toBeGreaterThan(sheet.renderOrder);
+        expect((layer.material as THREE.Material).depthWrite).toBe(false);
+      }
+      // the sheet's halo and beam are transparent and drawn before the sheet, so its depth never hides them
+      sheet.traverse(o => {
+        const material = (o as THREE.Mesh).material as THREE.Material | undefined;
+        if (o === sheet || !material?.transparent) return;
+        expect(o.renderOrder).toBeLessThan(sheet.renderOrder);
+      });
+    }
   });
 
   it('inverts outside keys across each boundary without colliding with array indexes', () => {

@@ -80,9 +80,17 @@ export function holoLight(d: number): number {
 const clock = { value: 0 };
 const still = prefersReducedMotion();
 
+/**
+ * The sheet's draw order among the transparent objects: after its halo and its beam (-1, drawn first), before every
+ * other transparent object, the block cracks of CrackView (0) among them. The sheet writes its depth (below), so a
+ * crack on the block behind it fails the depth test and never shows through the sign (#567).
+ */
+export const SHEET_RENDER_ORDER = -0.5;
+
 /** The panel's material: its canvas as a translucent sheet of warm light, lit from its rim. */
 export function holoMaterial(map: THREE.Texture, width: number, height: number, phase = 0): THREE.MeshBasicMaterial {
-  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  // depthWrite: the sheet hides what is behind it (see SHEET_RENDER_ORDER); its translucency alone let the cracks through
+  const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: true });
   m.customProgramCacheKey = () => 'panel-holo-2';
   m.onBeforeCompile = shader => {
     shader.uniforms.holoSize = { value: new THREE.Vector2(width, height) };

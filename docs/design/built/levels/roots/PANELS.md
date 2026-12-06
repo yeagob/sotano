@@ -6,7 +6,7 @@ Every panel is a stone tablet on a wall of a room of the Roots. The canvas is **
 
 ## 1. The slab (shared by every layout)
 
-How the slab is **shown** on the wall changed on 2026-12-06: the tutorial panels are warm holograms projected from a root's seed of light (a translucent sheet lit from its rim, scan lines, a slow sweep, a halo), drawn by `src/render/panel-holo.ts` over the same canvas. The canvas below is unchanged. See [LIGHTING §6](../../../../art/LIGHTING.md#6-the-tutorial-panels-holograms-on-the-wall-built-first-pass).
+How the slab is **shown** on the wall changed on 2026-12-06: the tutorial panels are warm holograms projected from a root's seed of light (a translucent sheet lit from its rim, scan lines, a slow sweep, a halo), drawn by `src/render/panel-holo.ts` over the same canvas. The canvas below is unchanged. The sheet writes its depth and draws before the block cracks, so a crack on the block behind a panel never shows over its lettering (#567; [LIGHTING §6](../../../../art/LIGHTING.md#6-the-tutorial-panels-holograms-on-the-wall-built-first-pass)). See [LIGHTING §6](../../../../art/LIGHTING.md#6-the-tutorial-panels-holograms-on-the-wall-built-first-pass).
 
 All colours are palette tokens; no other colour is used.
 
