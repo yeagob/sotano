@@ -60,7 +60,7 @@ The `log` line must show the commit you passed as the base. If it does not, stop
 Work in the worktree:
 
 1. Implement. Load the skill of each area the change touches: `sotano-docs` (every change), `sotano-i18n` (every player-readable text, in English and Spanish), `sotano-items`, `sotano-levels`, `sotano-art`, `sotano-controls`, `sotano-popups`, `sotano-book`, `sotano-achievements`.
-2. Changelog: add one line under `## Unreleased` in `CHANGELOG.md`, with the issue number (`docs/process/GITFLOW.md`, Changelog). A change to the tutorial or the book names only the action, never the content.
+2. Changelog: add the fragment `docs/changelog.d/<issue>.md` and never edit `CHANGELOG.md` (skill `changelog`; `docs/process/GITFLOW.md`, Changelog). A change to the tutorial or the book names only the action, never the content.
 3. Checks, both must pass:
 
    ```
