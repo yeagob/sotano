@@ -22,7 +22,7 @@ From mastery level 7 the Roots give the **Instant Camera**. Each time the player
 
 ## 3. The photo
 
-- Rendered from the camera as the last frame drew it (its bob, its shake and its zoom), with a square aspect and the field of the square of the view the viewfinder shows (`photoFov`: the same field in landscape, narrower in portrait), to a 320 × 320 target, read back and kept as a JPEG data URL at quality 0.72 (`capturePhoto`, `src/render/photo-capture.ts`): about 15 to 30 KB each. What the photo shows is what the clear square of the viewfinder showed when the shutter was pressed.
+- Rendered from the camera as the last frame drew it (its bob, its shake and its zoom), with a square aspect and the field of the square of the view the viewfinder shows (`photoFov`: the same field in landscape, narrower in portrait), to a native 640 × 640 target, read back and kept as a JPEG data URL (`capturePhoto`, `src/render/photo-capture.ts`). Encoding starts at quality 0.88 and increases compression only as needed to fit 88 KiB of data URL per new photo, never reducing its dimensions. Older photos are left at their original resolution and encoding (#573). What the photo shows is what the clear square of the viewfinder showed when the shutter was pressed.
 - Each photo keeps its id, its slot on the wall, its floor and its time.
 
 ## 4. The cache

@@ -37,6 +37,8 @@ Source of truth for the record: `docs/design/built/progression/SAVE.md`. Code: `
 | `sotano.dimension.postit` (localStorage) | `src/dimension/game.js` | JSON | Post-it marks of the dimension page (a separate page, not The Roots) | the dimension page |
 | `sotano.dimension.restart` (sessionStorage) | `src/dimension/game.js` | `'1'` | A one-shot restart flag of the dimension page | the dimension page |
 
+New Polaroids are bounded to 88 KiB of JPEG data URL each; a 24-photo album leaves room for other localStorage keys. Existing JPEGs are not recompressed.
+
 Nothing else survives. The run in progress is saved only at calm moments (RUN-SAVE §4) and only in the IndexedDB slot above; everything between two saves is lost at reload. The export file (`.rootsave`, RUN-SAVE §8) is a download the player keeps; the game stores no list of files.
 
 ### 2.1 Rules the code already keeps (do not break them)

@@ -1,5 +1,15 @@
 import * as THREE from 'three';
-import { PHOTO_ASPECT, PHOTO_PX, PHOTO_QUALITY, photoFov } from '../game/polaroid';
+import { PHOTO_ASPECT, PHOTO_CAPTURE_MAX_CHARS, PHOTO_PX, PHOTO_QUALITY, photoFov } from '../game/polaroid';
+
+/** Try the highest preferred quality first. Detailed views use more compression, never fewer pixels. */
+export function encodePhoto(canvas: Pick<HTMLCanvasElement, 'toDataURL'>): string | null {
+  for (const quality of [PHOTO_QUALITY, 0.82, 0.75, 0.66, 0.54, 0.40, 0.26, 0.12]) {
+    const src = canvas.toDataURL('image/jpeg', quality);
+    if (!src.startsWith('data:image/jpeg;base64,')) return null;
+    if (src.length <= PHOTO_CAPTURE_MAX_CHARS) return src;
+  }
+  return null;
+}
 
 /** The square photo of the camera's view as it is: the field and the framing the player sees, cut to the viewfinder's square. */
 export function capturePhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, px = PHOTO_PX): string | null {
@@ -23,7 +33,7 @@ export function capturePhoto(renderer: THREE.WebGLRenderer, scene: THREE.Scene, 
     const row = px * 4;
     for (let y = 0; y < px; y++) img.data.set(buf.subarray((px - 1 - y) * row, (px - y) * row), y * row);
     g.putImageData(img, 0, 0);
-    return canvas.toDataURL('image/jpeg', PHOTO_QUALITY);
+    return encodePhoto(canvas);
   } catch {
     return null;
   } finally {
