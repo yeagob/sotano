@@ -7,7 +7,7 @@ export type Context = 'play' | 'prompt' | 'paused' | 'dead' | 'inventory' | 'tol
 export type Action =
   | 'move' | 'look' | 'jump' | 'cast' | 'place' | 'throw' | 'drink' | 'bomb' | 'polarity' | 'dash' | 'run' | 'crouch' | 'miracle'
   | 'previous' | 'next' | 'pick' | 'inventory' | 'map' | 'recipes' | 'pause' | 'restart' | 'book' | 'confirm' | 'navigate' | 'back' | 'skip' | 'mute' | 'calm' | 'voice'
-  | 'photo' | 'erase' | 'zoomIn' | 'zoomOut';
+  | 'photo' | 'erase' | 'zoomIn' | 'zoomOut' | 'viewZoomIn' | 'viewZoomOut' | 'share' | 'download';
 
 export const PAD = {
   A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, VIEW: 8, MENU: 9, LS: 10, RS: 11,
@@ -292,6 +292,37 @@ export const BINDINGS: readonly Binding[] = [
     gamepad: { buttons: [PAD.X] },
     touch: { control: 'menuButton' },
     refs: { minecraft: 'a world is deleted from its own button on the selection screen, and asked once', noita: 'X on a pad drops or removes the selected slot of the inventory', isaac: 'X on a pad drops what is selected; nothing in a menu is removed by the confirm button' },
+  },
+  {
+    // the full-screen photo (issue #529, PHOTOS §5): zoom in and out, live only on the photo on the photos tab. Read by the
+    // game only while the photo is enlarged; the wheel and the drag are DOM events on the image, the arrows pan (navigate).
+    action: 'viewZoomIn', kind: 'press', when: ['inventory'],
+    keyboard: { keys: ['Equal', 'NumpadAdd'] },
+    gamepad: { buttons: [PAD.RT] },
+    touch: { control: 'pinch' },
+    refs: { minecraft: 'a spyglass zooms while its use button is held; a map is zoomed by its own buttons', noita: 'a trigger acts on what is on screen; the zoom is its own key, apart from the wand', isaac: 'one button per thing: the zoom has its own keys and its own pad trigger' },
+  },
+  {
+    action: 'viewZoomOut', kind: 'press', when: ['inventory'],
+    keyboard: { keys: ['Minus', 'NumpadSubtract'] },
+    gamepad: { buttons: [PAD.LT] },
+    touch: { control: 'pinch' },
+    refs: { minecraft: 'a spyglass zooms out when its use button is let go; a map is zoomed out by its own buttons', noita: 'a trigger acts on what is on screen; the zoom is its own key, apart from the wand', isaac: 'one button per thing: the zoom has its own keys and its own pad trigger' },
+  },
+  {
+    // the share of the full-screen photo (PHOTOS §6): the system sheet, else the clipboard, else a download
+    action: 'share', kind: 'press', when: ['inventory'],
+    keyboard: { keys: ['KeyS'] },
+    gamepad: { buttons: [PAD.RB] },
+    touch: { control: 'menuButton' },
+    refs: { minecraft: 'a screenshot has its own key on the keyboard; a controller takes it from the menu', noita: 'the share lives on its own key, apart from play', isaac: 'one key, one thing: the photo is shared by its own key' },
+  },
+  {
+    action: 'download', kind: 'press', when: ['inventory'],
+    keyboard: { keys: ['KeyD'] },
+    gamepad: { buttons: [PAD.LB] },
+    touch: { control: 'menuButton' },
+    refs: { minecraft: 'a screenshot is saved from its own key on the keyboard; a controller saves it from the menu', noita: 'the save lives on its own key, apart from play', isaac: 'one key, one thing: the photo is saved by its own key' },
   },
 ];
 

@@ -57,6 +57,26 @@ export function printHit(cache: PhotoCache, mount: { x: number; y: number; w: nu
   return printAt(cache, u, v, W, H);
 }
 
+/**
+ * The print a shot at a point of the board's canvas meets (issue #529): the print under the point (the top one where two
+ * overlap), else the print whose centre is nearest the point. The point may lie on the slab's margin or in a gap. Null
+ * only when the wall holds no photo.
+ */
+export function nearestPrint(cache: PhotoCache, u: number, v: number, W: number, H: number): Photo | null {
+  const under = printAt(cache, u, v, W, H);
+  if (under) return under;
+  const bySlot = photosBySlot(cache);
+  let best: Photo | null = null, bestD = Infinity;
+  for (let slot = 0; slot < bySlot.length; slot++) {
+    const p = bySlot[slot];
+    if (!p) continue;
+    const f = printFrame(slot, W, H);
+    const d = Math.hypot(u - (f.x + f.w / 2), v - (f.y + f.h / 2));
+    if (d < bestD) { best = p; bestD = d; }
+  }
+  return best;
+}
+
 function pin(g: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
   g.fillStyle = palCss('light.gold');
   g.beginPath(); g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy); g.closePath(); g.fill();

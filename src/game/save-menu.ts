@@ -9,6 +9,7 @@
 //   (save-flow.ts).
 // Every outcome is written in the page's status line (an Inline hint): toasts are hidden while the menu shows.
 
+import { downloadBlob } from './download';
 import { locale, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
 import { pageSpinner } from '../realms/spinner';
 import { decodeSave, encodeSave, FILE_LIMITS } from '../save/file';
@@ -256,13 +257,5 @@ function recordOf(meta: Readonly<LoadedMeta>): unknown {
 }
 
 function download(bytes: Uint8Array, name: string) {
-  const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: SAVE_MIME }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.hidden = true;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  downloadBlob(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: SAVE_MIME }), name);
 }

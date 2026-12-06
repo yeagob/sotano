@@ -57,6 +57,7 @@ import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
 import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
 import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
+import { PAN_STEP, panBy, toggleZoom, VIEW_START, WHEEL_ZOOM, zoomAbout, type View } from './photo-viewer';
 
 const $ = (id: string) => document.getElementById(id)!;
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -171,8 +172,13 @@ export class Hud {
   private photoCache: PhotoCache = emptyCache();
   private photoSel: string | null = null;
   private photoBig = false;
-  /** The enlarged photo was opened by a positive intention on the wall (#500): leaving it returns to play. */
-  private photoFromWall = false;
+  /** The full-screen photo's zoom and pan (photo-viewer.ts); starts again for each photo opened (issue #529). */
+  private photoView: View = { ...VIEW_START };
+  /** The pointers on the full-screen photo (a pinch has two), their last place, and the spread of two fingers at the last move. */
+  private viewPointers = new Map<number, { x: number; y: number }>();
+  private viewPinch = 0;
+  /** The last touch on the full-screen photo, for a double tap. */
+  private viewTap: { t: number; x: number; y: number } | null = null;
   private photoButton: 'take' | 'putAway' | null = null;
   private tollEl = $('toll');
   tollOpen = false;
@@ -267,12 +273,20 @@ export class Hud {
     this.viewfinderEl.style.setProperty('--vf-line', palCss('bone.paper'));
     this.photosEl.style.setProperty('--photo-paper', palCss('bone.paper'));
     this.photosEl.style.setProperty('--photo-bad', palCss('light.dusk'));
+    this.photosEl.style.setProperty('--photo-backdrop', palCss('ink.panel'));
     this.photosEl.addEventListener('contextmenu', e => {
       const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-photo]');
       if (!b) return;
       e.preventDefault();
       this.onAct?.(`photo-erase-${b.dataset.photo}`);
     });
+    // the full-screen photo's zoom and pan (issue #529): they repaint only the image, never the controls (#356)
+    this.photosEl.addEventListener('wheel', e => this.onPhotoWheel(e), { passive: false });
+    this.photosEl.addEventListener('pointerdown', e => this.onViewDown(e));
+    this.photosEl.addEventListener('pointermove', e => this.onViewMove(e));
+    this.photosEl.addEventListener('pointerup', e => this.onViewUp(e));
+    this.photosEl.addEventListener('pointercancel', e => this.onViewUp(e));
+    this.photosEl.addEventListener('dblclick', e => this.onViewDouble(e));
     document.documentElement.style.setProperty('--berserk-edge', palCss(BERSERKER_FRAME.edge));
     document.documentElement.style.setProperty('--berserk-glow', palCss(BERSERKER_FRAME.glow));
     document.documentElement.style.setProperty('--star-glow', palCss(STAR_GLOW));
@@ -455,14 +469,14 @@ export class Hud {
 
   setPhotos(cache: PhotoCache) {
     this.photoCache = cache;
-    if (this.photoSel && !cache.photos.some(p => p.id === this.photoSel)) { this.photoSel = null; this.photoBig = false; this.photoFromWall = false; }
+    if (this.photoSel && !cache.photos.some(p => p.id === this.photoSel)) { this.photoSel = null; this.photoBig = false; this.photoView = { ...VIEW_START }; }
     this.renderStrip();
     if (this.screenOpen && this.game) this.renderScreen(this.game);
   }
 
   selectPhoto(id: string | null) {
     this.photoSel = id;
-    if (!id) { this.photoBig = false; this.photoFromWall = false; }
+    if (!id) { this.photoBig = false; this.photoView = { ...VIEW_START }; }
     if (this.photosShown && this.game) this.renderScreen(this.game);
   }
 
@@ -477,21 +491,133 @@ export class Hud {
     if (!target || !this.photoCache.photos.some(p => p.id === target)) return;
     this.photoSel = target;
     this.photoBig = true;
+    this.photoView = { ...VIEW_START };
     if (this.game) this.renderScreen(this.game);
   }
 
-  /** A positive intention on a print of the photo wall (#500): the photos tab opens with that photo enlarged. */
-  openWallPhoto(g: Game, id: string) {
+  /** A positive intention on the photo wall (issue #529): the photos tab opens with the nearest photo selected, not enlarged. */
+  openWallGrid(g: Game, id: string) {
     this.openScreen(g, 'photos');
-    this.openPhoto(id);
-    this.photoFromWall = this.photoBig;
+    this.photoBig = false;
+    this.photoView = { ...VIEW_START };
+    this.photoSel = id;
+    this.renderScreen(g);
   }
 
-  /** Back from an enlarged photo: to the grid, or, for a photo opened from the wall, back to play (#500). */
+  /** Back from the full-screen photo: to the grid (issue #529). */
   closePhoto() {
-    if (this.photoFromWall && this.game) { this.closeScreen(this.game); return; }
     this.photoBig = false;
+    this.photoView = { ...VIEW_START };
     if (this.game) this.renderScreen(this.game);
+  }
+
+  /** The full-screen photo's window on the screen, in CSS pixels (zero when nothing is drawn). */
+  private viewFrame(): { w: number; h: number } {
+    const el = this.photosEl.querySelector<HTMLElement>('.big .view');
+    return el ? { w: el.clientWidth, h: el.clientHeight } : { w: 0, h: 0 };
+  }
+
+  /** The window's centre on the screen, or null when the full-screen photo is not shown. */
+  private viewCentre(): { x: number; y: number } | null {
+    const el = this.photosEl.querySelector<HTMLElement>('.big .view');
+    if (!el || !this.photoEnlarged) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  /** Paints the zoom and the pan on the photo's image: the only redraw of a zoom or a pan, so no control moves under the pointer (#356). */
+  private paintView() {
+    const img = this.photosEl.querySelector<HTMLElement>('.big .view img');
+    if (!img) return;
+    const v = this.photoView;
+    img.style.transform = `translate(${v.panX}px, ${v.panY}px) scale(${v.zoom})`;
+  }
+
+  private setView(next: View) {
+    this.photoView = next;
+    this.paintView();
+  }
+
+  /** A zoom step of 0.5 about the window's centre: the + and - keys, the buttons and the pad triggers (dir 1 in, -1 out). */
+  stepPhotoZoom(dir: 1 | -1) {
+    if (!this.photoEnlarged) return;
+    const z = this.photoView.zoom;
+    this.setView(zoomAbout(this.photoView, (z + 0.5 * dir) / z, 0, 0, this.viewFrame()));
+  }
+
+  /** Enter or A on the full-screen photo: zoom 1 and 2 about a point (the centre, or the tap). */
+  togglePhotoZoom(px = 0, py = 0) {
+    if (!this.photoEnlarged) return;
+    this.setView(toggleZoom(this.photoView, px, py, this.viewFrame()));
+  }
+
+  /** The arrows and the d-pad pan the full-screen photo a tenth of its window a press (PAN_STEP): the image moves against the arrow. */
+  panPhoto(nx: number, ny: number) {
+    if (!this.photoEnlarged) return;
+    const f = this.viewFrame();
+    const step = PAN_STEP * f.w;
+    this.setView(panBy(this.photoView, -nx * step, -ny * step, f));
+  }
+
+  /** The wheel over the full-screen photo: one notch zooms by WHEEL_ZOOM about the cursor. The page does not scroll. */
+  private onPhotoWheel(e: WheelEvent) {
+    const c = this.viewCentre();
+    if (!c || !(e.target as Element | null)?.closest?.('.big .view')) return;
+    e.preventDefault();
+    this.setView(zoomAbout(this.photoView, e.deltaY < 0 ? WHEEL_ZOOM : 1 / WHEEL_ZOOM, e.clientX - c.x, e.clientY - c.y, this.viewFrame()));
+  }
+
+  private viewSpread(): number {
+    const [a, b] = [...this.viewPointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  /** A press on the window: it captures the pointer; two fingers start a pinch; a touch's second tap close to the first is a double tap. */
+  private onViewDown(e: PointerEvent) {
+    const el = (e.target as Element | null)?.closest?.<HTMLElement>('.big .view');
+    const c = this.viewCentre();
+    if (!el || !c) return;
+    el.setPointerCapture?.(e.pointerId);
+    this.viewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.viewPointers.size === 2) this.viewPinch = this.viewSpread();
+    else if (e.pointerType !== 'mouse') {
+      const now = performance.now();
+      if (this.viewTap && now - this.viewTap.t < 300 && Math.hypot(e.clientX - this.viewTap.x, e.clientY - this.viewTap.y) < 24) {
+        this.viewTap = null;
+        this.togglePhotoZoom(e.clientX - c.x, e.clientY - c.y);
+      } else this.viewTap = { t: now, x: e.clientX, y: e.clientY };
+    }
+  }
+
+  /** A pinch zooms about the midpoint of the two fingers by the ratio of their spread; one finger (or the mouse) pans when zoomed. */
+  private onViewMove(e: PointerEvent) {
+    const prev = this.viewPointers.get(e.pointerId);
+    const c = this.viewCentre();
+    if (!prev || !c) return;
+    this.viewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.viewPointers.size >= 2) {
+      const [a, b] = [...this.viewPointers.values()];
+      const s = this.viewSpread();
+      if (this.viewPinch > 0 && s > 0) {
+        const mx = (a.x + b.x) / 2 - c.x, my = (a.y + b.y) / 2 - c.y;
+        this.setView(zoomAbout(this.photoView, s / this.viewPinch, mx, my, this.viewFrame()));
+      }
+      this.viewPinch = s;
+      return;
+    }
+    if (this.photoView.zoom > 1) this.setView(panBy(this.photoView, e.clientX - prev.x, e.clientY - prev.y, this.viewFrame()));
+  }
+
+  private onViewUp(e: PointerEvent) {
+    this.viewPointers.delete(e.pointerId);
+    if (this.viewPointers.size < 2) this.viewPinch = 0;
+  }
+
+  /** A double click with the mouse toggles the zoom about the point. */
+  private onViewDouble(e: MouseEvent) {
+    const c = this.viewCentre();
+    if (!c || !(e.target as Element | null)?.closest?.('.big .view')) return;
+    this.togglePhotoZoom(e.clientX - c.x, e.clientY - c.y);
   }
 
   viewfinder(on: boolean) {
@@ -1467,7 +1593,7 @@ export class Hud {
       if (g.input.device === 'keyboard') g.input.unlockFor(); else g.input.release();
       this.selected = g.inventory.items.at(-1)?.def.id ?? null;
     }
-    if (tab !== 'photos') { this.photoBig = false; this.photoFromWall = false; }
+    if (tab !== 'photos') this.photoBig = false;
     this.screenTab = tab;
     this.renderScreen(g);
   }
@@ -1477,7 +1603,6 @@ export class Hud {
     if (!this.screenOpen) return;
     this.screenOpen = false;
     this.photoBig = false;
-    this.photoFromWall = false;
     this.showTab('menu');
     if (g.input.device === 'keyboard') { g.input.release(); g.input.lock(); }
     else g.input.resume();
@@ -1526,9 +1651,11 @@ export class Hud {
   private renderScreen(g: Game) {
     if (this.screenTab === 'recipes' && g.stats.get('recipes') < 1) this.screenTab = 'menu';
     if (this.screenTab === 'photos' && !this.photoCache.photos.length) { this.screenTab = 'menu'; this.photoBig = false; }
+    this.photosEl.classList.toggle('viewer', this.screenTab === 'photos' && this.photoBig);
     if (this.screenTab === 'photos') {
       if (!this.photoSel) this.photoSel = movePhotoSelection(this.photoCache, null, 0, 0);
       this.photosEl.innerHTML = photosTabHtml(this.photoCache, this.photoSel, this.photoBig, activeDevice());
+      if (this.photoBig) this.paintView();
     }
     this.showTab(this.screenTab);
     if (this.screenTab === 'items') this.renderInventory(g);

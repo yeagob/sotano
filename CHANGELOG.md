@@ -6,6 +6,8 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+- A photo on the wall opens the photos tab with the nearest photo selected; a photo opens full-screen with zoom, pan, Download and Share (#529).
+
 ## 0.3.5.f2 · 2026-12-05
 
 ### Fixed

@@ -77,6 +77,10 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 | erase | press | inventory (the Photos tab) | Delete / Backspace, or right click on a photo | X | the Delete for ever button under an enlarged photo |
 | zoomIn | press | photo (the camera out, a sub-state of play) | mouse wheel up; + or = | D-pad Up | a pinch: spread two fingers on the right side (the view does not turn while they pinch) |
 | zoomOut | press | photo (the camera out) | mouse wheel down; - | D-pad Down | a pinch: bring two fingers together on the right side |
+| viewZoomIn | press | inventory, the photo enlarged (the Photos tab, issue #529) | + or = (and Numpad +); Enter or the pad A toggles 1 and 2 | RT | the + button under the photo; a pinch: spread two fingers on the window |
+| viewZoomOut | press | inventory, the photo enlarged | - (and Numpad -) | LT | the - button under the photo; a pinch: bring two fingers together on the window |
+| share | press | inventory, the photo enlarged | S | RB | the Share button under the photo (the system sheet, else the clipboard, else a download) |
+| download | press | inventory, the photo enlarged | D | LB | the Download button under the photo |
 
 **The choice card (prompt).** A presence's question with up to four answers (`Hud.presenceChoiceCard`) reads `navigate` to move the selection (left and right, or up and down, wrap at the ends); confirm picks the selected answer; back, or Not now, answers nothing. A tap on an answer picks it. Owed in a browser: the gamepad and touch paths were not checked (see ELDER.md and CARTOGRAPHER.md).
 
@@ -97,6 +101,7 @@ Every verb the player has, against each device, including the verbs that are a n
 | miracle | Kairos | V | D-pad Up | the clock ring | had it |
 | photo, erase | Instant Camera (`photo`, issue #355) | P; Delete | RB on the pause card; X | the Take this floor's photo button; the Delete for ever button | new (#355) |
 | zoom the camera | Instant Camera, camera out (`zoomIn`, `zoomOut`, issue #499) | mouse wheel (up in, down out); + and - | D-pad Up and Down | a pinch of two fingers on the right side | new (#499) |
+| the full-screen photo | Photos tab, enlarged (`viewZoomIn`, `viewZoomOut`, `share`, `download`, issue #529) | wheel and drag zoom and pan; + and -; arrows pan; Enter toggles the zoom; S shares; D downloads | D-pad pans; RT and LT zoom; A toggles the zoom; RB shares; LB downloads; B goes back | pinch, drag, double tap; the + and - buttons; Share and Download under the photo | new (#529) |
 | recipe book | Book of Secrets (`recipes`) | J | D-pad Down | Recipes tab of the screen | had it |
 | brew at the alembic | the laboratory | cast at it | RT | the bead | had it (a meaning of cast) |
 | take a flask, pick up | the world | walk over it | walk over it | walk over it | passive |
