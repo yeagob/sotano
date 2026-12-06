@@ -1,16 +1,58 @@
 # Changelog
 
-What changed in each version of THE ROOTS, for players and testers. Every pull request that merges into `develop` adds its line under the `Unreleased` heading below; a release turns that section into the version's heading and publishes it with the tag. The process is in [docs/process/GITFLOW.md](docs/process/GITFLOW.md#changelog).
+What changed in each version of THE ROOTS, for players and testers. Every pull request that merges into `develop` adds one fragment to [docs/changelog.d/](docs/changelog.d/README.md) and never edits this file; a release merges the fragments into the version's section (`npm run changelog:release -- <version>`) and publishes it with the tag. The process is in [docs/process/GITFLOW.md](docs/process/GITFLOW.md#changelog).
 
 Changes to the tutorial and to the book are listed without their content, so nothing is spoiled: a line says only that the tutorial or the book was changed or extended.
 
+## Table of Contents
+
+- [Unreleased](#unreleased)
+- [0.3.5.f2 · 2026-12-05](#035f2--2026-12-05)
+- [0.3.5.f1 · 2026-12-05](#035f1--2026-12-05)
+- [0.3.5 · 2026-12-05](#035--2026-12-05)
+- [0.3.4.f2 · 2026-12-04](#034f2--2026-12-04)
+- [0.3.4.f1 · 2026-12-04](#034f1--2026-12-04)
+- [0.3.4 · 2026-12-04](#034--2026-12-04)
+- [0.3.3 · 2026-12-02](#033--2026-12-02)
+- [0.3.2-alpha.f2 · 2026-12-02](#032-alphaf2--2026-12-02)
+- [0.3.2-alpha.f1 · 2026-11-30](#032-alphaf1--2026-11-30)
+- [0.3.2-alpha · 2026-11-30](#032-alpha--2026-11-30)
+- [0.3.1-alpha.f3 · 2026-11-29](#031-alphaf3--2026-11-29)
+- [0.3.1-alpha.f2 · 2026-11-29](#031-alphaf2--2026-11-29)
+- [0.3.1-alpha.f1 · 2026-11-29](#031-alphaf1--2026-11-29)
+- [0.3.1-alpha · 2026-11-29](#031-alpha--2026-11-29)
+- [0.3.0-alpha.f1 · 2026-11-27](#030-alphaf1--2026-11-27)
+- [0.3.0-alpha · 2026-11-27](#030-alpha--2026-11-27)
+- [0.2.9-alpha.f5 · 2026-11-25](#029-alphaf5--2026-11-25)
+- [0.2.9-alpha.f4 · 2026-11-24](#029-alphaf4--2026-11-24)
+- [0.2.9-alpha.f3 · 2026-11-24](#029-alphaf3--2026-11-24)
+- [0.2.9-alpha.f2 · 2026-11-23](#029-alphaf2--2026-11-23)
+- [0.2.9-alpha.f1 · 2026-11-23](#029-alphaf1--2026-11-23)
+- [0.2.9-alpha · 2026-11-23](#029-alpha--2026-11-23)
+- [0.2.8-alpha.f3 · 2026-11-22](#028-alphaf3--2026-11-22)
+- [0.2.8-alpha.f2 · 2026-11-21](#028-alphaf2--2026-11-21)
+- [0.2.8-alpha.f1 · 2026-11-21](#028-alphaf1--2026-11-21)
+- [0.2.8-alpha · 2026-11-21](#028-alpha--2026-11-21)
+- [0.2.7-alpha.f1 · 2026-11-20](#027-alphaf1--2026-11-20)
+- [0.2.7-alpha · 2026-11-20](#027-alpha--2026-11-20)
+- [0.2.6-alpha · 2026-11-19](#026-alpha--2026-11-19)
+- [0.2.5.f1 · 2026-11-15](#025f1--2026-11-15)
+- [0.2.5 · 2026-11-15](#025--2026-11-15)
+- [0.2.4.f1 · 2026-11-14](#024f1--2026-11-14)
+- [0.2.4 · 2026-11-13](#024--2026-11-13)
+- [0.2.3.f1 · 2026-11-11](#023f1--2026-11-11)
+- [0.2.3 · 2026-11-10](#023--2026-11-10)
+- [0.2.2.f2 · 2026-11-10](#022f2--2026-11-10)
+- [0.2.2.f1 · 2026-11-10](#022f1--2026-11-10)
+- [0.2.2 · 2026-11-10](#022--2026-11-10)
+- [0.2.1 · 2026-11-08](#021--2026-11-08)
+- [0.2.0 · 2026-11-07](#020--2026-11-07)
+- [0.1.2 · 2026-10-31](#012--2026-10-31)
+- [0.1.1 · 2026-10-31](#011--2026-10-31)
+
 ## Unreleased
 
-### Changed
-- The tunnel from the staircase now leads into the giant tree's centre by a longer covered walk (#522).
-
-### Added
-- Chests can now rarely hold a potion or a meal, on any floor (#526).
+Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
 
 ## 0.3.5.f2 · 2026-12-05
 
