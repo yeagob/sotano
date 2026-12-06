@@ -316,12 +316,74 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWo
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   w.generate(() => {
     fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
+    growTreeRoots(w, rr.fork('tree', 'underground-roots'));
     fillSea(w);
   });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
   w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w);
   return w;
+}
+
+/** Roots descend from the tree's foot before rooms are carved. Each tube narrows to a tip;
+ * only three reach the top of floor 5. This fork cannot perturb floor plans or reservations. */
+export function growTreeRoots(w: VoxelWorld, rng: Rng) {
+  const cx = w.sx >> 1, cz = w.sz >> 1;
+  for (let k = 0; k < 24; k++) {
+    // The trunk's wall is at radius 31.5–34.5. Keep clear of its cardinal doors.
+    const angle = Math.floor(k / 6) * Math.PI / 2 + (k % 6 + 1) * Math.PI / 14 + rng.range(-0.02, 0.02);
+    const bend = rng.range(-0.18, 0.18), start = 32.5;
+    const length = k < 3 ? 82 : 18 + rng.int(0, 51);
+    const spread = rng.range(5, 15), phase = rng.range(0, Math.PI * 2);
+    let previousX = 0, previousZ = 0;
+    const forkAt = Math.min(length - 1, 12 + rng.int(0, 12)), forkLength = 12 + rng.int(0, 12);
+    const forkAngle = angle + (k % 2 ? 0.8 : -0.8);
+    let forkX = 0, forkZ = 0;
+    for (let depth = 0; depth <= length; depth++) {
+      const t = depth / length, a = angle + bend * t;
+      const distance = start + spread * t + 1.5 * Math.sin(t * Math.PI * 2 + phase) * t;
+      const x = Math.round(cx + Math.cos(a) * distance), z = Math.round(cz + Math.sin(a) * distance);
+      const y = SURFACE_Y - depth;
+      const radius = Math.max(0, Math.ceil(2.7 * (1 - t)) - 1);
+      for (let dz = -radius; dz <= radius; dz++) for (let dx = -radius; dx <= radius; dx++) {
+        if (dx * dx + dz * dz > radius * radius + 1) continue;
+        const px = x + dx, pz = z + dz;
+        if (!w.inside(px, y, pz)) continue;
+        const i = w.idx(px, y, pz);
+        if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+      }
+      // Join diagonally drifting centre cells by faces, including the thin tips.
+      if (depth > 0) {
+        let px = previousX, pz = previousZ;
+        while (px !== x || pz !== z) {
+          if (w.inside(px, y, pz)) {
+            const i = w.idx(px, y, pz);
+            if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+          }
+          if (px !== x) px += Math.sign(x - px);
+          else pz += Math.sign(z - pz);
+        }
+      }
+      previousX = x; previousZ = z;
+      if (depth === forkAt) { forkX = x; forkZ = z; }
+    }
+    // A slender offshoot grows from the parent, drifting sideways as it descends.
+    let px = forkX, pz = forkZ;
+    for (let step = 1; step <= forkLength; step++) {
+      const x = forkX + Math.round(Math.cos(forkAngle) * step * 0.45);
+      const z = forkZ + Math.round(Math.sin(forkAngle) * step * 0.45);
+      const y = SURFACE_Y - forkAt - step;
+      while (true) {
+        if (w.inside(px, y, pz)) {
+          const i = w.idx(px, y, pz);
+          if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+        }
+        if (px === x && pz === z) break;
+        if (px !== x) px += Math.sign(x - px);
+        else pz += Math.sign(z - pz);
+      }
+    }
+  }
 }
 
 /** The rows of floor k's band: the sixteen rows `bandOf` gives to k (floor 0's band is 150 to 165). */

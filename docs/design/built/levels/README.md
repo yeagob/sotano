@@ -4,6 +4,8 @@ Up: [built](../README.md) · the world as the player can walk it: the thirteen p
 
 The world is one stack of places. Ten underground floors go down from the roots (floor 0) into the layers of the unconscious, named after Dante's circles from floor 1 to 9, the ninth frozen. Below the ninth is silence, a sealed chamber that loops back to heaven. Above the surface a giant tree rises through the sky, built as seven stories you climb, and above its crown lies heaven. Each floor is a band of 16 blocks, and a room may never touch the floor above or below it.
 
+The giant tree sends wooden roots down into the ground. Many spread and branch from its foot; fewer reach deeper, with only slender tips reaching the upper part of floor 5. Rooms and passages remain open where they cut through the ground.
+
 Vertical rules that hold for every level (the validator and the tests enforce them):
 
 - Floors are stacked 16 blocks apart. A room's interior is 5 to 8 blocks high (`MAX_ROOM_H` is 8) and its two brick layers sit above it, so no room reaches the floor above or below.

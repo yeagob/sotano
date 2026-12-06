@@ -65,12 +65,12 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  Re-recorded at GEN_VERSION 44 (the presence rework: the removed presences' placements, the Wanderer's circuit room, the Gardener's
  *  and the Elder's placement changes): floor 0 and its band are unchanged; the world and floors 1 to 9 moved.
  *  Re-recorded at GEN_VERSION 45 (the windbreak room of floors 3 and 4, issue #451, joins the template pool): floor 0 and its band
- *  are unchanged; the world and floors 1 to 9 moved. */
+ *  are unchanged; the world and floors 1 to 9 moved. Re-recorded band and world at v47 for the underground tree roots. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 396167822, band: 2090200153, world: 3887925603, floors1to9: 1974651492 },
-  '1/22': { shape: 625765959, band: 453398331, world: 1166211281, floors1to9: 1974651492 },
-  '48879/0': { shape: 3022145046, band: 354431797, world: 251542713, floors1to9: 1157874207 },
-  '48879/22': { shape: 3385727867, band: 3533083023, world: 3624616099, floors1to9: 1157874207 },
+  '1/0': { shape: 396167822, band: 739971453, world: 3210219770, floors1to9: 1974651492 },
+  '1/22': { shape: 625765959, band: 1204869615, world: 1327063512, floors1to9: 1974651492 },
+  '48879/0': { shape: 3022145046, band: 3950036373, world: 74354515, floors1to9: 1157874207 },
+  '48879/22': { shape: 3385727867, band: 807624239, world: 3554916313, floors1to9: 1157874207 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──
@@ -194,6 +194,7 @@ describe('the option off is the teaching layout, byte for byte (EASY-LAYOUT §9.
       expect(fnv(shape(run.floors[0])), `${where}: floor 0`).toBe(pinned.shape);
       expect(hashHeights(run.w, ROOTS_FROM, ROOTS_TO), `${where}: band`).toBe(pinned.band);
       expect(hashHeights(run.w, 0, run.w.sy), `${where}: world`).toBe(pinned.world);
+
       expect(fnv(JSON.stringify(run.floors.slice(1).map(shape))), `${where}: floors 1 to 9`).toBe(pinned.floors1to9);
     }
   });
