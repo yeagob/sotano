@@ -232,11 +232,13 @@ async function menuHarness(runs: MemoryRunStore, resume: () => { ok: true } | { 
   const meta = { text: null as string | null, read() { return this.text; }, write(t: string) { this.text = t; } };
   const autosave = new RunAutosave(runs, () => 5000);
   const opened = autosave.open();
-  initSaveMenu({ game: game as unknown as Game, autosave, metaStore: meta, photoStore: { read: () => null, write: () => undefined } }, opened);
+  const hideBackdrop = vi.fn();
+  const showBackdrop = vi.fn((_snapshot: RunSnapshot) => hideBackdrop);
+  initSaveMenu({ game: game as unknown as Game, autosave, metaStore: meta, photoStore: { read: () => null, write: () => undefined }, showBackdrop }, opened);
   await opened;
   await new Promise(r => setTimeout(r, 0));
   const picker = created[0];
-  return { els, game, menu, autosave, picker };
+  return { els, game, menu, autosave, picker, showBackdrop, hideBackdrop };
 }
 
 const settled = () => new Promise(r => setTimeout(r, 0));
@@ -317,32 +319,43 @@ describe('the title offers Continue and its resume preview only for an unfinishe
   afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it('no save: no Continue and no preview', async () => {
-    const { els } = await menuHarness(new MemoryRunStore(), () => ({ ok: true }));
+    const { els, showBackdrop } = await menuHarness(new MemoryRunStore(), () => ({ ok: true }));
     expect(els['continue-run'].hidden).toBe(true);
     expect(els['continue-preview'].hidden).toBe(true);
     expect(els['continue-preview'].textContent).toBe('');
+    expect(showBackdrop).not.toHaveBeenCalled();
   });
 
   it('a valid unfinished run: Continue and a preview of its floor, time, keys and bombs', async () => {
     const runs = new MemoryRunStore();
     const s = sampleSnapshot();
     await runs.write(await packRun(s));
-    const { els } = await menuHarness(runs, () => ({ ok: true }));
+    const { els, game, showBackdrop, hideBackdrop } = await menuHarness(runs, () => ({ ok: true }));
     expect(els['continue-run'].hidden).toBe(false);
     expect(els['continue-preview'].hidden).toBe(false);
     const time = new Date(s.header.savedAt).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
     expect(els['continue-preview'].textContent).toBe(t('save.resumePreview', { floor: s.header.floor, time, keys: s.player.keys, bombs: s.player.bombs }));
     expect(els['continue-preview'].textContent).toContain(String(s.player.keys));
     expect(els['continue-preview'].textContent).toContain(String(s.player.bombs));
+    expect(showBackdrop).toHaveBeenCalledExactlyOnceWith(s);
+    expect(game.resume).not.toHaveBeenCalled();
+    expect(game.act).not.toHaveBeenCalled();
+    expect((await runs.readHeader())?.savedAt).toBe(s.header.savedAt);
+    els['continue-run'].click();
+    expect(hideBackdrop).toHaveBeenCalledOnce();
+    await new Promise(r => setTimeout(r, 20));
+    expect(game.resume).toHaveBeenCalledExactlyOnceWith(s);
+    expect(game.act).toHaveBeenCalledExactlyOnceWith('resume');
   });
 
   it('an incompatible run (a newer build\'s): no Continue and no preview, the run is kept', async () => {
     const runs = new MemoryRunStore();
     await runs.write(await withHeader(sampleSnapshot(), { genVersion: GEN_VERSION + 1 }));
-    const { els } = await menuHarness(runs, () => ({ ok: true }));
+    const { els, showBackdrop } = await menuHarness(runs, () => ({ ok: true }));
     expect(els['continue-run'].hidden).toBe(true);
     expect(els['continue-preview'].hidden).toBe(true);
     expect((await runs.readHeader())?.genVersion).toBe(GEN_VERSION + 1);
+    expect(showBackdrop).not.toHaveBeenCalled();
   });
 
   it('a completed run (its death or ending deleted the save): the next game offers nothing', async () => {
@@ -353,8 +366,9 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     await first.flush();
     await first.discard();
     await first.flush();
-    const { els } = await menuHarness(runs, () => ({ ok: true }));
+    const { els, showBackdrop } = await menuHarness(runs, () => ({ ok: true }));
     expect(els['continue-run'].hidden).toBe(true);
     expect(els['continue-preview'].hidden).toBe(true);
+    expect(showBackdrop).not.toHaveBeenCalled();
   });
 });

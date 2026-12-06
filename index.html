@@ -86,6 +86,9 @@
     html, body { margin: 0; height: 100%; background: var(--pal-ink-void); overflow: hidden; color: var(--ui-text);
       font: 15px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; user-select: none; }
     #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+    #resume-backdrop, .resume-backdrop-source { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #resume-backdrop { object-fit: cover; }
+    .resume-backdrop-source { border: 0; opacity: 0; }
     img { image-rendering: pixelated; }
     /* the cellar slate: ink panel, ink outline, inner bevel, chamfered corners, no radius, no blur */
     .slate { background: color-mix(in srgb, var(--ui-panel) 95%, transparent); outline: 1px solid var(--ui-line);
@@ -819,7 +822,13 @@
   <link rel="stylesheet" href="/src/game/achievements-page.css" />
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-  <script defer src="/_vercel/insights/script.js"></script>
+  <script>
+    if (window === parent || !new URLSearchParams(location.search).has('resume-backdrop')) {
+      const analytics = document.createElement('script');
+      analytics.src = '/_vercel/insights/script.js';
+      document.head.append(analytics);
+    }
+  </script>
 </head>
 <body>
   <!-- Crawlers that do not run scripts read this. Players with scripts off see it too. The game itself is a canvas. -->
