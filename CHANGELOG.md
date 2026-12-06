@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Fixed
+- A practice that adds a stat when you drink or open a door now shows it: the potion or lock line no longer hides it (#524).
+
 ## 0.3.5.f2 · 2026-12-05
 
 ### Fixed

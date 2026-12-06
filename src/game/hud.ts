@@ -38,6 +38,7 @@ import { MeditationView } from './meditation-view';
 import type { Game } from './game';
 import { PHASE_WARN_S } from './phase';
 import { hurtEdge } from './hurt-feedback';
+import { noticeLine, practiceNotices } from './practice-notices';
 import type { Carried } from '../entities/player';
 import { visibleControlRows, type ControlRow, type Device } from '../input/bindings';
 import { practiceReleaseCloses } from '../input/gestures';
@@ -1372,11 +1373,20 @@ export class Hud {
     this.showToast(`${key ? t(key, params) : ''} · ${t('potion.drinkHint', { key: keyLabel('drink', activeDevice()) })}`);
   }
 
-  /** A notice raised by an item or synergy (`api.toast(id)`): one of its own `messages`. */
+  /** A notice raised by an item or synergy (`api.toast(id)`): one of its own `messages`. Inside an action
+   *  that gathers notices (`practiceNotices.gather`), it is kept for that action's one toast instead of shown. */
   effectToast(owner: ItemDef | SynergyDef, id: string, params?: Params) {
     const text = effectMessage(owner, id, params);
     if (text === null) { console.warn(`[i18n] ${owner.id} has no message "${id}"`); return; }
-    this.showToast(text);
+    if (!practiceNotices.take(text)) this.showToast(text);
+  }
+
+  /** The one toast of an action: its message `key` (when there is one), then the practices' notices
+   *  gathered around it (`practiceNotices.gather`). Shows nothing when there is neither. Future item
+   *  triggers (keys, doors, pickups) use this path. */
+  toastWithNotices(key: MessageKey | null, lines: readonly string[], params?: Params) {
+    const text = noticeLine(key ? t(key, params) : null, lines);
+    if (text !== null) this.showToast(text);
   }
 
   private showToast(text: string, html = false) {
