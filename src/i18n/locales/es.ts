@@ -379,6 +379,7 @@ export const ES: Catalog = {
     'presence.offer.cartographer.mind': '¿Entregar {item} a {presence}? Con una parte de la mente, traza el piso entero.',
     'presence.offer.cartographer.silk': '¿Entregar {item} a {presence}? Un hilo de seda guarda un camino que ningún mapa ha trazado aún.',
     'presence.offer.cartographer.shell': '¿Entregar {item} a {presence}? Un caparazón guarda lo que esconde dentro.',
+    'presence.offer.cartographer.both': '¿Entregar {item} a {presence}? Juntos revelan la sala que ninguna puerta abre.',
     'presence.offer.wanderer.question': 'Cada camino se recorre un paso a la vez. ¿Tomas el regalo que te ofrezco para el siguiente?',
     'presence.child.name': 'El Niño',
     'presence.child.1': '¡Mira, una torre! Un bloque encima de otro.',
