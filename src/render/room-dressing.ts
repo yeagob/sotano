@@ -280,13 +280,56 @@ function animateFlame(mesh: THREE.Mesh, motion: TorchMotion, time: number, dt: n
   (mesh.material as THREE.MeshBasicMaterial).color.copy(ember).lerp(white, motion.heat);
 }
 
-interface FloorDressing { readonly group: THREE.Group; readonly lamps: LampView[]; readonly wicks: Wick[] }
+interface CeilingRoot {
+  readonly mesh: THREE.Mesh;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** Small roots held by one ceiling block, so they disappear with their support. */
+function ceilingRoot(room: DressingRoom, world: DressingWorld, column: number, row: number, light?: RoomLight): CeilingRoot | undefined {
+  const x = room.x0 + column, z = room.z0 + row;
+  let y = room.y0 + room.height - 1;
+  while (y <= room.y0 + room.height && !world.solid(x, y, z)) y++;
+  if (y > room.y0 + room.height || world.solid(x, y - 1, z)) return;
+  const b = new Batch();
+  b.box(x + 0.125, y - 0.125, z + 0.375, x + 0.875, y, z + 0.625, 'mat.rootbark.base');
+  b.box(x + 0.625, y - 0.3125, z + 0.375, x + 0.8125, y - 0.125, z + 0.5625, 'mat.rootbark.dark');
+  b.box(x + 0.25, y - 0.1875, z + 0.5, x + 0.375, y - 0.125, z + 0.75, 'mat.rootbark.hi');
+  const material = solidMaterial();
+  light?.attach(material);
+  return { mesh: new THREE.Mesh(b.geometry(), material), x, y, z };
+}
+
+/** A small exposed root and a scattering of earth at the foot of a solid side wall. */
+function rootsAtWall(room: DressingRoom, world: DressingWorld, column: number, light?: RoomLight): CeilingRoot[] {
+  const x = room.x0 + column, z = room.z0, y = room.y0;
+  if (!world.solid(x, y, z - 1) || world.solid(x, y, z) || !world.solid(x, y - 1, z)) return [];
+  const roots: CeilingRoot[] = [];
+  const wall = new Batch();
+  wall.box(x + 0.25, y + 0.0625, z, x + 0.4375, y + 0.6875, z + 0.125, 'mat.rootbark.hi');
+  wall.box(x + 0.4375, y + 0.375, z, x + 0.6875, y + 0.5, z + 0.125, 'mat.rootbark.base');
+  const material = solidMaterial();
+  light?.attach(material);
+  roots.push({ mesh: new THREE.Mesh(wall.geometry(), material), x, y, z: z - 1 });
+  const sediment = new Batch();
+  sediment.box(x + 0.125, y, z + 0.0625, x + 0.5, y + 0.0625, z + 0.4375, 'mat.dirt.dark');
+  sediment.box(x + 0.25, y, z + 0.4375, x + 0.375, y + 0.0625, z + 0.625, 'mat.dirt.base');
+  const floorMaterial = solidMaterial();
+  light?.attach(floorMaterial);
+  roots.push({ mesh: new THREE.Mesh(sediment.geometry(), floorMaterial), x, y: y - 1, z });
+  return roots;
+}
+
+interface FloorDressing { readonly group: THREE.Group; readonly lamps: LampView[]; readonly wicks: Wick[]; readonly roots: CeilingRoot[]; readonly world: DressingWorld }
 
 /** Every floor's dressing, under the dungeon's root. A floor is dressed once when it is carved; a new run disposes all. */
 export class RoomDressing {
   private readonly group = new THREE.Group();
   private readonly floors = new Map<number, FloorDressing>();
   private t = 0;
+  private rootCheck = 0;
 
   constructor(scene: THREE.Object3D, private readonly light?: RoomLight) { scene.add(this.group); }
 
@@ -297,10 +340,21 @@ export class RoomDressing {
     const tiles = new Batch();
     const lamps: LampView[] = [];
     const wicks: Wick[] = [];
+    const roots: CeilingRoot[] = [];
     this.light?.setFloor(floor, rooms.map(r => ({
       id: r.id, floor, x0: r.x0, z0: r.z0, x1: r.x0 + r.w, z1: r.z0 + r.d, y0: r.y0, y1: r.y0 + r.height,
     })));
     for (const room of rooms) {
+      if (floor === 0 && (room.template === 'roots-hall' || room.template === 'roots-gift')) {
+        for (const [column, row] of [[2, 1], [room.w - 3, room.d - 2]]) {
+          const root = ceilingRoot(room, world, column!, row!, this.light);
+          if (root) { roots.push(root); group.add(root.mesh); }
+        }
+        for (const root of rootsAtWall(room, world, room.template === 'roots-gift' ? 9 : 5, this.light)) {
+          roots.push(root);
+          group.add(root.mesh);
+        }
+      }
       const panels = wallPanels.get(room.id) ?? [];
       const plan = planRoomDressing(room, world, panels);
       for (const t of plan.moss) mossTile(tiles, t);
@@ -325,7 +379,7 @@ export class RoomDressing {
       group.add(new THREE.Mesh(tiles.geometry(), moss));
     }
     this.group.add(group);
-    this.floors.set(floor, { group, lamps, wicks });
+    this.floors.set(floor, { group, lamps, wicks, roots, world });
   }
 
   /**
@@ -334,6 +388,13 @@ export class RoomDressing {
    */
   update(dt: number, cleared: (room: number) => boolean, body?: TorchPasser) {
     this.t += dt;
+    this.rootCheck -= dt;
+    if (this.rootCheck <= 0) {
+      this.rootCheck = 0.2;
+      for (const { roots, world } of this.floors.values()) for (const root of roots) {
+        root.mesh.visible = world.solid(root.x, root.y, root.z);
+      }
+    }
     const shaded = !!this.light?.enabled;
     for (const { wicks } of this.floors.values()) for (const wick of wicks) {
       animateFlame(wick.mesh, wick.motion, this.t, dt, body);
