@@ -67,8 +67,8 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  Re-recorded at GEN_VERSION 45 (the windbreak room of floors 3 and 4, issue #451, joins the template pool): floor 0 and its band
  *  are unchanged; the world and floors 1 to 9 moved. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 396167822, band: 2090200153, world: 3887925603, floors1to9: 1974651492 },
-  '1/22': { shape: 625765959, band: 453398331, world: 1166211281, floors1to9: 1974651492 },
+  '1/0': { shape: 396167822, band: 2090200153, world: 1503670315, floors1to9: 1974651492 },
+  '1/22': { shape: 625765959, band: 453398331, world: 2512455417, floors1to9: 1974651492 },
   '48879/0': { shape: 3022145046, band: 354431797, world: 251542713, floors1to9: 1157874207 },
   '48879/22': { shape: 3385727867, band: 3533083023, world: 3624616099, floors1to9: 1157874207 },
 };

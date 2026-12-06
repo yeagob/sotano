@@ -1097,16 +1097,28 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     ],
   },
   {
-    // the winds: a hall two cells long cut by three obsidian walls, each with a plug where a door would be;
-    // a high walk of trim runs over them, reached by a stair, for whoever builds up to it
+    // the winds: a hall two cells long cut by three obsidian walls, each with a plug where a door would be.
+    // A stair of terraces climbs the player's side of the last wall to a brick block that stands on its top:
+    // from there the walk runs over the obsidian and drops down on the far side (a one-way drop, as the ramparts)
     id: 'wind-hall', types: ['normal', 'path'], floors: [2, 3], size: [2, 1], weight: 2, height: 8, ceiling: 'cross', rows: [
-      '...d.......dX.....X.....X..4',
-      '............X.....X.....X..3',
-      '............E.....E..K..X..2',
-      '............E.....E.....X..1',
-      '............E.....E.....Xd..',
+      '...d.......dX.....X...44X...',
+      '............X.....X....4X...',
+      '............E.....E..K.3X...',
+      '............E.....E....2X...',
+      '............E.....E....1Xd..',
       '............X.....X.....X...',
       '...d.......dX..d..X.....X...',
+    ],
+    layers: [
+      { y: 4, rows: [
+        '......................bb....',
+        '............................',
+        '............................',
+        '............................',
+        '............................',
+        '............................',
+        '............................',
+      ] },
     ],
   },
   {
@@ -1802,6 +1814,27 @@ export function walkParts(t: RoomTemplate): Map<string, number> {
   // the pedestal is taken from a tile beside it: the best-placed side counts
   t.rows.forEach((row, r) => { const c = row.indexOf('T'); if (c >= 0) for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (levels[r + dr]?.[c + dc]?.length) { at('T', c + dc, r + dr); break; } });
   return keys;
+}
+
+/**
+ * The tiles a player reaches on foot from a tile of the template as carved with these flips, following the walk
+ * forward (the steps and jumps of `walkEdges` from each standing state of `from`). Returns the `col,row` keys reached.
+ */
+export function walkReach(t: RoomTemplate, flipX: boolean, flipZ: boolean, from: [number, number]): Set<string> {
+  const { levels, next } = walkEdges(flipped(t, flipX, flipZ));
+  const [c0, r0] = from;
+  const seen = new Set<string>();
+  const queue: [number, number, number][] = (levels[r0]?.[c0] ?? []).map((_, i) => [c0, r0, i] as [number, number, number]);
+  const states = new Set(queue.map(s => s.join()));
+  while (queue.length) {
+    const [c, r, i] = queue.pop()!;
+    seen.add(`${c},${r}`);
+    for (const [nc, nr, j] of next(c, r, i)) {
+      const key = `${nc},${nr},${j}`;
+      if (!states.has(key)) { states.add(key); queue.push([nc, nr, j]); }
+    }
+  }
+  return seen;
 }
 
 /** True when walking alone can't join every key tile of the room: you have to break and place. */

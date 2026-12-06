@@ -102,7 +102,7 @@ The roots (floor 0) are the eleven lesson templates, marked `0`. They are descri
 | giants-well | normal | 7–9 | 8 dome | 1×2 | 3 | pit, door-plug, stone |
 | long-gallery | normal or path | 1–3 | 8 pointed-x | 2×1 | 2 | pit, terraces |
 | cloister | normal or path | 1–2 | 7 cross | 1×1 | 2 | pit |
-| wind-hall | normal or path | 2–3 | 8 cross | 2×1 | 2 | terraces, door-plug |
+| wind-hall | normal or path | 2–3 | 8 cross | 2×1 | 2 | terraces, layers, door-plug |
 | stepped-well | normal or path | 2–4 | 8 stepped | 1×2 | 2 | pit, terraces |
 | drowned-nave | normal or path | 3–4 | 8 vault-x | 2×1 | 2 | layers, terraces, element, crates, stone |
 | strongroom | normal or path | 4–5 | 7 stepped | 2×1 | 2 | terraces, stone |
@@ -209,7 +209,7 @@ Each of these makes the player use blocks: a gap to bridge, a wall to climb, a p
 | long-gallery | 1–3 | Jump the pillars; drop to the key and build your way out |
 | cloister | 1–2 | Fight from the walk; whatever falls into the garth builds out |
 | bastions | 1–5 | Climb the stair for a vantage; knock projections into the holes |
-| wind-hall | 2–3 | Dig the plugs or climb the walls |
+| wind-hall | 2–3 | Dig the plugs, then climb the stair onto the obsidian and drop down beyond it (issue #556) |
 | stepped-well | 2–4 | Jump the rim, drop to the key, build out |
 | strongroom | 4–5 | Break or climb your way to the key |
 | chasm | 6–9 | Jump the bridge of pillars; drop and build out |
