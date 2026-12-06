@@ -17,12 +17,13 @@ A big thing becomes small pieces you can carry.
 
 ## What it does
 
-An intention that hits a projection or a block splits into two: each has half the damage and mining, 60% of the speed, and flies on in its own direction.
+An intention that hits a projection or a block splits into two: each has half the damage and mining, 60% of the speed, and flies on in its own direction. You also carry one more block in your hands.
 
 ## Stats and events
 
 - each piece: half damage and mining, x0.6 speed
 - when an intention hits: it splits in two (pieces do not split again)
+- carry: +1 block, added to the base two and to the other carry practices (Furoshiki +2, Second Brain +1, Letters from a Stoic +3); the total is clamped at 9 by the `carry` limit, which all four together reach exactly
 
 ## Synergies and chakra
 
