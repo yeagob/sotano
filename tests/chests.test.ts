@@ -120,19 +120,22 @@ describe('chest models', () => {
 describe('walls around locked doors', () => {
   it('a vault room is wrapped in obsidian, and its doorway frame is what is left open', () => {
     let vaults = 0;
-    for (const root of ROOTS) for (const f of buildRun(root).floors) for (const d of f.doors.filter(x => x.locked)) {
-      for (const id of d.rooms) {
-        const rm = f.rooms.find(r => r.id === id)!;
-        if (rm.type !== 'vault') continue;
-        vaults++;
-        // the wall just beyond the room's far side, the ceiling and the floor are hard rock
-        const run = buildRun(root);
-        const w = run.w;
-        const samples = [
-          [rm.x0 + 6, rm.y0 + rm.height + 1, rm.z0 + 3],
-          [rm.x0 + 6, rm.y0 - 2, rm.z0 + 3],
-        ];
-        for (const [x, y, z] of samples) expect(mat(w.get(x, y, z)).tier, `vault ${id} at ${x},${y},${z}`).toBeGreaterThanOrEqual(3);
+    for (const root of ROOTS) {
+      // one run per seed: building it is the slow part, so it is not repeated per vault
+      const run = buildRun(root);
+      const w = run.w;
+      for (const f of run.floors) for (const d of f.doors.filter(x => x.locked)) {
+        for (const id of d.rooms) {
+          const rm = f.rooms.find(r => r.id === id)!;
+          if (rm.type !== 'vault') continue;
+          vaults++;
+          // the wall just beyond the room's far side, the ceiling and the floor are hard rock
+          const samples = [
+            [rm.x0 + 6, rm.y0 + rm.height + 1, rm.z0 + 3],
+            [rm.x0 + 6, rm.y0 - 2, rm.z0 + 3],
+          ];
+          for (const [x, y, z] of samples) expect(mat(w.get(x, y, z)).tier, `vault ${id} at ${x},${y},${z}`).toBeGreaterThanOrEqual(3);
+        }
       }
     }
     expect(vaults).toBeGreaterThan(0);
