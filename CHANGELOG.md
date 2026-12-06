@@ -8,6 +8,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 - A photo on the wall opens the photos tab with the nearest photo selected; a photo opens full-screen with zoom, pan, Download and Share (#529).
 
+### Changed
+- The tunnel from the staircase now leads into the giant tree's centre by a longer covered walk (#522).
+
 ### Added
 - Chests can now rarely hold a potion or a meal, on any floor (#526).
 
