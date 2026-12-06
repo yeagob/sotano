@@ -62,6 +62,7 @@ import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
+import { encodeSeed } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -147,7 +148,7 @@ describe('the autosave in a whole Game (#497)', () => {
   it('unseals a completed room and checkpoints its cleared state and rewards for Continue', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
-    const { g, autosave } = await game('ABCD-EFGH', store, runs);
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
     expect(settle(g)).toBeNull();
     expect(autosave.saveNow(g)).toBe(true);
     await autosave.flush();
@@ -171,13 +172,14 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(autosave.saveNow(g)).toBe(false); // pause / hide cannot replace the checkpoint in combat
     expect(await autosave.savedRun()).toEqual(baseline);
     st.wave = st.waves.length - 1;
+    const priorPickups = new Set(live.pickups.list);
     g.bus.on('roomClear', { priority: 10, source: 'test', fn: ev => { ev.drops = ['bomb', 'key']; } });
     live.updateCombat(0);
 
     // Normal completion clears the logical seal as well as physically opening the doors.
     expect(st).toMatchObject({ cleared: true, sealed: false });
     expect(calmRefusal(g.calmView())).toBeNull();
-    const loot = live.pickups.list.filter((p: Any) => p.room === room.id && ['bomb', 'key'].includes(p.type) && !p.taken);
+    const loot = live.pickups.list.filter((p: Any) => !priorPickups.has(p) && !p.taken);
     expect(loot).toHaveLength(2);
     const bomb = loot.find((p: Any) => p.type === 'bomb');
     const key = loot.find((p: Any) => p.type === 'key');
@@ -185,6 +187,8 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(live.absorbPickup(bomb)).toBe(true);
     expect(g.player.bombs).toBe(startingBombs + 1);
     expect(key.flying).toBe(true);
+    const atLoot = (p: { x: number; y: number; z: number; room: number }) =>
+      p.room === room.id && p.x === key.x && p.y === key.y && p.z === key.z;
     // No room-enter, menu or timed event requested this save: it came from the final room clear.
     live.autosave(0.5, 'play');
     await autosave.flush();
@@ -192,7 +196,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(written?.rooms).toMatchObject({ room: room.id, depth: room.floor, maxDepth: room.floor });
     expect(written?.rooms.rooms).toContainEqual({ id: room.id, cleared: true, started: true });
     expect(written?.player.bombs).toBe(startingBombs + 1);
-    expect(written?.things.pickups.filter(p => p.room === room.id && ['key', 'bomb'].includes(p.type))).toEqual([
+    expect(written?.things.pickups.filter(atLoot)).toEqual([
       expect.objectContaining({ type: 'key', x: key.x, y: key.y, z: key.z }),
     ]);
 
@@ -203,7 +207,7 @@ describe('the autosave in a whole Game (#497)', () => {
     const restored = reloaded.g as Any;
     expect(restored.roomState.get(room.id)).toMatchObject({ cleared: true, started: true, sealed: false });
     expect(reloaded.g.player.bombs).toBe(startingBombs + 1);
-    expect(restored.pickups.list.filter((p: Any) => p.room === room.id && ['key', 'bomb'].includes(p.type) && !p.taken)).toEqual([
+    expect(restored.pickups.list.filter((p: Any) => atLoot(p) && !p.taken)).toEqual([
       expect.objectContaining({ type: 'key', x: key.x, y: key.y, z: key.z }),
     ]);
     kept(store);
@@ -212,7 +216,7 @@ describe('the autosave in a whole Game (#497)', () => {
   it('requests a challenge checkpoint only when the final wave and its reward are complete', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
-    const { g, autosave } = await game('ABCD-EFGH', store, runs);
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
     expect(settle(g)).toBeNull();
     const live = g as Any;
     for (let floor = 1; floor <= 9 && ![...live.rooms.values()].some((r: Any) => r.type === 'challenge'); floor++) live.carve(floor);
