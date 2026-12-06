@@ -5,11 +5,38 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TAP_SLOP } from '../src/input/bindings';
-import { practiceReleaseCloses } from '../src/input/gestures';
+import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
 
 const ON_CLOSE = { startedOnCard: true, endedOnCard: true, endedOnClose: true };
 const ON_TEXT = { startedOnCard: true, endedOnCard: true, endedOnClose: false };
 const OUTSIDE = { startedOnCard: false, endedOnCard: false, endedOnClose: false };
+
+describe('practice card press travel under a locked pointer (#552)', () => {
+  // A locked pointer keeps its clientX and clientY, so only the movement tells how far a press went.
+  const JITTER = [[3, 0], [-3, 0], [4, 1], [-4, -1], [5, 0], [-5, 0], [2, 2], [-2, -2]];
+
+  it('a click whose jitter nets to nothing is a tap, however many small moves it made', () => {
+    const press = new PressTravel(400, 300);
+    for (const [mx, my] of JITTER) press.move(400, 300, mx, my);
+    expect(press.travel).toBeLessThan(TAP_SLOP);
+    expect(practiceReleaseCloses({ ...ON_CLOSE, travel: press.travel })).toBe(true);
+  });
+
+  it('a real drag under the lock still does not close the card', () => {
+    const press = new PressTravel(400, 300);
+    for (let i = 0; i < 6; i++) press.move(400, 300, 10, 0);
+    expect(press.travel).toBeGreaterThan(TAP_SLOP);
+    expect(practiceReleaseCloses({ ...OUTSIDE, travel: press.travel })).toBe(false);
+  });
+
+  it('an unlocked press measures the distance from where it started', () => {
+    const press = new PressTravel(400, 300);
+    press.move(430, 340, 30, 40);
+    expect(press.travel).toBeCloseTo(50, 5);
+    press.move(400, 300, -30, -40);
+    expect(press.travel).toBeCloseTo(50, 5);
+  });
+});
 
 describe('practice card close rule (#375)', () => {
   it('a tap on the close control closes the card', () => {

@@ -41,7 +41,7 @@ import { hurtEdge } from './hurt-feedback';
 import { noticeLine, practiceNotices } from './practice-notices';
 import type { Carried } from '../entities/player';
 import { visibleControlRows, type ControlRow, type Device } from '../input/bindings';
-import { practiceReleaseCloses } from '../input/gestures';
+import { PressTravel, practiceReleaseCloses } from '../input/gestures';
 import { activeDevice, onDeviceChange } from '../input/input';
 import { controlKey, controlParams, forDevice, keyLabel } from '../input/labels';
 import type { CardKeys } from './achievement-keeper';
@@ -212,8 +212,10 @@ export class Hud {
   private lastItems: readonly ItemDef[] = [];
   private lastDepth = -1;
   private lastBanner: Parameters<Hud['itemBanner']> | null = null;
-  /** The press on the practice card in progress (#375): its pointer, where it started, and how far it moved. */
-  private press: { id: number; x: number; y: number; onCard: boolean; reach: number; path: number } | null = null;
+  /** The press on the practice card in progress (#375): its pointer, whether it started on the card, and how far it moved. */
+  private press: { id: number; onCard: boolean; travel: PressTravel } | null = null;
+  /** The practice card was closed by a press's release since the game last asked (#552): that press is the card's, not the game's. */
+  private practiceClosedByPress = false;
   /** Whether the last press started on the menu's backdrop, outside its card (#521): a click closes a section only then. */
   private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
@@ -1360,15 +1362,14 @@ export class Hud {
 
   private practicePress(e: PointerEvent) {
     if (!this.practiceOpen) return;
-    this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, onCard: this.bannerEl.contains(e.target as Node), reach: 0, path: 0 };
+    this.press = { id: e.pointerId, onCard: this.bannerEl.contains(e.target as Node), travel: new PressTravel(e.clientX, e.clientY) };
   }
 
   private practiceMove(e: PointerEvent) {
     const p = this.press;
     if (!p || p.id !== e.pointerId) return;
-    p.reach = Math.max(p.reach, Math.hypot(e.clientX - p.x, e.clientY - p.y));
-    // a locked pointer keeps its position: only the movement tells how far a mouse went
-    p.path += Math.hypot(e.movementX, e.movementY);
+    // a locked pointer keeps its position: the movement (netted, so a click's jitter is not a drag) tells how far it went
+    p.travel.move(e.clientX, e.clientY, e.movementX, e.movementY);
   }
 
   private practiceRelease(e: PointerEvent) {
@@ -1378,7 +1379,19 @@ export class Hud {
     const target = e.target as Element | null;
     const endedOnCard = this.bannerEl.contains(target as Node);
     const endedOnClose = endedOnCard && !!target?.closest?.('.dismiss');
-    if (practiceReleaseCloses({ startedOnCard: p.onCard, endedOnCard, endedOnClose, travel: Math.max(p.reach, p.path) })) this.confirmBanner();
+    if (!practiceReleaseCloses({ startedOnCard: p.onCard, endedOnCard, endedOnClose, travel: p.travel.travel })) return;
+    this.confirmBanner();
+    this.practiceClosedByPress = true;
+  }
+
+  /**
+   * Whether a press's release closed the practice card since the last call (#552). The game consumes that press's
+   * actions (cast, place, the touch tap that came with it) so the click that dismissed the card does nothing else.
+   */
+  takePracticeClosedByPress(): boolean {
+    const closed = this.practiceClosedByPress;
+    this.practiceClosedByPress = false;
+    return closed;
   }
 
   /** Information banners stay until the player clicks (owner rule). */
