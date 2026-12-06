@@ -70,6 +70,7 @@ const messages = {
   'save.import': 'Load from file',
   'save.importHint': 'Loading a file adds its progress to yours, and its run replaces the run you are playing.',
   'save.savedRun': 'Run saved on floor {floor}, {time}.',
+  'save.resumePreview': 'Run saved on floor {floor}, {time}. Keys: {keys}. Bombs: {bombs}.',
   'save.noRun': 'No run is saved yet. The run saves itself as you enter rooms and floors.',
   'save.runsNotSaved': 'A run from a newer version of the game is saved here, so runs in this version are not saved.',
   'save.exported': 'Save file downloaded.',
