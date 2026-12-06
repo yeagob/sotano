@@ -65,12 +65,13 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  Re-recorded at GEN_VERSION 44 (the presence rework: the removed presences' placements, the Wanderer's circuit room, the Gardener's
  *  and the Elder's placement changes): floor 0 and its band are unchanged; the world and floors 1 to 9 moved.
  *  Re-recorded at GEN_VERSION 45 (the windbreak room of floors 3 and 4, issue #451, joins the template pool): floor 0 and its band
- *  are unchanged; the world and floors 1 to 9 moved. At v49 roots remain visible where the carved shell meets them and new upper branches reach inward. */
+ *  are unchanged; the world and floors 1 to 9 moved. At v49 roots remain visible where the carved shell meets them and new upper branches reach inward.
+ *  At v50 (issue #579) the roots are many more, reach floor 5 and grow into the rooms of floors 1 to 5: the band and the world move. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 396167822, band: 2549020773, world: 2791272766, floors1to9: 1974651492 },
-  '1/22': { shape: 625765959, band: 1650418951, world: 1555231884, floors1to9: 1974651492 },
-  '48879/0': { shape: 3022145046, band: 3795462644, world: 3078394394, floors1to9: 1157874207 },
-  '48879/22': { shape: 3385727867, band: 1451589486, world: 2010355776, floors1to9: 1157874207 },
+  '1/0': { shape: 396167822, band: 4158144612, world: 1976675382, floors1to9: 1974651492 },
+  '1/22': { shape: 625765959, band: 331525030, world: 2909143492, floors1to9: 1974651492 },
+  '48879/0': { shape: 3022145046, band: 21609910, world: 2385339663, floors1to9: 1157874207 },
+  '48879/22': { shape: 3385727867, band: 739517532, world: 3163602133, floors1to9: 1157874207 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──

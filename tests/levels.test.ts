@@ -215,7 +215,8 @@ describe('rooms bigger than their cell (L7)', () => {
             const t = ROOM_TEMPLATES.find(q => q.id === r.template)!;
             if ('#DE'.includes(cellAt(t, x - r.x0, z - r.z0, r.flipX, r.flipZ))) continue;
             let air = false;
-            for (let y = r.y0; y < r.y0 + r.height && !air; y++) air = run.w.get(x, y, z) === AIR;
+            // (a tree root may fill a tile to the ceiling: it broke into the room, issue #579)
+            for (let y = r.y0; y < r.y0 + r.height && !air; y++) air = run.w.get(x, y, z) === AIR || run.w.get(x, y, z) === MAT.rootbark;
             expect(air, `${r.template} open tile ${key} is solid to the ceiling`).toBe(true);
           }
         }
