@@ -18,30 +18,6 @@ describe('full-detail Polaroids (#573)', () => {
     expect(encodePhoto({ toDataURL: () => fit + 'A' })).toBeNull();
   });
 
-  it('retains the old album when a new photo cannot be durably stored', () => {
-    let raw: string | null = null, available = true;
-    const store = { read: () => raw, write: vi.fn(), checkedWrite: (s: string) => {
-      if (!available) return false;
-      raw = s;
-      return true;
-    }};
-    const album = new PhotoAlbum(store);
-    const legacy = { id: 'legacy', floor: 1, at: 1, src: prefix + 'AAAA' };
-    expect(album.add(legacy)).not.toBeNull();
-    const before = raw, readOnly = album.cache, changed = vi.fn();
-    album.onChange(changed);
-    available = false;
-    expect(album.add({ id: 'new', floor: 2, at: 2, src: fit })).toBeNull();
-    expect(album.cache).toBe(readOnly);
-    expect(raw).toBe(before);
-    expect(changed).not.toHaveBeenCalled();
-    expect(store.write).not.toHaveBeenCalled();
-    available = true;
-    expect(album.add({ id: 'new', floor: 2, at: 2, src: fit })).not.toBeNull();
-    expect(changed).toHaveBeenCalledOnce();
-    expect(new PhotoAlbum(store).find('legacy')?.src).toBe(legacy.src);
-  });
-
   it('keeps 24 photo slots and round trips maximum-size photo fields with the existing save envelope', async () => {
     let raw: string | null = null;
     const store = { read: () => raw, write: (s: string) => { raw = s; } };

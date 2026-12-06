@@ -1460,7 +1460,6 @@ export const ES: Catalog = {
     'viewfinder.hint.pad': 'RT: hacer la foto · Arriba y abajo: zoom · Start y luego RB: guardar la cámara',
     'viewfinder.hint.touch': 'El botón de la intención: hacer la foto · Pellizcar: zoom',
     'toast.photo.taken': 'La foto ya cuelga en el muro de las raíces.',
-    'toast.photo.notSaved': 'No se ha podido guardar la foto. Puedes volver a intentarlo.',
     'toast.photo.spent': 'La foto de este piso ya está hecha.',
     'toast.photo.full': 'El muro de fotos está lleno.',
     'toast.photo.gone': 'La foto se ha ido para siempre.',

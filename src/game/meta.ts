@@ -66,12 +66,7 @@ export function unionFirsts(a: Partial<Firsts> | undefined, b: Partial<Firsts> |
 /** What loadMeta returns. readOnly is set for a newer build's record: the game plays, earns nothing persistent and never writes. Never stored. */
 export type LoadedMeta = MetaState & { readOnly?: boolean };
 
-export interface MetaStore {
-  read(): string | null;
-  write(s: string): void;
-  /** A caller that must know persistence succeeded may use this instead of a best-effort write. */
-  checkedWrite?(s: string): boolean;
-}
+export interface MetaStore { read(): string | null; write(s: string): void }
 
 const KEY = 'the-roots.meta';
 
@@ -139,15 +134,13 @@ function clean(input: unknown): MetaState {
 
 /** The browser's localStorage under one key. Reads and writes never throw. */
 export function localStore(key: string): MetaStore {
-  const checkedWrite = (s: string) => {
-    try { localStorage.setItem(key, s); return true; } catch { return false; }
-  };
   return {
     read() {
       try { return localStorage.getItem(key); } catch { return null; }
     },
-    write(s) { checkedWrite(s); },
-    checkedWrite,
+    write(s) {
+      try { localStorage.setItem(key, s); } catch { /* not remembered */ }
+    },
   };
 }
 

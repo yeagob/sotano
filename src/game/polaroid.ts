@@ -160,7 +160,8 @@ export class PhotoAlbum {
   add(photo: { id: string; floor: number; at: number; src: string }): number | null {
     const r = addPhoto(this.state, photo);
     if (r.slot === null) return null;
-    return this.commit(r.cache, true) ? r.slot : null;
+    this.commit(r.cache);
+    return r.slot;
   }
 
   remove(id: string): boolean {
@@ -175,17 +176,10 @@ export class PhotoAlbum {
     this.commit(next);
   }
 
-  private commit(next: PhotoCache, requireWrite = false): boolean {
-    const raw = serializePhotos(next);
-    if (requireWrite && this.store.checkedWrite) {
-      // setItem either stores the whole album or leaves the previous value intact.
-      if (!this.store.checkedWrite(raw)) return false;
-    } else {
-      this.store.write(raw);
-    }
+  private commit(next: PhotoCache) {
     this.state = next;
+    this.store.write(serializePhotos(next));
     for (const fn of this.listeners) fn();
-    return true;
   }
 }
 
