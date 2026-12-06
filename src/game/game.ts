@@ -5618,8 +5618,7 @@ export class Game {
     const { result: ev, lines } = practiceNotices.gather(() => this.bus.emit('doorOpen', { door: d.id, locked: d.locked, needsKey: d.locked }));
     if (ev.cancelled) { this.hud.toastWithNotices(null, lines); return false; }
     if (ev.needsKey && this.potions.lockDiscount() > 0) {
-      this.questioned();
-      this.hud.toastWithNotices(null, lines);
+      this.questioned(lines);
     } else if (ev.needsKey) {
       if (this.player.keys <= 0) { this.hud.toastWithNotices('toast.locked', lines); sfx.denied(); return false; }
       this.player.keys--;
@@ -5918,10 +5917,12 @@ export class Game {
     }
   }
 
-  private questioned() {
+  /** A lock that a potion discount spares: the questioned line leads the practice notices of the action
+   *  that spared it (`lines`), so they are not overwritten. Shows nothing when no lock is spared and no notice is raised. */
+  private questioned(lines: readonly string[] = []) {
     const id = this.potions.spendLock();
-    if (!id) return;
-    this.hud.toast('potion.questioned', { name: t(POTIONS[id].name) });
+    if (!id) { this.hud.toastWithNotices(null, lines); return; }
+    this.hud.toastWithNotices('potion.questioned', lines, { name: t(POTIONS[id].name) });
     sfx2.unlock();
   }
 

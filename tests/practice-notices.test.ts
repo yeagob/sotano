@@ -89,6 +89,24 @@ describe('eating or drinking a practice stat', () => {
     expect(noticeLine('potion.drunk', lines)).toBe('potion.drunk');
   });
 
+  it('a lock spared by a potion (the questioned line) keeps that line first, with the practice notice after it', () => {
+    // the questioned path of Game.requestDoor: the practice fires inside the door's gather, and the
+    // spared lock's line leads the notices (Game.questioned(lines)), so the notice does not overwrite it
+    const { inv, drink } = setup();
+    inv.gain('breakingbread');
+    const { lines } = drink('meal-small');
+    const questioned = 'Restoring Draught: the lock asks one key less';
+    const line = noticeLine(questioned, lines);
+    expect(line?.startsWith(`${questioned} · `)).toBe(true);
+    expect(line).toContain('damage');
+  });
+
+  it('a spared lock with no practice notice shows its questioned line alone', () => {
+    const { drink } = setup();
+    const { lines } = drink('plain-tonic');
+    expect(noticeLine('Restoring Draught: the lock asks one key less', lines)).toBe('Restoring Draught: the lock asks one key less');
+  });
+
   it('a drink with no practice held queues none', () => {
     const { drink } = setup();
     expect(drink('meal-small').lines).toEqual([]);
