@@ -39,6 +39,8 @@ export interface RoomDressingPlan {
 
 /** Interior row (above the floor row) where the lamp's bracket sits: above a standing head, under the ceiling. */
 export const LAMP_ROW = 3;
+/** Top of the soot above the lamp, in blocks above the lamp's row: stays inside that row, never into the next one. */
+export const SOOT_TOP = 0.875;
 /** Share of dry rooms that carry a lamp at all (the rest keep only their dirt, so neighbours do not match). */
 export const LAMP_CHANCE = 0.7;
 /** Share of wall-floor join tiles that take a dirt strip. */
@@ -58,14 +60,21 @@ export function flicker(t: number): number {
   return Math.max(-1, Math.min(1, v));
 }
 
-/** The wall sides a tile at (c, r) of a room stands against: the neighbour outside the room is solid at the floor row. */
+/**
+ * The wall sides a tile at (c, r) of a room stands against. A side counts only where the wall is solid at the floor row
+ * and both of its neighbours along the wall are solid too: a doorway's opening (air in the wall) and the tiles beside it
+ * get no dirt or moss, so nothing lies in a doorway's way or at its frame.
+ */
 function wallSides(room: DressingRoom, w: DressingWorld, c: number, r: number): WallSide[] {
   const { x0, y0, z0 } = room;
   const x = x0 + c, z = z0 + r, out: WallSide[] = [];
-  if (w.solid(x - 1, y0, z)) out.push('x-');
-  if (w.solid(x + 1, y0, z)) out.push('x+');
-  if (w.solid(x, y0, z - 1)) out.push('z-');
-  if (w.solid(x, y0, z + 1)) out.push('z+');
+  const solidRun = (x: number, z: number, along: 'x' | 'z') =>
+    along === 'x' ? w.solid(x, y0, z) && w.solid(x, y0, z - 1) && w.solid(x, y0, z + 1)
+      : w.solid(x, y0, z) && w.solid(x - 1, y0, z) && w.solid(x + 1, y0, z);
+  if (solidRun(x - 1, z, 'x')) out.push('x-');
+  if (solidRun(x + 1, z, 'x')) out.push('x+');
+  if (solidRun(x, z - 1, 'z')) out.push('z-');
+  if (solidRun(x, z + 1, 'z')) out.push('z+');
   return out;
 }
 
@@ -119,7 +128,8 @@ export function planRoomDressing(room: DressingRoom, w: DressingWorld): RoomDres
   }
 
   let lamp: LampPlace | undefined;
-  if (!damp && height > LAMP_ROW && unit(id, 1) < LAMP_CHANCE) {
+  // the lamp's row is not the top row, so its soot stays under the ceiling's row
+  if (!damp && height >= LAMP_ROW + 2 && unit(id, 1) < LAMP_CHANCE) {
     const spots = lampSpots(room, w);
     if (spots.length) lamp = spots[Math.floor(unit(id, 2) * spots.length)];
   }

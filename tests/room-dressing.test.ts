@@ -2,7 +2,8 @@
 // real carved floors, so a template or a generator change that breaks a placement rule fails here.
 
 import { describe, expect, it } from 'vitest';
-import { planRoomDressing, flicker, sideSpan, unit, LAMP_ROW, type RoomDressingPlan, type WallSide } from '../src/render/dressing-plan';
+import { planRoomDressing, flicker, sideSpan, unit, LAMP_ROW, SOOT_TOP, type RoomDressingPlan, type WallSide } from '../src/render/dressing-plan';
+import { EL_WATER, elemKind } from '../src/content/elements';
 import { buildRun } from './helpers';
 
 const SEEDS = [0xBEEF, 7, 99];
@@ -69,6 +70,51 @@ describe('room dressing plan', () => {
           for (const s of t.sides) {
             const [bx, bz] = behind(t.x, t.z, s);
             expect(run.w.solid(bx, room.y0, bz), `room ${room.id} dirt stands on a wall join`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('a damp room holds water in or below it, and a room with water is damp', () => {
+    for (const seed of SEEDS) {
+      const { run, out } = plansOf(seed);
+      for (const { plan, room } of out) {
+        let water = false;
+        for (let r = 0; r < room.d && !water; r++) for (let c = 0; c < room.w && !water; c++) {
+          if (room.open[c + r * room.w] !== 1) continue;
+          for (let h = -2; h < room.height && !water; h++) {
+            if (elemKind(run.w.elemAt(room.x0 + c, room.y0 + h, room.z0 + r)) === EL_WATER) water = true;
+          }
+        }
+        expect(plan.damp, `room ${room.id}: damp exactly when water is in or below it`).toBe(water);
+      }
+    }
+  });
+
+  it('keeps the lamp\'s soot under the ceiling row, and puts no lamp in a room too short for that', () => {
+    expect(SOOT_TOP).toBeLessThan(1);
+    for (const seed of SEEDS) {
+      for (const { plan, room } of plansOf(seed).out) {
+        if (!plan.lamp) continue;
+        expect(room.height >= LAMP_ROW + 2, `room ${room.id} is tall enough for its lamp`).toBe(true);
+        // the soot's top, in blocks above the room's floor row, stays at or below the top row's floor
+        expect(plan.lamp.y - room.y0 + SOOT_TOP).toBeLessThanOrEqual(room.height - 1);
+      }
+    }
+  });
+
+  it('puts no dirt or moss beside a doorway: every wall a tile stands against is solid on both sides along it', () => {
+    for (const seed of SEEDS) {
+      const { run, out } = plansOf(seed);
+      for (const { plan, room } of out) {
+        for (const t of [...plan.dirt, ...plan.moss]) {
+          for (const s of t.sides) {
+            const [bx, bz] = behind(t.x, t.z, s);
+            const along: [number, number][] = s.startsWith('x') ? [[bx, bz - 1], [bx, bz + 1]] : [[bx - 1, bz], [bx + 1, bz]];
+            for (const [ax, az] of along) {
+              expect(run.w.solid(ax, room.y0, az), `room ${room.id}: wall beside a dressed join is an opening`).toBe(true);
+            }
           }
         }
       }

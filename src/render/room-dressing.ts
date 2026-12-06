@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { pal, palCss, type PalToken } from '../content/palette';
-import { flicker, planRoomDressing, sideSpan, unit, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
+import { flicker, planRoomDressing, SOOT_TOP, sideSpan, unit, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
 
 /** How fast a lamp warms up when its room is cleared, per second (0 to lit in about 0.7 s, one smooth ramp, no flash). */
 const LIGHT_RATE = 1.5;
@@ -74,8 +74,8 @@ function bracket(b: Batch) {
   b.box(0.25, 0.4375, -0.125, 0.375, 0.5625, 0.125, 'iron.hi');
   // soot on the wall above the lamp, a film and a darker blot
   b.box(0, 0.5, -0.12, 0.01, 0.75, 0.12, 'ink.ash');
-  b.box(0, 0.75, -0.25, 0.01, 1, 0.25, 'ink.ash');
-  b.box(0, 0.9, -0.1, 0.01, 1, 0.1, 'ink.void');
+  b.box(0, 0.75, -0.25, 0.01, SOOT_TOP, 0.25, 'ink.ash');
+  b.box(0, 0.8, -0.1, 0.01, SOOT_TOP, 0.1, 'ink.void');
 }
 
 /** The flame, built from its base at the pivot (0, 0, 0): an ember body, a hot tip and a pale core. Emissive. */
