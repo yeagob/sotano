@@ -81,6 +81,18 @@ const THIRD = (2 * Math.PI) / 3;
 const STRAND_LIFE = 3;
 const SHOT_LIFE = 6;
 
+/** The light an intention gives (DECISIONS §15.1): radius in blocks, the energy of a positive and a negative one, and
+ *  the seconds it takes to fade in at launch and to fade out before its life ends. */
+const LIGHT_RADIUS = 3.5;
+const LIGHT_ENERGY = 0.9;
+const LIGHT_ENERGY_NEGATIVE = 0.6;
+const LIGHT_FADE_IN = 0.4;
+const LIGHT_FADE_OUT = 1;
+const LIGHT_NEGATIVE = pal('light.ember');
+
+/** Anything that takes a light (the game's candidates for the dynamic lights). */
+export interface IntentLightSink { add(x: number, y: number, z: number, radius: number, colour: number, energy: number): boolean }
+
 /** A strand's offset from the line of its intention: a point on a circle of radius r(age) around the flight,
  *  at angle phase + spin × age. The circle lies across the flight: `u` is level, `v` points up. */
 export interface Orbit { phase: number; spin: number; r0: number; r1: number; rT: number; last: THREE.Vector3 }
@@ -323,6 +335,21 @@ export class Intents {
     let n = 0;
     for (const t of this.list) if (test(t.pos)) n++;
     return n;
+  }
+
+  /**
+   * Feeds every intention in flight to a light sink (render/dynamic-lights.ts): its place, its shell colour (a negative
+   * one lights in ember, as its core does), and an energy that fades in at launch and out before its life ends, so a
+   * shot never flashes (DECISIONS §15.1). A strand of a formation is a light of its own.
+   */
+  lightsInto(sink: IntentLightSink) {
+    for (const t of this.list) {
+      const life = t.orbit ? STRAND_LIFE : SHOT_LIFE;
+      const fade = Math.min(1, t.age / LIGHT_FADE_IN) * Math.min(1, Math.max(0, (life - t.age) / LIGHT_FADE_OUT));
+      if (!(fade > 0)) continue;
+      const neg = t.spec.polarity === 'negative';
+      sink.add(t.pos.x, t.pos.y, t.pos.z, LIGHT_RADIUS, neg ? LIGHT_NEGATIVE : t.spec.color, (neg ? LIGHT_ENERGY_NEGATIVE : LIGHT_ENERGY) * fade);
+    }
   }
 
   private steer(t: Intent, dt: number) {

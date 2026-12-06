@@ -6,13 +6,17 @@
 
 import * as THREE from 'three';
 import { pal, palCss, type PalToken } from '../content/palette';
-import { flicker, planRoomDressing, SOOT_TOP, sideSpan, unit, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
+import { TorchMotion, type TorchPasser } from './torch-motion';
+import type { UmbralLightStudy } from './umbral-light-study';
+import type { Mount } from './panel-layout';
+import { clearsWallPanels, planRoomDressing, SOOT_TOP, sideSpan, unit, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
 
 /** How fast a lamp warms up when its room is cleared, per second (0 to lit in about 0.7 s, one smooth ramp, no flash). */
 const LIGHT_RATE = 1.5;
 
 /** Accumulates cubes and flat boxes into one vertex-coloured geometry. Coordinates are the caller's own. */
-class Batch {
+/** Boxes in palette colours with the dressing's fixed face shade, merged into one geometry. */
+export class Batch {
   private readonly pos: number[] = [];
   private readonly col: number[] = [];
   private readonly idx: number[] = [];
@@ -45,7 +49,7 @@ class Batch {
   }
 }
 
-function solidMaterial(): THREE.MeshBasicMaterial {
+export function solidMaterial(): THREE.MeshBasicMaterial {
   return new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
 }
 
@@ -87,7 +91,7 @@ function flame(b: Batch) {
 
 interface LampView {
   readonly room: number;
-  readonly phase: number;
+  readonly motion: TorchMotion;
   readonly flame: THREE.Mesh;
   readonly wallPool: THREE.Mesh;
   readonly floorPool: THREE.Mesh;
@@ -157,10 +161,110 @@ function buildLamp(p: LampPlace, room: number, parent: THREE.Object3D): LampView
   floorPool.visible = false;
   group.add(floorPool);
 
-  return { room, phase: unit(room, 9) * 10, flame: flameMesh, wallPool, floorPool, lit: 0 };
+  return { room, motion: new TorchMotion(ox + dx * 0.3125, p.y + 0.75, oz + dz * 0.3125, unit(room, 9) * 10), flame: flameMesh, wallPool, floorPool, lit: 0 };
 }
 
-interface FloorDressing { readonly group: THREE.Group; readonly lamps: LampView[] }
+// Twig wedges and a forked root carry a shallow fired-earth oil cup. Each step is one atlas texel.
+function rootsSconce(p: LampPlace, parent: THREE.Object3D, study: UmbralLightStudy, slot: number) {
+  const g = new THREE.Group();
+  const dx = p.side === 'x-' ? 1 : p.side === 'x+' ? -1 : 0;
+  const dz = p.side === 'z-' ? 1 : p.side === 'z+' ? -1 : 0;
+  g.position.set(p.x + (1 - dx) / 2, p.y, p.z + (1 - dz) / 2);
+  g.rotation.y = Math.atan2(-dz, dx);
+  const mount = new Batch();
+  const texelBox = (x: number, y: number, z: number, w: number, h: number, d: number, color: PalToken) =>
+    mount.box(x/16, y/16, z/16, (x+w)/16, (y+h)/16, (z+d)/16, color);
+  texelBox(0, -5, -2, 2, 15, 4, 'mat.rootbark.dark');
+  texelBox(1, -2, -1, 2, 6, 2, 'mat.rootbark.hi');
+  texelBox(2, 2, -2, 2, 4, 4, 'mat.rootbark.base');
+  texelBox(3, 5, -2, 4, 3, 4, 'mat.rootbark.hi');
+  texelBox(3, 7, -3, 6, 2, 6, 'mat.dirt.dark');
+  texelBox(2, 9, -4, 8, 2, 8, 'mat.dirt.hi');
+  texelBox(3, 11, -3, 6, 1, 6, 'mat.dirt.outline');
+  const mat = solidMaterial();
+  study.attach(mat);
+  g.add(new THREE.Mesh(mount.geometry(), mat));
+
+  const fire = oilFlame();
+  fire.position.set(6 / 16, 12 / 16, 0);
+  g.add(fire);
+  parent.add(g);
+  const motion = new TorchMotion(g.position.x + dx * 0.375, p.y + 0.9, g.position.z + dz * 0.375, slot * 2.7);
+  return { mesh: fire, slot, motion };
+}
+
+/** Two uneven wicks around a pale exposed core, shaped at one texel per step. */
+function oilFlame() {
+  const fire = new Batch();
+  const t = 1 / 16;
+  fire.box(-2*t, 0, -2*t, 2*t, 2*t, 2*t, 'light.ember', true);
+  fire.box(-t, t, -t, 2*t, 5*t, t, 'light.hot', true);
+  fire.box(t, 2*t, -t, 3*t, 4*t, 0, 'light.core', true);
+  fire.box(-t, 5*t, 0, t, 7*t, t, 'light.ember', true);
+  fire.box(-2*t, 6*t, 0, 0, 8*t, t, 'light.ember', true);
+  fire.box(-3*t, t, 0, -t, 4*t, t, 'light.ember', true);
+  return new THREE.Mesh(fire.geometry(), solidMaterial());
+}
+
+function sanctuaryPendant(room: DressingRoom, world: DressingWorld, group: THREE.Group, study: UmbralLightStudy) {
+  const x = room.x0 + Math.floor(room.w / 2) + 1.5;
+  const z = room.z0 + Math.floor(room.d / 2) + 1.5;
+  const y = room.y0 + 2.375;
+  let ceiling = Math.ceil(y);
+  while (ceiling <= room.y0 + room.height && !world.solid(Math.floor(x), ceiling, Math.floor(z))) ceiling++;
+  const cup = new Batch();
+  // Two roots drop from the vault around the flame and cradle its clay vessel.
+  for (const side of [-1, 1]) {
+    const edge = side * 3 / 16;
+    cup.box(edge, 0, -1/16, edge + 1/16, ceiling - y, 0, 'mat.rootbark.hi');
+  }
+  cup.box(-3/16, -2/16, -2/16, 3/16, -1/16, 2/16, 'mat.dirt.dark');
+  cup.box(-4/16, -1/16, -3/16, 4/16, 1/16, 3/16, 'mat.dirt.hi');
+  const mat = solidMaterial();
+  study.attach(mat);
+  const body = new THREE.Mesh(cup.geometry(), mat);
+  body.position.set(x, y, z);
+  group.add(body);
+  const fire = oilFlame();
+  fire.position.set(x, y + 1/16, z);
+  group.add(fire);
+  study.setPendant(x, y + 0.25, z);
+  // The chest and its keeper use Lambert materials. This short-range light lets the same flame reach both.
+  const lamp = new THREE.PointLight(pal('light.hot'), 24, 5);
+  lamp.position.set(x, y + 0.25, z);
+  group.add(lamp);
+  return { mesh: fire, motion: new TorchMotion(x, y + 0.25, z, 2.7), slot: 1, light: lamp };
+}
+
+type StudyMount = { slot: number; column: number; side: 'z-' | 'z+' };
+const STUDY_ROOMS: Record<string, { slot: number; mounts: StudyMount[] }> = {
+  'roots-hall': { slot: 0, mounts: [{ slot: 0, column: 4, side: 'z+' }] },
+  'roots-gift': { slot: 1, mounts: [{ slot: 2, column: 6, side: 'z-' }, { slot: 3, column: 9, side: 'z+' }] },
+  'roots-door': { slot: 2, mounts: [{ slot: 4, column: 8, side: 'z+' }] },
+};
+
+interface Wick {
+  mesh: THREE.Mesh;
+  slot: number;
+  motion: TorchMotion;
+  light?: THREE.PointLight;
+}
+
+const ember = new THREE.Color(pal('light.ember'));
+const white = new THREE.Color(1, 1, 1);
+
+/** Apply the world-space wake in the bracket's local frame, bending the flame around its wick. */
+function animateFlame(mesh: THREE.Mesh, motion: TorchMotion, time: number, dt: number, body?: TorchPasser) {
+  motion.step(time, dt, body);
+  const yaw = mesh.parent?.rotation.y ?? 0;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  mesh.rotation.x = 0.48 * (motion.windX * s + motion.windZ * c) + 0.04 * (motion.height - 1);
+  mesh.rotation.z = -0.48 * (motion.windX * c - motion.windZ * s) + 0.3 * (motion.height - 1);
+  mesh.scale.y = motion.height;
+  (mesh.material as THREE.MeshBasicMaterial).color.copy(ember).lerp(white, motion.heat);
+}
+
+interface FloorDressing { readonly group: THREE.Group; readonly lamps: LampView[]; readonly wicks: Wick[] }
 
 /** Every floor's dressing, under the dungeon's root. A floor is dressed once when it is carved; a new run disposes all. */
 export class RoomDressing {
@@ -168,41 +272,63 @@ export class RoomDressing {
   private readonly floors = new Map<number, FloorDressing>();
   private t = 0;
 
-  constructor(scene: THREE.Object3D) { scene.add(this.group); }
+  constructor(scene: THREE.Object3D, private readonly study?: UmbralLightStudy) { scene.add(this.group); }
 
   /** Dresses the rooms of `floor` from the world as carved. Calling it again for a floor replaces its dressing. */
-  addFloor(floor: number, rooms: readonly DressingRoom[], world: DressingWorld) {
+  addFloor(floor: number, rooms: readonly (DressingRoom & { template?: string })[], world: DressingWorld, wallPanels: ReadonlyMap<number, readonly Mount[]> = new Map()) {
     this.removeFloor(floor);
     const group = new THREE.Group();
     const tiles = new Batch();
     const lamps: LampView[] = [];
+    const wicks: Wick[] = [];
+    if (floor === 0) this.study?.clear();
     for (const room of rooms) {
-      const plan = planRoomDressing(room, world);
+      const panels = wallPanels.get(room.id) ?? [];
+      const plan = planRoomDressing(room, world, panels);
       for (const t of plan.dirt) dirtTile(tiles, t);
       for (const t of plan.moss) mossTile(tiles, t);
-      if (plan.lamp) lamps.push(buildLamp(plan.lamp, room.id, group));
+      const studyRoom = this.study && floor === 0 && room.template ? STUDY_ROOMS[room.template] : undefined;
+      if (this.study && studyRoom) {
+        this.study.setRoom(studyRoom.slot, room);
+        if (room.template === 'roots-gift') wicks.push(sanctuaryPendant(room, world, group, this.study));
+        for (const mount of studyRoom.mounts) {
+          const south = mount.side === 'z+';
+          const lamp: LampPlace = {
+            x: room.x0 + mount.column, y: room.y0 + 2, z: room.z0 + (south ? room.d - 1 : 0), side: mount.side,
+          };
+          const behind = lamp.z + (south ? 1 : -1);
+          if (!clearsWallPanels(lamp, panels) || !world.solid(lamp.x, lamp.y, behind) || world.solid(lamp.x, lamp.y, lamp.z)) continue;
+          wicks.push(rootsSconce(lamp, group, this.study, mount.slot));
+          this.study.setFlame(mount.slot, lamp);
+        }
+      } else if (plan.lamp) lamps.push(buildLamp(plan.lamp, room.id, group));
     }
     if (!tiles.empty) group.add(new THREE.Mesh(tiles.geometry(), solidMaterial()));
     this.group.add(group);
-    this.floors.set(floor, { group, lamps });
+    this.floors.set(floor, { group, lamps, wicks });
   }
 
   /**
    * One frame: a lamp is lit while its room is cleared (`cleared(room)`), and its flame wobbles on slow sines (under 3 Hz).
    * The light warms up over a short ramp, never a flash.
    */
-  update(dt: number, cleared: (room: number) => boolean) {
+  update(dt: number, cleared: (room: number) => boolean, body?: TorchPasser) {
     this.t += dt;
+    const wicks = this.floors.get(0)?.wicks;
+    if (this.study && wicks) for (const wick of wicks) {
+      animateFlame(wick.mesh, wick.motion, this.t, dt, body);
+      this.study.setEnergy(wick.slot, wick.motion.energy);
+      if (wick.light) wick.light.intensity = 24 * wick.motion.energy;
+    }
     for (const { lamps } of this.floors.values()) for (const l of lamps) {
       const target = cleared(l.room) ? 1 : 0;
       const step = Math.min(Math.abs(target - l.lit), dt * LIGHT_RATE);
       l.lit += Math.sign(target - l.lit) * step;
       if (l.lit <= 0.001) { l.lit = 0; l.flame.visible = l.wallPool.visible = l.floorPool.visible = false; continue; }
-      const f = flicker(this.t + l.phase);
+      animateFlame(l.flame, l.motion, this.t, dt, body);
       l.flame.visible = l.wallPool.visible = l.floorPool.visible = true;
-      l.flame.scale.set(1 + 0.05 * f, 1 + 0.08 * f, 1 + 0.05 * f);
-      (l.wallPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.34 * (1 + 0.05 * f);
-      (l.floorPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.22 * (1 + 0.06 * f);
+      (l.wallPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.34 * l.motion.energy;
+      (l.floorPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.22 * l.motion.energy;
     }
   }
 

@@ -1,23 +1,15 @@
 import * as THREE from 'three';
 import { CHAKRA_LOOK, CHAKRAS, type ChakraId } from '../content/chakras';
 import { palCss } from '../content/palette';
-import type { Mount } from './panel-layout';
+import { CHAKRA_WALL, chakraWallMount } from './panel-layout';
+export { CHAKRA_WALL, chakraWallMount } from './panel-layout';
 import { carveSlab } from './tablets';
 
 const SERIF = 'Georgia, "Times New Roman", serif';
 
-export const CHAKRA_WALL = {
-  x0: 7.4, x1: 12.6, y0: 1.35, y1: 4.15, inset: 0.02, pxPerBlock: 256,
-} as const;
-
 export function chakraWallPx(): { w: number; h: number } {
   const s = CHAKRA_WALL;
   return { w: Math.round((s.x1 - s.x0) * s.pxPerBlock), h: Math.round((s.y1 - s.y0) * s.pxPerBlock) };
-}
-
-export function chakraWallMount(hx: number, y0: number, hz: number): Mount {
-  const s = CHAKRA_WALL;
-  return { x: hx + (s.x0 + s.x1) / 2, y: y0 + (s.y0 + s.y1) / 2, z: hz + s.inset, rotY: 0, w: s.x1 - s.x0, h: s.y1 - s.y0 };
 }
 
 export function chakraWallBlocks(hx: number, y0: number, hz: number): [number, number, number][] {

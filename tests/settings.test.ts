@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
-  applyFov, clampFov, FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, loadSettings, saveSettings, settingsStore, stepFov,
+  applyFov, clampFov, FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, loadSettings, saveSettings, settingsStore, stepFov,
+  type Settings,
 } from '../src/game/settings';
 import type { MetaStore } from '../src/game/meta';
 import { BINDING, DEVICES, contextsFor } from '../src/input/bindings';
@@ -47,37 +48,40 @@ describe('field of view range', () => {
   });
 });
 
+/** The whole record at its defaults: the field of view and both light switches on. */
+const DEFAULT: Settings = { v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT };
+
 describe('field of view persistence', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('reads the default when nothing was saved', () => {
-    expect(loadSettings(memory())).toEqual({ v: 1, fov: FOV_DEFAULT });
+    expect(loadSettings(memory())).toEqual(DEFAULT);
   });
 
   it('round-trips the chosen field of view', () => {
     const store = memory();
-    saveSettings({ v: 1, fov: 95 }, store);
-    expect(loadSettings(store)).toEqual({ v: 1, fov: 95 });
+    saveSettings({ ...DEFAULT, fov: 95 }, store);
+    expect(loadSettings(store)).toEqual({ ...DEFAULT, fov: 95 });
   });
 
   it('clamps a stored value out of range and never saves one', () => {
     expect(loadSettings(memory(JSON.stringify({ v: 1, fov: 170 }))).fov).toBe(FOV_MAX);
     expect(loadSettings(memory(JSON.stringify({ v: 1, fov: 'wide' }))).fov).toBe(FOV_DEFAULT);
     const store = memory();
-    saveSettings({ v: 1, fov: 20 }, store);
-    expect(JSON.parse(store.value!)).toEqual({ v: 1, fov: FOV_MIN });
+    saveSettings({ ...DEFAULT, fov: 20 }, store);
+    expect(JSON.parse(store.value!)).toEqual({ ...DEFAULT, fov: FOV_MIN });
   });
 
   it('reads broken, foreign or newer records as the default', () => {
     for (const raw of ['{not json', '', 'null', '42', '[]', JSON.stringify({ v: 2, fov: 90 }), JSON.stringify({ fov: 90 })]) {
-      expect(loadSettings(memory(raw))).toEqual({ v: 1, fov: FOV_DEFAULT });
+      expect(loadSettings(memory(raw))).toEqual(DEFAULT);
     }
   });
 
   it('never throws when the store refuses', () => {
     const throwing: MetaStore = { read() { throw new Error('blocked'); }, write() { throw new Error('quota'); } };
-    expect(loadSettings(throwing)).toEqual({ v: 1, fov: FOV_DEFAULT });
-    expect(() => saveSettings({ v: 1, fov: 90 }, throwing)).not.toThrow();
+    expect(loadSettings(throwing)).toEqual(DEFAULT);
+    expect(() => saveSettings({ ...DEFAULT, fov: 90 }, throwing)).not.toThrow();
   });
 
   it('keeps the record under the-roots.settings in localStorage, apart from the meta record', () => {
@@ -86,17 +90,47 @@ describe('field of view persistence', () => {
       getItem: (k: string) => items.get(k) ?? null,
       setItem: (k: string, v: string) => { items.set(k, v); },
     });
-    saveSettings({ v: 1, fov: 90 });
-    expect(JSON.parse(items.get('the-roots.settings') ?? 'null')).toEqual({ v: 1, fov: 90 });
+    saveSettings({ ...DEFAULT, fov: 90 });
+    expect(JSON.parse(items.get('the-roots.settings') ?? 'null')).toEqual({ ...DEFAULT, fov: 90 });
     expect(items.has('the-roots.meta')).toBe(false);
-    expect(loadSettings()).toEqual({ v: 1, fov: 90 });
-    expect(loadSettings(settingsStore)).toEqual({ v: 1, fov: 90 });
+    expect(loadSettings()).toEqual({ ...DEFAULT, fov: 90 });
+    expect(loadSettings(settingsStore)).toEqual({ ...DEFAULT, fov: 90 });
   });
 
   it('reads the default when there is no localStorage at all', () => {
     vi.stubGlobal('localStorage', undefined);
-    expect(loadSettings()).toEqual({ v: 1, fov: FOV_DEFAULT });
-    expect(() => saveSettings({ v: 1, fov: 90 })).not.toThrow();
+    expect(loadSettings()).toEqual(DEFAULT);
+    expect(() => saveSettings({ ...DEFAULT, fov: 90 })).not.toThrow();
+  });
+});
+
+describe('graphics switches persistence (practice and intention light)', () => {
+  it('defaults both lights to on, and keeps the field of view as the record has always kept it', () => {
+    expect(LIGHT_DEFAULT).toBe(true);
+    expect(loadSettings(memory())).toEqual(DEFAULT);
+  });
+
+  it('reads an older record that has no light fields as both lights on, and keeps its field of view', () => {
+    expect(loadSettings(memory(JSON.stringify({ v: 1, fov: 85 })))).toEqual({ ...DEFAULT, fov: 85 });
+  });
+
+  it('round-trips each switch on its own', () => {
+    const store = memory();
+    saveSettings({ ...DEFAULT, fov: 90, practiceLight: false }, store);
+    expect(loadSettings(store)).toEqual({ ...DEFAULT, fov: 90, practiceLight: false, intentionLight: true });
+    saveSettings({ ...DEFAULT, fov: 90, practiceLight: true, intentionLight: false }, store);
+    expect(loadSettings(store)).toEqual({ ...DEFAULT, fov: 90, practiceLight: true, intentionLight: false });
+  });
+
+  it('reads a switch that is not a boolean as its default, and keeps the good fields', () => {
+    expect(loadSettings(memory(JSON.stringify({ v: 1, fov: 90, practiceLight: 'no', intentionLight: false })))).toEqual({ ...DEFAULT, fov: 90, intentionLight: false });
+    expect(loadSettings(memory(JSON.stringify({ v: 1, fov: 90, practiceLight: 0, intentionLight: null })))).toEqual({ ...DEFAULT, fov: 90 });
+  });
+
+  it('writes both switches as booleans, even when a caller leaves one out', () => {
+    const store = memory();
+    saveSettings({ v: 1, fov: 90 } as unknown as Settings, store);
+    expect(JSON.parse(store.value!)).toEqual({ ...DEFAULT, fov: 90 });
   });
 });
 

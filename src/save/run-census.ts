@@ -53,6 +53,9 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   meta: D('the save record'), metaStore: D('the save record'), keeper: D('the save record'), album: D('the photos'),
   debugMastery: D('debug, never saved'), debugRootsPage: D('debug, never saved'), runMasteryDebug: D(CALM), runDebug: D(CALM),
   runSave: D('the run store itself (run-autosave.ts)'), autosaveCtx: D('last frame'),
+  // the graphics switches are the settings record (the-roots.settings), never the run; the lights are rebuilt each frame
+  lightPractice: D('the graphics record, not the run'), lightIntention: D('the graphics record, not the run'),
+  dynamicLights: D('the lights of this frame, rebuilt from the pickups and the intentions'),
   // regenerated from the seed and the inputs
   dungeon: R('planDungeon'), world: R('the dungeon world'), dw: R('regenerated; play is the world part (voxel log)'),
   floors: R('carved again in world.floors order'), rooms: R('from the floors'), seedCode: R('from the seed'),

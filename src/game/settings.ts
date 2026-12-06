@@ -6,7 +6,13 @@ export const FOV_MAX = 100;
 export const FOV_STEP = 5;
 export const FOV_DEFAULT = 75;
 
-export interface Settings { v: 1; fov: number }
+/**
+ * The graphics options. `practiceLight` and `intentionLight` are optional fields added without a version bump (SAVE
+ * rules, sotano-persistence §3): a record without them reads both as on, the default.
+ */
+export interface Settings { v: 1; fov: number; practiceLight: boolean; intentionLight: boolean }
+
+export const LIGHT_DEFAULT = true;
 
 export const settingsStore: MetaStore = localStore('the-roots.settings');
 
@@ -44,17 +50,31 @@ export function prefersReducedMotion(): boolean {
 let reducedQuery: MediaQueryList | null | undefined;
 
 export function loadSettings(store: MetaStore = settingsStore): Settings {
+  const fallback = (): Settings => ({ v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT });
   try {
     const raw = store.read();
-    if (raw === null) return { v: 1, fov: FOV_DEFAULT };
+    if (raw === null) return fallback();
     const o = JSON.parse(raw);
-    if (!o || typeof o !== 'object' || o.v !== 1) return { v: 1, fov: FOV_DEFAULT };
-    return { v: 1, fov: clampFov(o.fov) };
+    if (!o || typeof o !== 'object' || o.v !== 1) return fallback();
+    // each field is read on its own: a bad one reads as its default, the good ones are kept
+    return {
+      v: 1,
+      fov: clampFov(o.fov),
+      practiceLight: typeof o.practiceLight === 'boolean' ? o.practiceLight : LIGHT_DEFAULT,
+      intentionLight: typeof o.intentionLight === 'boolean' ? o.intentionLight : LIGHT_DEFAULT,
+    };
   } catch {
-    return { v: 1, fov: FOV_DEFAULT };
+    return fallback();
   }
 }
 
 export function saveSettings(s: Settings, store: MetaStore = settingsStore): void {
-  try { store.write(JSON.stringify({ v: 1, fov: clampFov(s.fov) })); } catch { return; }
+  try {
+    store.write(JSON.stringify({
+      v: 1,
+      fov: clampFov(s.fov),
+      practiceLight: s.practiceLight !== false,
+      intentionLight: s.intentionLight !== false,
+    }));
+  } catch { return; }
 }

@@ -2,7 +2,9 @@
 // real carved floors, so a template or a generator change that breaks a placement rule fails here.
 
 import { describe, expect, it } from 'vitest';
-import { planRoomDressing, flicker, sideSpan, unit, LAMP_ROW, SOOT_TOP, type RoomDressingPlan, type WallSide } from '../src/render/dressing-plan';
+import { ROOM_KEYS, SIDES } from '../src/content/book';
+import { panelMount } from '../src/render/panel-layout';
+import { clearsWallPanels, planRoomDressing, flicker, sideSpan, unit, LAMP_ROW, SOOT_TOP, type RoomDressingPlan, type WallSide } from '../src/render/dressing-plan';
 import { EL_WATER, elemKind } from '../src/content/elements';
 import { buildRun } from './helpers';
 
@@ -17,6 +19,18 @@ function plansOf(root: number) {
 }
 
 describe('room dressing plan', () => {
+  it('reserves every book slab in both layouts, including the border around it', () => {
+    for (const key of ROOM_KEYS) for (const side of SIDES) for (const layout of ['teaching', 'easy'] as const) {
+      const panel = panelMount(key, side, 20, 30, 40, layout);
+      const lamp = { x: Math.floor(panel.x), y: Math.floor(panel.y), z: side === 'north' ? 40 : 46,
+        side: side === 'north' ? 'z-' as const : 'z+' as const };
+      expect(clearsWallPanels(lamp, [panel])).toBe(false);
+      // A wick centred just outside the lettering still covers its frame.
+      expect(clearsWallPanels({ ...lamp, x: panel.x + panel.w / 2 - 0.25 }, [panel])).toBe(false);
+      expect(clearsWallPanels({ ...lamp, z: lamp.z + 3 }, [panel])).toBe(true);
+    }
+  });
+
   it('is the same for the same seed (no run stream is read, so nothing else moves)', () => {
     const a = plansOf(SEEDS[0]!).out.map(o => o.plan);
     const b = plansOf(SEEDS[0]!).out.map(o => o.plan);

@@ -47,7 +47,7 @@ import { controlKey, controlParams, forDevice, keyLabel } from '../input/labels'
 import type { CardKeys } from './achievement-keeper';
 import { PARTS, partPercent, type Completion } from './completion';
 import { bookButtonHtml } from './book-download';
-import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP } from './settings';
+import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settings';
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
@@ -245,6 +245,8 @@ export class Hud {
   onFov: ((fov: number) => void) | null = null;
   private fovInput = $('fov') as HTMLInputElement;
   private fovShown = FOV_DEFAULT;
+  /** The two graphics switches on the Graphics page (the game keeps and saves them). */
+  private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
   private mapState: { floor: FloorResult; room: number; visited: Set<number> } | null = null;
   private mapYaw = 0;
@@ -661,6 +663,12 @@ export class Hud {
     this.renderGraphics();
   }
 
+  /** The Graphics page's two light switches, shown on or off. */
+  setLights(practice: boolean, intention: boolean) {
+    this.lightsShown = { practice, intention };
+    this.renderGraphics();
+  }
+
   private renderGraphics() {
     const v = String(this.fovShown);
     if (this.fovInput.value !== v) this.fovInput.value = v;
@@ -670,6 +678,18 @@ export class Hud {
     for (const [act, key] of [['fov-down', 'graphics.fovNarrower'], ['fov-up', 'graphics.fovWider']] as const) {
       const b = this.overlay.querySelector<HTMLElement>(`[data-act="${act}"]`);
       if (b) { const label = t(key); b.title = label; b.setAttribute('aria-label', label); }
+    }
+    for (const [id, key, on] of [
+      ['light-practice', 'graphics.practiceLight', this.lightsShown.practice],
+      ['light-intention', 'graphics.intentionLight', this.lightsShown.intention],
+    ] as const) {
+      const b = this.overlay.querySelector<HTMLElement>('#' + id);
+      if (!b) continue;
+      const name = t(key), state = t(on ? 'graphics.lightOn' : 'graphics.lightOff');
+      b.textContent = state;
+      b.setAttribute('aria-checked', String(on));
+      b.setAttribute('aria-label', `${name}: ${state}`);
+      b.title = name;
     }
   }
 

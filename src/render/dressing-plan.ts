@@ -3,6 +3,7 @@
 // choice is a hash of the room's id and its tile, read from the world as it was carved, so the same seed always dresses
 // the same room the same way and nothing here changes what the world is (no blocks, no collision, no pins).
 
+import type { Mount } from './panel-layout';
 import { EL_NONE, EL_WATER, elemKind } from '../content/elements';
 
 /** The room's wall the lamp or a strip stands against. `x-`: the wall is west of the tile, and so on. */
@@ -24,6 +25,19 @@ export interface DressingWorld {
 
 /** A lamp on a wall: its inward tile (x, z), the floor row `y0` of that tile, and the wall it is mounted on. */
 export interface LampPlace { readonly x: number; readonly y: number; readonly z: number; readonly side: WallSide }
+
+/** The entire projecting fixture, including soot and a clear border of reading space beside a wall panel. */
+export function clearsWallPanels(lamp: LampPlace, panels: readonly Mount[]): boolean {
+  const x = lamp.x + (lamp.side === 'x-' ? 0.25 : lamp.side === 'x+' ? 0.75 : 0.5);
+  const z = lamp.z + (lamp.side === 'z-' ? 0.25 : lamp.side === 'z+' ? 0.75 : 0.5);
+  return panels.every(panel => {
+    const dx = x - panel.x, dz = z - panel.z;
+    const across = dx * Math.cos(panel.rotY) - dz * Math.sin(panel.rotY);
+    const depth = dx * Math.sin(panel.rotY) + dz * Math.cos(panel.rotY);
+    return Math.abs(depth) > 0.8 || Math.abs(across) > panel.w / 2 + 0.6 ||
+      lamp.y + 1.5 < panel.y - panel.h / 2 || lamp.y - 0.55 > panel.y + panel.h / 2;
+  });
+}
 
 /** A floor tile with the walls it stands against (sides), dressed with dirt along those joins or moss in a corner. */
 export interface TilePlace { readonly x: number; readonly y: number; readonly z: number; readonly sides: readonly WallSide[] }
@@ -118,7 +132,7 @@ function lampSpots(room: DressingRoom, w: DressingWorld): LampPlace[] {
 }
 
 /** The room's dressing: damp or dry, its lamp (dry rooms only), dirt on joins and moss in corners (damp rooms only). */
-export function planRoomDressing(room: DressingRoom, w: DressingWorld): RoomDressingPlan {
+export function planRoomDressing(room: DressingRoom, w: DressingWorld, panels: readonly Mount[] = []): RoomDressingPlan {
   const { id, x0, y0, z0, w: W, d: D, height } = room;
   // water in the room, in its pits too (a pit lies two rows under the floor at most: DECISIONS, MAX_PIT)
   let damp = false;
@@ -130,7 +144,7 @@ export function planRoomDressing(room: DressingRoom, w: DressingWorld): RoomDres
   let lamp: LampPlace | undefined;
   // the lamp's row is not the top row, so its soot stays under the ceiling's row
   if (!damp && height >= LAMP_ROW + 2 && unit(id, 1) < LAMP_CHANCE) {
-    const spots = lampSpots(room, w);
+    const spots = lampSpots(room, w).filter(lamp => clearsWallPanels(lamp, panels));
     if (spots.length) lamp = spots[Math.floor(unit(id, 2) * spots.length)];
   }
 
