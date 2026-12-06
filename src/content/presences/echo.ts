@@ -12,8 +12,10 @@ export default {
   pattern: 'Learning from failure',
 };
 
-/** What a death keeps for the Echo (ECHO.md): half the bombs or half the keys carried, or one practice of quality one or two. */
-export type EchoKept = { kind: 'bomb' | 'key'; count: number } | { kind: 'practice'; item: string };
+/** What a death keeps for the Echo (ECHO.md): half the bombs or half the keys carried, or one practice of quality one or two.
+ *  A kept practice also holds its `pool`, every keepable practice the death carried (absent in older records): the Echo
+ *  prefers one of them the player does not hold (echoPractice). `item` is the death's own draw, always in the pool. */
+export type EchoKept = { kind: 'bomb' | 'key'; count: number } | { kind: 'practice'; item: string; pool?: string[] };
 
 /** What the player carried when the run ended. */
 export interface CarriedAtDeath {
@@ -40,17 +42,32 @@ export function keepForEcho(carried: CarriedAtDeath, rng: Rng): EchoKept | undef
   if (practices.length) kinds.push('practice');
   if (!kinds.length) return undefined;
   const kind = rng.pick(kinds);
-  if (kind === 'practice') return { kind: 'practice', item: rng.pick(practices).id };
+  if (kind === 'practice') {
+    // the death's draw is the first entry of the pool; the rest follow in carried order (one rule: echoPractice)
+    const drawn = rng.pick(practices).id;
+    return { kind: 'practice', item: drawn, pool: [drawn, ...new Set(practices.map(item => item.id).filter(id => id !== drawn))] };
+  }
   return { kind, count: Math.floor((kind === 'bomb' ? carried.bombs : carried.keys) / 2) };
 }
 
+/**
+ * The practice a kept Echo gives back (ECHO.md, "Which practice it gives back"): the first entry of the kept pool, in its
+ * order, that the catalogue has and the player does not hold. The pool is the practices the player had in the previous
+ * run, and its first entry is the death's draw. When every entry is held, the death's draw (`item`) is given again. An older
+ * record with no pool has only `item` to give. No draw is made here.
+ */
+export function echoPractice(kept: { item: string; pool?: readonly string[] }, owns: (id: string) => boolean, exists: (id: string) => boolean): string {
+  const order = kept.pool?.length ? kept.pool : [kept.item];
+  return order.find(id => exists(id) && !owns(id)) ?? kept.item;
+}
+
 /** What the Echo gives back on the touch: the stored bombs or keys as one pickup each, or the stored practice. A practice
- *  no longer in the catalogue gives nothing. */
+ *  no longer in the catalogue gives nothing. `owns` tells whether the player holds a practice now (it defaults to none). */
 export type EchoRelease = { type: 'key' | 'bomb' } | { type: 'item'; item: ItemDef };
 
-export function echoReleases(kept: EchoKept, itemOf: (id: string) => ItemDef | undefined): EchoRelease[] {
+export function echoReleases(kept: EchoKept, itemOf: (id: string) => ItemDef | undefined, owns: (id: string) => boolean = () => false): EchoRelease[] {
   if (kept.kind === 'practice') {
-    const item = itemOf(kept.item);
+    const item = itemOf(echoPractice(kept, owns, id => itemOf(id) !== undefined));
     return item ? [{ type: 'item', item }] : [];
   }
   return Array.from({ length: kept.count }, () => ({ type: kept.kind }));

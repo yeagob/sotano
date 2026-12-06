@@ -21,11 +21,12 @@ When the run ends by death, the game draws at random one of three kinds of thing
 
 - **The choice.** The kind is drawn uniformly from the kinds that apply; a practice is then drawn uniformly from the practices of quality one or two that the player carried. The draw uses the run's `echo` stream (`rng.stream('echo')`, see [RNG](../../../architecture/RNG.md)), read only at the death. No other draw moves.
 - **Practices kept.** Only quality one and two. A promised piece (the Mender's Thread, which only its source hands out) and an unlock never count.
+- **The pool.** A kept practice also keeps its pool: the practices of quality one or two the player had in the previous run. The draw above is stored as `item` and is the first entry of the pool; the others follow in the order they were carried.
 - **Nothing to keep.** When no kind applies, nothing is kept and no Echo waits. A death that keeps nothing also forgets the place of an earlier death: the record is always the last run's.
 - **No deaths on floor 0.** The tutorial floor records nothing.
 - **Older records.** A record saved by an earlier build (a place with no kept thing) reads as no Echo.
 
-The save keeps it as `fade: { floor, kept }`, where `kept` is `{ kind: 'bomb' | 'key', count }` or `{ kind: 'practice', item }`. It is kept until the Echo is met.
+The save keeps it as `fade: { floor, kept }`, where `kept` is `{ kind: 'bomb' | 'key', count }` or `{ kind: 'practice', item, pool? }`. The `pool` is optional: a record saved before #518 reads as a kept practice with no pool, and gives its `item` as before. It is kept until the Echo is met.
 
 ## Where it is
 
@@ -37,7 +38,8 @@ The save keeps it as `fade: { floor, kept }`, where `kept` is `{ kind: 'bomb' | 
 
 ## What the player meets
 
-- **The touch.** Within about two blocks, the Echo gives back what the death kept, with no question and no consent. Bombs or keys come out as one pickup each, in an arc away from the player (`launchGiftPickups`); a practice comes out as that practice. The card shows two lines. The Echo leaves in the frame the gift appears, and the save forgets the kept thing (`clearFade`). Meeting it counts as the presence's first exchange (the achievement is unchanged).
+- **The touch.** Within about two blocks, the Echo gives back what the death kept, with no question and no consent. Bombs or keys come out as one pickup each, in an arc away from the player (`launchGiftPickups`); a practice comes out as one practice (see below). The card shows two lines.
+- **Which practice it gives back (#518).** One rule: the Echo gives the first entry of the pool that the player does not hold in the current run. When every entry is held, it gives the death's draw (`item`) again. A pool entry no longer in the catalogue is skipped. No draw is made at the touch (`echoPractice`). A record with no pool gives its `item`. The Echo leaves in the frame the gift appears, and the save forgets the kept thing (`clearFade`). Meeting it counts as the presence's first exchange (the achievement is unchanged).
 - **Nothing kept.** The Echo does not spawn without a record. If one is ever met with nothing kept, it says its hint once and gives nothing.
 
 ## Lines
@@ -57,6 +59,7 @@ The lines are a wink at the Souls games: the player has recovered a part of them
 - **Two or more.** "Half, rounded down, and if it is 0 or 1 use the other kinds" reads as: a player carrying zero or one bomb (or key) has no bomb (or key) kept. Two bombs keep one.
 - **Promised and unlock practices are never kept.** Only their own source may hand them out (see [Covenant](COVENANT.md)).
 - **A new death clears an old place.** The record holds the last run's death only.
+- **First free entry, deterministic (#518, owner's answer).** The Echo prefers a practice the player does not hold, and falls back to the death's draw when every entry of the pool is held. The choice among free entries is deterministic: the first in pool order, the death's draw first, then the others in carried order. The owner approved this over a random pick among the free ones.
 - **Release arc.** Each bomb or key is its own pickup, fanned over at most 2.4 radians (launchGiftPickups), so a large count stays in one arc.
 - **The hint.** Its line no longer asks for a part, since the Echo asks for nothing.
 
