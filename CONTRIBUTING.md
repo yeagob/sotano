@@ -15,7 +15,8 @@ Use one of the templates in [New issue](https://github.com/yeagob/sotano/issues/
    npm run typecheck && npm test
    ```
 4. **Update the docs** in the same change, when you change behaviour (see [docs/README.md](docs/README.md)).
-5. **Open a pull request into `develop`**, not `main`. Fill in the template and link the issue with `Closes #<issue>`.
+5. **Add a changelog fragment**, `docs/changelog.d/<issue>.md`, with the user-visible change and its deployment notes ([format and rules](docs/changelog.d/README.md)). Never edit `CHANGELOG.md` itself; `npm run changelog:check` validates the fragment.
+6. **Open a pull request into `develop`**, not `main`. Fill in the template and link the issue with `Closes #<issue>`.
 
 `main` is the stable version. It only changes through release and hotfix branches, which the maintainer cuts.
 
