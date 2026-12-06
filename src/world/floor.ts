@@ -369,6 +369,8 @@ export interface CarveOptions {
   /** Floor 0 only (EASY-LAYOUT §7): carve the easy layout of the Roots, which the game asks for from page 2 on.
    *  Default false: the teaching layout, byte for byte as before. Read at run start; no random decision depends on it. */
   easyRoots?: boolean;
+  /** Cleans incidental Roots dressing after the legacy, fingerprinted carve. */
+  clearRootsDressing?: boolean;
 }
 
 /** The floors from which every boss fights in a large room: floor 0 and every floor below it. */
@@ -390,10 +392,13 @@ export function bossRoomIsLarge(floor: number, smallRoom = false): boolean {
 /** Carves floor k into the array. Generation: every write is a generation write, never logged, even while the play
  *  log is on (floors are carved on activation, during play). */
 export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions): FloorResult {
-  return w.generate(() => carveFloorInto(w, rr, k, plan, opt));
+  const dressing = k === 0 && opt.clearRootsDressing ? new Map<number, number>() : undefined;
+  const result = w.generate(() => carveFloorInto(w, rr, k, plan, opt, dressing));
+  for (const [i, material] of dressing ?? []) w.retireDressing(i, material);
+  return result;
 }
 
-function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions): FloorResult {
+function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions, dressing?: Map<number, number>): FloorResult {
   const y0 = floorY(k), y1 = y0 + ROOM_H - 1;
   const keyRng = rr.fork('floor', k, 'key');
   const gid = (i: number) => roomGid(k, i);
@@ -467,6 +472,9 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
         // '#' reaches the ceiling (whatever its height); 'X' stops two blocks under it
         const n = ch === '#' ? top - y0 + 1 : ch === 'X' ? top - y0 - 1 : s.h;
         for (let h = 0; h < n; h++) w.writeBlock(w.idx(x, y0 + h, z), m);
+        // Keep the blocks used to practise mending. Elsewhere, a lone dirt glyph is loose dressing,
+        // never a structural stack or a dirt plug (D/E). Keep all teaching crates and built trim.
+        if (dressing && ch === 'd' && t.id !== 'roots-mend') dressing.set(w.idx(x, y0, z), m);
         // a plug's wall goes on above its dirt
         const plug = CELL_PLUG[ch];
         if (plug) for (let h = s.h; h < top - y0 + 1 - plug.under; h++) w.writeBlock(w.idx(x, y0 + h, z), harden(built(plug.m, true)));
@@ -485,7 +493,11 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       if (DECOR_CHARS.has(ch)) {
         // decor slot: rolled in row order from the room's own layout fork
         const key = DECOR_SLOTS[mood][ch as '?' | '~' | '!'].roll(layout, { floor: k });
-        if (key) w.writeBlock(w.idx(x, y0, z), zoned(MAT[key], k));
+        if (key) {
+          const i = w.idx(x, y0, z), material = zoned(MAT[key], k);
+          w.writeBlock(i, material);
+          dressing?.set(i, material);
+        }
       }
       if (ch === 'P') spawn = [x + 0.5, y0, z + 0.5];
       if (ch === 'T') {

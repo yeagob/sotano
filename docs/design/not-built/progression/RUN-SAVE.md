@@ -179,6 +179,8 @@ Decision 3's "the save version is bumped" is met by storing `GEN_VERSION` in the
 
 `GEN_VERSION` is bumped by hand "when generation changes enough that old codes produce different runs". A run save is stricter than a seed code: the voxel log only means something over a bit-exact regeneration. So each floor, right after it is carved, gets a fingerprint (a 32-bit hash of its band of the array, under a millisecond); the snapshot stores them; the resume compares each regenerated floor's fingerprint before applying the log, and a mismatch discards the save like an older `GEN_VERSION`. A golden test keeps fingerprints of fixed seeds with the `GEN_VERSION` they were made under and fails when they change without a bump, so a generator change cannot ship unnoticed.
 
+Incidental Roots dressing retired for clear sightlines (#568) is removed outside the generator's layout. Its old materials still count in fingerprints, and the cleanup is not a recorded play edit. Old or new player placements are replayed over that clean default.
+
 **A shape change without a bump: the blood field (#498).** The snapshot's `blood` changed from `{ left, t }` (the old healing charge, #146) to `{ t }` (the provisional container's seconds charged), and `RUN_VERSION` stays 1. This is decided, not an oversight: the game writes no run save yet, so no older save can exist in the wild. An old `{ left, t }` would load as a charge with its old seconds, because the parser reads only `t`; that is accepted for that reason. Any later change of this kind bumps `RUN_VERSION` by hand as above.
 
 ## 10. When the run is saved, and when the save ends
