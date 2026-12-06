@@ -685,35 +685,6 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     if (rm.type === 'vault') hardenShell(w, rm, [pal.wall, pal.floor]);
   }
 
-  // Continue one exposed root on each wall towards its ceiling, keeping the rest of the shell visible.
-  for (const room of rooms) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    let highest: { x: number; y: number; z: number } | undefined;
-    for (let row = 0; row < room.d; row++) for (let col = 0; col < room.w; col++) {
-      if (!room.open[col + row * room.w]) continue;
-      const x = room.x0 + col, z = room.z0 + row;
-      for (let y = room.y0; y < room.y0 + room.height; y++) {
-        if (w.genGet(x, y, z) !== AIR || w.genGet(x + dx, y, z + dz) !== MAT.rootbark) continue;
-        if (!highest || y > highest.y) highest = { x: x + dx, y, z: z + dz };
-      }
-    }
-    if (!highest) continue;
-    let x = highest.x, z = highest.z;
-    for (let y = highest.y + 1; y <= room.y0 + room.height + 1; y++) {
-      const material = w.genGet(x, y, z);
-      if (material !== pal.wall && material !== MAT.rootbark) break;
-      w.writeBlock(w.idx(x, y, z), MAT.rootbark);
-      // Bend the root along its supporting wall, joining each change of column by a face.
-      if ((y - highest.y) % 2 === 0) {
-        const nx = x + dz, nz = z + dx;
-        const neighbour = w.genGet(nx, y, nz);
-        if (neighbour === pal.wall || neighbour === MAT.rootbark) {
-          w.writeBlock(w.idx(nx, y, nz), MAT.rootbark);
-          x = nx; z = nz;
-        }
-      }
-    }
-  }
-
   // 3. a key in a normal room if there is a locked door (prefer K spots)
   const keys: FloorResult['keys'] = [];
   const bombs: FloorResult['bombs'] = [];
@@ -1247,7 +1218,8 @@ function fillShell(w: VoxelWorld, x: number, y0: number, z: number, y1: number, 
   for (let y = y0; y <= y1; y++) {
     if (!w.inside(x, y, z)) continue;
     const i = w.idx(x, y, z);
-    if (w.generatedAt(i) !== MAT.rootbark) w.writeBlock(i, material);
+    const shell = w.generatedAt(i) === MAT.rootbark ? MAT.rootbark : material;
+    w.writeBlock(i, shell);
     w.elem[i] = 0;
   }
 }

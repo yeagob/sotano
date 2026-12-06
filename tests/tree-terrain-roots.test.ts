@@ -4,7 +4,7 @@ import { Rng } from '../src/core/rng';
 import { floorY, growTreeRoots, SURFACE_Y } from '../src/world/floor';
 import { VoxelWorld } from '../src/world/world';
 import { GiantTree } from '../src/world/tree';
-import { buildRun } from './helpers';
+import { startRun, carveNext } from './helpers/carve-run';
 
 function roots(seed: number) {
   const w = new VoxelWorld(160, SURFACE_Y + 24, 160);
@@ -62,23 +62,39 @@ describe('underground tree roots', () => {
 
 });
 
-// Wood must remain visible on room boundaries after the rooms have been carved.
-it('leaves real roots exposed along upper rooms while tapering through floor 5', () => {
-  let floorFaces = 0, ceilingFaces = 0;
+// Each exposed root is an intersection with terrain generated before any room was carved.
+it('exposes genuine roots in walls, ceilings and floors without adding decorative wood', () => {
+  let floorFaces = 0, ceilingFaces = 0, wallFaces = 0, crossings = 0;
   for (const seed of [1, 42, 99, 0xbeef]) {
-    const run = buildRun(seed, 6);
+    const run = startRun(seed);
+    const terrain = run.w.data.slice();
+    for (let k = 0; k <= 5; k++) carveNext(run, k);
     const faces = run.floors.map(floor => {
       let count = 0;
-      for (const room of floor.rooms) for (let row = 0; row < room.d; row++) for (let col = 0; col < room.w; col++) {
-        if (!room.open[col + row * room.w]) continue;
-        const x = room.x0 + col, z = room.z0 + row;
-        for (let y = room.y0; y < room.y0 + room.height; y++) {
-          if (run.w.get(x, y, z) !== AIR) continue;
-          if (y === room.y0 && run.w.get(x, y - 1, z) === MAT.rootbark) floorFaces++;
-          if (run.w.get(x, y + 1, z) === MAT.rootbark) ceilingFaces++;
-          for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) {
-            if (run.w.get(x + dx, y + dy, z + dz) === MAT.rootbark) count++;
+      for (const room of floor.rooms) {
+        for (let row = 0; row < room.d; row++) for (let col = 0; col < room.w; col++) {
+          if (!room.open[col + row * room.w]) continue;
+          const x = room.x0 + col, z = room.z0 + row;
+          for (let y = room.y0; y < room.y0 + room.height; y++) {
+            if (run.w.get(x, y, z) !== AIR) continue;
+            const neighbours = [[1, 0, 0, 'east'], [-1, 0, 0, 'west'], [0, 0, 1, 'south'], [0, 0, -1, 'north'], [0, 1, 0, 'ceiling'], [0, -1, 0, 'floor']] as const;
+            for (const [dx, dy, dz, side] of neighbours) {
+              const bx = x + dx, by = y + dy, bz = z + dz;
+              if (run.w.get(bx, by, bz) !== MAT.rootbark) continue;
+              expect(terrain[run.w.idx(bx, by, bz)], 'exposed voxel belongs to the original root').toBe(MAT.rootbark);
+              if (side === 'floor') floorFaces++;
+              else if (side === 'ceiling') ceilingFaces++;
+              else wallFaces++;
+              count++;
+            }
           }
+          // A single real root crossed this room from floor to ceiling before carving.
+          let top = room.y0;
+          while (top < room.y0 + room.height + 2 && run.w.get(x, top, z) === AIR) top++;
+          if (top <= room.y0 + 2 || run.w.get(x, top, z) !== MAT.rootbark || run.w.get(x, room.y0 - 1, z) !== MAT.rootbark) continue;
+          let continuous = true;
+          for (let y = room.y0 - 1; y <= top; y++) if (terrain[run.w.idx(x, y, z)] !== MAT.rootbark) continuous = false;
+          if (continuous) crossings++;
         }
       }
       return count;
@@ -90,4 +106,6 @@ it('leaves real roots exposed along upper rooms while tapering through floor 5',
   }
   expect(floorFaces).toBeGreaterThan(0);
   expect(ceilingFaces).toBeGreaterThan(0);
+  expect(wallFaces).toBeGreaterThan(0);
+  expect(crossings).toBeGreaterThan(0);
 }, 120000);
