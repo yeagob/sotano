@@ -9,6 +9,7 @@ import { Player, type Carried } from '../src/entities/player';
 import { AIR, MAT } from '../src/content/materials';
 import { PARTS } from '../src/content/parts';
 import { POTION_IDS, POTIONS, type PotionId } from '../src/content/potions';
+import { flaskEffect, flaskName } from '../src/content/potion-text';
 import { createBus } from '../src/game/events';
 import { newAlembic } from '../src/game/alembic';
 import { newKitchen } from '../src/game/kitchen';
@@ -82,6 +83,17 @@ describe('the game chooses and uses the active carried item', () => {
     g.chooseCarried(-1);
     expect(g.player.activeIndex).toBe(0);
     expect(g.player.hand).toEqual([1, 2, 3]);
+  });
+
+  it('a meal or a potion made active shows the brief popup with its name only (issue #550)', () => {
+    const hearty = { potion: 'meal-hearty' as PotionId };
+    const g = rig([1, hearty, flask]);
+    g.chooseCarried(1);
+    expect(g.hud.toast).toHaveBeenLastCalledWith('hand.active', { item: flaskName(hearty) });
+    expect(g.hud.toast.mock.calls.at(-1)?.[1].item).not.toContain(flaskEffect(hearty));
+    g.chooseCarried(2);
+    expect(g.hud.toast).toHaveBeenLastCalledWith('hand.active', { item: flaskName(flask) });
+    expect(g.hud.toastDrinkHint).not.toHaveBeenCalled();
   });
 
   it('stepCarried steps the choice and wraps round, and does nothing with one carried item', () => {

@@ -120,8 +120,6 @@ export interface OfferAnswers { accept: MessageKey; decline: MessageKey; control
 
 export class Hud {
   private hand = $('hand');
-  /** The held-item label above the hand (a flask or meal in hand; see `updateHeld`). */
-  private heldEl = $('held');
   private itemsBar = $('items');
   private debugEl = $('debug');
   private overlay = $('overlay');
@@ -218,8 +216,6 @@ export class Hud {
   private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
   private lastPresenceOffer: { nameKey: MessageKey; carried: Carried | readonly Carried[] | undefined; questionKey?: MessageKey; gift: boolean; request?: PresenceRequestText; answers?: OfferAnswers } | null = null;
-  /** The key of the held-item label last drawn (the flask in hand and its language), so it is not redrawn each frame. */
-  private heldKey = '';
   /** The choice card of a presence: a question with up to four answers, and a decline. `selected` is the answer the
    *  navigate action has reached; a tap or the confirm action picks one. */
   private lastPresenceChoice: { nameKey: MessageKey; questionKey: MessageKey; options: readonly MessageKey[]; selected: number; request?: PresenceRequestText } | null = null;
@@ -860,8 +856,6 @@ export class Hud {
       // slots past the base carry (Furoshiki) are drawn dimmer
       for (let i = 0; i < carry; i++) this.hand.appendChild(this.handSlot(g.player.hand[i], i === active, i >= BASE_STATS.carry));
     }
-    this.updateHeld(g.player.active);
-
     if (--this.debugTimer <= 0 && this.showDebug) {
       this.debugTimer = 15;
       const d = g.debug;
@@ -873,24 +867,6 @@ export class Hud {
     const now = performance.now();
     if (now > this.toastTimer) this.toastEl.classList.remove('show');
     this.sanctuary.frame(now);
-  }
-
-  /**
-   * The held label: while a flask or a meal is the active carried item, its name and what it does sit above the hand
-   * (sotano-popups: the persistent HUD status type). The recipe is never shown.
-   */
-  private updateHeld(c: Carried | undefined) {
-    const f = c && isFlask(c) ? c : null;
-    const key = f ? `${f.potion}:${f.echo ?? ''}:${f.iced ? 1 : 0}` : '';
-    if (key === this.heldKey) return;
-    this.heldKey = key;
-    if (!f) { this.heldEl.classList.remove('show'); this.heldEl.replaceChildren(); return; }
-    const name = document.createElement('b');
-    name.textContent = flaskName(f);
-    const effect = document.createElement('span');
-    effect.textContent = flaskEffect(f);
-    this.heldEl.replaceChildren(name, effect);
-    this.heldEl.classList.add('show');
   }
 
   /** How long a flask lasts, in words: at once, for some sealed rooms, or until the next floor. */
