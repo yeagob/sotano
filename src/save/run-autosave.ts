@@ -1,5 +1,5 @@
 // The run's autosave and its one saved run (docs/design/not-built/progression/RUN-SAVE.md §9.2, §10; issues #497, #504).
-// A checkpoint (a room, a floor, the menu, 60 s of play) asks for a save; the save is taken at the first calm moment
+// A checkpoint (room entry or clear, floor entry, the menu, 60 s of play) asks for a save; the save is taken at the first calm moment
 // (run-calm.ts) and written through the coalescing writer (run-store.ts). Death, the ending and a new run delete it.
 // The stored bytes are the snapshot's JSON, gzipped. Pure: no DOM, no three.js. Never throws.
 //
@@ -103,7 +103,7 @@ export class RunAutosave {
   /** The header of a newer build's run kept in the store, null when there is none. */
   get newerHeader(): RunHeader | null { return this.newer ? { ...this.newer } : null; }
 
-  /** A checkpoint (entering a room or a floor, opening the menu) asks for a save at the first calm moment. */
+  /** A checkpoint (entering or clearing a room, entering a floor, opening the menu) asks for a save at the first calm moment. */
   request(): void {
     this.wanted = true;
   }

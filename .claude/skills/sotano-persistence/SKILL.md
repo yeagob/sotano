@@ -33,7 +33,7 @@ Source of truth for the record: `docs/design/built/progression/SAVE.md`. Code: `
 | `the-roots.photos` (localStorage) | `src/game/polaroid.ts` (`PHOTOS_KEY`) | JSON `{ v: 1, photos[] }` (`PHOTOS_VERSION`), at most `MAX_PHOTOS` = 24 | The polaroid album, each photo a small image | `PhotoAlbum`, through `main.ts` |
 | language (localStorage, `STORAGE_KEY`) | `src/i18n/dom.ts` | the locale code as a string | The chosen language | `setLocale` |
 | `roots.mute.music`, `roots.mute.sfx` (localStorage) | `src/audio/mix.ts` | `'1'` or `'0'` | Each bus's mute | the mixer |
-| IndexedDB `the-roots`, object store `run`, key `current` | `src/save/run-store.ts`, `src/save/run-autosave.ts` | `{ header, bytes }`: the plain `RunHeader` beside the gzipped JSON of the `RunSnapshot` (`RUN_VERSION` 1 with `GEN_VERSION`) | The one saved run in progress (issue #497) | `RunAutosave`: at the first calm moment after entering a room or a floor, opening the menu, 60 s of play, or the tab hidden; deleted by a death, the ending and a new run |
+| IndexedDB `the-roots`, object store `run`, key `current` | `src/save/run-store.ts`, `src/save/run-autosave.ts` | `{ header, bytes }`: the plain `RunHeader` beside the gzipped JSON of the `RunSnapshot` (`RUN_VERSION` 1 with `GEN_VERSION`) | The one saved run in progress (issue #497) | `RunAutosave`: at the first calm moment after entering a room or a floor, completing a normal combat room, a boss encounter, or the final challenge wave (after rewards spawn), opening the menu, 60 s of play, or the tab hidden; deleted by a death, the ending and a new run |
 | `sotano.dimension.postit` (localStorage) | `src/dimension/game.js` | JSON | Post-it marks of the dimension page (a separate page, not The Roots) | the dimension page |
 | `sotano.dimension.restart` (sessionStorage) | `src/dimension/game.js` | `'1'` | A one-shot restart flag of the dimension page | the dimension page |
 
@@ -113,6 +113,8 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 - Record each change of the persistence rules in the log below, with the date and the issue or PR.
 
 ### Log
+
+- 2026-12-06: completed combat rooms clear their logical seal before autosaving, and normal clears, boss victories and final challenge waves explicitly request a calm checkpoint after rewards spawn (issue #497). The 60-second trigger and save format are unchanged.
 
 - 2026-12-06: the Echo's kept practice (`the-roots.meta` `fade.kept`, and the run snapshot's `echoKept`) gains an optional `pool`: every keepable practice the death carried (issue #518). Optional, no bump: an older record reads as before, and a pool-less or empty-pool record gives its `item`. `RUN_VERSION` stays 1 for the same reason as the entry below; the parser of the snapshot accepts the field, so a run save with it resumes. Tests: `tests/presences-messengers.test.ts`, `tests/meta.test.ts`.
 - 2026-12-05: the run snapshot's blood field is the blood heart's provisional container, `{ t }` (seconds charged), replacing the old healing `{ left, t }` (issue #498). The parser reads only `t`, so an old `{ left, t }` would load as a charge with the old seconds. `RUN_VERSION` stays 1 on purpose, as RUN-SAVE §9 decides: the game writes no run save yet, so no older save can exist in the wild, and this is accepted for that reason. Later shape changes bump the version by hand.
