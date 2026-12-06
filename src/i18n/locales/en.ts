@@ -1468,6 +1468,7 @@ const messages = {
   'viewfinder.hint.pad': 'RT: take the photo · Up / Down: zoom · Start, then RB: put the camera away',
   'viewfinder.hint.touch': 'The intention button: take the photo · Pinch: zoom',
   'toast.photo.taken': 'The photo hangs on the Roots wall.',
+  'toast.photo.notSaved': 'The photo could not be saved. You can try again.',
   'toast.photo.spent': "This floor's photo is taken.",
   'toast.photo.full': 'The photo wall is full.',
   'toast.photo.gone': 'The photo is gone for ever.',

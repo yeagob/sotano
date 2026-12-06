@@ -2181,10 +2181,13 @@ export class Game {
     // the photo is the view on the screen: the camera as the last frame drew it, with its bob, its shake and its zoom
     const src = capturePhoto(this.renderer, this.scene, this.camera);
     this.leavePhoto();
-    if (!src) return false;
+    if (!src) { this.hud.toast('toast.photo.notSaved'); return false; }
     const at = Date.now();
     const slot = this.album.add({ id: photoId(shot.floor, at, ++this.photoTaken), floor: shot.floor, at, src });
-    if (slot === null) return false;
+    if (slot === null) {
+      this.hud.toast(this.album.full ? 'toast.photo.full' : 'toast.photo.notSaved');
+      return false;
+    }
     this.photoSpent.add(shot.floor);
     sfx3.shutter();
     this.hud.flash(pal('bone.paper'));
