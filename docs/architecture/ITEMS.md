@@ -178,6 +178,10 @@ The owner's list, mapped: the carry limit is `carry` plus `touchCube`; health is
 
 **Tags on cubes** carry intent across time: a hook on `throw` or `kick` adds a tag, and a hook on `debrisImpact` reacts to it later. The core clears a cube's tags after its impact unless a hook sets `keepTags` (so a volatile cube explodes once, not on every bounce). A hook that spends a cube sets `destroy`: the cube is removed, so a Symbolic Act block that bursts is gone, not a loose block to throw again (#407). Items export their tag names as constants.
 
+### Feedback: a practice's notice in an action
+
+An item or synergy shows its own line with `api.toast(id)`. The HUD has one toast slot, so an action that raises several lines must not let the last one overwrite the rest. The game wraps such an action in `practiceNotices.gather(act)` (one gatherer for the page): the notices raised inside are kept, and the action then shows one line with `Hud.toastWithNotices(key, lines, params)`, the action's own message first, then the practices' notices joined by ` · `. Drinking (`Game.drink`, the `drink` event: a stack, a heal) and opening a door (`Game.requestDoor`, the `doorOpen` event: Socratic's lock) use it today. A future trigger (a key, a pickup) calls the same two methods. A notice raised outside a gather is shown at once, as before. The helper is `src/game/practice-notices.ts`; the test is `tests/practice-notices.test.ts`. Sound: no new cue; the drink keeps its `pickup` cue and the door its `unlock` cue, and the toast itself is silent.
+
 ## 4. Priorities, failures and chain reactions
 
 Hooks run in ascending `priority` (default 50):

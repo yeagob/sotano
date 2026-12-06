@@ -97,6 +97,7 @@ import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH,
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
 import { PotionEffects } from './potion-effects';
+import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
 import { archLightPosition, attachArchLight } from '../render/arch-light';
@@ -5402,12 +5403,16 @@ export class Game {
     const rooms = flaskRooms(top);
     p.takeActive();
     this.hands.placed();
-    if (def.heal) this.heal(def.heal, `potion.${top.potion}`);
-    this.potions.drink(top);
-    this.bus.emit('drink', { potion: top.potion, rooms });
+    // the practices this drink reaches (a stack, a heal) raise their notices inside the gather: they
+    // are shown with the drink's own line, not overwritten by it (Hud.toastWithNotices)
+    const { lines } = practiceNotices.gather(() => {
+      if (def.heal) this.heal(def.heal, `potion.${top.potion}`);
+      this.potions.drink(top);
+      this.bus.emit('drink', { potion: top.potion, rooms });
+    });
     this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(def.liquid), 16, 1.2, 0.05);
     sfx.pickup();
-    this.hud.toast('potion.drunk', { name: flaskName(top), effect: flaskEffect(top) });
+    this.hud.toastWithNotices('potion.drunk', lines, { name: flaskName(top), effect: flaskEffect(top) });
   }
 
   private potionsEnded(ended: readonly Flask[]) {
@@ -5608,16 +5613,18 @@ export class Game {
   // ───────────────────────── dungeon ─────────────────────────
 
   private requestDoor(d: Door): boolean {
-    const ev = this.bus.emit('doorOpen', { door: d.id, locked: d.locked, needsKey: d.locked });
-    if (ev.cancelled) return false;
+    // the practices that answer the door (Socratic's lock) raise their notices inside the gather; the
+    // door's own line (or none, when the door opens freely) is the one toast it shows
+    const { result: ev, lines } = practiceNotices.gather(() => this.bus.emit('doorOpen', { door: d.id, locked: d.locked, needsKey: d.locked }));
+    if (ev.cancelled) { this.hud.toastWithNotices(null, lines); return false; }
     if (ev.needsKey && this.potions.lockDiscount() > 0) {
-      this.questioned();
+      this.questioned(lines);
     } else if (ev.needsKey) {
-      if (this.player.keys <= 0) { this.hud.toast('toast.locked'); sfx.denied(); return false; }
+      if (this.player.keys <= 0) { this.hud.toastWithNotices('toast.locked', lines); sfx.denied(); return false; }
       this.player.keys--;
-      this.hud.toast('toast.unlocked');
+      this.hud.toastWithNotices('toast.unlocked', lines);
       sfx2.unlock();
-    }
+    } else this.hud.toastWithNotices(null, lines);
     if (d.locked) this.doors.unlock(d);
     // doors of open rooms rise on their own: only the ones near you are heard
     const b = this.player.body;
@@ -5910,10 +5917,12 @@ export class Game {
     }
   }
 
-  private questioned() {
+  /** A lock that a potion discount spares: the questioned line leads the practice notices of the action
+   *  that spared it (`lines`), so they are not overwritten. Shows nothing when no lock is spared and no notice is raised. */
+  private questioned(lines: readonly string[] = []) {
     const id = this.potions.spendLock();
-    if (!id) return;
-    this.hud.toast('potion.questioned', { name: t(POTIONS[id].name) });
+    if (!id) { this.hud.toastWithNotices(null, lines); return; }
+    this.hud.toastWithNotices('potion.questioned', lines, { name: t(POTIONS[id].name) });
     sfx2.unlock();
   }
 
