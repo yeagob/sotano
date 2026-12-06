@@ -1464,6 +1464,8 @@ The bomb HUD glyph is a 12 × 12 round bomb with a bent fuse and split shell. It
 
 ## 15. Room dressing: wall fire lamps, moss and soot (issue #502, first pass)
 
+- **Roots ceiling details (proposal):** two small clusters of exposed root bark in each of the starting hall and Sanctuary room. They are world matter (`concept: kabbalah`), shaded by room light, mounted on a solid ceiling tile and hidden if that tile is broken. Each room also has a short exposed root and a thin scatter of sediment at a side wall foot, with their own wall and floor supports. Supports are checked five times per second. They leave the book panels, doors and walking space clear. This is a first visual pass for review.
+
 Decided by the art agent (Opus 5.5) under sotano-art §0, pending the owner's review of the captures. Built in `src/render/dressing-plan.ts` (the placement rules, pure) and `src/render/room-dressing.ts` (the meshes). Nothing here writes a block, collides, hurts or changes the generated world.
 
 - **Side:** world / vessel for the bracket, the moss and the soot (found matter, never emissive). The flame and the light pool are the **player's** side: they light only once the room is cleared, which is the ledger's own rule for lamps (§5 and the F1 row, "one lamp per room, unlit until the room is cleared"). A room with no enemies starts cleared (`roomState.cleared` is `!r.enemies.length` at the room's start), so its lamp lights at once; a room with projections lights when its last wave is beaten.
