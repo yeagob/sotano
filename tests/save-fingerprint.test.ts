@@ -8,11 +8,11 @@ import { bandOf, bandRows, FIRST_FLOOR, floorFingerprint, floorY, LAST_FLOOR } f
 import { carveNext, startRun } from './helpers/carve-run';
 
 // The fingerprints of the carved floors 0 to 9 of three fixed seeds (0xBEEF, 0xC0FFEE and 42, the seeds the other
-// tests use), each taken right after its floor is carved. They belong to GEN_VERSION 46 (src/core/seed.ts): a
+// tests use), each taken right after its floor is carved. They belong to GEN_VERSION 47 (src/core/seed.ts): a
 // generator change that moves any of them must bump GEN_VERSION and update these numbers in the same change.
 const GOLDEN: Record<number, number[]> = {
   0xBEEF: [2076066617, 2577509322, 2899028714, 2825275455, 106428692, 3786858810, 580014443, 3691005228, 1231979977, 841609415],
-  0xC0FFEE: [1728637192, 1155993013, 1234485842, 4010854289, 1648857593, 3165892777, 1117295268, 3247690168, 2067289729, 844227518],
+  0xC0FFEE: [1728637192, 1155993013, 1234485842, 4009055377, 1648857593, 3165892777, 1117295268, 3247690168, 2067289729, 844227518],
   42: [2175407985, 63572789, 948692510, 3284416143, 2399114239, 678546910, 1640298903, 2610993307, 4058456343, 2051069840],
 };
 
@@ -33,7 +33,7 @@ describe('floor fingerprint', () => {
     }
   });
 
-  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 46)', { timeout: 60000 }, () => {
+  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 47)', { timeout: 60000 }, () => {
     for (const seed of [0xBEEF, 0xC0FFEE, 42]) {
       expect(carvedFingerprints(seed), `seed ${seed.toString(16)}`).toEqual(GOLDEN[seed]);
     }
