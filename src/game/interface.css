@@ -144,7 +144,7 @@
 #overlay[data-phase="title"] .primary-actions { justify-content: flex-end; }
 #overlay[data-phase="title"] .menu-action { min-width: 122px; min-height: 50px; padding: 11px 20px; }
 #overlay[data-phase="title"] .menu-action strong { font-size: 22px; }
-.build-stamp, #overlay .continue-preview { font: 13px/1.3 system-ui; letter-spacing: .06em; }
+.build-stamp, #overlay .continue-preview { font: 14px/1.3 system-ui; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .build-stamp { display: block; margin: 14px 0 0; color: var(--ui-text-2); text-align: center; }
 #overlay[data-phase="title"] .build-stamp { text-align: right; color: var(--ui-text); text-shadow: 0 1px var(--ui-line); }
 #overlay .credits :is(.bug,.coffee) { width: auto; height: auto; min-height: 44px; padding: 11px 10px 8px 36px; background-position: 8px center; background-size: 20px; }
