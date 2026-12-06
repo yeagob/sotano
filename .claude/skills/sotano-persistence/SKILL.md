@@ -33,7 +33,7 @@ Source of truth for the record: `docs/design/built/progression/SAVE.md`. Code: `
 | `the-roots.photos` (localStorage) | `src/game/polaroid.ts` (`PHOTOS_KEY`) | JSON `{ v: 1, photos[] }` (`PHOTOS_VERSION`), at most `MAX_PHOTOS` = 24 | The polaroid album, each photo a small image | `PhotoAlbum`, through `main.ts` |
 | language (localStorage, `STORAGE_KEY`) | `src/i18n/dom.ts` | the locale code as a string | The chosen language | `setLocale` |
 | `roots.mute.music`, `roots.mute.sfx` (localStorage) | `src/audio/mix.ts` | `'1'` or `'0'` | Each bus's mute | the mixer |
-| IndexedDB `the-roots`, object store `run`, key `current` | `src/save/run-store.ts`, `src/save/run-autosave.ts` | `{ header, bytes }`: the plain `RunHeader` beside the gzipped JSON of the `RunSnapshot` (`RUN_VERSION` 1 with `GEN_VERSION`) | The one saved run in progress (issue #497) | `RunAutosave`: at the first calm moment after entering a room or a floor, completing a normal combat room or the final challenge wave (after rewards spawn), opening the menu, 60 s of play, or the tab hidden; deleted by a death, the ending and a new run |
+| IndexedDB `the-roots`, object store `run`, key `current` | `src/save/run-store.ts`, `src/save/run-autosave.ts` | `{ header, bytes }`: the plain `RunHeader` beside the gzipped JSON of the `RunSnapshot` (`RUN_VERSION` 1 with `GEN_VERSION`) | The one saved run in progress (issue #497) | `RunAutosave`: at the first calm moment after entering a room or a floor, completing a normal combat room, a boss encounter, or the final challenge wave (after rewards spawn), opening the menu, 60 s of play, or the tab hidden; deleted by a death, the ending and a new run |
 | `sotano.dimension.postit` (localStorage) | `src/dimension/game.js` | JSON | Post-it marks of the dimension page (a separate page, not The Roots) | the dimension page |
 | `sotano.dimension.restart` (sessionStorage) | `src/dimension/game.js` | `'1'` | A one-shot restart flag of the dimension page | the dimension page |
 
@@ -114,7 +114,7 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 
 ### Log
 
-- 2026-12-06: completed combat rooms clear their logical seal before autosaving, and normal clears and final challenge waves explicitly request a calm checkpoint after rewards spawn (issue #497). The 60-second trigger and save format are unchanged.
+- 2026-12-06: completed combat rooms clear their logical seal before autosaving, and normal clears, boss victories and final challenge waves explicitly request a calm checkpoint after rewards spawn (issue #497). The 60-second trigger and save format are unchanged.
 
 - 2026-12-05: the run snapshot's blood field is the blood heart's provisional container, `{ t }` (seconds charged), replacing the old healing `{ left, t }` (issue #498). The parser reads only `t`, so an old `{ left, t }` would load as a charge with the old seconds. `RUN_VERSION` stays 1 on purpose, as RUN-SAVE §9 decides: the game writes no run save yet, so no older save can exist in the wild, and this is accepted for that reason. Later shape changes bump the version by hand.
 - 2026-12-05: issue #504 second review: Play asks before a new run whenever a run is stored, also after a refused Continue (before, Play skipped the question there and the new run replaced the stored run); a file's run over a run under way that is not calm writes nothing; an agreed import while the menu is busy stays pending. Rule 13 extended.

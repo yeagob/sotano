@@ -241,6 +241,35 @@ describe('the autosave in a whole Game (#497)', () => {
   });
 
 
+  it('checkpoints an overcome boss and its pedestal reward without a new room entry', T, async () => {
+    const { store } = memoryRecord();
+    const runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    expect(settle(g)).toBeNull();
+    const live = g as Any;
+    live.activate(1);
+    const floor = live.floors.get(1);
+    const room = floor.rooms.find((r: Any) => r.type === 'boss');
+    const pedestal = floor.pedestals.find((p: Any) => p.boss);
+    expect(pedestal?.item).toBeTruthy();
+    live.enterBossRoom(room);
+    live.bossRooms.get(1).spawned = true;
+    expect(calmRefusal(g.calmView())).toBe('boss');
+    expect(autosave.saveNow(g)).toBe(false);
+    expect(await autosave.savedRun()).toBeNull();
+
+    const request = vi.spyOn(autosave, 'request');
+    live.bossDown(1, 'destroyed');
+    live.bossDown(1, 'destroyed');
+    expect(request).toHaveBeenCalledOnce();
+    live.autosave(0.5, 'play');
+    const checkpoint = await autosave.savedRun();
+    expect(checkpoint?.rooms.rooms).toContainEqual(expect.objectContaining({ id: room.id, cleared: true }));
+    expect(checkpoint?.rooms.bosses).toContainEqual(expect.objectContaining({ floor: 1, spawned: true, defeated: true }));
+    expect(checkpoint?.things.pickups).toContainEqual(expect.objectContaining({ type: 'item', room: room.id, item: pedestal.item }));
+  });
+
+
   it('a death deletes the saved run, and the save record stays', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();

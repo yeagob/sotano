@@ -7157,7 +7157,9 @@ export class Game {
     st.defeated = true;
     st.t = HOLE_DELAY;
     this.doors.seal(st.room, false);
-    this.roomState.get(st.room)!.cleared = true;
+    const room = this.roomState.get(st.room)!;
+    room.cleared = true;
+    room.sealed = false;
     const f = this.floors.get(floor)!;
     // `mastery`: the level the run was carved with (a debug level counts as 0), for the Shadow at the maximum difficulty (#353)
     if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
@@ -7168,6 +7170,7 @@ export class Game {
     music.fightEnd();
     this.hud.shake(0.6);
     sfxBoss.defeat(f.boss);
+    this.runSave?.request();
   }
 
   /** The boss bar follows the one fight the player is in: the spawned boss of this room, alive, while the player lives. Called every underground frame outside the simulation step, so it also runs under the death screen, a menu, the pause card and the R fade; a death, a reset (which clears bossRooms) or leaving the room hides it, and only a resumed fight shows it again. */
