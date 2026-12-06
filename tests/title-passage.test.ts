@@ -38,6 +38,23 @@ describe('the title passage', () => {
     expect(doors.solidAt(1, 0, 0)).toBe(true);
   });
 
+  it('poses only eligible door meshes in a saved backdrop without opening them in game state', () => {
+    const doors = new Doors(new Group());
+    doors.add([passage(1, 0, [1, 2]), passage(2, 5, [3, 4], true), passage(3, 10, [5, 6]), passage(4, 15, [7, 8])]);
+    doors.seal(5, true);
+    doors.break(doors.list[3]);
+    const [normal, locked, sealed, broken] = doors.list;
+    const state = () => doors.list.map(({ open, wantOpen, locked, sealed, broken }) => ({ open, wantOpen, locked, sealed, broken }));
+    const before = state();
+    doors.poseForBackdrop();
+    expect(normal.mesh.position.y - normal.cy).toBeGreaterThan(3);
+    expect(locked.mesh.position.y).toBe(locked.cy);
+    expect(sealed.mesh.position.y).toBe(sealed.cy);
+    expect(broken.mesh.visible).toBe(false);
+    expect(doors.solidAt(1, 0, 0)).toBe(true);
+    expect(state()).toEqual(before);
+  });
+
   it('does not open a locked door', () => {
     const doors = new Doors(new Group());
     const locked = passage(5, 0, [1, 3], true);
