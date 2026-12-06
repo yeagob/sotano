@@ -783,7 +783,7 @@ export class Game {
   private playerMedium: PlayerMedium = { feet: null, head: null };
 
   /** `save`: the record and its store (main.ts). Without it the game plays on a fresh record in memory that is never written. */
-  constructor(canvas: HTMLCanvasElement, seed?: string, save?: GameSave) {
+  constructor(canvas: HTMLCanvasElement, seed?: string, save?: GameSave, private readonly backdropOnly = false) {
     this.meta = save?.meta ?? defaultMeta();
     this.metaStore = save?.store ?? noStore;
     this.keeper = new AchievementKeeper(this.meta, this.metaStore);
@@ -870,7 +870,7 @@ export class Game {
     this.hud.setFov(this.fovNow);
     this.input.onBlur = () => this.touch.clear();
     this.resize();
-    this.newRun(seed);
+    if (!this.backdropOnly) this.newRun(seed);
   }
 
   // ───────────────────────── runs and floors ─────────────────────────
@@ -922,7 +922,7 @@ export class Game {
     this.spirit = SPIRIT_MAX; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
-    this.keeper.live = sandbox === null;
+    this.keeper.live = !this.backdropOnly && sandbox === null;
     this.heightWatch.reset();
     // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
     const resume = this.resumeInputs;
@@ -1385,7 +1385,7 @@ export class Game {
     this.cancelKairos();
     this.resumeInputs = s.inputs;
     this.begin(s.inputs.seed >>> 0, null);
-    music.runStart();
+    if (!this.backdropOnly) music.runStart();
     for (const k of s.world.floors) this.carve(k);
     for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);
     const world = restoreWorld(this.dw, s.world);
@@ -7563,12 +7563,28 @@ export class Game {
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
     this.ascentBlocks?.pause(!(running && !this.hud.presenceOfferOpen && !this.paused));
     music.hold('pause', ctx === 'paused');
+    this.drawWorld(dt, running);
+
+    this.fpsAcc += dt; this.fpsN++;
+    if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsN / this.fpsAcc); this.fpsAcc = 0; this.fpsN = 0; }
+    if (this.below) this.syncBossBar();
+    this.kairosHud();
+    this.hud.update(this, running || this.transitioning, dt);
+    inp.endFrame();
+  }
+
+  /** Draw the restored view without polling input, progressing the game, or opening the menu. */
+  drawBackdrop(): boolean {
+    return this.drawWorld(0, false);
+  }
+
+  private drawWorld(dt: number, running: boolean) {
     if (this.below) {
       this.stream();
       const eye = this.player.eye, t = this.dw?.terrain;
       this.chunks.streamOuter(eye.x, eye.z, t?.voidAt(eye.x, eye.z) ? VOID_VIEW : OUTER_VIEW, !!t?.cavernAt(eye.x, eye.y, eye.z));
     } else this.sky!.stream(this.player.eye);
-    this.chunks.update();
+    if (!this.backdropOnly) this.chunks.update();
     const p = this.player, rite = this.ritePose(), e = rite ?? p.eye;
     const below = this.below;
     const sky = !below || e.y > SURFACE_Y - 4;
@@ -7580,7 +7596,7 @@ export class Game {
 
     // camera with a little walking bob and explosion shake
     const bob = Math.sin(p.walkPhase * 3.2) * 0.035;
-    const sh = this.hud.shakeAmount();
+    const sh = this.backdropOnly ? 0 : this.hud.shakeAmount();
     this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2));
     this.camera.rotation.set(rite ? rite.pitch : p.pitch, rite ? rite.yaw : p.yaw, 0, 'YXZ');
 
@@ -7610,12 +7626,13 @@ export class Game {
       if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
       fog.color.copy(this.fogColor);
     } else { this.sky!.atmosphere(e, this.fogColor, fog, this.stars); this.ascentAtmosphere(fog); }
-    easeMaster(dt);
+    if (this.backdropOnly && !this.chunks.prepareBackdrop(this.camera, fog.far)) return false;
+    if (!this.backdropOnly) easeMaster(dt);
     this.chunks.animate(this.time);
     this.renderer.setClearColor(this.fogColor);
 
     this.camera.getWorldDirection(this.camDir);
-    spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
+    if (!this.backdropOnly) spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
     this.kickFov(running);
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
@@ -7626,13 +7643,7 @@ export class Game {
       this.renderer.clearDepth();
       if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
-
-    this.fpsAcc += dt; this.fpsN++;
-    if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsN / this.fpsAcc); this.fpsAcc = 0; this.fpsN = 0; }
-    if (this.below) this.syncBossBar();
-    this.kairosHud();
-    this.hud.update(this, running || this.transitioning, dt);
-    inp.endFrame();
+    return true;
   }
 
   private simulate(realDt: number) {

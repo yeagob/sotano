@@ -8,6 +8,7 @@ import { setLocale, t } from './i18n';
 import { initDom } from './i18n/dom';
 import { initLanding } from './game/landing';
 import { initSaveMenu } from './game/save-menu';
+import { BACKDROP_FLAG, listenForBackdrop, showResumeBackdrop } from './game/resume-backdrop';
 import { IndexedDbRunStore } from './save/run-store';
 import { RunAutosave } from './save/run-autosave';
 import { initAchievementsPage } from './game/achievements-page';
@@ -19,6 +20,24 @@ async function boot() {
   const version = document.getElementById('version');
   if (version) version.textContent = APP_VERSION;
   const params = new URLSearchParams(location.search);
+  if (params.has(BACKDROP_FLAG) && window !== parent) {
+    // This disposable document gets only a copy of the snapshot. No stores, input loop, or live Continue path.
+    listenForBackdrop(({ snapshot, done }) => {
+      try {
+        const canvas = document.getElementById('game') as HTMLCanvasElement;
+        const preview = new Game(canvas, undefined, undefined, true);
+        if (!preview.resume(snapshot).ok) { done(); return; }
+        const paint = () => {
+          try {
+            if (preview.drawBackdrop()) done(canvas);
+            else requestAnimationFrame(paint);
+          } catch { done(); }
+        };
+        requestAnimationFrame(paint);
+      } catch { done(); }
+    });
+    return;
+  }
   // ?gallery: deterministic art captures instead of the game (docs/art/DECISIONS.md §12.5)
   if (params.has('gallery')) {
     const { runGallery } = await import('./debug/gallery');
@@ -37,7 +56,7 @@ async function boot() {
     const autosave = new RunAutosave(new IndexedDbRunStore());
     const opened = autosave.open();
     game.attachRunSave(autosave);
-    initSaveMenu({ game, autosave, metaStore: browserStore, photoStore }, opened);
+    initSaveMenu({ game, autosave, metaStore: browserStore, photoStore, showBackdrop: showResumeBackdrop }, opened);
   }
   // the menu's Achievements section reads the same record the game keeps (issue #503); it never writes it
   initAchievementsPage(game.hud.menu, save.meta);
