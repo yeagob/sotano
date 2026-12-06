@@ -3921,6 +3921,7 @@ export class Game {
       // a room only clears once its last wave is down and queued blasts (e.g. a last Panic's burst) have gone off
       if (lastWave && remaining === 0 && this.omensIn(id) === 0 && this.blasts.pending === 0) {
         st.cleared = true;
+        st.sealed = false;
         this.doors.seal(id, false);
         this.enemies.hideRoom(id, false);
         // Isaac-style clear reward, pre-rolled per room: the room's own fork gives one uniform
@@ -3936,6 +3937,7 @@ export class Game {
         this.potionsEnded(this.potions.endRooms());
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
+        this.runSave?.request();
       } else if (!inside && st.sealed) {
         // the player dug their way out: keep the doors shut until it's cleared, reseal on return
         st.sealed = false;
@@ -3987,6 +3989,7 @@ export class Game {
       music.fightEnd();
       if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
       sfx3.reveal();
+      this.runSave?.request();
     }
   }
 
