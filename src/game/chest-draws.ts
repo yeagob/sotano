@@ -3,13 +3,23 @@
 // and in the tests that check that floors 1 to 3 draw the same at every mastery level.
 
 import type { Rng } from '../core/rng';
-import { CHEST_CONTENTS, CHEST_RARE } from '../content/tables/chests';
+import { CHEST_CONTENTS, CHEST_FLASK, CHEST_FLASK_POOL, CHEST_RARE } from '../content/tables/chests';
 import { EXTRA_PRACTICE_BAND } from '../content/tables/roots-mastery';
+import type { PotionId } from '../content/potions';
 import type { ItemDef } from '../items/types';
 import type { PickupKind } from './events';
 
-/** One thing a chest gives: a pickup kind, or a practice (`def`) of the pool. */
-export interface ChestPiece { readonly type: PickupKind | 'item'; readonly def: ItemDef | null }
+/** One thing a chest gives: a pickup kind, a practice (`def`) of the pool, or a potion or meal (`potion`). */
+export interface ChestPiece { readonly type: PickupKind | 'item' | 'flask'; readonly def: ItemDef | null; readonly potion?: PotionId }
+
+/**
+ * The potion or meal a free-standing chest may hold on top of its contents (issue #526). Pass a fork of its own: this
+ * draws in that fork only, so the rolls of the contents never move. Null for most chests (CHEST_FLASK).
+ */
+export function rollChestFlask(rng: Rng): PotionId | null {
+  if (!rng.chance(CHEST_FLASK)) return null;
+  return CHEST_FLASK_POOL[rng.int(0, CHEST_FLASK_POOL.length - 1)];
+}
 
 export interface ChestRoll {
   /** The floor the chest is on (its contents table reads it). */
