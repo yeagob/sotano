@@ -6,6 +6,11 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.5.f4 · 2026-12-06
+
+### Fixed
+- Fixed a Cartographer dialogue loop. Its two required offerings are accepted in either order or together, and the dialogue no longer traps the player (#570).
+
 ## 0.3.5.f3 · 2026-12-06
 
 ### Fixed

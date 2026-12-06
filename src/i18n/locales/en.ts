@@ -408,6 +408,7 @@ const messages = {
   'presence.offer.cartographer.mind': 'Give {item} to {presence}? With a part of the mind, it charts the whole floor.',
   'presence.offer.cartographer.silk': 'Give {item} to {presence}? A silk thread holds a way that no map has drawn yet.',
   'presence.offer.cartographer.shell': 'Give {item} to {presence}? A shell keeps what is hidden inside it.',
+  'presence.offer.cartographer.both': 'Give {item} to {presence}? Together they reveal the room no door opens.',
   'presence.offer.wanderer.question': 'Every road is walked one step at a time. Take the gift I hold out for the next one?',
   'presence.child.name': 'The Child',
   'presence.child.1': 'Look, a tower! One block on top of another.',

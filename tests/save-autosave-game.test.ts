@@ -70,6 +70,8 @@ import { runPart } from '../src/save/run-part';
 import type { RunSnapshot } from '../src/save/run-snapshot';
 import { applyImport, prepareImport, resumeSaved } from '../src/game/save-flow';
 import { emptyCache } from '../src/game/polaroid';
+import { PART_BY_ID } from '../src/content/parts';
+import { dwellerFloorOf } from '../src/content/presences';
 
 type Any = any; // the tests reach the Game's private parts, as the other game tests do
 
@@ -435,5 +437,177 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(g.seedLabel).toBe(localLabel);
     expect((await runs.readHeader())!.runId).toBe(localId);
     expect(autosave.header?.runId).toBe(localId);
+  });
+});
+
+/** The real Game and its action dispatcher with just the display surface replaced in Node. */
+function cartographerDialog(g: GameT) {
+  const live = g as Any;
+  const clear = () => { hud.bannerOpen = false; hud.presenceOfferOpen = false; hud.presenceChoiceOpen = false; };
+  const hud = {
+    bannerOpen: false, presenceOfferOpen: false, presenceChoiceOpen: false,
+    closePresenceOffer: vi.fn(clear),
+    confirmBanner: vi.fn(clear),
+    presenceOfferCard: vi.fn((..._args: unknown[]) => { clear(); hud.bannerOpen = hud.presenceOfferOpen = true; }),
+    presenceChoiceCard: vi.fn((..._args: unknown[]) => { clear(); hud.bannerOpen = hud.presenceChoiceOpen = true; }),
+    presenceCard: vi.fn((..._args: unknown[]) => { clear(); hud.bannerOpen = true; }),
+    toast: vi.fn(),
+  };
+  Object.setPrototypeOf(hud, live.hud);
+  live.hud = hud;
+  live.input = Object.setPrototypeOf({ modal: false }, live.input);
+  return hud;
+}
+
+async function cartographerGame() {
+  const { store } = memoryRecord(), runs = new MemoryRunStore();
+  const first = await game(encodeSeed(42), store, runs), g = first.g as Any;
+  expect(settle(first.g)).toBeNull();
+  const floor = dwellerFloorOf(g.rng, 'cartographer');
+  for (let k = 1; k <= floor; k++) { g.carve(k); g.activate(k); }
+  const enemy = g.enemies.list.find((e: Any) => e.def === 'cartographer');
+  expect(enemy).toBeDefined();
+  const room = g.rooms.get(enemy.room);
+  const approach = (at = g, actor = enemy) => {
+    at.player.spawnAt(actor.body.x + 0.8, actor.body.y, actor.body.z);
+    at.player.body.onGround = true;
+    at.room = at.player.room = room.id;
+    at.depth = at.groundBand = at.maxDepth = floor;
+    at.visited.add(room.id);
+    at.updatePresences();
+  };
+  const leave = (at = g, actor = enemy) => {
+    at.player.spawnAt(actor.body.x + 3, actor.body.y, actor.body.z);
+    at.player.body.onGround = true;
+    at.updatePresences();
+  };
+  return { ...first, live: g, hud: cartographerDialog(first.g), enemy, floor, room, store, runs, approach, leave };
+}
+
+const shell = PART_BY_ID.get('panic.flesh')!;
+const silk = PART_BY_ID.get('critic.mind')!;
+const otherMind = [...PART_BY_ID.values()].find(p => p.kind === 'mind' && p.id !== silk.id)!;
+const GIVE = 'presence-offer-accept', KEEP = 'presence-offer-decline';
+
+describe('the Cartographer offers, returns to play, and saves discoveries (#570)', () => {
+  for (const [first, second, firstKind, missing] of [[shell, silk, 'shell', 'silk'], [silk, shell, 'silk', 'shell']] as const) {
+    it(`continues after ${firstKind}, and reveals the secret only when ${missing} is given, even after Continue`, T, async () => {
+      const { g, live, hud, autosave, approach, leave, store, runs, floor } = await cartographerGame();
+      g.player.hand = [first];
+      approach();
+      expect(live.pendingPresenceOffer?.carried).toBe(first);
+      g.act(GIVE);
+      expect(hud.toast).not.toHaveBeenCalledWith('presence.offer.stale');
+      expect(g.player.hand).toEqual([]);
+      expect(g.secretRevealed).toBe(false);
+      expect(live.starMarks.secret).toBeUndefined();
+      expect(hud.presenceCard).toHaveBeenLastCalledWith('presence.cartographer.name', [`presence.cartographer.secret.${missing}`]);
+      live.updatePresences();
+      expect(hud.presenceOfferOpen || hud.presenceChoiceOpen || live.input.modal).toBe(false);
+      expect(autosave.saveNow(g)).toBe(false); // wait until the player dismisses the reply
+      hud.confirmBanner();
+      live.updatePresences();
+      expect(hud.bannerOpen).toBe(false);
+      live.autosave(0.1, 'play');
+      const committed = await autosave.savedRun();
+      expect(committed?.story.lists.secretGiven).toEqual([firstKind]);
+      expect(committed?.player.hand).toEqual([]);
+
+      const restored = await game(encodeSeed(7), store, runs);
+      expect(restored.saved.kind).toBe('resumable');
+      if (restored.saved.kind !== 'resumable') return;
+      expect(restored.g.resume(restored.saved.snapshot)).toEqual({ ok: true });
+      const resumed = restored.g as Any;
+      const resumedHud = cartographerDialog(restored.g);
+      const enemy = resumed.enemies.list.find((e: Any) => e.def === 'cartographer' && e.alive);
+      expect(enemy).toBeDefined();
+      leave(resumed, enemy);
+      approach(resumed, enemy);
+      expect(resumedHud.presenceChoiceCard.mock.lastCall?.slice(0, 3)).toEqual(['presence.cartographer.name', 'presence.cartographer.question', ['presence.cartographer.opt.map']]);
+      restored.g.act(KEEP);
+      resumed.updatePresences();
+      expect(resumedHud.bannerOpen).toBe(false);
+      leave(resumed, enemy);
+      restored.g.player.hand = [second];
+      approach(resumed, enemy);
+      restored.g.act(GIVE);
+      expect(restored.g.player.hand).toEqual([]);
+      expect(restored.g.secretRevealed).toBe(true);
+      const secret = resumed.floors.get(floor).secret;
+      expect(resumed.starMarks.secret).toEqual({ floor, gx: secret.gx, gz: secret.gz });
+      expect(resumedHud.presenceCard).toHaveBeenLastCalledWith('presence.cartographer.name', ['presence.cartographer.secret.revealed', 'presence.cartographer.secret.dig'], expect.anything());
+      resumedHud.confirmBanner();
+      restored.g.act(GIVE); // a stray duplicate click takes nothing
+      resumed.updatePresences();
+      expect(resumedHud.bannerOpen).toBe(false);
+    });
+  }
+
+  it('lets Keep and a changed offering exit, then takes just the two named parts together on a fresh approach', T, async () => {
+    const { g, live, hud, approach, leave, store, runs, autosave } = await cartographerGame();
+    const duplicate = PART_BY_ID.get('avoidance.flesh')!;
+    g.player.hand = [duplicate, silk, shell];
+    approach();
+    expect(hud.presenceOfferCard.mock.lastCall?.at(1)).toEqual([shell, silk]);
+    g.act(KEEP);
+    live.updatePresences();
+    expect(hud.bannerOpen || live.input.modal).toBe(false);
+    expect(g.player.hand).toEqual([duplicate, silk, shell]);
+    leave();
+    approach();
+    g.player.hand[1] = otherMind; // the offered second slot changed before Give
+    g.act(GIVE);
+    live.updatePresences();
+    expect(hud.toast).toHaveBeenLastCalledWith('presence.offer.stale');
+    expect(hud.bannerOpen || live.input.modal).toBe(false);
+    expect(g.player.hand).toEqual([duplicate, otherMind, shell]);
+    expect(g.secretRevealed).toBe(false);
+    leave();
+    g.player.hand[1] = silk;
+    approach();
+    g.act(GIVE);
+    expect(g.player.hand).toEqual([duplicate]);
+    expect(g.secretRevealed).toBe(true);
+    hud.confirmBanner();
+    live.autosave(0.1, 'play');
+    const committed = await autosave.savedRun();
+    expect(committed?.story.lists.secretGiven).toEqual(['shell', 'silk']);
+    const restored = await game(encodeSeed(7), store, runs);
+    expect(restored.saved.kind).toBe('resumable');
+    if (restored.saved.kind !== 'resumable') return;
+    expect(restored.g.resume(restored.saved.snapshot)).toEqual({ ok: true });
+    expect((restored.g as Any).starMarks.secret).toEqual(live.starMarks.secret);
+  });
+
+  it('lets the ordinary map explain a missing cost without reopening and preserves an unfinished secret after charting', T, async () => {
+    const { g, live, hud, enemy, approach, leave, room } = await cartographerGame();
+    g.player.hand = [shell];
+    approach();
+    g.act(GIVE);
+    hud.confirmBanner();
+    leave();
+    approach();
+    g.act('presence-choice-0');
+    expect(hud.presenceCard).toHaveBeenLastCalledWith('presence.cartographer.name', ['presence.cartographer.map.need']);
+    live.updatePresences();
+    expect(hud.presenceChoiceOpen || live.input.modal).toBe(false);
+    hud.confirmBanner();
+    live.updatePresences();
+    expect(hud.bannerOpen).toBe(false);
+    leave();
+    g.player.hand = [otherMind];
+    approach();
+    g.act(GIVE);
+    expect(live.starMarks.charted.has(room.id)).toBe(true);
+    expect(g.secretRevealed).toBe(false);
+    expect(enemy.alive).toBe(true);
+    hud.confirmBanner();
+    leave();
+    g.player.hand = [silk];
+    approach();
+    g.act(GIVE);
+    expect(g.secretRevealed).toBe(true);
+    expect(g.player.hand).toEqual([]);
+    expect(hud.presenceOfferOpen).toBe(false);
   });
 });
