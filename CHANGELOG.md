@@ -9,6 +9,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 ### Fixed
 - A click outside a main-menu pop-up (Save and load, Options, Achievements and the rest) closes it, as its Back button does (#521).
 
+### Changed
+- The tunnel from the staircase now leads into the giant tree's centre by a longer covered walk (#522).
+
 ### Added
 - Chests can now rarely hold a potion or a meal, on any floor (#526).
 
