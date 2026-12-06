@@ -197,6 +197,12 @@ export class StatSheet {
   /** The modifiers of one source (a run save keeps the sources play added, RUN-SAVE §6.2). */
   modsOf(source: string): StatMod[] { return this.mods.filter(m => m.source === source).map(m => ({ ...m })); }
   removeSource(source: string) { this.mods = this.mods.filter(m => m.source !== source); this.cache = null; }
+  /** `removeSource` for every source in the set, in one pass over the modifiers. */
+  removeSources(sources: ReadonlySet<string>) {
+    if (sources.size === 0) return;
+    this.mods = this.mods.filter(m => !sources.has(m.source));
+    this.cache = null;
+  }
   get all(): Stats { return (this.cache ??= computeStats(this.mods)); }
   get<K extends StatName>(k: K) { return this.all[k]; }
 }

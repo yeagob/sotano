@@ -148,7 +148,9 @@ export class Inventory {
   /** Remove and reinstall every effect we own. Call after any change to items, or on a new bus. */
   rebuild() {
     const bus = this.bus();
-    for (const src of this.installed) { bus.off(null, src); this.stats.removeSource(src); }
+    // one pass per list for all of our sources (removing them one by one was quadratic in the items held)
+    bus.offSources(this.installed);
+    this.stats.removeSources(this.installed);
     this.installed.clear();
 
     this.active = this.synergies.filter(s => s.requires.every(r => this.meets(r)));

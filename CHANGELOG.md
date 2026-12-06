@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Fixed
+- The game stays smooth with many practices held, especially on deeper floors: the item strip and pickups no longer re-encode every icon each time (#520).
+
 ## 0.3.5.f2 · 2026-12-05
 
 ### Fixed
