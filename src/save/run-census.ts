@@ -69,6 +69,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   rootsSpots: R('drawn at start; their pickups matched'), call: R('from the mastery level'), stoneBlock: R('hangRoots'),
   masteryBlocks: R('hangRoots'), chakraBlocks: R('hangRoots'), photoBlocks: R('hangRoots'), photoMount: R('hangRoots'), elements: R('rebuilt, then woken over the changed cells'),
   stats: R('rebuilt by the inventory, the potions and the sources'), weapon: R('syncWeapon'), weaponId: R('syncWeapon'),
+  appliedBerserkLevel: R('the berserk stats for the hearts and the draught (setBerserkLevel, every tick)'),
   actors: R('one id space, rebuilt by begin and the beings\' restore'), roots: R('opened on inputs.rootsPage'),
   // saved
   player: S('player'), potions: S('player.potions'), inventory: S('practices.items and memory'), pools: S('practices.pools'),

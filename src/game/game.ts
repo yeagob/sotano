@@ -178,7 +178,7 @@ import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tab
 import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
-import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_SLOT_SOURCE, berserk, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
+import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
 import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov, type Settings } from './settings';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, type Actor, type Faction } from '../entities/actors';
@@ -1098,7 +1098,7 @@ export class Game {
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
     const p = this.player;
-    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.stats.removeSource(BLOOD_SLOT_SOURCE); this.stats.removeSource(TRICKSTER_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
+    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.setBerserkLevel(0); this.stats.removeSource(BLOOD_SLOT_SOURCE); this.stats.removeSource(TRICKSTER_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
     this.spheres.reset();
@@ -1535,6 +1535,7 @@ export class Game {
     this.polarity = q.polarity;
     this.hud.setPolarity(this.polarity);
     this.setBerserk(q.berserk, true);
+    this.setBerserkLevel(q.berserk ? berserkLevel(p.layers, true) : 0);
     this.statuses = new Map(q.statuses);
     this.potions.clear();
     for (const a of q.potions) {
@@ -3353,13 +3354,20 @@ export class Game {
   }
 
   private berserkOn = false;
+  /** The level the berserk stats were last built for (`berserkLevel`); 0 means none are applied (#554). */
+  private appliedBerserkLevel = 0;
+
+  /** Rebuilds the berserk stats for `level` hearts (one source; `berserkStats`). Called every heart tick, so a heart won or lost re-stacks. */
+  private setBerserkLevel(level: number) {
+    if (level === this.appliedBerserkLevel) return;
+    this.appliedBerserkLevel = level;
+    this.stats.removeSource('berserk');
+    for (const { stat, value } of berserkStats(level)) this.stats.add({ stat, layer: 'mul', value, source: 'berserk' });
+  }
 
   private setBerserk(on: boolean, quiet = false) {
     if (on === this.berserkOn) return;
     this.berserkOn = on;
-    this.stats.removeSource('berserk');
-    if (on) for (const [stat, value] of [['damage', BERSERK_DAMAGE], ['moveSpeed', BERSERK_SPEED], ['jump', BERSERK_JUMP], ['range', BERSERK_RANGE]] as const)
-      this.stats.add({ stat, layer: 'mul', value, source: 'berserk' });
     setEcho(on);
     this.hud.setBerserk(on);
     this.bus.emit('berserkChange', { on });
@@ -3384,8 +3392,10 @@ export class Game {
     }
     starTheme(p.starT > 0 && !p.dead);
     if (p.blood && !p.dead && tickBloodCharge(p.blood, dt)) this.completeBloodCharge();
-    const on = (berserk(p.layers) || this.potions.active.some(a => POTIONS[a.potion].berserk)) && !p.dead;
+    const level = p.dead ? 0 : berserkLevel(p.layers, this.potions.active.some(a => POTIONS[a.potion].berserk));
+    const on = level > 0;
     if (on !== this.berserkOn) this.setBerserk(on);
+    this.setBerserkLevel(level);
     if (on) this.berserkTread();
     this.toxicAura(dt);
   }

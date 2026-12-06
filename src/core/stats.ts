@@ -71,7 +71,7 @@ export const STAT_LIMITS: Partial<Record<StatName, [number, number]>> = {
   damage: [0.5, 999],
   fireRate: [0.3, 30],
   shotSpeed: [0.3, 4],
-  range: [0.2, 6],
+  range: [0.02, 6], // the floor sits low enough for stacked berserker hearts (#554: 0.3 per heart, 0.027 at three)
   gravity: [0, 6],
   size: [0.3, 5],
   mining: [0.35, 350],
