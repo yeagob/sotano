@@ -43,18 +43,22 @@ export function keepForEcho(carried: CarriedAtDeath, rng: Rng): EchoKept | undef
   if (!kinds.length) return undefined;
   const kind = rng.pick(kinds);
   if (kind === 'practice') {
-    return { kind: 'practice', item: rng.pick(practices).id, pool: [...new Set(practices.map(item => item.id))] };
+    // the death's draw is the first entry of the pool; the rest follow in carried order (one rule: echoPractice)
+    const drawn = rng.pick(practices).id;
+    return { kind: 'practice', item: drawn, pool: [drawn, ...new Set(practices.map(item => item.id).filter(id => id !== drawn))] };
   }
   return { kind, count: Math.floor((kind === 'bomb' ? carried.bombs : carried.keys) / 2) };
 }
 
 /**
- * The practice a kept Echo gives back (ECHO.md, "Which practice it gives back"). The death's own draw is given when the
- * player does not hold it; otherwise the first practice of the kept pool, in its order, that the catalogue has and the
- * player does not hold; when every one is held, the death's draw is given again. No draw is made here.
+ * The practice a kept Echo gives back (ECHO.md, "Which practice it gives back"): the first entry of the kept pool, in its
+ * order, that the catalogue has and the player does not hold. The pool is the practices the player had in the previous
+ * run, and its first entry is the death's draw. When every entry is held, the death's draw (`item`) is given again. An older
+ * record with no pool has only `item` to give. No draw is made here.
  */
 export function echoPractice(kept: { item: string; pool?: readonly string[] }, owns: (id: string) => boolean, exists: (id: string) => boolean): string {
-  return [kept.item, ...(kept.pool ?? [])].find(id => exists(id) && !owns(id)) ?? kept.item;
+  const order = kept.pool?.length ? kept.pool : [kept.item];
+  return order.find(id => exists(id) && !owns(id)) ?? kept.item;
 }
 
 /** What the Echo gives back on the touch: the stored bombs or keys as one pickup each, or the stored practice. A practice

@@ -216,8 +216,10 @@ describe('the Echo keeps one thing at a death (ECHO.md)', () => {
       const kept = keepForEcho(carried, new RunRandom(seed).stream('echo'));
       expect(kept?.kind).toBe('practice');
       if (kept?.kind === 'practice') {
-        expect(kept.pool).toEqual(pool);
-        expect(kept.pool).toContain(kept.item);
+        // the death's draw is the first entry; the others follow in carried order
+        expect(kept.pool?.[0]).toBe(kept.item);
+        expect([...(kept.pool ?? [])].sort()).toEqual([...pool].sort());
+        expect(new Set(kept.pool).size).toBe(pool.length);
       }
     }
   });
@@ -234,6 +236,13 @@ describe('the Echo prefers a practice the player does not hold (ECHO.md)', () =>
     expect(echoPractice(kept, id => id === first.id, exists)).toBe(second.id);
     expect(echoPractice(kept, id => id === first.id || id === second.id, exists)).toBe(third.id);
     expect(echoReleases(kept, byId, id => id === first.id)).toEqual([{ type: 'item', item: second }]);
+  });
+
+  it('one rule: the first pool entry the player does not hold, the death draw being the first entry', () => {
+    const kept: EchoKept = { kind: 'practice', item: second.id, pool: [second.id, first.id, third.id] };
+    expect(echoPractice(kept, id => id === second.id, exists)).toBe(first.id);
+    expect(echoPractice(kept, id => id === second.id || id === first.id, exists)).toBe(third.id);
+    expect(echoPractice({ item: second.id, pool: [] }, id => id === second.id, exists)).toBe(second.id);
   });
 
   it('when every practice of the pool is held, the death draw is given again (a random one of the previous run)', () => {
