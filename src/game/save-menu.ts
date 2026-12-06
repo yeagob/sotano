@@ -78,9 +78,8 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
       preview.textContent = show && resumable
         ? t('save.resumePreview', {
           floor: resumable.header.floor,
-          time: new Date(resumable.header.savedAt).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }),
-          keys: resumable.player.keys,
-          bombs: resumable.player.bombs,
+          minutes: Math.max(0, Math.round(resumable.header.playMs / 60_000)),
+          date: new Date(resumable.header.savedAt).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
         })
         : '';
     }

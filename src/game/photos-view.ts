@@ -22,7 +22,7 @@ export function photosTabHtml(cache: PhotoCache, selected: string | null, enlarg
   const big = enlarged ? cache.photos.find(p => p.id === selected) : undefined;
   // the full-screen photo (issue #529): the picture is a window that zooms and pans, not a button; the X and Back close it
   const body = big
-    ? `<figure class="big"><div class="shot"><div class="view"><img src="${esc(big.src)}" alt="${th('photos.alt', { n: big.floor })}" draggable="false"></div></div>` +
+    ? `<figure class="big"><div class="stage"><div class="shot"><div class="view"><img src="${esc(big.src)}" alt="${th('photos.alt', { n: big.floor })}" draggable="false"></div></div></div>` +
       `<button type="button" class="x" data-act="photo-close" aria-label="${th('photos.closeLabel')}">✕</button>` +
       `<div class="zoom"><button type="button" data-act="photo-zoom-in" aria-label="${th('photos.zoomIn')}">+</button>` +
       `<button type="button" data-act="photo-zoom-out" aria-label="${th('photos.zoomOut')}">-</button></div>` +
