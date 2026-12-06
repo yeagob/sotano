@@ -88,7 +88,7 @@ A boss has its own voice (root, timbre, grit, a second voice in an interval that
 2. For each sound: choose the family, the voice (transient, body, tail), the reach, the variation, the retrigger rule. Put the cue in `CUE_FAMILY` and, if it can repeat, in `RETRIGGER`.
 3. Write the voice in `src/audio/sfx.ts` through `voice(name, build)`. Keep the public function names; if a signature changes, update every caller in `src/game/game.ts` and say so.
 4. Tests: `tests/sfx-cues.test.ts` (the table matches the code, the families and rules exist, nothing calls `Math.random`) and `tests/sfx-render.test.ts` (peaks, lengths, the layers, the polarity, the variation, the retrigger). Add the new cue to them.
-5. Docs: update `docs/design/built/feel/AUDIO.md` (built text only; ideas not built go to `docs/design/not-built/feel/AUDIO-NOT-BUILT.md`). Add one line under `## Unreleased` in `CHANGELOG.md` with the issue number.
+5. Docs: update `docs/design/built/feel/AUDIO.md` (built text only; ideas not built go to `docs/design/not-built/feel/AUDIO-NOT-BUILT.md`). Add the changelog fragment `docs/changelog.d/<issue>.md` (skill `changelog`).
 6. Checks: `npm run typecheck` and `npx vitest run` must pass. Then ask the owner to listen. No agent can hear audio: say so in the report.
 
 ## 8. What never to do

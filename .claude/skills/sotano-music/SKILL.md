@@ -27,7 +27,7 @@ The owner keeps adding songs and wants each one to go through the same process. 
 5. **Encode** with the budgets in §3. Loudness is normalised before encoding, so every zone sits at the same level.
 6. **Set the song's role** in `scripts/music/songs.json` (calm, combat or boss). A song missing from that file takes its role from its mood. Then **place the segments in pools**: `src/content/music/zones.ts` (the single table, see §4). A segment that no pool uses is an error (a test fails). A zone with no pool is an error too.
 7. **Test**: `npm run typecheck` and `npx vitest run` must pass. The music tests check that every manifest file exists and fits the budget, every zone pool has segments of the right kind, and the probabilities hold.
-8. **Document** in `docs/design/built/feel/music/`: one row per song (its mood, its zones, its segment count, its total size). Move any not-built music idea to `docs/design/not-built/` per `sotano-design`. Add one line under `## Unreleased` in `CHANGELOG.md` with the issue number.
+8. **Document** in `docs/design/built/feel/music/`: one row per song (its mood, its zones, its segment count, its total size). Move any not-built music idea to `docs/design/not-built/` per `sotano-design`. Add the changelog fragment `docs/changelog.d/<issue>.md` (skill `changelog`).
 9. **Listen check**: no agent can hear audio. Say so in the report, and ask the owner to listen to each new pool before it ships.
 
 ## 3. Budgets (hard limits, measured, not guessed)
