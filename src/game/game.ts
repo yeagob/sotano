@@ -1372,6 +1372,7 @@ export class Game {
     for (const k of s.rooms.activated) this.activate(k);
     this.restoreRooms(s);
     const laid = this.restoreThings(s);
+    if (this.backdropOnly) this.doors.poseForBackdrop();
     this.restorePractices(s);
     this.restorePlayer(s);
     this.restoreStory(s);

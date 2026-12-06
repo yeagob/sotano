@@ -3,7 +3,9 @@ import type { RunSnapshot } from '../save/run-snapshot';
 
 export const BACKDROP_FLAG = 'resume-backdrop';
 const DRAW_EVENT = 'roots:draw-resume-backdrop';
-const LOAD_LIMIT = 12_000;
+const READY_MESSAGE = 'roots:resume-backdrop-ready';
+const BOOT_LIMIT = 30_000;
+const DRAW_LIMIT = 30_000;
 type DrawRequest = { snapshot: RunSnapshot; done: (source?: HTMLCanvasElement) => void };
 
 /** Mount a temporary same-origin view and keep just its rendered pixels under the title. */
@@ -26,32 +28,40 @@ export function showResumeBackdrop(snapshot: RunSnapshot): () => void {
   if (language) url.searchParams.set('lang', language);
   frame.src = url.href;
 
-  let cancelled = false;
-  const forgetFrame = () => { clearTimeout(timeout); frame.remove(); };
-  const timeout = setTimeout(forgetFrame, LOAD_LIMIT);
-  frame.addEventListener('load', () => {
-    if (cancelled || !frame.contentWindow) return;
+  let timeout = setTimeout(forgetFrame, BOOT_LIMIT);
+  function forgetFrame() {
+    clearTimeout(timeout);
+    removeEventListener('message', onReady);
+    frame.remove();
+  }
+  function onReady(event: MessageEvent) {
+    const child = frame.contentWindow;
+    if (event.origin !== location.origin || !child || event.source !== child || event.data !== READY_MESSAGE) return;
+    removeEventListener('message', onReady);
+    clearTimeout(timeout);
+    timeout = setTimeout(forgetFrame, DRAW_LIMIT);
     const done: DrawRequest['done'] = source => {
-      if (cancelled || !frame.isConnected) return;
-      if (source && source.width && source.height) {
+      if (!frame.isConnected) return;
+      try {
+        if (!source?.width || !source.height) return;
         display.width = source.width;
         display.height = source.height;
         const ctx = display.getContext('2d');
         if (ctx) {
           ctx.drawImage(source, 0, 0);
-          view.after(display);
+          view?.after(display);
         }
-      }
-      forgetFrame();
+      } finally { forgetFrame(); }
     };
-    // This is a cloned in-memory copy, and the callback copies pixels before WebGL clears the drawing buffer.
-    frame.contentWindow.dispatchEvent(new CustomEvent<DrawRequest>(DRAW_EVENT, {
+    // A copy in memory; copy the pixels synchronously before WebGL clears its drawing buffer.
+    child.dispatchEvent(new CustomEvent<DrawRequest>(DRAW_EVENT, {
       detail: { snapshot: structuredClone(snapshot), done },
     }));
-  }, { once: true });
+  }
+  // The draw listener becomes ready before window.load. Unrelated assets must not gate the preview.
+  addEventListener('message', onReady);
   view.after(frame);
   return () => {
-    cancelled = true;
     forgetFrame();
     display.remove();
   };
@@ -60,4 +70,5 @@ export function showResumeBackdrop(snapshot: RunSnapshot): () => void {
 /** The preview document never boots the real game flow, attaches saves, or receives input. */
 export function listenForBackdrop(draw: (request: DrawRequest) => void): void {
   addEventListener(DRAW_EVENT, event => draw((event as CustomEvent<DrawRequest>).detail), { once: true });
+  parent.postMessage(READY_MESSAGE, location.origin);
 }
