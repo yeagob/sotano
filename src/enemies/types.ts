@@ -158,6 +158,9 @@ export interface TargetView { id: number; x: number; y: number; z: number; vx?: 
  *  target, the nearest actor hostile to them (docs/architecture/ACTORS.md §4). */
 export interface EnemyCtx {
   dt: number;
+  /** A uniform draw in [0, 1) from the run's enemy decisions stream (`stream('ai')`, RNG.md): the only randomness a
+   *  behaviour may use. */
+  draw(): number;
   /** The nearest loose key, bomb or heart in its room (within 14 blocks), as a point to walk to. */
   prize(e: Enemy): TargetView | null;
   /** Takes the nearest loose prize within reach of the enemy; it carries it. True if one was taken. */

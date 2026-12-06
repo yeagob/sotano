@@ -68,6 +68,8 @@ export interface EnemyHost {
   health(): number;
   /** The bombs the player carries now (EnemyCtx.bombs). */
   bombs(): number;
+  /** A uniform draw in [0, 1) on the run's enemy decisions stream (EnemyCtx.draw). */
+  draw(): number;
   /** A projection drops the player's bomb (EnemyCtx.placeBomb). */
   placeBomb(e: Enemy, blast: { radius: number; blocks: number; damage: number }): void;
   /** A projectile reached an actor hostile to its thrower (`thrower` is the thrower's actor id). */
@@ -438,6 +440,7 @@ export class Enemies {
     this.eye = you ? { x: you.body.x, z: you.body.z } : null;
     const ctx: EnemyCtx = {
       dt,
+      draw: () => host.draw(),
       target: e => this.target(e, actors),
       near: e => {
         let best: Actor | null = null, bd = Infinity;

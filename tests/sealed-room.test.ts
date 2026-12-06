@@ -21,7 +21,7 @@ function rig(blocks = new Set<string>(), px = 6.5, pz = 3.5) {
   } as Actor;
   const solid = (x: number, y: number, z: number) => y < 0 || blocks.has(key(x, y, z));
   const host = {
-    solid, worldVersion: () => blocks.size, actors: () => [player], actor: (id: number) => (id === 1 ? player : undefined),
+    draw: () => 0.5, solid, worldVersion: () => blocks.size, actors: () => [player], actor: (id: number) => (id === 1 ? player : undefined),
     room: () => ROOM, elemVersion: () => 0, pickupsIn: () => [],
     hazard: () => null, contact: () => {}, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, projectileHit: () => {}, projectileBlock: () => false,
     smash: () => false, burst: () => {}, died: () => {}, particles: () => {}, hurtActor: () => {},
