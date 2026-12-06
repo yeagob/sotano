@@ -24,6 +24,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | photo (with the Instant Camera, issue #355) | the Take this floor's photo button on the pause card and the menu tab; the bead of light is the shutter. No button of its own in play (the seven-button limit) |
 | zoom the camera (camera out, issue #499) | a pinch: spread two fingers on the right side to zoom in, bring them together to zoom out. While two fingers pinch, the view does not turn; one finger still turns it |
 | erase a photo (the Photos tab of the screen) | tap a photo to enlarge it, then Delete for ever |
+| the full-screen photo (issue #529) | a pinch zooms about the fingers, one finger pans, a double tap toggles 1 and 2; the + and - buttons, Share and Download sit under the photo; Back or the X returns to the grid |
 | inventory | the tab button, top bar beside the minimap: opens the screen on its menu tab (shows how many practices you hold) |
 | recipe book | the Recipes tab on the screen (after the tab button), shown only while the Book of Secrets is held; the ✕ or the tab button closes it. No button of its own in play (the seven-button limit) |
 | star map | the Star map tab on the screen (after the tab button); the ✕ or the tab button closes it. No button of its own in play (the seven-button limit) |

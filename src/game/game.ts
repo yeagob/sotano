@@ -113,10 +113,13 @@ import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
-import { PhotoBoard, photoBoardPx, printHit } from '../render/photo-board';
+import { boardPx, nearestPrint, PhotoBoard, photoBoardPx } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
 import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
+import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
+import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
+import { downloadBlob } from './download';
 import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
 import { controlLabelKey, fillControls } from '../render/panel-layout';
@@ -738,6 +741,8 @@ export class Game {
   /** Where the board hangs (photoBoardMount), for a shot's point on the wall to find its print (#500). */
   private photoMount: { x: number; y: number; w: number; h: number } | null = null;
   private photoSpent = new Set<number>();
+  /** The full-screen photo's zoom keys repeat while held: the seconds until the next step (issue #529). */
+  private viewZoomT = 0;
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
   private photo: { floor: number; reason: PhotoReason; zoom: number } | null = null;
   private photoTaken = 0;
@@ -2135,8 +2140,10 @@ export class Game {
   }
 
   /**
-   * A positive intention that hits a print on the photo wall opens that photo, enlarged (#500). It deletes nothing: a photo
-   * leaves the wall only from the menu (PHOTOS §6). A shot from another side, or one that meets another block, does nothing.
+   * A positive intention that meets the photo wall from the front opens the photos tab with the nearest photo selected
+   * (issue #529, PHOTOS §5): the print under the point, else the print nearest the point, so a shot on the margin counts.
+   * It deletes nothing: a photo leaves the wall only from the menu (PHOTOS §6). A shot from another side, or one that
+   * meets another block, does nothing.
    */
   private wallIntention(p: { kind: 'actor' | 'cube' | 'block'; x: number; y: number; z: number; nz: number; intent: IntentSpec }) {
     if (p.kind !== 'block' || p.intent.polarity !== 'positive' || p.nz >= 0 || !this.photoMount) return;
@@ -2145,8 +2152,48 @@ export class Game {
     const bx = Math.floor(p.x), by = Math.floor(p.y), bz = Math.floor(p.z - p.nz * 1e-3);
     if (!this.photoBlocks.some(([x, y, z]) => x === bx && y === by && z === bz)) return;
     const { w, h } = photoBoardPx();
-    const print = printHit(this.album.cache, this.photoMount, p.x, p.y, w, h);
-    if (print) this.hud.openWallPhoto(this, print.id);
+    const { u, v } = boardPx(this.photoMount, p.x, p.y, w, h);
+    const print = nearestPrint(this.album.cache, u, v, w, h);
+    if (print) this.hud.openWallGrid(this, print.id);
+  }
+
+  /** The full-screen photo's keys and triggers (issue #529): share, download, Enter or A toggles the zoom, the zoom keys and
+   *  the pad triggers step it (held keys repeat every VIEW_ZOOM_REPEAT_S). The arrows and the d-pad pan (inventory branch). */
+  private photoViewerInput(inp: Input, dt: number) {
+    if (inp.hit('share')) void this.sharePhotoNow();
+    if (inp.hit('download')) this.downloadPhotoNow();
+    if (inp.hit('pick')) this.hud.togglePhotoZoom();
+    const zoomIn = inp.hit('viewZoomIn'), zoomOut = inp.hit('viewZoomOut');
+    if (zoomIn || zoomOut) {
+      this.hud.stepPhotoZoom(zoomIn ? 1 : -1);
+      this.viewZoomT = VIEW_ZOOM_REPEAT_S;
+    } else if (inp.held('viewZoomIn') || inp.held('viewZoomOut')) {
+      this.viewZoomT -= dt;
+      if (this.viewZoomT <= 0) { this.hud.stepPhotoZoom(inp.held('viewZoomIn') ? 1 : -1); this.viewZoomT = VIEW_ZOOM_REPEAT_S; }
+    } else this.viewZoomT = 0;
+  }
+
+  private viewedPhoto() {
+    const id = this.hud.photoSelected;
+    return id ? this.album.find(id) : undefined;
+  }
+
+  /** Share the photo on the viewer (PHOTOS §6): the system sheet, else the clipboard, else a download. Only the player's press. */
+  private async sharePhotoNow() {
+    const p = this.viewedPhoto();
+    if (!p) return;
+    sfxUi.play('confirm');
+    const out = await sharePhoto(p, { nav: navigator, ClipboardItem: globalThis.ClipboardItem, location, toPng: pngOf, download: downloadBlob });
+    if (out === 'copied') this.hud.toast('photos.copied');
+    else if (out === 'downloaded') this.hud.toast('photos.shareFallback');
+  }
+
+  private downloadPhotoNow() {
+    const p = this.viewedPhoto();
+    if (!p) return;
+    sfxUi.play('confirm');
+    downloadBlob(dataUrlBlob(p.src), photoFileName(p));
+    this.hud.toast('photos.downloaded');
   }
 
   erasePhoto(id: string | null): boolean {
@@ -7424,13 +7471,14 @@ export class Game {
         const n = inp.navigate();
         if (this.hud.menuShown) { if (n.x || n.y) this.hud.menu.navigate(n.y || n.x, !n.y); }
         else if (this.hud.recipesShown) { if (n.y) this.hud.scrollRecipes(n.y); }
-        else if (this.hud.photosShown) { if (!this.hud.photoEnlarged && (n.x || n.y)) this.hud.movePhoto(n.x, n.y); }
+        else if (this.hud.photosShown) { if (n.x || n.y) { if (this.hud.photoEnlarged) this.hud.panPhoto(n.x, n.y); else this.hud.movePhoto(n.x, n.y); } }
         else if (!this.hud.mapShown && (n.x || n.y)) this.hud.moveSelection(n.x, n.y);
       }
       if (this.hud.menuShown) { if (inp.hitBy('pick') === 'gamepad') this.hud.menu.activate(); }
       else if (this.hud.photosShown) {
         if (inp.hit('erase')) this.erasePhoto(this.hud.photoSelected);
-        else if (inp.hit('pick')) { if (this.hud.photoEnlarged) this.hud.closePhoto(); else this.hud.openPhoto(null); }
+        else if (this.hud.photoEnlarged) this.photoViewerInput(inp, dt);
+        else if (inp.hit('pick')) this.hud.openPhoto(null);
       }
       // a number key picks its slot; Enter or A picks the highlighted carried item (not on the star map)
       else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); if (d >= 0 || !this.hud.toggleInventorySection()) this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried()); }
@@ -7809,6 +7857,10 @@ export class Game {
     else if (act.startsWith('photo-erase-')) this.erasePhoto(act.slice('photo-erase-'.length));
     else if (act === 'photo-close') this.hud.closePhoto();
     else if (act === 'photo-delete') this.erasePhoto(this.hud.photoSelected);
+    else if (act === 'photo-share') void this.sharePhotoNow();
+    else if (act === 'photo-download') this.downloadPhotoNow();
+    else if (act === 'photo-zoom-in') this.hud.stepPhotoZoom(1);
+    else if (act === 'photo-zoom-out') this.hud.stepPhotoZoom(-1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
   }
 

@@ -17,7 +17,7 @@ import {
   removePhoto, serializePhotos, slotCell, tollOpensPhoto, viewfinderRect, type PhotoCache,
   ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom, photoFov, zoomedFov, PRINT_SCALE,
 } from '../src/game/polaroid';
-import { boardPx, photoBoardPx, printAt, printFrame, printHit } from '../src/render/photo-board';
+import { boardPx, nearestPrint, photoBoardPx, printAt, printFrame, printHit } from '../src/render/photo-board';
 import { buildRun } from './helpers';
 
 const SRC = 'data:image/jpeg;base64,AAAA';
@@ -333,6 +333,29 @@ describe('the prints are half as large again, and a positive intention on one op
     expect(printHit(cache, mount, worldAt(2, 2).x, worldAt(2, 2).y, W, H)).toBeNull();
     // the lookup changes nothing: a photo leaves the wall only from the menu
     expect(JSON.stringify(cache)).toBe(before);
+  });
+});
+
+describe('a shot at the photo wall meets the nearest print (issue #529)', () => {
+  const { w: W, h: H } = photoBoardPx();
+  const SRC = 'data:image/jpeg;base64,AAAA';
+  const cacheOf = (slots: [number, string][]): PhotoCache => ({ v: 1, photos: slots.map(([slot, id], i) => ({ id, slot, floor: i + 1, at: i + 1, src: SRC })) });
+
+  it('the print under the point wins; a point on the margin or off the board takes the nearest print centre; an empty wall has none', () => {
+    const c = cacheOf([[0, 'a'], [7, 'b']]);
+    const f = printFrame(7, W, H);
+    expect(nearestPrint(c, f.x + f.w / 2, f.y + f.h / 2, W, H)?.id).toBe('b');
+    expect(nearestPrint(c, 2, 2, W, H)?.id).toBe('a');
+    expect(nearestPrint(c, -50, -50, W, H)?.id).toBe('a');
+    expect(nearestPrint(c, W + 40, H + 40, W, H)?.id).toBe('b');
+    expect(nearestPrint(emptyCache(), 2, 2, W, H)).toBeNull();
+  });
+
+  it('where two prints overlap, the one drawn last is the one the shot meets', () => {
+    const left = printFrame(0, W, H), right = printFrame(1, W, H);
+    const c = cacheOf([[0, 'left'], [1, 'right']]);
+    const u = (Math.max(right.x, left.x) + Math.min(left.x + left.w, right.x + right.w)) / 2;
+    expect(nearestPrint(c, u, left.y + left.h / 2, W, H)?.id).toBe('right');
   });
 });
 
