@@ -1,8 +1,9 @@
 // The walkway: the covered tunnel that the staircase's climb leads into, from the well's top to the centre of the
-// giant tree (issue #522). It runs on the grass, above the surface, never into the rock: from the well's top it goes
-// east along the north edge of the plain, turns south along the tree's east side, turns west to the tree's east door
-// and walks in to the centre of the roots hall. Two wide, three high, with walls and a roof of stone, so it reads as
-// a tunnel and not as a path on the grass.
+// giant tree (issue #522). It runs on the grass, above the rock: from the well's top it goes east along the north edge
+// of the plain, turns south along the tree's east side, turns west to the tree's east door and walks in to the centre
+// of the roots hall. Two wide, three high, with walls and a roof of stone, so it reads as a tunnel and not as a path
+// on the grass. Its first leg cuts the surface row (the grass at 167) to air; the rock at 166 is its floor, and
+// nothing is cut below 167.
 //
 // Heights. The stand is the row the feet stand on; the floor is the row below it; the air is stand..stand + 2 and the
 // roof is stand + 3. The walk starts one block below the surface's grass (stand SURFACE_Y, the floor is the rock at
@@ -89,6 +90,9 @@ export function walkwayAir(cx: number, cz: number, surfaceY: number): Set<string
   if (!set) {
     set = new Set();
     for (const c of walkwayCells(cx, cz, surfaceY)) for (let dy = 0; dy < 3; dy++) set.add(`${c.x},${c.stand + dy},${c.z}`);
+    // the walk through the hall, from the door's inner column to the centre: open air that the roots' mound and ridges
+    // must leave alone too, so the centre stays a stand
+    for (let x = cx; x < cx + WALKWAY.DOOR_X; x++) for (const z of [cz - 1, cz]) for (let dy = 1; dy <= 3; dy++) set.add(`${x},${surfaceY + dy},${z}`);
     reserved.set(id, set);
   }
   return set;

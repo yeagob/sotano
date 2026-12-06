@@ -1,9 +1,9 @@
-// The walkway from the well's top to the giant tree's centre (walkway.ts, issue #522): its length, its turns, its
-// rise, its exit at the centre, its walls and roof, and that it is connected from the entrance to the centre.
-// The walk runs on a small model of the surface, the tree's east door and its roots hall, built from the walkway's
-// own blocks, so the test reads the route and nothing else.
+// The walkway from the well's top to the giant tree's centre (walkway.ts, issue #522). The route is walked on a real
+// world: the surface, the walkway's own blocks and the giant tree grown from its roots with the staircase on, so the
+// mound, ridges and spokes of the roots are in the test as they are in the game. The tunnel's walls and roof are
+// checked on a small model of its own blocks.
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
 import { RunRandom } from '../src/core/rng';
 import { bandRows, FIRST_FLOOR, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
@@ -15,8 +15,22 @@ const CX = WORLD_SIZE.sx >> 1, CZ = WORLD_SIZE.sz >> 1;
 const WELL_TOP = { x: 5, z: 5, stand: SURFACE_Y + 1 };
 const R = TREE_STORIES[0].r;
 const BASE = SURFACE_Y + 1;
+const SEED = 0xBEEF;
 
-/** The model: the ground to SURFACE_Y, the tree's trunk ring and its east door, then the walkway's own blocks. */
+/** The world with the staircase on (`stair`): the surface under the walk, the walkway's blocks, and the tree grown. */
+function realWorld(stair: boolean): VoxelWorld {
+  const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
+  const rr = new RunRandom(SEED);
+  w.generate(() => {
+    for (let z = 0; z <= CZ + 35; z++) for (let x = 0; x <= CX + 62; x++) for (let y = 160; y <= SURFACE_Y; y++) w.set(x, y, z, MAT.stone);
+    if (stair) for (const [x, y, z, m] of walkwayOps(CX, CZ, SURFACE_Y)) w.set(x, y, z, m);
+  });
+  const tree = new GiantTree(w, SURFACE_Y, i => rr.fork('tree', i), () => stair);
+  tree.grow(0);
+  return w;
+}
+
+/** The model of the tunnel's own blocks: the ground to SURFACE_Y, the trunk ring, the east door, then the walkway. */
 function model() {
   const over = new Map<string, number>();
   for (const [x, y, z, m] of walkwayOps(CX, CZ, SURFACE_Y)) over.set(`${x},${y},${z}`, m);
@@ -48,11 +62,11 @@ function inRegion(x: number, z: number, cells: Set<string>): boolean {
   return s >= R - TRUNK_WALL - 1 && s <= R + 1 && Math.abs(o) <= 3;
 }
 
-/** The walker's breadth-first search over (x, y, z) stands, 4-way, one block up or down. Returns the route back. */
-function walk(from: [number, number, number], to: [number, number, number], cells: Set<string>) {
-  const { solid } = model();
+/** The walker's breadth-first search over (x, y, z) stands on the real world, 4-way, one block up or down. */
+function walk(w: VoxelWorld, from: [number, number, number], to: [number, number, number], cells: Set<string>) {
+  const air = (x: number, y: number, z: number) => w.genGet(x, y, z) === AIR;
   const pass = (x: number, y: number, z: number) =>
-    inRegion(x, z, cells) && !solid(x, y, z) && !solid(x, y + 1, z) && !solid(x, y + 2, z) && solid(x, y - 1, z);
+    inRegion(x, z, cells) && air(x, y, z) && air(x, y + 1, z) && air(x, y + 2, z) && !air(x, y - 1, z);
   const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
   const prev = new Map<string, string | null>([[key(...from), null]]);
   const queue: [number, number, number][] = [from];
@@ -72,9 +86,14 @@ function walk(from: [number, number, number], to: [number, number, number], cell
   return path;
 }
 
-describe('walkway: the route from the well to the tree', () => {
+describe('walkway: the route on the real grown tree', () => {
   const cells = new Set(walkwayCells(CX, CZ, SURFACE_Y).map(c => `${c.x},${c.z}`));
-  const route = walk([WELL_TOP.x, WELL_TOP.stand, WELL_TOP.z], [CX, BASE, CZ], cells);
+  let w: VoxelWorld;
+  let route: [number, number, number][] | null;
+  beforeAll(() => {
+    w = realWorld(true);
+    route = walk(w, [WELL_TOP.x, WELL_TOP.stand, WELL_TOP.z], [CX, BASE, CZ], cells);
+  });
 
   it('is connected: the walker reaches the tree\'s centre from the well\'s top on the walkway and its door', () => {
     expect(route).not.toBeNull();
@@ -102,19 +121,21 @@ describe('walkway: the route from the well to the tree', () => {
   it('rises once, from the lowest stand clear of floor 0 to the hall\'s floor', () => {
     const stands = new Set(route!.map(p => p[1]));
     expect([...stands].sort()).toEqual([SURFACE_Y, SURFACE_Y + 1]);
-    const lowFloor = SURFACE_Y - 1;
-    expect(lowFloor).toBeGreaterThan(bandRows(FIRST_FLOOR)[1]);
+    expect(SURFACE_Y - 1).toBeGreaterThan(bandRows(FIRST_FLOOR)[1]);
     // the walk starts on the well's top (168), steps down onto the first leg (167), and rises once (to 168)
     let ups = 0;
     for (let i = 1; i < route!.length; i++) if (route![i][1] > route![i - 1][1]) ups++;
     expect(ups).toBe(1);
   });
 
-  it('ends at the tree\'s centre, inside its roots hall (the hall is the trunk\'s inside, within its wall)', () => {
-    expect(CX).toBe(WORLD_SIZE.sx >> 1);
-    expect(CZ).toBe(WORLD_SIZE.sz >> 1);
-    expect(Math.hypot(0, 0)).toBeLessThanOrEqual(R - TRUNK_WALL);
-    expect(route![route!.length - 1]).toEqual([CX, BASE, CZ]);
+  it('ends at the centre: the air of the stand is open, and the floor under it is solid', () => {
+    for (const y of [BASE, BASE + 1, BASE + 2]) expect(w.genGet(CX, y, CZ)).toBe(AIR);
+    expect(w.genGet(CX, SURFACE_Y, CZ)).not.toBe(AIR);
+  });
+
+  it('without the staircase the roots raise their mound on the centre (the reservation is what opens it)', () => {
+    const plain = realWorld(false);
+    expect(plain.genGet(CX, BASE, CZ)).not.toBe(AIR);
   });
 });
 
@@ -167,30 +188,28 @@ describe('walkway: the tunnel', () => {
 });
 
 describe('walkway: the tree leaves its air alone', () => {
-  it('reserves exactly the walkway\'s three air rows per column', () => {
+  it('reserves each walkway column\'s three air rows, and the walk through the hall', () => {
     const cells = walkwayCells(CX, CZ, SURFACE_Y);
     const res = walkwayAir(CX, CZ, SURFACE_Y);
-    expect(res.size).toBe(cells.length * 3);
     for (const c of cells) for (let dy = 0; dy < 3; dy++) expect(res.has(`${c.x},${c.stand + dy},${c.z}`)).toBe(true);
+    for (let dy = 1; dy <= 3; dy++) expect(res.has(`${CX},${SURFACE_Y + dy},${CZ}`)).toBe(true);
   });
 
   it('keeps the roots from filling the walkway when the staircase is on, and only then', () => {
-    const seed = 0xBEEF;
     const res = walkwayAir(CX, CZ, SURFACE_Y);
     const grow = (on: boolean) => {
       const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
-      const rr = new RunRandom(seed);
+      const rr = new RunRandom(SEED);
       const tree = new GiantTree(w, SURFACE_Y, i => rr.fork('tree', i), () => on);
       tree.grow(0);
-      let filled = 0, kept = 0;
+      let filled = 0;
       for (const k of res) {
         const [x, y, z] = k.split(',').map(Number);
-        if (w.genGet(x, y, z) === AIR) kept++; else filled++;
+        if (w.genGet(x, y, z) !== AIR) filled++;
       }
-      return { filled, kept };
+      return filled;
     };
-    const off = grow(false), on = grow(true);
-    expect(on.filled).toBe(0);
-    expect(off.filled).toBeGreaterThan(0);
+    expect(grow(true)).toBe(0);
+    expect(grow(false)).toBeGreaterThan(0);
   });
 });
