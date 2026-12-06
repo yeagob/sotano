@@ -3,6 +3,7 @@
 
 import { table } from '../../core/tables';
 import type { PickupKind } from '../../game/events';
+import { POTION_IDS, type PotionId } from '../potions';
 
 /** Keys a chest asks for. Some open for free; deeper floors ask for more (and spend them all). */
 export const CHEST_LOCK = table<number>('chest-lock', 'structure', [
@@ -21,6 +22,14 @@ export const CHEST_CONTENTS = table<PickupKind | 'item'>('chest', 'runtime', [
   { value: 'heart', weight: 3, luck: 0.2 },
   { value: 'item', weight: 1, luck: 0.5 },
 ]);
+
+/**
+ * Chance a free-standing chest also holds one potion or meal (food is a meal potion), drawn from its own fork so no
+ * other roll of the chest moves. Issue #526.
+ */
+export const CHEST_FLASK = 0.05;
+/** Every potion and meal a chest may hold: the whole potion list, meals included. */
+export const CHEST_FLASK_POOL: readonly PotionId[] = POTION_IDS;
 
 /** Share of a floor's treasure and vault practices that sit inside a chest instead of in the open. */
 export const ITEM_IN_CHEST = 0.6;

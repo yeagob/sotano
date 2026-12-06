@@ -39,7 +39,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   contactT: D(FX), deadT: D(CALM), restartT: D(CALM), expelT: D(CALM), revealT: D(CALM), burningDue: D(CALM), falling: D(CALM),
   serpentFalling: D(CALM), pendingPresenceOffer: D(CALM), pendingPresenceChoice: D(CALM), pendingRebirth: D(CALM),
   rebirthKeep: D('read by the next new run only'), choiceGuard: D(FX), rite: D(CALM), riteDrawn: D(FX), photo: D(CALM),
-  kairos: D(CALM), kairosBeatT: D(FX), timeScale: D(CALM), illuminated: D(CALM), lightShown: D(FX), seamT: D(FX),
+  kairos: D(CALM), kairosBeatT: D(FX), timeScale: D(CALM), illuminated: D(CALM), lightShown: D(FX), seamT: D(FX), viewZoomT: D(FX),
   mendedNow: D(FX), stillT: D(FX), drownT: D(FX), toxicT: D(FX), toxicMoteT: D(FX), toxicMotes: D(FX), callTrailT: D(FX),
   wormDeafAt: D(FX), sandFall: D('falling sand settles again'), spheres: D('freeze spheres melt'), tempWater: D('temporary water'),
   iceWalls: D('ice walls melt'), boundarySpoke: D('once per break'), inPortal: D(FX), wallsLoading: D(FX), wallsToken: D(FX),

@@ -24,6 +24,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | photo (with the Instant Camera, issue #355) | the Take this floor's photo button on the pause card and the menu tab; the bead of light is the shutter. No button of its own in play (the seven-button limit) |
 | zoom the camera (camera out, issue #499) | a pinch: spread two fingers on the right side to zoom in, bring them together to zoom out. While two fingers pinch, the view does not turn; one finger still turns it |
 | erase a photo (the Photos tab of the screen) | tap a photo to enlarge it, then Delete for ever |
+| the full-screen photo (issue #529) | a pinch zooms about the fingers, one finger pans, a double tap toggles 1 and 2; the + and - buttons, Share and Download sit under the photo; Back or the X returns to the grid |
 | inventory | the tab button, top bar beside the minimap: opens the screen on its menu tab (shows how many practices you hold) |
 | recipe book | the Recipes tab on the screen (after the tab button), shown only while the Book of Secrets is held; the ✕ or the tab button closes it. No button of its own in play (the seven-button limit) |
 | star map | the Star map tab on the screen (after the tab button); the ✕ or the tab button closes it. No button of its own in play (the seven-button limit) |
@@ -31,7 +32,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | restart | "New run" on the menu tab, "Begin again" on the death screen |
 | book | "Download the book" on the pause card or the death screen (at 100%) |
 | mute music, mute effects | tap the two switches under the language choice on the menu tab (44 px square). None in play (#217) |
-| confirm | tap a Presence offer button; tap anywhere to dismiss other banners; on a practice card, tap its "Tap to continue" line or tap outside it (the release decides, a drag never closes it: #375); "Tap to play" on the menu tab |
+| confirm | tap a Presence offer or choice button: it is selected when the finger lifts, provided the finger moved no more than 10 px since it went down (a pan that moves further cancels the selection; the click the tap sends does not select again: #523); tap anywhere to dismiss other banners; on a practice card, tap its "Tap to continue" line or tap outside it (the release decides, a drag never closes it: #375); "Tap to play" on the menu tab |
 | back | no separate binding for offers: tap Keep to decline |
 
 References: Minecraft's pocket edition (left joystick, look by dragging on the right, jump at the lower right, tap to place), Noita (fire held while you aim), Isaac (one button per consumable, a glance tells you what you have).

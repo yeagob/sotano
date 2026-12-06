@@ -50,7 +50,7 @@ import { AchievementKeeper, cardKeys, noticeMillis, sittingPayload, tollMayOpen,
 import { HeightWatch } from './height-watch';
 import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsSites, type RootsSite } from './roots-draws';
 import { callActive, chestAnswersCall, RootsCall } from './roots-call';
-import { offerPedestal, rollChestContents } from './chest-draws';
+import { offerPedestal, rollChestContents, rollChestFlask } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
 import { summonPool } from '../content/bosses/summons';
 import { cellOverlap, cellTaken, PLACE_NUDGE_CLEAR, PLACE_NUDGE_MAX, type CellOverlap } from './placement';
@@ -97,6 +97,7 @@ import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH,
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
 import { PotionEffects } from './potion-effects';
+import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
 import { archLightPosition, attachArchLight } from '../render/arch-light';
@@ -113,10 +114,13 @@ import { RoomDressing } from '../render/room-dressing';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
-import { PhotoBoard, photoBoardPx, printHit } from '../render/photo-board';
+import { boardPx, nearestPrint, PhotoBoard, photoBoardPx } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
 import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
+import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
+import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
+import { downloadBlob } from './download';
 import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
 import { controlLabelKey, fillControls } from '../render/panel-layout';
@@ -740,6 +744,8 @@ export class Game {
   /** Where the board hangs (photoBoardMount), for a shot's point on the wall to find its print (#500). */
   private photoMount: { x: number; y: number; w: number; h: number } | null = null;
   private photoSpent = new Set<number>();
+  /** The full-screen photo's zoom keys repeat while held: the seconds until the next step (issue #529). */
+  private viewZoomT = 0;
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
   private photo: { floor: number; reason: PhotoReason; zoom: number } | null = null;
   private photoTaken = 0;
@@ -973,7 +979,7 @@ export class Game {
     // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
-    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
+    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.startInputs.staircase);
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -2140,8 +2146,10 @@ export class Game {
   }
 
   /**
-   * A positive intention that hits a print on the photo wall opens that photo, enlarged (#500). It deletes nothing: a photo
-   * leaves the wall only from the menu (PHOTOS §6). A shot from another side, or one that meets another block, does nothing.
+   * A positive intention that meets the photo wall from the front opens the photos tab with the nearest photo selected
+   * (issue #529, PHOTOS §5): the print under the point, else the print nearest the point, so a shot on the margin counts.
+   * It deletes nothing: a photo leaves the wall only from the menu (PHOTOS §6). A shot from another side, or one that
+   * meets another block, does nothing.
    */
   private wallIntention(p: { kind: 'actor' | 'cube' | 'block'; x: number; y: number; z: number; nz: number; intent: IntentSpec }) {
     if (p.kind !== 'block' || p.intent.polarity !== 'positive' || p.nz >= 0 || !this.photoMount) return;
@@ -2150,8 +2158,48 @@ export class Game {
     const bx = Math.floor(p.x), by = Math.floor(p.y), bz = Math.floor(p.z - p.nz * 1e-3);
     if (!this.photoBlocks.some(([x, y, z]) => x === bx && y === by && z === bz)) return;
     const { w, h } = photoBoardPx();
-    const print = printHit(this.album.cache, this.photoMount, p.x, p.y, w, h);
-    if (print) this.hud.openWallPhoto(this, print.id);
+    const { u, v } = boardPx(this.photoMount, p.x, p.y, w, h);
+    const print = nearestPrint(this.album.cache, u, v, w, h);
+    if (print) this.hud.openWallGrid(this, print.id);
+  }
+
+  /** The full-screen photo's keys and triggers (issue #529): share, download, Enter or A toggles the zoom, the zoom keys and
+   *  the pad triggers step it (held keys repeat every VIEW_ZOOM_REPEAT_S). The arrows and the d-pad pan (inventory branch). */
+  private photoViewerInput(inp: Input, dt: number) {
+    if (inp.hit('share')) void this.sharePhotoNow();
+    if (inp.hit('download')) this.downloadPhotoNow();
+    if (inp.hit('pick')) this.hud.togglePhotoZoom();
+    const zoomIn = inp.hit('viewZoomIn'), zoomOut = inp.hit('viewZoomOut');
+    if (zoomIn || zoomOut) {
+      this.hud.stepPhotoZoom(zoomIn ? 1 : -1);
+      this.viewZoomT = VIEW_ZOOM_REPEAT_S;
+    } else if (inp.held('viewZoomIn') || inp.held('viewZoomOut')) {
+      this.viewZoomT -= dt;
+      if (this.viewZoomT <= 0) { this.hud.stepPhotoZoom(inp.held('viewZoomIn') ? 1 : -1); this.viewZoomT = VIEW_ZOOM_REPEAT_S; }
+    } else this.viewZoomT = 0;
+  }
+
+  private viewedPhoto() {
+    const id = this.hud.photoSelected;
+    return id ? this.album.find(id) : undefined;
+  }
+
+  /** Share the photo on the viewer (PHOTOS §6): the system sheet, else the clipboard, else a download. Only the player's press. */
+  private async sharePhotoNow() {
+    const p = this.viewedPhoto();
+    if (!p) return;
+    sfxUi.play('confirm');
+    const out = await sharePhoto(p, { nav: navigator, ClipboardItem: globalThis.ClipboardItem, location, toPng: pngOf, download: downloadBlob });
+    if (out === 'copied') this.hud.toast('photos.copied');
+    else if (out === 'downloaded') this.hud.toast('photos.shareFallback');
+  }
+
+  private downloadPhotoNow() {
+    const p = this.viewedPhoto();
+    if (!p) return;
+    sfxUi.play('confirm');
+    downloadBlob(dataUrlBlob(p.src), photoFileName(p));
+    this.hud.toast('photos.downloaded');
   }
 
   erasePhoto(id: string | null): boolean {
@@ -3697,7 +3745,7 @@ export class Game {
     }
     this.keeper.clearFade();
     this.meet(e);
-    const rewards = echoReleases(kept, id => ITEM_BY_ID.get(id));
+    const rewards = echoReleases(kept, id => ITEM_BY_ID.get(id), id => this.inventory.has(id));
     if (rewards.length) this.launchGiftPickups(e, rewards, Math.min(0.6, ECHO_RELEASE_ARC / Math.max(1, rewards.length - 1)));
     sfx3.reveal();
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 12, 1.6, 0.05);
@@ -5408,12 +5456,16 @@ export class Game {
     const rooms = flaskRooms(top);
     p.takeActive();
     this.hands.placed();
-    if (def.heal) this.heal(def.heal, `potion.${top.potion}`);
-    this.potions.drink(top);
-    this.bus.emit('drink', { potion: top.potion, rooms });
+    // the practices this drink reaches (a stack, a heal) raise their notices inside the gather: they
+    // are shown with the drink's own line, not overwritten by it (Hud.toastWithNotices)
+    const { lines } = practiceNotices.gather(() => {
+      if (def.heal) this.heal(def.heal, `potion.${top.potion}`);
+      this.potions.drink(top);
+      this.bus.emit('drink', { potion: top.potion, rooms });
+    });
     this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(def.liquid), 16, 1.2, 0.05);
     sfx.pickup();
-    this.hud.toast('potion.drunk', { name: flaskName(top), effect: flaskEffect(top) });
+    this.hud.toastWithNotices('potion.drunk', lines, { name: flaskName(top), effect: flaskEffect(top) });
   }
 
   private potionsEnded(ended: readonly Flask[]) {
@@ -5614,16 +5666,18 @@ export class Game {
   // ───────────────────────── dungeon ─────────────────────────
 
   private requestDoor(d: Door): boolean {
-    const ev = this.bus.emit('doorOpen', { door: d.id, locked: d.locked, needsKey: d.locked });
-    if (ev.cancelled) return false;
+    // the practices that answer the door (Socratic's lock) raise their notices inside the gather; the
+    // door's own line (or none, when the door opens freely) is the one toast it shows
+    const { result: ev, lines } = practiceNotices.gather(() => this.bus.emit('doorOpen', { door: d.id, locked: d.locked, needsKey: d.locked }));
+    if (ev.cancelled) { this.hud.toastWithNotices(null, lines); return false; }
     if (ev.needsKey && this.potions.lockDiscount() > 0) {
-      this.questioned();
+      this.questioned(lines);
     } else if (ev.needsKey) {
-      if (this.player.keys <= 0) { this.hud.toast('toast.locked'); sfx.denied(); return false; }
+      if (this.player.keys <= 0) { this.hud.toastWithNotices('toast.locked', lines); sfx.denied(); return false; }
       this.player.keys--;
-      this.hud.toast('toast.unlocked');
+      this.hud.toastWithNotices('toast.unlocked', lines);
       sfx2.unlock();
-    }
+    } else this.hud.toastWithNotices(null, lines);
     if (d.locked) this.doors.unlock(d);
     // doors of open rooms rise on their own: only the ones near you are heard
     const b = this.player.body;
@@ -5916,10 +5970,12 @@ export class Game {
     }
   }
 
-  private questioned() {
+  /** A lock that a potion discount spares: the questioned line leads the practice notices of the action
+   *  that spared it (`lines`), so they are not overwritten. Shows nothing when no lock is spared and no notice is raised. */
+  private questioned(lines: readonly string[] = []) {
     const id = this.potions.spendLock();
-    if (!id) return;
-    this.hud.toast('potion.questioned', { name: t(POTIONS[id].name) });
+    if (!id) { this.hud.toastWithNotices(null, lines); return; }
+    this.hud.toastWithNotices('potion.questioned', lines, { name: t(POTIONS[id].name) });
     sfx2.unlock();
   }
 
@@ -5936,7 +5992,7 @@ export class Game {
       if (cost > 0) { this.hud.toast('toast.chestUnlocked', { n: cost }); sfx2.unlock(); } else sfx2.key();
       sfx3.creak();
     }
-    const out: { type: PickupKind | 'item'; def: ItemDef | null }[] = [];
+    const out: { type: PickupKind | 'item' | 'flask'; def: ItemDef | null; potion?: PotionId }[] = [];
     if (s.item) out.push({ type: 'item', def: this.pedestalDef(s) });
     else if (reward) out.push({ type: 'item', def: reward });
     else {
@@ -5949,11 +6005,14 @@ export class Game {
           ? (r, band) => ITEM_BY_ID.get(drawRootsPractice(this.pools, r, band, this.rootsDrawn)) ?? null
           : (r, band) => ITEM_BY_ID.get(this.pools.drawRuntime('treasure', r, band)) ?? null,
       }));
+      // a potion or meal on top (issue #526): its own fork, so the contents above never move
+      const potion = rollChestFlask(this.rng.fork('chest', 'flask', s.x, s.y, s.z));
+      if (potion) out.push({ type: 'flask', def: null, potion });
     }
-    devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.type).join(', ') || 'nothing'}`);
+    devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.potion ? `flask ${o.potion}` : o.type).join(', ') || 'nothing'}`);
     out.forEach((o, i) => this.spits.push({ t: lead + i * 0.16, run: () => {
       const spread = out.length > 1 ? (i / (out.length - 1) - 0.5) * 1.1 : 0;
-      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6);
+      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6, o.potion ? { potion: o.potion } : null);
       const speed = (o.type === 'item' ? 1.7 : 1.5) / 0.68;
       this.ejectReward(p, speed, 6.5, spread);
       this.particles.burst(cx, s.y + 1, cz, pal('light.gold'), o.type === 'item' ? 22 : 10, 2.5, 0.07);
@@ -7418,13 +7477,14 @@ export class Game {
         const n = inp.navigate();
         if (this.hud.menuShown) { if (n.x || n.y) this.hud.menu.navigate(n.y || n.x, !n.y); }
         else if (this.hud.recipesShown) { if (n.y) this.hud.scrollRecipes(n.y); }
-        else if (this.hud.photosShown) { if (!this.hud.photoEnlarged && (n.x || n.y)) this.hud.movePhoto(n.x, n.y); }
+        else if (this.hud.photosShown) { if (n.x || n.y) { if (this.hud.photoEnlarged) this.hud.panPhoto(n.x, n.y); else this.hud.movePhoto(n.x, n.y); } }
         else if (!this.hud.mapShown && (n.x || n.y)) this.hud.moveSelection(n.x, n.y);
       }
       if (this.hud.menuShown) { if (inp.hitBy('pick') === 'gamepad') this.hud.menu.activate(); }
       else if (this.hud.photosShown) {
         if (inp.hit('erase')) this.erasePhoto(this.hud.photoSelected);
-        else if (inp.hit('pick')) { if (this.hud.photoEnlarged) this.hud.closePhoto(); else this.hud.openPhoto(null); }
+        else if (this.hud.photoEnlarged) this.photoViewerInput(inp, dt);
+        else if (inp.hit('pick')) this.hud.openPhoto(null);
       }
       // a number key picks its slot; Enter or A picks the highlighted carried item (not on the star map)
       else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); if (d >= 0 || !this.hud.toggleInventorySection()) this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried()); }
@@ -7804,6 +7864,10 @@ export class Game {
     else if (act.startsWith('photo-erase-')) this.erasePhoto(act.slice('photo-erase-'.length));
     else if (act === 'photo-close') this.hud.closePhoto();
     else if (act === 'photo-delete') this.erasePhoto(this.hud.photoSelected);
+    else if (act === 'photo-share') void this.sharePhotoNow();
+    else if (act === 'photo-download') this.downloadPhotoNow();
+    else if (act === 'photo-zoom-in') this.hud.stepPhotoZoom(1);
+    else if (act === 'photo-zoom-out') this.hud.stepPhotoZoom(-1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
   }
 

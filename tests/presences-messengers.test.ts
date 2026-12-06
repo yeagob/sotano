@@ -17,7 +17,7 @@ import { LAST_FLOOR } from '../src/content/levels';
 import { GIFT_HEART_KINDS } from '../src/content/tables/heart-gifts';
 import { ITEMS } from '../src/content/items';
 import { TRICKSTER_DEAL_TABLE, WANDERER_GIFT_TABLE, rollTricksterPractice, rollWandererGift } from '../src/content/tables/heart-gifts';
-import { echoReleases, keepForEcho, keepablePractices, type EchoKept } from '../src/content/presences/echo';
+import { echoPractice, echoReleases, keepForEcho, keepablePractices, type EchoKept } from '../src/content/presences/echo';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { PARTS } from '../src/content/parts';
 import { POTION_IDS } from '../src/content/potions';
@@ -165,7 +165,7 @@ describe('the Echo keeps one thing at a death (ECHO.md)', () => {
       const kept = keepForEcho(carried, new RunRandom(seed).stream('echo'));
       expect(kept).toBeDefined();
       seen.add(kept!.kind === 'practice' ? 'practice' : kept!.kind);
-      if (kept!.kind === 'practice') expect(Object.keys(kept!).sort()).toEqual(['item', 'kind']);
+      if (kept!.kind === 'practice') expect(Object.keys(kept!).sort()).toEqual(['item', 'kind', 'pool']);
       else expect(Object.keys(kept!).sort()).toEqual(['count', 'kind']);
     }
     expect([...seen].sort()).toEqual(['bomb', 'key', 'practice']);
@@ -205,8 +205,71 @@ describe('the Echo keeps one thing at a death (ECHO.md)', () => {
     for (const item of keepablePractices(ITEMS)) expect([1, 2]).toContain(item.quality);
     for (let seed = 1; seed <= 50; seed++) {
       const kept = keepForEcho({ bombs: 0, keys: 0, practices: [...quality(1).slice(0, 1), ...quality(3).slice(0, 1)] }, new RunRandom(seed).stream('echo'));
-      expect(kept).toEqual({ kind: 'practice', item: quality(1)[0].id });
+      expect(kept).toEqual({ kind: 'practice', item: quality(1)[0].id, pool: [quality(1)[0].id] });
     }
+  });
+
+  it('a kept practice carries its pool: every keepable practice the death carried, the drawn one among them', () => {
+    const carried = { bombs: 0, keys: 0, practices: [...quality(1).slice(0, 2), ...quality(2).slice(0, 2), ...quality(3).slice(0, 1)] };
+    const pool = [...quality(1).slice(0, 2), ...quality(2).slice(0, 2)].map(item => item.id);
+    for (let seed = 1; seed <= 20; seed++) {
+      const kept = keepForEcho(carried, new RunRandom(seed).stream('echo'));
+      expect(kept?.kind).toBe('practice');
+      if (kept?.kind === 'practice') {
+        // the death's draw is the first entry; the others follow in carried order
+        expect(kept.pool?.[0]).toBe(kept.item);
+        expect([...(kept.pool ?? [])].sort()).toEqual([...pool].sort());
+        expect(new Set(kept.pool).size).toBe(pool.length);
+      }
+    }
+  });
+});
+
+describe('the Echo prefers a practice the player does not hold (ECHO.md)', () => {
+  const byId = (id: string) => ITEMS.find(item => item.id === id);
+  const [first, second, third] = ITEMS;
+  const exists = (id: string) => byId(id) !== undefined;
+
+  it('an unowned practice is chosen: the death draw when it is free, else the first free one of the pool', () => {
+    const kept: EchoKept = { kind: 'practice', item: first.id, pool: [first.id, second.id, third.id] };
+    expect(echoPractice(kept, () => false, exists)).toBe(first.id);
+    expect(echoPractice(kept, id => id === first.id, exists)).toBe(second.id);
+    expect(echoPractice(kept, id => id === first.id || id === second.id, exists)).toBe(third.id);
+    expect(echoReleases(kept, byId, id => id === first.id)).toEqual([{ type: 'item', item: second }]);
+  });
+
+  it('one rule: the first pool entry the player does not hold, the death draw being the first entry', () => {
+    const kept: EchoKept = { kind: 'practice', item: second.id, pool: [second.id, first.id, third.id] };
+    expect(echoPractice(kept, id => id === second.id, exists)).toBe(first.id);
+    expect(echoPractice(kept, id => id === second.id || id === first.id, exists)).toBe(third.id);
+    expect(echoPractice({ item: second.id, pool: [] }, id => id === second.id, exists)).toBe(second.id);
+  });
+
+  it('when every practice of the pool is held, the death draw is given again (a random one of the previous run)', () => {
+    const kept: EchoKept = { kind: 'practice', item: second.id, pool: [first.id, second.id, third.id] };
+    const owns = () => true;
+    expect(echoPractice(kept, owns, exists)).toBe(second.id);
+    expect(echoReleases(kept, byId, owns)).toEqual([{ type: 'item', item: second }]);
+  });
+
+  it('an empty pool, or an older record with no pool, does not crash and gives the death draw', () => {
+    expect(echoPractice({ item: first.id, pool: [] }, () => false, exists)).toBe(first.id);
+    expect(echoPractice({ item: first.id }, () => true, exists)).toBe(first.id);
+    expect(echoReleases({ kind: 'practice', item: first.id, pool: [] }, byId, () => false)).toEqual([{ type: 'item', item: first }]);
+    expect(echoReleases({ kind: 'practice', item: first.id }, byId)).toEqual([{ type: 'item', item: first }]);
+    expect(echoReleases({ kind: 'practice', item: 'no-such-practice', pool: [] }, byId, () => false)).toEqual([]);
+  });
+
+  it('a pool entry no longer in the catalogue is skipped, never given', () => {
+    const kept: EchoKept = { kind: 'practice', item: first.id, pool: ['no-such-practice', second.id] };
+    expect(echoReleases(kept, byId, id => id === first.id)).toEqual([{ type: 'item', item: second }]);
+  });
+
+  it('a record saved with its pool reads back with it; an empty pool is not written', () => {
+    const store = memory(JSON.stringify({ v: 3, fade: { floor: 4, kept: { kind: 'practice', item: 'x', pool: ['x', 'y', 3, '', 'y'] } } }));
+    expect(loadMeta(store).fade).toEqual({ floor: 4, kept: { kind: 'practice', item: 'x', pool: ['x', 'y'] } });
+    expect(loadMeta(memory(JSON.stringify({ v: 3, fade: { floor: 4, kept: { kind: 'practice', item: 'x', pool: [] } } }))).fade)
+      .toEqual({ floor: 4, kept: { kind: 'practice', item: 'x' } });
   });
 });
 

@@ -450,5 +450,55 @@
         13
       ]
     }
+  },
+  "viewZoomIn": {
+    "keyboard": {
+      "keys": [
+        "Equal",
+        "NumpadAdd"
+      ]
+    },
+    "gamepad": {
+      "buttons": [
+        7
+      ]
+    }
+  },
+  "viewZoomOut": {
+    "keyboard": {
+      "keys": [
+        "Minus",
+        "NumpadSubtract"
+      ]
+    },
+    "gamepad": {
+      "buttons": [
+        6
+      ]
+    }
+  },
+  "share": {
+    "keyboard": {
+      "keys": [
+        "KeyS"
+      ]
+    },
+    "gamepad": {
+      "buttons": [
+        5
+      ]
+    }
+  },
+  "download": {
+    "keyboard": {
+      "keys": [
+        "KeyD"
+      ]
+    },
+    "gamepad": {
+      "buttons": [
+        4
+      ]
+    }
   }
 }

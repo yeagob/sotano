@@ -149,5 +149,5 @@ The owner edits the book in the **book editor** (`npm run book:editor`, `tools/b
 - [ ] A quotation: original and translation, `lang`, source row in `docs/lore/SOURCES.md`.
 - [ ] Tutorial pages 3 to 6 fill all 22 slots; no quote on a tutorial page.
 - [ ] Docs updated (TUTORIAL-PAGES, HIDDEN-BOOK or BOOK-DATA's image list) (`sotano-docs`, `sotano-design`).
-- [ ] The changelog line names only the action (changed or extended), with no detail of the tutorial or the book.
+- [ ] The changelog fragment names only the action (changed or extended), with no detail of the tutorial or the book.
 - [ ] `npm run typecheck && npm test`.
