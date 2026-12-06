@@ -6,7 +6,7 @@ Built. How every boss fight runs, from the sealed door to the way down. The code
 
 ## 1. The room seals
 
-A boss room is one room of its floor. Entering it shuts its doors at once, with the same slam as any fight (see [Seal and omens](../encounters/SEAL-AND-OMENS.md)). The floor's boss is not yet there.
+A boss room is one room of its floor. Entering the arena itself shuts its doors at once, with the same slam as any fight (see [Seal and omens](../encounters/SEAL-AND-OMENS.md)). Digging above the arena or alongside its walls does not start the fight. The floor's boss is not yet there.
 
 **The room is large.** On floor 0 and every floor below it, a boss always fights in a large room: a template two cells wide (28 by 7 blocks), so the fight has space to move and dodge. The boss is drawn before its floor is carved, and the room follows from it: `crown-hall` on floors 1 to 4, `abyss` (the great pit) on floor 5 and `caldera-hall` on floors 6 to 9. A boss may fight in a small, one-cell room only when its own definition says so (`EnemyDef.smallRoom`) and its design document says why; no boss does today, so the one-cell boss templates (`arena`, `pit`, `caldera`) are not chosen. The rule is `bossRoomIsLarge` in `src/world/floor.ts`, tested in `tests/boss-rooms-large.test.ts` (issue #131). How the space is found is in [Rooms bigger than their cell](../levels/rooms/MULTI-CELL.md).
 

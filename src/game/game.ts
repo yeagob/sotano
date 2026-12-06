@@ -7083,7 +7083,12 @@ export class Game {
     }
     // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
     for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
-    const r = this.roomAt(b.x, b.y + 0.1, b.z);
+    const feet = b.y + 0.1;
+    const candidate = this.roomAt(b.x, feet, b.z);
+    // A map cell owns the whole height band, including rock above its ceiling. Only the arena starts the fight.
+    const r = candidate?.type === 'boss' &&
+      (feet < candidate.y0 || feet >= candidate.y0 + candidate.height || !inRoomSpace(candidate, b.x, b.z))
+      ? null : candidate;
     if (r && r.id !== this.room) {
       // allies come through the door with the player, inside one floor only (issue #327)
       const from = this.rooms.get(this.room);
@@ -7100,11 +7105,11 @@ export class Game {
       const turn = this.roots?.enterRoom(r.floor === FIRST_FLOOR ? r : undefined);
       if (turn && turn.from < FIRST_BOOK_PAGE) this.bus.emit('bookBack', turn);
       this.hud.setRoom(this.floors.get(r.floor)!, r.id, this.visited, this.clearedRooms());
-      // the fall enters no boss room and pays no toll: the floors' fights and holes wait for the landing (OUTER-VOID.md)
-      if (r.type === 'boss' && !this.bossRooms.has(r.floor) && !this.falling) {
-        this.activate(r.floor + 1);
-        this.enterBossRoom(r);
-      }
+    }
+    // A fast fall can already have registered this room; start the fight only when the fall is over.
+    if (r?.type === 'boss' && !this.bossRooms.has(r.floor) && !this.falling) {
+      this.activate(r.floor + 1);
+      this.enterBossRoom(r);
     }
     if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
   }
