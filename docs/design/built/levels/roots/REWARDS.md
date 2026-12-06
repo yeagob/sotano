@@ -96,7 +96,7 @@ Each row is the level at which something changes. Every step is kept at every hi
 - **Level 0: factor 0.2, five times lower**: a crate gives anything 2 to 6% of the time.
 - From level 41: `factor = 1.3 + 0.02 × (level − 40)`, so 1.5 at 50 and 2.5 at 100.
 - The cap 0.75 keeps a crate from always giving: at level 100 the chance is 0.25 to 0.75.
-- What a crate gives is unchanged (key, heart or bomb by the floor's weights and luck; a heart's kind by the floor's heart chances). Crates never hold practices.
+- Five percent of eligible crate breaks give a potion or meal in the base reward slot. The remaining rate retains the key, heart and bomb weights. If the original mastery-adjusted drop rate is below five percent, the total rate is five percent, with no ordinary base pickups at that rate. Crates never hold practices.
 - **Only crates broken inside floor 0's band** read the factor. Crates above the Roots (the surface counts as depth 0 for crates) keep floor 0's base chance without it.
 - The crates are the 28 of `roots-crates`. No crate is added. In the easy layout (page 2 on) the same 28 stand stacked aside in `roots-crates-easy` ([EASY-LAYOUT](EASY-LAYOUT.md)); their count and the factor do not change.
 

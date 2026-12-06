@@ -6,11 +6,13 @@
 import { table } from '../../core/tables';
 import type { Rng, RunRandom } from '../../core/rng';
 import type { PickupKind } from '../../game/events';
+import { POTION_IDS, type PotionId } from '../potions';
 
 /** The top of the range: the chance a crate on the least lucky floor of a seed gives anything. */
 export const CRATE_DROP = 0.3;
 /** The bottom of the range: a third of CRATE_DROP. */
 export const CRATE_DROP_MIN = CRATE_DROP / 3;
+export const CRATE_FLASK = 0.05;
 
 export const CRATE_CONTENTS = table<PickupKind>('crate', 'runtime', [
   { value: 'key', weight: 3, luck: 0.2 },
@@ -41,4 +43,14 @@ export function crateChanceInBand(base: number, band: number, factor: number, ca
 export function rollCrate(rng: Rng, chance: number, ctx: { floor: number; luck?: number }): PickupKind | null {
   if (!rng.chance(chance)) return null;
   return CRATE_CONTENTS.roll(rng, ctx) ?? null;
+}
+
+/** Rolls the original stream before substituting a flask, keeping its state and the crate's total odds. */
+export function rollCrateReward(ordinary: Rng, flask: Rng, chance: number, ctx: { floor: number; luck?: number }): { pickup: PickupKind | null; potion: PotionId | null } {
+  const pickup = rollCrate(ordinary, chance, ctx);
+  const substitute = pickup
+    ? Math.min(1, CRATE_FLASK / chance)
+    : Math.max(0, (CRATE_FLASK - chance) / (1 - chance));
+  if (substitute > 0 && flask.chance(substitute)) { return { pickup: null, potion: flask.pick(POTION_IDS) }; }
+  return { pickup, potion: null };
 }
