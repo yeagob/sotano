@@ -54,7 +54,7 @@ const messages = {
   // the browser tab title and meta description (set by applyDom; the static HTML keeps the English)
   'seo.title': 'THE ROOTS: a voxel roguelite, free in your browser',
   'seo.description': 'Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install.',
-  'menu.play': 'Play',
+  'menu.play': 'New Game',
   'menu.paused': 'Paused',
   'menu.continue': 'Continue',
   'menu.options': 'Options',

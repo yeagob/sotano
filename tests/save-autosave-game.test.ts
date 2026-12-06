@@ -62,6 +62,7 @@ import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
+import { encodeSeed } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -143,6 +144,135 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(second.g.rootsMastery).toBe(snap.inputs.mastery);
     kept(store);
   });
+
+  it('unseals a completed room and checkpoints its cleared state and rewards for Continue', T, async () => {
+    const { store } = memoryRecord();
+    const runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    expect(settle(g)).toBeNull();
+    expect(autosave.saveNow(g)).toBe(true);
+    await autosave.flush();
+    const baseline = await autosave.savedRun();
+    expect(baseline).not.toBeNull();
+
+    const live = g as Any;
+    live.activate(1);
+    const room = [...live.rooms.values()].find((r: Any) => r.floor === 1 && r.enemies.length > 0 && r.type !== 'boss' && r.type !== 'challenge');
+    expect(room).toBeDefined();
+    const st = live.roomState.get(room.id);
+    // Stand in the room and let the real combat update seal it; script only the wave/kill timing.
+    g.player.spawnAt(room.hx + 6.5, room.y0 + 1, room.hz + 3.5);
+    g.player.body.onGround = true;
+    live.room = g.player.room = room.id;
+    live.depth = live.groundBand = live.maxDepth = room.floor;
+    live.visited.add(room.id);
+    live.updateCombat(0);
+    expect(st).toMatchObject({ started: true, sealed: true, cleared: false });
+    expect(calmRefusal(g.calmView())).toBe('sealed');
+    expect(autosave.saveNow(g)).toBe(false); // pause / hide cannot replace the checkpoint in combat
+    expect(await autosave.savedRun()).toEqual(baseline);
+    st.wave = st.waves.length - 1;
+    const priorPickups = new Set(live.pickups.list);
+    g.bus.on('roomClear', { priority: 10, source: 'test', fn: ev => { ev.drops = ['bomb', 'key']; } });
+    live.updateCombat(0);
+
+    // Normal completion clears the logical seal as well as physically opening the doors.
+    expect(st).toMatchObject({ cleared: true, sealed: false });
+    expect(calmRefusal(g.calmView())).toBeNull();
+    const loot = live.pickups.list.filter((p: Any) => !priorPickups.has(p) && !p.taken);
+    expect(loot).toHaveLength(2);
+    const bomb = loot.find((p: Any) => p.type === 'bomb');
+    const key = loot.find((p: Any) => p.type === 'key');
+    const startingBombs = g.player.bombs;
+    expect(live.absorbPickup(bomb)).toBe(true);
+    expect(g.player.bombs).toBe(startingBombs + 1);
+    expect(key.flying).toBe(true);
+    const atLoot = (p: { x: number; y: number; z: number; room: number }) =>
+      p.room === room.id && p.x === key.x && p.y === key.y && p.z === key.z;
+    // No room-enter, menu or timed event requested this save: it came from the final room clear.
+    live.autosave(0.5, 'play');
+    await autosave.flush();
+    const written = await autosave.savedRun();
+    expect(written?.rooms).toMatchObject({ room: room.id, depth: room.floor, maxDepth: room.floor });
+    expect(written?.rooms.rooms).toContainEqual({ id: room.id, cleared: true, started: true });
+    expect(written?.player.bombs).toBe(startingBombs + 1);
+    expect(written?.things.pickups.filter(atLoot)).toEqual([
+      expect.objectContaining({ type: 'key', x: key.x, y: key.y, z: key.z }),
+    ]);
+
+    const reloaded = await game('ZZZZ-ZZZZ', store, runs);
+    expect(reloaded.saved.kind).toBe('resumable');
+    if (reloaded.saved.kind !== 'resumable') return;
+    expect(await resumeSaved(reloaded.saved.snapshot, { game: reloaded.g, autosave: reloaded.autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    const restored = reloaded.g as Any;
+    expect(restored.roomState.get(room.id)).toMatchObject({ cleared: true, started: true, sealed: false });
+    expect(reloaded.g.player.bombs).toBe(startingBombs + 1);
+    expect(restored.pickups.list.filter((p: Any) => atLoot(p) && !p.taken)).toEqual([
+      expect.objectContaining({ type: 'key', x: key.x, y: key.y, z: key.z }),
+    ]);
+    kept(store);
+  });
+
+  it('requests a challenge checkpoint only when the final wave and its reward are complete', T, async () => {
+    const { store } = memoryRecord();
+    const runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    expect(settle(g)).toBeNull();
+    const live = g as Any;
+    for (let floor = 1; floor <= 9 && ![...live.rooms.values()].some((r: Any) => r.type === 'challenge'); floor++) live.carve(floor);
+    const room = [...live.rooms.values()].find((r: Any) => r.type === 'challenge');
+    expect(room).toBeDefined();
+    const request = vi.spyOn(autosave, 'request');
+    const challenge = { entries: 1, wave: 1, active: true, done: false, queue: [], next: 0, wasInside: false };
+    live.challenges.set(room.id, challenge);
+    g.bus.on('roomClear', { priority: 10, source: 'test', fn: ev => { ev.drops = ['key']; } });
+
+    live.updateChallenges(0);
+    expect(challenge).toMatchObject({ wave: 2, active: true, done: false });
+    expect(request).not.toHaveBeenCalled();
+    live.autosave(0.5, 'play');
+    expect(await autosave.savedRun()).toBeNull();
+
+    challenge.wave = 3;
+    challenge.queue.length = 0;
+    live.updateChallenges(0);
+    expect(challenge).toMatchObject({ active: false, done: true });
+    expect(request).toHaveBeenCalledOnce();
+    live.autosave(0.5, 'play');
+    const written = await autosave.savedRun();
+    expect(written?.rooms.challenges).toContainEqual({ room: room.id, entries: 1, done: true });
+    expect(written?.things.pickups.filter(p => p.room === room.id && p.type === 'key')).toHaveLength(2);
+  });
+
+
+  it('checkpoints an overcome boss and its pedestal reward without a new room entry', T, async () => {
+    const { store } = memoryRecord();
+    const runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    expect(settle(g)).toBeNull();
+    const live = g as Any;
+    live.activate(1);
+    const floor = live.floors.get(1);
+    const room = floor.rooms.find((r: Any) => r.type === 'boss');
+    const pedestal = floor.pedestals.find((p: Any) => p.boss);
+    expect(pedestal?.item).toBeTruthy();
+    live.enterBossRoom(room);
+    live.bossRooms.get(1).spawned = true;
+    expect(calmRefusal(g.calmView())).toBe('boss');
+    expect(autosave.saveNow(g)).toBe(false);
+    expect(await autosave.savedRun()).toBeNull();
+
+    const request = vi.spyOn(autosave, 'request');
+    live.bossDown(1, 'destroyed');
+    live.bossDown(1, 'destroyed');
+    expect(request).toHaveBeenCalledOnce();
+    live.autosave(0.5, 'play');
+    const checkpoint = await autosave.savedRun();
+    expect(checkpoint?.rooms.rooms).toContainEqual(expect.objectContaining({ id: room.id, cleared: true }));
+    expect(checkpoint?.rooms.bosses).toContainEqual(expect.objectContaining({ floor: 1, spawned: true, defeated: true }));
+    expect(checkpoint?.things.pickups).toContainEqual(expect.objectContaining({ type: 'item', room: room.id, item: pedestal.item }));
+  });
+
 
   it('a death deletes the saved run, and the save record stays', T, async () => {
     const { store } = memoryRecord();

@@ -27,7 +27,8 @@ export const CHEST_CONTENTS = table<PickupKind | 'item'>('chest', 'runtime', [
  * Chance a free-standing chest also holds one potion or meal (food is a meal potion), drawn from its own fork so no
  * other roll of the chest moves. Issue #526.
  */
-export const CHEST_FLASK = 0.05;
+export const CHEST_FLASK = 0.10;
+export const CHEST_FLASK_PER_KEY_WITHOUT_PRACTICE = 0.05;
 /** Every potion and meal a chest may hold: the whole potion list, meals included. */
 export const CHEST_FLASK_POOL: readonly PotionId[] = POTION_IDS;
 

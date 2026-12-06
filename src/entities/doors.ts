@@ -49,6 +49,13 @@ export class Doors {
     }
   }
 
+  /** Match the calm scene seen after Continue without opening, unlocking, or requesting any door. */
+  poseForBackdrop() {
+    for (const d of this.list) {
+      if (!d.locked && !d.sealed && !d.broken) d.mesh.position.y = d.cy + TRAVEL;
+    }
+  }
+
   /** Seal or unseal every door of a room (combat). */
   seal(room: number, sealed: boolean) {
     for (const d of this.list) if (d.rooms.includes(room) && !d.broken) { d.sealed = sealed; if (sealed) d.refused = false; }

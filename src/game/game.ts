@@ -173,7 +173,7 @@ import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
-import { crateChanceInBand, floorCrateChance, rollCrate } from '../content/tables/crates';
+import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
 import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
@@ -1408,6 +1408,7 @@ export class Game {
     for (const k of s.rooms.activated) this.activate(k);
     this.restoreRooms(s);
     const laid = this.restoreThings(s);
+    if (this.backdropOnly) this.doors.poseForBackdrop();
     this.restorePractices(s);
     this.restorePlayer(s);
     this.restoreStory(s);
@@ -4025,6 +4026,7 @@ export class Game {
       // a room only clears once its last wave is down and queued blasts (e.g. a last Panic's burst) have gone off
       if (lastWave && remaining === 0 && this.omensIn(id) === 0 && this.blasts.pending === 0) {
         st.cleared = true;
+        st.sealed = false;
         this.doors.seal(id, false);
         this.enemies.hideRoom(id, false);
         // Isaac-style clear reward, pre-rolled per room: the room's own fork gives one uniform
@@ -4040,6 +4042,7 @@ export class Game {
         this.potionsEnded(this.potions.endRooms());
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
+        this.runSave?.request();
       } else if (!inside && st.sealed) {
         // the player dug their way out: keep the doors shut until it's cleared, reseal on return
         st.sealed = false;
@@ -4091,6 +4094,7 @@ export class Game {
       music.fightEnd();
       if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
       sfx3.reveal();
+      this.runSave?.request();
     }
   }
 
@@ -4319,18 +4323,25 @@ export class Game {
    */
   private rollLoot(x: number, y: number, z: number, material: number, source: string) {
     const drops: PickupKind[] = [];
+    let potion: PotionId | null = null;
     if (material === MAT.crate) {
       const floor = depthOf(y);
       // only a crate inside floor 0's band reads the Roots' factor (REWARDS §3); the surface and every other floor keep their chance
       const chance = crateChanceInBand(floorCrateChance(this.rng, floor), bandOf(y), rootsRewards(this.runMastery).crateFactor, CRATE_CHANCE_CAP);
       // a crate on floor 0 takes its own fork by cell: the Roots' factor changes how many draws it makes, and the drops
       // stream is the floors' (REWARDS §3, RNG.md)
-      const drop = rollCrate(bandOf(y) === FIRST_FLOOR ? rootsFork(this.rng, 'crate', x, y, z) : this.rng.stream('drops'), chance, { floor, luck: this.stats.get('luck') });
-      if (drop) drops.push(drop);
+      const ordinary = bandOf(y) === FIRST_FLOOR ? rootsFork(this.rng, 'crate', x, y, z) : this.rng.stream('drops');
+      const reward = rollCrateReward(ordinary, this.rng.fork('crate', 'flask', x, y, z), chance, { floor, luck: this.stats.get('luck') });
+      if (reward.pickup) { drops.push(reward.pickup); }
+      potion = reward.potion;
     }
     const ev = this.bus.emit('blockLoot', { x, y, z, material, source, drops });
     this.ejectRewards(ev.drops.map(k => this.pickups.add(k, x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4)), 2.6, 3.5);
     for (const k of ev.drops) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, PICKUP_FX[k], 14, 2.5, 0.07);
+    if (potion) {
+      this.ejectReward(this.pickups.add('flask', x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4, { potion }), 2.6, 3.5);
+      this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 14, 2.5, 0.07);
+    }
   }
 
   /**
@@ -6055,7 +6066,7 @@ export class Game {
           : (r, band) => ITEM_BY_ID.get(this.pools.drawRuntime('treasure', r, band)) ?? null,
       }));
       // a potion or meal on top (issue #526): its own fork, so the contents above never move
-      const potion = rollChestFlask(this.rng.fork('chest', 'flask', s.x, s.y, s.z));
+      const potion = rollChestFlask(this.rng.fork('chest', 'flask', s.x, s.y, s.z), s.keys, out.some(piece => piece.type === 'item'));
       if (potion) out.push({ type: 'flask', def: null, potion });
     }
     devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.potion ? `flask ${o.potion}` : o.type).join(', ') || 'nothing'}`);
@@ -7245,7 +7256,9 @@ export class Game {
     st.defeated = true;
     st.t = HOLE_DELAY;
     this.doors.seal(st.room, false);
-    this.roomState.get(st.room)!.cleared = true;
+    const room = this.roomState.get(st.room)!;
+    room.cleared = true;
+    room.sealed = false;
     const f = this.floors.get(floor)!;
     // `mastery`: the level the run was carved with (a debug level counts as 0), for the Shadow at the maximum difficulty (#353)
     if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
@@ -7256,6 +7269,7 @@ export class Game {
     music.fightEnd();
     this.hud.shake(0.6);
     sfxBoss.defeat(f.boss);
+    this.runSave?.request();
   }
 
   /** The boss bar follows the one fight the player is in: the spawned boss of this room, alive, while the player lives. Called every underground frame outside the simulation step, so it also runs under the death screen, a menu, the pause card and the R fade; a death, a reset (which clears bossRooms) or leaving the room hides it, and only a resumed fight shows it again. */
