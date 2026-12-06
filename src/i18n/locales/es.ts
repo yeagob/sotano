@@ -2075,7 +2075,7 @@ export const ES: Catalog = {
       stretch: {
         name: 'Estirar',
         description: 'Estirarse es un buen hábito físico: unos minutos al día mantienen el cuerpo largo, suelto y listo. Llegas un poco más lejos que tus manos, y lo que necesitas en el suelo se acerca cuando te abres.',
-        effect: 'Las llaves, bombas y corazones del suelo a menos de 3 bloques de ti vuelan hacia ti. Las prácticas no se atraen. Cuenta para el chakra Raíz.',
+        effect: 'Las llaves, bombas y corazones del suelo a menos de 3 bloques de ti vuelan hacia ti, cuando podrías tomarlos (un corazón rojo solo si estás herido). Las prácticas no se atraen. Cuenta para el chakra Raíz.',
         inspiredBy: 'el yoga y sus posturas de estiramiento',
       },
       // ── the Book of Secrets (the Recipe Book) ──
