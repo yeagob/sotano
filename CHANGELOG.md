@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Changed
+- The title shows a preview of the saved run under Continue (its floor, time, keys and bombs), and Continue appears only for an unfinished run of this version (#519).
+
 ## 0.3.5.f2 · 2026-12-05
 
 ### Fixed
