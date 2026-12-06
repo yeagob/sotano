@@ -23,4 +23,5 @@
 - Ask the owner when anything about meaning, names, story or scope is unclear.
 - Key architecture decisions go through the three-party review (engineer, architect agent, mediator agent) described in the skill.
 - Docs index: [docs/README.md](docs/README.md). Design document: [docs/design/README.md](docs/design/README.md). Story and naming rules: [docs/design/built/story/README.md](docs/design/built/story/README.md).
+- **Changelog fragments** (`.claude/skills/changelog/SKILL.md`) **every time you prepare a feature or fix pull request**: add one fragment `docs/changelog.d/<issue>.md` with the user-visible change and its deployment notes; never edit `CHANGELOG.md`. `npm run changelog:check` validates it.
 - Checks before committing: `npm run typecheck && npm test`.
