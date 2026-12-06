@@ -3,14 +3,14 @@ import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { startRecording } from './recording.mjs';
 
-const umbral = process.argv.includes('--umbral');
+const umbral = !process.argv.includes('--classic');
 const seed = '4EAAAZGP';
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 await server.listen();
 let browser, rec;
 try {
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const url = server.resolvedUrls.local[0] + '?test&seed=' + seed + (umbral ? '&lighting=umbral' : '');
+  const url = server.resolvedUrls.local[0] + '?test&seed=' + seed + (umbral ? '' : '&lighting=classic');
   rec = await startRecording(browser, {
     title: 'Roots arrival and the Sanctuary door', description: 'Two views from the actual spawn, at its arrival yaw and exactly 90 degrees to its right. Interface and hands hidden for the lighting study.',
     issue: 502, feature: 'roots-light-study', designDoc: 'docs/design/not-built/levels/ROOM-LIGHT.md',

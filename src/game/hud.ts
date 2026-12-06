@@ -248,7 +248,7 @@ export class Hud {
   private fovInput = $('fov') as HTMLInputElement;
   private fovShown = FOV_DEFAULT;
   /** The two graphics switches on the Graphics page (the game keeps and saves them). */
-  private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT };
+  private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT, torch: LIGHT_DEFAULT, object: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
   private mapState: { floor: FloorResult; room: number; visited: Set<number> } | null = null;
   private mapYaw = 0;
@@ -672,8 +672,8 @@ export class Hud {
   }
 
   /** The Graphics page's two light switches, shown on or off. */
-  setLights(practice: boolean, intention: boolean) {
-    this.lightsShown = { practice, intention };
+  setLights(practice: boolean, intention: boolean, torch = LIGHT_DEFAULT, object = LIGHT_DEFAULT) {
+    this.lightsShown = { practice, intention, torch, object };
     this.renderGraphics();
   }
 
@@ -690,6 +690,8 @@ export class Hud {
     for (const [id, key, on] of [
       ['light-practice', 'graphics.practiceLight', this.lightsShown.practice],
       ['light-intention', 'graphics.intentionLight', this.lightsShown.intention],
+      ['light-torch', 'graphics.torchLight', this.lightsShown.torch],
+      ['light-object', 'graphics.objectLight', this.lightsShown.object],
     ] as const) {
       const b = this.overlay.querySelector<HTMLElement>('#' + id);
       if (!b) continue;

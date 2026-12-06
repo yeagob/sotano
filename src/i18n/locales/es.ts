@@ -98,6 +98,8 @@ export const ES: Catalog = {
     'graphics.hint.touch': 'Arrastra la barra, o toca − y +',
     'graphics.practiceLight': 'Luz de las prácticas',
     'graphics.intentionLight': 'Luz de las intenciones',
+    'graphics.torchLight': 'Luz de las antorchas',
+    'graphics.objectLight': 'Luz sobre los objetos',
     'graphics.lightOn': 'Encendida',
     'graphics.lightOff': 'Apagada',
     'inv.closeLabel': 'Cerrar',

@@ -1,18 +1,23 @@
-// The room dressing the player sees (docs/art/DECISIONS.md §15, issue #502): a wall-mounted voxel fire lamp in each dry
-// room that has a wall to hang it on, dirt along the wall-floor joins and cave moss in the corners of damp rooms. Visual
-// only: no block is written, nothing collides or hurts, and no real-time light is added. Every cube is baked: its faces
-// take the shade of the block model (top 1.0, sides 0.78 and 0.62, bottom 0.42) into vertex colours. The lamp's flame
-// and its light pool are emissive (no shade), and the pool lights only once the room is cleared (warm light is earned).
+// The room dressing the player sees (docs/art/DECISIONS.md §15, docs/art/LIGHTING.md, issue #502): wall torches in every
+// room that has a wall to hang them on (one to four by size), dirt along the wall-floor joins and cave moss in the corners
+// of damp rooms. Visual only: no block is written, nothing collides or hurts. Under the room light (room-light.ts) each
+// torch is a light source of its room, burning low until the room is cleared; in the classic light a torch is dark until
+// then and its additive pools stand in for its light (warm light is earned).
 
 import * as THREE from 'three';
 import { pal, palCss, type PalToken } from '../content/palette';
 import { TorchMotion, type TorchPasser } from './torch-motion';
-import type { UmbralLightStudy } from './umbral-light-study';
+import type { LightSource, RoomLight } from './room-light';
 import type { Mount } from './panel-layout';
-import { clearsWallPanels, planRoomDressing, SOOT_TOP, sideSpan, unit, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
+import { clearsWallPanels, planRoomDressing, SOOT_TOP, sideSpan, stainSpan, unit, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
 
 /** How fast a lamp warms up when its room is cleared, per second (0 to lit in about 0.7 s, one smooth ramp, no flash). */
 const LIGHT_RATE = 1.5;
+/**
+ * Under the room light a torch is never out, so a room with projections is not black: it burns low (this share of its
+ * strength, a smaller flame) and rises to full when the room is cleared (warm light is still earned). docs/art/LIGHTING.md.
+ */
+export const TORCH_LOW = 0.5;
 
 /** Accumulates cubes and flat boxes into one vertex-coloured geometry. Coordinates are the caller's own. */
 /** Boxes in palette colours with the dressing's fixed face shade, merged into one geometry. */
@@ -54,11 +59,23 @@ export function solidMaterial(): THREE.MeshBasicMaterial {
 }
 
 /** Moss and dirt lie on the floor's tile and climb the wall foot a little: a flat patch plus a strip along each wall. */
+/**
+ * Dirt on a join: two or three flat, irregular stains on the floor against the wall, of hashed lengths and reaches, a
+ * darker core where they touch the wall. Barely raised (a hundredth of a block): a board with square ends along the
+ * wall read as a cut skirting (owner, 2026-12-06), so nothing here has height or a straight run.
+ */
 function dirtTile(b: Batch, t: TilePlace) {
-  for (const side of t.sides) {
-    const s = sideSpan(side, 0.14), j = sideSpan(side, 0.03);
-    b.box(t.x + s.x0, t.y, t.z + s.z0, t.x + s.x1, t.y + 0.05, t.z + s.z1, 'mat.dirt.base');
-    b.box(t.x + j.x0, t.y, t.z + j.z0, t.x + j.x1, t.y + 0.07, t.z + j.z1, 'mat.dirt.dark');
+  for (const [i, side] of t.sides.entries()) {
+    const n = 2 + Math.floor(unit(t.x, t.z, i, 11) * 2);
+    for (let k = 0; k < n; k++) {
+      const len = 0.16 + 0.26 * unit(t.x, t.z, i, k, 12);
+      const a = (1 - len) * unit(t.x, t.z, i, k, 13);
+      const reach = 0.06 + 0.12 * unit(t.x, t.z, i, k, 14);
+      const s = stainSpan(side, a, a + len, reach);
+      b.box(t.x + s.x0, t.y, t.z + s.z0, t.x + s.x1, t.y + 0.008, t.z + s.z1, 'mat.dirt.base');
+      const inset = len * 0.25, j = stainSpan(side, a + inset, a + len - inset, reach * 0.45);
+      b.box(t.x + j.x0, t.y, t.z + j.z0, t.x + j.x1, t.y + 0.012, t.z + j.z1, 'mat.dirt.dark');
+    }
   }
 }
 
@@ -95,6 +112,8 @@ interface LampView {
   readonly flame: THREE.Mesh;
   readonly wallPool: THREE.Mesh;
   readonly floorPool: THREE.Mesh;
+  /** Its light under the room light (none in the classic light, where the pools stand in for it). */
+  readonly source?: LightSource;
   lit: number;
 }
 
@@ -123,7 +142,7 @@ function pool(): THREE.CanvasTexture {
  * The lamp on its wall. The frame's origin is the bottom of the lamp's row on the wall's face, its local +X points into
  * the room, and it turns to face the wall's side with one rotation about Y (atan2 of the inward direction).
  */
-function buildLamp(p: LampPlace, room: number, parent: THREE.Object3D): LampView {
+function buildLamp(p: LampPlace, room: number, parent: THREE.Object3D, light?: RoomLight): LampView {
   const dx = p.side === 'x-' ? 1 : p.side === 'x+' ? -1 : 0;
   const dz = p.side === 'z-' ? 1 : p.side === 'z+' ? -1 : 0;
   const ox = p.side === 'x+' ? p.x + 1 : p.side === 'x-' ? p.x : p.x + 0.5;
@@ -135,7 +154,9 @@ function buildLamp(p: LampPlace, room: number, parent: THREE.Object3D): LampView
 
   const metal = new Batch();
   bracket(metal);
-  const body = new THREE.Mesh(metal.geometry(), solidMaterial());
+  const bodyMat = solidMaterial();
+  light?.attach(bodyMat);
+  const body = new THREE.Mesh(metal.geometry(), bodyMat);
   group.add(body);
 
   const fb = new Batch();
@@ -161,11 +182,14 @@ function buildLamp(p: LampPlace, room: number, parent: THREE.Object3D): LampView
   floorPool.visible = false;
   group.add(floorPool);
 
-  return { room, motion: new TorchMotion(ox + dx * 0.3125, p.y + 0.75, oz + dz * 0.3125, unit(room, 9) * 10), flame: flameMesh, wallPool, floorPool, lit: 0 };
+  const fx = ox + dx * 0.3125, fy = p.y + 0.75, fz = oz + dz * 0.3125;
+  // the light sits a little into the room from the flame, so the wall behind takes it as a pool, not a hot spot
+  const source = light?.addSource(room, ox + dx * 0.5, fy, oz + dz * 0.5);
+  return { room, motion: new TorchMotion(fx, fy, fz, unit(room, p.x, p.z, 9) * 10), flame: flameMesh, wallPool, floorPool, source, lit: 0 };
 }
 
 // Twig wedges and a forked root carry a shallow fired-earth oil cup. Each step is one atlas texel.
-function rootsSconce(p: LampPlace, parent: THREE.Object3D, study: UmbralLightStudy, slot: number) {
+function rootsSconce(p: LampPlace, room: number, parent: THREE.Object3D, light: RoomLight, phase: number): Wick {
   const g = new THREE.Group();
   const dx = p.side === 'x-' ? 1 : p.side === 'x+' ? -1 : 0;
   const dz = p.side === 'z-' ? 1 : p.side === 'z+' ? -1 : 0;
@@ -182,15 +206,18 @@ function rootsSconce(p: LampPlace, parent: THREE.Object3D, study: UmbralLightStu
   texelBox(2, 9, -4, 8, 2, 8, 'mat.dirt.hi');
   texelBox(3, 11, -3, 6, 1, 6, 'mat.dirt.outline');
   const mat = solidMaterial();
-  study.attach(mat);
+  light.attach(mat);
   g.add(new THREE.Mesh(mount.geometry(), mat));
 
   const fire = oilFlame();
   fire.position.set(6 / 16, 12 / 16, 0);
   g.add(fire);
   parent.add(g);
-  const motion = new TorchMotion(g.position.x + dx * 0.375, p.y + 0.9, g.position.z + dz * 0.375, slot * 2.7);
-  return { mesh: fire, slot, motion };
+  const motion = new TorchMotion(g.position.x + dx * 0.375, p.y + 0.9, g.position.z + dz * 0.375, phase * 2.7);
+  const inward = 0.375;
+  const sx = p.x + (p.side === 'x-' ? inward : p.side === 'x+' ? 1 - inward : 0.5);
+  const sz = p.z + (p.side === 'z-' ? inward : p.side === 'z+' ? 1 - inward : 0.5);
+  return { mesh: fire, motion, source: light.addSource(room, sx, p.y + 0.75, sz) };
 }
 
 /** Two uneven wicks around a pale exposed core, shaped at one texel per step. */
@@ -206,7 +233,7 @@ function oilFlame() {
   return new THREE.Mesh(fire.geometry(), solidMaterial());
 }
 
-function sanctuaryPendant(room: DressingRoom, world: DressingWorld, group: THREE.Group, study: UmbralLightStudy) {
+function sanctuaryPendant(room: DressingRoom, world: DressingWorld, group: THREE.Group, light: RoomLight): Wick {
   const x = room.x0 + Math.floor(room.w / 2) + 1.5;
   const z = room.z0 + Math.floor(room.d / 2) + 1.5;
   const y = room.y0 + 2.375;
@@ -221,32 +248,34 @@ function sanctuaryPendant(room: DressingRoom, world: DressingWorld, group: THREE
   cup.box(-3/16, -2/16, -2/16, 3/16, -1/16, 2/16, 'mat.dirt.dark');
   cup.box(-4/16, -1/16, -3/16, 4/16, 1/16, 3/16, 'mat.dirt.hi');
   const mat = solidMaterial();
-  study.attach(mat);
+  light.attach(mat);
   const body = new THREE.Mesh(cup.geometry(), mat);
   body.position.set(x, y, z);
   group.add(body);
   const fire = oilFlame();
   fire.position.set(x, y + 1/16, z);
   group.add(fire);
-  study.setPendant(x, y + 0.25, z);
   // The chest and its keeper use Lambert materials. This short-range light lets the same flame reach both.
   const lamp = new THREE.PointLight(pal('light.hot'), 24, 5);
   lamp.position.set(x, y + 0.25, z);
   group.add(lamp);
-  return { mesh: fire, motion: new TorchMotion(x, y + 0.25, z, 2.7), slot: 1, light: lamp };
+  // the pendant hangs free in the middle of the room: brighter than a sconce (2.6 ×), the room's main light
+  return { mesh: fire, motion: new TorchMotion(x, y + 0.25, z, 2.7), source: light.addSource(room.id, x, y + 0.25, z, 2.6), light: lamp };
 }
 
-type StudyMount = { slot: number; column: number; side: 'z-' | 'z+' };
-const STUDY_ROOMS: Record<string, { slot: number; mounts: StudyMount[] }> = {
-  'roots-hall': { slot: 0, mounts: [{ slot: 0, column: 4, side: 'z+' }] },
-  'roots-gift': { slot: 1, mounts: [{ slot: 2, column: 6, side: 'z-' }, { slot: 3, column: 9, side: 'z+' }] },
-  'roots-door': { slot: 2, mounts: [{ slot: 4, column: 8, side: 'z+' }] },
+/** The opening composition of the Roots (the first look and the turn to the Sanctuary): its fixtures are placed by hand. */
+type SconceMount = { column: number; side: 'z-' | 'z+' };
+const ROOTS_FIXTURES: Record<string, SconceMount[]> = {
+  'roots-hall': [{ column: 4, side: 'z+' }],
+  'roots-gift': [{ column: 6, side: 'z-' }, { column: 9, side: 'z+' }],
+  'roots-door': [{ column: 8, side: 'z+' }],
 };
 
+/** A fixture that is always lit (the Roots have no projections): its flame, its motion and its light. */
 interface Wick {
   mesh: THREE.Mesh;
-  slot: number;
   motion: TorchMotion;
+  source: LightSource;
   light?: THREE.PointLight;
 }
 
@@ -272,7 +301,7 @@ export class RoomDressing {
   private readonly floors = new Map<number, FloorDressing>();
   private t = 0;
 
-  constructor(scene: THREE.Object3D, private readonly study?: UmbralLightStudy) { scene.add(this.group); }
+  constructor(scene: THREE.Object3D, private readonly light?: RoomLight) { scene.add(this.group); }
 
   /** Dresses the rooms of `floor` from the world as carved. Calling it again for a floor replaces its dressing. */
   addFloor(floor: number, rooms: readonly (DressingRoom & { template?: string })[], world: DressingWorld, wallPanels: ReadonlyMap<number, readonly Mount[]> = new Map()) {
@@ -281,27 +310,27 @@ export class RoomDressing {
     const tiles = new Batch();
     const lamps: LampView[] = [];
     const wicks: Wick[] = [];
-    if (floor === 0) this.study?.clear();
+    this.light?.setFloor(floor, rooms.map(r => ({
+      id: r.id, floor, x0: r.x0, z0: r.z0, x1: r.x0 + r.w, z1: r.z0 + r.d, y0: r.y0, y1: r.y0 + r.height,
+    })));
     for (const room of rooms) {
       const panels = wallPanels.get(room.id) ?? [];
       const plan = planRoomDressing(room, world, panels);
       for (const t of plan.dirt) dirtTile(tiles, t);
       for (const t of plan.moss) mossTile(tiles, t);
-      const studyRoom = this.study && floor === 0 && room.template ? STUDY_ROOMS[room.template] : undefined;
-      if (this.study && studyRoom) {
-        this.study.setRoom(studyRoom.slot, room);
-        if (room.template === 'roots-gift') wicks.push(sanctuaryPendant(room, world, group, this.study));
-        for (const mount of studyRoom.mounts) {
+      const fixtures = this.light && floor === 0 && room.template ? ROOTS_FIXTURES[room.template] : undefined;
+      if (this.light && fixtures) {
+        if (room.template === 'roots-gift') wicks.push(sanctuaryPendant(room, world, group, this.light));
+        for (const [i, mount] of fixtures.entries()) {
           const south = mount.side === 'z+';
           const lamp: LampPlace = {
             x: room.x0 + mount.column, y: room.y0 + 2, z: room.z0 + (south ? room.d - 1 : 0), side: mount.side,
           };
           const behind = lamp.z + (south ? 1 : -1);
           if (!clearsWallPanels(lamp, panels) || !world.solid(lamp.x, lamp.y, behind) || world.solid(lamp.x, lamp.y, lamp.z)) continue;
-          wicks.push(rootsSconce(lamp, group, this.study, mount.slot));
-          this.study.setFlame(mount.slot, lamp);
+          wicks.push(rootsSconce(lamp, room.id, group, this.light, room.id + i));
         }
-      } else if (plan.lamp) lamps.push(buildLamp(plan.lamp, room.id, group));
+      } else for (const lamp of plan.lamps) lamps.push(buildLamp(lamp, room.id, group, this.light));
     }
     if (!tiles.empty) group.add(new THREE.Mesh(tiles.geometry(), solidMaterial()));
     this.group.add(group);
@@ -314,16 +343,28 @@ export class RoomDressing {
    */
   update(dt: number, cleared: (room: number) => boolean, body?: TorchPasser) {
     this.t += dt;
-    const wicks = this.floors.get(0)?.wicks;
-    if (this.study && wicks) for (const wick of wicks) {
+    const shaded = !!this.light?.enabled;
+    for (const { wicks } of this.floors.values()) for (const wick of wicks) {
       animateFlame(wick.mesh, wick.motion, this.t, dt, body);
-      this.study.setEnergy(wick.slot, wick.motion.energy);
+      wick.source.energy = wick.motion.energy;
       if (wick.light) wick.light.intensity = 24 * wick.motion.energy;
     }
     for (const { lamps } of this.floors.values()) for (const l of lamps) {
       const target = cleared(l.room) ? 1 : 0;
       const step = Math.min(Math.abs(target - l.lit), dt * LIGHT_RATE);
       l.lit += Math.sign(target - l.lit) * step;
+      if (shaded) {
+        // the room light: the torch burns low in a held room and rises to full when it is cleared; the pools stand down
+        const strength = TORCH_LOW + (1 - TORCH_LOW) * l.lit;
+        animateFlame(l.flame, l.motion, this.t, dt, body);
+        l.flame.visible = true;
+        const k = 0.7 + 0.3 * strength;
+        l.flame.scale.set(k, l.motion.height * k, k);
+        l.wallPool.visible = l.floorPool.visible = false;
+        if (l.source) l.source.energy = strength * l.motion.energy;
+        continue;
+      }
+      if (l.source) l.source.energy = 0;
       if (l.lit <= 0.001) { l.lit = 0; l.flame.visible = l.wallPool.visible = l.floorPool.visible = false; continue; }
       animateFlame(l.flame, l.motion, this.t, dt, body);
       l.flame.visible = l.wallPool.visible = l.floorPool.visible = true;
@@ -338,6 +379,7 @@ export class RoomDressing {
   }
 
   private removeFloor(floor: number) {
+    this.light?.removeFloor(floor);
     const f = this.floors.get(floor);
     if (!f) return;
     f.group.traverse(o => {

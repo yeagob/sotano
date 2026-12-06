@@ -1,6 +1,7 @@
 // Frame cost of the dynamic lights (docs/art/DECISIONS.md §15.1). The same room and seed, the same volleys of intentions,
 // timed with the practice light and the intention light off and on, alternating (off, on, off, on) so drift cancels,
-// on the baseline materials and with ?lighting=umbral. Also times the CPU work of one frame: the candidate collection,
+// with the classic light (?lighting=classic) and with the torch light. With TORCH=1 it times the torch light itself
+// (the Graphics switch "Torch light") off and on instead, in the Roots and on floor 5. Also times the CPU work of one frame: the candidate collection,
 // the selection and the uniform arrays with 200 candidate sources.
 //
 //   node scripts/dynamic-light-perf.mjs            (FRAMES=180 by default; FRAMES=60 for a quick look)
@@ -23,16 +24,17 @@ const SEGMENTS = Array.from({ length: ROUNDS * 2 }, (_, i) => (i % 2 ? 'on' : 'o
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false }, logLevel: 'error' });
 await server.listen();
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const report = { frames: FRAMES, runs: {} };
+const TORCH = process.env.TORCH === '1';
+const report = { frames: FRAMES, torch: TORCH, runs: {} };
 try {
-  for (const umbral of [false, true]) {
-    const url = server.resolvedUrls.local[0] + '?test&seed=' + seed + (umbral ? '&lighting=umbral' : '');
+  for (const umbral of TORCH ? [0, 5] : [false, true]) {
+    const url = server.resolvedUrls.local[0] + '?test&seed=' + seed + (TORCH || umbral ? '' : '&lighting=classic');
     const rec = await startRecording(browser, {
       title: 'Dynamic lights: frame cost with the light switches off and on',
       description: `The same room and volleys of intentions, ${FRAMES} frames per segment, the practice and intention lights off then on, alternating. ` +
         'Passes when the shaders compile and the frame times are recorded.',
       issue: 502, feature: 'dynamic-lights', designDoc: 'docs/art/DECISIONS.md',
-      slug: umbral ? 'perf-umbral' : 'perf-baseline', seed, url, navigate: false,
+      slug: TORCH ? 'perf-torch-f' + umbral : umbral ? 'perf-torch-on' : 'perf-classic', seed, url, navigate: false,
     });
     const page = rec.page;
     const errors = [];
@@ -48,14 +50,23 @@ try {
         const at = g.floors.get(0).spawn;
         g.player.body.x = at[0]; g.player.body.z = at[2]; g.player.body.y = at[1];
       });
+      if (TORCH && umbral) await page.evaluate(k => {
+        // a floor below: stand in the middle of its biggest room
+        const g = window.S.game;
+        if (!g.floors.has(k)) g.carve(k);
+        const r = [...g.floors.get(k).rooms].sort((a, b) => b.w * b.d - a.w * a.d)[0];
+        g.player.invulnT = 1e9;
+        g.player.body.x = r.x0 + r.w / 2; g.player.body.z = r.z0 + r.d / 2; g.player.body.y = r.y0 + 0.01;
+      }, umbral);
       const runs = {};
       for (const segment of SEGMENTS) {
         rec.step(`segment ${segment}`);
         await page.evaluate(want => {
           const g = window.S.game;
-          if (g.lightPractice !== want) g.act('light-practice');
-          if (g.lightIntention !== want) g.act('light-intention');
-        }, segment === 'on');
+          if (want.torch) { if (g.lightTorch !== want.on) g.act('light-torch'); return; }
+          if (g.lightPractice !== want.on) g.act('light-practice');
+          if (g.lightIntention !== want.on) g.act('light-intention');
+        }, { on: segment === 'on', torch: TORCH });
         const sample = await page.evaluate(async ({ frames, warm }) => {
           const g = window.S.game;
           const V = g.camera.position.constructor;
@@ -93,7 +104,7 @@ try {
         runs[segment] ??= [];
         runs[segment].push(sample);
         if (runs[segment].length === 1) await rec.shot('lights-' + segment);
-        console.log(umbral ? 'umbral' : 'baseline', segment, JSON.stringify(sample));
+        console.log((TORCH ? 'floor-' + umbral : umbral ? 'torch' : 'classic'), segment, JSON.stringify(sample));
       }
       const median = values => { const v = [...values].sort((a, b) => a - b); return v[Math.floor((v.length - 1) / 2)] + (v.length % 2 ? 0 : (v[v.length / 2] - v[v.length / 2 - 1]) / 2); };
       const segMedians = key => runs[key].map(s => s.median);
@@ -105,7 +116,7 @@ try {
         offMeanMs: median(segMeans('off')), onMeanMs: median(segMeans('on')),
         meanDeltaPercent: 100 * (median(segMeans('on')) - median(segMeans('off'))) / median(segMeans('off')),
       };
-      report.runs[umbral ? 'umbral' : 'baseline'] = { segments: runs, summary };
+      report.runs[(TORCH ? 'floor-' + umbral : umbral ? 'torch' : 'classic')] = { segments: runs, summary };
       const cpu = await page.evaluate(async () => {
         const g = window.S.game;
         const t0 = performance.now();
@@ -123,15 +134,15 @@ try {
         }
         return { updateDynamicLightsMs: perFrame, select200Ms: (performance.now() - t1) / 2000 };
       });
-      report.runs[umbral ? 'umbral' : 'baseline'].cpu = cpu;
-      console.log(umbral ? 'umbral' : 'baseline', 'cpu', JSON.stringify(cpu));
+      report.runs[(TORCH ? 'floor-' + umbral : umbral ? 'torch' : 'classic')].cpu = cpu;
+      console.log((TORCH ? 'floor-' + umbral : umbral ? 'torch' : 'classic'), 'cpu', JSON.stringify(cpu));
     } catch (error) {
       failure = String(error);
     }
     if (errors.length) failure = (failure ? failure + '; ' : '') + errors.slice(0, 3).join(' | ');
     await rec.finish({
       result: failure ? 'fail' : 'pass', failure,
-      run: { ...report.runs[umbral ? 'umbral' : 'baseline'], umbral, frames: FRAMES },
+      run: { ...report.runs[(TORCH ? 'floor-' + umbral : umbral ? 'torch' : 'classic')], umbral, frames: FRAMES },
     });
     console.log(rec.dir);
   }

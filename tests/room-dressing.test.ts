@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROOM_KEYS, SIDES } from '../src/content/book';
 import { panelMount } from '../src/render/panel-layout';
-import { clearsWallPanels, planRoomDressing, flicker, sideSpan, unit, LAMP_ROW, SOOT_TOP, type RoomDressingPlan, type WallSide } from '../src/render/dressing-plan';
+import { clearsWallPanels, planRoomDressing, flicker, sideSpan, unit, lampCount, lampRow, LAMP_SPACING, MAX_LAMPS, SOOT_TOP, type RoomDressingPlan, type WallSide } from '../src/render/dressing-plan';
 import { EL_WATER, elemKind } from '../src/content/elements';
 import { buildRun } from './helpers';
 
@@ -46,27 +46,44 @@ describe('room dressing plan', () => {
     expect(Buffer.compare(Buffer.from(run.w.elem.buffer), Buffer.from(elemBefore.buffer))).toBe(0);
   });
 
-  it('hangs a lamp only in a dry room, in the middle of a wall, with solid wall behind and open floor in front', () => {
+  it('hangs every torch away from the corners of a wall, with solid wall behind and open floor in front', () => {
     for (const seed of SEEDS) {
       const { run, out } = plansOf(seed);
-      for (const { plan, room } of out) {
-        if (!plan.lamp) continue;
-        const { lamp } = plan;
-        expect(plan.damp, `room ${room.id} is damp and must not carry a lamp`).toBe(false);
-        expect(lamp.y).toBe(room.y0 + LAMP_ROW);
+      for (const { plan, room } of out) for (const lamp of plan.lamps) {
+        expect(lamp.y).toBe(room.y0 + lampRow(room.height)!);
         const c = lamp.x - room.x0, r = lamp.z - room.z0;
         expect(c >= 0 && c < room.w && r >= 0 && r < room.d, `room ${room.id} lamp is inside`).toBe(true);
         expect(room.open[c + r * room.w], `room ${room.id} lamp tile is open`).toBe(1);
-        // the lamp's own tile is not a corner (corners stay clear for spawns and for moss)
         const inner = lamp.side === 'x-' || lamp.side === 'x+' ? r : c;
         const span = lamp.side === 'x-' || lamp.side === 'x+' ? room.d : room.w;
-        expect(inner >= 2 && inner <= span - 3, `room ${room.id} lamp sits in the middle third`).toBe(true);
-        // solid wall on the bracket's side, rows 1 to LAMP_ROW, and no solid block at the lamp's own tile
+        expect(inner >= 2 && inner <= span - 3, `room ${room.id} lamp sits away from the corners`).toBe(true);
         const [wx, wz] = behind(lamp.x, lamp.z, lamp.side);
-        for (let h = 1; h <= LAMP_ROW; h++) expect(run.w.solid(wx, room.y0 + h, wz), `room ${room.id} wall at row ${h}`).toBe(true);
+        for (let h = 1; h <= lamp.y - room.y0; h++) expect(run.w.solid(wx, room.y0 + h, wz), `room ${room.id} wall at row ${h}`).toBe(true);
         expect(run.w.solid(lamp.x, lamp.y, lamp.z), `room ${room.id} lamp tile is air`).toBe(false);
       }
     }
+  });
+
+  it('lights every room: torches by size, apart from each other, damp rooms too', () => {
+    let rooms = 0, lit = 0, dampLit = 0;
+    for (const seed of SEEDS) {
+      for (const { plan, room } of plansOf(seed).out) {
+        rooms++;
+        let tiles = 0;
+        for (let i = 0; i < room.open.length; i++) tiles += room.open[i] === 1 ? 1 : 0;
+        expect(plan.lamps.length, `room ${room.id} has no more torches than its size asks`).toBeLessThanOrEqual(lampCount(tiles));
+        if (plan.lamps.length) lit++;
+        if (plan.damp && plan.lamps.length) dampLit++;
+        for (const a of plan.lamps) for (const b of plan.lamps) {
+          if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z), `room ${room.id} torches apart`).toBeGreaterThanOrEqual(LAMP_SPACING);
+        }
+      }
+    }
+    expect(lit / rooms).toBeGreaterThan(0.85);
+    expect(dampLit).toBeGreaterThan(0);
+    expect(lampCount(13 * 7)).toBe(2);
+    expect(lampCount(10)).toBe(1);
+    expect(lampCount(28 * 16)).toBe(MAX_LAMPS);
   });
 
   it('puts moss only in the corners of damp rooms, and dirt only on a wall-floor join', () => {
@@ -106,14 +123,12 @@ describe('room dressing plan', () => {
     }
   });
 
-  it('keeps the lamp\'s soot under the ceiling row, and puts no lamp in a room too short for that', () => {
+  it('keeps every torch\'s soot under the ceiling row, and puts no torch in a room too low for that', () => {
     expect(SOOT_TOP).toBeLessThan(1);
     for (const seed of SEEDS) {
-      for (const { plan, room } of plansOf(seed).out) {
-        if (!plan.lamp) continue;
-        expect(room.height >= LAMP_ROW + 2, `room ${room.id} is tall enough for its lamp`).toBe(true);
-        // the soot's top, in blocks above the room's floor row, stays at or below the top row's floor
-        expect(plan.lamp.y - room.y0 + SOOT_TOP).toBeLessThanOrEqual(room.height - 1);
+      for (const { plan, room } of plansOf(seed).out) for (const lamp of plan.lamps) {
+        expect(lampRow(room.height), `room ${room.id} is tall enough for a torch`).toBeDefined();
+        expect(lamp.y - room.y0 + SOOT_TOP).toBeLessThanOrEqual(room.height - 1);
       }
     }
   });
@@ -135,21 +150,32 @@ describe('room dressing plan', () => {
     }
   });
 
-  it('gives different rooms different dressing: lamps, dirt and damp rooms all occur', () => {
-    let lamps = 0, damp = 0, dirt = 0, rooms = 0;
+  it('gives different rooms different dressing: dirt and damp rooms both occur', () => {
+    let damp = 0, dirt = 0, rooms = 0;
     for (const seed of SEEDS) {
       for (const { plan } of plansOf(seed).out) {
         rooms++;
-        if (plan.lamp) lamps++;
         if (plan.damp) damp++;
         if (plan.dirt.length) dirt++;
       }
     }
     expect(rooms).toBeGreaterThan(0);
-    expect(lamps).toBeGreaterThan(0);
     expect(dirt).toBeGreaterThan(0);
     expect(damp).toBeGreaterThan(0);
-    expect(lamps).toBeLessThan(rooms);
+  });
+});
+
+describe('the Roots are kept clean', () => {
+  it('puts no dirt in any room of the Roots (roots-… templates): the strips read as a cut skirting (owner, 2026-12-06)', () => {
+    let roots = 0;
+    for (const seed of SEEDS) {
+      for (const { plan, room } of plansOf(seed).out) {
+        if (!(room as { template?: string }).template?.startsWith('roots-')) continue;
+        roots++;
+        expect(plan.dirt, `room ${room.id}`).toHaveLength(0);
+      }
+    }
+    expect(roots).toBeGreaterThan(0);
   });
 });
 

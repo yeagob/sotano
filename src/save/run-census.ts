@@ -55,11 +55,14 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   runSave: D('the run store itself (run-autosave.ts)'), autosaveCtx: D('last frame'),
   // the graphics switches are the settings record (the-roots.settings), never the run; the lights are rebuilt each frame
   lightPractice: D('the graphics record, not the run'), lightIntention: D('the graphics record, not the run'),
+  lightTorch: D('the graphics record, not the run'), lightObject: D('the graphics record, not the run'),
+  handsFrame: D('per frame'), objectScan: D('per frame'),
   dynamicLights: D('the lights of this frame, rebuilt from the pickups and the intentions'),
   // regenerated from the seed and the inputs
   dungeon: R('planDungeon'), world: R('the dungeon world'), dw: R('regenerated; play is the world part (voxel log)'),
   floors: R('carved again in world.floors order'), rooms: R('from the floors'), seedCode: R('from the seed'),
   dressing: R('the lamps and decals, rebuilt from the world as each floor is carved; not saved'),
+  roomLight: R('the room light of the world, rebuilt with each world; not saved'),
   tree: R('stories grown again in world.stories order'), habitats: R('planStoryLife on growth'), habitatSeed: R('a fork'),
   courses: R('on growth'), watersWoken: R('on growth'), bossUsed: R('carve order'), boundaryRing: R('activate'),
   leavesGift: R('laid at start; matched to the saved pickups'), branchGifts: R('laid at start; matched to the saved pickups'),

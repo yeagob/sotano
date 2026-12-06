@@ -49,7 +49,7 @@ describe('field of view range', () => {
 });
 
 /** The whole record at its defaults: the field of view and both light switches on. */
-const DEFAULT: Settings = { v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT };
+const DEFAULT: Settings = { v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT, torchLight: LIGHT_DEFAULT, objectLight: LIGHT_DEFAULT };
 
 describe('field of view persistence', () => {
   afterEach(() => vi.unstubAllGlobals());

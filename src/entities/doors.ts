@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { doorTexture, type DoorLook } from '../render/atlas';
-import type { UmbralLightStudy } from '../render/umbral-light-study';
+import type { RoomLight } from '../render/room-light';
 import type { DynamicLights } from '../render/dynamic-lights';
 import type { DoorSpec } from '../world/floor';
 
@@ -33,7 +33,7 @@ export class Doors {
   private group = new THREE.Group();
   private mats = new Map<DoorLook, THREE.Material>();
 
-  constructor(private scene: THREE.Object3D, private readonly lightingStudy?: UmbralLightStudy, private readonly lights?: DynamicLights) { scene.add(this.group); }
+  constructor(private scene: THREE.Object3D, private readonly lightingStudy?: RoomLight, private readonly lights?: DynamicLights) { scene.add(this.group); }
 
   /** Adds a floor's doors (floors are activated one at a time). */
   add(specs: DoorSpec[], openAtStart?: number) {

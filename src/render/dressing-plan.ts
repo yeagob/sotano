@@ -15,6 +15,8 @@ export interface DressingRoom {
   readonly x0: number; readonly y0: number; readonly z0: number;
   readonly w: number; readonly d: number; readonly height: number;
   readonly open: Uint8Array;
+  /** The room's template: the Roots' composed rooms (`roots-…`) are kept clean of dirt. */
+  readonly template?: string;
 }
 
 /** What the planner asks of the world: solid blocks and element bytes, by world coordinates. */
@@ -44,9 +46,10 @@ export interface TilePlace { readonly x: number; readonly y: number; readonly z:
 
 export interface RoomDressingPlan {
   readonly room: number;
-  /** A damp room holds water somewhere in it: it gets moss in its corners and no lamp. */
+  /** A damp room holds water somewhere in it: it gets moss in its corners. */
   readonly damp: boolean;
-  readonly lamp?: LampPlace;
+  /** Its wall torches, the room's own light (owner, 2026-12-06: torches in every room). Empty only where no wall fits one. */
+  readonly lamps: readonly LampPlace[];
   readonly dirt: readonly TilePlace[];
   readonly moss: readonly TilePlace[];
 }
@@ -55,8 +58,16 @@ export interface RoomDressingPlan {
 export const LAMP_ROW = 3;
 /** Top of the soot above the lamp, in blocks above the lamp's row: stays inside that row, never into the next one. */
 export const SOOT_TOP = 0.875;
-/** Share of dry rooms that carry a lamp at all (the rest keep only their dirt, so neighbours do not match). */
-export const LAMP_CHANCE = 0.7;
+/** One torch for about this many open floor tiles: a one-cell room (13 × 7) has two, the largest rooms four. */
+export const TILES_PER_LAMP = 45;
+export const MAX_LAMPS = 4;
+/** Two torches of a room stand at least this far apart (blocks), so their light spreads rather than piles up. */
+export const LAMP_SPACING = 6;
+
+/** How many torches a room of `tiles` open floor tiles carries. */
+export function lampCount(tiles: number): number {
+  return Math.max(1, Math.min(MAX_LAMPS, Math.round(tiles / TILES_PER_LAMP)));
+}
 /** Share of wall-floor join tiles that take a dirt strip. */
 export const DIRT_CHANCE = 0.4;
 
@@ -105,12 +116,12 @@ function plainFloor(w: DressingWorld, x: number, y: number, z: number): boolean 
  * The wall the lamp can hang on: a middle tile of a wall, open in front, with solid wall behind it on the bracket's row and
  * the two rows below (a doorway is air there, so no lamp sits over one or beside one).
  */
-function lampSpots(room: DressingRoom, w: DressingWorld): LampPlace[] {
+function lampSpots(room: DressingRoom, w: DressingWorld, lampRow = LAMP_ROW): LampPlace[] {
   const { x0, y0, z0, w: W, d: D } = room;
   const out: LampPlace[] = [];
-  const row = y0 + LAMP_ROW;
+  const row = y0 + lampRow;
   const wallBehind = (x: number, z: number) => {
-    for (let h = 1; h <= LAMP_ROW; h++) if (!w.solid(x, y0 + h, z)) return false;
+    for (let h = 1; h <= lampRow; h++) if (!w.solid(x, y0 + h, z)) return false;
     return true;
   };
   const open = (c: number, r: number) => room.open[c + r * W] === 1;
@@ -131,7 +142,33 @@ function lampSpots(room: DressingRoom, w: DressingWorld): LampPlace[] {
   return out;
 }
 
-/** The room's dressing: damp or dry, its lamp (dry rooms only), dirt on joins and moss in corners (damp rooms only). */
+/**
+ * The row a room's torches hang on: above a standing head (`LAMP_ROW`) where the room is tall enough, lower in a low room,
+ * always under the top row so the soot stays under the ceiling. Undefined where a room is too low for a torch at all.
+ */
+export function lampRow(height: number): number | undefined {
+  const row = Math.min(LAMP_ROW, height - 2);
+  return row >= 2 ? row : undefined;
+}
+
+/**
+ * The room's torches: `lampCount` of them, chosen by a hash of the room's id among the walls that can hold one, each at
+ * least `LAMP_SPACING` from the others and on another wall where one is free, so the room's light comes from around it.
+ */
+function chooseLamps(room: DressingRoom, spots: readonly LampPlace[]): LampPlace[] {
+  let tiles = 0;
+  for (let i = 0; i < room.open.length; i++) tiles += room.open[i] === 1 ? 1 : 0;
+  const want = lampCount(tiles);
+  const order = spots.map((s, i) => ({ s, k: unit(room.id, 2, i) })).sort((a, b) => a.k - b.k).map(o => o.s);
+  const out: LampPlace[] = [];
+  const far = (p: LampPlace) => out.every(q => Math.hypot(p.x - q.x, p.z - q.z) >= LAMP_SPACING);
+  // first pass: a new wall each time; second pass: any wall far enough
+  for (const s of order) if (out.length < want && far(s) && !out.some(q => q.side === s.side)) out.push(s);
+  for (const s of order) if (out.length < want && far(s) && !out.includes(s)) out.push(s);
+  return out;
+}
+
+/** The room's dressing: damp or dry, its torches, dirt on joins and moss in corners (damp rooms only). */
 export function planRoomDressing(room: DressingRoom, w: DressingWorld, panels: readonly Mount[] = []): RoomDressingPlan {
   const { id, x0, y0, z0, w: W, d: D, height } = room;
   // water in the room, in its pits too (a pit lies two rows under the floor at most: DECISIONS, MAX_PIT)
@@ -141,15 +178,14 @@ export function planRoomDressing(room: DressingRoom, w: DressingWorld, panels: r
     if (elemKind(w.elemAt(x0 + c, y0 + h, z0 + r)) === EL_WATER) damp = true;
   }
 
-  let lamp: LampPlace | undefined;
-  // the lamp's row is not the top row, so its soot stays under the ceiling's row
-  if (!damp && height >= LAMP_ROW + 2 && unit(id, 1) < LAMP_CHANCE) {
-    const spots = lampSpots(room, w).filter(lamp => clearsWallPanels(lamp, panels));
-    if (spots.length) lamp = spots[Math.floor(unit(id, 2) * spots.length)];
-  }
+  // the torches' row is not the top row, so their soot stays under the ceiling's row
+  const row = lampRow(height);
+  const lamps = row === undefined ? [] : chooseLamps(room, lampSpots(room, w, row).filter(lamp => clearsWallPanels(lamp, panels)));
 
   const dirt: TilePlace[] = [];
   const moss: TilePlace[] = [];
+  // the Roots are a composed, kept place: no dirt on their joins (owner, 2026-12-06: the strips read as a cut skirting)
+  const clean = room.template?.startsWith('roots-') ?? false;
   for (let r = 0; r < D; r++) for (let c = 0; c < W; c++) {
     if (room.open[c + r * W] !== 1) continue;
     const x = x0 + c, z = z0 + r;
@@ -159,14 +195,23 @@ export function planRoomDressing(room: DressingRoom, w: DressingWorld, panels: r
     const corner = (c === 0 || c === W - 1) && (r === 0 || r === D - 1);
     if (damp && corner) {
       moss.push({ x, y: y0, z, sides });
-    } else if (unit(id, x, z, 5) < DIRT_CHANCE) {
+    } else if (!clean && unit(id, x, z, 5) < DIRT_CHANCE) {
       dirt.push({ x, y: y0, z, sides });
     }
   }
-  return { room: id, damp, lamp, dirt, moss };
+  return { room: id, damp, lamps, dirt, moss };
 }
 
 /** The tile's inward offset for a side: where a strip against that wall begins and ends inside its tile. */
+/**
+ * A dirt stain on a join: a flat patch on the floor against the wall, its stretch along the wall `a`–`b` (0–1 of the tile)
+ * and its reach out from the wall `depth`. Tile-local box corners.
+ */
+export function stainSpan(side: WallSide, a: number, b: number, depth: number): { x0: number; x1: number; z0: number; z1: number } {
+  const s = sideSpan(side, depth);
+  return side === 'x-' || side === 'x+' ? { ...s, z0: a, z1: b } : { ...s, x0: a, x1: b };
+}
+
 export function sideSpan(side: WallSide, depth: number): { x0: number; x1: number; z0: number; z1: number } {
   switch (side) {
     case 'x-': return { x0: 0, x1: depth, z0: 0, z1: 1 };

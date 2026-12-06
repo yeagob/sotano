@@ -64,7 +64,7 @@ const plan = () => page.evaluate(async k => {
   return f.rooms.map(r => {
     const p = planRoomDressing(r, g.world);
     return {
-      id: r.id, type: r.type, damp: p.damp, lamp: p.lamp ?? null, moss: p.moss.length, dirt: p.dirt.length,
+      id: r.id, type: r.type, damp: p.damp, lamp: p.lamps[0] ?? null, lamps: p.lamps.length, moss: p.moss.length, dirt: p.dirt.length,
       cleared: !!g.roomState.get(r.id)?.cleared, x0: r.x0, y0: r.y0, z0: r.z0, w: r.w, d: r.d,
     };
   });

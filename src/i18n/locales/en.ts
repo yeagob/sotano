@@ -164,6 +164,8 @@ const messages = {
   'graphics.hint.touch': 'Drag the bar, or tap − and +',
   'graphics.practiceLight': 'Practice light',
   'graphics.intentionLight': 'Intention light',
+  'graphics.torchLight': 'Torch light',
+  'graphics.objectLight': 'Light on objects',
   'graphics.lightOn': 'On',
   'graphics.lightOff': 'Off',
   'inv.closeLabel': 'Close',

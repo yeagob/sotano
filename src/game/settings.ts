@@ -7,10 +7,10 @@ export const FOV_STEP = 5;
 export const FOV_DEFAULT = 75;
 
 /**
- * The graphics options. `practiceLight` and `intentionLight` are optional fields added without a version bump (SAVE
- * rules, sotano-persistence §3): a record without them reads both as on, the default.
+ * The graphics options. `practiceLight`, `intentionLight`, `torchLight` and `objectLight` are optional fields added without a version
+ * bump (SAVE rules, sotano-persistence §3): a record without them reads each as on, the default.
  */
-export interface Settings { v: 1; fov: number; practiceLight: boolean; intentionLight: boolean }
+export interface Settings { v: 1; fov: number; practiceLight: boolean; intentionLight: boolean; torchLight: boolean; objectLight: boolean }
 
 export const LIGHT_DEFAULT = true;
 
@@ -50,7 +50,7 @@ export function prefersReducedMotion(): boolean {
 let reducedQuery: MediaQueryList | null | undefined;
 
 export function loadSettings(store: MetaStore = settingsStore): Settings {
-  const fallback = (): Settings => ({ v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT });
+  const fallback = (): Settings => ({ v: 1, fov: FOV_DEFAULT, practiceLight: LIGHT_DEFAULT, intentionLight: LIGHT_DEFAULT, torchLight: LIGHT_DEFAULT, objectLight: LIGHT_DEFAULT });
   try {
     const raw = store.read();
     if (raw === null) return fallback();
@@ -62,6 +62,8 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
       fov: clampFov(o.fov),
       practiceLight: typeof o.practiceLight === 'boolean' ? o.practiceLight : LIGHT_DEFAULT,
       intentionLight: typeof o.intentionLight === 'boolean' ? o.intentionLight : LIGHT_DEFAULT,
+      torchLight: typeof o.torchLight === 'boolean' ? o.torchLight : LIGHT_DEFAULT,
+      objectLight: typeof o.objectLight === 'boolean' ? o.objectLight : LIGHT_DEFAULT,
     };
   } catch {
     return fallback();
@@ -75,6 +77,8 @@ export function saveSettings(s: Settings, store: MetaStore = settingsStore): voi
       fov: clampFov(s.fov),
       practiceLight: s.practiceLight !== false,
       intentionLight: s.intentionLight !== false,
+      torchLight: s.torchLight !== false,
+      objectLight: s.objectLight !== false,
     }));
   } catch { return; }
 }

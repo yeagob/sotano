@@ -26,6 +26,39 @@ export const HOLO_INK_ALPHA = 0.5;
 export const SCAN_PERIOD = 6;
 export const SCAN_DEPTH = 0.05;
 export const SWEEP_PERIOD = 7;
+/**
+ * The sheet's small life (owner, 2026-12-06: "it should flicker a little now and then, with a little noise, maybe a faint
+ * line; very soft and subtle"). Once per `FLICKER_PERIOD` seconds, at a moment hashed from the cycle and the sheet, the
+ * sheet dips once by `FLICKER_DEPTH` over `FLICKER_LENGTH` seconds (one smooth hump, never a flash) while a faint line
+ * crosses it at a hashed height and nudges the canvas `FLICKER_SHIFT` pixels sideways. A fine grain of `GRAIN_DEPTH`
+ * changes `GRAIN_RATE` times a second. Under reduced motion all of it stands still.
+ */
+export const FLICKER_PERIOD = 9;
+export const FLICKER_LENGTH = 0.35;
+export const FLICKER_DEPTH = 0.12;
+export const FLICKER_SHIFT = 3;
+export const FLICKER_LINE = 0.12;
+export const GRAIN_DEPTH = 0.03;
+export const GRAIN_RATE = 2;
+
+/**
+ * The flicker's envelope at time `t` (s) for a sheet of phase `phase` (0–1): 0 most of the time, one smooth hump up to 1
+ * lasting `FLICKER_LENGTH` once per cycle. Pure, the same curve as the shader (its hash included), so the test reads it.
+ */
+export function holoFlicker(t: number, phase: number): number {
+  const u = t / FLICKER_PERIOD + phase;
+  const cycle = Math.floor(u);
+  const at = 2 + (FLICKER_PERIOD - 2 - FLICKER_LENGTH - 0.5) * hash1(cycle);
+  const local = (u - cycle) * FLICKER_PERIOD - at;
+  return local > 0 && local < FLICKER_LENGTH ? Math.sin(Math.PI * local / FLICKER_LENGTH) : 0;
+}
+
+/** The shader's hash, fract(sin(n · 12.9898) · 43758.5453), in 0–1. */
+export function hash1(n: number): number {
+  const v = Math.sin(n * 12.9898) * 43758.5453;
+  return v - Math.floor(v);
+}
+
 /** The light on the wall round the sheet: how far it spills (blocks) and its strongest opacity. */
 export const HALO_SPILL = 0.42;
 export const HALO_OPACITY = 0.1;
@@ -48,23 +81,39 @@ const clock = { value: 0 };
 const still = prefersReducedMotion();
 
 /** The panel's material: its canvas as a translucent sheet of warm light, lit from its rim. */
-export function holoMaterial(map: THREE.Texture, width: number, height: number): THREE.MeshBasicMaterial {
+export function holoMaterial(map: THREE.Texture, width: number, height: number, phase = 0): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
-  m.customProgramCacheKey = () => 'panel-holo-1';
+  m.customProgramCacheKey = () => 'panel-holo-2';
   m.onBeforeCompile = shader => {
     shader.uniforms.holoSize = { value: new THREE.Vector2(width, height) };
     shader.uniforms.holoLight = { value: new THREE.Color(pal('light.core')) };
     shader.uniforms.holoWarm = { value: new THREE.Color(pal('light.hot')) };
     shader.uniforms.holoTime = clock;
+    shader.uniforms.holoPhase = { value: phase };
     shader.fragmentShader = `
       uniform vec2 holoSize;
       uniform vec3 holoLight;
       uniform vec3 holoWarm;
       uniform float holoTime;
+      uniform float holoPhase;
+      float holoHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+      float holoHash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
       #include <map_fragment>
       #ifdef USE_MAP
         vec2 px = vMapUv * holoSize;
+        // the flicker: one smooth hump per cycle at a hashed moment (holoFlicker), a faint line, a nudge sideways
+        float fu = holoTime / ${FLICKER_PERIOD.toFixed(1)} + holoPhase;
+        float fCycle = floor(fu);
+        float fLocal = fract(fu) * ${FLICKER_PERIOD.toFixed(1)} - (2.0 + ${(FLICKER_PERIOD - 2 - FLICKER_LENGTH - 0.5).toFixed(3)} * holoHash(fCycle));
+        float flick = fLocal > 0.0 && fLocal < ${FLICKER_LENGTH.toFixed(3)} ? sin(3.14159 * fLocal / ${FLICKER_LENGTH.toFixed(3)}) : 0.0;
+        float lineAt = holoHash(fCycle + 0.5) * holoSize.y;
+        float fLine = (1.0 - smoothstep(0.0, 1.5, abs(px.y - lineAt))) * flick;
+        float band = (1.0 - smoothstep(2.0, 7.0, abs(px.y - lineAt))) * flick;
+        if (band > 0.0) {
+          diffuseColor = mix(diffuseColor, texture2D(map, vMapUv - vec2(${FLICKER_SHIFT.toFixed(1)} * band / holoSize.x, 0.0)), band);
+        }
+        float grain = holoHash2(floor(px / 2.0) + floor(holoTime * ${GRAIN_RATE.toFixed(1)}) * vec2(7.13, 3.71)) - 0.5;
         vec2 inner = min(px - ${HOLO_EDGE.toFixed(1)}, holoSize - ${HOLO_EDGE.toFixed(1)} - px);
         float d = min(inner.x, inner.y);
         float face = smoothstep(-1.0, 1.0, d);
@@ -80,8 +129,10 @@ export function holoMaterial(map: THREE.Texture, width: number, height: number):
         float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
         vec3 sheet = diffuseColor.rgb * mix(vec3(1.0), holoLight, 0.55) * rim * scan + holoWarm * sweep;
         float field = mix(${HOLO_INK_ALPHA.toFixed(3)}, ${HOLO_ALPHA.toFixed(3)}, smoothstep(0.15, 0.55, lum));
-        diffuseColor.rgb = sheet * face + holoLight * (0.75 * line + 0.55 * bracket);
-        diffuseColor.a = max(face * field, max(line, bracket) * 0.9);
+        sheet *= (1.0 - ${FLICKER_DEPTH.toFixed(3)} * flick) * (1.0 + ${GRAIN_DEPTH.toFixed(3)} * (1.0 + flick) * grain);
+        sheet += holoLight * ${FLICKER_LINE.toFixed(3)} * fLine;
+        diffuseColor.rgb = sheet * face + holoLight * (0.75 * line + 0.55 * bracket) * (1.0 - 0.5 * ${FLICKER_DEPTH.toFixed(3)} * flick);
+        diffuseColor.a = max(face * field * (1.0 - 0.8 * ${FLICKER_DEPTH.toFixed(3)} * flick), max(line, bracket) * 0.9);
       #endif
     `);
   };
@@ -142,7 +193,8 @@ export function holoEmitter(w: number, h: number): THREE.Group {
   root.box(-1 * t, y - 3.5 * t, o - 2.5 * t, 1 * t, y - 1 * t, o - 0.5 * t, 'mat.rootbark.base');
   root.box(-2.5 * t, y - 1.5 * t, o - 2 * t, -1.5 * t, y + 1 * t, o - 1 * t, 'mat.rootbark.hi');
   root.box(1.5 * t, y - 1.5 * t, o - 2 * t, 2.5 * t, y + 1 * t, o - 1 * t, 'mat.rootbark.hi');
-  root.box(-1.25 * t, y - 1.25 * t, o - 2.5 * t, 1.25 * t, y - 0.75 * t, o - 0.5 * t, 'light.hot', true);
+  // the glow round the seed stands a hair proud of the root's faces: sharing their planes, the two fought (owner, 2026-12-06)
+  root.box(-1.25 * t, y - 1.25 * t, o - 2.7 * t, 1.25 * t, y - 0.75 * t, o - 0.3 * t, 'light.hot', true);
   root.box(-0.75 * t, y - 0.75 * t, o - 2.25 * t, 0.75 * t, y + 0.75 * t, o - 0.75 * t, 'light.core', true);
   g.add(new THREE.Mesh(root.geometry(), solidMaterial()));
 

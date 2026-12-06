@@ -148,7 +148,7 @@ export class DynamicLights {
       shader.uniforms.dynamicLightPos = { value: this.slots.pos };
       shader.uniforms.dynamicLightCol = { value: this.slots.col };
       shader.vertexShader = 'varying vec3 vDynamicWorld;\n' + shader.vertexShader.replace(beginVertex,
-        beginVertex + '\n vDynamicWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        beginVertex + '\n vec4 dynW = vec4(transformed, 1.0);\n #ifdef USE_INSTANCING\n dynW = instanceMatrix * dynW;\n #endif\n vDynamicWorld = (modelMatrix * dynW).xyz;');
       shader.fragmentShader = `
         varying vec3 vDynamicWorld;
         uniform vec4 dynamicLightPos[${LIGHT_SLOTS}];
