@@ -58,7 +58,7 @@ function rig(s: Script, escort: boolean) {
   } as Actor;
   const actors: Actor[] = [player];
   const host = {
-    solid, worldVersion: () => 0, actors: () => actors, actor: (id: number) => actors.find(a => a.id === id),
+    draw: () => 0.5, solid, worldVersion: () => 0, actors: () => actors, actor: (id: number) => actors.find(a => a.id === id),
     room: (id: number) => s.rooms?.find(r => r.id === id) ?? ROOM, elemVersion: () => 0, pickupsIn: () => [],
     hazard: () => null, contact: () => {}, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, rng: () => new Rng(1), projectileHit: () => {}, projectileBlock: () => false,
     smash: () => false, burst: () => {}, died: () => {}, particles: () => {}, hurtActor: () => {},

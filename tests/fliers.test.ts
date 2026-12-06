@@ -17,7 +17,7 @@ function world(solid: (x: number, y: number, z: number) => boolean = closed) {
   const actors: Actor[] = [];
   const touched: string[] = [];
   const host = {
-    solid, worldVersion: () => 1, actors: () => actors, actor: (id: number) => actors.find(a => a.id === id),
+    draw: () => 0.5, solid, worldVersion: () => 1, actors: () => actors, actor: (id: number) => actors.find(a => a.id === id),
     room: () => ({ id: 0, x0: 0, y0: 0, z0: 0, w: W, d: D, hx: 0, hz: 0 }), elemVersion: () => 0,
     pickupsIn: () => [], hazard: () => null, contact: (e: Enemy) => { touched.push(e.def); }, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, projectileHit: () => {}, projectileBlock: () => false,
     smash: () => false, burst: () => {}, died: () => {}, particles: () => {}, hurtActor: () => {},

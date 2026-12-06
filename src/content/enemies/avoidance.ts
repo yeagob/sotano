@@ -4,7 +4,9 @@ import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../.
 // Avoidance's cycle (docs/design/built/projections/AVOIDANCE.md). Shut: out of sight, not hittable. When you come
 // within reach it announces itself: a few pale motes gather for OMEN seconds while it stays hidden, then it breaks out
 // with a small hop and steps sideways, so the shot comes only after it has moved (AIM: 0.85 s after it appears, never
-// at once). It peeks for PEEK seconds after the shot, the window you have to hit it, then shuts again.
+// at once). Out, it stays visible for a window drawn on the enemy stream: between one cycle and WINDOW_MAX cycles. Each
+// cycle of the window is a hop and a step, the aim, the shot, and a peek; the window's last peek takes the time left,
+// then it shuts.
 
 /** Reach: within this many blocks of you it starts its cycle. */
 const REACH = 7;
@@ -16,8 +18,12 @@ const OMEN = 1;
 const EMERGE = 0.55;
 /** Seconds it stands after the emergence, flaring its eyes, before it shoots. */
 const AIM = 0.3;
-/** Seconds it stays visible after its shot, then it shuts. */
+/** Seconds it stays visible after its shot, then it shuts (or it goes on to its next cycle in the window). */
 const PEEK = 1.2;
+/** One cycle while out: the hop and step, the aim and the shot, and the peek after it. The shortest window. */
+const CYCLE = EMERGE + AIM + PEEK;
+/** A window lasts between one cycle and this many cycles, drawn when it breaks out (about 2.05 to 10.25 seconds). */
+const WINDOW_MAX = 5;
 /** Seconds between two omen motes; each mote is two at most, on a ring round the spot. */
 const MOTE_STEP = 0.14;
 /** Upward speed of the hop (blocks a second): a hop of about half a block. */
@@ -31,14 +37,20 @@ const GOLDEN = 2.39996;
 /** The walk speed, used only for the step out (it never walks on its own). */
 const WALK = 2.5;
 
-/** The direction of its step out, decided when it breaks out (never saved on the enemy: a drawing and a walk only). */
+/** The direction of its last step out (never saved on the enemy: a drawing and a walk only). */
 const steps = new WeakMap<Enemy, [number, number]>();
+/** Seconds of the visible window still to spend, from its breakout to its shut (never saved on the enemy). */
+const windows = new WeakMap<Enemy, number>();
+/** The peek that is followed by another cycle of the same window; any other peek closes it. */
+const again = new WeakSet<Enemy>();
 
 const shut: Behaviour = {
   name: 'shut',
   update(e: Enemy, ctx: EnemyCtx) {
     e.wishX = 0; e.wishZ = 0;
     e.timer -= ctx.dt;
+    const left = windows.get(e);
+    if (left !== undefined) windows.set(e, left - ctx.dt);
     switch (e.state) {
       case 'omen': return omen(e, ctx);
       case 'emerge': return emerge(e);
@@ -76,11 +88,16 @@ function omen(e: Enemy, ctx: EnemyCtx) {
     }
   }
   if (e.timer > 0) return;
-  // it breaks out: a small hop, a step sideways across the line from you, and visible from now on
-  const [dx, dz] = stepDir(e, ctx);
-  steps.set(e, [dx, dz]);
-  e.state = 'emerge'; e.timer = EMERGE; e.tags.delete('shut');
+  // it breaks out for a window of its own, drawn now on the enemy stream, and is visible from now on
+  windows.set(e, CYCLE * (1 + (WINDOW_MAX - 1) * ctx.draw()));
   ctx.hide(e, false);
+  breakOut(e, ctx);
+}
+
+/** A hop up and a step sideways, visible: the start of every cycle of the window, the first one included. */
+function breakOut(e: Enemy, ctx: EnemyCtx) {
+  steps.set(e, stepDir(e, ctx));
+  e.state = 'emerge'; e.timer = EMERGE; e.tags.delete('shut');
   ctx.cue(e, 'leap');
   ctx.fx(e.body.x, e.body.y + 0.6, e.body.z, pal('cold.white'), 6, 1.5, 0.07);
   e.body.vy = HOP;
@@ -103,27 +120,35 @@ function aim(e: Enemy, ctx: EnemyCtx) {
   if (e.timer > 0) return;
   const t = ctx.target(e);
   if (t) ctx.shootAt(e, t.x, t.y + 1, t.z);
-  e.state = 'peek'; e.timer = PEEK;
+  // the peek after this shot is a full one when another cycle still fits after it; otherwise it takes the time left
+  const left = windows.get(e) ?? PEEK;
+  const more = left - PEEK >= EMERGE + AIM;
+  if (more) again.add(e); else again.delete(e);
+  e.state = 'peek'; e.timer = more ? PEEK : left;
 }
 
-/** It has shot: it stays out for PEEK seconds, then shuts. */
+/** It has shot: it stays out, then it goes on to its next cycle of the window or shuts. */
 function peek(e: Enemy, ctx: EnemyCtx) {
   e.pulse = 0.5;
   if (e.timer > 0) return;
+  if (again.has(e)) return breakOut(e, ctx);
   e.state = 'shut'; e.timer = SHUT; e.tags.add('shut'); e.pulse = 0;
+  windows.delete(e);
   ctx.hide(e, true);
 }
 
 /**
- * Where it steps out: sideways from the line from you through it, the side picked by its id so it does not
- * always go the same way. Falls back to the other side, then to standing still (a hop only) when neither is safe.
+ * Where it steps out: sideways from the line from you through it. The side alternates with the last step of the
+ * window, so its cycles zig-zag across the line; the first step's side is picked by its id. Falls back to the other
+ * side, then to standing still (a hop only) when neither is safe.
  */
 function stepDir(e: Enemy, ctx: EnemyCtx): [number, number] {
   const t = ctx.target(e);
   if (!t) return [0, 0];
   const vx = e.body.x - t.x, vz = e.body.z - t.z, l = Math.hypot(vx, vz) || 1;
   const px = -vz / l, pz = vx / l;
-  const side = e.id % 2 ? 1 : -1;
+  const last = steps.get(e);
+  const side = last ? (last[0] * px + last[1] * pz > 0 ? -1 : 1) : (e.id % 2 ? 1 : -1);
   for (const s of [side, -side]) {
     const x = e.body.x + px * s * STEP, z = e.body.z + pz * s * STEP;
     if (ctx.safe(e, x, e.body.y, z)) return [px * s, pz * s];
