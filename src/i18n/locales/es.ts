@@ -1669,7 +1669,7 @@ export const ES: Catalog = {
       chunking: {
         name: 'Agrupamiento',
         description: 'Una cosa grande se convierte en piezas pequeñas que puedes cargar.',
-        effect: 'Una intención que impacta una proyección o un bloque se divide en dos: cada una hace la mitad del daño y de la minería, al 60 % de la velocidad, y sigue su propio camino.',
+        effect: 'Una intención que impacta una proyección o un bloque se divide en dos: cada una hace la mitad del daño y de la minería, al 60 % de la velocidad, y sigue su propio camino. Llevas 1 bloque más.',
         inspiredBy: 'el agrupamiento o chunking (George A. Miller, El número mágico siete, 1956)',
       },
       bounceback: {
