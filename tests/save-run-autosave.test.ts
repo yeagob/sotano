@@ -335,11 +335,11 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     expect(els['continue-preview'].hidden).toBe(false);
     const dateOpts = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' } as const;
     const date = new Date(s.header.savedAt).toLocaleString(locale(), dateOpts);
-    expect(els['continue-preview'].textContent).toBe(`Floor 2 · 2:03 played · ${date}`);
+    expect(els['continue-preview'].textContent).toBe(`Floor 2 · 2 min played · ${date}`);
     setLocale('es');
     try {
       const fecha = new Date(s.header.savedAt).toLocaleString('es', dateOpts);
-      expect(els['continue-preview'].textContent).toBe(`Piso 2 · 2:03 jugados · ${fecha}`);
+      expect(els['continue-preview'].textContent).toBe(`Piso 2 · 2 min jugados · ${fecha}`);
     } finally {
       setLocale('en');
     }
@@ -354,13 +354,13 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     expect(game.act).toHaveBeenCalledExactlyOnceWith('resume');
   });
 
-  it('keeps hours separate when a saved run has passed one hour', async () => {
+  it('rounds to the nearest whole minute even after one hour', async () => {
     const runs = new MemoryRunStore();
     const s = sampleSnapshot();
-    s.header.playMs = 3_661_999;
+    s.header.playMs = 3_690_000;
     await runs.write(await packRun(s));
     const { els } = await menuHarness(runs, () => ({ ok: true }));
-    expect(els['continue-preview'].textContent).toContain('1:01:01 played');
+    expect(els['continue-preview'].textContent).toContain('62 min played');
   });
 
   it('an incompatible run (a newer build\'s): no Continue and no preview, the run is kept', async () => {

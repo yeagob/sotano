@@ -34,17 +34,6 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object
 /** Gives the spinner a frame to show before a long synchronous rebuild. */
 const nextPaint = () => new Promise<void>(done => requestAnimationFrame(() => setTimeout(done, 0)));
 
-/** Active run time as M:SS or H:MM:SS, without counting time away from the game. */
-function playedDuration(playMs: number): string {
-  const seconds = Math.max(0, Math.floor(playMs / 1000));
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return hours > 0
-    ? `${hours}:${pad(minutes % 60)}:${pad(seconds % 60)}`
-    : `${minutes}:${pad(seconds % 60)}`;
-}
-
 export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): void {
   const { game, autosave } = deps;
   const overlay = document.getElementById('overlay');
@@ -89,7 +78,7 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
       preview.textContent = show && resumable
         ? t('save.resumePreview', {
           floor: resumable.header.floor,
-          duration: playedDuration(resumable.header.playMs),
+          minutes: Math.max(0, Math.round(resumable.header.playMs / 60_000)),
           date: new Date(resumable.header.savedAt).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }),
         })
         : '';
