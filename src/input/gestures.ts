@@ -81,6 +81,31 @@ export function swipeDir(dx: number, dy: number, seconds: number): DashDir | nul
   return dy < 0 ? 'forward' : 'back';
 }
 
+/**
+ * How far one press on the practice card travelled (#552). With the pointer locked the position stays put, so the
+ * movement tells the distance; it is summed as a signed net, not as a path. A click's jitter (a few pixels back and
+ * forth, many times a second on a fast mouse) nets to almost nothing and still counts as a tap; a drag does not.
+ */
+export class PressTravel {
+  private dx = 0;
+  private dy = 0;
+  private reach = 0;
+
+  constructor(private readonly x: number, private readonly y: number) {}
+
+  /** One move of the press: the pointer's position, and its movement (the only motion while the pointer is locked). */
+  move(clientX: number, clientY: number, movementX: number, movementY: number) {
+    this.dx += movementX || 0;
+    this.dy += movementY || 0;
+    this.reach = Math.max(this.reach, Math.hypot(clientX - this.x, clientY - this.y));
+  }
+
+  /** The farthest the press got from where it started, in pixels: the position, or the net movement, whichever is more. */
+  get travel(): number {
+    return Math.max(this.reach, Math.hypot(this.dx, this.dy));
+  }
+}
+
 /** How one press on the practice card ended (#375): where it started and ended, and how far it travelled in pixels. */
 export interface PressRelease { startedOnCard: boolean; endedOnCard: boolean; endedOnClose: boolean; travel: number }
 

@@ -32,7 +32,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | restart | "New run" on the menu tab, "Begin again" on the death screen |
 | book | "Download the book" on the pause card or the death screen (at 100%) |
 | mute music, mute effects | tap the two switches under the language choice on the menu tab (44 px square). None in play (#217) |
-| confirm | tap a Presence offer or choice button: it is selected when the finger lifts, provided the finger moved no more than 10 px since it went down (a pan that moves further cancels the selection; the click the tap sends does not select again: #523); tap anywhere to dismiss other banners; on a practice card, tap its "Tap to continue" line or tap outside it (the release decides, a drag never closes it: #375); "Tap to play" on the menu tab |
+| confirm | tap a Presence offer or choice button: it is selected when the finger lifts, provided the finger moved no more than 10 px since it went down (a pan that moves further cancels the selection; the click the tap sends does not select again: #523); tap anywhere to dismiss other banners; on a practice card, tap its "Tap to continue" line or tap outside it (the release decides, a drag never closes it: #375; the tap that closes it fires nothing else, #552); "Tap to play" on the menu tab |
 | back | no separate binding for offers: tap Keep to decline |
 
 References: Minecraft's pocket edition (left joystick, look by dragging on the right, jump at the lower right, tap to place), Noita (fire held while you aim), Isaac (one button per consumable, a glance tells you what you have).
@@ -92,7 +92,7 @@ So with both practices the button kneels while you stand still and dashes while 
 
 ## 3. The screen
 
-The tab button opens the pause menu. Continue returns to play, New run opens a confirmation, and Options opens the sections for controls, graphics, sound, language, the journal and credits. Tap the globe or speaker for direct access. Practices and the map are tabs above the pause menu. The world stops while the screen is open.
+The tab button opens the pause menu. Continue returns to play, and a tap on the backdrop outside the pause card does the same (#533). New run opens a confirmation, and Options opens the sections for controls, graphics, sound, language, the journal and credits. Tap the globe or speaker for direct access. Practices and the map are tabs above the pause menu. The world stops while the screen is open.
 
 ## 4. What leaves the screen
 

@@ -9,6 +9,7 @@ import { Pickups, PUSH_FRICTION, PUSH_SPEED, PUSH_WAIT, type Pickup } from '../s
 import { Player } from '../src/entities/player';
 import { Game } from '../src/game/game';
 import { FIRST_FLOOR } from '../src/content/levels';
+import type { HeartKind } from '../src/content/heart-art';
 import { bandOf, floorY } from '../src/world/floor';
 
 // The game module reads the browser's pointer query once at load; Node has no matchMedia.
@@ -134,14 +135,18 @@ describe('the touch and the magnet of a red heart (Game, on a stub of the game)'
   type Methods = {
     pushesHeart(p: Pickup): boolean;
     pushHeart(p: Pickup, b: { x: number; z: number; vx: number; vz: number }): void;
+    heartFitsNow(kind: HeartKind): boolean;
     touchPickups(): void;
     pullPickups(dt: number): void;
   };
   const methods = Game.prototype as unknown as Methods;
   const Y0 = floorY(FIRST_FLOOR);
 
-  /** A stub with the real touch and magnet rules; the player stands at the origin, the heart 0.5 blocks away. */
-  function stub(hp: number, y = Y0) {
+  /**
+   * A stub with the real touch and magnet rules; the player stands at the origin, the heart 0.5 blocks away.
+   * `maxHearts` is the containers stat (the twelve shared slots fill with containers and extra hearts).
+   */
+  function stub(hp: number, y = Y0, maxHearts = 0) {
     const player = new Player();
     player.hp = hp;
     player.body.x = 0; player.body.y = y; player.body.z = 0;
@@ -149,9 +154,9 @@ describe('the touch and the magnet of a red heart (Game, on a stub of the game)'
     const p = pickups.add('heart', 0.5, y, 0, 3, null, 0, null, 'red');
     const game = {
       player, maxHp: HEART * 4, pickups,
-      stats: { get: (key: string) => (key === 'magnet' ? 3 : 0) },
+      stats: { get: (key: string) => (key === 'magnet' ? 3 : key === 'maxHearts' ? maxHearts : 0) },
       absorbPickup: vi.fn(() => true),
-      pushesHeart: methods.pushesHeart, pushHeart: methods.pushHeart,
+      pushesHeart: methods.pushesHeart, pushHeart: methods.pushHeart, heartFitsNow: methods.heartFitsNow,
     };
     return { game, p, pickups };
   }
@@ -205,5 +210,38 @@ describe('the touch and the magnet of a red heart (Game, on a stub of the game)'
     const hx0 = hurt.p.x;
     methods.pullPickups.call(hurt.game, DT);
     expect(hurt.p.x).toBeLessThan(hx0);
+  });
+
+  it('a red heart below the Roots is attracted only while the player is hurt (issue #555)', () => {
+    const below = floorY(FIRST_FLOOR + 1);
+    const full = stub(HEART * 4, below);
+    full.p.age = 1;
+    const x0 = full.p.x;
+    methods.pullPickups.call(full.game, DT);
+    expect(full.p.x).toBe(x0);
+    expect(full.p.flying).toBeFalsy();
+
+    const hurt = stub(HEART * 2, below);
+    hurt.p.age = 1;
+    const hx0 = hurt.p.x;
+    methods.pullPickups.call(hurt.game, DT);
+    expect(hurt.p.x).toBeLessThan(hx0);
+  });
+
+  it('a layer heart is attracted only when there is room for it in the containers (issue #555)', () => {
+    // twelve slots are all taken by containers: the touch refuses a blue heart, so the magnet must not drag it
+    const full = stub(HEART * 4, Y0, 12);
+    full.p.heart = 'blue';
+    full.p.age = 1;
+    const x0 = full.p.x;
+    methods.pullPickups.call(full.game, DT);
+    expect(full.p.x).toBe(x0);
+
+    const room = stub(HEART * 4, Y0, 11);
+    room.p.heart = 'blue';
+    room.p.age = 1;
+    const rx0 = room.p.x;
+    methods.pullPickups.call(room.game, DT);
+    expect(room.p.x).toBeLessThan(rx0);
   });
 });

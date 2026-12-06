@@ -41,7 +41,7 @@ import { hurtEdge } from './hurt-feedback';
 import { noticeLine, practiceNotices } from './practice-notices';
 import type { Carried } from '../entities/player';
 import { visibleControlRows, type ControlRow, type Device } from '../input/bindings';
-import { practiceReleaseCloses } from '../input/gestures';
+import { PressTravel, practiceReleaseCloses } from '../input/gestures';
 import { activeDevice, onDeviceChange } from '../input/input';
 import { controlKey, controlParams, forDevice, keyLabel } from '../input/labels';
 import type { CardKeys } from './achievement-keeper';
@@ -120,8 +120,6 @@ export interface OfferAnswers { accept: MessageKey; decline: MessageKey; control
 
 export class Hud {
   private hand = $('hand');
-  /** The held-item label above the hand (a flask or meal in hand; see `updateHeld`). */
-  private heldEl = $('held');
   private itemsBar = $('items');
   private debugEl = $('debug');
   private overlay = $('overlay');
@@ -212,14 +210,14 @@ export class Hud {
   private lastItems: readonly ItemDef[] = [];
   private lastDepth = -1;
   private lastBanner: Parameters<Hud['itemBanner']> | null = null;
-  /** The press on the practice card in progress (#375): its pointer, where it started, and how far it moved. */
-  private press: { id: number; x: number; y: number; onCard: boolean; reach: number; path: number } | null = null;
+  /** The press on the practice card in progress (#375): its pointer, whether it started on the card, and how far it moved. */
+  private press: { id: number; onCard: boolean; travel: PressTravel } | null = null;
+  /** The practice card was closed by a press's release since the game last asked (#552): that press is the card's, not the game's. */
+  private practiceClosedByPress = false;
   /** Whether the last press started on the menu's backdrop, outside its card (#521): a click closes a section only then. */
   private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
   private lastPresenceOffer: { nameKey: MessageKey; carried: Carried | readonly Carried[] | undefined; questionKey?: MessageKey; gift: boolean; request?: PresenceRequestText; answers?: OfferAnswers } | null = null;
-  /** The key of the held-item label last drawn (the flask in hand and its language), so it is not redrawn each frame. */
-  private heldKey = '';
   /** The choice card of a presence: a question with up to four answers, and a decline. `selected` is the answer the
    *  navigate action has reached; a tap or the confirm action picks one. */
   private lastPresenceChoice: { nameKey: MessageKey; questionKey: MessageKey; options: readonly MessageKey[]; selected: number; request?: PresenceRequestText } | null = null;
@@ -326,8 +324,9 @@ export class Hud {
         this.menu.back();
         return;
       }
-      // the mouse: a click on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
-      // itself; a press inside the menu never captures the mouse (input.ts capturesMouse, #356)
+      // a click or a tap on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
+      // itself, as Continue does (#533); Input.resume() suppresses the button actions that the same tap could make on
+      // touch. A press inside the menu never captures the mouse (input.ts capturesMouse, #356)
       if (this.menu.started && !this.menu.inSection && backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.onAct?.('resume');
         return;
@@ -860,8 +859,6 @@ export class Hud {
       // slots past the base carry (Furoshiki) are drawn dimmer
       for (let i = 0; i < carry; i++) this.hand.appendChild(this.handSlot(g.player.hand[i], i === active, i >= BASE_STATS.carry));
     }
-    this.updateHeld(g.player.active);
-
     if (--this.debugTimer <= 0 && this.showDebug) {
       this.debugTimer = 15;
       const d = g.debug;
@@ -873,24 +870,6 @@ export class Hud {
     const now = performance.now();
     if (now > this.toastTimer) this.toastEl.classList.remove('show');
     this.sanctuary.frame(now);
-  }
-
-  /**
-   * The held label: while a flask or a meal is the active carried item, its name and what it does sit above the hand
-   * (sotano-popups: the persistent HUD status type). The recipe is never shown.
-   */
-  private updateHeld(c: Carried | undefined) {
-    const f = c && isFlask(c) ? c : null;
-    const key = f ? `${f.potion}:${f.echo ?? ''}:${f.iced ? 1 : 0}` : '';
-    if (key === this.heldKey) return;
-    this.heldKey = key;
-    if (!f) { this.heldEl.classList.remove('show'); this.heldEl.replaceChildren(); return; }
-    const name = document.createElement('b');
-    name.textContent = flaskName(f);
-    const effect = document.createElement('span');
-    effect.textContent = flaskEffect(f);
-    this.heldEl.replaceChildren(name, effect);
-    this.heldEl.classList.add('show');
   }
 
   /** How long a flask lasts, in words: at once, for some sealed rooms, or until the next floor. */
@@ -1360,15 +1339,14 @@ export class Hud {
 
   private practicePress(e: PointerEvent) {
     if (!this.practiceOpen) return;
-    this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, onCard: this.bannerEl.contains(e.target as Node), reach: 0, path: 0 };
+    this.press = { id: e.pointerId, onCard: this.bannerEl.contains(e.target as Node), travel: new PressTravel(e.clientX, e.clientY) };
   }
 
   private practiceMove(e: PointerEvent) {
     const p = this.press;
     if (!p || p.id !== e.pointerId) return;
-    p.reach = Math.max(p.reach, Math.hypot(e.clientX - p.x, e.clientY - p.y));
-    // a locked pointer keeps its position: only the movement tells how far a mouse went
-    p.path += Math.hypot(e.movementX, e.movementY);
+    // a locked pointer keeps its position: the movement (netted, so a click's jitter is not a drag) tells how far it went
+    p.travel.move(e.clientX, e.clientY, e.movementX, e.movementY);
   }
 
   private practiceRelease(e: PointerEvent) {
@@ -1378,7 +1356,19 @@ export class Hud {
     const target = e.target as Element | null;
     const endedOnCard = this.bannerEl.contains(target as Node);
     const endedOnClose = endedOnCard && !!target?.closest?.('.dismiss');
-    if (practiceReleaseCloses({ startedOnCard: p.onCard, endedOnCard, endedOnClose, travel: Math.max(p.reach, p.path) })) this.confirmBanner();
+    if (!practiceReleaseCloses({ startedOnCard: p.onCard, endedOnCard, endedOnClose, travel: p.travel.travel })) return;
+    this.confirmBanner();
+    this.practiceClosedByPress = true;
+  }
+
+  /**
+   * Whether a press's release closed the practice card since the last call (#552). The game consumes that press's
+   * actions (cast, place, the touch tap that came with it) so the click that dismissed the card does nothing else.
+   */
+  takePracticeClosedByPress(): boolean {
+    const closed = this.practiceClosedByPress;
+    this.practiceClosedByPress = false;
+    return closed;
   }
 
   /** Information banners stay until the player clicks (owner rule). */

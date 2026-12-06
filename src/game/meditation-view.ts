@@ -62,6 +62,12 @@ function lamp(on: boolean): HTMLElement {
   return e;
 }
 
+/** A pointer press that starts on one of the Sanctuary's own controls is that control's click (the DOM handler acts on it).
+ *  The global confirm must not also act on the selected choice in the same press: the close ✕ would start a sitting (#551). */
+export function pressClaimsConfirm(startedOnControl: boolean, pointerConfirm: boolean): boolean {
+  return startedOnControl && pointerConfirm;
+}
+
 export class MeditationView {
   app: MeditationApp | null = null;
   private root: HTMLElement | null = null;
@@ -77,6 +83,8 @@ export class MeditationView {
   private openedAt = 0;
   private lastFrame = 0;
   private lastInput = 0;
+  /** Whether the last pointer press began on one of the layer's controls (see pressClaimsConfirm). */
+  private pressOnControl = false;
   private sceneT = 0;
   private pShown = 0;
   private endAt = 0;
@@ -106,7 +114,10 @@ export class MeditationView {
     // a click on the layer must not move the focus to a button: Enter would then press it twice
     root.addEventListener('mousedown', e => e.preventDefault());
     root.addEventListener('pointermove', () => this.touched());
-    root.addEventListener('pointerdown', () => this.touched());
+    root.addEventListener('pointerdown', e => {
+      this.touched();
+      this.pressOnControl = !!(e.target as HTMLElement | null)?.closest?.('[data-id]');
+    });
     root.addEventListener('click', e => {
       const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-id]');
       if (!b) return;
@@ -202,6 +213,8 @@ export class MeditationView {
   /** One frame of input from the bindings (keyboard and gamepad). The mouse and touch press the buttons. */
   input(inp: Input, now: number) {
     if (!this.app) return;
+    // the press that clicks a control is answered by its click: the confirm of the same press waits until it is up (#551)
+    if (pressClaimsConfirm(this.pressOnControl, inp.pointerConfirm)) inp.suppress('confirm');
     const tiles = [...this.ui.querySelectorAll<HTMLElement>('.tile')];
     const cols = Math.max(1, tiles.filter(b => b.offsetTop === tiles[0]?.offsetTop).length);
     const n = inp.navigate();

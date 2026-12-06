@@ -123,7 +123,7 @@ describe('black heart', () => {
 
   describe('in the game (Game.collectHeart and heartLost, on a stub of the game)', () => {
     // The real methods run on a plain object with the systems they touch; the renderer is not needed.
-    type GameMethods = { collectHeart(kind: string): boolean; heartLost(kind: string): void };
+    type GameMethods = { collectHeart(kind: string): boolean; heartLost(kind: string): void; heartFitsNow(kind: string): boolean };
     const methods = Game.prototype as unknown as GameMethods;
     const stub = (player: Player, maxHearts = 2) => {
       const toasts: string[] = [];
@@ -133,6 +133,7 @@ describe('black heart', () => {
         stats: { get: (key: string) => (key === 'maxHearts' ? maxHearts : 0) },
         bus, hud: { toast: (key: string) => { toasts.push(key); } },
         particles: { burst: () => undefined }, heal: () => undefined, collect: () => true,
+        heartFitsNow: methods.heartFitsNow,
       };
       return { game, toasts };
     };
