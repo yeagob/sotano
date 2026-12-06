@@ -9,7 +9,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## 0.3.5.f3 · 2026-12-06
 
 ### Fixed
-- Completing a room no longer blocks future autosaves. The run saves after a room is cleared as soon as it is safe, and the 60-second autosave still runs (#497).
+- Completing a room no longer blocks future autosaves. The run saves as soon as it is safe after clearing a room, finishing its final challenge wave, or defeating a boss, and the 60-second autosave still runs (#497).
 
 ## 0.3.5.f2 · 2026-12-05
 
