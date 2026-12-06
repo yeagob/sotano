@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MAT } from '../src/content/materials';
+import { AIR, MAT } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
 import { floorY, growTreeRoots, SURFACE_Y } from '../src/world/floor';
 import { VoxelWorld } from '../src/world/world';
 import { GiantTree } from '../src/world/tree';
+import { buildRun } from './helpers';
 
 function roots(seed: number) {
   const w = new VoxelWorld(160, SURFACE_Y + 24, 160);
@@ -60,3 +61,33 @@ describe('underground tree roots', () => {
   });
 
 });
+
+// Wood must remain visible on room boundaries after the rooms have been carved.
+it('leaves real roots exposed along upper rooms while tapering through floor 5', () => {
+  let floorFaces = 0, ceilingFaces = 0;
+  for (const seed of [1, 42, 99, 0xbeef]) {
+    const run = buildRun(seed, 6);
+    const faces = run.floors.map(floor => {
+      let count = 0;
+      for (const room of floor.rooms) for (let row = 0; row < room.d; row++) for (let col = 0; col < room.w; col++) {
+        if (!room.open[col + row * room.w]) continue;
+        const x = room.x0 + col, z = room.z0 + row;
+        for (let y = room.y0; y < room.y0 + room.height; y++) {
+          if (run.w.get(x, y, z) !== AIR) continue;
+          if (y === room.y0 && run.w.get(x, y - 1, z) === MAT.rootbark) floorFaces++;
+          if (run.w.get(x, y + 1, z) === MAT.rootbark) ceilingFaces++;
+          for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) {
+            if (run.w.get(x + dx, y + dy, z + dz) === MAT.rootbark) count++;
+          }
+        }
+      }
+      return count;
+    });
+    expect(faces[0]).toBeGreaterThan(20);
+    expect(faces[1]).toBeGreaterThan(20);
+    expect(faces[0]).toBeGreaterThan(faces[4]);
+    expect(faces[5]).toBeLessThan(20);
+  }
+  expect(floorFaces).toBeGreaterThan(0);
+  expect(ceilingFaces).toBeGreaterThan(0);
+}, 120000);
