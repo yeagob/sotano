@@ -66,7 +66,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
     shakeAmount: () => 0,
     sanctuary: { covering: false },
     sanctuaryOpen: false, screenOpen: false, tollOpen: false, bannerOpen: false, presenceOfferOpen: false,
-    kairos() {}, update() {}, fadeIn() {}, fadeOut() {}, dismissBanner() {}, screenKey() {}, closeScreen() {}, closeToll() {},
+    kairos() {}, update() {}, fadeIn() {}, fadeOut() {}, dismissBanner() {}, takePracticeClosedByPress: () => false, screenKey() {}, closeScreen() {}, closeToll() {},
     moveSelection() {}, confirmToll() {}, setFov() {}, viewfinder() {}, setPhotoButton() {}, restartHoldProgress() {},
   };
   const hold = new RestartHold();
