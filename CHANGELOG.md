@@ -6,6 +6,11 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+## 0.3.5.f5 · 2026-12-06
+
+### Fixed
+- Boss fights only start once the player enters the arena. Digging or falling through the rock above it no longer wakes the boss (#597).
+
 ## 0.3.5.f4 · 2026-12-06
 
 ### Fixed
