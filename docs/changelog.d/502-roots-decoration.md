@@ -1,4 +1,4 @@
-### Roots room details
+### #502 — Roots room details
 
 - **Added (src/render/room-dressing.ts)**: Small exposed roots and sediment in the start and treasure rooms.
 
