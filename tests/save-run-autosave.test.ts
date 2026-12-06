@@ -335,11 +335,11 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     expect(els['continue-preview'].hidden).toBe(false);
     const dateOpts = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' } as const;
     const date = new Date(s.header.savedAt).toLocaleString(locale(), dateOpts);
-    expect(els['continue-preview'].textContent).toBe(`Floor 2 · 2 min played · ${date}`);
+    expect(els['continue-preview'].textContent).toBe(`Floor 2 · 2 min · ${date}`);
     setLocale('es');
     try {
       const fecha = new Date(s.header.savedAt).toLocaleString('es', dateOpts);
-      expect(els['continue-preview'].textContent).toBe(`Piso 2 · 2 min jugados · ${fecha}`);
+      expect(els['continue-preview'].textContent).toBe(`Piso 2 · 2 min · ${fecha}`);
     } finally {
       setLocale('en');
     }
@@ -360,7 +360,7 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     s.header.playMs = 3_690_000;
     await runs.write(await packRun(s));
     const { els } = await menuHarness(runs, () => ({ ok: true }));
-    expect(els['continue-preview'].textContent).toContain('62 min played');
+    expect(els['continue-preview'].textContent).toContain('62 min ·');
   });
 
   it('an incompatible run (a newer build\'s): no Continue and no preview, the run is kept', async () => {
