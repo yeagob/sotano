@@ -220,7 +220,7 @@ defineSynergy({
 
 ```
 on gain / lose / restore / new floor:
-  for each source we installed: bus.off(source), stats.removeSource(source)
+  for all sources we installed, in one pass: bus.offSources(set), stats.removeSources(set)
   active synergies = those whose requires are all met
   suppressed = union of their suppress lists
   for each held item (acquisition order): install stats + hooks (skip suppressed), source = item:<uid>
