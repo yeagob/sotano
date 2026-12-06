@@ -139,9 +139,10 @@ export function buildChest(opts: { keys: number; practice: boolean }): ChestMode
   box(top, wood, -7, 7, 12, 13, -2, 3);
   for (const x of bx) {
     // the band's underside sits a hair above the lid's inside face: flush, the two flicker (z-fighting)
-    box(top, band, x, x + bw, opts.practice ? 9 : 8.05, 11, -5, 7);
-    box(top, band, x, x + bw, 10, 13, -4, 6);
-    box(top, band, x, x + bw, 12, 14, -2, 4);
+    // and its back sits a hair behind the lid's back faces, on the hinge side: sharing their planes, they flickered too
+    box(top, band, x, x + bw, opts.practice ? 9 : 8.05, 11, -5.05, 7);
+    box(top, band, x, x + bw, 10, 13, -4.05, 6);
+    box(top, band, x, x + bw, 12, 14, -2.05, 4);
   }
   // the brass trim on the lid's front edge; a padlock's shackle takes the middle of it
   if (opts.practice && locked) {
@@ -152,7 +153,8 @@ export function buildChest(opts: { keys: number; practice: boolean }): ChestMode
   let lock: THREE.Group | null = null;
   const keyholes: THREE.Mesh[] = [];
   if (!locked) {
-    box(top, m.brass, -1, 1, 6, 10, 6, 7);
+    // the clasp stands a hair proud of the practice trim it crosses: flush, the two brasses fought
+    box(top, m.brass, -1, 1, 6, 10, 6, 7.1);
     box(body, m.brassDark, -2, 2, 5, 7, 5, 6);
   } else {
     lock = new THREE.Group();

@@ -96,6 +96,8 @@ export class DebrisView {
 export class CrackView {
   private layers: THREE.InstancedMesh[] = [];
   private m = new THREE.Matrix4();
+  /** The crack layers' materials: they take the rooms' light like the block under them (render/room-light.ts). */
+  get materials(): THREE.Material[] { return this.layers.map(l => l.material as THREE.Material); }
 
   constructor(scene: THREE.Scene, private max = 96) {
     const geo = new THREE.BoxGeometry(1.004, 1.004, 1.004);

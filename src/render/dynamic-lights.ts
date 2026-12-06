@@ -98,6 +98,27 @@ export function selectLights(c: LightCandidates, ex: number, ey: number, ez: num
 const SHADER_TAG = '/dynamic-lights-1';
 
 /**
+ * A white bomb is a light while its fuse burns, and its love explosion is a burst of light (owner, 2026-12-06: "the
+ * positive bomb is a light source; in fact it is an explosion of light"). A dark bomb and its blast give none. The burst
+ * rises over `BURST_RISE` seconds (one smooth swell, not a flash) and dies away by `BURST_LIFE`.
+ */
+export const BOMB_LIGHT_RADIUS = 2.5;
+export const BOMB_LIGHT_ENERGY = 0.4;
+export const BURST_RISE = 0.15;
+export const BURST_LIFE = 1.1;
+export const BURST_ENERGY = 1;
+/** The burst's reach beyond the blast's own radius, in blocks. */
+export const BURST_SPILL = 2;
+
+/** The burst's strength at `t` seconds after the explosion: 0 → 1 over the rise (smooth), then down to 0 by its life. */
+export function burstEnvelope(t: number): number {
+  if (!(t >= 0) || t >= BURST_LIFE) return 0;
+  if (t < BURST_RISE) { const k = t / BURST_RISE; return k * k * (3 - 2 * k); }
+  const k = 1 - (t - BURST_RISE) / (BURST_LIFE - BURST_RISE);
+  return k * k;
+}
+
+/**
  * The light term, added to the outgoing colour just before the opaque step (after the colour, the AO and the
  * umbral study, so it is not darkened). Falloff t² from the centre to the radius; a face toward the light takes the
  * full term, a face away takes 35 % of it (the skirt, so a corner never cuts hard and a dark room is still lit).

@@ -111,7 +111,7 @@ import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
 import { RoomDressing } from '../render/room-dressing';
 import { RoomLight, roomLightOff } from '../render/room-light';
-import { DynamicLights } from '../render/dynamic-lights';
+import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
 import { addFriendlyLights } from '../render/friendly-light';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
@@ -370,6 +370,8 @@ export class Game {
   /** The hands are drawn in their own scene at the origin: this maps it onto the eye, for the room light (render/room-light.ts). */
   private readonly handsFrame = { value: new THREE.Matrix4() };
   private objectScan = 0;
+  /** The love explosions' bursts of light still glowing: where, how far, and when each went off (game time). */
+  private lightBursts: { x: number; y: number; z: number; r: number; at: number }[] = [];
   /** The rooms' torch light below ground (docs/art/LIGHTING.md §3), rebuilt with each run; none in the sandbox. */
   private roomLight?: RoomLight;
   private lightIntention = true;
@@ -822,6 +824,8 @@ export class Game {
     this.missileView = new MissileView(this.scene);
     this.cutHalves = new CutHalves(this.scene, this.atlas);
     this.cracks = new CrackView(this.scene);
+    // a cracking block's cracks take the light of the block under them (practices and intentions too)
+    for (const m of this.cracks.materials) this.dynamicLights.attach(m);
     this.intents = new Intents(this.scene, {
       solid: (x, y, z) => this.solid(x, y, z),
       tier: (x, y, z) => mat(this.world.get(x, y, z)).tier,
@@ -1048,9 +1052,12 @@ export class Game {
     this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
     this.roomLight?.attach(this.chunks.material, true);
+    // water is not a light: it takes the rooms' shade and torches like the blocks (lava and fire keep their own glow)
+    this.roomLight?.attach(this.chunks.waterMaterial);
+    for (const m of this.cracks.materials) this.roomLight?.attach(m);
     this.dynamicLights.attach(this.chunks.material);
     this.debris = this.newDebris();
-    this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
+    this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = []; this.lightBursts = [];
     this.missiles.clear(); this.lastCastTap = -Infinity; this.missileHinted = false;
     this.doors = new Doors(this.dungeonRoot, this.roomLight, this.dynamicLights);
     this.pickups = new Pickups(this.dungeonRoot);
@@ -5028,6 +5035,9 @@ export class Game {
    */
   private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile') {
     const r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), ri = Math.ceil(r);
+    // an explosion of light: it lights the blocks round it for a moment (the Intention light switch)
+    const bursts = (this.lightBursts ??= []);
+    if (bursts.length < 8) bursts.push({ x, y, z, r: r + BURST_SPILL, at: this.time });
     for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
       const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
       const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
@@ -7436,8 +7446,22 @@ export class Game {
     }
     if (this.lightIntention) {
       this.intents.lightsInto(cand);
+      // a negative missile is not a light, a positive one is (owner, 2026-12-06)
       for (const m of this.missiles.list) {
-        cand.add(m.x, m.y, m.z, PRACTICE_LIGHT_RADIUS + 0.5, m.polarity === 'negative' ? pal('light.ember') : pal('light.gold'), 0.8 * Math.min(1, m.age / 0.35));
+        if (m.polarity === 'negative') continue;
+        cand.add(m.x, m.y, m.z, PRACTICE_LIGHT_RADIUS + 0.5, pal('light.gold'), 0.8 * Math.min(1, m.age / 0.35));
+      }
+      // a white bomb glows while its fuse burns; its love explosion is a burst of light (dynamic-lights.ts)
+      const deb = this.debris;
+      for (let i = 0; i < deb.fuse.length; i++) {
+        if (deb.fuse[i]! <= 0 || deb.love[i] !== 1) continue;
+        cand.add(deb.pos[i * 3]!, deb.pos[i * 3 + 1]!, deb.pos[i * 3 + 2]!, BOMB_LIGHT_RADIUS, pal('light.hot'), BOMB_LIGHT_ENERGY);
+      }
+      const bursts = this.lightBursts ?? [];
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i]!, t = this.time - b.at;
+        if (t >= BURST_LIFE || t < 0) { bursts.splice(i, 1); continue; }
+        cand.add(b.x, b.y, b.z, b.r, pal('light.core'), BURST_ENERGY * burstEnvelope(t));
       }
     }
     lights.pick(this.camera.position.x, this.camera.position.y, this.camera.position.z);

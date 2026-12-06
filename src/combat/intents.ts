@@ -81,14 +81,12 @@ const THIRD = (2 * Math.PI) / 3;
 const STRAND_LIFE = 3;
 const SHOT_LIFE = 6;
 
-/** The light an intention gives (DECISIONS §15.1): radius in blocks, the energy of a positive and a negative one, and
- *  the seconds it takes to fade in at launch and to fade out before its life ends. */
+/** The light a positive intention gives (DECISIONS §15.1): radius in blocks, energy, and the seconds it takes to fade in
+ *  at launch and to fade out before its life ends. A negative intention gives none (owner, 2026-12-06). */
 const LIGHT_RADIUS = 3.5;
 const LIGHT_ENERGY = 0.9;
-const LIGHT_ENERGY_NEGATIVE = 0.6;
 const LIGHT_FADE_IN = 0.4;
 const LIGHT_FADE_OUT = 1;
-const LIGHT_NEGATIVE = pal('light.ember');
 
 /** Anything that takes a light (the game's candidates for the dynamic lights). */
 export interface IntentLightSink { add(x: number, y: number, z: number, radius: number, colour: number, energy: number): boolean }
@@ -347,8 +345,9 @@ export class Intents {
       const life = t.orbit ? STRAND_LIFE : SHOT_LIFE;
       const fade = Math.min(1, t.age / LIGHT_FADE_IN) * Math.min(1, Math.max(0, (life - t.age) / LIGHT_FADE_OUT));
       if (!(fade > 0)) continue;
-      const neg = t.spec.polarity === 'negative';
-      sink.add(t.pos.x, t.pos.y, t.pos.z, LIGHT_RADIUS, neg ? LIGHT_NEGATIVE : t.spec.color, (neg ? LIGHT_ENERGY_NEGATIVE : LIGHT_ENERGY) * fade);
+      // a negative intention is not a light (owner, 2026-12-06): only the positive ones give it
+      if (t.spec.polarity === 'negative') continue;
+      sink.add(t.pos.x, t.pos.y, t.pos.z, LIGHT_RADIUS, t.spec.color, LIGHT_ENERGY * fade);
     }
   }
 

@@ -1,5 +1,5 @@
-// Where a room's visual dressing goes: a wall fire lamp, dirt along its wall-floor joins and cave moss in the corners of
-// damp rooms (docs/art/DECISIONS.md §15, issue #502). Pure: no three.js, no randomness from the run's streams. Every
+// Where a room's visual dressing goes: a wall fire lamp and cave moss in the corners of damp
+// rooms (docs/art/DECISIONS.md §15, issue #502). Pure: no three.js, no randomness from the run's streams. Every
 // choice is a hash of the room's id and its tile, read from the world as it was carved, so the same seed always dresses
 // the same room the same way and nothing here changes what the world is (no blocks, no collision, no pins).
 
@@ -15,8 +15,6 @@ export interface DressingRoom {
   readonly x0: number; readonly y0: number; readonly z0: number;
   readonly w: number; readonly d: number; readonly height: number;
   readonly open: Uint8Array;
-  /** The room's template: the Roots' composed rooms (`roots-…`) are kept clean of dirt. */
-  readonly template?: string;
 }
 
 /** What the planner asks of the world: solid blocks and element bytes, by world coordinates. */
@@ -41,7 +39,7 @@ export function clearsWallPanels(lamp: LampPlace, panels: readonly Mount[]): boo
   });
 }
 
-/** A floor tile with the walls it stands against (sides), dressed with dirt along those joins or moss in a corner. */
+/** A floor tile with the walls it stands against (sides), dressed with moss in a damp room's corner. */
 export interface TilePlace { readonly x: number; readonly y: number; readonly z: number; readonly sides: readonly WallSide[] }
 
 export interface RoomDressingPlan {
@@ -50,7 +48,6 @@ export interface RoomDressingPlan {
   readonly damp: boolean;
   /** Its wall torches, the room's own light (owner, 2026-12-06: torches in every room). Empty only where no wall fits one. */
   readonly lamps: readonly LampPlace[];
-  readonly dirt: readonly TilePlace[];
   readonly moss: readonly TilePlace[];
 }
 
@@ -68,9 +65,6 @@ export const LAMP_SPACING = 6;
 export function lampCount(tiles: number): number {
   return Math.max(1, Math.min(MAX_LAMPS, Math.round(tiles / TILES_PER_LAMP)));
 }
-/** Share of wall-floor join tiles that take a dirt strip. */
-export const DIRT_CHANCE = 0.4;
-
 /** A deterministic [0, 1) from integers (a 32-bit mix). Never the run's RNG: dressing must not move any stream. */
 export function unit(...parts: number[]): number {
   let h = 0x9e3779b1;
@@ -88,7 +82,7 @@ export function flicker(t: number): number {
 /**
  * The wall sides a tile at (c, r) of a room stands against. A side counts only where the wall is solid at the floor row
  * and both of its neighbours along the wall are solid too: a doorway's opening (air in the wall) and the tiles beside it
- * get no dirt or moss, so nothing lies in a doorway's way or at its frame.
+ * get no moss, so nothing lies in a doorway's way or at its frame.
  */
 function wallSides(room: DressingRoom, w: DressingWorld, c: number, r: number): WallSide[] {
   const { x0, y0, z0 } = room;
@@ -168,7 +162,10 @@ function chooseLamps(room: DressingRoom, spots: readonly LampPlace[]): LampPlace
   return out;
 }
 
-/** The room's dressing: damp or dry, its torches, dirt on joins and moss in corners (damp rooms only). */
+/**
+ * The room's dressing: damp or dry, its torches and moss in corners (damp rooms only). No dirt on the joins: its strips
+ * read as a cut skirting in the Roots and as odd things on the floor below (owner, 2026-12-06), so it is gone.
+ */
 export function planRoomDressing(room: DressingRoom, w: DressingWorld, panels: readonly Mount[] = []): RoomDressingPlan {
   const { id, x0, y0, z0, w: W, d: D, height } = room;
   // water in the room, in its pits too (a pit lies two rows under the floor at most: DECISIONS, MAX_PIT)
@@ -182,10 +179,7 @@ export function planRoomDressing(room: DressingRoom, w: DressingWorld, panels: r
   const row = lampRow(height);
   const lamps = row === undefined ? [] : chooseLamps(room, lampSpots(room, w, row).filter(lamp => clearsWallPanels(lamp, panels)));
 
-  const dirt: TilePlace[] = [];
   const moss: TilePlace[] = [];
-  // the Roots are a composed, kept place: no dirt on their joins (owner, 2026-12-06: the strips read as a cut skirting)
-  const clean = room.template?.startsWith('roots-') ?? false;
   for (let r = 0; r < D; r++) for (let c = 0; c < W; c++) {
     if (room.open[c + r * W] !== 1) continue;
     const x = x0 + c, z = z0 + r;
@@ -193,25 +187,12 @@ export function planRoomDressing(room: DressingRoom, w: DressingWorld, panels: r
     const sides = wallSides(room, w, c, r);
     if (!sides.length) continue;
     const corner = (c === 0 || c === W - 1) && (r === 0 || r === D - 1);
-    if (damp && corner) {
-      moss.push({ x, y: y0, z, sides });
-    } else if (!clean && unit(id, x, z, 5) < DIRT_CHANCE) {
-      dirt.push({ x, y: y0, z, sides });
-    }
+    if (damp && corner) moss.push({ x, y: y0, z, sides });
   }
-  return { room: id, damp, lamps, dirt, moss };
+  return { room: id, damp, lamps, moss };
 }
 
 /** The tile's inward offset for a side: where a strip against that wall begins and ends inside its tile. */
-/**
- * A dirt stain on a join: a flat patch on the floor against the wall, its stretch along the wall `a`–`b` (0–1 of the tile)
- * and its reach out from the wall `depth`. Tile-local box corners.
- */
-export function stainSpan(side: WallSide, a: number, b: number, depth: number): { x0: number; x1: number; z0: number; z1: number } {
-  const s = sideSpan(side, depth);
-  return side === 'x-' || side === 'x+' ? { ...s, z0: a, z1: b } : { ...s, x0: a, x1: b };
-}
-
 export function sideSpan(side: WallSide, depth: number): { x0: number; x1: number; z0: number; z1: number } {
   switch (side) {
     case 'x-': return { x0: 0, x1: depth, z0: 0, z1: 1 };

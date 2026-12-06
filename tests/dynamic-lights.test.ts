@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import {
-  CANDIDATE_CAP, DynamicLights, LIGHT_SLOTS, LightCandidates, createLightSlots, selectLights,
+  BURST_LIFE, BURST_RISE, burstEnvelope, CANDIDATE_CAP, DynamicLights, LIGHT_SLOTS, LightCandidates, createLightSlots, selectLights,
 } from '../src/render/dynamic-lights';
 import { Intents, intentFromStats, type IntentHooks } from '../src/combat/intents';
 import { BASE_STATS } from '../src/core/stats';
@@ -250,7 +250,7 @@ const hooks: IntentHooks = {
 };
 
 describe('dynamic lights: intentions', () => {
-  it('lights a shot in flight in its own colour (negative ones in ember), fading in and out without a jump', () => {
+  it('lights a positive shot in flight in its own colour, a negative one not at all, fading in and out without a jump', () => {
     const intents = new Intents(new THREE.Scene(), hooks);
     intents.fire(intentFromStats(BASE_STATS, 'positive'), new THREE.Vector3(0, 2, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
     intents.fire(intentFromStats(BASE_STATS, 'negative'), new THREE.Vector3(0, 2, 5), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
@@ -268,16 +268,35 @@ describe('dynamic lights: intentions', () => {
       energies.push(frame);
       intents.update(dt);
     }
-    expect(colours).toContain(pal('light.ember'));
-    expect(colours.length).toBeGreaterThanOrEqual(2);
+    // a negative intention is not a light (owner, 2026-12-06): only the positive shot is added
+    expect(colours).not.toContain(pal('light.ember'));
+    expect(colours.length).toBe(1);
     // no light at launch, a light while flying, none once the shot has ended (6 s)
     expect(energies[0]!.length).toBe(0);
-    expect(energies[60]!.length).toBe(2);
+    expect(energies[60]!.length).toBe(1);
     expect(energies[60 * 7]!.length).toBe(0);
     // a shot never flashes: the energy changes by less than 0.05 between two frames
     for (let f = 1; f < energies.length; f++) {
       const a = energies[f - 1]!, b = energies[f]!;
       for (let k = 0; k < Math.min(a.length, b.length); k++) expect(Math.abs(b[k]! - a[k]!)).toBeLessThan(0.05);
     }
+  });
+});
+
+describe('dynamic lights: the love explosion', () => {
+  it('swells smoothly, peaks at 1, dies away by its life, and never jumps between two frames', () => {
+    expect(burstEnvelope(-0.1)).toBe(0);
+    expect(burstEnvelope(0)).toBe(0);
+    expect(burstEnvelope(BURST_RISE)).toBeCloseTo(1, 6);
+    expect(burstEnvelope(BURST_LIFE)).toBe(0);
+    let last = 0;
+    for (let t = 0; t <= BURST_LIFE + 0.1; t += 1 / 60) {
+      const e = burstEnvelope(t);
+      expect(e).toBeGreaterThanOrEqual(0);
+      expect(e).toBeLessThanOrEqual(1);
+      expect(Math.abs(e - last)).toBeLessThan(0.2); // a swell over 0.15 s, not a flash
+      last = e;
+    }
+    expect(BURST_RISE).toBeGreaterThanOrEqual(0.1);
   });
 });

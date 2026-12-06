@@ -35,7 +35,7 @@ const rec = await startRecording(browser, {
   feature: 'room-dressing',
   slug: 'lamps-before-after',
   issue: 502,
-  title: 'Wall fire lamps, dirt and moss: a dry room and a damp room, before and after',
+  title: 'Wall fire lamps and moss: a dry room and a damp room, before and after',
   description: 'One seed, one floor: a dry room with its wall lamp (dark while the room holds projections, lit once cleared) and a damp room with moss in its corners. Each is shot with the dressing off (before) and on (after). Passes when the page plan finds both kinds of room on the floor and every frame is taken.',
   url,
   seed: SEED,
@@ -64,7 +64,7 @@ const plan = () => page.evaluate(async k => {
   return f.rooms.map(r => {
     const p = planRoomDressing(r, g.world);
     return {
-      id: r.id, type: r.type, damp: p.damp, lamp: p.lamps[0] ?? null, lamps: p.lamps.length, moss: p.moss.length, dirt: p.dirt.length,
+      id: r.id, type: r.type, damp: p.damp, lamp: p.lamps[0] ?? null, lamps: p.lamps.length, moss: p.moss.length,
       cleared: !!g.roomState.get(r.id)?.cleared, x0: r.x0, y0: r.y0, z0: r.z0, w: r.w, d: r.d,
     };
   });

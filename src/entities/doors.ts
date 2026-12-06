@@ -70,7 +70,8 @@ export class Doors {
     let m = this.mats.get(look);
     if (!m) {
       m = new THREE.MeshLambertMaterial({ map: doorTexture(look) });
-      this.lightingStudy?.attach(m);
+      // a door is a lit object (Lambert): it takes the rooms' light like the chest, not the blocks' patch under the scene's light
+      this.lightingStudy?.attachObject(m);
       this.lights?.attach(m);
       this.mats.set(look, m);
     }
