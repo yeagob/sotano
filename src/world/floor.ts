@@ -340,8 +340,10 @@ export function growTreeRoots(w: VoxelWorld, rng: Rng) {
     const forkAngle = angle + (k % 2 ? 0.8 : -0.8);
     let forkX = 0, forkZ = 0;
     for (let depth = 0; depth <= length; depth++) {
-      const t = depth / length, a = angle + bend * t;
-      const distance = start + spread * t + 1.5 * Math.sin(t * Math.PI * 2 + phase) * t;
+      const t = depth / length;
+      // Broad alternating bends remain visible over several floors, with no offset at the trunk.
+      const a = angle + bend * t + 0.20 * (Math.sin(t * Math.PI * 2 + phase) - Math.sin(phase));
+      const distance = start + spread * t + 5 * (Math.sin(t * Math.PI * 2 + phase) - Math.sin(phase));
       const x = Math.round(cx + Math.cos(a) * distance), z = Math.round(cz + Math.sin(a) * distance);
       const y = SURFACE_Y - depth;
       const radius = Math.max(0, Math.ceil(2.7 * (1 - t)) - 1);
@@ -370,8 +372,9 @@ export function growTreeRoots(w: VoxelWorld, rng: Rng) {
     // A slender offshoot grows from the parent, drifting sideways as it descends.
     let px = forkX, pz = forkZ;
     for (let step = 1; step <= forkLength; step++) {
-      const x = forkX + Math.round(Math.cos(forkAngle) * step * 0.45);
-      const z = forkZ + Math.round(Math.sin(forkAngle) * step * 0.45);
+      const curve = 2.5 * (1 - Math.cos(Math.PI * step / forkLength));
+      const x = forkX + Math.round(Math.cos(forkAngle) * step * 0.45 - Math.sin(forkAngle) * curve);
+      const z = forkZ + Math.round(Math.sin(forkAngle) * step * 0.45 + Math.cos(forkAngle) * curve);
       const y = SURFACE_Y - forkAt - step;
       while (true) {
         if (w.inside(px, y, pz)) {
