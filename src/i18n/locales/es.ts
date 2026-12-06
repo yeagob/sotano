@@ -164,7 +164,7 @@ export const ES: Catalog = {
     'save.import': 'Cargar desde archivo',
     'save.importHint': 'Al cargar un archivo, su progreso se suma al tuyo y su partida sustituye a la que estás jugando.',
     'save.savedRun': 'Partida guardada en el piso {floor}, {time}.',
-    'save.resumePreview': 'Partida guardada en el piso {floor}, {time}. Llaves: {keys}. Bombas: {bombs}.',
+    'save.resumePreview': 'Piso {floor} · {duration} jugados · {date}',
     'save.noRun': 'Aún no hay ninguna partida guardada. La partida se guarda sola al entrar en salas y pisos.',
     'save.runsNotSaved': 'Aquí hay una partida guardada con una versión más nueva del juego, así que las partidas de esta versión no se guardan.',
     'save.exported': 'Archivo de guardado descargado.',
