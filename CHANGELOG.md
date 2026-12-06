@@ -9,6 +9,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 ### Fixed
 - Picking up or changing floor with many practices held is faster: the HUD item strip no longer re-encodes every icon, and the item rebuild removes its effects in one pass (#520).
 
+### Changed
+- The tunnel from the staircase now leads into the giant tree's centre by a longer covered walk (#522).
+
 ### Added
 - Chests can now rarely hold a potion or a meal, on any floor (#526).
 
