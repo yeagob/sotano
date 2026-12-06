@@ -23,7 +23,7 @@ export interface GenInputs {
   staircase: boolean;
 }
 
-export type EchoKeptPlain = { kind: 'bomb' | 'key'; count: number } | { kind: 'practice'; item: string };
+export type EchoKeptPlain = { kind: 'bomb' | 'key'; count: number } | { kind: 'practice'; item: string; pool?: string[] };
 
 /** One mountains exception as `Mountains.exportEdits` writes it. */
 export interface TerrainEditPlain { chunk: [number, number, number]; li: number; m: number; kind: number }

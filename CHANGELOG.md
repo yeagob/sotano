@@ -6,6 +6,8 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+- The Echo gives back a practice you do not already hold, when one of the practices kept from your last run is free (#518).
+
 ## 0.3.5.f2 · 2026-12-05
 
 ### Fixed
