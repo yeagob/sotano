@@ -53,6 +53,9 @@ export class DebrisSystem {
   readonly cooldown: Float32Array;
   /** Item-defined labels ('volatile'…) on cubes that were thrown or kicked. Sparse. */
   readonly tags: (Set<string> | null)[];
+  /** 1 while a cube is a thrown block in the air (set by the throw, cleared when it lands, is kicked or goes):
+   *  a thrown block that hits a projection knocks it back harder than a kicked one (issue #534). */
+  readonly thrown: Uint8Array;
   /** Seconds left on a bomb's fuse (0 = not a bomb). Bombs are pinned: never recycled, never age out. */
   readonly fuse: Float32Array;
   /** 1 for a white bomb (placed while the polarity was positive): its fuse ends in a love explosion. Cleared with the fuse. */
@@ -87,6 +90,7 @@ export class DebrisSystem {
     this.age = new Float32Array(max);
     this.cooldown = new Float32Array(max);
     this.tags = new Array(max).fill(null);
+    this.thrown = new Uint8Array(max);
     this.fuse = new Float32Array(max);
     this.love = new Uint8Array(max);
     this.hopT = new Float32Array(max);
@@ -126,6 +130,7 @@ export class DebrisSystem {
     this.age[i] = 0;
     this.cooldown[i] = 0.25;
     this.tags[i] = null;
+    this.thrown[i] = 0;
     this.fuse[i] = 0;
     this.love[i] = 0;
     this.hopT[i] = 0;
@@ -142,6 +147,7 @@ export class DebrisSystem {
     this.stuckSpinT[i] = 0;
     this.stuckPushes[i] = 0;
     this.tags[i] = null;
+    this.thrown[i] = 0;
     this.fuse[i] = 0;
     this.love[i] = 0;
     this.alive--;
@@ -418,6 +424,7 @@ export class DebrisSystem {
     this.vel[i3] = vx; this.vel[i3 + 1] = vy; this.vel[i3 + 2] = vz;
     if (landed && vy === 0 && vx * vx + vz * vz < 0.5) {
       this.state[i] = RESTING;
+      this.thrown[i] = 0;
       this.vel[i3] = 0; this.vel[i3 + 2] = 0;
       this.settleRotation(i);
     } else this.integrateSpin(i, dt);
