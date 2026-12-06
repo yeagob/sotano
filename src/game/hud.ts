@@ -52,7 +52,7 @@ import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
-import { backdropResumes, hoverRedraws } from './menu-pointer';
+import { backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
 import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
@@ -299,6 +299,11 @@ export class Hud {
     addEventListener('click', e => {
       const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
       if (el) { e.stopPropagation(); this.onAct?.(el.dataset.act!); return; }
+      // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
+      if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
+        this.menu.back();
+        return;
+      }
       // the mouse: a click on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
       // itself; a press inside the menu never captures the mouse (input.ts capturesMouse, #356)
       if (this.menu.started && !this.menu.inSection && backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
