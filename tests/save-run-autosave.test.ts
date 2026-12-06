@@ -12,7 +12,7 @@ import { RUN_VERSION } from '../src/save/run-version';
 import { decodeSave, encodeSave } from '../src/save/file';
 import { planImport } from '../src/save/transfer';
 import { defaultMeta } from '../src/game/meta';
-import { locale, t } from '../src/i18n';
+import { locale, setLocale } from '../src/i18n';
 import { initSaveMenu } from '../src/game/save-menu';
 import type { Game } from '../src/game/game';
 import { emptyCache } from '../src/game/polaroid';
@@ -326,17 +326,23 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     expect(showBackdrop).not.toHaveBeenCalled();
   });
 
-  it('a valid unfinished run: Continue and a preview of its floor, time, keys and bombs', async () => {
+  it('a valid unfinished run: Continue and a compact summary of its floor, active duration and save date', async () => {
     const runs = new MemoryRunStore();
     const s = sampleSnapshot();
     await runs.write(await packRun(s));
     const { els, game, showBackdrop, hideBackdrop } = await menuHarness(runs, () => ({ ok: true }));
     expect(els['continue-run'].hidden).toBe(false);
     expect(els['continue-preview'].hidden).toBe(false);
-    const time = new Date(s.header.savedAt).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
-    expect(els['continue-preview'].textContent).toBe(t('save.resumePreview', { floor: s.header.floor, time, keys: s.player.keys, bombs: s.player.bombs }));
-    expect(els['continue-preview'].textContent).toContain(String(s.player.keys));
-    expect(els['continue-preview'].textContent).toContain(String(s.player.bombs));
+    const dateOpts = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' } as const;
+    const date = new Date(s.header.savedAt).toLocaleString(locale(), dateOpts);
+    expect(els['continue-preview'].textContent).toBe(`Floor 2 · 2 min · ${date}`);
+    setLocale('es');
+    try {
+      const fecha = new Date(s.header.savedAt).toLocaleString('es', dateOpts);
+      expect(els['continue-preview'].textContent).toBe(`Piso 2 · 2 min · ${fecha}`);
+    } finally {
+      setLocale('en');
+    }
     expect(showBackdrop).toHaveBeenCalledExactlyOnceWith(s);
     expect(game.resume).not.toHaveBeenCalled();
     expect(game.act).not.toHaveBeenCalled();
@@ -346,6 +352,15 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     await new Promise(r => setTimeout(r, 20));
     expect(game.resume).toHaveBeenCalledExactlyOnceWith(s);
     expect(game.act).toHaveBeenCalledExactlyOnceWith('resume');
+  });
+
+  it('rounds to the nearest whole minute even after one hour', async () => {
+    const runs = new MemoryRunStore();
+    const s = sampleSnapshot();
+    s.header.playMs = 3_690_000;
+    await runs.write(await packRun(s));
+    const { els } = await menuHarness(runs, () => ({ ok: true }));
+    expect(els['continue-preview'].textContent).toContain('62 min ·');
   });
 
   it('an incompatible run (a newer build\'s): no Continue and no preview, the run is kept', async () => {
