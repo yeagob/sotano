@@ -9,6 +9,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 ### Fixed
 - A practice that adds a stat when you drink or open a door now shows it: the potion or lock line no longer hides it (#524).
 
+### Changed
+- The tunnel from the staircase now leads into the giant tree's centre by a longer covered walk (#522).
+
 ### Added
 - Chests can now rarely hold a potion or a meal, on any floor (#526).
 
