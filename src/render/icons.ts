@@ -45,6 +45,7 @@ export function iconCanvas(def: IconSource, scale = 4): HTMLCanvasElement {
   return c;
 }
 
+// Bounded by the item catalogue times the scales used (2, 3, 5, 6): one entry per icon and size, never per copy held.
 const urls = new Map<string, string>();
 
 /** The icon as a data URL, cached per item and scale. Encoding the PNG is the expensive part: the HUD's item strip
