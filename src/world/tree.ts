@@ -5,6 +5,7 @@ import { hash3, type Rng } from '../core/rng';
 import { MARGIN, reach } from '../sky/totality/reach';
 import { EL_WATER, SOURCE, elemByte } from '../content/elements';
 import { BALL_R, TIP_U, branchPlans, type BranchPlan, type Cell } from './branches';
+import { walkwayAir } from './walkway';
 import { GROUND } from './grid';
 import type { VoxelWorld } from './world';
 
@@ -305,7 +306,9 @@ export class GiantTree {
   /** The run's salt for the bark and leaf patches: the same seed grows the same bark. */
   private readonly salt: number;
 
-  constructor(private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng) {
+  /** `walkwayOn` says whether the staircase (and its walkway, walkway.ts) is carved in this run; when it is, the roots
+   *  leave the walkway's air alone. Read when a story grows, so the run's flag decides it, never the tree's build. */
+  constructor(private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng, private readonly walkwayOn: () => boolean = () => false) {
     this.cx = w.sx >> 1; this.cz = w.sz >> 1; this.base = surfaceY + 1;
     this.gx0 = this.cx - (GROUND.sx >> 1); this.gz0 = this.cz - (GROUND.sz >> 1);
     this.gx1 = this.gx0 + GROUND.sx - 1; this.gz1 = this.gz0 + GROUND.sz - 1;
@@ -363,6 +366,7 @@ export class GiantTree {
     const rng = this.fork(i);
     const put = (x: number, y: number, z: number, m: number) => {
       if (x < this.gx0 + 1 || z < this.gz0 + 1 || x > this.gx1 - 1 || z > this.gz1 - 1 || y < cy0 || y > cy1) return;
+      if (m !== AIR && this.walkwayOn() && walkwayAir(this.cx, this.cz, this.base - 1).has(`${x},${y},${z}`)) return;
       if (m === BARK) m = this.barkAt(x, y, z);
       const k = this.w.idx(x, y, z), old = this.w.generatedAt(k);
       this.w.writeBlock(k, m); // a generation write: it forgets a logged index it overwrites, even an equal one

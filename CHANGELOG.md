@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Changed
+- The tunnel from the staircase now leads into the giant tree's centre by a longer covered walk (#522).
+
 ## 0.3.5.f2 · 2026-12-05
 
 ### Fixed
