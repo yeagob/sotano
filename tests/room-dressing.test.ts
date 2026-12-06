@@ -1,4 +1,4 @@
-// The room dressing plan (render/dressing-plan.ts, issue #502): where the wall lamps, the dirt and the moss go. Read from
+// The room dressing plan (render/dressing-plan.ts, issue #502): where the wall lamps and the moss go. Read from
 // real carved floors, so a template or a generator change that breaks a placement rule fails here.
 
 import { describe, expect, it } from 'vitest';
@@ -86,22 +86,15 @@ describe('room dressing plan', () => {
     expect(lampCount(28 * 16)).toBe(MAX_LAMPS);
   });
 
-  it('puts moss only in the corners of damp rooms, and dirt only on a wall-floor join', () => {
+  it('puts moss only in the corners of damp rooms', () => {
     for (const seed of SEEDS) {
-      const { run, out } = plansOf(seed);
+      const { out } = plansOf(seed);
       for (const { plan, room } of out) {
         for (const m of plan.moss) {
           expect(plan.damp, `room ${room.id} moss needs water in it`).toBe(true);
           const c = m.x - room.x0, r = m.z - room.z0;
           expect((c === 0 || c === room.w - 1) && (r === 0 || r === room.d - 1), `room ${room.id} moss is in a corner`).toBe(true);
           expect(m.sides.length).toBeGreaterThan(0);
-        }
-        for (const t of plan.dirt) {
-          expect(t.sides.length).toBeGreaterThan(0);
-          for (const s of t.sides) {
-            const [bx, bz] = behind(t.x, t.z, s);
-            expect(run.w.solid(bx, room.y0, bz), `room ${room.id} dirt stands on a wall join`).toBe(true);
-          }
         }
       }
     }
@@ -133,11 +126,11 @@ describe('room dressing plan', () => {
     }
   });
 
-  it('puts no dirt or moss beside a doorway: every wall a tile stands against is solid on both sides along it', () => {
+  it('puts no moss beside a doorway: every wall a tile stands against is solid on both sides along it', () => {
     for (const seed of SEEDS) {
       const { run, out } = plansOf(seed);
       for (const { plan, room } of out) {
-        for (const t of [...plan.dirt, ...plan.moss]) {
+        for (const t of plan.moss) {
           for (const s of t.sides) {
             const [bx, bz] = behind(t.x, t.z, s);
             const along: [number, number][] = s.startsWith('x') ? [[bx, bz - 1], [bx, bz + 1]] : [[bx - 1, bz], [bx + 1, bz]];
@@ -150,32 +143,24 @@ describe('room dressing plan', () => {
     }
   });
 
-  it('gives different rooms different dressing: dirt and damp rooms both occur', () => {
-    let damp = 0, dirt = 0, rooms = 0;
+  it('gives different rooms different dressing: damp and dry rooms both occur', () => {
+    let damp = 0, rooms = 0;
     for (const seed of SEEDS) {
       for (const { plan } of plansOf(seed).out) {
         rooms++;
         if (plan.damp) damp++;
-        if (plan.dirt.length) dirt++;
       }
     }
-    expect(rooms).toBeGreaterThan(0);
-    expect(dirt).toBeGreaterThan(0);
     expect(damp).toBeGreaterThan(0);
+    expect(damp).toBeLessThan(rooms);
   });
 });
 
-describe('the Roots are kept clean', () => {
-  it('puts no dirt in any room of the Roots (roots-… templates): the strips read as a cut skirting (owner, 2026-12-06)', () => {
-    let roots = 0;
+describe('no dirt on the floor', () => {
+  it('plans nothing on a wall-floor join but moss in a damp corner: the dirt strips are gone (owner, 2026-12-06)', () => {
     for (const seed of SEEDS) {
-      for (const { plan, room } of plansOf(seed).out) {
-        if (!(room as { template?: string }).template?.startsWith('roots-')) continue;
-        roots++;
-        expect(plan.dirt, `room ${room.id}`).toHaveLength(0);
-      }
+      for (const { plan } of plansOf(seed).out) expect(Object.keys(plan).sort()).toEqual(['damp', 'lamps', 'moss', 'room']);
     }
-    expect(roots).toBeGreaterThan(0);
   });
 });
 

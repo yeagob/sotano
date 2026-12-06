@@ -8,11 +8,17 @@ import { pal, type PalToken } from '../content/palette';
 import type { LightCandidates } from './dynamic-lights';
 
 /** Reach of a friend's light, in blocks (a practice reaches 3). */
-export const FRIENDLY_LIGHT_RADIUS = 2.5;
+export const FRIENDLY_LIGHT_RADIUS = 2.8;
 /** Energy of a friend's light, 0..1 (a practice gives 0.55): slight, so a friend is seen without lighting the room. */
 export const FRIENDLY_LIGHT_ENERGY = 0.3;
 /** The light's colour: the warm core of the light, the same white as the ending's friends (companion-view.ts, FRIEND_WHITE). */
 export const FRIENDLY_LIGHT_TOKEN: PalToken = 'light.core';
+/**
+ * The friend's own body glows a little with the same light, over every part (owner, 2026-12-06: "the allies give light with
+ * their whole body"): this share of `FRIENDLY_LIGHT_TOKEN` as the parts' emissive, breathing with the light. Seen in a dark
+ * room without a source near; slight beside a practice.
+ */
+export const FRIENDLY_GLOW = 0.12;
 /** The breath's depth: the energy goes between (1 − depth) and 1 of its value (the practice breath's depth too). */
 export const FRIENDLY_BREATH_DEPTH = 0.15;
 /** The breath's angular speed in radians a second: 1.2 rad/s is about 0.19 Hz, a slow breath under the 1 Hz ceiling. */
@@ -50,7 +56,7 @@ export interface FriendlyLightBody extends FriendlyBody {
 }
 
 /**
- * Adds the friends' lights of `bodies` to the candidates of a frame, at the chest of each body. Returns how many it added.
+ * Adds the friends' lights of `bodies` to the candidates of a frame, at the middle of each body (its whole body gives it). Returns how many it added.
  * Nothing is allocated: the candidate arrays are reused, and the colour is a palette hex read per call.
  */
 export function addFriendlyLights(cand: LightCandidates, bodies: Iterable<FriendlyLightBody>, time: number): number {
@@ -59,7 +65,7 @@ export function addFriendlyLights(cand: LightCandidates, bodies: Iterable<Friend
   for (const e of bodies) {
     if (!givesFriendlyLight(e)) continue;
     const b = e.body;
-    if (cand.add(b.x, b.y + 0.6 * b.h, b.z, FRIENDLY_LIGHT_RADIUS, colour, FRIENDLY_LIGHT_ENERGY * friendlyBreath(time, e.id))) n++;
+    if (cand.add(b.x, b.y + 0.5 * b.h, b.z, FRIENDLY_LIGHT_RADIUS, colour, FRIENDLY_LIGHT_ENERGY * friendlyBreath(time, e.id))) n++;
   }
   return n;
 }

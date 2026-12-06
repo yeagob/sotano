@@ -1,6 +1,6 @@
 // The room dressing the player sees (docs/art/DECISIONS.md §15, docs/art/LIGHTING.md, issue #502): wall torches in every
-// room that has a wall to hang them on (one to four by size), dirt along the wall-floor joins and cave moss in the corners
-// of damp rooms. Visual only: no block is written, nothing collides or hurts. Under the room light (room-light.ts) each
+// room that has a wall to hang them on (one to four by size) and cave moss in the corners of damp
+// rooms. Visual only: no block is written, nothing collides or hurts. Under the room light (room-light.ts) each
 // torch is a light source of its room, burning low until the room is cleared; in the classic light a torch is dark until
 // then and its additive pools stand in for its light (warm light is earned).
 
@@ -9,7 +9,7 @@ import { pal, palCss, type PalToken } from '../content/palette';
 import { TorchMotion, type TorchPasser } from './torch-motion';
 import type { LightSource, RoomLight } from './room-light';
 import type { Mount } from './panel-layout';
-import { clearsWallPanels, planRoomDressing, SOOT_TOP, sideSpan, stainSpan, unit, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
+import { clearsWallPanels, planRoomDressing, SOOT_TOP, sideSpan, unit, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
 
 /** How fast a lamp warms up when its room is cleared, per second (0 to lit in about 0.7 s, one smooth ramp, no flash). */
 const LIGHT_RATE = 1.5;
@@ -58,27 +58,7 @@ export function solidMaterial(): THREE.MeshBasicMaterial {
   return new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
 }
 
-/** Moss and dirt lie on the floor's tile and climb the wall foot a little: a flat patch plus a strip along each wall. */
-/**
- * Dirt on a join: two or three flat, irregular stains on the floor against the wall, of hashed lengths and reaches, a
- * darker core where they touch the wall. Barely raised (a hundredth of a block): a board with square ends along the
- * wall read as a cut skirting (owner, 2026-12-06), so nothing here has height or a straight run.
- */
-function dirtTile(b: Batch, t: TilePlace) {
-  for (const [i, side] of t.sides.entries()) {
-    const n = 2 + Math.floor(unit(t.x, t.z, i, 11) * 2);
-    for (let k = 0; k < n; k++) {
-      const len = 0.16 + 0.26 * unit(t.x, t.z, i, k, 12);
-      const a = (1 - len) * unit(t.x, t.z, i, k, 13);
-      const reach = 0.06 + 0.12 * unit(t.x, t.z, i, k, 14);
-      const s = stainSpan(side, a, a + len, reach);
-      b.box(t.x + s.x0, t.y, t.z + s.z0, t.x + s.x1, t.y + 0.008, t.z + s.z1, 'mat.dirt.base');
-      const inset = len * 0.25, j = stainSpan(side, a + inset, a + len - inset, reach * 0.45);
-      b.box(t.x + j.x0, t.y, t.z + j.z0, t.x + j.x1, t.y + 0.012, t.z + j.z1, 'mat.dirt.dark');
-    }
-  }
-}
-
+/** Moss lies on the floor's tile and climbs the wall foot a little: a flat patch plus a strip along each wall. */
 function mossTile(b: Batch, t: TilePlace) {
   b.box(t.x + 0.1, t.y, t.z + 0.1, t.x + 0.9, t.y + 0.05, t.z + 0.9, 'mat.cavemoss.base');
   for (const side of t.sides) {
@@ -88,7 +68,7 @@ function mossTile(b: Batch, t: TilePlace) {
 }
 
 /** The lamp's bracket, plate and soot in the lamp's own frame: X inward from the wall, Y up from the row, Z along the wall. */
-function bracket(b: Batch) {
+export function bracket(b: Pick<Batch, 'box'>) {
   b.box(0, 0.125, -0.1875, 0.0625, 0.6875, 0.1875, 'iron.dark');
   b.box(0.0625, 0.4375, -0.125, 0.25, 0.5, 0.125, 'iron.base');
   b.box(0.1875, 0.3125, -0.0625, 0.3125, 0.4375, 0.0625, 'iron.base');
@@ -96,7 +76,8 @@ function bracket(b: Batch) {
   // soot on the wall above the lamp, a film and a darker blot
   b.box(0, 0.5, -0.12, 0.01, 0.75, 0.12, 'ink.ash');
   b.box(0, 0.75, -0.25, 0.01, SOOT_TOP, 0.25, 'ink.ash');
-  b.box(0, 0.8, -0.1, 0.01, SOOT_TOP, 0.1, 'ink.void');
+  // the blot stands a hair proud of the film and stops under its top: in one plane, the two flickered (owner, 2026-12-06)
+  b.box(0, 0.8, -0.1, 0.016, SOOT_TOP - 0.02, 0.1, 'ink.void');
 }
 
 /** The flame, built from its base at the pivot (0, 0, 0): an ember body, a hot tip and a pale core. Emissive. */
@@ -196,15 +177,7 @@ function rootsSconce(p: LampPlace, room: number, parent: THREE.Object3D, light: 
   g.position.set(p.x + (1 - dx) / 2, p.y, p.z + (1 - dz) / 2);
   g.rotation.y = Math.atan2(-dz, dx);
   const mount = new Batch();
-  const texelBox = (x: number, y: number, z: number, w: number, h: number, d: number, color: PalToken) =>
-    mount.box(x/16, y/16, z/16, (x+w)/16, (y+h)/16, (z+d)/16, color);
-  texelBox(0, -5, -2, 2, 15, 4, 'mat.rootbark.dark');
-  texelBox(1, -2, -1, 2, 6, 2, 'mat.rootbark.hi');
-  texelBox(2, 2, -2, 2, 4, 4, 'mat.rootbark.base');
-  texelBox(3, 5, -2, 4, 3, 4, 'mat.rootbark.hi');
-  texelBox(3, 7, -3, 6, 2, 6, 'mat.dirt.dark');
-  texelBox(2, 9, -4, 8, 2, 8, 'mat.dirt.hi');
-  texelBox(3, 11, -3, 6, 1, 6, 'mat.dirt.outline');
+  rootsMount(mount);
   const mat = solidMaterial();
   light.attach(mat);
   g.add(new THREE.Mesh(mount.geometry(), mat));
@@ -218,6 +191,20 @@ function rootsSconce(p: LampPlace, room: number, parent: THREE.Object3D, light: 
   const sx = p.x + (p.side === 'x-' ? inward : p.side === 'x+' ? 1 - inward : 0.5);
   const sz = p.z + (p.side === 'z-' ? inward : p.side === 'z+' ? 1 - inward : 0.5);
   return { mesh: fire, motion, source: light.addSource(room, sx, p.y + 0.75, sz) };
+}
+
+/** The Roots' sconce: a root out of the wall holding a fired-earth oil cup, in texels (X out of the wall, Y up). */
+export function rootsMount(b: Pick<Batch, 'box'>) {
+  const texelBox = (x: number, y: number, z: number, w: number, h: number, d: number, color: PalToken) =>
+    b.box(x/16, y/16, z/16, (x+w)/16, (y+h)/16, (z+d)/16, color);
+  texelBox(0, -5, -2, 2, 15, 4, 'mat.rootbark.dark');
+  texelBox(1, -2, -1, 2, 6, 2, 'mat.rootbark.hi');
+  texelBox(2, 2, -2, 2, 4, 4, 'mat.rootbark.base');
+  // a tenth of a texel inside the cup's foot and the root below it, so no two colours share a face
+  texelBox(3.1, 5, -1.9, 3.8, 3, 3.8, 'mat.rootbark.hi');
+  texelBox(3, 7, -3, 6, 2, 6, 'mat.dirt.dark');
+  texelBox(2, 9, -4, 8, 2, 8, 'mat.dirt.hi');
+  texelBox(3, 11, -3, 6, 1, 6, 'mat.dirt.outline');
 }
 
 /** Two uneven wicks around a pale exposed core, shaped at one texel per step. */
@@ -316,7 +303,6 @@ export class RoomDressing {
     for (const room of rooms) {
       const panels = wallPanels.get(room.id) ?? [];
       const plan = planRoomDressing(room, world, panels);
-      for (const t of plan.dirt) dirtTile(tiles, t);
       for (const t of plan.moss) mossTile(tiles, t);
       const fixtures = this.light && floor === 0 && room.template ? ROOTS_FIXTURES[room.template] : undefined;
       if (this.light && fixtures) {
@@ -332,7 +318,12 @@ export class RoomDressing {
         }
       } else for (const lamp of plan.lamps) lamps.push(buildLamp(lamp, room.id, group, this.light));
     }
-    if (!tiles.empty) group.add(new THREE.Mesh(tiles.geometry(), solidMaterial()));
+    if (!tiles.empty) {
+      // the moss takes the room's light like the floor it lies on: unshaded, it glowed in the dark corners
+      const moss = solidMaterial();
+      this.light?.attach(moss);
+      group.add(new THREE.Mesh(tiles.geometry(), moss));
+    }
     this.group.add(group);
     this.floors.set(floor, { group, lamps, wicks });
   }

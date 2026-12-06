@@ -21,6 +21,7 @@ import {
 import { allyColor, climbOf, FALTER_ENABLED, falterTargets, FALTER_SECONDS, tierModel, tierMultipliers, type Tier } from '../enemies/tiers';
 import { barLove, barShare, barTop } from '../combat/polarity';
 import { addEyeGlow, hasEyeGlow } from '../render/eye-glow';
+import { FRIENDLY_GLOW, FRIENDLY_LIGHT_TOKEN, friendlyBreath, givesFriendlyLight } from '../render/friendly-light';
 
 const GRAVITY = 26;
 export const SPAWN_TIME = 0.9;
@@ -126,6 +127,8 @@ const HURT_FLASH = new THREE.Color(pal('cold.dim')).multiplyScalar(0.5);
  *  so the dim captive ramp, never gold: gold on a living projection would read as an ally. It grows with
  *  the upper half of the bar (`barLove`), and it is gone the moment the being turns. */
 const WARM_GLOW = new THREE.Color(pal('captive.ember')).multiplyScalar(0.35);
+/** A friend's own glow, the colour of its light (render/friendly-light.ts); its strength is FRIENDLY_GLOW × its breath. */
+const FRIEND_GLOW = new THREE.Color(pal(FRIENDLY_LIGHT_TOKEN));
 
 /** The bar over a hostile projection (DECISIONS §14.10), in texels: 12 wide, 2 tall, its centre mark 1 × 4, set
  *  BAR_LIFT blocks over the head. One geometry and four materials serve every bar. */
@@ -1057,9 +1060,12 @@ export class Enemies {
     if (v.halos.length && v.halos[0]!.visible !== glowing) for (const h of v.halos) h.visible = glowing;
     // the hit flash is a short cold lift, never white; an ally takes no glow over its inverted colours.
     // The telegraph lives in the 'tell'/'core' parts, which brighten toward cold white as it winds up.
+    const friendly = givesFriendlyLight(e);
     for (const m of v.mats) {
       if (e.flash > 0) m.emissive.copy(HURT_FLASH);
       else if (!allied && e.hp > e.maxHp) m.emissive.copy(WARM_GLOW).multiplyScalar(barLove(e.hp, e.maxHp));
+      // a friend glows a little over its whole body, with the breath of its light (render/friendly-light.ts)
+      else if (friendly) m.emissive.copy(FRIEND_GLOW).multiplyScalar(FRIENDLY_GLOW * friendlyBreath(this.time, e.id));
       else m.emissive.setRGB(0, 0, 0);
     }
     v.tells.forEach((m, i) => {

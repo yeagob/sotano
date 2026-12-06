@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { pal, PALETTE } from '../src/content/palette';
 import { LightCandidates, LIGHT_SLOTS, createLightSlots, selectLights } from '../src/render/dynamic-lights';
 import {
-  FRIENDLY_BREATH_RAD, FRIENDLY_LIGHT_ENERGY, FRIENDLY_LIGHT_RADIUS, FRIENDLY_LIGHT_TOKEN, addFriendlyLights, friendlyBreath, givesFriendlyLight,
+  FRIENDLY_BREATH_RAD, FRIENDLY_GLOW, FRIENDLY_LIGHT_ENERGY, FRIENDLY_LIGHT_RADIUS, FRIENDLY_LIGHT_TOKEN, addFriendlyLights, friendlyBreath, givesFriendlyLight,
   type FriendlyLightBody,
 } from '../src/render/friendly-light';
 
@@ -45,7 +45,9 @@ describe('friendly light: its numbers', () => {
   it('is slight: energy well under a practice (0.55), radius under a practice (3 blocks)', () => {
     expect(FRIENDLY_LIGHT_ENERGY).toBeGreaterThan(0);
     expect(FRIENDLY_LIGHT_ENERGY).toBeLessThanOrEqual(0.35);
-    expect(FRIENDLY_LIGHT_RADIUS).toBe(2.5);
+    expect(FRIENDLY_LIGHT_RADIUS).toBe(2.8);
+    expect(FRIENDLY_GLOW).toBeGreaterThan(0);
+    expect(FRIENDLY_GLOW).toBeLessThanOrEqual(0.15); // the body's own glow: slight
     expect(FRIENDLY_LIGHT_RADIUS).toBeLessThan(3);
   });
 
@@ -69,7 +71,7 @@ describe('friendly light: its numbers', () => {
 });
 
 describe('friendly light: the candidates of a frame', () => {
-  it('adds the friends only, at their chest, in their colour, and counts them', () => {
+  it('adds the friends only, at the middle of their body, in their colour, and counts them', () => {
     const c = new LightCandidates();
     const bodies = [
       body({ id: 1, faction: 'self', body: { x: 1, y: 2, z: 3, h: 1 } }),
@@ -79,8 +81,8 @@ describe('friendly light: the candidates of a frame', () => {
     ];
     expect(addFriendlyLights(c, bodies, 0)).toBe(2);
     expect(c.count).toBe(2);
-    expect(c.x[0]).toBe(1); expect(c.y[0]).toBeCloseTo(2.6, 5); expect(c.z[0]).toBe(3);
-    expect(c.radius[0]).toBe(FRIENDLY_LIGHT_RADIUS);
+    expect(c.x[0]).toBe(1); expect(c.y[0]).toBeCloseTo(2.5, 5); expect(c.z[0]).toBe(3);
+    expect(c.radius[0]).toBeCloseTo(FRIENDLY_LIGHT_RADIUS, 5); // a Float32 slot
     expect(c.energy[0]).toBeGreaterThan(0);
     expect(c.energy[0]).toBeLessThanOrEqual(FRIENDLY_LIGHT_ENERGY);
     const warm = pal(FRIENDLY_LIGHT_TOKEN);

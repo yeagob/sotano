@@ -18,10 +18,10 @@ const EYE_NAMES: ReadonlySet<string> = new Set(['eye', 'tell', 'core']);
 const COLD_TOKENS: readonly PalToken[] = ['cold.deep', 'cold.dim', 'cold.rim', 'cold.body', 'cold.white'];
 const COLD_HEX: ReadonlySet<number> = new Set(COLD_TOKENS.map(t => pal(t)));
 
-/** The halo's opacity at its centre: a faint light, about a fifth of the eye's own brightness. */
-export const EYE_GLOW_OPACITY = 0.2;
+/** The halo's opacity at its centre: a faint light, about an eighth of the eye's own brightness (0.2 was a little strong, owner 2026-12-06). */
+export const EYE_GLOW_OPACITY = 0.13;
 /** The halo's side, in blocks (a projection's eye is 1/8 block across). */
-export const EYE_GLOW_SIZE = 0.7;
+export const EYE_GLOW_SIZE = 0.6;
 /** How far the halo sits in front of its eye, in blocks: one texel, so the socket's front never cuts it. */
 export const EYE_GLOW_FORWARD = 1 / 16;
 

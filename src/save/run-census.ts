@@ -56,7 +56,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   // the graphics switches are the settings record (the-roots.settings), never the run; the lights are rebuilt each frame
   lightPractice: D('the graphics record, not the run'), lightIntention: D('the graphics record, not the run'),
   lightTorch: D('the graphics record, not the run'), lightObject: D('the graphics record, not the run'),
-  handsFrame: D('per frame'), objectScan: D('per frame'),
+  handsFrame: D('per frame'), objectScan: D('per frame'), lightBursts: D('a second of light after a love explosion'),
   dynamicLights: D('the lights of this frame, rebuilt from the pickups and the intentions'),
   // regenerated from the seed and the inputs
   dungeon: R('planDungeon'), world: R('the dungeon world'), dw: R('regenerated; play is the world part (voxel log)'),

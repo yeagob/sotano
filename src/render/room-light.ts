@@ -33,12 +33,12 @@ export interface FloorMood {
 
 /** By zone (0 the Roots, 1 to 5 the depths: levels.ts ZONES). */
 export const FLOOR_MOODS: readonly FloorMood[] = [
-  { ambient: 0.13, fire: 'light.ember', reach: 1.0, energy: 1.0 },   // the Roots: broad, low amber (owner, 2026-12-06)
-  { ambient: 0.11, fire: 'light.hot', reach: 1.1, energy: 0.95 },    // Limbo and the Winds: a pale, wide light
-  { ambient: 0.1, fire: 'light.gold', reach: 0.92, energy: 1.0 },   // Rain and Weights: gold, a little tighter
-  { ambient: 0.09, fire: 'light.ember', reach: 0.86, energy: 1.05 }, // Marsh and Walls: deep amber in deeper shade
-  { ambient: 0.08, fire: 'light.hot', reach: 0.8, energy: 1.1 },      // Rivers and Ditches: hard, short pools
-  { ambient: 0.1, fire: 'light.core', reach: 1.0, energy: 0.9 },    // Ice: a pale core-white light on the frozen bottom
+  { ambient: 0.098, fire: 'light.ember', reach: 1.0, energy: 1.0 },   // the Roots: broad, low amber (owner, 2026-12-06)
+  { ambient: 0.083, fire: 'light.hot', reach: 1.1, energy: 0.95 },    // Limbo and the Winds: a pale, wide light
+  { ambient: 0.075, fire: 'light.gold', reach: 0.92, energy: 1.0 },   // Rain and Weights: gold, a little tighter
+  { ambient: 0.068, fire: 'light.ember', reach: 0.86, energy: 1.05 }, // Marsh and Walls: deep amber in deeper shade
+  { ambient: 0.06, fire: 'light.hot', reach: 0.8, energy: 1.1 },      // Rivers and Ditches: hard, short pools
+  { ambient: 0.075, fire: 'light.core', reach: 1.0, energy: 0.9 },    // Ice: a pale core-white light on the frozen bottom
 ];
 
 export function moodOf(floor: number): FloorMood {
@@ -135,7 +135,8 @@ export function nearestRooms(rooms: readonly LitRoom[], x: number, y: number, z:
  */
 const SHARED = {
   bounds: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector4(0, 0, 0, 0)),
-  spans: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector2(0, -1)),
+  // floor y, ceiling y and the room's weight (its fade at the edge of the held set)
+  spans: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector3(0, -1, 0)),
   sources: Array.from({ length: MAX_SOURCES }, () => new THREE.Vector4()),
   mood: new THREE.Vector4(1, 1, 1, 0),
   fire: new THREE.Color(),
@@ -148,6 +149,20 @@ const SHARED = {
 /** No room light in this world (the sandbox, the classic light): every material patched before goes back to its own light. */
 export function roomLightOff() { SHARED.on.value = 0; }
 
+/**
+ * A held room's weight: 1 well inside the held set, falling to 0 as its distance from the eye reaches that of the first
+ * room left out (`out`), over `ROOM_FADE` blocks. The two swap places at the same distance, where both weigh 0, so a
+ * room's light never jumps when it enters or leaves the set (owner, 2026-12-06: a sudden jump of light far away).
+ */
+export function roomWeight(d: number, out: number): number {
+  if (!Number.isFinite(out)) return 1;
+  return Math.max(0, Math.min(1, (out - d) / ROOM_FADE));
+}
+
+/** The width of that fade, in blocks; and how much of the gap to the new floor's mood is closed each frame. */
+export const ROOM_FADE = 8;
+export const MOOD_EASE = 0.05;
+
 export class RoomLight {
   /** Off: the shader keeps the classic light (the graphics switch "Torch light"). */
   enabled = true;
@@ -159,6 +174,8 @@ export class RoomLight {
   private readonly uSources = SHARED.sources;
   private readonly slotDist = new Float64Array(MAX_SOURCES);
   private readonly slotCount = new Int32Array(MAX_ROOMS);
+  private readonly fireTo = new THREE.Color();
+  private moodSet = false;
   private readonly uMood = SHARED.mood;
   private readonly uFire = SHARED.fire;
   /** Below this world y the world is in shade (the dungeon's floors); the surface and the sky keep their light. */
@@ -199,15 +216,22 @@ export class RoomLight {
   update(x: number, y: number, z: number) {
     this.uOn.value = this.enabled && this.rooms.length ? 1 : 0;
     if (!this.uOn.value) return;
-    const near = nearestRooms(this.rooms, x, y, z, this.near);
+    // one room more than the shader holds: the first room left out sets where the held ones fade (roomWeight)
+    const near = nearestRooms(this.rooms, x, y, z, this.near, MAX_ROOMS + 1);
+    const out = near.length > MAX_ROOMS ? roomDistance(near.pop()!, x, y, z) : Infinity;
     for (let i = 0; i < MAX_ROOMS; i++) {
       const r = near[i];
-      if (r) { this.uBounds[i]!.set(r.x0, r.z0, r.x1, r.z1); this.uSpans[i]!.set(r.y0, r.y1); }
-      else { this.uBounds[i]!.set(0, 0, 0, 0); this.uSpans[i]!.set(0, -1); }
+      if (r) { this.uBounds[i]!.set(r.x0, r.z0, r.x1, r.z1); this.uSpans[i]!.set(r.y0, r.y1, roomWeight(roomDistance(r, x, y, z), out)); }
+      else { this.uBounds[i]!.set(0, 0, 0, 0); this.uSpans[i]!.set(0, -1, 0); }
     }
+    // the floor's mood eases in as the eye changes floor, so a stair never snaps the light
     const mood = moodOf(near[0]?.floor ?? 0);
-    this.uMood.set(mood.ambient, 1 / (mood.reach * mood.reach), mood.energy, 0);
-    this.uFire.set(pal(mood.fire));
+    const k = this.moodSet ? MOOD_EASE : 1;
+    this.moodSet = true;
+    this.uMood.x += (mood.ambient - this.uMood.x) * k;
+    this.uMood.y += (1 / (mood.reach * mood.reach) - this.uMood.y) * k;
+    this.uMood.z += (mood.energy - this.uMood.z) * k;
+    this.uFire.lerp(this.fireTo.set(pal(mood.fire)), k);
     // each held room's torches, nearest the eye first, into that room's own slots: an insertion, no allocation
     const d = this.slotDist, count = this.slotCount;
     count.fill(0);
@@ -250,7 +274,8 @@ export class RoomLight {
    * continuous one of the bent normal, so the walls' corners and a cube's faces take the flame by the same rule.
    */
   attach(material: THREE.Material, baked = false) {
-    // a material with the rooms' patch is never patched again as an object (the doors are Lambert)
+    // a material is patched once: again would declare the patch twice (the crack layers live across runs)
+    if (this.patched.has(material)) return;
     this.patched.add(material);
     const previous = material.onBeforeCompile.bind(material);
     const priorKey = material.customProgramCacheKey();
@@ -269,8 +294,8 @@ export class RoomLight {
           vec4 hb = vec4(0.0);
           vec2 hs = vec2(0.0, -1.0);
           for (int i = 0; i < ${MAX_ROOMS}; i++) {
-            float m = rlMask(rlBounds[i], rlSpans[i]);
-            if (m > best) { best = m; hb = rlBounds[i]; hs = rlSpans[i]; }
+            float m = rlMask(rlBounds[i], rlSpans[i].xy) * rlSpans[i].z;
+            if (m > best) { best = m; hb = rlBounds[i]; hs = rlSpans[i].xy; }
           }
           vec3 bent = best > 0.0 ? rlBent(rlFace, hb, hs) : rlFace;
           vec3 albedo = diffuseColor.rgb;
@@ -281,7 +306,7 @@ export class RoomLight {
           // second pass: only the torches of the rooms whose box reaches this fragment (one room, two in a doorway)
           float energy = 0.0;
           for (int i = 0; i < ${MAX_ROOMS}; i++) {
-            float m = rlMask(rlBounds[i], rlSpans[i]);
+            float m = rlMask(rlBounds[i], rlSpans[i].xy) * rlSpans[i].z;
             if (m <= 0.0) continue;
             for (int k = 0; k < ${SOURCES_PER_ROOM}; k++) {
               vec4 src = rlSources[i * ${SOURCES_PER_ROOM} + k];
@@ -306,6 +331,7 @@ export class RoomLight {
    * Composes with earlier patches; the dynamic lights, attached after, add on top.
    */
   attachObject(material: THREE.Material, frame?: { value: THREE.Matrix4 }) {
+    this.patched.add(material);
     const previous = material.onBeforeCompile.bind(material);
     const priorKey = material.customProgramCacheKey();
     material.customProgramCacheKey = () => priorKey + '/room-light-object-1' + (frame ? 'f' : '');
@@ -324,7 +350,7 @@ export class RoomLight {
           ${frame ? 'rlN = normalize(mat3(rlFrame) * rlN);' : ''}
           float energy = 0.0;
           for (int i = 0; i < ${MAX_ROOMS}; i++) {
-            float m = rlMask(rlBounds[i], rlSpans[i]);
+            float m = rlMask(rlBounds[i], rlSpans[i].xy) * rlSpans[i].z;
             if (m <= 0.0) continue;
             for (int k = 0; k < ${SOURCES_PER_ROOM}; k++) {
               vec4 src = rlSources[i * ${SOURCES_PER_ROOM} + k];
@@ -383,7 +409,7 @@ function worldVarying(vs: string, framed = false): string {
 const ROOM_GLSL = `
         varying vec3 vRlWorld;
         uniform vec4 rlBounds[${MAX_ROOMS}];
-        uniform vec2 rlSpans[${MAX_ROOMS}];
+        uniform vec3 rlSpans[${MAX_ROOMS}];
         uniform vec4 rlSources[${MAX_SOURCES}];
         uniform vec4 rlMood;
         uniform vec3 rlFire;

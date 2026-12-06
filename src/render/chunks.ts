@@ -36,6 +36,8 @@ export class ChunkRenderer {
   private worker: Worker;
   readonly material: THREE.MeshBasicMaterial;
   private elemMaterials: THREE.MeshBasicMaterial[];
+  /** The water's material: it sits in the rooms' shade like the blocks (lava and fire give their own light and keep it). */
+  get waterMaterial(): THREE.MeshBasicMaterial { return this.elemMaterials[0]!; }
   private tex = elementTextures();
   private rows: [number, number] | null = null;
   /** The formula ground's chunks meshed round the viewer, and the chunk column the viewer was in. */

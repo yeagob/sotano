@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { FACES } from '../src/world/mesher';
-import { bentNormal, FLOOR_MOODS, MAX_ROOMS, moodOf, nearestRooms, roomDistance, softShade, ROOM_BEND, type LitRoom } from '../src/render/room-light';
+import { bentNormal, FLOOR_MOODS, MAX_ROOMS, moodOf, nearestRooms, roomDistance, roomWeight, ROOM_FADE, softShade, ROOM_BEND, type LitRoom } from '../src/render/room-light';
 import { FLICKER_DEPTH, FLICKER_LENGTH, FLICKER_PERIOD, GRAIN_DEPTH, GRAIN_RATE, HOLO_FACE, HOLO_RIM, holoFlicker, holoLight, SCAN_DEPTH, SWEEP_PERIOD } from '../src/render/panel-holo';
 
 type V = [number, number, number];
@@ -43,12 +43,12 @@ describe('room light corners', () => {
     const seen = new Set<string>();
     for (const m of FLOOR_MOODS) {
       expect(m.ambient).toBeLessThan(0.18);
-      expect(m.ambient).toBeGreaterThanOrEqual(0.08);
+      expect(m.ambient).toBeGreaterThanOrEqual(0.05);
       expect(m.reach).toBeGreaterThan(0.5);
       seen.add(`${m.ambient}/${m.fire}/${m.reach}`);
     }
     expect(seen.size).toBe(FLOOR_MOODS.length);
-    expect(moodOf(0).ambient).toBe(0.13); // the Roots: the owner's level of 2026-12-06 (0.18, 0.15, then darker still)
+    expect(moodOf(0).ambient).toBe(0.098); // the Roots: the owner's level of 2026-12-06 (0.18, 0.15, 0.13, then a quarter less)
     expect(moodOf(9)).toBe(FLOOR_MOODS[5]);
   });
 });
@@ -75,6 +75,33 @@ describe('room light selection', () => {
     expect(out.map(r => r.id)).toEqual(first);
   });
 
+});
+
+describe('room light continuity', () => {
+  it('never jumps when a room enters or leaves the held set: the eye walks a row of rooms (owner, 2026-12-06)', () => {
+    // twenty rooms in a row, 10 blocks apart, the eye walking past all of them in small steps
+    const rooms: LitRoom[] = Array.from({ length: 20 }, (_, i) => ({ id: i, floor: 1, x0: i * 10, z0: 0, x1: i * 10 + 7, z1: 7, y0: 0, y1: 5 }));
+    const weights = (x: number) => {
+      const near = nearestRooms(rooms, x, 1.6, 3.5, [], MAX_ROOMS + 1);
+      const out = near.length > MAX_ROOMS ? roomDistance(near.pop()!, x, 1.6, 3.5) : Infinity;
+      const w = new Map<number, number>();
+      for (const r of near) w.set(r.id, roomWeight(roomDistance(r, x, 1.6, 3.5), out));
+      return w;
+    };
+    const step = 0.05;
+    let last = weights(-20);
+    let biggest = 0;
+    for (let x = -20 + step; x < 220; x += step) {
+      const now = weights(x);
+      for (const r of rooms) biggest = Math.max(biggest, Math.abs((now.get(r.id) ?? 0) - (last.get(r.id) ?? 0)));
+      last = now;
+    }
+    // a room's weight moves at most twice a step's share of the fade per step (its distance and the first left out's
+    // both move): continuous, no switch on or off
+    expect(biggest).toBeLessThanOrEqual(2 * step / ROOM_FADE + 1e-9);
+    // and the room the eye stands in is held in full
+    expect(weights(53.5).get(5)).toBe(1);
+  });
 });
 
 describe('tutorial hologram light', () => {
