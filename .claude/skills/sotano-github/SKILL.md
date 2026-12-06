@@ -84,14 +84,15 @@ gh pr checks <n> --repo yeagob/sotano
 ```
 
 - The body follows `.github/PULL_REQUEST_TEMPLATE.md`. `Closes #n` only for a fully resolved issue; `Refs #n` for a partial one.
-- A PR into `develop` adds one line to `CHANGELOG.md` under `## Unreleased`, unless the change is invisible to players. Say so in the body if there is no line.
-- Titles and changelog lines for the tutorial and the book name only the action (`The book was changed.`). Never spoil a page.
+- A PR into `develop` adds one changelog fragment, `docs/changelog.d/<issue>.md`, and never edits `CHANGELOG.md` (skill `changelog`). A change invisible to players and to the deployment skips it: say so in the body and use the `no-changelog` label. The body carries the fragment's bullets and its deployment actions.
+- Titles and changelog fragments for the tutorial and the book name only the action (`The book was changed.`). Never spoil a page.
 - End the body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 - Sessions track a PR with `mcp__ccd_pr__bind_pr` and read it with `mcp__ccd_pr__get_status` (load them with ToolSearch first).
 
 ## 6. CI checks
 
 - **`CI`** (`.github/workflows/ci.yml`, job name `CI`): on pull requests and on pushes to `main` and `develop`. Runs `npm ci`, `npm run typecheck`, `npm test` on Ubuntu with Node 24.
+- **`changelog`** (same file, job name `changelog`): on pull requests only. Runs `npm run changelog:check` and `npm run test:changelog`, and fails a `feature/*` or `fix/*` PR into `develop` that adds no fragment unless it has the `no-changelog` label.
 - **`gitflow`** (same file, job name `gitflow`): on pull requests only. Fails a PR into `main` unless its source is `release/*` or `hotfix/*`. For a PR into `develop` it prints `OK` and passes.
 - Branch protection, read with `gh api repos/yeagob/sotano/branches/<branch>/protection`: `develop` requires the check `CI`, requires 0 approvals, does not enforce admins, blocks force pushes and deletion. `main` requires `CI` and `gitflow`.
 - Do not poll CI in a loop. Read it once with `gh pr checks` or `mcp__ccd_pr__get_status`.
@@ -125,7 +126,7 @@ The owner confirmed the hotfix version label (2026-11-21, the first hotfix: 0.2.
 
 1. `hotfix/<issue>-<slug>` from `main` (a worktree, so the work branch is not touched).
 2. Fix it, and set the hotfix version in `package.json` with the suffix `-f1`, then `-f2`, after the released version, label included: `npm version 0.2.8-alpha-f1 --no-git-tag-version`. Examples: `0.2.8-alpha-f1` (tag `v0.2.8-alpha.f1`), `0.1.2-f1` (tag `v0.1.2.f1`).
-3. Add the changelog section `## <dotted label> · <date>` above the released one (`## 0.2.8-alpha.f1 · 2026-11-21`), with its `### Fixed` lines. `## Unreleased` stays empty on `main`.
+3. Add the fix's fragment `docs/changelog.d/<issue>.md`, then build the section `## <dotted label> · <date>` with `npm run changelog:check` and `npm run changelog:release -- <dotted label>` (`## 0.2.8-alpha.f1 · 2026-11-21`). `## Unreleased` keeps only its standard note.
 4. PR into `main` (allowed only from `hotfix/*`), CI green, merge commit.
 5. Tag the merge commit with the dotted label (`v0.2.8-alpha.f1`, annotated), publish its changelog section as the GitHub release.
 6. Back-merge `main` into `develop` (section 10, step 4), so the fix is not lost. The `develop` version stays on its `-dev` line.
@@ -138,7 +139,7 @@ Verified: the first hotfix is PR #282 (`hotfix/281-death-screen-phone`, issue #2
 
 1. **Cut the release branch from develop.** `git worktree add -b release/<version> <path> origin/develop`. *Source: GITFLOW.md, Releases 1. Matches PR #242 (`release/0.2.6-alpha` into `main`).*
 2. **Set the version** in `package.json`, without the dev suffix: `npm version <version> --no-git-tag-version` (an alpha keeps its label, `npm version 0.2.6-alpha --no-git-tag-version`). *Source: GITFLOW.md. Verified: `main` has `"version": "0.2.6-alpha"`.*
-3. **Turn the changelog's `## Unreleased` into the version's heading** (`## <version> · <date>`) and open an empty `## Unreleased` above it. *Source: GITFLOW.md, Changelog. Verified: `origin/main` `CHANGELOG.md` has `## Unreleased`, then `## 0.2.6-alpha · 2026-11-19`.*
+3. **Build the version's changelog section from the fragments**: `npm run changelog:check`, then `npm run changelog:release -- <version>`, then commit `CHANGELOG.md` with the removal of the fragments. It writes `## <version> · <date>` under `## Unreleased`, which keeps only its standard note. *Source: GITFLOW.md, Releases 1 and Changelog.*
 4. **PR `release/<version>` into `main`**, CI and `gitflow` green, merge commit. The PR body names the changes and says that `develop` returns to the dev version after the back-merge. *Source: GITFLOW.md, Releases 2. Verified: PR #242.*
 5. **Tag the merge commit on `main`**, annotated: `git tag -a v<version> <merge-sha> -m "THE ROOTS <version>"`, then push the tag with `git push origin v<version>`. *Source: GITFLOW.md, Releases 3. Verified: the tags are annotated. The push command and who runs it: to confirm with the owner.*
 6. **GitHub release for the tag**, with the tag's changelog section as the notes, marked pre-release for an alpha. *Source: GITFLOW.md, Releases 3 and Changelog. Verified: `gh release list` shows `v0.2.6-alpha` as Pre-release and `v0.2.4` as Latest. How it is created (command, flags, draft or not): to confirm with the owner. Check flags with `gh release create --help`; do not guess them.*

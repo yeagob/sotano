@@ -2,6 +2,8 @@ name: CI
 
 on:
   pull_request:
+    # labeled and unlabeled re-run the checks when the no-changelog label changes.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main, develop]
 
@@ -21,6 +23,36 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  changelog:
+    name: changelog
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # The script and its tests have no dependencies, so npm ci is not needed.
+      - run: npm run changelog:check
+      - run: npm run test:changelog
+      - name: A feature or fix pull request into develop adds a fragment
+        if: >-
+          github.base_ref == 'develop' &&
+          (startsWith(github.head_ref, 'feature/') || startsWith(github.head_ref, 'fix/')) &&
+          !contains(github.event.pull_request.labels.*.name, 'no-changelog')
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          added=$(git diff --name-only --diff-filter=AM "origin/$BASE...HEAD" -- docs/changelog.d \
+            | grep -E '^docs/changelog\.d/[0-9]+(-[a-z0-9][a-z0-9-]*)?\.md$' || true)
+          if [ -z "$added" ]; then
+            echo "::error::Add a changelog fragment docs/changelog.d/<issue>.md (see docs/changelog.d/README.md), or label the pull request no-changelog if players and the deployment see no change."
+            exit 1
+          fi
+          echo "Fragment: $added"
 
   gitflow:
     name: gitflow
