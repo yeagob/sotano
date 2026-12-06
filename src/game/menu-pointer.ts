@@ -17,6 +17,15 @@ export function backdropResumes(o: { device: Device; screenOpen: boolean; onBack
   return o.device === 'keyboard' && !o.screenOpen && o.onBackdrop && o.offsetX < o.clientWidth;
 }
 
+/** Whether a click on the menu's backdrop (outside its card, not its scrollbar) closes the open main-menu pop-up, the same
+ *  as its Back button (#521). Every device: a touch tap is a click too. Only a section is open to close (not the home
+ *  page, so the pause card's backdrop is left to backdropResumes), and only while the menu panel is the one shown.
+ *  The press must have started on the backdrop as well: a drag that starts in the card and ends outside it makes a click
+ *  whose target is the backdrop, and that must not close the section. */
+export function backdropBacksOut(o: { inSection: boolean; menuShown: boolean; pressedOnBackdrop: boolean; onBackdrop: boolean; offsetX: number; clientWidth: number }): boolean {
+  return o.inSection && o.menuShown && o.pressedOnBackdrop && o.onBackdrop && o.offsetX < o.clientWidth;
+}
+
 /** How far a touch may travel before a pan, not a tap, cancels its pending option (#523). */
 export const OPTION_TOUCH_SLOP_PX = 10;
 

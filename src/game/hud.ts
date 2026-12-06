@@ -53,7 +53,7 @@ import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
-import { OptionPress, backdropResumes, hoverRedraws } from './menu-pointer';
+import { OptionPress, backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
 import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
@@ -214,6 +214,8 @@ export class Hud {
   private lastBanner: Parameters<Hud['itemBanner']> | null = null;
   /** The press on the practice card in progress (#375): its pointer, where it started, and how far it moved. */
   private press: { id: number; x: number; y: number; onCard: boolean; reach: number; path: number } | null = null;
+  /** Whether the last press started on the menu's backdrop, outside its card (#521): a click closes a section only then. */
+  private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
   private lastPresenceOffer: { nameKey: MessageKey; carried: Carried | readonly Carried[] | undefined; questionKey?: MessageKey; gift: boolean; request?: PresenceRequestText; answers?: OfferAnswers } | null = null;
   /** The key of the held-item label last drawn (the flask in hand and its language), so it is not redrawn each frame. */
@@ -317,6 +319,11 @@ export class Hud {
       if (this.optionPress.click()) { e.stopPropagation(); return; }
       const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
       if (el) { e.stopPropagation(); this.onAct?.(el.dataset.act!); return; }
+      // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
+      if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
+        this.menu.back();
+        return;
+      }
       // the mouse: a click on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
       // itself; a press inside the menu never captures the mouse (input.ts capturesMouse, #356)
       if (this.menu.started && !this.menu.inSection && backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
@@ -327,6 +334,7 @@ export class Hud {
     });
     // the practice card closes on the release of a tap, never on a press (#375, practiceReleaseCloses)
     addEventListener('pointerdown', e => { this.optionDown(e); this.practicePress(e); }, true);
+    addEventListener('pointerdown', e => { this.pressedBackdrop = e.target === this.overlay; }, true);
     addEventListener('keydown', () => this.optionPress.key(), true);
     addEventListener('pointermove', e => { this.optionPress.move(e.pointerId, e.clientX, e.clientY); this.practiceMove(e); }, true);
     addEventListener('pointerup', e => { this.optionPress.up(e.pointerId); this.practiceRelease(e); }, true);
