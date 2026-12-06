@@ -328,8 +328,9 @@ export class Hud {
         this.menu.back();
         return;
       }
-      // the mouse: a click on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
-      // itself; a press inside the menu never captures the mouse (input.ts capturesMouse, #356)
+      // a click or a tap on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
+      // itself, as Continue does (#533); Input.resume() suppresses the button actions that the same tap could make on
+      // touch. A press inside the menu never captures the mouse (input.ts capturesMouse, #356)
       if (this.menu.started && !this.menu.inSection && backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.onAct?.('resume');
         return;

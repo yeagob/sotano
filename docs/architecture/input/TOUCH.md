@@ -92,7 +92,7 @@ So with both practices the button kneels while you stand still and dashes while 
 
 ## 3. The screen
 
-The tab button opens the pause menu. Continue returns to play, New run opens a confirmation, and Options opens the sections for controls, graphics, sound, language, the journal and credits. Tap the globe or speaker for direct access. Practices and the map are tabs above the pause menu. The world stops while the screen is open.
+The tab button opens the pause menu. Continue returns to play, and a tap on the backdrop outside the pause card does the same (#533). New run opens a confirmation, and Options opens the sections for controls, graphics, sound, language, the journal and credits. Tap the globe or speaker for direct access. Practices and the map are tabs above the pause menu. The world stops while the screen is open.
 
 ## 4. What leaves the screen
 

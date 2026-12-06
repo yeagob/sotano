@@ -189,14 +189,27 @@ describe('every main menu control is inside the menu and does what its label say
     expect(hoverRedraws('item:1', 'item:1')).toBe(false);
   });
 
-  it('a click on the pause card backdrop starts play on the mouse only, never on its scrollbar or with the screen open', () => {
+  it('a click or tap on the pause card backdrop starts play (mouse and touch), never on its scrollbar or with the screen open', () => {
     const base = { device: 'keyboard' as const, screenOpen: false, onBackdrop: true, offsetX: 10, clientWidth: 800 };
     expect(backdropResumes(base)).toBe(true);
+    expect(backdropResumes({ ...base, device: 'touch' })).toBe(true);
     expect(backdropResumes({ ...base, onBackdrop: false })).toBe(false);
     expect(backdropResumes({ ...base, offsetX: 805 })).toBe(false);
     expect(backdropResumes({ ...base, screenOpen: true })).toBe(false);
-    expect(backdropResumes({ ...base, device: 'touch' })).toBe(false);
+    expect(backdropResumes({ ...base, device: 'touch', screenOpen: true })).toBe(false);
     expect(backdropResumes({ ...base, device: 'gamepad' })).toBe(false);
+  });
+
+  it('a tap inside the pause card does not resume (the card is not the backdrop), on mouse or touch', () => {
+    for (const device of ['keyboard', 'touch'] as const) {
+      expect(backdropResumes({ device, screenOpen: false, onBackdrop: false, offsetX: 10, clientWidth: 800 })).toBe(false);
+    }
+  });
+
+  it('hud.ts resumes from the backdrop with the same Continue action (resume)', () => {
+    const hudSource = readFileSync(new URL('../src/game/hud.ts', import.meta.url), 'utf8');
+    expect(hudSource).toContain('backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen');
+    expect(hudSource).toContain("this.onAct?.('resume');");
   });
 });
 
