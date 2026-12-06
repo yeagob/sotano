@@ -9,6 +9,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 ### Fixed
 - Presence offer and choice options are selected when a mouse or pen is pressed, not when it is released; a touch selects on lift unless it pans (#523).
 
+### Changed
+- The tunnel from the staircase now leads into the giant tree's centre by a longer covered walk (#522).
+
 ### Added
 - Chests can now rarely hold a potion or a meal, on any floor (#526).
 
