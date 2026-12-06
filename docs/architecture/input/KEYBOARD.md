@@ -32,7 +32,7 @@ The desktop scheme. Part of [Input](README.md).
 | mute music, mute effects (on the menu) | Tab to the switch, then Enter or Space; or click it. Each switch flips its own bus only (#217) |
 | restart | Hold R for 2 seconds while playing or dead. The screen darkens; releasing early or losing focus cancels. |
 | book | H, on the pause card or the death screen (download the book at 100%) |
-| confirm | any mouse button while captured, or Enter; accepts a Presence offer |
+| confirm | any mouse button while captured, or Enter; accepts a Presence offer. A mouse or pen press on a Presence offer or choice button selects it on the press (the primary button), not on the release; the click of that press does not select again (#523) |
 | back | Esc; declines a Presence offer |
 
 References: Minecraft (WASD, left click to break, right click to place, Q to drop, E for the inventory), Noita (the mouse aims, Tab opens the inventory and pauses), Isaac (E drops a bomb, R restarts, Tab shows your items).
