@@ -425,21 +425,34 @@
     #photostrip .strip img { width: 40px; height: 40px; flex: none; padding: 2px 2px 6px; background: var(--ui-text); image-rendering: auto; }
     #photostrip .strip:hover, #photostrip .strip:focus-visible { color: var(--ui-gold); outline: none; }
     /* the full-screen photo (issue #529): the tab fills the screen on the dark backdrop; the photo is a window that zooms and pans */
+    /* Both the album card and its parent slate must release their clip in full-screen mode. */
+    #overlay:has(#photos.viewer) > .card, #overlay #photos.viewer .card { clip-path: none; }
     #overlay #photos.viewer { position: fixed; inset: 0; z-index: 2; padding: 0; background: var(--photo-backdrop); overflow: hidden; }
     #overlay #photos.viewer .card { width: 100%; height: 100%; margin: 0; padding: 0; display: flex; flex-direction: column; background: none; box-shadow: none; }
     #photos.viewer header { display: none; }
-    #photos.viewer .big { position: relative; flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0; display: flex; align-items: center; justify-content: center; }
-    #photos.viewer .big .shot { width: min(calc(100vw - 32px), calc((100dvh - 170px) / 1.1)); box-sizing: border-box; padding: 4% 4% 14%; cursor: default; }
+    #photos.viewer .big { position: relative; flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0; display: flex; flex-direction: column; }
+    #photos.viewer .big .stage { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+    #photos.viewer .big .shot {
+      /* Size the paper against the available stage, and its border against the paper, not the viewport. */
+      --paper: max(0px, min(calc(100vw - 120px), calc((100dvh - 116px) / 1.1)));
+      width: var(--paper); min-width: 0; box-sizing: border-box;
+      padding: calc(var(--paper) * .04) calc(var(--paper) * .04) calc(var(--paper) * .14);
+      cursor: default;
+    }
+    @supports (width: 1cqw) {
+      #photos.viewer .big .shot { --paper: max(0px, min(calc(100cqw - 120px), calc(100cqh / 1.1))); }
+    }
     #photos.viewer .big .view { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; touch-action: none; cursor: grab; }
     #photos.viewer .big .view:active { cursor: grabbing; }
-    #photos.viewer .big .view img { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; user-select: none; pointer-events: none; }
+    #photos.viewer .big .view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; user-select: none; pointer-events: none; }
     #photos.viewer .big .x, #photos.viewer .big .zoom button { font: bold 20px/1 "Pixelify Sans", system-ui, sans-serif; color: var(--ui-text); background: var(--ui-line); border: 0; cursor: pointer; clip-path: var(--cut); }
     #photos.viewer .big .x { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; }
     #photos.viewer .big .zoom { position: absolute; top: 68px; right: 12px; display: flex; flex-direction: column; gap: 8px; }
     #photos.viewer .big .zoom button { width: 44px; height: 44px; font-size: 24px; }
     #photos.viewer .big .x:hover, #photos.viewer .big .x:focus-visible, #photos.viewer .big .zoom button:hover, #photos.viewer .big .zoom button:focus-visible { color: var(--ui-gold); outline: none; box-shadow: inset 0 0 0 2px var(--ui-gold); }
-    #photos.viewer .big .hint { position: absolute; left: 0; right: 0; bottom: 66px; margin: 0; text-align: center; }
-    #photos.viewer .big figcaption { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; }
+    #photos.viewer .big .hint { margin: 4px 8px; text-align: center; }
+    #photos.viewer .big figcaption { flex-wrap: wrap; gap: 6px; margin: 4px 8px 10px; }
+    #photos.viewer .big figcaption button { min-height: 44px; padding-inline: clamp(8px, 2vw, 16px); }
     #viewfinder { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
     #viewfinder[hidden] { display: none; }
     body.photo-mode #status, body.photo-mode #hand, body.photo-mode #held, body.photo-mode #corner, body.photo-mode #crosshair,
