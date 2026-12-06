@@ -3291,9 +3291,15 @@ export class Game {
     sfx3.heal();
   }
 
+  /** Whether the touch would take a heart of this kind now: the magnet only pulls the hearts it would take (issue #555). */
+  private heartFitsNow(kind: HeartKind): boolean {
+    const p = this.player;
+    return heartFits(kind, p.hp, this.maxHp, this.stats.get('maxHearts'), p.layers, p.blood !== null);
+  }
+
   collectHeart(kind: HeartKind): boolean {
     const p = this.player;
-    if (!heartFits(kind, p.hp, this.maxHp, this.stats.get('maxHearts'), p.layers, p.blood !== null)) return false;
+    if (!this.heartFitsNow(kind)) return false;
     if (kind === 'red') return this.collect('heart', 2);
     const ev = this.bus.emit('pickupCollect', { kind: 'heart', amount: 2, heart: kind });
     if (ev.cancelled) return false;
@@ -5802,8 +5808,8 @@ export class Game {
     for (const p of this.pickups.list) {
       if (p.taken || p.delay > 0 || p.homing || p.age < POP_IN_PULL) continue;
       if (p.type !== 'key' && p.type !== 'bomb' && p.type !== 'heart') continue;
-      // a red heart the player would push is not dragged back to them by the magnet
-      if (this.pushesHeart(p)) continue;
+      // a heart the touch would not take (a red one at full health, a layer or blood with no room) stays where it is (issue #555)
+      if (p.type === 'heart' && !this.heartFitsNow(p.heart)) continue;
       const dx = b.x - p.x, dy = b.y + 0.9 - p.y, dz = b.z - p.z;
       const d = Math.hypot(dx, dy, dz);
       if (d > reach || d < 1e-3) continue;
