@@ -44,7 +44,7 @@ function rig(hand: Carried[], active: number | null = null, extra: Rig = {}): Ri
   const world: Rig = {
     get: () => AIR, set: vi.fn(), inside: () => true, idx: () => 7,
   };
-  const hud = { toast: vi.fn(), toastDrinkHint: vi.fn(), carriedChanged: vi.fn() };
+  const hud = { toast: vi.fn(), toastDrinkHint: vi.fn(), toastWithNotices: vi.fn(), carriedChanged: vi.fn() };
   return Object.assign(Object.create(Game.prototype), {
     player, hud, world,
     realm: 'dungeon', room: 0,
@@ -185,7 +185,7 @@ describe('drinking a healing potion or meal at full health', () => {
     g.drink();
     expect(g.potions.drink).toHaveBeenCalled();
     expect(g.player.hand).toEqual([]);
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.drunk', expect.anything());
+    expect(g.hud.toastWithNotices).toHaveBeenCalledWith('potion.drunk', [], expect.anything());
   });
 
   it.each(healing)('%s is drunk below full health and heals', (id) => {
@@ -195,7 +195,7 @@ describe('drinking a healing potion or meal at full health', () => {
     expect(g.heal).toHaveBeenCalledWith(POTIONS[id].heal, `potion.${id}`);
     expect(g.potions.drink).toHaveBeenCalledWith({ potion: id });
     expect(g.player.hand).toEqual([]);
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.drunk', expect.anything());
+    expect(g.hud.toastWithNotices).toHaveBeenCalledWith('potion.drunk', [], expect.anything());
   });
 
   it('a potion without a heal is still drunk at full health', () => {

@@ -46,7 +46,10 @@ function header(x: unknown): RunHeader {
 
 function echoKept(x: unknown, w: string): EchoKeptPlain {
   const o = obj(x, w);
-  if (o.kind === 'practice') return { kind: 'practice', item: str(o.item, w) };
+  if (o.kind === 'practice') {
+    // the pool is optional: a record written before it existed has none
+    return o.pool === undefined ? { kind: 'practice', item: str(o.item, w) } : { kind: 'practice', item: str(o.item, w), pool: arr(o.pool, w, str) };
+  }
   return { kind: oneOf(o.kind, w, ['bomb', 'key'] as const), count: int(o.count, w) };
 }
 

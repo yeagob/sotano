@@ -114,6 +114,7 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 
 ### Log
 
+- 2026-12-06: the Echo's kept practice (`the-roots.meta` `fade.kept`, and the run snapshot's `echoKept`) gains an optional `pool`: every keepable practice the death carried (issue #518). Optional, no bump: an older record reads as before, and a pool-less or empty-pool record gives its `item`. `RUN_VERSION` stays 1 for the same reason as the entry below; the parser of the snapshot accepts the field, so a run save with it resumes. Tests: `tests/presences-messengers.test.ts`, `tests/meta.test.ts`.
 - 2026-12-05: the run snapshot's blood field is the blood heart's provisional container, `{ t }` (seconds charged), replacing the old healing `{ left, t }` (issue #498). The parser reads only `t`, so an old `{ left, t }` would load as a charge with the old seconds. `RUN_VERSION` stays 1 on purpose, as RUN-SAVE §9 decides: the game writes no run save yet, so no older save can exist in the wild, and this is accepted for that reason. Later shape changes bump the version by hand.
 - 2026-12-05: issue #504 second review: Play asks before a new run whenever a run is stored, also after a refused Continue (before, Play skipped the question there and the new run replaced the stored run); a file's run over a run under way that is not calm writes nothing; an agreed import while the menu is busy stays pending. Rule 13 extended.
 
