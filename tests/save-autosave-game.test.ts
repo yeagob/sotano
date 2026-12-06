@@ -570,9 +570,9 @@ describe('the Cartographer offers, returns to play, and saves discoveries (#570)
     expect(g.secretRevealed).toBe(true);
     hud.confirmBanner();
     live.autosave(0.1, 'play');
-    const restored = await game(encodeSeed(7), store, runs);
     const committed = await autosave.savedRun();
     expect(committed?.story.lists.secretGiven).toEqual(['shell', 'silk']);
+    const restored = await game(encodeSeed(7), store, runs);
     expect(restored.saved.kind).toBe('resumable');
     if (restored.saved.kind !== 'resumable') return;
     expect(restored.g.resume(restored.saved.snapshot)).toEqual({ ok: true });
