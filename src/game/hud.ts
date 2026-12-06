@@ -207,6 +207,8 @@ export class Hud {
   private lastBanner: Parameters<Hud['itemBanner']> | null = null;
   /** The press on the practice card in progress (#375): its pointer, where it started, and how far it moved. */
   private press: { id: number; x: number; y: number; onCard: boolean; reach: number; path: number } | null = null;
+  /** Whether the last press started on the menu's backdrop, outside its card (#521): a click closes a section only then. */
+  private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
   private lastPresenceOffer: { nameKey: MessageKey; carried: Carried | readonly Carried[] | undefined; questionKey?: MessageKey; gift: boolean; request?: PresenceRequestText; answers?: OfferAnswers } | null = null;
   /** The key of the held-item label last drawn (the flask in hand and its language), so it is not redrawn each frame. */
@@ -300,7 +302,7 @@ export class Hud {
       const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
       if (el) { e.stopPropagation(); this.onAct?.(el.dataset.act!); return; }
       // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
-      if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
+      if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.menu.back();
         return;
       }
@@ -314,6 +316,7 @@ export class Hud {
     });
     // the practice card closes on the release of a tap, never on a press (#375, practiceReleaseCloses)
     addEventListener('pointerdown', e => this.practicePress(e), true);
+    addEventListener('pointerdown', e => { this.pressedBackdrop = e.target === this.overlay; }, true);
     addEventListener('pointermove', e => this.practiceMove(e), true);
     addEventListener('pointerup', e => this.practiceRelease(e), true);
     addEventListener('pointercancel', () => { this.press = null; }, true);

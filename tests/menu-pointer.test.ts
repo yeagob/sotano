@@ -205,7 +205,7 @@ describe('a click outside a main-menu pop-up closes it, as its Back button does 
   const hud = readFileSync(new URL('../src/game/hud.ts', import.meta.url), 'utf8');
   // every section of the menu panel except the home page: each is one pop-up type
   const pages = [...html.matchAll(/data-menu-page="([\w-]+)"/g)].map(m => m[1]).filter(p => p !== 'home');
-  const outside = { onBackdrop: true, offsetX: 10, clientWidth: 800, menuShown: true };
+  const outside = { onBackdrop: true, offsetX: 10, clientWidth: 800, menuShown: true, pressedOnBackdrop: true };
 
   it('the menu has the pop-up pages the issue names, and the test covers each of them', () => {
     expect(pages).toEqual(expect.arrayContaining(['saves', 'options', 'achievements', 'replace-save', 'restart', 'graphics', 'controls', 'sound', 'language', 'journal', 'credits']));
@@ -223,6 +223,16 @@ describe('a click outside a main-menu pop-up closes it, as its Back button does 
     expect(backdropBacksOut({ ...base, menuShown: false })).toBe(false);
   });
 
+  it('a drag that starts in the card and ends on the backdrop does not close the section (the click has the backdrop as target)', () => {
+    // mouse down on a control or the card's own area, mouse up outside the card: the browser fires click on the common
+    // ancestor, the overlay, so the target is the backdrop but the press was not
+    expect(backdropBacksOut({ ...outside, pressedOnBackdrop: false, inSection: true })).toBe(false);
+  });
+
+  it('a drag that starts on the backdrop and ends in the card does not close the section either', () => {
+    expect(backdropBacksOut({ ...outside, onBackdrop: false, inSection: true })).toBe(false);
+  });
+
   it('leaves the pause card alone: a click on its backdrop from home still starts play, not Back', () => {
     expect(backdropBacksOut({ ...outside, inSection: false })).toBe(false);
     expect(backdropResumes({ device: 'keyboard', screenOpen: false, onBackdrop: true, offsetX: 10, clientWidth: 800 })).toBe(true);
@@ -231,6 +241,9 @@ describe('a click outside a main-menu pop-up closes it, as its Back button does 
   it('hud.ts wires the outside click to the same back action as #menu-back', () => {
     expect(hud).toContain('backdropBacksOut({');
     expect(hud).toContain('this.menu.back();');
+    // the press is recorded on pointerdown, before the click that closes the section
+    expect(hud).toContain('this.pressedBackdrop = e.target === this.overlay');
+    expect(hud).toContain('pressedOnBackdrop: this.pressedBackdrop');
     expect(hud.indexOf('backdropBacksOut({')).toBeLessThan(hud.indexOf('backdropResumes({'));
   });
 });
