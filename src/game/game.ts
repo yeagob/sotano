@@ -306,6 +306,9 @@ const RETURN_MESH_BUDGETS = 10;
 /** Per frame: at most this many block-break sounds and particle bursts (a great cut breaks dozens). */
 const BREAK_SFX_PER_FRAME = 4;
 const BREAK_FX_PER_FRAME = 24;
+/** Discharge's ring: seconds from the landing to its full radius, and the view's shake (a light one). */
+const WAVE_TIME = 0.35;
+const WAVE_SHAKE = 0.12;
 /** Loose cubes a single weapon strike may leave behind; the rest of its cuts vanish as dust. */
 const STRIKE_DEBRIS: Record<WeaponId, number> = { intent: 0, blade: 16, beam: 24, greatcut: 24 };
 /** Cubes a single blade swing shows cut in two; the rest of the rubble in reach turns to dust. */
@@ -333,6 +336,8 @@ const CUBE_HIT_SPEED = 4;
 interface IntentTouch { polarity: Polarity; warm: boolean }
 
 interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause }
+/** A ring of light on the ground, from a landing, expanding over WAVE_TIME. */
+interface Wave { x: number; y: number; z: number; radius: number; color: number; age: number }
 
 /** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
 interface RoomState {
@@ -589,6 +594,7 @@ export class Game {
   private contacts = new ContactGate();
   /** Queued explosions (chain safety: a few per frame, chains capped). */
   private blasts = new BlastQueue<Blast>();
+  private waves: Wave[] = [];
   /** Seconds since the sealed-room watchdog last recounted, and whether this step recounts (room-watchdog.ts). */
   private roomWatch = new RecountClock();
   private recountRooms = false;
@@ -2814,7 +2820,7 @@ export class Game {
       collect: (kind, n) => this.collect(kind, n),
       counts: () => ({ keys: this.player.keys, bombs: this.player.bombs, hp: this.player.hp, maxHp: this.maxHp }),
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },
-      pulse: (x, y, z, r, d, k, c, src) => this.pulse(x, y, z, r, d, k, c, src),
+      pulse: (x, y, z, r, d, k, c, src, wave) => this.pulse(x, y, z, r, d, k, c, src, wave),
       arc: (x, y, z, to, d, src, pol) => this.arc(x, y, z, to, d, src, pol),
       nearestProjection: (x, y, z, r, except) => this.nearestProjection(x, y, z, r, except),
       actorAt: id => { const a = this.actors.get(id); return a ? { x: a.body.x, y: a.body.y + a.body.h / 2, z: a.body.z } : null; },
@@ -4518,7 +4524,19 @@ export class Game {
     return best;
   }
 
-  private pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string) {
+  private pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string, wave = false) {
+    this.hitProjections(x, y, z, radius, damage, knock, source);
+    if (wave) this.startWave(x, y, z, radius, color);
+    else {
+      this.particles.burst(x, y, z, color, 24, radius * 2, 0.07);
+      spatial.cue('ring', x, y, z);
+      this.hud.shake(0.1);
+    }
+    this.bus.emit('burst', { x, y, z, radius, damage, source });
+  }
+
+  /** Every projection within `radius` of the point takes `damage` once and is shoved away from it. */
+  private hitProjections(x: number, y: number, z: number, radius: number, damage: number, knock: number, source: string) {
     const p = this.player;
     for (const a of [...this.actors.all()]) {
       if (a.kind !== 'projection' || a.faction !== 'projection' || !a.alive || a.spawning > 0) continue;
@@ -4528,10 +4546,32 @@ export class Game {
       const l = Math.hypot(dx, dz) || 1;
       this.damageActor(a, damage, 'item', source, p.id, dx / l * knock / 3, dz / l * knock / 3);
     }
-    this.particles.burst(x, y, z, color, 24, radius * 2, 0.07);
+  }
+
+  /** Discharge's landing: the ring is born now and reaches its full radius over WAVE_TIME. Vibration stays with reduced
+   *  motion; the camera shake does not. */
+  private startWave(x: number, y: number, z: number, radius: number, color: number) {
+    this.waves.push({ x, y, z, radius, color, age: 0 });
     spatial.cue('ring', x, y, z);
-    this.hud.shake(0.1);
-    this.bus.emit('burst', { x, y, z, radius, damage, source });
+    if (prefersReducedMotion()) this.hud.rumble?.(0.5, 150);
+    else this.hud.shake(WAVE_SHAKE);
+  }
+
+  /** Draws each live ring as motes along its circle. With reduced motion the ring is drawn whole and only fades. */
+  private updateWaves(dt: number) {
+    if (this.waves.length === 0) return;
+    const still = prefersReducedMotion();
+    for (let i = this.waves.length - 1; i >= 0; i--) {
+      const w = this.waves[i];
+      w.age += dt;
+      if (w.age >= WAVE_TIME) { this.waves.splice(i, 1); continue; }
+      const r = w.radius * (still ? 1 : 1 - (1 - w.age / WAVE_TIME) ** 2);
+      const n = Math.max(8, Math.round(r * 3)), drift = still ? 0 : 0.6;
+      for (let k = 0; k < n; k++) {
+        const a = (k + fx.random()) / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        this.particles.mote({ x: w.x + c * r, y: w.y + 0.12, z: w.z + s * r, vx: c * drift, vy: 0.2, vz: s * drift, color: w.color, size: 0.09, life: 0.25, calm: true });
+      }
+    }
   }
 
   private arc(x: number, y: number, z: number, to: number, damage: number, source: string, polarity: Polarity) {
@@ -7854,6 +7894,7 @@ export class Game {
     this.checkpointMark.update(dt);
     this.cloudLayer.place(this.tree.cloud);
     if (below) this.chestViews.update(dt, this.player.keys);
+    this.updateWaves(dt);
     this.particles.update(dt, this.camera.position);
     if (skyAir) this.skyWindView!.update(dt, this.camera.position, this.skyWind!.direction);
     else this.skyWindView?.clear();

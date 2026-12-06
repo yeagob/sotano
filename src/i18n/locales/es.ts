@@ -1603,7 +1603,7 @@ export const ES: Catalog = {
       discharge: {
         name: 'Descarga',
         description: 'La energía acumulada sale del cuerpo por el suelo que pisas.',
-        effect: 'Caer desde unos dos bloques o más lanza una onda de choque desde tus pies: 3 bloques, 4 de daño a cada proyección dentro, empujadas hacia atrás.',
+        effect: 'Caer desde unos dos bloques o más lanza una onda de choque desde tus pies: 4.25 bloques, 8 de daño a cada proyección dentro, empujadas con fuerza hacia atrás. El suelo bajo tus pies recibe una marca leve, el 10% de tu fuerza de excavación, que se acumula con cada aterrizaje.',
         inspiredBy: 'la experiencia somática (Peter Levine, Despertando al tigre, 1997)',
       },
       kindling: {

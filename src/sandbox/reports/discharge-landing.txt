@@ -12,16 +12,16 @@ t 0 (0.0 s)
 t 60 (1.0 s)
   player hp 24/24 · at 5.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices discharge · synergies —
-  doubt#2 hp 20.0/24 · projection · at 7.0 0.0 3.5
+  doubt#2 hp 16.0/24 · projection · at 7.7 0.0 3.5
   blocks —
   elements —
   cubes — · pickups 0
-  events actorDamage:doubt<item 1 · burst 1 · land 1 · roomEnter 1
+  events actorDamage:doubt<item 1 · blockDamage:brick 1 · burst 1 · land 1 · roomEnter 1
 
 t 120 (2.0 s)
   player hp 24/24 · at 5.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices discharge · synergies —
-  doubt#2 hp 20.0/24 · projection · at 5.5 0.0 3.5
+  doubt#2 hp 16.0/24 · projection · at 6.5 0.0 3.5
   blocks —
   elements —
   cubes — · pickups 0
@@ -29,7 +29,7 @@ t 120 (2.0 s)
 t 240 (4.0 s)
   player hp 24/24 · at 5.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices discharge · synergies —
-  doubt#2 hp 20.0/24 · projection · at 5.6 0.0 3.5
+  doubt#2 hp 16.0/24 · projection · at 5.5 0.0 3.5
   blocks —
   elements —
   cubes — · pickups 0

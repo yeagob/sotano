@@ -49,7 +49,7 @@ Then list it in `src/content/items/index.ts`, and translate `name`, `description
 |---|---|
 | `stats()`, `held()` | Read current stats and the blocks in your hand |
 | `has(id)`, `hasTag(tag)` | Ask about other held items |
-| `pulse`, `arc`, `igniteArea` | Area effects: damage and shove every projection around a point, a bolt between a point and a projection (through its polarity), fire on flammable blocks |
+| `pulse`, `arc`, `igniteArea` | Area effects: damage and shove every projection around a point, a bolt between a point and a projection (through its polarity), fire on flammable blocks. `pulse(…, wave = true)` also draws the burst as a ring that expands to its radius over 0.35 s, with a light camera shake (Discharge's landing; the hits are the same) |
 | `shieldFire` | Fire never hurts you within `radius` of a point for `seconds` (Controlled Burn: the fire of your own blasts) |
 | `nearestProjection`, `actorAt`, `shove`, `freeze`, `frighten` | Find projections, push one, freeze one for a time (it cannot move, attack or touch), frighten one (the fear effect of `src/core/fear.ts`: it runs away for 3 s, then rests 5 to 10 s before it can be frightened again) |
 | `launch`, `intentsHere`, `tagCube` | Fire a new intention, count the intentions in flight in the player's room, tag a loose cube |

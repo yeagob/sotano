@@ -55,7 +55,9 @@ export interface ItemApi {
   counts(): { keys: number; bombs: number; hp: number; maxHp: number };
   /** Drop a key, bomb or heart in the world. */
   spawnPickup(kind: PickupKind, x: number, y: number, z: number): void;
-  pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string): void;
+  /** A burst that hits every projection in a sphere. `wave` draws it as a ring that expands to the full radius
+   *  (and shakes the view lightly): Discharge's landing. Without it, the burst is a flash at the point. */
+  pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string, wave?: boolean): void;
   arc(x: number, y: number, z: number, to: ActorId, damage: number, source: string, polarity: Polarity): void;
   nearestProjection(x: number, y: number, z: number, radius: number, except: readonly ActorId[]): { id: ActorId; x: number; y: number; z: number } | null;
   actorAt(id: ActorId): { x: number; y: number; z: number } | null;
