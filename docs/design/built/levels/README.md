@@ -31,3 +31,4 @@ Code: the floor structure in `src/world/floor.ts` and `src/world/floorplan.ts`, 
 | [totality/](totality/README.md) | Totality, the last stretch of the sky above the crown: the climb, the updraft, the Earth and the Sun in view, and the entrance to the Sun |
 
 What is designed and not built (the Tree's paths, the upper kinds of map, the climb from the roots, the ending) is in [not-built/levels](../../not-built/levels/README.md).
+The underground tree roots can be seen as root-bark blocks in room walls and ceilings where the carved shell meets them. They are denser near the surface and taper towards a few ends in the upper part of floor 5. Room interiors and door openings remain clear. Code: src/world/floor.ts.

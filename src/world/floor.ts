@@ -333,9 +333,10 @@ export function growTreeRoots(w: VoxelWorld, rng: Rng) {
     // The trunk's wall is at radius 31.5–34.5. Keep clear of its cardinal doors.
     const angle = Math.floor(k / 6) * Math.PI / 2 + (k % 6 + 1) * Math.PI / 14 + rng.range(-0.02, 0.02);
     const bend = rng.range(-0.18, 0.18), start = 32.5;
-    const length = k < 3 ? 82 : 18 + rng.int(0, 51);
+    const length = k < 3 ? 89 : 18 + rng.int(0, 51);
     const spread = rng.range(5, 15), phase = rng.range(0, Math.PI * 2);
     let previousX = 0, previousZ = 0;
+    let inwardX = 0, inwardZ = 0;
     const forkAt = Math.min(length - 1, 12 + rng.int(0, 12)), forkLength = 12 + rng.int(0, 12);
     const forkAngle = angle + (k % 2 ? 0.8 : -0.8);
     let forkX = 0, forkZ = 0;
@@ -367,7 +368,29 @@ export function growTreeRoots(w: VoxelWorld, rng: Rng) {
         }
       }
       previousX = x; previousZ = z;
+      if (depth === 3) { inwardX = x; inwardZ = z; }
       if (depth === forkAt) { forkX = x; forkZ = z; }
+    }
+    // Shallow roots curve inward under the hollow trunk and enter the upper earthen rooms' shells.
+    // Their first cell touches the parent root; room carving subsequently removes all walkable cells.
+    let ix = inwardX, iz = inwardZ;
+    for (let step = 1; step <= 14; step++) {
+      const t = step / 14;
+      const distance = start - 11 * t * t * (3 - 2 * t);
+      const x = Math.round(cx + Math.cos(angle) * distance);
+      const z = Math.round(cz + Math.sin(angle) * distance);
+      const y = SURFACE_Y - 3 - step;
+      while (true) {
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          // Cross-shaped sections keep the root uneven at the exposed edge.
+          if (dx * dx + dz * dz > 1 || !w.inside(ix + dx, y, iz + dz)) continue;
+          const i = w.idx(ix + dx, y, iz + dz);
+          if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+        }
+        if (ix === x && iz === z) break;
+        if (ix !== x) ix += Math.sign(x - ix);
+        else iz += Math.sign(z - iz);
+      }
     }
     // A slender offshoot grows from the parent, drifting sideways as it descends.
     let px = forkX, pz = forkZ;
@@ -510,7 +533,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       if (open(col, row)) continue;
       let near = false;
       for (let dz = -2; dz <= 2 && !near; dz++) for (let dx = -2; dx <= 2 && !near; dx++) near = open(col + dx, row + dz);
-      if (near) fillBox(w, x0 + col, y0 - 2, z0 + row, x0 + col, y0 + height + 1, z0 + row, pal.wall);
+      if (near) fillShell(w, x0 + col, y0 - 2, z0 + row, y0 + height + 1, pal.wall);
     }
     const fights = pr.type === 'normal' || pr.type === 'path';
     const mood: RoomMood = fights ? ROOM_MOOD.roll(layout, { floor: k })! : 'normal';
@@ -525,9 +548,9 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       const x = x0 + col, z = z0 + row;
       // the height above ROOM_H, shaped into a vault or a dome
       const top = y1 + ceilingRise(t.ceiling ?? 'flat', height - ROOM_H, col, row, RW, RD);
-      fillBox(w, x, y0 - 2, z, x, y0 - 1, z, pal.floor);
+      fillShell(w, x, y0 - 2, z, y0 - 1, pal.floor);
       fillBox(w, x, y0, z, x, top, z, AIR);
-      fillBox(w, x, top + 1, z, x, y0 + height + 1, z, pal.wall);
+      fillShell(w, x, top + 1, z, y0 + height + 1, pal.wall);
       const s = CELL_STACK[ch];
       if (s) {
         // built pieces take the floor's palette: '#' and a plug's upper wall are walls, the rest trim
@@ -1188,6 +1211,17 @@ function carveDoorway(w: VoxelWorld, d: DoorSpec) {
   if (d.axis === 'x') fillBox(w, d.x0, d.y0, d.z0 - 1, d.x1, d.y1 + 1, d.z1 + 1, f);
   else fillBox(w, d.x0 - 1, d.y0, d.z0, d.x1 + 1, d.y1 + 1, d.z1, f);
   fillBox(w, d.x0, d.y0, d.z0, d.x1, d.y1, d.z1, AIR);
+}
+
+/** Build a room shell around underground roots while keeping the root blocks it meets. */
+function fillShell(w: VoxelWorld, x: number, y0: number, z: number, y1: number, material: number) {
+  for (let y = y0; y <= y1; y++) {
+    if (!w.inside(x, y, z)) continue;
+    const i = w.idx(x, y, z);
+    const shell = w.generatedAt(i) === MAT.rootbark ? MAT.rootbark : material;
+    w.writeBlock(i, shell);
+    w.elem[i] = 0;
+  }
 }
 
 /** Fills a box with a material; it also clears the element layer (a carved wall holds no water). */
