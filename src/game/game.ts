@@ -364,7 +364,8 @@ const BREATH = 1.5;
 /** The save record and the store it is written through (main.ts gives the browser's; the sandbox and the tests give none). */
 export interface GameSave { readonly meta: LoadedMeta; readonly store: MetaStore; readonly photos?: MetaStore }
 
-interface BossRoom { room: number; wake: number; spawned: boolean; defeated: boolean; t: number; open: boolean; warned: boolean; dust: number; asked: boolean }
+/** `rewarded`: the floor's reward (the practice on the pedestal, the boss's achievement) was given this run (issue #537). */
+interface BossRoom { room: number; wake: number; spawned: boolean; defeated: boolean; t: number; open: boolean; warned: boolean; dust: number; asked: boolean; rewarded: boolean }
 
 type FallUnit = { kind: 'item'; id: string } | { kind: 'key' } | { kind: 'bomb' } | { kind: 'hand'; at: number };
 
@@ -1302,7 +1303,7 @@ export class Game {
         visited: [...this.visited], activated: [...this.activated],
         rooms: [...this.roomState].map(([id, r]) => ({ id, cleared: r.cleared, started: r.started })),
         challenges: [...this.challenges].map(([room, c]) => ({ room, entries: c.entries, done: c.done })),
-        bosses: [...this.bossRooms].map(([floor, r]) => ({ floor, spawned: r.spawned, defeated: r.defeated, open: r.open, asked: r.asked, warned: r.warned })),
+        bosses: [...this.bossRooms].map(([floor, r]) => ({ floor, spawned: r.spawned, defeated: r.defeated, open: r.open, asked: r.asked, warned: r.warned, rewarded: r.rewarded })),
         room: this.room, depth: this.depth, maxDepth: this.maxDepth,
       },
       things: {
@@ -1433,6 +1434,7 @@ export class Game {
     this.restorePlayer(s);
     this.restoreStory(s);
     const remap = this.restoreProjections(s);
+    this.reconcileBosses();
     this.restoreExtra(s.extra, laid, old => remap.get(old) ?? old);
     for (const name of RUNTIME_STREAMS) this.rng.setStreamState(name, s.random[name]);
     // template water and lava settle again over what the player changed (decision 5)
@@ -1476,7 +1478,7 @@ export class Game {
     for (const c of r.challenges) this.challenges.set(c.room, { entries: c.entries, wave: 0, active: false, done: c.done, queue: [], next: 0, wasInside: false });
     for (const q of r.bosses) {
       const room = this.floors.get(q.floor)?.rooms.find(x => x.type === 'boss');
-      if (room) this.bossRooms.set(q.floor, { room: room.id, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open, warned: q.warned, dust: 0, asked: q.asked });
+      if (room) this.bossRooms.set(q.floor, { room: room.id, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open, warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded });
     }
     this.visited = new Set(r.visited);
     this.room = r.room;
@@ -3959,7 +3961,11 @@ export class Game {
     this.seeVariation(e);
     this.bus.emit('projectionConverted', { def: e.def, boss: e.spec.kind === 'boss' });
     const floor = this.rooms.get(e.room)?.floor;
-    if (e.spec.kind === 'boss' && floor !== undefined) this.bossDown(floor, 'converted');
+    if (e.spec.kind === 'boss' && floor !== undefined) {
+      // a boss persuaded stays on the player's side in every later run (issue #537), saved at once
+      this.keeper?.recordBoss(e.def, true);
+      this.bossDown(floor, 'converted');
+    }
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 16, 2.2, 0.06);
     sfx3.converted();
@@ -3975,6 +3981,7 @@ export class Game {
     e.flash = 0.15;
     e.body.vx += kx; e.body.vz += kz;
     this.setFaction(e, 'projection', 'polarity');
+    if (e.spec.kind === 'boss') this.bossTurned(e);
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('cold.body'), 12, 2, 0.06);
     sfx3.relapsed();
@@ -7340,9 +7347,11 @@ export class Game {
 
   private enterBossRoom(r: RoomInfo) {
     const f = this.floors.get(r.floor)!;
-    const st: BossRoom = { room: r.id, wake: BOSS_WAKE, spawned: false, defeated: false, t: HOLE_DELAY, open: !f.hole, warned: false, dust: 0, asked: false };
+    const st: BossRoom = { room: r.id, wake: BOSS_WAKE, spawned: false, defeated: false, t: HOLE_DELAY, open: !f.hole, warned: false, dust: 0, asked: false, rewarded: false };
     this.bossRooms.set(r.floor, st);
     if (!f.boss) { st.spawned = true; st.defeated = true; return; }
+    // a boss the player left on their side is met friendly (issue #537): its room does not seal and no fight music starts
+    if (this.keeper.bossAllied(f.boss)) return;
     this.doors.seal(r.id, true);
     this.slamDoors(r.id);
     sfx3.seal();
@@ -7357,6 +7366,61 @@ export class Game {
     spatial.omenHum(at.x, at.y + 0.5, at.z, 'floor');
   }
 
+  /**
+   * A boss the player left on their side (issue #537) is met friendly: it stands in its room at half its health, on the player's
+   * side, with no omen and no fight. The room counts as defeated, so the way down opens as after a fight, but nothing is
+   * rewarded: no `bossOvercome`, and no practice on the pedestal.
+   */
+  private meetAlly(st: BossRoom, f: FloorResult, r: RoomInfo) {
+    const far = ROOM_TEMPLATES.find(tp => tp.id === r.template)?.bossStart === 'far';
+    const at = this.spawnSpot(r, 0, far);
+    const e = this.spawnEnemy(f.boss!, r, 0, at.x, at.y, at.z);
+    if (e) {
+      e.spawning = 0;
+      e.hp = convertedHp(e.maxHp);
+      this.setFaction(e, 'self', 'boss');
+      this.seeVariation(e);
+    }
+    st.defeated = true;
+    st.t = HOLE_DELAY;
+    const room = this.roomState.get(st.room);
+    if (room) { room.cleared = true; room.sealed = false; }
+  }
+
+  /** A boss that turned hostile again (a negative intention on its ally bar) is saved as hostile at once, and its fight is on again. */
+  private bossTurned(e: Enemy) {
+    this.keeper?.recordBoss(e.def, false);
+    const floor = this.rooms.get(e.room)?.floor;
+    const st = floor === undefined ? undefined : this.bossRooms.get(floor);
+    if (st?.defeated) this.reopenBossFight(st, true);
+  }
+
+  /** The room of a boss fight again: its doors close and the way down waits for the next defeat (`bossDown`). */
+  private reopenBossFight(st: BossRoom, slam: boolean) {
+    st.defeated = false;
+    const room = this.roomState.get(st.room);
+    if (room) room.cleared = false;
+    this.doors.seal(st.room, true);
+    if (slam) this.slamDoors(st.room);
+    music.boss();
+  }
+
+  /**
+   * A run restored from a save made before the player turned a boss hostile (run saves are written only at calm moments, so
+   * the boss may come back allied): the save records it as hostile, so it is hostile and its fight waits in its room (issue #537).
+   */
+  private reconcileBosses() {
+    for (const e of this.enemies.list) {
+      if (!e.alive || e.spec.kind !== 'boss' || e.faction !== 'self' || this.keeper.bossAllied(e.def)) continue;
+      const floor = this.rooms.get(e.room)?.floor;
+      const st = floor === undefined ? undefined : this.bossRooms.get(floor);
+      if (!st?.defeated) continue;
+      e.hp = relapseHp(e.maxHp);
+      this.setFaction(e, 'projection', 'polarity');
+      this.reopenBossFight(st, false);
+    }
+  }
+
   /** A floor's boss is overcome once per boss room: `how` says whether its health reached zero, it turned to your side, or it ended in stillness. */
   private bossDown(floor: number, how: 'destroyed' | 'converted' | 'stillness') {
     const st = this.bossRooms.get(floor);
@@ -7368,11 +7432,15 @@ export class Game {
     room.cleared = true;
     room.sealed = false;
     const f = this.floors.get(floor)!;
-    // `mastery`: the level the run was carved with (a debug level counts as 0), for the Shadow at the maximum difficulty (#353)
-    if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
-    // the Shadow, the final boss of the underground, unlocks the staircase to the surface for every later run (issue #450)
-    if (f.boss === 'shadow') this.keeper.recordStaircase();
-    this.revealBossItem(f);
+    // the floor's reward is given once per run (issue #537): a boss turned hostile again and beaten again pays nothing more
+    if (!st.rewarded) {
+      st.rewarded = true;
+      // `mastery`: the level the run was carved with (a debug level counts as 0), for the Shadow at the maximum difficulty (#353)
+      if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
+      // the Shadow, the final boss of the underground, unlocks the staircase to the surface for every later run (issue #450)
+      if (f.boss === 'shadow') this.keeper.recordStaircase();
+      this.revealBossItem(f);
+    }
     this.hud.toast('toast.bossDown');
     music.fightEnd();
     this.hud.shake(0.6);
@@ -7382,7 +7450,7 @@ export class Game {
 
   /** The boss bar follows the one fight the player is in: the spawned boss of this room, alive, while the player lives. Called every underground frame outside the simulation step, so it also runs under the death screen, a menu, the pause card and the R fade; a death, a reset (which clears bossRooms) or leaving the room hides it, and only a resumed fight shows it again. */
   private syncBossBar() {
-    const st = [...this.bossRooms.values()].find(s => s.spawned && s.room === this.room);
+    const st = [...this.bossRooms.values()].find(s => s.spawned && !s.defeated && s.room === this.room);
     const boss = st && !this.player.dead ? this.enemies.list.find(e => e.alive && e.spec.kind === 'boss' && e.room === st.room) : undefined;
     // a hostile boss shows its bar (0 released, the middle at the start, full converted); the bar's ends are the endings
     this.hud.bossBar(boss ? { name: enemyText(boss.spec).name, ratio: boss.faction === 'projection' ? barShare(boss.hp, boss.maxHp) : boss.hp / boss.maxHp, turn: boss.faction === 'projection' } : null);
@@ -7394,7 +7462,11 @@ export class Game {
     const f = this.floors.get(k)!;
     if (!st.spawned) {
       st.wake -= dt;
-      if (st.wake <= 0) { st.spawned = true; this.summonBoss(f, this.rooms.get(st.room)!); }
+      if (st.wake <= 0) {
+        st.spawned = true;
+        const r = this.rooms.get(st.room)!;
+        if (f.boss && this.keeper.bossAllied(f.boss)) this.meetAlly(st, f, r); else this.summonBoss(f, r);
+      }
       return;
     }
     if (!st.defeated || st.open) return;
