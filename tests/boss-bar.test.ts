@@ -17,6 +17,7 @@ import { PhotoAlbum } from '../src/game/polaroid';
 import { FOV_DEFAULT } from '../src/game/settings';
 import { Player } from '../src/entities/player';
 import { RestartHold } from '../src/input/restart-hold';
+import { DynamicLights } from '../src/render/dynamic-lights';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -55,6 +56,9 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
   const g: any = Object.create(Game.prototype);
   // the achievements' keeper the frame checks for a card (the constructor makes it; this rig skips the constructor)
   g.keeper = new AchievementKeeper(defaultMeta(), noStore);
+  // the dynamic lights the frame feeds (render/dynamic-lights.ts); the rig's intention and practice switches stay off
+  g.dynamicLights = new DynamicLights();
+  g.lightPractice = false; g.lightIntention = false;
   const hud: any = {
     menu: { started: true, page: 'home', open(page: string) { this.page = page; } },
     bar: null as unknown,

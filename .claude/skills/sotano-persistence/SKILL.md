@@ -28,7 +28,7 @@ Source of truth for the record: `docs/design/built/progression/SAVE.md`. Code: `
 | Key or store | Module | Format | What it holds | Who writes it |
 |---|---|---|---|---|
 | `the-roots.meta` (localStorage) | `src/game/meta.ts` | JSON, `v: 3` (`META_VERSION`) | The save record: the Roots' page, achievements and their unlock times, counts, the staircase unlock, the pact, the Echo's place (`fade`), requests answered, first-time lists (`firsts`) | `saveMeta` on every unlock, count change, run end with the page advanced, the Echo, the pact |
-| `the-roots.settings` (localStorage) | `src/game/settings.ts` | JSON `{ v: 1, fov }` | Field of view. Read as the default when broken | `saveSettings` |
+| `the-roots.settings` (localStorage) | `src/game/settings.ts` | JSON `{ v: 1, fov, practiceLight, intentionLight, torchLight, objectLight }` | Field of view and the four light switches (the practices', the intentions', the torches' light and the light on objects, all on by default). Each field is read on its own; a broken one reads as its default. The light fields are optional: a record without them reads both on | `saveSettings` (every field at once, from `Game.saveGraphics`) |
 | `the-roots.sanctuary` (localStorage) | `src/game/meditation-view.ts` | JSON `{ mute, calm, voice }`, no `v` field | Sanctuary preferences | `savePrefs` |
 | `the-roots.photos` (localStorage) | `src/game/polaroid.ts` (`PHOTOS_KEY`) | JSON `{ v: 1, photos[] }` (`PHOTOS_VERSION`), at most `MAX_PHOTOS` = 24 | The polaroid album, each photo a small image | `PhotoAlbum`, through `main.ts` |
 | language (localStorage, `STORAGE_KEY`) | `src/i18n/dom.ts` | the locale code as a string | The chosen language | `setLocale` |
@@ -114,6 +114,7 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 
 ### Log
 
+- 2026-12-06: the graphics record (`the-roots.settings`) gains four optional booleans, `practiceLight` and `intentionLight` (the dynamic lights of DECISIONS §15.1), `torchLight` and `objectLight` (the room light and the light on objects, docs/art/LIGHTING.md §3). No bump: a record without them reads each on, as the field of view's old record did, and each boolean is read on its own. Writes always carry all three fields, so a field of view change never drops a light switch. Tests: `tests/settings.test.ts`.
 - 2026-12-06: completed combat rooms clear their logical seal before autosaving, and normal clears, boss victories and final challenge waves explicitly request a calm checkpoint after rewards spawn (issue #497). The 60-second trigger and save format are unchanged.
 
 - 2026-12-06: the Echo's kept practice (`the-roots.meta` `fade.kept`, and the run snapshot's `echoKept`) gains an optional `pool`: every keepable practice the death carried (issue #518). Optional, no bump: an older record reads as before, and a pool-less or empty-pool record gives its `item`. `RUN_VERSION` stays 1 for the same reason as the entry below; the parser of the snapshot accepts the field, so a run save with it resumes. Tests: `tests/presences-messengers.test.ts`, `tests/meta.test.ts`.

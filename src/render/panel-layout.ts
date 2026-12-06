@@ -310,3 +310,12 @@ export function seededRandom(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+export const CHAKRA_WALL = {
+  x0: 7.4, x1: 12.6, y0: 1.35, y1: 4.15, inset: 0.02, pxPerBlock: 256,
+} as const;
+
+export function chakraWallMount(hx: number, y0: number, hz: number): Mount {
+  const s = CHAKRA_WALL;
+  return { x: hx + (s.x0 + s.x1) / 2, y: y0 + (s.y0 + s.y1) / 2, z: hz + s.inset, rotY: 0, w: s.x1 - s.x0, h: s.y1 - s.y0 };
+}

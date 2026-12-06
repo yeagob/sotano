@@ -26,7 +26,7 @@ Each family keeps one recognisable voice, so the ear learns what kind of thing h
 - **World.** Steam, catching fire, a splash that grows with the fall, the way out of the water, a gulp for breath, creaking, the rumble, the worm's tremor (loud on purpose, the owner's rule), the celestial bells, a step down, and the **floor entry**: entering a new floor plays a falling rush, a low drop and a struck chord one semitone lower for each floor, major in the first floors, minor from floor 5 and diminished from floor 9, so the deeper circles sound darker.
 - **Telegraphs.** The spatial cues of projections and bosses (below).
 - **Bosses, motifs and creatures.** The beings' own voices (below).
-- **Menus.** A move between tabs, a confirmation, a step back and a toggle (choosing a language), a denied action, a selection, the restart's soft breath and the field of view tick.
+- **Menus.** A move between tabs, a confirmation, a step back and a toggle (choosing a language), a denied action, a selection, the restart's soft breath and the field of view tick. The two light switches on the Graphics page reuse the field of view's tick (`sfx3.fov`): it rises when a light comes on and falls when it goes off.
 - **The guided breath.** A soft bell that swells in and fades: heard when a kind's first friend joins and no meditation has been heard yet; its in-breath, out-breath and ending forms are kept for a guided breath.
 
 ## Placed sounds

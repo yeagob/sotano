@@ -100,7 +100,6 @@ import { PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
-import { archLightPosition, attachArchLight } from '../render/arch-light';
 import { ChunkRenderer, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
@@ -110,6 +109,10 @@ import { WindView } from '../render/wind-view';
 import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
+import { RoomDressing } from '../render/room-dressing';
+import { RoomLight, roomLightOff } from '../render/room-light';
+import { DynamicLights } from '../render/dynamic-lights';
+import { addFriendlyLights } from '../render/friendly-light';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
@@ -120,9 +123,9 @@ import { photoAfterDelete } from './photos-view';
 import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
 import { downloadBlob } from './download';
-import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
+import { masteryStoneBlocks, masteryStoneMount, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
-import { controlLabelKey, fillControls } from '../render/panel-layout';
+import { chakraWallMount, controlLabelKey, fillControls, pageStoneMount, panelMount, type Mount } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
   BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, openHole, openShadowExit, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
@@ -177,7 +180,7 @@ import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
 import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_SLOT_SOURCE, berserk, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
-import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov } from './settings';
+import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov, type Settings } from './settings';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
@@ -269,6 +272,10 @@ function makeStars(): THREE.Points {
   m.visible = false;
   return m;
 }
+/** The practices' light (DECISIONS §15.1): radius in blocks and energy of a practice lying in the world. */
+const PRACTICE_LIGHT_RADIUS = 3;
+const PRACTICE_LIGHT_ENERGY = 0.55;
+
 /** Pickup colours for bursts: the key's gold, the seed's ember, life's red. */
 const MAGNET_SPEED = 9;
 const POP_IN_PULL = 0.45;
@@ -354,6 +361,20 @@ export class Game {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(FOV_DEFAULT, 1, 0.05, 200);
   private fovNow = FOV_DEFAULT;
+  /** The graphics switches: the practices' light and the intentions' light (DECISIONS §15.1); saved with the field of view. */
+  private lightPractice = true;
+  /** The Graphics page's torch light: the rooms' shade and torches (render/room-light.ts); off is the classic light. */
+  private lightTorch = true;
+  /** The Graphics page's light on objects: projections, the chest, pickups, loose cubes and the hands take the rooms' light. */
+  private lightObject = true;
+  /** The hands are drawn in their own scene at the origin: this maps it onto the eye, for the room light (render/room-light.ts). */
+  private readonly handsFrame = { value: new THREE.Matrix4() };
+  private objectScan = 0;
+  /** The rooms' torch light below ground (docs/art/LIGHTING.md §3), rebuilt with each run; none in the sandbox. */
+  private roomLight?: RoomLight;
+  private lightIntention = true;
+  /** The light the practices and the intentions give off, read by the chunk and door materials (render/dynamic-lights.ts). */
+  private dynamicLights = new DynamicLights();
   readonly input: Input;
   readonly hud = new Hud();
   readonly hands: Hands;
@@ -675,6 +696,8 @@ export class Game {
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
+  /** The lamps and dirt of every carved room (render/room-dressing.ts, issue #502). Rebuilt at each run start. */
+  private dressing?: RoomDressing;
   private pageStone!: PageStone;
   /** The save record (meta.ts). It is written through `metaStore` when a run advances the Roots' page; achievements (D2) save the same way. */
   private readonly meta: LoadedMeta;
@@ -849,7 +872,13 @@ export class Game {
     this.hud.setPhotos(this.album.cache);
     this.album.onChange(() => { this.hud.setPhotos(this.album.cache); this.photoBoard?.show(this.album.cache); });
     this.hud.onFov = fov => this.setFov(fov);
-    this.fovNow = applyFov(this.camera, loadSettings().fov);
+    const saved = loadSettings();
+    this.fovNow = applyFov(this.camera, saved.fov);
+    this.lightPractice = saved.practiceLight;
+    this.lightIntention = saved.intentionLight;
+    this.lightTorch = saved.torchLight;
+    this.lightObject = saved.objectLight;
+    this.hud.setLights(this.lightPractice, this.lightIntention, this.lightTorch, this.lightObject);
     this.hud.setFov(this.fovNow);
     this.input.onBlur = () => this.touch.clear();
     this.resize();
@@ -933,6 +962,13 @@ export class Game {
     this.enemies?.dispose();
     this.tablets?.dispose();
     this.tablets = new Tablets(this.dungeonRoot);
+    this.dressing?.dispose();
+    // the rooms' torch light: below ground, every run but the sandbox; `?lighting=classic` compares with the old light
+    const classic = new URLSearchParams(globalThis.location?.search).get('lighting') === 'classic';
+    this.roomLight = !sandbox && !classic ? new RoomLight(SURFACE_Y - 0.5) : undefined;
+    if (!this.roomLight) roomLightOff();
+    if (this.roomLight) { this.roomLight.enabled = this.lightTorch; this.roomLight.objects = this.lightObject; }
+    this.dressing = new RoomDressing(this.dungeonRoot, this.roomLight);
     this.pageStone?.dispose();
     this.pageStone = new PageStone(this.dungeonRoot);
     this.stoneGone = false; this.stoneBlock = undefined;
@@ -1011,11 +1047,12 @@ export class Game {
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
     this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
-    attachArchLight(this.chunks.material);
+    this.roomLight?.attach(this.chunks.material, true);
+    this.dynamicLights.attach(this.chunks.material);
     this.debris = this.newDebris();
     this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
     this.missiles.clear(); this.lastCastTap = -Infinity; this.missileHinted = false;
-    this.doors = new Doors(this.dungeonRoot);
+    this.doors = new Doors(this.dungeonRoot, this.roomLight, this.dynamicLights);
     this.pickups = new Pickups(this.dungeonRoot);
     this.checkpointMark = new CheckpointMark(this.dungeonRoot);
     this.cloudLayer = new CloudLayer(this.dungeonRoot);
@@ -1091,7 +1128,6 @@ export class Game {
     this.carve(FIRST_FLOOR + 1);
     p.spawnAt(...this.floors.get(k)!.spawn);
     p.yaw = box ? 0 : arrivalYaw(this.floors.get(k)!); p.pitch = 0;
-    this.updateArchLight(this.floors.get(k)?.rooms.find(r => r.type === 'start'));
     this.stream();
     this.depth = this.maxDepth = this.groundBand = k;
     this.room = -1;
@@ -1443,7 +1479,6 @@ export class Game {
       if (d.broken) this.doors.break(live);
       else if (!d.locked && live.locked) this.doors.unlock(live);
     });
-    this.updateArchLight(this.rooms.get(this.room));
     // regenerated pickups the save still holds keep their objects (the Roots' spots and the gifts point at them); the
     // rest were taken; what play dropped is laid again
     const free = this.pickups.list.filter(q => !q.taken), used = new Set<Pickup>(), laid: Pickup[] = [];
@@ -1590,6 +1625,21 @@ export class Game {
   /** Registers a carved floor: its rooms and their combat state. */
   private addFloor(f: FloorResult) {
     this.floors.set(f.floor, f);
+    const wallPanels = new Map<number, Mount[]>();
+    if (f.floor === FIRST_FLOOR && this.roots) {
+      for (const r of f.rooms) {
+        const key = roomKeyOf(r);
+        const corner = [r.hx, r.y0, r.hz] as const;
+        const mounts = [
+          panelMount(key, 'north', ...corner, this.roots.variant),
+          panelMount(key, 'south', ...corner, this.roots.variant),
+        ];
+        if (key === this.roots.start) mounts.push(photoBoardMount(...corner), pageStoneMount(...corner), chakraWallMount(...corner));
+        if (r.type === 'boss' && masteryStoneShown(this.runMastery)) mounts.push(masteryStoneMount(...corner, this.runMastery));
+        wallPanels.set(r.id, mounts);
+      }
+    }
+    this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
     if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
@@ -2348,12 +2398,18 @@ export class Game {
     const world = new SkyWorld(layout);
     return {
       kind: 'sky', root: this.skyRoot, world,
-      chunks: new ChunkRenderer(world, this.skyRoot, this.atlas, 48),
+      chunks: this.litChunks(new ChunkRenderer(world, this.skyRoot, this.atlas, 48)),
       elements: this.elementSim(world, this.rng.fork('sky', 'elements').u32()),
       debris: this.newDebris(),
       pickups: new Pickups(this.skyRoot),
       enemies: new Enemies(this.skyRoot, this.enemyHost()),
     };
+  }
+
+  /** A realm's chunk renderer, its material lit by the dynamic lights (the same as below ground). */
+  private litChunks(chunks: ChunkRenderer): ChunkRenderer {
+    this.dynamicLights.attach(chunks.material);
+    return chunks;
   }
 
   /** Loose cubes of a world: a bomb fuse in the sky works as it does below. */
@@ -5700,7 +5756,6 @@ export class Game {
       const ev = this.bus.emit('doorBreak', { door: d.id, locked: d.locked, source });
       if (ev.cancelled) continue;
       this.doors.break(d);
-      if (d.rooms.includes(this.room)) this.updateArchLight(this.rooms.get(this.room));
       this.particles.burst(d.cx, d.cy, d.cz, mat(MAT.crate).colors[0], 30, 6, 0.14);
       this.particles.burst(d.cx, d.cy, d.cz, pal('ink.ash'), 16, 3, 0.2);
       sfx.break(2);
@@ -7139,7 +7194,6 @@ export class Game {
       if (from && from.floor === r.floor) this.enemies.crossDoor(from.id, r.id);
       this.room = r.id;
       this.player.room = r.id;
-      this.updateArchLight(r);
       const first = !this.visited.has(r.id);
       this.visited.add(r.id);
       this.bus.emit('roomEnter', { room: r.id, floor: r.floor, type: r.type, template: r.template, firstVisit: first });
@@ -7156,28 +7210,6 @@ export class Game {
       }
     }
     if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
-  }
-
-  /** Keep a single reflected glow on the local threshold. The room's baked light stays as-is. */
-  private updateArchLight(room: RoomInfo | undefined) {
-    const source = archLightPosition(this.chunks?.material);
-    if (!source) return;
-    source.set(0, -10000, 0);
-    if (!room || this.sandbox) return;
-    if (room.floor === FIRST_FLOOR) {
-      const tutorial = this.floors.get(FIRST_FLOOR);
-      const hall = tutorial?.rooms.find(r => r.template === 'roots-hall');
-      const sanctuary = tutorial?.chests.find(c => c.meditation);
-      if (room.id !== hall?.id && room.id !== sanctuary?.room) return;
-      const west = this.doors.list.find(d => d.id === hall?.doors.W && sanctuary && !d.broken && d.rooms.includes(sanctuary.room));
-      if (west) source.set(west.cx - 0.9, west.cy + 0.18, west.cz);
-      return;
-    }
-    const door = this.doors.list.find(d => d.rooms.includes(room.id) && !d.broken && (d.kind === 'normal' || d.kind === 'treasure'));
-    if (!door) return;
-    const alongX = door.axis === 'x';
-    const side = Math.sign(alongX ? door.cx - room.x0 - room.w / 2 : door.cz - room.z0 - room.d / 2);
-    source.set(door.cx + (alongX ? side : 0) * 0.9, door.cy + 0.18, door.cz + (alongX ? 0 : side) * 0.9);
   }
 
   /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the
@@ -7368,13 +7400,55 @@ export class Game {
 
   get fov() { return this.fovNow; }
 
+  /** The Graphics page's two light switches: flips one, shows it and saves the graphics record (the field of view too). */
+  private toggleLight(kind: 'practice' | 'intention' | 'torch' | 'object') {
+    if (kind === 'practice') this.lightPractice = !this.lightPractice;
+    else if (kind === 'intention') this.lightIntention = !this.lightIntention;
+    else if (kind === 'object') { this.lightObject = !this.lightObject; if (this.roomLight) this.roomLight.objects = this.lightObject; }
+    else { this.lightTorch = !this.lightTorch; if (this.roomLight) this.roomLight.enabled = this.lightTorch; }
+    // the field of view's tick, rising for a light that comes on and falling for one that goes off (sotano-sound)
+    sfx3.fov(kind === 'practice' ? this.lightPractice : kind === 'intention' ? this.lightIntention : kind === 'object' ? this.lightObject : this.lightTorch);
+    this.hud.setLights(this.lightPractice, this.lightIntention, this.lightTorch, this.lightObject);
+    this.saveGraphics(this.fovNow);
+  }
+
+  private saveGraphics(fov: number) {
+    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject };
+    saveSettings(record);
+  }
+
+  /**
+   * Feeds the dynamic lights for this frame (DECISIONS §15.1): the practices lying in the world (a soft breath at 0.5 Hz,
+   * fading in when they pop), the intentions in flight and the Dr. Launcher's missiles. A switched-off kind gives no
+   * candidates at all, so its work is zero; the eight strongest sources nearest the eye reach the shader.
+   */
+  private updateDynamicLights() {
+    const lights = this.dynamicLights, cand = lights.candidates;
+    if (this.lightPractice) {
+      for (const q of this.pickups.list) {
+        if (q.taken || q.type !== 'item' || !q.item) continue;
+        const breath = 0.85 + 0.15 * Math.sin(this.time * Math.PI + q.x * 1.7);
+        cand.add(q.x + 0.5, q.y + 0.6, q.z + 0.5, PRACTICE_LIGHT_RADIUS, q.item.color, PRACTICE_LIGHT_ENERGY * breath * Math.min(1, q.age / 0.45));
+      }
+      // the friends give a slight warm light (friendly-light.ts): allies, presences and peaceful creatures
+      addFriendlyLights(cand, this.enemies.list, this.time);
+    }
+    if (this.lightIntention) {
+      this.intents.lightsInto(cand);
+      for (const m of this.missiles.list) {
+        cand.add(m.x, m.y, m.z, PRACTICE_LIGHT_RADIUS + 0.5, m.polarity === 'negative' ? pal('light.ember') : pal('light.gold'), 0.8 * Math.min(1, m.age / 0.35));
+      }
+    }
+    lights.pick(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+  }
+
   setFov(v: number) {
     const fov = applyFov(this.camera, v);
     this.hud.setFov(fov);
     if (fov === this.fovNow) return;
     sfx3.fov(fov > this.fovNow);
     this.fovNow = fov;
-    saveSettings({ v: 1, fov });
+    this.saveGraphics(fov);
   }
 
   resize() {
@@ -7595,6 +7669,7 @@ export class Game {
     this.updateRoots();
     this.kickFov(running);
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
+    this.updateDynamicLights();
     if (!this.hud.sanctuary.covering) {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
@@ -7701,6 +7776,17 @@ export class Game {
     this.blasts.run(b => this.blast(b));
     this.bus.flush();
     if (below) {
+      this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
+      // the rooms nearest the eye and their torches go to the shader (render/room-light.ts)
+      this.roomLight?.update(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+      if (this.roomLight) {
+        // moving things take the rooms' light too: new materials are patched a few times a second (no shadows)
+        if (this.objectScan++ % 15 === 0) {
+          this.roomLight.lightObjects(this.scene, undefined, m => this.dynamicLights.attach(m));
+          this.roomLight.lightObjects(this.hands.scene, this.handsFrame);
+        }
+        this.handsFrame.value.multiplyMatrices(this.camera.matrixWorld, this.hands.camera.matrixWorldInverse);
+      }
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);
@@ -7887,6 +7973,7 @@ export class Game {
     else if (act === 'photo-zoom-in') this.hud.stepPhotoZoom(1);
     else if (act === 'photo-zoom-out') this.hud.stepPhotoZoom(-1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
+    else if (act === 'light-practice' || act === 'light-intention' || act === 'light-torch' || act === 'light-object') this.toggleLight(act === 'light-practice' ? 'practice' : act === 'light-intention' ? 'intention' : act === 'light-object' ? 'object' : 'torch');
   }
 
   /** Rooms whose projections are all released (the minimap lights them). */

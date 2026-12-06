@@ -150,6 +150,8 @@ Fog far is never under 24; floor 4 ambient is never under 0.30. A cleared room i
 
 ## 5. Lighting
 
+The living record of light as built, decided and ruled is [LIGHTING.md](LIGHTING.md); where this section differs from it, LIGHTING.md says which is built.
+
 **One model, three layers, zero scene lights.** Every cube (chunks, debris, held block, doors, pickups, creatures, hands) uses the same unlit shading. `HemisphereLight` and `DirectionalLight` are removed.
 
 1. **Baked (mesh time, in the worker):** face shade × ambient occlusion × RGB block light, written into vertex colours. Convert authored values from sRGB first (three r186 vertex colours are linear, so the current bottom shade displays too bright). Face shades: top 1.0, ±X 0.78, ±Z 0.62, bottom 0.42. Block light is a flood fill, levels 0–15: lava 12, fire 10, lit furnace 8, room heart 8 (cleared rooms), lit lamp 7, pedestal holding a practice 6, bomb seed 4, mended block 2.
