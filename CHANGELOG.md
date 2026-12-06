@@ -9,6 +9,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 ### Fixed
 - A click outside a main-menu pop-up (Save and load, Options, Achievements and the rest) closes it, as its Back button does (#521).
 
+### Added
+- Chests can now rarely hold a potion or a meal, on any floor (#526).
+
 ## 0.3.5.f2 · 2026-12-05
 
 ### Fixed
