@@ -92,6 +92,14 @@ export class DebrisView {
   }
 }
 
+/**
+ * The crack layers draw first among the transparent things (below the holograms' -1): a crack lies on a block's face, so
+ * every see-through thing in front of it (a hologram on the wall, its halo and beam, water) blends over it. Sorted by
+ * distance instead, the one instanced mesh per stage (its origin at the world's) drew over the panels of the Roots
+ * (owner, 2026-12-06).
+ */
+export const CRACK_RENDER_ORDER = -2;
+
 /** Crack-textured boxes over damaged blocks (one layer per stage). */
 export class CrackView {
   private layers: THREE.InstancedMesh[] = [];
@@ -107,6 +115,7 @@ export class CrackView {
         polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
       }), max);
       mesh.frustumCulled = false;
+      mesh.renderOrder = CRACK_RENDER_ORDER;
       mesh.count = 0;
       scene.add(mesh);
       this.layers.push(mesh);
