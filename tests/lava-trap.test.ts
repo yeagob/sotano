@@ -253,7 +253,7 @@ describe('a fall counts every floor and skips the tolls and boss rooms', () => {
   });
 
   it('a fall through a boss room enters it for no fight: no room is entered and the floors below still count', () => {
-    const boss = { id: 40, floor: BOSS_FLOOR, type: 'boss', template: 'boss-test' };
+    const boss = { id: 40, floor: BOSS_FLOOR, type: 'boss', template: 'boss-test', x0: 3, z0: 3, y0: floorY(BOSS_FLOOR), w: 3, d: 3, height: 8, open: new Uint8Array(9).fill(1) };
     const g = rig(TOP_OF_FLOOR_1, true, { roomAt: (_x: number, y: number) => (bandOf(y) === BOSS_FLOOR ? boss : null) });
     const depths = entries(g);
     for (let y = TOP_OF_FLOOR_1; y >= SEA_BODY; y -= 0.5) { g.player.body.y = y; (g as Internals).trackPlace(1 / 60); }
@@ -263,7 +263,7 @@ describe('a fall counts every floor and skips the tolls and boss rooms', () => {
   });
 
   it('a walk through the same boss room still enters it (the guard is the fall\'s, not the room\'s)', () => {
-    const boss = { id: 40, floor: BOSS_FLOOR, type: 'boss', template: 'boss-test' };
+    const boss = { id: 40, floor: BOSS_FLOOR, type: 'boss', template: 'boss-test', x0: 3, z0: 3, y0: floorY(BOSS_FLOOR), w: 3, d: 3, height: 8, open: new Uint8Array(9).fill(1) };
     const g = rig(floorY(BOSS_FLOOR) + 4, false, { roomAt: (_x: number, y: number) => (bandOf(y) === BOSS_FLOOR ? boss : null) });
     entries(g);
     (g as Internals).trackPlace(1 / 60);
