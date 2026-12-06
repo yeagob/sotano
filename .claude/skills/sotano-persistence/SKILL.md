@@ -27,13 +27,13 @@ Source of truth for the record: `docs/design/built/progression/SAVE.md`. Code: `
 
 | Key or store | Module | Format | What it holds | Who writes it |
 |---|---|---|---|---|
-| `the-roots.meta` (localStorage) | `src/game/meta.ts` | JSON, `v: 3` (`META_VERSION`) | The save record: the Roots' page, achievements and their unlock times, counts, the staircase unlock, the pact, the Echo's place (`fade`), requests answered, first-time lists (`firsts`) | `saveMeta` on every unlock, count change, run end with the page advanced, the Echo, the pact |
+| `the-roots.meta` (localStorage) | `src/game/meta.ts` | JSON, `v: 3` (`META_VERSION`) | The save record: the Roots' page, achievements and their unlock times, counts, the staircase unlock, the pact, the Echo's place (`fade`), requests answered, first-time lists (`firsts`), the bosses' dispositions (`bosses`, issue #537) | `saveMeta` on every unlock, count change, run end with the page advanced, the Echo, the pact, a boss persuaded or turned hostile again |
 | `the-roots.settings` (localStorage) | `src/game/settings.ts` | JSON `{ v: 1, fov, practiceLight, intentionLight, torchLight, objectLight }` | Field of view and the four light switches (the practices', the intentions', the torches' light and the light on objects, all on by default). Each field is read on its own; a broken one reads as its default. The light fields are optional: a record without them reads both on | `saveSettings` (every field at once, from `Game.saveGraphics`) |
 | `the-roots.sanctuary` (localStorage) | `src/game/meditation-view.ts` | JSON `{ mute, calm, voice }`, no `v` field | Sanctuary preferences | `savePrefs` |
 | `the-roots.photos` (localStorage) | `src/game/polaroid.ts` (`PHOTOS_KEY`) | JSON `{ v: 1, photos[] }` (`PHOTOS_VERSION`), at most `MAX_PHOTOS` = 24 | The polaroid album, each photo a small image | `PhotoAlbum`, through `main.ts` |
 | language (localStorage, `STORAGE_KEY`) | `src/i18n/dom.ts` | the locale code as a string | The chosen language | `setLocale` |
 | `roots.mute.music`, `roots.mute.sfx` (localStorage) | `src/audio/mix.ts` | `'1'` or `'0'` | Each bus's mute | the mixer |
-| IndexedDB `the-roots`, object store `run`, key `current` | `src/save/run-store.ts`, `src/save/run-autosave.ts` | `{ header, bytes }`: the plain `RunHeader` beside the gzipped JSON of the `RunSnapshot` (`RUN_VERSION` 1 with `GEN_VERSION`) | The one saved run in progress (issue #497) | `RunAutosave`: at the first calm moment after entering a room or a floor, completing a normal combat room, a boss encounter, or the final challenge wave (after rewards spawn), opening the menu, 60 s of play, or the tab hidden; deleted by a death, the ending and a new run |
+| IndexedDB `the-roots`, object store `run`, key `current` | `src/save/run-store.ts`, `src/save/run-autosave.ts` | `{ header, bytes }`: the plain `RunHeader` beside the gzipped JSON of the `RunSnapshot` (`RUN_VERSION` 1 with `GEN_VERSION`) | The one saved run in progress (issue #497), with each boss room's `rewarded` flag (issue #537) | `RunAutosave`: at the first calm moment after entering a room or a floor, completing a normal combat room, a boss encounter, or the final challenge wave (after rewards spawn), opening the menu, 60 s of play, or the tab hidden; deleted by a death, the ending and a new run |
 | `sotano.dimension.postit` (localStorage) | `src/dimension/game.js` | JSON | Post-it marks of the dimension page (a separate page, not The Roots) | the dimension page |
 | `sotano.dimension.restart` (sessionStorage) | `src/dimension/game.js` | `'1'` | A one-shot restart flag of the dimension page | the dimension page |
 
@@ -56,17 +56,19 @@ Nothing else survives. The run in progress is saved only at calm moments (RUN-SA
 11. **Continue only for a resumable run.** The store is read once at the start (`RunAutosave.open`): a run of this build that parses whole is offered; an older or broken run is deleted; a newer build's run is never offered, written over or deleted, and runs of this build are then not saved. Nothing is written or deleted before that read (`discard` does nothing until then), and nothing behind the title (Continue may still replace the run there).
 12. **A death, the ending and a new run delete the run save**, through the writer, so the delete is the last write. The sandbox, the lab and a `?sky` start never attach the autosave.
 13. **An import asks before it writes, and a refused rebuild never deletes.** When a file's run would replace a run here (saved or under way), nothing (record, photos, run) is written until the player agrees on the replace-save page (`prepareImport`, then `applyImport`, `src/game/save-flow.ts`). A refused Continue or file's run never deletes the stored run: the fallback run is `newRun(…, { keepSaved: true })` (`resumeSaved`; `tests/save-autosave-game.test.ts`). Play asks before a new run whenever a run is stored (`RunAutosave.header` non-null), even one Continue could not rebuild. A file's run over a run under way that is not calm (so cannot be saved first) writes nothing (`applyImport` answers `save.importNotCalm`).
+14. **A boss's disposition is saved at once and merged by the later word.** A boss persuaded or turned hostile again is written at once (`AchievementKeeper.recordBoss`). `mergeMeta` keeps, for each boss, the entry with the later time, so a tab never undoes another tab's change. The reset keeps the dispositions (SAVE.md §4). The sandbox and the lab never write them.
 
 ## 3. Versioning policy (what the code does now)
 
 - Each saved record carries an integer `v`. A missing or broken `v` reads as the default.
 - The current record version is `META_VERSION` (3). Bumping it needs: a migration in `loadMeta`, a row in the reading table of `SAVE.md` §2, and tests for the old version.
-- Optional fields are added **without** a bump when an old record reads correctly without them (`firsts`, `pact`, `fade`, `requests`). A bump is for a change an older reader would misread.
+- Optional fields are added **without** a bump when an old record reads correctly without them (`firsts`, `pact`, `fade`, `requests`, `bosses` from issue #537, which an old record reads as no boss allied). A bump is for a change an older reader would misread.
 - Versions of other keys (settings `v: 1`, photos `v: 1`) follow the same rule: a bad or newer `v` reads as the default, never written over.
 
 ## 4. Tests that must stay green
 
 - `tests/meta.test.ts` (the record: round trip, broken JSON, unknown or newer version, migrations 1 to 3, merge of two tabs, reset), `tests/settings.test.ts`, `tests/polaroid.test.ts` (the album), and `tests/roots-book-game.test.ts` (the page on a run).
+- `tests/boss-alliances.test.ts` and `tests/boss-alliances-game.test.ts` (issue #537): the `bosses` field, its merge and reset, the keeper, the snapshot's `rewarded` flag, and a whole Game (the persuasion and the friendly meeting, the turn back, the reward once, the reconciled Continue).
 - A change to storage adds tests with an in-memory `MetaStore` (`noStore` or a plain object with `read`/`write`), never with the real `localStorage`.
 - `npm run typecheck` and `npm test` before every commit (`CLAUDE.md`).
 
@@ -116,6 +118,7 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 
 ### Log
 
+- 2026-12-06: the save record gains an optional `bosses` field (issue #537): each boss the player left on their side (`allied: true`) or turned hostile again (`allied: false`), with the time of that word. Only changed bosses are kept; a boss without an entry is hostile. No bump: a version 3 record without it reads as no boss allied, and nothing already saved is lost. `mergeMeta` keeps the later word per boss; `resetMeta` keeps them; `adoptMeta` copies them. The run snapshot's boss rooms gain an optional `rewarded` flag (a save without it reads as defeated; `RUN_VERSION` stays 1). Tests: `tests/boss-alliances.test.ts`, `tests/boss-alliances-game.test.ts`.
 - 2026-12-06: the graphics record (`the-roots.settings`) gains four optional booleans, `practiceLight` and `intentionLight` (the dynamic lights of DECISIONS §15.1), `torchLight` and `objectLight` (the room light and the light on objects, docs/art/LIGHTING.md §3). No bump: a record without them reads each on, as the field of view's old record did, and each boolean is read on its own. Writes always carry all three fields, so a field of view change never drops a light switch. Tests: `tests/settings.test.ts`.
 - 2026-12-06: completed combat rooms clear their logical seal before autosaving, and normal clears, boss victories and final challenge waves explicitly request a calm checkpoint after rewards spawn (issue #497). The 60-second trigger and save format are unchanged.
 

@@ -84,7 +84,9 @@ function rooms(x: unknown): RoomsPart {
   const challenge = (v: unknown, w: string): ChallengeFlags => { const r = obj(v, w); return { room: int(r.room, w), entries: int(r.entries, w), done: bool(r.done, w) }; };
   const boss = (v: unknown, w: string): BossFlags => {
     const r = obj(v, w);
-    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated: bool(r.defeated, w), open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w) };
+    const defeated = bool(r.defeated, w);
+    // a save from before issue #537 has no `rewarded`: its defeated boss was rewarded when it was defeated
+    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated, open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w), rewarded: r.rewarded === undefined ? defeated : bool(r.rewarded, w) };
   };
   return {
     visited: arr(o.visited, 'visited', int), activated: arr(o.activated, 'activated', int),

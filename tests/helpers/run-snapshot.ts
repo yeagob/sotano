@@ -16,7 +16,7 @@ export function sampleSnapshot(): RunSnapshot {
       visited: [10, 11], activated: [0, 1],
       rooms: [{ id: 10, cleared: true, started: true }, { id: 11, cleared: false, started: false }],
       challenges: [{ room: 12, entries: 1, done: false }],
-      bosses: [{ floor: 1, spawned: true, defeated: true, open: true, asked: false, warned: true }],
+      bosses: [{ floor: 1, spawned: true, defeated: true, open: true, asked: false, warned: true, rewarded: true }],
       room: 11, depth: 1, maxDepth: 2,
     },
     things: {

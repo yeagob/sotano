@@ -50,7 +50,7 @@ The owner's text does not state these; the review's mediator added them, and the
 
 ## Open questions
 
-- **Bosses.** Any boss can be converted through the same bar, and converting it counts as beating it (see [Fight flow](../bosses/FIGHT-FLOW.md#7-defeat)). Whether a converted boss should stay an ally, or end as a release, is the owner's call.
+- **Bosses.** Any boss can be converted through the same bar, and converting it counts as beating it (see [Fight flow](../bosses/FIGHT-FLOW.md#7-defeat)). A converted boss stays an ally in every later run, and a boss turned hostile again is a fight again (issue #537, [Fight flow §7.1](../bosses/FIGHT-FLOW.md#71-allied-bosses-across-runs-built-issue-537)). Whether it should end as a release is still open.
 - **Bar decay.** A projection's bar does not drift back to the middle over time (Not Yet mends only its harm side, as before). The design has no rule yet; decide whether it should.
 - **Heavy projections.** With one scale for both endings, a heavy projection needs as many good hits as bad ones: Backlog (120) takes 35 hits of 3.5 either way, where five good hits turned it before. A Red tier (×2.5 health) multiplies both. The owner's playtest decides whether the hit's damage is the right step.
 - **Hint wording.** The hint appears after three good intentions in a row on the same undamaged block (`src/game/polarity-hint.ts`). The wording is checked against the toast set; on a phone it repeats, as [intentions](../intentions/POLARITY.md) describes.
