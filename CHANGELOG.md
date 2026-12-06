@@ -6,6 +6,9 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### Added
+- Chests can now rarely hold a potion or a meal, on any floor (#526).
+
 ## 0.3.5.f2 · 2026-12-05
 
 ### Fixed
