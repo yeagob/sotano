@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIR, MAT } from '../src/content/materials';
+import { AIR, isPlaceable, MAT, MATERIALS } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
 import { bandRows, floorY, growTreeRoots, SURFACE_Y } from '../src/world/floor';
 import { VoxelWorld } from '../src/world/world';
@@ -65,12 +65,13 @@ describe('underground tree roots', () => {
 
 });
 
-// Issues #579 and #608, owner rulings: the roots break into the rooms of floors 1 to 5 and cross their air, but a room
-// stays playable. Each room is compared with the same room carved with no roots at all (the rock's bark made stone).
+// Issues #579 and #608, owner rulings: the roots break into the rooms of floors 0 to 5 and cross their air. Floor 0
+// keeps every way between its doors open; on floors 1 to 5 a root may close a way, and breaking it is the way through.
+// Each room is compared with the same room carved with no roots at all (the rock's bark made stone).
 const ROOT_SEEDS = [1, 42, 99, 0xbeef];
 function carved(seed: number, roots = true) {
   const run = startRun(seed);
-  if (!roots) for (let k = 1; k <= 5; k++) {
+  if (!roots) for (let k = 0; k <= 5; k++) {
     const [y0, y1] = bandRows(k);
     for (let i = run.w.idx(0, y0, 0), end = run.w.idx(run.w.sx - 1, y1, run.w.sz - 1); i <= end; i++)
       if (run.w.data[i] === MAT.rootbark) run.w.data[i] = MAT.stone;
@@ -79,19 +80,20 @@ function carved(seed: number, roots = true) {
   return run;
 }
 type Run = ReturnType<typeof carved>;
-/** The walkable tiles of a room (two blocks of air over its floor, no root among them), by tile. */
-function walkTiles(run: Run, room: Run['floors'][number]['rooms'][number]) {
+/** The walkable tiles of a room (two blocks of air over its floor; a root counts as air when `breakRoots`), by tile. */
+function walkTiles(run: Run, room: Run['floors'][number]['rooms'][number], breakRoots: boolean) {
+  const clear = (x: number, y: number, z: number) => run.w.get(x, y, z) === AIR || (breakRoots && run.w.get(x, y, z) === MAT.rootbark);
   const walk = new Uint8Array(room.w * room.d);
   for (let row = 0; row < room.d; row++) for (let col = 0; col < room.w; col++) {
     if (!room.open[col + row * room.w]) continue;
     const x = room.x0 + col, z = room.z0 + row;
-    if (run.w.get(x, room.y0, z) === AIR && run.w.get(x, room.y0 + 1, z) === AIR) walk[col + row * room.w] = 1;
+    if (clear(x, room.y0, z) && clear(x, room.y0 + 1, z)) walk[col + row * room.w] = 1;
   }
   return walk;
 }
 /** The part of the room's walk each of its doors opens onto (-1: none), by door. */
-function doorParts(run: Run, room: Run['floors'][number]['rooms'][number], doors: Run['floors'][number]['doors']) {
-  const walk = walkTiles(run, room), part = new Int32Array(room.w * room.d).fill(-1);
+function doorParts(run: Run, room: Run['floors'][number]['rooms'][number], doors: Run['floors'][number]['doors'], breakRoots = false) {
+  const walk = walkTiles(run, room, breakRoots), part = new Int32Array(room.w * room.d).fill(-1);
   let n = 0;
   for (let t = 0; t < walk.length; t++) {
     if (!walk[t] || part[t] >= 0) continue;
@@ -148,10 +150,11 @@ it('roots cross the air of rooms on floors 1 to 5 in their own shape, through wa
   expect(fromShell).toBeGreaterThan(1000);
 }, 120000);
 
-it('roots never take more than half of a room\'s air nor cut a way between its doors, and leave what lies on the floor free', () => {
+it('roots never take more than half of a room\'s air, keep the ways between the doors of floor 0, and leave what lies on the floor free', () => {
+  let cut = 0;
   for (const seed of ROOT_SEEDS) {
     const run = carved(seed), bareRun = carved(seed, false);
-    for (let k = 1; k <= 5; k++) {
+    for (let k = 0; k <= 5; k++) {
       const f = run.floors[k], g = bareRun.floors[k], y0 = floorY(k);
       let inside = 0;
       f.rooms.forEach((room, n) => {
@@ -175,10 +178,23 @@ it('roots never take more than half of a room\'s air nor cut a way between its d
         }
         inside += roots;
         expect(roots, `${label} roots take at most half its air`).toBeLessThanOrEqual(air * 0.5);
-        // every two doors joined by a walk two blocks high and one wide stay joined
-        const before = doorParts(bareRun, g.rooms[n], g.doors), after = doorParts(run, room, f.doors);
-        for (let a = 0; a < before.length; a++) for (let b = a + 1; b < before.length; b++)
-          if (sharesPart(before[a], before[b])) expect(sharesPart(after[a], after[b]), `${label} doors ${a} and ${b}`).toBe(true);
+        // floor 0: every two doors joined by a walk two blocks high and one wide stay joined. Floors 1 to 5: a root
+        // may cut that walk, but with the roots broken (bark breaks like brick) the doors are joined again
+        const before = doorParts(bareRun, g.rooms[n], g.doors), after = doorParts(run, room, f.doors), broken = doorParts(run, room, f.doors, true);
+        for (let a = 0; a < before.length; a++) for (let b = a + 1; b < before.length; b++) if (sharesPart(before[a], before[b])) {
+          if (k === 0) expect(sharesPart(after[a], after[b]), `${label} doors ${a} and ${b}`).toBe(true);
+          else if (!sharesPart(after[a], after[b])) cut++;
+          expect(sharesPart(broken[a], broken[b]), `${label} doors ${a} and ${b} once the roots are broken`).toBe(true);
+        }
+        if (k === 0) {
+          // floor 0: the cross between the four doors keeps three blocks of air over its floor, and the book's walls
+          // (the home cell's north and south rows) stay clear to the ceiling
+          for (let r = 0; r < 7; r++) for (let c = 0; c < 13; c++) {
+            const onCross = (r >= 2 && r <= 4) || (c >= 5 && c <= 7), wall = r === 0 || r === 6;
+            for (let h = 0; h < (wall ? room.height : onCross ? 3 : 0); h++) if (bareRun.w.get(room.hx + c, y0 + h, room.hz + r) === AIR)
+              expect(run.w.get(room.hx + c, y0 + h, room.hz + r), `${label} floor 0 cross or wall`).not.toBe(MAT.rootbark);
+          }
+        }
         // the home centre is open to the ceiling, and the three tiles in front of every door position stay clear
         for (let y = y0; y < y0 + room.height; y++) expect(run.w.get(room.hx + 6, y, room.hz + 3)).not.toBe(MAT.rootbark);
         const approaches: [number, number][] = [];
@@ -187,14 +203,24 @@ it('roots never take more than half of a room\'s air nor cut a way between its d
         for (const [x, z] of approaches) for (let h = 0; h < 3; h++) expect(run.w.get(x, y0 + h, z), `${label} door approach`).not.toBe(MAT.rootbark);
       });
       // chests, keys, pedestals (and their practice's headroom), the spawn, the station and the hole stay free
-      const free = [...f.keys, ...f.bombs, ...f.chests, ...f.pedestals, ...(f.laboratory ? [f.laboratory] : []), ...(f.kitchen ? [f.kitchen] : []),
-        { x: Math.floor(f.spawn[0]), z: Math.floor(f.spawn[2]) }];
+      const free = [...f.keys, ...f.bombs, ...f.chests, ...f.pedestals, ...f.hearts, ...f.practices, ...(f.altar ? [f.altar] : []),
+        ...(f.laboratory ? [f.laboratory] : []), ...(f.kitchen ? [f.kitchen] : []), { x: Math.floor(f.spawn[0]), z: Math.floor(f.spawn[2]) }];
       if (f.hole) for (let dz = 0; dz < f.hole.size; dz++) for (let dx = 0; dx < f.hole.size; dx++) free.push({ x: f.hole.x + dx, z: f.hole.z + dz });
       for (const p of free) for (let h = 0; h < 5; h++) expect(run.w.get(p.x, y0 + h, p.z), `${seed} floor ${k} free tile`).not.toBe(MAT.rootbark);
-      expect(inside, `${seed} floor ${k} has roots inside its rooms`).toBeGreaterThan(k === 5 ? 5 : 100);
+      expect(inside, `${seed} floor ${k} has roots inside its rooms`).toBeGreaterThan(k === 5 ? 5 : k === 0 ? 20 : 100);
     }
   }
+  // on floors 1 to 5 roots do close ways between doors somewhere (owner ruling, #608): breaking them is the way through
+  expect(cut).toBeGreaterThan(0);
 }, 240000);
+
+it('root bark breaks like any wall: finite health, breakable by an intention, placeable once carried', () => {
+  const bark = MATERIALS[MAT.rootbark];
+  expect(Number.isFinite(bark.hp) && Number.isFinite(bark.tier)).toBe(true);
+  expect(bark.hp).toBeLessThanOrEqual(MATERIALS[MAT.stone].hp * 2);
+  expect(bark.model).toBeFalsy();
+  expect(isPlaceable(MAT.rootbark)).toBe(true);
+});
 
 // Each exposed root is an intersection with terrain generated before any room was carved.
 it('exposes genuine roots in walls, ceilings and floors without adding decorative wood', () => {

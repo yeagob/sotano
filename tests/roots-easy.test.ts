@@ -68,12 +68,14 @@ const shape = (f: FloorResult) => JSON.stringify({
  *  are unchanged; the world and floors 1 to 9 moved. At v49 roots remain visible where the carved shell meets them and new upper branches reach inward.
  *  At v50 (issue #579) the roots are many more, reach floor 5 and grow into the rooms of floors 1 to 5: the band and the world move.
  *  At v51 (issue #608) the roots cross the rooms' air in their own shape instead of as columns: the world moves; floor 0, its band
- *  and floors 1 to 9 (their shape) are unchanged. */
+ *  and floors 1 to 9 (their shape) are unchanged.
+ *  At v52 (issue #608) the roots also cross the rooms of floor 0, never closing a way: the band and the world move; floor 0's
+ *  shape and floors 1 to 9 (their shape) are unchanged. */
 const BASELINE: Record<string, { shape: number; band: number; world: number; floors1to9: number }> = {
-  '1/0': { shape: 396167822, band: 4158144612, world: 4108205258, floors1to9: 1974651492 },
-  '1/22': { shape: 625765959, band: 331525030, world: 2254176152, floors1to9: 1974651492 },
-  '48879/0': { shape: 3022145046, band: 21609910, world: 785848531, floors1to9: 1157874207 },
-  '48879/22': { shape: 3385727867, band: 739517532, world: 1779564281, floors1to9: 1157874207 },
+  '1/0': { shape: 396167822, band: 2244986184, world: 1062852746, floors1to9: 1974651492 },
+  '1/22': { shape: 625765959, band: 1117897898, world: 158895864, floors1to9: 1974651492 },
+  '48879/0': { shape: 3022145046, band: 1524812198, world: 1071381519, floors1to9: 1157874207 },
+  '48879/22': { shape: 3385727867, band: 2245487504, world: 1796049161, floors1to9: 1157874207 },
 };
 
 // ── the walker's routes: door middles and room centres, in the frame each room is carved in ──

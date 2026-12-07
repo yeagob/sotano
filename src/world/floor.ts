@@ -547,7 +547,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
 
   // the root bark the rock holds in this floor's band before anything is carved (issue #579); floor 0, the Roots'
   // teaching floor, keeps its rooms clear
-  const rootCells = k > 0 && !lv.tutorial ? rootsInBand(w, k) : null;
+  const rootCells = k <= ROOT_LAST_FLOOR ? rootsInBand(w, k) : null;
 
   // 0. every room's template and flips, and the space it takes: the empty cells are shared out first
   //    from the plan and the floor's own fork, so a room's choice never depends on another room's
@@ -872,7 +872,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     keep.push([Math.floor(spawn[0]), Math.floor(spawn[2])]);
     if (hole) for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) keep.push([hole.x + dx, hole.z + dz]);
     const eligible = rooms.filter(rm => (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
-    for (const rm of rootsThroughRooms(w, eligible, doors, keep, rootCells)) markRoomDirty(w, rm);
+    for (const rm of rootsThroughRooms(w, eligible, doors, keep, rootCells, k === FIRST_FLOOR)) markRoomDirty(w, rm);
   }
   // the sea's top reaches the bottom of floor 9 (fillSea wrote it first): a block carved over a sea cell drops its element
   if (k === LAST_FLOOR) {
@@ -971,6 +971,8 @@ function rootsInBand(w: VoxelWorld, k: number): number[] {
 /** Of a room's interior air (issue #608) and of its walkable tiles (issue #579), at most this share may be taken by
  *  roots (owner rulings). */
 export const ROOT_ROOM_SHARE = 0.5;
+/** The deepest floor whose rooms the roots break into (`growTreeRoots` never goes below floor 5's band). */
+const ROOT_LAST_FLOOR = 5;
 /** Rows of clear air over a tile's ground that a root may take only on a tile it may block (a jump stays free). */
 const ROOT_HEADROOM = 3;
 /** Tiles in front of each door position, as wide as the door, that roots never block (sotano-levels §4: three). */
@@ -993,15 +995,20 @@ const ROOT_DOOR_CLEAR = 3;
  *   ceiling; never a tile with water, lava or a flame in its column, and never a cell beside lava or a flame (bark burns);
  * - roots take at most `ROOT_ROOM_SHARE` of the room's interior air (every air cell of its open tiles, from the bottom
  *   of its pools and dips to its ceiling) and block at most that share of its walkable tiles;
- * - a tile is never blocked if that would cut off any walkable tile from the doorways, or split two door positions
- *   that were joined: every door keeps a way to every other door at least two blocks high (three, in fact) and one
- *   wide. A root refused at body height still hangs down to head height, as if cut back to clear the way;
+ * - on floors 1 to 5 (`routes` false) a root may close a way between doors or cut a room in parts (owner ruling,
+ *   #608): root bark breaks like a wall, and breaking it is the way through;
+ * - on floor 0 (`routes` true) nothing is ever closed: a tile is blocked only if it is plain floor among plain floor,
+ *   off the cross that joins the home cell's four doors through its centre, and if blocking it cuts off no walkable
+ *   tile from the doorways and splits no two door positions that were joined, so every door keeps a way to every other
+ *   door at least two blocks high (three, in fact) and one wide; headroom counts from the highest ground round a tile,
+ *   with one row more over the cross, and the book's north and south walls stay clear;
+ * - a root refused at body height still hangs down to head height, as if cut back to clear the way;
  * - a piece of root left hanging in the air with no bark to hold it (its root was cut back on the tile beside it) is
  *   taken away.
  * Tiles are tried in a seed-free order hashed from their position, so the result depends on the roots and the room
  * only. Returns the rooms that changed.
  */
-function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: readonly DoorSpec[], keep: readonly [number, number][], roots: readonly number[]): RoomInfo[] {
+function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: readonly DoorSpec[], keep: readonly [number, number][], roots: readonly number[], routes: boolean): RoomInfo[] {
   const touched: RoomInfo[] = [];
   const plane = w.sx * w.sy;
   const yOf = (i: number) => Math.floor(i / w.sx) % w.sy;
@@ -1013,16 +1020,26 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
     }
     return false;
   };
+  // the band's root cells by column (x, z), in their order: each room reads only its own columns
+  const byColumn = new Map<number, number[]>();
+  for (const i of roots) {
+    const column = i % w.sx + Math.floor(i / plane) * w.sx;
+    (byColumn.get(column) ?? byColumn.set(column, []).get(column)!).push(i);
+  }
   for (const rm of rooms) {
     const { x0, z0, y0, w: RW, d: RD, height } = rm, bottom = y0 - MAX_PIT, top = y0 + height - 1;
     const inRoom = (x: number, z: number) => x >= x0 && z >= z0 && x < x0 + RW && z < z0 + RD && !!rm.open[x - x0 + (z - z0) * RW];
     // the root cells now air inside the room, by tile, highest first
     const byTile = new Map<number, number[]>();
-    for (const i of roots) {
-      const x = i % w.sx, y = yOf(i), z = Math.floor(i / plane);
-      if (y < bottom || y > top || !inRoom(x, z) || w.generatedAt(i) !== AIR || w.elem[i] || burns(x, y, z)) continue;
-      const t = x - x0 + (z - z0) * RW;
-      (byTile.get(t) ?? byTile.set(t, []).get(t)!).push(i);
+    for (let r = 0; r < RD; r++) for (let c = 0; c < RW; c++) {
+      const x = x0 + c, z = z0 + r;
+      if (!inRoom(x, z)) continue;
+      for (const i of byColumn.get(x + z * w.sx) ?? []) {
+        const y = yOf(i);
+        if (y < bottom || y > top || w.generatedAt(i) !== AIR || w.elem[i] || burns(x, y, z)) continue;
+        const t = c + r * RW;
+        (byTile.get(t) ?? byTile.set(t, []).get(t)!).push(i);
+      }
     }
     if (!byTile.size) continue;
     touched.push(rm);
@@ -1063,6 +1080,14 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
     for (const [cx, cz] of [[hx + 6, hz + 3], [x0 + (RW >> 1), z0 + (RD >> 1)]])
       for (let z = cz - 1; z <= cz + 1; z++) for (let x = cx - 1; x <= cx + 1; x++) if (inRoom(x, z)) clear[x - x0 + (z - z0) * RW] = guard[x - x0 + (z - z0) * RW] = 1;
     // what lies on the floor keeps its tiles round it free, and nothing hangs over it (a practice floats there)
+    if (routes) {
+      // floor 0: the book's panels on the home cell's north and south walls stay in sight, and the cross that joins its
+      // four doors through the centre (the rows of the east and west doors, the columns of the north and south ones)
+      // keeps its walk, so the straight way from any door to any other door is never even narrowed
+      for (let x = hx; x < hx + ROOM_W; x++) for (const z of [hz, hz + ROOM_D - 1]) if (inRoom(x, z)) clear[x - x0 + (z - z0) * RW] = 1;
+      guardBox(hx, hz + 2, hx + ROOM_W - 1, hz + 4);
+      guardBox(hx + 5, hz, hx + 7, hz + ROOM_D - 1);
+    }
     for (const [x, z] of keep) {
       guardBox(x - 1, z - 1, x + 1, z + 1);
       if (inRoom(x, z)) clear[x - x0 + (z - z0) * RW] = 1;
@@ -1095,24 +1120,36 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
     const pairs: [number, number][] = [];
     for (let a = 0; a < gapSeeds.length; a++) for (let b = a + 1; b < gapSeeds.length; b++) if (joined(first.part, gapSeeds[a], gapSeeds[b])) pairs.push([a, b]);
     const written: number[] = [];
+    const groundAt = (x: number, z: number) => { let g = y0; while (g < y0 + ROOT_HEADROOM && w.genGet(x, g, z) !== AIR) g++; return g; };
+    const wetAt = (x: number, z: number) => { for (let y = bottom; y <= top; y++) if (w.elem[w.idx(x, y, z)]) return true; return false; };
     const order = (t: number) => hash3(rm.id, t % RW + x0, y0, Math.floor(t / RW) + z0) >>> 0;
     for (const t of [...byTile.keys()].sort((a, b) => order(a) - order(b) || a - b)) {
       if (clear[t] || volume <= 0) continue;
       const cells = byTile.get(t)!, x = x0 + t % RW, z = z0 + Math.floor(t / RW);
-      // what stands on this tile (a crate, a step) keeps its headroom too
-      let ground = y0;
-      while (ground < y0 + ROOT_HEADROOM && w.genGet(x, ground, z) !== AIR) ground++;
+      // what stands on this tile (a crate, a step) keeps its headroom too; on floor 0, what stands on the tiles round
+      // it as well, so a jump from a step never meets a root
+      let ground = groundAt(x, z), flat = ground === y0 && w.genGet(x, y0 - 1, z) !== AIR;
+      if (routes) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        if (!inRoom(x + dx, z + dz)) continue;
+        const g = groundAt(x + dx, z + dz), n = x + dx - x0 + (z + dz - z0) * RW;
+        ground = Math.max(ground, g);
+        if (g !== y0 || !walk[n] || wetAt(x + dx, z + dz) || w.genGet(x + dx, y0 - 1, z + dz) === AIR) flat = false;
+      }
+      // floor 0: one row more over the door approaches, so a jump in a doorway never meets a root
+      if (routes && guard[t]) ground++;
       const low = cells.some(i => yOf(i) < ground + ROOT_HEADROOM);
-      // a tile with water, lava or a flame in its column (a pool dug into the floor too) is never blocked
-      let wet = false;
-      for (let y = bottom; y <= top && !wet; y++) wet = !!w.elem[w.idx(x, y, z)];
       let take = cells.filter(i => yOf(i) >= ground + ROOT_HEADROOM);
-      if (low && walk[t] && !guard[t] && !wet && tiles > 0 && cells.length <= volume) {
+      // a tile with water, lava or a flame in its column (a pool dug into the floor too) is never blocked; on floor 0
+      // only a tile of plain floor among plain floor may be, so the walk the flood sees is the whole walk
+      if (low && walk[t] && !guard[t] && !wetAt(x, z) && (!routes || flat) && tiles > 0 && cells.length <= volume) {
         blocked[t] = 1;
-        const now = parts();
-        if ((now.count === reachable - 1 || (!gapSeeds.length && now.count === 0)) && pairs.every(([a, b]) => joined(now.part, gapSeeds[a], gapSeeds[b]))) {
-          reachable = now.count; tiles--; take = cells;
-        } else blocked[t] = 0;
+        let ok = true;
+        if (routes) {
+          const now = parts();
+          ok = (now.count === reachable - 1 || (!gapSeeds.length && now.count === 0)) && pairs.every(([a, b]) => joined(now.part, gapSeeds[a], gapSeeds[b]));
+          if (ok) reachable = now.count;
+        }
+        if (ok) { tiles--; take = cells; } else blocked[t] = 0;
       }
       // highest first: a root cut short by the budget still hangs from the ceiling
       take = take.slice(0, volume);

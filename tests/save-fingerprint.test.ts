@@ -8,12 +8,12 @@ import { bandOf, bandRows, FIRST_FLOOR, floorFingerprint, floorY, LAST_FLOOR } f
 import { carveNext, startRun } from './helpers/carve-run';
 
 // The fingerprints of the carved floors 0 to 9 of three fixed seeds (0xBEEF, 0xC0FFEE and 42, the seeds the other
-// tests use), each taken right after its floor is carved. They belong to GEN_VERSION 51 (src/core/seed.ts): a
+// tests use), each taken right after its floor is carved. They belong to GEN_VERSION 52 (src/core/seed.ts): a
 // generator change that moves any of them must bump GEN_VERSION and update these numbers in the same change.
 const GOLDEN: Record<number, number[]> = {
-  0xBEEF: [176529989, 4045984617, 1047368362, 2579024002, 3078237316, 714109861, 580014443, 3691005228, 1231979977, 841609415],
-  0xC0FFEE: [4139454484, 1737106089, 2283094496, 3675472838, 342876950, 56726990, 1117295268, 3247690168, 2067289729, 844227518],
-  42: [3305639269, 4235478370, 1148673996, 3912745736, 708869591, 1666269905, 1640298903, 2610993307, 4058456343, 2051069840],
+  0xBEEF: [2740067413, 1675936289, 879054390, 1373136994, 3078237316, 714109861, 580014443, 3691005228, 1231979977, 841609415],
+  0xC0FFEE: [1478045732, 945992253, 373347268, 3569289586, 342876950, 56726990, 1117295268, 3247690168, 2067289729, 844227518],
+  42: [648968801, 1507629142, 2677140756, 3251604764, 4226205331, 1666269905, 1640298903, 2610993307, 4058456343, 2051069840],
 };
 
 function carvedFingerprints(seed: number): number[] {
@@ -33,7 +33,7 @@ describe('floor fingerprint', () => {
     }
   });
 
-  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 51)', { timeout: 60000 }, () => {
+  it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 52)', { timeout: 60000 }, () => {
     for (const seed of [0xBEEF, 0xC0FFEE, 42]) {
       expect(carvedFingerprints(seed), `seed ${seed.toString(16)}`).toEqual(GOLDEN[seed]);
     }

@@ -8,6 +8,8 @@ Separately, the Roots have a **mastery level** (0 to 100: the number of achievem
 
 Every panel is short, warm and concrete, and true to what the room holds.
 
+The giant tree's roots cross the lesson rooms (issue #608): they come in through walls, ceilings and floors and, low down, stand only in the corners of plain floor, off the cross between the doors, never by a step or a pit, and never on the north and south walls where the panels hang. Every way between two doors stays open, so no lesson needs a root broken. The roots are the seed's own, so they differ from run to run while the plan, the rooms and the panels do not. See [built levels](../README.md).
+
 ## Documents
 
 | Document | Contents |
