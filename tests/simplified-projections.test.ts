@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMY_BY_ID } from '../src/content/enemies';
+import { Rng, RunRandom } from '../src/core/rng';
 
 describe('simplified projections: Procrastination', () => {
   it('splits when it is hit, two splits deep, and not on death', () => {
@@ -21,6 +22,7 @@ describe('simplified projections: Avoidance', () => {
     const hidden: boolean[] = [], shots: number[] = [], cues: string[] = [], motes: number[] = [];
     const ctx = {
       dt: 1 / 60,
+      draw: () => 0.5,
       target: () => ({ id: 1, x: 2, y: 0, z: 0 }),
       dist: () => 2,
       safe: () => true,
@@ -96,6 +98,81 @@ describe('simplified projections: Avoidance', () => {
     frames(1.25);
     expect(e.state).toBe('shut');
     expect(hidden).toEqual([true]);
+  });
+});
+
+describe('Avoidance: the window it stays out for, drawn on the enemy stream (#575)', () => {
+  const CYCLE = 2.05;
+  const DT = 1 / 60;
+
+  // One window from its breakout until it shuts: the seconds it is visible, its shots, its cues and its draws.
+  const window = (draw: () => number) => {
+    const shots: number[] = [], cues: string[] = [];
+    let draws = 0;
+    const e = {
+      id: 4, state: 'omen', timer: 0, pulse: 0, wishX: 0, wishZ: 0, hidden: true,
+      tags: new Set<string>(['shut']), body: { x: 0, y: 0, z: 0, vy: 0 },
+    };
+    const ctx = {
+      dt: DT,
+      draw: () => { draws++; return draw(); },
+      target: () => ({ id: 1, x: 2, y: 0, z: 0 }),
+      safe: () => true,
+      shootAt: () => { shots.push(1); },
+      hide: (_e: unknown, h: boolean) => { e.hidden = h; },
+      cue: (_e: unknown, k: string) => { cues.push(k); },
+      fx: () => {},
+    };
+    const av = ENEMY_BY_ID.get('avoidance')!;
+    let visible = 0, out = false;
+    for (let i = 0; i < 60 * 30; i++) {
+      av.behaviour.update(e as never, ctx as never);
+      if (!e.hidden) { visible++; out = true; } else if (out) break;
+    }
+    return { seconds: visible * DT, shots: shots.length, cues, draws };
+  };
+  const seeded = (seed: number) => { const r = new Rng(seed); return () => r.next(); };
+
+  it('lasts between its current window and five times it, for many seeds', () => {
+    const lengths = Array.from({ length: 400 }, (_, i) => window(seeded(i + 1)).seconds);
+    for (const s of lengths) {
+      expect(s).toBeGreaterThanOrEqual(CYCLE - 2 * DT);
+      expect(s).toBeLessThanOrEqual(5 * CYCLE + 2 * DT);
+    }
+    expect(Math.min(...lengths)).toBeLessThan(3);
+    expect(Math.max(...lengths)).toBeGreaterThan(9);
+  });
+
+  it('draws once per window, and the same seed gives the same window', () => {
+    const a = window(seeded(7));
+    const b = window(seeded(7));
+    expect(a.draws).toBe(1);
+    expect(a.seconds).toBe(b.seconds);
+    expect(window(seeded(8)).seconds).not.toBe(a.seconds);
+  });
+
+  it('draws from the run stream, so the same run seed gives the same window', () => {
+    const run = (root: number) => { const rr = new RunRandom(root); return window(() => rr.stream('ai').next()).seconds; };
+    expect(run(99)).toBe(run(99));
+  });
+
+  it('the shortest window is the old one: one full cycle with its shot', () => {
+    const w = window(() => 0);
+    expect(w.seconds).toBeCloseTo(CYCLE, 1);
+    expect(w.shots).toBe(1);
+    expect(w.cues).toEqual(['leap']);
+  });
+
+  it('the window spends its whole draw, the last peek taking the time left', () => {
+    expect(window(() => 0.5).seconds).toBeCloseTo(2.05 * (1 + 4 * 0.5), 1);
+  });
+
+  it('in a long window it hops, steps, aims and shoots again each cycle, with its cues, and never omens twice', () => {
+    const w = window(() => 0.9999);
+    expect(w.seconds).toBeCloseTo(2.05 * 5, 1);
+    expect(w.shots).toBe(5);
+    expect(w.cues.filter(c => c === 'leap')).toHaveLength(5);
+    expect(w.cues).not.toContain('omen');
   });
 });
 

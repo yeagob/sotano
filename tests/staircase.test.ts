@@ -9,6 +9,7 @@ import { RunRandom } from '../src/core/rng';
 import { carveFloor, FIRST_FLOOR, floorY, LAST_FLOOR, SURFACE_Y, WORLD_SIZE, planDungeon, type FloorResult, type RoomInfo } from '../src/world/floor';
 import { canHostLanding, carveStairNow, carveStair, inWell, silenceTunnel, STAIR_START_FLOOR, STAIR_TOP, stairRoute, stepPos, wellPos, type StairLanding } from '../src/world/staircase';
 import { VoxelWorld } from '../src/world/world';
+import { walkwayOps } from '../src/world/walkway';
 import { buildRun } from './helpers';
 
 const ROUTE_SEEDS = 300;
@@ -203,6 +204,8 @@ describe('staircase: the climb', () => {
       }
       // what changed: only the well, the tunnels and the floors laid under them; never a cell of a
       // room's space or shell but its landing gap, never the rock between bands outside the well
+      const walkway = new Set<string>();
+      for (const [x, y, z] of walkwayOps(w.sx >> 1, w.sz >> 1, SURFACE_Y)) walkway.add(key(x, y, z));
       const tunnelFloor = new Set<string>();
       for (const l of landings) for (const [x, y, z] of l.tunnel) if (y === floorY(l.floor)) tunnelFloor.add(key(x, y - 1, z));
       const between = new Set<number>();
@@ -212,7 +215,7 @@ describe('staircase: the climb', () => {
         if (before[i] === w.data[i]) continue;
         const x = i % w.sx, y = Math.floor(i / w.sx) % w.sy, z = Math.floor(i / (w.sx * w.sy));
         const k = key(x, y, z);
-        expect(inWell(x, z) || tunnel.has(k) || tunnelFloor.has(k)).toBe(true);
+        expect(inWell(x, z) || tunnel.has(k) || tunnelFloor.has(k) || walkway.has(k)).toBe(true);
         if (!inWell(x, z)) expect(between.has(y)).toBe(false);
       }
       // no room that can seal gains an opening

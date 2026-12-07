@@ -16,6 +16,7 @@ import { Enemies, type EnemyHost } from '../src/entities/enemies';
 import { leap } from '../src/enemies/behaviours';
 import type { Actor } from '../src/entities/actors';
 import { birthHp, type Enemy, type EnemyCtx } from '../src/enemies/types';
+import { FRIENDLY_GLOW } from '../src/render/friendly-light';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 
@@ -333,7 +334,7 @@ describe('the tier look (DECISIONS §14.6)', () => {
     expect(allyColor(allyColor(0x123456))).toBe(0x123456);
   });
 
-  it('an allied draw is the inverse of the hostile draw for every part, with no glow; the hostile draw is unchanged', () => {
+  it('an allied draw is the inverse of the hostile draw for every part, with a faint warm glow; the hostile draw is unchanged', () => {
     for (const tier of TIERS) {
       const en = new Enemies(new THREE.Scene(), host());
       const e = en.spawn(doubt, 1, 0, 3, 0, 3, 10, 1, 4, new Set(), tier);
@@ -347,7 +348,11 @@ describe('the tier look (DECISIONS §14.6)', () => {
       e.faction = 'self';
       en.update(1 / 60);
       expect(v.paints.map(p => p.mat.color.getHex()), tier).toEqual(hostile.map(allyColor));
-      for (const m of v.mats) expect(m.emissive.getHex()).toBe(0);
+      // an ally gives light with its whole body (owner, 2026-12-06): a faint warm glow, never more than FRIENDLY_GLOW
+      for (const m of v.mats) {
+        expect(m.emissive.r + m.emissive.g + m.emissive.b).toBeGreaterThan(0);
+        expect(Math.max(m.emissive.r, m.emissive.g, m.emissive.b)).toBeLessThanOrEqual(FRIENDLY_GLOW + 1e-6);
+      }
       // the shape cue stays: the thorns are still there, inverted
       expect((v.parts.get('tier') ?? []).every(o => o.visible)).toBe(true);
       expect(v.parts.get('tier')?.length ?? 0).toBe(tierMarks(doubt, tier).length);

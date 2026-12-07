@@ -23,7 +23,7 @@ export interface GenInputs {
   staircase: boolean;
 }
 
-export type EchoKeptPlain = { kind: 'bomb' | 'key'; count: number } | { kind: 'practice'; item: string };
+export type EchoKeptPlain = { kind: 'bomb' | 'key'; count: number } | { kind: 'practice'; item: string; pool?: string[] };
 
 /** One mountains exception as `Mountains.exportEdits` writes it. */
 export interface TerrainEditPlain { chunk: [number, number, number]; li: number; m: number; kind: number }
@@ -41,7 +41,8 @@ export interface WorldPart {
 
 export interface RoomFlags { id: number; cleared: boolean; started: boolean }
 export interface ChallengeFlags { room: number; entries: number; done: boolean }
-export interface BossFlags { floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean }
+/** `rewarded`: the floor's reward was given this run (issue #537). Optional in a save: a save without it reads as `defeated`. */
+export interface BossFlags { floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean; rewarded: boolean }
 
 export interface RoomsPart {
   /** Every room entered this run (global ids). */

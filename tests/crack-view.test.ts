@@ -4,7 +4,7 @@ import { MAT, AIR, mat } from '../src/content/materials';
 import { VoxelWorld } from '../src/world/world';
 import { Mountains } from '../src/world/mountains';
 import { RunRandom } from '../src/core/rng';
-import { CrackView } from '../src/render/debris-view';
+import { CRACK_RENDER_ORDER, CrackView } from '../src/render/debris-view';
 
 vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0,
   getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) });
@@ -30,6 +30,16 @@ describe('block damage crack rendering', () => {
     expect(new THREE.Vector3().setFromMatrixPosition(matrix).toArray()).toEqual([-.5, 28.5, 7.5]);
     w.set(...outside, AIR); w.set(...inside, AIR); view.update(w);
     expect(layers.reduce((n, l) => n + l.count, 0)).toBe(0);
+  });
+
+  it('draws the cracks before every see-through thing in front of them, the holograms of the Roots too', () => {
+    const scene = new THREE.Scene();
+    new CrackView(scene);
+    const layers = scene.children as THREE.InstancedMesh[];
+    expect(layers.length).toBeGreaterThan(0);
+    // a hologram's halo and beam draw at -1 and its sheet at 0 (render/panel-holo.ts)
+    expect(CRACK_RENDER_ORDER).toBeLessThan(-1);
+    for (const l of layers) expect(l.renderOrder).toBe(CRACK_RENDER_ORDER);
   });
 
   it('inverts outside keys across each boundary without colliding with array indexes', () => {

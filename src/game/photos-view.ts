@@ -20,10 +20,17 @@ export function photosTabHtml(cache: PhotoCache, selected: string | null, enlarg
   const head = `<header><h2>${th('photos.title')}</h2><small>${th('photos.count', { n: cache.photos.length, max: MAX_PHOTOS })}</small>` +
     `<button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>`;
   const big = enlarged ? cache.photos.find(p => p.id === selected) : undefined;
+  // the full-screen photo (issue #529): the picture is a window that zooms and pans, not a button; the X and Back close it
   const body = big
-    ? `<figure class="big"><button type="button" class="shot" data-act="photo-close"><img src="${esc(big.src)}" alt="${th('photos.alt', { n: big.floor })}" draggable="false"></button>` +
-      `<figcaption><button type="button" data-act="photo-close">${th('photos.back')}</button>` +
-      `<button type="button" class="bad" data-act="photo-delete">${th('photos.delete')}</button></figcaption></figure>`
+    ? `<figure class="big"><div class="stage"><div class="shot"><div class="view"><img src="${esc(big.src)}" alt="${th('photos.alt', { n: big.floor })}" draggable="false"></div></div></div>` +
+      `<button type="button" class="x" data-act="photo-close" aria-label="${th('photos.closeLabel')}">✕</button>` +
+      `<div class="zoom"><button type="button" data-act="photo-zoom-in" aria-label="${th('photos.zoomIn')}">+</button>` +
+      `<button type="button" data-act="photo-zoom-out" aria-label="${th('photos.zoomOut')}">-</button></div>` +
+      `<p class="hint">${th(forDevice('photos.viewer.hint', device))}</p>` +
+      `<figcaption><button type="button" data-act="photo-share">${th('photos.share')}</button>` +
+      `<button type="button" data-act="photo-download">${th('photos.download')}</button>` +
+      `<button type="button" class="bad" data-act="photo-delete">${th('photos.delete')}</button>` +
+      `<button type="button" data-act="photo-close">${th('photos.back')}</button></figcaption></figure>`
     : `${photoBoardHtml(cache, selected)}<p class="hint">${th(forDevice('photos.hint', device))}</p>`;
   return `<div class="card slate">${head}${body}</div>`;
 }

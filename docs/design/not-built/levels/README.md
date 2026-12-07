@@ -23,3 +23,4 @@ The built levels are in [built/levels](../../built/levels/README.md). This folde
 | [CAVERN-SCENERY.md](CAVERN-SCENERY.md) | proposal (three owner decisions made) | Cavern scenery in the spirit of the cover art, for floors 1 to 5 and the great pit |
 | [PYRAMID-OPEN.md](PYRAMID-OPEN.md) | open | What the root pyramid (issue #457) leaves open: the memory ceiling, the staircase's exit, the far zones' relief, the deep floors' length, the minimap |
 | [WORLD-STORAGE.md](WORLD-STORAGE.md) | accepted; the surface built (issue #10), the tree and the floors not | The tree, the surface and the floors as a formula with stored exceptions: the formulas, the exception and save format, runs, the memory argument and the tests (issue #11) |
+| [ROOM-LIGHT.md](ROOM-LIGHT.md) | proposal | Two Roots lighting studies, fixtures by depth and environmental clues to the floor boss (#502) |

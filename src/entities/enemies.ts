@@ -20,6 +20,8 @@ import {
 } from '../enemies/escort';
 import { allyColor, climbOf, FALTER_ENABLED, falterTargets, FALTER_SECONDS, tierModel, tierMultipliers, type Tier } from '../enemies/tiers';
 import { barLove, barShare, barTop } from '../combat/polarity';
+import { addEyeGlow, hasEyeGlow } from '../render/eye-glow';
+import { FRIENDLY_GLOW, FRIENDLY_LIGHT_TOKEN, friendlyBreath, givesFriendlyLight } from '../render/friendly-light';
 
 const GRAVITY = 26;
 export const SPAWN_TIME = 0.9;
@@ -66,6 +68,8 @@ export interface EnemyHost {
   health(): number;
   /** The bombs the player carries now (EnemyCtx.bombs). */
   bombs(): number;
+  /** A uniform draw in [0, 1) on the run's enemy decisions stream (EnemyCtx.draw). */
+  draw(): number;
   /** A projection drops the player's bomb (EnemyCtx.placeBomb). */
   placeBomb(e: Enemy, blast: { radius: number; blocks: number; damage: number }): void;
   /** A projectile reached an actor hostile to its thrower (`thrower` is the thrower's actor id). */
@@ -115,6 +119,8 @@ export interface View {
   /** Every part's material and its hostile colour, in model order: an ally draws each one inverted
    *  (`allyColor`, DECISIONS §14.6). `allied` is what the view shows now. */
   paints: { mat: THREE.MeshLambertMaterial | THREE.MeshBasicMaterial; hostile: THREE.Color }[]; allied: boolean;
+  /** The family eyes' halos (eye-glow.ts): shown only while the projection is hostile, never for an ally or a friend. */
+  halos: THREE.Sprite[];
 }
 
 const TELL_HOT = new THREE.Color(pal('cold.white'));
@@ -123,6 +129,8 @@ const HURT_FLASH = new THREE.Color(pal('cold.dim')).multiplyScalar(0.5);
  *  so the dim captive ramp, never gold: gold on a living projection would read as an ally. It grows with
  *  the upper half of the bar (`barLove`), and it is gone the moment the being turns. */
 const WARM_GLOW = new THREE.Color(pal('captive.ember')).multiplyScalar(0.35);
+/** A friend's own glow, the colour of its light (render/friendly-light.ts); its strength is FRIENDLY_GLOW × its breath. */
+const FRIEND_GLOW = new THREE.Color(pal(FRIENDLY_LIGHT_TOKEN));
 
 /** The bar over a hostile projection (DECISIONS §14.10), in texels: 12 wide, 2 tall, its centre mark 1 × 4, set
  *  BAR_LIFT blocks over the head. One geometry and four materials serve every bar. */
@@ -178,12 +186,15 @@ export function barFills(hp: number, maxHp: number) {
   return { harm: Math.min(at, BAR_W / 2), love: Math.max(0, at - BAR_W / 2) };
 }
 
-export function buildModel(def: EnemyDef, tier: Tier = 'black'): View {
+/** Builds a model's view. `halo` adds the family eyes' halos (only a projection's view asks for them: a friend's cold
+ *  eye would read as a projection's light, eye-glow.ts). */
+export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false): View {
   const group = new THREE.Group();
   const parts = new Map<string, THREE.Object3D[]>();
   const mats: THREE.MeshLambertMaterial[] = [];
   const tells: THREE.MeshBasicMaterial[] = [];
   const paints: View['paints'] = [];
+  const halos: THREE.Sprite[] = [];
   for (const p of tierModel(def, tier)) {
     const mat = p.glow ? new THREE.MeshBasicMaterial({ color: p.color }) : new THREE.MeshLambertMaterial({ color: p.color });
     // an inlay shares a face with its host: pull its depth toward the camera so the two never fight
@@ -198,8 +209,9 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black'): View {
     const parent = p.parent ? parts.get(p.parent)?.[0] : undefined;
     (parent ?? group).add(mesh);
     if (p.name) parts.set(p.name, [...(parts.get(p.name) ?? []), mesh]);
+    if (halo && hasEyeGlow(p)) halos.push(addEyeGlow(mesh, p.color));
   }
-  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false };
+  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, halos };
 }
 
 /** Draws a view as an ally (every part in `allyColor`) or back as its hostile self. */
@@ -428,6 +440,7 @@ export class Enemies {
     this.eye = you ? { x: you.body.x, z: you.body.z } : null;
     const ctx: EnemyCtx = {
       dt,
+      draw: () => host.draw(),
       target: e => this.target(e, actors),
       near: e => {
         let best: Actor | null = null, bd = Infinity;
@@ -1014,7 +1027,7 @@ export class Enemies {
   // ───────────────────────── visuals ─────────────────────────
 
   private buildView(def: EnemyDef, tier: Tier): View {
-    const v = buildModel(def, tier);
+    const v = buildModel(def, tier, true);
     this.group.add(v.group);
     return v;
   }
@@ -1045,11 +1058,17 @@ export class Enemies {
     // an ally of any tier is the full inversion of its colours, and a relapse paints it back (DECISIONS §14.6)
     const allied = e.faction === 'self';
     if (allied !== v.allied) paintAllied(v, allied);
+    // the eyes' halos are a projection's light: a hostile one only (an ally, a presence or a creature has none)
+    const glowing = e.faction === 'projection';
+    if (v.halos.length && v.halos[0]!.visible !== glowing) for (const h of v.halos) h.visible = glowing;
     // the hit flash is a short cold lift, never white; an ally takes no glow over its inverted colours.
     // The telegraph lives in the 'tell'/'core' parts, which brighten toward cold white as it winds up.
+    const friendly = givesFriendlyLight(e);
     for (const m of v.mats) {
       if (e.flash > 0) m.emissive.copy(HURT_FLASH);
       else if (!allied && e.hp > e.maxHp) m.emissive.copy(WARM_GLOW).multiplyScalar(barLove(e.hp, e.maxHp));
+      // a friend glows a little over its whole body, with the breath of its light (render/friendly-light.ts)
+      else if (friendly) m.emissive.copy(FRIEND_GLOW).multiplyScalar(FRIENDLY_GLOW * friendlyBreath(this.time, e.id));
       else m.emissive.setRGB(0, 0, 0);
     }
     v.tells.forEach((m, i) => {

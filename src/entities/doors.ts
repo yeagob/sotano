@@ -6,6 +6,8 @@
 
 import * as THREE from 'three';
 import { doorTexture, type DoorLook } from '../render/atlas';
+import type { RoomLight } from '../render/room-light';
+import type { DynamicLights } from '../render/dynamic-lights';
 import type { DoorSpec } from '../world/floor';
 
 const TOUCH = 0.05;      // a locked door asks only when your body touches its frame (blocks)
@@ -31,7 +33,7 @@ export class Doors {
   private group = new THREE.Group();
   private mats = new Map<DoorLook, THREE.Material>();
 
-  constructor(private scene: THREE.Object3D) { scene.add(this.group); }
+  constructor(private scene: THREE.Object3D, private readonly lightingStudy?: RoomLight, private readonly lights?: DynamicLights) { scene.add(this.group); }
 
   /** Adds a floor's doors (floors are activated one at a time). */
   add(specs: DoorSpec[], openAtStart?: number) {
@@ -47,6 +49,13 @@ export class Doors {
     }
   }
 
+  /** Match the calm scene seen after Continue without opening, unlocking, or requesting any door. */
+  poseForBackdrop() {
+    for (const d of this.list) {
+      if (!d.locked && !d.sealed && !d.broken) d.mesh.position.y = d.cy + TRAVEL;
+    }
+  }
+
   /** Seal or unseal every door of a room (combat). */
   seal(room: number, sealed: boolean) {
     for (const d of this.list) if (d.rooms.includes(room) && !d.broken) { d.sealed = sealed; if (sealed) d.refused = false; }
@@ -59,7 +68,13 @@ export class Doors {
 
   private material(look: DoorLook) {
     let m = this.mats.get(look);
-    if (!m) { m = new THREE.MeshLambertMaterial({ map: doorTexture(look) }); this.mats.set(look, m); }
+    if (!m) {
+      m = new THREE.MeshLambertMaterial({ map: doorTexture(look) });
+      // a door is a lit object (Lambert): it takes the rooms' light like the chest, not the blocks' patch under the scene's light
+      this.lightingStudy?.attachObject(m);
+      this.lights?.attach(m);
+      this.mats.set(look, m);
+    }
     return m;
   }
 

@@ -71,7 +71,7 @@ export const STAT_LIMITS: Partial<Record<StatName, [number, number]>> = {
   damage: [0.5, 999],
   fireRate: [0.3, 30],
   shotSpeed: [0.3, 4],
-  range: [0.2, 6],
+  range: [0.02, 6], // the floor sits low enough for stacked berserker hearts (#554: 0.3 per heart, 0.027 at three)
   gravity: [0, 6],
   size: [0.3, 5],
   mining: [0.35, 350],
@@ -197,6 +197,12 @@ export class StatSheet {
   /** The modifiers of one source (a run save keeps the sources play added, RUN-SAVE §6.2). */
   modsOf(source: string): StatMod[] { return this.mods.filter(m => m.source === source).map(m => ({ ...m })); }
   removeSource(source: string) { this.mods = this.mods.filter(m => m.source !== source); this.cache = null; }
+  /** `removeSource` for every source in the set, in one pass over the modifiers. */
+  removeSources(sources: ReadonlySet<string>) {
+    if (sources.size === 0) return;
+    this.mods = this.mods.filter(m => !sources.has(m.source));
+    this.cache = null;
+  }
   get all(): Stats { return (this.cache ??= computeStats(this.mods)); }
   get<K extends StatName>(k: K) { return this.all[k]; }
 }

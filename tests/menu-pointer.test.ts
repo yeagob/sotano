@@ -4,7 +4,7 @@
 // just what Input touches, and elements are small objects with a parent chain and closest().
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { backdropResumes, hoverRedraws } from '../src/game/menu-pointer';
+import { backdropBacksOut, backdropResumes, hoverRedraws } from '../src/game/menu-pointer';
 
 type Handler = (e: unknown) => void;
 const winH = new Map<string, Handler[]>();
@@ -189,13 +189,74 @@ describe('every main menu control is inside the menu and does what its label say
     expect(hoverRedraws('item:1', 'item:1')).toBe(false);
   });
 
-  it('a click on the pause card backdrop starts play on the mouse only, never on its scrollbar or with the screen open', () => {
+  it('a click or tap on the pause card backdrop starts play (mouse and touch), never on its scrollbar or with the screen open', () => {
     const base = { device: 'keyboard' as const, screenOpen: false, onBackdrop: true, offsetX: 10, clientWidth: 800 };
     expect(backdropResumes(base)).toBe(true);
+    expect(backdropResumes({ ...base, device: 'touch' })).toBe(true);
     expect(backdropResumes({ ...base, onBackdrop: false })).toBe(false);
     expect(backdropResumes({ ...base, offsetX: 805 })).toBe(false);
     expect(backdropResumes({ ...base, screenOpen: true })).toBe(false);
-    expect(backdropResumes({ ...base, device: 'touch' })).toBe(false);
+    expect(backdropResumes({ ...base, device: 'touch', screenOpen: true })).toBe(false);
     expect(backdropResumes({ ...base, device: 'gamepad' })).toBe(false);
+  });
+
+  it('a tap inside the pause card does not resume (the card is not the backdrop), on mouse or touch', () => {
+    for (const device of ['keyboard', 'touch'] as const) {
+      expect(backdropResumes({ device, screenOpen: false, onBackdrop: false, offsetX: 10, clientWidth: 800 })).toBe(false);
+    }
+  });
+
+  it('hud.ts resumes from the backdrop with the same Continue action (resume)', () => {
+    const hudSource = readFileSync(new URL('../src/game/hud.ts', import.meta.url), 'utf8');
+    expect(hudSource).toContain('backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen');
+    expect(hudSource).toContain("this.onAct?.('resume');");
+  });
+});
+
+describe('a click outside a main-menu pop-up closes it, as its Back button does (#521)', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const hud = readFileSync(new URL('../src/game/hud.ts', import.meta.url), 'utf8');
+  // every section of the menu panel except the home page: each is one pop-up type
+  const pages = [...html.matchAll(/data-menu-page="([\w-]+)"/g)].map(m => m[1]).filter(p => p !== 'home');
+  const outside = { onBackdrop: true, offsetX: 10, clientWidth: 800, menuShown: true, pressedOnBackdrop: true };
+
+  it('the menu has the pop-up pages the issue names, and the test covers each of them', () => {
+    expect(pages).toEqual(expect.arrayContaining(['saves', 'options', 'achievements', 'replace-save', 'restart', 'graphics', 'controls', 'sound', 'language', 'journal', 'credits']));
+  });
+
+  it.each(pages)('%s: a click on the backdrop backs out', page => {
+    expect(backdropBacksOut({ ...outside, inSection: page !== 'home' })).toBe(true);
+  });
+
+  it('does not fire on the card (the pop-up itself), on the scrollbar, on the home page, or with the screen shown', () => {
+    const base = { inSection: true, ...outside };
+    expect(backdropBacksOut({ ...base, onBackdrop: false })).toBe(false);
+    expect(backdropBacksOut({ ...base, offsetX: 805 })).toBe(false);
+    expect(backdropBacksOut({ ...base, inSection: false })).toBe(false);
+    expect(backdropBacksOut({ ...base, menuShown: false })).toBe(false);
+  });
+
+  it('a drag that starts in the card and ends on the backdrop does not close the section (the click has the backdrop as target)', () => {
+    // mouse down on a control or the card's own area, mouse up outside the card: the browser fires click on the common
+    // ancestor, the overlay, so the target is the backdrop but the press was not
+    expect(backdropBacksOut({ ...outside, pressedOnBackdrop: false, inSection: true })).toBe(false);
+  });
+
+  it('a drag that starts on the backdrop and ends in the card does not close the section either', () => {
+    expect(backdropBacksOut({ ...outside, onBackdrop: false, inSection: true })).toBe(false);
+  });
+
+  it('leaves the pause card alone: a click on its backdrop from home still starts play, not Back', () => {
+    expect(backdropBacksOut({ ...outside, inSection: false })).toBe(false);
+    expect(backdropResumes({ device: 'keyboard', screenOpen: false, onBackdrop: true, offsetX: 10, clientWidth: 800 })).toBe(true);
+  });
+
+  it('hud.ts wires the outside click to the same back action as #menu-back', () => {
+    expect(hud).toContain('backdropBacksOut({');
+    expect(hud).toContain('this.menu.back();');
+    // the press is recorded on pointerdown, before the click that closes the section
+    expect(hud).toContain('this.pressedBackdrop = e.target === this.overlay');
+    expect(hud).toContain('pressedOnBackdrop: this.pressedBackdrop');
+    expect(hud.indexOf('backdropBacksOut({')).toBeLessThan(hud.indexOf('backdropResumes({'));
   });
 });

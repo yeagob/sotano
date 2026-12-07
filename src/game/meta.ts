@@ -24,6 +24,10 @@ export type FadeRecord = { floor: number; kept: EchoKept };
  */
 export const V3_INSERTED_PAGE = 5;
 
+/** A boss's disposition as the player last left it (issue #537): `allied` after a persuasion, hostile (`allied: false`)
+ *  after the player turned it back. `at` is when (ms since the epoch), so two tabs' writes merge by the later one. */
+export interface BossStance { allied: boolean; at: number }
+
 export interface MetaState {
   v: 3;
   staircase: boolean;
@@ -41,6 +45,10 @@ export interface MetaState {
   /** How many requests the player has answered "yes" to (REQUESTS.md, safety rule 6: the only request data kept). Never
    *  what was done, never the trust meter's step (that is kept for the run only). Optional: absent means none yet. */
   requests?: number;
+  /** The bosses the player left on their side, by boss id (issue #537): a boss that was persuaded stays allied in every later
+   *  run, and one turned hostile again is recorded as hostile. Only bosses the player has changed are kept; a boss without an
+   *  entry is hostile (the default). Optional: absent means none. */
+  bosses?: Record<string, BossStance>;
 }
 
 /** The kinds of first-time record the completion percentage counts (COMPLETION.md). Floors and bestiary need no achievement. */
@@ -82,8 +90,9 @@ function cleanKept(x: unknown): EchoKept | undefined {
   if (x.kind === 'bomb' || x.kind === 'key') {
     return typeof x.count === 'number' && Number.isInteger(x.count) && x.count >= 1 ? { kind: x.kind, count: x.count } : undefined;
   }
-  if (x.kind === 'practice' && typeof x.item === 'string' && x.item.length > 0) return { kind: 'practice', item: x.item };
-  return undefined;
+  if (x.kind !== 'practice' || typeof x.item !== 'string' || x.item.length === 0) return undefined;
+  const pool = Array.isArray(x.pool) ? [...new Set(x.pool.filter((id): id is string => typeof id === 'string' && id.length > 0))] : [];
+  return pool.length ? { kind: 'practice', item: x.item, pool } : { kind: 'practice', item: x.item };
 }
 
 function cleanFade(x: unknown): FadeRecord | undefined {
@@ -93,7 +102,10 @@ function cleanFade(x: unknown): FadeRecord | undefined {
   return { floor: x.floor, kept };
 }
 
-const copyFade = (f: FadeRecord): FadeRecord => ({ floor: f.floor, kept: { ...f.kept } });
+const copyKept = (k: EchoKept): EchoKept => (k.kind === 'practice' && k.pool ? { ...k, pool: [...k.pool] } : { ...k });
+const copyFade = (f: FadeRecord): FadeRecord => ({ floor: f.floor, kept: copyKept(f.kept) });
+const copyBosses = (b: Record<string, BossStance>): Record<string, BossStance> =>
+  Object.fromEntries(Object.entries(b).map(([id, st]) => [id, { allied: st.allied, at: st.at }]));
 
 /** Keeps every field on its own: a bad one reads as its default and the others are kept. Unknown fields are dropped. */
 function clean(input: unknown): MetaState {
@@ -117,6 +129,13 @@ function clean(input: unknown): MetaState {
     for (const [id, n] of Object.entries(o.counts)) {
       if (typeof n === 'number' && Number.isInteger(n) && n >= 0) s.counts[id] = n;
     }
+  }
+  if (isObj(o.bosses)) {
+    const bosses: Record<string, BossStance> = {};
+    for (const [id, st] of Object.entries(o.bosses)) {
+      if (isObj(st) && typeof st.allied === 'boolean' && typeof st.at === 'number' && Number.isFinite(st.at)) bosses[id] = { allied: st.allied, at: st.at };
+    }
+    if (Object.keys(bosses).length) s.bosses = bosses;
   }
   if (isObj(o.firsts)) {
     const f = emptyFirsts();
@@ -209,6 +228,12 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   if (mine.fade) out.fade = copyFade(mine.fade);
   const firsts = unionFirsts(stored.firsts, mine.firsts);
   if (firsts) out.firsts = firsts;
+  // a boss's disposition is the later word about it, from either tab (issue #537)
+  const bosses: Record<string, BossStance> = {};
+  for (const source of [stored.bosses, mine.bosses]) {
+    for (const [id, st] of Object.entries(source ?? {})) if (!bosses[id] || st.at >= bosses[id].at) bosses[id] = { allied: st.allied, at: st.at };
+  }
+  if (Object.keys(bosses).length) out.bosses = bosses;
   const times = [stored.metAt, mine.metAt].filter((t): t is number => t !== undefined);
   if (times.length) out.metAt = Math.min(...times);
   return out;
@@ -244,10 +269,11 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   if (from.requests) target.requests = from.requests; else delete target.requests;
   if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;
+  if (from.bosses) target.bosses = copyBosses(from.bosses); else delete target.bosses;
 }
 
 /**
- * Forgets the Roots: page 1, no achievements, no counts. The staircase unlock and its time are kept. This is the one write
+ * Forgets the Roots: page 1, no achievements, no counts. The staircase unlock and its time, the Echo's place and the bosses' dispositions are kept. This is the one write
  * that is not merged: the stored achievements and page are replaced, as the debug reset means (SAVE §4). Nothing is written
  * over a newer build's record or from a read-only record. Returns the new record.
  */
@@ -257,6 +283,8 @@ export function resetMeta(s: LoadedMeta, store: MetaStore = browserStore): Loade
   if (s.metAt !== undefined) out.metAt = s.metAt;
   // the Echo's place is a dweller's memory, not the Roots: it is kept (ECHO.md)
   if (s.fade) out.fade = copyFade(s.fade);
+  // the bosses the player left on their side are the world's memory too, not the Roots' (issue #537): they are kept
+  if (s.bosses) out.bosses = copyBosses(s.bosses);
   if (s.readOnly || loadMeta(store).readOnly) { out.readOnly = true; return out; }
   try { store.write(JSON.stringify(clean(out))); } catch { /* not remembered */ }
   return out;

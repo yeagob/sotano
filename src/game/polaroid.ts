@@ -6,8 +6,11 @@ export const POLAROID_AT = 7;
 export const MAX_PHOTOS = 24;
 export const BOARD_COLS = 6;
 export const BOARD_ROWS = 4;
-export const PHOTO_PX = 320;
-export const PHOTO_QUALITY = 0.72;
+export const PHOTO_PX = 640;
+export const PHOTO_QUALITY = 0.88;
+// Bound the complete data URL, not just JPEG bytes. A new 24-shot album is <= 4.13 MiB of
+// photo data even counted at two bytes per character, leaving room for JSON and other save keys.
+export const PHOTO_CAPTURE_MAX_CHARS = 88 * 1024;
 export const PHOTO_ASPECT = 1;
 export const PHOTOS_VERSION = 1;
 export const PHOTOS_KEY = 'the-roots.photos';

@@ -316,12 +316,100 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWo
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   w.generate(() => {
     fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
+    growTreeRoots(w, rr.fork('tree', 'underground-roots'));
     fillSea(w);
   });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
   w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w);
   return w;
+}
+
+/** Roots descend from the tree's foot before rooms are carved. Each tube narrows to a tip;
+ * only three reach the top of floor 5. This fork cannot perturb floor plans or reservations. */
+export function growTreeRoots(w: VoxelWorld, rng: Rng) {
+  const cx = w.sx >> 1, cz = w.sz >> 1;
+  for (let k = 0; k < 24; k++) {
+    // The trunk's wall is at radius 31.5–34.5. Keep clear of its cardinal doors.
+    const angle = Math.floor(k / 6) * Math.PI / 2 + (k % 6 + 1) * Math.PI / 14 + rng.range(-0.02, 0.02);
+    const bend = rng.range(-0.18, 0.18), start = 32.5;
+    const length = k < 3 ? 89 : 18 + rng.int(0, 51);
+    const spread = rng.range(5, 15), phase = rng.range(0, Math.PI * 2);
+    let previousX = 0, previousZ = 0;
+    let inwardX = 0, inwardZ = 0;
+    const forkAt = Math.min(length - 1, 12 + rng.int(0, 12)), forkLength = 12 + rng.int(0, 12);
+    const forkAngle = angle + (k % 2 ? 0.8 : -0.8);
+    let forkX = 0, forkZ = 0;
+    for (let depth = 0; depth <= length; depth++) {
+      const t = depth / length;
+      // Broad alternating bends remain visible over several floors, with no offset at the trunk.
+      const a = angle + bend * t + 0.20 * (Math.sin(t * Math.PI * 2 + phase) - Math.sin(phase));
+      const distance = start + spread * t + 5 * (Math.sin(t * Math.PI * 2 + phase) - Math.sin(phase));
+      const x = Math.round(cx + Math.cos(a) * distance), z = Math.round(cz + Math.sin(a) * distance);
+      const y = SURFACE_Y - depth;
+      const radius = Math.max(0, Math.ceil(2.7 * (1 - t)) - 1);
+      for (let dz = -radius; dz <= radius; dz++) for (let dx = -radius; dx <= radius; dx++) {
+        if (dx * dx + dz * dz > radius * radius + 1) continue;
+        const px = x + dx, pz = z + dz;
+        if (!w.inside(px, y, pz)) continue;
+        const i = w.idx(px, y, pz);
+        if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+      }
+      // Join diagonally drifting centre cells by faces, including the thin tips.
+      if (depth > 0) {
+        let px = previousX, pz = previousZ;
+        while (px !== x || pz !== z) {
+          if (w.inside(px, y, pz)) {
+            const i = w.idx(px, y, pz);
+            if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+          }
+          if (px !== x) px += Math.sign(x - px);
+          else pz += Math.sign(z - pz);
+        }
+      }
+      previousX = x; previousZ = z;
+      if (depth === 3) { inwardX = x; inwardZ = z; }
+      if (depth === forkAt) { forkX = x; forkZ = z; }
+    }
+    // Shallow roots curve inward under the hollow trunk and enter the upper earthen rooms' shells.
+    // Their first cell touches the parent root; room carving subsequently removes all walkable cells.
+    let ix = inwardX, iz = inwardZ;
+    for (let step = 1; step <= 14; step++) {
+      const t = step / 14;
+      const distance = start - 11 * t * t * (3 - 2 * t);
+      const x = Math.round(cx + Math.cos(angle) * distance);
+      const z = Math.round(cz + Math.sin(angle) * distance);
+      const y = SURFACE_Y - 3 - step;
+      while (true) {
+        for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+          // Cross-shaped sections keep the root uneven at the exposed edge.
+          if (dx * dx + dz * dz > 1 || !w.inside(ix + dx, y, iz + dz)) continue;
+          const i = w.idx(ix + dx, y, iz + dz);
+          if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+        }
+        if (ix === x && iz === z) break;
+        if (ix !== x) ix += Math.sign(x - ix);
+        else iz += Math.sign(z - iz);
+      }
+    }
+    // A slender offshoot grows from the parent, drifting sideways as it descends.
+    let px = forkX, pz = forkZ;
+    for (let step = 1; step <= forkLength; step++) {
+      const curve = 2.5 * (1 - Math.cos(Math.PI * step / forkLength));
+      const x = forkX + Math.round(Math.cos(forkAngle) * step * 0.45 - Math.sin(forkAngle) * curve);
+      const z = forkZ + Math.round(Math.sin(forkAngle) * step * 0.45 + Math.cos(forkAngle) * curve);
+      const y = SURFACE_Y - forkAt - step;
+      while (true) {
+        if (w.inside(px, y, pz)) {
+          const i = w.idx(px, y, pz);
+          if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+        }
+        if (px === x && pz === z) break;
+        if (px !== x) px += Math.sign(x - px);
+        else pz += Math.sign(z - pz);
+      }
+    }
+  }
 }
 
 /** The rows of floor k's band: the sixteen rows `bandOf` gives to k (floor 0's band is 150 to 165). */
@@ -369,6 +457,8 @@ export interface CarveOptions {
   /** Floor 0 only (EASY-LAYOUT §7): carve the easy layout of the Roots, which the game asks for from page 2 on.
    *  Default false: the teaching layout, byte for byte as before. Read at run start; no random decision depends on it. */
   easyRoots?: boolean;
+  /** Cleans incidental Roots dressing after the legacy, fingerprinted carve. */
+  clearRootsDressing?: boolean;
 }
 
 /** The floors from which every boss fights in a large room: floor 0 and every floor below it. */
@@ -390,10 +480,13 @@ export function bossRoomIsLarge(floor: number, smallRoom = false): boolean {
 /** Carves floor k into the array. Generation: every write is a generation write, never logged, even while the play
  *  log is on (floors are carved on activation, during play). */
 export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions): FloorResult {
-  return w.generate(() => carveFloorInto(w, rr, k, plan, opt));
+  const dressing = k === 0 && opt.clearRootsDressing ? new Map<number, number>() : undefined;
+  const result = w.generate(() => carveFloorInto(w, rr, k, plan, opt, dressing));
+  for (const [i, material] of dressing ?? []) w.retireDressing(i, material);
+  return result;
 }
 
-function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions): FloorResult {
+function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions, dressing?: Map<number, number>): FloorResult {
   const y0 = floorY(k), y1 = y0 + ROOM_H - 1;
   const keyRng = rr.fork('floor', k, 'key');
   const gid = (i: number) => roomGid(k, i);
@@ -440,7 +533,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       if (open(col, row)) continue;
       let near = false;
       for (let dz = -2; dz <= 2 && !near; dz++) for (let dx = -2; dx <= 2 && !near; dx++) near = open(col + dx, row + dz);
-      if (near) fillBox(w, x0 + col, y0 - 2, z0 + row, x0 + col, y0 + height + 1, z0 + row, pal.wall);
+      if (near) fillShell(w, x0 + col, y0 - 2, z0 + row, y0 + height + 1, pal.wall);
     }
     const fights = pr.type === 'normal' || pr.type === 'path';
     const mood: RoomMood = fights ? ROOM_MOOD.roll(layout, { floor: k })! : 'normal';
@@ -455,9 +548,9 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       const x = x0 + col, z = z0 + row;
       // the height above ROOM_H, shaped into a vault or a dome
       const top = y1 + ceilingRise(t.ceiling ?? 'flat', height - ROOM_H, col, row, RW, RD);
-      fillBox(w, x, y0 - 2, z, x, y0 - 1, z, pal.floor);
+      fillShell(w, x, y0 - 2, z, y0 - 1, pal.floor);
       fillBox(w, x, y0, z, x, top, z, AIR);
-      fillBox(w, x, top + 1, z, x, y0 + height + 1, z, pal.wall);
+      fillShell(w, x, top + 1, z, y0 + height + 1, pal.wall);
       const s = CELL_STACK[ch];
       if (s) {
         // built pieces take the floor's palette: '#' and a plug's upper wall are walls, the rest trim
@@ -467,6 +560,9 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
         // '#' reaches the ceiling (whatever its height); 'X' stops two blocks under it
         const n = ch === '#' ? top - y0 + 1 : ch === 'X' ? top - y0 - 1 : s.h;
         for (let h = 0; h < n; h++) w.writeBlock(w.idx(x, y0 + h, z), m);
+        // Keep the blocks used to practise mending. Elsewhere, a lone dirt glyph is loose dressing,
+        // never a structural stack or a dirt plug (D/E). Keep all teaching crates and built trim.
+        if (dressing && ch === 'd' && t.id !== 'roots-mend') dressing.set(w.idx(x, y0, z), m);
         // a plug's wall goes on above its dirt
         const plug = CELL_PLUG[ch];
         if (plug) for (let h = s.h; h < top - y0 + 1 - plug.under; h++) w.writeBlock(w.idx(x, y0 + h, z), harden(built(plug.m, true)));
@@ -485,7 +581,11 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       if (DECOR_CHARS.has(ch)) {
         // decor slot: rolled in row order from the room's own layout fork
         const key = DECOR_SLOTS[mood][ch as '?' | '~' | '!'].roll(layout, { floor: k });
-        if (key) w.writeBlock(w.idx(x, y0, z), zoned(MAT[key], k));
+        if (key) {
+          const i = w.idx(x, y0, z), material = zoned(MAT[key], k);
+          w.writeBlock(i, material);
+          dressing?.set(i, material);
+        }
       }
       if (ch === 'P') spawn = [x + 0.5, y0, z + 0.5];
       if (ch === 'T') {
@@ -1111,6 +1211,17 @@ function carveDoorway(w: VoxelWorld, d: DoorSpec) {
   if (d.axis === 'x') fillBox(w, d.x0, d.y0, d.z0 - 1, d.x1, d.y1 + 1, d.z1 + 1, f);
   else fillBox(w, d.x0 - 1, d.y0, d.z0, d.x1 + 1, d.y1 + 1, d.z1, f);
   fillBox(w, d.x0, d.y0, d.z0, d.x1, d.y1, d.z1, AIR);
+}
+
+/** Build a room shell around underground roots while keeping the root blocks it meets. */
+function fillShell(w: VoxelWorld, x: number, y0: number, z: number, y1: number, material: number) {
+  for (let y = y0; y <= y1; y++) {
+    if (!w.inside(x, y, z)) continue;
+    const i = w.idx(x, y, z);
+    const shell = w.generatedAt(i) === MAT.rootbark ? MAT.rootbark : material;
+    w.writeBlock(i, shell);
+    w.elem[i] = 0;
+  }
 }
 
 /** Fills a box with a material; it also clears the element layer (a carved wall holds no water). */

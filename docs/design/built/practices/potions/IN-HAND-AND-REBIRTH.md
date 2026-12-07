@@ -6,7 +6,7 @@ Potions are the active-item system of the hand: whatever flask or meal is chosen
 
 ## In hand
 
-- **Held label.** While a flask or a meal is the active carried item, its name and what it does sit above the hand as a persistent label (the `#held` element; sotano-popups "Held label"). The recipe is never shown. Changing the choice updates it at once.
+- **Active item popup.** When a flask or a meal becomes the active carried item, the short popup that announces the active item shows its name only ("Active: Comida contundente", the `hand.active` toast, the same as any other item; issue #550). It fades by itself, even while the item stays selected. Its effect and what it does are not shown in the hand; the inventory's "In hand" block (below) is where to read them. There is no persistent label above the hand.
 - **Crafted, held up.** A meal cooked in a kitchen, and a flask the alembic brews, are held up in both hands for a moment, as a part taken from the floor is, and a toast names them (issue #290). Each meal has its own food icon in the hand (issue #291); the potions keep the bottle.
 - **Inventory (Tab, every device).** With a flask or meal in hand, the inventory opens with an "In hand" block at the top: the name, the effect, and the duration ("Takes effect at once.", "Lasts N sealed rooms.", "Lasts until the next floor.").
 - **Choosing among six or more carried items.** The number keys 1 to 9 choose slot 1 to 9; the wheel and the D-pad left and right step through the hand, wrapping round; a tap on a slot of the hand (touch) and a click in the inventory choose a slot. The unit tests cover choosing and stepping through six slots (`tests/rebirth-draught.test.ts`). The live check at carry 6 or more on each device is not done yet (see the report of the change).
@@ -27,7 +27,7 @@ These are the orchestrator's decisions made while the owner was asleep. Each can
 
 1. The recipe: heart of will, mind of mind, flesh of body, any order. The owner asked for a hard recipe; the three paths are the reason it is hard.
 2. The confirm card reuses the presence offer type (a yes or no question), so its look and its controls are the offer card's. Its answers are "Begin again" and "Not yet"; the touch control text names those buttons.
-3. The label shows the name and the effect only (no duration): the duration is in Tab.
+3. The persistent label (name and effect, no duration) was removed by issue #550: the active item now shows the brief popup with its name only. The duration and the effect are in Tab.
 4. A Rebirth Draught in the sandbox says "Here the Rebirth Draught does nothing" and changes nothing.
 5. The new run's hearts are full at the new maximum; the practices that raise the maximum are kept, so the maximum is the kept one.
 6. The validation the issue asks for: the owner has not reviewed this text yet.

@@ -12,6 +12,7 @@ import { RUN_VERSION } from '../src/save/run-version';
 import { decodeSave, encodeSave } from '../src/save/file';
 import { planImport } from '../src/save/transfer';
 import { defaultMeta } from '../src/game/meta';
+import { locale, setLocale } from '../src/i18n';
 import { initSaveMenu } from '../src/game/save-menu';
 import type { Game } from '../src/game/game';
 import { emptyCache } from '../src/game/polaroid';
@@ -212,7 +213,7 @@ function fakeEl(): FakeEl {
 /** The save menu wired to stand-ins: the page's elements, a Game whose resume answers `resume`, a real autosave. */
 async function menuHarness(runs: MemoryRunStore, resume: () => { ok: true } | { ok: false; reason: string }) {
   const els: Record<string, FakeEl> = {};
-  for (const id of ['overlay', 'continue-run', 'play', 'play-new', 'save-export', 'save-import', 'save-run', 'save-status', 'replace-title', 'replace-hint', 'replace-keep']) els[id] = fakeEl();
+  for (const id of ['overlay', 'continue-run', 'continue-preview', 'play', 'play-new', 'save-export', 'save-import', 'save-run', 'save-status', 'replace-title', 'replace-hint', 'replace-keep']) els[id] = fakeEl();
   const created: FakeEl[] = [];
   vi.stubGlobal('document', {
     getElementById: (id: string) => els[id] ?? null,
@@ -231,11 +232,13 @@ async function menuHarness(runs: MemoryRunStore, resume: () => { ok: true } | { 
   const meta = { text: null as string | null, read() { return this.text; }, write(t: string) { this.text = t; } };
   const autosave = new RunAutosave(runs, () => 5000);
   const opened = autosave.open();
-  initSaveMenu({ game: game as unknown as Game, autosave, metaStore: meta, photoStore: { read: () => null, write: () => undefined } }, opened);
+  const hideBackdrop = vi.fn();
+  const showBackdrop = vi.fn((_snapshot: RunSnapshot) => hideBackdrop);
+  initSaveMenu({ game: game as unknown as Game, autosave, metaStore: meta, photoStore: { read: () => null, write: () => undefined }, showBackdrop }, opened);
   await opened;
   await new Promise(r => setTimeout(r, 0));
   const picker = created[0];
-  return { els, game, menu, autosave, picker };
+  return { els, game, menu, autosave, picker, showBackdrop, hideBackdrop };
 }
 
 const settled = () => new Promise(r => setTimeout(r, 0));
@@ -309,5 +312,78 @@ describe('the save menu keeps the stored run (#504)', () => {
     await vi.waitFor(() => expect(game.resume).toHaveBeenCalledTimes(1));
     expect(game.resume.mock.calls[0][0]).toMatchObject({ header: { runId: 'file-run' } });
     await vi.waitFor(() => expect(game.act).toHaveBeenCalledWith('resume'));
+  });
+});
+
+describe('the title offers Continue and its resume preview only for an unfinished, compatible run (#519)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it('no save: no Continue and no preview', async () => {
+    const { els, showBackdrop } = await menuHarness(new MemoryRunStore(), () => ({ ok: true }));
+    expect(els['continue-run'].hidden).toBe(true);
+    expect(els['continue-preview'].hidden).toBe(true);
+    expect(els['continue-preview'].textContent).toBe('');
+    expect(showBackdrop).not.toHaveBeenCalled();
+  });
+
+  it('a valid unfinished run: Continue and a compact summary of its floor, active duration and save date', async () => {
+    const runs = new MemoryRunStore();
+    const s = sampleSnapshot();
+    await runs.write(await packRun(s));
+    const { els, game, showBackdrop, hideBackdrop } = await menuHarness(runs, () => ({ ok: true }));
+    expect(els['continue-run'].hidden).toBe(false);
+    expect(els['continue-preview'].hidden).toBe(false);
+    const dateOpts = { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' } as const;
+    const date = new Date(s.header.savedAt).toLocaleString(locale(), dateOpts);
+    expect(els['continue-preview'].textContent).toBe(`Floor 2 · 2 min · ${date}`);
+    setLocale('es');
+    try {
+      const fecha = new Date(s.header.savedAt).toLocaleString('es', dateOpts);
+      expect(els['continue-preview'].textContent).toBe(`Piso 2 · 2 min · ${fecha}`);
+    } finally {
+      setLocale('en');
+    }
+    expect(showBackdrop).toHaveBeenCalledExactlyOnceWith(s);
+    expect(game.resume).not.toHaveBeenCalled();
+    expect(game.act).not.toHaveBeenCalled();
+    expect((await runs.readHeader())?.savedAt).toBe(s.header.savedAt);
+    els['continue-run'].click();
+    expect(hideBackdrop).toHaveBeenCalledOnce();
+    await new Promise(r => setTimeout(r, 20));
+    expect(game.resume).toHaveBeenCalledExactlyOnceWith(s);
+    expect(game.act).toHaveBeenCalledExactlyOnceWith('resume');
+  });
+
+  it('rounds to the nearest whole minute even after one hour', async () => {
+    const runs = new MemoryRunStore();
+    const s = sampleSnapshot();
+    s.header.playMs = 3_690_000;
+    await runs.write(await packRun(s));
+    const { els } = await menuHarness(runs, () => ({ ok: true }));
+    expect(els['continue-preview'].textContent).toContain('62 min ·');
+  });
+
+  it('an incompatible run (a newer build\'s): no Continue and no preview, the run is kept', async () => {
+    const runs = new MemoryRunStore();
+    await runs.write(await withHeader(sampleSnapshot(), { genVersion: GEN_VERSION + 1 }));
+    const { els, showBackdrop } = await menuHarness(runs, () => ({ ok: true }));
+    expect(els['continue-run'].hidden).toBe(true);
+    expect(els['continue-preview'].hidden).toBe(true);
+    expect((await runs.readHeader())?.genVersion).toBe(GEN_VERSION + 1);
+    expect(showBackdrop).not.toHaveBeenCalled();
+  });
+
+  it('a completed run (its death or ending deleted the save): the next game offers nothing', async () => {
+    const runs = new MemoryRunStore();
+    const first = new RunAutosave(runs, () => 5000);
+    await first.open();
+    first.adopt(sampleSnapshot());
+    await first.flush();
+    await first.discard();
+    await first.flush();
+    const { els, showBackdrop } = await menuHarness(runs, () => ({ ok: true }));
+    expect(els['continue-run'].hidden).toBe(true);
+    expect(els['continue-preview'].hidden).toBe(true);
+    expect(showBackdrop).not.toHaveBeenCalled();
   });
 });

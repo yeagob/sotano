@@ -127,7 +127,8 @@ describe('determinism and isolation', () => {
 });
 
 describe('variety', () => {
-  it('200 seeds give 200 different runs, with every template, mood and item in use', { timeout: 120000 }, () => {
+  // Allow for shared CI runners carving 200 complete two-floor worlds.
+  it('200 seeds give 200 different runs, with every template, mood and item in use', { timeout: 240000 }, () => {
     const sigs = new Set<string>();
     const templates = new Map<string, number>(), moods = new Map<string, number>(), items = new Map<string, number>();
     const rng = new Rng(1234);
@@ -225,7 +226,7 @@ describe('golden seed', () => {
     });
     let h = 0x811c9dc5;
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-    expect([GEN_VERSION, h.toString(16)]).toEqual([46, GOLDEN]);
+    expect([GEN_VERSION, h.toString(16)]).toEqual([49, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed

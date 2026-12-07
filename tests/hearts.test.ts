@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { HEART } from '../src/entities/actors';
-import { BLOOD_CHARGE_SECONDS, BLOOD_SLOT_SOURCE, HEALTH_UNIT, berserk, bloodFill, hasHeartRoom, heartCount, heartFits, isLayer, landHit, stoneHalve, tickBloodCharge, TOXIC_DAMAGE, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type BloodCharge, type HeartLayer, type ToxicCandidate } from '../src/entities/hearts';
+import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_CHARGE_SECONDS, BLOOD_SLOT_SOURCE, HEALTH_UNIT, berserk, berserkLevel, berserkStats, bloodFill, hasHeartRoom, heartCount, heartFits, isLayer, landHit, stoneHalve, tickBloodCharge, TOXIC_DAMAGE, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type BloodCharge, type HeartLayer, type ToxicCandidate } from '../src/entities/hearts';
 import { floorHeartChances, HEART_CHANCE, RARE_HEARTS, rollHeart } from '../src/content/tables/hearts';
 import { Rng, RunRandom } from '../src/core/rng';
 import { StatSheet } from '../src/core/stats';
@@ -123,7 +123,7 @@ describe('black heart', () => {
 
   describe('in the game (Game.collectHeart and heartLost, on a stub of the game)', () => {
     // The real methods run on a plain object with the systems they touch; the renderer is not needed.
-    type GameMethods = { collectHeart(kind: string): boolean; heartLost(kind: string): void };
+    type GameMethods = { collectHeart(kind: string): boolean; heartLost(kind: string): void; heartFitsNow(kind: string): boolean };
     const methods = Game.prototype as unknown as GameMethods;
     const stub = (player: Player, maxHearts = 2) => {
       const toasts: string[] = [];
@@ -133,6 +133,7 @@ describe('black heart', () => {
         stats: { get: (key: string) => (key === 'maxHearts' ? maxHearts : 0) },
         bus, hud: { toast: (key: string) => { toasts.push(key); } },
         particles: { burst: () => undefined }, heal: () => undefined, collect: () => true,
+        heartFitsNow: methods.heartFitsNow,
       };
       return { game, toasts };
     };
@@ -436,5 +437,109 @@ describe('heart drops', () => {
     expect((counts.get('red') ?? 0) / n).toBeGreaterThan(0.6);
     for (const k of RARE_HEARTS) expect((counts.get(k) ?? 0) / n).toBeCloseTo(chances[k], 1);
     expect(Math.min(...RARE_HEARTS.map(k => HEART_CHANCE[k][1]))).toBe(HEART_CHANCE.berserker[1]);
+  });
+});
+
+describe('berserker hearts stack (#554)', () => {
+  it('one heart, or the draught alone, is level one; each further heart is one more level; the draught adds nothing to hearts', () => {
+    const heart = (): HeartLayer => ({ kind: 'berserker', hp: HEART });
+    expect(berserkLevel([], false)).toBe(0);
+    expect(berserkLevel([], true)).toBe(1);
+    expect(berserkLevel([heart()], false)).toBe(1);
+    expect(berserkLevel([heart()], true)).toBe(1);
+    expect(berserkLevel([heart(), heart()], false)).toBe(2);
+    expect(berserkLevel([heart(), heart(), heart()], true)).toBe(3);
+    expect(berserkLevel([{ kind: 'blue', hp: HEART }], false)).toBe(0);
+  });
+
+  it('one heart gives exactly the single-heart values: damage, jump and range ×1.5, ×1.5, ×0.3; move speed ×1.5', () => {
+    expect(BERSERK_DAMAGE).toBe(1.5);
+    expect(BERSERK_JUMP).toBe(1.5);
+    expect(BERSERK_RANGE).toBe(0.3);
+    expect(BERSERK_SPEED).toBe(1.5);
+    expect(berserkStats(0)).toEqual([]);
+    expect(berserkStats(1)).toEqual([
+      { stat: 'damage', value: 1.5 }, { stat: 'moveSpeed', value: 1.5 }, { stat: 'jump', value: 1.5 }, { stat: 'range', value: 0.3 },
+    ]);
+  });
+
+  it('two hearts apply damage, jump and range again (×2.25, ×2.25, ×0.09); move speed stays ×1.5', () => {
+    const two = Object.fromEntries(berserkStats(2).map(m => [m.stat, m.value]));
+    expect(two.damage).toBeCloseTo(2.25);
+    expect(two.jump).toBeCloseTo(2.25);
+    expect(two.range).toBeCloseTo(0.09);
+    expect(two.moveSpeed).toBe(1.5);
+  });
+
+  it('three hearts: damage and jump ×3.375, range ×0.027, move speed ×1.5', () => {
+    const three = Object.fromEntries(berserkStats(3).map(m => [m.stat, m.value]));
+    expect(three.damage).toBeCloseTo(3.375);
+    expect(three.jump).toBeCloseTo(3.375);
+    expect(three.range).toBeCloseTo(0.027);
+    expect(three.moveSpeed).toBe(1.5);
+  });
+});
+
+describe('berserker stacking in the game (#554)', () => {
+  // The real heart clock on a stand-in object (Object.create(Game.prototype)): the stat sheet, the player and the
+  // few systems the clock calls. The berserk tread and the black aura are left out: they are not under test here.
+  function rig() {
+    const stats = new StatSheet();
+    const player = new Player();
+    const g = Object.assign(Object.create(Game.prototype), {
+      player, stats, bus: createBus(), hud: { toast: () => {}, setBerserk: () => {}, shake: () => {} },
+      particles: { burst: () => {} }, potions: { active: [] }, berserkOn: false, appliedBerserkLevel: 0,
+      berserkTread: () => {}, toxicAura: () => {},
+    }) as Game;
+    return { g, player, stats };
+  }
+  const tick = (g: Game) => (Game.prototype as unknown as { updateHearts(dt: number): void }).updateHearts.call(g, 1 / 60);
+  const heart = (): HeartLayer => ({ kind: 'berserker', hp: HEART });
+
+  it('the stats follow the number of berserker hearts held, and fall back when one is spent', () => {
+    const { g, player, stats } = rig();
+    const base = new StatSheet();
+    tick(g);
+    expect(stats.get('damage')).toBe(base.get('damage'));
+
+    player.layers = [heart()];
+    tick(g);
+    expect(stats.get('damage')).toBeCloseTo(base.get('damage') * 1.5);
+    expect(stats.get('jump')).toBeCloseTo(base.get('jump') * 1.5);
+    expect(stats.get('range')).toBeCloseTo(base.get('range') * 0.3);
+    expect(stats.get('moveSpeed')).toBeCloseTo(base.get('moveSpeed') * 1.5);
+
+    player.layers.push(heart());
+    tick(g);
+    expect(stats.get('damage')).toBeCloseTo(base.get('damage') * 2.25);
+    expect(stats.get('jump')).toBeCloseTo(base.get('jump') * 2.25);
+    expect(stats.get('range')).toBeCloseTo(base.get('range') * 0.09);
+    expect(stats.get('moveSpeed')).toBeCloseTo(base.get('moveSpeed') * 1.5);
+
+    player.layers.push(heart());
+    tick(g);
+    expect(stats.get('damage')).toBeCloseTo(base.get('damage') * 3.375);
+    expect(stats.get('range')).toBeCloseTo(base.get('range') * 0.027);
+
+    player.layers.pop();
+    tick(g);
+    expect(stats.get('damage')).toBeCloseTo(base.get('damage') * 2.25);
+
+    player.layers = [];
+    tick(g);
+    expect(stats.get('damage')).toBe(base.get('damage'));
+    expect(stats.get('range')).toBe(base.get('range'));
+    expect(g.berserk).toBe(false);
+  });
+
+  it('the draught alone is one level, and a dead player has none', () => {
+    const { g, player, stats } = rig();
+    const base = new StatSheet();
+    (g.potions as unknown as { active: unknown[] }).active.push({ potion: 'berserker-draught' });
+    tick(g);
+    expect(stats.get('damage')).toBeCloseTo(base.get('damage') * 1.5);
+    player.dead = true;
+    tick(g);
+    expect(stats.get('damage')).toBe(base.get('damage'));
   });
 });

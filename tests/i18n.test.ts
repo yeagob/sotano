@@ -35,6 +35,13 @@ function* strings(c: Catalog): Generator<[string, string]> {
 const BEINGS = [...ENEMIES, ...BOSSES, ...CREATURES];
 
 describe('catalogs', () => {
+  it('distinguishes starting a new game from continuing in both languages', () => {
+    setLocale('en');
+    expect([t('menu.play'), t('menu.continue')]).toEqual(['New Game', 'Continue']);
+    setLocale('es');
+    expect([t('menu.play'), t('menu.continue')]).toEqual(['Partida nueva', 'Continuar']);
+  });
+
   it('locale codes are unique and English is first', () => {
     expect(LOCALES[0]).toBe(EN);
     expect(new Set(LOCALES.map(l => l.code)).size).toBe(LOCALES.length);

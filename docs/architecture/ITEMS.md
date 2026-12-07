@@ -49,7 +49,7 @@ Then list it in `src/content/items/index.ts`, and translate `name`, `description
 |---|---|
 | `stats()`, `held()` | Read current stats and the blocks in your hand |
 | `has(id)`, `hasTag(tag)` | Ask about other held items |
-| `pulse`, `arc`, `igniteArea` | Area effects: damage and shove every projection around a point, a bolt between a point and a projection (through its polarity), fire on flammable blocks |
+| `pulse`, `arc`, `igniteArea` | Area effects: damage and shove every projection around a point, a bolt between a point and a projection (through its polarity), fire on flammable blocks. `pulse(…, wave = true)` also draws the burst as a ring that expands to its radius over 0.35 s, with a light camera shake (Discharge's landing; the hits are the same) |
 | `shieldFire` | Fire never hurts you within `radius` of a point for `seconds` (Controlled Burn: the fire of your own blasts) |
 | `nearestProjection`, `actorAt`, `shove`, `freeze`, `frighten` | Find projections, push one, freeze one for a time (it cannot move, attack or touch), frighten one (the fear effect of `src/core/fear.ts`: it runs away for 3 s, then rests 5 to 10 s before it can be frightened again) |
 | `launch`, `intentsHere`, `tagCube` | Fire a new intention, count the intentions in flight in the player's room, tag a loose cube |
@@ -130,7 +130,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `land` | — (react) | touching ground after a fall (`fallSpeed` in blocks/s; the feet's position `x, y, z`) |
 | `doorOpen` | `needsKey`, or cancel | approaching a door |
 | `chestOpen` | `cost` (keys, 0 = free), or cancel | walking up to a closed chest |
-| `blockLoot` | `drops` (blocks drop nothing but themselves, except a crate's roll of a key, heart or bomb, at its floor's chance of 10% to 30%) | after a block breaks |
+| `blockLoot` | `drops` (blocks drop nothing but themselves, except a crate's ordinary roll of a key, heart or bomb; its potion or meal alternative is a flask, not a `PickupKind` in this hook) | after a block breaks |
 | `burst` *(react only)* | nothing: `source` names the item whose pulse went off (Kindling, Stolen Fire) | a pulse (`ItemApi.pulse`) goes off: damage to the projections in a sphere |
 | `bombPlace` | `fuse`, or cancel | pressing E |
 | `missileLaunch` | `speed` (steady, blocks/s), `range` (blocks), `polarity` (negative: a bomb blast; positive: a love explosion), or cancel (no bomb is spent) | a quick double tap of the fire control with the `missile` stat, a bomb in the counter and room to arm |
@@ -178,6 +178,10 @@ The owner's list, mapped: the carry limit is `carry` plus `touchCube`; health is
 
 **Tags on cubes** carry intent across time: a hook on `throw` or `kick` adds a tag, and a hook on `debrisImpact` reacts to it later. The core clears a cube's tags after its impact unless a hook sets `keepTags` (so a volatile cube explodes once, not on every bounce). A hook that spends a cube sets `destroy`: the cube is removed, so a Symbolic Act block that bursts is gone, not a loose block to throw again (#407). Items export their tag names as constants.
 
+### Feedback: a practice's notice in an action
+
+An item or synergy shows its own line with `api.toast(id)`. The HUD has one toast slot, so an action that raises several lines must not let the last one overwrite the rest. The game wraps such an action in `practiceNotices.gather(act)` (one gatherer for the page): the notices raised inside are kept, and the action then shows one line with `Hud.toastWithNotices(key, lines, params)`, the action's own message first, then the practices' notices joined by ` · `. Drinking (`Game.drink`, the `drink` event: a stack, a heal) and opening a door (`Game.requestDoor`, the `doorOpen` event: Socratic's lock) use it today. A future trigger (a key, a pickup) calls the same two methods. A notice raised outside a gather is shown at once, as before. The helper is `src/game/practice-notices.ts`; the test is `tests/practice-notices.test.ts`. Sound: no new cue; the drink keeps its `pickup` cue and the door its `unlock` cue, and the toast itself is silent.
+
 ## 4. Priorities, failures and chain reactions
 
 Hooks run in ascending `priority` (default 50):
@@ -220,7 +224,7 @@ defineSynergy({
 
 ```
 on gain / lose / restore / new floor:
-  for each source we installed: bus.off(source), stats.removeSource(source)
+  for all sources we installed, in one pass: bus.offSources(set), stats.removeSources(set)
   active synergies = those whose requires are all met
   suppressed = union of their suppress lists
   for each held item (acquisition order): install stats + hooks (skip suppressed), source = item:<uid>

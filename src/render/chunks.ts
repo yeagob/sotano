@@ -36,6 +36,8 @@ export class ChunkRenderer {
   private worker: Worker;
   readonly material: THREE.MeshBasicMaterial;
   private elemMaterials: THREE.MeshBasicMaterial[];
+  /** The water's material: it sits in the rooms' shade like the blocks (lava and fire give their own light and keep it). */
+  get waterMaterial(): THREE.MeshBasicMaterial { return this.elemMaterials[0]!; }
   private tex = elementTextures();
   private rows: [number, number] | null = null;
   /** The formula ground's chunks meshed round the viewer, and the chunk column the viewer was in. */
@@ -62,6 +64,28 @@ export class ChunkRenderer {
     this.send('elem', this.world.elemDirty, this.elemPerFrame);
   }
 
+  /** A frozen picture only needs the loaded cells that can contribute pixels within its fog. */
+  prepareBackdrop(camera: THREE.PerspectiveCamera, far: number): boolean {
+    camera.updateMatrixWorld();
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    const box = new THREE.Box3();
+    const visible = (key: string) => {
+      if (!this.loaded(key)) return false;
+      const [x, y, z] = parseChunkKey(key);
+      box.min.set(x * CHUNK, y * CHUNK, z * CHUNK);
+      box.max.copy(box.min).addScalar(CHUNK);
+      return box.distanceToPoint(camera.position) <= far && frustum.intersectsBox(box);
+    };
+    this.send('blocks', this.world.dirty, this.perFrame, visible);
+    this.send('elem', this.world.elemDirty, this.elemPerFrame, visible);
+    for (const keys of [this.world.dirty, this.world.elemDirty, this.inFlight.blocks, this.inFlight.elem]) {
+      for (const key of keys) if (visible(key)) return false;
+    }
+    return true;
+  }
+
   /** Animates the elements: water and lava drift, fire steps through its frames. */
   animate(time: number) {
     this.tex.water.offset.set(time * 0.05, time * 0.03);
@@ -69,12 +93,13 @@ export class ChunkRenderer {
     this.tex.fire.offset.x = (Math.floor(time * FIRE_FPS) % 4) * 0.25;
   }
 
-  private send(layer: Layer, dirty: Set<string>, max: number) {
+  private send(layer: Layer, dirty: Set<string>, max: number, include?: (key: string) => boolean) {
     let n = 0;
     for (const key of dirty) {
       if (n >= max) break;
       if (this.inFlight[layer].has(key)) continue; // it will be sent again once the reply arrives
       if (!this.loaded(key)) { dirty.delete(key); continue; }
+      if (include && !include(key)) continue;
       dirty.delete(key);
       const [cx, cy, cz] = parseChunkKey(key);
       // a world that knows its empty chunks (the sky) spares the worker; the dungeon's does not offer it

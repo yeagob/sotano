@@ -60,7 +60,7 @@ vi.mock('../src/game/hud', async () => {
     screenOpen = false;
     bannerOpen = false;
     constructor() { return new Proxy(this, { get: (t, k, r) => (k in t ? Reflect.get(t, k, r) : stub()) }); }
-    openWallPhoto(_g: unknown, id: string) { probe.opened.push(id); }
+    openWallGrid(_g: unknown, id: string) { probe.opened.push(id); }
   }
   return stubModule({ Hud });
 });
@@ -101,8 +101,11 @@ describe('a positive intention on a print of the photo wall (issue #500)', () =>
     // a negative intention on the print, a shot from behind the board, and a hit on the margin: none opens a photo
     shot(centreOf('b'), 'negative');
     shot(centreOf('b'), 'positive', 1);
-    shot(onWall(2, 2));
     expect(probe.opened).toEqual([]);
+    // a shot on the margin opens the nearest print (issue #529): one photo, and nothing is deleted
+    shot(onWall(2, 2));
+    expect(probe.opened.length).toBe(1);
+    probe.opened.length = 0;
 
     // the positive intention on print b opens b, and nothing is deleted
     shot(centreOf('b'));

@@ -50,7 +50,7 @@ import { AchievementKeeper, cardKeys, noticeMillis, sittingPayload, tollMayOpen,
 import { HeightWatch } from './height-watch';
 import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsSites, type RootsSite } from './roots-draws';
 import { callActive, chestAnswersCall, RootsCall } from './roots-call';
-import { offerPedestal, rollChestContents } from './chest-draws';
+import { offerPedestal, rollChestContents, rollChestFlask } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
 import { summonPool } from '../content/bosses/summons';
 import { cellOverlap, cellTaken, PLACE_NUDGE_CLEAR, PLACE_NUDGE_MAX, type CellOverlap } from './placement';
@@ -97,9 +97,9 @@ import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH,
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
 import { PotionEffects } from './potion-effects';
+import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
-import { archLightPosition, attachArchLight } from '../render/arch-light';
 import { ChunkRenderer, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
@@ -109,16 +109,23 @@ import { WindView } from '../render/wind-view';
 import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
+import { RoomDressing } from '../render/room-dressing';
+import { RoomLight, roomLightOff } from '../render/room-light';
+import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
+import { addFriendlyLights } from '../render/friendly-light';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
-import { PhotoBoard, photoBoardPx, printHit } from '../render/photo-board';
+import { boardPx, nearestPrint, PhotoBoard, photoBoardPx } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
 import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
-import { masteryStoneBlocks, masteryStoneShown } from '../render/mastery-layout';
+import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
+import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
+import { downloadBlob } from './download';
+import { masteryStoneBlocks, masteryStoneMount, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
-import { controlLabelKey, fillControls } from '../render/panel-layout';
+import { chakraWallMount, controlLabelKey, fillControls, pageStoneMount, panelMount, type Mount } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
   BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, openHole, openShadowExit, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
@@ -166,14 +173,14 @@ import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
-import { crateChanceInBand, floorCrateChance, rollCrate } from '../content/tables/crates';
+import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
 import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
-import { BERSERK_DAMAGE, BERSERK_JUMP, BERSERK_RANGE, BERSERK_SPEED, BLOOD_SLOT_SOURCE, berserk, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
+import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
-import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov } from './settings';
+import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov, type Settings } from './settings';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
@@ -265,6 +272,10 @@ function makeStars(): THREE.Points {
   m.visible = false;
   return m;
 }
+/** The practices' light (DECISIONS §15.1): radius in blocks and energy of a practice lying in the world. */
+const PRACTICE_LIGHT_RADIUS = 3;
+const PRACTICE_LIGHT_ENERGY = 0.55;
+
 /** Pickup colours for bursts: the key's gold, the seed's ember, life's red. */
 const MAGNET_SPEED = 9;
 const POP_IN_PULL = 0.45;
@@ -295,6 +306,9 @@ const RETURN_MESH_BUDGETS = 10;
 /** Per frame: at most this many block-break sounds and particle bursts (a great cut breaks dozens). */
 const BREAK_SFX_PER_FRAME = 4;
 const BREAK_FX_PER_FRAME = 24;
+/** Discharge's ring: seconds from the landing to its full radius, and the view's shake (a light one). */
+const WAVE_TIME = 0.35;
+const WAVE_SHAKE = 0.12;
 /** Loose cubes a single weapon strike may leave behind; the rest of its cuts vanish as dust. */
 const STRIKE_DEBRIS: Record<WeaponId, number> = { intent: 0, blade: 16, beam: 24, greatcut: 24 };
 /** Cubes a single blade swing shows cut in two; the rest of the rubble in reach turns to dust. */
@@ -318,10 +332,19 @@ const BREATH_REFILL = 4;
 /** A loose cube must fly at least this fast (blocks/s) to hurt a projection it hits. */
 const CUBE_HIT_SPEED = 4;
 
+/** A thrown block that hits a projection shoves it along the impact by this much velocity (blocks/s), at the throw's
+ *  base speed; a faster throw shoves harder, between half and one and a half times. It rides the projection's own walk
+ *  blend, so it slides about a block on the ground, and any wall stops it (moveBody). Other hits keep their knockback
+ *  (issue #534). */
+const THROW_KNOCK = 9;
+const THROW_BASE_SPEED = 9;
+
 /** An intention's touch on an actor: its polarity, and whether this is the stroke's first touch on it (`warm`). */
 interface IntentTouch { polarity: Polarity; warm: boolean }
 
 interface Blast { x: number; y: number; z: number; radius: number; damage: number; actorDamage: number; source: string; owner: Owner; cause: Cause }
+/** A ring of light on the ground, from a landing, expanding over WAVE_TIME. */
+interface Wave { x: number; y: number; z: number; radius: number; color: number; age: number }
 
 /** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
 interface RoomState {
@@ -341,7 +364,8 @@ const BREATH = 1.5;
 /** The save record and the store it is written through (main.ts gives the browser's; the sandbox and the tests give none). */
 export interface GameSave { readonly meta: LoadedMeta; readonly store: MetaStore; readonly photos?: MetaStore }
 
-interface BossRoom { room: number; wake: number; spawned: boolean; defeated: boolean; t: number; open: boolean; warned: boolean; dust: number; asked: boolean }
+/** `rewarded`: the floor's reward (the practice on the pedestal, the boss's achievement) was given this run (issue #537). */
+interface BossRoom { room: number; wake: number; spawned: boolean; defeated: boolean; t: number; open: boolean; warned: boolean; dust: number; asked: boolean; rewarded: boolean }
 
 type FallUnit = { kind: 'item'; id: string } | { kind: 'key' } | { kind: 'bomb' } | { kind: 'hand'; at: number };
 
@@ -350,6 +374,22 @@ export class Game {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(FOV_DEFAULT, 1, 0.05, 200);
   private fovNow = FOV_DEFAULT;
+  /** The graphics switches: the practices' light and the intentions' light (DECISIONS §15.1); saved with the field of view. */
+  private lightPractice = true;
+  /** The Graphics page's torch light: the rooms' shade and torches (render/room-light.ts); off is the classic light. */
+  private lightTorch = true;
+  /** The Graphics page's light on objects: projections, the chest, pickups, loose cubes and the hands take the rooms' light. */
+  private lightObject = true;
+  /** The hands are drawn in their own scene at the origin: this maps it onto the eye, for the room light (render/room-light.ts). */
+  private readonly handsFrame = { value: new THREE.Matrix4() };
+  private objectScan = 0;
+  /** The love explosions' bursts of light still glowing: where, how far, and when each went off (game time). */
+  private lightBursts: { x: number; y: number; z: number; r: number; at: number }[] = [];
+  /** The rooms' torch light below ground (docs/art/LIGHTING.md §3), rebuilt with each run; none in the sandbox. */
+  private roomLight?: RoomLight;
+  private lightIntention = true;
+  /** The light the practices and the intentions give off, read by the chunk and door materials (render/dynamic-lights.ts). */
+  private dynamicLights = new DynamicLights();
   readonly input: Input;
   readonly hud = new Hud();
   readonly hands: Hands;
@@ -562,6 +602,7 @@ export class Game {
   private contacts = new ContactGate();
   /** Queued explosions (chain safety: a few per frame, chains capped). */
   private blasts = new BlastQueue<Blast>();
+  private waves: Wave[] = [];
   /** Seconds since the sealed-room watchdog last recounted, and whether this step recounts (room-watchdog.ts). */
   private roomWatch = new RecountClock();
   private recountRooms = false;
@@ -671,6 +712,8 @@ export class Game {
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
+  /** The lamps and dirt of every carved room (render/room-dressing.ts, issue #502). Rebuilt at each run start. */
+  private dressing?: RoomDressing;
   private pageStone!: PageStone;
   /** The save record (meta.ts). It is written through `metaStore` when a run advances the Roots' page; achievements (D2) save the same way. */
   private readonly meta: LoadedMeta;
@@ -737,6 +780,8 @@ export class Game {
   /** Where the board hangs (photoBoardMount), for a shot's point on the wall to find its print (#500). */
   private photoMount: { x: number; y: number; w: number; h: number } | null = null;
   private photoSpent = new Set<number>();
+  /** The full-screen photo's zoom keys repeat while held: the seconds until the next step (issue #529). */
+  private viewZoomT = 0;
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
   private photo: { floor: number; reason: PhotoReason; zoom: number } | null = null;
   private photoTaken = 0;
@@ -764,7 +809,7 @@ export class Game {
   private playerMedium: PlayerMedium = { feet: null, head: null };
 
   /** `save`: the record and its store (main.ts). Without it the game plays on a fresh record in memory that is never written. */
-  constructor(canvas: HTMLCanvasElement, seed?: string, save?: GameSave) {
+  constructor(canvas: HTMLCanvasElement, seed?: string, save?: GameSave, private readonly backdropOnly = false) {
     this.meta = save?.meta ?? defaultMeta();
     this.metaStore = save?.store ?? noStore;
     this.keeper = new AchievementKeeper(this.meta, this.metaStore);
@@ -793,6 +838,8 @@ export class Game {
     this.missileView = new MissileView(this.scene);
     this.cutHalves = new CutHalves(this.scene, this.atlas);
     this.cracks = new CrackView(this.scene);
+    // a cracking block's cracks take the light of the block under them (practices and intentions too)
+    for (const m of this.cracks.materials) this.dynamicLights.attach(m);
     this.intents = new Intents(this.scene, {
       solid: (x, y, z) => this.solid(x, y, z),
       tier: (x, y, z) => mat(this.world.get(x, y, z)).tier,
@@ -843,11 +890,17 @@ export class Game {
     this.hud.setPhotos(this.album.cache);
     this.album.onChange(() => { this.hud.setPhotos(this.album.cache); this.photoBoard?.show(this.album.cache); });
     this.hud.onFov = fov => this.setFov(fov);
-    this.fovNow = applyFov(this.camera, loadSettings().fov);
+    const saved = loadSettings();
+    this.fovNow = applyFov(this.camera, saved.fov);
+    this.lightPractice = saved.practiceLight;
+    this.lightIntention = saved.intentionLight;
+    this.lightTorch = saved.torchLight;
+    this.lightObject = saved.objectLight;
+    this.hud.setLights(this.lightPractice, this.lightIntention, this.lightTorch, this.lightObject);
     this.hud.setFov(this.fovNow);
     this.input.onBlur = () => this.touch.clear();
     this.resize();
-    this.newRun(seed);
+    if (!this.backdropOnly) this.newRun(seed);
   }
 
   // ───────────────────────── runs and floors ─────────────────────────
@@ -899,7 +952,7 @@ export class Game {
     this.spirit = SPIRIT_MAX; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
-    this.keeper.live = sandbox === null;
+    this.keeper.live = !this.backdropOnly && sandbox === null;
     this.heightWatch.reset();
     // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
     const resume = this.resumeInputs;
@@ -927,6 +980,13 @@ export class Game {
     this.enemies?.dispose();
     this.tablets?.dispose();
     this.tablets = new Tablets(this.dungeonRoot);
+    this.dressing?.dispose();
+    // the rooms' torch light: below ground, every run but the sandbox; `?lighting=classic` compares with the old light
+    const classic = new URLSearchParams(globalThis.location?.search).get('lighting') === 'classic';
+    this.roomLight = !sandbox && !classic ? new RoomLight(SURFACE_Y - 0.5) : undefined;
+    if (!this.roomLight) roomLightOff();
+    if (this.roomLight) { this.roomLight.enabled = this.lightTorch; this.roomLight.objects = this.lightObject; }
+    this.dressing = new RoomDressing(this.dungeonRoot, this.roomLight);
     this.pageStone?.dispose();
     this.pageStone = new PageStone(this.dungeonRoot);
     this.stoneGone = false; this.stoneBlock = undefined;
@@ -968,7 +1028,7 @@ export class Game {
     // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
-    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i));
+    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.startInputs.staircase);
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -1005,11 +1065,15 @@ export class Game {
     this.elements = this.elementSim(this.world, this.rng.fork('elements').u32());
     this.playerIn.clear(); this.drownT = 0; this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     this.chunks = new ChunkRenderer(this.world, this.dungeonRoot, this.atlas, 48);
-    attachArchLight(this.chunks.material);
+    this.roomLight?.attach(this.chunks.material, true);
+    // water is not a light: it takes the rooms' shade and torches like the blocks (lava and fire keep their own glow)
+    this.roomLight?.attach(this.chunks.waterMaterial);
+    for (const m of this.cracks.materials) this.roomLight?.attach(m);
+    this.dynamicLights.attach(this.chunks.material);
     this.debris = this.newDebris();
-    this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = [];
+    this.blasts.clear(); this.bombCause.clear(); this.bombBlast.clear(); this.fireShields = []; this.lightBursts = [];
     this.missiles.clear(); this.lastCastTap = -Infinity; this.missileHinted = false;
-    this.doors = new Doors(this.dungeonRoot);
+    this.doors = new Doors(this.dungeonRoot, this.roomLight, this.dynamicLights);
     this.pickups = new Pickups(this.dungeonRoot);
     this.checkpointMark = new CheckpointMark(this.dungeonRoot);
     this.cloudLayer = new CloudLayer(this.dungeonRoot);
@@ -1041,7 +1105,7 @@ export class Game {
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
     const p = this.player;
-    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.stats.removeSource(BLOOD_SLOT_SOURCE); this.stats.removeSource(TRICKSTER_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
+    p.hand = []; p.keys = 0; p.bombs = 1; p.layers = []; p.starT = 0; p.blood = null; this.setBerserk(false, true); this.setBerserkLevel(0); this.stats.removeSource(BLOOD_SLOT_SOURCE); this.stats.removeSource(TRICKSTER_SOURCE); p.hp = this.maxHp; p.dead = false; p.invulnT = 0; p.breath = this.stats.get('breath'); this.lavaSpent = 0; this.burningDue = 0; this.falling = false;
     p.clearStates();
     this.tempWater.clear();
     this.spheres.reset();
@@ -1085,7 +1149,6 @@ export class Game {
     this.carve(FIRST_FLOOR + 1);
     p.spawnAt(...this.floors.get(k)!.spawn);
     p.yaw = box ? 0 : arrivalYaw(this.floors.get(k)!); p.pitch = 0;
-    this.updateArchLight(this.floors.get(k)?.rooms.find(r => r.type === 'start'));
     this.stream();
     this.depth = this.maxDepth = this.groundBand = k;
     this.room = -1;
@@ -1240,7 +1303,7 @@ export class Game {
         visited: [...this.visited], activated: [...this.activated],
         rooms: [...this.roomState].map(([id, r]) => ({ id, cleared: r.cleared, started: r.started })),
         challenges: [...this.challenges].map(([room, c]) => ({ room, entries: c.entries, done: c.done })),
-        bosses: [...this.bossRooms].map(([floor, r]) => ({ floor, spawned: r.spawned, defeated: r.defeated, open: r.open, asked: r.asked, warned: r.warned })),
+        bosses: [...this.bossRooms].map(([floor, r]) => ({ floor, spawned: r.spawned, defeated: r.defeated, open: r.open, asked: r.asked, warned: r.warned, rewarded: r.rewarded })),
         room: this.room, depth: this.depth, maxDepth: this.maxDepth,
       },
       things: {
@@ -1358,7 +1421,7 @@ export class Game {
     this.cancelKairos();
     this.resumeInputs = s.inputs;
     this.begin(s.inputs.seed >>> 0, null);
-    music.runStart();
+    if (!this.backdropOnly) music.runStart();
     for (const k of s.world.floors) this.carve(k);
     for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);
     const world = restoreWorld(this.dw, s.world);
@@ -1366,10 +1429,12 @@ export class Game {
     for (const k of s.rooms.activated) this.activate(k);
     this.restoreRooms(s);
     const laid = this.restoreThings(s);
+    if (this.backdropOnly) this.doors.poseForBackdrop();
     this.restorePractices(s);
     this.restorePlayer(s);
     this.restoreStory(s);
     const remap = this.restoreProjections(s);
+    this.reconcileBosses();
     this.restoreExtra(s.extra, laid, old => remap.get(old) ?? old);
     for (const name of RUNTIME_STREAMS) this.rng.setStreamState(name, s.random[name]);
     // template water and lava settle again over what the player changed (decision 5)
@@ -1413,7 +1478,7 @@ export class Game {
     for (const c of r.challenges) this.challenges.set(c.room, { entries: c.entries, wave: 0, active: false, done: c.done, queue: [], next: 0, wasInside: false });
     for (const q of r.bosses) {
       const room = this.floors.get(q.floor)?.rooms.find(x => x.type === 'boss');
-      if (room) this.bossRooms.set(q.floor, { room: room.id, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open, warned: q.warned, dust: 0, asked: q.asked });
+      if (room) this.bossRooms.set(q.floor, { room: room.id, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open, warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded });
     }
     this.visited = new Set(r.visited);
     this.room = r.room;
@@ -1436,7 +1501,6 @@ export class Game {
       if (d.broken) this.doors.break(live);
       else if (!d.locked && live.locked) this.doors.unlock(live);
     });
-    this.updateArchLight(this.rooms.get(this.room));
     // regenerated pickups the save still holds keep their objects (the Roots' spots and the gifts point at them); the
     // rest were taken; what play dropped is laid again
     const free = this.pickups.list.filter(q => !q.taken), used = new Set<Pickup>(), laid: Pickup[] = [];
@@ -1479,6 +1543,7 @@ export class Game {
     this.polarity = q.polarity;
     this.hud.setPolarity(this.polarity);
     this.setBerserk(q.berserk, true);
+    this.setBerserkLevel(q.berserk ? berserkLevel(p.layers, true) : 0);
     this.statuses = new Map(q.statuses);
     this.potions.clear();
     for (const a of q.potions) {
@@ -1572,6 +1637,7 @@ export class Game {
       bossSmallRoom: !!(boss && BOSS_BY_ID.get(boss)?.smallRoom),
       // the Roots' layout, read once at run start (EASY-LAYOUT §7); only floor 0 reads it
       easyRoots: k === FIRST_FLOOR && (this.roots?.easyRoots ?? false),
+      clearRootsDressing: k === FIRST_FLOOR,
       // the depth the last run faded on, read at run start from the save (ECHO.md); undefined when no Echo waits
       echoFloor: this.resumeInputs ? this.resumeInputs.echoFloor ?? undefined : this.keeper.fade,
       // the Roots' mastery level, read once at run start (REWARDS §4-§6); only floor 0 reads it
@@ -1587,6 +1653,21 @@ export class Game {
   /** Registers a carved floor: its rooms and their combat state. */
   private addFloor(f: FloorResult) {
     this.floors.set(f.floor, f);
+    const wallPanels = new Map<number, Mount[]>();
+    if (f.floor === FIRST_FLOOR && this.roots) {
+      for (const r of f.rooms) {
+        const key = roomKeyOf(r);
+        const corner = [r.hx, r.y0, r.hz] as const;
+        const mounts = [
+          panelMount(key, 'north', ...corner, this.roots.variant),
+          panelMount(key, 'south', ...corner, this.roots.variant),
+        ];
+        if (key === this.roots.start) mounts.push(photoBoardMount(...corner), pageStoneMount(...corner), chakraWallMount(...corner));
+        if (r.type === 'boss' && masteryStoneShown(this.runMastery)) mounts.push(masteryStoneMount(...corner, this.runMastery));
+        wallPanels.set(r.id, mounts);
+      }
+    }
+    this.dressing?.addFloor(f.floor, f.rooms, this.dw, wallPanels);
     if (f.secret) this.showPortal(f.secret);
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
@@ -2138,8 +2219,10 @@ export class Game {
   }
 
   /**
-   * A positive intention that hits a print on the photo wall opens that photo, enlarged (#500). It deletes nothing: a photo
-   * leaves the wall only from the menu (PHOTOS §6). A shot from another side, or one that meets another block, does nothing.
+   * A positive intention that meets the photo wall from the front opens the photos tab with the nearest photo selected
+   * (issue #529, PHOTOS §5): the print under the point, else the print nearest the point, so a shot on the margin counts.
+   * It deletes nothing: a photo leaves the wall only from the menu (PHOTOS §6). A shot from another side, or one that
+   * meets another block, does nothing.
    */
   private wallIntention(p: { kind: 'actor' | 'cube' | 'block'; x: number; y: number; z: number; nz: number; intent: IntentSpec }) {
     if (p.kind !== 'block' || p.intent.polarity !== 'positive' || p.nz >= 0 || !this.photoMount) return;
@@ -2148,8 +2231,48 @@ export class Game {
     const bx = Math.floor(p.x), by = Math.floor(p.y), bz = Math.floor(p.z - p.nz * 1e-3);
     if (!this.photoBlocks.some(([x, y, z]) => x === bx && y === by && z === bz)) return;
     const { w, h } = photoBoardPx();
-    const print = printHit(this.album.cache, this.photoMount, p.x, p.y, w, h);
-    if (print) this.hud.openWallPhoto(this, print.id);
+    const { u, v } = boardPx(this.photoMount, p.x, p.y, w, h);
+    const print = nearestPrint(this.album.cache, u, v, w, h);
+    if (print) this.hud.openWallGrid(this, print.id);
+  }
+
+  /** The full-screen photo's keys and triggers (issue #529): share, download, Enter or A toggles the zoom, the zoom keys and
+   *  the pad triggers step it (held keys repeat every VIEW_ZOOM_REPEAT_S). The arrows and the d-pad pan (inventory branch). */
+  private photoViewerInput(inp: Input, dt: number) {
+    if (inp.hit('share')) void this.sharePhotoNow();
+    if (inp.hit('download')) this.downloadPhotoNow();
+    if (inp.hit('pick')) this.hud.togglePhotoZoom();
+    const zoomIn = inp.hit('viewZoomIn'), zoomOut = inp.hit('viewZoomOut');
+    if (zoomIn || zoomOut) {
+      this.hud.stepPhotoZoom(zoomIn ? 1 : -1);
+      this.viewZoomT = VIEW_ZOOM_REPEAT_S;
+    } else if (inp.held('viewZoomIn') || inp.held('viewZoomOut')) {
+      this.viewZoomT -= dt;
+      if (this.viewZoomT <= 0) { this.hud.stepPhotoZoom(inp.held('viewZoomIn') ? 1 : -1); this.viewZoomT = VIEW_ZOOM_REPEAT_S; }
+    } else this.viewZoomT = 0;
+  }
+
+  private viewedPhoto() {
+    const id = this.hud.photoSelected;
+    return id ? this.album.find(id) : undefined;
+  }
+
+  /** Share the photo on the viewer (PHOTOS §6): the system sheet, else the clipboard, else a download. Only the player's press. */
+  private async sharePhotoNow() {
+    const p = this.viewedPhoto();
+    if (!p) return;
+    sfxUi.play('confirm');
+    const out = await sharePhoto(p, { nav: navigator, ClipboardItem: globalThis.ClipboardItem, location, toPng: pngOf, download: downloadBlob });
+    if (out === 'copied') this.hud.toast('photos.copied');
+    else if (out === 'downloaded') this.hud.toast('photos.shareFallback');
+  }
+
+  private downloadPhotoNow() {
+    const p = this.viewedPhoto();
+    if (!p) return;
+    sfxUi.play('confirm');
+    downloadBlob(dataUrlBlob(p.src), photoFileName(p));
+    this.hud.toast('photos.downloaded');
   }
 
   erasePhoto(id: string | null): boolean {
@@ -2303,12 +2426,18 @@ export class Game {
     const world = new SkyWorld(layout);
     return {
       kind: 'sky', root: this.skyRoot, world,
-      chunks: new ChunkRenderer(world, this.skyRoot, this.atlas, 48),
+      chunks: this.litChunks(new ChunkRenderer(world, this.skyRoot, this.atlas, 48)),
       elements: this.elementSim(world, this.rng.fork('sky', 'elements').u32()),
       debris: this.newDebris(),
       pickups: new Pickups(this.skyRoot),
       enemies: new Enemies(this.skyRoot, this.enemyHost()),
     };
+  }
+
+  /** A realm's chunk renderer, its material lit by the dynamic lights (the same as below ground). */
+  private litChunks(chunks: ChunkRenderer): ChunkRenderer {
+    this.dynamicLights.attach(chunks.material);
+    return chunks;
   }
 
   /** Loose cubes of a world: a bomb fuse in the sky works as it does below. */
@@ -2701,7 +2830,7 @@ export class Game {
       collect: (kind, n) => this.collect(kind, n),
       counts: () => ({ keys: this.player.keys, bombs: this.player.bombs, hp: this.player.hp, maxHp: this.maxHp }),
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },
-      pulse: (x, y, z, r, d, k, c, src) => this.pulse(x, y, z, r, d, k, c, src),
+      pulse: (x, y, z, r, d, k, c, src, wave) => this.pulse(x, y, z, r, d, k, c, src, wave),
       arc: (x, y, z, to, d, src, pol) => this.arc(x, y, z, to, d, src, pol),
       nearestProjection: (x, y, z, r, except) => this.nearestProjection(x, y, z, r, except),
       actorAt: id => { const a = this.actors.get(id); return a ? { x: a.body.x, y: a.body.y + a.body.h / 2, z: a.body.z } : null; },
@@ -3178,9 +3307,15 @@ export class Game {
     sfx3.heal();
   }
 
+  /** Whether the touch would take a heart of this kind now: the magnet only pulls the hearts it would take (issue #555). */
+  private heartFitsNow(kind: HeartKind): boolean {
+    const p = this.player;
+    return heartFits(kind, p.hp, this.maxHp, this.stats.get('maxHearts'), p.layers, p.blood !== null);
+  }
+
   collectHeart(kind: HeartKind): boolean {
     const p = this.player;
-    if (!heartFits(kind, p.hp, this.maxHp, this.stats.get('maxHearts'), p.layers, p.blood !== null)) return false;
+    if (!this.heartFitsNow(kind)) return false;
     if (kind === 'red') return this.collect('heart', 2);
     const ev = this.bus.emit('pickupCollect', { kind: 'heart', amount: 2, heart: kind });
     if (ev.cancelled) return false;
@@ -3227,13 +3362,20 @@ export class Game {
   }
 
   private berserkOn = false;
+  /** The level the berserk stats were last built for (`berserkLevel`); 0 means none are applied (#554). */
+  private appliedBerserkLevel = 0;
+
+  /** Rebuilds the berserk stats for `level` hearts (one source; `berserkStats`). Called every heart tick, so a heart won or lost re-stacks. */
+  private setBerserkLevel(level: number) {
+    if (level === this.appliedBerserkLevel) return;
+    this.appliedBerserkLevel = level;
+    this.stats.removeSource('berserk');
+    for (const { stat, value } of berserkStats(level)) this.stats.add({ stat, layer: 'mul', value, source: 'berserk' });
+  }
 
   private setBerserk(on: boolean, quiet = false) {
     if (on === this.berserkOn) return;
     this.berserkOn = on;
-    this.stats.removeSource('berserk');
-    if (on) for (const [stat, value] of [['damage', BERSERK_DAMAGE], ['moveSpeed', BERSERK_SPEED], ['jump', BERSERK_JUMP], ['range', BERSERK_RANGE]] as const)
-      this.stats.add({ stat, layer: 'mul', value, source: 'berserk' });
     setEcho(on);
     this.hud.setBerserk(on);
     this.bus.emit('berserkChange', { on });
@@ -3258,8 +3400,10 @@ export class Game {
     }
     starTheme(p.starT > 0 && !p.dead);
     if (p.blood && !p.dead && tickBloodCharge(p.blood, dt)) this.completeBloodCharge();
-    const on = (berserk(p.layers) || this.potions.active.some(a => POTIONS[a.potion].berserk)) && !p.dead;
+    const level = p.dead ? 0 : berserkLevel(p.layers, this.potions.active.some(a => POTIONS[a.potion].berserk));
+    const on = level > 0;
     if (on !== this.berserkOn) this.setBerserk(on);
+    this.setBerserkLevel(level);
     if (on) this.berserkTread();
     this.toxicAura(dt);
   }
@@ -3431,6 +3575,7 @@ export class Game {
       health: () => this.playerHealth(),
       placeBomb: (e: Enemy, blast: { radius: number; blocks: number; damage: number }) => this.enemyBomb(e, blast),
       bombs: () => this.player.bombs,
+      draw: () => this.rng.stream('ai').next(),
       projectileHit: (t: Actor, dmg: number, thrower: number, from?: HurtFrom) => { this.damageActor(t, dmg, 'projectile', 'judgement', thrower, 0, 0, undefined, from ?? null); },
       reflects: (t: Actor, x: number, y: number, z: number) => {
         if (t !== this.player || !this.berserkOn) return false;
@@ -3695,7 +3840,7 @@ export class Game {
     }
     this.keeper.clearFade();
     this.meet(e);
-    const rewards = echoReleases(kept, id => ITEM_BY_ID.get(id));
+    const rewards = echoReleases(kept, id => ITEM_BY_ID.get(id), id => this.inventory.has(id));
     if (rewards.length) this.launchGiftPickups(e, rewards, Math.min(0.6, ECHO_RELEASE_ARC / Math.max(1, rewards.length - 1)));
     sfx3.reveal();
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 12, 1.6, 0.05);
@@ -3816,7 +3961,11 @@ export class Game {
     this.seeVariation(e);
     this.bus.emit('projectionConverted', { def: e.def, boss: e.spec.kind === 'boss' });
     const floor = this.rooms.get(e.room)?.floor;
-    if (e.spec.kind === 'boss' && floor !== undefined) this.bossDown(floor, 'converted');
+    if (e.spec.kind === 'boss' && floor !== undefined) {
+      // a boss persuaded stays on the player's side in every later run (issue #537), saved at once
+      this.keeper?.recordBoss(e.def, true);
+      this.bossDown(floor, 'converted');
+    }
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 16, 2.2, 0.06);
     sfx3.converted();
@@ -3832,6 +3981,7 @@ export class Game {
     e.flash = 0.15;
     e.body.vx += kx; e.body.vz += kz;
     this.setFaction(e, 'projection', 'polarity');
+    if (e.spec.kind === 'boss') this.bossTurned(e);
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('cold.body'), 12, 2, 0.06);
     sfx3.relapsed();
@@ -4222,18 +4372,25 @@ export class Game {
    */
   private rollLoot(x: number, y: number, z: number, material: number, source: string) {
     const drops: PickupKind[] = [];
+    let potion: PotionId | null = null;
     if (material === MAT.crate) {
       const floor = depthOf(y);
       // only a crate inside floor 0's band reads the Roots' factor (REWARDS §3); the surface and every other floor keep their chance
       const chance = crateChanceInBand(floorCrateChance(this.rng, floor), bandOf(y), rootsRewards(this.runMastery).crateFactor, CRATE_CHANCE_CAP);
       // a crate on floor 0 takes its own fork by cell: the Roots' factor changes how many draws it makes, and the drops
       // stream is the floors' (REWARDS §3, RNG.md)
-      const drop = rollCrate(bandOf(y) === FIRST_FLOOR ? rootsFork(this.rng, 'crate', x, y, z) : this.rng.stream('drops'), chance, { floor, luck: this.stats.get('luck') });
-      if (drop) drops.push(drop);
+      const ordinary = bandOf(y) === FIRST_FLOOR ? rootsFork(this.rng, 'crate', x, y, z) : this.rng.stream('drops');
+      const reward = rollCrateReward(ordinary, this.rng.fork('crate', 'flask', x, y, z), chance, { floor, luck: this.stats.get('luck') });
+      if (reward.pickup) { drops.push(reward.pickup); }
+      potion = reward.potion;
     }
     const ev = this.bus.emit('blockLoot', { x, y, z, material, source, drops });
     this.ejectRewards(ev.drops.map(k => this.pickups.add(k, x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4)), 2.6, 3.5);
     for (const k of ev.drops) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, PICKUP_FX[k], 14, 2.5, 0.07);
+    if (potion) {
+      this.ejectReward(this.pickups.add('flask', x + 0.5, y + 0.1, z + 0.5, this.room, null, 0.4, { potion }), 2.6, 3.5);
+      this.particles.burst(x + 0.5, y + 0.5, z + 0.5, pal('light.gold'), 14, 2.5, 0.07);
+    }
   }
 
   /**
@@ -4392,7 +4549,19 @@ export class Game {
     return best;
   }
 
-  private pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string) {
+  private pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string, wave = false) {
+    this.hitProjections(x, y, z, radius, damage, knock, source);
+    if (wave) this.startWave(x, y, z, radius, color);
+    else {
+      this.particles.burst(x, y, z, color, 24, radius * 2, 0.07);
+      spatial.cue('ring', x, y, z);
+      this.hud.shake(0.1);
+    }
+    this.bus.emit('burst', { x, y, z, radius, damage, source });
+  }
+
+  /** Every projection within `radius` of the point takes `damage` once and is shoved away from it. */
+  private hitProjections(x: number, y: number, z: number, radius: number, damage: number, knock: number, source: string) {
     const p = this.player;
     for (const a of [...this.actors.all()]) {
       if (a.kind !== 'projection' || a.faction !== 'projection' || !a.alive || a.spawning > 0) continue;
@@ -4402,10 +4571,32 @@ export class Game {
       const l = Math.hypot(dx, dz) || 1;
       this.damageActor(a, damage, 'item', source, p.id, dx / l * knock / 3, dz / l * knock / 3);
     }
-    this.particles.burst(x, y, z, color, 24, radius * 2, 0.07);
+  }
+
+  /** Discharge's landing: the ring is born now and reaches its full radius over WAVE_TIME. Vibration stays with reduced
+   *  motion; the camera shake does not. */
+  private startWave(x: number, y: number, z: number, radius: number, color: number) {
+    this.waves.push({ x, y, z, radius, color, age: 0 });
     spatial.cue('ring', x, y, z);
-    this.hud.shake(0.1);
-    this.bus.emit('burst', { x, y, z, radius, damage, source });
+    if (prefersReducedMotion()) this.hud.rumble?.(0.5, 150);
+    else this.hud.shake(WAVE_SHAKE);
+  }
+
+  /** Draws each live ring as motes along its circle. With reduced motion the ring is drawn whole and only fades. */
+  private updateWaves(dt: number) {
+    if (this.waves.length === 0) return;
+    const still = prefersReducedMotion();
+    for (let i = this.waves.length - 1; i >= 0; i--) {
+      const w = this.waves[i];
+      w.age += dt;
+      if (w.age >= WAVE_TIME) { this.waves.splice(i, 1); continue; }
+      const r = w.radius * (still ? 1 : 1 - (1 - w.age / WAVE_TIME) ** 2);
+      const n = Math.max(8, Math.round(r * 3)), drift = still ? 0 : 0.6;
+      for (let k = 0; k < n; k++) {
+        const a = (k + fx.random()) / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        this.particles.mote({ x: w.x + c * r, y: w.y + 0.12, z: w.z + s * r, vx: c * drift, vy: 0.2, vz: s * drift, color: w.color, size: 0.09, life: 0.25, calm: true });
+      }
+    }
   }
 
   private arc(x: number, y: number, z: number, to: number, damage: number, source: string, polarity: Polarity) {
@@ -4647,12 +4838,25 @@ export class Game {
         if ((vx * nx + vy * ny + vz * nz) / nl < CUBE_HIT_SPEED) continue;
         const dmg = cubeDamage(d.material[i], speed);
         const l = Math.hypot(vx, vz) || 1;
-        this.damageActor(e, dmg, 'kick', 'cube', this.player.id, vx / l, vz / l);
+        const thrown = d.thrown[i] === 1;
+        const hit = this.damageActor(e, dmg, 'kick', 'cube', this.player.id, vx / l, vz / l);
+        if (thrown && hit && e.alive) this.throwKnock(e, cx, cz, vx, vz, speed);
         d.launch(i, -vx * 0.25 + fx.spread(1), Math.abs(vy) * 0.3 + 1.5, -vz * 0.25 + fx.spread(1));
         this.particles.burst(cx, cy, cz, mat(d.material[i]).colors[0], 8, 2.5, 0.07);
         sfx.kick();
       }
     }
+  }
+
+  /** A thrown block that hit `e` shoves it along the impact: its flight's horizontal direction, or from the cube toward
+   *  the body when the cube came down on it. Adds to the body's velocity like every knockback, so walls stop it. */
+  private throwKnock(e: Enemy, cx: number, cz: number, vx: number, vz: number, speed: number) {
+    let ux = vx, uz = vz, l = Math.hypot(ux, uz);
+    if (l < 0.5) { ux = e.body.x - cx; uz = e.body.z - cz; l = Math.hypot(ux, uz); }
+    if (l < 1e-3) return;
+    const k = THROW_KNOCK * Math.min(1.5, Math.max(0.5, speed / THROW_BASE_SPEED)) / l;
+    e.body.vx += ux * k;
+    e.body.vz += uz * k;
   }
 
   /** Enemies shove the loose blocks they walk into. Bombs are only ever moved by your own shots. */
@@ -4717,6 +4921,7 @@ export class Game {
       });
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
+      d.thrown[i] = 0;
       d.tags[i] = kick.tags.size ? kick.tags : null;
       d.cooldown[i] = 0.45;
       sfx.kick();
@@ -4919,6 +5124,9 @@ export class Game {
    */
   private loveBlast(x: number, y: number, z: number, source: 'bomb' | 'missile') {
     const r = this.stats.get('bombRadius'), damage = this.stats.get('bombDamage'), ri = Math.ceil(r);
+    // an explosion of light: it lights the blocks round it for a moment (the Intention light switch)
+    const bursts = (this.lightBursts ??= []);
+    if (bursts.length < 8) bursts.push({ x, y, z, r: r + BURST_SPILL, at: this.time });
     for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
       const bx = Math.floor(x) + dx, by = Math.floor(y) + dy, bz = Math.floor(z) + dz;
       const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
@@ -5409,12 +5617,16 @@ export class Game {
     const rooms = flaskRooms(top);
     p.takeActive();
     this.hands.placed();
-    if (def.heal) this.heal(def.heal, `potion.${top.potion}`);
-    this.potions.drink(top);
-    this.bus.emit('drink', { potion: top.potion, rooms });
+    // the practices this drink reaches (a stack, a heal) raise their notices inside the gather: they
+    // are shown with the drink's own line, not overwritten by it (Hud.toastWithNotices)
+    const { lines } = practiceNotices.gather(() => {
+      if (def.heal) this.heal(def.heal, `potion.${top.potion}`);
+      this.potions.drink(top);
+      this.bus.emit('drink', { potion: top.potion, rooms });
+    });
     this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(def.liquid), 16, 1.2, 0.05);
     sfx.pickup();
-    this.hud.toast('potion.drunk', { name: flaskName(top), effect: flaskEffect(top) });
+    this.hud.toastWithNotices('potion.drunk', lines, { name: flaskName(top), effect: flaskEffect(top) });
   }
 
   private potionsEnded(ended: readonly Flask[]) {
@@ -5514,6 +5726,7 @@ export class Game {
     const ev = this.bus.emit('throw', { cube, material: m, speed: 9 * this.stats.get('throw'), lift: 2, tags: new Set() });
     if (ev.cancelled) { this.debris.remove(cube); return; }
     this.debris.launch(cube, dir.x * ev.speed + p.body.vx, dir.y * ev.speed + ev.lift, dir.z * ev.speed + p.body.vz);
+    this.debris.thrown[cube] = 1;
     this.debris.tags[cube] = ev.tags.size ? ev.tags : null;
     this.debris.cooldown[cube] = 0.6;
     p.takeActive();
@@ -5615,16 +5828,18 @@ export class Game {
   // ───────────────────────── dungeon ─────────────────────────
 
   private requestDoor(d: Door): boolean {
-    const ev = this.bus.emit('doorOpen', { door: d.id, locked: d.locked, needsKey: d.locked });
-    if (ev.cancelled) return false;
+    // the practices that answer the door (Socratic's lock) raise their notices inside the gather; the
+    // door's own line (or none, when the door opens freely) is the one toast it shows
+    const { result: ev, lines } = practiceNotices.gather(() => this.bus.emit('doorOpen', { door: d.id, locked: d.locked, needsKey: d.locked }));
+    if (ev.cancelled) { this.hud.toastWithNotices(null, lines); return false; }
     if (ev.needsKey && this.potions.lockDiscount() > 0) {
-      this.questioned();
+      this.questioned(lines);
     } else if (ev.needsKey) {
-      if (this.player.keys <= 0) { this.hud.toast('toast.locked'); sfx.denied(); return false; }
+      if (this.player.keys <= 0) { this.hud.toastWithNotices('toast.locked', lines); sfx.denied(); return false; }
       this.player.keys--;
-      this.hud.toast('toast.unlocked');
+      this.hud.toastWithNotices('toast.unlocked', lines);
       sfx2.unlock();
-    }
+    } else this.hud.toastWithNotices(null, lines);
     if (d.locked) this.doors.unlock(d);
     // doors of open rooms rise on their own: only the ones near you are heard
     const b = this.player.body;
@@ -5642,7 +5857,6 @@ export class Game {
       const ev = this.bus.emit('doorBreak', { door: d.id, locked: d.locked, source });
       if (ev.cancelled) continue;
       this.doors.break(d);
-      if (d.rooms.includes(this.room)) this.updateArchLight(this.rooms.get(this.room));
       this.particles.burst(d.cx, d.cy, d.cz, mat(MAT.crate).colors[0], 30, 6, 0.14);
       this.particles.burst(d.cx, d.cy, d.cz, pal('ink.ash'), 16, 3, 0.2);
       sfx.break(2);
@@ -5674,8 +5888,8 @@ export class Game {
     for (const p of this.pickups.list) {
       if (p.taken || p.delay > 0 || p.homing || p.age < POP_IN_PULL) continue;
       if (p.type !== 'key' && p.type !== 'bomb' && p.type !== 'heart') continue;
-      // a red heart the player would push is not dragged back to them by the magnet
-      if (this.pushesHeart(p)) continue;
+      // a heart the touch would not take (a red one at full health, a layer or blood with no room) stays where it is (issue #555)
+      if (p.type === 'heart' && !this.heartFitsNow(p.heart)) continue;
       const dx = b.x - p.x, dy = b.y + 0.9 - p.y, dz = b.z - p.z;
       const d = Math.hypot(dx, dy, dz);
       if (d > reach || d < 1e-3) continue;
@@ -5917,10 +6131,12 @@ export class Game {
     }
   }
 
-  private questioned() {
+  /** A lock that a potion discount spares: the questioned line leads the practice notices of the action
+   *  that spared it (`lines`), so they are not overwritten. Shows nothing when no lock is spared and no notice is raised. */
+  private questioned(lines: readonly string[] = []) {
     const id = this.potions.spendLock();
-    if (!id) return;
-    this.hud.toast('potion.questioned', { name: t(POTIONS[id].name) });
+    if (!id) { this.hud.toastWithNotices(null, lines); return; }
+    this.hud.toastWithNotices('potion.questioned', lines, { name: t(POTIONS[id].name) });
     sfx2.unlock();
   }
 
@@ -5937,7 +6153,7 @@ export class Game {
       if (cost > 0) { this.hud.toast('toast.chestUnlocked', { n: cost }); sfx2.unlock(); } else sfx2.key();
       sfx3.creak();
     }
-    const out: { type: PickupKind | 'item'; def: ItemDef | null }[] = [];
+    const out: { type: PickupKind | 'item' | 'flask'; def: ItemDef | null; potion?: PotionId }[] = [];
     if (s.item) out.push({ type: 'item', def: this.pedestalDef(s) });
     else if (reward) out.push({ type: 'item', def: reward });
     else {
@@ -5950,11 +6166,14 @@ export class Game {
           ? (r, band) => ITEM_BY_ID.get(drawRootsPractice(this.pools, r, band, this.rootsDrawn)) ?? null
           : (r, band) => ITEM_BY_ID.get(this.pools.drawRuntime('treasure', r, band)) ?? null,
       }));
+      // a potion or meal on top (issue #526): its own fork, so the contents above never move
+      const potion = rollChestFlask(this.rng.fork('chest', 'flask', s.x, s.y, s.z), s.keys, out.some(piece => piece.type === 'item'));
+      if (potion) out.push({ type: 'flask', def: null, potion });
     }
-    devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.type).join(', ') || 'nothing'}`);
+    devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.potion ? `flask ${o.potion}` : o.type).join(', ') || 'nothing'}`);
     out.forEach((o, i) => this.spits.push({ t: lead + i * 0.16, run: () => {
       const spread = out.length > 1 ? (i / (out.length - 1) - 0.5) * 1.1 : 0;
-      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6);
+      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6, o.potion ? { potion: o.potion } : null);
       const speed = (o.type === 'item' ? 1.7 : 1.5) / 0.68;
       this.ejectReward(p, speed, 6.5, spread);
       this.particles.burst(cx, s.y + 1, cz, pal('light.gold'), o.type === 'item' ? 22 : 10, 2.5, 0.07);
@@ -7095,7 +7314,6 @@ export class Game {
       if (from && from.floor === r.floor) this.enemies.crossDoor(from.id, r.id);
       this.room = r.id;
       this.player.room = r.id;
-      this.updateArchLight(r);
       const first = !this.visited.has(r.id);
       this.visited.add(r.id);
       this.bus.emit('roomEnter', { room: r.id, floor: r.floor, type: r.type, template: r.template, firstVisit: first });
@@ -7112,28 +7330,6 @@ export class Game {
       this.enterBossRoom(r);
     }
     if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
-  }
-
-  /** Keep a single reflected glow on the local threshold. The room's baked light stays as-is. */
-  private updateArchLight(room: RoomInfo | undefined) {
-    const source = archLightPosition(this.chunks?.material);
-    if (!source) return;
-    source.set(0, -10000, 0);
-    if (!room || this.sandbox) return;
-    if (room.floor === FIRST_FLOOR) {
-      const tutorial = this.floors.get(FIRST_FLOOR);
-      const hall = tutorial?.rooms.find(r => r.template === 'roots-hall');
-      const sanctuary = tutorial?.chests.find(c => c.meditation);
-      if (room.id !== hall?.id && room.id !== sanctuary?.room) return;
-      const west = this.doors.list.find(d => d.id === hall?.doors.W && sanctuary && !d.broken && d.rooms.includes(sanctuary.room));
-      if (west) source.set(west.cx - 0.9, west.cy + 0.18, west.cz);
-      return;
-    }
-    const door = this.doors.list.find(d => d.rooms.includes(room.id) && !d.broken && (d.kind === 'normal' || d.kind === 'treasure'));
-    if (!door) return;
-    const alongX = door.axis === 'x';
-    const side = Math.sign(alongX ? door.cx - room.x0 - room.w / 2 : door.cz - room.z0 - room.d / 2);
-    source.set(door.cx + (alongX ? side : 0) * 0.9, door.cy + 0.18, door.cz + (alongX ? 0 : side) * 0.9);
   }
 
   /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the
@@ -7156,9 +7352,11 @@ export class Game {
 
   private enterBossRoom(r: RoomInfo) {
     const f = this.floors.get(r.floor)!;
-    const st: BossRoom = { room: r.id, wake: BOSS_WAKE, spawned: false, defeated: false, t: HOLE_DELAY, open: !f.hole, warned: false, dust: 0, asked: false };
+    const st: BossRoom = { room: r.id, wake: BOSS_WAKE, spawned: false, defeated: false, t: HOLE_DELAY, open: !f.hole, warned: false, dust: 0, asked: false, rewarded: false };
     this.bossRooms.set(r.floor, st);
     if (!f.boss) { st.spawned = true; st.defeated = true; return; }
+    // a boss the player left on their side is met friendly (issue #537): its room does not seal and no fight music starts
+    if (this.keeper.bossAllied(f.boss)) return;
     this.doors.seal(r.id, true);
     this.slamDoors(r.id);
     sfx3.seal();
@@ -7173,6 +7371,61 @@ export class Game {
     spatial.omenHum(at.x, at.y + 0.5, at.z, 'floor');
   }
 
+  /**
+   * A boss the player left on their side (issue #537) is met friendly: it stands in its room at half its health, on the player's
+   * side, with no omen and no fight. The room counts as defeated, so the way down opens as after a fight, but nothing is
+   * rewarded: no `bossOvercome`, and no practice on the pedestal.
+   */
+  private meetAlly(st: BossRoom, f: FloorResult, r: RoomInfo) {
+    const far = ROOM_TEMPLATES.find(tp => tp.id === r.template)?.bossStart === 'far';
+    const at = this.spawnSpot(r, 0, far);
+    const e = this.spawnEnemy(f.boss!, r, 0, at.x, at.y, at.z);
+    if (e) {
+      e.spawning = 0;
+      e.hp = convertedHp(e.maxHp);
+      this.setFaction(e, 'self', 'boss');
+      this.seeVariation(e);
+    }
+    st.defeated = true;
+    st.t = HOLE_DELAY;
+    const room = this.roomState.get(st.room);
+    if (room) { room.cleared = true; room.sealed = false; }
+  }
+
+  /** A boss that turned hostile again (a negative intention on its ally bar) is saved as hostile at once, and its fight is on again. */
+  private bossTurned(e: Enemy) {
+    this.keeper?.recordBoss(e.def, false);
+    const floor = this.rooms.get(e.room)?.floor;
+    const st = floor === undefined ? undefined : this.bossRooms.get(floor);
+    if (st?.defeated) this.reopenBossFight(st, true);
+  }
+
+  /** The room of a boss fight again: its doors close and the way down waits for the next defeat (`bossDown`). */
+  private reopenBossFight(st: BossRoom, slam: boolean) {
+    st.defeated = false;
+    const room = this.roomState.get(st.room);
+    if (room) room.cleared = false;
+    this.doors.seal(st.room, true);
+    if (slam) this.slamDoors(st.room);
+    music.boss();
+  }
+
+  /**
+   * A run restored from a save made before the player turned a boss hostile (run saves are written only at calm moments, so
+   * the boss may come back allied): the save records it as hostile, so it is hostile and its fight waits in its room (issue #537).
+   */
+  private reconcileBosses() {
+    for (const e of this.enemies.list) {
+      if (!e.alive || e.spec.kind !== 'boss' || e.faction !== 'self' || this.keeper.bossAllied(e.def)) continue;
+      const floor = this.rooms.get(e.room)?.floor;
+      const st = floor === undefined ? undefined : this.bossRooms.get(floor);
+      if (!st?.defeated) continue;
+      e.hp = relapseHp(e.maxHp);
+      this.setFaction(e, 'projection', 'polarity');
+      this.reopenBossFight(st, false);
+    }
+  }
+
   /** A floor's boss is overcome once per boss room: `how` says whether its health reached zero, it turned to your side, or it ended in stillness. */
   private bossDown(floor: number, how: 'destroyed' | 'converted' | 'stillness') {
     const st = this.bossRooms.get(floor);
@@ -7184,11 +7437,15 @@ export class Game {
     room.cleared = true;
     room.sealed = false;
     const f = this.floors.get(floor)!;
-    // `mastery`: the level the run was carved with (a debug level counts as 0), for the Shadow at the maximum difficulty (#353)
-    if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
-    // the Shadow, the final boss of the underground, unlocks the staircase to the surface for every later run (issue #450)
-    if (f.boss === 'shadow') this.keeper.recordStaircase();
-    this.revealBossItem(f);
+    // the floor's reward is given once per run (issue #537): a boss turned hostile again and beaten again pays nothing more
+    if (!st.rewarded) {
+      st.rewarded = true;
+      // `mastery`: the level the run was carved with (a debug level counts as 0), for the Shadow at the maximum difficulty (#353)
+      if (f.boss) this.bus.emit('bossOvercome', { boss: f.boss, floor, how, mastery: this.runMasteryDebug ? 0 : this.runMastery });
+      // the Shadow, the final boss of the underground, unlocks the staircase to the surface for every later run (issue #450)
+      if (f.boss === 'shadow') this.keeper.recordStaircase();
+      this.revealBossItem(f);
+    }
     this.hud.toast('toast.bossDown');
     music.fightEnd();
     this.hud.shake(0.6);
@@ -7198,7 +7455,7 @@ export class Game {
 
   /** The boss bar follows the one fight the player is in: the spawned boss of this room, alive, while the player lives. Called every underground frame outside the simulation step, so it also runs under the death screen, a menu, the pause card and the R fade; a death, a reset (which clears bossRooms) or leaving the room hides it, and only a resumed fight shows it again. */
   private syncBossBar() {
-    const st = [...this.bossRooms.values()].find(s => s.spawned && s.room === this.room);
+    const st = [...this.bossRooms.values()].find(s => s.spawned && !s.defeated && s.room === this.room);
     const boss = st && !this.player.dead ? this.enemies.list.find(e => e.alive && e.spec.kind === 'boss' && e.room === st.room) : undefined;
     // a hostile boss shows its bar (0 released, the middle at the start, full converted); the bar's ends are the endings
     this.hud.bossBar(boss ? { name: enemyText(boss.spec).name, ratio: boss.faction === 'projection' ? barShare(boss.hp, boss.maxHp) : boss.hp / boss.maxHp, turn: boss.faction === 'projection' } : null);
@@ -7210,7 +7467,11 @@ export class Game {
     const f = this.floors.get(k)!;
     if (!st.spawned) {
       st.wake -= dt;
-      if (st.wake <= 0) { st.spawned = true; this.summonBoss(f, this.rooms.get(st.room)!); }
+      if (st.wake <= 0) {
+        st.spawned = true;
+        const r = this.rooms.get(st.room)!;
+        if (f.boss && this.keeper.bossAllied(f.boss)) this.meetAlly(st, f, r); else this.summonBoss(f, r);
+      }
       return;
     }
     if (!st.defeated || st.open) return;
@@ -7324,13 +7585,69 @@ export class Game {
 
   get fov() { return this.fovNow; }
 
+  /** The Graphics page's two light switches: flips one, shows it and saves the graphics record (the field of view too). */
+  private toggleLight(kind: 'practice' | 'intention' | 'torch' | 'object') {
+    if (kind === 'practice') this.lightPractice = !this.lightPractice;
+    else if (kind === 'intention') this.lightIntention = !this.lightIntention;
+    else if (kind === 'object') { this.lightObject = !this.lightObject; if (this.roomLight) this.roomLight.objects = this.lightObject; }
+    else { this.lightTorch = !this.lightTorch; if (this.roomLight) this.roomLight.enabled = this.lightTorch; }
+    // the field of view's tick, rising for a light that comes on and falling for one that goes off (sotano-sound)
+    sfx3.fov(kind === 'practice' ? this.lightPractice : kind === 'intention' ? this.lightIntention : kind === 'object' ? this.lightObject : this.lightTorch);
+    this.hud.setLights(this.lightPractice, this.lightIntention, this.lightTorch, this.lightObject);
+    this.saveGraphics(this.fovNow);
+  }
+
+  private saveGraphics(fov: number) {
+    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject };
+    saveSettings(record);
+  }
+
+  /**
+   * Feeds the dynamic lights for this frame (DECISIONS §15.1): the practices lying in the world (a soft breath at 0.5 Hz,
+   * fading in when they pop), the intentions in flight and the Dr. Launcher's missiles. A switched-off kind gives no
+   * candidates at all, so its work is zero; the eight strongest sources nearest the eye reach the shader.
+   */
+  private updateDynamicLights() {
+    const lights = this.dynamicLights, cand = lights.candidates;
+    if (this.lightPractice) {
+      for (const q of this.pickups.list) {
+        if (q.taken || q.type !== 'item' || !q.item) continue;
+        const breath = 0.85 + 0.15 * Math.sin(this.time * Math.PI + q.x * 1.7);
+        cand.add(q.x + 0.5, q.y + 0.6, q.z + 0.5, PRACTICE_LIGHT_RADIUS, q.item.color, PRACTICE_LIGHT_ENERGY * breath * Math.min(1, q.age / 0.45));
+      }
+      // the friends give a slight warm light (friendly-light.ts): allies, presences and peaceful creatures
+      addFriendlyLights(cand, this.enemies.list, this.time);
+    }
+    if (this.lightIntention) {
+      this.intents.lightsInto(cand);
+      // a negative missile is not a light, a positive one is (owner, 2026-12-06)
+      for (const m of this.missiles.list) {
+        if (m.polarity === 'negative') continue;
+        cand.add(m.x, m.y, m.z, PRACTICE_LIGHT_RADIUS + 0.5, pal('light.gold'), 0.8 * Math.min(1, m.age / 0.35));
+      }
+      // a white bomb glows while its fuse burns; its love explosion is a burst of light (dynamic-lights.ts)
+      const deb = this.debris;
+      for (let i = 0; i < deb.fuse.length; i++) {
+        if (deb.fuse[i]! <= 0 || deb.love[i] !== 1) continue;
+        cand.add(deb.pos[i * 3]!, deb.pos[i * 3 + 1]!, deb.pos[i * 3 + 2]!, BOMB_LIGHT_RADIUS, pal('light.hot'), BOMB_LIGHT_ENERGY);
+      }
+      const bursts = this.lightBursts ?? [];
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i]!, t = this.time - b.at;
+        if (t >= BURST_LIFE || t < 0) { bursts.splice(i, 1); continue; }
+        cand.add(b.x, b.y, b.z, b.r, pal('light.core'), BURST_ENERGY * burstEnvelope(t));
+      }
+    }
+    lights.pick(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+  }
+
   setFov(v: number) {
     const fov = applyFov(this.camera, v);
     this.hud.setFov(fov);
     if (fov === this.fovNow) return;
     sfx3.fov(fov > this.fovNow);
     this.fovNow = fov;
-    saveSettings({ v: 1, fov });
+    this.saveGraphics(fov);
   }
 
   resize() {
@@ -7352,6 +7669,9 @@ export class Game {
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
     const ctx = this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
+    // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
+    // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
+    if (this.hud.takePracticeClosedByPress()) inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     // with the camera out, the pad's down zooms the photo out: it does not open the recipe book (#499)
     if (this.photo) inp.suppress('recipes');
     const restartBy = inp.hitBy('restart');
@@ -7441,13 +7761,14 @@ export class Game {
         const n = inp.navigate();
         if (this.hud.menuShown) { if (n.x || n.y) this.hud.menu.navigate(n.y || n.x, !n.y); }
         else if (this.hud.recipesShown) { if (n.y) this.hud.scrollRecipes(n.y); }
-        else if (this.hud.photosShown) { if (!this.hud.photoEnlarged && (n.x || n.y)) this.hud.movePhoto(n.x, n.y); }
+        else if (this.hud.photosShown) { if (n.x || n.y) { if (this.hud.photoEnlarged) this.hud.panPhoto(n.x, n.y); else this.hud.movePhoto(n.x, n.y); } }
         else if (!this.hud.mapShown && (n.x || n.y)) this.hud.moveSelection(n.x, n.y);
       }
       if (this.hud.menuShown) { if (inp.hitBy('pick') === 'gamepad') this.hud.menu.activate(); }
       else if (this.hud.photosShown) {
         if (inp.hit('erase')) this.erasePhoto(this.hud.photoSelected);
-        else if (inp.hit('pick')) { if (this.hud.photoEnlarged) this.hud.closePhoto(); else this.hud.openPhoto(null); }
+        else if (this.hud.photoEnlarged) this.photoViewerInput(inp, dt);
+        else if (inp.hit('pick')) this.hud.openPhoto(null);
       }
       // a number key picks its slot; Enter or A picks the highlighted carried item (not on the star map)
       else if (!this.hud.mapShown && !this.hud.recipesShown && inp.hit('pick')) { const d = inp.digit(); if (d >= 0 || !this.hud.toggleInventorySection()) this.chooseCarried(d >= 0 ? d : this.hud.selectedCarried()); }
@@ -7477,12 +7798,28 @@ export class Game {
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
     this.ascentBlocks?.pause(!(running && !this.hud.presenceOfferOpen && !this.paused));
     music.hold('pause', ctx === 'paused');
+    this.drawWorld(dt, running);
+
+    this.fpsAcc += dt; this.fpsN++;
+    if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsN / this.fpsAcc); this.fpsAcc = 0; this.fpsN = 0; }
+    if (this.below) this.syncBossBar();
+    this.kairosHud();
+    this.hud.update(this, running || this.transitioning, dt);
+    inp.endFrame();
+  }
+
+  /** Draw the restored view without polling input, progressing the game, or opening the menu. */
+  drawBackdrop(): boolean {
+    return this.drawWorld(0, false);
+  }
+
+  private drawWorld(dt: number, running: boolean) {
     if (this.below) {
       this.stream();
       const eye = this.player.eye, t = this.dw?.terrain;
       this.chunks.streamOuter(eye.x, eye.z, t?.voidAt(eye.x, eye.z) ? VOID_VIEW : OUTER_VIEW, !!t?.cavernAt(eye.x, eye.y, eye.z));
     } else this.sky!.stream(this.player.eye);
-    this.chunks.update();
+    if (!this.backdropOnly) this.chunks.update();
     const p = this.player, rite = this.ritePose(), e = rite ?? p.eye;
     const below = this.below;
     const sky = !below || e.y > SURFACE_Y - 4;
@@ -7494,7 +7831,7 @@ export class Game {
 
     // camera with a little walking bob and explosion shake
     const bob = Math.sin(p.walkPhase * 3.2) * 0.035;
-    const sh = this.hud.shakeAmount();
+    const sh = this.backdropOnly ? 0 : this.hud.shakeAmount();
     this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2));
     this.camera.rotation.set(rite ? rite.pitch : p.pitch, rite ? rite.yaw : p.yaw, 0, 'YXZ');
 
@@ -7524,28 +7861,24 @@ export class Game {
       if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
       fog.color.copy(this.fogColor);
     } else { this.sky!.atmosphere(e, this.fogColor, fog, this.stars); this.ascentAtmosphere(fog); }
-    easeMaster(dt);
+    if (this.backdropOnly && !this.chunks.prepareBackdrop(this.camera, fog.far)) return false;
+    if (!this.backdropOnly) easeMaster(dt);
     this.chunks.animate(this.time);
     this.renderer.setClearColor(this.fogColor);
 
     this.camera.getWorldDirection(this.camDir);
-    spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
+    if (!this.backdropOnly) spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
     this.kickFov(running);
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
+    this.updateDynamicLights();
     if (!this.hud.sanctuary.covering) {
       this.renderer.clear();
       this.renderer.render(this.scene, this.camera);
       this.renderer.clearDepth();
       if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
-
-    this.fpsAcc += dt; this.fpsN++;
-    if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsN / this.fpsAcc); this.fpsAcc = 0; this.fpsN = 0; }
-    if (this.below) this.syncBossBar();
-    this.kairosHud();
-    this.hud.update(this, running || this.transitioning, dt);
-    inp.endFrame();
+    return true;
   }
 
   private simulate(realDt: number) {
@@ -7645,6 +7978,17 @@ export class Game {
     this.blasts.run(b => this.blast(b));
     this.bus.flush();
     if (below) {
+      this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
+      // the rooms nearest the eye and their torches go to the shader (render/room-light.ts)
+      this.roomLight?.update(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+      if (this.roomLight) {
+        // moving things take the rooms' light too: new materials are patched a few times a second (no shadows)
+        if (this.objectScan++ % 15 === 0) {
+          this.roomLight.lightObjects(this.scene, undefined, m => this.dynamicLights.attach(m));
+          this.roomLight.lightObjects(this.hands.scene, this.handsFrame);
+        }
+        this.handsFrame.value.multiplyMatrices(this.camera.matrixWorld, this.hands.camera.matrixWorldInverse);
+      }
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);
@@ -7660,6 +8004,7 @@ export class Game {
     this.checkpointMark.update(dt);
     this.cloudLayer.place(this.tree.cloud);
     if (below) this.chestViews.update(dt, this.player.keys);
+    this.updateWaves(dt);
     this.particles.update(dt, this.camera.position);
     if (skyAir) this.skyWindView!.update(dt, this.camera.position, this.skyWind!.direction);
     else this.skyWindView?.clear();
@@ -7826,7 +8171,12 @@ export class Game {
     else if (act.startsWith('photo-erase-')) this.erasePhoto(act.slice('photo-erase-'.length));
     else if (act === 'photo-close') this.hud.closePhoto();
     else if (act === 'photo-delete') this.erasePhoto(this.hud.photoSelected);
+    else if (act === 'photo-share') void this.sharePhotoNow();
+    else if (act === 'photo-download') this.downloadPhotoNow();
+    else if (act === 'photo-zoom-in') this.hud.stepPhotoZoom(1);
+    else if (act === 'photo-zoom-out') this.hud.stepPhotoZoom(-1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
+    else if (act === 'light-practice' || act === 'light-intention' || act === 'light-torch' || act === 'light-object') this.toggleLight(act === 'light-practice' ? 'practice' : act === 'light-intention' ? 'intention' : act === 'light-object' ? 'object' : 'torch');
   }
 
   /** Rooms whose projections are all released (the minimap lights them). */

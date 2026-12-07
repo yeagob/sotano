@@ -9,6 +9,7 @@ import { Player, type Carried } from '../src/entities/player';
 import { AIR, MAT } from '../src/content/materials';
 import { PARTS } from '../src/content/parts';
 import { POTION_IDS, POTIONS, type PotionId } from '../src/content/potions';
+import { flaskEffect, flaskName } from '../src/content/potion-text';
 import { createBus } from '../src/game/events';
 import { newAlembic } from '../src/game/alembic';
 import { newKitchen } from '../src/game/kitchen';
@@ -44,7 +45,7 @@ function rig(hand: Carried[], active: number | null = null, extra: Rig = {}): Ri
   const world: Rig = {
     get: () => AIR, set: vi.fn(), inside: () => true, idx: () => 7,
   };
-  const hud = { toast: vi.fn(), toastDrinkHint: vi.fn(), carriedChanged: vi.fn() };
+  const hud = { toast: vi.fn(), toastDrinkHint: vi.fn(), toastWithNotices: vi.fn(), carriedChanged: vi.fn() };
   return Object.assign(Object.create(Game.prototype), {
     player, hud, world,
     realm: 'dungeon', room: 0,
@@ -82,6 +83,17 @@ describe('the game chooses and uses the active carried item', () => {
     g.chooseCarried(-1);
     expect(g.player.activeIndex).toBe(0);
     expect(g.player.hand).toEqual([1, 2, 3]);
+  });
+
+  it('a meal or a potion made active shows the brief popup with its name only (issue #550)', () => {
+    const hearty = { potion: 'meal-hearty' as PotionId };
+    const g = rig([1, hearty, flask]);
+    g.chooseCarried(1);
+    expect(g.hud.toast).toHaveBeenLastCalledWith('hand.active', { item: flaskName(hearty) });
+    expect(g.hud.toast.mock.calls.at(-1)?.[1].item).not.toContain(flaskEffect(hearty));
+    g.chooseCarried(2);
+    expect(g.hud.toast).toHaveBeenLastCalledWith('hand.active', { item: flaskName(flask) });
+    expect(g.hud.toastDrinkHint).not.toHaveBeenCalled();
   });
 
   it('stepCarried steps the choice and wraps round, and does nothing with one carried item', () => {
@@ -185,7 +197,7 @@ describe('drinking a healing potion or meal at full health', () => {
     g.drink();
     expect(g.potions.drink).toHaveBeenCalled();
     expect(g.player.hand).toEqual([]);
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.drunk', expect.anything());
+    expect(g.hud.toastWithNotices).toHaveBeenCalledWith('potion.drunk', [], expect.anything());
   });
 
   it.each(healing)('%s is drunk below full health and heals', (id) => {
@@ -195,7 +207,7 @@ describe('drinking a healing potion or meal at full health', () => {
     expect(g.heal).toHaveBeenCalledWith(POTIONS[id].heal, `potion.${id}`);
     expect(g.potions.drink).toHaveBeenCalledWith({ potion: id });
     expect(g.player.hand).toEqual([]);
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.drunk', expect.anything());
+    expect(g.hud.toastWithNotices).toHaveBeenCalledWith('potion.drunk', [], expect.anything());
   });
 
   it('a potion without a heal is still drunk at full health', () => {

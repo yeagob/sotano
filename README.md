@@ -112,6 +112,7 @@ Three complete schemes; the game follows whichever device you used last (details
 | Recipe Book (with the Book of Secrets: every recipe, and what each presence takes) | **J** (J or **Esc** closes) | **D-pad Down** (**B** closes) | The tab button (top), the Recipes tab |
 | Star map (the floor you are on, or the crown) | **M** (M or **Esc** closes) | **View** (View or **B** closes) | The tab button (top), the Star map tab |
 | Field of view (on the menu) | Focus the slider and use **← →**, drag it, or click − and + | D-pad **← →** on the slider | Drag the bar, or tap − and + |
+| Practice light, intention light, torch light and light on objects (on the menu, Graphics) | Focus the switch and press **Enter** | **A** on the switch | Tap the switch |
 | New run | Hold **R** for 2 seconds | **View** (paused or dead) | New run on the pause menu, then confirm |
 | Download the book (at 100% completion) | **H** (paused or dead) | **X** (paused or dead) | Options → Run journal → Download the book, or the death screen |
 

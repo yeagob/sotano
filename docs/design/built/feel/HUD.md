@@ -61,6 +61,8 @@ Options opens the Graphics section. Its one setting is the **field of view**: ho
 
 It is set with the arrow keys or the mouse (drag the bar, or click − and +), the d-pad left and right on a pad, or a drag or a tap on − and + on a phone, and the line under the bar says how on the device in use. Only the world widens: the hands, the crosshair and the HUD stay where they are, and even at 100° the view never sees through a wall or a ceiling. Code: `src/game/settings.ts`, `Game.setFov`, `#graphics` in `index.html`.
 
+Under the field of view are four switches, all on by default: **Practice light**, **Intention light**, **Torch light** and **Light on objects** (*Luz de las prácticas*, *Luz de las intenciones*, *Luz de las antorchas*, *Luz sobre los objetos*). Torch light is the rooms' darkness and their torches' light below ground; Light on objects lets moving things (projections, the chest, pickups, loose cubes, the hands) take that light too, with no shadows ([LIGHTING](../../../art/LIGHTING.md) §3). The practices lying in the world give off their own colour, the good intentions in flight give off gold (a bad one gives none), a white bomb and its love explosion give off a burst of light, and the friends (allies, presences, peaceful creatures) give off a slight warm light under Practice light (DECISIONS §15.1). Each switch reads **On** or **Off** and is pressed the same way as the rest of the page: Enter, A or a tap. Off means no work for that kind in the frame. The choice is kept with the field of view. Code: `Game.updateDynamicLights`, `src/render/dynamic-lights.ts`.
+
 ## The seed
 
 The seed is shown on the pause card, in the inventory and on the death screen. Clicking it copies a share link, and the copy is confirmed with a toast.
@@ -76,4 +78,4 @@ A readout of the game state in the corner. It is off by default. F3 toggles it. 
 ## Open questions
 
 - The art record lists a house glyph among the minimap marks. The levels say there is no house on the surface, so the glyph should be checked. The owner decides whether the mark stays.
-- The rest of the ledger's settings (shake, flashes, head bob, interface scale, reduced motion, skin tone) is not built ([ART-NOT-BUILT](../../not-built/feel/ART-NOT-BUILT.md)). The field of view is built, in the menu's Graphics section.
+- The rest of the ledger's settings (shake, flashes, head bob, interface scale, reduced motion, skin tone) is not built ([ART-NOT-BUILT](../../not-built/feel/ART-NOT-BUILT.md)). The field of view and the two light switches are built, in the menu's Graphics section.

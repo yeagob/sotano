@@ -99,11 +99,24 @@ A boss is defeated when:
 Any of these runs the same defeat (`bossDown`):
 
 1. The boss room is marked cleared and its doors open.
-2. The boss's practice appears on its pedestal, with light and a chime.
+2. The boss's practice appears on its pedestal, with light and a chime (once per run: a boss beaten again in the same run pays nothing more, section 7.1).
 3. A toast says the boss is down, and the screen gives a short shake.
 4. The way down is cracked open after 1.5 seconds: the hole's top blocks crack in stages, then it opens.
 
 No boss drops a pickup or a part. The practice on the pedestal is drawn by the floor's seed from the pedestal pool.
+
+### 7.1 Allied bosses across runs (built, issue #537)
+
+A boss persuaded (its bar full, see [polarity](../encounters/POLARITY.md)) stays on the player's side in every later run. The save record keeps each boss's disposition by its id (`bosses` in [SAVE](../progression/SAVE.md) §1), independently of the run:
+
+- **Met friendly.** When the player next enters its room on its floor, in any run and after any reload, the boss is not summoned. It stands in its room at half its health on the player's side. The room does not seal and no fight music starts. The room counts as defeated, so its way down opens as after a fight (on floors 1 to 8 the toll still applies). Nothing is rewarded: no `bossOvercome`, no practice on the pedestal, no toast. As any ally, it does not leave its floor.
+- **Turned hostile.** A negative intention that brings it to zero turns it hostile again, as for any ally ([polarity](../encounters/POLARITY.md)). The save records it hostile at once. Its room closes its doors and the boss is a fight again, until it is beaten. If the player leaves without beating it, or the tab is closed, the next visit (new run or after a reload) summons it hostile.
+- **Beaten in combat.** A hostile boss beaten in combat pays the floor's reward once per run: `bossOvercome`, the practice on its pedestal and, for the Shadow, the staircase. A boss persuaded, turned back and persuaded again within one run pays once. A boss beaten is hostile in the save.
+- **Persuaded again.** A boss persuaded again becomes an ally in the save again.
+- **A run restored from a save.** A run save is written only at a calm moment. When Continue restores a run in which the boss is on the player's side, but the save records it hostile (the player turned it after that save), the boss comes back hostile, its fight waiting in its room.
+- **Each boss on its own.** Persuading one boss does not change another. The reward flag of each boss room (`rewarded`) is saved with the run (RUN-SAVE §17); a save without it reads as defeated.
+
+Tests: `tests/boss-alliances.test.ts` and `tests/boss-alliances-game.test.ts`.
 
 On floors 1 to 8 the way down asks a toll first (section 8). Floor 9 has none.
 
@@ -127,6 +140,7 @@ The owner's verdict on the first bosses was that they felt weak: few and poor at
 ## Open questions
 
 - **Entrance omen (not built).** The design asks for a 2.5-second omen where the whole arena's motes converge and the floor cracks along the boss's outline. The build uses the standard 1.5-second omen and no outline crack.
-- **Convertible bosses.** Any boss can be converted through the bar: the bar fills, the boss stays alive at half health on the player's side, and the room is counted defeated. Whether a converted boss stays an ally, or ends as a release, is the owner's call.
+- **Convertible bosses.** Any boss can be converted through the bar: the bar fills, the boss stays alive at half health on the player's side, and the room is counted defeated. Decided by issue #537: a converted boss stays an ally in every later run (section 7.1). Whether it ends as a release is still open (see the release item below).
+- **The Shadow as an ally (not verified in play).** Its allied fight, and its stillness ending on the player's side, are not checked in a played run. The stillness ending is not a persuasion and does not save an alliance.
 - **Floors 6 to 9.** Their bosses still use the older single-behaviour phases for some moves. The gap between each boss's built phases and its design is in its document.
 - **Release (not built).** A defeated boss dissolves. The design says its blocks become architecture (a stair, a bridge, a light, a door); that is not built: see [Voxel bodies](../../not-built/bosses/VOXEL-BODIES.md).

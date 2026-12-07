@@ -117,6 +117,21 @@ export class AchievementKeeper {
     this.save();
   }
 
+  /** Whether the boss `id` was left on the player's side (the save's `bosses`, issue #537). A boss the save does not name is hostile. */
+  bossAllied(id: string): boolean { return this.record.bosses?.[id]?.allied === true; }
+
+  /**
+   * Records that the boss `id` now stands on the player's side (`allied`) or is hostile again (issue #537). Saved at once; nothing
+   * is written when the save already says so, in the sandbox, the lab or a read-only record.
+   */
+  recordBoss(id: string, allied: boolean): void {
+    if (!this.live || this.record.readOnly) return;
+    const cur = this.record.bosses?.[id];
+    if (cur ? cur.allied === allied : !allied) return;
+    this.record.bosses = { ...this.record.bosses, [id]: { allied, at: Date.now() } };
+    this.save();
+  }
+
   /** The depth the last run faded on, for the Echo (the save's `fade`), or undefined when no Echo waits. */
   get fade(): number | undefined { return this.record.fade?.floor; }
 

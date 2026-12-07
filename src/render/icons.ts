@@ -45,7 +45,18 @@ export function iconCanvas(def: IconSource, scale = 4): HTMLCanvasElement {
   return c;
 }
 
-export function iconDataUrl(def: IconSource, scale = 4) { return iconCanvas(def, scale).toDataURL(); }
+// Bounded by the item catalogue times the scales used (2, 3, 5, 6): one entry per icon and size, never per copy held.
+const urls = new Map<string, string>();
+
+/** The icon as a data URL, cached per item and scale. Encoding the PNG is the expensive part: the HUD's item strip
+ *  asks for one per held item on every pickup and floor entry, so without this cache the cost grew with the items held
+ *  (issue #520). */
+export function iconDataUrl(def: IconSource, scale = 4): string {
+  const key = `${def.id}@${scale}`;
+  let url = urls.get(key);
+  if (url === undefined) { url = iconCanvas(def, scale).toDataURL(); urls.set(key, url); }
+  return url;
+}
 
 /** A HUD glyph (src/content/hud-icons.ts) as a data URL, one canvas pixel per glyph pixel. */
 export function hudIconUrl(icon: HudIcon): string {

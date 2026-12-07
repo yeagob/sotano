@@ -53,6 +53,10 @@ Players and testers report through the [issue templates](../../.github/ISSUE_TEM
 A release is cut when `develop` has enough for a version, or on a steady rhythm, whichever comes first.
 
 1. Create `release/<version>` from `develop`. Set `package.json` to the release version without the dev suffix (`npm version 0.2.0 --no-git-tag-version`). An alpha keeps its label (`npm version 0.2.6-alpha --no-git-tag-version`). Fix only what the release needs.
+   Then build the changelog section from the fragments, in this order:
+   1. `npm run changelog:check`
+   2. `npm run changelog:release -- <version>` (for example `npm run changelog:release -- 0.2.6-alpha`)
+   3. Commit `CHANGELOG.md` and the removal of the fragments together.
 2. Open a PR from `release/<version>` into **`main`**. CI must be green. Merge with a merge commit.
 3. Tag the merge commit on `main`: `git tag -a v0.2.0 -m "THE ROOTS 0.2.0"`, then push the tag. Publish the changelog section of the version as the GitHub release notes.
 4. Merge `main` back into `develop` (a `chore/back-merge-<version>` branch from `develop`, merged into `develop` by PR), and set `develop` to the next patch with the suffix (`0.2.1-dev` after 0.2.0). The owner decides when a MINOR comes next, not the release itself.
@@ -63,13 +67,13 @@ A release is cut when `develop` has enough for a version, or on a steady rhythm,
 
 [CHANGELOG.md](../../CHANGELOG.md) is the record of what each version changed, written for players and testers. It is kept in the repository, so the release notes travel with the code.
 
-- **Every pull request that merges into `develop` adds its entry to the changelog of the current version**, in the same branch. The entry is one line under the right heading (`Added`, `Changed`, `Fixed`, `Removed`), with the issue number: `- Locked doors open on contact, not from across the room (#5).`
-- **The current version is the `## Unreleased` section at the top**, which is the version in `package.json` on `develop` (`0.2.1-dev` today). Entries go there, never into a finished version.
-- **A PR with no changelog line is not ready to merge**, unless the change is invisible to players (a refactor, a test, a docs fix). Say so in the PR body.
-- **The tutorial and the book are never spoiled.** A change to the Roots' wall panels, a tutorial page or a page of the hidden book gets a line that names only the action: `- The tutorial was changed.`, `- The book was extended.`, `- The book was changed.` The line never says what a page teaches or tells, never quotes or paraphrases a panel, and never gives a page number, a title, an author or how many pages were added. The same holds for the pull request title, the release notes and the release announcement. The detail lives in the pull request body and the design documents, which players do not read as release notes.
-- **Cutting a release** (step 1 of Releases): the `release/<version>` branch renames `## Unreleased` to `## <version> · <date>` and opens an empty `## Unreleased` above it.
+- **Every pull request that merges into `develop` adds one fragment, `docs/changelog.d/<issue>.md`, and never edits `CHANGELOG.md`**, so concurrent pull requests never conflict on it. The format and the rules are in [docs/changelog.d/README.md](../changelog.d/README.md); agents follow the [`changelog` skill](../../.claude/skills/changelog/SKILL.md). A fragment starts with `### #<issue> — <short user-visible title>`, has one bullet per change and a `#### Deployment notes` heading.
+- **`## Unreleased` holds only a standard note** that points to the fragments. `npm run changelog:check` (CI job `changelog`) fails on a malformed fragment or on anything written under `## Unreleased`.
+- **A feature or fix PR with no fragment is not ready to merge**, unless the change is invisible to players and to the deployment (a refactor, a test, a docs fix). Label it `no-changelog` and say so in the PR body.
+- **The tutorial and the book are never spoiled.** A change to the Roots' wall panels, a tutorial page or a page of the hidden book gets a fragment whose title and bullets name only the action: `- The tutorial was changed.`, `- The book was extended.`, `- The book was changed.` The line never says what a page teaches or tells, never quotes or paraphrases a panel, and never gives a page number, a title, an author or how many pages were added. The same holds for the pull request title, the release notes and the release announcement. The detail lives in the pull request body and the design documents, which players do not read as release notes.
+- **Cutting a release** (step 1 of Releases): on the `release/<version>` branch, `npm run changelog:release -- <version>` writes the fragments into a new `## <version> · <date>` section under `## Unreleased`, highest issue first, resets `## Unreleased` to the note, regenerates the Table of Contents and deletes the fragments. `--dry-run` prints the result without changing anything.
 - **Publishing a release**: the tag's changelog section is the release notes. Copy it into the GitHub release for the tag, and publish it with the tag on `main`.
-- **Hotfixes** get their own `### Fixed` line under the new patch version.
+- **Hotfixes** add their fragment on the `hotfix/*` branch and run `npm run changelog:release -- <dotted label>` there (`0.3.5.f2`, `0.2.8-alpha.f1`), so the fix gets its own section under the new label.
 
 ## Hotfixes
 

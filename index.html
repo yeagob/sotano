@@ -86,6 +86,9 @@
     html, body { margin: 0; height: 100%; background: var(--pal-ink-void); overflow: hidden; color: var(--ui-text);
       font: 15px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; user-select: none; }
     #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+    #resume-backdrop, .resume-backdrop-source { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #resume-backdrop { object-fit: cover; }
+    .resume-backdrop-source { border: 0; opacity: 0; }
     img { image-rendering: pixelated; }
     /* the cellar slate: ink panel, ink outline, inner bevel, chamfered corners, no radius, no blur */
     .slate { background: color-mix(in srgb, var(--ui-panel) 95%, transparent); outline: 1px solid var(--ui-line);
@@ -186,14 +189,6 @@
 
     /* hand slots */
     #hand { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; }
-    /* the held-item label: the flask or meal in hand, named above the hand (sotano-popups: persistent status) */
-    #held { position: fixed; left: 50%; bottom: calc(18px + 24 * var(--u) + 10px); transform: translateX(-50%); pointer-events: none;
-      display: none; flex-direction: column; align-items: center; gap: 2px; max-width: min(92vw, 420px); padding: 4px 10px; text-align: center;
-      color: var(--ui-text); font-size: calc(11 * var(--u)); }
-    #held.show { display: flex; }
-    #held b { font-weight: 600; }
-    #held span { opacity: 0.85; }
-    body.dev-touch #held { bottom: calc(8px + 16 * var(--u) + 10px); }
     .slot { position: relative; width: calc(24 * var(--u)); height: calc(24 * var(--u)); padding: 4px; }
     .slot.on { box-shadow: inset 0 0 0 2px var(--ui-gold); }
     .slot.extra { opacity: 0.55; }
@@ -340,6 +335,7 @@
     #graphics label { flex: 1; color: var(--ui-text); }
     #graphics output { color: var(--ui-gold); font-weight: bold; font-variant-numeric: tabular-nums; }
     #overlay #graphics button { flex: none; width: 28px; height: 28px; padding: 0; font-weight: bold; }
+    #overlay #graphics button.switch { width: auto; min-width: 84px; padding: 0 10px; }
     #graphics input { flex: 1; min-width: 0; height: 28px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
     #graphics input:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
     #graphics input::-webkit-slider-runnable-track { height: 6px; background: var(--ui-line); box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); }
@@ -352,7 +348,7 @@
     #overlay .credits p { flex: 1; margin: 0; }
     #overlay .credits a { color: var(--ui-text-2); }
     #overlay .credits a:hover, #overlay .credits a:focus-visible { color: var(--ui-gold); }
-    #version { flex: none; font-size: 14px; color: var(--ui-faded); font-variant-numeric: tabular-nums; }
+    #version { flex: none; color: var(--ui-faded); }
     #overlay .credits .coffee, #overlay .credits .bug { flex: none; display: block; width: 28px; height: 28px; background: center / 24px 24px no-repeat var(--ui-line);
       box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); image-rendering: pixelated; }
     #overlay .credits .coffee { background-image: var(--ico-coffee); }
@@ -420,10 +416,39 @@
     #photostrip .strip .row { display: flex; gap: 4px; overflow: hidden; }
     #photostrip .strip img { width: 40px; height: 40px; flex: none; padding: 2px 2px 6px; background: var(--ui-text); image-rendering: auto; }
     #photostrip .strip:hover, #photostrip .strip:focus-visible { color: var(--ui-gold); outline: none; }
+    /* the full-screen photo (issue #529): the tab fills the screen on the dark backdrop; the photo is a window that zooms and pans */
+    /* Both the album card and its parent slate must release their clip in full-screen mode. */
+    #overlay:has(#photos.viewer) > .card, #overlay #photos.viewer .card { clip-path: none; }
+    #overlay #photos.viewer { position: fixed; inset: 0; z-index: 2; padding: 0; background: var(--photo-backdrop); overflow: hidden; }
+    #overlay #photos.viewer .card { width: 100%; height: 100%; margin: 0; padding: 0; display: flex; flex-direction: column; background: none; box-shadow: none; }
+    #photos.viewer header { display: none; }
+    #photos.viewer .big { position: relative; flex: 1; min-height: 0; width: 100%; max-width: none; margin: 0; display: flex; flex-direction: column; }
+    #photos.viewer .big .stage { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+    #photos.viewer .big .shot {
+      /* Size the paper against the available stage, and its border against the paper, not the viewport. */
+      --paper: max(0px, min(calc(100vw - 120px), calc((100dvh - 116px) / 1.1)));
+      width: var(--paper); min-width: 0; box-sizing: border-box;
+      padding: calc(var(--paper) * .04) calc(var(--paper) * .04) calc(var(--paper) * .14);
+      cursor: default;
+    }
+    @supports (width: 1cqw) {
+      #photos.viewer .big .shot { --paper: max(0px, min(calc(100cqw - 120px), calc(100cqh / 1.1))); }
+    }
+    #photos.viewer .big .view { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; touch-action: none; cursor: grab; }
+    #photos.viewer .big .view:active { cursor: grabbing; }
+    #photos.viewer .big .view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; user-select: none; pointer-events: none; }
+    #photos.viewer .big .x, #photos.viewer .big .zoom button { font: bold 20px/1 "Pixelify Sans", system-ui, sans-serif; color: var(--ui-text); background: var(--ui-line); border: 0; cursor: pointer; clip-path: var(--cut); }
+    #photos.viewer .big .x { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; }
+    #photos.viewer .big .zoom { position: absolute; top: 68px; right: 12px; display: flex; flex-direction: column; gap: 8px; }
+    #photos.viewer .big .zoom button { width: 44px; height: 44px; font-size: 24px; }
+    #photos.viewer .big .x:hover, #photos.viewer .big .x:focus-visible, #photos.viewer .big .zoom button:hover, #photos.viewer .big .zoom button:focus-visible { color: var(--ui-gold); outline: none; box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    #photos.viewer .big .hint { margin: 4px 8px; text-align: center; }
+    #photos.viewer .big figcaption { flex-wrap: wrap; gap: 6px; margin: 4px 8px 10px; }
+    #photos.viewer .big figcaption button { min-height: 44px; padding-inline: clamp(8px, 2vw, 16px); }
     #viewfinder { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
     #viewfinder[hidden] { display: none; }
-    body.photo-mode #status, body.photo-mode #hand, body.photo-mode #held, body.photo-mode #corner, body.photo-mode #crosshair,
-    body.chakra-rite #status, body.chakra-rite #hand, body.chakra-rite #held, body.chakra-rite #corner, body.chakra-rite #crosshair { visibility: hidden; }
+    body.photo-mode #status, body.photo-mode #hand, body.photo-mode #corner, body.photo-mode #crosshair,
+    body.chakra-rite #status, body.chakra-rite #hand, body.chakra-rite #corner, body.chakra-rite #crosshair { visibility: hidden; }
     #viewfinder .frame { position: absolute; left: 50%; top: 50%; width: min(100vw, 100vh); height: min(100vw, 100vh); transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--vf-mask) 82%, transparent); outline: 2px solid color-mix(in srgb, var(--vf-line) 70%, transparent); outline-offset: -14px; }
     #viewfinder .hint { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; text-align: center; font: 18px/1.3 "Pixelify Sans", system-ui, sans-serif; color: var(--vf-line); text-shadow: 0 2px 0 var(--vf-mask); }
     #recipebook { display: none; }
@@ -803,7 +828,13 @@
   <link rel="stylesheet" href="/src/game/achievements-page.css" />
   <!-- Vercel Web Analytics: counts page views only, no game events -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
-  <script defer src="/_vercel/insights/script.js"></script>
+  <script>
+    if (window === parent || !new URLSearchParams(location.search).has('resume-backdrop')) {
+      const analytics = document.createElement('script');
+      analytics.src = '/_vercel/insights/script.js';
+      document.head.append(analytics);
+    }
+  </script>
 </head>
 <body>
   <!-- Crawlers that do not run scripts read this. Players with scripts off see it too. The game itself is a canvas. -->
@@ -838,7 +869,6 @@
     <div id="phase-tint" aria-hidden="true"></div>
   </div>
   <div id="hand"></div>
-  <div id="held" aria-live="polite"></div>
   <div id="corner"><canvas id="minimap" class="slate"></canvas><div id="depth"></div></div>
   <div id="debug"></div>
   <div id="banner"></div>
@@ -871,7 +901,8 @@
           <p class="tagline" data-i18n="intro.tagline">Go deeper within, break free from what holds you back, and know yourself.</p>
           <div class="primary-actions">
             <button type="button" class="menu-action primary title-only" id="continue-run" hidden><span aria-hidden="true">▸</span><strong data-i18n="menu.continue">Continue</strong></button>
-            <button type="button" class="menu-action primary" id="play" data-act="resume"><span aria-hidden="true">▸</span><strong id="play-label" data-i18n="menu.play">Play</strong></button>
+            <p class="continue-preview" id="continue-preview" hidden></p>
+            <button type="button" class="menu-action primary" id="play" data-act="resume"><span aria-hidden="true">▸</span><strong id="play-label" data-i18n="menu.play">New Game</strong></button>
             <button type="button" class="menu-action run-only" data-page-link="restart"><strong data-i18n="pause.newRun">New run</strong></button>
             <button type="button" class="menu-action" data-page-link="saves"><strong data-i18n="menu.saves">Save and load</strong></button>
             <button type="button" class="menu-action" data-page-link="options"><strong data-i18n="menu.options">Options</strong></button>
@@ -936,6 +967,10 @@
               <button type="button" data-act="fov-up" aria-label="Wider field of view">+</button>
             </div>
             <p id="fov-hint" class="hint"></p>
+            <div class="row"><label for="light-practice" data-i18n="graphics.practiceLight">Practice light</label><button type="button" id="light-practice" class="switch" data-act="light-practice" role="switch" aria-checked="true">On</button></div>
+            <div class="row"><label for="light-intention" data-i18n="graphics.intentionLight">Intention light</label><button type="button" id="light-intention" class="switch" data-act="light-intention" role="switch" aria-checked="true">On</button></div>
+            <div class="row"><label for="light-torch" data-i18n="graphics.torchLight">Torch light</label><button type="button" id="light-torch" class="switch" data-act="light-torch" role="switch" aria-checked="true">On</button></div>
+            <div class="row"><label for="light-object" data-i18n="graphics.objectLight">Light on objects</label><button type="button" id="light-object" class="switch" data-act="light-object" role="switch" aria-checked="true">On</button></div>
           </section></div>
           <section class="menu-page" data-menu-page="controls" hidden>
             <h2 data-i18n="intro.controls">Controls</h2><table id="controls"></table>

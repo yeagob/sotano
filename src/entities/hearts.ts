@@ -10,6 +10,10 @@ export const MAX_TOTAL_HEARTS = 12;
 export const STAR_SECONDS = 30;
 /** Seconds of charge without a hit before the provisional container becomes a heart container (#498). */
 export const BLOOD_CHARGE_SECONDS = 30;
+/**
+ * The berserker's factors (#554). One berserker heart gives these; every further one applies damage, jump and range
+ * again, so two hearts are 1.5 × 1.5 damage and 0.3 × 0.3 range. Move speed is the same for any number of hearts.
+ */
 export const BERSERK_DAMAGE = 1.5;
 export const BERSERK_SPEED = 1.5;
 export const BERSERK_JUMP = 1.5;
@@ -59,6 +63,19 @@ export function tickBloodCharge(c: BloodCharge, dt: number): boolean {
 export const bloodFill = (c: BloodCharge) => Math.min(1, Math.max(0, c.t / BLOOD_CHARGE_SECONDS));
 
 export const berserk = (layers: readonly HeartLayer[]) => layers.some(l => l.kind === 'berserker');
+/** The berserker level (#554): one per berserker heart held; a Berserker Draught alone is level one; 0 is off. */
+export const berserkLevel = (layers: readonly HeartLayer[], drinking: boolean): number =>
+  Math.max(layers.filter(l => l.kind === 'berserker').length, drinking ? 1 : 0);
+/** The stat multipliers of a berserker level (level 0 gives none). Each berserker stat is one `mul` modifier. */
+export function berserkStats(level: number): { stat: 'damage' | 'moveSpeed' | 'jump' | 'range'; value: number }[] {
+  if (level <= 0) return [];
+  return [
+    { stat: 'damage', value: BERSERK_DAMAGE ** level },
+    { stat: 'moveSpeed', value: BERSERK_SPEED },
+    { stat: 'jump', value: BERSERK_JUMP ** level },
+    { stat: 'range', value: BERSERK_RANGE ** level },
+  ];
+}
 
 /**
  * The black heart's toxic aura (#178, docs/design/built/player/hearts/BLACK.md): while the player

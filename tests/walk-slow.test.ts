@@ -157,7 +157,7 @@ describe('the blocks and the projections under the scale', () => {
     const actors: Actor[] = [];
     const host = {
       solid: (x: number, y: number, z: number) => y < 0 || y >= 8 || x < 0 || x >= 13 || z < 0 || z >= 7,
-      worldVersion: () => 1, actors: () => actors, actor: (id: number) => actors.find(a => a.id === id),
+      draw: () => 0.5, worldVersion: () => 1, actors: () => actors, actor: (id: number) => actors.find(a => a.id === id),
       room: () => ({ id: 0, x0: 0, y0: 0, z0: 0, w: 13, d: 7, hx: 0, hz: 0 }), elemVersion: () => 0,
       pickupsIn: () => [], hazard: () => null, contact: () => {}, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, rng: () => new Rng(1), projectileHit: () => {}, projectileBlock: () => false,
       smash: () => false, burst: () => {}, died: () => {}, particles: () => {}, hurtActor: () => {},

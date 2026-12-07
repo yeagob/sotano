@@ -7,12 +7,13 @@ export default defineItem({
   id: 'chunking',
   name: 'Chunking',
   description: 'A big thing becomes small pieces you can carry.',
-  effect: 'An intention that hits a projection or a block splits into two: each has half the damage and mining, 60% of the speed, and flies on in its own direction.',
+  effect: 'An intention that hits a projection or a block splits into two: each has half the damage and mining, 60% of the speed, and flies on in its own direction. Carry 1 more block.',
   inspiredBy: 'Chunking (George A. Miller, The Magical Number Seven, 1956)',
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'intent'],
   color: pal('path.mind.glow'),
   quality: 3,
+  stats: [{ stat: 'carry', layer: 'add', value: 1 }],
   icon: {
     rows: [
       'ccccccccc...',

@@ -1,10 +1,414 @@
 # Changelog
 
-What changed in each version of THE ROOTS, for players and testers. Every pull request that merges into `develop` adds its line under the `Unreleased` heading below; a release turns that section into the version's heading and publishes it with the tag. The process is in [docs/process/GITFLOW.md](docs/process/GITFLOW.md#changelog).
+What changed in each version of THE ROOTS, for players and testers. Every pull request that merges into `develop` adds one fragment to [docs/changelog.d/](docs/changelog.d/README.md) and never edits this file; a release merges the fragments into the version's section (`npm run changelog:release -- <version>`) and publishes it with the tag. The process is in [docs/process/GITFLOW.md](docs/process/GITFLOW.md#changelog).
 
 Changes to the tutorial and to the book are listed without their content, so nothing is spoiled: a line says only that the tutorial or the book was changed or extended.
 
+## Table of Contents
+
+- [Unreleased](#unreleased)
+- [0.4.0 · 2026-12-06](#040--2026-12-06)
+- [0.3.5.f5 · 2026-12-06](#035f5--2026-12-06)
+- [0.3.5.f4 · 2026-12-06](#035f4--2026-12-06)
+- [0.3.5.f3 · 2026-12-06](#035f3--2026-12-06)
+- [0.3.5.f2 · 2026-12-05](#035f2--2026-12-05)
+- [0.3.5.f1 · 2026-12-05](#035f1--2026-12-05)
+- [0.3.5 · 2026-12-05](#035--2026-12-05)
+- [0.3.4.f2 · 2026-12-04](#034f2--2026-12-04)
+- [0.3.4.f1 · 2026-12-04](#034f1--2026-12-04)
+- [0.3.4 · 2026-12-04](#034--2026-12-04)
+- [0.3.3 · 2026-12-02](#033--2026-12-02)
+- [0.3.2-alpha.f2 · 2026-12-02](#032-alphaf2--2026-12-02)
+- [0.3.2-alpha.f1 · 2026-11-30](#032-alphaf1--2026-11-30)
+- [0.3.2-alpha · 2026-11-30](#032-alpha--2026-11-30)
+- [0.3.1-alpha.f3 · 2026-11-29](#031-alphaf3--2026-11-29)
+- [0.3.1-alpha.f2 · 2026-11-29](#031-alphaf2--2026-11-29)
+- [0.3.1-alpha.f1 · 2026-11-29](#031-alphaf1--2026-11-29)
+- [0.3.1-alpha · 2026-11-29](#031-alpha--2026-11-29)
+- [0.3.0-alpha.f1 · 2026-11-27](#030-alphaf1--2026-11-27)
+- [0.3.0-alpha · 2026-11-27](#030-alpha--2026-11-27)
+- [0.2.9-alpha.f5 · 2026-11-25](#029-alphaf5--2026-11-25)
+- [0.2.9-alpha.f4 · 2026-11-24](#029-alphaf4--2026-11-24)
+- [0.2.9-alpha.f3 · 2026-11-24](#029-alphaf3--2026-11-24)
+- [0.2.9-alpha.f2 · 2026-11-23](#029-alphaf2--2026-11-23)
+- [0.2.9-alpha.f1 · 2026-11-23](#029-alphaf1--2026-11-23)
+- [0.2.9-alpha · 2026-11-23](#029-alpha--2026-11-23)
+- [0.2.8-alpha.f3 · 2026-11-22](#028-alphaf3--2026-11-22)
+- [0.2.8-alpha.f2 · 2026-11-21](#028-alphaf2--2026-11-21)
+- [0.2.8-alpha.f1 · 2026-11-21](#028-alphaf1--2026-11-21)
+- [0.2.8-alpha · 2026-11-21](#028-alpha--2026-11-21)
+- [0.2.7-alpha.f1 · 2026-11-20](#027-alphaf1--2026-11-20)
+- [0.2.7-alpha · 2026-11-20](#027-alpha--2026-11-20)
+- [0.2.6-alpha · 2026-11-19](#026-alpha--2026-11-19)
+- [0.2.5.f1 · 2026-11-15](#025f1--2026-11-15)
+- [0.2.5 · 2026-11-15](#025--2026-11-15)
+- [0.2.4.f1 · 2026-11-14](#024f1--2026-11-14)
+- [0.2.4 · 2026-11-13](#024--2026-11-13)
+- [0.2.3.f1 · 2026-11-11](#023f1--2026-11-11)
+- [0.2.3 · 2026-11-10](#023--2026-11-10)
+- [0.2.2.f2 · 2026-11-10](#022f2--2026-11-10)
+- [0.2.2.f1 · 2026-11-10](#022f1--2026-11-10)
+- [0.2.2 · 2026-11-10](#022--2026-11-10)
+- [0.2.1 · 2026-11-08](#021--2026-11-08)
+- [0.2.0 · 2026-11-07](#020--2026-11-07)
+- [0.1.2 · 2026-10-31](#012--2026-10-31)
+- [0.1.1 · 2026-10-31](#011--2026-10-31)
+
 ## Unreleased
+
+Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.4.0 · 2026-12-06
+
+### #579 — Giant roots meet the dungeon
+
+- **World generation (src/world/floor.ts)**: Real intersections of giant tree roots are exposed in walls, ceilings and floors where roots pass through rooms.
+
+#### Deployment notes
+
+The world generator changed from version 46 in 0.3.5.f5 to version 49. In-progress runs from older generations cannot be resumed; start a new run after updating. Permanent progression, including achievements and mastery, and Polaroid photos are retained.
+
+### #579 � The tree grows roots underground
+
+- **Changed (src/world/floor.ts)**: Wooden roots spread into the earth beneath the giant tree, thinning as they descend.
+
+Issue: https://github.com/yeagob/sotano/issues/579
+
+#### Deployment notes
+
+Generation version 47 discards in-progress runs from earlier generation versions; permanent progress remains. Older seed links show the version warning and generate the new terrain.
+
+### #575 — Avoidance stays out longer after it reappears
+
+- **Changed (src/content/enemies/avoidance.ts)**: After Avoidance breaks out, it stays visible and hittable for a random time between its old window (about 2 seconds) and five times that (about 10 seconds). In that time it hops, steps, aims and shoots again in each cycle, with the same warning and attack cues.
+- **Changed (src/entities/enemies.ts, src/enemies/types.ts, src/game/game.ts)**: Enemy behaviours can draw a random number from the run's enemy stream, the only randomness they may use, so the window is the same for the same seed.
+
+Issue: https://github.com/yeagob/sotano/issues/575
+
+#### Deployment notes
+
+No deployment action required.
+
+### #573 — Sharper Polaroid photos
+
+- **Polaroid (src/render/photo-capture.ts)**: New shots are rendered at 640 × 640 instead of 320 × 320, with more detail when enlarged. Existing photos are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #568 — Clear loose dressing in the Roots
+
+- **Tutorial (src/world/floor.ts)**: The tutorial layout was tidied up.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #565 — Keep full-screen Polaroid photos square
+
+- **Polaroid viewer (index.html)**: A maximized photo stays fully visible even in a short, wide browser window. The paper frame scales with the photo and the actions wrap on small screens.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #563 — Chunking lets you carry one more block
+
+- **Chunking carries one more block (src/content/items/chunking.ts)**: the bonus adds to the blocks you already carry, so it stacks with Furoshiki, Second Brain and Letters from a Stoic. Holding all four reaches the limit of 9 blocks.
+- **Effect text in English and Spanish (src/i18n/locales/es.ts)**: the Chunking effect now says it carries one more block.
+
+Issue: https://github.com/yeagob/sotano/issues/563
+
+#### Deployment notes
+
+No deployment action required.
+
+### #560 — Clarify the New Game button
+
+- **Title screen (src/i18n/locales/)**: The button that starts a fresh game is now labeled New Game in English and Partida nueva in Spanish, distinct from Continue.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #556 — Fixed: the wind-hall stair is on your side of the wall
+
+- **Fixed (src/content/rooms.ts)**: In the wind-hall room, the stair of terraces stands on the side of the obsidian wall you come from. Dig through the plugs, climb it onto the wall and drop down beyond it, where the creatures are; the stair no longer lies on the far side, out of reach.
+
+Issue: https://github.com/yeagob/sotano/issues/556
+
+#### Deployment notes
+
+No deployment action required.
+
+### #555 — Stretch pulls red hearts only while you are hurt
+
+- **Fixed (src/game/game.ts)**: Under Stretch, a red heart below the Roots is no longer dragged to you at full health; it stays where it lies until you are hurt, as on the Roots (#555).
+- **Fixed (src/game/game.ts)**: Under Stretch, a blue, black, stone, berserker or blood heart is pulled only when there is room for it in your containers (and no blood charge is running), so a heart you cannot take stays where it lies (#555).
+- **Changed (src/content/items/stretch.ts, src/i18n/locales/es.ts)**: Stretch's effect line says that a red heart is pulled only while you are hurt (#555).
+
+Audit (#555): keys and bombs are always taken, so they are still pulled; star hearts always fit, so they are still pulled; practices and parts are never pulled. Nothing else changed.
+
+Issue: https://github.com/yeagob/sotano/issues/555
+
+#### Deployment notes
+
+No deployment action required.
+
+### #554 — Berserker hearts stack
+
+- **Changed (src/entities/hearts.ts, src/game/game.ts)**: Each berserker heart held adds its berserker effect again: damage and jump ×1.5 and intention range ×0.3 per heart, so two hearts give damage and jump ×2.25 and range ×0.09, and three give ×3.375 and ×0.027. One heart is unchanged (#554).
+- **Changed (src/game/game.ts)**: Move speed stays ×1.5 whatever the number of berserker hearts. A Berserker Draught alone still counts as one level, and it adds no level while hearts are held (#554).
+- **Changed (src/core/stats.ts)**: The lowest intention range is 0.02 instead of 0.2, so stacked berserker hearts can shorten it further. Jump still stops at ×5 and range at ×0.02 from four hearts on (#554).
+
+Issue: https://github.com/yeagob/sotano/issues/554
+
+#### Deployment notes
+
+No deployment action required.
+
+### #552 — The practice explanation closes on the first click
+
+- **The practice card closes on the first click (src/game/hud.ts, src/input/gestures.ts)**: with the mouse locked, a click that moved a little no longer counts as a drag, so one click on "Tap to continue" closes the card.
+- **The click that closes the card does nothing else (src/game/game.ts)**: it no longer also fires a shot, places a block or jumps in the play that follows.
+
+Issue: https://github.com/yeagob/sotano/issues/552
+
+#### Deployment notes
+
+No deployment action required.
+
+### #551 — Closing the meditation library no longer starts a sitting
+
+- **Fixed (src/game/meditation-view.ts)**: The ✕ of the Sanctuary's meditation library goes back to the Sanctuary Home without starting the selected meditation; a press on a control now answers only that control, and choosing a meditation still starts it (#551).
+
+Issue: https://github.com/yeagob/sotano/issues/551
+
+#### Deployment notes
+
+No deployment action required.
+
+### #550 — Meals and potions no longer stay on screen while selected
+
+- **Active item (src/game/hud.ts)**: When a hearty meal, a light meal or a potion becomes the active item, the brief popup that announces the active item shows its name only, and fades by itself even while it stays selected. The persistent label above the hand is gone.
+
+Issue: https://github.com/yeagob/sotano/issues/550
+
+#### Deployment notes
+
+No deployment action required.
+
+### #537 — Bosses won by persuasion stay allied
+
+- **Added (src/game/game.ts, src/game/meta.ts)**: a boss persuaded with positive intentions stays on your side in every later run. On its floor it is met friendly: no fight, no seal and no reward, and its way down opens as after a fight.
+- **Changed (src/game/game.ts)**: attacking an allied boss until it turns hostile saves that at once. It stays a fight on later visits, even if you leave or the game is reloaded. Defeating it in combat grants the floor's reward, once per run.
+- **Changed (src/game/game.ts)**: the boss bar shows only during a fight, not for a boss already on your side.
+- **Changed (src/game/meta.ts)**: forgetting the Roots keeps which bosses are allied.
+
+Issue: https://github.com/yeagob/sotano/issues/537
+
+#### Deployment notes
+
+No deployment action required. The save record gains an optional field; older saves read as no boss allied, and no version is bumped.
+
+### #534 — Thrown blocks knock projections back
+
+- **Changed (src/game/game.ts, src/physics/debris.ts)**: a block you throw that hits a projection shoves it back along the impact, about a block and a quarter on the ground, and it stops at walls. Kicked blocks, other attacks and misses are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/534
+
+#### Deployment notes
+
+No deployment action required.
+
+### #533 — Resume play when tapping or clicking outside the pause menu
+
+- **Pause card (src/game/menu-pointer.ts, src/game/hud.ts)**: A tap on a phone, or a click on a computer, on the pause card's backdrop outside the card resumes the run, as Continue does. A tap inside the card does nothing there.
+
+Issue: https://github.com/yeagob/sotano/issues/533
+
+#### Deployment notes
+
+No deployment action required.
+
+### #532 — Discharge is a jump attack
+
+- **Landing shockwave (src/content/items/discharge.ts, src/game/game.ts)**: a landing from a long fall sends a ring of light out of your feet that expands over about a third of a second. It is 4.25 blocks wide (about twice the old area), hits every projection inside for 8 points (twice the old damage) and shoves each one hard, once per landing.
+- **Camera and vibration**: the landing shakes the view lightly and vibrates on devices that support it. With reduced motion the ring is drawn whole and does not expand, and the view does not shake; the vibration stays.
+- **Landing mark (src/content/items/discharge.ts, src/core/damage.ts)**: each long landing leaves a crack on the ground under your feet and wears it by 10% of your excavation strength. One landing does not break a normal block; repeated landings on the same spot do. Dirt can break in about nine landings.
+- **Texts (src/i18n/locales/es.ts)**: the Spanish description of Discharge gives the new numbers.
+
+Issue: https://github.com/yeagob/sotano/issues/532
+
+#### Deployment notes
+
+No deployment action required.
+
+### #529 — Added: Full-screen photo viewer
+
+- **Added (src/game/photo-viewer.ts, src/game/photos-view.ts, src/game/download.ts, src/game/photo-share.ts)**: A photo on the wall opens the photos tab with the nearest photo selected; a photo opens full-screen with zoom, pan, Download and Share (#529).
+
+Issue: https://github.com/yeagob/sotano/issues/529
+
+#### Deployment notes
+
+No deployment action required.
+
+### #526 - Balance potions and meals in chests and crates
+
+- **Chest rewards (src/game/chest-draws.ts)**: Free-standing chests now have a 10% chance to give a potion or a meal; more expensive locks raise those odds if the chest gives no practice.
+- **Crate rewards (src/content/tables/crates.ts)**: Eligible crate breaks have a 5% chance to give a potion or a meal as their base reward, replacing other drops where possible.
+
+Issue: https://github.com/yeagob/sotano/issues/526
+
+#### Deployment notes
+
+No deployment action required. The generation version and save format are unchanged.
+
+### #526 — Added: potions and meals in chests
+
+- **Added (src/content/tables/chests.ts)**: Chests can now rarely hold a potion or a meal, on any floor (#526).
+
+Issue: https://github.com/yeagob/sotano/issues/526
+
+#### Deployment notes
+
+No deployment action required.
+
+### #524 — Fixed: practice stat feedback shows on drink and door
+
+- **Fixed (src/game/practice-notices.ts, src/game/hud.ts)**: A practice that adds a stat when you drink or open a door now shows it: the potion or lock line no longer hides it (#524).
+
+Issue: https://github.com/yeagob/sotano/issues/524
+
+#### Deployment notes
+
+No deployment action required.
+
+### #523 — Fixed: Practice options are selected on the press
+
+- **Fixed (src/game/menu-pointer.ts, src/game/hud.ts)**: Presence offer and choice options are selected when a mouse or pen is pressed, not when it is released; a touch selects on lift unless it pans (#523).
+
+Issue: https://github.com/yeagob/sotano/issues/523
+
+#### Deployment notes
+
+No deployment action required.
+
+### #522 — Changed: a longer covered walk into the giant tree
+
+- **Changed (src/world/walkway.ts)**: The tunnel from the staircase now leads into the giant tree's centre by a longer covered walk (#522).
+
+Issue: https://github.com/yeagob/sotano/issues/522
+
+#### Deployment notes
+
+No deployment action required.
+
+### #521 — Fixed: Click outside a main-menu pop-up closes it
+
+- **Fixed (src/game/hud.ts, src/game/menu-pointer.ts)**: A click outside a main-menu pop-up (Save and load, Options, Achievements and the rest) closes it, as its Back button does (#521).
+
+Issue: https://github.com/yeagob/sotano/issues/521
+
+#### Deployment notes
+
+No deployment action required.
+
+### #520 — Fixed: a faster HUD with many practices held
+
+- **Fixed (src/render/icons.ts, src/items/inventory.ts)**: Picking up or changing floor with many practices held is faster: the HUD item strip no longer re-encodes every icon, and the item rebuild removes its effects in one pass (#520).
+
+Issue: https://github.com/yeagob/sotano/issues/520
+
+#### Deployment notes
+
+No deployment action required.
+
+### #519 — Make the Continue summary easier to read
+
+- **Title screen (src/game/interface.css)**: The saved-run summary is right aligned and bold, using the same typography as the version stamp.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #519 — Keep the saved backdrop visible while title assets load
+
+- **Saved-run backdrop (src/game/resume-backdrop.ts)**: The title no longer waits for unrelated images before drawing a saved view. Its unlocked, unsealed passages are shown open without changing the saved run.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #519 — See your saved run on the title screen
+
+- **Saved-run backdrop (src/game/resume-backdrop.ts)**: When Continue is available, the title shows a still view of where your saved run resumes.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #519 — Simplify the saved-run summary
+
+- **Title screen (src/game/save-menu.ts)**: Continue shows the floor, actual play time in whole minutes and save date in one compact line. It no longer lists keys or bombs.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #519 — Changed: a preview of the saved run under Continue
+
+- **Changed (src/game/save-menu.ts, index.html, src/game/interface.css)**: The title shows a preview of the saved run under Continue (its floor, time, keys and bombs), and Continue appears only for an unfinished run of this version (#519).
+
+Issue: https://github.com/yeagob/sotano/issues/519
+
+#### Deployment notes
+
+No deployment action required.
+
+### #518 — Changed: The Echo prefers a practice you do not hold
+
+- **Changed (src/content/presences/echo.ts, src/game/meta.ts)**: The Echo gives back a practice you do not already hold, when one of the practices kept from your last run is free (#518).
+
+Issue: https://github.com/yeagob/sotano/issues/518
+
+#### Deployment notes
+
+No deployment action required.
+
+### #502 — Roots room details
+
+- **Added (src/render/room-dressing.ts)**: Small exposed roots and sediment in the start and treasure rooms.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #502 — Added: torch light in every room and wall fire lamps
+
+- **Added (src/render/room-light.ts)**: Every floor below the surface is dark and lit by its torches, with a mood per floor; fires burn low while a room holds projections and rise when it is cleared; a new graphics option, Torch light, switches it off (#502).
+- **Added (src/render/room-light.ts)**: Projections, the chest, pickups, loose cubes and the hands take the rooms' darkness and torch light, without shadows; a new graphics option, Light on objects, switches it off (#502).
+- **Added (src/render/eye-glow.ts, src/render/friendly-light.ts)**: Projections' eyes glow faintly so they can be found in the dark, and allies, presences and creatures give a slight warm light (#502).
+- **Changed (src/render/panel-holo.ts)**: The tutorial holograms flicker softly now and then, with a faint grain and line (#502).
+- **Added (src/render/room-dressing.ts, src/render/dressing-plan.ts)**: Every room has one to four wall fire lamps, moss in damp corners and soot over each lamp; no dirt strips on the joins (#502).
+- **Added (src/render/dynamic-lights.ts)**: Practices and intentions light the blocks around them; two new graphics options switch each off (#502).
+- **Changed (src/render/panel-holo.ts)**: The tutorial panels are warm holograms projected onto the wall from a root's seed of light (#502).
+- **Changed (src/render/room-light.ts)**: Room light stays continuous across corners and on floor cubes (#502).
+- **Fixed (src/render/chest-model.ts)**: The bands on a chest's lid and the clasp of a practice chest no longer flicker where they meet the wood and the trim (#502).
+- **Changed (src/combat/intents.ts, src/game/game.ts)**: Negative intentions, negative missiles and dark bombs give no light; a white bomb glows and its love explosion is a burst of light (#502).
+- **Fixed (src/render/room-light.ts)**: A lit room far away no longer jumps in brightness as you walk toward it, the light eases between floors, and water and doors sit in the rooms' shade (#502).
+- **Fixed (src/render/room-dressing.ts)**: The soot above a wall lamp no longer flickers at the top of the fixture (#502).
+- **Fixed (src/render/debris-view.ts, src/game/game.ts)**: The cracks of a breaking block take the room's light and the light of practices and intentions, instead of glowing in the dark (#502).
+- **Fixed (src/render/debris-view.ts)**: The cracks of a block behind a wall panel's hologram are drawn behind the hologram, not over it (#502).
+- **Removed (src/game/game.ts)**: The warm glow on doorway arches (#502).
+
+Issue: https://github.com/yeagob/sotano/issues/502
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.3.5.f5 · 2026-12-06
 

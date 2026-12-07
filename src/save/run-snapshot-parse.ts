@@ -46,7 +46,10 @@ function header(x: unknown): RunHeader {
 
 function echoKept(x: unknown, w: string): EchoKeptPlain {
   const o = obj(x, w);
-  if (o.kind === 'practice') return { kind: 'practice', item: str(o.item, w) };
+  if (o.kind === 'practice') {
+    // the pool is optional: a record written before it existed has none
+    return o.pool === undefined ? { kind: 'practice', item: str(o.item, w) } : { kind: 'practice', item: str(o.item, w), pool: arr(o.pool, w, str) };
+  }
   return { kind: oneOf(o.kind, w, ['bomb', 'key'] as const), count: int(o.count, w) };
 }
 
@@ -81,7 +84,9 @@ function rooms(x: unknown): RoomsPart {
   const challenge = (v: unknown, w: string): ChallengeFlags => { const r = obj(v, w); return { room: int(r.room, w), entries: int(r.entries, w), done: bool(r.done, w) }; };
   const boss = (v: unknown, w: string): BossFlags => {
     const r = obj(v, w);
-    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated: bool(r.defeated, w), open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w) };
+    const defeated = bool(r.defeated, w);
+    // a save from before issue #537 has no `rewarded`: its defeated boss was rewarded when it was defeated
+    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated, open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w), rewarded: r.rewarded === undefined ? defeated : bool(r.rewarded, w) };
   };
   return {
     visited: arr(o.visited, 'visited', int), activated: arr(o.activated, 'activated', int),

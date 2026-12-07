@@ -4,7 +4,7 @@ Up: [the Roots](README.md) · Status: built (issue #147). The owner's rule of 20
 
 The Roots have exactly **two layouts** of the same eleven rooms on the same plan. The **teaching layout** (the rooms with their exercises) is carved while the current page is 1. The **easy layout** is carved for every run that starts on page 2 or later. It replaces the earlier rule that the Roots' geometry never changes. The reason is plain: from page 2 the player walks the whole ring every run to turn the page, and must not redo eleven exercises each time.
 
-The easy rooms are not empty boxes. Each keeps the trace of its lesson, worked: the wall is down to a low stub with the gap where its plug was, the trenches are filled to shallow dips with a causeway across, the bridge stands, the crates are stacked aside, the seal is a ring of dirt heaps and blast craters. The meaning is *you did the work, and the way is open now* (concepts: **The obstacle is the way**, **Repair**, [CONCEPTS](../../../../lore/CONCEPTS.md)).
+The easy rooms are not empty boxes. Each keeps the trace of its lesson, worked: the wall is down to a low stub with the gap where its plug was, the trenches are filled to shallow dips with a causeway across, the bridge stands, the crates are stacked aside, the seal is a ring of blast craters. The meaning is *you did the work, and the way is open now* (concepts: **The obstacle is the way**, **Repair**, [CONCEPTS](../../../../lore/CONCEPTS.md)).
 
 ## 1. The rule
 
@@ -26,7 +26,7 @@ The bar every easy room meets: crossed on foot from every door to every other do
 | `roots-mend` | no | | Already open; its dirt blocks are still there to crack and mend | 48 → 48 |
 | `roots-pit` | **yes** | `roots-pit-easy` | The trenches filled to shallow dips, a causeway and stepping stones | 12 → 20 |
 | `roots-bridge` | **yes** | `roots-bridge-easy` | The bridge built: a causeway three wide, posts at its ends | 8 → 16 |
-| `roots-seal` | **yes** | `roots-seal-easy` | No obsidian left: dirt heaps where the walls stood, craters where they burst | 34 → 32 |
+| `roots-seal` | **yes** | `roots-seal-easy` | No obsidian left: craters mark where the walls burst | 34 → 32 |
 | `roots-crates` | **yes** | `roots-crates-easy` | The 28 crates stacked aside in two stores, the aisle clear | 32 → 36 |
 | `roots-spring` | no | | Shallow pools you wade (no deep water on floor 0) | 30 → 30 |
 | `roots-gift` | no | | Open; the Sanctuary chest under the Boundary | 44 (never used for loot) |
@@ -125,10 +125,10 @@ The six were run through the real `validateTemplate` (no errors), `needsBuilding
 ### Room by room
 
 - **Step** (doors W, N). The two two-high walls still stand in rows 1 to 5, so the room still reads as "the walls you once could not climb"; against them, on both faces, a three-wide stair of one-high brick (`1`, `2`, `1`): the step you built, kept. Their ends in rows 0 and 6 are gone, which clears both panels (§5) and lets a player walk round instead of over. The east third, where loot can lie, is reached the same way.
-- **Dig** (doors S, N; carved flipped like its twin, so the stub stands one block in front of the north wall). The full-height wall and its dirt plug are gone; a one-high brick stub remains on either side of a three-wide gap where the plug was. It is stepped over anywhere or walked through in the middle. The two dirt blocks by the centre stay as rubble.
+- **Dig** (doors S, N; carved flipped like its twin, so the stub stands one block in front of the north wall). The full-height wall and its dirt plug are gone; a one-high brick stub remains on either side of a three-wide gap where the plug was. It is stepped over anywhere or walked through in the middle.
 - **Pit** (doors S, W). Both trenches are filled to a one-deep dip (`_`), climbable everywhere. Row 3 is a causeway of solid ground across both, the way out you built become a path, and one stepping stone stands in each trench in rows 1 and 5.
 - **Bridge** (doors E, W). The trenches keep a two-deep core (`=`) so the room still has its depth, with one-deep shoulders (`_`) on both sides of every core tile, so anyone who falls in walks out in two steps. Rows 2 to 4 are a causeway three wide across both trenches, the bridge already built, with a one-high brick post at each end of each span.
-- **Seal** (doors E, S). No obsidian at all. Where the two walls stood, a dirt heap in rows 1 and 5 (the dirt of the plugs), and between them a shallow crater (`_`, one deep) where the seal burst, wider in the middle row. Rows 0 and 6 are clear.
+- **Seal** (doors E, S). No obsidian at all. Where the two walls stood, a shallow crater (`_`, one deep) marks where the seal burst, wider in the middle row. Rows 0 and 6 are clear.
 - **Crates** (doors N, S). The same 28 one-high crates, all of them still breakable and still the room's crates for the mastery factor ([REWARDS §3](REWARDS.md#3-crates)), stacked in two neat stores in the west and east thirds. The middle aisle (columns 5 to 7), every door approach and rows 0 and 6 are clear. Crates are one block high, so a player can also walk over the stores.
 
 The hall, the mend room, the spring, the treasure room and the way-down room need nothing: none of them asks a block to be placed or broken.
@@ -201,7 +201,7 @@ Every panel hangs at the **standard mount** in every room: the north panel on th
 | Room | North panel | South panel | Why it is clear |
 |---|---|---|---|
 | `roots-hall` | standard | standard | unchanged |
-| `roots-step` | standard | standard | the walls stop at rows 1 and 5; nothing stands in row 0 under the north panel (columns 0 to 3) or row 6 under the south panel (columns 9 to 12) but a one-high dirt corner |
+| `roots-step` | standard | standard | the walls stop at rows 1 and 5; nothing stands in row 0 under the north panel (columns 0 to 3) or row 6 under the south panel (columns 9 to 12) |
 | `roots-dig` | standard | standard | the stub one block in front of the north panel is one block high (§4) |
 | `roots-mend` | standard | standard | unchanged |
 | `roots-pit` | standard | standard | dips under a panel hide nothing |
@@ -212,7 +212,7 @@ Every panel hangs at the **standard mount** in every room: the north panel on th
 | `roots-gift` | standard | standard | unchanged |
 | `roots-door` | standard | standard | unchanged |
 
-A one-high block in row 0 or row 6 under a panel (the dirt corners of the hall, the step and the pit) covers only the slab's bottom 0.05 blocks, inside its border; this is as in the teaching layout. The lesson wall of each room ([PANELS §7](PANELS.md#7-which-wall-holds-the-lesson)) is the same in both layouts, because the doors are the same.
+The hall, first descent and lesson approaches no longer carry incidental one-block heaps in front of the panels. The mending targets, crate exercise, built obstacles and fixtures stay in both layouts (#568). The lesson wall of each room ([PANELS §7](PANELS.md#7-which-wall-holds-the-lesson)) is the same in both layouts, because the doors are the same.
 
 ## 6. Browsing in the easy layout
 

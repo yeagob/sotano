@@ -26,7 +26,7 @@ beforeAll(async () => {
 }, 60000);
 
 const host = (): EnemyHost => ({
-  solid: () => false, worldVersion: () => 1, actors: () => [] as Actor[], actor: () => undefined,
+  draw: () => 0.5, solid: () => false, worldVersion: () => 1, actors: () => [] as Actor[], actor: () => undefined,
   room: () => ({ id: 0, x0: 0, y0: 0, z0: 0, w: 13, d: 7, hx: 0, hz: 0 }), elemVersion: () => 0,
   pickupsIn: () => [],
   hazard: () => null, contact: () => {}, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, projectileHit: () => {}, projectileBlock: () => false,

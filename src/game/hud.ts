@@ -38,25 +38,27 @@ import { MeditationView } from './meditation-view';
 import type { Game } from './game';
 import { PHASE_WARN_S } from './phase';
 import { hurtEdge } from './hurt-feedback';
+import { noticeLine, practiceNotices } from './practice-notices';
 import type { Carried } from '../entities/player';
 import { visibleControlRows, type ControlRow, type Device } from '../input/bindings';
-import { practiceReleaseCloses } from '../input/gestures';
+import { PressTravel, practiceReleaseCloses } from '../input/gestures';
 import { activeDevice, onDeviceChange } from '../input/input';
 import { controlKey, controlParams, forDevice, keyLabel } from '../input/labels';
 import type { CardKeys } from './achievement-keeper';
 import { PARTS, partPercent, type Completion } from './completion';
 import { bookButtonHtml } from './book-download';
-import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP } from './settings';
+import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settings';
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
-import { backdropResumes, hoverRedraws } from './menu-pointer';
+import { OptionPress, backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
 import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
 import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
+import { PAN_STEP, panBy, toggleZoom, VIEW_START, WHEEL_ZOOM, zoomAbout, type View } from './photo-viewer';
 
 const $ = (id: string) => document.getElementById(id)!;
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
@@ -118,8 +120,6 @@ export interface OfferAnswers { accept: MessageKey; decline: MessageKey; control
 
 export class Hud {
   private hand = $('hand');
-  /** The held-item label above the hand (a flask or meal in hand; see `updateHeld`). */
-  private heldEl = $('held');
   private itemsBar = $('items');
   private debugEl = $('debug');
   private overlay = $('overlay');
@@ -171,8 +171,13 @@ export class Hud {
   private photoCache: PhotoCache = emptyCache();
   private photoSel: string | null = null;
   private photoBig = false;
-  /** The enlarged photo was opened by a positive intention on the wall (#500): leaving it returns to play. */
-  private photoFromWall = false;
+  /** The full-screen photo's zoom and pan (photo-viewer.ts); starts again for each photo opened (issue #529). */
+  private photoView: View = { ...VIEW_START };
+  /** The pointers on the full-screen photo (a pinch has two), their last place, and the spread of two fingers at the last move. */
+  private viewPointers = new Map<number, { x: number; y: number }>();
+  private viewPinch = 0;
+  /** The last touch on the full-screen photo, for a double tap. */
+  private viewTap: { t: number; x: number; y: number } | null = null;
   private photoButton: 'take' | 'putAway' | null = null;
   private tollEl = $('toll');
   tollOpen = false;
@@ -205,12 +210,14 @@ export class Hud {
   private lastItems: readonly ItemDef[] = [];
   private lastDepth = -1;
   private lastBanner: Parameters<Hud['itemBanner']> | null = null;
-  /** The press on the practice card in progress (#375): its pointer, where it started, and how far it moved. */
-  private press: { id: number; x: number; y: number; onCard: boolean; reach: number; path: number } | null = null;
+  /** The press on the practice card in progress (#375): its pointer, whether it started on the card, and how far it moved. */
+  private press: { id: number; onCard: boolean; travel: PressTravel } | null = null;
+  /** The practice card was closed by a press's release since the game last asked (#552): that press is the card's, not the game's. */
+  private practiceClosedByPress = false;
+  /** Whether the last press started on the menu's backdrop, outside its card (#521): a click closes a section only then. */
+  private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
   private lastPresenceOffer: { nameKey: MessageKey; carried: Carried | readonly Carried[] | undefined; questionKey?: MessageKey; gift: boolean; request?: PresenceRequestText; answers?: OfferAnswers } | null = null;
-  /** The key of the held-item label last drawn (the flask in hand and its language), so it is not redrawn each frame. */
-  private heldKey = '';
   /** The choice card of a presence: a question with up to four answers, and a decline. `selected` is the answer the
    *  navigate action has reached; a tap or the confirm action picks one. */
   private lastPresenceChoice: { nameKey: MessageKey; questionKey: MessageKey; options: readonly MessageKey[]; selected: number; request?: PresenceRequestText } | null = null;
@@ -233,9 +240,13 @@ export class Hud {
   private lastFlash = 0;
   rumble: ((strength: number, ms: number) => void) | null = null;
   onAct: ((act: string) => void) | null = null;
+  /** The popup options act on the press (#523); the click that the release sends is consumed here. */
+  private readonly optionPress = new OptionPress(name => this.onAct?.(name));
   onFov: ((fov: number) => void) | null = null;
   private fovInput = $('fov') as HTMLInputElement;
   private fovShown = FOV_DEFAULT;
+  /** The two graphics switches on the Graphics page (the game keeps and saves them). */
+  private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT, torch: LIGHT_DEFAULT, object: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
   private mapState: { floor: FloorResult; room: number; visited: Set<number> } | null = null;
   private mapYaw = 0;
@@ -267,12 +278,20 @@ export class Hud {
     this.viewfinderEl.style.setProperty('--vf-line', palCss('bone.paper'));
     this.photosEl.style.setProperty('--photo-paper', palCss('bone.paper'));
     this.photosEl.style.setProperty('--photo-bad', palCss('light.dusk'));
+    this.photosEl.style.setProperty('--photo-backdrop', palCss('ink.panel'));
     this.photosEl.addEventListener('contextmenu', e => {
       const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-photo]');
       if (!b) return;
       e.preventDefault();
       this.onAct?.(`photo-erase-${b.dataset.photo}`);
     });
+    // the full-screen photo's zoom and pan (issue #529): they repaint only the image, never the controls (#356)
+    this.photosEl.addEventListener('wheel', e => this.onPhotoWheel(e), { passive: false });
+    this.photosEl.addEventListener('pointerdown', e => this.onViewDown(e));
+    this.photosEl.addEventListener('pointermove', e => this.onViewMove(e));
+    this.photosEl.addEventListener('pointerup', e => this.onViewUp(e));
+    this.photosEl.addEventListener('pointercancel', e => this.onViewUp(e));
+    this.photosEl.addEventListener('dblclick', e => this.onViewDouble(e));
     document.documentElement.style.setProperty('--berserk-edge', palCss(BERSERKER_FRAME.edge));
     document.documentElement.style.setProperty('--berserk-glow', palCss(BERSERKER_FRAME.glow));
     document.documentElement.style.setProperty('--star-glow', palCss(STAR_GLOW));
@@ -297,10 +316,17 @@ export class Hud {
     this.fovInput.addEventListener('input', () => this.onFov?.(Number(this.fovInput.value)));
     this.renderGraphics();
     addEventListener('click', e => {
+      if (this.optionPress.click()) { e.stopPropagation(); return; }
       const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
       if (el) { e.stopPropagation(); this.onAct?.(el.dataset.act!); return; }
-      // the mouse: a click on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
-      // itself; a press inside the menu never captures the mouse (input.ts capturesMouse, #356)
+      // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
+      if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
+        this.menu.back();
+        return;
+      }
+      // a click or a tap on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
+      // itself, as Continue does (#533); Input.resume() suppresses the button actions that the same tap could make on
+      // touch. A press inside the menu never captures the mouse (input.ts capturesMouse, #356)
       if (this.menu.started && !this.menu.inSection && backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.onAct?.('resume');
         return;
@@ -308,10 +334,12 @@ export class Hud {
 
     });
     // the practice card closes on the release of a tap, never on a press (#375, practiceReleaseCloses)
-    addEventListener('pointerdown', e => this.practicePress(e), true);
-    addEventListener('pointermove', e => this.practiceMove(e), true);
-    addEventListener('pointerup', e => this.practiceRelease(e), true);
-    addEventListener('pointercancel', () => { this.press = null; }, true);
+    addEventListener('pointerdown', e => { this.optionDown(e); this.practicePress(e); }, true);
+    addEventListener('pointerdown', e => { this.pressedBackdrop = e.target === this.overlay; }, true);
+    addEventListener('keydown', () => this.optionPress.key(), true);
+    addEventListener('pointermove', e => { this.optionPress.move(e.pointerId, e.clientX, e.clientY); this.practiceMove(e); }, true);
+    addEventListener('pointerup', e => { this.optionPress.up(e.pointerId); this.practiceRelease(e); }, true);
+    addEventListener('pointercancel', () => { this.optionPress.cancel(); this.press = null; }, true);
     // with the pointer locked, a wheel targets the canvas, not the card: the card still scrolls
     addEventListener('wheel', e => { if (this.practiceOpen && !this.bannerEl.contains(e.target as Node)) this.scrollPractice(e.deltaY); }, { passive: true });
     this.overlay.addEventListener('click', e => {
@@ -455,14 +483,14 @@ export class Hud {
 
   setPhotos(cache: PhotoCache) {
     this.photoCache = cache;
-    if (this.photoSel && !cache.photos.some(p => p.id === this.photoSel)) { this.photoSel = null; this.photoBig = false; this.photoFromWall = false; }
+    if (this.photoSel && !cache.photos.some(p => p.id === this.photoSel)) { this.photoSel = null; this.photoBig = false; this.photoView = { ...VIEW_START }; }
     this.renderStrip();
     if (this.screenOpen && this.game) this.renderScreen(this.game);
   }
 
   selectPhoto(id: string | null) {
     this.photoSel = id;
-    if (!id) { this.photoBig = false; this.photoFromWall = false; }
+    if (!id) { this.photoBig = false; this.photoView = { ...VIEW_START }; }
     if (this.photosShown && this.game) this.renderScreen(this.game);
   }
 
@@ -477,21 +505,133 @@ export class Hud {
     if (!target || !this.photoCache.photos.some(p => p.id === target)) return;
     this.photoSel = target;
     this.photoBig = true;
+    this.photoView = { ...VIEW_START };
     if (this.game) this.renderScreen(this.game);
   }
 
-  /** A positive intention on a print of the photo wall (#500): the photos tab opens with that photo enlarged. */
-  openWallPhoto(g: Game, id: string) {
+  /** A positive intention on the photo wall (issue #529): the photos tab opens with the nearest photo selected, not enlarged. */
+  openWallGrid(g: Game, id: string) {
     this.openScreen(g, 'photos');
-    this.openPhoto(id);
-    this.photoFromWall = this.photoBig;
+    this.photoBig = false;
+    this.photoView = { ...VIEW_START };
+    this.photoSel = id;
+    this.renderScreen(g);
   }
 
-  /** Back from an enlarged photo: to the grid, or, for a photo opened from the wall, back to play (#500). */
+  /** Back from the full-screen photo: to the grid (issue #529). */
   closePhoto() {
-    if (this.photoFromWall && this.game) { this.closeScreen(this.game); return; }
     this.photoBig = false;
+    this.photoView = { ...VIEW_START };
     if (this.game) this.renderScreen(this.game);
+  }
+
+  /** The full-screen photo's window on the screen, in CSS pixels (zero when nothing is drawn). */
+  private viewFrame(): { w: number; h: number } {
+    const el = this.photosEl.querySelector<HTMLElement>('.big .view');
+    return el ? { w: el.clientWidth, h: el.clientHeight } : { w: 0, h: 0 };
+  }
+
+  /** The window's centre on the screen, or null when the full-screen photo is not shown. */
+  private viewCentre(): { x: number; y: number } | null {
+    const el = this.photosEl.querySelector<HTMLElement>('.big .view');
+    if (!el || !this.photoEnlarged) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  /** Paints the zoom and the pan on the photo's image: the only redraw of a zoom or a pan, so no control moves under the pointer (#356). */
+  private paintView() {
+    const img = this.photosEl.querySelector<HTMLElement>('.big .view img');
+    if (!img) return;
+    const v = this.photoView;
+    img.style.transform = `translate(${v.panX}px, ${v.panY}px) scale(${v.zoom})`;
+  }
+
+  private setView(next: View) {
+    this.photoView = next;
+    this.paintView();
+  }
+
+  /** A zoom step of 0.5 about the window's centre: the + and - keys, the buttons and the pad triggers (dir 1 in, -1 out). */
+  stepPhotoZoom(dir: 1 | -1) {
+    if (!this.photoEnlarged) return;
+    const z = this.photoView.zoom;
+    this.setView(zoomAbout(this.photoView, (z + 0.5 * dir) / z, 0, 0, this.viewFrame()));
+  }
+
+  /** Enter or A on the full-screen photo: zoom 1 and 2 about a point (the centre, or the tap). */
+  togglePhotoZoom(px = 0, py = 0) {
+    if (!this.photoEnlarged) return;
+    this.setView(toggleZoom(this.photoView, px, py, this.viewFrame()));
+  }
+
+  /** The arrows and the d-pad pan the full-screen photo a tenth of its window a press (PAN_STEP): the image moves against the arrow. */
+  panPhoto(nx: number, ny: number) {
+    if (!this.photoEnlarged) return;
+    const f = this.viewFrame();
+    const step = PAN_STEP * f.w;
+    this.setView(panBy(this.photoView, -nx * step, -ny * step, f));
+  }
+
+  /** The wheel over the full-screen photo: one notch zooms by WHEEL_ZOOM about the cursor. The page does not scroll. */
+  private onPhotoWheel(e: WheelEvent) {
+    const c = this.viewCentre();
+    if (!c || !(e.target as Element | null)?.closest?.('.big .view')) return;
+    e.preventDefault();
+    this.setView(zoomAbout(this.photoView, e.deltaY < 0 ? WHEEL_ZOOM : 1 / WHEEL_ZOOM, e.clientX - c.x, e.clientY - c.y, this.viewFrame()));
+  }
+
+  private viewSpread(): number {
+    const [a, b] = [...this.viewPointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  /** A press on the window: it captures the pointer; two fingers start a pinch; a touch's second tap close to the first is a double tap. */
+  private onViewDown(e: PointerEvent) {
+    const el = (e.target as Element | null)?.closest?.<HTMLElement>('.big .view');
+    const c = this.viewCentre();
+    if (!el || !c) return;
+    el.setPointerCapture?.(e.pointerId);
+    this.viewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.viewPointers.size === 2) this.viewPinch = this.viewSpread();
+    else if (e.pointerType !== 'mouse') {
+      const now = performance.now();
+      if (this.viewTap && now - this.viewTap.t < 300 && Math.hypot(e.clientX - this.viewTap.x, e.clientY - this.viewTap.y) < 24) {
+        this.viewTap = null;
+        this.togglePhotoZoom(e.clientX - c.x, e.clientY - c.y);
+      } else this.viewTap = { t: now, x: e.clientX, y: e.clientY };
+    }
+  }
+
+  /** A pinch zooms about the midpoint of the two fingers by the ratio of their spread; one finger (or the mouse) pans when zoomed. */
+  private onViewMove(e: PointerEvent) {
+    const prev = this.viewPointers.get(e.pointerId);
+    const c = this.viewCentre();
+    if (!prev || !c) return;
+    this.viewPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.viewPointers.size >= 2) {
+      const [a, b] = [...this.viewPointers.values()];
+      const s = this.viewSpread();
+      if (this.viewPinch > 0 && s > 0) {
+        const mx = (a.x + b.x) / 2 - c.x, my = (a.y + b.y) / 2 - c.y;
+        this.setView(zoomAbout(this.photoView, s / this.viewPinch, mx, my, this.viewFrame()));
+      }
+      this.viewPinch = s;
+      return;
+    }
+    if (this.photoView.zoom > 1) this.setView(panBy(this.photoView, e.clientX - prev.x, e.clientY - prev.y, this.viewFrame()));
+  }
+
+  private onViewUp(e: PointerEvent) {
+    this.viewPointers.delete(e.pointerId);
+    if (this.viewPointers.size < 2) this.viewPinch = 0;
+  }
+
+  /** A double click with the mouse toggles the zoom about the point. */
+  private onViewDouble(e: MouseEvent) {
+    const c = this.viewCentre();
+    if (!c || !(e.target as Element | null)?.closest?.('.big .view')) return;
+    this.togglePhotoZoom(e.clientX - c.x, e.clientY - c.y);
   }
 
   viewfinder(on: boolean) {
@@ -530,6 +670,12 @@ export class Hud {
     this.renderGraphics();
   }
 
+  /** The Graphics page's two light switches, shown on or off. */
+  setLights(practice: boolean, intention: boolean, torch = LIGHT_DEFAULT, object = LIGHT_DEFAULT) {
+    this.lightsShown = { practice, intention, torch, object };
+    this.renderGraphics();
+  }
+
   private renderGraphics() {
     const v = String(this.fovShown);
     if (this.fovInput.value !== v) this.fovInput.value = v;
@@ -539,6 +685,20 @@ export class Hud {
     for (const [act, key] of [['fov-down', 'graphics.fovNarrower'], ['fov-up', 'graphics.fovWider']] as const) {
       const b = this.overlay.querySelector<HTMLElement>(`[data-act="${act}"]`);
       if (b) { const label = t(key); b.title = label; b.setAttribute('aria-label', label); }
+    }
+    for (const [id, key, on] of [
+      ['light-practice', 'graphics.practiceLight', this.lightsShown.practice],
+      ['light-intention', 'graphics.intentionLight', this.lightsShown.intention],
+      ['light-torch', 'graphics.torchLight', this.lightsShown.torch],
+      ['light-object', 'graphics.objectLight', this.lightsShown.object],
+    ] as const) {
+      const b = this.overlay.querySelector<HTMLElement>('#' + id);
+      if (!b) continue;
+      const name = t(key), state = t(on ? 'graphics.lightOn' : 'graphics.lightOff');
+      b.textContent = state;
+      b.setAttribute('aria-checked', String(on));
+      b.setAttribute('aria-label', `${name}: ${state}`);
+      b.title = name;
     }
   }
 
@@ -699,8 +859,6 @@ export class Hud {
       // slots past the base carry (Furoshiki) are drawn dimmer
       for (let i = 0; i < carry; i++) this.hand.appendChild(this.handSlot(g.player.hand[i], i === active, i >= BASE_STATS.carry));
     }
-    this.updateHeld(g.player.active);
-
     if (--this.debugTimer <= 0 && this.showDebug) {
       this.debugTimer = 15;
       const d = g.debug;
@@ -712,24 +870,6 @@ export class Hud {
     const now = performance.now();
     if (now > this.toastTimer) this.toastEl.classList.remove('show');
     this.sanctuary.frame(now);
-  }
-
-  /**
-   * The held label: while a flask or a meal is the active carried item, its name and what it does sit above the hand
-   * (sotano-popups: the persistent HUD status type). The recipe is never shown.
-   */
-  private updateHeld(c: Carried | undefined) {
-    const f = c && isFlask(c) ? c : null;
-    const key = f ? `${f.potion}:${f.echo ?? ''}:${f.iced ? 1 : 0}` : '';
-    if (key === this.heldKey) return;
-    this.heldKey = key;
-    if (!f) { this.heldEl.classList.remove('show'); this.heldEl.replaceChildren(); return; }
-    const name = document.createElement('b');
-    name.textContent = flaskName(f);
-    const effect = document.createElement('span');
-    effect.textContent = flaskEffect(f);
-    this.heldEl.replaceChildren(name, effect);
-    this.heldEl.classList.add('show');
   }
 
   /** How long a flask lasts, in words: at once, for some sealed rooms, or until the next floor. */
@@ -1190,17 +1330,23 @@ export class Hud {
     this.bannerEl.querySelector<HTMLElement>('.ribbon')?.scrollBy({ top: dy });
   }
 
+  /** A press on an option of the presence offer or the presence choice: the primary button only (#523). */
+  private optionDown(e: PointerEvent) {
+    const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
+    const option = e.button === 0 && this.bannerEl.dataset.offer === 'true' && el && this.bannerEl.contains(el) ? el.dataset.act! : null;
+    this.optionPress.down(option, { id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' });
+  }
+
   private practicePress(e: PointerEvent) {
     if (!this.practiceOpen) return;
-    this.press = { id: e.pointerId, x: e.clientX, y: e.clientY, onCard: this.bannerEl.contains(e.target as Node), reach: 0, path: 0 };
+    this.press = { id: e.pointerId, onCard: this.bannerEl.contains(e.target as Node), travel: new PressTravel(e.clientX, e.clientY) };
   }
 
   private practiceMove(e: PointerEvent) {
     const p = this.press;
     if (!p || p.id !== e.pointerId) return;
-    p.reach = Math.max(p.reach, Math.hypot(e.clientX - p.x, e.clientY - p.y));
-    // a locked pointer keeps its position: only the movement tells how far a mouse went
-    p.path += Math.hypot(e.movementX, e.movementY);
+    // a locked pointer keeps its position: the movement (netted, so a click's jitter is not a drag) tells how far it went
+    p.travel.move(e.clientX, e.clientY, e.movementX, e.movementY);
   }
 
   private practiceRelease(e: PointerEvent) {
@@ -1210,7 +1356,19 @@ export class Hud {
     const target = e.target as Element | null;
     const endedOnCard = this.bannerEl.contains(target as Node);
     const endedOnClose = endedOnCard && !!target?.closest?.('.dismiss');
-    if (practiceReleaseCloses({ startedOnCard: p.onCard, endedOnCard, endedOnClose, travel: Math.max(p.reach, p.path) })) this.confirmBanner();
+    if (!practiceReleaseCloses({ startedOnCard: p.onCard, endedOnCard, endedOnClose, travel: p.travel.travel })) return;
+    this.confirmBanner();
+    this.practiceClosedByPress = true;
+  }
+
+  /**
+   * Whether a press's release closed the practice card since the last call (#552). The game consumes that press's
+   * actions (cast, place, the touch tap that came with it) so the click that dismissed the card does nothing else.
+   */
+  takePracticeClosedByPress(): boolean {
+    const closed = this.practiceClosedByPress;
+    this.practiceClosedByPress = false;
+    return closed;
   }
 
   /** Information banners stay until the player clicks (owner rule). */
@@ -1372,11 +1530,20 @@ export class Hud {
     this.showToast(`${key ? t(key, params) : ''} · ${t('potion.drinkHint', { key: keyLabel('drink', activeDevice()) })}`);
   }
 
-  /** A notice raised by an item or synergy (`api.toast(id)`): one of its own `messages`. */
+  /** A notice raised by an item or synergy (`api.toast(id)`): one of its own `messages`. Inside an action
+   *  that gathers notices (`practiceNotices.gather`), it is kept for that action's one toast instead of shown. */
   effectToast(owner: ItemDef | SynergyDef, id: string, params?: Params) {
     const text = effectMessage(owner, id, params);
     if (text === null) { console.warn(`[i18n] ${owner.id} has no message "${id}"`); return; }
-    this.showToast(text);
+    if (!practiceNotices.take(text)) this.showToast(text);
+  }
+
+  /** The one toast of an action: its message `key` (when there is one), then the practices' notices
+   *  gathered around it (`practiceNotices.gather`). Shows nothing when there is neither. Future item
+   *  triggers (keys, doors, pickups) use this path. */
+  toastWithNotices(key: MessageKey | null, lines: readonly string[], params?: Params) {
+    const text = noticeLine(key ? t(key, params) : null, lines);
+    if (text !== null) this.showToast(text);
   }
 
   private showToast(text: string, html = false) {
@@ -1467,7 +1634,7 @@ export class Hud {
       if (g.input.device === 'keyboard') g.input.unlockFor(); else g.input.release();
       this.selected = g.inventory.items.at(-1)?.def.id ?? null;
     }
-    if (tab !== 'photos') { this.photoBig = false; this.photoFromWall = false; }
+    if (tab !== 'photos') this.photoBig = false;
     this.screenTab = tab;
     this.renderScreen(g);
   }
@@ -1477,7 +1644,6 @@ export class Hud {
     if (!this.screenOpen) return;
     this.screenOpen = false;
     this.photoBig = false;
-    this.photoFromWall = false;
     this.showTab('menu');
     if (g.input.device === 'keyboard') { g.input.release(); g.input.lock(); }
     else g.input.resume();
@@ -1526,9 +1692,11 @@ export class Hud {
   private renderScreen(g: Game) {
     if (this.screenTab === 'recipes' && g.stats.get('recipes') < 1) this.screenTab = 'menu';
     if (this.screenTab === 'photos' && !this.photoCache.photos.length) { this.screenTab = 'menu'; this.photoBig = false; }
+    this.photosEl.classList.toggle('viewer', this.screenTab === 'photos' && this.photoBig);
     if (this.screenTab === 'photos') {
       if (!this.photoSel) this.photoSel = movePhotoSelection(this.photoCache, null, 0, 0);
       this.photosEl.innerHTML = photosTabHtml(this.photoCache, this.photoSel, this.photoBig, activeDevice());
+      if (this.photoBig) this.paintView();
     }
     this.showTab(this.screenTab);
     if (this.screenTab === 'items') this.renderInventory(g);
