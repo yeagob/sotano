@@ -316,7 +316,7 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWo
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   w.generate(() => {
     fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
-    growTreeRoots(w, rr.fork('tree', 'underground-roots'));
+    growTreeRoots(w, rr.fork('tree', 'underground-roots'), dungeon.plans);
     fillSea(w);
   });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
@@ -325,54 +325,102 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWo
   return w;
 }
 
-/** Roots descend from the tree's foot before rooms are carved. Each tube narrows to a tip;
- * only three reach the top of floor 5. This fork cannot perturb floor plans or reservations. */
-export function growTreeRoots(w: VoxelWorld, rng: Rng) {
+/** How many primary roots leave the trunk's foot, and on which floor's band each one ends (index = floor): many end
+ *  on floors 1 to 3, fewer on 4, and eight reach floor 5. Eleven leave each quarter of the trunk (the count must stay a
+ *  multiple of four); which one ends where is shuffled per seed. */
+const ROOT_ENDS = [4, 8, 9, 8, 7, 8];
+/** Half the footprint of the rooms of floors 0 to 5 round the tree's axis (7 cells of 15 × 9, less a margin):
+ *  a root that ends outside it would never cross a room. */
+const ROOT_REACH_X = 49, ROOT_REACH_Z = 28;
+
+/**
+ * The tree's underground roots (issue #579), written into the rock before any room is carved, so a room cuts them
+ * open and its walls, ceiling and floor show the section. Each primary root leaves the trunk's foot at the grass,
+ * winds down and outwards to an end drawn inside the rooms' footprint, and narrows from a thick tube to a single
+ * block; each sprouts one or two offshoots on the way. They are dense under the trunk and on floors 1 to 3, thin out
+ * on floor 4 and eight of them reach floor 5; nothing goes below floor 5's band. Given the floors' plans, each
+ * primary root ends inside a room of its last floor. Every block touches the trunk's foot through the root it grew
+ * from. This fork reads the plans but cannot perturb them or the reservations.
+ */
+export function growTreeRoots(w: VoxelWorld, rng: Rng, plans?: readonly FloorPlan[]) {
   const cx = w.sx >> 1, cz = w.sz >> 1;
-  for (let k = 0; k < 24; k++) {
-    // The trunk's wall is at radius 31.5–34.5. Keep clear of its cardinal doors.
-    const angle = Math.floor(k / 6) * Math.PI / 2 + (k % 6 + 1) * Math.PI / 14 + rng.range(-0.02, 0.02);
-    const bend = rng.range(-0.18, 0.18), start = 32.5;
-    const length = k < 3 ? 89 : 18 + rng.int(0, 51);
-    const spread = rng.range(5, 15), phase = rng.range(0, Math.PI * 2);
-    let previousX = 0, previousZ = 0;
-    let inwardX = 0, inwardZ = 0;
-    const forkAt = Math.min(length - 1, 12 + rng.int(0, 12)), forkLength = 12 + rng.int(0, 12);
-    const forkAngle = angle + (k % 2 ? 0.8 : -0.8);
-    let forkX = 0, forkZ = 0;
-    for (let depth = 0; depth <= length; depth++) {
-      const t = depth / length;
-      // Broad alternating bends remain visible over several floors, with no offset at the trunk.
-      const a = angle + bend * t + 0.20 * (Math.sin(t * Math.PI * 2 + phase) - Math.sin(phase));
-      const distance = start + spread * t + 5 * (Math.sin(t * Math.PI * 2 + phase) - Math.sin(phase));
-      const x = Math.round(cx + Math.cos(a) * distance), z = Math.round(cz + Math.sin(a) * distance);
-      const y = SURFACE_Y - depth;
-      const radius = Math.max(0, Math.ceil(2.7 * (1 - t)) - 1);
-      for (let dz = -radius; dz <= radius; dz++) for (let dx = -radius; dx <= radius; dx++) {
-        if (dx * dx + dz * dz > radius * radius + 1) continue;
-        const px = x + dx, pz = z + dz;
-        if (!w.inside(px, y, pz)) continue;
-        const i = w.idx(px, y, pz);
-        if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+  const deepest = bandRows(5)[0];
+  const put = (x: number, y: number, z: number) => {
+    if (!w.inside(x, y, z)) return;
+    const i = w.idx(x, y, z);
+    if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
+  };
+  /** One tube from (x0, top, z0) down to the row `bottom`, ending near (tx, tz). The first row's centre must touch
+   *  the parent: the walk between centres runs on the new row, right under the previous centre. Returns the centre
+   *  of each row, top first. */
+  const tube = (x0: number, z0: number, top: number, bottom: number, tx: number, tz: number, thick: number) => {
+    const rows = top - bottom, path: [number, number][] = [];
+    const waves = rng.range(0.6, 1.6), phase = rng.range(0, Math.PI * 2), sway = rng.range(2, 5);
+    const dx0 = tx - x0, dz0 = tz - z0, len = Math.hypot(dx0, dz0) || 1;
+    let px = x0, pz = z0;
+    for (let r = 0; r <= rows; r++) {
+      const t = rows ? r / rows : 1, y = top - r;
+      // Most of the sideways travel happens high up; a sideways sway bends the tube without moving its ends.
+      const ease = 1 - (1 - t) * (1 - t);
+      const s = sway * Math.sin(t * Math.PI * 2 * waves + phase) * Math.sin(t * Math.PI);
+      const x = Math.round(x0 + dx0 * ease - dz0 / len * s), z = Math.round(z0 + dz0 * ease + dx0 / len * s);
+      if (r > 0) while (px !== x || pz !== z) {
+        put(px, y, pz);
+        if (px !== x) px += Math.sign(x - px); else pz += Math.sign(z - pz);
       }
-      // Join diagonally drifting centre cells by faces, including the thin tips.
-      if (depth > 0) {
-        let px = previousX, pz = previousZ;
-        while (px !== x || pz !== z) {
-          if (w.inside(px, y, pz)) {
-            const i = w.idx(px, y, pz);
-            if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
-          }
-          if (px !== x) px += Math.sign(x - px);
-          else pz += Math.sign(z - pz);
-        }
-      }
-      previousX = x; previousZ = z;
-      if (depth === 3) { inwardX = x; inwardZ = z; }
-      if (depth === forkAt) { forkX = x; forkZ = z; }
+      const radius = Math.max(0, Math.ceil(thick * (1 - t) ** 0.55) - 1);
+      for (let dz = -radius; dz <= radius; dz++) for (let dx = -radius; dx <= radius; dx++)
+        if (dx * dx + dz * dz <= radius * radius + 1) put(x + dx, y, z + dz);
+      px = x; pz = z;
+      path.push([x, z]);
     }
+    return path;
+  };
+  const clampX = (x: number) => Math.max(cx - ROOT_REACH_X, Math.min(cx + ROOT_REACH_X, x));
+  const clampZ = (z: number) => Math.max(cz - ROOT_REACH_Z, Math.min(cz + ROOT_REACH_Z, z));
+  const ends: number[] = [];
+  ROOT_ENDS.forEach((n, floor) => { for (let i = 0; i < n; i++) ends.push(floor); });
+  for (let i = ends.length - 1; i > 0; i--) { const j = rng.int(0, i); [ends[i], ends[j]] = [ends[j], ends[i]]; }
+  const perQuadrant = ends.length / 4, start = 32.5;
+  for (let k = 0; k < ends.length; k++) {
+    // The trunk's wall is at radius 31.5–34.5; its four cardinal doors keep 0.28 rad of clear wall on each side.
+    const angle = Math.floor(k / perQuadrant) * Math.PI / 2 + 0.32 + (k % perQuadrant) * (Math.PI / 2 - 0.64) / (perQuadrant - 1)
+      + rng.range(-0.03, 0.03);
+    const x0 = Math.round(cx + Math.cos(angle) * start), z0 = Math.round(cz + Math.sin(angle) * start);
+    const [lo, hi] = bandRows(ends[k]);
+    const bottom = ends[k] === 0 ? rng.int(lo, lo + 6) : ends[k] === 5 ? rng.int(deepest, deepest + 3) : rng.int(lo, hi);
+    // The end lies outwards or back under the trunk, roughly along the root's own direction; when the floors' plans
+    // are known it lies inside one of the rooms of its floor, the one nearest that direction of three drawn, so the
+    // tip is cut open by a room and not lost in the rock between them.
+    const a = angle + rng.range(-0.6, 0.6), reach = rng.range(6, 52);
+    let tx = clampX(Math.round(cx + Math.cos(a) * reach)), tz = clampZ(Math.round(cz + Math.sin(a) * reach * 0.62));
+    const plan = plans?.[ends[k]];
+    if (plan && ends[k] > 0 && plan.rooms.length) {
+      let best = -1, bestTurn = Infinity;
+      for (let c = 0; c < 3; c++) {
+        const r = plan.rooms[rng.int(0, plan.rooms.length - 1)], [ox, oz] = roomOrigin(plan, r.gx, r.gz);
+        const d = Math.atan2(oz + (ROOM_D >> 1) - cz, ox + (ROOM_W >> 1) - cx) - angle;
+        const turn = Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+        if (turn < bestTurn) { bestTurn = turn; best = r.id; }
+      }
+      const r = plan.rooms.find(q => q.id === best)!, [ox, oz] = roomOrigin(plan, r.gx, r.gz);
+      tx = ox + rng.int(1, ROOM_W - 2); tz = oz + rng.int(1, ROOM_D - 2);
+    }
+    const thick = 2.6 + 1.4 * (SURFACE_Y - bottom) / (SURFACE_Y - deepest);
+    const path = tube(x0, z0, SURFACE_Y, bottom, tx, tz, thick);
+    // One or two offshoots part from the root and wander off on their own, thinner and shorter.
+    const forks = 1 + rng.int(0, 1);
+    for (let f = 0; f < forks && path.length > 12; f++) {
+      const at = rng.int(6, Math.min(path.length - 4, 60));
+      const [fx, fz] = path[at], top = SURFACE_Y - at;
+      const fb = Math.max(deepest, top - rng.int(14, 40));
+      const fa = rng.range(0, Math.PI * 2), fr = rng.range(10, 28);
+      tube(fx, fz, top - 1, fb, clampX(Math.round(fx + Math.cos(fa) * fr)), clampZ(Math.round(fz + Math.sin(fa) * fr)), 1.8);
+    }
+    if (k % 2) continue;
     // Shallow roots curve inward under the hollow trunk and enter the upper earthen rooms' shells.
     // Their first cell touches the parent root; room carving subsequently removes all walkable cells.
+    const [inwardX, inwardZ] = path[3];
     let ix = inwardX, iz = inwardZ;
     for (let step = 1; step <= 14; step++) {
       const t = step / 14;
@@ -390,23 +438,6 @@ export function growTreeRoots(w: VoxelWorld, rng: Rng) {
         if (ix === x && iz === z) break;
         if (ix !== x) ix += Math.sign(x - ix);
         else iz += Math.sign(z - iz);
-      }
-    }
-    // A slender offshoot grows from the parent, drifting sideways as it descends.
-    let px = forkX, pz = forkZ;
-    for (let step = 1; step <= forkLength; step++) {
-      const curve = 2.5 * (1 - Math.cos(Math.PI * step / forkLength));
-      const x = forkX + Math.round(Math.cos(forkAngle) * step * 0.45 - Math.sin(forkAngle) * curve);
-      const z = forkZ + Math.round(Math.sin(forkAngle) * step * 0.45 + Math.cos(forkAngle) * curve);
-      const y = SURFACE_Y - forkAt - step;
-      while (true) {
-        if (w.inside(px, y, pz)) {
-          const i = w.idx(px, y, pz);
-          if (w.generatedAt(i) !== MAT.bedrock) w.writeBlock(i, MAT.rootbark);
-        }
-        if (px === x && pz === z) break;
-        if (px !== x) px += Math.sign(x - px);
-        else pz += Math.sign(z - pz);
       }
     }
   }
@@ -513,6 +544,10 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   let kitchen: FloorResult['kitchen'] = null;
   const placed = () => laboratory ?? kitchen;
   const labTiles: { x: number; y: number; z: number; room: number }[] = [];
+
+  // the root bark the rock holds in this floor's band before anything is carved (issue #579); floor 0, the Roots'
+  // teaching floor, keeps its rooms clear
+  const rootCells = k > 0 && !lv.tutorial ? rootsInBand(w, k) : null;
 
   // 0. every room's template and flips, and the space it takes: the empty cells are shared out first
   //    from the plan and the floor's own fork, so a room's choice never depends on another room's
@@ -682,7 +717,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   // 2b. every wall around a locked door is made of obsidian: very hard to break, never impossible
   for (const d of doors) if (d.locked) for (const id of d.rooms) {
     const rm = rooms.find(r => r.id === id)!;
-    if (rm.type === 'vault') hardenShell(w, rm, [pal.wall, pal.floor]);
+    if (rm.type === 'vault') hardenShell(w, rm, [pal.wall, pal.floor, MAT.rootbark]);
   }
 
   // 3. a key in a normal room if there is a locked door (prefer K spots)
@@ -827,6 +862,18 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
     }
   }
+  // 4b. the tree's roots break into the rooms they cross (issue #579): what the carving emptied grows back, within
+  //     the rules of `rootsThroughRooms`, around everything laid above
+  if (rootCells) {
+    const keep: [number, number][] = [
+      ...keys, ...bombs, ...hearts, ...practices, ...chests, ...pedestals, ...(altar ? [altar] : []),
+      ...(laboratory ? [laboratory] : []), ...(kitchen ? [kitchen] : []),
+    ].map(p => [p.x, p.z]);
+    keep.push([Math.floor(spawn[0]), Math.floor(spawn[2])]);
+    if (hole) for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) keep.push([hole.x + dx, hole.z + dz]);
+    const eligible = rooms.filter(rm => (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
+    for (const rm of rootsThroughRooms(w, eligible, doors, keep, rootCells)) markRoomDirty(w, rm);
+  }
   // the sea's top reaches the bottom of floor 9 (fillSea wrote it first): a block carved over a sea cell drops its element
   if (k === LAST_FLOOR) {
     for (let y = 0; y <= SURFACE_Y + LAVA_TOP; y++) for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
@@ -909,6 +956,134 @@ function hardenShell(w: VoxelWorld, rm: RoomInfo, shell: number[]) {
     const i = w.idx(x, y, z);
     if (shell.includes(w.generatedAt(i))) w.writeBlock(i, MAT.obsidian);
   }
+}
+
+/** The cells of floor k's band that hold root bark before the floor is carved. */
+function rootsInBand(w: VoxelWorld, k: number): number[] {
+  const [y0, y1] = bandRows(k), cells: number[] = [];
+  for (let y = y0; y <= y1; y++) for (let z = 0; z < w.sz; z++) {
+    const from = w.idx(0, y, z);
+    for (let i = from, end = from + w.sx; i < end; i++) if (w.generatedAt(i) === MAT.rootbark) cells.push(i);
+  }
+  return cells;
+}
+
+/** Of a room's floor tiles, at most this share may be blocked by roots at body height (issue #579, owner ruling). */
+export const ROOT_ROOM_SHARE = 0.5;
+/** Rows of clear air over the floor where a root may hang only if it may block the tile (a jump stays free). */
+const ROOT_HEADROOM = 3;
+/** Tiles in front of each door position, as wide as the door, that roots never block (sotano-levels §4: three). */
+const ROOT_DOOR_CLEAR = 3;
+
+/**
+ * The tree's roots break into the rooms they cross (issue #579). The carving emptied every room; here the root bark
+ * the rock held (`roots`, taken before carving) grows back into the air of the given rooms. The roots are the seed's
+ * own, the same whatever the rooms; the rooms stay playable:
+ * - a root above head height (`ROOT_HEADROOM` blocks over the floor, or over what stands on it, and up) always comes
+ *   back: it hangs from the ceiling;
+ * - a tile the root blocks becomes a whole column of root bark from the floor to the ceiling, so it leaves no stub to
+ *   climb on and fall from (allies and projections walk round it);
+ * - the centres of the home cell and of the whole room, where projections appear, stay open to the ceiling;
+ * - below head height, a tile is blocked only off the three tiles in front of each of the home cell's four door
+ *   positions, with a door or not (`ROOT_DOOR_CLEAR`; the tree's staircase lands on one without a door), and the
+ *   tiles round anything laid on the
+ *   floor (`keep`: chests, pedestals, keys, the hole), whose own tile is open to the ceiling;
+ * - no more than `ROOT_ROOM_SHARE` of the room's walkable tiles is blocked, and a tile is never blocked if that would
+ *   cut off any walkable tile from the doorways. A root refused at body height still hangs down to head height, as if
+ *   cut back to clear the way.
+ * Tiles are tried in a seed-free order hashed from their position, so the result depends on the roots and the room
+ * only. Returns the rooms that changed.
+ */
+function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: readonly DoorSpec[], keep: readonly [number, number][], roots: readonly number[]): RoomInfo[] {
+  const touched: RoomInfo[] = [];
+  const plane = w.sx * w.sy;
+  for (const rm of rooms) {
+    const { x0, z0, y0, w: RW, d: RD, height } = rm, top = y0 + height + 1;
+    const inRoom = (x: number, z: number) => x >= x0 && z >= z0 && x < x0 + RW && z < z0 + RD && !!rm.open[x - x0 + (z - z0) * RW];
+    // the root cells now air inside the room, by tile
+    const byTile = new Map<number, number[]>();
+    for (const i of roots) {
+      const x = i % w.sx, y = Math.floor(i / w.sx) % w.sy, z = Math.floor(i / plane);
+      if (y < y0 || y > top || !inRoom(x, z) || w.generatedAt(i) !== AIR || w.elem[i]) continue;
+      const t = x - x0 + (z - z0) * RW;
+      (byTile.get(t) ?? byTile.set(t, []).get(t)!).push(i);
+    }
+    if (!byTile.size) continue;
+    touched.push(rm);
+    const clearAt = (x: number, z: number) => w.genGet(x, y0, z) === AIR && w.genGet(x, y0 + 1, z) === AIR;
+    const walk = new Uint8Array(RW * RD), guard = new Uint8Array(RW * RD), blocked = new Uint8Array(RW * RD);
+    let walkable = 0;
+    for (let r = 0; r < RD; r++) for (let c = 0; c < RW; c++) if (inRoom(x0 + c, z0 + r) && clearAt(x0 + c, z0 + r)) { walk[c + r * RW] = 1; walkable++; }
+    const guardBox = (gx0: number, gz0: number, gx1: number, gz1: number) => {
+      for (let z = Math.max(z0, gz0); z <= Math.min(z0 + RD - 1, gz1); z++) for (let x = Math.max(x0, gx0); x <= Math.min(x0 + RW - 1, gx1); x++) guard[x - x0 + (z - z0) * RW] = 1;
+    };
+    const seeds: number[] = [];
+    // every door position of the home cell, with a door or not: the tree's staircase lands on one without a door
+    const { hx, hz } = rm;
+    const gaps: [number, number, number, number][] = [
+      [hx + ROOM_W, hz + 2, hx + ROOM_W + 1, hz + 4], [hx - 2, hz + 2, hx - 1, hz + 4],
+      [hx + 5, hz + ROOM_D, hx + 7, hz + ROOM_D + 1], [hx + 5, hz - 2, hx + 7, hz - 1],
+      ...doors.filter(d => d.rooms.includes(rm.id)).map((d): [number, number, number, number] => [d.x0, d.z0, d.x1, d.z1]),
+    ];
+    for (const [gx0, gz0, gx1, gz1] of gaps) {
+      // a gap two blocks thick in x sits in an east or west wall: its tiles in front run along x, as wide as the gap
+      const acrossX = gx1 - gx0 === 1;
+      if (acrossX) guardBox(gx0 - ROOT_DOOR_CLEAR, gz0, gx1 + ROOT_DOOR_CLEAR, gz1);
+      else guardBox(gx0, gz0 - ROOT_DOOR_CLEAR, gx1, gz1 + ROOT_DOOR_CLEAR);
+      for (let z = gz0 - 1; z <= gz1 + 1; z++) for (let x = gx0 - 1; x <= gx1 + 1; x++) if (inRoom(x, z) && walk[x - x0 + (z - z0) * RW]) seeds.push(x - x0 + (z - z0) * RW);
+    }
+    // the centres of the home cell and of the whole room stay open to the ceiling: projections appear there
+    const clear = new Uint8Array(RW * RD);
+    for (const [cx, cz] of [[hx + 6, hz + 3], [x0 + (RW >> 1), z0 + (RD >> 1)]])
+      for (let z = cz - 1; z <= cz + 1; z++) for (let x = cx - 1; x <= cx + 1; x++) if (inRoom(x, z)) clear[x - x0 + (z - z0) * RW] = guard[x - x0 + (z - z0) * RW] = 1;
+    // what lies on the floor keeps its tiles round it free, and nothing hangs over it (a practice floats there)
+    for (const [x, z] of keep) {
+      guardBox(x - 1, z - 1, x + 1, z + 1);
+      if (inRoom(x, z)) clear[x - x0 + (z - z0) * RW] = 1;
+    }
+    // walkable tiles the doorways reach, with the tiles blocked so far left out
+    const reach = () => {
+      const seen = new Uint8Array(RW * RD), queue = seeds.filter(t => !blocked[t]);
+      for (const t of queue) seen[t] = 1;
+      for (let h = 0; h < queue.length; h++) {
+        const t = queue[h], c = t % RW, r = (t - c) / RW;
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nc = c + dc, nr = r + dr, n = nc + nr * RW;
+          if (nc < 0 || nr < 0 || nc >= RW || nr >= RD || seen[n] || !walk[n] || blocked[n]) continue;
+          seen[n] = 1; queue.push(n);
+        }
+      }
+      return queue.length;
+    };
+    let reachable = reach(), budget = Math.floor(walkable * ROOT_ROOM_SHARE);
+    const order = (t: number) => hash3(rm.id, t % RW + x0, y0, Math.floor(t / RW) + z0) >>> 0;
+    const tiles = [...byTile.keys()].sort((a, b) => order(a) - order(b) || a - b);
+    for (const t of tiles) {
+      if (clear[t]) continue;
+      const cells = byTile.get(t)!, x = x0 + t % RW, z = z0 + Math.floor(t / RW);
+      const low = cells.some(i => Math.floor(i / w.sx) % w.sy < y0 + ROOT_HEADROOM);
+      // a tile with water, lava or a flame in its column (a pool dug into the floor too) is never filled
+      let wet = false;
+      for (let y = y0 - 2; y < y0 + height && !wet; y++) wet = w.inside(x, y, z) && !!w.elem[w.idx(x, y, z)];
+      let full = low && walk[t] && !guard[t] && !wet && budget > 0;
+      if (full) {
+        blocked[t] = 1;
+        const now = reach();
+        if (now === reachable - 1 || (!seeds.length && now === 0)) { reachable = now; budget--; }
+        else { blocked[t] = 0; full = false; }
+      }
+      if (full) {
+        // a blocked tile is a whole column of root, floor to ceiling: no stub left low enough to stand on and fall from
+        for (let y = y0; w.inside(x, y, z) && w.genGet(x, y, z) === AIR; y++) w.writeBlock(w.idx(x, y, z), MAT.rootbark);
+        continue;
+      }
+      // what stands on this tile (a crate, a step) keeps its headroom too
+      let ground = y0;
+      while (ground < y0 + ROOT_HEADROOM && w.genGet(x, ground, z) !== AIR) ground++;
+      for (const i of cells) if (Math.floor(i / w.sx) % w.sy >= ground + ROOT_HEADROOM) w.writeBlock(i, MAT.rootbark);
+    }
+  }
+  return touched;
 }
 
 /** Ground tiles (col, row, after flips) where a chest or a key may lie: plain floor with clear air above,

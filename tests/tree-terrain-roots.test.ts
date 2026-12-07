@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
 import { Rng } from '../src/core/rng';
-import { floorY, growTreeRoots, SURFACE_Y } from '../src/world/floor';
+import { bandRows, floorY, growTreeRoots, SURFACE_Y } from '../src/world/floor';
 import { VoxelWorld } from '../src/world/world';
 import { GiantTree } from '../src/world/tree';
 import { startRun, carveNext } from './helpers/carve-run';
@@ -13,7 +13,7 @@ function roots(seed: number) {
 }
 
 describe('underground tree roots', () => {
-  it('are seed-deterministic and taper to a few tips at the top of floor 5', () => {
+  it('are seed-deterministic, thin out with depth and reach floor 5 but never below it', () => {
     const w = roots(42), same = roots(42), other = roots(43);
     expect(w.data).toEqual(same.data);
     expect(w.data).not.toEqual(other.data);
@@ -22,10 +22,13 @@ describe('underground tree roots', () => {
       for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) if (w.data[w.idx(x, y, z)] === MAT.rootbark) n++;
       return n;
     };
+    const band = (k: number) => { const [y0, y1] = bandRows(k); let n = 0; for (let y = y0; y <= y1; y++) n += count(y); return n; };
     expect(count(SURFACE_Y - 2)).toBeGreaterThan(100);
-    expect(count(floorY(5) + 13)).toBeGreaterThan(0);
-    expect(count(floorY(5) + 13)).toBeLessThan(20);
-    expect(count(floorY(5) - 1)).toBe(0);
+    const perFloor = [1, 2, 3, 4, 5].map(band);
+    for (let k = 1; k < perFloor.length; k++) expect(perFloor[k], `floor ${k + 1} has fewer roots than ${k}`).toBeLessThan(perFloor[k - 1]);
+    expect(perFloor[2], 'floor 3 is still rooted').toBeGreaterThan(perFloor[0] / 4);
+    expect(count(floorY(5)), 'roots reach floor 5 rooms').toBeGreaterThan(0);
+    expect(count(bandRows(5)[0] - 1), 'nothing below floor 5').toBe(0);
   });
 
   it('joins every wooden cell to the tree foot by block faces and preserves bedrock', () => {
@@ -62,6 +65,35 @@ describe('underground tree roots', () => {
 
 });
 
+// Issue #579, owner ruling: the roots break into the rooms of floors 1 to 5 and stay there, but a room stays playable.
+it('grows roots into rooms of floors 1 to 5, never blocking more than half a room, a doorway or what lies on the floor', () => {
+  for (const seed of [1, 42, 99, 0xbeef]) {
+    const run = startRun(seed);
+    for (let k = 0; k <= 5; k++) carveNext(run, k);
+    for (let k = 1; k <= 5; k++) {
+      const f = run.floors[k], y0 = floorY(k);
+      let inside = 0;
+      for (const room of f.rooms) {
+        let tiles = 0, blocked = 0;
+        for (let row = 0; row < room.d; row++) for (let col = 0; col < room.w; col++) {
+          if (!room.open[col + row * room.w]) continue;
+          tiles++;
+          const x = room.x0 + col, z = room.z0 + row;
+          for (let y = y0; y < y0 + room.height; y++) if (run.w.get(x, y, z) === MAT.rootbark) inside++;
+          if ([0, 1, 2].some(h => run.w.get(x, y0 + h, z) === MAT.rootbark)) blocked++;
+        }
+        expect(blocked / tiles, `${seed} floor ${k} ${room.template}`).toBeLessThanOrEqual(0.5);
+        // the home centre is open to the ceiling, and every door position keeps its approach
+        for (let y = y0; y < y0 + room.height; y++) expect(run.w.get(room.hx + 6, y, room.hz + 3)).not.toBe(MAT.rootbark);
+        for (const [x, z] of [[room.hx, room.hz + 3], [room.hx + 12, room.hz + 3], [room.hx + 6, room.hz], [room.hx + 6, room.hz + 6]])
+          for (let h = 0; h < 3; h++) expect(run.w.get(x, y0 + h, z), `${seed} floor ${k} door approach`).not.toBe(MAT.rootbark);
+      }
+      for (const p of [...f.keys, ...f.chests, ...f.pedestals]) for (let h = 0; h < 3; h++) expect(run.w.get(p.x, y0 + h, p.z)).not.toBe(MAT.rootbark);
+      expect(inside, `${seed} floor ${k} has roots inside its rooms`).toBeGreaterThan(k === 5 ? 5 : 100);
+    }
+  }
+}, 120000);
+
 // Each exposed root is an intersection with terrain generated before any room was carved.
 it('exposes genuine roots in walls, ceilings and floors without adding decorative wood', () => {
   let floorFaces = 0, ceilingFaces = 0, wallFaces = 0, crossings = 0;
@@ -81,7 +113,10 @@ it('exposes genuine roots in walls, ceilings and floors without adding decorativ
             for (const [dx, dy, dz, side] of neighbours) {
               const bx = x + dx, by = y + dy, bz = z + dz;
               if (run.w.get(bx, by, bz) !== MAT.rootbark) continue;
-              expect(terrain[run.w.idx(bx, by, bz)], 'exposed voxel belongs to the original root').toBe(MAT.rootbark);
+              // a root that blocks a tile of a room fills that tile's column to the ceiling (rootsThroughRooms)
+              let original = false;
+              for (let y = room.y0 - 2; y <= room.y0 + room.height + 1 && !original; y++) original = terrain[run.w.idx(bx, y, bz)] === MAT.rootbark;
+              expect(original, 'exposed voxel belongs to an original root column').toBe(true);
               if (side === 'floor') floorFaces++;
               else if (side === 'ceiling') ceilingFaces++;
               else wallFaces++;
@@ -99,10 +134,12 @@ it('exposes genuine roots in walls, ceilings and floors without adding decorativ
       }
       return count;
     });
-    expect(faces[0]).toBeGreaterThan(20);
-    expect(faces[1]).toBeGreaterThan(20);
-    expect(faces[0]).toBeGreaterThan(faces[4]);
-    expect(faces[5]).toBeLessThan(20);
+    // Issue #579: dense on floor 1, still plenty on 2 and 3, fewer on 4 and 5, and every seed cuts roots on floor 5.
+    expect(faces[1]).toBeGreaterThan(1000);
+    expect(faces[2]).toBeGreaterThan(600);
+    expect(faces[3]).toBeGreaterThan(300);
+    for (let k = 2; k <= 5; k++) expect(faces[k]).toBeLessThan(faces[k - 1]);
+    expect(faces[5]).toBeGreaterThan(10);
   }
   expect(floorFaces).toBeGreaterThan(0);
   expect(ceilingFaces).toBeGreaterThan(0);
