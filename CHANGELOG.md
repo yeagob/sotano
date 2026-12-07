@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.4.1 · 2026-12-07](#041--2026-12-07)
 - [0.4.0 · 2026-12-06](#040--2026-12-06)
 - [0.3.5.f5 · 2026-12-06](#035f5--2026-12-06)
 - [0.3.5.f4 · 2026-12-06](#035f4--2026-12-06)
@@ -57,6 +58,16 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.4.1 · 2026-12-07
+
+### #579 — The tree's roots reach floor 5 and break into the rooms
+
+- **Changed (src/world/floor.ts)**: The giant tree's roots are many more and reach floor 5: dense on floors 1 to 3, fewer on floors 4 and 5. On floors 1 to 5 they now grow through normal rooms as obstacles you walk round or dig through, never blocking a doorway, the centre, what lies on the floor or more than half a room, and never cutting off part of a room.
+
+#### Deployment notes
+
+Generation version 50 invalidates in-progress runs created by older generator versions. Permanent progress is retained.
 
 ## 0.4.0 · 2026-12-06
 
