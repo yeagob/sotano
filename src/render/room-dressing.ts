@@ -9,7 +9,7 @@ import { pal, palCss, type PalToken } from '../content/palette';
 import { TorchMotion, type TorchPasser } from './torch-motion';
 import type { LightSource, RoomLight } from './room-light';
 import type { Mount } from './panel-layout';
-import { clearsWallPanels, planRoomDressing, SOOT_TOP, sideSpan, unit, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
+import { clearsWallPanels, lampSupport, planRoomDressing, SOOT_TOP, sideSpan, unit, type BlockCell, type DressingRoom, type DressingWorld, type LampPlace, type TilePlace } from './dressing-plan';
 
 /** How fast a lamp warms up when its room is cleared, per second (0 to lit in about 0.7 s, one smooth ramp, no flash). */
 const LIGHT_RATE = 1.5;
@@ -95,6 +95,10 @@ interface LampView {
   readonly floorPool: THREE.Mesh;
   /** Its light under the room light (none in the classic light, where the pools stand in for it). */
   readonly source?: LightSource;
+  /** The torch's model (bracket, flame, pools): removed from the scene with its support (issue #621). */
+  readonly group: THREE.Object3D;
+  /** The wall block its bracket is fixed to: when it is gone, the torch goes too. */
+  readonly support: BlockCell;
   lit: number;
 }
 
@@ -129,6 +133,7 @@ function buildLamp(p: LampPlace, room: number, parent: THREE.Object3D, light?: R
   const ox = p.side === 'x+' ? p.x + 1 : p.side === 'x-' ? p.x : p.x + 0.5;
   const oz = p.side === 'z+' ? p.z + 1 : p.side === 'z-' ? p.z : p.z + 0.5;
   const group = new THREE.Group();
+  group.name = 'torch';
   group.position.set(ox, p.y, oz);
   group.rotation.y = Math.atan2(-dz, dx);
   parent.add(group);
@@ -166,12 +171,13 @@ function buildLamp(p: LampPlace, room: number, parent: THREE.Object3D, light?: R
   const fx = ox + dx * 0.3125, fy = p.y + 0.75, fz = oz + dz * 0.3125;
   // the light sits a little into the room from the flame, so the wall behind takes it as a pool, not a hot spot
   const source = light?.addSource(room, ox + dx * 0.5, fy, oz + dz * 0.5);
-  return { room, motion: new TorchMotion(fx, fy, fz, unit(room, p.x, p.z, 9) * 10), flame: flameMesh, wallPool, floorPool, source, lit: 0 };
+  return { room, motion: new TorchMotion(fx, fy, fz, unit(room, p.x, p.z, 9) * 10), flame: flameMesh, wallPool, floorPool, source, group, support: lampSupport(p), lit: 0 };
 }
 
 // Twig wedges and a forked root carry a shallow fired-earth oil cup. Each step is one atlas texel.
 function rootsSconce(p: LampPlace, room: number, parent: THREE.Object3D, light: RoomLight, phase: number): Wick {
   const g = new THREE.Group();
+  g.name = 'torch';
   const dx = p.side === 'x-' ? 1 : p.side === 'x+' ? -1 : 0;
   const dz = p.side === 'z-' ? 1 : p.side === 'z+' ? -1 : 0;
   g.position.set(p.x + (1 - dx) / 2, p.y, p.z + (1 - dz) / 2);
@@ -190,7 +196,7 @@ function rootsSconce(p: LampPlace, room: number, parent: THREE.Object3D, light: 
   const inward = 0.375;
   const sx = p.x + (p.side === 'x-' ? inward : p.side === 'x+' ? 1 - inward : 0.5);
   const sz = p.z + (p.side === 'z-' ? inward : p.side === 'z+' ? 1 - inward : 0.5);
-  return { mesh: fire, motion, source: light.addSource(room, sx, p.y + 0.75, sz) };
+  return { mesh: fire, motion, source: light.addSource(room, sx, p.y + 0.75, sz), group: g, support: lampSupport(p) };
 }
 
 /** The Roots' sconce: a root out of the wall holding a fired-earth oil cup, in texels (X out of the wall, Y up). */
@@ -226,6 +232,11 @@ function sanctuaryPendant(room: DressingRoom, world: DressingWorld, group: THREE
   const y = room.y0 + 2.375;
   let ceiling = Math.ceil(y);
   while (ceiling <= room.y0 + room.height && !world.solid(Math.floor(x), ceiling, Math.floor(z))) ceiling++;
+  // the pendant hangs from the vault block its roots grow out of (issue #621)
+  const hung = world.solid(Math.floor(x), ceiling, Math.floor(z)) ? { x: Math.floor(x), y: ceiling, z: Math.floor(z) } : undefined;
+  const g = new THREE.Group();
+  g.name = 'torch';
+  group.add(g);
   const cup = new Batch();
   // Two roots drop from the vault around the flame and cradle its clay vessel.
   for (const side of [-1, 1]) {
@@ -238,16 +249,16 @@ function sanctuaryPendant(room: DressingRoom, world: DressingWorld, group: THREE
   light.attach(mat);
   const body = new THREE.Mesh(cup.geometry(), mat);
   body.position.set(x, y, z);
-  group.add(body);
+  g.add(body);
   const fire = oilFlame();
   fire.position.set(x, y + 1/16, z);
-  group.add(fire);
+  g.add(fire);
   // The chest and its keeper use Lambert materials. This short-range light lets the same flame reach both.
   const lamp = new THREE.PointLight(pal('light.hot'), 24, 5);
   lamp.position.set(x, y + 0.25, z);
-  group.add(lamp);
+  g.add(lamp);
   // the pendant hangs free in the middle of the room: brighter than a sconce (2.6 ×), the room's main light
-  return { mesh: fire, motion: new TorchMotion(x, y + 0.25, z, 2.7), source: light.addSource(room.id, x, y + 0.25, z, 2.6), light: lamp };
+  return { mesh: fire, motion: new TorchMotion(x, y + 0.25, z, 2.7), source: light.addSource(room.id, x, y + 0.25, z, 2.6), light: lamp, group: g, support: hung };
 }
 
 /** The opening composition of the Roots (the first look and the turn to the Sanctuary): its fixtures are placed by hand. */
@@ -264,6 +275,10 @@ interface Wick {
   motion: TorchMotion;
   source: LightSource;
   light?: THREE.PointLight;
+  /** Its model, removed with its support (issue #621). */
+  readonly group: THREE.Object3D;
+  /** The block it hangs on; a fixture with none is not taken down. */
+  readonly support?: BlockCell;
 }
 
 const ember = new THREE.Color(pal('light.ember'));
@@ -395,6 +410,7 @@ export class RoomDressing {
         root.mesh.visible = world.solid(root.x, root.y, root.z);
       }
     }
+    for (const f of this.floors.values()) this.unhang(f);
     const shaded = !!this.light?.enabled;
     for (const { wicks } of this.floors.values()) for (const wick of wicks) {
       animateFlame(wick.mesh, wick.motion, this.t, dt, body);
@@ -423,6 +439,37 @@ export class RoomDressing {
       (l.wallPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.34 * l.motion.energy;
       (l.floorPool.material as THREE.MeshBasicMaterial).opacity = l.lit * 0.22 * l.motion.energy;
     }
+  }
+
+  /**
+   * A torch hangs on its support block. When that block is gone, by any means (broken, burnt, moved), the torch goes with
+   * it: its model leaves the scene and its light leaves the room light (issue #621). Checked every frame: a few lookups.
+   */
+  private unhang(f: FloorDressing) {
+    for (let i = f.lamps.length - 1; i >= 0; i--) {
+      const l = f.lamps[i]!;
+      if (f.world.solid(l.support.x, l.support.y, l.support.z)) continue;
+      this.drop(l.group, l.source);
+      f.lamps.splice(i, 1);
+    }
+    for (let i = f.wicks.length - 1; i >= 0; i--) {
+      const w = f.wicks[i]!;
+      if (!w.support || f.world.solid(w.support.x, w.support.y, w.support.z)) continue;
+      this.drop(w.group, w.source);
+      f.wicks.splice(i, 1);
+    }
+  }
+
+  /** Takes one torch out: its light from the room light, its model from the scene, and its geometry and materials freed. */
+  private drop(group: THREE.Object3D, source: LightSource | undefined) {
+    if (source) this.light?.removeSource(source);
+    group.removeFromParent();
+    group.traverse(o => {
+      if (o instanceof THREE.Mesh) {
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
+      }
+    });
   }
 
   dispose() {

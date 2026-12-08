@@ -210,6 +210,15 @@ export class RoomLight {
     return s;
   }
 
+  /** Takes a torch out of the light for good (its support is gone, issue #621): the next frame's uniforms do not have it. */
+  removeSource(source: LightSource) {
+    const i = this.sources.indexOf(source);
+    if (i >= 0) this.sources.splice(i, 1);
+  }
+
+  /** How many torches the light holds (the tests read it). */
+  get sourceCount(): number { return this.sources.length; }
+
   clear() { this.rooms.length = 0; this.sources.length = 0; }
 
   /** One frame: the rooms and torches nearest the eye go into the uniforms, with the mood of the floor it stands on. */
