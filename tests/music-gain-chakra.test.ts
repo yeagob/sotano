@@ -9,8 +9,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeBuffer, FakeContext, type FakeNode, type FakeParam } from './helpers/offline-audio';
 import { seedFx } from '../src/core/fx';
 import * as sfx from '../src/audio/sfx';
-import { MUSIC_LEVEL, MUTE_FADE, music } from '../src/audio/music';
-import { setMuted } from '../src/audio/mix';
+import { MUSIC_LEVEL, MUTE_FADE, VOLUME_RAMP, music } from '../src/audio/music';
+import { setMuted, setVolume } from '../src/audio/mix';
 import { CHAKRAS, chakrasUnlockedIn } from '../src/content/chakras';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { ChakraCeremony } from '../src/game/chakra-ceremony';
@@ -61,6 +61,9 @@ beforeAll(async () => {
 
 afterEach(() => {
   setMuted('music', false);
+  setVolume('general', 100);
+  setVolume('music', 100);
+  setVolume('sfx', 100);
 });
 
 describe('the music level through a chakra opening and an achievement', () => {
@@ -106,5 +109,36 @@ describe('the music level through a chakra opening and an achievement', () => {
     setMuted('music', false);
     await advance(MUTE_FADE * 1000 + 100);
     expect(bus.gain.at(ctx.currentTime)).toBe(MUSIC_LEVEL);
+  });
+
+  it('follows the music and general volumes on the bus, in a quick ramp', async () => {
+    setVolume('music', 50);
+    await advance(VOLUME_RAMP * 1000 + 100);
+    expect(bus.gain.at(ctx.currentTime)).toBeCloseTo(MUSIC_LEVEL * 0.5, 6);
+    setVolume('general', 50);
+    await advance(VOLUME_RAMP * 1000 + 100);
+    expect(bus.gain.at(ctx.currentTime)).toBeCloseTo(MUSIC_LEVEL * 0.25, 6);
+    setVolume('general', 100);
+    setVolume('music', 100);
+    await advance(VOLUME_RAMP * 1000 + 100);
+    expect(bus.gain.at(ctx.currentTime)).toBe(MUSIC_LEVEL);
+  });
+
+  it('follows the effects and general volumes on the effects output, which the music never touches', async () => {
+    // the effects' output: the one node that reaches the speakers and is not the music bus
+    const out = ctx.nodes.find(n => n.outs.includes(ctx.destination) && n !== bus) as FakeNode & { gain: FakeParam };
+    const ease = async () => { for (let i = 0; i < 60; i++) sfx.easeMaster(0.05); };
+    const writesBefore = bus.gain.events.length;
+    setVolume('sfx', 50);
+    await ease();
+    expect(out.gain.value).toBeCloseTo(0.5, 2);
+    setVolume('general', 20);
+    await ease();
+    expect(out.gain.value).toBeCloseTo(0.1, 2);
+    setVolume('sfx', 100);
+    setVolume('general', 100);
+    await ease();
+    expect(out.gain.value).toBeCloseTo(1, 2);
+    expect(bus.gain.events.length).toBeGreaterThan(writesBefore);
   });
 });

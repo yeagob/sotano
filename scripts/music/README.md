@@ -15,7 +15,7 @@ node scripts/music/segment.mjs [songDir] [--out public/audio/music] [--analyse]
 1. Two-pass `loudnorm` of the whole song to -16 LUFS integrated, -1 dBTP, linear (the song keeps its own dynamics; songs and zones match each other).
 2. An energy profile in 0.25 s windows; the trailing silence (under -45 dBFS) is trimmed.
 3. Cut points near every 28 s (never under 20 s, never over the length that fits 200 KB), each moved within 3 s to the quietest window, a little against moving far.
-4. Each segment encoded with a 20 ms fade in and 60 ms fade out against clicks: mp3, 32 kHz, 48 kb/s, mono for ambient songs and joint stereo for combat and boss songs, with no tags.
+4. Each segment encoded with a 20 ms fade in and 60 ms fade out against clicks: mp3, 32 kHz, 48 kb/s, joint stereo for every song (the ambient song was mono and was upmixed at -3.01 dB, so its level holds), with no tags.
 5. Energy tag from the segment's mean window level: under -24 dBFS is 1, under -19.5 is 2, else 3. The first segment is the `opening`; the middle ones are `loop`.
 
 ## Why 48 kb/s

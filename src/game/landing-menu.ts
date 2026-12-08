@@ -92,6 +92,12 @@ export class LandingMenu {
   private focusPlay() { this.overlay.querySelector<HTMLElement>('#play')?.focus(); }
 
   navigate(step: number, horizontal = false) {
+    // a volume bar takes the arrows as its -/+ buttons do (#618); the field of view bar below is the same
+    const volume = document.activeElement instanceof HTMLInputElement ? document.activeElement.dataset.volumeInput : undefined;
+    if (horizontal && volume) {
+      this.overlay.querySelector<HTMLElement>(`[data-volume="${volume}"][data-step="${step < 0 ? -1 : 1}"]`)?.click();
+      return;
+    }
     if (horizontal && document.activeElement?.id === 'fov') {
       this.overlay.querySelector<HTMLElement>(step < 0 ? '[data-act="fov-down"]' : '[data-act="fov-up"]')?.click();
       return;

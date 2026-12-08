@@ -1,6 +1,8 @@
-import { type Bus, isMuted, onMixChange, toggleMuted } from '../audio/mix';
+import { type Bus, isMuted, onMixChange, setVolume, toggleMuted, VOLUME_STEP, volumeOf, type Volume } from '../audio/mix';
 import type { HudIcon } from '../content/hud-icons';
-import { onLocaleChange, t } from '../i18n';
+import { onLocaleChange, t, type MessageKey } from '../i18n';
+import { activeDevice, onDeviceChange } from '../input/input';
+import { forDevice } from '../input/labels';
 import { hudIconUrl } from '../render/icons';
 import type { Game } from './game';
 import { muteLabelKey } from './mute-buttons';
@@ -66,9 +68,43 @@ export function initLanding(game: Game) {
     // Enter and Space press the focused switch; they must not reach the game, where confirm resumes play from the menu
     b.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') e.stopPropagation(); });
   }
-  onMixChange(() => { renderMute(); game.hud.menu.refresh(); });
+  // the volume levels (#618): a slider and its -/+ buttons per level; a change from anywhere redraws them
+  const VOLUMES: readonly Volume[] = ['general', 'music', 'sfx'];
+  const VOLUME_NAME: Record<Volume, MessageKey> = { general: 'sound.general', music: 'sound.music', sfx: 'sound.effects' };
+  const renderVolume = () => {
+    for (const v of VOLUMES) {
+      const n = volumeOf(v), value = t('sound.volumeValue', { n }), name = t(VOLUME_NAME[v]);
+      const input = document.getElementById(`vol-${v}`) as HTMLInputElement | null;
+      if (input) { if (input.value !== String(n)) input.value = String(n); input.setAttribute('aria-valuetext', value); }
+      const out = document.getElementById(`vol-${v}-value`);
+      if (out) out.textContent = value;
+      for (const step of [-1, 1]) {
+        const b = document.querySelector<HTMLElement>(`[data-volume="${v}"][data-step="${step}"]`);
+        if (b) { const label = t(step < 0 ? 'sound.lower' : 'sound.raise', { name }); b.title = label; b.setAttribute('aria-label', label); }
+      }
+    }
+    const hint = document.getElementById('volume-hint');
+    if (hint) hint.textContent = t(forDevice('graphics.hint', activeDevice()));
+  };
+  for (const v of VOLUMES) {
+    const input = document.getElementById(`vol-${v}`) as HTMLInputElement | null;
+    if (input) {
+      input.addEventListener('input', () => setVolume(v, Number(input.value)));
+      // Enter and Space on the bar must not reach the game, as on the switches above
+      input.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') e.stopPropagation(); });
+    }
+    for (const step of [-1, 1]) {
+      document.querySelector<HTMLElement>(`[data-volume="${v}"][data-step="${step}"]`)?.addEventListener('click', e => {
+        e.stopPropagation();
+        setVolume(v, volumeOf(v) + step * VOLUME_STEP);
+      });
+    }
+  }
+  onMixChange(() => { renderMute(); renderVolume(); game.hud.menu.refresh(); });
+  onDeviceChange(renderVolume);
   const render = () => {
     renderMute();
+    renderVolume();
     const label = t('intro.coffee');
     if (coffee) { coffee.title = label; coffee.setAttribute('aria-label', label); }
     const bugLabel = t('intro.bug');

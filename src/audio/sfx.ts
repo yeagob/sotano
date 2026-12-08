@@ -3,7 +3,7 @@
 // docs/design/built/feel/AUDIO.md is the record.
 
 import { fx } from '../core/fx';
-import { isMuted, onMixChange } from './mix';
+import { busShare, isMuted, onMixChange } from './mix';
 import type { Polarity } from '../combat/polarity';
 import {
   BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
@@ -29,7 +29,7 @@ export function setMasterTarget(v: number) { masterTarget = v; }
 export function easeMaster(dt: number) {
   if (!ctx) return;
   master.gain.value = easeToward(master.gain.value, masterTarget, 2, dt);
-  out.gain.value = easeToward(out.gain.value, muteLevel(muted), MUTE_RATE, dt);
+  out.gain.value = easeToward(out.gain.value, muteLevel(muted) * busShare('sfx'), MUTE_RATE, dt);
 }
 
 /** The dimension has its own sound (src/realms/dimension.ts): the game's is held while it is open, and given back after. */
@@ -42,7 +42,7 @@ export function unlockAudio() {
   master = ctx.createGain();
   master.gain.value = 0.35;
   out = ctx.createGain();
-  out.gain.value = muteLevel(muted);
+  out.gain.value = muteLevel(muted) * busShare('sfx');
   out.connect(ctx.destination);
   // the slow's low-pass sits after the master; open at the Nyquist frequency (a Butterworth curve, flat) it is off
   slowFilter = ctx.createBiquadFilter();
