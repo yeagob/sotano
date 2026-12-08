@@ -4517,6 +4517,9 @@ export class Game {
     if (!r || r.id !== this.room || !inRoomSpace(r, x, z) || y < r.y0 || y >= r.y0 + r.height) return false;
     if (this.doors.inDoorway(x, y, z)) return false;
     for (const a of this.actors.all()) if (a.body && cellOverlap(a.body, x, y, z)) return false;
+    const clear = this.pickups.planClear(x, y, z, this.blockedBy(x, y, z));
+    if (!clear) return false;
+    this.pickups.applyClear(clear);
     this.world.set(x, y, z, m);
     this.debris.clearCell(x, y, z);
     return true;
@@ -4777,6 +4780,9 @@ export class Game {
     const faces: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     const touching = faces.some(([dx, dy, dz]) => this.solid(x + dx, y + dy, z + dz));
     if (!touching || !this.cubeCellFree(i, x, y, z)) { this.pushCube(i, vx, vy, vz); return; }
+    // a pickup lying in the cell moves out first; with nowhere for it to go the mend is refused and the cube is pushed (issue #615)
+    const clear = this.pickups.planClear(x, y, z, this.blockedBy(x, y, z));
+    if (!clear) { this.pushCube(i, vx, vy, vz); return; }
     // the same emission as tryPlace, in the same order: blockPlace first (a hook may swap the material or cancel it,
     // and a cancelled mend leaves the cube flying), then the write, then blockPlaced
     const ev = this.bus.emit('blockPlace', { x, y, z, material: d.material[i] });
@@ -4785,6 +4791,7 @@ export class Game {
     d.remove(i);
     // Not marked Placed in the sky realm: the world is written without its `placing` flag (the flag tryPlace sets
     // for the player's own block, SKY.md §3.4), so the mended cube is scenery again, not a block the player placed.
+    this.pickups.applyClear(clear);
     this.world.set(x, y, z, m);
     d.clearCell(x, y, z);
     this.bus.emit('blockPlaced', { afterPact: this.keeper?.pact === true });
@@ -4796,6 +4803,12 @@ export class Game {
   private pushCube(i: number, vx: number, vy: number, vz: number) {
     this.debris.push(i, vx, vy, vz);
     sfx.bounce();
+  }
+
+  /** The cells a pickup can not rest in while a block is written at (x, y, z): that cell, every solid cell and every cell
+   *  outside the world. Pickups move out of the cell with it (Pickups.planClear, issue #615). */
+  private blockedBy(x: number, y: number, z: number): (a: number, b: number, c: number) => boolean {
+    return (a, b, c) => (a === x && b === y && c === z) || !this.world.inside(a, b, c) || this.solid(a, b, c);
   }
 
   /** A cell a mended cube can go back into: inside the world, empty, no element on it (water, lava, fire), not a doorway,
@@ -5669,8 +5682,12 @@ export class Game {
       sfx.place();
       return;
     }
+    // a pickup lying in the cell moves out first; with nowhere for it to go the block is refused like a blocked placement (issue #615)
+    const clear = this.pickups.planClear(x, y, z, this.blockedBy(x, y, z));
+    if (!clear) { sfx.denied(); return; }
     const ev = this.bus.emit('blockPlace', { x, y, z, material: p.top });
     if (ev.cancelled) return;
+    this.pickups.applyClear(clear);
     // the sky marks the player's block Placed only while it is being set (law 3.2, SKY.md §3.4)
     const sky = this.realm === 'sky' ? this.world as SkyWorldApi : null;
     if (sky) sky.placing = true;
