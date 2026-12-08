@@ -29,18 +29,33 @@ describe('the laboratory', () => {
     }
   });
 
-  it('every laboratory floor has its alembic, whatever the seed', () => {
-    for (let seed = 1; seed <= 200; seed++) {
-      const { floors } = buildRun(seed * 7919, 10);
-      for (const f of floors) {
-        if (!LABORATORY_FLOORS.includes(f.floor)) continue;
-        expect(f.laboratory, `seed ${seed} floor ${f.floor}`).not.toBeNull();
-        const lab = f.laboratory!;
-        expect(f.keys.some(k => k.x === lab.x && k.z === lab.z), `seed ${seed} floor ${f.floor}: a key under the alembic`).toBe(false);
-        expect(f.bombs.some(b => b.x === lab.x && b.z === lab.z), `seed ${seed} floor ${f.floor}: a bomb under the alembic`).toBe(false);
+  // The alembic and the kitchen are checked over the same 200 seeds, each seed built once (buildRun is the cost: about
+  // 0.3 to 0.4 s a seed here, with other test runs loading the machine). Each case below takes 50 seeds and checks both
+  // properties in one pass, so every seed is still covered; a case took 15 to 22 s in the measured run, under the 120 s.
+  for (let from = 1; from <= 200; from += 50) {
+    const to = from + 49;
+    it(`every laboratory floor has its alembic and every kitchen floor its kitchen in a normal room, whatever the seed (seeds ${from} to ${to})`, () => {
+      for (let seed = from; seed <= to; seed++) {
+        const { floors, w } = buildRun(seed * 7919, 10);
+        for (const f of floors) {
+          if (LABORATORY_FLOORS.includes(f.floor)) {
+            expect(f.laboratory, `seed ${seed} floor ${f.floor}`).not.toBeNull();
+            const lab = f.laboratory!;
+            expect(w.get(lab.x, lab.y, lab.z)).toBe(MAT.alembic);
+            expect(f.keys.some(k => k.x === lab.x && k.z === lab.z), `seed ${seed} floor ${f.floor}: a key under the alembic`).toBe(false);
+            expect(f.bombs.some(b => b.x === lab.x && b.z === lab.z), `seed ${seed} floor ${f.floor}: a bomb under the alembic`).toBe(false);
+          }
+          if (!KITCHEN_FLOORS.includes(f.floor)) { expect(f.kitchen, `seed ${seed} floor ${f.floor}`).toBeNull(); continue; }
+          const kit = f.kitchen;
+          expect(kit, `seed ${seed} floor ${f.floor}`).not.toBeNull();
+          expect(w.get(kit!.x, kit!.y, kit!.z)).toBe(MAT.kitchen);
+          expect(f.rooms.find(r => r.id === kit!.room)!.type).toBe('normal');
+          expect(f.keys.some(k => k.x === kit!.x && k.z === kit!.z)).toBe(false);
+          expect(f.bombs.some(b => b.x === kit!.x && b.z === kit!.z)).toBe(false);
+        }
       }
-    }
-  }, 120000);
+    }, 120000);
+  }
 
   it('holds one alembic tile per laboratory floor and one kitchen tile per kitchen floor', () => {
     const { floors, w } = buildRun(0xBEEF, 10);
@@ -61,18 +76,4 @@ describe('the laboratory', () => {
     expect(KITCHEN_FLOORS.includes(0) || KITCHEN_FLOORS.includes(9)).toBe(false);
   });
 
-  it('every kitchen floor has its kitchen in a normal room, whatever the seed', () => {
-    for (let seed = 1; seed <= 200; seed++) {
-      const { floors, w } = buildRun(seed * 7919, 10);
-      for (const f of floors) {
-        if (!KITCHEN_FLOORS.includes(f.floor)) { expect(f.kitchen, `seed ${seed} floor ${f.floor}`).toBeNull(); continue; }
-        const kit = f.kitchen;
-        expect(kit, `seed ${seed} floor ${f.floor}`).not.toBeNull();
-        expect(w.get(kit!.x, kit!.y, kit!.z)).toBe(MAT.kitchen);
-        expect(f.rooms.find(r => r.id === kit!.room)!.type).toBe('normal');
-        expect(f.keys.some(k => k.x === kit!.x && k.z === kit!.z)).toBe(false);
-        expect(f.bombs.some(b => b.x === kit!.x && b.z === kit!.z)).toBe(false);
-      }
-    }
-  }, 120000);
 });
