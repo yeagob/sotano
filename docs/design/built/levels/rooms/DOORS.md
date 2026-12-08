@@ -25,7 +25,7 @@ A doorway takes the kind of a special room it joins (treasure, boss, vault or ch
 
 ## Bombs
 
-A blast that reaches a door blows it apart for good. The door is destroyed; it does not reopen, and the doorway is open from then on. The tutorial teaches this in the sealed room of the roots.
+A blast that reaches a door blows it apart for good. The door is destroyed; it does not reopen, and the doorway is open from then on. A room whose doorways are all gone never shuts, so its fight does not count as a sealed room for the room-dependent potions ([recipes](../../laboratory/recipes/README.md), issue #616). The tutorial teaches this in the sealed room of the roots.
 
 ## Door plugs
 

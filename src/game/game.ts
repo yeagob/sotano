@@ -189,7 +189,7 @@ import { Hud } from './hud';
 import { CHECKPOINT_TAG, arrivalDoor, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
 import { CheckpointMark } from './checkpoint-mark';
 import { CloudLayer } from './cloud-layer';
-import { PHASE_STATUS, PHASE_WARN_S, phasedSolid, roomBox, roomInterior, fallbackBox, rescueSpot, inBox, type CellBox, type RescueArea } from './phase';
+import { PHASE_STATUS, PHASE_WARN_S, RESCUE_RADIUS, rescueSpot } from './phase';
 import { carveSandbox, carriedFromId, type SandboxRoom, type Scenario } from '../sandbox/scenario';
 import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
@@ -350,6 +350,8 @@ interface Wave { x: number; y: number; z: number; radius: number; color: number;
 /** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
 interface RoomState {
   cleared: boolean; started: boolean; sealed: boolean;
+  /** Its doors shut for this fight (at least one doorway is left): only then does a clear count for the room-dependent potions. */
+  shut: boolean;
   waves: string[][]; wave: number;
   /** The current wave's projections still to announce, the gap to the next, and the breath before the next wave. */
   queue: string[]; next: number; breath: number; armed: boolean; waveT: number;
@@ -569,8 +571,6 @@ export class Game {
   private respawn: Spot | null = null;
   /** Player status timers (seconds left by id: 'phase' is Lucid Dream). Cleared with a run. */
   private statuses = new Map<string, number>();
-  /** The cells a phased body may be in (the room's box with its walls), and the room it started in. */
-  private phase: { box: CellBox; room: RoomInfo | null; interior: CellBox } | null = null;
   private checkpointMark!: CheckpointMark;
   /** The cloud layer above the route's top pad (cloud-layer.ts, STARS.md). */
   private cloudLayer!: CloudLayer;
@@ -1111,7 +1111,6 @@ export class Game {
     this.tempWater.clear();
     this.spheres.reset();
     this.statuses.clear();
-    this.phase = null;
     // actors: one id space per run, the player first
     this.actors.reset();
     this.contacts.clear();
@@ -1336,7 +1335,8 @@ export class Game {
         x: b.x, y: b.y, z: b.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp, layers: p.layers.map(l => ({ kind: l.kind, hp: l.hp })),
         starT: p.starT, blood: p.blood ? { t: p.blood.t } : null, breath: p.breath, keys: p.keys, bombs: p.bombs,
         hand: p.hand.map(carriedPlain), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
-        statuses: [...this.statuses],
+        // the phase is not saved (Lucid Dream, owner decision #613): a resumed run has no phase
+        statuses: [...this.statuses].filter(([id]) => id !== PHASE_STATUS),
         potions: this.potions.active.map(a => (a.echo !== undefined ? { potion: a.potion, rooms: a.rooms, locks: a.locks, echo: a.echo } : { potion: a.potion, rooms: a.rooms, locks: a.locks })),
       },
       practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
@@ -1364,7 +1364,7 @@ export class Game {
 
   /** The run's logs and memories (RUN-SAVE §6.2) that have their own small layouts. */
   private captureExtra(lying: readonly Pickup[]): ExtraPart {
-    const e = this.elderStory, ph = this.phase, w = this.worm;
+    const e = this.elderStory, w = this.worm;
     return {
       tunnels: this.tunnels.exportCols(),
       releases: this.releases.exportState(),
@@ -1376,7 +1376,6 @@ export class Game {
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
       lavaSpent: this.lavaSpent,
-      phase: ph ? { box: { ...ph.box }, room: ph.room?.id ?? -1, interior: { ...ph.interior } } : null,
       sources: SAVED_SOURCES.flatMap(src => this.stats.modsOf(src)),
       book: this.roots ? this.roots.book.exportState() : null,
     };
@@ -1401,7 +1400,6 @@ export class Game {
     this.serpent = x.serpent >= 0 ? laid[x.serpent] ?? null : null;
     this.rootsGuards = new Map(x.rootsGuards.map(([k, words]) => { const r = this.rng.fork('restore', k); r.setState(words); return [k, r]; }));
     this.lavaSpent = x.lavaSpent;
-    this.phase = x.phase ? { box: { ...x.phase.box }, room: this.rooms.get(x.phase.room) ?? null, interior: { ...x.phase.interior } } : null;
     for (const src of SAVED_SOURCES) this.stats.removeSource(src);
     for (const m of x.sources) if ((SAVED_SOURCES as readonly string[]).includes(m.source)) this.stats.add({ stat: m.stat as StatName, layer: m.layer as StatLayer, value: m.value, source: m.source } satisfies StatMod);
     if (x.book) this.roots?.book.importState(x.book);
@@ -1545,7 +1543,7 @@ export class Game {
     this.hud.setPolarity(this.polarity);
     this.setBerserk(q.berserk, true);
     this.setBerserkLevel(q.berserk ? berserkLevel(p.layers, true) : 0);
-    this.statuses = new Map(q.statuses);
+    this.statuses = new Map(q.statuses.filter(([id]) => id !== PHASE_STATUS));
     this.potions.clear();
     for (const a of q.potions) {
       const f: Flask = { potion: a.potion as PotionId };
@@ -1685,7 +1683,7 @@ export class Game {
     for (const r of f.rooms) {
       this.rooms.set(r.id, r);
       this.roomState.set(r.id, {
-        cleared: !r.enemies.length, started: false, sealed: false,
+        cleared: !r.enemies.length, started: false, sealed: false, shut: false,
         waves: splitWaves(r.enemies), wave: -1, queue: [], next: 0, breath: 0, armed: false, waveT: 0,
       });
     }
@@ -2367,6 +2365,8 @@ export class Game {
 
   /** Seconds left of the phase (Lucid Dream), 0 when none runs. Read by the sandbox report and the tests. */
   get phaseLeft(): number { return this.statuses.get(PHASE_STATUS) ?? 0; }
+  /** Lucid Dream is running: the body flies and passes through every block of the world. */
+  get phasing(): boolean { return this.phaseLeft > 0; }
 
   /** The swap's view of the game's fields (SKY.md §2.1). */
   private realmHost(): RealmHost {
@@ -4064,7 +4064,7 @@ export class Game {
         && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
       if (inside && !st.sealed) {
         st.sealed = true;
-        this.doors.seal(id, true);
+        if (this.doors.seal(id, true) > 0) st.shut = true;
         this.enemies.hideRoom(id, true);
         if (!st.started) { st.started = true; st.breath = 0.5; st.armed = true; this.slamDoors(id); music.combat(); }
       }
@@ -4101,7 +4101,9 @@ export class Game {
         this.ejectRewards(ev.drops.map(k => this.pickups.add(k, r.hx + 6.5, r.y0 + 1, r.hz + 3.5, id, null, 0.3)), 3.2, 4);
         this.hud.toast('toast.roomClear');
         music.fightEnd();
-        this.potionsEnded(this.potions.endRooms());
+        // a room-dependent potion counts only a fight whose doors actually shut (issue #616): a room whose doorways
+        // were all bombed open stays open, and walking through it never uses up a potion
+        if (st.shut) this.potionsEnded(this.potions.endRooms());
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
         this.runSave?.request();
@@ -5766,7 +5768,7 @@ export class Game {
     const p = this.player, b = p.body;
     const crush = this.stats.get('crush');
     // a phased body is inside blocks it passes through: it does not wear them down by pressing (Lucid Dream)
-    if (crush <= 0 || this.phase || Math.hypot(p.wishX, p.wishZ) < 0.1) { this.contactT = 0; return; }
+    if (crush <= 0 || this.phasing || Math.hypot(p.wishX, p.wishZ) < 0.1) { this.contactT = 0; return; }
     this.contactT += dt;
     if (this.contactT < CONTACT_TICK) return;
     this.contactT -= CONTACT_TICK;
@@ -6229,84 +6231,47 @@ export class Game {
    *  let the HUD, the fog and the floor bookkeeping catch up (review L4–L6 points 3 and 5). */
   // ───────────────────────── player statuses (Lucid Dream: docs/design/built/practices/MIRACLES.md) ─────────────────────────
 
-  /** Starts or extends a status timer. A phase that starts takes the box of the room the player stands in. */
+  /** Starts or extends a status timer. A phase that starts plays its swell; the flight reads the timer each frame. */
   private grantStatus(id: string, seconds: number, opts?: { add?: boolean; cap?: number }) {
     const cur = this.statuses.get(id) ?? 0;
     let next = opts?.add ? cur + seconds : Math.max(cur, seconds);
     if (opts?.cap !== undefined) next = Math.min(next, opts.cap);
     if (next <= 0) return;
     this.statuses.set(id, next);
-    if (id === PHASE_STATUS && cur <= 0) this.startPhase();
+    if (id === PHASE_STATUS && cur <= 0) sfx3.phaseStart();
   }
 
-  private startPhase() {
-    const b = this.player.body;
-    const room = this.roomAt(b.x, b.y + 0.1, b.z);
-    if (room) {
-      this.phase = { box: roomBox(room), room, interior: roomInterior(room) };
-    } else {
-      const box = fallbackBox(b.x, b.y, b.z);
-      this.phase = { box, room: null, interior: box };
-    }
-    sfx3.phaseStart();
-  }
-
-  /** Counts every status down; a phase that runs out is ended (and its body moved out of blocks). */
+  /** Counts every status down; a phase that runs out ends where the body is (rescued out of blocks). */
   private tickStatuses(dt: number) {
-    if (!this.below && this.statuses.size) { this.statuses.clear(); this.phase = null; }
-    let phasing = false;
+    if (!this.below && this.statuses.size) this.statuses.clear();
     for (const [id, left] of this.statuses) {
       const next = left - dt;
       if (next > 0) {
-        if (id === PHASE_STATUS) {
-          if (left > PHASE_WARN_S && next <= PHASE_WARN_S) sfx3.phaseTick();
-          phasing = true;
-        }
+        if (id === PHASE_STATUS && left > PHASE_WARN_S && next <= PHASE_WARN_S) sfx3.phaseTick();
         this.statuses.set(id, next);
         continue;
       }
       this.statuses.delete(id);
       if (id === PHASE_STATUS) this.endPhase();
     }
-    // a phased body that has left its box (a fall through the floor, a descent) ends the phase where it is
-    if (this.phase && !phasing) this.endPhase();
-    if (this.phase && !inBox(this.phase.box, this.player.body.x, this.player.body.y, this.player.body.z)) this.endPhase();
-    this.hud.setPhase(this.phase ? this.statuses.get(PHASE_STATUS) ?? 0 : null, this.inventory.items.find(i => i.def.id === 'luciddream')?.def ?? null);
+    this.hud.setPhase(this.phasing ? this.phaseLeft : null, this.inventory.items.find(i => i.def.id === 'luciddream')?.def ?? null);
   }
 
-  /** The solid test of a phased body: a block with finite hp is passable inside the box, everything else as usual. */
+  /** The solid test of a phased body: every block of the world passes, bedrock included. Doors and the space outside
+   *  the world stay solid. */
   private phaseSolid(x: number, y: number, z: number): boolean {
-    const ph = this.phase!;
-    return phasedSolid(
-      (a, b, c) => this.solid(a, b, c),
-      (a, b, c) => { const id = this.world.get(a, b, c); return id !== AIR && Number.isFinite(mat(id).hp); },
-      ph.box,
-    )(x, y, z);
+    return !this.world.inside(x, y, z) || (this.below && this.doors.solidAt(x, y, z));
   }
 
-  /** Ends a phase. A body left inside a block moves to the nearest free standing cell in room interiors: the room it
-   *  started in first, then the rooms around it on its floor. */
+  /** Ends a phase. A body left inside a block moves to the nearest free standing cell of the world. */
   private endPhase() {
-    const ph = this.phase;
-    this.phase = null;
-    this.statuses.delete(PHASE_STATUS);
-    if (!ph) return;
     const b = this.player.body;
-    if (!boxHits((x, y, z) => this.solid(x, y, z), b.x, b.y, b.z, b.hw, b.h)) return;
-    const areas: RescueArea[] = [];
-    const seen = new Set<number>();
-    const add = (r: RoomInfo | null) => {
-      if (!r || seen.has(r.id)) return;
-      seen.add(r.id);
-      const interior = roomInterior(r);
-      areas.push({ box: interior, open: (x, z) => { const c = x - r.x0, k = z - r.z0; return c >= 0 && k >= 0 && c < r.w && k < r.d && r.open[c + k * r.w] === 1; } });
-    };
-    if (ph.room) add(ph.room);
-    add(this.roomAt(b.x, b.y + 0.1, b.z));
-    if (!areas.length) areas.push({ box: ph.interior });
-    if (this.below) for (const r of this.floors.get(bandOf(b.y))?.rooms ?? []) add(r);
-    const at = rescueSpot((x, y, z) => this.solid(x, y, z), { x: b.x, y: b.y, z: b.z }, areas, b.hw, b.h);
+    const solidNow = (x: number, y: number, z: number) => !this.world.inside(x, y, z) || this.solid(x, y, z);
+    if (!boxHits(solidNow, b.x, b.y, b.z, b.hw, b.h)) return;
+    const at = rescueSpot(solidNow, { x: b.x, y: b.y, z: b.z }, b.hw, b.h, RESCUE_RADIUS);
+    // no free cell within the radius (deep in rock): the same way out as any teleport, which opens a way up
     if (at) this.teleport(at.x, at.y, at.z);
+    else this.teleport(b.x, b.y, b.z);
   }
 
   private teleport(x: number, y: number, z: number) {
@@ -7929,7 +7894,8 @@ export class Game {
     this.singNear();
     const inp = this.input;
     this.tickStatuses(dt);
-    const solidHere = this.phase ? (x: number, y: number, z: number) => this.phaseSolid(x, y, z) : (x: number, y: number, z: number) => this.solid(x, y, z);
+    const phasing = this.phasing;
+    const solidHere = phasing ? (x: number, y: number, z: number) => this.phaseSolid(x, y, z) : (x: number, y: number, z: number) => this.solid(x, y, z);
     const b = this.player.body;
     // lavaWalk: a lava surface is ground while walking time is left. The feet are read as they were at the start of the
     // frame, so a body that falls onto the surface lands on it instead of sinking through the cell's own test (see lavaSurface).
@@ -7960,7 +7926,7 @@ export class Game {
       },
       bump: speed => this.headBump(speed),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
-    }, this.playerMedium, below ? { air: this.airForces } : { minJump: 1, air: skyAir ?? undefined });
+    }, this.playerMedium, below ? { air: this.airForces, phased: phasing } : { minJump: 1, air: skyAir ?? undefined, phased: phasing });
     if (below) this.wormAfter(inp.hit('jump'));
     if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
     if (below && b.onGround) this.groundBand = bandOf(b.y);

@@ -3,7 +3,7 @@
 
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
-  BossFlags, CarriedPlain, CellBoxPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
+  BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
   RunSnapshot, SavedPickup, SavedProjection, StoryPart, TerrainEditPlain, ThingsPart, WorldPart,
 } from './run-snapshot';
 import { unpackVoxels } from './run-snapshot';
@@ -200,11 +200,6 @@ function words(x: unknown, w: string): [number, number, number, number] {
   return a.length === 4 ? [a[0], a[1], a[2], a[3]] : bad(w);
 }
 
-function box(x: unknown, w: string): CellBoxPlain {
-  const o = obj(x, w);
-  return { x0: int(o.x0, w), y0: int(o.y0, w), z0: int(o.z0, w), x1: int(o.x1, w), y1: int(o.y1, w), z1: int(o.z1, w) };
-}
-
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
   const ints = (v: unknown, w: string) => arr(v, w, int);
@@ -238,7 +233,6 @@ function extra(x: unknown): ExtraPart {
     serpent: int(o.serpent, 'serpent'),
     rootsGuards: arr(o.rootsGuards, 'rootsGuards', (v, w) => pair(v, w, str, words)),
     lavaSpent: num(o.lavaSpent, 'lavaSpent'),
-    phase: nullable(o.phase, 'phase', (v, w) => { const p = obj(v, w); return { box: box(p.box, w), room: int(p.room, w), interior: box(p.interior, w) }; }),
     sources: arr(o.sources, 'sources', (v, w) => {
       const m = obj(v, w);
       return { stat: str(m.stat, w), layer: oneOf(m.layer, w, ['add', 'mul', 'final'] as const), value: num(m.value, w), source: str(m.source, w) };
