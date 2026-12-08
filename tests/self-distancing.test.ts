@@ -1,10 +1,42 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { BASE_RADIUS, Intents, distanceFactor, flightDamage, flightReach, intentFromStats, type IntentHooks } from '../src/combat/intents';
+import { BASE_RADIUS, Intents, distanceFactor, flightDamage, flightReach, intentFromStats, visualScale, type IntentHooks } from '../src/combat/intents';
 import { BASE_STATS, computeStats } from '../src/core/stats';
 import type { IntentSpec } from '../src/game/events';
 import selfDistancing from '../src/content/items/self-distancing';
+import { keepablePractices } from '../src/content/presences/echo';
 import { copyMods } from '../src/items/types';
+
+/** The drawn scale of an instanced mesh's instance: makeScale puts it on the diagonal. */
+function drawnScale(mesh: THREE.Object3D | undefined, i: number): number {
+  const m = new THREE.Matrix4();
+  (mesh as THREE.InstancedMesh).getMatrixAt(i, m);
+  return m.elements[0];
+}
+
+/** The shell, core and halo meshes of an Intents system. The constructor adds the core first, then the shell, then the halo. */
+function meshesOf(scene: THREE.Scene) {
+  const [core, shell, halo] = scene.children;
+  return { shell, core, halo };
+}
+
+/** Fires one held intention straight ahead, with no walls and no projections, and returns what it drew and collided with. */
+function flyStraight(seconds: number, spec: IntentSpec) {
+  const scene = new THREE.Scene();
+  const radii: number[] = [];
+  const hooks: IntentHooks = {
+    solid: () => false, hitBlock: () => false, tier: () => 0, debrisAt: () => -1, hitDebris: () => {},
+    enemyAt: (_x, _y, _z, r) => { radii.push(r); return -1; },
+    hitEnemy: () => {}, splash: () => {}, hit: () => {}, nearestBlock: () => null, nearestEnemy: () => null,
+  };
+  const intents = new Intents(scene, hooks);
+  intents.fire(spec, new THREE.Vector3(0, 10, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+  intents.update(0); // the first frame: drawn at launch
+  const atLaunch = drawnScale(meshesOf(scene).shell, 0);
+  const steps = Math.round(seconds / 0.001);
+  for (let k = 0; k < steps; k++) intents.update(0.001);
+  return { scene, radii, atLaunch, atEnd: drawnScale(meshesOf(scene).shell, 0), intents };
+}
 
 function shootAt(distance: number, size = 1): number {
   const stats = computeStats([...copyMods(selfDistancing, 0).map(s => ({ ...s, source: 'self-distancing' })), { stat: 'size', layer: 'mul', value: size, source: 'test' }]);
@@ -57,5 +89,53 @@ describe('Self-Distancing, the panda gift (#357)', () => {
     expect(shootAt(reach / 2)).toBeCloseTo(base, 1);
     expect(shootAt(reach)).toBeCloseTo(base * 2, 1);
     expect(shootAt(reach, 2)).toBeCloseTo(base * 4, 1);
+  });
+});
+
+describe('Self-Distancing, tier and visual growth (#472)', () => {
+  const held = () => intentFromStats(computeStats(copyMods(selfDistancing, 0).map(s => ({ ...s, source: 'self-distancing' }))), 'positive');
+
+  it('is a Tier III practice at least: it is never kept by a death, which takes tiers one and two', () => {
+    expect(selfDistancing.quality).toBeGreaterThanOrEqual(3);
+    expect(keepablePractices([selfDistancing])).toEqual([]);
+  });
+
+  it('the visual scale is ×0.5 at launch, ×2 at the end of the straight flight, and the damage curve between', () => {
+    const spec = held();
+    const reach = flightReach(spec);
+    expect(visualScale(spec, 0)).toBe(0.5);
+    expect(visualScale(spec, reach / 2)).toBe(1);
+    expect(visualScale(spec, reach)).toBe(2);
+    expect(visualScale(spec, reach * 3)).toBe(2);
+    expect(visualScale(spec, reach / 4)).toBeCloseTo(0.75);
+  });
+
+  it('an intention without the practice is drawn at its normal size at every distance', () => {
+    const plain = intentFromStats(BASE_STATS, 'positive');
+    expect(visualScale(plain, 0)).toBe(1);
+    expect(visualScale(plain, flightReach(plain) * 2)).toBe(1);
+  });
+
+  it('the drawn shell, core and halo are ×0.5 at launch and ×2 at the end of the flight', () => {
+    const spec = held();
+    const f = flyStraight(0.6, spec);
+    expect(f.atLaunch / (BASE_RADIUS * 0.5)).toBeCloseTo(1, 5);
+    expect(f.atEnd / (BASE_RADIUS * 2)).toBeCloseTo(1, 5);
+    // the core and the halo follow the shell: their size relative to it is the same at launch and at the end
+    const launch = flyStraight(0, spec);
+    const relative = (scene: THREE.Scene, name: 'core' | 'halo') => drawnScale(meshesOf(scene)[name], 0) / drawnScale(meshesOf(scene).shell, 0);
+    for (const name of ['core', 'halo'] as const) expect(relative(f.scene, name)).toBeCloseTo(relative(launch.scene, name), 5);
+  });
+
+  it('the collision radius does not grow with the drawn size: it is the same at launch and at the end', () => {
+    const spec = held();
+    const f = flyStraight(0.6, spec);
+    expect(f.radii.length).toBeGreaterThan(0);
+    for (const r of f.radii) expect(r).toBe(BASE_RADIUS);
+  });
+
+  it('without the practice the drawn size does not change in flight', () => {
+    const f = flyStraight(0.6, intentFromStats(BASE_STATS, 'positive'));
+    expect(f.atEnd).toBeCloseTo(f.atLaunch, 6);
   });
 });

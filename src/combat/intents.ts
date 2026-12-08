@@ -22,6 +22,15 @@ export function flightDamage(spec: IntentSpec, flown: number): number {
   return spec.damage * distanceFactor(flown, flightReach(spec)) * (spec.radius / BASE_RADIUS);
 }
 
+/**
+ * How much an intention is drawn bigger or smaller than its normal size at this distance (Self-Distancing, owner #472):
+ * ×0.5 at launch, ×2 at the end of its straight flight, the same curve as its damage. Only the drawn size: the
+ * collision radius (`spec.radius`) and the damage formula do not read it. An intention without the practice is 1.
+ */
+export function visualScale(spec: IntentSpec, flown: number): number {
+  return spec.flightDamage ? distanceFactor(flown, flightReach(spec)) : 1;
+}
+
 export function intentFromStats(s: Stats, polarity: Polarity): IntentSpec {
   const triad = s.triad >= 1, spiral = s.spiral >= 1;
   return {
@@ -511,7 +520,8 @@ export class Intents {
     let n = 0, s = 0;
     for (const t of this.list) {
       const look = this.lookOf(t);
-      const r = look.radius;
+      // the shell, core, halo and trail follow the drawn size; the collision radius (spec.radius) stays as it was
+      const r = look.radius * visualScale(t.spec, t.flown);
       const neg = t.spec.polarity === 'negative';
       this.m.makeScale(r, r, r).setPosition(t.pos);
       this.mesh.setMatrixAt(s, this.m);
