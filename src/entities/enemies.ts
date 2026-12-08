@@ -29,6 +29,11 @@ const LOB_GRAVITY = 14;
 /** Seconds between target choices, and how much closer (blocks) a new target must be to switch. */
 const RETARGET = 0.25;
 const RETARGET_MARGIN = 1.5;
+/** Blocks past a room's own diagonal at which a projection disengages from its target (issue #471). The farthest two
+ *  points of a room are one diagonal apart, so a player of the room is never out of reach inside it. */
+export const DISENGAGE_MARGIN = 2;
+/** How far a projection of this room still reaches its target, in blocks: the room's diagonal plus DISENGAGE_MARGIN. */
+export const disengageRange = (rm: RoomArea) => Math.hypot(rm.w ?? ROOM_W, rm.d ?? ROOM_D) + DISENGAGE_MARGIN;
 const FLY_GAIN = 3;
 const FLY_MAX = 4;
 /** Cells a hovering flyer scans up or down to find the surface under it, and the turns (radians, signed by its id) it tries when a wall is ahead. */
@@ -43,6 +48,9 @@ const MAX_PROJECTILES = 128;
 const DROP_GRAVITY = 26;
 /** The hop that takes a walker up one block; a taller step takes √(blocks) times as much. */
 const STEP_HOP = 7.6;
+/** A projection whose body stays inside solid blocks takes SUFFOCATION_TICK points every SUFFOCATION_INTERVAL seconds (issue #480). */
+export const SUFFOCATION_TICK = 2;
+export const SUFFOCATION_INTERVAL = 1;
 
 type Solid = (x: number, y: number, z: number) => boolean;
 
@@ -95,6 +103,8 @@ export interface EnemyHost {
   quake(x: number, y: number, z: number, power: number): void;
   /** A stone of the room falls loose from (x, y, z) (a boss's rockfall): a loose cube. */
   drop(e: Enemy, x: number, y: number, z: number): void;
+  /** A suffocation tick on a projection (issue #480): the game runs it through `actorDamage`, then `Enemies.suffocate`. */
+  suffocate(e: Enemy, amount: number): void;
 }
 
 /** The player as the allies of this set see it (issue #327). Only the dungeon's set has one: the sky's allies are
@@ -107,7 +117,8 @@ export interface EscortHost {
   unsafe?(x: number, y: number, z: number): boolean;
 }
 
-interface Projectile { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; damage: number; thrower: number; faction: Actor['faction']; gravity: number; r?: number }
+/** A shot in the air. `room` is its thrower's room (issue #471): it hits only that room and is dropped once the player is in another. */
+interface Projectile { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; damage: number; thrower: number; faction: Actor['faction']; gravity: number; r?: number; room?: number }
 
 /** How close a bolt must pass to hit, in blocks, unless it says otherwise. */
 const BOLT_RADIUS = 0.12;
@@ -295,7 +306,7 @@ export class Enemies {
       spawning: SPAWN_TIME, targetId: -1, retarget: 0, state: 'move', armed: true, timer: 1 + (id % 3) * 0.4, wishX: 0, wishZ: 0, flash: 0, pulse: 0, alive: true,
       tier, climb: m.climb, power: m.damage,
       elemSpeed: 1, inElement: null, elemT: 0,
-      hidden: false, stage: 0, hold: 0, frozen: 0, thaw: 0, fear: 0, fearRest: 0, aimX: 0, aimZ: 0, flyY: -1, hover: -1, ghost: false, seq: 0, clock: 0, volley: 2, move: -1, act: 0,
+      hidden: false, stage: 0, hold: 0, frozen: 0, thaw: 0, fear: 0, fearRest: 0, aimX: 0, aimZ: 0, flyY: -1, hover: -1, ghost: false, choke: 0, seq: 0, clock: 0, volley: 2, move: -1, act: 0,
     };
     this.list.push(e);
     this.views.set(id, this.buildView(def, tier));
@@ -453,7 +464,7 @@ export class Enemies {
       shootAt: (e, x, y, z) => this.shoot(e, x, y, z),
       burst: (e, r) => host.burst(e, r),
       kill: e => this.kill(e),
-      strike: (e, s: Strike) => this.hazards.add(e.id, e.faction, `enemy:${e.def}`, (e.power ?? 1) === 1 ? s : { ...s, damage: s.damage * e.power! }),
+      strike: (e, s: Strike) => this.hazards.add(e.id, e.faction, `enemy:${e.def}`, (e.power ?? 1) === 1 ? s : { ...s, damage: s.damage * e.power! }, e.room),
       bolt: (e, dx, dy, dz, speed, damage, radius) => this.bolt(e, dx, dy, dz, speed, damage, radius),
       practices: () => host.practices(),
       health: () => host.health(),
@@ -519,7 +530,11 @@ export class Enemies {
       // (Avoidance shut, Pretence) keeps thinking, or it would never come out and its room would
       // stay sealed with nothing left to shoot (issue #301)
       if (e.hidden) {
-        if (e.spec.kind !== 'creature') { this.unbury(e); e.spec.behaviour.update(e, ctx); }
+        if (e.spec.kind !== 'creature') {
+          this.smother(e, dt);
+          if (!e.alive) continue;
+          this.unbury(e); e.spec.behaviour.update(e, ctx);
+        }
         b.vx = 0; b.vz = 0; this.draw(e); continue;
       }
       if (e.frozen <= 0 && e.thaw > 0) e.thaw = Math.max(0, e.thaw - dt);
@@ -554,6 +569,8 @@ export class Enemies {
       b.vz += (e.wishZ * e.speed * e.elemSpeed - b.vz) * blend;
       if (e.flyY >= 0) b.vy += Math.max(-FLY_MAX, Math.min(FLY_MAX, (e.flyY - b.y) * FLY_GAIN)) - b.vy;
       else b.vy = Math.max(b.vy - GRAVITY * dt, -30);
+      this.smother(e, dt);
+      if (!e.alive) continue;
       this.unbury(e);
       const wantX = b.vx, wantZ = b.vz, wasGround = b.onGround;
       const walls = e.ghost || e.flyY >= 0 ? undefined : this.avoidWalls(e);
@@ -581,17 +598,47 @@ export class Enemies {
       // touching actors it is hostile to (the game rate-limits each pair)
       for (const a of actors) {
         if (!e.armed || e.frozen > 0) break;
-        if (a === e || !a.alive || a.spawning > 0 || !hostile(e.faction, a.faction)) continue;
+        if (a === e || !a.alive || a.spawning > 0 || !hostile(e.faction, a.faction) || a.room !== e.room) continue;
         const o = a.body;
         if (Math.abs(o.x - b.x) < o.hw + b.hw && Math.abs(o.z - b.z) < o.hw + b.hw && o.y < b.y + b.h && o.y + o.h > b.y) host.contact(e, a);
       }
       e.flash = Math.max(0, e.flash - dt);
       this.draw(e);
     }
-    this.hazards.update(dt);
-    this.updateProjectiles(dt, actors);
+    // what an enemy left behind in another room cannot follow the player into this one (issue #471)
+    this.hazards.update(dt, you?.room);
+    this.updateProjectiles(dt, actors, you?.room);
     // forget the dead
     for (let i = this.list.length - 1; i >= 0; i--) if (!this.list[i].alive) this.list.splice(i, 1);
+  }
+
+  /**
+   * Suffocation (issue #480): a projection whose body is inside solid blocks at the start of its frame, before `unbury`
+   * tries to free it, takes a tick every SUFFOCATION_INTERVAL seconds it stays there. A body that unbury frees in that
+   * same frame never ticks. Ghosts pass through walls by design; creatures and bosses take no ticks (not projections).
+   * One box test per projection per frame.
+   */
+  private smother(e: Enemy, dt: number) {
+    const b = e.body;
+    if (e.ghost || (e.spec.kind ?? 'projection') !== 'projection' || !boxHits(this.host.solid, b.x, b.y, b.z, b.hw, b.h)) { e.choke = 0; return; }
+    e.choke += dt;
+    while (e.choke >= SUFFOCATION_INTERVAL && e.alive) {
+      e.choke -= SUFFOCATION_INTERVAL;
+      this.host.suffocate(e, SUFFOCATION_TICK);
+    }
+  }
+
+  /**
+   * A suffocation tick, as plain harm: armour and a shell do not turn it aside, it is not a hit, so nothing splits on it.
+   * At zero the projection is released (hostile) or dies (ally), as a hit would. The game calls this after `actorDamage`.
+   */
+  suffocate(e: Enemy, amount: number) {
+    if (!e.alive) return;
+    e.hp -= amount;
+    e.flash = 0.15;
+    const b = e.body;
+    this.host.particles(b.x, b.y + b.h * 0.5, b.z, pal('mat.dirt.base'), 4, 1.2, 0.06);
+    if (e.hp <= 0) this.kill(e);
   }
 
   /**
@@ -609,12 +656,15 @@ export class Enemies {
   }
 
   /**
-   * The nearest live actor hostile to `e`, preferring its own room. Chosen at 4 Hz, and only
-   * switched for one at least RETARGET_MARGIN blocks closer, so equidistant targets don't jitter.
+   * The nearest live actor hostile to `e` in its own room, within disengageRange of it (issue #471). Chosen at 4 Hz,
+   * and only switched for one at least RETARGET_MARGIN blocks closer, so equidistant targets don't jitter. A target
+   * that leaves the room, or goes past the range, is dropped at once: the enemy idles until one comes back.
    */
   private target(e: Enemy, actors: Actor[]): TargetView | null {
-    const valid = (a: Actor | undefined) => !!a && a.alive && a.spawning <= 0 && hostile(e.faction, a.faction);
-    const cost = (a: Actor) => Math.hypot(a.body.x - e.body.x, a.body.z - e.body.z) + (a.room === e.room ? 0 : 20);
+    const rm = this.host.room(e.room);
+    const reach = rm ? disengageRange(rm) : Infinity;
+    const dist = (a: Actor) => Math.hypot(a.body.x - e.body.x, a.body.z - e.body.z);
+    const valid = (a: Actor | undefined) => !!a && a.alive && a.spawning <= 0 && hostile(e.faction, a.faction) && a.room === e.room && dist(a) <= reach;
     let cur = e.targetId >= 0 ? this.host.actor(e.targetId) : undefined;
     if (!valid(cur)) { cur = undefined; e.targetId = -1; e.retarget = 0; }
     e.retarget -= this.lastDt;
@@ -623,10 +673,10 @@ export class Enemies {
       let best: Actor | undefined, bestCost = Infinity;
       for (const a of actors) {
         if (a === e || !valid(a)) continue;
-        const c = cost(a);
+        const c = dist(a);
         if (c < bestCost) { best = a; bestCost = c; }
       }
-      if (best && (!cur || bestCost < cost(cur) - RETARGET_MARGIN)) { cur = best; e.targetId = best.id; }
+      if (best && (!cur || bestCost < dist(cur) - RETARGET_MARGIN)) { cur = best; e.targetId = best.id; }
     }
     return cur ? { id: cur.id, x: cur.body.x, y: cur.body.y, z: cur.body.z, vx: cur.body.vx, vz: cur.body.vz } : null;
   }
@@ -912,7 +962,7 @@ export class Enemies {
     const dx = tx - sx, dz = tz - sz, d = Math.hypot(dx, dz);
     const t = Math.max(0.5, d / 9);
     this.push({
-      x: sx, y: sy, z: sz, vx: dx / t, vz: dz / t, vy: (ty - sy + 0.5 * LOB_GRAVITY * t * t) / t, age: 0, damage, thrower: e.id, faction: e.faction, gravity: LOB_GRAVITY,
+      x: sx, y: sy, z: sz, vx: dx / t, vz: dz / t, vy: (ty - sy + 0.5 * LOB_GRAVITY * t * t) / t, age: 0, damage, thrower: e.id, faction: e.faction, gravity: LOB_GRAVITY, room: e.room,
     });
     return t;
   }
@@ -923,7 +973,7 @@ export class Enemies {
     const flight = this.shoot(e, x, y + 0.3, z, 0);
     this.hazards.add(e.id, e.faction, `enemy:${e.def}`, {
       lead: flight, live: 0.2, damage: damage * (e.power ?? 1), shape: { kind: 'ring', x, y, z, r: 0.3, grow: 3, width: 0.4, height: 1.2 },
-    });
+    }, e.room);
   }
 
   /** A stone from the ceiling onto (x, z): its shadow is marked for `lead` s; it comes loose when it has just time to fall. */
@@ -933,7 +983,7 @@ export class Enemies {
     const fall = Math.sqrt(2 * Math.max(0, top - y) / DROP_GRAVITY);
     this.hazards.add(e.id, e.faction, `enemy:${e.def}`, {
       lead, live: 0.15, damage: damage * (e.power ?? 1), shape: { kind: 'ring', x, y, z, r: 0.7, grow: 0, width: 0.7, height: 2.6 },
-    });
+    }, e.room);
     this.drops.push({ owner: e.id, x, y: top, z, t: Math.max(0, lead - fall) });
   }
 
@@ -978,7 +1028,7 @@ export class Enemies {
     const b = e.body, l = Math.hypot(dx, dy, dz) || 1;
     damage *= e.power ?? 1;
     this.push({
-      x: b.x, y: b.y + b.h * 0.6, z: b.z, vx: dx / l * speed, vy: dy / l * speed, vz: dz / l * speed, age: 0, damage, thrower: e.id, faction: e.faction, gravity: 0, r: radius,
+      x: b.x, y: b.y + b.h * 0.6, z: b.z, vx: dx / l * speed, vy: dy / l * speed, vz: dz / l * speed, age: 0, damage, thrower: e.id, faction: e.faction, gravity: 0, r: radius, room: e.room,
     });
     // a volley of bolts is one sound, not one per bolt
     if (this.time !== this.boltCued) { this.boltCued = this.time; this.host.cue('bolt', b.x, b.y, b.z); }
@@ -989,20 +1039,22 @@ export class Enemies {
     if (this.projectiles.length > MAX_PROJECTILES) this.projectiles.shift();
   }
 
-  private updateProjectiles(dt: number, actors: Actor[]) {
+  /** `here` is the room the player stands in: a shot of another room is dropped (issue #471). */
+  private updateProjectiles(dt: number, actors: Actor[], here?: number) {
     let n = 0;
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
+      if (here !== undefined && p.room !== undefined && p.room !== here) { this.projectiles.splice(i, 1); continue; }
       p.age += dt;
       p.vy -= p.gravity * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       let dead = p.age > 5;
-      // the first actor hostile to the thrower's side that it touches
-      const hit = actors.find(a => a.alive && a.spawning <= 0 && a.id !== p.thrower && hostile(p.faction, a.faction)
+      // the first actor hostile to the thrower's side, of the shot's room, that it touches
+      const hit = actors.find(a => a.alive && a.spawning <= 0 && a.id !== p.thrower && hostile(p.faction, a.faction) && (p.room === undefined || a.room === p.room)
         && Math.abs(p.x - a.body.x) < a.body.hw + (p.r ?? BOLT_RADIUS) && Math.abs(p.z - a.body.z) < a.body.hw + (p.r ?? BOLT_RADIUS) && p.y > a.body.y && p.y < a.body.y + a.body.h);
       if (hit && this.host.reflects?.(hit, p.x, p.y, p.z)) {
         p.vx = -p.vx; p.vy = -p.vy; p.vz = -p.vz;
-        p.faction = hit.faction; p.thrower = hit.id;
+        p.faction = hit.faction; p.thrower = hit.id; p.room = hit.room;
       } else if (hit) {
         const sp = Math.hypot(p.vx, p.vz) || 1;
         this.host.projectileHit(hit, p.damage, p.thrower, { x: hit.body.x - p.vx / sp, z: hit.body.z - p.vz / sp });

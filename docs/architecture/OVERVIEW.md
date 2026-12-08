@@ -52,7 +52,7 @@ The simulation runs only while the mouse is captured, the inventory is closed an
 7. `touchDebris` — `touchCube`: pick up, kick (`kick`), bombs are always kicked. Then `cubeStrikes`: a flying cube hurts the projection it hits, by its hardness and speed (`core/damage.ts` `cubeDamage`).
 8. `touchPickups` — keys, bombs, hearts (`pickupCollect`), pedestal items (`Inventory.gain` → banner, flash, hold-up).
 9. `Intents.update` — move intentions; hit hostile projections (`actorDamage`), push cubes, damage voxels (pierce up to `pierceTier`; `phase` passes through blocks of any tier, damaging each). A positive intention never damages a block: it mends damaged ones.
-10. Projections in elements (senses: speed, paced hits, `enter` reactions), then `Enemies.update` — behaviours (each chases its target: the nearest hostile actor), flow-field steering, leash, contact between hostile actors (`contact`, rate-limited), projectiles.
+10. Projections in elements (senses: speed, paced hits, `enter` reactions), then `Enemies.update` — behaviours (each chases its target: the nearest hostile actor of its room), flow-field steering, leash, contact between hostile actors of its room (`contact`, rate-limited), projectiles.
     Then queued explosions run (`BlastQueue`, 8 per frame) before deferred chain reactions.
 11. `bus.flush()` — deferred chain reactions (64 per frame).
 12. `trackPlace` — floors, rooms (`roomEnter`), boss-room hole.
@@ -119,7 +119,7 @@ See [RNG.md](RNG.md). A 32-bit root shared as an 8-character code; structure fro
 - `debris-view.ts` — all loose cubes in **one** instanced mesh (per-instance atlas tile in the shader); crack overlays.
 - `hands.ts` — cube arms in their own scene; top block in the left hand, the next one in the right; **hold-up** animation for new items, and for the parts, flasks and meals taken up or crafted (`holdUp`, called from `touchPickups`, `give`, `cookAt` and `hitLab`).
 - `particles.ts` — cube particles for splashes, chips, spawns, explosions.
-- `dynamic-lights.ts` — the practices' and the intentions' light: a pool of eight light slots (uniforms `dynamicLightPos` and `dynamicLightCol`) that the chunk and door materials read in their shader, chosen per frame from the candidates by `selectLights` (energy over distance). `Game.updateDynamicLights` feeds it; `DynamicLights.attach` chains onto a material like the room light (`room-light.ts`) does (DECISIONS §15.1).
+- `dynamic-lights.ts` — the practices' and the intentions' light: a pool of eight light slots (uniforms `dynamicLightPos` and `dynamicLightCol`) that the chunk and door materials read in their shader, chosen per frame from the candidates by `selectLights` (energy over distance). `Game.updateDynamicLights` feeds it; `DynamicLights.attach` chains onto a material like the room light (`room-light.ts`) does (DECISIONS §15.1). `player-light.ts` is the player's own near light (issue #619): one more candidate, faint and warm, below ground where the room light is on and no fire reaches the spot (`RoomLight.firelight`); LIGHTING.md §5.
 
 ## HUD (`game/hud.ts`, `index.html`)
 
@@ -172,6 +172,7 @@ Vitest, Node, no rendering (102 tests):
 
 - `core.test.ts` — event bus, RNG, stats, block damage.
 - `world.test.ts` — templates, mesher, DDA, collision, plans (one start/treasure/boss; from all 49 start cells), stacked dungeon (doorways, global room ids, bands), the hole landing in the next start room.
+- `suffocation.test.ts` — a projection entombed in blocks loses 2 points a second and dies, a freed one stops taking ticks, a ghost, a creature and a boss take none, armour does not reduce a tick, and the cause is named in both languages (#480). `suffocation-game.test.ts` runs the tick through a whole Game's `actorDamage` (cancellable by items) and its death path.
 - `sealed-room.test.ts` — no room stays sealed with nothing to fight (#301): a shut Avoidance peeks again, a body caught in blocks is freed (never through a wall), a cell a body stands in takes no block, and the watchdog's 2 s beat releases a room's projections only when none of them can be reached (buried, fallen; never a ghost, one still forming, an ally or the dead).
 - `debris.test.ts` — falling, resting, stacking, ring reuse, despawn, tagged impacts, cubes spawned at one spot repelling each other (and never into walls), a stuck cube that gets three pushes and is then removed (#42), cubes beside other cubes that always come to rest (#103: two cubes that just touch, a cube on the edge of another, two cubes jammed in a sealed cell), 2000 cubes.
 - `items.test.ts` — catalogue integrity, inventory invariants (no residue, synergies, suppression, tag counts, `onGain` once, throwing hooks, serialize/restore), pools, the **contract** (every event emitted, every stat read).

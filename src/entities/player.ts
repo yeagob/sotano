@@ -48,6 +48,8 @@ export interface PlayerUpdateOptions {
   minJump?: number;
   /** The forces of the air (the wind above the crown): asked only while the body is airborne, walking, not swimming. */
   air?: AirForces;
+  /** Lucid Dream: the body flies (no gravity, steered as in flight) while the phase lasts. */
+  phased?: boolean;
 }
 
 /** How fast the walk pulls the body toward the wished velocity, per second, at control `k` (1 on the ground). */
@@ -369,7 +371,7 @@ export class Player implements Actor {
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
     if (this.carrying) this.carryStep(dt, solid);
     else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
-    else if (this.flying) this.flyStep(dt, input, solid);
+    else if (this.flying || opts.phased) this.flyStep(dt, input, solid);
     else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, opts.air);
     this.dashAge += dt;
     if (b.onGround) this.walkPhase += Math.hypot(b.vx, b.vz) * dt;

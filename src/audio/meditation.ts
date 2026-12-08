@@ -6,6 +6,7 @@
 
 import { fx } from '../core/fx';
 import { audioContext, unlockAudio } from './sfx';
+import { onMixChange, volumeShare } from './mix';
 import type { BreathKind, Sequence } from '../content/presences/meditations';
 
 const LEVEL = 0.62;
@@ -42,7 +43,9 @@ export class MeditationAudio {
     limit.threshold.value = -14; limit.ratio.value = 6; limit.attack.value = 0.02; limit.release.value = 0.4;
     limit.connect(ctx.destination);
     this.bus = ctx.createGain();
-    this.bus.gain.value = this.muted ? 0 : LEVEL * this.level;
+    this.bus.gain.value = this.muted ? 0 : LEVEL * this.level * volumeShare('general');
+    // the general volume reaches the Sanctuary too; the bus follows a slider change at once
+    onMixChange(() => this.applyLevel(0.05));
     this.bus.connect(limit);
     const room = ctx.createConvolver();
     room.buffer = this.impulse(ctx, 3.2);
@@ -89,7 +92,7 @@ export class MeditationAudio {
   }
 
   private applyLevel(tau: number) {
-    if (this.ctx && this.bus) this.bus.gain.setTargetAtTime(this.muted ? 0 : LEVEL * this.level, this.ctx.currentTime, Math.max(0.01, tau));
+    if (this.ctx && this.bus) this.bus.gain.setTargetAtTime(this.muted ? 0 : LEVEL * this.level * volumeShare('general'), this.ctx.currentTime, Math.max(0.01, tau));
   }
 
   /** One soft note: it swells in over `attack` seconds and rings out over `dur`. Dry and into the room. */
@@ -279,11 +282,14 @@ export class MeditationAudio {
   private fade(seconds: number) {
     const ctx = this.ctx, group = this.group, live = this.live;
     this.group = null; this.padFilter = null; this.breathNoise = null; this.pad = []; this.live = []; this.seq = null;
-    if (!ctx || !group) return;
+    if (!ctx) return;
     const t = ctx.currentTime;
+    // every source of the sitting is stopped here, before anything can return early: a drone, a pad, an LFO or a noise
+    // bed that outlives its group would loop on with nothing left to stop it (issue #617)
+    for (const n of live) n.stop(t + seconds + 0.2);
+    if (!group) return;
     group.gain.cancelScheduledValues(t);
     group.gain.setTargetAtTime(0.0001, t, seconds / 4);
-    for (const n of live) n.stop(t + seconds + 0.2);
     setTimeout(() => group.disconnect(), (seconds + 0.5) * 1000);
   }
 

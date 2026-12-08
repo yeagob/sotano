@@ -78,7 +78,7 @@ What is still open, and what blocks each one. A presence moves to [built/presenc
 | Presence or system | Blocked by | Done in this pass |
 |---|---|---|
 | The Gardener | Its memory | Placed on one seeded floor from 1 (never the tutorial); asks for a root and a tuft of moss (D13f); the rest stays in its document |
-| The Wanderer | Its walk through walls, its hand-tied line, the corridor and the notice of a lost lap | Built as a messenger that walks its loop, with a consent gift at the end of one lap; the rest stays in its document |
+| The Wanderer | Its walk through walls, its hand-tied line, the corridor and the notice of a lost lap | Built as a messenger that walks its loop, with a gift at the end of one lap followed (no offer; its first meeting is a line); the rest stays in its document |
 | The Child | The path rule for a build, the Request and the Agreement (the Lesson is discarded, D8; the Cellar is its quiet room) | Built on one seeded floor from 1: the consent to build three blocks, then one gift; the rest stays in its document |
 | The Elder | The Ledger Halls, the page of ledger stone and the Covenant's Page | Built on one seeded floor from 1: a path choice on the choice card and a lesson of that path; the rest stays in its document |
 | The Witness | The Silence below floor 9 and the hexagram source check | Removed by the owner, 2026-12-02. Was built on the ninth floor in a quiet room, a tier 2 gift by consent; the Reading, the parts and the Seal are not built |

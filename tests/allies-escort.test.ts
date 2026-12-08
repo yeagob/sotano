@@ -62,7 +62,7 @@ function rig(s: Script, escort: boolean) {
     room: (id: number) => s.rooms?.find(r => r.id === id) ?? ROOM, elemVersion: () => 0, pickupsIn: () => [],
     hazard: () => null, contact: () => {}, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, rng: () => new Rng(1), projectileHit: () => {}, projectileBlock: () => false,
     smash: () => false, burst: () => {}, died: () => {}, particles: () => {}, hurtActor: () => {},
-    affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {},
+    affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {}, suffocate: () => {},
   } as EnemyHost;
   const aim = s.aim ?? [0, 0, -1];
   const state = { settled: false };

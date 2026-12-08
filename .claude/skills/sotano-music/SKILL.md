@@ -35,7 +35,7 @@ The owner keeps adding songs and wants each one to go through the same process. 
 | Item | Limit |
 |---|---|
 | Loudness | each whole song normalised to integrated -16 LUFS (ffmpeg `loudnorm`, two passes, linear), so quiet intros stay quiet |
-| Encoding, ambient segments | mp3, mono, 32 kHz, 48 kb/s |
+| Encoding, ambient segments | mp3, stereo, 32 kHz, 48 kb/s |
 | Encoding, combat and boss segments | mp3, stereo, 32 kHz, 48 kb/s |
 | One segment | at most 200 KB (measured: 132 to 189 KB for 22 to 32 s) |
 | The whole `public/audio/music/` set | at most 4 MB including the manifest (measured: 3.56 MiB for 23 segments) |
@@ -78,3 +78,4 @@ A zone may share a pool with another. A pool is a set of segments tagged by mood
 
 - (2026-11-29) The owner wants music for every zone and biome and very small files. Lesson: the zone table is the one place to change what plays where, so the owner's edits never need a code change.
 - (2026-11-29, build report) The bitrates first written here (64 and 96 kb/s) could not meet the segment limit; measuring showed 48 kb/s at 32 kHz is the fit. Lesson: a budget written before measuring is a guess; measure, then write the number. Open for the owner: the silence chamber stays quiet, and the sky guardians' floors play the boss song as their exploring music. Both are the music agent's choices, not yet confirmed by the owner.
+- (2026-12-08, issue #618) The owner asked for every ambient song to be stereo like combat and boss. The mono ambient segments were upmixed to stereo at -3.01 dB (the loudness of a mono file read as stereo is 3 dB higher), so their measured level is unchanged (a correction of 0.44 dB was measured and applied). The budget held (3.72 MB, largest segment 194 KB). Lesson: a channel change is a level change; measure before and after, and keep the song's integrated level.

@@ -1,14 +1,50 @@
 {
-  "note": "Lucid Dream: a bomb pickup starts the phase; the body steps into a crate, and when the phase ends it is moved out",
-  "rows": [".............", "........c....", "........c....", "........c....", "........c....", "........c....", "............."],
-  "player": [6, 0, 3],
+  "note": "Lucid Dream: a bomb pickup starts a five-second flight; the body flies east into a column of crates and through it, and when the phase ends it is in free space",
+  "rows": [
+    ".............",
+    "........c....",
+    "........c....",
+    "........c....",
+    "........c....",
+    "........c....",
+    "............."
+  ],
+  "player": [
+    6,
+    0,
+    3
+  ],
   "god": true,
-  "items": ["luciddream"],
-  "ticks": 240,
-  "report": [90, 240],
+  "items": [
+    "luciddream"
+  ],
+  "ticks": 360,
+  "report": [
+    40,
+    90,
+    330,
+    360
+  ],
   "actions": [
-    { "t": 1, "do": "collect", "kind": "bomb" },
-    { "t": 30, "do": "tp", "at": [8, 0, 3] },
-    { "t": 60, "do": "look", "at": [10, 0, 3] }
+    {
+      "t": 1,
+      "do": "collect",
+      "kind": "bomb"
+    },
+    {
+      "t": 30,
+      "do": "look",
+      "at": [
+        10,
+        1,
+        3
+      ]
+    },
+    {
+      "t": 30,
+      "do": "hold",
+      "code": "KeyW",
+      "ticks": 30
+    }
   ]
 }

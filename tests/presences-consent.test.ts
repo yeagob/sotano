@@ -42,7 +42,7 @@ describe('the consent path of the presence cards (consent.ts, used by resolvePre
       expect(world.present).toBe(!leavesOnDecline(id));
     }
     expect(leavesOnDecline('trickster')).toBe(true);
-    expect(leavesOnDecline('wanderer')).toBe(true);
+    expect(leavesOnDecline('wanderer')).toBe(false);
   });
 
   it('a stale offer refuses without taking anything, whatever the answer', () => {

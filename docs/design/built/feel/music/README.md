@@ -13,7 +13,7 @@ The game's music is the owner's songs, cut into short segments of about 25 to 30
 
 | Song (slug) | Mood | Role and encoding | Segments | Size | Pools |
 |---|---|---|---|---|---|
-| Weightless Dawn (`weightless-dawn`) | Initial, quite soft | ambient, mono 48 kb/s | 8 | 1 283 KB | `dawn`, `dawnSoft`, `deep` |
+| Weightless Dawn (`weightless-dawn`) | Initial, quite soft | ambient, stereo 48 kb/s | 8 | 1 283 KB | `dawn`, `dawnSoft`, `deep` |
 | The Quiet Before Dawn (`quiet-before-dawn`) | Emotional strong | combat, stereo 48 kb/s | 8 | 1 252 KB | `beforeDawn`, `deep` |
 | The Weight of Silence (`weight-of-silence`) | Boss Fight | boss, stereo 48 kb/s | 7 | 1 100 KB | `weight` |
 

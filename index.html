@@ -957,6 +957,27 @@
               <button type="button" data-bus="music" aria-pressed="true"></button>
               <button type="button" data-bus="sfx" aria-pressed="true"></button>
             </div>
+            <div id="volume">
+            <div class="row"><label for="vol-general" data-i18n="sound.general">general</label><output id="vol-general-value" for="vol-general">100%</output></div>
+            <div class="row">
+              <button type="button" data-volume="general" data-step="-1" aria-label="Lower">−</button>
+              <input type="range" id="vol-general" data-volume-input="general" min="0" max="100" step="10" value="100" />
+              <button type="button" data-volume="general" data-step="1" aria-label="Raise">+</button>
+            </div>
+            <div class="row"><label for="vol-music" data-i18n="sound.music">music</label><output id="vol-music-value" for="vol-music">100%</output></div>
+            <div class="row">
+              <button type="button" data-volume="music" data-step="-1" aria-label="Lower">−</button>
+              <input type="range" id="vol-music" data-volume-input="music" min="0" max="100" step="10" value="100" />
+              <button type="button" data-volume="music" data-step="1" aria-label="Raise">+</button>
+            </div>
+            <div class="row"><label for="vol-sfx" data-i18n="sound.effects">sfx</label><output id="vol-sfx-value" for="vol-sfx">100%</output></div>
+            <div class="row">
+              <button type="button" data-volume="sfx" data-step="-1" aria-label="Lower">−</button>
+              <input type="range" id="vol-sfx" data-volume-input="sfx" min="0" max="100" step="10" value="100" />
+              <button type="button" data-volume="sfx" data-step="1" aria-label="Raise">+</button>
+            </div>
+            <p id="volume-hint" class="hint"></p>
+            </div>
           </section>
           <div class="menu-page" data-menu-page="graphics" hidden><section id="graphics">
             <h2 data-i18n="graphics.title">Graphics</h2>

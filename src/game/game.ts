@@ -48,7 +48,7 @@ import { FIRST_BOOK_PAGE } from './roots-book';
 import { mastery as achievedMastery, type Payload } from './achievements';
 import { AchievementKeeper, cardKeys, noticeMillis, sittingPayload, tollMayOpen, type AchievementNotice } from './achievement-keeper';
 import { HeightWatch } from './height-watch';
-import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsSites, type RootsSite } from './roots-draws';
+import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsPracticeY, rootsSites, type RootsSite } from './roots-draws';
 import { callActive, chestAnswersCall, RootsCall } from './roots-call';
 import { offerPedestal, rollChestContents, rollChestFlask } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
@@ -113,6 +113,7 @@ import { RoomDressing } from '../render/room-dressing';
 import { RoomLight, roomLightOff } from '../render/room-light';
 import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
 import { addFriendlyLights } from '../render/friendly-light';
+import { addPlayerLight } from '../render/player-light';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
@@ -188,7 +189,7 @@ import { Hud } from './hud';
 import { CHECKPOINT_TAG, arrivalDoor, arrivalOf, arrivalYaw, releasedRooms, standingSpot, type Spot } from './checkpoint';
 import { CheckpointMark } from './checkpoint-mark';
 import { CloudLayer } from './cloud-layer';
-import { PHASE_STATUS, PHASE_WARN_S, phasedSolid, roomBox, roomInterior, fallbackBox, rescueSpot, inBox, type CellBox, type RescueArea } from './phase';
+import { PHASE_STATUS, PHASE_WARN_S, RESCUE_RADIUS, rescueSpot } from './phase';
 import { carveSandbox, carriedFromId, type SandboxRoom, type Scenario } from '../sandbox/scenario';
 import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
@@ -349,6 +350,8 @@ interface Wave { x: number; y: number; z: number; radius: number; color: number;
 /** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
 interface RoomState {
   cleared: boolean; started: boolean; sealed: boolean;
+  /** Its doors shut for this fight (at least one doorway is left): only then does a clear count for the room-dependent potions. */
+  shut: boolean;
   waves: string[][]; wave: number;
   /** The current wave's projections still to announce, the gap to the next, and the breath before the next wave. */
   queue: string[]; next: number; breath: number; armed: boolean; waveT: number;
@@ -568,8 +571,6 @@ export class Game {
   private respawn: Spot | null = null;
   /** Player status timers (seconds left by id: 'phase' is Lucid Dream). Cleared with a run. */
   private statuses = new Map<string, number>();
-  /** The cells a phased body may be in (the room's box with its walls), and the room it started in. */
-  private phase: { box: CellBox; room: RoomInfo | null; interior: CellBox } | null = null;
   private checkpointMark!: CheckpointMark;
   /** The cloud layer above the route's top pad (cloud-layer.ts, STARS.md). */
   private cloudLayer!: CloudLayer;
@@ -1110,7 +1111,6 @@ export class Game {
     this.tempWater.clear();
     this.spheres.reset();
     this.statuses.clear();
-    this.phase = null;
     // actors: one id space per run, the player first
     this.actors.reset();
     this.contacts.clear();
@@ -1335,7 +1335,8 @@ export class Game {
         x: b.x, y: b.y, z: b.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp, layers: p.layers.map(l => ({ kind: l.kind, hp: l.hp })),
         starT: p.starT, blood: p.blood ? { t: p.blood.t } : null, breath: p.breath, keys: p.keys, bombs: p.bombs,
         hand: p.hand.map(carriedPlain), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
-        statuses: [...this.statuses],
+        // the phase is not saved (Lucid Dream, owner decision #613): a resumed run has no phase
+        statuses: [...this.statuses].filter(([id]) => id !== PHASE_STATUS),
         potions: this.potions.active.map(a => (a.echo !== undefined ? { potion: a.potion, rooms: a.rooms, locks: a.locks, echo: a.echo } : { potion: a.potion, rooms: a.rooms, locks: a.locks })),
       },
       practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
@@ -1363,7 +1364,7 @@ export class Game {
 
   /** The run's logs and memories (RUN-SAVE §6.2) that have their own small layouts. */
   private captureExtra(lying: readonly Pickup[]): ExtraPart {
-    const e = this.elderStory, ph = this.phase, w = this.worm;
+    const e = this.elderStory, w = this.worm;
     return {
       tunnels: this.tunnels.exportCols(),
       releases: this.releases.exportState(),
@@ -1375,7 +1376,6 @@ export class Game {
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
       lavaSpent: this.lavaSpent,
-      phase: ph ? { box: { ...ph.box }, room: ph.room?.id ?? -1, interior: { ...ph.interior } } : null,
       sources: SAVED_SOURCES.flatMap(src => this.stats.modsOf(src)),
       book: this.roots ? this.roots.book.exportState() : null,
     };
@@ -1400,7 +1400,6 @@ export class Game {
     this.serpent = x.serpent >= 0 ? laid[x.serpent] ?? null : null;
     this.rootsGuards = new Map(x.rootsGuards.map(([k, words]) => { const r = this.rng.fork('restore', k); r.setState(words); return [k, r]; }));
     this.lavaSpent = x.lavaSpent;
-    this.phase = x.phase ? { box: { ...x.phase.box }, room: this.rooms.get(x.phase.room) ?? null, interior: { ...x.phase.interior } } : null;
     for (const src of SAVED_SOURCES) this.stats.removeSource(src);
     for (const m of x.sources) if ((SAVED_SOURCES as readonly string[]).includes(m.source)) this.stats.add({ stat: m.stat as StatName, layer: m.layer as StatLayer, value: m.value, source: m.source } satisfies StatMod);
     if (x.book) this.roots?.book.importState(x.book);
@@ -1544,7 +1543,7 @@ export class Game {
     this.hud.setPolarity(this.polarity);
     this.setBerserk(q.berserk, true);
     this.setBerserkLevel(q.berserk ? berserkLevel(p.layers, true) : 0);
-    this.statuses = new Map(q.statuses);
+    this.statuses = new Map(q.statuses.filter(([id]) => id !== PHASE_STATUS));
     this.potions.clear();
     for (const a of q.potions) {
       const f: Flask = { potion: a.potion as PotionId };
@@ -1684,7 +1683,7 @@ export class Game {
     for (const r of f.rooms) {
       this.rooms.set(r.id, r);
       this.roomState.set(r.id, {
-        cleared: !r.enemies.length, started: false, sealed: false,
+        cleared: !r.enemies.length, started: false, sealed: false, shut: false,
         waves: splitWaves(r.enemies), wave: -1, queue: [], next: 0, breath: 0, armed: false, waveT: 0,
       });
     }
@@ -2291,7 +2290,7 @@ export class Game {
     for (const r of this.rootsSpots) {
       const s = r.site.spot;
       const def = r.item ? ITEM_BY_ID.get(r.item) ?? null : null;
-      if (def) r.pickup = this.pickups.add('item', s.x + 0.5, s.y, s.z + 0.5, s.room, def);
+      if (def) r.pickup = this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def);
     }
   }
 
@@ -2306,7 +2305,7 @@ export class Game {
       this.pickups.take(r.pickup);
       r.item = redrawRootsSite(this.pools, this.rng, r.site, ++r.again, this.rootsDrawn);
       const def = ITEM_BY_ID.get(r.item) ?? null;
-      r.pickup = def ? this.pickups.add('item', s.x + 0.5, s.y, s.z + 0.5, s.room, def) : null;
+      r.pickup = def ? this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def) : null;
       this.call?.replace(old, r.pickup);
     }
   }
@@ -2366,6 +2365,8 @@ export class Game {
 
   /** Seconds left of the phase (Lucid Dream), 0 when none runs. Read by the sandbox report and the tests. */
   get phaseLeft(): number { return this.statuses.get(PHASE_STATUS) ?? 0; }
+  /** Lucid Dream is running: the body flies and passes through every block of the world. */
+  get phasing(): boolean { return this.phaseLeft > 0; }
 
   /** The swap's view of the game's fields (SKY.md §2.1). */
   private realmHost(): RealmHost {
@@ -2475,6 +2476,7 @@ export class Game {
       seed,
       blocked: (x, y, z) => this.solid(x, y, z),
       ignite: (x, y, z, material, by) => this.ignite(x, y, z, material, by),
+      burnOut: (x, y, z, _material, by) => this.burnOut(x, y, z, by),
       react: (x, y, z, r, result) => {
         const ev = this.bus.emit('materialReact', { x, y, z, reaction: r.id, result });
         if (ev.cancelled) return null;
@@ -3595,6 +3597,7 @@ export class Game {
       },
       burst: (e: Enemy, r: number) => this.explode(e.body.x, e.body.y + 0.5, e.body.z, r, 30, `enemy:${e.def}`, e.id, BLAST_ACTOR_DAMAGE * (e.power ?? 1)),
       died: (e: Enemy) => this.onEnemyDeath(e),
+      suffocate: (e: Enemy, amount: number) => this.suffocate(e, amount),
       pickupsIn: (room: number) => this.pickups.list.filter(p => !p.taken && p.room === room && (p.type === 'key' || p.type === 'bomb' || p.type === 'heart'))
         .map(p => ({ kind: p.type as PickupKind, x: p.x, y: p.y, z: p.z, take: () => this.pickups.take(p) })),
       particles: (x: number, y: number, z: number, c: number, n: number, s: number, size: number) => this.particles.burst(x, y, z, c, n, s, size),
@@ -3905,6 +3908,16 @@ export class Game {
     this.hud.presenceCard('guilt.name', ['guilt.line.slain', 'guilt.line.curse'], undefined, 'guilt.kicker');
   }
 
+  /** A suffocation tick on a projection (issue #480, `Enemies.smother`): through `actorDamage` as kind 'suffocate', owned by
+   *  the world, so an item can see or cancel it. It is plain harm (Enemies.suffocate), never a hit. */
+  private suffocate(e: Enemy, amount: number) {
+    const ev = this.bus.emit('actorDamage', {
+      target: e.id, targetKind: 'projection', def: e.def, amount, kind: 'suffocate', source: 'suffocate', owner: 'world',
+      knockback: 0, polarity: null, ally: false, befriend: false,
+    });
+    if (!ev.cancelled && ev.amount > 0) this.enemies.suffocate(e, ev.amount);
+  }
+
   private hurtEnemy(e: Enemy, amount: number, kx: number, kz: number, intent?: IntentTouch, hostile?: Polarity | null): boolean {
     if (!intent && e.faction !== 'self') {
       if (amount <= 0) return false;
@@ -4051,7 +4064,7 @@ export class Game {
         && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
       if (inside && !st.sealed) {
         st.sealed = true;
-        this.doors.seal(id, true);
+        if (this.doors.seal(id, true) > 0) st.shut = true;
         this.enemies.hideRoom(id, true);
         if (!st.started) { st.started = true; st.breath = 0.5; st.armed = true; this.slamDoors(id); music.combat(); }
       }
@@ -4088,7 +4101,9 @@ export class Game {
         this.ejectRewards(ev.drops.map(k => this.pickups.add(k, r.hx + 6.5, r.y0 + 1, r.hz + 3.5, id, null, 0.3)), 3.2, 4);
         this.hud.toast('toast.roomClear');
         music.fightEnd();
-        this.potionsEnded(this.potions.endRooms());
+        // a room-dependent potion counts only a fight whose doors actually shut (issue #616): a room whose doorways
+        // were all bombed open stays open, and walking through it never uses up a potion
+        if (st.shut) this.potionsEnded(this.potions.endRooms());
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
         this.runSave?.request();
@@ -4517,6 +4532,9 @@ export class Game {
     if (!r || r.id !== this.room || !inRoomSpace(r, x, z) || y < r.y0 || y >= r.y0 + r.height) return false;
     if (this.doors.inDoorway(x, y, z)) return false;
     for (const a of this.actors.all()) if (a.body && cellOverlap(a.body, x, y, z)) return false;
+    const clear = this.planPickupClear(x, y, z);
+    if (!clear) return false;
+    this.pickups.applyClear(clear);
     this.world.set(x, y, z, m);
     this.debris.clearCell(x, y, z);
     return true;
@@ -4695,13 +4713,13 @@ export class Game {
   }
 
   /** Sets alight every flammable block whose cell lies within `r` blocks of (x, y, z). Offsets are whole cells, so a
-   *  fractional radius (1.5) reaches the cells inside it, not fractions of them. */
+   *  fractional radius (1.5) reaches the cells inside it, not fractions of them. The blocks burn in place for a while
+   *  (ElementSim.kindle); kindle skips cells that are not flammable or already burning. */
   private igniteArea(x: number, y: number, z: number, r: number) {
     const ri = Math.ceil(r);
     for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
       if (dx * dx + dy * dy + dz * dz > r * r) continue;
-      const id = this.world.get(x + dx, y + dy, z + dz);
-      if (id !== AIR && mat(id).flammable) this.ignite(x + dx, y + dy, z + dz, id, 'fire');
+      this.elements.kindle(x + dx, y + dy, z + dz, 'fire');
     }
   }
 
@@ -4777,6 +4795,9 @@ export class Game {
     const faces: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     const touching = faces.some(([dx, dy, dz]) => this.solid(x + dx, y + dy, z + dz));
     if (!touching || !this.cubeCellFree(i, x, y, z)) { this.pushCube(i, vx, vy, vz); return; }
+    // a pickup lying in the cell moves out first; with nowhere for it to go the mend is refused and the cube is pushed (issue #615)
+    const clear = this.planPickupClear(x, y, z);
+    if (!clear) { this.pushCube(i, vx, vy, vz); return; }
     // the same emission as tryPlace, in the same order: blockPlace first (a hook may swap the material or cancel it,
     // and a cancelled mend leaves the cube flying), then the write, then blockPlaced
     const ev = this.bus.emit('blockPlace', { x, y, z, material: d.material[i] });
@@ -4785,6 +4806,7 @@ export class Game {
     d.remove(i);
     // Not marked Placed in the sky realm: the world is written without its `placing` flag (the flag tryPlace sets
     // for the player's own block, SKY.md §3.4), so the mended cube is scenery again, not a block the player placed.
+    this.pickups.applyClear(clear);
     this.world.set(x, y, z, m);
     d.clearCell(x, y, z);
     this.bus.emit('blockPlaced', { afterPact: this.keeper?.pact === true });
@@ -4796,6 +4818,18 @@ export class Game {
   private pushCube(i: number, vx: number, vy: number, vz: number) {
     this.debris.push(i, vx, vy, vz);
     sfx.bounce();
+  }
+
+  /** The pickups lying in the cell (x, y, z) move out before a block is written there, to any free cell of the world
+   *  (Pickups.planClear, issue #615); null when none has room, and the placement is then refused. */
+  private planPickupClear(x: number, y: number, z: number) {
+    return this.pickups.planClear(x, y, z, this.blockedBy(x, y, z), Math.max(this.world.sx, this.world.sz));
+  }
+
+  /** The cells a pickup can not rest in while a block is written at (x, y, z): that cell, every solid cell and every cell
+   *  outside the world. Pickups move out of the cell with it (Pickups.planClear, issue #615). */
+  private blockedBy(x: number, y: number, z: number): (a: number, b: number, c: number) => boolean {
+    return (a, b, c) => (a === x && b === y && c === z) || !this.world.inside(a, b, c) || this.solid(a, b, c);
   }
 
   /** A cell a mended cube can go back into: inside the world, empty, no element on it (water, lava, fire), not a doorway,
@@ -5164,15 +5198,20 @@ export class Game {
 
   // ───────────────────────── elements ─────────────────────────
 
-  /** Fire or lava sets a flammable block alight (`ignite`): it burns away, leaving a flame. */
+  /** Fire or lava may set a flammable block alight: the `ignite` event lets an item stop it. The block then burns
+   *  in place (ElementSim.kindle) until `burnOut` removes it. */
   private ignite(x: number, y: number, z: number, material: number, by: 'fire' | 'lava'): boolean {
     const ev = this.bus.emit('ignite', { x, y, z, material, by });
-    if (ev.cancelled) return false;
+    return !ev.cancelled;
+  }
+
+  /** A burning block's wood is used up: it is removed through the break path (kind 'fire', no debris, no loot). */
+  private burnOut(x: number, y: number, z: number, by: 'fire' | 'lava'): boolean {
     return this.breakBlock(x, y, z, 'fire', by, false);
   }
 
   /** Particles and sounds of the elements, budgeted per frame. */
-  private elementFx(kind: 'steam' | 'hiss' | 'catch' | 'out', x: number, y: number, z: number) {
+  private elementFx(kind: 'steam' | 'hiss' | 'catch' | 'out' | 'burn', x: number, y: number, z: number) {
     if (this.elemFx++ >= ELEMENT_FX_PER_FRAME) return;
     const cx = x + 0.5, cy = y + 0.6, cz = z + 0.5, sound = this.elemSfx++ < ELEMENT_SFX_PER_FRAME;
     if (kind === 'steam' || kind === 'hiss') {
@@ -5182,6 +5221,10 @@ export class Game {
       this.particles.burst(cx, cy, cz, pal('el.fire.hi'), 10, 2.5, 0.07);
       this.particles.burst(cx, cy, cz, pal('el.ember.hot'), 6, 3.5, 0.05);
       if (sound) sfx3.catch();
+    } else if (kind === 'burn') {
+      // a burn tick of a block that is still standing: a few embers and a little smoke, no sound (the catch sounded)
+      this.particles.burst(cx, cy, cz, pal('el.ember.hot'), 3, 1.6, 0.05);
+      this.particles.burst(cx, cy + 0.2, cz, pal('el.smoke'), 2, 0.8, 0.12);
     } else {
       this.particles.burst(cx, y + 0.3, cz, pal('el.smoke'), 6, 1.2, 0.14);
     }
@@ -5669,8 +5712,12 @@ export class Game {
       sfx.place();
       return;
     }
+    // a pickup lying in the cell moves out first; with nowhere for it to go the block is refused like a blocked placement (issue #615)
+    const clear = this.planPickupClear(x, y, z);
+    if (!clear) { sfx.denied(); return; }
     const ev = this.bus.emit('blockPlace', { x, y, z, material: p.top });
     if (ev.cancelled) return;
+    this.pickups.applyClear(clear);
     // the sky marks the player's block Placed only while it is being set (law 3.2, SKY.md §3.4)
     const sky = this.realm === 'sky' ? this.world as SkyWorldApi : null;
     if (sky) sky.placing = true;
@@ -5744,7 +5791,7 @@ export class Game {
     const p = this.player, b = p.body;
     const crush = this.stats.get('crush');
     // a phased body is inside blocks it passes through: it does not wear them down by pressing (Lucid Dream)
-    if (crush <= 0 || this.phase || Math.hypot(p.wishX, p.wishZ) < 0.1) { this.contactT = 0; return; }
+    if (crush <= 0 || this.phasing || Math.hypot(p.wishX, p.wishZ) < 0.1) { this.contactT = 0; return; }
     this.contactT += dt;
     if (this.contactT < CONTACT_TICK) return;
     this.contactT -= CONTACT_TICK;
@@ -6207,84 +6254,47 @@ export class Game {
    *  let the HUD, the fog and the floor bookkeeping catch up (review L4–L6 points 3 and 5). */
   // ───────────────────────── player statuses (Lucid Dream: docs/design/built/practices/MIRACLES.md) ─────────────────────────
 
-  /** Starts or extends a status timer. A phase that starts takes the box of the room the player stands in. */
+  /** Starts or extends a status timer. A phase that starts plays its swell; the flight reads the timer each frame. */
   private grantStatus(id: string, seconds: number, opts?: { add?: boolean; cap?: number }) {
     const cur = this.statuses.get(id) ?? 0;
     let next = opts?.add ? cur + seconds : Math.max(cur, seconds);
     if (opts?.cap !== undefined) next = Math.min(next, opts.cap);
     if (next <= 0) return;
     this.statuses.set(id, next);
-    if (id === PHASE_STATUS && cur <= 0) this.startPhase();
+    if (id === PHASE_STATUS && cur <= 0) sfx3.phaseStart();
   }
 
-  private startPhase() {
-    const b = this.player.body;
-    const room = this.roomAt(b.x, b.y + 0.1, b.z);
-    if (room) {
-      this.phase = { box: roomBox(room), room, interior: roomInterior(room) };
-    } else {
-      const box = fallbackBox(b.x, b.y, b.z);
-      this.phase = { box, room: null, interior: box };
-    }
-    sfx3.phaseStart();
-  }
-
-  /** Counts every status down; a phase that runs out is ended (and its body moved out of blocks). */
+  /** Counts every status down; a phase that runs out ends where the body is (rescued out of blocks). */
   private tickStatuses(dt: number) {
-    if (!this.below && this.statuses.size) { this.statuses.clear(); this.phase = null; }
-    let phasing = false;
+    if (!this.below && this.statuses.size) this.statuses.clear();
     for (const [id, left] of this.statuses) {
       const next = left - dt;
       if (next > 0) {
-        if (id === PHASE_STATUS) {
-          if (left > PHASE_WARN_S && next <= PHASE_WARN_S) sfx3.phaseTick();
-          phasing = true;
-        }
+        if (id === PHASE_STATUS && left > PHASE_WARN_S && next <= PHASE_WARN_S) sfx3.phaseTick();
         this.statuses.set(id, next);
         continue;
       }
       this.statuses.delete(id);
       if (id === PHASE_STATUS) this.endPhase();
     }
-    // a phased body that has left its box (a fall through the floor, a descent) ends the phase where it is
-    if (this.phase && !phasing) this.endPhase();
-    if (this.phase && !inBox(this.phase.box, this.player.body.x, this.player.body.y, this.player.body.z)) this.endPhase();
-    this.hud.setPhase(this.phase ? this.statuses.get(PHASE_STATUS) ?? 0 : null, this.inventory.items.find(i => i.def.id === 'luciddream')?.def ?? null);
+    this.hud.setPhase(this.phasing ? this.phaseLeft : null, this.inventory.items.find(i => i.def.id === 'luciddream')?.def ?? null);
   }
 
-  /** The solid test of a phased body: a block with finite hp is passable inside the box, everything else as usual. */
+  /** The solid test of a phased body: every block of the world passes, bedrock included. Doors and the space outside
+   *  the world stay solid. */
   private phaseSolid(x: number, y: number, z: number): boolean {
-    const ph = this.phase!;
-    return phasedSolid(
-      (a, b, c) => this.solid(a, b, c),
-      (a, b, c) => { const id = this.world.get(a, b, c); return id !== AIR && Number.isFinite(mat(id).hp); },
-      ph.box,
-    )(x, y, z);
+    return !this.world.inside(x, y, z) || (this.below && this.doors.solidAt(x, y, z));
   }
 
-  /** Ends a phase. A body left inside a block moves to the nearest free standing cell in room interiors: the room it
-   *  started in first, then the rooms around it on its floor. */
+  /** Ends a phase. A body left inside a block moves to the nearest free standing cell of the world. */
   private endPhase() {
-    const ph = this.phase;
-    this.phase = null;
-    this.statuses.delete(PHASE_STATUS);
-    if (!ph) return;
     const b = this.player.body;
-    if (!boxHits((x, y, z) => this.solid(x, y, z), b.x, b.y, b.z, b.hw, b.h)) return;
-    const areas: RescueArea[] = [];
-    const seen = new Set<number>();
-    const add = (r: RoomInfo | null) => {
-      if (!r || seen.has(r.id)) return;
-      seen.add(r.id);
-      const interior = roomInterior(r);
-      areas.push({ box: interior, open: (x, z) => { const c = x - r.x0, k = z - r.z0; return c >= 0 && k >= 0 && c < r.w && k < r.d && r.open[c + k * r.w] === 1; } });
-    };
-    if (ph.room) add(ph.room);
-    add(this.roomAt(b.x, b.y + 0.1, b.z));
-    if (!areas.length) areas.push({ box: ph.interior });
-    if (this.below) for (const r of this.floors.get(bandOf(b.y))?.rooms ?? []) add(r);
-    const at = rescueSpot((x, y, z) => this.solid(x, y, z), { x: b.x, y: b.y, z: b.z }, areas, b.hw, b.h);
+    const solidNow = (x: number, y: number, z: number) => !this.world.inside(x, y, z) || this.solid(x, y, z);
+    if (!boxHits(solidNow, b.x, b.y, b.z, b.hw, b.h)) return;
+    const at = rescueSpot(solidNow, { x: b.x, y: b.y, z: b.z }, b.hw, b.h, RESCUE_RADIUS);
+    // no free cell within the radius (deep in rock): the same way out as any teleport, which opens a way up
     if (at) this.teleport(at.x, at.y, at.z);
+    else this.teleport(b.x, b.y, b.z);
   }
 
   private teleport(x: number, y: number, z: number) {
@@ -6364,7 +6374,7 @@ export class Game {
       if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('silent')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
       const pieces = id === 'cartographer' ? this.secretPiecesInHand(e) : [];
-      // a walking Wanderer is not offered again: its Take is the exchange, and the gift comes at the end of its lap
+      // a walking Wanderer is not met again: the walk runs on its own, and the gift comes at the end of one lap
       if (e.tags.has('walking')) continue;
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
       if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); continue; }
@@ -6379,6 +6389,9 @@ export class Game {
       }
       // the Echo gives back what it kept on the touch: it asks for nothing (ECHO.md)
       if (id === 'echo') { this.touchEcho(e); return; }
+      // the Wanderer's first meeting is a line, never an offer: it starts its walk, and the gift comes at the end of one
+      // lap followed (WANDERER.md)
+      if (id === 'wanderer') { this.meetWanderer(e); return; }
       // the Child, once the player agreed to build: it asks for its gift when the blocks are placed, and only tells how
       // many are left until then (one card per approach)
       if (id === 'child' && this.childBuilds.has(e.id)) {
@@ -6547,8 +6560,8 @@ export class Game {
     }
     if (outcome !== 'accept') {
       sfx.denied();
-      // the Trickster laughs and the Wanderer walks on: both leave with nothing taken; the others keep their place and
-      // ask again after the player steps away
+      // the Trickster laughs and leaves with nothing taken; the others keep their place and ask again after the player
+      // steps away
       if (outcome === 'leave') {
         this.hud.presenceCard(PRESENCE_TALK[pending.id].name, [PRESENCE_TALK[pending.id].farewell!]);
         this.releasePresence(e);
@@ -6586,9 +6599,6 @@ export class Game {
 
     // the Child's two answers: the consent to build, and later the gift (acceptChild)
     if (pending.id === 'child') { this.acceptChild(e); return; }
-
-    // the Wanderer's Take starts its walk; the gift comes at the end of one lap (acceptWanderer, updateWanderers)
-    if (pending.id === 'wanderer') { this.acceptWanderer(e); return; }
 
     // the Trickster's price is a red heart container, not a part (payTricksterContainer)
     if (pending.id === 'trickster') this.payTricksterContainer();
@@ -7049,18 +7059,19 @@ export class Game {
     return cells ?? undefined;
   }
 
-  /** The Wanderer's Take (WANDERER.md): nothing leaves the hand and no gift comes yet. It starts walking its circuit, and
-   *  the follower's lap starts with the next frame in reach. The card says that it walks and asks for one lap. */
-  private acceptWanderer(e: Enemy) {
+  /** The Wanderer's first meeting (WANDERER.md): a line that invites the player to share the road, and no offer and no
+   *  gift. It starts walking its circuit at once; the lap starts with the first frame the player is in reach, and the
+   *  gift comes at the end of one lap (updateWanderers, completeWanderer). */
+  private meetWanderer(e: Enemy) {
     e.tags.add('walking');
     this.wanderLaps.set(e.id, new WanderLap());
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, ['presence.wanderer.walking', 'presence.wanderer.lap']);
+    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, [PRESENCE_TALK.wanderer.lines[0]]);
   }
 
   /** While a Wanderer walks (WANDERER.md): a player who stays within FOLLOW_REACH of it counts its cells, and a lap of the
-   *  whole circuit gives the gift. Leaving the reach resets the lap (WanderLap). */
-  private updateWanderers() {
+   *  whole circuit gives the gift. Letting go for longer than FOLLOW_GRACE ends the lap (WanderLap). */
+  private updateWanderers(dt: number) {
     const b = this.player.body;
     for (const e of [...this.enemies.list]) {
       const lap = this.wanderLaps.get(e.id);
@@ -7068,7 +7079,7 @@ export class Game {
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= FOLLOW_REACH && Math.abs(e.body.y - b.y) <= FOLLOW_HEIGHT;
       const loop = this.circuitOf(this.rooms.get(e.room));
       if (!loop) continue;
-      if (lap.observe(near, e.seq, loop.length)) this.completeWanderer(e);
+      if (lap.observe(near, e.seq, loop.length, dt)) this.completeWanderer(e);
     }
   }
 
@@ -7170,7 +7181,7 @@ export class Game {
     this.updateRest(dt);
     this.syncTricksterVisibility();
     this.updatePresences();
-    this.updateWanderers();
+    this.updateWanderers(dt);
     this.updateSeams(dt);
     this.touchGuards();
     this.pushPresences();
@@ -7302,12 +7313,7 @@ export class Game {
     }
     // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
     for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
-    const feet = b.y + 0.1;
-    const candidate = this.roomAt(b.x, feet, b.z);
-    // A map cell owns the whole height band, including rock above its ceiling. Only the arena starts the fight.
-    const r = candidate?.type === 'boss' &&
-      (feet < candidate.y0 || feet >= candidate.y0 + candidate.height || !inRoomSpace(candidate, b.x, b.z))
-      ? null : candidate;
+    const r = this.placeRoom(b);
     if (r && r.id !== this.room) {
       // allies come through the door with the player, inside one floor only (issue #327)
       const from = this.rooms.get(this.room);
@@ -7330,6 +7336,29 @@ export class Game {
       this.enterBossRoom(r);
     }
     if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+    // the room the projections read as the player's ends the frame as the game's room, even when the early read in
+    // simulate (playerRoom) saw the body in a room it was pushed out of later in the same frame (issue #471)
+    this.player.room = this.room;
+  }
+
+  /** The room the body's feet stand in, as trackPlace counts it: a boss room's cell holds the whole height band,
+   *  rock above its ceiling included, so only its arena counts. Null where the feet are in no room. */
+  private placeRoom(b: { x: number; y: number; z: number }): RoomInfo | null {
+    const feet = b.y + 0.1;
+    const candidate = this.roomAt(b.x, feet, b.z);
+    return candidate?.type === 'boss' &&
+      (feet < candidate.y0 || feet >= candidate.y0 + candidate.height || !inRoomSpace(candidate, b.x, b.z))
+      ? null : candidate;
+  }
+
+  /**
+   * The room the player is in for this frame's projections (issue #471): the room trackPlace will count, read before
+   * the projections act, so a player who walks, falls or is thrown into a room is chased from that same frame on. Only
+   * player.room is set; the room change itself (this.room, allies through the door, roomEnter, the boss arena, the
+   * floor) stays in trackPlace, later in the frame. Where the feet are in no room the game's room holds, as there.
+   */
+  private playerRoom(): number {
+    return this.placeRoom(this.player.body)?.id ?? this.room;
   }
 
   /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the
@@ -7638,6 +7667,13 @@ export class Game {
         cand.add(b.x, b.y, b.z, b.r, pal('light.core'), BURST_ENERGY * burstEnvelope(t));
       }
     }
+    // the player's own near light, in the dark below ground (player-light.ts, LIGHTING.md §5): only where the rooms' torch
+    // light is on, so a sandbox, the classic light and the sky get none; a lit spot adds nothing
+    const room = this.roomLight;
+    if (this.below && room?.enabled) {
+      const p = this.player.body;
+      addPlayerLight(cand, p.x, p.y, p.z, room.firelight(p.x, p.y + 1, p.z));
+    }
     lights.pick(this.camera.position.x, this.camera.position.y, this.camera.position.z);
   }
 
@@ -7899,7 +7935,8 @@ export class Game {
     this.singNear();
     const inp = this.input;
     this.tickStatuses(dt);
-    const solidHere = this.phase ? (x: number, y: number, z: number) => this.phaseSolid(x, y, z) : (x: number, y: number, z: number) => this.solid(x, y, z);
+    const phasing = this.phasing;
+    const solidHere = phasing ? (x: number, y: number, z: number) => this.phaseSolid(x, y, z) : (x: number, y: number, z: number) => this.solid(x, y, z);
     const b = this.player.body;
     // lavaWalk: a lava surface is ground while walking time is left. The feet are read as they were at the start of the
     // frame, so a body that falls onto the surface lands on it instead of sinking through the cell's own test (see lavaSurface).
@@ -7930,7 +7967,7 @@ export class Game {
       },
       bump: speed => this.headBump(speed),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
-    }, this.playerMedium, below ? { air: this.airForces } : { minJump: 1, air: skyAir ?? undefined });
+    }, this.playerMedium, below ? { air: this.airForces, phased: phasing } : { minJump: 1, air: skyAir ?? undefined, phased: phasing });
     if (below) this.wormAfter(inp.hit('jump'));
     if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
     if (below && b.onGround) this.groundBand = bandOf(b.y);
@@ -7972,6 +8009,10 @@ export class Game {
     this.updateMissiles(dt);
     this.enemyElements(dt);
     if (below && !this.sandbox) this.updateHabitats(dt);
+    // the room the enemies read as the player's (issue #471), read now so the projections act on the room the body is in
+    // this frame: trackPlace counts the room change later in the frame. It also covers a loaded run, which enters its
+    // room without a room change and would leave the player with no room.
+    this.player.room = this.playerRoom();
     this.enemies.update(dt);
     this.tempWater.update(this.time);
     this.updateSpheres(dt);

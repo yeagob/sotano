@@ -181,6 +181,30 @@ export function holoHalo(w: number, h: number): THREE.Mesh {
 }
 
 /**
+ * A wall sheet with the tutorial panels' projected look (issue #601): the canvas as a hologram, with its halo and its seed
+ * of light. `w` and `h` are the sheet's size on the wall in blocks, `pxW` and `pxH` its canvas in pixels (the shader's
+ * rim is measured in canvas pixels, so they must match the canvas). The mesh is not scaled: its children are sized in
+ * blocks. `phase` offsets the sheet's flicker so two sheets never dip in step. The caller places the mesh.
+ */
+export function holoSheet(map: THREE.Texture, pxW: number, pxH: number, w: number, h: number, phase: number): THREE.Mesh {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), holoMaterial(map, pxW, pxH, phase));
+  mesh.add(holoHalo(w, h), holoEmitter(w, h));
+  return mesh;
+}
+
+/**
+ * Frees the geometry and materials `holoSheet` made, on the mesh and on its halo and emitter. The canvas texture is not
+ * freed here: it belongs to whoever drew it. The halo's shared falloff texture is cached and is not freed either.
+ */
+export function disposeHoloSheet(mesh: THREE.Mesh) {
+  mesh.traverse(o => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.geometry.dispose();
+    (o.material as THREE.Material).dispose();
+  });
+}
+
+/**
  * The emitter under the sheet: a short root grown out of the wall, curling up to cradle a seed of light, and the
  * seed's beam opening up the wall to the sheet's lower edge. Local space: the sheet's plane, facing +z.
  */

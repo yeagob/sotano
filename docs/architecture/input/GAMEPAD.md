@@ -48,6 +48,7 @@ The gamepad becomes the active device only on new input: a button going down, or
 
 ## 4. Menus, death and disconnection
 
+- On the Sound page, the D-pad's left and right step the focused volume bar by 10% (#618).
 - At the title, A starts the run. In a menu, the D-pad moves focus, A presses the selected control and B returns from a section. Menu resumes a paused run, while View opens the new-run confirmation. Left and right change the field of view when the slider has focus. Both mute switches and languages are reachable from the title and pause.
 - The inventory: Y opens it, the d-pad moves the selection by tile and row, B or Y closes it and play resumes.
 - The death screen: A or View begins again, A only after 1.2 s so a held button never skips it.

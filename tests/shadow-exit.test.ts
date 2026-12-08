@@ -38,7 +38,7 @@ it.each<Victory>(['destroyed', 'converted', 'stillness'])('leaves a reachable, d
   }) as { bossDown(floor: number, how: Victory): void; updateBossRoom(floor: number, state: typeof st, dt: number): void };
   const solid = (x: number, y: number, z: number) => w.get(x, y, z) !== AIR;
   const sim = new ElementSim(w, {
-    seed: 42, blocked: solid, ignite: () => false,
+    seed: 42, blocked: solid, ignite: () => false, burnOut: () => true,
     react: (_x, _y, _z, _rule, result) => result, fx: () => {},
   });
   const putLava = (x: number, y: number, z: number) => {

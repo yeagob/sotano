@@ -1,0 +1,46 @@
+# luciddream-fall — Lucid Dream: a body that rises during the flight and is still in the air when the phase ends falls to the floor without losing health; a hit during the flight still hurts
+floor 1 · seed 1 · room 13×7×5 · 420 ticks (7.0 s)
+
+t 30 (0.5 s)
+  player hp 24/24 · at 6.5 1.5 3.5 · hand [] · bombs 99 · keys 99
+  phase 4.5 s
+  practices luciddream · synergies —
+  blocks —
+  elements —
+  cubes — · pickups 0
+  events pickupCollect 1 · roomEnter 1
+
+t 60 (1.0 s)
+  player hp 16/24 · at 6.5 1.5 3.5 · hand [] · bombs 99 · keys 99
+  phase 4.0 s
+  practices luciddream · synergies —
+  blocks —
+  elements —
+  cubes — · pickups 0
+  events actorDamage:player<item 1
+
+t 330 (5.5 s)
+  player hp 16/24 · at 6.5 0.0 3.5 · hand [] · bombs 99 · keys 99
+  practices luciddream · synergies —
+  blocks —
+  elements —
+  cubes — · pickups 0
+  events land 1
+
+t 420 (7.0 s)
+  player hp 16/24 · at 6.5 0.0 3.5 · hand [] · bombs 99 · keys 99
+  practices luciddream · synergies —
+  blocks —
+  elements —
+  cubes — · pickups 0
+
+map t 420 · h 0
+  .............
+  .............
+  .............
+  .............
+  .............
+  .............
+  .............
+
+legend

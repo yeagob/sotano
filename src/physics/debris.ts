@@ -60,6 +60,8 @@ export class DebrisSystem {
   readonly fuse: Float32Array;
   /** 1 for a white bomb (placed while the polarity was positive): its fuse ends in a love explosion. Cleared with the fuse. */
   readonly love: Uint8Array;
+  /** A bomb's placement grace: seconds in which a player's shot cannot push it (issue #620). Kicks wait on `cooldown`. */
+  readonly grace: Float32Array;
   onFuse: FuseFn = () => {};
   /** Seconds until this cube may hop again, and hops it has left before it gives up. */
   private readonly hopT: Float32Array;
@@ -93,6 +95,7 @@ export class DebrisSystem {
     this.thrown = new Uint8Array(max);
     this.fuse = new Float32Array(max);
     this.love = new Uint8Array(max);
+    this.grace = new Float32Array(max);
     this.hopT = new Float32Array(max);
     this.hopsLeft = new Uint8Array(max);
     this.stuckSpinT = new Float32Array(max);
@@ -133,6 +136,7 @@ export class DebrisSystem {
     this.thrown[i] = 0;
     this.fuse[i] = 0;
     this.love[i] = 0;
+    this.grace[i] = 0;
     this.hopT[i] = 0;
     this.hopsLeft[i] = HOPS;
     this.stuckSpinT[i] = 0;
@@ -150,6 +154,7 @@ export class DebrisSystem {
     this.thrown[i] = 0;
     this.fuse[i] = 0;
     this.love[i] = 0;
+    this.grace[i] = 0;
     this.alive--;
   }
 
@@ -170,7 +175,8 @@ export class DebrisSystem {
    * intention does not come here for a loose block: the game mends it or pushes it (see Game.hitCube).
    */
   hit(i: number, vx: number, vy: number, vz: number): boolean {
-    if (this.fuse[i] > 0) { this.push(i, vx, vy, vz); return false; }
+    // a freshly placed bomb is not pushed by a shot until its grace is over (issue #620)
+    if (this.fuse[i] > 0) { if (this.grace[i] <= 0) this.push(i, vx, vy, vz); return false; }
     return true;
   }
 
@@ -227,6 +233,7 @@ export class DebrisSystem {
       if (!st) continue;
       this.age[i] += dt;
       this.cooldown[i] -= dt;
+      this.grace[i] -= dt;
       this.hopT[i] -= dt;
       const i3 = i * 3;
       if (this.fuse[i] > 0) {

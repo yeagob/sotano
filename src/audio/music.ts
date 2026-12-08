@@ -6,14 +6,18 @@
 
 import { fx } from '../core/fx';
 import { zoneMusic, type ZoneId } from '../content/music/zones';
-import { isMuted, onMixChange } from './mix';
+import { busShare, isMuted, onMixChange } from './mix';
 import { MusicPlanner, type Cue, type Mood, type Plan, type Segment, type Situation } from './music-plan';
 import { audioContext } from './sfx';
 
 /** The music bus level (the effects' master sits at 0.35). */
 export const MUSIC_LEVEL = 0.32;
+/** The bus level now: the music level times the player's general and music volumes (mix.ts). */
+export const musicLevel = (): number => MUSIC_LEVEL * busShare('music');
 /** Fades of the mute switch and of a stop, in seconds. */
 export const MUTE_FADE = 1.2;
+/** A change of the volume sliders: quick enough to follow a drag, never a click. */
+export const VOLUME_RAMP = 0.15;
 export const STOP_FADE = 1.5;
 /** Decoded segments kept in memory (a 30 s stereo buffer is about 10 MB). */
 export const DECODED_CAP = 3;
@@ -63,7 +67,8 @@ function ready(): boolean {
   if (!bus || ctx !== c) {
     ctx = c;
     bus = c.createGain();
-    bus.gain.value = isMuted('music') ? 0 : MUSIC_LEVEL;
+    bus.gain.value = isMuted('music') ? 0 : musicLevel();
+    lastMuted = isMuted('music');
     bus.connect(c.destination);
     onMixChange(mixChanged);
     freeze();
@@ -177,12 +182,16 @@ function at(t: number, g: number, fn: () => void) {
   setTimeout(tick, Math.max(0, (t - now()) * 1000));
 }
 
+let lastMuted = isMuted('music');
 function mixChanged() {
   if (!bus || !ctx) return;
   const muted = isMuted('music'), t = now(), g = bus.gain;
+  // a mute fades over MUTE_FADE; a volume slider moves quickly, so a drag is followed
+  const ramp = muted !== lastMuted ? MUTE_FADE : VOLUME_RAMP;
+  lastMuted = muted;
   g.cancelScheduledValues(t);
   g.setValueAtTime(g.value, t);
-  g.linearRampToValueAtTime(muted ? 0 : MUSIC_LEVEL, t + MUTE_FADE);
+  g.linearRampToValueAtTime(muted ? 0 : musicLevel(), t + ramp);
   if (!muted && heldByMute) { heldByMute = false; if (!voice && !meditating) ask('next'); }
 }
 

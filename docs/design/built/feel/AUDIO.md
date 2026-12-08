@@ -11,7 +11,7 @@ Every sound effect in the game is synthesised with WebAudio, with no audio files
 - **The chakra reveal ceremony (issue #362)** adds three practice cues: `sfx3.chakraOpen`, a mallet's click, a low swell and a singing bowl on the path's own note (`chakraPitch` in `src/audio/cues.ts`: the seven notes of a major scale from G3, root low and crown high) with a slow beat and a long ring, when time stops for the ceremony; `sfx3.chakraLine`, a scratch, a rising band of noise and a soft glide up a fifth while the path's line is drawn; `sfx3.serpentLand`, a click, a dropping thud, a short rush and an open chord when the Kundalini Serpent lands. The card's words and the return of time are silent by decision ([CEREMONY](../practices/chakras/CEREMONY.md#sound)).
 - **A game-feel layer over the impacts**: each impact is built of a transient, a body and a tail, every play varies a little in level, the splash and a hurt scale with their event, and a cue fired again at once is quieter or dropped (see "Game feel").
 - **A voice for every being that fights or lives near you**: each of the 14 bosses has its own windup, strike and defeat; each of the 40 projections has a motif; each of the 13 friendly creatures has an idle call.
-- **One mute switch for the effects.** The effects can be muted and unmuted (the music has its own switch). There are no volume sliders: the owner decided that mute and unmute are the only sound options.
+- **One mute switch for the effects.** The effects can be muted and unmuted (the music has its own switch). Volume levels sit beside the switches on the Sound page (issue #618, `src/audio/mix.ts`): a general level, a music level and an effects level, each 0 to 100 in steps of 10. The effects bus plays at the general level times the effects level; the switch still mutes it outright.
 
 ## Families
 
@@ -67,7 +67,7 @@ Each friendly creature has a soft idle call at its place, the same shape as a mo
 
 - The effects bus sits after the master and the slow's low-pass, and every game effect ends there: the one-shot cues, the placed sounds, the beings' voices, the echo, and the sky creatures' voices (the Sun has its own level that the silence does not lower; it reaches the speakers through this bus, so the mute still silences it).
 - The effects bus follows the switch through an exponential ease (about a quarter of a second to silence), so muting never clicks. While it is muted and faded out, no new voice is built.
-- **The meditation app is not on this bus**, by decision: the Sanctuary is a guided practice, so its breath, bells and generative sound stay audible when the effects are muted. Its sound has its own path to the speakers. The same path also plays the ascent's blocks and a friend's chime; see the open questions.
+- **The meditation app is not on this bus**, by decision: the Sanctuary is a guided practice, so its breath, bells and generative sound stay audible when the effects are muted. Its sound has its own path to the speakers, and it follows the general level only (#618), not the effects level or the switch. The same path also plays the ascent's blocks and a friend's chime; see the open questions.
 
 ## Randomness
 
@@ -80,6 +80,7 @@ Every pitch variation (about ±8 % on a repeated sound, ±3 % on a chime), every
 - Sequences (a fanfare, a chime) are scheduled on the audio clock, not on timers.
 - At most four block sounds (hit, break or mend) per simulation step; at most one motif every 1.6 seconds and one creature call every 3 seconds.
 - Nothing is created per frame except by those schedulers.
+- **No loop outlives its stop.** Every one-shot ends by a stop set on the audio clock when it starts, so an overlapping or retriggered cue can never leave a source running. The sustained voices have an explicit end that is never skipped: a Sanctuary sitting's drone, pad, LFOs and noise bed stop with the sitting (also when a second sitting starts or the sitting ends), and the dimension's charge hum stops when the window loses focus, the page is hidden or it unloads, not only in the frame that releases the fire button. `tests/sound-loops.test.ts` checks every source the cues, the placed sounds, the beings' voices, a slowed world, the mute and a sitting build.
 
 ## Game feel
 
