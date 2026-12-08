@@ -6,6 +6,7 @@
 
 import { fx } from '../core/fx';
 import { audioContext, unlockAudio } from './sfx';
+import { onMixChange, volumeShare } from './mix';
 import type { BreathKind, Sequence } from '../content/presences/meditations';
 
 const LEVEL = 0.62;
@@ -42,7 +43,9 @@ export class MeditationAudio {
     limit.threshold.value = -14; limit.ratio.value = 6; limit.attack.value = 0.02; limit.release.value = 0.4;
     limit.connect(ctx.destination);
     this.bus = ctx.createGain();
-    this.bus.gain.value = this.muted ? 0 : LEVEL * this.level;
+    this.bus.gain.value = this.muted ? 0 : LEVEL * this.level * volumeShare('general');
+    // the general volume reaches the Sanctuary too; the bus follows a slider change at once
+    onMixChange(() => this.applyLevel(0.05));
     this.bus.connect(limit);
     const room = ctx.createConvolver();
     room.buffer = this.impulse(ctx, 3.2);
@@ -89,7 +92,7 @@ export class MeditationAudio {
   }
 
   private applyLevel(tau: number) {
-    if (this.ctx && this.bus) this.bus.gain.setTargetAtTime(this.muted ? 0 : LEVEL * this.level, this.ctx.currentTime, Math.max(0.01, tau));
+    if (this.ctx && this.bus) this.bus.gain.setTargetAtTime(this.muted ? 0 : LEVEL * this.level * volumeShare('general'), this.ctx.currentTime, Math.max(0.01, tau));
   }
 
   /** One soft note: it swells in over `attack` seconds and rings out over `dur`. Dry and into the room. */

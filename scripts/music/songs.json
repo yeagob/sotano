@@ -1,5 +1,5 @@
 {
-  "note": "Song slug -> role. ambient: mono; combat and boss: stereo (sotano-music skill, section 3). A song missing here takes its role from the mood in its file name (see segment.mjs).",
+  "note": "Song slug -> role. every song is stereo (sotano-music skill, section 3): the ambient song was mono until #618 and was upmixed at -3.01 dB to keep its level. A song missing here takes its role from the mood in its file name (see segment.mjs).",
   "songs": {
     "weightless-dawn": { "role": "ambient" },
     "quiet-before-dawn": { "role": "combat" },

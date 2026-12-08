@@ -29,7 +29,7 @@ const LUFS = -16, TRUE_PEAK = -1, LRA = 11;
 /** Encoding per role. 48 kb/s at 32 kHz keeps a 30 s segment under 200 KB and the whole set under 4 MB (measured:
  *  64 kb/s mono and 96 kb/s stereo give 240 KB and 360 KB per 30 s, over the budget). */
 const BUDGET = {
-  ambient: { channels: 1, kbps: 48, rate: 32000 },
+  ambient: { channels: 2, kbps: 48, rate: 32000 },
   combat: { channels: 2, kbps: 48, rate: 32000 },
   boss: { channels: 2, kbps: 48, rate: 32000 },
 };

@@ -32,6 +32,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | restart | "New run" on the menu tab, "Begin again" on the death screen |
 | book | "Download the book" on the pause card or the death screen (at 100%) |
 | mute music, mute effects | tap the two switches under the language choice on the menu tab (44 px square). None in play (#217) |
+| volume: general, music, effects | on the Sound page, drag a bar, or tap − and + on either side of it (a step is 10%). None in play (#618) |
 | confirm | tap a Presence offer or choice button: it is selected when the finger lifts, provided the finger moved no more than 10 px since it went down (a pan that moves further cancels the selection; the click the tap sends does not select again: #523); tap anywhere to dismiss other banners; on a practice card, tap its "Tap to continue" line or tap outside it (the release decides, a drag never closes it: #375; the tap that closes it fires nothing else, #552); "Tap to play" on the menu tab |
 | back | no separate binding for offers: tap Keep to decline |
 

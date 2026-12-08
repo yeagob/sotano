@@ -29,7 +29,7 @@
    "role": "ambient",
    "duration": 219.75,
    "lufsIn": -14.88,
-   "channels": 1,
+   "channels": 2,
    "kbps": 48
   }
  ],
@@ -240,7 +240,7 @@
    "energy": 1,
    "opening": true,
    "loop": false,
-   "bytes": 156600
+   "bytes": 156644
   },
   {
    "id": "weightless-dawn-02",
@@ -253,7 +253,7 @@
    "energy": 3,
    "opening": false,
    "loop": true,
-   "bytes": 169992
+   "bytes": 170036
   },
   {
    "id": "weightless-dawn-03",
@@ -266,7 +266,7 @@
    "energy": 3,
    "opening": false,
    "loop": true,
-   "bytes": 183600
+   "bytes": 183644
   },
   {
    "id": "weightless-dawn-04",
@@ -279,7 +279,7 @@
    "energy": 2,
    "opening": false,
    "loop": true,
-   "bytes": 136944
+   "bytes": 136988
   },
   {
    "id": "weightless-dawn-05",
@@ -292,7 +292,7 @@
    "energy": 2,
    "opening": false,
    "loop": true,
-   "bytes": 173016
+   "bytes": 173060
   },
   {
    "id": "weightless-dawn-06",
@@ -305,7 +305,7 @@
    "energy": 2,
    "opening": false,
    "loop": true,
-   "bytes": 165456
+   "bytes": 165500
   },
   {
    "id": "weightless-dawn-07",
@@ -318,7 +318,7 @@
    "energy": 3,
    "opening": false,
    "loop": true,
-   "bytes": 180576
+   "bytes": 180620
   },
   {
    "id": "weightless-dawn-08",
@@ -331,7 +331,7 @@
    "energy": 1,
    "opening": false,
    "loop": false,
-   "bytes": 147528
+   "bytes": 147572
   }
  ]
 }
