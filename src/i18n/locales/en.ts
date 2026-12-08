@@ -865,6 +865,7 @@ const messages = {
   'cause.lava': 'the lava',
   'cause.fire': 'the fire',
   'cause.drown': 'the deep water',
+  'cause.suffocate': 'suffocation in the stone',
   'cause.toll': 'the price of the way down',
   'cause.worm': 'the great worm',
   'tier.black': 'black tier',
