@@ -13,36 +13,36 @@ t 60 (1.0 s)
   player hp 20/24 · at 4.8 0.2 3.5 · hand [] · bombs 99 · keys 99
   practices kindling · synergies —
   doubt#2 hp 20.0/24 · projection · at 5.8 0.0 3.5
-  blocks crate 8
+  blocks crate 10
   elements —
   cubes — · pickups 0
-  events actorDamage:doubt<item 1 · actorDamage:player<contact 1 · blockBreak:crate 2 · burst 1 · contact 1 · ignite:crate 2 · roomEnter 1
+  events actorDamage:doubt<item 1 · actorDamage:player<contact 1 · burst 1 · contact 1 · ignite:crate 2 · roomEnter 1
 
 t 120 (2.0 s)
   player hp 20/24 · at 4.4 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices kindling · synergies —
   doubt#2 hp 20.0/24 · projection · at 4.6 0.0 3.5
-  blocks crate 8
+  blocks crate 10
   elements —
   cubes — · pickups 0
-  events land 1
+  events ignite:crate 1 · land 1
 
 t 240 (4.0 s)
-  player hp 12/24 · at 3.4 0.0 3.5 · hand [] · bombs 99 · keys 99
+  player hp 12/24 · at 4.3 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices kindling · synergies —
-  doubt#2 hp 12.0/24 · projection · at 3.4 0.0 3.5
-  blocks crate 4
+  doubt#2 hp 12.0/24 · projection · at 4.3 0.1 3.5
+  blocks crate 10
   elements —
   cubes — · pickups 0
-  events actorDamage:doubt<item 2 · actorDamage:player<contact 2 · blockBreak:crate 4 · burst 2 · contact 2 · ignite:crate 4 · land 2
+  events actorDamage:doubt<item 2 · actorDamage:player<contact 2 · blockDamage:crate 13 · burst 2 · contact 2 · ignite:crate 2 · land 2
 
 map t 240 · h 0
   .............
-  .......c.....
-  .......c.....
-  .............
-  .......c.....
-  .......c.....
+  ...c...c.....
+  ...c...c.....
+  ...c...c.....
+  ...c...c.....
+  ...c...c.....
   .............
 
 legend c crate

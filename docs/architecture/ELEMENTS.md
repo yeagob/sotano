@@ -192,10 +192,12 @@ displaces the element (`set` clears `elem`). Breaking a block next to an element
   breaking its wall spills a bounded tongue.
 - **Reactions are data** (`src/content/reactions.ts`), checked on active cells against their 6
   neighbours: water + lava source → obsidian, water + lava flow → stone (steam, hiss); water next
-  to non-eternal fire → put out; fire/lava next to a flammable block → it ignites (block becomes a
-  fire cell with level 6 and breaks through `breakBlock(kind 'fire')`, no loose cube); fire
-  decays 1 level per 0.5 s unless eternal; fire spreads to flammables with a chance per tick
-  (table + `elements` stream, cosmetic timing is fx).
+  to non-eternal fire → put out; fire/lava next to a flammable block → it ignites: the block stays
+  in place and burns for 8 burn ticks (0.5 s apart, 0.2 s beside lava; issue #612), then the game
+  removes it through `breakBlock(kind 'fire')` (no loose cube) and a fire cell with level 6 is left
+  in its place; fire decays 1 level per 0.5 s unless eternal; a burning block lights each flammable
+  neighbour with a chance per burn tick (`spreadChance`, `elements` stream, cosmetic timing is fx).
+  A burning block the player breaks goes out with its fire.
 - Events (new, all in the contract test): `ignite` (cancellable), `materialReact` (cancellable,
   result changeable), `elementEnter` / `elementLeave` for actors (react only).
 
@@ -246,7 +248,7 @@ between bands is intact for every template).
 | Layer | [`world/world.ts`](../../src/world/world.ts) | `elem`, `setElem`, `elemDirty`, `elemVersion`, `onChange`; a block placed in a cell displaces its element (intended, review point 7) |
 | Simulation | [`world/elements.ts`](../../src/world/elements.ts) | 10 Hz, 3000 cells per tick, at most 3 ticks per frame; read-then-apply; flames need a block under them; at most 12 blocks catch per tick |
 | Meshing | [`world/elem-mesher.ts`](../../src/world/elem-mesher.ts), [`render/chunks.ts`](../../src/render/chunks.ts) | Corner heights averaged with neighbours (flows slope like ramps); fire as crossed quads; water α 0.72 after opaque; lava full-bright; textures in [`render/element-textures.ts`](../../src/render/element-textures.ts) animated by offset (fire 4 frames at 8 fps); block faces next to lava or fire get a baked warm glow |
-| Game | [`game/game.ts`](../../src/game/game.ts) "elements" section | Ignite through `ignite` → `breakBlock(kind 'fire')` (no loot); reactions through `materialReact`; player wading/swimming/breath/burns; projections' senses; loose cubes (lava consumes all but obsidian, fire burns wood, water drags and floats wood, a bomb in fire or lava goes off); intentions slow in water and go out in lava; fog of the element your eyes are in |
+| Game | [`game/game.ts`](../../src/game/game.ts) "elements" section | `ignite` (an event an item can stop) lets the block burn in place (`ElementSim.kindle`, burn ticks in the simulation); its burn-out goes through `burnOut` → `breakBlock(kind 'fire')` (no loot); `igniteArea` kindles the same way; reactions through `materialReact`; player wading/swimming/breath/burns; projections' senses; loose cubes (lava consumes all but obsidian, fire burns wood, water drags and floats wood, a bomb in fire or lava goes off); intentions slow in water and go out in lava; fog of the element your eyes are in |
 | Events | [`game/events.ts`](../../src/game/events.ts) | `ignite`, `materialReact`, `elementEnter`, `elementLeave` |
 | Stat | `breath` (8 s) | HUD: eight bubbles under the hearts while breath isn't full |
 
