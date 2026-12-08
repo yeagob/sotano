@@ -199,7 +199,7 @@ describe('content texts', () => {
     const sources = [
       ...ENEMIES.map(e => e.id), ...ENEMIES.map(e => `enemy:${e.id}`), ...ITEMS.map(i => i.id),
       ...ITEMS.flatMap(i => i.causes ?? []),
-      'bomb', 'judgement', 'contact', 'item', 'console', 'explosion:bomb',
+      'bomb', 'judgement', 'contact', 'item', 'console', 'explosion:bomb', 'suffocate',
     ];
     for (const code of LOCALES.map(l => l.code)) {
       setLocale(code);

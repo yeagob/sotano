@@ -38,7 +38,7 @@ describe('creatures: never killed by a hit', () => {
     pickupsIn: () => [],
     hazard: () => null, contact: () => {}, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, projectileHit: () => {}, projectileBlock: () => false,
     smash: () => false, burst: () => {}, died: () => {}, particles: () => {}, hurtActor: () => {},
-    affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {},
+    affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {}, suffocate: () => {},
   } as EnemyHost);
 
   it('at zero health a creature hides in the blocks instead of dissolving, and comes back whole when its room clears', () => {

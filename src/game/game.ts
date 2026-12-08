@@ -3595,6 +3595,7 @@ export class Game {
       },
       burst: (e: Enemy, r: number) => this.explode(e.body.x, e.body.y + 0.5, e.body.z, r, 30, `enemy:${e.def}`, e.id, BLAST_ACTOR_DAMAGE * (e.power ?? 1)),
       died: (e: Enemy) => this.onEnemyDeath(e),
+      suffocate: (e: Enemy, amount: number) => this.suffocate(e, amount),
       pickupsIn: (room: number) => this.pickups.list.filter(p => !p.taken && p.room === room && (p.type === 'key' || p.type === 'bomb' || p.type === 'heart'))
         .map(p => ({ kind: p.type as PickupKind, x: p.x, y: p.y, z: p.z, take: () => this.pickups.take(p) })),
       particles: (x: number, y: number, z: number, c: number, n: number, s: number, size: number) => this.particles.burst(x, y, z, c, n, s, size),
@@ -3903,6 +3904,16 @@ export class Game {
     this.hud.shake(0.4);
     sfx3.death();
     this.hud.presenceCard('guilt.name', ['guilt.line.slain', 'guilt.line.curse'], undefined, 'guilt.kicker');
+  }
+
+  /** A suffocation tick on a projection (issue #480, `Enemies.smother`): through `actorDamage` as kind 'suffocate', owned by
+   *  the world, so an item can see or cancel it. It is plain harm (Enemies.suffocate), never a hit. */
+  private suffocate(e: Enemy, amount: number) {
+    const ev = this.bus.emit('actorDamage', {
+      target: e.id, targetKind: 'projection', def: e.def, amount, kind: 'suffocate', source: 'suffocate', owner: 'world',
+      knockback: 0, polarity: null, ally: false, befriend: false,
+    });
+    if (!ev.cancelled && ev.amount > 0) this.enemies.suffocate(e, ev.amount);
   }
 
   private hurtEnemy(e: Enemy, amount: number, kx: number, kz: number, intent?: IntentTouch, hostile?: Polarity | null): boolean {

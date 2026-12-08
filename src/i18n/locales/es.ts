@@ -868,6 +868,7 @@ export const ES: Catalog = {
     'toll.sec.item': 'Prácticas',
     'cause.fire': 'el fuego',
     'cause.drown': 'el agua profunda',
+    'cause.suffocate': 'asfixia en la piedra',
     'cause.toll': 'el precio de bajar',
     'cause.worm': 'el gran gusano',
     'tier.black': 'rango negro',
