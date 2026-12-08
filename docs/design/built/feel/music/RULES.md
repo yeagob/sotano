@@ -38,6 +38,7 @@ The owner's rules for the music (issue #217), as built in `src/audio/music-plan.
 
 - The main menu's music switch fades the music bus to nothing over 1.2 s. The music goes on under it, so unmuting brings it back where it is, never from the start. A segment that would start while muted is not downloaded; the next one is asked for on unmute.
 - The music never changes the effects' volume, and the effects never change the music's.
+- The music bus has one level, `MUSIC_LEVEL` (0.32). Only the bus's creation and the mute switch write its gain (`src/audio/music.ts`). A chakra opening, an achievement unlock and their chimes do not touch it: `tests/music-gain-chakra.test.ts` plays those calls and checks that the bus gain and the speaker connections stay unchanged.
 
 ## Pause and focus
 
