@@ -48,7 +48,7 @@ import { FIRST_BOOK_PAGE } from './roots-book';
 import { mastery as achievedMastery, type Payload } from './achievements';
 import { AchievementKeeper, cardKeys, noticeMillis, sittingPayload, tollMayOpen, type AchievementNotice } from './achievement-keeper';
 import { HeightWatch } from './height-watch';
-import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsSites, type RootsSite } from './roots-draws';
+import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsPracticeY, rootsSites, type RootsSite } from './roots-draws';
 import { callActive, chestAnswersCall, RootsCall } from './roots-call';
 import { offerPedestal, rollChestContents, rollChestFlask } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
@@ -2292,7 +2292,7 @@ export class Game {
     for (const r of this.rootsSpots) {
       const s = r.site.spot;
       const def = r.item ? ITEM_BY_ID.get(r.item) ?? null : null;
-      if (def) r.pickup = this.pickups.add('item', s.x + 0.5, s.y, s.z + 0.5, s.room, def);
+      if (def) r.pickup = this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def);
     }
   }
 
@@ -2307,7 +2307,7 @@ export class Game {
       this.pickups.take(r.pickup);
       r.item = redrawRootsSite(this.pools, this.rng, r.site, ++r.again, this.rootsDrawn);
       const def = ITEM_BY_ID.get(r.item) ?? null;
-      r.pickup = def ? this.pickups.add('item', s.x + 0.5, s.y, s.z + 0.5, s.room, def) : null;
+      r.pickup = def ? this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def) : null;
       this.call?.replace(old, r.pickup);
     }
   }
