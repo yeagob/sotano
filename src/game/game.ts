@@ -7972,6 +7972,9 @@ export class Game {
     this.updateMissiles(dt);
     this.enemyElements(dt);
     if (below && !this.sandbox) this.updateHabitats(dt);
+    // the room the enemies read as the player's (issue #471): set here too, since a loaded run enters its room without
+    // a room change and would leave the player with no room
+    this.player.room = this.room;
     this.enemies.update(dt);
     this.tempWater.update(this.time);
     this.updateSpheres(dt);

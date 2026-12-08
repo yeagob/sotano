@@ -42,6 +42,9 @@ interface Hazard extends Strike {
   tick: number;
   /** Whether this attack can hurt an actor (see `harms`): its marks are then yellow while they warn, red once live. */
   hurts: boolean;
+  /** The room the attack belongs to (its owner's, issue #471): it hurts only actors of that room, and it is gone as
+   *  soon as the player stands in another. Undefined for an attack with no room (the sky's). */
+  room?: number;
   gone?: boolean;
 }
 
@@ -125,8 +128,8 @@ export class Hazards {
     this.mesh.dispose();
   }
 
-  add(owner: number, faction: Faction, cause: string, s: Strike) {
-    this.list.push({ ...s, owner, faction, cause, t: 0, started: false, hit: new Set(), tick: 0, hurts: harms(s) });
+  add(owner: number, faction: Faction, cause: string, s: Strike, room?: number) {
+    this.list.push({ ...s, owner, faction, cause, t: 0, started: false, hit: new Set(), tick: 0, hurts: harms(s), room });
   }
 
   /** Attacks on the field (telegraphed or live). */
@@ -143,8 +146,12 @@ export class Hazards {
     this.list = this.list.filter(h => h.owner !== owner);
   }
 
-  update(dt: number) {
+  /** `here` is the room the player stands in: an attack of another room is dropped at once, so it cannot follow the
+   *  player or touch them there (issue #471). */
+  update(dt: number, here?: number) {
     this.time += dt;
+    if (here !== undefined) for (const h of this.list) if (h.room !== undefined && h.room !== here) h.gone = true;
+    this.list = this.list.filter(h => !h.gone);
     const actors = [...this.host.actors()];
     const list = this.list.slice(), done = new Set<Hazard>();
     for (let i = list.length - 1; i >= 0; i--) {
@@ -202,7 +209,7 @@ export class Hazards {
   }
 
   private foes(h: Hazard, actors: Actor[]) {
-    return actors.filter(a => a.alive && a.spawning <= 0 && a.id !== h.owner && hostile(h.faction, a.faction));
+    return actors.filter(a => a.alive && a.spawning <= 0 && a.id !== h.owner && hostile(h.faction, a.faction) && (h.room === undefined || a.room === h.room));
   }
 
   private strike(h: Hazard, live: number, actors: Actor[]) {

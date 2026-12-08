@@ -71,7 +71,7 @@ defineEnemy({
 });
 ```
 
-- **Behaviours are factories** (`enemies/behaviours.ts`): `chase`, `ranged`, `burst`. Each returns a small state machine that sets the enemy's wish direction, winds up, shoots or bursts. Behaviours never look for the player: they ask `ctx.target(e)` for the nearest actor hostile to them and idle without one ([ACTORS.md §4](ACTORS.md#4-factions)). New patterns (splitting, armour, mirroring) are new factories or an `onDeath`, never a switch in the system. A behaviour's only randomness is `EnemyCtx.draw()`, a uniform draw on the run's `ai` stream ([RNG.md](RNG.md)); Avoidance draws its visible window with it (issue #575).
+- **Behaviours are factories** (`enemies/behaviours.ts`): `chase`, `ranged`, `burst`. Each returns a small state machine that sets the enemy's wish direction, winds up, shoots or bursts. Behaviours never look for the player: they ask `ctx.target(e)` for the nearest actor hostile to them in their own room, and idle without one ([ACTORS.md §4](ACTORS.md#4-factions)). New patterns (splitting, armour, mirroring) are new factories or an `onDeath`, never a switch in the system. A behaviour's only randomness is `EnemyCtx.draw()`, a uniform draw on the run's `ai` stream ([RNG.md](RNG.md)); Avoidance draws its visible window with it (issue #575).
 - **Models** are lists of boxes; named parts (`legL`, `armR`, `head`…) get a walk cycle. Hits flash white; winding up and swelling glow red.
 
 | Enemy | Pattern | Behaviour |
