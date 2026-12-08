@@ -56,9 +56,14 @@ export class Doors {
     }
   }
 
-  /** Seal or unseal every door of a room (combat). */
-  seal(room: number, sealed: boolean) {
-    for (const d of this.list) if (d.rooms.includes(room) && !d.broken) { d.sealed = sealed; if (sealed) d.refused = false; }
+  /**
+   * Seal or unseal every door of a room (combat). Returns how many doors it set: a room whose doorways
+   * were all blown apart by bombs has none left to shut (0), so its fight does not count as a sealed room.
+   */
+  seal(room: number, sealed: boolean): number {
+    let n = 0;
+    for (const d of this.list) if (d.rooms.includes(room) && !d.broken) { d.sealed = sealed; n++; if (sealed) d.refused = false; }
+    return n;
   }
 
   dispose() {

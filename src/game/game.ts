@@ -350,6 +350,8 @@ interface Wave { x: number; y: number; z: number; radius: number; color: number;
 /** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
 interface RoomState {
   cleared: boolean; started: boolean; sealed: boolean;
+  /** Its doors shut for this fight (at least one doorway is left): only then does a clear count for the room-dependent potions. */
+  shut: boolean;
   waves: string[][]; wave: number;
   /** The current wave's projections still to announce, the gap to the next, and the breath before the next wave. */
   queue: string[]; next: number; breath: number; armed: boolean; waveT: number;
@@ -1685,7 +1687,7 @@ export class Game {
     for (const r of f.rooms) {
       this.rooms.set(r.id, r);
       this.roomState.set(r.id, {
-        cleared: !r.enemies.length, started: false, sealed: false,
+        cleared: !r.enemies.length, started: false, sealed: false, shut: false,
         waves: splitWaves(r.enemies), wave: -1, queue: [], next: 0, breath: 0, armed: false, waveT: 0,
       });
     }
@@ -4064,7 +4066,7 @@ export class Game {
         && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
       if (inside && !st.sealed) {
         st.sealed = true;
-        this.doors.seal(id, true);
+        if (this.doors.seal(id, true) > 0) st.shut = true;
         this.enemies.hideRoom(id, true);
         if (!st.started) { st.started = true; st.breath = 0.5; st.armed = true; this.slamDoors(id); music.combat(); }
       }
@@ -4101,7 +4103,9 @@ export class Game {
         this.ejectRewards(ev.drops.map(k => this.pickups.add(k, r.hx + 6.5, r.y0 + 1, r.hz + 3.5, id, null, 0.3)), 3.2, 4);
         this.hud.toast('toast.roomClear');
         music.fightEnd();
-        this.potionsEnded(this.potions.endRooms());
+        // a room-dependent potion counts only a fight whose doors actually shut (issue #616): a room whose doorways
+        // were all bombed open stays open, and walking through it never uses up a potion
+        if (st.shut) this.potionsEnded(this.potions.endRooms());
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
         this.runSave?.request();
