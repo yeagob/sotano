@@ -27,65 +27,70 @@ Both are practices of the Miracles path (`milagros`, the path the owner opened f
 
 In a lucid dream you know the walls are made of you.
 
-**Effect (as the player reads it):** "Picking up a bomb, key or heart lets you walk through blocks for 3 seconds (more pickups add time, up to 6). Unbreakable blocks stay solid. You always come out in free space."
+**Effect (as the player reads it):** "Picking up a bomb, key or heart lets you fly for 5 seconds: no gravity, and you pass through every block, bedrock included (more pickups add time, up to 10). Doors stay solid. You always come out in free space."
 
 ### What starts it
 
 - A pickup that is actually collected: a bomb, a key, or a heart of any kind (red, blue, stone, berserker, blood and the others). A refused pickup (a full red heart, no room for a heart layer) starts nothing.
-- Each collected pickup during a phase adds 3 s. The time left is capped at 6 s.
+- Each collected pickup during a phase adds 5 s. The time left is capped at 10 s.
 - No other action starts a phase.
 - The item's hook runs after every hook that can cancel the pickup (priority 200), so a cancelled pickup grants nothing.
 
 ### What the phase does
 
-- While phased, the body passes through blocks with finite hp. Blocks with infinite hp (bedrock, heartwood, the sun seal, any unbreakable block) and doors stay solid.
-- The body never leaves the box of the room it stood in when the phase began. The box is the room with its walls on the sides and its ceiling layer above. The floor layer stays solid, so the body cannot sink through the floor. Beyond the box everything is solid.
+- While the phase lasts the body flies. It has no gravity and no fall. It moves in a straight line along the way the player steers: forward and back and sideways as on the ground, and the look's pitch decides whether forward flight goes up or down. Jump lifts the body and crouch lowers it. These are the jump and crouch controls on every device; Lucid Dream adds a meaning to them and no new action.
+- The body passes every block of the world: blocks with finite hp, and blocks with infinite hp (bedrock, heartwood, the sun seal). Doors stay solid. The space outside the world is solid, so the body never leaves the world.
+- The phase is not invulnerability. Enemies, projectiles and other damage hit the body as usual.
 - No suffocation or crush damage while phased. Contact wear on blocks (the `crush` stat) pauses while phased, because the body is inside the blocks it passes.
 - A soft screen tint (a wash of `path.mind.glow` at the edges) is shown while the phase runs.
 
 ### How the phase ends
 
-- When the time runs out, or when the body has left its box (a fall through the floor, a descent), the phase ends.
-- A body left inside a block moves to the nearest free standing cell, searched inside room interiors only: first the room the phase started in, then the room the body is in, then the other rooms of its floor. Standing spots with solid ground below are preferred; the body is never placed in a block, never outside the map.
-- A phase that starts in no room (a corridor or the sky) uses a small box around the feet (3 cells sideways, 2 down, 4 up). It ends the same way.
+- When the time runs out, the body falls under normal gravity from wherever it is. The game has no fall damage: a landing makes its sound only.
+- A body left inside a block moves to the nearest free standing cell of the world, searched outward from its feet up to 48 cells. A standing spot with solid ground below is preferred. If no free cell lies within that radius, the body is moved the way any teleport moves it.
+- The sky does not carry a phase: its statuses are cleared there, as before.
 
 ### Feedback
 
 - HUD: a status pill under the counters, the practice's icon and the seconds left (rounded up). In the last second (1 s) the pill is outlined. Type: the persistent status type of sotano-popups (`#phase`).
-- Sound: a soft rising swell when a phase starts; one soft tick when the last second begins.
+- Sound: a soft rising swell when a phase starts; one soft tick when the last second begins. The end of a phase has no sound (decided silence).
 
 ### Generic core
 
-- `ItemApi.grantStatus(id, seconds, { add?, cap? })` starts or extends a player status timer. A status is counted down in the game's simulation and cleared with a run. A status that starts a phase takes the box described above. The HUD shows `phase` only.
+- `ItemApi.grantStatus(id, seconds, { add?, cap? })` starts or extends a player status timer. A status is counted down in the game's simulation and cleared with a run. The phase is the status `phase`: the game reads it as the flight and as the HUD's state (`Game.phasing`); it keeps no other phase state.
+- The flight is the player's flight steering, switched on for the phase (`PlayerUpdateOptions.phased`).
 - The game reads the status through `Game.phaseLeft` (the sandbox report prints `phase n s` while it runs).
 
 ### Numbers
 
 | Number | Value |
 |---|---|
-| Phase length per pickup | 3 s |
-| Cap on the time left | 6 s |
+| Phase length per pickup | 5 s |
+| Cap on the time left | 10 s |
 | Warning | the last 1 s |
-| Fallback box in no room | 3 cells sideways, 2 down, 4 up |
+| Flight speed | 9 blocks per second |
+| Rescue radius from the feet | 48 cells |
 | Body for the rescue | half width 0.3, height 1.8 |
 
 ### Decisions taken for the owner (open for review)
 
-These were the choices the issue left open. The orchestrator took them; the owner can change any of them.
+The issue left these open; the defaults below are built. The owner can change any of them.
 
-1. **Duration and stacking.** 3 s per pickup, adding up to a cap of 6 s (from the design brief). A pickup during a phase adds to it; it does not restart it.
-2. **Unbreakable blocks stay solid**, as the brief asks. The sun seal, heartwood and bedrock count as unbreakable (infinite hp).
-3. **The floor stays solid.** The box is the room with its walls and ceiling layer. A body that could sink through the floor would end the phase in the rock below the room, so the box starts at the floor surface.
-4. **Doors stay solid** while phased.
-5. **Rescue preference.** The current room first, then the other rooms of the floor. A rescue never leaves the rooms.
-6. **Fallback in corridors** (no room): a small box around the feet. Only the feet's neighbourhood can be passed.
+1. **Duration and cap.** 5 s per pickup, capped at 10 s (two pickups). A pickup during a phase adds to it; it does not restart it.
+2. **Flight.** The body has no gravity while it flies. Its direction follows the look, as the flight of the test bench does. Jump goes up, crouch goes down.
+3. **No box.** The body is not kept in the box of a room. The space outside the world is the only edge: the body never leaves the world.
+4. **Blocks pass.** Every block passes, bedrock included, and the body is rescued out of any block it ends in.
+5. **Doors stay solid** while phased, as before.
+6. **The rescue** takes the nearest free standing cell, within 48 cells, not only a cell of a room.
 7. **Crush pauses while phased.** A phased body is inside blocks; wearing blocks down by pressing would be a surprise.
-8. **Lowest-cost feedback.** A pill and a tint, one sound at the start and one tick in the last second. No toast.
+8. **Lowest-cost feedback.** A pill and a tint, one sound at the start and one tick in the last second. No toast, no sound at the end.
 
 ### Tests and sandbox
 
-- `tests/lucid-dream.test.ts`: the item's validity and translations; the pickup hook (bomb, key, heart start the phase; a refused pickup does nothing); the passable solid (finite blocks passable inside the box, unbreakable blocks and the floor solid); the rescue from 400 seeded random positions inside blocks (the result is inside an interior and free); the rescue picks the nearest free spot (a brute-force check); the fallback box.
-- Scenarios in `src/sandbox/scenarios/`: `luciddream-phase` (the body steps into a crate and comes out when the phase ends), `luciddream-bedrock` (a body placed inside bedrock is moved out when the phase ends; the sandbox can place a body but cannot walk it into bedrock, so the solid rule is tested in the unit tests), `luciddream-stack` (four pickups: the time is capped at 6 s).
+- `tests/lucid-dream.test.ts`: the item's validity and translations; the pickup hook (bomb, key, heart start 5 s; a refused pickup does nothing; the cap of 10 s is in the item's arguments); the rescue from 400 seeded random positions inside blocks (the result is a free cell of the world); the rescue picks the nearest free spot (a brute-force check); a body deep in rock is taken to the air within the radius.
+- `tests/lucid-dream-flight.test.ts`: the flight has no gravity, rises with jump, sinks with crouch and moves in a straight line along the look; without the phase the walk and its gravity are as before; a phase that ends in the air falls from rest.
+- `tests/lucid-dream-game.test.ts`: in the game's own methods: the solid test of a phased body (blocks and bedrock pass; doors and the space outside the world are solid); a phase starts with 5 s, caps at 10 s and ends when its timer runs out; a body left in a block is moved out, and a free body stays where it is.
+- Scenarios in `src/sandbox/scenarios/`: `luciddream-phase` (the body flies east through a column of crates and comes out in free space), `luciddream-bedrock` (the body flies into bedrock and is moved out when the phase ends), `luciddream-stack` (four pickups: the time is capped at 10 s), `luciddream-fall` (a body that rises during the flight falls to the floor without losing health, and a hit during the flight still hurts).
 
 ## Kairos
 

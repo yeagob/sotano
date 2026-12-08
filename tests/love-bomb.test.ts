@@ -94,7 +94,7 @@ function rig(polarity: Polarity, realm: 'dungeon' | 'sky' = 'sky') {
 
 /** The slots of the live bombs. */
 const bombs = (d: DebrisSystem) => [...Array(d.max).keys()].filter(i => d.isBomb(i));
-/** Two seconds of loose-cube time: enough for any fuse the tests set. */
+/** Loose-cube time in seconds: 2.5 covers the bomb's fuse (BOMB_FUSE, 2.3 s since issue #620) and any fuse the tests set. */
 const runFor = (g: Rig, seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) g.debris.update(1 / 60); };
 
 describe('white bombs: the love explosion of a placed bomb (DECISIONS §7.8)', () => {
@@ -155,7 +155,7 @@ describe('white bombs: the love explosion of a placed bomb (DECISIONS §7.8)', (
       const explode = vi.spyOn(g, 'explode');
       const push = vi.spyOn(g.debris, 'push');
 
-      runFor(g, 2);
+      runFor(g, 2.5);
 
       expect(love).toHaveBeenCalledTimes(1);
       expect(explode).not.toHaveBeenCalled();

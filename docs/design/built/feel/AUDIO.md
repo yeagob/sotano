@@ -80,6 +80,7 @@ Every pitch variation (about ±8 % on a repeated sound, ±3 % on a chime), every
 - Sequences (a fanfare, a chime) are scheduled on the audio clock, not on timers.
 - At most four block sounds (hit, break or mend) per simulation step; at most one motif every 1.6 seconds and one creature call every 3 seconds.
 - Nothing is created per frame except by those schedulers.
+- **No loop outlives its stop.** Every one-shot ends by a stop set on the audio clock when it starts, so an overlapping or retriggered cue can never leave a source running. The sustained voices have an explicit end that is never skipped: a Sanctuary sitting's drone, pad, LFOs and noise bed stop with the sitting (also when a second sitting starts or the sitting ends), and the dimension's charge hum stops when the window loses focus, the page is hidden or it unloads, not only in the frame that releases the fire button. `tests/sound-loops.test.ts` checks every source the cues, the placed sounds, the beings' voices, a slowed world, the mute and a sitting build.
 
 ## Game feel
 

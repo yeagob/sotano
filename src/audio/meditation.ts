@@ -279,11 +279,14 @@ export class MeditationAudio {
   private fade(seconds: number) {
     const ctx = this.ctx, group = this.group, live = this.live;
     this.group = null; this.padFilter = null; this.breathNoise = null; this.pad = []; this.live = []; this.seq = null;
-    if (!ctx || !group) return;
+    if (!ctx) return;
     const t = ctx.currentTime;
+    // every source of the sitting is stopped here, before anything can return early: a drone, a pad, an LFO or a noise
+    // bed that outlives its group would loop on with nothing left to stop it (issue #617)
+    for (const n of live) n.stop(t + seconds + 0.2);
+    if (!group) return;
     group.gain.cancelScheduledValues(t);
     group.gain.setTargetAtTime(0.0001, t, seconds / 4);
-    for (const n of live) n.stop(t + seconds + 0.2);
     setTimeout(() => group.disconnect(), (seconds + 0.5) * 1000);
   }
 

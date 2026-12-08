@@ -26,6 +26,22 @@ export interface DressingWorld {
 /** A lamp on a wall: its inward tile (x, z), the floor row `y0` of that tile, and the wall it is mounted on. */
 export interface LampPlace { readonly x: number; readonly y: number; readonly z: number; readonly side: WallSide }
 
+/** A block of the world, by its coordinates. */
+export interface BlockCell { readonly x: number; readonly y: number; readonly z: number }
+
+/**
+ * The block a torch hangs on: the wall block behind its bracket, in the bracket's own row. Destroying it takes the torch
+ * and its light with it (issue #621). A fixture on the Roots' fixed mounts uses the same rule.
+ */
+export function lampSupport(p: LampPlace): BlockCell {
+  switch (p.side) {
+    case 'x-': return { x: p.x - 1, y: p.y, z: p.z };
+    case 'x+': return { x: p.x + 1, y: p.y, z: p.z };
+    case 'z-': return { x: p.x, y: p.y, z: p.z - 1 };
+    case 'z+': return { x: p.x, y: p.y, z: p.z + 1 };
+  }
+}
+
 /** The entire projecting fixture, including soot and a clear border of reading space beside a wall panel. */
 export function clearsWallPanels(lamp: LampPlace, panels: readonly Mount[]): boolean {
   const x = lamp.x + (lamp.side === 'x-' ? 0.25 : lamp.side === 'x+' ? 0.75 : 0.5);

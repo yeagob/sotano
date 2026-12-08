@@ -54,7 +54,7 @@ function standOnVoid(hand: Carried[], pitch: number) {
     stats: { get: (k: string) => (k === 'reach' ? 10 : 1), all: {} },
     hands: { placed: vi.fn(), holdUp: vi.fn(), update: vi.fn() },
     particles: { burst: vi.fn() },
-    pickups: { add: vi.fn(() => ({})), launch: vi.fn() },
+    pickups: { add: vi.fn(() => ({})), launch: vi.fn(), planClear: () => [], applyClear: vi.fn() },
     debris: new DebrisSystem(64, solid, () => {}),
     world, solid, actors: { all: () => [] },
     input: { hit: () => true, hitBy: () => 'mouse', touchTap: null },
