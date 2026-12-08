@@ -22,7 +22,7 @@ Three blocks are wood-like and flammable:
 | Living wood | tier 1, 14 | the tree's own wood: the giant tree is made of it |
 | Leaves | tier 0, 2 | what grows when you rise: the canopy of the giant tree |
 
-- **Burns.** Each of them catches from fire or lava and burns away, leaving a flame (see [FIRE.md](FIRE.md)).
+- **Burns.** Each of them catches from fire or lava and burns in place for four seconds (faster beside lava), then goes and leaves a flame (see [FIRE.md](FIRE.md)).
 - **Floats.** A wood-like cube in water rises to the surface instead of sinking. Stone and iron-like blocks sink slowly.
 - **Furnace fuel.** Not built: the furnace is a design (see [FURNACE](../../not-built/elements/FURNACE.md)).
 

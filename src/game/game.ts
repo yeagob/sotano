@@ -2475,6 +2475,7 @@ export class Game {
       seed,
       blocked: (x, y, z) => this.solid(x, y, z),
       ignite: (x, y, z, material, by) => this.ignite(x, y, z, material, by),
+      burnOut: (x, y, z, _material, by) => this.burnOut(x, y, z, by),
       react: (x, y, z, r, result) => {
         const ev = this.bus.emit('materialReact', { x, y, z, reaction: r.id, result });
         if (ev.cancelled) return null;
@@ -4695,13 +4696,13 @@ export class Game {
   }
 
   /** Sets alight every flammable block whose cell lies within `r` blocks of (x, y, z). Offsets are whole cells, so a
-   *  fractional radius (1.5) reaches the cells inside it, not fractions of them. */
+   *  fractional radius (1.5) reaches the cells inside it, not fractions of them. The blocks burn in place for a while
+   *  (ElementSim.kindle); kindle skips cells that are not flammable or already burning. */
   private igniteArea(x: number, y: number, z: number, r: number) {
     const ri = Math.ceil(r);
     for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
       if (dx * dx + dy * dy + dz * dz > r * r) continue;
-      const id = this.world.get(x + dx, y + dy, z + dz);
-      if (id !== AIR && mat(id).flammable) this.ignite(x + dx, y + dy, z + dz, id, 'fire');
+      this.elements.kindle(x + dx, y + dy, z + dz, 'fire');
     }
   }
 
@@ -5164,15 +5165,20 @@ export class Game {
 
   // ───────────────────────── elements ─────────────────────────
 
-  /** Fire or lava sets a flammable block alight (`ignite`): it burns away, leaving a flame. */
+  /** Fire or lava may set a flammable block alight: the `ignite` event lets an item stop it. The block then burns
+   *  in place (ElementSim.kindle) until `burnOut` removes it. */
   private ignite(x: number, y: number, z: number, material: number, by: 'fire' | 'lava'): boolean {
     const ev = this.bus.emit('ignite', { x, y, z, material, by });
-    if (ev.cancelled) return false;
+    return !ev.cancelled;
+  }
+
+  /** A burning block's wood is used up: it is removed through the break path (kind 'fire', no debris, no loot). */
+  private burnOut(x: number, y: number, z: number, by: 'fire' | 'lava'): boolean {
     return this.breakBlock(x, y, z, 'fire', by, false);
   }
 
   /** Particles and sounds of the elements, budgeted per frame. */
-  private elementFx(kind: 'steam' | 'hiss' | 'catch' | 'out', x: number, y: number, z: number) {
+  private elementFx(kind: 'steam' | 'hiss' | 'catch' | 'out' | 'burn', x: number, y: number, z: number) {
     if (this.elemFx++ >= ELEMENT_FX_PER_FRAME) return;
     const cx = x + 0.5, cy = y + 0.6, cz = z + 0.5, sound = this.elemSfx++ < ELEMENT_SFX_PER_FRAME;
     if (kind === 'steam' || kind === 'hiss') {
@@ -5182,6 +5188,10 @@ export class Game {
       this.particles.burst(cx, cy, cz, pal('el.fire.hi'), 10, 2.5, 0.07);
       this.particles.burst(cx, cy, cz, pal('el.ember.hot'), 6, 3.5, 0.05);
       if (sound) sfx3.catch();
+    } else if (kind === 'burn') {
+      // a burn tick of a block that is still standing: a few embers and a little smoke, no sound (the catch sounded)
+      this.particles.burst(cx, cy, cz, pal('el.ember.hot'), 3, 1.6, 0.05);
+      this.particles.burst(cx, cy + 0.2, cz, pal('el.smoke'), 2, 0.8, 0.12);
     } else {
       this.particles.burst(cx, y + 0.3, cz, pal('el.smoke'), 6, 1.2, 0.14);
     }
