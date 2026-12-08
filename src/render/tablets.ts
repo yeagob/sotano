@@ -27,7 +27,7 @@ import { locale } from '../i18n';
 import type { Device } from '../input/bindings';
 import { activeDevice } from '../input/input';
 import { iconCanvas } from './icons';
-import { hash1, holoEmitter, holoHalo, holoMaterial } from './panel-holo';
+import { disposeHoloSheet, hash1, holoSheet } from './panel-holo';
 import {
   IMAGE_CAPTION, PANEL_H, PANEL_W, authorLine, controlLabelKey, fillControls, fitBlock, fitLine, hashString, imageFrame,
   keycapGlyph, keycapLabelKey, keycapVerbKey, keycapWidth, panelImageIds, panelMount, seededRandom, showsTranslationNote,
@@ -693,8 +693,7 @@ export class Tablets {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(m.w, m.h), holoMaterial(texture, w, h, hash1(m.x * 31.7 + m.z * 17.3 + m.y)));
-    mesh.add(holoHalo(m.w, m.h), holoEmitter(m.w, m.h));
+    const mesh = holoSheet(texture, w, h, m.w, m.h, hash1(m.x * 31.7 + m.z * 17.3 + m.y));
     mesh.position.set(m.x, m.y, m.z);
     mesh.rotation.y = m.rotY;
     mesh.visible = false;
@@ -716,12 +715,7 @@ export class Tablets {
   private free(slot: Slot) {
     slot.token++;
     slot.texture.dispose();
-    slot.mesh.geometry.dispose();
-    (slot.mesh.material as THREE.Material).dispose();
-    slot.mesh.traverse(o => {
-      if (o === slot.mesh || !(o instanceof THREE.Mesh)) return;
-      o.geometry.dispose(); (o.material as THREE.Material).dispose();
-    });
+    disposeHoloSheet(slot.mesh);
     this.group.remove(slot.mesh);
   }
 }

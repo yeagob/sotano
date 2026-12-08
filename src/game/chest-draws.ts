@@ -3,7 +3,7 @@
 // and in the tests that check that floors 1 to 3 draw the same at every mastery level.
 
 import type { Rng } from '../core/rng';
-import { CHEST_CONTENTS, CHEST_FLASK, CHEST_FLASK_PER_KEY_WITHOUT_PRACTICE, CHEST_FLASK_POOL, CHEST_RARE } from '../content/tables/chests';
+import { CHEST_CONTENTS, CHEST_FLASK, CHEST_FLASK_FOOD, CHEST_FLASK_MEALS, CHEST_FLASK_PER_KEY_WITHOUT_PRACTICE, CHEST_FLASK_POTIONS, CHEST_RARE } from '../content/tables/chests';
 import { EXTRA_PRACTICE_BAND } from '../content/tables/roots-mastery';
 import type { PotionId } from '../content/potions';
 import type { ItemDef } from '../items/types';
@@ -20,9 +20,11 @@ export function chestFlaskChance(keys: number, hasPractice: boolean): number {
   return hasPractice ? CHEST_FLASK : CHEST_FLASK + CHEST_FLASK_PER_KEY_WITHOUT_PRACTICE * keys;
 }
 
+/** The flask of a chest: null for most, else a potion (nine in ten) or a meal (one in ten at the base chance; issue #610). */
 export function rollChestFlask(rng: Rng, keys: number, hasPractice: boolean): PotionId | null {
   if (!rng.chance(chestFlaskChance(keys, hasPractice))) { return null; }
-  return CHEST_FLASK_POOL[rng.int(0, CHEST_FLASK_POOL.length - 1)];
+  const pool = rng.chance(CHEST_FLASK_FOOD) ? CHEST_FLASK_MEALS : CHEST_FLASK_POTIONS;
+  return pool[rng.int(0, pool.length - 1)];
 }
 
 export interface ChestRoll {

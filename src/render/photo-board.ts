@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { palCss } from '../content/palette';
 import { BOARD_COLS, BOARD_ROWS, PHOTO_BOARD, PRINT_SCALE, photoBoardMount, photosBySlot, type Photo, type PhotoCache } from '../game/polaroid';
+import { disposeHoloSheet, holoSheet } from './panel-holo';
 import { hashString, seededRandom } from './panel-layout';
 import { carveSlab } from './tablets';
 
@@ -109,6 +110,10 @@ export function carvePhotoBoard(g: CanvasRenderingContext2D, cache: PhotoCache, 
   });
 }
 
+/** The photo wall's flicker phase: its own, so it never dips in step with the map or the tutorial panels (panel-holo). */
+const PHOTO_PHASE = 0.7;
+
+/** The photo wall, projected like the tutorial panels (issue #601): a hologram sheet, `holoSheet`, as the map has. */
 export class PhotoBoard {
   private readonly canvas = document.createElement('canvas');
   private readonly texture: THREE.CanvasTexture;
@@ -125,7 +130,7 @@ export class PhotoBoard {
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.texture }));
+    this.mesh = holoSheet(this.texture, px.w, px.h, PHOTO_BOARD.w, PHOTO_BOARD.h, PHOTO_PHASE);
     this.mesh.visible = false;
     scene.add(this.mesh);
   }
@@ -134,7 +139,6 @@ export class PhotoBoard {
     const m = photoBoardMount(x0, y0, z0);
     this.mesh.position.set(m.x, m.y, m.z);
     this.mesh.rotation.y = m.rotY;
-    this.mesh.scale.set(m.w, m.h, 1);
     this.mounted = true;
     this.gone = false;
     this.refresh();
@@ -170,8 +174,7 @@ export class PhotoBoard {
 
   dispose() {
     this.texture.dispose();
-    this.mesh.geometry.dispose();
-    (this.mesh.material as THREE.Material).dispose();
+    disposeHoloSheet(this.mesh);
     this.scene.remove(this.mesh);
   }
 }

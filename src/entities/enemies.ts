@@ -43,6 +43,9 @@ const MAX_PROJECTILES = 128;
 const DROP_GRAVITY = 26;
 /** The hop that takes a walker up one block; a taller step takes √(blocks) times as much. */
 const STEP_HOP = 7.6;
+/** A projection whose body stays inside solid blocks takes SUFFOCATION_TICK points every SUFFOCATION_INTERVAL seconds (issue #480). */
+export const SUFFOCATION_TICK = 2;
+export const SUFFOCATION_INTERVAL = 1;
 
 type Solid = (x: number, y: number, z: number) => boolean;
 
@@ -95,6 +98,8 @@ export interface EnemyHost {
   quake(x: number, y: number, z: number, power: number): void;
   /** A stone of the room falls loose from (x, y, z) (a boss's rockfall): a loose cube. */
   drop(e: Enemy, x: number, y: number, z: number): void;
+  /** A suffocation tick on a projection (issue #480): the game runs it through `actorDamage`, then `Enemies.suffocate`. */
+  suffocate(e: Enemy, amount: number): void;
 }
 
 /** The player as the allies of this set see it (issue #327). Only the dungeon's set has one: the sky's allies are
@@ -295,7 +300,7 @@ export class Enemies {
       spawning: SPAWN_TIME, targetId: -1, retarget: 0, state: 'move', armed: true, timer: 1 + (id % 3) * 0.4, wishX: 0, wishZ: 0, flash: 0, pulse: 0, alive: true,
       tier, climb: m.climb, power: m.damage,
       elemSpeed: 1, inElement: null, elemT: 0,
-      hidden: false, stage: 0, hold: 0, frozen: 0, thaw: 0, fear: 0, fearRest: 0, aimX: 0, aimZ: 0, flyY: -1, hover: -1, ghost: false, seq: 0, clock: 0, volley: 2, move: -1, act: 0,
+      hidden: false, stage: 0, hold: 0, frozen: 0, thaw: 0, fear: 0, fearRest: 0, aimX: 0, aimZ: 0, flyY: -1, hover: -1, ghost: false, choke: 0, seq: 0, clock: 0, volley: 2, move: -1, act: 0,
     };
     this.list.push(e);
     this.views.set(id, this.buildView(def, tier));
@@ -519,7 +524,11 @@ export class Enemies {
       // (Avoidance shut, Pretence) keeps thinking, or it would never come out and its room would
       // stay sealed with nothing left to shoot (issue #301)
       if (e.hidden) {
-        if (e.spec.kind !== 'creature') { this.unbury(e); e.spec.behaviour.update(e, ctx); }
+        if (e.spec.kind !== 'creature') {
+          this.smother(e, dt);
+          if (!e.alive) continue;
+          this.unbury(e); e.spec.behaviour.update(e, ctx);
+        }
         b.vx = 0; b.vz = 0; this.draw(e); continue;
       }
       if (e.frozen <= 0 && e.thaw > 0) e.thaw = Math.max(0, e.thaw - dt);
@@ -554,6 +563,8 @@ export class Enemies {
       b.vz += (e.wishZ * e.speed * e.elemSpeed - b.vz) * blend;
       if (e.flyY >= 0) b.vy += Math.max(-FLY_MAX, Math.min(FLY_MAX, (e.flyY - b.y) * FLY_GAIN)) - b.vy;
       else b.vy = Math.max(b.vy - GRAVITY * dt, -30);
+      this.smother(e, dt);
+      if (!e.alive) continue;
       this.unbury(e);
       const wantX = b.vx, wantZ = b.vz, wasGround = b.onGround;
       const walls = e.ghost || e.flyY >= 0 ? undefined : this.avoidWalls(e);
@@ -592,6 +603,35 @@ export class Enemies {
     this.updateProjectiles(dt, actors);
     // forget the dead
     for (let i = this.list.length - 1; i >= 0; i--) if (!this.list[i].alive) this.list.splice(i, 1);
+  }
+
+  /**
+   * Suffocation (issue #480): a projection whose body is inside solid blocks at the start of its frame, before `unbury`
+   * tries to free it, takes a tick every SUFFOCATION_INTERVAL seconds it stays there. A body that unbury frees in that
+   * same frame never ticks. Ghosts pass through walls by design; creatures and bosses take no ticks (not projections).
+   * One box test per projection per frame.
+   */
+  private smother(e: Enemy, dt: number) {
+    const b = e.body;
+    if (e.ghost || (e.spec.kind ?? 'projection') !== 'projection' || !boxHits(this.host.solid, b.x, b.y, b.z, b.hw, b.h)) { e.choke = 0; return; }
+    e.choke += dt;
+    while (e.choke >= SUFFOCATION_INTERVAL && e.alive) {
+      e.choke -= SUFFOCATION_INTERVAL;
+      this.host.suffocate(e, SUFFOCATION_TICK);
+    }
+  }
+
+  /**
+   * A suffocation tick, as plain harm: armour and a shell do not turn it aside, it is not a hit, so nothing splits on it.
+   * At zero the projection is released (hostile) or dies (ally), as a hit would. The game calls this after `actorDamage`.
+   */
+  suffocate(e: Enemy, amount: number) {
+    if (!e.alive) return;
+    e.hp -= amount;
+    e.flash = 0.15;
+    const b = e.body;
+    this.host.particles(b.x, b.y + b.h * 0.5, b.z, pal('mat.dirt.base'), 4, 1.2, 0.06);
+    if (e.hp <= 0) this.kill(e);
   }
 
   /**

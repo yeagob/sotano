@@ -8,7 +8,7 @@ Three sealed rooms of Fartlek's run, without holding the practice. The name refe
 - **Bulb:** one mind of a body pattern, for example Impulse's hurry or Craving's wanting. Nothing else.
 - **Effect:** the `run` stat +1, the same switch Fartlek gives: holding the run control moves 45 % faster ([run and crouch](../../practices/RUN-AND-CROUCH.md)). Not holding it changes nothing.
 - **Control:** hold Shift; L3 on a gamepad (it toggles until the left stick returns to centre), or the left stick pushed to its edge; on touch, the stick pushed past 95 % of its radius.
-- **Duration:** 3 sealed rooms (4 with ice), and at the latest the next floor entry.
+- **Duration:** 3 sealed rooms (4 with ice). A floor entry does not end it (#616).
 - **With Fartlek:** nothing more. The stat is a switch (`run` is limited to 0 to 1), so the potion adds nothing to a body that already runs.
 - **Why it is easy:** minds are left about 12 % of the time, and any body pattern's mind will do. It gives a few rooms of speed, not the practice.
 

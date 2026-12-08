@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ITEM_BY_ID } from '../src/content/items';
 import { EXTRA_PRACTICE_BAND, FIXED_PRACTICES, fixedPracticeAt, rootsRewards } from '../src/content/tables/roots-mastery';
-import { drawRootsItems, drawRootsPractice, rootsFork, rootsSites, spotKey } from '../src/game/roots-draws';
+import { AIR, MAT } from '../src/content/materials';
+import { drawRootsItems, drawRootsPractice, rootsFork, rootsPracticeY, rootsSites, spotKey } from '../src/game/roots-draws';
 import { isHandedOut, isRootsGift } from '../src/items/pool';
 import { buildRun } from './helpers';
 
@@ -35,6 +36,20 @@ describe('the fixed extra practices of the Roots (REWARDS §4, issue #277)', () 
     }
     expect(fixedPracticeAt(0, 9)).toBeNull();
     expect(fixedPracticeAt(1, 24)).toBeNull();
+  });
+
+  it('a Roots practice floats in the air over its pedestal block, never inside it (issue #614)', () => {
+    for (const seed of SEEDS) for (const level of [10, 30, 80, 100]) {
+      const { run, f0 } = roots(seed, level);
+      const spots = [...f0.practices, ...(f0.altar ? [f0.altar] : [])];
+      expect(spots.length).toBeGreaterThan(0);
+      for (const s of spots) {
+        const where = `seed ${seed}, level ${level}, ${spotKey(s)}`;
+        expect(run.w.get(s.x, s.y, s.z), `pedestal block (${where})`).toBe(MAT.pedestal);
+        expect(rootsPracticeY(s), `float height (${where})`).toBe(s.y + 1);
+        expect(run.w.get(s.x, rootsPracticeY(s), s.z), `air where the practice floats (${where})`).toBe(AIR);
+      }
+    }
   });
 
   it('at level 10 site 0 holds Fartlek and site 1 does not exist', () => {

@@ -262,15 +262,14 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     expect((h as Any).lavaSpent).toBe(1.75);
   });
 
-  it('phase: the Lucid Dream box and its room', T, async () => {
+  it('phase: a Lucid Dream is not saved, and the resumed game has no phase', T, async () => {
     const g = await calmGame(), x = g as Any;
-    const room = [...x.rooms.values()][0];
-    x.phase = { box: { x0: 1, y0: 2, z0: 3, x1: 9, y1: 8, z1: 7 }, room, interior: { x0: 2, y0: 2, z0: 4, x1: 8, y1: 7, z1: 6 } };
-    const { h } = await roundTrip(g);
-    const ph = (h as Any).phase;
-    expect(ph.box).toEqual(x.phase.box);
-    expect(ph.interior).toEqual(x.phase.interior);
-    expect(ph.room).toBe((h as Any).rooms.get(room.id));
+    x.statuses.set('phase', 2.5);
+    expect(g.phasing).toBe(true);
+    const { h, first } = await roundTrip(g);
+    expect(first.player.statuses.some(([id]: [string, number]) => id === 'phase')).toBe(false);
+    expect(h.phasing).toBe(false);
+    expect(h.phaseLeft).toBe(0);
   });
 
   it('stat sources: the blood slot and the Trickster\'s price (the maximum health follows)', T, async () => {

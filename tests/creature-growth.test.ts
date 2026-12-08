@@ -31,7 +31,7 @@ const host = (): EnemyHost => ({
   pickupsIn: () => [],
   hazard: () => null, contact: () => {}, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, projectileHit: () => {}, projectileBlock: () => false,
   smash: () => false, burst: () => {}, died: () => {}, particles: () => {}, hurtActor: () => {},
-  affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {},
+  affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {}, suffocate: () => {},
 } as EnemyHost);
 
 /** A friendly creature (neutral, tagged as a creature) that stands still, so only its size moves. */

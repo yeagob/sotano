@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
-import { EL_FIRE, EL_LAVA, EL_WATER, SOURCE, elemKind, elemLevel, isFalling } from '../src/content/elements';
-import { ElementSim, type ElementHost } from '../src/world/elements';
+import { BURN_TICKS, EL_FIRE, EL_LAVA, EL_WATER, SOURCE, SPREAD_MAX, elemKind, elemLevel, isFalling } from '../src/content/elements';
+import { ElementSim, type ElementHost, spreadChance } from '../src/world/elements';
 import { VoxelWorld } from '../src/world/world';
 
-/** A 24³ world with a stone floor at y = 0. */
+/** A 24³ world with a stone floor at y = 0. The game's burn-out removes the block (tests stand in for it). */
 function setup(opts: Partial<ElementHost> = {}) {
   const w = new VoxelWorld(24, 24, 24);
   for (let z = 0; z < 24; z++) for (let x = 0; x < 24; x++) w.data[w.idx(x, 0, z)] = MAT.stone;
   const host: ElementHost = {
     seed: 7,
     blocked: (x, y, z) => w.solid(x, y, z),
-    ignite: (x, y, z) => { w.set(x, y, z, AIR); return true; },
+    ignite: () => true,
+    burnOut: (x, y, z) => { w.set(x, y, z, AIR); return true; },
     react: (_x, _y, _z, _r, result) => result,
     fx: () => {},
     ...opts,
@@ -69,7 +70,7 @@ describe('elements: flow', () => {
     const w = new VoxelWorld(24, 24, 24);
     for (let z = 0; z < 24; z++) for (let x = 0; x < 24; x++) w.data[w.idx(x, 0, z)] = MAT.stone;
     const door = (x: number) => x === 11;
-    const sim = new ElementSim(w, { seed: 1, blocked: (x, y, z) => w.solid(x, y, z) || door(x), ignite: () => false, react: (_a, _b, _c, _r, m) => m, fx: () => {} });
+    const sim = new ElementSim(w, { seed: 1, blocked: (x, y, z) => w.solid(x, y, z) || door(x), ignite: () => false, burnOut: () => true, react: (_a, _b, _c, _r, m) => m, fx: () => {} });
     w.setElem(10, 1, 12, EL_WATER, SOURCE);
     run(sim, 60);
     for (let x = 11; x < 24; x++) expect(w.elemAt(x, 1, 12)).toBe(0);
@@ -141,6 +142,134 @@ describe('elements: reactions', () => {
     sim.step();
     expect(sim.lastWork).toBeLessThanOrEqual(3000);
     expect(w.version).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('elements: burning wood (issue #612)', () => {
+  // one element tick is 0.1 s; a regular burn tick is 0.5 s (5 ticks), so a block lasts BURN_TICKS * 5 ticks
+  const LIFE = BURN_TICKS * 5;
+  const crate = (w: VoxelWorld, x: number, y: number, z: number) => w.set(x, y, z, MAT.crate);
+  /** Ticks until the block at (x, y, z) is gone (AIR), capped. */
+  const burnTime = (w: VoxelWorld, sim: ElementSim, x: number, y: number, z: number) => {
+    let n = 0;
+    while (w.get(x, y, z) !== AIR && n < 200) { sim.step(); n++; }
+    return n;
+  };
+
+  it('only a flammable block catches, and it catches once', () => {
+    const { w, sim } = setup();
+    w.set(5, 1, 5, MAT.stone);
+    expect(sim.kindle(5, 1, 5, 'fire')).toBe(false);
+    crate(w, 6, 1, 5);
+    expect(sim.kindle(6, 1, 5, 'fire')).toBe(true);
+    expect(sim.kindle(6, 1, 5, 'fire')).toBe(false);
+    expect(sim.isBurning(6, 1, 5)).toBe(true);
+  });
+
+  it('an item that stops the catch leaves the block alone', () => {
+    const { w, sim } = setup({ ignite: () => false });
+    crate(w, 6, 1, 5);
+    expect(sim.kindle(6, 1, 5, 'fire')).toBe(false);
+    expect(sim.isBurning(6, 1, 5)).toBe(false);
+    expect(w.get(6, 1, 5)).toBe(MAT.crate);
+  });
+
+  it('a crate stays solid for its burn ticks, then goes and leaves a flame that burns down', () => {
+    const { w, sim } = setup();
+    crate(w, 10, 1, 10);
+    sim.kindle(10, 1, 10, 'fire');
+    run(sim, LIFE - 1);
+    expect(w.get(10, 1, 10)).toBe(MAT.crate);
+    expect(sim.isBurning(10, 1, 10)).toBe(true);
+    run(sim, 1); // the last burn tick
+    expect(w.get(10, 1, 10)).toBe(AIR);
+    expect(elemKind(w.elemAt(10, 1, 10))).toBe(EL_FIRE);
+    expect(sim.burns).toBe(0);
+    run(sim, 40);
+    expect(w.elemAt(10, 1, 10)).toBe(0);
+  });
+
+  it('a lava source beside a block takes its burn ticks faster, and it still burns over time', () => {
+    const dry = setup();
+    crate(dry.w, 4, 1, 4);
+    dry.sim.kindle(4, 1, 4, 'fire');
+    const plain = burnTime(dry.w, dry.sim, 4, 1, 4);
+
+    const hot = setup();
+    crate(hot.w, 12, 1, 12);
+    hot.w.setElem(13, 1, 12, EL_LAVA, SOURCE);
+    hot.sim.kindle(12, 1, 12, 'fire');
+    const beside = burnTime(hot.w, hot.sim, 12, 1, 12);
+
+    expect(plain).toBe(LIFE);
+    expect(beside).toBeLessThan(plain / 2);
+    expect(beside).toBeGreaterThan(BURN_TICKS); // eight burn ticks, each still a step apart
+  });
+
+  it('a burning block the player breaks goes out with its fire', () => {
+    const { w, sim } = setup();
+    crate(w, 10, 1, 10);
+    sim.kindle(10, 1, 10, 'fire');
+    run(sim, 5);
+    w.set(10, 1, 10, AIR);
+    run(sim, 1);
+    expect(sim.isBurning(10, 1, 10)).toBe(false);
+    expect(sim.burns).toBe(0);
+    expect(w.elemAt(10, 1, 10)).toBe(0);
+  });
+
+  it('a burn-out an item refuses is offered again on the next burn tick', () => {
+    let offers = 0, world: VoxelWorld | null = null;
+    const { w, sim } = setup({
+      burnOut: (x, y, z) => { offers++; if (offers === 1) return false; world!.set(x, y, z, AIR); return true; },
+    });
+    world = w;
+    crate(w, 10, 1, 10);
+    sim.kindle(10, 1, 10, 'fire');
+    run(sim, LIFE);
+    expect(offers).toBe(1);
+    expect(w.get(10, 1, 10)).toBe(MAT.crate);
+    run(sim, 5);
+    expect(offers).toBe(2);
+    expect(w.get(10, 1, 10)).toBe(AIR);
+  });
+
+  it('a burning block lights each neighbour by a seeded chance: about half, never all, never none', () => {
+    const cells: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const litBy = (seed: number) => {
+      const { w, sim } = setup({ seed });
+      crate(w, 12, 1, 12);
+      for (const [dx, dz] of cells) crate(w, 12 + dx, 1, 12 + dz);
+      sim.kindle(12, 1, 12, 'fire');
+      run(sim, LIFE - 1); // the centre's last roll is on its last burn tick, the step before it burns out
+      return cells.map(([dx, dz]) => sim.isBurning(12 + dx, 1, 12 + dz));
+    };
+    let lit = 0, total = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const got = litBy(seed);
+      lit += got.filter(Boolean).length;
+      total += got.length;
+      expect(got).toEqual(litBy(seed)); // the same seed lights the same neighbours
+    }
+    const share = lit / total;
+    expect(share).toBeGreaterThan(0.35);
+    expect(share).toBeLessThan(0.65);
+  });
+
+  it('spread rises toward the end of a block and with more active fires, and never passes its cap', () => {
+    expect(spreadChance(1, 1)).toBeGreaterThan(spreadChance(BURN_TICKS, 1));
+    expect(spreadChance(4, 9)).toBeGreaterThan(spreadChance(4, 1));
+    expect(spreadChance(1, 999)).toBeLessThanOrEqual(SPREAD_MAX);
+    expect(spreadChance(BURN_TICKS, 1)).toBeCloseTo(0.05);
+  });
+
+  it('lava lights a crate beside it within a few ticks', () => {
+    const { w, sim } = setup();
+    crate(w, 16, 1, 16);
+    w.setElem(17, 1, 16, EL_LAVA, SOURCE);
+    let seen = false;
+    for (let i = 0; i < 30 && !seen; i++) { sim.step(); seen = sim.isBurning(16, 1, 16); }
+    expect(seen).toBe(true);
   });
 });
 

@@ -350,7 +350,7 @@ describe('fire shields (Controlled Burn): the player is not hurt by a blast\'s f
     const { g } = gameRig();
     const lit: number[][] = [];
     g.world = { get: () => flammable, elemAt: () => 0, idx: () => 0, damaged: new Map() };
-    g.ignite = (x: number, y: number, z: number) => { lit.push([x, y, z]); return true; };
+    g.elements = { kindle: (x: number, y: number, z: number) => { lit.push([x, y, z]); return true; } };
     g.igniteArea(0, 0, 0, 2.6);
     expect(lit.some(([x, y, z]) => x === 2 && y === 0 && z === 0)).toBe(true);     // 2 away
     expect(lit.some(([x, y, z]) => x === 3 && y === 0 && z === 0)).toBe(false);    // 3 away: beyond 2.6

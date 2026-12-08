@@ -122,14 +122,19 @@ describe('potion effects', () => {
     expect(fx.roomCleared()).toEqual(['clear-infusion']);
   });
 
-  it('a floor potion outlasts every room and ends on the next floor entry, which also ends room potions', () => {
+  it('a floor potion outlasts every room and ends on the next floor entry, which leaves a room potion to its rooms (#616)', () => {
     const { stats, fx } = setup();
     fx.drink({ potion: 'spring-tonic' });
     fx.drink({ potion: 'footing-tincture' });
     for (let i = 0; i < 10; i++) fx.roomCleared();
     expect(fx.has('spring-tonic')).toBe(true);
     fx.drink({ potion: 'ember-tonic' });
-    expect(fx.floorEntered().sort()).toEqual(['ember-tonic', 'spring-tonic']);
+    expect(fx.floorEntered()).toEqual(['spring-tonic']);
+    expect(fx.has('ember-tonic')).toBe(true);
+    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 1.3);
+    expect(fx.roomCleared()).toEqual([]);
+    expect(fx.roomCleared()).toEqual([]);
+    expect(fx.roomCleared()).toEqual(['ember-tonic']);
     expect(stats.all).toEqual(BASE_STATS);
   });
 
