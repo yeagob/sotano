@@ -92,6 +92,7 @@ Thematic reading: a projection that changes side becomes part of the **self**. I
 
 - **Targeting.** Behaviours never look for the player. They call `ctx.target(e)` (a position snapshot, or `null`, in which case they idle), then `ctx.toward(e, t)` and `ctx.dist(e, t)`.
   - The target is the nearest live, non-materialising actor hostile to `e` in its own room, within `disengageRange` (the room's diagonal plus `DISENGAGE_MARGIN` 2 blocks). A target that leaves the room or goes past that range is dropped at once, and the enemy idles (issue #471).
+  - The player's room is the room the body is in this frame, read just before the enemies act (`Game.playerRoom`, the same rule as `trackPlace`, which counts the room change later in the frame). A projection chases from the very frame the player enters its room. If the body is moved to another room later in that frame (a push, a throw), `trackPlace` sets the player's room back to the game's room at the end of the frame.
   - Hazards, projectiles and contact are room-scoped too: a field, telegraph or shot belongs to its thrower's room and hits only actors of that room. The ones of a room the player has left are removed, so they cannot follow the player (`Hazards.update(dt, here)`, `updateProjectiles(dt, actors, here)`).
   - It is re-chosen at 4 Hz, and only switched for one at least 1.5 blocks closer, so equidistant targets don't make it jitter.
 - **Flow fields** are cached per (room, target). Each field is 13×7, so this is cheap.
