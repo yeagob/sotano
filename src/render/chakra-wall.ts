@@ -4,6 +4,7 @@ import { palCss } from '../content/palette';
 import { CHAKRA_WALL, chakraWallMount } from './panel-layout';
 export { CHAKRA_WALL, chakraWallMount } from './panel-layout';
 import { carveSlab } from './tablets';
+import { disposeHoloSheet, holoSheet } from './panel-holo';
 
 const SERIF = 'Georgia, "Times New Roman", serif';
 
@@ -95,6 +96,13 @@ export function carveChakraWall(g: CanvasRenderingContext2D, names: Readonly<Rec
   }
 }
 
+/** The map's flicker phase: its own, so it never dips in step with the tutorial panels or the photo wall (panel-holo). */
+const MAP_PHASE = 0.3;
+
+/**
+ * The map on the back wall, projected like the tutorial panels (issue #601): a hologram sheet from a seed of light, the
+ * same material, halo and emitter as a panel (`holoSheet`). The canvas is the carved map; its size is fixed.
+ */
 export class ChakraWall {
   private readonly canvas = document.createElement('canvas');
   private readonly texture: THREE.CanvasTexture;
@@ -102,10 +110,13 @@ export class ChakraWall {
   private placed = false;
 
   constructor(private scene: THREE.Object3D) {
+    const px = chakraWallPx(), size = chakraWallMount(0, 0, 0);
+    this.canvas.width = px.w;
+    this.canvas.height = px.h;
     this.texture = new THREE.CanvasTexture(this.canvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.texture }));
+    this.mesh = holoSheet(this.texture, px.w, px.h, size.w, size.h, MAP_PHASE);
     this.mesh.visible = false;
     scene.add(this.mesh);
   }
@@ -114,15 +125,11 @@ export class ChakraWall {
     const m = chakraWallMount(hx, y0, hz);
     this.mesh.position.set(m.x, m.y, m.z);
     this.mesh.rotation.y = m.rotY;
-    this.mesh.scale.set(m.w, m.h, 1);
     this.placed = true;
   }
 
   show(names: Readonly<Record<ChakraId, string>>, open: ReadonlySet<ChakraId>, drawing?: ChakraDrawing) {
     if (!this.placed || (open.size === 0 && !drawing)) { this.mesh.visible = false; return; }
-    const px = chakraWallPx();
-    this.canvas.width = px.w;
-    this.canvas.height = px.h;
     carveChakraWall(this.canvas.getContext('2d')!, names, open, drawing);
     this.texture.needsUpdate = true;
     this.mesh.visible = true;
@@ -136,8 +143,7 @@ export class ChakraWall {
 
   dispose() {
     this.texture.dispose();
-    this.mesh.geometry.dispose();
-    (this.mesh.material as THREE.Material).dispose();
+    disposeHoloSheet(this.mesh);
     this.scene.remove(this.mesh);
   }
 }
