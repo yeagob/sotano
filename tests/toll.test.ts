@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LAST_FLOOR, tollOf } from '../src/content/levels';
 import { PART_KINDS, PARTS } from '../src/content/parts';
-import { handTollIds, tollIndex } from '../src/game/toll';
+import { handTollIds, rememberTollScroll, restoreTollScroll, TOLL_SCROLLERS, tollIndex, type TollRoot } from '../src/game/toll';
 
 describe('the way down asks a toll', () => {
   it('reads only a plain, non-negative whole index: no sign, no fraction, no spare zeros', () => {
@@ -31,5 +31,40 @@ describe('the way down asks a toll', () => {
   it('is free from the last floor, which opens into silence, and above the roots', () => {
     expect(tollOf(LAST_FLOOR)).toBeNull();
     expect(tollOf(-1)).toBeNull();
+  });
+});
+
+// The window is the DOM in the game, so the node test environment stands in for it: a window is its scrolling parts by
+// selector, and a rebuild (what choosing a tile does to the markup) makes new parts, each at the top, as the browser does.
+function windowOf(tops: Record<string, number>): TollRoot {
+  const parts = new Map(Object.entries(tops).map(([selector, scrollTop]) => [selector, { scrollTop }]));
+  return { querySelector: selector => parts.get(selector) ?? null };
+}
+const rebuilt = (selectors: readonly string[]) => windowOf(Object.fromEntries(selectors.map(s => [s, 0])));
+
+describe('choosing a tile keeps the window where it was scrolled', () => {
+  it('keeps the card offset of a long list when a tile lower down is chosen and unchosen', () => {
+    let root = windowOf({ '.card': 340, '.offering-layout': 0 });
+    for (let toggle = 0; toggle < 3; toggle++) {
+      const kept = rememberTollScroll(root);
+      root = rebuilt(TOLL_SCROLLERS);
+      restoreTollScroll(root, kept);
+      expect(root.querySelector('.card')?.scrollTop, `toggle ${toggle}`).toBe(340);
+    }
+  });
+
+  it('keeps the phone offsets: the first section and the summary list, not the top', () => {
+    const kept = rememberTollScroll(windowOf({ '.card': 0, '.offering-layout': 0, '.offering-layout > section:first-child': 180, '.offering-summary ul': 60 }));
+    const root = rebuilt(TOLL_SCROLLERS);
+    restoreTollScroll(root, kept);
+    expect(root.querySelector('.offering-layout > section:first-child')?.scrollTop).toBe(180);
+    expect(root.querySelector('.offering-summary ul')?.scrollTop).toBe(60);
+  });
+
+  it('remembers nothing for a window never drawn, and skips a part that is gone', () => {
+    expect(rememberTollScroll(windowOf({}))).toEqual([]);
+    const kept = rememberTollScroll(windowOf({ '.card': 90 }));
+    expect(kept).toEqual([['.card', 90]]);
+    expect(() => restoreTollScroll(windowOf({}), kept)).not.toThrow();
   });
 });

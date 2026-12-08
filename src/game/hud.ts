@@ -33,7 +33,7 @@ import {
 import { level, tollOf } from '../content/levels';
 import { carriedDef, flaskIcon, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
 import { flaskEffect, flaskName } from '../content/potion-text';
-import { handTollIds, heartTollIds, heartTollPlan, splitHeartPicks } from './toll';
+import { handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
 import { MeditationView } from './meditation-view';
 import type { Game } from './game';
 import { PHASE_WARN_S } from './phase';
@@ -1756,6 +1756,7 @@ export class Hud {
     g.input.modal = true;
     g.input.unlockFor();
     this.selected = this.tollIds(g)[0];
+    this.tollEl.replaceChildren(); // a window opened anew starts at the top, not where the last one was left
     this.renderToll(g);
     this.moveCursor(this.selected);
   }
@@ -1839,7 +1840,8 @@ export class Hud {
     const ready = this.tollPicked.size === toll.count && !!heartTollPlan(p.hp, p.layers, heartsGiven.base, heartsGiven.bonus);
     const tip = th('toll.hint', controlParams(activeDevice()));
     const hadFocus = this.tollEl.contains(document.activeElement);
-    const scrollTop = this.tollEl.querySelector<HTMLElement>('.offering-layout')?.scrollTop ?? 0;
+    // the rebuild replaces the card, so its scroll (desktop) and the layout's (phone) are put back by hand (#600)
+    const scrolled = rememberTollScroll(this.tollEl);
     this.tollEl.innerHTML =
       `<div class="card slate"><header><small>${esc(floorLabel(this.tollFloor))}</small><h2 id="toll-title">${th('toll.title')}</h2>` +
       `<p class="threshold">${th('toll.threshold')}</p></header>` +
@@ -1852,8 +1854,10 @@ export class Hud {
       `</section></div>` +
       `<div class="go-row"><button type="button" class="tile go${ready ? '' : ' off'}${cur === 'pay' ? ' cur' : ''}" aria-disabled="${!ready}" data-id="pay"><span class="lbl">${th('toll.go')}</span></button>` +
       `<button type="button" class="tile go${cur === 'close' ? ' cur' : ''}" data-id="close"><span class="lbl">${th('toll.stay')}</span></button></div><p class="hint">${tip}</p></div>`;
+    restoreTollScroll(this.tollEl, scrolled);
+    // a landscape phone's layout hides its overflow, so a reveal may have moved it: it stays at the top there
     const offeringLayout = this.tollEl.querySelector<HTMLElement>('.offering-layout');
-    if (offeringLayout) offeringLayout.scrollTop = matchMedia('(max-height: 540px) and (min-width: 561px)').matches ? 0 : scrollTop;
+    if (offeringLayout && matchMedia('(max-height: 540px) and (min-width: 561px)').matches) offeringLayout.scrollTop = 0;
     if (hadFocus && cur) this.moveCursor(cur);
     for (const b of this.tollEl.querySelectorAll<HTMLButtonElement>('.tile')) {
       b.addEventListener('pointermove', () => { if (b.dataset.id !== this.selected) this.moveCursor(b.dataset.id!); });

@@ -13,7 +13,8 @@
 // a source of their own kind: a pool can never flood more than a source's reach, however far it falls.
 
 import {
-  CATCH_LEVEL, EL_FIRE, EL_LAVA, EL_NONE, EL_WATER, ELEMENTS, FIRE_DECAY, IGNITE_CHANCE, IGNITE_PER_TICK, SOURCE,
+  BURNING_MAX, BURN_TICKS, BURN_TICK_S, CATCH_LEVEL, EL_FIRE, EL_LAVA, EL_NONE, EL_WATER, ELEMENTS, FIRE_DECAY,
+  IGNITE_CHANCE, IGNITE_PER_TICK, LAVA_BURN_TICK_S, SOURCE, SPREAD_CROWD, SPREAD_MAX, SPREAD_TICK,
   elemByte, elemKind, elemLevel, isFalling, isSource, type ElementKey,
 } from '../content/elements';
 import { AIR, MAT, mat } from '../content/materials';
@@ -27,10 +28,24 @@ export const ELEMENT_BUDGET = 3000;
 /** Ticks per frame at most (a long frame never runs a burst of ticks). */
 const MAX_TICKS_PER_FRAME = 3;
 const FIRE_DECAY_TICKS = Math.round(FIRE_DECAY / ELEMENT_TICK);
+/** Element ticks between two burn ticks of a burning block, and next to lava. */
+const BURN_INTERVAL = Math.round(BURN_TICK_S / ELEMENT_TICK);
+const LAVA_BURN_INTERVAL = Math.max(1, Math.round(LAVA_BURN_TICK_S / ELEMENT_TICK));
 
 const N6: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
 const SIDE4 = N6.slice(0, 4);
 const KEY: (ElementKey | null)[] = [null, 'water', 'lava', 'fire'];
+
+/**
+ * Chance per burn tick that a burning block lights one flammable neighbour (constants in content/elements.ts).
+ * `ticksLeft` is the burn ticks the block has left (BURN_TICKS down to 1), `fires` the burning blocks in the
+ * world. Near its end the block is up to 1.5 times as likely to spread; each other active fire doubles it at most.
+ */
+export function spreadChance(ticksLeft: number, fires: number): number {
+  const late = 1 - Math.min(BURN_TICKS, Math.max(0, ticksLeft)) / BURN_TICKS;
+  const crowd = Math.min(Math.max(fires - 1, 0), SPREAD_CROWD) / SPREAD_CROWD;
+  return Math.min(SPREAD_MAX, SPREAD_TICK * (0.5 + late) * (1 + crowd));
+}
 
 /** What the simulation asks the game (events, damage pipeline, effects). */
 export interface ElementHost {
@@ -40,21 +55,29 @@ export interface ElementHost {
   /** Solid for fluids: blocks and closed doors. */
   blocked(x: number, y: number, z: number): boolean;
   /** A flammable block is about to catch (fire or lava). Return false if an item stopped it.
-   *  On true the game breaks the block (kind 'fire') and the simulation leaves a flame there. */
+   *  On true the block starts to burn in place; it is removed by `burnOut` when its wood is used up,
+   *  or by the player's break before that (the simulation then drops the fire). */
   ignite(x: number, y: number, z: number, material: number, by: 'fire' | 'lava'): boolean;
+  /** A burning block has used up its wood: the game removes it through its break path. Return false
+   *  if an item stopped the removal; the block then keeps burning and is offered again on the next burn tick. */
+  burnOut(x: number, y: number, z: number, material: number, by: 'fire' | 'lava'): boolean;
   /** A reaction is about to happen at (x, y, z). Return the material it leaves (AIR for "gone"),
    *  or null if an item stopped it. */
   react(x: number, y: number, z: number, r: ReactionDef, result: number): number | null;
-  /** Effects for a reaction, a catch or a flame going out (particles, sound). */
-  fx(kind: 'steam' | 'hiss' | 'catch' | 'out', x: number, y: number, z: number): void;
+  /** Effects for a reaction, a catch, a burn tick or a flame going out (particles, sound). */
+  fx(kind: 'steam' | 'hiss' | 'catch' | 'out' | 'burn', x: number, y: number, z: number): void;
 }
 
 interface Change { x: number; y: number; z: number; v: number; hiss?: boolean }
 interface Reaction { x: number; y: number; z: number; r: ReactionDef; source: boolean }
 interface Catch { x: number; y: number; z: number; m: number; by: 'fire' | 'lava' }
+/** A flammable block that is burning: it keeps its material until it burns out or is broken. */
+interface Burn { x: number; y: number; z: number; m: number; by: 'fire' | 'lava'; left: number; next: number }
 
 export class ElementSim {
   private active = new Set<number>();
+  /** Burning blocks by cell index. They are solid, so they are not in `active`; every tick looks at them. */
+  private burning = new Map<number, Burn>();
   private acc = 0;
   private tick = 0;
   /** Cells processed on the last tick (debug HUD). */
@@ -65,6 +88,29 @@ export class ElementSim {
   }
 
   get pending() { return this.active.size; }
+
+  /** Blocks burning now. */
+  get burns() { return this.burning.size; }
+
+  isBurning(x: number, y: number, z: number): boolean {
+    return this.world.inside(x, y, z) && this.burning.has(this.world.idx(x, y, z));
+  }
+
+  /**
+   * Sets a flammable block alight. It stays where it is and burns for BURN_TICKS burn ticks (faster beside lava),
+   * then the host removes it and a flame is left in its cell. Returns false when the block is not flammable, is
+   * already burning, the burning budget is full, or the host stopped it.
+   */
+  kindle(x: number, y: number, z: number, by: 'fire' | 'lava'): boolean {
+    const w = this.world;
+    if (!w.inside(x, y, z)) return false;
+    const i = w.idx(x, y, z), m = w.getAt(i);
+    if (m === AIR || !mat(m).flammable || this.burning.has(i) || this.burning.size >= BURNING_MAX) return false;
+    if (!this.host.ignite(x, y, z, m, by) || w.getAt(i) !== m) return false;
+    this.burning.set(i, { x, y, z, m, by, left: BURN_TICKS, next: this.tick + this.burnInterval(x, y, z) });
+    this.host.fx('catch', x, y, z);
+    return true;
+  }
 
   wake(x: number, y: number, z: number) {
     if (this.world.inside(x, y, z)) this.active.add(this.world.idx(x, y, z));
@@ -102,13 +148,14 @@ export class ElementSim {
     for (const i of batch) this.active.delete(i);
     batch.sort((a, b) => a - b);
     this.lastWork = batch.length;
-    const changes: Change[] = [], reactions: Reaction[] = [], catches: Catch[] = [];
+    const changes: Change[] = [], reactions: Reaction[] = [], catches: Catch[] = [], burnouts: Burn[] = [];
     const sx = w.sx, sxy = w.sx * w.sy;
     for (const i of batch) {
       const x = i % sx, y = Math.floor(i / sx) % w.sy, z = Math.floor(i / sxy);
       this.read(x, y, z, i, changes, reactions, catches);
     }
-    // apply: flows, then reactions (they win over a flow into the same cell), then catches
+    this.burnPass(catches, burnouts);
+    // apply: flows, then reactions (they win over a flow into the same cell), then burn-outs, then catches
     for (const c of changes) {
       if (c.hiss) this.host.fx('hiss', c.x, c.y, c.z);
       w.setElemByte(c.x, c.y, c.z, c.v);
@@ -125,17 +172,62 @@ export class ElementSim {
       if (result !== AIR) w.set(r.x, r.y, r.z, result);
       this.host.fx(r.r.fx, r.x, r.y, r.z);
     }
+    for (const b of burnouts) this.consume(b);
     let caught = 0;
     for (const c of catches) {
       if (caught >= IGNITE_PER_TICK) { this.wakeAround(c.x, c.y, c.z); continue; }
-      if (w.get(c.x, c.y, c.z) !== c.m) continue;
-      if (!this.host.ignite(c.x, c.y, c.z, c.m, c.by)) continue;
-      caught++;
-      if (w.get(c.x, c.y, c.z) === AIR && !w.elemAt(c.x, c.y, c.z)) {
-        w.setElem(c.x, c.y, c.z, EL_FIRE, CATCH_LEVEL);
-        this.host.fx('catch', c.x, c.y, c.z);
+      if (w.get(c.x, c.y, c.z) !== c.m || this.burning.has(w.idx(c.x, c.y, c.z))) continue;
+      if (this.kindle(c.x, c.y, c.z, c.by)) caught++;
+    }
+  }
+
+  /**
+   * Every burning block, in cell order: a block the player broke is forgotten (its fire goes with it); a block whose
+   * burn tick is due loses one tick, gives off smoke and embers, and either burns out or rolls to light each flammable
+   * neighbour (`spreadChance`, seeded per cell and tick, so one fire never changes another's luck).
+   */
+  private burnPass(catches: Catch[], burnouts: Burn[]) {
+    const w = this.world;
+    for (const i of [...this.burning.keys()].sort((a, b) => a - b)) {
+      const b = this.burning.get(i)!;
+      if (w.getAt(i) !== b.m) { this.burning.delete(i); continue; }
+      if (this.tick < b.next) continue;
+      b.left--;
+      this.host.fx('burn', b.x, b.y, b.z);
+      if (b.left <= 0) { burnouts.push(b); continue; }
+      b.next = this.tick + this.burnInterval(b.x, b.y, b.z);
+      const chance = spreadChance(b.left, this.burning.size);
+      for (let n = 0; n < 6; n++) {
+        const [dx, dy, dz] = N6[n];
+        const nx = b.x + dx, ny = b.y + dy, nz = b.z + dz, m = w.get(nx, ny, nz);
+        if (m === AIR || !mat(m).flammable || this.burning.has(w.idx(nx, ny, nz))) continue;
+        if (hash3(this.host.seed, i, this.tick, 8 + n) < chance) catches.push({ x: nx, y: ny, z: nz, m, by: 'fire' });
       }
     }
+  }
+
+  /** A block whose wood is used up: the host removes it; a flame is left where it stood (it burns down, `FIRE_DECAY`). */
+  private consume(b: Burn) {
+    const w = this.world, i = w.idx(b.x, b.y, b.z);
+    if (w.getAt(i) !== b.m) { this.burning.delete(i); return; }
+    this.burning.delete(i);
+    if (!this.host.burnOut(b.x, b.y, b.z, b.m, b.by)) {
+      // an item kept the block: it is still burning, and the next burn tick offers it again
+      b.left = 1;
+      b.next = this.tick + this.burnInterval(b.x, b.y, b.z);
+      this.burning.set(i, b);
+      return;
+    }
+    if (w.get(b.x, b.y, b.z) === AIR && !w.elemAt(b.x, b.y, b.z)) {
+      w.setElem(b.x, b.y, b.z, EL_FIRE, CATCH_LEVEL);
+      this.host.fx('catch', b.x, b.y, b.z);
+    }
+  }
+
+  /** Element ticks between two burn ticks of a block at (x, y, z): faster while it touches lava. */
+  private burnInterval(x: number, y: number, z: number): number {
+    for (const [dx, dy, dz] of N6) if (elemKind(this.world.elemAt(x + dx, y + dy, z + dz)) === EL_LAVA) return LAVA_BURN_INTERVAL;
+    return BURN_INTERVAL;
   }
 
   private read(x: number, y: number, z: number, i: number, changes: Change[], reactions: Reaction[], catches: Catch[]) {

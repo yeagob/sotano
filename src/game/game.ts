@@ -48,7 +48,7 @@ import { FIRST_BOOK_PAGE } from './roots-book';
 import { mastery as achievedMastery, type Payload } from './achievements';
 import { AchievementKeeper, cardKeys, noticeMillis, sittingPayload, tollMayOpen, type AchievementNotice } from './achievement-keeper';
 import { HeightWatch } from './height-watch';
-import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsSites, type RootsSite } from './roots-draws';
+import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsPracticeY, rootsSites, type RootsSite } from './roots-draws';
 import { callActive, chestAnswersCall, RootsCall } from './roots-call';
 import { offerPedestal, rollChestContents, rollChestFlask } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
@@ -113,6 +113,7 @@ import { RoomDressing } from '../render/room-dressing';
 import { RoomLight, roomLightOff } from '../render/room-light';
 import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
 import { addFriendlyLights } from '../render/friendly-light';
+import { addPlayerLight } from '../render/player-light';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
@@ -2291,7 +2292,7 @@ export class Game {
     for (const r of this.rootsSpots) {
       const s = r.site.spot;
       const def = r.item ? ITEM_BY_ID.get(r.item) ?? null : null;
-      if (def) r.pickup = this.pickups.add('item', s.x + 0.5, s.y, s.z + 0.5, s.room, def);
+      if (def) r.pickup = this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def);
     }
   }
 
@@ -2306,7 +2307,7 @@ export class Game {
       this.pickups.take(r.pickup);
       r.item = redrawRootsSite(this.pools, this.rng, r.site, ++r.again, this.rootsDrawn);
       const def = ITEM_BY_ID.get(r.item) ?? null;
-      r.pickup = def ? this.pickups.add('item', s.x + 0.5, s.y, s.z + 0.5, s.room, def) : null;
+      r.pickup = def ? this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def) : null;
       this.call?.replace(old, r.pickup);
     }
   }
@@ -2475,6 +2476,7 @@ export class Game {
       seed,
       blocked: (x, y, z) => this.solid(x, y, z),
       ignite: (x, y, z, material, by) => this.ignite(x, y, z, material, by),
+      burnOut: (x, y, z, _material, by) => this.burnOut(x, y, z, by),
       react: (x, y, z, r, result) => {
         const ev = this.bus.emit('materialReact', { x, y, z, reaction: r.id, result });
         if (ev.cancelled) return null;
@@ -3595,6 +3597,7 @@ export class Game {
       },
       burst: (e: Enemy, r: number) => this.explode(e.body.x, e.body.y + 0.5, e.body.z, r, 30, `enemy:${e.def}`, e.id, BLAST_ACTOR_DAMAGE * (e.power ?? 1)),
       died: (e: Enemy) => this.onEnemyDeath(e),
+      suffocate: (e: Enemy, amount: number) => this.suffocate(e, amount),
       pickupsIn: (room: number) => this.pickups.list.filter(p => !p.taken && p.room === room && (p.type === 'key' || p.type === 'bomb' || p.type === 'heart'))
         .map(p => ({ kind: p.type as PickupKind, x: p.x, y: p.y, z: p.z, take: () => this.pickups.take(p) })),
       particles: (x: number, y: number, z: number, c: number, n: number, s: number, size: number) => this.particles.burst(x, y, z, c, n, s, size),
@@ -3903,6 +3906,16 @@ export class Game {
     this.hud.shake(0.4);
     sfx3.death();
     this.hud.presenceCard('guilt.name', ['guilt.line.slain', 'guilt.line.curse'], undefined, 'guilt.kicker');
+  }
+
+  /** A suffocation tick on a projection (issue #480, `Enemies.smother`): through `actorDamage` as kind 'suffocate', owned by
+   *  the world, so an item can see or cancel it. It is plain harm (Enemies.suffocate), never a hit. */
+  private suffocate(e: Enemy, amount: number) {
+    const ev = this.bus.emit('actorDamage', {
+      target: e.id, targetKind: 'projection', def: e.def, amount, kind: 'suffocate', source: 'suffocate', owner: 'world',
+      knockback: 0, polarity: null, ally: false, befriend: false,
+    });
+    if (!ev.cancelled && ev.amount > 0) this.enemies.suffocate(e, ev.amount);
   }
 
   private hurtEnemy(e: Enemy, amount: number, kx: number, kz: number, intent?: IntentTouch, hostile?: Polarity | null): boolean {
@@ -4695,13 +4708,13 @@ export class Game {
   }
 
   /** Sets alight every flammable block whose cell lies within `r` blocks of (x, y, z). Offsets are whole cells, so a
-   *  fractional radius (1.5) reaches the cells inside it, not fractions of them. */
+   *  fractional radius (1.5) reaches the cells inside it, not fractions of them. The blocks burn in place for a while
+   *  (ElementSim.kindle); kindle skips cells that are not flammable or already burning. */
   private igniteArea(x: number, y: number, z: number, r: number) {
     const ri = Math.ceil(r);
     for (let dz = -ri; dz <= ri; dz++) for (let dy = -ri; dy <= ri; dy++) for (let dx = -ri; dx <= ri; dx++) {
       if (dx * dx + dy * dy + dz * dz > r * r) continue;
-      const id = this.world.get(x + dx, y + dy, z + dz);
-      if (id !== AIR && mat(id).flammable) this.ignite(x + dx, y + dy, z + dz, id, 'fire');
+      this.elements.kindle(x + dx, y + dy, z + dz, 'fire');
     }
   }
 
@@ -5164,15 +5177,20 @@ export class Game {
 
   // ───────────────────────── elements ─────────────────────────
 
-  /** Fire or lava sets a flammable block alight (`ignite`): it burns away, leaving a flame. */
+  /** Fire or lava may set a flammable block alight: the `ignite` event lets an item stop it. The block then burns
+   *  in place (ElementSim.kindle) until `burnOut` removes it. */
   private ignite(x: number, y: number, z: number, material: number, by: 'fire' | 'lava'): boolean {
     const ev = this.bus.emit('ignite', { x, y, z, material, by });
-    if (ev.cancelled) return false;
+    return !ev.cancelled;
+  }
+
+  /** A burning block's wood is used up: it is removed through the break path (kind 'fire', no debris, no loot). */
+  private burnOut(x: number, y: number, z: number, by: 'fire' | 'lava'): boolean {
     return this.breakBlock(x, y, z, 'fire', by, false);
   }
 
   /** Particles and sounds of the elements, budgeted per frame. */
-  private elementFx(kind: 'steam' | 'hiss' | 'catch' | 'out', x: number, y: number, z: number) {
+  private elementFx(kind: 'steam' | 'hiss' | 'catch' | 'out' | 'burn', x: number, y: number, z: number) {
     if (this.elemFx++ >= ELEMENT_FX_PER_FRAME) return;
     const cx = x + 0.5, cy = y + 0.6, cz = z + 0.5, sound = this.elemSfx++ < ELEMENT_SFX_PER_FRAME;
     if (kind === 'steam' || kind === 'hiss') {
@@ -5182,6 +5200,10 @@ export class Game {
       this.particles.burst(cx, cy, cz, pal('el.fire.hi'), 10, 2.5, 0.07);
       this.particles.burst(cx, cy, cz, pal('el.ember.hot'), 6, 3.5, 0.05);
       if (sound) sfx3.catch();
+    } else if (kind === 'burn') {
+      // a burn tick of a block that is still standing: a few embers and a little smoke, no sound (the catch sounded)
+      this.particles.burst(cx, cy, cz, pal('el.ember.hot'), 3, 1.6, 0.05);
+      this.particles.burst(cx, cy + 0.2, cz, pal('el.smoke'), 2, 0.8, 0.12);
     } else {
       this.particles.burst(cx, y + 0.3, cz, pal('el.smoke'), 6, 1.2, 0.14);
     }
@@ -6364,7 +6386,7 @@ export class Game {
       if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('silent')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
       const pieces = id === 'cartographer' ? this.secretPiecesInHand(e) : [];
-      // a walking Wanderer is not offered again: its Take is the exchange, and the gift comes at the end of its lap
+      // a walking Wanderer is not met again: the walk runs on its own, and the gift comes at the end of one lap
       if (e.tags.has('walking')) continue;
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
       if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); continue; }
@@ -6379,6 +6401,9 @@ export class Game {
       }
       // the Echo gives back what it kept on the touch: it asks for nothing (ECHO.md)
       if (id === 'echo') { this.touchEcho(e); return; }
+      // the Wanderer's first meeting is a line, never an offer: it starts its walk, and the gift comes at the end of one
+      // lap followed (WANDERER.md)
+      if (id === 'wanderer') { this.meetWanderer(e); return; }
       // the Child, once the player agreed to build: it asks for its gift when the blocks are placed, and only tells how
       // many are left until then (one card per approach)
       if (id === 'child' && this.childBuilds.has(e.id)) {
@@ -6547,8 +6572,8 @@ export class Game {
     }
     if (outcome !== 'accept') {
       sfx.denied();
-      // the Trickster laughs and the Wanderer walks on: both leave with nothing taken; the others keep their place and
-      // ask again after the player steps away
+      // the Trickster laughs and leaves with nothing taken; the others keep their place and ask again after the player
+      // steps away
       if (outcome === 'leave') {
         this.hud.presenceCard(PRESENCE_TALK[pending.id].name, [PRESENCE_TALK[pending.id].farewell!]);
         this.releasePresence(e);
@@ -6586,9 +6611,6 @@ export class Game {
 
     // the Child's two answers: the consent to build, and later the gift (acceptChild)
     if (pending.id === 'child') { this.acceptChild(e); return; }
-
-    // the Wanderer's Take starts its walk; the gift comes at the end of one lap (acceptWanderer, updateWanderers)
-    if (pending.id === 'wanderer') { this.acceptWanderer(e); return; }
 
     // the Trickster's price is a red heart container, not a part (payTricksterContainer)
     if (pending.id === 'trickster') this.payTricksterContainer();
@@ -7049,18 +7071,19 @@ export class Game {
     return cells ?? undefined;
   }
 
-  /** The Wanderer's Take (WANDERER.md): nothing leaves the hand and no gift comes yet. It starts walking its circuit, and
-   *  the follower's lap starts with the next frame in reach. The card says that it walks and asks for one lap. */
-  private acceptWanderer(e: Enemy) {
+  /** The Wanderer's first meeting (WANDERER.md): a line that invites the player to share the road, and no offer and no
+   *  gift. It starts walking its circuit at once; the lap starts with the first frame the player is in reach, and the
+   *  gift comes at the end of one lap (updateWanderers, completeWanderer). */
+  private meetWanderer(e: Enemy) {
     e.tags.add('walking');
     this.wanderLaps.set(e.id, new WanderLap());
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, ['presence.wanderer.walking', 'presence.wanderer.lap']);
+    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, [PRESENCE_TALK.wanderer.lines[0]]);
   }
 
   /** While a Wanderer walks (WANDERER.md): a player who stays within FOLLOW_REACH of it counts its cells, and a lap of the
-   *  whole circuit gives the gift. Leaving the reach resets the lap (WanderLap). */
-  private updateWanderers() {
+   *  whole circuit gives the gift. Letting go for longer than FOLLOW_GRACE ends the lap (WanderLap). */
+  private updateWanderers(dt: number) {
     const b = this.player.body;
     for (const e of [...this.enemies.list]) {
       const lap = this.wanderLaps.get(e.id);
@@ -7068,7 +7091,7 @@ export class Game {
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= FOLLOW_REACH && Math.abs(e.body.y - b.y) <= FOLLOW_HEIGHT;
       const loop = this.circuitOf(this.rooms.get(e.room));
       if (!loop) continue;
-      if (lap.observe(near, e.seq, loop.length)) this.completeWanderer(e);
+      if (lap.observe(near, e.seq, loop.length, dt)) this.completeWanderer(e);
     }
   }
 
@@ -7170,7 +7193,7 @@ export class Game {
     this.updateRest(dt);
     this.syncTricksterVisibility();
     this.updatePresences();
-    this.updateWanderers();
+    this.updateWanderers(dt);
     this.updateSeams(dt);
     this.touchGuards();
     this.pushPresences();
@@ -7637,6 +7660,13 @@ export class Game {
         if (t >= BURST_LIFE || t < 0) { bursts.splice(i, 1); continue; }
         cand.add(b.x, b.y, b.z, b.r, pal('light.core'), BURST_ENERGY * burstEnvelope(t));
       }
+    }
+    // the player's own near light, in the dark below ground (player-light.ts, LIGHTING.md §5): only where the rooms' torch
+    // light is on, so a sandbox, the classic light and the sky get none; a lit spot adds nothing
+    const room = this.roomLight;
+    if (this.below && room?.enabled) {
+      const p = this.player.body;
+      addPlayerLight(cand, p.x, p.y, p.z, room.firelight(p.x, p.y + 1, p.z));
     }
     lights.pick(this.camera.position.x, this.camera.position.y, this.camera.position.z);
   }

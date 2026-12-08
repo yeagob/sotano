@@ -210,6 +210,15 @@ export class RoomLight {
     return s;
   }
 
+  /** Takes a torch out of the light for good (its support is gone, issue #621): the next frame's uniforms do not have it. */
+  removeSource(source: LightSource) {
+    const i = this.sources.indexOf(source);
+    if (i >= 0) this.sources.splice(i, 1);
+  }
+
+  /** How many torches the light holds (the tests read it). */
+  get sourceCount(): number { return this.sources.length; }
+
   clear() { this.rooms.length = 0; this.sources.length = 0; }
 
   /** One frame: the rooms and torches nearest the eye go into the uniforms, with the mood of the floor it stands on. */
@@ -255,6 +264,25 @@ export class RoomLight {
     for (let r = 0; r < MAX_ROOMS; r++) {
       for (let k = count[r]!; k < SOURCES_PER_ROOM; k++) this.uSources[r * SOURCES_PER_ROOM + k]!.w = 0;
     }
+  }
+
+  /**
+   * The fire light at a point: the torches of the rooms the shader holds (the `near` set of the last `update`), each as its
+   * energy over (1 + squared distance). A rough measure of how lit the spot already is, for the player's near light
+   * (player-light.ts): it is 0 where no held room's fire reaches. Allocation-free.
+   */
+  firelight(x: number, y: number, z: number): number {
+    let sum = 0;
+    for (const s of this.sources) {
+      const e = s.energy * s.weight;
+      if (!(e > 0)) continue;
+      let held = false;
+      for (let i = 0; i < this.near.length; i++) if (this.near[i]!.id === s.room) { held = true; break; }
+      if (!held) continue;
+      const d2 = (s.x - x) ** 2 + (s.y - y) ** 2 + (s.z - z) ** 2;
+      sum += e / (1 + d2);
+    }
+    return sum;
   }
 
   /** The uniforms every patched material shares: one set, refilled each frame by `update`. */

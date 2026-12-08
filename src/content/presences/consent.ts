@@ -16,7 +16,7 @@ export interface OfferState {
 }
 
 /** 'stale': the card no longer matches the world, refuse and take nothing. 'leave': a decline, and the presence leaves
- *  with nothing taken (the Trickster, the Wanderer). 'wait': a decline, nothing taken, it asks again after the player steps
+ *  with nothing taken (the Trickster). 'wait': a decline, nothing taken, it asks again after the player steps
  *  away. 'accept': a yes on a valid offer, the exchange happens once. */
 export type OfferOutcome = 'stale' | 'leave' | 'wait' | 'accept';
 
