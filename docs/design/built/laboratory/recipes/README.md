@@ -63,7 +63,7 @@ Durations never show a clock. A drunk potion's effect stays while practices are 
 | Duration | Ends |
 |---|---|
 | Instant | at once |
-| *N* sealed rooms | after *N* sealed rooms are cleared, and at the latest on the next floor entry. A sealed room is a fight whose doors shut: walking through an open room (no projections) never counts, and a fight whose doorways were all blown open by bombs does not shut, so it does not count either (#616). A challenge room's waves do not count |
+| *N* sealed rooms | after *N* sealed rooms are cleared; a floor entry does not end it. A sealed room is a fight whose doors shut: walking through an open room (no projections) never counts, and a fight whose doorways were all blown open by bombs does not shut, so it does not count either (#616). A challenge room's waves do not count |
 | The floor | on the next floor entry, going down. Climbing back up does not end it, and does not give it back |
 | One lock | when it opens a lock, or on the next floor entry |
 

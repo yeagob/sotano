@@ -133,4 +133,32 @@ describe('room-dependent potions and the doors that shut (#616)', () => {
     clear(live, fight);
     expect(rooms(live)).toBe(2);
   });
+
+  it('the floor-0 basement: dropping below the Roots into the next band keeps a room potion', T, async () => {
+    const live = await game('ABCD-EFGH');
+    live.activate(0);
+    live.potions.drink({ potion: 'ember-tonic' });
+    live.potions.drink({ potion: 'spring-tonic' });
+
+    // a Roots room, and a body that falls below floor 0's band (dug or dropped): the next floor is entered
+    const pit = [...live.rooms.values()].find((r: Any) => r.floor === 0 && r.template === 'roots-pit');
+    expect(pit).toBeDefined();
+    live.player.spawnAt(pit.hx + 6.5, 149, pit.hz + 3.5);
+    live.player.body.onGround = true;
+    live.room = live.player.room = pit.id;
+    live.trackPlace(0);
+    expect(live.maxDepth).toBe(1);
+    // the floor potion ends on that entry; the room potion stays in hand and waits for its rooms
+    expect(live.potions.has('spring-tonic')).toBe(false);
+    expect(rooms(live)).toBe(3);
+
+    // walking the lower band's rooms does not use it up either: only a fight whose doors shut does
+    const open = [...live.rooms.values()].find((r: Any) => r.floor === 1 && r.enemies.length === 0 && r.type !== 'boss');
+    enter(live, live, open);
+    expect(rooms(live)).toBe(3);
+    const fight = [...live.rooms.values()].find((r: Any) => r.floor === 1 && r.enemies.length > 0 && (r.type === 'normal' || r.type === 'path'));
+    enter(live, live, fight);
+    clear(live, fight);
+    expect(rooms(live)).toBe(2);
+  });
 });

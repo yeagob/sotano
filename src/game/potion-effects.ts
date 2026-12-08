@@ -47,8 +47,13 @@ export class PotionEffects {
     return ended;
   }
 
+  /**
+   * A floor entry ends the floor potions only. A potion counted in rooms is used up by the sealed rooms whose doors
+   * shut (issue #616), never by a floor entry, so dropping into the next band (a dug way down) leaves it alone.
+   */
   endFloor(): Flask[] {
-    const ended = [...this.live.values()].map(flaskOf);
+    const ended: Flask[] = [];
+    for (const a of this.live.values()) if (POTIONS[a.potion].duration.kind === 'floor') ended.push(flaskOf(a));
     for (const f of ended) this.remove(f.potion);
     return ended;
   }
