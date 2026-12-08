@@ -1,13 +1,15 @@
 // The Wanderer's walk and its lap (docs/design/built/presences/WANDERER.md). It walks the cells of its room's circuit in
-// order at a steady pace, turning at each cell, and never leaves them; a player who follows it within reach for one whole
-// lap is owed the gift, and leaving the reach resets the lap. The walk is driven the way the enemy system drives it: the
+// order at the player's walking pace, turning at each cell, and never leaves them; a player who follows it within reach for
+// one whole lap is owed the gift, a step behind for up to the grace keeps the lap, and letting go longer resets it. The
+// walk is driven the way the enemy system drives it: the
 // behaviour sets a unit wish, and the body moves at the pace (exact motion here; the physics is the enemy system's).
 
 import { describe, expect, it } from 'vitest';
 import { ROOM_TEMPLATES, WANDERER_ROOM } from '../src/content/rooms';
 import { PRESENCES } from '../src/content/presences';
 import wanderer from '../src/content/presences/wanderer';
-import { FOLLOW_REACH, WANDERER_ARRIVE, WANDERER_PACE, WanderLap, circuitCells } from '../src/content/presences/wanderer-walk';
+import { FOLLOW_GRACE, FOLLOW_REACH, WANDERER_ARRIVE, WANDERER_PACE, WanderLap, circuitCells } from '../src/content/presences/wanderer-walk';
+import { WALK } from '../src/physics/jump';
 import { walkCircuit } from '../src/enemies/behaviours';
 import type { Enemy, EnemyCtx } from '../src/enemies/types';
 
@@ -113,12 +115,12 @@ describe('the Wanderer\'s lap: the gift is owed for one whole lap followed', () 
   it('a player who follows for one complete lap completes it, on the arrival that brings the index back to the start', () => {
     const w = walker(loop, 3);
     const lap = new WanderLap();
-    expect(lap.observe(true, w.e.seq, loop.length)).toBe(false);
+    expect(lap.observe(true, w.e.seq, loop.length, DT)).toBe(false);
     let changes = 0, prev = w.e.seq, doneAt = -1;
     for (let t = 0; t < 60 * 60 * 3 && doneAt < 0; t++) {
       w.step();
       if (w.e.seq !== prev) { changes++; prev = w.e.seq; }
-      if (lap.observe(true, w.e.seq, loop.length)) doneAt = changes;
+      if (lap.observe(true, w.e.seq, loop.length, DT)) doneAt = changes;
     }
     expect(doneAt).toBe(loop.length);
     expect(w.e.seq).toBe(3);
@@ -127,36 +129,60 @@ describe('the Wanderer\'s lap: the gift is owed for one whole lap followed', () 
 
   it('a lap one cell short is not complete, and it is not complete again until the lap is walked', () => {
     const lap = new WanderLap();
-    expect(lap.observe(true, 0, loop.length)).toBe(false);
-    for (let i = 1; i < loop.length; i++) expect(lap.observe(true, i, loop.length), `cell ${i}`).toBe(false);
-    expect(lap.observe(true, 0, loop.length)).toBe(true);
+    expect(lap.observe(true, 0, loop.length, DT)).toBe(false);
+    for (let i = 1; i < loop.length; i++) expect(lap.observe(true, i, loop.length, DT), `cell ${i}`).toBe(false);
+    expect(lap.observe(true, 0, loop.length, DT)).toBe(true);
   });
 
-  it('leaving the reach resets the lap: the count is lost, and a new lap starts where the player comes back', () => {
+  it('letting go for longer than the grace ends the lap: the count is lost, and a new lap starts where the player comes back', () => {
     const w = walker(loop, 0);
     const lap = new WanderLap();
-    lap.observe(true, w.e.seq, loop.length);
+    lap.observe(true, w.e.seq, loop.length, DT);
     let walked = 0;
     for (let t = 0; t < 60 * 60 && walked < 20; t++) {
       const prev = w.e.seq;
       w.step();
       if (w.e.seq !== prev) walked++;
-      lap.observe(true, w.e.seq, loop.length);
+      lap.observe(true, w.e.seq, loop.length, DT);
     }
     expect(walked).toBe(20);
     expect(lap.walked).toBeGreaterThan(0);
-    expect(lap.observe(false, w.e.seq, loop.length)).toBe(false);
+    // out of reach for longer than the grace: the lap is gone
+    for (let t = 0; t <= Math.ceil(FOLLOW_GRACE / DT) + 1; t++) { w.step(); lap.observe(false, w.e.seq, loop.length, DT); }
     expect(lap.walked).toBe(0);
     // back in reach: the lap starts again on the cell the Wanderer walks to now, and needs a full lap from there
     const restart = w.e.seq;
-    lap.observe(true, restart, loop.length);
+    lap.observe(true, restart, loop.length, DT);
     let changes = 0, prev = restart, doneAt = -1;
     for (let t = 0; t < 60 * 60 * 3 && doneAt < 0; t++) {
       w.step();
       if (w.e.seq !== prev) { changes++; prev = w.e.seq; }
-      if (lap.observe(true, w.e.seq, loop.length)) doneAt = changes;
+      if (lap.observe(true, w.e.seq, loop.length, DT)) doneAt = changes;
     }
     expect(doneAt).toBe(loop.length);
+  });
+
+  it('a step behind for a moment keeps the lap: the cells walked while the player is just out of reach still count', () => {
+    const w = walker(loop, 0);
+    const lap = new WanderLap();
+    lap.observe(true, w.e.seq, loop.length, DT);
+    let changes = 0, prev = w.e.seq, doneAt = -1;
+    for (let t = 0; t < 60 * 60 * 3 && doneAt < 0; t++) {
+      w.step();
+      // out of reach for one second in every four: never longer than the grace, so the lap goes on
+      const inReach = t % 240 >= 60;
+      if (w.e.seq !== prev) { changes++; prev = w.e.seq; }
+      if (lap.observe(inReach, w.e.seq, loop.length, DT)) doneAt = changes;
+    }
+    expect(doneAt).toBe(loop.length);
+  });
+
+  it('the lap is complete only with the player in reach, and it stays complete until they are', () => {
+    const lap = new WanderLap();
+    lap.observe(true, 0, loop.length, DT);
+    for (let i = 1; i < loop.length; i++) lap.observe(true, i, loop.length, DT);
+    expect(lap.observe(false, 0, loop.length, DT)).toBe(false);
+    expect(lap.observe(true, 0, loop.length, DT)).toBe(true);
   });
 
   it('a player who never comes within reach never completes a lap', () => {
@@ -164,11 +190,17 @@ describe('the Wanderer\'s lap: the gift is owed for one whole lap followed', () 
     const lap = new WanderLap();
     for (let t = 0; t < 60 * 60 * 2; t++) {
       w.step();
-      expect(lap.observe(false, w.e.seq, loop.length)).toBe(false);
+      expect(lap.observe(false, w.e.seq, loop.length, DT)).toBe(false);
     }
   });
 
-  it('the reach is a few blocks: the constant is named and the lap uses it', () => {
+  it('the reach is a few blocks, and a lost step has a grace of two seconds: the constants are named and the lap uses them', () => {
     expect(FOLLOW_REACH).toBe(3);
+    expect(FOLLOW_GRACE).toBe(2);
+  });
+
+  it('walks at the player base walking speed (issue #468), so a player keeps up without sprinting', () => {
+    expect(WANDERER_PACE).toBe(WALK);
+    expect(WALK).toBe(4.6);
   });
 });
