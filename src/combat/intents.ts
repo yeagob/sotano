@@ -22,6 +22,20 @@ export function flightDamage(spec: IntentSpec, flown: number): number {
   return spec.damage * distanceFactor(flown, flightReach(spec)) * (spec.radius / BASE_RADIUS);
 }
 
+/**
+ * How much an intention is drawn bigger or smaller than its normal size at this distance (Self-Distancing, owner #472):
+ * a straight line from ×0.5 at launch to ×2 at the end of its straight flight (×1.25 at half of it), held at ×2 beyond.
+ * Only the drawn size: the collision radius (`spec.radius`) and the damage formula (`distanceFactor`) do not read it.
+ * An intention without the practice is 1.
+ */
+export function visualScale(spec: IntentSpec, flown: number): number {
+  if (!spec.flightDamage) return 1;
+  const reach = flightReach(spec);
+  if (!(reach > 0) || !Number.isFinite(flown)) return 1;
+  const u = Math.min(1, Math.max(0, flown / reach));
+  return 0.5 + 1.5 * u;
+}
+
 export function intentFromStats(s: Stats, polarity: Polarity): IntentSpec {
   const triad = s.triad >= 1, spiral = s.spiral >= 1;
   return {
@@ -167,6 +181,9 @@ export const GHOSTS_MAX = 8;
 const GHOST_DT = 0.014;
 /** The largest an intention may draw, whatever its damage and size (a bead, never a ball). */
 const RADIUS_MAX = 0.42;
+/** The largest an intention draws while Self-Distancing grows it: twice the bead cap, so a grown shot is never clamped
+ *  to the bead (owner, #472). Normal intentions still stop at RADIUS_MAX. */
+export const GROWN_RADIUS_MAX = 0.84;
 
 export function intentLook(spec: IntentSpec, baseDamage = BASE_STATS.damage): IntentLook {
   const ratio = Math.max(1e-3, spec.damage) / baseDamage;
@@ -511,7 +528,8 @@ export class Intents {
     let n = 0, s = 0;
     for (const t of this.list) {
       const look = this.lookOf(t);
-      const r = look.radius;
+      // the shell, core, halo and trail follow the drawn size; the collision radius (spec.radius) stays as it was
+      const r = Math.min(GROWN_RADIUS_MAX, look.radius * visualScale(t.spec, t.flown));
       const neg = t.spec.polarity === 'negative';
       this.m.makeScale(r, r, r).setPosition(t.pos);
       this.mesh.setMatrixAt(s, this.m);

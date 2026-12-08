@@ -10,7 +10,7 @@ export default defineItem({
   pools: { sky: 1 },
   tags: ['throat', 'mind'],
   color: pal('path.mind.glow'),
-  quality: 1,
+  quality: 3,
   icon: {
     rows: [
       '............',
