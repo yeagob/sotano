@@ -380,25 +380,24 @@ describe('the Wanderer: where it is (WANDERER.md)', () => {
 });
 
 describe('the Wanderer: what it asks and gives', () => {
-  it('asks for no part: its offer needs an empty hand, and a carried part never unlocks it', () => {
+  it('asks for no part: it is met with an empty hand, and a carried part never stops it', () => {
     expect(unlocksPresence('wanderer', undefined)).toBe(true);
     expect(unlocksPresence('wanderer', PARTS.find(p => p.kind === 'heart')!)).toBe(false);
     expect(findPresenceOffer('wanderer', [])).toEqual({ index: -1 });
     expect(findPresenceOffer('wanderer', [PARTS[0]])).toEqual({ index: -1 });
   });
 
-  it('is a gift, so its consent card says Take and Decline, and it walks on when declined', () => {
-    expect(GIFT_OFFER.has('wanderer')).toBe(true);
-    expect(GIFT_OFFER.has('trickster')).toBe(false);
-    // a Take does not leave: the Wanderer walks its circuit, and the gift comes at the end of one lap (WANDERER.md)
+  it('is never an offer: its first meeting is a line and a walk, so no consent card asks for it (WANDERER.md)', () => {
+    expect(GIFT_OFFER.has('wanderer')).toBe(false);
+    expect(PRESENCE_OFFER_QUESTION.wanderer).toBeUndefined();
+    expect(PRESENCE_TALK.wanderer.farewell).toBeUndefined();
+    // the Wanderer walks its circuit, and the gift comes at the end of one lap: it does not leave after a meeting
     expect(leavesAfterOffer('wanderer')).toBe(false);
     expect(WALKERS.has('wanderer')).toBe(true);
-    expect(leavesOnDecline('wanderer')).toBe(true);
-    expect(PRESENCE_TALK.wanderer.farewell).toBe('presence.wanderer.walk');
-    expect(PRESENCE_OFFER_QUESTION.wanderer).toBe('presence.offer.wanderer.question');
+    expect(leavesOnDecline('wanderer')).toBe(false);
   });
 
-  it('only the Trickster and the Wanderer leave on a refusal', () => {
+  it('only the Trickster leaves on a refusal', () => {
     expect(leavesOnDecline('trickster')).toBe(true);
     expect(leavesOnDecline('echo')).toBe(false);
     expect(leavesOnDecline('listener')).toBe(false);

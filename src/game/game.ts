@@ -6375,7 +6375,7 @@ export class Game {
       if (!e.alive || e.hidden || !e.tags.has('presence') || e.tags.has('silent')) continue;
       const id = e.def as PresenceId, talk = PRESENCE_TALK[id];
       const pieces = id === 'cartographer' ? this.secretPiecesInHand(e) : [];
-      // a walking Wanderer is not offered again: its Take is the exchange, and the gift comes at the end of its lap
+      // a walking Wanderer is not met again: the walk runs on its own, and the gift comes at the end of one lap
       if (e.tags.has('walking')) continue;
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= TALK_REACH && Math.abs(e.body.y - b.y) <= 2;
       if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); continue; }
@@ -6390,6 +6390,9 @@ export class Game {
       }
       // the Echo gives back what it kept on the touch: it asks for nothing (ECHO.md)
       if (id === 'echo') { this.touchEcho(e); return; }
+      // the Wanderer's first meeting is a line, never an offer: it starts its walk, and the gift comes at the end of one
+      // lap followed (WANDERER.md)
+      if (id === 'wanderer') { this.meetWanderer(e); return; }
       // the Child, once the player agreed to build: it asks for its gift when the blocks are placed, and only tells how
       // many are left until then (one card per approach)
       if (id === 'child' && this.childBuilds.has(e.id)) {
@@ -6558,8 +6561,8 @@ export class Game {
     }
     if (outcome !== 'accept') {
       sfx.denied();
-      // the Trickster laughs and the Wanderer walks on: both leave with nothing taken; the others keep their place and
-      // ask again after the player steps away
+      // the Trickster laughs and leaves with nothing taken; the others keep their place and ask again after the player
+      // steps away
       if (outcome === 'leave') {
         this.hud.presenceCard(PRESENCE_TALK[pending.id].name, [PRESENCE_TALK[pending.id].farewell!]);
         this.releasePresence(e);
@@ -6597,9 +6600,6 @@ export class Game {
 
     // the Child's two answers: the consent to build, and later the gift (acceptChild)
     if (pending.id === 'child') { this.acceptChild(e); return; }
-
-    // the Wanderer's Take starts its walk; the gift comes at the end of one lap (acceptWanderer, updateWanderers)
-    if (pending.id === 'wanderer') { this.acceptWanderer(e); return; }
 
     // the Trickster's price is a red heart container, not a part (payTricksterContainer)
     if (pending.id === 'trickster') this.payTricksterContainer();
@@ -7060,18 +7060,19 @@ export class Game {
     return cells ?? undefined;
   }
 
-  /** The Wanderer's Take (WANDERER.md): nothing leaves the hand and no gift comes yet. It starts walking its circuit, and
-   *  the follower's lap starts with the next frame in reach. The card says that it walks and asks for one lap. */
-  private acceptWanderer(e: Enemy) {
+  /** The Wanderer's first meeting (WANDERER.md): a line that invites the player to share the road, and no offer and no
+   *  gift. It starts walking its circuit at once; the lap starts with the first frame the player is in reach, and the
+   *  gift comes at the end of one lap (updateWanderers, completeWanderer). */
+  private meetWanderer(e: Enemy) {
     e.tags.add('walking');
     this.wanderLaps.set(e.id, new WanderLap());
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
-    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, ['presence.wanderer.walking', 'presence.wanderer.lap']);
+    this.hud.presenceCard(PRESENCE_TALK.wanderer.name, [PRESENCE_TALK.wanderer.lines[0]]);
   }
 
   /** While a Wanderer walks (WANDERER.md): a player who stays within FOLLOW_REACH of it counts its cells, and a lap of the
-   *  whole circuit gives the gift. Leaving the reach resets the lap (WanderLap). */
-  private updateWanderers() {
+   *  whole circuit gives the gift. Letting go for longer than FOLLOW_GRACE ends the lap (WanderLap). */
+  private updateWanderers(dt: number) {
     const b = this.player.body;
     for (const e of [...this.enemies.list]) {
       const lap = this.wanderLaps.get(e.id);
@@ -7079,7 +7080,7 @@ export class Game {
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= FOLLOW_REACH && Math.abs(e.body.y - b.y) <= FOLLOW_HEIGHT;
       const loop = this.circuitOf(this.rooms.get(e.room));
       if (!loop) continue;
-      if (lap.observe(near, e.seq, loop.length)) this.completeWanderer(e);
+      if (lap.observe(near, e.seq, loop.length, dt)) this.completeWanderer(e);
     }
   }
 
@@ -7181,7 +7182,7 @@ export class Game {
     this.updateRest(dt);
     this.syncTricksterVisibility();
     this.updatePresences();
-    this.updateWanderers();
+    this.updateWanderers(dt);
     this.updateSeams(dt);
     this.touchGuards();
     this.pushPresences();
