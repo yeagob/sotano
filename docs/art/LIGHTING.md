@@ -26,7 +26,7 @@ Every cube is drawn with `MeshBasicMaterial` (unlit). Its colour is:
 | Ambient occlusion | Per vertex, 4 levels | `AO_CURVE`, `src/world/mesher.ts` |
 | Element glow | Lava and fire light the faces in front of them, warm, at mesh time | `lit()` and `GLOW`, `src/world/mesher.ts` |
 | Room light | Shader patch: darkens every room below the surface, adds its fixtures' light by distance and facing | `src/render/room-light.ts` (§3) |
-| Dynamic lights | Shader patch: up to 8 moving lights (practices, intentions, missiles) | `src/render/dynamic-lights.ts` (§5) |
+| Dynamic lights | Shader patch: up to 8 moving lights (practices, intentions, missiles, the player's near light) | `src/render/dynamic-lights.ts` (§5) |
 | Emissive | Flame boxes, seeds, cores: the token's own colour, no shade | `Batch.box(..., lit = true)`, `src/render/room-dressing.ts` |
 | Pools and halos | Additive soft quads on a wall or floor | `src/render/room-dressing.ts`, `src/render/panel-holo.ts` |
 
@@ -83,6 +83,8 @@ Wall fire lamps on an iron bracket, in **every room, dry or damp**: `lampCount(t
 
 **Graphics options** (Graphics page, saved in `the-roots.settings`): **Practice light** / *Luz de las prácticas* and **Intention light** / *Luz de las intenciones*, both on by default. A switched-off kind adds no candidates. Performance measurements: [§10](#10-performance).
 
+**The player's near light** (built, issue #619; `src/render/player-light.ts`). In the dark below ground the player carries a faint warm light, so the blocks and objects within about one block of the player are visible, and nothing farther. It is one candidate of the eight slots above, from **the player's body** (`PLAYER_LIGHT_HEIGHT` = 1.0 block above the feet, about the chest), in `light.hot` (the player's own warm light). Numbers: **radius** `PLAYER_LIGHT_RADIUS` = 2.5 blocks (the shader's falloff `(1 − d²/R²)²`: about 0.7 of full at one block, under 0.2 at two, gone at 2.5); **energy** `PLAYER_LIGHT_ENERGY` = 0.3 at full darkness (a friend's light, under a practice's 0.55). It fades out where the rooms' own fires already light the spot: `RoomLight.firelight(x, y, z)` sums each held torch's energy over (1 + d²), and `playerLightEnergy` goes smoothly from full at 0 to nothing at `FIRE_SHADE` = 0.25 (a spot one block from a lamp gets none, a spot four blocks from one keeps most of it). A lit spot adds no candidate at all. It is on only below ground, and only while **Torch light** is on (it is the rooms' darkness that it answers: no room light, no near light); the sandbox and the classic light have none, and the sky has none. It has no switch of its own. Added after the room light, so the room's shade does not darken it (the same rule as the practices). Each frame it is one candidate and one loop over the held sources: no allocation, no uniform. **No drawn source:** the light comes from the player, as the owner asked ("centred on the player"); the hands are not lit by it and no glow is drawn in the hand. A visible hand-held source would be a new art element (sotano-art, Opus) and is not built. Test: `tests/player-light.test.ts`.
+
 ## 6. The tutorial panels: holograms on the wall (built, first pass)
 
 Owner, 2026-12-06: the panels are **elegant holographic sheets projected onto the wall**, a technology where the natural and the made meet; first asked as a self-lit edge (an LED border, soft, elegant, subtle) and a less game-like look, then as holograms. Code: `src/render/panel-holo.ts`, used by `Tablets.makeSlot` in `src/render/tablets.ts`. The canvas is the same limestone slab and layouts (PANELS §1–4): only how it is lit and shown changed.
@@ -108,6 +110,7 @@ Owner, 2026-12-06: the panels are **elegant holographic sheets projected onto th
 - **Fixtures by depth** in place of the iron bracket below the Roots (above). The Roots' rooms other than the three of the opening still use the iron bracket.
 - **Block light flood fill, lantern, flash lights, the clear wave** (DECISIONS §5.1–5.2): decided, not built as written.
 - **Owner to confirm** (DECISIONS §15): fires burning at half until their room is cleared (§3); "damp" rooms; soot strength on the lightest walls; each dynamic light's strength.
+- **Owner to confirm** (issue #619): the player's near light's radius (2.5), energy (0.3), colour (`light.hot`) and its fade by fire (`FIRE_SHADE` 0.25); and whether it wants a visible hand-held source (§5, not built).
 
 ## 9. Owner rulings on light (newest last)
 
@@ -129,6 +132,7 @@ Owner, 2026-12-06: the panels are **elegant holographic sheets projected onto th
 | 2026-12-06 | Clean the cut "skirting" at the wall–floor joins of the Roots (the dirt strips): no dirt in the Roots; elsewhere dirt is flat, irregular stains (§4). |
 | 2026-12-06 | Clipping at the top of the wall lamp's fixture, behind the flame (the soot blot and film in one plane): fixed. The odd things on the floor by a door of floor 2 (the dirt stains): dirt removed everywhere (§4). A block that starts to crack must take the light: the crack overlay takes the room light and the dynamic lights (§3). |
 | 2026-12-06 | The cracks of a block behind a panel's hologram drew in front of it: they draw behind it now (§3, Cracks). |
+| 2026-12-08 | Issue #619 (a request, not yet an owner ruling): in completely dark areas the player gives a subtle, warm, player-centred light that shows the blocks and objects within about one block, and nothing far away; the dark atmosphere stays. Built as the player's near light (§5) with the numbers above, for the owner to confirm. |
 
 ## 10. Performance
 
@@ -136,6 +140,7 @@ Rules: no scene lights on blocks; a fixed number of uniform slots per patch; no 
 
 - **Dynamic lights** (2026-12-06, `scripts/dynamic-light-perf.mjs`, swiftshader on a loaded shared machine, 16 interleaved segments of 40 frames, off/on/off/on): base game, median frame 49.9 ms off, 50.0 ms on (+0.2 %; mean +2.7 %); with the Umbral study (now the room light), 66.7 ms off and on (0.0 %; mean +2.2 %). Inside the noise and under the 10 % limit. CPU per frame: `updateDynamicLights` 0.005 ms; 200 candidates through `selectLights` plus the uniform upload 0.03 ms. Not measured: the GPU cost of the 8-slot loop on real hardware, a phone above all. Recordings: `.local/recordings/dynamic-lights/`.
 - **Room light** (2026-12-06, `TORCH=1 node scripts/dynamic-light-perf.mjs`, swiftshader, 16 interleaved segments): the first version (16 torches in one list, a local array indexed by room) doubled the software frame (+100 % in the Roots, +118 % on floor 5). Rewritten so a fragment evaluates only its own room's torches (4 slots per room, no dynamic index): still +78 % and +88 % in software, which renders every pixel on the CPU and makes any per-pixel work look huge. **On a real GPU** (the app's browser, RTX 3080, ANGLE D3D11, `renderer.render` + `readPixels` timed with the switch off and on, alternating): no difference at 777 × 995 (1.61 ms both); at 2331 × 2985 (7 Mpx) about +0.7 ms, so about +0.2 ms per 1080p frame. Not measured: a phone, where this could be several ms; the switch turns it off. Recordings: `.local/recordings/dynamic-lights/` (`perf-torch-f0`, `perf-torch-f5`).
+- **Player's near light** (issue #619): one candidate, one loop over the held sources (at most a few hundred) a frame, no allocation, no uniform, no recompile. Not measured on a GPU; its cost is the same per-pixel loop the eight slots already run, with the light off in a lit spot (no candidate).
 - **Eyes and friends' light:** one sprite per cold eye on one shared material; the friends add candidates to the dynamic lights' selection. Not measured.
 - **Light on objects:** the same per-room loop on the few pixels objects cover. Not measured separately.
 - **Holograms:** not measured. One textured quad and two additive quads per panel.

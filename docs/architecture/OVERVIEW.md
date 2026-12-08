@@ -119,7 +119,7 @@ See [RNG.md](RNG.md). A 32-bit root shared as an 8-character code; structure fro
 - `debris-view.ts` — all loose cubes in **one** instanced mesh (per-instance atlas tile in the shader); crack overlays.
 - `hands.ts` — cube arms in their own scene; top block in the left hand, the next one in the right; **hold-up** animation for new items, and for the parts, flasks and meals taken up or crafted (`holdUp`, called from `touchPickups`, `give`, `cookAt` and `hitLab`).
 - `particles.ts` — cube particles for splashes, chips, spawns, explosions.
-- `dynamic-lights.ts` — the practices' and the intentions' light: a pool of eight light slots (uniforms `dynamicLightPos` and `dynamicLightCol`) that the chunk and door materials read in their shader, chosen per frame from the candidates by `selectLights` (energy over distance). `Game.updateDynamicLights` feeds it; `DynamicLights.attach` chains onto a material like the room light (`room-light.ts`) does (DECISIONS §15.1).
+- `dynamic-lights.ts` — the practices' and the intentions' light: a pool of eight light slots (uniforms `dynamicLightPos` and `dynamicLightCol`) that the chunk and door materials read in their shader, chosen per frame from the candidates by `selectLights` (energy over distance). `Game.updateDynamicLights` feeds it; `DynamicLights.attach` chains onto a material like the room light (`room-light.ts`) does (DECISIONS §15.1). `player-light.ts` is the player's own near light (issue #619): one more candidate, faint and warm, below ground where the room light is on and no fire reaches the spot (`RoomLight.firelight`); LIGHTING.md §5.
 
 ## HUD (`game/hud.ts`, `index.html`)
 
