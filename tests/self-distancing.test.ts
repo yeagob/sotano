@@ -100,20 +100,29 @@ describe('Self-Distancing, tier and visual growth (#472)', () => {
     expect(keepablePractices([selfDistancing])).toEqual([]);
   });
 
-  it('the visual scale is ×0.5 at launch, ×2 at the end of the straight flight, and the damage curve between', () => {
+  it('the visual scale is a straight line: ×0.5 at launch, ×1.25 at half the straight flight, ×2 at its end, held beyond', () => {
     const spec = held();
     const reach = flightReach(spec);
     expect(visualScale(spec, 0)).toBe(0.5);
-    expect(visualScale(spec, reach / 2)).toBe(1);
+    expect(visualScale(spec, reach / 4)).toBeCloseTo(0.875, 10);
+    expect(visualScale(spec, reach / 2)).toBeCloseTo(1.25, 10);
     expect(visualScale(spec, reach)).toBe(2);
     expect(visualScale(spec, reach * 3)).toBe(2);
-    expect(visualScale(spec, reach / 4)).toBeCloseTo(0.75);
   });
 
   it('an intention without the practice is drawn at its normal size at every distance', () => {
     const plain = intentFromStats(BASE_STATS, 'positive');
     expect(visualScale(plain, 0)).toBe(1);
     expect(visualScale(plain, flightReach(plain) * 2)).toBe(1);
+  });
+
+  it('the drawn shell is ×0.5 at launch, ×1.25 at mid-flight and ×2 at the end, on the same line the scale draws', () => {
+    const spec = held();
+    const reach = flightReach(spec);
+    // 0.25 s at speed 16 flies 4 blocks, half the 8-block straight flight
+    const mid = flyStraight(reach / 2 / 16, spec);
+    expect(mid.atLaunch).toBeCloseTo(BASE_RADIUS * 0.5, 6);
+    expect(mid.atEnd).toBeCloseTo(BASE_RADIUS * 1.25, 6);
   });
 
   it('the drawn shell, core and halo are ×0.5 at launch and ×2 at the end of the flight', () => {

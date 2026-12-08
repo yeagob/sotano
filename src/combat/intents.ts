@@ -24,11 +24,16 @@ export function flightDamage(spec: IntentSpec, flown: number): number {
 
 /**
  * How much an intention is drawn bigger or smaller than its normal size at this distance (Self-Distancing, owner #472):
- * ×0.5 at launch, ×2 at the end of its straight flight, the same curve as its damage. Only the drawn size: the
- * collision radius (`spec.radius`) and the damage formula do not read it. An intention without the practice is 1.
+ * a straight line from ×0.5 at launch to ×2 at the end of its straight flight (×1.25 at half of it), held at ×2 beyond.
+ * Only the drawn size: the collision radius (`spec.radius`) and the damage formula (`distanceFactor`) do not read it.
+ * An intention without the practice is 1.
  */
 export function visualScale(spec: IntentSpec, flown: number): number {
-  return spec.flightDamage ? distanceFactor(flown, flightReach(spec)) : 1;
+  if (!spec.flightDamage) return 1;
+  const reach = flightReach(spec);
+  if (!(reach > 0) || !Number.isFinite(flown)) return 1;
+  const u = Math.min(1, Math.max(0, flown / reach));
+  return 0.5 + 1.5 * u;
 }
 
 export function intentFromStats(s: Stats, polarity: Polarity): IntentSpec {
