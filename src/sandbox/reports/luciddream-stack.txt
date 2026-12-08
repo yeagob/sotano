@@ -1,4 +1,4 @@
-# luciddream-stack — Lucid Dream: more pickups during a phase add 3 s each, and the time left is capped at 6 s
+# luciddream-stack — Lucid Dream: more pickups during a flight add 5 s each, and the time left is capped at 10 s
 floor 1 · seed 1 · room 13×7×5 · 240 ticks (4.0 s)
 
 t 0 (0.0 s)
@@ -8,14 +8,32 @@ t 0 (0.0 s)
   elements —
   cubes — · pickups 0
 
-t 240 (4.0 s)
+t 60 (1.0 s)
   player hp 24/24 · at 6.5 0.0 3.5 · hand [] · bombs 99 · keys 99
-  phase 3.5 s
+  phase 9.0 s
   practices luciddream · synergies —
   blocks —
   elements —
   cubes — · pickups 0
-  events heal 1 · pickupCollect 4 · roomEnter 1
+  events pickupCollect 2 · roomEnter 1
+
+t 90 (1.5 s)
+  player hp 24/24 · at 6.5 0.0 3.5 · hand [] · bombs 99 · keys 99
+  phase 9.5 s
+  practices luciddream · synergies —
+  blocks —
+  elements —
+  cubes — · pickups 0
+  events heal 1 · pickupCollect 1
+
+t 240 (4.0 s)
+  player hp 24/24 · at 6.5 0.0 3.5 · hand [] · bombs 99 · keys 99
+  phase 7.5 s
+  practices luciddream · synergies —
+  blocks —
+  elements —
+  cubes — · pickups 0
+  events pickupCollect 1
 
 map t 240 · h 0
   .............

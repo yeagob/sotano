@@ -1,0 +1,46 @@
+{
+  "note": "Lucid Dream: a body that rises during the flight and is still in the air when the phase ends falls to the floor without losing health; a hit during the flight still hurts",
+  "rows": [
+    ".............",
+    ".............",
+    ".............",
+    ".............",
+    ".............",
+    ".............",
+    "............."
+  ],
+  "player": [
+    6,
+    0,
+    3
+  ],
+  "god": false,
+  "items": [
+    "luciddream"
+  ],
+  "ticks": 420,
+  "report": [
+    30,
+    60,
+    330,
+    420
+  ],
+  "actions": [
+    {
+      "t": 1,
+      "do": "collect",
+      "kind": "key"
+    },
+    {
+      "t": 20,
+      "do": "hold",
+      "code": "Space",
+      "ticks": 10
+    },
+    {
+      "t": 40,
+      "do": "hurt",
+      "amount": 2
+    }
+  ]
+}
