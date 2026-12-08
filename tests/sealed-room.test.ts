@@ -25,7 +25,7 @@ function rig(blocks = new Set<string>(), px = 6.5, pz = 3.5) {
     room: () => ROOM, elemVersion: () => 0, pickupsIn: () => [],
     hazard: () => null, contact: () => {}, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, projectileHit: () => {}, projectileBlock: () => false,
     smash: () => false, burst: () => {}, died: () => {}, particles: () => {}, hurtActor: () => {},
-    affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {},
+    affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {}, suffocate: () => {},
   } as EnemyHost;
   const en = new Enemies(new THREE.Scene(), host);
   const add = (def: string, x: number, y: number, z: number, id = 10) => {

@@ -173,7 +173,7 @@ The owner approved these ids, names and events as a list. The names are the owne
 | `presence.listener` | `presenceMet` with `presence` `listener` | Someone Listens | Alguien escucha | Meet The Listener: finish your first exchange with it. | Conoce a La Escucha: termina tu primer intercambio con ella. |
 | `presence.mender` | `presenceMet` with `presence` `mender` | Mended | Remendado | Meet The Mender: finish your first exchange with it. | Conoce al Sanador: termina tu primer intercambio con él. |
 | `presence.trickster` | `presenceMet` with `presence` `trickster` | A Sly Grin | Una sonrisa pícara | Meet The Trickster: finish your first exchange with it. | Conoce al Embaucador: termina tu primer intercambio con él. |
-| `presence.wanderer` | `presenceMet` with `presence` `wanderer` | Fellow Traveller | Compañero de camino | Meet The Wanderer: finish your first exchange with it. | Conoce al Caminante: termina tu primer intercambio con él. |
+| `presence.wanderer` | `presenceMet` with `presence` `wanderer` | Fellow Traveller | Compañero de camino | Meet The Wanderer: walk one full lap beside it. | Conoce al Caminante: recorre una vuelta completa a su lado. |
 
 **Removed (owner's decision, 2026-12-02).** The presences of the Boatman, the Star-reader and the Witness left the game, and their three achievements (`presence.boatman`, `presence.star-reader`, `presence.witness`) left the catalogue with them. A save that holds one of those ids keeps it and does not count it (`mastery` counts only the catalogue's ids).
 

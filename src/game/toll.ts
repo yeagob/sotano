@@ -58,3 +58,35 @@ export function splitHeartPicks(ids: Iterable<string>): { base: number[]; bonus:
   }
   return { base, bonus };
 }
+
+/**
+ * The parts of the toll window that scroll, by selector: the card (desktop, and a phone in portrait), the offering
+ * layout (a phone), its first section and its summary list (a landscape phone). The window rebuilds its markup on
+ * every choice, so each scroll offset is taken before the rebuild and put back after it.
+ */
+export const TOLL_SCROLLERS = ['.card', '.offering-layout', '.offering-layout > section:first-child', '.offering-summary ul'] as const;
+
+/** A part of a window that has a scroll offset, as a DOM element is seen by the toll. */
+export interface TollScroller { scrollTop: number }
+/** The window: anything that finds its scrolling parts by selector (the `#toll` element in the game). */
+export interface TollRoot { querySelector(selector: string): TollScroller | null }
+/** Each scrolling part found in the window, with its offset, in the order of `TOLL_SCROLLERS`. */
+export type TollScrollMemory = ReadonlyArray<readonly [selector: string, top: number]>;
+
+/** The offsets of the scrolling parts that exist now. A window that was never drawn remembers nothing. */
+export function rememberTollScroll(root: TollRoot, selectors: readonly string[] = TOLL_SCROLLERS): TollScrollMemory {
+  const kept: [string, number][] = [];
+  for (const selector of selectors) {
+    const el = root.querySelector(selector);
+    if (el) kept.push([selector, el.scrollTop]);
+  }
+  return kept;
+}
+
+/** Puts each remembered offset back on the part that now stands where it was. A part that is gone is skipped. */
+export function restoreTollScroll(root: TollRoot, kept: TollScrollMemory): void {
+  for (const [selector, top] of kept) {
+    const el = root.querySelector(selector);
+    if (el) el.scrollTop = top;
+  }
+}

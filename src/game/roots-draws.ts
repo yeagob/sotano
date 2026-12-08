@@ -15,6 +15,13 @@ export interface RootsSpot { readonly room: number; readonly x: number; readonly
 /** The key of a spot in the map `drawRootsItems` returns. */
 export const spotKey = (s: RootsSpot) => `${s.room}:${s.x},${s.y},${s.z}`;
 
+/**
+ * The height a Roots practice floats at: the cell above its pedestal block. The block itself is the spot's cell
+ * (floor.ts writes `MAT.pedestal` there), and a practice inside the block is never seen (issue #614). A floor's own
+ * pedestals lay their items at `y + 1` the same way.
+ */
+export const rootsPracticeY = (s: RootsSpot) => s.y + 1;
+
 /** One of the Roots' pedestal sites: its spot, the fork path its draw takes and the band of its practice. */
 export interface RootsSite {
   readonly key: string;

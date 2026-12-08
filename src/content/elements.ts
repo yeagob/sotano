@@ -86,6 +86,28 @@ export const IGNITE_CHANCE: Record<'fire' | 'lava', number> = { fire: 0.08, lava
 /** Blocks that may catch fire per tick, everywhere (a chain of crates burns over time, never at once). */
 export const IGNITE_PER_TICK = 12;
 
+/*
+ * Wood that catches (crates, living wood, leaves) burns in place: it stays solid for BURN_TICKS regular
+ * burn ticks, then goes and leaves a flame (docs/design/built/elements/FIRE.md, issue #612).
+ */
+/** Regular burn ticks a block that caught lasts (8 ticks of 0.5 s: four seconds). */
+export const BURN_TICKS = 8;
+/** Seconds between two burn ticks of a burning block. */
+export const BURN_TICK_S = 0.5;
+/** Seconds between two burn ticks while the block touches lava: lava burns it faster, but over time. */
+export const LAVA_BURN_TICK_S = 0.2;
+/**
+ * Chance per burn tick that a burning block lights one flammable neighbour, at its start with one fire active.
+ * It grows toward its end (up to 1.5 times) and with every other active fire (up to 2 times at SPREAD_CROWD
+ * fires), and never passes SPREAD_MAX. A block that burns its whole life lights a given neighbour about
+ * one time in two, so spread stays uncertain.
+ */
+export const SPREAD_TICK = 0.1;
+export const SPREAD_CROWD = 8;
+export const SPREAD_MAX = 0.5;
+/** Burning blocks at once, everywhere (the simulation's budget for a wall of wood on fire). */
+export const BURNING_MAX = 256;
+
 /**
  * How a projection lives with an element (`EnemyDef.elements`, docs/architecture/ELEMENTS.md §9.3):
  * `harm` multiplies the element's damage (0 = immune), `speed` its walking speed inside it,
