@@ -47,14 +47,21 @@ const POP_IN = 0.45;
 
 /**
  * The spot a pickup in cell (x, y, z) moves to when a block is placed there (see `Pickups.planClear`): the nearest
- * open cell at its height that rests on something solid; else the top of the new block, if the cell above is open;
- * else null. Cells already taken by another move of the same plan (`claimed`) are skipped.
+ * open cell at its height that rests on something solid, searching outward ring by ring (Chebyshev distance) up to
+ * `range` blocks; else the top of the new block, if the cell above is open; else null. Cells already taken by another
+ * move of the same plan (`claimed`) are skipped.
  */
-function clearSpot(p: Pickup, x: number, y: number, z: number, blocked: Solid, claimed: Set<string>): { x: number; y: number; z: number } | null {
-  for (const [dx, dz] of CLEAR_OFFSETS) {
-    const tx = x + dx, tz = z + dz;
-    if (claimed.has(`${tx},${y},${tz}`) || blocked(tx, y, tz) || !blocked(tx, y - 1, tz)) continue;
-    return { x: tx + 0.5, y, z: tz + 0.5 };
+function clearSpot(p: Pickup, x: number, y: number, z: number, blocked: Solid, claimed: Set<string>, range: number): { x: number; y: number; z: number } | null {
+  for (let r = 1; r <= range; r++) {
+    for (let dz = -r; dz <= r; dz++) {
+      // the top and bottom rows of the ring are whole; the rows between them only have their two ends
+      const whole = Math.abs(dz) === r, step = whole ? 1 : 2 * r;
+      for (let dx = -r; dx <= r; dx += step) {
+        const tx = x + dx, tz = z + dz;
+        if (claimed.has(`${tx},${y},${tz}`) || blocked(tx, y, tz) || !blocked(tx, y - 1, tz)) continue;
+        return { x: tx + 0.5, y, z: tz + 0.5 };
+      }
+    }
   }
   if (!blocked(x, y + 1, z) && !claimed.has(`${x},${y + 1},${z}`)) return { x: p.x, y: y + 1, z: p.z };
   return null;
@@ -67,19 +74,6 @@ export const PUSH_SPEED = 3.2;
 export const PUSH_FRICTION = 2.6;
 /** Seconds after a push before the same pickup can be pushed again. */
 export const PUSH_WAIT = 0.3;
-/** How far (in blocks, Chebyshev distance) a pickup is moved out of a cell that a block is placed on (issue #615). */
-export const CLEAR_RANGE = 2;
-
-/** The cells a pickup can be moved to from the cell it is in, nearest ring first, cardinal before diagonal on a tie. */
-const CLEAR_OFFSETS: [number, number][] = (() => {
-  const out: [number, number][] = [];
-  for (let r = 1; r <= CLEAR_RANGE; r++)
-    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++)
-      if (Math.max(Math.abs(dx), Math.abs(dz)) === r) out.push([dx, dz]);
-  const ring = ([dx, dz]: [number, number]) => Math.max(Math.abs(dx), Math.abs(dz)) * 100 + dx * dx + dz * dz;
-  return out.sort((a, b) => ring(a) - ring(b));
-})();
-
 /** A planned move of a pickup out of a cell that a block is about to be placed on (see `Pickups.planClear`). */
 export interface PickupMove { pickup: Pickup; x: number; y: number; z: number }
 
@@ -241,16 +235,17 @@ export class Pickups {
 
   /**
    * The moves that clear the cell (x, y, z) before a block is written there (issue #615): every pickup lying in the
-   * cell goes to the nearest cell within `CLEAR_RANGE` that is open at its height and rests on something solid, or,
-   * when there is none, on top of the new block if the cell above it is open. Null when a pickup has no such place:
-   * the caller refuses the placement, so no pickup is ever left inside a block. `blocked` must count the new block
-   * and every cell outside the world as blocked. Pure: nothing moves until `applyClear`.
+   * cell goes to the nearest cell, at any distance up to `range` blocks, that is open at its height and rests on
+   * something solid; when the level has none, on top of the new block if the cell above it is open. Null only when
+   * no free cell exists at all: the caller refuses the placement, so no pickup is ever left inside a block. `blocked`
+   * must count the new block and every cell outside the world as blocked; `range` is the world's extent (the
+   * largest distance any cell of the world can be from another). Pure: nothing moves until `applyClear`.
    */
-  planClear(x: number, y: number, z: number, blocked: Solid): PickupMove[] | null {
+  planClear(x: number, y: number, z: number, blocked: Solid, range: number): PickupMove[] | null {
     const moves: PickupMove[] = [], claimed = new Set<string>();
     for (const p of this.list) {
       if (p.taken || Math.floor(p.x) !== x || Math.floor(p.z) !== z || Math.floor(p.y + 0.05) !== y) continue;
-      const spot = clearSpot(p, x, y, z, blocked, claimed);
+      const spot = clearSpot(p, x, y, z, blocked, claimed, range);
       if (!spot) return null;
       claimed.add(`${Math.floor(spot.x)},${spot.y},${Math.floor(spot.z)}`);
       moves.push({ pickup: p, ...spot });

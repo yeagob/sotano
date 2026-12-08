@@ -4517,7 +4517,7 @@ export class Game {
     if (!r || r.id !== this.room || !inRoomSpace(r, x, z) || y < r.y0 || y >= r.y0 + r.height) return false;
     if (this.doors.inDoorway(x, y, z)) return false;
     for (const a of this.actors.all()) if (a.body && cellOverlap(a.body, x, y, z)) return false;
-    const clear = this.pickups.planClear(x, y, z, this.blockedBy(x, y, z));
+    const clear = this.planPickupClear(x, y, z);
     if (!clear) return false;
     this.pickups.applyClear(clear);
     this.world.set(x, y, z, m);
@@ -4781,7 +4781,7 @@ export class Game {
     const touching = faces.some(([dx, dy, dz]) => this.solid(x + dx, y + dy, z + dz));
     if (!touching || !this.cubeCellFree(i, x, y, z)) { this.pushCube(i, vx, vy, vz); return; }
     // a pickup lying in the cell moves out first; with nowhere for it to go the mend is refused and the cube is pushed (issue #615)
-    const clear = this.pickups.planClear(x, y, z, this.blockedBy(x, y, z));
+    const clear = this.planPickupClear(x, y, z);
     if (!clear) { this.pushCube(i, vx, vy, vz); return; }
     // the same emission as tryPlace, in the same order: blockPlace first (a hook may swap the material or cancel it,
     // and a cancelled mend leaves the cube flying), then the write, then blockPlaced
@@ -4803,6 +4803,12 @@ export class Game {
   private pushCube(i: number, vx: number, vy: number, vz: number) {
     this.debris.push(i, vx, vy, vz);
     sfx.bounce();
+  }
+
+  /** The pickups lying in the cell (x, y, z) move out before a block is written there, to any free cell of the world
+   *  (Pickups.planClear, issue #615); null when none has room, and the placement is then refused. */
+  private planPickupClear(x: number, y: number, z: number) {
+    return this.pickups.planClear(x, y, z, this.blockedBy(x, y, z), Math.max(this.world.sx, this.world.sz));
   }
 
   /** The cells a pickup can not rest in while a block is written at (x, y, z): that cell, every solid cell and every cell
@@ -5683,7 +5689,7 @@ export class Game {
       return;
     }
     // a pickup lying in the cell moves out first; with nowhere for it to go the block is refused like a blocked placement (issue #615)
-    const clear = this.pickups.planClear(x, y, z, this.blockedBy(x, y, z));
+    const clear = this.planPickupClear(x, y, z);
     if (!clear) { sfx.denied(); return; }
     const ev = this.bus.emit('blockPlace', { x, y, z, material: p.top });
     if (ev.cancelled) return;
