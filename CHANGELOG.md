@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.4.2 · 2026-12-08](#042--2026-12-08)
 - [0.4.1 · 2026-12-07](#041--2026-12-07)
 - [0.4.0 · 2026-12-06](#040--2026-12-06)
 - [0.3.5.f5 · 2026-12-06](#035f5--2026-12-06)
@@ -58,6 +59,192 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.4.2 · 2026-12-08
+
+### #623 — The world generation checks run faster
+
+- **What changed (tests/laboratory.test.ts, src/world/floor.ts)**: the laboratory checks run each seed once and finish within their time limit. The world generated for every seed is unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/623
+
+#### Deployment notes
+
+No deployment action required.
+
+### #621 — A torch goes out with the block it hangs on
+
+- **A torch and its light go with the block under them (src/render/room-dressing.ts, src/render/room-light.ts)**: when the wall block a torch is fixed to is destroyed, the torch's flame and bracket leave the room and its light stops at once. The same holds for the Roots' sconces and the Sanctuary's pendant.
+
+Issue: https://github.com/yeagob/sotano/issues/621
+
+#### Deployment notes
+
+No deployment action required.
+
+### #620 — Bombs have a placement grace and a longer fuse
+
+- **What changed (src/game/bomb.ts, src/physics/debris.ts, src/game/game.ts)**: a bomb you drop cannot be kicked for the first 0.8 seconds, and your shots do not push it for the first half second.
+- **What changed (src/game/bomb.ts)**: the bomb fuse is 2.3 seconds, half a second longer than before (1.8 seconds). A projection's bomb (the Shadow's) has the same fuse and grace.
+
+Issue: https://github.com/yeagob/sotano/issues/620
+
+#### Deployment notes
+
+No deployment action required.
+
+### #619 — The player carries a faint light in the dark
+
+- **The player's near light (src/render/player-light.ts)**: in the dark below ground, the blocks and objects within about one block of the player are lit by a faint warm light, and nothing farther. A lit spot (a fire reaches it) gets none. It follows Torch light: off with the rooms' torch light, it is off too.
+- **Light numbers (src/game/game.ts, updateDynamicLights)**: one more candidate of the shared dynamic lights, 2.5 blocks of reach, 0.3 energy, `light.hot`.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #618 — Volume levels on the Sound page, and stereo ambient music
+
+- **Added (index.html, src/game/landing.ts, src/audio/mix.ts)**: the Sound page has three volume bars beside the mute switches: General, Music and Effects, each from 0% to 100% in steps of 10%. Arrow keys, a drag, or the − and + buttons change them. The general level scales the music, the effects and the Sanctuary's sound.
+- **Changed (public/audio/music/weightless-dawn-*.mp3, scripts/music/segment.mjs)**: the ambient song is stereo like the combat and boss songs. Its loudness is unchanged.
+- **Open**: the sudden volume jump reported in this issue is not fixed yet. It stays open until more information arrives.
+
+Issue: https://github.com/yeagob/sotano/issues/618
+
+#### Deployment notes
+
+No deployment action required.
+
+### #617 — A sound can no longer keep looping after overlapping sounds
+
+- **What changed (src/audio/meditation.ts)**: a Sanctuary sitting stops every drone, pad, LFO and noise bed it started, even when its group is already gone, so a sitting that ends or is replaced never leaves a loop behind.
+- **What changed (src/dimension/game.js)**: the dimension's charge hum stops when the window loses focus, the page is hidden or it unloads, instead of waiting for the next animation frame.
+- **Tests (tests/sound-loops.test.ts)**: every source the effects build, overlapping, retriggered, slowed, muted or in a sitting, is checked to have a stop time.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #616 — A room potion lasts until a room whose doors shut
+
+- **Walking through open rooms keeps a room potion** (the Tincture, Cordial and Elixir of the rooms, the Echo, the Berserker Draught): a room with no projections never uses one up, and neither does a fight whose doorways were all blown open by bombs (`src/game/game.ts`, `src/entities/doors.ts`).
+- **Dropping into the next floor keeps a room potion too**: on the Roots, falling or digging below the Roots' band used to end every potion in hand; now only the floor potions end, and a room potion waits for its rooms (`src/game/potion-effects.ts`).
+- **A room potion counts each fight whose doors shut**, as before: it ends after its rooms are cleared, and the notice still names it.
+
+Issue: https://github.com/yeagob/sotano/issues/616
+
+#### Deployment notes
+
+No deployment action required.
+
+### #615 — Placing a block no longer buries a pickup
+
+- **What changed (src/entities/pickups.ts, src/game/game.ts)**: a block placed on a cell that holds a key, a bomb, a heart, a part or a practice on its pedestal now moves that pickup out first, to the nearest open cell of the world, at any distance, that has ground under it, or on top of the new block when the level has none free. A loose cube mended into such a cell, and an Affirmation copy, do the same. Only when no free cell exists at all is the placement refused, so no pickup is left inside a block.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #614 — The practices on floor 0's pedestals show above them
+
+- **What changed (src/game/game.ts, src/game/roots-draws.ts)**: the practices the Roots lay on floor 0 (the extra practices from level 10, and the altar from level 80) now float above their pedestals, as the other pedestals' items do. Before, they hung inside the pedestal block and could not be seen, so the granted practice looked like an empty altar. The practice can be taken as before.
+
+Issue: https://github.com/yeagob/sotano/issues/614
+
+#### Deployment notes
+
+No deployment action required.
+
+### #613 — Lucid Dream flies for 5 seconds through every block
+
+- **Lucid Dream (src/content/items/luciddream.ts, src/game/phase.ts, src/game/game.ts)**: a bomb, a key or a heart now starts 5 seconds of flight (was 3 s of walking). While it lasts there is no gravity: the body moves where you look, jump lifts it and crouch lowers it. It passes every block, bedrock included. Doors stay solid, and enemies and projectiles still hurt. More pickups add 5 s each, up to 10 s (was 3 s, up to 6 s). When the phase ends inside a block, the body moves to the nearest free cell.
+- **Lucid Dream text (English and Spanish)**: the practice's effect and description now say flight and the new numbers.
+
+#### Deployment notes
+
+No deployment action required. A run in progress saved before this change resumes with its phase timer; a build from before this change reads a run saved with this build as broken and deletes it, so rolling back this build loses the run in progress.
+
+### #612 — Wood burns for a while and can spread
+
+- **Burning wood stays in place for four seconds**: crates, living wood and leaves no longer vanish the moment fire or lava touches them. They burn for eight burn ticks, half a second apart, then go and leave a flame that burns down. Breaking a burning block puts its fire out.
+- **Lava burns wood faster, but still over time**: next to lava a burn tick comes every 0.2 seconds, so the same block lasts about 1.6 seconds.
+- **Fire spreads from wood by chance**: each burn tick lights a flammable neighbour with a chance of about 5 % at the start, rising to about 14 % near the end, doubling with many fires active, and never more than one in two.
+
+#### Deployment notes
+
+No deployment action required. No save or seed changes: burning state lives only in the running session.
+
+### #610 — Containers rebalanced: crates favour food, chests favour potions
+
+- **Crates give more food than potions (src/content/tables/crates.ts)**: when a crate gives a potion or a meal, it is four times as likely to be food. The total chance of a potion or meal from a crate, and the chance of a key, heart or bomb, do not change.
+- **Chests give more potions than food (src/content/tables/chests.ts, src/game/chest-draws.ts)**: a free-standing chest that holds a potion or meal is mostly a potion, and food stays rare. Its total chance does not change.
+
+Issue: https://github.com/yeagob/sotano/issues/610
+
+#### Deployment notes
+
+No deployment action required.
+
+### #601 — The start room's walls use the projected look
+
+- **The photo wall and the start room's carved wall are projected like the tutorial panels (src/render/panel-holo.ts, src/render/photo-board.ts, src/render/chakra-wall.ts)**: one sheet builder now makes the tutorial panels, the photo wall and the carved wall, so they share one look. Their content and their interactions are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #600 — The way down keeps its scroll when a tile is chosen
+
+- **What changed (src/game/hud.ts, src/game/toll.ts)**: choosing or unchoosing a tile in the way-down window no longer jumps the window back to the top. The window is redrawn on every choice, so its scroll offsets (the card, and on a phone the offering layout and its lists) are now read before the redraw and put back after it. A window opened again starts at the top.
+- **Tests (tests/toll.test.ts)**: the offset is kept over repeated choices lower in the list, on the phone's parts, and a window that was never drawn remembers nothing.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #480 — Projections caught inside blocks suffocate
+
+- **A projection stuck in blocks loses health (src/entities/enemies.ts)**: when no open spot is near enough to step out to, a projection takes 2 points of health every second it stays inside the blocks, until it dies or gets free. Ghosts, creatures and bosses are not affected; armour does not reduce the damage.
+- **A new cause of death, in English and Spanish (src/i18n/locales/)**: "suffocation in the stone" / "asfixia en la piedra".
+
+Issue: https://github.com/yeagob/sotano/issues/480
+
+#### Deployment notes
+
+No deployment action required.
+
+### #472 — Self-Distancing is a Tier III practice, and its intentions grow in flight
+
+- **Self-Distancing is quality 3 (Tier III), the minimum (src/content/items/self-distancing.ts)**: it is no longer kept by a death (only quality one and two are), and the Trickster, the Mender and the Elder's page can give it as a quality-three practice.
+- **Intentions grow as they fly while Self-Distancing is held (src/combat/intents.ts, `visualScale`)**: drawn at half their normal size at launch, growing in a straight line to twice their normal size at the end of their straight flight. The shell, core, halo and trail follow the size. The damage and the collision radius are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #471 — Projections stay in their own room
+
+- **Projections keep to their room (src/entities/enemies.ts)**: a projection goes after the player only while the player is in its room. Once you leave that room, it stops following you and idles. A projection also lets go of you when you are far past its room (beyond the room's diagonal plus 2 blocks).
+- **Marks and shots stay in their room (src/enemies/attacks.ts, src/entities/enemies.ts)**: The Margin's slowing marks and the shots in the air, and the other attacks a projection leaves behind, no longer follow you into another room. They are gone as soon as you leave the room they belong to, and they do not slow or hurt you there.
+- **Touch stays in the room (src/entities/enemies.ts)**: a projection touches only the player of its own room.
+- **Saved runs (src/game/game.ts)**: the room the projections read for the player is set every frame, so a run loaded into a room is tracked from its first frame.
+- **No lag on room entry (src/game/game.ts)**: the player's room is read before the projections act, so a projection starts its chase on the same frame you enter its room, not one frame later.
+
+Issue: https://github.com/yeagob/sotano/issues/471
+
+#### Deployment notes
+
+No deployment action required.
+
+### #468 — The Wanderer's road is walked with it
+
+- **The first meeting is a line (src/content/presences/index.ts, src/game/game.ts)**: the Wanderer no longer offers a trade on first meeting. It says one line, and starts walking its road at once.
+- **Its pace is the player's walking pace (src/content/presences/wanderer-walk.ts)**: 4.6 blocks a second, up from 1.4, so it can be followed without sprinting.
+- **A lap counts from any point of the loop (src/content/presences/wanderer-walk.ts)**: a step behind for up to two seconds keeps the lap, and one lap followed gives one gift, once.
+- **Its texts (src/i18n/locales/en.ts, src/i18n/locales/es.ts)**: the first line, and the achievement's description, now match the walk.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.4.1 · 2026-12-07
 
