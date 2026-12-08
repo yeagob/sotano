@@ -1345,9 +1345,14 @@ function fillRock(w: VoxelWorld, layers: [number, number], themes: RockTheme[]) 
     const obs = s.obsidian + t.hard * 0.1, deep = obs + s.deep + t.hard * 0.4, dirt = deep + s.pockets + t.pockets * (1 - s.deep);
     return { band, obs, deep, dirt, ore: 1 - (s.ore + t.ore) / 2, oreMat: MAT[lv.ore], root: lv.garden.root, moss: 1 - lv.garden.moss };
   });
+  // The box is written straight into the array: this is a fresh world, with no play-log or retired entries for a
+  // generation write to forget, so `writeBlock` would only store the same value. The density hash is shared by each
+  // pair of cells along x (they share x >> 1), which gives the same values as hashing every cell.
+  const data = w.data;
   for (let z = 0; z < w.sz; z++) for (let y = 0; y <= SURFACE_Y; y++) {
     const r = rows[y], edgeRow = y < SURFACE_Y && (z === 0 || z === w.sz - 1);
     let i = w.idx(0, y, z);
+    let v = 0;
     for (let x = 0; x < w.sx; x++, i++) {
       let m: number;
       if (y === 0) m = MAT.bedrock;
@@ -1355,7 +1360,7 @@ function fillRock(w: VoxelWorld, layers: [number, number], themes: RockTheme[]) 
       else if (r.band === SURFACE) m = MAT.dirt;
       else if (y <= 5) m = n(x >> 1, y >> 1, z >> 1, 0) < 0.12 ? MAT.obsidian : MAT.deepstone;
       else {
-        const v = n(x >> 1, y >> 1, z >> 1, 1);
+        if (!(x & 1)) v = n(x >> 1, y >> 1, z >> 1, 1);
         m = v < r.obs ? MAT.obsidian : v < r.deep ? MAT.deepstone : v < r.dirt ? MAT.dirt : MAT.stone;
         if (v > r.ore) m = r.oreMat;
         else {
@@ -1365,7 +1370,7 @@ function fillRock(w: VoxelWorld, layers: [number, number], themes: RockTheme[]) 
         }
       }
       if (edgeRow || (y < SURFACE_Y && (x === 0 || x === w.sx - 1))) m = MAT.bedrock;
-      w.writeBlock(i, m);
+      data[i] = m;
     }
   }
   // only the surface is meshed now (the grass you see from the sky); floors are marked when they
