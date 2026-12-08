@@ -257,6 +257,25 @@ export class RoomLight {
     }
   }
 
+  /**
+   * The fire light at a point: the torches of the rooms the shader holds (the `near` set of the last `update`), each as its
+   * energy over (1 + squared distance). A rough measure of how lit the spot already is, for the player's near light
+   * (player-light.ts): it is 0 where no held room's fire reaches. Allocation-free.
+   */
+  firelight(x: number, y: number, z: number): number {
+    let sum = 0;
+    for (const s of this.sources) {
+      const e = s.energy * s.weight;
+      if (!(e > 0)) continue;
+      let held = false;
+      for (let i = 0; i < this.near.length; i++) if (this.near[i]!.id === s.room) { held = true; break; }
+      if (!held) continue;
+      const d2 = (s.x - x) ** 2 + (s.y - y) ** 2 + (s.z - z) ** 2;
+      sum += e / (1 + d2);
+    }
+    return sum;
+  }
+
   /** The uniforms every patched material shares: one set, refilled each frame by `update`. */
   private uniformsInto(shader: THREE.WebGLProgramParametersWithUniforms) {
     shader.uniforms.rlBounds = { value: this.uBounds };

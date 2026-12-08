@@ -113,6 +113,7 @@ import { RoomDressing } from '../render/room-dressing';
 import { RoomLight, roomLightOff } from '../render/room-light';
 import { BOMB_LIGHT_ENERGY, BOMB_LIGHT_RADIUS, BURST_ENERGY, BURST_LIFE, BURST_SPILL, burstEnvelope, DynamicLights } from '../render/dynamic-lights';
 import { addFriendlyLights } from '../render/friendly-light';
+import { addPlayerLight } from '../render/player-light';
 import { PageStone } from '../render/page-stone';
 import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
@@ -7637,6 +7638,13 @@ export class Game {
         if (t >= BURST_LIFE || t < 0) { bursts.splice(i, 1); continue; }
         cand.add(b.x, b.y, b.z, b.r, pal('light.core'), BURST_ENERGY * burstEnvelope(t));
       }
+    }
+    // the player's own near light, in the dark below ground (player-light.ts, LIGHTING.md §5): only where the rooms' torch
+    // light is on, so a sandbox, the classic light and the sky get none; a lit spot adds nothing
+    const room = this.roomLight;
+    if (this.below && room?.enabled) {
+      const p = this.player.body;
+      addPlayerLight(cand, p.x, p.y, p.z, room.firelight(p.x, p.y + 1, p.z));
     }
     lights.pick(this.camera.position.x, this.camera.position.y, this.camera.position.z);
   }
