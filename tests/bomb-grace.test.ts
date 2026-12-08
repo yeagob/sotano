@@ -1,7 +1,7 @@
-// A placed bomb's grace (issue #620): for BOMB_GRACE seconds after placement the player cannot kick it or push it with
-// a shot, and its fuse is BOMB_FUSE, 0.5 s longer than the 1.8 s it was. The real Game methods (placeBomb, touchDebris,
-// hitCube) run on a stand-in (Object.create(Game.prototype)) that holds only what they read; the loose cubes are the
-// real DebrisSystem. The ground below y 0 is stone that never breaks.
+// A placed bomb (issue #620): for BOMB_GRACE seconds after placement a shot cannot push it, a kick waits for the
+// BOMB_KICK_COOLDOWN, and its fuse is BOMB_FUSE, 0.5 s longer than the 1.8 s it was. The real Game methods (placeBomb,
+// touchDebris, hitCube) run on a stand-in (Object.create(Game.prototype)) that holds only what they read; the loose
+// cubes are the real DebrisSystem. The ground below y 0 is stone that never breaks.
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { BlastQueue } from '../src/combat/blasts';
 import { TouchRouter } from '../src/combat/touch-router';
 import { seedFx } from '../src/core/fx';
 import { AIR, MAT, mat } from '../src/content/materials';
-import { BOMB_FUSE, BOMB_GRACE } from '../src/game/bomb';
+import { BOMB_FUSE, BOMB_GRACE, BOMB_KICK_COOLDOWN } from '../src/game/bomb';
 import { createBus } from '../src/game/events';
 import type { DebrisSystem } from '../src/physics/debris';
 
@@ -107,22 +107,23 @@ describe('the bomb fuse (issue #620)', () => {
 describe('the placement grace (issue #620)', () => {
   beforeEach(() => seedFx(7));
 
-  it('the player cannot kick a bomb during the grace, and can after it', () => {
+  it('the player cannot kick a bomb for the 0.8 s kick cooldown, and can after it', () => {
     const { g, player } = rig('negative');
     g.placeBomb();
     const slot = bombOf(g.debris);
     const i3 = slot * 3;
+    expect(g.debris.cooldown[slot]).toBeCloseTo(BOMB_KICK_COOLDOWN, 5);
     expect(g.debris.grace[slot]).toBeCloseTo(BOMB_GRACE, 5);
-    // walking into the bomb for every whole frame of the grace: no kick, its horizontal velocity stays zero
-    const GRACE_FRAMES = Math.round(BOMB_GRACE * 60);
-    for (let f = 0; f < GRACE_FRAMES - 1; f++) {
+    // walking into the bomb for every whole frame of the cooldown: no kick, its horizontal velocity stays zero
+    const COOLDOWN_FRAMES = Math.round(BOMB_KICK_COOLDOWN * 60);
+    for (let f = 0; f < COOLDOWN_FRAMES - 1; f++) {
       g.debris.update(FRAME);
       g.touchDebris();
       expect(g.debris.vel[i3]).toBe(0);
       expect(g.debris.vel[i3 + 2]).toBe(0);
     }
     expect(player.body.x).toBe(5.5);
-    // the grace is over: the same contact kicks it, within the next frame or two
+    // the cooldown is over: the same contact kicks it, within the next frame or two
     let kicked = false;
     for (let f = 0; f < 3 && !kicked; f++) {
       g.debris.update(FRAME);

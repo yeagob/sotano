@@ -4893,7 +4893,7 @@ export class Game {
     const p = this.player, b = p.body, d = this.debris;
     const carry = Math.floor(this.stats.get('carry'));
     for (let i = 0; i < d.max; i++) {
-      if (!d.isAlive(i) || d.cooldown[i] > 0 || d.grace[i] > 0) continue;
+      if (!d.isAlive(i) || d.cooldown[i] > 0) continue;
       const i3 = i * 3;
       const dx = d.pos[i3] - b.x, dz = d.pos[i3 + 2] - b.z, cy = d.pos[i3 + 1];
       const horiz = Math.hypot(dx, dz);

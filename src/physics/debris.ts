@@ -60,7 +60,7 @@ export class DebrisSystem {
   readonly fuse: Float32Array;
   /** 1 for a white bomb (placed while the polarity was positive): its fuse ends in a love explosion. Cleared with the fuse. */
   readonly love: Uint8Array;
-  /** A bomb's placement grace: seconds in which the player cannot kick it or push it with a shot (issue #620). */
+  /** A bomb's placement grace: seconds in which a player's shot cannot push it (issue #620). Kicks wait on `cooldown`. */
   readonly grace: Float32Array;
   onFuse: FuseFn = () => {};
   /** Seconds until this cube may hop again, and hops it has left before it gives up. */
