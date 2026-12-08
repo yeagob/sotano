@@ -63,10 +63,10 @@ Durations never show a clock. A drunk potion's effect stays while practices are 
 | Duration | Ends |
 |---|---|
 | Instant | at once |
-| *N* sealed rooms | after *N* sealed rooms are cleared, and at the latest on the next floor entry. A challenge room's waves do not count |
+| *N* sealed rooms | after *N* sealed rooms are cleared, and at the latest on the next floor entry. A sealed room is a fight whose doors shut: walking through an open room (no projections) never counts, and a fight whose doorways were all blown open by bombs does not shut, so it does not count either (#616). A challenge room's waves do not count |
 | The floor | on the next floor entry, going down. Climbing back up does not end it, and does not give it back |
 | One lock | when it opens a lock, or on the next floor entry |
 
 Drinking a potion that is already active refreshes it to its full duration; it never stacks. A second Echo replaces the first. When an effect ends, a short notice names the potion.
 
-Code: `src/content/recipes.ts` (the resolver, the types and the Echo), `src/content/echo.ts` (which practices an Echo can carry), `src/content/patterns.ts` (paths and lineages), `src/content/potions.ts` (the potions), `src/game/potion-effects.ts` (the durations). Tests: `tests/recipes.test.ts`, `tests/potion-variants.test.ts`, `tests/potion-effects.test.ts`.
+Code: `src/content/recipes.ts` (the resolver, the types and the Echo), `src/content/echo.ts` (which practices an Echo can carry), `src/content/patterns.ts` (paths and lineages), `src/content/potions.ts` (the potions), `src/game/potion-effects.ts` (the durations), `src/game/game.ts` (`updateCombat`: which fights count). Tests: `tests/recipes.test.ts`, `tests/potion-variants.test.ts`, `tests/potion-effects.test.ts`, `tests/potion-room-doors.test.ts`.
