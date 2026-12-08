@@ -47,7 +47,7 @@ function worldSet(kind: 'dungeon' | 'sky') {
     chunks: { dispose() {}, releaseMeshes() {}, remeshAll() {} },
     elements: { name: kind, wakeAround() {} },
     debris: { name: kind, max: 0, isAlive: () => false },
-    pickups: { name: kind, add: vi.fn(), dispose() {} },
+    pickups: { name: kind, add: vi.fn(), dispose() {}, planClear: () => [], applyClear() {} },
     enemies: { name: kind, add: vi.fn(), hurt: vi.fn(), clearHazards() {}, dispose() {} },
   };
 }

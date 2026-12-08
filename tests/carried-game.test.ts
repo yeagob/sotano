@@ -53,7 +53,7 @@ function rig(hand: Carried[], active: number | null = null, extra: Rig = {}): Ri
     stats: { get: (k: string) => (k === 'reach' ? 10 : k === 'maxHearts' ? 4 : 1), all: {} },
     hands: { placed: vi.fn(), holdUp: vi.fn(), update: vi.fn() },
     particles: { burst: vi.fn() },
-    pickups: { add: vi.fn(() => ({})), launch: vi.fn() },
+    pickups: { add: vi.fn(() => ({})), launch: vi.fn(), planClear: () => [], applyClear: vi.fn() },
     debris: { clearCell: vi.fn(), spawn: vi.fn(() => 0), launch() {}, tags: [], cooldown: [] },
     potions: { drink: vi.fn() },
     heal: vi.fn(),

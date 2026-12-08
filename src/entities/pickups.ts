@@ -45,6 +45,28 @@ type Solid = (x: number, y: number, z: number) => boolean;
 /** Seconds a pickup takes to grow into view. */
 const POP_IN = 0.45;
 
+/**
+ * The spot a pickup in cell (x, y, z) moves to when a block is placed there (see `Pickups.planClear`): the nearest
+ * open cell at its height that rests on something solid, searching outward ring by ring (Chebyshev distance) up to
+ * `range` blocks; else the top of the new block, if the cell above is open; else null. Cells already taken by another
+ * move of the same plan (`claimed`) are skipped.
+ */
+function clearSpot(p: Pickup, x: number, y: number, z: number, blocked: Solid, claimed: Set<string>, range: number): { x: number; y: number; z: number } | null {
+  for (let r = 1; r <= range; r++) {
+    for (let dz = -r; dz <= r; dz++) {
+      // the top and bottom rows of the ring are whole; the rows between them only have their two ends
+      const whole = Math.abs(dz) === r, step = whole ? 1 : 2 * r;
+      for (let dx = -r; dx <= r; dx += step) {
+        const tx = x + dx, tz = z + dz;
+        if (claimed.has(`${tx},${y},${tz}`) || blocked(tx, y, tz) || !blocked(tx, y - 1, tz)) continue;
+        return { x: tx + 0.5, y, z: tz + 0.5 };
+      }
+    }
+  }
+  if (!blocked(x, y + 1, z) && !claimed.has(`${x},${y + 1},${z}`)) return { x: p.x, y: y + 1, z: p.z };
+  return null;
+}
+
 /** Downward acceleration of falling pickups, blocks per second squared. */
 export const PICKUP_GRAVITY = 22;
 /** A push (a red heart at full health, issue #473): its speed when it leaves, blocks a second, and the friction that slows it on the floor, blocks a second squared. Stops about two blocks away. */
@@ -52,6 +74,8 @@ export const PUSH_SPEED = 3.2;
 export const PUSH_FRICTION = 2.6;
 /** Seconds after a push before the same pickup can be pushed again. */
 export const PUSH_WAIT = 0.3;
+/** A planned move of a pickup out of a cell that a block is about to be placed on (see `Pickups.planClear`). */
+export interface PickupMove { pickup: Pickup; x: number; y: number; z: number }
 
 function box(g: THREE.Group, m: THREE.Material, w: number, h: number, d: number, x: number, y: number, z = 0) {
   const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -207,6 +231,40 @@ export class Pickups {
     this.group.remove(p.obj);
     const seed = p.obj.userData.seed as SeedModel | undefined;
     if (seed) disposeSeed(seed);
+  }
+
+  /**
+   * The moves that clear the cell (x, y, z) before a block is written there (issue #615): every pickup lying in the
+   * cell goes to the nearest cell, at any distance up to `range` blocks, that is open at its height and rests on
+   * something solid; when the level has none, on top of the new block if the cell above it is open. Null only when
+   * no free cell exists at all: the caller refuses the placement, so no pickup is ever left inside a block. `blocked`
+   * must count the new block and every cell outside the world as blocked; `range` is the world's extent (the
+   * largest distance any cell of the world can be from another). Pure: nothing moves until `applyClear`.
+   */
+  planClear(x: number, y: number, z: number, blocked: Solid, range: number): PickupMove[] | null {
+    const moves: PickupMove[] = [], claimed = new Set<string>();
+    for (const p of this.list) {
+      if (p.taken || Math.floor(p.x) !== x || Math.floor(p.z) !== z || Math.floor(p.y + 0.05) !== y) continue;
+      const spot = clearSpot(p, x, y, z, blocked, claimed, range);
+      if (!spot) return null;
+      claimed.add(`${Math.floor(spot.x)},${spot.y},${Math.floor(spot.z)}`);
+      moves.push({ pickup: p, ...spot });
+    }
+    return moves;
+  }
+
+  /**
+   * Moves the pickups of a plan from `planClear` to their spots. Every spot rests on something solid, so a moved
+   * pickup is set flying with no velocity and stops where it lands (the step settles it at once).
+   */
+  applyClear(moves: readonly PickupMove[]) {
+    for (const m of moves) {
+      const p = m.pickup;
+      p.x = m.x; p.y = m.y; p.z = m.z;
+      p.vx = 0; p.vy = 0; p.vz = 0;
+      p.flying = true; p.pushed = false;
+      this.pose(p);
+    }
   }
 
   update(dt: number, solid: Solid) {

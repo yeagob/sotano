@@ -14,6 +14,7 @@ import { AIR, MAT } from '../src/content/materials';
 import { EL_FIRE, EL_LAVA, EL_WATER, SOURCE, elemByte } from '../src/content/elements';
 import { createBus } from '../src/game/events';
 import { sfx } from '../src/audio/sfx';
+import { Pickups } from '../src/entities/pickups';
 
 // every cue is a spy, so a test can read which sound a path played (the spies are cleared before each test)
 vi.mock('../src/audio/sfx', () => {
@@ -67,6 +68,7 @@ function rig(polarity: Polarity) {
     chunks: { remeshNow() {} },
     actors: { all: () => [] },
     enemies: { list: [] },
+    pickups: new Pickups(new THREE.Group()),
     doors: { solidAt: () => false, inDoorway: () => false, list: [] },
     bombCause: new Map(), bombBlast: new Map(),
     blasts: new BlastQueue(),
