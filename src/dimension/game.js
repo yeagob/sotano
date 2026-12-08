@@ -2662,7 +2662,11 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyQ') throwBomb();
 });
 addEventListener('keyup', (e) => { input.keys[e.code] = false; });
-addEventListener('blur', () => { input.keys = {}; input.fireHeld = false; });
+// The charge hum is stopped from updateBeam, which runs in the animation frame: a hidden page runs no frame, so the hum
+// would go on sounding until it came back. Losing focus or the page, the hum ends at once (issue #617).
+addEventListener('blur', () => { input.keys = {}; input.fireHeld = false; sfx.chargeStop(); });
+addEventListener('pagehide', () => sfx.chargeStop());
+document.addEventListener('visibilitychange', () => { if (document.hidden) sfx.chargeStop(); });
 addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'touch') return;
