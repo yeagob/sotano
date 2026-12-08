@@ -6,13 +6,14 @@ Part of [blocks](README.md).
 
 ## What the player sees and feels
 
-- The bomb action drops a bomb at your feet, a cube with a fuse that rolls a little forward with your motion. The fuse lasts about two seconds.
+- The bomb action drops a bomb at your feet, a cube with a fuse that rolls a little forward with your motion. The fuse lasts 2.3 seconds.
+- For the first half second after you drop it, a bomb cannot be touched: walking into it does not kick it, and your shots do not push it. After that it kicks and is pushed as any bomb is (issue #620).
 - Without a bomb in your counters, the action is refused with a short message.
 - When the fuse ends, the bomb blasts a sphere about two and a half blocks across. Blocks at the centre take forty points of damage before armour, and the damage falls off toward the edge, down to half at the edge.
 - Loose cubes in the blast are thrown outward. Chests and bedrock are not hurt.
 - Anything in range is hurt, the player included. Your own blast costs you a full heart unless an item says otherwise.
 - A bomb caught in another blast goes off almost at once, so a row of bombs chains.
-- You cannot pick up a bomb. Walking into one kicks it. Intentions push a bomb and do not set it off. Blasts set off bombs in their range.
+- You cannot pick up a bomb. Walking into one kicks it, once its first half second is over. Intentions push a bomb and do not set it off. Blasts set off bombs in their range.
 - You start a run with one bomb. Bombs are found in rooms and taken from rewards, and you can carry up to ninety-nine.
 - **White and black bombs.** A bomb you drop while your polarity is positive is **white**: a pale seed with hot white seams, gold lip ends and branches, and a white halo. A bomb you drop while it is negative is the **black** bomb, and its fuse ends in the blast above. Changing polarity later does not change a bomb that is already placed.
 - **A white bomb ends in a love explosion**, the same sphere as the blast but touched as a positive intention touches it. The blocks in it are mended and none breaks; nothing is thrown; it never hurts the player; a hostile projection in it takes the positive share of the damage (half, as any positive intention deals), and an ally in it is healed; no other bomb goes off; a love explosion leaves doors alone; and **the lava in its sphere turns to water** at the same level, with a puff of steam. When the player stands in its range it heals one heart, and its red hearts rise as small cube hearts that turn to face you (#264). The love explosion is the one of [Dr. Launcher](../practices/milagros/DR-LAUNCHER.md).
@@ -33,7 +34,7 @@ Part of [blocks](README.md).
 
 ## The rule behind it
 
-A bomb is a loose cube with a fuse. You can kick it, an intention pushes it without setting it off, and its fuse or a blast sets it off. Enemies walk past a bomb and never push it, so only your kicks, your intentions and the blasts move one (`src/physics/debris.ts`, `DebrisSystem.hit`).
+A bomb is a loose cube with a fuse. You can kick it, an intention pushes it without setting it off, and its fuse or a blast sets it off. Every bomb is lit by `lightBomb` (`src/game/bomb.ts`), which starts its fuse (`BOMB_FUSE`, 2.3 s) and its placement grace (`BOMB_GRACE`, 0.5 s, during which neither a kick nor a shot can touch it: `DebrisSystem.grace`). Enemies walk past a bomb and never push it, so only your kicks, your intentions and the blasts move one (`src/physics/debris.ts`, `DebrisSystem.hit`).
 
 Code: `src/game/game.ts` (placing a bomb, lines 1731-1747; the fuse and the blast, lines 415-421 and 1434-1466), `src/physics/debris.ts` (a bomb is a cube with a fuse, line 83; a bomb is only pushed by a hit, lines 137-146), `src/core/stats.ts` (the bomb radius and damage, lines 46-47). The white bomb: the `love` flag of `DebrisSystem` (`src/physics/debris.ts`), set in `Game.placeBomb` and read in `Game.newDebris` (`onFuse`); the white bomb is `LOOKS` in `src/render/seed-model.ts`; lava to water is `Game.loveLava`, and a bomb in lava is fused at once in `Game.debrisElements`. Tests: `tests/love-bomb.test.ts`.
 

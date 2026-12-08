@@ -6,7 +6,9 @@ import { MAT } from '../content/materials';
 import type { DebrisSystem } from '../physics/debris';
 
 /** Seconds of a bomb's fuse before any item changes it (`bombPlace`). */
-export const BOMB_FUSE = 1.8;
+export const BOMB_FUSE = 2.3;
+/** Seconds after placement in which the player cannot touch a bomb: no kick, no shot pushes it (issue #620). */
+export const BOMB_GRACE = 0.5;
 /** Points a bomb's blast deals to every actor in it, whatever its block damage. */
 export const BLAST_ACTOR_DAMAGE = 2 * HALF_HEART;
 
@@ -18,6 +20,6 @@ export function lightBomb(debris: DebrisSystem, x: number, y: number, z: number,
   const cube = debris.spawn(MAT.bomb, x, y, z, vx, 0, vz);
   debris.fuse[cube] = Math.max(0.1, fuse);
   debris.love[cube] = love ? 1 : 0;
-  debris.cooldown[cube] = 0.8;
+  debris.grace[cube] = BOMB_GRACE;
   return cube;
 }

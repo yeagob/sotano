@@ -269,7 +269,7 @@ describe('the Shadow: it fights like a player', () => {
 
 describe('the Shadow: its bombs are yours', () => {
   it('one implementation lights both: the same cube, material and fuse', () => {
-    const d = new DebrisSystem(8, () => false, () => {});
+    const d = new DebrisSystem(8, (_x: number, y: number) => y < 0, () => {}); // a floor: the bomb rests and its fuse runs out
     const fused: number[] = [];
     d.onFuse = i => { fused.push(i); };
     const i = lightBomb(d, 0.5, 1.5, 0.5, 0, 0, BOMB_FUSE, false);
@@ -277,7 +277,7 @@ describe('the Shadow: its bombs are yours', () => {
     expect(d.isBomb(i)).toBe(true);
     expect(d.fuse[i]).toBeCloseTo(BOMB_FUSE, 6);
     expect(d.love[i]).toBe(0);
-    for (let k = 0; k < 2 / DT; k++) d.update(DT);
+    for (let k = 0; k < (BOMB_FUSE + 0.5) / DT; k++) d.update(DT);
     expect(fused).toEqual([i]);
   });
 
