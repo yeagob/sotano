@@ -1,15 +1,67 @@
 {
-  "note": "Lucid Dream: an unbreakable block stays solid while phased; a body left inside bedrock is moved out when the phase ends",
-  "rows": [".............", "........c....", "........c....", "........c....", "........c....", "........c....", "............."],
-  "place": [{ "at": [8, 0, 1], "block": "bedrock" }, { "at": [8, 0, 2], "block": "bedrock" }],
-  "player": [6, 0, 1],
+  "note": "Lucid Dream: the body flies through bedrock while phased; a body left inside bedrock when the phase ends is moved to free space",
+  "rows": [
+    ".............",
+    "........c....",
+    "........c....",
+    "........c....",
+    "........c....",
+    "........c....",
+    "............."
+  ],
+  "place": [
+    {
+      "at": [
+        8,
+        0,
+        1
+      ],
+      "block": "bedrock"
+    },
+    {
+      "at": [
+        8,
+        0,
+        2
+      ],
+      "block": "bedrock"
+    }
+  ],
+  "player": [
+    6,
+    0,
+    1
+  ],
   "god": true,
-  "items": ["luciddream"],
-  "ticks": 240,
-  "report": [90, 240],
+  "items": [
+    "luciddream"
+  ],
+  "ticks": 360,
+  "report": [
+    60,
+    330,
+    360
+  ],
   "actions": [
-    { "t": 1, "do": "collect", "kind": "key" },
-    { "t": 30, "do": "tp", "at": [8, 0, 1] },
-    { "t": 60, "do": "look", "at": [10, 0, 1] }
+    {
+      "t": 1,
+      "do": "collect",
+      "kind": "key"
+    },
+    {
+      "t": 30,
+      "do": "look",
+      "at": [
+        10,
+        1,
+        1
+      ]
+    },
+    {
+      "t": 30,
+      "do": "hold",
+      "code": "KeyW",
+      "ticks": 12
+    }
   ]
 }

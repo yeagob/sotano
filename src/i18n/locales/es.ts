@@ -1848,8 +1848,8 @@ export const ES: Catalog = {
       },
       luciddream: {
         name: 'Sueño lúcido',
-        description: 'En un sueño lúcido sabes que las paredes están hechas de ti. Recoge una bomba, una llave o un corazón y, durante unos segundos, atraviesas lo que te retiene.',
-        effect: 'Recoger una bomba, llave o corazón te deja caminar a través de bloques durante 3 s (cada recogida añade tiempo, hasta 6). Los bloques indestructibles siguen sólidos. Siempre sales a un espacio libre.',
+        description: 'En un sueño lúcido sabes que las paredes están hechas de ti. Recoge una bomba, una llave o un corazón y, durante unos segundos, vuelas a través de lo que te retiene.',
+        effect: 'Recoger una bomba, llave o corazón te deja volar durante 5 s: sin gravedad, atraviesas todos los bloques, también el lecho de roca (cada recogida añade tiempo, hasta 10). Las puertas siguen sólidas. Siempre sales a un espacio libre.',
         inspiredBy: 'Sueño lúcido (Frederik van Eeden, 1913)',
       },
       tummo: {

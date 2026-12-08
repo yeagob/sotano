@@ -92,5 +92,5 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   tunnels: S('extra.tunnels'), releases: S('extra.releases'), elderStory: S('extra.elder'), wanderLaps: S('extra.wanderLaps'),
   summoner: S('extra.summoner'), projectionSeq: S('extra.projectionSeq'), worm: S('extra.worm (calm only)'),
   wormRng: S('extra.worm.rng'), serpent: S('extra.serpent (an index into things.pickups)'), rootsGuards: S('extra.rootsGuards'),
-  lavaSpent: S('extra.lavaSpent'), phase: S('extra.phase'),
+  lavaSpent: S('extra.lavaSpent'),
 };
