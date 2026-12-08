@@ -10,7 +10,7 @@ t 0 (0.0 s)
 
 t 120 (2.0 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
-  doubt#2 hp 24.0/24 · projection · at 7.5 0.0 3.5
+  doubt#2 hp 24.0/24 · projection · at 7.4 0.0 3.5
   blocks stone 14
   elements —
   cubes — · pickups 0

@@ -7313,12 +7313,7 @@ export class Game {
     }
     // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
     for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
-    const feet = b.y + 0.1;
-    const candidate = this.roomAt(b.x, feet, b.z);
-    // A map cell owns the whole height band, including rock above its ceiling. Only the arena starts the fight.
-    const r = candidate?.type === 'boss' &&
-      (feet < candidate.y0 || feet >= candidate.y0 + candidate.height || !inRoomSpace(candidate, b.x, b.z))
-      ? null : candidate;
+    const r = this.placeRoom(b);
     if (r && r.id !== this.room) {
       // allies come through the door with the player, inside one floor only (issue #327)
       const from = this.rooms.get(this.room);
@@ -7341,6 +7336,29 @@ export class Game {
       this.enterBossRoom(r);
     }
     if (!this.falling) for (const [k, st] of this.bossRooms) this.updateBossRoom(k, st, dt);
+    // the room the projections read as the player's ends the frame as the game's room, even when the early read in
+    // simulate (playerRoom) saw the body in a room it was pushed out of later in the same frame (issue #471)
+    this.player.room = this.room;
+  }
+
+  /** The room the body's feet stand in, as trackPlace counts it: a boss room's cell holds the whole height band,
+   *  rock above its ceiling included, so only its arena counts. Null where the feet are in no room. */
+  private placeRoom(b: { x: number; y: number; z: number }): RoomInfo | null {
+    const feet = b.y + 0.1;
+    const candidate = this.roomAt(b.x, feet, b.z);
+    return candidate?.type === 'boss' &&
+      (feet < candidate.y0 || feet >= candidate.y0 + candidate.height || !inRoomSpace(candidate, b.x, b.z))
+      ? null : candidate;
+  }
+
+  /**
+   * The room the player is in for this frame's projections (issue #471): the room trackPlace will count, read before
+   * the projections act, so a player who walks, falls or is thrown into a room is chased from that same frame on. Only
+   * player.room is set; the room change itself (this.room, allies through the door, roomEnter, the boss arena, the
+   * floor) stays in trackPlace, later in the frame. Where the feet are in no room the game's room holds, as there.
+   */
+  private playerRoom(): number {
+    return this.placeRoom(this.player.body)?.id ?? this.room;
   }
 
   /** Counts floor k as reached: the deepest floor, its activation, the floor below carved, the potions it ends, the
@@ -7991,6 +8009,10 @@ export class Game {
     this.updateMissiles(dt);
     this.enemyElements(dt);
     if (below && !this.sandbox) this.updateHabitats(dt);
+    // the room the enemies read as the player's (issue #471), read now so the projections act on the room the body is in
+    // this frame: trackPlace counts the room change later in the frame. It also covers a loaded run, which enters its
+    // room without a room change and would leave the player with no room.
+    this.player.room = this.playerRoom();
     this.enemies.update(dt);
     this.tempWater.update(this.time);
     this.updateSpheres(dt);

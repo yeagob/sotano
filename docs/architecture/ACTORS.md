@@ -7,7 +7,7 @@ These refactors make the game ready for clones, friendly projections, enemies th
 1. **Chain safety**: the bus fails closed at depth; explosions are queued and budgeted, and carry a `Cause`.
 2. **Split damage**: actor damage and block damage are separate numbers everywhere.
 3. **Actors**: the player and every projection are `Actor`s in one registry, with one damage unit, one damage event and one contact event.
-4. **Factions**: who is hostile to whom; projections go after the nearest hostile actor; a room is clear when no hostile projection is left in it.
+4. **Factions**: who is hostile to whom; projections go after the nearest hostile actor of their own room; a room is clear when no hostile projection is left in it.
 
 ## 1. Chain safety
 
@@ -91,7 +91,9 @@ const hostile = (a: Faction, b: Faction) => a !== b && a !== 'neutral' && b !== 
 Thematic reading: a projection that changes side becomes part of the **self**. It is integrated, not destroyed.
 
 - **Targeting.** Behaviours never look for the player. They call `ctx.target(e)` (a position snapshot, or `null`, in which case they idle), then `ctx.toward(e, t)` and `ctx.dist(e, t)`.
-  - The target is the nearest live, non-materialising actor hostile to `e`, preferring its own room (+20 cost otherwise).
+  - The target is the nearest live, non-materialising actor hostile to `e` in its own room, within `disengageRange` (the room's diagonal plus `DISENGAGE_MARGIN` 2 blocks). A target that leaves the room or goes past that range is dropped at once, and the enemy idles (issue #471).
+  - The player's room is the room the body is in this frame, read just before the enemies act (`Game.playerRoom`, the same rule as `trackPlace`, which counts the room change later in the frame). A projection chases from the very frame the player enters its room. If the body is moved to another room later in that frame (a push, a throw), `trackPlace` sets the player's room back to the game's room at the end of the frame.
+  - Hazards, projectiles and contact are room-scoped too: a field, telegraph or shot belongs to its thrower's room and hits only actors of that room. The ones of a room the player has left are removed, so they cannot follow the player (`Hazards.update(dt, here)`, `updateProjectiles(dt, actors, here)`).
   - It is re-chosen at 4 Hz, and only switched for one at least 1.5 blocks closer, so equidistant targets don't make it jitter.
 - **Flow fields** are cached per (room, target). Each field is 13×7, so this is cheap.
 - **Who hits whom.**

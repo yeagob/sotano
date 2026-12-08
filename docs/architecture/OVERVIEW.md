@@ -52,7 +52,7 @@ The simulation runs only while the mouse is captured, the inventory is closed an
 7. `touchDebris` — `touchCube`: pick up, kick (`kick`), bombs are always kicked. Then `cubeStrikes`: a flying cube hurts the projection it hits, by its hardness and speed (`core/damage.ts` `cubeDamage`).
 8. `touchPickups` — keys, bombs, hearts (`pickupCollect`), pedestal items (`Inventory.gain` → banner, flash, hold-up).
 9. `Intents.update` — move intentions; hit hostile projections (`actorDamage`), push cubes, damage voxels (pierce up to `pierceTier`; `phase` passes through blocks of any tier, damaging each). A positive intention never damages a block: it mends damaged ones.
-10. Projections in elements (senses: speed, paced hits, `enter` reactions), then `Enemies.update` — behaviours (each chases its target: the nearest hostile actor), flow-field steering, leash, contact between hostile actors (`contact`, rate-limited), projectiles.
+10. Projections in elements (senses: speed, paced hits, `enter` reactions), then `Enemies.update` — behaviours (each chases its target: the nearest hostile actor of its room), flow-field steering, leash, contact between hostile actors of its room (`contact`, rate-limited), projectiles.
     Then queued explosions run (`BlastQueue`, 8 per frame) before deferred chain reactions.
 11. `bus.flush()` — deferred chain reactions (64 per frame).
 12. `trackPlace` — floors, rooms (`roomEnter`), boss-room hole.

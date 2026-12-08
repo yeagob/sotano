@@ -16,6 +16,7 @@ Floors 3 to 6. Code: [margin.ts](../../../../src/content/enemies/margin.ts). It 
 
 - It stands still and does not touch.
 - Every three seconds, after a half-second lead, it marks the spot under you: a slowing field of about 1.2 blocks that stays for eight seconds. It also fires a shot at you.
+- It marks and fires only while you stand in its own room. Once you leave the room, its marks and shots in the air are gone at once, so none follows you (issue #471).
 - Its shot stops at the first solid block.
 
 ## How the player answers it
