@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { BASE_RADIUS, Intents, distanceFactor, flightDamage, flightReach, intentFromStats, visualScale, type IntentHooks } from '../src/combat/intents';
+import { BASE_RADIUS, GROWN_RADIUS_MAX, Intents, distanceFactor, flightDamage, flightReach, intentFromStats, visualScale, type IntentHooks } from '../src/combat/intents';
 import { BASE_STATS, computeStats } from '../src/core/stats';
 import type { IntentSpec } from '../src/game/events';
 import selfDistancing from '../src/content/items/self-distancing';
@@ -132,6 +132,16 @@ describe('Self-Distancing, tier and visual growth (#472)', () => {
     const f = flyStraight(0.6, spec);
     expect(f.radii.length).toBeGreaterThan(0);
     for (const r of f.radii) expect(r).toBe(BASE_RADIUS);
+  });
+
+  it('a grown intention is not clamped to the bead cap: a size-four shot is drawn at 0.84 at its end, and a normal one stops at 0.42', () => {
+    const size4 = [{ stat: 'size' as const, layer: 'mul' as const, value: 4, source: 'test' }];
+    const grown = intentFromStats(computeStats([...copyMods(selfDistancing, 0).map(s => ({ ...s, source: 'self-distancing' })), ...size4]), 'positive');
+    const f = flyStraight(0.6, grown);
+    expect(f.atEnd).toBeCloseTo(GROWN_RADIUS_MAX, 6);
+    expect(f.atLaunch).toBeCloseTo(GROWN_RADIUS_MAX / 4, 6);
+    const normal = intentFromStats(computeStats(size4), 'positive');
+    expect(flyStraight(0, normal).atLaunch).toBeCloseTo(0.42, 6);
   });
 
   it('without the practice the drawn size does not change in flight', () => {

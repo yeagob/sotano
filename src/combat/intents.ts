@@ -176,6 +176,9 @@ export const GHOSTS_MAX = 8;
 const GHOST_DT = 0.014;
 /** The largest an intention may draw, whatever its damage and size (a bead, never a ball). */
 const RADIUS_MAX = 0.42;
+/** The largest an intention draws while Self-Distancing grows it: twice the bead cap, so a grown shot is never clamped
+ *  to the bead (owner, #472). Normal intentions still stop at RADIUS_MAX. */
+export const GROWN_RADIUS_MAX = 0.84;
 
 export function intentLook(spec: IntentSpec, baseDamage = BASE_STATS.damage): IntentLook {
   const ratio = Math.max(1e-3, spec.damage) / baseDamage;
@@ -521,7 +524,7 @@ export class Intents {
     for (const t of this.list) {
       const look = this.lookOf(t);
       // the shell, core, halo and trail follow the drawn size; the collision radius (spec.radius) stays as it was
-      const r = look.radius * visualScale(t.spec, t.flown);
+      const r = Math.min(GROWN_RADIUS_MAX, look.radius * visualScale(t.spec, t.flown));
       const neg = t.spec.polarity === 'negative';
       this.m.makeScale(r, r, r).setPosition(t.pos);
       this.mesh.setMatrixAt(s, this.m);
