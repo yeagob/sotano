@@ -1332,7 +1332,8 @@ export class Game {
         x: b.x, y: b.y, z: b.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp, layers: p.layers.map(l => ({ kind: l.kind, hp: l.hp })),
         starT: p.starT, blood: p.blood ? { t: p.blood.t } : null, breath: p.breath, keys: p.keys, bombs: p.bombs,
         hand: p.hand.map(carriedPlain), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
-        statuses: [...this.statuses],
+        // the phase is not saved (Lucid Dream, owner decision #613): a resumed run has no phase
+        statuses: [...this.statuses].filter(([id]) => id !== PHASE_STATUS),
         potions: this.potions.active.map(a => (a.echo !== undefined ? { potion: a.potion, rooms: a.rooms, locks: a.locks, echo: a.echo } : { potion: a.potion, rooms: a.rooms, locks: a.locks })),
       },
       practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
@@ -1539,7 +1540,7 @@ export class Game {
     this.hud.setPolarity(this.polarity);
     this.setBerserk(q.berserk, true);
     this.setBerserkLevel(q.berserk ? berserkLevel(p.layers, true) : 0);
-    this.statuses = new Map(q.statuses);
+    this.statuses = new Map(q.statuses.filter(([id]) => id !== PHASE_STATUS));
     this.potions.clear();
     for (const a of q.potions) {
       const f: Flask = { potion: a.potion as PotionId };
