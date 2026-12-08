@@ -24,7 +24,7 @@ export const PRESENCES: readonly EnemyDef[] = [gardener, listener, trickster, ec
 export const PRESENCE_BY_ID: ReadonlyMap<string, EnemyDef> = new Map(PRESENCES.map(p => [p.id, p]));
 
 /** What a presence takes: one kind of monster part, any part (the Mender's two shards pick their kinds), or nothing (the
- *  Wanderer offers a gift, and asks for no part; the Echo gives back what it kept, and asks for nothing). */
+*  Wanderer asks for no part and offers nothing: it only walks with you; the Echo gives back what it kept, and asks for nothing). */
 export type PresenceKey = PartKind | 'any' | 'none' | 'garden';
 
 export const PRESENCE_KEY: Record<PresenceId, PresenceKey> = {
@@ -96,14 +96,13 @@ export function findPresenceOffer(id: PresenceId, hand: readonly Carried[], give
  *  plain question ("Offer {item} to {presence}?"). */
 export const PRESENCE_OFFER_QUESTION: Partial<Record<PresenceId, MessageKey>> = {
   trickster: 'presence.offer.trade.question',
-  wanderer: 'presence.offer.wanderer.question',
   gardener: 'presence.offer.gardener.question',
   child: 'presence.offer.child.build',
   mender: 'presence.offer.mender.question',
 };
 
 /** The presences whose offer is a gift to take, not a part to give: the card says Take and Decline, not Give and Keep. */
-export const GIFT_OFFER: ReadonlySet<PresenceId> = new Set<PresenceId>(['wanderer', 'child']);
+export const GIFT_OFFER: ReadonlySet<PresenceId> = new Set<PresenceId>(['child']);
 
 export interface PresenceTalk {
   name: MessageKey;
@@ -112,7 +111,7 @@ export interface PresenceTalk {
   hint: MessageKey;
   /** Gives a reward when its offer is accepted (the game rolls it from the run's `drops` stream). */
   drops: boolean;
-  /** The line a presence says when the player declines its offer, before it leaves (the Trickster laughs; the Wanderer walks on). */
+  /** The line a presence says when the player declines its offer, before it leaves (the Trickster laughs). */
   farewell?: MessageKey;
 }
 
@@ -132,7 +131,7 @@ export const PRESENCE_TALK: Record<PresenceId, PresenceTalk> = {
   cartographer: { name: 'presence.cartographer.name', lines: ['presence.cartographer.1', 'presence.cartographer.2'], silent: 'presence.cartographer.silent', hint: 'presence.cartographer.hint', drops: false },
   wanderer: {
     name: 'presence.wanderer.name', lines: ['presence.wanderer.1', 'presence.wanderer.2'], silent: 'presence.wanderer.silent',
-    hint: 'presence.wanderer.hint', drops: true, farewell: 'presence.wanderer.walk',
+    hint: 'presence.wanderer.1', drops: true,
   },
   mender: {
     name: 'presence.mender.name', lines: ['presence.mender.1', 'presence.mender.2'], silent: 'presence.mender.silent',

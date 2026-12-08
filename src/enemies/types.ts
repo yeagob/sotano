@@ -136,6 +136,8 @@ export interface Enemy extends Actor {
   /** Hover height over the surface below it, in blocks, or -1: a flyer that follows the terrain, keeps clear of the ceiling and steers round walls (Enemies.steerFlier). It sets flyY itself. */
   hover: number;
   ghost: boolean;
+  /** Seconds its body has spent inside solid blocks at the start of a frame (Enemies.smother, issue #480). Resets when it is free. */
+  choke: number;
   /** Behaviour counter: a sequence index (a route's step, the cell of a circuit the Wanderer walks to). */
   seq: number;
   clock: number;

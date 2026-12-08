@@ -6,13 +6,16 @@
 import { table } from '../../core/tables';
 import type { Rng, RunRandom } from '../../core/rng';
 import type { PickupKind } from '../../game/events';
-import { POTION_IDS, type PotionId } from '../potions';
+import { DRINK_IDS, MEAL_IDS, type PotionId } from '../potions';
 
 /** The top of the range: the chance a crate on the least lucky floor of a seed gives anything. */
 export const CRATE_DROP = 0.3;
 /** The bottom of the range: a third of CRATE_DROP. */
 export const CRATE_DROP_MIN = CRATE_DROP / 3;
+/** The chance a broken crate gives a potion or meal, in total (food and potions together). */
 export const CRATE_FLASK = 0.05;
+/** The share of a crate's flask that is food: 4 food to 1 potion, so 4 percent of breaks are food and 1 percent potions (issue #610). */
+export const CRATE_FLASK_FOOD = 0.8;
 
 export const CRATE_CONTENTS = table<PickupKind>('crate', 'runtime', [
   { value: 'key', weight: 3, luck: 0.2 },
@@ -45,12 +48,18 @@ export function rollCrate(rng: Rng, chance: number, ctx: { floor: number; luck?:
   return CRATE_CONTENTS.roll(rng, ctx) ?? null;
 }
 
-/** Rolls the original stream before substituting a flask, keeping its state and the crate's total odds. */
+/**
+ * Rolls the original stream before substituting a flask, keeping its state and the crate's total odds. The flask
+ * draws only on its own fork: first whether it replaces the drop, then food or potion (CRATE_FLASK_FOOD), then which one.
+ */
 export function rollCrateReward(ordinary: Rng, flask: Rng, chance: number, ctx: { floor: number; luck?: number }): { pickup: PickupKind | null; potion: PotionId | null } {
   const pickup = rollCrate(ordinary, chance, ctx);
   const substitute = pickup
     ? Math.min(1, CRATE_FLASK / chance)
     : Math.max(0, (CRATE_FLASK - chance) / (1 - chance));
-  if (substitute > 0 && flask.chance(substitute)) { return { pickup: null, potion: flask.pick(POTION_IDS) }; }
+  if (substitute > 0 && flask.chance(substitute)) {
+    const pool = flask.chance(CRATE_FLASK_FOOD) ? MEAL_IDS : DRINK_IDS;
+    return { pickup: null, potion: flask.pick(pool) };
+  }
   return { pickup, potion: null };
 }
