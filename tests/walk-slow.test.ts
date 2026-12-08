@@ -161,7 +161,7 @@ describe('the blocks and the projections under the scale', () => {
       room: () => ({ id: 0, x0: 0, y0: 0, z0: 0, w: 13, d: 7, hx: 0, hz: 0 }), elemVersion: () => 0,
       pickupsIn: () => [], hazard: () => null, contact: () => {}, practices: () => [], health: () => 48, bombs: () => 0, placeBomb: () => {}, rng: () => new Rng(1), projectileHit: () => {}, projectileBlock: () => false,
       smash: () => false, burst: () => {}, died: () => {}, particles: () => {}, hurtActor: () => {},
-      affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {},
+      affectActor: () => {}, arena: () => {}, summon: () => {}, cue: () => {}, quake: () => {}, drop: () => {}, suffocate: () => {},
     } as EnemyHost;
     const en = new Enemies(new THREE.Scene(), host);
     actors.push({

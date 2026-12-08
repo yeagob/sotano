@@ -90,6 +90,11 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), { stats: [{ stat: 'crouch', layer: 'add', value: 1 }] }),
 };
 
+/** Every potion that is drunk from a bottle: the whole list without the meals. */
+export const DRINK_IDS: readonly PotionId[] = POTION_IDS.filter(id => !POTIONS[id].meal);
+/** Every meal, the food the kitchen cooks (game/kitchen.ts). Containers give food from this list (issue #610). */
+export const MEAL_IDS: readonly PotionId[] = POTION_IDS.filter(id => POTIONS[id].meal === true);
+
 export function isFlask(c: Carried): c is Flask {
   return typeof c === 'object' && 'potion' in c;
 }
