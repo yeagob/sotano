@@ -22,7 +22,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   chunks: D(VIEW), debrisView: D(VIEW), cutHalves: D(VIEW), cracks: D('cracks are never saved (decision 4)'), particles: D(VIEW),
   missileView: D(VIEW), stars: D(VIEW), tablets: D(VIEW), pageStone: D(VIEW), masteryStone: D(VIEW), chakraWall: D(VIEW),
   photoBoard: D(VIEW), checkpointMark: D(VIEW), cloudLayer: D(VIEW), chestViews: D(VIEW), alembicViews: D(VIEW),
-  kitchenViews: D(VIEW), companionView: D(VIEW), wormView: D(VIEW), skyWindView: D(VIEW), fogColor: D(VIEW), camDir: D(FX),
+  kitchenViews: D(VIEW), companionView: D(VIEW), wormView: D(VIEW), iceGuardsView: D(VIEW), skyWindView: D(VIEW), fogColor: D(VIEW), camDir: D(FX),
   frustum: D(FX), frustumM: D(FX), rootsBoxes: D('rebuilt by hangRoots'), walls: D('a sink of closures'), loader: D('the realm loader'),
   gate: D('the realm gate'), router: D('rebuilt each frame'), api: D('closures'), weaponHost: D('closures'), intents: D(CALM),
   fpsAcc: D(FX), fpsN: D(FX), fps: D(FX), failures: D(FX), breakSfx: D(FX), breakFx: D(FX), elemFx: D(FX), elemSfx: D(FX), waves: D(FX),
@@ -90,7 +90,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   branchesAll: S('story.flags'), missileHinted: S('story.flags'), stoneGone: S('story.flags'), spirit: S('story.counters'),
   captures: S('story.counters'), elderEncounters: S('story.counters'), rootsHearts: S('story.counters'), builds: S('story.counters'),
   tunnels: S('extra.tunnels'), releases: S('extra.releases'), elderStory: S('extra.elder'), wanderLaps: S('extra.wanderLaps'),
-  summoner: S('extra.summoner'), projectionSeq: S('extra.projectionSeq'), worm: S('extra.worm (calm only)'),
+  summoner: S('extra.summoner'), projectionSeq: S('extra.projectionSeq'), worm: S('extra.worm (calm only)'), iceGuards: S('extra.iceGuards (only in eligible generation)'),
   wormRng: S('extra.worm.rng'), serpent: S('extra.serpent (an index into things.pickups)'), rootsGuards: S('extra.rootsGuards'),
   lavaSpent: S('extra.lavaSpent'),
 };

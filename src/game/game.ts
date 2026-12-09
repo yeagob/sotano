@@ -216,6 +216,8 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
+import { IceGiants } from '../entities/ice-giants';
+import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
 import { SandFall } from '../world/sand-fall';
 import { inWormDesert, wormDesertCentre } from '../world/worm-desert';
@@ -697,6 +699,8 @@ export class Game {
   /** The worm's own stream (the run's `worm` fork), kept so a run save can carry its words. */
   private wormRng: Rng | null = null;
   private wormView: WormView | null = null;
+  private iceGuards: IceGiants | null = null;
+  private iceGuardsView: IceGiantsView | null = null;
   /** The kill's pedestal was laid this run (once per run). */
   private wormKnifeLaid = false;
   /** The last denied intention's sound (throttled, so the sound does not stack). */
@@ -871,6 +875,7 @@ export class Game {
       },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
       touched: (x, y, z, polarity) => {
+        if (this.below && this.iceGuards?.touch(x, y, z, polarity === 'negative')) return true;
         if (this.wormIntention(x, y, z, polarity)) return true;
         this.hearPresences(x, z, polarity);
         return false;
@@ -1066,6 +1071,8 @@ export class Game {
     this.worm = this.newWorm(sandbox !== null);
     this.portFittings?.dispose(); this.portFittings = null;
     this.harbour = this.newHarbour(sandbox !== null);
+    this.iceGuardsView?.dispose(); this.iceGuardsView = null;
+    this.iceGuards = this.newIceGuards(sandbox !== null);
     this.wormKnifeLaid = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
     this.starMarks = { charted: new Set() }; this.hud.setCharted(this.starMarks.charted); this.starMapSeen = false;
@@ -1410,6 +1417,7 @@ export class Game {
       wanderLaps: [...this.wanderLaps].map(([id, lap]) => [id, ...lap.state()]),
       summoner: [...this.summoner],
       projectionSeq: [...this.projectionSeq],
+      ...(this.iceGuards ? { iceGuards: this.iceGuards.save() } : {}),
       worm: w && this.wormRng ? { ...w.saveState(), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
@@ -1431,6 +1439,7 @@ export class Game {
     this.wanderLaps = new Map(x.wanderLaps.map(([k, active, last, steps]) => [id(k), WanderLap.from([active, last, steps])]));
     this.summoner = new Map(x.summoner.map(([k, v]) => [id(k), id(v)]));
     this.projectionSeq = new Map(x.projectionSeq.map(([k, v]) => [id(k), v]));
+    if (x.iceGuards) this.iceGuards?.restore(x.iceGuards);
     if (this.worm && x.worm) {
       this.worm.loadState(x.worm);
       this.wormRng?.setState(x.worm.rng);
@@ -3225,6 +3234,41 @@ export class Game {
             (!t.biomes.outerLandmarks?.desert || (this.world.get(x, y, z) !== AIR && !this.outerChestSupportAt(x, y, z)))) this.sandFall.remove(x, y, z);
       },
     }, cx, cz);
+  }
+
+  /** A v50/v51 biome has no ice landmark: do not retrofit defenders or terrain edits into those runs. */
+  private newIceGuards(sandbox: boolean): IceGiants | null {
+    const t = this.dw.terrain;
+    if (!t || sandbox || !(t.biomes as { outerLandmarks?: { ice?: unknown } }).outerLandmarks?.ice) return null;
+    const ground = (x: number, z: number) => {
+      x = Math.floor(x); z = Math.floor(z);
+      const natural = SURFACE_Y + t.height(x, z);
+      // The soles follow the surface (including their own ice pads), not a wall above the body.
+      for (let y = natural + 1; y >= natural - 4; y--) if (this.dw.get(x, y, z) !== AIR) return y + 1;
+      return natural - 4;
+    };
+    // The squad asks for the same few cells on successive frames. Invalidate this bounded stencil
+    // on actual voxel mutation; never reuse collision data across player edits or a new world.
+    let revision=-1; const solids=new Map<string,boolean>();
+    const solid=(x:number,y:number,z:number)=>{
+      if(revision!==this.dw.version||solids.size>4096){solids.clear();revision=this.dw.version;}
+      const key=x+','+y+','+z,known=solids.get(key);
+      if(known!==undefined)return known;
+      const value=this.dw.solid(x,y,z);solids.set(key,value);return value;
+    };
+    const squad: IceGiants = new IceGiants(t.cx, t.cz, { ground, solid,
+      step: (x, y, z, dx, dz) => {
+        const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
+        const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
+        if (squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) this.dw.set(bx, by, bz, AIR);
+        // Add at most one layer over original grade, never replace stone, player props, or the player's body.
+        const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
+        if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) this.dw.set(x, gy, z, MAT.ice);
+      },
+      strike: n => { this.damageActor(this.player, n, 'contact', 'ice-giant', 'world'); },
+      shatter: (x,y,z) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); },
+    });
+    return squad;
   }
 
   /** One cell of the crack line: the top block of the column breaks if it is sand (one block, never a body's cell). */
@@ -8106,7 +8150,12 @@ export class Game {
     const skyAir = !below && this.realm === 'sky' ? this.skyAirForces() : null;
     if (skyAir) this.skyWind!.advance(dt);
     this.player.airShield = this.stats.get('airShield') >= 1;
-    if (below) this.wormBefore(dt);
+    if (below) {
+      this.wormBefore(dt);
+      this.iceGuards?.tick(dt, b);
+      if (this.iceGuards?.active) this.iceGuardsView ??= new IceGiantsView(this.dungeonRoot);
+    }
+    this.iceGuardsView?.update(below ? this.iceGuards : null);
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air) => {
         const ev = this.bus.emit('jump', { velocity: v });
@@ -8220,6 +8269,7 @@ export class Game {
   private resetEnding() {
     this.allies = new AllyTally();
     this.companions = null;
+    this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.companionView?.dispose();
     this.companionView = null;
     this.companionChimes = 0;

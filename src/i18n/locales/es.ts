@@ -875,6 +875,7 @@ export const ES: Catalog = {
     'cause.toll': 'el precio de bajar',
     'cause.worm': 'el gran gusano',
     'cause.harbour-ray': 'la raya del puerto',
+    'cause.ice-giant': 'un gigante de hielo',
     'tier.black': 'rango negro',
     'tier.yellow': 'rango amarillo',
     'tier.red': 'rango rojo',

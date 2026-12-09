@@ -2,6 +2,7 @@
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
 import { isOuterAnchorId } from '../world/outer-landmark';
+import { WARDEN_CELLS } from '../entities/ice-giants';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
   BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
@@ -217,6 +218,17 @@ function words(x: unknown, w: string): [number, number, number, number] {
   return a.length === 4 ? [a[0], a[1], a[2], a[3]] : bad(w);
 }
 
+function parseIceGuards(x: unknown): NonNullable<ExtraPart['iceGuards']> {
+  if (!Array.isArray(x) || x.length > 3) return bad('iceGuards');
+  const ids = new Set<number>();
+  return arr(x,'iceGuards',(v,w) => {
+    const g=obj(v,w), id=int(g.id,w);
+    if (id<0 || id>=3 || ids.has(id) || !Array.isArray(g.missing) || g.missing.length>WARDEN_CELLS.length) return bad(w);
+    ids.add(id);
+    return { id,x:num(g.x,w),z:num(g.z,w),yaw:num(g.yaw,w),fall:num(g.fall,w),gait:num(g.gait,w),
+      state:oneOf(g.state,w,['standing','falling','shattered'] as const),missing:arr(g.missing,w,(n,k)=>{ const i=int(n,k); return i>=0&&i<WARDEN_CELLS.length?i:bad(k); }) };
+  });
+}
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
   const ints = (v: unknown, w: string) => arr(v, w, int);
@@ -239,6 +251,7 @@ function extra(x: unknown): ExtraPart {
     }),
     summoner: arr(o.summoner, 'summoner', (v, w) => pair(v, w, int, int)),
     projectionSeq: arr(o.projectionSeq, 'projectionSeq', (v, w) => pair(v, w, int, int)),
+    ...(o.iceGuards === undefined ? {} : { iceGuards: parseIceGuards(o.iceGuards) }),
     worm: nullable(o.worm, 'worm', (v, w) => {
       const m = obj(v, w);
       return {

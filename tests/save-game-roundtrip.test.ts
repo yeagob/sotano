@@ -165,6 +165,52 @@ const twin = (h: GameT, e: Any): Any => beings(h).find(o => o.def === e.def && o
 describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', () => {
   const T = { timeout: 60000 };
 
+  it('ice wardens: actual game entry, terrain edits, a hit to the visible leg and Continue', T, async () => {
+    const { Biomes } = await import('../src/world/biomes');
+    const { WARDEN_CELLS } = await import('../src/entities/ice-giants');
+    // Simulate the eligible-generation registry while this slice lands independently of the castle.
+    const proto = Biomes.prototype, prior = Object.getOwnPropertyDescriptor(proto, 'outerLandmarks');
+    Object.defineProperty(proto,'outerLandmarks',{configurable:true,writable:true,value:{ice:{}}});
+    try {
+      const g = await calmGame(), x = g as Any, squad = x.iceGuards;
+      expect(squad).toBeTruthy();
+      const guard = squad.guards[0], b = g.player.body, original = [b.x,b.y,b.z];
+      b.x=guard.x; b.z=guard.z+10; b.y=squad.world.ground(b.x,b.z);
+      for (let i=0;i<80;i++) g.step();
+      expect(squad.active).toBe(true);
+      expect(x.iceGuardsView).toBeTruthy();
+      const terrain=g.dw.terrain!;
+      const cx=terrain.cx, cz=terrain.cz-1600, footprint=squad.world;
+      // The x=cx+5 column is inside the arrival/entrance lane, cx+6 is legal. Exercise both writes in Game's real provider.
+      const border=cx+5, top=footprint.ground(border,cz)-1;
+      g.dw.set(border,top,cz,MAT.ice);
+      const above=g.dw.get(border,top+1,cz);
+      footprint.step(border+1,footprint.ground(border+1,cz)-1,cz,1,0);
+      expect(g.dw.get(border,top,cz)).toBe(MAT.ice); // protected trailing cell must not be cracked
+      footprint.step(border,top,cz,-1,0);
+      expect(g.dw.get(border,top+1,cz)).toBe(above); // protected leading cell must not be raised
+      const outer=cx+9, track=footprint.ground(outer,cz)-1, back=footprint.ground(outer-1,cz)-1;
+      g.dw.set(outer-1,back,cz,MAT.ice);
+      footprint.step(outer,track,cz,1,0);
+      expect(g.dw.get(outer-1,back,cz)).toBe(AIR);
+      expect(g.dw.get(outer,track+1,cz)).toBe(MAT.ice);
+      const knee=WARDEN_CELLS.findIndex(c=>c.part==='left'&&c.y===2), cell=guard.cell(knee);
+      const { intentFromStats } = await import('../src/combat/intents');
+      const { Vector3 } = await import('three');
+      x.intents.fire(intentFromStats(g.stats.all,'negative'),new Vector3(cell.x,cell.y,cell.z),new Vector3(0,0,1),new Vector3());
+      x.intents.update(1/120);
+      expect(guard.gone.has(knee)).toBe(true);
+      [b.x,b.y,b.z]=original;
+      expect(settle(g)).toBeNull();
+      const {h,first}=await roundTrip(g);
+      expect(first.extra.iceGuards?.[0].missing).toContain(knee);
+      expect((h as Any).iceGuards.guards[0].gone.has(knee)).toBe(true);
+      expect(h.dw.get(outer-1,back,cz)).toBe(AIR); expect(h.dw.get(outer,track+1,cz)).toBe(MAT.ice);
+    } finally {
+      if(prior) Object.defineProperty(proto,'outerLandmarks',prior);
+      else Reflect.deleteProperty(proto,'outerLandmarks');
+    }
+  });
   it('tunnels: the minimap\'s dug cells', T, async () => {
     const g = await calmGame(), x = g as Any;
     x.tunnels.dig(10, 150, 12); x.tunnels.dig(10, 151, 12); x.tunnels.dig(40, 150, 7);
