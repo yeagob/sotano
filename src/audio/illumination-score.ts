@@ -1,6 +1,6 @@
 // An original score for Unity: one small bell motif rises with the platform, changes colour under the words
 // and comes home on D(add9). This music goes to the ordinary music bus, never directly to the speakers.
-import { FINALE_HANDOFF, FINALE_LINES, FINALE_READY } from '../sky/totality/finale-timing';
+import { FINALE_HANDOFF, FINALE_LINES, FINALE_MAX_FRAME_S, FINALE_READY } from '../sky/totality/finale-timing';
 
 interface Note { at: number; midi: number; length: number; gain: number; pan: number; kind: 'bell' | 'air' }
 const bell = (at: number, midi: number, length: number, gain: number, pan = 0): Note => ({ at, midi, length, gain, pan, kind: 'bell' });
@@ -37,13 +37,13 @@ export function midiHz(note: number): number { return 440 * 2 ** ((note - 69) / 
 export class ScoreCursor {
   private next = 0;
   private last = -Infinity;
-  constructor(private readonly notes = [...ILLUMINATION_SCORE].sort((a, b) => a.at - b.at), private readonly late = 0.28) {}
+  constructor(private readonly notes = [...ILLUMINATION_SCORE].sort((a, b) => a.at - b.at), private readonly late = FINALE_MAX_FRAME_S) {}
   advance(elapsed: number, play: (note: Note) => void) {
     if (!Number.isFinite(elapsed) || elapsed < this.last) return;
     this.last = elapsed;
     while (this.next < this.notes.length && this.notes[this.next].at <= elapsed + 1e-8) {
       const n = this.notes[this.next++];
-      if (elapsed - n.at <= this.late) play(n);
+      if (elapsed - n.at <= this.late + 1e-8) play(n);
     }
   }
 }

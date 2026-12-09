@@ -16,7 +16,7 @@ import { AscentCompanions, COMPANIONS, roster, shownCount } from '../src/game/as
 import { loadMeta, type MetaStore } from '../src/game/meta';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
-import { finaleFrame, FINALE_HANDOFF, FINALE_LINES, FINALE_READY } from '../src/sky/totality/finale-timing';
+import { finaleFrame, FINALE_HANDOFF, FINALE_LINES, FINALE_MAX_FRAME_S, FINALE_READY } from '../src/sky/totality/finale-timing';
 import { ILLUMINATION_SCORE, midiHz, ScoreCursor } from '../src/audio/illumination-score';
 import { SkyRealm } from '../src/sky/sky-realm';
 import { ASCENSION, Ascension, CARD_AT, lightAt, onLast, ridePath } from '../src/sky/totality/ascension';
@@ -196,6 +196,20 @@ describe('the four lines of Unity and their original bell score (#690)', () => {
     expect(heard[0]).toBeGreaterThan(FINALE_HANDOFF.VOICE_WAIT + FINALE_HANDOFF.VOICE_FADE);
     score.advance(7, play);
     expect(heard).toHaveLength(ILLUMINATION_SCORE.length);
+  });
+
+  it('keeps the line and score together on a full presentation step, without replay after an unbounded gap', () => {
+    const score = new ScoreCursor(), heard: number[] = [];
+    const play = (n: { at: number }) => heard.push(n.at);
+    const before = 12.695, after = before + FINALE_MAX_FRAME_S;
+    score.advance(before, play);
+    const beforeCount = heard.length;
+    expect(finaleFrame(before).count).toBe(1);
+    expect(finaleFrame(after).count).toBe(2);
+    score.advance(after, play);
+    expect(heard.slice(beforeCount)).toEqual([12.7, 12.7]);
+    score.advance(33, play);
+    expect(heard.slice(beforeCount)).toEqual([12.7, 12.7]);
   });
 
   it('scores each line, opens softly before it, and leaves room for the final decay', () => {

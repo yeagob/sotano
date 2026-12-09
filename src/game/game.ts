@@ -210,6 +210,7 @@ import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
 import { ASCENSION } from '../sky/totality/ascension';
 import { IlluminationFinale } from './illumination-finale';
+import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
 import { ALLY_KINDS, AllyTally, allyKindOf, type AllyKind } from './ally-tally';
 import { AscentCompanions, roster } from './ascent-companions';
 import { CompanionView } from '../render/companion-view';
@@ -8066,7 +8067,7 @@ export class Game {
       this.hud.restartHoldProgress(0);
       return;
     }
-    const presentationDt = Math.min(Math.max(0, dt), 0.3);
+    const presentationDt = Math.min(Math.max(0, dt), FINALE_MAX_FRAME_S);
     dt = Math.min(dt, 0.05);
     const inp = this.input;
     inp.poll(dt);
