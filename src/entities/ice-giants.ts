@@ -1,7 +1,7 @@
 import { raycastVoxels } from '../physics/raycast';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { BASE_STATS } from '../core/stats';
-// The gate wardens have no HP/actor entry. Each numbered cube is either present or absent.
+// The gate wardens have no HP/actor entry. Each numbered cube keeps its own excavation and fracture.
 export type Point3 = {
   x: number;
   y: number;
@@ -134,6 +134,7 @@ export interface GiantSave {
   gait: number;
   variant?: WardenRank;
   legDamage?: [cube: number, mining: number][];
+  bodyDamage?: [cube: number, mining: number][];
 }
 export interface GiantWorld {
   ground(x: number, z: number): number;
@@ -221,9 +222,9 @@ type WardenRank = 0 | 1 | 2;
 const DIRECTIONS = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
 export function isWardenRank(n: number): n is WardenRank { return n === 0 || n === 1 || n === 2; }
 /** The old legs took one basic hit, so base mining gives the intended 10 / 20 / 50-hit breakpoints. */
-export function wardenLegHardness(rank?: WardenRank): number { return BASE_STATS.mining * ([5, 10, 25] as const)[rank ?? 0]; }
+export function wardenVoxelHardness(rank?: WardenRank): number { return BASE_STATS.mining * ([5, 10, 25] as const)[rank ?? 0]; }
 /** Older files store absolute excavation and accepted up to twice the current threshold. */
-export function wardenLegSnapshotCap(rank?: WardenRank): number { return 2 * wardenLegHardness(rank); }
+export function wardenLegSnapshotCap(rank?: WardenRank): number { return 2 * wardenVoxelHardness(rank); }
 
 // The base catalogue is stable. New torso and arm courses are appended, not interpolated into the old IDs.
 const CELLS_PER_COURSE = 8;
@@ -317,7 +318,7 @@ function slabHits(solid: GiantWorld['solid'], s: Slab, x: number, base: number, 
 }
 export class IceGiant {
   readonly gone = new Set<number>();
-  private readonly legDamage = new Map<number, number>();
+  private readonly voxelDamage = new Map<number, number>();
   state: GiantState = 'standing';
   x: number;
   y = 0;
@@ -402,29 +403,30 @@ export class IceGiant {
     const x = lateral * Math.cos(tilt) + side * y * Math.sin(tilt);
     return { x: this.x + x * Math.cos(this.yaw) + z * Math.sin(this.yaw), y: this.y + y * Math.cos(tilt) - side * lateral * Math.sin(tilt), z: this.z + z * Math.cos(this.yaw) - x * Math.sin(this.yaw) };
   }
-  get legHardness(): number { return wardenLegHardness(this.variant); }
-  damageOn(i: number): number { return this.legDamage.get(i) ?? 0; }
+  get voxelHardness(): number { return wardenVoxelHardness(this.variant); }
+  damageOn(i: number): number { return this.voxelDamage.get(i) ?? 0; }
   /** Visible fracture stage, from intact to widened diagonal cracks. */
   crackAt(i: number): number {
     const damage = this.damageOn(i);
-    return damage > 0 ? Math.min(4, 1 + Math.floor(4 * damage / this.legHardness)) : 0;
+    return damage > 0 ? Math.min(4, 1 + Math.floor(4 * damage / this.voxelHardness)) : 0;
   }
   /** Uses mining, not projection damage; positive intentions never call this. */
   hit(i: number, mining: number): boolean {
     if (this.state !== 'standing' || !Number.isInteger(i) || i < 0 || i >= this.cells.length || this.gone.has(i) || !Number.isFinite(mining) || mining <= 0)
       return false;
-    if (isWardenLeg(i)) {
-      const total = this.damageOn(i) + mining;
-      if (total + 1e-8 < this.legHardness) {
-        this.legDamage.set(i, total);
-        return true;
+    const total = this.damageOn(i) + mining;
+    if (total + 1e-8 < this.voxelHardness) {
+      this.voxelDamage.set(i, total);
+      return true;
+    }
+    this.voxelDamage.delete(i);
+    this.gone.add(i);
+    if (i === wrist || this.cells[i].detail === 'grip') {
+      for (const weapon of weaponIds) {
+        this.gone.add(weapon); // The maul still detaches as an assembly when its grip breaks.
+        this.voxelDamage.delete(weapon);
       }
     }
-    this.legDamage.delete(i);
-    this.gone.add(i);
-    if (i === wrist || this.cells[i].detail === 'grip')
-      for (const weapon of weaponIds)
-        this.gone.add(weapon);
     if (isWardenLeg(i) && !hasFootprint(this.gone)) {
       this.state = 'falling';
       this.windup = 0;
@@ -433,15 +435,23 @@ export class IceGiant {
     return true;
   }
   save(): GiantSave {
+    // Keep the established leg field readable by earlier builds; only the new body field is optional.
+    const legDamage: NonNullable<GiantSave['legDamage']> = [], bodyDamage: NonNullable<GiantSave['bodyDamage']> = [];
+    for (const entry of this.voxelDamage)
+      (isWardenLeg(entry[0]) ? legDamage : bodyDamage).push(entry);
     return { id: this.id, x: this.x, z: this.z, yaw: this.yaw, missing: [...this.gone], state: this.state, fall: this.fall, gait: this.phase,
       ...(this.variant === undefined ? {} : { variant: this.variant }),
-      ...(this.legDamage.size ? { legDamage: [...this.legDamage] } : {}) };
+      ...(legDamage.length ? { legDamage } : {}), ...(bodyDamage.length ? { bodyDamage } : {}) };
   }
-  restoreLegDamage(saved?: readonly [number, number][]): void {
-    this.legDamage.clear();
-    for (const [i, damage] of saved ?? [])
+  restoreDamage(legs?: readonly [number, number][], body?: readonly [number, number][]): void {
+    this.voxelDamage.clear();
+    // Old legs might already have more damage than today's threshold after their earlier rebalance.
+    for (const [i, damage] of legs ?? [])
       if (isWardenLeg(i) && !this.gone.has(i) && damage > 0 && damage < wardenLegSnapshotCap(this.variant))
-        this.legDamage.set(i, Math.min(damage, this.legHardness - .0001));
+        this.voxelDamage.set(i, Math.min(damage, this.voxelHardness - .0001));
+    for (const [i, damage] of body ?? [])
+      if (Number.isInteger(i) && i >= 0 && i < this.cells.length && !isWardenLeg(i) && !this.gone.has(i) && damage > 0 && damage < this.voxelHardness)
+        this.voxelDamage.set(i, damage);
   }
 }
 export class IceGiants {
@@ -1017,7 +1027,7 @@ export class IceGiants {
       for (const n of e.missing)
         if (Number.isInteger(n) && n >= 0 && n < g.cells.length)
           g.gone.add(n);
-      g.restoreLegDamage(e.legDamage);
+      g.restoreDamage(e.legDamage, e.bodyDamage);
       g.positioned = true;
       g.x = goodPose?e.x:g.homeX;
       g.z = goodPose?e.z:g.homeZ;
