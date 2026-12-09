@@ -21,22 +21,21 @@ const [BX, BZ] = wormDesertCentre(CX, CZ);
 
 describe('the diamond castle (#661)', () => {
   for (const seed of [0, 3, 43, 0x7fffffff]) it('has a traversable maze and twelve locked caches: ' + seed, () => {
-    const { structure: s, chests, entrance, gate } = createDesertCastle(seed, CX, CZ);
+    const { structure: s, chests, entrance, gate, landing } = createDesertCastle(seed, CX, CZ);
     expect(chests).toHaveLength(12);
     expect(new Set(chests.map(p => p.id)).size).toBe(12);
     expect(new Set(chests.map(p => p.keys))).toEqual(new Set([1, 2, 3]));
-    const cells = new Set<string>(), todo = [[gate.x, gate.z]];
-    expect(s.at(entrance.x, entrance.d, entrance.z, 3)).toBe(AIR);
+    const cells = new Set<string>(), todo = [[landing.x, landing.z]];
+    expect(s.at(entrance.x, entrance.d, entrance.z, 3)).toBe(-1); // natural air above the forecourt
     expect([0,1].map(h => s.at(gate.x,gate.d+h,gate.z,3))).toEqual([MAT.diamond,MAT.diamond]);
-    // Walk inside the curtain only: no route may cheat by going round the outside.
+    // The upper stair landing joins the whole maze; no route may go outside the curtain.
     const left = BX + 10, north = BZ + 10, right = left + 55, south = north + 55;
-    const cuts = (x:number,d:number,z:number) => x===gate.x && z===gate.z && (d===gate.d || d===gate.d+1);
-    const accessible = (x:number,d:number,z:number) => cuts(x,d,z) || (s.at(x,d,z,3) === AIR && !chests.some(c=>c.x===x && c.z===z && c.d===d));
+    const accessible = (x:number,d:number,z:number) => s.at(x,d,z,3) === AIR && !chests.some(c=>c.x===x && c.z===z && c.d===d);
     while (todo.length) {
       const [x, z] = todo.pop()!, id = x + ',' + z;
       if (x < left || x > right || z < north || z > south || cells.has(id)) continue;
-      if ([0, 1].some(h => !accessible(x, entrance.d + h, z))) continue;
-      if (s.at(x, entrance.d - 1, z, 3) !== MAT.diamond) continue;
+      if ([0, 1].some(h => !accessible(x, landing.d + h, z))) continue;
+      if (s.at(x, landing.d - 1, z, 3) !== MAT.diamond) continue;
       cells.add(id); todo.push([x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]);
     }
     const inner = chests.filter(p => p.id.includes('gallery'));
@@ -52,20 +51,25 @@ describe('the diamond castle (#661)', () => {
   });
 
   it('encloses every gallery with a roof and sealed curtain; the spires, keep and windows are real terrain', () => {
-    const {structure:s,gate}=createDesertCastle(9,CX,CZ), floor=gate.d-1;
+    const {structure:s,landing}=createDesertCastle(9,CX,CZ), floor=landing.d-1;
     const at=(u:number,h:number,v:number)=>s.at(BX+10+u,floor+h,BZ+10+v,3);
     const solid=(m:number)=>m!==AIR && m!==-1;
     for(let v=0;v<=55;v++) for(let u=0;u<=55;u++){
       let roof=false;
-      for(let h=8;h<=18;h++) if(solid(at(u,h,v))){roof=true; break;}
+      for(let h=13;h<=20;h++) if(solid(at(u,h,v))){roof=true; break;}
       expect(roof).toBe(true);
       if(u===0 || u===55 || v===0 || v===55)
-        for(let h=1;h<=10;h++) expect(solid(at(u,h,v))).toBe(true);
+        for(let h=1;h<=16;h++) expect(solid(at(u,h,v))).toBe(true);
     }
     expect(at(27,48,31)).toBe(MAT.diamond);
     for(const u of [1,54]) for(const v of [1,54]) expect(at(u,34,v)).toBe(MAT.diamond);
-    expect(at(7,5,0)).toBe(MAT.meteorglass);
-    expect(at(7,5,1)).toBe(MAT.diamond); // no crawl-through or glass-only shortcut
+    expect(at(7,8,0)).toBe(MAT.meteorglass);
+    expect(at(7,8,1)).toBe(MAT.diamond); // no crawl-through or glass-only shortcut
+    for(let h=1;h<7;h++) for(let u=0;u<=55;u++) expect(at(u,h,0)).not.toBe(MAT.meteorglass);
+    for(const [u,h] of [[-12,-9],[-8,-6],[-4,-3],[0,0]]) {
+      expect(at(u,h,23)).toBe(MAT.diamond);
+      if(u<0) expect(at(u,h+1,23)).toBe(-1);
+    }
   });
 
   it('is 4x obsidian HP with the same armour, one tier higher', () => {
@@ -151,7 +155,7 @@ describe('the diamond castle (#661)', () => {
       for(const [dx,dz] of [[0,1],[-1,0],[1,0],[0,-1]]) for(const dy of [0,1,-1]){
         const to={x:q.x+dx,y:q.y+dy,z:q.z+dz};
         if(to.x<castle.structure.x0 || to.x>castle.structure.x1 ||
-          to.z<gz-12 || to.z>castle.structure.z1 || to.y<y-12 || to.y>y+8) continue;
+          to.z<gz-12 || to.z>castle.structure.z1 || to.y<y-12 || to.y>y+12) continue;
         if(came.has(key(to))||!reachable(to)) continue;
         if(dy===1&&!clear({...q,y:q.y+1}) || dy===-1&&!clear({...to,y:q.y})) continue;
         came.set(key(to),q); queue.push(to);
@@ -185,7 +189,8 @@ describe('the diamond castle (#661)', () => {
       expect(p.body.y).toBeCloseTo(to.y);
     };
     for(const q of path.slice(1))walk(q);
-    expect(p.body.z).toBeGreaterThan(gz+1);
+    expect(p.body.z).toBeGreaterThan(gz+12);
+    expect(p.body.y).toBeGreaterThanOrEqual(SURFACE_Y+castle.landing.d);
     expect(seesChest({x:Math.floor(p.body.x),y:p.body.y,z:Math.floor(p.body.z)})).toBeTruthy();
     for(const q of path.slice(0,-1).reverse())walk(q);
     expect(p.body.z).toBeLessThan(gz-6);
