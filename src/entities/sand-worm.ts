@@ -273,7 +273,8 @@ export class SandWorm {
         const x = this.emerge[0] + this.dir[0] * WORM.breachLen * k, z = this.emerge[1] + this.dir[1] * WORM.breachLen * k;
         const y = this.underY(x, z) + (this.swimY(x, z) - this.underY(x, z)) * k + WORM.breachPeak * Math.sin(Math.PI * k);
         this.moveHead(x, y, z);
-        if (body && !this.struck && !this.rider) {
+        // A v52 tame worm can re-emerge after Continue, but its old leap must not strike its rider again.
+        if (body && !this.struck && !this.rider && !(this.host.excavatesLandmarks && this.tamed)) {
           const h = this.head, d = Math.hypot(body.x - h.x, body.y + body.h / 2 - h.y, body.z - h.z);
           if (d < WORM.radius + 1) { this.struck = true; hit = true; }
         }

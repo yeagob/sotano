@@ -206,6 +206,22 @@ describe('the autosave in a whole Game (#497)', () => {
     if (!saved) throw Error('tame checkpoint was lost');
     expect(h.g.resume(saved)).toEqual({ ok: true });
     expect((h.g as Any).worm).toMatchObject({ state:'hidden', tamed:true, warmth:5, rodeTame:true });
+    const resumed = (h.g as Any).worm, body = h.g.player.body;
+    body.x = resumed.cx; body.y = h.g.dw.terrain!.groundAt(resumed.cx,resumed.cz)+1; body.z = resumed.cz; body.onGround = true;
+    for (let i=0;i<4200 && resumed.state !== 'breach';i++) resumed.update(1/60, body, true);
+    expect(resumed.state).toBe('breach');
+    const before = h.g.player.hp;
+    let touched = false;
+    for (let i=0;i<180 && resumed.state === 'breach';i++) {
+      const head = resumed.head;
+      body.x = head.x; body.y = head.y - body.h/2; body.z = head.z;
+      // Use the full Game callback that translates the worm's leap into damage and a shove.
+      (h.g as Any).wormBefore(1/60);
+      touched ||= Math.hypot(body.x-resumed.head.x, body.y+body.h/2-resumed.head.y,body.z-resumed.head.z)<2;
+    }
+    expect(touched).toBe(true);
+    expect(h.g.player.hp).toBe(before);
+    expect(resumed.struck).toBe(false);
     h.g.newRun(encodeSeed(42), undefined, { genVersion: 51 });
     const legacy = (h.g as Any).worm;
     legacy.state = 'cruise'; legacy.tamed = true;
