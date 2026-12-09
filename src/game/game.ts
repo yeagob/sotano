@@ -139,7 +139,7 @@ import {
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
 import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
-import { OUTER_LANDMARK_GENERATION, outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
+import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
@@ -1018,6 +1018,7 @@ export class Game {
     if (!this.roomLight) roomLightOff();
     if (this.roomLight) { this.roomLight.enabled = this.lightTorch; this.roomLight.objects = this.lightObject; }
     this.dressing = new RoomDressing(this.dungeonRoot, this.roomLight);
+    this.objectScan = 0;
     this.pageStone?.dispose();
     this.pageStone = new PageStone(this.dungeonRoot);
     this.stoneGone = false; this.stoneBlock = undefined;
@@ -2593,7 +2594,7 @@ export class Game {
     if (world !== this.dw) return sim;
     // falling sand hears every changed cell too (worm-desert/README.md): a cell that turns to air under sand starts it falling
     const wake = world.onChange;
-    const placedFalls = this.rng.genVersion === OUTER_LANDMARK_GENERATION;
+    const placedFalls = supportsOuterLandmarks(this.rng.genVersion);
     world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z, placedFalls); };
     return sim;
   }
@@ -3372,7 +3373,7 @@ export class Game {
 
   private updateSand(dt: number) {
     if (!this.sandFall.pending) return;
-    const modern = this.rng.genVersion === OUTER_LANDMARK_GENERATION;
+    const modern = supportsOuterLandmarks(this.rng.genVersion);
     const excavates = this.dw.terrain?.biomes.outerLandmarks?.desert !== undefined;
     const blocked = (x: number, y: number, z: number) => this.bodyIn(x, y, z);
     if (!modern) { this.sandFall.step(this.world, undefined, blocked, excavates); return; }
@@ -3407,7 +3408,7 @@ export class Game {
    * Edge/foot contact, fluids, and intentionally phased players are not entombed. */
   private playerHeadBuried(): boolean {
     const p = this.player, b = p.body;
-    return this.rng.genVersion === OUTER_LANDMARK_GENERATION && !p.dead && !p.ghost && !this.phasing &&
+    return supportsOuterLandmarks(this.rng.genVersion) && !p.dead && !p.ghost && !this.phasing &&
       this.world.solid(Math.floor(b.x), Math.floor(b.y + p.eyeHeight), Math.floor(b.z));
   }
 
@@ -7963,6 +7964,21 @@ export class Game {
     saveSettings(record);
   }
 
+  /** Prepare the rendered camera's room and torch uniforms even when the world clock is stopped. */
+  private presentRoomLighting() {
+    const frame = this.objectScan++;
+    if (frame === 0) this.dressing?.prepareStill(id => this.roomState.get(id)?.cleared ?? false);
+    if (!this.roomLight) return;
+    const eye = this.camera.position;
+    this.roomLight.update(eye.x, eye.y, eye.z);
+    // Patch lit materials the first time they are drawn, then pick up new objects a few times a second.
+    if (frame % 15 === 0) {
+      this.roomLight.lightObjects(this.scene, undefined, m => this.dynamicLights.attach(m));
+      this.roomLight.lightObjects(this.hands.scene, this.handsFrame);
+    }
+    this.handsFrame.value.multiplyMatrices(this.camera.matrixWorld, this.hands.camera.matrixWorldInverse);
+  }
+
   /**
    * Feeds the dynamic lights for this frame (DECISIONS §15.1): the practices lying in the world (a soft breath at 0.5 Hz,
    * fading in when they pop), the intentions in flight and the Dr. Launcher's missiles. A switched-off kind gives no
@@ -8238,6 +8254,7 @@ export class Game {
     if (!this.backdropOnly) spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
     this.kickFov(running);
+    if (below) this.presentRoomLighting();
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     this.updateDynamicLights();
     if (!this.hud.sanctuary.covering) {
@@ -8362,16 +8379,6 @@ export class Game {
     this.bus.flush();
     if (below) {
       this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
-      // the rooms nearest the eye and their torches go to the shader (render/room-light.ts)
-      this.roomLight?.update(this.camera.position.x, this.camera.position.y, this.camera.position.z);
-      if (this.roomLight) {
-        // moving things take the rooms' light too: new materials are patched a few times a second (no shadows)
-        if (this.objectScan++ % 15 === 0) {
-          this.roomLight.lightObjects(this.scene, undefined, m => this.dynamicLights.attach(m));
-          this.roomLight.lightObjects(this.hands.scene, this.handsFrame);
-        }
-        this.handsFrame.value.multiplyMatrices(this.camera.matrixWorld, this.hands.camera.matrixWorldInverse);
-      }
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);

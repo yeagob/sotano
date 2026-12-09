@@ -71,6 +71,8 @@ The Roots' ambient went 0.18 → 0.15 (owner, 2026-12-06: "a little more darknes
 
 **Graphics options:** **Light on objects** / *Luz sobre los objetos* (saved as `objectLight`, on by default): off, moving things keep the scene's fixed light. **Torch light** / *Luz de las antorchas* (Graphics page, saved in `the-roots.settings` as `torchLight`, on by default). Off, the rooms are drawn without shade and without pools.
 
+**First frame and Continue preview** (#680). The very first world draw of the title uses the same camera-sampled room and object lights as play. The renderer submits room bounds, mood and nearby flames after setting its real view, before the translucent and opaque world is drawn. The original starting camera, doors and menu layout are unchanged. The saved-run preview reuses the same lighting path from its restored camera, room states and support voxels. Its fixtures start at their saved room's light level, with no simulation or flame time elapsed; a missing support does not light the saved scene. If the saved scene isn't available, the title's ordinary lit start view stays visible. Both views respect graphics options and the classic comparison.
+
 ## 4. Fixtures and their light (built, DECISIONS §15)
 
 Wall fire lamps on an iron bracket, in **every room, dry or damp**: `lampCount(tiles) = clamp(round(floor tiles / 45), 1, 4)` (`TILES_PER_LAMP` 45, `MAX_LAMPS` 4), at least `LAMP_SPACING` = 6 blocks apart, a new wall preferred for each, at row `min(2, height − 2)`. Each lamp is one source of the room light (0.5 blocks in front of the wall). Soot above: a film `ink.ash` 0.01 proud of the wall and a darker blot `ink.void` 0.016 proud that stops 0.02 under the film's top, so no two soot faces share a plane (in one plane they flickered at the top of the fixture, owner 2026-12-06). No dirt on the joins: its stains read as a cut skirting in the Roots and as odd things by the doors of floor 2, so it was removed (owner, 2026-12-06). Moss in damp corners, shaded by the room light like the floor under it. `tests/lamp-faces.test.ts` checks the iron lamp and the Roots' sconce for coplanar faces of different colours. Placement is a hash of the room's id; it never moves a seed pin. Lamps keep clear of every wall panel and its reading margin (`clearsWallPanels`). Code: `src/render/dressing-plan.ts`, `src/render/room-dressing.ts`.
@@ -138,6 +140,8 @@ Owner, 2026-12-06: the panels are **elegant holographic sheets projected onto th
 | 2026-12-06 | The cracks of a block behind a panel's hologram drew in front of it: they draw behind it now (§3, Cracks). |
 | 2026-12-08 | The photo wall and the chakra map take the tutorial panels' projected look: one sheet builder for the three (§6, issue #601). |
 | 2026-12-08 | Issue #619 (a request, not yet an owner ruling): in completely dark areas the player gives a subtle, warm, player-centred light that shows the blocks and objects within about one block, and nothing far away; the dark atmosphere stays. Built as the player's near light (§5) with the numbers above, for the owner to confirm. |
+
+| 2026-12-09 | The main menu's actual starting room should retain the warm lighting seen in play; don't substitute a color filter or a different shot (#680). |
 
 ## 10. Performance
 
