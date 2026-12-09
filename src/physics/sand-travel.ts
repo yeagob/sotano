@@ -11,9 +11,9 @@ const LIP_RANGE = 5.8, MIN_CREST_SPEED = 7;
 const DROP_FLIGHT = (DUNE_CREST_SPEED + Math.sqrt(DUNE_CREST_SPEED ** 2 + 2 * GRAVITY)) / GRAVITY;
 
 export interface DuneFooting {
-  /** Live desert sand, not the original generator in a changed cell. */
+  /** Valid live footing for the glide (dry desert sand or a permanent solid cloud). */
   sand(x: number, y: number, z: number): boolean;
-  /** A native dune cell which is still genuine sand. Used for automatic lift, never an edited wall. */
+  /** Native terrain for the automatic lift; never an edited wall or a transient solid. */
   dune(x: number, y: number, z: number): boolean;
   /** Actual player-solid terrain and fluids (the glide does not cover liquid). */
   blocked(x: number, y: number, z: number): boolean;
@@ -22,7 +22,7 @@ export interface DuneFooting {
 type DuneMove = { kind: 'slide' | 'step'; x: number; y: number; z: number } | { kind: 'crest' };
 type Column = (x: number, z: number) => boolean;
 
-/** Any foot may rest on sand, but the support intervals together must cover the entire movement.
+/** Any part of the footprint may rest on valid terrain, but the support intervals together must cover the entire movement.
  * Two separate banks with a gap between them cannot carry a traveller across. */
 function groundedPath(b: Body, x: number, z: number, supported: Column): boolean {
   const spans: [number, number][] = [];
@@ -71,7 +71,7 @@ export class DuneStride {
     }
 
     // Only the immediate lee of a real dune can lift us, and only from a recent uphill glide.
-    // The full footprint still has either the original or lower natural sand under it throughout.
+    // The full footprint still has either the original or lower natural surface under it throughout.
     const down: Column = (cx, cz) => t.dune(cx, feet - 2, cz);
     const reach = Math.min(2.4, dist / (DUNE_PACE * dt) * DROP_FLIGHT);
     const lx = b.x + hx * reach, lz = b.z + hz * reach;

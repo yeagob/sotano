@@ -54,7 +54,7 @@ export interface PlayerUpdateOptions {
   air?: AirForces;
   /** Lucid Dream: the body flies (no gravity, steered as in flight) while the phase lasts. */
   phased?: boolean;
-  /** Journey is only offered in the living desert, never in the Sky or on a mount. */
+  /** Journey is offered only for dry desert sand or permanent Sky cloud footing, never on a mount. */
   dune?: DuneFooting;
 }
 
