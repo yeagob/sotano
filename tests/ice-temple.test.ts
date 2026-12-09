@@ -87,8 +87,8 @@ describe('the northern ice temple (#662)', () => {
       q.push([x-1,y,z],[x+1,y,z],[x,y-1,z],[x,y+1,z],[x,y,z-1],[x,y,z+1]);
     }
     expect(visited.size).toBe(count);
-    expect(voxel(e.x-27,floor+31,e.z)).toBe(MAT.obsidian);
-    expect(voxel(e.x-27,floor+35,e.z-54)).toBe(MAT.obsidian);
+    expect(voxel(e.x-27,floor+31,e.z)).toBe(MAT.diamond ?? MAT.obsidian);
+    expect(voxel(e.x-27,floor+35,e.z-54)).toBe(MAT.diamond ?? MAT.obsidian);
     expect(voxel(e.x+12,floor+2,e.z)).toBe(MAT.stone);
     expect(voxel(e.x+16,floor+7,e.z)).toBe(MAT.ice);
     // The true front window crosses the outer relief, not just a painted single face.
@@ -102,5 +102,27 @@ describe('the northern ice temple (#662)', () => {
       expect(voxel(e.x+dx,floor+dy,z)).toBe(AIR);
     for (let x=e.x-24; x<e.x+27; x+=6) for (let z=e.z-51; z<e.z; z+=6)
       expect(voxel(x,floor+11,z)).toBe(AIR);
+  });
+
+  it('only inlays diamond into the crowns of the four tallest keeps when that material is registered', () => {
+    const { entrance: e, reward, chests, structure: s } = createIceTemple(42, 119, 74);
+    const floor = e.d - 1;
+    const diamond = MAT.diamond;
+    const crowns = new Map<string, number>();
+    for (let x=s.x0; x<=s.x1; x++) for (let z=s.z0; z<=s.z1; z++) for (let y=s.d0; y<=s.d1; y++) {
+      if (s.at(x,y,z,-3) !== diamond) continue;
+      const east = x > e.x, south = z > e.z-27;
+      expect(Math.abs(x - (e.x + (east ? 27 : -27)))).toBeLessThanOrEqual(2);
+      expect(Math.abs(z - (south ? e.z : e.z-54))).toBeLessThanOrEqual(2);
+      expect(y-floor).toBeGreaterThanOrEqual(south ? 22 : 26);
+      const key = east + ':' + south;
+      crowns.set(key,(crowns.get(key) ?? 0)+1);
+    }
+    expect(crowns.size).toBe(diamond === undefined ? 0 : 4);
+    for (const n of crowns.values()) expect(n).toBeLessThanOrEqual(40);
+    for (const {x,z,d} of [...chests,reward]) {
+      expect(s.at(x,d,z,-3)).toBe(AIR);
+      expect(s.at(x,d-1,z,-3)).not.toBe(diamond);
+    }
   });
 });

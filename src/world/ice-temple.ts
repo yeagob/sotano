@@ -58,12 +58,19 @@ function facade(u: number, v: number, h: number, d: number, ground: number): num
   const corner = Math.max(ax,az);
   if (corner <= 4) {
     // Tall tapered octagonal keeps, with different north and south crowns.
-    const nearFront = v > MID, top = (nearFront ? 31 : 35) - 4 * corner - Number(ax + az > corner + 2) * 3;
+    const nearFront = v > MID, peak = nearFront ? 31 : 35;
+    const top = peak - 4 * corner - Number(ax + az > corner + 2) * 3;
     if (h <= top) {
       // The lantern course cuts straight through both exposed sides of each keep.
       const slot = ((ax <= 1 && az >= 2 && az <= 3) || (az <= 1 && ax >= 2 && ax <= 3));
       const slotBase = nearFront ? 15 : 17;
       if (slot && h >= slotBase && h <= slotBase + 5 - Number(ax + az === 4)) return AIR;
+      // The desert feature owns this registry entry. Isolated previews keep their
+      // original masonry until it is present. Inlays never reach below the crown.
+      const diamond = MAT.diamond;
+      if (diamond !== undefined && h >= peak - 9 &&
+          (corner <= 1 || (corner === 2 && ax === az)) &&
+          (h === top || h === peak - 8 || h === peak - 4)) return diamond;
       return masonry(h, top, ax + az === corner + 1 && h > 4);
     }
   }
