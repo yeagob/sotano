@@ -172,6 +172,8 @@ export interface ExtraPart {
 export interface RunSnapshot {
   /** The plain header the store keeps beside the bytes (RUN-SAVE §5), defined in run-store.ts. */
   header: RunHeader;
+  /** Whether debug commands disabled new achievements for this run (older snapshots omit it). */
+  debugAchievementsOff?: boolean;
   inputs: GenInputs;
   world: WorldPart;
   rooms: RoomsPart;

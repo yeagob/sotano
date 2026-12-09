@@ -334,6 +334,7 @@ export const ES: Catalog = {
     'banner.inspired': 'Inspirado en {credit}',
     'banner.continue': 'Haz clic para continuar',
 
+    'toast.debugAchievementsOff': 'Los logros están desactivados en esta partida.',
     'toast.newRun': 'Las raíces · semilla {seed}',
     'toast.seedInvalid': '«{input}» no es una semilla válida: nueva partida {seed}',
     'toast.seedVersion': 'Esta semilla es del generador v{v}; esta versión es la v{build}: la partida puede cambiar',
@@ -348,7 +349,7 @@ export const ES: Catalog = {
     'heart.blood': 'Corazón de sangre: sin recibir ningún golpe durante 30 segundos, se convierte en un corazón más.',
     'heart.bloodBroken': 'El golpe ha cortado el corazón de sangre.',
     'heart.bloodSlot': 'Corazón de sangre cargado: un corazón más.',
-    'heart.star': 'Corazón estrella: recuperas un corazón y 30 segundos intocable.',
+    'heart.star': 'Corazón estrella: recuperas un corazón y eres intocable durante 30 segundos; al tocar bloques poco sujetos, los rompes.',
     'heart.starEnd': 'La estrella se apaga.',
     'heart.berserker': 'Corazón berserker: más fuerte, más rápido, más alto. Poco alcance. Los disparos rebotan en ti.',
     'heart.berserkerLost': 'El corazón berserker se consume.',
@@ -1642,7 +1643,7 @@ export const ES: Catalog = {
       spiralgrowth: {
         name: 'Espiral de crecimiento',
         description: 'Crecer rara vez va en línea recta: gira sobre su propio centro y sigue adelante.',
-        effect: 'Cadencia ×2. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % del daño y de la excavación), y cada práctica se aplica a cada una.',
+        effect: 'Cadencia ×2. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % del daño y de la excavación), y los efectos sobre las intenciones pasan a cada hebra.',
         inspiredBy: 'la espiral de crecimiento, que se ve en conchas, hojas y cabezas de semillas (filotaxis)',
       },
       'walk-slow': {

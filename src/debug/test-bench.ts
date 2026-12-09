@@ -34,6 +34,7 @@ export interface BenchHelpers {
 export interface BenchGame {
   readonly player: { invulnT: number; keys: number; bombs: number; hp: number; flying: boolean; ghost: boolean };
   readonly maxHp: number;
+  markDebugCommand?(): void;
   readonly spiritNow: number;
   readonly inSky: boolean;
   readonly depth: number;
@@ -59,9 +60,9 @@ export class TestBench {
 
   get ghost() { return this.game.player.ghost; }
 
-  setFly(on: boolean) { this.game.player.flying = on; }
+  setFly(on: boolean) { this.game.markDebugCommand?.(); this.game.player.flying = on; }
 
-  setGhost(on: boolean) { this.game.player.ghost = on; }
+  setGhost(on: boolean) { this.game.markDebugCommand?.(); this.game.player.ghost = on; }
 
   setGod(on: boolean) {
     this.godOn = on;
@@ -80,21 +81,22 @@ export class TestBench {
     if (g.spiritNow < SPIRIT_MAX) g.refillSpirit();
   }
 
-  floor(k: number): boolean { return this.game.debugFloor(k); }
+  floor(k: number): boolean { this.game.markDebugCommand?.(); return this.game.debugFloor(k); }
 
-  sky() { this.game.debugSky(); }
+  sky() { this.game.markDebugCommand?.(); this.game.debugSky(); }
 
-  skyFloor(k: number): boolean { return this.game.debugSkyFloor(k); }
+  skyFloor(k: number): boolean { this.game.markDebugCommand?.(); return this.game.debugSkyFloor(k); }
 
   /** Stands the player on a secret zone of the Outer Void (OUTER_ZONES); false when the game refuses. */
-  zone(z: OuterZone): boolean { return this.game.debugZone(z); }
+  zone(z: OuterZone): boolean { this.game.markDebugCommand?.(); return this.game.debugZone(z); }
 
-  refillSpirit() { this.game.refillSpirit(); }
+  refillSpirit() { this.game.markDebugCommand?.(); this.game.refillSpirit(); }
 
-  give(id: string) { this.game.give(id); }
+  give(id: string) { this.game.markDebugCommand?.(); this.game.give(id); }
 
   /** Every practice (the sky's gifts too), without banners; the count of the ones gained. */
   giveAll(): number {
+    this.game.markDebugCommand?.();
     let n = 0;
     for (const def of ITEMS) if (this.game.grant(def.id)) n++;
     return n;

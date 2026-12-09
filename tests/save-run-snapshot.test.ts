@@ -114,3 +114,10 @@ describe('version rules (RUN-SAVE §9.2)', () => {
     expect(classifyRun(at(RUN_VERSION + 1, GEN_VERSION - 2), build)).toBe('readOnly');
   });
 });
+
+
+it('round-trips an optional debug achievement restriction, and rejects malformed values', () => {
+  const snapshot = { ...sampleSnapshot(), debugAchievementsOff: true };
+  expect(decodeRunSnapshot(encodeRunSnapshot(snapshot))).toEqual(snapshot);
+  expect(parseRunSnapshot({ ...snapshot, debugAchievementsOff: 'true' })).toBeNull();
+});

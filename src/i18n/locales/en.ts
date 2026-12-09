@@ -363,6 +363,7 @@ const messages = {
   'toll.sec.item': 'Practices',
 
   // ── toasts ──
+  'toast.debugAchievementsOff': 'Achievements are off for this run.',
   'toast.newRun': 'The roots · seed {seed}',
   'toast.seedInvalid': '"{input}" isn\'t a valid seed: new run {seed}',
   'toast.seedVersion': 'This seed is from generator v{v}; this build is v{build}: the run may differ',
@@ -377,7 +378,7 @@ const messages = {
   'heart.blood': 'Blood heart: take no hit for 30 seconds and it becomes one more heart.',
   'heart.bloodBroken': 'The hit stopped the blood heart.',
   'heart.bloodSlot': 'Blood heart charged: one more heart.',
-  'heart.star': 'Star heart: one heart back, and 30 seconds untouchable.',
+  'heart.star': 'Star heart: one heart back and 30 seconds untouchable; touch shatters loosely attached blocks.',
   'heart.starEnd': 'The star fades.',
   'heart.berserker': 'Berserker heart: stronger, faster, higher. Short reach. Shots bounce off you.',
   'heart.berserkerLost': 'The berserker heart burns out.',

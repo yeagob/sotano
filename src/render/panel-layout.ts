@@ -251,6 +251,12 @@ export function imageArea(captioned: boolean): Rect {
   return { x: IMAGE_AREA.x, y: IMAGE_AREA.y, w: IMAGE_AREA.w, h: captioned ? IMAGE_AREA_CAPTIONED_H : IMAGE_AREA.h };
 }
 
+/** Whether the wall impact is on the projected face rather than nearby stone or its back. */
+export function panelSurfaceContains(m: Mount, side: Side, x: number, y: number, z: number, nz: number): boolean {
+  return Math.abs(z - m.z) <= 0.08 && (side === 'north' ? nz > 0 : nz < 0)
+    && Math.abs(x - m.x) <= m.w / 2 && Math.abs(y - m.y) <= m.h / 2;
+}
+
 /**
  * The size a picture is fitted at: its own size, or a square when it is not known (an icon, or a file not loaded
  * yet), so a placeholder takes the shape of the commonest picture.

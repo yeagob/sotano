@@ -75,28 +75,32 @@ async function boot() {
   if (v && Number(v) !== gen) game.hud.toast('toast.seedVersion', { v, build: GEN_VERSION });
 
   // debug shortcuts in the browser console
+  const debugCommand = <A extends unknown[], R>(command: (...args: A) => R) => (...args: A): R => {
+    game.markDebugCommand();
+    return command(...args);
+  };
   const S = {
     game,
-    give: (id: string) => game.give(id),
+    give: debugCommand((id: string) => game.give(id)),
     items: ITEMS.map(i => i.id),
     stats: () => game.stats.all,
     restart: (s?: string) => game.newRun(s),
     seed: () => game.seedLabel,
-    hold: (...keys: string[]) => { game.player.hand = keys.map(k => MAT[k]).filter(Boolean); },
-    keys: (n = 1) => { game.collect('key', n); },
-    bombs: (n = 1) => { game.collect('bomb', n); },
-    heal: (n = 6) => { game.heal(n * 4, 'console'); },   // half-hearts
-    hurt: (n = 1) => { game.damagePlayer(n, 'item', 'console', 'world'); },
-    heart: (kind: HeartKind = 'red') => {
+    hold: debugCommand((...keys: string[]) => { game.player.hand = keys.map(k => MAT[k]).filter(Boolean); }),
+    keys: debugCommand((n: number = 1) => { game.collect('key', n); }),
+    bombs: debugCommand((n: number = 1) => { game.collect('bomb', n); }),
+    heal: debugCommand((n: number = 6) => { game.heal(n * 4, 'console'); }),   // half-hearts
+    hurt: debugCommand((n: number = 1) => { game.damagePlayer(n, 'item', 'console', 'world'); }),
+    heart: debugCommand((kind: HeartKind = 'red') => {
       const b = game.player.body, f = game.player.forward;
       game.pickups.add('heart', b.x + f.x * 1.5, b.y + 0.5, b.z + f.z * 1.5, game.room, null, 0.3, null, kind);
-    },
-    god: (on = true) => { game.player.invulnT = on ? 1e9 : 0; },
-    lose: (id: string) => { game.inventory.lose(id); game.hud.setItems(game.inventory.items.map(i => i.def)); },
-    floor: () => game.nextFloor(),
+    }),
+    god: debugCommand((on = true) => { game.player.invulnT = on ? 1e9 : 0; }),
+    lose: debugCommand((id: string) => { game.inventory.lose(id); game.hud.setItems(game.inventory.items.map(i => i.def)); }),
+    floor: debugCommand(() => game.nextFloor()),
     enemies: () => game.enemies.list.map(e => `${e.id}:${e.def} hp ${e.hp} ${e.faction}`),
     /** Turns the nearest projection into an ally (debug for factions). */
-    charm: () => {
+    charm: debugCommand(() => {
       const b = game.player.body;
       let best = null as (typeof game.enemies.list)[number] | null, bd = Infinity;
       for (const e of game.enemies.list) {
@@ -105,19 +109,19 @@ async function boot() {
       }
       if (best) game.setFaction(best, 'self', 'console');
       return best ? `${best.id}:${best.def} is now an ally` : 'no projection';
-    },
+    }),
     room: () => game.rooms.get(game.room),
     hooks: () => game.bus.dump(),
     synergies: () => game.inventory.synergiesActive.map(s => s.id),
-    tp: (x: number, y: number, z: number) => game.player.spawnAt(x, y, z),
+    tp: debugCommand((x: number, y: number, z: number) => game.player.spawnAt(x, y, z)),
     debug: (on = true) => { game.hud.showDebug = on; },
     trace: (on = true) => { game.bus.trace = on; },
     /** Opens the Sanctuary without a Boundary, to review it: S.sanctuary(60) runs its clock 60 times faster. */
-    sanctuary: (rate = 1) => game.openSanctuary(o => console.log(`sanctuary: ${o}`), rate),
+    sanctuary: debugCommand((rate: number = 1) => game.openSanctuary(o => console.log(`sanctuary: ${o}`), rate)),
     /** The Roots' page the next run starts on (debug, in memory, never saved): S.roots(3), then S.restart(); S.roots(null) reads the save again. */
-    roots: (page: number | null) => game.setRootsPage(page),
+    roots: debugCommand((page: number | null) => game.setRootsPage(page)),
     /** The Roots' mastery level the next runs start with (debug, in memory, never saved): S.mastery(36), then S.restart(). */
-    mastery: (level: number) => game.setMastery(level),
+    mastery: debugCommand((level: number) => game.setMastery(level)),
     /** Forgets the Roots in the save: page 1, no achievements, no counts; the staircase stays (SAVE §4). Returns false where refused (the sandbox, a newer build's record). */
     meta: { reset: () => game.forgetRoots() },
     /** Switch language without saving the choice ('en', 'es'). */
