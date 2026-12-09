@@ -212,6 +212,10 @@ These were merged into the actor events in P0 ([ACTORS.md](ACTORS.md)):
 - `factionChange` when a projection changes side (`S.charm()` in the console, or a converted projection or relapsed ally: source `polarity`).
 - `polarityChange { from, to }` when the player switches the loaded intention with **F** (react only).
 
+### Harbour ray mesh (#665)
+
+The ray's emissive eyes sit on top of a shared crown, with the entire eye footprint inside it. The eye bottoms touch the crown; no exposed eye plane is coplanar with the crown. The taper is two overlapping, nested boxes whose sides are at distinct depths. Each tail corner remains inside the existing body clearance even at the full ordinary warning swell and any yaw. This is purely local mesh geometry: the reef still owns movement, warnings, contact and the two stable spent-slot IDs. See [Outer landmarks](OUTER-LANDMARKS.md) for the habitat and save contract.
+
 ## 6. Events added in this milestone
 
 `blockLoot`, `bombPlace`, `playerDamage`, `heal`, `death`, `pickupCollect` (replaces `keyPickup`), `enemySpawn`, `enemyDamage`, `enemyContact`, `enemyDeath`, `roomClear`; `explosion` gained `actorDamage` and `owner`; `land` gained `cause`; `touchCube` gained `bomb`; `IntentSpec` gained `tags`. All are in the contract test and the synergy matrix.
