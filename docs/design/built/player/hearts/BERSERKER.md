@@ -11,7 +11,7 @@ Part of [kinds of heart](README.md). What is still open for it is in [not-built/
 - While any berserker heart is held:
   - Damage and jump height are multiplied by 1.5 for each berserker heart held; move speed is multiplied by 1.5 whatever the number of hearts (see Numbers).
   - Intentions fly a much shorter distance, range × 0.3 for each berserker heart held: the berserker fights up close.
-  - Walking breaks loose blocks: a block joined to the world by a single face shatters when you walk over it or into it.
+  - Walking breaks loose blocks: a block joined to the world by one or two faces shatters when you walk over it or into it.
   - Any projectile that reaches you is sent back the way it came, now on your side, with a sharp ring.
   - The screen wears a different frame: a coloured border with a slow glow (under 3 Hz), and the berserker heart in the HUD glows.
   - Every sound has an echo.

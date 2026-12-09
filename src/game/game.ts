@@ -3473,7 +3473,7 @@ export class Game {
     if (id === AIR || !Number.isFinite(mat(id).hp)) return false;
     let n = 0;
     for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) if (this.world.get(x + dx, y + dy, z + dz) !== AIR) n++;
-    return n === 1;
+    return n >= 1 && n <= 2;
   }
 
   /** Adds keys, bombs or hearts through `pickupCollect`. Returns false if refused. */
@@ -5791,7 +5791,7 @@ export class Game {
     const p = this.player, b = p.body;
     const crush = this.stats.get('crush');
     // a phased body is inside blocks it passes through: it does not wear them down by pressing (Lucid Dream)
-    if (crush <= 0 || this.phasing || Math.hypot(p.wishX, p.wishZ) < 0.1) { this.contactT = 0; return; }
+    if ((crush <= 0 && p.starT <= 0) || this.phasing || Math.hypot(p.wishX, p.wishZ) < 0.1) { this.contactT = 0; return; }
     this.contactT += dt;
     if (this.contactT < CONTACT_TICK) return;
     this.contactT -= CONTACT_TICK;
@@ -5809,7 +5809,10 @@ export class Game {
       seen.add(k);
       const ev = this.bus.emit('touchBlock', { x, y, z, material: id, crush: true });
       if (ev.cancelled || !ev.crush) continue;
-      if (!this.damageBlock(x, y, z, crush * CONTACT_TICK, 'crush', 'contact')) {
+      // The star shatters loosely attached blocks; otherwise preserve the equipped practice's normal wear.
+      const starBreak = p.starT > 0 && this.looseBlock(x, y, z);
+      if (!starBreak && crush <= 0) continue;
+      if (!this.damageBlock(x, y, z, starBreak ? 1e6 : crush * CONTACT_TICK, 'crush', 'contact')) {
         if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 3, 1.5, 0.06);
         if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.hit(Math.min(3, isFinite(mat(id).tier) ? mat(id).tier : 3));
       }
@@ -5829,7 +5832,7 @@ export class Game {
       for (let x = Math.floor(b.x - b.hw + 1e-3); x <= Math.floor(b.x + b.hw - 1e-3); x++) {
         const id = this.world.get(x, y, z);
         if (id === AIR) continue;
-        const ev = this.bus.emit('headBump', { x, y, z, material: id, speed, breaks: mat(id).tier <= hb });
+        const ev = this.bus.emit('headBump', { x, y, z, material: id, speed, breaks: mat(id).tier <= hb || (this.player.starT > 0 && this.looseBlock(x, y, z)) });
         if (!ev.cancelled && ev.breaks && this.damageBlock(x, y, z, 1e6, 'crush', 'head')) broke = true;
       }
     if (!broke) return 0;
