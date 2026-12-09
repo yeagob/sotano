@@ -141,25 +141,29 @@ export interface GiantWorld {
   step(x: number, y: number, z: number, dx: number, dz: number): void;
   strike(points: number): void;
   shatter(x: number, y: number, z: number): void;
+  /** True only for mutable, generated ice. Footing and architecture are checked before any write. */
+  canCrushIce?(x: number, y: number, z: number): boolean;
+  crushIce?(x: number, y: number, z: number): boolean;
+  protectedGround?(x: number, z: number): boolean;
   freeze?(seconds: number): boolean;
 
   cue?(kind: WardenCue, at: Point3): void;
   isBeamIce?(x: number, y: number, z: number): boolean;
   placeBeamIce?(x: number, y: number, z: number): boolean;
 }
-type WardenCue = 'melee-charge' | 'stomp' | 'hand' | 'beam-charge' | 'beam-lock' | 'beam-fire' | 'beam-track' | 'beam-hit';
+type WardenCue = 'stomp-windup' | 'maul-windup' | 'stomp' | 'hand' | 'beam-charge' | 'beam-lock' | 'beam-fire' | 'beam-track' | 'beam-hit';
 type BeamPlayer = Point3 & Partial<Pick<Body, 'h' | 'hw' | 'vx' | 'vz'>>;
 export type WardenBeamPoint = Point3 & { at: number };
 export interface WardenBeam {
   guard: number;
-  phase: 'track' | 'locked' | 'sweep';
+  phase: 'charge' | 'locked' | 'sweep';
   path: readonly WardenBeamPoint[];
   eye: Point3;
   tip: Point3;
 }
 interface BeamPlan {
   guard: IceGiant;
-  stage: 'track' | 'locked' | 'sweep';
+  stage: 'charge' | 'locked' | 'sweep';
   left: number;
   front: number;
   path: WardenBeamPoint[];
@@ -187,7 +191,22 @@ export function wardenBeamTiming(seed: number, turn: number): { charge: number; 
   const roll = signature(seed + Math.imul(turn + 1, 49337047));
   return { charge: 3 + roll % 5, recharge: 5 + (roll >>> 6) % 6 };
 }
-const reach = 58;
+export const WARDEN_TERRITORY = 86;
+export const WARDEN_STANCE_LIMIT = WARDEN_TERRITORY + 12;
+const WARDEN_PIT_DROP = 4;
+const WARDEN_CRUSH_PER_TICK = 6;
+const WARDEN_PACE = 3.15;
+const STOMP_TIME = .85, MAUL_TIME = 1.0, IMPACT_TIME = .24;
+export type WardenStrike = {
+  kind: 'stomp' | 'hand';
+  target: Point3;
+  origin: Point3;
+  radius: number;
+  height: number;
+  foot: 'left' | 'right';
+  sole: Point3;
+};
+const ease = (n: number) => { const t = clamp(n, 0, 1); return t * t * (3 - 2 * t); };
 // Derive the clearance envelope from the actual authored head, torso and crown.
 export const WARDEN_HEIGHT = Math.max(...shape.map(c => (c.y + .5 + (c.size ?? 1) / 2) * CUBE));
 const shoulderTop = Math.max(...shape.filter(c => c.part === 'torso').map(c => (c.y + 1) * CUBE));
@@ -200,7 +219,9 @@ type WardenRank = 0 | 1 | 2;
 const DIRECTIONS = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
 export function isWardenRank(n: number): n is WardenRank { return n === 0 || n === 1 || n === 2; }
 /** The old legs took one basic hit, so base mining gives the intended 10 / 20 / 50-hit breakpoints. */
-export function wardenLegHardness(rank?: WardenRank): number { return BASE_STATS.mining * ([10, 20, 50] as const)[rank ?? 0]; }
+export function wardenLegHardness(rank?: WardenRank): number { return BASE_STATS.mining * ([5, 10, 25] as const)[rank ?? 0]; }
+/** Older files store absolute excavation and accepted up to twice the current threshold. */
+export function wardenLegSnapshotCap(rank?: WardenRank): number { return 2 * wardenLegHardness(rank); }
 
 // The base catalogue is stable. New torso and arm courses are appended, not interpolated into the old IDs.
 const CELLS_PER_COURSE = 8;
@@ -310,10 +331,11 @@ export class IceGiant {
   leftLift = 0;
   rightLift = 0;
   windup = 0;
-  swing: 'hand' | 'stomp' = 'stomp';
+  attack: WardenStrike | undefined;
   attacks = 0;
   assessment = 0; // a blocked actor retries alternate headings at a bounded interval
   visionDue = 0;
+  sightMemory = 0;
   seesPlayer = false;
   engagedFor = 0;
   beamAfterMelee = 0;
@@ -346,25 +368,34 @@ export class IceGiant {
     const legReach = 1 - Math.min(1, c.y / (HIP + 1)), stride = leg * s * legReach;
     const floorAdapt = leg < 0 ? this.leftLift : leg > 0 ? this.rightLift : 0;
     const arm = c.part === 'arm' ? Math.sign(c.x) : 0;
-    const slam = this.windup > 0 ? Math.sin((0.55 - this.windup) * Math.PI / 0.55) : 0;
-    let z = c.z * cube + scale * (stride * .58 + arm * s * .25 + (arm === 1 && this.swing === 'hand' ? slam * (c.x >= 4 ? 1.65 : 1.0) : 0));
-    const stomp = leg === -1 && this.swing === 'stomp' ? slam * .85 * legReach : 0;
-    let y = (c.y + .5) * cube + floorAdapt * legReach + scale * (Math.max(0, stride) * .43 + stomp + (arm === 1 && this.swing === 'hand' ? slam * .55 : 0));
+    const strike = this.attack;
+    let z = c.z * cube + scale * (stride * .58 + arm * s * .25);
+    let y = (c.y + .5) * cube + floorAdapt * legReach + scale * Math.max(0, stride) * .43;
     const tilt = (Math.PI / 2) * Math.min(1, this.fall / 0.85) ** 2, side = this.id % 2 === 0 ? 1 : -1;
-    // Transfer the upper body's weight toward the planted leg while the other foot swings.
-    const impact = this.swing === 'hand' ? (this.windup > 0 ? clamp((.36 - this.windup) / .36, 0, 1) : this.settleStrike / .24) : 0;
     let lateral = c.x * cube - scale * s * .22 * Math.min(1, c.y / (HIP + 1));
-    if (arm === 1 && impact > 0) {
-      const wristY = (this.cells[wrist].y + .5) * cube, dynamic = weaponIds.includes(i) ? 1 : clamp((14.5 - c.y) / 5.5, 0, 1);
-      // The giant leans its fist down and drives the maul head forward and down; clearance and shots use the exact same transform.
+    if (strike?.kind === 'stomp' && c.part === strike.foot) {
+      const t = 1 - this.windup / STOMP_TIME;
+      const aim = this.windup > 0 ? ease(t / .72) : ease(this.settleStrike / IMPACT_TIME);
+      const loft = this.windup > 0 ? ease(t / .36) * (1 - ease((t - .62) / .38)) : 0;
+      const dx = strike.target.x - strike.sole.x, dz = strike.target.z - strike.sole.z;
+      lateral += (dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw)) * aim * legReach;
+      z += (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) * aim * legReach;
+      y += (loft * 1.95 * scale + (strike.target.y - strike.sole.y) * aim) * legReach;
+    }
+    if (arm === 1 && strike?.kind === 'hand') {
+      const t = 1 - this.windup / MAUL_TIME;
+      const pull = this.windup > 0 ? ease(t / .65) * (1 - ease((t - .65) / .32)) : 0;
+      const drive = this.windup > 0 ? ease((t - .66) / .34) : ease(this.settleStrike / IMPACT_TIME);
+      const pivotY = (this.cells[wrist].y + .5) * cube, dynamic = weaponIds.includes(i) ? 1 : clamp((this.cells[wrist].y + 7 - c.y) / 7, 0, 1);
       if (weaponIds.includes(i)) {
-        const dy = y - wristY, dz = z - this.cells[wrist].z * cube, angle = impact * 2.6;
-        y = wristY + dy * Math.cos(angle) - dz * Math.sin(angle);
+        const dy = y - pivotY, dz = z - this.cells[wrist].z * cube, angle = drive * 2.25 - pull * 1.12;
+        y = pivotY + dy * Math.cos(angle) - dz * Math.sin(angle);
         z = dy * Math.sin(angle) + dz * Math.cos(angle);
       }
-      y -= impact * dynamic * 2 * scale;
-      z += impact * dynamic * 1.55 * scale;
-      lateral -= impact * dynamic * 1.1 * scale;
+      const dx = strike.target.x - this.x, dz = strike.target.z - this.z;
+      lateral += dynamic * (drive * (dx * Math.cos(this.yaw) - dz * Math.sin(this.yaw) - 1.7 * scale) + pull * .48 * scale);
+      z += dynamic * (drive * (dx * Math.sin(this.yaw) + dz * Math.cos(this.yaw)) - pull * 2.1 * scale);
+      y += dynamic * (pull * 4.1 * scale - drive * 2.10 * scale);
     }
     const x = lateral * Math.cos(tilt) + side * y * Math.sin(tilt);
     return { x: this.x + x * Math.cos(this.yaw) + z * Math.sin(this.yaw), y: this.y + y * Math.cos(tilt) - side * lateral * Math.sin(tilt), z: this.z + z * Math.cos(this.yaw) - x * Math.sin(this.yaw) };
@@ -395,6 +426,7 @@ export class IceGiant {
     if (isWardenLeg(i) && !hasFootprint(this.gone)) {
       this.state = 'falling';
       this.windup = 0;
+      this.attack = undefined;
     }
     return true;
   }
@@ -406,8 +438,8 @@ export class IceGiant {
   restoreLegDamage(saved?: readonly [number, number][]): void {
     this.legDamage.clear();
     for (const [i, damage] of saved ?? [])
-      if (isWardenLeg(i) && !this.gone.has(i) && damage > 0 && damage < this.legHardness)
-        this.legDamage.set(i, damage);
+      if (isWardenLeg(i) && !this.gone.has(i) && damage > 0 && damage < wardenLegSnapshotCap(this.variant))
+        this.legDamage.set(i, Math.min(damage, this.legHardness - .0001));
   }
 }
 export class IceGiants {
@@ -418,6 +450,7 @@ export class IceGiants {
   private beamGap = 2.2;
   private beamTurn = 0;
   private meleeCueDue = 0;
+  private meleeImpactDue = 0;
   private beamIce: [number, number, number][] = [];
   constructor(readonly cx: number, readonly cz: number, readonly world: GiantWorld, private readonly seed?: number, size = seed === undefined ? 3 : wardenSquadSize(seed)) {
     this.resize(size);
@@ -435,23 +468,41 @@ export class IceGiants {
   /** Both planted soles need actual solids, a climbable height difference, and a clear core/body column.
    * Modern profiles include the idle weapon and pauldron tips, without treating them as structural anchors. */
   private legalAnchor(g:IceGiant,x:number,z:number):boolean {
-    return Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x-g.homeX,z-g.homeZ)<=reach+12 && this.patrolGround(x,z);
+    return Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x-g.homeX,z-g.homeZ)<=WARDEN_STANCE_LIMIT && this.patrolGround(x,z);
   }
-  private passable(g: IceGiant, x: number, z: number, yaw: number): boolean {
-    if (!this.legalAnchor(g,x,z))
-      return false;
-    const ax = Math.cos(yaw) * g.footOffset, az = -Math.sin(yaw) * g.footOffset;
-    const lx = Math.floor(x - ax), lz = Math.floor(z - az), rx = Math.floor(x + ax), rz = Math.floor(z + az);
-    const ly = this.world.ground(lx, lz), ry = this.world.ground(rx, rz), base = Math.max(ly, ry);
-    if (!this.patrolGround(lx, lz) || !this.patrolGround(rx, rz) || !Number.isFinite(base) || Math.abs(ry - ly) > 1.5 || Math.abs(base - this.world.ground(g.x, g.z)) > 1.5)
-      return false;
-    const solid = this.world.solid;
-    if (!solid(lx, Math.floor(ly) - 1, lz) || !solid(rx, Math.floor(ry) - 1, rz))
-      return false;
-    // Climb one-block steps, never walk the chest through a tall wall or under a low overhang.
+  /** Physical floor is undefined over a true hole; a forbidden patrol coordinate is not itself a hole. */
+  private sole(g: IceGiant, x: number, z: number, yaw: number, sign: -1 | 1, respectPatrol = false): number {
+    const bx = Math.floor(x + sign * Math.cos(yaw) * g.footOffset);
+    const bz = Math.floor(z - sign * Math.sin(yaw) * g.footOffset);
+    if (respectPatrol && !this.patrolGround(bx, bz)) return -Infinity;
+    const ground = this.world.ground(bx, bz);
+    return Number.isFinite(ground) && this.world.solid(bx, Math.floor(ground) - 1, bz) ? ground : -Infinity;
+  }
+  private clearHull(g: IceGiant, x: number, z: number, yaw: number, base: number, solid: GiantWorld['solid']): boolean {
+    // Let the game step over one horizontal world course; everything higher must be actually clear.
     if (g.variant !== undefined)
       return !g.morph.slabs.some(s => slabHits(solid, s, x, base, z, yaw));
     return !boxHits(solid, x, base + 1.01, z, WARDEN_CORE_HALF_WIDTH, shoulderTop - 1.0) && !boxHits(solid, x, base + shoulderTop, z, 1.46, WARDEN_HEIGHT - shoulderTop + .08);
+  }
+  private passable(g: IceGiant, x: number, z: number, yaw: number, solid = this.world.solid): boolean {
+    if (!this.legalAnchor(g,x,z)) return false;
+    const left = this.sole(g, x, z, yaw, -1, true), right = this.sole(g, x, z, yaw, 1, true), base = Math.max(left, right);
+    const origin = this.world.ground(g.x, g.z);
+    if (!Number.isFinite(left + right + origin) || Math.abs(left - right) > 1.5 || Math.abs(base - origin) > 1.5) return false;
+    return this.clearHull(g, x, z, yaw, base, solid);
+  }
+  private unsupported(g: IceGiant, x: number, z: number, yaw: number): boolean {
+    if (!this.legalAnchor(g, x, z) || !this.legal(x, z)) return false;
+    return [-1, 1].some(sign => {
+      const foot = sign < 0 ? -1 : 1;
+      const drop = this.sole(g, x, z, yaw, foot) <= g.y - WARDEN_PIT_DROP;
+      return drop && this.sole(g, x + Math.sin(yaw) * .72, z + Math.cos(yaw) * .72, yaw, foot) <= g.y - WARDEN_PIT_DROP;
+    });
+  }
+  private topple(g: IceGiant): void {
+    g.state = 'falling';
+    g.windup = g.settleStrike = 0;
+    g.attack = undefined;
   }
   private place(g: IceGiant, anchorX = g.homeX, anchorZ = g.homeZ): boolean {
     // Once a specimen exists its shape and cube IDs are fixed, including during relocation after Continue.
@@ -491,33 +542,64 @@ export class IceGiants {
     return false;
   }
   private clearBetween(a: IceGiant, b: IceGiant): number { return (a.coreHalf + b.coreHalf) * 1.25; }
-  private sweptStance(g: IceGiant, x: number, z: number, yaw: number): boolean {
+  private sweptStance(g: IceGiant, x: number, z: number, yaw: number, solid = this.world.solid): boolean {
     for (const other of this.guards) {
       if (other === g || !other.positioned || other.state !== 'standing' || g.y >= other.y + other.height || other.y >= g.y + g.height) continue;
       const after = Math.hypot(x - other.x, z - other.z);
       if (after + 1e-4 < this.clearBetween(g, other) && after + 1e-4 < Math.hypot(g.x - other.x, g.z - other.z)) return false;
     }
-    if (!this.passable(g, x, z, yaw)) return false;
+    if (!this.passable(g, x, z, yaw, solid)) return false;
     if (g.variant === undefined) return true;
     const turn = Math.atan2(Math.sin(yaw - g.yaw), Math.cos(yaw - g.yaw));
     const steps = Math.ceil(Math.max(Math.abs(turn) / .20, Math.hypot(x - g.x, z - g.z) / .35));
     for (let i = 1; i < steps; i++) {
       const t = i / steps;
-      if (!this.passable(g, g.x + (x - g.x) * t, g.z + (z - g.z) * t, g.yaw + turn * t)) return false;
+      if (!this.passable(g, g.x + (x - g.x) * t, g.z + (z - g.z) * t, g.yaw + turn * t, solid)) return false;
     }
     return true;
   }
-  private clearAttack(g: IceGiant, p: Point3): boolean {
-    const hand = g.swing === 'hand';
-    if (hand && g.gone.has(wrist))
+  private clearAttack(g: IceGiant, point: Point3, attack: WardenStrike): boolean {
+    if (attack.kind === 'hand' && g.gone.has(wrist)) return false;
+    const from = attack.origin, targetY = point.y + .55;
+    const dx = point.x - from.x, dy = targetY - from.y, dz = point.z - from.z;
+    return !raycastVoxels(this.world.solid, from.x, from.y, from.z, dx, dy, dz, Math.hypot(dx, dy, dz));
+  }
+  private declareStrike(g: IceGiant, p: Point3): WardenStrike {
+    const hand = (g.attacks % 2 !== 0) && !g.gone.has(wrist);
+    const dx = p.x - g.x, dz = p.z - g.z, distance = Math.hypot(dx, dz) || 1;
+    const forward = Math.min(distance, (hand ? 4.05 : 2.75) * g.attackReach);
+    const origin = { x: g.x, y: g.y + 1.3, z: g.z };
+    const x = g.x + dx / distance * forward, z = g.z + dz / distance * forward;
+    const y = this.world.ground(x, z);
+    const target = { x, y: Number.isFinite(y) && Math.abs(y - g.y) < 3 ? y : g.y, z };
+    // Two central ankle voxels form the animated sole. Pick the side already closest to the strike.
+    const left = dx * Math.cos(g.yaw) - dz * Math.sin(g.yaw) < 0;
+    const i = left ? 0 : legs.find(({ c }) => c.part === 'right')!.i;
+    const a = g.cell(i), b = g.cell(i + 1);
+    const sole = { x: (a.x + b.x) / 2, y: (a.y + b.y - g.unit) / 2, z: (a.z + b.z) / 2 };
+    // Do not pose the striking toe through a wall that protects the player. It can strike on its own side instead.
+    if (raycastVoxels(this.world.solid, sole.x, Math.max(sole.y, target.y) + .55, sole.z,
+      target.x - sole.x, 0, target.z - sole.z, Math.hypot(target.x - sole.x, target.z - sole.z))) {
+      target.x = sole.x; target.y = sole.y; target.z = sole.z;
+    }
+    return { kind: hand ? 'hand' : 'stomp', target, origin, foot: left ? 'left' : 'right', sole,
+      radius: (hand ? 2.25 : 2.55) * g.attackReach, height: (hand ? 4.9 : 2.35) * g.unit / CUBE };
+  }
+  /** Test a chase stance against a virtual removal of only natural ice; walls/masonry still reject it.
+   * If the next slab needs more than this frame's allowance, it chips a few and retries later. */
+  private crushAhead(g: IceGiant, x: number, z: number, yaw: number, budget: number): number {
+    if (!budget || !this.world.canCrushIce || !this.world.crushIce) return 0;
+    const cuts = new Map<string, [number, number, number]>();
+    const pass = this.sweptStance(g, x, z, yaw, (bx, by, bz) => {
+      if (!this.world.solid(bx, by, bz)) return false;
+      if (!this.legal(bx, bz) || !this.world.canCrushIce!(bx, by, bz)) return true;
+      if (cuts.size < budget) cuts.set(bx + ',' + by + ',' + bz, [bx, by, bz]);
       return false;
-    const from = g.cell(hand ? wrist : 0);
-    // Use the near sole/hand as an attack origin. Even a low parapet must protect a player on the far side.
-    const targetY = p.y + (hand ? 1.15 : .40), dx = p.x - from.x, dy = targetY - from.y, dz = p.z - from.z;
-    const originY = g.y + (hand ? 3.5 : .65) * g.unit / CUBE;
-    const dx2 = p.x - g.x, dy2 = targetY - originY, dz2 = p.z - g.z;
-    return !raycastVoxels(this.world.solid, g.x, originY, g.z, dx2, dy2, dz2, Math.hypot(dx2, dy2, dz2)) &&
-      !raycastVoxels(this.world.solid, from.x, from.y, from.z, dx, dy, dz, Math.hypot(dx, dy, dz));
+    });
+    if (!pass || !cuts.size) return 0;
+    let changed = 0;
+    for (const [bx, by, bz] of cuts.values()) if (this.world.crushIce(bx, by, bz)) changed++;
+    return changed;
   }
   private patrolGround(x: number, z: number): boolean {
     const dx = Math.abs(x - this.cx), dz = z - this.cz;
@@ -527,7 +609,7 @@ export class IceGiants {
   legal(x: number, z: number): boolean {
     const dx = Math.abs(x - this.cx), dz = z - this.cz;
     const southLane = dz >= -1615 && dz <= -1588, northLane = dz <= -1668 && dz >= -1695;
-    return this.patrolGround(x, z) && !(dx <= 5 && (southLane || northLane));
+    return !this.world.protectedGround?.(x, z) && this.patrolGround(x, z) && !(dx <= 5 && (southLane || northLane));
   }
   /** The ordinary controller cannot walk or dash through a standing guard's load-bearing stance.
    * If a save, step or a guarding stride puts the player inside it, any outward move stays possible. */
@@ -592,9 +674,12 @@ export class IceGiants {
     if (g.visionDue <= 0) {
       const eye = g.y + 1.65, dx = p.x - g.x, dy = p.y + .9 - eye, dz = p.z - g.z;
       g.visionDue = .22 + (g.id % 6) * .035;
-      g.seesPlayer = !raycastVoxels(this.world.solid, g.x, eye, g.z, dx, dy, dz, Math.hypot(dx, dy, dz));
+      g.seesPlayer = !raycastVoxels((x, y, z) => this.world.solid(x, y, z) &&
+        !(this.legal(x, z) && this.world.canCrushIce?.(x, y, z)), g.x, eye, g.z, dx, dy, dz, Math.hypot(dx, dy, dz));
+      if (g.seesPlayer) g.sightMemory = 1.6;
     }
-    return g.seesPlayer;
+    g.sightMemory = Math.max(0, g.sightMemory - dt);
+    return g.sightMemory > 0;
   }
   /** The live threat, not merely being near a loaded castle or a downed giant. */
   get engaged(): boolean {
@@ -603,6 +688,12 @@ export class IceGiants {
   }
 
   suspend(): void {
+    if (this.active) for (const g of this.guards) {
+      g.windup = g.settleStrike = g.engagedFor = g.sightMemory = 0;
+      g.visionDue = 0;
+      g.seesPlayer = false;
+      g.attack = undefined;
+    }
     this.active = false;
     this.clearBeam();
   }
@@ -616,10 +707,11 @@ export class IceGiants {
   }
   /** X/Z is a straight line. Follow unobstructed ground and stop at solid cover or a discontinuity. */
   private beamPath(g: IceGiant, p: BeamPlayer): WardenBeamPoint[] {
-    const px = p.x + clamp((p.vx ?? 0) * .22, -2.4, 2.4), pz = p.z + clamp((p.vz ?? 0) * .22, -2.4, 2.4);
-    const dx = px - g.x, dz = pz - g.z, length = Math.hypot(dx, dz);
+    const dx = p.x - g.x, dz = p.z - g.z, length = Math.hypot(dx, dz);
     if (length < 1e-4) return [];
-    const start = { x: g.x, y: this.world.ground(g.x, g.z) + .11, z: g.z, at: 0 };
+    const ground = this.world.ground(g.x, g.z);
+    if (!Number.isFinite(ground)) return [];
+    const start = { x: g.x, y: ground + .11, z: g.z, at: 0 };
     const path = [start];
     const range = Math.min(BEAM_RANGE, length + 4);
     for (let t = BEAM_STEP; t <= range; t += BEAM_STEP) {
@@ -633,15 +725,19 @@ export class IceGiants {
     return path;
   }
   private beamSegmentBlocked(a: Point3, b: Point3): boolean {
-    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, dist = Math.hypot(dx, dy, dz);
-    return !!raycastVoxels(this.world.solid, a.x, a.y, a.z, dx, dy, dz, dist) ||
-      this.world.solid(Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
+    const dx = b.x - a.x, dz = b.z - a.z, y = Math.max(a.y, b.y), dist = Math.hypot(dx, dz);
+    // A ground-following ray climbs a single course like a height-field trace, not a diagonal into the riser.
+    // Always check both original altitudes too: ice added after declaration still interrupts the sweep.
+    const occupied = (p: Point3) => this.world.solid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z));
+    return occupied(a) || occupied(b) || !!raycastVoxels(this.world.solid, a.x, y, a.z, dx, 0, dz, dist);
   }
   private beamTip(path: readonly WardenBeamPoint[], position: number): Point3 {
     const end = path[path.length - 1];
     if (position >= end.at) return end;
     const i = Math.floor(position / BEAM_STEP), a = path[i], b = path[i + 1], f = (position - a.at) / (b.at - a.at);
-    return { x: a.x + f * (b.x - a.x), y: a.y + f * (b.y - a.y), z: a.z + f * (b.z - a.z) };
+    const x = a.x + f * (b.x - a.x), z = a.z + f * (b.z - a.z);
+    const inNextCell = Math.floor(x) === Math.floor(b.x) && Math.floor(z) === Math.floor(b.z);
+    return { x, y: inNextCell ? b.y : a.y, z };
   }
   private beamTouches(p: BeamPlayer, plan: BeamPlan, a: number, b: number): boolean {
     const first = plan.path[0], last = plan.path[plan.path.length - 1], length = last.at;
@@ -649,9 +745,13 @@ export class IceGiants {
     const ux = (last.x - first.x) / length, uz = (last.z - first.z) / length;
     const dx = p.x - first.x, dz = p.z - first.z, along = dx * ux + dz * uz;
     const radius = (p.hw ?? .32) + .18;
-    if (along < a - radius || along > b + radius || Math.abs(dx * uz - dz * ux) > radius) return false;
-    const at = this.beamTip(plan.path, clamp(along, a, b));
-    return p.y + (p.h ?? 1.55) >= at.y && p.y <= at.y + .9;
+    const nearest = clamp(along, a, b), lateral = dx * uz - dz * ux;
+    if ((along - nearest) ** 2 + lateral ** 2 > radius ** 2) return false;
+    const at = this.beamTip(plan.path, nearest);
+    // Give standing feet a small epsilon on raised ice courses, but keep a real jump/dodge and see actual cover.
+    if (p.y + (p.h ?? 1.55) < at.y - .04 || p.y > at.y + .93) return false;
+    const tx = p.x - at.x, ty = p.y + .45 - (at.y + .08), tz = p.z - at.z;
+    return !raycastVoxels(this.world.solid, at.x, at.y + .08, at.z, tx, ty, tz, Math.hypot(tx, ty, tz));
   }
   private updateBeam(dt: number, p: BeamPlayer): void {
     if (!this.world.freeze) return;
@@ -664,20 +764,19 @@ export class IceGiants {
         if (!g.positioned || g.state !== 'standing' || !g.seesPlayer || g.engagedFor <= 0 || Math.abs(g.y - p.y) >= 10 || (g.engagedFor < 1.8 && !g.attacks) || g.attacks < g.beamAfterMelee || g.windup > 0 || !g.eye() ||
             dist < 6.3 || dist > 21 || (chosen && dist >= chosen.dist)) continue;
         const path = this.beamPath(g, p);
-        if ((path.at(-1)?.at ?? 0) < dist - .35) continue;
+        if ((path.at(-1)?.at ?? 0) < dist) continue;
         chosen = { guard: g, path, dist };
       }
       if (!chosen) { this.beamGap = .11; return; }
       const timing = wardenBeamTiming(this.seed ?? 0, this.beamTurn++);
-      this.plan = { guard: chosen.guard, stage: 'track', left: timing.charge, recharge: timing.recharge, front: 0, path: chosen.path, tested: false };
+      this.plan = { guard: chosen.guard, stage: 'charge', left: timing.charge, recharge: timing.recharge, front: 0, path: chosen.path, tested: false };
       this.world.cue?.('beam-charge', chosen.path[0]);
     }
     const plan = this.plan, eye = plan.guard.eye();
     if (!eye || plan.guard.state !== 'standing' || !plan.guard.positioned) { this.clearBeam(); return; }
     plan.left -= dt;
-    if (plan.stage === 'track') {
-      plan.path = this.beamPath(plan.guard, p);
-      if (plan.path.length < 2) { this.clearBeam(); return; }
+    if (plan.stage === 'charge') {
+      // The floor line is the declaration itself. Never recompute the target, even during the first charging second.
       if (plan.left <= 0) {
         plan.stage = 'locked';
         plan.left = WARDEN_LOCK_SECONDS;
@@ -717,9 +816,16 @@ export class IceGiants {
     this.beam = { guard: plan.guard.id, phase: plan.stage, eye, path: plan.path, tip: this.beamTip(plan.path, plan.front) };
   }
   tick(dt: number, p: BeamPlayer): void {
-    this.active = Math.abs(p.x - this.cx) < 120 && Math.abs(p.z - this.cz + 1610) < 128 && Math.abs(p.y - this.world.ground(p.x, p.z)) < 42;
-    if (!this.active) { this.clearBeam(); return; }
+    if (Math.abs(p.x - this.cx) >= 175 || Math.abs(p.z - this.cz + 1610) >= 165) { this.suspend(); return; }
+    const here = this.world.ground(p.x, p.z);
+    const altitude = Number.isFinite(here) ? here : this.world.ground(this.cx, this.cz - 1601);
+    if (Math.abs(p.y - altitude) >= 52) {
+      this.suspend(); return;
+    }
+    this.active = true;
     this.meleeCueDue = Math.max(0, this.meleeCueDue - dt);
+    this.meleeImpactDue = Math.max(0, this.meleeImpactDue - dt);
+    let crushLeft = WARDEN_CRUSH_PER_TICK;
     let placements = this.guards.length <= 3 ? 3 : 2;
     for (const g of this.guards) {
       if (!g.positioned) {
@@ -743,73 +849,100 @@ export class IceGiants {
         continue;
       }
       const dx = p.x - g.x, dz = p.z - g.z, dist = Math.hypot(dx, dz), home = Math.hypot(p.x - g.homeX, p.z - g.homeZ);
-      // A distant sentry posted at home does not do local collision or expensive voxel queries.
-      if (dist > 70 && Math.hypot(g.x - g.homeX, g.z - g.homeZ) < .3) continue;
-      const chase = home < (g.gateSentry ? 25 : reach) && Math.abs(p.y - this.world.ground(g.x, g.z)) < 12 && this.refreshSight(g, p, dt);
-      g.engagedFor = chase ? Math.min(7, g.engagedFor + dt) : Math.max(0, g.engagedFor - dt);
-      const tx = chase ? p.x : g.homeX, tz = chase ? p.z : g.homeZ, len = Math.hypot(tx - g.x, tz - g.z);
-      let vx = (tx - g.x) / Math.max(1, len), vz = (tz - g.z) / Math.max(1, len);
-      for (const other of this.guards)
-        if (other !== g && other.positioned && other.state === 'standing') {
-          const sx = g.x - other.x, sz = g.z - other.z, d = Math.hypot(sx, sz);
-          const spacing = this.clearBetween(g, other) + 5.4;
-          if (d > 0 && d < spacing) {
-            vx += sx / d * (spacing - d) / 5;
-            vz += sz / d * (spacing - d) / 5;
-          }
-        }
+      if (dist > 104 && !g.windup && this.plan?.guard !== g) continue;
+      if (this.unsupported(g, g.x, g.z, g.yaw)) { this.topple(g); continue; }
+      const guarded = home < WARDEN_TERRITORY && Math.abs(p.y - g.y) < 20;
+      const chase = guarded && this.refreshSight(g, p, dt);
+      if (!guarded) { g.sightMemory = g.visionDue = 0; g.seesPlayer = false; }
+      g.engagedFor = chase ? Math.min(7, g.engagedFor + dt) : 0;
       g.cooldown -= dt;
       g.settleStrike = Math.max(0, g.settleStrike - dt);
       g.assessment = Math.max(0, g.assessment - dt);
+      if (!g.windup && g.settleStrike === 0) g.attack = undefined;
       if (this.plan?.guard === g) continue; // the marked origin stays pinned from charge to release
-      if (g.windup > 0) {
+      if (g.windup > 0 && g.attack) {
+        const attack = g.attack;
         g.windup = Math.max(0, g.windup - dt);
         if (!g.windup) {
-          g.settleStrike = .24;
-          if (dist < 14 && this.meleeCueDue === 0) {
-            this.meleeCueDue = .42;
-            this.world.cue?.(g.swing, g.cell(g.swing === 'stomp' ? 0 : wrist));
+          if (attack.kind === 'hand' && g.gone.has(wrist)) { g.attack = undefined; continue; }
+          g.settleStrike = IMPACT_TIME;
+          if (dist < 20 && this.meleeImpactDue === 0) {
+            this.meleeImpactDue = .30;
+            this.world.cue?.(attack.kind, attack.target);
+          }
+          if (Math.hypot(p.x - attack.target.x, p.z - attack.target.z) <= attack.radius + (p.hw ?? .32) &&
+            p.y >= attack.target.y - 1 && p.y <= attack.target.y + attack.height && this.clearAttack(g, p, attack))
+            this.world.strike(attack.kind === 'stomp' ? 8 : 6);
+        }
+      } else if (chase && dist < 4.9 * g.attackReach && g.cooldown <= 0 && this.meleeCueDue === 0) {
+        const strike = this.declareStrike(g, p);
+        if (this.clearAttack(g, p, strike)) {
+          g.attacks++;
+          g.attack = strike;
+          g.windup = strike.kind === 'stomp' ? STOMP_TIME : MAUL_TIME;
+          g.cooldown = 2.65;
+          this.meleeCueDue = .30;
+          this.world.cue?.(strike.kind === 'stomp' ? 'stomp-windup' : 'maul-windup', strike.origin);
+        }
+      } else if (chase && g.assessment === 0 && dist > 2.9 * g.unit / CUBE && g.settleStrike === 0) {
+        let vx = dx / Math.max(1, dist), vz = dz / Math.max(1, dist);
+        for (const other of this.guards)
+          if (other !== g && other.positioned && other.state === 'standing') {
+            const sx = g.x - other.x, sz = g.z - other.z, d = Math.hypot(sx, sz);
+            const spacing = this.clearBetween(g, other) + 4.4;
+            if (d > 0 && d < spacing) {
+              vx += sx / d * (spacing - d) / 5;
+              vz += sz / d * (spacing - d) / 5;
+            }
+          }
+        const mag = Math.hypot(vx, vz), step = Math.min(dt, .06) * WARDEN_PACE * g.unit / CUBE * Math.min(1, mag), forward = Math.atan2(vx, vz);
+        const turn = Math.atan2(Math.sin(forward - g.yaw), Math.cos(forward - g.yaw));
+        const first = g.yaw + clamp(turn, -dt * 3.6, dt * 3.6);
+        const turnOrder = g.id % 2 ? [0, .52, -.52, .94, -.94] : [0, -.52, .52, -.94, .94];
+        let heading: number | undefined;
+        for (const offset of turnOrder) {
+          const yaw = first + offset, nx = g.x + Math.sin(yaw) * step, nz = g.z + Math.cos(yaw) * step;
+          if (this.sweptStance(g, nx, nz, yaw)) { heading = yaw; break; }
+          if (offset !== 0) continue;
+          if (this.unsupported(g, nx, nz, yaw) && this.clearHull(g, nx, nz, yaw, g.y, this.world.solid)) {
+            g.x = nx; g.z = nz; g.yaw = yaw;
+            this.topple(g);
+            break;
+          }
+          if (dist < 32) {
+            const cuts = this.crushAhead(g, nx, nz, yaw, crushLeft);
+            crushLeft -= cuts;
+            if (cuts > 0) {
+              if (this.sweptStance(g, nx, nz, yaw)) heading = yaw;
+              break;
+            }
           }
         }
-        if (!g.windup && this.clearAttack(g, p) && dist < (g.swing === 'stomp' ? 4.6 : 5.6) * g.attackReach && Math.abs(p.y - g.y) < (g.swing === 'stomp' ? 2.8 : 5.5) * g.unit / CUBE)
-          this.world.strike(g.swing === 'stomp' ? 8 : 6);
-      }
-      else if (chase && dist < 4.8 * g.attackReach && g.cooldown <= 0) {
-        const hand = !g.gone.has(wrist);
-        g.swing = g.attacks++ % 2 && hand ? 'hand' : 'stomp';
-        g.windup = .55;
-        g.cooldown = 2.65;
-        if (this.meleeCueDue === 0) {
-          this.meleeCueDue = .32;
-          this.world.cue?.('melee-charge', { x:g.x, y:g.y+1, z:g.z });
-        }
-      }
-      else if (g.assessment === 0 && len > (chase ? 3.8 * g.unit / CUBE : .3)) {
-        const mag = Math.max(1, Math.hypot(vx, vz)), step = Math.min(dt, .06) * 2.4 * g.unit / CUBE * Math.min(1, Math.hypot(vx, vz) / mag), forward = Math.atan2(vx, vz);
-        const turnOrder = g.id % 2 ? [0, .65, -.65, 1.25, -1.25] : [0, -.65, .65, -1.25, 1.25];
-        const heading = turnOrder.map(offset => forward + offset).find(yaw => this.sweptStance(g, g.x + Math.sin(yaw) * step, g.z + Math.cos(yaw) * step, yaw));
-        if (heading === undefined && this.guards.length > 3) g.assessment = .17 + (g.id % 5) * .028;
-        if (heading !== undefined) {
-          const nx = g.x + Math.sin(heading) * step, nz = g.z + Math.cos(heading) * step;
-          g.x = nx;
-          g.z = nz;
+        if (g.state !== 'standing') continue;
+        if (heading === undefined) g.assessment = .17 + (g.id % 5) * .028;
+        else {
+          g.x += Math.sin(heading) * step;
+          g.z += Math.cos(heading) * step;
           g.yaw = heading;
           const was = Math.floor(g.phase / Math.PI);
-          g.phase += dt * 3.8;
+          g.phase += dt * 4.1;
           if (Math.floor(g.phase / Math.PI) !== was) {
-            const sign = was % 2 ? 1 : -1, fx = Math.floor(g.x + sign * g.footOffset * Math.cos(g.yaw)), fz = Math.floor(g.z - sign * g.footOffset * Math.sin(g.yaw));
-            if (this.legal(fx, fz))
-              this.world.step(fx, Math.floor(this.world.ground(fx, fz)) - 1, fz, Math.sin(g.yaw), Math.cos(g.yaw));
+            const sign = was % 2 ? 1 : -1;
+            const fx = Math.floor(g.x + sign * g.footOffset * Math.cos(g.yaw)), fz = Math.floor(g.z - sign * g.footOffset * Math.sin(g.yaw));
+            const floor = this.world.ground(fx, fz);
+            if (Number.isFinite(floor) && this.legal(fx, fz))
+              this.world.step(fx, Math.floor(floor) - 1, fz, Math.sin(g.yaw), Math.cos(g.yaw));
           }
         }
       }
-      // Pelvis follows the weighted stance contacts; the legs flex on uneven terrain.
-      const ax = g.footOffset * Math.cos(g.yaw), az = -g.footOffset * Math.sin(g.yaw);
-      const left = this.world.ground(g.x - ax, g.z - az), right = this.world.ground(g.x + ax, g.z + az);
-      const planted = clamp(.5 - Math.sin(g.phase) * .5, 0, 1);
-      g.y = left * (1 - planted) + right * planted;
-      g.leftLift = left - g.y;
-      g.rightLift = right - g.y;
+      // A disengaged warden does not walk home. Its contacts still respond to real world edits.
+      const left = this.sole(g, g.x, g.z, g.yaw, -1), right = this.sole(g, g.x, g.z, g.yaw, 1);
+      if (Number.isFinite(left + right) && Math.abs(left - right) <= 1.5) {
+        const planted = clamp(.5 - Math.sin(g.phase) * .5, 0, 1);
+        g.y = left * (1 - planted) + right * planted;
+        g.leftLift = left - g.y;
+        g.rightLift = right - g.y;
+      }
     }
     this.updateBeam(dt, p);
     // Navigation separation is advisory; resolve actual overlap even when both are attacking.
@@ -822,11 +955,11 @@ export class IceGiants {
         const minimum = this.clearBetween(a, b);
         if (d < minimum) {
           const delta = (minimum - d) / 2, sx = d ? dx / d : 1, sz = d ? dz / d : 0;
-          if (this.plan?.guard !== a && this.sweptStance(a, a.x + sx * delta, a.z + sz * delta, a.yaw)) {
+          if (a.engagedFor > 0 && this.plan?.guard !== a && !a.attack && this.sweptStance(a, a.x + sx * delta, a.z + sz * delta, a.yaw)) {
             a.x += sx * delta;
             a.z += sz * delta;
           }
-          if (this.plan?.guard !== b && this.sweptStance(b, b.x - sx * delta, b.z - sz * delta, b.yaw)) {
+          if (b.engagedFor > 0 && this.plan?.guard !== b && !b.attack && this.sweptStance(b, b.x - sx * delta, b.z - sz * delta, b.yaw)) {
             b.x -= sx * delta;
             b.z -= sz * delta;
           }
@@ -838,8 +971,10 @@ export class IceGiants {
     if (!this.active)
       return false;
     for (const g of this.guards) {
-      if (!g.positioned || g.state !== 'standing' || Math.abs(x - g.x) > g.morph.radius || Math.abs(z - g.z) > g.morph.radius || y < g.y + Math.min(g.leftLift, g.rightLift, 0) - .2 || y > g.y + g.height + .6)
-        continue;
+      const attackMargin = g.attack ? (g.attack.kind === 'hand' ? 4.5 : 2) * g.unit / CUBE : 0;
+      if (!g.positioned || g.state !== 'standing' || Math.abs(x - g.x) > g.morph.radius + attackMargin ||
+        Math.abs(z - g.z) > g.morph.radius + attackMargin || y < g.y + Math.min(g.leftLift, g.rightLift, 0) - .2 ||
+        y > g.y + g.height + .6 + attackMargin) continue;
       const co = Math.cos(g.yaw), si = Math.sin(g.yaw);
       for (let i = 0; i < g.cells.length; i++) {
         if (g.gone.has(i))
@@ -859,7 +994,7 @@ export class IceGiants {
     this.clearBeam();
     this.beamGap = 2.2;
     this.beamTurn = 0;
-    this.meleeCueDue = 0;
+    this.meleeCueDue = this.meleeImpactDue = 0;
     if (count !== undefined) this.resize(count);
     for (const e of entries) {
       const g = this.guards[e.id];
@@ -867,7 +1002,8 @@ export class IceGiants {
       // The pose is not the identity. Even an old out-of-leash pose must never regenerate a saved missing limb.
       const goodPose=this.legalAnchor(g,e.x,e.z);
       g.setVariant(e.variant); // an absent rank is the former canonical body, not the current seed's preferred size
-      g.windup = g.settleStrike = g.engagedFor = g.visionDue = g.beamAfterMelee = g.attacks = 0;
+      g.windup = g.settleStrike = g.engagedFor = g.visionDue = g.sightMemory = g.beamAfterMelee = g.attacks = 0;
+      g.attack = undefined;
       g.seesPlayer = false;
       g.cooldown = 1.5;
       g.gone.clear();
@@ -878,11 +1014,13 @@ export class IceGiants {
       g.positioned = true;
       g.x = goodPose?e.x:g.homeX;
       g.z = goodPose?e.z:g.homeZ;
-      g.y = this.world.ground(g.x, g.z);
+      const restored = this.world.ground(g.x, g.z);
+      const homeGround = this.world.ground(g.homeX, g.homeZ);
+      g.y = Number.isFinite(restored) ? restored : Number.isFinite(homeGround) ? homeGround : 0;
       g.yaw = e.yaw;
       g.phase = e.gait;
       g.fall = clamp(e.fall, 0, .85);
-      g.state = hasFootprint(g.gone) ? 'standing' : e.state === 'shattered' ? 'shattered' : 'falling';
+      g.state = e.state !== 'standing' ? e.state : hasFootprint(g.gone) ? 'standing' : 'falling';
       if (g.state === 'standing' && !this.passable(g, g.x, g.z, g.yaw)) {
         g.positioned = false;
         g.pendingPose = true;
