@@ -16,7 +16,8 @@ const VERTEX_SKY = /* glsl */ `
   varying vec3 vLook;
   void main() {
     vLook = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 projected = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projected.xyww; // at the far depth, with opaque terrain already drawn
   }
 `;
 const FRAGMENT_SKY = /* glsl */ `
@@ -24,7 +25,7 @@ const FRAGMENT_SKY = /* glsl */ `
   uniform vec3 uHaze, uZenith, uNadir, uSunHue, uSunDirection, uEye;
   uniform vec3 uCloudLit, uCloudShade, uAuroraHue, uAuroraRim;
   uniform vec2 uIceBearing;
-  uniform float uSunRadius, uSunStrength, uAurora, uCloud, uDeckY, uTime, uSeed;
+  uniform float uSunRadius, uSunStrength, uAurora, uCloud, uDeckY, uTime, uSeed, uSimple;
 
   float hash(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -55,14 +56,16 @@ const FRAGMENT_SKY = /* glsl */ `
       // Far cloud crowns are painted in the air. A shadowed rib + soft top interrupts the sunlight, not the terrain.
       float upperBelt = smoothstep(-0.02, 0.23, h) * (1.0 - smoothstep(0.53, 0.86, h));
       vec2 bank = ray.xz * vec2(9.0, 5.5) + vec2(h * 6.0 + uTime * 0.017 + uSeed, -h * 4.0);
-      float cloud = billows(bank) * 0.77 + billows(bank * 2.13) * 0.23;
+      float cloud = billows(bank);
+      if (uSimple < 0.5) cloud = cloud * 0.77 + billows(bank * 2.13) * 0.23;
       float bankAlpha = smoothstep(0.37, 0.66, cloud + 0.13 * smoothstep(0.76, 0.997, face)) * upperBelt * uCloud * 0.89;
       sky = mix(sky, mix(uCloudShade, uCloudLit, smoothstep(0.35, 0.81, cloud)), bankAlpha);
       // A single cheap analytic world plane seen only below the ridge. It is behind terrain, never a flying surface.
       if (h < 0.0 && uEye.y > uDeckY) {
         float reach = (uEye.y - uDeckY) / max(-h, 0.032);
         vec2 deck = (uEye.xz + ray.xz * reach) * 0.040 + vec2(uTime * 0.023, uSeed);
-        float mass = billows(deck) * 0.76 + billows(deck * 2.04 + 9.0) * 0.24;
+        float mass = billows(deck);
+        if (uSimple < 0.5) mass = mass * 0.76 + billows(deck * 2.04 + 9.0) * 0.24;
         float veil = smoothstep(0.25, 0.64, mass) * smoothstep(0.0, 0.14, -h) * uCloud
           * smoothstep(0.0, 14.0, uEye.y - uDeckY);
         sky = mix(sky, mix(uCloudShade, uCloudLit, smoothstep(0.40, 0.83, mass)), veil * 0.9);
@@ -79,7 +82,7 @@ const FRAGMENT_SKY = /* glsl */ `
       float threads = 0.75 + 0.15 * sin(across * 101.0 + sin(across * 28.0) * 2.1) +
         0.10 * sin(across * 178.0 - uTime * 0.12);
       float low = smoothstep(-0.034, 0.012, dist) * (1.0 - smoothstep(0.024, 0.21, dist));
-      float high = smoothstep(0.057, 0.086, dist) * (1.0 - smoothstep(0.089, 0.27, dist));
+      float high = uSimple < 0.5 ? smoothstep(0.057, 0.086, dist) * (1.0 - smoothstep(0.089, 0.27, dist)) : 0.0;
       sky = mix(sky, mix(uAuroraHue, uAuroraRim, smoothstep(0.025, 0.19, dist)),
         (low * 0.64 + high * 0.20) * threads * ribbonEnd * uAurora);
     }
@@ -92,11 +95,9 @@ const FRAGMENT_SKY = /* glsl */ `
 const WORLD_TERM = /* glsl */ `
   if (uOutdoorAmbient > 0.0 && vOutdoorWorld.y > uOutdoorFloor) {
     // At most a modest multiplicative daylight change; the following local light layers still act on the scene.
-    vec3 outward = normalize(cross(dFdx(vOutdoorWorld), dFdy(vOutdoorWorld)));
-    float receiving = 0.56 + 0.44 * max(0.0, dot(outward, uOutdoorSun));
-    diffuseColor.rgb *= mix(vec3(1.0), uOutdoorLight * mix(0.79, 1.0, receiving), uOutdoorAmbient);
+    diffuseColor.rgb *= mix(vec3(1.0), uOutdoorLight, uOutdoorAmbient);
 #ifdef OUTDOOR_WATER_GLINT
-    if (uOutdoorGlint > 0.0 && outward.y > 0.72) {
+    if (uOutdoorGlint > 0.0 && normalize(cross(dFdx(vOutdoorWorld), dFdy(vOutdoorWorld))).y > 0.72) {
       vec3 eyeRay = normalize(cameraPosition - vOutdoorWorld);
       vec3 lit = reflect(-uOutdoorSun, vec3(0.0, 1.0, 0.0));
       float sweep = smoothstep(0.85, 0.997, dot(lit, eyeRay));
@@ -130,6 +131,7 @@ export class OuterAtmosphere {
     uSunRadius: { value: 0 },
     uSunStrength: { value: 0 },
     uAurora: { value: 0 },
+    uSimple: { value: 0 },
     uCloud: { value: 0 },
     uTime: this.patch.uOutdoorTime,
     uSeed: { value: 0 },
@@ -141,19 +143,19 @@ export class OuterAtmosphere {
   };
   private readonly mesh = new THREE.Mesh(new THREE.SphereGeometry(110, 16, 12), new THREE.ShaderMaterial({
     uniforms: this.uniforms, vertexShader: VERTEX_SKY, fragmentShader: FRAGMENT_SKY,
-    side: THREE.BackSide, depthWrite: false, depthTest: false,
+    side: THREE.BackSide, depthWrite: false, depthTest: true,
   }));
   private readonly patched = new WeakSet<THREE.Material>();
 
   constructor(private readonly root: THREE.Object3D) {
-    this.mesh.renderOrder = -18; // before everything, never a depth mask
+    this.mesh.renderOrder = 20; // after opaque terrain, before transparent water; shade only uncovered sky
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
     root.add(this.mesh);
   }
 
   update(frame: ClimateFrame, baseFog: THREE.Color, eye: THREE.Vector3, surfaceY: number, ice: {x: number; z: number} | undefined,
-    seed: number, visualTime: number, exposure: number, reduced: boolean) {
+    seed: number, visualTime: number, exposure: number, reduced: boolean, lightweight: boolean) {
     this.mesh.visible = frame.share > 0.001;
     const u = this.uniforms, p = this.patch;
     p.uOutdoorAmbient.value = 0; p.uOutdoorGlint.value = 0;
@@ -189,6 +191,7 @@ export class OuterAtmosphere {
     u.uSunRadius.value = frame.sunRadius;
     u.uSunStrength.value = frame.sunVisibility;
     u.uAurora.value = frame.aurora;
+    u.uSimple.value = lightweight ? 1 : 0;
     if (ice) u.uIceBearing.value.set(ice.x, ice.z);
     u.uCloud.value = frame.mountains * 0.38 + frame.mountainCloud * 0.62;
     u.uEye.value.copy(eye);

@@ -1,5 +1,5 @@
 // A quiet wind texture sent through the ordinary effects bus, distinct from music and game physics.
-import { clamp01 } from '../render/outer-climate';
+const shareOf = (v: number) => Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
 
 export class OuterWindVoice {
   private source: AudioBufferSourceNode | null = null;
@@ -9,7 +9,7 @@ export class OuterWindVoice {
 
   update(context: AudioContext, bus: AudioNode, whiteNoise: AudioBuffer, weight: number, phase: number) {
     if (context.state !== 'running') return;
-    const t = context.currentTime, share = clamp01(weight);
+    const t = context.currentTime, share = shareOf(weight);
     const audible = share > 0.015;
     if (audible) this.lastAudible = t;
     if (!this.source && audible) {

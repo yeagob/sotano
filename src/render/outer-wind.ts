@@ -34,7 +34,7 @@ export class OuterWindView {
     root.add(this.mesh);
   }
 
-  update(eye: THREE.Vector3, seed: number, time: number, share: number, exposure: number, reduced: boolean) {
+  update(eye: THREE.Vector3, seed: number, time: number, share: number, exposure: number, reduced: boolean, lightweight: boolean) {
     const strength = clamp01(share * exposure);
     this.mesh.visible = !reduced && strength > 0.008;
     if (!this.mesh.visible) return;
@@ -43,8 +43,9 @@ export class OuterWindView {
     this.q.setFromAxisAngle(this.up, wind);
     const dx = Math.cos(wind), dz = -Math.sin(wind);
     let used = 0;
-    for (let i = 0; i < VISIBLE_MAX; i++) {
-      const t = time * 0.66 + i / VISIBLE_MAX, cycle = Math.floor(t), age = t - cycle;
+    const cap = lightweight ? VISIBLE_MAX / 2 : VISIBLE_MAX;
+    for (let i = 0; i < cap; i++) {
+      const t = time * 0.66 + i / cap, cycle = Math.floor(t), age = t - cycle;
       const x = (hash3(seed, i, cycle, 7) - 0.5) * 21 - dx * (0.50 - age) * 12;
       const y = (hash3(seed, i, cycle, 17) - 0.5) * 8.0;
       const z = (hash3(seed, i, cycle, 38) - 0.5) * 21 - dz * (0.50 - age) * 12;
