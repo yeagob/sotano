@@ -7,7 +7,7 @@ export default defineItem({
   description: 'Meet resistance without fighting it. Lean into what is solid and let it steady your descent.',
   effect: 'While falling against a wall, hold toward it to slide down at up to 3 blocks per second. Release or move away to fall normally. Does not grant or restore jumps.',
   inspiredBy: 'Yielding, a movement principle in tai chi',
-  pools: {},
+  pools: { unlock: 1 },
   tags: ['root', 'body', 'movement'],
   color: pal('path.body.glow'),
   quality: 2,

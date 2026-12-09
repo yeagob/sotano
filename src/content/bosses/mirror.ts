@@ -136,6 +136,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   visualization: C,
   'walk-slow': S('miracle'),
   'wall-jump': S('world'),
+  'wall-slide': S('world'),
   waymark: S('life'),
 };
 

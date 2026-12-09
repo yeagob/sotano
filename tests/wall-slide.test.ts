@@ -1,3 +1,6 @@
+import { BASE_STATS } from '../src/core/stats';
+import { Player } from '../src/entities/player';
+import type { Input } from '../src/input/input';
 import { branchGifts, holdsAllBranchPractices, wallSlideGift } from '../src/game/branch-gifts';
 import { branchPlans } from '../src/world/branches';
 import { describe, expect, it } from 'vitest';
@@ -33,4 +36,30 @@ describe('wall-slide branch reward', () => {
     expect(holdsAllBranchPractices(id => id !== 'wall-slide')).toBe(true);
     expect(wallSlideGift(plans, () => false)).toEqual([]);
   });
+});
+
+
+it('the real player slows without refilling jumps, detaches on release, and still uses a separate wall jump', () => {
+  const p = new Player();
+  p.spawnAt(.6999, 3.5, .5);
+  p.yaw = -Math.PI / 2;
+  p.body.vy = -9;
+  let press = false;
+  const move = { x: 0, y: 1 };
+  const input = { hit: (a: string) => press && a === 'jump', held: () => false, move, lookDX: 0, lookDY: 0, sensitivity: 0 } as unknown as Input;
+  let jumps = 0;
+  const hooks = { jump: (v: number) => { jumps++; return v; }, land: () => {}, bump: (v: number) => v };
+  const wall = (x: number) => x === 1;
+  const slide = { ...BASE_STATS, wallSlide: 1 };
+  p.update(1 / 60, input, slide, wall, hooks);
+  expect(p.body.vy).toBe(-WALL_SLIDE_SPEED);
+  move.y = 0;
+  p.update(1 / 60, input, slide, wall, hooks);
+  expect(p.body.vy).toBeLessThan(-WALL_SLIDE_SPEED);
+  move.y = 1; press = true;
+  p.update(1 / 60, input, slide, wall, hooks);
+  expect(jumps).toBe(0);
+  p.update(1 / 60, input, { ...slide, airJumps: 1, wallJumps: 1 }, wall, hooks);
+  expect(jumps).toBe(1);
+  expect(p.body.vy).toBeGreaterThan(0);
 });
