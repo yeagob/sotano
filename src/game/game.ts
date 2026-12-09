@@ -145,7 +145,8 @@ import {
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
-import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
+import { JOURNEY_ANCHOR, JOURNEY_ID, outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
+import type { DuneFooting } from '../physics/sand-travel';
 import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
@@ -722,12 +723,15 @@ export class Game {
   private iceGuardsView: IceGiantsView | null = null;
   /** The kill's pedestal was laid this run (once per run). */
   private wormKnifeLaid = false;
+  private journeyTaken = false;
+  private journeyNeedsClear = false;
   /** The last denied intention's sound (throttled, so the sound does not stack). */
   private wormDeafAt = -Infinity;
   /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
   readonly sandFall = new SandFall();
   private wormCutFxAt = -Infinity;
   private sandSettleFxAt = -Infinity;
+  private duneFxAt = -Infinity;
   private readonly solidBreath = new SolidBreath();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
   private branchesAll = false;
@@ -1093,6 +1097,7 @@ export class Game {
     this.serpent = null; this.serpentFalling = false;
     this.sandFall.clear();
     this.wormCutFxAt = this.sandSettleFxAt = -Infinity;
+    this.duneFxAt = -Infinity;
     this.solidBreath.step(0, false, SUFFOCATION_INTERVAL);
     this.worm = this.newWorm(sandbox !== null);
     this.portFittings?.dispose(); this.portFittings = null;
@@ -1101,6 +1106,8 @@ export class Game {
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.iceGuards = this.newIceGuards(sandbox !== null);
     this.wormKnifeLaid = false;
+    this.journeyTaken = false;
+    this.journeyNeedsClear = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
     this.starMarks = { charted: new Set() }; this.hud.setCharted(this.starMarks.charted); this.starMapSeen = false;
     this.secretGiven.clear(); this.secretRevealed = false; this.zone = ''; this.presenceReplies.clear(); this.wanderLaps.clear();
@@ -1431,6 +1438,7 @@ export class Game {
           elderGiven: this.elderGiven, threadDropped: this.threadDropped, menderCame: this.menderCame, guilt: this.guilt,
           silenceSeen: this.silenceSeen, leavesSeen: this.leavesSeen, secretRevealed: this.secretRevealed, starMapSeen: this.starMapSeen,
           wormKnifeLaid: this.wormKnifeLaid, branchesAll: this.branchesAll, missileHinted: this.missileHinted, stoneGone: this.stoneGone,
+          ...(this.journeyTaken ? { journeyTaken: true } : {}),
         },
         counters: {
           spirit: this.spirit, captures: this.captures, elderEncounters: this.elderEncounters, rootsHearts: this.rootsHearts,
@@ -1536,6 +1544,11 @@ export class Game {
     if (this.backdropOnly) this.doors.poseForBackdrop();
     this.restorePractices(s);
     this.restorePlayer(s);
+    // Continue may put an old player directly beside the new pickup. Merely loading that
+    // position is not collecting it: step away from its touch radius once, then return.
+    const journey = this.pickups.list.find(p => p.outerRewardId === JOURNEY_ANCHOR && !p.taken);
+    const feet = this.player.body;
+    this.journeyNeedsClear = !!journey && reachesItem(journey, feet.x, feet.y, feet.z);
     this.restoreStory(s);
     const remap = this.restoreProjections(s);
     this.reconcileBosses();
@@ -1631,7 +1644,13 @@ export class Game {
       used.add(q);
       laid.push(q);
     }
-    for (const q of free) if (!used.has(q)) this.pickups.take(q);
+    for (const q of free) if (!used.has(q)) {
+      // Older castle saves pre-date this fixed reward. Only its regenerated, stamped pickup may be
+      // introduced; the explicit flag prevents respawning it if a player later loses the practice.
+      if (q.outerRewardId === JOURNEY_ANCHOR && q.item?.id === JOURNEY_ID && !s.story.flags.journeyTaken &&
+          !s.practices.items.some(i => (typeof i === 'string' ? i : i.id) === JOURNEY_ID)) continue;
+      this.pickups.take(q);
+    }
     this.setRespawn(t.respawn);
     for (const l of t.labs) { const lab = this.labs.get(l.at); if (lab) { lab.bulb = l.bulb.map(c => carriedFrom(c)!); lab.brews = l.brews; } }
     for (const k of t.kitchens) { const kit = this.kitchens.get(k.at); if (kit) kit.cooks = k.cooks; }
@@ -1680,6 +1699,7 @@ export class Game {
     this.heardLesson = f.heardLesson ?? false; this.elderGiven = f.elderGiven ?? false; this.threadDropped = f.threadDropped ?? false;
     this.menderCame = f.menderCame ?? false; this.silenceSeen = f.silenceSeen ?? false; this.leavesSeen = f.leavesSeen ?? false;
     this.secretRevealed = f.secretRevealed ?? false; this.starMapSeen = f.starMapSeen ?? false; this.wormKnifeLaid = f.wormKnifeLaid ?? false;
+    this.journeyTaken = f.journeyTaken ?? false;
     this.branchesAll = f.branchesAll ?? false; this.missileHinted = f.missileHinted ?? false;
     if (f.guilt && !this.guilt) {
       this.guilt = true;
@@ -5436,10 +5456,39 @@ export class Game {
     const n = Math.max(1, Math.min(4, Math.ceil(Math.hypot(b.x - from.x, b.y - from.y, b.z - from.z) / 0.15)));
     for (let i = 1; i <= n; i++) {
       const k = i / n, x = from.x + (b.x - from.x) * k, y = from.y + (b.y - from.y) * k, z = from.z + (b.z - from.z) * k;
-      this.particles.burst(x, y + b.h * 0.25, z, pal('path.body.base'), 1, 0.4, 0.05, true);
-      this.particles.burst(x, y + b.h * 0.55, z, pal('path.body.glow'), 1, 0.3, 0.06, true);
-      this.particles.burst(x, y + b.h * 0.85, z, pal('path.body.dark'), 1, 0.4, 0.04, true);
+      this.dashAfterimage(x, y, z, b.h);
     }
+  }
+
+  private dashAfterimage(x: number, y: number, z: number, height: number, quiet = false) {
+    this.particles.burst(x, y + height * 0.25, z, pal('path.body.base'), 1, 0.4, 0.05, true);
+    if (quiet) return;
+    this.particles.burst(x, y + height * 0.55, z, pal('path.body.glow'), 1, 0.3, 0.06, true);
+    this.particles.burst(x, y + height * 0.85, z, pal('path.body.dark'), 1, 0.4, 0.04, true);
+  }
+
+  /** The familiar afterimage at sand level, plus a small world-colour wake. A time cap is independent of FPS. */
+  private duneTrail(from: { x: number; z: number }) {
+    const b = this.player.body;
+    if (!b.onGround || this.worm?.rider || this.time < this.duneFxAt || Math.hypot(b.x - from.x, b.z - from.z) < 1e-4) return;
+    const reduced = prefersReducedMotion();
+    this.duneFxAt = this.time + (reduced ? 0.18 : 0.075);
+    this.dashAfterimage(b.x, b.y + 0.035, b.z, 0.20, reduced);
+    this.particles.burstRamp(b.x, b.y + 0.055, b.z, mat(MAT.sand).colors, reduced ? 1 : 3, 0.7, 0.045);
+  }
+
+  private desertDune(solid: (x: number, y: number, z: number) => boolean): DuneFooting | undefined {
+    const t = this.dw?.terrain;
+    if (!t || this.sandbox || this.worm?.rider || !(this.stats.get('sandTravel') >= 1)) return;
+    const desert = (x: number, z: number) => t.voidAt(x, z) && t.biomeAt(x, z) === BIOME.desert;
+    const b = this.player.body;
+    if (!desert(Math.floor(b.x), Math.floor(b.z))) return;
+    const sand = (x: number, y: number, z: number) => desert(x, z) && this.world.get(x, y, z) === MAT.sand;
+    return {
+      sand,
+      dune: (x, y, z) => sand(x, y, z) && !t.hasEdit(x, y, z) && t.base(x, y, z) === MAT.sand,
+      blocked: (x, y, z) => solid(x, y, z) || !!this.elementAt(x + 0.5, y + 0.5, z + 0.5)?.fluid,
+    };
   }
 
   /**
@@ -6372,7 +6421,10 @@ export class Game {
       const dy = b.y - p.y;
       if (p.type === 'item') {
         // the item floats over a 1-block pedestal: reachable standing next to it or on top
-        if (reachesItem(p, b.x, b.y, b.z)) this.absorbPickup(p);
+        const reached = reachesItem(p, b.x, b.y, b.z);
+        if (this.journeyNeedsClear && p.outerRewardId === JOURNEY_ANCHOR) {
+          if (!reached) this.journeyNeedsClear = false;
+        } else if (reached) this.absorbPickup(p);
         continue;
       }
       if (horiz > 0.8 || dy < -1.2 || dy > 1.2) continue;
@@ -6404,8 +6456,12 @@ export class Game {
       if (!p.item || p.taken) return false;
       const id = p.item.id;
       const award = authoredOuterPractice(p);
+      const journey = award?.source === JOURNEY_ANCHOR && id === JOURNEY_ID;
+      if (journey && this.journeyNeedsClear) return false;
       this.pickups.take(p);
-      this.give(id);
+      if (journey && this.journeyTaken) return true;
+      if (journey) this.journeyTaken = true;
+      if (!journey || !this.inventory.has(JOURNEY_ID)) this.give(id);
       if (award?.source === 'port:freediving' && id === FREEDIVING_ID) this.player.breath = this.stats.get('breath');
       if (award && this.below) this.bus.emit('outerPracticeCollected', award);
       if (p.outerRewardId) this.runSave?.request();
@@ -8498,7 +8554,8 @@ export class Game {
       bump: speed => this.headBump(speed),
       ledgeCatch: () => sfx.land(2.5),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
-    }, this.playerMedium, below ? { air: this.airForces, phased: phasing } : { minJump: 1, air: skyAir ?? undefined, phased: phasing });
+    }, this.playerMedium, below ? { air: this.airForces, phased: phasing, dune: phasing ? undefined : this.desertDune(solid) } :
+      { minJump: 1, air: skyAir ?? undefined, phased: phasing });
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(inp.hit('jump'));
@@ -8508,7 +8565,7 @@ export class Game {
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) {
       this.dashTrail(dashFrom); this.dashAura(); this.dashSpeedStreaks(); this.dashStrike(dashFrom);
-    }
+    } else if (this.player.sandGliding) this.duneTrail(dashFrom);
     this.clampHealth();
     this.updateHearts(dt);
     this.touchBlocks(dt);

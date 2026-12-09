@@ -19,14 +19,13 @@ export function boxHits(solid: Solid, x: number, y: number, z: number, hw: numbe
   return false;
 }
 
-/** Whether a horizontal displacement of the whole body intersects a voxel at any point, not just at its ends.
- * The body centre traces a line against each voxel expanded by its footprint (with the same skin as boxHits).
- * Use a closed time interval conservatively at a shared corner; an arbitrarily short diagonal is still checked. */
-export function horizontalSweepHits(solid: Solid, b: Body, x: number, y: number, z: number): boolean {
+/** Visits intersected footprint cells and their exact intervals on [0,1]. Return true to stop.
+ * The body centre traces a line against each voxel expanded by its footprint (the same skin as boxHits). */
+export function visitSweptFootprint(b: Body, x: number, z: number,
+  visit: (x: number, z: number, enter: number, exit: number) => boolean): boolean {
   const dx = x - b.x, dz = z - b.z;
   const hw = b.hw - EPS;
   const x0 = Math.floor(Math.min(b.x, x) - b.hw + EPS), x1 = Math.floor(Math.max(b.x, x) + b.hw - EPS);
-  const y0 = Math.floor(y + EPS), y1 = Math.floor(y + b.h - EPS);
   const z0 = Math.floor(Math.min(b.z, z) - b.hw + EPS), z1 = Math.floor(Math.max(b.z, z) + b.hw - EPS);
   // For a stationary axis the broad bounds already guarantee it is within the slab.
   for (let zz = z0; zz <= z1; zz++) {
@@ -35,11 +34,20 @@ export function horizontalSweepHits(solid: Solid, b: Body, x: number, y: number,
     for (let xx = x0; xx <= x1; xx++) {
       const ax = dx === 0 ? -Infinity : ((dx > 0 ? xx - hw : xx + 1 + hw) - b.x) / dx;
       const bx = dx === 0 ? Infinity : ((dx > 0 ? xx + 1 + hw : xx - hw) - b.x) / dx;
-      if (Math.max(0, ax, az) > Math.min(1, bx, bz)) continue;
-      for (let yy = y0; yy <= y1; yy++) if (solid(xx, yy, zz)) return true;
+      const enter = Math.max(0, ax, az), exit = Math.min(1, bx, bz);
+      if (enter <= exit && visit(xx, zz, enter, exit)) return true;
     }
   }
   return false;
+}
+
+/** Whether the whole horizontal displacement intersects a voxel, not just its ends or sample points. */
+export function horizontalSweepHits(solid: Solid, b: Body, x: number, y: number, z: number): boolean {
+  const y0 = Math.floor(y + EPS), y1 = Math.floor(y + b.h - EPS);
+  return visitSweptFootprint(b, x, z, (xx, zz) => {
+    for (let yy = y0; yy <= y1; yy++) if (solid(xx, yy, zz)) return true;
+    return false;
+  });
 }
 
 /** Sweeps a free-moving torso in all three axes. Test the segment against each voxel enlarged by
