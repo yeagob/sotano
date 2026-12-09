@@ -28,7 +28,7 @@ export const PLACE_SETTLE = 2;
 /** Retry period while the audio is still locked or the manifest is loading. */
 const RETRY_MS = 500;
 
-type Kind = Situation['kind'] | 'outer-boss';
+type Kind = Situation['kind'] | 'outer-boss' | 'boss-resume';
 interface Voice { src: AudioBufferSourceNode; gain: GainNode; cue: Cue }
 
 const base = () => `${import.meta.env?.BASE_URL ?? '/'}audio/music/`;
@@ -109,12 +109,12 @@ function ask(kind: Kind) {
   }
   pending = null;
   const z = zoneMusic(kind === 'meditation-end' ? 'sanctuary' : zone);
-  const s: Situation = kind === 'outer-boss' ? { kind: 'boss', zone: z, first: true }
+  const s: Situation = (kind === 'outer-boss' || kind === 'boss-resume') ? { kind: 'boss', zone: z, first: true }
     : kind === 'boss' ? { kind, zone: z, first: !firstBossDone }
     : kind === 'next' ? { kind, zone: z, mood } : { kind, zone: z };
   const plan = planner!.plan(s);
   if (plan.kind === 'play') {
-    if (kind === 'boss') { firstBossDone = true; outerOwnsBoss = false; }
+    if (kind === 'boss' || kind === 'boss-resume') { firstBossDone = true; outerOwnsBoss = false; }
     if (kind === 'outer-boss') outerOwnsBoss = true;
   }
   apply(plan);
@@ -274,7 +274,8 @@ export const music = {
     outerEpic = on;
     const release = ++outerRelease;
     if (on) {
-      if (mood !== 'boss') ask('outer-boss');
+      // A genuine dungeon boss that is waiting for the manifest also has first claim.
+      if (!dungeonBossActive && mood !== 'boss') ask('outer-boss');
       return;
     }
     if (pending === 'outer-boss') pending = null;
@@ -299,7 +300,7 @@ export const music = {
       return;
     }
     if (mood !== 'ambient') ask('fight-end');
-    else if (pending === 'combat' || pending === 'boss') pending = null;
+    else if (pending === 'combat' || pending === 'boss' || pending === 'boss-resume') pending = null;
   },
   /** The player's place, every frame or so (place.ts). A new place with another pool takes over once it has settled. */
   place(id: ZoneId, nowMs: number) {
@@ -324,13 +325,14 @@ export const music = {
     gen++;
     pending = null;
     fadeOut(STOP_FADE);
+    bossReentryAfter = Math.max(bossReentryAfter, bossTailUntil);
     mood = 'ambient';
   },
   /** The Sanctuary closes: the music comes back later, unannounced, at a random point. */
   meditationClose() {
     if (!meditating) return;
     meditating = false;
-    ask(dungeonBossActive ? 'boss' : outerEpic ? 'outer-boss' : 'meditation-end');
+    ask(dungeonBossActive ? 'boss-resume' : outerEpic ? 'outer-boss' : 'meditation-end');
   },
 };
 

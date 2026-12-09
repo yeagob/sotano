@@ -115,6 +115,29 @@ it('plays only the existing boss track, without retriggering or bypassing the mu
     expect(voices()).toHaveLength(beforeFinale);
     music.outerEpic(false);
     music.endIllumination();
+
+    for (const owner of ['outer', 'dungeon'] as const) {
+      music.runStart();
+      if (owner === 'outer') music.outerEpic(true);
+      else music.boss();
+      await advance(900);
+      const outgoing = voices().at(-1) as unknown as { t0: number; t1: number };
+      const count = voices().length;
+      expect(outgoing.t0).toBeGreaterThan(ctx.currentTime - .9);
+      music.meditationOpen();
+      const scheduledStop = outgoing.t1;
+      music.meditationClose();
+      await advance(850);
+      expect(ctx.currentTime).toBeLessThan(scheduledStop);
+      expect(voices()).toHaveLength(count);
+      await advance(1000);
+      expect(voices()).toHaveLength(count + 1);
+      const resumed = voices().at(-1) as unknown as { t0: number };
+      expect(resumed.t0).toBeGreaterThanOrEqual(scheduledStop);
+      if (owner === 'outer') music.outerEpic(false, true);
+      else music.fightEnd('boss');
+      await advance(2250);
+    }
   } finally {
     setMuted('music', false);
     setVolume('music', 100);
