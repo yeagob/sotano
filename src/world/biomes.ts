@@ -1,3 +1,4 @@
+import { OUTER_LANDMARK_KEYS, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
 import { AIR, MAT } from '../content/materials';
 import { hash3 } from '../core/rng';
 import { RELIEF_LOW, SEA, topMaterial, vnoise } from './void';
@@ -29,11 +30,7 @@ export const TEMPLE_HALF = 9;
 
 export interface Peak { x: number; z: number; h: number; plateau: number; rough: boolean }
 
-export interface Structure {
-  key: 'village' | 'temple';
-  x0: number; x1: number; z0: number; z1: number; d0: number; d1: number;
-  at(x: number, d: number, z: number, ground: number): number;
-}
+export type { Structure } from './outer-landmark';
 
 interface Rect { u0: number; u1: number; w0: number; w1: number; level: number }
 interface House { u: number; w: number; roof: number }
@@ -53,6 +50,8 @@ export class Biomes {
   readonly temple: { x: number; z: number; floor: number };
   readonly village: { x: number; z: number };
   readonly structures: Structure[];
+  private landmarks?: OuterLandmarks;
+  get outerLandmarks(): OuterLandmarks | undefined { return this.landmarks; }
   private readonly phase: number[];
   private readonly houses: House[];
   private readonly decks: Rect[];
@@ -82,6 +81,18 @@ export class Biomes {
       { key: 'village', x0: vx - 21, x1: vx + 33, z0: vz - 13, z1: vz + 13, d0: RELIEF_LOW, d1: DECK + 8, at: (x, d, z, g) => this.villageAt(x - vx, d, z - vz, g) },
       { key: 'temple', x0: tx - TEMPLE_HALF, x1: tx + TEMPLE_HALF, z0: tz - TEMPLE_HALF, z1: tz + TEMPLE_HALF, d0: PEAK_HIGH - 20, d1: PEAK_HIGH + 16, at: (x, d, z, g) => this.templeAt(x - tx, d - this.temple.floor, z - tz, d, g) },
     ];
+  }
+
+  /** Opt-in only, called by Mountains before the first block/chunk query. Replacement keeps legacy geometry out. */
+  attachOuterLandmarks(plans: OuterLandmarks): void {
+    if (this.landmarks) throw new Error('Outer landmarks already installed');
+    const owned = this.landmarks = ownOuterLandmarks(plans);
+    if (owned.port) this.structures.splice(this.structures.findIndex(s => s.key === 'village'), 1);
+    if (owned.mountain) this.structures.splice(this.structures.findIndex(s => s.key === 'temple'), 1);
+    for (const k of OUTER_LANDMARK_KEYS) {
+      const plan = owned[k];
+      if (plan) this.structures.push(plan.structure);
+    }
   }
 
   radial(x: number, z: number): number {

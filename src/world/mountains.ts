@@ -31,6 +31,7 @@ import {
   BEDROCK, LAVA_FLOOR, LAVA_TOP, RELIEF_LOW, ROOT_BUSH, ROOT_CHANCE, ROOT_NONE, SEA,
   TRAP_DEPTH, TREE_REACH, canopyAt, groundHeight, groundRelief, reliefRamp, rootOf, rootRoll, trunkOf,
 } from './void';
+import type { OuterLandmarkFactory } from './outer-landmark';
 import { BIOME, BIOME_R, Biomes, ICE_CRUST, PEAK_HIGH, SAND_DEPTH, SPIRE_CHANCE, type Structure } from './biomes';
 import { DEEP_SAND, basinBlend, basinHeight, inWormDesert, wormDesertDistance } from './worm-desert';
 
@@ -144,7 +145,7 @@ export class Mountains {
   readonly biomes: Biomes;
 
   /** (cx, cz): the tree's axis; `surfaceY`: the grass; `inner`: the dungeon array's size (sx, sz). */
-  constructor(rng: Rng, readonly cx: number, readonly cz: number, readonly surfaceY: number, private inner: { sx: number; sz: number }) {
+  constructor(rng: Rng, readonly cx: number, readonly cz: number, readonly surfaceY: number, private inner: { sx: number; sz: number }, outer?: OuterLandmarkFactory) {
     const base = rng.range(0, Math.PI * 2);
     for (let k = 0; k < PASSES; k++) this.passes.push(base + (k * Math.PI * 2) / PASSES + rng.range(-0.25, 0.25));
     for (let k = 0; k < PASSES; k++) {
@@ -162,6 +163,10 @@ export class Mountains {
     }
     for (const rd of this.ridges) this.summits.push([Math.round(cx + Math.cos(rd.peak) * CREST_R), Math.round(cz + Math.sin(rd.peak) * CREST_R)]);
     this.biomes = new Biomes(this.noise, cx, cz);
+    if (outer) {
+      const { village, temple } = this.biomes;
+      this.biomes.attachOuterLandmarks(outer({ seed: this.noise, cx, cz, village, temple, ground: (x, z) => this.height(x, z) }));
+    }
   }
 
   /** The crest's height at an angle: the ridge's own line, and its summit. Never above PEAK. */
@@ -444,7 +449,8 @@ export class Mountains {
   /** Whether the column (x, z) is the worm's deep sand (worm-desert/README.md): no lava under it, no lava trap. */
   deepAt(x: number, z: number): boolean {
     return this.voidAt(x, z) && inWormDesert(this.cx, this.cz, Math.floor(x), Math.floor(z));
-  }
+  }
+
   trapped(x: number, y: number, z: number): boolean {
     const fx = Math.floor(x), fz = Math.floor(z);
     return this.voidAt(fx, fz) && !this.deepAt(fx, fz) && Math.floor(y) <= this.surfaceY + this.height(fx, fz) - TRAP_DEPTH;

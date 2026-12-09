@@ -133,6 +133,8 @@ import {
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
+import { outerChestAnchors } from '../world/outer-landmark';
+import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
@@ -1032,7 +1034,7 @@ export class Game {
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
     this.playStart = this.time;
-    this.dw = createDungeonWorld(this.rng, this.dungeon);
+    this.dw = createDungeonWorld(this.rng, this.dungeon, sandbox ? undefined : outerLandmarkFactoryForRun(this.rng));
     this.world = this.dw;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the play-write log (RUN-SAVE §7) records what the player changes from here on; generation (carved floors, the
@@ -1147,6 +1149,7 @@ export class Game {
     const rootsItems = roots0 ? drawRootsItems(this.pools, this.rng, roots0, this.runMastery, this.rootsDrawn) : new Map<string, string>();
     this.rootsSpots = roots0 ? rootsSites(roots0, this.runMastery).map(site => ({ site, item: rootsItems.get(site.key) ?? null, again: 0, pickup: null })) : [];
     this.activate(k);
+    if (!box) this.registerOuterChests();
     // the Roots' call answers for what floor 0 laid now (keys, bombs, hearts, the pedestals' practices), and later for
     // what its free chests hold; never the Sanctuary's practice, which stays shut until its sitting (CALL.md)
     this.call = callActive(this.runMastery, sandbox !== null) ? new RootsCall(this.pickups.list) : null;
@@ -1313,6 +1316,7 @@ export class Game {
     const allies: Record<string, string[]> = {};
     for (const kind of ALLY_KINDS) allies[kind] = [...this.allies.defs(kind)];
     const lying = this.pickups.list.filter(q => !q.taken);
+    const openedOuterChests = this.chests.flatMap(c => c.spec.outerId && c.opened ? [c.spec.outerId] : []).sort();
     return {
       header: {
         runVersion: RUN_VERSION, genVersion: this.rng.genVersion, runId: this.runId, savedAt: now, floor: this.depth,
@@ -1329,7 +1333,8 @@ export class Game {
         room: this.room, depth: this.depth, maxDepth: this.maxDepth,
       },
       things: {
-        chests: this.chests.map(c => ({ opened: c.opened, refused: c.refused })),
+        chests: this.chests.filter(c => !c.spec.outerId).map(c => ({ opened: c.opened, refused: c.refused })),
+        ...(openedOuterChests.length ? { openedOuterChests } : {}),
         doors: this.doors.list.map(d => ({ locked: !!d.locked, broken: d.broken })),
         pickups: lying.map(q => ({
           type: q.type, x: q.x, y: q.y, z: q.z, room: q.room, item: q.item?.id ?? null,
@@ -1510,13 +1515,24 @@ export class Game {
 
   private restoreThings(s: RunSnapshot): Pickup[] {
     const t = s.things;
+    const dungeonChests = this.chests.filter(c => !c.spec.outerId);
     t.chests.forEach((c, i) => {
-      const live = this.chests[i];
+      const live = dungeonChests[i];
       if (!live) return;
       live.opened = c.opened; live.refused = c.refused;
       // an opened chest has dispensed: its model leaves the scene, the opened block comes from the voxel log
       if (c.opened) this.chestViews.remove(live.view);
     });
+    const opened = new Set(t.openedOuterChests);
+    for (const live of this.chests) {
+      const s = live.spec;
+      if (!s.outerId || !opened.has(s.outerId)) continue;
+      live.opened = true;
+      // The saved terrain delta normally already cleared it. The keyed state also guards against an
+      // opened formula chest reappearing, without deleting a block the player put there afterwards.
+      if (this.dw.get(s.x, s.y, s.z) === MAT.chest) this.dw.set(s.x, s.y, s.z, AIR);
+      this.chestViews.remove(live.view);
+    }
     t.doors.forEach((d, i) => {
       const live = this.doors.list[i];
       if (!live) return;
@@ -2332,6 +2348,16 @@ export class Game {
       const def = ITEM_BY_ID.get(r.item) ?? null;
       r.pickup = def ? this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def) : null;
       this.call?.replace(old, r.pickup);
+    }
+  }
+
+  private registerOuterChests() {
+    const t = this.dw.terrain;
+    if (!t) return;
+    for (const a of outerChestAnchors(t.biomes.outerLandmarks)) {
+      const spec: ChestSpec = { room: -1, x: a.x, y: t.surfaceY + a.d, z: a.z, keys: a.keys, item: null, outerId: a.id };
+      const face = this.chestFacing(spec);
+      this.chests.push({ spec, opened: false, refused: false, view: this.chestViews.add(spec, face.angle, face.tight) });
     }
   }
 
@@ -3159,7 +3185,7 @@ export class Game {
       // the ambush is heard before it is seen: a loud tremor and a long shake with the first crack (owner)
       rumble: () => { sfx3.tremor(); this.hud.shake(0.9); },
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
-      burrow: (x, y, z) => { if (t.deepAt(x, z) && !this.bodyIn(x, y, z)) this.sandFall.remove(x, y, z); },
+      burrow: (x, y, z) => { if (t.deepAt(x, z) && !this.bodyIn(x, y, z) && !this.outerChestSupportAt(x, y, z)) this.sandFall.remove(x, y, z); },
     }, cx, cz);
   }
 
@@ -3168,10 +3194,15 @@ export class Game {
     const t = this.dw.terrain;
     if (!t) return;
     const y = SURFACE_Y + t.height(x, z);
-    if (this.world.get(x, y, z) !== MAT.sand || this.bodyIn(x, y, z)) return;
+    if (this.world.get(x, y, z) !== MAT.sand || this.bodyIn(x, y, z) || this.outerChestSupportAt(x, y, z)) return;
     this.world.set(x, y, z, AIR);
     this.particles.burst(x + 0.5, y + 0.9, z + 0.5, mat(MAT.sand).colors[0], 14, 3.5, 0.1);
     sfx.break(0);
+  }
+
+  private outerChestSupportAt(x: number, y: number, z: number): boolean {
+    if (!this.dw.terrain?.biomes.outerLandmarks) return false;
+    return this.chests.some(c => !c.opened && c.spec.outerId && c.spec.x === x && c.spec.z === z && c.spec.y - 1 === y);
   }
 
   /** Whether the cell holds the player's body (falling sand and the cracks wait for it to move). */
@@ -6102,6 +6133,8 @@ export class Game {
       const s = c.spec, dist = Math.hypot(b.x - (s.x + 0.5), b.z - (s.z + 0.5));
       if (dist > 3) c.refused = false;
       if (c.refused || dist > 1.5 || b.y < s.y - 1.2 || b.y > s.y + 2.2) continue;
+      // A proximity check must not spend keys through a landmark's wall.
+      if (s.outerId && !this.visibleOuterChest(s, b.x, b.y + this.player.eyeHeight, b.z)) continue;
       if (s.meditation) {
         c.refused = true;
         this.openSanctuary((outcome, meditation, seconds) => this.answerTutorialChest(c, outcome, meditation, seconds), 1, () => this.rootsGuard(c.spec).next());
@@ -6109,6 +6142,12 @@ export class Game {
       }
       this.openKeyedChest(c);
     }
+  }
+
+  private visibleOuterChest(s: ChestSpec, x: number, y: number, z: number): boolean {
+    const dx = s.x + 0.5 - x, dy = s.y + 0.5 - y, dz = s.z + 0.5 - z;
+    const hit = raycastVoxels((a, b, c) => this.world.solid(a, b, c), x, y, z, dx, dy, dz, Math.hypot(dx, dy, dz));
+    return hit !== null && hit.x === s.x && hit.y === s.y && hit.z === s.z;
   }
 
   private openKeyedChest(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }) {
@@ -6255,14 +6294,17 @@ export class Game {
       // a free chest of the Roots draws from its own fork and its practice from the Roots' pool (REWARDS §5): it never moves
       // the loot stream the floors below read. Any other chest draws from the loot stream as before.
       const roots = s.draws !== undefined;
-      out.push(...rollChestContents(roots ? rootsFork(this.rng, 'open', s.x, s.y, s.z) : this.rng.stream('loot'), {
+      const lootRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId)
+        : roots ? rootsFork(this.rng, 'open', s.x, s.y, s.z) : this.rng.stream('loot');
+      out.push(...rollChestContents(lootRng, {
         floor: depthOf(s.y), luck: this.stats.get('luck'), draws: s.draws,
         practice: roots
           ? (r, band) => ITEM_BY_ID.get(drawRootsPractice(this.pools, r, band, this.rootsDrawn)) ?? null
           : (r, band) => ITEM_BY_ID.get(this.pools.drawRuntime('treasure', r, band)) ?? null,
       }));
       // a potion or meal on top (issue #526): its own fork, so the contents above never move
-      const potion = rollChestFlask(this.rng.fork('chest', 'flask', s.x, s.y, s.z), s.keys, out.some(piece => piece.type === 'item'));
+      const flaskRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'flask') : this.rng.fork('chest', 'flask', s.x, s.y, s.z);
+      const potion = rollChestFlask(flaskRng, s.keys, out.some(piece => piece.type === 'item'));
       if (potion) out.push({ type: 'flask', def: null, potion });
     }
     devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.potion ? `flask ${o.potion}` : o.type).join(', ') || 'nothing'}`);

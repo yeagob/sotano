@@ -32,6 +32,7 @@ import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
+import type { OuterLandmarkFactory } from './outer-landmark';
 import { Mountains } from './mountains';
 import { LAVA_FLOOR, LAVA_TOP } from './void';
 import { carveSecretRoom, pickSecretCell, type SecretRoom } from './secret-room';
@@ -117,6 +118,8 @@ export interface DoorSpec {
 export interface ChestSpec {
   room: number; x: number; y: number; z: number;
   keys: number;
+  /** Present only for the surface landmarks, keyed independently of dungeon activation order. */
+  outerId?: string;
   /** The practice reserved for it when it stands where a pedestal would (null: it holds loot rolled when opened). */
   item: string | null;
   /** The Roots' tutorial treasure asks for an optional meditation before it opens. */
@@ -312,7 +315,7 @@ function fillSea(w: VoxelWorld) {
   }
 }
 
-export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWorld {
+export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: OuterLandmarkFactory): VoxelWorld {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   w.generate(() => {
     fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
@@ -321,7 +324,7 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWo
   });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
-  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w);
+  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer);
   return w;
 }
 

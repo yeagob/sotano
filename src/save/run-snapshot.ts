@@ -72,6 +72,8 @@ export interface SavedPickup {
 export interface ThingsPart {
   /** Each chest of the activated floors, in creation order. */
   chests: { opened: boolean; refused: boolean }[];
+  /** Sparse durable state for the surface chests; absent in legacy worlds or if none have been opened. */
+  openedOuterChests?: string[];
   /** Each door of the activated floors, in creation order. */
   doors: { locked: boolean; broken: boolean }[];
   pickups: SavedPickup[];
