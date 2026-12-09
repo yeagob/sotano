@@ -51,7 +51,7 @@ A checkpoint (every sixth platform) is 3 × 3 whatever its stratum. Each platfor
 - **Flame tongues**: two crowns of 12 licks (`SUN_TONGUES`) rising from behind the limb, additive: the ember's long and wide (0.5–0.95 of the limb, opacity 0.5) behind, the flame's shorter (0.32–0.62, opacity 0.7) on top, offset half a step. Each stretches ±24 % and thins on its own breath (2.2 to 5.1 s); the crowns turn once in 140 s. Near the Sun they keep 55 % of their strength as the halo fades, so the fire stays round the disc.
 - **Bloom**: two additive discs behind the disc on the face, `sky.sun.body` to 1.45 of the limb (0.38) and `sky.sun.flame` to 2.1 (0.26), breathing ±5 % on 3.1 s and 4.2 s; they fade with the corona.
 - **The corona lights the air**: three additive shells (`CORONA_SHELLS`), radius 90 `sky.sun.ember` at 0.12, 60 `sky.sun.flame` at 0.16, 40 `sky.sun.body` at 0.22, each breathing ±2.5 % in size (3.8 to 6.4 s). Draw order, back to front: shells, blooms, ember tongues, flame tongues, disc, body, core.
-- **Motion**: only sizes and the crowns' turn move; no opacity pulses at a fixed eye; every period is ≥ 2 s (`SUN_PERIODS`, enforced by `tests/sun-fire.test.ts`). About 260 triangles more than the old Sun; nothing is allocated per frame.
+- **Motion**: the Sun begins as a distant point as the player rises above eye altitude 620. Its artwork scales smoothly from 2% at 620 to its former full size at 760; the disc, face, licks and glows fade in together from 620 to 636. On descent the same curve reverses. The fixed anchor, distance scaling, original corona fade and final entrance are not changed. At a fixed eye only sizes and the crowns' turn move; no opacity pulses, and every period is ≥ 2 s (`SUN_PERIODS`, enforced by `tests/sun-fire.test.ts`). No allocation per frame.
 
 *Before 2026-11-30 (superseded):*
 
@@ -59,7 +59,7 @@ A checkpoint (every sixth platform) is 3 × 3 whatever its stratum. Each platfor
 - A corona of the same token as three additive shells (`CORONA_SHELLS` in `sun.ts`): outer radius 90 at 0.10 opacity, 60 at 0.14, 40 at 0.16, so it falls off outward in three soft steps (stepped, as the guide asks: no smooth gradients). The shells are drawn first (renderOrder -2) and the disc after (renderOrder -1), so the additive light never brightens the disc.
 - **Fade with distance.** The corona's strength is `coronaFade` of the eye's distance from the Sun's centre: 0 at the disc's edge (30 blocks), full from 180 blocks (`CORONA_FULL_AT`), smoothstep between. Inside the outer shell the corona is a gentle wash, not a full-screen one.
 - **Amendment (W4-C, 2026-11-05; Opus art gate passed, §6).** The Sun stands at the Sun's volume, the sphere the last jump enters (`plan.sun`, centred at the last checkpoint's height), not 260 above the eye. Within 150 blocks it is drawn at its true size, so the jump visibly enters it. Past 150 it is drawn on its line at 150, scaled by 150 / d (the far rule of §4). It is a backdrop: its depth is never written and blocks draw over it.
-- Shown from the solar approach upward (eye height 640 and above).
+- Shown from the solar approach upward; the sudden start at eye height 640 was later replaced with the reveal above.
 - Never a `light.*` token (README §7): the Sun's warmth is the stated, provisional exception to pillar 2; it washes the sky only and never lights a block.
 - The corona keeps ΔE 36.9 from `light.gold` (README §4), so a gold mark still reads near it.
 
