@@ -82,7 +82,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 |---|---|
 | `damage` (to actors), `mining` (to blocks, absolute: separate from damage), `fireRate`, `shotSpeed`, `range`, `gravity`, `size` | Intentions |
 | `moveSpeed`, `jump` | Movement |
-| `sandTravel` | Flag (0 or 1) enabling the sweep-checked Journey displacement, natural steps and low crest hop on dry surface desert sand. Does not change the stored walking or aerial speed, grant an ordinary jump event, or affect the Shadow. |
+| `sandTravel` | Flag (0 or 1) enabling the sweep-checked Journey displacement, natural steps and low crest hop on dry surface desert sand or permanent native cloud in the Sky below Totality. Does not change the stored walking or aerial speed, grant an ordinary jump event, or affect the Shadow. |
 | `airJumps` | Jumps you may make in the air before landing (0 by default, at most 3, floored: the first Triple Jump copy gives two, the second one more, a third none; the Double Jump gives 1, within the same cap of 3); each climbs the ladder `[1, 2, 8, 16]` of `physics/jump.ts` (SKY.md §9; the 16 is the fourth jump, reached only with three air jumps) |
 | `wallJumps` | The last of the `airJumps` that need a solid block touching your side (0 by default, at most 3, floored; the Wall Jump adds one per copy, [WALL-JUMP.md](../design/built/practices/body/WALL-JUMP.md)) |
 | `reach` | How far you can place blocks |

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, wardenBeamTiming, wardenSquadSize, wardenLegHardness, wardenLegSnapshotCap, WARDEN_TERRITORY, WARDEN_STANCE_LIMIT, type Point3 } from '../src/entities/ice-giants';
+import { IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, wardenBeamTiming, wardenSquadSize, wardenLegHardness, wardenLegSnapshotCap, WARDEN_TERRITORY, WARDEN_STANCE_LIMIT, isWardenSquadSize, WARDEN_MAX_SQUAD, type Point3 } from '../src/entities/ice-giants';
 import { IceGiantsView } from '../src/render/ice-giants-view';
 import { Group, InstancedMesh, Scene, Vector3 } from 'three';
 import { BASE_STATS } from '../src/core/stats';
@@ -15,26 +15,57 @@ function setup(seed?: number) {
 }
 function at(p: Point3, s: IceGiants, mine: boolean) { return s.touch(p.x, p.y, p.z, mine ? 1000 : 0); }
 describe('ice castle wardens', () => {
-  it('creates stable fresh squads spanning seven to twenty-one and preserves the three original preview IDs', () => {
-    const seed = Array.from({length: 100}, (_, i) => i).find(i => wardenSquadSize(i) === 21)!;
-    expect(new Set(Array.from({length:100}, (_,i)=>wardenSquadSize(i))).size).toBe(15);
-    const { world } = setup(), full = new IceGiants(0, 0, world, seed), twin = new IceGiants(0, 0, world, seed);
-    const anchorList = (s: IceGiants) => s.guards.map(g => [g.id, g.homeX, g.homeZ, g.desired]);
-    expect(anchorList(full)).toEqual(anchorList(twin));
-    expect(new Set(anchorList(full).map(String)).size).toBe(21);
-    for(let i=0;i<30;i++) full.tick(1/60,{x:0,y:48,z:-1600});
-    expect(full.guards.filter(g=>g.positioned)).toHaveLength(21);
-    const prior = new IceGiants(0,0,world,seed,3);
-    for(let i=0;i<4;i++) prior.tick(1/60,{x:0,y:48,z:-1600});
-    const old = prior.guards[0], i = old.cells.findIndex(c=>c.part==='left'&&c.y===4);
-    old.hit(i,7);
-    twin.restore(prior.save(),3);
-    expect(twin.guards).toHaveLength(3);
-    expect(twin.guards[0].damageOn(i)).toBe(7);
-    expect(anchorList(twin)).toEqual(anchorList(full).slice(0,3));
+  it('clears audible aggro on retreat within the loaded ice rectangle despite culled cached timers', () => {
+    const { squad, guard, player } = setup();
+    for (const other of squad.guards.slice(1)) other.state = 'shattered';
+    expect(squad.active).toBe(true);
+    expect(squad.engagedAt(player)).toBe(true);
+    const retreat = { x: guard.x < 0 ? 170 : -170, y: player.y, z: player.z };
+    squad.tick(.016, retreat);
+    expect(squad.active).toBe(true);
+    expect(squad.engagedAt(retreat)).toBe(false);
   });
-  it('posts bodies across both approaches, permits a sidestep or crossing after collapse, and keeps ice off both lanes', () => {
-    const { world } = setup(), squad = new IceGiants(0,0,world,17,7);
+
+  it('rolls every fresh squad size from five to ten and leaves the original gate and flank IDs in place', () => {
+    const { world } = setup();
+    expect([...new Set(Array.from({ length: 200 }, (_, seed) => wardenSquadSize(seed)))].sort((a, b) => a - b))
+      .toEqual([5, 6, 7, 8, 9, 10]);
+    const anchorList = (s: IceGiants) => s.guards.map(g => [g.id, g.homeX, g.homeZ, g.desired]);
+    for (const [seed, count] of [[1, 5], [19, 10]] as const) {
+      const fresh = new IceGiants(0, 0, world, seed), twin = new IceGiants(0, 0, world, seed);
+      expect(fresh.guards).toHaveLength(count);
+      expect(anchorList(fresh)).toEqual(anchorList(twin));
+      expect(new Set(anchorList(fresh).map(String)).size).toBe(count);
+      expect(fresh.guards.filter(g => g.gateSentry).map(g => g.id)).toEqual([3, 4]);
+      expect(fresh.guards.slice(0, 5).map(g => [g.homeX, g.homeZ]))
+        .toEqual([[-42, -1604], [42, -1604], [22, -1582], [0, -1601], [0, -1681]]);
+      for (let i = 0; i < 30; i++) fresh.tick(1 / 60, { x: 0, y: 55, z: -1600 });
+      expect(fresh.guards.filter(g => g.positioned)).toHaveLength(count);
+    }
+  });
+  it('retains the saved roster, positions and body states, including old three- and twenty-one-guard companies', () => {
+    expect(Array.from({ length: 24 }, (_, i) => i).filter(isWardenSquadSize))
+      .toEqual([3, ...Array.from({ length: WARDEN_MAX_SQUAD - 4 }, (_, i) => i + 5)]);
+    const { world } = setup(), seed = 19;
+    for (const count of [3, 5, 6, 7, 12, 21]) {
+      const prior = new IceGiants(0, 0, world, seed, count), resumed = new IceGiants(0, 0, world, seed);
+      for (let i = 0; i < 30; i++) prior.tick(1 / 60, { x: 0, y: 55, z: -1600 });
+      const wound = prior.guards.at(-1)!;
+      const knee = wound.cells.findIndex(c => c.part === 'left' && c.y === 4);
+      wound.hit(knee, 7);
+      const toppled = prior.guards[count - 2];
+      for (const [i, c] of toppled.cells.entries()) if (c.part === 'left' && c.y === 4) toppled.hit(i, toppled.legHardness);
+      const former = prior.save();
+      resumed.restore(JSON.parse(JSON.stringify(former)), count);
+      expect(resumed.guards).toHaveLength(count);
+      expect(resumed.guards.at(-1)!.id).toBe(count - 1);
+      expect(resumed.guards.at(-1)!.damageOn(knee)).toBe(7);
+      expect(resumed.guards[count - 2].state).toBe('falling');
+      expect(resumed.save()).toEqual(former);
+    }
+  });
+  it.each([5, 10])('posts both gate guards in a %i-warden roster while allowing a sidestep or a crossing after collapse', (count) => {
+    const { world } = setup(), squad = new IceGiants(0,0,world,17,count);
     for(let i=0;i<15;i++) squad.tick(1/60,{x:0,y:48,z:-1600});
     for(const g of squad.guards.filter(q=>q.gateSentry)) {
       expect(g.positioned).toBe(true);

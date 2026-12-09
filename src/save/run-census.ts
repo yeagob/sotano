@@ -27,7 +27,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   gate: D('the realm gate'), router: D('rebuilt each frame'), api: D('closures'), weaponHost: D('closures'), intents: D(CALM),
   fpsAcc: D(FX), fpsN: D(FX), fps: D(FX), failures: D(FX), breakSfx: D(FX), breakFx: D(FX), elemFx: D(FX), elemSfx: D(FX), waves: D(FX),
   motifVoices: D('sound voices'), creatureVoices: D('sound voices'), companionAudio: D('sound'), blockAudio: D('sound'),
-  blockVoice: D('sound'), musicAt: D(FX), zone: D('recomputed'), story: D('the story streamed last; recomputed by stream()'), shownDepth: D('recomputed'), simulateUnlocked: D('a test flag'),
+  blockVoice: D('sound'), musicAt: D(FX), outerEpic: D('recomputed from live encounter and head immersion; music presentation only'), zone: D('recomputed'), story: D('the story streamed last; recomputed by stream()'), shownDepth: D('recomputed'), simulateUnlocked: D('a test flag'),
   paused: D('the sandbox'), sandbox: D(CALM), polarityHint: D(FX), roundCache: D('a cache'), circuits: D('a cache'),
   harbour: S('extra.harbourSpent (only stable home IDs, not reef actor FSM)'), portFittings: D('a local instanced view of voxel berths'),
   harbourShark: D('a local encounter; no reward, persistent kill or saved actor pose'),
