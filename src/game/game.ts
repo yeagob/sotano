@@ -1798,6 +1798,7 @@ export class Game {
    * override, not the save: the record is never changed, and a run started on it advances nothing (roots-keeper.ts).
    */
   setRootsPage(page: number | null) {
+    this.markDebugCommand();
     this.debugRootsPage = debugRootsPage(page);
   }
 
@@ -1814,6 +1815,7 @@ export class Game {
 
   /** Debug (the console's S.mastery): the mastery level the next runs start with, in memory only; the save is not written. Returns it. */
   setMastery(level: number): number {
+    this.markDebugCommand();
     this.debugMastery = clampLevel(level);
     return this.debugMastery;
   }
@@ -2620,6 +2622,7 @@ export class Game {
    * False when there is no such floor, in the sandbox, or while a passage is under way.
    */
   debugFloor(k: number): boolean {
+    this.markDebugCommand();
     if (!Number.isInteger(k) || k < FIRST_FLOOR || k > LAST_FLOOR || this.sandbox || this.gate.busy) return false;
     if (!this.below) {
       this.underground = k;
@@ -2637,12 +2640,14 @@ export class Game {
 
   /** `?sky` (main.ts): the run starts on the sky's deck, as if the built tree had been climbed. */
   debugSky() {
+    this.markDebugCommand();
     if (this.below) this.gate.start({ to: 'sky', at: this.skyBounds().deck, float: true });
   }
 
   /** The test bench's zone buttons: stands the player on the surface of an Outer Void zone (world/outer-zones.ts),
    *  from underground or the surface. False in the sky, in the sandbox, while a fade runs, or with no surface. */
   debugZone(zone: OuterZone): boolean {
+    this.markDebugCommand();
     const m = this.dw?.terrain;
     if (this.sandbox || this.gate.busy || !this.below || !m) return false;
     const [x, z] = outerZoneColumn(zone, m);
@@ -2653,6 +2658,7 @@ export class Game {
   }
 
   debugSkyFloor(k: number): boolean {
+    this.markDebugCommand();
     if (!Number.isInteger(k) || k < 1 || k > 6 || this.sandbox || this.gate.busy) return false;
     const { plans } = this.skyRealm();
     const p = k === 6 ? plans.totality.platforms[plans.totality.checkpoints[0]] : plans.floors[k - 1].route[0];

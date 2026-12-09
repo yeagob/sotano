@@ -61,7 +61,7 @@ async function boot() {
   // the menu's Achievements section reads the same record the game keeps (issue #503); it never writes it
   initAchievementsPage(game.hud.menu, save.meta);
   // ?sky: the run starts on the sky's deck (docs/architecture/SKY.md §15; R2 adds the floors)
-  if (params.has('sky')) { game.markDebugCommand(); game.debugSky(); }
+  if (params.has('sky')) game.debugSky();
   // ?sandbox[=scenario]: the creative room; &lab runs the scenario's script and prints its report
   // (docs/architecture/SANDBOX.md)
   let sb: Record<string, unknown> | null = null;
