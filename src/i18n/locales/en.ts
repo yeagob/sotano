@@ -879,6 +879,7 @@ const messages = {
   'cause.ice-giant': 'an ice giant',
   'cause.worm': 'the great worm',
   'cause.harbour-ray': 'the harbour ray',
+  'cause.harbour-shark': 'the harbour shark',
   'tier.black': 'black tier',
   'tier.yellow': 'yellow tier',
   'tier.red': 'red tier',
