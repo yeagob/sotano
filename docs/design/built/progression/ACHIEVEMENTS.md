@@ -110,7 +110,7 @@ The tutorial finishes when the current page advances into page 7, the hidden boo
 | `book.page.7` | `pageReached.page === 7` | The First Page | La primera página |
 | `book.complete` | `pageReached.final === true` | The Last Page | La última página |
 | `landmark.ice` | Physical pickup `ice:thoughtstopping` (Thought Stopping) | A Quiet Mind | Una mente en calma |
-| `landmark.port` | Physical pickup `port:freediving` (Freediving) | Below the Noise | Bajo el ruido |
+| `landmark.port` | Physical pickup `port:freediving` (Wu Wei, previously Freediving) | Below the Noise | Bajo el ruido |
 | `landmark.mountain` | Physical pickup `mountain:selfefficacy` (Self-Efficacy) | I Can Take the Step | Me atrevo a dar el paso |
 
 Page 69 stays active under its original ID, as Nice in English and Naaiiss in Spanish.

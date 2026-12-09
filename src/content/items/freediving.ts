@@ -8,10 +8,10 @@ export function divingVisibility(kind: string, far: number, hasPractice: boolean
 }
 
 export default defineItem({
-  id: FREEDIVING_ID, name: 'Freediving',
-  description: 'Beneath the port the bustle goes quiet. Between two breaths, there is time to look around.',
-  effect: 'Collect it below the harbour dive marker to refill your breath. Your underwater breath lasts four times as long (8 to 32 seconds at base). Water stays blue, but you can see more than twice as far.',
-  inspiredBy: 'Freediving: travelling under water on a single breath.',
+  id: FREEDIVING_ID, name: 'Wu Wei',
+  description: 'Beneath the port the bustle goes quiet. When you stop fighting the current, it carries you.',
+  effect: 'Pick it up beneath the harbour dive marker to refill your air. While fully underwater: 4× breath (8 to 32 s at base), 2.4× view range, +90% swim speed, +60% upward speed and +35% damage to submerged foes (up to +6 points per hit).',
+  inspiredBy: 'Wu wei, acting without forcing (Tao Te Ching, chapter 37).',
   pools: { secret: 1 }, rarity: 'unique', quality: 2, tags: ['root', 'body'], color: pal('path.body.glow'),
   icon: {
     rows: [
