@@ -31,10 +31,14 @@ export class IceGiantsView {
   private material = new THREE.MeshBasicMaterial({ map: this.texture, vertexColors: true });
   private mesh = new THREE.InstancedMesh(this.geo, this.material, 3 * WARDEN_CELLS.length);
   private pose = new THREE.Object3D();
-  private colors = WARDEN_CELLS.map((c, i) => {
+  private colors = [0, 1, 2].map(id => WARDEN_CELLS.map((c, i) => {
+    const rune: PalToken = id === 0 ? 'light.hot' : id === 1 ? 'el.water.surface' : 'cold.white';
+    const ornament: PalToken | undefined = c.detail === 'eye' || c.detail === 'rune' ? rune : c.detail === 'bright' ? 'cold.white' : c.detail === 'spike' ? 'el.water.surface' : c.detail === 'grip' ? 'el.water.fog' : c.detail === 'club' ? 'cold.rim' : undefined;
+    if (ornament)
+      return new THREE.Color(pal(ornament));
     const shade: PalToken = c.part === 'head' && c.y === 9 ? 'el.water.fog' : c.part === 'head' ? 'el.water.foam' : c.y === 2 || c.y === 4 ? 'el.water.body' : c.part === 'torso' && c.z > 0 && Math.abs(c.x) > .8 ? 'el.water.surface' : i % 7 === 0 ? 'el.water.surface' : 'el.water.foam';
     return new THREE.Color(pal(shade));
-  });
+  }));
   constructor(parent: THREE.Object3D) {
     // Bake changing values into the six voxel faces, like the surrounding atlas; don't flatten the silhouette at night.
     const values = [.75, .65, 1, .48, .9, .70], shades: number[] = [];
@@ -53,17 +57,18 @@ export class IceGiantsView {
       return;
     let n = 0;
     for (const g of squad.guards) {
-      if (g.state === 'shattered')
+      if (!g.positioned || g.state === 'shattered')
         continue;
       for (let i = 0; i < WARDEN_CELLS.length; i++) {
         if (g.gone.has(i))
           continue;
         const p = g.cell(i);
         this.pose.position.set(p.x, p.y, p.z);
+        this.pose.scale.setScalar(WARDEN_CELLS[i].size ?? 1);
         this.pose.rotation.set(0, g.yaw, -(g.id % 2 === 0 ? 1 : -1) * Math.PI / 2 * Math.min(1, g.fall / .85) ** 2, 'YXZ');
         this.pose.updateMatrix();
         this.mesh.setMatrixAt(n, this.pose.matrix);
-        this.mesh.setColorAt(n++, this.colors[i]);
+        this.mesh.setColorAt(n++, this.colors[g.id][i]);
       }
     }
     this.mesh.count = n;

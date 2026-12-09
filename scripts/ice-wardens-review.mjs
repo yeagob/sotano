@@ -11,7 +11,7 @@ const server=await createServer({root,logLevel:'error',server:{host:'127.0.0.1',
 const browser=await chromium.launch({args:['--enable-webgl','--ignore-gpu-blocklist']});
 const seed='TMMG-Q8HF',url=server.resolvedUrls.local[0]+'?test&seed='+seed;
 const fixture=process.argv.includes('--fixture-landmark');
-const rec=await startRecording(browser,{feature:'ice-wardens',slug:'approach-and-topple',issue:666,title:'Ice wardens: approaching the castle and losing a footing',
+const rec=await startRecording(browser,{feature:'ice-wardens',slug:'spiked-guard-patrol',issue:666,title:'Ice wardens: approaching the castle and losing a footing',
 description:'In-engine review of a three-warden patrol, motion, and a single structural fall. '+(fixture?'Explicitly supplies the pending landmark flag; no castle is shown.':'Native generated ice-temple landmark.'),url,seed,designDoc:'docs/design/built/levels/ICE-WARDENS.md',viewport:{width:1280,height:720}});
 const page=rec.page;
 try {

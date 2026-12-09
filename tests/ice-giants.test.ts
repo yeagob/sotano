@@ -3,7 +3,7 @@ import { IceGiants, WARDEN_CELLS, type Point3 } from '../src/entities/ice-giants
 import { IceGiantsView } from '../src/render/ice-giants-view';
 import { Group, InstancedMesh } from 'three';
 function setup() {
-  const world = { ground: () => 30, step: vi.fn(), strike: vi.fn(), shatter: vi.fn() };
+  const world = { ground: () => 30, solid: (_x: number, y: number, _z: number) => y < 30, step: vi.fn(), strike: vi.fn(), shatter: vi.fn() };
   const squad = new IceGiants(0, 0, world), guard = squad.guards[0];
   const player = { x: guard.x, y: 30, z: guard.z + 1 };
   squad.tick(.016, player);
@@ -18,7 +18,7 @@ describe('ice castle wardens', () => {
     const mesh = scene.children[0] as InstancedMesh;
     expect(mesh.count).toBe(3 * WARDEN_CELLS.length);
     for (const [i, c] of WARDEN_CELLS.entries())
-      if (c.part === 'head' || c.part === 'torso' || c.part === 'arm')
+      if (!guard.gone.has(i) && (c.part === 'head' || c.part === 'torso' || c.part === 'arm'))
         expect(at(guard.cell(i), squad, true)).toBe(true);
     expect(guard.state).toBe('standing');
     const ankles = WARDEN_CELLS.flatMap((c, i) => c.part === 'left' && c.y === 2 ? [i] : []);
@@ -69,6 +69,60 @@ describe('ice castle wardens', () => {
     for (let i = 0; i < 60; i++)
       squad.tick(1 / 60, player);
     expect(world.step.mock.calls).toHaveLength(n);
+  });
+  it('cannot damage a player behind a wall or cross the wall while chasing them', () => {
+    const { guard, squad, world, player } = setup();
+    const barrier = guard.x + 2;
+    world.solid = (x, y) => y < 30 || (x === barrier && y < 47);
+    player.x = barrier + 1;
+    player.z = guard.z;
+    for (let i = 0; i < 330; i++)
+      squad.tick(1 / 60, player);
+    expect(world.strike).not.toHaveBeenCalled();
+    expect(guard.x).toBeLessThan(barrier);
+    player.x = barrier + 10;
+    for (let i = 0; i < 500; i++)
+      squad.tick(1 / 60, player);
+    expect(guard.x + 1.57).toBeLessThan(barrier);
+  });
+  it('does not pass through a high overhang or an off-centre wall missed by probing the terrain height', () => {
+    const { guard, squad, world, player } = setup(), edge = guard.z + 4;
+    world.solid = (x, y, z) => y < 30 || (z >= edge && x === guard.homeX + 1 && y === 35);
+    player.z += 30;
+    for (let i = 0; i < 380; i++)
+      squad.tick(1 / 60, player);
+    // It may steer around the column, but can never occupy its square at torso height.
+    if (guard.z >= edge)
+      expect(Math.abs(guard.x - (guard.homeX + 1.5))).toBeGreaterThan(1.57);
+    world.solid = (_x, y, z) => y < 30 || (z >= edge && y === 35);
+    const before = guard.z;
+    for (let i = 0; i < 250; i++)
+      squad.tick(1 / 60, player);
+    expect(guard.z).toBeLessThanOrEqual(Math.max(before, edge - 1.57) + .1);
+  });
+  it('accepts a one-block ramp with solid footing; a missing sole is not a bridge', () => {
+    const { guard, squad, world, player } = setup(), edge = guard.z + 3;
+    const ground = (_x: number, z: number) => Math.floor(z) >= edge ? 31 : 30;
+    world.solid = (x, y, z) => y < ground(x, z);
+    squad.world.ground = ground;
+    player.z += 13;
+    for (let i = 0; i < 260; i++)
+      squad.tick(1 / 60, player);
+    expect(guard.z).toBeGreaterThan(edge);
+    expect(guard.y).toBe(31);
+    const stop = guard.z + 3;
+    world.solid = (x, y, z) => Math.floor(z) < stop && y < ground(x, z);
+    player.z += 14;
+    for (let i = 0; i < 250; i++)
+      squad.tick(1 / 60, player);
+    expect(guard.z).toBeLessThan(stop + 1);
+  });
+  it('the weapon and shoulders have destructible cubes, not a second health pool', () => {
+    const { guard, squad } = setup(), grip = WARDEN_CELLS.findIndex(c => c.detail === 'grip');
+    expect(at(guard.cell(grip), squad, true)).toBe(true);
+    expect(guard.gone.has(grip)).toBe(true);
+    expect(guard.state).toBe('standing');
+    expect(at(guard.cell(grip), squad, true)).toBe(false);
   });
   it('telegraphs then lands a stomp and hand, but not from across the map', () => {
     const { squad, world, guard, player } = setup();

@@ -3183,19 +3183,28 @@ export class Game {
       for (let y = natural + 1; y >= natural - 4; y--) if (this.dw.get(x, y, z) !== AIR) return y + 1;
       return natural - 4;
     };
-    return new IceGiants(t.cx, t.cz, {
-      ground,
+    // The squad asks for the same few cells on successive frames. Invalidate this bounded stencil
+    // on actual voxel mutation; never reuse collision data across player edits or a new world.
+    let revision=-1; const solids=new Map<string,boolean>();
+    const solid=(x:number,y:number,z:number)=>{
+      if(revision!==this.dw.version||solids.size>4096){solids.clear();revision=this.dw.version;}
+      const key=x+','+y+','+z,known=solids.get(key);
+      if(known!==undefined)return known;
+      const value=this.dw.solid(x,y,z);solids.set(key,value);return value;
+    };
+    const squad: IceGiants = new IceGiants(t.cx, t.cz, { ground, solid,
       step: (x, y, z, dx, dz) => {
         const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
         const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
-        if (this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) this.dw.set(bx, by, bz, AIR);
+        if (squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) this.dw.set(bx, by, bz, AIR);
         // Add at most one layer over original grade, never replace stone, player props, or the player's body.
         const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
-        if (this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) this.dw.set(x, gy, z, MAT.ice);
+        if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) this.dw.set(x, gy, z, MAT.ice);
       },
       strike: n => { this.damageActor(this.player, n, 'contact', 'ice-giant', 'world'); },
       shatter: (x,y,z) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); },
     });
+    return squad;
   }
 
   /** One cell of the crack line: the top block of the column breaks if it is sand (one block, never a body's cell). */
