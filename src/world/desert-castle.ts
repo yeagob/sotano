@@ -52,7 +52,7 @@ export function sheltersDesertChest(space: { get(x:number,y:number,z:number):num
   return false;
 }
 
-export function createDesertCastle(seed: number, cx: number, cz: number) {
+export function createDesertCastle(seed: number, cx: number, cz: number, includeStations = false) {
   const [bx, bz] = wormDesertCentre(cx, cz);
   // Off the arrival axis, but well inside the wild worm's wander and mounted steering circles.
   const x0 = Math.floor(bx) + 10, z0 = Math.floor(bz) + 10;
@@ -142,8 +142,13 @@ export function createDesertCastle(seed: number, cx: number, cz: number) {
   };
   const gate = { x: x0 + mid, z: z0 - TOE, d: BASE };
   const landing={x:x0+mid+STAIR_U,z:z0+STAIR_START+FLOOR-UNDER+1,d:FLOOR+1};
+  // Two upper side galleries, beyond the stair landing and away from the gate and caches.
+  const stations = [
+    { id: 'desert:kitchen', kind: 'kitchen', x: x0 + 36, z: z0 + 21, d: FLOOR + 1 },
+    { id: 'desert:laboratory', kind: 'laboratory', x: x0 + 41, z: z0 + 21, d: FLOOR + 1 },
+  ] as const;
   // The heart of the maze already has a clear alcove next to its existing chest. No new voxel,
   // pedestal, locked chest outcome or random draw is needed, including on an old saved world.
   const reward = { id: JOURNEY_ANCHOR, item: JOURNEY_ID, x: x0 + mid - 1, z: z0 + mid + 1, d: FLOOR + 1 };
-  return { structure, chests, gate, landing, reward, entrance: { ...gate, z: gate.z - 1 } };
+  return { structure, chests, gate, landing, reward, entrance: { ...gate, z: gate.z - 1 }, ...(includeStations ? { stations } : {}) };
 }

@@ -18,11 +18,15 @@ export interface LandmarkPoint { readonly x: number; readonly z: number; readonl
 /** Keep these IDs stable for a generator version. Coordinates describe a dry supported cell, not a model. */
 export interface ChestAnchor extends LandmarkPoint { readonly id: string; readonly keys: 1 | 2 | 3 }
 export interface PracticeAnchor extends LandmarkPoint { readonly id: string; readonly item: string }
+/** x is the lowest X of the one-tile kitchen or the two-tile laboratory; both native models face +Z. */
+export interface StationAnchor extends LandmarkPoint { readonly id: string; readonly kind: 'kitchen' | 'laboratory' }
+export const stationWidth = (kind: StationAnchor['kind']): number => kind === 'laboratory' ? 2 : 1;
 export interface OuterLandmarkPlan {
   readonly structure: Structure;
   readonly chests: readonly ChestAnchor[];
   readonly entrance: LandmarkPoint;
   readonly reward?: PracticeAnchor;
+  readonly stations?: readonly StationAnchor[];
   /** Optional, a deliberately secured entrance's bottom barrier block. */
   readonly gate?: LandmarkPoint;
 }
@@ -61,7 +65,7 @@ export function ownOuterLandmarks(plans: OuterLandmarks): OuterLandmarks {
     for (const other of Object.values(result)) {
       if (overlapStructures(s, other.structure)) throw new Error(`Overlapping landmarks: ${s.key}, ${other.structure.key}`);
     }
-    const cells = new Set<number>();
+    const cells = new Map<number, number>();
     const sz = s.z1 - s.z0 + 1, nd = s.d1 - s.d0 + 1;
     const local = (x: number, d: number, z: number) => ((x - s.x0) * sz + z - s.z0) * nd + d - s.d0;
     for (const a of chests) {
@@ -71,9 +75,8 @@ export function ownOuterLandmarks(plans: OuterLandmarks): OuterLandmarks {
           a.z < s.z0 || a.z > s.z1 || a.d < s.d0 || a.d > s.d1 || ![1, 2, 3].includes(a.keys)) {
         throw new Error(`Invalid or duplicated landmark chest: ${a.id} at ${k}`);
       }
-      ids.add(a.id); usedCells.add(k); cells.add(local(a.x, a.d, a.z));
+      ids.add(a.id); usedCells.add(k); cells.set(local(a.x, a.d, a.z), MAT.chest);
     }
-    const structure: Structure = { ...s, at: (x, d, z, ground) => x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && d >= s.d0 && d <= s.d1 && cells.has(local(x, d, z)) ? MAT.chest : s.at(x, d, z, ground) };
     const reward = plan.reward;
     if (reward) {
       const k = cellKey(reward);
@@ -83,6 +86,23 @@ export function ownOuterLandmarks(plans: OuterLandmarks): OuterLandmarks {
       }
       ids.add(reward.id); usedCells.add(k);
     }
+    for (const a of plan.stations ?? []) {
+      if (!a.id.startsWith(zone + ':') || !isOuterAnchorId(a.id) || ids.has(a.id) ||
+          ![a.x, a.d, a.z].every(Number.isInteger) || a.d < s.d0 || a.d > s.d1 || a.z < s.z0 || a.z > s.z1 ||
+          (a.kind !== 'laboratory' && a.kind !== 'kitchen')) throw new Error(`Invalid outer station: ${a.id}`);
+      ids.add(a.id);
+      const material = a.kind === 'laboratory' ? MAT.alembic : MAT.kitchen;
+      for (let dx = 0; dx < stationWidth(a.kind); dx++) {
+        const x = a.x + dx, k = cellKey({ x, d: a.d, z: a.z });
+        if (x < s.x0 || x > s.x1 || usedCells.has(k)) throw new Error(`Invalid outer station footprint: ${a.id} at ${k}`);
+        usedCells.add(k);
+        cells.set(local(x, a.d, a.z), material);
+      }
+    }
+    const structure: Structure = {
+      ...s, at: (x, d, z, ground) => x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && d >= s.d0 && d <= s.d1
+        ? cells.get(local(x, d, z)) ?? s.at(x, d, z, ground) : s.at(x, d, z, ground),
+    };
     result[zone] = { ...plan, structure, chests };
   }
   return result;

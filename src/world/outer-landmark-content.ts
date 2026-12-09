@@ -1,16 +1,16 @@
 import type { RunRandom } from '../core/rng';
-import { WEST_SEA_GENERATION } from '../core/seed';
+import { OUTER_STATIONS_GENERATION, usesWestSea } from '../core/seed';
 import { createDesertCastle } from './desert-castle';
 import { createPortVillage } from './port-village';
 import { createIceTemple } from './ice-temple';
-import { mountainTempleChests, mountainTempleEntrance, mountainTemplePractice, mountainTempleStructure } from './mountain-temple';
-import type { LandmarkPoint, OuterLandmarkFactory, OuterLandmarkPlan } from './outer-landmark';
+import { mountainTempleChests, mountainTempleEntrance, mountainTemplePractice, mountainTempleStations, mountainTempleStructure } from './mountain-temple';
+import { stationWidth, type LandmarkPoint, type OuterLandmarkFactory, type OuterLandmarkPlan } from './outer-landmark';
 
 export const OUTER_LANDMARK_GENERATION = 52;
 
 /** Audited worlds that opt into modern exterior landmarks, gravity, FX and solid-air rules. */
 export function supportsOuterLandmarks(version: number): boolean {
-  return version === OUTER_LANDMARK_GENERATION || version === WEST_SEA_GENERATION;
+  return version === OUTER_LANDMARK_GENERATION || usesWestSea(version);
 }
 
 /** Reflect voxel indices about the axis cell, not a floating body about its voxel edge. */
@@ -23,12 +23,14 @@ function reflectPlanX(plan: OuterLandmarkPlan, cx: number): OuterLandmarkPlan {
     chests: plan.chests.map(point), entrance: point(plan.entrance),
     ...(plan.reward ? { reward: point(plan.reward) } : {}),
     ...(plan.gate ? { gate: point(plan.gate) } : {}),
+    ...(plan.stations ? { stations: plan.stations.map(a => ({ ...a, x: x(a.x + stationWidth(a.kind) - 1) })) } : {}),
   };
 }
 
 /** Saved runs always use the pre-approved map for their own generation, never the default map. */
 export function outerLandmarkFactoryForRun(run: RunRandom): OuterLandmarkFactory | undefined {
-  const westSea = run.genVersion === WEST_SEA_GENERATION;
+  const westSea = usesWestSea(run.genVersion);
+  const stations = run.genVersion === OUTER_STATIONS_GENERATION;
   if (!supportsOuterLandmarks(run.genVersion)) return undefined;
   return ({ seed, cx, cz, village, temple }) => {
     const originalX = (worldX: number) => westSea ? 2 * cx - worldX : worldX;
@@ -36,14 +38,15 @@ export function outerLandmarkFactoryForRun(run: RunRandom): OuterLandmarkFactory
     const orient = (plan: OuterLandmarkPlan) => westSea ? reflectPlanX(plan, cx) : plan;
     const { z, floor } = temple, x = originalX(temple.x);
     return {
-      port: orient(createPortVillage(originalX(village.x), village.z)),
-      desert: createDesertCastle(seed, cx, cz),
-      ice: createIceTemple(seed, cx, cz),
+      port: orient(createPortVillage(originalX(village.x), village.z, stations)),
+      desert: createDesertCastle(seed, cx, cz, stations),
+      ice: createIceTemple(seed, cx, cz, stations),
       mountain: orient({
         structure: mountainTempleStructure(x, z, floor),
         chests: mountainTempleChests(x, z, floor),
         entrance: mountainTempleEntrance(x, z, floor),
         reward: mountainTemplePractice(x, z, floor),
+        ...(stations ? { stations: mountainTempleStations(x, z, floor) } : {}),
       }),
     };
   };
