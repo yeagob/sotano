@@ -13,7 +13,15 @@ export const SEED_LENGTH = 8;
  * Bumped by hand at releases when generation changes enough that old codes produce different
  * runs. It is shown next to the code ("ABCD EFGH · v1"); it is not mixed into the root.
  */
-export const GEN_VERSION = 50;
+export const GEN_VERSION = 51;
+/** This pair, not a sliding compatibility window: other generations need their own replay audit. */
+export function canReplayGeneration(saved: number, build = GEN_VERSION): boolean {
+  return saved === build || (saved === 50 && build === 51);
+}
+/** Only an explicitly versioned valid seed link may start an old generator. */
+export function sharedGeneration(seed: string | null, v: string | null): number {
+  return seed && decodeSeed(seed) !== null && v === '50' && canReplayGeneration(50) ? 50 : GEN_VERSION;
+}
 
 /** A fresh random 32-bit root (crypto when available). */
 export function randomRoot(): number {

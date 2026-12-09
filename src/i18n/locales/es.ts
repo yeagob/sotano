@@ -176,6 +176,7 @@ export const ES: Catalog = {
     'save.newer': 'Esta partida se guardó con una versión más nueva del juego.',
     'save.readOnly': 'Este navegador guarda progreso de una versión más nueva del juego, así que aquí no se puede cargar nada.',
     'save.runNewer': 'El progreso del archivo se ha sumado. Su partida es de una versión más nueva del juego y se ha dejado aparte.',
+    'save.runUnsupportedKept': 'Esta partida es de una versión anterior no compatible. Se conserva hasta que confirmes reemplazarla.',
     'save.runDiscarded': 'No se pudo conservar la partida guardada: se hizo con otra versión del juego.',
     'save.localRunNewer': 'El progreso del archivo se ha sumado. Tu partida guardada es de una versión más nueva del juego y se ha conservado.',
     'save.replaceHint': 'Tienes una partida guardada. Una partida nueva la sustituye.',

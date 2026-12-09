@@ -66,7 +66,7 @@ import { encodeSeed } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
-import { runPart } from '../src/save/run-part';
+import { runFromPart, runPart } from '../src/save/run-part';
 import type { RunSnapshot } from '../src/save/run-snapshot';
 import { applyImport, prepareImport, resumeSaved } from '../src/game/save-flow';
 import { emptyCache } from '../src/game/polaroid';
@@ -113,6 +113,44 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
+  it('imports a real v50 save, continues it again, carves future floors with v50, and only starts v51 on New game', T, async () => {
+    const { readFileSync } = await import('node:fs');
+    const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v50.rootsave'));
+    if (!decoded.ok) throw Error('historical fixture must decode');
+    const orig = runFromPart(decoded.run)!;
+    expect(orig.header.genVersion).toBe(50);
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(9), store, runs);
+    const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
+    if (step.kind !== 'ready' || !step.run) throw Error('v50 file must have a playable run');
+    const applied = applyImport(step, { game: first.g, metaStore: store, autosave: first.autosave, runUnderWay: false });
+    if (!('run' in applied)) throw Error('v50 run was dropped');
+    expect(await resumeSaved(applied.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
+    const check = (g: GameT) => {
+      const meter = g as Any, l = meter.floors.get(2).laboratory, k = meter.floors.get(1).kitchen;
+      expect(meter.labs.get(g.dw.idx(l.x,l.y,l.z))).toMatchObject({ brews: 2, bulb: [1] });
+      expect(meter.kitchens.get(g.dw.idx(k.x,k.y,k.z)).cooks).toBe(1);
+      expect(g.seedLabel).toMatch(/v50$/);
+      expect(settle(g)).toBeNull();
+      const saved = g.snapshot(9000)!;
+      expect(saved.header.genVersion).toBe(50);
+      expect(saved.world.fingerprints).toEqual(orig.world.fingerprints);
+    };
+    check(first.g); kept(store);
+    expect(first.autosave.saveNow(first.g)).toBe(true); await first.autosave.flush();
+    const second = await game(encodeSeed(9), store, runs);
+    if (second.saved.kind !== 'resumable') throw Error('v50 indexed slot must be offered as Continue');
+    expect(second.g.resume(second.saved.snapshot)).toEqual({ ok: true });
+    check(second.g);
+    const g = second.g as Any; g.carve(3); g.carve(4);
+    const l4 = g.floors.get(4).laboratory;
+    expect(g.world.get(l4.x+1,l4.y,l4.z)).not.toBe(g.world.get(l4.x,l4.y,l4.z));
+    const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
+    expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
+    second.g.newRun(encodeSeed(42));
+    expect(second.g.seedLabel).toMatch(/v51$/); kept(store);
+  });
+
   it('no save, no Continue; a checkpoint saves; a fresh Game continues the saved run; progress is untouched', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
