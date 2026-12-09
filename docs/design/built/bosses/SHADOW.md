@@ -124,7 +124,7 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Herbal Lore | `herbalism` | skipped | Potions |
 | Instant Camera | `instant-camera` | skipped | Loot: photos for the Roots' wall; the Shadow keeps none |
 | Irimi | `irimi` | copied | Your dash: 4.5 blocks, 1.2 s cooldown; its dodge becomes the dash too |
-| Journey | `journey` | skipped | World: travel on natural desert terrain, not generic combat speed |
+| Journey | `journey` | skipped | World: travel on dry desert sand or permanent Sky clouds, not generic combat speed |
 | Kairos | `kairos` | skipped | Miracle: stopped time |
 | Kaizen | `kaizen` | skipped | World: piercing blocks, reach |
 | Remember Breathing | `kiai` | adapted | The beam, charged as yours, never under 0.8 s |

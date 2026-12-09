@@ -1131,7 +1131,7 @@ export const ES: Catalog = {
     'stat.airJumps': 'Saltos en el aire',
     'stat.ledgeGrab': 'Agarre de bordes',
     'stat.wallSlide': 'Deslizamiento por paredes',
-    'stat.sandTravel': 'Deslizamiento por las dunas',
+    'stat.sandTravel': 'Deslizamiento por terreno',
     'stat.wallJumps': 'Saltos en pared',
     'stat.reach': 'Alcance',
     'stat.carry': 'Carga',
@@ -1293,7 +1293,7 @@ export const ES: Catalog = {
     'achievement.brew.first.name': 'Primera destilación',
     'achievement.brew.first.desc': 'Destila una poción en un alambique por primera vez.',
     'achievement.desert.worm.ridden.name': 'Jinete de las arenas',
-    'achievement.desert.worm.slain.name': 'Azote de lo profundo',
+    'achievement.desert.worm.slain.name': 'Hacedor de muerte',
     'achievement.desert.worm.slain.desc': 'Haz que el gran gusano del desierto profundo se trague tres explosiones.',
     'achievement.photos.panel.full.name': 'Buenos recuerdos',
     'achievement.photos.panel.full.desc': 'Llena el muro de fotos de las raíces: cuelga 24 fotos.',
@@ -1697,7 +1697,7 @@ export const ES: Catalog = {
       journey: {
         name: 'Journey',
         description: 'El camino es el destino. Sigue el viento como un viajero: deja que las dunas te lleven y que el camino se abra a cada paso.',
-        effect: 'Deslízate al doble de velocidad sobre la arena seca del desierto y deja una estela de polvo. Sube escalones bajos de arena sin saltar. Si coronas una duna con impulso, darás un pequeño salto.',
+        effect: 'Deslízate al doble de velocidad sobre la arena seca del desierto o las nubes sólidas del Cielo. Deja una estela de polvo o plateada. Sube escalones naturales bajos sin saltar y da un pequeño salto al coronarlos con impulso.',
         inspiredBy: 'Un guiño a Journey, de thatgamecompany, y al viaje como práctica de atención.',
       },
       prescience: {

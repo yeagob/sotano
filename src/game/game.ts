@@ -214,6 +214,7 @@ import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
+import { CLOUD_JOURNEY_RAMP, cloudDuneFooting } from '../sky/cloud-travel';
 import { ASCENSION } from '../sky/totality/ascension';
 import { IlluminationFinale } from './illumination-finale';
 import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
@@ -240,6 +241,7 @@ import { SandFall } from '../world/sand-fall';
 import { inWormDesert, wormDesertCentre } from '../world/worm-desert';
 import { BIOME } from '../world/biomes';
 import { music } from '../audio/music';
+import { OuterEpicCue, portWaterColumn, wormBattle } from '../audio/outer-epic';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
 import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
@@ -750,6 +752,7 @@ export class Game {
   private shownDepth = -1;
   /** When the music zone was last read (tickMusic). */
   private musicAt = 0;
+  private outerEpic = new OuterEpicCue();
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
@@ -3286,6 +3289,7 @@ export class Game {
     const p = this.player;
     p.hp = 0;
     p.dead = true;
+    this.clearOuterEpic();
     // death ends the run and its save, before the death screen shows (RUN-SAVE §10): Continue never offers it
     void this.runSave?.discard();
     this.bus.emit('playerDied', { floor: bandOf(p.body.y), source });
@@ -5534,21 +5538,31 @@ export class Game {
     }
   }
 
-  private dashAfterimage(x: number, y: number, z: number, height: number, quiet = false) {
-    this.particles.burst(x, y + height * 0.25, z, pal('path.body.base'), 1, 0.4, 0.05, true);
+  private dashAfterimage(x: number, y: number, z: number, height: number, quiet = false, tint?: readonly number[]) {
+    this.particles.burst(x, y + height * 0.25, z, tint?.[0] ?? pal('path.body.base'), 1, 0.4, 0.05, true);
     if (quiet) return;
-    this.particles.burst(x, y + height * 0.55, z, pal('path.body.glow'), 1, 0.3, 0.06, true);
-    this.particles.burst(x, y + height * 0.85, z, pal('path.body.dark'), 1, 0.4, 0.04, true);
+    this.particles.burst(x, y + height * 0.55, z, tint?.[2] ?? pal('path.body.glow'), 1, 0.3, 0.06, true);
+    this.particles.burst(x, y + height * 0.85, z, tint?.[1] ?? pal('path.body.dark'), 1, 0.4, 0.04, true);
   }
 
-  /** The familiar afterimage at sand level, plus a small world-colour wake. A time cap is independent of FPS. */
-  private duneTrail(from: { x: number; z: number }) {
+  /** The familiar foot-level afterimage and a small wake matching the surface. The time cap is independent of FPS. */
+  private duneTrail(from: { x: number; z: number }, cloud: boolean) {
     const b = this.player.body;
     if (!b.onGround || this.worm?.rider || this.time < this.duneFxAt || Math.hypot(b.x - from.x, b.z - from.z) < 1e-4) return;
     const reduced = prefersReducedMotion();
     this.duneFxAt = this.time + (reduced ? 0.18 : 0.075);
-    this.dashAfterimage(b.x, b.y + 0.035, b.z, 0.20, reduced);
-    this.particles.burstRamp(b.x, b.y + 0.055, b.z, mat(MAT.sand).colors, reduced ? 1 : 3, 0.7, 0.045);
+    const ramp = cloud ? CLOUD_JOURNEY_RAMP : mat(MAT.sand).colors;
+    this.dashAfterimage(b.x, b.y + 0.035, b.z, 0.20, reduced, cloud ? ramp : undefined);
+    this.particles.burstRamp(b.x, b.y + 0.055, b.z, ramp, reduced ? 1 : 3, 0.7, 0.045);
+  }
+
+  private skyDune(solid: (x: number, y: number, z: number) => boolean): DuneFooting | undefined {
+    const sky = this.sky;
+    if (!sky || this.realm !== 'sky' || this.world !== sky.set.world || this.sandbox || !(this.stats.get('sandTravel') >= 1)) return;
+    const limit = sky.plans.totality.strata[0].y0;
+    if (!this.player.body.onGround || this.player.body.y >= limit) return;
+    return cloudDuneFooting(sky.set.world, limit, (x, y, z) => solid(x, y, z) ||
+      !!this.elementAt(x + 0.5, y + 0.5, z + 0.5)?.fluid);
   }
 
   private desertDune(solid: (x: number, y: number, z: number) => boolean): DuneFooting | undefined {
@@ -7792,6 +7806,26 @@ export class Game {
     this.tickMusic(inSilence);
   }
 
+  private clearOuterEpic() {
+    this.outerEpic = new OuterEpicCue();
+    if (!this.backdropOnly) music.outerEpic(false, true);
+  }
+
+  private tickOuterEpic(dt: number) {
+    if (this.backdropOnly) return;
+    const t = this.dw?.terrain, p = this.player, b = p.body;
+    if (!this.below || this.dimension || p.dead || !t || !t.voidAt(Math.floor(b.x), Math.floor(b.z))) {
+      music.outerEpic(this.outerEpic.update(dt, false, false, false, false));
+      return;
+    }
+    const w = this.worm, h = w?.head;
+    const worm = !!(w && h && wormBattle(w.state, w.tamed, !!w.rider, t.deepAt(b.x, b.z),
+      Math.hypot(b.x - h.x, b.y + p.eyeHeight - h.y, b.z - h.z)));
+    const port = t.biomes.village;
+    const inPort = portWaterColumn(b.x, b.z, port, t.biomes.coastAxis) && t.biomeAt(b.x, b.z) === BIOME.sea;
+    music.outerEpic(this.outerEpic.update(dt, inPort, this.playerMedium.head?.key === 'water', worm, this.iceGuards?.engagedAt(b) ?? false));
+  }
+
   /** The music zone of the body's place, a few times a second (content/music/place.ts, audio/music.ts). */
   private tickMusic(inSilence: boolean) {
     const ms = performance.now();
@@ -8040,7 +8074,7 @@ export class Game {
       this.revealBossItem(f);
     }
     this.hud.toast('toast.bossDown');
-    music.fightEnd();
+    music.fightEnd('boss');
     this.hud.shake(0.6);
     sfxBoss.defeat(f.boss);
     this.runSave?.request();
@@ -8578,6 +8612,7 @@ export class Game {
     // the branch courses move before the body does, and carry it when it stands on a moving piece (BRANCHES.md)
     if (below) for (const c of this.courses) c.update(this.time, dt, this.dw, b);
     const skyAir = !below && this.realm === 'sky' ? this.skyAirForces() : null;
+    const cloudDune = !below && !phasing ? this.skyDune(solid) : undefined;
     if (skyAir) this.skyWind!.advance(dt);
     this.player.airShield = this.stats.get('airShield') >= 1;
     if (below) {
@@ -8610,7 +8645,7 @@ export class Game {
       ledgeCatch: () => sfx.land(2.5),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing, dune: phasing ? undefined : this.desertDune(solid) } :
-      { minJump: 1, air: skyAir ?? undefined, phased: phasing });
+      { minJump: 1, air: skyAir ?? undefined, phased: phasing, dune: cloudDune });
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(inp.hit('jump'));
@@ -8620,7 +8655,7 @@ export class Game {
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) {
       this.dashTrail(dashFrom); this.dashAura(); this.dashSpeedStreaks(); this.dashStrike(dashFrom);
-    } else if (this.player.sandGliding) this.duneTrail(dashFrom);
+    } else if (this.player.sandGliding) this.duneTrail(dashFrom, !!cloudDune);
     this.clampHealth();
     this.updateHearts(dt);
     this.touchBlocks(dt);
@@ -8644,6 +8679,7 @@ export class Game {
     this.elements.update(dt);
     this.debrisElements(dt);
     this.playerElements(dt);
+    this.tickOuterEpic(dt);
     this.touchDebris();
     this.cubeStrikes();
     this.shoveCubes();
@@ -8696,6 +8732,7 @@ export class Game {
 
   /** A new run: no friend, no companion, no light carried over from the last one. */
   private resetEnding() {
+    this.clearOuterEpic();
     this.allies = new AllyTally();
     this.companions = null;
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
