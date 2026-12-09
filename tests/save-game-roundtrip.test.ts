@@ -203,16 +203,25 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
       const knee=WARDEN_CELLS.findIndex(c=>c.part==='left'&&c.y===2), cell=guard.cell(knee);
       const { intentFromStats } = await import('../src/combat/intents');
       const { Vector3 } = await import('three');
-      x.intents.fire(intentFromStats(g.stats.all,'negative'),new Vector3(cell.x,cell.y,cell.z),new Vector3(0,0,1),new Vector3());
-      x.intents.update(1/120);
-      expect(guard.gone.has(knee)).toBe(true);
+      const { BASE_STATS } = await import('../src/core/stats');
+      const spec = intentFromStats(BASE_STATS, 'negative');
+      for (let i = 0; i < 3; i++) {
+        x.intents.fire(spec, new Vector3(cell.x, cell.y, cell.z), new Vector3(0,0,1), new Vector3());
+        x.intents.update(1 / 120);
+      }
+      expect(guard.gone.has(knee)).toBe(false);
+      expect(guard.damageOn(knee)).toBe(3 * BASE_STATS.mining);
       [b.x,b.y,b.z]=original;
       expect(settle(g)).toBeNull();
       const {h,first}=await roundTrip(g);
-      expect(first.extra.iceGuards?.[0].missing).toContain(knee);
+      expect(first.extra.iceGuards?.[0].legDamage).toEqual([[knee, 3 * BASE_STATS.mining]]);
+      expect(first.extra.iceGuards?.[0].missing).not.toContain(knee);
       expect(first.extra.iceGuards?.[0].variant).toBe(guard.variant);
-      expect((h as Any).iceGuards.guards[0].cells.length).toBe(guard.cells.length);
-      expect((h as Any).iceGuards.guards[0].gone.has(knee)).toBe(true);
+      const loaded = (h as Any).iceGuards.guards[0];
+      expect(loaded.cells.length).toBe(guard.cells.length);
+      expect(loaded.damageOn(knee)).toBe(3 * BASE_STATS.mining);
+      expect(loaded.crackAt(knee)).toBe(guard.crackAt(knee));
+      expect(loaded.gone.has(knee)).toBe(false);
       expect(h.dw.get(outer-1,back,cz)).toBe(AIR); expect(h.dw.get(outer,track+1,cz)).toBe(MAT.ice);
     } finally {
       if(prior) Object.defineProperty(proto,'outerLandmarks',prior);
