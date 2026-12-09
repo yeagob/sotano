@@ -138,6 +138,8 @@ export class RootsBook {
   get turn(): { from: number; page: number } | undefined { return this.turnedBack; }
   private painted = new Map<string, number>();
   private visited = new Set<string>();
+  /** A watched terminal-page visit in this play session, not a browsing/imported restore flag. */
+  private lastPageVisits = new Set<string>();
   private last: string | undefined;
   private steps = 0;
   private ended = false;
@@ -161,6 +163,12 @@ export class RootsBook {
   /** A saved page advance has reached this edition's real last book page, not a browsing position. */
   get atBookEnd(): boolean { return this.pages >= this.firstBook && this.savedCurrent === this.pages; }
 
+  /** A reader already at the real end has returned to every last-page room in this session. */
+  get reviewedLastPage(): boolean {
+    return !this.ended && this.atBookEnd && this.shownPage === this.pages
+      && this.lastPageVisits.size === this.layout.rooms.length;
+  }
+
   /** The page the walls show in this run. Starts at the current page; changes only by browsing. */
   get shown(): number { return this.shownPage; }
 
@@ -180,6 +188,7 @@ export class RootsBook {
     }
     this.here = room;
     this.visited.add(room);
+    if (this.atBookEnd && this.shownPage === this.pages) this.lastPageVisits.add(room);
     if (room === this.layout.door) return;
     if (this.last === undefined) {
       this.last = room;
@@ -240,6 +249,7 @@ export class RootsBook {
 
   /** The walk back from a run save. Pages are kept inside the book's range. */
   importState(s: RootsBookState): void {
+    this.lastPageVisits.clear();
     this.visited = new Set(s.visited.filter(r => this.layout.rooms.includes(r) || r === this.layout.door));
     this.shownPage = Math.min(Math.max(1, Math.floor(s.shown)), this.pages);
     this.last = s.last ?? undefined;
@@ -259,6 +269,7 @@ export class RootsBook {
     this.shownPage = this.top();
     this.painted = new Map(this.layout.rooms.map(room => [room, this.shownPage] as const));
     this.visited = new Set();
+    this.lastPageVisits.clear();
     this.last = undefined;
     this.steps = 0;
     this.ended = false;

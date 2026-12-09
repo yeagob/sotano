@@ -103,7 +103,7 @@ The ids use the meditation ids of `src/content/presences/meditations.ts` (`groun
 
 ### The book and the three landmarks
 
-The tutorial finishes when the current page advances into page 7, the hidden book's title page. The full book finishes when a legitimate run advances the saved current page to the last page in that language's book (currently 82), using the existing Roots visit and run-end rules. Merely browsing the walls, loading a save, setting a debug page, a past page-100 badge or a forged imported start beyond the local unlocked page does not finish it. Turning Back remains active: it celebrates browsing backward through the tutorial and is distinct from completion.
+The tutorial finishes when the current page advances into page 7, the hidden book's title page. The full book finishes when a legitimate run advances the saved current page to the last page in that language's book (currently 82), using the existing Roots visit and run-end rules. If the last page was already unlocked before the achievement was added, revisit every Roots room including the descent while showing the last page, then end a normal run. Imported or loaded visit flags alone do not count as that new visit, and the badge is still awarded only once. Merely browsing the walls, loading a save, setting a debug page, a past page-100 badge or a forged imported start beyond the local unlocked page does not finish it. Turning Back remains active: it celebrates browsing backward through the tutorial and is distinct from completion.
 
 | Id | Rule | English | Español |
 |---|---|---|---|

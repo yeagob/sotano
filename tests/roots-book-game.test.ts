@@ -204,6 +204,36 @@ describe('the advance of the page', () => {
     expect(missed.store.writes).toBe(0);
   });
 
+  it('confirms the saved last page only after a normal fresh full visit, and only before the run ends', () => {
+    const rooms = floor0(true), last = pageCount(book);
+    const previous = openAt(last);
+    expect(previous.keeper.canConfirmLastPage).toBe(false);
+    walk(previous.keeper, rooms, LAP_FORWARD);
+    expect(previous.keeper.canConfirmLastPage).toBe(false);
+    walk(previous.keeper, rooms, [DOOR]);
+    expect(previous.keeper.canConfirmLastPage).toBe(true);
+    const fromImport = openAt(last);
+    fromImport.keeper.book.importState(previous.keeper.book.exportState());
+    expect(fromImport.keeper.canConfirmLastPage).toBe(false);
+    walk(fromImport.keeper, rooms, FULL);
+    expect(fromImport.keeper.canConfirmLastPage).toBe(true);
+    expect(fromImport.keeper.endRun()).toBeUndefined();
+    expect(fromImport.keeper.canConfirmLastPage).toBe(false);
+    expect(fromImport.store.writes).toBe(0);
+  });
+
+  it('does not confirm a last-page visit started by debug, a forgotten record or an unearned resume page', () => {
+    const rooms = floor0(true), last = pageCount(book), store = memory(saved(last - 1));
+    const o = { record: loadMeta(store), store, book: () => book, images: { preloadPage: () => Promise.resolve() }, inView: () => false };
+    const normal = openAt(last);
+    const debug = new RootsKeeper({ ...o, startPage: last }), unearned = new RootsKeeper({ ...o, resumePage: last });
+    for (const k of [normal.keeper, debug, unearned]) walk(k, rooms, FULL);
+    expect(debug.canConfirmLastPage).toBe(false);
+    expect(unearned.canConfirmLastPage).toBe(false);
+    normal.keeper.forget();
+    expect(normal.keeper.canConfirmLastPage).toBe(false);
+  });
+
   it('the page stops at the last page of the book', () => {
     const last = pageCount(book);
     const a = openAt(last);

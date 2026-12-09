@@ -1858,9 +1858,13 @@ export class Game {
    * tracks it (achievement-keeper.ts). A run that started on the debug page advances nothing.
    */
   private endRoots() {
-    const wasUnlocked = (this.roots?.current ?? Infinity) <= this.meta.roots.page;
-    const page = this.roots?.endRun();
-    if (page !== undefined) this.bus.emit('pageReached', { page, final: wasUnlocked && this.roots?.book.atBookEnd === true });
+    const book = this.roots;
+    if (!book) return;
+    const wasUnlocked = book.current <= this.meta.roots.page;
+    const confirmedLast = book.canConfirmLastPage;
+    const page = book.endRun();
+    if (page !== undefined) this.bus.emit('pageReached', { page, final: wasUnlocked && book.book.atBookEnd });
+    else if (confirmedLast) this.bus.emit('pageReached', { page: book.current, final: true });
   }
 
   /**

@@ -112,7 +112,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'brew.first', on: 'brew' },
   { id: 'cook.first', on: 'cook' },
 
-  // Keep the original tutorial ID; award the whole book only on a legitimate advance to the actual last page.
+  // Keep the original tutorial ID; a genuine advance or full review at the actual last page can complete the book.
   { id: 'book.page.7', on: 'pageReached', where: { page: 7 } },
   { id: 'book.complete', on: 'pageReached', where: { final: true } },
   { id: 'book.page.69', on: 'pageReached', where: { page: 69 } },
