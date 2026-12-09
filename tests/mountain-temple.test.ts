@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
 import { RunRandom } from '../src/core/rng';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
-import { mountainTempleChests, mountainTempleEntrance, mountainTempleStructure } from '../src/world/mountain-temple';
+import { mountainTempleChests, mountainTempleEntrance, mountainTemplePractice, mountainTempleStructure } from '../src/world/mountain-temple';
 import { Mountains } from '../src/world/mountains';
 
 const mountain = (seed: number) => new Mountains(new RunRandom(seed).fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, SURFACE_Y, WORLD_SIZE);
@@ -41,6 +41,13 @@ describe('the mountain labyrinth (#663)', () => {
     for (let i = -24; i <= 24; i += 8) for (let j = -24; j <= 24; j += 8) expect(seen.has(i + ',' + j), 'gallery ' + i + ',' + j).toBe(true);
     expect(block(0, floor + 7, 0)).toBe(MAT.starstone);
     expect(seen.get('0,0')).toBe(floor + 8);
+    const practice = mountainTemplePractice(tx, tz, floor);
+    expect(practice).toMatchObject({ id: 'mountain:selfefficacy', item: 'selfefficacy' });
+    const px = practice.x - tx, pz = practice.z - tz;
+    expect(block(px, practice.d - 1, pz)).toBe(MAT.pedestal);
+    expect(block(px, practice.d, pz)).toBe(AIR);
+    expect(block(px, practice.d + 1, pz)).toBe(AIR);
+    expect(seen.get(px + ',' + pz)).toBe(practice.d);
     for (const box of boxes) {
       const u = box.x - tx, w = box.z - tz;
       expect(block(u, box.d - 1, w)).not.toBe(AIR);
