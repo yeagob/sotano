@@ -149,7 +149,7 @@ One line: **`ROOTSAVE` magic, a 16-bit file version, then a gzip stream of one U
 | Inflation fails or passes the cap, the bytes are not UTF-8, the JSON does not parse, the top is not an object, `meta` is missing | `corrupt` |
 | `meta.v` higher than `META_VERSION` | `newer` (the whole import is refused, as a newer record is never merged: SAVE §2) |
 | `run` with a higher run version or `GEN_VERSION` | the run part is set aside (`runNewer`); the meta part is still imported |
-| `run` with a lower schema or an unsupported generator (excluding v50 on v51), or any run field invalid | the run part is dropped (`runDiscarded`); the meta part is still imported |
+| `run` with a lower schema or an unsupported generator (excluding compatible v50/v51 on v52 and v50 on v51), or any run field invalid | the run part is dropped (`runDiscarded`); the meta part is still imported |
 
 The meta part is read by the same per-field cleaning as `loadMeta` (older versions 1 and 2 migrated, bad fields at their default); photos are checked one by one. A run part is all or nothing: a run with one bad field cannot be resumed safely.
 
@@ -172,7 +172,7 @@ They stay separate: the record is long-lived and migrates forward; a run lives f
 | Stored run | Result |
 |---|---|
 | Same `RUN_VERSION` and same `GEN_VERSION`, every field valid, fingerprints match | Resumable |
-| Same schema, v50 run on a v51 build (#292) | Resume with v50: the generator, original station footprints/views, seed label and snapshot header stay v50 for the entire run. The same choice applies before the backdrop, on import and for newly carved floors. |
+| Same schema, v50 run on v51/v52, or v51 run on v52 (#292, exterior landmarks) | Resume with its original generator and run-time compatibility: old station footprints and views, original outer terrain, worm and draw pools remain valid. Keep the saved header's generation on Continue, backdrop, import and export and for newly carved floors. |
 | Other lower schema or unsupported generator | No Continue. Keep the local bytes untouched until the player accepts the existing replacement prompt for New game or a compatible imported run. An unsupported file run is set aside; the original file stays untouched. |
 | Higher `RUN_VERSION` or higher `GEN_VERSION` (a newer build wrote it; an older build was opened) | **Read-only**: not offered, not deleted, never written over. Runs played in this build are not saved; a toast says so once. An older build never destroys a newer save (the rule of SAVE §2) |
 

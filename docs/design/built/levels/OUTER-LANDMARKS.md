@@ -2,14 +2,14 @@
 
 Up: [Outer Void](OUTER-VOID.md) · Technical contract: [Outer landmark code](../../../architecture/OUTER-LANDMARKS.md)
 
-**Status:** Five separately reviewed features. This scaffold registers authored structures and chests; it does not activate the new map in any released or currently supported generation.
+**Generation 52:** The four landmark plans and both encounters are selected together for new runs. Original generation-50/51 layouts, loot pools, worm behaviour and Koala gift stay intact on Continue, import and old versioned seed links.
 
 | Change | Player experience and acceptance |
 |---|---|
-| [#661 — Desert castle and worm](https://github.com/yeagob/sotano/issues/661) | Explore a diamond-marked castle in the southern sands, with locked treasure in and around it. The worm can disturb sand and reshape the desert, not delete the authored treasure or undermine its support directly. |
-| [#662 — Ice temple](https://github.com/yeagob/sotano/issues/662) | A northern, doorless labyrinth connected by walkable corridors. The detours lead to chests with visible keyholes; no key is spent through a wall. |
-| [#663 — Mountain temple](https://github.com/yeagob/sotano/issues/663) | The existing summit remains the route up. The rebuilt temple opens to the sky; chambers, connecting paths and locked chests reward exploration. |
-| [#665 — Coast, port and sea creature](https://github.com/yeagob/sotano/issues/665) | The port is a village reached from the coast, not a row of separate props. Houses shelter locked chests. The sea creature is an underwater threat of the port habitat, not an enemy in houses, shallow water, or legacy seas. |
+| [#661 — Desert castle and worm](https://github.com/yeagob/sotano/issues/661) | Explore a walled diamond castle in the southern sands; breach the portcullis with the worm or by mining. Find locked treasure in and around its towers. The worm can disturb sand and reshape the desert, not delete the authored treasure or undermine its support directly. |
+| [#662 — Ice temple](https://github.com/yeagob/sotano/issues/662) | A northern, doorless labyrinth connected by walkable corridors. The detours lead to chests with visible keyholes and a fixed altar for Guarding the Centre. This is the only source in v52; the Koala instead grants Box Breathing. No key is spent through a wall. |
+| [#663 — Mountain temple](https://github.com/yeagob/sotano/issues/663) | The existing summit remains the route up. The rebuilt temple opens to the sky; chambers, connecting paths and locked chests reward exploration. The summit altar is the only v52 source of Self-Efficacy. |
+| [#665 — Coast, port and sea creature](https://github.com/yeagob/sotano/issues/665) | The port is a village reached from the coast, not a row of separate props. Houses shelter locked chests. The sea creature is an underwater threat of the port habitat, not an enemy in houses, shallow water, or legacy seas. Freediving is a unique practice on a submerged shoal near the boardwalk, not inside a treasure chest. |
 | [#666 — Ice guardians](https://github.com/yeagob/sotano/issues/666) | Outside the ice temple, giant voxel guards lose mobility as their physical supports are removed. A missing support is not silently repaired on Continue, and passive shelter inside the maze stays distinct from the guard encounter. |
 
 Every chest uses the existing 1–3-key costs, keyhole count, discount interactions and loot presentation. Opening takes place when the player approaches the chest in sight; it cannot happen through a wall. A chest that dispensed its contents will not replenish upon reload, leaving the area, or returning to it. The generator and chests are not part of the player's global achievement or photo record.
