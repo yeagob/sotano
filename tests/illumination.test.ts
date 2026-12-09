@@ -16,8 +16,8 @@ import { AscentCompanions, COMPANIONS, roster, shownCount } from '../src/game/as
 import { loadMeta, type MetaStore } from '../src/game/meta';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
-import { finaleFrame, FINALE_LINES, FINALE_READY } from '../src/sky/totality/finale-timing';
-import { ILLUMINATION_SCORE, midiHz } from '../src/audio/illumination-score';
+import { finaleFrame, FINALE_HANDOFF, FINALE_LINES, FINALE_READY } from '../src/sky/totality/finale-timing';
+import { ILLUMINATION_SCORE, midiHz, ScoreCursor } from '../src/audio/illumination-score';
 import { SkyRealm } from '../src/sky/sky-realm';
 import { ASCENSION, Ascension, CARD_AT, lightAt, onLast, ridePath } from '../src/sky/totality/ascension';
 import { buildTotality, footprint } from '../src/sky/totality/chain';
@@ -71,7 +71,7 @@ describe('the sequence: rise, light in steps, card (ASCENSION)', () => {
   it('the timing stays in ASCENSION: the epilogue follows the rise and the hold', () => {
     expect(CARD_AT).toBe(ASCENSION.RISE_S + ASCENSION.HOLD_S);
     const game = readFileSync('src/game/game.ts', 'utf8');
-    expect(game).toMatch(/music\.illumination\(asc\.time, 'rise'\)/);
+    expect(game).toMatch(/music\.illumination\(asc\.time\)/);
     expect(game).toMatch(/lightLevel\(asc\.light, ASCENSION\.STEP_EASE_S\)/);
   });
 
@@ -181,6 +181,21 @@ describe('the four lines of Unity and their original bell score (#690)', () => {
     expect(finaleFrame(FINALE_READY - 0.001)).toEqual({ count: 4, ready: false });
     expect(finaleFrame(FINALE_READY)).toEqual({ count: 4, ready: true });
     expect(finaleFrame(FINALE_READY + 600)).toEqual({ count: 4, ready: true });
+  });
+
+  it('keeps note onsets behind the actual cinematic clock at 8 FPS, including a long stall', () => {
+    const score = new ScoreCursor();
+    let realNow = 0;
+    const heard: number[] = [];
+    const play = (n: { at: number }) => { expect(n.at).toBeLessThanOrEqual(realNow); heard.push(n.at); };
+    for (let i = 0; i <= 192; i++) {
+      realNow = i / 8;
+      if (i !== 41) score.advance(realNow, play); // a missed render is not a racing audio timer
+    }
+    expect(heard).toEqual(ILLUMINATION_SCORE.map(n => n.at).sort((a,b) => a - b));
+    expect(heard[0]).toBeGreaterThan(FINALE_HANDOFF.VOICE_WAIT + FINALE_HANDOFF.VOICE_FADE);
+    score.advance(7, play);
+    expect(heard).toHaveLength(ILLUMINATION_SCORE.length);
   });
 
   it('scores each line, opens softly before it, and leaves room for the final decay', () => {

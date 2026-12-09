@@ -20,7 +20,7 @@ When the player has won the five guardians of the sky and climbed the whole of T
 | The rise | 0 to 8 | The last checkpoint, the same solar glass the player stood on, leaves its place and glides up and in. It carries the player: walking and jumping wait, looking and casting do not. It rises 12 blocks above the Sun's centre and ends inside the Sun, 12 blocks from its centre toward where it started (four tenths of its radius). |
 | The light | 0 to 8 | The screen whitens in six even steps, one every 1.33 seconds, each easing in over 0.8 seconds, in the light's core colour, until everything is light. The HUD goes under it. |
 | Full light | 8 to 9.5 | All light, held for a second and a half. |
-| The score rises | 0.7 to 9.5 | A low resonance and an ascending bell motif accompany the actual platform ride, not a cutscene copy of the leap. |
+| The score rises | 2.5 to 9.5 | A low resonance and an ascending bell motif accompany the actual platform ride, not a cutscene copy of the leap. |
 | The epilogue | 9.5, 12.7, 16, 19.1 | One line is drawn in at each moment. The soft celesta/bell melody changes with the words, resolving in a wider final chord. |
 | The achievement | 9.5 | "Turned to Light" is granted. Its notice waits for the next run. |
 | Return | From 24.0 | The final words stay visible; the player confirms when ready. |
@@ -46,7 +46,7 @@ From the same moment the friends begin (the first checkpoint), the sky and the s
 - **The sound.** The block's music and ambience are the meditation's own synthesised sound (MEDITATION-APP.md §7), rising over the same 4 seconds while the block before fades. Its reflections are spoken as game audio, no text: one guidance line of each part, in the parts' order (the first loop the first lines, the next loop the next ones), the first due 5 s into the block and each next one 6 s later, never sooner than 1.5 s after the one before ended, none begun after 31 s. The music is lowered while a line is spoken.
 - **The friends' chimes** (§3) still play as friends appear, a quieter layer on top (0.45 of the app's level, against 0.85 for the block's music and 0.6 while a line is spoken).
 - **Muted.** With the Sanctuary's sound off, the blocks and the friends' chimes are silent; the sky still turns. The Sanctuary's voice switch does not apply here: the ascent speaks.
-- **The end.** When the rise into the Sun begins, no new block or line begins, the music fades over 5 s and the backgrounds clear over 4 s.
+- **The end.** When the rise into the Sun begins, no new block or line begins, the backgrounds clear over 4 s. Both alternating meditation players and companion chimes quiet down; the track has a 1.9 s release. The current reflection can finish naturally in the first 1.65 s; any remaining voice fades over 0.5 s. The first new bell enters at 2.5 s, after this sound handoff.
 
 Code: `src/game/ascent-blocks.ts` (the cycle, timings in `ASCENT_BLOCKS`), `src/sky/render/meditation-sky.ts` (the dome), wired in `src/game/game.ts` (`beginAscentBlocks`, `ascentAtmosphere`). Tests: `tests/ascent-blocks.test.ts`. Not yet heard or seen on a device.
 
@@ -66,7 +66,7 @@ motion shows the words on the same marks without the reveal movement.
 
 The score at the ascent and the four turns of the epilogue is synthesised by the existing
 browser audio context. It plays on the normal music bus, so the existing general/music
-levels and mute still apply. The previous cue fades instead of layering over the whole scene.
+levels and mute still apply. Score onsets follow the actual finale clock, even when a slow frame delays the physical lift or text. The browser handles the short decay of each bell; it never schedules the entire progression ahead of the scene or dumps missed notes on resume.
 The score and the scene are disposable view/audio state; neither is saved. There is no replay
 action and no early skip that can bypass the text or re-award the achievement.
 

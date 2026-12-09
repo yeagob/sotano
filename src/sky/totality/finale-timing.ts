@@ -10,6 +10,8 @@ export const FINALE_LINES = [
 ] as const satisfies readonly { readonly at: number; readonly key: MessageKey }[];
 
 export const FINALE_READY = CARD_AT + 14.5;
+/** The prior spoken line can finish, or ease away before the first score note. */
+export const FINALE_HANDOFF = { TRACK_FADE: 1.9, VOICE_WAIT: 1.65, VOICE_FADE: 0.5, FIRST_NOTE: 2.5 } as const;
 
 export function finaleFrame(elapsed: number) {
   const count = FINALE_LINES.filter(line => elapsed >= line.at).length;

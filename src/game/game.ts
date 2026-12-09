@@ -8504,11 +8504,14 @@ export class Game {
   /** The ascent companions and the ending of illumination, once a frame in the sky (ILLUMINATION.md). */
   private updateEnding(dt: number) {
     const sky = this.sky!;
-    this.updateCompanions(dt, sky);
     const asc = sky.ascension;
-    if (asc.started) this.ascentBlocks?.end();
+    if (asc.started && this.ascentBlocks) {
+      if (!this.ascentBlocks.ended) this.companionAudio.setLevel(0, 0.65);
+      this.ascentBlocks.handoff(asc.time);
+    }
+    this.updateCompanions(dt, sky);
     if (asc.phase === 'waiting') return;
-    music.illumination(asc.time, 'rise');
+    music.illumination(asc.time);
     if (asc.light !== this.lightShown) { this.lightShown = asc.light; this.hud.lightLevel(asc.light, ASCENSION.STEP_EASE_S); }
     if (asc.takeCard()) this.illuminate(asc.time);
   }
@@ -8527,7 +8530,7 @@ export class Game {
   private presentIllumination(dt: number) {
     const finale = this.finale!;
     if (!document.hidden && document.hasFocus()) finale.step(dt);
-    music.illumination(finale.clock, 'words');
+    music.illumination(finale.clock);
     const by = this.input.hitBy('confirm');
     if ((by === 'keyboard' || by === 'gamepad') && !this.input.pointerConfirm) finale.confirm();
     if (!finale.confirmed) return;
@@ -8554,7 +8557,7 @@ export class Game {
     const won = sky.creatures.all().filter(a => a.role === 'deity' && a.side === 'ally').map(a => a.animal);
     this.allies.syncDeities(sky.plans.floors.map(f => f.animal).filter(a => won.includes(a)));
     const progress = (b.y - first.y) / Math.max(1, last.y - first.y);
-    for (const kind of this.companions.update(dt, roster(this.allies), progress, b)) this.friendChime(kind);
+    for (const kind of this.companions.update(dt, roster(this.allies), progress, b)) if (!sky.ascension.started) this.friendChime(kind);
     this.companionView!.visible = inTotality;
     this.companionView!.update(dt, this.companions.companions, b);
   }

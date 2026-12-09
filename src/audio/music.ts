@@ -9,7 +9,7 @@ import { zoneMusic, type ZoneId } from '../content/music/zones';
 import { busShare, isMuted, onMixChange } from './mix';
 import { MusicPlanner, type Cue, type Mood, type Plan, type Segment, type Situation } from './music-plan';
 import { audioContext } from './sfx';
-import { playIlluminationScore } from './illumination-score';
+import { IlluminationPlayer } from './illumination-score';
 
 /** The music bus level (the effects' master sits at 0.35). */
 export const MUSIC_LEVEL = 0.32;
@@ -54,8 +54,7 @@ export type Hold = 'pause' | 'blur' | 'hidden';
 const holds = new Set<Hold>();
 let frozen = false;
 let ending = false;
-type FinaleSection = 'rise' | 'words';
-const endingVoices: Partial<Record<FinaleSection, ReturnType<typeof playIlluminationScore>>> = {};
+let endingVoice: IlluminationPlayer | null = null;
 
 function freeze() {
   const c = ctx;
@@ -216,7 +215,7 @@ export const music = {
     ask('run-start');
   },
   /** A stitched-in scene, not a zone. Invalidate queued cues without resetting the player's music settings. */
-  illumination(elapsed: number, section: FinaleSection) {
+  illumination(elapsed: number) {
     if (!ending) {
       ending = true;
       gen++;
@@ -224,15 +223,15 @@ export const music = {
       heldByMute = false;
       if (retry) clearTimeout(retry);
       retry = null;
-      fadeOut(2.4);
+      fadeOut(1.9);
     }
-    if (!endingVoices[section] && outputReady() && ctx?.state === 'running')
-      endingVoices[section] = playIlluminationScore(ctx, bus!, elapsed, section);
+    if (!endingVoice && outputReady() && ctx?.state === 'running') endingVoice = new IlluminationPlayer(ctx, bus!);
+    endingVoice?.advance(elapsed);
   },
   endIllumination() {
     ending = false;
-    endingVoices.rise?.stop(); endingVoices.words?.stop();
-    delete endingVoices.rise; delete endingVoices.words;
+    endingVoice?.stop();
+    endingVoice = null;
   },
   /** A room seals with projections in it (or a challenge room starts). */
   combat() { if (mood === 'ambient') ask('combat'); },
