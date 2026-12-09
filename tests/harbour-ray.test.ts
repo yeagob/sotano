@@ -37,6 +37,15 @@ describe('the harbour ray', () => {
     r.result().actor.hidden=true; r.swim(46,-3.3,-15,8);
     expect(r.result().spawns).toBe(1); expect(r.result().removes).toBe(1);
   });
+  it('restores spent home IDs, including a retreat saved before its next simulation step',()=>{
+    const r=rig(); r.swim(46,-3.3,-15,0.5); r.result().actor.hidden=true;
+    expect(r.reef.snapshot()).toEqual([0]);
+    const next=rig(); next.reef.restore([0,0,'1',22,-3]);
+    next.swim(46,-3,-15,2); expect(next.result().spawns).toBe(0);
+    next.swim(46,-3,15,2); expect(next.result().spawns).toBe(1);
+    expect(next.reef.snapshot()).toEqual([0]);
+    next.reef.restore(undefined); expect(next.reef.snapshot()).toEqual([]);
+  });
   it('sheds the active actor at distance and never follows a swimmer onto dry ground',()=>{
     const r=rig(); r.swim(45,-3,-15,1); r.swim(30,-3,-15,5);
     expect(r.result().actor.body.x).toBeGreaterThan(31.55);

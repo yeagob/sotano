@@ -69,6 +69,7 @@ import type { FieldEffect } from '../enemies/attacks';
 import { Doors, type Door } from '../entities/doors';
 import { Enemies } from '../entities/enemies';
 import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } from '../entities/pickups';
+import { divingVisibility, FREEDIVING_ID } from '../content/items/freediving';
 import { PortFittings } from '../render/port-fittings';
 import { HARBOUR_RAY, HarbourReef, saltwater } from './harbour-ray';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
@@ -7944,7 +7945,7 @@ export class Game {
       const under = this.world ? this.elementAt(e.x, e.y, e.z) : null;
       if (under?.fog) {
         this.fogColor.setHex(pal(under.fog.color));
-        fog.near = 0; fog.far = under.fog.far;
+        fog.near = 0; fog.far = divingVisibility(under.key, under.fog.far, this.inventory.has(FREEDIVING_ID));
       } else { fog.near = 6 + k * 30; fog.far = 34 + k * 80; }
       // up the tree the sky turns to night and the stars come out (the cosmos); silence is dark
       const night = THREE.MathUtils.smoothstep(e.y, SURFACE_Y + TREE_ZONES.branches, SURFACE_Y + TREE_ZONES.heaven) * (1 - (this.dw?.terrain?.voidMix(e.x, e.z) ?? 0));
