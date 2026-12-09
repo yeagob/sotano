@@ -166,6 +166,19 @@ describe('the layout the page picks', () => {
 });
 
 describe('the advance of the page', () => {
+  it('only a persisted advance after the full tour reaches the actual terminal page', () => {
+    const rooms = floor0(true);
+    const last = pageCount(loadBook('en'));
+    const a = openAt(last - 1);
+    expect(a.keeper.book.atBookEnd).toBe(false);
+    walk(a.keeper, rooms, LAP_FORWARD);
+    expect(a.keeper.book.shown).toBe(last);
+    expect(a.keeper.book.atBookEnd).toBe(false);
+    walk(a.keeper, rooms, [DOOR]);
+    expect(a.keeper.endRun()).toBe(last);
+    expect(a.keeper.book.atBookEnd).toBe(true);
+    expect(a.keeper.endRun()).toBeUndefined();
+  });
   it('a run that walks the whole Roots advances the page once, saves it at once, and a death after it does not advance twice', () => {
     const a = openAt(1);
     const rooms = floor0(false);

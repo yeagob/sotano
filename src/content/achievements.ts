@@ -22,7 +22,7 @@ import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
  * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354), and `chakrasAll`, the seven
  * chakra achievements unlocked (issue #362).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -56,6 +56,9 @@ export const COMPLETION_ACHIEVEMENT = 'completion.full';
 
 /** The bestiary's achievement (issue #360): every variation of every projection seen (completion.ts `bestiaryComplete`). */
 export const BESTIARY_ACHIEVEMENT = 'bestiary.full';
+
+/** Kept only for profiles that already earned them. Not unlockable or required for current completion. */
+export const RETIRED_BOOK_ACHIEVEMENTS = ['book.page.54', 'book.page.100'] as const;
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // Bosses destroyed: their health reaches zero (14).
@@ -109,11 +112,15 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'brew.first', on: 'brew' },
   { id: 'cook.first', on: 'cook' },
 
-  // Book pages: the Roots' book reached at a page number (4). Pages 54, 69 and 100 need that many pages in the book.
-  { id: 'book.page.7', on: 'pageReached', where: { page: 7 } }, // FIRST_BOOK_PAGE (the title page of the book)
-  { id: 'book.page.54', on: 'pageReached', where: { page: 54 } },
+  // Keep the original tutorial ID; award the whole book only on a legitimate advance to the actual last page.
+  { id: 'book.page.7', on: 'pageReached', where: { page: 7 } },
+  { id: 'book.complete', on: 'pageReached', where: { final: true } },
   { id: 'book.page.69', on: 'pageReached', where: { page: 69 } },
-  { id: 'book.page.100', on: 'pageReached', where: { page: 100 } },
+
+  // Physical acquisition of each landmark's exclusive practice, never entry or a generic item gain.
+  { id: 'landmark.ice', on: 'outerPracticeCollected', where: { source: 'ice:thoughtstopping', item: 'thoughtstopping' } },
+  { id: 'landmark.port', on: 'outerPracticeCollected', where: { source: 'port:freediving', item: 'freediving' } },
+  { id: 'landmark.mountain', on: 'outerPracticeCollected', where: { source: 'mountain:selfefficacy', item: 'selfefficacy' } },
 
   // The Roots and the way up: a death on the Roots' band (0), a climb from the Roots into the surface, into the crown (3).
   { id: 'death.roots', on: 'playerDied', where: { floor: 0 } },
@@ -123,7 +130,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // Mind Crafter: 1000 blocks placed after the first pact with the Listener, counted across runs (1).
   { id: 'mind.crafter', on: 'blockPlaced', where: { afterPact: true }, times: 1000 },
 
-  // The tutorial book turned back a page, and bedrock touched on any side (2).
+  // The tutorial's backward turn remains, and bedrock touched on any side.
   { id: 'book.back', on: 'bookBack' },
   { id: 'bedrock.touch', on: 'bedrockTouch' },
 

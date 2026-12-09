@@ -8,7 +8,7 @@
 // `desc`), then one locked slot with a question mark for every level not yet earned, up to 100. The locked slots say
 // nothing about what they hide, so the pending levels of issue #179 are slots like the others.
 
-import { ACHIEVEMENTS, ACHIEVEMENT_CAP, type AchievementDef } from '../content/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_CAP, RETIRED_BOOK_ACHIEVEMENTS, type AchievementDef } from '../content/achievements';
 import { locale, t, type MessageKey, type Params } from '../i18n';
 import type { AchievementState } from './achievements';
 
@@ -18,6 +18,7 @@ export interface EarnedEntry {
   /** Its place on the ladder: 1 for the first earned. */
   readonly level: number;
   readonly time: number;
+  readonly retired?: true;
 }
 
 export interface AchievementsModel {
@@ -29,18 +30,20 @@ export interface AchievementsModel {
 }
 
 /**
- * The section's content from the record. Only ids the catalogue has count (an id a later build removed stays in the save
- * and is not shown, like `mastery`). Ordered by unlock time, ties in catalogue order; capped at 100. The record is read,
+ * The section's content from the record. Known retired book IDs are shown only if already earned, like `mastery`.
+ * Ordered by unlock time, ties in catalogue order; capped at 100. The record is read,
  * never changed.
  */
 export function achievementsModel(state: Pick<AchievementState, 'achievements'>, catalogue: readonly AchievementDef[] = ACHIEVEMENTS): AchievementsModel {
   const own = (id: string) => Object.prototype.hasOwnProperty.call(state.achievements, id);
-  const found = catalogue
-    .map((def, order) => ({ id: def.id, order, time: own(def.id) ? state.achievements[def.id] : NaN }))
+  const ids = catalogue.map(def => ({ id: def.id, retired: false }));
+  if (catalogue === ACHIEVEMENTS) ids.push(...RETIRED_BOOK_ACHIEVEMENTS.map(id => ({ id, retired: true })));
+  const found = ids
+    .map(({ id, retired }, order) => ({ id, retired, order, time: own(id) ? state.achievements[id] : NaN }))
     .filter(e => own(e.id))
     .sort((a, b) => (a.time - b.time) || (a.order - b.order))
     .slice(0, ACHIEVEMENT_CAP);
-  const earned = found.map((e, i): EarnedEntry => ({ id: e.id, level: i + 1, time: e.time }));
+  const earned = found.map((e, i): EarnedEntry => ({ id: e.id, level: i + 1, time: e.time, ...(e.retired ? { retired: true as const } : {}) }));
   return { earned, locked: ACHIEVEMENT_CAP - earned.length, cap: ACHIEVEMENT_CAP };
 }
 
@@ -82,7 +85,7 @@ export function achievementsHtml(state: Pick<AchievementState, 'achievements'>, 
     const line = when === null ? th('achievements.level', { level: e.level }) : th('achievements.earnedAt', { level: e.level, when });
     return `<li class="ach-row" data-focus tabindex="0" data-id="${esc(e.id)}">` +
       `<i class="ach-medal" aria-hidden="true"></i>` +
-      `<span class="ach-text"><b class="ach-name">${th(`achievement.${e.id}.name` as MessageKey)}</b>` +
+      `<span class="ach-text"><b class="ach-name">${th(`achievement.${e.id}.name` as MessageKey)}${e.retired ? ` · ${th('achievements.retired')}` : ''}</b>` +
       `<small class="ach-when">${line}</small>` +
       `<span class="ach-desc">${th(`achievement.${e.id}.desc` as MessageKey)}</span></span></li>`;
   }).join('');

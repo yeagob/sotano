@@ -158,6 +158,9 @@ export class RootsBook {
   /** The current page: the one the player has reached, as saved. Advances only in `endRun`. */
   get current(): number { return this.savedCurrent; }
 
+  /** A saved page advance has reached this edition's real last book page, not a browsing position. */
+  get atBookEnd(): boolean { return this.pages >= this.firstBook && this.savedCurrent === this.pages; }
+
   /** The page the walls show in this run. Starts at the current page; changes only by browsing. */
   get shown(): number { return this.shownPage; }
 

@@ -17,6 +17,7 @@ import { intentFromStats, Intents } from '../combat/intents';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
+import { authoredOuterPractice, stampOuterPractice } from './outer-practice-achievements';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
 import { LAVA_FLOOR, LAVA_TOP } from '../world/void';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
@@ -1850,8 +1851,9 @@ export class Game {
    * tracks it (achievement-keeper.ts). A run that started on the debug page advances nothing.
    */
   private endRoots() {
+    const wasUnlocked = (this.roots?.current ?? Infinity) <= this.meta.roots.page;
     const page = this.roots?.endRun();
-    if (page !== undefined) this.bus.emit('pageReached', { page });
+    if (page !== undefined) this.bus.emit('pageReached', { page, final: wasUnlocked && this.roots?.book.atBookEnd === true });
   }
 
   /**
@@ -1900,6 +1902,7 @@ export class Game {
     this.bus.on('blockPlaced', { priority: 300, source, fn: p => this.achieved('blockPlaced', p) });
     this.bus.on('blockPlaced', { priority: 300, source, fn: () => this.builds.record() });
     this.bus.on('bookBack', { priority: 300, source, fn: p => this.achieved('bookBack', p) });
+    this.bus.on('outerPracticeCollected', { priority: 300, source, fn: p => this.achieved('outerPracticeCollected', p) });
     this.bus.on('bedrockTouch', { priority: 300, source, fn: p => this.achieved('bedrockTouch', p) });
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
     this.bus.on('completionFull', { priority: 300, source, fn: p => this.achieved('completionFull', p) });
@@ -2396,6 +2399,7 @@ export class Game {
       if (!item) throw new Error(`Unregistered outer practice: ${a.item}`);
       const p = this.pickups.add('item', a.x + 0.5, t.surfaceY + a.d + 0.25, a.z + 0.5, SURFACE, item);
       p.outerRewardId = a.id;
+      stampOuterPractice(p, a.id);
     }
   }
 
@@ -6185,10 +6189,13 @@ export class Game {
    */
   private absorbPickup(p: Pickup): boolean {
     if (p.type === 'item') {
-      if (!p.item) return false;
+      if (!p.item || p.taken) return false;
       const id = p.item.id;
+      const award = authoredOuterPractice(p);
       this.pickups.take(p);
       this.give(id);
+      if (award?.source === 'port:freediving' && id === FREEDIVING_ID) this.player.breath = this.stats.get('breath');
+      if (award && this.below) this.bus.emit('outerPracticeCollected', award);
       if (p.outerRewardId) this.runSave?.request();
       return true;
     }
