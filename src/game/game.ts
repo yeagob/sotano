@@ -3390,12 +3390,12 @@ export class Game {
     if (cut) {
       this.wormCutFxAt = this.time + .22;
       this.particles.burstRamp(cut.x, cut.y + .3, cut.z, mat(cut.m).colors, 10, 4.2, .095);
-      spatial.cue('wormCut', cut.x, cut.y, cut.z);
+      sfxWorld.wormCut(cut.x, cut.y, cut.z);
     }
     if (rest) {
       this.sandSettleFxAt = this.time + .27;
       this.particles.burstRamp(rest.x, rest.y + .46, rest.z, mat(MAT.sand).colors, 7, 1.1, .05);
-      spatial.cue('sandSettle', rest.x, rest.y, rest.z);
+      sfxWorld.sandSettle(rest.x, rest.y, rest.z);
     }
   }
 

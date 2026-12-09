@@ -16,7 +16,7 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx2.descend': 'world', 'sfx2.swish': 'practice', 'sfx2.charged': 'practice', 'sfx2.beam': 'practice', 'sfx2.greatcut': 'practice',
   'sfx3.bell': 'breath', 'sfx3.hurt': 'feedback', 'sfx3.heal': 'heart', 'sfx3.bombPickup': 'feedback', 'sfx3.phaseStart': 'practice',
   'sfx3.phaseTick': 'practice', 'sfx3.fuse': 'feedback', 'sfx3.spawn': 'feedback', 'sfx3.dissolve': 'feedback', 'sfx3.seal': 'door',
-  'sfx3.clear': 'feedback', 'sfx3.rumble': 'world', 'sfx3.tremor': 'world', 'spatial.wormCut': 'world', 'spatial.sandSettle': 'block', 'sfx3.buried': 'breath', 'sfx3.polarity': 'intention', 'sfx3.dash': 'practice',
+  'sfx3.clear': 'feedback', 'sfx3.rumble': 'world', 'sfx3.tremor': 'world', 'sfx3.buried': 'breath', 'sfx3.polarity': 'intention', 'sfx3.dash': 'practice',
   'sfx3.launch': 'intention', 'sfx3.loveBoom': 'intention', 'sfx3.converted': 'feedback', 'sfx3.achievement': 'feedback',
   'sfx3.celestialBells': 'world', 'sfx3.relapsed': 'feedback', 'sfx3.judge': 'feedback', 'sfx3.death': 'feedback', 'sfx3.reveal': 'practice',
   'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.emerge': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
@@ -27,7 +27,7 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfxHeart.layerLost': 'heart', 'sfxHeart.berserkEnd': 'heart', 'sfxHeart.reflect': 'heart',
   'sfxKairos.beat': 'practice', 'sfxKairos.start': 'practice', 'sfxKairos.mark': 'practice', 'sfxKairos.release': 'practice',
   'sfxBoss.defeat': 'boss',
-  'sfxWorld.floor': 'world',
+  'sfxWorld.floor': 'world', 'sfxWorld.wormCut': 'world', 'sfxWorld.sandSettle': 'block',
   'sfxUi.play': 'ui',
   'sfxStat.changes': 'feedback', 'sfxStat.synergy': 'practice',
 };
@@ -251,8 +251,8 @@ export function retriggerGain(since: number, r: Retrigger): number {
 
 /** The cues that can fire in quick runs (a stream of shots, mining, a chain of blasts, a pressed key that is refused). */
 export const RETRIGGER: Readonly<Record<string, Retrigger>> = {
-  'spatial.wormCut': { gap: 0.16, window: 0.58, floor: 0.5 },
-  'spatial.sandSettle': { gap: 0.18, window: 0.5, floor: 0.4 },
+  'sfxWorld.wormCut': { gap: 0.16, window: 0.58, floor: 0.5 },
+  'sfxWorld.sandSettle': { gap: 0.18, window: 0.5, floor: 0.4 },
   'sfx3.buried': { gap: 0.14, window: 0.48, floor: 0.5 },
   // the shot: a short gap and a high floor, so a fast stream stays full and never stacks
   'sfx.shoot': { gap: 0.04, window: 0.22, floor: 0.7 },

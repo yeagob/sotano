@@ -41,7 +41,7 @@ describe('the cue register', () => {
     for (const f of sources('src')) {
       const text = readFileSync(join(__dirname, '..', f), 'utf8');
       for (const m of text.matchAll(/\bcue\(e, '([a-z]+)'\)/g)) kinds.add(m[1]);
-      for (const m of text.matchAll(/spatial\.cue\('([a-z]+)'/g)) kinds.add(m[1]);
+      for (const m of text.matchAll(/spatial\.cue\('([a-zA-Z]+)'/g)) kinds.add(m[1]);
     }
     for (const m of src('src/audio/sky/lion.ts').matchAll(/'([a-z]+)'/g)) if (m[1] in SPATIAL_KIND) kinds.add(m[1]);
     expect(kinds.size).toBeGreaterThan(10);

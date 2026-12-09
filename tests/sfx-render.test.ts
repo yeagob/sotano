@@ -263,8 +263,8 @@ describe('the reveal ceremony\'s cues (#362)', () => {
 describe('the desert mouth, landing grains and solid breath', () => {
   it('renders three distinct audible cues well below the tremor, with bounded retrigger', () => {
     seedFx(661);
-    const cut = () => audio.spatial.cue('wormCut', 0, 0, 0);
-    const fall = () => audio.spatial.cue('sandSettle', 0, 0, 0);
+    const cut = () => audio.sfxWorld.wormCut(0, 0, 0);
+    const fall = () => audio.sfxWorld.sandSettle(0, 0, 0);
     const choked = () => audio.sfx3.buried();
     const measured = [render(cut), render(fall), render(choked)];
     for (const m of measured) { expect(m.peak).toBeGreaterThan(-35); expect(m.peak).toBeLessThan(-6); }

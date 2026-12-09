@@ -457,7 +457,7 @@ export const spatial = {
   cue(kind: string, x: number, y: number, z: number, who?: string) {
     if (!ctx || silent()) return;
     if (kind === 'wormCut' || kind === 'sandSettle') {
-      voice('spatial.' + kind, () => {
+      voice('sfxWorld.' + kind, () => {
         const to = panner(x, y, z, SPATIAL_KIND[kind]);
         if (kind === 'wormCut') {
           noise(0.022, 0.28, jitter(1900), 0.9, to);
@@ -794,6 +794,9 @@ export const sfxBoss = {
 
 /** The world's own moments. */
 export const sfxWorld = {
+  /** These short one-shots remain positioned in the terrain, like the material they describe. */
+  wormCut: (x: number, y: number, z: number) => spatial.cue('wormCut', x, y, z),
+  sandSettle: (x: number, y: number, z: number) => spatial.cue('sandSettle', x, y, z),
   /** A new floor is entered (more dramatic than a step down): a falling rush, a low drop, then a chord one semitone
    *  lower for each floor, darker in the deeper circles (cues.ts floorEnterVoice). */
   floor: (depth: number) => {
