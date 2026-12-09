@@ -38,6 +38,8 @@ At higher galleries small clusters of summit ice suggest frost on the sheltered 
 skylight. The ice replaces existing ceiling masonry, not air, a walking surface, a new water source
 or a freezing rule. These accents use existing block materials and the existing atlas.
 
+![In-game view under a mountain temple skylight: a few blue ice blocks on the stone ceiling.](mountain-temple-frost-663.jpg)
+
 | Gallery | Locked chests | Price per chest |
 |---|---:|---:|
 | Outer gate lodges | 4 | 1 key |
