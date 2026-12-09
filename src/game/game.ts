@@ -1295,6 +1295,12 @@ export class Game {
     this.showCompletion();
   }
 
+  /** An unmanned tame v52 worm never sinks on its own. Away from the basin it is safe to save without its live pose. */
+  private wormCheckpointAway(): boolean {
+    const t = this.dw.terrain, { x, z } = this.player.body;
+    return !!(t?.biomes.outerLandmarks?.desert && this.worm?.checkpointAway() && !t.deepAt(x, z));
+  }
+
   /** The state the calm rule reads (RUN-SAVE §4), as plain values: `calmRefusal` (save/run-calm.ts) decides. */
   calmView(): CalmView {
     const states = [...this.roomState.values()];
@@ -1311,7 +1317,7 @@ export class Game {
       roomSealed: states.some(r => r.sealed),
       fighting: states.some(r => r.started && !r.cleared) || this.omens.length > 0,
       challenge: [...this.challenges.values()].some(c => c.active),
-      boss: [...this.bossRooms.values()].some(b => b.spawned && !b.defeated) || (this.worm !== null && !this.worm.calm),
+      boss: [...this.bossRooms.values()].some(b => b.spawned && !b.defeated) || (this.worm !== null && !this.worm.calm && !this.wormCheckpointAway()),
       bombs: (this.debris.fuse.some(f => f > 0) ? 1 : 0) + this.bombBlast.size,
       intentions: this.intents.count,
       missiles: this.missiles.list.length,
@@ -1421,7 +1427,7 @@ export class Game {
       projectionSeq: [...this.projectionSeq],
       ...(this.iceGuards ? { iceGuards: this.iceGuards.save() } : {}),
       ...(this.harbour ? { harbourSpent: this.harbour.snapshot() } : {}),
-      worm: w && this.wormRng ? { ...w.saveState(), rng: this.wormRng.state() } : null,
+      worm: w && this.wormRng ? { ...w.saveState(this.wormCheckpointAway()), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
       lavaSpent: this.lavaSpent,

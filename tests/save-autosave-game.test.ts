@@ -183,6 +183,35 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(51);
   });
 
+  it('checkpoints a v52 tame ride only after dismount and safe exit, keeping tame state on Continue', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    expect(settle(g)).toBeNull();
+    const x = g as Any, w = x.worm;
+    w.state = 'cruise'; w.tamed = true; w.warmth = 5; w.rodeTame = true;
+    const old = { ...g.player.body };
+    g.player.body.x = w.cx; g.player.body.z = w.cz;
+    expect(g.calmView().boss).toBe(true);
+    Object.assign(g.player.body, old);
+    w.rider = { seg: 0 };
+    expect(g.calmView().boss).toBe(true);
+    w.rider = null;
+    expect(g.calmView().boss).toBe(false);
+    expect(autosave.saveNow(g)).toBe(true);
+    expect(w.state).toBe('cruise'); // do not despawn it in the current world
+    await autosave.flush();
+    const saved = await autosave.savedRun();
+    expect(saved?.extra.worm).toMatchObject({ state: 'hidden', tamed: true, warmth: 5, rodeTame: true });
+    const h = await game(encodeSeed(9), store, runs);
+    if (!saved) throw Error('tame checkpoint was lost');
+    expect(h.g.resume(saved)).toEqual({ ok: true });
+    expect((h.g as Any).worm).toMatchObject({ state:'hidden', tamed:true, warmth:5, rodeTame:true });
+    h.g.newRun(encodeSeed(42), undefined, { genVersion: 51 });
+    const legacy = (h.g as Any).worm;
+    legacy.state = 'cruise'; legacy.tamed = true;
+    expect(h.g.calmView().boss).toBe(true);
+  });
+
   it('no save, no Continue; a checkpoint saves; a fresh Game continues the saved run; progress is untouched', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();

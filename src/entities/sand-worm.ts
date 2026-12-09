@@ -194,10 +194,15 @@ export class SandWorm {
     return (this.state === 'hidden' || this.state === 'gone' || this.state === 'dead') && this.rider === null;
   }
 
+  /** The v52 checkpoint when a tame worm is cruising without a rider, safely away from the player. */
+  checkpointAway(): boolean {
+    return this.state === 'cruise' && this.tamed && this.rider === null;
+  }
+
   /** What a run save keeps of a calm worm (RUN-SAVE §6.2): its state, its taming and its appearances so far. */
-  saveState(): WormSave {
+  saveState(checkpointAway = false): WormSave {
     return {
-      state: this.state, warmth: this.warmth, tamed: this.tamed, rodeTame: this.rodeTame, rewarded: this.rewarded,
+      state: checkpointAway && this.checkpointAway() ? 'hidden' : this.state, warmth: this.warmth, tamed: this.tamed, rodeTame: this.rodeTame, rewarded: this.rewarded,
       walked: this.walked, appearances: this.appearances, windows: [...this.windows],
     };
   }
