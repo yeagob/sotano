@@ -1,5 +1,5 @@
 import { raycastVoxels } from '../physics/raycast';
-import { boxHits } from '../physics/voxel-collide';
+import { boxHits, type Body } from '../physics/voxel-collide';
 import { BASE_STATS } from '../core/stats';
 // The gate wardens have no HP/actor entry. Each numbered cube is either present or absent.
 export type Point3 = {
@@ -97,6 +97,7 @@ for (const x of [-1.5, -.5, .5, 1.5])
       put(x, y, z, 'torso');
 export const WARDEN_EYES = EYES;
 export const WARDEN_CELLS: readonly Readonly<Cell>[] = shape;
+const eyeIds = shape.flatMap((c, i) => c.detail === 'eye' ? [i] : []);
 const weaponIds = armory;
 const wrist = wristId;
 const legs = shape.map((c, i) => ({ c, i })).filter(({ c }) => c.part === 'left' || c.part === 'right');
@@ -140,8 +141,51 @@ export interface GiantWorld {
   step(x: number, y: number, z: number, dx: number, dz: number): void;
   strike(points: number): void;
   shatter(x: number, y: number, z: number): void;
+  freeze?(seconds: number): boolean;
+
+  beamCue?(at: Point3): void;
+  isBeamIce?(x: number, y: number, z: number): boolean;
+  placeBeamIce?(x: number, y: number, z: number): boolean;
 }
-const anchors = [[-42, -1604], [42, -1604], [22, -1582]] as const;
+type BeamPlayer = Point3 & Partial<Pick<Body, 'h' | 'hw' | 'vx' | 'vz'>>;
+export type WardenBeamPoint = Point3 & { at: number };
+export interface WardenBeam {
+  guard: number;
+  phase: 'track' | 'locked' | 'sweep';
+  path: readonly WardenBeamPoint[];
+  eye: Point3;
+  tip: Point3;
+}
+interface BeamPlan {
+  guard: IceGiant;
+  stage: 'track' | 'locked' | 'sweep';
+  left: number;
+  front: number;
+  path: WardenBeamPoint[];
+  tested: boolean;
+  recharge: number;
+}
+export const WARDEN_LOCK_SECONDS = .32;
+export const WARDEN_BEAM_ICE_LIMIT = 8;
+const BEAM_SPEED = 49, BEAM_RANGE = 24, BEAM_FREEZE = .85;
+const BEAM_STEP = .5;
+// The first three preserve saves from the original watch. Additional posts fan across the two
+// flanks, the south court and the far corners, never the two central entrance paths.
+const anchors = [
+  [-42, -1604], [42, -1604], [22, -1582],
+  [0, -1601], [0, -1681], [-46, -1640], [46, -1640], [-70, -1635], [70, -1635],
+  [-48, -1670], [48, -1670], [-67, -1670], [67, -1670], [-74, -1605], [74, -1605],
+  [-32, -1569], [42, -1559], [-21, -1575], [63, -1570], [-75, -1573], [78, -1567],
+] as const;
+export const WARDEN_MAX_SQUAD = anchors.length;
+export function isWardenSquadSize(n: number): boolean {
+  return Number.isInteger(n) && (n === 3 || (n >= 7 && n <= WARDEN_MAX_SQUAD));
+}
+export function wardenSquadSize(seed: number): number { return 7 + signature(seed ^ 7188113) % 15; }
+export function wardenBeamTiming(seed: number, turn: number): { charge: number; recharge: number } {
+  const roll = signature(seed + Math.imul(turn + 1, 49337047));
+  return { charge: 3 + roll % 5, recharge: 5 + (roll >>> 6) % 6 };
+}
 const reach = 58;
 // Derive the clearance envelope from the actual authored head, torso and crown.
 export const WARDEN_HEIGHT = Math.max(...shape.map(c => (c.y + .5 + (c.size ?? 1) / 2) * CUBE));
@@ -174,7 +218,8 @@ type Morph = {
 };
 const oldMorph: Morph = { cells: shape, unit: CUBE, height: WARDEN_HEIGHT, reach: 1, coreHalf: WARDEN_CORE_HALF_WIDTH, radius: 7, slabs: [] };
 const signature = (seed: number) => {
-  let n = seed ^ 6_072_225; // seed salt, not a palette colour
+  // Fixed integer salt for morphology, not a palette colour. Keep its value for older variants.
+  let n = seed ^ 6072225;
   n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
   n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
   return (n ^ (n >>> 16)) >>> 0;
@@ -266,6 +311,12 @@ export class IceGiant {
   windup = 0;
   swing: 'hand' | 'stomp' = 'stomp';
   attacks = 0;
+  assessment = 0; // a blocked actor retries alternate headings at a bounded interval
+  visionDue = 0;
+  seesPlayer = false;
+  engagedFor = 0;
+  beamAfterMelee = 0;
+  get gateSentry(): boolean { return this.id === 3 || this.id === 4; }
   variant: WardenRank | undefined = undefined;
   morph: Morph = oldMorph;
   private profiles: Partial<Record<WardenRank, Morph>> = {};
@@ -275,6 +326,13 @@ export class IceGiant {
     this.morph = rank === undefined ? oldMorph : (this.profiles[rank] ??= buildMorph(this.seed, this.id, rank));
   }
   get cells() { return this.morph.cells; }
+  eye(): Point3 | undefined {
+    const eyes = eyeIds.filter(i => !this.gone.has(i)).map(i => this.cell(i));
+    if (!eyes.length) return undefined;
+    if (eyes.length === 1) return eyes[0];
+    const [a, b] = eyes;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
+  }
   get unit() { return this.morph.unit; }
   get height() { return this.morph.height; }
   get footOffset() { return 1.5 * this.unit; }
@@ -352,16 +410,30 @@ export class IceGiant {
   }
 }
 export class IceGiants {
-  readonly guards: IceGiant[];
+  readonly guards: IceGiant[] = [];
   active = false;
-  constructor(readonly cx: number, readonly cz: number, readonly world: GiantWorld, seed?: number) {
-    const offset = seed === undefined ? 0 : signature(seed) % 3;
-    this.guards = anchors.map(([x, z], i) => new IceGiant(i, cx + x, cz + z, seed, seed === undefined ? undefined : ((i + offset) % 3) as WardenRank));
+  beam: WardenBeam | undefined;
+  private plan: BeamPlan | undefined;
+  private beamGap = 2.2;
+  private beamTurn = 0;
+  private beamIce: [number, number, number][] = [];
+  constructor(readonly cx: number, readonly cz: number, readonly world: GiantWorld, private readonly seed?: number, size = seed === undefined ? 3 : wardenSquadSize(seed)) {
+    this.resize(size);
+  }
+  private resize(size: number): void {
+    if (!isWardenSquadSize(size)) return;
+    if (this.guards.length > size) this.guards.length = size;
+    const seed = this.seed, offset = seed === undefined ? 0 : signature(seed) % 3;
+    for (let i = this.guards.length; i < size; i++) {
+      const [x, z] = anchors[i], h = signature((seed ?? 0) + i * 930137);
+      const jx = i < 5 ? 0 : (h & 3) - 1, jz = i < 5 ? 0 : (h >>> 2 & 3) - 1;
+      this.guards.push(new IceGiant(i, this.cx + x + jx, this.cz + z + jz, seed, seed === undefined ? undefined : ((i + offset) % 3) as WardenRank));
+    }
   }
   /** Both planted soles need actual solids, a climbable height difference, and a clear core/body column.
    * Modern profiles include the idle weapon and pauldron tips, without treating them as structural anchors. */
   private legalAnchor(g:IceGiant,x:number,z:number):boolean {
-    return Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x-g.homeX,z-g.homeZ)<=reach+12 && this.legal(x,z);
+    return Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x-g.homeX,z-g.homeZ)<=reach+12 && this.patrolGround(x,z);
   }
   private passable(g: IceGiant, x: number, z: number, yaw: number): boolean {
     if (!this.legalAnchor(g,x,z))
@@ -369,7 +441,7 @@ export class IceGiants {
     const ax = Math.cos(yaw) * g.footOffset, az = -Math.sin(yaw) * g.footOffset;
     const lx = Math.floor(x - ax), lz = Math.floor(z - az), rx = Math.floor(x + ax), rz = Math.floor(z + az);
     const ly = this.world.ground(lx, lz), ry = this.world.ground(rx, rz), base = Math.max(ly, ry);
-    if (!this.legal(lx, lz) || !this.legal(rx, rz) || !Number.isFinite(base) || Math.abs(ry - ly) > 1.5 || Math.abs(base - this.world.ground(g.x, g.z)) > 1.5)
+    if (!this.patrolGround(lx, lz) || !this.patrolGround(rx, rz) || !Number.isFinite(base) || Math.abs(ry - ly) > 1.5 || Math.abs(base - this.world.ground(g.x, g.z)) > 1.5)
       return false;
     const solid = this.world.solid;
     if (!solid(lx, Math.floor(ly) - 1, lz) || !solid(rx, Math.floor(ry) - 1, rz))
@@ -418,6 +490,11 @@ export class IceGiants {
   }
   private clearBetween(a: IceGiant, b: IceGiant): number { return (a.coreHalf + b.coreHalf) * 1.25; }
   private sweptStance(g: IceGiant, x: number, z: number, yaw: number): boolean {
+    for (const other of this.guards) {
+      if (other === g || !other.positioned || other.state !== 'standing' || g.y >= other.y + other.height || other.y >= g.y + g.height) continue;
+      const after = Math.hypot(x - other.x, z - other.z);
+      if (after + 1e-4 < this.clearBetween(g, other) && after + 1e-4 < Math.hypot(g.x - other.x, g.z - other.z)) return false;
+    }
     if (!this.passable(g, x, z, yaw)) return false;
     if (g.variant === undefined) return true;
     const turn = Math.atan2(Math.sin(yaw - g.yaw), Math.cos(yaw - g.yaw));
@@ -440,20 +517,195 @@ export class IceGiants {
     return !raycastVoxels(this.world.solid, g.x, originY, g.z, dx2, dy2, dz2, Math.hypot(dx2, dy2, dz2)) &&
       !raycastVoxels(this.world.solid, from.x, from.y, from.z, dx, dy, dz, Math.hypot(dx, dy, dz));
   }
-  /** Restrict feet to the outer approach: neither castle nor the old test-bench landing can be frozen over. */
+  private patrolGround(x: number, z: number): boolean {
+    const dx = Math.abs(x - this.cx), dz = z - this.cz;
+    return !(dx < 36 && dz < -1610 && dz > -1677);
+  }
+  /** Bodies hold the approaches, but no footprint writes can change the castle or either central entry lane. */
   legal(x: number, z: number): boolean {
     const dx = Math.abs(x - this.cx), dz = z - this.cz;
-    return !(dx < 36 && dz < -1610) && !(dx <= 5 && dz >= -1615 && dz <= -1595);
+    const southLane = dz >= -1615 && dz <= -1588, northLane = dz <= -1668 && dz >= -1695;
+    return this.patrolGround(x, z) && !(dx <= 5 && (southLane || northLane));
   }
-  tick(dt: number, p: Point3): void {
+  /** The ordinary controller cannot walk or dash through a standing guard's load-bearing stance.
+   * If a save, step or a guarding stride puts the player inside it, any outward move stays possible. */
+  stopPlayer(body: Body, from: Point3): boolean {
+    if (!this.active) return false;
+    const sx = body.x - from.x, sz = body.z - from.z, sq = sx * sx + sz * sz;
+    if (sq < 1e-10) return false;
+    for (const g of this.guards) {
+      if (!g.positioned || g.state !== 'standing' || body.y + body.h <= g.y || body.y >= g.y + g.height) continue;
+      const radius = g.coreHalf + body.hw;
+      const fx = from.x - g.x, fz = from.z - g.z, start = fx * fx + fz * fz;
+      const t = clamp(-(fx * sx + fz * sz) / sq, 0, 1);
+      const near = (fx + t * sx) ** 2 + (fz + t * sz) ** 2;
+      if (near + .0001 >= radius * radius || (start < radius * radius && (fx + sx) ** 2 + (fz + sz) ** 2 >= start)) continue;
+      // Preserve the vertical motion; reject only the blocked lateral step (no impulse or HP change).
+      body.x = from.x;
+      body.z = from.z;
+      body.vx = 0;
+      body.vz = 0;
+      return true;
+    }
+    return false;
+  }
+  private beamIceSafe(x: number, z: number): boolean {
+    const dx = Math.abs(x - this.cx), dz = z - this.cz;
+    return this.legal(x, z) && !(dx <= 9 && ((dz >= -1615 && dz <= -1586) || (dz <= -1668 && dz >= -1697)));
+  }
+  occupiedIceCell(x: number, y: number, z: number): boolean {
+    return this.guards.some(g => g.positioned && g.state === 'standing' && y + 1 > g.y && y < g.y + g.height &&
+      Math.hypot(x + .5 - g.x, z + .5 - g.z) < g.coreHalf + .72);
+  }
+  saveBeamIce(): [number, number, number][] {
+    return this.beamIce.filter(([x, y, z]) => this.world.isBeamIce?.(x, y, z));
+  }
+  restoreBeamIce(rows?: readonly [number, number, number][]): void {
+    this.beamIce = (rows ?? []).filter(([x, y, z]) => this.beamIceSafe(x, z) && this.world.isBeamIce?.(x, y, z)).slice(0, WARDEN_BEAM_ICE_LIMIT);
+  }
+  private leaveBeamIce(plan: BeamPlan): void {
+    if (!this.world.placeBeamIce) return;
+    this.beamIce = this.saveBeamIce();
+    if (this.beamIce.length >= WARDEN_BEAM_ICE_LIMIT) return;
+    for (let i = plan.path.length - 1; i > 0; i--) {
+      const q = plan.path[i];
+      if (q.at > plan.front || q.at < 2) continue;
+      const x = Math.floor(q.x), y = Math.floor(q.y), z = Math.floor(q.z);
+      if (this.beamIceSafe(x, z) && !this.occupiedIceCell(x, y, z) && this.world.placeBeamIce(x, y, z)) {
+        this.beamIce.push([x, y, z]);
+        return; // one actual successful write, never one per path sample
+      }
+    }
+  }
+  private refreshSight(g: IceGiant, p: Point3, dt: number): boolean {
+    g.visionDue -= dt;
+    if (g.visionDue <= 0) {
+      const eye = g.y + 1.65, dx = p.x - g.x, dy = p.y + .9 - eye, dz = p.z - g.z;
+      g.visionDue = .22 + (g.id % 6) * .035;
+      g.seesPlayer = !raycastVoxels(this.world.solid, g.x, eye, g.z, dx, dy, dz, Math.hypot(dx, dy, dz));
+    }
+    return g.seesPlayer;
+  }
+  suspend(): void {
+    this.active = false;
+    this.clearBeam();
+  }
+  private clearBeam(): void {
+    if (this.plan) {
+      this.beamGap = this.plan.recharge;
+      this.plan.guard.beamAfterMelee = this.plan.guard.attacks + 1;
+    }
+    this.plan = undefined;
+    this.beam = undefined;
+  }
+  /** X/Z is a straight line. Follow unobstructed ground and stop at solid cover or a discontinuity. */
+  private beamPath(g: IceGiant, p: BeamPlayer): WardenBeamPoint[] {
+    const px = p.x + clamp((p.vx ?? 0) * .22, -2.4, 2.4), pz = p.z + clamp((p.vz ?? 0) * .22, -2.4, 2.4);
+    const dx = px - g.x, dz = pz - g.z, length = Math.hypot(dx, dz);
+    if (length < 1e-4) return [];
+    const start = { x: g.x, y: this.world.ground(g.x, g.z) + .11, z: g.z, at: 0 };
+    const path = [start];
+    const range = Math.min(BEAM_RANGE, length + 4);
+    for (let t = BEAM_STEP; t <= range; t += BEAM_STEP) {
+      const x = g.x + (dx / length) * t, z = g.z + (dz / length) * t;
+      const base = this.world.ground(x, z), next = { x, y: base + .11, z, at: t };
+      const last = path[path.length - 1];
+      if (!Number.isFinite(base) || !this.world.solid(Math.floor(x), Math.floor(base) - 1, Math.floor(z)) ||
+        Math.abs(next.y - last.y) > 1.05 || this.beamSegmentBlocked(last, next)) break;
+      path.push(next);
+    }
+    return path;
+  }
+  private beamSegmentBlocked(a: Point3, b: Point3): boolean {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, dist = Math.hypot(dx, dy, dz);
+    return !!raycastVoxels(this.world.solid, a.x, a.y, a.z, dx, dy, dz, dist) ||
+      this.world.solid(Math.floor(b.x), Math.floor(b.y), Math.floor(b.z));
+  }
+  private beamTip(path: readonly WardenBeamPoint[], position: number): Point3 {
+    const end = path[path.length - 1];
+    if (position >= end.at) return end;
+    const i = Math.floor(position / BEAM_STEP), a = path[i], b = path[i + 1], f = (position - a.at) / (b.at - a.at);
+    return { x: a.x + f * (b.x - a.x), y: a.y + f * (b.y - a.y), z: a.z + f * (b.z - a.z) };
+  }
+  private beamTouches(p: BeamPlayer, plan: BeamPlan, a: number, b: number): boolean {
+    const first = plan.path[0], last = plan.path[plan.path.length - 1], length = last.at;
+    if (length <= 0) return false;
+    const ux = (last.x - first.x) / length, uz = (last.z - first.z) / length;
+    const dx = p.x - first.x, dz = p.z - first.z, along = dx * ux + dz * uz;
+    const radius = (p.hw ?? .32) + .18;
+    if (along < a - radius || along > b + radius || Math.abs(dx * uz - dz * ux) > radius) return false;
+    const at = this.beamTip(plan.path, clamp(along, a, b));
+    return p.y + (p.h ?? 1.55) >= at.y && p.y <= at.y + .9;
+  }
+  private updateBeam(dt: number, p: BeamPlayer): void {
+    if (!this.world.freeze) return;
+    if (this.plan === undefined) {
+      this.beamGap = Math.max(0, this.beamGap - dt);
+      if (this.beamGap > 0) return;
+      let chosen: { guard: IceGiant; path: WardenBeamPoint[]; dist: number } | undefined;
+      for (const g of this.guards) {
+        const dist = Math.hypot(p.x - g.x, p.z - g.z);
+        if (!g.positioned || g.state !== 'standing' || !g.seesPlayer || g.engagedFor <= 0 || Math.abs(g.y - p.y) >= 10 || (g.engagedFor < 1.8 && !g.attacks) || g.attacks < g.beamAfterMelee || g.windup > 0 || !g.eye() ||
+            dist < 6.3 || dist > 21 || (chosen && dist >= chosen.dist)) continue;
+        const path = this.beamPath(g, p);
+        if ((path.at(-1)?.at ?? 0) < dist - .35) continue;
+        chosen = { guard: g, path, dist };
+      }
+      if (!chosen) { this.beamGap = .11; return; }
+      const timing = wardenBeamTiming(this.seed ?? 0, this.beamTurn++);
+      this.plan = { guard: chosen.guard, stage: 'track', left: timing.charge, recharge: timing.recharge, front: 0, path: chosen.path, tested: false };
+      this.world.beamCue?.(chosen.guard.eye()!);
+    }
+    const plan = this.plan, eye = plan.guard.eye();
+    if (!eye || plan.guard.state !== 'standing' || !plan.guard.positioned) { this.clearBeam(); return; }
+    plan.left -= dt;
+    if (plan.stage === 'track') {
+      plan.path = this.beamPath(plan.guard, p);
+      if (plan.path.length < 2) { this.clearBeam(); return; }
+      if (plan.left <= 0) {
+        plan.stage = 'locked';
+        plan.left = WARDEN_LOCK_SECONDS;
+      }
+    } else if (plan.stage === 'locked' && plan.left <= 0) {
+      plan.stage = 'sweep';
+    } else if (plan.stage === 'sweep') {
+      const from = plan.front, maximum = plan.path[plan.path.length - 1].at;
+      let to = Math.min(maximum, from + dt * BEAM_SPEED);
+      // A wall placed during the warning still protects the player. Never widen or turn the locked trace.
+      let cursor = from;
+      for (let next = Math.min(to, from + BEAM_STEP); cursor < to - 1e-6; next = Math.min(to, cursor + BEAM_STEP)) {
+        if (this.beamSegmentBlocked(this.beamTip(plan.path, cursor), this.beamTip(plan.path, next))) {
+          to = cursor;
+          plan.path = plan.path.filter(q => q.at <= cursor);
+          if (!plan.path.length) { this.clearBeam(); return; }
+          to = Math.min(cursor, plan.path[plan.path.length - 1].at);
+          break;
+        }
+        cursor = next;
+      }
+      if (to > from && !plan.tested && this.beamTouches(p, plan, from, to)) {
+        plan.tested = true;
+        this.world.freeze(BEAM_FREEZE);
+      }
+      plan.front = Math.min(to, plan.path[plan.path.length - 1].at);
+      if (plan.front >= plan.path[plan.path.length - 1].at - 1e-5) {
+        if (!plan.tested) this.leaveBeamIce(plan);
+        this.clearBeam();
+        return;
+      }
+    }
+    this.beam = { guard: plan.guard.id, phase: plan.stage, eye, path: plan.path, tip: this.beamTip(plan.path, plan.front) };
+  }
+  tick(dt: number, p: BeamPlayer): void {
     this.active = Math.abs(p.x - this.cx) < 120 && Math.abs(p.z - this.cz + 1610) < 128 && Math.abs(p.y - this.world.ground(p.x, p.z)) < 42;
-    if (!this.active)
-      return;
+    if (!this.active) { this.clearBeam(); return; }
+    let placements = this.guards.length <= 3 ? 3 : 2;
     for (const g of this.guards) {
       if (!g.positioned) {
         g.retryPlacement -= dt;
-        if (g.retryPlacement > 0)
+        if (g.retryPlacement > 0 || !placements)
           continue;
+        placements--;
         if (!this.place(g, g.pendingPose ? g.x : g.homeX, g.pendingPose ? g.z : g.homeZ)) {
           g.retryPlacement = 3;
           continue;
@@ -470,7 +722,10 @@ export class IceGiants {
         continue;
       }
       const dx = p.x - g.x, dz = p.z - g.z, dist = Math.hypot(dx, dz), home = Math.hypot(p.x - g.homeX, p.z - g.homeZ);
-      const chase = home < reach && Math.abs(p.y - this.world.ground(g.x, g.z)) < 12;
+      // A distant sentry posted at home does not do local collision or expensive voxel queries.
+      if (dist > 70 && Math.hypot(g.x - g.homeX, g.z - g.homeZ) < .3) continue;
+      const chase = home < (g.gateSentry ? 25 : reach) && Math.abs(p.y - this.world.ground(g.x, g.z)) < 12 && this.refreshSight(g, p, dt);
+      g.engagedFor = chase ? Math.min(7, g.engagedFor + dt) : Math.max(0, g.engagedFor - dt);
       const tx = chase ? p.x : g.homeX, tz = chase ? p.z : g.homeZ, len = Math.hypot(tx - g.x, tz - g.z);
       let vx = (tx - g.x) / Math.max(1, len), vz = (tz - g.z) / Math.max(1, len);
       for (const other of this.guards)
@@ -484,6 +739,8 @@ export class IceGiants {
         }
       g.cooldown -= dt;
       g.settleStrike = Math.max(0, g.settleStrike - dt);
+      g.assessment = Math.max(0, g.assessment - dt);
+      if (this.plan?.guard === g) continue; // the marked origin stays pinned from charge to release
       if (g.windup > 0) {
         g.windup = Math.max(0, g.windup - dt);
         if (!g.windup)
@@ -497,10 +754,11 @@ export class IceGiants {
         g.windup = .55;
         g.cooldown = 2.65;
       }
-      else if (len > (chase ? 3.8 * g.unit / CUBE : .3)) {
+      else if (g.assessment === 0 && len > (chase ? 3.8 * g.unit / CUBE : .3)) {
         const mag = Math.max(1, Math.hypot(vx, vz)), step = Math.min(dt, .06) * 2.4 * g.unit / CUBE * Math.min(1, Math.hypot(vx, vz) / mag), forward = Math.atan2(vx, vz);
         const turnOrder = g.id % 2 ? [0, .65, -.65, 1.25, -1.25] : [0, -.65, .65, -1.25, 1.25];
         const heading = turnOrder.map(offset => forward + offset).find(yaw => this.sweptStance(g, g.x + Math.sin(yaw) * step, g.z + Math.cos(yaw) * step, yaw));
+        if (heading === undefined && this.guards.length > 3) g.assessment = .17 + (g.id % 5) * .028;
         if (heading !== undefined) {
           const nx = g.x + Math.sin(heading) * step, nz = g.z + Math.cos(heading) * step;
           g.x = nx;
@@ -523,6 +781,7 @@ export class IceGiants {
       g.leftLift = left - g.y;
       g.rightLift = right - g.y;
     }
+    this.updateBeam(dt, p);
     // Navigation separation is advisory; resolve actual overlap even when both are attacking.
     for (let i = 0; i < this.guards.length; i++)
       for (let j = i + 1; j < this.guards.length; j++) {
@@ -533,11 +792,11 @@ export class IceGiants {
         const minimum = this.clearBetween(a, b);
         if (d < minimum) {
           const delta = (minimum - d) / 2, sx = d ? dx / d : 1, sz = d ? dz / d : 0;
-          if (this.sweptStance(a, a.x + sx * delta, a.z + sz * delta, a.yaw)) {
+          if (this.plan?.guard !== a && this.sweptStance(a, a.x + sx * delta, a.z + sz * delta, a.yaw)) {
             a.x += sx * delta;
             a.z += sz * delta;
           }
-          if (this.sweptStance(b, b.x - sx * delta, b.z - sz * delta, b.yaw)) {
+          if (this.plan?.guard !== b && this.sweptStance(b, b.x - sx * delta, b.z - sz * delta, b.yaw)) {
             b.x -= sx * delta;
             b.z -= sz * delta;
           }
@@ -566,13 +825,20 @@ export class IceGiants {
     return false;
   }
   save(): GiantSave[] { return this.guards.filter(g => g.positioned || g.pendingPose).map(g => g.save()); }
-  restore(entries: readonly GiantSave[]): void {
+  restore(entries: readonly GiantSave[], count?: number): void {
+    this.clearBeam();
+    this.beamGap = 2.2;
+    this.beamTurn = 0;
+    if (count !== undefined) this.resize(count);
     for (const e of entries) {
       const g = this.guards[e.id];
       if (!g) continue;
       // The pose is not the identity. Even an old out-of-leash pose must never regenerate a saved missing limb.
       const goodPose=this.legalAnchor(g,e.x,e.z);
       g.setVariant(e.variant); // an absent rank is the former canonical body, not the current seed's preferred size
+      g.windup = g.settleStrike = g.engagedFor = g.visionDue = g.beamAfterMelee = g.attacks = 0;
+      g.seesPlayer = false;
+      g.cooldown = 1.5;
       g.gone.clear();
       for (const n of e.missing)
         if (Number.isInteger(n) && n >= 0 && n < g.cells.length)

@@ -1,18 +1,149 @@
 import { describe, it, expect, vi } from 'vitest';
-import { IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, type Point3 } from '../src/entities/ice-giants';
+import { IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, wardenBeamTiming, wardenSquadSize, type Point3 } from '../src/entities/ice-giants';
 import { IceGiantsView } from '../src/render/ice-giants-view';
 import { Group, InstancedMesh, Scene, Vector3 } from 'three';
 import { BASE_STATS } from '../src/core/stats';
 import { Intents, intentFromStats } from '../src/combat/intents';
 function setup(seed?: number) {
   const world = { ground: () => 30, solid: (_x: number, y: number, _z: number) => y < 30, step: vi.fn(), strike: vi.fn(), shatter: vi.fn() };
-  const squad = new IceGiants(0, 0, world, seed), guard = squad.guards[0];
+  const squad = new IceGiants(0, 0, world, seed, 3), guard = squad.guards[0];
   const player = { x: guard.x, y: 30, z: guard.z + 1 };
   squad.tick(.016, player);
   return { world, squad, guard, player };
 }
 function at(p: Point3, s: IceGiants, mine: boolean) { return s.touch(p.x, p.y, p.z, mine ? 1000 : 0); }
 describe('ice castle wardens', () => {
+  it('creates stable fresh squads spanning seven to twenty-one and preserves the three original preview IDs', () => {
+    const seed = Array.from({length: 100}, (_, i) => i).find(i => wardenSquadSize(i) === 21)!;
+    expect(new Set(Array.from({length:100}, (_,i)=>wardenSquadSize(i))).size).toBe(15);
+    const { world } = setup(), full = new IceGiants(0, 0, world, seed), twin = new IceGiants(0, 0, world, seed);
+    const anchorList = (s: IceGiants) => s.guards.map(g => [g.id, g.homeX, g.homeZ, g.desired]);
+    expect(anchorList(full)).toEqual(anchorList(twin));
+    expect(new Set(anchorList(full).map(String)).size).toBe(21);
+    for(let i=0;i<30;i++) full.tick(1/60,{x:0,y:48,z:-1600});
+    expect(full.guards.filter(g=>g.positioned)).toHaveLength(21);
+    const prior = new IceGiants(0,0,world,seed,3);
+    for(let i=0;i<4;i++) prior.tick(1/60,{x:0,y:48,z:-1600});
+    const old = prior.guards[0], i = old.cells.findIndex(c=>c.part==='left'&&c.y===4);
+    old.hit(i,7);
+    twin.restore(prior.save(),3);
+    expect(twin.guards).toHaveLength(3);
+    expect(twin.guards[0].damageOn(i)).toBe(7);
+    expect(anchorList(twin)).toEqual(anchorList(full).slice(0,3));
+  });
+  it('posts bodies across both approaches, permits a sidestep or crossing after collapse, and keeps ice off both lanes', () => {
+    const { world } = setup(), squad = new IceGiants(0,0,world,17,7);
+    for(let i=0;i<15;i++) squad.tick(1/60,{x:0,y:48,z:-1600});
+    for(const g of squad.guards.filter(q=>q.gateSentry)) {
+      expect(g.positioned).toBe(true);
+      const dir = g.id === 3 ? 1 : -1;
+      const from={x:g.x,y:g.y,z:g.z+dir*3}, b={x:g.x,y:g.y,z:g.z-dir*3,h:1.55,hw:.32,vx:0,vy:0,vz:-4*dir,onGround:true};
+      const intended=b.z;
+      expect(squad.stopPlayer(b,from)).toBe(true);
+      expect(b.z).toBe(from.z);
+      const side={...from,x:from.x+4};
+      b.x=side.x;b.z=intended;
+      expect(squad.stopPlayer(b,side)).toBe(false);
+      for(const [i,c] of g.cells.entries()) if(c.part==='left'&&c.y===4)g.hit(i,g.legHardness);
+      b.x=from.x;b.z=intended;
+      expect(squad.stopPlayer(b,from)).toBe(false);
+      expect(squad.legal(g.homeX,g.homeZ)).toBe(false);
+    }
+  });
+  function beamRig() {
+    const cells = new Set<string>(), freeze = vi.fn(() => true);
+    let wall: number | undefined;
+    const world = {
+      ground: () => 30, solid: (x: number,y: number,z:number) => y < 30 || (wall===z && y<42) || cells.has([x,y,z].join(',')),
+      step: vi.fn(), strike: vi.fn(), shatter: vi.fn(), freeze, beamCue: vi.fn(),
+      isBeamIce:(x:number,y:number,z:number)=>cells.has([x,y,z].join(',')),
+      placeBeamIce: vi.fn((x:number,y:number,z:number)=>{const key=[x,y,z].join(',');if(cells.has(key))return false;cells.add(key);return true;}),
+    };
+    const squad=new IceGiants(0,0,world,3,7), p={x:-42,y:30,z:-1587,h:1.55,hw:.32,vx:0,vz:0};
+    for (const q of squad.guards.slice(1)) q.state='shattered';
+    const guard=squad.guards[0];
+    const advance=(done:()=>boolean) => {let i=0;while(!done()&&i<720){squad.tick(1/60,p);i++;}expect(done()).toBe(true);return i;};
+    return {squad,world,freeze,p,guard,advance,wallAt:(z:number)=>{wall=z;}};
+  }
+  it('telegraphs tracking then holds its line, and only the passing sweep freezes, never the projected future or an old beam', () => {
+    const { squad, world, p, advance, freeze } = beamRig();
+    const timing=new Set(Array.from({length:100},(_,i)=>wardenBeamTiming(i,0).charge));
+    const gap=new Set(Array.from({length:100},(_,i)=>wardenBeamTiming(i,1).recharge));
+    expect([...timing].sort()).toEqual([3,4,5,6,7]);
+    expect([...gap].sort((a,b)=>a-b)).toEqual([5,6,7,8,9,10]);
+    advance(()=>squad.beam?.phase==='track');
+    const before=squad.beam!.path.at(-1)!;
+    p.x+=1.3;
+    const frames=advance(()=>squad.beam?.phase==='locked');
+    expect(frames/60).toBeCloseTo(wardenBeamTiming(3,0).charge,1);
+    expect(squad.beam!.path.at(-1)!.x).toBeGreaterThan(before.x);
+    expect(freeze).not.toHaveBeenCalled();
+    const lock=squad.beam!.path;
+    expect(advance(()=>squad.beam?.phase==='sweep')/60).toBeCloseTo(.32,1);
+    expect(squad.beam!.path).toBe(lock);
+    squad.tick(1/60,p);
+    expect(freeze).not.toHaveBeenCalled();
+    advance(()=>freeze.mock.calls.length===1);
+    expect(freeze).toHaveBeenCalledWith(.85);
+    advance(()=>!squad.beam);
+    expect(world.placeBeamIce).not.toHaveBeenCalled();
+    squad.suspend();
+    expect(squad.beam).toBeUndefined();
+  });
+  it('a lateral dodge after lock leaves one real swept ice cell; a new wall truncates without freezing or placing behind it', () => {
+    const first=beamRig();
+    first.advance(()=>first.squad.beam?.phase==='locked');
+    const lock=first.squad.beam!.path;
+    first.p.x+=3.8;
+    first.advance(()=>first.squad.beam?.phase==='sweep');
+    expect(first.squad.beam!.path).toBe(lock);
+    first.advance(()=>!first.squad.beam);
+    expect(first.freeze).not.toHaveBeenCalled();
+    expect(first.world.placeBeamIce).toHaveBeenCalledTimes(1);
+    const tracked=first.squad.saveBeamIce();
+    expect(tracked).toHaveLength(1);
+    expect(lock.some(q=>tracked[0].join(',')===[q.x,q.y,q.z].map(Math.floor).join(','))).toBe(true);
+    first.squad.restore(first.squad.save(),7);
+    first.squad.restoreBeamIce(tracked);
+    expect(first.squad.saveBeamIce()).toEqual(tracked);
+    expect(first.world.placeBeamIce).toHaveBeenCalledTimes(1);
+    const covered=beamRig();
+    covered.advance(()=>covered.squad.beam?.phase==='locked');
+    const wall=Math.floor(covered.squad.beam!.path[5].z);
+    covered.wallAt(wall);
+    covered.advance(()=>!covered.squad.beam);
+    expect(covered.freeze).not.toHaveBeenCalled();
+    expect(covered.squad.saveBeamIce().every(([, , z])=>z<wall)).toBe(true);
+  });
+  it('respects the persistent eight-block miss budget and frees a slot if that ice is mined', () => {
+    const { squad, world, p, advance }=beamRig();
+    const tracked=Array.from({length:8},(_,i)=>[-56+i,30,-1615] as [number,number,number]);
+    for (const q of tracked) world.placeBeamIce(...q);
+    squad.restoreBeamIce(tracked);
+    world.placeBeamIce.mockClear();
+    advance(()=>squad.beam?.phase==='locked');
+    p.x+=3;
+    advance(()=>!squad.beam);
+    expect(world.placeBeamIce).not.toHaveBeenCalled();
+    expect(squad.saveBeamIce()).toHaveLength(8);
+    const normal=world.isBeamIce;
+    world.isBeamIce=(x,y,z)=>!(x===tracked[0][0]&&y===tracked[0][1]&&z===tracked[0][2])&&normal(x,y,z);
+    expect(squad.saveBeamIce()).toHaveLength(7);
+  });
+  it('clears the visible warning on structural collapse and on Continue, without shooting or leaving ice', () => {
+    const setup=beamRig(), { squad, guard, freeze, advance, world, p }=setup;
+    advance(()=>squad.beam?.phase==='track');
+    const saved=squad.save();
+    squad.restore(saved,7);
+    expect(squad.beam).toBeUndefined();
+    p.z += 5;
+    advance(()=>squad.beam?.phase==='track');
+    for(const [i,c] of guard.cells.entries()) if(c.part==='left'&&c.y===4)guard.hit(i,guard.legHardness);
+    squad.tick(1/60,p);
+    expect(squad.beam).toBeUndefined();
+    expect(freeze).not.toHaveBeenCalled();
+    expect(world.placeBeamIce).not.toHaveBeenCalled();
+  });
   it.each([[0, 10], [1, 20], [2, 50]] as const)('rank %i takes exactly %i normal negative shots per distinct load-bearing cube', (rank, hits) => {
     const { squad, world } = setup(318), guard = squad.guards.find(g => g.variant === rank)!;
     const knee = guard.cells.flatMap((c, i) => c.part === 'left' && c.y === 3 ? [i] : []);
@@ -92,7 +223,7 @@ describe('ice castle wardens', () => {
     newest.hit(appended, BASE_STATS.mining);
     newest.hit(knee, 3 * BASE_STATS.mining);
     let saved = original.squad.save();
-    const make = () => new IceGiants(0, 0, { ...original.world, solid: (_x, y) => y < 30 || y === 50 }, 318);
+    const make = () => new IceGiants(0, 0, { ...original.world, solid: (_x, y) => y < 30 || y === 50 }, 318, 3);
     const fresh = make();
     fresh.tick(1 / 60, original.player);
     expect(fresh.guards[newest.id].positioned).toBe(true);
@@ -232,6 +363,7 @@ describe('ice castle wardens', () => {
     world.solid = (x, y, z) => y < ground(x, z);
     squad.world.ground = ground;
     player.z += 13;
+    player.y = ground(player.x, player.z);
     for (let i = 0; i < 260; i++)
       squad.tick(1 / 60, player);
     expect(guard.z).toBeGreaterThan(edge);
