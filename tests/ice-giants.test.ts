@@ -2,15 +2,88 @@ import { describe, it, expect, vi } from 'vitest';
 import { IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, type Point3 } from '../src/entities/ice-giants';
 import { IceGiantsView } from '../src/render/ice-giants-view';
 import { Group, InstancedMesh } from 'three';
-function setup() {
+function setup(seed?: number) {
   const world = { ground: () => 30, solid: (_x: number, y: number, _z: number) => y < 30, step: vi.fn(), strike: vi.fn(), shatter: vi.fn() };
-  const squad = new IceGiants(0, 0, world), guard = squad.guards[0];
+  const squad = new IceGiants(0, 0, world, seed), guard = squad.guards[0];
   const player = { x: guard.x, y: 30, z: guard.z + 1 };
   squad.tick(.016, player);
   return { world, squad, guard, player };
 }
 function at(p: Point3, s: IceGiants, mine: boolean) { return s.touch(p.x, p.y, p.z, mine); }
 describe('ice castle wardens', () => {
+  it('places three seed-stable, distinctly proportioned anatomies in open snow, from lanky to nearly twice the former height', () => {
+    const { squad, player } = setup(318), again = setup(318), shifted = setup(1701);
+    expect(squad.guards.map(g => g.desired)).toEqual(again.squad.guards.map(g => g.desired));
+    expect(squad.guards.map(g => g.cells)).toEqual(again.squad.guards.map(g => g.cells));
+    expect(squad.guards.map(g => g.cells)).not.toEqual(shifted.squad.guards.map(g => g.cells));
+    expect(squad.guards.map(g => g.variant).sort()).toEqual([0, 1, 2]);
+    const tallest = squad.guards.find(g => g.variant === 2)!;
+    expect(tallest.height).toBeGreaterThan(WARDEN_HEIGHT * 1.94);
+    expect(tallest.height).toBeLessThan(WARDEN_HEIGHT * 2.02);
+    expect(tallest.coreHalf).toBeLessThan(WARDEN_CORE_HALF_WIDTH * 1.25);
+    expect(tallest.cells.length).toBeGreaterThan(WARDEN_CELLS.length + 80);
+    expect(tallest.cells.slice(0, WARDEN_CELLS.length).map(c => c.part)).toEqual(WARDEN_CELLS.map(c => c.part));
+    const top = tallest.cells.findIndex(c => c.part === 'head' && c.y >= 28);
+    expect(at(tallest.cell(top), squad, true)).toBe(true);
+    expect(tallest.gone.has(top)).toBe(true);
+    expect(tallest.state).toBe('standing');
+    const scene = new Group(), view = new IceGiantsView(scene);
+    view.update(squad);
+    expect((scene.children[0] as InstancedMesh).count).toBe(squad.guards.reduce((n, g) => n + g.cells.length - g.gone.size, 0));
+    // Legacy leg IDs still control defeat on the largest anatomy regardless of how much ice is above them.
+    for (const [i, c] of tallest.cells.entries()) if (c.part === 'left' && c.y === 3) tallest.remove(i);
+    expect(tallest.state).toBe('falling');
+    for (let i = 0; i < 53; i++) squad.tick(1 / 60, player);
+    expect(tallest.state).toBe('shattered');
+    view.dispose();
+  });
+  it('fits a newborn giant to a low cave but never shrinks an existing specimen after two obstructed Continues', () => {
+    const original = setup(318), newest = original.squad.guards.find(g => g.variant === 2)!;
+    const appended = newest.cells.length - 1;
+    newest.remove(appended);
+    let saved = original.squad.save();
+    const make = () => new IceGiants(0, 0, { ...original.world, solid: (_x, y) => y < 30 || y === 50 }, 318);
+    const fresh = make();
+    fresh.tick(1 / 60, original.player);
+    expect(fresh.guards[newest.id].positioned).toBe(true);
+    expect(fresh.guards[newest.id].variant).toBe(0);
+    for (let i = 0; i < 2; i++) {
+      const loaded = make();
+      loaded.restore(JSON.parse(JSON.stringify(saved)));
+      const g = loaded.guards[newest.id];
+      expect(g.variant).toBe(2);
+      expect(g.positioned).toBe(false);
+      expect(g.gone.has(appended)).toBe(true);
+      saved = loaded.save();
+    }
+    const restored = setup(318);
+    restored.squad.restore(saved);
+    const g = restored.squad.guards[newest.id];
+    expect(g.positioned).toBe(true);
+    expect(g.cells).toEqual(newest.cells);
+    expect(g.gone.has(appended)).toBe(true);
+    // Previous canonical snapshots lacked a rank: never reinterpret their IDs as a tall variant.
+    const prior = setup();
+    restored.squad.restore(prior.squad.save());
+    expect(restored.squad.guards[newest.id].variant).toBeUndefined();
+    expect(restored.squad.guards[newest.id].height).toBeCloseTo(WARDEN_HEIGHT);
+  });
+  it('checks the modern maul and the extended crown outside the former collision envelope', () => {
+    const { squad, world } = setup(318), giant = squad.guards.find(g => g.variant === 2)!;
+    const x = giant.x, z = giant.z, record = squad.save();
+    // Above the old crown, only around the restored pose: relocate but never shrink or clip.
+    world.solid = (ix, y, iz) => y < 30 || (Math.abs(ix - x) <= 3 && Math.abs(iz - z) <= 3 && y === 51);
+    squad.restore(record);
+    expect(giant.variant).toBe(2);
+    expect(Math.hypot(giant.x - x, giant.z - z) > 3 || !giant.positioned).toBe(true);
+    world.solid = (_x, y) => y < 30;
+    squad.restore(record);
+    const head = giant.cells.findIndex(c => c.detail === 'club' && c.x > 5.5), pos = giant.cell(head);
+    expect(Math.hypot(pos.x - x, pos.z - z)).toBeGreaterThan(4);
+    world.solid = (ix, y, iz) => y < 30 || (ix === Math.floor(pos.x) && y === Math.floor(pos.y) && iz === Math.floor(pos.z));
+    squad.restore(record);
+    expect(Math.hypot(giant.x - x, giant.z - z) > 0 || !giant.positioned).toBe(true);
+  });
   it('only a broken load path will topple the giant; hits use its actual posed cubes, not an HP pool', () => {
     const { guard, squad, world, player } = setup();
     const scene = new Group(), view = new IceGiantsView(scene);

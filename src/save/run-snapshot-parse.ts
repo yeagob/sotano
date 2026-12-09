@@ -2,7 +2,7 @@
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
 import { isOuterAnchorId } from '../world/outer-landmark';
-import { WARDEN_CELLS } from '../entities/ice-giants';
+import { isWardenRank, wardenCellCount } from '../entities/ice-giants';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
   BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
@@ -222,11 +222,15 @@ function parseIceGuards(x: unknown): NonNullable<ExtraPart['iceGuards']> {
   if (!Array.isArray(x) || x.length > 3) return bad('iceGuards');
   const ids = new Set<number>();
   return arr(x,'iceGuards',(v,w) => {
-    const g=obj(v,w), id=int(g.id,w);
-    if (id<0 || id>=3 || ids.has(id) || !Array.isArray(g.missing) || g.missing.length>WARDEN_CELLS.length) return bad(w);
+    const g = obj(v, w), id = int(g.id, w);
+    const raw = g.variant === undefined ? undefined : int(g.variant, w);
+    const variant = raw === undefined || isWardenRank(raw) ? raw : bad(w);
+    const limit = wardenCellCount(variant);
+    if (id < 0 || id >= 3 || ids.has(id) || !Array.isArray(g.missing) || g.missing.length > limit) return bad(w);
     ids.add(id);
-    return { id,x:num(g.x,w),z:num(g.z,w),yaw:num(g.yaw,w),fall:num(g.fall,w),gait:num(g.gait,w),
-      state:oneOf(g.state,w,['standing','falling','shattered'] as const),missing:arr(g.missing,w,(n,k)=>{ const i=int(n,k); return i>=0&&i<WARDEN_CELLS.length?i:bad(k); }) };
+    return { id, x: num(g.x,w), z: num(g.z,w), yaw: num(g.yaw,w), fall: num(g.fall,w), gait: num(g.gait,w),
+      ...(variant === undefined ? {} : { variant }),
+      state: oneOf(g.state,w,['standing','falling','shattered'] as const), missing: arr(g.missing,w,(n,k) => { const i = int(n,k); return i >= 0 && i < limit ? i : bad(k); }) };
   });
 }
 function extra(x: unknown): ExtraPart {

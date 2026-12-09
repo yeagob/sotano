@@ -210,6 +210,8 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
       expect(settle(g)).toBeNull();
       const {h,first}=await roundTrip(g);
       expect(first.extra.iceGuards?.[0].missing).toContain(knee);
+      expect(first.extra.iceGuards?.[0].variant).toBe(guard.variant);
+      expect((h as Any).iceGuards.guards[0].cells.length).toBe(guard.cells.length);
       expect((h as Any).iceGuards.guards[0].gone.has(knee)).toBe(true);
       expect(h.dw.get(outer-1,back,cz)).toBe(AIR); expect(h.dw.get(outer,track+1,cz)).toBe(MAT.ice);
     } finally {
