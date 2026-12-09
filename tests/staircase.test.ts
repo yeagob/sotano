@@ -6,6 +6,7 @@ import { AIR, MAT } from '../src/content/materials';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { ROOM_D, ROOM_TEMPLATES, ROOM_W } from '../src/content/rooms';
 import { RunRandom } from '../src/core/rng';
+import { WEST_SEA_GENERATION } from '../src/core/seed';
 import { carveFloor, FIRST_FLOOR, floorY, LAST_FLOOR, SURFACE_Y, WORLD_SIZE, planDungeon, type FloorResult, type RoomInfo } from '../src/world/floor';
 import { canHostLanding, carveStairNow, carveStair, inWell, silenceTunnel, STAIR_START_FLOOR, STAIR_TOP, stairRoute, stepPos, wellPos, type StairLanding } from '../src/world/staircase';
 import { VoxelWorld } from '../src/world/world';
@@ -14,6 +15,7 @@ import { buildRun } from './helpers';
 
 const ROUTE_SEEDS = 300;
 const WALK_SEEDS = 12;
+const ROOTS_WALK_SEED_STEP = 15485863;
 
 /** The floors of a seed, carved into a reused world (the routes read only the results). */
 const scratch = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
@@ -138,26 +140,28 @@ describe('staircase: landings (300 seeds)', () => {
   }, 120_000);
 });
 
-/** Stand cells reachable from `start` by walking, stepping up one (with room to jump) and dropping. */
+/** Stand cells of the authored, finite dungeon array: outer terrain is not part of this staircase. */
 function walk(w: VoxelWorld, start: [number, number, number], region: (x: number, y: number, z: number) => boolean) {
   const air = (x: number, y: number, z: number) => w.get(x, y, z) === AIR;
   const stand = (x: number, y: number, z: number) => !air(x, y - 1, z) && air(x, y, z) && air(x, y + 1, z) && air(x, y + 2, z);
-  const seen = new Set<string>([key(...start)]);
+  const seen = new Set<number>();
+  if (!w.inside(...start) || !region(...start) || !stand(...start)) return seen;
+  seen.add(w.idx(...start));
   const queue: [number, number, number][] = [start];
   while (queue.length) {
     const [x, y, z] = queue.pop()!;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const nx = x + dx, nz = z + dz;
       const go = (ny: number) => {
-        if (!region(nx, ny, nz) || !stand(nx, ny, nz)) return;
-        const k = key(nx, ny, nz);
+        if (!w.inside(nx, ny, nz) || !region(nx, ny, nz) || !stand(nx, ny, nz)) return;
+        const k = w.idx(nx, ny, nz);
         if (!seen.has(k)) { seen.add(k); queue.push([nx, ny, nz]); }
       };
       go(y);
       // a step of one: the jump needs a free head over the step it leaves (1.26 + 1.8 > 3)
       if (air(x, y + 3, z)) go(y + 1);
       // walking off an edge drops to whatever is below
-      if (air(nx, y, nz) && air(nx, y + 1, nz) && air(nx, y + 2, nz) && air(nx, y - 1, nz)) {
+      if (w.inside(nx, y, nz) && air(nx, y, nz) && air(nx, y + 1, nz) && air(nx, y + 2, nz) && air(nx, y - 1, nz)) {
         let ny = y - 1;
         while (ny > 0 && air(nx, ny - 1, nz)) ny--;
         if (y - ny <= 8) go(ny);
@@ -165,6 +169,26 @@ function walk(w: VoxelWorld, start: [number, number, number], region: (x: number
     }
   }
   return seen;
+}
+
+/** The grass just around the well mouth, not the procedural terrain beyond the north/west array edges. */
+const wellApron = (x: number, y: number, z: number) => y === STAIR_TOP && x >= 0 && x <= 12 && z >= 0 && z <= 12;
+function reachedLocalGrass(w: VoxelWorld, seen: ReadonlySet<number>): boolean {
+  return [...seen].some((i) => {
+    const [x, y, z] = w.coords(i);
+    return wellApron(x, y, z) && !inWell(x, z) && w.get(x, y - 1, z) === MAT.grass;
+  });
+}
+
+/** The floor-zero entrance, vertical well and its local surface exit, without other tunnels or landscapes. */
+function rootsFlightGraph(w: VoxelWorld, f: FloorResult) {
+  const landing = stairRoute(f);
+  const tunnel = new Set(landing.tunnel.map(c => key(...c)));
+  const tiles = doorTiles(f, landing);
+  const goals = new Set(tiles.map(t => key(...t)));
+  const region = (x: number, y: number, z: number) =>
+    inWell(x, z) || tunnel.has(key(x, y, z)) || goals.has(key(x, y, z)) || wellApron(x, y, z);
+  return { landing, tiles, seen: tiles.length ? walk(w, tiles[0], region) : new Set<number>() };
 }
 
 describe('staircase: the climb', () => {
@@ -187,19 +211,19 @@ describe('staircase: the climb', () => {
       const region = (x: number, y: number, z: number) =>
         inWell(x, z) || tunnel.has(key(x, y, z)) || goals.has(key(x, y, z))
         || (x >= sil.x0 && x <= sil.x1 && z >= sil.z0 && z <= sil.z1 && y <= sil.y1)
-        || (y === STAIR_TOP && x <= 12 && z <= 12);
+        || wellApron(x, y, z);
       const start: [number, number, number] = [sil.x0, 1, Math.floor((sil.z0 + sil.z1) / 2)];
       const seen = walk(w, start, region);
       // the grass outside the well
-      expect([...seen].some(k => { const [x, y, z] = k.split(',').map(Number); return y === STAIR_TOP && !inWell(x, z); })).toBe(true);
+      expect(reachedLocalGrass(w, seen)).toBe(true);
       // every floor's landing, from below
-      for (const l of landings) for (const t of doorTiles(floors[l.floor], l)) expect(seen.has(key(...t))).toBe(true);
-      // two wide: every place you stand in the well or a tunnel has a neighbour you can stand on at the same height
+      for (const l of landings) for (const t of doorTiles(floors[l.floor], l)) expect(seen.has(w.idx(...t))).toBe(true);
+      // two wide: every step around the well has a neighbour you can stand on at the same height
       for (const k of seen) {
-        const [x, y, z] = k.split(',').map(Number);
+        const [x, y, z] = w.coords(k);
         // (the core's stump in the grass is not part of the climb)
-        if ((!inWell(x, z) && !tunnel.has(k)) || wellPos(x, z) < 0) continue;
-        const pair = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => seen.has(key(x + dx, y, z + dz)));
+        if (wellPos(x, z) < 0) continue;
+        const pair = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => w.inside(x + dx, y, z + dz) && seen.has(w.idx(x + dx, y, z + dz)));
         expect(pair).toBe(true);
       }
       // what changed: only the well, the tunnels and the floors laid under them; never a cell of a
@@ -231,24 +255,34 @@ describe('staircase: the climb', () => {
 
   it('the roots\' flight alone reaches the surface from floor 0\'s landing', () => {
     for (let s = 1; s <= WALK_SEEDS; s++) {
-      const run = buildRun(s * 15485863, 1);
+      const run = buildRun(s * ROOTS_WALK_SEED_STEP, 1, undefined, { generation: WEST_SEA_GENERATION });
       const before = run.w.data.slice();
       carveStairNow(run.w, run.floors, STAIR_START_FLOOR);
-      const f = run.floors[0], l = stairRoute(f);
-      expect(l.room).toBeGreaterThanOrEqual(0);
-      expect(f.rooms.find(r => r.id === l.room)!.floor).toBe(0);
-      const tunnel = new Set(l.tunnel.map(c => key(...c)));
-      const tiles = doorTiles(f, l);
-      const goals = new Set(tiles.map(t => key(...t)));
-      const region = (x: number, y: number, z: number) =>
-        inWell(x, z) || tunnel.has(key(x, y, z)) || goals.has(key(x, y, z)) || (y === STAIR_TOP && x <= 12 && z <= 12);
-      const seen = walk(run.w, tiles[0], region);
-      expect([...seen].some(k => { const [x, y, z] = k.split(',').map(Number); return y === STAIR_TOP && !inWell(x, z); })).toBe(true);
+      const f = run.floors[0];
+      const { landing, seen, tiles } = rootsFlightGraph(run.w, f);
+      expect(landing.room).toBeGreaterThanOrEqual(0);
+      expect(f.rooms.find(r => r.id === landing.room)!.floor).toBe(0);
+      expect(reachedLocalGrass(run.w, seen)).toBe(true);
+      for (const tile of tiles) expect(seen.has(run.w.idx(...tile))).toBe(true);
       // nothing below floor 0's level is touched
       for (let i = 0; i < before.length; i++) if (before[i] !== run.w.data[i]) {
         const y = Math.floor(i / run.w.sx) % run.w.sy;
         expect(y).toBeGreaterThanOrEqual(floorY(0) - 1);
       }
+    }
+  }, 120_000);
+
+  it('keeps the floor-zero stair landing and all reachable local stand cells identical in v50–v53', () => {
+    for (const seed of [ROOTS_WALK_SEED_STEP, ROOTS_WALK_SEED_STEP * 6, ROOTS_WALK_SEED_STEP * 12]) {
+      const measure = (generation: number) => {
+        const { w, floors } = buildRun(seed, 1, undefined, { generation });
+        carveStairNow(w, floors, STAIR_START_FLOOR);
+        const { landing, seen } = rootsFlightGraph(w, floors[0]);
+        expect(reachedLocalGrass(w, seen)).toBe(true);
+        return { landing, stand: [...seen].sort((a, b) => a - b) };
+      };
+      const current = measure(WEST_SEA_GENERATION);
+      for (const legacy of [50, 51, 52]) expect(measure(legacy)).toEqual(current);
     }
   }, 120_000);
 });
