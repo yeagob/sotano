@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import type { Input } from '../input/input';
 import { findLedge, ledgeOpen, type Ledge } from '../physics/ledge';
 import { boxHits, moveBody, type Body } from '../physics/voxel-collide';
+import { DUNE_CREST_SPEED, DuneStride, type DuneFooting } from '../physics/sand-travel';
 import { WALK, GRAVITY, JUMP_V, AIR_CONTROL, COYOTE, JUMP_BUFFER, LADDER, STEER_RUNG } from '../physics/jump';
 import type { AirForces, AirQuery, AirVec } from '../physics/air-forces';
 import { Freeze } from '../core/freeze';
@@ -53,6 +54,8 @@ export interface PlayerUpdateOptions {
   air?: AirForces;
   /** Lucid Dream: the body flies (no gravity, steered as in flight) while the phase lasts. */
   phased?: boolean;
+  /** Journey is only offered in the living desert, never in the Sky or on a mount. */
+  dune?: DuneFooting;
 }
 
 /** How fast the walk pulls the body toward the wished velocity, per second, at control `k` (1 on the ground). */
@@ -141,6 +144,9 @@ export class Player implements Actor {
   ghost = false;
   /** Swimming this frame (head under a fluid you can swim in). */
   swimming = false;
+  /** A supported sand glide was actually travelled this frame, for the foot-level trail. */
+  sandGliding = false;
+  private readonly duneStride = new DuneStride();
   /** Direction the player is trying to move this frame (unit or zero), for contact checks. */
   wishX = 0; wishZ = 0;
   /** Seconds the body is held in place (SKY.md §6): move and jump input are ignored; looking and shooting are not. */
@@ -222,6 +228,7 @@ export class Player implements Actor {
    * `clearStates` drops them when a run begins.
    */
   spawnAt(x: number, y: number, z: number) {
+    this.sandGliding = false; this.duneStride.stop();
     this.ledge = this.droppedLedge = null;
     this.mantledGround = false;
     Object.assign(this.body, { x, y, z, vx: 0, vy: 0, vz: 0 });
@@ -380,13 +387,15 @@ export class Player implements Actor {
     this.setStance(stats.crouch >= 1 && input.held('crouch'), solid);
     if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium);
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
+    this.sandGliding = false;
+    if (!opts.dune || !b.onGround || this.carrying || this.dashT > 0 || this.flying || opts.phased) this.duneStride.stop();
     if (this.carrying || this.dashT > 0 || this.flying || opts.phased) this.ledge = null;
     if (this.carrying) this.carryStep(dt, solid);
     else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
     else if (this.flying || opts.phased) this.flyStep(dt, input, solid);
-    else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, opts.air);
+    else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, opts.air, opts.dune);
     this.dashAge += dt;
-    if (b.onGround) this.walkPhase += Math.hypot(b.vx, b.vz) * dt;
+    if (b.onGround && !this.sandGliding) this.walkPhase += Math.hypot(b.vx, b.vz) * dt;
     this.fireCooldown -= dt;
     this.invulnT = Math.max(0, this.invulnT - dt);
   }
@@ -453,7 +462,7 @@ export class Player implements Actor {
   }
 
   private walk(dt: number, input: Input, stats: Stats, jumpStat: number, solid: (x: number, y: number, z: number) => boolean,
-    hooks: PlayerHooks, medium: PlayerMedium, airForces?: AirForces) {
+    hooks: PlayerHooks, medium: PlayerMedium, airForces?: AirForces, dune?: DuneFooting) {
     const held = this.heldT > 0;
     const { x: s, y: f } = held ? { x: 0, y: 0 } : input.move;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
@@ -555,8 +564,16 @@ export class Player implements Actor {
     }
     if (stats.wallSlide >= 1 && !fluid && !swim && !this.float) b.vy = wallSlideSpeed(b, solid, wx, wz);
     const oldHead = b.y + b.h;
+    const grounding = dune && b.onGround && b.vy <= 0 && !this.ghost && !this.float && !held && !crouch &&
+      !fluid && !swim && !medium.slippery && Math.abs(wx) + Math.abs(wz) > 0.02 && this.pushX === 0 && this.pushZ === 0;
+    if (!grounding) this.duneStride.stop();
+    const surf = grounding ? this.duneStride.move(b, b.vx * dt, b.vz * dt, dt, dune) : null;
+    if (surf?.kind === 'crest') b.vy = DUNE_CREST_SPEED - GRAVITY * dt; // a terrain pop, not a second intentional jump
     const wasGround = b.onGround, fall = -b.vy, rise = b.vy, pvx = b.vx, pvz = b.vz;
-    this.moveFree(solid, b, dt);
+    if (surf && surf.kind !== 'crest') {
+      b.x = surf.x; b.y = surf.y; b.z = surf.z; b.vy = 0;
+      this.sandGliding = true;
+    } else this.moveFree(solid, b, dt);
     if (grab && !b.onGround && fall >= 0) {
       const l = findLedge(solid, b, oldHead), drop = this.droppedLedge;
       if (l && !(drop && Math.floor(drop.x) === Math.floor(l.x) && drop.y === l.y && Math.floor(drop.z) === Math.floor(l.z))) {

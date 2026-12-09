@@ -121,6 +121,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'landmark.ice', on: 'outerPracticeCollected', where: { source: 'ice:thoughtstopping', item: 'thoughtstopping' } },
   { id: 'landmark.port', on: 'outerPracticeCollected', where: { source: 'port:freediving', item: 'freediving' } },
   { id: 'landmark.mountain', on: 'outerPracticeCollected', where: { source: 'mountain:selfefficacy', item: 'selfefficacy' } },
+  { id: 'landmark.desert.journey', on: 'outerPracticeCollected', where: { source: 'desert:journey', item: 'journey' } },
 
   // The Roots and the way up: a death on the Roots' band (0), a climb from the Roots into the surface, into the crown (3).
   { id: 'death.roots', on: 'playerDied', where: { floor: 0 } },
