@@ -226,16 +226,17 @@ describe('golden seed', () => {
     });
     let h = 0x811c9dc5;
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-    expect([GEN_VERSION, h.toString(16)]).toEqual([51, GOLDEN]);
+    expect([GEN_VERSION, h.toString(16)]).toEqual([52, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
 const GOLDEN = '5e348cc1';
 
-it('only a valid versioned v50 link starts the legacy generator', () => {
+it('only a valid versioned v50 or v51 link starts a legacy generator', () => {
   const code = encodeSeed(42);
   expect(sharedGeneration(code, '50')).toBe(50);
+  expect(sharedGeneration(code, '51')).toBe(51);
   for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49'], [code, '52']]) {
-    expect(sharedGeneration(seed, v)).toBe(51);
+    expect(sharedGeneration(seed, v)).toBe(52);
   }
 });

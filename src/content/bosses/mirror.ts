@@ -102,6 +102,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   omens: S('loot'),
   posttraumatic: S('world'),
   prescience: S('loot'),
+  freediving: S('world'), // breath and sight beneath water; the Shadow's arena is dry
   pressurevalve: C,
   prometheus: { how: 'adapted', seed: true },
   rapport: S('world'),

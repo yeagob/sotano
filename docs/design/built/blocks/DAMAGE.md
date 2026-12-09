@@ -7,6 +7,7 @@ Part of [blocks](README.md).
 ## What the player sees and feels
 
 - Every hit on a block takes its mining off the block's hit points, less the block's armour. A block that is hit and survives stays damaged: its hit points are remembered, and the next hit starts from there.
+- Diamond uses exactly obsidian's armour (3), four times its health (160), and the same ordinary mining pipeline. At starting mining, both take 0.5 damage per hit: 320 hits for diamond, 80 for obsidian. Cut Ties and the Great Cut still work. The desert worm removes terrain directly rather than dealing tool damage.
 - Armour makes the hard blocks slower, not immune. A hit always takes at least a tenth of its full value.
 - A positive intention on a damaged block mends it by its mining, with no armour. A block that is mended to full is no longer damaged. A positive intention never breaks a block.
 - Breaking a block sends a short burst of its particles and a sound of the block's tier.

@@ -21,7 +21,7 @@ export interface MaterialDef {
   /** [base, dark, hi] as numbers, for particles and anything that needs a plain colour. */
   colors: [number, number, number];
   /** Shape grammar of its 16×16 tile (src/render/atlas.ts): shapes, never noise. */
-  pattern: 'clumps' | 'grass' | 'leaves' | 'brick' | 'plates' | 'strata' | 'planks' | 'bark' | 'rootbark' | 'platebark' | 'facets' | 'cobble' | 'earth' | 'rubble' | 'ashlar' | 'slate' | 'nuggets' | 'frame' | 'pedestal' | 'seed' | 'chest' | 'chestopen'
+  pattern: 'clumps' | 'grass' | 'leaves' | 'brick' | 'plates' | 'strata' | 'planks' | 'bark' | 'rootbark' | 'platebark' | 'facets' | 'diamond' | 'cobble' | 'earth' | 'rubble' | 'ashlar' | 'slate' | 'nuggets' | 'frame' | 'pedestal' | 'seed' | 'chest' | 'chestopen'
     // the sky's own (docs/art/sky/blocks.md)
     | 'cloud' | 'mist' | 'heartwood' | 'branch' | 'skyleaf' | 'bamboo' | 'moss' | 'fence' | 'resin' | 'tektite' | 'glass' | 'seal'
     // the presences' materials (DECISIONS §6.7)
@@ -60,6 +60,7 @@ const RAMPS: Record<string, [PalToken, PalToken, PalToken, PalToken]> = {
   limestone: ['ink.ash', 'limestone.dark', 'limestone.base', 'limestone.hi'],
   seed: ['ink.void', 'mat.seed.dark', 'mat.seed.base', 'mat.seed.hi'],
   air: ['ink.void', 'ink.void', 'ink.void', 'ink.void'],
+  diamond: ['ore.tin.dark', 'ore.tin.base', 'ore.tin.hi', 'bone.paper'],
   // ice is water held still: the water's own tokens, never the projections' cold
   ice: ['el.water.fog', 'el.water.body', 'el.water.surface', 'el.water.foam'],
 };
@@ -140,6 +141,7 @@ const DEFS: Def[] = [
   { id: 56, key: 'shadebough', name: 'Shade bough', tier: 3, hp: 60, armor: 3, ramp: 'shadebough', pattern: 'platebark', concept: 'the side that waits for its turn' },
   { id: 57, key: 'breathleaf', name: 'Breath leaves', tier: 3, hp: 60, armor: 3, ramp: 'breathleaf', pattern: 'leaves', concept: 'what comes and goes with the breath' },
   { id: 58, key: 'sand', name: 'Sand', tier: 0, hp: 2, armor: 0, ramp: 'palestone', pattern: 'earth', concept: 'what the years ground fine, still keeping every footprint' },
+  { id: 59, key: 'diamond', name: 'Diamond', tier: 4, hp: 160, armor: 3, heavy: true, ramp: 'diamond', pattern: 'diamond', concept: 'a defence grown so perfect it became a prison' },
 ];
 
 export const MATERIALS: MaterialDef[] = DEFS.map(d => {

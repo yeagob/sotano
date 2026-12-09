@@ -1,10 +1,10 @@
 # Achievements
 
-Up: [progression](README.md) · Status: built (issue #147, owner's decisions 8 and 10). The 81 entries are in `src/content/achievements.ts` (the 46 of #147 and #179, the hour of meditation, §1, the 3 of the blocks and the projections, §1, the 8 of the seven chakras and all seven of #362, §1, the 15 of the owner's approved list, §1, the nine presences of the game (the three presences removed on 2026-12-02 have none), the six branches of the tree, §1, issue #329, the ending of illumination of #351, §1, the Shadow at the maximum difficulty of #353, §1, the bestiary complete of #360, §1, the deep desert's worm of #354, ridden and slain, §1, and the full photo wall of #355, §1). The final one of #180, "Made Omh", is a constant of the same file, which the completion percentage unlocks. With the 22 still pending in #179 the total would be 103, above the cap of 100; the owner accepts that for now and keeps every proposed achievement (the question is open in #179). The names are the shipped proposal, awaiting the owner's word ([pending](../../not-built/levels/roots/PENDING.md#names-awaiting-the-owner)).
+Up: [progression](README.md) · Status: built. The 83 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 17 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
 
 An achievement is a moment the game recognises once and keeps for ever: the first time a boss is destroyed or turned to your side, a meditation sat three times, a first potion, a first meal, a page of the hidden book reached. Each one raises the Roots' [mastery level](MASTERY.md) by one and tells the player what the Roots gained.
 
-## 1. The 40 that ship with #147
+## 1. Active achievements
 
 Ids are stable: the save refers to them. Names follow `sotano-lore`: each names what the moment means, not the mechanic.
 
@@ -101,18 +101,24 @@ The ids use the meditation ids of `src/content/presences/meditations.ts` (`groun
 | `brew.first` | The first potion brewed in an alembic (the `brew` event, any potion, the Plain Tonic included) | First Distillation | Primera destilación | Brew a potion in an alembic for the first time. | Destila una poción en un alambique por primera vez. |
 | `cook.first` | The first meal cooked in a kitchen (a new `cook` event) | A Warm Meal | Un plato caliente | Cook a meal in a kitchen for the first time. | Prepara una comida en una cocina por primera vez. |
 
-### Book pages (4)
+### The book and the three landmarks
 
-The current page reaching a number at a run's end ([PAGES §1](../levels/roots/PAGES.md#1-the-current-page)): the event `pageReached { page }`. Pages 54, 69 and 100 **cannot be earned until the book has that many pages** (it has 9 pages); they are in the catalogue, but a player cannot reach level 40 until the owner has written a hundred pages.
+The tutorial finishes when the current page advances into page 7, the hidden book's title page. The full book finishes when a legitimate run advances the saved current page to the last page in that language's book (currently 82), using the existing Roots visit and run-end rules. If the last page was already unlocked before the achievement was added, revisit every Roots room including the descent while showing the last page, then end a normal run. Imported or loaded visit flags alone do not count as that new visit, and the badge is still awarded only once. Merely browsing the walls, loading a save, setting a debug page, a past page-100 badge or a forged imported start beyond the local unlocked page does not finish it. Turning Back remains active: it celebrates browsing backward through the tutorial and is distinct from completion.
 
-| Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
-|---|---|---|---|---|---|
-| `book.page.7` | `pageReached` with page 7 (the title page, the first page of the book, `FIRST_BOOK_PAGE`) | The First Page | La primera página | Reach page 7: the first page of the book. | Llega a la página 7: la primera página del libro. |
-| `book.page.54` | `pageReached` with page 54 | Lucky Number | Número de la suerte | Reach page 54 of the Roots' book. | Llega a la página 54 del libro de las raíces. |
-| `book.page.69` | `pageReached` with page 69 | Nice | Nice | Reach page 69 of the Roots' book. | Llega a la página 69 del libro de las raíces. |
-| `book.page.100` | `pageReached` with page 100 | Still Reading | Sigues leyendo | Reach page 100 of the Roots' book. | Llega a la página 100 del libro de las raíces. |
+| Id | Rule | English | Español |
+|---|---|---|---|
+| `book.page.7` | `pageReached.page === 7` | The First Page | La primera página |
+| `book.complete` | `pageReached.final === true` | The Last Page | La última página |
+| `landmark.ice` | Physical pickup `ice:thoughtstopping` (Thought Stopping) | A Quiet Mind | Una mente en calma |
+| `landmark.port` | Physical pickup `port:freediving` (Freediving) | Below the Noise | Bajo el ruido |
+| `landmark.mountain` | Physical pickup `mountain:selfefficacy` (Self-Efficacy) | I Can Take the Step | Me atrevo a dar el paso |
 
-The names for 54 and 69 are the owner's; "Nice" stays as it is in both languages (the wink is English in Spanish too). Page 7 names what the player finds; page 100 says that a hundred pages in, the reading goes on.
+Page 69 stays active under its original ID, as Nice in English and Naaiiss in Spanish.
+
+Retired: `book.page.54`, `book.page.100`. The save keeps their IDs and dates. Already-earned badges keep their mastery level (inside the existing cap) and show as retired in history; no new run earns them, and they are absent from the completion numerator and denominator.
+
+A landmark achievement requires the exact generated pickup object and matching practice/source IDs; only world generation marks that object. The mark survives a normal resume of a moved, uncollected pickup and cannot be added by a copy. Generic gains, copies, entering a zone, and restoration do not award it. A legitimate untouched source can still be found after Continue; a previously collected source does not return. Usual no-achievement rules for debug runs, sandbox, lab and read-only profiles apply.
+
 
 ### The Roots, the way up, the crown, the Listener, the book and bedrock (6, issue #179)
 
@@ -241,7 +247,7 @@ interface AchievementDef {
 }
 ```
 
-The 81 entries are written as data: `{ id: 'boss.resistance.destroyed', on: 'bossOvercome', where: { boss: 'resistance', how: 'destroyed' } }`, `{ id: 'boss.shadow.converted', on: 'bossOvercome', where: { boss: 'shadow', how: ['converted', 'stillness'] } }`, `{ id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 }`, `{ id: 'brew.first', on: 'brew' }`, `{ id: 'cook.first', on: 'cook' }`, `{ id: 'book.page.7', on: 'pageReached', where: { page: 7 } }`. The tracker (`src/game/achievements.ts`) matches `where` against the payload, counts matches per id in the save when `times` > 1, and unlocks the id when the count is reached. The game feeds it through `listenAchievements` (`game.ts`), which has one listener per name in `ACHIEVEMENT_EVENTS`; an event the tracker is not listening to never unlocks anything. A new achievement for #179 is a new entry and two message keys (`achievement.<id>.name`, `achievement.<id>.desc`); it needs new code only if no existing event says what it waits for. Then the event is added: its payload in `GameEvents` (`src/game/events.ts`), its name in `ACHIEVEMENT_EVENTS`, its emit site, a sample in the synergy matrix (`tests/synergy-matrix.test.ts`, which checks each `where` field against it), and a listener in `listenAchievements`.
+The 83 active entries are written as data: `{ id: 'boss.resistance.destroyed', on: 'bossOvercome', where: { boss: 'resistance', how: 'destroyed' } }`, `{ id: 'boss.shadow.converted', on: 'bossOvercome', where: { boss: 'shadow', how: ['converted', 'stillness'] } }`, `{ id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 }`, `{ id: 'brew.first', on: 'brew' }`, `{ id: 'cook.first', on: 'cook' }`, `{ id: 'book.page.7', on: 'pageReached', where: { page: 7 } }`. The tracker (`src/game/achievements.ts`) matches `where` against the payload, counts matches per id in the save when `times` > 1, and unlocks the id when the count is reached. The game feeds it through `listenAchievements` (`game.ts`), which has one listener per name in `ACHIEVEMENT_EVENTS`; an event the tracker is not listening to never unlocks anything. A new achievement for #179 is a new entry and two message keys (`achievement.<id>.name`, `achievement.<id>.desc`); it needs new code only if no existing event says what it waits for. Then the event is added: its payload in `GameEvents` (`src/game/events.ts`), its name in `ACHIEVEMENT_EVENTS`, its emit site, a sample in the synergy matrix (`tests/synergy-matrix.test.ts`, which checks each `where` field against it), and a listener in `listenAchievements`.
 
 New events the 46 need (`src/game/events.ts`):
 
@@ -249,7 +255,8 @@ New events the 46 need (`src/game/events.ts`):
 |---|---|---|
 | `bossOvercome` | `{ boss: string; floor: number; how: 'destroyed' \| 'converted' \| 'stillness' }` | In `bossDown`, once per boss room, with the floor's boss id and how it ended: `converted` from `convert`, `stillness` when the Shadow's stillness rule ends it (its behaviour marks that end), `destroyed` for every other death |
 | `meditationComplete` | `{ meditation: string; source: 'roots' \| 'vault'; seconds: number }` | When the Sanctuary ends with `complete`, from the Roots' chest or a vault's Boundary |
-| `pageReached` | `{ page: number }` | When a run's end advances the current page, once, with the new page (`RootsBook`, D1) |
+| `pageReached` | `{ page: number; final?: boolean }` | A legitimate run-end advances the saved page; final identifies the actual last page, never a viewing position. |
+| `outerPracticeCollected` | `{ source: string; item: string }` | An authored exterior pickup was collected from its own landmark. |
 | `playerDied` | `{ floor: number; source: string }` | When the player dies and the death stands (no hook cancelled `death`); `floor` is the band of the body (0 the Roots, -1 the surface) |
 | `surfaceEnter` | `{ from: number }` | When the body goes from the Roots' band into the surface band (`from` 0) |
 | `blockPlaced` | `{ afterPact: boolean }` | When a block is placed from the hand; `afterPact` is the saved pact |

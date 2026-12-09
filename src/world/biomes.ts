@@ -1,4 +1,6 @@
+import { OUTER_LANDMARK_KEYS, overlapStructures, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
 import { AIR, MAT } from '../content/materials';
+import { portApneaSeabed } from './port-apnea';
 import { hash3 } from '../core/rng';
 import { RELIEF_LOW, SEA, topMaterial, vnoise } from './void';
 
@@ -29,11 +31,7 @@ export const TEMPLE_HALF = 9;
 
 export interface Peak { x: number; z: number; h: number; plateau: number; rough: boolean }
 
-export interface Structure {
-  key: 'village' | 'temple';
-  x0: number; x1: number; z0: number; z1: number; d0: number; d1: number;
-  at(x: number, d: number, z: number, ground: number): number;
-}
+export type { Structure } from './outer-landmark';
 
 interface Rect { u0: number; u1: number; w0: number; w1: number; level: number }
 interface House { u: number; w: number; roof: number }
@@ -53,6 +51,8 @@ export class Biomes {
   readonly temple: { x: number; z: number; floor: number };
   readonly village: { x: number; z: number };
   readonly structures: Structure[];
+  private landmarks?: OuterLandmarks;
+  get outerLandmarks(): OuterLandmarks | undefined { return this.landmarks; }
   private readonly phase: number[];
   private readonly houses: House[];
   private readonly decks: Rect[];
@@ -82,6 +82,23 @@ export class Biomes {
       { key: 'village', x0: vx - 21, x1: vx + 33, z0: vz - 13, z1: vz + 13, d0: RELIEF_LOW, d1: DECK + 8, at: (x, d, z, g) => this.villageAt(x - vx, d, z - vz, g) },
       { key: 'temple', x0: tx - TEMPLE_HALF, x1: tx + TEMPLE_HALF, z0: tz - TEMPLE_HALF, z1: tz + TEMPLE_HALF, d0: PEAK_HIGH - 20, d1: PEAK_HIGH + 16, at: (x, d, z, g) => this.templeAt(x - tx, d - this.temple.floor, z - tz, d, g) },
     ];
+  }
+
+  /** Opt-in only, called by Mountains before the first block/chunk query. Replacement keeps legacy geometry out. */
+  attachOuterLandmarks(plans: OuterLandmarks): void {
+    if (this.landmarks) throw new Error('Outer landmarks already installed');
+    const owned = ownOuterLandmarks(plans);
+    const kept = this.structures.filter(s => !(s.key === 'village' && owned.port) && !(s.key === 'temple' && owned.mountain));
+    for (const k of OUTER_LANDMARK_KEYS) {
+      const plan = owned[k];
+      if (!plan) continue;
+      for (const previous of kept) {
+        if (overlapStructures(plan.structure, previous)) throw new Error(`Overlapping landmarks: ${plan.structure.key}, ${previous.key}`);
+      }
+      kept.push(plan.structure);
+    }
+    this.structures.splice(0, this.structures.length, ...kept);
+    this.landmarks = owned;
   }
 
   radial(x: number, z: number): number {
@@ -142,7 +159,9 @@ export class Biomes {
 
   private carve(x: number, z: number): number {
     const u = x - this.village.x - 6, w = z - this.village.z;
-    return VILLAGE_DEPTH + 0.5 * Math.hypot(Math.max(0, Math.abs(u) - 30), Math.max(0, Math.abs(w) - 16));
+    const base=VILLAGE_DEPTH + 0.5 * Math.hypot(Math.max(0, Math.abs(u) - 30), Math.max(0, Math.abs(w) - 16));
+    const diveFloor=this.landmarks?.port?.reward?.id === 'port:freediving' ? portApneaSeabed(u+6,w) : undefined;
+    return diveFloor===undefined ? base : Math.min(base,diveFloor);
   }
 
   top(k: BiomeKind, x: number, z: number, h: number, flat: boolean): number {

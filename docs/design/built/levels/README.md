@@ -1,5 +1,7 @@
 # Levels (built)
 
+- [Ice wardens at the northern temple](ICE-WARDENS.md): three structural guardians in worlds with the ice landmark.
+
 Up: [built](../README.md) · the world as the player can walk it: the thirteen places from the roots to heaven, and the rooms inside them.
 
 The world is one stack of places. Ten underground floors go down from the roots (floor 0) into the layers of the unconscious, named after Dante's circles from floor 1 to 9, the ninth frozen. Below the ninth is silence, a sealed chamber that loops back to heaven. Above the surface a giant tree rises through the sky, built as seven stories you climb, and above its crown lies heaven. Each floor is a band of 16 blocks, and a room may never touch the floor above or below it.
@@ -26,7 +28,7 @@ Code: the floor structure in `src/world/floor.ts` and `src/world/floorplan.ts`, 
 | [SECRET-ROOM.md](SECRET-ROOM.md) | The secret room and its portal: always in the run, in a free cell of its floor, sealed, found by digging, shown on the map for a thread and a shell (issue #414) |
 | [SURFACE.md](SURFACE.md) | The surface round the tree: the plain, the ring of mountains, its ledges, stairs and passes (issue #10) |
 | [OUTER-VOID.md](OUTER-VOID.md) | The Outer Void past the surface: endless undulating ground, trees, lakes, digging and the lava trap (issue #330), and its four far biomes: sea and stilt village, desert, mountains and temple, ice |
-| [worm-desert/](worm-desert/README.md) | The deep desert, 1 600 blocks south: a basin of sand to the bedrock, falling sand, and its great worm, ridden and calmed (issue #354) |
+| [worm-desert/](worm-desert/README.md) | The deep desert, 1 600 blocks south: a basin of sand to the bedrock, falling sand, its great worm, ridden and calmed, and a diamond castle maze with twelve locked caches (#354, #661) |
 | [giant-tree/](giant-tree/README.md) | The giant tree above the surface: seven stories, the trunk, the branches, the canopy and the stars |
 | [totality/](totality/README.md) | Totality, the last stretch of the sky above the crown: the climb, the updraft, the Earth and the Sun in view, and the entrance to the Sun |
 

@@ -94,6 +94,12 @@ export class RootsKeeper {
   /** The page the player has reached (the save's page, advanced only by `endRun`). */
   get current(): number { return this.book.current; }
 
+  /** A real, previously unlocked last page can confirm completion at the end of one more full visit. */
+  get canConfirmLastPage(): boolean {
+    return this.o.startPage === undefined && !this.forgotten && !this.o.record.readOnly
+      && this.current === this.o.record.roots.page && this.book.reviewedLastPage;
+  }
+
   /** The page the walls show now. */
   get shown(): number { return this.book.shown; }
 

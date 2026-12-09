@@ -155,7 +155,9 @@ export interface GameEvents {
   /** The player entered a floor; `arrival` is that floor's arrival point (its feet position). */
   floorEnter: { depth: number; arrival: { x: number; y: number; z: number } };
   /** A run's end advanced the Roots' page (PAGES §1): the new current page, once per run. React only. */
-  pageReached: { page: number };
+  pageReached: { page: number; final?: boolean };
+  /** Real pickup of an authored exterior practice at its fixed source. React only. */
+  outerPracticeCollected: { source: string; item: string };
 
   brew: { potion: string; iced: boolean; contents: number; x: number; y: number; z: number };
   drink: { potion: string; rooms: number };
