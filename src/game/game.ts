@@ -138,7 +138,7 @@ import {
 } from '../world/floor';
 import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
 import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
-import { outerDrawableItems } from './outer-landmark-rewards';
+import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
@@ -1484,13 +1484,14 @@ export class Game {
     const world = restoreWorld(this.dw, s.world);
     if (!world.ok) return { ok: false, reason: world.reason };
     if (!this.backdropOnly && this.dw.terrain?.biomes.outerLandmarks?.desert) this.sandFall.wakeRestored(s.world.terrain);
-    const outerRewards = new Map(this.pickups.list.filter(p => p.outerRewardId).map(p => [p.outerRewardId, p.item?.id]));
-    if (s.things.pickups.some(p => p.outerRewardId && outerRewards.get(p.outerRewardId) !== p.item)) {
+    const outerRewards = new Map(this.pickups.list.flatMap(p => p.outerRewardId && p.item ? [[p.outerRewardId, p.item.id] as const] : []));
+    const savedPickups = validateOuterRewardPickups(s.things.pickups, outerRewards, s.header.genVersion);
+    if (!savedPickups) {
       return { ok: false, reason: 'terrain', detail: 'Unknown outer practice anchor' };
     }
     for (const k of s.rooms.activated) this.activate(k);
     this.restoreRooms(s);
-    const laid = this.restoreThings(s);
+    const laid = this.restoreThings({ ...s, things: { ...s.things, pickups: savedPickups } });
     if (this.backdropOnly) this.doors.poseForBackdrop();
     this.restorePractices(s);
     this.restorePlayer(s);

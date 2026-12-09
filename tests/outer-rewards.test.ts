@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ITEMS } from '../src/content/items';
 import { Rng } from '../src/core/rng';
-import { outerDrawableItems } from '../src/game/outer-landmark-rewards';
+import { outerDrawableItems, validateOuterRewardPickups } from '../src/game/outer-landmark-rewards';
 import { ItemPools, isSkyGift } from '../src/items/pool';
 import { koalaDeity } from '../src/sky/creatures/deities/koala';
 import { encodeRunSnapshot } from '../src/save/run-snapshot';
@@ -36,6 +36,22 @@ describe('the exterior unique rewards in generation 52', () => {
       const rng = new Rng(8);
       for (let i = 0; i < 300; i++) expect(pools.drawRuntime('sky', rng)).not.toBe(gift?.id);
     }
+  });
+
+  it('updates only the old pending preview ice pair, retaining its position and no duplicate or auto-spawn', () => {
+    const s = sampleSnapshot(), p = { ...s.things.pickups[0], type: 'item',
+      item: 'guarding-the-centre', outerRewardId: 'ice:guarding-the-centre', x: -100 };
+    const newIce = { ...p, item: 'thoughtstopping', outerRewardId: 'ice:thoughtstopping' };
+    const live = new Map([[newIce.outerRewardId, newIce.item]]);
+
+    expect(validateOuterRewardPickups([p], live, 52)).toEqual([newIce]);
+    expect(p.item).toBe('guarding-the-centre');
+    expect(validateOuterRewardPickups([newIce], live, 52)).toEqual([newIce]);
+    expect(validateOuterRewardPickups([], live, 52)).toEqual([]);
+    expect(validateOuterRewardPickups([p, newIce], live, 52)).toBeNull();
+    expect(validateOuterRewardPickups([{ ...p, item: 'thoughtstopping' }], live, 52)).toBeNull();
+    expect(validateOuterRewardPickups([p], live, 51)).toBeNull();
+    expect(validateOuterRewardPickups([p], new Map(), 52)).toBeNull();
   });
 
   it('a relocated fixed pickup survives a snapshot in a stable namespace, never duplicated', () => {
