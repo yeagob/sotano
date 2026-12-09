@@ -17,6 +17,7 @@
 // the rider stands on the head, calm it; at TAME_HITS it is tame and the rider steers it from the head, inside the
 // basin only. Negative intentions do nothing at all. Stepping off a tame worm onto the ground is the dismount.
 
+import { boxHits, horizontalSweepHits } from '../physics/voxel-collide';
 import { WORM_STEER_R } from '../world/worm-desert';
 
 export const WORM = {
@@ -77,6 +78,8 @@ export const WORM = {
   strikePush: [12, 7],
   /** How far a step may be from the back's top and still land on it (blocks), and the band over it that still counts. */
   land: 0.6, over: 0.05,
+  /** A missed frame of ground contact does not lose the escape opportunity. The normal jump supplies all the lift. */
+  shoveGrace: 0.18, shoveRepeat: 0.75, shoveSide: 10, shoveAhead: 7, shoveSkin: 0.10,
 } as const;
 
 /**
@@ -121,6 +124,8 @@ export interface WormHost {
   /** Omit for the original v50/v51 cruise/dive sand tunnels. */
   excavatesLandmarks?: boolean;
   isSand?(x: number, y: number, z: number): boolean;
+  /** A worm separating from a non-rider may not sweep a standing body through terrain. */
+  solidTerrain?(x: number, y: number, z: number): boolean;
   burrow?(x: number, y: number, z: number): void;
   /** The ambush begins: the ground trembles before the first crack (the game plays the tremor). */
   rumble?(): void;
@@ -131,6 +136,7 @@ export type RideEvent = 'none' | 'mounted' | 'dismounted';
 
 interface Rider { seg: number; u: number; w: number }
 interface Point { x: number; y: number; z: number }
+interface ShoveContact { segment: number; byEnd: boolean; sign: number; until: number }
 
 const TRAIL_STEP = 1;
 
@@ -211,6 +217,8 @@ export class SandWorm {
   loadState(s: WormSave): void {
     this.state = s.state === 'gone' || s.state === 'dead' ? s.state : 'hidden';
     this.t = 0;
+    this.shoveContact = null;
+    this.shoveRecoverAt = 0;
     this.warmth = s.warmth; this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
     this.walked = s.walked; this.appearances = s.appearances;
     this.windows.length = 0;
@@ -249,6 +257,8 @@ export class SandWorm {
   private segVel: [number, number][] = [];
   /** The motion a body that jumped off the back keeps in the air (null once it lands). */
   private drift: [number, number] | null = null;
+  private shoveContact: ShoveContact | null = null;
+  private shoveRecoverAt = 0;
 
   update(dt: number, body: WormBody | null, inDesert: boolean): boolean {
     this.clock += dt;
@@ -636,6 +646,36 @@ export class SandWorm {
     return true;
   }
 
+  /** A steered, already accepted ground jump can peel off a live plate that is continuously sweeping the player.
+   * Never lifts the player itself or alters the mouth attacks. No input means no help, and holding jump cannot repeat it. */
+  shoveEscape(b: WormBody, wx: number, wz: number): [number, number] | null {
+    const c = this.shoveContact, s = c && this.segs[c.segment];
+    if (!c || !s || this.state !== 'cruise' || this.tamed || this.rider ||
+        this.clock > c.until || this.clock < this.shoveRecoverAt) return null;
+    const [u, w] = this.local(s, b.x, b.z);
+    if (b.y > s.top || Math.abs(u) > WORM.plate / 2 + b.hw + 0.8 || Math.abs(w) > WORM.radius + b.hw + 0.8) return null;
+    const along = wx * s.hx + wz * s.hz, across = -wx * s.hz + wz * s.hx;
+    const away = (c.byEnd ? along : across) * c.sign, slide = c.byEnd ? across : along;
+    if (away < 0.25 && Math.abs(slide) < 0.25) return null; // still moving straight into the plate (or no input)
+    const side = Math.sign(Math.abs(slide) >= 0.25 ? slide : (c.byEnd ? w : u) || 1);
+    const vu = c.byEnd ? c.sign * WORM.shoveAhead : side * WORM.shoveSide;
+    const vw = c.byEnd ? side * WORM.shoveSide : c.sign * WORM.shoveAhead;
+    this.shoveContact = null;
+    this.shoveRecoverAt = this.clock + WORM.shoveRepeat;
+    return [s.hx * vu - s.hz * vw, s.hz * vu + s.hx * vw];
+  }
+
+  private separateBody(b: WormBody, x: number, z: number): void {
+    const solid = this.host.solidTerrain;
+    if (!solid || !horizontalSweepHits(solid, b, x, b.y, z)) { b.x = x; b.z = z; return; }
+    // At a cut lip the player can be a fraction below the floor they were just standing on. Reconcile onto
+    // the adjacent floor only, with full headroom and support; this never steps up a block or gives lift.
+    const floor = Math.ceil(b.y - 1e-4), lip = floor - b.y;
+    if (b.vy > 0 || lip <= 0 || lip > WORM.shoveSkin ||
+        horizontalSweepHits(solid, b, x, floor, z) || !boxHits(solid, x, floor - 0.02, z, b.hw, b.h)) return;
+    b.x = x; b.y = floor; b.z = z; b.vy = 0; b.onGround = true;
+  }
+
   /**
    * After the body moved: does it stand on the back? Lands it on the highest plate under its feet, stops it against
    * a plate that rises above its step (the jump from segment to segment), and keeps a seated rider in place unless it
@@ -645,6 +685,7 @@ export class SandWorm {
     const was = this.rider;
     if (was && this.seated && jumped) return this.dismountTo(b);
     if (!this.solid) {
+      this.shoveContact = null;
       this.rider = null;
       return this.leftTame(b);
     }
@@ -663,8 +704,16 @@ export class SandWorm {
           const endIn = WORM.plate / 2 + b.hw - Math.abs(u), sideIn = WORM.radius + b.hw - Math.abs(w);
           const byEnd = endIn <= sideIn;
           const su = Math.sign(u || 1), sw = Math.sign(w || 1);
-          [b.x, b.z] = byEnd ? this.world(s, (WORM.plate / 2 + b.hw + 1e-3) * su, w) : this.world(s, u, (WORM.radius + b.hw + 1e-3) * sw);
+          const [x, z] = byEnd ? this.world(s, (WORM.plate / 2 + b.hw + 1e-3) * su, w) : this.world(s, u, (WORM.radius + b.hw + 1e-3) * sw);
           const ax = byEnd ? s.hx : -s.hz, az = byEnd ? s.hz : s.hx, sg = byEnd ? su : sw;
+          const liveShove = this.host.excavatesLandmarks && !was && !this.tamed && this.visible;
+          if (liveShove) this.separateBody(b, x, z);
+          else { b.x = x; b.z = z; }
+          if (liveShove && this.state === 'cruise') {
+            const [vx, vz] = this.segVel[k] ?? [0, 0];
+            // Walking into the trailing side of a plate is ordinary collision, not being swept in front of it.
+            if ((vx * ax + vz * az) * sg > 0.4) this.shoveContact = { segment: k, byEnd, sign: sg, until: this.clock + WORM.shoveGrace };
+          }
           const v = b.vx * ax + b.vz * az;
           if (v * sg < 0) { b.vx -= ax * v; b.vz -= az * v; }
         }
@@ -680,6 +729,7 @@ export class SandWorm {
       return this.leftTame(b);
     }
     this.drift = null;
+    this.shoveContact = null;
     const s = this.segs[best], [u, w] = this.local(s, b.x, b.z);
     b.y = s.top; b.vy = 0; b.onGround = true;
     this.rider = { seg: best, u, w };
