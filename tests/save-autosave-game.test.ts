@@ -113,7 +113,7 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
-  it('imports a real v50 save, continues it again, carves future floors with v50, and only starts v51 on New game', T, async () => {
+  it('imports a real v50 save, continues it again, carves future floors with v50, and only starts v52 on New game', T, async () => {
     const { readFileSync } = await import('node:fs');
     const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v50.rootsave'));
     if (!decoded.ok) throw Error('historical fixture must decode');
@@ -148,7 +148,7 @@ describe('the autosave in a whole Game (#497)', () => {
     const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
     second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(/v51$/); kept(store);
+    expect(second.g.seedLabel).toMatch(/v52$/); kept(store);
   });
 
   it('no save, no Continue; a checkpoint saves; a fresh Game continues the saved run; progress is untouched', T, async () => {

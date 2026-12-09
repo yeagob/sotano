@@ -64,7 +64,7 @@ describe('the diamond castle (#661)', () => {
     w.onChange = (x, y, z) => fall.changed(w, x, y, z);
     const ground = (x: number, z: number) => SURFACE_Y + m.height(Math.floor(x), Math.floor(z)) + 1;
     const worm = new SandWorm({ random: () => 0, crack: () => {}, ground,
-      isSand: (x, y, z) => w.get(x, y, z) === MAT.sand,
+      excavatesLandmarks: true, isSand: (x, y, z) => w.get(x, y, z) === MAT.sand,
       burrow: (x, y, z) => { if (m.deepAt(x, z) && w.get(x, y, z) !== AIR) fall.remove(x, y, z); },
     }, BX, BZ);
     const z = BZ + 35, bx = BX + (mounted ? -35 : 4), wx = BX + 10, y = SURFACE_Y + 6;

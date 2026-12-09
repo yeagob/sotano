@@ -118,6 +118,8 @@ export interface WormHost {
   /** The ground cracks at a column: the game breaks its top block if it is sand. */
   crack(x: number, z: number, index: number): void;
   /** The head breaks a terrain cell as it swims (optional): the game queues it on the falling sand's budget. */
+  /** Omit for the original v50/v51 cruise/dive sand tunnels. */
+  excavatesLandmarks?: boolean;
   isSand?(x: number, y: number, z: number): boolean;
   burrow?(x: number, y: number, z: number): void;
   /** The ambush begins: the ground trembles before the first crack (the game plays the tremor). */
@@ -304,7 +306,7 @@ export class SandWorm {
     }
     const before = this.segs;
     this.layout();
-    if (this.visible && (this.state === 'breach' || this.state === 'cruise' || this.state === 'dive')) this.burrow();
+    if (this.visible && ((this.host.excavatesLandmarks && this.state === 'breach') || this.state === 'cruise' || this.state === 'dive')) this.burrow();
     // each plate's own motion over the ground (a curving body moves each plate its own way)
     this.segVel = this.segs.map((s, k) => {
       const p = before[k];
@@ -336,6 +338,11 @@ export class SandWorm {
       if (seen.has(k)) continue;
       seen.add(k);
       const surface = Math.floor(host.ground(x + 0.5, z + 0.5)) - 1;
+      if (!host.excavatesLandmarks) {
+        for (let y = surface - WORM.burrowDepth; y < surface; y++) host.burrow(x, y, z);
+        for (let y = surface + 1; y <= top; y++) host.burrow(x, y, z);
+        continue;
+      }
       // Only carve where the head passes, not the ground far below an airborne breach.
       const bottom = Math.max(top - 2 * WORM.radius + 1, surface - WORM.burrowDepth);
       for (let y = bottom; y <= top; y++) {

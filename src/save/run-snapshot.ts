@@ -61,6 +61,7 @@ export interface RoomsPart {
 export type CarriedPlain = number | { part: string } | { potion: string; iced?: true; echo?: string };
 
 export interface SavedPickup {
+  outerRewardId?: string;
   type: string;
   x: number; y: number; z: number;
   room: number;

@@ -1,7 +1,7 @@
 // The run snapshot's validator (RUN-SAVE §8): all or nothing. A run with one bad field cannot be resumed safely, so
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
-import { isOuterChestId } from '../world/outer-landmark';
+import { isOuterAnchorId } from '../world/outer-landmark';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
   BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
@@ -108,9 +108,16 @@ function carried(x: unknown, w: string): CarriedPlain {
 
 function things(x: unknown): ThingsPart {
   const o = obj(x, 'things');
+  const rewardIds = new Set<string>();
   const pickup = (v: unknown, w: string): SavedPickup => {
     const p = obj(v, w);
+    const outerRewardId = p.outerRewardId === undefined ? undefined : str(p.outerRewardId, w);
+    if (outerRewardId !== undefined) {
+      if (!isOuterAnchorId(outerRewardId) || rewardIds.has(outerRewardId) || p.type !== 'item' || typeof p.item !== 'string') bad(w);
+      rewardIds.add(outerRewardId);
+    }
     return {
+      ...(outerRewardId !== undefined ? { outerRewardId } : {}),
       type: str(p.type, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), room: int(p.room, w),
       item: nullable(p.item, w, str), carried: nullable(p.carried, w, carried), heart: str(p.heart, w),
     };
@@ -119,7 +126,7 @@ function things(x: unknown): ThingsPart {
   const openedOuterChests = o.openedOuterChests === undefined ? undefined
     : arr(o.openedOuterChests, 'openedOuterChests', (v, w) => {
         const id = str(v, w);
-        return isOuterChestId(id) ? id : bad(w);
+        return isOuterAnchorId(id) ? id : bad(w);
       });
   if (openedOuterChests && (openedOuterChests.length > 1024 || new Set(openedOuterChests).size !== openedOuterChests.length)) {
     bad('openedOuterChests');

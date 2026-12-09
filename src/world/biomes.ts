@@ -1,4 +1,4 @@
-import { OUTER_LANDMARK_KEYS, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
+import { OUTER_LANDMARK_KEYS, overlapStructures, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
 import { AIR, MAT } from '../content/materials';
 import { hash3 } from '../core/rng';
 import { RELIEF_LOW, SEA, topMaterial, vnoise } from './void';
@@ -86,13 +86,18 @@ export class Biomes {
   /** Opt-in only, called by Mountains before the first block/chunk query. Replacement keeps legacy geometry out. */
   attachOuterLandmarks(plans: OuterLandmarks): void {
     if (this.landmarks) throw new Error('Outer landmarks already installed');
-    const owned = this.landmarks = ownOuterLandmarks(plans);
-    if (owned.port) this.structures.splice(this.structures.findIndex(s => s.key === 'village'), 1);
-    if (owned.mountain) this.structures.splice(this.structures.findIndex(s => s.key === 'temple'), 1);
+    const owned = ownOuterLandmarks(plans);
+    const kept = this.structures.filter(s => !(s.key === 'village' && owned.port) && !(s.key === 'temple' && owned.mountain));
     for (const k of OUTER_LANDMARK_KEYS) {
       const plan = owned[k];
-      if (plan) this.structures.push(plan.structure);
+      if (!plan) continue;
+      for (const previous of kept) {
+        if (overlapStructures(plan.structure, previous)) throw new Error(`Overlapping landmarks: ${plan.structure.key}, ${previous.key}`);
+      }
+      kept.push(plan.structure);
     }
+    this.structures.splice(0, this.structures.length, ...kept);
+    this.landmarks = owned;
   }
 
   radial(x: number, z: number): number {

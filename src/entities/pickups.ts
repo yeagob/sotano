@@ -16,6 +16,8 @@ import { breatheSeed, buildSeed, disposeSeed, type SeedModel } from '../render/s
 export type PickupType = PickupKind | 'item' | 'part' | 'flask';
 
 export interface Pickup {
+  /** Stable surface practice identity, independent of coordinates or pickup list order. */
+  outerRewardId?: string;
   type: PickupType;
   x: number; y: number; z: number;   // base position (bottom of the visual)
   vx: number; vy: number; vz: number;

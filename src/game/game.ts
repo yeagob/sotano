@@ -133,7 +133,7 @@ import {
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
-import { outerChestAnchors } from '../world/outer-landmark';
+import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
 import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
@@ -980,7 +980,9 @@ export class Game {
     this.polarityHint.reset();
     this.hud.setPolarity(this.polarity);
     this.dungeon = planDungeon(this.rng);
-    this.pools = new ItemPools(PLAYABLE_ITEMS);
+    const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
+    // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
+    this.pools = new ItemPools(outerFactory ? PLAYABLE_ITEMS.filter(i => i.id !== 'selfefficacy') : PLAYABLE_ITEMS);
     // reserve every pedestal of every floor now (boss rooms included), in (floor, room) order
     this.pools.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
     this.chunks?.dispose();
@@ -1034,7 +1036,7 @@ export class Game {
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
     this.playStart = this.time;
-    this.dw = createDungeonWorld(this.rng, this.dungeon, sandbox ? undefined : outerLandmarkFactoryForRun(this.rng));
+    this.dw = createDungeonWorld(this.rng, this.dungeon, outerFactory);
     this.world = this.dw;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the play-write log (RUN-SAVE §7) records what the player changes from here on; generation (carved floors, the
@@ -1153,6 +1155,7 @@ export class Game {
     // the Roots' call answers for what floor 0 laid now (keys, bombs, hearts, the pedestals' practices), and later for
     // what its free chests hold; never the Sanctuary's practice, which stays shut until its sitting (CALL.md)
     this.call = callActive(this.runMastery, sandbox !== null) ? new RootsCall(this.pickups.list) : null;
+    if (!box) this.placeOuterPractices();
     // the Leaves' gift (#316), after the call: the crown's practice is never the Roots' to call
     this.leavesGift = box ? null : this.placeLeavesGift();
     this.branchGifts = box ? [] : this.placeBranchGifts();
@@ -1337,6 +1340,7 @@ export class Game {
         ...(openedOuterChests.length ? { openedOuterChests } : {}),
         doors: this.doors.list.map(d => ({ locked: !!d.locked, broken: d.broken })),
         pickups: lying.map(q => ({
+          ...(q.outerRewardId ? { outerRewardId: q.outerRewardId } : {}),
           type: q.type, x: q.x, y: q.y, z: q.z, room: q.room, item: q.item?.id ?? null,
           carried: q.carried ? carriedPlain(q.carried) : null, heart: q.heart,
         })),
@@ -1453,7 +1457,11 @@ export class Game {
     for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);
     const world = restoreWorld(this.dw, s.world);
     if (!world.ok) return { ok: false, reason: world.reason };
-    if (!this.backdropOnly) this.sandFall.wakeRestored(s.world.terrain);
+    if (!this.backdropOnly && this.dw.terrain?.biomes.outerLandmarks?.desert) this.sandFall.wakeRestored(s.world.terrain);
+    const outerRewards = new Map(this.pickups.list.filter(p => p.outerRewardId).map(p => [p.outerRewardId, p.item?.id]));
+    if (s.things.pickups.some(p => p.outerRewardId && outerRewards.get(p.outerRewardId) !== p.item)) {
+      return { ok: false, reason: 'terrain', detail: 'Unknown outer practice anchor' };
+    }
     for (const k of s.rooms.activated) this.activate(k);
     this.restoreRooms(s);
     const laid = this.restoreThings(s);
@@ -1546,10 +1554,11 @@ export class Game {
     for (const sp of t.pickups) {
       const item = sp.item ? ITEM_BY_ID.get(sp.item) ?? null : null;
       const carried = sp.carried ? carriedFrom(sp.carried) ?? null : null;
-      const same = free.filter(q => !used.has(q) && q.type === sp.type && (q.item?.id ?? null) === sp.item && q.room === sp.room && q.heart === sp.heart
+      const same = free.filter(q => !used.has(q) && q.outerRewardId === sp.outerRewardId && q.type === sp.type && (q.item?.id ?? null) === sp.item && q.room === sp.room && q.heart === sp.heart
         && JSON.stringify(q.carried ? carriedPlain(q.carried) : null) === JSON.stringify(sp.carried));
       same.sort((a, b2) => Math.hypot(a.x - sp.x, a.y - sp.y, a.z - sp.z) - Math.hypot(b2.x - sp.x, b2.y - sp.y, b2.z - sp.z));
       const q = same[0] ?? this.pickups.add(sp.type as PickupType, sp.x, sp.y, sp.z, sp.room, item, 0, typeof carried === 'number' ? null : carried, sp.heart as HeartKind);
+      if (sp.outerRewardId) q.outerRewardId = sp.outerRewardId;
       q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
       used.add(q);
       laid.push(q);
@@ -2349,6 +2358,17 @@ export class Game {
       const def = ITEM_BY_ID.get(r.item) ?? null;
       r.pickup = def ? this.pickups.add('item', s.x + 0.5, rootsPracticeY(s), s.z + 0.5, s.room, def) : null;
       this.call?.replace(old, r.pickup);
+    }
+  }
+
+  private placeOuterPractices() {
+    const t = this.dw.terrain;
+    if (!t) return;
+    for (const a of outerPracticeAnchors(t.biomes.outerLandmarks)) {
+      const item = ITEM_BY_ID.get(a.item);
+      if (!item) throw new Error(`Unregistered outer practice: ${a.item}`);
+      const p = this.pickups.add('item', a.x + 0.5, t.surfaceY + a.d + 0.25, a.z + 0.5, SURFACE, item);
+      p.outerRewardId = a.id;
     }
   }
 
@@ -3186,9 +3206,11 @@ export class Game {
       // the ambush is heard before it is seen: a loud tremor and a long shake with the first crack (owner)
       rumble: () => { sfx3.tremor(); this.hud.shake(0.9); },
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
+      excavatesLandmarks: t.biomes.outerLandmarks?.desert !== undefined,
       isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
       burrow: (x, y, z) => {
-        if (t.deepAt(x, z) && this.world.get(x, y, z) !== AIR && !this.bodyIn(x, y, z) && !this.outerChestSupportAt(x, y, z)) this.sandFall.remove(x, y, z);
+        if (t.deepAt(x, z) && !this.bodyIn(x, y, z) &&
+            (!t.biomes.outerLandmarks?.desert || (this.world.get(x, y, z) !== AIR && !this.outerChestSupportAt(x, y, z)))) this.sandFall.remove(x, y, z);
       },
     }, cx, cz);
   }
@@ -3206,7 +3228,7 @@ export class Game {
 
   private outerChestSupportAt(x: number, y: number, z: number): boolean {
     if (!this.dw.terrain?.biomes.outerLandmarks) return false;
-    return this.chests.some(c => !c.opened && c.spec.outerId && c.spec.x === x && c.spec.z === z && c.spec.y - 1 === y);
+    return this.chests.some(c => c.spec.outerId && c.spec.x === x && c.spec.z === z && c.spec.y - 1 === y);
   }
 
   /** Whether the cell holds the player's body (falling sand and the cracks wait for it to move). */
@@ -8064,7 +8086,7 @@ export class Game {
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing } : { minJump: 1, air: skyAir ?? undefined, phased: phasing });
     if (below) this.wormAfter(inp.hit('jump'));
-    if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
+    if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z), this.dw.terrain?.biomes.outerLandmarks?.desert !== undefined);
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) {

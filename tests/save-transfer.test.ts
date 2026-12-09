@@ -118,7 +118,7 @@ describe('planImport: the run part', () => {
   });
 
   it('discards a run with a lower run version or generator, and asks nothing', () => {
-    for (const run of [{ ...goodRun, runVersion: RUN_VERSION - 1 }, { ...goodRun, genVersion: GEN_VERSION - 2 }]) {
+    for (const run of [{ ...goodRun, runVersion: RUN_VERSION - 1 }, { ...goodRun, genVersion: 49 }]) {
       const plan = planImport(file({ v: 3 }, run), local({}, { hasRun: true }));
       expect(plan).toMatchObject({ ok: true, run: 'runDiscarded', needsQuestion: false });
     }
@@ -172,7 +172,7 @@ describe('planImport: the Echo place follows the run that is kept (RUN-SAVE §11
   });
 
   it('a file run from an older build does not carry the file Echo place', () => {
-    const run = { ...goodRun, genVersion: GEN_VERSION - 2 };
+    const run = { ...goodRun, genVersion: 49 };
     const plan = planImport(file({ v: 3, fade: fileFade }, run), local({ fade: localFade }));
     expect(plan).toMatchObject({ ok: true, run: 'runDiscarded' });
     if (!plan.ok) return;

@@ -62,7 +62,7 @@ export class SandFall {
    * Moves up to `budget` sand blocks one cell down. `blocked` keeps sand out of a cell a body stands in: that block
    * waits for the next step. A move that the world refuses (a cell it cannot change) leaves the sand where it was.
    */
-  step(w: SandSpace, budget = SAND_FALL_BUDGET, blocked?: (x: number, y: number, z: number) => boolean): number {
+  step(w: SandSpace, budget = SAND_FALL_BUDGET, blocked?: (x: number, y: number, z: number) => boolean, excavatesLandmarks = true): number {
     let moved = 0;
     for (let n = 0; n < 8 && this.restoredAt < this.restored.length && this.queue.length < SAND_FALL_CAP; n++) {
       const { chunk: [cx, cy, cz], li, m } = this.restored[this.restoredAt++];
@@ -78,7 +78,7 @@ export class SandFall {
       this.removing.delete(key(x, y, z));
       const material = w.get(x, y, z);
       // Ignore mining hardness, but never destroy a reward. World.set enforces the lower world boundary.
-      if (material === AIR || material === MAT.chest || material === MAT.chestopen || blocked?.(x, y, z)) continue;
+      if ((excavatesLandmarks ? material === AIR || material === MAT.chest || material === MAT.chestopen : material !== MAT.sand) || blocked?.(x, y, z)) continue;
       w.set(x, y, z, AIR);
       if (w.get(x, y, z) !== AIR) continue;
       if (w.get(x, y + 1, z) === MAT.sand) this.push(x, y + 1, z);
