@@ -98,7 +98,7 @@ function play(g: GameT) {
   g.dw.set(px - 2, py, pz - 2, MAT.brick);
   // floor 1 is laid as entering it lays it, and one of its chests is opened
   x.activate(1);
-  const chest = x.chests.find((c: Any) => !c.opened && !c.spec.meditation);
+  const chest = x.chests.find((c: Any) => !c.opened && !c.spec.meditation && !c.spec.outerId);
   if (chest) x.openChest(chest, 0);
   // a projection in a room of floor 0, released at once
   const room = [...x.rooms.values()].find((r: Any) => r.floor === 0 && r.type !== 'start');

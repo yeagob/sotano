@@ -21,6 +21,8 @@ export interface OuterLandmarkPlan {
   readonly chests: readonly ChestAnchor[];
   readonly entrance: LandmarkPoint;
   readonly reward?: PracticeAnchor;
+  /** Optional, a deliberately secured entrance's bottom barrier block. */
+  readonly gate?: LandmarkPoint;
 }
 export type OuterLandmarks = Readonly<Partial<Record<OuterLandmarkKey, OuterLandmarkPlan>>>;
 
@@ -79,7 +81,7 @@ export function ownOuterLandmarks(plans: OuterLandmarks): OuterLandmarks {
       }
       ids.add(reward.id); usedCells.add(k);
     }
-    result[zone] = { structure, chests, entrance: plan.entrance, reward };
+    result[zone] = { ...plan, structure, chests };
   }
   return result;
 }

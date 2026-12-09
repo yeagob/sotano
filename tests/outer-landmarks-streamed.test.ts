@@ -6,6 +6,7 @@ import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { Mountains } from '../src/world/mountains';
 import { OUTER_LANDMARK_KEYS, type ChestAnchor, type OuterLandmarkPlan } from '../src/world/outer-landmark';
 import { outerLandmarkFactoryForRun } from '../src/world/outer-landmark-content';
+import { SandFall } from '../src/world/sand-fall';
 import { VoxelWorld } from '../src/world/world';
 
 const y0 = SURFACE_Y;
@@ -62,6 +63,15 @@ describe('full streamed world and authored chest approach', () => {
     for (const zone of OUTER_LANDMARK_KEYS) {
       const plan=t.biomes.outerLandmarks?.[zone];
       if (!plan) throw new Error('Missing v52 plan: '+zone);
+      if (plan.gate) {
+        const {x,z,d}=plan.gate;
+        expect(w.get(x,y0+d,z),zone+' sealed threshold').toBe(MAT.diamond);
+        expect(w.get(x,y0+d+1,z)).toBe(MAT.diamond);
+        const fall = new SandFall();
+        fall.remove(x,y0+d,z); fall.remove(x,y0+d+1,z);
+        expect(fall.step(w)).toBe(2); // same physical opening a v52 worm leaves, no mocked AIR ray
+        expect(w.get(x,y0+d,z)).toBe(AIR);
+      }
       const visited=approaches(w,plan);
       expect(visited.size,zone+' entrance').toBeGreaterThan(0);
       if (plan.reward && zone !== 'port') {
