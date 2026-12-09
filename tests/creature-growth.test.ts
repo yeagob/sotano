@@ -306,4 +306,13 @@ describe('friendly intention routing and destruction (#185)', () => {
     expect(other.alive).toBe(true);
     expect(other.hidden).toBe(true);
   });
+  it("the game damage pipeline allows the player's explosive damage to release a creature", () => {
+    const en = new Enemies(new THREE.Scene(), host());
+    const e = friend(en), g = wiring(en);
+    g.damageActor = Game.prototype.damageActor;
+    g.blasts = { current: null };
+    g.bus = { emit: (_name: string, event: object) => ({ ...event, cancelled: false }) };
+    g.damageActor(e, 99, 'explosion', 'test', g.player.id);
+    expect(e.alive).toBe(false);
+  });
 });
