@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, wardenBeamTiming, wardenSquadSize, type Point3 } from '../src/entities/ice-giants';
+import { IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, wardenBeamTiming, wardenSquadSize, wardenLegHardness, wardenLegSnapshotCap, WARDEN_TERRITORY, WARDEN_STANCE_LIMIT, type Point3 } from '../src/entities/ice-giants';
 import { IceGiantsView } from '../src/render/ice-giants-view';
 import { Group, InstancedMesh, Scene, Vector3 } from 'three';
 import { BASE_STATS } from '../src/core/stats';
@@ -98,20 +98,22 @@ describe('ice castle wardens', () => {
     const advance=(done:()=>boolean) => {let i=0;while(!done()&&i<720){squad.tick(1/60,p);i++;}expect(done()).toBe(true);return i;};
     return {squad,world,freeze,p,guard,advance,wallAt:(z:number)=>{wall=z;}};
   }
-  it('telegraphs tracking then holds its line, and only the passing sweep freezes, never the projected future or an old beam', () => {
+  it('declares the floor line once and freezes only when the advancing sweep reaches the stationary player', () => {
     const { squad, world, p, advance, freeze } = beamRig();
     const timing=new Set(Array.from({length:100},(_,i)=>wardenBeamTiming(i,0).charge));
     const gap=new Set(Array.from({length:100},(_,i)=>wardenBeamTiming(i,1).recharge));
     expect([...timing].sort()).toEqual([3,4,5,6,7]);
     expect([...gap].sort((a,b)=>a-b)).toEqual([5,6,7,8,9,10]);
-    advance(()=>squad.beam?.phase==='track');
-    const before=squad.beam!.path.at(-1)!;
-    p.x+=1.3;
+    advance(()=>squad.beam?.phase==='charge');
+    const lock=squad.beam!.path, x = p.x;
+    p.x+=1.3; p.vx = 6;
+    squad.tick(1/60,p);
+    expect(squad.beam!.path).toBe(lock);
+    p.x=x; p.vx = 0;
     const frames=advance(()=>squad.beam?.phase==='locked');
     expect(frames/60).toBeCloseTo(wardenBeamTiming(3,0).charge,1);
-    expect(squad.beam!.path.at(-1)!.x).toBeGreaterThan(before.x);
+    expect(squad.beam!.path).toBe(lock);
     expect(freeze).not.toHaveBeenCalled();
-    const lock=squad.beam!.path;
     expect(advance(()=>squad.beam?.phase==='sweep')/60).toBeCloseTo(.32,1);
     expect(squad.beam!.path).toBe(lock);
     squad.tick(1/60,p);
@@ -151,6 +153,137 @@ describe('ice castle wardens', () => {
     expect(covered.freeze).not.toHaveBeenCalled();
     expect(covered.squad.saveBeamIce().every(([, , z])=>z<wall)).toBe(true);
   });
+  it('ground sweep hits a motionless player on the next ice course and legitimately misses a high jump', () => {
+    for (const jump of [false, true]) {
+      const fixture=beamRig(), { squad, world, p, freeze, advance }=fixture;
+      world.ground=(_x?: number,z?: number)=>z !== undefined && z >= -1592 ? 31 : 30;
+      const previous=world.solid;
+      world.solid=(x,y,z)=>previous(x,y,z)||(z>=-1592&&y===30);
+      p.y=31;
+      advance(()=>squad.beam?.phase==='charge');
+      const path=squad.beam!.path;
+      expect(path.some((a,i)=>i>0&&a.y-path[i-1].y>.99)).toBe(true);
+      if(jump) p.y+=1.4;
+      advance(()=>!squad.beam);
+      expect(freeze).toHaveBeenCalledTimes(jump?0:1);
+      expect(world.placeBeamIce).toHaveBeenCalledTimes(jump?1:0);
+    }
+  });
+  it('holds the declaration over a sidestep even during charge, with one active eye ray for the whole squad', () => {
+    const { world,squad,p,advance,freeze }=beamRig();
+    advance(()=>squad.beam?.phase==='charge');
+    const original=squad.beam!.path, guard=squad.beam!.guard;
+    p.x+=3;
+    while(squad.beam?.phase==='charge') {
+      expect(squad.beam.path).toBe(original);
+      expect(squad.beam.guard).toBe(guard);
+      squad.tick(1/60,p);
+    }
+    advance(()=>!squad.beam);
+    expect(freeze).not.toHaveBeenCalled();
+    expect(world.placeBeamIce).toHaveBeenCalledTimes(1);
+  });
+  it('warns at ground level, visibly moves the chosen sole or winds the maul back, then damages only inside its fixed mark', () => {
+    const {guard,world,squad,player}=setup();
+    world.cue.mockClear();
+    const approach={...player,x:guard.x,z:guard.z+3};
+    guard.cooldown=0;guard.visionDue=0;
+    squad.tick(.05,approach);
+    const stomp=guard.attack!;
+    expect(stomp.kind).toBe('stomp');
+    expect(world.cue).toHaveBeenCalledWith('stomp-windup', expect.objectContaining({y:31.3}));
+    const feet=guard.cells.flatMap((c,i)=>c.part===stomp.foot&&c.y===0?[i]:[]);
+    const a=guard.cell(feet[0]);
+    for(let i=0;i<8;i++)squad.tick(.05,approach);
+    expect(guard.cell(feet[0]).y-a.y).toBeGreaterThan(1.0);
+    expect(guard.attack).toBe(stomp);
+    const dodge={...approach,x:approach.x+7};
+    for(let i=0;i<9;i++)squad.tick(.05,dodge);
+    expect(world.strike).not.toHaveBeenCalled();
+    const landed=feet.map(i=>guard.cell(i)); // exact impact time, one shared physical/render pose
+    expect((landed[0].x+landed[1].x)/2).toBeCloseTo(stomp.target.x,2);
+    expect((landed[0].z+landed[1].z)/2).toBeCloseTo(stomp.target.z,2);
+    expect((landed[0].y+landed[1].y)/2).toBeCloseTo(stomp.target.y+guard.unit/2,2);
+    for(let i=0;i<6;i++)squad.tick(.05,approach);
+    guard.cooldown=0;
+    squad.tick(.05,approach);
+    const hand=guard.attack!;
+    expect(hand.kind).toBe('hand');
+    expect(world.cue).toHaveBeenCalledWith('maul-windup', expect.objectContaining({y:31.3}));
+    const club=guard.cells.findIndex(c=>c.detail==='club'&&c.x>5), before=guard.cell(club);
+    for(let i=0;i<13;i++)squad.tick(.05,approach);
+    expect(guard.cell(club).y).toBeGreaterThan(before.y+1.5);
+    expect(guard.cell(club).z).toBeLessThan(before.z-.8);
+    for(let i=0;i<7;i++)squad.tick(.05,approach);
+    expect(world.strike).toHaveBeenCalledWith(6);
+  });
+  it('chases through actual crushable ice, never edits a protected castle, and does not walk home on de-aggro', () => {
+    const {world}=setup(), spike=new Set<string>();
+    for(let x=-46;x<=-38;x++) for(let y=31;y<=35;y++)spike.add([x,y,-1595].join(','));
+    const castle=new Set<string>();
+    for(let x=-60;x<-20;x++)for(let y=30;y<=41;y++)castle.add([x,y,-1586].join(','));
+    const solid=(x:number,y:number,z:number)=>y<30||spike.has([x,y,z].join(','))||castle.has([x,y,z].join(','));
+    const legal=(x:number,y:number,z:number)=>solid(x,y,z)&&y>=31&&(spike.has([x,y,z].join(','))||castle.has([x,y,z].join(',')));
+    const crush=vi.fn((x:number,y:number,z:number)=>spike.delete([x,y,z].join(',')));
+    const squad=new IceGiants(0,0,{...world,solid,canCrushIce:legal,crushIce:crush,protectedGround:(_x,z)=>z===-1586});
+    const g=squad.guards[0], p={x:g.x,y:30,z:-1587};
+    for(let i=0;i<240;i++) {
+      const old=crush.mock.calls.length;
+      squad.tick(.05,p);
+      expect(crush.mock.calls.length-old).toBeLessThanOrEqual(6);
+    }
+    expect(g.z).toBeGreaterThan(-1594);
+    expect(crush).toHaveBeenCalled();
+    expect(crush.mock.calls.every(([, , z])=>z===-1595)).toBe(true);
+    expect(squad.legal(g.x,-1586)).toBe(false);
+    const where={x:g.x,z:g.z};
+    for(let i=0;i<80;i++)squad.tick(.05,{...p,z:g.homeZ+WARDEN_TERRITORY+1});
+    expect([g.x,g.z]).toEqual([where.x,where.z]);
+    expect(castle.size).toBe(40*12);
+  });
+  it('a broad, deep unsupported landing can end a chase; intact legs do not regenerate the fallen guard on Continue', () => {
+    const {world}=setup(), ground=(_x:number,z:number)=>z>=-1598&&z<-1592?24:30;
+    const squad=new IceGiants(0,0,{...world,ground,solid:(x,y,z)=>y<ground(x,z)});
+    const g=squad.guards[0], p={x:g.x,y:30,z:-1590};
+    for (const other of squad.guards.slice(1)) other.state='shattered';
+    for(let i=0;i<300;i++)squad.tick(.05,p);
+    expect(g.state).toBe('shattered');
+    expect(g.gone.size).toBe(0);
+    expect(world.shatter).toHaveBeenCalledTimes(1);
+    const saved=squad.save();
+    squad.restore(saved,3);
+    expect(g.state).toBe('shattered');
+    expect(g.gone.size).toBe(0);
+  });
+  it('admits formerly valid high partial wear without restoring an intact fresh leg or killing off-screen', () => {
+    const {guard,squad}=setup();
+    const knee=guard.cells.findIndex(c=>c.part==='left'&&c.y===3);
+    const save=squad.save(), old=wardenLegSnapshotCap();
+    save[0].legDamage=[[knee,old-1]];
+    squad.restore(save,3);
+    expect(guard.state).toBe('standing');
+    expect(guard.crackAt(knee)).toBe(4);
+    expect(guard.damageOn(knee)).toBeLessThan(wardenLegHardness());
+    guard.hit(knee,BASE_STATS.mining);
+    expect(guard.gone.has(knee)).toBe(true);
+  });
+  it('does not count blocked attempts as melee turns or unlock a new eye attack through cover', () => {
+    const {guard, world, squad, player}=setup();
+    const barrier=guard.z+1;
+    player.z=guard.z+3;
+    guard.cooldown=0;
+    guard.beamAfterMelee=1;
+    world.solid=(_x,y,z)=>y<30 || z===barrier && y<44;
+    for(let i=0;i<30;i++)squad.tick(1/60,player);
+    expect(guard.attacks).toBe(0);
+    expect(guard.attack).toBeUndefined();
+    expect(world.cue).not.toHaveBeenCalled();
+    world.solid=(_x,y)=>y<30;
+    guard.visionDue=0;
+    squad.tick(1/60,player);
+    expect(guard.attack?.kind).toBe('stomp');
+    expect(guard.attacks).toBe(1);
+  });
   it('respects the persistent eight-block miss budget and frees a slot if that ice is mined', () => {
     const { squad, world, p, advance }=beamRig();
     const tracked=Array.from({length:8},(_,i)=>[-56+i,30,-1615] as [number,number,number]);
@@ -168,19 +301,19 @@ describe('ice castle wardens', () => {
   });
   it('clears the visible warning on structural collapse and on Continue, without shooting or leaving ice', () => {
     const setup=beamRig(), { squad, guard, freeze, advance, world, p }=setup;
-    advance(()=>squad.beam?.phase==='track');
+    advance(()=>squad.beam?.phase==='charge');
     const saved=squad.save();
     squad.restore(saved,7);
     expect(squad.beam).toBeUndefined();
     p.z += 5;
-    advance(()=>squad.beam?.phase==='track');
+    advance(()=>squad.beam?.phase==='charge');
     for(const [i,c] of guard.cells.entries()) if(c.part==='left'&&c.y===4)guard.hit(i,guard.legHardness);
     squad.tick(1/60,p);
     expect(squad.beam).toBeUndefined();
     expect(freeze).not.toHaveBeenCalled();
     expect(world.placeBeamIce).not.toHaveBeenCalled();
   });
-  it.each([[0, 10], [1, 20], [2, 50]] as const)('rank %i takes exactly %i normal negative shots per distinct load-bearing cube', (rank, hits) => {
+  it.each([[0, 5], [1, 10], [2, 25]] as const)('rank %i takes exactly %i normal negative shots per distinct load-bearing cube', (rank, hits) => {
     const { squad, world } = setup(318), guard = squad.guards.find(g => g.variant === rank)!;
     const knee = guard.cells.flatMap((c, i) => c.part === 'left' && c.y === 3 ? [i] : []);
     const dir = new Vector3(Math.cos(guard.yaw), 0, -Math.sin(guard.yaw)), zero = new Vector3();
@@ -221,10 +354,10 @@ describe('ice castle wardens', () => {
     expect(guard.gone.has(knee[0])).toBe(true);
     expect(guard.damageOn(knee[0])).toBe(0);
     expect(guard.state).toBe('standing');
-    // Mine twice as hard with a practice, not twice as hard by modifying the separate combat-damage stat.
-    for (let n = 1; n < hits / 2; n++) fire(knee[1], 'negative', 2);
+    // A stronger excavation practice reduces the clean shot count exactly; combat damage stayed 300 in both.
+    for (let n = 1; n < Math.ceil(hits / 4); n++) fire(knee[1], 'negative', 4);
     expect(guard.state).toBe('standing');
-    fire(knee[1], 'negative', 2);
+    fire(knee[1], 'negative', 4);
     expect(guard.state).toBe('falling');
   });
   it('places three seed-stable, distinctly proportioned anatomies in open snow, from lanky to nearly twice the former height', () => {
@@ -295,7 +428,7 @@ describe('ice castle wardens', () => {
     world.solid = (ix, y, iz) => y < 30 || (Math.abs(ix - x) <= 3 && Math.abs(iz - z) <= 3 && y === 51);
     squad.restore(record);
     expect(giant.variant).toBe(2);
-    expect(Math.hypot(giant.x - x, giant.z - z) > 3 || !giant.positioned).toBe(true);
+    expect(Math.hypot(giant.x - x, giant.z - z) >= 3 || !giant.positioned).toBe(true);
     world.solid = (_x, y) => y < 30;
     squad.restore(record);
     const head = giant.cells.findIndex(c => c.detail === 'club' && c.x > 5.5), pos = giant.cell(head);
@@ -446,18 +579,18 @@ describe('ice castle wardens', () => {
   });
   it('two successive Continues at the patrol boundary preserve missing cubes even if the only nearby clear cell is outside the leash',()=>{
     const first=setup(),hole=WARDEN_CELLS.findIndex(c=>c.part==='head');
-    first.guard.hit(hole, BASE_STATS.mining); first.guard.x=first.guard.homeX+69;
+    first.guard.hit(hole, BASE_STATS.mining); first.guard.x=first.guard.homeX+WARDEN_STANCE_LIMIT-1;
     let snapshot=first.squad.save();
     for(let i=0;i<2;i++){
       const load=setup(),hx=load.guard.homeX,hz=load.guard.homeZ;
-      // Only clear positions found by the unbounded search would be >70 blocks from home.
-      load.world.solid=(x,y)=>y<30 || (x>=hx+52 && x<=hx+72 && y===41);
+      // Only clear positions found by the unbounded search would be beyond the stance limit.
+      load.world.solid=(x,y)=>y<30 || (x>=hx+WARDEN_STANCE_LIMIT-18 && x<=hx+WARDEN_STANCE_LIMIT+2 && y===41);
       load.squad.restore(snapshot);expect(load.guard.positioned).toBe(false);expect(load.guard.pendingPose).toBe(true);
-      expect(Math.hypot(load.guard.x-hx,load.guard.z-hz)).toBeLessThanOrEqual(70);
+      expect(Math.hypot(load.guard.x-hx,load.guard.z-hz)).toBeLessThanOrEqual(WARDEN_STANCE_LIMIT);
       snapshot=JSON.parse(JSON.stringify(load.squad.save()));expect(snapshot[0].missing).toContain(hole);
     }
     const next=setup();next.squad.restore(snapshot);expect(next.guard.positioned).toBe(true);expect(next.guard.gone.has(hole)).toBe(true);
-    snapshot[0].x=first.guard.homeX+85;next.squad.restore(snapshot);expect(next.guard.gone.has(hole)).toBe(true);expect(next.guard.x).toBe(next.guard.homeX);
+    snapshot[0].x=first.guard.homeX+WARDEN_STANCE_LIMIT+15;next.squad.restore(snapshot);expect(next.guard.gone.has(hole)).toBe(true);expect(next.guard.x).toBe(next.guard.homeX);
   });
   it('the weapon and shoulders have destructible cubes, not a second health pool', () => {
     const { guard, squad } = setup(), grip = WARDEN_CELLS.findIndex(c => c.detail === 'grip');
@@ -472,7 +605,7 @@ describe('ice castle wardens', () => {
       squad.tick(1 / 60, player);
     expect(world.strike).toHaveBeenCalledWith(8);
     expect(world.strike).toHaveBeenCalledWith(6);
-    expect(world.cue.mock.calls.map(([kind])=>kind)).toEqual(expect.arrayContaining(['melee-charge','stomp','hand']));
+    expect(world.cue.mock.calls.map(([kind])=>kind)).toEqual(expect.arrayContaining(['stomp-windup','maul-windup','stomp','hand']));
     const before = world.strike.mock.calls.length;
     player.x = guard.x + 40;
     for (let i = 0; i < 120; i++)
