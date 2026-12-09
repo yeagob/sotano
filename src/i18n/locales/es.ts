@@ -2260,6 +2260,7 @@ export const ES: Catalog = {
       shadebough: 'Rama umbría',
       breathleaf: 'Hojas de aliento',
       sand: 'Arena',
+      diamond: 'Diamante',
     },
     parts: {
       'doubt.flesh': {

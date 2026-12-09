@@ -4,6 +4,7 @@
 // blocks a tick, so a collapse never rewrites more than SAND_FALL_BUDGET cells in one frame. Pure: no Game, no THREE.
 
 import { AIR, MAT } from '../content/materials';
+import type { TerrainEdit } from './mountains';
 
 /** Blocks moved one cell down per step, at most (two cell writes each). */
 export const SAND_FALL_BUDGET = 48;
@@ -21,17 +22,23 @@ const key = (x: number, y: number, z: number) => `${x},${y},${z}`;
 export class SandFall {
   private queue: [number, number, number][] = [];
   private queued = new Set<string>();
-  /** Sand cells to break (the deep desert's worm burrowing, issue #354): they share the step's budget with the falls. */
+  /** Terrain cells to break (the deep desert's worm burrowing, issue #354): they share the step's budget with the falls. */
   private removals: [number, number, number][] = [];
   private removing = new Set<string>();
   /** Blocks moved on the last step (tests, debug). */
   lastMoved = 0;
 
-  get pending(): number { return this.queue.length + this.removals.length; }
+  private restored: readonly TerrainEdit[] = [];
+  private restoredAt = 0;
+  get pending(): number { return this.queue.length + this.removals.length + this.restored.length - this.restoredAt; }
 
-  clear() { this.queue = []; this.queued.clear(); this.removals = []; this.removing.clear(); }
+  /** Restart a support collapse interrupted by a save. The sparse terrain journal already stores
+   * the missing supports; no new snapshot format, no scan of untouched sand, no work on the loading frame. */
+  wakeRestored(edits: readonly TerrainEdit[]) { this.restored = edits; this.restoredAt = 0; }
 
-  /** Breaks a sand cell on a later step, within the budget (nothing is picked up: the sand above it falls in). */
+  clear() { this.queue = []; this.queued.clear(); this.removals = []; this.removing.clear(); this.wakeRestored([]); }
+
+  /** Breaks a terrain cell on a later step, within the budget (nothing is picked up: the sand above it falls in). */
   remove(x: number, y: number, z: number) {
     const k = key(x, y, z);
     if (this.removing.has(k) || this.removals.length >= SAND_FALL_CAP) return;
@@ -57,12 +64,21 @@ export class SandFall {
    */
   step(w: SandSpace, budget = SAND_FALL_BUDGET, blocked?: (x: number, y: number, z: number) => boolean): number {
     let moved = 0;
+    for (let n = 0; n < 8 && this.restoredAt < this.restored.length && this.queue.length < SAND_FALL_CAP; n++) {
+      const { chunk: [cx, cy, cz], li, m } = this.restored[this.restoredAt++];
+      if (m !== AIR && m !== MAT.sand) continue;
+      const x = cx * 16 + (li & 15), y = cy * 16 + ((li >> 4) & 15), z = cz * 16 + (li >> 8);
+      this.changed(w, x, m === AIR ? y : y - 1, z);
+    }
+    if (this.restored.length && this.restoredAt === this.restored.length) this.wakeRestored([]);
     // the breaks first, oldest first: each one is a write of the step's budget
     let r = 0;
     for (; r < this.removals.length && moved < budget; r++) {
       const [x, y, z] = this.removals[r];
       this.removing.delete(key(x, y, z));
-      if (w.get(x, y, z) !== MAT.sand || blocked?.(x, y, z)) continue;
+      const material = w.get(x, y, z);
+      // Ignore mining hardness, but never destroy a reward. World.set enforces the lower world boundary.
+      if (material === AIR || material === MAT.chest || material === MAT.chestopen || blocked?.(x, y, z)) continue;
       w.set(x, y, z, AIR);
       if (w.get(x, y, z) !== AIR) continue;
       if (w.get(x, y + 1, z) === MAT.sand) this.push(x, y + 1, z);

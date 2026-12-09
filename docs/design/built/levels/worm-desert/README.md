@@ -24,8 +24,16 @@ The deep desert is a round basin of sand in the south of the Outer Void's desert
 - **Deep sand.** Inside the basin the ground is sand from its top down to the **bedrock, 100 blocks under the grass**. There is no lava sea and no lava trap under it (owner: no hell under the desert). Outside the basin the desert is as it was: three blocks of sand over stone, the lava sea under it, and the trap ten blocks down.
 - **The ground.** Inside the rim the dunes flatten over 40 blocks into a low swell, two to four blocks above the grass, so the worm's back is the highest thing in sight. Neighbouring columns never differ by more than a block, across the rim too.
 - **Sand falls.** Sand has no hold of its own, as in Minecraft: when the cell under a sand block turns to air (dug, cracked, blown up), the block falls cell by cell until it rests, and the sand above follows. Digging into the basin leaves the hole at the top: the column comes down to fill it. This is true of every sand block of the Outer Void (the desert's three blocks and the sea's shores too). The fall moves at most 48 blocks a step, so a collapse never stalls the frame; sand never falls into a cell the player's body stands in, and waits there until the body moves.
-- **The worm reshapes it.** The worm breaks the sand under the surface along its path and the sand above falls in, so its wake is a sunken track and the basin's surface changes as it wanders ([WORM](WORM.md)). Its breaks share the same 48 writes a step.
+- **The worm reshapes it.** The worm breaks the sand under the surface along its path and the sand above falls in, so its wake is a sunken track and the basin's surface changes as it wanders ([WORM](WORM.md)). Its breaks share the budget of 48 removals or moves per step.
 - **Digging.** Every cell of the basin's sand can be broken, down to the cell over the bedrock. The bedrock cannot.
+
+## The diamond castle (#661)
+
+A pale, non-emissive fortress stands just south-east of the arrival point, within the worm's steering circle. Its four crenellated towers frame a 55-block-wide maze. The gate and all 121 chambers connect on foot; a player can instead lure a wild breach toward a wall or ride the tamed worm through it. Nine caches lie in distinct sectors, three more on plinths outside. All twelve require one, two or three keys; no chest is destroyed by the worm. Diamond is tier 4: 160 HP, the same armour as obsidian, and takes ordinary mining damage. Its pale, cut facets do not emit light.
+
+The worm's burrow now breaks all terrain in its path, without loot, independent of mining hardness. Sand that loses support falls as a voxel and remains a voxel when the run is reloaded; replay also wakes unsupported sand over saved excavation. The geological boundary under the basin is still the world boundary, not a removable material.
+
+Integration: this module supplies structure and chest descriptors; their registration, opening and generation-version selection belong to the shared exterior update.
 
 ## Where the worm rises
 

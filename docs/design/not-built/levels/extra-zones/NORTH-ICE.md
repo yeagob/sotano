@@ -2,7 +2,7 @@ Up: [Extra zones](README.md) · Status: decided (the destination, owner 2026-11-
 
 # The ice zone (north)
 
-The north cardinal walk ends at its element in the Outer Void, and the portal there opens onto an ice zone ([CARDINAL-WALK](../secret-rooms/CARDINAL-WALK.md)). The owner set the destination. Its design is not defined yet.
+The north cardinal walk ends at its element in the Outer Void, and the portal there opens onto an ice zone ([CARDINAL-WALK](../secret-rooms/CARDINAL-WALK.md)). The owner set the destination. The [doorless ice labyrinth](ICE-TEMPLE.md) is a candidate landmark for the northern lowlands (#662); the older portal and its unique item remain separate.
 
 ## What is known
 
