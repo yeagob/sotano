@@ -3211,13 +3211,26 @@ export class Game {
       },
       strike: n => { this.damageActor(this.player, n, 'contact', 'ice-giant', 'world'); },
       freeze: seconds => this.player.freeze(seconds),
-      beamCue: at => spatial.cue('field', at.x, at.y, at.z),
+      cue: (kind, { x, y, z }) => {
+        if (kind === 'beam-charge') spatial.cue('field', x, y, z);
+        else if (kind === 'beam-lock') spatial.cue('line', x, y, z);
+        else if (kind === 'beam-fire') spatial.cue('sweep', x, y, z);
+        else if (kind === 'beam-hit') spatial.cue('phase', x, y, z);
+        else if (kind === 'melee-charge') spatial.cue('windup', x, y, z);
+        else if (kind === 'stomp') spatial.cue('quake', x, y, z);
+        else if (kind === 'hand') spatial.cue('sweep', x, y, z);
+        if (kind === 'stomp' || kind === 'hand' || kind === 'beam-hit' || kind === 'beam-track' || kind === 'beam-charge')
+          this.particles.burst(x, y + .14, z, pal('cold.body'), kind === 'beam-track' ? 4 : kind === 'beam-charge' ? 6 : 10,
+            kind === 'beam-track' ? 1.4 : 2.5, .075);
+      },
       isBeamIce: (x, y, z) => this.dw.get(x, y, z) === MAT.ice,
       placeBeamIce: (x, y, z) => {
         if (!squad.legal(x, z) || this.dw.get(x, y, z) !== AIR || !solid(x, y - 1, z) || this.bodyIn(x, y, z) ||
-          this.enemies.at(x + .5, y + .5, z + .5, .87) >= 0) return false;
+          this.enemies.list.some(e => e.alive && x + 1 > e.body.x - e.body.hw && x < e.body.x + e.body.hw &&
+            y + 1 > e.body.y && y < e.body.y + e.body.h && z + 1 > e.body.z - e.body.hw && z < e.body.z + e.body.hw)) return false;
         writeFoot(x, y, z, MAT.ice);
         this.particles.burst(x + .5, y + .5, z + .5, mat(MAT.ice).colors[2], 9, 2.5, .08);
+        spatial.cue('bolt', x + .5, y + .5, z + .5);
         return true;
       },
       shatter: (x,y,z) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); },
