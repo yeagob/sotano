@@ -135,6 +135,7 @@ import {
 } from '../world/floor';
 import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
 import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
+import { outerSkyGift } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
@@ -2594,7 +2595,10 @@ export class Game {
       bar: b => this.hud.bossBar(b ? { name: t(b.name), ratio: b.ratio } : null),
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
-      gift: (itemId, x, y, z) => { this.ejectReward(this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(itemId) ?? null), 1.5, 3); },
+      gift: (itemId, x, y, z) => {
+        const id = outerSkyGift(itemId, this.dw.terrain?.biomes.outerLandmarks?.ice !== undefined);
+        this.ejectReward(this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(id) ?? null), 1.5, 3);
+      },
       travel: tr => this.gate.start(tr),
       drainSpirit: n => { this.spirit = Math.max(0, this.spirit - n); },
       spirit: () => this.spirit,

@@ -275,7 +275,7 @@ Status: built in code, waits for the owner's acceptance (owner decisions, 2026-1
 | Deity | Gift | Quality | Design |
 |---|---|---|---|
 | Panda | Self-Distancing (damage by distance flown, times size) | 1 | [SELF-DISTANCING](../../practices/SELF-DISTANCING.md) |
-| Koala | Guarding the Centre (a freezing sphere every 3 s) | 2 | [GUARDING-THE-CENTRE](../../practices/GUARDING-THE-CENTRE.md) |
+| Koala | v50/v51: Guarding the Centre (a freezing sphere every 3 s); v52: Box Breathing (+1 heart and a full heal) | 2 | [GUARDING-THE-CENTRE](../../practices/GUARDING-THE-CENTRE.md) |
 | Elephant | Like Water (positive hits on blocks leave water for 3 s) | 3 | [LIKE-WATER](../../practices/LIKE-WATER.md) |
 | Lion | Shield (invulnerable in the air; its only source) | 4 | [SHIELD](../../practices/SHIELD.md) |
 | Horse | Triple Jump (the Leaves give it too) | 3 | built |

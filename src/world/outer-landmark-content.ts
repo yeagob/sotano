@@ -1,7 +1,7 @@
 import type { RunRandom } from '../core/rng';
 import { createDesertCastle } from './desert-castle';
 import { createIceTemple } from './ice-temple';
-import { mountainTempleChests, mountainTempleEntrance, mountainTempleStructure } from './mountain-temple';
+import { mountainTempleChests, mountainTempleEntrance, mountainTemplePractice, mountainTempleStructure } from './mountain-temple';
 import type { OuterLandmarkFactory } from './outer-landmark';
 
 export const OUTER_LANDMARK_GENERATION = 52;
@@ -16,6 +16,7 @@ export function outerLandmarkFactoryForRun(run: RunRandom): OuterLandmarkFactory
       structure: mountainTempleStructure(x, z, floor),
       chests: mountainTempleChests(x, z, floor),
       entrance: mountainTempleEntrance(x, z, floor),
+      reward: mountainTemplePractice(x, z, floor),
     },
   });
 }
