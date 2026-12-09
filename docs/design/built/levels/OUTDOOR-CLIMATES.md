@@ -1,8 +1,8 @@
 # Four climates around the Tree (#677)
 
-Up: [level proposals](README.md) · [The Outer Void](../../built/levels/OUTER-VOID.md)
+Up: [levels](README.md) · [The Outer Void](OUTER-VOID.md)
 
-**Status:** implementation in review. This is the surface outside the Tree, not the realm above its gate.
+**Status:** generation 53 and later. This is the surface outside the Tree, not the realm above its gate.
 
 The journey is continuous. The nearby ground, Tree and climb retain their current light. A logical sun
 rests overhead there without a visible disk. Heading outward changes the sea and sky through the
