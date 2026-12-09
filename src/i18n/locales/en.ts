@@ -1298,7 +1298,7 @@ const messages = {
   'achievement.brew.first.name': 'First Distillation',
   'achievement.brew.first.desc': 'Brew a potion in an alembic for the first time.',
   'achievement.desert.worm.ridden.name': 'Rider of the Sands',
-  'achievement.desert.worm.slain.name': 'Bane of the Deep',
+  'achievement.desert.worm.slain.name': 'Deathmaker',
   'achievement.desert.worm.slain.desc': 'Make the great worm of the deep desert swallow three explosions.',
   'achievement.photos.panel.full.name': 'Good memories',
   'achievement.photos.panel.full.desc': 'Fill the photo wall in the Roots: hang 24 photos.',

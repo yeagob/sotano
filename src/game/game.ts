@@ -238,6 +238,7 @@ import { SandFall } from '../world/sand-fall';
 import { inWormDesert, wormDesertCentre } from '../world/worm-desert';
 import { BIOME } from '../world/biomes';
 import { music } from '../audio/music';
+import { OuterEpicCue, portWaterColumn, wormBattle } from '../audio/outer-epic';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
 import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
@@ -747,6 +748,7 @@ export class Game {
   private shownDepth = -1;
   /** When the music zone was last read (tickMusic). */
   private musicAt = 0;
+  private outerEpic = new OuterEpicCue();
   private stars: THREE.Points;
   /** The Roots' wall panels (tablets.ts), and the page stone of the start room (page-stone.ts). */
   private tablets!: Tablets;
@@ -3279,6 +3281,7 @@ export class Game {
     const p = this.player;
     p.hp = 0;
     p.dead = true;
+    this.clearOuterEpic();
     // death ends the run and its save, before the death screen shows (RUN-SAVE §10): Continue never offers it
     void this.runSave?.discard();
     this.bus.emit('playerDied', { floor: bandOf(p.body.y), source });
@@ -7726,6 +7729,26 @@ export class Game {
     this.tickMusic(inSilence);
   }
 
+  private clearOuterEpic() {
+    this.outerEpic = new OuterEpicCue();
+    if (!this.backdropOnly) music.outerEpic(false, true);
+  }
+
+  private tickOuterEpic(dt: number) {
+    if (this.backdropOnly) return;
+    const t = this.dw?.terrain, p = this.player, b = p.body;
+    if (!this.below || this.dimension || p.dead || !t || !t.voidAt(Math.floor(b.x), Math.floor(b.z))) {
+      music.outerEpic(this.outerEpic.update(dt, false, false, false, false));
+      return;
+    }
+    const w = this.worm, h = w?.head;
+    const worm = !!(w && h && wormBattle(w.state, w.tamed, !!w.rider, t.deepAt(b.x, b.z),
+      Math.hypot(b.x - h.x, b.y + p.eyeHeight - h.y, b.z - h.z)));
+    const port = t.biomes.village;
+    const inPort = portWaterColumn(b.x, b.z, port, t.biomes.coastAxis) && t.biomeAt(b.x, b.z) === BIOME.sea;
+    music.outerEpic(this.outerEpic.update(dt, inPort, this.playerMedium.head?.key === 'water', worm, this.iceGuards?.engagedAt(b) ?? false));
+  }
+
   /** The music zone of the body's place, a few times a second (content/music/place.ts, audio/music.ts). */
   private tickMusic(inSilence: boolean) {
     const ms = performance.now();
@@ -7973,7 +7996,7 @@ export class Game {
       this.revealBossItem(f);
     }
     this.hud.toast('toast.bossDown');
-    music.fightEnd();
+    music.fightEnd('boss');
     this.hud.shake(0.6);
     sfxBoss.defeat(f.boss);
     this.runSave?.request();
@@ -8578,6 +8601,7 @@ export class Game {
     this.elements.update(dt);
     this.debrisElements(dt);
     this.playerElements(dt);
+    this.tickOuterEpic(dt);
     this.touchDebris();
     this.cubeStrikes();
     this.shoveCubes();
@@ -8630,6 +8654,7 @@ export class Game {
 
   /** A new run: no friend, no companion, no light carried over from the last one. */
   private resetEnding() {
+    this.clearOuterEpic();
     this.allies = new AllyTally();
     this.companions = null;
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
