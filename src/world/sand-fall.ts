@@ -10,6 +10,13 @@ import type { TerrainEdit } from './mountains';
 export const SAND_FALL_BUDGET = 48;
 /** Sand waiting to fall, at most: a bigger collapse finishes as the queue drains. */
 export const SAND_FALL_CAP = 4096;
+/** The v52 sand clock: at most one cell per grain on a 20 Hz support tick. */
+export const SAND_FALL_INTERVAL = 1 / 20;
+interface SandStep {
+  readonly dt: number;
+  readonly excavated: (x: number, y: number, z: number, material: number) => void;
+  readonly settled: (x: number, y: number, z: number) => void;
+}
 
 /** What the falling sand needs of the world. */
 export interface SandSpace {
@@ -27,6 +34,7 @@ export class SandFall {
   private removing = new Set<string>();
   /** Blocks moved on the last step (tests, debug). */
   lastMoved = 0;
+  private untilFall = SAND_FALL_INTERVAL;
 
   private restored: readonly TerrainEdit[] = [];
   private restoredAt = 0;
@@ -36,7 +44,7 @@ export class SandFall {
    * the missing supports; no new snapshot format, no scan of untouched sand, no work on the loading frame. */
   wakeRestored(edits: readonly TerrainEdit[]) { this.restored = edits; this.restoredAt = 0; }
 
-  clear() { this.queue = []; this.queued.clear(); this.removals = []; this.removing.clear(); this.wakeRestored([]); }
+  clear() { this.untilFall = SAND_FALL_INTERVAL; this.queue = []; this.queued.clear(); this.removals = []; this.removing.clear(); this.wakeRestored([]); }
 
   /** Breaks a terrain cell on a later step, within the budget (nothing is picked up: the sand above it falls in). */
   remove(x: number, y: number, z: number) {
@@ -47,8 +55,10 @@ export class SandFall {
   }
 
   /** A cell changed: if it is now air and sand sits on it, that sand will fall. */
-  changed(w: SandSpace, x: number, y: number, z: number) {
-    if (w.get(x, y, z) === AIR && w.get(x, y + 1, z) === MAT.sand) this.push(x, y + 1, z);
+  changed(w: SandSpace, x: number, y: number, z: number, placedFalls = false) {
+    const material = w.get(x, y, z);
+    if (material === AIR && w.get(x, y + 1, z) === MAT.sand) this.push(x, y + 1, z);
+    if (placedFalls && material === MAT.sand && w.get(x, y - 1, z) === AIR) this.push(x, y, z);
   }
 
   private push(x: number, y: number, z: number) {
@@ -59,16 +69,19 @@ export class SandFall {
   }
 
   /**
-   * Moves up to `budget` sand blocks one cell down. `blocked` keeps sand out of a cell a body stands in: that block
-   * waits for the next step. A move that the world refuses (a cell it cannot change) leaves the sand where it was.
+   * Moves up to `budget` sand blocks one cell down. In legacy worlds they wait for a body to leave; new sand
+   * can cross and settle through it. A move that the world refuses leaves the original grain in place.
    */
-  step(w: SandSpace, budget = SAND_FALL_BUDGET, blocked?: (x: number, y: number, z: number) => boolean, excavatesLandmarks = true): number {
+  step(w: SandSpace, budget = SAND_FALL_BUDGET, blocked?: (x: number, y: number, z: number) => boolean, excavatesLandmarks = true, modern?: SandStep): number {
     let moved = 0;
+    if (modern) this.untilFall = Math.max(0, this.untilFall - modern.dt);
+    const falling = !modern || this.untilFall <= 1e-8;
+    if (modern && falling) this.untilFall = SAND_FALL_INTERVAL;
     for (let n = 0; n < 8 && this.restoredAt < this.restored.length && this.queue.length < SAND_FALL_CAP; n++) {
       const { chunk: [cx, cy, cz], li, m } = this.restored[this.restoredAt++];
-      if (m !== AIR) continue; // a placed, floating block without a removed support must not start falling merely on load
+      if (m !== AIR && (!modern || m !== MAT.sand)) continue; // only the missing support, or v52 airborne sand
       const x = cx * 16 + (li & 15), y = cy * 16 + ((li >> 4) & 15), z = cz * 16 + (li >> 8);
-      this.changed(w, x, y, z);
+      this.changed(w, x, y, z, !!modern);
     }
     if (this.restored.length && this.restoredAt === this.restored.length) this.wakeRestored([]);
     // the breaks first, oldest first: each one is a write of the step's budget
@@ -84,8 +97,10 @@ export class SandFall {
       if (w.get(x, y, z) !== AIR) continue;
       if (w.get(x, y + 1, z) === MAT.sand) this.push(x, y + 1, z);
       moved++;
+      modern?.excavated(x, y, z, material);
     }
     this.removals = this.removals.slice(r);
+    if (!falling) { this.lastMoved = moved; return moved; }
     const work = this.queue;
     this.queue = [];
     this.queued.clear();
@@ -93,7 +108,8 @@ export class SandFall {
     for (; i < work.length && (!excavatesLandmarks || i < 2 * budget) && moved < budget; i++) {
       const [x, y, z] = work[i];
       if (w.get(x, y, z) !== MAT.sand || w.get(x, y - 1, z) !== AIR) continue;
-      if (blocked?.(x, y - 1, z)) { this.push(x, y, z); continue; }
+      const supported = w.get(x, y - 2, z) !== AIR;
+      if (!modern && blocked?.(x, y - 1, z)) { this.push(x, y, z); continue; }
       w.set(x, y - 1, z, MAT.sand);
       if (w.get(x, y - 1, z) !== MAT.sand) continue;
       // the vacated cell wakes the sand above it through the world's change callback (or here, without one)
@@ -101,6 +117,7 @@ export class SandFall {
       this.push(x, y - 1, z);
       if (w.get(x, y + 1, z) === MAT.sand) this.push(x, y + 1, z);
       moved++;
+      if (supported) modern?.settled(x, y - 1, z);
     }
     for (; i < work.length; i++) this.push(...work[i]);
     this.lastMoved = moved;

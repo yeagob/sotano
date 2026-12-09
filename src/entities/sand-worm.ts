@@ -312,7 +312,7 @@ export class SandWorm {
     }
     const before = this.segs;
     this.layout();
-    if (this.visible && ((this.host.excavatesLandmarks && this.state === 'breach') || this.state === 'cruise' || this.state === 'dive')) this.burrow();
+    if (this.visible && (this.host.excavatesLandmarks || this.state === 'cruise' || this.state === 'dive')) this.burrow();
     // each plate's own motion over the ground (a curving body moves each plate its own way)
     this.segVel = this.segs.map((s, k) => {
       const p = before[k];
@@ -324,7 +324,7 @@ export class SandWorm {
   private enter(s: WormState) { this.state = s; this.t = 0; }
 
   /** Where the head last broke its slice of sand. */
-  private burrowedAt: [number, number] | null = null;
+  private burrowedAt: [number, number, number] | null = null;
 
   /**
    * The worm transforms the desert (owner): each block it swims, the head's face breaks a slice of sand across its whole
@@ -337,8 +337,9 @@ export class SandWorm {
     if (!s || !host.burrow) return;
     const fx = s.x + s.hx * WORM.plate / 2, fz = s.z + s.hz * WORM.plate / 2;
     const step = host.excavatesLandmarks ? WORM.burrowStep : WORM.legacyBurrowStep;
-    if (this.burrowedAt && Math.hypot(fx - this.burrowedAt[0], fz - this.burrowedAt[1]) < step) return;
-    this.burrowedAt = [fx, fz];
+    const vertical = this.burrowedAt && host.excavatesLandmarks ? s.top - this.burrowedAt[2] : 0;
+    if (this.burrowedAt && Math.hypot(fx - this.burrowedAt[0], fz - this.burrowedAt[1], vertical) < step) return;
+    this.burrowedAt = [fx, fz, s.top];
     const top = Math.floor(s.top), seen = new Set<string>();
     for (let w = -WORM.radius; w <= WORM.radius; w += 0.5) {
       const x = Math.floor(fx - s.hz * w), z = Math.floor(fz + s.hx * w), k = `${x},${z}`;
@@ -355,9 +356,10 @@ export class SandWorm {
       const cutDepth = Math.min(WORM.burrowDepth, Math.max(1, Math.floor(WORM.radius - Math.abs(w))));
       const bottom = Math.max(top - 2 * WORM.radius + 1, surface - cutDepth);
       // A centre lane for the mounted rider: the wave trough must not wedge their head in the portcullis.
-      const ceiling = this.seated && Math.abs(w) <= 1.5 ? Math.ceil(s.top + 1.8) : top;
+      const ceiling = this.seated && Math.abs(w) <= 1.5 ? Math.ceil(s.top + 1.8) : top - WORM.mouthInset;
       for (let y = bottom; y <= ceiling; y++) {
         // Leave the sand skin: losing its support starts an actual fall.
+        if (y > surface && Math.abs(w) > WORM.radius - WORM.mouthInset) continue;
         if (y === surface && host.isSand?.(x, y, z) !== false) continue;
         host.burrow(x, y, z);
       }
@@ -467,8 +469,8 @@ export class SandWorm {
         this.heading = Math.atan2(tz - f.z, tx - f.x);
         if (body && Math.hypot(body.x - tx, body.z - tz) <= c.radius && body.y < g + 4)
           this.hits.push({ kind: 'crush', points: c.points, x: tx, z: tz });
-        // the impact breaks a crater in the sand (through the falling sand's budget)
-        if (this.host.burrow) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+        // The old fixed crater is retained only for old runs. New worlds cut at the falling mouth.
+        if (!this.host.excavatesLandmarks && this.host.burrow) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
           if (dx * dx + dz * dz > 9) continue;
           const x = Math.floor(tx) + dx, z = Math.floor(tz) + dz, top = Math.floor(this.host.ground(x + 0.5, z + 0.5)) - 1;
           for (let y = top - 2; y < top; y++) this.host.burrow(x, y, z);
