@@ -4,8 +4,21 @@ import { RunRandom } from '../src/core/rng';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { createIceTemple } from '../src/world/ice-temple';
 import { Mountains } from '../src/world/mountains';
+import { echoable } from '../src/content/echo';
+import thoughtStopping from '../src/content/items/thoughtstopping';
+import guardingTheCentre from '../src/content/items/guarding-the-centre';
 
 describe('the northern ice temple (#662)', () => {
+  it('grants the intention-hit practice, not the freeze sphere, and the potion cannot replicate it', () => {
+    const { reward } = createIceTemple(42, 119, 74);
+    expect(reward.item).toBe(thoughtStopping.id);
+    expect(reward.id).toBe('ice:' + thoughtStopping.id);
+    expect(thoughtStopping.hooks?.map(h => h.event)).toContain('intentHit');
+    expect(echoable(thoughtStopping)).toBe(false);
+    expect(reward.item).not.toBe(guardingTheCentre.id);
+    expect(guardingTheCentre.stats?.some(s => s.stat === 'freezeSphere')).toBe(true);
+    expect(guardingTheCentre.pools).toEqual({ sky: 1 });
+  });
   it('is deterministic without consuming a shared roll or repeating one layout for all seeds', () => {
     const a = createIceTemple(24, 100, 100), b = createIceTemple(24, 100, 100), c = createIceTemple(25, 100, 100);
     expect(a.chests).toEqual(b.chests);
@@ -37,7 +50,8 @@ describe('the northern ice temple (#662)', () => {
       for (let z = startZ + 3; z < entrance.z; z += 6)
         for (let x = entrance.x-24; x < entrance.x+27; x += 6)
           expect(seen.has(index(x === reward.x && z === reward.z ? x + 1 : x,z))).toBe(true);
-      expect(reward.item).toBe('guarding-the-centre');
+      expect(reward.item).toBe('thoughtstopping');
+      expect(reward.id).toBe('ice:thoughtstopping');
       expect(chests.some(c => c.x === reward.x && c.z === reward.z)).toBe(false);
       expect(s.at(reward.x,reward.d-1,reward.z,-3)).toBe(MAT.pedestal);
       expect(s.at(reward.x,reward.d,reward.z,-3)).toBe(AIR);
