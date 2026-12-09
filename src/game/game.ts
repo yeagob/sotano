@@ -844,6 +844,13 @@ export class Game {
     this.intents = new Intents(this.scene, {
       solid: (x, y, z) => this.solid(x, y, z),
       tier: (x, y, z) => mat(this.world.get(x, y, z)).tier,
+      hitPanel: (p, n, t) => {
+        if (this.photo || this.hud.screenOpen || this.hud.bannerOpen || this.player.dead || this.sandbox) return false;
+        const canvas = this.tablets?.hit(p.x, p.y, p.z, n.z, t.polarity);
+        if (!canvas) return false;
+        if (t.polarity === 'positive') this.hud.bookPanel(canvas);
+        return true;
+      },
       hitBlock: (hit, t) => this.intentHitsBlock(hit, t.mining, t.polarity),
       absorbAt: (x, y, z, r) => this.absorbBlocksAt(x, y, z, r),
       debrisAt: (x, y, z, r) => this.debrisAt(x, y, z, r),

@@ -206,6 +206,10 @@
     /* practice banner: slate, top 12 %, click to dismiss */
     #banner { position: fixed; left: 50%; top: 12%; transform: translate(-50%, -14px); pointer-events: none; opacity: 0; max-width: min(640px, 92vw); }
     #banner.show { animation: bannerIn .5s ease forwards; }
+    #banner[data-book-panel="true"] { position: fixed; inset: 0; max-width: none; width: 100vw; height: 100dvh; transform: none; background: var(--pal-ink-void); display: flex; align-items: center; justify-content: center; }
+    #banner[data-book-panel="true"].show { animation: none; opacity: 1; transform: none; }
+    #banner[data-book-panel="true"] img { display: block; max-width: 100%; max-height: 90%; object-fit: contain; }
+    #banner[data-book-panel="true"] .dismiss { position: absolute; bottom: 1vh; right: 3vw; }
     @keyframes bannerIn { 0% { opacity: 0; transform: translate(-50%, -14px) scale(.96); } 60% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
       100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
     @media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } }
