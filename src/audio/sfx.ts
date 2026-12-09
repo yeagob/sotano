@@ -498,6 +498,13 @@ export const spatial = {
       case 'phase': tone(jitter(440), 1.2, 'sine', 0.1, 1.3, to); tone(jitter(660), 1.2, 'sine', 0.06, 1.2, to); break;
       // a projection winds up: a short rising growl, so the stop before an attack is heard as well as seen
       case 'windup': tone(jitter(110), 0.45, 'sawtooth', 0.11, 2.2, to); noise(0.3, 0.2, 400, 1.6, to, 0.08); break;
+      // A low double intake for the sole; a dragging, then climbing ice rasp for the maul. Both come from the feet.
+      case 'wardenStompWindup':
+        tone(jitter(63), .50, 'triangle', .17, 1.13, to); noise(.26, .21, 320, 1.2, to, .055);
+        tone(jitter(91), .34, 'sine', .14, .74, to, .30); break;
+      case 'wardenMaulWindup':
+        noise(.71, .24, 850, 1.8, to, .14); tone(jitter(145), .78, 'triangle', .15, 2.35, to);
+        tone(jitter(420), .24, 'sine', .07, 1.18, to, .37); break;
       // a heavy impact: a deep thud under a crack of stone
       case 'quake': noise(0.35, 0.42, 140, 0.7, to, 0, 0, 'lowpass'); tone(jitter(55), 0.5, 'sine', 0.32, 0.5, to); noise(0.05, 0.25, 1600, 1.2, to); break;
       // a Red projection released and the rest of its room falters: two soft tones that sink (tiers.ts)

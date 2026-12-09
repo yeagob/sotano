@@ -3312,34 +3312,62 @@ export class Game {
   /** A v50/v51 biome has no ice landmark: do not retrofit defenders or terrain edits into those runs. */
   private newIceGuards(sandbox: boolean): IceGiants | null {
     const t = this.dw.terrain;
-    if (!t || sandbox || !t.biomes.outerLandmarks?.ice) return null;
+    const castle = t?.biomes.outerLandmarks?.ice?.structure;
+    if (!t || sandbox || !castle) return null;
+    const protectedGround = (x: number, z: number) => x >= castle.x0 && x <= castle.x1 && z >= castle.z0 && z <= castle.z1;
+    // Cache the small set of repeated stance/line columns, but never across changes to the terrain.
+    let revision = -1;
+    const solids = new Map<string, boolean>(), floors = new Map<string, number>();
+    const refresh = () => {
+      if (revision !== this.dw.version || solids.size > 32768 || floors.size > 4096) {
+        solids.clear();
+        floors.clear();
+        revision = this.dw.version;
+      }
+    };
+    const solid = (x: number, y: number, z: number) => {
+      refresh();
+      const key = x + ',' + y + ',' + z, known = solids.get(key);
+      if (known !== undefined) return known;
+      const value = this.dw.solid(x, y, z);
+      solids.set(key, value);
+      return value;
+    };
     const ground = (x: number, z: number) => {
       x = Math.floor(x); z = Math.floor(z);
+      refresh();
+      const key = x + ',' + z, known = floors.get(key);
+      if (known !== undefined) return known;
       const natural = SURFACE_Y + t.height(x, z);
-      // The soles follow the surface (including their own ice pads), not a wall above the body.
-      for (let y = natural + 1; y >= natural - 4; y--) if (this.dw.get(x, y, z) !== AIR) return y + 1;
-      return natural - 4;
+      let value = -Infinity;
+      for (let y = natural + 1; y >= natural - 6; y--) if (solid(x, y, z)) {
+        // A thin ledge or ice pad is ground. A growing spire/wall is not a staircase the giants walk up.
+        if (y === natural + 1 && solid(x, y + 1, z) && solid(x, y - 1, z)) continue;
+        value = y + 1;
+        break;
+      }
+      floors.set(key, value);
+      return value;
     };
-    // The squad asks for the same few cells on successive frames. Invalidate this bounded stencil
-    // on actual voxel mutation; never reuse collision data across player edits or a new world.
-    let revision = -1; const solids = new Map<string, boolean>();
     const writeFoot = (x: number, y: number, z: number, value: number) => {
-      if (revision !== this.dw.version) solids.clear();
       this.dw.set(x, y, z, value);
-      solids.delete(x + ',' + y + ',' + z);
-      revision = this.dw.version;
+      refresh();
     };
-    const solid=(x:number,y:number,z:number)=>{
-      if(revision!==this.dw.version||solids.size>32768){solids.clear();revision=this.dw.version;}
-      const key=x+','+y+','+z,known=solids.get(key);
-      if(known!==undefined)return known;
-      const value=this.dw.solid(x,y,z);solids.set(key,value);return value;
-    };
-    const squad: IceGiants = new IceGiants(t.cx, t.cz, { ground, solid,
+    const canCrushIce = (x: number, y: number, z: number) => !protectedGround(x, z)
+      && y > SURFACE_Y + t.height(x, z) && !t.hasEdit(x, y, z) && this.dw.get(x, y, z) === MAT.ice && t.base(x, y, z) === MAT.ice;
+    const squad: IceGiants = new IceGiants(t.cx, t.cz, { ground, solid, protectedGround, canCrushIce,
+      crushIce: (x, y, z) => {
+        if (!squad.legal(x, z) || !canCrushIce(x, y, z) || this.bodyIn(x, y, z)) return false;
+        writeFoot(x, y, z, AIR);
+        // Chunk work and particle work remain finite even if every guard tries the same obstacle.
+        this.particles.burst(x + .5, y + .5, z + .5, pal('cold.body'), 4, 1.65, .075);
+        if (this.breakSfx++ < 2) spatial.cue('bolt', x + .5, y + .5, z + .5);
+        return true;
+      },
       step: (x, y, z, dx, dz) => {
         const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
         const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
-        if (squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) writeFoot(bx, by, bz, AIR);
+        if (Number.isFinite(by) && squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) writeFoot(bx, by, bz, AIR);
         // Add at most one layer over original grade, never replace stone, player props, or the player's body.
         const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
         if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) writeFoot(x, gy, z, MAT.ice);
@@ -3351,7 +3379,8 @@ export class Game {
         else if (kind === 'beam-lock') spatial.cue('line', x, y, z);
         else if (kind === 'beam-fire') spatial.cue('sweep', x, y, z);
         else if (kind === 'beam-hit') spatial.cue('phase', x, y, z);
-        else if (kind === 'melee-charge') spatial.cue('windup', x, y, z);
+        else if (kind === 'stomp-windup') spatial.cue('wardenStompWindup', x, y, z);
+        else if (kind === 'maul-windup') spatial.cue('wardenMaulWindup', x, y, z);
         else if (kind === 'stomp') spatial.cue('quake', x, y, z);
         else if (kind === 'hand') spatial.cue('sweep', x, y, z);
         if (kind === 'stomp' || kind === 'hand' || kind === 'beam-hit' || kind === 'beam-track' || kind === 'beam-charge')
