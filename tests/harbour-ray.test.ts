@@ -62,6 +62,9 @@ describe('the harbour ray', () => {
   it('restores spent home IDs, including a retreat saved before its next simulation step',()=>{
     const r=rig(); r.swim(46,-3.3,-15,0.5); r.result().actor.hidden=true;
     expect(r.reef.snapshot()).toEqual([0]);
+    r.reef.clear(); // same-tick realm exit before another update after the hit
+    r.swim(46,-3.3,-15,2); expect(r.result().spawns).toBe(1);
+    expect(r.reef.snapshot()).toEqual([0]);
     const next=rig(); next.reef.restore([0,0,'1',22,-3]);
     next.swim(46,-3,-15,2); expect(next.result().spawns).toBe(0);
     next.swim(46,-3,15,2); expect(next.result().spawns).toBe(1);

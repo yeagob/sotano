@@ -57,7 +57,14 @@ export class HarbourReef {
   constructor(vx:number, vz:number, surface:number, private readonly host: ReefHost) {
     this.homes = [-15, 15].map(z => ({ x: vx+45.5, y: surface-2.7, z: vz+z+0.5 }));
   }
-  clear() { if (this.fish) { this.host.remove(this.fish); } this.fish=null; this.slot=-1; this.mode='patrol'; this.seek=0; }
+  clear() {
+    // A portal / realm change may clear this actor between the retreat and the next reef update.
+    if (this.fish) {
+      if (!this.fish.alive || this.fish.hidden) { this.spent.add(this.slot); }
+      this.host.remove(this.fish);
+    }
+    this.fish=null; this.slot=-1; this.mode='patrol'; this.seek=0;
+  }
   /** Stable reef homes only; do not serialize combat actors, animation or world coordinates. */
   snapshot(): number[] {
     const spent = new Set(this.spent);
@@ -85,7 +92,7 @@ export class HarbourReef {
       return;
     }
     const home = homes[this.slot], b = e.body;
-    if (!e.alive || e.hidden) { this.spent.add(this.slot); this.clear(); return; }
+    if (!e.alive || e.hidden) { this.clear(); return; }
     if (dist(home)>35 || !this.fits(b,b.hw,b.h)) { this.clear(); return; }
     // The global enemy pass draws room -1 actors then skips its room-only timer logic.
     // Tick this ray here exactly once, including while its movement is frozen.
