@@ -4,6 +4,7 @@ import { Player } from '../src/entities/player';
 import type { Input } from '../src/input/input';
 import { boxHits } from '../src/physics/voxel-collide';
 import { branchGifts, holdsAllBranchPractices } from '../src/game/branch-gifts';
+import { walkRoute } from './helpers/walker';
 import { BRANCH_PRACTICES, branchPlans } from '../src/world/branches';
 
 const block = (x: number, y: number, z: number) => x === 2 && y === 1 && z === 0;
@@ -70,4 +71,12 @@ it('does not drop at once when walking away was held before the grab', () => {
   step();
   step(-1, 5);
   expect(p.body.vy).toBeLessThan(0);
+});
+
+
+it('makes a real ground jump that would otherwise fall short reach its ledge', () => {
+  const solid = (x: number, y: number, z: number) => y === -1 || block(x, y, z);
+  const from = { x: 0.6, y: 0, z: 0.5 }, route = [{ x: 2.5, y: 2, z: 0.5 }];
+  expect(walkRoute(solid, from, route).ok).toBe(false);
+  expect(walkRoute(solid, from, route, { ...BASE_STATS, ledgeGrab: 1 }).ok).toBe(true);
 });
