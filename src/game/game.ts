@@ -1486,7 +1486,14 @@ export class Game {
     if (!world.ok) return { ok: false, reason: world.reason };
     if (!this.backdropOnly && this.dw.terrain?.biomes.outerLandmarks?.desert) this.sandFall.wakeRestored(s.world.terrain);
     const outerRewards = new Map(this.pickups.list.flatMap(p => p.outerRewardId && p.item ? [[p.outerRewardId, p.item.id] as const] : []));
-    const savedPickups = validateOuterRewardPickups(s.things.pickups, outerRewards, s.header.genVersion);
+    const shore = this.dw.terrain;
+    const portReward = shore?.biomes.outerLandmarks?.port?.reward;
+    // In the unpublished first v52 preview, the untouched practice was on a shoal rather than in the dive cave.
+    const previewPort = shore && portReward?.id === 'port:freediving' ? {
+      from: { x: shore.biomes.village.x + 34.5, y: shore.surfaceY - 2.75, z: shore.biomes.village.z + 4.5 },
+      to: { x: portReward.x + 0.5, y: shore.surfaceY + portReward.d + 0.25, z: portReward.z + 0.5 },
+    } : undefined;
+    const savedPickups = validateOuterRewardPickups(s.things.pickups, outerRewards, s.header.genVersion, previewPort);
     if (!savedPickups) {
       return { ok: false, reason: 'terrain', detail: 'Unknown outer practice anchor' };
     }

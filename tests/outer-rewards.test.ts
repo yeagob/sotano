@@ -54,6 +54,19 @@ describe('the exterior unique rewards in generation 52', () => {
     expect(validateOuterRewardPickups([p], new Map(), 52)).toBeNull();
   });
 
+  it('only moves the untouched preview shoal pickup to the new canonical coastal point', () => {
+    const s = sampleSnapshot(), p = { ...s.things.pickups[0], type: 'item',
+      item: 'freediving', outerRewardId: 'port:freediving', x: 134.5, y: 120.25, z: 304.5 };
+    const from = { x: p.x, y: p.y, z: p.z }, to = { x: 139.5, y: 116.25, z: 304.5 };
+    const live = new Map([[p.outerRewardId, p.item]]), newPort = { ...p, ...to };
+    const moved = { ...p, y: p.y + 0.125 };
+    expect(validateOuterRewardPickups([p], live, 52, { from, to })).toEqual([newPort]);
+    expect(validateOuterRewardPickups([newPort], live, 52, { from, to })).toEqual([newPort]);
+    expect(validateOuterRewardPickups([moved], live, 52, { from, to })).toEqual([moved]);
+    expect(validateOuterRewardPickups([], live, 52, { from, to })).toEqual([]);
+    expect(validateOuterRewardPickups([p], live, 51, { from, to })).toEqual([p]);
+  });
+
   it('a relocated fixed pickup survives a snapshot in a stable namespace, never duplicated', () => {
     const s = sampleSnapshot(), p = { ...s.things.pickups[0], type:'item', item:'selfefficacy', outerRewardId:'mountain:selfefficacy', x:-100 };
     expect(decodeRunSnapshot(encodeRunSnapshot({ ...s, things:{...s.things,pickups:[p]} }))?.things.pickups).toEqual([p]);
