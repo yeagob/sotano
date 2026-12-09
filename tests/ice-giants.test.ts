@@ -57,7 +57,7 @@ describe('ice castle wardens', () => {
     for(let i=0;i<15;i++) squad.tick(1/60,{x:0,y:48,z:-1600});
     const g=squad.guards[3], previous={x:g.x+.5,y:g.y,z:g.z+3.5};
     const b={x:g.x+.5,y:g.y+.9,z:g.z+1,h:1.55,hw:.28,vx:2,vy:3,vz:-4,onGround:false};
-    const roof=(x:number,y:number,z:number)=>y<30 || (z===Math.floor(previous.z)&&y===32);
+    const roof=(_x:number,y:number,z:number)=>y<30 || (z===Math.floor(previous.z)&&y===32);
     expect(squad.stopPlayer(b,previous,roof)).toBe(true);
     expect(b.y).toBe(previous.y);
     expect(b.z).toBe(previous.z);
