@@ -50,7 +50,8 @@ export class Biomes {
   readonly temple: { x: number; z: number; floor: number };
   readonly village: { x: number; z: number };
   readonly structures: Structure[];
-  outerLandmarks?: OuterLandmarks;
+  private landmarks?: OuterLandmarks;
+  get outerLandmarks(): OuterLandmarks | undefined { return this.landmarks; }
   private readonly phase: number[];
   private readonly houses: House[];
   private readonly decks: Rect[];
@@ -84,11 +85,12 @@ export class Biomes {
 
   /** Opt-in only, called by Mountains before the first block/chunk query. Replacement keeps legacy geometry out. */
   attachOuterLandmarks(plans: OuterLandmarks): void {
-    this.outerLandmarks = ownOuterLandmarks(plans);
-    if (this.outerLandmarks.port) this.structures.splice(this.structures.findIndex(s => s.key === 'village'), 1);
-    if (this.outerLandmarks.mountain) this.structures.splice(this.structures.findIndex(s => s.key === 'temple'), 1);
+    if (this.landmarks) throw new Error('Outer landmarks already installed');
+    const owned = this.landmarks = ownOuterLandmarks(plans);
+    if (owned.port) this.structures.splice(this.structures.findIndex(s => s.key === 'village'), 1);
+    if (owned.mountain) this.structures.splice(this.structures.findIndex(s => s.key === 'temple'), 1);
     for (const k of OUTER_LANDMARK_KEYS) {
-      const plan = this.outerLandmarks[k];
+      const plan = owned[k];
       if (plan) this.structures.push(plan.structure);
     }
   }

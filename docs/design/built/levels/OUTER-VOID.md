@@ -2,6 +2,8 @@
 
 Up: [built levels](README.md) · Status: built (issue #330, GEN_VERSION 41; the biomes GEN_VERSION 42; the lava sea at floor 9's walking level, the cavern over it and the way down, the dungeon's sea GEN_VERSION 43; the fall counts its floors and skips their tolls and boss rooms, owner decisions, no generation change) · Architecture: [LEVELS §14](../../../architecture/LEVELS.md#14-the-outer-void-issue-330) · Reference: the owner's voxel project for the procedural feel (issue #330, export v1)
 
+The newer landmarks and creatures are tracked separately in [Outer landmarks](OUTER-LANDMARKS.md). That work is not enabled in the baseline described here.
+
 ## What the player finds
 
 Past the initial zone (the plain, the ring of mountains and the far plain of [SURFACE](SURFACE.md)), the land does not end. It goes on in every direction, as far as the player walks.

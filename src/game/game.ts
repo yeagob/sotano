@@ -6145,16 +6145,9 @@ export class Game {
   }
 
   private visibleOuterChest(s: ChestSpec, x: number, y: number, z: number): boolean {
-    const tx = s.x + 0.5, ty = s.y + 0.5, tz = s.z + 0.5;
-    const dh = Math.hypot(tx - x, ty - y, tz - z);
-    if (!dh) return true;
-    const steps = Math.ceil(dh * 8);
-    for (let i = 1; i < steps; i++) {
-      const ax = Math.floor(x + (tx - x) * i / steps), ay = Math.floor(y + (ty - y) * i / steps), az = Math.floor(z + (tz - z) * i / steps);
-      if (ax === s.x && ay === s.y && az === s.z) return true;
-      if (this.world.solid(ax, ay, az)) return false;
-    }
-    return true;
+    const dx = s.x + 0.5 - x, dy = s.y + 0.5 - y, dz = s.z + 0.5 - z;
+    const hit = raycastVoxels((a, b, c) => this.world.solid(a, b, c), x, y, z, dx, dy, dz, Math.hypot(dx, dy, dz));
+    return hit !== null && hit.x === s.x && hit.y === s.y && hit.z === s.z;
   }
 
   private openKeyedChest(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }) {
