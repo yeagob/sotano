@@ -12,6 +12,8 @@ import { BOB, DRIFT_RADIUS, MIN_TELEGRAPH, TELEPORT_MIN, aimOf, reachOf, stageOf
 import { DEITIES } from '../src/sky/creatures/deities';
 import { Puff } from '../src/sky/creatures/puff';
 import { CONTACT_SPIRIT, SkyCreatures } from '../src/sky/creatures/system';
+import { MINIONS } from '../src/sky/creatures/minions';
+import { pushSkyMinion } from '../src/sky/creatures/knockback';
 import { linksOf, nearest, placeById, route } from '../src/sky/floors/graph';
 import { SkyRealm } from '../src/sky/sky-realm';
 import { SkyWorld } from '../src/sky/world/sky-world';
@@ -569,5 +571,40 @@ describe('friendly sky growth (#185)', () => {
     expect(r.creatures.at(b.x + b.hw * .99, b.y + b.h / 2, b.z, 0)).toBe(r.actor.id);
     step(r);
     expect(r.root.children[0]!.scale.x).toBe(3);
+  });
+});
+
+
+describe('non-damaging sky impacts (#185)', () => {
+  const body = (): Body => ({ x: 1.5, y: 1, z: 1.5, vx: 0, vy: 0, vz: 0, hw: .3, h: 1, onGround: true });
+  it('moves a supported minion 0.3 blocks away and never into a wall or off an edge', () => {
+    const floor = (_x: number, y: number, _z: number) => y === 0;
+    const a = body(); expect(pushSkyMinion(a, 0, 1.5, floor)).toBe(true); expect(a.x).toBeCloseTo(1.8);
+    const wall = body(); expect(pushSkyMinion(wall, 0, 1.5, (x, y, _z) => y === 0 || (x === 2 && y === 1))).toBe(false);
+    expect(wall.x).toBe(1.5);
+    const edge = body(); expect(pushSkyMinion(edge, 0, 1.5, (x, y) => y === 0 && x < 2)).toBe(false);
+    expect(edge.x).toBe(1.5);
+    const air = body(); air.onGround = false; expect(pushSkyMinion(air, 0, 1.5, floor)).toBe(false);
+  });
+  it('negative hits push an ally without damage; later positive hits grow it', () => {
+    const r = rig();
+    Object.assign(r.host, { world: () => ({ solid: (_x: number, y: number) => y === 9 }) });
+    const a = r.creatures.spawnMinion(MINIONS.panda, r.plan, r.plan.seat);
+    a.side = 'ally'; a.faction = 'self'; a.state = 'Ally'; a.spawning = 0;
+    const x = a.body.x, hp = a.hp, hw = a.body.hw;
+    r.creatures.touch(a.id, 'negative', true, { x, y: 10, z: a.body.z }, 'intent');
+    expect(a.body.x).toBeCloseTo(x - .3); expect(a.hp).toBe(hp); expect(a.alive).toBe(true);
+    r.creatures.touch(a.id, 'positive', true, { x, y: 10, z: a.body.z }, 'intent');
+    expect(a.scale).toBe(1.25); expect(a.body.hw).toBeCloseTo(hw * 1.25); expect(a.hp).toBe(hp);
+  });
+  it('flashes its model for an impact and restores the original emissive color', () => {
+    const model: DeityModel = { body: [{ size: [1, 1, 1], pos: [0, .5, 0], color: 0x777777 }], head: [], hw: .5, h: 1, progress: () => {} };
+    const r = rig({ model }); let material: THREE.MeshLambertMaterial | undefined;
+    r.root.traverse(o => { if (o instanceof THREE.Mesh && o.material instanceof THREE.MeshLambertMaterial) material = o.material; });
+    expect(material).toBeDefined(); const before = material!.emissive.getHex();
+    const hp = r.actor.hp, x = r.actor.body.x, z = r.actor.body.z;
+    touch(r, 1, 'negative'); expect(material!.emissive.getHex()).not.toBe(before);
+    expect(r.actor.hp).toBe(hp); expect(r.actor.body.x).toBe(x); expect(r.actor.body.z).toBe(z);
+    step(r, 2); expect(material!.emissive.getHex()).toBe(before);
   });
 });

@@ -14,6 +14,7 @@ import { HitMarks } from '../render/hit-marks';
 import { CreatureView, HOLDER } from '../render/creature-view';
 import { Deity } from './deity';
 import { Minion } from './minion';
+import { pushSkyMinion } from './knockback';
 
 interface DeityEntry {
   deity: Deity;
@@ -164,12 +165,20 @@ export class SkyCreatures implements SkyCreaturesApi {
   touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
     const m = this.minionById.get(id);
     if (m) {
+      if (!m.actor.parked && m.actor.spawning <= 0) {
+        this.view.flash(id, polarity);
+        if (warm && typeof this.host.world === 'function') {
+          const world = this.host.world(), player = this.host.player().body;
+          pushSkyMinion(m.actor.body, player.x, player.z, (x, y, z) => world.solid(x, y, z));
+        }
+      }
       if (m.actor.side === 'ally' && polarity === 'positive' && warm) this.growAlly(m.actor);
       m.minion.touch(polarity, warm, p, kind);
       return;
     }
     const e = this.byId.get(id);
     if (!e) return;
+    if (!e.actor.parked) this.view.flash(id, polarity);
     if (e.actor.side === 'ally' && polarity === 'positive' && warm) {
       this.growAlly(e.actor);
       this.host.fx('gold', p.x, p.y, p.z, 12);

@@ -4,13 +4,15 @@
 
 import * as THREE from 'three';
 import { buildModel } from '../../entities/enemies';
+import { pal } from '../../content/palette';
+import type { Polarity } from '../../combat/polarity';
 import type { EnemyDef } from '../../enemies/types';
 import type { CreatureViewApi, DeityModel, MinionModel, Parts, SkyActor } from '../types';
 
 /** The part name of a creature's holder (its feet are the holder's origin). */
 export const HOLDER = '@holder';
 
-interface Item { holder: THREE.Group; parts: Map<string, THREE.Object3D> }
+interface Item { holder: THREE.Group; parts: Map<string, THREE.Object3D>; flash: number; emissive: Map<THREE.MeshLambertMaterial, THREE.Color> }
 
 export class CreatureView implements CreatureViewApi {
   private items = new Map<number, Item>();
@@ -27,7 +29,7 @@ export class CreatureView implements CreatureViewApi {
     const parts = new Map<string, THREE.Object3D>();
     for (const [name, objs] of built.parts) if (objs[0]) parts.set(name, objs[0]);
     parts.set(HOLDER, holder);
-    this.items.set(a.id, { holder, parts });
+    this.items.set(a.id, { holder, parts, flash: 0, emissive: new Map() });
   }
 
   remove(id: number) {
@@ -42,11 +44,34 @@ export class CreatureView implements CreatureViewApi {
     return this.items.get(id)?.parts ?? null;
   }
 
-  update(_dt: number, actors: readonly SkyActor[]) {
+  /** A brief polarity-colored impact, restoring each part's own emissive color afterwards. */
+  flash(id: number, polarity: Polarity) {
+    const it = this.items.get(id);
+    if (!it) return;
+    it.holder.traverse(object => {
+      if (!(object instanceof THREE.Mesh)) return;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const mat of materials) {
+        if (!(mat instanceof THREE.MeshLambertMaterial)) continue;
+        if (!it.emissive.has(mat)) it.emissive.set(mat, mat.emissive.clone());
+        mat.emissive.setHex(pal(polarity === 'positive' ? 'light.gold' : 'cold.body'));
+      }
+    });
+    it.flash = 0.15;
+  }
+
+  update(dt: number, actors: readonly SkyActor[]) {
     for (const a of actors) {
       const it = this.items.get(a.id);
       if (!it) continue;
       const b = a.body;
+      if (it.flash > 0) {
+        it.flash = Math.max(0, it.flash - dt);
+        if (it.flash === 0) {
+          for (const [material, color] of it.emissive) material.emissive.copy(color);
+          it.emissive.clear();
+        }
+      }
       it.holder.position.set(b.x, b.y, b.z);
       it.holder.scale.setScalar(a.scale ?? 1);
       it.holder.visible = !a.parked;
