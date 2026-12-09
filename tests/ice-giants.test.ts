@@ -7,7 +7,7 @@ import { Intents, intentFromStats } from '../src/combat/intents';
 import { dashDisplacement, DASH_TIME } from '../src/entities/dash';
 import { boxHits, moveBody } from '../src/physics/voxel-collide';
 function setup(seed?: number) {
-  const world = { ground: () => 30, solid: (_x: number, y: number, _z: number) => y < 30, step: vi.fn(), strike: vi.fn(), shatter: vi.fn() };
+  const world = { ground: () => 30, solid: (_x: number, y: number, _z: number) => y < 30, step: vi.fn(), strike: vi.fn(), shatter: vi.fn(), cue: vi.fn() };
   const squad = new IceGiants(0, 0, world, seed, 3), guard = squad.guards[0];
   const player = { x: guard.x, y: 30, z: guard.z + 1 };
   squad.tick(.016, player);
@@ -88,7 +88,7 @@ describe('ice castle wardens', () => {
     let wall: number | undefined;
     const world = {
       ground: () => 30, solid: (x: number,y: number,z:number) => y < 30 || (wall===z && y<42) || cells.has([x,y,z].join(',')),
-      step: vi.fn(), strike: vi.fn(), shatter: vi.fn(), freeze, beamCue: vi.fn(),
+      step: vi.fn(), strike: vi.fn(), shatter: vi.fn(), freeze, cue: vi.fn(),
       isBeamIce:(x:number,y:number,z:number)=>cells.has([x,y,z].join(',')),
       placeBeamIce: vi.fn((x:number,y:number,z:number)=>{const key=[x,y,z].join(',');if(cells.has(key))return false;cells.add(key);return true;}),
     };
@@ -120,6 +120,9 @@ describe('ice castle wardens', () => {
     expect(freeze).toHaveBeenCalledWith(.85);
     advance(()=>!squad.beam);
     expect(world.placeBeamIce).not.toHaveBeenCalled();
+    const cues = world.cue.mock.calls.map(([kind])=>kind);
+    expect(cues.filter(kind=>kind!=='beam-track'&&kind.startsWith('beam-'))).toEqual(['beam-charge','beam-lock','beam-fire','beam-hit']);
+    expect(cues.filter(kind=>kind==='beam-track').length).toBeLessThanOrEqual(6);
     squad.suspend();
     expect(squad.beam).toBeUndefined();
   });
@@ -469,6 +472,7 @@ describe('ice castle wardens', () => {
       squad.tick(1 / 60, player);
     expect(world.strike).toHaveBeenCalledWith(8);
     expect(world.strike).toHaveBeenCalledWith(6);
+    expect(world.cue.mock.calls.map(([kind])=>kind)).toEqual(expect.arrayContaining(['melee-charge','stomp','hand']));
     const before = world.strike.mock.calls.length;
     player.x = guard.x + 40;
     for (let i = 0; i < 120; i++)

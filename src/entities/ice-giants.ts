@@ -143,10 +143,11 @@ export interface GiantWorld {
   shatter(x: number, y: number, z: number): void;
   freeze?(seconds: number): boolean;
 
-  beamCue?(at: Point3): void;
+  cue?(kind: WardenCue, at: Point3): void;
   isBeamIce?(x: number, y: number, z: number): boolean;
   placeBeamIce?(x: number, y: number, z: number): boolean;
 }
+type WardenCue = 'melee-charge' | 'stomp' | 'hand' | 'beam-charge' | 'beam-lock' | 'beam-fire' | 'beam-track' | 'beam-hit';
 type BeamPlayer = Point3 & Partial<Pick<Body, 'h' | 'hw' | 'vx' | 'vz'>>;
 export type WardenBeamPoint = Point3 & { at: number };
 export interface WardenBeam {
@@ -416,6 +417,7 @@ export class IceGiants {
   private plan: BeamPlan | undefined;
   private beamGap = 2.2;
   private beamTurn = 0;
+  private meleeCueDue = 0;
   private beamIce: [number, number, number][] = [];
   constructor(readonly cx: number, readonly cz: number, readonly world: GiantWorld, private readonly seed?: number, size = seed === undefined ? 3 : wardenSquadSize(seed)) {
     this.resize(size);
@@ -662,7 +664,7 @@ export class IceGiants {
       if (!chosen) { this.beamGap = .11; return; }
       const timing = wardenBeamTiming(this.seed ?? 0, this.beamTurn++);
       this.plan = { guard: chosen.guard, stage: 'track', left: timing.charge, recharge: timing.recharge, front: 0, path: chosen.path, tested: false };
-      this.world.beamCue?.(chosen.guard.eye()!);
+      this.world.cue?.('beam-charge', chosen.path[0]);
     }
     const plan = this.plan, eye = plan.guard.eye();
     if (!eye || plan.guard.state !== 'standing' || !plan.guard.positioned) { this.clearBeam(); return; }
@@ -673,9 +675,11 @@ export class IceGiants {
       if (plan.left <= 0) {
         plan.stage = 'locked';
         plan.left = WARDEN_LOCK_SECONDS;
+        this.world.cue?.('beam-lock', plan.path[Math.floor(plan.path.length * .75)]);
       }
     } else if (plan.stage === 'locked' && plan.left <= 0) {
       plan.stage = 'sweep';
+      this.world.cue?.('beam-fire', plan.path[0]);
     } else if (plan.stage === 'sweep') {
       const from = plan.front, maximum = plan.path[plan.path.length - 1].at;
       let to = Math.min(maximum, from + dt * BEAM_SPEED);
@@ -691,9 +695,11 @@ export class IceGiants {
         }
         cursor = next;
       }
+      if (Math.floor(to / 4) > Math.floor(from / 4))
+        this.world.cue?.('beam-track', this.beamTip(plan.path, to));
       if (to > from && !plan.tested && this.beamTouches(p, plan, from, to)) {
         plan.tested = true;
-        this.world.freeze(BEAM_FREEZE);
+        if (this.world.freeze(BEAM_FREEZE)) this.world.cue?.('beam-hit', { x:p.x, y:p.y+.5, z:p.z });
       }
       plan.front = Math.min(to, plan.path[plan.path.length - 1].at);
       if (plan.front >= plan.path[plan.path.length - 1].at - 1e-5) {
@@ -707,6 +713,7 @@ export class IceGiants {
   tick(dt: number, p: BeamPlayer): void {
     this.active = Math.abs(p.x - this.cx) < 120 && Math.abs(p.z - this.cz + 1610) < 128 && Math.abs(p.y - this.world.ground(p.x, p.z)) < 42;
     if (!this.active) { this.clearBeam(); return; }
+    this.meleeCueDue = Math.max(0, this.meleeCueDue - dt);
     let placements = this.guards.length <= 3 ? 3 : 2;
     for (const g of this.guards) {
       if (!g.positioned) {
@@ -751,8 +758,13 @@ export class IceGiants {
       if (this.plan?.guard === g) continue; // the marked origin stays pinned from charge to release
       if (g.windup > 0) {
         g.windup = Math.max(0, g.windup - dt);
-        if (!g.windup)
+        if (!g.windup) {
           g.settleStrike = .24;
+          if (dist < 14 && this.meleeCueDue === 0) {
+            this.meleeCueDue = .42;
+            this.world.cue?.(g.swing, g.cell(g.swing === 'stomp' ? 0 : wrist));
+          }
+        }
         if (!g.windup && this.clearAttack(g, p) && dist < (g.swing === 'stomp' ? 4.6 : 5.6) * g.attackReach && Math.abs(p.y - g.y) < (g.swing === 'stomp' ? 2.8 : 5.5) * g.unit / CUBE)
           this.world.strike(g.swing === 'stomp' ? 8 : 6);
       }
@@ -761,6 +773,10 @@ export class IceGiants {
         g.swing = g.attacks++ % 2 && hand ? 'hand' : 'stomp';
         g.windup = .55;
         g.cooldown = 2.65;
+        if (this.meleeCueDue === 0) {
+          this.meleeCueDue = .32;
+          this.world.cue?.('melee-charge', { x:g.x, y:g.y+1, z:g.z });
+        }
       }
       else if (g.assessment === 0 && len > (chase ? 3.8 * g.unit / CUBE : .3)) {
         const mag = Math.max(1, Math.hypot(vx, vz)), step = Math.min(dt, .06) * 2.4 * g.unit / CUBE * Math.min(1, Math.hypot(vx, vz) / mag), forward = Math.atan2(vx, vz);
@@ -837,6 +853,7 @@ export class IceGiants {
     this.clearBeam();
     this.beamGap = 2.2;
     this.beamTurn = 0;
+    this.meleeCueDue = 0;
     if (count !== undefined) this.resize(count);
     for (const e of entries) {
       const g = this.guards[e.id];
