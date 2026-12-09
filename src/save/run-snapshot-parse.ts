@@ -1,6 +1,7 @@
 // The run snapshot's validator (RUN-SAVE §8): all or nothing. A run with one bad field cannot be resumed safely, so
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
+import { isOuterChestId } from '../world/outer-landmark';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
   BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
@@ -115,7 +116,16 @@ function things(x: unknown): ThingsPart {
     };
   };
   const spot = (v: unknown, w: string) => { const s = obj(v, w); return { x: num(s.x, w), y: num(s.y, w), z: num(s.z, w) }; };
+  const openedOuterChests = o.openedOuterChests === undefined ? undefined
+    : arr(o.openedOuterChests, 'openedOuterChests', (v, w) => {
+        const id = str(v, w);
+        return isOuterChestId(id) ? id : bad(w);
+      });
+  if (openedOuterChests && (openedOuterChests.length > 1024 || new Set(openedOuterChests).size !== openedOuterChests.length)) {
+    bad('openedOuterChests');
+  }
   return {
+    ...(openedOuterChests ? { openedOuterChests } : {}),
     chests: arr(o.chests, 'chests', (v, w) => { const c = obj(v, w); return { opened: bool(c.opened, w), refused: bool(c.refused, w) }; }),
     doors: arr(o.doors, 'doors', (v, w) => { const d = obj(v, w); return { locked: bool(d.locked, w), broken: bool(d.broken, w) }; }),
     pickups: arr(o.pickups, 'pickups', pickup),
