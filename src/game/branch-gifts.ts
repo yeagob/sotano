@@ -10,10 +10,18 @@ export interface BranchGift { branch: number; item: string; x: number; y: number
 /** The gifts to lay at run start, one per branch whose practice exists in this build (`has`). The double jump (#293) and
  *  the wall jump (#294) are built on their own branches: until they are merged, their balls hold nothing. */
 export function branchGifts(plans: readonly BranchPlan[], has: (id: string) => boolean): BranchGift[] {
-  return plans.flatMap(b => {
+  const fixed = plans.flatMap(b => {
     const item = BRANCH_PRACTICES[b.index];
     return item && has(item) ? [{ branch: b.index, item, x: b.ball[0] + 0.5, y: b.ball[1], z: b.ball[2] + 0.5 }] : [];
   });
+  for (const [index, item] of [[4, 'ledge-grab'], [5, 'wall-slide']] as const) {
+    if (!has(item)) continue;
+    const branch = plans.find(b => b.index === index);
+    const ledge = branch?.pieces[0];
+    const cell = ledge?.kind === 'static' ? ledge.cells.find(c => c[2] === branch?.zl) : undefined;
+    if (branch && cell) fixed.push({ branch: index, item, x: cell[0] + 0.5, y: cell[1] + 1, z: cell[2] + 0.5 });
+  }
+  return fixed;
 }
 
 /** Optional body practice on the sixth branch's starting perch; the original ball gift is unchanged. */

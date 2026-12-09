@@ -1170,6 +1170,26 @@ export class Hud {
    * called again on every redraw, so a line that names a sentence built from other keys follows a language change.
    * `onRead` runs only when the player confirms this card (`confirmBanner`), never when it is cut off.
    */
+  /** Read the currently projected panel on an opaque backdrop, using the existing blocking banner. */
+  bookPanel(canvas: HTMLCanvasElement) {
+    this.hideAchievement();
+    this.lastBanner = null;
+    this.lastCard = null;
+    this.clearPresenceOfferState();
+    this.bannerEl.dataset.bookPanel = 'true';
+    this.bannerEl.innerHTML = '';
+    const image = document.createElement('img');
+    image.src = canvas.toDataURL();
+    image.alt = '';
+    this.bannerEl.append(image);
+    const hint = document.createElement('p');
+    hint.className = 'dismiss';
+    hint.textContent = t(forDevice('banner.continue', activeDevice()));
+    this.bannerEl.append(hint);
+    this.bannerEl.classList.add('show');
+    this.bannerOpen = true;
+  }
+
   presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
     this.hideAchievement();
     this.lastBanner = null;
@@ -1298,6 +1318,7 @@ export class Hud {
     this.lastPresenceChoice = null;
     delete this.bannerEl.dataset.offer;
     delete this.bannerEl.dataset.practice;
+    delete this.bannerEl.dataset.bookPanel;
     this.bannerEl.removeAttribute('role');
     this.bannerEl.removeAttribute('aria-modal');
     this.bannerEl.removeAttribute('aria-labelledby');

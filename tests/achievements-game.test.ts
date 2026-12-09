@@ -580,3 +580,19 @@ describe('the record the keeper writes', () => {
   });
 
 });
+
+
+it('preserves achievements earned before a debug command and resumes tracking next run', () => {
+  const { record, store } = fresh();
+  const k = session(record, store);
+  k.track('bossOvercome', BOSS_DOWN, NOW);
+  k.debugRun = true;
+  const turned: Payload = { ...BOSS_DOWN, how: 'converted' };
+  const writes = store.writes;
+  expect(k.track('bossOvercome', turned, NOW + 1)).toEqual([]);
+  expect(store.writes).toBe(writes);
+  expect(k.pending).toBe(1);
+  expect(k.unlocked('boss.resistance.destroyed')).toBe(true);
+  k.debugRun = false;
+  expect(k.track('bossOvercome', turned, NOW + 2)).toHaveLength(1);
+});

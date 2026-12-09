@@ -362,6 +362,7 @@ const messages = {
   'toll.sec.item': 'Practices',
 
   // ── toasts ──
+  'toast.debugAchievementsOff': 'Achievements are off for this run.',
   'toast.newRun': 'The roots · seed {seed}',
   'toast.seedInvalid': '"{input}" isn\'t a valid seed: new run {seed}',
   'toast.seedVersion': 'This seed is from generator v{v}; this build is v{build}: the run may differ',
@@ -376,7 +377,7 @@ const messages = {
   'heart.blood': 'Blood heart: take no hit for 30 seconds and it becomes one more heart.',
   'heart.bloodBroken': 'The hit stopped the blood heart.',
   'heart.bloodSlot': 'Blood heart charged: one more heart.',
-  'heart.star': 'Star heart: one heart back, and 30 seconds untouchable.',
+  'heart.star': 'Star heart: one heart back and 30 seconds untouchable; touch shatters loosely attached blocks.',
   'heart.starEnd': 'The star fades.',
   'heart.berserker': 'Berserker heart: stronger, faster, higher. Short reach. Shots bounce off you.',
   'heart.berserkerLost': 'The berserker heart burns out.',
@@ -1054,6 +1055,8 @@ const messages = {
   'teach.triple-jump.lesson': 'Break a big goal into three stages, each built on the one before. Finish the first before you worry about the third. Momentum carries you further than a single effort.',
   'teach.double-jump.quote': 'Once you have left the ground, you can still rise.',
   'teach.double-jump.lesson': 'When the first attempt is not enough, try again before you stop. A second try from where you stand is still progress.',
+  'teach.ledge-grab.quote': 'A small hold can be enough.',
+  'teach.ledge-grab.lesson': 'Notice what is already within reach before trying to make a bigger leap. You can stop, take hold, and decide whether to climb or let go.',
     'teach.wall-slide.quote': 'Give a little and the wall can carry some of the weight.',
     'teach.wall-slide.lesson': 'Leaning into what resists you can make room to slow down. Notice what supports you before you let go.',
   'teach.wall-jump.quote': 'What stops you can also hold you for one more step.',
@@ -1125,6 +1128,7 @@ const messages = {
   'stat.moveSpeed': 'Speed',
   'stat.jump': 'Jump',
   'stat.airJumps': 'Air jumps',
+  'stat.ledgeGrab': 'Ledge grab',
   'stat.wallSlide': 'Wall slide',
   'stat.wallJumps': 'Wall jumps',
   'stat.reach': 'Reach',

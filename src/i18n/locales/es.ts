@@ -333,6 +333,7 @@ export const ES: Catalog = {
     'banner.inspired': 'Inspirado en {credit}',
     'banner.continue': 'Haz clic para continuar',
 
+    'toast.debugAchievementsOff': 'Los logros están desactivados en esta partida.',
     'toast.newRun': 'Las raíces · semilla {seed}',
     'toast.seedInvalid': '«{input}» no es una semilla válida: nueva partida {seed}',
     'toast.seedVersion': 'Esta semilla es del generador v{v}; esta versión es la v{build}: la partida puede cambiar',
@@ -347,7 +348,7 @@ export const ES: Catalog = {
     'heart.blood': 'Corazón de sangre: sin recibir ningún golpe durante 30 segundos, se convierte en un corazón más.',
     'heart.bloodBroken': 'El golpe ha cortado el corazón de sangre.',
     'heart.bloodSlot': 'Corazón de sangre cargado: un corazón más.',
-    'heart.star': 'Corazón estrella: recuperas un corazón y 30 segundos intocable.',
+    'heart.star': 'Corazón estrella: recuperas un corazón y eres intocable durante 30 segundos; al tocar bloques poco sujetos, los rompes.',
     'heart.starEnd': 'La estrella se apaga.',
     'heart.berserker': 'Corazón berserker: más fuerte, más rápido, más alto. Poco alcance. Los disparos rebotan en ti.',
     'heart.berserkerLost': 'El corazón berserker se consume.',
@@ -1050,6 +1051,8 @@ export const ES: Catalog = {
     'teach.triple-jump.lesson': 'Divide una meta grande en tres etapas, cada una sobre la anterior. Termina la primera antes de preocuparte por la tercera. El impulso te lleva más lejos que un solo esfuerzo.',
     'teach.double-jump.quote': 'Aunque ya no toques el suelo, todavía puedes subir.',
     'teach.double-jump.lesson': 'Cuando el primer intento no basta, inténtalo otra vez antes de rendirte. Un segundo intento desde donde estás también es avance.',
+    'teach.ledge-grab.quote': 'Un apoyo pequeño puede bastar.',
+    'teach.ledge-grab.lesson': 'Antes de intentar un salto mayor, mira qué tienes ya al alcance. Puedes parar, agarrarte y decidir si subes o te sueltas.',
     'teach.wall-slide.quote': 'Cede un poco y la pared podrá sostener parte del peso.',
     'teach.wall-slide.lesson': 'Apoyarte en lo que ofrece resistencia puede darte espacio para ir más despacio. Nota qué te sostiene antes de soltarte.',
     'teach.wall-jump.quote': 'Lo que te detiene también puede sostenerte un paso más.',
@@ -1119,8 +1122,9 @@ export const ES: Catalog = {
     'stat.moveSpeed': 'Velocidad',
     'stat.jump': 'Salto',
     'stat.airJumps': 'Saltos en el aire',
+    'stat.ledgeGrab': 'Agarre de bordes',
     'stat.wallSlide': 'Deslizamiento por paredes',
-  'stat.wallJumps': 'Saltos en pared',
+    'stat.wallJumps': 'Saltos en pared',
     'stat.reach': 'Alcance',
     'stat.carry': 'Carga',
     'stat.kick': 'Patada',
@@ -1644,7 +1648,7 @@ export const ES: Catalog = {
       spiralgrowth: {
         name: 'Espiral de crecimiento',
         description: 'Crecer rara vez va en línea recta: gira sobre su propio centro y sigue adelante.',
-        effect: 'Cadencia ×2. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % del daño y de la excavación), y cada práctica se aplica a cada una.',
+        effect: 'Cadencia ×2. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % del daño y de la excavación), y los efectos sobre las intenciones pasan a cada hebra.',
         inspiredBy: 'la espiral de crecimiento, que se ve en conchas, hojas y cabezas de semillas (filotaxis)',
       },
       'walk-slow': {
@@ -1686,7 +1690,7 @@ export const ES: Catalog = {
       affirmation: {
         name: 'Afirmación',
         description: 'Lo que afirmas lo haces un poco más real, copia a copia.',
-        effect: 'Una intención positiva que impacta un bloque coloca una copia de ese bloque junto a él, del mismo material (solo en espacio vacío dentro de la sala).',
+        effect: 'Una intención positiva que impacta un bloque coloca una copia de ese bloque junto a él, del mismo material (solo en espacio vacío dentro de la sala). Un aliento positivo puede colocar una copia por uso.',
         inspiredBy: 'la autosugestión y el diálogo interior (Émile Coué, principios del siglo XX)',
       },
       thoughtstopping: {
@@ -1910,6 +1914,12 @@ export const ES: Catalog = {
         description: 'Dejar el suelo no es el final del impulso. El cuerpo puede subir una vez más antes de tener que bajar.',
         effect: 'Un salto más en el aire: pulsa saltar otra vez mientras estás fuera del suelo. Sube 2× un salto en tierra, controla el aire como el primer salto del triple salto y no te empuja hacia delante. Al aterrizar se recupera. Con el triple salto tienes cuatro saltos en total (el de tierra y tres en el aire); el segundo sube 8× y el tercero 16×, los dos con control completo. Los saltos en el aire son tres como mucho, den los objetos que los den. Cuenta también para el chakra Sacro.',
         inspiredBy: 'Juegos de plataformas: el salto doble (un nombre genérico de mecánica)',
+      },
+      'ledge-grab': {
+        name: 'Agarre de bordes',
+        description: 'Cuando casi alcanzas un salto, el apoyo más pequeño puede bastar.',
+        effect: 'Agárrate a un borde cuando lo alcances con la cabeza. Muévete hacia él para subir o en sentido contrario para soltarte.',
+        inspiredBy: 'Juegos de plataformas: agarre de bordes',
       },
       'wall-slide': {
         name: 'Ceder ante la pared',

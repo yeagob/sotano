@@ -5,6 +5,7 @@ import { wallSlideSpeed } from '../physics/wall-slide';
 
 import * as THREE from 'three';
 import type { Input } from '../input/input';
+import { findLedge, ledgeOpen, type Ledge } from '../physics/ledge';
 import { boxHits, moveBody, type Body } from '../physics/voxel-collide';
 import { WALK, GRAVITY, JUMP_V, AIR_CONTROL, COYOTE, JUMP_BUFFER, LADDER, STEER_RUNG } from '../physics/jump';
 import type { AirForces, AirQuery, AirVec } from '../physics/air-forces';
@@ -74,6 +75,7 @@ export interface PlayerHooks {
   land(fallSpeed: number, x: number, y: number, z: number): void;
   /** The head hit a ceiling while rising at `speed` blocks/s; returns the upward speed to keep. */
   bump(speed: number): number;
+  ledgeCatch?(): void;
   dashBreak?(x: number, y: number, z: number): boolean;
 }
 
@@ -206,6 +208,11 @@ export class Player implements Actor {
     return i < 0 ? undefined : this.removeAt(i);
   }
 
+  private ledge: Ledge | null = null;
+  private droppedLedge: Ledge | null = null;
+  private ledgeDropArmed = true;
+  private mantledGround = false;
+
   /**
    * Puts the body at a point, still, and drops every motion in progress: a carry, a push, a hold, the
    * jump buffer, the coyote time and the air jumps spent. The Player lives across travel and runs, so
@@ -214,6 +221,8 @@ export class Player implements Actor {
    * `clearStates` drops them when a run begins.
    */
   spawnAt(x: number, y: number, z: number) {
+    this.ledge = this.droppedLedge = null;
+    this.mantledGround = false;
     Object.assign(this.body, { x, y, z, vx: 0, vy: 0, vz: 0 });
     this.carrying = null;
     this.pushX = this.pushZ = 0;
@@ -370,6 +379,7 @@ export class Player implements Actor {
     this.setStance(stats.crouch >= 1 && input.held('crouch'), solid);
     if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium);
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
+    if (this.carrying || this.dashT > 0 || this.flying || opts.phased) this.ledge = null;
     if (this.carrying) this.carryStep(dt, solid);
     else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
     else if (this.flying || opts.phased) this.flyStep(dt, input, solid);
@@ -459,7 +469,27 @@ export class Player implements Actor {
     const pace = crouch ? CROUCH_SPEED : running ? RUN_SPEED : 1;
     const speed = WALK * stats.moveSpeed * pace * (fluid ? fluid.wade : 1) * (this.slowT > 0 ? SLOW_FACTOR : 1);
     const b = this.body;
-    if (b.onGround) this.airStep = 0;
+    const grab = stats.ledgeGrab >= 1 && !held && !crouch && !swim && !fluid && !this.ghost;
+    if (this.ledge) {
+      const l = this.ledge, toward = wx * l.dx + wz * l.dz;
+      if (toward >= -0.3) this.ledgeDropArmed = true;
+      if (!grab || (this.ledgeDropArmed && toward < -0.3) || !ledgeOpen(solid, b, l)) {
+        this.droppedLedge = l;
+        this.ledge = null;
+      } else {
+        this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
+        if (toward > 0.3) {
+          Object.assign(b, { x: l.x, y: l.y, z: l.z, onGround: true });
+          this.ledge = null;
+          this.mantledGround = true;
+        }
+        return;
+      }
+    }
+    if (b.onGround) {
+      if (!this.mantledGround) this.airStep = 0;
+      this.droppedLedge = null;
+    }
     // the third jump of the ladder steers fully in the air, and adds no forward speed (SKY.md §9)
     const air = this.airStep >= STEER_RUNG ? 1 : AIR_CONTROL;
     // on ice you keep sliding: far less grip to start, turn or stop
@@ -505,7 +535,10 @@ export class Player implements Actor {
     } else {
       if (this.jumpBuffer > 0 && this.coyote > 0) {
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat) * (fluid ? Math.sqrt(WADE_JUMP) : 1), 0);
-        if (v !== null) b.vy = v;
+        if (v !== null) {
+          b.vy = v;
+          if (b.onGround) { this.airStep = 0; this.mantledGround = false; }
+        }
         this.jumpBuffer = 0; this.coyote = 0;
       } else if (this.jumpBuffer > 0 && !this.float && this.airJumpReady(stats, solid)) {
         // an air jump: the next step on the ladder (2×, then 8× the height of a ground jump)
@@ -518,11 +551,26 @@ export class Player implements Actor {
       b.vy = Math.max(b.vy - GRAVITY * (this.float ? 0.15 : 1) * dt, this.float ? -6 : fluid ? -SINK * 4 : -40);
     }
     if (stats.wallSlide >= 1 && !fluid && !swim && !this.float) b.vy = wallSlideSpeed(b, solid, wx, wz);
+    const oldHead = b.y + b.h;
     const wasGround = b.onGround, fall = -b.vy, rise = b.vy, pvx = b.vx, pvz = b.vz;
     this.moveFree(solid, b, dt);
+    if (grab && !b.onGround && fall >= 0) {
+      const l = findLedge(solid, b, oldHead), drop = this.droppedLedge;
+      if (l && !(drop && Math.floor(drop.x) === Math.floor(l.x) && drop.y === l.y && Math.floor(drop.z) === Math.floor(l.z))) {
+        this.ledge = l;
+        // Walking off a ledge must catch even while the old movement away is still held.
+        this.ledgeDropArmed = wx * l.dx + wz * l.dz >= -0.3;
+        Object.assign(b, { x: l.hangX, y: l.hangY, z: l.hangZ, vx: 0, vy: 0, vz: 0 });
+        hooks.ledgeCatch?.();
+        this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
+        return;
+      }
+      if (drop && b.y + b.h < drop.y - 0.24) this.droppedLedge = null;
+    }
     // a wall stops the push too
     if (pvx !== 0 && b.vx === 0) this.pushX = 0;
     if (pvz !== 0 && b.vz === 0) this.pushZ = 0;
+    if (b.onGround && !wasGround) this.mantledGround = false;
     if (b.onGround && this.float) this.float = false;
     else if (b.onGround && !wasGround && fall > 2) hooks.land(fall, b.x, b.y, b.z);
     if (rise > 0 && b.vy === 0 && !b.onGround) b.vy = hooks.bump(rise);

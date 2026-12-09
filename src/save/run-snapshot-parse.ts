@@ -263,6 +263,7 @@ export function parseRunSnapshot(raw: unknown): RunSnapshot | null {
       header: header(o.header), inputs: inputs(o.inputs), world: world(o.world), rooms: rooms(o.rooms), things: things(o.things),
       projections: projections(o.projections), player: player(o.player), practices: practices(o.practices), story: story(o.story),
       extra: extra(o.extra), random: random(o.random),
+      ...(o.debugAchievementsOff === undefined ? {} : { debugAchievementsOff: bool(o.debugAchievementsOff, 'debugAchievementsOff') }),
     };
   } catch {
     // a Bad field, or anything else a strange value set off: the run is dropped whole

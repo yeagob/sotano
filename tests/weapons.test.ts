@@ -76,6 +76,37 @@ const run = (w: { update(dt: number): void }, seconds: number, dt: number) => {
   for (let t = 0; t < seconds - 1e-9; t += dt) w.update(dt);
 };
 
+describe('Affirmation on the beam', () => {
+  it.each([false, true])('places once per positive activation (spiral=%s)', spiral => {
+    const { host, state } = fakeHost({ shot: { formation: spiral ? { triad: false, spiral: true } : undefined } });
+    host.breakable = () => false;
+    let copies = 0;
+    host.affirmBeam = () => { copies++; return true; };
+    const beam = new Beam(new THREE.Scene(), host);
+    for (let cast = 1; cast <= 2; cast++) {
+      state.casting = true;
+      run(beam, 1.2, 1 / 60);
+      state.casting = false;
+      run(beam, 1.2, 1 / 60);
+      expect(copies).toBe(cast);
+    }
+  });
+
+  it.each(['positive', 'negative'] as const)('does not place into a blocked cell or with a negative beam (%s)', polarity => {
+    const { host, state } = fakeHost({ shot: { polarity } });
+    host.breakable = () => false;
+    let attempts = 0;
+    host.affirmBeam = () => { attempts++; return false; };
+    const beam = new Beam(new THREE.Scene(), host);
+    state.casting = true;
+    run(beam, 1.2, 1 / 60);
+    state.casting = false;
+    run(beam, 1.2, 1 / 60);
+    if (polarity === 'positive') expect(attempts).toBeGreaterThan(1);
+    else expect(attempts).toBe(0);
+  });
+});
+
 describe('active weapon', () => {
   function setup() {
     const bus = createBus();
