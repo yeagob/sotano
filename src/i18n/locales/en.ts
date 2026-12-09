@@ -1310,7 +1310,7 @@ const messages = {
   'achievement.landmark.ice.name': 'A Quiet Mind',
   'achievement.landmark.ice.desc': 'Collect Thought Stopping in the Ice Temple.',
   'achievement.landmark.port.name': 'Below the Noise',
-  'achievement.landmark.port.desc': 'Collect Freediving beneath the sea by the port.',
+  'achievement.landmark.port.desc': 'Collect Wu Wei beneath the sea by the port.',
   'achievement.landmark.mountain.name': 'I Can Take the Step',
   'achievement.landmark.mountain.desc': 'Collect Self-Efficacy in the Mountain Temple.',
   'achievement.book.page.54.name': 'Lucky Number',

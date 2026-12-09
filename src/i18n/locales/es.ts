@@ -1303,7 +1303,7 @@ export const ES: Catalog = {
     'achievement.landmark.ice.name': 'Una mente en calma',
     'achievement.landmark.ice.desc': 'Recoge Detención del pensamiento en el templo de hielo.',
     'achievement.landmark.port.name': 'Bajo el ruido',
-    'achievement.landmark.port.desc': 'Recoge Apnea bajo el mar, junto al puerto.',
+    'achievement.landmark.port.desc': 'Recoge Wu Wei bajo el mar, junto al puerto.',
     'achievement.landmark.mountain.name': 'Me atrevo a dar el paso',
     'achievement.landmark.mountain.desc': 'Recoge Autoeficacia en el templo de la montaña.',
     'achievement.book.page.54.name': 'Número de la suerte',
@@ -1681,10 +1681,10 @@ export const ES: Catalog = {
         inspiredBy: 'la kundalini, la energía enroscada de las tradiciones del yoga y el tantra',
       },
       freediving: {
-        name: 'Apnea',
-        description: 'Bajo el puerto se apaga el bullicio. Entre dos respiraciones queda tiempo para mirar a tu alrededor.',
-        effect: 'Recuperas todo el aire al recogerla bajo la zona de buceo del puerto. El aire te dura cuatro veces más bajo el agua (de 8 a 32 segundos de base). El agua sigue siendo azul, pero ves más del doble de lejos.',
-        inspiredBy: 'La apnea deportiva: recorrer el mundo submarino con una sola respiración.',
+        name: 'Wu Wei',
+        description: 'Bajo el puerto se apaga el bullicio. Cuando dejas de luchar contra la corriente, ella te lleva.',
+        effect: 'Al recogerla bajo la zona de buceo del puerto recuperas todo el aire. Bajo el agua: aire ×4 (de 8 a 32 s de base), visión ×2,4, +90 % de velocidad al nadar, +60 % al subir y +35 % de daño contra enemigos sumergidos (hasta 6 puntos extra por golpe).',
+        inspiredBy: 'Wu wei, actuar sin forzar (Tao Te Ching, cap. 37).',
       },
       prescience: {
         name: 'Presciencia',
