@@ -62,7 +62,7 @@ import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { encodeSeed, WEST_SEA_GENERATION } from '../src/core/seed';
+import { encodeSeed, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -148,9 +148,9 @@ describe('the autosave in a whole Game (#497)', () => {
     const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
     second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(new RegExp(`v${WEST_SEA_GENERATION}$`));
+    expect(second.g.seedLabel).toMatch(new RegExp(`v${OUTER_STATIONS_GENERATION}$`));
     expect(settle(second.g)).toBeNull();
-    expect(second.g.snapshot(9200)?.header.genVersion).toBe(WEST_SEA_GENERATION);
+    expect(second.g.snapshot(9200)?.header.genVersion).toBe(OUTER_STATIONS_GENERATION);
     kept(store);
   });
 
@@ -162,7 +162,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(orig.header.genVersion).toBe(51);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
-    expect(first.g.seedLabel).toMatch(new RegExp(`v${WEST_SEA_GENERATION}$`));
+    expect(first.g.seedLabel).toMatch(new RegExp(`v${OUTER_STATIONS_GENERATION}$`));
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
     if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
     expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
@@ -186,7 +186,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(51);
   });
 
-  it.each([52, WEST_SEA_GENERATION])('checkpoints a v%i tame ride only after dismount and safe exit, keeping tame state on Continue', T, async (generation) => {
+  it.each([52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION])('checkpoints a v%i tame ride only after dismount and safe exit, keeping tame state on Continue', T, async (generation) => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const { g, autosave } = await game(encodeSeed(42), store, runs, generation);
     expect(settle(g)).toBeNull();

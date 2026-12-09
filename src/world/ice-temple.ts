@@ -112,7 +112,7 @@ function facade(u: number, v: number, h: number, d: number, ground: number): num
   return -1;
 }
 
-export function createIceTemple(seed: number, cx: number, cz: number) {
+export function createIceTemple(seed: number, cx: number, cz: number, includeStations = false) {
   const x0 = cx - MID, z0 = cz - ZONE_RADIUS - 14 - LAST;
   const { links, depths } = carve(seed);
   const cells = Array.from(links.keys()).filter(c => c !== entranceCell && depths[c] > 4);
@@ -192,5 +192,10 @@ export function createIceTemple(seed: number, cx: number, cz: number) {
       return AIR;
     },
   };
-  return { structure, chests, reward, entrance: { x: cx, d: FLOOR + 1, z: z0 + LAST } };
+  // Door line and chest centre tiles stay clear. The fixtures sit along the back of two southern rooms.
+  const stations = [
+    { id: 'ice:kitchen', kind: 'kitchen', x: x0 + 19, z: z0 + 49, d: FLOOR + 1 },
+    { id: 'ice:laboratory', kind: 'laboratory', x: x0 + 33, z: z0 + 49, d: FLOOR + 1 },
+  ] as const;
+  return { structure, chests, reward, entrance: { x: cx, d: FLOOR + 1, z: z0 + LAST }, ...(includeStations ? { stations } : {}) };
 }

@@ -144,7 +144,7 @@ import {
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
-import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
+import { OUTER_LANDMARK_KEYS, outerChestAnchors, outerPracticeAnchors, stationWidth } from '../world/outer-landmark';
 import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
@@ -1194,7 +1194,10 @@ export class Game {
     const rootsItems = roots0 ? drawRootsItems(this.pools, this.rng, roots0, this.runMastery, this.rootsDrawn) : new Map<string, string>();
     this.rootsSpots = roots0 ? rootsSites(roots0, this.runMastery).map(site => ({ site, item: rootsItems.get(site.key) ?? null, again: 0, pickup: null })) : [];
     this.activate(k);
-    if (!box) this.registerOuterChests();
+    if (!box) {
+      this.registerOuterChests();
+      this.registerOuterStations();
+    }
     // the Roots' call answers for what floor 0 laid now (keys, bombs, hearts, the pedestals' practices), and later for
     // what its free chests hold; never the Sanctuary's practice, which stays shut until its sitting (CALL.md)
     this.call = callActive(this.runMastery, sandbox !== null) ? new RootsCall(this.pickups.list) : null;
@@ -2442,6 +2445,22 @@ export class Game {
     }
   }
 
+  /** Native station state and art, using the streamed world's disjoint signed coordinate key. */
+  private registerOuterStations() {
+    const t = this.dw.terrain, plans = t?.biomes.outerLandmarks;
+    if (!t || !plans) return;
+    for (const zone of OUTER_LANDMARK_KEYS) for (const a of plans[zone]?.stations ?? []) {
+      const { x, z } = a, y = t.surfaceY + a.d, key = this.stationKey(x, y, z);
+      if (a.kind === 'laboratory') {
+        this.labs.set(key, newAlembic());
+        this.alembicViews.add(x, y, z);
+      } else {
+        this.kitchens.set(key, newKitchen());
+        this.kitchenViews.add(x, y, z);
+      }
+    }
+  }
+
   private registerOuterChests() {
     const t = this.dw.terrain;
     if (!t) return;
@@ -3304,7 +3323,8 @@ export class Game {
         if (!t.biomes.outerLandmarks?.desert) { this.sandFall.remove(x, y, z); return; }
         const material = this.world.get(x, y, z);
         if (material !== AIR && !this.outerChestSupportAt(x, y, z) &&
-            !sheltersDesertChest(this.world, SURFACE_Y, x, y, z, material)) this.sandFall.remove(x, y, z);
+            !sheltersDesertChest(this.world, SURFACE_Y, x, y, z, material) &&
+            !this.desertStationFoundation(x, y, z)) this.sandFall.remove(x, y, z);
       },
     }, cx, cz);
   }
@@ -3392,6 +3412,14 @@ export class Game {
   private outerChestSupportAt(x: number, y: number, z: number): boolean {
     if (!this.dw.terrain?.biomes.outerLandmarks) return false;
     return this.chests.some(c => c.spec.outerId && c.spec.x === x && c.spec.z === z && c.spec.y - 1 === y);
+  }
+
+  /** The worm keeps the new station footprint and its one solid support course; other diamond is still diggable. */
+  private desertStationFoundation(x: number, y: number, z: number): boolean {
+    const terrain = this.dw.terrain;
+    const stations = terrain?.biomes.outerLandmarks?.desert?.stations;
+    return !!(terrain && stations?.some(a => (y === terrain.surfaceY + a.d || y === terrain.surfaceY + a.d - 1) &&
+      z === a.z && x >= a.x && x < a.x + stationWidth(a.kind)));
   }
 
   /** Whether the cell holds the player; never excavate a voxel through them. */
@@ -5916,13 +5944,18 @@ export class Game {
     return this.stats.all.twinCast >= 1 ? this.player.castSide : 1;
   }
 
+  /** Underground indices stay unchanged; exterior coordinates cannot alias them or each other. */
+  private stationKey(x: number, y: number, z: number): number {
+    return this.world.damageKey?.(x, y, z) ?? this.world.idx(x, y, z);
+  }
+
   /** Both solid halves address one bulb, one cooldown and one saved record at the hearth. */
   private labAnchorX(x: number, y: number, z: number) {
-    return this.rng?.genVersion === 50 || this.labs.has(this.world.idx(x, y, z)) ? x : x - 1;
+    return this.rng?.genVersion === 50 || this.labs.has(this.stationKey(x, y, z)) ? x : x - 1;
   }
 
   private labAt(x: number, y: number, z: number) {
-    return this.labs.get(this.world.idx(this.labAnchorX(x, y, z), y, z));
+    return this.labs.get(this.stationKey(this.labAnchorX(x, y, z), y, z));
   }
 
   /** Right click on the alembic: the top of the hand goes into its bulb (game/alembic.ts). */
@@ -5951,7 +5984,7 @@ export class Game {
 
   /** Right click on the kitchen: the part on top of the hand is cooked into a meal (game/kitchen.ts). */
   private cookAt(x: number, y: number, z: number) {
-    const k = this.kitchens.get(this.world.idx(x, y, z));
+    const k = this.kitchens.get(this.stationKey(x, y, z));
     const p = this.player, top = p.active;
     if (!k || top === undefined) { sfx.denied(); return; }
     if (typeof top === 'number' || isFlask(top)) {
@@ -5981,7 +6014,7 @@ export class Game {
   private hitLab(x: number, y: number, z: number, polarity: Polarity) {
     // Canonicalise both hits: the event belongs to the hearth and the finished flask to its stand.
     x = this.labAnchorX(x, y, z);
-    const a = this.labs.get(this.world.idx(x, y, z));
+    const a = this.labs.get(this.stationKey(x, y, z));
     if (!a) return;
     const { result: r, flask } = labBrew(a, polarity, this.bus, x, y, z);
     devlog.line(`alembic ${cell(x, y, z)}: intention ${polarity} -> ${r}${flask ? ` (${flask.potion}${flask.echo ? ` ${flask.echo}` : ''})` : ''}`);

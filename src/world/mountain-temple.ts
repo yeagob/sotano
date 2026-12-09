@@ -62,6 +62,14 @@ export function mountainTemplePractice(tx: number, tz: number, floor: number) {
   return { id: 'mountain:selfefficacy', item: 'selfefficacy' as const, x: tx + VOW_U, z: tz + VOW_W, d: floor + deck(distance(VOW_U, VOW_W)) + 2 };
 }
 
+/** Floor-height side galleries, below the star-stone oculus and away from the entrance axes. */
+export function mountainTempleStations(tx: number, tz: number, floor: number) {
+  return [
+    { id: 'mountain:kitchen', kind: 'kitchen', x: tx + 5, z: tz + 14, d: floor + deck(14) + 1 },
+    { id: 'mountain:laboratory', kind: 'laboratory', x: tx - 6, z: tz + 14, d: floor + deck(14) + 1 },
+  ] as const;
+}
+
 /** Standalone formula for new worlds. Do not select this builder when reconstructing the legacy summit shrine. */
 export function mountainTempleStructure(tx: number, tz: number, floor: number): Structure {
   const links = galleries(tx, tz);

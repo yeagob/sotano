@@ -4,7 +4,7 @@ import { RunRandom } from '../src/core/rng';
 import { raycastVoxels } from '../src/physics/raycast';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { Mountains } from '../src/world/mountains';
-import { OUTER_LANDMARK_KEYS, type ChestAnchor, type OuterLandmarkPlan } from '../src/world/outer-landmark';
+import { OUTER_LANDMARK_KEYS, stationWidth, type LandmarkPoint, type OuterLandmarkPlan } from '../src/world/outer-landmark';
 import { outerLandmarkFactoryForRun } from '../src/world/outer-landmark-content';
 import { SandFall } from '../src/world/sand-fall';
 import { VoxelWorld } from '../src/world/world';
@@ -43,7 +43,7 @@ function approaches(w: VoxelWorld, plan: OuterLandmarkPlan): Set<string> {
   return visited;
 }
 
-function canSeeChest(w: VoxelWorld, a:ChestAnchor, visits:Set<string>) {
+function canSeeCell(w: VoxelWorld, a:LandmarkPoint, visits:Set<string>) {
   const {x,d,z}=a, y=y0+d;
   for (const [dx,dz] of around) {
     for (const dy of [0,-1,1]) {
@@ -57,7 +57,7 @@ function canSeeChest(w: VoxelWorld, a:ChestAnchor, visits:Set<string>) {
 }
 
 describe('full streamed world and authored chest approach', () => {
-  for (const version of [52,53]) for (const seed of [0,42,0xBEEF]) it('each chest really exists and can be approached without touching it through a wall (v'+version+', seed '+seed+')', {timeout: 75000}, () => {
+  for (const version of [52,53,54]) for (const seed of [0,42,0xBEEF]) it('each chest really exists and can be approached without touching it through a wall (v'+version+', seed '+seed+')', {timeout: 75000}, () => {
     const [w,t] = world(seed,version);
     const inaccessible: string[] = [];
     for (const zone of OUTER_LANDMARK_KEYS) {
@@ -78,6 +78,16 @@ describe('full streamed world and authored chest approach', () => {
         const {x,z,d}=plan.reward;
         expect(visited.has(`${x},${y0+d},${z}`) || around.some(([dx,dz])=>visited.has(`${x+dx},${y0+d-1},${z+dz}`)),plan.reward.id).toBe(true);
       }
+      for (const a of plan.stations ?? []) {
+        const y = y0 + a.d, kind = a.kind === 'laboratory' ? MAT.alembic : MAT.kitchen;
+        for (let dx = 0; dx < stationWidth(a.kind); ++dx) {
+          expect(w.get(a.x + dx,y,a.z),a.id).toBe(kind);
+          expect(w.get(a.x + dx,y + 1,a.z),a.id).toBe(AIR);
+          expect(w.solid(a.x + dx,y - 1,a.z),a.id).toBe(true);
+          expect(w.elemAt(a.x + dx,y + 1,a.z),a.id).toBe(0);
+          expect(canSeeCell(w,{ ...a, x:a.x+dx },visited),a.id + ' half ' + dx).toBe(true);
+        }
+      }
       for (const a of plan.chests) {
         expect(w.get(a.x,y0+a.d,a.z),a.id).toBe(MAT.chest);
         expect(t.base(a.x,y0+a.d,a.z),a.id).toBe(MAT.chest);
@@ -85,7 +95,7 @@ describe('full streamed world and authored chest approach', () => {
         expect(w.solid(a.x,y0+a.d-1,a.z),a.id).toBe(true);
         expect(w.breakable(a.x,y0+a.d,a.z),a.id).toBe(true);
         expect(t.elemAt(a.x,y0+a.d+1,a.z),a.id).toBe(0);
-        if (!canSeeChest(w,a,visited)) inaccessible.push(a.id);
+        if (!canSeeCell(w,a,visited)) inaccessible.push(a.id);
       }
     }
     expect(inaccessible).toEqual([]);
