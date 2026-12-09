@@ -954,6 +954,7 @@ export class Game {
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
     this.keeper.live = !this.backdropOnly && sandbox === null;
+    this.keeper.debugRun = false;
     this.heightWatch.reset();
     // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
     const resume = this.resumeInputs;
@@ -1021,6 +1022,7 @@ export class Game {
       staircase: resume ? resume.staircase : this.keeper.staircase,
     };
     this.runId = randomRoot().toString(16).padStart(8, '0');
+    if (this.runDebug) this.markDebugCommand();
     this.playStart = this.time;
     this.dw = createDungeonWorld(this.rng, this.dungeon);
     this.world = this.dw;
@@ -1243,6 +1245,17 @@ export class Game {
     this.runSave = save;
   }
 
+  /** Called by gameplay-altering debug commands before they change the run. */
+  markDebugCommand(): void {
+    if (!this.keeper.live || this.keeper.debugRun) return;
+    this.keeper.debugRun = true;
+    const runId = this.runId;
+    queueMicrotask(() => {
+      if (this.runId === runId && this.keeper.debugRun) this.hud.toast('toast.debugAchievementsOff');
+    });
+    this.runSave?.request();
+  }
+
   /** The save record this tab holds (read-only view): the import plan reads it (src/save/transfer.ts). */
   get saveRecord(): Readonly<LoadedMeta> { return this.meta; }
 
@@ -1297,6 +1310,7 @@ export class Game {
         runVersion: RUN_VERSION, genVersion: GEN_VERSION, runId: this.runId, savedAt: now, floor: this.depth,
         seedLabel: this.seedLabel, playMs: Math.max(0, Math.round((this.time - this.playStart) * 1000)),
       },
+      ...(this.keeper.debugRun ? { debugAchievementsOff: true } : {}),
       inputs: { seed: this.seed, ...this.startInputs },
       world: captureWorld({ w: this.dw, floors: [...this.floors.keys()], stories: this.tree.grownOrder(), terrain: this.dw.terrain }),
       rooms: {
@@ -1420,6 +1434,7 @@ export class Game {
     this.cancelKairos();
     this.resumeInputs = s.inputs;
     this.begin(s.inputs.seed >>> 0, null);
+    this.keeper.debugRun = s.debugAchievementsOff === true;
     if (!this.backdropOnly) music.runStart();
     for (const k of s.world.floors) this.carve(k);
     for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);

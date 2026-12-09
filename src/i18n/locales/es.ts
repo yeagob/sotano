@@ -333,6 +333,7 @@ export const ES: Catalog = {
     'banner.inspired': 'Inspirado en {credit}',
     'banner.continue': 'Haz clic para continuar',
 
+    'toast.debugAchievementsOff': 'Los logros están desactivados en esta partida.',
     'toast.newRun': 'Las raíces · semilla {seed}',
     'toast.seedInvalid': '«{input}» no es una semilla válida: nueva partida {seed}',
     'toast.seedVersion': 'Esta semilla es del generador v{v}; esta versión es la v{build}: la partida puede cambiar',

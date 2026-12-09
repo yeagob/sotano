@@ -35,6 +35,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon') {
   Object.assign(g, {
     realm, spirit: 40, sandbox: null, underground: null, maxDepth: 0, visited: new Set(),
     bus: createBus(),
+    keeper: { live: false },
     stats: { get: (k: string) => (k === 'maxHearts' ? 3 : 0) },
     player: { invulnT: 0, keys: 0, bombs: 1, hp: 4 },
     gate: { busy: false, start: vi.fn() },
