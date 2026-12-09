@@ -36,7 +36,7 @@ export function outerLandmarkFactoryForRun(run: RunRandom): OuterLandmarkFactory
     const orient = (plan: OuterLandmarkPlan) => westSea ? reflectPlanX(plan, cx) : plan;
     const { z, floor } = temple, x = originalX(temple.x);
     return {
-      port: orient(createPortVillage(originalX(village.x), village.z, { westCoast: westSea })),
+      port: orient(createPortVillage(originalX(village.x), village.z)),
       desert: createDesertCastle(seed, cx, cz),
       ice: createIceTemple(seed, cx, cz),
       mountain: orient({

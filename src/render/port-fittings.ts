@@ -1,8 +1,9 @@
-// A single instanced draw for all eight berths, only resident in sight of the port. The underlying
-// voxel is always the authority: when a bed is dug out, its pillow and quilt disappear with it.
+// One instanced draw for the eight berths and the west dive finishes, only resident near the port.
+// The underlying voxel remains the authority: when a support is mined, its fitting disappears.
 import * as THREE from 'three';
 import { MAT } from '../content/materials';
 import { pal, type PalToken } from '../content/palette';
+import { PORT_DIVE, portApneaCell } from '../world/port-apnea';
 import { SEA } from '../world/void';
 
 type V = readonly [number, number, number];
@@ -36,7 +37,57 @@ export function berthFittings(): Fitting[] {
   }
   return fittings;
 }
-const parts = berthFittings();
+/** A stone anchor relief sits above head height on both faces of the existing canopy. Slim stone
+ * inlays guide the dive and continue onto the old underwater arch. These are render-only: the
+ * v53 Wave Gate's actual voxel/material grid and all saved checkpoint positions stay identical. */
+export function westDiveFittings(): Fitting[] {
+  const { u, w, mouth } = PORT_DIVE, deck = SEA + 2;
+  const parts: Fitting[] = [];
+  for (const face of [-1, 1]) {
+    const base = [u + (face < 0 ? 0 : 1), deck + 5, w] as const;
+    const expected = portApneaCell(base[0], base[1], base[2]);
+    const plane = u + (face < 0 ? 0 : 2);
+    let order = 0;
+    const relief = (z16: number, y16: number, span16: number, high16: number, raised = false) => {
+      const z = w + .5 + z16 / 16, y = deck + y16 / 16;
+      const joint = ++order / 4096; // overlapping carving pieces do not share a plane
+      parts.push({ base, expected, pos: [plane + face * (1/32 + joint), y, z], size: [1/16, (high16+1)/16, (span16+2)/16], colour: 'mat.slate.outline' });
+      parts.push({ base, expected, pos: [plane + face * ((raised ? 3 : 2)/16 + joint), y, z], size: [2/16, high16/16, span16/16], colour: raised ? 'limestone.hi' : 'limestone.base' });
+    };
+    relief(0, 79, 6, 43, true); // shank
+    relief(0, 84, 32, 4); // stock
+    relief(0, 111, 14, 4, true); // eye lintel: leave its centre empty
+    for (const side of [-1, 1]) {
+      relief(side * 7, 105, 4, 10, true);
+      relief(side * 6, 58, 12, 4);
+      relief(side * 16, 62, 12, 7, true);
+      relief(side * 26, 69, 12, 8);
+      relief(side * 32, 77, 7, 12, true);
+      relief(side * 28, 79, 8, 4);
+    }
+  }
+  for (const side of [-1, 1]) {
+    const a = u + side * 2;
+    const d = deck;
+    // Narrow, pale deck edge strips do not paint a walkable surface over the plunge opening.
+    for (const j of [-1, 0, 1]) {
+      const base = [a,d,w+j] as const;
+      parts.push({ base, expected: portApneaCell(...base), pos: [a+.5-side*5/16,d+1+1/32,w+j+.5], size: [2/16,1/16,14/16], colour: 'limestone.hi' });
+    }
+    // Pale bands start low on the actual jamb; their depth is legible from outside the cave.
+    for (const y of [PORT_DIVE.d, -4]) {
+      const base = [a,y,mouth] as const, face = a + (side < 0 ? 1 : 0);
+      parts.push({ base, expected: portApneaCell(...base), pos: [face-side/32,y+.5,mouth+.5], size: [1/16,3/16,14/16], colour: 'limestone.hi' });
+    }
+  }
+  for (let z=w+2; z<mouth; z++) for (const x of [u-1,u,u+1]) {
+    const base = [x,-3,z] as const;
+    parts.push({ base, expected: portApneaCell(...base), pos: [x+.5,-3-1/64,z+.5], size: [15/16,1/32,15/16], colour: 'mat.slate.outline' });
+  }
+  return parts;
+}
+
+const eastParts = berthFittings(), westParts = [...eastParts, ...westDiveFittings()];
 export class PortFittings {
   private mesh?: THREE.InstancedMesh<THREE.BoxGeometry,THREE.MeshBasicMaterial>;
   private revision = -1;
@@ -48,6 +99,7 @@ export class PortFittings {
       if (this.mesh) { this.dispose(); }
       return;
     }
+    const parts = this.coastAxis === -1 ? westParts : eastParts;
     if (!this.mesh) {
       const geometry=new THREE.BoxGeometry(1,1,1);
       const normal=geometry.attributes.normal;
@@ -58,7 +110,7 @@ export class PortFittings {
       }
       geometry.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
       const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshBasicMaterial({vertexColors:true}),parts.length);
-      mesh.name='port-berths'; mesh.position.set(this.vx,this.surface,this.vz);
+      mesh.name='port-fittings'; mesh.position.set(this.vx,this.surface,this.vz);
       this.root.add(mesh); this.mesh=mesh; this.revision=-1;
     }
     if (revision===this.revision) { return; }
