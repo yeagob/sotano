@@ -324,7 +324,7 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: 
   });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
-  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer);
+  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer, rr.genVersion);
   return w;
 }
 

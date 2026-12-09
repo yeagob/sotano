@@ -54,8 +54,8 @@ export class HarbourReef {
   private aim: Point = { x: 0, y: 0, z: 0 };
   // Two independent reefs within a swim from the dock. The walks, homes and boat stay safe.
   private homes: Point[];
-  constructor(vx:number, vz:number, surface:number, private readonly host: ReefHost) {
-    this.homes = [-15, 15].map(z => ({ x: vx+45.5, y: surface-2.7, z: vz+z+0.5 }));
+  constructor(vx:number, vz:number, surface:number, private readonly host: ReefHost, private readonly coastAxis: 1 | -1 = 1) {
+    this.homes = [-15, 15].map(z => ({ x: vx+0.5+this.coastAxis*45, y: surface-2.7, z: vz+z+0.5 }));
   }
   clear() {
     // A portal / realm change may clear this actor between the retreat and the next reef update.
@@ -112,7 +112,7 @@ export class HarbourReef {
       !raycastVoxels((x,y,z)=>!host.wet(x,y,z), b.x,b.y+b.h*0.5,b.z,
         target.x-b.x,target.y-b.y-b.h*0.5,target.z-b.z,Math.hypot(target.x-b.x,target.y-b.y-b.h*0.5,target.z-b.z));
     this.phase+=dt*0.37;
-    const patrol = { x:home.x+3*Math.sin(this.phase),y:home.y+0.4*Math.cos(this.phase),z:home.z+2*Math.cos(this.phase) };
+    const patrol = { x:home.x+this.coastAxis*3*Math.sin(this.phase),y:home.y+0.4*Math.cos(this.phase),z:home.z+2*Math.cos(this.phase) };
     this.left-=dt;
     if (!canHunt && this.mode !== 'rest') { this.mode='patrol'; }
     if (this.mode==='rest' && this.left<=0) { this.mode='patrol'; }

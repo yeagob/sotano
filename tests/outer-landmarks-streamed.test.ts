@@ -14,7 +14,7 @@ const around = [[1,0],[-1,0],[0,1],[0,-1]];
 
 function world(seed: number, version: number) {
   const r = new RunRandom(seed, version);
-  const t = new Mountains(r.fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, y0, WORLD_SIZE, outerLandmarkFactoryForRun(r));
+  const t = new Mountains(r.fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1, y0, WORLD_SIZE, outerLandmarkFactoryForRun(r), r.genVersion);
   const w = new VoxelWorld(16, WORLD_SIZE.sy, 16);
   w.terrain = t;
   return [w,t] as const;
@@ -57,12 +57,12 @@ function canSeeChest(w: VoxelWorld, a:ChestAnchor, visits:Set<string>) {
 }
 
 describe('full streamed world and authored chest approach', () => {
-  for (const seed of [0,42,0xBEEF]) it('each chest really exists and can be approached without touching it through a wall (seed '+seed+')', {timeout: 75000}, () => {
-    const [w,t] = world(seed,52);
+  for (const version of [52,53]) for (const seed of [0,42,0xBEEF]) it('each chest really exists and can be approached without touching it through a wall (v'+version+', seed '+seed+')', {timeout: 75000}, () => {
+    const [w,t] = world(seed,version);
     const inaccessible: string[] = [];
     for (const zone of OUTER_LANDMARK_KEYS) {
       const plan=t.biomes.outerLandmarks?.[zone];
-      if (!plan) throw new Error('Missing v52 plan: '+zone);
+      if (!plan) throw new Error('Missing v'+version+' plan: '+zone);
       if (plan.gate) {
         const {x,z,d}=plan.gate;
         expect(w.get(x,y0+d,z),zone+' sealed threshold').toBe(MAT.diamond);

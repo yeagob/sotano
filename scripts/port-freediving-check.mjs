@@ -4,7 +4,8 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 const seed=process.env.ROOTS_PORT_QA_SEED || 'F6AAAAAB';
-const url=(process.env.ROOTS_PORT_QA_URL || 'http://127.0.0.1:4188/')+'?test&seed='+seed;
+const version=process.env.ROOTS_PORT_QA_VERSION;
+const url=(process.env.ROOTS_PORT_QA_URL || 'http://127.0.0.1:4188/')+'?test&seed='+seed+(version?'&v='+version:'');
 const shots=process.env.ROOTS_PORT_QA_SHOTS;
 const artworkOnly=process.argv.includes('--artwork-only');
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -19,8 +20,9 @@ try {
     await mkdir(shots,{recursive:true});
     await page.evaluate(()=>{
       const g=window.S.game,a=g.dw.terrain.biomes.outerLandmarks.port.reward;
-      g.paused=true;g.teleport(a.x+10.5,g.dw.terrain.surfaceY+3,a.z+9.5);
-      g.player.yaw=Math.atan2(10,9);g.player.pitch=.095;g.hands.scene.visible=false;
+      const coast=g.dw.terrain.biomes.coastAxis;
+      g.paused=true;g.teleport(a.x+.5+coast*10,g.dw.terrain.surfaceY+3,a.z+9.5);
+      g.player.yaw=Math.atan2(coast*10,9);g.player.pitch=.095;g.hands.scene.visible=false;
     });
     const css=await page.addStyleTag({content:'body > *:not(#game){visibility:hidden!important} #corner,#corner *,#minimap{display:none!important}'});
     await page.waitForTimeout(6000);await page.screenshot({path:join(shots,'wave-gate.png')});
@@ -37,13 +39,13 @@ try {
       const {PORT_DIVE}=await import('/src/world/port-apnea.ts');
       const g=window.S.game,t=g.dw.terrain,v=t.biomes.village,p=g.player;
       const r=t.biomes.outerLandmarks?.port?.reward;
-      if(g.rng.genVersion!==52 || !r) throw Error('Run does not use Wave Gate generation');
+      if(!r) throw Error('Run does not use Wave Gate generation');
       const source=g.pickups.list.filter(o=>o.outerRewardId===r.id&&!o.taken);
       if(source.length!==1)throw Error('Expected exactly one registered Freediving');
       const q=source[0], y0=t.surfaceY, x=q.x,z=q.z;
       const capacity=g.stats.get('breath'),delta=1/120;g.paused=true;
       if(capacity!==8 || g.inventory.has(r.item) || p.flying || p.ghost) throw Error('Not a normal first dive');
-      g.teleport(r.x-1.6,y0+3,z);p.yaw=0;p.pitch=0;g.input.engaged=true;
+      g.teleport(x-t.biomes.coastAxis*2.1,y0+3,z);p.yaw=0;p.pitch=0;g.input.engaged=true;
       const wet=()=>g.bodyMedium(p.body,p.eyeHeight).head?.key==='water';
       const originalHeld=g.input.held.bind(g.input), mv=g.input.touchMove;
       const speed=(v)=>Math.max(-1,Math.min(1,v*3));
@@ -73,7 +75,7 @@ try {
         for(let i=0;i<800&&wet();i++)tick(x,mouth);
         if(wet()||p.hp!==hp||p.breath<=24||p.flying)throw Error('Unable to surface safely with ordinary controls');
         // Reach the dry checkpoint via the port's existing water-level mooring steps.
-        const pierX=v.x+51.5,waterSide=v.z+9.5,dock=v.z+5.5;
+        const pierX=v.x+.5+t.biomes.coastAxis*51,waterSide=v.z+9.5,dock=v.z+5.5;
         for(let i=0;i<1200&&(Math.abs(p.body.x-pierX)>.18||Math.abs(p.body.z-waterSide)>.18);i++)tick(pierX,waterSide);
         for(let i=0;i<800&&(p.body.z>dock+.2||!p.body.onGround);i++)tick(pierX,dock);
         up=false;for(let i=0;i<15;i++)tick(pierX,dock);

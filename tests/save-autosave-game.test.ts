@@ -62,7 +62,7 @@ import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { encodeSeed } from '../src/core/seed';
+import { encodeSeed, WEST_SEA_GENERATION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -93,9 +93,9 @@ function memoryRecord(): { store: MetaStore & { text: string | null } } {
   return { store };
 }
 
-async function game(seed: string, store: MetaStore, runs: MemoryRunStore) {
+async function game(seed: string, store: MetaStore, runs: MemoryRunStore, generation?: number) {
   const { Game } = await import('../src/game/game');
-  const g = new Game({} as HTMLCanvasElement, seed, { meta: loadMeta(store), store });
+  const g = new Game({} as HTMLCanvasElement, seed, { meta: loadMeta(store), store }, false, generation);
   const autosave = new RunAutosave(runs, () => 7000);
   const saved = await autosave.open();
   g.attachRunSave(autosave);
@@ -113,7 +113,7 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
-  it('imports a real v50 save, continues it again, carves future floors with v50, and only starts v52 on New game', T, async () => {
+  it('imports a real v50 save, continues it again, carves future floors with v50, and only starts the current generation on New game', T, async () => {
     const { readFileSync } = await import('node:fs');
     const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v50.rootsave'));
     if (!decoded.ok) throw Error('historical fixture must decode');
@@ -148,7 +148,10 @@ describe('the autosave in a whole Game (#497)', () => {
     const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
     second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(/v52$/); kept(store);
+    expect(second.g.seedLabel).toMatch(new RegExp(`v${WEST_SEA_GENERATION}$`));
+    expect(settle(second.g)).toBeNull();
+    expect(second.g.snapshot(9200)?.header.genVersion).toBe(WEST_SEA_GENERATION);
+    kept(store);
   });
 
   it('imports and re-exports a genuine two-cell v51 save without enabling the outer landmarks', T, async () => {
@@ -159,7 +162,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(orig.header.genVersion).toBe(51);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
-    expect(first.g.seedLabel).toMatch(/v52$/);
+    expect(first.g.seedLabel).toMatch(new RegExp(`v${WEST_SEA_GENERATION}$`));
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
     if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
     expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
@@ -183,9 +186,9 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(51);
   });
 
-  it('checkpoints a v52 tame ride only after dismount and safe exit, keeping tame state on Continue', T, async () => {
+  it.each([52, WEST_SEA_GENERATION])('checkpoints a v%i tame ride only after dismount and safe exit, keeping tame state on Continue', T, async (generation) => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
-    const { g, autosave } = await game(encodeSeed(42), store, runs);
+    const { g, autosave } = await game(encodeSeed(42), store, runs, generation);
     expect(settle(g)).toBeNull();
     const x = g as Any, w = x.worm;
     w.state = 'cruise'; w.tamed = true; w.warmth = 5; w.rodeTame = true;
@@ -201,6 +204,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(w.state).toBe('cruise'); // do not despawn it in the current world
     await autosave.flush();
     const saved = await autosave.savedRun();
+    expect(saved?.header.genVersion).toBe(generation);
     expect(saved?.extra.worm).toMatchObject({ state: 'hidden', tamed: true, warmth: 5, rodeTame: true });
     const h = await game(encodeSeed(9), store, runs);
     if (!saved) throw Error('tame checkpoint was lost');

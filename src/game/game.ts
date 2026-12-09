@@ -139,12 +139,12 @@ import {
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
 import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
-import { OUTER_LANDMARK_GENERATION, outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
+import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
-import { outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
+import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
 import { GROUND } from '../world/grid';
@@ -2594,7 +2594,7 @@ export class Game {
     if (world !== this.dw) return sim;
     // falling sand hears every changed cell too (worm-desert/README.md): a cell that turns to air under sand starts it falling
     const wake = world.onChange;
-    const placedFalls = this.rng.genVersion === OUTER_LANDMARK_GENERATION;
+    const placedFalls = supportsOuterLandmarks(this.rng.genVersion);
     world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z, placedFalls); };
     return sim;
   }
@@ -2759,6 +2759,10 @@ export class Game {
 
   /** The test bench's zone buttons: stands the player on the surface of an Outer Void zone (world/outer-zones.ts),
    *  from underground or the surface. False in the sky, in the sandbox, while a fade runs, or with no surface. */
+  debugZoneDirection(zone: OuterZone) {
+    return this.dw?.terrain?.biomes.directionOf(OUTER_ZONE_BIOME[zone])?.cardinal;
+  }
+
   debugZone(zone: OuterZone): boolean {
     this.markDebugCommand();
     const m = this.dw?.terrain;
@@ -3369,7 +3373,7 @@ export class Game {
 
   private updateSand(dt: number) {
     if (!this.sandFall.pending) return;
-    const modern = this.rng.genVersion === OUTER_LANDMARK_GENERATION;
+    const modern = supportsOuterLandmarks(this.rng.genVersion);
     const excavates = this.dw.terrain?.biomes.outerLandmarks?.desert !== undefined;
     const blocked = (x: number, y: number, z: number) => this.bodyIn(x, y, z);
     if (!modern) { this.sandFall.step(this.world, undefined, blocked, excavates); return; }
@@ -3404,7 +3408,7 @@ export class Game {
    * Edge/foot contact, fluids, and intentionally phased players are not entombed. */
   private playerHeadBuried(): boolean {
     const p = this.player, b = p.body;
-    return this.rng.genVersion === OUTER_LANDMARK_GENERATION && !p.dead && !p.ghost && !this.phasing &&
+    return supportsOuterLandmarks(this.rng.genVersion) && !p.dead && !p.ghost && !this.phasing &&
       this.world.solid(Math.floor(b.x), Math.floor(b.y + p.eyeHeight), Math.floor(b.z));
   }
 
@@ -3781,7 +3785,7 @@ export class Game {
     const t = this.dw.terrain;
     if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
-    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z));
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis);
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
     return new HarbourReef(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
@@ -3799,7 +3803,7 @@ export class Game {
         spatial.cue('windup', b.x, b.y, b.z);
         this.particles.burst(b.x,b.y+b.h,b.z,pal('el.water.foam'),6,0.8,0.05);
       },
-    });
+    }, t.biomes.coastAxis);
   }
 
   private updateHabitats(dt: number) {

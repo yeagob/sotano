@@ -42,6 +42,7 @@ export interface BenchGame {
   debugSky(): void;
   debugSkyFloor(k: number): boolean;
   debugZone(zone: OuterZone): boolean;
+  debugZoneDirection?(zone: OuterZone): 'east' | 'south' | 'west' | 'north' | undefined;
   refillSpirit(): void;
   give(id: string): void;
   grant(id: string): boolean;

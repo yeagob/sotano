@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { startRecording } from './recording.mjs';
-const url=(process.env.ROOTS_PORT_QA_URL || 'http://127.0.0.1:4188/')+'?test&seed=F6AAAAAB';
+const version=process.env.ROOTS_PORT_QA_VERSION;
+const url=(process.env.ROOTS_PORT_QA_URL || 'http://127.0.0.1:4188/')+'?test&seed=F6AAAAAB'+(version?'&v='+version:'');
 const fixture=process.argv.includes('--fixture');
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const rec=await startRecording(browser,{feature:'harbour',slug:fixture?'candidate-reef':'integrated-reef',issue:665,url,navigate:false,
@@ -19,7 +20,8 @@ try{
   const anchors=await page.evaluate(async fixture=>{
     const g=window.S.game,t=g.dw.terrain,b=t.biomes;
     const {createPortVillage}=await import('/src/world/port-village.ts');
-    const plan=createPortVillage(b.village.x,b.village.z);
+    const plan=fixture ? createPortVillage(b.village.x,b.village.z) : b.outerLandmarks?.port;
+    if(!plan)throw Error('Missing port plan');
     const {MAT}=await import('/src/content/materials.ts');
     if(fixture){
       b.structures[b.structures.findIndex(s=>s.key==='village')]=plan.structure;
@@ -30,7 +32,7 @@ try{
     const top=t.surfaceY,an=plan.chests;
     const cells=an.map(c=>[c.id,t.block(c.x,top+c.d-1,c.z),t.block(c.x,top+c.d,c.z),t.block(c.x,top+c.d+1,c.z)]);
     if(!cells.every(c=>c[1]===MAT.crate && c[2]===(fixture?0:MAT.chest) && c[3]===0))throw Error(JSON.stringify(cells));
-    window.qaPort={vx:b.village.x,vz:b.village.z,s:top};
+    window.qaPort={vx:b.village.x,vz:b.village.z,s:top,axis:b.coastAxis};
     g.portFittings?.update(b.village.x,b.village.z,t.editVersion);
     return cells;
   },fixture);
@@ -39,8 +41,8 @@ try{
   async function pose(dx,dy,dz,yaw,pitch,name){
     await page.evaluate(({dx,dy,dz,yaw,pitch})=>{
       const g=window.S.game, v=window.qaPort,p=g.player;
-      g.teleport(v.vx+dx,v.s+dy,v.vz+dz);
-      p.yaw=yaw;p.pitch=pitch;g.paused=true;
+      g.teleport(v.vx+.5+v.axis*(dx-.5),v.s+dy,v.vz+dz);
+      p.yaw=v.axis*yaw;p.pitch=pitch;g.paused=true;
     },{dx,dy,dz,yaw,pitch});
     await page.waitForTimeout(800);
     await page.waitForFunction(()=>{const g=window.S.game;return g.chunks.prepareBackdrop(g.camera,80);},null,{polling:100,timeout:120000});
@@ -49,11 +51,11 @@ try{
   await pose(9,24,51,0.15,-0.44,'village');await pose(-10,3,-10,0.69,-0.27,'berth');
   const metrics=await page.evaluate(async ()=>{
     const g=window.S.game,v=window.qaPort,p=g.player,reef=g.harbour;
-    const set=(x,y,z)=>{p.body.x=v.vx+x;p.body.y=v.s+y;p.body.z=v.vz+z;p.invulnT=0;};
+    const set=(x,y,z)=>{p.body.x=v.vx+.5+v.axis*(x-.5);p.body.y=v.s+y;p.body.z=v.vz+z;p.invulnT=0;};
     const ray=()=>g.enemies.list.find(e=>e.def==='harbour-ray'&&e.alive&&!e.hidden);
     set(46,3,-15); const hp=p.hp; for(let n=0;n<180;n++)reef.update(1/60,p.body,p.body.h);
     if(!ray() || hp!==p.hp)throw Error('No safe encounter on dock');
-    const e=ray();set(e.body.x-v.vx,e.body.y-v.s-0.8,e.body.z-v.vz);
+    const e=ray();set(.5+v.axis*(e.body.x-v.vx-.5),e.body.y-v.s-0.8,e.body.z-v.vz);
     const tic=performance.now();
     for(let n=0;n<80;n++)reef.update(1/60,p.body,p.body.h);
     const wetMs=(performance.now()-tic)/80;
