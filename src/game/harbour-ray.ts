@@ -14,14 +14,16 @@ export const HARBOUR_RAY: EnemyDef = {
   behaviour: { name: 'reef', update() {} }, // the water territory owns motion, never a room flow field
   model: [
     { name: 'body', size: [10*TX, 4*TX, 14*TX], pos: [0, 3*TX, 0], color: pal('living.base') },
-    { size: [6*TX, 2*TX, 8*TX], pos: [0, 5*TX, 2*TX], color: pal('living.hi') },
+    { name: 'ray-crown', size: [8*TX, 2*TX, 8*TX], pos: [0, 5*TX, 2*TX], color: pal('living.hi') },
     ...([-1, 1] as const).flatMap(sign => [
       { size: [7*TX, 2*TX, 9*TX] as [number,number,number], pos: [sign*7*TX, 3*TX, -TX] as [number,number,number], color: pal('living.base') },
       { size: [4*TX, TX, 5*TX] as [number,number,number], pos: [sign*12*TX, 3*TX, -2*TX] as [number,number,number], color: pal('living.dark') },
-      { name: 'tell', size: [2*TX, TX, 2*TX] as [number,number,number], pos: [sign*3*TX, 5.5*TX, 5*TX] as [number,number,number], color: pal('living.glow'), glow: true },
+      // The soles touch the crown; no visible eye face shares its render plane.
+      { name: 'tell', size: [2*TX, TX, 2*TX] as [number,number,number], pos: [sign*2.5*TX, 6.5*TX, 4.5*TX] as [number,number,number], color: pal('living.glow'), glow: true },
     ]),
-    { size: [3*TX, 2*TX, 10*TX], pos: [0, 2*TX, -11*TX], color: pal('living.dark') },
-    { size: [TX, TX, 6*TX], pos: [0, 2*TX, -18*TX], color: pal('living.hi') },
+    // Nested joints keep the old taper without extending through the reef during a warning turn.
+    { name: 'ray-tail', size: [3*TX, 2*TX, 4*TX], pos: [0, 2.5*TX, -8.5*TX], color: pal('living.dark') },
+    { name: 'ray-tail-tip', size: [TX, TX, 3*TX], pos: [0, 2.5*TX, -10.5*TX], color: pal('living.hi') },
   ],
 };
 interface Point { x: number; y: number; z: number }
