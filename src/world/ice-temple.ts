@@ -151,7 +151,7 @@ export function createIceTemple(seed: number, cx: number, cz: number) {
     .sort((a,b) => Math.min(depths[b], northDepths[b]) - Math.min(depths[a], northDepths[a]) || a - b)[0];
   const altarX = x0 + (rewardCell % CELLS) * PITCH + 3;
   const altarZ = z0 + Math.floor(rewardCell / CELLS) * PITCH + 3;
-  const reward = { id: 'ice:guarding-the-centre', x: altarX, z: altarZ, d: FLOOR + 2, item: 'guarding-the-centre' } as const;
+  const reward = { id: 'ice:thoughtstopping', x: altarX, z: altarZ, d: FLOOR + 2, item: 'thoughtstopping' } as const;
 
   const size = LAST + 1, walls = new Uint8Array(size * size), arches = new Uint8Array(walls.length);
   for (let z = 1; z < LAST; z++) for (let x = 1; x < LAST; x++) {

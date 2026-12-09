@@ -7,7 +7,7 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 | Old path tags | Mind; also none |
 | Path (chakra) | [Throat](../chakras/THROAT.md) |
 | Quality | 3 of 4 |
-| Found in | treasure rooms |
+| Found in | Fixed altar in the [northern ice temple](../../../not-built/levels/extra-zones/ICE-TEMPLE.md) in v52; historical treasure pool in v50/v51 |
 | Inspired by | Thought stopping (cognitive behavioural therapy) |
 | Code | `src/content/items/thoughtstopping.ts` |
 
