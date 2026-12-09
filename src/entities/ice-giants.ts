@@ -183,10 +183,11 @@ const anchors = [
   [-32, -1569], [42, -1559], [-21, -1575], [63, -1570], [-75, -1573], [78, -1567],
 ] as const;
 export const WARDEN_MAX_SQUAD = anchors.length;
+/** The save reader accepts every previously shipped roster, not just sizes rolled for a new run. */
 export function isWardenSquadSize(n: number): boolean {
-  return Number.isInteger(n) && (n === 3 || (n >= 7 && n <= WARDEN_MAX_SQUAD));
+  return Number.isInteger(n) && (n === 3 || (n >= 5 && n <= WARDEN_MAX_SQUAD));
 }
-export function wardenSquadSize(seed: number): number { return 7 + signature(seed ^ 7188113) % 15; }
+export function wardenSquadSize(seed: number): number { return 5 + signature(seed ^ 7188113) % 6; }
 export function wardenBeamTiming(seed: number, turn: number): { charge: number; recharge: number } {
   const roll = signature(seed + Math.imul(turn + 1, 49337047));
   return { charge: 3 + roll % 5, recharge: 5 + (roll >>> 6) % 6 };
