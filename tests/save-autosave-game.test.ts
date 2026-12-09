@@ -151,6 +151,38 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(second.g.seedLabel).toMatch(/v52$/); kept(store);
   });
 
+  it('imports and re-exports a genuine two-cell v51 save without enabling the outer landmarks', T, async () => {
+    const { readFileSync } = await import('node:fs');
+    const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v51.rootsave'));
+    if (!decoded.ok) throw Error('historical fixture must decode');
+    const orig = runFromPart(decoded.run)!;
+    expect(orig.header.genVersion).toBe(51);
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(9), store, runs);
+    expect(first.g.seedLabel).toMatch(/v52$/);
+    const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
+    if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
+    expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
+    const check = (g: GameT) => {
+      const meter = g as Any, l = meter.floors.get(2).laboratory;
+      expect(meter.labs.get(g.dw.idx(l.x,l.y,l.z))).toMatchObject({ brews: 1, bulb: [1,2] });
+      expect(g.dw.get(l.x,l.y,l.z)).toBe(g.dw.get(l.x+1,l.y,l.z));
+      expect(g.dw.terrain!.biomes.outerLandmarks).toBeUndefined();
+      expect(g.player.keys).toBe(5);
+      expect(g.snapshot(9000)?.header.genVersion).toBe(51);
+      expect(g.snapshot(9000)?.things.openedOuterChests).toBeUndefined();
+      expect(g.snapshot(9000)?.things.pickups.some(p => p.outerRewardId)).toBe(false);
+    };
+    check(first.g); kept(store);
+    expect(first.autosave.saveNow(first.g)).toBe(true); await first.autosave.flush();
+    const second = await game(encodeSeed(9), store, runs);
+    if (second.saved.kind !== 'resumable') throw Error('v51 indexed slot is not offered');
+    expect(second.g.resume(second.saved.snapshot)).toEqual({ ok: true });
+    check(second.g);
+    const exported = await decodeSave(await encodeSave({ meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!) }));
+    expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(51);
+  });
+
   it('no save, no Continue; a checkpoint saves; a fresh Game continues the saved run; progress is untouched', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();

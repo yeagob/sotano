@@ -137,7 +137,7 @@ import {
 } from '../world/floor';
 import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
 import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
-import { outerSkyGift } from './outer-landmark-rewards';
+import { outerDrawableItems, outerSkyGift } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
@@ -987,7 +987,7 @@ export class Game {
     this.dungeon = planDungeon(this.rng);
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    this.pools = new ItemPools(outerFactory ? PLAYABLE_ITEMS.filter(i => i.id !== 'selfefficacy') : PLAYABLE_ITEMS);
+    this.pools = new ItemPools(outerDrawableItems(PLAYABLE_ITEMS, outerFactory !== undefined));
     // reserve every pedestal of every floor now (boss rooms included), in (floor, room) order
     this.pools.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
     this.chunks?.dispose();
@@ -2384,12 +2384,13 @@ export class Game {
     if (!t) return;
     for (const a of outerChestAnchors(t.biomes.outerLandmarks)) {
       const spec: ChestSpec = { room: -1, x: a.x, y: t.surfaceY + a.d, z: a.z, keys: a.keys, item: null, outerId: a.id };
-      const face = this.chestFacing(spec);
+      // Direction is fixed before player edits; query the formula directly, not the distant streamed chunks.
+      const face = this.chestFacing(spec, (x, y, z) => t.base(x, y, z) !== AIR);
       this.chests.push({ spec, opened: false, refused: false, view: this.chestViews.add(spec, face.angle, face.tight) });
     }
   }
 
-  private chestFacing(s: ChestSpec) {
+  private chestFacing(s: ChestSpec, solid = (x: number, y: number, z: number) => this.solid(x, y, z)) {
     const r = this.rooms.get(s.room), cx = s.x + 0.5, cz = s.z + 0.5;
     let tx = r ? r.x0 + r.w / 2 : cx, tz = r ? r.z0 + r.d / 2 : cz + 1;
     if (Math.hypot(tx - cx, tz - cz) < 1.5) {
@@ -2400,7 +2401,7 @@ export class Game {
       }
     }
     const dx = tx - cx, dz = tz - cz, len = Math.hypot(dx, dz) || 1;
-    const free = (x: number, z: number) => !this.solid(x, s.y, z) && !this.solid(x, s.y + 1, z);
+    const free = (x: number, z: number) => !solid(x, s.y, z) && !solid(x, s.y + 1, z);
     let best = { angle: 0, tight: true }, score = -Infinity;
     for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
       const back = free(s.x - fx, s.z - fz), front = free(s.x + fx, s.z + fz);
@@ -2603,7 +2604,7 @@ export class Game {
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
       gift: (itemId, x, y, z) => {
-        const id = outerSkyGift(itemId, this.dw.terrain?.biomes.outerLandmarks?.ice !== undefined);
+        const id = outerSkyGift(itemId, this.dw?.terrain?.biomes.outerLandmarks?.ice !== undefined);
         this.ejectReward(this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(id) ?? null), 1.5, 3);
       },
       travel: tr => this.gate.start(tr),
@@ -6131,6 +6132,7 @@ export class Game {
       const id = p.item.id;
       this.pickups.take(p);
       this.give(id);
+      if (p.outerRewardId) this.runSave?.request();
       return true;
     }
     if (p.type === 'part' || p.type === 'flask') return false;
@@ -6396,6 +6398,7 @@ export class Game {
     const s = c.spec;
     world.set(s.x, s.y, s.z, AIR);
     this.chestViews.remove(c.view);
+    if (s.outerId) this.runSave?.request();
   }
 
   private updateSpits(dt: number) {

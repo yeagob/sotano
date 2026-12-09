@@ -58,11 +58,16 @@ function canSeeChest(w: VoxelWorld, a:ChestAnchor, visits:Set<string>) {
 describe('full streamed world and authored chest approach', () => {
   for (const seed of [0,42,0xBEEF]) it('each chest really exists and can be approached without touching it through a wall (seed '+seed+')', {timeout: 75000}, () => {
     const [w,t] = world(seed,52);
+    const inaccessible: string[] = [];
     for (const zone of OUTER_LANDMARK_KEYS) {
       const plan=t.biomes.outerLandmarks?.[zone];
-      if (!plan) continue; // the partial local candidate will require all zones before it can ship
+      if (!plan) throw new Error('Missing v52 plan: '+zone);
       const visited=approaches(w,plan);
       expect(visited.size,zone+' entrance').toBeGreaterThan(0);
+      if (plan.reward && zone !== 'port') {
+        const {x,z,d}=plan.reward;
+        expect(visited.has(`${x},${y0+d},${z}`) || around.some(([dx,dz])=>visited.has(`${x+dx},${y0+d-1},${z+dz}`)),plan.reward.id).toBe(true);
+      }
       for (const a of plan.chests) {
         expect(w.get(a.x,y0+a.d,a.z),a.id).toBe(MAT.chest);
         expect(t.base(a.x,y0+a.d,a.z),a.id).toBe(MAT.chest);
@@ -70,9 +75,10 @@ describe('full streamed world and authored chest approach', () => {
         expect(w.solid(a.x,y0+a.d-1,a.z),a.id).toBe(true);
         expect(w.breakable(a.x,y0+a.d,a.z),a.id).toBe(true);
         expect(t.elemAt(a.x,y0+a.d+1,a.z),a.id).toBe(0);
-        expect(canSeeChest(w,a,visited),zone+': '+a.id).toBe(true);
+        if (!canSeeChest(w,a,visited)) inaccessible.push(a.id);
       }
     }
+    expect(inaccessible).toEqual([]);
   });
   it('legacy terrain stays stone-for-stone identical between versions 50 and 51', () => {
     const [a,t]=world(42,50), [b,u]=world(42,51);
