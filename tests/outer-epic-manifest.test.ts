@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { FakeBuffer, FakeContext } from './helpers/offline-audio';
 
-it('does not replace a real pending dungeon boss with a later exterior claim', async () => {
+it.each([
+  ['retains the live dungeon boss before a later outdoor claim', false],
+  ['hands the cue to the outdoor fight when the queued dungeon boss ends', true],
+])('%s while the manifest is unresolved', async (_title, dungeonEndsWhilePending) => {
+  vi.resetModules();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const manifest = JSON.parse(readFileSync('public/audio/music/manifest.json', 'utf8'));
   let supplyManifest!: (m: typeof manifest) => void;
@@ -32,16 +36,22 @@ it('does not replace a real pending dungeon boss with a later exterior claim', a
     music.outerEpic(true);
     await advance(200);
     expect(voices()).toHaveLength(0);
+    if (dungeonEndsWhilePending) music.fightEnd('boss');
     supplyManifest(manifest);
     await advance(700);
     expect(voices()).toHaveLength(1);
     const dungeonVoice = voices()[0] as unknown as { t1: number };
     const naturalStop = dungeonVoice.t1;
     music.outerEpic(false);
-    await advance(2000);
-    expect(dungeonVoice.t1).toBe(naturalStop);
-    music.fightEnd('boss');
-    await advance(1650);
+    await advance(2250);
+    if (dungeonEndsWhilePending) {
+      // The surviving outside request owns this voice, so resurfacing/leaving fades it.
+      expect(dungeonVoice.t1).toBeLessThan(naturalStop);
+    } else {
+      expect(dungeonVoice.t1).toBe(naturalStop);
+      music.fightEnd('boss');
+      await advance(1650);
+    }
     expect(dungeonVoice.t1).toBeLessThan(ctx.currentTime);
   } finally {
     vi.useRealTimers();

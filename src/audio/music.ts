@@ -293,10 +293,15 @@ export const music = {
   /** The fight is over (the room cleared, the boss overcome). */
   fightEnd(source: 'room' | 'boss' = 'room') {
     // A room or challenge may clear while the dungeon boss still lives.
-    if (source === 'boss') dungeonBossActive = false;
-    else if (dungeonBossActive) return;
+    if (source === 'boss') {
+      dungeonBossActive = false;
+      if (pending === 'boss' || pending === 'boss-resume') pending = null;
+    } else if (dungeonBossActive) return;
     if (outerEpic || outerOwnsBoss) {
-      if (source === 'boss' && outerEpic && mood === 'boss') outerOwnsBoss = true;
+      if (source === 'boss' && outerEpic) {
+        if (mood === 'boss') outerOwnsBoss = true;
+        else ask('outer-boss'); // a live outdoor claim may now replace the cancelled pending dungeon cue
+      }
       return;
     }
     if (mood !== 'ambient') ask('fight-end');
