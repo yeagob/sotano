@@ -348,7 +348,7 @@ export const ES: Catalog = {
     'heart.blood': 'Corazón de sangre: sin recibir ningún golpe durante 30 segundos, se convierte en un corazón más.',
     'heart.bloodBroken': 'El golpe ha cortado el corazón de sangre.',
     'heart.bloodSlot': 'Corazón de sangre cargado: un corazón más.',
-    'heart.star': 'Corazón estrella: recuperas un corazón y 30 segundos intocable.',
+    'heart.star': 'Corazón estrella: recuperas un corazón y eres intocable durante 30 segundos; al tocar bloques poco sujetos, los rompes.',
     'heart.starEnd': 'La estrella se apaga.',
     'heart.berserker': 'Corazón berserker: más fuerte, más rápido, más alto. Poco alcance. Los disparos rebotan en ti.',
     'heart.berserkerLost': 'El corazón berserker se consume.',
