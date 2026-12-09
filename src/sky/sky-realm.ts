@@ -172,8 +172,11 @@ export class SkyRealm implements SkyRealmApi {
   /** The order of §2.5. The gate check is the game's: the crown the sky falls to lies in the dungeon. */
   /** The last floor the player stood on, so the first time on a guardian floor is reported once per change. */
   private reachedFloor = 0;
+  // Render-only delta, consumed once for each live draw. Backdrop rendering never adds time.
+  private pendingSunTime = 0;
 
   update(dt: number) {
+    if (Number.isFinite(dt) && dt > 0) this.pendingSunTime = Math.min(.05, this.pendingSunTime + dt);
     const body = this.host.player().body;
     // the nests spawn their cubes now, while the sky is the active world (built earlier they would fill the dungeon's)
     if (!this.nests) this.nests = this.plans.floors.map(f => new Nests(this.host, f.nests, NEST_MATERIAL));
@@ -217,7 +220,8 @@ export class SkyRealm implements SkyRealmApi {
     stars.visible = s.stars > 0.05;
     ((stars as THREE.Points).material as THREE.PointsMaterial).opacity = s.stars;
     this.earth.update(eye, 0);
-    this.sun.update(eye, 0);
+    this.sun.update(eye, this.pendingSunTime);
+    this.pendingSunTime = 0;
   }
 
   /** The nearest standable cell to `at`: the highest air over solid ground, searched in rings. */
@@ -248,6 +252,7 @@ export class SkyRealm implements SkyRealmApi {
 
   /** The sky's world is set aside: its in-flight hindrances end now, while the sky's hazards are still installed. */
   leave() {
+    this.pendingSunTime = 0;
     this.runner.clear();
   }
 

@@ -75,6 +75,7 @@ import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } fr
 import { divingVisibility, FREEDIVING_ID } from '../content/items/freediving';
 import { PortFittings } from '../render/port-fittings';
 import { HARBOUR_RAY, HarbourReef, saltwater } from './harbour-ray';
+import { wuWeiAttackKind, wuWeiDamage } from '../physics/wu-wei';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
 import { ejectAngle, throwReach, type Ground } from '../entities/eject';
 import { Alembics } from '../entities/alembics';
@@ -3238,7 +3239,15 @@ export class Game {
     if (ev.cancelled) return false;
     if (t !== p && ally && ev.befriend) return this.intentTouch(t.id, ev.amount, kx, kz, kind, source, 'positive', true);
     if (t !== p) {
-      const e = t as Enemy, hit = this.hurtEnemy(e, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner), owner === p.id);
+      const e = t as Enemy, eb = e.body, pb = p.body;
+      // Only the player's own harmful actor hit with both bodies submerged; keep knockback, mending,
+      // block damage and the order/cancellation of existing actorDamage hooks unchanged.
+      const wetStrike = owner === p.id && e.faction !== 'self' && intent?.polarity !== 'positive'
+        && ev.amount > 0 && wuWeiAttackKind(kind) && this.inventory?.has(FREEDIVING_ID)
+        && this.elementAt(pb.x, pb.y + p.eyeHeight, pb.z)?.key === 'water'
+        && this.elementAt(eb.x, eb.y + eb.h * .8, eb.z)?.key === 'water';
+      const hit = this.hurtEnemy(e, wetStrike ? wuWeiDamage(ev.amount) : ev.amount,
+        kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner), owner === p.id);
       // only the player's own harm counts toward the genocide route: lava, fire and projections never do
       if (owner === p.id && (!e.alive || e.hidden) && e.tags.has('habitat') && !e.tags.has(SLAIN)) this.slay(e);
       return hit;
@@ -5701,7 +5710,11 @@ export class Game {
       else this.burningDue = Math.max(0, this.burningDue - dt);
     }
     const slowWater = feet?.key === 'water' && (this.inSky || this.tempWater.near(this.world, Math.floor(b.x), Math.floor(b.y + 0.1), Math.floor(b.z)));
-    this.playerMedium = { ...m, feet: slowWater && feet ? { ...feet, wade: WATER_PACE } : feet, slippery: !!mat(this.world.get(Math.floor(b.x), Math.floor(b.y - 0.05), Math.floor(b.z))).slippery };
+    this.playerMedium = {
+      ...m, feet: slowWater && feet ? { ...feet, wade: WATER_PACE } : feet,
+      slippery: !!mat(this.world.get(Math.floor(b.x), Math.floor(b.y - 0.05), Math.floor(b.z))).slippery,
+      wuWei: m.head?.key === 'water' && this.inventory?.has(FREEDIVING_ID),
+    };
     this.actorEnterLeave(p.id, 'player', 'player', this.playerIn, m);
     // the hottest thing touching you hurts (the invulnerability window paces it)
     // fire that a blast of yours set alight does not hurt you inside its shield (Controlled Burn)

@@ -6,8 +6,10 @@
 
 import * as THREE from 'three';
 import { palCss, type PalToken } from '../../content/palette';
+import { prefersReducedMotion } from '../../game/settings';
 import type { SkyViewApi, Vec3 } from '../types';
 import { backdrop, placeFar } from './far';
+import { SunPlasma, plasmaWash } from './sun-plasma';
 
 /** The fire ramp, hottest first (palette part sky-totality). */
 export const SUN_FIRE = {
@@ -73,51 +75,17 @@ export const SUN_FACE = {
 export const SUN_FACE_ANGLE = { core: 0.2, body: 0.42 } as const;
 
 /**
- * The flame tongues: two crowns of licks that rise from behind the limb, the ember's long and wide behind, the flame's
- * shorter on top, offset by half a step. Each tongue stretches and thins on its own slow breath; the crowns turn slowly.
- */
-export const SUN_TONGUES = {
-  count: 12,
-  root: 0.82,
-  ember: { length: [0.5, 0.95] as const, width: 0.46, opacity: 0.5 },
-  flame: { length: [0.32, 0.62] as const, width: 0.32, opacity: 0.7 },
-  /** How much a tongue's length breathes (± fraction); its width breathes the other way by a third of it. */
-  stretch: 0.24,
-  /** Near the Sun the tongues keep this share of their strength, so the fire stays round the disc as the halo fades. */
-  nearFloor: 0.55,
-} as const;
-
-/**
  * Every period of the Sun's motion, in seconds. The art gate forbids anything faster than 3 Hz; the Sun moves far slower:
- * nothing it does repeats in less than 2 s. Only sizes breathe; no opacity ever pulses (no flicker).
+ * nothing it does repeats in less than 2 s. The corona advects local detail rather than pulsing overall intensity.
  */
 export const SUN_PERIODS = {
   core: 2.6,
   bloom: [4.2, 3.1] as const,
   shells: [6.4, 5.2, 3.8] as const,
-  /** One per tongue of a crown, from 2.2 s to about 5.1 s. */
-  tongues: Array.from({ length: 12 }, (_, i) => 2.2 + ((i * 1.37) % 2.9)),
-  /** A whole turn of the crowns. */
-  turn: 140,
 } as const;
 
 /** Breath amplitudes (± fraction of size). */
 const BREATH = { core: 0.035, bloom: [0.045, 0.06], shells: 0.025 } as const;
-
-/** One flame lick in the face's plane: its root on the x axis at y 0, its tip at y 1, leaning a little. */
-function tongueGeometry(): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([
-    -0.5, 0, 0, 0.5, 0, 0, 0.34, 0.5, 0, 0.08, 1, 0, -0.3, 0.56, 0,
-  ], 3));
-  g.setIndex([0, 1, 2, 0, 2, 4, 4, 2, 3]);
-  return g;
-}
-
-/** A fixed, seedless spread in [0, 1) for the tongue at `i` (no Math.random: the Sun looks the same every run). */
-const spread = (i: number, k: number) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
-
-interface Tongue { readonly mesh: THREE.Mesh; readonly length: number; readonly width: number; readonly period: number; readonly phase: number }
 
 export class SunView implements SkyViewApi {
   private readonly group = new THREE.Group();
@@ -126,25 +94,21 @@ export class SunView implements SkyViewApi {
   private readonly discGeo: THREE.SphereGeometry;
   private readonly shellGeos: THREE.SphereGeometry[] = [];
   private readonly faceGeo = new THREE.CircleGeometry(1, 48);
-  private readonly tongueGeo = tongueGeometry();
+  private readonly plasma = new SunPlasma(this.faceGeo, SUN_FIRE);
   private readonly disc: THREE.MeshBasicMaterial;
   private readonly shells: THREE.MeshBasicMaterial[] = [];
   private readonly halos: THREE.Mesh[] = [];
   private readonly faceMats: THREE.MeshBasicMaterial[] = [];
   /** The plane that faces the eye, scaled to the disc's apparent radius. */
   private readonly face = new THREE.Group();
-  /** The crowns of tongues, which turn slowly inside the face. */
-  private readonly crown = new THREE.Group();
   private readonly core: THREE.Mesh;
   private readonly faceBody: THREE.Mesh;
   private readonly blooms: THREE.Mesh[] = [];
-  private readonly emberMat: THREE.MeshBasicMaterial;
-  private readonly flameMat: THREE.MeshBasicMaterial;
   private readonly bloomMats: THREE.MeshBasicMaterial[] = [];
-  private readonly tongues: Tongue[] = [];
   private time = 0;
 
-  constructor(private readonly root: THREE.Object3D, private readonly volume: SunVolume) {
+  constructor(private readonly root: THREE.Object3D, private readonly volume: SunVolume,
+    private readonly reducedMotion: () => boolean = prefersReducedMotion) {
     this.discGeo = new THREE.SphereGeometry(volume.r, 32, 24);
     // the disc is the flame's orange; the face's stepped layers over it leave that orange as a ring at the limb
     this.disc = new THREE.MeshBasicMaterial({ color: palCss(SUN_FIRE.flame), fog: false, opacity: 1 });
@@ -165,25 +129,6 @@ export class SunView implements SkyViewApi {
       m.scale.setScalar(b.radius);
       this.blooms.push(m);
     }
-    this.emberMat = this.additive(SUN_FIRE.ember, SUN_TONGUES.ember.opacity, THREE.DoubleSide);
-    this.flameMat = this.additive(SUN_FIRE.flame, SUN_TONGUES.flame.opacity, THREE.DoubleSide);
-    const n = SUN_TONGUES.count;
-    for (let i = 0; i < n; i++) {
-      for (const [kind, mat, offset] of [['ember', this.emberMat, 0], ['flame', this.flameMat, 0.5]] as const) {
-        const spec = SUN_TONGUES[kind];
-        const mesh = new THREE.Mesh(this.tongueGeo, mat);
-        const a = ((i + offset) / n) * Math.PI * 2;
-        // the root sits inside the limb, so the disc hides it and the lick seems to rise from behind the edge
-        mesh.position.set(Math.cos(a) * SUN_TONGUES.root, Math.sin(a) * SUN_TONGUES.root, 0);
-        mesh.rotation.z = a - Math.PI / 2;
-        const length = spec.length[0] + (spec.length[1] - spec.length[0]) * spread(i, kind === 'ember' ? 1 : 2);
-        const width = spec.width * (0.8 + 0.4 * spread(i, kind === 'ember' ? 3 : 4));
-        const period = SUN_PERIODS.tongues[(i * 5 + (kind === 'ember' ? 0 : 7)) % n];
-        this.tongues.push({ mesh, length, width, period, phase: spread(i, kind === 'ember' ? 5 : 6) * Math.PI * 2 });
-        mesh.scale.set(width, length, 1);
-        this.crown.add(mesh);
-      }
-    }
     const bodyMat = new THREE.MeshBasicMaterial({ color: palCss(SUN_FIRE.body), fog: false });
     const coreMat = new THREE.MeshBasicMaterial({ color: palCss(SUN_FIRE.core), fog: false });
     this.faceMats.push(bodyMat, coreMat);
@@ -192,7 +137,7 @@ export class SunView implements SkyViewApi {
     this.faceBody = body;
     this.core = new THREE.Mesh(this.faceGeo, coreMat);
     this.core.scale.setScalar(SUN_FACE.core);
-    this.face.add(...this.blooms, this.crown, body, this.core);
+    this.face.add(...this.blooms, this.plasma.ribbons, body, this.plasma.surface, this.core);
 
     const discMesh = new THREE.Mesh(this.discGeo, this.disc);
     discMesh.add(this.face);
@@ -203,8 +148,9 @@ export class SunView implements SkyViewApi {
     // light never brightens the disc itself; the stepped face is drawn on it.
     for (const h of this.halos) h.renderOrder = -2;
     this.blooms.forEach((b, i) => { b.renderOrder = -1.9 + i * 0.1; });
-    for (const t of this.tongues) t.mesh.renderOrder = t.mesh.material === this.emberMat ? -1.6 : -1.5;
+    this.plasma.ribbons.renderOrder = -1.6;
     body.renderOrder = -0.9;
+    this.plasma.surface.renderOrder = -0.85;
     this.core.renderOrder = -0.8;
     root.add(this.group);
   }
@@ -222,31 +168,24 @@ export class SunView implements SkyViewApi {
     const v = this.volume;
     const d = Math.hypot(eye.x - v.x, eye.y - v.y, eye.z - v.z);
     const fade = coronaFade(d, v.r);
-    const light = fade * opacity;
+    const light = fade * opacity, wash = plasmaWash(eye.y);
     this.disc.opacity = opacity;
     for (const mat of this.faceMats) mat.opacity = opacity;
-    for (let i = 0; i < this.shells.length; i++) this.shells[i].opacity = CORONA_SHELLS[i].opacity * light;
-    for (let i = 0; i < this.bloomMats.length; i++) this.bloomMats[i].opacity = SUN_FACE.bloom[i].opacity * light;
-    const near = (SUN_TONGUES.nearFloor + (1 - SUN_TONGUES.nearFloor) * fade) * opacity;
-    this.emberMat.opacity = SUN_TONGUES.ember.opacity * near;
-    this.flameMat.opacity = SUN_TONGUES.flame.opacity * near;
+    for (let i = 0; i < this.shells.length; i++) this.shells[i].opacity = CORONA_SHELLS[i].opacity * light * (1 - .75 * wash);
+    for (let i = 0; i < this.bloomMats.length; i++) this.bloomMats[i].opacity = SUN_FACE.bloom[i].opacity * light * (1 - .82 * wash);
     placeFar(this.group, eye, this.volume, CORONA_RADIUS);
-    if (!this.group.visible) return;
-
-    // Keep the tiny first light steady, and the original approach/ending animation clock intact.
-    if (eye.y >= SUN_ANIMATION_FROM) this.time += dt;
+    // Keep the tiny first light steady. No wall-clock catch-up means tab return cannot skip a flame cycle.
+    const reduced = this.reducedMotion();
+    if (eye.y >= SUN_ANIMATION_FROM && !reduced && Number.isFinite(dt) && dt > 0) this.time += Math.min(dt, .05);
     const t = this.time, tau = Math.PI * 2;
+    this.plasma.update(eye.y, d, t, opacity, fade, reduced);
+    if (!this.group.visible) return;
     for (let i = 0; i < this.halos.length; i++) {
       this.halos[i].scale.setScalar(1 + BREATH.shells * Math.sin(tau * t / SUN_PERIODS.shells[i] + i));
     }
     for (let i = 0; i < this.blooms.length; i++) {
       this.blooms[i].scale.setScalar(SUN_FACE.bloom[i].radius * (1 + BREATH.bloom[i] * Math.sin(tau * t / SUN_PERIODS.bloom[i] + i)));
     }
-    for (const g of this.tongues) {
-      const s = Math.sin(tau * t / g.period + g.phase);
-      g.mesh.scale.set(g.width * (1 - SUN_TONGUES.stretch * s / 3), g.length * (1 + SUN_TONGUES.stretch * s), 1);
-    }
-    this.crown.rotation.z = tau * t / SUN_PERIODS.turn;
     const core = SUN_FACE.core * (1 + BREATH.core * Math.sin(tau * t / SUN_PERIODS.core));
 
     // the face matches the disc as the eye sees it: a sphere of radius r seen from d shows a limb of r·d/√(d²−r²) on
@@ -269,13 +208,11 @@ export class SunView implements SkyViewApi {
     this.root.remove(this.group);
     this.discGeo.dispose();
     for (const g of this.shellGeos) g.dispose();
+    this.plasma.dispose();
     this.faceGeo.dispose();
-    this.tongueGeo.dispose();
     this.disc.dispose();
     for (const m of this.shells) m.dispose();
     for (const m of this.bloomMats) m.dispose();
     for (const m of this.faceMats) m.dispose();
-    this.emberMat.dispose();
-    this.flameMat.dispose();
   }
 }

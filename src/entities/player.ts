@@ -1,4 +1,5 @@
 import { wallSlideSpeed } from '../physics/wall-slide';
+import { WU_WEI_ASCENT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
 // Movement reads stats every frame; jumping and landing go through the game's events
 // (via `PlayerHooks`) so items can change them.
@@ -43,7 +44,7 @@ const FLY_SPEED = 9;
 export type Carried = number | PartDef | Flask;
 
 /** What the player's body is in this frame (docs/design/built/player/SWIMMING.md: wade with your feet in, swim with your head under). */
-export interface PlayerMedium { feet: ElementDef | null; head: ElementDef | null; slippery?: boolean }
+export interface PlayerMedium { feet: ElementDef | null; head: ElementDef | null; slippery?: boolean; wuWei?: boolean }
 
 /** Options of one `Player.update` call. */
 export interface PlayerUpdateOptions {
@@ -471,12 +472,14 @@ export class Player implements Actor {
     this.wishX = wx; this.wishZ = wz;
     const fluid = medium.feet?.fluid ? medium.feet : null;
     const swim = !!medium.head?.swim;
+    const wuWei = medium.wuWei === true && medium.head?.key === 'water';
     this.swimming = swim;
     // running is refused while crouched: the crouch is slower (Child's Pose), and the run needs the stick or the key held
     const crouch = this.crouching;
     const running = !crouch && stats.run >= 1 && input.held('run');
     const pace = crouch ? CROUCH_SPEED : running ? RUN_SPEED : 1;
-    const speed = WALK * stats.moveSpeed * pace * (fluid ? fluid.wade : 1) * (this.slowT > 0 ? SLOW_FACTOR : 1);
+    const speed = WALK * stats.moveSpeed * pace * (fluid ? fluid.wade : 1) * (this.slowT > 0 ? SLOW_FACTOR : 1)
+      * (wuWei ? WU_WEI_SWIM : 1);
     const b = this.body;
     const grab = stats.ledgeGrab >= 1 && !held && !crouch && !swim && !fluid && !this.ghost;
     if (this.ledge) {
@@ -537,7 +540,7 @@ export class Player implements Actor {
       // you lose your footing: you sink slowly, and holding Space swims up (and out at the edge)
       this.jumpBuffer = 0;
       b.vy = Math.max(b.vy - GRAVITY * SWIM_G * dt, -SINK);
-      if (!held && input.held('jump')) b.vy += (SWIM_UP * Math.sqrt(jumpStat) - b.vy) * (1 - Math.exp(-6 * dt));
+      if (!held && input.held('jump')) b.vy += (SWIM_UP * (wuWei ? WU_WEI_ASCENT : 1) * Math.sqrt(jumpStat) - b.vy) * (1 - Math.exp(-6 * dt));
     } else if (fluid?.swim && !b.onGround && !held && input.held('jump')) {
       // treading at the surface: Space lifts you out over the edge, like climbing onto a jetty
       b.vy = Math.max(b.vy - GRAVITY * dt, SWIM_OUT * Math.sqrt(jumpStat));
