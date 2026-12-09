@@ -1,6 +1,6 @@
 # Tiers and materials
 
-The four tiers of breakable blocks, the built materials in each, and how many hits each takes.
+The five tiers of breakable blocks, the built materials in each, and how many hits each takes.
 
 Part of [blocks](README.md).
 
@@ -36,11 +36,14 @@ The hits below are for a starting intention with mining 3.5 and no items. The nu
 | 2 | Deepstone | 25 | 1.5 | 13 |
 | 2 | Door frame, brass frame, obsidian frame | 30 | 1.5 | 15 |
 | 3 | Obsidian | 40 | 3 | 80 |
+| 4 | Diamond (the deep desert castle) | 160 | 3 | 320 |
 | 3 | Pedestal, star stone | 60 | 3 | 120 |
 | 3 | Raft wood, dry leaves, pale bough, shade bough, breath leaves (the tree's branch courses) | 60 | 3 | 120 |
 | none | Bedrock | never | none | never |
 | none | Chest, open chest, alembic, kitchen | never | none | never |
 | none | Heartwood, sun seal (sky realm) | never | none | never |
+
+Normal mining releases a carryable diamond cube, like obsidian. Its material ID survives the ordinary hand/save round trip. The worm's terrain cuts do not spawn pickups. [#346](https://github.com/yeagob/sotano/issues/346) and [#347](https://github.com/yeagob/sotano/issues/347) track future high-tier potion use; these recipes are not part of this update.
 
 The door frames sit one tier above the walls, so the threshold of a room reads as tougher than its walls. The pedestal's concept is where a practice waits; the star stone's is a fixed point to steer by.
 

@@ -1447,6 +1447,7 @@ export class Game {
     for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);
     const world = restoreWorld(this.dw, s.world);
     if (!world.ok) return { ok: false, reason: world.reason };
+    if (!this.backdropOnly) this.sandFall.wakeRestored(s.world.terrain);
     for (const k of s.rooms.activated) this.activate(k);
     this.restoreRooms(s);
     const laid = this.restoreThings(s);
@@ -3155,7 +3156,8 @@ export class Game {
       // the ambush is heard before it is seen: a loud tremor and a long shake with the first crack (owner)
       rumble: () => { sfx3.tremor(); this.hud.shake(0.9); },
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
-      burrow: (x, y, z) => { if (t.deepAt(x, z) && !this.bodyIn(x, y, z)) this.sandFall.remove(x, y, z); },
+      isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
+      burrow: (x, y, z) => { if (t.deepAt(x, z) && this.world.get(x, y, z) !== AIR && !this.bodyIn(x, y, z)) this.sandFall.remove(x, y, z); },
     }, cx, cz);
   }
 

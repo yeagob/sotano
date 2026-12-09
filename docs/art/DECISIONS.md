@@ -1,5 +1,7 @@
 # The Roots art direction: DECISIONS (binding ledger)
 
+**Diamond castle (#661).** Diamond masonry uses a pale pewter table-cut octagon: a broad face, clipped corners and a single bevel in the existing tin and paper palette. No cyan, shimmer animation, lamp or emissive pass. Tall square towers at the four corners, alternating merlons and a lower central gate make the silhouette readable over sand even before a facet is visible.
+
 *Mediator's rulings after two rounds of debate between the Art Director (Dir), Creature Designer (Cre), Materials/Light/FX (Mat), Meaning Keeper (Mea), Technical Artist (Tech) and Player Advocate (Ply). The art guide, the art skill and the PDF are written from this file alone. Where this ledger and a round-1 or round-2 paper disagree, this ledger wins. Items marked **OWNER** are recommendations that wait for the owner (§13).*
 
 **How to read it.** Every ruling gives the decision, the final numbers, who proposed it and, briefly, why the alternatives lost. Hex values are final. A token has exactly one hex. Content refers to tokens, never to hex (§12.1). Units: 1 block = 1.0 = 16 texels, so 1 texel = 0.0625. "L*" is CIE L*; "OKL"/"chroma" are OKLCH. Colour-blindness scores are CIE76 ΔE after Machado 2009 simulation, from `tools/cvd.mjs` and the mediator's re-run.
