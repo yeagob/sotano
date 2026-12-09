@@ -87,6 +87,21 @@ describe('mountain territorial projections (#697)',()=>{
     expect(mountainDrop((x,y,_z)=>x<wall&&y<0,body(wall-1.6,0,r.z),dir)).toBe(true);
   });
 
+  it('blocks a folded downward diagonal clipping a rock even when both endpoint boxes are clear',()=>{
+    const r=rig({solid:(x,y,z)=>x===0 && y===0 && z===0});
+    const from={x:1.48,y:1.04,z:1.62}, into={x:1.63,y:.85,z:1.49}, clear={x:1.64,y:1.04,z:1.62};
+    const enemy=r.host.spawn('golden-eagle',from,false);
+    const span=MOUNTAIN_LIFE.diveWidth, h=enemy.body.h;
+    const flight=r.system as unknown as { glide(state:{enemy:Enemy;home:Vec3},pos:Vec3,width:number):boolean };
+    const state={enemy,home:from};
+    expect(h).toBe(.8);
+    for(const p of [from,into]) expect(boxHits(r.host.solid,p.x,p.y,p.z,span,h)).toBe(false);
+    expect(flight.glide(state,into,span)).toBe(false);
+    expect(enemy.body).toMatchObject(from);
+    expect(flight.glide(state,clear,span)).toBe(true);
+    expect(enemy.body).toMatchObject(clear);
+  });
+
   it('uses gradual local materialisation and does not pop in against the player',()=>{
     const r=rig(), p=body(r.x+2,0,r.z);
     r.system.update(.05,p,true,true);

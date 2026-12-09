@@ -3,7 +3,7 @@ import { FREEZE_CADENCE } from '../core/freeze';
 import { tickFearRest } from '../core/fear';
 import type { Enemy } from '../enemies/types';
 import { raycastVoxels } from '../physics/raycast';
-import { boxHits, horizontalSweepHits, moveBody, type Body } from '../physics/voxel-collide';
+import { bodySweepHits, boxHits, horizontalSweepHits, moveBody, type Body } from '../physics/voxel-collide';
 import type { Vec3 } from '../sky/types';
 
 export type MountainCue = 'goat-scrape' | 'goat-charge' | 'goat-hoof' | 'goat-impact' | 'eagle-windup' | 'eagle-gust' | 'eagle-dive-tell' | 'eagle-dive';
@@ -387,12 +387,10 @@ export class MountainWildlife {
   }
 
   private glide(m:Live,q:Vec3,radius=1.47): boolean {
-    const b=m.enemy.body,{solid}=this.host, y=Math.max(b.y,q.y);
-    const wings={...b,hw:radius,vx:q.x-b.x,vy:q.y-b.y,vz:q.z-b.z};
-    if (!this.open(q.x,q.z) || flat(q,m.home)>26 || boxHits(solid,q.x,q.y,q.z,radius,b.h) ||
-        horizontalSweepHits(solid,wings,q.x,y,q.z)) return false;
-    moveBody(solid,wings,1); // real swept/substepped box, but do not slide a locked dive round a wall
-    if (Math.hypot(wings.x-q.x,wings.y-q.y,wings.z-q.z)>.002) return false;
+    const b=m.enemy.body;
+    // Test the diagonal path at its actual height and wing span; a locked dive cannot slide along rock.
+    if (!this.open(q.x,q.z) || flat(q,m.home)>26 ||
+        bodySweepHits(this.host.solid,{...b,hw:radius},q.x,q.y,q.z)) return false;
     b.x=q.x; b.y=q.y; b.z=q.z;
     return true;
   }
