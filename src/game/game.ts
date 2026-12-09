@@ -3266,7 +3266,7 @@ export class Game {
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
       excavatesLandmarks: t.biomes.outerLandmarks?.desert !== undefined,
       isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
-      blockedBody: (body, x, y, z) => boxHits(solid, x, y, z, body.hw, body.h),
+      solidTerrain: solid,
       burrow: (x, y, z) => {
         if (!t.deepAt(x, z) || this.bodyIn(x, y, z)) return;
         if (!t.biomes.outerLandmarks?.desert) { this.sandFall.remove(x, y, z); return; }

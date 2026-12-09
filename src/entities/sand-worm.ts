@@ -17,6 +17,7 @@
 // the rider stands on the head, calm it; at TAME_HITS it is tame and the rider steers it from the head, inside the
 // basin only. Negative intentions do nothing at all. Stepping off a tame worm onto the ground is the dismount.
 
+import { boxHits, horizontalSweepHits } from '../physics/voxel-collide';
 import { WORM_STEER_R } from '../world/worm-desert';
 
 export const WORM = {
@@ -124,7 +125,7 @@ export interface WormHost {
   excavatesLandmarks?: boolean;
   isSand?(x: number, y: number, z: number): boolean;
   /** A worm separating from a non-rider may not sweep a standing body through terrain. */
-  blockedBody?(body: WormBody, x: number, y: number, z: number): boolean;
+  solidTerrain?(x: number, y: number, z: number): boolean;
   burrow?(x: number, y: number, z: number): void;
   /** The ambush begins: the ground trembles before the first crack (the game plays the tremor). */
   rumble?(): void;
@@ -664,24 +665,14 @@ export class SandWorm {
     return [s.hx * vu - s.hz * vw, s.hz * vu + s.hx * vw];
   }
 
-  /** Small steps prevent an instant separation from teleporting a normal player through narrow walls or a dune. */
-  private clearBodySweep(b: WormBody, x: number, y: number, z: number): boolean {
-    const blocked = this.host.blockedBody;
-    if (!blocked) return true;
-    const dx = x - b.x, dz = z - b.z, steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25));
-    for (let i = 1; i <= steps; i++) {
-      if (blocked(b, b.x + dx * i / steps, y, b.z + dz * i / steps)) return false;
-    }
-    return true;
-  }
-
   private separateBody(b: WormBody, x: number, z: number): void {
-    if (this.clearBodySweep(b, x, b.y, z)) { b.x = x; b.z = z; return; }
+    const solid = this.host.solidTerrain;
+    if (!solid || !horizontalSweepHits(solid, b, x, b.y, z)) { b.x = x; b.z = z; return; }
     // At a cut lip the player can be a fraction below the floor they were just standing on. Reconcile onto
     // the adjacent floor only, with full headroom and support; this never steps up a block or gives lift.
-    const floor = Math.ceil(b.y - 1e-4), lip = floor - b.y, blocked = this.host.blockedBody;
-    if (!blocked || b.vy > 0 || lip <= 0 || lip > WORM.shoveSkin || blocked(b, b.x, floor, b.z) ||
-        !this.clearBodySweep(b, x, floor, z) || !blocked(b, x, floor - 0.02, z)) return;
+    const floor = Math.ceil(b.y - 1e-4), lip = floor - b.y;
+    if (b.vy > 0 || lip <= 0 || lip > WORM.shoveSkin ||
+        horizontalSweepHits(solid, b, x, floor, z) || !boxHits(solid, x, floor - 0.02, z, b.hw, b.h)) return;
     b.x = x; b.y = floor; b.z = z; b.vy = 0; b.onGround = true;
   }
 

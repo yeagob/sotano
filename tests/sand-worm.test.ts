@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { RIDE_CONTROLS, SandWorm, WORM, type WormBody, type WormHost } from '../src/entities/sand-worm';
 import { BINDINGS, DEVICES, contextsFor } from '../src/input/bindings';
+import { boxHits, horizontalSweepHits } from '../src/physics/voxel-collide';
 import { WORM_DESERT_R, WORM_STEER_R } from '../src/world/worm-desert';
 
 const GROUND = 20;
@@ -85,42 +86,59 @@ describe('evading a moving hostile plate (#687)', () => {
     tame.worm.tamed = true;
     tame.front(4.75); tame.worm.support(tame.body, false);
     expect(tame.worm.shoveEscape(tame.body, ...tame.side)).toBeNull();
-    const old = contact({ excavatesLandmarks: false, blockedBody: () => true });
+    const old = contact({ excavatesLandmarks: false, solidTerrain: () => true });
     old.front(4.75); old.worm.support(old.body, false);
     expect(old.along(old.body.x, old.body.z)).toBeCloseTo(4.801);
     expect(old.worm.shoveEscape(old.body, ...old.side)).toBeNull();
   });
 
-  it('checks the complete terrain sweep, not just the destination, and never lifts through a roof', () => {
-    let collides: NonNullable<WormHost['blockedBody']> = () => false;
-    const r = contact({ blockedBody: (...args) => collides(...args) });
-    collides = (_b, x, _y, z) => r.along(x, z) > 2.0 && r.along(x, z) < 2.5;
-    r.front(1.5);
-    r.worm.support(r.body, false);
-    expect(r.along(r.body.x, r.body.z)).toBeCloseTo(1.5); // destination beyond the wall is air
-    collides = (_b, x, y, z) => (r.along(x, z) > 4.77 && y < GROUND) || y >= GROUND;
-    r.front(4.75, GROUND - 0.05);
-    r.body.vy = -1;
-    r.worm.support(r.body, false);
-    expect(r.body.y).toBeCloseTo(GROUND - 0.05);
-    expect(r.along(r.body.x, r.body.z)).toBeCloseTo(4.75);
+  it('does not cut a solid corner even when both ends of a short diagonal are clear', () => {
+    const solid = (x: number, y: number, z: number) => x === 0 && y === 20 && z === 0;
+    const { worm, body: b, s } = contact({ solidTerrain: solid });
+    const h = Math.SQRT1_2, face = WORM.plate / 2 + b.hw + 1e-3;
+    Object.assign(s, { x: 1.35 - h * face, z: 1.21 + h * face, hx: h, hz: -h, top: 24, y: 16 });
+    Object.assign(b, { x: 1.21, y: 20, z: 1.35 });
+    const hits = (x: number, z: number) => boxHits(solid, x, b.y, z, b.hw, b.h);
+    expect(hits(b.x, b.z)).toBe(false);
+    expect(hits(1.35, 1.21)).toBe(false);
+    expect(hits(1.28, 1.28)).toBe(true);
+    expect(horizontalSweepHits(solid, b, 1.35, b.y, 1.21)).toBe(true);
+    expect(horizontalSweepHits(solid, b, 1.35, b.y, 1.30)).toBe(false);
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(1.21);
+    expect(b.z).toBeCloseTo(1.35);
   });
 
-  it('reconciles a falling toe to the adjacent floor, but never climbs an actual ledge', () => {
-    let collides: NonNullable<WormHost['blockedBody']> = () => false;
-    const r = contact({ blockedBody: (...args) => collides(...args) });
-    collides = (_b, x, y, z) => r.along(x, z) > 4.77 && y < GROUND;
-    r.front(4.75, GROUND - 0.15);
-    r.body.vy = -1;
-    r.worm.support(r.body, false);
-    expect(r.along(r.body.x, r.body.z)).toBeCloseTo(4.75);
-    expect(r.body.y).toBeCloseTo(GROUND - 0.15);
-    r.front(4.75, GROUND - 0.05);
-    r.worm.support(r.body, false);
-    expect(r.along(r.body.x, r.body.z)).toBeCloseTo(4.801);
-    expect(r.body.y).toBe(GROUND);
-    expect(r.body.vy).toBe(0);
-    expect(r.body.onGround).toBe(true);
+  it('cannot cross a wall even when the shove destination is beyond it', () => {
+    const solid = (x: number, y: number, z: number) => x === 3 && y === 20 && z === 0;
+    const { worm, body: b, s } = contact({ solidTerrain: solid });
+    Object.assign(s, { x: 0.5, z: 0.5, hx: 1, hz: 0, top: 24, y: 16 });
+    Object.assign(b, { x: 1.5, y: 20, z: 0.5 });
+    expect(boxHits(solid, 5.301, b.y, b.z, b.hw, b.h)).toBe(false);
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(1.5);
+  });
+
+  it('reconciles a falling toe to the adjacent floor, but never climbs a ledge or clips a roof', () => {
+    let roof = false;
+    const solid = (x: number, y: number, z: number) => x === 5 && z === 0 && (y === 19 || (roof && y === 21));
+    const { worm, body: b, s } = contact({ solidTerrain: solid });
+    Object.assign(s, { x: 0.5, z: 0.5, hx: 1, hz: 0, top: 24, y: 16 });
+    Object.assign(b, { x: 4.65, y: 19.85, z: 0.5, vy: -1 });
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(4.65);
+    expect(b.y).toBeCloseTo(19.85);
+    roof = true;
+    b.y = 19.95;
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(4.65);
+    expect(b.y).toBeCloseTo(19.95);
+    roof = false;
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(5.301);
+    expect(b.y).toBe(GROUND);
+    expect(b.vy).toBe(0);
+    expect(b.onGround).toBe(true);
   });
 });
 
