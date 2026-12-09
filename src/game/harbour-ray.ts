@@ -56,6 +56,16 @@ export class HarbourReef {
     this.homes = [-15, 15].map(z => ({ x: vx+45.5, y: surface-2.7, z: vz+z+0.5 }));
   }
   clear() { if (this.fish) { this.host.remove(this.fish); } this.fish=null; this.slot=-1; this.mode='patrol'; this.seek=0; }
+  /** Stable reef homes only; do not serialize combat actors, animation or world coordinates. */
+  snapshot(): number[] {
+    const spent = new Set(this.spent);
+    if (this.fish && (!this.fish.alive || this.fish.hidden)) { spent.add(this.slot); }
+    return [...spent].sort((a,b) => a-b);
+  }
+  restore(spent: unknown): void {
+    this.clear();
+    this.spent = new Set(Array.isArray(spent) ? spent.filter((n): n is number => n === 0 || n === 1) : []);
+  }
   private fits(p: Point, hw: number, h:number) { return !boxHits((x,y,z)=>!this.host.wet(x,y,z),p.x,p.y,p.z,hw,h); }
   update(dt: number, p: Point, targetHeight: number) {
     const {host, homes} = this;

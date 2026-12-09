@@ -1666,6 +1666,12 @@ export const ES: Catalog = {
         effect: 'Daño, cadencia, velocidad de disparo, alcance, minería, velocidad, salto, patada, lanzamiento, invulnerabilidad, aliento, radio de bomba y daño de bomba ×1,1. Suerte +1, alcance de construcción +1 y un contenedor de corazón más. Tus intenciones positivas llevan un aura 3 veces su tamaño: absorben los bloques que tocan, suman su armadura a su daño y templan las proyecciones que tocan. Una vez abiertos los siete chakras cae delante del mapa de los chakras, y te espera allí al principio de cada partida.',
         inspiredBy: 'la kundalini, la energía enroscada de las tradiciones del yoga y el tantra',
       },
+      freediving: {
+        name: 'Apnea',
+        description: 'Bajo el puerto se apaga el bullicio. Entre dos respiraciones queda tiempo para mirar a tu alrededor.',
+        effect: 'El aire te dura cuatro veces más bajo el agua (de 8 a 32 segundos de base). El agua sigue siendo azul, pero ves más del doble de lejos. Solo se encuentra en el fondo del mar, junto al puerto.',
+        inspiredBy: 'La apnea deportiva: recorrer el mundo submarino con una sola respiración.',
+      },
       prescience: {
         name: 'Presciencia',
         description: 'Quien ha cabalgado al gran gusano aprende a leer lo que aún no ha salido de la arena: la forma de un lugar antes de recorrerlo, y lo que guarda para ti.',

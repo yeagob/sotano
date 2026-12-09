@@ -99,6 +99,7 @@ import walkslow from './walkslow';
 import kundalini from './kundalini';
 import prescience from './prescience';
 import instantcamera from './instantcamera';
+import freediving from './freediving';
 
 export const ITEMS: readonly ItemDef[] = [
   stoic, deepfocus, kaizen, habitstack, secondbrain, exposure,
@@ -125,6 +126,7 @@ export const ITEMS: readonly ItemDef[] = [
   prescience,
   kundalini,
   instantcamera,
+  freediving,
 ];
 
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));

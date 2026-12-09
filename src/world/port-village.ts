@@ -8,6 +8,7 @@ const DOCK = SEA + 1;
 const roofs = [MAT.flagstone, MAT.slate, MAT.stone, MAT.wetbrick];
 const blankets = [MAT.moss, MAT.dryleaf, MAT.breathleaf, MAT.cavemoss];
 const doorGap = 2;
+const DIVE = { u: 34, w: 4, d: -3 } as const;
 const columns = [-30, -10, 10, 30];
 const trades = ['netter', 'boatwright', 'potter', 'gardener'] as const;
 const floor = (u: number, w: number) => {
@@ -27,6 +28,10 @@ function hull(u: number, d: number, w: number) {
   return along === 3 || across === 1 ? MAT.log : u === 42 ? MAT.raftwood : AIR;
 }
 function portCell(u: number, d: number, w: number, ground: number): number {
+  // A low sand shoal rises gently from the local seabed beside the mooring steps.
+  // It gives a first-time swimmer a visible reward within one unmodified breath.
+  const shoal = Math.max(Math.abs(u - DIVE.u), Math.abs(w - DIVE.w));
+  if (shoal <= 3 && d > ground && d <= DIVE.d - 1 - shoal) { return MAT.sand; }
   const b = Math.abs(w);
   const pier = (u >= -38 && u <= 36 && b <= 2) || floor(u, w);
   const landing = u > 36 && u <= 51 && b <= 1 || u >= 49 && u <= 51 && b <= 6;
@@ -84,5 +89,6 @@ export function createPortVillage(vx: number, vz: number) {
     key: 'village', x0: vx - 38, x1: vx + 51, z0: vz - 19, z1: vz + 19, d0: RELIEF_LOW, d1: DECK + 8,
     at: (x, d, z, ground) => portCell(x - vx, d, z - vz, ground),
   };
-  return { structure, chests, entrance: { x: vx, z: vz, d: DECK + 1 } };
+  const reward = { id: 'port:freediving', x: vx + DIVE.u, z: vz + DIVE.w, d: DIVE.d, item: 'freediving' };
+  return { structure, chests, reward, entrance: { x: vx, z: vz, d: DECK + 1 } };
 }
