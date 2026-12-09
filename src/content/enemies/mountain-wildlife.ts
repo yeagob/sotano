@@ -1,10 +1,22 @@
 // Exterior projections are spawned by a territory, never by the dungeon's roster or its RNG.
+import { pal } from '../palette';
 import { TX, type EnemyDef, type ModelPart } from '../../enemies/types';
 
 export type MountainSpecies = 'mountain-goat' | 'golden-eagle';
 const colors = {
-  fur: 0x91806e, shade: 0x594638, ruff: 0xc3ac8c, cream: 0xe9d9b8, hoof: 0x392c28, horn: 0x63554a, hornCut: 0xa29683,
-  umber: 0x402c24, flight: 0x2d2627, covert: 0x675044, nape: 0xb98d4b, beak: 0xd8a24a, eye: 0xe9b560,
+  fur: pal('mountain.goat.fur'),
+  shade: pal('mountain.goat.shade'),
+  ruff: pal('mountain.goat.ruff'),
+  cream: pal('mountain.goat.cream'),
+  hoof: pal('mountain.goat.hoof'),
+  horn: pal('mountain.goat.horn'),
+  hornCut: pal('mountain.goat.hornCut'),
+  umber: pal('mountain.eagle.umber'),
+  flight: pal('mountain.eagle.flight'),
+  covert: pal('mountain.eagle.covert'),
+  nape: pal('mountain.eagle.nape'),
+  beak: pal('mountain.eagle.beak'),
+  eye: pal('mountain.wildlife.eye'),
 } as const;
 const box = (size: [number, number, number], pos: [number, number, number], color: number,
   extra: Partial<Pick<ModelPart, 'parent' | 'name' | 'rot' | 'glow'>> = {}): ModelPart => ({

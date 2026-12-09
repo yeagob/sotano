@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { ENEMIES } from '../src/content/enemies';
+import { MOUNTAIN_WILDLIFE } from '../src/content/enemies/mountain-wildlife';
 import { BOSSES } from '../src/content/bosses';
 import { CREATURES } from '../src/content/creatures';
 import { ITEMS } from '../src/content/items';
@@ -32,7 +33,8 @@ function* strings(c: Catalog): Generator<[string, string]> {
   }
 }
 
-const BEINGS = [...ENEMIES, ...BOSSES, ...CREATURES];
+// This is the text catalog, not the dungeon spawn roster: include separately owned exterior species.
+const BEINGS = [...ENEMIES, ...BOSSES, ...CREATURES, ...Object.values(MOUNTAIN_WILDLIFE)];
 
 describe('catalogs', () => {
   it('distinguishes starting a new game from continuing in both languages', () => {
