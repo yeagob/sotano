@@ -878,6 +878,7 @@ export const ES: Catalog = {
     'cause.harbour-ray': 'la raya del puerto',
     'cause.harbour-shark': 'el tiburón del puerto',
     'cause.mountain-goat': 'una cabra montés',
+    'cause.golden-eagle': 'un águila real',
     'cause.ice-giant': 'un gigante de hielo',
     'tier.black': 'rango negro',
     'tier.yellow': 'rango amarillo',

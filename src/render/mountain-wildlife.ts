@@ -19,10 +19,13 @@ export function poseMountainWildlife(v: View, s: MountainFrame) {
   } else {
     const left=part('eagle-wing-left'), right=part('eagle-wing-right');
     const warn=s.stage==='warn', recover=s.stage==='recover';
-    const flip=warn ? .53 - .38*Math.cos(s.tell*Math.PI) : recover ? -.25 + Math.sin(s.time*9)*.35 :
+    const dove=s.stage==='dive', fold=s.stage==='diveTell' ? s.tell : dove ? 1 : 0;
+    const flip=dove ? -.16 : s.stage==='gust' ? Math.sin(s.time*15)*.64 :
+      warn ? .53 - .38*Math.cos(s.tell*Math.PI) : recover ? -.25 + Math.sin(s.time*9)*.35 :
       .06 + Math.sin(s.time*5.7)*.14;
-    if(left) {left.rotation.z=-flip+s.bank; left.rotation.y=warn?-.13*s.tell:0;}
-    if(right) {right.rotation.z=flip+s.bank; right.rotation.y=warn?.13*s.tell:0;}
+    const bend=fold*.95 + (warn ? .13*s.tell : 0);
+    v.group.rotation.x=dove ? .38 : recover ? -.09 : 0;
+    if(left) {left.rotation.z=-flip+s.bank; left.rotation.y=-bend;}
+    if(right) {right.rotation.z=flip+s.bank; right.rotation.y=bend;}
   }
 }
-

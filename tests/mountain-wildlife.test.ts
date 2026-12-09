@@ -5,7 +5,7 @@ import { RunRandom } from '../src/core/rng';
 import { HEART, HALF_HEART } from '../src/entities/actors';
 import type { Enemy } from '../src/enemies/types';
 import { hurtKnock } from '../src/game/hurt-feedback';
-import { MOUNTAIN_LIFE, MOUNTAIN_SLOT_COUNT, MountainWildlife, gustSweep, mountainDrop, mountainLine,
+import { MOUNTAIN_LIFE, MOUNTAIN_SLOT_COUNT, MountainWildlife, diveContact, gustSweep, mountainDrop, mountainLine,
   mountainWildlifeSlots, type MountainCue, type MountainWildlifeHost } from '../src/game/mountain-wildlife';
 import { type Body, boxHits } from '../src/physics/voxel-collide';
 import { parseRunSnapshot } from '../src/save/run-snapshot-parse';
@@ -20,6 +20,7 @@ const body=(x:number,y:number,z:number,hw=.38,h=1.75): Body => ({x,y,z,hw,h,vx:0
 function rig(geometry: Partial<MountainWildlifeHost> = {}) {
   const tx=1477,tz=200,cx=128,x=tx-132+.5,z=tz-12+.5;
   const actors: Enemy[]=[], cues: MountainCue[]=[], air:Vec3[]=[], damage:Vec3[]=[], ignored:Vec3[]=[];
+  let gustTime=0; const dives:Vec3[]=[];
   let terrainReads=0;
   const host: MountainWildlifeHost = {
     solid: (_x,y,_z)=>{ terrainReads++; return y<0; }, ground:()=>0, legal:()=>true,
@@ -30,11 +31,11 @@ function rig(geometry: Partial<MountainWildlifeHost> = {}) {
       actors.push(e); return e;
     },
     remove: e=>{ e.alive=false; }, pose:()=>{}, cue:(cue)=>{cues.push(cue);}, wind:(p)=>{air.push(p);},
-    ram:(_e,d,edge)=>{ (edge?ignored:damage).push(d); return true; }, gust:d=>{air.push(d);},
+    ram:(_e,d,edge)=>{ (edge?ignored:damage).push(d); return true; }, gust:(d,_edge,dt)=>{air.push(d);gustTime+=dt;}, dive:(_e,d)=>{dives.push(d);return true;},
     ...geometry,
   };
   return { system:new MountainWildlife(tx,tz,cx,host), host,actors,cues,air,damage,ignored,
-    x,z,tx,tz,cx,reads:()=>terrainReads };
+    x,z,tx,tz,cx,dives, gustTime:()=>gustTime,reads:()=>terrainReads };
 }
 const dt=1/60;
 
@@ -66,7 +67,7 @@ describe('mountain territorial projections (#697)',()=>{
     expect(HALF_HEART).toBe(HEART/2);
     const lift=hurtKnock(p,{x:p.x-1,z:p.z,launch:{vx:MOUNTAIN_LIFE.goatPush,vy:MOUNTAIN_LIFE.goatLift,vz:0}},0,0);
     expect(lift.vy).toBeGreaterThan(7);
-    expect(lift.vx).toBeGreaterThan(7);
+    expect(lift.vx).toBeGreaterThan(30);
     expect(hurtKnock(p,{x:p.x-1,z:p.z,launch:lift},0,0,0)).toEqual({vx:0,vy:0,vz:0});
   });
 
@@ -79,9 +80,62 @@ describe('mountain territorial projections (#697)',()=>{
     expect(r.damage).toHaveLength(0);
     const a={x:input.x,y:3,z:input.z}, p={x:a.x+5,y:1,z:a.z}, dir={x:1,y:0,z:0};
     expect(mountainLine(solid,a,p)).toBe(false);
+    expect(diveContact({x:a.x,y:1,z:a.z},{x:p.x+2,y:1,z:a.z},body(p.x,0,a.z))).toBe(true);
+    expect(diveContact({x:a.x,y:1,z:a.z},{x:p.x+2,y:1,z:a.z},body(p.x,0,a.z+1.6))).toBe(false);
     expect(gustSweep({...p,y:3},a,dir,4.2,5.1,.68)).toBe(true);
     expect(gustSweep({x:p.x,y:3,z:p.z+6},a,dir,4.2,5.1,.68)).toBe(false);
     expect(mountainDrop((x,y,_z)=>x<wall&&y<0,body(wall-1.6,0,r.z),dir)).toBe(true);
+  });
+
+  it('uses gradual local materialisation and does not pop in against the player',()=>{
+    const r=rig(), p=body(r.x+2,0,r.z);
+    r.system.update(.05,p,true,true);
+    expect(r.actors.some(e=>e.spec.id==='mountain-goat')).toBe(false);
+    p.x=r.x+6; r.system.update(.058,p,true,true);
+    for(let i=0;i<42;i++)r.system.update(dt,p,true,true);
+    const goat=r.actors.find(e=>e.spec.id==='mountain-goat');
+    expect(goat).toBeDefined();
+    expect(goat!.body.x).toBeLessThan(p.x-.8);
+  });
+
+  it('joins the goat torso, belly and saddle without a shared exposed side plane',()=>{
+    const art=MOUNTAIN_WILDLIFE['mountain-goat'].model;
+    const t=art.find(p=>p.name==='goat-torso')!, b=art.find(p=>p.name==='goat-belly')!, s=art.find(p=>p.name==='goat-saddle')!;
+    expect(t.size[0]-b.size[0]).toBeGreaterThan(.01);
+    expect(t.size[0]-s.size[0]).toBeGreaterThan(.03);
+    expect(b.pos[1]+b.size[1]/2).toBeGreaterThan(t.pos[1]-t.size[1]/2);
+    expect(s.pos[1]-s.size[1]/2).toBeLessThan(t.pos[1]+t.size[1]/2);
+  });
+
+  for(const dodge of [false,true]) it('approaches, streams for 2.5 sec, then locks a flying dive: dodge '+dodge,()=>{
+    const r=rig(), h=mountainWildlifeSlots(r.tx,r.tz,r.cx)[1];
+    r.host.legal=(x,z)=>Math.hypot(x-h.x,z-h.z)<31;
+    r.system.restore(Array.from({length:MOUNTAIN_SLOT_COUNT},(_,i)=>i).filter(i=>i!==h.id).map(i=>[i,'released']));
+    const p=body(h.x+11,0,h.z);
+    let dodgeDone=false, doveY=100, remounted=false, yAtDive=0, window=0, windStart=Infinity, windStop=Infinity;
+    for(let i=0;i<1600;i++){
+      const e=r.actors.find(x=>x.spec.id==='golden-eagle');
+      r.system.update(dt,p,true,true);
+      if (r.cues.includes('eagle-gust') && windStart===Infinity) windStart=i*dt;
+      if (r.cues.includes('eagle-dive') && e) {
+        if(!dodgeDone){
+          dodgeDone=true;yAtDive=e.body.y;window=i;windStop=window*dt;
+          if(dodge)p.z+=6.5;
+        }
+        doveY=Math.min(doveY,e.body.y);
+        if(i>window+72 && e.body.y>doveY+1.15) {remounted=true;break;}
+      }
+    }
+    expect(r.cues.indexOf('eagle-gust')).toBeGreaterThan(r.cues.indexOf('eagle-windup'));
+    expect(r.cues.filter(c=>c==='eagle-gust')).toHaveLength(5);
+    expect(r.gustTime()).toBeGreaterThan(1.7);
+    expect(r.gustTime()).toBeLessThanOrEqual(MOUNTAIN_LIFE.eagleHold+dt);
+    expect(windStop-windStart).toBeGreaterThan(3);
+    expect(r.cues.indexOf('eagle-dive')).toBeGreaterThan(r.cues.indexOf('eagle-dive-tell'));
+    expect(r.dives).toHaveLength(dodge?0:1);
+    expect(yAtDive-doveY).toBeGreaterThan(1.25);
+    expect(remounted).toBe(true);
+    expect(MOUNTAIN_LIFE.divePush).toBe(7.25);
   });
 
   it('remembers a converted returnee and a released home without saved actor IDs or positions',()=>{
@@ -113,7 +167,7 @@ describe('mountain territorial projections (#697)',()=>{
     }
   });
 
-  it('finds eight supported mirrored territory slots outside paths across twelve real worlds, never moves a voxel',()=>{
+  it('finds supported mirrored territories from foot to summit outside paths across twelve real worlds, never moves a voxel',()=>{
     for (const version of [52,53]) for (const seed of [0,7,42,0xbeef,0xf00d,0xffffffff]) {
       const run=new RunRandom(seed,version), cx=WORLD_SIZE.sx>>1,cz=WORLD_SIZE.sz>>1;
       const t=new Mountains(run.fork('mountains'),cx,cz,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(run),version);
@@ -131,19 +185,22 @@ describe('mountain territorial projections (#697)',()=>{
       const spawn=h.spawn;
       h.spawn=(kind,at,ally)=>{ spawnAt.push(at); return spawn(kind,at,ally); };
       expect(new Set(slots.map(s=>s.id)).size).toBe(MOUNTAIN_SLOT_COUNT);
+      const elevations=[];
       for(const s of slots) {
         const trial=new MountainWildlife(x,z,cx,h), y=h.ground(Math.floor(s.x),Math.floor(s.z));
         spawnAt.length=0;
-        trial.update(.05,body(s.x+.55,y,s.z+.55),true,false);
+        trial.restore(slots.filter(o=>o.id!==s.id).map(o=>[o.id,'released']));
+        trial.update(.05,body(s.x-8.5,y,s.z+.53),true,false);
         const first=spawnAt[0];
         expect(first,JSON.stringify({seed,version,s,plan})).toBeDefined();
         expect(Math.hypot(first!.x-s.x,first!.z-s.z)).toBeLessThan(4);
         expect(boxHits(h.solid,first!.x,first!.y,first!.z,.43,.75)).toBe(false);
+        elevations.push(first!.y);
         expect(spawnAt.length).toBeLessThanOrEqual(MOUNTAIN_LIFE.maxActive);
         trial.clear();
       }
+      expect(Math.max(...elevations)-Math.min(...elevations)).toBeGreaterThan(35);
       expect(t.editVersion).toBe(base);
     }
   });
 });
-

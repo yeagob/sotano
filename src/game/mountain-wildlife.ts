@@ -6,16 +6,17 @@ import { raycastVoxels } from '../physics/raycast';
 import { boxHits, horizontalSweepHits, moveBody, type Body } from '../physics/voxel-collide';
 import type { Vec3 } from '../sky/types';
 
-export type MountainCue = 'goat-scrape' | 'goat-charge' | 'goat-hoof' | 'goat-impact' | 'eagle-windup' | 'eagle-gust';
+export type MountainCue = 'goat-scrape' | 'goat-charge' | 'goat-hoof' | 'goat-impact' | 'eagle-windup' | 'eagle-gust' | 'eagle-dive-tell' | 'eagle-dive';
 type Solid = (x: number, y: number, z: number) => boolean;
-type Stage = 'patrol' | 'warn' | 'charge' | 'recover';
+type Stage = 'patrol' | 'approach' | 'warn' | 'charge' | 'gust' | 'diveTell' | 'dive' | 'recover';
 type Resolution = 'ally' | 'released';
 export type MountainMemory = [slot: number, outcome: Resolution][];
 
 export const MOUNTAIN_LIFE = {
-  reach: 30, releaseRange: 46, maxActive: 3, goatTell: .84, goatSpeed: 10.1, goatCharge: .76,
-  goatRest: 3.6, eagleTell: 1.05, eagleRest: 5.2, gustSpeed: 19, gustRange: 14.5, impactGap: 2.45,
-  goatPush: 7.25, goatLift: 7.5, eaglePush: 5.35, eagleLift: .65,
+  reach: 35, releaseRange: 51, minSpawn: 5, maxActive: 3, goatTell: .84, goatSpeed: 10.1, goatCharge: .76,
+  goatRest: 3.6, eagleTell: 1.05, eagleRest: 4.4, eagleHold: 2.5, eagleApproach: 5.8, gustSpeed: 23, gustRange: 22, impactGap: 2.45,
+  goatPush: 31.25, goatLift: 7.5, eagleAcceleration: 50, eagleLift: .5,
+  diveTell: .85, diveSpeed: 24, diveSeconds: .86, diveWidth: .56, divePush: 7.25, diveLift: 4.5,
 } as const;
 
 // Back-to-front on both historical and new geographies. The lateral stripes are away from the aprons.
@@ -28,6 +29,13 @@ const SLOTS: readonly { inward: number; flank: number; species: MountainSpecies 
   {inward: 59, flank: 22, species: 'golden-eagle'},
   {inward: 48, flank: 15, species: 'mountain-goat'},
   {inward: 40, flank: -20, species: 'golden-eagle'},
+  // Append, never re-index the established homes: these add the lower ridges and outside shoulders.
+  {inward: 170, flank: 12, species: 'mountain-goat'},
+  {inward: 151, flank: -16, species: 'golden-eagle'},
+  {inward: 94, flank: 64, species: 'mountain-goat'},
+  {inward: 96, flank: -67, species: 'golden-eagle'},
+  {inward: 63, flank: -68, species: 'mountain-goat'},
+  {inward: 52, flank: 58, species: 'golden-eagle'},
 ];
 export const MOUNTAIN_SLOT_COUNT = SLOTS.length;
 
@@ -51,7 +59,8 @@ export interface MountainWildlifeHost {
   cue(cue: MountainCue, at: Vec3): void;
   wind(at: Vec3, dir: Vec3, reach: number): void;
   /** Does not alter health. Same impulse physics as other physical wind. */
-  gust(dir: Vec3, edge: boolean): void;
+  gust(dir: Vec3, edge: boolean, dt: number): void;
+  dive(e: Enemy, dir: Vec3, edge: boolean): boolean;
   /** Uses normal protection and HP pipeline, then the specialized ballistic launch. */
   ram(e: Enemy, dir: Vec3, edge: boolean): boolean;
 }
@@ -59,9 +68,9 @@ export interface MountainWildlifeHost {
 interface Slot { id: number; species: MountainSpecies; x: number; z: number }
 interface Live {
   slot: Slot; home: Vec3; enemy: Enemy; time: number; stage: Stage; left: number;
-  aim: Vec3; speed: number; bank: number; dust: number;
+  aim: Vec3; speed: number; bank: number; dust: number; turn: number; struck: boolean;
 }
-interface Gust { origin: Vec3; dir: Vec3; actor: Enemy; age: number; travel: number; max: number; hurt: boolean; trail: number }
+interface Gust { origin: Vec3; dir: Vec3; horizontal: Vec3; actor: Live; age: number; max: number; trail: number; flap: number; occlusion: number }
 
 const flat = (p: Pick<Vec3, 'x' | 'z'>, q: Pick<Vec3, 'x' | 'z'>) => Math.hypot(p.x-q.x, p.z-q.z);
 const centre = (p: Body) => ({x:p.x, y:p.y+p.h*.48, z:p.z});
@@ -77,10 +86,15 @@ export function mountainWildlifeSlots(tx: number, tz: number, treeX: number): Sl
 }
 
 /** Compare against live edit-aware support, not a decorative or cover object. */
-export function mountainDrop(solid: Solid, p: Body, dir: Vec3): boolean {
-  for (const step of [1.35, 2.1, 2.85, 3.65]) {
-    const x=Math.floor(p.x+dir.x*step), z=Math.floor(p.z+dir.z*step), y=Math.floor(p.y-.05);
-    if (![0,1,2,3].some(drop => solid(x,y-drop,z))) return true;
+export function mountainDrop(solid: Solid, p: Body, dir: Vec3, lookahead = 4.1): boolean {
+  let y=Math.floor(p.y-.05);
+  for (let d=1.35; d<=lookahead; d+=.8) {
+    const x=Math.floor(p.x+dir.x*d), z=Math.floor(p.z+dir.z*d);
+    if (solid(x,y+1,z) && solid(x,y+2,z)) return false; // a real wall stops the native impulse first
+    let drop=0;
+    while (drop<4 && !solid(x,y-drop,z)) drop++;
+    if (drop===4) return true;
+    y-=drop; // several ordinary stair steps are not a single cliff
   }
   return false;
 }
@@ -95,6 +109,22 @@ export function gustSweep(p: Vec3, origin: Vec3, dir: Vec3, start: number, end: 
   if (along < Math.max(.45,start-radius) || along > end+radius) return false;
   const cross=Math.hypot(x-along*dir.x,y-along*dir.y,z-along*dir.z);
   return cross < .42 + Math.min(along, MOUNTAIN_LIFE.gustRange)*.125 + radius;
+}
+
+/** A folded eagle's centre sweeps a segment through the player's expanded voxel body, not the wind cone. */
+export function diveContact(a: Vec3, b: Vec3, p: Body): boolean {
+  const x=p.hw+.46, h=.4;
+  let enter=0, exit=1;
+  for (const [from,to,lo,hi] of [
+    [a.x,b.x,p.x-x,p.x+x], [a.y,b.y,p.y-h,p.y+p.h+h], [a.z,b.z,p.z-x,p.z+x],
+  ]) {
+    const d=to-from;
+    if (Math.abs(d)<1e-8) {if (from<lo || from>hi) return false;continue;}
+    const t0=(lo-from)/d,t1=(hi-from)/d;
+    enter=Math.max(enter,Math.min(t0,t1));exit=Math.min(exit,Math.max(t0,t1));
+    if (enter>exit) return false;
+  }
+  return exit>0;
 }
 
 export class MountainWildlife {
@@ -158,8 +188,10 @@ export class MountainWildlife {
       if (!this.open(x,z)) continue;
       const feet=host.ground(Math.floor(x),Math.floor(z));
       if (s.species==='golden-eagle') {
-        const y=feet+3.45;
-        if (!boxHits(host.solid,x,y,z,specSize,spec.size[1])) return {x,y,z};
+        for(const h of [3.45,4.7,6]) {
+          const y=feet+h;
+          if (!boxHits(host.solid,x,y,z,specSize,spec.size[1])) return {x,y,z};
+        }
       } else {
         for (const d of [0,1,-1,2,-2]) {
           const y=feet+d;
@@ -188,15 +220,16 @@ export class MountainWildlife {
       .sort((a,b)=>flat(a,p)-flat(b,p));
     for (const slot of near) {
       const home=this.findHome(slot);
-      if (!home || Math.abs(home.y-p.y)>24) continue;
+      if (!home || flat(home,p)<MOUNTAIN_LIFE.minSpawn || Math.abs(home.y-p.y)>24) continue;
       const enemy=this.host.spawn(slot.species,home,this.memory.get(slot.id)==='ally');
-      this.live.set(slot.id,{slot,home,enemy,stage:'patrol',time:slot.id*.67,left:0,aim:{x:1,y:0,z:0},speed:0,bank:0,dust:0});
+      this.live.set(slot.id,{slot,home,enemy,stage:'patrol',time:slot.id*.67,left:0,aim:{x:1,y:0,z:0},speed:0,bank:0,dust:0,turn:0,struck:false});
       if (this.live.size>=MOUNTAIN_LIFE.maxActive) break;
     }
   }
 
   private tick(m: Live,p: Body,dt:number,targetable:boolean) {
     const e=m.enemy,b=e.body,flying=m.slot.species==='golden-eagle', f=centre(p), o=centre(b);
+    if (e.spawning>0) return; // the actor's standard gathering is visible, but harmless
     m.time+=dt; m.left=Math.max(0,m.left-dt); m.dust=Math.max(0,m.dust-dt);
     e.flash=Math.max(0,e.flash-dt);
     if (e.thaw>0) e.thaw=Math.max(0,e.thaw-dt);
@@ -205,56 +238,114 @@ export class MountainWildlife {
     if (e.frozen>0) { e.frozen=Math.max(0,e.frozen-dt); if (e.frozen===0) e.thaw=FREEZE_CADENCE; }
     if (e.hold>0) e.hold=Math.max(0,e.hold-dt);
     if (e.fear>0) e.fear=Math.max(0,e.fear-dt);
-    const attack=targetable && e.faction==='projection' && !impaired && flat(p,m.home)<(flying?19:14.5)
-      && Math.abs(f.y-o.y)<(flying?7.5:1.55);
-    if ((impaired || e.faction!=='projection' || !targetable) && (m.stage==='warn' || m.stage==='charge')) this.recover(m);
+    const attack=targetable && e.faction==='projection' && !impaired && flat(p,m.home)<(flying?24:14.5)
+      && Math.abs(f.y-o.y)<(flying?10.5:1.55);
+    if ((impaired || e.faction!=='projection' || !targetable) && m.stage!=='patrol' && m.stage!=='recover') this.recover(m);
     if (m.stage==='recover' && m.left===0) m.stage='patrol';
-    const distance=flat(o,f);
-    if (m.stage==='patrol' && attack && distance>(flying?1.8:1.25) && distance<=(flying?11.2:7.6) && mountainLine(this.host.solid,o,f)) {
-      m.stage='warn'; m.left=flying?MOUNTAIN_LIFE.eagleTell:MOUNTAIN_LIFE.goatTell;
-      m.aim=unit(o,f,flying);
-      this.host.cue(flying?'eagle-windup':'goat-scrape',o);
-    }
-    if (m.stage==='warn' && m.left===0) {
-      // The direction was committed on the tell. The player can dodge it, not drag it round a corner.
-      if (flying) { this.emitGust(m,o); this.recover(m); }
-      else { m.stage='charge'; m.left=MOUNTAIN_LIFE.goatCharge; this.host.cue('goat-charge',o); }
-    }
-
     m.speed=0;
     if (!impaired) {
-      if (m.stage==='warn') {
-        this.face(m,m.aim,dt);
-        if (!flying && m.dust===0) { this.host.cue('goat-hoof',b); m.dust=.31; }
-      } else if (m.stage==='charge') {
-        const before={...b};
-        this.face(m,m.aim,dt);
-        this.ground(m,m.aim,MOUNTAIN_LIFE.goatSpeed,dt,false);
-        const reached=flat(b,p)<p.hw+b.hw+.18 && p.y<b.y+b.h && p.y+p.h>b.y;
-        if (attack && reached && this.impact===0 && mountainLine(this.host.solid,centre(b),f)) {
-          if (this.host.ram(e,m.aim,mountainDrop(this.host.solid,p,m.aim))) {
-            this.host.cue('goat-impact',centre(b));
-            this.impact=MOUNTAIN_LIFE.impactGap;
-          }
-          this.recover(m);
-        } else if (m.left===0 || flat(before,b)<.006 || flat(b,m.home)>13) this.recover(m);
-        else if (m.dust===0) { this.host.cue('goat-hoof',b); m.dust=.21; }
-      } else if (flying) {
-        this.fly(m,dt,m.stage==='recover' ? .74 : 1);
-      } else {
-        const phase=m.time*.53;
-        const patrol={x:m.home.x+Math.sin(phase)*3.25,y:m.home.y,z:m.home.z+Math.cos(phase)*3.1};
-        const close=attack && distance<13 && distance>6.8 && m.stage==='patrol' && mountainLine(this.host.solid,o,f);
-        const dir=unit(b,close?p:patrol,false);
-        this.face(m,dir,dt);
-        this.ground(m,dir,close?2.45:1.33,dt,true);
-      }
+      if (flying) this.tickEagle(m,p,f,o,attack,dt);
+      else this.tickGoat(m,p,f,o,attack,dt);
     }
-    const tell=m.stage==='warn' ? 1-m.left/(flying?MOUNTAIN_LIFE.eagleTell:MOUNTAIN_LIFE.goatTell) : 0;
-    e.pulse=m.stage==='warn' ? .25+.48*tell : 0;
+    const tell=m.stage==='warn' ? 1-m.left/(flying?MOUNTAIN_LIFE.eagleTell:MOUNTAIN_LIFE.goatTell) :
+      m.stage==='diveTell' ? 1-m.left/MOUNTAIN_LIFE.diveTell : 0;
+    e.pulse=tell>0 ? .25+.48*tell : 0;
     this.host.pose(e,{species:m.slot.species,stage:m.stage,time:m.time,tell,speed:m.speed,bank:m.bank});
   }
 
+  private tickGoat(m: Live,p: Body,f:Vec3,o:Vec3,attack:boolean,dt:number) {
+    const e=m.enemy,b=e.body, distance=flat(o,f), {solid}=this.host;
+    if (m.stage==='patrol' && attack && distance>1.25 && distance<=7.6 && mountainLine(solid,o,f)) {
+      m.stage='warn'; m.left=MOUNTAIN_LIFE.goatTell; m.aim=unit(o,f,false); this.host.cue('goat-scrape',o);
+    }
+    if (m.stage==='warn' && m.left===0) {
+      m.stage='charge'; m.left=MOUNTAIN_LIFE.goatCharge; this.host.cue('goat-charge',o);
+    }
+    if (m.stage==='warn') {
+      this.face(m,m.aim,dt);
+      if (m.dust===0) { this.host.cue('goat-hoof',b); m.dust=.31; }
+    } else if (m.stage==='charge') {
+      const before={...b};
+      this.face(m,m.aim,dt);
+      this.ground(m,m.aim,MOUNTAIN_LIFE.goatSpeed,dt,false);
+      const reached=flat(b,p)<p.hw+b.hw+.18 && p.y<b.y+b.h && p.y+p.h>b.y;
+      if (attack && reached && this.impact===0 && mountainLine(solid,centre(b),f)) {
+        if (this.host.ram(e,m.aim,mountainDrop(solid,p,m.aim,17))) {
+          this.host.cue('goat-impact',centre(b));
+          this.impact=MOUNTAIN_LIFE.impactGap;
+        }
+        this.recover(m);
+      } else if (m.left===0 || flat(before,b)<.006 || flat(b,m.home)>13) this.recover(m);
+      else if (m.dust===0) { this.host.cue('goat-hoof',b); m.dust=.21; }
+    } else {
+      const phase=m.time*.53;
+      const patrol={x:m.home.x+Math.sin(phase)*3.25,y:m.home.y,z:m.home.z+Math.cos(phase)*3.1};
+      const close=attack && distance<13 && distance>6.8 && m.stage==='patrol' && mountainLine(solid,o,f);
+      const dir=unit(b,close?p:patrol,false);
+      this.face(m,dir,dt);
+      this.ground(m,dir,close?2.45:1.33,dt,true);
+    }
+  }
+
+  private tickEagle(m: Live,p: Body,f:Vec3,o:Vec3,attack:boolean,dt:number) {
+    const {host}=this,b=m.enemy.body,distance=flat(o,f);
+    const shoulder={x:p.x,y:p.y+p.h*.68,z:p.z};
+    const clear=()=>mountainLine(host.solid,o,f);
+    if (m.stage==='gust') {
+      if (m.left===0) this.recover(m);
+      else this.face(m,m.aim,dt);
+      return;
+    }
+    if (m.stage==='dive') {
+      const aim=m.aim; this.face(m,aim,dt);
+      const live=this.glide(m,add(b,aim,MOUNTAIN_LIFE.diveSpeed*dt),MOUNTAIN_LIFE.diveWidth);
+      const at=centre(b);
+      if (!m.struck && live && attack && diveContact(o,at,p) && mountainLine(host.solid,at,f)) {
+        const d=unit({x:0,y:0,z:0},aim,false);
+        m.struck=true;
+        this.host.dive(m.enemy,d,mountainDrop(host.solid,p,d,7));
+      }
+      if (!live || m.left===0) this.recover(m);
+      else m.speed=MOUNTAIN_LIFE.diveSpeed;
+      return;
+    }
+    if (m.stage==='diveTell') {
+      if (!attack || !clear()) {this.recover(m); return;}
+      // It can take aim during the folded-wing tell; once released it flies an unchanging line.
+      m.aim=unit(o,shoulder,true); this.face(m,m.aim,dt);
+      if (m.left===0) {
+        m.stage='dive'; m.left=MOUNTAIN_LIFE.diveSeconds; m.struck=false; m.turn++; host.cue('eagle-dive',o);
+      }
+      return;
+    }
+    if (m.stage==='warn') {
+      this.face(m,m.aim,dt);
+      if (m.left===0) {m.stage='gust';m.left=MOUNTAIN_LIFE.eagleHold;m.turn++;this.emitGust(m,o);}
+      return;
+    }
+    if ((m.stage==='approach' || m.stage==='patrol') && attack) {
+      if (m.turn%2===1 && distance>=7.4 && distance<=17 && o.y-f.y>1.7 && clear()) {
+        m.stage='diveTell'; m.left=MOUNTAIN_LIFE.diveTell; m.aim=unit(o,shoulder,true);
+        host.cue('eagle-dive-tell',o);
+        return;
+      }
+      if (m.turn%2===0 && distance<=18 && clear()) {
+        m.stage='approach';
+        if (distance>MOUNTAIN_LIFE.eagleApproach || o.y-f.y>4.8) {
+          const d=unit(f,o,false);
+          const x=f.x+d.x*4.85,z=f.z+d.z*4.85;
+          const dest={x,z,y:Math.max(p.y+2.55,host.ground(Math.floor(x),Math.floor(z))+2.35)};
+          this.flyToward(m,dest,dt,6.1);
+        } else {
+          m.stage='warn';m.left=MOUNTAIN_LIFE.eagleTell;m.aim=unit(o,f,true);
+          host.cue('eagle-windup',o);
+        }
+        return;
+      }
+    }
+    if (m.stage==='approach') m.stage='patrol';
+    this.flyPatrol(m,p,dt);
+  }
   private face(m:Live,dir:Vec3,dt:number) {
     if (Math.hypot(dir.x,dir.z)<.01) return;
     const a=Math.atan2(dir.x,dir.z), v=m.enemy.face ?? a;
@@ -283,59 +374,76 @@ export class MountainWildlife {
     }
   }
 
-  private fly(m:Live,dt:number,mul:number) {
-    const b=m.enemy.body, {host}=this, phase=m.time*.66, r=4.75;
-    const org=m.home;
-    const dest={x:org.x+Math.cos(phase)*r,y:org.y+.6*Math.sin(phase*.82),z:org.z+Math.sin(phase)*r};
-    // Keep near its home contour but well clear of the actual voxel surface and wings.
-    dest.y=Math.max(dest.y,host.ground(Math.floor(dest.x),Math.floor(dest.z))+2.7);
-    const dir=unit(b,dest,true), speed=Math.min(4.6*mul,Math.hypot(dest.x-b.x,dest.y-b.y,dest.z-b.z)/dt);
-    const q=add(b,dir,speed*dt), radius=1.47;
-    const wings={...b,hw:radius};
-    if (!this.open(q.x,q.z) || boxHits(host.solid,q.x,q.y,q.z,radius,b.h) ||
-        boxHits(host.solid,b.x,q.y,b.z,radius,b.h) || horizontalSweepHits(host.solid,wings,q.x,q.y,q.z)) {
-      if (!boxHits(host.solid,b.x,b.y+dt*1.6,b.z,radius,b.h) && b.y<org.y+5) b.y+=dt*1.6;
-      this.face(m,dir,dt);
-      return;
+  private flyPatrol(m:Live,p:Body,dt:number) {
+    const b=m.enemy.body, origin=m.home, phase=m.time*.66, r=4.75;
+    const dest={x:origin.x+Math.cos(phase)*r,y:origin.y+.6*Math.sin(phase*.82),z:origin.z+Math.sin(phase)*r};
+    // After a dive it remounts toward the original contour, with enough air for another pass.
+    dest.y=Math.max(dest.y,this.host.ground(Math.floor(dest.x),Math.floor(dest.z))+2.75);
+    if (m.turn%2===1 && m.stage==='patrol' && flat(b,p)<8.6) {
+      const d=unit(p,b,false), q=add(b,d,4);
+      if (this.open(q.x,q.z) && flat(q,origin)<12) {dest.x=q.x; dest.z=q.z;}
     }
-    b.x=q.x; b.y=q.y; b.z=q.z; m.speed=speed; this.face(m,dir,dt);
+    this.flyToward(m,dest,dt,m.stage==='recover'?5.15:4.6);
   }
 
+  private glide(m:Live,q:Vec3,radius=1.47): boolean {
+    const b=m.enemy.body,{solid}=this.host, y=Math.max(b.y,q.y);
+    const wings={...b,hw:radius,vx:q.x-b.x,vy:q.y-b.y,vz:q.z-b.z};
+    if (!this.open(q.x,q.z) || flat(q,m.home)>26 || boxHits(solid,q.x,q.y,q.z,radius,b.h) ||
+        horizontalSweepHits(solid,wings,q.x,y,q.z)) return false;
+    moveBody(solid,wings,1); // real swept/substepped box, but do not slide a locked dive round a wall
+    if (Math.hypot(wings.x-q.x,wings.y-q.y,wings.z-q.z)>.002) return false;
+    b.x=q.x; b.y=q.y; b.z=q.z;
+    return true;
+  }
+
+  private flyToward(m:Live,dest:Vec3,dt:number,topSpeed:number) {
+    const b=m.enemy.body,dir=unit(b,dest,true);
+    const speed=Math.min(topSpeed,Math.hypot(dest.x-b.x,dest.y-b.y,dest.z-b.z)/dt), step=speed*dt;
+    if (this.glide(m,add(b,dir,step))) m.speed=speed;
+    else if (b.y<m.home.y+5) this.glide(m,{x:b.x,y:b.y+dt*1.6,z:b.z});
+    this.face(m,dir,dt);
+  }
   private recover(m: Live) {
     m.stage='recover';
     m.left=m.slot.species==='mountain-goat'?MOUNTAIN_LIFE.goatRest:MOUNTAIN_LIFE.eagleRest;
   }
 
   private emitGust(m:Live, o: Vec3) {
-    const d=m.aim, max=MOUNTAIN_LIFE.gustRange;
-    if (Math.hypot(d.x,d.z)<.25 || this.gusts.length>=MOUNTAIN_LIFE.maxActive) return;
-    const barrier=raycastVoxels(this.host.solid,o.x,o.y,o.z,d.x,d.y,d.z,max);
-    const reach=barrier?Math.min(max,barrier.t):max;
-    this.host.cue('eagle-gust',o);
-    this.gusts.push({origin:o,dir:d,actor:m.enemy,age:0,travel:0,max:reach,hurt:false,trail:0});
+    const h=unit({x:0,y:0,z:0},m.aim,false);
+    if (Math.hypot(h.x,h.z)<.25 || this.gusts.length>=MOUNTAIN_LIFE.maxActive) return;
+    // Wind rolls nearly horizontally below the talons, instead of stopping at a single floor point.
+    const origin={x:o.x,y:o.y-.32,z:o.z};
+    const dir=unit({x:0,y:0,z:0},{...h,y:-.069},true);
+    this.gusts.push({origin,dir,horizontal:h,actor:m,age:0,max:0,trail:0,flap:0,occlusion:0});
   }
 
   private updateGusts(dt:number,p:Body,targetable:boolean) {
-    const cp=centre(p);
+    const cp=centre(p), {host}=this;
+    let applied=false;
     for (let i=this.gusts.length-1;i>=0;i--) {
-      const w=this.gusts[i];
-      if (!w.actor.alive || w.actor.faction!=='projection') { this.gusts.splice(i,1); continue; }
-      const before=w.travel, now=Math.min(w.max,(w.age+=dt)*MOUNTAIN_LIFE.gustSpeed);
-      w.travel=now; w.trail-=dt;
-      if (w.trail<=0) {
-        const front=add(w.origin,w.dir,Math.max(0,now-.12));
-        this.host.wind(front,w.dir,now);
-        w.trail=.046;
+      const w=this.gusts[i], e=w.actor.enemy;
+      if (!e.alive || e.faction!=='projection' || w.actor.stage!=='gust') { this.gusts.splice(i,1); continue; }
+      w.age+=dt; w.trail-=dt; w.flap-=dt; w.occlusion-=dt;
+      if (w.occlusion<=0) {
+        const o=w.origin,d=w.dir,max=MOUNTAIN_LIFE.gustRange;
+        const barrier=raycastVoxels(host.solid,o.x,o.y,o.z,d.x,d.y,d.z,max);
+        w.max=barrier?Math.min(max,barrier.t):max;
+        w.occlusion=.12;
       }
-      if (!w.hurt && targetable && this.impact===0 && gustSweep(cp,w.origin,w.dir,before,now,.55+p.hw)
-          && mountainLine(this.host.solid,w.origin,cp)) {
-        const horizontal=unit({x:0,y:0,z:0},w.dir,false);
-        this.host.gust(horizontal,mountainDrop(this.host.solid,p,horizontal));
-        this.impact=MOUNTAIN_LIFE.impactGap;
-        w.hurt=true;
+      if (w.flap<=0) {host.cue('eagle-gust',w.origin);w.flap=.58;}
+      const front=Math.min(w.max,w.age*MOUNTAIN_LIFE.gustSpeed);
+      if (w.trail<=0 && front>.1) {
+        for (const part of [.23,.56,.89]) host.wind(add(w.origin,w.dir,front*part),w.dir,front*part);
+        w.trail=.089;
       }
-      if (now>=w.max) this.gusts.splice(i,1);
+      const along=(cp.x-w.origin.x)*w.dir.x+(cp.z-w.origin.z)*w.dir.z;
+      const bandY=w.origin.y+along*w.dir.y, sampled={...cp,y:bandY};
+      if (!applied && targetable && this.impact===0 && cp.y>bandY-3.5 && cp.y<bandY+1.15 &&
+          gustSweep(sampled,w.origin,w.dir,0,front,.46+p.hw) && mountainLine(host.solid,w.origin,cp)) {
+        host.gust(w.horizontal,mountainDrop(host.solid,p,w.horizontal,6),dt);
+        applied=true; // at most one stream can push the player per frame
+      }
     }
   }
 }
-

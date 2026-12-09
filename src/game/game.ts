@@ -3922,7 +3922,6 @@ export class Game {
       spawn: (species, at, allied)=>{
         const def=MOUNTAIN_WILDLIFE[species];
         const e=this.enemies.spawn(def,this.actors.newId(),-1,at.x,at.y,at.z,def.hp!,def.speed,0,new Set(['mountain-wildlife']));
-        e.spawning=0;
         if (allied) { e.faction='self'; e.hp=convertedHp(e.maxHp); }
         this.actors.add(e);
         return e;
@@ -3936,7 +3935,7 @@ export class Game {
         spatial.cue(cue,at.x,at.y,at.z);
         if (cue==='goat-hoof') this.particles.burstRamp(at.x,at.y+.12,at.z,mat(MAT.stone).colors,5,1.4,.08);
         else if (cue==='goat-impact') this.particles.burstRamp(at.x,at.y-.45,at.z,mat(MAT.stone).colors,12,2.4,.076);
-        else if (cue==='eagle-windup') this.particles.burst(at.x,at.y,at.z,pal('cold.white'),6,.5,.04);
+        else if (cue==='eagle-windup' || cue==='eagle-dive-tell') this.particles.burst(at.x,at.y,at.z,pal('cold.white'),6,.5,.04);
       },
       wind: (at,d,reach)=>{
         const flank=Math.min(1.7,.34+reach*.12), b=this.player.body;
@@ -3953,12 +3952,18 @@ export class Game {
           });
         }
       },
-      gust: (d,edge)=>{
-        const power=MOUNTAIN_LIFE.eaglePush*(edge?.38:1);
-        this.player.push(d.x*power,MOUNTAIN_LIFE.eagleLift,d.z*power);
+      gust: (d,edge,dt)=>{
+        const push=MOUNTAIN_LIFE.eagleAcceleration*dt*(edge ? .27 : 1);
+        this.player.push(d.x*push,MOUNTAIN_LIFE.eagleLift*dt,d.z*push);
+      },
+      dive: (e,d,edge)=>{
+        const push=MOUNTAIN_LIFE.divePush*(edge ? .45 : 1);
+        return this.damageActor(this.player,HALF_HEART,'contact',e.def,e.id,0,0,undefined,{
+          x:e.body.x,z:e.body.z,launch:{ vx:d.x*push,vy:MOUNTAIN_LIFE.diveLift,vz:d.z*push },
+        });
       },
       ram: (e,d,edge)=>{
-        const power=MOUNTAIN_LIFE.goatPush*(edge?.38:1);
+        const power=edge ? 7.25 : MOUNTAIN_LIFE.goatPush;
         return this.damageActor(this.player,HALF_HEART,'contact',e.def,e.id,0,0,undefined,{
           x:e.body.x,z:e.body.z,launch:{ vx:d.x*power,vy:MOUNTAIN_LIFE.goatLift,vz:d.z*power },
         });

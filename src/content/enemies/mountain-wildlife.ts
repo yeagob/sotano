@@ -17,10 +17,11 @@ export const MOUNTAIN_GOAT: EnemyDef = {
   id: 'mountain-goat', kind: 'projection', name: 'Mountain goat', pattern: 'Holding its own ground',
   hp: 15, size: [0.46, 1.58], barOffset: .46, speed: 2, contactDamage: 0, minFloor: 0, cost: 0, behaviour: territory, swells: false,
   model: [
-    box([10, 11, 16], [0, 13, -2], colors.fur),
-    box([10, 5, 11], [0, 10.2, -1.5], colors.ruff),
+    // Narrow underside and raised saddle overlap inside the mass but do not share exposed side faces.
+    box([10, 8, 15.8], [0, 14.4, -2], colors.fur, {name:'goat-torso'}),
+    box([9.64, 3.8, 10.8], [0, 8.78, -1.5], colors.ruff, {name:'goat-belly'}),
     box([11, 10, 6], [0, 14, 4], colors.ruff),
-    box([9, 6, 8], [0, 17, -3], colors.shade),
+    box([8.9, 1.48, 7.8], [0, 18.52, -3], colors.shade, {name:'goat-saddle'}),
     box([4, 3, 5], [0, 15, -12], colors.shade, {rot: [-.28, 0, 0]}),
     box([6, 7, 7], [0, 18, 8], colors.fur, {name: 'goat-nape', rot:[-.25,0,0]}),
     box([6, 6, 7], [0, 2, 4], colors.cream, {name: 'goat-skull', parent: 'goat-nape'}),
@@ -77,4 +78,3 @@ export const GOLDEN_EAGLE: EnemyDef = {
 };
 
 export const MOUNTAIN_WILDLIFE = { 'mountain-goat': MOUNTAIN_GOAT, 'golden-eagle': GOLDEN_EAGLE } as const;
-

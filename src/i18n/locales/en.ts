@@ -881,6 +881,7 @@ const messages = {
   'cause.harbour-ray': 'the harbour ray',
   'cause.harbour-shark': 'the harbour shark',
   'cause.mountain-goat': 'a mountain goat',
+  'cause.golden-eagle': 'a golden eagle',
   'tier.black': 'black tier',
   'tier.yellow': 'yellow tier',
   'tier.red': 'red tier',
