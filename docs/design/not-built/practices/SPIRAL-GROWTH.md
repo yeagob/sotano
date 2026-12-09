@@ -40,6 +40,8 @@ Positive outcome: the rate doubles, and a helix hits from three sides at once.
 - **Double Helix** (`doublehelix`, with [Bilateral Stimulation](BILATERAL-STIMULATION.md)): Bilateral Stimulation and Spiral Growth each double the fire rate; the synergy halves the pair back to ×2, so the total is 2.7 × 2 = 5.4 shots a second. It also multiplies damage by 1.25. The synergy's text is "Two spirals in one rhythm: the pair fires at twice the base rate, not four times, and each strike hits 1.25 times harder."
 - With [Rule of Three](RULE-OF-THREE.md) the triangle turns.
 
+The [compatibility inventory](SPIRAL-GROWTH-COMPATIBILITY.md) lists the current practices, their event hooks and stats, and what remains unverified.
+
 ## Open questions
 
 - None recorded beyond the ones in Rule of Three (how the shares combine).
