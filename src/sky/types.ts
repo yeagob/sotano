@@ -271,6 +271,8 @@ export interface SkyActor extends Omit<Actor, 'kind'> {
   readonly kind: 'sky';
   readonly role: 'deity' | 'minion';
   readonly animal: Animal;
+  /** Body scale from friendly positive intentions; omitted means birth size. */
+  scale?: number;
   /** Faction 'neutral' while wild, 'self' once turned. */
   side: 'wild' | 'ally';
   /** The machine's state and its clock. */

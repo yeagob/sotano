@@ -5,6 +5,7 @@
 import type * as THREE from 'three';
 import type { Polarity } from '../../combat/polarity';
 import type { DamageKind } from '../../core/damage';
+import { grownScale } from '../../entities/growth';
 import type {
   CreatureDeps, DeityDef, FloorIndex, MinionDef, Place, SkyActor, SkyCreaturesApi, SkyFloorPlan, SkyHitMarksApi,
   SkyHost, TouchTarget, Vec3,
@@ -163,11 +164,16 @@ export class SkyCreatures implements SkyCreaturesApi {
   touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
     const m = this.minionById.get(id);
     if (m) {
+      if (m.actor.side === 'ally' && polarity === 'positive' && warm) this.growAlly(m.actor);
       m.minion.touch(polarity, warm, p, kind);
       return;
     }
     const e = this.byId.get(id);
     if (!e) return;
+    if (e.actor.side === 'ally' && polarity === 'positive' && warm) {
+      this.growAlly(e.actor);
+      this.host.fx('gold', p.x, p.y, p.z, 12);
+    }
     e.deity.markShot();
     e.deity.touch(polarity, warm, p, kind);
     const a = e.actor;
@@ -175,6 +181,14 @@ export class SkyCreatures implements SkyCreaturesApi {
       e.marks.add({ x: p.x - a.body.x, y: p.y - a.body.y, z: p.z - a.body.z });
       e.seen = a.hits;
     }
+  }
+
+  /** A sky ally's visible size and physical box share a single scale. */
+  private growAlly(a: SkyActor) {
+    const old = a.scale ?? 1, next = grownScale(old);
+    a.body.hw *= next / old;
+    a.body.h *= next / old;
+    a.scale = next;
   }
 
   freeze(id: number, seconds: number): boolean {

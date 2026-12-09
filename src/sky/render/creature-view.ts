@@ -48,6 +48,7 @@ export class CreatureView implements CreatureViewApi {
       if (!it) continue;
       const b = a.body;
       it.holder.position.set(b.x, b.y, b.z);
+      it.holder.scale.setScalar(a.scale ?? 1);
       it.holder.visible = !a.parked;
     }
   }

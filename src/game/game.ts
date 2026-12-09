@@ -3053,7 +3053,7 @@ export class Game {
     if (t === p && p.invulnT > 0) return false;
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
-    if (t.kind === 'projection' && kind === 'explosion' && (t as Enemy).spec.kind === 'creature') { t.body.vx += kx; t.body.vz += kz; return false; }
+    if (t.kind === 'projection' && kind === 'explosion' && owner !== p.id && (t as Enemy).spec.kind === 'creature') { t.body.vx += kx; t.body.vz += kz; return false; }
     const ally = t !== p && !intent && t.faction === 'projection' && this.allyOwns(owner);
     const ev = this.bus.emit('actorDamage', {
       target: t.id, targetKind: t.kind, def: t.def, amount, kind, source, owner,
@@ -3062,9 +3062,9 @@ export class Game {
     if (ev.cancelled) return false;
     if (t !== p && ally && ev.befriend) return this.intentTouch(t.id, ev.amount, kx, kz, kind, source, 'positive', true);
     if (t !== p) {
-      const e = t as Enemy, hit = this.hurtEnemy(e, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner));
+      const e = t as Enemy, hit = this.hurtEnemy(e, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner), owner === p.id);
       // only the player's own harm counts toward the genocide route: lava, fire and projections never do
-      if (owner === p.id && e.hidden && e.tags.has('habitat') && !e.tags.has(SLAIN)) this.slay(e);
+      if (owner === p.id && (!e.alive || e.hidden) && e.tags.has('habitat') && !e.tags.has(SLAIN)) this.slay(e);
       return hit;
     }
     if (ev.amount <= 0) return false;
@@ -3788,6 +3788,7 @@ export class Game {
    *  hostile projections always; allies when it is negative (it harms them) or when they are hurt
    *  (a positive one heals them). A healthy ally lets positive intentions pass. */
   private meets(e: Enemy, polarity: Polarity) {
+    if (growsUnder(e)) return true;
     return meetsIntention(e.faction, e.hp, e.maxHp, polarity, e.spec.responds);
   }
 
@@ -3804,12 +3805,12 @@ export class Game {
     if (e.faction !== 'projection' && polarity === 'positive') {
       // a warm love shot grows a friendly creature (issue #51, #102); a beam's repeat ticks do not
       const oldScale = e.scale;
-      if (warm && growsUnder(e)) this.enemies.grow(e);
+      if (warm && growsUnder(e)) { this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15; }
       const heal = allyHeal(damage, e.hp, e.maxHp);
       const b = e.body;
       e.hp += heal;
       this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 4, 1, 0.05);
-      if (warm && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
+      if (warm && e.tags.has('creature') && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
       return true;
     }
     // a warm negative shot takes a grown friendly creature one step back down (#102); it still harms it as before
@@ -3918,10 +3919,10 @@ export class Game {
     if (!ev.cancelled && ev.amount > 0) this.enemies.suffocate(e, ev.amount);
   }
 
-  private hurtEnemy(e: Enemy, amount: number, kx: number, kz: number, intent?: IntentTouch, hostile?: Polarity | null): boolean {
+  private hurtEnemy(e: Enemy, amount: number, kx: number, kz: number, intent?: IntentTouch, hostile?: Polarity | null, playerCaused = false): boolean {
     if (!intent && e.faction !== 'self') {
       if (amount <= 0) return false;
-      this.enemies.hurt(e, amount, kx, kz);
+      this.enemies.hurt(e, amount, kx, kz, playerCaused);
       if (e.alive) this.splitOnHit(e);
       return true;
     }
@@ -3944,7 +3945,7 @@ export class Game {
       return true;
     }
     if (r.harm > 0) {
-      this.enemies.hurt(e, r.harm, kx, kz); // at zero it dissolves: a release
+      this.enemies.hurt(e, r.harm, kx, kz, playerCaused); // at zero it dissolves: a release
       if (e.alive) this.splitOnHit(e);
     }
     return true;
@@ -3992,6 +3993,7 @@ export class Game {
   private relapse(e: Enemy, kx: number, kz: number) {
     e.hp = relapseHp(e.maxHp);
     e.flash = 0.15;
+    e.flashWarm = false;
     e.body.vx += kx; e.body.vz += kz;
     this.setFaction(e, 'projection', 'polarity');
     if (e.spec.kind === 'boss') this.bossTurned(e);

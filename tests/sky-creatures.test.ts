@@ -553,3 +553,21 @@ describe('contact drains spirit', () => {
     expect(lastDrains).toEqual([]);
   });
 });
+
+
+describe('friendly sky growth (#185)', () => {
+  it('grows a converted guardian and its target box, capped at three times', () => {
+    const r = rig();
+    touch(r, 24);
+    expect(r.actor.side).toBe('ally');
+    const hw = r.actor.body.hw, h = r.actor.body.h;
+    touch(r, 12);
+    expect(r.actor.scale).toBe(3);
+    expect(r.actor.body.hw).toBeCloseTo(hw * 3);
+    expect(r.actor.body.h).toBeCloseTo(h * 3);
+    const b = r.actor.body;
+    expect(r.creatures.at(b.x + b.hw * .99, b.y + b.h / 2, b.z, 0)).toBe(r.actor.id);
+    step(r);
+    expect(r.root.children[0]!.scale.x).toBe(3);
+  });
+});
