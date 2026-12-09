@@ -32,8 +32,19 @@ const SHELL_TOKENS: readonly PalToken[] = [SUN_FIRE.ember, SUN_FIRE.flame, SUN_F
 export const CORONA_RADIUS = CORONA_SHELLS[0].radius;
 /** The corona is at full strength this far from the Sun's centre (blocks); from the disc's edge to here it fades in. */
 export const CORONA_FULL_AT = 180;
-/** Shown from this height up (the solar approach). */
-export const SUN_SHOWN_FROM = 640;
+/** Altitude of the eye in the solar approach. The reveal changes only the artwork, never the Sun's volume. */
+export const SUN_REVEAL = { start: 620, solid: 636, full: 760, point: .02 } as const;
+const SUN_ANIMATION_FROM = 640; // preserve the existing breathing clock on the established approach
+
+function altitudeEase(height: number, start: number, end: number): number {
+  const t = Math.min(1, Math.max(0, (height - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Ease from a point to the fixed, full-sized Sun and ramp all light in separately. Reversible by height. */
+export const sunRevealScale = (height: number): number =>
+  SUN_REVEAL.point + (1 - SUN_REVEAL.point) * altitudeEase(height, SUN_REVEAL.start, SUN_REVEAL.full);
+export const sunRevealOpacity = (height: number): number => altitudeEase(height, SUN_REVEAL.start, SUN_REVEAL.solid);
 
 /** The Sun's volume: its centre and radius, as the totality plan gives it. */
 export interface SunVolume { readonly x: number; readonly y: number; readonly z: number; readonly r: number }
@@ -110,6 +121,8 @@ interface Tongue { readonly mesh: THREE.Mesh; readonly length: number; readonly 
 
 export class SunView implements SkyViewApi {
   private readonly group = new THREE.Group();
+  // placeFar owns the anchor and far-distance scale; this child owns only the altitude reveal.
+  private readonly art = new THREE.Group();
   private readonly discGeo: THREE.SphereGeometry;
   private readonly shellGeos: THREE.SphereGeometry[] = [];
   private readonly faceGeo = new THREE.CircleGeometry(1, 48);
@@ -183,7 +196,8 @@ export class SunView implements SkyViewApi {
 
     const discMesh = new THREE.Mesh(this.discGeo, this.disc);
     discMesh.add(this.face);
-    this.group.add(discMesh, ...this.halos);
+    this.art.add(discMesh, ...this.halos);
+    this.group.add(this.art);
     backdrop(this.group);
     // back to front: the corona, the blooms, the ember and the flame tongues, the disc, the body, the core. The additive
     // light never brightens the disc itself; the stepped face is drawn on it.
@@ -202,27 +216,32 @@ export class SunView implements SkyViewApi {
   }
 
   update(eye: Vec3, dt: number) {
-    this.group.visible = eye.y >= SUN_SHOWN_FROM;
+    const opacity = sunRevealOpacity(eye.y), size = sunRevealScale(eye.y);
+    this.group.visible = opacity > 0;
+    this.art.scale.setScalar(size);
     const v = this.volume;
     const d = Math.hypot(eye.x - v.x, eye.y - v.y, eye.z - v.z);
     const fade = coronaFade(d, v.r);
-    for (let i = 0; i < this.shells.length; i++) this.shells[i].opacity = CORONA_SHELLS[i].opacity * fade;
+    const light = fade * opacity;
+    this.disc.opacity = opacity;
+    for (const mat of this.faceMats) mat.opacity = opacity;
+    for (let i = 0; i < this.shells.length; i++) this.shells[i].opacity = CORONA_SHELLS[i].opacity * light;
+    for (let i = 0; i < this.bloomMats.length; i++) this.bloomMats[i].opacity = SUN_FACE.bloom[i].opacity * light;
+    const near = (SUN_TONGUES.nearFloor + (1 - SUN_TONGUES.nearFloor) * fade) * opacity;
+    this.emberMat.opacity = SUN_TONGUES.ember.opacity * near;
+    this.flameMat.opacity = SUN_TONGUES.flame.opacity * near;
     placeFar(this.group, eye, this.volume, CORONA_RADIUS);
     if (!this.group.visible) return;
 
-    // plain loops, no closures: nothing is allocated per frame
-    this.time += dt;
+    // Keep the tiny first light steady, and the original approach/ending animation clock intact.
+    if (eye.y >= SUN_ANIMATION_FROM) this.time += dt;
     const t = this.time, tau = Math.PI * 2;
     for (let i = 0; i < this.halos.length; i++) {
       this.halos[i].scale.setScalar(1 + BREATH.shells * Math.sin(tau * t / SUN_PERIODS.shells[i] + i));
     }
     for (let i = 0; i < this.blooms.length; i++) {
-      this.bloomMats[i].opacity = SUN_FACE.bloom[i].opacity * fade;
       this.blooms[i].scale.setScalar(SUN_FACE.bloom[i].radius * (1 + BREATH.bloom[i] * Math.sin(tau * t / SUN_PERIODS.bloom[i] + i)));
     }
-    const near = SUN_TONGUES.nearFloor + (1 - SUN_TONGUES.nearFloor) * fade;
-    this.emberMat.opacity = SUN_TONGUES.ember.opacity * near;
-    this.flameMat.opacity = SUN_TONGUES.flame.opacity * near;
     for (const g of this.tongues) {
       const s = Math.sin(tau * t / g.period + g.phase);
       g.mesh.scale.set(g.width * (1 - SUN_TONGUES.stretch * s / 3), g.length * (1 + SUN_TONGUES.stretch * s), 1);
@@ -234,13 +253,13 @@ export class SunView implements SkyViewApi {
     // the plane through its centre. Inside the Sun (the entrance) there is no face to see.
     this.face.visible = d > v.r * 1.02;
     if (this.face.visible) {
-      const limb = Math.min(4, d / Math.sqrt(d * d - v.r * v.r)) * v.r;
+      const visualRadius = v.r * size;
+      const limb = Math.min(4, d / Math.sqrt(d * d - visualRadius * visualRadius)) * v.r;
       this.face.scale.setScalar(limb);
       this.face.lookAt(eye.x, eye.y, eye.z);
-      // up close the limb is beyond the view, so the core and the body keep their angles (SUN_FACE_ANGLE) and the
-      // flame shows round them, instead of the whole view filling with white
-      this.core.scale.setScalar(Math.min(core, Math.tan(SUN_FACE_ANGLE.core) * d / limb));
-      this.faceBody.scale.setScalar(Math.min(SUN_FACE.body, Math.tan(SUN_FACE_ANGLE.body) * d / limb));
+      // Up close the reveal factor is already 1: retain the original limit on the face layers' angles.
+      this.core.scale.setScalar(Math.min(core, Math.tan(SUN_FACE_ANGLE.core) * d / (limb * size)));
+      this.faceBody.scale.setScalar(Math.min(SUN_FACE.body, Math.tan(SUN_FACE_ANGLE.body) * d / (limb * size)));
     } else {
       this.core.scale.setScalar(core);
     }

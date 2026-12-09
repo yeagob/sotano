@@ -76,7 +76,7 @@ export function skyTotalityGallery(g: GalleryKit) {
   g.fig(r, frame('totality', below, sun, root => {
     const view = new SunView(root, sun);
     view.update(below, 0);
-  }), 'the Sun from the solar approach, 260 below it: drawn at its true angular size, the one warmth that is not the player\'s');
+  }), 'the Sun from the solar approach, 260 below it: still growing toward its true angular size, the one warmth that is not the player\'s');
 
   const eye = { x: last.x, y: last.y + 2, z: last.z };
   g.fig(r, frame('totality', eye, { x: sun.x, y: sun.y + 2.5, z: sun.z }, root => {
