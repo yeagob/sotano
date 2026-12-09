@@ -1297,7 +1297,7 @@ export class Game {
 
   /** An unmanned tame v52 worm never sinks on its own. Away from the basin it is safe to save without its live pose. */
   private wormCheckpointAway(): boolean {
-    const t = this.dw.terrain, { x, z } = this.player.body;
+    const t = this.dw?.terrain, { x, z } = this.player.body;
     return !!(t?.biomes.outerLandmarks?.desert && this.worm?.checkpointAway() && !t.deepAt(x, z));
   }
 

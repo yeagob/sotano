@@ -167,7 +167,7 @@ type Morph = {
 };
 const oldMorph: Morph = { cells: shape, unit: CUBE, height: WARDEN_HEIGHT, reach: 1, coreHalf: WARDEN_CORE_HALF_WIDTH, radius: 7, slabs: [] };
 const signature = (seed: number) => {
-  let n = seed ^ 0x5ca7a1;
+  let n = seed ^ 6_072_225; // seed salt, not a palette colour
   n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
   n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
   return (n ^ (n >>> 16)) >>> 0;
