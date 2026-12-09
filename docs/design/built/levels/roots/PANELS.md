@@ -167,3 +167,8 @@ The look of the five layouts, the key cap, the verb and the page stone is new ar
 ## 10. The panel id: the mason's mark
 
 Every panel carries its id (`1-hall-n`, `3-pit-s`, `7-gift-n`; [BOOK-DATA §2](BOOK-DATA.md#2-fields)). The renderer draws it **very small in a lower corner of the slab**, like a mason's mark cut into a block: a few pixels inside the face, in `ink.bevel`, never over the text, the image, the key cap or the page number. As built: bold sans 13 px, right-aligned at x 864 on the baseline 478, `ink.bevel` at 85 % with the pale lip of carved text. It is for the builder and the owner, who read a panel by its place, and it is not text for the reader: it takes no budget and needs no translation. Both languages show the same mark, because the ids are the same in both files.
+
+
+## Intentions and reading
+
+A positive intention on the front of a projected book panel opens its current page on a full-screen opaque backdrop. Confirm dismisses it. A negative intention increases that individual panel's opacity, making its text easier to read without darkening the ink. Repeated negative shots increase the effect to a cap; it lasts until the panel is remounted. Hits are intercepted before the supporting wall is damaged.

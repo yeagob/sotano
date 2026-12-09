@@ -211,6 +211,8 @@ export function intentPowerLevel(damage: number, baseDamage = BASE_STATS.damage)
 
 export interface IntentHooks {
   solid(x: number, y: number, z: number): boolean;
+  /** A projected book panel intercepts the hit before the wall can be damaged. */
+  hitPanel?(position: THREE.Vector3, normal: THREE.Vector3, intent: IntentSpec): boolean;
   /** Returns true if the block broke. */
   hitBlock(hit: VoxelHit, intent: IntentSpec): boolean;
   /** Tier of the block (pierce only works up to `pierceTier`). */
@@ -459,10 +461,15 @@ export class Intents {
           );
           if (!hit) { t.pos.copy(origin).addScaledVector(step, dist ? left / dist : 0); break; }
           const hitPos = origin.clone().addScaledVector(step, dist ? hit.t / dist : 0);
+          const normal = new THREE.Vector3(hit.nx, hit.ny, hit.nz);
+          if (h.hitPanel?.(hitPos, normal, t.spec)) {
+            h.splash(hitPos, t.spec.color, false);
+            dead = true;
+            break;
+          }
           const pierceable = h.tier(hit.x, hit.y, hit.z) <= t.spec.pierceTier;
           const broke = h.hitBlock(hit, t.spec);
           h.splash(hitPos, t.spec.color, broke);
-          const normal = new THREE.Vector3(hit.nx, hit.ny, hit.nz);
           h.hit('block', -1, hitPos, normal, t.vel, t.spec);
           if (t.spec.phase > 0) {
             t.spec = { ...t.spec, phase: t.spec.phase - 1 };

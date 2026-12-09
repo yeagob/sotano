@@ -149,3 +149,8 @@ Rules: no scene lights on blocks; a fixed number of uniform slots per patch; no 
 - **Eyes and friends' light:** one sprite per cold eye on one shared material; the friends add candidates to the dynamic lights' selection. Not measured.
 - **Light on objects:** the same per-room loop on the few pixels objects cover. Not measured separately.
 - **Holograms:** not measured. One textured quad and two additive quads per panel.
+
+
+### Projected book panels and intentions (#213)
+
+A negative intention makes the individual sheet less transparent in two increments, without darkening its ink. This is a shader alpha change, not a scene light. A positive intention opens the panel on an opaque background for reading; it does not change room illumination. The opacity is local to the mounted sheet and is reset on remount.

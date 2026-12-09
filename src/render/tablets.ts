@@ -30,7 +30,7 @@ import { iconCanvas } from './icons';
 import { disposeHoloSheet, hash1, holoSheet } from './panel-holo';
 import {
   IMAGE_CAPTION, PANEL_H, PANEL_W, authorLine, controlLabelKey, fillControls, fitBlock, fitLine, hashString, imageFrame,
-  keycapGlyph, keycapLabelKey, keycapVerbKey, keycapWidth, panelImageIds, panelMount, seededRandom, showsTranslationNote,
+  keycapGlyph, keycapLabelKey, keycapVerbKey, keycapWidth, panelImageIds, panelMount, panelSurfaceContains, seededRandom, showsTranslationNote,
   type MeasureAt, type Mount, type MountVariant, type SizeRange, type Size,
 } from './panel-layout';
 
@@ -642,6 +642,22 @@ export class Tablets {
       if (old) this.free(old);
       this.slots.set(key, this.makeSlot(panelMount(room, side, x0, y0, z0, variant), PANEL_W, PANEL_H, room, side));
     }
+  }
+
+  /** A wall hit on the projected face, from the room side. A gap keeps nearby stone unaffected. */
+  hit(x: number, y: number, z: number, nz: number, polarity: 'positive' | 'negative'): HTMLCanvasElement | null {
+    for (const slot of this.slots.values()) {
+      if (!slot.shown || !slot.mesh.visible) continue;
+      const g = slot.mesh.geometry as THREE.PlaneGeometry;
+      const m = { x: slot.mesh.position.x, y: slot.mesh.position.y, z: slot.mesh.position.z, rotY: slot.mesh.rotation.y, w: g.parameters.width, h: g.parameters.height };
+      if (!panelSurfaceContains(m, slot.side, x, y, z, nz)) continue;
+      if (polarity === 'negative') {
+        const material = slot.mesh.material as THREE.MeshBasicMaterial;
+        material.userData.holoOpacityGain.value = Math.min(1, material.userData.holoOpacityGain.value + 0.5);
+      }
+      return slot.canvas;
+    }
+    return null;
   }
 
   /** What a slot shows now: the panel and its page, or undefined while it is still blank. */
