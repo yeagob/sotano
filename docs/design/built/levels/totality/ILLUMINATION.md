@@ -4,7 +4,7 @@ Up: [Totality](README.md) · how a run ends in the Sun, with the friends the pla
 
 The ending of the Sun is Unity (owner, 2026-11-30). Issues #95 and #116 are closed and nothing else is needed for it. The rest of this document is the ending as built.
 
-When the player has won the five guardians of the sky and climbed the whole of Totality, the last checkpoint rises and carries them into the Sun. The friends of the run rise with them. The screen fills with light, three lines are read, celestial bells ring, the achievement "Turned to Light" is granted, and the run ends.
+When the player has won the five guardians of the sky and climbed the whole of Totality, the last checkpoint rises and carries them into the Sun. The friends of the run rise with them. The screen fills with light, four lines are drawn over it to an original celestial bell score, the achievement "Turned to Light" is granted, and the player returns to the Roots.
 
 ## 1. The trigger
 
@@ -20,11 +20,12 @@ When the player has won the five guardians of the sky and climbed the whole of T
 | The rise | 0 to 8 | The last checkpoint, the same solar glass the player stood on, leaves its place and glides up and in. It carries the player: walking and jumping wait, looking and casting do not. It rises 12 blocks above the Sun's centre and ends inside the Sun, 12 blocks from its centre toward where it started (four tenths of its radius). |
 | The light | 0 to 8 | The screen whitens in six even steps, one every 1.33 seconds, each easing in over 0.8 seconds, in the light's core colour, until everything is light. The HUD goes under it. |
 | Full light | 8 to 9.5 | All light, held for a second and a half. |
-| The card | 9.5 | The three lines (§4), on the light. |
-| The bells | 9.5 to 13.7 | Eight high, calm bell strikes, 0.6 seconds apart: tin, tin, tin, tin, tin, tin, tin, tin. |
-| The achievement | 9.5 | "Turned to Light" is granted. Its corner notice waits for the next calm moment, which is the start of the next run. |
+| The score rises | 0.7 to 9.5 | A low resonance and an ascending bell motif accompany the actual platform ride, not a cutscene copy of the leap. |
+| The epilogue | 9.5, 12.7, 16, 19.1 | One line is drawn in at each moment. The soft celesta/bell melody changes with the words, resolving in a wider final chord. |
+| The achievement | 9.5 | "Turned to Light" is granted. Its notice waits for the next run. |
+| Return | From 24.0 | The final words stay visible; the player confirms when ready. |
 
-The timings are written once, in `ASCENSION` (`src/sky/totality/ascension.ts`): the rise (8 s, 12 blocks, 0.4 of the radius), the steps (6, each easing in over 0.8 s), the hold (1.5 s), the bells (8, 0.6 s apart). The sequence runs on its own clock from the moment the rise begins: it never reads the seed, so every run and every seed gives the same timings. After the rise the player stays held inside the Sun; no fall is caught while the ending runs.
+The timings are written once, in `ASCENSION` (`src/sky/totality/ascension.ts`): the rise (8 s, 12 blocks, 0.4 of the radius), the steps (6, each easing in over 0.8 s), and the hold (1.5 s). The text markers live in the separate finale timeline. The sequence runs on its own clock from the moment the rise begins: it never reads the seed, so every run and every seed gives the same timings. After the rise the player stays held inside the Sun; no fall is caught while the ending runs.
 
 ## 3. The friends who rise alongside
 
@@ -49,22 +50,35 @@ From the same moment the friends begin (the first checkpoint), the sky and the s
 
 Code: `src/game/ascent-blocks.ts` (the cycle, timings in `ASCENT_BLOCKS`), `src/sky/render/meditation-sky.ts` (the dome), wired in `src/game/game.ts` (`beginAscentBlocks`, `ascentAtmosphere`). Tests: `tests/ascent-blocks.test.ts`. Not yet heard or seen on a device.
 
-## 4. The card
+## 4. The epilogue
 
-The Presence card, on full light, with the owner's three lines:
+The words are written directly on the final light, without the reusable Presence card or a
+backing panel. The small engraved diamond opens, then one flowing serif line is inked in at a
+time. The earlier lines remain, allowing the player to read them in their own time. Reduced
+motion shows the words on the same marks without the reveal movement.
 
-1. "Felicidades, has alcanzado la iluminación." (English: "Congratulations, you have reached illumination.")
-2. "Nadie se ilumina solo. Alcanzamos juntas la iluminación, juntas con @." (English: "No one is illuminated alone. Together we reached illumination, together with @.")
-3. "Finalmente os habéis convertido en luz." (English: "At last you have all turned to light.")
+| Spanish | English |
+| --- | --- |
+| Llegamos junt@s hasta aquí. | We made it here together. |
+| Gracias por recorrer este camino. | Thank you for walking this path. |
+| La luz no se queda aquí. | The light doesn’t stay here. |
+| Llévala contigo. Compártela y se multiplicará. | Carry it with you. Share it, and it will grow. |
 
-The owner wrote the lines in Spanish. The "@" and the plural "os" are kept exactly as he wrote them. The English is a translation. The card is confirmed like any Presence card (keyboard, mouse, gamepad, touch). The only nod beyond the lines is a reference in the lore library: the title "With a Little Help from My Friends", for Ursula K. Le Guin's *The Lathe of Heaven* ([SOURCES](../../../../lore/SOURCES.md)).
+The score at the ascent and the four turns of the epilogue is synthesised by the existing
+browser audio context. It plays on the normal music bus, so the existing general/music
+levels and mute still apply. The previous cue fades instead of layering over the whole scene.
+The score and the scene are disposable view/audio state; neither is saved. There is no replay
+action and no early skip that can bypass the text or re-award the achievement.
 
+The return button appears after the final line has had time to be read. Keyboard and gamepad
+confirm it; mouse and touch have their own 44-pixel button. The translated lines are announced
+as they appear. Narrow and landscape devices use the same content, with line wrapping.
 ## 5. The end of the run
 
-Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the card is gone, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. Nothing follows the card inside the Sun.
+Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. Nothing follows the epilogue inside the Sun.
 
 ## 6. The achievement
 
-"Turned to Light" ("Convertido en luz"), id `sun.illumination`, on the event `illumination`, emitted once per run when the card shows. It is one mastery level. It is never granted in the sandbox or the lab, and nothing in the ending, the friend count or the companions reads or writes the save. Row: [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md) §1.
+"Turned to Light" ("Convertido en luz"), id `sun.illumination`, on the event `illumination`, emitted once per run when the epilogue begins. It is one mastery level. It is never granted in the sandbox or the lab, and nothing in the ending, the friend count or the companions reads or writes the save. Row: [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md) §1.
 
-Code: the trigger, the ride and the timings in `src/sky/totality/ascension.ts`, wired in `src/sky/sky-realm.ts`, with the rising box in `src/sky/render/rising-platform.ts`. The friend count is `AllyTally` in `src/game/ally-tally.ts`; the Shadow reads the same tally to call the player's friends against them ([Its summons](../../bosses/SHADOW.md#its-summons)). The companions are in `src/game/ascent-companions.ts` and drawn by `src/render/companion-view.ts`. The light is the Fade's light tone (`Hud.lightLevel`). The bells are `sfx3.celestialBells` in `src/audio/sfx.ts` and the chimes are `MeditationAudio.chime`. The card and the run's end are in `src/game/game.ts` (`updateEnding`, `illuminate`). Tests: `tests/illumination.test.ts`.
+Code: the trigger, the ride and the timings in `src/sky/totality/ascension.ts`, wired in `src/sky/sky-realm.ts`, with the rising box in `src/sky/render/rising-platform.ts`. The friend count is `AllyTally` in `src/game/ally-tally.ts`; the Shadow reads the same tally to call the player's friends against them ([Its summons](../../bosses/SHADOW.md#its-summons)). The companions are in `src/game/ascent-companions.ts` and drawn by `src/render/companion-view.ts`. The light is the Fade's light tone (`Hud.lightLevel`). The original score is in src/audio/illumination-score.ts; the timing and typography are in src/sky/totality/finale-timing.ts and src/game/illumination-finale.ts. The run end is still handled in Game. Tests: tests/illumination.test.ts.
