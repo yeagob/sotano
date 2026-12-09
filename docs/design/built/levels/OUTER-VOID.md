@@ -55,6 +55,8 @@ The owner's rule: the lava is a sea under the ground, at the level of the bottom
 
 **The view from the fall.** A fall in the open air (the cavern above the sea) draws the terrain down to the sea (the render range reaches the sea's layer, and the sea's chunks are meshed for a viewer in the cavern: `chunksNear(…, deep)`), and the fog's far distance opens to 170 blocks (`FALL_FAR` in `src/game/game.ts`), so the sea shows from the top of the fall and clears as the body nears it. Over the ground the fog keeps its 90 blocks, and the crust hides the sea. The owner chose this over a 90-block fog that would hide the sea 150 blocks down.
 
+**Cold arrival and Continue.** Outer-voxel request preparation is budgeted separately from inner terrain: 6 ms for blocks and 3 ms for elements per rendering update. At least one eligible outer request in each layer can be prepared even when it runs long, and its neighbours remain in the original queue for later updates. The worker receives the same data; chunks, view distance, terrain detail and save compatibility do not change. Inner edits keep their normal per-frame request limit. The saved-run backdrop still waits for the chunks visible in its camera.
+
 
 ## Numbers
 
