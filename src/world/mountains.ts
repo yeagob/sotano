@@ -145,7 +145,7 @@ export class Mountains {
   readonly biomes: Biomes;
 
   /** (cx, cz): the tree's axis; `surfaceY`: the grass; `inner`: the dungeon array's size (sx, sz). */
-  constructor(rng: Rng, readonly cx: number, readonly cz: number, readonly surfaceY: number, private inner: { sx: number; sz: number }, outer?: OuterLandmarkFactory) {
+  constructor(rng: Rng, readonly cx: number, readonly cz: number, readonly surfaceY: number, private inner: { sx: number; sz: number }, outer?: OuterLandmarkFactory, genVersion = 52) {
     const base = rng.range(0, Math.PI * 2);
     for (let k = 0; k < PASSES; k++) this.passes.push(base + (k * Math.PI * 2) / PASSES + rng.range(-0.25, 0.25));
     for (let k = 0; k < PASSES; k++) {
@@ -162,7 +162,7 @@ export class Mountains {
       this.stairSlot.push(this.open(a, PLAIN_R) >= 1 ? this.stairs.push(a) - 1 : -1);
     }
     for (const rd of this.ridges) this.summits.push([Math.round(cx + Math.cos(rd.peak) * CREST_R), Math.round(cz + Math.sin(rd.peak) * CREST_R)]);
-    this.biomes = new Biomes(this.noise, cx, cz);
+    this.biomes = new Biomes(this.noise, cx, cz, genVersion);
     if (outer) {
       const { village, temple } = this.biomes;
       this.biomes.attachOuterLandmarks(outer({ seed: this.noise, cx, cz, village, temple, ground: (x, z) => this.height(x, z) }));
