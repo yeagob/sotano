@@ -70,7 +70,7 @@ The owner's rule: the lava is a sea under the ground, at the level of the bottom
 | Biomes | from 1 150 blocks from the axis, blended in over 100 |
 | Mountains | eight peaks, the highest 100 blocks above the grass, slopes of at most one block |
 | Temple | 19 × 19 blocks, 15 high, on the summit at 100 |
-| Village | 1 250 to 1 400 blocks out to the east, five houses, a 17-block dock, a 7 × 3 boat, water 8 deep |
+| Village | 1 250 to 1 400 blocks west in v53; east in v50–v52. Five houses in v50–v51, eight in v52–v53. See [landmark plans](OUTER-LANDMARKS.md). |
 | Dunes | from 1 to 12 blocks above the grass, sand 3 deep |
 | Frozen lakes | 2 blocks of ice over the water |
 
