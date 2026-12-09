@@ -191,7 +191,13 @@ export class Biomes {
     const u = this.coastAxis * (x - this.village.x) - 6, w = z - this.village.z;
     const base=VILLAGE_DEPTH + 0.5 * Math.hypot(Math.max(0, Math.abs(u) - 30), Math.max(0, Math.abs(w) - 16));
     const diveFloor=this.landmarks?.port?.reward?.id === 'port:freediving' ? portApneaSeabed(u+6,w) : undefined;
-    return diveFloor===undefined ? base : Math.min(base,diveFloor);
+    // The west coast samples a different relief. Give both mirrored reef homes enough open
+    // water for the whole ray and its patrol, instead of letting a high sand bed cancel a slot.
+    // Nearby terrain smoothly springs back to its normal height; legacy reef geography is frozen.
+    const reef = this.coastAxis === -1
+      ? -6 + 0.4 * Math.hypot(Math.max(0, Math.abs(u + 6 - 45) - 4), Math.max(0, Math.abs(Math.abs(w) - 15) - 4))
+      : Infinity;
+    return Math.min(base, diveFloor ?? Infinity, reef);
   }
 
   top(k: BiomeKind, x: number, z: number, h: number, flat: boolean): number {

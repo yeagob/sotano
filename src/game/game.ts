@@ -144,7 +144,7 @@ import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
-import { outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
+import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
 import { GROUND } from '../world/grid';
@@ -2758,6 +2758,10 @@ export class Game {
 
   /** The test bench's zone buttons: stands the player on the surface of an Outer Void zone (world/outer-zones.ts),
    *  from underground or the surface. False in the sky, in the sandbox, while a fade runs, or with no surface. */
+  debugZoneDirection(zone: OuterZone) {
+    return this.dw?.terrain?.biomes.directionOf(OUTER_ZONE_BIOME[zone])?.cardinal;
+  }
+
   debugZone(zone: OuterZone): boolean {
     this.markDebugCommand();
     const m = this.dw?.terrain;
