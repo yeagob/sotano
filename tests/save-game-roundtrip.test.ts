@@ -166,7 +166,7 @@ const twin = (h: GameT, e: Any): Any => beings(h).find(o => o.def === e.def && o
 describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', () => {
   const T = { timeout: 60000 };
 
-  it('ice wardens: actual game entry, terrain edits, a hit to the visible leg and Continue', T, async () => {
+  it('ice wardens: actual game entry, terrain edits, head and leg wounds and Continue', T, async () => {
     const { WARDEN_CELLS } = await import('../src/entities/ice-giants');
     {
       // A valid share code, never the application's random fallback, fixes the natural stance and grade.
@@ -201,21 +201,36 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
       footprint.step(outer,track,cz,1,0);
       expect(g.dw.get(outer-1,back,cz)).toBe(AIR);
       expect(g.dw.get(outer,track+1,cz)).toBe(MAT.ice);
-      const knee=WARDEN_CELLS.findIndex(c=>c.part==='left'&&c.y===2), cell=guard.cell(knee);
+      const knee=WARDEN_CELLS.findIndex(c=>c.part==='left'&&c.y===2);
+      const head=WARDEN_CELLS.findIndex(c=>c.part==='head'&&!c.detail);
       const { intentFromStats } = await import('../src/combat/intents');
       const { Vector3 } = await import('three');
       const { BASE_STATS } = await import('../src/core/stats');
       const spec = intentFromStats(BASE_STATS, 'negative');
-      for (let i = 0; i < 3; i++) {
-        x.intents.fire(spec, new Vector3(cell.x, cell.y, cell.z), new Vector3(0,0,1), new Vector3());
-        x.intents.update(1 / 120);
+      const fire = (game: GameT, target: { x: number; y: number; z: number }) => {
+        (game as Any).intents.fire(spec, new Vector3(target.x, target.y, target.z), new Vector3(0,0,1), new Vector3());
+        (game as Any).intents.update(1 / 120);
+      };
+      for (const i of [knee, head]) {
+        for (let n = 0; n < 3; n++) fire(g, guard.cell(i));
+        expect(guard.gone.has(i)).toBe(false);
+        expect(guard.damageOn(i)).toBe(3 * BASE_STATS.mining);
       }
-      expect(guard.gone.has(knee)).toBe(false);
-      expect(guard.damageOn(knee)).toBe(3 * BASE_STATS.mining);
       [b.x,b.y,b.z]=original;
       expect(settle(g)).toBeNull();
       const {h,first}=await roundTrip(g);
       expect(first.extra.iceGuards?.[0].legDamage).toEqual([[knee, 3 * BASE_STATS.mining]]);
+      expect(first.extra.iceGuards?.[0].bodyDamage).toEqual([[head, 3 * BASE_STATS.mining]]);
+      const raw = first.extra.iceGuards![0];
+      const decodeBody = (bodyDamage?: [number, number][], missing = raw.missing) => decodeRunSnapshot(JSON.stringify({
+        ...first, extra: { ...first.extra, iceGuards: [{ ...raw, bodyDamage, missing }, ...first.extra.iceGuards!.slice(1)] }
+      }));
+      expect(decodeBody()?.extra.iceGuards?.[0].legDamage).toEqual([[knee, 3 * BASE_STATS.mining]]);
+      expect(decodeBody([[knee, 1]])).toBeNull(); // leg has its original field
+      expect(decodeBody([[head, 1], [head, 2]])).toBeNull();
+      expect(decodeBody([[head, 1]], [head])).toBeNull();
+      expect(decodeBody([[guard.cells.length, 1]])).toBeNull();
+      expect(decodeBody([[head, guard.voxelHardness]])).toBeNull();
       expect(first.extra.iceGuards?.[0].missing).not.toContain(knee);
       expect(first.extra.iceGuards?.[0].variant).toBe(guard.variant);
       expect(first.extra.iceSquadCount).toBe(squad.guards.length);
@@ -225,6 +240,19 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
       expect(loaded.damageOn(knee)).toBe(3 * BASE_STATS.mining);
       expect(loaded.crackAt(knee)).toBe(guard.crackAt(knee));
       expect(loaded.gone.has(knee)).toBe(false);
+      expect(loaded.damageOn(head)).toBe(3 * BASE_STATS.mining);
+      expect(loaded.crackAt(head)).toBe(guard.crackAt(head));
+      const loadedSquad = (h as Any).iceGuards;
+      loadedSquad.tick(.016, { x: loaded.x, y: loaded.y + 30, z: loaded.z });
+      expect(loadedSquad.active).toBe(true);
+      const shotsLeft = loaded.voxelHardness / BASE_STATS.mining - 3;
+      for (const i of [head, knee]) {
+        for (let shot = 1; shot < shotsLeft; shot++) fire(h, loaded.cell(i));
+        expect(loaded.gone.has(i)).toBe(false);
+        fire(h, loaded.cell(i));
+        expect(loaded.gone.has(i)).toBe(true);
+      }
+      expect(loaded.state).toBe('standing');
       expect(h.dw.get(outer-1,back,cz)).toBe(AIR); expect(h.dw.get(outer,track+1,cz)).toBe(MAT.ice);
     }
   });

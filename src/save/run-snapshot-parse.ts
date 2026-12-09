@@ -2,7 +2,7 @@
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
 import { isOuterAnchorId } from '../world/outer-landmark';
-import { isWardenLeg, isWardenRank, isWardenSquadSize, WARDEN_BEAM_ICE_LIMIT, WARDEN_LEG_COUNT, wardenCellCount, wardenLegSnapshotCap } from '../entities/ice-giants';
+import { isWardenLeg, isWardenRank, isWardenSquadSize, WARDEN_BEAM_ICE_LIMIT, WARDEN_LEG_COUNT, wardenCellCount, wardenLegSnapshotCap, wardenVoxelHardness } from '../entities/ice-giants';
 import { MOUNTAIN_SLOT_COUNT } from '../game/mountain-wildlife';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
@@ -230,18 +230,22 @@ function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGu
     if (id < 0 || id >= count || ids.has(id) || !Array.isArray(g.missing) || g.missing.length > limit) return bad(w);
     ids.add(id);
     const missing = arr(g.missing, w, (n,k) => { const i = int(n,k); return i >= 0 && i < limit ? i : bad(k); });
-    const legDamage = g.legDamage === undefined ? undefined : (() => {
-      if (!Array.isArray(g.legDamage) || g.legDamage.length > WARDEN_LEG_COUNT) return bad(w);
-      const seen = new Set(missing), cap = wardenLegSnapshotCap(variant);
-      return arr(g.legDamage, w, (data, name): [number, number] => {
-        const [i, damage] = pair(data, name, int, num);
-        if (!isWardenLeg(i) || seen.has(i) || damage <= 0 || damage >= cap) return bad(name);
+    const seen = new Set(missing);
+    const damageList = (raw: unknown, name: string, leg: boolean, max: number, cap: number) => {
+      if (raw === undefined) return undefined;
+      const field = `${w}.${name}`;
+      if (!Array.isArray(raw) || raw.length > max) return bad(field);
+      return arr(raw, field, (data, key): [number, number] => {
+        const [i, damage] = pair(data, key, int, num);
+        if (i < 0 || i >= limit || isWardenLeg(i) !== leg || seen.has(i) || damage <= 0 || damage >= cap) return bad(key);
         seen.add(i);
         return [i, damage];
       });
-    })();
+    };
+    const legDamage = damageList(g.legDamage, 'legDamage', true, WARDEN_LEG_COUNT, wardenLegSnapshotCap(variant));
+    const bodyDamage = damageList(g.bodyDamage, 'bodyDamage', false, limit - WARDEN_LEG_COUNT, wardenVoxelHardness(variant));
     return { id, x: num(g.x,w), z: num(g.z,w), yaw: num(g.yaw,w), fall: num(g.fall,w), gait: num(g.gait,w),
-      ...(variant === undefined ? {} : { variant }), ...(legDamage === undefined ? {} : { legDamage }),
+      ...(variant === undefined ? {} : { variant }), ...(legDamage === undefined ? {} : { legDamage }), ...(bodyDamage === undefined ? {} : { bodyDamage }),
       state: oneOf(g.state,w,['standing','falling','shattered'] as const), missing };
   });
 }
