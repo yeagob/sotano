@@ -80,7 +80,13 @@ export function mountainTempleStructure(tx: number, tz: number, floor: number): 
         return d < stair && d > ground ? MAT.rubble : -1;
       }
       const h = deck(c), dy = y - h;
-      if (dy < 0) return d > ground ? (dy === -1 ? MAT.ashlar : MAT.rubble) : -1;
+      if (dy < 0) {
+        if (d <= ground) return -1;
+        if (dy === -1) return MAT.ashlar;
+        // A little exposed compacted earth at the bases; never on the stair or the walking surface.
+        return dy <= -4 && c >= HALF - 2 && abs(u) >= 6 && abs(w) >= 6 && ((u + 2 * w) & 7) < 3
+          ? MAT.loam : MAT.rubble;
+      }
       const gx = u + HALF, gz = w + HALF, i = Math.floor(gx / PITCH), j = Math.floor(gz / PITCH);
       const rx = gx % PITCH, rz = gz % PITCH, sx = abs(rx - 4), sz = abs(rz - 4);
       const post = rx === 0 && rz === 0, outer = c === HALF, axis = Math.min(abs(u), abs(w));
@@ -112,26 +118,31 @@ export function mountainTempleStructure(tx: number, tz: number, floor: number): 
         if (dy === top) return MAT.flagstone;
         if ((raisedGate && ((axis === 2 && dy === 6) || (axis === 0 && dy === 11)))
           || (cornerTower && dy === 11)) return MAT.goldframe;
-        const arch = raisedGate && ((axis === 2 && dy <= 5) || (axis === 1 && dy === 6) || (axis === 0 && dy === 7));
-        if (arch || dy <= 2 || dy === top - 1) return MAT.slate;
+        if (dy <= 2 && !(raisedGate && axis === 2)) return MAT.stone;
         return MAT.ashlar;
       }
       if (rx === 0 || rz === 0) {
         const open = !post && (rx === 0 ? (links[cell(i - 1, j)] & EW) !== 0 && sz <= 1
           : (links[cell(i, j - 1)] & NS) !== 0 && sx <= 1);
-        // Arch lintels are higher on their centre line; the dark slate sill distinguishes the open route.
+        // Arch lintels are higher on their centre line; a few high mountain galleries show a timber lintel.
         const crown = Math.max(0, 5 - Math.min(sx + sz, 5));
         if (open && dy <= 4 + crown) return AIR;
         const height = post ? 10 : 8;
         if (dy > height) return AIR;
-        return dy === height || dy === 2 ? MAT.slate : MAT.ashlar;
+        if (open && dy === 5 + crown && c >= 11 && c <= 20 && (i + 2 * j) % 4 === 1) return MAT.log;
+        return dy === height ? MAT.stone : MAT.ashlar;
       }
       // Roofs are individual terraces. Alternating open courts and pierced stone ceilings admit daylight.
       const court = (i + 2 * j) % 4 === 1;
       const roof = deck(distance(centre(i), centre(j))) + 7;
       if (!court && (y === roof || y === roof + 1)) {
         const skylight = sx <= 1 && sz <= 1;
-        if (!skylight) return y === roof ? MAT.ashlar : MAT.flagstone;
+        if (!skylight) {
+          // A thin cluster on the sheltered north-west lip of some skylights, not an icy walking surface.
+          const frost = (rx === 2 && rz >= 3 && rz <= 5) || (rx === 3 && rz === 6);
+          if (y === roof && c >= 10 && (i + 2 * j) % 3 === 0 && frost) return MAT.ice;
+          return y === roof ? MAT.ashlar : MAT.flagstone;
+        }
       }
       return AIR;
     },

@@ -16,7 +16,7 @@ points towards the centre and downhill towards the mountain.
 
 The summit has **49 galleries** in a seven-by-seven plan, **57 × 57 blocks** excluding approaches
 (versus the former 19 × 19 shrine), climbing fifteen blocks to the altar. The four exterior corner
-towers and projecting gate crowns break up the silhouette. Small corbelled posts, stepped flagstone caps, slate arches, paired high lancets and brass keystones accent the existing outline without moving any entrance.
+towers and projecting gate crowns break up the silhouette. Small corbelled posts, stepped flagstone caps, quiet ashlar frames, paired high lancets and brass keystones accent the existing outline without moving any entrance.
 Passages have at least three blocks of width at gallery thresholds; climbing steps rise by at
 most one block. Roofs alternate between open courts and pierced stone ceilings: the open sky
 and the outline of the central crown are signposts, not painted HUD arrows. In the heart there
@@ -25,13 +25,18 @@ world coordinate. A summit arrival from above lands in the oculus rather than on
 
 ![In-game view from the east: the summit rises in stone terraces above the gateway.](mountain-temple-663.jpg)
 
-Review capture: Chromium, polished gate and parapet, seed `J9E8 XFGB`, isolated `0.4.3-dev` preview with the new sampler selected before entering the mountain. The normal streamed game renderer, with interface and hands hidden. This is not a production screenshot.
+Review capture: Chromium, seed `J9E8 XFGB`, isolated `0.4.3-dev` preview with the new sampler selected before entering the mountain. The normal streamed game renderer, with interface and hands hidden. This is not a production screenshot.
 
 ## Mountain materials and loot
 
-Cut ashlar for walls, rough masonry for footings, local stone and flagstone underfoot, slate courses
-for gate silhouettes and narrow brass accents at the entrance and shrine. All use existing block
-materials, damage behaviour and atlas. Nothing requires a new shader or a unique mesh per cell.
+Cut ashlar frames the gateways as well as the walls, with local grey stone at the base and
+flagstone on the walking line. Compacted earth already present in the mountain mixes into a few low
+foundation pockets away from the routes. An occasional timber lintel marks an inner passage;
+brass stays on the towers, entry and shrine.
+
+At higher galleries small clusters of summit ice suggest frost on the sheltered underside of a
+skylight. The ice replaces existing ceiling masonry, not air, a walking surface, a new water source
+or a freezing rule. These accents use existing block materials and the existing atlas.
 
 | Gallery | Locked chests | Price per chest |
 |---|---:|---:|
