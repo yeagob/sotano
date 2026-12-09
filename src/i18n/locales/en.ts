@@ -1393,10 +1393,13 @@ const messages = {
   'achievement.tree.branches.all.desc': 'Hold the six practices of the branches of the giant tree in the same run.',
   'achievement.sun.illumination.name': 'Turned to Light',
   'achievement.sun.illumination.desc': 'Win the five guardians of the sky and ride the last platform into the Sun.',
-  // the ending of illumination (ILLUMINATION.md): the owner's three lines, written by him in Spanish; '@' and the plural are his
-  'sun.ending.1': 'Congratulations, you have reached illumination.',
-  'sun.ending.2': 'No one is illuminated alone. Together we reached illumination, together with @.',
-  'sun.ending.3': 'At last you have all turned to light.',
+  // The Unity epilogue: one line is revealed at each marker in the original score.
+  'sun.finale.title': 'Unity',
+  'sun.finale.together': 'We made it here together.',
+  'sun.finale.thanks': 'Thank you for walking this path.',
+  'sun.finale.carry': 'The light doesn’t stay here.',
+  'sun.finale.share': 'Carry it with you. Share it, and it will grow.',
+  'sun.finale.return': 'Return to the Roots',
   'sun.gate.name': 'The gods of nature',
   'sun.gate.line': 'Only the company and the approval of the gods of nature can take you toward totality.',
   'achievement.bestiary.full.name': 'Know Thyself',

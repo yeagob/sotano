@@ -16,8 +16,10 @@ import { AscentCompanions, COMPANIONS, roster, shownCount } from '../src/game/as
 import { loadMeta, type MetaStore } from '../src/game/meta';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
+import { finaleFrame, FINALE_HANDOFF, FINALE_LINES, FINALE_MAX_FRAME_S, FINALE_READY } from '../src/sky/totality/finale-timing';
+import { ILLUMINATION_SCORE, midiHz, ScoreCursor } from '../src/audio/illumination-score';
 import { SkyRealm } from '../src/sky/sky-realm';
-import { ASCENSION, Ascension, CARD_AT, bellTimes, lightAt, onLast, ridePath } from '../src/sky/totality/ascension';
+import { ASCENSION, Ascension, CARD_AT, lightAt, onLast, ridePath } from '../src/sky/totality/ascension';
 import { buildTotality, footprint } from '../src/sky/totality/chain';
 import { CompanionView } from '../src/render/companion-view';
 import { pal } from '../src/content/palette';
@@ -66,12 +68,10 @@ describe('the trigger: five guardians won and the whole ascent made', () => {
 });
 
 describe('the sequence: rise, light in steps, card (ASCENSION)', () => {
-  it('the timings live in ASCENSION: the card follows the rise and the hold; eight bells, evenly spaced', () => {
+  it('the timing stays in ASCENSION: the epilogue follows the rise and the hold', () => {
     expect(CARD_AT).toBe(ASCENSION.RISE_S + ASCENSION.HOLD_S);
-    expect(bellTimes()).toHaveLength(8);
-    expect(bellTimes().map((t, i, a) => i ? t - a[i - 1] : 0).slice(1).every(d => Math.abs(d - ASCENSION.BELL_EVERY_S) < 1e-9)).toBe(true);
     const game = readFileSync('src/game/game.ts', 'utf8');
-    expect(game).toMatch(/celestialBells\(bellTimes\(\)\)/);
+    expect(game).toMatch(/music\.illumination\(asc\.time\)/);
     expect(game).toMatch(/lightLevel\(asc\.light, ASCENSION\.STEP_EASE_S\)/);
   });
 
@@ -159,17 +159,70 @@ describe('the achievement: Turned to Light (sun.illumination)', () => {
   });
 });
 
-describe('the card: the owner\'s three lines, in both languages', () => {
-  it('the Spanish is the owner\'s, word for word; the English exists', () => {
-    expect([ES.messages['sun.ending.1'], ES.messages['sun.ending.2'], ES.messages['sun.ending.3']]).toEqual([
-      'Felicidades, has alcanzado la iluminación.',
-      'Nadie se ilumina solo. Alcanzamos juntas la iluminación, juntas con @.',
-      'Finalmente os habéis convertido en luz.',
+describe('the four lines of Unity and their original bell score (#690)', () => {
+  it('uses the requested junt@s and correctly spelled together, then thanks and shares', () => {
+    expect(FINALE_LINES.map(b => ES.messages[b.key])).toEqual([
+      'Llegamos junt@s hasta aquí.',
+      'Gracias por recorrer este camino.',
+      'La luz no se queda aquí.',
+      'Llévala contigo. Compártela y se multiplicará.',
     ]);
-    for (const k of ['sun.ending.1', 'sun.ending.2', 'sun.ending.3'] as const) expect(EN.messages[k]).toBeTruthy();
+    expect(EN.messages['sun.finale.together']).toBe('We made it here together.');
+    expect(EN.messages['sun.finale.share']).toContain('Share it');
+    expect(ES.messages['sun.finale.return']).toBe('Volver a las raíces');
+  });
+
+  it('reveals one beat at its time and cannot confirm while words are still arriving', () => {
+    expect(finaleFrame(CARD_AT - 0.001)).toEqual({ count: 0, ready: false });
+    for (const [i, line] of FINALE_LINES.entries()) {
+      expect(finaleFrame(line.at - 0.001)).toEqual({ count: i, ready: false });
+      expect(finaleFrame(line.at)).toEqual({ count: i + 1, ready: false });
+    }
+    expect(finaleFrame(FINALE_READY - 0.001)).toEqual({ count: 4, ready: false });
+    expect(finaleFrame(FINALE_READY)).toEqual({ count: 4, ready: true });
+    expect(finaleFrame(FINALE_READY + 600)).toEqual({ count: 4, ready: true });
+  });
+
+  it('keeps note onsets behind the actual cinematic clock at 8 FPS, including a long stall', () => {
+    const score = new ScoreCursor();
+    let realNow = 0;
+    const heard: number[] = [];
+    const play = (n: { at: number }) => { expect(n.at).toBeLessThanOrEqual(realNow); heard.push(n.at); };
+    for (let i = 0; i <= 192; i++) {
+      realNow = i / 8;
+      if (i !== 41) score.advance(realNow, play); // a missed render is not a racing audio timer
+    }
+    expect(heard).toEqual(ILLUMINATION_SCORE.map(n => n.at).sort((a,b) => a - b));
+    expect(heard[0]).toBeGreaterThan(FINALE_HANDOFF.VOICE_WAIT + FINALE_HANDOFF.VOICE_FADE);
+    score.advance(7, play);
+    expect(heard).toHaveLength(ILLUMINATION_SCORE.length);
+  });
+
+  it('keeps the line and score together on a full presentation step, without replay after an unbounded gap', () => {
+    const score = new ScoreCursor(), heard: number[] = [];
+    const play = (n: { at: number }) => heard.push(n.at);
+    const before = 12.695, after = before + FINALE_MAX_FRAME_S;
+    score.advance(before, play);
+    const beforeCount = heard.length;
+    expect(finaleFrame(before).count).toBe(1);
+    expect(finaleFrame(after).count).toBe(2);
+    score.advance(after, play);
+    expect(heard.slice(beforeCount)).toEqual([12.7, 12.7]);
+    score.advance(33, play);
+    expect(heard.slice(beforeCount)).toEqual([12.7, 12.7]);
+  });
+
+  it('scores each line, opens softly before it, and leaves room for the final decay', () => {
+    expect(midiHz(69)).toBe(440);
+    expect(ILLUMINATION_SCORE.some(n => n.kind === 'bell' && n.at < CARD_AT)).toBe(true);
+    for (const line of FINALE_LINES) expect(ILLUMINATION_SCORE.some(n => n.kind === 'bell' && n.at === line.at)).toBe(true);
+    const first = ILLUMINATION_SCORE.find(n => n.kind === 'bell')!;
+    const peak = ILLUMINATION_SCORE.reduce((a, n) => n.gain > a.gain ? n : a);
+    expect(peak.gain).toBeGreaterThan(first.gain);
+    expect(peak.at).toBe(FINALE_LINES.at(-1)?.at);
+    expect(Math.max(...ILLUMINATION_SCORE.map(n => n.at))).toBeLessThan(FINALE_READY - 1);
   });
 });
-
 describe('the run\'s friends (ally-tally.ts)', () => {
   const change = (source: string, from = 'projection', to = 'self') => ({ targetKind: 'projection', def: 'doubt', from, to, source });
 

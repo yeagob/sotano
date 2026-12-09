@@ -462,6 +462,11 @@ export class Mountains {
     return this.voidAt(Math.floor(x), Math.floor(z)) && y > this.surfaceY + LAVA_TOP + 1 && y < this.groundAt(Math.floor(x), Math.floor(z)) - TRAP_DEPTH;
   }
 
+  /** A saved terrain exception exists here, even if a placed block is the same material as the formula. */
+  hasEdit(x: number, y: number, z: number): boolean {
+    return this.edits.get(chunkNum(x >> 4, y >> 4, z >> 4))?.has(localOf(x, y, z)) ?? false;
+  }
+
   /** Records an exception (WORLD-STORAGE §5.1): a cell set back to its formula keeps none, unless it
    *  was placed. The game reaches it only where `breakable()` says so: the surface's soil and the Void's soil above
    *  the lava (WORLD-STORAGE decision 8, as amended). */
