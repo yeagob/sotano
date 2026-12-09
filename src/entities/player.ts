@@ -1,3 +1,4 @@
+import { wallSlideSpeed } from '../physics/wall-slide';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
 // Movement reads stats every frame; jumping and landing go through the game's events
 // (via `PlayerHooks`) so items can change them.
@@ -549,6 +550,7 @@ export class Player implements Actor {
       }
       b.vy = Math.max(b.vy - GRAVITY * (this.float ? 0.15 : 1) * dt, this.float ? -6 : fluid ? -SINK * 4 : -40);
     }
+    if (stats.wallSlide >= 1 && !fluid && !swim && !this.float) b.vy = wallSlideSpeed(b, solid, wx, wz);
     const oldHead = b.y + b.h;
     const wasGround = b.onGround, fall = -b.vy, rise = b.vy, pvx = b.vx, pvz = b.vz;
     this.moveFree(solid, b, dt);
