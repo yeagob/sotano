@@ -14,6 +14,7 @@ import { MEDITATION_PALETTE } from './palette/meditation';
 import { DEEP_MATTER_PALETTE } from './palette/deep-matter';
 import { TREE_COURSE_PALETTE } from './palette/tree-course';
 import { CHAKRA_PALETTE } from './palette/chakras';
+import { OUTER_ATMOSPHERE_PALETTE } from './palette/outer-atmosphere';
 
 export const PALETTE = {
   // Ink, bone and ash: shared darks and paper.
@@ -162,6 +163,7 @@ export const PALETTE = {
   ...TREE_COURSE_PALETTE,
 
   ...CHAKRA_PALETTE,
+  ...OUTER_ATMOSPHERE_PALETTE,
 
   // The sky realm (docs/architecture/SKY.md §11): one part per package, never edited here.
   ...SKY_BLOCKS_PALETTE,

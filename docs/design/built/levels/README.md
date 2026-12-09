@@ -27,6 +27,7 @@ Code: the floor structure in `src/world/floor.ts` and `src/world/floorplan.ts`, 
 | [DIMENSION.md](DIMENSION.md) | The dimension behind the secret room's frame: the owner's statue game as a realm, the fireworks phrase, the post-it of marks and its unlock, Remember Breathing, the return portal, its controls |
 | [SECRET-ROOM.md](SECRET-ROOM.md) | The secret room and its portal: always in the run, in a free cell of its floor, sealed, found by digging, shown on the map for a thread and a shell (issue #414) |
 | [SURFACE.md](SURFACE.md) | The surface round the tree: the plain, the ring of mountains, its ledges, stairs and passes (issue #10) |
+| [OUTDOOR-CLIMATES.md](OUTDOOR-CLIMATES.md) | The four region skies and gradual outdoor light, visual wind and coastal glint (#677) |
 | [OUTER-VOID.md](OUTER-VOID.md) | The Outer Void past the surface: endless undulating ground, trees, lakes, digging and the lava trap (issue #330), and its four far biomes: sea and stilt village, desert, mountains and temple, ice |
 | [worm-desert/](worm-desert/README.md) | The deep desert, 1 600 blocks south: a basin of sand to the bedrock, falling sand, its great worm, ridden and calmed, and a diamond castle maze with twelve locked caches (#354, #661) |
 | [giant-tree/](giant-tree/README.md) | The giant tree above the surface: seven stories, the trunk, the branches, the canopy and the stars |
