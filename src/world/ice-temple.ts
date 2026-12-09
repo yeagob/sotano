@@ -58,7 +58,7 @@ export function createIceTemple(seed: number, cx: number, cz: number) {
   }
   chosen.sort((a,b) => depths[a] - depths[b] || a - b);
   const chests: IceCache[] = chosen.map((c,i) => ({
-    id: 'ice-' + c, x: x0 + (c % CELLS) * PITCH + 2, z: z0 + Math.floor(c / CELLS) * PITCH + 2,
+    id: 'ice:' + c, x: x0 + (c % CELLS) * PITCH + 2, z: z0 + Math.floor(c / CELLS) * PITCH + 2,
     d: FLOOR + 1, keys: locks[i],
   }));
   const size = LAST + 1, walls = new Uint8Array(size * size), arches = new Uint8Array(walls.length);

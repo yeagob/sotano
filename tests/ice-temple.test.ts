@@ -31,6 +31,7 @@ describe('the northern ice temple (#662)', () => {
       expect(seen.has(index(entrance.x,startZ))).toBe(true);
       expect(chests.map(c => c.keys)).toEqual([1,1,1,1,2,2,2,2,3,3]);
       expect(new Set(chests.map(c => c.id)).size).toBe(10);
+      expect(chests.every(c => /^ice:\d+$/.test(c.id))).toBe(true);
       for (const c of chests) expect(seen.has(index(c.x,c.z)) && c.d === floor + 1).toBe(true);
       for (let z = startZ + 3; z < entrance.z; z += 6)
         for (let x = entrance.x-24; x < entrance.x+27; x += 6) expect(seen.has(index(x,z))).toBe(true);
