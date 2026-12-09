@@ -39,12 +39,13 @@ function dress(template?: string, floor = 1) {
   const { room, world } = closedRoom(template);
   const scene = new THREE.Group();
   const light = new RoomLight(100);
+  const sources = vi.spyOn(light, 'addSource');
   const dressing = new RoomDressing(scene, light);
   dressing.addFloor(floor, [room], world);
   /** The torch models in the scene (each fixture's group is named 'torch'). */
   const models = () => scene.getObjectsByProperty('name', 'torch').length;
   const step = () => dressing.update(1 / 60, () => false);
-  return { room, world, scene, light, dressing, models, step };
+  return { room, world, scene, light, dressing, models, step, sources };
 }
 
 describe('a torch hangs on the block it is fixed to (issue #621)', () => {
@@ -112,6 +113,34 @@ describe('a torch hangs on the block it is fixed to (issue #621)', () => {
     step();
     expect(models()).toBe(1);
     expect(light.sourceCount).toBe(1);
+  });
+});
+
+describe('the first still frame uses real wall light and saved fixture state (issue #680)', () => {
+  it('lights the existing Roots fixtures at zero elapsed time', () => {
+    const { dressing, sources } = dress('roots-gift', 0);
+    const lights = sources.mock.results.map(result => result.value!);
+    expect(lights.length).toBe(3);
+    expect(lights.every(s => s.energy === 0)).toBe(true);
+    dressing.prepareStill(() => false);
+    const first = lights.map(s => s.energy);
+    expect(first.every(e => e > 0)).toBe(true);
+    dressing.prepareStill(() => false);
+    expect(lights.map(s => s.energy)).toEqual(first);
+  });
+
+  it('presents the cleared state immediately without relighting a torch whose support was destroyed', () => {
+    const { room, world, light, dressing, sources } = dress();
+    const lamps = planRoomDressing(room, world).lamps;
+    const lights = sources.mock.results.map(result => result.value!);
+    expect(lamps.length).toBeGreaterThan(1);
+    dressing.prepareStill(() => false);
+    const dim = lights[1]!.energy;
+    expect(dim).toBeGreaterThan(0);
+    world.destroy(...coords(lampSupport(lamps[0]!)));
+    dressing.prepareStill(id => id === room.id);
+    expect(light.sourceCount).toBe(lamps.length - 1);
+    expect(lights[1]!.energy).toBeCloseTo(dim * 2);
   });
 });
 
