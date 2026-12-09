@@ -13,7 +13,7 @@ export type StatName =
   | 'carry' | 'kick' | 'throw' | 'crush' | 'headbutt'
   | 'maxHearts' | 'invuln' | 'bombRadius' | 'bombDamage' | 'breath' | 'missile' | 'dash' | 'run' | 'crouch' | 'lavaWalk'
   | 'twinCast' | 'triad' | 'spiral' | 'recipes' | 'walkSlow' | 'magnet' | 'flightDamage' | 'freezeSphere' | 'airShield'
-  | 'prescience';
+  | 'prescience' | 'sandTravel';
 
 export type StatLayer = 'add' | 'mul' | 'final';
 
@@ -67,6 +67,7 @@ export const BASE_STATS: Stats = {
   freezeSphere: 0,
   airShield: 0,
   prescience: 0,   // 1 = the minimap shows every room of the floor and where its practices lie (Prescience, src/game/minimap.ts)
+  sandTravel: 0,  // 1 = Journey's grounded sand stride in the exterior desert
 };
 
 export const STAT_LIMITS: Partial<Record<StatName, [number, number]>> = {
@@ -108,6 +109,7 @@ export const STAT_LIMITS: Partial<Record<StatName, [number, number]>> = {
   freezeSphere: [0, 1],
   airShield: [0, 1],
   prescience: [0, 1],
+  sandTravel: [0, 1],
 };
 
 const times = (v: number) => t('unit.times', { n: fmtNum(v, 2) });
@@ -155,6 +157,7 @@ const STAT_FMT: Record<StatName, (v: number) => string> = {
   freezeSphere: v => (v < 1 ? t('unit.off') : t('unit.on')),
   airShield: v => (v < 1 ? t('unit.off') : t('unit.on')),
   prescience: v => (v < 1 ? t('unit.off') : t('unit.on')),
+  sandTravel: v => t(v < 1 ? 'unit.off' : 'unit.on'),
 };
 
 export const statLabel = (n: StatName) => t(`stat.${n}`);
