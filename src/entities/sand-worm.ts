@@ -65,8 +65,8 @@ export const WORM = {
   /** Explosions in its mouth that kill it, counted across the run (owner: at least three; one or two do not). */
   mouthBlasts: 3,
   /** Burrowing (owner): the head breaks this many cells of sand under the surface of each column it crosses, and the sand
-   *  above falls into the hole; blocks of travel between two slices it breaks. */
-  burrowDepth: 6, burrowStep: 1,
+   *  above falls into the hole; blocks of travel between slices. A sub-voxel interval avoids uncut ribs across a moving trench. */
+  burrowDepth: 6, burrowStep: 0.5,
   /** Blocks between the dead head's face and the pedestal of the kill's practice. */
   pedestalGap: 3,
   /** The mouth: how far it reaches behind and in front of the head's front face (blocks), and its inset from the edge. */
@@ -338,7 +338,7 @@ export class SandWorm {
       const surface = Math.floor(host.ground(x + 0.5, z + 0.5)) - 1;
       // Only carve where the head passes, not the ground far below an airborne breach.
       // A rounded belly leaves graded sides, not a six-block shear cliff across its entire width.
-      const cutDepth = Math.min(WORM.burrowDepth, Math.max(0, Math.floor(WORM.radius - Math.abs(w))));
+      const cutDepth = Math.min(WORM.burrowDepth, Math.max(1, Math.floor(WORM.radius - Math.abs(w))));
       const bottom = Math.max(top - 2 * WORM.radius + 1, surface - cutDepth);
       // A centre lane for the mounted rider: the wave trough must not wedge their head in the portcullis.
         const ceiling = this.seated && Math.abs(w) <= 1.5 ? Math.ceil(s.top + 1.8) : top;
