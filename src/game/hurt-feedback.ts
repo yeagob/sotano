@@ -1,4 +1,4 @@
-export interface HurtFrom { readonly x: number; readonly z: number }
+export interface HurtFrom { readonly x: number; readonly z: number; readonly launch?: HurtKnock }
 
 export interface HurtKnock { readonly vx: number; readonly vy: number; readonly vz: number }
 
@@ -20,6 +20,10 @@ export function hurtAway(body: HurtBody, from: HurtFrom | null): { x: number; z:
 export function hurtKnock(body: HurtBody, from: HurtFrom | null, wishX: number, wishZ: number, scale = 1, swimming = false): HurtKnock {
   if (!(scale > 0)) return { vx: 0, vy: 0, vz: 0 };
   const k = scale * (swimming ? HURT_SWIM : 1);
+  if (from?.launch) {
+    const launch=from.launch;
+    return { vx:launch.vx*k, vy:Math.max(0,launch.vy*k-body.vy), vz:launch.vz*k };
+  }
   const away = hurtAway(body, from);
   const wish = Math.hypot(wishX, wishZ);
   const hx = away ? away.x * HURT_PUSH : wish > 0 ? -wishX / wish * HURT_FLINCH : 0;

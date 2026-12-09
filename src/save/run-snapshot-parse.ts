@@ -2,6 +2,7 @@
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
 import { isOuterAnchorId } from '../world/outer-landmark';
+import { MOUNTAIN_SLOT_COUNT } from '../game/mountain-wildlife';
 import { isWardenLeg, isWardenRank, isWardenSquadSize, WARDEN_BEAM_ICE_LIMIT, WARDEN_LEG_COUNT, wardenCellCount, wardenLegHardness } from '../entities/ice-giants';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
@@ -248,6 +249,16 @@ function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
   const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => v === 0 || v === 1 ? v : bad(w));
   if (harbourSpent && new Set(harbourSpent).size !== harbourSpent.length) bad('harbourSpent');
+  const mountainWildlife = o.mountainWildlife === undefined ? undefined : (() => {
+    if (!Array.isArray(o.mountainWildlife) || o.mountainWildlife.length > MOUNTAIN_SLOT_COUNT) return bad('mountainWildlife');
+    const seen = new Set<number>();
+    return arr(o.mountainWildlife, 'mountainWildlife', (v, w) => {
+      const row = pair(v, w, int, (s, at) => oneOf(s, at, ['ally', 'released'] as const));
+      if (row[0] < 0 || row[0] >= MOUNTAIN_SLOT_COUNT || seen.has(row[0])) return bad(w);
+      seen.add(row[0]);
+      return row;
+    });
+  })();
   const iceCount = o.iceSquadCount === undefined ? undefined : int(o.iceSquadCount, 'iceSquadCount');
   if (iceCount !== undefined && !isWardenSquadSize(iceCount)) bad('iceSquadCount');
   const iceBeamBlocks = o.iceBeamBlocks === undefined ? undefined : (() => {
@@ -284,6 +295,7 @@ function extra(x: unknown): ExtraPart {
     ...(iceBeamBlocks === undefined ? {} : { iceBeamBlocks }),
     ...(o.iceGuards === undefined ? {} : { iceGuards: parseIceGuards(o.iceGuards, iceCount ?? 3) }),
     ...(harbourSpent ? { harbourSpent } : {}),
+    ...(mountainWildlife ? { mountainWildlife } : {}),
     worm: nullable(o.worm, 'worm', (v, w) => {
       const m = obj(v, w);
       return {

@@ -876,6 +876,7 @@ export const ES: Catalog = {
     'cause.toll': 'el precio de bajar',
     'cause.worm': 'el gran gusano',
     'cause.harbour-ray': 'la raya del puerto',
+    'cause.mountain-goat': 'una cabra montés',
     'cause.ice-giant': 'un gigante de hielo',
     'tier.black': 'rango negro',
     'tier.yellow': 'rango amarillo',
@@ -2149,6 +2150,8 @@ export const ES: Catalog = {
     },
 
     enemies: {
+      'mountain-goat': { name: 'Cabra montés', pattern: 'Defender su terreno' },
+      'golden-eagle': { name: 'Águila real', pattern: 'El viento tiene voz' },
       doubt: { name: 'Duda', pattern: 'La duda sobre uno mismo' },
       critic: { name: 'Crítico interior', pattern: 'La voz que juzga' },
       panic: { name: 'Pánico', pattern: 'La ansiedad que se desborda en pánico' },

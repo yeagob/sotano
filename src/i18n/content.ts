@@ -67,7 +67,7 @@ export const chakraNames = () => Object.fromEntries(CHAKRAS.map(c => [c, chakraN
 
 /** Causes with their own message (`cause.<id>`). */
 type CauseId<K = MessageKey> = K extends `cause.${infer C}` ? C : never;
-const CAUSES = ['judgement', 'bomb', 'contact', 'item', 'console', 'lava', 'fire', 'drown', 'suffocate', 'toll', 'worm', 'harbour-ray'] as const satisfies readonly CauseId[];
+const CAUSES = ['judgement', 'bomb', 'contact', 'item', 'console', 'lava', 'fire', 'drown', 'suffocate', 'toll', 'worm', 'harbour-ray', 'mountain-goat'] as const satisfies readonly CauseId[];
 
 /**
  * What a damage `source` id means to the player, for the death screen. Sources come from the

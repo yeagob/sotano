@@ -147,6 +147,8 @@ export type Words = [number, number, number, number];
 export interface ExtraPart {
   /** Spent v52 reef slots, never an ambient ray entity or its transient motion. */
   harbourSpent?: number[];
+  /** Optional, durable mountain territory outcomes without positions, actor IDs or active attacks. */
+  mountainWildlife?: import('../game/mountain-wildlife').MountainMemory;
   /** Optional, only the ice temple's world-generation path owns these guardians. */
   iceGuards?: import('../entities/ice-giants').GiantSave[];
   /** Active roster's size, including posts the player has not entered render range of. */
