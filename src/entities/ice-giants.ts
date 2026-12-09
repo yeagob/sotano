@@ -1,5 +1,6 @@
 import { raycastVoxels } from '../physics/raycast';
 import { boxHits } from '../physics/voxel-collide';
+import { BASE_STATS } from '../core/stats';
 // The gate wardens have no HP/actor entry. Each numbered cube is either present or absent.
 export type Point3 = {
   x: number;
@@ -99,6 +100,9 @@ export const WARDEN_CELLS: readonly Readonly<Cell>[] = shape;
 const weaponIds = armory;
 const wrist = wristId;
 const legs = shape.map((c, i) => ({ c, i })).filter(({ c }) => c.part === 'left' || c.part === 'right');
+export const WARDEN_LEG_COUNT = legs.length;
+const legIds = new Set(legs.map(({ i }) => i));
+export const isWardenLeg = (i: number): boolean => legIds.has(i);
 const edges = new Map(legs.map(({ c, i }) => [i, legs.filter(({ c: d }) => d.part === c.part && Math.abs(c.x - d.x) + Math.abs(c.y - d.y) + Math.abs(c.z - d.z) === 1).map(({ i }) => i)]));
 /** A supported foot must be connected by surviving face neighbours to the top of its OWN leg.
  * Torso, arm, terrain and foreign giants are never substitute connectivity edges. */
@@ -128,6 +132,7 @@ export interface GiantSave {
   fall: number;
   gait: number;
   variant?: WardenRank;
+  legDamage?: [cube: number, mining: number][];
 }
 export interface GiantWorld {
   ground(x: number, z: number): number;
@@ -149,6 +154,8 @@ const CUBE_FACTORS = [1, 1.12, 1.22] as const;
 type WardenRank = 0 | 1 | 2;
 const DIRECTIONS = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [-1, -1], [1, -1]] as const;
 export function isWardenRank(n: number): n is WardenRank { return n === 0 || n === 1 || n === 2; }
+/** The old legs took one basic hit, so base mining gives the intended 10 / 20 / 50-hit breakpoints. */
+export function wardenLegHardness(rank?: WardenRank): number { return BASE_STATS.mining * ([10, 20, 50] as const)[rank ?? 0]; }
 
 // The base catalogue is stable. New torso and arm courses are appended, not interpolated into the old IDs.
 const CELLS_PER_COURSE = 8;
@@ -241,6 +248,7 @@ function slabHits(solid: GiantWorld['solid'], s: Slab, x: number, base: number, 
 }
 export class IceGiant {
   readonly gone = new Set<number>();
+  private readonly legDamage = new Map<number, number>();
   state: GiantState = 'standing';
   x: number;
   y = 0;
@@ -302,20 +310,46 @@ export class IceGiant {
     const x = lateral * Math.cos(tilt) + side * y * Math.sin(tilt);
     return { x: this.x + x * Math.cos(this.yaw) + z * Math.sin(this.yaw), y: this.y + y * Math.cos(tilt) - side * lateral * Math.sin(tilt), z: this.z + z * Math.cos(this.yaw) - x * Math.sin(this.yaw) };
   }
-  remove(i: number): boolean {
-    if (this.state !== 'standing' || !Number.isInteger(i) || i < 0 || i >= this.cells.length || this.gone.has(i))
+  get legHardness(): number { return wardenLegHardness(this.variant); }
+  damageOn(i: number): number { return this.legDamage.get(i) ?? 0; }
+  /** Visible fracture stage, from intact to widened diagonal cracks. */
+  crackAt(i: number): number {
+    const damage = this.damageOn(i);
+    return damage > 0 ? Math.min(4, 1 + Math.floor(4 * damage / this.legHardness)) : 0;
+  }
+  /** Uses mining, not projection damage; positive intentions never call this. */
+  hit(i: number, mining: number): boolean {
+    if (this.state !== 'standing' || !Number.isInteger(i) || i < 0 || i >= this.cells.length || this.gone.has(i) || !Number.isFinite(mining) || mining <= 0)
       return false;
+    if (isWardenLeg(i)) {
+      const total = this.damageOn(i) + mining;
+      if (total + 1e-8 < this.legHardness) {
+        this.legDamage.set(i, total);
+        return true;
+      }
+    }
+    this.legDamage.delete(i);
     this.gone.add(i);
     if (i === wrist || this.cells[i].detail === 'grip')
       for (const weapon of weaponIds)
         this.gone.add(weapon);
-    if ((this.cells[i].part === 'left' || this.cells[i].part === 'right') && !hasFootprint(this.gone)) {
+    if (isWardenLeg(i) && !hasFootprint(this.gone)) {
       this.state = 'falling';
       this.windup = 0;
     }
     return true;
   }
-  save(): GiantSave { return { id: this.id, x: this.x, z: this.z, yaw: this.yaw, missing: [...this.gone], state: this.state, fall: this.fall, gait: this.phase, ...(this.variant === undefined ? {} : { variant: this.variant }) }; }
+  save(): GiantSave {
+    return { id: this.id, x: this.x, z: this.z, yaw: this.yaw, missing: [...this.gone], state: this.state, fall: this.fall, gait: this.phase,
+      ...(this.variant === undefined ? {} : { variant: this.variant }),
+      ...(this.legDamage.size ? { legDamage: [...this.legDamage] } : {}) };
+  }
+  restoreLegDamage(saved?: readonly [number, number][]): void {
+    this.legDamage.clear();
+    for (const [i, damage] of saved ?? [])
+      if (isWardenLeg(i) && !this.gone.has(i) && damage > 0 && damage < this.legHardness)
+        this.legDamage.set(i, damage);
+  }
 }
 export class IceGiants {
   readonly guards: IceGiant[];
@@ -511,7 +545,7 @@ export class IceGiants {
       }
   }
   /** Intent particles are sampled along their path by the game's projectile walker. Positive intent is not excavation. */
-  touch(x: number, y: number, z: number, excavate: boolean): boolean {
+  touch(x: number, y: number, z: number, mining: number): boolean {
     if (!this.active)
       return false;
     for (const g of this.guards) {
@@ -523,8 +557,8 @@ export class IceGiants {
           continue;
         const c = g.cell(i), dx = x - c.x, dz = z - c.z;
         if (Math.max(Math.abs(dx * co - dz * si), Math.abs(y - c.y), Math.abs(dx * si + dz * co)) <= g.unit * (g.cells[i].size ?? 1) / 2 + .035) {
-          if (excavate)
-            g.remove(i);
+          if (mining > 0)
+            g.hit(i, mining);
           return true;
         }
       }
@@ -543,6 +577,7 @@ export class IceGiants {
       for (const n of e.missing)
         if (Number.isInteger(n) && n >= 0 && n < g.cells.length)
           g.gone.add(n);
+      g.restoreLegDamage(e.legDamage);
       g.positioned = true;
       g.x = goodPose?e.x:g.homeX;
       g.z = goodPose?e.z:g.homeZ;

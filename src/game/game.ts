@@ -867,8 +867,8 @@ export class Game {
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
-      touched: (x, y, z, polarity) => {
-        if (this.below && this.iceGuards?.touch(x, y, z, polarity === 'negative')) return true;
+      touched: (x, y, z, polarity, mining) => {
+        if (this.below && this.iceGuards?.touch(x, y, z, polarity === 'negative' ? mining : 0)) return true;
         if (this.wormIntention(x, y, z, polarity)) return true;
         this.hearPresences(x, z, polarity);
         return false;

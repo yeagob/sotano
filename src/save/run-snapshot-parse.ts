@@ -1,7 +1,7 @@
 // The run snapshot's validator (RUN-SAVE §8): all or nothing. A run with one bad field cannot be resumed safely, so
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
-import { isWardenRank, wardenCellCount } from '../entities/ice-giants';
+import { isWardenLeg, isWardenRank, WARDEN_LEG_COUNT, wardenCellCount, wardenLegHardness } from '../entities/ice-giants';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
   BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
@@ -211,9 +211,20 @@ function parseIceGuards(x: unknown): NonNullable<ExtraPart['iceGuards']> {
     const limit = wardenCellCount(variant);
     if (id < 0 || id >= 3 || ids.has(id) || !Array.isArray(g.missing) || g.missing.length > limit) return bad(w);
     ids.add(id);
+    const missing = arr(g.missing, w, (n,k) => { const i = int(n,k); return i >= 0 && i < limit ? i : bad(k); });
+    const legDamage = g.legDamage === undefined ? undefined : (() => {
+      if (!Array.isArray(g.legDamage) || g.legDamage.length > WARDEN_LEG_COUNT) return bad(w);
+      const seen = new Set(missing), cap = wardenLegHardness(variant);
+      return arr(g.legDamage, w, (data, name): [number, number] => {
+        const [i, damage] = pair(data, name, int, num);
+        if (!isWardenLeg(i) || seen.has(i) || damage <= 0 || damage >= cap) return bad(name);
+        seen.add(i);
+        return [i, damage];
+      });
+    })();
     return { id, x: num(g.x,w), z: num(g.z,w), yaw: num(g.yaw,w), fall: num(g.fall,w), gait: num(g.gait,w),
-      ...(variant === undefined ? {} : { variant }),
-      state: oneOf(g.state,w,['standing','falling','shattered'] as const), missing: arr(g.missing,w,(n,k) => { const i = int(n,k); return i >= 0 && i < limit ? i : bad(k); }) };
+      ...(variant === undefined ? {} : { variant }), ...(legDamage === undefined ? {} : { legDamage }),
+      state: oneOf(g.state,w,['standing','falling','shattered'] as const), missing };
   });
 }
 function extra(x: unknown): ExtraPart {

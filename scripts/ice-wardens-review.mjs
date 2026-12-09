@@ -57,8 +57,10 @@ try {
     // Fire real negative-intent projectiles at the near side of the two lower-leg cubes.
     for (const [i,c] of WARDEN_CELLS.entries()) if(c.part==='left'&&c.y===2){
       const p=guard.cell(i),v=g.camera.position.clone(),zero=v.clone().set(0,0,0);
-      g.intents.fire(spec,v.set(p.x,p.y,p.z),zero.clone().set(0,0,1),zero);
-      g.intents.update(1/120);
+      for (let shot=0; shot<Math.ceil(guard.legHardness/spec.mining); shot++) {
+        g.intents.fire(spec,v.set(p.x,p.y,p.z),zero.clone().set(0,0,1),zero);
+        g.intents.update(1/120);
+      }
     }
     return guard.state;
   });
