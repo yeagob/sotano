@@ -56,8 +56,8 @@ describe('ice castle wardens', () => {
   it('lays footprints only while walking near the castle; live defenders separate even during combat', () => {
     const { squad, guard, world, player } = setup();
     const other = squad.guards[1];
-    other.x = guard.x;
-    other.z = guard.z;
+    other.x = guard.x = -12; other.z = guard.z = -1588; // inside both guards' permitted patrol area
+    player.x = guard.x; player.z = guard.z + 1;
     squad.tick(.016, player);
     expect(Math.hypot(guard.x - other.x, guard.z - other.z)).toBeCloseTo(3.6);
     player.z += 11;
@@ -149,6 +149,21 @@ describe('ice castle wardens', () => {
     next.squad.tick(1 / 60, next.player);
     expect(next.guard.positioned).toBe(true);
     expect(next.guard.gone.has(hole)).toBe(true);
+  });
+  it('two successive Continues at the patrol boundary preserve missing cubes even if the only nearby clear cell is outside the leash',()=>{
+    const first=setup(),hole=WARDEN_CELLS.findIndex(c=>c.part==='head');
+    first.guard.remove(hole); first.guard.x=first.guard.homeX+69;
+    let snapshot=first.squad.save();
+    for(let i=0;i<2;i++){
+      const load=setup(),hx=load.guard.homeX,hz=load.guard.homeZ;
+      // Only clear positions found by the unbounded search would be >70 blocks from home.
+      load.world.solid=(x,y)=>y<30 || (x>=hx+52 && x<=hx+72 && y===41);
+      load.squad.restore(snapshot);expect(load.guard.positioned).toBe(false);expect(load.guard.pendingPose).toBe(true);
+      expect(Math.hypot(load.guard.x-hx,load.guard.z-hz)).toBeLessThanOrEqual(70);
+      snapshot=JSON.parse(JSON.stringify(load.squad.save()));expect(snapshot[0].missing).toContain(hole);
+    }
+    const next=setup();next.squad.restore(snapshot);expect(next.guard.positioned).toBe(true);expect(next.guard.gone.has(hole)).toBe(true);
+    snapshot[0].x=first.guard.homeX+85;next.squad.restore(snapshot);expect(next.guard.gone.has(hole)).toBe(true);expect(next.guard.x).toBe(next.guard.homeX);
   });
   it('the weapon and shoulders have destructible cubes, not a second health pool', () => {
     const { guard, squad } = setup(), grip = WARDEN_CELLS.findIndex(c => c.detail === 'grip');

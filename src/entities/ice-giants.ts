@@ -215,8 +215,11 @@ export class IceGiants {
   }
   /** Both planted soles need actual solids, a climbable height difference, and a clear core/body column.
    * Keep the visual weapon and pauldron tips out of the navigation hull; they are not structural anchors. */
+  private legalAnchor(g:IceGiant,x:number,z:number):boolean {
+    return Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x-g.homeX,z-g.homeZ)<=reach+12 && this.legal(x,z);
+  }
   private passable(g: IceGiant, x: number, z: number, yaw: number): boolean {
-    if (!this.legal(x, z))
+    if (!this.legalAnchor(g,x,z))
       return false;
     const ax = Math.cos(yaw) * 1.5 * CUBE, az = -Math.sin(yaw) * 1.5 * CUBE;
     const lx = Math.floor(x - ax), lz = Math.floor(z - az), rx = Math.floor(x + ax), rz = Math.floor(z + az);
@@ -384,15 +387,16 @@ export class IceGiants {
   restore(entries: readonly GiantSave[]): void {
     for (const e of entries) {
       const g = this.guards[e.id];
-      if (!g || !Number.isFinite(e.x) || !Number.isFinite(e.z) || Math.hypot(e.x - g.homeX, e.z - g.homeZ) > reach + 12 || !this.legal(e.x, e.z))
-        continue;
+      if (!g) continue;
+      // The pose is not the identity. Even an old out-of-leash pose must never regenerate a saved missing limb.
+      const goodPose=this.legalAnchor(g,e.x,e.z);
       g.gone.clear();
       for (const n of e.missing)
         if (Number.isInteger(n) && n >= 0 && n < shape.length)
           g.gone.add(n);
       g.positioned = true;
-      g.x = e.x;
-      g.z = e.z;
+      g.x = goodPose?e.x:g.homeX;
+      g.z = goodPose?e.z:g.homeZ;
       g.y = this.world.ground(g.x, g.z);
       g.yaw = e.yaw;
       g.phase = e.gait;
@@ -402,7 +406,7 @@ export class IceGiants {
         g.positioned = false;
         g.pendingPose = true;
         g.retryPlacement = 0;
-        this.place(g, e.x, e.z); // do not edit the obstructing world, restore hit state even if the whole area is blocked
+        this.place(g, g.x, g.z); // do not edit the obstructing world, restore hit state even if the whole area is blocked
       }
     }
   }
