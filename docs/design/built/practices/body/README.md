@@ -17,6 +17,7 @@ The folder holds the practices whose first path tag is body. Practices that also
 | [Lion's Mane](LIONS-MANE.md) | 2 | none | treasure rooms, boss rewards |
 | [Discharge](DISCHARGE.md) | 2 | none | treasure rooms |
 | [Sleep Hygiene](SLEEP-HYGIENE.md) | 2 | none | treasure rooms |
+| [Ledge Grab](LEDGE-GRAB.md) | 2 | none | optional gift on the tree’s branches |
 | [Wall Jump](WALL-JUMP.md) | 3 | none | treasure rooms |
 | [Walk Slowly](WALK-SLOWLY.md) | 4 | none | no pool: an achievement lays it (`unlock`) |
 | [Stretch](STRETCH.md) | 1 | none | treasure rooms |

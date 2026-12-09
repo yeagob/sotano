@@ -568,14 +568,21 @@ describe('the course pieces at run time (src/world/course.ts)', () => {
 describe('the branches\' gifts and what the six open (src/game/branch-gifts.ts)', () => {
   it('each branch lays its own practice at its ball\'s centre, and none that this build does not have', () => {
     const { t } = tree(1, []);
-    const gifts = branchGifts(t.branchPlans, id => ITEM_BY_ID.has(id));
+    const gifts = branchGifts(t.branchPlans, id => ITEM_BY_ID.has(id)).filter(g => g.item !== 'ledge-grab');
     for (const g of gifts) {
       const b = t.branchPlans[g.branch];
       expect(g.item).toBe(BRANCH_PRACTICES[b.index]);
       expect([g.x, g.y, g.z]).toEqual([b.ball[0] + 0.5, b.ball[1], b.ball[2] + 0.5]);
     }
     expect(gifts.map(g => g.item).sort()).toEqual(BRANCH_PRACTICES.filter(id => ITEM_BY_ID.has(id)).sort());
-    expect(branchGifts(t.branchPlans, () => true)).toHaveLength(6);
+    expect(branchGifts(t.branchPlans, id => id !== 'ledge-grab')).toHaveLength(6);
+  });
+
+  it('the optional ledge grab gift sits over supported space in the built branch', () => {
+    const { w, t } = tree(2, [BRANCHES]);
+    const g = branchGifts(t.branchPlans, () => true).find(g => g.item === 'ledge-grab')!;
+    expect(stands(w, Math.floor(g.x), g.y, Math.floor(g.z))).toBe(true);
+    expect(w.get(Math.floor(g.x), g.y + 1, Math.floor(g.z))).toBe(AIR);
   });
 
   it('the moment comes only when all six are held; the "Andar despacio" hook names the walk-slow practice and the hall\'s centre', () => {
