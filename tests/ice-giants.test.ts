@@ -4,6 +4,8 @@ import { IceGiantsView } from '../src/render/ice-giants-view';
 import { Group, InstancedMesh, Scene, Vector3 } from 'three';
 import { BASE_STATS } from '../src/core/stats';
 import { Intents, intentFromStats } from '../src/combat/intents';
+import { dashDisplacement, DASH_TIME } from '../src/entities/dash';
+import { boxHits, moveBody } from '../src/physics/voxel-collide';
 function setup(seed?: number) {
   const world = { ground: () => 30, solid: (_x: number, y: number, _z: number) => y < 30, step: vi.fn(), strike: vi.fn(), shatter: vi.fn() };
   const squad = new IceGiants(0, 0, world, seed, 3), guard = squad.guards[0];
@@ -49,6 +51,37 @@ describe('ice castle wardens', () => {
       expect(squad.stopPlayer(b,from)).toBe(false);
       expect(squad.legal(g.homeX,g.homeZ)).toBe(false);
     }
+  });
+  it('does not push an upward sidestep or dash into the previous column roof when countering a guard', () => {
+    const { world }=setup(), squad=new IceGiants(0,0,world,17,7);
+    for(let i=0;i<15;i++) squad.tick(1/60,{x:0,y:48,z:-1600});
+    const g=squad.guards[3], previous={x:g.x+.5,y:g.y,z:g.z+3.5};
+    const b={x:g.x+.5,y:g.y+.9,z:g.z+1,h:1.55,hw:.28,vx:2,vy:3,vz:-4,onGround:false};
+    const roof=(x:number,y:number,z:number)=>y<30 || (z===Math.floor(previous.z)&&y===32);
+    expect(squad.stopPlayer(b,previous,roof)).toBe(true);
+    expect(b.y).toBe(previous.y);
+    expect(b.z).toBe(previous.z);
+    expect(b.vy).toBe(0);
+    expect(b.onGround).toBe(true);
+    const safe={x:g.x+.5,y:g.y+.85,z:g.z+1,h:1.55,hw:.28,vx:2,vy:3,vz:-4,onGround:false};
+    expect(squad.stopPlayer(safe,previous,(_x,y)=>y<30)).toBe(true);
+    expect(safe.y).toBe(g.y+.85);
+    expect(safe.vy).toBe(3);
+    expect(safe.onGround).toBe(false);
+    // Reviewer repro using the real dash vector, velocity and voxel solver.
+    g.x=2.8;g.z=-1603.5;g.y=30;
+    const origin={x:.30,y:30.25,z:-1603.5};
+    const d=dashDisplacement('forward',-Math.PI/2,20*Math.PI/180,false);
+    const dash={...origin,h:1.55,hw:.36,vx:d.x/DASH_TIME,vy:d.y/DASH_TIME,vz:d.z/DASH_TIME,onGround:false};
+    const low=(x:number,y:number,z:number)=>y<30 || (x===-1&&y===32&&z===-1604);
+    moveBody(low,dash,.05);
+    expect(dash.x).toBeCloseTo(1.4746,4);
+    expect(dash.y).toBeCloseTo(30.6775,4);
+    expect(boxHits(low,dash.x,dash.y,dash.z,dash.hw,dash.h)).toBe(false);
+    expect(boxHits(low,origin.x,dash.y,origin.z,dash.hw,dash.h)).toBe(true);
+    expect(squad.stopPlayer(dash,origin,low)).toBe(true);
+    expect(boxHits(low,dash.x,dash.y,dash.z,dash.hw,dash.h)).toBe(false);
+    expect(dash.y).toBe(origin.y);
   });
   function beamRig() {
     const cells = new Set<string>(), freeze = vi.fn(() => true);
