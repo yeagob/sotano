@@ -38,6 +38,7 @@ The record of what exists, with every number and file, is [docs/art/LIGHTING.md]
 3. Look at: the corners of each room (left and right of the treasure turn), cubes standing on the floor, the doorway's jambs and lintel, the panels, the flame and its pool. Check greyscale for the chest and the practice (they must still be found).
 4. If the change has a cost, measure off and on and write it in LIGHTING.md §10.
 5. Show the owner the captures; append their ruling to LIGHTING.md §9 and the lesson to the feedback log below.
+6. For title light, run `node scripts/title-lighting-check.mjs` against Vite (default port 4211, `MENU_TEST_URL` overrides). Compare the same seed, view and zero world time with the real New Game button; also test a real saved run with the preview delayed or unavailable.
 
 ## 4. Feedback log (append, newest last)
 
@@ -47,3 +48,4 @@ The record of what exists, with every number and file, is [docs/art/LIGHTING.md]
 - **2026-12-06** — Still over-lit after −0.02: the owner asked for −25 % ambient. Lean dark in bigger steps when the owner says "over-lit". Halos that read as strong are cut by a third. A friend gives light with its whole body (a soft emissive over every part), not only a point light. No clipping anywhere: check fixtures and props for coplanar faces of different materials (`tests/chest-faces.test.ts` is the model).
 - **2026-12-06** — Every overlay drawn on a lit thing must take the same light: the crack overlay of a breaking block glowed in the dark until it was attached to the room light. When a new mesh or material appears in the world, ask whether it is lit; persistent materials (built once per page) are attached once, since `attach` skips what it has patched. Thin decals against a wall need a clear gap from each other, not only from the wall (the soot film and blot in one plane flickered). Decorations that read as foreign objects (dirt strips) are removed rather than tuned.
 - **2026-12-06** — See-through layers need a fixed order, not distance sorting, when one mesh holds many far-apart instances (its origin is the world's): the crack overlay drew over the Roots' holograms until it was given `renderOrder` −2. When adding a transparent layer, place it in the order: cracks −2, holograms −1, sheets 0, water 2.
+- **2026-12-09** - The real starting room behind the menu must have the same warm light as play. Camera-dependent lighting belongs to drawing: prepare the old authored fixtures at zero elapsed time for New Game and the saved Continue still; no colour filter or gameplay tick (#680).

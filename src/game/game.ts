@@ -1018,6 +1018,7 @@ export class Game {
     if (!this.roomLight) roomLightOff();
     if (this.roomLight) { this.roomLight.enabled = this.lightTorch; this.roomLight.objects = this.lightObject; }
     this.dressing = new RoomDressing(this.dungeonRoot, this.roomLight);
+    this.objectScan = 0;
     this.pageStone?.dispose();
     this.pageStone = new PageStone(this.dungeonRoot);
     this.stoneGone = false; this.stoneBlock = undefined;
@@ -7959,6 +7960,21 @@ export class Game {
     saveSettings(record);
   }
 
+  /** Prepare the rendered camera's room and torch uniforms even when the world clock is stopped. */
+  private presentRoomLighting() {
+    const frame = this.objectScan++;
+    if (frame === 0) this.dressing?.prepareStill(id => this.roomState.get(id)?.cleared ?? false);
+    if (!this.roomLight) return;
+    const eye = this.camera.position;
+    this.roomLight.update(eye.x, eye.y, eye.z);
+    // Patch lit materials the first time they are drawn, then pick up new objects a few times a second.
+    if (frame % 15 === 0) {
+      this.roomLight.lightObjects(this.scene, undefined, m => this.dynamicLights.attach(m));
+      this.roomLight.lightObjects(this.hands.scene, this.handsFrame);
+    }
+    this.handsFrame.value.multiplyMatrices(this.camera.matrixWorld, this.hands.camera.matrixWorldInverse);
+  }
+
   /**
    * Feeds the dynamic lights for this frame (DECISIONS §15.1): the practices lying in the world (a soft breath at 0.5 Hz,
    * fading in when they pop), the intentions in flight and the Dr. Launcher's missiles. A switched-off kind gives no
@@ -8234,6 +8250,7 @@ export class Game {
     if (!this.backdropOnly) spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
     this.kickFov(running);
+    if (below) this.presentRoomLighting();
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     this.updateDynamicLights();
     if (!this.hud.sanctuary.covering) {
@@ -8358,16 +8375,6 @@ export class Game {
     this.bus.flush();
     if (below) {
       this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
-      // the rooms nearest the eye and their torches go to the shader (render/room-light.ts)
-      this.roomLight?.update(this.camera.position.x, this.camera.position.y, this.camera.position.z);
-      if (this.roomLight) {
-        // moving things take the rooms' light too: new materials are patched a few times a second (no shadows)
-        if (this.objectScan++ % 15 === 0) {
-          this.roomLight.lightObjects(this.scene, undefined, m => this.dynamicLights.attach(m));
-          this.roomLight.lightObjects(this.hands.scene, this.handsFrame);
-        }
-        this.handsFrame.value.multiplyMatrices(this.camera.matrixWorld, this.hands.camera.matrixWorldInverse);
-      }
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);

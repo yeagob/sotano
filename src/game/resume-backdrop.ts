@@ -21,9 +21,12 @@ export function showResumeBackdrop(snapshot: RunSnapshot): () => void {
   display.id = 'resume-backdrop';
   display.setAttribute('aria-hidden', 'true');
   const url = new URL(location.href);
+  // Match the parent renderer's classic comparison without carrying gameplay/debug flags into the preview.
+  const classic = url.searchParams.get('lighting') === 'classic';
   url.search = '';
   url.hash = '';
   url.searchParams.set(BACKDROP_FLAG, '');
+  if (classic) url.searchParams.set('lighting', 'classic');
   const language = document.documentElement.lang;
   if (language) url.searchParams.set('lang', language);
   frame.src = url.href;
