@@ -52,14 +52,21 @@ describe('Continue is offered only for a resumable run (#497)', () => {
     expect(a.header?.runId).toBe(s.header.runId);
   });
 
-  it('an older run version or generator is discarded and deleted', async () => {
-    for (const h of [{ genVersion: GEN_VERSION - 1 }, { runVersion: RUN_VERSION - 1 }]) {
+  it('an unsupported older schema or generator remains intact until its replacement is confirmed', async () => {
+    for (const h of [{ genVersion: GEN_VERSION - 2 }, { runVersion: RUN_VERSION - 1 }]) {
       const store = new MemoryRunStore();
       await store.write(await withHeader(sampleSnapshot(), h));
       const { saved, a } = await opened(store);
-      expect(saved).toEqual({ kind: 'discarded' });
+      expect(saved).toEqual({ kind: 'unsupported' });
+      const before = await store.read();
+      expect(before).not.toBeNull();
+      expect(a.writable).toBe(false);
+      expect(await a.discard()).toBe(false);
+      expect(a.adopt(sampleSnapshot())).toBe(false);
+      expect(await store.read()).toEqual(before);
+      a.allowReplacingOlder();
+      expect(await a.discard()).toBe(true);
       expect(await store.read()).toBeNull();
-      expect(a.writable).toBe(true);
     }
   });
 

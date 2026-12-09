@@ -1,0 +1,3 @@
+# Historical v50 export for issue #292
+
+`stations-v50.rootsave` is a synthetic file exported with the unmodified application at commit `3ad15e8a`, *not* a v51 fixture relabelled as older. The historical whole-Game test harness created a seed-42 run with the normal memoryRecord (three achievements and Roots page 3), carved floors 1 and 2, left one block in the lab bulb, two brews and one cook remaining, then saved the calm game via its actual `Game.snapshot(5000)`, `runPart` and `encodeSave` implementations. No player data or custom generator is involved. Keep this immutable; test new readers against it, rather than regenerating it with current code.

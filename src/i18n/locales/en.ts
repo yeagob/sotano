@@ -82,6 +82,7 @@ const messages = {
   'save.newer': 'This save was made by a newer version of the game.',
   'save.readOnly': 'This browser holds progress from a newer version of the game, so nothing can be loaded here.',
   'save.runNewer': 'The progress in the file was added. Its run is from a newer version of the game and was set aside.',
+  'save.runUnsupportedKept': 'This run uses an unsupported older version. It is kept until you confirm replacing it.',
   'save.runDiscarded': 'The saved run could not be kept: it was made by another version of the game.',
   'save.localRunNewer': 'The progress in the file was added. Your saved run is from a newer version of the game and was kept.',
   'save.replaceHint': 'You have a saved run. A new run replaces it.',
