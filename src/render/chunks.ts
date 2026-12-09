@@ -20,6 +20,10 @@ const FIRE_FPS = 8;
 export const OUTER_VIEW = 176;
 export const VOID_VIEW = 96;
 
+// An outer request can generate several terrain columns synchronously before it reaches the worker.
+// Drain the same queue over short slices instead of using the inner-world 48-chunk burst at cold arrival.
+const OUTER_PREP_MS: Readonly<Record<Layer, number>> = { blocks: 6, elem: 3 };
+
 /**
  * Whether a dirty chunk can be dropped without meshing (docs/architecture/SKY.md §3.1, the ghost
  * mesh [M1]): only when it is empty and no mesh exists for its key. A chunk emptied by removing its
@@ -95,13 +99,19 @@ export class ChunkRenderer {
 
   private send(layer: Layer, dirty: Set<string>, max: number, include?: (key: string) => boolean) {
     let n = 0;
+    let outerDeadline: number | undefined;
     for (const key of dirty) {
       if (n >= max) break;
       if (this.inFlight[layer].has(key)) continue; // it will be sent again once the reply arrives
       if (!this.loaded(key)) { dirty.delete(key); continue; }
+      const [cx, cy, cz] = parseChunkKey(key);
+      const outer = this.world.outerChunk?.(cx, cz) === true;
+      // A budget is soft per request: always try the first eligible outer chunk, even when it is slow.
+      // Keep later work in its original nearest-first queue. Don't delay an inner edit behind that queue.
+      if (outer && outerDeadline !== undefined && performance.now() >= outerDeadline) continue;
       if (include && !include(key)) continue;
       dirty.delete(key);
-      const [cx, cy, cz] = parseChunkKey(key);
+      if (outer && outerDeadline === undefined) outerDeadline = performance.now() + OUTER_PREP_MS[layer];
       // a world that knows its empty chunks (the sky) spares the worker; the dungeon's does not offer it
       if (this.world.emptyChunk && skipChunk(this.world.emptyChunk(cx, cy, cz), this.meshes[layer].has(key))) continue;
       const v = (this.version[layer].get(key) ?? 0) + 1;
