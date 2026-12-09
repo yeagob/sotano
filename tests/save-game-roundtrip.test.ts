@@ -167,12 +167,8 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
   const T = { timeout: 60000 };
 
   it('ice wardens: actual game entry, terrain edits, a hit to the visible leg and Continue', T, async () => {
-    const { Biomes } = await import('../src/world/biomes');
     const { WARDEN_CELLS } = await import('../src/entities/ice-giants');
-    // Simulate the eligible-generation registry while this slice lands independently of the castle.
-    const proto = Biomes.prototype, prior = Object.getOwnPropertyDescriptor(proto, 'outerLandmarks');
-    Object.defineProperty(proto,'outerLandmarks',{configurable:true,writable:true,value:{ice:{}}});
-    try {
+    {
       // A valid share code, never the application's random fallback, fixes the natural stance and grade.
       const seed = 3_597_105_381, code = encodeSeed(seed);
       expect(decodeSeed(code)).toBe(seed);
@@ -230,9 +226,6 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
       expect(loaded.crackAt(knee)).toBe(guard.crackAt(knee));
       expect(loaded.gone.has(knee)).toBe(false);
       expect(h.dw.get(outer-1,back,cz)).toBe(AIR); expect(h.dw.get(outer,track+1,cz)).toBe(MAT.ice);
-    } finally {
-      if(prior) Object.defineProperty(proto,'outerLandmarks',prior);
-      else Reflect.deleteProperty(proto,'outerLandmarks');
     }
   });
   it('relocates only an obstructed native ice-warden pose, preserving its wounds, edited terrain and the rest of the run', T, async () => {
