@@ -48,3 +48,7 @@ Every zone fights with `beforeDawn` (80 %) and meets its boss with `weight` (95 
 ## How the game knows the zone
 
 Four times a second `Game.tickMusic` fills a `PlaceQuery` (realm, sky floor and its guardian, depth band, the chamber of silence, the room and whether its boss is overcome, the Void's biome, structure, worm desert, lava trap and water, the tree story, the Leaves) and `musicZoneOf` (`src/content/music/place.ts`) answers in this order: the sky; the chamber of silence; underground, an element room, the toll, the rock between floors, else the floor; above ground, the Outer Void (worm desert, lava trap, village or temple, lakes, biome); the Leaves; the tree's story when the body is more than three blocks over the grass; else the surface.
+
+## Outer encounter cue
+
+The regular boss theme, The Weight of Silence, is guaranteed while actively fighting the hostile desert worm or Ice Giant wardens, or diving in the port. A real submerged head at a seawater port column takes 0.30 seconds to engage; resurfacing takes 0.85 seconds to clear the cue, and leaving the port clears it immediately. Dock wading, idle wardens, a distant or retreating worm, and taming/riding do not start a fight. These mutually exclusive encounters share the existing cue and mix, not a second track; they do not consume the first dungeon boss’s guaranteed opening. Entering a different realm or ending a run releases the cue.

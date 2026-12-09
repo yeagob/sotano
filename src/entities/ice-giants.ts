@@ -596,6 +596,12 @@ export class IceGiants {
     }
     return g.seesPlayer;
   }
+  /** The live threat, not merely being near a loaded castle or a downed giant. */
+  get engaged(): boolean {
+    return this.active && (!!this.beam || this.guards.some(g => g.positioned && g.state === 'standing'
+      && (g.engagedFor > 0 || g.windup > 0 || g.settleStrike > 0)));
+  }
+
   suspend(): void {
     this.active = false;
     this.clearBeam();

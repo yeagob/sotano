@@ -27,7 +27,7 @@ export const PLACE_SETTLE = 2;
 /** Retry period while the audio is still locked or the manifest is loading. */
 const RETRY_MS = 500;
 
-type Kind = Situation['kind'];
+type Kind = Situation['kind'] | 'outer-boss';
 interface Voice { src: AudioBufferSourceNode; gain: GainNode; cue: Cue }
 
 const base = () => `${import.meta.env?.BASE_URL ?? '/'}audio/music/`;
@@ -42,6 +42,7 @@ let zone: ZoneId = 'landing';
 let candidate: { id: ZoneId; since: number } | null = null;
 let meditating = false;
 let firstBossDone = false;
+let outerEpic = false;
 /** Bumped by every new plan: a timer or a fetch of an older plan does nothing. */
 let gen = 0;
 let pending: Exclude<Kind, 'next' | 'enter'> | null = null;
@@ -101,7 +102,8 @@ function ask(kind: Kind) {
   }
   pending = null;
   const z = zoneMusic(kind === 'meditation-end' ? 'sanctuary' : zone);
-  const s: Situation = kind === 'boss' ? { kind, zone: z, first: !firstBossDone }
+  const s: Situation = kind === 'outer-boss' ? { kind: 'boss', zone: z, first: true }
+    : kind === 'boss' ? { kind, zone: z, first: !firstBossDone }
     : kind === 'next' ? { kind, zone: z, mood } : { kind, zone: z };
   const plan = planner!.plan(s);
   if (kind === 'boss' && plan.kind === 'play') firstBossDone = true;
@@ -210,6 +212,7 @@ export const music = {
   runStart() {
     music.endIllumination();
     firstBossDone = false;
+    outerEpic = false;
     meditating = false;
     mood = 'ambient';
     ask('run-start');
@@ -237,8 +240,23 @@ export const music = {
   combat() { if (mood === 'ambient') ask('combat'); },
   /** A boss room seals with its boss. */
   boss() { if (mood !== 'boss') ask('boss'); },
+  /** The same cue for the three recurring outer encounters. Not a dungeon first-boss roll or reset. */
+  outerEpic(on: boolean) {
+    if (outerEpic === on) return;
+    outerEpic = on;
+    if (on) {
+      if (mood !== 'boss') ask('outer-boss');
+    } else if (!meditating && !ending) {
+      if (pending === 'outer-boss') pending = null;
+      if (mood === 'boss') ask('fight-end');
+    }
+  },
   /** The fight is over (the room cleared, the boss overcome). */
-  fightEnd() { if (mood !== 'ambient') ask('fight-end'); else if (pending === 'combat' || pending === 'boss') pending = null; },
+  fightEnd() {
+    if (outerEpic) return;
+    if (mood !== 'ambient') ask('fight-end');
+    else if (pending === 'combat' || pending === 'boss') pending = null;
+  },
   /** The player's place, every frame or so (place.ts). A new place with another pool takes over once it has settled. */
   place(id: ZoneId, nowMs: number) {
     if (pending && !retry) ask(pending);
@@ -266,7 +284,7 @@ export const music = {
   meditationClose() {
     if (!meditating) return;
     meditating = false;
-    ask('meditation-end');
+    ask(outerEpic ? 'outer-boss' : 'meditation-end');
   },
 };
 
