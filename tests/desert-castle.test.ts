@@ -94,6 +94,7 @@ describe('the diamond castle (#661)', () => {
     };
     const x = BX, z = BZ, w = make(), top = SURFACE_Y + w.terrain!.height(x, z);
     w.set(x, top - 1, z, AIR); // before the next physics step
+    w.set(x + 1, top + 8, z, MAT.sand); // placed, never undermined
     const capture = (v: VoxelWorld) => captureWorld({ w: v, floors: [], stories: [], terrain: v.terrain });
     const data = capture(w), replay = make(), queue = new SandFall();
     expect(restoreWorld(replay, data).ok).toBe(true);
@@ -103,6 +104,7 @@ describe('the diamond castle (#661)', () => {
     expect(restoreWorld(settled, capture(replay)).ok).toBe(true);
     expect(settled.get(x, top, z)).toBe(AIR);
     expect(settled.get(x, top - 1, z)).toBe(MAT.sand);
+    expect(settled.get(x + 1, top + 8, z)).toBe(MAT.sand);
   });
 
   it('never disintegrates a closed or opened chest, but cuts every terrain tier and the sand above a destroyed support settles', () => {

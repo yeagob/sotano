@@ -1,7 +1,7 @@
 // Falling sand (issue #354, docs/design/built/levels/worm-desert/README.md): sand has no hold of its own, as in Minecraft.
 // When the cell under a sand block turns to air, the block falls one cell a step until it rests on something, and the
 // sand above it follows. The world tells this queue about every changed cell (`changed`); `step` moves a budget of
-// blocks a tick, so a collapse never rewrites more than SAND_FALL_BUDGET cells in one frame. Pure: no Game, no THREE.
+// blocks a tick, so a collapse never rewrites more than SAND_FALL_BUDGET blocks in one frame. Pure: no Game, no THREE.
 
 import { AIR, MAT } from '../content/materials';
 import type { TerrainEdit } from './mountains';
@@ -66,14 +66,15 @@ export class SandFall {
     let moved = 0;
     for (let n = 0; n < 8 && this.restoredAt < this.restored.length && this.queue.length < SAND_FALL_CAP; n++) {
       const { chunk: [cx, cy, cz], li, m } = this.restored[this.restoredAt++];
-      if (m !== AIR && m !== MAT.sand) continue;
+      if (m !== AIR) continue; // a placed, floating block without a removed support must not start falling merely on load
       const x = cx * 16 + (li & 15), y = cy * 16 + ((li >> 4) & 15), z = cz * 16 + (li >> 8);
-      this.changed(w, x, m === AIR ? y : y - 1, z);
+      this.changed(w, x, y, z);
     }
     if (this.restored.length && this.restoredAt === this.restored.length) this.wakeRestored([]);
     // the breaks first, oldest first: each one is a write of the step's budget
     let r = 0;
-    for (; r < this.removals.length && moved < budget; r++) {
+    const breakBudget = this.queue.length && budget > 1 ? Math.ceil(budget / 2) : budget;
+    for (; r < this.removals.length && r < 2 * budget && moved < breakBudget; r++) {
       const [x, y, z] = this.removals[r];
       this.removing.delete(key(x, y, z));
       const material = w.get(x, y, z);
@@ -89,7 +90,7 @@ export class SandFall {
     this.queue = [];
     this.queued.clear();
     let i = 0;
-    for (; i < work.length && moved < budget; i++) {
+    for (; i < work.length && i < 2 * budget && moved < budget; i++) {
       const [x, y, z] = work[i];
       if (w.get(x, y, z) !== MAT.sand || w.get(x, y - 1, z) !== AIR) continue;
       if (blocked?.(x, y - 1, z)) { this.push(x, y, z); continue; }
