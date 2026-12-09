@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const page=await browser.newPage();
-const url=(process.env.ROOTS_PORT_QA_URL || 'http://127.0.0.1:4191/')+'?test&seed=F6AAAAAB';
+const version=process.env.ROOTS_PORT_QA_VERSION;
+const url=(process.env.ROOTS_PORT_QA_URL || 'http://127.0.0.1:4191/')+'?test&seed=F6AAAAAB'+(version?'&v='+version:'');
 const errors=[];
 page.on('pageerror',e=>errors.push(String(e)));
 try{
@@ -18,7 +19,7 @@ try{
     if(!q)throw Error('fixed source missing');
     g.paused=true;g.teleport(q.x,q.y,q.z);g.touchPickups();
     if(!q.taken||!g.inventory.has('freediving'))throw Error('pickup failed');
-    g.teleport(v.x+45.5,t.surfaceY-3.1,v.z-14.5);
+    g.teleport(v.x+.5+t.biomes.coastAxis*45,t.surfaceY-3.1,v.z-14.5);
     for(let i=0;i<60;i++)reef.update(1/60,p.body,p.body.h);
     const e=sel();if(!e)throw Error('ray did not spawn');
     const {intentFromStats}=await import('/src/combat/intents.ts');
@@ -50,10 +51,10 @@ try{
     if(!r)throw Error('no restored reef');
     const ids=r.snapshot();g.paused=true;const p=g.player,live=()=>g.enemies.list.some(e=>e.def==='harbour-ray'&&e.alive&&!e.hidden);
     const q=g.pickups.list.filter(q=>q.item?.id==='freediving'&&!q.taken).length;
-    g.teleport(v.x+45.5,t.surfaceY-3.1,v.z-14.5);
+    g.teleport(v.x+.5+t.biomes.coastAxis*45,t.surfaceY-3.1,v.z-14.5);
     for(let n=0;n<120;n++)r.update(1/60,p.body,p.body.h);
     const north=live();
-    g.teleport(v.x+45.5,t.surfaceY-3.1,v.z+15.5);
+    g.teleport(v.x+.5+t.biomes.coastAxis*45,t.surfaceY-3.1,v.z+15.5);
     for(let n=0;n<120;n++)r.update(1/60,p.body,p.body.h);
     return {spent:ids,north,south:live(),uncollected:q,breath:g.stats.get('breath')};
   });

@@ -41,7 +41,8 @@ export class PortFittings {
   private mesh?: THREE.InstancedMesh<THREE.BoxGeometry,THREE.MeshBasicMaterial>;
   private revision = -1;
   constructor(private readonly root: THREE.Object3D, private readonly vx: number, private readonly surface: number,
-    private readonly vz: number, private readonly block: (x: number,y: number,z: number)=>number) {}
+    private readonly vz: number, private readonly block: (x: number,y: number,z: number)=>number,
+    private readonly coastAxis: 1 | -1 = 1) {}
   update(x:number,z:number,revision:number) {
     if (Math.abs(x-this.vx)>105 || Math.abs(z-this.vz)>88) {
       if (this.mesh) { this.dispose(); }
@@ -64,8 +65,8 @@ export class PortFittings {
     this.revision=revision;
     const matrix=new THREE.Matrix4(); let count=0;
     for (const p of parts) {
-      if (this.block(this.vx+p.base[0],this.surface+p.base[1],this.vz+p.base[2])!==p.expected) { continue; }
-      matrix.makeScale(...p.size).setPosition(...p.pos);
+      if (this.block(this.vx+this.coastAxis*p.base[0],this.surface+p.base[1],this.vz+p.base[2])!==p.expected) { continue; }
+      matrix.makeScale(...p.size).setPosition(0.5+this.coastAxis*(p.pos[0]-0.5),p.pos[1],p.pos[2]);
       this.mesh.setMatrixAt(count,matrix); this.mesh.setColorAt(count,new THREE.Color(pal(p.colour))); count++;
     }
     this.mesh.count=count;

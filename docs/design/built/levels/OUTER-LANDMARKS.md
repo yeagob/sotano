@@ -4,6 +4,8 @@ Up: [Outer Void](OUTER-VOID.md) · Technical contract: [Outer landmark code](../
 
 **Generation 52:** The four landmark plans and both encounters are selected together for new runs. Original generation-50/51 layouts, loot pools, worm behaviour and Koala gift stay intact on Continue, import and old versioned seed links.
 
+**Generation 53 ([#678](https://github.com/yeagob/sotano/issues/678)):** the natural sea and inhabited port are west of the tree and the massif and summit temple are east. The port’s boat, wharf, furnished walkways, diving gate, cave and reefs follow the new shoreline; its air award, wave route and north/south encounter IDs do not change. The temple entrance still faces the tree. The 100-block summit and its ice cap follow the temple; the ice temple and desert keep their former aspects. The compass remains true, and the test bench displays directions for the active run. Existing v50–v52 worlds, seeds, profile, photographs and achievements remain readable without moving any old coordinates.
+
 | Change | Player experience and acceptance |
 |---|---|
 | [#661 — Desert castle and worm](https://github.com/yeagob/sotano/issues/661) | Explore a walled diamond castle in the southern sands; breach the portcullis with the worm or by mining. Find locked treasure in and around its towers. The worm's moving mouth cuts, sounds and sheds fragments; falling sand settles as real voxels and can bury the player, but neither deletes the authored treasure nor removes its support directly. |
