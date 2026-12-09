@@ -5,13 +5,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { startRecording } from './recording.mjs';
-const root = join(dirname(fileURLToPath(import.meta.url)),'..');
+const root = process.env.ROOTS_REVIEW_WORKTREE || join(dirname(fileURLToPath(import.meta.url)),'..');
 const { chromium }=createRequire(import.meta.url)('playwright');
 const server=await createServer({root,logLevel:'error',server:{host:'127.0.0.1',port:0}});await server.listen();
 const browser=await chromium.launch({args:['--enable-webgl','--ignore-gpu-blocklist']});
 const seed='TMMG-Q8HF',url=server.resolvedUrls.local[0]+'?test&seed='+seed;
-const fixture=process.argv.includes('--fixture-landmark');
-const rec=await startRecording(browser,{feature:'ice-wardens',slug:'spiked-guard-patrol',issue:666,title:'Ice wardens: approaching the castle and losing a footing',
+const fixture=process.argv.includes('--fixture-landmark'), reference=process.argv.includes('--comparison-reference');
+const rec=await startRecording(browser,{feature:'ice-wardens',slug:reference?'previous-proportions':'frost-guard-patrol',issue:666,title:'Ice wardens: approaching the castle and losing a footing',
 description:'In-engine review of a three-warden patrol, motion, and a single structural fall. '+(fixture?'Explicitly supplies the pending landmark flag; no castle is shown.':'Native generated ice-temple landmark.'),url,seed,designDoc:'docs/design/built/levels/ICE-WARDENS.md',viewport:{width:1280,height:720}});
 const page=rec.page;
 try {
@@ -31,10 +31,11 @@ try {
     const tx=cx+12,tz=cz-1559,base=squad.world.ground(tx,tz);
     const frame=()=>{
       if(window.__endWardenView)return;
-      const near=guards[2]; const hz=Math.max(tz,near.z+16); p.body.x=tx;p.body.y=base+2;p.body.z=hz;p.body.vx=p.body.vy=p.body.vz=0;
+      const near=guards[2]; const lock=window.__focusWarden; const hx=lock?near.x-5:tx;
+      const hz=lock?near.z+18.4:Math.max(tz,near.z+16); p.body.x=hx;p.body.y=lock?near.y+2.7:base+2;p.body.z=hz;p.body.vx=p.body.vy=p.body.vz=0;
       const focus=window.__focusWarden?guards[2]:null;
-      const lx=focus?focus.x:(near.x*.55+guards[1].x*.45),lz=focus?focus.z:(near.z*.55+guards[1].z*.45),ly=focus?focus.y+4.4:near.y+4.4;
-      p.yaw=Math.atan2(-(lx-tx),-(lz-hz));p.pitch=Math.atan2(ly-(p.body.y+1.6),Math.hypot(lx-tx,lz-hz));
+      const lx=focus?focus.x:(near.x*.55+guards[1].x*.45),lz=focus?focus.z:(near.z*.55+guards[1].z*.45),ly=focus?focus.y+5.9:near.y+5.9;
+      p.yaw=Math.atan2(-(lx-hx),-(lz-hz));p.pitch=Math.atan2(ly-(p.body.y+1.6),Math.hypot(lx-hx,lz-hz));
       requestAnimationFrame(frame);
     }; frame();
   },fixture);

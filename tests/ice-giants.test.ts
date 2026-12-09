@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { IceGiants, WARDEN_CELLS, type Point3 } from '../src/entities/ice-giants';
+import { IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, type Point3 } from '../src/entities/ice-giants';
 import { IceGiantsView } from '../src/render/ice-giants-view';
 import { Group, InstancedMesh } from 'three';
 function setup() {
@@ -83,7 +83,7 @@ describe('ice castle wardens', () => {
     player.x = barrier + 10;
     for (let i = 0; i < 500; i++)
       squad.tick(1 / 60, player);
-    expect(guard.x + 1.57).toBeLessThan(barrier);
+    expect(guard.x + WARDEN_CORE_HALF_WIDTH - .01).toBeLessThan(barrier);
   });
   it('does not pass through a high overhang or an off-centre wall missed by probing the terrain height', () => {
     const { guard, squad, world, player } = setup(), edge = guard.z + 4;
@@ -93,12 +93,12 @@ describe('ice castle wardens', () => {
       squad.tick(1 / 60, player);
     // It may steer around the column, but can never occupy its square at torso height.
     if (guard.z >= edge)
-      expect(Math.abs(guard.x - (guard.homeX + 1.5))).toBeGreaterThan(1.57);
+      expect(Math.abs(guard.x - (guard.homeX + 1.5))).toBeGreaterThan(WARDEN_CORE_HALF_WIDTH - .01);
     world.solid = (_x, y, z) => y < 30 || (z >= edge && y === 35);
     const before = guard.z;
     for (let i = 0; i < 250; i++)
       squad.tick(1 / 60, player);
-    expect(guard.z).toBeLessThanOrEqual(Math.max(before, edge - 1.57) + .1);
+    expect(guard.z).toBeLessThanOrEqual(Math.max(before, edge - WARDEN_CORE_HALF_WIDTH + .01) + .1);
   });
   it('accepts a one-block ramp with solid footing; a missing sole is not a bridge', () => {
     const { guard, squad, world, player } = setup(), edge = guard.z + 3;
@@ -116,6 +116,39 @@ describe('ice castle wardens', () => {
     for (let i = 0; i < 250; i++)
       squad.tick(1 / 60, player);
     expect(guard.z).toBeLessThan(stop + 1);
+  });
+  it('checks the tall crown against overhead ice, and the elongated upper legs really carry the hips', () => {
+    const { guard, squad, world, player } = setup(), edge = guard.z + 4;
+    expect(WARDEN_HEIGHT).toBeCloseTo(13.68);
+    expect(WARDEN_CORE_HALF_WIDTH).toBeCloseTo(1.44);
+    world.solid = (_x, y, z) => y < 30 || (z >= edge && y === 42); // this cleared the former 10.4-block model
+    player.z += 30;
+    for (let i = 0; i < 350; i++)
+      squad.tick(1 / 60, player);
+    expect(guard.z).toBeLessThan(edge - 1);
+    for (const [i, c] of WARDEN_CELLS.entries())
+      if (c.y === 7 && c.part === 'right')
+        guard.remove(i);
+    expect(guard.state).toBe('falling');
+  });
+  it('Continue never materialises a restored body through edited ice or loses removed limbs when all nearby stances are blocked', () => {
+    const { guard, squad } = setup(), hole = WARDEN_CELLS.findIndex(c => c.part === 'head');
+    guard.remove(hole);
+    const saved = squad.save(), next = setup(), oldX = guard.x, oldZ = guard.z;
+    next.world.solid = (x, y, z) => y < 30 || (Math.abs(x - oldX) < 2 && Math.abs(z - oldZ) < 2 && y === 41);
+    next.squad.restore(saved);
+    expect(next.guard.positioned).toBe(true);
+    expect(Math.hypot(next.guard.x - oldX, next.guard.z - oldZ)).toBeGreaterThan(2);
+    expect(next.guard.gone.has(hole)).toBe(true);
+    expect(next.world.step).not.toHaveBeenCalled();
+    next.world.solid = (_x, y) => y < 30 || y === 40;
+    next.squad.restore(saved);
+    expect(next.guard.positioned).toBe(false);
+    expect(next.squad.save()[0].missing).toContain(hole);
+    next.world.solid = (_x, y) => y < 30;
+    next.squad.tick(1 / 60, next.player);
+    expect(next.guard.positioned).toBe(true);
+    expect(next.guard.gone.has(hole)).toBe(true);
   });
   it('the weapon and shoulders have destructible cubes, not a second health pool', () => {
     const { guard, squad } = setup(), grip = WARDEN_CELLS.findIndex(c => c.detail === 'grip');

@@ -189,7 +189,13 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
       expect(g.dw.get(border,top,cz)).toBe(MAT.ice); // protected trailing cell must not be cracked
       footprint.step(border,top,cz,-1,0);
       expect(g.dw.get(border,top+1,cz)).toBe(above); // protected leading cell must not be raised
-      const outer=cx+9, track=footprint.ground(outer,cz)-1, back=footprint.ground(outer-1,cz)-1;
+      // Pick a naturally open grade, not an overhang/spire or an existing footprint. The authored castle can change nearby columns.
+      const outer=Array.from({length:42},(_,i)=>cx+9+i).find(px=>{
+        const top=footprint.ground(px,cz)-1;
+        return squad.legal(px,cz)&&squad.legal(px-1,cz)&&top===terrain.surfaceY+terrain.height(px,cz)&&g.dw.get(px,top+1,cz)===AIR;
+      });
+      if(outer===undefined) throw new Error('No safe undisturbed test footprint outside the ice entrance');
+      const track=footprint.ground(outer,cz)-1, back=footprint.ground(outer-1,cz)-1;
       g.dw.set(outer-1,back,cz,MAT.ice);
       footprint.step(outer,track,cz,1,0);
       expect(g.dw.get(outer-1,back,cz)).toBe(AIR);

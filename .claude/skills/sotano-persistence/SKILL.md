@@ -119,7 +119,7 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 
 ### Log
 
-- 2026-12-09 (#666): `extra.iceGuards` is optional and limited to the three fixed ice-temple sentries. Missing body-cube IDs are append-only. Restoring a warden never rebuilds broken legs or writes its footsteps a second time; legacy worlds do not acquire a squad.
+- 2026-12-09 (#666): `extra.iceGuards` is optional and limited to the three fixed ice-temple sentries. Missing body-cube IDs are append-only. Restoring a warden never rebuilds broken legs or writes its footsteps a second time; legacy worlds do not acquire a squad. Standing guards verify support and full-height clearance after terrain restoration; blocked guards may find a nearby free stance and otherwise preserve their saved damage while pending.
 - 2026-12-09 (#661): diamond and settled sand use ordinary material IDs in the terrain edit journal and hand. A restored v52 desert run wakes sand over saved removed supports in bounded batches (eight terrain entries per step); the menu backdrop does not simulate it. No snapshot format change.
 
 - 2026-12-08: the mixer gains three volume levels (issue #618): `roots.volume.general`, `roots.volume.music` and `roots.volume.sfx`, each a string from 0 to 100 in steps of 10. Kept beside the mute keys in `src/audio/mix.ts`, not in `the-roots.settings`, so the graphics record and its writes are unchanged. A missing or bad value reads as 100 and each level is read on its own; a store that throws keeps the level for the page only. Tests: `tests/volume-mix.test.ts`, `tests/music-gain-chakra.test.ts`.
