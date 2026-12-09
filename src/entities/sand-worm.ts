@@ -337,8 +337,12 @@ export class SandWorm {
       seen.add(k);
       const surface = Math.floor(host.ground(x + 0.5, z + 0.5)) - 1;
       // Only carve where the head passes, not the ground far below an airborne breach.
-      const bottom = Math.max(top - 2 * WORM.radius + 1, surface - WORM.burrowDepth);
-      for (let y = bottom; y <= top; y++) {
+      // A rounded belly leaves graded sides, not a six-block shear cliff across its entire width.
+      const cutDepth = Math.min(WORM.burrowDepth, Math.max(0, Math.floor(WORM.radius - Math.abs(w))));
+      const bottom = Math.max(top - 2 * WORM.radius + 1, surface - cutDepth);
+      // A centre lane for the mounted rider: the wave trough must not wedge their head in the portcullis.
+        const ceiling = this.seated && Math.abs(w) <= 1.5 ? Math.ceil(s.top + 1.8) : top;
+        for (let y = bottom; y <= ceiling; y++) {
         // Leave the sand skin: losing its support starts an actual fall.
         if (y === surface && host.isSand?.(x, y, z) !== false) continue;
         host.burrow(x, y, z);

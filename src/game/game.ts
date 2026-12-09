@@ -212,6 +212,7 @@ import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
 import { WormView } from '../render/worm-view';
+import { sheltersDesertChest } from '../world/desert-castle';
 import { SandFall } from '../world/sand-fall';
 import { inWormDesert, wormDesertCentre } from '../world/worm-desert';
 import { BIOME } from '../world/biomes';
@@ -3157,7 +3158,11 @@ export class Game {
       rumble: () => { sfx3.tremor(); this.hud.shake(0.9); },
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
       isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
-      burrow: (x, y, z) => { if (t.deepAt(x, z) && this.world.get(x, y, z) !== AIR && !this.bodyIn(x, y, z)) this.sandFall.remove(x, y, z); },
+      burrow: (x, y, z) => {
+        if (!t.deepAt(x,z) || this.bodyIn(x,y,z)) return;
+        const material = this.world.get(x,y,z);
+        if (material !== AIR && !sheltersDesertChest(this.world,SURFACE_Y,x,y,z,material)) this.sandFall.remove(x,y,z);
+      },
     }, cx, cz);
   }
 

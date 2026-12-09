@@ -1,6 +1,6 @@
 # The Roots art direction: DECISIONS (binding ledger)
 
-**Diamond castle (#661).** Diamond masonry uses a pale pewter table-cut octagon: a broad face, clipped corners and a single bevel in the existing tin and paper palette. No cyan, shimmer animation, lamp or emissive pass. Tall square towers at the four corners, alternating merlons and a lower central gate make the silhouette readable over sand even before a facet is visible.
+**Diamond castle (#661).** Diamond masonry uses a pale pewter table-cut octagon: a broad face, clipped corners and a single bevel in the existing tin and paper palette. No cyan, shimmer animation, lamp or emissive pass. Four octagonal towers, a higher central crown and distinct gatehouse pinnacles break the skyline; under them sits a closed, continuous roof, not a ring of open parapets. Smoked backed lancets split large areas of pale wall. The portcullis is real diamond within the carved gatehouse and can be breached from the dunes.
 
 *Mediator's rulings after two rounds of debate between the Art Director (Dir), Creature Designer (Cre), Materials/Light/FX (Mat), Meaning Keeper (Mea), Technical Artist (Tech) and Player Advocate (Ply). The art guide, the art skill and the PDF are written from this file alone. Where this ledger and a round-1 or round-2 paper disagree, this ledger wins. Items marked **OWNER** are recommendations that wait for the owner (§13).*
 
