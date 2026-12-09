@@ -63,6 +63,8 @@ export interface EnemyDef {
   size: [number, number];
   /** Damage points dealt on touch (4 = half a heart to the player). */
   contactDamage: number;
+  /** Extra visual clearance for tall horns or a crest; never changes the hitbox. */
+  barOffset?: number;
   model: ModelPart[];
   behaviour: Behaviour;
   /** Chance of each drop when it dissolves. */

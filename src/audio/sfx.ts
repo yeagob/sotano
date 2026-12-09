@@ -485,6 +485,15 @@ export const spatial = {
     if (boss && kind === 'windup') { bossWindup(boss, to); return; }
     if (boss && kind === 'strike') { bossStrike(boss, to); return; }
     switch (kind) {
+      // The hoof over loose shale and the eagle above snow are distinct even before either moves.
+      case 'goat-scrape': noise(.32,.23,1250,.9,to,.035,.05); tone(jitter(156),.27,'triangle',.11,.76,to,.13); break;
+      case 'goat-charge': tone(jitter(115),.19,'triangle',.15,.84,to); noise(.08,.27,490,.9,to); break;
+      case 'goat-hoof': noise(.05,.16,jitter(940),.9,to); tone(jitter(100),.072,'sine',.10,.63,to); break;
+      case 'goat-impact': tone(jitter(72),.28,'sine',.25,.56,to); noise(.13,.21,860,.85,to); break;
+      case 'eagle-windup': tone(jitter(1250),.21,'sine',.13,1.34,to); tone(jitter(1350),.32,'triangle',.09,.70,to,.22); noise(.53,.19,2200,1.15,to,.10,.27); break;
+      case 'eagle-gust': noise(.64,.33,850,.55,to,0,.03); noise(.25,.18,2600,.8,to,.04,.055); break;
+      case 'eagle-dive-tell': tone(jitter(1440),.29,'triangle',.13,.61,to); noise(.39,.2,2040,1.05,to,.035,.16); break;
+      case 'eagle-dive': noise(.53,.43,1480,.56,to,0,.015); tone(jitter(620),.3,'sine',.065,.51,to); break;
       case 'line': noise(0.04, 0.45, 3200, 3, to); tone(jitter(300), 0.5, 'sawtooth', 0.1, 0.6, to); break;
       case 'ring': noise(0.1, 0.36, 260, 1.2, to); tone(jitter(90), 0.8, 'sine', 0.2, 1.3, to); break;
       case 'field': tone(jitter(330), 0.9, 'sine', 0.09, 1.1, to); tone(jitter(495), 0.9, 'sine', 0.06, 1.1, to); break;
