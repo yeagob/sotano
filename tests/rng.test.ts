@@ -10,7 +10,7 @@ import { ROOM_TEMPLATES, TUTORIAL_CELLS, validateTemplate } from '../src/content
 import { ALL_TABLES } from '../src/content/tables';
 import { ROOM_CLEAR } from '../src/content/tables/rewards';
 import { hashPath, Rng, RunRandom } from '../src/core/rng';
-import { decodeSeed, encodeSeed, SEED_ALPHABET } from '../src/core/seed';
+import { decodeSeed, encodeSeed, sharedGeneration, SEED_ALPHABET } from '../src/core/seed';
 import { ItemPools } from '../src/items/pool';
 import { carveFloor, createDungeonWorld, planDungeon, templateCells } from '../src/world/floor';
 import { BOSSES } from '../src/content/bosses';
@@ -231,3 +231,11 @@ describe('golden seed', () => {
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
 const GOLDEN = '5e348cc1';
+
+it('only a valid versioned v50 link starts the legacy generator', () => {
+  const code = encodeSeed(42);
+  expect(sharedGeneration(code, '50')).toBe(50);
+  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49'], [code, '52']]) {
+    expect(sharedGeneration(seed, v)).toBe(51);
+  }
+});

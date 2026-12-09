@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildLegacyKitchenTile } from '../render/alembic-model';
 import { buildKitchenModel } from '../render/kitchen-model';
 
 export class Kitchens {
@@ -6,8 +7,8 @@ export class Kitchens {
 
   constructor(private scene: THREE.Object3D) { scene.add(this.group); }
 
-  add(x: number, y: number, z: number): THREE.Group {
-    const model = buildKitchenModel();
+  add(x: number, y: number, z: number, legacy = false): THREE.Group {
+    const model = legacy ? buildLegacyKitchenTile() : buildKitchenModel();
     model.position.set(x, y, z);
     this.group.add(model);
     return model;

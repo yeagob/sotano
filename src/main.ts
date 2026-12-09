@@ -3,7 +3,7 @@ import { browserStore, loadMeta, localStore } from './game/meta';
 import { PHOTOS_KEY } from './game/polaroid';
 import { ITEMS } from './content/items';
 import { MAT } from './content/materials';
-import { GEN_VERSION } from './core/seed';
+import { GEN_VERSION, sharedGeneration } from './core/seed';
 import { setLocale, t } from './i18n';
 import { initDom } from './i18n/dom';
 import { initLanding } from './game/landing';
@@ -49,7 +49,9 @@ async function boot() {
   const photoStore = localStore(PHOTOS_KEY);
   const save = { meta: loadMeta(browserStore), store: browserStore, photos: photoStore };
   // ?seed=ABCD-EFGH replays a run; without it every run is new
-  const game = new Game(document.getElementById('game') as HTMLCanvasElement, params.get('seed') ?? undefined, save);
+  const seed = params.get('seed'), v = params.get('v');
+  const gen = sharedGeneration(seed, v);
+  const game = new Game(document.getElementById('game') as HTMLCanvasElement, seed ?? undefined, save, false, gen);
   initLanding(game);
   // the run save (RUN-SAVE §10, issues #497, #504): IndexedDB, one slot; never in the sandbox, the lab or a sky debug start
   if (!params.has('sandbox') && !params.has('sky')) {
@@ -70,8 +72,7 @@ async function boot() {
     sb = sandboxConsole(game, params.get('sandbox') || 'blank', params.has('lab'));
     if (params.has('lab')) { document.getElementById('loading')?.classList.add('hide'); return; }
   }
-  const v = params.get('v');
-  if (v && Number(v) !== GEN_VERSION) game.hud.toast('toast.seedVersion', { v, build: GEN_VERSION });
+  if (v && Number(v) !== gen) game.hud.toast('toast.seedVersion', { v, build: GEN_VERSION });
 
   // debug shortcuts in the browser console
   const S = {

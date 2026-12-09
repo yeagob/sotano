@@ -542,7 +542,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   const stationMat = stationKind === 'kitchen' ? MAT.kitchen : MAT.alembic;
   let laboratory: FloorResult['laboratory'] = null;
   let kitchen: FloorResult['kitchen'] = null;
-  const width = stationKind === 'laboratory' ? 2 : 1;
+  const width = stationKind === 'laboratory' && rr.genVersion !== 50 ? 2 : 1;
   const placeStation = (at: NonNullable<FloorResult['laboratory']>) => {
     for (let dx = 0; dx < width; dx++) w.writeBlock(w.idx(at.x + dx, at.y, at.z), stationMat);
     if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
@@ -870,7 +870,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   if (rootCells) {
     const keep: [number, number][] = [
       ...keys, ...bombs, ...hearts, ...practices, ...chests, ...pedestals, ...(altar ? [altar] : []),
-      ...(laboratory ? [laboratory, { x: laboratory.x + 1, z: laboratory.z }] : []), ...(kitchen ? [kitchen] : []),
+      ...(laboratory ? [laboratory] : []), ...(laboratory && width === 2 ? [{ x: laboratory.x + 1, z: laboratory.z }] : []), ...(kitchen ? [kitchen] : []),
     ].map(p => [p.x, p.z]);
     keep.push([Math.floor(spawn[0]), Math.floor(spawn[2])]);
     if (hole) for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) keep.push([hole.x + dx, hole.z + dz]);

@@ -101,6 +101,7 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
       hideBackdrop = deps.showBackdrop?.(saved.snapshot);
     }
     if (saved.kind === 'readOnly') newer = true;
+    if (saved.kind === 'unsupported') status = { key: 'save.runUnsupportedKept' };
     if (saved.kind === 'discarded') status = { key: 'save.runDiscarded' };
     render();
     // the title's first button is Continue while a run is saved (RUN-SAVE §16.7)
@@ -171,6 +172,7 @@ export function initSaveMenu(deps: SaveMenuDeps, opened: Promise<SavedRun>): voi
     }
     clearBackdrop();
     resumable = null;
+    autosave.allowReplacingOlder();
     void autosave.discard();
     render();
     game.act('resume');

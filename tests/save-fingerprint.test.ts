@@ -16,13 +16,22 @@ const GOLDEN: Record<number, number[]> = {
   42: [3305639269, 1152421826, 795068408, 3358708396, 2061748779, 1409897677, 206962555, 2610993307, 1554024355, 2051069840],
 };
 
-function carvedFingerprints(seed: number): number[] {
-  const run = startRun(seed);
+const V50: Record<number, number[]> = {
+  0xBEEF: [176529989, 3146174893, 2752745746, 1996674882, 674872552, 2464042753, 580014443, 3691005228, 1231979977, 841609415],
+  0xC0FFEE: [4139454484, 3004637213, 2083199672, 1482687722, 3866680534, 1845155958, 1117295268, 3247690168, 2067289729, 844227518],
+  42: [3305639269, 1152421826, 1113821868, 3358708396, 2013277275, 1409897677, 1640298903, 2610993307, 4058456343, 2051069840],
+};
+
+function carvedFingerprints(seed: number, version?: number): number[] {
+  const run = startRun(seed, version);
   for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) carveNext(run, k);
   return run.fingerprints;
 }
 
 describe('floor fingerprint', () => {
+  it('the original v50 goldens are reproduced exactly, including all four legacy laboratory floors', { timeout: 60000 }, () => {
+    for (const seed of [0xBEEF, 0xC0FFEE, 42]) expect(carvedFingerprints(seed, 50)).toEqual(V50[seed]);
+  });
   it('a floor\'s band is the sixteen rows bandOf gives to that floor', () => {
     for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) {
       const [y0, y1] = bandRows(k);

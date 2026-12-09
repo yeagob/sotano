@@ -12,6 +12,8 @@ Up: [Built](../README.md) · the alembic as the game has it today. The brewing r
 
 Four laboratories, on floors 2, 4, 6 and 8 (`LABORATORY_FLOORS` in `src/world/floor.ts`). A complete laboratory occupies two adjacent cells along X in one normal room. On the left, a glass bulb with three brass hoops stands on the stone hearth; its copper beak crosses the seam and winds down the condenser to the flask stand on the right. Either half takes ingredients and answers intentions. They share a single bulb, cooldown and allowance of three brews, saved once at the hearth. The floor's station fork chooses a pair of safe clear tiles, away from door approaches, spawn points, roots and loot; if the chosen room cannot fit the pair, another eligible normal room is used. The laboratory is not on floor 9, which holds the last zone's Compost; the zone's laboratory there is still open ([open questions](../../not-built/practices/potions/OPEN-QUESTIONS.md)). Floor 0, the tutorial, has none.
 
+**Existing runs:** a saved generation-50 run retains the original one-cell condenser and one-cell kitchen, their locations and remaining uses, including floors not yet visited. Continue, the main-menu preview, export and import reproduce that generator; an ordinary New game starts on generation 51. A valid shared seed with `&v=50` explicitly requests the older layout.
+
 ## The kitchen
 
 One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), alternating with the alembic; none on floor 0 or 9. A kitchen needs only one free tile. Its iron cooking range has a recessed wood firebox, an open copper stewpot and a wooden ladle. Chopped roots and herbs are visible inside the rim. It never uses the laboratory's glass or pipes. It is unbreakable.
