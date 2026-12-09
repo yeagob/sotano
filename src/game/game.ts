@@ -218,7 +218,7 @@ import { BIOME } from '../world/biomes';
 import { music } from '../audio/music';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
-import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
+import { wallSlideGift, branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
 import { frightenProjection } from '../core/fear';
 import { FreezeSpheres, SPHERE_FREEZE, sphereRadius, type SphereTarget } from '../combat/freeze-sphere';
@@ -2117,7 +2117,8 @@ export class Game {
    *  by touch, as the Leaves' gift is. A practice this build does not have (the double jump, the wall jump: their own
    *  issues) leaves its ball empty. */
   private placeBranchGifts(): Pickup[] {
-    return branchGifts(this.tree.branchPlans, id => ITEM_BY_ID.has(id)).map(g => this.pickups.add('item', g.x, g.y, g.z, -1, ITEM_BY_ID.get(g.item)!));
+    const has = (id: string) => ITEM_BY_ID.has(id);
+    return [...branchGifts(this.tree.branchPlans, has), ...wallSlideGift(this.tree.branchPlans, has)].map(g => this.pickups.add('item', g.x, g.y, g.z, -1, ITEM_BY_ID.get(g.item)!));
   }
 
   /** The six branch practices are held at once (issue #329): the achievement's event, once a run, and the hook of

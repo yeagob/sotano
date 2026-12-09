@@ -16,6 +16,16 @@ export function branchGifts(plans: readonly BranchPlan[], has: (id: string) => b
   });
 }
 
+/** Optional body practice on the sixth branch's starting perch; the original ball gift is unchanged. */
+export function wallSlideGift(plans: readonly BranchPlan[], has: (id: string) => boolean): BranchGift[] {
+  const item = 'wall-slide';
+  const branch = plans.find(plan => plan.index === 5);
+  const cells = branch?.pieces[0]?.cells;
+  if (!branch || !cells?.length || !has(item)) return [];
+  const [x, y, z] = cells[Math.floor(cells.length / 2)];
+  return [{ branch: branch.index, item, x: x + 0.5, y: y + 1, z: z + 0.5 }];
+}
+
 /** The moment of the achievement (`tree.branches.all`): the run holds the six branch practices at once, however each one
  *  was taken (a practice already held from a room empties its ball, as the Leaves' gift does). */
 export function holdsAllBranchPractices(held: (id: string) => boolean): boolean {

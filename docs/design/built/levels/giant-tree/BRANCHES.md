@@ -66,3 +66,5 @@ Tested in `tests/tree-climb.test.ts`:
 - The gifts lie at the ball centres, and the hook's spot is open floor.
 
 Code: `src/world/branches.ts` (the six plans, their layouts, `BRANCH_PRACTICES`), `src/world/course.ts` (the moving, giving-way, alternating and pulsing pieces at run time), `src/world/tree.ts` (the limbs, ledges, still pieces, balls and holes), `src/game/branch-gifts.ts` (the gifts, the moment, the Camina Despacio hook), `src/game/game.ts` (the courses before the body moves, the gifts at run start, the achievement's event).
+
+The sixth branch has one additional optional Body practice on its starting ledge: [Yielding to the Wall](../../practices/body/WALL-SLIDE.md). It is not part of the six-gift unlock. It is laid in new runs only; restoring a run keeps its saved pickups.
