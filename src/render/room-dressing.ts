@@ -397,6 +397,14 @@ export class RoomDressing {
     this.floors.set(floor, { group, lamps, wicks, roots, world });
   }
 
+  /** Derive the first still frame from the current room and support states without advancing the flame clock. */
+  prepareStill(cleared: (room: number) => boolean) {
+    for (const { lamps } of this.floors.values()) for (const lamp of lamps) {
+      lamp.lit = cleared(lamp.room) ? 1 : 0;
+    }
+    this.update(0, cleared);
+  }
+
   /**
    * One frame: a lamp is lit while its room is cleared (`cleared(room)`), and its flame wobbles on slow sines (under 3 Hz).
    * The light warms up over a short ramp, never a flash.
