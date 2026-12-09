@@ -83,7 +83,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   herbalism: S('nourish'),
   'instant-camera': S('loot'),
   irimi: C,
-  journey: S('world'), // desert terrain traversal; never generic speed in the Shadow's arena
+  journey: S('world'), // desert/cloud terrain traversal; never generic speed in the Shadow's arena
   kairos: S('miracle'),
   kaizen: S('world'),
   kiai: A,

@@ -211,6 +211,7 @@ import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
+import { CLOUD_JOURNEY_RAMP, cloudDuneFooting } from '../sky/cloud-travel';
 import { ASCENSION } from '../sky/totality/ascension';
 import { IlluminationFinale } from './illumination-finale';
 import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
@@ -5457,21 +5458,31 @@ export class Game {
     }
   }
 
-  private dashAfterimage(x: number, y: number, z: number, height: number, quiet = false) {
-    this.particles.burst(x, y + height * 0.25, z, pal('path.body.base'), 1, 0.4, 0.05, true);
+  private dashAfterimage(x: number, y: number, z: number, height: number, quiet = false, tint?: readonly number[]) {
+    this.particles.burst(x, y + height * 0.25, z, tint?.[0] ?? pal('path.body.base'), 1, 0.4, 0.05, true);
     if (quiet) return;
-    this.particles.burst(x, y + height * 0.55, z, pal('path.body.glow'), 1, 0.3, 0.06, true);
-    this.particles.burst(x, y + height * 0.85, z, pal('path.body.dark'), 1, 0.4, 0.04, true);
+    this.particles.burst(x, y + height * 0.55, z, tint?.[2] ?? pal('path.body.glow'), 1, 0.3, 0.06, true);
+    this.particles.burst(x, y + height * 0.85, z, tint?.[1] ?? pal('path.body.dark'), 1, 0.4, 0.04, true);
   }
 
-  /** The familiar afterimage at sand level, plus a small world-colour wake. A time cap is independent of FPS. */
-  private duneTrail(from: { x: number; z: number }) {
+  /** The familiar foot-level afterimage and a small wake matching the surface. The time cap is independent of FPS. */
+  private duneTrail(from: { x: number; z: number }, cloud: boolean) {
     const b = this.player.body;
     if (!b.onGround || this.worm?.rider || this.time < this.duneFxAt || Math.hypot(b.x - from.x, b.z - from.z) < 1e-4) return;
     const reduced = prefersReducedMotion();
     this.duneFxAt = this.time + (reduced ? 0.18 : 0.075);
-    this.dashAfterimage(b.x, b.y + 0.035, b.z, 0.20, reduced);
-    this.particles.burstRamp(b.x, b.y + 0.055, b.z, mat(MAT.sand).colors, reduced ? 1 : 3, 0.7, 0.045);
+    const ramp = cloud ? CLOUD_JOURNEY_RAMP : mat(MAT.sand).colors;
+    this.dashAfterimage(b.x, b.y + 0.035, b.z, 0.20, reduced, cloud ? ramp : undefined);
+    this.particles.burstRamp(b.x, b.y + 0.055, b.z, ramp, reduced ? 1 : 3, 0.7, 0.045);
+  }
+
+  private skyDune(solid: (x: number, y: number, z: number) => boolean): DuneFooting | undefined {
+    const sky = this.sky;
+    if (!sky || this.realm !== 'sky' || this.world !== sky.set.world || this.sandbox || !(this.stats.get('sandTravel') >= 1)) return;
+    const limit = sky.plans.totality.strata[0].y0;
+    if (!this.player.body.onGround || this.player.body.y >= limit) return;
+    return cloudDuneFooting(sky.set.world, limit, (x, y, z) => solid(x, y, z) ||
+      !!this.elementAt(x + 0.5, y + 0.5, z + 0.5)?.fluid);
   }
 
   private desertDune(solid: (x: number, y: number, z: number) => boolean): DuneFooting | undefined {
@@ -8500,6 +8511,7 @@ export class Game {
     // the branch courses move before the body does, and carry it when it stands on a moving piece (BRANCHES.md)
     if (below) for (const c of this.courses) c.update(this.time, dt, this.dw, b);
     const skyAir = !below && this.realm === 'sky' ? this.skyAirForces() : null;
+    const cloudDune = !below && !phasing ? this.skyDune(solid) : undefined;
     if (skyAir) this.skyWind!.advance(dt);
     this.player.airShield = this.stats.get('airShield') >= 1;
     if (below) {
@@ -8532,7 +8544,7 @@ export class Game {
       ledgeCatch: () => sfx.land(2.5),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing, dune: phasing ? undefined : this.desertDune(solid) } :
-      { minJump: 1, air: skyAir ?? undefined, phased: phasing });
+      { minJump: 1, air: skyAir ?? undefined, phased: phasing, dune: cloudDune });
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(inp.hit('jump'));
@@ -8542,7 +8554,7 @@ export class Game {
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) {
       this.dashTrail(dashFrom); this.dashAura(); this.dashSpeedStreaks(); this.dashStrike(dashFrom);
-    } else if (this.player.sandGliding) this.duneTrail(dashFrom);
+    } else if (this.player.sandGliding) this.duneTrail(dashFrom, !!cloudDune);
     this.clampHealth();
     this.updateHearts(dt);
     this.touchBlocks(dt);
