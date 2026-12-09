@@ -1,6 +1,6 @@
 # Art direction
 
-- [Ice wardens: crown, spiked pauldrons and glacier maul](../design/built/levels/ICE-WARDENS.md). Author every spike and maul section in the shared destructible-voxel catalogue; no independent collision proxies. Feet stay legible in silhouette.
+- [Ice wardens: crown, spiked pauldrons and glacier maul](../design/built/levels/ICE-WARDENS.md). Author every spike and maul section in the shared destructible-voxel catalogue; no independent collision proxies. Feet stay legible in silhouette. The approved lanky, frost-giant proportions use extra structural shin and upper-body courses, not vertically stretched meshes; keep the rune band, chipped crown, spiked shoulders and clearly held maul.
 
 How The Roots looks, and why. The style is **Vessel Light**: the world is a husk, light is what it holds, and warm light is always earned and always the player's.
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
-import { CUBE, IceGiants, WARDEN_CELLS } from '../entities/ice-giants';
+import { CUBE, IceGiants, WARDEN_CELLS, WARDEN_EYES } from '../entities/ice-giants';
 /** One instanced draw for the squad, local cube IDs remain stable as the instance list compacts.
  * Geometry is unique to the gate wardens: double-column legs, fluted sockets and a lopsided shoulder of blue ice. */
 function frozenFacet(): THREE.DataTexture {
@@ -36,7 +36,7 @@ export class IceGiantsView {
     const ornament: PalToken | undefined = c.detail === 'eye' || c.detail === 'rune' ? rune : c.detail === 'bright' ? 'cold.white' : c.detail === 'spike' ? 'el.water.surface' : c.detail === 'grip' ? 'el.water.fog' : c.detail === 'club' ? 'cold.rim' : undefined;
     if (ornament)
       return new THREE.Color(pal(ornament));
-    const shade: PalToken = c.part === 'head' && c.y === 9 ? 'el.water.fog' : c.part === 'head' ? 'el.water.foam' : c.y === 2 || c.y === 4 ? 'el.water.body' : c.part === 'torso' && c.z > 0 && Math.abs(c.x) > .8 ? 'el.water.surface' : i % 7 === 0 ? 'el.water.surface' : 'el.water.foam';
+    const shade: PalToken = c.part === 'head' && c.y === WARDEN_EYES ? 'el.water.fog' : c.part === 'head' ? 'el.water.foam' : c.y === 2 || c.y === 4 ? 'el.water.body' : c.part === 'torso' && c.z > 0 && Math.abs(c.x) > .8 ? 'el.water.surface' : i % 7 === 0 ? 'el.water.surface' : 'el.water.foam';
     return new THREE.Color(pal(shade));
   }));
   constructor(parent: THREE.Object3D) {

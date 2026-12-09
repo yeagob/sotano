@@ -12,7 +12,7 @@ type Cell = Point3 & {
   size?: number;
   detail?: 'spike' | 'bright' | 'grip' | 'club' | 'rune' | 'eye';
 };
-export const CUBE = 0.8;
+export const CUBE = 0.72;
 const shape: Cell[] = [];
 const put = (x: number, y: number, z: number, part: Part) => shape.push({ x, y, z, part });
 // Two independent tibial columns per leg. Removing a whole horizontal slice severs that leg.
@@ -71,21 +71,45 @@ for (let n = 0; n < 3; n++)
 detail(5.92, 9.18, 1.69, 'arm', .42, 'bright');
 for (let c = 0; c < 5; c++)
   detail(-1.22 + c * .52, 7.55 - Math.abs(2 - c) * .37, 1.0, 'torso', .43, 'rune');
+// Keep all existing part IDs. Lengthen the actual voxel anatomy, not a render-only scale that stretches cubes.
+const HIP = 8, EYES = 15;
+const wristId = shape.findIndex(c => c.x === 2.5 && c.y === 4 && c.z === 0);
+const armory = shape.flatMap((c, i) => c.part === 'arm' && c.x >= 3.5 && c.z > 1.16 ? [i] : []);
+for (const [i, c] of shape.entries()) {
+  if (c.part === 'head')
+    c.y += 6;
+  if (c.part === 'torso')
+    c.y += c.y >= 7 ? 6 : 4;
+  if (c.part === 'arm')
+    c.y += c.y >= 7 && !armory.includes(i) ? 6 : 4;
+}
+for (const side of [-1, 1]) {
+  for (let y = 5; y <= HIP; y++)
+    for (const z of [-.5, .5])
+      put(side * 1.5, y, z, side < 0 ? 'left' : 'right');
+  for (const y of [11, 12])
+    put(side * 2.5, y, 0, 'arm');
+}
+for (const x of [-1.5, -.5, .5, 1.5])
+  for (const y of [11, 12])
+    for (const z of [-.5, .5])
+      put(x, y, z, 'torso');
+export const WARDEN_EYES = EYES;
 export const WARDEN_CELLS: readonly Readonly<Cell>[] = shape;
-const weaponIds = shape.flatMap((c, i) => c.part === 'arm' && c.x >= 3.5 && c.z > 1.16 ? [i] : []);
-const wrist = shape.findIndex(c => c.x === 2.5 && c.y === 4 && c.z === 0);
+const weaponIds = armory;
+const wrist = wristId;
 const legs = shape.map((c, i) => ({ c, i })).filter(({ c }) => c.part === 'left' || c.part === 'right');
-const edges = legs.map(({ c }) => legs.filter(({ c: d }) => d.part === c.part && Math.abs(c.x - d.x) + Math.abs(c.y - d.y) + Math.abs(c.z - d.z) === 1).map(({ i }) => i));
+const edges = new Map(legs.map(({ c, i }) => [i, legs.filter(({ c: d }) => d.part === c.part && Math.abs(c.x - d.x) + Math.abs(c.y - d.y) + Math.abs(c.z - d.z) === 1).map(({ i }) => i)]));
 /** A supported foot must be connected by surviving face neighbours to the top of its OWN leg.
  * Torso, arm, terrain and foreign giants are never substitute connectivity edges. */
 export function hasFootprint(gone: ReadonlySet<number>): boolean {
-  const reached = new Set<number>(), q = legs.filter(({ c, i }) => c.y === 4 && !gone.has(i)).map(({ i }) => i);
+  const reached = new Set<number>(), q = legs.filter(({ c, i }) => c.y === HIP && !gone.has(i)).map(({ i }) => i);
   while (q.length) {
     const i = q.pop()!;
     if (reached.has(i))
       continue;
     reached.add(i);
-    for (const n of edges[i])
+    for (const n of edges.get(i)!)
       if (!gone.has(n) && !reached.has(n))
         q.push(n);
   }
@@ -113,7 +137,10 @@ export interface GiantWorld {
 }
 const anchors = [[-42, -1604], [42, -1604], [22, -1582]] as const;
 const reach = 58;
-const WARDEN_HEIGHT = 13 * CUBE + .2;
+// Derive the clearance envelope from the actual authored head, torso and crown.
+export const WARDEN_HEIGHT = Math.max(...shape.map(c => (c.y + .5 + (c.size ?? 1) / 2) * CUBE));
+const shoulderTop = Math.max(...shape.filter(c => c.part === 'torso').map(c => (c.y + 1) * CUBE));
+export const WARDEN_CORE_HALF_WIDTH = Math.max(...shape.filter(c => c.part === 'torso').map(c => (Math.abs(c.x) + .5) * CUBE));
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export class IceGiant {
   readonly gone = new Set<number>();
@@ -126,6 +153,9 @@ export class IceGiant {
   fall = 0;
   cooldown = 1.5;
   positioned = false;
+  pendingPose = false;
+  retryPlacement = 0;
+  settleStrike = 0;
   leftLift = 0;
   rightLift = 0;
   windup = 0;
@@ -136,17 +166,29 @@ export class IceGiant {
   cell(i: number): Point3 {
     const c = shape[i], s = Math.sin(this.phase);
     const leg = c.part === 'left' ? -1 : c.part === 'right' ? 1 : 0;
-    const legReach = 1 - Math.min(1, c.y / 5), stride = leg * s * legReach;
+    const legReach = 1 - Math.min(1, c.y / (HIP + 1)), stride = leg * s * legReach;
     const floorAdapt = leg < 0 ? this.leftLift : leg > 0 ? this.rightLift : 0;
     const arm = c.part === 'arm' ? Math.sign(c.x) : 0;
     const slam = this.windup > 0 ? Math.sin((0.55 - this.windup) * Math.PI / 0.55) : 0;
-    const z = c.z * CUBE + stride * 0.58 + arm * s * 0.25 + (arm === 1 && this.swing === 'hand' ? slam * (c.x >= 4 ? 1.65 : 1.0) : 0);
+    let z = c.z * CUBE + stride * 0.58 + arm * s * 0.25 + (arm === 1 && this.swing === 'hand' ? slam * (c.x >= 4 ? 1.65 : 1.0) : 0);
     const stomp = leg === -1 && this.swing === 'stomp' ? slam * .85 * legReach : 0;
-    const y = (c.y + .5) * CUBE + floorAdapt * legReach + Math.max(0, stride) * 0.43 + stomp + (arm === 1 && this.swing === 'hand' ? slam * 0.55 : 0);
+    let y = (c.y + .5) * CUBE + floorAdapt * legReach + Math.max(0, stride) * 0.43 + stomp + (arm === 1 && this.swing === 'hand' ? slam * 0.55 : 0);
     const tilt = (Math.PI / 2) * Math.min(1, this.fall / 0.85) ** 2, side = this.id % 2 === 0 ? 1 : -1;
     // Transfer the upper body's weight toward the planted leg while the other foot swings.
-    const clubArc = (c.detail === 'club' || c.detail === 'grip' || c.detail === 'bright') && c.x >= 4 && this.swing === 'hand' ? slam * (c.y - 4) * .26 : 0;
-    const lateral = c.x * CUBE + clubArc - s * .22 * Math.min(1, c.y / 5);
+    const impact = this.swing === 'hand' ? (this.windup > 0 ? clamp((.36 - this.windup) / .36, 0, 1) : this.settleStrike / .24) : 0;
+    let lateral = c.x * CUBE - s * .22 * Math.min(1, c.y / (HIP + 1));
+    if (arm === 1 && impact > 0) {
+      const wristY = (shape[wrist].y + .5) * CUBE, dynamic = weaponIds.includes(i) ? 1 : clamp((14.5 - c.y) / 5.5, 0, 1);
+      // The giant leans its fist down and drives the maul head forward and down; clearance and shots use the exact same transform.
+      if (weaponIds.includes(i)) {
+        const dy = y - wristY, dz = z - shape[wrist].z * CUBE, angle = impact * 2.6;
+        y = wristY + dy * Math.cos(angle) - dz * Math.sin(angle);
+        z = dy * Math.sin(angle) + dz * Math.cos(angle);
+      }
+      y -= impact * dynamic * 2;
+      z += impact * dynamic * 1.55;
+      lateral -= impact * dynamic * 1.1;
+    }
     const x = lateral * Math.cos(tilt) + side * y * Math.sin(tilt);
     return { x: this.x + x * Math.cos(this.yaw) + z * Math.sin(this.yaw), y: this.y + y * Math.cos(tilt) - side * c.x * CUBE * Math.sin(tilt), z: this.z + z * Math.cos(this.yaw) - x * Math.sin(this.yaw) };
   }
@@ -185,23 +227,24 @@ export class IceGiants {
     if (!solid(lx, Math.floor(ly) - 1, lz) || !solid(rx, Math.floor(ry) - 1, rz))
       return false;
     // Climb one-block steps, never walk the chest through a tall wall or under a low overhang.
-    return !boxHits(solid, x, base + 1.01, z, 1.58, 7.35) && !boxHits(solid, x, base + 8.35, z, .74, 2.1);
+    return !boxHits(solid, x, base + 1.01, z, WARDEN_CORE_HALF_WIDTH, shoulderTop - 1.0) && !boxHits(solid, x, base + shoulderTop, z, 1.46, WARDEN_HEIGHT - shoulderTop + .08);
   }
-  private place(g: IceGiant): boolean {
+  private place(g: IceGiant, anchorX = g.homeX, anchorZ = g.homeZ): boolean {
     // Ice spires and earlier play edits can occupy authored patrol anchors. Search a small ring of legal, clear stances once.
     for (const radius of [0, 3, 6, 9, 12])
       for (const [dx, dz] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [-1, -1], [1, -1]]) {
-        const px = g.homeX + dx * radius, pz = g.homeZ + dz * radius;
+        const px = anchorX + dx * radius, pz = anchorZ + dz * radius;
         g.x = px;
         g.z = pz;
         if (this.passable(g, px, pz, g.yaw)) {
           g.y = this.world.ground(px, pz);
           g.positioned = true;
+          g.pendingPose = false;
           return true;
         }
       }
-    g.x = g.homeX;
-    g.z = g.homeZ;
+    g.x = anchorX;
+    g.z = anchorZ;
     return false;
   }
   private clearAttack(g: IceGiant, p: Point3): boolean {
@@ -225,8 +268,15 @@ export class IceGiants {
     if (!this.active)
       return;
     for (const g of this.guards) {
-      if (!g.positioned && !this.place(g))
-        continue;
+      if (!g.positioned) {
+        g.retryPlacement -= dt;
+        if (g.retryPlacement > 0)
+          continue;
+        if (!this.place(g, g.pendingPose ? g.x : g.homeX, g.pendingPose ? g.z : g.homeZ)) {
+          g.retryPlacement = 1;
+          continue;
+        }
+      }
       if (g.state === 'shattered')
         continue;
       if (g.state === 'falling') {
@@ -250,8 +300,11 @@ export class IceGiants {
           }
         }
       g.cooldown -= dt;
+      g.settleStrike = Math.max(0, g.settleStrike - dt);
       if (g.windup > 0) {
         g.windup = Math.max(0, g.windup - dt);
+        if (!g.windup)
+          g.settleStrike = .24;
         if (!g.windup && this.clearAttack(g, p) && dist < (g.swing === 'stomp' ? 4.6 : 5.6) && Math.abs(p.y - g.y) < (g.swing === 'stomp' ? 2.8 : 5.5))
           this.world.strike(g.swing === 'stomp' ? 8 : 6);
       }
@@ -312,7 +365,7 @@ export class IceGiants {
     if (!this.active)
       return false;
     for (const g of this.guards) {
-      if (!g.positioned || g.state !== 'standing' || Math.abs(x - g.x) > 7 || Math.abs(z - g.z) > 7 || y < g.y - .2 || y > g.y + WARDEN_HEIGHT)
+      if (!g.positioned || g.state !== 'standing' || Math.abs(x - g.x) > 7 || Math.abs(z - g.z) > 7 || y < g.y + Math.min(g.leftLift, g.rightLift, 0) - .2 || y > g.y + WARDEN_HEIGHT + .6)
         continue;
       for (let i = 0; i < shape.length; i++) {
         if (g.gone.has(i))
@@ -327,7 +380,7 @@ export class IceGiants {
     }
     return false;
   }
-  save(): GiantSave[] { return this.guards.filter(g => g.positioned).map(g => g.save()); }
+  save(): GiantSave[] { return this.guards.filter(g => g.positioned || g.pendingPose).map(g => g.save()); }
   restore(entries: readonly GiantSave[]): void {
     for (const e of entries) {
       const g = this.guards[e.id];
@@ -345,6 +398,12 @@ export class IceGiants {
       g.phase = e.gait;
       g.fall = clamp(e.fall, 0, .85);
       g.state = hasFootprint(g.gone) ? 'standing' : e.state === 'shattered' ? 'shattered' : 'falling';
+      if (g.state === 'standing' && !this.passable(g, g.x, g.z, g.yaw)) {
+        g.positioned = false;
+        g.pendingPose = true;
+        g.retryPlacement = 0;
+        this.place(g, e.x, e.z); // do not edit the obstructing world, restore hit state even if the whole area is blocked
+      }
     }
   }
 }
