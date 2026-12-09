@@ -9,6 +9,7 @@ import { zoneMusic, type ZoneId } from '../content/music/zones';
 import { busShare, isMuted, onMixChange } from './mix';
 import { MusicPlanner, type Cue, type Mood, type Plan, type Segment, type Situation } from './music-plan';
 import { audioContext } from './sfx';
+import { IlluminationPlayer } from './illumination-score';
 
 /** The music bus level (the effects' master sits at 0.35). */
 export const MUSIC_LEVEL = 0.32;
@@ -52,6 +53,8 @@ const loading = new Map<string, Promise<AudioBuffer>>();
 export type Hold = 'pause' | 'blur' | 'hidden';
 const holds = new Set<Hold>();
 let frozen = false;
+let ending = false;
+let endingVoice: IlluminationPlayer | null = null;
 
 function freeze() {
   const c = ctx;
@@ -60,8 +63,8 @@ function freeze() {
   else if (holds.size === 0 && frozen) { frozen = false; if (c.state === 'suspended') void c.resume(); }
 }
 
-/** The audio is unlocked, the bus exists and the manifest is read. */
-function ready(): boolean {
+/** The game owns one shared audio context; the score uses this regular music output without fetching anything. */
+function outputReady(): boolean {
   const c = audioContext();
   if (!c) return false;
   if (!bus || ctx !== c) {
@@ -73,6 +76,12 @@ function ready(): boolean {
     onMixChange(mixChanged);
     freeze();
   }
+  return true;
+}
+
+/** The normal cues additionally need the segment manifest. The finale never waits on the network. */
+function ready(): boolean {
+  if (!outputReady()) return false;
   if (!manifest) {
     manifest = fetch(`${base()}manifest.json`).then(r => r.json()).then((m: { segments: Segment[] }) => {
       planner = new MusicPlanner(m.segments, fx.random);
@@ -83,7 +92,7 @@ function ready(): boolean {
 
 /** Ask for `kind` now, or as soon as the audio and the manifest are ready. */
 function ask(kind: Kind) {
-  if (meditating && kind !== 'meditation-end') return;
+  if (ending || (meditating && kind !== 'meditation-end')) return;
   if (!ready()) {
     if (kind !== 'next' && kind !== 'enter') pending = kind;
     // locked audio is retried by the next call (place() runs every frame); a manifest on its way, by a timer
@@ -199,10 +208,30 @@ function mixChanged() {
 export const music = {
   /** A new run begins (the landing's play or a new run). The first boss of the run will always play. */
   runStart() {
+    music.endIllumination();
     firstBossDone = false;
     meditating = false;
     mood = 'ambient';
     ask('run-start');
+  },
+  /** A stitched-in scene, not a zone. Invalidate queued cues without resetting the player's music settings. */
+  illumination(elapsed: number) {
+    if (!ending) {
+      ending = true;
+      gen++;
+      pending = null;
+      heldByMute = false;
+      if (retry) clearTimeout(retry);
+      retry = null;
+      fadeOut(1.9);
+    }
+    if (!endingVoice && outputReady() && ctx?.state === 'running') endingVoice = new IlluminationPlayer(ctx, bus!);
+    endingVoice?.advance(elapsed);
+  },
+  endIllumination() {
+    ending = false;
+    endingVoice?.stop();
+    endingVoice = null;
   },
   /** A room seals with projections in it (or a challenge room starts). */
   combat() { if (mood === 'ambient') ask('combat'); },

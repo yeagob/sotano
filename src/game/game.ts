@@ -209,7 +209,9 @@ import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
-import { ASCENSION, bellTimes } from '../sky/totality/ascension';
+import { ASCENSION } from '../sky/totality/ascension';
+import { IlluminationFinale } from './illumination-finale';
+import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
 import { ALLY_KINDS, AllyTally, allyKindOf, type AllyKind } from './ally-tally';
 import { AscentCompanions, roster } from './ascent-companions';
 import { CompanionView } from '../render/companion-view';
@@ -461,6 +463,7 @@ export class Game {
   private heardThisRun: string[] = [];
   /** The ending of illumination: the card is shown; once it is gone the run ends. */
   private illuminated = false;
+  private finale: IlluminationFinale | null = null;
   private lightShown = 0;
   /** Every non-projection actor an intention, stroke or blast can reach (SKY.md §5.7): the sky's creatures while the sky is active. */
   private readonly router = new TouchRouter();
@@ -8077,9 +8080,16 @@ export class Game {
       this.hud.restartHoldProgress(0);
       return;
     }
+    const presentationDt = Math.min(Math.max(0, dt), FINALE_MAX_FRAME_S);
     dt = Math.min(dt, 0.05);
     const inp = this.input;
     inp.poll(dt);
+    if (this.finale) {
+      this.presentIllumination(presentationDt);
+      this.drawWorld(dt, false);
+      inp.endFrame();
+      return;
+    }
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
     const ctx = this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
@@ -8125,8 +8135,6 @@ export class Game {
       if ((!this.chunks.busy && !this.wallsLoading) || this.revealT > RESTART_HOLD_MAX) { this.revealT = -1; this.hud.fadeIn(); }
     }
     this.gate.update(dt);
-    // the ending of illumination: once its card is read (or cut off), the run ends (ILLUMINATION.md §4)
-    if (this.illuminated && !this.hud.bannerOpen && this.restartT <= 0 && this.revealT < 0) this.requestRestart();
     // the practice card's text scrolls with the arrows (or WASD) and the pad's stick, at 600 px a second (#375)
     if (ctx === 'prompt' && this.hud.practiceOpen) this.hud.scrollPractice(-inp.move.y * 600 * dt);
     // an information banner stays until clicked; that click only dismisses it. A practice card closes on a pointer's
@@ -8501,6 +8509,8 @@ export class Game {
     this.ascentSky = null;
     this.heardThisRun = [];
     this.illuminated = false;
+    if (this.finale) { this.finale.dispose(); this.finale = null; }
+    if (!this.backdropOnly) music.endIllumination?.();
     this.lightShown = 0;
     this.hud.lightLevel(0);
   }
@@ -8508,22 +8518,42 @@ export class Game {
   /** The ascent companions and the ending of illumination, once a frame in the sky (ILLUMINATION.md). */
   private updateEnding(dt: number) {
     const sky = this.sky!;
-    this.updateCompanions(dt, sky);
     const asc = sky.ascension;
-    if (asc.started) this.ascentBlocks?.end();
+    if (asc.started && this.ascentBlocks) {
+      if (!this.ascentBlocks.ended) this.companionAudio.setLevel(0, 0.65);
+      this.ascentBlocks.handoff(asc.time);
+    }
+    this.updateCompanions(dt, sky);
     if (asc.phase === 'waiting') return;
+    music.illumination(asc.time);
     if (asc.light !== this.lightShown) { this.lightShown = asc.light; this.hud.lightLevel(asc.light, ASCENSION.STEP_EASE_S); }
-    if (asc.takeCard()) this.illuminate();
+    if (asc.takeCard()) this.illuminate(asc.time);
   }
 
-  /** The light is full: the bells ring, the achievement is granted (tracked by the keeper, never in the sandbox) and the card shows. */
-  private illuminate() {
+  /** The light is full: grant the same achievement once and present Unity without the reusable Presence card. */
+  private illuminate(elapsed: number) {
     this.illuminated = true;
     // the finished run ends its save (RUN-SAVE §10)
     void this.runSave?.discard();
     this.bus.emit('illumination', { friends: this.allies.total });
-    sfx3.celestialBells(bellTimes());
-    this.hud.presenceCard('sun.ending.1', ['sun.ending.2', 'sun.ending.3']);
+    this.input.modal = true;
+    this.input.unlockFor();
+    this.finale = new IlluminationFinale(elapsed);
+  }
+
+  private presentIllumination(dt: number) {
+    const finale = this.finale!;
+    if (!document.hidden && document.hasFocus()) finale.step(dt);
+    music.illumination(finale.clock);
+    const by = this.input.hitBy('confirm');
+    if ((by === 'keyboard' || by === 'gamepad') && !this.input.pointerConfirm) finale.confirm();
+    if (!finale.confirmed) return;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
+    this.input.modal = false;
+    finale.dispose();
+    this.finale = null;
+    music.endIllumination();
+    this.requestRestart();
   }
 
   /** From the first checkpoint of the final ascent on, the run's friends rise round the player (ILLUMINATION.md §3). */
@@ -8541,7 +8571,7 @@ export class Game {
     const won = sky.creatures.all().filter(a => a.role === 'deity' && a.side === 'ally').map(a => a.animal);
     this.allies.syncDeities(sky.plans.floors.map(f => f.animal).filter(a => won.includes(a)));
     const progress = (b.y - first.y) / Math.max(1, last.y - first.y);
-    for (const kind of this.companions.update(dt, roster(this.allies), progress, b)) this.friendChime(kind);
+    for (const kind of this.companions.update(dt, roster(this.allies), progress, b)) if (!sky.ascension.started) this.friendChime(kind);
     this.companionView!.visible = inTotality;
     this.companionView!.update(dt, this.companions.companions, b);
   }
