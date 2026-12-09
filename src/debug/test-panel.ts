@@ -97,6 +97,7 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers): TestBenc
   let godBtn: HTMLButtonElement | null = null;
   let flyBtn: HTMLButtonElement | null = null;
   let ghostBtn: HTMLButtonElement | null = null;
+  const zoneButtons = new Map<(typeof OUTER_ZONES)[number], HTMLButtonElement>();
   // the practice finder's text: kept across a redraw (a locale change) so the list stays filtered
   let practiceQuery = '';
   const button = (text: string, act: () => void) => {
@@ -110,6 +111,10 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers): TestBenc
     if (godBtn) { godBtn.textContent = t(bench.god ? 'test.god.on' : 'test.god.off'); godBtn.classList.toggle('on', bench.god); }
     if (flyBtn) { flyBtn.textContent = t(bench.fly ? 'test.fly.on' : 'test.fly.off'); flyBtn.classList.toggle('on', bench.fly); }
     if (ghostBtn) { ghostBtn.textContent = t(bench.ghost ? 'test.ghost.on' : 'test.ghost.off'); ghostBtn.classList.toggle('on', bench.ghost); }
+    for (const [zone, b] of zoneButtons) {
+      const label = t(`test.zone.${zone}` as MessageKey), direction = game.debugZoneDirection?.(zone);
+      b.textContent = direction ? t('test.zone.withDirection', { zone: label, direction: t(`test.zone.direction.${direction}` as MessageKey) }) : label;
+    }
     if (fpsEl) fpsEl.textContent = t('test.fps', { n: fps.value });
     if (!status) return;
     status.textContent = game.inSky
@@ -153,10 +158,14 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers): TestBenc
 
     panel.append(el('h3', undefined, t('test.zones')), el('p', undefined, t('test.zones.hint')));
     const zones = el('div', 'grid');
+    zoneButtons.clear();
     for (const z of OUTER_ZONES) {
-      zones.append(button(t(`test.zone.${z}` as MessageKey), () => {
+      const b = button(t(`test.zone.${z}` as MessageKey), () => {
         if (!bench.zone(z) && status) status.textContent = t('test.where.busy');
-      }));
+      });
+      b.dataset.testZone = z;
+      zoneButtons.set(z, b);
+      zones.append(b);
     }
     panel.append(zones);
 

@@ -53,7 +53,7 @@ describe('Continue is offered only for a resumable run (#497)', () => {
   });
 
   it('an unsupported older schema or generator remains intact until its replacement is confirmed', async () => {
-    for (const h of [{ genVersion: GEN_VERSION - 2 }, { runVersion: RUN_VERSION - 1 }]) {
+    for (const h of [{ genVersion: 49 }, { runVersion: RUN_VERSION - 1 }]) {
       const store = new MemoryRunStore();
       await store.write(await withHeader(sampleSnapshot(), h));
       const { saved, a } = await opened(store);

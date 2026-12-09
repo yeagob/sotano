@@ -1,5 +1,7 @@
 # Entities: health, bombs, enemies, pickups and stacked floors
 
+The [ice wardens](../design/built/levels/ICE-WARDENS.md) are structural actors rather than HP-based projections. `IceGiants` owns body connectivity, posed hit testing and locomotion; one instanced renderer uses those same cube transforms. No ordinary actor-health, tier or knockback hooks are registered.
+
 Status: **built (M1.5)**, after the three-party review in [../reviews/entities.md](../reviews/entities.md). Builds on the item architecture in [ITEMS.md](ITEMS.md) and the story in [design: STORY](../design/built/story/README.md).
 
 ## 1. Stacked floors (`world/floor.ts`)

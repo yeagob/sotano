@@ -767,6 +767,18 @@ function paintTile(g: CanvasRenderingContext2D, ox: number, oy: number, m: Mater
     case 'platebark':
       paintPlateBark(px, r, r.a);
       break;
+    case 'diamond': {
+      // A silver table-cut octagon: bevelled corners and a broad face, not the black shards of obsidian.
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+        const edge = Math.min(x, y, T - 1 - x, T - 1 - y);
+        const corner = Math.min(x, T - 1 - x) + Math.min(y, T - 1 - y);
+        px(x, y, edge === 0 || corner < 4 ? r.o : edge >= 4 && corner >= 9 ? r.b :
+          (x + y < T - 1 ? (x === 3 || y === 3 || corner === 8 ? r.h : r.b) : r.d));
+      }
+      // A tiny static four-point glint against the dark bevel; never animated or emissive.
+      for (const [x, y] of [[11, 3], [10, 4], [11, 4], [12, 4], [11, 5]]) px(x, y, r.h);
+      break;
+    }
     case 'facets': {
       // obsidian: three large glassy triangles, diagonal accent streaks, never noise
       for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {

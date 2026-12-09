@@ -1,6 +1,8 @@
 // The run snapshot's validator (RUN-SAVE §8): all or nothing. A run with one bad field cannot be resumed safely, so
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
+import { isOuterAnchorId } from '../world/outer-landmark';
+import { isWardenLeg, isWardenRank, isWardenSquadSize, WARDEN_BEAM_ICE_LIMIT, WARDEN_LEG_COUNT, wardenCellCount, wardenLegHardness } from '../entities/ice-giants';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
   BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
@@ -107,15 +109,31 @@ function carried(x: unknown, w: string): CarriedPlain {
 
 function things(x: unknown): ThingsPart {
   const o = obj(x, 'things');
+  const rewardIds = new Set<string>();
   const pickup = (v: unknown, w: string): SavedPickup => {
     const p = obj(v, w);
+    const outerRewardId = p.outerRewardId === undefined ? undefined : str(p.outerRewardId, w);
+    if (outerRewardId !== undefined) {
+      if (!isOuterAnchorId(outerRewardId) || rewardIds.has(outerRewardId) || p.type !== 'item' || typeof p.item !== 'string') bad(w);
+      rewardIds.add(outerRewardId);
+    }
     return {
+      ...(outerRewardId !== undefined ? { outerRewardId } : {}),
       type: str(p.type, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), room: int(p.room, w),
       item: nullable(p.item, w, str), carried: nullable(p.carried, w, carried), heart: str(p.heart, w),
     };
   };
   const spot = (v: unknown, w: string) => { const s = obj(v, w); return { x: num(s.x, w), y: num(s.y, w), z: num(s.z, w) }; };
+  const openedOuterChests = o.openedOuterChests === undefined ? undefined
+    : arr(o.openedOuterChests, 'openedOuterChests', (v, w) => {
+        const id = str(v, w);
+        return isOuterAnchorId(id) ? id : bad(w);
+      });
+  if (openedOuterChests && (openedOuterChests.length > 1024 || new Set(openedOuterChests).size !== openedOuterChests.length)) {
+    bad('openedOuterChests');
+  }
   return {
+    ...(openedOuterChests ? { openedOuterChests } : {}),
     chests: arr(o.chests, 'chests', (v, w) => { const c = obj(v, w); return { opened: bool(c.opened, w), refused: bool(c.refused, w) }; }),
     doors: arr(o.doors, 'doors', (v, w) => { const d = obj(v, w); return { locked: bool(d.locked, w), broken: bool(d.broken, w) }; }),
     pickups: arr(o.pickups, 'pickups', pickup),
@@ -200,8 +218,48 @@ function words(x: unknown, w: string): [number, number, number, number] {
   return a.length === 4 ? [a[0], a[1], a[2], a[3]] : bad(w);
 }
 
+function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGuards']> {
+  if (!Array.isArray(x) || x.length > count) return bad('iceGuards');
+  const ids = new Set<number>();
+  return arr(x,'iceGuards',(v,w) => {
+    const g = obj(v, w), id = int(g.id, w);
+    const raw = g.variant === undefined ? undefined : int(g.variant, w);
+    const variant = raw === undefined || isWardenRank(raw) ? raw : bad(w);
+    const limit = wardenCellCount(variant);
+    if (id < 0 || id >= count || ids.has(id) || !Array.isArray(g.missing) || g.missing.length > limit) return bad(w);
+    ids.add(id);
+    const missing = arr(g.missing, w, (n,k) => { const i = int(n,k); return i >= 0 && i < limit ? i : bad(k); });
+    const legDamage = g.legDamage === undefined ? undefined : (() => {
+      if (!Array.isArray(g.legDamage) || g.legDamage.length > WARDEN_LEG_COUNT) return bad(w);
+      const seen = new Set(missing), cap = wardenLegHardness(variant);
+      return arr(g.legDamage, w, (data, name): [number, number] => {
+        const [i, damage] = pair(data, name, int, num);
+        if (!isWardenLeg(i) || seen.has(i) || damage <= 0 || damage >= cap) return bad(name);
+        seen.add(i);
+        return [i, damage];
+      });
+    })();
+    return { id, x: num(g.x,w), z: num(g.z,w), yaw: num(g.yaw,w), fall: num(g.fall,w), gait: num(g.gait,w),
+      ...(variant === undefined ? {} : { variant }), ...(legDamage === undefined ? {} : { legDamage }),
+      state: oneOf(g.state,w,['standing','falling','shattered'] as const), missing };
+  });
+}
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
+  const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => v === 0 || v === 1 ? v : bad(w));
+  if (harbourSpent && new Set(harbourSpent).size !== harbourSpent.length) bad('harbourSpent');
+  const iceCount = o.iceSquadCount === undefined ? undefined : int(o.iceSquadCount, 'iceSquadCount');
+  if (iceCount !== undefined && !isWardenSquadSize(iceCount)) bad('iceSquadCount');
+  const iceBeamBlocks = o.iceBeamBlocks === undefined ? undefined : (() => {
+    if (!Array.isArray(o.iceBeamBlocks) || o.iceBeamBlocks.length > WARDEN_BEAM_ICE_LIMIT) return bad('iceBeamBlocks');
+    const seen = new Set<string>();
+    return arr(o.iceBeamBlocks, 'iceBeamBlocks', (value, name): [number, number, number] => {
+      const v = arr(value, name, int), key = v.join(',');
+      if (v.length !== 3 || v.some(n => Math.abs(n) > 65536) || seen.has(key)) return bad(name);
+      seen.add(key);
+      return [v[0], v[1], v[2]];
+    });
+  })();
   const ints = (v: unknown, w: string) => arr(v, w, int);
   return {
     tunnels: arr(o.tunnels, 'tunnels', (v, w) => pair(v, w, int, ints)),
@@ -222,6 +280,10 @@ function extra(x: unknown): ExtraPart {
     }),
     summoner: arr(o.summoner, 'summoner', (v, w) => pair(v, w, int, int)),
     projectionSeq: arr(o.projectionSeq, 'projectionSeq', (v, w) => pair(v, w, int, int)),
+    ...(iceCount === undefined ? {} : { iceSquadCount: iceCount }),
+    ...(iceBeamBlocks === undefined ? {} : { iceBeamBlocks }),
+    ...(o.iceGuards === undefined ? {} : { iceGuards: parseIceGuards(o.iceGuards, iceCount ?? 3) }),
+    ...(harbourSpent ? { harbourSpent } : {}),
     worm: nullable(o.worm, 'worm', (v, w) => {
       const m = obj(v, w);
       return {

@@ -62,7 +62,7 @@ import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { encodeSeed } from '../src/core/seed';
+import { encodeSeed, WEST_SEA_GENERATION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -93,9 +93,9 @@ function memoryRecord(): { store: MetaStore & { text: string | null } } {
   return { store };
 }
 
-async function game(seed: string, store: MetaStore, runs: MemoryRunStore) {
+async function game(seed: string, store: MetaStore, runs: MemoryRunStore, generation?: number) {
   const { Game } = await import('../src/game/game');
-  const g = new Game({} as HTMLCanvasElement, seed, { meta: loadMeta(store), store });
+  const g = new Game({} as HTMLCanvasElement, seed, { meta: loadMeta(store), store }, false, generation);
   const autosave = new RunAutosave(runs, () => 7000);
   const saved = await autosave.open();
   g.attachRunSave(autosave);
@@ -113,7 +113,7 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
-  it('imports a real v50 save, continues it again, carves future floors with v50, and only starts v51 on New game', T, async () => {
+  it('imports a real v50 save, continues it again, carves future floors with v50, and only starts the current generation on New game', T, async () => {
     const { readFileSync } = await import('node:fs');
     const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v50.rootsave'));
     if (!decoded.ok) throw Error('historical fixture must decode');
@@ -148,7 +148,88 @@ describe('the autosave in a whole Game (#497)', () => {
     const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
     second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(/v51$/); kept(store);
+    expect(second.g.seedLabel).toMatch(new RegExp(`v${WEST_SEA_GENERATION}$`));
+    expect(settle(second.g)).toBeNull();
+    expect(second.g.snapshot(9200)?.header.genVersion).toBe(WEST_SEA_GENERATION);
+    kept(store);
+  });
+
+  it('imports and re-exports a genuine two-cell v51 save without enabling the outer landmarks', T, async () => {
+    const { readFileSync } = await import('node:fs');
+    const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v51.rootsave'));
+    if (!decoded.ok) throw Error('historical fixture must decode');
+    const orig = runFromPart(decoded.run)!;
+    expect(orig.header.genVersion).toBe(51);
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(9), store, runs);
+    expect(first.g.seedLabel).toMatch(new RegExp(`v${WEST_SEA_GENERATION}$`));
+    const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
+    if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
+    expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
+    const check = (g: GameT) => {
+      const meter = g as Any, l = meter.floors.get(2).laboratory;
+      expect(meter.labs.get(g.dw.idx(l.x,l.y,l.z))).toMatchObject({ brews: 1, bulb: [1,2] });
+      expect(g.dw.get(l.x,l.y,l.z)).toBe(g.dw.get(l.x+1,l.y,l.z));
+      expect(g.dw.terrain!.biomes.outerLandmarks).toBeUndefined();
+      expect(g.player.keys).toBe(5);
+      expect(g.snapshot(9000)?.header.genVersion).toBe(51);
+      expect(g.snapshot(9000)?.things.openedOuterChests).toBeUndefined();
+      expect(g.snapshot(9000)?.things.pickups.some(p => p.outerRewardId)).toBe(false);
+    };
+    check(first.g); kept(store);
+    expect(first.autosave.saveNow(first.g)).toBe(true); await first.autosave.flush();
+    const second = await game(encodeSeed(9), store, runs);
+    if (second.saved.kind !== 'resumable') throw Error('v51 indexed slot is not offered');
+    expect(second.g.resume(second.saved.snapshot)).toEqual({ ok: true });
+    check(second.g);
+    const exported = await decodeSave(await encodeSave({ meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!) }));
+    expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(51);
+  });
+
+  it.each([52, WEST_SEA_GENERATION])('checkpoints a v%i tame ride only after dismount and safe exit, keeping tame state on Continue', T, async (generation) => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs, generation);
+    expect(settle(g)).toBeNull();
+    const x = g as Any, w = x.worm;
+    w.state = 'cruise'; w.tamed = true; w.warmth = 5; w.rodeTame = true;
+    const old = { ...g.player.body };
+    g.player.body.x = w.cx; g.player.body.z = w.cz;
+    expect(g.calmView().boss).toBe(true);
+    Object.assign(g.player.body, old);
+    w.rider = { seg: 0 };
+    expect(g.calmView().boss).toBe(true);
+    w.rider = null;
+    expect(g.calmView().boss).toBe(false);
+    expect(autosave.saveNow(g)).toBe(true);
+    expect(w.state).toBe('cruise'); // do not despawn it in the current world
+    await autosave.flush();
+    const saved = await autosave.savedRun();
+    expect(saved?.header.genVersion).toBe(generation);
+    expect(saved?.extra.worm).toMatchObject({ state: 'hidden', tamed: true, warmth: 5, rodeTame: true });
+    const h = await game(encodeSeed(9), store, runs);
+    if (!saved) throw Error('tame checkpoint was lost');
+    expect(h.g.resume(saved)).toEqual({ ok: true });
+    expect((h.g as Any).worm).toMatchObject({ state:'hidden', tamed:true, warmth:5, rodeTame:true });
+    const resumed = (h.g as Any).worm, body = h.g.player.body;
+    body.x = resumed.cx; body.y = h.g.dw.terrain!.groundAt(resumed.cx,resumed.cz)+1; body.z = resumed.cz; body.onGround = true;
+    for (let i=0;i<4200 && resumed.state !== 'breach';i++) resumed.update(1/60, body, true);
+    expect(resumed.state).toBe('breach');
+    const before = h.g.player.hp;
+    let touched = false;
+    for (let i=0;i<180 && resumed.state === 'breach';i++) {
+      const head = resumed.head;
+      body.x = head.x; body.y = head.y - body.h/2; body.z = head.z;
+      // Use the full Game callback that translates the worm's leap into damage and a shove.
+      (h.g as Any).wormBefore(1/60);
+      touched ||= Math.hypot(body.x-resumed.head.x, body.y+body.h/2-resumed.head.y,body.z-resumed.head.z)<2;
+    }
+    expect(touched).toBe(true);
+    expect(h.g.player.hp).toBe(before);
+    expect(resumed.struck).toBe(false);
+    h.g.newRun(encodeSeed(42), undefined, { genVersion: 51 });
+    const legacy = (h.g as Any).worm;
+    legacy.state = 'cruise'; legacy.tamed = true;
+    expect(h.g.calmView().boss).toBe(true);
   });
 
   it('no save, no Continue; a checkpoint saves; a fresh Game continues the saved run; progress is untouched', T, async () => {

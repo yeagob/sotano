@@ -1,4 +1,7 @@
+import { OUTER_LANDMARK_KEYS, overlapStructures, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
 import { AIR, MAT } from '../content/materials';
+import { WEST_SEA_GENERATION } from '../core/seed';
+import { portApneaSeabed } from './port-apnea';
 import { hash3 } from '../core/rng';
 import { RELIEF_LOW, SEA, topMaterial, vnoise } from './void';
 
@@ -10,7 +13,16 @@ const SECTOR_EDGE = 0.16;
 
 export const BIOME = { void: 0, sea: 1, desert: 2, mountains: 3, ice: 4 } as const;
 export type BiomeKind = typeof BIOME[keyof typeof BIOME];
-const SECTOR_KIND: readonly BiomeKind[] = [BIOME.sea, BIOME.desert, BIOME.mountains, BIOME.ice];
+const OLD_SECTORS = [BIOME.sea, BIOME.desert, BIOME.mountains, BIOME.ice] as const;
+const WEST_SEA_SECTORS = [BIOME.mountains, BIOME.desert, BIOME.sea, BIOME.ice] as const;
+export type BiomeSample = { kind: BiomeKind; byKind: Readonly<Record<BiomeKind, number>> };
+export type BiomeDirection = { x: number; z: number; cardinal: 'east' | 'south' | 'west' | 'north'; azimuth: number };
+const DIRECTIONS: readonly BiomeDirection[] = [
+  { x: 1, z: 0, cardinal: 'east', azimuth: 0 },
+  { x: 0, z: 1, cardinal: 'south', azimuth: Math.PI / 2 },
+  { x: -1, z: 0, cardinal: 'west', azimuth: Math.PI },
+  { x: 0, z: -1, cardinal: 'north', azimuth: -Math.PI / 2 },
+];
 const SECTOR_CENTRE = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 
 export const PEAK_HIGH = 100;
@@ -29,11 +41,7 @@ export const TEMPLE_HALF = 9;
 
 export interface Peak { x: number; z: number; h: number; plateau: number; rough: boolean }
 
-export interface Structure {
-  key: 'village' | 'temple';
-  x0: number; x1: number; z0: number; z1: number; d0: number; d1: number;
-  at(x: number, d: number, z: number, ground: number): number;
-}
+export type { Structure } from './outer-landmark';
 
 interface Rect { u0: number; u1: number; w0: number; w1: number; level: number }
 interface House { u: number; w: number; roof: number }
@@ -53,23 +61,31 @@ export class Biomes {
   readonly temple: { x: number; z: number; floor: number };
   readonly village: { x: number; z: number };
   readonly structures: Structure[];
+  private landmarks?: OuterLandmarks;
+  get outerLandmarks(): OuterLandmarks | undefined { return this.landmarks; }
   private readonly phase: number[];
   private readonly houses: House[];
   private readonly decks: Rect[];
 
-  constructor(private readonly seed: number, readonly cx: number, readonly cz: number) {
+  readonly coastAxis: 1 | -1;
+  private readonly sectors: readonly BiomeKind[];
+
+  constructor(private readonly seed: number, readonly cx: number, readonly cz: number, genVersion = 52) {
+    this.coastAxis = genVersion === WEST_SEA_GENERATION ? -1 : 1;
+    this.sectors = this.coastAxis === -1 ? WEST_SEA_SECTORS : OLD_SECTORS;
+    const reflected = (x: number) => cx + this.coastAxis * (x - cx);
     const r = (k: number) => hash3(seed ^ 0xb10e5, k, 11, 7);
     this.phase = [0, 1, 2, 3, 4].map(k => r(40 + k) * Math.PI * 2);
     const ta = Math.PI + (r(0) * 2 - 1) * 0.25, tr = 1430 + r(1) * 80;
     const tx = Math.round(cx + Math.cos(ta) * tr), tz = Math.round(cz + Math.sin(ta) * tr);
-    this.peaks.push({ x: tx, z: tz, h: PEAK_HIGH, plateau: PLATEAU, rough: false });
+    this.peaks.push({ x: reflected(tx), z: tz, h: PEAK_HIGH, plateau: PLATEAU, rough: false });
     for (let k = 0; k < MASSIF; k++) {
       const a = r(10 + k) * Math.PI * 2, d = 60 + r(20 + k) * 120;
-      this.peaks.push({ x: Math.round(tx + Math.cos(a) * d), z: Math.round(tz + Math.sin(a) * d), h: Math.round(46 + r(30 + k) * 38), plateau: 0, rough: true });
+      this.peaks.push({ x: reflected(Math.round(tx + Math.cos(a) * d)), z: Math.round(tz + Math.sin(a) * d), h: Math.round(46 + r(30 + k) * 38), plateau: 0, rough: true });
     }
-    this.temple = { x: tx, z: tz, floor: PEAK_HIGH + 1 };
+    this.temple = { x: reflected(tx), z: tz, floor: PEAK_HIGH + 1 };
     const va = (r(2) * 2 - 1) * 0.25, vr = 1290 + r(3) * 40;
-    this.village = { x: Math.round(cx + Math.cos(va) * vr), z: Math.round(cz + Math.sin(va) * vr) };
+    this.village = { x: reflected(Math.round(cx + Math.cos(va) * vr)), z: Math.round(cz + Math.sin(va) * vr) };
     this.houses = HOUSES.map(([u, w, roof]) => ({ u, w, roof: MAT[roof] }));
     this.decks = [{ u0: -20, u1: 14, w0: -1, w1: 1, level: DECK }];
     for (const h of this.houses) {
@@ -78,10 +94,28 @@ export class Biomes {
     }
     this.decks.push({ u0: 15, u1: 31, w0: -1, w1: 1, level: DOCK }, { u0: 29, u1: 31, w0: -4, w1: 4, level: DOCK });
     const { x: vx, z: vz } = this.village;
+    const portAtX = (u: number) => vx + this.coastAxis * u;
     this.structures = [
-      { key: 'village', x0: vx - 21, x1: vx + 33, z0: vz - 13, z1: vz + 13, d0: RELIEF_LOW, d1: DECK + 8, at: (x, d, z, g) => this.villageAt(x - vx, d, z - vz, g) },
-      { key: 'temple', x0: tx - TEMPLE_HALF, x1: tx + TEMPLE_HALF, z0: tz - TEMPLE_HALF, z1: tz + TEMPLE_HALF, d0: PEAK_HIGH - 20, d1: PEAK_HIGH + 16, at: (x, d, z, g) => this.templeAt(x - tx, d - this.temple.floor, z - tz, d, g) },
+      { key: 'village', x0: Math.min(portAtX(-21), portAtX(33)), x1: Math.max(portAtX(-21), portAtX(33)), z0: vz - 13, z1: vz + 13, d0: RELIEF_LOW, d1: DECK + 8, at: (x, d, z, g) => this.villageAt(this.coastAxis * (x - vx), d, z - vz, g) },
+      { key: 'temple', x0: this.temple.x - TEMPLE_HALF, x1: this.temple.x + TEMPLE_HALF, z0: tz - TEMPLE_HALF, z1: tz + TEMPLE_HALF, d0: PEAK_HIGH - 20, d1: PEAK_HIGH + 16, at: (x, d, z, g) => this.templeAt(this.coastAxis * (x - this.temple.x), d - this.temple.floor, z - tz, d, g) },
     ];
+  }
+
+  /** Opt-in only, called by Mountains before the first block/chunk query. Replacement keeps legacy geometry out. */
+  attachOuterLandmarks(plans: OuterLandmarks): void {
+    if (this.landmarks) throw new Error('Outer landmarks already installed');
+    const owned = ownOuterLandmarks(plans);
+    const kept = this.structures.filter(s => !(s.key === 'village' && owned.port) && !(s.key === 'temple' && owned.mountain));
+    for (const k of OUTER_LANDMARK_KEYS) {
+      const plan = owned[k];
+      if (!plan) continue;
+      for (const previous of kept) {
+        if (overlapStructures(plan.structure, previous)) throw new Error(`Overlapping landmarks: ${plan.structure.key}, ${previous.key}`);
+      }
+      kept.push(plan.structure);
+    }
+    this.structures.splice(0, this.structures.length, ...kept);
+    this.landmarks = owned;
   }
 
   radial(x: number, z: number): number {
@@ -101,11 +135,24 @@ export class Biomes {
     const a = this.angle(x, z);
     let best = 0, bd = Infinity;
     SECTOR_CENTRE.forEach((c, i) => { const d = Math.abs(angleDiff(a, c)); if (d < bd) { bd = d; best = i; } });
-    return SECTOR_KIND[best];
+    return this.sectors[best];
   }
 
   kind(x: number, z: number): BiomeKind {
     return this.radial(x, z) < 0.5 ? BIOME.void : this.sector(x, z);
+  }
+
+  /** Visual/audio effects consume semantic weights, not the geometric E/S/W/N array. */
+  sample(x: number, z: number): BiomeSample {
+    const outer = this.radial(x, z), w = this.weights(x, z);
+    const total = w.reduce((sum, weight) => sum + weight, 0) || 1;
+    const byKind: Record<BiomeKind, number> = { 0: 1 - outer, 1: 0, 2: 0, 3: 0, 4: 0 };
+    for (let i = 0; i < this.sectors.length; i++) byKind[this.sectors[i]] = outer * w[i] / total;
+    return { kind: outer < 0.5 ? BIOME.void : this.sector(x, z), byKind };
+  }
+
+  directionOf(kind: BiomeKind): BiomeDirection | undefined {
+    return DIRECTIONS[this.sectors.indexOf(kind)];
   }
 
   height(x: number, z: number, raw: number): number {
@@ -113,7 +160,7 @@ export class Biomes {
     if (wr <= 0) return raw;
     const w = this.weights(x, z);
     let b = 0;
-    for (let s = 0; s < 4; s++) if (w[s] > 0) b += w[s] * this.sectorHeight(SECTOR_KIND[s], x, z, raw);
+    for (let s = 0; s < 4; s++) if (w[s] > 0) b += w[s] * this.sectorHeight(this.sectors[s], x, z, raw);
     const h = Math.max(raw + wr * (b - raw), this.massif(x, z));
     return Math.min(h, this.carve(x, z));
   }
@@ -141,8 +188,16 @@ export class Biomes {
   }
 
   private carve(x: number, z: number): number {
-    const u = x - this.village.x - 6, w = z - this.village.z;
-    return VILLAGE_DEPTH + 0.5 * Math.hypot(Math.max(0, Math.abs(u) - 30), Math.max(0, Math.abs(w) - 16));
+    const u = this.coastAxis * (x - this.village.x) - 6, w = z - this.village.z;
+    const base=VILLAGE_DEPTH + 0.5 * Math.hypot(Math.max(0, Math.abs(u) - 30), Math.max(0, Math.abs(w) - 16));
+    const diveFloor=this.landmarks?.port?.reward?.id === 'port:freediving' ? portApneaSeabed(u+6,w) : undefined;
+    // The west coast samples a different relief. Give both mirrored reef homes enough open
+    // water for the whole ray and its patrol, instead of letting a high sand bed cancel a slot.
+    // Nearby terrain smoothly springs back to its normal height; legacy reef geography is frozen.
+    const reef = this.coastAxis === -1
+      ? -6 + 0.4 * Math.hypot(Math.max(0, Math.abs(u + 6 - 45) - 4), Math.max(0, Math.abs(Math.abs(w) - 15) - 4))
+      : Infinity;
+    return Math.min(base, diveFloor ?? Infinity, reef);
   }
 
   top(k: BiomeKind, x: number, z: number, h: number, flat: boolean): number {

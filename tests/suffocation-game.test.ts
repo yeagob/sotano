@@ -60,6 +60,7 @@ import { encodeSeed } from '../src/core/seed';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { ENEMY_BY_ID } from '../src/content/enemies';
 import { birthHp } from '../src/enemies/types';
+import { AIR, MAT } from '../src/content/materials';
 
 const SEED = encodeSeed(42);
 function memoryStore(): MetaStore { const text = JSON.stringify(defaultMeta()); return { read: () => text, write: () => undefined } as unknown as MetaStore; }
@@ -78,6 +79,31 @@ async function world() {
 }
 
 describe('suffocation (#480): the damage pipeline of a whole Game', () => {
+  it('v53 runs placement, gravity and buried breath together in a native world', async () => {
+    const { live } = await world();
+    expect(live.rng.genVersion).toBe(53);
+    const t = live.dw.terrain, p = live.player, w = live.world;
+    const x = t.cx + 120, y = t.surfaceY + 40, z = t.cz + 1530;
+    w.set(x, y, z, MAT.stone);
+    live.teleport(x + .5, y + 1.01, z + .5);
+    w.set(x, y + 5, z, MAT.sand); w.set(x, y + 6, z, MAT.sand);
+    expect(live.sandFall.pending).toBeGreaterThan(0);
+    for (let i = 0; i < 5; i++) live.updateSand(1 / 120);
+    expect(w.get(x, y + 4, z)).toBe(AIR);
+    live.updateSand(1 / 120);
+    expect(w.get(x, y + 4, z)).toBe(MAT.sand);
+    for (let i = 0; i < 60; i++) live.updateSand(1 / 120);
+    expect(w.get(x, y + 1, z)).toBe(MAT.sand);
+    expect(w.get(x, y + 2, z)).toBe(MAT.sand);
+    const hp = p.hp;
+    for (let i = 0; i < 119; i++) live.playerSolidBreath(1 / 120);
+    expect(p.hp).toBe(hp);
+    for (let i = 0; i < 3; i++) live.playerSolidBreath(1 / 120);
+    expect(p.hp).toBe(hp - 2);
+    w.set(x, y + 2, z, AIR); p.invulnT = 0;
+    for (let i = 0; i < 160; i++) live.playerSolidBreath(1 / 120);
+    expect(p.hp).toBe(hp - 2);
+  }, 120000);
   it('a tick is an actorDamage of kind suffocate owned by the world, and armour does not reduce it', async () => {
     const { live, e } = await world();
     const seen: Any[] = [];

@@ -1,9 +1,12 @@
 // The four secret zones of the Outer Void that the ?test bench can stand the player on (docs/testing/TEST-BENCH.md).
 // A formula of the tree's axis and of the surface's own structures, so every run finds them in the same place.
 
+import { BIOME } from './biomes';
+
 /** The zones the bench offers, in the order of its buttons. */
 export const OUTER_ZONES = ['desert', 'ice', 'mountains', 'port'] as const;
 export type OuterZone = (typeof OUTER_ZONES)[number];
+export const OUTER_ZONE_BIOME = { desert: BIOME.desert, ice: BIOME.ice, mountains: BIOME.mountains, port: BIOME.sea } as const;
 
 /** Distance from the tree's axis to the desert's and the ice's centres: past the sectors' blend (BIOME_R + BIOME_BLEND), where the worm's basin lies. */
 export const ZONE_RADIUS = 1600;

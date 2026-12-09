@@ -61,6 +61,7 @@ export interface RoomsPart {
 export type CarriedPlain = number | { part: string } | { potion: string; iced?: true; echo?: string };
 
 export interface SavedPickup {
+  outerRewardId?: string;
   type: string;
   x: number; y: number; z: number;
   room: number;
@@ -72,6 +73,8 @@ export interface SavedPickup {
 export interface ThingsPart {
   /** Each chest of the activated floors, in creation order. */
   chests: { opened: boolean; refused: boolean }[];
+  /** Sparse durable state for the surface chests; absent in legacy worlds or if none have been opened. */
+  openedOuterChests?: string[];
   /** Each door of the activated floors, in creation order. */
   doors: { locked: boolean; broken: boolean }[];
   pickups: SavedPickup[];
@@ -142,6 +145,14 @@ export type Words = [number, number, number, number];
 
 /** The rest of the run's state (RUN-SAVE §6.2): logs and memories with their own small layouts. */
 export interface ExtraPart {
+  /** Spent v52 reef slots, never an ambient ray entity or its transient motion. */
+  harbourSpent?: number[];
+  /** Optional, only the ice temple's world-generation path owns these guardians. */
+  iceGuards?: import('../entities/ice-giants').GiantSave[];
+  /** Active roster's size, including posts the player has not entered render range of. */
+  iceSquadCount?: number;
+  /** Up to eight surviving, ray-placed ice voxels; actual terrain is restored separately. */
+  iceBeamBlocks?: [number, number, number][];
   /** The minimap's dug cells: each column's key and its rows. */
   tunnels: [number, number[]][];
   /** The projections released, per floor: their defs and tiers (the Mender's integration). */

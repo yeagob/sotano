@@ -4,6 +4,7 @@
 
 import { fx } from '../core/fx';
 import { busShare, isMuted, onMixChange } from './mix';
+import { OuterWindVoice } from './outer-wind';
 import type { Polarity } from '../combat/polarity';
 import {
   BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
@@ -18,6 +19,13 @@ let out: GainNode;
 /** One shared noise buffer (white, NOISE_SECONDS long): every noise voice plays a slice of it from a random point. */
 let noiseBuf: AudioBuffer | null = null;
 const NOISE_SECONDS = 3;
+let exteriorWind: OuterWindVoice | null = null;
+/** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
+export function updateOuterWindSound(weight: number, phase: number) {
+  if (!ctx || !noiseBuf) return;
+  if (weight > 0.015) exteriorWind ??= new OuterWindVoice();
+  exteriorWind?.update(ctx, master, noiseBuf, weight, phase);
+}
 
 let muted = isMuted('sfx');
 onMixChange(() => { muted = isMuted('sfx'); });
@@ -456,6 +464,21 @@ export const spatial = {
    *  a strike without a boss voice is silent, since a projection's act already has its own cue. */
   cue(kind: string, x: number, y: number, z: number, who?: string) {
     if (!ctx || silent()) return;
+    if (kind === 'wormCut' || kind === 'sandSettle') {
+      voice('sfxWorld.' + kind, () => {
+        const to = panner(x, y, z, SPATIAL_KIND[kind]);
+        if (kind === 'wormCut') {
+          noise(0.022, 0.28, jitter(1900), 0.9, to);
+          tone(jitter(92), 0.19, 'triangle', 0.23, 0.58, to);
+          noise(0.20, 0.24, jitter(440), 0.92, to, 0.016);
+        } else {
+          noise(0.018, 0.19, jitter(1150), 0.88, to);
+          tone(jitter(148), 0.07, 'sine', 0.13, 0.74, to);
+          noise(0.11, 0.16, jitter(2100), 0.72, to, 0.012, 0, 'highpass');
+        }
+      });
+      return;
+    }
     const boss = who ? BOSS_VOICE[who] : undefined;
     if (kind === 'strike' && !boss) return;
     const to = panner(x, y, z, SPATIAL_KIND[kind] ?? 'room');
@@ -660,6 +683,10 @@ export const sfx3 = {
     bubbles(2, 900, 1800, 0.12, 0.35, 0.05);
   }),
   /** Out of breath: a dull bubble that rises, a burble of water and the small bubbles that escape with it. */
+  buried: () => voice('sfx3.buried', () => {
+    noise(0.14, 0.18, jitter(420), 0.8, master, 0, 0, 'lowpass');
+    tone(jitter(140), 0.12, 'sine', 0.11, 0.62);
+  }),
   gulp: () => voice('sfx3.gulp', () => {
     tone(jitter(150), 0.18, 'sine', 0.2, 1.8); noise(0.12, 0.08, jitter(600), 1, master, 0.01);
     bubbles(3, 400, 900, 0.02, 0.25, 0.07);
@@ -775,6 +802,9 @@ export const sfxBoss = {
 
 /** The world's own moments. */
 export const sfxWorld = {
+  /** These short one-shots remain positioned in the terrain, like the material they describe. */
+  wormCut: (x: number, y: number, z: number) => spatial.cue('wormCut', x, y, z),
+  sandSettle: (x: number, y: number, z: number) => spatial.cue('sandSettle', x, y, z),
   /** A new floor is entered (more dramatic than a step down): a falling rush, a low drop, then a chord one semitone
    *  lower for each floor, darker in the deeper circles (cues.ts floorEnterVoice). */
   floor: (depth: number) => {

@@ -7,9 +7,9 @@ import { RunRandom } from '../src/core/rng';
 import { ItemPools } from '../src/items/pool';
 import { carveFloor, createDungeonWorld, FIRST_FLOOR, FLOORS, pedestalSlots, planDungeon } from '../src/world/floor';
 
-/** `carve`: the Roots' options as Game.newRun passes them (mastery 0 and the teaching layout by default). */
-export function buildRun(root: number, floors = FLOORS, beforeCarve?: (rr: RunRandom, pools: ItemPools) => void, carve: { mastery?: number; easyRoots?: boolean; difficulty?: number } = {}) {
-  const rr = new RunRandom(root);
+/** Roots options as Game.newRun passes them (current generation, mastery 0, and the teaching layout by default). */
+export function buildRun(root: number, floors = FLOORS, beforeCarve?: (rr: RunRandom, pools: ItemPools) => void, carve: { mastery?: number; easyRoots?: boolean; difficulty?: number; generation?: number } = {}) {
+  const rr = new RunRandom(root, carve.generation);
   const dungeon = planDungeon(rr);
   const pools = new ItemPools(ITEMS);
   pools.reserve(pedestalSlots(dungeon), rr.fork('reserve'));

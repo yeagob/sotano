@@ -46,6 +46,17 @@ describe('the Achievements section of the menu (#503)', () => {
     expect(m.earned.map(e => [e.id, e.level])).toEqual([['cook.first', 1], ['brew.first', 2]]);
   });
 
+  it('keeps already-earned retired rows, dates and levels; never advertises an unearned retired badge', () => {
+    const m = achievementsModel({ achievements: { 'book.page.54': T1, 'book.page.7': T2 } });
+    expect(m.earned).toEqual([
+      { id: 'book.page.54', level: 1, time: T1, retired: true },
+      { id: 'book.page.7', level: 2, time: T2 },
+    ]);
+    const html = achievementsHtml({ achievements: { 'book.page.54': T1 } }, TZ);
+    expect(html).toContain('Lucky Number · Retired');
+    expect(html).not.toContain('Turning Back');
+  });
+
   it('shows every locked slot as a question mark, and none once all 100 are earned', () => {
     const html = achievementsHtml({ achievements: { 'brew.first': T1 } }, TZ);
     expect(slots(html)).toBe(99);

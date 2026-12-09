@@ -17,6 +17,7 @@
 // the rider stands on the head, calm it; at TAME_HITS it is tame and the rider steers it from the head, inside the
 // basin only. Negative intentions do nothing at all. Stepping off a tame worm onto the ground is the dismount.
 
+import { boxHits, horizontalSweepHits } from '../physics/voxel-collide';
 import { WORM_STEER_R } from '../world/worm-desert';
 
 export const WORM = {
@@ -65,8 +66,8 @@ export const WORM = {
   /** Explosions in its mouth that kill it, counted across the run (owner: at least three; one or two do not). */
   mouthBlasts: 3,
   /** Burrowing (owner): the head breaks this many cells of sand under the surface of each column it crosses, and the sand
-   *  above falls into the hole; blocks of travel between two slices it breaks. */
-  burrowDepth: 6, burrowStep: 1,
+   *  above falls into the hole; blocks of travel between slices. A sub-voxel interval avoids uncut ribs across a moving trench. */
+  burrowDepth: 6, burrowStep: 0.5, legacyBurrowStep: 1,
   /** Blocks between the dead head's face and the pedestal of the kill's practice. */
   pedestalGap: 3,
   /** The mouth: how far it reaches behind and in front of the head's front face (blocks), and its inset from the edge. */
@@ -77,6 +78,8 @@ export const WORM = {
   strikePush: [12, 7],
   /** How far a step may be from the back's top and still land on it (blocks), and the band over it that still counts. */
   land: 0.6, over: 0.05,
+  /** A missed frame of ground contact does not lose the escape opportunity. The normal jump supplies all the lift. */
+  shoveGrace: 0.18, shoveRepeat: 0.75, shoveSide: 10, shoveAhead: 7, shoveSkin: 0.10,
 } as const;
 
 /**
@@ -117,7 +120,12 @@ export interface WormHost {
   random(): number;
   /** The ground cracks at a column: the game breaks its top block if it is sand. */
   crack(x: number, z: number, index: number): void;
-  /** The head breaks a sand cell as it swims (optional): the game queues it on the falling sand's budget. */
+  /** The head breaks a terrain cell as it swims (optional): the game queues it on the falling sand's budget. */
+  /** Omit for the original v50/v51 cruise/dive sand tunnels. */
+  excavatesLandmarks?: boolean;
+  isSand?(x: number, y: number, z: number): boolean;
+  /** A worm separating from a non-rider may not sweep a standing body through terrain. */
+  solidTerrain?(x: number, y: number, z: number): boolean;
   burrow?(x: number, y: number, z: number): void;
   /** The ambush begins: the ground trembles before the first crack (the game plays the tremor). */
   rumble?(): void;
@@ -128,6 +136,7 @@ export type RideEvent = 'none' | 'mounted' | 'dismounted';
 
 interface Rider { seg: number; u: number; w: number }
 interface Point { x: number; y: number; z: number }
+interface ShoveContact { segment: number; byEnd: boolean; sign: number; until: number }
 
 const TRAIL_STEP = 1;
 
@@ -191,10 +200,15 @@ export class SandWorm {
     return (this.state === 'hidden' || this.state === 'gone' || this.state === 'dead') && this.rider === null;
   }
 
+  /** The v52 checkpoint when a tame worm is cruising without a rider, safely away from the player. */
+  checkpointAway(): boolean {
+    return this.state === 'cruise' && this.tamed && this.rider === null;
+  }
+
   /** What a run save keeps of a calm worm (RUN-SAVE §6.2): its state, its taming and its appearances so far. */
-  saveState(): WormSave {
+  saveState(checkpointAway = false): WormSave {
     return {
-      state: this.state, warmth: this.warmth, tamed: this.tamed, rodeTame: this.rodeTame, rewarded: this.rewarded,
+      state: checkpointAway && this.checkpointAway() ? 'hidden' : this.state, warmth: this.warmth, tamed: this.tamed, rodeTame: this.rodeTame, rewarded: this.rewarded,
       walked: this.walked, appearances: this.appearances, windows: [...this.windows],
     };
   }
@@ -203,6 +217,8 @@ export class SandWorm {
   loadState(s: WormSave): void {
     this.state = s.state === 'gone' || s.state === 'dead' ? s.state : 'hidden';
     this.t = 0;
+    this.shoveContact = null;
+    this.shoveRecoverAt = 0;
     this.warmth = s.warmth; this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
     this.walked = s.walked; this.appearances = s.appearances;
     this.windows.length = 0;
@@ -241,6 +257,8 @@ export class SandWorm {
   private segVel: [number, number][] = [];
   /** The motion a body that jumped off the back keeps in the air (null once it lands). */
   private drift: [number, number] | null = null;
+  private shoveContact: ShoveContact | null = null;
+  private shoveRecoverAt = 0;
 
   update(dt: number, body: WormBody | null, inDesert: boolean): boolean {
     this.clock += dt;
@@ -265,7 +283,8 @@ export class SandWorm {
         const x = this.emerge[0] + this.dir[0] * WORM.breachLen * k, z = this.emerge[1] + this.dir[1] * WORM.breachLen * k;
         const y = this.underY(x, z) + (this.swimY(x, z) - this.underY(x, z)) * k + WORM.breachPeak * Math.sin(Math.PI * k);
         this.moveHead(x, y, z);
-        if (body && !this.struck && !this.rider) {
+        // A v52 tame worm can re-emerge after Continue, but its old leap must not strike its rider again.
+        if (body && !this.struck && !this.rider && !(this.host.excavatesLandmarks && this.tamed)) {
           const h = this.head, d = Math.hypot(body.x - h.x, body.y + body.h / 2 - h.y, body.z - h.z);
           if (d < WORM.radius + 1) { this.struck = true; hit = true; }
         }
@@ -303,7 +322,7 @@ export class SandWorm {
     }
     const before = this.segs;
     this.layout();
-    if (this.visible && (this.state === 'cruise' || this.state === 'dive')) this.burrow();
+    if (this.visible && (this.host.excavatesLandmarks || this.state === 'cruise' || this.state === 'dive')) this.burrow();
     // each plate's own motion over the ground (a curving body moves each plate its own way)
     this.segVel = this.segs.map((s, k) => {
       const p = before[k];
@@ -315,7 +334,7 @@ export class SandWorm {
   private enter(s: WormState) { this.state = s; this.t = 0; }
 
   /** Where the head last broke its slice of sand. */
-  private burrowedAt: [number, number] | null = null;
+  private burrowedAt: [number, number, number] | null = null;
 
   /**
    * The worm transforms the desert (owner): each block it swims, the head's face breaks a slice of sand across its whole
@@ -327,16 +346,33 @@ export class SandWorm {
     const s = this.segs[0], host = this.host;
     if (!s || !host.burrow) return;
     const fx = s.x + s.hx * WORM.plate / 2, fz = s.z + s.hz * WORM.plate / 2;
-    if (this.burrowedAt && Math.hypot(fx - this.burrowedAt[0], fz - this.burrowedAt[1]) < WORM.burrowStep) return;
-    this.burrowedAt = [fx, fz];
+    const step = host.excavatesLandmarks ? WORM.burrowStep : WORM.legacyBurrowStep;
+    const vertical = this.burrowedAt && host.excavatesLandmarks ? s.top - this.burrowedAt[2] : 0;
+    if (this.burrowedAt && Math.hypot(fx - this.burrowedAt[0], fz - this.burrowedAt[1], vertical) < step) return;
+    this.burrowedAt = [fx, fz, s.top];
     const top = Math.floor(s.top), seen = new Set<string>();
     for (let w = -WORM.radius; w <= WORM.radius; w += 0.5) {
       const x = Math.floor(fx - s.hz * w), z = Math.floor(fz + s.hx * w), k = `${x},${z}`;
       if (seen.has(k)) continue;
       seen.add(k);
       const surface = Math.floor(host.ground(x + 0.5, z + 0.5)) - 1;
-      for (let y = surface - WORM.burrowDepth; y < surface; y++) host.burrow(x, y, z);
-      for (let y = surface + 1; y <= top; y++) host.burrow(x, y, z);
+      if (!host.excavatesLandmarks) {
+        for (let y = surface - WORM.burrowDepth; y < surface; y++) host.burrow(x, y, z);
+        for (let y = surface + 1; y <= top; y++) host.burrow(x, y, z);
+        continue;
+      }
+      // Only carve where the head passes, not the ground far below an airborne breach.
+      // A rounded belly leaves graded sides, not a six-block shear cliff across its entire width.
+      const cutDepth = Math.min(WORM.burrowDepth, Math.max(1, Math.floor(WORM.radius - Math.abs(w))));
+      const bottom = Math.max(top - 2 * WORM.radius + 1, surface - cutDepth);
+      // A centre lane for the mounted rider: the wave trough must not wedge their head in the portcullis.
+      const ceiling = this.seated && Math.abs(w) <= 1.5 ? Math.ceil(s.top + 1.8) : top - WORM.mouthInset;
+      for (let y = bottom; y <= ceiling; y++) {
+        // Leave the sand skin: losing its support starts an actual fall.
+        if (y > surface && Math.abs(w) > WORM.radius - WORM.mouthInset) continue;
+        if (y === surface && host.isSand?.(x, y, z) !== false) continue;
+        host.burrow(x, y, z);
+      }
     }
   }
 
@@ -443,8 +479,8 @@ export class SandWorm {
         this.heading = Math.atan2(tz - f.z, tx - f.x);
         if (body && Math.hypot(body.x - tx, body.z - tz) <= c.radius && body.y < g + 4)
           this.hits.push({ kind: 'crush', points: c.points, x: tx, z: tz });
-        // the impact breaks a crater in the sand (through the falling sand's budget)
-        if (this.host.burrow) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+        // The old fixed crater is retained only for old runs. New worlds cut at the falling mouth.
+        if (!this.host.excavatesLandmarks && this.host.burrow) for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
           if (dx * dx + dz * dz > 9) continue;
           const x = Math.floor(tx) + dx, z = Math.floor(tz) + dz, top = Math.floor(this.host.ground(x + 0.5, z + 0.5)) - 1;
           for (let y = top - 2; y < top; y++) this.host.burrow(x, y, z);
@@ -610,6 +646,36 @@ export class SandWorm {
     return true;
   }
 
+  /** A steered, already accepted ground jump can peel off a live plate that is continuously sweeping the player.
+   * Never lifts the player itself or alters the mouth attacks. No input means no help, and holding jump cannot repeat it. */
+  shoveEscape(b: WormBody, wx: number, wz: number): [number, number] | null {
+    const c = this.shoveContact, s = c && this.segs[c.segment];
+    if (!c || !s || this.state !== 'cruise' || this.tamed || this.rider ||
+        this.clock > c.until || this.clock < this.shoveRecoverAt) return null;
+    const [u, w] = this.local(s, b.x, b.z);
+    if (b.y > s.top || Math.abs(u) > WORM.plate / 2 + b.hw + 0.8 || Math.abs(w) > WORM.radius + b.hw + 0.8) return null;
+    const along = wx * s.hx + wz * s.hz, across = -wx * s.hz + wz * s.hx;
+    const away = (c.byEnd ? along : across) * c.sign, slide = c.byEnd ? across : along;
+    if (away < 0.25 && Math.abs(slide) < 0.25) return null; // still moving straight into the plate (or no input)
+    const side = Math.sign(Math.abs(slide) >= 0.25 ? slide : (c.byEnd ? w : u) || 1);
+    const vu = c.byEnd ? c.sign * WORM.shoveAhead : side * WORM.shoveSide;
+    const vw = c.byEnd ? side * WORM.shoveSide : c.sign * WORM.shoveAhead;
+    this.shoveContact = null;
+    this.shoveRecoverAt = this.clock + WORM.shoveRepeat;
+    return [s.hx * vu - s.hz * vw, s.hz * vu + s.hx * vw];
+  }
+
+  private separateBody(b: WormBody, x: number, z: number): void {
+    const solid = this.host.solidTerrain;
+    if (!solid || !horizontalSweepHits(solid, b, x, b.y, z)) { b.x = x; b.z = z; return; }
+    // At a cut lip the player can be a fraction below the floor they were just standing on. Reconcile onto
+    // the adjacent floor only, with full headroom and support; this never steps up a block or gives lift.
+    const floor = Math.ceil(b.y - 1e-4), lip = floor - b.y;
+    if (b.vy > 0 || lip <= 0 || lip > WORM.shoveSkin ||
+        horizontalSweepHits(solid, b, x, floor, z) || !boxHits(solid, x, floor - 0.02, z, b.hw, b.h)) return;
+    b.x = x; b.y = floor; b.z = z; b.vy = 0; b.onGround = true;
+  }
+
   /**
    * After the body moved: does it stand on the back? Lands it on the highest plate under its feet, stops it against
    * a plate that rises above its step (the jump from segment to segment), and keeps a seated rider in place unless it
@@ -619,6 +685,7 @@ export class SandWorm {
     const was = this.rider;
     if (was && this.seated && jumped) return this.dismountTo(b);
     if (!this.solid) {
+      this.shoveContact = null;
       this.rider = null;
       return this.leftTame(b);
     }
@@ -637,8 +704,16 @@ export class SandWorm {
           const endIn = WORM.plate / 2 + b.hw - Math.abs(u), sideIn = WORM.radius + b.hw - Math.abs(w);
           const byEnd = endIn <= sideIn;
           const su = Math.sign(u || 1), sw = Math.sign(w || 1);
-          [b.x, b.z] = byEnd ? this.world(s, (WORM.plate / 2 + b.hw + 1e-3) * su, w) : this.world(s, u, (WORM.radius + b.hw + 1e-3) * sw);
+          const [x, z] = byEnd ? this.world(s, (WORM.plate / 2 + b.hw + 1e-3) * su, w) : this.world(s, u, (WORM.radius + b.hw + 1e-3) * sw);
           const ax = byEnd ? s.hx : -s.hz, az = byEnd ? s.hz : s.hx, sg = byEnd ? su : sw;
+          const liveShove = this.host.excavatesLandmarks && !was && !this.tamed && this.visible;
+          if (liveShove) this.separateBody(b, x, z);
+          else { b.x = x; b.z = z; }
+          if (liveShove && this.state === 'cruise') {
+            const [vx, vz] = this.segVel[k] ?? [0, 0];
+            // Walking into the trailing side of a plate is ordinary collision, not being swept in front of it.
+            if ((vx * ax + vz * az) * sg > 0.4) this.shoveContact = { segment: k, byEnd, sign: sg, until: this.clock + WORM.shoveGrace };
+          }
           const v = b.vx * ax + b.vz * az;
           if (v * sg < 0) { b.vx -= ax * v; b.vz -= az * v; }
         }
@@ -654,6 +729,7 @@ export class SandWorm {
       return this.leftTame(b);
     }
     this.drift = null;
+    this.shoveContact = null;
     const s = this.segs[best], [u, w] = this.local(s, b.x, b.z);
     b.y = s.top; b.vy = 0; b.onGround = true;
     this.rider = { seg: best, u, w };

@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { BuildCount, CHILD_BUILD_BLOCKS } from './build-count';
-import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, suspendAudio, unlockAudio } from '../audio/sfx';
+import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, suspendAudio, unlockAudio, updateOuterWindSound } from '../audio/sfx';
 import { CREATURE_RULE, MOTIF_RULE, pickVoice, uiCueFor, voiceState } from '../audio/cues';
 import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
 import { RealmLoader, type LiveRealm } from '../realms/loader';
@@ -17,8 +17,10 @@ import { intentFromStats, Intents } from '../combat/intents';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
 import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat/missiles';
 import { TouchRouter } from '../combat/touch-router';
+import { authoredOuterPractice, stampOuterPractice } from './outer-practice-achievements';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
-import { LAVA_FLOOR, LAVA_TOP } from '../world/void';
+import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
+import { BIOME_R } from '../world/biomes';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
 import { chakraNames, enemyText, materialName, partText } from '../i18n/content';
@@ -67,8 +69,12 @@ import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/
 import { birthHp, type Enemy } from '../enemies/types';
 import type { FieldEffect } from '../enemies/attacks';
 import { Doors, type Door } from '../entities/doors';
-import { Enemies } from '../entities/enemies';
+import { Enemies, SUFFOCATION_INTERVAL, SUFFOCATION_TICK } from '../entities/enemies';
+import { SolidBreath } from '../physics/solid-breath';
 import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } from '../entities/pickups';
+import { divingVisibility, FREEDIVING_ID } from '../content/items/freediving';
+import { PortFittings } from '../render/port-fittings';
+import { HARBOUR_RAY, HarbourReef, saltwater } from './harbour-ray';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
 import { ejectAngle, throwReach, type Ground } from '../entities/eject';
 import { Alembics } from '../entities/alembics';
@@ -106,6 +112,10 @@ import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
 import { Particles } from '../render/particles';
 import { WindView } from '../render/wind-view';
+import { OuterAtmosphere } from '../render/outer-atmosphere';
+import { calmClimate, exteriorWeight, OUTDOOR_ATMOSPHERE_FROM, sampleClimate } from '../render/outer-climate';
+import { OuterWindView } from '../render/outer-wind';
+import { landmarkExposure } from '../render/outdoor-exposure';
 import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
@@ -133,10 +143,13 @@ import {
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
+import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
+import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
+import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
-import { outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
+import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
 import { GROUND } from '../world/grid';
@@ -211,7 +224,10 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
+import { IceGiants } from '../entities/ice-giants';
+import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
+import { sheltersDesertChest } from '../world/desert-castle';
 import { SandFall } from '../world/sand-fall';
 import { inWormDesert, wormDesertCentre } from '../world/worm-desert';
 import { BIOME } from '../world/biomes';
@@ -574,6 +590,9 @@ export class Game {
   private checkpointMark!: CheckpointMark;
   /** The cloud layer above the route's top pad (cloud-layer.ts, STARS.md). */
   private cloudLayer!: CloudLayer;
+  private outerAtmosphere: OuterAtmosphere | null = null;
+  private outerWind: OuterWindView | null = null;
+  private readonly climateFrame = calmClimate();
   private bossUsed = new Set<string>();
   /** R: > 0 while fading to black; then the new run stays dark until its meshes are ready. */
   private restartT = 0;
@@ -659,6 +678,8 @@ export class Game {
   tree!: GiantTree;
   /** The flocks of friendly creatures in the tree's stories and the biomes (game/habitat-life.ts), and their run's seed. */
   habitats!: HabitatLife;
+  private harbour: HarbourReef | null = null;
+  private portFittings: PortFittings | null = null;
   private habitatSeed = 0;
   /** The genocide route was taken this run: every creature of the tree killed (HABITATS.md "The genocide route"). */
   private guilt = false;
@@ -690,12 +711,17 @@ export class Game {
   /** The worm's own stream (the run's `worm` fork), kept so a run save can carry its words. */
   private wormRng: Rng | null = null;
   private wormView: WormView | null = null;
+  private iceGuards: IceGiants | null = null;
+  private iceGuardsView: IceGiantsView | null = null;
   /** The kill's pedestal was laid this run (once per run). */
   private wormKnifeLaid = false;
   /** The last denied intention's sound (throttled, so the sound does not stack). */
   private wormDeafAt = -Infinity;
   /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
   readonly sandFall = new SandFall();
+  private wormCutFxAt = -Infinity;
+  private sandSettleFxAt = -Infinity;
+  private readonly solidBreath = new SolidBreath();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
   private branchesAll = false;
   private readonly rite = new ChakraCeremony();
@@ -863,7 +889,8 @@ export class Game {
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
-      touched: (x, y, z, polarity) => {
+      touched: (x, y, z, polarity, mining) => {
+        if (this.below && this.iceGuards?.touch(x, y, z, polarity === 'negative' ? mining : 0)) return true;
         if (this.wormIntention(x, y, z, polarity)) return true;
         this.hearPresences(x, z, polarity);
         return false;
@@ -978,7 +1005,9 @@ export class Game {
     this.polarityHint.reset();
     this.hud.setPolarity(this.polarity);
     this.dungeon = planDungeon(this.rng);
-    this.pools = new ItemPools(PLAYABLE_ITEMS);
+    const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
+    // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
+    this.pools = new ItemPools(outerDrawableItems(PLAYABLE_ITEMS, outerFactory !== undefined));
     // reserve every pedestal of every floor now (boss rooms included), in (floor, room) order
     this.pools.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
     this.chunks?.dispose();
@@ -997,6 +1026,7 @@ export class Game {
     if (!this.roomLight) roomLightOff();
     if (this.roomLight) { this.roomLight.enabled = this.lightTorch; this.roomLight.objects = this.lightObject; }
     this.dressing = new RoomDressing(this.dungeonRoot, this.roomLight);
+    this.objectScan = 0;
     this.pageStone?.dispose();
     this.pageStone = new PageStone(this.dungeonRoot);
     this.stoneGone = false; this.stoneBlock = undefined;
@@ -1032,7 +1062,7 @@ export class Game {
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
     this.playStart = this.time;
-    this.dw = createDungeonWorld(this.rng, this.dungeon);
+    this.dw = createDungeonWorld(this.rng, this.dungeon, outerFactory);
     this.world = this.dw;
     const box = sandbox ? carveSandbox(this.dw, this.rng, sandbox) : null;
     // the play-write log (RUN-SAVE §7) records what the player changes from here on; generation (carved floors, the
@@ -1054,7 +1084,13 @@ export class Game {
     this.abortRite();
     this.serpent = null; this.serpentFalling = false;
     this.sandFall.clear();
+    this.wormCutFxAt = this.sandSettleFxAt = -Infinity;
+    this.solidBreath.step(0, false, SUFFOCATION_INTERVAL);
     this.worm = this.newWorm(sandbox !== null);
+    this.portFittings?.dispose(); this.portFittings = null;
+    this.harbour = this.newHarbour(sandbox !== null);
+    this.iceGuardsView?.dispose(); this.iceGuardsView = null;
+    this.iceGuards = this.newIceGuards(sandbox !== null);
     this.wormKnifeLaid = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
     this.starMarks = { charted: new Set() }; this.hud.setCharted(this.starMarks.charted); this.starMapSeen = false;
@@ -1079,6 +1115,13 @@ export class Game {
     this.roomLight?.attach(this.chunks.material, true);
     // water is not a light: it takes the rooms' shade and torches like the blocks (lava and fire keep their own glow)
     this.roomLight?.attach(this.chunks.waterMaterial);
+    this.outerAtmosphere?.hide();
+    this.outerWind?.hide();
+    if (this.rng.genVersion >= OUTDOOR_ATMOSPHERE_FROM && !sandbox) {
+      this.outerAtmosphere ??= new OuterAtmosphere(this.dungeonRoot);
+      this.outerAtmosphere.lightMaterial(this.chunks.material);
+      this.outerAtmosphere.lightMaterial(this.chunks.waterMaterial, true);
+    }
     for (const m of this.cracks.materials) this.roomLight?.attach(m);
     this.dynamicLights.attach(this.chunks.material);
     this.debris = this.newDebris();
@@ -1147,9 +1190,11 @@ export class Game {
     const rootsItems = roots0 ? drawRootsItems(this.pools, this.rng, roots0, this.runMastery, this.rootsDrawn) : new Map<string, string>();
     this.rootsSpots = roots0 ? rootsSites(roots0, this.runMastery).map(site => ({ site, item: rootsItems.get(site.key) ?? null, again: 0, pickup: null })) : [];
     this.activate(k);
+    if (!box) this.registerOuterChests();
     // the Roots' call answers for what floor 0 laid now (keys, bombs, hearts, the pedestals' practices), and later for
     // what its free chests hold; never the Sanctuary's practice, which stays shut until its sitting (CALL.md)
     this.call = callActive(this.runMastery, sandbox !== null) ? new RootsCall(this.pickups.list) : null;
+    if (!box) this.placeOuterPractices();
     // the Leaves' gift (#316), after the call: the crown's practice is never the Roots' to call
     this.leavesGift = box ? null : this.placeLeavesGift();
     this.branchGifts = box ? [] : this.placeBranchGifts();
@@ -1273,6 +1318,12 @@ export class Game {
     this.showCompletion();
   }
 
+  /** An unmanned tame v52 worm never sinks on its own. Away from the basin it is safe to save without its live pose. */
+  private wormCheckpointAway(): boolean {
+    const t = this.dw?.terrain, { x, z } = this.player.body;
+    return !!(t?.biomes.outerLandmarks?.desert && this.worm?.checkpointAway() && !t.deepAt(x, z));
+  }
+
   /** The state the calm rule reads (RUN-SAVE §4), as plain values: `calmRefusal` (save/run-calm.ts) decides. */
   calmView(): CalmView {
     const states = [...this.roomState.values()];
@@ -1289,7 +1340,7 @@ export class Game {
       roomSealed: states.some(r => r.sealed),
       fighting: states.some(r => r.started && !r.cleared) || this.omens.length > 0,
       challenge: [...this.challenges.values()].some(c => c.active),
-      boss: [...this.bossRooms.values()].some(b => b.spawned && !b.defeated) || (this.worm !== null && !this.worm.calm),
+      boss: [...this.bossRooms.values()].some(b => b.spawned && !b.defeated) || (this.worm !== null && !this.worm.calm && !this.wormCheckpointAway()),
       bombs: (this.debris.fuse.some(f => f > 0) ? 1 : 0) + this.bombBlast.size,
       intentions: this.intents.count,
       missiles: this.missiles.list.length,
@@ -1313,6 +1364,7 @@ export class Game {
     const allies: Record<string, string[]> = {};
     for (const kind of ALLY_KINDS) allies[kind] = [...this.allies.defs(kind)];
     const lying = this.pickups.list.filter(q => !q.taken);
+    const openedOuterChests = this.chests.flatMap(c => c.spec.outerId && c.opened ? [c.spec.outerId] : []).sort();
     return {
       header: {
         runVersion: RUN_VERSION, genVersion: this.rng.genVersion, runId: this.runId, savedAt: now, floor: this.depth,
@@ -1329,9 +1381,11 @@ export class Game {
         room: this.room, depth: this.depth, maxDepth: this.maxDepth,
       },
       things: {
-        chests: this.chests.map(c => ({ opened: c.opened, refused: c.refused })),
+        chests: this.chests.filter(c => !c.spec.outerId).map(c => ({ opened: c.opened, refused: c.refused })),
+        ...(openedOuterChests.length ? { openedOuterChests } : {}),
         doors: this.doors.list.map(d => ({ locked: !!d.locked, broken: d.broken })),
         pickups: lying.map(q => ({
+          ...(q.outerRewardId ? { outerRewardId: q.outerRewardId } : {}),
           type: q.type, x: q.x, y: q.y, z: q.z, room: q.room, item: q.item?.id ?? null,
           carried: q.carried ? carriedPlain(q.carried) : null, heart: q.heart,
         })),
@@ -1394,7 +1448,9 @@ export class Game {
       wanderLaps: [...this.wanderLaps].map(([id, lap]) => [id, ...lap.state()]),
       summoner: [...this.summoner],
       projectionSeq: [...this.projectionSeq],
-      worm: w && this.wormRng ? { ...w.saveState(), rng: this.wormRng.state() } : null,
+      ...(this.iceGuards ? { iceGuards: this.iceGuards.save(), iceSquadCount: this.iceGuards.guards.length, iceBeamBlocks: this.iceGuards.saveBeamIce() } : {}),
+      ...(this.harbour ? { harbourSpent: this.harbour.snapshot() } : {}),
+      worm: w && this.wormRng ? { ...w.saveState(this.wormCheckpointAway()), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
       lavaSpent: this.lavaSpent,
@@ -1415,6 +1471,10 @@ export class Game {
     this.wanderLaps = new Map(x.wanderLaps.map(([k, active, last, steps]) => [id(k), WanderLap.from([active, last, steps])]));
     this.summoner = new Map(x.summoner.map(([k, v]) => [id(k), id(v)]));
     this.projectionSeq = new Map(x.projectionSeq.map(([k, v]) => [id(k), v]));
+    // An earlier v52 preview that already visited the castle must not materialize a new company mid-save.
+    this.iceGuards?.restore(x.iceGuards ?? [], x.iceSquadCount ?? (x.iceGuards?.length ? 3 : undefined));
+    this.iceGuards?.restoreBeamIce(x.iceBeamBlocks);
+    if (x.harbourSpent) this.harbour?.restore(x.harbourSpent);
     if (this.worm && x.worm) {
       this.worm.loadState(x.worm);
       this.wormRng?.setState(x.worm.rng);
@@ -1448,9 +1508,22 @@ export class Game {
     for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);
     const world = restoreWorld(this.dw, s.world);
     if (!world.ok) return { ok: false, reason: world.reason };
+    if (!this.backdropOnly && this.dw.terrain?.biomes.outerLandmarks?.desert) this.sandFall.wakeRestored(s.world.terrain);
+    const outerRewards = new Map(this.pickups.list.flatMap(p => p.outerRewardId && p.item ? [[p.outerRewardId, p.item.id] as const] : []));
+    const shore = this.dw.terrain;
+    const portReward = shore?.biomes.outerLandmarks?.port?.reward;
+    // In the unpublished first v52 preview, the untouched practice was on a shoal rather than in the dive cave.
+    const previewPort = shore && portReward?.id === 'port:freediving' ? {
+      from: { x: shore.biomes.village.x + 34.5, y: shore.surfaceY - 2.75, z: shore.biomes.village.z + 4.5 },
+      to: { x: portReward.x + 0.5, y: shore.surfaceY + portReward.d + 0.25, z: portReward.z + 0.5 },
+    } : undefined;
+    const savedPickups = validateOuterRewardPickups(s.things.pickups, outerRewards, s.header.genVersion, previewPort);
+    if (!savedPickups) {
+      return { ok: false, reason: 'terrain', detail: 'Unknown outer practice anchor' };
+    }
     for (const k of s.rooms.activated) this.activate(k);
     this.restoreRooms(s);
-    const laid = this.restoreThings(s);
+    const laid = this.restoreThings({ ...s, things: { ...s.things, pickups: savedPickups } });
     if (this.backdropOnly) this.doors.poseForBackdrop();
     this.restorePractices(s);
     this.restorePlayer(s);
@@ -1510,13 +1583,24 @@ export class Game {
 
   private restoreThings(s: RunSnapshot): Pickup[] {
     const t = s.things;
+    const dungeonChests = this.chests.filter(c => !c.spec.outerId);
     t.chests.forEach((c, i) => {
-      const live = this.chests[i];
+      const live = dungeonChests[i];
       if (!live) return;
       live.opened = c.opened; live.refused = c.refused;
       // an opened chest has dispensed: its model leaves the scene, the opened block comes from the voxel log
       if (c.opened) this.chestViews.remove(live.view);
     });
+    const opened = new Set(t.openedOuterChests);
+    for (const live of this.chests) {
+      const s = live.spec;
+      if (!s.outerId || !opened.has(s.outerId)) continue;
+      live.opened = true;
+      // The saved terrain delta normally already cleared it. The keyed state also guards against an
+      // opened formula chest reappearing, without deleting a block the player put there afterwards.
+      if (this.dw.get(s.x, s.y, s.z) === MAT.chest) this.dw.set(s.x, s.y, s.z, AIR);
+      this.chestViews.remove(live.view);
+    }
     t.doors.forEach((d, i) => {
       const live = this.doors.list[i];
       if (!live) return;
@@ -1529,10 +1613,11 @@ export class Game {
     for (const sp of t.pickups) {
       const item = sp.item ? ITEM_BY_ID.get(sp.item) ?? null : null;
       const carried = sp.carried ? carriedFrom(sp.carried) ?? null : null;
-      const same = free.filter(q => !used.has(q) && q.type === sp.type && (q.item?.id ?? null) === sp.item && q.room === sp.room && q.heart === sp.heart
+      const same = free.filter(q => !used.has(q) && q.outerRewardId === sp.outerRewardId && q.type === sp.type && (q.item?.id ?? null) === sp.item && q.room === sp.room && q.heart === sp.heart
         && JSON.stringify(q.carried ? carriedPlain(q.carried) : null) === JSON.stringify(sp.carried));
       same.sort((a, b2) => Math.hypot(a.x - sp.x, a.y - sp.y, a.z - sp.z) - Math.hypot(b2.x - sp.x, b2.y - sp.y, b2.z - sp.z));
       const q = same[0] ?? this.pickups.add(sp.type as PickupType, sp.x, sp.y, sp.z, sp.room, item, 0, typeof carried === 'number' ? null : carried, sp.heart as HeartKind);
+      if (sp.outerRewardId) q.outerRewardId = sp.outerRewardId;
       q.x = sp.x; q.y = sp.y; q.z = sp.z; q.vx = q.vy = q.vz = 0; q.flying = false;
       used.add(q);
       laid.push(q);
@@ -1797,8 +1882,13 @@ export class Game {
    * tracks it (achievement-keeper.ts). A run that started on the debug page advances nothing.
    */
   private endRoots() {
-    const page = this.roots?.endRun();
-    if (page !== undefined) this.bus.emit('pageReached', { page });
+    const book = this.roots;
+    if (!book) return;
+    const wasUnlocked = book.current <= this.meta.roots.page;
+    const confirmedLast = book.canConfirmLastPage;
+    const page = book.endRun();
+    if (page !== undefined) this.bus.emit('pageReached', { page, final: wasUnlocked && book.book.atBookEnd });
+    else if (confirmedLast) this.bus.emit('pageReached', { page: book.current, final: true });
   }
 
   /**
@@ -1847,6 +1937,7 @@ export class Game {
     this.bus.on('blockPlaced', { priority: 300, source, fn: p => this.achieved('blockPlaced', p) });
     this.bus.on('blockPlaced', { priority: 300, source, fn: () => this.builds.record() });
     this.bus.on('bookBack', { priority: 300, source, fn: p => this.achieved('bookBack', p) });
+    this.bus.on('outerPracticeCollected', { priority: 300, source, fn: p => this.achieved('outerPracticeCollected', p) });
     this.bus.on('bedrockTouch', { priority: 300, source, fn: p => this.achieved('bedrockTouch', p) });
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
     this.bus.on('completionFull', { priority: 300, source, fn: p => this.achieved('completionFull', p) });
@@ -2335,7 +2426,30 @@ export class Game {
     }
   }
 
-  private chestFacing(s: ChestSpec) {
+  private placeOuterPractices() {
+    const t = this.dw.terrain;
+    if (!t) return;
+    for (const a of outerPracticeAnchors(t.biomes.outerLandmarks)) {
+      const item = ITEM_BY_ID.get(a.item);
+      if (!item) throw new Error(`Unregistered outer practice: ${a.item}`);
+      const p = this.pickups.add('item', a.x + 0.5, t.surfaceY + a.d + 0.25, a.z + 0.5, SURFACE, item);
+      p.outerRewardId = a.id;
+      stampOuterPractice(p, a.id);
+    }
+  }
+
+  private registerOuterChests() {
+    const t = this.dw.terrain;
+    if (!t) return;
+    for (const a of outerChestAnchors(t.biomes.outerLandmarks)) {
+      const spec: ChestSpec = { room: -1, x: a.x, y: t.surfaceY + a.d, z: a.z, keys: a.keys, item: null, outerId: a.id };
+      // Direction is fixed before player edits; query the formula directly, not the distant streamed chunks.
+      const face = this.chestFacing(spec, (x, y, z) => t.base(x, y, z) !== AIR);
+      this.chests.push({ spec, opened: false, refused: false, view: this.chestViews.add(spec, face.angle, face.tight) });
+    }
+  }
+
+  private chestFacing(s: ChestSpec, solid = (x: number, y: number, z: number) => this.solid(x, y, z)) {
     const r = this.rooms.get(s.room), cx = s.x + 0.5, cz = s.z + 0.5;
     let tx = r ? r.x0 + r.w / 2 : cx, tz = r ? r.z0 + r.d / 2 : cz + 1;
     if (Math.hypot(tx - cx, tz - cz) < 1.5) {
@@ -2346,7 +2460,7 @@ export class Game {
       }
     }
     const dx = tx - cx, dz = tz - cz, len = Math.hypot(dx, dz) || 1;
-    const free = (x: number, z: number) => !this.solid(x, s.y, z) && !this.solid(x, s.y + 1, z);
+    const free = (x: number, z: number) => !solid(x, s.y, z) && !solid(x, s.y + 1, z);
     let best = { angle: 0, tight: true }, score = -Infinity;
     for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
       const back = free(s.x - fx, s.z - fz), front = free(s.x + fx, s.z + fz);
@@ -2408,6 +2522,7 @@ export class Game {
       }),
       // runs before install: the fields still hold the world being left
       clearTransient: () => {
+        if (this.below) { this.harbour?.clear(); this.portFittings?.dispose(); }
         this.intents.clear(); this.particles.clear(); this.blasts.clear(); this.enemies.clearHazards(); this.missiles.clear();
         // the sky's hindrances run only in the sky: they end as it is left
         if (this.realm === 'sky') this.sky?.leave();
@@ -2490,9 +2605,12 @@ export class Game {
   /** The element simulation of a world, with the game's hooks (the same rules in both worlds). */
   private elementSim(world: VoxelSpace, seed: number): ElementSim {
     const sim = this.newElementSim(world, seed);
+    // The independently streamed Sky does not feed the dungeon's falling-sand queue.
+    if (world !== this.dw) return sim;
     // falling sand hears every changed cell too (worm-desert/README.md): a cell that turns to air under sand starts it falling
     const wake = world.onChange;
-    world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z); };
+    const placedFalls = supportsOuterLandmarks(this.rng.genVersion);
+    world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z, placedFalls); };
     return sim;
   }
 
@@ -2547,7 +2665,9 @@ export class Game {
       bar: b => this.hud.bossBar(b ? { name: t(b.name), ratio: b.ratio } : null),
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
-      gift: (itemId, x, y, z) => { this.ejectReward(this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(itemId) ?? null), 1.5, 3); },
+      gift: (itemId, x, y, z) => {
+        this.ejectReward(this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(itemId) ?? null), 1.5, 3);
+      },
       travel: tr => this.gate.start(tr),
       drainSpirit: n => { this.spirit = Math.max(0, this.spirit - n); },
       spirit: () => this.spirit,
@@ -2654,6 +2774,10 @@ export class Game {
 
   /** The test bench's zone buttons: stands the player on the surface of an Outer Void zone (world/outer-zones.ts),
    *  from underground or the surface. False in the sky, in the sandbox, while a fade runs, or with no surface. */
+  debugZoneDirection(zone: OuterZone) {
+    return this.dw?.terrain?.biomes.directionOf(OUTER_ZONE_BIOME[zone])?.cardinal;
+  }
+
   debugZone(zone: OuterZone): boolean {
     this.markDebugCommand();
     const m = this.dw?.terrain;
@@ -3151,6 +3275,7 @@ export class Game {
     const rng = this.rng.fork('worm');
     this.wormRng = rng;
     const [cx, cz] = wormDesertCentre(t.cx, t.cz);
+    const solid = (x: number, y: number, z: number) => this.solid(x, y, z);
     this.wormView ??= new WormView(this.dungeonRoot);
     return new SandWorm({
       ground: (x, z) => SURFACE_Y + t.height(Math.floor(x), Math.floor(z)) + 1,
@@ -3159,8 +3284,81 @@ export class Game {
       // the ambush is heard before it is seen: a loud tremor and a long shake with the first crack (owner)
       rumble: () => { sfx3.tremor(); this.hud.shake(0.9); },
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
-      burrow: (x, y, z) => { if (t.deepAt(x, z) && !this.bodyIn(x, y, z)) this.sandFall.remove(x, y, z); },
+      excavatesLandmarks: t.biomes.outerLandmarks?.desert !== undefined,
+      isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
+      solidTerrain: solid,
+      burrow: (x, y, z) => {
+        if (!t.deepAt(x, z) || this.bodyIn(x, y, z)) return;
+        if (!t.biomes.outerLandmarks?.desert) { this.sandFall.remove(x, y, z); return; }
+        const material = this.world.get(x, y, z);
+        if (material !== AIR && !this.outerChestSupportAt(x, y, z) &&
+            !sheltersDesertChest(this.world, SURFACE_Y, x, y, z, material)) this.sandFall.remove(x, y, z);
+      },
     }, cx, cz);
+  }
+
+  /** A v50/v51 biome has no ice landmark: do not retrofit defenders or terrain edits into those runs. */
+  private newIceGuards(sandbox: boolean): IceGiants | null {
+    const t = this.dw.terrain;
+    if (!t || sandbox || !t.biomes.outerLandmarks?.ice) return null;
+    const ground = (x: number, z: number) => {
+      x = Math.floor(x); z = Math.floor(z);
+      const natural = SURFACE_Y + t.height(x, z);
+      // The soles follow the surface (including their own ice pads), not a wall above the body.
+      for (let y = natural + 1; y >= natural - 4; y--) if (this.dw.get(x, y, z) !== AIR) return y + 1;
+      return natural - 4;
+    };
+    // The squad asks for the same few cells on successive frames. Invalidate this bounded stencil
+    // on actual voxel mutation; never reuse collision data across player edits or a new world.
+    let revision = -1; const solids = new Map<string, boolean>();
+    const writeFoot = (x: number, y: number, z: number, value: number) => {
+      if (revision !== this.dw.version) solids.clear();
+      this.dw.set(x, y, z, value);
+      solids.delete(x + ',' + y + ',' + z);
+      revision = this.dw.version;
+    };
+    const solid=(x:number,y:number,z:number)=>{
+      if(revision!==this.dw.version||solids.size>32768){solids.clear();revision=this.dw.version;}
+      const key=x+','+y+','+z,known=solids.get(key);
+      if(known!==undefined)return known;
+      const value=this.dw.solid(x,y,z);solids.set(key,value);return value;
+    };
+    const squad: IceGiants = new IceGiants(t.cx, t.cz, { ground, solid,
+      step: (x, y, z, dx, dz) => {
+        const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
+        const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
+        if (squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) writeFoot(bx, by, bz, AIR);
+        // Add at most one layer over original grade, never replace stone, player props, or the player's body.
+        const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
+        if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) writeFoot(x, gy, z, MAT.ice);
+      },
+      strike: n => { this.damageActor(this.player, n, 'contact', 'ice-giant', 'world'); },
+      freeze: seconds => this.player.freeze(seconds),
+      cue: (kind, { x, y, z }) => {
+        if (kind === 'beam-charge') spatial.cue('field', x, y, z);
+        else if (kind === 'beam-lock') spatial.cue('line', x, y, z);
+        else if (kind === 'beam-fire') spatial.cue('sweep', x, y, z);
+        else if (kind === 'beam-hit') spatial.cue('phase', x, y, z);
+        else if (kind === 'melee-charge') spatial.cue('windup', x, y, z);
+        else if (kind === 'stomp') spatial.cue('quake', x, y, z);
+        else if (kind === 'hand') spatial.cue('sweep', x, y, z);
+        if (kind === 'stomp' || kind === 'hand' || kind === 'beam-hit' || kind === 'beam-track' || kind === 'beam-charge')
+          this.particles.burst(x, y + .14, z, pal('cold.body'), kind === 'beam-track' ? 4 : kind === 'beam-charge' ? 6 : 10,
+            kind === 'beam-track' ? 1.4 : 2.5, .075);
+      },
+      isBeamIce: (x, y, z) => this.dw.get(x, y, z) === MAT.ice,
+      placeBeamIce: (x, y, z) => {
+        if (!squad.legal(x, z) || this.dw.get(x, y, z) !== AIR || !solid(x, y - 1, z) || this.bodyIn(x, y, z) ||
+          this.enemies.list.some(e => e.alive && x + 1 > e.body.x - e.body.hw && x < e.body.x + e.body.hw &&
+            y + 1 > e.body.y && y < e.body.y + e.body.h && z + 1 > e.body.z - e.body.hw && z < e.body.z + e.body.hw)) return false;
+        writeFoot(x, y, z, MAT.ice);
+        this.particles.burst(x + .5, y + .5, z + .5, mat(MAT.ice).colors[2], 9, 2.5, .08);
+        spatial.cue('bolt', x + .5, y + .5, z + .5);
+        return true;
+      },
+      shatter: (x,y,z) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); },
+    }, this.seed);
+    return squad;
   }
 
   /** One cell of the crack line: the top block of the column breaks if it is sand (one block, never a body's cell). */
@@ -3168,16 +3366,74 @@ export class Game {
     const t = this.dw.terrain;
     if (!t) return;
     const y = SURFACE_Y + t.height(x, z);
-    if (this.world.get(x, y, z) !== MAT.sand || this.bodyIn(x, y, z)) return;
+    if (this.world.get(x, y, z) !== MAT.sand || this.bodyIn(x, y, z) || this.outerChestSupportAt(x, y, z)) return;
+    if (t.biomes.outerLandmarks?.desert) {
+      // A warning is dust, not an invisible dig ahead of the actual mouth.
+      this.particles.burstRamp(x + .5, y + 1, z + .5, mat(MAT.sand).colors, 7, 1.6, .055);
+      return;
+    }
     this.world.set(x, y, z, AIR);
     this.particles.burst(x + 0.5, y + 0.9, z + 0.5, mat(MAT.sand).colors[0], 14, 3.5, 0.1);
     sfx.break(0);
   }
 
-  /** Whether the cell holds the player's body (falling sand and the cracks wait for it to move). */
+  private outerChestSupportAt(x: number, y: number, z: number): boolean {
+    if (!this.dw.terrain?.biomes.outerLandmarks) return false;
+    return this.chests.some(c => c.spec.outerId && c.spec.x === x && c.spec.z === z && c.spec.y - 1 === y);
+  }
+
+  /** Whether the cell holds the player; never excavate a voxel through them. */
   private bodyIn(x: number, y: number, z: number): boolean {
     const b = this.player.body;
     return x + 1 > b.x - b.hw && x < b.x + b.hw && z + 1 > b.z - b.hw && z < b.z + b.hw && y + 1 > b.y && y < b.y + b.h;
+  }
+
+  private updateSand(dt: number) {
+    if (!this.sandFall.pending) return;
+    const modern = supportsOuterLandmarks(this.rng.genVersion);
+    const excavates = this.dw.terrain?.biomes.outerLandmarks?.desert !== undefined;
+    const blocked = (x: number, y: number, z: number) => this.bodyIn(x, y, z);
+    if (!modern) { this.sandFall.step(this.world, undefined, blocked, excavates); return; }
+
+    const b = this.player.body;
+    type Impact = { x: number; y: number; z: number; m: number; distance: number };
+    const close = (x: number, y: number, z: number, m: number, radius: number, best?: Impact) => {
+      const dd = (x + .5 - b.x) ** 2 + (y + .5 - b.y - this.player.eyeHeight) ** 2 + (z + .5 - b.z) ** 2;
+      if (dd >= (best?.distance ?? radius * radius)) return best;
+      return { x: x + .5, y: y + .5, z: z + .5, m, distance: dd };
+    };
+    let cut: Impact | undefined, rest: Impact | undefined;
+    const hearCut = this.time >= this.wormCutFxAt, hearRest = this.time >= this.sandSettleFxAt;
+    this.sandFall.step(this.world, undefined, blocked, excavates, {
+      dt,
+      excavated: (x, y, z, m) => { if (hearCut) cut = close(x, y, z, m, 30, cut); },
+      settled: (x, y, z) => { if (hearRest) rest = close(x, y, z, MAT.sand, 18, rest); },
+    });
+    if (cut) {
+      this.wormCutFxAt = this.time + .22;
+      this.particles.burstRamp(cut.x, cut.y + .3, cut.z, mat(cut.m).colors, 10, 4.2, .095);
+      sfxWorld.wormCut(cut.x, cut.y, cut.z);
+    }
+    if (rest) {
+      this.sandSettleFxAt = this.time + .27;
+      this.particles.burstRamp(rest.x, rest.y + .46, rest.z, mat(MAT.sand).colors, 7, 1.1, .05);
+      sfxWorld.sandSettle(rest.x, rest.y, rest.z);
+    }
+  }
+
+  /** Like a projection, a player whose head is inside an actual solid takes regular ticks.
+   * Edge/foot contact, fluids, and intentionally phased players are not entombed. */
+  private playerHeadBuried(): boolean {
+    const p = this.player, b = p.body;
+    return supportsOuterLandmarks(this.rng.genVersion) && !p.dead && !p.ghost && !this.phasing &&
+      this.world.solid(Math.floor(b.x), Math.floor(b.y + p.eyeHeight), Math.floor(b.z));
+  }
+
+  private playerSolidBreath(dt: number) {
+    const p = this.player;
+    if (!this.solidBreath.step(dt, this.playerHeadBuried(), SUFFOCATION_INTERVAL)) return;
+    if (p.invulnT < 1e-8) p.invulnT = 0; // the preceding one-second tick's floating-point remainder
+    if (this.damageActor(p, SUFFOCATION_TICK, 'suffocate', 'suffocate', 'world')) sfx3.buried();
   }
 
   /** Before the body moves: the worm moves, its leap may hit, and a body on its back is carried with it. */
@@ -3541,11 +3797,38 @@ export class Game {
     return this.habitatTerrain ??= biomeTerrainOf(m);
   }
 
-  /** The habitats' frame: the biome cells round the player, then spawning, removing and keeping the flocks. */
+  /** New exterior generation only. Dry rooms, the Sky and the legacy stilt village have no reef. */
+  private newHarbour(sandbox: boolean): HarbourReef | null {
+    const t = this.dw.terrain;
+    if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
+    const v = t.biomes.village;
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis);
+    const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
+    return new HarbourReef(v.x, v.z, t.surfaceY, {
+      wet: (x,y,z) => saltwater(t, wet, x,y,z),
+      spawn: pos => {
+        const e = this.enemies.spawn(HARBOUR_RAY, this.actors.newId(), -1, pos.x, pos.y, pos.z, HARBOUR_RAY.hp!,
+          HARBOUR_RAY.speed, HARBOUR_RAY.contactDamage, new Set(['creature']));
+        e.faction = 'neutral'; e.spawning = 0;
+        this.actors.add(e);
+        return e;
+      },
+      remove: e => this.removeHabitatMember(e),
+      touch: e => this.contact(e, this.player),
+      warn: e => {
+        const b = e.body;
+        spatial.cue('windup', b.x, b.y, b.z);
+        this.particles.burst(b.x,b.y+b.h,b.z,pal('el.water.foam'),6,0.8,0.05);
+      },
+    }, t.biomes.coastAxis);
+  }
+
   private updateHabitats(dt: number) {
     const b = this.player.body, t = this.biomeTerrain();
     if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z))) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
     this.habitats.update(dt, b.x, b.y, b.z);
+    this.harbour?.update(dt, b, b.h);
+    if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 
   /** Member `k` of a habitat's flock: its kind's body and polarity, the flock's way of living, its remembered growth. */
@@ -5376,6 +5659,9 @@ export class Game {
     const shielded = this.fireShielded(b.x, b.y + b.h / 2, b.z);
     const hot = [m.feet, m.mid, m.head].filter((d): d is ElementDef => !!d && d.harm > 0 && !(shielded && d.key === 'fire') && !(walk && d.key === 'lava')).sort((a, c) => c.harm - a.harm)[0];
     if (hot) this.damageActor(p, hot.harm, 'fire', hot.key, 'world', 0, 0, undefined, p.invulnT > 0 ? null : this.hotSource(b, hot.key));
+    // Solid displaces the water byte; a buried head still has no air. Keep the
+    // aquatic clock and reserve unchanged until the head is free again.
+    if (this.playerHeadBuried()) return;
     // breath: drains with your head under water, refills fast at the surface
     const max = this.stats.get('breath');
     if (m.head?.breath) {
@@ -6032,10 +6318,14 @@ export class Game {
    */
   private absorbPickup(p: Pickup): boolean {
     if (p.type === 'item') {
-      if (!p.item) return false;
+      if (!p.item || p.taken) return false;
       const id = p.item.id;
+      const award = authoredOuterPractice(p);
       this.pickups.take(p);
       this.give(id);
+      if (award?.source === 'port:freediving' && id === FREEDIVING_ID) this.player.breath = this.stats.get('breath');
+      if (award && this.below) this.bus.emit('outerPracticeCollected', award);
+      if (p.outerRewardId) this.runSave?.request();
       return true;
     }
     if (p.type === 'part' || p.type === 'flask') return false;
@@ -6102,6 +6392,8 @@ export class Game {
       const s = c.spec, dist = Math.hypot(b.x - (s.x + 0.5), b.z - (s.z + 0.5));
       if (dist > 3) c.refused = false;
       if (c.refused || dist > 1.5 || b.y < s.y - 1.2 || b.y > s.y + 2.2) continue;
+      // A proximity check must not spend keys through a landmark's wall.
+      if (s.outerId && !this.visibleOuterChest(s, b.x, b.y + this.player.eyeHeight, b.z)) continue;
       if (s.meditation) {
         c.refused = true;
         this.openSanctuary((outcome, meditation, seconds) => this.answerTutorialChest(c, outcome, meditation, seconds), 1, () => this.rootsGuard(c.spec).next());
@@ -6109,6 +6401,12 @@ export class Game {
       }
       this.openKeyedChest(c);
     }
+  }
+
+  private visibleOuterChest(s: ChestSpec, x: number, y: number, z: number): boolean {
+    const dx = s.x + 0.5 - x, dy = s.y + 0.5 - y, dz = s.z + 0.5 - z;
+    const hit = raycastVoxels((a, b, c) => this.world.solid(a, b, c), x, y, z, dx, dy, dz, Math.hypot(dx, dy, dz));
+    return hit !== null && hit.x === s.x && hit.y === s.y && hit.z === s.z;
   }
 
   private openKeyedChest(c: { spec: ChestSpec; opened: boolean; refused: boolean; view: ChestView }) {
@@ -6255,14 +6553,17 @@ export class Game {
       // a free chest of the Roots draws from its own fork and its practice from the Roots' pool (REWARDS §5): it never moves
       // the loot stream the floors below read. Any other chest draws from the loot stream as before.
       const roots = s.draws !== undefined;
-      out.push(...rollChestContents(roots ? rootsFork(this.rng, 'open', s.x, s.y, s.z) : this.rng.stream('loot'), {
+      const lootRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId)
+        : roots ? rootsFork(this.rng, 'open', s.x, s.y, s.z) : this.rng.stream('loot');
+      out.push(...rollChestContents(lootRng, {
         floor: depthOf(s.y), luck: this.stats.get('luck'), draws: s.draws,
         practice: roots
           ? (r, band) => ITEM_BY_ID.get(drawRootsPractice(this.pools, r, band, this.rootsDrawn)) ?? null
           : (r, band) => ITEM_BY_ID.get(this.pools.drawRuntime('treasure', r, band)) ?? null,
       }));
       // a potion or meal on top (issue #526): its own fork, so the contents above never move
-      const potion = rollChestFlask(this.rng.fork('chest', 'flask', s.x, s.y, s.z), s.keys, out.some(piece => piece.type === 'item'));
+      const flaskRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'flask') : this.rng.fork('chest', 'flask', s.x, s.y, s.z);
+      const potion = rollChestFlask(flaskRng, s.keys, out.some(piece => piece.type === 'item'));
       if (potion) out.push({ type: 'flask', def: null, potion });
     }
     devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.potion ? `flask ${o.potion}` : o.type).join(', ') || 'nothing'}`);
@@ -6290,6 +6591,7 @@ export class Game {
     const s = c.spec;
     world.set(s.x, s.y, s.z, AIR);
     this.chestViews.remove(c.view);
+    if (s.outerId) this.runSave?.request();
   }
 
   private updateSpits(dt: number) {
@@ -7679,6 +7981,21 @@ export class Game {
     saveSettings(record);
   }
 
+  /** Prepare the rendered camera's room and torch uniforms even when the world clock is stopped. */
+  private presentRoomLighting() {
+    const frame = this.objectScan++;
+    if (frame === 0) this.dressing?.prepareStill(id => this.roomState.get(id)?.cleared ?? false);
+    if (!this.roomLight) return;
+    const eye = this.camera.position;
+    this.roomLight.update(eye.x, eye.y, eye.z);
+    // Patch lit materials the first time they are drawn, then pick up new objects a few times a second.
+    if (frame % 15 === 0) {
+      this.roomLight.lightObjects(this.scene, undefined, m => this.dynamicLights.attach(m));
+      this.roomLight.lightObjects(this.hands.scene, this.handsFrame);
+    }
+    this.handsFrame.value.multiplyMatrices(this.camera.matrixWorld, this.hands.camera.matrixWorldInverse);
+  }
+
   /**
    * Feeds the dynamic lights for this frame (DECISIONS §15.1): the practices lying in the world (a soft breath at 0.5 Hz,
    * fading in when they pop), the intentions in flight and the Dr. Launcher's missiles. A switched-off kind gives no
@@ -7927,7 +8244,7 @@ export class Game {
       const under = this.world ? this.elementAt(e.x, e.y, e.z) : null;
       if (under?.fog) {
         this.fogColor.setHex(pal(under.fog.color));
-        fog.near = 0; fog.far = under.fog.far;
+        fog.near = 0; fog.far = divingVisibility(under.key, under.fog.far, this.inventory.has(FREEDIVING_ID));
       } else { fog.near = 6 + k * 30; fog.far = 34 + k * 80; }
       // up the tree the sky turns to night and the stars come out (the cosmos); silence is dark
       const night = THREE.MathUtils.smoothstep(e.y, SURFACE_Y + TREE_ZONES.branches, SURFACE_Y + TREE_ZONES.heaven) * (1 - (this.dw?.terrain?.voidMix(e.x, e.z) ?? 0));
@@ -7943,8 +8260,13 @@ export class Game {
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
       if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
+      this.drawOuterClimate(e.x, e.y, e.z, open, !!under?.fog, running, fog);
       fog.color.copy(this.fogColor);
-    } else { this.sky!.atmosphere(e, this.fogColor, fog, this.stars); this.ascentAtmosphere(fog); }
+    } else {
+      this.hideOuterClimate();
+      this.sky!.atmosphere(e, this.fogColor, fog, this.stars);
+      this.ascentAtmosphere(fog);
+    }
     if (this.backdropOnly && !this.chunks.prepareBackdrop(this.camera, fog.far)) return false;
     if (!this.backdropOnly) easeMaster(dt);
     this.chunks.animate(this.time);
@@ -7954,6 +8276,7 @@ export class Game {
     if (!this.backdropOnly) spatial.listener(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.camDir.x, this.camDir.z);
     this.updateRoots();
     this.kickFov(running);
+    if (below) this.presentRoomLighting();
     // the Sanctuary covers the whole screen: the world under it is not drawn while it does
     this.updateDynamicLights();
     if (!this.hud.sanctuary.covering) {
@@ -7963,6 +8286,47 @@ export class Game {
       if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     return true;
+  }
+
+  /** Surface presentation only. The Tree and the Sky realm have no weather state from here. */
+  private drawOuterClimate(x: number, y: number, z: number, cavern: boolean, submerged: boolean, running: boolean, fog: THREE.Fog) {
+    const a = this.outerAtmosphere, t = this.dw?.terrain;
+    if (!a || !t || this.rng.genVersion < OUTDOOR_ATMOSPHERE_FROM || !this.below || this.sandbox
+      || cavern || submerged || (Math.abs(x - t.cx) + Math.abs(z - t.cz) < BIOME_R)) {
+      this.hideOuterClimate();
+      return;
+    }
+    const s = t.biomes.sample(x, z).byKind;
+    if (s[BIOME.void] >= 1) { this.hideOuterClimate(); return; }
+    const ground = t.height(Math.floor(x), Math.floor(z));
+    const gate = exteriorWeight({ generation: this.rng.genVersion, surfaceWorld: true, cavern, submerged,
+      elevation: y - t.surfaceY - Math.max(ground, s[BIOME.sea] > 0.5 ? SEA : -Infinity) });
+    const bearings = { desert: t.biomes.directionOf(BIOME.desert), ice: t.biomes.directionOf(BIOME.ice),
+      mountains: t.biomes.directionOf(BIOME.mountains), sea: t.biomes.directionOf(BIOME.sea) };
+    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame);
+    if (f.share <= 0.001) { this.hideOuterClimate(); return; }
+    let cover = -Infinity;
+    for (const q of t.biomes.structures) {
+      if (x + 2 >= q.x0 && x - 2 <= q.x1 && z + 2 >= q.z0 && z - 2 <= q.z1)
+        cover = Math.max(cover, q.d1 + t.surfaceY);
+    }
+    const exposure = y >= cover ? 1 : landmarkExposure(x, y, z, cover, (a, b, c) => t.block(a, b, c) !== AIR);
+    const reduced = prefersReducedMotion();
+    const lightweight = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    a.update(f, this.fogColor, this.camera.position, t.surfaceY, bearings.ice, this.rng.root, this.time, exposure, reduced, lightweight);
+    this.fogColor.copy(a.fog);
+    fog.near += exposure * (10 * f.desert + 4 * f.ice + 14 * f.mountains + 5 * f.coast);
+    if (!this.backdropOnly) {
+      if (f.wind > 0.008 && !reduced) this.outerWind ??= new OuterWindView(this.dungeonRoot);
+      this.outerWind?.update(this.camera.position, this.rng.root, this.time, f.wind, exposure, reduced, lightweight);
+      updateOuterWindSound(running ? f.wind * exposure : 0, this.time);
+    }
+  }
+
+  private hideOuterClimate() {
+    this.outerAtmosphere?.hide();
+    this.outerWind?.hide();
+    if (!this.backdropOnly && this.outerAtmosphere) updateOuterWindSound(0, 0);
   }
 
   private simulate(realDt: number) {
@@ -7997,11 +8361,21 @@ export class Game {
     const skyAir = !below && this.realm === 'sky' ? this.skyAirForces() : null;
     if (skyAir) this.skyWind!.advance(dt);
     this.player.airShield = this.stats.get('airShield') >= 1;
-    if (below) this.wormBefore(dt);
+    if (below) {
+      this.wormBefore(dt);
+      this.iceGuards?.tick(dt, b);
+      if (this.iceGuards?.active) this.iceGuardsView ??= new IceGiantsView(this.dungeonRoot);
+    } else this.iceGuards?.suspend();
+    this.iceGuardsView?.update(below ? this.iceGuards : null, b);
+    const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air) => {
         const ev = this.bus.emit('jump', { velocity: v });
         if (ev.cancelled) return null;
+        if (air === 0 && below && !phasing && !this.player.ghost && !this.player.flying) {
+          const escape = this.worm?.shoveEscape(b, this.player.wishX, this.player.wishZ);
+          if (escape) this.player.push(escape[0], 0, escape[1]);
+        }
         sfx.jump(air > 0);
         return ev.velocity;
       },
@@ -8017,8 +8391,11 @@ export class Game {
       ledgeCatch: () => sfx.land(2.5),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing } : { minJump: 1, air: skyAir ?? undefined, phased: phasing });
+    if (below && preWardenContact && !this.player.ghost && !this.player.flying)
+      this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(inp.hit('jump'));
-    if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
+    if (below) this.updateSand(dt);
+    this.playerSolidBreath(dt);
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) {
@@ -8069,16 +8446,6 @@ export class Game {
     this.bus.flush();
     if (below) {
       this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
-      // the rooms nearest the eye and their torches go to the shader (render/room-light.ts)
-      this.roomLight?.update(this.camera.position.x, this.camera.position.y, this.camera.position.z);
-      if (this.roomLight) {
-        // moving things take the rooms' light too: new materials are patched a few times a second (no shadows)
-        if (this.objectScan++ % 15 === 0) {
-          this.roomLight.lightObjects(this.scene, undefined, m => this.dynamicLights.attach(m));
-          this.roomLight.lightObjects(this.hands.scene, this.handsFrame);
-        }
-        this.handsFrame.value.multiplyMatrices(this.camera.matrixWorld, this.hands.camera.matrixWorldInverse);
-      }
       this.trackPlace(dt);
       this.updateLoop(dt);
       this.updateOmens(dt);
@@ -8111,6 +8478,7 @@ export class Game {
   private resetEnding() {
     this.allies = new AllyTally();
     this.companions = null;
+    this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.companionView?.dispose();
     this.companionView = null;
     this.companionChimes = 0;
