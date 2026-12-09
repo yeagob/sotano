@@ -43,6 +43,7 @@ let candidate: { id: ZoneId; since: number } | null = null;
 let meditating = false;
 let firstBossDone = false;
 let outerEpic = false;
+let outerOwnsBoss = false;
 /** Bumped by every new plan: a timer or a fetch of an older plan does nothing. */
 let gen = 0;
 let pending: Exclude<Kind, 'next' | 'enter'> | null = null;
@@ -106,7 +107,10 @@ function ask(kind: Kind) {
     : kind === 'boss' ? { kind, zone: z, first: !firstBossDone }
     : kind === 'next' ? { kind, zone: z, mood } : { kind, zone: z };
   const plan = planner!.plan(s);
-  if (kind === 'boss' && plan.kind === 'play') firstBossDone = true;
+  if (plan.kind === 'play') {
+    if (kind === 'boss') { firstBossDone = true; outerOwnsBoss = false; }
+    if (kind === 'outer-boss') outerOwnsBoss = true;
+  }
   apply(plan);
 }
 
@@ -213,6 +217,7 @@ export const music = {
     music.endIllumination();
     firstBossDone = false;
     outerEpic = false;
+    outerOwnsBoss = false;
     meditating = false;
     mood = 'ambient';
     ask('run-start');
@@ -221,6 +226,7 @@ export const music = {
   illumination(elapsed: number) {
     if (!ending) {
       ending = true;
+      outerOwnsBoss = false;
       gen++;
       pending = null;
       heldByMute = false;
@@ -239,21 +245,30 @@ export const music = {
   /** A room seals with projections in it (or a challenge room starts). */
   combat() { if (mood === 'ambient') ask('combat'); },
   /** A boss room seals with its boss. */
-  boss() { if (mood !== 'boss') ask('boss'); },
+  boss() {
+    // A real dungeon boss takes over an already-playing copy of the same theme without restarting it.
+    if (outerOwnsBoss) { outerOwnsBoss = false; firstBossDone = true; }
+    else if (mood !== 'boss') ask('boss');
+  },
   /** The same cue for the three recurring outer encounters. Not a dungeon first-boss roll or reset. */
   outerEpic(on: boolean) {
     if (outerEpic === on) return;
     outerEpic = on;
     if (on) {
       if (mood !== 'boss') ask('outer-boss');
-    } else if (!meditating && !ending) {
+    } else {
       if (pending === 'outer-boss') pending = null;
-      if (mood === 'boss') ask('fight-end');
+      const owned = outerOwnsBoss;
+      outerOwnsBoss = false;
+      if (owned && !meditating && !ending && mood === 'boss') ask('fight-end');
     }
   },
   /** The fight is over (the room cleared, the boss overcome). */
   fightEnd() {
-    if (outerEpic) return;
+    if (outerEpic) {
+      if (mood === 'boss') outerOwnsBoss = true;
+      return;
+    }
     if (mood !== 'ambient') ask('fight-end');
     else if (pending === 'combat' || pending === 'boss') pending = null;
   },
@@ -275,6 +290,7 @@ export const music = {
   /** The Sanctuary opens: the music stops. */
   meditationOpen() {
     meditating = true;
+    outerOwnsBoss = false;
     gen++;
     pending = null;
     fadeOut(STOP_FADE);

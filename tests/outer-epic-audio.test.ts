@@ -58,6 +58,42 @@ it('plays only the existing boss track, without retriggering or bypassing the mu
     await advance(1750);
     expect(first.t1).toBeLessThan(ctx.currentTime);
     expect(bossRequests()).toHaveLength(1);
+
+    // Sanctuary pauses the game. Even if a cue is requested, then cleared, while it owns audio,
+    // the old request must not play underneath the meditation or on return.
+    music.meditationOpen();
+    const beforeSanctuary = voices().length;
+    music.outerEpic(true);
+    await advance(2000);
+    expect(voices()).toHaveLength(beforeSanctuary);
+    music.outerEpic(false);
+    music.meditationClose();
+    await advance(1000);
+    expect(bossRequests()).toHaveLength(1);
+
+    // An actual dungeon boss can claim the shared loop without a duplicate or a premature fade.
+    music.outerEpic(true);
+    await advance(750);
+    const claimed = voices().at(-1) as unknown as { t1: number };
+    const naturalStop = claimed.t1;
+    const beforeClaim = voices().length;
+    music.boss();
+    music.outerEpic(false);
+    await advance(1000);
+    expect(voices()).toHaveLength(beforeClaim);
+    expect(claimed.t1).toBe(naturalStop);
+    music.fightEnd();
+    await advance(1700);
+    expect(claimed.t1).toBeLessThan(ctx.currentTime);
+
+    // The existing cinematic starts its own score; later outer requests cannot add a boss voice.
+    music.illumination(0);
+    const beforeFinale = voices().length;
+    music.outerEpic(true);
+    await advance(2000);
+    expect(voices()).toHaveLength(beforeFinale);
+    music.outerEpic(false);
+    music.endIllumination();
   } finally {
     setMuted('music', false);
     setVolume('music', 100);
