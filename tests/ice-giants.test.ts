@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, wardenBeamTiming, wardenSquadSize, wardenLegHardness, wardenLegSnapshotCap, WARDEN_TERRITORY, WARDEN_STANCE_LIMIT, isWardenSquadSize, WARDEN_MAX_SQUAD, type Point3 } from '../src/entities/ice-giants';
+import { IceGiant, IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, wardenBeamTiming, wardenSquadSize, wardenVoxelHardness, wardenLegSnapshotCap, WARDEN_TERRITORY, WARDEN_STANCE_LIMIT, isWardenSquadSize, WARDEN_MAX_SQUAD, type Point3 } from '../src/entities/ice-giants';
 import { IceGiantsView } from '../src/render/ice-giants-view';
 import { Group, InstancedMesh, Scene, Vector3 } from 'three';
 import { BASE_STATS } from '../src/core/stats';
@@ -43,7 +43,7 @@ describe('ice castle wardens', () => {
       const knee = wound.cells.findIndex(c => c.part === 'left' && c.y === 4);
       wound.hit(knee, 7);
       const toppled = prior.guards[count - 2];
-      for (const [i, c] of toppled.cells.entries()) if (c.part === 'left' && c.y === 4) toppled.hit(i, toppled.legHardness);
+      for (const [i, c] of toppled.cells.entries()) if (c.part === 'left' && c.y === 4) toppled.hit(i, toppled.voxelHardness);
       const former = prior.save();
       resumed.restore(JSON.parse(JSON.stringify(former)), count);
       expect(resumed.guards).toHaveLength(count);
@@ -66,7 +66,7 @@ describe('ice castle wardens', () => {
       const side={...from,x:from.x+4};
       b.x=side.x;b.z=intended;
       expect(squad.stopPlayer(b,side)).toBe(false);
-      for(const [i,c] of g.cells.entries()) if(c.part==='left'&&c.y===4)g.hit(i,g.legHardness);
+      for(const [i,c] of g.cells.entries()) if(c.part==='left'&&c.y===4)g.hit(i,g.voxelHardness);
       b.x=from.x;b.z=intended;
       expect(squad.stopPlayer(b,from)).toBe(false);
       expect(squad.legal(g.homeX,g.homeZ)).toBe(false);
@@ -283,7 +283,7 @@ describe('ice castle wardens', () => {
     squad.restore(save,3);
     expect(guard.state).toBe('standing');
     expect(guard.crackAt(knee)).toBe(4);
-    expect(guard.damageOn(knee)).toBeLessThan(wardenLegHardness());
+    expect(guard.damageOn(knee)).toBeLessThan(wardenVoxelHardness());
     guard.hit(knee,BASE_STATS.mining);
     expect(guard.gone.has(knee)).toBe(true);
   });
@@ -327,7 +327,7 @@ describe('ice castle wardens', () => {
     expect(squad.beam).toBeUndefined();
     p.z += 5;
     advance(()=>squad.beam?.phase==='charge');
-    for(const [i,c] of guard.cells.entries()) if(c.part==='left'&&c.y===4)guard.hit(i,guard.legHardness);
+    for(const [i,c] of guard.cells.entries()) if(c.part==='left'&&c.y===4)guard.hit(i,guard.voxelHardness);
     squad.tick(1/60,p);
     expect(squad.beam).toBeUndefined();
     expect(freeze).not.toHaveBeenCalled();
@@ -400,7 +400,7 @@ describe('ice castle wardens', () => {
     view.update(squad);
     expect((scene.children[0] as InstancedMesh).count).toBe(squad.guards.reduce((n, g) => n + g.cells.length - g.gone.size, 0));
     // Legacy leg IDs still control defeat on the largest anatomy regardless of how much ice is above them.
-    for (const [i, c] of tallest.cells.entries()) if (c.part === 'left' && c.y === 3) tallest.hit(i, tallest.legHardness);
+    for (const [i, c] of tallest.cells.entries()) if (c.part === 'left' && c.y === 3) tallest.hit(i, tallest.voxelHardness);
     expect(tallest.state).toBe('falling');
     for (let i = 0; i < 53; i++) squad.tick(1 / 60, player);
     expect(tallest.state).toBe('shattered');
@@ -409,7 +409,9 @@ describe('ice castle wardens', () => {
   it('fits a newborn giant to a low cave but never shrinks an existing specimen after two obstructed Continues', () => {
     const original = setup(318), newest = original.squad.guards.find(g => g.variant === 2)!;
     const appended = newest.cells.length - 1, knee = newest.cells.findIndex(c => c.part === 'left' && c.y === 3);
-    newest.hit(appended, BASE_STATS.mining);
+    const chest = newest.cells.findIndex(c => c.part === 'torso' && !c.detail);
+    newest.hit(appended, newest.voxelHardness);
+    newest.hit(chest, 2 * BASE_STATS.mining);
     newest.hit(knee, 3 * BASE_STATS.mining);
     let saved = original.squad.save();
     const make = () => new IceGiants(0, 0, { ...original.world, solid: (_x, y) => y < 30 || y === 50 }, 318, 3);
@@ -424,6 +426,7 @@ describe('ice castle wardens', () => {
       expect(g.variant).toBe(2);
       expect(g.positioned).toBe(false);
       expect(g.gone.has(appended)).toBe(true);
+      expect(g.damageOn(chest)).toBe(2 * BASE_STATS.mining);
       expect(g.damageOn(knee)).toBe(3 * BASE_STATS.mining);
       saved = loaded.save();
     }
@@ -433,6 +436,7 @@ describe('ice castle wardens', () => {
     expect(g.positioned).toBe(true);
     expect(g.cells).toEqual(newest.cells);
     expect(g.gone.has(appended)).toBe(true);
+    expect(g.damageOn(chest)).toBe(2 * BASE_STATS.mining);
     expect(g.damageOn(knee)).toBe(3 * BASE_STATS.mining);
     // Previous canonical snapshots lacked a rank: never reinterpret their IDs as a tall variant.
     const prior = setup();
@@ -487,7 +491,7 @@ describe('ice castle wardens', () => {
     const { squad, guard, player } = setup();
     for (const [i, c] of WARDEN_CELLS.entries())
       if (c.part === 'right' && c.y === 3)
-        guard.hit(i, guard.legHardness);
+        guard.hit(i, guard.voxelHardness);
     const next = setup();
     next.squad.restore(JSON.parse(JSON.stringify(squad.save())));
     expect(next.guard.state).toBe('falling');
@@ -575,12 +579,12 @@ describe('ice castle wardens', () => {
     expect(guard.z).toBeLessThan(edge - 1);
     for (const [i, c] of WARDEN_CELLS.entries())
       if (c.y === 7 && c.part === 'right')
-        guard.hit(i, guard.legHardness);
+        guard.hit(i, guard.voxelHardness);
     expect(guard.state).toBe('falling');
   });
   it('Continue never materialises a restored body through edited ice or loses removed limbs when all nearby stances are blocked', () => {
     const { guard, squad } = setup(), hole = WARDEN_CELLS.findIndex(c => c.part === 'head');
-    guard.hit(hole, BASE_STATS.mining);
+    guard.hit(hole, guard.voxelHardness);
     const saved = squad.save(), next = setup(), oldX = guard.x, oldZ = guard.z;
     next.world.solid = (x, y, z) => y < 30 || (Math.abs(x - oldX) < 2 && Math.abs(z - oldZ) < 2 && y === 41);
     next.squad.restore(saved);
@@ -599,7 +603,7 @@ describe('ice castle wardens', () => {
   });
   it('two successive Continues at the patrol boundary preserve missing cubes even if the only nearby clear cell is outside the leash',()=>{
     const first=setup(),hole=WARDEN_CELLS.findIndex(c=>c.part==='head');
-    first.guard.hit(hole, BASE_STATS.mining); first.guard.x=first.guard.homeX+WARDEN_STANCE_LIMIT-1;
+    first.guard.hit(hole, first.guard.voxelHardness); first.guard.x=first.guard.homeX+WARDEN_STANCE_LIMIT-1;
     let snapshot=first.squad.save();
     for(let i=0;i<2;i++){
       const load=setup(),hx=load.guard.homeX,hz=load.guard.homeZ;
@@ -612,10 +616,48 @@ describe('ice castle wardens', () => {
     const next=setup();next.squad.restore(snapshot);expect(next.guard.positioned).toBe(true);expect(next.guard.gone.has(hole)).toBe(true);
     snapshot[0].x=first.guard.homeX+WARDEN_STANCE_LIMIT+15;next.squad.restore(snapshot);expect(next.guard.gone.has(hole)).toBe(true);expect(next.guard.x).toBe(next.guard.homeX);
   });
-  it('the weapon and shoulders have destructible cubes, not a second health pool', () => {
+  it.each([[undefined, 5], [0, 5], [1, 10], [2, 25]] as const)(
+    'all numbered cubes of rank %s absorb %i clean hits, outside the leg-only defeat rule', (rank, hits) => {
+      const giant = new IceGiant(0, 0, 0);
+      giant.setVariant(rank);
+      expect(giant.voxelHardness).toBe(hits * BASE_STATS.mining);
+      // Census includes every appended rib, both eyes, rune, shoulders, crown, maul and each leg.
+      for (let i = 0; i < giant.cells.length; i++) {
+        expect(giant.hit(i, (hits - 1) * BASE_STATS.mining)).toBe(true);
+        expect(giant.gone.has(i)).toBe(false);
+        expect(giant.damageOn(i)).toBe((hits - 1) * BASE_STATS.mining);
+        expect(giant.crackAt(i)).toBe(4);
+      }
+      const snapshot = giant.save();
+      expect(snapshot.legDamage!.length + snapshot.bodyDamage!.length).toBe(giant.cells.length);
+      expect(giant.state).toBe('standing');
+      // Remove every non-leg voxel. Breaking neither the anatomy nor the weapons can topple it.
+      for (const [i, c] of giant.cells.entries()) {
+        if (c.part === 'left' || c.part === 'right' || giant.gone.has(i)) continue;
+        expect(giant.hit(i, BASE_STATS.mining)).toBe(true);
+        expect(giant.gone.has(i)).toBe(true);
+      }
+      expect(giant.save().bodyDamage).toBeUndefined();
+      expect(giant.state).toBe('standing');
+      const [a, b] = giant.cells.flatMap((c, i) => c.part === 'left' && c.y === 4 ? [i] : []);
+      giant.hit(a, BASE_STATS.mining);
+      expect(giant.state).toBe('standing');
+      giant.hit(b, BASE_STATS.mining);
+      expect(giant.state).toBe('falling');
+    }
+  );
+
+  it('detaches the maul only after the hardened grip breaks, with no dangling saved cracks', () => {
     const { guard, squad } = setup(), grip = WARDEN_CELLS.findIndex(c => c.detail === 'grip');
-    expect(at(guard.cell(grip), squad, true)).toBe(true);
+    const maul = WARDEN_CELLS.findIndex(c => c.detail === 'club' && c.x >= 4 && c.z > 1.16);
+    guard.hit(maul, BASE_STATS.mining);
+    guard.hit(grip, guard.voxelHardness - BASE_STATS.mining);
+    expect(guard.save().bodyDamage).toEqual([[maul, BASE_STATS.mining], [grip, guard.voxelHardness - BASE_STATS.mining]]);
+    expect(guard.gone.has(maul)).toBe(false);
+    guard.hit(grip, BASE_STATS.mining);
     expect(guard.gone.has(grip)).toBe(true);
+    expect(guard.gone.has(maul)).toBe(true);
+    expect(guard.save().bodyDamage).toBeUndefined();
     expect(guard.state).toBe('standing');
     expect(at(guard.cell(grip), squad, true)).toBe(false);
   });
