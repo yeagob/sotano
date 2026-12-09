@@ -3351,7 +3351,7 @@ export class Game {
       refresh();
     };
     const canCrushIce = (x: number, y: number, z: number) => !protectedGround(x, z)
-      && y > SURFACE_Y + t.height(x, z) && this.dw.get(x, y, z) === MAT.ice && t.base(x, y, z) === MAT.ice;
+      && y > SURFACE_Y + t.height(x, z) && !t.hasEdit(x, y, z) && this.dw.get(x, y, z) === MAT.ice && t.base(x, y, z) === MAT.ice;
     const squad: IceGiants = new IceGiants(t.cx, t.cz, { ground, solid, protectedGround, canCrushIce,
       crushIce: (x, y, z) => {
         if (!squad.legal(x, z) || !canCrushIce(x, y, z) || this.bodyIn(x, y, z)) return false;
