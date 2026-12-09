@@ -1,6 +1,6 @@
 # Laboratory
 
-Up: [Built](../README.md) · the alembic as the game has it today. The brewing rules are approved; the flask, the drink, nine named recipes, the Stride Tonic and Folding Tincture, the potion types with their variants and the Echo are built ([recipes](recipes/README.md)). The Warm Cordial, the Open-Hand Elixir, the Distillate, the codex and the alembic's own look are not built yet ([potions](../../not-built/practices/potions/README.md)).
+Up: [Built](../README.md) · the alembic as the game has it today. The brewing rules are approved; the flask, the drink, nine named recipes, the Stride Tonic and Folding Tincture, the potion types with their variants and the Echo are built ([recipes](recipes/README.md)). The Warm Cordial, the Open-Hand Elixir, the Distillate and the codex are not built yet ([potions](../../not-built/practices/potions/README.md)).
 
 ## Documents
 
@@ -10,11 +10,11 @@ Up: [Built](../README.md) · the alembic as the game has it today. The brewing r
 
 ## Where it is
 
-Four laboratories, on floors 2, 4, 6 and 8 (`LABORATORY_FLOORS` in `src/world/floor.ts`). Each alembic is one tile. The owner chose four on 2026-10-30, instead of the one per zone (five) that the brewing rules first approved. It is one alembic block on the floor of one normal room, drawn from the floor's own fork of the seed, and it sits on a free tile of that room. The laboratory is not on floor 9, which holds the last zone's Compost; the zone's laboratory there is still open ([open questions](../../not-built/practices/potions/OPEN-QUESTIONS.md)). Floor 0, the tutorial, has none.
+Four laboratories, on floors 2, 4, 6 and 8 (`LABORATORY_FLOORS` in `src/world/floor.ts`). A complete laboratory occupies two adjacent cells along X in one normal room. On the left, a glass bulb with three brass hoops stands on the stone hearth; its copper beak crosses the seam and winds down the condenser to the flask stand on the right. Either half takes ingredients and answers intentions. They share a single bulb, cooldown and allowance of three brews, saved once at the hearth. The floor's station fork chooses a pair of safe clear tiles, away from door approaches, spawn points, roots and loot; if the chosen room cannot fit the pair, another eligible normal room is used. The laboratory is not on floor 9, which holds the last zone's Compost; the zone's laboratory there is still open ([open questions](../../not-built/practices/potions/OPEN-QUESTIONS.md)). Floor 0, the tutorial, has none.
 
 ## The kitchen
 
-One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), alternating with the alembic; none on floor 0 or 9. Same placement rules as the alembic (a free tile, never a key, a bomb or the spawn, with the same fallback to any normal room). Unbreakable, drawn by a model (`src/render/kitchen-model.ts`, a **placeholder box** until the art branch `art/station-split` lands: the left half of the old alembic model).
+One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), alternating with the alembic; none on floor 0 or 9. A kitchen needs only one free tile. Its iron cooking range has a recessed wood firebox, an open copper stewpot and a wooden ladle. Chopped roots and herbs are visible inside the rim. It never uses the laboratory's glass or pipes. It is unbreakable.
 
 - **Cook.** Right-click the kitchen with a part on top of the hand: the part is consumed and a meal goes to the hand. A flesh part makes a Small Meal (half a heart); a heart, mind or essence part makes a Hearty Meal (one heart). Blocks and flasks are refused. The meal is held up in both hands, as a dropped part is when taken (issue #290), and the toast names it: "Cooked: Small Meal. 1 of 3 cooks used · Drink it with G" (English and Spanish, the `kitchen.cooked` message).
 - **Meal icons.** Each cookable meal has its own icon and in-hand card (issue #291), so it reads as food at a glance: a chicken drumstick for the Small Meal, a bowl of broth for the Hearty Meal. Every other flask keeps the potion bottle. The icons are in `src/content/potions.ts` (`MEAL_ICONS`), tested in `tests/meal-icons.test.ts`.
@@ -38,6 +38,6 @@ One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), 
 
 ## Placeholders
 
-The alembic is one tile in one normal room. It is drawn by a model (`src/render/alembic-model.ts`: a stepped stone hearth, a glass bulb in brass hoops, a copper coil and a flask stand), and every flask except the two meals is still one shared bottle icon with a liquid colour per potion (the meals have their own food icons, issue #291). Neither has passed the art gate (sotano-art): they stay placeholders until an art pass draws the alembic (bulb, coil and flask stand) and the potion icons. The touch drink glyph (`touchDrink` in `src/content/hud-icons.ts`) is a placeholder too. The six-second fill of a brew (BREWING-RULES §2.5 and §4.5) is not built: a brew leaves its flask at once.
+Every flask except the two meals still uses a shared bottle icon with a liquid colour per potion (the meals have their own food icons, issue #291). The touch drink glyph (`touchDrink` in `src/content/hud-icons.ts`) is a placeholder too. The six-second fill of a brew (BREWING-RULES §2.5 and §4.5) is not built: a brew leaves its flask at once.
 
 The rules are in `src/game/alembic.ts` and tested in `tests/alembic.test.ts`, with the brew event. The placement is tested in `tests/laboratory.test.ts`. Brewing and drinking emit the `brew` and `drink` events for practices to react to ([ITEMS](../../../architecture/ITEMS.md)).

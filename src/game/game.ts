@@ -475,7 +475,7 @@ export class Game {
   private underground: number | null = null;
   private fallLost = 0;
   floors = new Map<number, FloorResult>();
-  /** The laboratories' alembics, by the world index of their block (game/alembic.ts). */
+  /** The laboratories' alembics, keyed only by the hearth (left) cell (game/alembic.ts). */
   private labs = new Map<number, Alembic>();
   /** The kitchens, by the world index of their block (game/kitchen.ts). */
   private kitchens = new Map<number, Kitchen>();
@@ -5580,9 +5580,18 @@ export class Game {
     return this.stats.all.twinCast >= 1 ? this.player.castSide : 1;
   }
 
+  /** Both solid halves address one bulb, one cooldown and one saved record at the hearth. */
+  private labAnchorX(x: number, y: number, z: number) {
+    return this.labs.has(this.world.idx(x, y, z)) ? x : x - 1;
+  }
+
+  private labAt(x: number, y: number, z: number) {
+    return this.labs.get(this.world.idx(this.labAnchorX(x, y, z), y, z));
+  }
+
   /** Right click on the alembic: the top of the hand goes into its bulb (game/alembic.ts). */
   private feedLab(x: number, y: number, z: number) {
-    const a = this.labs.get(this.world.idx(x, y, z));
+    const a = this.labAt(x, y, z);
     const p = this.player;
     if (!a) { sfx.denied(); return; }
     const top = p.active!;
@@ -5634,6 +5643,8 @@ export class Game {
 
   /** An intention on the alembic: a brew, a boil, or nothing (game/alembic.ts). */
   private hitLab(x: number, y: number, z: number, polarity: Polarity) {
+    // Canonicalise both hits: the event belongs to the hearth and the finished flask to its stand.
+    x = this.labAnchorX(x, y, z);
     const a = this.labs.get(this.world.idx(x, y, z));
     if (!a) return;
     const { result: r, flask } = labBrew(a, polarity, this.bus, x, y, z);
@@ -5642,7 +5653,7 @@ export class Game {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('light.gold'), 30, 3, 0.07);
       sfx3.reveal();
       // the brewed flask is left on the alembic; it is held up in both hands only when taken out (the pickup hold); the toast names it (lab.brewed)
-      this.pickups.add('flask', x + 0.5, y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
+      this.pickups.add('flask', x + 1.5, y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
       this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
     } else if (r === 'boil') {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('ink.ash'), 24, 2, 0.1);

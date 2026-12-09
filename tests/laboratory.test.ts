@@ -41,7 +41,14 @@ describe('the laboratory', () => {
           if (LABORATORY_FLOORS.includes(f.floor)) {
             expect(f.laboratory, `seed ${seed} floor ${f.floor}`).not.toBeNull();
             const lab = f.laboratory!;
-            expect(w.get(lab.x, lab.y, lab.z)).toBe(MAT.alembic);
+            const room = f.rooms.find(r => r.id === lab.room)!;
+            for (const x of [lab.x, lab.x + 1]) {
+              expect(w.get(x, lab.y, lab.z)).toBe(MAT.alembic);
+              expect(x).toBeLessThan(room.x0 + room.w);
+              expect([...f.keys, ...f.bombs, ...f.chests].some(t => t.x === x && t.z === lab.z)).toBe(false);
+              expect(w.solid(x, lab.y - 1, lab.z)).toBe(true);
+              expect(w.solid(x, lab.y + 1, lab.z)).toBe(false);
+            }
             expect(f.keys.some(k => k.x === lab.x && k.z === lab.z), `seed ${seed} floor ${f.floor}: a key under the alembic`).toBe(false);
             expect(f.bombs.some(b => b.x === lab.x && b.z === lab.z), `seed ${seed} floor ${f.floor}: a bomb under the alembic`).toBe(false);
           }
@@ -57,7 +64,7 @@ describe('the laboratory', () => {
     }, 120000);
   }
 
-  it('holds one alembic tile per laboratory floor and one kitchen tile per kitchen floor', () => {
+  it('holds two alembic tiles per laboratory floor and one kitchen tile per kitchen floor', () => {
     const { floors, w } = buildRun(0xBEEF, 10);
     for (const f of floors) {
       let alembics = 0, kitchens = 0;
@@ -65,7 +72,7 @@ describe('the laboratory', () => {
         if (w.get(x, r.y0, z) === MAT.alembic) alembics++;
         if (w.get(x, r.y0, z) === MAT.kitchen) kitchens++;
       }
-      expect(alembics, `floor ${f.floor}`).toBe(LABORATORY_FLOORS.includes(f.floor) ? 1 : 0);
+      expect(alembics, `floor ${f.floor}`).toBe(LABORATORY_FLOORS.includes(f.floor) ? 2 : 0);
       expect(kitchens, `floor ${f.floor}`).toBe(KITCHEN_FLOORS.includes(f.floor) ? 1 : 0);
     }
   });

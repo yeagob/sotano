@@ -96,3 +96,4 @@ Append the lesson to the log below, and update the ledger if a ruling changes. A
 
 *Owner feedback, 2026-12-04, bomb glyph:* the first HUD redraw still looked too flat. Make the shell rounder while keeping the bent fuse, polarity contrast, and legibility at phone size.
 - **2026-12-06 (light, #502):** a hologram or any light the player reads is warm, never cyan (cold is the projections'). Light needs a visible source. Corners must not cut. Record every light ruling in `docs/art/LIGHTING.md` and follow `sotano-lighting`.
+- **Crafting stations (#292):** keep the complete glass-bulb, copper-pipe and condenser silhouette together across two cells. Cooking needs its own readable vessel, not a cut-off half of the distillery. Review both in their actual rooms.

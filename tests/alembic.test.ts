@@ -156,8 +156,8 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
   // The real wiring, not a copy of it. Game is loaded from game.ts and its methods run on a
   // stand-in object (Object.create(Game.prototype)) that holds only what they read: the real
   // makeWeaponHost builds the weapons' host (its `answer` line included), the real hitLab brews,
-  // and the real intentHitsBlock answers the love-shot. Only the world, the alembic's tile and the
-  // player's eye are faked. The alembic is the only solid thing here: one tile two blocks in front
+  // and the real intentHitsBlock answers the love-shot. Only the world, the alembic's tiles and the
+  // player's eye are faked. The alembic is the only solid thing here: two adjacent tiles two blocks in front
   // of the player, who stands at (0.5, 0, 0.5) and looks down -Z.
   const LAB = '0,1,-2';
   const at = (x: number, y: number, z: number) => `${x},${y},${z}`;
@@ -187,7 +187,7 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     for (const item of bulb) expect(feed(lab, item)).toBe('fed');
 
     const world = {
-      get: (x: number, y: number, z: number) => (at(x, y, z) === LAB ? MAT.alembic : AIR),
+      get: (x: number, y: number, z: number) => ((at(x, y, z) === LAB || at(x - 1, y, z) === LAB) ? MAT.alembic : AIR),
       idx: (x: number, y: number, z: number) => at(x, y, z),
       damaged: new Set<string>(),
     };
@@ -253,12 +253,25 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     return { g, lab, seen, hud, pickups, shoot, fireBeam, fireGreatCut };
   }
 
+  it('a hit on the condenser and one on the hearth brew only once from the same bulb', () => {
+    const { g, seen, lab, pickups } = rig('positive');
+    const real = g as unknown as GameInternals;
+    real.intentHitsBlock({ x: 1, y: 1, z: -2 }, 1, 'positive');
+    real.intentHitsBlock({ x: 0, y: 1, z: -2 }, 1, 'positive');
+    expect(seen).toHaveLength(1);
+    expect(pickups.add).toHaveBeenCalledTimes(1);
+    expect(pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', 1.5, 2, -1.5]);
+    expect(lab.brews).toBe(BREWS - 1);
+    expect(lab.bulb).toEqual([]);
+  });
+
   it('the love-shot brews three fed items once, and the bulb is empty after it', () => {
     const r = rig('positive');
     r.shoot();
     expect(r.seen).toHaveLength(1);
     expect(r.pickups.add).toHaveBeenCalledTimes(1);
     expect(r.pickups.add.mock.calls[0][7]).toEqual({ potion: 'lucid-cordial' });
+    expect(r.pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', 1.5, 2, -1.5]);
     expect(r.lab.bulb).toEqual([]);
     expect(r.lab.brews).toBe(BREWS - 1);
   });
@@ -284,6 +297,7 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     expect(r.seen).toHaveLength(1);
     expect(r.pickups.add).toHaveBeenCalledTimes(1);
     expect(r.pickups.add.mock.calls[0][7]).toEqual({ potion: 'lucid-cordial' });
+    expect(r.pickups.add.mock.calls[0].slice(0, 4)).toEqual(['flask', 1.5, 2, -1.5]);
     expect(r.lab.bulb).toEqual([]);
     expect(r.lab.brews).toBe(BREWS - 1);
   });
