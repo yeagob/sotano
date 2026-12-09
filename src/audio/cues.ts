@@ -48,6 +48,7 @@ export const SPATIAL_KIND: Readonly<Record<string, SpatialReach>> = {
   line: 'room', ring: 'room', field: 'room', pull: 'room', sweep: 'room', bolt: 'near', leap: 'near', hide: 'near',
   chirp: 'near', phase: 'room', windup: 'room', quake: 'heavy', falter: 'room', strike: 'heavy',
   omen: 'room', breach: 'room', slam: 'heavy', motif: 'near', creature: 'near', boss: 'heavy', wormCut: 'room', sandSettle: 'near',
+  wardenStompWindup: 'heavy', wardenMaulWindup: 'heavy',
 };
 
 /** The gain of a placed sound at distance `d` under a profile (the inverse model; clamped at `max`, as WebAudio does). */

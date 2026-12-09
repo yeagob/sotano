@@ -1,6 +1,6 @@
 # Levels (built)
 
-- [Ice wardens at the northern temple](ICE-WARDENS.md): three structural guardians in worlds with the ice landmark.
+- [Ice wardens at the northern temple](ICE-WARDENS.md): seven to twenty-one structural guardians around the castle in worlds with the ice landmark.
 
 Up: [built](../README.md) · the world as the player can walk it: the thirteen places from the roots to heaven, and the rooms inside them.
 

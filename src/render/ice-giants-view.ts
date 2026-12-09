@@ -55,7 +55,7 @@ class EyeSweepView {
     if (!beam || beam.path.length < 2) return;
     const a = beam.path[0], b = beam.path[beam.path.length - 1], width = beam.phase === 'locked' ? .17 : .09;
     const ox = (b.z - a.z) * width / b.at, oz = (a.x - b.x) * width / b.at;
-    this.warning.opacity = beam.phase === 'track' ? .66 : beam.phase === 'locked' ? .98 : .42;
+    this.warning.opacity = beam.phase === 'charge' ? .66 : beam.phase === 'locked' ? .98 : .42;
     this.warning.color.set(pal(beam.phase === 'locked' ? 'cold.white' : 'el.water.foam'));
     let n = 0;
     for (let i = 1; i < beam.path.length; i++) {
@@ -84,6 +84,55 @@ class EyeSweepView {
     this.geo.dispose(); this.rayGeo.dispose(); this.warning.dispose(); this.rayMaterial.dispose();
   }
 }
+// One shared draw for all current melee marks. A ring shows the stomp's footprint; the maul's broken ring
+// reads differently even without hue. Only the very short impact beat is red.
+const TELL_SEGMENTS = 24;
+class StrikeView {
+  private geo = new THREE.BufferGeometry();
+  private verts = new THREE.BufferAttribute(new Float32Array(WARDEN_MAX_SQUAD * TELL_SEGMENTS * 18), 3).setUsage(THREE.DynamicDrawUsage);
+  private shades = new THREE.BufferAttribute(new Float32Array(this.verts.array.length), 3).setUsage(THREE.DynamicDrawUsage);
+  private warning = new THREE.Color(pal('attack.warn.base'));
+  private impact = new THREE.Color(pal('attack.red.base'));
+  private mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: true, transparent: true, opacity: .84, depthWrite: false });
+  private mesh = new THREE.Mesh(this.geo, this.mat);
+  constructor(parent: THREE.Object3D) {
+    this.geo.setAttribute('position', this.verts);
+    this.geo.setAttribute('color', this.shades);
+    this.mesh.visible = false;
+    this.mesh.frustumCulled = false;
+    parent.add(this.mesh);
+  }
+  update(squad: IceGiants | null, observer?: { x: number; z: number }): void {
+    let n = 0;
+    for (const g of squad?.active ? squad.guards : []) {
+      const attack = g.attack;
+      if (!attack || g.state !== 'standing' || (observer && Math.hypot(g.x - observer.x, g.z - observer.z) > 46)) continue;
+      const live = g.windup <= 0, color = live ? this.impact : this.warning;
+      for (let i = 0; i < TELL_SEGMENTS; i++) {
+        if (attack.kind === 'hand' && i % 3 === 2) continue;
+        const a = i * (2 * Math.PI / TELL_SEGMENTS), b = (i + 1) * (2 * Math.PI / TELL_SEGMENTS);
+        const point = (angle: number, r: number) => {
+          const x = attack.target.x + Math.cos(angle) * r, z = attack.target.z + Math.sin(angle) * r;
+          const ground = squad!.world.ground(x, z);
+          return { x, z, y: ground + .075 };
+        };
+        const r = attack.radius, inner = r - (live ? .5 : .25);
+        const a0 = point(a, inner), a1 = point(a, r), b0 = point(b, inner), b1 = point(b, r);
+        const min = Math.min(a0.y, a1.y, b0.y, b1.y), max = Math.max(a0.y, a1.y, b0.y, b1.y);
+        if (!Number.isFinite(min) || max - min > 1.05) continue;
+        for (const p of [a0, a1, b1, a0, b1, b0]) {
+          this.verts.setXYZ(n, p.x, p.y, p.z);
+          this.shades.setXYZ(n++, color.r, color.g, color.b);
+        }
+      }
+    }
+    this.mesh.visible = n > 0;
+    this.geo.setDrawRange(0, n);
+    if (n) this.verts.needsUpdate = this.shades.needsUpdate = true;
+  }
+  dispose(): void { this.mesh.removeFromParent(); this.geo.dispose(); this.mat.dispose(); }
+}
+
 export class IceGiantsView {
   private geo = new THREE.BoxGeometry(CUBE * .985, CUBE * .985, CUBE * .985);
   private texture = frozenFacet();
@@ -91,6 +140,7 @@ export class IceGiantsView {
   private mesh = new THREE.InstancedMesh(this.geo, this.material, WARDEN_MAX_SQUAD * WARDEN_MAX_CELLS);
   private pose = new THREE.Object3D();
   private sweep: EyeSweepView;
+  private strikes: StrikeView;
   private chargedEye = new THREE.Color(pal('cold.white')).multiplyScalar(1.6);
   private damage = new THREE.InstancedBufferAttribute(new Float32Array(WARDEN_MAX_SQUAD * WARDEN_MAX_CELLS), 1).setUsage(THREE.DynamicDrawUsage);
   private colors = Array.from({ length: WARDEN_MAX_SQUAD }, () => new WeakMap<IceGiants['guards'][number]['cells'], THREE.Color[]>());
@@ -128,10 +178,12 @@ export class IceGiantsView {
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     parent.add(this.mesh);
     this.sweep = new EyeSweepView(parent);
+    this.strikes = new StrikeView(parent);
   }
   update(squad: IceGiants | null, observer?: { x: number; z: number }): void {
     this.mesh.visible = !!squad?.active;
     this.sweep.update(squad?.active ? squad.beam : undefined);
+    this.strikes.update(squad, observer);
     if (!squad?.active)
       return;
     let n = 0;
@@ -158,5 +210,5 @@ export class IceGiantsView {
     if (this.mesh.instanceColor)
       this.mesh.instanceColor.needsUpdate = true;
   }
-  dispose(): void { this.sweep.dispose(); this.mesh.removeFromParent(); this.mesh.dispose(); this.geo.dispose(); this.material.dispose(); this.texture.dispose(); }
+  dispose(): void { this.sweep.dispose(); this.strikes.dispose(); this.mesh.removeFromParent(); this.mesh.dispose(); this.geo.dispose(); this.material.dispose(); this.texture.dispose(); }
 }
