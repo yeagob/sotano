@@ -5807,11 +5807,11 @@ export class Game {
       const k = this.world.idx(x, y, z);
       if (seen.has(k)) continue;
       seen.add(k);
-      const ev = this.bus.emit('touchBlock', { x, y, z, material: id, crush: true });
-      if (ev.cancelled || !ev.crush) continue;
-      // The star shatters loosely attached blocks; otherwise preserve the equipped practice's normal wear.
+      // Do not emit a crushing contact for a firm block unless a practice actually wears it.
       const starBreak = p.starT > 0 && this.looseBlock(x, y, z);
       if (!starBreak && crush <= 0) continue;
+      const ev = this.bus.emit('touchBlock', { x, y, z, material: id, crush: true });
+      if (ev.cancelled || !ev.crush) continue;
       if (!this.damageBlock(x, y, z, starBreak ? 1e6 : crush * CONTACT_TICK, 'crush', 'contact')) {
         if (this.breakFx++ < BREAK_FX_PER_FRAME) this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(id).colors[0], 3, 1.5, 0.06);
         if (this.breakSfx++ < BREAK_SFX_PER_FRAME) sfx.hit(Math.min(3, isFinite(mat(id).tier) ? mat(id).tier : 3));
