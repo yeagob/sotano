@@ -196,6 +196,7 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
 
     const g = Object.assign(Object.create(Game.prototype), {
       world,
+      inventory: { has: () => false },
       labs: new Map<string, Alembic>([[world.idx(0, 1, -2), lab]]),
       bus,
       polarity,

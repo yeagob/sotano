@@ -2972,6 +2972,9 @@ export class Game {
         }
         return this.damageBlock(x, y, z, amount, 'beam', source);
       },
+      affirmBeam: hit => this.inventory.has('affirmation') &&
+        this.placeItemBlock(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz,
+          this.world.get(hit.x, hit.y, hit.z), 'affirmation'),
       // a stroke that reaches the alembic brews at it, exactly as a shot does (intentHitsBlock)
       answer: (x, y, z) => { if (this.world.get(x, y, z) === MAT.alembic) this.hitLab(x, y, z, this.stroke.polarity); },
       targets: () => [
