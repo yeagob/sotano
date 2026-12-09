@@ -1641,7 +1641,7 @@ export const ES: Catalog = {
       spiralgrowth: {
         name: 'Espiral de crecimiento',
         description: 'Crecer rara vez va en línea recta: gira sobre su propio centro y sigue adelante.',
-        effect: 'Cadencia ×2. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % del daño y de la excavación), y cada práctica se aplica a cada una.',
+        effect: 'Cadencia ×2. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % del daño y de la excavación), y los efectos sobre las intenciones pasan a cada hebra.',
         inspiredBy: 'la espiral de crecimiento, que se ve en conchas, hojas y cabezas de semillas (filotaxis)',
       },
       'walk-slow': {

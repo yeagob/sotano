@@ -21,7 +21,7 @@ Growth rarely goes in a straight line. It turns around its own centre and moves 
 - **Fire rate ×2**, and the hands take turns (as Bilateral Stimulation does).
 - **Each intention becomes a helix**: three strands 120 degrees apart, on a circle of 0.3 blocks around the flight line, turning five times a second. The radius eases in over the first 0.08 s, so a strand never starts inside a wall.
 - **Damage**: strand 0 deals the full damage and mining; strands 1 and 2 deal 40% each.
-- **Every later shot spirals**; every practice applies to each strand's shot.
+- **Every later shot spirals**; effects attached to an intention are copied to its strands. For projectile shots, fire hooks run once for the cast, before it splits; hit and bounce hooks run on each strand that hits or bounces. The beam resolves impacts by its own rules. Effects unrelated to intentions keep their own rules.
 
 Alone it works on its own. Under Triangulation each direction is a helix of its own.
 
