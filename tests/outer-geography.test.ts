@@ -7,7 +7,7 @@ import { EL_WATER, elemKind } from '../src/content/elements';
 import { BIOME, BIOME_BLEND, BIOME_R, Biomes } from '../src/world/biomes';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { Mountains } from '../src/world/mountains';
-import { outerLandmarkFactoryForRun } from '../src/world/outer-landmark-content';
+import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../src/world/outer-landmark-content';
 import { outerZoneColumn } from '../src/world/outer-zones';
 
 const cx = WORLD_SIZE.sx >> 1, cz = WORLD_SIZE.sz >> 1, gen = WEST_SEA_GENERATION;
@@ -98,5 +98,6 @@ describe('west sea and east mountain, only in generation 53', () => {
     expect(canReplayGeneration(49,gen)).toBe(false);
     expect(canReplayGeneration(gen+1,gen)).toBe(false);
     expect(canReplayGeneration(gen,52)).toBe(false);
+    expect([49,50,51,52,53,54].map(supportsOuterLandmarks)).toEqual([false,false,false,true,true,false]);
   });
 });

@@ -139,7 +139,7 @@ import {
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
 import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
-import { OUTER_LANDMARK_GENERATION, outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
+import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
@@ -2593,7 +2593,7 @@ export class Game {
     if (world !== this.dw) return sim;
     // falling sand hears every changed cell too (worm-desert/README.md): a cell that turns to air under sand starts it falling
     const wake = world.onChange;
-    const placedFalls = this.rng.genVersion === OUTER_LANDMARK_GENERATION;
+    const placedFalls = supportsOuterLandmarks(this.rng.genVersion);
     world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z, placedFalls); };
     return sim;
   }
@@ -3372,7 +3372,7 @@ export class Game {
 
   private updateSand(dt: number) {
     if (!this.sandFall.pending) return;
-    const modern = this.rng.genVersion === OUTER_LANDMARK_GENERATION;
+    const modern = supportsOuterLandmarks(this.rng.genVersion);
     const excavates = this.dw.terrain?.biomes.outerLandmarks?.desert !== undefined;
     const blocked = (x: number, y: number, z: number) => this.bodyIn(x, y, z);
     if (!modern) { this.sandFall.step(this.world, undefined, blocked, excavates); return; }
@@ -3407,7 +3407,7 @@ export class Game {
    * Edge/foot contact, fluids, and intentionally phased players are not entombed. */
   private playerHeadBuried(): boolean {
     const p = this.player, b = p.body;
-    return this.rng.genVersion === OUTER_LANDMARK_GENERATION && !p.dead && !p.ghost && !this.phasing &&
+    return supportsOuterLandmarks(this.rng.genVersion) && !p.dead && !p.ghost && !this.phasing &&
       this.world.solid(Math.floor(b.x), Math.floor(b.y + p.eyeHeight), Math.floor(b.z));
   }
 

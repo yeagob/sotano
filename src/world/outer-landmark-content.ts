@@ -8,6 +8,11 @@ import type { LandmarkPoint, OuterLandmarkFactory, OuterLandmarkPlan } from './o
 
 export const OUTER_LANDMARK_GENERATION = 52;
 
+/** Audited worlds that opt into modern exterior landmarks, gravity, FX and solid-air rules. */
+export function supportsOuterLandmarks(version: number): boolean {
+  return version === OUTER_LANDMARK_GENERATION || version === WEST_SEA_GENERATION;
+}
+
 /** Reflect voxel indices about the axis cell, not a floating body about its voxel edge. */
 function reflectPlanX(plan: OuterLandmarkPlan, cx: number): OuterLandmarkPlan {
   const x = (n: number) => 2 * cx - n;
@@ -24,7 +29,7 @@ function reflectPlanX(plan: OuterLandmarkPlan, cx: number): OuterLandmarkPlan {
 /** Saved runs always use the pre-approved map for their own generation, never the default map. */
 export function outerLandmarkFactoryForRun(run: RunRandom): OuterLandmarkFactory | undefined {
   const westSea = run.genVersion === WEST_SEA_GENERATION;
-  if (!westSea && run.genVersion !== OUTER_LANDMARK_GENERATION) return undefined;
+  if (!supportsOuterLandmarks(run.genVersion)) return undefined;
   return ({ seed, cx, cz, village, temple }) => {
     const originalX = (worldX: number) => westSea ? 2 * cx - worldX : worldX;
     // Keep the gallery's hash inputs and IDs stable; reflect the finished lightweight plan.
