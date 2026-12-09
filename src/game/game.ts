@@ -63,7 +63,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot } from '../core/seed';
+import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, WEST_SEA_GENERATION } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -75,6 +75,7 @@ import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } fr
 import { divingVisibility, FREEDIVING_ID } from '../content/items/freediving';
 import { PortFittings } from '../render/port-fittings';
 import { HARBOUR_RAY, HarbourReef, saltwater } from './harbour-ray';
+import { HARBOUR_SHARK, HarbourShark } from './harbour-shark';
 import { wuWeiAttackKind, wuWeiDamage } from '../physics/wu-wei';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
 import { ejectAngle, throwReach, type Ground } from '../entities/eject';
@@ -683,6 +684,7 @@ export class Game {
   /** The flocks of friendly creatures in the tree's stories and the biomes (game/habitat-life.ts), and their run's seed. */
   habitats!: HabitatLife;
   private harbour: HarbourReef | null = null;
+  private harbourShark: HarbourShark | null = null;
   private portFittings: PortFittings | null = null;
   private habitatSeed = 0;
   /** The genocide route was taken this run: every creature of the tree killed (HABITATS.md "The genocide route"). */
@@ -1093,6 +1095,7 @@ export class Game {
     this.worm = this.newWorm(sandbox !== null);
     this.portFittings?.dispose(); this.portFittings = null;
     this.harbour = this.newHarbour(sandbox !== null);
+    this.harbourShark = this.newHarbourShark(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.iceGuards = this.newIceGuards(sandbox !== null);
     this.wormKnifeLaid = false;
@@ -2526,7 +2529,7 @@ export class Game {
       }),
       // runs before install: the fields still hold the world being left
       clearTransient: () => {
-        if (this.below) { this.harbour?.clear(); this.portFittings?.dispose(); }
+        if (this.below) { this.harbour?.clear(); this.harbourShark?.clear(); this.portFittings?.dispose(); }
         this.intents.clear(); this.particles.clear(); this.blasts.clear(); this.enemies.clearHazards(); this.missiles.clear();
         // the sky's hindrances run only in the sky: they end as it is left
         if (this.realm === 'sky') this.sky?.leave();
@@ -3864,11 +3867,43 @@ export class Game {
     }, t.biomes.coastAxis);
   }
 
+  private newHarbourShark(sandbox: boolean): HarbourShark | null {
+    const t = this.dw.terrain;
+    if (!t || sandbox || this.rng.genVersion !== WEST_SEA_GENERATION || !t.biomes.outerLandmarks?.port) return null;
+    const v = t.biomes.village;
+    const wet = (x: number, y: number, z: number) => !this.solid(x, y, z) && elemKind(this.world.elemAt(x, y, z)) === EL_WATER;
+    const foam = (e: Enemy, n: number) => {
+      const b = e.body;
+      this.particles.burst(b.x, b.y + b.h * .65, b.z, pal('el.water.foam'), n, .85, .06);
+    };
+    return new HarbourShark(v.x, v.z, t.surfaceY, t.biomes.coastAxis, {
+      wet: (x, y, z) => saltwater(t, wet, x, y, z) && (Number.isInteger(y) || this.elementAt(x, y, z)?.key === 'water'),
+      spawn: pos => {
+        const def = HARBOUR_SHARK;
+        // Unlike the reef's shy rays, this hunter doesn't grow or dispense a growth gift.
+        const e = this.enemies.spawn(def, this.actors.newId(), -1, pos.x, pos.y, pos.z, def.hp!, def.speed, def.contactDamage, new Set(['marine']));
+        e.faction = 'neutral'; e.spawning = 0;
+        this.actors.add(e);
+        return e;
+      },
+      remove: e => this.removeHabitatMember(e),
+      touch: e => this.contact(e, this.player),
+      wake: e => {
+        const b = e.body, f = e.face ?? 0;
+        this.particles.burst(b.x - Math.sin(f) * 1.65, t.surfaceY + .96, b.z - Math.cos(f) * 1.65, pal('el.water.foam'), 3, .4, .055);
+      },
+      announce: e => { const b = e.body; spatial.omenHum(b.x, b.y, b.z, 'wall'); foam(e, 7); },
+      warn: e => { const b = e.body; spatial.cue('ring', b.x, b.y, b.z); foam(e, 12); },
+      surge: e => { const b = e.body; spatial.cue('sweep', b.x, b.y, b.z); foam(e, 7); },
+    });
+  }
+
   private updateHabitats(dt: number) {
     const b = this.player.body, t = this.biomeTerrain();
     if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z))) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
     this.habitats.update(dt, b.x, b.y, b.z);
     this.harbour?.update(dt, b, b.h);
+    this.harbourShark?.update(dt, b, b.h, this.player.eyeHeight);
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 

@@ -30,6 +30,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   blockVoice: D('sound'), musicAt: D(FX), zone: D('recomputed'), story: D('the story streamed last; recomputed by stream()'), shownDepth: D('recomputed'), simulateUnlocked: D('a test flag'),
   paused: D('the sandbox'), sandbox: D(CALM), polarityHint: D(FX), roundCache: D('a cache'), circuits: D('a cache'),
   harbour: S('extra.harbourSpent (only stable home IDs, not reef actor FSM)'), portFittings: D('a local instanced view of voxel berths'),
+  harbourShark: D('a local encounter; no reward, persistent kill or saved actor pose'),
   habitatTerrain: D('a cache'), heightWatch: D('a warning once a run'), contacts: D(FX), roomWatch: D(FX), recountRooms: D(FX),
   time: D('the game clock; the play time is header.playMs'), simFrame: D(FX), fluidFrame: D(FX), playerLastVy: D(FX),
   playerMedium: D('recomputed each frame'), playerIn: D(CALM),
