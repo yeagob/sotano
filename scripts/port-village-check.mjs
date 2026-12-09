@@ -62,16 +62,16 @@ try{
     const spec=intentFromStats(g.stats.all,'negative');
     const from=p.eye.clone().set(e.body.x,e.body.y+0.2,e.body.z+2.5);
     const dir=from.clone().set(0,0,-1), inherit=from.clone().set(0,0,0);
-    for(let i=0;i<30 && !e.hidden;i++) {
+    for(let i=0;i<30 && e.alive && !e.hidden;i++) {
       g.intents.fire({...spec,tags:new Set(spec.tags)},from,dir,inherit);
       for(let n=0;n<40;n++) g.intents.update(1/60);
     }
-    if(!e.hidden)throw Error('No underwater projectile hit / retreat');
+    if(e.alive&&!e.hidden)throw Error('No underwater projectile resolved the encounter');
     reef.update(1/60,p.body,p.body.h); if(ray())throw Error('Ray still present');
     set(-1000,3,-150);const start=performance.now();
     for(let n=0;n<6000;n++)reef.update(1/60,p.body,p.body.h);
     return {before:hp,after:p.hp,wetMs,idleMs:(performance.now()-start)/6000};
   });
-  assert.equal(errors.length,0,errors.join('; '));rec.step('Safe on dry dock; underwater contact hits player, actual negative projectiles hit and send ray into hiding');
+  assert.equal(errors.length,0,errors.join('; '));rec.step('Safe on dry dock; underwater contact hits player, actual negative projectiles resolve the reef encounter');
   await rec.finish({result:'pass',run:{mode:fixture?'isolated sampler; chest runtime not tested':'integrated',anchors,metrics}});console.log(JSON.stringify({dir:rec.dir,metrics}));
 }catch(e){await rec.finish({result:'fail',failure:String(e)+' '+errors.join('; ')});throw e;}finally{await browser.close();}
