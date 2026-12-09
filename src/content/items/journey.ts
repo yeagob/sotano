@@ -1,10 +1,8 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
 
-import { JOURNEY_ID } from '../../world/outer-landmark';
-
 export default defineItem({
-  id: JOURNEY_ID,
+  id: 'journey',
   name: 'Journey',
   description: 'The journey is the destination. Follow the wind as a traveler: let the dunes carry you and the road open with every step.',
   effect: 'Glide twice as fast over dry desert sand, with a trail of dust. Climb low sand steps without jumping. Going uphill at speed gives you a small hop off a dune crest.',
