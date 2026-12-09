@@ -54,7 +54,9 @@ import thoughtstopping from './thoughtstopping';
 import triangulation from './triangulation';
 import tripleJump from './triple-jump';
 import doubleJump from './double-jump';
+import wallSlide from './wall-slide';
 import wallJump from './wall-jump';
+import ledgeGrab from './ledge-grab';
 import irimi from './irimi';
 import fartlek from './fartlek';
 import balasana from './balasana';
@@ -106,7 +108,7 @@ export const ITEMS: readonly ItemDef[] = [
   forgiveness, nothingpersonal, constellation, arttherapy, thinkwaitfast, omens,
   lionsmane, occamsrazor, kiai,
   ahamoment, affirmation, bounceback, chunking, discharge, dualprocess, kindling, rapport, resonance, selfcompassion, selfefficacy, sleephygiene, thoughtstopping, triangulation,
-  drlauncher, tripleJump, doubleJump, wallJump, mendersThread, selfDistancing, guardingTheCentre, likeWater, shield,
+  drlauncher, tripleJump, doubleJump, wallJump, wallSlide, ledgeGrab, mendersThread, selfDistancing, guardingTheCentre, likeWater, shield,
   dowsing, eyecontact,
   dialectic, reframing,
   waymark,

@@ -149,7 +149,7 @@ One line: **`ROOTSAVE` magic, a 16-bit file version, then a gzip stream of one U
 | Inflation fails or passes the cap, the bytes are not UTF-8, the JSON does not parse, the top is not an object, `meta` is missing | `corrupt` |
 | `meta.v` higher than `META_VERSION` | `newer` (the whole import is refused, as a newer record is never merged: SAVE §2) |
 | `run` with a higher run version or `GEN_VERSION` | the run part is set aside (`runNewer`); the meta part is still imported |
-| `run` with a lower run version or `GEN_VERSION`, or any run field invalid | the run part is dropped (`runDiscarded`); the meta part is still imported |
+| `run` with a lower schema or an unsupported generator (excluding v50 on v51), or any run field invalid | the run part is dropped (`runDiscarded`); the meta part is still imported |
 
 The meta part is read by the same per-field cleaning as `loadMeta` (older versions 1 and 2 migrated, bad fields at their default); photos are checked one by one. A run part is all or nothing: a run with one bad field cannot be resumed safely.
 
@@ -172,14 +172,15 @@ They stay separate: the record is long-lived and migrates forward; a run lives f
 | Stored run | Result |
 |---|---|
 | Same `RUN_VERSION` and same `GEN_VERSION`, every field valid, fingerprints match | Resumable |
-| Lower `RUN_VERSION` or lower `GEN_VERSION` | Discarded and deleted from the store (decision 3); a toast says the run could not be kept |
+| Same schema, v50 run on a v51 build (#292) | Resume with v50: the generator, original station footprints/views, seed label and snapshot header stay v50 for the entire run. The same choice applies before the backdrop, on import and for newly carved floors. |
+| Other lower schema or unsupported generator | No Continue. Keep the local bytes untouched until the player accepts the existing replacement prompt for New game or a compatible imported run. An unsupported file run is set aside; the original file stays untouched. |
 | Higher `RUN_VERSION` or higher `GEN_VERSION` (a newer build wrote it; an older build was opened) | **Read-only**: not offered, not deleted, never written over. Runs played in this build are not saved; a toast says so once. An older build never destroys a newer save (the rule of SAVE §2) |
 
 Decision 3's "the save version is bumped" is met by storing `GEN_VERSION` in the run part: a generator bump is a run-save bump. `RUN_VERSION` itself is bumped by hand when the snapshot's layout changes (a field an older reader would misread).
 
 ### 9.3 The fingerprint: a safety net for a forgotten bump
 
-`GEN_VERSION` is bumped by hand "when generation changes enough that old codes produce different runs". A run save is stricter than a seed code: the voxel log only means something over a bit-exact regeneration. So each floor, right after it is carved, gets a fingerprint (a 32-bit hash of its band of the array, under a millisecond); the snapshot stores them; the resume compares each regenerated floor's fingerprint before applying the log, and a mismatch discards the save like an older `GEN_VERSION`. A golden test keeps fingerprints of fixed seeds with the `GEN_VERSION` they were made under and fails when they change without a bump, so a generator change cannot ship unnoticed.
+`GEN_VERSION` is bumped by hand "when generation changes enough that old codes produce different runs". A run save is stricter than a seed code: the voxel log only means something over a bit-exact regeneration. So each floor, right after it is carved, gets a fingerprint (a 32-bit hash of its band of the array, under a millisecond); the snapshot stores them; the resume compares each regenerated floor's fingerprint before applying the log, and a mismatch refuses to apply the voxel log; no fingerprint check is skipped for a supported older generator. A golden test keeps fingerprints of fixed seeds with the `GEN_VERSION` they were made under and fails when they change without a bump, so a generator change cannot ship unnoticed.
 
 Incidental Roots dressing retired for clear sightlines (#568) is removed outside the generator's layout. Its old materials still count in fingerprints, and the cleanup is not a recorded play edit. Old or new player placements are replayed over that clean default.
 

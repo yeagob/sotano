@@ -157,7 +157,7 @@ describe('friendly actors grow, and negative shots shrink them back (#102)', () 
     }
   });
 
-  it('only friendly creatures grow: not converted enemies, bosses, presences, the Boundary or projections', () => {
+  it('creatures and converted allies grow, but not presences, the Boundary or projections', () => {
     const en = new Enemies(new THREE.Scene(), host());
     const make = (id: number, faction: 'neutral' | 'self' | 'projection', tags: string[], kind = def) => {
       const e = en.spawn(kind, id, 0, 3, 0, 3, birthHp(kind), kind.speed, 0, new Set(tags));
@@ -166,7 +166,7 @@ describe('friendly actors grow, and negative shots shrink them back (#102)', () 
       return e;
     };
     expect(growsUnder(make(20, 'neutral', ['creature']))).toBe(true);
-    expect(growsUnder(make(21, 'self', []))).toBe(false);
+    expect(growsUnder(make(21, 'self', []))).toBe(true);
     expect(growsUnder(make(22, 'neutral', ['presence']))).toBe(false);
     expect(growsUnder(make(23, 'neutral', ['boundary']))).toBe(false);
     expect(growsUnder(make(24, 'projection', []))).toBe(false);
@@ -236,16 +236,16 @@ describe('the wiring of shots in Game (#102)', () => {
     expect(g.damageActor).toHaveBeenCalledTimes(1);
   });
 
-  it('a creature that answers only positive intentions does not shrink under a negative one', () => {
+  it('a friendly creature responds to a negative intention even if its definition used to exclude it', () => {
     expect(def.responds).toBe('positive');
     const en = new Enemies(new THREE.Scene(), host());
     const g = wiring(en);
     const e = creature(en, 42, 2);
     g.intentTouch(e.id, 4, 0, 0, 'cut', 'sword', 'negative', true);
-    expect(e.scale).toBe(2);
+    expect(e.scale).toBeCloseTo(2 - GROWTH_STEP, 9);
   });
 
-  it('a creature grows under warm love shots and rolls its maximum-growth gift once, off floor 0; a converted ally neither grows nor rolls', () => {
+  it('a creature grows under warm love shots and rolls its maximum-growth gift once, off floor 0; a converted ally grows but does not roll a creature gift', () => {
     const en = new Enemies(new THREE.Scene(), host());
     // the stand-in has no rooms, so a floor check would throw: the gift needs no floor
     const g = wiring(en);
@@ -261,7 +261,7 @@ describe('the wiring of shots in Game (#102)', () => {
     ally.faction = 'self';
     ally.spawning = 0;
     for (let n = 0; n < 8; n++) g.intentTouch(ally.id, 8, 0, 0, 'cut', 'love', 'positive', true);
-    expect(ally.scale).toBe(1);
+    expect(ally.scale).toBe(GROWTH_MAX);
     expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(1);
   });
 
@@ -280,5 +280,39 @@ describe('the wiring of shots in Game (#102)', () => {
     b.z = 10;
     g.pushPresences();
     expect(Math.hypot(b.x - 10, b.z - 10)).toBeCloseTo(grown, 6);
+  });
+});
+
+
+describe('friendly intention routing and destruction (#185)', () => {
+  it('healthy converted allies receive warm shots and their boxes track their growth', () => {
+    const en = new Enemies(new THREE.Scene(), host());
+    const e = friend(en); e.faction = 'self'; e.tags.clear();
+    const g = wiring(en);
+    expect(g.meets(e, 'positive')).toBe(true);
+    for (let i = 0; i < 8; i++) g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(e.scale).toBe(3);
+    expect(e.flashWarm).toBe(true);
+    expect(en.at(e.body.x + e.body.hw * 0.99, e.body.y + e.body.h / 2, e.body.z, 0, x => g.meets(x, 'positive'))).toBe(e.id);
+    expect(en.at(e.body.x + e.body.hw * 1.01, e.body.y + e.body.h / 2, e.body.z, 0)).toBe(-1);
+  });
+  it('player-caused harm can release a neutral creature, environmental harm still hides it', () => {
+    const en = new Enemies(new THREE.Scene(), host());
+    const e = friend(en), g = wiring(en);
+    g.hurtEnemy(e, 99, 0, 0, { polarity: 'negative', warm: true }, null, true);
+    expect(e.alive).toBe(false);
+    const other = friend(en);
+    en.hurt(other, 99, 0, 0);
+    expect(other.alive).toBe(true);
+    expect(other.hidden).toBe(true);
+  });
+  it("the game damage pipeline allows the player's explosive damage to release a creature", () => {
+    const en = new Enemies(new THREE.Scene(), host());
+    const e = friend(en), g = wiring(en);
+    g.damageActor = Game.prototype.damageActor;
+    g.blasts = { current: null };
+    g.bus = { emit: (_name: string, event: object) => ({ ...event, cancelled: false }) };
+    g.damageActor(e, 99, 'explosion', 'test', g.player.id);
+    expect(e.alive).toBe(false);
   });
 });

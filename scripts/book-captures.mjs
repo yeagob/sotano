@@ -145,14 +145,15 @@ const TO_FLOOR = n => `const F = g.floors.get(${n}); if (!F) throw new Error('no
 // waits in the page until the game has carved floor k (the next floor is carved as the player enters the one above)
 const WAIT_FLOOR = k => `await new Promise(r => { const t = setInterval(() => { if (g.floors.get(${k})) { clearInterval(t); r(); } }, 100); setTimeout(() => { clearInterval(t); r(); }, 90000); });`;
 const STATION = (kind, floor) => `const F = g.floors.get(${floor}); const L = F.${kind}; if (!L) throw new Error('no ${kind} on floor ${floor}');
+const cx = L.x + ${kind === 'laboratory' ? 1 : 0.5};
 const solid = (x, y, z) => g.world.solid(Math.floor(x), Math.floor(y), Math.floor(z));
 let best = null;
-for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
   let n = 0;
-  for (let k = 1; k <= 4; k++) { if (solid(L.x + 0.5 + dx * k, L.y + 1, L.z + 0.5 + dz * k) || solid(L.x + 0.5 + dx * k, L.y + 2, L.z + 0.5 + dz * k)) break; n = k; }
+  for (let k = 1; k <= 4; k++) { if (solid(cx + dx * k, L.y + 1, L.z + 0.5 + dz * k) || solid(cx + dx * k, L.y + 2, L.z + 0.5 + dz * k)) break; n = k; }
   if (!best || n > best.n) best = { dx, dz, n };
 }
-return { eye: [L.x + 0.5 + best.dx * 2.6, L.y + 2.62, L.z + 0.5 + best.dz * 2.6], at: [L.x + 0.5, L.y + 1.0, L.z + 0.5] };`;
+return { eye: [cx + best.dx * 2.6, L.y + 2.62, L.z + 0.5 + best.dz * 2.6], at: [cx, L.y + 1.0, L.z + 0.5] };`;
 const REAL = [
   // the laboratory of floor 2 and the kitchen of floor 1: the floor's own tile, seen from 2.6 blocks
   { name: 'alembic', real: true, seed: SEED, setup: [[TO_ROOM(1, 'kitchen'), 1000], [WAIT_FLOOR(2), 2000], [TO_ROOM(2, 'laboratory'), 5000]], pose: STATION('laboratory', 2) },

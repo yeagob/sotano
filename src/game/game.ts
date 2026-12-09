@@ -61,7 +61,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot } from '../core/seed';
+import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -477,7 +477,7 @@ export class Game {
   private underground: number | null = null;
   private fallLost = 0;
   floors = new Map<number, FloorResult>();
-  /** The laboratories' alembics, by the world index of their block (game/alembic.ts). */
+  /** The laboratories' alembics, keyed only by the hearth (left) cell (game/alembic.ts). */
   private labs = new Map<number, Alembic>();
   /** The kitchens, by the world index of their block (game/kitchen.ts). */
   private kitchens = new Map<number, Kitchen>();
@@ -814,7 +814,7 @@ export class Game {
   private playerMedium: PlayerMedium = { feet: null, head: null };
 
   /** `save`: the record and its store (main.ts). Without it the game plays on a fresh record in memory that is never written. */
-  constructor(canvas: HTMLCanvasElement, seed?: string, save?: GameSave, private readonly backdropOnly = false) {
+  constructor(canvas: HTMLCanvasElement, seed?: string, save?: GameSave, private readonly backdropOnly = false, initialGen: number = GEN_VERSION) {
     this.meta = save?.meta ?? defaultMeta();
     this.metaStore = save?.store ?? noStore;
     this.keeper = new AchievementKeeper(this.meta, this.metaStore);
@@ -913,7 +913,7 @@ export class Game {
     this.hud.setFov(this.fovNow);
     this.input.onBlur = () => this.touch.clear();
     this.resize();
-    if (!this.backdropOnly) this.newRun(seed);
+    if (!this.backdropOnly) this.newRun(seed, undefined, { genVersion: initialGen });
   }
 
   // ───────────────────────── runs and floors ─────────────────────────
@@ -925,7 +925,7 @@ export class Game {
    * `opts.keepSaved`: the stored run is not deleted (the fallback after a refused Continue or a refused file's run,
    * save-flow.ts): it is replaced only when this run saves over it, once it has really started.
    */
-  newRun(seed?: string | number, keep?: readonly SavedItem[], opts?: { keepSaved?: boolean }) {
+  newRun(seed?: string | number, keep?: readonly SavedItem[], opts?: { keepSaved?: boolean; genVersion?: number }) {
     this.cancelKairos();
     let root: number | null = typeof seed === 'number' ? seed >>> 0 : typeof seed === 'string' ? decodeSeed(seed) : null;
     const invalid = typeof seed === 'string' && root === null;
@@ -933,7 +933,8 @@ export class Game {
     this.resumeInputs = null;
     // a new run (the menu, R, a death's restart, the Rebirth Draught) ends the saved one (RUN-SAVE §10)
     if (!opts?.keepSaved) void this.runSave?.discard();
-    this.begin(root, null);
+    const requested = opts?.genVersion ?? GEN_VERSION;
+    this.begin(root, null, canReplayGeneration(requested) ? requested : GEN_VERSION);
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
@@ -956,7 +957,7 @@ export class Game {
     this.begin((s.seed ?? 1) >>> 0, s);
   }
 
-  private begin(root: number, sandbox: Scenario | null) {
+  private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
     this.endRoots();
     this.closeDimension();
     this.leaveSky();
@@ -976,7 +977,7 @@ export class Game {
     seedFx(sandbox ? root : null);
     this.seed = root;
     this.seedCode = encodeSeed(root);
-    this.rng = new RunRandom(root);
+    this.rng = new RunRandom(root, genVersion);
     this.hud.setSeed(this.seedLabel);
     this.polarity = 'positive';
     this.polarityHint.reset();
@@ -1248,7 +1249,7 @@ export class Game {
 
   /** "ABCD EFGH · v1": what the player shares to replay this run. */
   get seedLabel() {
-    return `${formatSeed(this.seedCode)} · v${GEN_VERSION}`;
+    return `${formatSeed(this.seedCode)} · v${this.rng.genVersion}`;
   }
 
   // ───────────────────────── the run save (RUN-SAVE §4, §6, §7) ─────────────────────────
@@ -1321,7 +1322,7 @@ export class Game {
     const lying = this.pickups.list.filter(q => !q.taken);
     return {
       header: {
-        runVersion: RUN_VERSION, genVersion: GEN_VERSION, runId: this.runId, savedAt: now, floor: this.depth,
+        runVersion: RUN_VERSION, genVersion: this.rng.genVersion, runId: this.runId, savedAt: now, floor: this.depth,
         seedLabel: this.seedLabel, playMs: Math.max(0, Math.round((this.time - this.playStart) * 1000)),
       },
       ...(this.keeper.debugRun ? { debugAchievementsOff: true } : {}),
@@ -1449,7 +1450,7 @@ export class Game {
     if (unknown) return { ok: false, reason: 'invalid', detail: unknown };
     this.cancelKairos();
     this.resumeInputs = s.inputs;
-    this.begin(s.inputs.seed >>> 0, null);
+    this.begin(s.inputs.seed >>> 0, null, s.header.genVersion);
     this.keeper.debugRun = s.debugAchievementsOff === true;
     if (!this.backdropOnly) music.runStart();
     for (const k of s.world.floors) this.carve(k);
@@ -1702,12 +1703,12 @@ export class Game {
     if (f.laboratory) {
       const { x, y, z } = f.laboratory, lab = newAlembic();
       this.labs.set(this.world.idx(x, y, z), lab);
-      this.alembicViews.add(x, y, z);
+      this.alembicViews.add(x, y, z, this.rng.genVersion === 50);
     }
     if (f.kitchen) {
       const { x, y, z } = f.kitchen;
       this.kitchens.set(this.world.idx(x, y, z), newKitchen());
-      this.kitchenViews.add(x, y, z);
+      this.kitchenViews.add(x, y, z, this.rng.genVersion === 50);
     }
     // template elements (pools, braziers) are stable sources, but a decor crate may sit next to a flame
     for (const r of f.rooms) this.elements.wakeBox(r.x0 - 1, r.y0 - 3, r.z0 - 1, r.x0 + r.w, r.y0 + r.height, r.z0 + r.d);
@@ -2981,6 +2982,9 @@ export class Game {
         }
         return this.damageBlock(x, y, z, amount, 'beam', source);
       },
+      affirmBeam: hit => this.inventory.has('affirmation') &&
+        this.placeItemBlock(hit.x + hit.nx, hit.y + hit.ny, hit.z + hit.nz,
+          this.world.get(hit.x, hit.y, hit.z), 'affirmation'),
       // a stroke that reaches the alembic brews at it, exactly as a shot does (intentHitsBlock)
       answer: (x, y, z) => { if (this.world.get(x, y, z) === MAT.alembic) this.hitLab(x, y, z, this.stroke.polarity); },
       targets: () => [
@@ -3090,7 +3094,7 @@ export class Game {
     if (t === p && p.invulnT > 0) return false;
     if (t === p && p.starT > 0 && kind !== 'toll') return false;
     if (t === p && p.shielded && kind !== 'toll') return false;
-    if (t.kind === 'projection' && kind === 'explosion' && (t as Enemy).spec.kind === 'creature') { t.body.vx += kx; t.body.vz += kz; return false; }
+    if (t.kind === 'projection' && kind === 'explosion' && owner !== p.id && (t as Enemy).spec.kind === 'creature') { t.body.vx += kx; t.body.vz += kz; return false; }
     const ally = t !== p && !intent && t.faction === 'projection' && this.allyOwns(owner);
     const ev = this.bus.emit('actorDamage', {
       target: t.id, targetKind: t.kind, def: t.def, amount, kind, source, owner,
@@ -3099,9 +3103,9 @@ export class Game {
     if (ev.cancelled) return false;
     if (t !== p && ally && ev.befriend) return this.intentTouch(t.id, ev.amount, kx, kz, kind, source, 'positive', true);
     if (t !== p) {
-      const e = t as Enemy, hit = this.hurtEnemy(e, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner));
+      const e = t as Enemy, hit = this.hurtEnemy(e, ev.amount, kx * ev.knockback, kz * ev.knockback, intent, this.hostileIntent(kind, owner), owner === p.id);
       // only the player's own harm counts toward the genocide route: lava, fire and projections never do
-      if (owner === p.id && e.hidden && e.tags.has('habitat') && !e.tags.has(SLAIN)) this.slay(e);
+      if (owner === p.id && (!e.alive || e.hidden) && e.tags.has('habitat') && !e.tags.has(SLAIN)) this.slay(e);
       return hit;
     }
     if (ev.amount <= 0) return false;
@@ -3851,6 +3855,7 @@ export class Game {
    *  hostile projections always; allies when it is negative (it harms them) or when they are hurt
    *  (a positive one heals them). A healthy ally lets positive intentions pass. */
   private meets(e: Enemy, polarity: Polarity) {
+    if (growsUnder(e)) return true;
     return meetsIntention(e.faction, e.hp, e.maxHp, polarity, e.spec.responds);
   }
 
@@ -3867,12 +3872,12 @@ export class Game {
     if (e.faction !== 'projection' && polarity === 'positive') {
       // a warm love shot grows a friendly creature (issue #51, #102); a beam's repeat ticks do not
       const oldScale = e.scale;
-      if (warm && growsUnder(e)) this.enemies.grow(e);
+      if (warm && growsUnder(e)) { this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15; }
       const heal = allyHeal(damage, e.hp, e.maxHp);
       const b = e.body;
       e.hp += heal;
       this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 4, 1, 0.05);
-      if (warm && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
+      if (warm && e.tags.has('creature') && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
       return true;
     }
     // a warm negative shot takes a grown friendly creature one step back down (#102); it still harms it as before
@@ -3981,10 +3986,10 @@ export class Game {
     if (!ev.cancelled && ev.amount > 0) this.enemies.suffocate(e, ev.amount);
   }
 
-  private hurtEnemy(e: Enemy, amount: number, kx: number, kz: number, intent?: IntentTouch, hostile?: Polarity | null): boolean {
+  private hurtEnemy(e: Enemy, amount: number, kx: number, kz: number, intent?: IntentTouch, hostile?: Polarity | null, playerCaused = false): boolean {
     if (!intent && e.faction !== 'self') {
       if (amount <= 0) return false;
-      this.enemies.hurt(e, amount, kx, kz);
+      this.enemies.hurt(e, amount, kx, kz, playerCaused);
       if (e.alive) this.splitOnHit(e);
       return true;
     }
@@ -4007,7 +4012,7 @@ export class Game {
       return true;
     }
     if (r.harm > 0) {
-      this.enemies.hurt(e, r.harm, kx, kz); // at zero it dissolves: a release
+      this.enemies.hurt(e, r.harm, kx, kz, playerCaused); // at zero it dissolves: a release
       if (e.alive) this.splitOnHit(e);
     }
     return true;
@@ -4055,6 +4060,7 @@ export class Game {
   private relapse(e: Enemy, kx: number, kz: number) {
     e.hp = relapseHp(e.maxHp);
     e.flash = 0.15;
+    e.flashWarm = false;
     e.body.vx += kx; e.body.vz += kz;
     this.setFaction(e, 'projection', 'polarity');
     if (e.spec.kind === 'boss') this.bossTurned(e);
@@ -5643,9 +5649,18 @@ export class Game {
     return this.stats.all.twinCast >= 1 ? this.player.castSide : 1;
   }
 
+  /** Both solid halves address one bulb, one cooldown and one saved record at the hearth. */
+  private labAnchorX(x: number, y: number, z: number) {
+    return this.rng?.genVersion === 50 || this.labs.has(this.world.idx(x, y, z)) ? x : x - 1;
+  }
+
+  private labAt(x: number, y: number, z: number) {
+    return this.labs.get(this.world.idx(this.labAnchorX(x, y, z), y, z));
+  }
+
   /** Right click on the alembic: the top of the hand goes into its bulb (game/alembic.ts). */
   private feedLab(x: number, y: number, z: number) {
-    const a = this.labs.get(this.world.idx(x, y, z));
+    const a = this.labAt(x, y, z);
     const p = this.player;
     if (!a) { sfx.denied(); return; }
     const top = p.active!;
@@ -5697,6 +5712,8 @@ export class Game {
 
   /** An intention on the alembic: a brew, a boil, or nothing (game/alembic.ts). */
   private hitLab(x: number, y: number, z: number, polarity: Polarity) {
+    // Canonicalise both hits: the event belongs to the hearth and the finished flask to its stand.
+    x = this.labAnchorX(x, y, z);
     const a = this.labs.get(this.world.idx(x, y, z));
     if (!a) return;
     const { result: r, flask } = labBrew(a, polarity, this.bus, x, y, z);
@@ -5705,7 +5722,7 @@ export class Game {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('light.gold'), 30, 3, 0.07);
       sfx3.reveal();
       // the brewed flask is left on the alembic; it is held up in both hands only when taken out (the pickup hold); the toast names it (lab.brewed)
-      this.pickups.add('flask', x + 0.5, y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
+      this.pickups.add('flask', x + (this.rng?.genVersion === 50 ? 0.5 : 1.5), y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
       this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
     } else if (r === 'boil') {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('ink.ash'), 24, 2, 0.1);
@@ -8037,6 +8054,7 @@ export class Game {
         this.bus.emit('land', { fallSpeed: fall, cause, x, y, z });
       },
       bump: speed => this.headBump(speed),
+      ledgeCatch: () => sfx.land(2.5),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing } : { minJump: 1, air: skyAir ?? undefined, phased: phasing });
     if (below) this.wormAfter(inp.hit('jump'));
