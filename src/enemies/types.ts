@@ -119,6 +119,8 @@ export interface Enemy extends Actor {
   /** The element its body is in now (null on dry ground), and seconds until the element can hurt it again. */
   inElement: ElementKey | null;
   elemT: number;
+  /** Optional roomless swimming animation, authored by the controller rather than its physics velocity. */
+  swimTail?: number;
   /** Visual-only: hit flash and scale pulse. */
   flash: number;
   /** Whether the current impact flash is a positive intention. */

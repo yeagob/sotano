@@ -42,6 +42,35 @@ export function horizontalSweepHits(solid: Solid, b: Body, x: number, y: number,
   return false;
 }
 
+/** Sweeps a free-moving torso in all three axes. Test the segment against each voxel enlarged by
+ * the body's asymmetric foot-to-head extents, using the same skin as boxHits. Endpoints or fixed
+ * substeps alone can miss an arbitrarily short overlap at a voxel corner. */
+export function bodySweepHits(solid: Solid, b: Body, x: number, y: number, z: number): boolean {
+  const dx = x - b.x, dy = y - b.y, dz = z - b.z;
+  const hw = b.hw - EPS;
+  const x0 = Math.floor(Math.min(b.x, x) - hw), x1 = Math.floor(Math.max(b.x, x) + hw);
+  const y0 = Math.floor(Math.min(b.y, y) + EPS), y1 = Math.floor(Math.max(b.y, y) + b.h - EPS);
+  const z0 = Math.floor(Math.min(b.z, z) - hw), z1 = Math.floor(Math.max(b.z, z) + hw);
+  // A stationary axis is already guaranteed to lie in its slab by the swept broadphase.
+  for (let zz = z0; zz <= z1; zz++) {
+    const az = dz === 0 ? -Infinity : ((dz > 0 ? zz - hw : zz + 1 + hw) - b.z) / dz;
+    const bz = dz === 0 ? Infinity : ((dz > 0 ? zz + 1 + hw : zz - hw) - b.z) / dz;
+    for (let xx = x0; xx <= x1; xx++) {
+      const ax = dx === 0 ? -Infinity : ((dx > 0 ? xx - hw : xx + 1 + hw) - b.x) / dx;
+      const bx = dx === 0 ? Infinity : ((dx > 0 ? xx + 1 + hw : xx - hw) - b.x) / dx;
+      const enter = Math.max(0, ax, az), leave = Math.min(1, bx, bz);
+      if (enter > leave) continue;
+      for (let yy = y0; yy <= y1; yy++) {
+        const lower = yy - b.h + EPS, upper = yy + 1 - EPS;
+        const ay = dy === 0 ? -Infinity : ((dy > 0 ? lower : upper) - b.y) / dy;
+        const by = dy === 0 ? Infinity : ((dy > 0 ? upper : lower) - b.y) / dy;
+        if (Math.max(enter, ay) <= Math.min(leave, by) && solid(xx, yy, zz)) return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** How far, in whole blocks, `freeBody` looks sideways and upward for room to stand (issue #301). */
 const FREE_SIDE = 2;
 const FREE_UP = 3;
