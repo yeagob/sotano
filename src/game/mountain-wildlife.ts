@@ -110,8 +110,9 @@ export class MountainWildlife {
   }
 
   private outcome(e: Enemy): Resolution | null {
-    if (!e.alive) return 'released';
-    return e.faction === 'self' ? 'ally' : null;
+    // Generic room/realm cleanup can park a live ally; only an actual exhausted bar is a release.
+    if (e.faction === 'self') return 'ally';
+    return !e.alive && e.hp <= 0 ? 'released' : null;
   }
 
   private remember(slot: number, e: Enemy) {

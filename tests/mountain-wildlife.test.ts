@@ -96,7 +96,11 @@ describe('mountain territorial projections (#697)',()=>{
     expect(copy.actors[0].faction).toBe('self');
     for(let i=0;i<160;i++)copy.system.update(dt,p,true,true);
     expect(copy.damage).toHaveLength(0);
-    copy.actors[0].faction='projection'; copy.actors[0].alive=false;
+    copy.actors[0].alive=false; // generic world cleanup parks an ally without harming it
+    expect(copy.system.snapshot()).toContainEqual([0,'ally']);
+    copy.actors[0].faction='projection';
+    expect(copy.system.snapshot()).not.toContainEqual([0,'released']);
+    copy.actors[0].hp=0;
     const removed=copy.system.snapshot();
     expect(removed).toContainEqual([0,'released']);
     const restored=rig(); restored.system.restore(removed); restored.system.update(.05,p,true,true);
