@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import { Intents, intentFromStats } from '../src/combat/intents';
 // Safety layer 3: the synergy matrix. Every item alone and every pair of items is installed in a
 // headless sandbox; then every game event is fired at it with a sample payload. Nothing may throw,
 // log an error, produce a non-finite stat, or leave an endless chain reaction behind.
@@ -156,6 +158,35 @@ describe('synergy matrix', () => {
   let errors: ReturnType<typeof vi.spyOn>;
   beforeEach(() => { errors = vi.spyOn(console, 'error').mockImplementation(() => {}); });
   afterEach(() => errors.mockRestore());
+
+  it('preserves every practice\'s fire-modified intention through spiral projectile splitting', () => {
+    for (const item of ITEMS) {
+      if (item.id === 'spiralgrowth') continue;
+      const { inv, bus, stats } = sandbox();
+      inv.gain('spiralgrowth');
+      inv.gain(item.id);
+      for (const polarity of ['positive', 'negative'] as const) {
+        const cast = bus.emit('fire', { intent: intentFromStats(stats.all, polarity) });
+        if (cast.cancelled) continue; // An intentionally cancelled cast has no projectile to split.
+        const intents = new Intents(new THREE.Scene(), {
+          solid: () => false, hitBlock: () => false, tier: () => 0, debrisAt: () => -1,
+          hitDebris: () => {}, enemyAt: () => -1, nearestEnemy: () => null,
+          hitEnemy: () => {}, splash: () => {}, hit: () => {}, nearestBlock: () => null,
+        });
+        intents.fire(cast.intent, new THREE.Vector3(0, 5, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+        const strands = (intents as unknown as { list: { spec: IntentSpec }[] }).list;
+        expect(strands.length, item.id).toBeGreaterThanOrEqual(3);
+        for (const { spec } of strands) {
+          // Damage and mining are deliberately scaled by the formation and fan shares.
+          const { damage: _damage, mining: _mining, tags, ...actual } = spec;
+          const { damage: _baseDamage, mining: _baseMining, tags: castTags, ...original } = cast.intent;
+          expect(actual, item.id).toEqual(original);
+          expect(tags, item.id).toEqual(castTags);
+          expect(tags, item.id).not.toBe(castTags);
+        }
+      }
+    }
+  });
 
   it('the catalogue validates', () => {
     expect(validateCatalogue(ITEMS, SYNERGIES)).toEqual([]);
