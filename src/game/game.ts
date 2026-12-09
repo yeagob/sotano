@@ -2589,6 +2589,8 @@ export class Game {
   /** The element simulation of a world, with the game's hooks (the same rules in both worlds). */
   private elementSim(world: VoxelSpace, seed: number): ElementSim {
     const sim = this.newElementSim(world, seed);
+    // The independently streamed Sky does not feed the dungeon's falling-sand queue.
+    if (world !== this.dw) return sim;
     // falling sand hears every changed cell too (worm-desert/README.md): a cell that turns to air under sand starts it falling
     const wake = world.onChange;
     const placedFalls = this.rng.genVersion === OUTER_LANDMARK_GENERATION;
@@ -3399,11 +3401,15 @@ export class Game {
 
   /** Like a projection, a player whose head is inside an actual solid takes regular ticks.
    * Edge/foot contact, fluids, and intentionally phased players are not entombed. */
-  private playerSolidBreath(dt: number) {
+  private playerHeadBuried(): boolean {
     const p = this.player, b = p.body;
-    const buried = this.rng.genVersion === OUTER_LANDMARK_GENERATION && !p.dead && !p.ghost && !this.phasing &&
+    return this.rng.genVersion === OUTER_LANDMARK_GENERATION && !p.dead && !p.ghost && !this.phasing &&
       this.world.solid(Math.floor(b.x), Math.floor(b.y + p.eyeHeight), Math.floor(b.z));
-    if (!this.solidBreath.step(dt, buried, SUFFOCATION_INTERVAL)) return;
+  }
+
+  private playerSolidBreath(dt: number) {
+    const p = this.player;
+    if (!this.solidBreath.step(dt, this.playerHeadBuried(), SUFFOCATION_INTERVAL)) return;
     if (p.invulnT < 1e-8) p.invulnT = 0; // the preceding one-second tick's floating-point remainder
     if (this.damageActor(p, SUFFOCATION_TICK, 'suffocate', 'suffocate', 'world')) sfx3.buried();
   }
@@ -5631,6 +5637,9 @@ export class Game {
     const shielded = this.fireShielded(b.x, b.y + b.h / 2, b.z);
     const hot = [m.feet, m.mid, m.head].filter((d): d is ElementDef => !!d && d.harm > 0 && !(shielded && d.key === 'fire') && !(walk && d.key === 'lava')).sort((a, c) => c.harm - a.harm)[0];
     if (hot) this.damageActor(p, hot.harm, 'fire', hot.key, 'world', 0, 0, undefined, p.invulnT > 0 ? null : this.hotSource(b, hot.key));
+    // Solid displaces the water byte; a buried head still has no air. Keep the
+    // aquatic clock and reserve unchanged until the head is free again.
+    if (this.playerHeadBuried()) return;
     // breath: drains with your head under water, refills fast at the surface
     const max = this.stats.get('breath');
     if (m.head?.breath) {

@@ -74,9 +74,11 @@ export class SandFall {
    */
   step(w: SandSpace, budget = SAND_FALL_BUDGET, blocked?: (x: number, y: number, z: number) => boolean, excavatesLandmarks = true, modern?: SandStep): number {
     let moved = 0;
-    if (modern) this.untilFall = Math.max(0, this.untilFall - modern.dt);
+    if (modern) this.untilFall -= modern.dt;
     const falling = !modern || this.untilFall <= 1e-8;
-    if (modern && falling) this.untilFall = SAND_FALL_INTERVAL;
+    // Keep fractional time at uneven frame rates. Under a long frame skip old
+    // beats rather than spending another mutation budget during this update.
+    if (modern && falling) this.untilFall = SAND_FALL_INTERVAL - (Math.max(0, -this.untilFall) % SAND_FALL_INTERVAL);
     for (let n = 0; n < 8 && this.restoredAt < this.restored.length && this.queue.length < SAND_FALL_CAP; n++) {
       const { chunk: [cx, cy, cz], li, m } = this.restored[this.restoredAt++];
       if (m !== AIR && (!modern || m !== MAT.sand)) continue; // only the missing support, or v52 airborne sand
@@ -104,16 +106,20 @@ export class SandFall {
     const work = this.queue;
     this.queue = [];
     this.queued.clear();
+    // A stale slot can be filled from above earlier in this same work list.
+    // Such an arriving grain already has a slot in the next support tick.
+    const arrivals = modern ? new Set<string>() : null;
     let i = 0;
     for (; i < work.length && (!excavatesLandmarks || i < 2 * budget) && moved < budget; i++) {
       const [x, y, z] = work[i];
-      if (w.get(x, y, z) !== MAT.sand || w.get(x, y - 1, z) !== AIR) continue;
+      if (arrivals?.has(key(x, y, z)) || w.get(x, y, z) !== MAT.sand || w.get(x, y - 1, z) !== AIR) continue;
       const supported = w.get(x, y - 2, z) !== AIR;
       if (!modern && blocked?.(x, y - 1, z)) { this.push(x, y, z); continue; }
       w.set(x, y - 1, z, MAT.sand);
       if (w.get(x, y - 1, z) !== MAT.sand) continue;
       // the vacated cell wakes the sand above it through the world's change callback (or here, without one)
       w.set(x, y, z, AIR);
+      arrivals?.add(key(x, y - 1, z));
       this.push(x, y - 1, z);
       if (w.get(x, y + 1, z) === MAT.sand) this.push(x, y + 1, z);
       moved++;
