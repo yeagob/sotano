@@ -47,6 +47,7 @@ export type SpatialReach = keyof typeof SPATIAL_PROFILES;
 export const SPATIAL_KIND: Readonly<Record<string, SpatialReach>> = {
   line: 'room', ring: 'room', field: 'room', pull: 'room', sweep: 'room', bolt: 'near', leap: 'near', hide: 'near',
   chirp: 'near', phase: 'room', windup: 'room', quake: 'heavy', falter: 'room', strike: 'heavy',
+  'goat-scrape':'room', 'goat-charge':'room', 'goat-hoof':'near', 'goat-impact':'room', 'eagle-windup':'room', 'eagle-gust':'room', 'eagle-dive-tell':'room', 'eagle-dive':'room',
   omen: 'room', breach: 'room', slam: 'heavy', motif: 'near', creature: 'near', boss: 'heavy', wormCut: 'room', sandSettle: 'near',
   wardenStompWindup: 'heavy', wardenMaulWindup: 'heavy',
 };

@@ -76,6 +76,9 @@ import { divingVisibility, FREEDIVING_ID } from '../content/items/freediving';
 import { PortFittings } from '../render/port-fittings';
 import { HARBOUR_RAY, HarbourReef, saltwater } from './harbour-ray';
 import { HARBOUR_SHARK, HarbourShark } from './harbour-shark';
+import { MOUNTAIN_LIFE, MountainWildlife } from './mountain-wildlife';
+import { MOUNTAIN_WILDLIFE } from '../content/enemies/mountain-wildlife';
+import { poseMountainWildlife } from '../render/mountain-wildlife';
 import { wuWeiAttackKind, wuWeiDamage } from '../physics/wu-wei';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
 import { ejectAngle, throwReach, type Ground } from '../entities/eject';
@@ -688,6 +691,7 @@ export class Game {
   habitats!: HabitatLife;
   private harbour: HarbourReef | null = null;
   private harbourShark: HarbourShark | null = null;
+  private mountainWildlife: MountainWildlife | null = null;
   private portFittings: PortFittings | null = null;
   private habitatSeed = 0;
   /** The genocide route was taken this run: every creature of the tree killed (HABITATS.md "The genocide route"). */
@@ -1104,6 +1108,7 @@ export class Game {
     this.portFittings?.dispose(); this.portFittings = null;
     this.harbour = this.newHarbour(sandbox !== null);
     this.harbourShark = this.newHarbourShark(sandbox !== null);
+    this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.iceGuards = this.newIceGuards(sandbox !== null);
     this.wormKnifeLaid = false;
@@ -1462,6 +1467,7 @@ export class Game {
   /** The run's logs and memories (RUN-SAVE §6.2) that have their own small layouts. */
   private captureExtra(lying: readonly Pickup[]): ExtraPart {
     const e = this.elderStory, w = this.worm;
+    const mountainWildlife = this.mountainWildlife?.snapshot();
     return {
       tunnels: this.tunnels.exportCols(),
       releases: this.releases.exportState(),
@@ -1471,6 +1477,7 @@ export class Game {
       projectionSeq: [...this.projectionSeq],
       ...(this.iceGuards ? { iceGuards: this.iceGuards.save(), iceSquadCount: this.iceGuards.guards.length, iceBeamBlocks: this.iceGuards.saveBeamIce() } : {}),
       ...(this.harbour ? { harbourSpent: this.harbour.snapshot() } : {}),
+      ...(mountainWildlife?.length ? { mountainWildlife } : {}),
       worm: w && this.wormRng ? { ...w.saveState(this.wormCheckpointAway()), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
@@ -1496,6 +1503,7 @@ export class Game {
     this.iceGuards?.restore(x.iceGuards ?? [], x.iceSquadCount ?? (x.iceGuards?.length ? 3 : undefined));
     this.iceGuards?.restoreBeamIce(x.iceBeamBlocks);
     if (x.harbourSpent) this.harbour?.restore(x.harbourSpent);
+    this.mountainWildlife?.restore(x.mountainWildlife);
     if (this.worm && x.worm) {
       this.worm.loadState(x.worm);
       this.wormRng?.setState(x.worm.rng);
@@ -2571,7 +2579,7 @@ export class Game {
       }),
       // runs before install: the fields still hold the world being left
       clearTransient: () => {
-        if (this.below) { this.harbour?.clear(); this.harbourShark?.clear(); this.portFittings?.dispose(); }
+        if (this.below) { this.harbour?.clear(); this.harbourShark?.clear(); this.portFittings?.dispose(); this.mountainWildlife?.clear(); }
         this.intents.clear(); this.particles.clear(); this.blasts.clear(); this.enemies.clearHazards(); this.missiles.clear();
         // the sky's hindrances run only in the sky: they end as it is left
         if (this.realm === 'sky') this.sky?.leave();
@@ -3950,12 +3958,78 @@ export class Game {
     });
   }
 
+  /** Mountain wildlife occupies native projection slots, without changing the terrain or dungeon rosters. */
+  private newMountainWildlife(sandbox: boolean): MountainWildlife | null {
+    const t=this.dw.terrain, plan=t?.biomes.outerLandmarks?.mountain?.structure;
+    if (!t || !plan || sandbox || this.backdropOnly) return null;
+    const {x,z}=t.biomes.temple, p=t.surfaceY;
+    return new MountainWildlife(x,z,t.cx,{
+      solid: (xx,y,zz)=>this.solid(xx,y,zz),
+      ground: (xx,zz)=>p+t.height(xx,zz)+1,
+      legal: (xx,zz)=>{
+        xx=Math.floor(xx); zz=Math.floor(zz);
+        return (xx<plan.x0-3 || xx>plan.x1+3 || zz<plan.z0-3 || zz>plan.z1+3)
+          && t.biomeAt(xx,zz)===BIOME.mountains;
+      },
+      spawn: (species, at, allied)=>{
+        const def=MOUNTAIN_WILDLIFE[species];
+        const e=this.enemies.spawn(def,this.actors.newId(),-1,at.x,at.y,at.z,def.hp!,def.speed,0,new Set(['mountain-wildlife']));
+        if (allied) { e.faction='self'; e.hp=convertedHp(e.maxHp); }
+        this.actors.add(e);
+        return e;
+      },
+      remove: e=>this.removeHabitatMember(e),
+      pose: (e, frame)=>{
+        const v=this.enemies.viewOf(e.id);
+        if (v) poseMountainWildlife(v, frame);
+      },
+      cue: (cue,at)=>{
+        spatial.cue(cue,at.x,at.y,at.z);
+        if (cue==='goat-hoof') this.particles.burstRamp(at.x,at.y+.12,at.z,mat(MAT.stone).colors,5,1.4,.08);
+        else if (cue==='goat-impact') this.particles.burstRamp(at.x,at.y-.45,at.z,mat(MAT.stone).colors,12,2.4,.076);
+        else if (cue==='eagle-windup' || cue==='eagle-dive-tell') this.particles.burst(at.x,at.y,at.z,pal('cold.white'),6,.5,.04);
+      },
+      wind: (at,d,reach)=>{
+        const flank=Math.min(1.7,.34+reach*.12), b=this.player.body;
+        const eye=b.y+this.player.eyeHeight;
+        // Tight cold strokes follow the actual attack, not the mountains' harmless ambient stream.
+        for (let i=-2;i<=2;i++) {
+          const s=i*flank/2,j=fx.range(-.17,.17);
+          const x=at.x-d.z*s, y=at.y+j+Math.cos(i)*flank*.35, z=at.z+d.x*s;
+          const distance=Math.hypot(x-b.x,y-eye,z-b.z);
+          const taper=Math.max(.31, Math.min(1, distance/3.5));
+          if (distance>.65 && !this.solid(Math.floor(x),Math.floor(y),Math.floor(z))) this.particles.mote({
+            x,y,z,vx:d.x*1.35,vy:d.y*1.35,vz:d.z*1.35,color:pal(i%2===0?'cold.white':'outer.mountain.cloud'),
+            size:(.036+Math.abs(i)*.003)*taper,life:.25+fx.range(0,.1),len:(.76+Math.abs(i)*.16)*taper,dir:d,
+          });
+        }
+      },
+      gust: (d,edge,dt)=>{
+        const push=MOUNTAIN_LIFE.eagleAcceleration*dt*(edge ? .27 : 1);
+        this.player.push(d.x*push,MOUNTAIN_LIFE.eagleLift*dt,d.z*push);
+      },
+      dive: (e,d,edge)=>{
+        const push=MOUNTAIN_LIFE.divePush*(edge ? .45 : 1);
+        return this.damageActor(this.player,HALF_HEART,'contact',e.def,e.id,0,0,undefined,{
+          x:e.body.x,z:e.body.z,launch:{ vx:d.x*push,vy:MOUNTAIN_LIFE.diveLift,vz:d.z*push },
+        });
+      },
+      ram: (e,d,edge)=>{
+        const power=edge ? 7.25 : MOUNTAIN_LIFE.goatPush;
+        return this.damageActor(this.player,HALF_HEART,'contact',e.def,e.id,0,0,undefined,{
+          x:e.body.x,z:e.body.z,launch:{ vx:d.x*power,vy:MOUNTAIN_LIFE.goatLift,vz:d.z*power },
+        });
+      },
+    });
+  }
+
   private updateHabitats(dt: number) {
     const b = this.player.body, t = this.biomeTerrain();
     if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z))) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
     this.habitats.update(dt, b.x, b.y, b.z);
     this.harbour?.update(dt, b, b.h);
     this.harbourShark?.update(dt, b, b.h, this.player.eyeHeight);
+    this.mountainWildlife?.update(dt,b,b.y>SURFACE_Y+8,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 
@@ -4415,6 +4489,7 @@ export class Game {
   private convert(e: Enemy) {
     e.hp = convertedHp(e.maxHp);
     this.setFaction(e, 'self', 'polarity');
+    if (e.tags.has('mountain-wildlife')) this.runSave?.request();
     this.seeVariation(e);
     this.bus.emit('projectionConverted', { def: e.def, boss: e.spec.kind === 'boss' });
     const floor = this.rooms.get(e.room)?.floor;
@@ -4439,6 +4514,7 @@ export class Game {
     e.flashWarm = false;
     e.body.vx += kx; e.body.vz += kz;
     this.setFaction(e, 'projection', 'polarity');
+    if (e.tags.has('mountain-wildlife')) this.runSave?.request();
     if (e.spec.kind === 'boss') this.bossTurned(e);
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('cold.body'), 12, 2, 0.06);
@@ -4458,6 +4534,7 @@ export class Game {
   }
 
   private onEnemyDeath(e: Enemy) {
+    if (e.tags.has('mountain-wildlife')) this.runSave?.request();
     const ice = this.iceWalls.get(e.id);
     if (ice) {
       for (const [x, y, z] of ice) if (this.world.get(x, y, z) === MAT.ice) this.world.set(x, y, z, AIR);
@@ -8004,6 +8081,7 @@ export class Game {
       if (!st?.defeated) continue;
       e.hp = relapseHp(e.maxHp);
       this.setFaction(e, 'projection', 'polarity');
+    if (e.tags.has('mountain-wildlife')) this.runSave?.request();
       this.reopenBossFight(st, false);
     }
   }
