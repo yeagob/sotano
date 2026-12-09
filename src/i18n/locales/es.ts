@@ -1289,7 +1289,7 @@ export const ES: Catalog = {
     'achievement.brew.first.name': 'Primera destilación',
     'achievement.brew.first.desc': 'Destila una poción en un alambique por primera vez.',
     'achievement.desert.worm.ridden.name': 'Jinete de las arenas',
-    'achievement.desert.worm.slain.name': 'Azote de lo profundo',
+    'achievement.desert.worm.slain.name': 'Hacedor de muerte',
     'achievement.desert.worm.slain.desc': 'Haz que el gran gusano del desierto profundo se trague tres explosiones.',
     'achievement.photos.panel.full.name': 'Buenos recuerdos',
     'achievement.photos.panel.full.desc': 'Llena el muro de fotos de las raíces: cuelga 24 fotos.',
