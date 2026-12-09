@@ -874,6 +874,7 @@ export const ES: Catalog = {
     'cause.suffocate': 'asfixia en la piedra',
     'cause.toll': 'el precio de bajar',
     'cause.worm': 'el gran gusano',
+    'cause.harbour-ray': 'la raya del puerto',
     'tier.black': 'rango negro',
     'tier.yellow': 'rango amarillo',
     'tier.red': 'rango rojo',

@@ -876,6 +876,7 @@ const messages = {
   'cause.suffocate': 'suffocation in the stone',
   'cause.toll': 'the price of the way down',
   'cause.worm': 'the great worm',
+  'cause.harbour-ray': 'the harbour ray',
   'tier.black': 'black tier',
   'tier.yellow': 'yellow tier',
   'tier.red': 'red tier',
