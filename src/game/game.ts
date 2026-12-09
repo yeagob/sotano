@@ -63,7 +63,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot } from '../core/seed';
+import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, WEST_SEA_GENERATION } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -75,6 +75,7 @@ import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } fr
 import { divingVisibility, FREEDIVING_ID } from '../content/items/freediving';
 import { PortFittings } from '../render/port-fittings';
 import { HARBOUR_RAY, HarbourReef, saltwater } from './harbour-ray';
+import { HARBOUR_SHARK, HarbourShark } from './harbour-shark';
 import { wuWeiAttackKind, wuWeiDamage } from '../physics/wu-wei';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
 import { ejectAngle, throwReach, type Ground } from '../entities/eject';
@@ -683,6 +684,7 @@ export class Game {
   /** The flocks of friendly creatures in the tree's stories and the biomes (game/habitat-life.ts), and their run's seed. */
   habitats!: HabitatLife;
   private harbour: HarbourReef | null = null;
+  private harbourShark: HarbourShark | null = null;
   private portFittings: PortFittings | null = null;
   private habitatSeed = 0;
   /** The genocide route was taken this run: every creature of the tree killed (HABITATS.md "The genocide route"). */
@@ -1093,6 +1095,7 @@ export class Game {
     this.worm = this.newWorm(sandbox !== null);
     this.portFittings?.dispose(); this.portFittings = null;
     this.harbour = this.newHarbour(sandbox !== null);
+    this.harbourShark = this.newHarbourShark(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.iceGuards = this.newIceGuards(sandbox !== null);
     this.wormKnifeLaid = false;
@@ -2545,7 +2548,7 @@ export class Game {
       }),
       // runs before install: the fields still hold the world being left
       clearTransient: () => {
-        if (this.below) { this.harbour?.clear(); this.portFittings?.dispose(); }
+        if (this.below) { this.harbour?.clear(); this.harbourShark?.clear(); this.portFittings?.dispose(); }
         this.intents.clear(); this.particles.clear(); this.blasts.clear(); this.enemies.clearHazards(); this.missiles.clear();
         // the sky's hindrances run only in the sky: they end as it is left
         if (this.realm === 'sky') this.sky?.leave();
@@ -3332,34 +3335,62 @@ export class Game {
   /** A v50/v51 biome has no ice landmark: do not retrofit defenders or terrain edits into those runs. */
   private newIceGuards(sandbox: boolean): IceGiants | null {
     const t = this.dw.terrain;
-    if (!t || sandbox || !t.biomes.outerLandmarks?.ice) return null;
+    const castle = t?.biomes.outerLandmarks?.ice?.structure;
+    if (!t || sandbox || !castle) return null;
+    const protectedGround = (x: number, z: number) => x >= castle.x0 && x <= castle.x1 && z >= castle.z0 && z <= castle.z1;
+    // Cache the small set of repeated stance/line columns, but never across changes to the terrain.
+    let revision = -1;
+    const solids = new Map<string, boolean>(), floors = new Map<string, number>();
+    const refresh = () => {
+      if (revision !== this.dw.version || solids.size > 32768 || floors.size > 4096) {
+        solids.clear();
+        floors.clear();
+        revision = this.dw.version;
+      }
+    };
+    const solid = (x: number, y: number, z: number) => {
+      refresh();
+      const key = x + ',' + y + ',' + z, known = solids.get(key);
+      if (known !== undefined) return known;
+      const value = this.dw.solid(x, y, z);
+      solids.set(key, value);
+      return value;
+    };
     const ground = (x: number, z: number) => {
       x = Math.floor(x); z = Math.floor(z);
+      refresh();
+      const key = x + ',' + z, known = floors.get(key);
+      if (known !== undefined) return known;
       const natural = SURFACE_Y + t.height(x, z);
-      // The soles follow the surface (including their own ice pads), not a wall above the body.
-      for (let y = natural + 1; y >= natural - 4; y--) if (this.dw.get(x, y, z) !== AIR) return y + 1;
-      return natural - 4;
+      let value = -Infinity;
+      for (let y = natural + 1; y >= natural - 6; y--) if (solid(x, y, z)) {
+        // A thin ledge or ice pad is ground. A growing spire/wall is not a staircase the giants walk up.
+        if (y === natural + 1 && solid(x, y + 1, z) && solid(x, y - 1, z)) continue;
+        value = y + 1;
+        break;
+      }
+      floors.set(key, value);
+      return value;
     };
-    // The squad asks for the same few cells on successive frames. Invalidate this bounded stencil
-    // on actual voxel mutation; never reuse collision data across player edits or a new world.
-    let revision = -1; const solids = new Map<string, boolean>();
     const writeFoot = (x: number, y: number, z: number, value: number) => {
-      if (revision !== this.dw.version) solids.clear();
       this.dw.set(x, y, z, value);
-      solids.delete(x + ',' + y + ',' + z);
-      revision = this.dw.version;
+      refresh();
     };
-    const solid=(x:number,y:number,z:number)=>{
-      if(revision!==this.dw.version||solids.size>32768){solids.clear();revision=this.dw.version;}
-      const key=x+','+y+','+z,known=solids.get(key);
-      if(known!==undefined)return known;
-      const value=this.dw.solid(x,y,z);solids.set(key,value);return value;
-    };
-    const squad: IceGiants = new IceGiants(t.cx, t.cz, { ground, solid,
+    const canCrushIce = (x: number, y: number, z: number) => !protectedGround(x, z)
+      && y > SURFACE_Y + t.height(x, z) && !t.hasEdit(x, y, z) && this.dw.get(x, y, z) === MAT.ice && t.base(x, y, z) === MAT.ice;
+    const squad: IceGiants = new IceGiants(t.cx, t.cz, { ground, solid, protectedGround, canCrushIce,
+      crushIce: (x, y, z) => {
+        if (!squad.legal(x, z) || !canCrushIce(x, y, z) || this.bodyIn(x, y, z)) return false;
+        writeFoot(x, y, z, AIR);
+        // Chunk work and particle work remain finite even if every guard tries the same obstacle.
+        this.particles.burst(x + .5, y + .5, z + .5, pal('cold.body'), 4, 1.65, .075);
+        if (this.breakSfx++ < 2) spatial.cue('bolt', x + .5, y + .5, z + .5);
+        return true;
+      },
       step: (x, y, z, dx, dz) => {
         const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
         const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
-        if (squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) writeFoot(bx, by, bz, AIR);
+        if (Number.isFinite(by) && squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) writeFoot(bx, by, bz, AIR);
         // Add at most one layer over original grade, never replace stone, player props, or the player's body.
         const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
         if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) writeFoot(x, gy, z, MAT.ice);
@@ -3371,7 +3402,8 @@ export class Game {
         else if (kind === 'beam-lock') spatial.cue('line', x, y, z);
         else if (kind === 'beam-fire') spatial.cue('sweep', x, y, z);
         else if (kind === 'beam-hit') spatial.cue('phase', x, y, z);
-        else if (kind === 'melee-charge') spatial.cue('windup', x, y, z);
+        else if (kind === 'stomp-windup') spatial.cue('wardenStompWindup', x, y, z);
+        else if (kind === 'maul-windup') spatial.cue('wardenMaulWindup', x, y, z);
         else if (kind === 'stomp') spatial.cue('quake', x, y, z);
         else if (kind === 'hand') spatial.cue('sweep', x, y, z);
         if (kind === 'stomp' || kind === 'hand' || kind === 'beam-hit' || kind === 'beam-track' || kind === 'beam-charge')
@@ -3863,11 +3895,43 @@ export class Game {
     }, t.biomes.coastAxis);
   }
 
+  private newHarbourShark(sandbox: boolean): HarbourShark | null {
+    const t = this.dw.terrain;
+    if (!t || sandbox || this.rng.genVersion !== WEST_SEA_GENERATION || !t.biomes.outerLandmarks?.port) return null;
+    const v = t.biomes.village;
+    const wet = (x: number, y: number, z: number) => !this.solid(x, y, z) && elemKind(this.world.elemAt(x, y, z)) === EL_WATER;
+    const foam = (e: Enemy, n: number) => {
+      const b = e.body;
+      this.particles.burst(b.x, b.y + b.h * .65, b.z, pal('el.water.foam'), n, .85, .06);
+    };
+    return new HarbourShark(v.x, v.z, t.surfaceY, t.biomes.coastAxis, {
+      wet: (x, y, z) => saltwater(t, wet, x, y, z) && (Number.isInteger(y) || this.elementAt(x, y, z)?.key === 'water'),
+      spawn: pos => {
+        const def = HARBOUR_SHARK;
+        // Unlike the reef's shy rays, this hunter doesn't grow or dispense a growth gift.
+        const e = this.enemies.spawn(def, this.actors.newId(), -1, pos.x, pos.y, pos.z, def.hp!, def.speed, def.contactDamage, new Set(['marine']));
+        e.faction = 'neutral'; e.spawning = 0;
+        this.actors.add(e);
+        return e;
+      },
+      remove: e => this.removeHabitatMember(e),
+      touch: e => this.contact(e, this.player),
+      wake: e => {
+        const b = e.body, f = e.face ?? 0;
+        this.particles.burst(b.x - Math.sin(f) * 1.65, t.surfaceY + .96, b.z - Math.cos(f) * 1.65, pal('el.water.foam'), 3, .4, .055);
+      },
+      announce: e => { const b = e.body; spatial.omenHum(b.x, b.y, b.z, 'wall'); foam(e, 7); },
+      warn: e => { const b = e.body; spatial.cue('ring', b.x, b.y, b.z); foam(e, 12); },
+      surge: e => { const b = e.body; spatial.cue('sweep', b.x, b.y, b.z); foam(e, 7); },
+    });
+  }
+
   private updateHabitats(dt: number) {
     const b = this.player.body, t = this.biomeTerrain();
     if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z))) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
     this.habitats.update(dt, b.x, b.y, b.z);
     this.harbour?.update(dt, b, b.h);
+    this.harbourShark?.update(dt, b, b.h, this.player.eyeHeight);
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 
