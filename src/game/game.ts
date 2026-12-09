@@ -3876,14 +3876,17 @@ export class Game {
         else if (cue==='eagle-windup') this.particles.burst(at.x,at.y,at.z,pal('cold.white'),6,.5,.04);
       },
       wind: (at,d,reach)=>{
-        const flank=Math.min(1.7,.34+reach*.12);
+        const flank=Math.min(1.7,.34+reach*.12), b=this.player.body;
+        const eye=b.y+this.player.eyeHeight;
         // Tight cold strokes follow the actual attack, not the mountains' harmless ambient stream.
         for (let i=-2;i<=2;i++) {
           const s=i*flank/2,j=fx.range(-.17,.17);
           const x=at.x-d.z*s, y=at.y+j+Math.cos(i)*flank*.35, z=at.z+d.x*s;
-          if (!this.solid(Math.floor(x),Math.floor(y),Math.floor(z))) this.particles.mote({
+          const distance=Math.hypot(x-b.x,y-eye,z-b.z);
+          const taper=Math.max(.31, Math.min(1, distance/3.5));
+          if (distance>.65 && !this.solid(Math.floor(x),Math.floor(y),Math.floor(z))) this.particles.mote({
             x,y,z,vx:d.x*1.35,vy:d.y*1.35,vz:d.z*1.35,color:pal(i%2===0?'cold.white':'outer.mountain.cloud'),
-            size:.055+Math.abs(i)*.005,life:.27+fx.range(0,.1),len:1.04+Math.abs(i)*.22,dir:d,
+            size:(.036+Math.abs(i)*.003)*taper,life:.25+fx.range(0,.1),len:(.76+Math.abs(i)*.16)*taper,dir:d,
           });
         }
       },

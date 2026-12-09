@@ -15,7 +15,7 @@ const sides = [-1, 1] as const;
 
 export const MOUNTAIN_GOAT: EnemyDef = {
   id: 'mountain-goat', kind: 'projection', name: 'Mountain goat', pattern: 'Holding its own ground',
-  hp: 15, size: [0.46, 1.58], speed: 2, contactDamage: 0, minFloor: 0, cost: 0, behaviour: territory, swells: false,
+  hp: 15, size: [0.46, 1.58], barOffset: .46, speed: 2, contactDamage: 0, minFloor: 0, cost: 0, behaviour: territory, swells: false,
   model: [
     box([10, 11, 16], [0, 13, -2], colors.fur),
     box([10, 5, 11], [0, 10.2, -1.5], colors.ruff),

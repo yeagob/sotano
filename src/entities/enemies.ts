@@ -1144,7 +1144,7 @@ export class Enemies {
     }
     const b = e.body;
     bar.group.visible = true;
-    bar.group.position.set(b.x, b.y + b.h + BAR_LIFT, b.z);
+    bar.group.position.set(b.x, b.y + b.h + BAR_LIFT + (e.spec.barOffset ?? 0), b.z);
     if (this.eye) bar.group.rotation.y = Math.atan2(this.eye.x - b.x, this.eye.z - b.z);
     setBar(bar, e.hp, e.maxHp);
   }
