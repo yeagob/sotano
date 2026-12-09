@@ -167,12 +167,8 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
   const T = { timeout: 60000 };
 
   it('ice wardens: actual game entry, terrain edits, a hit to the visible leg and Continue', T, async () => {
-    const { Biomes } = await import('../src/world/biomes');
     const { WARDEN_CELLS } = await import('../src/entities/ice-giants');
-    // Simulate the eligible-generation registry while this slice lands independently of the castle.
-    const proto = Biomes.prototype, prior = Object.getOwnPropertyDescriptor(proto, 'outerLandmarks');
-    Object.defineProperty(proto,'outerLandmarks',{configurable:true,writable:true,value:{ice:{}}});
-    try {
+    {
       // A valid share code, never the application's random fallback, fixes the natural stance and grade.
       const seed = 3_597_105_381, code = encodeSeed(seed);
       expect(decodeSeed(code)).toBe(seed);
@@ -230,11 +226,62 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
       expect(loaded.crackAt(knee)).toBe(guard.crackAt(knee));
       expect(loaded.gone.has(knee)).toBe(false);
       expect(h.dw.get(outer-1,back,cz)).toBe(AIR); expect(h.dw.get(outer,track+1,cz)).toBe(MAT.ice);
-    } finally {
-      if(prior) Object.defineProperty(proto,'outerLandmarks',prior);
-      else Reflect.deleteProperty(proto,'outerLandmarks');
     }
   });
+  it('ice wardens leave a block the player mined and replaced with the same ice, including after Continue', T, async () => {
+    const { ExceptionKind } = await import('../src/sky/types');
+    const g = await calmGame(encodeSeed(16)), terrain = g.dw.terrain!;
+    const squad = (g as Any).iceGuards;
+    let spire: [number, number, number] | undefined;
+    // Search a real seeded spire (northwest of the castle), with another natural course still directly below it.
+    for (let x = terrain.cx - 58; x <= terrain.cx - 42 && !spire; x++)
+      for (let z = terrain.cz - 1620; z <= terrain.cz - 1598 && !spire; z++) {
+        const height = terrain.surfaceY + terrain.height(x, z);
+        for (let y = height + 2; y <= height + 7 && !spire; y++)
+          if (squad.legal(x, z) && terrain.base(x, y, z) === MAT.ice && terrain.base(x, y - 1, z) === MAT.ice &&
+              g.dw.breakable(x, y, z) && g.dw.get(x, y + 1, z) === AIR) spire = [x, y, z];
+      }
+    if (!spire) throw new Error('Expected a naturally generated, breakable ice spire');
+    const [x, y, z] = spire;
+    const naturalBelow: [number, number, number] = [x, y - 1, z];
+    expect(squad.world.canCrushIce(...spire)).toBe(true);
+    expect(squad.world.canCrushIce(...naturalBelow)).toBe(true);
+    expect(g.breakBlock(...spire, 'intent', 'test', false)).toBe(true);
+    expect(g.dw.get(...spire)).toBe(AIR);
+
+    // Stage the right-click input and camera, and use the real Game placement pipeline on the actual exterior voxel.
+    g.player.hand = [MAT.ice];
+    g.camera.position.set(x + .5, y + 1.65, z + .5);
+    g.player.yaw = 0;
+    g.player.pitch = -Math.PI / 2;
+    const { raycastVoxels } = await import('../src/physics/raycast');
+    const e = g.camera.position, d = g.player.forward;
+    expect(raycastVoxels((a, b, c) => g.solid(a, b, c), e.x, e.y, e.z, d.x, d.y, d.z, g.stats.get('reach')))
+      .toMatchObject({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0 });
+    const input = (g as Any).input;
+    // The test suite's generic Input stub is a Proxy that ignores writes to its members.
+    (g as Any).input = { hit: (action: string) => action === 'place', hitBy: () => 'mouse' };
+    try { (g as Any).tryPlace(); } finally { (g as Any).input = input; }
+    expect(g.player.hand).toEqual([]);
+    expect(g.dw.get(...spire)).toBe(MAT.ice);
+    expect(terrain.base(...spire)).toBe(MAT.ice);
+    expect(terrain.exportEdits()).toContainEqual({
+      chunk: [x >> 4, y >> 4, z >> 4], li: (x & 15) + 16 * ((y & 15) + 16 * (z & 15)),
+      m: MAT.ice, kind: ExceptionKind.Placed,
+    });
+    const guardedAtRuntime = !squad.world.canCrushIce(...spire);
+    expect(settle(g)).toBeNull();
+    const { h } = await roundTrip(g);
+    const restored = (h as Any).iceGuards.world;
+    expect(guardedAtRuntime).toBe(true);
+    expect(restored.canCrushIce(...spire)).toBe(false);
+    expect(restored.crushIce(...spire)).toBe(false);
+    expect(h.dw.get(...spire)).toBe(MAT.ice);
+    expect(restored.crushIce(...naturalBelow)).toBe(true);
+    expect(h.dw.get(...naturalBelow)).toBe(AIR);
+    expect(h.dw.get(...spire)).toBe(MAT.ice);
+  });
+
   it('relocates only an obstructed native ice-warden pose, preserving its wounds, edited terrain and the rest of the run', T, async () => {
     const { Game } = await import('../src/game/game');
     const { BASE_STATS } = await import('../src/core/stats');

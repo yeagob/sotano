@@ -1,9 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import { HarbourReef, saltwater, type ReefHost } from '../src/game/harbour-ray';
+import { HARBOUR_RAY, HarbourReef, saltwater, type ReefHost } from '../src/game/harbour-ray';
 import { BIOME } from '../src/world/biomes';
-import type { Enemy } from '../src/enemies/types';
+import { TX, type Enemy, type ModelPart } from '../src/enemies/types';
 
 describe('the harbour ray', () => {
+  const part = (name: string) => HARBOUR_RAY.model.find(p => p.name === name)!;
+  const min = (p: ModelPart, axis: 0|1|2) => p.pos[axis] - p.size[axis] / 2;
+  const max = (p: ModelPart, axis: 0|1|2) => p.pos[axis] + p.size[axis] / 2;
+
+  it('seats both exposed eye lenses wholly on the crown without any coplanar visible faces', () => {
+    const crown=part('ray-crown'), eyes=HARBOUR_RAY.model.filter(p=>p.name==='tell');
+    expect(eyes).toHaveLength(2);
+    for(const eye of eyes) {
+      expect(eye.glow).toBe(true);
+      expect(min(eye,1)).toBe(max(crown,1));
+      expect(max(eye,1)-max(crown,1)).toBe(TX);
+      for(const axis of [0,2] as const) {
+        expect(min(eye,axis)).toBeGreaterThan(min(crown,axis));
+        expect(max(eye,axis)).toBeLessThan(max(crown,axis));
+      }
+    }
+  });
+
+  it('joins the tail visibly but never puts its corners outside ordinary reef clearance, even when warning', () => {
+    const [hw,h]=HARBOUR_RAY.size, body=part('body'), tail=part('ray-tail'), tip=part('ray-tail-tip');
+    expect(max(tail,2)).toBeGreaterThan(min(body,2));
+    expect(max(tip,2)).toBeGreaterThan(min(tail,2));
+    expect(min(tip,2)).toBeLessThan(min(tail,2));
+    for(const segment of [tail,tip]) {
+      // Reef pulses to .3; the shared visual rig scales X/Z by 1+.35*pulse and Y by 1+.2*pulse.
+      const turnRadius=Math.hypot(segment.size[0]/2,min(segment,2)) * (1+.35*.3);
+      expect(turnRadius).toBeLessThan(hw);
+      expect(max(segment,1)*(1+.2*.3)).toBeLessThan(h);
+    }
+  });
+
   it('only admits natural open saltwater above the sea bed', () => {
     const t={surfaceY:80, biomeAt:()=>BIOME.sea as number, height:()=>-7};
     const yes=()=>true;

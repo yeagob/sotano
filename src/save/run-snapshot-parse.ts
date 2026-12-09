@@ -2,8 +2,8 @@
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
 import { isOuterAnchorId } from '../world/outer-landmark';
+import { isWardenLeg, isWardenRank, isWardenSquadSize, WARDEN_BEAM_ICE_LIMIT, WARDEN_LEG_COUNT, wardenCellCount, wardenLegSnapshotCap } from '../entities/ice-giants';
 import { MOUNTAIN_SLOT_COUNT } from '../game/mountain-wildlife';
-import { isWardenLeg, isWardenRank, isWardenSquadSize, WARDEN_BEAM_ICE_LIMIT, WARDEN_LEG_COUNT, wardenCellCount, wardenLegHardness } from '../entities/ice-giants';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
   BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
@@ -232,7 +232,7 @@ function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGu
     const missing = arr(g.missing, w, (n,k) => { const i = int(n,k); return i >= 0 && i < limit ? i : bad(k); });
     const legDamage = g.legDamage === undefined ? undefined : (() => {
       if (!Array.isArray(g.legDamage) || g.legDamage.length > WARDEN_LEG_COUNT) return bad(w);
-      const seen = new Set(missing), cap = wardenLegHardness(variant);
+      const seen = new Set(missing), cap = wardenLegSnapshotCap(variant);
       return arr(g.legDamage, w, (data, name): [number, number] => {
         const [i, damage] = pair(data, name, int, num);
         if (!isWardenLeg(i) || seen.has(i) || damage <= 0 || damage >= cap) return bad(name);
