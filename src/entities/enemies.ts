@@ -1109,6 +1109,7 @@ export class Enemies {
     for (const l of v.parts.get('legR') ?? []) l.rotation.x = -walk;
     for (const l of v.parts.get('armL') ?? []) l.rotation.x = -walk * 0.6;
     for (const l of v.parts.get('armR') ?? []) l.rotation.x = walk * 0.6;
+    if (e.def === 'harbour-shark') for (const fin of v.parts.get('shark-tail') ?? []) fin.rotation.y = Math.sin(this.time * 8 + e.id) * Math.min(.38, Math.hypot(b.vx, b.vz) * .11);
     // an ally of any tier is the full inversion of its colours, and a relapse paints it back (DECISIONS §14.6)
     const allied = e.faction === 'self';
     if (allied !== v.allied) paintAllied(v, allied);
