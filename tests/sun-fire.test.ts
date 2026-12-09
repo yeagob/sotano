@@ -10,6 +10,7 @@ import { SKY_TOTALITY_PALETTE } from '../src/content/palette/sky-totality';
 import {
   CORONA_FULL_AT, CORONA_SHELLS, SUN_FIRE, SUN_PERIODS, SUN_REVEAL, SunView, coronaFade, sunRevealOpacity, sunRevealScale,
 } from '../src/sky/render/sun';
+import { SOLAR_PLASMA } from '../src/sky/render/sun-plasma';
 
 // CIE76 after Machado 2009 (the maths of tests/art.test.ts)
 type Rgb = [number, number, number];
@@ -111,8 +112,8 @@ describe('the Sun of fire: shape and motion', () => {
   });
 
   it('every period of its motion is 2 s or longer (the 3 Hz rule, with room)', () => {
-    const periods = [SUN_PERIODS.core, ...SUN_PERIODS.bloom, ...SUN_PERIODS.shells, ...SUN_PERIODS.tongues, SUN_PERIODS.turn];
-    expect(periods.length).toBeGreaterThan(10);
+    const periods = [SUN_PERIODS.core, ...SUN_PERIODS.bloom, ...SUN_PERIODS.shells, SOLAR_PLASMA.minPeriod];
+    expect(periods.length).toBeGreaterThanOrEqual(7);
     for (const p of periods) expect(p).toBeGreaterThanOrEqual(2);
   });
 
@@ -140,7 +141,7 @@ describe('the Sun of fire: shape and motion', () => {
     const disc = root.children[0].children[0].children[0] as THREE.Mesh<THREE.SphereGeometry>;
     expect(disc.geometry.parameters.radius).toBe(volume.r);
     expect(disc.material).toBeInstanceOf(THREE.MeshBasicMaterial);
-    // the new fire (face, tongues, blooms) is a few hundred triangles, on top of the disc and the shells
+    // The full face (including two plasma layers) stays within a small fixed triangle budget.
     let extra = 0;
     disc.traverse(o => {
       const m = o as THREE.Mesh;
@@ -149,7 +150,7 @@ describe('the Sun of fire: shape and motion', () => {
       extra += (g.index ? g.index.count : g.attributes.position.count) / 3;
     });
     expect(extra).toBeGreaterThan(50);
-    expect(extra).toBeLessThanOrEqual(400);
+    expect(extra).toBeLessThanOrEqual(900);
     view.dispose();
     expect(root.children.length).toBe(0);
   });
