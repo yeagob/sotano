@@ -3255,6 +3255,7 @@ export class Game {
     const rng = this.rng.fork('worm');
     this.wormRng = rng;
     const [cx, cz] = wormDesertCentre(t.cx, t.cz);
+    const solid = (x: number, y: number, z: number) => this.solid(x, y, z);
     this.wormView ??= new WormView(this.dungeonRoot);
     return new SandWorm({
       ground: (x, z) => SURFACE_Y + t.height(Math.floor(x), Math.floor(z)) + 1,
@@ -3265,6 +3266,7 @@ export class Game {
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
       excavatesLandmarks: t.biomes.outerLandmarks?.desert !== undefined,
       isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
+      blockedBody: (body, x, y, z) => boxHits(solid, x, y, z, body.hw, body.h),
       burrow: (x, y, z) => {
         if (!t.deepAt(x, z) || this.bodyIn(x, y, z)) return;
         if (!t.biomes.outerLandmarks?.desert) { this.sandFall.remove(x, y, z); return; }
@@ -8288,6 +8290,10 @@ export class Game {
       jump: (v, air) => {
         const ev = this.bus.emit('jump', { velocity: v });
         if (ev.cancelled) return null;
+        if (air === 0 && below && !phasing && !this.player.ghost && !this.player.flying) {
+          const escape = this.worm?.shoveEscape(b, this.player.wishX, this.player.wishZ);
+          if (escape) this.player.push(escape[0], 0, escape[1]);
+        }
         sfx.jump(air > 0);
         return ev.velocity;
       },

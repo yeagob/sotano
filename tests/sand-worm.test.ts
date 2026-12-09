@@ -7,10 +7,10 @@ import { WORM_DESERT_R, WORM_STEER_R } from '../src/world/worm-desert';
 const GROUND = 20;
 const DT = 1 / 60;
 
-function rig(seed = 7) {
+function rig(seed = 7, overrides: Partial<WormHost> = {}) {
   const rng = new Rng(seed);
   const cracks: [number, number, number][] = [];
-  const host: WormHost = { ground: () => GROUND, random: () => rng.next(), crack: (x, z, i) => cracks.push([x, z, i]) };
+  const host: WormHost = { ground: () => GROUND, random: () => rng.next(), crack: (x, z, i) => cracks.push([x, z, i]), ...overrides };
   const worm = new SandWorm(host, 0, 0);
   const body: WormBody = { x: 10, y: GROUND, z: -6, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: true };
   return { worm, body, cracks };
@@ -39,6 +39,90 @@ function standOn(worm: SandWorm, b: WormBody, k: number) {
   expect(worm.support(b, false)).toBe('mounted');
   expect(worm.rider?.seg).toBe(k);
 }
+
+describe('evading a moving hostile plate (#687)', () => {
+  function contact(overrides: Partial<WormHost> = {}) {
+    const { worm, body } = rig(7, { excavatesLandmarks: true, ...overrides });
+    until(worm, body, 'cruise');
+    for (let i = 0; i < 180; i++) worm.update(DT, null, true);
+    const s = worm.segments[0], side = [-s.hz, s.hx] as const;
+    const front = (u: number, y = GROUND, w = 3) => {
+      Object.assign(body, { x: s.x + s.hx * u + side[0] * w, y, z: s.z + s.hz * u + side[1] * w });
+    };
+    const along = (x: number, z: number) => (x - s.x) * s.hx + (z - s.z) * s.hz;
+    return { worm, body, s, side, front, along };
+  }
+
+  it('keeps sideways velocity and gives a single directional kick, not automatic lift', () => {
+    const { worm, body: b, s, side, front, along } = contact();
+    front(4.75);
+    expect(worm.shoveEscape(b, ...side)).toBeNull(); // no contact before support
+    b.vx = -s.hx * 4 + side[0] * 2; b.vz = -s.hz * 4 + side[1] * 2;
+    expect(worm.support(b, false)).toBe('none');
+    expect(along(b.x, b.z)).toBeCloseTo(4.801);
+    expect(b.vx * side[0] + b.vz * side[1]).toBeCloseTo(2);
+    expect(worm.shoveEscape(b, 0, 0)).toBeNull();
+    expect(worm.shoveEscape(b, -s.hx, -s.hz)).toBeNull(); // still trying to walk directly into it
+    const escape = worm.shoveEscape(b, ...side);
+    expect(escape).not.toBeNull();
+    expect(escape![0] * side[0] + escape![1] * side[1]).toBeCloseTo(WORM.shoveSide);
+    expect(escape![0] * s.hx + escape![1] * s.hz).toBeCloseTo(WORM.shoveAhead);
+    expect(b.y).toBe(GROUND); expect(b.vy).toBe(0);
+    front(4.75);
+    worm.support(b, false); // a new contact frame cannot re-arm a second kick
+    expect(worm.shoveEscape(b, ...side)).toBeNull();
+  });
+
+  it('does not arm on a receding face, tame or legacy worm, or after the contact lapses', () => {
+    const { worm, body, side, front } = contact();
+    front(-4.75);
+    worm.support(body, false); // back face is moving away from this feet position
+    expect(worm.shoveEscape(body, ...side)).toBeNull();
+    front(4.75); worm.support(body, false);
+    worm.update(WORM.shoveGrace + 0.01, null, true);
+    expect(worm.shoveEscape(body, ...side)).toBeNull();
+    const tame = contact();
+    tame.worm.tamed = true;
+    tame.front(4.75); tame.worm.support(tame.body, false);
+    expect(tame.worm.shoveEscape(tame.body, ...tame.side)).toBeNull();
+    const old = contact({ excavatesLandmarks: false, blockedBody: () => true });
+    old.front(4.75); old.worm.support(old.body, false);
+    expect(old.along(old.body.x, old.body.z)).toBeCloseTo(4.801);
+    expect(old.worm.shoveEscape(old.body, ...old.side)).toBeNull();
+  });
+
+  it('checks the complete terrain sweep, not just the destination, and never lifts through a roof', () => {
+    let collides: NonNullable<WormHost['blockedBody']> = () => false;
+    const r = contact({ blockedBody: (...args) => collides(...args) });
+    collides = (_b, x, _y, z) => r.along(x, z) > 2.0 && r.along(x, z) < 2.5;
+    r.front(1.5);
+    r.worm.support(r.body, false);
+    expect(r.along(r.body.x, r.body.z)).toBeCloseTo(1.5); // destination beyond the wall is air
+    collides = (_b, x, y, z) => (r.along(x, z) > 4.77 && y < GROUND) || y >= GROUND;
+    r.front(4.75, GROUND - 0.05);
+    r.body.vy = -1;
+    r.worm.support(r.body, false);
+    expect(r.body.y).toBeCloseTo(GROUND - 0.05);
+    expect(r.along(r.body.x, r.body.z)).toBeCloseTo(4.75);
+  });
+
+  it('reconciles a falling toe to the adjacent floor, but never climbs an actual ledge', () => {
+    let collides: NonNullable<WormHost['blockedBody']> = () => false;
+    const r = contact({ blockedBody: (...args) => collides(...args) });
+    collides = (_b, x, y, z) => r.along(x, z) > 4.77 && y < GROUND;
+    r.front(4.75, GROUND - 0.15);
+    r.body.vy = -1;
+    r.worm.support(r.body, false);
+    expect(r.along(r.body.x, r.body.z)).toBeCloseTo(4.75);
+    expect(r.body.y).toBeCloseTo(GROUND - 0.15);
+    r.front(4.75, GROUND - 0.05);
+    r.worm.support(r.body, false);
+    expect(r.along(r.body.x, r.body.z)).toBeCloseTo(4.801);
+    expect(r.body.y).toBe(GROUND);
+    expect(r.body.vy).toBe(0);
+    expect(r.body.onGround).toBe(true);
+  });
+});
 
 describe('the worm of the deep desert (#354)', () => {
   it('cracks the ground in a line that runs toward the leap point, which points at the player', () => {

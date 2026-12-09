@@ -26,6 +26,8 @@ It is not a projection: it is no pattern of the mind and has no colour tier. It 
 
 All three are read without text: the tremor, the cracks, the jaws, the ring. No new control: the player only moves, as ever.
 
+**When a roaming plate sweeps you (#687).** You can walk sideways while a hostile worm pushes you. Moving toward a flank as you jump gives the ordinary ground jump a short sideways shove; if you jump straight away from the face, it favours the nearer edge. A jump with no direction, or straight into the plate, gains no shove. This does not lift you higher, add an air jump or protect you from bites. The push slides along the ground without putting you through it; a rock wall is still a wall. It does not change riding, steering or the old generation-50/51 encounter.
+
 ## Its body
 
 - **Size.** Sixteen blocks across (owner: 15 to 20), twelve segments nine blocks long: 108 blocks from mouth to tail.
