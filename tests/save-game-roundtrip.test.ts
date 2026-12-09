@@ -165,6 +165,36 @@ const twin = (h: GameT, e: Any): Any => beings(h).find(o => o.def === e.def && o
 describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', () => {
   const T = { timeout: 60000 };
 
+  it('ice wardens: actual game entry, terrain edits, a hit to the visible leg and Continue', T, async () => {
+    const { Biomes } = await import('../src/world/biomes');
+    const { WARDEN_CELLS } = await import('../src/entities/ice-giants');
+    // Simulate the eligible-generation registry while this slice lands independently of the castle.
+    const proto = Biomes.prototype, prior = Object.getOwnPropertyDescriptor(proto, 'outerLandmarks');
+    Object.defineProperty(proto,'outerLandmarks',{configurable:true,writable:true,value:{ice:{}}});
+    try {
+      const g = await calmGame(), x = g as Any, squad = x.iceGuards;
+      expect(squad).toBeTruthy();
+      const guard = squad.guards[0], b = g.player.body, original = [b.x,b.y,b.z];
+      b.x=guard.x; b.z=guard.z+10; b.y=squad.world.ground(b.x,b.z);
+      for (let i=0;i<80;i++) g.step();
+      expect(squad.active).toBe(true);
+      expect(x.iceGuardsView).toBeTruthy();
+      const knee=WARDEN_CELLS.findIndex(c=>c.part==='left'&&c.y===2), cell=guard.cell(knee);
+      const { intentFromStats } = await import('../src/combat/intents');
+      const { Vector3 } = await import('three');
+      x.intents.fire(intentFromStats(g.stats.all,'negative'),new Vector3(cell.x,cell.y,cell.z),new Vector3(0,0,1),new Vector3());
+      x.intents.update(1/120);
+      expect(guard.gone.has(knee)).toBe(true);
+      [b.x,b.y,b.z]=original;
+      expect(settle(g)).toBeNull();
+      const {h,first}=await roundTrip(g);
+      expect(first.extra.iceGuards?.[0].missing).toContain(knee);
+      expect((h as Any).iceGuards.guards[0].gone.has(knee)).toBe(true);
+    } finally {
+      if(prior) Object.defineProperty(proto,'outerLandmarks',prior);
+      else Reflect.deleteProperty(proto,'outerLandmarks');
+    }
+  });
   it('tunnels: the minimap\'s dug cells', T, async () => {
     const g = await calmGame(), x = g as Any;
     x.tunnels.dig(10, 150, 12); x.tunnels.dig(10, 151, 12); x.tunnels.dig(40, 150, 7);

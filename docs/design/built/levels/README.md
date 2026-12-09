@@ -1,5 +1,7 @@
 # Levels (built)
 
+- [Ice wardens at the northern temple](ICE-WARDENS.md): three structural guardians in worlds with the ice landmark.
+
 Up: [built](../README.md) · the world as the player can walk it: the thirteen places from the roots to heaven, and the rooms inside them.
 
 The world is one stack of places. Ten underground floors go down from the roots (floor 0) into the layers of the unconscious, named after Dante's circles from floor 1 to 9, the ninth frozen. Below the ninth is silence, a sealed chamber that loops back to heaven. Above the surface a giant tree rises through the sky, built as seven stories you climb, and above its crown lies heaven. Each floor is a band of 16 blocks, and a room may never touch the floor above or below it.

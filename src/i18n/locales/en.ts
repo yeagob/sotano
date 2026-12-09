@@ -874,6 +874,7 @@ const messages = {
   'cause.drown': 'the deep water',
   'cause.suffocate': 'suffocation in the stone',
   'cause.toll': 'the price of the way down',
+  'cause.ice-giant': 'an ice giant',
   'cause.worm': 'the great worm',
   'tier.black': 'black tier',
   'tier.yellow': 'yellow tier',
