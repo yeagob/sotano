@@ -63,7 +63,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, WEST_SEA_GENERATION } from '../core/seed';
+import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -3897,7 +3897,7 @@ export class Game {
 
   private newHarbourShark(sandbox: boolean): HarbourShark | null {
     const t = this.dw.terrain;
-    if (!t || sandbox || this.rng.genVersion !== WEST_SEA_GENERATION || !t.biomes.outerLandmarks?.port) return null;
+    if (!t || sandbox || !usesWestSea(this.rng.genVersion) || !t.biomes.outerLandmarks?.port) return null;
     const v = t.biomes.village;
     const wet = (x: number, y: number, z: number) => !this.solid(x, y, z) && elemKind(this.world.elemAt(x, y, z)) === EL_WATER;
     const foam = (e: Enemy, n: number) => {
