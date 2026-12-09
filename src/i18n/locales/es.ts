@@ -1477,6 +1477,8 @@ export const ES: Catalog = {
     'toast.photo.full': 'El muro de fotos está lleno.',
     'toast.photo.gone': 'La foto se ha ido para siempre.',
     'stat.prescience': 'Presciencia',
+    'teach.freediving.quote': 'Debajo del ruido, aún hay sitio para mirar alrededor.',
+    'teach.freediving.lesson': 'En casa, apaga un sonido que suelas dejar de fondo. Escucha un minuto. ¿Qué más se oye cuando hay un poco más de espacio?',
     'teach.bookofsecrets.quote': 'Lo que se escribe no hay que encontrarlo dos veces.',
     'teach.bookofsecrets.lesson': 'Lleva un cuaderno pequeño con lo que te funciona: una comida que te asienta, un paseo que te despeja la cabeza, una palabra que calma a un amigo. Cuando llegue el día difícil no tendrás que recordarlo; solo abrirlo.',
     'recipes.title': 'El libro de recetas',

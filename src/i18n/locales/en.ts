@@ -1485,6 +1485,8 @@ const messages = {
   'toast.photo.full': 'The photo wall is full.',
   'toast.photo.gone': 'The photo is gone for ever.',
   'stat.prescience': 'Prescience',
+  'teach.freediving.quote': 'Below the noise, there is still room to look around.',
+  'teach.freediving.lesson': 'At home, turn off a sound you usually leave on. Listen for a minute. What else can you hear when there is a little more space?',
   'teach.bookofsecrets.quote': 'What is written down does not have to be found twice.',
   'teach.bookofsecrets.lesson': 'Keep a small notebook of what works for you: a meal that steadies you, a walk that clears your head, a word that calms a friend. When the hard day comes, you do not have to remember; you only have to open it.',
   'recipes.title': 'The Recipe Book',
