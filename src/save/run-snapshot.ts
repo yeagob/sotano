@@ -145,6 +145,8 @@ export type Words = [number, number, number, number];
 
 /** The rest of the run's state (RUN-SAVE §6.2): logs and memories with their own small layouts. */
 export interface ExtraPart {
+  /** Spent v52 reef slots, never an ambient ray entity or its transient motion. */
+  harbourSpent?: number[];
   /** Optional, only the ice temple's world-generation path owns these guardians. */
   iceGuards?: import('../entities/ice-giants').GiantSave[];
   /** The minimap's dug cells: each column's key and its rows. */

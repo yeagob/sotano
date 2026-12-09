@@ -231,6 +231,8 @@ function parseIceGuards(x: unknown): NonNullable<ExtraPart['iceGuards']> {
 }
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
+  const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => v === 0 || v === 1 ? v : bad(w));
+  if (harbourSpent && new Set(harbourSpent).size !== harbourSpent.length) bad('harbourSpent');
   const ints = (v: unknown, w: string) => arr(v, w, int);
   return {
     tunnels: arr(o.tunnels, 'tunnels', (v, w) => pair(v, w, int, ints)),
@@ -252,6 +254,7 @@ function extra(x: unknown): ExtraPart {
     summoner: arr(o.summoner, 'summoner', (v, w) => pair(v, w, int, int)),
     projectionSeq: arr(o.projectionSeq, 'projectionSeq', (v, w) => pair(v, w, int, int)),
     ...(o.iceGuards === undefined ? {} : { iceGuards: parseIceGuards(o.iceGuards) }),
+    ...(harbourSpent ? { harbourSpent } : {}),
     worm: nullable(o.worm, 'worm', (v, w) => {
       const m = obj(v, w);
       return {

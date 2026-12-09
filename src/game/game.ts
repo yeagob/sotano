@@ -1419,6 +1419,7 @@ export class Game {
       summoner: [...this.summoner],
       projectionSeq: [...this.projectionSeq],
       ...(this.iceGuards ? { iceGuards: this.iceGuards.save() } : {}),
+      ...(this.harbour ? { harbourSpent: this.harbour.snapshot() } : {}),
       worm: w && this.wormRng ? { ...w.saveState(), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
@@ -1441,6 +1442,7 @@ export class Game {
     this.summoner = new Map(x.summoner.map(([k, v]) => [id(k), id(v)]));
     this.projectionSeq = new Map(x.projectionSeq.map(([k, v]) => [id(k), v]));
     if (x.iceGuards) this.iceGuards?.restore(x.iceGuards);
+    if (x.harbourSpent) this.harbour?.restore(x.harbourSpent);
     if (this.worm && x.worm) {
       this.worm.loadState(x.worm);
       this.wormRng?.setState(x.worm.rng);
@@ -3240,7 +3242,7 @@ export class Game {
   /** A v50/v51 biome has no ice landmark: do not retrofit defenders or terrain edits into those runs. */
   private newIceGuards(sandbox: boolean): IceGiants | null {
     const t = this.dw.terrain;
-    if (!t || sandbox || !(t.biomes as { outerLandmarks?: { ice?: unknown } }).outerLandmarks?.ice) return null;
+    if (!t || sandbox || !t.biomes.outerLandmarks?.ice) return null;
     const ground = (x: number, z: number) => {
       x = Math.floor(x); z = Math.floor(z);
       const natural = SURFACE_Y + t.height(x, z);
@@ -3658,7 +3660,7 @@ export class Game {
   /** New exterior generation only. Dry rooms, the Sky and the legacy stilt village have no reef. */
   private newHarbour(sandbox: boolean): HarbourReef | null {
     const t = this.dw.terrain;
-    if (!t || sandbox || !t.biomes.structures.some(s => 'expandedPort' in s && s.expandedPort === true)) { return null; }
+    if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
     this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z));
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
