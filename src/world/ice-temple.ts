@@ -194,4 +194,3 @@ export function createIceTemple(seed: number, cx: number, cz: number) {
   };
   return { structure, chests, reward, entrance: { x: cx, d: FLOOR + 1, z: z0 + LAST } };
 }
-
