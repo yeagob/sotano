@@ -17,30 +17,30 @@ function sculpt() {
   const B = KEEP_SPAN, mid = B >> 1;
   for (let v = 0; v <= B; v++) for (let u = 0; u <= B; u++) {
     const ex = Math.min(u,B-u), ez = Math.min(v,B-v), edge = Math.min(ex,ez);
-    const roof = 9 + Math.min(5,Math.floor(edge / 3));
+    const roof = 13 + Math.min(5,Math.floor(edge / 3));
     // Continuous stepped roof: every pair of columns shares a solid height, even on a pitch.
     set(u,roof,v); set(u,roof+1,v);
     if (edge !== 0) continue;
     const run = ex === 0 ? v : u, dx = u === 0 ? -1 : u === B ? 1 : 0, dz = v === 0 ? -1 : v === B ? 1 : 0;
-    for (let h=1; h<=12; h++) {
+    for (let h=1; h<=16; h++) {
       // The entrance still has exactly one diamond wall at head height, rather than a multi-layer solid plug.
       set(u,h,v);
-      if (h === 3 || h === 9 || h === 10) set(u+dx,h,v+dz);
+      if (h === 3 || h === 13 || h === 14) set(u+dx,h,v+dz);
       if (run % 10 <= 1 && !(v===0 && Math.abs(u-mid)<8)) {
         const width = h <= 3 ? 2 : h <= 8 ? 1 : 0;
         for (let k=1; k<=width; k++) set(u+dx*k,h,v+dz*k);
       }
     }
-    if (run % 5 < 3) { set(u,13,v); set(u,14,v); }
+    if (run % 5 < 3) { set(u,17,v); set(u,18,v); }
     // Paired recessed lancets, with a diamond backstone behind the smoked pane. A damaged
     // window never becomes a cheap walk-in path. At a distance windows read as dark strokes.
     const gw = Math.abs(run % 12 - 6);
     if (gw <= 2 && run>6 && run<B-6 && !(v===0 && Math.abs(u-mid)<9)) {
-      for (let h=5;h<=8+(gw===0?2:gw===1?1:0);h++) {
-        if (gw===0 || h===7) { set(u,h,v); continue; }
+      for (let h=8;h<=11+(gw===0?2:gw===1?1:0);h++) {
+        if (gw===0 || h===10) { set(u,h,v); continue; }
         set(u,h,v,GLASS); set(u-dx,h,v-dz);
       }
-      for (const h of [4,10]) set(u+dx,h,v+dz);
+      for (const h of [7,13]) set(u+dx,h,v+dz);
     }
   }
 
