@@ -1,12 +1,14 @@
 import { AIR, MAT } from '../content/materials';
+import { KEEP_SPAN, KEEP_TOP, fortressAt } from './desert-fortress';
 import { Rng } from '../core/rng';
 import { wormDesertCentre } from './worm-desert';
 
-// 11×11 chambers, four clear voxels per corridor. The castle has its own RNG; no existing
+// 11�11 chambers, four clear voxels per corridor. The castle has its own RNG; no existing
 // generation or loot stream advances when these cells are constructed.
-const N = 11, PITCH = 5, SPAN = N * PITCH, FLOOR = 5;
+const N = 11, PITCH = 5, SPAN = KEEP_SPAN, FLOOR = 5;
 const STEPS = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 const START = Math.floor(N / 2);
+const STAIR_RUN = 11;
 type Pin = { id: string; x: number; z: number; d: number; keys: 1 | 2 | 3 };
 
 function floorplan(seed: number) {
@@ -27,6 +29,24 @@ function floorplan(seed: number) {
   return passage;
 }
 
+/** The chest's one-voxel-wide buried access stair, never a protected wall or a material
+ * immunity. If the worm cuts the surrounding ground to maximum depth, its lowest step
+ * meets the trench and its top landing is adjacent to (not occupied by) the chest. */
+function treadDx(d: number) { return d <= FLOOR && d >= FLOOR - (STAIR_RUN - 1) ? 1 + FLOOR - d : -1; }
+
+/** Only a diamond tread with a real closed/open chest at its head is sheltering that
+ * reward. Ordinary mining bypasses this purely worm-specific guard and the terrain
+ * journal, not this function, decides whether the actual tread still exists. */
+export function sheltersDesertChest(space: { get(x:number,y:number,z:number):number }, surfaceY:number,
+  x:number,y:number,z:number,material:number): boolean {
+  if (material !== MAT.diamond) return false;
+  const dx = treadDx(y-surfaceY);
+  if (dx < 0) return false;
+  const isChest = (m:number) => m === MAT.chest || m === MAT.chestopen;
+  return isChest(space.get(x-dx,surfaceY+FLOOR+1,z)) ||
+    (dx===1 && isChest(space.get(x,surfaceY+FLOOR+1,z)));
+}
+
 export function createDesertCastle(seed: number, cx: number, cz: number) {
   const [bx, bz] = wormDesertCentre(cx, cz);
   // Off the arrival axis, but well inside the wild worm's wander and mounted steering circles.
@@ -45,47 +65,37 @@ export function createDesertCastle(seed: number, cx: number, cz: number) {
     chests.push({ id: 'desert:outer-' + i, x: x0 + u, z: z0 + v, d: FLOOR + 1, keys: (1 + i) as 1 | 2 | 3 });
   }
   const outer = chests.slice(9);
+  // Only 12 × 12 fixture cells. They are normally buried; they emerge as a narrow
+  // cut-faced stair when a worm demolishes the surrounding sand or foundation.
+  const key = (x:number,d:number,z:number) => (d+8)*8192 + (z-z0+12)*96 + x-x0+12;
+  const treads = new Set<number>();
+  for (const c of chests) {
+    treads.add(key(c.x,FLOOR,c.z));
+    for (let dx=1;dx<=STAIR_RUN;dx++) treads.add(key(c.x+dx,FLOOR+1-dx,c.z));
+  }
   const structure = {
-    key: 'desert-castle' as const, x0: x0 - 7, x1: x0 + SPAN + 7, z0: z0 - 6, z1: z0 + SPAN + 7,
-    d0: 0, d1: FLOOR + 13,
+    key: 'desert-castle' as const, x0: x0 - 10, x1: x0 + SPAN + 17, z0: z0 - 8, z1: z0 + SPAN + 10,
+    d0: FLOOR+1-STAIR_RUN, d1: FLOOR + KEEP_TOP,
     at(x: number, d: number, z: number, ground: number): number {
       const u = x - x0, v = z - z0, h = d - FLOOR;
+      if (h<=0 && treads.has(key(x,d,z))) return MAT.diamond;
+      const masonry = fortressAt(u,h,v);
+      if (masonry >= 0) return masonry;
       if (u < 0 || v < 0 || u > SPAN || v > SPAN) {
-        const gateStep = v < 0 && v >= -5 && Math.abs(u - mid) <= 2 ? FLOOR + v + 1 : -1;
-        // Octagonal pilasters shoulder the gate and the corner towers. Three setbacks
-        // change the silhouette; a player can read the entrance without inspecting the texture.
-        if (v >= -3 && v < 0 && h >= 0) {
-          const g = Math.abs(u - mid), shoulder = g >= 3 && g <= 7 && (g !== 7 || v > -3);
-          if (shoulder && h <= 8 - Math.max(0, -v - 1) + (g < 5 ? 2 : 0)) return MAT.diamond;
-          if (g <= 2 && h >= 5 && h <= 8 && v >= -2) return MAT.diamond;
-        }
-        const buttress = (v === -1 || v === SPAN + 1) && u >= 0 && u <= SPAN ? u :
-          (u === -1 || u === SPAN + 1) && v >= 0 && v <= SPAN ? v : -1;
-        if (buttress >= 0 && h >= 0 && h <= 5 && buttress % 10 <= 1) return MAT.diamond;
+        const gateStep = v < 0 && v >= -6 && Math.abs(u - mid) <= 3 ? FLOOR + Math.min(0,v+2) : -1;
         if (gateStep >= 0 && d <= gateStep && d >= ground) return MAT.diamond;
         for (const p of outer) {
           const dist = Math.max(Math.abs(x - p.x), Math.abs(z - p.z));
-          if (dist <= 1 && h <= 0 && d >= ground) return MAT.diamond;
+          const level = FLOOR - Math.max(0,dist-1);
+          // Four rings down to dune height, from every side. The chest's cell is not
+          // a stepping stone: a grounded visitor can stand next to the solid chest.
+          if (dist <= 4 && d <= level && d >= ground) return MAT.diamond;
           if (!dist && h >= 1 && h <= 3) return AIR;
         }
         return -1;
       }
       if (h <= 0) return d >= ground || h === 0 ? MAT.diamond : -1;
-      const ex = Math.min(u, SPAN - u), ez = Math.min(v, SPAN - v);
-      // A short, vaulted axial entry. The central slit sees through the gatehouse;
-      // entrance pillars are outside the four-wide route rather than a wall behind the gate.
-      if (v <= 5 && Math.abs(u - mid) <= 1 && h <= 4) return AIR;
-      if (v <= 5 && Math.abs(u - mid) <= 2 && h >= 5 && h <= 7) return MAT.diamond;
-      if (ex === 0 || ez === 0) {
-        const run = ex === 0 ? v : u;
-        if (ex + ez > 5 && Math.abs(u - mid) > 5 && run % 10 === 5 && (h === 3 || h === 4)) return AIR;
-        if (v === 0 && Math.abs(u - mid) === 2 && h <= 8) return MAT.diamond;
-        const tower = ex <= 3 && ez <= 3, high = tower ? 12 : 7;
-        return h <= high || (h === high + 1 && ((u + v) % 4 < 2)) ? MAT.diamond : AIR;
-      }
-      // Four square towers rise above the curtain. Their inside faces start above head
-      // height: no inaccessible chambers, and the original maze graph stays intact.
-      if (ex <= 3 && ez <= 3 && (ex === 3 || ez === 3) && h >= 6 && h <= 12) return MAT.diamond;
+      if (v<=5 && Math.abs(u-mid)<=1 && h<=4) return AIR; // vestibule behind the breakable portcullis
       const ux = u % PITCH, vz = v % PITCH;
       if (!ux && !vz) return h <= 6 ? MAT.diamond : AIR;
       const cell = Math.floor(u / PITCH) + Math.floor(v / PITCH) * N;
@@ -93,5 +103,6 @@ export function createDesertCastle(seed: number, cx: number, cz: number) {
       return wall && h <= 4 ? MAT.diamond : AIR;
     },
   };
-  return { structure, chests, entrance: { x: x0 + mid, z: z0, d: FLOOR + 1 } };
+  const gate = { x: x0 + mid, z: z0, d: FLOOR + 1 };
+  return { structure, chests, gate, entrance: { ...gate, z: gate.z - 1 } };
 }

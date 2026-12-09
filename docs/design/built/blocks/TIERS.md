@@ -36,9 +36,9 @@ The hits below are for a starting intention with mining 3.5 and no items. The nu
 | 2 | Deepstone | 25 | 1.5 | 13 |
 | 2 | Door frame, brass frame, obsidian frame | 30 | 1.5 | 15 |
 | 3 | Obsidian | 40 | 3 | 80 |
-| 4 | Diamond (the deep desert castle) | 160 | 3 | 320 |
 | 3 | Pedestal, star stone | 60 | 3 | 120 |
 | 3 | Raft wood, dry leaves, pale bough, shade bough, breath leaves (the tree's branch courses) | 60 | 3 | 120 |
+| 4 | Diamond (the deep desert castle) | 160 | 3 | 320 |
 | none | Bedrock | never | none | never |
 | none | Chest, open chest, alembic, kitchen | never | none | never |
 | none | Heartwood, sun seal (sky realm) | never | none | never |

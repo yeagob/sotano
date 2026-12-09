@@ -14,7 +14,7 @@ try {
   browser = await chromium.launch({ args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
   const url = server.resolvedUrls.local[0] + '?test&seed=' + seed;
   rec = await startRecording(browser, { feature: 'desert-castle', slug: 'castle-terrain', issue: 661,
-    description: 'Fixed seed, real game renderer. Faceted diamond, gate and four towers; second shot from inside. Checks real terrain voxels. Not an interactive chest UI test.',
+    description: 'Fixed seed, real game renderer. Sealed faceted curtain and four spires seen from the dunes, a roofline view, gate detail and interior. Checks real terrain voxels. Not an interactive chest UI test.',
     title: 'The diamond castle', url, seed, viewport: { width: 1280, height: 720 } });
   const p = rec.page;
   await p.waitForFunction(() => window.S?.game?.dw?.terrain && window.S.game.worm, null, {timeout: 120000});
@@ -49,12 +49,12 @@ try {
     }
   }, [x,y,z,yaw,pitch]);
   const {x,y,z} = markers;
-  await pose(x-18,y+3,z-39,Math.atan2(-18,-45),Math.atan2(0,49));
+  await pose(x-19,y+5,z-49,Math.atan2(-19,-56),Math.atan2(12,61));
   await p.waitForTimeout(8000);
   await rec.shot('gate-and-towers');
-  await pose(x-20,y+26,z-30,Math.atan2(-20,-53),Math.atan2(-24,57));
-  await p.waitForTimeout(6000); await rec.shot('courts-and-maze');
-  await pose(x-3,y,z-15,Math.atan2(-3,-18),0.065);
+  await pose(x-32,y+33,z-39,Math.atan2(-32,-58),Math.atan2(-15,68));
+  await p.waitForTimeout(6000); await rec.shot('roofs-and-keep');
+  await pose(x-8,y+1,z-19,Math.atan2(-8,-22),0.2);
   await p.waitForTimeout(3000); await rec.shot('gatehouse');
   await pose(x+3,y,z+6,-Math.PI+0.33,0.025);
   await p.waitForTimeout(2500); await rec.shot('gallery');
