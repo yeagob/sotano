@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { BuildCount, CHILD_BUILD_BLOCKS } from './build-count';
-import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, suspendAudio, unlockAudio } from '../audio/sfx';
+import { easeMaster, resumeAudio, setMasterTarget, setWorldTimeScale, sfx, sfx2, sfx3, sfxBoss, sfxKairos, sfxStat, sfxUi, sfxWorld, spatial, suspendAudio, unlockAudio, updateOuterWindSound } from '../audio/sfx';
 import { CREATURE_RULE, MOTIF_RULE, pickVoice, uiCueFor, voiceState } from '../audio/cues';
 import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
 import { RealmLoader, type LiveRealm } from '../realms/loader';
@@ -19,7 +19,8 @@ import { Missiles, MISSILE_RANGE, MISSILE_SPEED, muzzleBlocked } from '../combat
 import { TouchRouter } from '../combat/touch-router';
 import { authoredOuterPractice, stampOuterPractice } from './outer-practice-achievements';
 import { ENEMIES, ENEMY_BUDGET, ENEMY_BY_ID, pickWave, waveBudget } from '../content/enemies';
-import { LAVA_FLOOR, LAVA_TOP } from '../world/void';
+import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
+import { BIOME_R } from '../world/biomes';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
 import { chakraNames, enemyText, materialName, partText } from '../i18n/content';
@@ -111,6 +112,10 @@ import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
 import { Particles } from '../render/particles';
 import { WindView } from '../render/wind-view';
+import { OuterAtmosphere } from '../render/outer-atmosphere';
+import { calmClimate, exteriorWeight, OUTDOOR_ATMOSPHERE_FROM, sampleClimate } from '../render/outer-climate';
+import { OuterWindView } from '../render/outer-wind';
+import { landmarkExposure } from '../render/outdoor-exposure';
 import { Wind } from './wind';
 import { AirForces } from '../physics/air-forces';
 import { currentVoice, panelImages, Tablets } from '../render/tablets';
@@ -585,6 +590,9 @@ export class Game {
   private checkpointMark!: CheckpointMark;
   /** The cloud layer above the route's top pad (cloud-layer.ts, STARS.md). */
   private cloudLayer!: CloudLayer;
+  private outerAtmosphere: OuterAtmosphere | null = null;
+  private outerWind: OuterWindView | null = null;
+  private readonly climateFrame = calmClimate();
   private bossUsed = new Set<string>();
   /** R: > 0 while fading to black; then the new run stays dark until its meshes are ready. */
   private restartT = 0;
@@ -1107,6 +1115,13 @@ export class Game {
     this.roomLight?.attach(this.chunks.material, true);
     // water is not a light: it takes the rooms' shade and torches like the blocks (lava and fire keep their own glow)
     this.roomLight?.attach(this.chunks.waterMaterial);
+    this.outerAtmosphere?.hide();
+    this.outerWind?.hide();
+    if (this.rng.genVersion >= OUTDOOR_ATMOSPHERE_FROM && !sandbox) {
+      this.outerAtmosphere ??= new OuterAtmosphere(this.dungeonRoot);
+      this.outerAtmosphere.lightMaterial(this.chunks.material);
+      this.outerAtmosphere.lightMaterial(this.chunks.waterMaterial, true);
+    }
     for (const m of this.cracks.materials) this.roomLight?.attach(m);
     this.dynamicLights.attach(this.chunks.material);
     this.debris = this.newDebris();
@@ -8243,8 +8258,13 @@ export class Game {
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
       if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
+      this.drawOuterClimate(e.x, e.y, e.z, open, !!under?.fog, running, fog);
       fog.color.copy(this.fogColor);
-    } else { this.sky!.atmosphere(e, this.fogColor, fog, this.stars); this.ascentAtmosphere(fog); }
+    } else {
+      this.hideOuterClimate();
+      this.sky!.atmosphere(e, this.fogColor, fog, this.stars);
+      this.ascentAtmosphere(fog);
+    }
     if (this.backdropOnly && !this.chunks.prepareBackdrop(this.camera, fog.far)) return false;
     if (!this.backdropOnly) easeMaster(dt);
     this.chunks.animate(this.time);
@@ -8264,6 +8284,47 @@ export class Game {
       if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     return true;
+  }
+
+  /** Surface presentation only. The Tree and the Sky realm have no weather state from here. */
+  private drawOuterClimate(x: number, y: number, z: number, cavern: boolean, submerged: boolean, running: boolean, fog: THREE.Fog) {
+    const a = this.outerAtmosphere, t = this.dw?.terrain;
+    if (!a || !t || this.rng.genVersion < OUTDOOR_ATMOSPHERE_FROM || !this.below || this.sandbox
+      || cavern || submerged || (Math.abs(x - t.cx) + Math.abs(z - t.cz) < BIOME_R)) {
+      this.hideOuterClimate();
+      return;
+    }
+    const s = t.biomes.sample(x, z).byKind;
+    if (s[BIOME.void] >= 1) { this.hideOuterClimate(); return; }
+    const ground = t.height(Math.floor(x), Math.floor(z));
+    const gate = exteriorWeight({ generation: this.rng.genVersion, surfaceWorld: true, cavern, submerged,
+      elevation: y - t.surfaceY - Math.max(ground, s[BIOME.sea] > 0.5 ? SEA : -Infinity) });
+    const bearings = { desert: t.biomes.directionOf(BIOME.desert), ice: t.biomes.directionOf(BIOME.ice),
+      mountains: t.biomes.directionOf(BIOME.mountains), sea: t.biomes.directionOf(BIOME.sea) };
+    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame);
+    if (f.share <= 0.001) { this.hideOuterClimate(); return; }
+    let cover = -Infinity;
+    for (const q of t.biomes.structures) {
+      if (x + 2 >= q.x0 && x - 2 <= q.x1 && z + 2 >= q.z0 && z - 2 <= q.z1)
+        cover = Math.max(cover, q.d1 + t.surfaceY);
+    }
+    const exposure = y >= cover ? 1 : landmarkExposure(x, y, z, cover, (a, b, c) => t.block(a, b, c) !== AIR);
+    const reduced = prefersReducedMotion();
+    const lightweight = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    a.update(f, this.fogColor, this.camera.position, t.surfaceY, bearings.ice, this.rng.root, this.time, exposure, reduced, lightweight);
+    this.fogColor.copy(a.fog);
+    fog.near += exposure * (10 * f.desert + 4 * f.ice + 14 * f.mountains + 5 * f.coast);
+    if (!this.backdropOnly) {
+      if (f.wind > 0.008 && !reduced) this.outerWind ??= new OuterWindView(this.dungeonRoot);
+      this.outerWind?.update(this.camera.position, this.rng.root, this.time, f.wind, exposure, reduced, lightweight);
+      updateOuterWindSound(running ? f.wind * exposure : 0, this.time);
+    }
+  }
+
+  private hideOuterClimate() {
+    this.outerAtmosphere?.hide();
+    this.outerWind?.hide();
+    if (!this.backdropOnly && this.outerAtmosphere) updateOuterWindSound(0, 0);
   }
 
   private simulate(realDt: number) {

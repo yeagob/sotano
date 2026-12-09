@@ -4,6 +4,7 @@
 
 import { fx } from '../core/fx';
 import { busShare, isMuted, onMixChange } from './mix';
+import { OuterWindVoice } from './outer-wind';
 import type { Polarity } from '../combat/polarity';
 import {
   BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
@@ -18,6 +19,13 @@ let out: GainNode;
 /** One shared noise buffer (white, NOISE_SECONDS long): every noise voice plays a slice of it from a random point. */
 let noiseBuf: AudioBuffer | null = null;
 const NOISE_SECONDS = 3;
+let exteriorWind: OuterWindVoice | null = null;
+/** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
+export function updateOuterWindSound(weight: number, phase: number) {
+  if (!ctx || !noiseBuf) return;
+  if (weight > 0.015) exteriorWind ??= new OuterWindVoice();
+  exteriorWind?.update(ctx, master, noiseBuf, weight, phase);
+}
 
 let muted = isMuted('sfx');
 onMixChange(() => { muted = isMuted('sfx'); });
