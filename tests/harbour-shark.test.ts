@@ -9,6 +9,7 @@ import { Mountains } from '../src/world/mountains';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { outerLandmarkFactoryForRun } from '../src/world/outer-landmark-content';
 import { PORT_DIVE } from '../src/world/port-apnea';
+import { bodySweepHits, boxHits, type Body } from '../src/physics/voxel-collide';
 
 function reef() {
   let swimmer = { x: 0, y: 1, z: 0 }, actor: Enemy | undefined;
@@ -27,7 +28,9 @@ function reef() {
     },
     remove: () => { removes++; },
     touch: () => { bites++; },
-    cue: (_, phase) => cues.push(phase),
+    announce: () => { cues.push('spawn'); },
+    warn: () => { cues.push('windup'); },
+    surge: () => { cues.push('charge'); },
     wake: () => { wakes++; },
   });
   const wait = (time: number) => { for (let i = 0; i < Math.round(time * 120); i++) shark.update(1 / 120, swimmer, 1.8, 1.6); };
@@ -106,6 +109,34 @@ describe('the giant harbour shark', () => {
     p.stand(-37,-6,PORT_DIVE.mouth-1); p.wait(SHARK_PATROL_SECONDS);
     expect(p.status().bites).toBe(0);
     expect(p.status().actor!.body.z-p.status().actor!.body.hw).toBeGreaterThan(PORT_DIVE.mouth);
+  });
+
+  it('rejects the exact placed corner between clear endpoints, and allows a genuinely clear adjacent sweep', () => {
+    const r=reef();
+    const stone=(x:number,y:number,z:number)=>Math.floor(x)===-43&&Math.floor(y)===-1&&Math.floor(z)===14;
+    r.obstruct((x,y,z)=>!stone(x,y,z));
+    const b={x:-39.39,y:-1.68,z:17.72,hw:2.68,h:2.25,vx:0,vy:0,vz:0,onGround:false};
+    const reject={x:-39.28,y:-1.68,z:17.61}, nearby={x:-39.28,y:-1.68,z:17.83};
+    expect(boxHits(stone,b.x,b.y,b.z,b.hw,b.h)).toBe(false);
+    expect(boxHits(stone,reject.x,reject.y,reject.z,b.hw,b.h)).toBe(false);
+    expect(boxHits(stone,(b.x+reject.x)*.5,b.y,(b.z+reject.z)*.5,b.hw,b.h)).toBe(true);
+    const e={body:b} as Enemy, asTest = r.shark as unknown as {
+      move(actor: Enemy, to: {x:number;y:number;z:number}, speed: number, dt: number): boolean;
+    };
+    expect(asTest.move(e,reject,6.1,.03)).toBe(false);
+    expect([b.x,b.y,b.z]).toEqual([-39.39,-1.68,17.72]);
+    expect(asTest.move(e,nearby,6.1,.03)).toBe(true);
+    expect([b.x,b.y,b.z]).toEqual([nearby.x,nearby.y,nearby.z]);
+    expect(e.swimTail).not.toBe(0);
+  });
+
+  it('also sweeps a torso diagonally across a raised voxel, not merely in its starting or ending layer', () => {
+    const body: Body={x:.5,y:.44,z:.5,hw:.25,h:.55,vx:0,vy:0,vz:0,onGround:false};
+    const overhang=(x:number,y:number,z:number)=>x===0&&y===1&&z===0;
+    expect(boxHits(overhang,body.x,body.y,body.z,body.hw,body.h)).toBe(false);
+    expect(boxHits(overhang,1.4,.60,.5,body.hw,body.h)).toBe(false);
+    expect(bodySweepHits(overhang,body,1.4,.60,.5)).toBe(true);
+    expect(bodySweepHits(overhang,body,1.4,.38,.5)).toBe(false);
   });
 
   it('freezing halts it and clears the warning; defeat holds for that visit without a save field', () => {

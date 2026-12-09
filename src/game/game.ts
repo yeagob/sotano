@@ -3840,6 +3840,10 @@ export class Game {
     if (!t || sandbox || this.rng.genVersion !== WEST_SEA_GENERATION || !t.biomes.outerLandmarks?.port) return null;
     const v = t.biomes.village;
     const wet = (x: number, y: number, z: number) => !this.solid(x, y, z) && elemKind(this.world.elemAt(x, y, z)) === EL_WATER;
+    const foam = (e: Enemy, n: number) => {
+      const b = e.body;
+      this.particles.burst(b.x, b.y + b.h * .65, b.z, pal('el.water.foam'), n, .85, .06);
+    };
     return new HarbourShark(v.x, v.z, t.surfaceY, t.biomes.coastAxis, {
       wet: (x, y, z) => saltwater(t, wet, x, y, z) && (Number.isInteger(y) || this.elementAt(x, y, z)?.key === 'water'),
       spawn: pos => {
@@ -3856,12 +3860,9 @@ export class Game {
         const b = e.body, f = e.face ?? 0;
         this.particles.burst(b.x - Math.sin(f) * 1.65, t.surfaceY + .96, b.z - Math.cos(f) * 1.65, pal('el.water.foam'), 3, .4, .055);
       },
-      cue: (e, phase) => {
-        const b = e.body;
-        if (phase === 'spawn') spatial.omenHum(b.x, b.y, b.z, 'wall');
-        else spatial.cue(phase === 'windup' ? 'ring' : 'sweep', b.x, b.y, b.z);
-        this.particles.burst(b.x, b.y + b.h * .65, b.z, pal('el.water.foam'), phase === 'windup' ? 12 : 7, .85, .06);
-      },
+      announce: e => { const b = e.body; spatial.omenHum(b.x, b.y, b.z, 'wall'); foam(e, 7); },
+      warn: e => { const b = e.body; spatial.cue('ring', b.x, b.y, b.z); foam(e, 12); },
+      surge: e => { const b = e.body; spatial.cue('sweep', b.x, b.y, b.z); foam(e, 7); },
     });
   }
 

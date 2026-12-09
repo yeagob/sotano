@@ -3,7 +3,7 @@ import { pal } from '../content/palette';
 import { FREEZE_CADENCE } from '../core/freeze';
 import { TX, type Enemy, type EnemyDef, type ModelPart } from '../enemies/types';
 import { raycastVoxels } from '../physics/raycast';
-import { boxHits } from '../physics/voxel-collide';
+import { bodySweepHits, boxHits } from '../physics/voxel-collide';
 import { PORT_DIVE } from '../world/port-apnea';
 
 type Point = { x: number; y: number; z: number };
@@ -83,7 +83,9 @@ export interface SharkHost {
   spawn(at: Point): Enemy;
   remove(e: Enemy): void;
   touch(e: Enemy): void;
-  cue(e: Enemy, phase: 'spawn' | 'windup' | 'charge'): void;
+  announce(e: Enemy): void;
+  warn(e: Enemy): void;
+  surge(e: Enemy): void;
   wake?(e: Enemy): void;
 }
 
@@ -101,6 +103,7 @@ export class HarbourShark {
   private seek = 0;
   private orbit = 0;
   private wakeLeft = 0;
+  private stroke = 0;
   private aim: Point = { x: 0, y: 0, z: 0 };
   private readonly lair: Point;
   private readonly lane: { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number };
@@ -124,7 +127,7 @@ export class HarbourShark {
     if (this.visitor) this.host.remove(this.visitor);
     this.visitor = null;
     this.defeated = false;
-    this.seek = this.orbit = this.left = this.wakeLeft = 0;
+    this.seek = this.orbit = this.left = this.wakeLeft = this.stroke = 0;
     this.phase = 'patrol';
   }
 
@@ -133,11 +136,14 @@ export class HarbourShark {
       z: this.lair.z + 1.47 * Math.sin(phase) };
   }
 
-  private fits(p: Point, hw: number, h: number): boolean {
+  private inLane(p: Point): boolean {
     const { x0, x1, z0, z1, y0, y1 } = this.lane;
     // The full body stays in the measured pocket. The cave throat and the shallower ray reefs are physically separate.
-    return p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1 && p.y >= y0 && p.y <= y1
-      && !boxHits((x, y, z) => !this.host.wet(x, y, z), p.x, p.y, p.z, hw, h);
+    return p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1 && p.y >= y0 && p.y <= y1;
+  }
+
+  private fits(p: Point, hw: number, h: number): boolean {
+    return this.inLane(p) && !boxHits((x, y, z) => !this.host.wet(x, y, z), p.x, p.y, p.z, hw, h);
   }
 
   private clearLine(b: Point, dy: number, p: Point): boolean {
@@ -152,16 +158,21 @@ export class HarbourShark {
     const scale = Math.min(l, dt * speed) / l;
     const dx = (to.x - b.x) * scale, dy = (to.y - b.y) * scale, dz = (to.z - b.z) * scale;
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy, dz) / .2));
+    const startX = b.x, startZ = b.z;
+    const blocked = (x: number, y: number, z: number) => !this.host.wet(x, y, z);
     let moved = false;
     for (let i = 0; i < steps; i++) {
       const q = { x: b.x + dx / steps, y: b.y + dy / steps, z: b.z + dz / steps };
-      if (!this.fits(q, b.hw, b.h)) break;
+      if (!this.inLane(q) || bodySweepHits(blocked, b, q.x, q.y, q.z)) break;
       Object.assign(b, q);
       moved = true;
     }
     if (moved) {
       b.vx = dx / dt; b.vy = dy / dt; b.vz = dz / dt;
       e.face = Math.atan2(dx, dz);
+      const swim = Math.hypot(b.x - startX, b.z - startZ);
+      this.stroke = (this.stroke + swim * 8) % (2 * Math.PI);
+      e.swimTail = Math.sin(this.stroke) * Math.min(.38, swim / dt * .16);
       this.wakeLeft -= dt;
       if (this.wakeLeft <= 0 && b.y > this.lane.y1 - .6) { this.host.wake?.(e); this.wakeLeft = .22; }
     }
@@ -191,11 +202,12 @@ export class HarbourShark {
       if (!home) return;
       e = this.visitor = this.host.spawn(home);
       e.face = Math.PI / 2;
+      e.swimTail = 0;
       e.state = 'patrol';
       // First announced appearance: the player gets time to read the silhouette.
       this.recover(e);
       this.left = .7;
-      this.host.cue(e, 'spawn');
+      this.host.announce(e);
       return;
     }
     if (!e.alive || e.hidden) {
@@ -213,7 +225,9 @@ export class HarbourShark {
 
     // Roomless actors do not tick these timers in the normal enemy pass.
     e.flash = Math.max(0, e.flash - dt);
+    e.swimTail = (e.swimTail ?? 0) * Math.exp(-dt * 9);
     if (e.frozen > 0) {
+      e.swimTail = 0;
       e.frozen = Math.max(0, e.frozen - dt);
       if (e.frozen === 0) e.thaw = FREEZE_CADENCE;
       this.recover(e);
@@ -233,7 +247,7 @@ export class HarbourShark {
       if (!sees || p.z < this.caveSide) { this.recover(e); return; }
       if (this.left <= 0) {
         this.phase = 'charge'; e.state = this.phase; this.left = .87;
-        this.host.cue(e, 'charge');
+        this.host.surge(e);
       }
       return;
     }
@@ -268,7 +282,7 @@ export class HarbourShark {
       this.aim = { x: b.x + ux * lunge, y: clamp(target.y - centre, y0, y1), z: b.z + uz * lunge };
       e.face = Math.atan2(x, z);
       e.pulse = .55;
-      this.host.cue(e, 'windup');
+      this.host.warn(e);
       return;
     }
     this.move(e, patrol, e.speed, dt);
