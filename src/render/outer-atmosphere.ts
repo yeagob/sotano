@@ -1,6 +1,7 @@
 // The Outer Void only. The Tree, the Sky realm and the daylight of the other dimension do not use this dome.
 import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
+import { hash3 } from '../core/rng';
 import { type ClimateFrame, smoothBand } from './outer-climate';
 
 const color = (key: PalToken) => new THREE.Color(pal(key));
@@ -10,6 +11,16 @@ const THE_SKIES = [
   ['outer.mountain.haze', 'outer.mountain.zenith', 'outer.mountain.ground', 'outer.mountain.light', 'outer.mountain.sun'],
   ['outer.sea.haze', 'outer.sea.zenith', 'outer.sea.ground', 'outer.sea.light', 'outer.sea.sun'],
 ].map(keys => keys.map(k => color(k as PalToken)));
+/** A small repeated height field, interpolated by the texture unit instead of hashing four corners per sky pixel. */
+function makeCloudTexture() {
+  const size = 64, values = new Uint8Array(size * size);
+  for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) values[x + z * size] = Math.floor(hash3(677, x, 1, z) * 256);
+  const texture = new THREE.DataTexture(values, size, size, THREE.RedFormat, THREE.UnsignedByteType);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
 const DECK_HEIGHT = 53; // the highest peak is 100; approach through the veil, then look down across it
 const MAINSHADE = [1.20, 0.81, 1.17, 0.86] as const;
 const VERTEX_SKY = /* glsl */ `
@@ -25,18 +36,13 @@ const FRAGMENT_SKY = /* glsl */ `
   uniform vec3 uHaze, uZenith, uNadir, uSunHue, uSunDirection, uEye;
   uniform vec3 uCloudLit, uCloudShade, uAuroraHue, uAuroraRim;
   uniform vec2 uIceBearing;
+  uniform sampler2D uCloudTexture;
   uniform float uSunRadius, uSunStrength, uAurora, uCloud, uDeckY, uTime, uSeed, uSimple;
 
-  float hash(vec2 p) {
-    vec3 q = fract(vec3(p.xyx) * 0.1031);
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x + q.y) * q.z);
-  }
   float billows(vec2 p) {
     vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    vec2 uv = (i + f * f * (3.0 - 2.0 * f) + 0.5) * (1.0 / 64.0);
+    return texture2D(uCloudTexture, uv).r;
   }
   void main() {
     vec3 ray = normalize(vLook);
@@ -55,11 +61,13 @@ const FRAGMENT_SKY = /* glsl */ `
     if (uCloud > 0.003) {
       // Far cloud crowns are painted in the air. A shadowed rib + soft top interrupts the sunlight, not the terrain.
       float upperBelt = smoothstep(-0.02, 0.23, h) * (1.0 - smoothstep(0.53, 0.86, h));
-      vec2 bank = ray.xz * vec2(9.0, 5.5) + vec2(h * 6.0 + uTime * 0.017 + uSeed, -h * 4.0);
-      float cloud = billows(bank);
-      if (uSimple < 0.5) cloud = cloud * 0.77 + billows(bank * 2.13) * 0.23;
-      float bankAlpha = smoothstep(0.37, 0.66, cloud + 0.13 * smoothstep(0.76, 0.997, face)) * upperBelt * uCloud * 0.89;
-      sky = mix(sky, mix(uCloudShade, uCloudLit, smoothstep(0.35, 0.81, cloud)), bankAlpha);
+      if (upperBelt > 0.003) {
+        vec2 bank = ray.xz * vec2(9.0, 5.5) + vec2(h * 6.0 + uTime * 0.017 + uSeed, -h * 4.0);
+        float cloud = billows(bank);
+        if (uSimple < 0.5) cloud = cloud * 0.77 + billows(bank * 2.13) * 0.23;
+        float bankAlpha = smoothstep(0.37, 0.66, cloud + 0.13 * smoothstep(0.76, 0.997, face)) * upperBelt * uCloud * 0.89;
+        sky = mix(sky, mix(uCloudShade, uCloudLit, smoothstep(0.35, 0.81, cloud)), bankAlpha);
+      }
       // A single cheap analytic world plane seen only below the ridge. It is behind terrain, never a flying surface.
       if (h < 0.0 && uEye.y > uDeckY) {
         float reach = (uEye.y - uDeckY) / max(-h, 0.032);
@@ -120,7 +128,9 @@ export class OuterAtmosphere {
     uOutdoorGlint: { value: 0 },
     uOutdoorTime: { value: 0 },
   };
+  private readonly cloudTexture = makeCloudTexture();
   private readonly uniforms = {
+    uCloudTexture: { value: this.cloudTexture },
     uHaze: { value: this.fog },
     uZenith: { value: new THREE.Color() },
     uNadir: { value: new THREE.Color() },
@@ -235,5 +245,6 @@ export class OuterAtmosphere {
     this.root.remove(this.mesh);
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
+    this.cloudTexture.dispose();
   }
 }
