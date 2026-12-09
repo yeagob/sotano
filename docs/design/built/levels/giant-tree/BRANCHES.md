@@ -66,3 +66,5 @@ Tested in `tests/tree-climb.test.ts`:
 - The gifts lie at the ball centres, and the hook's spot is open floor.
 
 Code: `src/world/branches.ts` (the six plans, their layouts, `BRANCH_PRACTICES`), `src/world/course.ts` (the moving, giving-way, alternating and pulsing pieces at run time), `src/world/tree.ts` (the limbs, ledges, still pieces, balls and holes), `src/game/branch-gifts.ts` (the gifts, the moment, the Camina Despacio hook), `src/game/game.ts` (the courses before the body moves, the gifts at run start, the achievement's event).
+
+The fifth branch’s start platform also holds [Ledge Grab](../../practices/body/LEDGE-GRAB.md), an optional seventh gift. It neither replaces one of the six gifts in the balls nor counts toward their achievement or Walk Slowly.

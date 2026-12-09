@@ -350,7 +350,8 @@ export class Enemies {
     e.wishX = dx / l; e.wishZ = dz / l;
   }
 
-  hurt(e: Enemy, amount: number, kx: number, kz: number) {
+  hurt(e: Enemy, amount: number, kx: number, kz: number, playerCaused = false) {
+    e.flashWarm = false;
     const shell = e.spec.shell;
     if (shell) {
       const next = shellHit(this.shells.get(e.id) ?? shellStart(shell), amount, shell);
@@ -362,7 +363,7 @@ export class Enemies {
     e.flash = 0.15;
     e.body.vx += kx; e.body.vz += kz;
     if (e.hp > 0) return false;
-    if (e.spec.kind === 'creature') { e.hp = 1; this.hide(e, true); return false; }
+    if (e.spec.kind === 'creature' && !playerCaused) { e.hp = 1; this.hide(e, true); return false; }
     this.kill(e);
     return true;
   }
@@ -370,6 +371,7 @@ export class Enemies {
   /** Love reaches a hostile projection: its bar fills by `amount`, never past the top (combat/polarity.ts). A
    *  shell or armor guards against harm only, so love passes them; it still flashes, resets the clock and pushes. */
   mend(e: Enemy, amount: number, kx: number, kz: number) {
+    e.flashWarm = false;
     e.hp = Math.min(barTop(e.maxHp), e.hp + amount);
     e.clock = 0;
     e.flash = 0.15;
@@ -1117,7 +1119,7 @@ export class Enemies {
     // The telegraph lives in the 'tell'/'core' parts, which brighten toward cold white as it winds up.
     const friendly = givesFriendlyLight(e);
     for (const m of v.mats) {
-      if (e.flash > 0) m.emissive.copy(HURT_FLASH);
+      if (e.flash > 0) m.emissive.copy(e.flashWarm ? FRIEND_GLOW : HURT_FLASH);
       else if (!allied && e.hp > e.maxHp) m.emissive.copy(WARM_GLOW).multiplyScalar(barLove(e.hp, e.maxHp));
       // a friend glows a little over its whole body, with the breath of its light (render/friendly-light.ts)
       else if (friendly) m.emissive.copy(FRIEND_GLOW).multiplyScalar(FRIENDLY_GLOW * friendlyBreath(this.time, e.id));

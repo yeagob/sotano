@@ -21,8 +21,8 @@ export interface CarveRun {
 }
 
 /** The run's world before any floor is carved (the same steps as `buildRun` in helpers.ts). */
-export function startRun(root: number): CarveRun {
-  const rr = new RunRandom(root);
+export function startRun(root: number, genVersion?: number): CarveRun {
+  const rr = new RunRandom(root, genVersion);
   const dungeon = planDungeon(rr);
   const pools = new ItemPools(ITEMS);
   pools.reserve(pedestalSlots(dungeon), rr.fork('reserve'));

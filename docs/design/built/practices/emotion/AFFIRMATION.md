@@ -31,3 +31,5 @@ A positive intention that hits a block places a copy of that block beside it, of
 ## Open questions
 
 - The copy stays inside the room's interior. Confirm this is the reach the owner wants (see [AIM-PRACTICES](../AIM-PRACTICES.md)).
+
+With Remember Breathing, a positive beam can place one legal copy per activation, regardless of the number of rays or ticks. A blocked face does not consume the copy; negative beams never place one. Projectile behavior is unchanged.
