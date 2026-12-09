@@ -56,7 +56,7 @@ vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () =
 vi.mock('../src/audio/sky', async () => (await S())());
 vi.mock('../src/game/book-download', async () => (await S())());
 
-import { encodeSeed } from '../src/core/seed';
+import { encodeSeed, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { ENEMY_BY_ID } from '../src/content/enemies';
 import { birthHp } from '../src/enemies/types';
@@ -67,9 +67,9 @@ function memoryStore(): MetaStore { const text = JSON.stringify(defaultMeta()); 
 
 type Any = any;
 
-async function world() {
+async function world(generation?: number) {
   const { Game } = await import('../src/game/game');
-  const live = new Game({} as HTMLCanvasElement, SEED, { meta: loadMeta(memoryStore()), store: memoryStore() }) as unknown as Any;
+  const live = new Game({} as HTMLCanvasElement, SEED, { meta: loadMeta(memoryStore()), store: memoryStore() }, false, generation) as unknown as Any;
   live.activate(1);
   const room = live.floors.get(1).rooms[0];
   const def = { ...ENEMY_BY_ID.get('doubt')!, armor: 0.9 };
@@ -79,9 +79,9 @@ async function world() {
 }
 
 describe('suffocation (#480): the damage pipeline of a whole Game', () => {
-  it('v53 runs placement, gravity and buried breath together in a native world', async () => {
-    const { live } = await world();
-    expect(live.rng.genVersion).toBe(53);
+  it.each([WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION])('v%i runs placement, gravity and buried breath together in a native world', async (generation) => {
+    const { live } = await world(generation);
+    expect(live.rng.genVersion).toBe(generation);
     const t = live.dw.terrain, p = live.player, w = live.world;
     const x = t.cx + 120, y = t.surfaceY + 40, z = t.cz + 1530;
     w.set(x, y, z, MAT.stone);
