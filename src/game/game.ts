@@ -1401,7 +1401,7 @@ export class Game {
       wanderLaps: [...this.wanderLaps].map(([id, lap]) => [id, ...lap.state()]),
       summoner: [...this.summoner],
       projectionSeq: [...this.projectionSeq],
-      ...(this.iceGuards ? { iceGuards: this.iceGuards.save() } : {}),
+      ...(this.iceGuards ? { iceGuards: this.iceGuards.save(), iceSquadCount: this.iceGuards.guards.length, iceBeamBlocks: this.iceGuards.saveBeamIce() } : {}),
       worm: w && this.wormRng ? { ...w.saveState(), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
@@ -1423,7 +1423,9 @@ export class Game {
     this.wanderLaps = new Map(x.wanderLaps.map(([k, active, last, steps]) => [id(k), WanderLap.from([active, last, steps])]));
     this.summoner = new Map(x.summoner.map(([k, v]) => [id(k), id(v)]));
     this.projectionSeq = new Map(x.projectionSeq.map(([k, v]) => [id(k), v]));
-    if (x.iceGuards) this.iceGuards?.restore(x.iceGuards);
+    // An earlier v52 preview that already visited the castle must not materialize a new company mid-save.
+    this.iceGuards?.restore(x.iceGuards ?? [], x.iceSquadCount ?? (x.iceGuards?.length ? 3 : undefined));
+    this.iceGuards?.restoreBeamIce(x.iceBeamBlocks);
     if (this.worm && x.worm) {
       this.worm.loadState(x.worm);
       this.wormRng?.setState(x.worm.rng);
@@ -3185,9 +3187,15 @@ export class Game {
     };
     // The squad asks for the same few cells on successive frames. Invalidate this bounded stencil
     // on actual voxel mutation; never reuse collision data across player edits or a new world.
-    let revision=-1; const solids=new Map<string,boolean>();
+    let revision = -1; const solids = new Map<string, boolean>();
+    const writeFoot = (x: number, y: number, z: number, value: number) => {
+      if (revision !== this.dw.version) solids.clear();
+      this.dw.set(x, y, z, value);
+      solids.delete(x + ',' + y + ',' + z);
+      revision = this.dw.version;
+    };
     const solid=(x:number,y:number,z:number)=>{
-      if(revision!==this.dw.version||solids.size>4096){solids.clear();revision=this.dw.version;}
+      if(revision!==this.dw.version||solids.size>32768){solids.clear();revision=this.dw.version;}
       const key=x+','+y+','+z,known=solids.get(key);
       if(known!==undefined)return known;
       const value=this.dw.solid(x,y,z);solids.set(key,value);return value;
@@ -3196,12 +3204,22 @@ export class Game {
       step: (x, y, z, dx, dz) => {
         const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
         const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
-        if (squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) this.dw.set(bx, by, bz, AIR);
+        if (squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) writeFoot(bx, by, bz, AIR);
         // Add at most one layer over original grade, never replace stone, player props, or the player's body.
         const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
-        if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) this.dw.set(x, gy, z, MAT.ice);
+        if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) writeFoot(x, gy, z, MAT.ice);
       },
       strike: n => { this.damageActor(this.player, n, 'contact', 'ice-giant', 'world'); },
+      freeze: seconds => this.player.freeze(seconds),
+      beamCue: at => spatial.cue('field', at.x, at.y, at.z),
+      isBeamIce: (x, y, z) => this.dw.get(x, y, z) === MAT.ice,
+      placeBeamIce: (x, y, z) => {
+        if (!squad.legal(x, z) || this.dw.get(x, y, z) !== AIR || !solid(x, y - 1, z) || this.bodyIn(x, y, z) ||
+          this.enemies.at(x + .5, y + .5, z + .5, .87) >= 0) return false;
+        writeFoot(x, y, z, MAT.ice);
+        this.particles.burst(x + .5, y + .5, z + .5, mat(MAT.ice).colors[2], 9, 2.5, .08);
+        return true;
+      },
       shatter: (x,y,z) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); },
     }, this.seed);
     return squad;
@@ -8045,8 +8063,8 @@ export class Game {
       this.wormBefore(dt);
       this.iceGuards?.tick(dt, b);
       if (this.iceGuards?.active) this.iceGuardsView ??= new IceGiantsView(this.dungeonRoot);
-    }
-    this.iceGuardsView?.update(below ? this.iceGuards : null);
+    } else this.iceGuards?.suspend();
+    this.iceGuardsView?.update(below ? this.iceGuards : null, b);
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air) => {
         const ev = this.bus.emit('jump', { velocity: v });
@@ -8066,6 +8084,7 @@ export class Game {
       ledgeCatch: () => sfx.land(2.5),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing } : { minJump: 1, air: skyAir ?? undefined, phased: phasing });
+    if (below && !this.player.ghost && !this.player.flying) this.iceGuards?.stopPlayer(b, dashFrom);
     if (below) this.wormAfter(inp.hit('jump'));
     if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
     if (below && b.onGround) this.groundBand = bandOf(b.y);

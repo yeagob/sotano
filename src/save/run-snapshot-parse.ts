@@ -1,7 +1,7 @@
 // The run snapshot's validator (RUN-SAVE §8): all or nothing. A run with one bad field cannot be resumed safely, so
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
-import { isWardenLeg, isWardenRank, WARDEN_LEG_COUNT, wardenCellCount, wardenLegHardness } from '../entities/ice-giants';
+import { isWardenLeg, isWardenRank, isWardenSquadSize, WARDEN_BEAM_ICE_LIMIT, WARDEN_LEG_COUNT, wardenCellCount, wardenLegHardness } from '../entities/ice-giants';
 import { RUNTIME_STREAMS } from '../core/rng';
 import type {
   BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
@@ -201,15 +201,15 @@ function words(x: unknown, w: string): [number, number, number, number] {
   return a.length === 4 ? [a[0], a[1], a[2], a[3]] : bad(w);
 }
 
-function parseIceGuards(x: unknown): NonNullable<ExtraPart['iceGuards']> {
-  if (!Array.isArray(x) || x.length > 3) return bad('iceGuards');
+function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGuards']> {
+  if (!Array.isArray(x) || x.length > count) return bad('iceGuards');
   const ids = new Set<number>();
   return arr(x,'iceGuards',(v,w) => {
     const g = obj(v, w), id = int(g.id, w);
     const raw = g.variant === undefined ? undefined : int(g.variant, w);
     const variant = raw === undefined || isWardenRank(raw) ? raw : bad(w);
     const limit = wardenCellCount(variant);
-    if (id < 0 || id >= 3 || ids.has(id) || !Array.isArray(g.missing) || g.missing.length > limit) return bad(w);
+    if (id < 0 || id >= count || ids.has(id) || !Array.isArray(g.missing) || g.missing.length > limit) return bad(w);
     ids.add(id);
     const missing = arr(g.missing, w, (n,k) => { const i = int(n,k); return i >= 0 && i < limit ? i : bad(k); });
     const legDamage = g.legDamage === undefined ? undefined : (() => {
@@ -229,6 +229,18 @@ function parseIceGuards(x: unknown): NonNullable<ExtraPart['iceGuards']> {
 }
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
+  const iceCount = o.iceSquadCount === undefined ? undefined : int(o.iceSquadCount, 'iceSquadCount');
+  if (iceCount !== undefined && !isWardenSquadSize(iceCount)) bad('iceSquadCount');
+  const iceBeamBlocks = o.iceBeamBlocks === undefined ? undefined : (() => {
+    if (!Array.isArray(o.iceBeamBlocks) || o.iceBeamBlocks.length > WARDEN_BEAM_ICE_LIMIT) return bad('iceBeamBlocks');
+    const seen = new Set<string>();
+    return arr(o.iceBeamBlocks, 'iceBeamBlocks', (value, name): [number, number, number] => {
+      const v = arr(value, name, int), key = v.join(',');
+      if (v.length !== 3 || v.some(n => Math.abs(n) > 65536) || seen.has(key)) return bad(name);
+      seen.add(key);
+      return [v[0], v[1], v[2]];
+    });
+  })();
   const ints = (v: unknown, w: string) => arr(v, w, int);
   return {
     tunnels: arr(o.tunnels, 'tunnels', (v, w) => pair(v, w, int, ints)),
@@ -249,7 +261,9 @@ function extra(x: unknown): ExtraPart {
     }),
     summoner: arr(o.summoner, 'summoner', (v, w) => pair(v, w, int, int)),
     projectionSeq: arr(o.projectionSeq, 'projectionSeq', (v, w) => pair(v, w, int, int)),
-    ...(o.iceGuards === undefined ? {} : { iceGuards: parseIceGuards(o.iceGuards) }),
+    ...(iceCount === undefined ? {} : { iceSquadCount: iceCount }),
+    ...(iceBeamBlocks === undefined ? {} : { iceBeamBlocks }),
+    ...(o.iceGuards === undefined ? {} : { iceGuards: parseIceGuards(o.iceGuards, iceCount ?? 3) }),
     worm: nullable(o.worm, 'worm', (v, w) => {
       const m = obj(v, w);
       return {

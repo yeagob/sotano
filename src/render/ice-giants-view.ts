@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
-import { CUBE, IceGiants, WARDEN_CELLS, WARDEN_EYES, WARDEN_MAX_CELLS } from '../entities/ice-giants';
+import { CUBE, IceGiants, WARDEN_CELLS, WARDEN_EYES, WARDEN_MAX_CELLS, WARDEN_MAX_SQUAD, type WardenBeam } from '../entities/ice-giants';
 /** One instanced draw for the squad, local cube IDs remain stable as the instance list compacts.
  * Geometry is unique to the gate wardens: double-column legs, fluted sockets and a lopsided shoulder of blue ice. */
 function frozenFacet(): THREE.DataTexture {
@@ -31,19 +31,74 @@ function frozenFacet(): THREE.DataTexture {
   tex.needsUpdate = true;
   return tex;
 }
+class EyeSweepView {
+  private geo = new THREE.BufferGeometry();
+  private verts = new THREE.BufferAttribute(new Float32Array(64 * 6 * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  private warning = new THREE.MeshBasicMaterial({ color: pal('el.water.foam'), side: THREE.DoubleSide, transparent: true, depthWrite: false, opacity: .7 });
+  private marker = new THREE.Mesh(this.geo, this.warning);
+  private rayGeo = new THREE.CylinderGeometry(.13, .045, 1, 7);
+  private rayMaterial = new THREE.MeshBasicMaterial({ color: pal('cold.white'), transparent: true, depthWrite: false, opacity: .94 });
+  private ray = new THREE.Mesh(this.rayGeo, this.rayMaterial);
+  private from = new THREE.Vector3();
+  private to = new THREE.Vector3();
+  private dir = new THREE.Vector3();
+  private up = new THREE.Vector3(0, 1, 0);
+  constructor(parent: THREE.Object3D) {
+    this.geo.setAttribute('position', this.verts);
+    this.marker.visible = this.ray.visible = false;
+    this.marker.frustumCulled = this.ray.frustumCulled = false;
+    parent.add(this.marker, this.ray);
+  }
+  update(beam?: WardenBeam): void {
+    this.marker.visible = !!beam && beam.path.length > 1;
+    this.ray.visible = beam?.phase === 'sweep';
+    if (!beam || beam.path.length < 2) return;
+    const a = beam.path[0], b = beam.path[beam.path.length - 1], width = beam.phase === 'locked' ? .17 : .09;
+    const ox = (b.z - a.z) * width / b.at, oz = (a.x - b.x) * width / b.at;
+    this.warning.opacity = beam.phase === 'track' ? .66 : beam.phase === 'locked' ? .98 : .42;
+    this.warning.color.set(pal(beam.phase === 'locked' ? 'cold.white' : 'el.water.foam'));
+    let n = 0;
+    for (let i = 1; i < beam.path.length; i++) {
+      const x = beam.path[i-1], y = beam.path[i];
+      this.verts.setXYZ(n++, x.x + ox, x.y + .03, x.z + oz);
+      this.verts.setXYZ(n++, x.x - ox, x.y + .03, x.z - oz);
+      this.verts.setXYZ(n++, y.x + ox, y.y + .03, y.z + oz);
+      this.verts.setXYZ(n++, y.x + ox, y.y + .03, y.z + oz);
+      this.verts.setXYZ(n++, x.x - ox, x.y + .03, x.z - oz);
+      this.verts.setXYZ(n++, y.x - ox, y.y + .03, y.z - oz);
+    }
+    this.geo.setDrawRange(0, n);
+    this.verts.needsUpdate = true;
+    if (this.ray.visible) {
+      this.from.set(beam.eye.x, beam.eye.y, beam.eye.z);
+      this.to.set(beam.tip.x, beam.tip.y + .16, beam.tip.z);
+      this.dir.copy(this.to).sub(this.from);
+      const len = this.dir.length();
+      this.ray.position.copy(this.from).lerp(this.to, .5);
+      this.ray.quaternion.setFromUnitVectors(this.up, this.dir.divideScalar(Math.max(.001, len)));
+      this.ray.scale.set(1, len, 1);
+    }
+  }
+  dispose(): void {
+    this.marker.removeFromParent(); this.ray.removeFromParent();
+    this.geo.dispose(); this.rayGeo.dispose(); this.warning.dispose(); this.rayMaterial.dispose();
+  }
+}
 export class IceGiantsView {
   private geo = new THREE.BoxGeometry(CUBE * .985, CUBE * .985, CUBE * .985);
   private texture = frozenFacet();
   private material = new THREE.MeshBasicMaterial({ map: this.texture, vertexColors: true });
-  private mesh = new THREE.InstancedMesh(this.geo, this.material, 3 * WARDEN_MAX_CELLS);
+  private mesh = new THREE.InstancedMesh(this.geo, this.material, WARDEN_MAX_SQUAD * WARDEN_MAX_CELLS);
   private pose = new THREE.Object3D();
-  private damage = new THREE.InstancedBufferAttribute(new Float32Array(3 * WARDEN_MAX_CELLS), 1).setUsage(THREE.DynamicDrawUsage);
-  private colors = [0, 1, 2].map(() => new WeakMap<IceGiants['guards'][number]['cells'], THREE.Color[]>());
+  private sweep: EyeSweepView;
+  private chargedEye = new THREE.Color(pal('cold.white')).multiplyScalar(1.6);
+  private damage = new THREE.InstancedBufferAttribute(new Float32Array(WARDEN_MAX_SQUAD * WARDEN_MAX_CELLS), 1).setUsage(THREE.DynamicDrawUsage);
+  private colors = Array.from({ length: WARDEN_MAX_SQUAD }, () => new WeakMap<IceGiants['guards'][number]['cells'], THREE.Color[]>());
   private palette(g: IceGiants['guards'][number]): THREE.Color[] {
     const bank = this.colors[g.id], known = bank.get(g.cells);
     if (known) return known;
     const id = g.id;
-    const rune: PalToken = id === 0 ? 'light.hot' : id === 1 ? 'el.water.surface' : 'cold.white';
+    const rune: PalToken = id % 3 === 0 ? 'light.hot' : id % 3 === 1 ? 'el.water.surface' : 'cold.white';
     const colors = g.cells.map((c, i) => {
       const ornament: PalToken | undefined = c.detail === 'eye' || c.detail === 'rune' ? rune : c.detail === 'bright' ? 'cold.white' : c.detail === 'spike' ? 'el.water.surface' : c.detail === 'grip' ? 'el.water.fog' : c.detail === 'club' ? 'cold.rim' : undefined;
       if (ornament) return new THREE.Color(pal(ornament));
@@ -72,14 +127,16 @@ export class IceGiantsView {
     this.mesh.frustumCulled = false;
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     parent.add(this.mesh);
+    this.sweep = new EyeSweepView(parent);
   }
-  update(squad: IceGiants | null): void {
+  update(squad: IceGiants | null, observer?: { x: number; z: number }): void {
     this.mesh.visible = !!squad?.active;
+    this.sweep.update(squad?.active ? squad.beam : undefined);
     if (!squad?.active)
       return;
     let n = 0;
     for (const g of squad.guards) {
-      if (!g.positioned || g.state === 'shattered')
+      if (!g.positioned || g.state === 'shattered' || (observer && Math.hypot(g.x - observer.x, g.z - observer.z) > 102))
         continue;
       const colors = this.palette(g);
       for (let i = 0; i < g.cells.length; i++) {
@@ -92,7 +149,7 @@ export class IceGiantsView {
         this.pose.updateMatrix();
         this.mesh.setMatrixAt(n, this.pose.matrix);
         this.damage.setX(n, g.crackAt(i));
-        this.mesh.setColorAt(n++, colors[i]);
+        this.mesh.setColorAt(n++, squad.beam?.guard === g.id && g.cells[i].detail === 'eye' ? this.chargedEye : colors[i]);
       }
     }
     this.mesh.count = n;
@@ -101,5 +158,5 @@ export class IceGiantsView {
     if (this.mesh.instanceColor)
       this.mesh.instanceColor.needsUpdate = true;
   }
-  dispose(): void { this.mesh.removeFromParent(); this.mesh.dispose(); this.geo.dispose(); this.material.dispose(); this.texture.dispose(); }
+  dispose(): void { this.sweep.dispose(); this.mesh.removeFromParent(); this.mesh.dispose(); this.geo.dispose(); this.material.dispose(); this.texture.dispose(); }
 }

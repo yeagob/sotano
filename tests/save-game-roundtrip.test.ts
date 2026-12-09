@@ -217,6 +217,8 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
       expect(first.extra.iceGuards?.[0].legDamage).toEqual([[knee, 3 * BASE_STATS.mining]]);
       expect(first.extra.iceGuards?.[0].missing).not.toContain(knee);
       expect(first.extra.iceGuards?.[0].variant).toBe(guard.variant);
+      expect(first.extra.iceSquadCount).toBe(squad.guards.length);
+      expect((h as Any).iceGuards.guards).toHaveLength(squad.guards.length);
       const loaded = (h as Any).iceGuards.guards[0];
       expect(loaded.cells.length).toBe(guard.cells.length);
       expect(loaded.damageOn(knee)).toBe(3 * BASE_STATS.mining);

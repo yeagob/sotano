@@ -144,6 +144,10 @@ export type Words = [number, number, number, number];
 export interface ExtraPart {
   /** Optional, only the ice temple's world-generation path owns these guardians. */
   iceGuards?: import('../entities/ice-giants').GiantSave[];
+  /** Active roster's size, including posts the player has not entered render range of. */
+  iceSquadCount?: number;
+  /** Up to eight surviving, ray-placed ice voxels; actual terrain is restored separately. */
+  iceBeamBlocks?: [number, number, number][];
   /** The minimap's dug cells: each column's key and its rows. */
   tunnels: [number, number[]][];
   /** The projections released, per floor: their defs and tiers (the Mender's integration). */
