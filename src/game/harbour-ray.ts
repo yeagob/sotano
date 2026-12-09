@@ -2,6 +2,8 @@
 // any terrain queries. This is wild coastal life, not a room encounter or a new dungeon projection.
 import { pal } from '../content/palette';
 import { TX, type Enemy, type EnemyDef } from '../enemies/types';
+import { FREEZE_CADENCE } from '../core/freeze';
+import { raycastVoxels } from '../physics/raycast';
 import { boxHits } from '../physics/voxel-collide';
 import { BIOME } from '../world/biomes';
 import { SEA } from '../world/void';
@@ -85,10 +87,23 @@ export class HarbourReef {
     const home = homes[this.slot], b = e.body;
     if (!e.alive || e.hidden) { this.spent.add(this.slot); this.clear(); return; }
     if (dist(home)>35 || !this.fits(b,b.hw,b.h)) { this.clear(); return; }
+    // The global enemy pass draws room -1 actors then skips its room-only timer logic.
+    // Tick this ray here exactly once, including while its movement is frozen.
+    e.flash = Math.max(0, e.flash - dt);
+    if (e.frozen > 0) {
+      e.frozen = Math.max(0, e.frozen-dt);
+      if (e.frozen===0) { e.thaw=FREEZE_CADENCE; }
+      this.mode='patrol'; this.left=0; e.pulse=0;
+      b.vx=b.vy=b.vz=0;
+      return;
+    }
+    e.thaw = Math.max(0,e.thaw-dt);
     const target = { x:p.x, y:p.y + Math.min(targetHeight*0.55,0.8), z:p.z };
     const close = Math.hypot(target.x-b.x,target.y-b.y,target.z-b.z);
     const canHunt = close < 9 && dist(home)<18 && e.faction !== 'self' && e.scale<=1 &&
-      host.wet(target.x,target.y,target.z) && host.wet(p.x,p.y+targetHeight*0.85,p.z);
+      host.wet(target.x,target.y,target.z) && host.wet(p.x,p.y+targetHeight*0.85,p.z) &&
+      !raycastVoxels((x,y,z)=>!host.wet(x,y,z), b.x,b.y+b.h*0.5,b.z,
+        target.x-b.x,target.y-b.y-b.h*0.5,target.z-b.z,Math.hypot(target.x-b.x,target.y-b.y-b.h*0.5,target.z-b.z));
     this.phase+=dt*0.37;
     const patrol = { x:home.x+3*Math.sin(this.phase),y:home.y+0.4*Math.cos(this.phase),z:home.z+2*Math.cos(this.phase) };
     this.left-=dt;
