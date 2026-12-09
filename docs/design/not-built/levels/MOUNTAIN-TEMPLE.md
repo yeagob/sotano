@@ -16,7 +16,7 @@ points towards the centre and downhill towards the mountain.
 
 The summit has **49 galleries** in a seven-by-seven plan, **57 × 57 blocks** excluding approaches
 (versus the former 19 × 19 shrine), climbing fifteen blocks to the altar. The four exterior corner
-towers and projecting gate crowns break up the silhouette. Narrow window slits frame the ridge.
+towers and projecting gate crowns break up the silhouette. Small corbelled posts, stepped flagstone caps, slate arches, paired high lancets and brass keystones accent the existing outline without moving any entrance.
 Passages have at least three blocks of width at gallery thresholds; climbing steps rise by at
 most one block. Roofs alternate between open courts and pierced stone ceilings: the open sky
 and the outline of the central crown are signposts, not painted HUD arrows. In the heart there
@@ -25,7 +25,7 @@ world coordinate. A summit arrival from above lands in the oculus rather than on
 
 ![In-game view from the east: the summit rises in stone terraces above the gateway.](mountain-temple-663.jpg)
 
-Review capture: Chromium, seed `J9E8 XFGB`, isolated `0.4.3-dev` preview with the new sampler selected before entering the mountain. The normal streamed game renderer, with interface and hands hidden. This is not a production screenshot.
+Review capture: Chromium, polished gate and parapet, seed `J9E8 XFGB`, isolated `0.4.3-dev` preview with the new sampler selected before entering the mountain. The normal streamed game renderer, with interface and hands hidden. This is not a production screenshot.
 
 ## Mountain materials and loot
 
@@ -43,6 +43,15 @@ All twelve rewards are optional. Treasure stands off the walking line on a suppo
 Dropping in with no keys never traps the player or hides the summit behind a purchase. The
 existing achievement/progression rule is not replaced with a chest requirement.
 
+## The summit offering
+
+**Self-Efficacy** is the fixed practice here for new-format worlds. The route and climb are the
+task, not the lock: a limestone pedestal two blocks west of the historic altar presents the
+practice without keys or combat. The altar stays centred and its arrival column stays open to
+the sky. On hit, the existing practice makes a projection flee for three seconds; its reach bonus
+and immunity interval are unchanged. The shared integration owns its one-time collection and
+removal from random pools for the new layout. Legacy runs retain the old pool and temple.
+
 ## Generation, persistence and acceptance
 
 - One spanning tree plus four cross-passages connects all 49 galleries. Passages vary with the
@@ -56,7 +65,7 @@ existing achievement/progression rule is not replaced with a chest requirement.
   does not alter the save version or write an achievement.
 - [Voxel tests](../../../../tests/mountain-temple.test.ts) traverse six seeded terrain builds with a
   two-block body and all chests treated as solid. They reach every gallery, each chest's interaction
-  side, the altar and all four natural approaches without opening a lock. A separate test checks
+  side, the pedestal's two clear cells, the unchanged altar and all four natural approaches without opening a lock. A separate test checks
   deterministic reconstruction and seed variation.
 - Before marking fully built: integrate normal key spending, rewards and repeat visits; reload a
   partly looted new run and an unmodified old run; inspect the entrance, courts and silhouette on

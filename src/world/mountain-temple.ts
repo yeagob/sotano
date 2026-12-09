@@ -11,6 +11,7 @@ const distance = (u: number, w: number) => Math.max(abs(u), abs(w));
 const cell = (i: number, j: number) => i + j * GRID;
 const centre = (i: number) => i * PITCH - HALF + PITCH / 2;
 const deck = (c: number) => 6 - Math.min(15, Math.floor(c * 0.65));
+const VOW_U = -2, VOW_W = 0;
 
 /** Anchor of the east gate (towards the tree). d is the feet height, relative to surfaceY. */
 export function mountainTempleEntrance(x: number, z: number, floor: number) {
@@ -56,6 +57,11 @@ export function mountainTempleChests(tx: number, tz: number, floor: number) {
   });
 }
 
+/** Keep the offering beside the star-stone, not on the portal or across a passage. d is the first air cell above the pedestal. */
+export function mountainTemplePractice(tx: number, tz: number, floor: number) {
+  return { id: 'mountain:selfefficacy', item: 'selfefficacy' as const, x: tx + VOW_U, z: tz + VOW_W, d: floor + deck(distance(VOW_U, VOW_W)) + 2 };
+}
+
 /** Standalone formula for new worlds. Do not select this builder when reconstructing the legacy summit shrine. */
 export function mountainTempleStructure(tx: number, tz: number, floor: number): Structure {
   const links = galleries(tx, tz);
@@ -86,6 +92,7 @@ export function mountainTempleStructure(tx: number, tz: number, floor: number): 
       // A roofless oculus frames the star-stone; the portal can safely arrive at the top of the altar.
       if (c <= 3) {
         if (c === 0 && dy === 1) return MAT.starstone;
+        if (u === VOW_U && w === VOW_W && dy === 1) return MAT.pedestal;
         if (abs(u) === 3 && abs(w) === 3 && y <= 16) return y === 15 ? MAT.goldframe : MAT.ashlar;
         if (c === 3 && (y === 16 || y === 17)) return y === 17 ? MAT.flagstone : MAT.ashlar;
         return AIR;
@@ -93,14 +100,20 @@ export function mountainTempleStructure(tx: number, tz: number, floor: number): 
       if (outer) {
         const cornerTower = Math.min(abs(u), abs(w)) >= HALF - 3;
         const raisedGate = axis <= 4;
-        const top = cornerTower ? 13 : raisedGate ? (axis <= 2 ? 11 : 13) : 8;
+        const course = abs(u) === HALF ? rz : rx;
+        // Paired posts and stone caps pick out the four gatehouses and corners without changing the route.
+        const top = cornerTower ? (axis === HALF || axis === HALF - 3 ? 15 : 13)
+          : raisedGate ? (axis === 4 ? 15 : axis === 3 ? 14 : axis === 0 ? 13 : 12)
+          : (course === 1 || course === 2 ? 9 : 8);
         if (dy > top) return AIR;
         if (axis <= 1 && dy <= 5) return AIR;
-        // A single-high slit frames the horizon without turning the wall into another doorway.
-        if (!cornerTower && !raisedGate && dy === 4 && (rx === 4 || rz === 4)) return AIR;
+        // High lancets let in a little sky; a slit is not a second doorway.
+        if (!cornerTower && !raisedGate && (dy === 4 || dy === 5) && course === 4) return AIR;
         if (dy === top) return MAT.flagstone;
-        if ((raisedGate && axis === 2 && dy === 6) || (cornerTower && dy === 11)) return MAT.goldframe;
-        if (dy <= 2 || dy === top - 1) return MAT.slate;
+        if ((raisedGate && ((axis === 2 && dy === 6) || (axis === 0 && dy === 11)))
+          || (cornerTower && dy === 11)) return MAT.goldframe;
+        const arch = raisedGate && ((axis === 2 && dy <= 5) || (axis === 1 && dy === 6) || (axis === 0 && dy === 7));
+        if (arch || dy <= 2 || dy === top - 1) return MAT.slate;
         return MAT.ashlar;
       }
       if (rx === 0 || rz === 0) {
