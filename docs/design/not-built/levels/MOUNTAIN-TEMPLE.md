@@ -23,6 +23,10 @@ and the outline of the central crown are signposts, not painted HUD arrows. In t
 is a roofless oculus ringed by four ashlar pillars and an altar of star stone, at the old exact
 world coordinate. A summit arrival from above lands in the oculus rather than on a roof.
 
+![In-game view from the east: the summit rises in stone terraces above the gateway.](mountain-temple-663.jpg)
+
+Review capture: Chromium, seed `J9E8 XFGB`, isolated `0.4.3-dev` preview with the new sampler selected before entering the mountain. The normal streamed game renderer, with interface and hands hidden. This is not a production screenshot.
+
 ## Mountain materials and loot
 
 Cut ashlar for walls, rough masonry for footings, local stone and flagstone underfoot, slate courses
