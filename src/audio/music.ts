@@ -20,6 +20,7 @@ export const MUTE_FADE = 1.2;
 /** A change of the volume sliders: quick enough to follow a drag, never a click. */
 export const VOLUME_RAMP = 0.15;
 export const STOP_FADE = 1.5;
+export const OUTER_RELEASE_SECONDS = .4;
 /** Decoded segments kept in memory (a 30 s stereo buffer is about 10 MB). */
 export const DECODED_CAP = 3;
 /** Seconds a new place must hold before its music takes over (a doorway is not a journey). */
@@ -42,8 +43,13 @@ let zone: ZoneId = 'landing';
 let candidate: { id: ZoneId; since: number } | null = null;
 let meditating = false;
 let firstBossDone = false;
+let dungeonBossActive = false;
 let outerEpic = false;
 let outerOwnsBoss = false;
+let outerRelease = 0;
+/** The audio-clock tails already being faded and the barrier left by releasing an outer boss. */
+let bossTailUntil = 0;
+let bossReentryAfter = 0;
 /** Bumped by every new plan: a timer or a fetch of an older plan does nothing. */
 let gen = 0;
 let pending: Exclude<Kind, 'next' | 'enter'> | null = null;
@@ -127,15 +133,16 @@ function apply(plan: Plan) {
   mood = cue.mood;
   // the music playing gives way: over the new fade when it comes at once, over a stop fade before a silence
   fadeOut(cue.silence > 0 ? STOP_FADE : Math.max(cue.fadeIn, 0.8));
-  at(now() + cue.silence, g, () => void start(cue, g));
+  const delayUntil = cue.mood === 'boss' ? bossReentryAfter : 0;
+  at(Math.max(now() + cue.silence, delayUntil), g, () => void start(cue, g, delayUntil));
 }
 
-async function start(cue: Cue, g: number) {
+async function start(cue: Cue, g: number, notBefore: number) {
   if (isMuted('music')) { heldByMute = true; return; }
   let buffer: AudioBuffer;
   try { buffer = await load(cue.segment); } catch { if (g === gen) at(now() + 10, g, () => ask('next')); return; }
   if (g !== gen || !ctx || !bus) return;
-  const t = now(), offset = Math.min(cue.offset, Math.max(0, buffer.duration - 1));
+  const t = Math.max(now(), notBefore), offset = Math.min(cue.offset, Math.max(0, buffer.duration - 1));
   const play = buffer.duration - offset, fadeIn = Math.min(cue.fadeIn, play / 3), fadeOut = Math.min(cue.fadeOut, play / 3);
   const src = ctx.createBufferSource(), gain = ctx.createGain();
   src.buffer = buffer;
@@ -160,7 +167,9 @@ function fadeOut(seconds: number) {
   g.cancelScheduledValues(t);
   g.setValueAtTime(g.value, t);
   g.linearRampToValueAtTime(0, t + seconds);
-  try { v.src.stop(t + seconds + 0.05); } catch { /* already stopped */ }
+  const stop = t + seconds + 0.05;
+  if (v.cue.mood === 'boss') bossTailUntil = Math.max(bossTailUntil, stop);
+  try { v.src.stop(stop); } catch { /* already stopped */ }
 }
 
 /** Decoded segments, the oldest evicted past DECODED_CAP. */
@@ -188,8 +197,12 @@ const now = () => ctx?.currentTime ?? 0;
 /** Runs `fn` when the AudioContext's clock reaches `t`, if no newer plan came meanwhile. A suspended context stops its
  *  clock, and a hidden tab slows timers: the timer simply checks again until the music's own time has come. */
 function at(t: number, g: number, fn: () => void) {
+  when(t, () => g === gen, fn);
+}
+
+function when(t: number, valid: () => boolean, fn: () => void) {
   const tick = () => {
-    if (g !== gen) return;
+    if (!valid()) return;
     const left = t - now();
     if (left > 0.02) { setTimeout(tick, Math.max(250, left * 1000)); return; }
     fn();
@@ -216,8 +229,10 @@ export const music = {
   runStart() {
     music.endIllumination();
     firstBossDone = false;
+    dungeonBossActive = false;
     outerEpic = false;
     outerOwnsBoss = false;
+    outerRelease++;
     meditating = false;
     mood = 'ambient';
     ask('run-start');
@@ -226,7 +241,9 @@ export const music = {
   illumination(elapsed: number) {
     if (!ending) {
       ending = true;
+      dungeonBossActive = false;
       outerOwnsBoss = false;
+      outerRelease++;
       gen++;
       pending = null;
       heldByMute = false;
@@ -246,27 +263,39 @@ export const music = {
   combat() { if (mood === 'ambient') ask('combat'); },
   /** A boss room seals with its boss. */
   boss() {
+    dungeonBossActive = true;
     // A real dungeon boss takes over an already-playing copy of the same theme without restarting it.
     if (outerOwnsBoss) { outerOwnsBoss = false; firstBossDone = true; }
     else if (mood !== 'boss') ask('boss');
   },
   /** The same cue for the three recurring outer encounters. Not a dungeon first-boss roll or reset. */
-  outerEpic(on: boolean) {
-    if (outerEpic === on) return;
+  outerEpic(on: boolean, immediate = false) {
+    if (outerEpic === on && !(immediate && outerOwnsBoss)) return;
     outerEpic = on;
+    const release = ++outerRelease;
     if (on) {
       if (mood !== 'boss') ask('outer-boss');
-    } else {
-      if (pending === 'outer-boss') pending = null;
-      const owned = outerOwnsBoss;
-      outerOwnsBoss = false;
-      if (owned && !meditating && !ending && mood === 'boss') ask('fight-end');
+      return;
     }
+    if (pending === 'outer-boss') pending = null;
+    if (!outerOwnsBoss) return;
+    const finish = () => {
+      if (!outerOwnsBoss) return; // the regular boss or a cinematic took ownership instead
+      outerOwnsBoss = false;
+      if (meditating || ending || mood !== 'boss') return;
+      ask('fight-end');
+      bossReentryAfter = Math.max(bossReentryAfter, bossTailUntil);
+    };
+    if (immediate) finish();
+    else when(now() + OUTER_RELEASE_SECONDS, () => release === outerRelease, finish);
   },
   /** The fight is over (the room cleared, the boss overcome). */
-  fightEnd() {
-    if (outerEpic) {
-      if (mood === 'boss') outerOwnsBoss = true;
+  fightEnd(source: 'room' | 'boss' = 'room') {
+    // A room or challenge may clear while the dungeon boss still lives.
+    if (source === 'boss') dungeonBossActive = false;
+    else if (dungeonBossActive) return;
+    if (outerEpic || outerOwnsBoss) {
+      if (source === 'boss' && outerEpic && mood === 'boss') outerOwnsBoss = true;
       return;
     }
     if (mood !== 'ambient') ask('fight-end');
@@ -291,6 +320,7 @@ export const music = {
   meditationOpen() {
     meditating = true;
     outerOwnsBoss = false;
+    outerRelease++;
     gen++;
     pending = null;
     fadeOut(STOP_FADE);
@@ -300,7 +330,7 @@ export const music = {
   meditationClose() {
     if (!meditating) return;
     meditating = false;
-    ask(outerEpic ? 'outer-boss' : 'meditation-end');
+    ask(dungeonBossActive ? 'boss' : outerEpic ? 'outer-boss' : 'meditation-end');
   },
 };
 

@@ -15,6 +15,17 @@ function setup(seed?: number) {
 }
 function at(p: Point3, s: IceGiants, mine: boolean) { return s.touch(p.x, p.y, p.z, mine ? 1000 : 0); }
 describe('ice castle wardens', () => {
+  it('clears audible aggro on retreat within the loaded ice rectangle despite culled cached timers', () => {
+    const { squad, guard, player } = setup();
+    for (const other of squad.guards.slice(1)) other.state = 'shattered';
+    expect(squad.active).toBe(true);
+    expect(squad.engagedAt(player)).toBe(true);
+    const retreat = { x: guard.x < 0 ? 170 : -170, y: player.y, z: player.z };
+    squad.tick(.016, retreat);
+    expect(squad.active).toBe(true);
+    expect(squad.engagedAt(retreat)).toBe(false);
+  });
+
   it('creates stable fresh squads spanning seven to twenty-one and preserves the three original preview IDs', () => {
     const seed = Array.from({length: 100}, (_, i) => i).find(i => wardenSquadSize(i) === 21)!;
     expect(new Set(Array.from({length:100}, (_,i)=>wardenSquadSize(i))).size).toBe(15);

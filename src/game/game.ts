@@ -7664,7 +7664,7 @@ export class Game {
 
   private clearOuterEpic() {
     this.outerEpic = new OuterEpicCue();
-    if (!this.backdropOnly) music.outerEpic(false);
+    if (!this.backdropOnly) music.outerEpic(false, true);
   }
 
   private tickOuterEpic(dt: number) {
@@ -7679,7 +7679,7 @@ export class Game {
       Math.hypot(b.x - h.x, b.y + p.eyeHeight - h.y, b.z - h.z)));
     const port = t.biomes.village;
     const inPort = portWaterColumn(b.x, b.z, port, t.biomes.coastAxis) && t.biomeAt(b.x, b.z) === BIOME.sea;
-    music.outerEpic(this.outerEpic.update(dt, inPort, this.playerMedium.head?.key === 'water', worm, this.iceGuards?.engaged ?? false));
+    music.outerEpic(this.outerEpic.update(dt, inPort, this.playerMedium.head?.key === 'water', worm, this.iceGuards?.engagedAt(b) ?? false));
   }
 
   /** The music zone of the body's place, a few times a second (content/music/place.ts, audio/music.ts). */
@@ -7929,7 +7929,7 @@ export class Game {
       this.revealBossItem(f);
     }
     this.hud.toast('toast.bossDown');
-    music.fightEnd();
+    music.fightEnd('boss');
     this.hud.shake(0.6);
     sfxBoss.defeat(f.boss);
     this.runSave?.request();

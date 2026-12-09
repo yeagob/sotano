@@ -192,6 +192,7 @@ export function wardenBeamTiming(seed: number, turn: number): { charge: number; 
   return { charge: 3 + roll % 5, recharge: 5 + (roll >>> 6) % 6 };
 }
 export const WARDEN_TERRITORY = 86;
+const WARDEN_TICK_REACH = 104;
 export const WARDEN_STANCE_LIMIT = WARDEN_TERRITORY + 12;
 const WARDEN_PIT_DROP = 4;
 const WARDEN_CRUSH_PER_TICK = 6;
@@ -682,9 +683,14 @@ export class IceGiants {
     return g.sightMemory > 0;
   }
   /** The live threat, not merely being near a loaded castle or a downed giant. */
-  get engaged(): boolean {
-    return this.active && (!!this.beam || this.guards.some(g => g.positioned && g.state === 'standing'
-      && (g.engagedFor > 0 || g.windup > 0 || g.settleStrike > 0)));
+  engagedAt(p: Point3): boolean {
+    if (!this.active) return false;
+    return this.guards.some(g => {
+      if (!g.positioned || g.state !== 'standing' || Math.hypot(p.x - g.x, p.z - g.z) > WARDEN_TICK_REACH) return false;
+      if (g.windup > 0 || g.settleStrike > 0 || this.beam?.guard === g.id) return true;
+      return g.engagedFor > 0 && Math.hypot(p.x - g.homeX, p.z - g.homeZ) < WARDEN_TERRITORY
+        && Math.abs(p.y - g.y) < 20;
+    });
   }
 
   suspend(): void {
@@ -849,7 +855,7 @@ export class IceGiants {
         continue;
       }
       const dx = p.x - g.x, dz = p.z - g.z, dist = Math.hypot(dx, dz), home = Math.hypot(p.x - g.homeX, p.z - g.homeZ);
-      if (dist > 104 && !g.windup && this.plan?.guard !== g) continue;
+      if (dist > WARDEN_TICK_REACH && !g.windup && this.plan?.guard !== g) continue;
       if (this.unsupported(g, g.x, g.z, g.yaw)) { this.topple(g); continue; }
       const guarded = home < WARDEN_TERRITORY && Math.abs(p.y - g.y) < 20;
       const chase = guarded && this.refreshSight(g, p, dt);

@@ -54,10 +54,30 @@ it('plays only the existing boss track, without retriggering or bypassing the mu
     expect(bossRequests()).toHaveLength(1);
     expect(voices()).toHaveLength(1);
     const first = voices()[0] as unknown as { t1: number };
+    const naturalFirstStop = first.t1;
     music.outerEpic(false);
-    await advance(1750);
-    expect(first.t1).toBeLessThan(ctx.currentTime);
-    expect(bossRequests()).toHaveLength(1);
+    await advance(150);
+    music.outerEpic(true);
+    await advance(550); // reacquiring during the release hold keeps the exact same source
+    expect(first.t1).toBe(naturalFirstStop);
+    expect(voices()).toHaveLength(1);
+
+    music.outerEpic(false);
+    await advance(550); // reacquiring after the fade began must not start a second boss source yet
+    expect(first.t1).toBeLessThan(naturalFirstStop);
+    const fadingUntil = first.t1;
+    music.outerEpic(true);
+    await advance(600);
+    expect(ctx.currentTime).toBeLessThan(fadingUntil);
+    expect(voices()).toHaveLength(1);
+    await advance(1200);
+    expect(voices()).toHaveLength(2);
+    const reacquired = voices()[1] as unknown as { t0: number; t1: number };
+    expect(reacquired.t0).toBeGreaterThanOrEqual(fadingUntil);
+    music.outerEpic(false);
+    await advance(2250);
+    expect(reacquired.t1).toBeLessThan(ctx.currentTime);
+    const beforeSanctuaryRequests = bossRequests().length;
 
     // Sanctuary pauses the game. Even if a cue is requested, then cleared, while it owns audio,
     // the old request must not play underneath the meditation or on return.
@@ -69,7 +89,7 @@ it('plays only the existing boss track, without retriggering or bypassing the mu
     music.outerEpic(false);
     music.meditationClose();
     await advance(1000);
-    expect(bossRequests()).toHaveLength(1);
+    expect(bossRequests()).toHaveLength(beforeSanctuaryRequests);
 
     // An actual dungeon boss can claim the shared loop without a duplicate or a premature fade.
     music.outerEpic(true);
@@ -78,11 +98,12 @@ it('plays only the existing boss track, without retriggering or bypassing the mu
     const naturalStop = claimed.t1;
     const beforeClaim = voices().length;
     music.boss();
+    music.fightEnd(); // clearing an unrelated challenge while both signals exist cannot steal the boss
     music.outerEpic(false);
     await advance(1000);
     expect(voices()).toHaveLength(beforeClaim);
     expect(claimed.t1).toBe(naturalStop);
-    music.fightEnd();
+    music.fightEnd('boss');
     await advance(1700);
     expect(claimed.t1).toBeLessThan(ctx.currentTime);
 
