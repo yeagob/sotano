@@ -28,6 +28,31 @@ describe('v52 gravity and solid air',()=>{
     expect(w.get(6,7,5)).toBe(MAT.dirt);
   });
 
+  it('does not drop the same grain twice if its destination had a stale queue slot',()=>{
+    const w=new VoxelWorld(16,16,16), f=new SandFall();
+    w.onChange=(x,y,z)=>f.changed(w,x,y,z,true);
+    w.set(5,2,5,MAT.stone);w.set(5,6,5,MAT.sand);
+    w.set(5,5,5,MAT.sand);w.set(5,5,5,AIR); // empty slot remains queued behind y=6
+    f.step(w,48,undefined,true,{dt:.05,excavated:()=>{},settled:()=>{}});
+    expect(w.get(5,5,5)).toBe(MAT.sand);expect(w.get(5,4,5)).toBe(AIR);
+    f.step(w,48,undefined,true,{dt:.05,excavated:()=>{},settled:()=>{}});
+    expect(w.get(5,4,5)).toBe(MAT.sand);
+  });
+
+  it('keeps 20 support beats per second at 30 FPS without a catch-up burst',()=>{
+    const w=new VoxelWorld(16,64,16), f=new SandFall();
+    w.onChange=(x,y,z)=>f.changed(w,x,y,z,true);
+    w.set(5,50,5,MAT.sand);
+    let beats=0;
+    for(let i=0;i<30;i++) {
+      const n=f.step(w,48,undefined,true,{dt:1/30,excavated:()=>{},settled:()=>{}});
+      expect(n).toBeLessThanOrEqual(1);beats+=n;
+    }
+    expect(beats).toBe(20);expect(w.get(5,30,5)).toBe(MAT.sand);
+    expect(f.step(w,48,undefined,true,{dt:.25,excavated:()=>{},settled:()=>{}})).toBe(1);
+    expect(w.get(5,29,5)).toBe(MAT.sand);
+  });
+
   it('legacy sand still waits for the body, lacks timed VFX and cannot chew solid masonry',()=>{
     const w=new VoxelWorld(16,16,16), fall=new SandFall();
     w.onChange=(x,y,z)=>fall.changed(w,x,y,z);
