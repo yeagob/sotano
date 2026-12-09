@@ -2,6 +2,7 @@ import { AIR, MAT } from '../content/materials';
 import { KEEP_SPAN, KEEP_TOP, fortressAt } from './desert-fortress';
 import { Rng } from '../core/rng';
 import { wormDesertCentre } from './worm-desert';
+import { JOURNEY_ANCHOR, JOURNEY_ID } from './outer-landmark';
 
 // 11�11 chambers, four clear voxels per corridor. The castle has its own RNG; no existing
 // generation or loot stream advances when these cells are constructed.
@@ -146,5 +147,8 @@ export function createDesertCastle(seed: number, cx: number, cz: number, include
     { id: 'desert:kitchen', kind: 'kitchen', x: x0 + 36, z: z0 + 21, d: FLOOR + 1 },
     { id: 'desert:laboratory', kind: 'laboratory', x: x0 + 41, z: z0 + 21, d: FLOOR + 1 },
   ] as const;
-  return { structure, chests, gate, landing, entrance: { ...gate, z: gate.z - 1 }, ...(includeStations ? { stations } : {}) };
+  // The heart of the maze already has a clear alcove next to its existing chest. No new voxel,
+  // pedestal, locked chest outcome or random draw is needed, including on an old saved world.
+  const reward = { id: JOURNEY_ANCHOR, item: JOURNEY_ID, x: x0 + mid - 1, z: z0 + mid + 1, d: FLOOR + 1 };
+  return { structure, chests, gate, landing, reward, entrance: { ...gate, z: gate.z - 1 }, ...(includeStations ? { stations } : {}) };
 }

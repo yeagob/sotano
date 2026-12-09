@@ -239,7 +239,7 @@ it('only a valid versioned v50–v52 link starts a legacy generator', () => {
   expect(sharedGeneration(code, '51')).toBe(51);
   expect(sharedGeneration(code, '52')).toBe(52);
   expect(sharedGeneration(code, '53')).toBe(53);
-  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49'], [code, '53']]) {
-    expect(sharedGeneration(seed, v)).toBe(53);
+  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49'], [code, '55'], [code, '54']]) {
+    expect(sharedGeneration(seed, v)).toBe(54);
   }
 });

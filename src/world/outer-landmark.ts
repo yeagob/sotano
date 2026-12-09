@@ -10,6 +10,8 @@ export interface Structure {
 }
 
 export const OUTER_LANDMARK_KEYS = ['port', 'desert', 'mountain', 'ice'] as const;
+export const JOURNEY_ID = 'journey';
+export const JOURNEY_ANCHOR = 'desert:journey';
 export type OuterLandmarkKey = (typeof OUTER_LANDMARK_KEYS)[number];
 
 export interface LandmarkPoint { readonly x: number; readonly z: number; readonly d: number }
