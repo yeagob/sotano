@@ -5416,7 +5416,7 @@ export class Game {
     const sand = (x: number, y: number, z: number) => desert(x, z) && this.world.get(x, y, z) === MAT.sand;
     return {
       sand,
-      dune: (x, y, z) => sand(x, y, z) && t.base(x, y, z) === MAT.sand,
+      dune: (x, y, z) => sand(x, y, z) && !t.hasEdit(x, y, z) && t.base(x, y, z) === MAT.sand,
       blocked: (x, y, z) => solid(x, y, z) || !!this.elementAt(x + 0.5, y + 0.5, z + 0.5)?.fluid,
     };
   }

@@ -69,15 +69,67 @@ try{
     const g=S.game;g.paused=true;g.frame=()=>{};
     const has=g.inventory.has('journey'), active=g.stats.get('sandTravel');
     if(!has||g.pickups.list.some(q=>q.outerRewardId==='desert:journey'&&!q.taken))throw Error('Ownership did not survive Continue');
+    return {has,active};
+  });
+  const rebuilt = await page.evaluate(async () => {
+    const { MAT, AIR } = await import('/src/content/materials.ts');
+    const { ExceptionKind } = await import('/src/sky/types.ts');
+    const g = S.game, t = g.dw.terrain, p = g.player;
+    const pose = [137.5, 177, 1531.5], step = [140, 177, 1531], neighbor = [141, 177, 1531];
+    g.teleport(...pose);
+    p.yaw = 0; p.pitch = -Math.PI / 2;
+    const native = () => g.desertDune(g.solid.bind(g));
+    if (!native()?.dune(...step) || !native()?.dune(...neighbor)) throw Error('Expected two adjoining natural dune cells');
+    if (!g.breakBlock(...step, 'intent', 'journey-qa', false) || g.dw.get(...step) !== AIR)
+      throw Error('Normal Game break did not remove the front of the dune');
+    // Stage a real placement ray (and its usual click edge) above the mined cell.
+    p.hand = [MAT.sand]; g.camera.position.set(step[0] + .5, step[1] + 1.65, step[2] + .5);
+    const input = g.input;
+    g.input = { hit: action => action === 'place', hitBy: () => 'mouse' };
+    try { g.tryPlace(); } finally { g.input = input; }
+    p.pitch = 0;
+    const [x, y, z] = step;
+    const placed = t.exportEdits().some(e => e.kind === ExceptionKind.Placed && e.m === MAT.sand &&
+      e.chunk.join() === [x >> 4, y >> 4, z >> 4].join() && e.li === (x & 15) + 16 * ((y & 15) + 16 * (z & 15)));
+    if (p.hand.length || g.dw.get(...step) !== MAT.sand || t.base(...step) !== MAT.sand || !placed)
+      throw Error('Expected a real same-material placement in the original sand cell');
+    const runtime = { sand: native().sand(...step), dune: native().dune(...step), neighbor: native().dune(...neighbor) };
+    for (let i = 0; i < 16; i++) g.step(1 / 120);
+    if (!g.runSave.saveNow(g)) throw Error('Could not save edited dune ' + JSON.stringify(g.calmView()));
+    await g.runSave.flush();
+    return { pose, step, neighbor, runtime, placed };
+  });
+  assert.deepEqual(rebuilt.runtime, { sand: true, dune: false, neighbor: true });
+  await resume(prior.header.runId);
+  const restaged = await page.evaluate(({ step, neighbor }) => {
+    const g = S.game, p = g.player, b = p.body;
+    g.paused = true; g.frame = () => {}; g.input.engaged = true;
+    const native = g.desertDune(g.solid.bind(g));
+    return { pose: [b.x, b.y, b.z], sand: native.sand(...step), dune: native.dune(...step), neighbor: native.dune(...neighbor) };
+  }, rebuilt);
+  assert.deepEqual(restaged, { pose: rebuilt.pose, sand: true, dune: false, neighbor: true });
+  await page.keyboard.down('d');
+  const drive = await page.evaluate(async () => {
+    const g = S.game, b = g.player.body; let top = b.y, advanced = false, didGlide = false;
+    for (let i = 0; i < 140; i++) {
+      g.input.poll(1 / 120); g.step(1 / 120);
+      top = Math.max(top, b.y); advanced ||= b.x > 139; didGlide ||= g.player.sandGliding;
+    }
+    return { top, x: b.x, advanced, didGlide };
+  });
+  await page.keyboard.up('d');
+  assert.ok(drive.advanced && drive.didGlide && drive.x < 140 && drive.top < 177.1, JSON.stringify(drive));
+
+  await page.evaluate(async () => {
+    const g = S.game;
     g.loseItem('journey'); // deliberately test a later consumed/dropped-copy state without clearing its collection record
     if(!g.runSave.saveNow(g))throw Error('Could not save after loss');
     await g.runSave.flush();
-    return {has,active};
   });
   await resume(prior.header.runId);
   const consumed=await page.evaluate(()=>({owned:S.game.inventory.has('journey'),
     respawned:S.game.pickups.list.some(q=>q.outerRewardId==='desert:journey'&&!q.taken),
     award:S.game.keeper.unlocked('landmark.desert.journey')}));
   assert.deepEqual(consumed,{owned:false,respawned:false,award:true});
-  console.log(JSON.stringify({oldVersion:prior.header.genVersion,restored,collected,owned,consumed}));
+  console.log(JSON.stringify({oldVersion:prior.header.genVersion,restored,collected,owned,rebuilt,restaged,drive,consumed}));
 }finally{await browser.close();}
