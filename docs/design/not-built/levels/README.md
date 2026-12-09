@@ -8,6 +8,7 @@ The built levels are in [built/levels](../../built/levels/README.md). This folde
 |---|---|---|
 | [roots/](roots/README.md) | open | What is not built of the Roots' book (issue #147): the hidden book's pages 7 to 9, the open questions, the pictures and achievements still pending. The built parts are in [built/levels/roots](../../built/levels/roots/README.md) |
 | [MOUNTAIN-TEMPLE.md](MOUNTAIN-TEMPLE.md) | staged generator; runtime integration pending | Summit labyrinth, approaches, treasure, historical worlds and verification (#663) |
+| [OUTDOOR-CLIMATES.md](OUTDOOR-CLIMATES.md) | implementation in review | Continuous light from the Tree through the desert, ice, mountains and sea (#677) |
 | [TREE-PATHS.md](TREE-PATHS.md) | proposal | Seeded variation: which corridors of the Tree are open, locked or hidden |
 | [TREE-CORE.md](TREE-CORE.md) | built in part, open | What issues #328 (the core), #317 (the gaps) and #329 (the six branches) still leave open, now that the broken climb and the six branch courses are built |
 | [FLOOR-KINDS.md](FLOOR-KINDS.md) | proposal, open | The trunk, branches and leaves as maps of rooms, and the contradiction with seven stories |
