@@ -69,6 +69,8 @@ import type { FieldEffect } from '../enemies/attacks';
 import { Doors, type Door } from '../entities/doors';
 import { Enemies } from '../entities/enemies';
 import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } from '../entities/pickups';
+import { PortFittings } from '../render/port-fittings';
+import { HARBOUR_RAY, HarbourReef, saltwater } from './harbour-ray';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
 import { ejectAngle, throwReach, type Ground } from '../entities/eject';
 import { Alembics } from '../entities/alembics';
@@ -659,6 +661,8 @@ export class Game {
   tree!: GiantTree;
   /** The flocks of friendly creatures in the tree's stories and the biomes (game/habitat-life.ts), and their run's seed. */
   habitats!: HabitatLife;
+  private harbour: HarbourReef | null = null;
+  private portFittings: PortFittings | null = null;
   private habitatSeed = 0;
   /** The genocide route was taken this run: every creature of the tree killed (HABITATS.md "The genocide route"). */
   private guilt = false;
@@ -1054,6 +1058,8 @@ export class Game {
     this.serpent = null; this.serpentFalling = false;
     this.sandFall.clear();
     this.worm = this.newWorm(sandbox !== null);
+    this.portFittings?.dispose(); this.portFittings = null;
+    this.harbour = this.newHarbour(sandbox !== null);
     this.wormKnifeLaid = false;
     this.motifVoices = voiceState(); this.creatureVoices = voiceState();
     this.starMarks = { charted: new Set() }; this.hud.setCharted(this.starMarks.charted); this.starMapSeen = false;
@@ -2407,6 +2413,7 @@ export class Game {
       }),
       // runs before install: the fields still hold the world being left
       clearTransient: () => {
+        if (this.below) { this.harbour?.clear(); this.portFittings?.dispose(); }
         this.intents.clear(); this.particles.clear(); this.blasts.clear(); this.enemies.clearHazards(); this.missiles.clear();
         // the sky's hindrances run only in the sky: they end as it is left
         if (this.realm === 'sky') this.sky?.leave();
@@ -3537,11 +3544,38 @@ export class Game {
     return this.habitatTerrain ??= biomeTerrainOf(m);
   }
 
-  /** The habitats' frame: the biome cells round the player, then spawning, removing and keeping the flocks. */
+  /** New exterior generation only. Dry rooms, the Sky and the legacy stilt village have no reef. */
+  private newHarbour(sandbox: boolean): HarbourReef | null {
+    const t = this.dw.terrain;
+    if (!t || sandbox || !t.biomes.structures.some(s => 'expandedPort' in s && s.expandedPort === true)) { return null; }
+    const v = t.biomes.village;
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z));
+    const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
+    return new HarbourReef(v.x, v.z, t.surfaceY, {
+      wet: (x,y,z) => saltwater(t, wet, x,y,z),
+      spawn: pos => {
+        const e = this.enemies.spawn(HARBOUR_RAY, this.actors.newId(), -1, pos.x, pos.y, pos.z, HARBOUR_RAY.hp!,
+          HARBOUR_RAY.speed, HARBOUR_RAY.contactDamage, new Set(['creature']));
+        e.faction = 'neutral'; e.spawning = 0;
+        this.actors.add(e);
+        return e;
+      },
+      remove: e => this.removeHabitatMember(e),
+      touch: e => this.contact(e, this.player),
+      warn: e => {
+        const b = e.body;
+        spatial.cue('windup', b.x, b.y, b.z);
+        this.particles.burst(b.x,b.y+b.h,b.z,pal('el.water.foam'),6,0.8,0.05);
+      },
+    });
+  }
+
   private updateHabitats(dt: number) {
     const b = this.player.body, t = this.biomeTerrain();
     if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z))) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
     this.habitats.update(dt, b.x, b.y, b.z);
+    this.harbour?.update(dt, b, b.h);
+    if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 
   /** Member `k` of a habitat's flock: its kind's body and polarity, the flock's way of living, its remembered growth. */
