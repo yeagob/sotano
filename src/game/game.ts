@@ -954,6 +954,7 @@ export class Game {
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
     this.keeper.live = !this.backdropOnly && sandbox === null;
+    this.keeper.debugRun = false;
     this.heightWatch.reset();
     // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
     const resume = this.resumeInputs;
@@ -1021,6 +1022,7 @@ export class Game {
       staircase: resume ? resume.staircase : this.keeper.staircase,
     };
     this.runId = randomRoot().toString(16).padStart(8, '0');
+    if (this.runDebug) this.markDebugCommand();
     this.playStart = this.time;
     this.dw = createDungeonWorld(this.rng, this.dungeon);
     this.world = this.dw;
@@ -1243,6 +1245,17 @@ export class Game {
     this.runSave = save;
   }
 
+  /** Called by gameplay-altering debug commands before they change the run. */
+  markDebugCommand(): void {
+    if (!this.keeper.live || this.keeper.debugRun) return;
+    this.keeper.debugRun = true;
+    const runId = this.runId;
+    queueMicrotask(() => {
+      if (this.runId === runId && this.keeper.debugRun) this.hud.toast('toast.debugAchievementsOff');
+    });
+    this.runSave?.request();
+  }
+
   /** The save record this tab holds (read-only view): the import plan reads it (src/save/transfer.ts). */
   get saveRecord(): Readonly<LoadedMeta> { return this.meta; }
 
@@ -1297,6 +1310,7 @@ export class Game {
         runVersion: RUN_VERSION, genVersion: GEN_VERSION, runId: this.runId, savedAt: now, floor: this.depth,
         seedLabel: this.seedLabel, playMs: Math.max(0, Math.round((this.time - this.playStart) * 1000)),
       },
+      ...(this.keeper.debugRun ? { debugAchievementsOff: true } : {}),
       inputs: { seed: this.seed, ...this.startInputs },
       world: captureWorld({ w: this.dw, floors: [...this.floors.keys()], stories: this.tree.grownOrder(), terrain: this.dw.terrain }),
       rooms: {
@@ -1420,6 +1434,7 @@ export class Game {
     this.cancelKairos();
     this.resumeInputs = s.inputs;
     this.begin(s.inputs.seed >>> 0, null);
+    this.keeper.debugRun = s.debugAchievementsOff === true;
     if (!this.backdropOnly) music.runStart();
     for (const k of s.world.floors) this.carve(k);
     for (const i of s.world.stories) if (Number.isInteger(i) && i >= 0 && i < TREE_STORIES.length && !this.tree.isGrown(i)) this.growStory(i);
@@ -1783,6 +1798,7 @@ export class Game {
    * override, not the save: the record is never changed, and a run started on it advances nothing (roots-keeper.ts).
    */
   setRootsPage(page: number | null) {
+    this.markDebugCommand();
     this.debugRootsPage = debugRootsPage(page);
   }
 
@@ -1799,6 +1815,7 @@ export class Game {
 
   /** Debug (the console's S.mastery): the mastery level the next runs start with, in memory only; the save is not written. Returns it. */
   setMastery(level: number): number {
+    this.markDebugCommand();
     this.debugMastery = clampLevel(level);
     return this.debugMastery;
   }
@@ -2605,6 +2622,7 @@ export class Game {
    * False when there is no such floor, in the sandbox, or while a passage is under way.
    */
   debugFloor(k: number): boolean {
+    this.markDebugCommand();
     if (!Number.isInteger(k) || k < FIRST_FLOOR || k > LAST_FLOOR || this.sandbox || this.gate.busy) return false;
     if (!this.below) {
       this.underground = k;
@@ -2622,12 +2640,14 @@ export class Game {
 
   /** `?sky` (main.ts): the run starts on the sky's deck, as if the built tree had been climbed. */
   debugSky() {
+    this.markDebugCommand();
     if (this.below) this.gate.start({ to: 'sky', at: this.skyBounds().deck, float: true });
   }
 
   /** The test bench's zone buttons: stands the player on the surface of an Outer Void zone (world/outer-zones.ts),
    *  from underground or the surface. False in the sky, in the sandbox, while a fade runs, or with no surface. */
   debugZone(zone: OuterZone): boolean {
+    this.markDebugCommand();
     const m = this.dw?.terrain;
     if (this.sandbox || this.gate.busy || !this.below || !m) return false;
     const [x, z] = outerZoneColumn(zone, m);
@@ -2638,6 +2658,7 @@ export class Game {
   }
 
   debugSkyFloor(k: number): boolean {
+    this.markDebugCommand();
     if (!Number.isInteger(k) || k < 1 || k > 6 || this.sandbox || this.gate.busy) return false;
     const { plans } = this.skyRealm();
     const p = k === 6 ? plans.totality.platforms[plans.totality.checkpoints[0]] : plans.floors[k - 1].route[0];

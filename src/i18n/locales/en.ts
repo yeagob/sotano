@@ -362,6 +362,7 @@ const messages = {
   'toll.sec.item': 'Practices',
 
   // ── toasts ──
+  'toast.debugAchievementsOff': 'Achievements are off for this run.',
   'toast.newRun': 'The roots · seed {seed}',
   'toast.seedInvalid': '"{input}" isn\'t a valid seed: new run {seed}',
   'toast.seedVersion': 'This seed is from generator v{v}; this build is v{build}: the run may differ',
