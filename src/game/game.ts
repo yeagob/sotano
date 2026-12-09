@@ -68,7 +68,8 @@ import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/
 import { birthHp, type Enemy } from '../enemies/types';
 import type { FieldEffect } from '../enemies/attacks';
 import { Doors, type Door } from '../entities/doors';
-import { Enemies } from '../entities/enemies';
+import { Enemies, SUFFOCATION_INTERVAL, SUFFOCATION_TICK } from '../entities/enemies';
+import { SolidBreath } from '../physics/solid-breath';
 import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } from '../entities/pickups';
 import { divingVisibility, FREEDIVING_ID } from '../content/items/freediving';
 import { PortFittings } from '../render/port-fittings';
@@ -138,7 +139,7 @@ import {
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
 import { outerChestAnchors, outerPracticeAnchors } from '../world/outer-landmark';
-import { outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
+import { OUTER_LANDMARK_GENERATION, outerLandmarkFactoryForRun } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
 import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
@@ -710,6 +711,9 @@ export class Game {
   private wormDeafAt = -Infinity;
   /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
   readonly sandFall = new SandFall();
+  private wormCutFxAt = -Infinity;
+  private sandSettleFxAt = -Infinity;
+  private readonly solidBreath = new SolidBreath();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
   private branchesAll = false;
   private readonly rite = new ChakraCeremony();
@@ -1071,6 +1075,8 @@ export class Game {
     this.abortRite();
     this.serpent = null; this.serpentFalling = false;
     this.sandFall.clear();
+    this.wormCutFxAt = this.sandSettleFxAt = -Infinity;
+    this.solidBreath.step(0, false, SUFFOCATION_INTERVAL);
     this.worm = this.newWorm(sandbox !== null);
     this.portFittings?.dispose(); this.portFittings = null;
     this.harbour = this.newHarbour(sandbox !== null);
@@ -2585,7 +2591,8 @@ export class Game {
     const sim = this.newElementSim(world, seed);
     // falling sand hears every changed cell too (worm-desert/README.md): a cell that turns to air under sand starts it falling
     const wake = world.onChange;
-    world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z); };
+    const placedFalls = this.rng.genVersion === OUTER_LANDMARK_GENERATION;
+    world.onChange = (x, y, z) => { wake?.(x, y, z); this.sandFall.changed(world, x, y, z, placedFalls); };
     return sim;
   }
 
@@ -3336,6 +3343,11 @@ export class Game {
     if (!t) return;
     const y = SURFACE_Y + t.height(x, z);
     if (this.world.get(x, y, z) !== MAT.sand || this.bodyIn(x, y, z) || this.outerChestSupportAt(x, y, z)) return;
+    if (t.biomes.outerLandmarks?.desert) {
+      // A warning is dust, not an invisible dig ahead of the actual mouth.
+      this.particles.burstRamp(x + .5, y + 1, z + .5, mat(MAT.sand).colors, 7, 1.6, .055);
+      return;
+    }
     this.world.set(x, y, z, AIR);
     this.particles.burst(x + 0.5, y + 0.9, z + 0.5, mat(MAT.sand).colors[0], 14, 3.5, 0.1);
     sfx.break(0);
@@ -3346,10 +3358,54 @@ export class Game {
     return this.chests.some(c => c.spec.outerId && c.spec.x === x && c.spec.z === z && c.spec.y - 1 === y);
   }
 
-  /** Whether the cell holds the player's body (falling sand and the cracks wait for it to move). */
+  /** Whether the cell holds the player; never excavate a voxel through them. */
   private bodyIn(x: number, y: number, z: number): boolean {
     const b = this.player.body;
     return x + 1 > b.x - b.hw && x < b.x + b.hw && z + 1 > b.z - b.hw && z < b.z + b.hw && y + 1 > b.y && y < b.y + b.h;
+  }
+
+  private updateSand(dt: number) {
+    if (!this.sandFall.pending) return;
+    const modern = this.rng.genVersion === OUTER_LANDMARK_GENERATION;
+    const excavates = this.dw.terrain?.biomes.outerLandmarks?.desert !== undefined;
+    const blocked = (x: number, y: number, z: number) => this.bodyIn(x, y, z);
+    if (!modern) { this.sandFall.step(this.world, undefined, blocked, excavates); return; }
+
+    const b = this.player.body;
+    type Impact = { x: number; y: number; z: number; m: number; distance: number };
+    const close = (x: number, y: number, z: number, m: number, radius: number, best?: Impact) => {
+      const dd = (x + .5 - b.x) ** 2 + (y + .5 - b.y - this.player.eyeHeight) ** 2 + (z + .5 - b.z) ** 2;
+      if (dd >= (best?.distance ?? radius * radius)) return best;
+      return { x: x + .5, y: y + .5, z: z + .5, m, distance: dd };
+    };
+    let cut: Impact | undefined, rest: Impact | undefined;
+    const hearCut = this.time >= this.wormCutFxAt, hearRest = this.time >= this.sandSettleFxAt;
+    this.sandFall.step(this.world, undefined, blocked, excavates, {
+      dt,
+      excavated: (x, y, z, m) => { if (hearCut) cut = close(x, y, z, m, 30, cut); },
+      settled: (x, y, z) => { if (hearRest) rest = close(x, y, z, MAT.sand, 18, rest); },
+    });
+    if (cut) {
+      this.wormCutFxAt = this.time + .22;
+      this.particles.burstRamp(cut.x, cut.y + .3, cut.z, mat(cut.m).colors, 10, 4.2, .095);
+      spatial.cue('wormCut', cut.x, cut.y, cut.z);
+    }
+    if (rest) {
+      this.sandSettleFxAt = this.time + .27;
+      this.particles.burstRamp(rest.x, rest.y + .46, rest.z, mat(MAT.sand).colors, 7, 1.1, .05);
+      spatial.cue('sandSettle', rest.x, rest.y, rest.z);
+    }
+  }
+
+  /** Like a projection, a player whose head is inside an actual solid takes regular ticks.
+   * Edge/foot contact, fluids, and intentionally phased players are not entombed. */
+  private playerSolidBreath(dt: number) {
+    const p = this.player, b = p.body;
+    const buried = this.rng.genVersion === OUTER_LANDMARK_GENERATION && !p.dead && !p.ghost && !this.phasing &&
+      this.world.solid(Math.floor(b.x), Math.floor(b.y + p.eyeHeight), Math.floor(b.z));
+    if (!this.solidBreath.step(dt, buried, SUFFOCATION_INTERVAL)) return;
+    if (p.invulnT < 1e-8) p.invulnT = 0; // the preceding one-second tick's floating-point remainder
+    if (this.damageActor(p, SUFFOCATION_TICK, 'suffocate', 'suffocate', 'world')) sfx3.buried();
   }
 
   /** Before the body moves: the worm moves, its leap may hit, and a body on its back is carried with it. */
@@ -8241,7 +8297,8 @@ export class Game {
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(inp.hit('jump'));
-    if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z), this.dw.terrain?.biomes.outerLandmarks?.desert !== undefined);
+    if (below) this.updateSand(dt);
+    this.playerSolidBreath(dt);
     if (below && b.onGround) this.groundBand = bandOf(b.y);
     if (this.player.dashStarted) this.dashFx();
     if (dashing || this.player.dashStarted) {

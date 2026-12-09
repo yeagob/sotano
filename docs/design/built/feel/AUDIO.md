@@ -63,6 +63,10 @@ Each projection has a **motif**: a short signature of one to four notes on one t
 
 Each friendly creature has a soft idle call at its place, the same shape as a motif and quieter: the Chirper's high triplet, the Bubbler's fifth, the Star-mite's bright pair, the Wonder's open chord. At most one creature calls every 3 seconds within 8 blocks, each at most once every 12 seconds.
 
+### Sand and the desert worm (#661)
+
+The first tremor stays the loud warning; the line it signals is loose pale dust, not excavation. Only voxels the moving mouth actually removes produce the placed crack and low, short grind (`wormCut`, room reach). A grain that ends on solid support can give a smaller dry knock and fine granular tail (`sandSettle`, near reach). The closest successful event per beat is used; there is no cue for hovering over intact support, for every cell in the same mouth slice, or for every downward transfer. Each family has both a simulation gap and its own WebAudio retrigger. Solid suffocation uses the ordinary damage response with a short, dry rasp rather than the water cue. No new music, lights, or gameplay items.
+
 ## The mute switch
 
 - The effects bus sits after the master and the slow's low-pass, and every game effect ends there: the one-shot cues, the placed sounds, the beings' voices, the echo, and the sky creatures' voices (the Sun has its own level that the silence does not lower; it reaches the speakers through this bus, so the mute still silences it).

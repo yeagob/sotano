@@ -456,6 +456,21 @@ export const spatial = {
    *  a strike without a boss voice is silent, since a projection's act already has its own cue. */
   cue(kind: string, x: number, y: number, z: number, who?: string) {
     if (!ctx || silent()) return;
+    if (kind === 'wormCut' || kind === 'sandSettle') {
+      voice('spatial.' + kind, () => {
+        const to = panner(x, y, z, SPATIAL_KIND[kind]);
+        if (kind === 'wormCut') {
+          noise(0.022, 0.28, jitter(1900), 0.9, to);
+          tone(jitter(92), 0.19, 'triangle', 0.23, 0.58, to);
+          noise(0.20, 0.24, jitter(440), 0.92, to, 0.016);
+        } else {
+          noise(0.018, 0.19, jitter(1150), 0.88, to);
+          tone(jitter(148), 0.07, 'sine', 0.13, 0.74, to);
+          noise(0.11, 0.16, jitter(2100), 0.72, to, 0.012, 0, 'highpass');
+        }
+      });
+      return;
+    }
     const boss = who ? BOSS_VOICE[who] : undefined;
     if (kind === 'strike' && !boss) return;
     const to = panner(x, y, z, SPATIAL_KIND[kind] ?? 'room');
@@ -660,6 +675,10 @@ export const sfx3 = {
     bubbles(2, 900, 1800, 0.12, 0.35, 0.05);
   }),
   /** Out of breath: a dull bubble that rises, a burble of water and the small bubbles that escape with it. */
+  buried: () => voice('sfx3.buried', () => {
+    noise(0.14, 0.18, jitter(420), 0.8, master, 0, 0, 'lowpass');
+    tone(jitter(140), 0.12, 'sine', 0.11, 0.62);
+  }),
   gulp: () => voice('sfx3.gulp', () => {
     tone(jitter(150), 0.18, 'sine', 0.2, 1.8); noise(0.12, 0.08, jitter(600), 1, master, 0.01);
     bubbles(3, 400, 900, 0.02, 0.25, 0.07);
