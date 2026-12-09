@@ -1,5 +1,6 @@
 import { OUTER_LANDMARK_KEYS, overlapStructures, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
 import { AIR, MAT } from '../content/materials';
+import { portApneaSeabed } from './port-apnea';
 import { hash3 } from '../core/rng';
 import { RELIEF_LOW, SEA, topMaterial, vnoise } from './void';
 
@@ -158,7 +159,9 @@ export class Biomes {
 
   private carve(x: number, z: number): number {
     const u = x - this.village.x - 6, w = z - this.village.z;
-    return VILLAGE_DEPTH + 0.5 * Math.hypot(Math.max(0, Math.abs(u) - 30), Math.max(0, Math.abs(w) - 16));
+    const base=VILLAGE_DEPTH + 0.5 * Math.hypot(Math.max(0, Math.abs(u) - 30), Math.max(0, Math.abs(w) - 16));
+    const diveFloor=this.landmarks?.port?.reward?.id === 'port:freediving' ? portApneaSeabed(u+6,w) : undefined;
+    return diveFloor===undefined ? base : Math.min(base,diveFloor);
   }
 
   top(k: BiomeKind, x: number, z: number, h: number, flat: boolean): number {
