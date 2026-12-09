@@ -529,7 +529,7 @@ export class IceGiants {
   }
   /** The ordinary controller cannot walk or dash through a standing guard's load-bearing stance.
    * If a save, step or a guarding stride puts the player inside it, any outward move stays possible. */
-  stopPlayer(body: Body, from: Point3): boolean {
+  stopPlayer(body: Body, from: Point3, solid?: GiantWorld['solid']): boolean {
     if (!this.active) return false;
     const sx = body.x - from.x, sz = body.z - from.z, sq = sx * sx + sz * sz;
     if (sq < 1e-10) return false;
@@ -540,9 +540,17 @@ export class IceGiants {
       const t = clamp(-(fx * sx + fz * sz) / sq, 0, 1);
       const near = (fx + t * sx) ** 2 + (fz + t * sz) ** 2;
       if (near + .0001 >= radius * radius || (start < radius * radius && (fx + sx) ** 2 + (fz + sz) ** 2 >= start)) continue;
-      // Preserve the vertical motion; reject only the blocked lateral step (no impulse or HP change).
+      // Axis-by-axis player movement can rise over the edge of a low roof after translating. Reusing the
+      // previous X/Z at the new Y could embed the player in that roof, so only keep Y if the old column fits.
+      if (solid && boxHits(solid, from.x, body.y, from.z, body.hw, body.h)) {
+        // If a concurrent world edit invalidated even the origin, the player's already-solved endpoint wins.
+        if (boxHits(solid, from.x, from.y, from.z, body.hw, body.h)) return false;
+        body.y = from.y;
+        body.vy = 0;
+      }
       body.x = from.x;
       body.z = from.z;
+      if (solid) body.onGround = boxHits(solid, body.x, body.y - .025, body.z, body.hw, .025);
       body.vx = 0;
       body.vz = 0;
       return true;

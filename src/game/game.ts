@@ -8065,6 +8065,7 @@ export class Game {
       if (this.iceGuards?.active) this.iceGuardsView ??= new IceGiantsView(this.dungeonRoot);
     } else this.iceGuards?.suspend();
     this.iceGuardsView?.update(below ? this.iceGuards : null, b);
+    const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air) => {
         const ev = this.bus.emit('jump', { velocity: v });
@@ -8084,7 +8085,8 @@ export class Game {
       ledgeCatch: () => sfx.land(2.5),
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing } : { minJump: 1, air: skyAir ?? undefined, phased: phasing });
-    if (below && !this.player.ghost && !this.player.flying) this.iceGuards?.stopPlayer(b, dashFrom);
+    if (below && preWardenContact && !this.player.ghost && !this.player.flying)
+      this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(inp.hit('jump'));
     if (below && this.sandFall.pending) this.sandFall.step(this.world, undefined, (x, y, z) => this.bodyIn(x, y, z));
     if (below && b.onGround) this.groundBand = bandOf(b.y);
