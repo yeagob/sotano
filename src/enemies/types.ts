@@ -121,6 +121,8 @@ export interface Enemy extends Actor {
   elemT: number;
   /** Visual-only: hit flash and scale pulse. */
   flash: number;
+  /** Whether the current impact flash is a positive intention. */
+  flashWarm?: boolean;
   pulse: number;
   hidden: boolean;
   stage: number;
