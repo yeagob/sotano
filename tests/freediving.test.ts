@@ -6,12 +6,15 @@ import { ItemPools, isSecretGift } from '../src/items/pool';
 import { computeStats } from '../src/core/stats';
 import { Rng, RunRandom } from '../src/core/rng';
 import { AIR, MAT } from '../src/content/materials';
+import { EL_WATER, elemKind } from '../src/content/elements';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { Mountains } from '../src/world/mountains';
 import { BIOME } from '../src/world/biomes';
-import { createPortVillage } from '../src/world/port-village';
+import { outerPracticeAnchors } from '../src/world/outer-landmark';
+import { outerLandmarkFactoryForRun, OUTER_LANDMARK_GENERATION } from '../src/world/outer-landmark-content';
+import { PORT_DIVE } from '../src/world/port-apnea';
 
-describe('Freediving, the optional practice below the eastern pier', () => {
+describe('Freediving, the optional practice in the Wave Gate cave', () => {
   it('is Body, fixed-source only, including after the ordinary pools have exhausted', () => {
     expect(ITEM_BY_ID.get('freediving')).toBe(freediving);
     expect(isSecretGift(freediving)).toBe(true);
@@ -35,21 +38,24 @@ describe('Freediving, the optional practice below the eastern pier', () => {
     expect(divingVisibility('water',10,true)).toBe(24);
     for(const key of ['air','lava','fire']) { expect(divingVisibility(key,5,true)).toBe(5); }
   });
-  it('places a single reward on firm sand beneath an unobstructed water column, including on different seeds', () => {
-    for(const seed of [0,1,2,12,76,613,1761,1234567,0xffffffff,0xc0ffee,0xb00b,0x195d]) {
-      const t=new Mountains(new RunRandom(seed).fork('mountains'),WORLD_SIZE.sx>>1,WORLD_SIZE.sz>>1,SURFACE_Y,WORLD_SIZE);
-      const b=t.biomes, plan=createPortVillage(b.village.x,b.village.z);
-      b.structures[b.structures.findIndex(s=>s.key==='village')]=plan.structure;
-      const r=plan.reward;
-      expect([r.id,r.item,r.d]).toEqual(['port:freediving','freediving',-3]);
-      expect(t.biomeAt(r.x,r.z)).toBe(BIOME.sea);
-      expect(t.block(r.x,SURFACE_Y+r.d-1,r.z)).toBe(MAT.sand);
-      for(let d=r.d;d<=0;d++) {
-        expect(t.block(r.x,SURFACE_Y+d,r.z)).toBe(AIR);
-        expect(t.elemAt(r.x,SURFACE_Y+d,r.z)).toBeGreaterThan(0);
+  it('places one reward in the covered, naturally flooded cave on different seeds', () => {
+    for (const seed of [0,1,2,12,76,613,1761,1234567,0xffffffff,0xc0ffee,0xb00b,0x195d]) {
+      const run = new RunRandom(seed, OUTER_LANDMARK_GENERATION);
+      const t = new Mountains(run.fork('mountains'), WORLD_SIZE.sx >> 1, WORLD_SIZE.sz >> 1,
+        SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(run));
+      const b = t.biomes, rewards = [...outerPracticeAnchors(b.outerLandmarks)].filter(a => a.item === freediving.id);
+      expect(rewards).toHaveLength(1);
+      const r = rewards[0], mouthZ = b.village.z + PORT_DIVE.mouth + 1;
+      expect(r).toEqual({id:'port:freediving', item:'freediving', x:b.village.x+37, z:b.village.z+6, d:-7});
+      expect(t.biomeAt(r.x, r.z)).toBe(BIOME.sea);
+      expect(t.block(r.x, SURFACE_Y + r.d - 1, r.z)).toBe(MAT.flagstone);
+      expect(t.block(r.x, SURFACE_Y - 3, r.z)).toBe(MAT.wetbrick);
+      for (let d = r.d; d <= -4; d++) {
+        expect(t.block(r.x, SURFACE_Y + d, r.z)).toBe(AIR);
+        expect(elemKind(t.elemAt(r.x, SURFACE_Y + d, r.z))).toBe(EL_WATER);
       }
-      expect(t.block(r.x,SURFACE_Y+2,r.z)).toBe(AIR);
-      expect(t.elemAt(r.x,SURFACE_Y+2,r.z)).toBe(0);
+      expect(t.block(r.x, SURFACE_Y + 2, mouthZ)).toBe(AIR);
+      expect(t.elemAt(r.x, SURFACE_Y + 2, mouthZ)).toBe(0);
     }
   });
 });
