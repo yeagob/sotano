@@ -37,6 +37,8 @@ export interface WeaponHost {
   answer(x: number, y: number, z: number): void;
   /** Projections hostile to the player, alive and materialised. */
   targets(): WeaponTarget[];
+  /** Optional placement on a beam contact; returning true ends this activation's copy budget. */
+  affirmBeam?(hit: VoxelHit): boolean;
   hit(id: number, damage: number, kx: number, kz: number, source: string): void;
   clearProjectiles(inside: (x: number, y: number, z: number) => boolean): void;
   /** Destroys the loose cubes for which `inside` is true (bombs in reach go off): a strike never
@@ -449,6 +451,8 @@ export class Beam implements Weapon {
   private tick = 0;
   private ticksLeft = 0;
   private spec = { damage: 0, mining: 0, reach: BEAM_REACH };
+  private affirmed = false;
+  private positive = false;
   private shape: BeamShape = { volley: 1, homing: 0, homingTarget: 'block' };
   /** What the last tick cast, all from the mouth. */
   private segs: Seg[] = [];
@@ -538,6 +542,8 @@ export class Beam implements Weapon {
     const ev = this.host.strike('beam', shot.damage, shot.mining * 2, BEAM_REACH, shot);
     if (!ev) { this.charge.refund(); return; }
     this.spec = { damage: ev.damage, mining: ev.mining, reach: ev.reach };
+    this.affirmed = false;
+    this.positive = shot.polarity === 'positive';
     this.shape = Object.freeze({ volley: shot.volley, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, speed: shot.speed });
     this.firing = BEAM_TIME;
     this.tick = 0;
@@ -576,6 +582,11 @@ export class Beam implements Weapon {
       }
       this.host.clearProjectiles((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.5);
       this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
+    }
+    // Place after tracing all rays: the copy must not obstruct another strand in this tick.
+    const affirm = this.host.affirmBeam;
+    if (this.positive && !this.affirmed && affirm) {
+      this.affirmed = paths.some(({ hit }) => hit !== null && affirm(hit));
     }
     const segs: Seg[] = [];
     const formation = this.shape.formation;

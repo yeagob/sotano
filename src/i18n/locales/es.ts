@@ -1684,7 +1684,7 @@ export const ES: Catalog = {
       affirmation: {
         name: 'Afirmación',
         description: 'Lo que afirmas lo haces un poco más real, copia a copia.',
-        effect: 'Una intención positiva que impacta un bloque coloca una copia de ese bloque junto a él, del mismo material (solo en espacio vacío dentro de la sala).',
+        effect: 'Una intención positiva que impacta un bloque coloca una copia de ese bloque junto a él, del mismo material (solo en espacio vacío dentro de la sala). Un aliento positivo puede colocar una copia por uso.',
         inspiredBy: 'la autosugestión y el diálogo interior (Émile Coué, principios del siglo XX)',
       },
       thoughtstopping: {
