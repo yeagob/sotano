@@ -66,6 +66,36 @@ describe('the mountain labyrinth (#663)', () => {
     }
   });
 
+  it('uses local stone frames, small ceiling frost patches, and keeps loose earth away from approaches', () => {
+    const m = mountain(7), t = m.biomes.temple, s = mountainTempleStructure(t.x, t.z, t.floor);
+    const sample = (u: number, y: number, w: number) => s.at(t.x + u, t.floor + y, t.z + w, m.height(t.x + u, t.z + w));
+    for (let d = -8; d <= -4; d++) for (let w = -1; w <= 1; w++) expect(sample(28, d, w)).toBe(AIR);
+    for (let d = -8; d <= -5; d++) expect(sample(28, d, 2)).toBe(MAT.ashlar);
+    expect(sample(6, 3, -16)).toBe(MAT.ice);
+    expect(sample(6, 4, -16)).toBe(MAT.flagstone);
+    expect(sample(6, 2, -16)).toBe(AIR);
+    expect(sample(8, 3, -16)).toBe(AIR); // the skylight is still open
+
+    let ice = 0, timber = 0, soil = 0;
+    for (let u = -28; u <= 28; u++) for (let w = -28; w <= 28; w++) {
+      const c = Math.max(Math.abs(u), Math.abs(w));
+      const d = 6 - Math.min(15, Math.floor(c * 0.65));
+      const ground = m.height(t.x + u, t.z + w);
+      for (let y = -32; y <= 23; y++) {
+        const mat = s.at(t.x + u, t.floor + y, t.z + w, ground);
+        if (mat === MAT.ice) { ice++; expect(y).toBeGreaterThan(d + 4); }
+        if (mat === MAT.log) { timber++; expect(y).toBeGreaterThan(d + 4); }
+        if (mat === MAT.loam) { soil++; expect(y).toBeLessThanOrEqual(d - 4); expect(Math.min(Math.abs(u), Math.abs(w))).toBeGreaterThan(2); }
+        expect(mat).not.toBe(MAT.slate);
+      }
+    }
+    expect(ice).toBeGreaterThan(0);
+    expect(ice).toBeLessThan(80);
+    expect(timber).toBeGreaterThan(0);
+    expect(timber).toBeLessThan(35);
+    expect(soil).toBeGreaterThan(0);
+  });
+
   it('rebuilds the same stone and treasure without consuming the shared RNG, but varies passages across seeds', () => {
     const fingerprint = (seed: number) => {
       const t = mountain(seed).biomes.temple, s = mountainTempleStructure(t.x, t.z, t.floor);
