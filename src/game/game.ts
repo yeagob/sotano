@@ -3203,7 +3203,7 @@ export class Game {
       },
       strike: n => { this.damageActor(this.player, n, 'contact', 'ice-giant', 'world'); },
       shatter: (x,y,z) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); },
-    });
+    }, this.seed);
     return squad;
   }
 
