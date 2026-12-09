@@ -1680,7 +1680,7 @@ export const ES: Catalog = {
       freediving: {
         name: 'Apnea',
         description: 'Bajo el puerto se apaga el bullicio. Entre dos respiraciones queda tiempo para mirar a tu alrededor.',
-        effect: 'Recuperas todo el aire al recogerla bajo el Arco de la Ola del puerto. El aire te dura cuatro veces más bajo el agua (de 8 a 32 segundos de base). El agua sigue siendo azul, pero ves más del doble de lejos.',
+        effect: 'Recuperas todo el aire al recogerla bajo la zona de buceo del puerto. El aire te dura cuatro veces más bajo el agua (de 8 a 32 segundos de base). El agua sigue siendo azul, pero ves más del doble de lejos.',
         inspiredBy: 'La apnea deportiva: recorrer el mundo submarino con una sola respiración.',
       },
       prescience: {

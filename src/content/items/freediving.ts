@@ -10,7 +10,7 @@ export function divingVisibility(kind: string, far: number, hasPractice: boolean
 export default defineItem({
   id: FREEDIVING_ID, name: 'Freediving',
   description: 'Beneath the port the bustle goes quiet. Between two breaths, there is time to look around.',
-  effect: 'Collect it under the port\’s Wave Gate to refill your breath. Your underwater breath lasts four times as long (8 to 32 seconds at base). Water stays blue, but you can see more than twice as far.',
+  effect: 'Collect it below the harbour dive marker to refill your breath. Your underwater breath lasts four times as long (8 to 32 seconds at base). Water stays blue, but you can see more than twice as far.',
   inspiredBy: 'Freediving: travelling under water on a single breath.',
   pools: { secret: 1 }, rarity: 'unique', quality: 2, tags: ['root', 'body'], color: pal('path.body.glow'),
   icon: {

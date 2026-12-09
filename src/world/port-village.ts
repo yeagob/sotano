@@ -27,8 +27,8 @@ function hull(u: number, d: number, w: number) {
   if (d !== DOCK) { return -1; }
   return along === 3 || across === 1 ? MAT.log : u === 42 ? MAT.raftwood : AIR;
 }
-function portCell(u: number, d: number, w: number, ground: number): number {
-  const apnea = portApneaCell(u,d,w);
+function portCell(u: number, d: number, w: number, ground: number, westCoast: boolean): number {
+  const apnea = portApneaCell(u,d,w,westCoast);
   if (apnea >= 0) return apnea;
   const b = Math.abs(w);
   const pier = (u >= -38 && u <= 36 && b <= 2) || floor(u, w);
@@ -77,7 +77,7 @@ function portCell(u: number, d: number, w: number, ground: number): number {
 
 /** All positions are whole world cells; d is relative to the surface grass, not absolute world Y.
  *  IDs are stable even if a future version changes the order in which the sampler draws each house. */
-export function createPortVillage(vx: number, vz: number) {
+export function createPortVillage(vx: number, vz: number, { westCoast = false } = {}) {
   const chests = ([-1, 1] as const).flatMap(side => columns.map((col, i) => ({
     id: 'port:' + (side < 0 ? 'north-' : 'south-') + trades[(i + (side < 0 ? 0 : 1)) % 4], x: vx + col + 2, z: vz + side * 15, d: DECK + 1,
     keys: ([1, 2, 1, 3] as const)[(i + (side < 0 ? 0 : 1)) % 4],
@@ -85,7 +85,7 @@ export function createPortVillage(vx: number, vz: number) {
   const structure: Structure & { expandedPort: true } = {
     expandedPort: true,
     key: 'village', x0: vx - 38, x1: vx + 51, z0: vz - 19, z1: vz + 19, d0: RELIEF_LOW, d1: DECK + 8,
-    at: (x, d, z, ground) => portCell(x - vx, d, z - vz, ground),
+    at: (x, d, z, ground) => portCell(x - vx, d, z - vz, ground, westCoast),
   };
   const reward = { id: 'port:freediving', x: vx + PORT_DIVE.u, z: vz + PORT_DIVE.w, d: PORT_DIVE.d, item: 'freediving' };
   return { structure, chests, reward, entrance: { x: vx, z: vz, d: DECK + 1 } };
