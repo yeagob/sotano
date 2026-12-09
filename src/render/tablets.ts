@@ -723,6 +723,9 @@ export class Tablets {
     const report = carvePanel(off.getContext('2d')!, shown.panel, shown.page, voice, this.images);
     slot.canvas.getContext('2d')!.drawImage(off, 0, 0);
     slot.texture.needsUpdate = true;
+    if (slot.shown?.panel.id !== shown.panel.id || slot.shown?.page !== shown.page) {
+      (slot.mesh.material as THREE.MeshBasicMaterial).userData.holoOpacityGain.value = 0;
+    }
     slot.shown = shown;
     slot.mesh.visible = true;
     return report;

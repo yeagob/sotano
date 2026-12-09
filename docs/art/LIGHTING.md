@@ -153,4 +153,4 @@ Rules: no scene lights on blocks; a fixed number of uniform slots per patch; no 
 
 ### Projected book panels and intentions (#213)
 
-A negative intention makes the individual sheet less transparent in two increments, without darkening its ink. This is a shader alpha change, not a scene light. A positive intention opens the panel on an opaque background for reading; it does not change room illumination. The opacity is local to the mounted sheet and is reset on remount.
+A negative intention makes the individual sheet less transparent in two increments, without darkening its ink. This is a shader alpha change, not a scene light. A positive intention opens the panel on an opaque background for reading; it does not change room illumination. The opacity is local to the mounted sheet and is reset when the displayed page changes or the sheet is remounted.

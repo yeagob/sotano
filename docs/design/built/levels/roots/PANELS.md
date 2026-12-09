@@ -171,4 +171,4 @@ Every panel carries its id (`1-hall-n`, `3-pit-s`, `7-gift-n`; [BOOK-DATA §2](B
 
 ## Intentions and reading
 
-A positive intention on the front of a projected book panel opens its current page on a full-screen opaque backdrop. Confirm dismisses it. A negative intention increases that individual panel's opacity, making its text easier to read without darkening the ink. Repeated negative shots increase the effect to a cap; it lasts until the panel is remounted. Hits are intercepted before the supporting wall is damaged.
+A positive intention on the front of a projected book panel opens its current page on a full-screen opaque backdrop. Confirm dismisses it. A negative intention increases that individual panel's opacity, making its text easier to read without darkening the ink. Repeated negative shots increase the effect to a cap; it lasts until the displayed page changes or the panel is remounted. Hits are intercepted before the supporting wall is damaged.
