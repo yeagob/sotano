@@ -1264,6 +1264,10 @@ const messages = {
   'keycap.inventory.pad': 'Y',
   'keycap.inventory.touch': 'Practices',
   'keycap.inventory.verb': 'your practices',
+  'keycap.map.key': 'M',
+  'keycap.map.pad': 'View',
+  'keycap.map.touch': 'Menu: Map',
+  'keycap.map.verb': 'open map',
 
   // ── achievements (ACHIEVEMENTS §1): name and description of each of the 36 ──
   'achievement.boss.resistance.destroyed.name': 'The Work Begins',
@@ -1555,7 +1559,7 @@ const messages = {
   'teach.art-of-nourishment.lesson': 'Notice what leaves you with more energy, not just what fills you up. Try one small change and pay attention to how it feels.',
   'teach.bookofsecrets.quote': 'What is written down does not have to be found twice.',
   'teach.bookofsecrets.lesson': 'Keep a small notebook of what works for you: a meal that steadies you, a walk that clears your head, a word that calms a friend. When the hard day comes, you do not have to remember; you only have to open it.',
-  'recipes.title': 'The Recipe Book',
+  'recipes.title': 'The Roots Recipe Book',
   'recipes.sub': 'Potions with parts of beings, meals and offerings',
   'recipes.nourishment.title': 'The Art of Nourishment',
   'recipes.nourishment.sub': 'Potion recipes with plant and mineral ingredients only',
@@ -1571,7 +1575,7 @@ const messages = {
   'recipes.note.ice': '{ice} in the bulb makes a potion last 60 seconds longer.',
   'recipes.note.kitchen': 'Hold a part and use it on a kitchen to cook it. Each kitchen cooks {cooks} times.',
   'recipes.note.offerings': 'A presence takes what it asks from your hand, and only when you answer its card.',
-  'recipes.part.flesh': { one: '{n} flesh part', other: '{n} flesh parts' },
+  'recipes.part.flesh': { one: '{n} body part', other: '{n} body parts' },
   'recipes.part.mind': { one: '{n} mind part', other: '{n} mind parts' },
   'recipes.part.heart': { one: '{n} heart part', other: '{n} heart parts' },
   'recipes.part.essence': { one: '{n} essence part', other: '{n} essence parts' },
@@ -1594,7 +1598,7 @@ const messages = {
   'recipes.takes.distinct': 'each of a different kind',
   'recipes.takes.container': 'One of your own red heart containers.',
   'recipes.takes.ore': '{ore}, on floors {from} to {to}',
-  'mastery.gain.recipeBook': 'The Book of Secrets waits on a pedestal in the Roots: it opens the Recipe Book ({n} practices in all).',
+  'mastery.gain.recipeBook': 'The Roots Recipe Book waits on a pedestal in the Roots: it opens the Recipe Book ({n} practices in all).',
 } as const;
 
 export type MessageKey = keyof typeof messages;

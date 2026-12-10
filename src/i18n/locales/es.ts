@@ -1257,6 +1257,10 @@ export const ES: Catalog = {
     'keycap.inventory.pad': 'Y',
     'keycap.inventory.touch': 'Prácticas',
     'keycap.inventory.verb': 'tus prácticas',
+    'keycap.map.key': 'M',
+    'keycap.map.pad': 'Vista',
+    'keycap.map.touch': 'Menú: Mapa',
+    'keycap.map.verb': 'abrir mapa',
 
     // ── achievements (ACHIEVEMENTS §1): name and description of each of the 36 ──
     'achievement.boss.resistance.destroyed.name': 'Empieza la obra',
@@ -1547,7 +1551,7 @@ export const ES: Catalog = {
     'teach.art-of-nourishment.lesson': 'Fíjate en lo que te deja con más energía, no solo en lo que te llena. Prueba un cambio pequeño y observa cómo te sienta.',
     'teach.bookofsecrets.quote': 'Lo que se escribe no hay que encontrarlo dos veces.',
     'teach.bookofsecrets.lesson': 'Lleva un cuaderno pequeño con lo que te funciona: una comida que te asienta, un paseo que te despeja la cabeza, una palabra que calma a un amigo. Cuando llegue el día difícil no tendrás que recordarlo; solo abrirlo.',
-    'recipes.title': 'El libro de recetas',
+    'recipes.title': 'El recetario de las raíces',
     'recipes.sub': 'Pociones con partes de seres, comidas y ofrendas',
     'recipes.nourishment.title': 'El arte de nutrirte',
     'recipes.nourishment.sub': 'Recetas de pociones con ingredientes exclusivamente vegetales y minerales',
@@ -1563,7 +1567,7 @@ export const ES: Catalog = {
     'recipes.note.ice': 'Con {ice} en el bulbo, una poción temporal dura 60 segundos más.',
     'recipes.note.kitchen': 'Lleva una parte en la mano y úsala en una cocina para cocinarla. Cada cocina da {cooks} cocciones.',
     'recipes.note.offerings': 'Una presencia toma de tu mano lo que pide, y solo cuando respondes a su carta.',
-    'recipes.part.flesh': { one: '{n} parte de carne', other: '{n} partes de carne' },
+    'recipes.part.flesh': { one: '{n} parte de cuerpo', other: '{n} partes de cuerpo' },
     'recipes.part.mind': { one: '{n} parte de mente', other: '{n} partes de mente' },
     'recipes.part.heart': { one: '{n} parte de corazón', other: '{n} partes de corazón' },
     'recipes.part.essence': { one: '{n} parte de esencia', other: '{n} partes de esencia' },
@@ -1586,7 +1590,7 @@ export const ES: Catalog = {
     'recipes.takes.distinct': 'cada una de un tipo distinto',
     'recipes.takes.container': 'Uno de tus contenedores de vida roja.',
     'recipes.takes.ore': '{ore}, en los pisos {from} a {to}',
-    'mastery.gain.recipeBook': 'El libro de los secretos te espera en un pedestal de las raíces: abre el libro de recetas ({n} prácticas en total).',
+    'mastery.gain.recipeBook': 'El Recetario de las raíces te espera en un pedestal de las raíces: abre el libro de recetas ({n} prácticas en total).',
   },
 
   content: {
@@ -2194,9 +2198,9 @@ export const ES: Catalog = {
         effect: 'Abre un recetario de pociones hechas exclusivamente con ingredientes vegetales y minerales.',
       },
       bookofsecrets: {
-        name: 'El libro de los secretos',
+        name: 'El recetario de las raíces',
         description: 'Lo que aprendes abajo merece escribirse. Un libro de secretos guarda los remedios, las comidas y las pequeñas artes en un solo sitio, para que nada de lo que encontraste haya que encontrarlo dos veces.',
-        effect: 'Abre el libro de recetas (J, cruceta abajo, o su pestaña en el menú): cada receta de pociones y comidas, y lo que toma cada presencia.',
+        effect: 'Abre el libro de recetas (J, cruceta abajo, o su pestaña en el menú): recetas de pociones con partes de seres, comidas y lo que toma cada presencia.',
         inspiredBy: 'los libros de secretos del Renacimiento (Alessio Piemontese, Secretos, 1555)',
       },
     },

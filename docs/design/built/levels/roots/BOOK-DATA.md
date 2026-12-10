@@ -15,7 +15,7 @@ Up: [the Roots](README.md) · Status: built (issue #147). One JSON file per lang
       "panels": {
         "roots-hall": {
           "north": { "id": "1-hall-n", "layout": "lesson", "title": "The roots", "text": "…", "image": "lesson/blocks", "key": "cast" },
-          "south": { "id": "1-hall-s", "layout": "plate", "title": "Doubt", "subtitle": "A projection", "text": "…", "image": "bestiary/doubt", "note": "…" }
+          "south": { "id": "1-doubt-s", "layout": "plate", "title": "Doubt", "subtitle": "A projection", "text": "…", "image": "bestiary/doubt", "note": "…" }
         }
       }
     },
@@ -57,7 +57,7 @@ The test `tests/book.test.ts` ("which pages fill which slots") checks that tutor
 | `id` | page | string, `^[a-z0-9-]+$` | Unique in the file; the same id at the same position in every language. Stable: tests and the gallery refer to pages by id |
 | `kind` | page | `"tutorial"` or `"book"` | Page 1 is `tutorial`. Every `tutorial` page comes before every `book` page. The page stone shows a number only on `book` pages |
 | `panels` | page | object | Keys are room keys (below); each value has `north`, `south` or both. Page 1 must fill all 22 slots. A later page may leave any slot out: that slot shows page 1's panel (or the remembered one, section 1). By the owner's rule pages 3 to 6 leave none out (section 1b; a test checks it, the validator does not) |
-| `id` | panel | string, `<page>-<room>-<side>` | Required on every panel. The page number (its position in `pages`, from 1), the room key without its `roots-` prefix, and `n` for north or `s` for south: `1-hall-n`, `3-pit-s`, `7-gift-n`. It must match the panel's position, be unique in the file, and be identical in both languages. The renderer draws it very small, like a mason's mark ([PANELS §10](PANELS.md#10-the-panel-id-the-masons-mark)); `panelById(book, id)` finds the panel. Renumbering (a page inserted before others) renumbers the ids: the validator names every id that is out of place |
+| `id` | panel | string, `<page>-<room>-<side>` | Required on every panel. The page number (its position in `pages`, from 1), the room key without its `roots-` prefix, and `n` for north or `s` for south: `1-hall-n`, `3-pit-s`, `7-gift-n`. For a new or repurposed tutorial panel, `PANEL_IDS` in `src/content/book/index.ts` can register an English topic slug at that stable position; any unlisted panel retains its room slug. The selected ID must be unique and identical in both languages. Existing positional lookups resolve to the new ID through `panelById`. The renderer draws it very small, like a mason's mark ([PANELS §10](PANELS.md#10-the-panel-id-the-masons-mark)); `panelById(book, id)` finds the panel. Renumbering (a page inserted before others) renumbers the ids: the validator names every id that is out of place |
 | `layout` | panel | `"lesson"`, `"plate"`, `"prose"`, `"quote"`, `"image"`, `"title"` | Decides which other fields are allowed. `quote` only on `book` pages; `image` has only `id`, `image` and `caption` (PANELS §4c); `title` has only `id` and `text` (40 characters): the book's title or a title page's line, drawn large and centred on an otherwise empty slab. The `blank` layout is never written in a file: `panelAt` makes it (below) |
 | `blank` | page | `true`, optional | Only on a `book` page. Every slot the page leaves out shows an **empty slab** (no words, no image, the mason's mark kept) instead of page 1's panel or a remembered one. The title page, the epigraph, the author's page and the thanks are blank; the Kamino pages too |
 | `title` | lesson, plate | string | Required. A plate's title is the name of what it shows, in that language's established name |
@@ -105,12 +105,12 @@ The validator checks that every id resolves: a bestiary id is an entity with a c
 | Set | Command | Output | Size and budget |
 |---|---|---|---|
 | Portraits (45, all taken) | `npm run bestiary -- --portrait [ids]` (`scripts/bestiary-capture.mjs`) | `public/book/bestiary/<id>.webp` | 512 × 512 WebP at quality 0.9; each under 60 KB (largest about 41 KB) |
-| Lessons (39: 28 taken, 11 pending) | `npm run book:captures [names]` (`scripts/book-captures.mjs`) | `public/book/lesson/<name>.webp` | 960 × 540 WebP; the crops `counters` and `polarity` are 3× their on-screen size; the quality steps down (0.9, 0.8, 0.7, 0.6, 0.5) only until a file is under 60 KB |
+| Lessons (37: 27 taken, 10 pending) | `npm run book:captures [names]` (`scripts/book-captures.mjs`) | `public/book/lesson/<name>.webp` | 960 × 540 WebP; the crops `counters` and `polarity` are 3× their on-screen size; the quality steps down (0.9, 0.8, 0.7, 0.6, 0.5) only until a file is under 60 KB |
 
 - **Portrait mode.** No HUD and no held hand. The subject stands on a one-block stone plinth in an 11 × 9 room (a boss stands on the floor in a 21 × 15 room) and turns to face the camera. The camera uses a 40° lens placed so the subject's drawn extent fills 72 per cent of the frame, levelled on its centre. The shell is `palestone`. `overwhelm` is framed from its other side (`PORTRAIT_SIDE`).
 - **Lessons.** Each lesson is one staged room, one lab script when something must be in flight or burn (thrown cubes, bombs, damage, lava and water), one prep step when the game needs a state set by hand (a missile, a warmth, a grown creature, the toll window), and one eye point and target. The HUD and the hand are hidden unless the lesson is about them (`counters`, `polarity`, the toll windows, the Sanctuary). Every capture runs in English. The scenes are inline in the script rather than in `src/sandbox/scenarios/`: a scenario file joins `npm run sandbox -- --check`, which needs a saved report for each file, and these pictures do not need one.
 - **Fixed inputs.** Every capture uses the sandbox's fixed seed and fixed step, so a re-run gives the same pictures.
-- **Pending (11), not faked.** The list and the reasons are in [PENDING](../../../not-built/levels/roots/PENDING.md#lesson-pictures-not-captured-yet). `ring` (the minimap of the Roots shows only the rooms near the player, not the ring: no real view of the whole ring yet), `drink` (the sandbox hand holds blocks and parts, not potions), `recipe` (a brewed potion in an alembic, not staged), `paths` and `state` (the inventory screen and its banner are not opened by the capture), `boss-room` (the lit pedestal needs a defeated boss), `chests` (the keyhole chest is placed by the floor generator and not found yet), `sky` (the real game on the sky seed puts the camera inside the trunk in every view tried), `seal` (the room seal needs its doors shut), `omen` (the cold motes need an omen mid-gather), `room-clear` (the clear drop needs a cleared room). Captured since: `alembic`, `kitchen` (the real game, the floor's own station tiles), `mastery` (the real game at mastery 100, the wall panels hidden), `parts` (the sandbox, the game's own part pickups), `warm-boss` and `white-bomb` (the sandbox). `tests/book-images.test.ts` lists the same ids, and a pending id must have no file.
+- **Pending (10), not faked.** The list and the reasons are in [PENDING](../../../not-built/levels/roots/PENDING.md#lesson-pictures-not-captured-yet). `drink` (the sandbox hand holds blocks and parts, not potions), `recipe` (a brewed potion in an alembic, not staged), `paths` and `state` (the inventory screen and its banner are not opened by the capture), `boss-room` (the lit pedestal needs a defeated boss), `chests` (the keyhole chest is placed by the floor generator and not found yet), `sky` (the real game on the sky seed puts the camera inside the trunk in every view tried), `seal` (the room seal needs its doors shut), `omen` (the cold motes need an omen mid-gather), `room-clear` (the clear drop needs a cleared room). Captured since: `alembic`, `kitchen` (the real game, the floor's own station tiles), `mastery` (the real game at mastery 100, the wall panels hidden), `parts` (the sandbox, the game's own part pickups), `warm-boss` and `white-bomb` (the sandbox). `tests/book-images.test.ts` lists the same ids, and a pending id must have no file.
 - **Portraits, all taken (45).** The pending list of the lessons and of pages 3 to 6 is in [PENDING](../../../not-built/levels/roots/PENDING.md). The sandbox portraits (`PORTRAITS` in the script) come from the sandbox; the ten sky portraits (`SKY_PORTRAITS`: the five guardians and one member of each herd) come from the sky route of the same mode: the real game on the fixed sky seed, paused, at rest, framed the same way (`SKY_SUBJECTS`). The horse's paddock fence hides its body from every side tried, so `guardian-horse` shows its head over the fence. `PENDING_PORTRAITS` is empty in `tests/book-images.test.ts` and in `scripts/bestiary-capture.mjs`: a portrait added later goes there until it has a file. A plate whose portrait is missing draws the neutral placeholder and the gallery flags it yellow.
 - **Content gaps seen in the captures.** `resistance`, `inertia`, `insatiable` and `overwhelm` draw as dark husk bodies with eyes; `overwhelm` is built from Doubt's husk palette (`src/content/bosses/overwhelm.ts`). Their portraits are faithful captures of what the game draws now, and the boss models need their own art. The `convert` lesson shows a projection at warmth 0.95 as a red-brown body rather than gold; the warm glow needs checking against the ledger.
 
@@ -120,7 +120,7 @@ Bestiary (45): the 19 captured, `doubt`, `critic`, `panic`, `resistance`, `inert
 
 Icons (26, existing art, nothing to capture): `icon/potion/plain-tonic`, `restoring-draught`, `spring-tonic`, `clear-infusion`, `questioning-tincture`, `meal-hearty`, `footing-tincture`, `patient-draught`, `berserker-draught`; `icon/item/grounding`, `gratitude`, `boxbreathing`, `selfcompassion`, `visualization`, `secondbrain`, `kaizen`, `stoic`, `acceptance`, `drlauncher`; `icon/heart/stone`, `star`, `blood`, `red`, `blue`, `black`, `berserker`. The flask icons are still placeholders (one bottle, a liquid colour per potion) until the potion art pass; the plates inherit them.
 
-Lesson screenshots (39, **all new captures**; 28 are taken, the 11 marked pending are not, see [how the pictures are taken](#how-the-pictures-are-taken)). Pages 3 to 6 also reuse `boss-room`, `practice`, `sanctuary`, `way-down` and `ring` where the picture truly fits the new panel:
+Lesson screenshots (37, **all new captures**; 27 are taken, the 10 marked pending are not, see [how the pictures are taken](#how-the-pictures-are-taken)). Pages 3 to 6 also reuse `boss-room`, `practice`, `sanctuary`, `way-down` and `ring` where the picture truly fits the new panel:
 
 | Id | What the capture shows | Where to stage it |
 |---|---|---|
@@ -129,9 +129,7 @@ Lesson screenshots (39, **all new captures**; 28 are taken, the 11 marked pendin
 | `step` | A placed dirt block against the two-high wall, the player on it | `roots-step` |
 | `behind-wall` | The gap behind the dig wall, seen through the broken plug | `roots-dig` |
 | `dig` | The dirt plug cracked by bad intentions | `roots-dig` |
-| `mend` | A cracked dirt block closing under a good intention | `roots-mend` |
 | `pit` | A stair of placed blocks up out of a trench | `roots-pit` |
-| `bridge` | A half-built bridge across a trench | `roots-bridge` |
 | `counters` | The HUD key and bomb counters, close | any roots room |
 | `bomb` | A black bomb at the foot of an obsidian wall | `roots-seal` |
 | `kick` | A loose cube in flight after a kick | `roots-crates` |
@@ -140,7 +138,9 @@ Lesson screenshots (39, **all new captures**; 28 are taken, the 11 marked pendin
 | `water` | The player swimming up in deep water | a sandbox room on floor 3 |
 | `sanctuary` | The Sanctuary's home screen | the Sanctuary (`S.sanctuary()`) |
 | `practice` | A practice floating over a pedestal | `roots-door` |
-| `ring` | The HUD map of the Roots with the ring of rooms | any roots room |
+| `ring` | The expanded Roots map and its zoom controls (language-neutral capture at 150%) | real game, starting floor |
+| `minimap` | The upper-right minimap in live play, with the player’s heading and a visited room | real game, starting floor |
+| `positive-bomb` | A real positive bomb’s healing burst | sandbox, real bomb event and full-heart heal |
 | `way-down` | The toll window over the open way down | `roots-door` |
 | `drink` | A flask on top of the hand, the use button on touch | a sandbox room |
 | `alembic` | The alembic with a full bulb | a laboratory room, floor 2 |

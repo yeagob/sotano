@@ -8,47 +8,47 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "1-hall-n", "layout": "lesson", "title": "Las raíces", "text": "Aquí abajo todo está hecho de bloques. Lanza una intención a uno y mira qué pasa.", "image": "lesson/blocks", "key": "cast" },
-          "south": { "id": "1-hall-s", "layout": "plate", "title": "Duda", "subtitle": "Una proyección", "text": "Un patrón que te cierra el paso, con un cuerpo hecho de bloques. En las raíces no vive ninguna proyección.", "image": "bestiary/doubt", "note": "Te espera desde el piso 1." }
+          "south": { "id": "1-doubt-s", "layout": "plate", "title": "Duda", "subtitle": "Una proyección", "text": "Un patrón que te cierra el paso, con un cuerpo hecho de bloques. En este piso no vive ninguna proyección.", "image": "bestiary/doubt", "note": "Desde el siguiente piso." }
         },
         "roots-step": {
           "north": { "id": "1-step-n", "layout": "lesson", "title": "Buenas y malas", "text": "Tus intenciones son buenas o malas. Las buenas curan y hacen crecer a las criaturas; las malas rompen y hieren.", "image": "lesson/polarity", "key": "polarity" },
-          "south": { "id": "1-step-s", "layout": "lesson", "title": "Coge, pon y salta", "text": "Coge un bloque tocándolo. {place} lo pone donde apuntas. Salta uno, nunca dos.", "image": "lesson/step", "key": "jump" }
+          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Coge, pon y salta", "text": "Coge un bloque tocándolo. Colócalo donde apuntes. Al principio, puedes saltar un bloque de altura.", "image": "lesson/step", "key": "jump" }
         },
         "roots-dig": {
-          "north": { "id": "1-dig-n", "layout": "lesson", "title": "Tras el muro", "text": "Cada muro se levantó un día para protegerte. Siempre puedes romper uno, o construir uno mejor.", "image": "lesson/behind-wall" },
-          "south": { "id": "1-dig-s", "layout": "lesson", "title": "Ábrete paso", "text": "Un muro te corta el paso. Vuelve malas tus intenciones y rómpelo: la tierra del centro cede primero.", "image": "lesson/dig", "key": "cast" }
+          "north": { "id": "1-behind-wall-n", "layout": "lesson", "title": "Tras el muro", "text": "Todos los muros se levantaron para protegerte. Si uno ya no te sirve, puedes derribarlo o levantar otro mejor.", "image": "lesson/behind-wall" },
+          "south": { "id": "1-break-wall-s", "layout": "lesson", "title": "Ábrete paso", "text": "Lanza una intención mala a los bloques de tierra del muro para abrirte paso.", "image": "lesson/dig", "key": "cast" }
         },
         "roots-mend": {
-          "north": { "id": "1-mend-n", "layout": "lesson", "title": "Reparar", "text": "Las intenciones buenas cierran grietas. Agrieta un bloque de tierra con las malas, cambia y repáralo.", "image": "lesson/mend", "key": "polarity" },
-          "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate quieto a su lado. Empezará a curarte poco a poco, hasta medio corazón.", "image": "bestiary/mossling", "note": "Límite por Musguito." }
+          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Preparar pociones", "text": "Pon los ingredientes en el alambique y lánzale una intención buena para preparar una poción.", "image": "lesson/alembic", "key": "cast" },
+          "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate quiet@ a su lado. Empezará a curarte poco a poco, hasta medio corazón.", "image": "bestiary/mossling", "note": "Límite por Musguito." }
         },
         "roots-pit": {
-          "north": { "id": "1-pit-n", "layout": "lesson", "title": "Una salida", "text": "Muy ancha para saltar, muy honda para trepar. Lleva un bloque, ponlo contra la pared, súbete y sal construyendo.", "image": "lesson/pit", "key": "place" },
-          "south": { "id": "1-pit-s", "layout": "plate", "title": "Maravilla", "subtitle": "Criatura de la curiosidad", "text": "Una polilla de papel que te acompaña desde lejos. Nunca te toca y nunca pelea.", "image": "bestiary/wonder", "note": "Lo bueno la hace crecer." }
+          "north": { "id": "1-build-n", "layout": "lesson", "title": "Construir", "text": "Coloca bloques para construir puentes, escaleras o pilares. Así podrás cruzar huecos y llegar a lugares más altos.", "image": "lesson/pit", "key": "place" },
+          "south": { "id": "1-imagination-s", "layout": "plate", "title": "Seres de la imaginación", "subtitle": "Maravilla", "text": "Viven en las raíces y el árbol. Las intenciones positivas los hacen crecer; las negativas pueden ocultarlos.", "image": "bestiary/wonder", "note": "Hazlos crecer: quizá un regalo" }
         },
         "roots-bridge": {
-          "north": { "id": "1-bridge-n", "layout": "lesson", "title": "Un puente", "text": "Ponte en el borde, coloca un bloque delante, súbete a él y vuelve a empezar.", "image": "lesson/bridge", "key": "place" },
-          "south": { "id": "1-bridge-s", "layout": "plate", "title": "Raicilla", "subtitle": "Una criatura de las raíces", "text": "Pasea sobre dos patitas cortas, ni muy cerca de ti ni muy lejos.", "image": "bestiary/rootling", "note": "Hazla crecer: quizá un regalo." }
+          "north": { "id": "1-map-n", "layout": "lesson", "title": "Mapa", "text": "Abre el mapa en el menú. Usa + y −. Los puntos marcan objetos sin recoger en todas las salas visitadas del piso.", "image": "lesson/ring", "key": "map" },
+          "south": { "id": "1-minimap-s", "layout": "lesson", "title": "Minimapa", "text": "El minimapa de la esquina muestra en qué sala estás, hacia dónde miras y las salas que ya has visitado.", "image": "lesson/minimap" }
         },
         "roots-seal": {
-          "north": { "id": "1-seal-n", "layout": "lesson", "title": "Llaves y bombas", "text": "Las llaves abren cerrojos. Las bombas estallan y también pueden herirte. Se cuentan; no ocupan la mano.", "image": "lesson/counters" },
-          "south": { "id": "1-seal-s", "layout": "lesson", "title": "Bombas", "text": "La obsidiana es demasiado dura. Rompe la tierra del muro, o suelta una bomba con las intenciones malas.", "image": "lesson/bomb", "key": "bomb" }
+          "north": { "id": "1-keys-bombs-n", "layout": "lesson", "title": "Llaves y bombas", "text": "Las llaves abren cerrojos. Las bombas también pueden abrir puertas.", "image": "lesson/counters" },
+          "south": { "id": "1-negative-bombs-s", "layout": "lesson", "title": "Bombas negativas", "text": "Las bombas negativas explotan, hacen daño y destruyen bloques.", "image": "lesson/bomb", "key": "bomb" }
         },
         "roots-crates": {
-          "north": { "id": "1-crates-n", "layout": "lesson", "title": "Patea y lanza", "text": "Con las manos llenas, pateas los cubos sueltos que tocas. También puedes lanzar uno. Los dos hieren.", "image": "lesson/kick", "key": "throw" },
-          "south": { "id": "1-crates-s", "layout": "lesson", "title": "Cajas", "text": "Rompe una caja con intenciones malas. De vez en cuando guarda una llave, un corazón o una bomba.", "image": "lesson/crates", "key": "cast" }
+          "north": { "id": "1-positive-bombs-n", "layout": "lesson", "title": "Bombas positivas", "text": "Al explotar, irradian buenas intenciones a tu alrededor y te curan hasta un corazón entero.", "image": "lesson/positive-bomb", "key": "bomb" },
+          "south": { "id": "1-crate-loot-s", "layout": "lesson", "title": "Cajas", "text": "Rompe las cajas para conseguir botín: llaves, corazones, bombas, comida o pociones.", "image": "lesson/crates", "key": "cast" }
         },
         "roots-spring": {
-          "north": { "id": "1-spring-n", "layout": "lesson", "title": "Fuego y lava", "text": "En las raíces no hay. Más abajo, el fuego y la lava queman. El agua apaga el fuego y vuelve piedra la lava.", "image": "lesson/lava" },
+          "north": { "id": "1-kick-throw-n", "layout": "lesson", "title": "Patea y lanza", "text": "Con las manos llenas pateas al tocar un cubo. Un cubo lanzado daña más a las proyecciones si es duro y rápido.", "image": "lesson/kick", "key": "throw" },
           "south": { "id": "1-spring-s", "layout": "lesson", "title": "Agua", "text": "Cruza andando lo poco hondo. En agua honda, pulsa {jump} para subir a nado.", "image": "lesson/water", "key": "jump" }
         },
         "roots-gift": {
           "north": { "id": "1-gift-n", "layout": "lesson", "title": "El Santuario", "text": "El Límite guarda este cofre. Toma el regalo rápido, o haz una meditación breve y recibe uno mejor.", "image": "lesson/sanctuary" },
-          "south": { "id": "1-gift-s", "layout": "lesson", "title": "Prácticas", "text": "Una práctica es una forma de crecer. Tómala y cambiará lo que puedes hacer, y quién eres.", "image": "lesson/practice", "key": "inventory" }
+          "south": { "id": "1-practices-s", "layout": "lesson", "title": "Prácticas", "text": "Al repetir algo lo conviertes en una práctica: una forma de crecer. Cambia lo que puedes hacer y quién eres.", "image": "lesson/practice", "key": "inventory" }
         },
         "roots-door": {
-          "north": { "id": "1-door-n", "layout": "lesson", "title": "Vuelve", "text": "Las raíces te recuerdan. Pasa por todas las salas antes de irte y la próxima vez los muros dirán más.", "image": "lesson/ring" },
-          "south": { "id": "1-door-s", "layout": "lesson", "title": "La bajada", "text": "La bajada pide un precio: una cosa que lleves. Una llave, una bomba, un bloque o un corazón.", "image": "lesson/way-down" }
+          "north": { "id": "1-return-n", "layout": "prose", "text": "Las raíces te recuerdan. Pasa por todas las salas antes de irte y la próxima vez los muros dirán algo diferente." },
+          "south": { "id": "1-descent-s", "layout": "lesson", "title": "La bajada", "text": "Para seguir profundizando en ti mism@, deberás dejar algo atrás: una llave, una bomba, un bloque o un corazón.", "image": "lesson/way-down" }
         }
       }
     },
@@ -57,40 +57,40 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "2-hall-n", "layout": "plate", "title": "Tónico sencillo", "subtitle": "Sin receta", "text": "Lo que sale del alambique cuando ninguna receta encaja. Sencillo, pero nunca nada.", "note": "Devuelve medio corazón.", "image": "icon/potion/plain-tonic" },
-          "south": { "id": "2-hall-s", "layout": "lesson", "title": "Ingredientes", "text": "Una proyección liberada deja a veces una parte: carne, mente, corazón o esencia. Los bloques también sirven.", "image": "lesson/parts" }
+          "north": { "id": "2-potions-n", "layout": "lesson", "title": "Pociones", "text": "Puedes encontrar pociones en cajas y cofres, o prepararlas en el alambique de un laboratorio.", "image": "icon/potion/plain-tonic" },
+          "south": { "id": "2-being-parts-s", "layout": "plate", "title": "Las cuatro partes", "subtitle": "Pociones en el alambique", "text": "Todos los seres tienen cuerpo, mente, corazón y esencia. A veces dejan una de esas partes atrás.", "image": "lesson/being-parts", "note": "O cámbialas con las entidades." }
         },
         "roots-step": {
-          "north": { "id": "2-step-n", "layout": "plate", "title": "Comida contundente", "subtitle": "En la cocina", "text": "Una parte de carne: comida ligera, medio corazón. Corazón, mente o esencia: comida contundente, un corazón.", "image": "icon/potion/meal-hearty" },
-          "south": { "id": "2-step-s", "layout": "lesson", "title": "El alambique", "text": "En los pisos 2, 4, 6 y 8. Échale hasta tres partes o bloques y tócalo con una intención buena.", "image": "lesson/alembic", "key": "place" }
+          "north": { "id": "2-cook-meal-n", "layout": "lesson", "title": "Cocinar", "text": "En algunos pisos. Añade 1 parte: cuerpo, ligera (½♥); mente, corazón o esencia, contundente (1♥). Se apaga tras 3 usos.", "image": "lesson/kitchen", "key": "place" },
+          "south": { "id": "2-alembic-s", "layout": "lesson", "title": "El alambique", "text": "En algunos pisos aparece el alambique. Añade a él ingredientes y podrás crear pociones con efectos únicos.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
-          "north": { "id": "2-dig-n", "layout": "lesson", "title": "La cocina", "text": "En los pisos 1, 3, 5 y 7. Dale una parte y te cocina una comida. Tres comidas y se apaga su fuego.", "image": "lesson/kitchen", "key": "place" }
+          "north": { "id": "2-ingredients-n", "layout": "lesson", "title": "Ingredientes", "text": "Puedes usar partes de los seres y bloques como ingredientes. Combínalos en el alambique para preparar pociones.", "image": "lesson/alembic-ingredients" }
         },
         "roots-mend": {
-          "south": { "id": "2-mend-s", "layout": "lesson", "title": "Pociones", "text": "Lo que dejan las proyecciones liberadas puede volverse poción. Con un frasco encima de la mano, bébelo.", "image": "lesson/drink", "key": "drink" }
+          "south": { "id": "2-consume-s", "layout": "lesson", "title": "Comer y beber", "text": "Selecciona la comida o la poción en la mano activa y pulsa el control de abajo para consumirla.", "image": "lesson/drink", "key": "drink" }
         },
         "roots-pit": {
-          "south": { "id": "2-pit-s", "layout": "plate", "title": "Brebaje restaurador", "subtitle": "Receta", "text": "Dos partes de carne.", "image": "icon/potion/restoring-draught" }
+          "south": { "id": "2-active-hand-s", "layout": "lesson", "title": "Mano activa", "text": "El recuadro blanco marca el objeto activo. Al seleccionarlo lees su descripción. Es el que colocas, comes o bebes.", "image": "lesson/active-hand" }
         },
         "roots-bridge": {
-          "south": { "id": "2-bridge-s", "layout": "plate", "title": "Tintura de aplomo", "subtitle": "Receta", "text": "Una parte de carne del camino del cuerpo y un bloque de piedra honda u obsidiana.", "image": "icon/potion/footing-tincture" }
+          "south": { "id": "2-allied-projections-s", "layout": "lesson", "title": "Proyecciones aliadas", "text": "Lanza intenciones positivas a una proyección para que se ponga de tu lado.", "image": "lesson/convert", "key": "polarity" }
         },
         "roots-seal": {
-          "north": { "id": "2-seal-n", "layout": "plate", "title": "Tónico de muelle", "subtitle": "Receta", "text": "Una parte de corazón del camino del cuerpo.", "image": "icon/potion/spring-tonic" }
+          "north": { "id": "2-alchemy-n", "layout": "prose", "text": "Las intenciones con las que haces las cosas también llegan a quien se sienta a tu mesa. Así es la alquimia de cada día: tus intenciones dejan huella en lo que haces y, a través de ello, en los demás." }
         },
         "roots-crates": {
-          "north": { "id": "2-crates-n", "layout": "plate", "title": "Infusión clara", "subtitle": "Receta", "text": "Dos partes de mente de dos proyecciones distintas.", "image": "icon/potion/clear-infusion" }
+          "north": { "id": "2-recipe-book-n", "layout": "lesson", "title": "Recetario de las raíces", "text": "El Recetario de las raíces reúne recetas con partes de seres. Encuentra la práctica para abrir el libro.", "image": "icon/item/bookofsecrets" }
         },
         "roots-spring": {
-          "north": { "id": "2-spring-n", "layout": "plate", "title": "Tintura de la pregunta", "subtitle": "Receta", "text": "Una parte de mente de la familia de la duda y un bloque de mineral de hierro.", "image": "icon/potion/questioning-tincture" }
+          "north": { "id": "2-nourishment-n", "layout": "lesson", "title": "El arte de nutrirte", "text": "Esta práctica abre un recetario de pociones que solo usan ingredientes vegetales y minerales.", "image": "lesson/nourishment" }
         },
         "roots-gift": {
-          "south": { "id": "2-gift-s", "layout": "plate", "title": "Tónico de brasa", "subtitle": "Receta", "text": "Una parte de corazón del camino de la voluntad.", "image": "icon/potion/ember-tonic" }
+          "south": { "id": "2-ally-gifts-s", "layout": "lesson", "title": "Regalos de aliados", "text": "Tras superar cuatro salas cerradas contigo, una proyección aliada puede regalarte una parte cuando la necesites.", "image": "lesson/ally-gift" }
         },
         "roots-door": {
-          "north": { "id": "2-door-n", "layout": "plate", "title": "Brebaje paciente", "subtitle": "Receta", "text": "Un corazón y una mente de la misma proyección, del camino de la voluntad.", "image": "icon/potion/patient-draught" },
-          "south": { "id": "2-door-s", "layout": "plate", "title": "Brebaje berserker", "subtitle": "Receta", "text": "Dos partes de corazón del camino de la voluntad y un bloque de obsidiana.", "image": "icon/potion/berserker-draught" }
+          "north": { "id": "2-beyond-the-roots-n", "layout": "prose", "text": "Las raíces te sostienen, pero no marcan hasta dónde puedes crecer. Más allá aún hay cocinas encendidas y alambiques por descubrir. Lo que encuentres quizá no sea lo que saliste a buscar. Será mucho mejor." },
+          "south": { "id": "2-potion-effects-s", "layout": "lesson", "title": "Efectos de las pociones", "text": "En pantalla verás los efectos de tus pociones activas. Algunas mejoran tus estadísticas; otras te prestan habilidades de prácticas, te teletransportan o cambian las prácticas que llevas o las que encuentras en el piso.", "image": "lesson/potion-effects" }
         }
       }
     },
@@ -1298,7 +1298,7 @@
     "roots-step": { "south": { "id": "easy-step-s", "layout": "lesson", "title": "Coge, pon y salta", "text": "Con {place} pones un bloque donde miras. Tus escalones siguen; haz los tuyos.", "key": "place", "image": "lesson/step" } },
     "roots-dig": { "south": { "id": "easy-dig-s", "layout": "lesson", "title": "Paso abierto", "text": "Este muro te cortaba el paso. Lo rompiste, y el paso sigue abierto. Las intenciones malas rompen; las buenas reparan.", "key": "cast", "image": "lesson/dig" } },
     "roots-pit": { "north": { "id": "easy-pit-n", "layout": "lesson", "title": "La salida", "text": "Una vez saliste de aquí construyendo, y las raíces guardaron tus pasos. Más abajo: lleva un bloque, ponlo y súbete.", "key": "place", "image": "lesson/pit" } },
-    "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Tu puente", "text": "Tu puente sigue en pie. Más abajo, ponte en el borde, coloca un bloque delante, súbete y vuelve a empezar.", "key": "place", "image": "lesson/bridge" } },
+    "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Mapa", "text": "Abre el mapa en el menú. Usa + y −. Los puntos marcan objetos sin recoger en todas las salas visitadas del piso.", "key": "map", "image": "lesson/ring" } },
     "roots-seal": { "south": { "id": "easy-seal-s", "layout": "lesson", "title": "Bombas", "text": "El sello de obsidiana ya no está. Más abajo, la obsidiana es demasiado dura: suelta una bomba con intenciones malas.", "key": "bomb", "image": "lesson/bomb" } }
   }
 }

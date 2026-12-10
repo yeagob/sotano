@@ -438,11 +438,11 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 });
 
 describe('the image manifest (images.ts)', () => {
-  it('lists thirty-eight lesson captures and eight portraits, each once', () => {
-    expect(LESSON_IMAGES.length).toBe(38);
-    expect(new Set(LESSON_IMAGES).size).toBe(38);
-    expect(BESTIARY_PORTRAITS.length).toBe(8);
-    expect(new Set(BESTIARY_PORTRAITS).size).toBe(8);
+  it('lists forty-three lesson captures and seven portraits, each once', () => {
+    expect(LESSON_IMAGES.length).toBe(43);
+    expect(new Set(LESSON_IMAGES).size).toBe(43);
+    expect(BESTIARY_PORTRAITS.length).toBe(7);
+    expect(new Set(BESTIARY_PORTRAITS).size).toBe(7);
   });
 
   it('every portrait is an entity of the game: a projection, creature, boss or presence, the Boundary, or a sky guardian or herd', () => {
@@ -602,6 +602,18 @@ describe('panel ids (BOOK-DATA §2): page, room and side, unique, the same in bo
     expect(panelIdOf(1, 'roots-hall', 'north')).toBe('1-hall-n');
     expect(panelIdOf(3, 'roots-pit', 'south')).toBe('3-pit-s');
     expect(panelIdOf(17, 'roots-gift', 'north')).toBe('17-gift-n');
+  });
+
+  it('uses topic IDs for repurposed lessons without moving their wall slots', () => {
+    expect(panelIdOf(1, 'roots-mend', 'north')).toBe('1-potions-n');
+    expect(panelIdOf(1, 'roots-pit', 'north')).toBe('1-build-n');
+    expect(panelIdOf(1, 'roots-pit', 'south')).toBe('1-imagination-s');
+    expect(panelIdOf(1, 'roots-bridge', 'north')).toBe('1-map-n');
+    for (const lang of ['en', 'es'] as const) {
+      const book = shipped(lang);
+      expect(panelById(book, '1-pit-s')).toBe(panelById(book, '1-imagination-s'));
+      expect(panelById(book, '1-bridge-n')).toBe(panelById(book, '1-map-n'));
+    }
   });
 
   it('an id that does not match its page, room and side fails', () => {
