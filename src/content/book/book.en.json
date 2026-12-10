@@ -39,16 +39,16 @@
           "south": { "id": "1-crate-loot-s", "layout": "lesson", "title": "Crates", "text": "Break crates for loot: keys, hearts, bombs, food, or potions.", "image": "lesson/crates", "key": "cast" }
         },
         "roots-spring": {
-          "north": { "id": "1-spring-n", "layout": "lesson", "title": "Fire and lava", "text": "Not in the roots. Deeper down, fire and lava burn. Water puts out fire and turns lava into stone.", "image": "lesson/lava" },
+          "north": { "id": "1-kick-throw-n", "layout": "lesson", "title": "Kick and throw", "text": "With full hands, you kick cubes you touch. Thrown cubes hurt projections more when they’re harder and faster.", "image": "lesson/kick", "key": "throw" },
           "south": { "id": "1-spring-s", "layout": "lesson", "title": "Water", "text": "Wade through the shallows. In deep water, press {jump} to swim up.", "image": "lesson/water", "key": "jump" }
         },
         "roots-gift": {
           "north": { "id": "1-gift-n", "layout": "lesson", "title": "The Sanctuary", "text": "The Boundary keeps this chest. Take the quick gift, or sit a short meditation for a better one.", "image": "lesson/sanctuary" },
-          "south": { "id": "1-gift-s", "layout": "lesson", "title": "Practices", "text": "A practice is a way of growing. Take one and it changes what you can do, and who you are.", "image": "lesson/practice", "key": "inventory" }
+          "south": { "id": "1-practices-s", "layout": "lesson", "title": "Practices", "text": "Repeat something and it becomes a practice, a way to grow. It changes what you can do and who you are.", "image": "lesson/practice", "key": "inventory" }
         },
         "roots-door": {
-          "north": { "id": "1-door-n", "layout": "lesson", "title": "Come back", "text": "The roots remember you. Walk through every room before you go, and next time the walls may say more.", "image": "lesson/ring" },
-          "south": { "id": "1-door-s", "layout": "lesson", "title": "The way down", "text": "The way down asks a price: one thing you carry. A key, a bomb, a block or a heart.", "image": "lesson/way-down" }
+          "north": { "id": "1-return-n", "layout": "prose", "text": "The roots remember you. Visit every room before you leave, and next time the walls will say something different." },
+          "south": { "id": "1-descent-s", "layout": "lesson", "title": "The way down", "text": "To go deeper within yourself, you’ll have to leave something behind: a key, a bomb, a block, or a heart.", "image": "lesson/way-down" }
         }
       }
     },
@@ -57,40 +57,40 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "2-hall-n", "layout": "plate", "title": "Plain Tonic", "subtitle": "No recipe", "text": "What the alembic makes when no recipe fits. Plain, but never nothing.", "note": "Restores half a heart.", "image": "icon/potion/plain-tonic" },
-          "south": { "id": "2-hall-s", "layout": "lesson", "title": "Ingredients", "text": "A freed projection sometimes leaves a part: flesh, mind, heart or essence. Blocks are ingredients too.", "image": "lesson/parts" }
+          "north": { "id": "2-potions-n", "layout": "lesson", "title": "Potions", "text": "Find potions in crates and chests, or brew them at a laboratory’s alembic.", "image": "icon/potion/plain-tonic" },
+          "south": { "id": "2-being-parts-s", "layout": "plate", "title": "The four parts", "subtitle": "Brew potions at the alembic", "text": "All beings have a body, a mind, a heart, and an essence. Sometimes they leave one of those parts behind.", "image": "lesson/being-parts", "note": "Or trade them with entities." }
         },
         "roots-step": {
-          "north": { "id": "2-step-n", "layout": "plate", "title": "Hearty Meal", "subtitle": "In the kitchen", "text": "A flesh part: a light meal, half a heart. Heart, mind or essence: a hearty meal, one heart.", "image": "icon/potion/meal-hearty" },
-          "south": { "id": "2-step-s", "layout": "lesson", "title": "The alembic", "text": "On floors 2, 4, 6 and 8. Feed it up to three parts or blocks, then touch it with a good intention.", "image": "lesson/alembic", "key": "place" }
+          "north": { "id": "2-cook-meal-n", "layout": "lesson", "title": "Cooking", "text": "On some floors. Add 1 part: body, light meal (½♥); mind, heart or essence, hearty (1♥). Fire goes out after 3 meals.", "image": "lesson/kitchen", "key": "place" },
+          "south": { "id": "2-alembic-s", "layout": "lesson", "title": "The alembic", "text": "Some floors have an alembic. Add ingredients to brew potions with unique effects.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
-          "north": { "id": "2-dig-n", "layout": "lesson", "title": "The kitchen", "text": "On floors 1, 3, 5 and 7. Give it a part and it cooks you a meal. Three meals, then its fire is out.", "image": "lesson/kitchen", "key": "place" }
+          "north": { "id": "2-ingredients-n", "layout": "lesson", "title": "Ingredients", "text": "Use both parts from beings and blocks as ingredients. Combine them in the alembic to brew potions.", "image": "lesson/alembic-ingredients" }
         },
         "roots-mend": {
-          "south": { "id": "2-mend-s", "layout": "lesson", "title": "Potions", "text": "What released projections leave can become potions. With a flask on top of your hand, drink it.", "image": "lesson/drink", "key": "drink" }
+          "south": { "id": "2-consume-s", "layout": "lesson", "title": "Eating and drinking", "text": "Select the meal or potion in your active hand and use the control below to consume it.", "image": "lesson/drink", "key": "drink" }
         },
         "roots-pit": {
-          "south": { "id": "2-pit-s", "layout": "plate", "title": "Restoring Draught", "subtitle": "Recipe", "text": "Two parts of flesh.", "image": "icon/potion/restoring-draught" }
+          "south": { "id": "2-active-hand-s", "layout": "lesson", "title": "Active hand", "text": "The white outline marks the active item. Select it to see its description. It’s what you’ll place, eat, or drink.", "image": "lesson/active-hand" }
         },
         "roots-bridge": {
-          "south": { "id": "2-bridge-s", "layout": "plate", "title": "Footing Tincture", "subtitle": "Recipe", "text": "One flesh part of the body path and a block of deepstone or obsidian.", "image": "icon/potion/footing-tincture" }
+          "south": { "id": "2-allied-projections-s", "layout": "lesson", "title": "Allied projections", "text": "Cast positive intentions at a projection to bring it to your side.", "image": "lesson/convert", "key": "polarity" }
         },
         "roots-seal": {
-          "north": { "id": "2-seal-n", "layout": "plate", "title": "Spring Tonic", "subtitle": "Recipe", "text": "One heart part of the body path.", "image": "icon/potion/spring-tonic" }
+          "north": { "id": "2-alchemy-n", "layout": "prose", "text": "The intentions you bring to what you do reach those who sit at your table, too. That’s the alchemy of everyday life: your intentions leave a mark on what you do and, through it, on others." }
         },
         "roots-crates": {
-          "north": { "id": "2-crates-n", "layout": "plate", "title": "Clear Infusion", "subtitle": "Recipe", "text": "Two mind parts from two different projections.", "image": "icon/potion/clear-infusion" }
+          "north": { "id": "2-recipe-book-n", "layout": "lesson", "title": "The Roots Recipe Book", "text": "The Roots Recipe Book holds recipes made with parts of beings. Find the practice to open it.", "image": "icon/item/bookofsecrets" }
         },
         "roots-spring": {
-          "north": { "id": "2-spring-n", "layout": "plate", "title": "Questioning Tincture", "subtitle": "Recipe", "text": "One mind part of the doubt family and a block of iron ore.", "image": "icon/potion/questioning-tincture" }
+          "north": { "id": "2-nourishment-n", "layout": "lesson", "title": "The Art of Nourishment", "text": "The Art of Nourishment unlocks a book of potion recipes that use only plant and mineral ingredients.", "image": "lesson/nourishment" }
         },
         "roots-gift": {
-          "south": { "id": "2-gift-s", "layout": "plate", "title": "Ember Tonic", "subtitle": "Recipe", "text": "One heart part of the will path.", "image": "icon/potion/ember-tonic" }
+          "south": { "id": "2-ally-gifts-s", "layout": "lesson", "title": "Allied gifts", "text": "After clearing four sealed rooms with you, an allied projection may give you one of its parts when you need it.", "image": "lesson/ally-gift" }
         },
         "roots-door": {
-          "north": { "id": "2-door-n", "layout": "plate", "title": "Patient Draught", "subtitle": "Recipe", "text": "One heart and one mind from the same projection, of the will path.", "image": "icon/potion/patient-draught" },
-          "south": { "id": "2-door-s", "layout": "plate", "title": "Berserker Draught", "subtitle": "Recipe", "text": "Two heart parts of the will path and a block of obsidian.", "image": "icon/potion/berserker-draught" }
+          "north": { "id": "2-beyond-the-roots-n", "layout": "prose", "text": "Your roots hold you steady, but they don’t decide how far you can grow. Beyond them, kitchen fires still burn and alembics wait to be found. What you find may not be what you set out to look for. It’ll be much better." },
+          "south": { "id": "2-potion-effects-s", "layout": "lesson", "title": "Potion effects", "text": "You’ll see your active potion effects on screen. Some boost your stats; others lend you abilities from practices, teleport you, or change the practices you carry or find on the floor.", "image": "lesson/potion-effects" }
         }
       }
     },

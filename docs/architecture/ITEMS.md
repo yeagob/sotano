@@ -164,6 +164,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `illumination` | — (react) | the ending of illumination's card shows, once per run (`friends`, the run's befriended beings); the achievement `sun.illumination` |
 | `presenceMet` | — (react) | a presence is met for the first time on its enemy: its first exchange is done (`presence`, its id); the presences' achievements |
 | `wormDismount` | — (react) | the player stepped off the deep desert's tame worm onto the ground, once per run (`warmth`, the positive intentions its head took); the achievement `desert.worm.ridden` and the gift of Prescience ([WORM](../design/built/levels/worm-desert/WORM.md)) |
+| `journeyCloudGlide` | — (react) | Journey actually moves across eligible solid Sky cloud; never merely standing or acquiring the practice. |
 | `photoPanelFull` | — (react) | the photo wall of the Roots holds 24 photos after a shot of the Instant Camera (`photos`, the count); the achievement `photos.panel.full` ([PHOTOS](../design/built/levels/roots/PHOTOS.md)) |
 | `wormKilled` | — (react) | the deep desert's worm died of the third explosion in its mouth, once per run (`blasts`, the explosions it swallowed); the achievement `desert.worm.slain`. The game then lays Cut Ties with Toxic Relationships on a pedestal by the mouth (`wormReward` in `src/game/worm-rewards.ts`) ([WORM](../design/built/levels/worm-desert/WORM.md)) |
 

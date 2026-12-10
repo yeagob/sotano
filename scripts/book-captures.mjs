@@ -28,7 +28,6 @@ catch { ({ chromium } = await import('playwright').catch(() => { console.error('
 // Lesson images that the sandbox cannot stage yet. Each is named here with its reason and is not captured;
 // tests/book-images.test.ts lists the same ids as pending, so the gap is explicit, never faked.
 const PENDING = {
-  drink: 'a flask on top of the hand: the sandbox hand carries blocks and parts, not potions',
   paths: 'the practices tab of the inventory screen: the sandbox does not open the inventory yet',
   state: 'the banner of a chakra opening: shown only after four practices of one chakra, not in the sandbox',
   'boss-room': 'a boss room after its fight: the lit pedestal needs a defeated boss, which the sandbox cannot stage',

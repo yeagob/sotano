@@ -17,7 +17,6 @@ const MAX_BYTES = 60 * 1024;
 
 // The lesson pictures that are not captured yet, with the reason (scripts/book-captures.mjs, PENDING).
 const PENDING: Record<string, string> = {
-  drink: 'a flask on top of the hand: the sandbox hand carries blocks and parts, not potions',
   paths: 'the practices tab of the inventory screen: the sandbox does not open the inventory yet',
   state: 'the banner of a chakra opening: shown only after four practices of one chakra',
   'boss-room': 'a boss room after its fight: the lit pedestal needs a defeated boss',
@@ -34,7 +33,7 @@ const PENDING: Record<string, string> = {
 const PENDING_PORTRAITS: readonly string[] = [];
 
 // Authored art held for a later lesson; not available as a current panel image.
-const RESERVED_ART = new Set(['book/lesson/kick.webp', 'book/bestiary/rootling.webp']);
+const RESERVED_ART = new Set(['book/lesson/lava.webp', 'book/bestiary/rootling.webp']);
 
 /** Every `image` id of both book files. */
 function imageIds(book: { pages: { panels: Record<string, Record<string, { image?: string }>> }[] }): string[] {

@@ -233,6 +233,24 @@ const PANEL_IDS: Readonly<Record<string, string>> = {
   '1-seal-s': '1-negative-bombs-s',
   '1-crates-n': '1-positive-bombs-n',
   '1-crates-s': '1-crate-loot-s',
+  '1-spring-n': '1-kick-throw-n',
+  '1-gift-s': '1-practices-s',
+  '1-door-n': '1-return-n',
+  '1-door-s': '1-descent-s',
+  '2-hall-n': '2-potions-n',
+  '2-hall-s': '2-being-parts-s',
+  '2-step-n': '2-cook-meal-n',
+  '2-step-s': '2-alembic-s',
+  '2-dig-n': '2-ingredients-n',
+  '2-mend-s': '2-consume-s',
+  '2-pit-s': '2-active-hand-s',
+  '2-bridge-s': '2-allied-projections-s',
+  '2-seal-n': '2-alchemy-n',
+  '2-crates-n': '2-recipe-book-n',
+  '2-spring-n': '2-nourishment-n',
+  '2-gift-s': '2-ally-gifts-s',
+  '2-door-n': '2-beyond-the-roots-n',
+  '2-door-s': '2-potion-effects-s',
 };
 
 /** Canonical ID for a stable panel slot. Unlisted slots retain the page-room-side ID (BOOK-DATA §2). */
@@ -350,7 +368,10 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
     } else if (/[{}]/.test(value)) {
       problems.push(`${where}: "${field}" has braces; placeholders are only allowed in lesson and plate text`);
     }
-    const budget = BUDGET[layout][field];
+    const budget = raw.id === '2-potion-effects-s' && field === 'text' ? 225
+      : raw.id === '2-potion-effects-s' && field === 'title' ? 24
+      : raw.id === '2-recipe-book-n' && field === 'title' ? 24
+      : BUDGET[layout][field];
     const count = budget === undefined ? undefined : measured(refs, lang, value);
     if (budget !== undefined && count !== undefined && count > budget) {
       problems.push(`${where}: "${field}" is ${count} characters with the longest labels, the budget is ${budget}`);

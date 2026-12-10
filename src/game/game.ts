@@ -172,8 +172,9 @@ import { life, type Flock } from '../enemies/life';
 import { setScale } from '../entities/growth';
 import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
+import { floorMapPickups } from './map-controls';
 import { outerMapSlice, outerMapZone } from './outer-local-map';
-import { TunnelLog } from './minimap';
+import { mapPlace, TunnelLog } from './minimap';
 import { ambientCreatures, CREATURE_BY_ID } from '../content/creatures';
 import { ROOTED_HP, rootedChance } from '../content/rooted';
 import { spawnTier, tierStats, type Tier } from '../enemies/tiers';
@@ -191,7 +192,7 @@ import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMen
 import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
-import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
+import { CHAKRAS, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { seenId } from './completion';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
@@ -218,7 +219,7 @@ import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
-import { CLOUD_JOURNEY_RAMP, cloudDuneFooting } from '../sky/cloud-travel';
+import { CLOUD_JOURNEY_RAMP, cloudDuneFooting, cloudJourneyGliding } from '../sky/cloud-travel';
 import { ASCENSION } from '../sky/totality/ascension';
 import { IlluminationFinale } from './illumination-finale';
 import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
@@ -237,7 +238,7 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
-import { IceGiants } from '../entities/ice-giants';
+import { IceGiants, wardenFootstepShake } from '../entities/ice-giants';
 import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
 import { sheltersDesertChest } from '../world/desert-castle';
@@ -1005,6 +1006,7 @@ export class Game {
   }
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
+    this.hud.resetInventoryPanels();
     this.endRoots();
     this.closeDimension();
     this.leaveSky();
@@ -1998,12 +2000,16 @@ export class Game {
     this.bus.on('blockPlaced', { priority: 300, source, fn: () => this.builds.record() });
     this.bus.on('bookBack', { priority: 300, source, fn: p => this.achieved('bookBack', p) });
     this.bus.on('outerPracticeCollected', { priority: 300, source, fn: p => this.achieved('outerPracticeCollected', p) });
+    this.bus.on('journeyCloudGlide', { priority: 300, source, fn: p => this.achieved('journeyCloudGlide', p) });
     this.bus.on('bedrockTouch', { priority: 300, source, fn: p => this.achieved('bedrockTouch', p) });
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
     this.bus.on('completionFull', { priority: 300, source, fn: p => this.achieved('completionFull', p) });
     this.bus.on('projectionConverted', { priority: 300, source, fn: p => this.achieved('projectionConverted', p) });
     this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
-    this.bus.on('synergyOn', { priority: 300, source, fn: p => this.achieved('synergyOn', p) });
+    this.bus.on('synergyOn', { priority: 300, source, fn: p => {
+      if (CHAKRAS.some(c => chakraSynergyId(c) === p.synergy)) this.hud.noteChakraUnlocked();
+      this.achieved('synergyOn', p);
+    } });
     this.bus.on('presenceMet', { priority: 300, source, fn: p => this.achieved('presenceMet', p) });
     this.bus.on('branchPracticesAll', { priority: 300, source, fn: p => this.achieved('branchPracticesAll', p) });
     this.bus.on('illumination', { priority: 300, source, fn: p => this.achieved('illumination', p) });
@@ -3460,9 +3466,23 @@ export class Game {
       },
       step: (x, y, z, dx, dz) => {
         const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
-        const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
-        if (Number.isFinite(by) && squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz) &&
-            squad.canStampGround(bx, bz, solid(bx, by - 1, bz) ? by : -Infinity)) writeFoot(bx, by, bz, AIR);
+        // The trailing footprint chips a bounded swath of unedited natural ice. Check
+        // each column separately: never undermine a sole, the castle, or player edits.
+        for (const side of [0, -1, 1]) {
+          const bx = x - sx + side * sz, bz = z - sz + side * sx, by = ground(bx, bz) - 1;
+          if (Number.isFinite(by) && squad.legal(bx, bz) && !t.hasEdit(bx, by, bz) &&
+              this.dw.get(bx, by, bz) === MAT.ice && t.base(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz) &&
+              squad.canStampGround(bx, bz, solid(bx, by - 1, bz) ? by : -Infinity)) {
+            writeFoot(bx, by, bz, AIR);
+            this.particles.burst(bx + .5, by + .5, bz + .5, pal('cold.body'), 4, 1.65, .075);
+          }
+        }
+        const distance = Math.hypot(this.player.body.x - x, this.player.body.z - z);
+        if (distance < 22) {
+          const shake = wardenFootstepShake(distance, prefersReducedMotion());
+          if (shake > 0) this.hud.shake(shake);
+          spatial.cue('quake', x + .5, y + 1, z + .5);
+        }
         // Add at most one layer over original grade, never replace stone, player props, or the player's body.
         const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
         if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z) &&
@@ -4039,7 +4059,8 @@ export class Game {
         else if (cue==='goat-impact') this.particles.burstRamp(at.x,at.y-.45,at.z,mat(MAT.stone).colors,12,2.4,.076);
         else if (cue==='eagle-windup' || cue==='eagle-dive-tell') this.particles.burst(at.x,at.y,at.z,pal('cold.white'),6,.5,.04);
       },
-      wind: (at,d,reach)=>{
+      gustPolarity: ()=>this.rng.stream('ai').chance(.5) ? 1 : -1,
+      wind: (at,d,reach,sign)=>{
         const flank=Math.min(1.7,.34+reach*.12), b=this.player.body;
         const eye=b.y+this.player.eyeHeight;
         // Tight cold strokes follow the actual attack, not the mountains' harmless ambient stream.
@@ -4049,7 +4070,7 @@ export class Game {
           const distance=Math.hypot(x-b.x,y-eye,z-b.z);
           const taper=Math.max(.31, Math.min(1, distance/3.5));
           if (distance>.65 && !this.solid(Math.floor(x),Math.floor(y),Math.floor(z))) this.particles.mote({
-            x,y,z,vx:d.x*1.35,vy:d.y*1.35,vz:d.z*1.35,color:pal(i%2===0?'cold.white':'outer.mountain.cloud'),
+            x,y,z,vx:d.x*4.8*sign,vy:d.y*4.8*sign,vz:d.z*4.8*sign,color:pal(i%2===0?'cold.white':sign===1?'outer.mountain.cloud':'mountain.eagle.beak'),
             size:(.036+Math.abs(i)*.003)*taper,life:.25+fx.range(0,.1),len:(.76+Math.abs(i)*.16)*taper,dir:d,
           });
         }
@@ -7580,17 +7601,20 @@ export class Game {
   }
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
-  starMap(): StarMap {
+  starMap(showPickups = false): StarMap {
     const b = this.player.body;
     const zone = this.exteriorMapZone();
-    if (zone) {
-      return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
-    }
+    if (zone) return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
     const round = this.roundMap();
     if (round === null) return { kind: 'uncharted' };
     if (round !== 'grid') return { kind: 'round', map: round, x: b.x, z: b.z, sky: this.realm === 'sky' };
     const floor = this.floors.get(this.depth);
-    if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) return floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks);
+    if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) {
+      const model = floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks);
+      if (showPickups) model.markers = floorMapPickups(this.pickups.list, this.visited, q => bandOf(q.y) === this.depth
+        ? mapPlace(floor, q.x, q.y, q.z).room : -1);
+      return model;
+    }
     const t = this.tree, L = t.leaves;
     const ox = t.cx - (GROUND.sx >> 1), oz = t.cz - (GROUND.sz >> 1);
     const [stx, stz] = t.stairAt(TREE_STORIES.length - 2);
@@ -8584,7 +8608,8 @@ export class Game {
         if (this.hud.menuShown) { if (n.x || n.y) this.hud.menu.navigate(n.y || n.x, !n.y); }
         else if (this.hud.recipesShown) { if (n.y) this.hud.scrollRecipes(n.y); }
         else if (this.hud.photosShown) { if (n.x || n.y) { if (this.hud.photoEnlarged) this.hud.panPhoto(n.x, n.y); else this.hud.movePhoto(n.x, n.y); } }
-        else if (!this.hud.mapShown && (n.x || n.y)) this.hud.moveSelection(n.x, n.y);
+        else if (this.hud.mapShown) { if (n.x) this.hud.stepMapZoom(n.x); if (n.y) this.hud.stepMapRoom(n.y); }
+        else if (n.x || n.y) this.hud.moveSelection(n.x, n.y);
       }
       if (this.hud.menuShown) { if (inp.hitBy('pick') === 'gamepad') this.hud.menu.activate(); }
       else if (this.hud.photosShown) {
@@ -8826,6 +8851,10 @@ export class Game {
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing, dune: phasing ? undefined : this.desertDune(solid) } :
       { minJump: 1, air: skyAir ?? undefined, phased: phasing, dune: cloudDune });
+    if (this.keeper.live && !this.keeper.debugRun && !this.meta.readOnly && !this.keeper.unlocked('journey.cloud') &&
+        cloudJourneyGliding(!!cloudDune, this.player.sandGliding, b.x - dashFrom.x, b.z - dashFrom.z)) {
+      this.bus.emit('journeyCloudGlide', {});
+    }
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(inp.hit('jump'));
@@ -9092,6 +9121,9 @@ export class Game {
     else if (act === 'photo-download') this.downloadPhotoNow();
     else if (act === 'photo-zoom-in') this.hud.stepPhotoZoom(1);
     else if (act === 'photo-zoom-out') this.hud.stepPhotoZoom(-1);
+    else if (act === 'map-size-down' || act === 'map-size-up') this.hud.stepMapSize(act === 'map-size-up' ? 1 : -1);
+    else if (act === 'map-room-prev' || act === 'map-room-next') this.hud.stepMapRoom(act === 'map-room-next' ? 1 : -1);
+    else if (act === 'map-zoom-out' || act === 'map-zoom-in') this.hud.stepMapZoom(act === 'map-zoom-in' ? 1 : -1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
     else if (act === 'light-practice' || act === 'light-intention' || act === 'light-torch' || act === 'light-object') this.toggleLight(act === 'light-practice' ? 'practice' : act === 'light-intention' ? 'intention' : act === 'light-object' ? 'object' : 'torch');
   }

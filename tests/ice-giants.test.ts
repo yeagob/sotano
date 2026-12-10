@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { IceGiant, IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, wardenBeamTiming, wardenSquadSize, wardenVoxelHardness, wardenLegSnapshotCap, WARDEN_TERRITORY, WARDEN_STANCE_LIMIT, isWardenSquadSize, WARDEN_MAX_SQUAD, type Point3 } from '../src/entities/ice-giants';
+import { WARDEN_PACE, wardenFootstepShake, IceGiant, IceGiants, WARDEN_CELLS, WARDEN_CORE_HALF_WIDTH, WARDEN_HEIGHT, wardenBeamTiming, wardenSquadSize, wardenVoxelHardness, wardenLegSnapshotCap, WARDEN_TERRITORY, WARDEN_STANCE_LIMIT, isWardenSquadSize, WARDEN_MAX_SQUAD, type Point3 } from '../src/entities/ice-giants';
 import { IceGiantsView } from '../src/render/ice-giants-view';
 import { Group, InstancedMesh, Scene, Vector3 } from 'three';
 import { BASE_STATS } from '../src/core/stats';
@@ -684,5 +684,16 @@ describe('ice castle wardens', () => {
     for (let i = 0; i < 120; i++)
       squad.tick(1 / 60, player);
     expect(world.strike.mock.calls).toHaveLength(before);
+  });
+});
+
+
+describe('giant walking feedback', () => {
+  it('slows walking by 30 percent and scales a nearby step to zero at range or reduced motion', () => {
+    expect(WARDEN_PACE).toBeCloseTo(3.15 * 0.7);
+    expect(wardenFootstepShake(0, false)).toBeCloseTo(.28);
+    expect(wardenFootstepShake(11, false)).toBeCloseTo(.14);
+    expect(wardenFootstepShake(22, false)).toBe(0);
+    expect(wardenFootstepShake(1, true)).toBe(0);
   });
 });

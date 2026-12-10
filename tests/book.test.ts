@@ -438,9 +438,9 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 });
 
 describe('the image manifest (images.ts)', () => {
-  it('lists thirty-seven lesson captures and seven portraits, each once', () => {
-    expect(LESSON_IMAGES.length).toBe(37);
-    expect(new Set(LESSON_IMAGES).size).toBe(37);
+  it('lists forty-three lesson captures and seven portraits, each once', () => {
+    expect(LESSON_IMAGES.length).toBe(43);
+    expect(new Set(LESSON_IMAGES).size).toBe(43);
     expect(BESTIARY_PORTRAITS.length).toBe(7);
     expect(new Set(BESTIARY_PORTRAITS).size).toBe(7);
   });

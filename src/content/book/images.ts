@@ -6,11 +6,11 @@ import { ITEM_BY_ID } from '../items';
 import { POTION_IDS } from '../potions';
 import { HEART_KINDS } from '../heart-art';
 
-/** `lesson/<name>`: the thirty-seven mechanic captures the book uses, one file each in `public/book/lesson/` (or pending). */
+/** `lesson/<name>`: the mechanic captures the book uses, one file each in `public/book/lesson/` (or pending). */
 export const LESSON_IMAGES = [
   'blocks', 'polarity', 'step', 'behind-wall', 'dig', 'pit', 'minimap', 'counters',
-  'bomb', 'positive-bomb', 'crates', 'lava', 'water', 'sanctuary', 'practice', 'ring', 'way-down',
-  'drink', 'alembic', 'kitchen', 'convert', 'parts', 'boss-room', 'paths', 'state',
+  'bomb', 'positive-bomb', 'crates', 'kick', 'water', 'sanctuary', 'practice', 'ring', 'way-down',
+  'drink', 'alembic', 'kitchen', 'convert', 'parts', 'being-parts', 'alembic-ingredients', 'active-hand', 'ally-gift', 'nourishment', 'potion-effects', 'boss-room', 'paths', 'state',
   'creatures', 'white-bomb', 'throw', 'chests', 'toll', 'grow',
   // the prologue's pages 3 to 5 (owner, 2026-11-13): the sky, the warm boss, the seal, the omen, the cleared room, mastery
   'sky', 'warm-boss', 'seal', 'omen', 'room-clear', 'mastery',

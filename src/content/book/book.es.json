@@ -39,16 +39,16 @@
           "south": { "id": "1-crate-loot-s", "layout": "lesson", "title": "Cajas", "text": "Rompe las cajas para conseguir botín: llaves, corazones, bombas, comida o pociones.", "image": "lesson/crates", "key": "cast" }
         },
         "roots-spring": {
-          "north": { "id": "1-spring-n", "layout": "lesson", "title": "Fuego y lava", "text": "En las raíces no hay. Más abajo, el fuego y la lava queman. El agua apaga el fuego y vuelve piedra la lava.", "image": "lesson/lava" },
+          "north": { "id": "1-kick-throw-n", "layout": "lesson", "title": "Patea y lanza", "text": "Con las manos llenas pateas al tocar un cubo. Un cubo lanzado daña más a las proyecciones si es duro y rápido.", "image": "lesson/kick", "key": "throw" },
           "south": { "id": "1-spring-s", "layout": "lesson", "title": "Agua", "text": "Cruza andando lo poco hondo. En agua honda, pulsa {jump} para subir a nado.", "image": "lesson/water", "key": "jump" }
         },
         "roots-gift": {
           "north": { "id": "1-gift-n", "layout": "lesson", "title": "El Santuario", "text": "El Límite guarda este cofre. Toma el regalo rápido, o haz una meditación breve y recibe uno mejor.", "image": "lesson/sanctuary" },
-          "south": { "id": "1-gift-s", "layout": "lesson", "title": "Prácticas", "text": "Una práctica es una forma de crecer. Tómala y cambiará lo que puedes hacer, y quién eres.", "image": "lesson/practice", "key": "inventory" }
+          "south": { "id": "1-practices-s", "layout": "lesson", "title": "Prácticas", "text": "Al repetir algo lo conviertes en una práctica: una forma de crecer. Cambia lo que puedes hacer y quién eres.", "image": "lesson/practice", "key": "inventory" }
         },
         "roots-door": {
-          "north": { "id": "1-door-n", "layout": "lesson", "title": "Vuelve", "text": "Las raíces te recuerdan. Pasa por todas las salas antes de irte y la próxima vez los muros dirán más.", "image": "lesson/ring" },
-          "south": { "id": "1-door-s", "layout": "lesson", "title": "La bajada", "text": "La bajada pide un precio: una cosa que lleves. Una llave, una bomba, un bloque o un corazón.", "image": "lesson/way-down" }
+          "north": { "id": "1-return-n", "layout": "prose", "text": "Las raíces te recuerdan. Pasa por todas las salas antes de irte y la próxima vez los muros dirán algo diferente." },
+          "south": { "id": "1-descent-s", "layout": "lesson", "title": "La bajada", "text": "Para seguir profundizando en ti mism@, deberás dejar algo atrás: una llave, una bomba, un bloque o un corazón.", "image": "lesson/way-down" }
         }
       }
     },
@@ -57,40 +57,40 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "2-hall-n", "layout": "plate", "title": "Tónico sencillo", "subtitle": "Sin receta", "text": "Lo que sale del alambique cuando ninguna receta encaja. Sencillo, pero nunca nada.", "note": "Devuelve medio corazón.", "image": "icon/potion/plain-tonic" },
-          "south": { "id": "2-hall-s", "layout": "lesson", "title": "Ingredientes", "text": "Una proyección liberada deja a veces una parte: carne, mente, corazón o esencia. Los bloques también sirven.", "image": "lesson/parts" }
+          "north": { "id": "2-potions-n", "layout": "lesson", "title": "Pociones", "text": "Puedes encontrar pociones en cajas y cofres, o prepararlas en el alambique de un laboratorio.", "image": "icon/potion/plain-tonic" },
+          "south": { "id": "2-being-parts-s", "layout": "plate", "title": "Las cuatro partes", "subtitle": "Pociones en el alambique", "text": "Todos los seres tienen cuerpo, mente, corazón y esencia. A veces dejan una de esas partes atrás.", "image": "lesson/being-parts", "note": "O cámbialas con las entidades." }
         },
         "roots-step": {
-          "north": { "id": "2-step-n", "layout": "plate", "title": "Comida contundente", "subtitle": "En la cocina", "text": "Una parte de carne: comida ligera, medio corazón. Corazón, mente o esencia: comida contundente, un corazón.", "image": "icon/potion/meal-hearty" },
-          "south": { "id": "2-step-s", "layout": "lesson", "title": "El alambique", "text": "En los pisos 2, 4, 6 y 8. Échale hasta tres partes o bloques y tócalo con una intención buena.", "image": "lesson/alembic", "key": "place" }
+          "north": { "id": "2-cook-meal-n", "layout": "lesson", "title": "Cocinar", "text": "En algunos pisos. Añade 1 parte: cuerpo, ligera (½♥); mente, corazón o esencia, contundente (1♥). Se apaga tras 3 usos.", "image": "lesson/kitchen", "key": "place" },
+          "south": { "id": "2-alembic-s", "layout": "lesson", "title": "El alambique", "text": "En algunos pisos aparece el alambique. Añade a él ingredientes y podrás crear pociones con efectos únicos.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
-          "north": { "id": "2-dig-n", "layout": "lesson", "title": "La cocina", "text": "En los pisos 1, 3, 5 y 7. Dale una parte y te cocina una comida. Tres comidas y se apaga su fuego.", "image": "lesson/kitchen", "key": "place" }
+          "north": { "id": "2-ingredients-n", "layout": "lesson", "title": "Ingredientes", "text": "Puedes usar partes de los seres y bloques como ingredientes. Combínalos en el alambique para preparar pociones.", "image": "lesson/alembic-ingredients" }
         },
         "roots-mend": {
-          "south": { "id": "2-mend-s", "layout": "lesson", "title": "Pociones", "text": "Lo que dejan las proyecciones liberadas puede volverse poción. Con un frasco encima de la mano, bébelo.", "image": "lesson/drink", "key": "drink" }
+          "south": { "id": "2-consume-s", "layout": "lesson", "title": "Comer y beber", "text": "Selecciona la comida o la poción en la mano activa y pulsa el control de abajo para consumirla.", "image": "lesson/drink", "key": "drink" }
         },
         "roots-pit": {
-          "south": { "id": "2-pit-s", "layout": "plate", "title": "Brebaje restaurador", "subtitle": "Receta", "text": "Dos partes de carne.", "image": "icon/potion/restoring-draught" }
+          "south": { "id": "2-active-hand-s", "layout": "lesson", "title": "Mano activa", "text": "El recuadro blanco marca el objeto activo. Al seleccionarlo lees su descripción. Es el que colocas, comes o bebes.", "image": "lesson/active-hand" }
         },
         "roots-bridge": {
-          "south": { "id": "2-bridge-s", "layout": "plate", "title": "Tintura de aplomo", "subtitle": "Receta", "text": "Una parte de carne del camino del cuerpo y un bloque de piedra honda u obsidiana.", "image": "icon/potion/footing-tincture" }
+          "south": { "id": "2-allied-projections-s", "layout": "lesson", "title": "Proyecciones aliadas", "text": "Lanza intenciones positivas a una proyección para que se ponga de tu lado.", "image": "lesson/convert", "key": "polarity" }
         },
         "roots-seal": {
-          "north": { "id": "2-seal-n", "layout": "plate", "title": "Tónico de muelle", "subtitle": "Receta", "text": "Una parte de corazón del camino del cuerpo.", "image": "icon/potion/spring-tonic" }
+          "north": { "id": "2-alchemy-n", "layout": "prose", "text": "Las intenciones con las que haces las cosas también llegan a quien se sienta a tu mesa. Así es la alquimia de cada día: tus intenciones dejan huella en lo que haces y, a través de ello, en los demás." }
         },
         "roots-crates": {
-          "north": { "id": "2-crates-n", "layout": "plate", "title": "Infusión clara", "subtitle": "Receta", "text": "Dos partes de mente de dos proyecciones distintas.", "image": "icon/potion/clear-infusion" }
+          "north": { "id": "2-recipe-book-n", "layout": "lesson", "title": "Recetario de las raíces", "text": "El Recetario de las raíces reúne recetas con partes de seres. Encuentra la práctica para abrir el libro.", "image": "icon/item/bookofsecrets" }
         },
         "roots-spring": {
-          "north": { "id": "2-spring-n", "layout": "plate", "title": "Tintura de la pregunta", "subtitle": "Receta", "text": "Una parte de mente de la familia de la duda y un bloque de mineral de hierro.", "image": "icon/potion/questioning-tincture" }
+          "north": { "id": "2-nourishment-n", "layout": "lesson", "title": "El arte de nutrirte", "text": "Esta práctica abre un recetario de pociones que solo usan ingredientes vegetales y minerales.", "image": "lesson/nourishment" }
         },
         "roots-gift": {
-          "south": { "id": "2-gift-s", "layout": "plate", "title": "Tónico de brasa", "subtitle": "Receta", "text": "Una parte de corazón del camino de la voluntad.", "image": "icon/potion/ember-tonic" }
+          "south": { "id": "2-ally-gifts-s", "layout": "lesson", "title": "Regalos de aliados", "text": "Tras superar cuatro salas cerradas contigo, una proyección aliada puede regalarte una parte cuando la necesites.", "image": "lesson/ally-gift" }
         },
         "roots-door": {
-          "north": { "id": "2-door-n", "layout": "plate", "title": "Brebaje paciente", "subtitle": "Receta", "text": "Un corazón y una mente de la misma proyección, del camino de la voluntad.", "image": "icon/potion/patient-draught" },
-          "south": { "id": "2-door-s", "layout": "plate", "title": "Brebaje berserker", "subtitle": "Receta", "text": "Dos partes de corazón del camino de la voluntad y un bloque de obsidiana.", "image": "icon/potion/berserker-draught" }
+          "north": { "id": "2-beyond-the-roots-n", "layout": "prose", "text": "Las raíces te sostienen, pero no marcan hasta dónde puedes crecer. Más allá aún hay cocinas encendidas y alambiques por descubrir. Lo que encuentres quizá no sea lo que saliste a buscar. Será mucho mejor." },
+          "south": { "id": "2-potion-effects-s", "layout": "lesson", "title": "Efectos de las pociones", "text": "En pantalla verás los efectos de tus pociones activas. Algunas mejoran tus estadísticas; otras te prestan habilidades de prácticas, te teletransportan o cambian las prácticas que llevas o las que encuentras en el piso.", "image": "lesson/potion-effects" }
         }
       }
     },
