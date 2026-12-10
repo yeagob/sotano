@@ -9779,6 +9779,7 @@ export class Game {
         const active=b.z>=EGO_BOSS_START_Z||encounter.attack!=='idle';
         if(active){
           const result=encounter.combat(dt,previous,{x:b.x,y:b.y+b.h*.5,z:b.z},this.polarity==='positive');
+          if(result.taunt)this.egoFace?.say(t(result.taunt));
           if(result.cue){
             const a=encounter.contact, dx=a.x-b.x,dz=a.z-b.z;
             const pan=(dx*Math.cos(this.player.yaw)-dz*Math.sin(this.player.yaw))/Math.max(4,Math.hypot(dx,dz));
@@ -9846,7 +9847,8 @@ export class Game {
       this.egoFace?.setAnchor(encounter.contact,encounter.facing);
       this.egoFace?.update(dt,{ speaking:this.egoSpeaking, beat:this.egoPhase?.cursor?.next??0, dissolve:encounter.dissolve, voice:encounter.phase==='approach'?encounter.voiceAmount:0,
         reducedMotion:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
-      this.showEgoBar(encounter.phase==='approach' && b.z>=EGO_BOSS_START_Z,encounter.hp);
+      this.showEgoBar(encounter.phase==='approach' && b.z>=EGO_BOSS_START_Z && !this.player.dead,encounter.hp,
+        !testPaused && encounter.taunt ? t(encounter.taunt) : undefined);
       if(encounter.phase==='release' || encounter.phase==='sun'){
         const t=encounter.dissolve;
         const smooth=(x:number)=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u);};
@@ -9975,8 +9977,8 @@ export class Game {
     encounter.recordReinforcements(spawned);
   }
 
-  private showEgoBar(show:boolean,hp:number) {
-    this.hud.bossBar(show?{name:t('level.ego'),ratio:hp}:null);
+  private showEgoBar(show:boolean,hp:number,caption?:string) {
+    this.hud.bossBar(show?{name:t('level.ego'),ratio:hp,caption}:null);
   }
 
   /** The ascent companions and the ending of illumination, once a frame in the sky (ILLUMINATION.md). */

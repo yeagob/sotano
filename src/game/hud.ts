@@ -144,6 +144,7 @@ export class Hud {
   private bossFill = $('bossfill');
   private bossLove = $('bosslove');
   private bossName = $('bossname');
+  private bossCaption = $('bosscaption');
   private heartsEl = $('hearts');
   private heartsRow = $('hearts-row');
   /** The spirit (sky only): its outline round the hearts and its number; -1 until first drawn. */
@@ -819,7 +820,9 @@ export class Hud {
   /** The boss bar. With `turn` it is the conversion bar of a hostile boss (combat/polarity.ts): a centre mark,
    *  the cold fill up to the middle and the captive fill past it, so harm empties it and love fills it to the
    *  top (DECISIONS §14.10). Without it, a plain fill (an allied boss, the sky's presences). */
-  bossBar(boss: { name: string; ratio: number; turn?: boolean } | null) {
+  bossBar(boss: { name: string; ratio: number; turn?: boolean; caption?: string } | null) {
+    const caption = boss?.caption ?? '';
+    if (this.bossCaption.textContent !== caption) this.bossCaption.textContent = caption;
     this.bossEl.hidden = !boss;
     if (!boss) return;
     this.bossName.textContent = boss.name;

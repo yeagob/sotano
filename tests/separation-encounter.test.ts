@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {EGO_CHARGE_DAMAGE,EGO_MOTION_PERIOD,EGO_VOICE_HOLD_SECONDS,SeparationEncounter,separationMotion,sweptCharge,type EgoPoint} from '../src/ego/separation-encounter';
+import {EGO_BOSS_START_Z,EGO_CHARGE_DAMAGE,EGO_MOTION_PERIOD,EGO_VOICE_HOLD_SECONDS,SeparationEncounter,separationMotion,sweptCharge,type EgoPoint} from '../src/ego/separation-encounter';
 const at:EgoPoint={x:0,y:1.9,z:1000};
 const frame=(e:SeparationEncounter,p=at,positive=false)=>e.combat(1/60,p,p,positive);
 function phase(e:SeparationEncounter,state:string,p=at){
@@ -76,4 +76,37 @@ it('keeps the first ten shots from collapsing the Ego health bar, even with heav
   expect(boosted.hp).toBeLessThan(.9);
   for(let i=0;i<300;i++)boosted.hit(999);
   expect(boosted.hp).toBeGreaterThan(.5);
+});
+
+it('lifts to deliver distinct clues without stun or damage, then leaves the charge intact',()=>{
+  const e=new SeparationEncounter();
+  const lines:string[]=[];
+  let peak=0;
+  let charged=false;
+  for(let i=0;i<60*90&&lines.length<3;i++){
+    const r=frame(e);
+    if(r.taunt)lines.push(r.taunt);
+    if(e.taunt){
+      peak=Math.max(peak,e.contact.y);
+      expect(r.hold).toBeUndefined();
+      expect(r.impact).toBeUndefined();
+    }
+    if(r.cue==='charge')charged=true;
+  }
+  expect(lines).toEqual(['ego.taunt.fear','ego.taunt.damage','ego.taunt.ending']);
+  expect(peak).toBeGreaterThan(7.9);
+  expect(charged).toBe(true);
+  expect(e.phase).toBe('approach');
+});
+
+it('withdraws the clue when you leave the arena and never fires it during the final dialogue',()=>{
+  const e=new SeparationEncounter();
+  phase(e,'taunt');
+  expect(e.taunt).toBe('ego.taunt.fear');
+  frame(e,{...at,z:EGO_BOSS_START_Z-2});
+  expect(e.taunt).toBeUndefined();
+  phase(e,'charge');
+  for(let i=0;i<60&&e.phase==='approach';i++)frame(e,at,true);
+  expect(e.phase).toBe('recoil');
+  expect(e.taunt).toBeUndefined();
 });
