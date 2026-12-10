@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Carried } from '../src/entities/player';
 import { MAT } from '../src/content/materials';
-import { PARTS, type PartKind } from '../src/content/parts';
+import { IMAGINATION_NAMES, PARTS, type PartKind } from '../src/content/parts';
 import { LINEAGE, PATTERN_PATH } from '../src/content/patterns';
 import { POTION_IDS, POTIONS, flaskRooms } from '../src/content/potions';
 import { ECHO, FALLBACK, ICE, RECIPES, brewOf, partsOf, resolve, topMatches } from '../src/content/recipes';
@@ -41,7 +41,7 @@ const SAMPLES: [string, Carried[]][] = [
 
 describe('the paths and lineages of the patterns', () => {
   it('every pattern that leaves parts has a path', () => {
-    for (const p of PARTS.filter(p => !['ice-giant','mountain-goat','golden-eagle','harbour-ray','harbour-shark'].includes(p.source))) expect(PATTERN_PATH[p.source], p.source).toBeDefined();
+    for (const p of PARTS.filter(p => !(p.source in IMAGINATION_NAMES) && !['ice-giant','mountain-goat','golden-eagle','harbour-ray','harbour-shark'].includes(p.source))) expect(PATTERN_PATH[p.source], p.source).toBeDefined();
   });
 
   it('names only patterns that exist, and every lineage starts at its own first form', () => {

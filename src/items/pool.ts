@@ -41,12 +41,16 @@ export class ItemPools {
   private reservedIds = new Set<string>();
   private taken = new Set<string>();
   private all: string[];
+  private seeded: string[];
+  private runtimeLootOnly: ReadonlySet<string>;
   private quality = new Map<string, number>();
 
   constructor(items: readonly ItemDef[]) {
     // Sky gifts and promised pieces are left out of everything built here, so the fallback to `all` can never hand one out.
     const drawable = items.filter(i => !isHandedOut(i));
     this.all = drawable.map(i => i.id);
+    this.seeded = drawable.filter(i => !i.runtimeLootOnly).map(i => i.id);
+    this.runtimeLootOnly = new Set(drawable.filter(i => i.runtimeLootOnly).map(i => i.id));
     for (const item of drawable) this.quality.set(item.id, item.quality);
     for (const item of drawable) {
       for (const [pool, weight] of Object.entries(item.pools) as [PoolName, number][]) {
@@ -61,11 +65,12 @@ export class ItemPools {
    *  (the tutorial floor holds only gentle practices); if nothing that gentle is left, the cap is
    *  dropped rather than leaving a pedestal empty. */
   reserve(slots: readonly { key: string; pool: PoolName; maxQuality?: number }[], rng: Rng) {
+    if (!this.seeded.length) return;
     for (const s of slots) {
       const cap = s.maxQuality ?? Infinity;
-      const free = (id: string) => !this.reservedIds.has(id);
+      const free = (id: string) => !this.runtimeLootOnly.has(id) && !this.reservedIds.has(id);
       const gentle = (id: string) => free(id) && (this.quality.get(id) ?? 0) <= cap;
-      const id = this.pick(s.pool, rng, this.all.some(gentle) ? gentle : free);
+      const id = this.pick(s.pool, rng, this.seeded.some(gentle) ? gentle : free, this.seeded);
       this.reserved.set(s.key, id);
       this.reservedIds.add(id);
     }
@@ -90,7 +95,7 @@ export class ItemPools {
    */
   drawRoots(rng: Rng, band: readonly [number, number] | undefined, avoid: ReadonlySet<string>): string {
     const inBand = (id: string) => !band || ((this.quality.get(id) ?? 0) >= band[0] && (this.quality.get(id) ?? 0) <= band[1]);
-    return this.pick('treasure', rng, id => !this.reservedIds.has(id) && !this.taken.has(id) && !avoid.has(id) && inBand(id));
+    return this.pick('treasure', rng, id => !this.runtimeLootOnly.has(id) && !this.reservedIds.has(id) && !this.taken.has(id) && !avoid.has(id) && inBand(id), this.seeded);
   }
 
   /** The player got this item (from anywhere): it won't be drawn again at runtime. */
@@ -121,7 +126,7 @@ export class ItemPools {
   }
 
   /** Weighted pick (one uniform draw) from a pool, falling back to treasure, then any unused item, then anything. */
-  private pick(pool: PoolName, rng: Rng, ok: (id: string) => boolean): string {
+  private pick(pool: PoolName, rng: Rng, ok: (id: string) => boolean, all = this.all): string {
     const u = rng.next();
     for (const p of [pool, 'treasure'] as PoolName[]) {
       const entries = [...(this.weights.get(p) ?? new Map()).entries()].filter(([id]) => ok(id));
@@ -131,7 +136,7 @@ export class ItemPools {
       for (const [id, w] of entries) { r -= w; if (r < 0) return id; }
       return entries[entries.length - 1][0];
     }
-    const unused = this.all.filter(ok);
-    return unused.length ? unused[Math.floor(u * unused.length)] : this.all[Math.floor(u * this.all.length)];
+    const unused = all.filter(ok);
+    return unused.length ? unused[Math.floor(u * unused.length)] : all[Math.floor(u * all.length)];
   }
 }

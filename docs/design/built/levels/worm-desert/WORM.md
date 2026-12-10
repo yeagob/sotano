@@ -66,7 +66,7 @@ The owner's corrections (2026-11-28): the worm can be killed, but only by explos
 
 ## Steering it
 
-When it is tame, the fight shows no toast about how to steer it. Seated on its head, the rider no longer walks: **move steers** the worm in the direction pressed, relative to the view. A tame worm answers quickly (owner): it turns at 1.5 radians a second, so it reverses its course at full speed in about two seconds and goes anywhere in the desert at full speed (8 blocks a second). A wild worm keeps its slow, heavy turn (0.12 radians a second, 6 blocks a second).
+When it is tamed, a localized toast announces that it is an ally and, when seated on its head, that the player is steering it. Boarding a wild back is announced separately. The existing top-centre boss slot displays the actual progress toward taming (positive head power out of 1000) and swallowed blasts out of three while the living worm is visible nearby; the bar represents taming, not health, and a real room boss takes precedence. Seated on its head, the rider no longer walks: **move steers** the worm in the direction pressed, relative to the view. A tame worm answers quickly (owner): it turns at 1.5 radians a second, so it reverses its course at full speed in about two seconds and goes anywhere in the desert at full speed (8 blocks a second). A wild worm keeps its slow, heavy turn (0.12 radians a second, 6 blocks a second).
 
 **Only inside the desert: its edge is an invisible wall** (owner). The limit is the desert's edge, 150 blocks from the basin's centre: the head is never steered farther than 142 blocks (the edge less the worm's half width), so the whole body stays on the deep sand. Steered outward, a tame worm runs up to the wall at full speed and slides along it; in the last 6 blocks (30 when wild) a heading loses its outward part and leans inward. The fight shows no toast for it, not even when the worm will not leave the deep sand.
 
@@ -98,7 +98,7 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 | Strike | one heart, once per leap, only to a body not riding it |
 | Back | 3 blocks over the sand; plates rise and fall 1.5 blocks |
 | Speed | 6 blocks a second wild, 8 tame; turns at 0.12 radians a second wild, 1.5 tame |
-| Calm | 12 positive intentions on the head, from the head |
+| Calm | positive intention power totalling 1000 on the head, from the head |
 | Steering limit | the desert's edge (150 blocks from the centre) is a wall: the head within 142, the body within 150 |
 | Appearance | after 30 s in the desert (35 s the first time in a run), reset on leaving it; a loud tremor first |
 | Bite window | 25 to 45 s a surfacing, seeded; then it sinks |
@@ -120,3 +120,5 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 A grounded foot on diamond silences attacks but does not interrupt the worm’s already committed route or a mounted ride. After that pass it dives, and it cannot begin another ambush until the player steps onto sand. Jumping, crossing stone and waiting inside the keep do not release the refuge. Its body has no passable seams and its mouth cuts extra headroom above the rider’s lane.
 
 After a kill, a new wild worm approaches after 120–180 seconds of actual walking on desert sand. Standing still, riding the corpse, walking on another material or leaving the game does not count. The knife pedestal is unique. After a tame dismount there is no replacement or new attack; occasional soft sand ripples circle the player's feet.
+
+Taming counts 1000 points of effective positive intention power, not a fixed number of shots. Each valid hit is consumed once and contributes its flight-adjusted intention damage. Existing tame saves remain tame; legacy partial hit counts retain their raw numerical value as power without scaling or granting a free tame. New saves mark `warmthVersion: 1`.

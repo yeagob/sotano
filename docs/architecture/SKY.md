@@ -2,6 +2,8 @@
 
 Up: [Architecture](README.md)
 
+**Generation 57:** [Cloud sanctuaries](../design/built/levels/CLOUD-SANCTUARIES.md) supersede the fixed tower topology below. Generations 50–56 keep that original layout. Gameplay systems and the Totality chain remain shared.
+
 Status: **accepted with changes, not built.** Engineer's proposal (2026-11-03), critiqued by the architect and ruled by the mediator in the three-party review: [../reviews/sky.md](../reviews/sky.md). This page is the plan the work packages of §16 build. Ids in brackets (B1, M5, m9…) point to the review's rulings.
 
 The design this builds is in [the realm of the sky](../design/not-built/sky/README.md) (laws, [guardians](../design/not-built/sky/guardians/README.md), [minions](../design/not-built/sky/minions/README.md), [hindrances](../design/not-built/sky/abilities/README.md)), [Totality](../design/not-built/levels/TOTALITY.md), [the endgame](../design/not-built/story/ENDGAME.md), [the return](../design/not-built/levels/ENDING-AND-RETURN.md), [meta-progression](../design/not-built/story/META-PROGRESSION.md) and the [triple jump](../design/not-built/player/MOVEMENT-ABILITIES.md). Line numbers below are those of `src/game/game.ts` at `20b1d54` (checked by the mediator); a package re-finds them before editing.

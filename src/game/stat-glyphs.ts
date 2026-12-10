@@ -81,5 +81,5 @@ export function formattedMod(m: StatModSpec): string {
   return amount;
 }
 
-export const statModsHtml = (mods: readonly StatModSpec[]): string =>
-  mods.map(m => `<span class="stat-chip" title="${escape(statLabel(m.stat))}">${statGlyph(m.stat)} ${escape(formattedMod(m))}</span>`).join(' ');
+export const statModsHtml = (mods: readonly StatModSpec[], labels = false): string =>
+  mods.map(m => `<span class="stat-chip" title="${escape(statLabel(m.stat))}">${statGlyph(m.stat)} ${labels ? `${escape(statLabel(m.stat))} ` : ''}${escape(formattedMod(m))}</span>`).join(' ');

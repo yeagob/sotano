@@ -111,7 +111,7 @@ describe('the diamond castle (#661)', () => {
     if (mounted) {
       const h = worm.segments[0]; Object.assign(body, { x: h.x, y: h.top, z: h.z, onGround: false });
       expect(worm.support(body, false)).toBe('mounted');
-      for (let i = 0; i < WORM.tameHits; i++) worm.intention(h.x, h.top - 1, h.z, true);
+      for (let i = 0; i < WORM.tamePower / 100; i++) worm.intention(h.x, h.top - 1, h.z, true, 100);
       expect(worm.seated).toBe(true);
       let riderSamples = 0;
       for (let k = 0; k < 1800 && worm.head.z < castle.gate.z+20; k++) {

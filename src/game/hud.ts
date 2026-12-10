@@ -26,6 +26,7 @@ import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/pal
 import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, chakraSynergyId, isChakra } from '../content/chakras';
 import { materialTexture } from '../render/atlas';
 import { applyPaletteCss, hudIconUrl, iconDataUrl } from '../render/icons';
+import { PART_BY_ID, PARTS as PROJECTION_PARTS } from '../content/parts';
 import { createSpiritRing, paintSpiritRing } from '../render/spirit-ring';
 import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floor';
 import { AIR } from '../content/materials';
@@ -59,7 +60,9 @@ import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTE
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
-import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
+import { recipeBook, recipeBookHtml } from './recipe-book';
+import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
+import artOfNourishment from '../content/items/art-of-nourishment';
 import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
 import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
@@ -109,8 +112,8 @@ export function floorLabel(depth: number): string {
 }
 
 /** The tabs of the screen: the menu (pause, controls, language), the practices, the star map (D15 of #149), and the
- *  Recipe Book (only while the Book of Secrets is held: the `recipes` stat). */
-export type ScreenTab = 'menu' | 'items' | 'map' | 'recipes' | 'photos';
+ *  independently unlocked recipe books. */
+export type ScreenTab = 'menu' | 'items' | 'map' | RecipeTab | 'photos';
 
 /** The objects of one exchange in one phrase, in the player's language: "A", "A and B" or "A, B and C" (one message per
  *  count, so the word order can change). A card names at most three (MAX_OFFER_PARTS), so a fourth is never asked for. */
@@ -166,11 +169,10 @@ export class Hud {
   private depthEl = $('depth');
   private invEl = $('inventory');
   private mapEl = $('starmap');
-  /** The Recipe Book's tab (recipe-book.ts); its tab button shows only while the practice is held. */
+  /** Both recipe tabs use the same pane. Each loses its new mark the first time it is opened. */
   private bookEl = $('recipebook');
-  private recipesHeld = false;
-  /** The book has been opened since the practice was taken: its tab loses the new mark. */
-  private recipesRead = false;
+  private recipeTabs = this.overlay.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab="recipes"], .tabs button[data-tab="nourishment"]');
+  private recipeRead: Record<RecipeTab, boolean> = { recipes: false, nourishment: false };
   private photosEl = $('photos');
   private stripEl = $('photostrip');
   private photoTakeEl = $('phototake');
@@ -500,7 +502,7 @@ export class Hud {
 
   /** Redraws the controls list when the rows the player meets change (an item, a stat or the star map gained or lost). */
   private syncControls(g: Game) {
-    const rows = visibleControlRows({ stat: n => g.stats.get(n), holds: id => g.inventory.has(id), starMapSeen: g.starMapSeen });
+    const rows = visibleControlRows({ stat: n => n === 'recipes' && g.recipeAccess.nourishment ? 1 : g.stats.get(n), holds: id => g.inventory.has(id), starMapSeen: g.starMapSeen });
     if (rows.length === this.controlRows.length && rows.every((r, i) => r === this.controlRows[i])) return;
     this.controlRows = rows;
     this.renderControls();
@@ -515,7 +517,7 @@ export class Hud {
     const nr = document.getElementById('newrun');
     if (nr) nr.textContent = t('pause.newRun');
     for (const b of document.querySelectorAll<HTMLElement>('#overlay .tabs button')) {
-      b.textContent = t(b.dataset.tab === 'items' ? 'inv.title' : b.dataset.tab === 'map' ? 'tab.map' : b.dataset.tab === 'recipes' ? 'tab.recipes' : b.dataset.tab === 'photos' ? 'tab.photos' : 'tab.menu');
+      b.textContent = t(b.dataset.tab === 'items' ? 'inv.title' : b.dataset.tab === 'map' ? 'tab.map' : b.dataset.tab === 'recipes' ? 'tab.recipes' : b.dataset.tab === 'nourishment' ? 'tab.nourishment' : b.dataset.tab === 'photos' ? 'tab.photos' : 'tab.menu');
     }
     const rot = document.getElementById('rotate');
     if (rot) rot.textContent = t('touch.rotate');
@@ -547,7 +549,7 @@ export class Hud {
   get mapShown() { return this.screenOpen && this.screenTab === 'map'; }
 
   /** The Recipe Book is the tab on screen: navigate scrolls it, pick does nothing. */
-  get recipesShown() { return this.screenOpen && this.screenTab === 'recipes'; }
+  get recipesShown() { return this.screenOpen && isRecipeTab(this.screenTab); }
 
   get photosShown() { return this.screenOpen && this.screenTab === 'photos'; }
   get photoEnlarged() { return this.photosShown && this.photoBig; }
@@ -1845,35 +1847,37 @@ export class Hud {
     else this.openScreen(g, 'map');
   }
 
-  /** J, D-pad Down and the Recipes tab: the screen on the Recipe Book, or closed when the book is what it shows.
-   *  The game calls it only while the Book of Secrets is held. */
+  /** J and D-pad Down open the first available recipe book, or close the one on screen. */
   recipesKey(g: Game) {
-    if (recipesKeyOutcome(this.screenOpen, this.screenTab) === 'close') this.closeScreen(g);
-    else this.openScreen(g, 'recipes');
+    const target = recipeKeyTarget(g.recipeAccess, this.screenOpen, this.screenTab);
+    if (target === 'close') this.closeScreen(g);
+    else if (target) this.openScreen(g, target);
   }
 
-  /** Scrolls the Recipe Book a step (navigate up or down on its tab). */
+  /** Arrows and the d-pad switch books only when both are available. */
+  switchRecipeBook(g: Game, dx: number) {
+    const next = neighboringRecipeTab(g.recipeAccess, this.screenTab, dx);
+    if (next) g.act('tab-' + next);
+  }
+
   scrollRecipes(dy: number) {
     this.overlay.scrollBy({ top: dy * 120 });
   }
 
-  /** The Recipes tab shows only while the practice is held; it carries a mark until the book is first opened. A book
-   *  on screen whose practice has gone (a toll took it) falls back to the menu. */
   private syncRecipesTab(g: Game) {
-    const held = g.stats.get('recipes') >= 1;
-    if (held !== this.recipesHeld) {
-      this.recipesHeld = held;
-      if (!held) this.recipesRead = false;
-      if (!held && this.screenTab === 'recipes') { this.screenTab = 'menu'; if (this.screenOpen) this.renderScreen(g); }
+    const access = g.recipeAccess;
+    if (this.screenOpen && isRecipeTab(this.screenTab) && !access[this.screenTab]) this.renderScreen(g);
+    for (const button of this.recipeTabs) {
+      const tab = button.dataset.tab as RecipeTab;
+      if (!access[tab]) this.recipeRead[tab] = false;
+      button.hidden = !access[tab];
+      button.classList.toggle('new', access[tab] && !this.recipeRead[tab]);
     }
-    const tab = this.overlay.querySelector<HTMLElement>('.tabs button[data-tab="recipes"]');
-    if (!tab) return;
-    if (tab.hidden === held) tab.hidden = !held;
-    tab.classList.toggle('new', held && !this.recipesRead);
   }
 
   private renderScreen(g: Game) {
-    if (this.screenTab === 'recipes' && g.stats.get('recipes') < 1) this.screenTab = 'menu';
+    const access = g.recipeAccess;
+    if (isRecipeTab(this.screenTab) && !access[this.screenTab]) this.screenTab = 'menu';
     if (this.screenTab === 'photos' && !this.photoCache.photos.length) { this.screenTab = 'menu'; this.photoBig = false; }
     this.photosEl.classList.toggle('viewer', this.screenTab === 'photos' && this.photoBig);
     if (this.screenTab === 'photos') {
@@ -1884,12 +1888,14 @@ export class Hud {
     this.showTab(this.screenTab);
     if (this.screenTab === 'items') this.renderInventory(g);
     if (this.screenTab === 'map') this.mapEl.innerHTML = starMapHtml(g.starMap(this.mapZoom >= MAP_PICKUP_ZOOM), activeDevice(), this.mapZoom, this.mapFocusRoom);
-    if (this.screenTab === 'recipes') {
-      this.recipesRead = true;
-      this.bookEl.innerHTML = recipeBookHtml(recipeBook(), {
+    if (isRecipeTab(this.screenTab)) {
+      this.recipeRead[this.screenTab] = true;
+      const plant = this.screenTab === 'nourishment';
+      this.bookEl.innerHTML = recipeBookHtml(recipeBook(plant ? 'plant-mineral' : 'beings'), {
         flask: id => iconDataUrl({ id: `flask.${id}`, icon: flaskIcon(id) }, 3),
         material: m => this.slotUrl(m),
-      }, activeDevice());
+        part: (kind, source) => iconDataUrl(PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!, 3),
+      }, activeDevice(), { nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
     }
   }
 

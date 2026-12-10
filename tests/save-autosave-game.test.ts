@@ -62,7 +62,7 @@ import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { encodeSeed, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, encodeSeed, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -72,6 +72,8 @@ import { applyImport, prepareImport, resumeSaved } from '../src/game/save-flow';
 import { emptyCache } from '../src/game/polaroid';
 import { PART_BY_ID } from '../src/content/parts';
 import { dwellerFloorOf } from '../src/content/presences';
+import { ITEM_BY_ID } from '../src/content/items';
+import { DEITIES } from '../src/sky/creatures/deities';
 
 type Any = any; // the tests reach the Game's private parts, as the other game tests do
 
@@ -148,9 +150,9 @@ describe('the autosave in a whole Game (#497)', () => {
     const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
     second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(new RegExp(`v56$`));
+    expect(second.g.seedLabel).toMatch(new RegExp(`v57$`));
     expect(settle(second.g)).toBeNull();
-    expect(second.g.snapshot(9200)?.header.genVersion).toBe(56);
+    expect(second.g.snapshot(9200)?.header.genVersion).toBe(57);
     kept(store);
   });
 
@@ -162,7 +164,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(orig.header.genVersion).toBe(51);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
-    expect(first.g.seedLabel).toMatch(new RegExp(`v56$`));
+    expect(first.g.seedLabel).toMatch(new RegExp(`v57$`));
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
     if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
     expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
@@ -264,6 +266,74 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(record.roots.page).toBe(3);
     expect(second.g.rootsMastery).toBe(snap.inputs.mastery);
     kept(store);
+  });
+
+  it('continues a Koala victory without duplicating an intervening dungeon pickup or replaying its claimed gift', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs, CLOUD_SANCTUARIES_GENERATION);
+    const live = first.g as Any;
+    const enterSky = (g: Any) => {
+      const p = g.skyRealm().plans.tree.deck;
+      g.passRealm({ to: 'sky', at: [p.x, p.y, p.z], float: true });
+    };
+    expect(settle(first.g)).toBeNull();
+
+    const ordinary = ITEM_BY_ID.get('kiai')!;
+    const b = first.g.player.body;
+    const original = live.pickups.add('item', b.x, b.y, b.z + 1, live.room, ordinary);
+    const count = (g: Any, id: string) => g.inventory.items.filter((p: Any) => p.def.id === id).length;
+    expect(first.autosave.saveNow(first.g)).toBe(true);
+    await first.autosave.flush();
+    const baseline = (await first.autosave.savedRun())!;
+    expect(baseline.things.pickups.some(q => q.item === ordinary.id)).toBe(true);
+    expect(live.absorbPickup(original)).toBe(true);
+    expect(count(live, ordinary.id)).toBe(1);
+
+    enterSky(live);
+    const sky = live.sky;
+    const koala = sky.creatures.deityOf('koala');
+    const k = koala.actor;
+    first.g.player.spawnAt(k.body.x + 1, k.body.y, k.body.z);
+    sky.creatures.update(.01, 1);
+    for (let i = 0; i < DEITIES.koala.hits; i++) sky.creatures.touch(k.id, 'positive', true, k.body, 'intent');
+    const giftId = DEITIES.koala.won.gift!;
+    expect(live.pickups.list.some((q: Any) => q.item?.id === giftId)).toBe(true);
+    await first.autosave.flush();
+    const won = (await first.autosave.savedRun())!;
+    expect(won.story.lists.cloudWins).toEqual(['koala']);
+    expect(won.things).toEqual(baseline.things);
+    expect(won.practices).toEqual(baseline.practices);
+
+    const second = await game(encodeSeed(77), store, runs);
+    expect(second.saved.kind).toBe('resumable');
+    if (second.saved.kind !== 'resumable') throw new Error('Koala victory not saved');
+    expect(await resumeSaved(second.saved.snapshot, { game: second.g, autosave: second.autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    const continued = second.g as Any;
+    const recovered = continued.pickups.list.find((q: Any) => q.item?.id === ordinary.id);
+    expect(count(continued, ordinary.id)).toBe(0);
+    expect(continued.absorbPickup(recovered)).toBe(true);
+    expect(count(continued, ordinary.id)).toBe(1);
+    // Save that pickup coherently this time; the subsequently collected guardian item must not reroll it.
+    expect(settle(second.g)).toBeNull();
+    expect(second.autosave.saveNow(second.g)).toBe(true);
+    enterSky(continued);
+    expect(continued.sky.plans.floors.map((f: Any) => f.animal)).toEqual(['koala', 'panda']);
+    continued.sky.update(.01);
+    const gift = continued.pickups.list.find((q: Any) => q.item?.id === giftId);
+    expect(continued.absorbPickup(gift)).toBe(true);
+    await second.autosave.flush();
+
+    const third = await game(encodeSeed(77), store, runs);
+    if (third.saved.kind !== 'resumable') throw new Error('Koala gift not saved');
+    expect(third.saved.snapshot.story.lists.cloudGifts).toEqual([giftId]);
+    expect(await resumeSaved(third.saved.snapshot, { game: third.g, autosave: third.autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    const gifted = third.g as Any;
+    expect(count(gifted, ordinary.id)).toBe(1);
+    expect(gifted.pickups.list.some((q: Any) => q.item?.id === ordinary.id)).toBe(false);
+    expect(count(gifted, giftId)).toBe(1);
+    enterSky(gifted);
+    gifted.sky.update(.01);
+    expect(gifted.pickups.list.some((q: Any) => q.item?.id === giftId)).toBe(false);
   });
 
   it('unseals a completed room and checkpoints its cleared state and rewards for Continue', T, async () => {
@@ -783,7 +853,7 @@ it('does not wake Resistance in a dug pocket above the arena, but does on a real
 
 
 describe('tree labs save round trip', () => {
-  it.each([55, 56])('keeps both unlimited laboratories, including on Continue (G%s)', T, async generation => {
+  it.each([55, 56, 57])('keeps both unlimited laboratories, including on Continue (G%s)', T, async generation => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(42), store, runs, generation);
     const a = first.g as Any;

@@ -22,6 +22,8 @@ This folder has one document per practice, in a folder for its path. The two ste
 
 The Recipe Book, the menu tab the Book of Secrets opens (every recipe, every meal, what each presence takes): [RECIPE-BOOK](RECIPE-BOOK.md).
 
+[The Art of Nourishment](ART-OF-NOURISHMENT.md) is a separate practice and recipe book for the plant-and-mineral alternatives.
+
 A note on reach, the four practices that give a little of it back, and the cut to the starting reach: [Reach practices](REACH-PRACTICES.md).
 
 ## Index

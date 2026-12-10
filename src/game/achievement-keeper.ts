@@ -170,6 +170,9 @@ export class AchievementKeeper {
   /** Whether every variation of every projection has been seen: the criterion of `bestiary.full` (issue #360). */
   get bestiaryComplete(): boolean { return bestiaryComplete(this.record.firsts); }
 
+  /** Whether a practice was legitimately acquired in any run. Uses the existing personal record. */
+  discoveredPractice(id: string): boolean { return this.record.firsts?.practices?.includes(id) ?? false; }
+
   /**
    * Records a first time for the completion percentage (COMPLETION.md): the id is kept once, saved at once like an unlock.
    * Returns whether it was new. Nothing is written in the sandbox, the lab or a read-only record.

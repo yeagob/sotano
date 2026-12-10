@@ -56,6 +56,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   underground: D('a passage from the sky; the sky is not saved (§4)'), photoTaken: D('the album ids count'),
   // other realms: not saved (RUN-SAVE §4, open question 4)
   realm: D(CALM), stash: D('the inactive realm'), sky: D('the sky is rebuilt on entry'), dimension: D(CALM), released: D('realm sets'),
+  guardianGiftPickups: D('live Sky pickup provenance; confirmed claims and their practice delta are saved separately'),
   skyAir: D('the sky'), skyWind: D('the sky'), airForces: D('per frame'), companions: D('the ascent, in the sky'),
   ascentBlocks: D('the ascent, in the sky'), ascentSky: D('the ascent, in the sky'), companionChimes: D('the ascent'),
   // the record and debug: never in the run part (§6.3)
@@ -101,6 +102,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   journeyTaken: S('story.flags.journeyTaken, optional in older snapshots'),
   journeyNeedsClear: D('recomputed on Continue from the unclaimed pickup and restored body'),
   branchesAll: S('story.flags'), missileHinted: S('story.flags'), stoneGone: S('story.flags'), spirit: S('story.counters'),
+  cloudWins: S('story.lists'), cloudGifts: S('story.lists'),
   captures: S('story.counters'), elderEncounters: S('story.counters'), rootsHearts: S('story.counters'), builds: S('story.counters'),
   tunnels: S('extra.tunnels'), releases: S('extra.releases'), elderStory: S('extra.elder'), wanderLaps: S('extra.wanderLaps'),
   summoner: S('extra.summoner'), projectionSeq: S('extra.projectionSeq'), worm: S('extra.worm (calm only)'), iceGuards: S('extra.iceGuards (only in eligible generation)'),

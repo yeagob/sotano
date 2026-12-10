@@ -265,13 +265,43 @@ describe('the worm of the deep desert (#354)', () => {
     expect(worm.intention(head().x + 200, head().top, head().z, true)).toBe('miss');
   });
 
-  it('is tame after exactly TAME_HITS positive intentions on the head', () => {
+  it('counts actual positive power once per valid hit and preserves legacy progress safely', () => {
     const { worm, body } = rig();
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    const hit = () => { const h = worm.segments[0]; return worm.intention(h.x, h.top - 1, h.z, true); };
-    for (let i = 1; i < WORM.tameHits; i++) { expect(hit()).toBe('calm'); expect(worm.tamed).toBe(false); }
+    const h = worm.segments[0];
+    expect(worm.intention(h.x, h.top - 1, h.z, true, 3.5)).toBe('calm');
+    expect(worm.warmth).toBe(3.5);
+    expect(worm.intention(h.x, h.top - 1, h.z, true, 100)).toBe('calm');
+    expect(worm.warmth).toBe(103.5);
+    expect(worm.intention(h.x, h.top - 1, h.z, false, 9999)).toBe('nothing');
+    expect(worm.warmth).toBe(103.5);
+    expect(worm.intention(h.x, h.top - 1, h.z, true, 896.49)).toBe('calm');
+    expect(worm.tamed).toBe(false);
+    expect(worm.intention(h.x, h.top - 1, h.z, true, 0.02)).toBe('tame');
+    expect(worm.warmth).toBe(WORM.tamePower);
+    const save = worm.saveState();
+    expect(save.warmthVersion).toBe(1);
+    const copy = rig().worm;
+    copy.loadState(save);
+    expect(copy.tamed).toBe(true);
+    const old = { ...save, warmthVersion: undefined, tamed: false, warmth: 11 };
+    copy.loadState(old);
+    expect(copy.warmth).toBe(11);
+    expect(copy.tamed).toBe(false);
+    copy.loadState({ ...old, warmth: 12, tamed: true });
+    expect(copy.tamed).toBe(true);
+    expect(copy.warmth).toBe(12);
+  });
+
+  it('is tame after exactly 1000 positive intention power', () => {
+    const { worm, body } = rig();
+    until(worm, body, 'cruise');
+    for (let i = 0; i < 300; i++) frame(worm, body);
+    standOn(worm, body, 0);
+    const hit = () => { const h = worm.segments[0]; return worm.intention(h.x, h.top - 1, h.z, true, 100); };
+    for (let i = 1; i < WORM.tamePower / 100; i++) { expect(hit()).toBe('calm'); expect(worm.tamed).toBe(false); }
     expect(hit()).toBe('tame');
     expect(worm.tamed).toBe(true);
     expect(worm.seated).toBe(true);
@@ -282,7 +312,7 @@ describe('the worm of the deep desert (#354)', () => {
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     // steer east, then keep pressing outward for two minutes
     let farthest = 0, sawEdge = false, bodyFar = 0;
     for (let i = 0; i < 60 * 120; i++) {
@@ -313,7 +343,7 @@ describe('the worm of the deep desert (#354)', () => {
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     // put it in the middle of the desert, then ask for the opposite of where it goes
     for (let i = 0; i < 60 * 30; i++) { const h = worm.head; worm.steer(-h.x, -h.z); frame(worm, body); }
     const dir = () => { const s = worm.segments[0]; return [s.hx, s.hz]; };
@@ -337,7 +367,7 @@ describe('the worm of the deep desert (#354)', () => {
     expect(worm.support(body, false)).toBe('none');
     // tame it, then jump off from the head
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     expect(worm.rewarded).toBe(false);
     frame(worm, body);
     expect(worm.support(body, true)).toBe('dismounted');
@@ -357,7 +387,7 @@ describe('the worm of the deep desert (#354)', () => {
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     frame(worm, body);
     // off the back, still in the air: no dismount yet
     body.x += 40; body.y = GROUND + 3; body.vy = 0;
@@ -549,7 +579,7 @@ describe('one way per run: ridden or slain (#354)', () => {
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     frame(worm, body);
     expect(worm.support(body, true)).toBe('dismounted');
     expect(worm.state).toBe('dive');

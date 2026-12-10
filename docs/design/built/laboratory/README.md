@@ -30,6 +30,7 @@ One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), 
 ## What it does
 
 - **Feed it.** Aim at the alembic and right-click: the top of your hand goes into the bulb. The bulb holds three things, parts or blocks. A fourth is refused.
+- **Imagination gifts.** Parts gifted by peaceful beings in the Roots and Tree work as ordinary ingredients. Body parts use the existing healing family; mind, heart and essence use their species affinity. Vegan formulas remain available independently.
 - **A positive intention brews.** One of the alembic's three brews is spent, and what was fed is gone for good. The brew leaves a flask on top of the alembic and a notice names the potion made in the player's language ("The mixture settles into Plain Tonic: …"). The new flask is held up in both hands, as a dropped part is when taken (issue #290). Walk onto it to take it into your hand, if the hand has room.
 - **What the bulb makes.** The whole bulb is read against the named recipes; the most specific one wins. A bulb no named recipe matches brews a variant of its type, or an Echo of a practice when its parts mix paths; unrecognised bulbs with no part make a Plain Tonic, but combinations in the plant and mineral catalogue make their own potions ([recipes](recipes/README.md)). Ice in the bulb makes every timed potion last 60 seconds longer. The flask is not an ingredient: the bulb refuses it.
 - **Drink hint.** A brew, and picking up a flask, show the drink key for the active device in the toast.

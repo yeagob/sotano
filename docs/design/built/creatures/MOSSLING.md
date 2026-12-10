@@ -19,7 +19,7 @@ A Mossling is a round moss creature, asleep on the floor. It is the slowest crea
 
 ## What the player can do
 
-- **Rest beside it.** Stand still on the ground, within two and a half blocks of it, for three seconds. It heals the player a quarter of a heart and shows a burst of light. This happens once per Mossling.
+- **Rest beside it.** Stand still on the ground, within two and a half blocks. After one second the Mossling turns toward the player and breathes while gradually healing up to half a heart over five seconds; it keeps breathing for one second after the heal. Each Mossling has that half-heart budget once per run; interruption keeps the partial amount for a later rest, including after Continue. It never uses the budget when health is full. A completed legacy rest remains completed.
 - **Heal it.** A positive intention heals its health if it is hurt.
 - **Ignore it.** A negative intention does nothing to it.
 
