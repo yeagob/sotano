@@ -16,7 +16,7 @@ Floors 5 to 9. Code: [backlog.ts](../../../../src/content/enemies/backlog.ts). I
 
 - It walks slowly, and pauses for a second every three seconds.
 - Its touch does 4 damage.
-- Every three seconds, while it has a target, it throws a crate at you. The crate flies in an arc and stops at the first solid block.
+- The stack glows for 0.7 seconds before its first aimed throw; 0.55 seconds later it throws again, leading your motion by at most 1.4 blocks. The volley repeats every 3.55 seconds while it has a target. The crate flies in an arc and stops at the first solid block.
 
 ## How the player answers it
 

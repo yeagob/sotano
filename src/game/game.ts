@@ -4232,6 +4232,7 @@ export class Game {
 
   private affectActor(t: Actor, effect: FieldEffect, seconds: number) {
     if (t !== this.player || effect === 'sting') return;
+    if (effect === 'hold') { this.player.hold(seconds); return; }
     if (effect === 'slow') this.player.slowT = Math.max(this.player.slowT, seconds);
     else {
       if (this.player.muteT <= 0) this.hud.toast('toast.muted');

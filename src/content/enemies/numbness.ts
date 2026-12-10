@@ -9,9 +9,9 @@ const freeze: Behaviour = {
   update(e: Enemy, ctx: EnemyCtx) {
     walk.update(e, ctx);
     e.clock += ctx.dt;
-    if (e.clock >= 3) {
+    if (e.clock >= 4.6) {
       e.clock = 0;
-      ctx.strike(e, { lead: 0, live: 3, damage: 0, shape: { kind: 'field', x: e.body.x, y: e.body.y, z: e.body.z, r: 2.5, effect: 'slow' } });
+      ctx.strike(e, { lead: 0.8, live: 2.5, damage: 0, shape: { kind: 'field', x: e.body.x, y: e.body.y, z: e.body.z, r: 5, effect: 'slow', linger: 1.1 } });
     }
   },
 };

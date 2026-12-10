@@ -15,7 +15,7 @@ Floors 7 and 8. Code: [shortcut.ts](../../../../src/content/enemies/shortcut.ts)
 ## How it moves and attacks
 
 - It flees when you come within about five blocks, and otherwise drifts.
-- When you come within four blocks, every four seconds it swings a short ring: 6 damage, announced for 0.6 seconds, growing to about two blocks across.
+- When you come within 6.5 blocks of it, every four seconds it sweeps a low ring: 6 damage, announced for 0.75 seconds, expanding to 5.54 blocks radius. Jump the low front or step outward.
 - It does not touch. It has 18 health.
 
 ## How the player answers it
