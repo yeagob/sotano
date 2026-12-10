@@ -1710,7 +1710,7 @@ export const ES: Catalog = {
       freediving: {
         name: 'Wu Wei',
         description: 'Bajo el puerto se apaga el bullicio. Cuando dejas de luchar contra la corriente, ella te lleva.',
-        effect: 'Al recogerla bajo la zona de buceo del puerto recuperas todo el aire. Bajo el agua: aire ×4 (de 8 a 32 s de base), visión ×2,4, +90 % de velocidad al nadar, +60 % al subir y +35 % de daño contra enemigos sumergidos (hasta 6 puntos extra por golpe).',
+        effect: 'Al recogerla bajo la zona de buceo del puerto recuperas todo el aire. Recuperas aire el doble de rápido cuando puedes respirar. Bajo el agua: aire ×4 (de 8 a 32 s de base), visión ×2,4, +90 % de velocidad al nadar, +60 % al subir y +35 % de daño contra enemigos sumergidos (hasta 6 puntos extra por golpe).',
         inspiredBy: 'Wu wei, actuar sin forzar (Tao Te Ching, cap. 37).',
       },
       journey: {
