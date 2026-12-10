@@ -1,5 +1,4 @@
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
-import { HARBOUR_APPROACH_GENERATION } from '../world/harbour-approach';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
 // anything an item might want to change reads a stat or emits an event (docs/architecture/ITEMS.md §3).
@@ -65,7 +64,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -1125,7 +1124,7 @@ export class Game {
     this.marineAllies.clear();
     this.exteriorPartClaims.clear();
     this.harbour = this.newHarbour(sandbox !== null);
-    this.harbourSharks = SHARK_LANES.slice(0, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION ? SHARK_LANES.length : 2)
+    this.harbourSharks = SHARK_LANES.slice(0, usesHarbourUpgrade(this.rng.genVersion) ? SHARK_LANES.length : 2)
       .flatMap(([offshore,along],i) => this.newHarbourShark(sandbox !== null, offshore, along, i) ?? []);
     this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
@@ -3985,7 +3984,7 @@ export class Game {
     const t = this.dw.terrain;
     if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
-    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, usesHarbourUpgrade(this.rng.genVersion));
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
     return new HarbourReefs(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
@@ -4003,7 +4002,7 @@ export class Game {
         spatial.cue('windup', b.x, b.y, b.z);
         this.particles.burst(b.x,b.y+b.h,b.z,pal('el.water.foam'),6,0.8,0.05);
       },
-    }, t.biomes.coastAxis, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
+    }, t.biomes.coastAxis, usesHarbourUpgrade(this.rng.genVersion));
   }
 
   private initMarine(e: Enemy) {
@@ -8760,7 +8759,7 @@ export class Game {
       this.hideOuterClimate();
       return;
     }
-    const coastalSun = this.rng.genVersion >= HARBOUR_APPROACH_GENERATION;
+    const coastalSun = usesHarbourUpgrade(this.rng.genVersion);
     const coast = t.biomes.directionOf(BIOME.sea);
     const dx = x - t.cx, dz = z - t.cz;
     const west = coast ? dx * coast.x + dz * coast.z : 0;
