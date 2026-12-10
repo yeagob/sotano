@@ -239,3 +239,16 @@ describe('the bar over a projection', () => {
     expect(barFills(0, 24)).toEqual({ harm: 0, love: 0 });
   });
 });
+
+
+describe('sea wildlife health bars', () => {
+  it('shows neutral rays and sharks, never allied, hidden or spawning marine wildlife', () => {
+    const base = { faction: 'neutral', spec: { id: 'harbour-ray', kind: 'creature' }, spawning: 0, hidden: false } as any;
+    expect(showsBar(base)).toBe(true);
+    expect(showsBar({ ...base, spec: { ...base.spec, id: 'harbour-shark' } })).toBe(true);
+    expect(showsBar({ ...base, faction: 'self' })).toBe(false);
+    expect(showsBar({ ...base, hidden: true })).toBe(false);
+    expect(showsBar({ ...base, spawning: 0.1 })).toBe(false);
+    expect(showsBar({ ...base, spec: { ...base.spec, id: 'unrelated-creature' } })).toBe(false);
+  });
+});

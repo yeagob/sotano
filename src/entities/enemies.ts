@@ -154,7 +154,7 @@ const BAR_MATS = {
   love: new THREE.MeshBasicMaterial({ color: pal('captive.ember') }),
   mark: new THREE.MeshBasicMaterial({ color: pal('cold.white') }),
 };
-export interface BarView { group: THREE.Group; harm: THREE.Mesh; love: THREE.Mesh }
+export interface BarView { group: THREE.Group; harm: THREE.Mesh; love: THREE.Mesh; mark: THREE.Mesh }
 
 /** A bar's meshes, its front (+z) toward whoever reads it: a 1-texel `ink.void` frame round the track, the
  *  two fills, and the `cold.white` centre mark that stands for the start. */
@@ -170,13 +170,14 @@ export function buildBar(): BarView {
   part(BAR_MATS.track, BAR_W + 2 / 16, BAR_H + 2 / 16, 0);
   const harm = part(BAR_MATS.harm, 1, BAR_H, 1 / 64);
   const love = part(BAR_MATS.love, 1, BAR_H, 1 / 64);
-  part(BAR_MATS.mark, 1 / 16, BAR_H + 2 / 16, 2 / 64);
-  return { group, harm, love };
+  const mark = part(BAR_MATS.mark, 1 / 16, BAR_H + 2 / 16, 2 / 64);
+  return { group, harm, love, mark };
 }
 
 /** Sets a bar's fills to a being's health on its bar. */
-export function setBar(bar: BarView, hp: number, maxHp: number) {
-  const f = barFills(hp, maxHp);
+export function setBar(bar: BarView, hp: number, maxHp: number, healthOnly = false) {
+  const f = healthOnly ? { harm: BAR_W * Math.max(0, Math.min(1, hp / maxHp)), love: 0 } : barFills(hp, maxHp);
+  bar.mark.visible = !healthOnly;
   bar.harm.visible = f.harm > 1e-4;
   bar.harm.scale.x = Math.max(1e-4, f.harm);
   bar.harm.position.x = -BAR_W / 2 + f.harm / 2;
@@ -188,7 +189,10 @@ export function setBar(bar: BarView, hp: number, maxHp: number) {
 /** Who carries the bar: a hostile projection on the field. A boss shows it in the HUD's boss bar instead,
  *  an ally carries none (its inversion is its sign, DECISIONS §14.6), and a creature has no side to turn. */
 export const showsBar = (e: Pick<Enemy, 'faction' | 'spec' | 'spawning' | 'hidden'>) =>
-  e.faction === 'projection' && (e.spec.kind ?? 'projection') === 'projection' && e.spawning <= 0 && !e.hidden;
+  e.spawning <= 0 && !e.hidden && (
+    e.faction === 'projection' && (e.spec.kind ?? 'projection') === 'projection' ||
+    e.faction === 'neutral' && (e.spec.id === 'harbour-ray' || e.spec.id === 'harbour-shark')
+  );
 
 /** The two fills of a bar at this health, in blocks along the bar from its left end: the cold part runs from
  *  the left end up to the middle at most, the captive part from the middle on. */
@@ -1147,6 +1151,6 @@ export class Enemies {
     bar.group.visible = true;
     bar.group.position.set(b.x, b.y + b.h + BAR_LIFT + (e.spec.barOffset ?? 0), b.z);
     if (this.eye) bar.group.rotation.y = Math.atan2(this.eye.x - b.x, this.eye.z - b.z);
-    setBar(bar, e.hp, e.maxHp);
+    setBar(bar, e.hp, e.maxHp, e.faction === 'neutral');
   }
 }

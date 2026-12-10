@@ -19,3 +19,7 @@ Up: [Outer Void](OUTER-VOID.md) · Technical contract: [Outer landmark code](../
 Every chest uses the existing 1–3-key costs, keyhole count, discount interactions and loot presentation. Opening takes place when the player approaches the chest in sight; it cannot happen through a wall. A chest that dispensed its contents will not replenish upon reload, leaving the area, or returning to it. Opening chests and world generation do not change the player's global achievement or photo record. Discovering any of the three named landmark practices from its original pickup earns its dedicated achievement.
 
 Before the new world mode ships: test every route in the real game, open chests at different prices, leave/return and Continue with one opened and one unopened, and verify legacy worlds still look and play as before. Each feature keeps its own changelog entry in the final activation PR.
+
+### Sea life and Wu Wei
+
+The harbour streams two reef rays at once at most, from four stable homes, and a second giant shark patrols a separate outer-water lane. Distance gates run before water probes. Both species display a health bar while wild; allies do not. Recovering the authored Wu Wei practice restores the player's breath and turns all current and later-streamed harbour rays and sharks into allies for that run. The state survives Continue and export; an older save already carrying the unique practice is treated as having found it. Reef home identifiers 0 and 1 retain their previous meaning; newly added homes use 2 and 3. This does not change saved terrain or seeds.

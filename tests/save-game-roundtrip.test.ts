@@ -484,3 +484,25 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     expect(back.endRun()).toBe(book.endRun());
   });
 });
+
+describe('Wu Wei and the sea wildlife', () => {
+  it('converts current sea wildlife only on the authored pickup, and keeps peace across Continue', { timeout: 120000 }, async () => {
+    const { HARBOUR_RAY } = await import('../src/game/harbour-ray');
+    const { HARBOUR_SHARK } = await import('../src/game/harbour-shark');
+    const g = await calmGame();
+    const x = g as Any;
+    const fish = [HARBOUR_RAY, HARBOUR_SHARK].map(def => {
+      const e = x.enemies.spawn(def, x.actors.newId(), -1, 150, 100, 150, def.hp!, def.speed, def.contactDamage, new Set(['marine']));
+      e.faction = 'neutral'; e.spawning = 0; x.actors.add(e); return e;
+    });
+    const p = x.pickups.list.find((q: Any) => q.outerRewardId === 'port:freediving');
+    expect(p).toBeDefined();
+    expect(x.absorbPickup(p)).toBe(true);
+    expect(fish.map(e => e.faction)).toEqual(['self', 'self']);
+    expect(x.marinePeace).toBe(true);
+    expect(settle(g)).toBeNull();
+    const { h, first } = await roundTrip(g);
+    expect(first.story.flags.marinePeace).toBe(true);
+    expect((h as Any).marinePeace).toBe(true);
+  });
+});

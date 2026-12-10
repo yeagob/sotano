@@ -110,3 +110,22 @@ describe('the harbour ray', () => {
     r.reef.clear(); expect(r.result().removes).toBe(2);
   });
 });
+
+describe('streamed harbour reefs', () => {
+  it('keeps at most two rays, despawns far away and persists separate home IDs', async () => {
+    const { HarbourReefs } = await import('../src/game/harbour-ray');
+    const actors: Enemy[] = [];
+    const reefs = new HarbourReefs(0,0,0,{
+      wet: (x,y) => x > 31 && y < 1 && y > -6,
+      spawn: pos => { const e={body:{...pos,h:.38,hw:.55},alive:true,faction:'neutral',scale:1,flash:0,frozen:0,thaw:0} as Enemy; actors.push(e); return e; },
+      remove: () => {}, touch: () => {}, warn: () => {},
+    });
+    const at = { x:45,y:-3,z:0 };
+    for (let i=0;i<60;i++) reefs.update(1/60,at,1.7);
+    expect(actors).toHaveLength(2);
+    actors[0].hidden=true; actors[1].hidden=true;
+    expect(reefs.snapshot()).toEqual([0,2]);
+    const newReefs = new HarbourReefs(0,0,0,{wet:()=>true,spawn:()=>({} as Enemy),remove:()=>{},touch:()=>{},warn:()=>{}});
+    newReefs.restore([0,2]); expect(newReefs.snapshot()).toEqual([0,2]);
+  });
+});
