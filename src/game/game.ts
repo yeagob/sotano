@@ -9433,6 +9433,7 @@ export class Game {
 
   private clearEgo() {
     this.egoQueued = this.egoPreparing = this.egoSunPending = this.egoGodsVisual = false;
+    if(this.egoTestPanelOpen){this.egoTestPanelOpen=false;this.input.modal=false;}
     this.egoOverlay?.dispose(); this.egoOverlay = null;
     this.egoCollapse?.dispose(); this.egoCollapse = null;
     this.egoArrival?.dispose(); this.egoArrival=null;
@@ -9623,6 +9624,36 @@ export class Game {
     this.egoSunPending = this.egoGodsVisual = true;
   }
   private egoSunPending = false;
+  private egoTestPanelOpen = false;
+  private egoTestWasPlaying = false;
+
+  /** The Preview-only tools are scoped to this disposable run and never a real Ego gate. */
+  setEgoTestPanel(open:boolean):boolean {
+    if(!this.isolatedEgoTest)return false;
+    if(open){
+      if(this.egoEncounter?.phase!=='approach'||this.player.dead)return false;
+      this.egoTestWasPlaying=this.input.playing;
+      this.egoTestPanelOpen=true;
+      this.input.modal=true;
+      this.input.unlockFor();
+    }else if(this.egoTestPanelOpen){
+      this.egoTestPanelOpen=false;
+      this.input.modal=false;
+      this.input.suppress('cast','place','jump','confirm','bomb','polarity');
+      if(this.egoTestWasPlaying)this.input.resume();
+    }
+    return true;
+  }
+
+  debugEgoEncounter():boolean {
+    if(!this.isolatedEgoTest||!this.egoRuntime||this.egoEncounter?.phase!=='approach')return false;
+    this.player.spawnAt(0,1,995.5);
+    this.player.yaw=Math.PI;this.player.pitch=.12;this.player.body.onGround=true;
+    this.player.room=-10-Math.floor(995.5/32);
+    this.egoRuntime.update(995.5);
+    return true;
+  }
+
   private egoGodsVisual = false;
 
   private egoFrame(dt: number): boolean {
@@ -9641,11 +9672,12 @@ export class Game {
     if (!this.egoScene) return false;
     const inp=this.input, b=this.player.body;
     const posture = this.egoEncounter?.phase;
-    if(posture==='approach'&&!this.player.dead){
+    const testPaused=this.egoTestPanelOpen;
+    if(posture==='approach'&&!this.player.dead&&!this.egoTestPanelOpen){
       if(inp.playing&&inp.hit('pause'))inp.release();
       else if(!inp.playing&&inp.hitBy('confirm')==='gamepad')this.hud.menu.activate();
     }
-    this.touch.update(this, this.player.dead ? 'dead' : this.egoCollapse || this.egoArrival || ((posture==='approach' || posture==='recoil') && inp.playing) ? 'play' : 'paused');
+    this.touch.update(this, this.player.dead ? 'dead' : testPaused ? 'paused' : this.egoCollapse || this.egoArrival || ((posture==='approach' || posture==='recoil') && inp.playing) ? 'play' : 'paused');
     if(this.egoCollapse) {
       this.player.look(inp);
       this.egoCollapse.update(dt);
@@ -9655,7 +9687,7 @@ export class Game {
       this.egoArrival.update(dt);
     } else if(this.egoRuntime && this.egoEncounter && this.egoEnemies && this.egoWorld) {
       const rt=this.egoRuntime, encounter=this.egoEncounter, enemies=this.egoEnemies;
-      if(encounter.phase==='approach' && (inp.playing || this.simulateUnlocked) && !this.player.dead) {
+      if(encounter.phase==='approach' && (inp.playing || this.simulateUnlocked) && !this.player.dead && !testPaused) {
         this.time+=dt;
         this.updateEgoJournal(dt);
         if(inp.hit('polarity')) this.togglePolarity();
@@ -9700,7 +9732,7 @@ export class Game {
         }
         this.egoSaveClock+=dt;
         if(this.egoSaveClock>7 && b.onGround) { this.egoSaveClock=0; this.runSave?.saveNow(this); }
-      } else {
+      } else if(!testPaused){
         this.player.look(inp);
         if (this.player.dead && (inp.hit('restart') || inp.hit('confirm'))) { void this.runSave?.discard(); this.newRun(); return true; }
         if(encounter.phase!=='approach') {
@@ -9713,7 +9745,7 @@ export class Game {
           }
         }
       }
-      encounter.step(dt);
+      if(!testPaused)encounter.step(dt);
       this.egoFace?.setAnchor(encounter.contact,encounter.facing);
       this.egoFace?.update(dt,{ speaking:this.egoSpeaking, beat:this.egoPhase?.cursor?.next??0, dissolve:encounter.dissolve, voice:encounter.phase==='approach'?encounter.voiceAmount:0,
         reducedMotion:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
@@ -9762,14 +9794,16 @@ export class Game {
     if(!n)return;
     const b=this.player.body;
     const occupied=enemies.list.filter(e=>e.alive).map(e=>e.body);
+    let spawned=0;
     for(const p of egoSummonBand(rt,b,this.player.forward,band,occupied,n)){
       const def=ENEMY_BY_ID.get(egoSummonKind(this.seed,this.egoSummonMade));
       if(!def)continue;
       this.egoSummonMade++;
       const e=enemies.spawn(def,this.actors.newId(),this.player.room,p.x,p.y,p.z,birthHp(def),def.speed,def.contactDamage,new Set([EGO_SUMMON_TAG]));
       e.targetId=this.player.id;
-      this.egoMinions.push(e);
+      this.egoMinions.push(e);spawned++;
     }
+    encounter.recordReinforcements(spawned);
   }
 
   private showEgoBar(show:boolean,hp:number) {

@@ -140,8 +140,10 @@ async function boot() {
   // ?test: the test bench, a panel to skip floors, hold god mode and read the guide (docs/testing/TEST-BENCH.md)
   if (testBenchOn(params)) {
     const { mountEgoTestExit, mountTestPanel } = await import('./debug/test-panel');
-    if(egoScratch)mountEgoTestExit();
-    else mountTestPanel(game, S, egoAvailable);
+    if(egoScratch){
+      mountEgoTestExit();
+      mountTestPanel(game,S,egoAvailable,{pause:open=>game.setEgoTestPanel(open),encounter:()=>game.debugEgoEncounter()});
+    }else mountTestPanel(game,S,egoAvailable);
   }
 
   let last = performance.now();

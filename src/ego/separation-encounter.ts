@@ -1,4 +1,4 @@
-import { EGO_SUMMON_CAP, EGO_SUMMON_CADENCE } from './summon-band';
+import { EGO_SUMMON_CAP, EGO_SUMMON_CADENCE, EGO_SUMMON_REFILL } from './summon-band';
 
 /** The last enemy cannot be killed. A charging face meets the avatar, not a shot.
  * Positions and collision dimensions are in cave-local blocks. */
@@ -59,6 +59,8 @@ export class SeparationEncounter {
   private impact: EgoPoint = { ...EGO_TOUCH };
   private refillClock = 0;
   private summonedPulses=0;
+  private queuedSummons=EGO_SUMMON_CAP;
+  private reservedSummons=0;
   get reinforcementPulse():number {return this.summonedPulses;}
   private pathTime=0;
   private movement:SeparationMotionPhase='opening';
@@ -153,7 +155,7 @@ export class SeparationEncounter {
               y:Math.max(3.55,this.stopped.y+.8),z:bounded(this.stopped.z-this.dashVector.z*4.8,986,1020)};
             this.impact=lerp(previous,current,contact);
             this.listening={x:this.impact.x,y:this.impact.y+.34,z:this.impact.z};
-            this.phase='recoil';this.elapsed=0;return {cue:'brake'};
+            this.phase='recoil';this.elapsed=0;this.queuedSummons=this.reservedSummons=0;return {cue:'brake'};
           }
           this.setAttack('recover');
           return {cue:'impact',impact:this.dashVector};
@@ -210,14 +212,22 @@ export class SeparationEncounter {
     }
     else if(this.phase==='release' && this.elapsed>=EGO_DISSOLVE_SECONDS){this.phase='sun';this.elapsed=0;}
   }
-  /** Consume this allowance only on the active final chunk. Host supplies actual live population
-   * and available capacity; reinforcements are normal agents with no loot/XP or global counters. */
+  /** First wave is twenty; only open a new wave once half or fewer remain.
+   * Each pulse places at most two at a time to keep their visible spawn animation. */
   reinforcementCount(living: number, availableSlots: number): number {
-    if(this.phase!=='approach'||this.refillClock>0||!Number.isInteger(living)||living<0||!Number.isFinite(availableSlots)) return 0;
-    const n=Math.max(0,Math.min(2,EGO_SUMMON_CAP-living,Math.floor(availableSlots)));
-    if(n>0){this.refillClock=EGO_SUMMON_CADENCE;this.summonedPulses++;}
+    if(this.phase!=='approach'||this.refillClock>0||this.reservedSummons>0||!Number.isInteger(living)||living<0||!Number.isFinite(availableSlots)) return 0;
+    if(this.queuedSummons===0&&living<=EGO_SUMMON_REFILL) this.queuedSummons=EGO_SUMMON_REFILL;
+    const n=Math.max(0,Math.min(2,this.queuedSummons,EGO_SUMMON_CAP-living,Math.floor(availableSlots)));
+    if(n>0){this.refillClock=EGO_SUMMON_CADENCE;this.summonedPulses++;this.reservedSummons=n;}
     return n;
   }
+
+  /** Only charge the wave for actual spawns; a blocked band can retry from another angle. */
+  recordReinforcements(spawned: number): void {
+    if(Number.isInteger(spawned)&&spawned>=0) this.queuedSummons-=Math.min(this.reservedSummons,spawned);
+    this.reservedSummons=0;
+  }
+
 }
 
 

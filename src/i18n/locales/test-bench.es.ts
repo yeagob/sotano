@@ -8,6 +8,7 @@ export const TEST_BENCH_ES: { [K in keyof typeof TEST_BENCH_EN]: Message } = {
   'test.ego.enter': 'Piso 10 · Ego',
   'test.ego.hint': 'Abre una partida de prueba en otra pestaña. Tu partida y tus logros no cambian.',
   'test.ego.exit': 'Salir de la prueba del Ego',
+  'test.ego.encounter': 'Ir al encuentro con el Ego',
   'test.title': 'Banco de pruebas',
   'test.hide': 'Ocultar',
   'test.where.floor': 'Ahora: piso {n}, {name}',

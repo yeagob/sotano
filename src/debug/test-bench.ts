@@ -17,7 +17,7 @@ export function testBenchOn(params: URLSearchParams): boolean {
 
 /** Scratch play is unavailable even by direct URL in a production build. */
 export function isolatedEgoOn(params: URLSearchParams, allowed: boolean): boolean {
-  return allowed && params.get('test') === 'ego' &&
+  return allowed && (params.get('test') === 'ego' || (params.has('test') && params.has('ego'))) &&
     !['sandbox','sky','gallery','lab','resume-backdrop'].some(key=>params.has(key));
 }
 
@@ -109,7 +109,11 @@ export class TestBench {
 
   refillSpirit() { this.game.markDebugCommand?.(); this.game.refillSpirit(); }
 
-  give(id: string) { this.game.markDebugCommand?.(); this.game.give(id); }
+  give(id: string, quietly = false) {
+    this.game.markDebugCommand?.();
+    if(quietly)this.game.grant(id);
+    else this.game.give(id);
+  }
 
   /** Every practice (the sky's gifts too), without banners; the count of the ones gained. */
   giveAll(): number {

@@ -7,7 +7,7 @@ import { ITEMS } from '../src/content/items';
 import { LEVELS } from '../src/content/levels';
 import { createBus } from '../src/game/events';
 import { EN } from '../src/i18n/locales/en';
-import { TestBench, bossesOf, dungeonGuide, findPractices, skyGuide, testBenchOn, type BenchHelpers } from '../src/debug/test-bench';
+import { TestBench, bossesOf, dungeonGuide, findPractices, isolatedEgoOn, skyGuide, testBenchOn, type BenchHelpers } from '../src/debug/test-bench';
 import { SPIRIT_MAX } from '../src/sky/types';
 import { CLOUD_SANCTUARIES_GENERATION } from '../src/core/seed';
 import { BASE_STATS } from '../src/core/stats';
@@ -64,6 +64,29 @@ describe('the ?test flag', () => {
     expect(testBenchOn(new URLSearchParams('?sky&sandbox&seed=ABCD-EFGH'))).toBe(false);
     expect(testBenchOn(new URLSearchParams('?test'))).toBe(true);
     expect(testBenchOn(new URLSearchParams('?sky&test'))).toBe(true);
+  });
+});
+
+describe('the isolated Ego bench', () => {
+  it('combines test and Ego only in eligible builds, without mixed entry modes',()=>{
+    for(const qs of ['?test=ego','?test&ego','?ego&test=1']){
+      const params=new URLSearchParams(qs);
+      expect(testBenchOn(params)).toBe(true);
+      expect(isolatedEgoOn(params,true)).toBe(true);
+      expect(isolatedEgoOn(params,false)).toBe(false);
+    }
+    for(const qs of ['?ego','?test','?test=ego&sky','?test&ego&sandbox']){
+      expect(isolatedEgoOn(new URLSearchParams(qs),true)).toBe(false);
+    }
+  });
+  it('can grant a single selected practice without its normal-game modal',()=>{
+    const g=rig(),bench=new TestBench(g,helpers(g));
+    g.grant=vi.fn().mockReturnValue(true);g.give=vi.fn();
+    bench.give('fartlek',true);
+    expect(g.grant).toHaveBeenCalledWith('fartlek');
+    expect(g.give).not.toHaveBeenCalled();
+    bench.give('fartlek');
+    expect(g.give).toHaveBeenCalledWith('fartlek');
   });
 });
 

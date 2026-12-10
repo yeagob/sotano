@@ -17,8 +17,8 @@ describe('Ego summoning bands',()=>{
     expect(first[0].x).toBeLessThan(0);
     expect(first[1].x).toBeGreaterThan(0);
     const spots=[...first];
-    for(let i=1;i<6;i++)spots.push(...egoSummonBand(world,p,forward,i,spots,2));
-    expect(spots).toHaveLength(12);
+    for(let i=1;i<10;i++)spots.push(...egoSummonBand(world,p,forward,i,spots,2));
+    expect(spots).toHaveLength(20);
     expect(spots.some(s=>s.x<-7)).toBe(true);
     expect(spots.some(s=>s.x>7)).toBe(true);
     expect(spots.some(s=>s.z<994)).toBe(true);
@@ -39,15 +39,45 @@ describe('Ego summoning bands',()=>{
       }
     }
   });
-  it('trickles to twenty, tops up any vacant slot, and stops on a positive brake',()=>{
+  const take=(encounter:SeparationEncounter,living:number,slots=EGO_SUMMON_CAP-living,fail=false)=>{
+    const count=encounter.reinforcementCount(living,slots);
+    encounter.recordReinforcements(fail?0:count);
+    encounter.step(EGO_SUMMON_CADENCE+.01);
+    return count;
+  };
+  const initial=(encounter:SeparationEncounter)=>{
+    let living=0;
+    for(let i=0;i<10;i++)living+=take(encounter,living);
+    expect(living).toBe(20);
+    expect(take(encounter,20)).toBe(0);
+  };
+  it('queues twenty, then waits above ten before delivering a wave of ten',()=>{
     const encounter=new SeparationEncounter();
-    expect(encounter.reinforcementCount(0,20)).toBe(2);
-    expect(encounter.reinforcementCount(2,18)).toBe(0);
-    encounter.step(EGO_SUMMON_CADENCE+.01);
-    expect(encounter.reinforcementCount(EGO_SUMMON_CAP-1,1)).toBe(1);
-    encounter.step(EGO_SUMMON_CADENCE+.01);
-    expect(encounter.reinforcementCount(EGO_SUMMON_CAP,2)).toBe(0);
+    initial(encounter);
+    expect(take(encounter,11)).toBe(0);
+    let living=10;
+    for(let i=0;i<5;i++)living+=take(encounter,living);
+    expect(living).toBe(20);
+    expect(take(encounter,living)).toBe(0);
+  });
+  it('queues only ten if several die at once, not enough to instantly return to twenty',()=>{
+    const encounter=new SeparationEncounter();
+    initial(encounter);
+    let living=7;
+    for(let i=0;i<5;i++)living+=take(encounter,living);
+    expect(living).toBe(17);
+    expect(take(encounter,living)).toBe(0);
+  });
+  it('retries blocked placement, honors the cap and cancels on a positive brake',()=>{
+    const encounter=new SeparationEncounter();
+    expect(take(encounter,19,4,true)).toBe(1);
+    expect(take(encounter,19,4)).toBe(1);
+    expect(take(encounter,20,4)).toBe(0);
+    expect(take(encounter,18,1)).toBe(1);
+    expect(encounter.reinforcementCount(10,10)).toBe(2);
+    expect(encounter.reinforcementCount(10,10)).toBe(0);
     encounter.phase='recoil';
-    expect(encounter.reinforcementCount(0,20)).toBe(0);
+    encounter.step(EGO_SUMMON_CADENCE+.01);
+    expect(take(encounter,0,20)).toBe(0);
   });
 });

@@ -75,7 +75,12 @@ function guideSection(title: string, entries: GuideEntry[]): HTMLElement {
   return box;
 }
 
-export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvailable = false): TestBench {
+interface EgoBenchTools {
+  pause(open:boolean):boolean;
+  encounter():boolean;
+}
+
+export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvailable = false, ego?:EgoBenchTools): TestBench {
   const bench = new TestBench(game, helpers);
   const style = el('style');
   style.textContent = CSS;
@@ -89,7 +94,13 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
   for (const root of [tab, panel]) for (const type of ['mousedown', 'click', 'touchstart', 'pointerdown'] as const) {
     root.addEventListener(type, e => e.stopPropagation());
   }
-  tab.addEventListener('click', () => { panel.hidden = false; tab.hidden = true; });
+  const show=(open:boolean)=>{
+    if(ego&&!ego.pause(open))return;
+    panel.hidden=!open;tab.hidden=open;
+    if(open&&ego)panel.querySelector<HTMLElement>('header button')?.focus();
+  };
+  tab.addEventListener('click', () => show(true));
+  panel.addEventListener('keydown',e=>{if(ego&&e.key==='Escape'){e.stopPropagation();show(false);}});
   document.body.append(tab, panel);
 
   let status: HTMLElement | null = null;
@@ -117,7 +128,9 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
     }
     if (fpsEl) fpsEl.textContent = t('test.fps', { n: fps.value });
     if (!status) return;
-    status.textContent = game.inSky
+    status.textContent = ego && !game.inSky
+      ? t('test.where.floor',{n:10,name:t('level.ego')})
+      : game.inSky
       ? t('test.where.sky', { n: Math.round(game.spiritNow), max: SPIRIT_MAX })
       : t('test.where.floor', { n: game.depth, name: t(`level.${LEVELS[Math.max(0, Math.min(LEVELS.length - 1, game.depth))].key}` as MessageKey) });
   };
@@ -126,7 +139,7 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
     tab.textContent = t('test.tab');
     panel.replaceChildren();
     const head = el('header');
-    head.append(el('h2', undefined, t('test.title')), button(t('test.hide'), () => { panel.hidden = true; tab.hidden = false; }));
+    head.append(el('h2', undefined, t('test.title')), button(t('test.hide'), () => show(false)));
     status = el('p', 'status');
     fpsEl = el('p', 'fps');
     panel.append(head, status, fpsEl);
@@ -134,52 +147,57 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
     panel.append(el('h3', undefined, t('test.god')));
     godBtn = button('', () => { bench.setGod(!bench.god); refresh(); });
     panel.append(godBtn, el('p', undefined, t('test.god.hint')));
-    flyBtn = button('', () => { bench.setFly(!bench.fly); refresh(); });
-    ghostBtn = button('', () => { bench.setGhost(!bench.ghost); refresh(); });
-    panel.append(flyBtn, el('p', undefined, t('test.fly.hint')), ghostBtn, el('p', undefined, t('test.ghost.hint')));
+    if(ego){
+      panel.append(button(t('test.ego.encounter'),()=>{if(ego.encounter())show(false);}));
+    }else{
+      flyBtn = button('', () => { bench.setFly(!bench.fly); refresh(); });
+      ghostBtn = button('', () => { bench.setGhost(!bench.ghost); refresh(); });
+      panel.append(flyBtn, el('p', undefined, t('test.fly.hint')), ghostBtn, el('p', undefined, t('test.ghost.hint')));
 
-    panel.append(el('h3', undefined, t('test.floors')), el('p', undefined, t('test.floors.hint')));
-    const floors = el('div', 'grid');
-    for (const l of LEVELS) {
-      floors.append(button(t('test.floors.go', { n: l.floor, name: t(`level.${l.key}` as MessageKey) }), () => {
-        if (!bench.floor(l.floor) && status) status.textContent = t('test.where.busy');
+      panel.append(el('h3', undefined, t('test.floors')), el('p', undefined, t('test.floors.hint')));
+      const floors = el('div', 'grid');
+      for (const l of LEVELS) {
+        floors.append(button(t('test.floors.go', { n: l.floor, name: t(`level.${l.key}` as MessageKey) }), () => {
+          if (!bench.floor(l.floor) && status) status.textContent = t('test.where.busy');
+        }));
+      }
+      floors.append(button(t('test.floors.sky'), () => bench.sky()));
+      for (let k = 1; k <= 5; k++) {
+        floors.append(button(t('test.floors.go', { n: k, name: t(`level.sky${k}` as MessageKey) }), () => {
+          if (!bench.skyFloor(k) && status) status.textContent = t('test.where.busy');
+        }));
+      }
+      floors.append(button(t('test.floors.go', { n: 6, name: t('test.g.totality.title') }), () => {
+        if (!bench.skyFloor(6) && status) status.textContent = t('test.where.busy');
       }));
-    }
-    floors.append(button(t('test.floors.sky'), () => bench.sky()));
-    for (let k = 1; k <= 5; k++) {
-      floors.append(button(t('test.floors.go', { n: k, name: t(`level.sky${k}` as MessageKey) }), () => {
-        if (!bench.skyFloor(k) && status) status.textContent = t('test.where.busy');
-      }));
-    }
-    floors.append(button(t('test.floors.go', { n: 6, name: t('test.g.totality.title') }), () => {
-      if (!bench.skyFloor(6) && status) status.textContent = t('test.where.busy');
-    }));
-    panel.append(floors);
+      panel.append(floors);
 
-    panel.append(el('h3', undefined, t('test.zones')), el('p', undefined, t('test.zones.hint')));
-    const zones = el('div', 'grid');
-    zoneButtons.clear();
-    for (const z of OUTER_ZONES) {
-      const b = button(t(`test.zone.${z}` as MessageKey), () => {
-        if (!bench.zone(z) && status) status.textContent = t('test.where.busy');
-      });
-      b.dataset.testZone = z;
-      zoneButtons.set(z, b);
-      zones.append(b);
-    }
-    panel.append(zones);
+      panel.append(el('h3', undefined, t('test.zones')), el('p', undefined, t('test.zones.hint')));
+      const zones = el('div', 'grid');
+      zoneButtons.clear();
+      for (const z of OUTER_ZONES) {
+        const b = button(t(`test.zone.${z}` as MessageKey), () => {
+          if (!bench.zone(z) && status) status.textContent = t('test.where.busy');
+        });
+        b.dataset.testZone = z;
+        zoneButtons.set(z, b);
+        zones.append(b);
+      }
+      panel.append(zones);
 
-    if (egoAvailable) {
-      const link=el('a', 'test-ego-link', t('test.ego.enter'));
-      link.href=isolatedEgoUrl(location.href,'ego');
-      link.target='_blank'; link.rel='noopener';
-      link.id='test-ego-start';
-      Object.assign(link.style,{display:'inline-block',padding:'8px',border:'1px solid currentColor'});
-      panel.append(link,el('p',undefined,t('test.ego.hint')));
-    }
+      if (egoAvailable) {
+        const link=el('a', 'test-ego-link', t('test.ego.enter'));
+        link.href=isolatedEgoUrl(location.href,'ego');
+        link.target='_blank'; link.rel='noopener';
+        link.id='test-ego-start';
+        Object.assign(link.style,{display:'inline-block',padding:'8px',border:'1px solid currentColor'});
+        panel.append(link,el('p',undefined,t('test.ego.hint')));
+      }
 
-    panel.append(el('h3', undefined, t('test.sky')));
-    panel.append(button(t('test.sky.refill'), () => { bench.refillSpirit(); refresh(); }), el('p', undefined, t('test.sky.hint')));
+      panel.append(el('h3', undefined, t('test.sky')));
+      panel.append(button(t('test.sky.refill'), () => { bench.refillSpirit(); refresh(); }), el('p', undefined, t('test.sky.hint')));
+
+    }
 
     panel.append(el('h3', undefined, t('test.items')), el('p', undefined, t('test.items.hint')));
     panel.append(button(t('test.items.all'), () => bench.giveAll()));
@@ -196,7 +214,7 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
     const none = el('p', undefined, t('test.items.none'));
     const drawPractices = () => {
       const found = findPractices(ITEMS, practiceQuery, d => itemText(d).name);
-      grid.replaceChildren(...found.map(def => button(itemText(def).name, () => bench.give(def.id))));
+      grid.replaceChildren(...found.map(def => button(itemText(def).name, () => bench.give(def.id,!!ego))));
       none.hidden = found.length > 0;
     };
     search.addEventListener('input', () => { practiceQuery = search.value; drawPractices(); });
@@ -204,8 +222,10 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
     drawPractices();
     panel.append(search, list);
 
-    panel.append(el('h3', undefined, t('test.guide')));
-    panel.append(guideSection(t('test.guide.below'), dungeonGuide()), guideSection(t('test.guide.above'), skyGuide()));
+    if(!ego){
+      panel.append(el('h3', undefined, t('test.guide')));
+      panel.append(guideSection(t('test.guide.below'), dungeonGuide()), guideSection(t('test.guide.above'), skyGuide()));
+    }
     refresh();
   };
 
@@ -229,13 +249,13 @@ function startFpsMeter(): { value: number } {
   return meter;
 }
 
-/** Only this exit control is mounted in isolated play; normal console actions are never needed. */
+/** Return from the isolated tab without changing its original run. */
 export function mountEgoTestExit() {
   const link=el('a');
   link.id='test-ego-exit'; link.href=isolatedEgoUrl(location.href,'1');
   const label=()=>{link.textContent=t('test.ego.exit');};
   label(); onLocaleChange(label);
-  Object.assign(link.style,{position:'fixed',left:'12px',top:'12px',zIndex:'72',padding:'10px',background:'#111',color:'#fff'});
+  Object.assign(link.style,{position:'fixed',left:'12px',top:'78px',zIndex:'72',padding:'10px',background:'#111',color:'#fff'});
   for(const name of ['mousedown','pointerdown','touchstart'])link.addEventListener(name,e=>e.stopPropagation());
   document.body.append(link);
 }

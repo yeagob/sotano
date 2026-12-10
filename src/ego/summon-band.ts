@@ -1,7 +1,8 @@
 import { EGO_ARENA, EGO_CAVE_LENGTH } from '../world/ego-cave';
 
 export const EGO_SUMMON_CAP = 20;
-export const EGO_SUMMON_CADENCE = .56;
+export const EGO_SUMMON_CADENCE = .14;
+export const EGO_SUMMON_REFILL = 10;
 export const EGO_SUMMON_TAG = 'ego-summon';
 const FOOT = EGO_ARENA.floorY;
 const MIN_CLEARANCE = 2.7;
