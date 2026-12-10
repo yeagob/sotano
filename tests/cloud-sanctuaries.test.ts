@@ -76,4 +76,19 @@ describe('generation 57: cloud sanctuaries',()=>{
     for(const [x,y,z] of [[156,b+1,128],[128,b-1,128],[128,b+34,128],[154,b+1,154]]) expect(w.elemAt(x,y,z)).toBe(0);
     f.flooded=false;w.replaceLayout(f.layout(),f.waterShapes());dry();
   });
+  it('only a jump off the historical last checkpoint with all five victories starts the Sun ride',()=>{
+    const {r,h}=setup();
+    r.restoreCloudWins(CLOUD_ORDER);
+    const testHost=h.player(),b=testHost.body;h.player=()=>testHost;
+    h.enterUnity=()=>r.enterUnity();
+    const last=r.plans.totality.platforms.at(-1)!,sun=r.plans.totality.sun;
+    const threshold=(r as unknown as {threshold:{update(dt:number):void}}).threshold;
+    Object.assign(b,{x:sun.x,y:sun.y,z:sun.z,onGround:false,vy:1});
+    threshold.update(.016);expect(r.enteredUnity).toBe(false);
+    Object.assign(b,{x:last.x+.5,y:last.y,z:last.z+.5,onGround:true,vy:0});
+    threshold.update(.016);
+    Object.assign(b,{onGround:false,vy:1});threshold.update(.016);
+    Object.assign(b,{x:sun.x,y:sun.y,z:sun.z});threshold.update(.016);
+    expect(r.enteredUnity).toBe(true);expect(r.ascension.started).toBe(true);
+  });
 });

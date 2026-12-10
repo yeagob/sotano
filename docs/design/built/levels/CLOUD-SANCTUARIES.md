@@ -21,3 +21,5 @@ The basin starts dry. At the second combat phase (320 of the Elephant's 960 posi
 ## Saves
 
 Shared seeds and saved runs from generations 50–56 use their original sky layouts, including Panda first. Generation 57 stores a prefix of victories and claimed guardian gifts with the existing safe body checkpoint; Continue is **not** a mid-attack rewind. Continue first restores that safe dungeon position. Re-entering the sky takes you to the current revealed island; allies and stairs are reconstructed without victory callbacks. An unclaimed guardian gift reappears at its own seat; one already collected is not emitted again. These updates never write to a different run, a protected newer save, or a debug session.
+
+Developer check: `node scripts/cloud-sanctuaries-check.mjs` enters a seeded Chromium run, triggers the first two victories, checks the Elephant's phase transition and player breath, and writes screenshots into the local recordings workspace. `tests/cloud-sanctuaries.test.ts` also exercises the original Sun threshold after all five victories.
