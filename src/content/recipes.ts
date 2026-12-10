@@ -48,6 +48,37 @@ export const RECIPES: readonly Recipe[] = [
   { potion: 'rebirth-draught', slots: [{ part: 'heart', path: 'will' }, { part: 'mind', path: 'mind' }, { part: 'flesh', path: 'body' }] },
 ];
 
+/** Explicit plant/mineral paths coexist with every original part recipe. Ice stays a modifier. */
+export const VEGAN_RECIPES: readonly Recipe[] = [
+  { potion: 'plain-tonic', slots: [{ materials: [MAT.grass] }, { materials: [MAT.leaves] }] },
+  { potion: 'restoring-draught', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.root] }] },
+  { potion: 'footing-tincture', slots: [{ materials: [MAT.grass] }, { materials: [MAT.stone] }] },
+  { potion: 'spring-tonic', slots: [{ materials: [MAT.grass] }, { materials: [MAT.log] }] },
+  { potion: 'clear-infusion', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.ore] }] },
+  { potion: 'questioning-tincture', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'ember-tonic', slots: [{ materials: [MAT.grass] }, { materials: [MAT.copperore] }] },
+  { potion: 'patient-draught', slots: [{ materials: [MAT.log] }, { materials: [MAT.ore] }] },
+  { potion: 'berserker-draught', slots: [{ materials: [MAT.log] }, { materials: [MAT.obsidian] }] },
+  { potion: 'rebirth-draught', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.diamond] }] },
+  { potion: 'mending-tonic', slots: [{ materials: [MAT.grass] }, { materials: [MAT.cavemoss] }] },
+  { potion: 'full-restoring-draught', slots: [{ materials: [MAT.root] }, { materials: [MAT.diamond] }] },
+  { potion: 'nimble-tincture', slots: [{ materials: [MAT.grass] }, { materials: [MAT.sand] }] },
+  { potion: 'nimble-cordial', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.sand] }] },
+  { potion: 'nimble-elixir', slots: [{ materials: [MAT.bough] }, { materials: [MAT.diamond] }] },
+  { potion: 'lucid-tincture', slots: [{ materials: [MAT.log] }, { materials: [MAT.stone] }] },
+  { potion: 'lucid-cordial', slots: [{ materials: [MAT.log] }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'lucid-elixir', slots: [{ materials: [MAT.skywood] }, { materials: [MAT.diamond] }] },
+  { potion: 'tender-tincture', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.cavemoss] }] },
+  { potion: 'tender-cordial', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.tinore] }] },
+  { potion: 'tender-elixir', slots: [{ materials: [MAT.skyleaf] }, { materials: [MAT.diamond] }] },
+  { potion: 'steadfast-tincture', slots: [{ materials: [MAT.rootbark] }, { materials: [MAT.stone] }] },
+  { potion: 'steadfast-cordial', slots: [{ materials: [MAT.rootbark] }, { materials: [MAT.leadore] }] },
+  { potion: 'steadfast-elixir', slots: [{ materials: [MAT.rootbark] }, { materials: [MAT.diamond] }] },
+  { potion: 'echo-draught', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.cloud] }] },
+  { potion: 'stride-tonic', slots: [{ materials: [MAT.bough] }, { materials: [MAT.sand] }] },
+  { potion: 'folding-tincture', slots: [{ materials: [MAT.bough] }, { materials: [MAT.dirt] }] },
+];
+
 export const SLOT_LEVEL = { exact: 3, lineage: 2, path: 1, any: 0 } as const;
 
 export function slotLevel(s: Slot): number {
@@ -93,7 +124,7 @@ export function withoutIce(bulb: readonly Carried[]): Carried[] {
 export function topMatches(bulb: readonly Carried[]): Recipe[] {
   const cubes = withoutIce(bulb);
   let top: Recipe[] = [];
-  for (const r of RECIPES) {
+  for (const r of [...RECIPES, ...VEGAN_RECIPES]) {
     if (!matches(r, cubes)) continue;
     const d = top.length ? moreSpecific(specificity(r), specificity(top[0])) : 1;
     if (d > 0) top = [r];
@@ -139,7 +170,7 @@ export function echoOf(bulb: readonly Carried[]): string | null {
 
 export function resolve(bulb: readonly Carried[]): Flask {
   const named = topMatches(bulb)[0]?.potion ?? familyOf(bulb);
-  const echo = named ? null : echoOf(bulb);
+  const echo = named === ECHO ? echoPick(['body', 'mind', 'emotion', 'will'], bulbKey(bulb)) : named ? null : echoOf(bulb);
   const potion = named ?? (echo ? ECHO : FALLBACK);
   const flask: Flask = echo ? { potion, echo } : { potion };
   if (withoutIce(bulb).length < bulb.length && POTIONS[potion].duration.kind === 'rooms') flask.iced = true;

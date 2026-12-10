@@ -5,7 +5,7 @@
 // (tests/recipe-book.test.ts fails when one is missing). Pure: a model, then HTML from it; the HUD passes the icons.
 // Every word goes through i18n; every colour is a palette token.
 
-import { ECHO, FALLBACK, FAMILIES, FLESH_TONICS, ICE, RECIPES, type DeepKind, type FamilyPath, type Slot } from '../content/recipes';
+import { ECHO, FALLBACK, FAMILIES, FLESH_TONICS, ICE, RECIPES, VEGAN_RECIPES, type DeepKind, type FamilyPath, type Slot } from '../content/recipes';
 import { flaskRooms, POTION_IDS, POTIONS, type PotionId } from '../content/potions';
 import { PART_KINDS, type PartKind } from '../content/parts';
 import { GARDEN_MATERIALS } from '../content/materials';
@@ -78,7 +78,7 @@ const sameAsFlesh = (w: Way, n: number) =>
 /** The book, from the game's data. */
 export function recipeBook(): RecipeBook {
   const potions: PotionPage[] = POTION_IDS.filter(id => !POTIONS[id].meal).map(potion => {
-    const ways: Way[] = RECIPES.filter(r => r.potion === potion)
+    const ways: Way[] = [...RECIPES, ...VEGAN_RECIPES].filter(r => r.potion === potion)
       .map(r => ({ kind: 'recipe' as const, ingredients: ingredients(r.slots), ...(r.patterns ? { patterns: r.patterns } : {}) }));
     for (const [path, kinds] of Object.entries(FAMILIES) as [FamilyPath, Record<DeepKind, PotionId>][]) {
       for (const [deepest, id] of Object.entries(kinds) as [DeepKind, PotionId][]) if (id === potion) ways.push({ kind: 'family', path, deepest });
