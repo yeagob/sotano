@@ -281,6 +281,31 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
       expect(h.dw.get(outer-1,back,cz)).toBe(AIR); expect(h.dw.get(outer,track+1,cz)).toBe(MAT.ice);
     }
   });
+  it('a real warden footfall chips nearby natural surface ice without changing the castle and survives Continue', T, async () => {
+    const g = await calmGame(encodeSeed(16)), terrain = g.dw.terrain!, squad = (g as Any).iceGuards;
+    let target: [number, number, number] | undefined;
+    for (let x = terrain.cx - 65; x <= terrain.cx - 40 && !target; x++)
+      for (let z = terrain.cz - 1650; z <= terrain.cz - 1590 && !target; z++) {
+        const y = squad.world.ground(x, z) - 1;
+        if (Number.isFinite(y) && squad.legal(x, z) && squad.legal(x + 1, z) &&
+            !terrain.hasEdit(x, y, z) && terrain.base(x, y, z) === MAT.ice && g.dw.get(x, y, z) === MAT.ice &&
+            g.dw.solid(x, y - 1, z) && squad.canStampGround(x, z, y)) target = [x, y, z];
+      }
+    if (!target) throw new Error('Expected reachable natural ice for a footprint');
+    const [x, y, z] = target;
+    const castle = terrain.biomes.outerLandmarks!.ice!.structure;
+    const cx = castle.x0, cz = castle.z0, cy = squad.world.ground(cx, cz) - 1;
+    const beforeCastle = g.dw.get(cx, cy, cz);
+    squad.world.step(x + 1, y, z, 1, 0);
+    expect(g.dw.get(x, y, z)).toBe(AIR);
+    squad.world.step(cx + 1, cy, cz, 1, 0);
+    expect(g.dw.get(cx, cy, cz)).toBe(beforeCastle);
+    expect(settle(g)).toBeNull();
+    const { h } = await roundTrip(g);
+    expect(h.dw.get(x, y, z)).toBe(AIR);
+    expect(h.dw.get(cx, cy, cz)).toBe(beforeCastle);
+  });
+
   it('ice wardens leave a block the player mined and replaced with the same ice, including after Continue', T, async () => {
     const { ExceptionKind } = await import('../src/sky/types');
     const g = await calmGame(encodeSeed(16)), terrain = g.dw.terrain!;
