@@ -218,3 +218,16 @@ export function claimCreatureGrowthGift(tags: Set<string>): boolean {
   tags.add('growth-gifted');
   return true;
 }
+
+/** The one consumable offered by each peaceful Roots/Tree species at full growth. */
+export const IMAGINATION_GIFTS = {
+  wonder: 'plain-tonic', rootling: 'bomb', mossling: 'meal-small', chirper: 'clear-infusion',
+  delver: 'footing-tincture', bubbler: 'spring-tonic', ferryback: 'patient-draught',
+  drifter: 'nimble-tincture', inkmite: 'lucid-tincture', cinderwalker: 'ember-tonic',
+  huddler: 'meal-hearty', leafling: 'tender-tincture', 'star-mite': 'steadfast-tincture',
+} as const;
+export type ImaginationSpecies = keyof typeof IMAGINATION_GIFTS;
+/** One seed selects the rate for that run; the subsequent gift/part draws are independent. */
+export function imaginationGiftRate(seed: number): number {
+  return 0.03 + ((seed >>> 0) % 40001) / 1000000;
+}

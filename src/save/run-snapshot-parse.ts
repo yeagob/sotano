@@ -254,6 +254,16 @@ function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGu
 }
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
+  const habitatMemory = o.habitatMemory === undefined ? undefined : (() => {
+    if (!Array.isArray(o.habitatMemory) || o.habitatMemory.length > 20000) return bad('habitatMemory');
+    const seen = new Set<string>();
+    return arr(o.habitatMemory, 'habitatMemory', (v, w) => {
+      const a = obj(v, w), key = str(a.key, w), scale = num(a.scale, w), tags = arr(a.tags, w, str);
+      if (!/^[a-zA-Z0-9,:._-]{1,160}$/.test(key) || seen.has(key) || scale < 1 || scale > 3 || tags.length > 128 || tags.some(t => t.length < 1 || t.length > 160) || new Set(tags).size !== tags.length) return bad(w);
+      seen.add(key);
+      return { key, scale, tags };
+    });
+  })();
   const exteriorPartClaims = o.exteriorPartClaims === undefined ? undefined : arr(o.exteriorPartClaims, 'exteriorPartClaims', (v, w) => typeof v === 'string' && /^(ice-giant|mountain-goat|golden-eagle|harbour-ray|harbour-shark):[a-zA-Z0-9,._:\-]{1,100}$/.test(v) ? v : bad(w));
   if (exteriorPartClaims && (exteriorPartClaims.length > 256 || new Set(exteriorPartClaims).size !== exteriorPartClaims.length)) bad('exteriorPartClaims');
   const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < RAY_SLOTS ? v as number : bad(w));
@@ -305,6 +315,7 @@ function extra(x: unknown): ExtraPart {
     ...(o.iceGuards === undefined ? {} : { iceGuards: parseIceGuards(o.iceGuards, iceCount ?? 3) }),
     ...(harbourSpent ? { harbourSpent } : {}),
     ...(exteriorPartClaims ? { exteriorPartClaims } : {}),
+    ...(habitatMemory ? { habitatMemory } : {}),
     ...(mountainWildlife ? { mountainWildlife } : {}),
     worm: nullable(o.worm, 'worm', (v, w) => {
       const m = obj(v, w);
