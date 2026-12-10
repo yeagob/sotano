@@ -1005,6 +1005,7 @@ export class Game {
   }
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
+    this.hud.resetInventoryPanels();
     this.endRoots();
     this.closeDimension();
     this.leaveSky();
