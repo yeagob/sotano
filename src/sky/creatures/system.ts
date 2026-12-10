@@ -212,13 +212,14 @@ export class SkyCreatures implements SkyCreaturesApi {
 
   /** Only the creatures of `floor` move; the others are parked (hidden, not updated) until the player comes back. */
   update(dt: number, floor: number) {
-    this.deps.puff.update(dt);
     this.contactDrain();
+    let progress: Parameters<SkyHost['bar']>[0] = null;
     for (const e of this.deities) {
       const on = e.def.floor === floor;
       e.actor.parked = !on;
       if (!on) continue;
       e.deity.update(dt);
+      progress = { name: `sky.deity.${e.actor.animal}`, hits: e.actor.hits, target: e.def.hits };
       const parts = this.view.parts(e.actor.id);
       if (parts) e.def.model.progress(parts, e.actor.hits / e.def.hits);
     }
@@ -233,6 +234,7 @@ export class SkyCreatures implements SkyCreaturesApi {
       if (parts) m.def.model.react(parts, m.actor.hits / Math.max(1, m.def.hitsToTurn));
     }
     this.view.update(dt, this.all());
+    this.host.bar(progress);
   }
 
   private contactNext = -Infinity;

@@ -825,8 +825,14 @@ export class Hud {
     this.bossName.textContent = boss.name;
     const r = Math.max(0, Math.min(1, boss.ratio));
     this.bossEl.classList.toggle('turn', !!boss.turn);
+    this.bossEl.classList.remove('alliance');
     this.bossFill.style.width = `${(boss.turn ? Math.min(r, 0.5) : r) * 100}%`;
     this.bossLove.style.width = `${(boss.turn ? Math.max(0, r - 0.5) : 0) * 100}%`;
+  }
+
+  deityBar(progress: { name: string; ratio: number } | null) {
+    this.bossBar(progress);
+    this.bossEl.classList.toggle('alliance', progress !== null);
   }
 
   /** The loaded intention's polarity: a static mark (filled = positive, ring = negative), set only when it changes. */
