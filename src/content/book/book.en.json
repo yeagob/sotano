@@ -19,7 +19,7 @@
           "south": { "id": "1-break-wall-s", "layout": "lesson", "title": "Break through", "text": "Cast a bad intention at the dirt blocks in the wall to break through.", "image": "lesson/dig", "key": "cast" }
         },
         "roots-mend": {
-          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Brewing potions", "text": "Put your ingredients in the alembic, then cast a good intention at it to brew a potion.", "image": "lesson/alembic", "key": "cast" },
+          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Brewing potions", "text": "Add the ingredients and cast a positive intention. In the Roots, the alembic goes cold after its third potion.", "image": "lesson/alembic", "key": "cast" },
           "south": { "id": "1-mend-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stand still beside it. It will slowly heal you for up to half a heart.", "image": "bestiary/mossling", "note": "Limit per Mossling." }
         },
         "roots-pit": {
