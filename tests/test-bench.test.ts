@@ -9,6 +9,7 @@ import { createBus } from '../src/game/events';
 import { EN } from '../src/i18n/locales/en';
 import { TestBench, bossesOf, dungeonGuide, findPractices, skyGuide, testBenchOn, type BenchHelpers } from '../src/debug/test-bench';
 import { SPIRIT_MAX } from '../src/sky/types';
+import { CLOUD_SANCTUARIES_GENERATION } from '../src/core/seed';
 import { BASE_STATS } from '../src/core/stats';
 import { Player } from '../src/entities/player';
 import type { Input } from '../src/input/input';
@@ -168,6 +169,7 @@ describe('the sky floors', () => {
     const plans = skyPlans();
     const cell = (p: { x: number; y: number; z: number }) => [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)];
     const g = rig('dungeon');
+    g.rng = { genVersion: CLOUD_SANCTUARIES_GENERATION - 1 };
     g.skyRealm = () => ({ plans });
     const bench = new TestBench(g, helpers(g));
     for (let k = 1; k <= 5; k++) {
@@ -182,9 +184,27 @@ describe('the sky floors', () => {
     expect(bench.skyFloor(1)).toBe(false);
   });
 
+  it('does not jump to unbuilt sanctuaries or Totality in generation 57', () => {
+    const plans = skyPlans(), g = rig('dungeon');
+    const first = plans.floors.splice(1), sky = { plans, fiveWon: false };
+    g.rng = { genVersion: CLOUD_SANCTUARIES_GENERATION };
+    g.sky = sky;
+    g.skyRealm = () => sky;
+    const bench = new TestBench(g, helpers(g));
+    expect(bench.skyFloor(1)).toBe(true);
+    expect(bench.skyFloor(2)).toBe(false);
+    expect(bench.skyFloor(6)).toBe(false);
+    plans.floors.push(...first);
+    expect(bench.skyFloor(5)).toBe(true);
+    expect(bench.skyFloor(6)).toBe(false);
+    sky.fiveWon = true;
+    expect(bench.skyFloor(6)).toBe(true);
+  });
+
   it('places the player directly when already in the sky', () => {
     const plans = skyPlans();
     const g = rig('sky');
+    g.rng = { genVersion: CLOUD_SANCTUARIES_GENERATION - 1 };
     g.skyRealm = () => ({ plans });
     const bench = new TestBench(g, helpers(g));
     expect(bench.skyFloor(3)).toBe(true);

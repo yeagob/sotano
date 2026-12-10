@@ -1,14 +1,16 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { MAT, AIR } from '../src/content/materials';
+import { ITEM_BY_ID } from '../src/content/items';
 import { elemKind, EL_WATER } from '../src/content/elements';
 import { Rng } from '../src/core/rng';
 import { ActorRegistry } from '../src/entities/actors';
 import { SkyWorld } from '../src/sky/world/sky-world';
 import { SkyRealm } from '../src/sky/sky-realm';
-import { CLOUD_ORDER, CloudSanctuaries, inBasinWater } from '../src/sky/floors/cloud-sanctuaries';
+import { CLOUD_ORDER, CloudSanctuaries, inBasinWater, stairAfter } from '../src/sky/floors/cloud-sanctuaries';
 import { DEITIES } from '../src/sky/creatures/deities';
 import { buildSkyLayout } from '../src/sky/layout';
+import { CROWN_Y, SKY_AXIS } from '../src/sky/floors/tree';
 import type { Body } from '../src/physics/voxel-collide';
 import type { SkyHost, SkyRealmSet, FloorIndex } from '../src/sky/types';
 
@@ -66,6 +68,55 @@ describe('generation 57: cloud sanctuaries',()=>{
     r.restoreCloudWins(CLOUD_ORDER);expect(r.fiveWon).toBe(true);
     expect(r.set.world.get(first.x,first.y-1,first.z)).not.toBe(AIR);expect(gift).not.toHaveBeenCalled();expect(cb).not.toHaveBeenCalled();
   });
+  it('connects each of the five stair arcs with solid footings, clearance and one-block rises', () => {
+    const f = new CloudSanctuaries((...p) => new Rng(p.length * 7 + 1));
+    expect(f.plans.tree.trunkRadius(f.halls[0].y0)).toBeGreaterThan(0);
+    for (const n of [1, 2, 3, 4, 5] as const) f.revealAfter(n);
+    const world = new SkyWorld(f.layout());
+    expect(f.plans.tree.trunkRadius(CROWN_Y - 1)).toBeGreaterThan(0);
+    expect(f.plans.tree.trunkRadius(CROWN_Y)).toBe(0);
+    expect(f.plans.tree.trunkRadius(f.plans.totality.platforms[0].y)).toBe(0);
+
+    const walkable = (x: number, y: number, z: number) => world.base(x, y - 1, z) !== AIR &&
+      world.base(x, y, z) === AIR && world.base(x, y + 1, z) === AIR;
+    for (const [i, gate] of f.gates.entries()) {
+      const n = i + 1, tusk = f.floors[2].route.at(-1)!;
+      const start = n === 3 ? [tusk.x, tusk.y, tusk.z] as const : [gate.x, gate.y + 1, gate.z] as const;
+      const end = stairAfter(n).at(-1)!;
+      if (end.k !== 'box') throw Error('last stair must have a landing');
+      const p = f.plans.totality.platforms[0];
+      // At other islands the inner edge of the landing joins their arena; on the
+      // last ascent follow the connecting bridge all the way to Totality's first platform.
+      const goal = (x: number, y: number, z: number) => n === 5 ?
+        x === p.x && y === p.y && z === p.z : y === end.y1 + 1 &&
+        x >= end.x0 && x <= end.x1 && z >= end.z0 && z <= end.z1 &&
+        Math.hypot(x - SKY_AXIS.x, z - SKY_AXIS.z) <= 29;
+      // Search actual world cells on the surface, allowing normal one-block jumps,
+      // never a jump across an unsupported cell or through the tread above.
+      const queue: (readonly [number, number, number])[] = [start];
+      const seen = new Set([start.join()]);
+      let reached = false;
+      expect(walkable(...start), `stair ${n} has walkable starting tread`).toBe(true);
+      for (let k = 0; k < queue.length; k++) {
+        const [x, y, z] = queue[k];
+        if (goal(x, y, z)) { reached = true; break; }
+        for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          for (const dy of [0, 1, -1]) {
+            const nx = x + dx, ny = y + dy, nz = z + dz;
+            const key = `${nx},${ny},${nz}`;
+            if (seen.has(key) || ny < start[1] - 1 || ny > Math.max(end.y1 + 1, n === 5 ? p.y : 0)) continue;
+            if (dy === 1 && world.base(x, y + 2, z) !== AIR) continue;
+            if (dy === -1 && world.base(nx, y + 1, nz) !== AIR) continue;
+            if (!walkable(nx, ny, nz)) continue;
+            seen.add(key);
+            queue.push([nx, ny, nz]);
+          }
+        }
+      }
+      expect(reached, `stair ${n} reaches its destination`).toBe(true);
+    }
+  });
+
   it('swims in actual world water inside a contained basin only, removes it on exit and preserves the substrate',()=>{
     const fork=(...p:(string|number)[])=>new Rng(p.length),f=new CloudSanctuaries(fork);
     f.revealAfter(1);f.revealAfter(2);
@@ -75,6 +126,14 @@ describe('generation 57: cloud sanctuaries',()=>{
     expect(elemKind(w.elemAt(140,b+29,128))).toBe(EL_WATER);expect(inBasinWater(140,b+29,128)).toBe(true);
     for(const [x,y,z] of [[156,b+1,128],[128,b-1,128],[128,b+34,128],[154,b+1,154]]) expect(w.elemAt(x,y,z)).toBe(0);
     f.flooded=false;w.replaceLayout(f.layout(),f.waterShapes());dry();
+  });
+  it('can persist each guardian gift without replaying on-gain or stack effects', () => {
+    for (const animal of CLOUD_ORDER) {
+      const gift = ITEM_BY_ID.get(DEITIES[animal].won.gift!)!;
+      expect(gift.pools).toEqual({ sky: 1 });
+      expect(gift.onGain).toBeUndefined();
+      expect(gift.stack).toBeUndefined();
+    }
   });
   it('only a jump off the historical last checkpoint with all five victories starts the Sun ride',()=>{
     const {r,h}=setup();

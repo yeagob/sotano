@@ -45,14 +45,22 @@ function basin(base:number): Shape[] {
 }
 const floorLanding = (n:number) => HEIGHT[n-1]+(n===3?BOWL_HEIGHT:0);
 const pad = (n:number) => n===6?0:n===3?BOWL_R:Math.max(20,SKY_FLOORS.find(f=>f.animal===CLOUD_ORDER[n-1])!.radius-1);
+/** Lion's eastern nerve-line pillars stay intact; its staircase departs from the western plain. */
+function stairCell(n: number, u: number, v: number): [number, number] {
+  switch (n) {
+    case 1: case 5: return [X - v, Z + u];
+    case 2: case 4: return [X - u, Z - v];
+    default: return [X + v, Z - u];
+  }
+}
+
 /** Two parallel flights, seven cells wide with a generous turning landing.
  * Each tread is 2 deep; the flights lie outside the play space and never pierce
- * a later floor. Different cardinal faces keep consecutive ascents separate. */
+ * a later floor. The departing treads face away from the arena landmarks. */
 export function stairAfter(n:number): Shape[] {
   const out:Shape[]=[]; const from=floorLanding(n),to=floorLanding(n+1),rise=to-from, half=Math.floor(rise/2);
-  const rotate=(u:number,v:number):[number,number]=>n%4===0?[X+u,Z+v]:n%4===1?[X-v,Z+u]:n%4===2?[X-u,Z-v]:[X+v,Z-u];
   const tread=(u0:number,v0:number,u1:number,v1:number,y:number)=>{
-    const [a,b]=rotate(u0,v0),[c,d]=rotate(u1,v1);
+    const [a,b]=stairCell(n,u0,v0),[c,d]=stairCell(n,u1,v1);
     out.push(box(Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d),y-1,y));
   };
   const lip=38;
@@ -62,7 +70,10 @@ export function stairAfter(n:number): Shape[] {
   for(let i=1;i<=rise-half;i++){
     const u=lip+2*half-2*i;tread(u,1,u+1,7,from+half+i);
   }
-  tread(pad(n+1)-2,1,lip+1,7,to);
+  // End exactly beside the final tread. Extending the high landing backwards over
+  // either preceding tread would create a two-block wall on an odd-height climb.
+  const finalTread = lip + 2 * (2 * half - rise);
+  tread(pad(n + 1) - 2, 1, finalTread - 1, 7, to);
   return out;
 }
 
@@ -100,7 +111,7 @@ export class CloudSanctuaries {
   flooded=false; private ended=false;
   constructor(private fork:Fork) {
     const deck:Place={id:0,kind:'ground',x:X+9,y:HEIGHT[0]+13,z:Z+17,w:5,d:5,tag:0};
-    const tree={shapes:[],climbs:[],halls:this.halls,gates:this.gates,deck,door:deck,trunkRadius:(y:number)=>this.halls.filter(h=>y>=h.y0).at(-1)?.radius??0};
+    const tree={shapes:[],climbs:[],halls:this.halls,gates:this.gates,deck,door:deck,trunkRadius:(y:number)=>this.halls.find(h => y >= h.y0 && y < h.y1 + 1)?.radius ?? 0};
     const totality=buildTotality(fork,{x:X,y:CROWN_Y,z:Z});
     this.plans={floors:this.floors,tree,layout:buildIndex([]),totality};
     this.append(1);
@@ -110,9 +121,8 @@ export class CloudSanctuaries {
     const f=sanctuary(this.fork,n);
     this.floors.push(f);this.shapes.push(...f.shapes);
     this.halls.push({floor:n,y0:HEIGHT[n-1],y1:HEIGHT[n]-1,radius:SKY_FLOORS.find(g=>g.animal===f.animal)!.radius+3});
-    const a=pad(n),b=-4;
-    const [dx,dz]=n%4===0?[a,b]:n%4===1?[-b,a]:n%4===2?[-a,-b]:[b,-a];
-    this.gates.push({x:X+dx,z:Z+dz,y:floorLanding(n),r:3});
+    const [x,z]=stairCell(n,pad(n),-4);
+    this.gates.push({x,z,y:floorLanding(n),r:3});
     return f;
   }
   get complete(){return this.ended;}
@@ -120,6 +130,12 @@ export class CloudSanctuaries {
   revealAfter(n:FloorIndex):Shape[] {
     if(n!==this.floors.length || this.ended) return [];
     const start=this.shapes.length;
+    if (n === 3) {
+      // The old tusk climb ends above the arena centre, not at the new rim.
+      // Reveal a runway to the north balcony with the exit, never over the live fight.
+      const top = this.floors[2].route.at(-1)!;
+      this.shapes.push(box(top.x - 2, Z - BOWL_R + 1, top.x + 2, top.z, top.y - 1));
+    }
     this.shapes.push(...stairAfter(n));
     if(n===5){
       this.ended=true;

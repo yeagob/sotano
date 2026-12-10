@@ -159,12 +159,28 @@ export class RunAutosave {
     return true;
   }
 
-  /** Keep the existing safe body/realm checkpoint while recording newly earned Sky
-   * victories, claimed gifts and inventory from this same run. Never overwrite another run. */
-  cloudCheckpoint(runId:string, wins:readonly string[], gifts:readonly string[], practices:RunSnapshot['practices']): boolean {
-    const s=this.lastCalm;
-    if(!s || !this.writable || s.header.runId!==runId) return false;
-    this.write({...s,header:{...s.header,savedAt:this.now()},practices,story:{...s.story,lists:{...s.story.lists,cloudWins:[...wins],cloudGifts:[...gifts]}}});
+  /** Apply only permanent guardian progress to the safe checkpoint. Other pickup, inventory,
+   * pool, and world changes are one transaction and must stay at the same calm moment. */
+  cloudCheckpoint(runId: string, wins: readonly string[], gifts: readonly string[]): boolean {
+    const s = this.lastCalm;
+    if (!s || !this.writable || s.header.runId !== runId) return false;
+    const previouslyClaimed = new Set(s.story.lists.cloudGifts);
+    const newlyClaimed = [...new Set(gifts)].filter(id => !previouslyClaimed.has(id));
+    // The five guardian gifts are passive practices: there are no on-gain or stack effects to replay.
+    const practices = newlyClaimed.length === 0 ? s.practices : {
+      ...s.practices,
+      items: [...s.practices.items, ...newlyClaimed],
+      pools: {
+        ...s.practices.pools,
+        taken: [...new Set([...s.practices.pools.taken, ...newlyClaimed])],
+      },
+    };
+    this.write({
+      ...s,
+      header: { ...s.header, savedAt: this.now() },
+      practices,
+      story: { ...s.story, lists: { ...s.story.lists, cloudWins: [...wins], cloudGifts: [...gifts] } },
+    });
     return true;
   }
   private write(s: RunSnapshot): void {

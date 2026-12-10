@@ -237,7 +237,7 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
-import { IceGiants } from '../entities/ice-giants';
+import { IceGiants, wardenFootstepShake } from '../entities/ice-giants';
 import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
 import { sheltersDesertChest } from '../world/desert-castle';
@@ -504,10 +504,10 @@ export class Game {
   private captures = 0;
   private cloudWins: string[] = [];
   private cloudGifts: string[] = [];
-  private checkpointCloudWins() {
-    if(this.runDebug || this.sandbox!==null || this.meta.readOnly || !this.runSave) return;
-    const practices={items:this.inventory.serialize(),memory:this.inventory.memoryState(),pools:this.pools.exportState()};
-    this.runSave.cloudCheckpoint(this.runId,this.cloudWins,this.cloudGifts,practices);
+  private readonly guardianGiftPickups = new WeakSet<Pickup>();
+  private checkpointCloudProgress() {
+    if (this.runDebug || this.sandbox !== null || this.meta.readOnly || !this.runSave) return;
+    this.runSave.cloudCheckpoint(this.runId, this.cloudWins, this.cloudGifts);
   }
   /** The floor the next passage down lands on (SkyHost.sendUnderground), carved when the passage runs. */
   private underground: number | null = null;
@@ -2652,7 +2652,7 @@ export class Game {
         this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
         this.sky.onCloudWin = animal => {
           if (!this.cloudWins.includes(animal)) this.cloudWins.push(animal);
-          this.checkpointCloudWins();
+          this.checkpointCloudProgress();
         };
       }
     }
@@ -2764,7 +2764,9 @@ export class Game {
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
       gift: (itemId, x, y, z) => {
-        this.ejectReward(this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(itemId) ?? null), 1.5, 3);
+        const p = this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(itemId) ?? null);
+        this.guardianGiftPickups.add(p);
+        this.ejectReward(p, 1.5, 3);
       },
       travel: tr => this.gate.start(tr),
       drainSpirit: n => { this.spirit = Math.max(0, this.spirit - n); },
@@ -3482,9 +3484,23 @@ export class Game {
       },
       step: (x, y, z, dx, dz) => {
         const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
-        const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
-        if (Number.isFinite(by) && squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz) &&
-            squad.canStampGround(bx, bz, solid(bx, by - 1, bz) ? by : -Infinity)) writeFoot(bx, by, bz, AIR);
+        // The trailing footprint chips a bounded swath of unedited natural ice. Check
+        // each column separately: never undermine a sole, the castle, or player edits.
+        for (const side of [0, -1, 1]) {
+          const bx = x - sx + side * sz, bz = z - sz + side * sx, by = ground(bx, bz) - 1;
+          if (Number.isFinite(by) && squad.legal(bx, bz) && !t.hasEdit(bx, by, bz) &&
+              this.dw.get(bx, by, bz) === MAT.ice && t.base(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz) &&
+              squad.canStampGround(bx, bz, solid(bx, by - 1, bz) ? by : -Infinity)) {
+            writeFoot(bx, by, bz, AIR);
+            this.particles.burst(bx + .5, by + .5, bz + .5, pal('cold.body'), 4, 1.65, .075);
+          }
+        }
+        const distance = Math.hypot(this.player.body.x - x, this.player.body.z - z);
+        if (distance < 22) {
+          const shake = wardenFootstepShake(distance, prefersReducedMotion());
+          if (shake > 0) this.hud.shake(shake);
+          spatial.cue('quake', x + .5, y + 1, z + .5);
+        }
         // Add at most one layer over original grade, never replace stone, player props, or the player's body.
         const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
         if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z) &&
@@ -4061,7 +4077,8 @@ export class Game {
         else if (cue==='goat-impact') this.particles.burstRamp(at.x,at.y-.45,at.z,mat(MAT.stone).colors,12,2.4,.076);
         else if (cue==='eagle-windup' || cue==='eagle-dive-tell') this.particles.burst(at.x,at.y,at.z,pal('cold.white'),6,.5,.04);
       },
-      wind: (at,d,reach)=>{
+      gustPolarity: ()=>this.rng.stream('ai').chance(.5) ? 1 : -1,
+      wind: (at,d,reach,sign)=>{
         const flank=Math.min(1.7,.34+reach*.12), b=this.player.body;
         const eye=b.y+this.player.eyeHeight;
         // Tight cold strokes follow the actual attack, not the mountains' harmless ambient stream.
@@ -4071,7 +4088,7 @@ export class Game {
           const distance=Math.hypot(x-b.x,y-eye,z-b.z);
           const taper=Math.max(.31, Math.min(1, distance/3.5));
           if (distance>.65 && !this.solid(Math.floor(x),Math.floor(y),Math.floor(z))) this.particles.mote({
-            x,y,z,vx:d.x*1.35,vy:d.y*1.35,vz:d.z*1.35,color:pal(i%2===0?'cold.white':'outer.mountain.cloud'),
+            x,y,z,vx:d.x*4.8*sign,vy:d.y*4.8*sign,vz:d.z*4.8*sign,color:pal(i%2===0?'cold.white':sign===1?'outer.mountain.cloud':'mountain.eagle.beak'),
             size:(.036+Math.abs(i)*.003)*taper,life:.25+fx.range(0,.1),len:(.76+Math.abs(i)*.16)*taper,dir:d,
           });
         }
@@ -6704,8 +6721,9 @@ export class Game {
           }
         }
       }
-      if (this.realm === 'sky' && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION && isSkyGift(p.item) && !this.cloudGifts.includes(id)) {
-        this.cloudGifts.push(id);this.checkpointCloudWins();
+      if (this.realm === 'sky' && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
+        this.cloudGifts.push(id);
+        this.checkpointCloudProgress();
       }
       if (award && this.below) this.bus.emit('outerPracticeCollected', award);
       if (p.outerRewardId) this.runSave?.request();

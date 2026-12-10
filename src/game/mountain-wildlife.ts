@@ -13,8 +13,9 @@ type Resolution = 'ally' | 'released';
 export type MountainMemory = [slot: number, outcome: Resolution][];
 
 export const MOUNTAIN_LIFE = {
-  reach: 35, releaseRange: 51, minSpawn: 5, maxActive: 3, goatTell: .84, goatSpeed: 10.1, goatCharge: .76,
+  reach: 35, releaseRange: 51, minSpawn: 5, maxActive: 4, goatTell: .84, goatSpeed: 10.1, goatCharge: .76,
   goatRunUp: 3.5, goatRest: 3.6, eagleTell: 1.05, eagleRest: 4.4, eagleHold: 2.5, eagleApproach: 5.8, gustSpeed: 23, gustRange: 22, impactGap: 2.45,
+  gustLag: .42, gustTurnRate: .58, gustTurnLimit: .78, gustFollowSpeed: 1.65, climbHeight: 8,
   goatPush: 31.25, goatLift: 7.5, eagleAcceleration: 50, eagleLift: .5,
   diveTell: .85, diveSpeed: 24, diveSeconds: .86, diveWidth: .56, diveLag: .19, diveTurnRate: .85, diveGuideTime: .46, diveCommitRange: 4.5, divePush: 7.25, diveLift: 4.5,
 } as const;
@@ -36,6 +37,15 @@ const SLOTS: readonly { inward: number; flank: number; species: MountainSpecies 
   {inward: 96, flank: -67, species: 'golden-eagle'},
   {inward: 63, flank: -68, species: 'mountain-goat'},
   {inward: 52, flank: 58, species: 'golden-eagle'},
+  // Twin approach routes: fill gaps opposite the established habitats and near the central climb.
+  {inward: 154, flank: -30, species: 'mountain-goat'},
+  {inward: 167, flank: 25, species: 'golden-eagle'},
+  {inward: 121, flank: -38, species: 'mountain-goat'},
+  {inward: 121, flank: 3, species: 'golden-eagle'},
+  {inward: 84, flank: -42, species: 'mountain-goat'},
+  {inward: 82, flank: 29, species: 'golden-eagle'},
+  {inward: 46, flank: -38, species: 'mountain-goat'},
+  {inward: 45, flank: 9, species: 'golden-eagle'},
 ];
 export const MOUNTAIN_SLOT_COUNT = SLOTS.length;
 
@@ -59,7 +69,9 @@ export interface MountainWildlifeHost {
   tame(e: Enemy): void;
   pose(e: Enemy, frame: MountainFrame): void;
   cue(cue: MountainCue, at: Vec3): void;
-  wind(at: Vec3, dir: Vec3, reach: number): void;
+  /** A genuine seeded AI draw, made only when a new wing tell starts. */
+  gustPolarity(): 1 | -1;
+  wind(at: Vec3, dir: Vec3, reach: number, polarity: 1 | -1): void;
   /** Does not alter health. Same impulse physics as other physical wind. */
   gust(dir: Vec3, edge: boolean, dt: number): void;
   dive(e: Enemy, dir: Vec3, edge: boolean): boolean;
@@ -70,7 +82,7 @@ export interface MountainWildlifeHost {
 interface Slot { id: number; species: MountainSpecies; x: number; z: number }
 interface Live {
   slot: Slot; home: Vec3; enemy: Enemy; time: number; stage: Stage; left: number;
-  aim: Vec3; sight?: Vec3; speed: number; bank: number; dust: number; turn: number; struck: boolean;
+  aim: Vec3; sight?: Vec3; gustAnchor?: number; windSign: 1 | -1; climb?: Vec3; speed: number; bank: number; dust: number; turn: number; struck: boolean;
 }
 interface Gust { origin: Vec3; dir: Vec3; horizontal: Vec3; actor: Live; age: number; max: number; trail: number; flap: number; occlusion: number }
 
@@ -233,15 +245,21 @@ export class MountainWildlife {
     }
     this.updateGusts(dt,p,target);
     this.scan-=dt;
-    if (this.scan > 0 || this.live.size >= MOUNTAIN_LIFE.maxActive) return;
+    if (this.scan > 0) return;
     this.scan=.55;
     const near=this.slots.filter(s=>!this.live.has(s.id) && this.memory.get(s.id)!=='released' && flat(p,s)<MOUNTAIN_LIFE.reach)
       .sort((a,b)=>flat(a,p)-flat(b,p));
     for (const slot of near) {
+      // A trailing idle home must not monopolise the cap as the player approaches a nearer one.
+      const far=this.live.size<MOUNTAIN_LIFE.maxActive ? undefined :
+        [...this.live.values()].filter(m=>m.stage==='patrol' && flat(m.home,p)>flat(slot,p)+8)
+          .sort((a,b)=>flat(b.home,p)-flat(a.home,p))[0];
+      if (this.live.size>=MOUNTAIN_LIFE.maxActive && !far) break;
       const home=this.findHome(slot);
       if (!home || flat(home,p)<MOUNTAIN_LIFE.minSpawn || Math.abs(home.y-p.y)>24) continue;
+      if (far) this.remove(far);
       const enemy=this.host.spawn(slot.species,home,this.memory.get(slot.id)==='ally',slot.id);
-      this.live.set(slot.id,{slot,home,enemy,stage:'patrol',time:slot.id*.67,left:0,aim:{x:1,y:0,z:0},speed:0,bank:0,dust:0,turn:0,struck:false});
+      this.live.set(slot.id,{slot,home,enemy,stage:'patrol',time:slot.id*.67,left:0,windSign:1,aim:{x:1,y:0,z:0},speed:0,bank:0,dust:0,turn:0,struck:false});
       if (this.live.size>=MOUNTAIN_LIFE.maxActive) break;
     }
   }
@@ -313,9 +331,22 @@ export class MountainWildlife {
     const {host}=this,b=m.enemy.body,distance=flat(o,f);
     const shoulder={x:p.x,y:p.y+p.h*.68,z:p.z};
     const clear=()=>mountainLine(host.solid,o,f);
+    if (m.stage==='recover') {
+      // A real high exit leg, not the low home orbit. Pick a stable escape waypoint once.
+      if (!m.climb) {
+        const d=unit(p,b,false), side=(m.slot.id>>1)%2 ? 1 : -1;
+        const q=add(p,d,11);
+        q.x-=d.z*side*3; q.z+=d.x*side*3;
+        if (!this.open(q.x,q.z) || flat(q,m.home)>22) {q.x=m.home.x;q.z=m.home.z;}
+        q.y=Math.max(p.y, host.ground(Math.floor(q.x),Math.floor(q.z)))+MOUNTAIN_LIFE.climbHeight;
+        m.climb=q;
+      }
+      this.flyToward(m,m.climb,dt,6.8);
+      return;
+    }
     if (m.stage==='gust') {
       if (m.left===0) this.recover(m);
-      else this.face(m,m.aim,dt);
+      else this.followGust(m,p,f,o,attack && clear(),dt);
       return;
     }
     if (m.stage==='dive') {
@@ -353,8 +384,13 @@ export class MountainWildlife {
       return;
     }
     if (m.stage==='warn') {
-      this.face(m,m.aim,dt);
-      if (m.left===0) {m.stage='gust';m.left=MOUNTAIN_LIFE.eagleHold;m.turn++;this.emitGust(m,o);}
+      this.followGust(m,p,f,o,attack && clear(),dt);
+      if (m.dust===0) {
+        const d=unit({x:0,y:0,z:0},m.aim,false);
+        for (const k of [1.4,2.9,4.4]) host.wind(add(o,d,k),d,k,m.windSign);
+        m.dust=.19;
+      }
+      if (m.left===0) {m.stage='gust';m.left=MOUNTAIN_LIFE.eagleHold;m.turn++;this.emitGust(m,centre(b));}
       return;
     }
     if ((m.stage==='approach' || m.stage==='patrol') && attack) {
@@ -372,6 +408,7 @@ export class MountainWildlife {
           this.flyToward(m,dest,dt,6.1);
         } else {
           m.stage='warn';m.left=MOUNTAIN_LIFE.eagleTell;m.aim=unit(o,f,true);
+          m.windSign=host.gustPolarity();m.dust=0;m.sight={...f};m.gustAnchor=Math.atan2(m.aim.x,m.aim.z);
           host.cue('eagle-windup',o);
         }
         return;
@@ -379,6 +416,24 @@ export class MountainWildlife {
     }
     if (m.stage==='approach') m.stage='patrol';
     this.flyPatrol(m,p,dt);
+  }
+  /** Follow slowly: sight lags, angular speed and total sweep are bounded, cover breaks guidance. */
+  private followGust(m:Live,p:Body,f:Vec3,o:Vec3,visible:boolean,dt:number) {
+    if (visible && m.sight && m.gustAnchor!==undefined) {
+      const sight=m.sight, response=-Math.expm1(-dt/MOUNTAIN_LIFE.gustLag), base=m.gustAnchor;
+      sight.x+=(f.x-sight.x)*response; sight.z+=(f.z-sight.z)*response;
+      const wrap=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));
+      const clamp=(v:number,k:number)=>Math.max(-k,Math.min(k,v));
+      const now=Math.atan2(m.aim.x,m.aim.z);
+      const want=base+clamp(wrap(Math.atan2(sight.x-o.x,sight.z-o.z)-base),MOUNTAIN_LIFE.gustTurnLimit);
+      const next=now+clamp(wrap(want-now),MOUNTAIN_LIFE.gustTurnRate*dt);
+      m.aim={x:Math.sin(next),y:0,z:Math.cos(next)};
+      if (m.stage==='gust' && flat(o,p)>6) {
+        const b=m.enemy.body, remaining=flat(o,p)-6, step=Math.min(remaining,MOUNTAIN_LIFE.gustFollowSpeed*dt);
+        if(this.glide(m,add(b,m.aim,step))) m.speed=step/dt;
+      }
+    }
+    this.face(m,m.aim,dt);
   }
   private face(m:Live,dir:Vec3,dt:number) {
     if (Math.hypot(dir.x,dir.z)<.01) return;
@@ -417,7 +472,7 @@ export class MountainWildlife {
       const d=unit(p,b,false), q=add(b,d,4);
       if (this.open(q.x,q.z) && flat(q,origin)<12) {dest.x=q.x; dest.z=q.z;}
     }
-    this.flyToward(m,dest,dt,m.stage==='recover'?5.15:4.6);
+    this.flyToward(m,dest,dt,4.6);
   }
 
   private glide(m:Live,q:Vec3,radius=1.47): boolean {
@@ -437,7 +492,7 @@ export class MountainWildlife {
     this.face(m,dir,dt);
   }
   private recover(m: Live) {
-    m.stage='recover';
+    m.stage='recover'; m.sight=undefined; m.climb=undefined; m.gustAnchor=undefined;
     m.left=m.slot.species==='mountain-goat'?MOUNTAIN_LIFE.goatRest:MOUNTAIN_LIFE.eagleRest;
   }
 
@@ -456,6 +511,10 @@ export class MountainWildlife {
     for (let i=this.gusts.length-1;i>=0;i--) {
       const w=this.gusts[i], e=w.actor.enemy;
       if (!e.alive || e.faction!=='projection' || w.actor.stage!=='gust') { this.gusts.splice(i,1); continue; }
+      const o=centre(e.body), aim=w.actor.aim, norm=Math.hypot(aim.x,aim.z) || 1;
+      w.origin={x:o.x,y:o.y-.32,z:o.z};
+      w.horizontal={x:aim.x/norm,y:0,z:aim.z/norm};
+      w.dir=unit({x:0,y:0,z:0},{...w.horizontal,y:-.069},true);
       w.age+=dt; w.trail-=dt; w.flap-=dt; w.occlusion-=dt;
       if (w.occlusion<=0) {
         const o=w.origin,d=w.dir,max=MOUNTAIN_LIFE.gustRange;
@@ -466,14 +525,18 @@ export class MountainWildlife {
       if (w.flap<=0) {host.cue('eagle-gust',w.origin);w.flap=.58;}
       const front=Math.min(w.max,w.age*MOUNTAIN_LIFE.gustSpeed);
       if (w.trail<=0 && front>.1) {
-        for (const part of [.23,.56,.89]) host.wind(add(w.origin,w.dir,front*part),w.dir,front*part);
+        for (const part of [.23,.56,.89]) host.wind(add(w.origin,w.dir,front*part),w.dir,front*part,w.actor.windSign);
         w.trail=.089;
       }
       const along=(cp.x-w.origin.x)*w.dir.x+(cp.z-w.origin.z)*w.dir.z;
       const bandY=w.origin.y+along*w.dir.y, sampled={...cp,y:bandY};
       if (!applied && targetable && this.impact===0 && cp.y>bandY-3.5 && cp.y<bandY+1.15 &&
           gustSweep(sampled,w.origin,w.dir,0,front,.46+p.hw) && mountainLine(host.solid,w.origin,cp)) {
-        host.gust(w.horizontal,mountainDrop(host.solid,p,w.horizontal,6),dt);
+        // The beam acquires targets in front in both modes. Acceleration points radially in or
+        // out, not past the bird on the far side; ledge protection checks the actual force.
+        const sign=w.actor.windSign, radial=unit(w.origin,cp,false);
+        const dir={x:sign*radial.x,y:0,z:sign*radial.z};
+        if (sign===1 || flat(w.origin,cp)>1.65) host.gust(dir,mountainDrop(host.solid,p,dir,6),dt);
         applied=true; // at most one stream can push the player per frame
       }
     }

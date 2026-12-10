@@ -19,22 +19,23 @@ import { sampleSnapshot } from './helpers/run-snapshot';
 const body=(x:number,y:number,z:number,hw=.38,h=1.75): Body => ({x,y,z,hw,h,vx:0,vy:0,vz:0,onGround:true});
 function rig(geometry: Partial<MountainWildlifeHost> = {}) {
   const tx=1477,tz=200,cx=128,x=tx-132+.5,z=tz-12+.5;
+  const spawnedSlots = new Map<number, Enemy>();
   const actors: Enemy[]=[], cues: MountainCue[]=[], air:Vec3[]=[], damage:Vec3[]=[], ignored:Vec3[]=[];
   let gustTime=0; const dives:Vec3[]=[];
   let terrainReads=0;
   const host: MountainWildlifeHost = {
     solid: (_x,y,_z)=>{ terrainReads++; return y<0; }, ground:()=>0, legal:()=>true,
-    spawn: (species:MountainSpecies,p:Vec3,ally:boolean) => {
+    spawn: (species:MountainSpecies,p:Vec3,ally:boolean,slot:number) => {
       const spec=MOUNTAIN_WILDLIFE[species];
       const e={id: actors.length+1, faction:ally?'self':'projection', alive:true, spec, def:spec.id, maxHp:spec.hp, hp:spec.hp,
         body:body(p.x,p.y,p.z,spec.size[0],spec.size[1]), frozen:0, hold:0, fear:0, fearRest:0, thaw:0, flash:0, pulse:0 } as Enemy;
-      actors.push(e); return e;
+      actors.push(e); spawnedSlots.set(slot,e); return e;
     },
-    remove: e=>{ e.alive=false; }, tame: e=>{ e.faction='self'; }, pose:()=>{}, cue:(cue)=>{cues.push(cue);}, wind:(p)=>{air.push(p);},
+    remove: e=>{ e.alive=false; }, tame: e=>{ e.faction='self'; }, pose:()=>{}, cue:(cue)=>{cues.push(cue);}, gustPolarity:()=>1, wind:(p)=>{air.push(p);},
     ram:(_e,d,edge)=>{ (edge?ignored:damage).push(d); return true; }, gust:(d,_edge,dt)=>{air.push(d);gustTime+=dt;}, dive:(_e,d)=>{dives.push(d);return true;},
     ...geometry,
   };
-  return { system:new MountainWildlife(tx,tz,cx,host), host,actors,cues,air,damage,ignored,
+  return { system:new MountainWildlife(tx,tz,cx,host), host,actors,spawnedSlots,cues,air,damage,ignored,
     x,z,tx,tz,cx,dives, gustTime:()=>gustTime,reads:()=>terrainReads };
 }
 const dt=1/60;
@@ -109,6 +110,57 @@ describe('mountain territorial projections (#697)',()=>{
     expect(trace.filter(s=>s.locked).every(s=>s.turn<.00001)).toBe(true);
   });
 
+  it('follows a moving target during wind, lags instead of snapping, and climbs high before the next attack',()=>{
+    for (const sign of [-1,1]) {
+      const r=rig(), h=mountainWildlifeSlots(r.tx,r.tz,r.cx)[1], p=body(h.x+9,0,h.z);
+      r.system.restore(Array.from({length:MOUNTAIN_SLOT_COUNT},(_,i)=>i).filter(i=>i!==h.id).map(i=>[i,'released']));
+      let first:number|undefined, prev:number|undefined, peak=0, moved=0,top=0,altitude=0,started=false;
+      const turn=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+      for(let i=0;i<1800;i++){
+        r.system.update(dt,p,true,true);
+        const m=[...(r.system as unknown as {live:Map<number,{stage:string; aim:Vec3;enemy:Enemy}>}).live.values()][0];
+        if(!m)continue;
+        if(m.stage==='gust'){
+          const a=Math.atan2(m.aim.z,m.aim.x);
+          if(first===undefined){first=a;altitude=m.enemy.body.y;started=true;}
+          if(prev!==undefined)peak=Math.max(peak,Math.abs(turn(a,prev)));
+          if(i%2===0)p.z+=.072*sign; // sustained strafe, not a teleported target
+          moved=turn(a,first);prev=a;
+        }else if(started && m.stage==='recover')top=Math.max(top,m.enemy.body.y-altitude);
+        else if(started && m.stage==='diveTell')break;
+      }
+      expect(peak).toBeGreaterThan(.001);
+      expect(peak).toBeLessThanOrEqual(MOUNTAIN_LIFE.gustTurnRate*dt+.00001);
+      expect(sign*moved).toBeGreaterThan(.21);
+      expect(Math.abs(moved)).toBeLessThanOrEqual(MOUNTAIN_LIFE.gustTurnLimit+.0001);
+      expect(top).toBeGreaterThan(4);
+      expect(r.cues).toContain('eagle-dive-tell');
+    }
+  });
+
+  it('draws one direction per gust, telegraphs it through channel end and accelerates along its correct radial sign',()=>{
+    for(const sign of [-1,1] as const)for(const bearing of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+      let draws=0; const visuals:number[]=[], dots:number[]=[];
+      const r=rig({gustPolarity:()=>{draws++;return sign;},wind:(_p,_d,_reach,polarity)=>visuals.push(polarity)});
+      const h=mountainWildlifeSlots(r.tx,r.tz,r.cx)[1];
+      r.system.restore(Array.from({length:MOUNTAIN_SLOT_COUNT},(_,i)=>i).filter(i=>i!==h.id).map(i=>[i,'released']));
+      const p=body(h.x+9*Math.cos(bearing),0,h.z+9*Math.sin(bearing));
+      r.host.gust=d=>{
+        const bird=r.spawnedSlots.get(h.id)!.body, dx=p.x-bird.x,dz=p.z-bird.z;
+        dots.push((d.x*dx+d.z*dz)/Math.hypot(dx,dz));
+      };
+      let warningVisible=false;
+      for(let f=0;f<500;f++){
+        r.system.update(dt,p,true,true);
+        if(visuals.length && !dots.length && !r.cues.includes('eagle-gust'))warningVisible=true;
+        if(dots.length && r.cues.filter(v=>v==='eagle-gust').length>=5)break;
+      }
+      expect(draws).toBe(1);expect(warningVisible).toBe(true);
+      expect(visuals.length).toBeGreaterThan(6);expect(visuals.every(v=>v===sign)).toBe(true);
+      expect(dots.length).toBeGreaterThan(60);expect(dots.every(d=>sign*d>.999)).toBe(true);
+    }
+  });
+
   it('does not charge around a corner, or push through rock with a gust',()=>{
     const input=rig(), wall=Math.floor(input.x)+2;
     const solid=(x:number,y:number,_z:number)=>y<0 || (x===wall && y<12);
@@ -143,10 +195,11 @@ describe('mountain territorial projections (#697)',()=>{
   it('uses gradual local materialisation and does not pop in against the player',()=>{
     const r=rig(), p=body(r.x+2,0,r.z);
     r.system.update(.05,p,true,true);
-    expect(r.actors.some(e=>e.spec.id==='mountain-goat')).toBe(false);
+    expect(r.spawnedSlots.has(0)).toBe(false);
+    for (const e of r.actors) expect(Math.hypot(e.body.x-p.x,e.body.z-p.z)).toBeGreaterThanOrEqual(MOUNTAIN_LIFE.minSpawn);
     p.x=r.x+6; r.system.update(.058,p,true,true);
     for(let i=0;i<42;i++)r.system.update(dt,p,true,true);
-    const goat=r.actors.find(e=>e.spec.id==='mountain-goat');
+    const goat=r.spawnedSlots.get(0);
     expect(goat).toBeDefined();
     expect(goat!.body.x).toBeLessThan(p.x-.8);
   });
@@ -211,7 +264,7 @@ describe('mountain territorial projections (#697)',()=>{
     const removed=copy.system.snapshot();
     expect(removed).toContainEqual([0,'released']);
     const restored=rig(); restored.system.restore(removed); restored.system.update(.05,p,true,true);
-    expect(restored.actors.some(e=>e.spec.id==='mountain-goat')).toBe(false);
+    expect(restored.spawnedSlots.has(0)).toBe(false);
     const old=sampleSnapshot();
     expect(parseRunSnapshot(old)).toEqual(old);
     expect(parseRunSnapshot({...old,extra:{...old.extra,mountainWildlife:removed}})?.extra.mountainWildlife).toEqual(removed);
