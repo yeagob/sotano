@@ -27,6 +27,7 @@ Choose the rows whose triggers match the task. Open only those `SKILL.md` files 
 | Stat glyphs, units, deltas and numeric combat readouts | [Stats](sotano-stats/SKILL.md). |
 | Overlay, popup, toast, banner, card or dialog | [Popups](sotano-popups/SKILL.md): reuse the shared presentation patterns. |
 | Input verbs, bindings, touch, mouse or gamepad | [Controls](sotano-controls/SKILL.md). |
+| Minimap, full maps, and mapping a new or changed location | [Maps](sotano-map/SKILL.md). |
 | Audio effects or an audible new or changed feature | [Sound](sotano-sound/SKILL.md). |
 | Scores, cues, music files or zone music | [Music](sotano-music/SKILL.md). |
 | Playwright or native browser recording of the game | [Recordings](sotano-recordings/SKILL.md). |
