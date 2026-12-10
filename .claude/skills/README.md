@@ -11,6 +11,7 @@ Choose the rows whose triggers match the task. Open only those `SKILL.md` files 
 | GitHub issue triage, delivery or orchestration | [Issues](sotano-issues/SKILL.md). |
 | PRs, releases or hotfix notes | [Changelog](changelog/SKILL.md): one fragment, deployment notes, never edit the release changelog from a feature branch. |
 | Item effects, practice stats, events or synergies | [Items](sotano-items/SKILL.md). |
+| Chest types, locks, contents, placement or saved state | [Chests](sotano-chests/SKILL.md). |
 | Recipes, potions, timed effects or flask HUD | [Potions](sotano-pociones/SKILL.md). |
 | Enemies, patterns, projections and their mechanics | [Projections](sotano-projections/SKILL.md). |
 | Floors, room templates, vertical layout or zones | [Levels](sotano-levels/SKILL.md). |
