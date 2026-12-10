@@ -52,6 +52,7 @@ function rig() {
   const downs: string[] = [];
   Object.assign(g, {
     bus, enemies, marineAllies: new Set<string>(),
+    exteriorPartClaims: new Set<string>(),
     router: { owns: () => false },
     player: { id: 0, kind: 'player', body: { x: 0, y: 0, z: 0, hw: 0.3, h: 1.8 }, invulnT: 0, starT: 0 },
     blasts: { current: null },
