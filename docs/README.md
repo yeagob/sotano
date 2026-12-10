@@ -13,6 +13,7 @@ Everything about the game, organised in sections. Each section has its own READM
 | [lore/](lore/README.md) | References and lore: the source library (books, traditions, techniques, therapies, games) with naming status, the concept glossary, and the cosmology (as above, so below) |
 | [reviews/](reviews/README.md) | Architecture reviews (engineer, architect, mediator): critiques, rulings and what changed |
 | [promo/](promo/README.md) | Promotional videos for social networks: one folder and script per feature |
+| [Agent skill index](../.claude/skills/README.md) | Choose only the project skills relevant to the task |
 | [process/](process/README.md) | How the project is built and released: GitFlow branches, versions, issues, releases and hotfixes |
 | [changelog.d/](changelog.d/README.md) | Changelog fragments: one file per pull request, named after its issue, merged into `CHANGELOG.md` at each release |
 | [testing/](testing/TEST-BENCH.md) | The test bench of the game ([TEST-BENCH.md](testing/TEST-BENCH.md)) |
