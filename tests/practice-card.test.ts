@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TAP_SLOP } from '../src/input/bindings';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
+import { practiceBannerMillis } from '../src/game/practice-card';
 
 const ON_CLOSE = { startedOnCard: true, endedOnCard: true, endedOnClose: true };
 const ON_TEXT = { startedOnCard: true, endedOnCard: true, endedOnClose: false };
@@ -52,8 +53,8 @@ describe('practice card close rule (#375)', () => {
     expect(practiceReleaseCloses({ startedOnCard: true, endedOnCard: false, endedOnClose: false, travel: 90 })).toBe(false);
   });
 
-  it('a tap on the card text does not close it', () => {
-    expect(practiceReleaseCloses({ ...ON_TEXT, travel: 0 })).toBe(false);
+  it('a tap on the card text closes it', () => {
+    expect(practiceReleaseCloses({ ...ON_TEXT, travel: 0 })).toBe(true);
   });
 
   it('a tap outside the card closes it, and a drag outside never does', () => {
@@ -81,5 +82,14 @@ describe('practice card scroll (#375)', () => {
     expect(body).toMatch(/overflow-y:\s*auto/);
     expect(body).toMatch(/overscroll-behavior:\s*contain/);
     expect(body).toMatch(/touch-action:\s*pan-y/);
+  });
+});
+
+
+describe('practice pickup reading time', () => {
+  it('scales with the text and stays between three and five seconds', () => {
+    expect(practiceBannerMillis(0)).toBe(3000);
+    expect(practiceBannerMillis(200)).toBe(4000);
+    expect(practiceBannerMillis(1000)).toBe(5000);
   });
 });
