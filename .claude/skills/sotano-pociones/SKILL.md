@@ -12,3 +12,5 @@ Timed potions run for gameplay seconds, never rooms or floors. Instant effects h
 The owner intends at least one vegan recipe for each potion in addition to creature-part routes; this is planned, not a claim that all recipes are already implemented. Preserve existing formulas and IDs, test all ingredient orders and exact/family/Echo/fallback precedence. Do not treat the Plain Tonic fallback as coverage. Any plant/mineral route must use obtainable materials and a real functioning effect.
 
 Validate simultaneous effects, time through movement across realms, pause, re-drinking, ice, charge limits and old/new saves through Continue and export/import. Validate HUD on desktop and mobile, and use colour-independent identification as well as colours. Update built design documentation, tests, and an English changelog fragment in the same PR.
+
+Peaceful Roots/Tree beings can offer one body, mind, heart or essence part at maximum growth. Resolve these through the species potion affinity, keeping all projection recipes and vegan routes intact. The optional habitat snapshot preserves growth claims and all tags across Continue; never re-roll on shrink/regrowth.

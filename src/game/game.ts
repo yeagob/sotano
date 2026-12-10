@@ -34,7 +34,7 @@ import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
 } from '../content/elements';
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
-import { exteriorPart, rollParts } from '../content/parts';
+import { exteriorPart, rollParts, PART_BY_ID } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId } from '../content/potions';
 import { COVENANT_PIECES } from '../content/presences/covenant';
@@ -199,7 +199,7 @@ import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/ro
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
-import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
+import { IMAGINATION_GIFTS, imaginationGiftRate, type ImaginationSpecies, claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
 import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
@@ -1482,6 +1482,7 @@ export class Game {
   private captureExtra(lying: readonly Pickup[]): ExtraPart {
     const e = this.elderStory, w = this.worm;
     const mountainWildlife = this.mountainWildlife?.snapshot();
+    const habitatMemory = this.habitats.snapshot();
     return {
       tunnels: this.tunnels.exportCols(),
       releases: this.releases.exportState(),
@@ -1493,6 +1494,7 @@ export class Game {
       ...(this.harbour ? { harbourSpent: this.harbour.snapshot() } : {}),
       ...(this.exteriorPartClaims.size ? { exteriorPartClaims: [...this.exteriorPartClaims].sort() } : {}),
       ...(mountainWildlife?.length ? { mountainWildlife } : {}),
+      ...(habitatMemory.length ? { habitatMemory } : {}),
       worm: w && this.wormRng ? { ...w.saveState(this.wormCheckpointAway()), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
@@ -1504,6 +1506,7 @@ export class Game {
 
   /** The run's logs and memories back (after the beings: `id` maps a saved actor id to its new one). */
   private restoreExtra(x: ExtraPart, laid: readonly Pickup[], id: (old: number) => number) {
+    this.habitats.restore(x.habitatMemory);
     this.exteriorPartClaims = new Set(x.exteriorPartClaims ?? []);
     this.tunnels.importCols(x.tunnels);
     this.releases.importState(x.releases.map(([f, defs, tiers]) => [f, defs, tiers as Tier[]]));
@@ -4397,12 +4400,36 @@ export class Game {
   }
 
   private dropCreatureGrowthGift(e: Enemy) {
+    const belongsToRoots = this.rooms.get(e.room)?.floor === 0;
+    const belongsToTree = this.habitats.isTreeMember(e);
+    if ((belongsToRoots || belongsToTree) && e.def in IMAGINATION_GIFTS) {
+      this.dropImaginationGrowthGifts(e, belongsToTree);
+      return;
+    }
     const heart = rollCreatureGrowthHeart(this.rng.stream('gifts'));
     if (!heart) return;
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 18, 2, 0.07);
     sfx3.reveal();
     this.launchGiftPickups(e, [{ type: 'heart', heart }]);
+  }
+
+  /** Separate gift and part draws; both share the existing one-time growth claim. */
+  private dropImaginationGrowthGifts(e: Enemy, habitat: boolean) {
+    const rng = this.rng.stream('gifts'), reward = IMAGINATION_GIFTS[e.def as ImaginationSpecies];
+    const gift = rng.chance(imaginationGiftRate(this.seed));
+    const hasPart = rng.chance(0.1);
+    const part = hasPart ? PART_BY_ID.get(`${e.def}.${rng.pick(['flesh', 'mind', 'heart', 'essence'] as const)}`) : undefined;
+    if (!gift && !part) return;
+    const b = e.body, room = habitat ? -1 : e.room;
+    const drop = gift ? reward === 'bomb'
+      ? this.pickups.add('bomb', b.x, b.y + 0.6, b.z, room, null, 0.3)
+      : this.pickups.add('flask', b.x, b.y + 0.6, b.z, room, null, 0.3, { potion: reward })
+      : null;
+    if (drop) this.ejectReward(drop, 1.5, 3);
+    if (part) this.ejectReward(this.pickups.add('part', b.x, b.y + 0.6, b.z, room, null, 0.3, part), 1.5, 3, 0.6);
+    this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 18, 2, 0.07);
+    sfx3.reveal();
   }
 
   /**

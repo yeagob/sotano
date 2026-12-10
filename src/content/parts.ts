@@ -28,7 +28,20 @@ const part = (source: string, kind: PartKind, name: string, description: string)
   return { id, source, kind, name, description, color: pal('bone.dim'), icon: PART_ICONS[id] ?? bestiaryPartIcon(source, kind) };
 };
 
+/** Peaceful Roots/Tree beings can offer a trace without being harmed. */
+export const IMAGINATION_NAMES: Readonly<Record<string, string>> = {
+  wonder: 'Wonder', rootling: 'Rootling', mossling: 'Mossling', chirper: 'Chirper', delver: 'Delver',
+  bubbler: 'Bubbler', ferryback: 'Ferryback', drifter: 'Drifter', inkmite: 'Inkmite',
+  cinderwalker: 'Cinderwalker', huddler: 'Huddler', leafling: 'Leafling', 'star-mite': 'Star-mite',
+};
+const IMAGINATION_PARTS: readonly PartDef[] = Object.entries(IMAGINATION_NAMES).flatMap(([source, name]) =>
+  (['flesh', 'mind', 'heart', 'essence'] as const).map(kind => ({
+    ...part(source, kind, `${kind === 'flesh' ? 'Body' : kind[0].toUpperCase() + kind.slice(1)} of ${name}`, 'A gift from a being of imagination.'),
+    icon: PART_ICONS[`doubt.${kind}`],
+  })));
+
 export const PARTS: readonly PartDef[] = [
+  ...IMAGINATION_PARTS,
   part('doubt', 'flesh', "Body of Doubt", 'Heavy from carrying every maybe.'),
   part('doubt', 'heart', "Heart of Doubt", 'The breath before a yes or a no, kept.'),
   part('doubt', 'mind', "Mind of Doubt", 'A question with no question mark.'),
@@ -202,6 +215,7 @@ export const PART_BY_ID: ReadonlyMap<string, PartDef> = new Map(PARTS.map(p => [
 
 /** The parts a release of `source` leaves, one roll per kind. A source with no parts yields none. */
 export function rollParts(rng: Rng, source: string): PartDef[] {
+  if (source in IMAGINATION_NAMES) return []; // these are gifts, not defeat drops
   const out: PartDef[] = [];
   for (const kind of ['flesh', 'mind', 'heart', 'essence'] as const) {
     if (!rng.chance(PART_CHANCE[kind])) continue;

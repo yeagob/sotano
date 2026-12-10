@@ -54,7 +54,7 @@ The land is cut into cells of 44 blocks; each cell of a zone has a chance to hol
 
 ## Near and far
 
-A flock appears whole when the player comes within about 48 blocks of it in the tree (a story's ceiling hides the stories above and below) and 64 blocks in the biomes, and quietly leaves when the player is past 62 or 80 blocks; at most 110 habitat creatures live at once, the nearest first. A creature that grew keeps its size when its flock comes back, and its growth gift is never rolled twice.
+A flock appears whole when the player comes within about 48 blocks of it in the tree (a story's ceiling hides the stories above and below) and 64 blocks in the biomes, and quietly leaves when the player is past 62 or 80 blocks; at most 110 habitat creatures live at once, the nearest first. A creature that grew keeps its size and tags when its flock comes back or a saved run resumes; its growth gift is never rolled twice. Older saves have no recorded habitat memory and load normally.
 
 ## Harm and healing
 

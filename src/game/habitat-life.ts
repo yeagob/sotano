@@ -1,6 +1,6 @@
 // The flocks of the habitats while the run lasts (docs/architecture/ENTITIES.md "Habitats"): each planned flock is
 // spawned whole when the player comes near and removed quietly when the player is far, at most one flock a frame and
-// ACTIVE_CAP creatures at once. Nothing here is saved: a new run plans every flock again from its seed.
+// ACTIVE_CAP creatures at once. Stable member memory is saved separately from deterministic flock plans.
 
 import type { RoomArea } from '../enemies/flowfield';
 import { tickFlock, type Flock } from '../enemies/life';
@@ -42,6 +42,8 @@ interface Live {
   hiddenT: number[];
 }
 
+export interface HabitatMemoryPlain { key: string; scale: number; tags: string[] }
+
 export class HabitatLife {
   private live = new Map<string, Live>();
   private areas = new Map<number, RoomArea>();
@@ -53,8 +55,32 @@ export class HabitatLife {
 
   constructor(private host: HabitatHost) {}
 
+  /** Save stable member tags and the current scale, including actors still streamed in. */
+  snapshot(): HabitatMemoryPlain[] {
+    for (const l of this.live.values()) if (l.active) {
+      l.flock.members.forEach((e, k) => {
+        const mem = this.memory.get(`${l.plan.key}:${k}`);
+        if (e && mem) mem.scale = e.scale;
+      });
+    }
+    return [...this.memory].filter(([, m]) => m.scale !== 1 || [...m.tags].some(t => t !== 'creature' && t !== 'habitat'))
+      .sort(([a], [b]) => a.localeCompare(b)).map(([key, m]) => ({ key, scale: m.scale, tags: [...m.tags].sort() }));
+  }
+
+  /** Restore before streaming any actors. Undefined is an old save without habitat memory. */
+  restore(saved: readonly HabitatMemoryPlain[] | undefined): void {
+    this.memory.clear();
+    for (const row of saved ?? []) this.memory.set(row.key, { scale: row.scale, tags: new Set(row.tags) });
+  }
+
   /** The area of a habitat id, or undefined for any other id. */
   area(id: number): RoomArea | undefined { return this.areas.get(id); }
+
+  /** True only for members of the giant-tree flocks, never biome flocks. */
+  isTreeMember(e: Enemy): boolean {
+    for (const [key, live] of this.live) if (key.startsWith('t') && live.active && live.flock.members.includes(e)) return true;
+    return false;
+  }
 
   /** How many habitat creatures live now. */
   get count(): number { let n = 0; for (const l of this.live.values()) if (l.active) n += l.flock.members.filter(Boolean).length; return n; }

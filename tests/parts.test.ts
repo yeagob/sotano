@@ -2,7 +2,7 @@
 // release at 30 / 12 / 5 / 2 %, named in both shipped languages.
 
 import { describe, expect, it } from 'vitest';
-import { PART_CHANCE, PART_KINDS, PARTS, PART_BY_ID, rollParts } from '../src/content/parts';
+import { IMAGINATION_NAMES, PART_CHANCE, PART_KINDS, PARTS, PART_BY_ID, rollParts } from '../src/content/parts';
 import { Rng } from '../src/core/rng';
 import { LOCALES } from '../src/i18n/locales';
 import { ENEMY_BY_ID } from '../src/content/enemies';
@@ -11,7 +11,7 @@ import { enemyText } from '../src/i18n/content';
 
 describe('parts', () => {
   it('has four parts for each projection, named by their id', () => {
-    const projectionParts = PARTS.filter(p => !['ice-giant','mountain-goat','golden-eagle','harbour-ray','harbour-shark'].includes(p.source));
+    const projectionParts = PARTS.filter(p => !(p.source in IMAGINATION_NAMES) && !['ice-giant','mountain-goat','golden-eagle','harbour-ray','harbour-shark'].includes(p.source));
     const sources = [...new Set(projectionParts.map(p => p.source))];
     expect(sources).toHaveLength(38);
     expect(projectionParts).toHaveLength(38 * 4);
