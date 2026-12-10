@@ -5,12 +5,25 @@
 
 import type { Place, SkyHost, ThresholdApi, TotalityPlan } from '../types';
 import { footprint } from './chain';
+import { JUMP_V } from '../../physics/jump';
 
 /** The Sun's hum comes back every HUM_EVERY seconds while the player is within HUM_RANGE blocks of its surface. */
 const HUM_EVERY = 2.4;
 const HUM_RANGE = 10;
 /** How far (blocks) the feet may be from the checkpoint's top and still count as standing on it. */
 const STAND = 0.5;
+
+/** A one-off readiness floor for the final forward leap, not a practice or a navigation assist. */
+export function egoLaunchVelocity(
+  b: {x:number;z:number;vx:number;vz:number;onGround:boolean}, aim: {x:number;z:number},
+  sun: {x:number;z:number}, intended:number,
+):number {
+  if(!b.onGround)return intended;
+  const dx=sun.x-b.x,dz=sun.z-b.z,length=Math.hypot(dx,dz),look=Math.hypot(aim.x,aim.z);
+  if(length===0||look===0)return intended;
+  const toward=(b.vx*dx+b.vz*dz)/length, facing=(aim.x*dx+aim.z*dz)/(length*look);
+  return toward>.65&&facing>.72?Math.max(intended,JUMP_V*Math.sqrt(1.8)):intended;
+}
 
 export class Threshold implements ThresholdApi {
   private done = false;

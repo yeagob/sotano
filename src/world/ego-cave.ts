@@ -1,13 +1,18 @@
 // The last floor is a separate coordinate space, never a tenth band in World.
 // All columns are addressed in global cave coordinates; borders have no dependency
 // on a neighbour's generation or lifetime. No legacy RNG streams are consumed.
+import { AIR, MAT } from '../content/materials';
 import { hash3 } from '../core/rng';
 
 export const EGO_CAVE_CHUNKS = 32;
 export const EGO_CAVE_PITCH = 32;
 export const EGO_CAVE_LENGTH = EGO_CAVE_CHUNKS * EGO_CAVE_PITCH;
 export const EGO_CAVE_HALF_WIDTH = 52;
-export const EGO_CAVE_FOG = { near: 13, far: 60, token:'el.water.fog' } as const;
+// At most two dressing voxels on sideways/downward faces; the overhead ice can
+// still be a thick glacier. End caps are exposed bedrock, not invisible limits.
+const BEDROCK_SKIN = 2;
+export const EGO_CAVE_FOG = { near: 2, far: 50, token:'fog.ego' } as const;
+export const EGO_CAVE_AMBIENT = { intensity: .96, token:'cold.body' } as const;
 export type CavePoint = { x: number; y: number; z: number };
 export const EGO_CAVE_LANDMARKS = {
   entry: { x: 0.5, y: 1, z: 3.5 },
@@ -15,12 +20,12 @@ export const EGO_CAVE_LANDMARKS = {
   face: { x: 0, y: 12, z: 1011 },
 } as const;
 
-export type CaveMatter = 'air'|'basalt'|'ash'|'slate'|'obsidian'|'ice'|'blueIce'|'lava'|'ember';
+export type CaveMatter = 'air'|'basalt'|'ash'|'slate'|'obsidian'|'ice'|'blueIce'|'lava'|'ember'|'bedrock';
 export interface EgoCaveColumn {
   floor: number; // top surface, also feet height (not last solid cell)
   ceiling: number; // first solid roof cell
   lava: boolean; wall: boolean; iceDepth: number; rim: boolean;
-  surface: CaveMatter; fissure: boolean;
+  surface: CaveMatter; fissure: boolean; bedrockColumn: boolean;
 }
 const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a,n));
 // Integer lattice, smooth interpolation using polynomial arithmetic (no trig seams).
@@ -77,6 +82,7 @@ export function egoCaveProfile(seed:number,z:number) {
   return (worldX:number):EgoCaveColumn=>{
     const x=Math.floor(worldX), d=x-mid, ax=Math.abs(d);
     const wall=cut || ax>radius;
+    const bedrockColumn=cut || ax>radius+BEDROCK_SKIN;
     const edge=ax/radius;
     const fall=clamp((edge-.53)/.54,0,1);
     const iceRib = Math.max(0,1-Math.abs(((x+2*z+600)%23)-11)/7);
@@ -115,7 +121,7 @@ export function egoCaveProfile(seed:number,z:number) {
     const icy=flutes>.05 || glacier>.4 || (iceRib>.21 && Math.abs(z%83-40)>7);
     const fissure=(edge>.79 && (culm>.4 || Math.abs((z+14)%68-32)<4)) || stack>1;
 
-    return { floor,ceiling,wall:wall || ceiling<=floor,lava:hot,rim,fissure,iceDepth:icy?2+Math.floor(3*iceRib+3*glacier+crest*2):0,
+    return { floor,ceiling,wall:wall || ceiling<=floor,bedrockColumn,lava:hot,rim,fissure,iceDepth:icy?2+Math.floor(3*iceRib+3*glacier+crest*2):0,
       surface: stack>0 ? 'basalt' : hot||rim||altar>0 ? 'obsidian' : ax>=radius-4?'basalt':
         (laneDistance<2 && (slice%8===0 || terminal>.3))?'ash':
         ((Math.floor(x/4)+Math.floor(z/11))%7===0?'slate':'basalt') };
@@ -133,6 +139,7 @@ export function egoCaveColumn(seed:number,x:number,z:number) {
   footCache[slot]={seed,x,z,column};return column;
 }
 export function caveMatterAt(c:EgoCaveColumn,y:number):CaveMatter {
+  if(c.bedrockColumn || y<c.floor-BEDROCK_SKIN || y>=c.ceiling+Math.max(BEDROCK_SKIN,c.iceDepth+2)) return 'bedrock';
   if(c.wall) return y===c.floor+2 && c.fissure ? 'ember': y>=c.ceiling-3 && c.iceDepth>0?'blueIce':y>=c.ceiling-6 && c.iceDepth>2?'ice':'basalt';
   if(y<c.floor) return y===c.floor-1 ? c.surface : c.fissure && (y===2 || (c.floor>9&&y===6)) ? 'ember':'obsidian';
   if(c.lava && y===c.floor) return 'lava';
@@ -140,7 +147,15 @@ export function caveMatterAt(c:EgoCaveColumn,y:number):CaveMatter {
   return 'air';
 }
 export function egoCaveCell(seed:number,x:number,y:number,z:number):CaveMatter {
+  if(!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return 'bedrock';
+  if(z<0 || z>=EGO_CAVE_LENGTH) return 'bedrock';
   return caveMatterAt(egoCaveColumn(seed,x,z), Math.floor(y));
+}
+// Common physical mapper. Decorative skinned rock retains its collision material.
+export function egoCaveMaterial(seed:number,x:number,y:number,z:number):number {
+  const m=egoCaveCell(seed,x,y,z);
+  if(m==='bedrock')return MAT.bedrock;
+  return m==='air'||m==='lava'?AIR:m==='ice'||m==='blueIce'?MAT.ice:MAT.obsidian;
 }
 export function egoCaveSafe(seed:number,x:number,z:number):boolean {
   const c=egoCaveColumn(seed,x,z);

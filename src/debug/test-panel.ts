@@ -9,7 +9,7 @@ import { onLocaleChange, t } from '../i18n';
 import { enemyText, itemText } from '../i18n/content';
 import type { MessageKey } from '../i18n/locales/en';
 import { SPIRIT_MAX } from '../sky/types';
-import { OUTER_ZONES, TestBench, bossesOf, dungeonGuide, findPractices, skyGuide, type BenchGame, type BenchHelpers, type GuideEntry, type GuideRow } from './test-bench';
+import { OUTER_ZONES, TestBench, bossesOf, dungeonGuide, findPractices, isolatedEgoUrl, skyGuide, type BenchGame, type BenchHelpers, type GuideEntry, type GuideRow } from './test-bench';
 
 /** How often god mode is kept applied and the status line redrawn. */
 const TICK_MS = 250;
@@ -75,7 +75,7 @@ function guideSection(title: string, entries: GuideEntry[]): HTMLElement {
   return box;
 }
 
-export function mountTestPanel(game: BenchGame, helpers: BenchHelpers): TestBench {
+export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvailable = false): TestBench {
   const bench = new TestBench(game, helpers);
   const style = el('style');
   style.textContent = CSS;
@@ -169,6 +169,15 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers): TestBenc
     }
     panel.append(zones);
 
+    if (egoAvailable) {
+      const link=el('a', 'test-ego-link', t('test.ego.enter'));
+      link.href=isolatedEgoUrl(location.href,'ego');
+      link.target='_blank'; link.rel='noopener';
+      link.id='test-ego-start';
+      Object.assign(link.style,{display:'inline-block',padding:'8px',border:'1px solid currentColor'});
+      panel.append(link,el('p',undefined,t('test.ego.hint')));
+    }
+
     panel.append(el('h3', undefined, t('test.sky')));
     panel.append(button(t('test.sky.refill'), () => { bench.refillSpirit(); refresh(); }), el('p', undefined, t('test.sky.hint')));
 
@@ -218,4 +227,15 @@ function startFpsMeter(): { value: number } {
   };
   requestAnimationFrame(frame);
   return meter;
+}
+
+/** Only this exit control is mounted in isolated play; normal console actions are never needed. */
+export function mountEgoTestExit() {
+  const link=el('a');
+  link.id='test-ego-exit'; link.href=isolatedEgoUrl(location.href,'1');
+  const label=()=>{link.textContent=t('test.ego.exit');};
+  label(); onLocaleChange(label);
+  Object.assign(link.style,{position:'fixed',left:'12px',top:'12px',zIndex:'72',padding:'10px',background:'#111',color:'#fff'});
+  for(const name of ['mousedown','pointerdown','touchstart'])link.addEventListener(name,e=>e.stopPropagation());
+  document.body.append(link);
 }

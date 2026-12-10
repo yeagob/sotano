@@ -387,6 +387,10 @@ function parseEgo(x: unknown): EgoCheckpoint {
   const coord = (v: unknown, min: number, max: number) => {
     const n = num(v, 'ego.position'); return n >= min && n <= max ? n : bad('ego.bounds');
   };
+  if(o.contact!==undefined){
+    if(!Array.isArray(o.contact)||o.contact.length!==3)return bad('ego.contact');
+    out.contact=[coord(o.contact[0],-12,12),coord(o.contact[1],5,19),coord(o.contact[2],1002,1018)];
+  }
   if (o.steps !== undefined) out.steps=coord(o.steps,0,1000000);
   if (o.position !== undefined) {
     if (!Array.isArray(o.position) || o.position.length !== 3) return bad('ego.position');

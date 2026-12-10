@@ -1,14 +1,22 @@
-# The Ego route smoke proof
+# The Ego route smoke proofs
 
-Run `npm run dev -- --host 127.0.0.1 --port 4210`, then
-`CHROMIUM_PATH=/path/to/chromium node tools/ego-route-proof/proof.mjs`.
-Without `CHROMIUM_PATH` it uses the usual Playwright-installed Chromium. Optional
-`EGO_PROOF_IMAGE` changes the screenshot location.
+Run `npm run dev -- --host 127.0.0.1 --port 4210`, then run each proof in
+sequence. Set `CHROMIUM_PATH=/path/to/chromium` if Playwright's browser is not installed.
 
-This fixture injects the nine alliance statuses and skips the collapse only after
-a real checkpoint. It places the player at the last ledge, then actually jumps
-with keyboard, selects five dialogue answers, rebuilds from the cached local
-script and cursor, completes the ten answers, and verifies the shared ending
-started without granting guardian wins or gifts. This is not a full playthrough
-or a substitute for a physical mobile run. No provider request or deployment
-takes place.
+- `node tools/ego-route-proof/proof.mjs`: uses an isolated fixture for the nine
+  alliance statuses and starts the approach on the final cavern ledge. It
+  waits for the real cave arrival, uses keyboard to contact the moving face,
+  selects five options and resumes from the local script and cursor. After the
+  remaining choices it resumes the final-platform checkpoint, waits grounded
+  facing the Sun without completing Unity, recovers two backward falls
+  without losing health, and makes a native running jump to the Sun. It checks
+  that no guardian victories or gifts were created. Optional `EGO_PROOF_IMAGE`
+  and `EGO_PLATFORM_IMAGE` change the local image destinations.
+- `node tools/ego-route-proof/scratch-proof.mjs`: taps the test bench link on a
+  mobile-emulated game with a seeded real checkpoint, verifies the scratch tab
+  opens no IndexedDB database, moves by touch, exits, and compares the real
+  checkpoint byte-for-byte in its readback. The entrance is exposed only in
+  local development and Vercel Preview builds.
+
+These are isolated browser fixtures, not a fully played nine-boss run, actual
+mobile hardware benchmarks, or provider calls. No deployment takes place.

@@ -3,7 +3,8 @@ A shell that mistakes its shards for separate beings. Two face plates never quit
 The need is to be held without being broken. If approached instead of struck, the
 guarded brow opens, the bar disappears and the last projection listens. Its sign
 is a single vertical seam interrupted at the two eyes; the halves open rather than
-bleed or shatter. Cold lilac husk, a single white glint per socket. No skin or teeth.
+bleed or shatter. Blackened iron and deep oxide-red facets, a single white glint per socket. No skin or teeth. True pointed thorns comb out of the three-dimensional silhouette,
+including the forward fan, the sides and both diagonals.
 
 **Staging.** Cave-local +Z approach. The cave supplies the stairs and last platform
 at (0,10,1008). The front collision plane at z=1011 accepts an avatar CENTRE within

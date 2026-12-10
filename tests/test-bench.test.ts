@@ -303,3 +303,12 @@ describe('the practice finder', () => {
     expect(findPractices(ITEMS, 'no-such-practice-xq', byName)).toEqual([]);
   });
 });
+
+it('allows the Ego scratch flag only when authorized by the build and strips other debug modes from the link',async()=>{
+  const {isolatedEgoOn,isolatedEgoUrl}=await import('../src/debug/test-bench');
+  expect(isolatedEgoOn(new URLSearchParams('test=ego'),true)).toBe(true);
+  expect(isolatedEgoOn(new URLSearchParams('test=ego'),false)).toBe(false);
+  expect(isolatedEgoOn(new URLSearchParams('test=ego&sky'),true)).toBe(false);
+  expect(isolatedEgoOn(new URLSearchParams('test=1'),true)).toBe(false);
+  expect(isolatedEgoUrl('https://example.test/a?test&seed=S2AA-AABL&lab=demo#old','ego')).toBe('https://example.test/a?test=ego&seed=S2AA-AABL');
+});

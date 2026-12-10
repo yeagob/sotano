@@ -326,6 +326,43 @@ describe('the Sun\'s entrance (SKY.md §8; owner, 2026-11-05)', () => {
     expect(realm.enteredUnity).toBe(false);
   });
 
+  it('Ego landing rescues repeat falls and accepts only a native last-platform jump without guardian wins', () => {
+    const body = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, hw: .3, h: 1.8, onGround: true };
+    const actors = new ActorRegistry(); actors.setRealm('sky');
+    const expel = vi.fn(), spawnAt = vi.fn((x: number, y: number, z: number) => {
+      Object.assign(body, { x, y, z, vx: 0, vy: 0, vz: 0, onGround: false });
+    });
+    const host = {
+      fork: (...path: (string | number)[]) => new Rng(hashPath(3, path)),
+      actors: () => actors, debris: () => ({ spawn: () => 0 }),
+      player: () => ({ body, spawnAt }), expel, cue: vi.fn(),
+      enterUnity: () => realm.enterUnity(),
+    } as unknown as SkyHost;
+    const realm = SkyRealm.create(host, new THREE.Group(), () => ({ world: { setStory: vi.fn() } } as unknown as SkyRealmSet));
+    const last = realm.plans.totality.platforms.at(-1)!;
+    const sun = realm.plans.totality.sun;
+    expect(realm.recoverEgoLanding()).toBe(false);
+    realm.armEgoLanding();
+    expect(realm.fiveWon).toBe(false);
+    expect(realm.enteredUnity).toBe(false);
+    for (let n = 0; n < 3; n++) {
+      Object.assign(body, { x: last.x + 30, y: last.y - 5, z: last.z, vy: -20 });
+      expect(realm.recoverEgoLanding()).toBe(true);
+      expect(body.y).toBeCloseTo(last.y + .02);
+      expect(body.vy).toBe(0);
+      expect(realm.enteredUnity).toBe(false);
+    }
+    expect(spawnAt).toHaveBeenCalledTimes(3);
+    const threshold = new Threshold(host, realm.plans.totality);
+    Object.assign(body, { onGround: true, y: last.y }); threshold.update(.1);
+    expect(realm.enteredUnity).toBe(false);
+    Object.assign(body, { x: sun.x, y: sun.y - .9, z: sun.z, onGround: false, vy: 8 });
+    threshold.update(.1);
+    expect(realm.enteredUnity).toBe(true);
+    expect(realm.fiveWon).toBe(false);
+    expect(expel).not.toHaveBeenCalled();
+  });
+
   it('a refused jump disarms the entrance: the next jump off the checkpoint is tried again (the guardians may come later)', () => {
     const { t, put, last, sun, enter } = rig(6);
     put(last.x, last.y, last.z, true);

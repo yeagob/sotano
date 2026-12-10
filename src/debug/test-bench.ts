@@ -15,6 +15,22 @@ export function testBenchOn(params: URLSearchParams): boolean {
   return params.has('test');
 }
 
+/** Scratch play is unavailable even by direct URL in a production build. */
+export function isolatedEgoOn(params: URLSearchParams, allowed: boolean): boolean {
+  return allowed && params.get('test') === 'ego' &&
+    !['sandbox','sky','gallery','lab','resume-backdrop'].some(key=>params.has(key));
+}
+
+/** Share generation inputs only; never propagate arbitrary console or save-load parameters. */
+export function isolatedEgoUrl(current: string, test: 'ego' | '1'): string {
+  const url = new URL(current);
+  const seed=url.searchParams.get('seed'), generation=url.searchParams.get('v');
+  url.search=''; url.hash=''; url.searchParams.set('test',test);
+  if(seed!==null)url.searchParams.set('seed',seed);
+  if(generation!==null)url.searchParams.set('v',generation);
+  return url.href;
+}
+
 /** God mode tops the counters up when they fall under this, so spending one makes no sound. */
 export const COUNTER_FLOOR = 90;
 const COUNTER_TOP = 99;

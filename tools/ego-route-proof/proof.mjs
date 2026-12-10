@@ -28,11 +28,18 @@ try{
     game.egoCollapse.skip();
     game.simulateUnlocked=true;
     const s=game.snapshot();if(s?.ego?.phase!=='cave')throw Error('cave checkpoint absent');
-    game.player.spawnAt(0,10,1008.7);game.player.invulnT=60;game.player.yaw=Math.PI;game.player.body.onGround=true;
-    return {phase:s.ego.phase,pool:game.egoEnemies.list.length,opened:game.egoGateReady};
+    return {phase:s.ego.phase,arrival:!!game.egoArrival,opened:game.egoGateReady};
   });
   console.log('qualified fixture →',proof);
-  await page.keyboard.down('KeyW');await page.keyboard.down('Space');
+  await page.waitForFunction(()=>window.S.game.egoArrival===null,null,{timeout:25000});
+  await page.evaluate(async()=>{
+    const g=window.S.game,{egoCaveColumn}=await import('/src/world/ego-cave.ts');
+    g.player.spawnAt(.5,egoCaveColumn(g.seed,.5,1005.5).floor,1005.5);
+    g.player.invulnT=60;g.player.yaw=Math.PI;g.player.body.onGround=true;
+  });
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction(()=>window.S.game.player.body.z>=1008.56,null,{timeout:15000});
+  await page.keyboard.down('Space');
   await page.waitForFunction(()=>['recoil','dialogue'].includes(window.S.game.egoEncounter?.phase),null,{timeout:20000});
   await page.keyboard.up('KeyW');await page.keyboard.up('Space');
   const dialog=page.getByRole('dialog',{name:/El ego|The ego|The Illusion|La ilusión/i});
@@ -44,7 +51,40 @@ try{
   await dialog.waitFor({timeout:20000});
   for(let i=0;i<5;i++)await dialog.getByRole('button').first().click();
   await dialog.getByRole('button').first().click();
-  await page.waitForFunction(()=>window.S.game.sky?.enteredUnity,null,{timeout:40000});
+  await page.waitForFunction(()=>{const g=window.S.game;return g.inSky&&g.sky&&!g.gate.busy&&!g.egoSunPending&&g.player.body.onGround;},null,{timeout:40000});
+  const sunSave=await page.evaluate(async()=>{ const svc=window.S.game.runSave;await svc.flush();return svc.savedRun();});
+  if(sunSave?.ego?.phase!=='sun')throw Error('safe last-platform checkpoint missing');
+  await page.evaluate(s=>window.S.game.resume(s),sunSave);
+  await page.waitForFunction(()=>{const g=window.S.game;return g.inSky&&g.sky&&!g.gate.busy&&!g.egoSunPending&&g.player.body.onGround;},null,{timeout:40000});
+  await page.waitForTimeout(2100);
+  const landing=await page.evaluate(()=>{
+    const g=window.S.game,p=g.sky.plans.totality.platforms.at(-1),s=g.sky.plans.totality.sun,b=g.player.body;
+    const dx=s.x-b.x,dz=s.z-b.z;
+    return {waiting:!g.sky.enteredUnity,grounded:b.onGround,orbit:g.companions?.companions.length??0,body:[b.x,b.y,b.z],last:[p.x,p.y,p.z],facing:(g.player.forward.x*dx+g.player.forward.z*dz)/Math.hypot(dx,dz)};
+  });
+  if(!landing.waiting || !landing.grounded || landing.orbit<5 || landing.facing<.95 || Math.abs(landing.body[1]-landing.last[1])>.1)throw Error('not facing Sun on the last platform without winning '+JSON.stringify(landing));
+  if(process.env.EGO_PLATFORM_IMAGE)await page.screenshot({path:process.env.EGO_PLATFORM_IMAGE});
+  const beforeFalls=await page.evaluate(()=>{const p=window.S.game.player;p.invulnT=0;return JSON.stringify([p.hp,p.layers]);});
+  for(let n=0;n<2;n++){
+    await page.evaluate(()=>{
+      const g=window.S.game,p=g.sky.plans.totality.platforms.at(-1);window.egoFallReturned=false;
+      let fell=false;
+      const watch=()=>{const b=g.player.body;if(b.y<p.y-.4)fell=true;
+        if(fell&&Math.abs(b.y-p.y)<.2&&Math.hypot(b.x-p.x,b.z-p.z)<1.6){window.egoFallReturned=true;return;}
+        requestAnimationFrame(watch);
+      };requestAnimationFrame(watch);
+    });
+    await page.keyboard.down('KeyS');
+    await page.waitForFunction(()=>window.egoFallReturned,null,{timeout:18000});
+    await page.keyboard.up('KeyS');
+    if(await page.evaluate(()=>window.S.game.sky.enteredUnity))throw Error('fall incorrectly completed Unity');
+    if(await page.evaluate(()=>JSON.stringify([window.S.game.player.hp,window.S.game.player.layers]))!==beforeFalls)throw Error('fall spent health');
+  }
+  await page.keyboard.down('KeyW');
+  await page.waitForFunction(()=>{const g=window.S.game,s=g.sky.plans.totality.sun,b=g.player.body;return b.onGround&&Math.hypot(s.x-b.x,s.z-b.z)-s.r<4.42;},null,{timeout:18000});
+  await page.keyboard.down('Space');
+  await page.waitForFunction(()=>window.S.game.sky?.enteredUnity,null,{timeout:18000});
+  await page.keyboard.up('Space');await page.keyboard.up('KeyW');
   const result=await page.evaluate(()=>({wins:window.S.game.cloudWins,gifts:window.S.game.cloudGifts,route:window.S.game.sky.enteredUnity}));
-  console.log(JSON.stringify({checkpoint:checkpoint.ego.phase,choice:checkpoint.ego.cursor.next,arrival:result,errors}));
+  console.log(JSON.stringify({checkpoint:checkpoint.ego.phase,choice:checkpoint.ego.cursor.next,landing,recoveredFalls:2,finalCheckpoint:sunSave.ego.phase,afterIntentionalJump:result,errors}));
 }finally{await browser.close();}

@@ -2,9 +2,9 @@
 // the live Game supplies the native projection/physics adapter and decides when
 // to install and release this isolated realm.
 import * as THREE from 'three';
-import { AIR, MAT } from '../content/materials';
+import { AIR } from '../content/materials';
 import { EL_LAVA, SOURCE, elemByte } from '../content/elements';
-import { egoCaveCell, egoCaveChunk, egoCaveSafe, egoCaveWindow, EGO_CAVE_CHUNKS, EGO_CAVE_FOG, EGO_CAVE_LANDMARKS, EGO_CAVE_PITCH, type CavePoint } from '../world/ego-cave';
+import { egoCaveCell, egoCaveChunk, egoCaveMaterial, egoCaveSafe, egoCaveWindow, EGO_CAVE_CHUNKS, EGO_CAVE_FOG, EGO_CAVE_LANDMARKS, EGO_CAVE_PITCH, type CavePoint } from '../world/ego-cave';
 import { EgoCaveView } from '../render/ego-cave-view';
 
 /** Stable cave actor identity; no collisions with dungeon room IDs. */
@@ -100,15 +100,10 @@ export class EgoRealmRuntime<Handle> {
   }
   /** Function suitable for Player.update and native enemy collision. */
   solid(x:number,y:number,z:number):boolean {
-    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z))return true;
-    const c=egoCaveCell(this.options.seed,Math.floor(x),Math.floor(y),Math.floor(z));
-    return c!=='air'&&c!=='lava';
+    return this.material(x,y,z)!==AIR;
   }
   /** Value for the world adapter; lava is an element, not a blocking cube. */
-  material(x:number,y:number,z:number):number {
-    const c=egoCaveCell(this.options.seed,Math.floor(x),Math.floor(y),Math.floor(z));
-    return c==='air'||c==='lava'?AIR:c==='ice'||c==='blueIce'?MAT.ice:MAT.obsidian;
-  }
+  material(x:number,y:number,z:number):number {return egoCaveMaterial(this.options.seed,x,y,z);}
   element(x:number,y:number,z:number):number {
     return egoCaveCell(this.options.seed,Math.floor(x),Math.floor(y),Math.floor(z))==='lava'?elemByte(EL_LAVA,SOURCE):0;
   }

@@ -1,5 +1,5 @@
 import { Game } from './game/game';
-import { browserStore, loadMeta, localStore } from './game/meta';
+import { browserStore, defaultMeta, loadMeta, localStore, noStore } from './game/meta';
 import { PHOTOS_KEY } from './game/polaroid';
 import { ITEMS } from './content/items';
 import { MAT } from './content/materials';
@@ -13,7 +13,7 @@ import { BACKDROP_FLAG, listenForBackdrop, showResumeBackdrop } from './game/res
 import { IndexedDbRunStore } from './save/run-store';
 import { RunAutosave } from './save/run-autosave';
 import { initAchievementsPage } from './game/achievements-page';
-import { testBenchOn } from './debug/test-bench';
+import { isolatedEgoOn, testBenchOn } from './debug/test-bench';
 import type { HeartKind } from './content/heart-art';
 
 async function boot() {
@@ -47,16 +47,21 @@ async function boot() {
     return;
   }
   // the save record is read once here; the game writes it through the browser's store (SAVE.md)
-  const photoStore = localStore(PHOTOS_KEY);
-  const save = { meta: loadMeta(browserStore), store: browserStore, photos: photoStore };
+  const egoAvailable=import.meta.env.DEV || EGO_TEST_PREVIEW;
+  const egoScratch=isolatedEgoOn(params,egoAvailable);
+  const photoStore = egoScratch ? noStore : localStore(PHOTOS_KEY);
+  const save = egoScratch
+    ? {meta:defaultMeta(),store:noStore,photos:noStore}
+    : {meta:loadMeta(browserStore),store:browserStore,photos:photoStore};
   // ?seed=ABCD-EFGH replays a run; without it every run is new
   const seed = params.get('seed'), v = params.get('v');
   const gen = sharedGeneration(seed, v);
-  const game = new Game(document.getElementById('game') as HTMLCanvasElement, seed ?? undefined, save, false, gen);
+  const game = new Game(document.getElementById('game') as HTMLCanvasElement, seed ?? undefined, save, false, gen, egoScratch);
   initLanding(game);
-  initEgoJournalSettings();
+  if (!egoScratch) initEgoJournalSettings();
+  else for(const key of ['saves','journal'])document.querySelector<HTMLElement>(`[data-page-link="${key}"]`)?.remove();
   // the run save (RUN-SAVE §10, issues #497, #504): IndexedDB, one slot; never in the sandbox, the lab or a sky debug start
-  if (!params.has('sandbox') && !params.has('sky')) {
+  if (!egoScratch && !params.has('sandbox') && !params.has('sky')) {
     const autosave = new RunAutosave(new IndexedDbRunStore());
     const opened = autosave.open();
     game.attachRunSave(autosave);
@@ -134,8 +139,9 @@ async function boot() {
   (window as any).S = S;
   // ?test: the test bench, a panel to skip floors, hold god mode and read the guide (docs/testing/TEST-BENCH.md)
   if (testBenchOn(params)) {
-    const { mountTestPanel } = await import('./debug/test-panel');
-    mountTestPanel(game, S);
+    const { mountEgoTestExit, mountTestPanel } = await import('./debug/test-panel');
+    if(egoScratch)mountEgoTestExit();
+    else mountTestPanel(game, S, egoAvailable);
   }
 
   let last = performance.now();

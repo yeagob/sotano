@@ -7,6 +7,7 @@ export interface EgoDialogueOverlayOptions {
   readonly snapshot?: unknown;
   readonly onSnapshot?: (snapshot: EgoSnapshot) => void;
   readonly onSpeaking?: (speaking: boolean) => void;
+  readonly onUtterance?: (text: string) => void;
   readonly onComplete: () => void;
   readonly onPause?: () => void;
 }
@@ -77,6 +78,7 @@ export function mountEgoDialogue(container: HTMLElement, script: EgoScript, opti
     disposed = true;
     clearTimeout(timer);
     speak(false);
+    options.onUtterance?.('');
     doc.removeEventListener('keydown', onKey, true);
     dialog.remove();
     if (previous instanceof HTMLElement && previous.isConnected) {
@@ -107,6 +109,7 @@ export function mountEgoDialogue(container: HTMLElement, script: EgoScript, opti
     buttons[1].hidden = v.kind === 'closing';
     focus(0);
     clearTimeout(timer);
+    options.onUtterance?.(v.kind==='choice' ? v.line+' '+v.question : v.line);
     speak(true);
     timer = setTimeout(() => speak(false), Math.max(550, Math.min(2050, v.line.length * 22)));
   };

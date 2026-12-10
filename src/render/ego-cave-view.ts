@@ -9,7 +9,7 @@ import { hash3 } from '../core/rng';
 import { caveMatterAt, egoCaveProfile, egoCaveWindow, EGO_CAVE_HALF_WIDTH, type CaveMatter, type EgoCaveColumn } from '../world/ego-cave';
 
 const LAVA_TILE=125;
-const TILE:Record<CaveMatter,number>={air:0, basalt:117, ash:MAT.flagstone, slate:118, obsidian:119, ice:120,blueIce:121,lava:LAVA_TILE,ember:122};
+const TILE:Record<CaveMatter,number>={air:0, basalt:117, ash:MAT.flagstone, slate:118, obsidian:119, ice:120,blueIce:121,lava:LAVA_TILE,ember:122,bedrock:MAT.bedrock};
 const uvCache=new Map<number,number[]>();
 function uvs(tile:number) {
   let a=uvCache.get(tile);
@@ -55,23 +55,43 @@ const FACES = [
   [[0,0,1],[1,0,1],[1,1,1],[0,1,1]], [[1,0,0],[0,0,0],[0,1,0],[1,1,0]]
 ] as const;
 const WIDTH=EGO_CAVE_HALF_WIDTH, ROW=WIDTH*2+3;
+const SPILL_PAD=6, SPILL_MAX=12;
+// Baked chamfer distance to real lava, padded across strip boundaries.
+function* lavaDistance(cols:readonly EgoCaveColumn[]):Generator<void,Uint8Array> {
+  const d=Uint8Array.from(cols,c=>c.lava ? 0 : SPILL_MAX), rows=cols.length/ROW;
+  for(let z=1;z<rows-1;z++){
+    if(z%10===9)yield;
+    for(let i=z*ROW+1;i<(z+1)*ROW-1;i++){
+      if(d[i]>0) d[i]=Math.min(d[i],d[i-1]+2,d[i-ROW]+2,d[i-ROW-1]+3,d[i-ROW+1]+3);
+    }
+  }
+  for(let z=rows-2;z>=1;z--){
+    if(z%10===9)yield;
+    for(let i=(z+1)*ROW-2;i>z*ROW;i--){
+      if(d[i]>0) d[i]=Math.min(d[i],d[i+1]+2,d[i+ROW]+2,d[i+ROW-1]+3,d[i+ROW+1]+3);
+    }
+  }
+  return d;
+}
 function* buildCaveChunk(seed:number, chunk:number):Generator<void,THREE.BufferGeometry> {
   if(!Number.isInteger(chunk)||chunk<0||chunk>=32)throw new RangeError('Cave mesh index');
   const start=chunk*32, cols:EgoCaveColumn[]=[];
-  for(let z=start-1;z<=start+32;z++){
+  for(let z=start-SPILL_PAD;z<start+32+SPILL_PAD;z++){
     const row=egoCaveProfile(seed,z);
     for(let x=-WIDTH-1;x<=WIDTH+1;x++)cols.push(row(x));
-    if((z-start+1)%6===5)yield;
+    if((z-start+SPILL_PAD)%6===5)yield;
   }
+  const pool=yield* lavaDistance(cols);
   const pos:number[]=[],col:number[]=[],uv:number[]=[],idx:number[]=[];
   const face=(x:number,y:number,z:number,dir:number,mat:CaveMatter,warm:number)=>{
     const p=pos.length/3, cold=mat==='ice'||mat==='blueIce',lava=mat==='lava';
     const shade=[.78,.64,1,.71,.86,.72][dir]*(.91+.045*hash3(seed,x,y,z)+.12*hash3(seed,Math.floor(x/5),Math.floor(y/5),Math.floor(z/9)));
     const foundation=mat==='blueIce'?.64:1;
     const glow=Math.max(0,1-Math.max(0,y-1)*.12)*warm;
-    const r=lava?1:(cold?.67:1.05+glow*1.72)*shade*foundation;
-    const g=lava?1:(cold?.80+Math.max(0,1-(y-8)/28)*.10:.98+glow*.39)*shade*foundation;
-    const b=lava?1:(cold?1.06:.95-glow*.46)*shade*foundation;
+    const ambient=.79;
+    const r=lava?1:(cold?.66+glow*.45:1.05+glow*2.15)*ambient*shade*foundation;
+    const g=lava?1:(cold?.86+glow*.12:.98+glow*.57)*ambient*shade*foundation;
+    const b=lava?1:(cold?1.07-glow*.19:.95-glow*.47)*ambient*shade*foundation;
     for(const [a,h,c] of FACES[dir]){
       const ao=dir===2||dir===3 ? 1 : .79+h*.21;
       pos.push(x+a,y+h,z+c);col.push(r*ao,g*ao,b*ao);
@@ -81,14 +101,11 @@ function* buildCaveChunk(seed:number, chunk:number):Generator<void,THREE.BufferG
   for(let z=start;z<start+32;z++){
     if((z-start)%4===3)yield;
     for(let x=-WIDTH;x<=WIDTH;x++){
-    const i=(z-start+1)*ROW+x+WIDTH+1, c=cols[i]; if(c.wall)continue;
-    const near=cols[i+1].lava||cols[i-1].lava||cols[i+ROW].lava||cols[i-ROW].lava;
-    // Warm rebounds fading out over basalt, anchored to a real molten cell.
-    let glow=c.lava?1:near?.92:c.rim?.63:0;
-    if(glow<.63)for(const stride of [2,3,5]){if(cols[i+stride]?.lava||cols[i-stride]?.lava){glow=Math.max(glow,.66/stride);break;}}
+    const i=(z-start+SPILL_PAD)*ROW+x+WIDTH+1, c=cols[i]; if(c.wall)continue;
+    const reach=1-pool[i]/SPILL_MAX, glow=reach*reach;
 
-    face(x,c.floor-1+(c.lava?1:0),z,2,c.lava?'lava':c.surface,glow);
-    face(x,c.ceiling,z,3,caveMatterAt(c,c.ceiling),0);
+    face(x,c.floor-1+(c.lava?1:0),z,2,caveMatterAt(c,c.floor-1+(c.lava?1:0)),glow);
+    face(x,c.ceiling,z,3,caveMatterAt(c,c.ceiling),glow);
     // Stand inside air and paint the neighbouring solid's side towards the air.
     for(const [di,dx,dz,side] of [[1,1,0,1],[-1,-1,0,0],[ROW,0,1,5],[-ROW,0,-1,4]]){
       const other=cols[i+di], ox=x+dx, oz=z+dz;

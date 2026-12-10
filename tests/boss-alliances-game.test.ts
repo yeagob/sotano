@@ -431,6 +431,9 @@ describe('the connected Ego route', () => {
     expect(live.player.body).toMatchObject(before);
     expect(live.player.yaw).not.toBe(yaw);
     live.egoCollapse.skip();
+    expect(live.egoArrival).toBeTruthy();
+    for(let i=0;i<200 && live.egoArrival;i++)live.egoArrival.update(.05);
+    expect(live.egoArrival).toBeNull();
     expect(live.egoPhase.phase).toBe('cave');
     expect(live.egoEnemies.list.length).toBeGreaterThan(0);
     expect(live.egoRuntime.allowsIntention('positive')).toBe(false);
@@ -494,4 +497,36 @@ describe('the private local archive', () => {
       expect(archive.list()).toEqual([]);
     } finally { vi.unstubAllGlobals(); }
   });
+});
+
+it('the isolated Ego bench cannot adopt, overwrite, advance or resume the active real save', T, async () => {
+  const {Game}=await import('../src/game/game');
+  const {GEN_VERSION}=await import('../src/core/seed');
+  const store=memoryStore();
+  const {g,autosave}=await world(store);
+  expect(settle(g)).toBeNull();
+  const snap=g.snapshot()!;
+  expect(autosave.adopt(snap)).toBe(true);
+  await autosave.flush();
+  const before=await autosave.savedRun(), metaBefore=store.text;
+  const lab=new Game({} as HTMLCanvasElement,SEED,{meta:loadMeta(store),store},false,GEN_VERSION,true);
+  const x=lab as Any;
+  lab.attachRunSave(autosave);
+  expect(x.runSave).toBeNull();
+  expect(x.egoPhase?.phase).toBe('cave');
+  expect(x.player.body).toMatchObject({x:.5,y:1,z:3.5});
+  expect(lab.egoGateReady).toBe(false);
+  expect(lab.resume(snap)).toEqual({ok:false,reason:'invalid'});
+  expect(lab.snapshot()).toBeNull();
+  x.achieved('egoForgiven',{});
+  x.bus.emit('illumination',{friends:0});
+  expect(x.keeper.unlocked('ego.forgiven')).toBe(false);
+  expect(x.cloudWins).toEqual([]);
+  expect(x.cloudGifts).toEqual([]);
+  expect(x.egoJournal.handle).toBeNull();
+  lab.newRun();
+  expect(x.keeper.debugRun).toBe(true);
+  expect(x.egoPhase?.phase).toBe('cave');
+  expect(await autosave.savedRun()).toEqual(before);
+  expect(store.text).toBe(metaBefore);
 });

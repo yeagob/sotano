@@ -221,17 +221,21 @@ import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
 import { CLOUD_JOURNEY_RAMP, cloudDuneFooting, cloudJourneyGliding } from '../sky/cloud-travel';
+import { CLOUD_ORDER } from '../sky/floors/cloud-sanctuaries';
 import { ASCENSION } from '../sky/totality/ascension';
+import { egoLaunchVelocity } from '../sky/totality/threshold';
 import { createEgoJournal } from '../ego/dialogue/journal';
 import { createEgoJournalRecorder, startEgoJournalRecorder } from '../ego/dialogue/journal-recorder';
 import { localHistoryEnabled, userJournalStorage } from './ego-journal-settings';
 import { EgoCollapse, collapseBounds } from '../ego/collapse';
+import { EgoCaveDissolve } from '../ego/cave-assembly';
+import { EgoArrival } from '../ego/arrival';
 import { EgoCaveWorld } from '../ego/cave-world';
-import { egoCaveSafe } from '../world/ego-cave';
+import { EGO_CAVE_FOG, EGO_CAVE_AMBIENT, egoCaveSafe } from '../world/ego-cave';
 import { createEgoSteering } from '../ego/native-steering';
 import { EgoRealmRuntime } from '../ego/realm-runtime';
 import { nativeCaveProjections } from '../ego/native-projections';
-import { SeparationEncounter } from '../ego/separation-encounter';
+import { EGO_DISSOLVE_SECONDS, SeparationEncounter } from '../ego/separation-encounter';
 import { SeparationFace } from '../ego/separation-face';
 import { localEgoReflection, mountEgoDialogue, type EgoDialogueOverlay } from '../ego/dialogue';
 import { IlluminationFinale } from './illumination-finale';
@@ -470,6 +474,7 @@ export class Game {
   /** Always the dungeon's world [M10]: every dungeon-only caller takes it, so none can be handed the sky. */
   dw!: VoxelWorld;
   /** The world the player is in (docs/architecture/SKY.md §2.1). Below the crown it is the dungeon. */
+  private readonly isolatedEgoTest: boolean;
   private egoJournal = createEgoJournalRecorder(null);
   private egoJournalStarted = false;
   private egoQueued = false;
@@ -478,6 +483,8 @@ export class Game {
   private egoPhase: EgoCheckpoint | null = null;
   private egoScene: THREE.Scene | null = null;
   private egoCollapse: EgoCollapse | null = null;
+  private egoArrival: EgoArrival | null = null;
+  private egoCaveDissolve: EgoCaveDissolve | null = null;
   private egoRuntime: EgoRealmRuntime<Enemy> | null = null;
   private egoWorld: EgoCaveWorld | null = null;
   private egoEnemies: Enemies | null = null;
@@ -911,11 +918,12 @@ export class Game {
   private playerMedium: PlayerMedium = { feet: null, head: null };
 
   /** `save`: the record and its store (main.ts). Without it the game plays on a fresh record in memory that is never written. */
-  constructor(canvas: HTMLCanvasElement, seed?: string, save?: GameSave, private readonly backdropOnly = false, initialGen: number = GEN_VERSION) {
-    this.meta = save?.meta ?? defaultMeta();
-    this.metaStore = save?.store ?? noStore;
+  constructor(canvas: HTMLCanvasElement, seed?: string, save?: GameSave, private readonly backdropOnly = false, initialGen: number = GEN_VERSION, isolatedEgoTest = false) {
+    this.isolatedEgoTest=isolatedEgoTest;
+    this.meta = isolatedEgoTest ? defaultMeta() : save?.meta ?? defaultMeta();
+    this.metaStore = isolatedEgoTest ? noStore : save?.store ?? noStore;
     this.keeper = new AchievementKeeper(this.meta, this.metaStore);
-    this.album = new PhotoAlbum(save?.photos ?? noStore);
+    this.album = new PhotoAlbum(isolatedEgoTest ? noStore : save?.photos ?? noStore);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.autoClear = false;
@@ -1036,6 +1044,11 @@ export class Game {
     if (!opts?.keepSaved) void this.runSave?.discard();
     const requested = opts?.genVersion ?? GEN_VERSION;
     this.begin(root, null, canReplayGeneration(requested) ? requested : GEN_VERSION);
+    if(this.isolatedEgoTest){
+      this.egoPhase={version:1,phase:'cave'};
+      this.enterEgoCave(false);
+      return;
+    }
     music.runStart();
     // a Rebirth Draught keeps the practices (with their stacks) and nothing else: the restore installs their effects
     if (keep) {
@@ -1072,7 +1085,7 @@ export class Game {
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
     this.keeper.live = !this.backdropOnly && sandbox === null;
-    this.keeper.debugRun = false;
+    this.keeper.debugRun = this.isolatedEgoTest;
     this.heightWatch.reset();
     // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
     const resume = this.resumeInputs;
@@ -1392,7 +1405,7 @@ export class Game {
   /** Attaches the run's autosave (main.ts): from here on checkpoints save the run, and a death, the ending or a new run
    *  deletes it (RUN-SAVE §10). Never in the sandbox or the lab. */
   attachRunSave(save: RunAutosave) {
-    this.runSave = save;
+    if (!this.isolatedEgoTest) this.runSave = save;
   }
 
   /** Called by gameplay-altering debug commands before they change the run. */
@@ -1452,6 +1465,7 @@ export class Game {
 
   /** The run as this calm moment holds it (RUN-SAVE §6), or null when the moment is not calm (§4). Writes nothing. */
   snapshot(now = Date.now()): RunSnapshot | null {
+    if(this.isolatedEgoTest)return null;
     if (this.egoPhase && this.egoBase) return this.player.dead ? null : this.egoSnapshot(now);
     if (calmRefusal(this.calmView()) !== null) return null;
     const p = this.player, b = p.body;
@@ -1608,6 +1622,7 @@ export class Game {
    * bad id), and the caller starts a new one.
    */
   resume(s: RunSnapshot): ResumeResult {
+    if(this.isolatedEgoTest)return {ok:false,reason:'invalid'};
     const cls = classifyRun(s, { runVersion: RUN_VERSION, genVersion: GEN_VERSION });
     if (cls !== 'resumable') return { ok: false, reason: cls === 'readOnly' ? 'newer' : 'older' };
     const unknown = this.unknownIds(s);
@@ -2822,6 +2837,7 @@ export class Game {
       slow: (_f, s) => p.slow(s),
       hold: s => p.hold(s),
       carry: (to, s) => p.carry(to, s),
+      spawnAt:(x,y,z)=>p.spawnAt(x,y,z),
       freeze: s => p.freeze(s),
       get held() { return p.heldT > 0; },
       get shielded() { return p.shielded; },
@@ -2985,6 +3001,8 @@ export class Game {
 
   /** Falling below the deck's floor goes down to the crown (SKY.md §2.4). The sky's own update runs after this. */
   private skyGate() {
+    // The Ego ending owns the last platform; it cannot lead back through the cloud realm.
+    if(this.egoGodsVisual)return;
     const travel = RealmGate.check('sky', this.player.body, this.skyBounds());
     if (travel) this.gate.start(travel);
   }
@@ -9195,7 +9213,7 @@ export class Game {
     const dashFrom = { x: b.x, y: b.y, z: b.z }, dashing = this.player.dashT > 0;
     // the branch courses move before the body does, and carry it when it stands on a moving piece (BRANCHES.md)
     if (below) for (const c of this.courses) c.update(this.time, dt, this.dw, b);
-    const skyAir = !below && this.realm === 'sky' ? this.skyAirForces() : null;
+    const skyAir = !below && this.realm === 'sky' && !this.egoGodsVisual ? this.skyAirForces() : null;
     const cloudDune = !below && !phasing ? this.skyDune(solid) : undefined;
     if (skyAir) this.skyWind!.advance(dt);
     this.player.airShield = this.stats.get('airShield') >= 1;
@@ -9215,6 +9233,8 @@ export class Game {
           if (escape) this.player.push(escape[0], 0, escape[1]);
         }
         sfx.jump(air > 0);
+        if(air===0&&this.egoGodsVisual&&this.sky&&!this.sky.ascension.started)
+          return egoLaunchVelocity(b,this.player.forward,this.sky.plans.totality.sun,ev.velocity);
         return ev.velocity;
       },
       land: (fall, x, y, z) => {
@@ -9297,7 +9317,7 @@ export class Game {
       this.updateChallenges(dt);
       this.updateSpits(dt);
     } else {
-      this.skyGate();
+      if(!this.sky!.recoverEgoLanding())this.skyGate();
       this.sky!.update(dt);
       this.updateEnding(dt);
     }
@@ -9408,6 +9428,8 @@ export class Game {
     this.egoQueued = this.egoPreparing = this.egoSunPending = this.egoGodsVisual = false;
     this.egoOverlay?.dispose(); this.egoOverlay = null;
     this.egoCollapse?.dispose(); this.egoCollapse = null;
+    this.egoArrival?.dispose(); this.egoArrival=null;
+    this.egoCaveDissolve?.dispose(); this.egoCaveDissolve=null;
     this.egoRuntime?.dispose(); this.egoRuntime = null;
     this.egoEnemies?.dispose(); this.egoEnemies = null;
     this.egoIntents?.dispose(); this.egoIntents=null;
@@ -9445,8 +9467,8 @@ export class Game {
     if (!arena) { this.enterEgoCave(false); return; }
     const b = this.player.body;
     this.egoScene = new THREE.Scene();
-    this.egoScene.background = new THREE.Color(0x090d14);
-    this.egoScene.fog = new THREE.Fog(0x090d14, 14, 60);
+    this.egoScene.background = new THREE.Color(pal('fog.ego-collapse'));
+    this.egoScene.fog = new THREE.Fog(pal('fog.ego-collapse'), 14, 60);
     this.egoCollapse = new EgoCollapse({
       scene:this.egoScene, atlas:this.atlas, origin:{x:b.x,y:b.y,z:b.z}, bounds:collapseBounds(arena),
       materialAt:(x,y,z)=>this.dw.get(x,y,z), lowDetail:IS_TOUCH,
@@ -9459,9 +9481,10 @@ export class Game {
   private enterEgoCave(resume: boolean) {
     this.egoCollapse?.dispose(); this.egoCollapse = null;
     this.egoScene = new THREE.Scene();
-    this.egoScene.background = new THREE.Color(0x100e19);
-    this.egoScene.add(new THREE.AmbientLight(0xc5cfff,1.3));
-    this.egoScene.fog = new THREE.Fog(0x100e19, 12, 61);
+    const caveFog=pal(EGO_CAVE_FOG.token);
+    this.egoScene.background=new THREE.Color(caveFog);
+    this.egoScene.fog=new THREE.Fog(caveFog,EGO_CAVE_FOG.near,EGO_CAVE_FOG.far);
+    this.egoScene.add(new THREE.AmbientLight(pal(EGO_CAVE_AMBIENT.token),EGO_CAVE_AMBIENT.intensity));
     const world = this.egoWorld = new EgoCaveWorld(this.seed);
     const enemies = this.egoEnemies = new Enemies(this.egoScene, {
       ...this.enemyHost(),
@@ -9486,29 +9509,52 @@ export class Game {
         register:()=>{}, unregister:()=>{},
       }),
     });
-    this.egoEncounter = new SeparationEncounter();
+    const contact=this.egoPhase?.contact;
+    this.egoEncounter=new SeparationEncounter(contact?{x:contact[0],y:contact[1],z:contact[2]}:undefined);
     const rt=this.egoRuntime, encounter=this.egoEncounter;
     this.egoIntents=new Intents(this.egoScene,{
       solid:(x,y,z)=>world.solid(x,y,z), tier:()=>Infinity, hitBlock:()=>false, debrisAt:()=>-1, hitDebris:()=>{},
       enemyAt:(x,y,z,r,p)=>p==='negative'?enemies.at(x,y,z,r):-1,
       hitEnemy:(id,v,shot)=>{const e=enemies.get(id),l=Math.hypot(v.x,v.z)||1;if(e)enemies.hurt(e,shot.damage,v.x/l*shot.knock,v.z/l*shot.knock,true);},
-      touched:(x,y,z,p,_m,d)=>z>=rt.face.z-.2&&z<rt.face.z+1&&Math.abs(x-rt.face.x)<2.6&&Math.abs(y-rt.face.y)<2 && encounter.hit(d,p==='positive'),
+      touched:(x,y,z,p,_m,d)=>{
+        const a=encounter.contact;
+        return z>=a.z-.2&&z<a.z+1&&Math.abs(x-a.x)<2.6&&Math.abs(y-a.y)<2 && encounter.hit(d,p==='positive');
+      },
       splash:()=>{}, elementAt:(x,y,z)=>rt.element(x,y,z)?'lava':null, hit:()=>{},nearestBlock:()=>null,nearestEnemy:()=>null,
     });
-    this.egoFace = new SeparationFace();
+    this.egoFace = new SeparationFace(this.egoEncounter.contact);
     this.egoScene.add(this.egoFace.root);
     if (!resume || this.egoPhase?.phase === 'collapse') this.egoPhase = {version:1,phase:'cave'};
     this.egoSteps=this.egoPhase?.steps??0;
     if(this.journalAuthentic()){this.egoJournal.floor(10);this.egoJournal.visitCount(this.egoVisitCount()+1);}
 
-    const entry = this.egoRuntime.entry, at = this.egoPhase?.position ?? [entry.x,entry.y,entry.z];
-    this.player.spawnAt(...at); this.player.yaw = Math.PI; this.player.pitch = 0; this.player.room = -10;
-    this.egoRuntime.update(at[2]);
-    this.hud.setZone('ego');
-    if (this.egoPhase?.phase === 'dialogue') {
-      this.egoEncounter.phase = 'dialogue';
-      this.openEgoDialogue();
+    const entry=this.egoRuntime.entry, dialogue=this.egoPhase?.phase==='dialogue';
+    let at:[number,number,number]=this.egoPhase?.position??[entry.x,entry.y,entry.z];
+    if(dialogue){
+      this.egoEncounter.phase='dialogue';
+      const pose=this.egoEncounter.pose();
+      at=[pose.x,pose.y-.9,pose.z];
     }
+    this.player.spawnAt(...at); this.player.yaw=Math.PI; this.player.pitch=0; this.player.room=-10;
+    if(dialogue)this.egoRuntime.view.update(at[2]); // restore the visible chamber, not the distant cave entrance
+    else if(!resume&&!this.isolatedEgoTest){
+      // Persist the safe arrival position before the decorative animation; Continue skips it.
+      this.egoPhase={...this.egoPhase!,position:at};
+      rt.view.update(entry.z);
+      this.egoArrival=new EgoArrival({scene:this.egoScene,terrain:rt.view.group,seed:this.seed,entry,
+        lowDetail:IS_TOUCH,reducedMotion:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+        onReveal:()=>{},
+        onGround:()=>{
+          const a=this.egoArrival;if(!a)return;
+          this.egoArrival=null;a.dispose();
+          this.player.spawnAt(entry.x,entry.y,entry.z);this.player.room=-10;this.player.body.onGround=true;
+          rt.update(entry.z);
+          this.runSave?.saveNow(this);
+        },
+      });
+    }else this.egoRuntime.update(at[2]);
+    this.hud.setZone('ego');
+    if(dialogue)this.openEgoDialogue();
     this.runSave?.saveNow(this);
   }
 
@@ -9522,7 +9568,7 @@ export class Game {
     if(this.journalAuthentic())this.egoJournal.secret('origin');
     const script = this.egoPhase?.script ?? localEgoReflection(locale(), {
       ...this.egoJournal.facts(),
-      floorsVisited:Math.max(journal.floorsVisited,this.egoVisitCount()+1), bossAllies:9,
+      floorsVisited:Math.max(journal.floorsVisited,this.egoVisitCount()+1), bossAllies:this.isolatedEgoTest?0:9,
       roomsCleared:Math.max(journal.roomsCleared,completed.length), earlyRooms:Math.max(journal.earlyRooms,count(0,3)),
       middleRooms:Math.max(journal.middleRooms,count(4,6)), lateRooms:Math.max(journal.lateRooms,count(7,9)),
       projectionsBefriended:journal.allied || (this.egoBase?.projections.allies.projection?.length ?? 0),
@@ -9530,15 +9576,22 @@ export class Game {
       caveSteps:Math.floor(this.egoSteps),
       practicesFound:this.inventory.items.length,
     });
-    this.egoPhase = {...this.egoPhase!,phase:'dialogue',script};
+    const anchor=this.egoEncounter!.contact;
+    this.egoPhase={...this.egoPhase!,phase:'dialogue',script,contact:[anchor.x,anchor.y,anchor.z]};
     this.runSave?.saveNow(this);
     this.input.modal = true;
     this.input.unlockFor();
     if(this.egoPhase.cursor?.next===11){this.egoEncounter?.finishDialogue();return;}
     this.egoOverlay = mountEgoDialogue(document.body,script,{
-      snapshot:this.egoPhase.cursor,onSpeaking:s=>{this.egoSpeaking=s;},
+      snapshot:this.egoPhase.cursor,onSpeaking:s=>{this.egoSpeaking=s;},onUtterance:text=>this.egoFace?.say(text),
       onSnapshot:cursor=>{this.egoPhase={...this.egoPhase!,cursor};this.runSave?.saveNow(this);},
-      onComplete:()=>{this.egoEncounter?.finishDialogue();this.egoOverlay=null;},
+      onComplete:()=>{
+        this.egoEncounter?.finishDialogue();
+        this.egoOverlay=null;
+        this.input.modal=false;
+        this.input.suppress('jump','cast','place','throw','bomb','confirm');
+        this.input.resume();
+      },
     });
   }
 
@@ -9546,6 +9599,8 @@ export class Game {
     const sky = this.skyRealm(), last = sky.plans.totality.platforms.at(-1)!;
     this.clearEgo();
     this.input.modal = false;
+    sky.armEgoLanding(); // install platform collision before RealmGate starts to mesh the destination
+    this.input.suppress('jump','cast','place','throw','bomb','confirm');
     this.gate.start({ to:'sky', at:[last.x,last.y,last.z], float:false });
     this.egoSunPending = this.egoGodsVisual = true;
   }
@@ -9555,7 +9610,14 @@ export class Game {
   private egoFrame(dt: number): boolean {
     this.prepareEgo();
     if (this.egoSunPending && this.realm === 'sky' && !this.gate.busy) {
-      this.egoSunPending=false; this.sky?.enterUnityFromEgo();
+      this.egoSunPending=false;
+      this.sky?.armEgoLanding();
+      const last=this.sky!.plans.totality.platforms.at(-1)!, sun=this.sky!.plans.totality.sun;
+      this.player.spawnAt(last.x,last.y+.02,last.z);
+      this.player.yaw=Math.atan2(last.x-sun.x,last.z-sun.z);
+      this.player.pitch=Math.atan2(sun.y-(last.y+this.player.eyeHeight),Math.hypot(sun.x-last.x,sun.z-last.z));
+      this.lightShown=0;
+      this.hud.lightLevel(0,0.6);
     }
     if (this.egoPreparing) { this.player.look(this.input); this.drawWorld(dt,false); return true; }
     if (!this.egoScene) return false;
@@ -9565,15 +9627,20 @@ export class Game {
       if(inp.playing&&inp.hit('pause'))inp.release();
       else if(!inp.playing&&inp.hitBy('confirm')==='gamepad')this.hud.menu.activate();
     }
-    this.touch.update(this, this.player.dead ? 'dead' : this.egoCollapse || (posture==='approach' && inp.playing) ? 'play' : 'paused');
+    this.touch.update(this, this.player.dead ? 'dead' : this.egoCollapse || this.egoArrival || (posture==='approach' && inp.playing) ? 'play' : 'paused');
     if(this.egoCollapse) {
       this.player.look(inp);
       this.egoCollapse.update(dt);
+    } else if(this.egoArrival) {
+      this.player.look(inp);
+      b.y=this.egoArrival.footY;
+      this.egoArrival.update(dt);
     } else if(this.egoRuntime && this.egoEncounter && this.egoEnemies && this.egoWorld) {
       const rt=this.egoRuntime, encounter=this.egoEncounter, enemies=this.egoEnemies;
       if(encounter.phase==='approach' && (inp.playing || this.simulateUnlocked) && !this.player.dead) {
         this.time+=dt;
         this.updateEgoJournal(dt);
+        if(b.z>=992)encounter.advanceMotion(dt);
         const previous={x:b.x,y:b.y+.9,z:b.z};
         this.player.update(dt,inp,this.stats.all,(x,y,z)=>this.egoWorld!.solid(x,y,z),{jump:v=>{sfx.jump(false);return v;},land:()=>{},bump:()=>0});
         const measured=Math.floor(this.egoSteps);
@@ -9608,15 +9675,24 @@ export class Game {
         }
       }
       encounter.step(dt);
+      this.egoFace?.setAnchor(encounter.contact);
       this.egoFace?.update(dt,{ speaking:this.egoSpeaking, beat:this.egoPhase?.cursor?.next??0, dissolve:encounter.dissolve,
         reducedMotion:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
       this.showEgoBar(encounter.phase==='approach' && b.z>=992,encounter.hp);
-      this.hud.lightLevel(encounter.dissolve,0.07);
+      if(encounter.phase==='release' || encounter.phase==='sun'){
+        const t=encounter.dissolve;
+        const smooth=(x:number)=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u);};
+        const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        this.egoCaveDissolve??=new EgoCaveDissolve({terrain:rt.view.group,origin:encounter.contact,reducedMotion:quiet,lowDetail:IS_TOUCH});
+        this.egoCaveDissolve.update(t);
+        const white=smooth((t*EGO_DISSOLVE_SECONDS-(EGO_DISSOLVE_SECONDS-1.5))/1.5);
+        this.hud.lightLevel(white*(quiet ? .70 : 1),.065);
+      }
       if(encounter.phase==='sun'){ this.egoPhase={version:1,phase:'sun'};this.runSave?.saveNow(this);this.finishEgo();return true; }
     }
     this.camera.position.copy(this.player.eye);
     if(this.egoRuntime && (posture==='dialogue' || posture==='release')){
-      const f=this.egoRuntime.face;
+      const f=this.egoEncounter!.contact;
       const side=globalThis.matchMedia?.('(max-height: 490px) and (orientation: landscape)').matches;
       // Look to the side of Ego on short screens, leaving its mouth beside the dialogue.
       this.camera.lookAt(f.x-(side?2.9:0),f.y+(side?1.35:-1.6),f.z);
@@ -9624,7 +9700,7 @@ export class Game {
     this.renderer.setClearColor(this.egoScene.background as THREE.Color);
     this.renderer.clear();
     this.renderer.render(this.egoScene,this.camera);
-    this.hud.update(this,!!this.egoCollapse || this.egoEncounter?.phase !== 'approach' || inp.playing || this.simulateUnlocked,dt);
+    this.hud.update(this,!!this.egoCollapse || !!this.egoArrival || this.egoEncounter?.phase !== 'approach' || inp.playing || this.simulateUnlocked,dt);
     return true;
   }
 
@@ -9716,9 +9792,9 @@ export class Game {
     const progress = (b.y - first.y) / Math.max(1, last.y - first.y);
     const cast = roster(this.allies);
     const companions = this.egoGodsVisual
-      ? [...sky.plans.floors.map(f=>({kind:'deity' as const, def:f.animal})),...cast.filter(e=>e.kind!=='deity')]
+      ? [...CLOUD_ORDER.map(def=>({kind:'deity' as const,def})),...cast.filter(e=>e.kind!=='deity')]
       : cast;
-    for (const kind of this.companions.update(dt, companions, progress, b)) if (!sky.ascension.started) this.friendChime(kind);
+    for (const kind of this.companions.update(dt, companions, progress, b, this.egoGodsVisual)) if (!sky.ascension.started) this.friendChime(kind);
     this.companionView!.visible = inTotality;
     this.companionView!.update(dt, this.companions.companions, b);
   }

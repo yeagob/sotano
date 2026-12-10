@@ -5,6 +5,9 @@ import type { TEST_BENCH_EN } from './test-bench.en';
 
 export const TEST_BENCH_ES: { [K in keyof typeof TEST_BENCH_EN]: Message } = {
   'test.tab': 'Prueba',
+  'test.ego.enter': 'Piso 10 · Ego',
+  'test.ego.hint': 'Abre una partida de prueba en otra pestaña. Tu partida y tus logros no cambian.',
+  'test.ego.exit': 'Salir de la prueba del Ego',
   'test.title': 'Banco de pruebas',
   'test.hide': 'Ocultar',
   'test.where.floor': 'Ahora: piso {n}, {name}',
