@@ -1,6 +1,6 @@
 import { OUTER_LANDMARK_KEYS, overlapStructures, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
 import { AIR, MAT } from '../content/materials';
-import { usesWestSea } from '../core/seed';
+import { PORT_DEEP_DIVE_GENERATION, usesWestSea } from '../core/seed';
 import { portApneaSeabed } from './port-apnea';
 import { hash3 } from '../core/rng';
 import { RELIEF_LOW, SEA, topMaterial, vnoise } from './void';
@@ -68,9 +68,11 @@ export class Biomes {
   private readonly decks: Rect[];
 
   readonly coastAxis: 1 | -1;
+  private readonly deepPort: boolean;
   private readonly sectors: readonly BiomeKind[];
 
   constructor(private readonly seed: number, readonly cx: number, readonly cz: number, genVersion = 52) {
+    this.deepPort = genVersion === PORT_DEEP_DIVE_GENERATION;
     this.coastAxis = usesWestSea(genVersion) ? -1 : 1;
     this.sectors = this.coastAxis === -1 ? WEST_SEA_SECTORS : OLD_SECTORS;
     const reflected = (x: number) => cx + this.coastAxis * (x - cx);
@@ -187,10 +189,14 @@ export class Biomes {
     return Math.min(m, cap);
   }
 
+  deepPortFloor(x: number, z: number): number | undefined {
+    return this.deepPort ? portApneaSeabed(this.coastAxis * (x - this.village.x), z - this.village.z, true) : undefined;
+  }
+
   private carve(x: number, z: number): number {
     const u = this.coastAxis * (x - this.village.x) - 6, w = z - this.village.z;
     const base=VILLAGE_DEPTH + 0.5 * Math.hypot(Math.max(0, Math.abs(u) - 30), Math.max(0, Math.abs(w) - 16));
-    const diveFloor=this.landmarks?.port?.reward?.id === 'port:freediving' ? portApneaSeabed(u+6,w) : undefined;
+    const diveFloor=this.landmarks?.port?.reward?.id === 'port:freediving' ? portApneaSeabed(u+6,w,this.deepPort) : undefined;
     // The west coast samples a different relief. Give both mirrored reef homes enough open
     // water for the whole ray and its patrol, instead of letting a high sand bed cancel a slot.
     // Nearby terrain smoothly springs back to its normal height; legacy reef geography is frozen.

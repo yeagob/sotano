@@ -200,7 +200,7 @@ export class Mountains {
       // the worm's basin (worm-desert/README.md): the dunes flatten into a low swell of deep sand
       const k = basinBlend(wormDesertDistance(this.cx, this.cz, x, z));
       if (k > 0) h += (basinHeight(x, z) - h) * k;
-      return Math.max(RELIEF_LOW, Math.min(PEAK_HIGH, Math.round(h)));
+      return Math.max(this.biomes.deepPortFloor(x, z) ?? RELIEF_LOW, Math.min(PEAK_HIGH, Math.round(h)));
     }
     if (r <= PLAIN_R || r >= FOOT_R) return 0;
     for (const [sx, sz] of this.summits) if (sx === x && sz === z) return PEAK;

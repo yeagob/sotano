@@ -148,9 +148,9 @@ describe('the autosave in a whole Game (#497)', () => {
     const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
     second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(new RegExp(`v55$`));
+    expect(second.g.seedLabel).toMatch(new RegExp(`v56$`));
     expect(settle(second.g)).toBeNull();
-    expect(second.g.snapshot(9200)?.header.genVersion).toBe(55);
+    expect(second.g.snapshot(9200)?.header.genVersion).toBe(56);
     kept(store);
   });
 
@@ -162,7 +162,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(orig.header.genVersion).toBe(51);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
-    expect(first.g.seedLabel).toMatch(new RegExp(`v55$`));
+    expect(first.g.seedLabel).toMatch(new RegExp(`v56$`));
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
     if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
     expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
@@ -783,9 +783,9 @@ it('does not wake Resistance in a dug pocket above the arena, but does on a real
 
 
 describe('tree labs save round trip', () => {
-  it('grows both laboratories and restores their unlimited state and bulb', T, async () => {
+  it.each([55, 56])('keeps both unlimited laboratories, including on Continue (G%s)', T, async generation => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
-    const first = await game(encodeSeed(42), store, runs);
+    const first = await game(encodeSeed(42), store, runs, generation);
     const a = first.g as Any;
     a.growStory(0); a.growStory(5);
     const coords = [a.tree.laboratory(0), a.tree.laboratory(5)];
@@ -797,7 +797,7 @@ describe('tree labs save round trip', () => {
     }
     expect(settle(first.g)).toBeNull();
     const snapshot = first.g.snapshot(4444)!;
-    expect(snapshot.header.genVersion).toBe(55);
+    expect(snapshot.header.genVersion).toBe(generation);
     const second = await game(encodeSeed(42), store, new MemoryRunStore());
     expect(second.g.resume(snapshot)).toEqual({ ok: true });
     const b = second.g as Any;
@@ -805,6 +805,6 @@ describe('tree labs save round trip', () => {
     const encoded = await encodeSave({ meta: second.g.saveRecord, run: runPart(second.g.snapshot(5555)!) });
     const decoded = await decodeSave(encoded);
     expect(decoded.ok).toBe(true);
-    if (decoded.ok) expect(runFromPart(decoded.run)?.header.genVersion).toBe(55);
+    if (decoded.ok) expect(runFromPart(decoded.run)?.header.genVersion).toBe(generation);
   });
 });

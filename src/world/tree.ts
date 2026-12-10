@@ -1,4 +1,4 @@
-import { TREE_LABS_GENERATION } from '../core/seed';
+import { PORT_DEEP_DIVE_GENERATION, TREE_LABS_GENERATION } from '../core/seed';
 import { AIR, MAT } from '../content/materials';
 import { CELL_STACK, ROCK, ROOM_D, ROOM_H, ROOM_W, ceilingAt } from '../content/rooms';
 import { CROWN_PALETTE, LEAVES_OCULUS, LEAVES_ROOM } from '../content/crown';
@@ -356,7 +356,7 @@ export class GiantTree {
 
   /** The first trunk hall and the Leaves room each hold a two-cell alembic in new worlds. */
   laboratory(i: number): { x: number; y: number; z: number } | null {
-    if (this.generation !== TREE_LABS_GENERATION) return null;
+    if (this.generation !== TREE_LABS_GENERATION && this.generation !== PORT_DEEP_DIVE_GENERATION) return null;
     if (i === 0) return { x: this.cx - 12, y: this.base, z: this.cz - 8 };
     if (i === CANOPY) return { x: this.leaves.x0 + 2, y: this.leaves.y0, z: this.leaves.z0 + 1 };
     return null;
