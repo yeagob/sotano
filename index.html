@@ -880,12 +880,14 @@
     <div id="breath"></div>
     <div class="counter"><span class="ico bomb"></span><span id="bombs">01</span></div>
     <div class="counter"><span class="ico key"></span><span id="keys">00</span></div>
-    <div id="potion-effects" aria-live="off"></div>
-    <div id="impairments" role="status" aria-atomic="true">
-      <span id="impair-slow" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h7v2H1zm2 4h5v2H3zm2 4h3v2H5zm5-9h2v8h3l-4 4-4-4h3z"/></svg><b data-i18n="hud.impair.slow">Slowed</b></span>
-      <span id="impair-freeze" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v4l3-3 2 2-4 3h5v2h-5l4 3-2 2-3-3v4H7v-4l-3 3-2-2 4-3H1V7h5L2 4l2-2 3 3z"/></svg><b data-i18n="hud.impair.freeze">Frozen</b></span>
-      <span id="impair-mute" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 6h3l4-4v12l-4-4H1zm9-1 2 2 2-2 1 1-2 2 2 2-1 1-2-2-2 2-1-1 2-2-2-2z"/></svg><b data-i18n="hud.impair.mute">Silenced</b></span>
-      <span id="impair-hold" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9h3V2h2v7h2V2h2v7h3v2h-3v2H9v2H7v-2H5v-2H2z"/></svg><b data-i18n="hud.impair.hold">Rooted</b></span>
+    <div id="status-effects">
+      <div id="potion-effects" aria-live="off"></div>
+      <div id="impairments" role="status" aria-atomic="true">
+        <span id="impair-slow" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h7v2H1zm2 4h5v2H3zm2 4h3v2H5zm5-9h2v8h3l-4 4-4-4h3z"/></svg><b data-i18n="hud.impair.slow">Slowed</b></span>
+        <span id="impair-freeze" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v4l3-3 2 2-4 3h5v2h-5l4 3-2 2-3-3v4H7v-4l-3 3-2-2 4-3H1V7h5L2 4l2-2 3 3z"/></svg><b data-i18n="hud.impair.freeze">Frozen</b></span>
+        <span id="impair-mute" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 6h3l4-4v12l-4-4H1zm9-1 2 2 2-2 1 1-2 2 2 2-1 1-2-2-2 2-1-1 2-2-2-2z"/></svg><b data-i18n="hud.impair.mute">Silenced</b></span>
+        <span id="impair-hold" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9h3V2h2v7h2V2h2v7h3v2h-3v2H9v2H7v-2H5v-2H2z"/></svg><b data-i18n="hud.impair.hold">Rooted</b></span>
+      </div>
     </div>
     <div id="polarity" data-polarity="positive"></div>
     <div id="kairos" hidden><span><i></i><i></i><i></i></span><em></em></div>

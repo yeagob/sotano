@@ -210,6 +210,13 @@
   color: var(--ui-text); background: var(--ui-panel); border: 1px solid var(--ui-line);
   font-size: clamp(10px, 1.7vh, 14px); line-height: 1.25; }
 #impairments svg { width: 1em; height: 1em; fill: currentColor; }
+/* Keep the two columns of flasks. For a tall stack on a short phone, put the badges alongside
+   rather than below it: the lower-left thumbstick must stay clear even with every active flask. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.dev-touch #status-effects:has(.active-potion:nth-child(9)) {
+    display: flex; align-items: flex-start; gap: 4px;
+  }
+}
 #potion-effects:empty { display: none; }
 #potion-effects .active-potion, #potion-effects img { display: block; width: clamp(12px, 3vh, 24px); height: clamp(12px, 3vh, 24px); image-rendering: pixelated; }
 #potion-effects .active-potion { background: color-mix(in srgb, var(--ui-line) 55%, transparent); }
