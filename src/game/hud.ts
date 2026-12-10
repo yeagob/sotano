@@ -51,11 +51,12 @@ import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settin
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
+import { outerMapSlice, outerMapZone, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
-import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
+import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
 import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
 import { PAN_STEP, panBy, toggleZoom, VIEW_START, WHEEL_ZOOM, zoomAbout, type View } from './photo-viewer';
@@ -217,6 +218,7 @@ export class Hud {
   private press: { id: number; onCard: boolean; travel: PressTravel } | null = null;
   /** The practice card was closed by a press's release since the game last asked (#552): that press is the card's, not the game's. */
   private practiceClosedByPress = false;
+  private practiceTimer: ReturnType<typeof setTimeout> | null = null;
   /** Whether the last press started on the menu's backdrop, outside its card (#521): a click closes a section only then. */
   private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
@@ -263,6 +265,9 @@ export class Hud {
   private mapFollow = false;
   private mapView: MapView | null = null;
   private mapDrawn = '';
+  private outerMapWait = 0;
+  private outerMapSampleKey = '';
+  private outerMapCells: OuterMapCell[] = [];
   /** Whether the map may show (setMinimap); the round map's painted base, by its id (drawRound). */
   private mapOn = true;
   private roundBase: { id: string; canvas: HTMLCanvasElement } | null = null;
@@ -344,7 +349,12 @@ export class Hud {
     addEventListener('pointerup', e => { this.optionPress.up(e.pointerId); this.practiceRelease(e); }, true);
     addEventListener('pointercancel', () => { this.optionPress.cancel(); this.press = null; }, true);
     // with the pointer locked, a wheel targets the canvas, not the card: the card still scrolls
-    addEventListener('wheel', e => { if (this.practiceOpen && !this.bannerEl.contains(e.target as Node)) this.scrollPractice(e.deltaY); }, { passive: true });
+    addEventListener('wheel', e => {
+      if (!this.practiceOpen || !e.deltaY) return;
+      this.cancelPracticeTimer();
+      if (!this.bannerEl.contains(e.target as Node)) this.scrollPractice(e.deltaY);
+    }, { passive: true });
+    this.bannerEl.addEventListener('scroll', () => { if (this.practiceOpen) this.cancelPracticeTimer(); }, true);
     this.overlay.addEventListener('click', e => {
       const button = (e.target as HTMLElement).closest<HTMLElement>('[data-lang]');
       if (!button) return;
@@ -987,7 +997,37 @@ export class Hud {
    */
   private updateMap(g: Game, dt: number) {
     this.mapYaw = g.player.yaw;
-    if (!this.mapOn) return;
+    if (!this.mapOn || this.mapShown) return;
+    // Exterior landmarks do not belong to the dungeon floor grid. Read a small slice of the real world instead.
+    const b0 = g.player.body, terrain = g.dw.terrain;
+    const zone = g.world === g.dw && terrain ? outerMapZone(terrain.biomes.outerLandmarks, terrain.surfaceY, b0.x, b0.y, b0.z) : null;
+    if (zone) {
+      this.map.style.display = '';
+      const sampleKey = `outer:${zone}:${Math.floor(b0.x)}:${Math.floor(b0.y)}:${Math.floor(b0.z)}`;
+      this.outerMapWait -= dt;
+      const moved = sampleKey !== this.outerMapSampleKey;
+      const sample = outerMapSampleDue(this.outerMapWait);
+      if (sample) {
+        this.outerMapSampleKey = sampleKey; this.outerMapWait = outerMapNextSample(moved);
+        this.outerMapCells = outerMapSlice(b0.x, b0.y, b0.z, (x, y, z) => g.dw.solid(x, y, z));
+      }
+      const key = `${sampleKey}:${Math.round(this.mapYaw * 16)}`;
+      if (key !== this.mapDrawn || sample) {
+        this.mapDrawn = key;
+        const c = this.map, ctx = c.getContext('2d')!, side = 2 * OUTER_MAP_RADIUS + 1, px = 2;
+        c.width = c.height = side * px + 2 * COMPASS_PX;
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const tile of this.outerMapCells) {
+          ctx.fillStyle = tile.wall ? MAP.visited : MAP.unvisited;
+          ctx.globalAlpha = tile.wall ? 1 : 0.25;
+          ctx.fillRect(COMPASS_PX + (tile.x + OUTER_MAP_RADIUS) * px, COMPASS_PX + (tile.z + OUTER_MAP_RADIUS) * px, px, px);
+        }
+        ctx.globalAlpha = 1;
+        this.mapArrow(ctx, COMPASS_PX + (OUTER_MAP_RADIUS + 0.5) * px, COMPASS_PX + (OUTER_MAP_RADIUS + 0.5) * px, false);
+        this.mapCompass(ctx, c.width, c.height);
+      }
+      return;
+    }
     // the giant tree above the ground and the sky's floors have a round map each; Totality has none (round-map.ts)
     const round = g.roundMap();
     const shown = round === null ? 'none' : '';
@@ -1330,6 +1370,7 @@ export class Hud {
   }
 
   private clearPresenceOfferState() {
+    this.cancelPracticeTimer();
     this.lastPresenceOffer = null;
     this.lastPresenceChoice = null;
     delete this.bannerEl.dataset.offer;
@@ -1352,6 +1393,17 @@ export class Hud {
     void this.bannerEl.offsetWidth; // restart the entrance animation
     this.bannerEl.classList.add('show');
     this.bannerOpen = true;
+    // A held pointer cannot close the card underneath the player's ongoing press.
+    const count = this.bannerEl.textContent?.length ?? 0;
+    this.practiceTimer = setTimeout(() => {
+      this.practiceTimer = null;
+      if (this.practiceOpen && !this.press) this.confirmBanner();
+    }, practiceBannerMillis(count));
+  }
+
+  private cancelPracticeTimer() {
+    if (this.practiceTimer !== null) clearTimeout(this.practiceTimer);
+    this.practiceTimer = null;
   }
 
   private renderBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[]) {
@@ -1364,6 +1416,7 @@ export class Hud {
 
   /** Scrolls the practice card's text by `dy` pixels: the keyboard, the pad stick, a wheel the card does not get. */
   scrollPractice(dy: number) {
+    if (dy !== 0 && this.practiceOpen) this.cancelPracticeTimer();
     this.bannerEl.querySelector<HTMLElement>('.ribbon')?.scrollBy({ top: dy });
   }
 
@@ -1376,6 +1429,7 @@ export class Hud {
 
   private practicePress(e: PointerEvent) {
     if (!this.practiceOpen) return;
+    this.cancelPracticeTimer();
     this.press = { id: e.pointerId, onCard: this.bannerEl.contains(e.target as Node), travel: new PressTravel(e.clientX, e.clientY) };
   }
 

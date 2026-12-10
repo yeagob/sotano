@@ -64,6 +64,8 @@ export const ES: Catalog = {
     'tab.map': 'Mapa estelar',
     'starmap.floor': 'El mapa estelar del piso {n}',
     'starmap.crown': 'El mapa estelar de la copa',
+    'starmap.outer': 'Entorno',
+    'starmap.outer.sub': 'Muros y pasos cercanos a tu altura',
     'starmap.floor.sub': 'Las salas son estrellas; las puertas que has visto las unen',
     'starmap.crown.stars': 'La copa vista desde arriba. Sus estrellas ya han salido',
     'starmap.crown.nostars': 'La copa vista desde arriba. Sus estrellas aún no han salido: sube más',
