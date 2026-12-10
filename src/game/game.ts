@@ -8254,11 +8254,16 @@ export class Game {
   private syncBossBar() {
     const st = [...this.bossRooms.values()].find(s => s.spawned && !s.defeated && s.room === this.room);
     const boss = st && !this.player.dead ? this.enemies.list.find(e => e.alive && e.spec.kind === 'boss' && e.room === st.room) : undefined;
-    // The existing boss slot avoids competing with the potion/status columns. A room boss always wins.
-    // Worms have no HP: the two counters are actual positive hits and swallowed blasts, not a fictional health bar.
-    const b = this.player.body, worm = wormFeedback(this.worm, { dead: this.player.dead, x: b.x, z: b.z });
-    this.hud.bossBar(boss ? { name: enemyText(boss.spec).name, ratio: boss.faction === 'projection' ? barShare(boss.hp, boss.maxHp) : boss.hp / boss.maxHp, turn: boss.faction === 'projection' } :
-      worm ? { name: t(worm.tamed ? 'worm.barTamed' : 'worm.bar', { n: Math.floor(worm.warmth), total: WORM.tamePower, bombs: worm.blasts, bombTotal: WORM.mouthBlasts }), ratio: worm.ratio } : null);
+    if (boss) {
+      this.hud.bossBar({ name: enemyText(boss.spec).name, ratio: boss.faction === 'projection' ? barShare(boss.hp, boss.maxHp) : boss.hp / boss.maxHp, turn: boss.faction === 'projection' });
+      return;
+    }
+    // Reuse the boss slot instead of competing with the potion/status columns. Worms have no conventional HP.
+    const w = this.worm, b = w ? this.player.body : undefined;
+    const worm = b ? wormFeedback(w, { dead: this.player.dead, x: b.x, z: b.z }) : null;
+    this.hud.bossBar(worm ? { name: t(worm.tamed ? 'worm.barTamed' : 'worm.bar', {
+      n: Math.floor(worm.warmth), total: WORM.tamePower, bombs: worm.blasts, bombTotal: WORM.mouthBlasts,
+    }), ratio: worm.ratio } : null);
   }
 
   /**
