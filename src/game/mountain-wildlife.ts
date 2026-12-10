@@ -55,6 +55,8 @@ export interface MountainWildlifeHost {
   legal(x: number, z: number): boolean;
   spawn(species: MountainSpecies, at: Vec3, ally: boolean): Enemy;
   remove(e: Enemy): void;
+  /** Apply the same allied state as a successful positive conversion. */
+  tame(e: Enemy): void;
   pose(e: Enemy, frame: MountainFrame): void;
   cue(cue: MountainCue, at: Vec3): void;
   wind(at: Vec3, dir: Vec3, reach: number): void;
@@ -134,6 +136,7 @@ export class MountainWildlife {
   private readonly gusts: Gust[] = [];
   private scan = 0;
   private impact = 0;
+  private faithActive = false;
 
   constructor(tx: number, tz: number, treeX: number, private readonly host: MountainWildlifeHost) {
     this.slots=mountainWildlifeSlots(tx,tz,treeX);
@@ -163,6 +166,7 @@ export class MountainWildlife {
   restore(data: readonly (readonly [number,Resolution])[] = []) {
     this.clear();
     this.memory.clear();
+    this.faithActive = false;
     for (const [id,o] of data) if (Number.isInteger(id) && id>=0 && id<MOUNTAIN_SLOT_COUNT && (o==='ally'||o==='released')) this.memory.set(id,o);
   }
 
@@ -175,6 +179,21 @@ export class MountainWildlife {
     this.remember(m.slot.id,m.enemy);
     this.host.remove(m.enemy);
     this.live.delete(m.slot.id);
+  }
+
+  /** A held Faith befriends all still-living mountain wildlife, including later streams. */
+  setFaith(active: boolean) {
+    if (active && !this.faithActive) {
+      for (const slot of this.slots) {
+        const live = this.live.get(slot.id);
+        if (live) this.remember(slot.id, live.enemy);
+        if (this.memory.get(slot.id) !== 'released') this.memory.set(slot.id, 'ally');
+      }
+      for (const m of this.live.values()) {
+        if (m.enemy.alive && m.enemy.faction !== 'self') this.host.tame(m.enemy);
+      }
+    }
+    this.faithActive = active;
   }
 
   private open(x: number,z:number) { return this.host.legal(x,z); }

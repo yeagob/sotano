@@ -93,7 +93,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Letters from a Stoic](will/LETTERS-FROM-A-STOIC.md) | Will | 4 | treasure rooms, vault rooms |
 | [Daily Meditation](will/MEDITATIONS.md) | Will | 4 | treasure rooms, vault rooms |
 | [Remember Breathing](will/REMEMBER-BREATHING.md) | Will | 4 | boss rewards |
-| [Self-Efficacy](will/SELF-EFFICACY.md) | Will | 3 | treasure rooms |
+| [Faith](will/SELF-EFFICACY.md) | Will | 3 | treasure rooms |
 | [Eye Contact](will/EYE-CONTACT.md) | Will | 3 | treasure rooms |
 | [Waymark](will/WAYMARK.md) | Will | 3 | vault rooms, boss rewards |
 | [Lucid Dream](MIRACLES.md#lucid-dream) | Miracles | 4 | vault rooms, boss rewards |
