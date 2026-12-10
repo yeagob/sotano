@@ -23,3 +23,7 @@ export function outerMapSlice(x: number, y: number, z: number, solid: (x: number
   }
   return cells;
 }
+
+/** Bound expensive voxel reads to at most 5 Hz while moving, 2 Hz when still; turning never triggers a read. */
+export function outerMapSampleDue(elapsed: number): boolean { return elapsed <= 0; }
+export function outerMapNextSample(moved: boolean): number { return moved ? 0.2 : 0.5; }

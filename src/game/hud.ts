@@ -51,7 +51,7 @@ import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settin
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
-import { outerMapSlice, outerMapZone, OUTER_MAP_RADIUS } from './outer-local-map';
+import { outerMapSlice, outerMapZone, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
@@ -265,6 +265,8 @@ export class Hud {
   private mapView: MapView | null = null;
   private mapDrawn = '';
   private outerMapWait = 0;
+  private outerMapSampleKey = '';
+  private outerMapCells: OuterMapCell[] = [];
   /** Whether the map may show (setMinimap); the round map's painted base, by its id (drawRound). */
   private mapOn = true;
   private roundBase: { id: string; canvas: HTMLCanvasElement } | null = null;
@@ -989,20 +991,27 @@ export class Hud {
    */
   private updateMap(g: Game, dt: number) {
     this.mapYaw = g.player.yaw;
-    if (!this.mapOn) return;
+    if (!this.mapOn || this.mapShown) return;
     // Exterior landmarks do not belong to the dungeon floor grid. Read a small slice of the real world instead.
     const b0 = g.player.body, terrain = g.dw.terrain;
     const zone = g.world === g.dw && terrain ? outerMapZone(terrain.biomes.outerLandmarks, terrain.surfaceY, b0.x, b0.y, b0.z) : null;
     if (zone) {
       this.map.style.display = '';
-      const key = `outer:${zone}:${Math.floor(b0.x)}:${Math.floor(b0.y)}:${Math.floor(b0.z)}:${Math.round(this.mapYaw * 64)}`;
+      const sampleKey = `outer:${zone}:${Math.floor(b0.x)}:${Math.floor(b0.y)}:${Math.floor(b0.z)}`;
       this.outerMapWait -= dt;
-      if (key !== this.mapDrawn || this.outerMapWait <= 0) {
-        this.mapDrawn = key; this.outerMapWait = 0.5;
+      const moved = sampleKey !== this.outerMapSampleKey;
+      const sample = outerMapSampleDue(this.outerMapWait);
+      if (sample) {
+        this.outerMapSampleKey = sampleKey; this.outerMapWait = outerMapNextSample(moved);
+        this.outerMapCells = outerMapSlice(b0.x, b0.y, b0.z, (x, y, z) => g.dw.solid(x, y, z));
+      }
+      const key = `${sampleKey}:${Math.round(this.mapYaw * 16)}`;
+      if (key !== this.mapDrawn || sample) {
+        this.mapDrawn = key;
         const c = this.map, ctx = c.getContext('2d')!, side = 2 * OUTER_MAP_RADIUS + 1, px = 2;
         c.width = c.height = side * px + 2 * COMPASS_PX;
         ctx.clearRect(0, 0, c.width, c.height);
-        for (const tile of outerMapSlice(b0.x, b0.y, b0.z, (x, y, z) => g.dw.solid(x, y, z))) {
+        for (const tile of this.outerMapCells) {
           ctx.fillStyle = tile.wall ? MAP.visited : MAP.unvisited;
           ctx.globalAlpha = tile.wall ? 1 : 0.25;
           ctx.fillRect(COMPASS_PX + (tile.x + OUTER_MAP_RADIUS) * px, COMPASS_PX + (tile.z + OUTER_MAP_RADIUS) * px, px, px);

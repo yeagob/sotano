@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { outerMapSlice, outerMapZone, OUTER_MAP_RADIUS } from '../src/game/outer-local-map';
+import { outerMapSlice, outerMapZone, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS } from '../src/game/outer-local-map';
 import { starMapSvg, starMapTitle } from '../src/game/star-map';
 import { createIceTemple } from '../src/world/ice-temple';
 
@@ -26,6 +26,16 @@ describe('exterior landmark map', () => {
     const map = { kind: 'outer' as const, cells };
     expect(starMapTitle(map)).toBeTruthy();
     expect(starMapSvg(map)).toContain('viewBox="0 0 31 31"');
+  });
+
+  it('limits voxel reads while moving or turning', () => {
+    let wait = 0, samples = 0;
+    for (let frame = 0; frame < 600; frame++) {
+      wait -= 1 / 60;
+      if (outerMapSampleDue(wait)) { samples++; wait = outerMapNextSample(true); }
+    }
+    expect(samples).toBeLessThanOrEqual(50);
+    expect(outerMapNextSample(false)).toBe(0.5);
   });
 
 });
