@@ -44,12 +44,12 @@ Colour tiers: Black, Yellow and Red, their numbers, their chances by floor and t
 | [Panic](PANIC.md) | all floors (more often from floor 3) | built | Rushes at you, swells in three steps and bursts |
 | [Autopilot](AUTOPILOT.md) | 1–2 | built | Walks a fixed loop and charges along it when you cross it |
 | [Impulse](IMPULSE.md) | 1–2 | built | Crouches and leaps to where you stand |
-| [Procrastination](PROCRASTINATION.md) | 2–5 | built | Slow; every hit splits it into smaller Laters |
+| [Procrastination](PROCRASTINATION.md) | 2–5 | built | Slow; every hit splits it into Excuse and Lesser Excuse |
 | [Procrastination B](PROCRASTINATION-B.md) | split only | built | The middle split of Procrastination; splits again |
 | [Procrastination C](PROCRASTINATION-C.md) | split only | built | The smallest split: fast, eight health |
 | [Distraction](DISTRACTION.md) | 1–5 | built | Erratic flyer that circles you at a distance |
 | [Resentment](RESENTMENT.md) | 3–4 | built | Walks and leaves slowing pools; grows while it is not hit |
-| [Gloom](GLOOM.md) | 3–4 | built | Hovers high and drops cold lobs around you |
+| [Despondency](GLOOM.md) | 3–4 | built | Hovers high and drops cold lobs around you |
 | [Alarm](ALARM.md) | 3–6 | built | Rushes and bursts; a burst sets off Alarms and Panics nearby |
 | [Paralysis](PARALYSIS.md) | 6–9 | built | Stands still, tethers you with a pull and slows you |
 | [The Margin](MARGIN.md) | 3–6 | built | Stands still, slows the spot you stand on and fires at you |
@@ -57,14 +57,14 @@ Colour tiers: Black, Yellow and Red, their numbers, their chances by floor and t
 | [Reactivity](REACTIVITY.md) | 5–6 | built | Charges along a line when lined up with you; stunned by hard blocks |
 | [Craving](CRAVING.md) | 1–2 | partial | Circles you and pulls with a wind |
 | [Avoidance](AVOIDANCE.md) | 1–2 | partial | Shuts itself away and peeks out to throw a shot |
-| [Undertow](UNDERTOW.md) | 3–4 | partial | Walks in water and sends a wave across the room |
+| [Overload](UNDERTOW.md) | 3–4 | partial | Walks in water and sends a wave across the room |
 | [Rumination](RUMINATION.md) | 3–4 | partial | Moves through blocks after you and fires a long line |
 | [Scarcity](SCARCITY.md) | 3–4 | partial | Steals pickups and runs; gives them back plus one on release |
-| [Second-Guessing](SECOND-GUESSING.md) | 3–7 | partial | Walks with pauses and lunges |
-| [Backlog](BACKLOG.md) | 5–9 | partial | Walks and throws crates at you |
+| [Insecurity](SECOND-GUESSING.md) | 3–7 | partial | Walks with pauses and lunges |
+| [Diogenes](BACKLOG.md) | 5–9 | partial | Walks and throws crates at you |
 | [Noise](NOISE.md) | 4–9 | partial | One fast flitting Noise; the swarm is not built |
 | [Perfectionism](PERFECTIONISM.md) | 3–6 | partial | Its plates absorb all damage until they are broken |
-| [Not Yet](NOT-YET.md) | 6–9 | partial | Walks, and heals while it is not hit |
+| [Never Enough](NOT-YET.md) | 6–9 | partial | Walks, and heals while it is not hit |
 | [Comparison](COMPARISON.md) | 3–6 | partial | Keeps 4–6 blocks away and fires bolts at you |
 | [The Hall of Mirrors](HALL-OF-MIRRORS.md) | 7–9 | partial | Stands still and fires three bolts from one body |
 | [The Tribunal](TRIBUNAL.md) | 6–9 | partial | Stands still; one body whose three posts fire in turn |
@@ -72,12 +72,12 @@ Colour tiers: Black, Yellow and Red, their numbers, their chances by floor and t
 | [Shoulds](SHOULDS.md) | 5–6 | partial | Stands still and fires bolts along the axis toward you |
 | [Dogma](DOGMA.md) | 5–6 | partial | A monolith whose field mutes, slows or stings by its health |
 | [Burnout](BURNOUT.md) | 7–8 | partial | Speeds up for eight seconds, then sits spent for three |
-| [Spark](SPARK.md) | 7–8 | partial | Walks and arcs a line at you every three seconds |
+| [Startle](SPARK.md) | 7–8 | partial | Walks and arcs a line at you every three seconds |
 | [Pretence](PRETENCE.md) | 7–8 | partial | A chaser; its disguise never starts |
-| [Shortcut](SHORTCUT.md) | 7–8 | partial | Flees, and swings a short ring when you come close |
-| [Numbness](NUMBNESS.md) | 9 | partial | A slow walker that leaves slowing fields |
+| [The Easy Way Out](SHORTCUT.md) | 7–8 | partial | Flees, and swings a short ring when you come close |
+| [Apathy](NUMBNESS.md) | 9 | partial | A slow walker that leaves slowing fields |
 | [Cynicism](CYNICISM.md) | 9 | partial | Stands still and mutes your casting in its ring |
 | [Isolation](ISOLATION.md) | 9 | partial | Raises one wall of ice across the room, once |
-| [What If](WHAT-IF.md) | 9 | partial | Drifts through blocks and fires at you |
+| [What If It Goes Wrong?](WHAT-IF.md) | 9 | partial | Drifts through blocks and fires at you |
 
 Floors are the roster's ranges in [src/content/tables/enemies.ts](../../../../src/content/tables/enemies.ts). Where a card gives other floors, the difference is an open question.

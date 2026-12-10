@@ -19,7 +19,7 @@ const way: Behaviour = {
 
 export default defineEnemy({
   id: 'shortcut',
-  name: 'Shortcut',
+  name: 'The Easy Way Out',
   pattern: 'There is an easier way.',
   hp: 18,
   speed: 1.8,
