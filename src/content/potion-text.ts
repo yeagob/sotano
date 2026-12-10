@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { itemText } from '../i18n/content';
 import { ITEM_BY_ID } from './items';
-import { flaskRooms, POTIONS, type Flask } from './potions';
+import { flaskSeconds, POTIONS, type Flask } from './potions';
 
 function echoParams(f: Flask) {
   const d = f.echo ? ITEM_BY_ID.get(f.echo) : undefined;
@@ -16,6 +16,6 @@ export function flaskName(f: Flask): string {
 
 export function flaskEffect(f: Flask): string {
   const def = POTIONS[f.potion];
-  const rooms = flaskRooms(f);
+  const rooms = flaskSeconds(f);
   return def.echo ? t(def.effect, { rooms, ...echoParams(f) }) : t(def.effect, { rooms });
 }

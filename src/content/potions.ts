@@ -86,7 +86,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'steadfast-cordial': potion('steadfast-cordial', 'will', 'path.will.glow', ROOMS(3), { stats: [mul('damage', 1.3)] }),
   'steadfast-elixir': potion('steadfast-elixir', 'will', 'path.will.dark', FLOOR, { stats: [mul('damage', 1.3), mul('fireRate', 1.2)] }),
   'echo-draught': potion('echo-draught', 'mind', 'path.milagros.base', ROOMS(2), { echo: true }),
-  'stride-tonic': potion('stride-tonic', 'body', 'path.body.glow', ROOMS(3), { stats: [{ stat: 'run', layer: 'add', value: 1 }] }),
+  'stride-tonic': potion('stride-tonic', 'body', 'mat.youngleaf.hi', ROOMS(3), { stats: [{ stat: 'run', layer: 'add', value: 1 }] }),
   'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), { stats: [{ stat: 'crouch', layer: 'add', value: 1 }] }),
 };
 
@@ -102,6 +102,15 @@ export function isFlask(c: Carried): c is Flask {
 export function flaskRooms(f: Flask): number {
   const d = POTIONS[f.potion].duration;
   return d.kind === 'rooms' ? d.rooms + (f.iced ? 1 : 0) : 0;
+}
+
+/** Provisional tuning: one old room is 60 s; old floor-wide effects get 4 min. Ice adds 60 s. */
+export const POTION_ROOM_SECONDS = 60;
+export const POTION_FLOOR_SECONDS = 240;
+export function flaskSeconds(f: Flask): number {
+  const d = POTIONS[f.potion].duration;
+  if (d.kind === 'instant') return 0;
+  return (d.kind === 'floor' ? POTION_FLOOR_SECONDS : d.rooms * POTION_ROOM_SECONDS) + (f.iced ? POTION_ROOM_SECONDS : 0);
 }
 
 export function flaskDef(f: Flask): Pick<PartDef, 'id' | 'icon' | 'color'> {

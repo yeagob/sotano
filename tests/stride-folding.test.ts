@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ITEMS } from '../src/content/items';
 import { MAT } from '../src/content/materials';
 import { PARTS, type PartKind } from '../src/content/parts';
-import { POTIONS } from '../src/content/potions';
+import { flaskSeconds, POTIONS } from '../src/content/potions';
 import { RECIPES, brewOf } from '../src/content/recipes';
 import { BASE_STATS, StatSheet, type Stats } from '../src/core/stats';
 import { Player } from '../src/entities/player';
@@ -72,7 +72,7 @@ describe('run and crouch: the practices and their easy potions', () => {
       const r = RECIPES.find(x => x.potion === id)!;
       expect(r.slots.length, id).toBeLessThanOrEqual(2);
       for (const s of r.slots) if ('part' in s) expect(s.part, id).toBe('mind');
-      expect(POTIONS[id].duration, id).toEqual({ kind: 'rooms', rooms: 3 });
+      expect(flaskSeconds({ potion: id }), id).toBe(180);
     }
   });
 
@@ -89,7 +89,7 @@ describe('run and crouch: the practices and their easy potions', () => {
     expect(BINDING.crouch.when).toContain('play');
   });
 
-  it('the Stride Tonic runs 45% faster only while the run control is held, and ends after 3 sealed rooms', () => {
+  it('the Stride Tonic runs 45% faster only while the run control is held, and ends after 180 active seconds', () => {
     const { sheet, fx } = drunk('stride-tonic');
     expect(sheet.get('run')).toBe(1);
     const walk = walked(sheet.all, []);
@@ -97,6 +97,9 @@ describe('run and crouch: the practices and their easy potions', () => {
     expect(run.distance / walk.distance).toBeCloseTo(RUN_SPEED, 1);
     expect(walked({ ...BASE_STATS }, ['run']).distance).toBeCloseTo(walk.distance, 3);
     for (let i = 0; i < 3; i++) fx.roomCleared();
+    fx.tick(179);
+    expect(sheet.get('run')).toBe(1);
+    fx.tick(1);
     expect(sheet.get('run')).toBe(BASE_STATS.run);
   });
 
@@ -110,6 +113,9 @@ describe('run and crouch: the practices and their easy potions', () => {
     expect(crouch.distance / stand.distance).toBeCloseTo(CROUCH_SPEED, 1);
     expect(walked({ ...BASE_STATS }, ['crouch']).height).toBe(STAND_H);
     for (let i = 0; i < 3; i++) fx.roomCleared();
+    fx.tick(179);
+    expect(sheet.get('crouch')).toBe(1);
+    fx.tick(1);
     expect(sheet.get('crouch')).toBe(BASE_STATS.crouch);
   });
 

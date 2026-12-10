@@ -19,7 +19,7 @@ Part of [kinds of heart](README.md). What is still open for it is in [not-built/
 
 ## The berserker state
 
-The mode is a state of its own, not a property of the heart: it is on while any source holds it. Today there are two, a berserker heart held and a [Berserker Draught](../../laboratory/recipes/BERSERKER-DRAUGHT.md) drunk (two sealed rooms). The state announces every change (on and off) so other things in the game can answer it later: practices, projections or stations that react to a berserker (owner, 2026-11-03).
+The mode is a state of its own, not a property of the heart: it is on while any source holds it. Today there are two, a berserker heart held and a [Berserker Draught](../../laboratory/recipes/BERSERKER-DRAUGHT.md) drunk (120 seconds). The state announces every change (on and off) so other things in the game can answer it later: practices, projections or stations that react to a berserker (owner, 2026-11-03).
 
 ## Numbers
 
