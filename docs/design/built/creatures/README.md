@@ -1,6 +1,8 @@
 [Built](../README.md) · [Design](../../README.md)
 
-# Creatures (built)
+# Beings of Imagination (built)
+
+The peaceful beings of the roots and tree are **Beings of Imagination** (Spanish: **Seres de la imaginación**). This is a player-facing name; their creature IDs and internal kind stay unchanged. It does not rename projections, sky beings, deities or exterior wildlife. The book is reviewed separately.
 
 Pictures and a catalogue entry for each creature are in the [bestiary](../bestiary/README.md). The detail of each creature is in its document below.
 
