@@ -1,3 +1,4 @@
+import { HARBOUR_APPROACH_GENERATION } from '../world/harbour-approach';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
 // anything an item might want to change reads a stat or emits an event (docs/architecture/ITEMS.md §3).
@@ -118,7 +119,7 @@ import { Hands } from '../render/hands';
 import { Particles } from '../render/particles';
 import { WindView } from '../render/wind-view';
 import { OuterAtmosphere } from '../render/outer-atmosphere';
-import { calmClimate, exteriorWeight, OUTDOOR_ATMOSPHERE_FROM, sampleClimate } from '../render/outer-climate';
+import { calmClimate, coastSunCorridor, exteriorWeight, holdCoastalSun, OUTDOOR_ATMOSPHERE_FROM, sampleClimate, WEST_SUN_FIRST_LIGHT } from '../render/outer-climate';
 import { OuterWindView } from '../render/outer-wind';
 import { landmarkExposure } from '../render/outdoor-exposure';
 import { Wind } from './wind';
@@ -3906,7 +3907,7 @@ export class Game {
     const t = this.dw.terrain;
     if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
-    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis);
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
     return new HarbourReef(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
@@ -8598,19 +8599,30 @@ export class Game {
   private drawOuterClimate(x: number, y: number, z: number, cavern: boolean, submerged: boolean, running: boolean, fog: THREE.Fog) {
     const a = this.outerAtmosphere, t = this.dw?.terrain;
     if (!a || !t || this.rng.genVersion < OUTDOOR_ATMOSPHERE_FROM || !this.below || this.sandbox
-      || cavern || submerged || (Math.abs(x - t.cx) + Math.abs(z - t.cz) < BIOME_R)) {
+      || cavern || submerged) {
       this.hideOuterClimate();
       return;
     }
+    const coastalSun = this.rng.genVersion >= HARBOUR_APPROACH_GENERATION;
+    const coast = t.biomes.directionOf(BIOME.sea);
+    const dx = x - t.cx, dz = z - t.cz;
+    const west = coast ? dx * coast.x + dz * coast.z : 0;
+    const across = coast ? dz * coast.x - dx * coast.z : 0;
+    const approaching = coastalSun && west > WEST_SUN_FIRST_LIGHT && coastSunCorridor(west, across) > 0;
+    if (!approaching && Math.abs(dx) + Math.abs(dz) < BIOME_R) { this.hideOuterClimate(); return; }
     const s = t.biomes.sample(x, z).byKind;
-    if (s[BIOME.void] >= 1) { this.hideOuterClimate(); return; }
+    if (!approaching && s[BIOME.void] >= 1) { this.hideOuterClimate(); return; }
     const ground = t.height(Math.floor(x), Math.floor(z));
     const gate = exteriorWeight({ generation: this.rng.genVersion, surfaceWorld: true, cavern, submerged,
       elevation: y - t.surfaceY - Math.max(ground, s[BIOME.sea] > 0.5 ? SEA : -Infinity) });
     const bearings = { desert: t.biomes.directionOf(BIOME.desert), ice: t.biomes.directionOf(BIOME.ice),
       mountains: t.biomes.directionOf(BIOME.mountains), sea: t.biomes.directionOf(BIOME.sea) };
-    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame);
-    if (f.share <= 0.001) { this.hideOuterClimate(); return; }
+    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame, coastalSun);
+    if (approaching && coast) {
+      const v = t.biomes.village;
+      holdCoastalSun(f, coast, west, across, (v.x - t.cx) * coast.x + (v.z - t.cz) * coast.z, gate);
+    }
+    if (f.share <= 0.001 && f.approachSun <= 0.001) { this.hideOuterClimate(); return; }
     let cover = -Infinity;
     for (const q of t.biomes.structures) {
       if (x + 2 >= q.x0 && x - 2 <= q.x1 && z + 2 >= q.z0 && z - 2 <= q.z1)
