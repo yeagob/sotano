@@ -75,7 +75,7 @@ import { SolidBreath } from '../physics/solid-breath';
 import { Pickups, PICKUP_GRAVITY, reachesItem, type Pickup, type PickupType } from '../entities/pickups';
 import { divingVisibility, FREEDIVING_ID } from '../content/items/freediving';
 import { PortFittings } from '../render/port-fittings';
-import { HARBOUR_RAY, HarbourReef, saltwater } from './harbour-ray';
+import { HARBOUR_RAY, HarbourReefs, saltwater } from './harbour-ray';
 import { HARBOUR_SHARK, HarbourShark } from './harbour-shark';
 import { MOUNTAIN_LIFE, MountainWildlife } from './mountain-wildlife';
 import { MOUNTAIN_WILDLIFE } from '../content/enemies/mountain-wildlife';
@@ -691,8 +691,11 @@ export class Game {
   tree!: GiantTree;
   /** The flocks of friendly creatures in the tree's stories and the biomes (game/habitat-life.ts), and their run's seed. */
   habitats!: HabitatLife;
-  private harbour: HarbourReef | null = null;
+  /** Authored Wu Wei discovery makes the coastal beings allies for the rest of this run. */
+  private marinePeace = false;
+  private harbour: HarbourReefs | null = null;
   private harbourShark: HarbourShark | null = null;
+  private harbourSharkOuter: HarbourShark | null = null;
   private mountainWildlife: MountainWildlife | null = null;
   private portFittings: PortFittings | null = null;
   private habitatSeed = 0;
@@ -1108,8 +1111,10 @@ export class Game {
     this.solidBreath.step(0, false, SUFFOCATION_INTERVAL);
     this.worm = this.newWorm(sandbox !== null);
     this.portFittings?.dispose(); this.portFittings = null;
+    this.marinePeace = false;
     this.harbour = this.newHarbour(sandbox !== null);
     this.harbourShark = this.newHarbourShark(sandbox !== null);
+    this.harbourSharkOuter = this.newHarbourShark(sandbox !== null, 25);
     this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.iceGuards = this.newIceGuards(sandbox !== null);
@@ -1450,6 +1455,7 @@ export class Game {
           silenceSeen: this.silenceSeen, leavesSeen: this.leavesSeen, secretRevealed: this.secretRevealed, starMapSeen: this.starMapSeen,
           wormKnifeLaid: this.wormKnifeLaid, branchesAll: this.branchesAll, missileHinted: this.missileHinted, stoneGone: this.stoneGone,
           ...(this.journeyTaken ? { journeyTaken: true } : {}),
+          ...(this.marinePeace ? { marinePeace: true } : {}),
         },
         counters: {
           spirit: this.spirit, captures: this.captures, elderEncounters: this.elderEncounters, rootsHearts: this.rootsHearts,
@@ -1714,6 +1720,8 @@ export class Game {
     this.menderCame = f.menderCame ?? false; this.silenceSeen = f.silenceSeen ?? false; this.leavesSeen = f.leavesSeen ?? false;
     this.secretRevealed = f.secretRevealed ?? false; this.starMapSeen = f.starMapSeen ?? false; this.wormKnifeLaid = f.wormKnifeLaid ?? false;
     this.journeyTaken = f.journeyTaken ?? false;
+    // Older runs predate this flag; the unique practice proves that it was already found.
+    this.marinePeace = f.marinePeace ?? this.inventory.has(FREEDIVING_ID);
     this.branchesAll = f.branchesAll ?? false; this.missileHinted = f.missileHinted ?? false;
     if (f.guilt && !this.guilt) {
       this.guilt = true;
@@ -2581,7 +2589,7 @@ export class Game {
       }),
       // runs before install: the fields still hold the world being left
       clearTransient: () => {
-        if (this.below) { this.harbour?.clear(); this.harbourShark?.clear(); this.portFittings?.dispose(); this.mountainWildlife?.clear(); }
+        if (this.below) { this.harbour?.clear(); this.harbourShark?.clear(); this.harbourSharkOuter?.clear(); this.portFittings?.dispose(); this.mountainWildlife?.clear(); }
         this.intents.clear(); this.particles.clear(); this.blasts.clear(); this.enemies.clearHazards(); this.missiles.clear();
         // the sky's hindrances run only in the sky: they end as it is left
         if (this.realm === 'sky') this.sky?.leave();
@@ -3904,18 +3912,19 @@ export class Game {
   }
 
   /** New exterior generation only. Dry rooms, the Sky and the legacy stilt village have no reef. */
-  private newHarbour(sandbox: boolean): HarbourReef | null {
+  private newHarbour(sandbox: boolean): HarbourReefs | null {
     const t = this.dw.terrain;
     if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
     this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
-    return new HarbourReef(v.x, v.z, t.surfaceY, {
+    return new HarbourReefs(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
       spawn: pos => {
         const e = this.enemies.spawn(HARBOUR_RAY, this.actors.newId(), -1, pos.x, pos.y, pos.z, HARBOUR_RAY.hp!,
           HARBOUR_RAY.speed, HARBOUR_RAY.contactDamage, new Set(['creature']));
-        e.faction = 'neutral'; e.spawning = 0;
+        e.faction = this.marinePeace ? 'self' : 'neutral'; e.spawning = 0;
+        if (this.marinePeace) e.hp = convertedHp(e.maxHp);
         this.actors.add(e);
         return e;
       },
@@ -3929,7 +3938,7 @@ export class Game {
     }, t.biomes.coastAxis);
   }
 
-  private newHarbourShark(sandbox: boolean): HarbourShark | null {
+  private newHarbourShark(sandbox: boolean, offsetZ = 0): HarbourShark | null {
     const t = this.dw.terrain;
     if (!t || sandbox || !usesWestSea(this.rng.genVersion) || !t.biomes.outerLandmarks?.port) return null;
     const v = t.biomes.village;
@@ -3938,13 +3947,14 @@ export class Game {
       const b = e.body;
       this.particles.burst(b.x, b.y + b.h * .65, b.z, pal('el.water.foam'), n, .85, .06);
     };
-    return new HarbourShark(v.x, v.z, t.surfaceY, t.biomes.coastAxis, {
+    return new HarbourShark(v.x, v.z + offsetZ, t.surfaceY, t.biomes.coastAxis, {
       wet: (x, y, z) => saltwater(t, wet, x, y, z) && (Number.isInteger(y) || this.elementAt(x, y, z)?.key === 'water'),
       spawn: pos => {
         const def = HARBOUR_SHARK;
         // Unlike the reef's shy rays, this hunter doesn't grow or dispense a growth gift.
         const e = this.enemies.spawn(def, this.actors.newId(), -1, pos.x, pos.y, pos.z, def.hp!, def.speed, def.contactDamage, new Set(['marine']));
-        e.faction = 'neutral'; e.spawning = 0;
+        e.faction = this.marinePeace ? 'self' : 'neutral'; e.spawning = 0;
+        if (this.marinePeace) e.hp = convertedHp(e.maxHp);
         this.actors.add(e);
         return e;
       },
@@ -4032,6 +4042,7 @@ export class Game {
     this.habitats.update(dt, b.x, b.y, b.z);
     this.harbour?.update(dt, b, b.h);
     this.harbourShark?.update(dt, b, b.h, this.player.eyeHeight);
+    this.harbourSharkOuter?.update(dt, b, b.h, this.player.eyeHeight);
     this.mountainWildlife?.setFaith(this.inventory.has('selfefficacy'));
     this.mountainWildlife?.update(dt,b,b.y>=SURFACE_Y,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
@@ -6591,7 +6602,17 @@ export class Game {
       if (journey && this.journeyTaken) return true;
       if (journey) this.journeyTaken = true;
       if (!journey || !this.inventory.has(JOURNEY_ID)) this.give(id);
-      if (award?.source === 'port:freediving' && id === FREEDIVING_ID) this.player.breath = this.stats.get('breath');
+      if (award?.source === 'port:freediving' && id === FREEDIVING_ID) {
+        this.player.breath = this.stats.get('breath');
+        this.marinePeace = true;
+        // Coastal animals normally start neutral: unlike projections, setFaction intentionally
+        // ignores neutrals. Turn only live native harbour wildlife, not other creatures.
+        for (const e of this.enemies.list) {
+          if (e.alive && (e.def === 'harbour-ray' || e.def === 'harbour-shark')) {
+            e.faction = 'self'; e.hp = convertedHp(e.maxHp);
+          }
+        }
+      }
       if (award && this.below) this.bus.emit('outerPracticeCollected', award);
       if (p.outerRewardId) this.runSave?.request();
       return true;

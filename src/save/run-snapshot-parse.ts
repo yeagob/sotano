@@ -253,7 +253,7 @@ function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGu
 }
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
-  const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => v === 0 || v === 1 ? v : bad(w));
+  const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3 ? v as number : bad(w));
   if (harbourSpent && new Set(harbourSpent).size !== harbourSpent.length) bad('harbourSpent');
   const mountainWildlife = o.mountainWildlife === undefined ? undefined : (() => {
     if (!Array.isArray(o.mountainWildlife) || o.mountainWildlife.length > MOUNTAIN_SLOT_COUNT) return bad('mountainWildlife');

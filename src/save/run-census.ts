@@ -32,6 +32,8 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   mountainWildlife: S('bounded slot outcome only (extra.mountainWildlife); current attack/motion is rebuilt'),
   harbour: S('extra.harbourSpent (only stable home IDs, not reef actor FSM)'), portFittings: D('a local instanced view of voxel berths'),
   harbourShark: D('a local encounter; no reward, persistent kill or saved actor pose'),
+  harbourSharkOuter: D('a second local encounter; no reward, persistent kill or saved actor pose'),
+  marinePeace: S('story.flags.marinePeace; older unique Wu Wei holders migrate on Continue'),
   habitatTerrain: D('a cache'), heightWatch: D('a warning once a run'), contacts: D(FX), roomWatch: D(FX), recountRooms: D(FX),
   time: D('the game clock; the play time is header.playMs'), simFrame: D(FX), fluidFrame: D(FX), playerLastVy: D(FX),
   playerMedium: D('recomputed each frame'), playerIn: D(CALM),

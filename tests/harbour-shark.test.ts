@@ -155,3 +155,38 @@ describe('the giant harbour shark', () => {
     expect(r.status().spawns).toBe(2);
   });
 });
+
+describe('the second shark habitat', () => {
+  it('can spawn its complete body in the natural water of the outer lane', () => {
+    for (const seed of [0, 42, 0xbeef]) {
+      const r = new RunRandom(seed, 53), { sx, sz } = WORLD_SIZE;
+      const t = new Mountains(r.fork('mountains'), sx >> 1, sz >> 1, SURFACE_Y, WORLD_SIZE, outerLandmarkFactoryForRun(r), 53);
+      const {x,z} = t.biomes.village;
+      let spawned = 0;
+      const shark = new HarbourShark(x, z + 25, SURFACE_Y, -1, {
+        wet: (x,y,z) => saltwater(t,(x,y,z) => !t.block(x,y,z) && elemKind(t.elemAt(x,y,z)) === EL_WATER,x,y,z),
+        spawn: pos => { spawned++; return {body:{...pos,h:HARBOUR_SHARK.size[1],hw:HARBOUR_SHARK.size[0]},alive:true,faction:'neutral'} as Enemy; },
+        remove: () => {}, touch: () => {}, announce: () => {}, warn: () => {}, surge: () => {},
+      });
+      shark.update(.1,{x:x-43,y:SURFACE_Y,z:z+44},1.8,1.6);
+      expect(spawned, `seed ${seed}`).toBe(1);
+    }
+  });
+});
+
+it('streams two reef rays in natural coastal water from the same vicinity', async () => {
+  const { HarbourReefs } = await import('../src/game/harbour-ray');
+  for (const seed of [0,42,0xbeef]) {
+    const r = new RunRandom(seed,53), {sx,sz}=WORLD_SIZE;
+    const t = new Mountains(r.fork('mountains'),sx>>1,sz>>1,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(r),53);
+    const {x,z}=t.biomes.village;
+    const actors: Enemy[]=[];
+    const reefs = new HarbourReefs(x,z,SURFACE_Y,{
+      wet:(x,y,z)=>saltwater(t,(x,y,z)=>!t.block(x,y,z)&&elemKind(t.elemAt(x,y,z))===EL_WATER,x,y,z),
+      spawn: pos => {const e={body:{...pos,h:.42,hw:.85},alive:true,faction:'neutral',scale:1,flash:0,frozen:0,thaw:0} as Enemy; actors.push(e);return e;},
+      remove:()=>{},touch:()=>{},warn:()=>{},
+    },-1);
+    for (let i=0;i<60;i++) reefs.update(1/60,{x:x-45,y:SURFACE_Y-3,z:z},1.7);
+    expect(actors.length,`seed ${seed}`).toBe(2);
+  }
+});

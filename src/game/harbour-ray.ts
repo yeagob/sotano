@@ -56,8 +56,8 @@ export class HarbourReef {
   private aim: Point = { x: 0, y: 0, z: 0 };
   // Two independent reefs within a swim from the dock. The walks, homes and boat stay safe.
   private homes: Point[];
-  constructor(vx:number, vz:number, surface:number, private readonly host: ReefHost, private readonly coastAxis: 1 | -1 = 1) {
-    this.homes = [-15, 15].map(z => ({ x: vx+0.5+this.coastAxis*45, y: surface-2.7, z: vz+z+0.5 }));
+  constructor(vx:number, vz:number, surface:number, private readonly host: ReefHost, private readonly coastAxis: 1 | -1 = 1, offsets: readonly number[] = [-15, 15]) {
+    this.homes = offsets.map(z => ({ x: vx+0.5+this.coastAxis*45, y: surface-2.7, z: vz+z+0.5 }));
   }
   clear() {
     // A portal / realm change may clear this actor between the retreat and the next reef update.
@@ -136,4 +136,21 @@ export class HarbourReef {
     if (rush && canHunt && close<1.1) { host.touch(e); this.left=0; }
     if (rush && (this.left<=0 || l<0.15)) { this.mode='rest'; this.left=2.2; }
   }
+}
+
+/** Two independent small reefs. Each uses the existing distance gate and single-actor budget,
+ * so the whole coast has at most two active rays. The old home IDs 0/1 stay unchanged. */
+export class HarbourReefs {
+  private readonly reefs: [HarbourReef, HarbourReef];
+  constructor(vx: number, vz: number, surface: number, host: ReefHost, coastAxis: 1 | -1 = 1) {
+    this.reefs = [new HarbourReef(vx, vz, surface, host, coastAxis),
+      new HarbourReef(vx, vz, surface, host, coastAxis, [-10, 10])];
+  }
+  clear() { for (const reef of this.reefs) reef.clear(); }
+  snapshot(): number[] { return this.reefs.flatMap((reef, i) => reef.snapshot().map(n => n + i * 2)); }
+  restore(value: unknown): void {
+    const slots = Array.isArray(value) ? value.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 4) : [];
+    this.reefs.forEach((reef, i) => reef.restore(slots.filter(n => n >= i * 2 && n < i * 2 + 2).map(n => n - i * 2)));
+  }
+  update(dt: number, p: Point, height: number) { for (const reef of this.reefs) reef.update(dt, p, height); }
 }
