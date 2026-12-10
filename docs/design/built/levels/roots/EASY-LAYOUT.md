@@ -171,7 +171,7 @@ The slots (English, `book.en.json`):
   "roots-step": { "south": { "id": "easy-step-s", "layout": "lesson", "title": "Move and jump", "text": "{jump} jumps one block, never two. The steps you built are still here; deeper down, build your own.", "key": "move", "image": "lesson/step" } },
   "roots-dig": { "south": { "id": "easy-dig-s", "layout": "lesson", "title": "Broken through", "text": "This wall once stood in your way. You broke it, and the way stays open. Bad intentions break; good ones mend.", "key": "cast", "image": "lesson/dig" } },
   "roots-pit": { "north": { "id": "easy-pit-n", "layout": "lesson", "title": "The way out", "text": "You built your way out of here once, and the roots kept your steps. Deeper down: carry a block, set it, step up.", "key": "place", "image": "lesson/pit" } },
-  "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Your bridge", "text": "Your bridge still stands. Deeper down, stand at the edge, place a block in front of you, step on, and again.", "key": "place", "image": "lesson/bridge" } },
+  "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Map", "text": "See where you are and which rooms you know. Zoom with + and −. Colored dots mark nearby visible items.", "key": "map", "image": "lesson/ring" } },
   "roots-seal": { "south": { "id": "easy-seal-s", "layout": "lesson", "title": "Bombs", "text": "The obsidian seal is gone. Deeper down, obsidian is too hard for intentions: drop a bomb with bad ones.", "key": "bomb", "image": "lesson/bomb" } }
 }
 ```
@@ -183,7 +183,7 @@ Spanish (`book.es.json`):
   "roots-step": { "south": { "id": "easy-step-s", "layout": "lesson", "title": "Muévete y salta", "text": "{jump}: saltas un bloque, nunca dos. Tus escalones siguen aquí; más abajo, constrúyete los tuyos.", "key": "move", "image": "lesson/step" } },
   "roots-dig": { "south": { "id": "easy-dig-s", "layout": "lesson", "title": "Paso abierto", "text": "Este muro te cortaba el paso. Lo rompiste, y el paso sigue abierto. Las intenciones malas rompen; las buenas reparan.", "key": "cast", "image": "lesson/dig" } },
   "roots-pit": { "north": { "id": "easy-pit-n", "layout": "lesson", "title": "La salida", "text": "Una vez saliste de aquí construyendo, y las raíces guardaron tus pasos. Más abajo: lleva un bloque, ponlo y súbete.", "key": "place", "image": "lesson/pit" } },
-  "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Tu puente", "text": "Tu puente sigue en pie. Más abajo, ponte en el borde, coloca un bloque delante, súbete y vuelve a empezar.", "key": "place", "image": "lesson/bridge" } },
+  "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Mapa", "text": "Mira dónde estás y qué salas conoces. Acerca con + o aleja con −. Los puntos de color son objetos cercanos visibles.", "key": "map", "image": "lesson/ring" } },
   "roots-seal": { "south": { "id": "easy-seal-s", "layout": "lesson", "title": "Bombas", "text": "El sello de obsidiana ya no está. Más abajo, la obsidiana es demasiado dura: suelta una bomba con intenciones malas.", "key": "bomb", "image": "lesson/bomb" } }
 }
 ```

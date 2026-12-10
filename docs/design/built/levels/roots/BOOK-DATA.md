@@ -105,7 +105,7 @@ The validator checks that every id resolves: a bestiary id is an entity with a c
 | Set | Command | Output | Size and budget |
 |---|---|---|---|
 | Portraits (45, all taken) | `npm run bestiary -- --portrait [ids]` (`scripts/bestiary-capture.mjs`) | `public/book/bestiary/<id>.webp` | 512 × 512 WebP at quality 0.9; each under 60 KB (largest about 41 KB) |
-| Lessons (37: 27 taken, 10 pending) | `npm run book:captures [names]` (`scripts/book-captures.mjs`) | `public/book/lesson/<name>.webp` | 960 × 540 WebP; the crops `counters` and `polarity` are 3× their on-screen size; the quality steps down (0.9, 0.8, 0.7, 0.6, 0.5) only until a file is under 60 KB |
+| Lessons (36: 26 taken, 10 pending) | `npm run book:captures [names]` (`scripts/book-captures.mjs`) | `public/book/lesson/<name>.webp` | 960 × 540 WebP; the crops `counters` and `polarity` are 3× their on-screen size; the quality steps down (0.9, 0.8, 0.7, 0.6, 0.5) only until a file is under 60 KB |
 
 - **Portrait mode.** No HUD and no held hand. The subject stands on a one-block stone plinth in an 11 × 9 room (a boss stands on the floor in a 21 × 15 room) and turns to face the camera. The camera uses a 40° lens placed so the subject's drawn extent fills 72 per cent of the frame, levelled on its centre. The shell is `palestone`. `overwhelm` is framed from its other side (`PORTRAIT_SIDE`).
 - **Lessons.** Each lesson is one staged room, one lab script when something must be in flight or burn (thrown cubes, bombs, damage, lava and water), one prep step when the game needs a state set by hand (a missile, a warmth, a grown creature, the toll window), and one eye point and target. The HUD and the hand are hidden unless the lesson is about them (`counters`, `polarity`, the toll windows, the Sanctuary). Every capture runs in English. The scenes are inline in the script rather than in `src/sandbox/scenarios/`: a scenario file joins `npm run sandbox -- --check`, which needs a saved report for each file, and these pictures do not need one.
@@ -120,7 +120,7 @@ Bestiary (45): the 19 captured, `doubt`, `critic`, `panic`, `resistance`, `inert
 
 Icons (26, existing art, nothing to capture): `icon/potion/plain-tonic`, `restoring-draught`, `spring-tonic`, `clear-infusion`, `questioning-tincture`, `meal-hearty`, `footing-tincture`, `patient-draught`, `berserker-draught`; `icon/item/grounding`, `gratitude`, `boxbreathing`, `selfcompassion`, `visualization`, `secondbrain`, `kaizen`, `stoic`, `acceptance`, `drlauncher`; `icon/heart/stone`, `star`, `blood`, `red`, `blue`, `black`, `berserker`. The flask icons are still placeholders (one bottle, a liquid colour per potion) until the potion art pass; the plates inherit them.
 
-Lesson screenshots (37, **all new captures**; 27 are taken, the 10 marked pending are not, see [how the pictures are taken](#how-the-pictures-are-taken)). Pages 3 to 6 also reuse `boss-room`, `practice`, `sanctuary`, `way-down` and `ring` where the picture truly fits the new panel:
+Lesson screenshots (36, **all new captures**; 26 are taken, the 10 marked pending are not, see [how the pictures are taken](#how-the-pictures-are-taken)). Pages 3 to 6 also reuse `boss-room`, `practice`, `sanctuary`, `way-down` and `ring` where the picture truly fits the new panel:
 
 | Id | What the capture shows | Where to stage it |
 |---|---|---|
