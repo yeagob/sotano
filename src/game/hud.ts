@@ -193,6 +193,8 @@ export class Hud {
   get sanctuaryOpen() { return this.sanctuary.open; }
   private flashEl = $('flash');
   private hurtEl = $('hurt');
+  private impairments = ['slow', 'freeze', 'mute', 'hold'].map(key => $('impair-' + key));
+  private impairmentMask = -1;
   private frozenEl = $('frozen-hold');
   private hurtSideEl = $('hurt-side');
   private berserkEl = $('berserk');
@@ -817,6 +819,12 @@ export class Hud {
     const max = Math.floor(g.stats.get('maxHearts')), p = g.player, hp = p.hp;
     // A held body reads as frost at the edges, not damage or a white full-screen flash.
     this.frozenEl.classList.toggle('on', running && !p.dead && p.ice.frozen);
+    const mask = running && !p.dead ? Number(p.slowT > 0) | Number(p.ice.frozen) << 1
+      | Number(p.muteT > 0) << 2 | Number(p.holdT > 0) << 3 : 0;
+    if (mask !== this.impairmentMask) {
+      this.impairmentMask = mask;
+      this.impairments.forEach((el, i) => { el.hidden = !(mask & (1 << i)); });
+    }
     const star = p.starT > 0, layersKey = p.layers.map(l => `${l.kind}${l.hp}`).join(',');
     const hk = `${max}:${hp}:${p.invulnT > 0 ? 1 : 0}:${star ? 1 : 0}:${p.blood ? 1 : 0}:${layersKey}`;
     if (hk !== this.heartsKey) {

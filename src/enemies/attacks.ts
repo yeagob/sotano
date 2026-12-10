@@ -9,7 +9,7 @@ export type FieldEffect = 'slow' | 'mute' | 'sting';
 export type Shape =
   | { kind: 'line'; x0: number; z0: number; x1: number; z1: number; y: number; width: number }
   | { kind: 'ring'; x: number; y: number; z: number; r: number; grow: number; width: number; height: number }
-  | { kind: 'field'; x: number; y: number; z: number; r: number; effect: FieldEffect }
+  | { kind: 'field'; x: number; y: number; z: number; r: number; effect: FieldEffect; linger?: number }
   | { kind: 'pull'; x: number; y: number; z: number; r: number; force: number }
   | { kind: 'sweep'; axis: 'x' | 'z'; from: number; to: number; speed: number; across: [number, number]; y: number; height: number; width: number };
 
@@ -247,7 +247,7 @@ export class Hazards {
       } else if (s.effect === 'sting') {
         if (tick) this.host.hurt(a, h.damage, h.cause, h.owner, { x: s.x, z: s.z });
       } else {
-        this.host.affect(a, s.effect, 0.4);
+        this.host.affect(a, s.effect, s.linger ?? 0.4);
       }
     }
   }

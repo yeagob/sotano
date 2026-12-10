@@ -150,7 +150,8 @@ export class Player implements Actor {
   /** Direction the player is trying to move this frame (unit or zero), for contact checks. */
   wishX = 0; wishZ = 0;
   /** Seconds the body is held in place (SKY.md §6): move and jump input are ignored; looking and shooting are not. */
-  heldT = 0;
+  holdT = 0;
+  get heldT(): number { return Math.max(this.holdT, this.ice.left); }
   readonly ice = new Freeze();
   airShield = false;
   /** Air jumps made since the last landing: the `airJumps` stat minus this is what is left, and the next
@@ -234,7 +235,7 @@ export class Player implements Actor {
     Object.assign(this.body, { x, y, z, vx: 0, vy: 0, vz: 0 });
     this.carrying = null;
     this.pushX = this.pushZ = 0;
-    this.heldT = 0;
+    this.holdT = 0;
     this.ice.reset();
     this.airStep = 0;
     this.jumpBuffer = 0;
@@ -333,7 +334,7 @@ export class Player implements Actor {
 
   /** Hold the body for `s` seconds (paralysis): no walking or jumping; looking and shooting stay. The longer hold wins. */
   hold(s: number) {
-    if (s > 0 && !this.shielded) this.heldT = Math.max(this.heldT, s);
+    if (s > 0 && !this.shielded) this.holdT = Math.max(this.holdT, s);
   }
 
   slow(s: number) {
@@ -342,7 +343,6 @@ export class Player implements Actor {
 
   freeze(s: number): boolean {
     if (this.shielded || !this.ice.start(s)) return false;
-    this.heldT = Math.max(this.heldT, s);
     return true;
   }
 
@@ -377,7 +377,7 @@ export class Player implements Actor {
     this.look(input);
     this.slowT = Math.max(0, this.slowT - dt);
     this.muteT = Math.max(0, this.muteT - dt);
-    this.heldT = Math.max(0, this.heldT - dt);
+    this.holdT = Math.max(0, this.holdT - dt);
     this.ice.tick(dt);
     const b = this.body;
     this.dashStarted = false;

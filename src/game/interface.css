@@ -204,6 +204,12 @@
 
 /* Timed flasks under the counters: the image drains downward as its effect expires. */
 #potion-effects { display: grid; grid-template-columns: repeat(2, clamp(12px, 3vh, 24px)); gap: 1px; width: max-content; }
+/* Control impairments are never shown as drinkable flasks. Hidden badges occupy no slots. */
+#impairments { display: grid; grid-template-columns: repeat(2, max-content); width: max-content; pointer-events: none; }
+#impairments > span:not([hidden]) { display: inline-flex; align-items: center; gap: .22em; padding: 1px 3px; margin: 1px;
+  color: var(--ui-text); background: var(--ui-panel); border: 1px solid var(--ui-line);
+  font-size: clamp(10px, 1.7vh, 14px); line-height: 1.25; }
+#impairments svg { width: 1em; height: 1em; fill: currentColor; }
 #potion-effects:empty { display: none; }
 #potion-effects .active-potion, #potion-effects img { display: block; width: clamp(12px, 3vh, 24px); height: clamp(12px, 3vh, 24px); image-rendering: pixelated; }
 #potion-effects .active-potion { background: color-mix(in srgb, var(--ui-line) 55%, transparent); }
