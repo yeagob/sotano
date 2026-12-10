@@ -1,6 +1,6 @@
 Up: [Projections](README.md)
 
-# Numbness
+# Apathy
 
 Status: partial. This document holds the built part only. The rest of the card is in [GAPS](../../not-built/projections/GAPS.md).
 

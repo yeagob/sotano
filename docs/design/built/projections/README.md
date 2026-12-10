@@ -62,7 +62,7 @@ Colour tiers: Black, Yellow and Red, their numbers, their chances by floor and t
 | [Rumination](RUMINATION.md) | 3–4 | partial | Moves through blocks after you and fires a long line |
 | [Scarcity](SCARCITY.md) | 3–4 | partial | Steals pickups and runs; gives them back plus one on release |
 | [Second-Guessing](SECOND-GUESSING.md) | 3–7 | partial | Walks with pauses and lunges |
-| [Backlog](BACKLOG.md) | 5–9 | partial | Walks and throws crates at you |
+| [Diogenes](BACKLOG.md) | 5–9 | partial | Walks and throws crates at you |
 | [Noise](NOISE.md) | 4–9 | partial | One fast flitting Noise; the swarm is not built |
 | [Perfectionism](PERFECTIONISM.md) | 3–6 | partial | Its plates absorb all damage until they are broken |
 | [Not Yet](NOT-YET.md) | 6–9 | partial | Walks, and heals while it is not hit |
@@ -75,8 +75,8 @@ Colour tiers: Black, Yellow and Red, their numbers, their chances by floor and t
 | [Burnout](BURNOUT.md) | 7–8 | partial | Speeds up for eight seconds, then sits spent for three |
 | [Spark](SPARK.md) | 7–8 | partial | Walks and arcs a line at you every three seconds |
 | [Pretence](PRETENCE.md) | 7–8 | partial | A chaser; its disguise never starts |
-| [Shortcut](SHORTCUT.md) | 7–8 | partial | Flees, and swings a short ring when you come close |
-| [Numbness](NUMBNESS.md) | 9 | partial | A slow walker that leaves slowing fields |
+| [The Easy Way Out](SHORTCUT.md) | 7–8 | partial | Flees, and swings a short ring when you come close |
+| [Apathy](NUMBNESS.md) | 9 | partial | A slow walker that leaves slowing fields |
 | [Cynicism](CYNICISM.md) | 9 | partial | Stands still and mutes your casting in its ring |
 | [Isolation](ISOLATION.md) | 9 | partial | Raises one wall of ice across the room, once |
 | [What If](WHAT-IF.md) | 9 | partial | Drifts through blocks and fires at you |
