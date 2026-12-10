@@ -29,21 +29,6 @@ const part = (source: string, kind: PartKind, name: string, description: string)
 };
 
 export const PARTS: readonly PartDef[] = [
-  part('ice-giant', 'flesh', 'Ice giant flesh', 'A trace left by a creature of the exterior.'),
-  part('ice-giant', 'mind', 'Ice giant mind', 'A trace left by a creature of the exterior.'),
-  part('ice-giant', 'heart', 'Ice giant heart', 'A trace left by a creature of the exterior.'),
-  part('mountain-goat', 'flesh', 'Mountain goat flesh', 'A trace left by a creature of the exterior.'),
-  part('mountain-goat', 'mind', 'Mountain goat mind', 'A trace left by a creature of the exterior.'),
-  part('mountain-goat', 'heart', 'Mountain goat heart', 'A trace left by a creature of the exterior.'),
-  part('golden-eagle', 'flesh', 'Golden eagle flesh', 'A trace left by a creature of the exterior.'),
-  part('golden-eagle', 'mind', 'Golden eagle mind', 'A trace left by a creature of the exterior.'),
-  part('golden-eagle', 'heart', 'Golden eagle heart', 'A trace left by a creature of the exterior.'),
-  part('harbour-ray', 'flesh', 'Harbour ray flesh', 'A trace left by a creature of the exterior.'),
-  part('harbour-ray', 'mind', 'Harbour ray mind', 'A trace left by a creature of the exterior.'),
-  part('harbour-ray', 'heart', 'Harbour ray heart', 'A trace left by a creature of the exterior.'),
-  part('harbour-shark', 'flesh', 'Harbour shark flesh', 'A trace left by a creature of the exterior.'),
-  part('harbour-shark', 'mind', 'Harbour shark mind', 'A trace left by a creature of the exterior.'),
-  part('harbour-shark', 'heart', 'Harbour shark heart', 'A trace left by a creature of the exterior.'),
   part('doubt', 'flesh', "Doubt's sack-stone", 'Heavy from carrying every maybe.'),
   part('doubt', 'heart', "Doubt's pause", 'The breath before a yes or a no, kept.'),
   part('doubt', 'mind', "Doubt's question", 'A question with no question mark.'),
@@ -196,6 +181,21 @@ export const PARTS: readonly PartDef[] = [
   part("what-if", "heart", "What If's replay", "The last move, played again."),
   part("what-if", "mind", "What If's regret", "What could have been done differently."),
   part("what-if", "essence", "What If's last shard", "The last shard rising, and released."),
+  part('ice-giant', 'flesh', 'Ice giant flesh', 'A trace left by a creature of the exterior.'),
+  part('ice-giant', 'mind', 'Ice giant mind', 'A trace left by a creature of the exterior.'),
+  part('ice-giant', 'heart', 'Ice giant heart', 'A trace left by a creature of the exterior.'),
+  part('mountain-goat', 'flesh', 'Mountain goat flesh', 'A trace left by a creature of the exterior.'),
+  part('mountain-goat', 'mind', 'Mountain goat mind', 'A trace left by a creature of the exterior.'),
+  part('mountain-goat', 'heart', 'Mountain goat heart', 'A trace left by a creature of the exterior.'),
+  part('golden-eagle', 'flesh', 'Golden eagle flesh', 'A trace left by a creature of the exterior.'),
+  part('golden-eagle', 'mind', 'Golden eagle mind', 'A trace left by a creature of the exterior.'),
+  part('golden-eagle', 'heart', 'Golden eagle heart', 'A trace left by a creature of the exterior.'),
+  part('harbour-ray', 'flesh', 'Harbour ray flesh', 'A trace left by a creature of the exterior.'),
+  part('harbour-ray', 'mind', 'Harbour ray mind', 'A trace left by a creature of the exterior.'),
+  part('harbour-ray', 'heart', 'Harbour ray heart', 'A trace left by a creature of the exterior.'),
+  part('harbour-shark', 'flesh', 'Harbour shark flesh', 'A trace left by a creature of the exterior.'),
+  part('harbour-shark', 'mind', 'Harbour shark mind', 'A trace left by a creature of the exterior.'),
+  part('harbour-shark', 'heart', 'Harbour shark heart', 'A trace left by a creature of the exterior.'),
 ];
 
 export const PART_BY_ID: ReadonlyMap<string, PartDef> = new Map(PARTS.map(p => [p.id, p]));
