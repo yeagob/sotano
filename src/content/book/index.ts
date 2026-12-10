@@ -228,6 +228,11 @@ const PANEL_IDS: Readonly<Record<string, string>> = {
   '1-pit-n': '1-build-n',
   '1-pit-s': '1-imagination-s',
   '1-bridge-n': '1-map-n',
+  '1-bridge-s': '1-minimap-s',
+  '1-seal-n': '1-keys-bombs-n',
+  '1-seal-s': '1-negative-bombs-s',
+  '1-crates-n': '1-positive-bombs-n',
+  '1-crates-s': '1-crate-loot-s',
 };
 
 /** Canonical ID for a stable panel slot. Unlisted slots retain the page-room-side ID (BOOK-DATA §2). */

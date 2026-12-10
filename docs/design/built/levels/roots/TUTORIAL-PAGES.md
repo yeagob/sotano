@@ -64,11 +64,11 @@ The tables are generated from the English file; the Spanish file has the same id
 | pit N | 1-build-n | lesson | Building | Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places. | place | lesson/pit |
 | pit S | 1-imagination-s | plate | Beings of Imagination (Wonder) | Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear. |  | bestiary/wonder |
 | bridge N | 1-map-n | lesson | Map | Open the map from the menu. Use + and −. Dots mark uncollected items in every room you’ve visited on this floor. | map | lesson/ring |
-| bridge S | 1-bridge-s | plate | Rootling (A creature of the roots) | It potters along on two short legs, never too close to you and never too far away. |  | bestiary/rootling |
-| seal N | 1-seal-n | lesson | Keys and bombs | Keys open locks. Bombs burst, and can hurt you too. You count them; they take no hand. |  | lesson/counters |
-| seal S | 1-seal-s | lesson | Bombs | Obsidian is too hard for intentions. Break the dirt in the wall, or drop a bomb with bad intentions. | bomb | lesson/bomb |
-| crates N | 1-crates-n | lesson | Kick and throw | With full hands, you kick the loose cubes you walk into. You can also throw one. Both hurt projections. | throw | lesson/kick |
-| crates S | 1-crates-s | lesson | Crates | Break a crate with bad intentions. Now and then one holds a key, a heart or a bomb. | cast | lesson/crates |
+| bridge S | 1-minimap-s | lesson | Minimap | The corner minimap shows which room you’re in, which way you’re facing, and which rooms you’ve visited. |  | lesson/minimap |
+| seal N | 1-keys-bombs-n | lesson | Keys and bombs | Keys open locks. Bombs can open doors, too. |  | lesson/counters |
+| seal S | 1-negative-bombs-s | lesson | Negative bombs | Negative bombs explode, deal damage, and destroy blocks. | bomb | lesson/bomb |
+| crates N | 1-positive-bombs-n | lesson | Positive bombs | When they explode, they spread good intentions around you and heal you for up to one full heart. | bomb | lesson/positive-bomb |
+| crates S | 1-crate-loot-s | lesson | Crates | Break crates for loot: keys, hearts, bombs, food, or potions. | cast | lesson/crates |
 | spring N | 1-spring-n | lesson | Fire and lava | Not in the roots. Deeper down, fire and lava burn. Water puts out fire and turns lava into stone. |  | lesson/lava |
 | spring S | 1-spring-s | lesson | Water | Wade through the shallows. In deep water, press {jump} to swim up. | jump | lesson/water |
 | gift N | 1-gift-n | lesson | The Sanctuary | The Boundary keeps this chest. Take the quick gift, or sit a short meditation for a better one. |  | lesson/sanctuary |

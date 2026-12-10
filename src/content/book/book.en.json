@@ -24,19 +24,19 @@
         },
         "roots-pit": {
           "north": { "id": "1-build-n", "layout": "lesson", "title": "Building", "text": "Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places.", "image": "lesson/pit", "key": "place" },
-          "south": { "id": "1-imagination-s", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder" }
+          "south": { "id": "1-imagination-s", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder", "note": "Grow them for a possible gift." }
         },
         "roots-bridge": {
           "north": { "id": "1-map-n", "layout": "lesson", "title": "Map", "text": "Open the map from the menu. Use + and −. Dots mark uncollected items in every room you’ve visited on this floor.", "image": "lesson/ring", "key": "map" },
-          "south": { "id": "1-bridge-s", "layout": "plate", "title": "Rootling", "subtitle": "A creature of the roots", "text": "It potters along on two short legs, never too close to you and never too far away.", "image": "bestiary/rootling", "note": "Grown three times: a gift?" }
+          "south": { "id": "1-minimap-s", "layout": "lesson", "title": "Minimap", "text": "The corner minimap shows which room you’re in, which way you’re facing, and which rooms you’ve visited.", "image": "lesson/minimap" }
         },
         "roots-seal": {
-          "north": { "id": "1-seal-n", "layout": "lesson", "title": "Keys and bombs", "text": "Keys open locks. Bombs burst, and can hurt you too. You count them; they take no hand.", "image": "lesson/counters" },
-          "south": { "id": "1-seal-s", "layout": "lesson", "title": "Bombs", "text": "Obsidian is too hard for intentions. Break the dirt in the wall, or drop a bomb with bad intentions.", "image": "lesson/bomb", "key": "bomb" }
+          "north": { "id": "1-keys-bombs-n", "layout": "lesson", "title": "Keys and bombs", "text": "Keys open locks. Bombs can open doors, too.", "image": "lesson/counters" },
+          "south": { "id": "1-negative-bombs-s", "layout": "lesson", "title": "Negative bombs", "text": "Negative bombs explode, deal damage, and destroy blocks.", "image": "lesson/bomb", "key": "bomb" }
         },
         "roots-crates": {
-          "north": { "id": "1-crates-n", "layout": "lesson", "title": "Kick and throw", "text": "With full hands, you kick the loose cubes you walk into. You can also throw one. Both hurt projections.", "image": "lesson/kick", "key": "throw" },
-          "south": { "id": "1-crates-s", "layout": "lesson", "title": "Crates", "text": "Break a crate with bad intentions. Now and then one holds a key, a heart or a bomb.", "image": "lesson/crates", "key": "cast" }
+          "north": { "id": "1-positive-bombs-n", "layout": "lesson", "title": "Positive bombs", "text": "When they explode, they spread good intentions around you and heal you for up to one full heart.", "image": "lesson/positive-bomb", "key": "bomb" },
+          "south": { "id": "1-crate-loot-s", "layout": "lesson", "title": "Crates", "text": "Break crates for loot: keys, hearts, bombs, food, or potions.", "image": "lesson/crates", "key": "cast" }
         },
         "roots-spring": {
           "north": { "id": "1-spring-n", "layout": "lesson", "title": "Fire and lava", "text": "Not in the roots. Deeper down, fire and lava burn. Water puts out fire and turns lava into stone.", "image": "lesson/lava" },

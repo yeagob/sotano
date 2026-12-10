@@ -33,6 +33,9 @@ const PENDING: Record<string, string> = {
 // a plate using one draws the neutral placeholder until it is captured.
 const PENDING_PORTRAITS: readonly string[] = [];
 
+// Authored art held for a later lesson; not available as a current panel image.
+const RESERVED_ART = new Set(['book/lesson/kick.webp', 'book/bestiary/rootling.webp']);
+
 /** Every `image` id of both book files. */
 function imageIds(book: { pages: { panels: Record<string, Record<string, { image?: string }>> }[] }): string[] {
   const out: string[] = [];
@@ -95,7 +98,7 @@ describe('the book pictures', () => {
 
   it('every file in public/book is used by a book page', () => {
     const used = new Set(pictureIds.map(id => resolveImage(id)!).filter(ref => ref.kind !== 'icon').map(ref => (ref as { file: string }).file));
-    const unused = filesUnder(publicBook).filter(file => !used.has(file));
+    const unused = filesUnder(publicBook).filter(file => !used.has(file) && !RESERVED_ART.has(file));
     expect(unused).toEqual([]);
   });
 

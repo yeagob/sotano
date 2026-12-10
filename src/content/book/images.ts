@@ -6,10 +6,10 @@ import { ITEM_BY_ID } from '../items';
 import { POTION_IDS } from '../potions';
 import { HEART_KINDS } from '../heart-art';
 
-/** `lesson/<name>`: the thirty-six mechanic captures the book uses, one file each in `public/book/lesson/` (or pending). */
+/** `lesson/<name>`: the thirty-seven mechanic captures the book uses, one file each in `public/book/lesson/` (or pending). */
 export const LESSON_IMAGES = [
-  'blocks', 'polarity', 'step', 'behind-wall', 'dig', 'pit', 'counters',
-  'bomb', 'kick', 'crates', 'lava', 'water', 'sanctuary', 'practice', 'ring', 'way-down',
+  'blocks', 'polarity', 'step', 'behind-wall', 'dig', 'pit', 'minimap', 'counters',
+  'bomb', 'positive-bomb', 'crates', 'lava', 'water', 'sanctuary', 'practice', 'ring', 'way-down',
   'drink', 'alembic', 'kitchen', 'convert', 'parts', 'boss-room', 'paths', 'state',
   'creatures', 'white-bomb', 'throw', 'chests', 'toll', 'grow',
   // the prologue's pages 3 to 5 (owner, 2026-11-13): the sky, the warm boss, the seal, the omen, the cleared room, mastery
@@ -18,7 +18,7 @@ export const LESSON_IMAGES = [
 
 /** `bestiary/<entity id>`: the portraits the book's plates use, one file each in `public/book/bestiary/`. */
 export const BESTIARY_PORTRAITS = [
-  'doubt', 'wonder', 'rootling', 'mossling', 'resistance', 'listener', 'guardian-panda', 'boundary',
+  'doubt', 'wonder', 'mossling', 'resistance', 'listener', 'guardian-panda', 'boundary',
 ] as const;
 
 export type IconKind = 'item' | 'potion' | 'heart';

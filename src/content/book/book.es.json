@@ -24,19 +24,19 @@
         },
         "roots-pit": {
           "north": { "id": "1-build-n", "layout": "lesson", "title": "Construir", "text": "Coloca bloques para construir puentes, escaleras o pilares. Así podrás cruzar huecos y llegar a lugares más altos.", "image": "lesson/pit", "key": "place" },
-          "south": { "id": "1-imagination-s", "layout": "plate", "title": "Seres de la imaginación", "subtitle": "Maravilla", "text": "Viven en las raíces y el árbol. Las intenciones positivas los hacen crecer; las negativas pueden ocultarlos.", "image": "bestiary/wonder" }
+          "south": { "id": "1-imagination-s", "layout": "plate", "title": "Seres de la imaginación", "subtitle": "Maravilla", "text": "Viven en las raíces y el árbol. Las intenciones positivas los hacen crecer; las negativas pueden ocultarlos.", "image": "bestiary/wonder", "note": "Hazlos crecer: quizá un regalo" }
         },
         "roots-bridge": {
           "north": { "id": "1-map-n", "layout": "lesson", "title": "Mapa", "text": "Abre el mapa en el menú. Usa + y −. Los puntos marcan objetos sin recoger en todas las salas visitadas del piso.", "image": "lesson/ring", "key": "map" },
-          "south": { "id": "1-bridge-s", "layout": "plate", "title": "Raicilla", "subtitle": "Una criatura de las raíces", "text": "Pasea sobre dos patitas cortas, ni muy cerca de ti ni muy lejos.", "image": "bestiary/rootling", "note": "Hazla crecer: quizá un regalo." }
+          "south": { "id": "1-minimap-s", "layout": "lesson", "title": "Minimapa", "text": "El minimapa de la esquina muestra en qué sala estás, hacia dónde miras y las salas que ya has visitado.", "image": "lesson/minimap" }
         },
         "roots-seal": {
-          "north": { "id": "1-seal-n", "layout": "lesson", "title": "Llaves y bombas", "text": "Las llaves abren cerrojos. Las bombas estallan y también pueden herirte. Se cuentan; no ocupan la mano.", "image": "lesson/counters" },
-          "south": { "id": "1-seal-s", "layout": "lesson", "title": "Bombas", "text": "La obsidiana es demasiado dura. Rompe la tierra del muro, o suelta una bomba con las intenciones malas.", "image": "lesson/bomb", "key": "bomb" }
+          "north": { "id": "1-keys-bombs-n", "layout": "lesson", "title": "Llaves y bombas", "text": "Las llaves abren cerrojos. Las bombas también pueden abrir puertas.", "image": "lesson/counters" },
+          "south": { "id": "1-negative-bombs-s", "layout": "lesson", "title": "Bombas negativas", "text": "Las bombas negativas explotan, hacen daño y destruyen bloques.", "image": "lesson/bomb", "key": "bomb" }
         },
         "roots-crates": {
-          "north": { "id": "1-crates-n", "layout": "lesson", "title": "Patea y lanza", "text": "Con las manos llenas, pateas los cubos sueltos que tocas. También puedes lanzar uno. Los dos hieren.", "image": "lesson/kick", "key": "throw" },
-          "south": { "id": "1-crates-s", "layout": "lesson", "title": "Cajas", "text": "Rompe una caja con intenciones malas. De vez en cuando guarda una llave, un corazón o una bomba.", "image": "lesson/crates", "key": "cast" }
+          "north": { "id": "1-positive-bombs-n", "layout": "lesson", "title": "Bombas positivas", "text": "Al explotar, irradian buenas intenciones a tu alrededor y te curan hasta un corazón entero.", "image": "lesson/positive-bomb", "key": "bomb" },
+          "south": { "id": "1-crate-loot-s", "layout": "lesson", "title": "Cajas", "text": "Rompe las cajas para conseguir botín: llaves, corazones, bombas, comida o pociones.", "image": "lesson/crates", "key": "cast" }
         },
         "roots-spring": {
           "north": { "id": "1-spring-n", "layout": "lesson", "title": "Fuego y lava", "text": "En las raíces no hay. Más abajo, el fuego y la lava queman. El agua apaga el fuego y vuelve piedra la lava.", "image": "lesson/lava" },

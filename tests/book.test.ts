@@ -438,11 +438,11 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 });
 
 describe('the image manifest (images.ts)', () => {
-  it('lists thirty-six lesson captures and eight portraits, each once', () => {
-    expect(LESSON_IMAGES.length).toBe(36);
-    expect(new Set(LESSON_IMAGES).size).toBe(36);
-    expect(BESTIARY_PORTRAITS.length).toBe(8);
-    expect(new Set(BESTIARY_PORTRAITS).size).toBe(8);
+  it('lists thirty-seven lesson captures and seven portraits, each once', () => {
+    expect(LESSON_IMAGES.length).toBe(37);
+    expect(new Set(LESSON_IMAGES).size).toBe(37);
+    expect(BESTIARY_PORTRAITS.length).toBe(7);
+    expect(new Set(BESTIARY_PORTRAITS).size).toBe(7);
   });
 
   it('every portrait is an entity of the game: a projection, creature, boss or presence, the Boundary, or a sky guardian or herd', () => {
