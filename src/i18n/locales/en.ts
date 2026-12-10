@@ -1460,7 +1460,7 @@ const messages = {
   'achievement.card.kicker': 'Achievement',
   'guilt.kicker': 'Genocide route',
   'guilt.name': 'Guilt torments you',
-  'guilt.line.slain': 'You killed every creature of the tree.',
+  'guilt.line.slain': 'You killed every being of imagination in the tree.',
   'guilt.line.curse': 'Your damage, your jump and your pace are halved until this run ends.',
   'achievement.card.mastery': 'Mastery of the Roots: {level} of 100',
 
