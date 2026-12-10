@@ -1,3 +1,4 @@
+import { potionStatReadout } from './potion-stat-readout';
 // The Recipe Book (the Book of Secrets, docs/design/built/practices/RECIPE-BOOK.md): a tab of the menu screen that
 // explains every brew of the alembic, every meal of the kitchen and what each presence takes. Everything in it is read
 // from the game's own data (RECIPES, FAMILIES, FLESH_TONICS, POTIONS, mealOf, PRESENCE_KEY, PRESENCE_PARTS,
@@ -165,7 +166,7 @@ function potionHtml(p: PotionPage, icons: BookIcons): string {
   const ways = p.ways.map(w => wayHtml(w, icons)).join(`<p class="or">${th('recipes.or')}</p>`);
   return `<li class="page" data-potion="${p.potion}" style="--p:${palCss(`path.${def.path}.base` as PalToken)}">` +
     `<img class="flask" src="${icons.flask(p.potion)}" alt=""><div class="body"><header><b class="name">${esc(potionName(p.potion))}</b>${pathChip(def.path)}</header>` +
-    `<p class="effect">${esc(potionEffect(p.potion))}</p><div class="ways">${ways}</div></div></li>`;
+    `<p class="effect">${potionStatReadout({potion:p.potion}) ?? esc(potionEffect(p.potion))}</p><div class="ways">${ways}</div></div></li>`;
 }
 
 function mealHtml(m: MealPage, icons: BookIcons): string {

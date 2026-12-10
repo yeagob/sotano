@@ -1,10 +1,11 @@
+import { statGlyph, formattedMod } from './stat-glyphs';
 // The two places a practice is read in full (sotano-popups): the practice card that opens when it is taken (the item
 // banner) and its detail in the inventory of the pause menu. Pure markup from a definition and its words, so the HUD
 // (hud.ts) and the practices editor (tools/book-editor) draw exactly the same thing. The labels come from the current
 // language (`t`); the practice's own words are passed in, so the editor can show words that are not saved yet.
 
-import { fmtStat, statLabel, type StatName } from '../core/stats';
-import { fill, fmtNum, t, type MessageKey, type Params } from '../i18n';
+import { fmtStat, type StatName } from '../core/stats';
+import { fill, t, type MessageKey, type Params } from '../i18n';
 import { chakraName, synergyText } from '../i18n/content';
 import { copyMods, type ItemDef, type SynergyDef } from '../items/types';
 import { palCss } from '../content/palette';
@@ -34,7 +35,7 @@ export function practiceBannerMillis(length: number): number {
 export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: readonly StatChange[], synergies: readonly SynergyDef[], device: Device): string {
   const lines = changes.map(c => {
     const up = c.to > c.from;
-    return `<i class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${esc(statLabel(c.stat))} ${esc(fmtStat(c.stat, c.from))} → ${esc(fmtStat(c.stat, c.to))}</i>`;
+    return `<i class="${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${statGlyph(c.stat)} ${esc(fmtStat(c.stat, c.from))} → ${esc(fmtStat(c.stat, c.to))}</i>`;
   });
   const syn = synergies.map(s => { const st = synergyText(s); return `<i class="syn">✦ ${esc(st.name)} — ${esc(st.description)}</i>`; });
   return `<div class="ribbon slate"><img src="${iconDataUrl(def, 5)}" alt=""><div>` +
@@ -51,10 +52,9 @@ export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: rea
  */
 export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: PracticeLesson, copies: readonly number[] = []): string {
   const fx = copyMods(def, 0).map(m => {
-    const n = fmtNum(m.value);
-    const v = m.layer === 'mul' ? t('unit.times', { n }) : m.layer === 'final' ? `= ${n}` : `${m.value > 0 ? '+' : ''}${n}`;
+    const v = formattedMod(m);
     const dir = m.layer === 'mul' ? (m.value >= 1 ? 'up' : 'down') : m.layer === 'final' ? 'set' : m.value >= 0 ? 'up' : 'down';
-    return `<li class="${dir}"><span>${esc(statLabel(m.stat))}</span><b>${esc(v)}</b></li>`;
+    return `<li class="${dir}"><span>${statGlyph(m.stat)}</span><b>${esc(v)}</b></li>`;
   }).join('');
   const chakra = chakraOf(def);
   const paths = chakra ? chakraChip(chakra) : '';
