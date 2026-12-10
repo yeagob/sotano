@@ -172,6 +172,7 @@ import { life, type Flock } from '../enemies/life';
 import { setScale } from '../entities/growth';
 import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
+import { visibleMapPickups } from './map-controls';
 import { outerMapSlice, outerMapZone } from './outer-local-map';
 import { TunnelLog } from './minimap';
 import { ambientCreatures, CREATURE_BY_ID } from '../content/creatures';
@@ -7580,26 +7581,31 @@ export class Game {
   }
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
-  starMap(): StarMap {
+  starMap(showPickups = false): StarMap {
     const b = this.player.body;
+    const markers = showPickups ? visibleMapPickups(this.pickups.list.map(q => ({ x: q.x, y: q.y, z: q.z, type: q.type, room: q.room, taken: q.taken, visible: q.obj.visible, empty: q.type === 'item' && !q.item })), b, this.room, (x, y, z) => !this.solid(x, y, z)).map(q => {
+      const room = this.rooms.get(q.room);
+      return { x: q.x, z: q.z, room: q.room, u: room ? Math.max(-1, Math.min(1, (q.x - room.x0) / room.w * 2 - 1)) : 0, v: room ? Math.max(-1, Math.min(1, (q.z - room.z0) / room.d * 2 - 1)) : 0, type: q.type };
+    }) : [];
+    const withMarkers = (m: StarMap, markerOrigin: readonly [number, number] = [0,0]): StarMap => ({ ...m, markers, markerOrigin });
     const zone = this.exteriorMapZone();
     if (zone) {
-      return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
+      return withMarkers({ kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) }, [Math.floor(b.x), Math.floor(b.z)]);
     }
     const round = this.roundMap();
     if (round === null) return { kind: 'uncharted' };
-    if (round !== 'grid') return { kind: 'round', map: round, x: b.x, z: b.z, sky: this.realm === 'sky' };
+    if (round !== 'grid') return withMarkers({ kind: 'round', map: round, x: b.x, z: b.z, sky: this.realm === 'sky' });
     const floor = this.floors.get(this.depth);
-    if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) return floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks);
+    if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) return withMarkers(floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks));
     const t = this.tree, L = t.leaves;
     const ox = t.cx - (GROUND.sx >> 1), oz = t.cz - (GROUND.sz >> 1);
     const [stx, stz] = t.stairAt(TREE_STORIES.length - 2);
-    return {
+    return withMarkers({
       kind: 'crown', sx: GROUND.sx, sz: GROUND.sz, centre: [t.cx - ox, t.cz - oz], trunk: TREE_STORIES[0].r, crown: [54, (GROUND.sz >> 1) - 2],
       leaves: { x0: L.x0 - ox, z0: L.z0 - oz, w: L.w, d: L.d }, stair: [stx - ox, stz - oz],
       pads: t.pads.map(p => ({ x: p.x - ox, z: p.z - oz, up: p.up === true })),
       here: this.realm === 'dungeon' ? [Math.floor(b.x) - ox, Math.floor(b.z) - oz] : null,
-    };
+    }, [ox, oz]);
   }
 
   /** The HUD's map for where the body is (HUD.md "The round map"): a round map of the giant tree's story above the
