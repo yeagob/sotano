@@ -684,10 +684,13 @@ export class IceGiants {
   private refreshSight(g: IceGiant, p: Point3, dt: number): boolean {
     g.visionDue -= dt;
     if (g.visionDue <= 0) {
-      const eye = g.y + 1.65, dx = p.x - g.x, dy = p.y + .9 - eye, dz = p.z - g.z;
+      // A giant sees from its head, not a human-height point hidden by every low ice ridge.
+      // A destroyed eye must not blind its whole territorial AI; ray attacks still require an eye.
+      const eye = g.eye() ?? { x: g.x, y: g.y + g.height * .8, z: g.z };
+      const dx = p.x - eye.x, dy = p.y + .9 - eye.y, dz = p.z - eye.z;
       g.visionDue = .22 + (g.id % 6) * .035;
       g.seesPlayer = !raycastVoxels((x, y, z) => this.world.solid(x, y, z) &&
-        !(this.legal(x, z) && this.world.canCrushIce?.(x, y, z)), g.x, eye, g.z, dx, dy, dz, Math.hypot(dx, dy, dz));
+        !(this.legal(x, z) && this.world.canCrushIce?.(x, y, z)), eye.x, eye.y, eye.z, dx, dy, dz, Math.hypot(dx, dy, dz));
       if (g.seesPlayer) g.sightMemory = 1.6;
     }
     g.sightMemory = Math.max(0, g.sightMemory - dt);
