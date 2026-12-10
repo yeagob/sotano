@@ -108,9 +108,10 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // Meditation time: the sittings finished, from any Boundary, added up across runs to an hour (3600 s).
   { id: 'meditation.hour', on: 'meditationComplete', amount: 'seconds', times: 3600 },
 
-  // Stations: the first potion brewed, the first meal cooked (2).
+  // Stations: the first potion brewed, the first meal cooked, the Rebirth Draught brewed by either recipe (3).
   { id: 'brew.first', on: 'brew' },
   { id: 'cook.first', on: 'cook' },
+  { id: 'brew.rebirth', on: 'brew', where: { potion: 'rebirth-draught' } },
 
   // Keep the original tutorial ID; a genuine advance or full review at the actual last page can complete the book.
   { id: 'book.page.7', on: 'pageReached', where: { page: 7 } },
