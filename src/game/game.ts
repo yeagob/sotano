@@ -191,7 +191,7 @@ import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMen
 import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
-import { CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
+import { CHAKRAS, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { seenId } from './completion';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
@@ -1005,6 +1005,7 @@ export class Game {
   }
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
+    this.hud.resetInventoryPanels();
     this.endRoots();
     this.closeDimension();
     this.leaveSky();
@@ -2003,7 +2004,10 @@ export class Game {
     this.bus.on('completionFull', { priority: 300, source, fn: p => this.achieved('completionFull', p) });
     this.bus.on('projectionConverted', { priority: 300, source, fn: p => this.achieved('projectionConverted', p) });
     this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
-    this.bus.on('synergyOn', { priority: 300, source, fn: p => this.achieved('synergyOn', p) });
+    this.bus.on('synergyOn', { priority: 300, source, fn: p => {
+      if (CHAKRAS.some(c => chakraSynergyId(c) === p.synergy)) this.hud.noteChakraUnlocked();
+      this.achieved('synergyOn', p);
+    } });
     this.bus.on('presenceMet', { priority: 300, source, fn: p => this.achieved('presenceMet', p) });
     this.bus.on('branchPracticesAll', { priority: 300, source, fn: p => this.achieved('branchPracticesAll', p) });
     this.bus.on('illumination', { priority: 300, source, fn: p => this.achieved('illumination', p) });

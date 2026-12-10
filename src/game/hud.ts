@@ -1,3 +1,4 @@
+import { InventoryPanels } from './inventory-panels';
 import { statLegendRow } from './stat-glyphs';
 import { potionStatReadout } from './potion-stat-readout';
 // DOM HUD. Isaac-style corner: hearts, bombs and keys (capped at 99); item icons; minimap and
@@ -2029,13 +2030,29 @@ export class Hud {
     if (hint) hint.innerHTML = th('toll.hint', controlParams(activeDevice()));
   }
 
-  private expandedChakras = false;
-  private expandedStats = false;
+  private readonly inventoryPanels = new InventoryPanels();
+
+  resetInventoryPanels(): void {
+    this.inventoryPanels.reset();
+  }
+
+  /** Remember a first unlock even if the player loses it before opening the inventory. */
+  noteChakraUnlocked(): void {
+    this.inventoryPanels.observeChakras(true);
+  }
 
   toggleInventorySection(): boolean {
-    const section = this.invEl.querySelector<HTMLDetailsElement>('summary:focus')?.parentElement;
+    const summary = this.invEl.querySelector<HTMLElement>('summary:focus');
+    return summary ? this.toggleInventoryDetails(summary) : false;
+  }
+
+  private toggleInventoryDetails(summary: HTMLElement): boolean {
+    const section = summary.parentElement;
     if (!(section instanceof HTMLDetailsElement)) return false;
-    section.open = !section.open;
+    const open = !section.open;
+    if (summary.dataset.id === 'chakras') this.inventoryPanels.chakras = open;
+    else this.inventoryPanels.stats = open;
+    section.open = open;
     return true;
   }
 
@@ -2064,6 +2081,7 @@ export class Hud {
       : `<p class="none">${th('inv.empty')}</p>`;
 
     const active = new Set(g.inventory.synergiesActive.map(x => x.id));
+    this.inventoryPanels.observeChakras(CHAKRAS.some(c => active.has(chakraSynergyId(c))));
     const tree = this.chakraTree(g, active);
     const synRows = SYNERGIES.filter(sy => !CHAKRA_SYNERGIES.has(sy.id)).map(sy => {
       const met = sy.requires.filter(r => g.inventory.meets(r)).length;
@@ -2094,13 +2112,13 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}</section>` +
-      `<section class="right">${supplies}${tree}<details${this.expandedStats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
-    for (const section of this.invEl.querySelectorAll<HTMLDetailsElement>('details')) {
-      section.addEventListener('toggle', () => {
-        if (!section.isConnected) return;
-        if (section.querySelector('summary')?.dataset.id === 'chakras') this.expandedChakras = section.open;
-        else this.expandedStats = section.open;
+    for (const summary of this.invEl.querySelectorAll<HTMLElement>('details > summary')) {
+      summary.addEventListener('click', event => {
+        // The native toggle event is deferred and can be lost when closing or redrawing immediately.
+        event.preventDefault();
+        this.toggleInventoryDetails(summary);
       });
     }
     // the carried items are the HUD's own hand slots, chosen by a click or a tap
@@ -2146,7 +2164,7 @@ export class Hud {
       return `<li class="${open ? 'on' : 'off'}"><b><em class="path" style="--p:${palCss(look.base)}">${look.glyph} ${esc(chakraName(c))}</em></b>` +
         `${open && sy ? `<span>${esc(synergyText(sy).description)}</span>` : ''}<small>${open ? th('inv.chakraOpen') : th('inv.chakraCount', { n: have, need: CHAKRA_THRESHOLD })}</small></li>`;
     }).join('');
-    return `<details${this.expandedChakras ? ' open' : ''}><summary data-id="chakras">${th('inv.chakras')}</summary><ul class="syns chakras">${rows}</ul></details>`;
+    return `<details${this.inventoryPanels.chakras ? ' open' : ''}><summary data-id="chakras">${th('inv.chakras')}</summary><ul class="syns chakras">${rows}</ul></details>`;
   }
 
   private reqLabel(r: Req, g: Game) {
