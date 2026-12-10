@@ -11,7 +11,7 @@
 //   telegraph ──▶ breach (the head leaps out of the sand toward the player, the body arches behind it)
 //   breach ──▶ cruise (the back swims over the sand: a platform the width of the body)
 //   cruise ──▶ dive (no rider for CRUISE_S, or after the reward) ──▶ hidden, or gone once it has given its gift
-//   breach, cruise or dive ──▶ dead (the third explosion in its mouth): its corpse lies in the sand for the rest of the run
+//   breach, cruise or dive ──▶ dead (the third explosion in its mouth): its corpse lies in the sand until a replacement approaches
 //
 // Riding: while the body touches the back it is carried with it. Positive intentions that hit the head, fired while
 // the rider stands on the head, calm it; at TAME_HITS it is tame and the rider steers it from the head, inside the
@@ -123,6 +123,9 @@ export interface WormHost {
   /** The head breaks a terrain cell as it swims (optional): the game queues it on the falling sand's budget. */
   /** Omit for the original v50/v51 cruise/dive sand tunnels. */
   excavatesLandmarks?: boolean;
+  footing?(x: number, y: number, z: number): "sand" | "diamond" | "other";
+  returnDraw?(appearance: number): number;
+  guardianRipple?(x: number, y: number, z: number): void;
   isSand?(x: number, y: number, z: number): boolean;
   /** A worm separating from a non-rider may not sweep a standing body through terrain. */
   solidTerrain?(x: number, y: number, z: number): boolean;
@@ -142,6 +145,7 @@ const TRAIL_STEP = 1;
 
 /** A calm worm as a run save keeps it (SandWorm.saveState). */
 export interface WormSave {
+  sanctuary?: boolean; returnRemaining?: number;
   state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[];
 }
 
@@ -160,6 +164,10 @@ export class SandWorm {
   rider: Rider | null = null;
   /** Seconds the player has stayed in the desert toward the next appearance (reset when they leave, and after each). */
   walked = 0;
+  private sanctuary = false;
+  private returnRemaining: number | undefined;
+  private previousFeet: [number, number] | null = null;
+  private rippleAt = 0;
   /** Appearances so far this run: the first waits FIRST_WAIT_S, the later ones WAIT_S. */
   appearances = 0;
   /** The bite window of each surfacing, in order (seconds, seeded): the run's record of them. */
@@ -209,6 +217,7 @@ export class SandWorm {
   saveState(checkpointAway = false): WormSave {
     return {
       state: checkpointAway && this.checkpointAway() ? 'hidden' : this.state, warmth: this.warmth, tamed: this.tamed, rodeTame: this.rodeTame, rewarded: this.rewarded,
+      ...(this.sanctuary ? { sanctuary: true } : {}), ...(this.returnRemaining !== undefined ? { returnRemaining: this.returnRemaining } : {}),
       walked: this.walked, appearances: this.appearances, windows: [...this.windows],
     };
   }
@@ -220,7 +229,11 @@ export class SandWorm {
     this.shoveContact = null;
     this.shoveRecoverAt = 0;
     this.warmth = s.warmth; this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
-    this.walked = s.walked; this.appearances = s.appearances;
+    this.previousFeet = null;
+    this.sanctuary = s.sanctuary === true;
+    this.appearances = s.appearances;
+    this.returnRemaining = this.dead ? Math.max(0, Math.min(180, s.returnRemaining ?? this.returnDelay())) : undefined;
+    this.walked = s.walked;
     this.windows.length = 0;
     this.windows.push(...s.windows);
   }
@@ -260,17 +273,49 @@ export class SandWorm {
   private shoveContact: ShoveContact | null = null;
   private shoveRecoverAt = 0;
 
-  update(dt: number, body: WormBody | null, inDesert: boolean): boolean {
+  private returnDelay(): number { return 120 + 60 * (this.host.returnDraw?.(this.appearances) ?? this.host.random()); }
+
+  update(dt: number, body: WormBody | null, inDesert: boolean, walkingInput = true): boolean {
     this.clock += dt;
     this.t += dt;
     this.hits = [];
     let hit = false;
     if (this.state !== 'cruise') this.jaw = 1;
+    const foot = inDesert && body?.onGround && !this.rider ?
+      this.host.footing?.(Math.floor(body.x), Math.floor(body.y - .005), Math.floor(body.z)) : undefined;
+    if (foot === 'diamond') this.sanctuary = true;
+    if (foot === 'sand') this.sanctuary = false;
+    const distance = this.previousFeet && body ? Math.hypot(body.x - this.previousFeet[0], body.z - this.previousFeet[1]) : 0;
+    this.previousFeet = body ? [body.x, body.z] : null;
     switch (this.state) {
+      case 'dead':
+        if (this.returnRemaining !== undefined && foot === 'sand' && walkingInput && distance > .0001 && distance < Math.max(1, dt * 30)) {
+          this.returnRemaining = Math.max(0, this.returnRemaining - dt);
+          if (!this.returnRemaining && body && !this.tamed) {
+            this.returnRemaining = undefined; this.segs = []; this.trail = []; this.rider = null;
+            this.drift = null; this.shoveContact = null; this.burrowedAt = null;
+            this.mouthBlasts = this.warmth = 0;
+            this.startTelegraph(body);
+          }
+        }
+        break;
+      case 'gone':
       case 'hidden':
+        // Older tame checkpoints may restore as hidden before the dismount reward was recorded.
+        // They are still guardians: keep the original reward flags and never breach again.
+        if (this.tamed) {
+          this.walked = 0;
+          if (foot === 'sand' && body && this.clock >= this.rippleAt) {
+            this.rippleAt = this.clock + 16;
+            const a = this.clock * .61;
+            this.host.guardianRipple?.(body.x + 2 * Math.cos(a), body.y, body.z + 2 * Math.sin(a));
+          }
+          break;
+        }
+        if (this.state === 'gone') break;
         // the appearance: the player's time in the desert, reset when they leave it
-        if (body && inDesert) this.walked += dt; else this.walked = 0;
-        if (!this.rewarded && body && inDesert && body.onGround && this.walked >= this.waitNeeded) this.startTelegraph(body);
+        if (!this.sanctuary && body && inDesert) this.walked += dt; else this.walked = 0;
+        if (!this.sanctuary && !this.rewarded && body && inDesert && body.onGround && this.walked >= this.waitNeeded) this.startTelegraph(body);
         break;
       case 'telegraph': {
         const due = Math.min(this.crackLine.length, Math.floor(this.t / (WORM.telegraphS * 0.85) * this.crackLine.length));
@@ -284,7 +329,7 @@ export class SandWorm {
         const y = this.underY(x, z) + (this.swimY(x, z) - this.underY(x, z)) * k + WORM.breachPeak * Math.sin(Math.PI * k);
         this.moveHead(x, y, z);
         // A v52 tame worm can re-emerge after Continue, but its old leap must not strike its rider again.
-        if (body && !this.struck && !this.rider && !(this.host.excavatesLandmarks && this.tamed)) {
+        if (!this.sanctuary && body && !this.struck && !this.rider && !(this.host.excavatesLandmarks && this.tamed)) {
           const h = this.head, d = Math.hypot(body.x - h.x, body.y + body.h / 2 - h.y, body.z - h.z);
           if (d < WORM.radius + 1) { this.struck = true; hit = true; }
         }
@@ -294,17 +339,17 @@ export class SandWorm {
       case 'cruise': {
         this.swim(dt);
         this.upFor += dt;
-        if (!this.tamed) this.bite(dt, body);
+        if (!this.tamed && !this.sanctuary) this.bite(dt, body);
         const c = WORM.cobra;
-        if (!this.tamed && !this.rider && !this.cobraDone && this.upFor >= c.at && this.upFor < this.window - 4 && body && inDesert && body.onGround
+        if (!this.sanctuary && !this.tamed && !this.rider && !this.cobraDone && this.upFor >= c.at && this.upFor < this.window - 4 && body && inDesert && body.onGround
           && Math.hypot(body.x - this.head.x, body.z - this.head.z) <= c.range) this.startCobra(body);
         // the bite window closes: it sinks, rider or not, and the ambush starts again (a tame worm never sinks this way)
-        else if (this.rewarded || (!this.tamed && this.upFor >= this.window)) this.sink();
+        else if (this.rewarded || (!this.tamed && (this.upFor >= this.window))) this.sink();
         break;
       }
       case 'rear': case 'aim': case 'crush': case 'recover':
         this.upFor += dt;
-        this.cobra(dt, body);
+        this.cobra(dt, this.sanctuary ? null : body);
         break;
       case 'dive': {
         const h = this.head, speed = this.tamed ? WORM.tameSpeed : WORM.speed;
@@ -366,7 +411,7 @@ export class SandWorm {
       const cutDepth = Math.min(WORM.burrowDepth, Math.max(1, Math.floor(WORM.radius - Math.abs(w))));
       const bottom = Math.max(top - 2 * WORM.radius + 1, surface - cutDepth);
       // A centre lane for the mounted rider: the wave trough must not wedge their head in the portcullis.
-      const ceiling = this.seated && Math.abs(w) <= 1.5 ? Math.ceil(s.top + 1.8) : top - WORM.mouthInset;
+      const ceiling = this.seated && Math.abs(w - (this.rider?.w ?? 0)) <= 2.5 ? Math.ceil(s.top + 3) : top - WORM.mouthInset;
       for (let y = bottom; y <= ceiling; y++) {
         // Leave the sand skin: losing its support starts an actual fall.
         if (y > surface && Math.abs(w) > WORM.radius - WORM.mouthInset) continue;
@@ -702,7 +747,9 @@ export class SandWorm {
           pushed = true;
           // out by the shorter way: the plate's end (along the spine) or its flank (across it)
           const endIn = WORM.plate / 2 + b.hw - Math.abs(u), sideIn = WORM.radius + b.hw - Math.abs(w);
-          const byEnd = endIn <= sideIn;
+          // Only the nose and tail have exposed ends. Internal ends are seams, never a free exit.
+          const outerEnd = (k === 0 && u > 0) || (k === this.segs.length - 1 && u < 0);
+          const byEnd = endIn <= sideIn && (!this.host.excavatesLandmarks || !!was || outerEnd);
           const su = Math.sign(u || 1), sw = Math.sign(w || 1);
           const [x, z] = byEnd ? this.world(s, (WORM.plate / 2 + b.hw + 1e-3) * su, w) : this.world(s, u, (WORM.radius + b.hw + 1e-3) * sw);
           const ax = byEnd ? s.hx : -s.hz, az = byEnd ? s.hz : s.hx, sg = byEnd ? su : sw;
@@ -721,6 +768,23 @@ export class SandWorm {
       }
       if (gap >= -WORM.over - (b.vy <= 0 ? Math.max(0, -b.vy) * 0.05 : 0) && b.vy <= 0 && (s.top > bestTop || k === was?.seg) && best !== was?.seg) { best = k; bestTop = s.top; }
     }
+    if (!pushed && best < 0 && this.host.excavatesLandmarks) {
+      for (let k = 1; k < this.segs.length; k++) {
+        const a = this.segs[k - 1], e = this.segs[k], dx = e.x - a.x, dz = e.z - a.z, len2 = dx * dx + dz * dz;
+        if (len2 < .001) continue;
+        const t = ((b.x - a.x) * dx + (b.z - a.z) * dz) / len2;
+        if (t <= 0 || t >= 1) continue;
+        const len = Math.sqrt(len2), nx = -dz / len, nz = dx / len, mx = a.x + dx*t, mz = a.z + dz*t;
+        const side = (b.x-mx)*nx + (b.z-mz)*nz, top = a.top + (e.top-a.top)*t;
+        if (Math.abs(side) > WORM.radius+b.hw || top < this.host.ground(b.x,b.z)-.1 ||
+            b.y+b.h < a.y+(e.y-a.y)*t-WORM.radius || b.y > top+WORM.over) continue;
+        if (top - b.y > WORM.land) {
+          const out = (Math.sign(side)||1) * (WORM.radius+b.hw+.001);
+          this.separateBody(b, mx+nx*out, mz+nz*out);
+        } else if (b.vy <= 0) { best = t < .5 ? k-1 : k; bestTop = top; }
+        break;
+      }
+    }
     if (best < 0) {
       // leaving the back into the air keeps the worm's motion until the body lands somewhere (carry)
       if (was && !b.onGround) this.drift = [...(this.segVel[was.seg] ?? [0, 0])] as [number, number];
@@ -731,7 +795,7 @@ export class SandWorm {
     this.drift = null;
     this.shoveContact = null;
     const s = this.segs[best], [u, w] = this.local(s, b.x, b.z);
-    b.y = s.top; b.vy = 0; b.onGround = true;
+    b.y = bestTop; b.vy = 0; b.onGround = true;
     this.rider = { seg: best, u, w };
     if (this.tamed) this.rodeTame = true;
     if (this.seated && was?.seg === 0) {
@@ -793,7 +857,7 @@ export class SandWorm {
     if (!this.solid) return 'miss';
     if (this.dead) return this.segmentAt(x, y, z, 0.3) >= 0 ? 'body' : 'miss';
     // one way per run: a worm that gave its dismount is leaving, and its mouth no longer counts
-    if (!this.rewarded && this.mouthAt(x, y, z)) {
+    if (!this.tamed && !this.rewarded && this.mouthAt(x, y, z)) {
       this.mouthBlasts++;
       if (this.mouthBlasts < WORM.mouthBlasts) return 'swallowed';
       this.kill();
@@ -808,13 +872,14 @@ export class SandWorm {
   get solid(): boolean { return this.visible || this.dead; }
 
   /**
-   * The worm dies: its huge body lies down in the sand where it fell and stays there for the run, still, harmless and
+   * The worm dies: its huge body lies down in the sand where it fell and stays there until the next ambush, still, harmless and
    * solid (it can be stood on). Each segment settles to its swimming height with no wave, half sunk in the sand.
    */
   private kill() {
     this.rider = null;
     this.rodeTame = false;
     this.enter('dead');
+    this.returnRemaining = this.returnDelay();
     this.segs = this.segs.map(s => {
       const y = this.swimY(s.x, s.z) - 1;
       return { ...s, y, top: y + WORM.radius };

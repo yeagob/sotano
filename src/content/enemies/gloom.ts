@@ -23,7 +23,7 @@ const rain: Behaviour = {
 
 export default defineEnemy({
   id: 'gloom',
-  name: 'Gloom',
+  name: 'Despondency',
   pattern: 'Everything is grey',
   hp: 28,
   speed: 0.6,

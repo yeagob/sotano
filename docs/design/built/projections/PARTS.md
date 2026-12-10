@@ -2,9 +2,13 @@ Up: [Projections (built)](README.md)
 
 # Parts: what a projection leaves behind
 
-Status: built (2026-10-28). The names of the parts are design, not built: see [PART-NAMES](../../not-built/projections/PART-NAMES.md).
+Status: built (2026-10-28); the original individual names are in [PART-NAMES](../../not-built/projections/PART-NAMES.md).
 
 A released projection may leave **parts** of itself: its **flesh**, its **heart**, its **mind** or its **essence**. A part is a collectible thing: it is carried in the hand, like a block, and it is not in the inventory.
+
+## Player-facing names
+
+Body, Mind and Heart identify their source projection in English and Spanish. The existing named shells and threads retain their original names, including the cartographer's shell and silk thread; Essence keeps its existing names. Only display names change: stable part IDs, drops, probabilities, recipes and saves stay unchanged. `second-guessing` is Insecurity / Inseguridad; `what-if` is What If It Goes Wrong? / ¿Y si sale mal?.
 
 ## The chances
 
@@ -19,3 +23,7 @@ Collecting a part lifts it into the hand, with the hold-up and no burst. Parts h
 ## Icons
 
 Twelve icons, those of the first three projections, are by the art agent and pass the gate in `src/content/part-icons.ts`. The other parts use a generated fallback (`bestiaryPartIcon`: the kind's shape, the source's colour) that has not passed the art gate.
+
+## Exterior creature ingredients
+
+Ice giants, goats, eagles, rays and sharks have flesh, mind and heart parts. A genuine defeat pays one deterministic part per stable territory identity; taming or streaming does not. Persisted claims prevent duplicate rewards on Continue, including roaming sharks. Parts use potion-only affinities, not projection paths. Old projection rolls and named recipes are unchanged.

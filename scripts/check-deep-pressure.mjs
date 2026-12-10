@@ -25,10 +25,23 @@ try {
       g.enemies.update(dt);
       const hazards=g.enemies.hazards;
       hazards.update(lead-2*dt,r.id);
-      const before=p.slowT;hazards.update(3*dt,r.id);
-      const applied=p.slowT;
-      p.room=r.id+100000; p.slowT=0;hazards.update(dt,p.room);
-      probes[id]={before,applied,otherRoom:p.slowT};
+      const timer=()=>id==='paralysis'?p.holdT:p.slowT; const before=timer();hazards.update(3*dt,r.id);
+      const applied=timer();
+      if(id==='paralysis'){
+        const step=()=>p.update(dt,g.input,g.stats.all,(_x,y,_z)=>y<pos.y,{land:()=>{},bump:()=>0,jump:v=>v});
+        p.body.onGround=true;p.body.vx=p.body.vz=p.pushX=p.pushZ=0;
+        const x=p.body.x, z=p.body.z, yaw=p.yaw, shots=g.intents.count;
+        g.input.keys.add('KeyD');g.input.lookDX=5;step();g.input.lookDX=0;g.input.mouse.add(0);p.fireCooldown=0;g.fire();g.input.mouse.delete(0);
+        g.hud.update(g,true,0);
+        const first={slow:p.slowT,labels:labels(),still:Math.hypot(p.body.x-x,p.body.z-z),look:p.yaw!==yaw,cast:g.intents.count===shots+1};
+        g.input.keys.delete('KeyD');
+        for(let i=0;i<60;i++){step();hazards.update(dt,r.id);}
+        const expired=timer(); const rx=p.body.x,rz=p.body.z;
+        g.input.keys.add('KeyD');for(let i=0;i<12;i++)step();g.input.keys.delete('KeyD');
+        window.holdProof={...first,expired,after:Math.hypot(p.body.x-rx,p.body.z-rz)};
+      }
+      p.room=r.id+100000; p.clearStates();hazards.update(dt,p.room);
+      probes[id]={before,applied,otherRoom:timer()};
       g.enemies.kill(e);p.room=r.id;
     }
     // Same motion on the same level runway with and without a live slow.
@@ -45,10 +58,12 @@ try {
     p.hold(0.8);p.slow(1.2);g.affectActor(p,'mute',1.6);
     const all=hud(true), paused=hud(false), resumed=hud(true);
     window.test751={p,g,hud,pos};
-    return {probes,normal,slow,freezeOnly,all,paused,resumed};
+    return {probes,normal,slow,freezeOnly,all,paused,resumed,holdProof:window.holdProof};
   });
   console.log(JSON.stringify(result));
   for (const p of Object.values(result.probes)){assert.equal(p.before,0);assert.ok(p.applied>0);assert.equal(p.otherRoom,0);}
+  assert.deepEqual(result.holdProof.labels,['impair-hold']);assert.equal(result.holdProof.slow,0);assert.equal(result.holdProof.still,0);
+  assert.ok(result.holdProof.look && result.holdProof.cast);assert.equal(result.holdProof.expired,0);assert.ok(result.holdProof.after>.1);
   assert.ok(result.normal>0 && Math.abs(result.slow/result.normal-.5)<.02);
   assert.deepEqual(result.freezeOnly,['impair-freeze']);assert.equal(result.all.length,4);assert.deepEqual(result.paused,[]);assert.deepEqual(result.resumed,result.all);
   rec.element('status',await page.locator('#impairments').innerText());await rec.shot('all-four');

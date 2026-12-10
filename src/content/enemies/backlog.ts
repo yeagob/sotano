@@ -25,7 +25,7 @@ const throwCrate: Behaviour = {
 
 export default defineEnemy({
   id: 'backlog',
-  name: 'Backlog',
+  name: 'Diogenes',
   pattern: 'I will get to all of it. Later.',
   hp: 120,
   speed: 0.5,

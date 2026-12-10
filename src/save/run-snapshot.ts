@@ -145,6 +145,8 @@ export type Words = [number, number, number, number];
 
 /** The rest of the run's state (RUN-SAVE §6.2): logs and memories with their own small layouts. */
 export interface ExtraPart {
+  /** Stable exterior reward claims, not transient runtime actor IDs. */
+  exteriorPartClaims?: string[];
   /** Spent v52 reef slots, never an ambient ray entity or its transient motion. */
   harbourSpent?: number[];
   /** Optional, durable mountain territory outcomes without positions, actor IDs or active attacks. */
@@ -168,7 +170,7 @@ export interface ExtraPart {
   /** A live projection's saved actor id → its omen's spawn count (the seed path of its parts). */
   projectionSeq: [number, number][];
   /** The worm, calm (hidden, gone or dead), and its own stream's words; null when the run has no worm. */
-  worm: { state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[]; rng: Words } | null;
+  worm: { sanctuary?: boolean; returnRemaining?: number; state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[]; rng: Words } | null;
   /** The rite's Kundalini pickup: its index in things.pickups, or -1. */
   serpent: number;
   /** The Sanctuary sittings' draws of each Roots chest: the chest's key and its fork's words. */

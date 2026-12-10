@@ -4,7 +4,7 @@ import { pal, type PalToken } from '../content/palette';
 import { hostile, type Actor, type Faction } from '../entities/actors';
 import { fx } from '../core/fx';
 
-export type FieldEffect = 'slow' | 'mute' | 'sting';
+export type FieldEffect = 'slow' | 'mute' | 'sting' | 'hold';
 
 export type Shape =
   | { kind: 'line'; x0: number; z0: number; x1: number; z1: number; y: number; width: number }
@@ -244,6 +244,9 @@ export class Hazards {
       if (s.kind === 'pull') {
         const k = s.force * dt / Math.max(0.5, d);
         this.host.push(a, dx * k, dz * k);
+      } else if (s.effect === 'hold') {
+        // A single catch per actor and tether, even when a shield rejects it or they re-enter.
+        if (!h.hit.has(a.id)) { h.hit.add(a.id); this.host.affect(a, 'hold', s.linger ?? 0.9); }
       } else if (s.effect === 'sting') {
         if (tick) this.host.hurt(a, h.damage, h.cause, h.owner, { x: s.x, z: s.z });
       } else {

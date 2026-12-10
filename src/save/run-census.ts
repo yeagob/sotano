@@ -30,6 +30,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   blockVoice: D('sound'), musicAt: D(FX), outerEpic: D('recomputed from live encounter and head immersion; music presentation only'), zone: D('recomputed'), story: D('the story streamed last; recomputed by stream()'), shownDepth: D('recomputed'), simulateUnlocked: D('a test flag'),
   paused: D('the sandbox'), sandbox: D(CALM), polarityHint: D(FX), roundCache: D('a cache'), circuits: D('a cache'),
   mountainWildlife: S('bounded slot outcome only (extra.mountainWildlife); current attack/motion is rebuilt'),
+  exteriorPartClaims: S('extra.exteriorPartClaims (stable creature reward source IDs)'),
   harbour: S('extra.harbourSpent (only stable home IDs, not reef actor FSM)'), portFittings: D('a local instanced view of voxel berths'),
   harbourSharks: D('bounded proximity lanes; no saved pose'),
   marineAllies: S('story.lists.marineAllies, stable individually converted home IDs'),

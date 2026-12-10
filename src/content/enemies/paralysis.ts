@@ -4,7 +4,7 @@ import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types'
 
 const tether = (e: Enemy, ctx: EnemyCtx) => {
   ctx.strike(e, { lead: 0.6, live: 2.5, damage: 0, shape: { kind: 'pull', x: e.body.x, y: e.body.y, z: e.body.z, r: 7, force: 3 } });
-  ctx.strike(e, { lead: 0.6, live: 2.5, damage: 0, shape: { kind: 'field', x: e.body.x, y: e.body.y, z: e.body.z, r: 3.8, effect: 'slow' } });
+  ctx.strike(e, { lead: 0.6, live: 2.5, damage: 0, shape: { kind: 'field', x: e.body.x, y: e.body.y, z: e.body.z, r: 3.8, effect: 'hold', linger: 0.9 } });
 };
 
 export default defineEnemy({
