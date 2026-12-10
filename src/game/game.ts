@@ -2003,7 +2003,10 @@ export class Game {
     this.bus.on('completionFull', { priority: 300, source, fn: p => this.achieved('completionFull', p) });
     this.bus.on('projectionConverted', { priority: 300, source, fn: p => this.achieved('projectionConverted', p) });
     this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
-    this.bus.on('synergyOn', { priority: 300, source, fn: p => this.achieved('synergyOn', p) });
+    this.bus.on('synergyOn', { priority: 300, source, fn: p => {
+      if (CHAKRAS.some(c => chakraSynergyId(c) === p.synergy)) this.hud.noteChakraUnlocked();
+      this.achieved('synergyOn', p);
+    } });
     this.bus.on('presenceMet', { priority: 300, source, fn: p => this.achieved('presenceMet', p) });
     this.bus.on('branchPracticesAll', { priority: 300, source, fn: p => this.achieved('branchPracticesAll', p) });
     this.bus.on('illumination', { priority: 300, source, fn: p => this.achieved('illumination', p) });
