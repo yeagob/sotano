@@ -29,6 +29,8 @@ import { chakraNames, enemyText, materialName, partText } from '../i18n/content'
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
+import { NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
+import type { RecipeAccess } from './recipe-navigation';
 import { AIR, MAT, mat, MATERIALS, isPlaceable } from '../content/materials';
 import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
@@ -3270,6 +3272,14 @@ export class Game {
 
   /** The player's health now in points: the hearts and every layer over them. */
   private playerHealth() { return this.player.hp + this.player.layers.reduce((a, l) => a + l.hp, 0); }
+
+  /** The original book follows its held practice. Nourishment also stays open once discovered. */
+  get recipeAccess(): RecipeAccess {
+    return {
+      recipes: this.stats.get('recipes') >= 1,
+      nourishment: this.inventory.has(NOURISHMENT_ITEM) || this.keeper.discoveredPractice(NOURISHMENT_ITEM),
+    };
+  }
 
   /** The player's maximum health in points (heart containers × HEART). */
   get maxHp() { return Math.floor(this.stats.get('maxHearts')) * HEART; }
@@ -8588,10 +8598,10 @@ export class Game {
       if (by) this.hud.screenKey(this, by);
       // the star map (D15): M or View opens the screen on it, and closes it when it is the tab on screen
       else if (inp.hit('map') && !(ctx === 'paused' && restartBy === 'gamepad')) this.hud.mapKey(this);
-      // the Recipe Book (Book of Secrets): J, or D-pad Down in play only (in the menus the d-pad navigates)
+      // J, or D-pad Down in play, opens the available recipe book (the d-pad navigates once open).
       else {
         const rb = inp.hitBy('recipes');
-        if (rb && (rb !== 'gamepad' || ctx === 'play') && this.stats.get('recipes') >= 1) this.hud.recipesKey(this);
+        if (rb && (rb !== 'gamepad' || ctx === 'play')) this.hud.recipesKey(this);
       }
     }
     // the book download (COMPLETION §8): X on the pause card or the death screen; `act` ignores it below 100%
@@ -8606,7 +8616,7 @@ export class Game {
       else {
         const n = inp.navigate();
         if (this.hud.menuShown) { if (n.x || n.y) this.hud.menu.navigate(n.y || n.x, !n.y); }
-        else if (this.hud.recipesShown) { if (n.y) this.hud.scrollRecipes(n.y); }
+        else if (this.hud.recipesShown) { if (n.x) this.hud.switchRecipeBook(this, n.x); else if (n.y) this.hud.scrollRecipes(n.y); }
         else if (this.hud.photosShown) { if (n.x || n.y) { if (this.hud.photoEnlarged) this.hud.panPhoto(n.x, n.y); else this.hud.movePhoto(n.x, n.y); } }
         else if (this.hud.mapShown) { if (n.x) this.hud.stepMapZoom(n.x); if (n.y) this.hud.stepMapRoom(n.y); }
         else if (n.x || n.y) this.hud.moveSelection(n.x, n.y);
@@ -9107,6 +9117,7 @@ export class Game {
     else if (act === 'tab-items') this.hud.openScreen(this, 'items');
     else if (act === 'tab-map') this.hud.openScreen(this, 'map');
     else if (act === 'tab-recipes' && this.stats.get('recipes') >= 1) this.hud.openScreen(this, 'recipes');
+    else if (act === 'tab-nourishment' && this.recipeAccess.nourishment) this.hud.openScreen(this, 'nourishment');
     else if (act === 'tab-photos' && this.album.count > 0) this.hud.openScreen(this, 'photos');
     else if (act === 'photo' && !this.player.dead) {
       if (this.hud.screenOpen) this.hud.closeScreen(this);

@@ -49,6 +49,7 @@ export type Takes =
 export interface OfferingPage { presence: PresenceId; takes: Takes[] }
 
 export interface RecipeBook {
+  scope: RecipeBookScope;
   potions: PotionPage[];
   meals: MealPage[];
   offerings: OfferingPage[];
@@ -95,6 +96,7 @@ export function recipeBook(scope: RecipeBookScope = 'beings'): RecipeBook {
     }
     return { potion, ways };
   }).filter(page => page.ways.length > 0);
+  if (scope === 'plant-mineral') return { scope, potions, meals: [], offerings: [], bulb: BULB, brews: BREWS, cooks: COOKS };
   const meals: MealPage[] = POTION_IDS.filter(id => POTIONS[id].meal)
     .map(potion => ({ potion, parts: PART_KINDS.filter(k => mealOf(k) === potion) }));
   const offerings: OfferingPage[] = PRESENCES.map(p => p.id as PresenceId).map(presence => {
@@ -106,7 +108,7 @@ export function recipeBook(scope: RecipeBookScope = 'beings'): RecipeBook {
     if (presence === 'trickster') takes.push({ kind: 'container' });
     return { presence, takes };
   }).filter(o => o.takes.length);
-  return { potions, meals, offerings, bulb: BULB, brews: BREWS, cooks: COOKS };
+  return { scope, potions, meals, offerings, bulb: BULB, brews: BREWS, cooks: COOKS };
 }
 
 // ───────────────────────── words ─────────────────────────
@@ -212,19 +214,27 @@ function ornamentSvg(): string {
   return `<svg class="ornament" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 4}" height="${h * 4}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
 }
 
-/** The tab's content: the card with its header, then the three chapters. */
-export function recipeBookHtml(book: RecipeBook, icons: BookIcons, device: Device): string {
+export interface RecipeBookPresentation { nourishmentIcon?: string; both?: boolean }
+
+/** Both books use the same cards; only the original has meals and offerings. */
+export function recipeBookHtml(book: RecipeBook, icons: BookIcons, device: Device, presentation: RecipeBookPresentation = {}): string {
+  const plant = book.scope === 'plant-mineral';
+  const title = plant ? 'recipes.nourishment.title' : 'recipes.title';
+  const sub = plant ? 'recipes.nourishment.sub' : 'recipes.sub';
+  const ornament = plant && presentation.nourishmentIcon
+    ? `<img class="ornament" alt="" width="42" height="42" src="${esc(presentation.nourishmentIcon)}">`
+    : ornamentSvg();
   const chapter = (id: string, title: MessageKey, notes: string[], pages: string) =>
     `<section class="chapter" data-chapter="${id}"><h3>${th(title)}</h3>${notes.map(n => `<p class="note">${n}</p>`).join('')}<ul class="pages">${pages}</ul></section>`;
-  return `<div class="card slate"><header>${ornamentSvg()}<h2>${th('recipes.title')}</h2><small>${th('recipes.sub')} · ${th(forDevice('recipes.close', device))}</small>` +
+  return `<div class="card slate"><header>${ornament}<h2>${th(title)}</h2><small>${th(sub)} · ${th(forDevice('recipes.close', device))}${presentation.both && device !== 'touch' ? ' · ' + th('recipes.switchBooks') : ''}</small>` +
     `<button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
     chapter('potions', 'recipes.ch.potions', [
       th('recipes.note.alembic', { bulb: book.bulb, brews: book.brews }),
-      th('recipes.note.order'),
+      ...(plant ? [] : [th('recipes.note.order')]),
       th('recipes.note.ice', { ice: materialName(ICE) }),
     ], book.potions.map(p => potionHtml(p, icons)).join('')) +
-    chapter('meals', 'recipes.ch.meals', [th('recipes.note.kitchen', { cooks: book.cooks })], book.meals.map(m => mealHtml(m, icons)).join('')) +
-    chapter('offerings', 'recipes.ch.offerings', [th('recipes.note.offerings')], book.offerings.map(o => offeringHtml(o, icons)).join('')) +
+    (plant ? '' : chapter('meals', 'recipes.ch.meals', [th('recipes.note.kitchen', { cooks: book.cooks })], book.meals.map(m => mealHtml(m, icons)).join('')) +
+    chapter('offerings', 'recipes.ch.offerings', [th('recipes.note.offerings')], book.offerings.map(o => offeringHtml(o, icons)).join(''))) +
     `</div>`;
 }
 

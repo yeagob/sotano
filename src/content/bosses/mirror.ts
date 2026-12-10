@@ -48,6 +48,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   affirmation: S('world'),
   ahamoment: S('foes'),
   apprenticeship: S('tables'),
+  'art-of-nourishment': S('tables'),
   arttherapy: S('world'),
   balasana: S('body'),
   bilateral: C,

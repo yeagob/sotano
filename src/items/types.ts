@@ -179,6 +179,8 @@ export interface ItemDef extends Effect {
   inspiredBy?: string;
   /** Pools it can drop from, with a weight in each. */
   pools: Partial<Record<PoolName, number>>;
+  /** Enters normal runtime loot without changing already-versioned seeded pedestal and Roots assignments. */
+  runtimeLootOnly?: boolean;
   /** Text the item shows while you hold it (`api.toast(id)`), in English; other languages
    *  translate it by id (docs/architecture/LOCALIZATION.md). Never pass a literal to toast. */
   messages?: Record<string, string>;

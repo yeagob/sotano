@@ -175,9 +175,7 @@ export const BINDINGS: readonly Binding[] = [
     refs: { minecraft: 'the map is an item you hold up; the screen keeps one view per tab', noita: 'M opens the map of the world you have seen', isaac: 'Tab (or Select on a pad) shows the whole floor map' },
   },
   {
-    // the Recipe Book (Book of Secrets): a tab of the same screen, opened and closed by its own key, live only while the
-    // practice is held (the `recipes` stat). D-pad Down is free in play (navigate is live in the menus only); on the
-    // screen the d-pad scrolls the book and B closes it. Touch taps its tab.
+    // The recipe books share this shortcut. From a book, the d-pad scrolls or switches tabs; touch taps its tab.
     action: 'recipes', kind: 'press', when: ['play', 'paused', 'inventory'],
     keyboard: { keys: ['KeyJ'] },
     gamepad: { buttons: [PAD.DOWN], when: ['play'] },
