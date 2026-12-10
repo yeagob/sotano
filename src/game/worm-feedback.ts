@@ -7,7 +7,8 @@ export function wormFeedback(w: { visible: boolean; dead: boolean; tamed: boolea
   if (!w || !w.visible || w.dead || player.dead || (!w.rider && Math.hypot(w.head.x - player.x, w.head.z - player.z) > 128)) return null;
   const warmth = Math.max(0, Math.min(w.warmth, WORM.tamePower));
   const blasts = Math.max(0, Math.min(w.mouthBlasts, WORM.mouthBlasts));
-  return { tamed: w.tamed, warmth, blasts, ratio: warmth / WORM.tamePower };
+  // Imported allied worms may retain the legacy hit count; the display is complete without touching the save.
+  return { tamed: w.tamed, warmth, blasts, ratio: w.tamed ? 1 : warmth / WORM.tamePower };
 }
 
 /** Seated means steering, not merely standing on any part of the back. */

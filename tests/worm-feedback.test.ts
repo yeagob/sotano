@@ -8,7 +8,12 @@ describe('desert worm status feedback', () => {
   it('uses the real positive and swallowed-blast counts, not fictitious HP', () => {
     expect(wormFeedback(worm, player)).toEqual({ tamed: false, warmth: 5, blasts: 1, ratio: 5 / WORM.tamePower });
     expect(wormFeedback({ ...worm, warmth: 1999, mouthBlasts: -2 }, player)).toEqual({ tamed: false, warmth: WORM.tamePower, blasts: 0, ratio: 1 });
-    expect(wormFeedback({ ...worm, warmth: 12, tamed: true }, player)?.tamed).toBe(true);
+  });
+  it('fills an already allied worm’s bar without rewriting its historical count', () => {
+    const legacy = { ...worm, warmth: 12, tamed: true };
+    expect(wormFeedback(legacy, player)).toMatchObject({ tamed: true, warmth: 12, ratio: 1 });
+    expect(legacy.warmth).toBe(12);
+    expect(wormFeedback({ ...legacy, tamed: false }, player)).toMatchObject({ warmth: 12, ratio: 12 / WORM.tamePower });
   });
   it('hides for a hidden, dead or distant worm and for a dead player, but not a rider', () => {
     expect(wormFeedback(null, player)).toBeNull();
