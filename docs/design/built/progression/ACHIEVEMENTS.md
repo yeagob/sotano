@@ -258,6 +258,7 @@ New events the 46 need (`src/game/events.ts`):
 | `bossOvercome` | `{ boss: string; floor: number; how: 'destroyed' \| 'converted' \| 'stillness' }` | In `bossDown`, once per boss room, with the floor's boss id and how it ended: `converted` from `convert`, `stillness` when the Shadow's stillness rule ends it (its behaviour marks that end), `destroyed` for every other death |
 | `meditationComplete` | `{ meditation: string; source: 'roots' \| 'vault'; seconds: number }` | When the Sanctuary ends with `complete`, from the Roots' chest or a vault's Boundary |
 | `pageReached` | `{ page: number; final?: boolean }` | A legitimate run-end advances the saved page; final identifies the actual last page, never a viewing position. |
+| `journeyCloudGlide` | `{}` | A real Journey stride moves across eligible permanent solid Sky cloud. React only. |
 | `outerPracticeCollected` | `{ source: string; item: string }` | An authored exterior pickup was collected from its own landmark. |
 | `playerDied` | `{ floor: number; source: string }` | When the player dies and the death stands (no hook cancelled `death`); `floor` is the band of the body (0 the Roots, -1 the surface) |
 | `surfaceEnter` | `{ from: number }` | When the body goes from the Roots' band into the surface band (`from` 0) |
