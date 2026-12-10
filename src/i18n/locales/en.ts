@@ -1458,7 +1458,9 @@ const messages = {
   'achievement.tree.branches.all.name': 'Every Way Out',
   'achievement.tree.branches.all.desc': 'Hold the six practices of the branches of the giant tree in the same run.',
   'achievement.sun.illumination.name': 'Turned to Light',
-  'achievement.sun.illumination.desc': 'Win the five guardians of the sky and ride the last platform into the Sun.',
+  'achievement.sun.illumination.desc': 'Leap into the Sun from the last platform.',
+  'achievement.ego.only-love-is-real.name': 'Only Love Is Real',
+  'achievement.ego.only-love-is-real.desc': 'Open the dialogue with the Ego.',
   // The Unity epilogue: one line is revealed at each marker in the original score.
   'sun.finale.title': 'Unity',
   'sun.finale.together': 'We made it here together.',

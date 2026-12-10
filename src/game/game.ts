@@ -9792,6 +9792,9 @@ export class Game {
             }
           }
           if(result.cue==='brake'){
+            // The accepted positive-intention brake solves the puzzle. The
+            // conversation and the Sun ride are the ending, not another gate.
+            this.achieved('egoResolved',{});
             b.vx=b.vy=b.vz=0;
             const target={x:(b.x+encounter.contact.x)*.5,z:(b.z+encounter.contact.z)*.5};
             enemies.stageFrozenCaveAudience(target);
@@ -9991,7 +9994,7 @@ export class Game {
     if (asc.takeCard()) this.illuminate(asc.time);
   }
 
-  /** The light is full: grant the same achievement once and present Unity without the reusable Presence card. */
+  /** The light is full: grant the shared achievement and present Unity without the reusable Presence card. */
   private illuminate(elapsed: number) {
     this.illuminated = true;
     // the finished run ends its save (RUN-SAVE §10)

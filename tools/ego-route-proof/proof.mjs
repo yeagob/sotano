@@ -38,8 +38,11 @@ try{
     g.polarity='negative';g.hud.setPolarity('negative');
   });
   await page.waitForFunction(()=>window.S.game.egoEncounter?.attack==='voice' && window.S.game.player.holdT>.4,null,{timeout:20000});
+  if(await page.evaluate(()=>window.S.game.keeper.unlocked('ego.only-love-is-real')))throw Error('Ego puzzle awarded before the positive brake');
   await page.keyboard.press('KeyF'); // the loaded intention, not a fired shot
   await page.waitForFunction(()=>['recoil','dialogue'].includes(window.S.game.egoEncounter?.phase),null,{timeout:20000});
+  if(!await page.evaluate(()=>window.S.game.keeper.unlocked('ego.only-love-is-real')))throw Error('Ego puzzle was not awarded at the positive brake');
+  console.log('Only Love Is Real awarded at the positive brake');
   const dialog=page.getByRole('dialog',{name:/El ego|The ego|The Illusion|La ilusión/i});
   await dialog.waitFor({timeout:20000}); await page.screenshot({path:process.env.EGO_PROOF_IMAGE||'/tmp/ego-dialogue-game.png'});
   for(let i=0;i<5;i++)await dialog.getByRole('button').first().click();
@@ -58,9 +61,9 @@ try{
   const landing=await page.evaluate(()=>{
     const g=window.S.game,p=g.sky.plans.totality.platforms.at(-1),s=g.sky.plans.totality.sun,b=g.player.body;
     const dx=s.x-b.x,dz=s.z-b.z;
-    return {waiting:!g.sky.enteredUnity,grounded:b.onGround,orbit:g.companions?.companions.length??0,body:[b.x,b.y,b.z],last:[p.x,p.y,p.z],facing:(g.player.forward.x*dx+g.player.forward.z*dz)/Math.hypot(dx,dz)};
+    return {waiting:!g.sky.enteredUnity,routeAward:g.keeper.unlocked('ego.only-love-is-real'),grounded:b.onGround,orbit:g.companions?.companions.length??0,body:[b.x,b.y,b.z],last:[p.x,p.y,p.z],facing:(g.player.forward.x*dx+g.player.forward.z*dz)/Math.hypot(dx,dz)};
   });
-  if(!landing.waiting || !landing.grounded || landing.orbit<5 || landing.facing<.95 || Math.abs(landing.body[1]-landing.last[1])>.1)throw Error('not facing Sun on the last platform without winning '+JSON.stringify(landing));
+  if(!landing.waiting || !landing.routeAward || !landing.grounded || landing.orbit<5 || landing.facing<.95 || Math.abs(landing.body[1]-landing.last[1])>.1)throw Error('not facing Sun on the last platform without winning '+JSON.stringify(landing));
   if(process.env.EGO_PLATFORM_IMAGE)await page.screenshot({path:process.env.EGO_PLATFORM_IMAGE});
   const beforeFalls=await page.evaluate(()=>{const p=window.S.game.player;p.invulnT=0;return JSON.stringify([p.hp,p.layers]);});
   for(let n=0;n<2;n++){
@@ -83,6 +86,8 @@ try{
   await page.keyboard.down('Space');
   await page.waitForFunction(()=>window.S.game.sky?.enteredUnity,null,{timeout:18000});
   await page.keyboard.up('Space');await page.keyboard.up('KeyW');
-  const result=await page.evaluate(()=>({wins:window.S.game.cloudWins,gifts:window.S.game.cloudGifts,route:window.S.game.sky.enteredUnity}));
+  await page.waitForFunction(()=>window.S.game.keeper.unlocked('sun.illumination'),null,{timeout:45000});
+  const result=await page.evaluate(()=>({wins:window.S.game.cloudWins,gifts:window.S.game.cloudGifts,route:window.S.game.sky.enteredUnity,
+    loveIsReal:window.S.game.keeper.unlocked('ego.only-love-is-real'),light:window.S.game.keeper.unlocked('sun.illumination')}));
   console.log(JSON.stringify({checkpoint:checkpoint.ego.phase,choice:checkpoint.ego.cursor.next,landing,recoveredFalls:2,finalCheckpoint:sunSave.ego.phase,afterIntentionalJump:result,errors}));
 }finally{await browser.close();}
