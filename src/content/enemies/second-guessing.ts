@@ -4,7 +4,7 @@ import { defineEnemy, TX } from '../../enemies/types';
 
 export default defineEnemy({
   id: 'second-guessing',
-  name: 'Second-Guessing',
+  name: 'Hesitation',
   pattern: 'Wait, are you really sure?',
   hp: 52,
   speed: 1.7,
