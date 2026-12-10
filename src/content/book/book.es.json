@@ -24,7 +24,7 @@
         },
         "roots-pit": {
           "north": { "id": "1-pit-n", "layout": "lesson", "title": "Construir", "text": "Coloca bloques para construir puentes, escaleras o pilares. Así podrás cruzar huecos y llegar a lugares más altos.", "image": "lesson/pit", "key": "place" },
-          "south": { "id": "1-pit-s", "layout": "plate", "title": "Maravilla", "subtitle": "Criatura de la curiosidad", "text": "Una polilla de papel que te acompaña desde lejos. Nunca te toca y nunca pelea.", "image": "bestiary/wonder", "note": "Lo bueno la hace crecer." }
+          "south": { "id": "1-pit-s", "layout": "plate", "title": "Seres de la imaginación", "subtitle": "Maravilla", "text": "En las raíces y en el árbol viven seres de la imaginación. Las intenciones positivas los hacen crecer; las negativas pueden hacer que desaparezcan.", "image": "bestiary/wonder" }
         },
         "roots-bridge": {
           "north": { "id": "1-bridge-n", "layout": "lesson", "title": "Un puente", "text": "Ponte en el borde, coloca un bloque delante, súbete a él y vuelve a empezar.", "image": "lesson/bridge", "key": "place" },

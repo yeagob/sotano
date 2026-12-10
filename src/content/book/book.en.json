@@ -24,7 +24,7 @@
         },
         "roots-pit": {
           "north": { "id": "1-pit-n", "layout": "lesson", "title": "Building", "text": "Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places.", "image": "lesson/pit", "key": "place" },
-          "south": { "id": "1-pit-s", "layout": "plate", "title": "Wonder", "subtitle": "A creature of curiosity", "text": "A paper moth that keeps you company from a distance. It never touches you and never fights.", "image": "bestiary/wonder", "note": "Good intentions make it grow." }
+          "south": { "id": "1-pit-s", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Beings of imagination live in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder" }
         },
         "roots-bridge": {
           "north": { "id": "1-bridge-n", "layout": "lesson", "title": "A bridge", "text": "Stand at the edge, place a block in front of you, step onto it, and do it again.", "image": "lesson/bridge", "key": "place" },
