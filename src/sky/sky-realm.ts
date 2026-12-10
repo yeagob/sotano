@@ -173,6 +173,8 @@ export class SkyRealm implements SkyRealmApi {
     }
   }
 
+  get cloudAscent(): boolean { return this.frontier !== null; }
+
   get ascension() { return this.rise; }
 
   /** The five guardians of the sky (the deities of the five floors: panda, koala, elephant, lion, horse) are won. */

@@ -6033,7 +6033,7 @@ export class Game {
         }
       }
     } else {
-      p.breath = Math.min(max, p.breath + dt * BREATH_REFILL);
+      p.breath = Math.min(max, p.breath + dt * BREATH_REFILL * (this.inventory?.has(FREEDIVING_ID) ? 2 : 1));
       this.drownT = 0;
     }
   }
@@ -7643,7 +7643,7 @@ export class Game {
       if (this.roundCache?.id !== id) {
         const t = sky.plans.tree;
         this.roundCache = skyRoundMap({
-          clouds: this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION, cx: SKY_AXIS.x, cz: SKY_AXIS.z, halls: t.halls, trunkRadius: y => t.trunkRadius(y), door: t.door, gates: t.gates,
+          clouds: sky.cloudAscent, cx: SKY_AXIS.x, cz: SKY_AXIS.z, halls: t.halls, trunkRadius: y => t.trunkRadius(y), door: t.door, gates: t.gates,
           places: sky.plans.floors.map(f => f.graph.places),
         }, n, open);
       }
