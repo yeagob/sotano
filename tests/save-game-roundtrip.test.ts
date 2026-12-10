@@ -520,6 +520,10 @@ describe('Wu Wei and the sea wildlife', () => {
       const e = x.enemies.spawn(def, x.actors.newId(), -1, 150, 100, 150, def.hp!, def.speed, def.contactDamage, new Set(['marine']));
       e.faction = 'neutral'; e.spawning = 0; x.actors.add(e); return e;
     });
+    fish[0].tags.add('reef:9');
+    x.intentTouch(fish[0].id, fish[0].maxHp, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(x.marineAllies.has('reef:9')).toBe(true);
+    x.harbour.restore([1, 10]); // both legacy and appended ray IDs survive the file parser
     const p = x.pickups.list.find((q: Any) => q.outerRewardId === 'port:freediving');
     expect(p).toBeDefined();
     expect(x.absorbPickup(p)).toBe(true);
@@ -527,7 +531,63 @@ describe('Wu Wei and the sea wildlife', () => {
     expect(x.marinePeace).toBe(true);
     expect(settle(g)).toBeNull();
     const { h, first } = await roundTrip(g);
+    expect(first.story.lists.marineAllies).toEqual(['reef:9']);
+    expect(first.extra.harbourSpent).toEqual([1, 10]);
+    expect((h as Any).marineAllies.has('reef:9')).toBe(true);
     expect(first.story.flags.marinePeace).toBe(true);
     expect((h as Any).marinePeace).toBe(true);
   });
+});
+
+describe('sustained pursuit at the native ice castle', () => {
+  it.each([19, 42, 16])('south defenders reach the player after making their own tracks (seed %i)', { timeout: 60000 }, async seed => {
+    const g = await calmGame(encodeSeed(seed)), squad = (g as Any).iceGuards;
+    const terrain = g.dw.terrain!, x = terrain.cx + .5, z = terrain.cz - 1584.5;
+    const p = { x, z, y: squad.world.ground(x, z) };
+    for (let frame = 0; frame < 800; frame++) squad.tick(.05, p);
+    for (const guard of squad.guards.slice(0, 4)) {
+      expect(guard.state).toBe('standing');
+      expect(Math.hypot(guard.x - x, guard.z - z), 'south defender ' + guard.id).toBeLessThan(12);
+    }
+    if (seed === 19 || seed === 42) {
+      // This distant flank used to stop more than 70 blocks out, still fully alerted.
+      const flank = squad.guards[7];
+      expect(Math.hypot(flank.x - x, flank.z - z)).toBeLessThan(35);
+    }
+  });
+});
+
+it('takes one exterior claim from a true defeat through pickup, alchemy, Continue and New Run', { timeout: 120000 }, async () => {
+  const { HARBOUR_SHARK } = await import('../src/game/harbour-shark');
+  const g = await calmGame(encodeSeed(42));
+  const tag = 'shark:3', claim = 'harbour-shark:shark:3';
+  const defeat = (game: GameT) => {
+    const x = game as Any, b = game.player.body, def = HARBOUR_SHARK;
+    const e = x.enemies.spawn(def, x.actors.newId(), -1, b.x + .2, b.y, b.z, def.hp!, def.speed, def.contactDamage, new Set(['marine', tag]));
+    x.initMarine(e); x.actors.add(e);
+    const before = x.pickups.list.filter((p: Any) => p.type === 'part' && p.carried?.source === def.id).length;
+    x.intentTouch(e.id, e.maxHp * 20, 0, 0, 'intent', 'intent', 'negative', true);
+    expect(e.alive).toBe(false);
+    const after = x.pickups.list.filter((p: Any) => p.type === 'part' && p.carried?.source === def.id);
+    return after.slice(before);
+  };
+  const x = g as Any;
+  const [part] = defeat(g);
+  expect(part?.carried?.source).toBe(HARBOUR_SHARK.id);
+  part.delay = 0;
+  x.touchPickups();
+  expect(g.player.active).toBe(part.carried);
+  const a = g.dw.terrain!.biomes.outerLandmarks!.port!.stations!.find(p => p.kind === 'laboratory')!;
+  const y = g.dw.terrain!.surfaceY + a.d;
+  x.feedLab(a.x, y, a.z);
+  expect(x.labAt(a.x, y, a.z).bulb).toEqual([part.carried]);
+  x.hitLab(a.x, y, a.z, 'positive');
+  expect(x.pickups.list.some((p: Any) => p.type === 'flask' && p.carried?.potion !== 'plain-tonic')).toBe(true);
+  expect(settle(g)).toBeNull();
+  const { h, first } = await roundTrip(g);
+  expect(first.extra.exteriorPartClaims).toEqual([claim]);
+  expect(defeat(h)).toEqual([]);
+  h.newRun(encodeSeed(42));
+  expect((h as Any).exteriorPartClaims.size).toBe(0);
+  expect(defeat(h)).toHaveLength(1);
 });

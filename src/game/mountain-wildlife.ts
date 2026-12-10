@@ -14,9 +14,9 @@ export type MountainMemory = [slot: number, outcome: Resolution][];
 
 export const MOUNTAIN_LIFE = {
   reach: 35, releaseRange: 51, minSpawn: 5, maxActive: 3, goatTell: .84, goatSpeed: 10.1, goatCharge: .76,
-  goatRest: 3.6, eagleTell: 1.05, eagleRest: 4.4, eagleHold: 2.5, eagleApproach: 5.8, gustSpeed: 23, gustRange: 22, impactGap: 2.45,
+  goatRunUp: 3.5, goatRest: 3.6, eagleTell: 1.05, eagleRest: 4.4, eagleHold: 2.5, eagleApproach: 5.8, gustSpeed: 23, gustRange: 22, impactGap: 2.45,
   goatPush: 31.25, goatLift: 7.5, eagleAcceleration: 50, eagleLift: .5,
-  diveTell: .85, diveSpeed: 24, diveSeconds: .86, diveWidth: .56, divePush: 7.25, diveLift: 4.5,
+  diveTell: .85, diveSpeed: 24, diveSeconds: .86, diveWidth: .56, diveLag: .19, diveTurnRate: .85, diveGuideTime: .46, diveCommitRange: 4.5, divePush: 7.25, diveLift: 4.5,
 } as const;
 
 // Back-to-front on both historical and new geographies. The lateral stripes are away from the aprons.
@@ -53,7 +53,7 @@ export interface MountainWildlifeHost {
   /** Natural terrain without persisted edits; used only as starting point for the live support/air check. */
   ground(x: number, z: number): number;
   legal(x: number, z: number): boolean;
-  spawn(species: MountainSpecies, at: Vec3, ally: boolean): Enemy;
+  spawn(species: MountainSpecies, at: Vec3, ally: boolean, slotId: number): Enemy;
   remove(e: Enemy): void;
   /** Apply the same allied state as a successful positive conversion. */
   tame(e: Enemy): void;
@@ -70,7 +70,7 @@ export interface MountainWildlifeHost {
 interface Slot { id: number; species: MountainSpecies; x: number; z: number }
 interface Live {
   slot: Slot; home: Vec3; enemy: Enemy; time: number; stage: Stage; left: number;
-  aim: Vec3; speed: number; bank: number; dust: number; turn: number; struck: boolean;
+  aim: Vec3; sight?: Vec3; speed: number; bank: number; dust: number; turn: number; struck: boolean;
 }
 interface Gust { origin: Vec3; dir: Vec3; horizontal: Vec3; actor: Live; age: number; max: number; trail: number; flap: number; occlusion: number }
 
@@ -240,7 +240,7 @@ export class MountainWildlife {
     for (const slot of near) {
       const home=this.findHome(slot);
       if (!home || flat(home,p)<MOUNTAIN_LIFE.minSpawn || Math.abs(home.y-p.y)>24) continue;
-      const enemy=this.host.spawn(slot.species,home,this.memory.get(slot.id)==='ally');
+      const enemy=this.host.spawn(slot.species,home,this.memory.get(slot.id)==='ally',slot.id);
       this.live.set(slot.id,{slot,home,enemy,stage:'patrol',time:slot.id*.67,left:0,aim:{x:1,y:0,z:0},speed:0,bank:0,dust:0,turn:0,struck:false});
       if (this.live.size>=MOUNTAIN_LIFE.maxActive) break;
     }
@@ -274,7 +274,7 @@ export class MountainWildlife {
 
   private tickGoat(m: Live,p: Body,f:Vec3,o:Vec3,attack:boolean,dt:number) {
     const e=m.enemy,b=e.body, distance=flat(o,f), {solid}=this.host;
-    if (m.stage==='patrol' && attack && distance>1.25 && distance<=7.6 && mountainLine(solid,o,f)) {
+    if (m.stage==='patrol' && attack && distance>=MOUNTAIN_LIFE.goatRunUp && distance<=7.6 && mountainLine(solid,o,f)) {
       m.stage='warn'; m.left=MOUNTAIN_LIFE.goatTell; m.aim=unit(o,f,false); this.host.cue('goat-scrape',o);
     }
     if (m.stage==='warn' && m.left===0) {
@@ -300,7 +300,10 @@ export class MountainWildlife {
       const phase=m.time*.53;
       const patrol={x:m.home.x+Math.sin(phase)*3.25,y:m.home.y,z:m.home.z+Math.cos(phase)*3.1};
       const close=attack && distance<13 && distance>6.8 && m.stage==='patrol' && mountainLine(solid,o,f);
-      const dir=unit(b,close?p:patrol,false);
+      // Inside the safe pocket use the existing bounded ground walker to make room.
+      // Do not turn into the player or immediately acquire a new charge.
+      const backOff=attack && distance<MOUNTAIN_LIFE.goatRunUp && m.stage==='patrol';
+      const dir=backOff ? unit(p,b,false) : unit(b,close?p:patrol,false);
       this.face(m,dir,dt);
       this.ground(m,dir,close?2.45:1.33,dt,true);
     }
@@ -316,6 +319,18 @@ export class MountainWildlife {
       return;
     }
     if (m.stage==='dive') {
+      // Track a delayed sighting only on the approach. Once committed, never reacquire.
+      if (m.sight && attack && !m.struck && distance>MOUNTAIN_LIFE.diveCommitRange &&
+          MOUNTAIN_LIFE.diveSeconds-m.left<MOUNTAIN_LIFE.diveGuideTime && clear()) {
+        const sight=m.sight, response=-Math.expm1(-dt/MOUNTAIN_LIFE.diveLag);
+        for (const axis of ['x','y','z'] as const) sight[axis]+=(shoulder[axis]-sight[axis])*response;
+        const want=unit(o,sight,true), a=m.aim, dot=a.x*want.x+a.y*want.y+a.z*want.z;
+        if (dot>0 && dot<.999999) {
+          const angle=Math.acos(dot), turn=Math.min(angle,MOUNTAIN_LIFE.diveTurnRate*dt);
+          const k=Math.sin(turn)/Math.sin(angle), j=Math.sin(angle-turn)/Math.sin(angle);
+          m.aim={x:a.x*j+want.x*k,y:a.y*j+want.y*k,z:a.z*j+want.z*k};
+        }
+      } else m.sight=undefined;
       const aim=m.aim; this.face(m,aim,dt);
       const live=this.glide(m,add(b,aim,MOUNTAIN_LIFE.diveSpeed*dt),MOUNTAIN_LIFE.diveWidth);
       const at=centre(b);
@@ -330,10 +345,10 @@ export class MountainWildlife {
     }
     if (m.stage==='diveTell') {
       if (!attack || !clear()) {this.recover(m); return;}
-      // It can take aim during the folded-wing tell; once released it flies an unchanging line.
+      // The folded-wing tell establishes the initial heading.
       m.aim=unit(o,shoulder,true); this.face(m,m.aim,dt);
       if (m.left===0) {
-        m.stage='dive'; m.left=MOUNTAIN_LIFE.diveSeconds; m.struck=false; m.turn++; host.cue('eagle-dive',o);
+        m.stage='dive'; m.sight={...shoulder}; m.left=MOUNTAIN_LIFE.diveSeconds; m.struck=false; m.turn++; host.cue('eagle-dive',o);
       }
       return;
     }

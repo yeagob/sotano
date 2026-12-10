@@ -7,7 +7,7 @@ A chest is what you keep shut until you are ready, and what was kept, given once
 ## What it is
 
 - **A block that cannot be broken.** Nothing digs, burns, blasts or cuts a chest. You can stand on it.
-- **A model, not a cube.** The mesh does not draw it; a separate chest model stands on the block and turns so that its lid swings back into air, never into a wall, and faces the middle of its room (or its nearest door when it is in the middle). A chest walled in on every side only props its lid ajar.
+- **A model, not a cube.** The mesh does not draw it; a separate chest model stands on the block and turns its lock towards an open approach first, preferring the nearest room door or landmark entrance when clearance permits. The hinge gets the remaining space; when it cannot swing fully back, the lid only props ajar. An enclosed chest keeps a deterministic fallback.
 - **Read at a glance.** The look says what the chest is (art decisions are in [the art ledger](../../../art/DECISIONS.md)):
 
 | Look | Means |

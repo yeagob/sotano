@@ -1,3 +1,4 @@
+import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
 import { HARBOUR_APPROACH_GENERATION } from '../world/harbour-approach';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
@@ -43,7 +44,7 @@ import { calmRefusal, type CalmView } from '../save/run-calm';
 import type { RunAutosave } from '../save/run-autosave';
 import { captureWorld, restoreWorld } from '../save/run-world';
 import { beingDef, carriedFrom, carriedPlain } from './run-carried';
-import { flaskEffect, flaskName } from '../content/potion-text';
+import { flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
 import { adoptMeta, defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaState, type MetaStore } from './meta';
 import { debugRootsPage, openRoots, roomKeyOf, type RootsKeeper, type WallSink } from './roots-keeper';
@@ -82,6 +83,7 @@ import { MOUNTAIN_WILDLIFE } from '../content/enemies/mountain-wildlife';
 import { poseMountainWildlife } from '../render/mountain-wildlife';
 import { wuWeiAttackKind, wuWeiDamage } from '../physics/wu-wei';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
+import { chestFacing } from './chest-facing';
 import { ejectAngle, throwReach, type Ground } from '../entities/eject';
 import { Alembics } from '../entities/alembics';
 import { Kitchens } from '../entities/kitchens';
@@ -695,8 +697,8 @@ export class Game {
   private marinePeace = false;
   private exteriorPartClaims = new Set<string>();
   private harbour: HarbourReefs | null = null;
-  private harbourShark: HarbourShark | null = null;
-  private harbourSharkOuter: HarbourShark | null = null;
+  private harbourSharks: HarbourShark[] = [];
+  private marineAllies = new Set<string>();
   private mountainWildlife: MountainWildlife | null = null;
   private portFittings: PortFittings | null = null;
   private habitatSeed = 0;
@@ -1113,9 +1115,11 @@ export class Game {
     this.worm = this.newWorm(sandbox !== null);
     this.portFittings?.dispose(); this.portFittings = null;
     this.marinePeace = false;
+    this.marineAllies.clear();
+    this.exteriorPartClaims.clear();
     this.harbour = this.newHarbour(sandbox !== null);
-    this.harbourShark = this.newHarbourShark(sandbox !== null);
-    this.harbourSharkOuter = this.newHarbourShark(sandbox !== null, 25);
+    this.harbourSharks = SHARK_LANES.slice(0, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION ? SHARK_LANES.length : 2)
+      .flatMap(([offshore,along],i) => this.newHarbourShark(sandbox !== null, offshore, along, i) ?? []);
     this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
     this.iceGuards = this.newIceGuards(sandbox !== null);
@@ -1463,6 +1467,7 @@ export class Game {
           builds: this.builds.mark(),
         },
         lists: {
+          ...(this.marineAllies.size ? { marineAllies: [...this.marineAllies].sort() } : {}),
           codex: [...this.codex], covenant: [...this.covenant], secretGiven: [...this.secretGiven], rootsDrawn: [...this.rootsDrawn],
           heardThisRun: [...this.heardThisRun], elderProgress: this.elderProgress ? [this.elderProgress.page, String(this.elderProgress.block)] : [],
         },
@@ -1725,6 +1730,7 @@ export class Game {
     this.journeyTaken = f.journeyTaken ?? false;
     // Older runs predate this flag; the unique practice proves that it was already found.
     this.marinePeace = f.marinePeace ?? this.inventory.has(FREEDIVING_ID);
+    this.marineAllies = new Set((l.marineAllies ?? []).filter(validMarineSlot));
     this.branchesAll = f.branchesAll ?? false; this.missileHinted = f.missileHinted ?? false;
     if (f.guilt && !this.guilt) {
       this.guilt = true;
@@ -2520,24 +2526,26 @@ export class Game {
   }
 
   private chestFacing(s: ChestSpec, solid = (x: number, y: number, z: number) => this.solid(x, y, z)) {
-    const r = this.rooms.get(s.room), cx = s.x + 0.5, cz = s.z + 0.5;
-    let tx = r ? r.x0 + r.w / 2 : cx, tz = r ? r.z0 + r.d / 2 : cz + 1;
-    if (Math.hypot(tx - cx, tz - cz) < 1.5) {
-      let best = Infinity;
-      for (const d of this.doors.list) {
-        const dist = Math.hypot(d.cx - cx, d.cz - cz);
-        if (d.rooms.includes(s.room) && dist < best) { best = dist; tx = d.cx; tz = d.cz; }
+    const cx = s.x + .5, cz = s.z + .5;
+    const r = this.rooms.get(s.room);
+    let target: { x: number; z: number } | undefined;
+    let best = Infinity;
+    for (const d of this.doors.list) {
+      if (!d.rooms.includes(s.room)) continue;
+      const distance = Math.hypot(d.cx - cx, d.cz - cz);
+      if (distance < best) { best = distance; target = { x: d.cx, z: d.cz }; }
+    }
+    if (!target && r) target = { x: r.x0 + r.w / 2, z: r.z0 + r.d / 2 };
+    if (!target && s.outerId) {
+      for (const key of OUTER_LANDMARK_KEYS) {
+        const plan = this.dw.terrain?.biomes.outerLandmarks?.[key];
+        if (plan?.chests.some(chest => chest.id === s.outerId)) {
+          target = { x: plan.entrance.x + .5, z: plan.entrance.z + .5 };
+          break;
+        }
       }
     }
-    const dx = tx - cx, dz = tz - cz, len = Math.hypot(dx, dz) || 1;
-    const free = (x: number, z: number) => !solid(x, s.y, z) && !solid(x, s.y + 1, z);
-    let best = { angle: 0, tight: true }, score = -Infinity;
-    for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
-      const back = free(s.x - fx, s.z - fz), front = free(s.x + fx, s.z + fz);
-      const sc = (back ? 4 : 0) + (front ? 2 : 0) + (fx * dx + fz * dz) / len;
-      if (sc > score) { score = sc; best = { angle: Math.atan2(fx, fz), tight: !back }; }
-    }
-    return best;
+    return chestFacing(s.x, s.y, s.z, solid, target);
   }
 
   /** Down a floor (console shortcut): open the hole and drop the player into it. */
@@ -2592,7 +2600,7 @@ export class Game {
       }),
       // runs before install: the fields still hold the world being left
       clearTransient: () => {
-        if (this.below) { this.harbour?.clear(); this.harbourShark?.clear(); this.harbourSharkOuter?.clear(); this.portFittings?.dispose(); this.mountainWildlife?.clear(); }
+        if (this.below) { this.harbour?.clear(); for (const shark of this.harbourSharks) shark.clear(); this.portFittings?.dispose(); this.mountainWildlife?.clear(); }
         this.intents.clear(); this.particles.clear(); this.blasts.clear(); this.enemies.clearHazards(); this.missiles.clear();
         // the sky's hindrances run only in the sky: they end as it is left
         if (this.realm === 'sky') this.sky?.leave();
@@ -3385,7 +3393,8 @@ export class Game {
     const protectedGround = (x: number, z: number) => x >= castle.x0 && x <= castle.x1 && z >= castle.z0 && z <= castle.z1;
     // Cache the small set of repeated stance/line columns, but never across changes to the terrain.
     let revision = -1;
-    const solids = new Map<string, boolean>(), floors = new Map<string, number>();
+    const solids = new Map<number, boolean>(), floors = new Map<number, number>();
+    const columnKey = (x: number, z: number) => this.dw.damageKey(x, 0, z);
     const refresh = () => {
       if (revision !== this.dw.version || solids.size > 32768 || floors.size > 4096) {
         solids.clear();
@@ -3395,7 +3404,7 @@ export class Game {
     };
     const solid = (x: number, y: number, z: number) => {
       refresh();
-      const key = x + ',' + y + ',' + z, known = solids.get(key);
+      const key = this.dw.damageKey(x, y, z), known = solids.get(key);
       if (known !== undefined) return known;
       const value = this.dw.solid(x, y, z);
       solids.set(key, value);
@@ -3404,7 +3413,7 @@ export class Game {
     const ground = (x: number, z: number) => {
       x = Math.floor(x); z = Math.floor(z);
       refresh();
-      const key = x + ',' + z, known = floors.get(key);
+      const key = columnKey(x, z), known = floors.get(key);
       if (known !== undefined) return known;
       const natural = SURFACE_Y + t.height(x, z);
       let value = -Infinity;
@@ -3418,8 +3427,16 @@ export class Game {
       return value;
     };
     const writeFoot = (x: number, y: number, z: number, value: number) => {
-      this.dw.set(x, y, z, value);
       refresh();
+      const before = this.dw.version;
+      this.dw.set(x, y, z, value);
+      // A single local edit changes only one solid and one ground column. If a
+      // callback changed anything else, let the ordinary revision guard clear all.
+      if (this.dw.version === before + 1) {
+        solids.delete(this.dw.damageKey(x, y, z));
+        floors.delete(columnKey(x, z));
+        revision = this.dw.version;
+      }
     };
     const canCrushIce = (x: number, y: number, z: number) => !protectedGround(x, z)
       && y > SURFACE_Y + t.height(x, z) && !t.hasEdit(x, y, z) && this.dw.get(x, y, z) === MAT.ice && t.base(x, y, z) === MAT.ice;
@@ -3435,10 +3452,12 @@ export class Game {
       step: (x, y, z, dx, dz) => {
         const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
         const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
-        if (Number.isFinite(by) && squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) writeFoot(bx, by, bz, AIR);
+        if (Number.isFinite(by) && squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz) &&
+            squad.canStampGround(bx, bz, solid(bx, by - 1, bz) ? by : -Infinity)) writeFoot(bx, by, bz, AIR);
         // Add at most one layer over original grade, never replace stone, player props, or the player's body.
         const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
-        if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) writeFoot(x, gy, z, MAT.ice);
+        if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z) &&
+            squad.canStampGround(x, z, gy + 1)) writeFoot(x, gy, z, MAT.ice);
       },
       strike: n => { this.damageActor(this.player, n, 'contact', 'ice-giant', 'world'); },
       freeze: seconds => this.player.freeze(seconds),
@@ -3923,12 +3942,10 @@ export class Game {
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
     return new HarbourReefs(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
-      spawn: pos => {
+      spawn: (pos, slot) => {
         const e = this.enemies.spawn(HARBOUR_RAY, this.actors.newId(), -1, pos.x, pos.y, pos.z, HARBOUR_RAY.hp!,
-          HARBOUR_RAY.speed, HARBOUR_RAY.contactDamage, new Set(['creature']));
-        e.tags.add(`exterior-home:${Math.floor(pos.x)},${Math.floor(pos.z)}`);
-        e.faction = this.marinePeace ? 'self' : 'neutral'; e.spawning = 0;
-        if (this.marinePeace) e.hp = convertedHp(e.maxHp);
+          HARBOUR_RAY.speed, HARBOUR_RAY.contactDamage, new Set(['creature', `reef:${slot}`]));
+        this.initMarine(e);
         this.actors.add(e);
         return e;
       },
@@ -3939,10 +3956,17 @@ export class Game {
         spatial.cue('windup', b.x, b.y, b.z);
         this.particles.burst(b.x,b.y+b.h,b.z,pal('el.water.foam'),6,0.8,0.05);
       },
-    }, t.biomes.coastAxis);
+    }, t.biomes.coastAxis, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
   }
 
-  private newHarbourShark(sandbox: boolean, offsetZ = 0): HarbourShark | null {
+  private initMarine(e: Enemy) {
+    const slot = marineSlot(e.tags);
+    e.faction = this.marinePeace || (slot && this.marineAllies.has(slot)) ? 'self' : 'neutral';
+    e.spawning = 0;
+    if (e.faction === 'self') e.hp = convertedHp(e.maxHp);
+  }
+
+  private newHarbourShark(sandbox: boolean, offshore: number, offsetZ: number, slot: number): HarbourShark | null {
     const t = this.dw.terrain;
     if (!t || sandbox || !usesWestSea(this.rng.genVersion) || !t.biomes.outerLandmarks?.port) return null;
     const v = t.biomes.village;
@@ -3951,15 +3975,13 @@ export class Game {
       const b = e.body;
       this.particles.burst(b.x, b.y + b.h * .65, b.z, pal('el.water.foam'), n, .85, .06);
     };
-    return new HarbourShark(v.x, v.z + offsetZ, t.surfaceY, t.biomes.coastAxis, {
+    return new HarbourShark(v.x + t.biomes.coastAxis * offshore, v.z + offsetZ, t.surfaceY, t.biomes.coastAxis, {
       wet: (x, y, z) => saltwater(t, wet, x, y, z) && (Number.isInteger(y) || this.elementAt(x, y, z)?.key === 'water'),
       spawn: pos => {
         const def = HARBOUR_SHARK;
         // Unlike the reef's shy rays, this hunter doesn't grow or dispense a growth gift.
-        const e = this.enemies.spawn(def, this.actors.newId(), -1, pos.x, pos.y, pos.z, def.hp!, def.speed, def.contactDamage, new Set(['marine']));
-        e.tags.add(`exterior-home:shark:${offsetZ}`);
-        e.faction = this.marinePeace ? 'self' : 'neutral'; e.spawning = 0;
-        if (this.marinePeace) e.hp = convertedHp(e.maxHp);
+        const e = this.enemies.spawn(def, this.actors.newId(), -1, pos.x, pos.y, pos.z, def.hp!, def.speed, def.contactDamage, new Set(['marine', `shark:${slot}`]));
+        this.initMarine(e);
         this.actors.add(e);
         return e;
       },
@@ -3988,10 +4010,10 @@ export class Game {
         return (!plan || xx<plan.x0-3 || xx>plan.x1+3 || zz<plan.z0-3 || zz>plan.z1+3)
           && t.biomeAt(xx,zz)===BIOME.mountains;
       },
-      spawn: (species, at, allied)=>{
+      spawn: (species, at, allied, slot)=>{
         const def=MOUNTAIN_WILDLIFE[species];
         const e=this.enemies.spawn(def,this.actors.newId(),-1,at.x,at.y,at.z,def.hp!,def.speed,0,new Set(['mountain-wildlife']));
-        e.tags.add(`exterior-home:${Math.floor(at.x)},${Math.floor(at.z)}`);
+        e.tags.add(`mountain:${slot}`);
         if (allied) { e.faction='self'; e.hp=convertedHp(e.maxHp); }
         this.actors.add(e);
         return e;
@@ -4047,8 +4069,7 @@ export class Game {
     if (t && this.dw.terrain?.voidAt(Math.floor(b.x), Math.floor(b.z))) this.habitats.watchBiomes(dt, t, this.habitatSeed, b.x, b.z);
     this.habitats.update(dt, b.x, b.y, b.z);
     this.harbour?.update(dt, b, b.h);
-    this.harbourShark?.update(dt, b, b.h, this.player.eyeHeight);
-    this.harbourSharkOuter?.update(dt, b, b.h, this.player.eyeHeight);
+    for (const shark of this.harbourSharks) shark.update(dt, b, b.h, this.player.eyeHeight);
     this.mountainWildlife?.setFaith(this.inventory.has('selfefficacy'));
     this.mountainWildlife?.update(dt,b,b.y>=SURFACE_Y,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
@@ -4315,11 +4336,16 @@ export class Game {
 
   /** Moves an actor to another side (e.g. a projection that becomes part of the self). */
   setFaction(a: Actor, faction: Faction, source: string) {
-    if (a.faction === faction || a.faction === 'neutral') return;
+    if (a.faction === faction || (a.faction === 'neutral' && !isMarine(a.def))) return;
     const from = a.faction;
     a.faction = faction;
     if (a.kind === 'projection') (a as Enemy).targetId = -1; // look again with new eyes
     this.bus.emit('factionChange', { target: a.id, targetKind: a.kind, def: a.def, from, to: faction, source });
+  }
+
+  /** Marine fauna keep neutral targeting/ecology; only intention resolution shares the projection scale. */
+  private intentFaction(e: Enemy) {
+    return e.faction === 'neutral' && isMarine(e.def) ? 'projection' : e.faction;
   }
 
   /** Whether an intention of this polarity meets an actor (docs/reviews/polarity.md, ruling 6):
@@ -4327,7 +4353,7 @@ export class Game {
    *  (a positive one heals them). A healthy ally lets positive intentions pass. */
   private meets(e: Enemy, polarity: Polarity) {
     if (growsUnder(e)) return true;
-    return meetsIntention(e.faction, e.hp, e.maxHp, polarity, e.spec.responds);
+    return meetsIntention(this.intentFaction(e), e.hp, e.maxHp, polarity, e.spec.responds);
   }
 
   /**
@@ -4340,7 +4366,7 @@ export class Game {
     if (this.router.owns(id)) { this.router.touchBody(id, polarity, warm, kind); return true; }
     const e = this.enemies.get(id);
     if (!e) return false;
-    if (e.faction !== 'projection' && polarity === 'positive') {
+    if (this.intentFaction(e) !== 'projection' && polarity === 'positive') {
       // a warm love shot grows a friendly creature (issue #51, #102); a beam's repeat ticks do not
       const oldScale = e.scale;
       if (warm && growsUnder(e)) { this.enemies.grow(e); e.flashWarm = true; e.flash = 0.15; }
@@ -4469,7 +4495,7 @@ export class Game {
     // relapses it at zero instead of releasing it
     if (!intent && amount <= 0) return false;
     const polarity = intent?.polarity ?? hostile ?? 'negative';
-    const r = resolveHit({ polarity, faction: e.faction, hp: e.hp, hostile: !intent && !!hostile }, amount);
+    const r = resolveHit({ polarity, faction: this.intentFaction(e), hp: e.hp, hostile: !intent && !!hostile }, amount);
     if (r.relapse) {
       this.relapse(e, kx, kz);
       if (r.harm <= 0) return true;
@@ -4512,7 +4538,11 @@ export class Game {
     this.setFaction(e, 'self', 'polarity');
     if (e.tags.has('mountain-wildlife')) this.runSave?.request();
     this.seeVariation(e);
-    this.bus.emit('projectionConverted', { def: e.def, boss: e.spec.kind === 'boss' });
+    if (isMarine(e.def)) {
+      const slot = marineSlot(e.tags);
+      if (slot) this.marineAllies.add(slot);
+      this.runSave?.request();
+    } else this.bus.emit('projectionConverted', { def: e.def, boss: e.spec.kind === 'boss' });
     const floor = this.rooms.get(e.room)?.floor;
     if (e.spec.kind === 'boss' && floor !== undefined) {
       // a boss persuaded stays on the player's side in every later run (issue #537), saved at once
@@ -4534,7 +4564,12 @@ export class Game {
     e.flash = 0.15;
     e.flashWarm = false;
     e.body.vx += kx; e.body.vz += kz;
-    this.setFaction(e, 'projection', 'polarity');
+    this.setFaction(e, isMarine(e.def) ? 'neutral' : 'projection', 'polarity');
+    if (isMarine(e.def)) {
+      const slot = marineSlot(e.tags);
+      if (slot) this.marineAllies.delete(slot);
+      this.runSave?.request();
+    }
     if (e.tags.has('mountain-wildlife')) this.runSave?.request();
     if (e.spec.kind === 'boss') this.bossTurned(e);
     const b = e.body;
@@ -4602,7 +4637,7 @@ export class Game {
       for (const part of parts) dropped.push(this.pickups.add('part', b.x, b.y + 0.6, b.z, e.room, null, 0.3, part));
     }
     if (e.room === -1 && e.hp <= 0) {
-      const home = [...e.tags].find(t => /^(?:shark|reef):/.test(t)) ?? [...e.tags].find(t => t.startsWith('exterior-home:'));
+      const home = [...e.tags].find(t => /^(?:shark|reef|mountain):[0-9]+$/.test(t));
       if (home) {
         const part = this.dropExteriorPart(e.def, home, b.x, b.y, b.z);
         if (part) dropped.push(part);
@@ -6296,7 +6331,7 @@ export class Game {
     });
     this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(def.liquid), 16, 1.2, 0.05);
     sfx.pickup();
-    this.hud.toastWithNotices('potion.drunk', lines, { name: flaskName(top), effect: flaskEffect(top) });
+    this.hud.toastPotionDrink(top, lines);
   }
 
   private potionsEnded(ended: readonly Flask[]) {
@@ -6600,7 +6635,7 @@ export class Game {
           this.player.gain(carried);
           this.hands.holdUp(carriedDef(carried));
           if (typeof carried === 'object') {
-            if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) });
+            if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) }, carried);
             else this.hud.toast('hand.took', { item: this.carriedName(carried) });
           }
           sfx.pickup();
@@ -7526,13 +7561,24 @@ export class Game {
     this.starMarks.secret = { floor: secret.floor, gx: secret.gx, gz: secret.gz };
   }
 
+  /** Realm precedes height: the coast can be below floor 0 and the mountain can be as high as the crown. */
+  exteriorMapZone() {
+    const t = this.dw?.terrain;
+    if (!t || this.world !== this.dw || this.realm !== 'dungeon') return null;
+    const {x, y, z} = this.player.body;
+    return outerMapZone(t.biomes.outerLandmarks, t.surfaceY, x, y, z, t.biomeAt(x,z));
+  }
+
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
   starMap(): StarMap {
     const b = this.player.body;
-    const terrain = this.dw.terrain;
-    if (this.world === this.dw && terrain && outerMapZone(terrain.biomes.outerLandmarks, terrain.surfaceY, b.x, b.y, b.z)) {
-      return { kind: 'outer', cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
+    const zone = this.exteriorMapZone();
+    if (zone) {
+      return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
     }
+    const round = this.roundMap();
+    if (round === null) return { kind: 'uncharted' };
+    if (round !== 'grid') return { kind: 'round', map: round, x: b.x, z: b.z, sky: this.realm === 'sky' };
     const floor = this.floors.get(this.depth);
     if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) return floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks);
     const t = this.tree, L = t.leaves;
@@ -8151,7 +8197,12 @@ export class Game {
       const st = floor === undefined ? undefined : this.bossRooms.get(floor);
       if (!st?.defeated) continue;
       e.hp = relapseHp(e.maxHp);
-      this.setFaction(e, 'projection', 'polarity');
+      this.setFaction(e, isMarine(e.def) ? 'neutral' : 'projection', 'polarity');
+    if (isMarine(e.def)) {
+      const slot = marineSlot(e.tags);
+      if (slot) this.marineAllies.delete(slot);
+      this.runSave?.request();
+    }
     if (e.tags.has('mountain-wildlife')) this.runSave?.request();
       this.reopenBossFight(st, false);
     }
