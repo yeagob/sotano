@@ -6,12 +6,12 @@ A potion is a type with variants. The type says what the potion does; the varian
 
 ## How a bulb resolves
 
-The bulb is read in four steps, and the first that answers wins. Ice is left out of every step; it still makes a potion counted in rooms last one sealed room more.
+The bulb is read in four steps, and the first that answers wins. Ice is left out of every step; it adds 60 seconds to a timed potion.
 
 1. **A named recipe.** The nine named recipes keep their bulbs and their meaning ([recipes](README.md)). The most specific one wins, as before.
 2. **A type.** If the bulb holds only flesh, it is the tonic type. If its parts all come from patterns of one path, it is that path's type. Blocks in the bulb are carried along: they never change the type or the variant.
-3. **An echo.** If its parts come from patterns of two or more paths and at least one part is deeper than flesh, it brews an [Echo](ECHO-DRAUGHT.md): a potion that carries the effect of a practice for two sealed rooms.
-4. **The Plain Tonic.** Only a bulb with no part at all (blocks, ice, or both) makes the Plain Tonic.
+3. **An echo.** If its parts come from patterns of two or more paths and at least one part is deeper than flesh, it brews an [Echo](ECHO-DRAUGHT.md): a potion that carries the effect of a practice for 120 seconds.
+4. **The Plain Tonic.** An unmatched bulb with no part at all (blocks, ice, or both) makes the Plain Tonic. Explicit plant/mineral recipes are checked first.
 
 No step rolls. The same bulb makes the same potion in every run and every order, so a player can learn what a bulb makes. A test walks every bulb of one to three things (every part, the recipe materials, ice and stone) and finds that each resolves, that every potion and every echo can be brewed, and that fewer than one bulb in a thousand makes the Plain Tonic.
 
@@ -31,9 +31,9 @@ Each path has one type, and each type has three variants. The variant is chosen 
 
 | Kind | Noun | Duration | Strength |
 |---|---|---|---|
-| mind | Tincture | 2 sealed rooms | the type's first stat, lightly |
-| heart | Cordial | 3 sealed rooms | the type's first stat, strongly |
-| essence | Elixir | until the next floor | the first stat strongly, and a second stat |
+| mind | Tincture | 120 seconds | the type's first stat, lightly |
+| heart | Cordial | 180 seconds | the type's first stat, strongly |
+| essence | Elixir | 240 seconds | the first stat strongly, and a second stat |
 
 | Path | Type | Tincture | Cordial | Elixir |
 |---|---|---|---|---|

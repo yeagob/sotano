@@ -14,7 +14,7 @@ The Sacral chakra is one of the seven paths, and its state of being (#362). Hold
 | Synergy id | `chakra_sacral` (`src/content/synergies.ts`) |
 | Achievement | The River Within (`chakra.sacral`), which also reveals this path on the map of the Roots' back wall |
 | Replaces | none (new) |
-| Practices (7) | [Bounce Back](../will/BOUNCE-BACK.md), [Growth Mindset](../mind/GROWTH-MINDSET.md), [Habit Stacking](../will/HABIT-STACKING.md), [Kaizen](../will/KAIZEN.md), [Self-Efficacy](../will/SELF-EFFICACY.md), [Self-Reliance](../will/SELF-RELIANCE.md), [Stoic Resolve](../will/STOIC-RESOLVE.md) |
+| Practices (7) | [Bounce Back](../will/BOUNCE-BACK.md), [Growth Mindset](../mind/GROWTH-MINDSET.md), [Habit Stacking](../will/HABIT-STACKING.md), [Kaizen](../will/KAIZEN.md), [Faith](../will/SELF-EFFICACY.md), [Self-Reliance](../will/SELF-RELIANCE.md), [Stoic Resolve](../will/STOIC-RESOLVE.md) |
 
 ## Effect as built
 

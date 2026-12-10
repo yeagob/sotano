@@ -52,7 +52,7 @@ import { AchievementKeeper, cardKeys, noticeMillis, sittingPayload, tollMayOpen,
 import { HeightWatch } from './height-watch';
 import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsPracticeY, rootsSites, type RootsSite } from './roots-draws';
 import { callActive, chestAnswersCall, RootsCall } from './roots-call';
-import { offerPedestal, rollChestContents, rollChestFlask } from './chest-draws';
+import { offerPedestal, rollChestContents, rollChestFlask, rollChestKeyBonus } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
 import { summonPool } from '../content/bosses/summons';
 import { cellOverlap, cellTaken, PLACE_NUDGE_CLEAR, PLACE_NUDGE_MAX, type CellOverlap } from './placement';
@@ -107,7 +107,7 @@ import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, 
 import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH, dealMarks, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
-import { PotionEffects } from './potion-effects';
+import { legacyPotionSeconds, PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
@@ -1089,7 +1089,7 @@ export class Game {
     // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
-    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.startInputs.staircase);
+    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.startInputs.staircase, this.rng.genVersion);
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -1443,7 +1443,7 @@ export class Game {
         hand: p.hand.map(carriedPlain), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
         // the phase is not saved (Lucid Dream, owner decision #613): a resumed run has no phase
         statuses: [...this.statuses].filter(([id]) => id !== PHASE_STATUS),
-        potions: this.potions.active.map(a => (a.echo !== undefined ? { potion: a.potion, rooms: a.rooms, locks: a.locks, echo: a.echo } : { potion: a.potion, rooms: a.rooms, locks: a.locks })),
+        potions: this.potions.active.map(a => ({ potion: a.potion, rooms: Math.ceil(a.seconds / 60), locks: a.locks, seconds: a.seconds, totalSeconds: a.totalSeconds, ...(a.echo !== undefined ? { echo: a.echo } : {}) })),
       },
       practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
       story: {
@@ -1704,7 +1704,7 @@ export class Game {
       if (a.echo !== undefined) f.echo = a.echo;
       this.potions.drink(f);
       const live = this.potions.active.find(x => x.potion === a.potion);
-      if (live) { live.rooms = a.rooms; live.locks = a.locks; }
+      if (live) { live.seconds = a.seconds !== undefined ? Math.max(0, a.seconds) : legacyPotionSeconds(live.potion, a.rooms); live.totalSeconds = Math.max(0.001, live.seconds, a.totalSeconds ?? live.seconds); live.locks = a.locks; }
     }
     // health last: the practices and potions above set its maximum
     p.hp = q.hp;
@@ -3039,7 +3039,7 @@ export class Game {
       memory: () => ({}), // replaced per practice by the inventory
       materialAt: (x, y, z) => this.world.get(x, y, z),
       damageBlock: (x, y, z, a, kind, src) => this.damageBlock(x, y, z, a, kind, src),
-      explode: (x, y, z, r, d, src) => this.explode(x, y, z, r, d, src, this.player.id),
+      explode: (x, y, z, r, d, src, actorMultiplier = 1) => this.explode(x, y, z, r, d, src, this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier),
       spawnDebris: (m, x, y, z, vx, vy, vz) => { this.debris.spawn(m, x, y, z, vx, vy, vz); },
       message: (owner, id, params) => this.hud.effectToast(owner, id, params),
       defer: fn => this.bus.defer(fn),
@@ -3971,14 +3971,14 @@ export class Game {
   /** Mountain wildlife occupies native projection slots, without changing the terrain or dungeon rosters. */
   private newMountainWildlife(sandbox: boolean): MountainWildlife | null {
     const t=this.dw.terrain, plan=t?.biomes.outerLandmarks?.mountain?.structure;
-    if (!t || !plan || sandbox || this.backdropOnly) return null;
+    if (!t || sandbox || this.backdropOnly) return null;
     const {x,z}=t.biomes.temple, p=t.surfaceY;
     return new MountainWildlife(x,z,t.cx,{
       solid: (xx,y,zz)=>this.solid(xx,y,zz),
       ground: (xx,zz)=>p+t.height(xx,zz)+1,
       legal: (xx,zz)=>{
         xx=Math.floor(xx); zz=Math.floor(zz);
-        return (xx<plan.x0-3 || xx>plan.x1+3 || zz<plan.z0-3 || zz>plan.z1+3)
+        return (!plan || xx<plan.x0-3 || xx>plan.x1+3 || zz<plan.z0-3 || zz>plan.z1+3)
           && t.biomeAt(xx,zz)===BIOME.mountains;
       },
       spawn: (species, at, allied)=>{
@@ -3989,6 +3989,7 @@ export class Game {
         return e;
       },
       remove: e=>this.removeHabitatMember(e),
+      tame: e=>{ e.hp=convertedHp(e.maxHp); this.setFaction(e, 'self', 'polarity'); },
       pose: (e, frame)=>{
         const v=this.enemies.viewOf(e.id);
         if (v) poseMountainWildlife(v, frame);
@@ -4040,7 +4041,8 @@ export class Game {
     this.harbour?.update(dt, b, b.h);
     this.harbourShark?.update(dt, b, b.h, this.player.eyeHeight);
     this.harbourSharkOuter?.update(dt, b, b.h, this.player.eyeHeight);
-    this.mountainWildlife?.update(dt,b,b.y>SURFACE_Y+8,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
+    this.mountainWildlife?.setFaith(this.inventory.has('selfefficacy'));
+    this.mountainWildlife?.update(dt,b,b.y>=SURFACE_Y,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 
@@ -4871,7 +4873,10 @@ export class Game {
     const m = mat(id);
     const ev = this.bus.emit('blockDamage', { x, y, z, material: id, amount: blockDamage(amount, m), kind, source });
     if (ev.cancelled || ev.amount <= 0) return false;
-    const hp = this.world.hp(x, y, z) - ev.amount;
+    const currentHp = this.world.hp(x, y, z);
+    // Discharge can crack an intact floor, but the first landing never removes its support.
+    const firstDischarge = source === 'discharge' && kind === 'item' && Number.isFinite(m.hp) && currentHp >= m.hp;
+    const hp = firstDischarge ? Math.max(Math.min(1, currentHp), currentHp - ev.amount) : currentHp - ev.amount;
     if (hp > 1e-6) {
       this.world.damaged.set(this.damageKey(x, y, z), hp);
       return false;
@@ -6238,7 +6243,8 @@ export class Game {
       sfx3.reveal();
       // the brewed flask is left on the alembic; it is held up in both hands only when taken out (the pickup hold); the toast names it (lab.brewed)
       this.pickups.add('flask', x + (this.rng?.genVersion === 50 ? 0.5 : 1.5), y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
-      this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
+      if (a.unlimited) this.hud.toastDrinkHint('lab.brewedUnlimited', { name: flaskName(flask) });
+      else this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
     } else if (r === 'boil') {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('ink.ash'), 24, 2, 0.1);
       sfx.hit(3);
@@ -6827,7 +6833,7 @@ export class Game {
       if (cost > 0) { this.hud.toast('toast.chestUnlocked', { n: cost }); sfx2.unlock(); } else sfx2.key();
       sfx3.creak();
     }
-    const out: { type: PickupKind | 'item' | 'flask'; def: ItemDef | null; potion?: PotionId }[] = [];
+    const out: { type: PickupKind | 'item' | 'flask'; def: ItemDef | null; potion?: PotionId; heart?: HeartKind }[] = [];
     if (s.item) out.push({ type: 'item', def: this.pedestalDef(s) });
     else if (reward) out.push({ type: 'item', def: reward });
     else {
@@ -6846,11 +6852,19 @@ export class Game {
       const flaskRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'flask') : this.rng.fork('chest', 'flask', s.x, s.y, s.z);
       const potion = rollChestFlask(flaskRng, s.keys, out.some(piece => piece.type === 'item'));
       if (potion) out.push({ type: 'flask', def: null, potion });
+      // Keyed bonuses use their own coordinate fork: legacy floor loot draws never move.
+      const bonusRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'key-bonus') : this.rng.fork('chest', 'key-bonus', s.x, s.y, s.z);
+      const bonus = rollChestKeyBonus(bonusRng, s.keys, out.some(piece => piece.type === 'item'), !!potion);
+      if (bonus === 'practice') {
+        const def = ITEM_BY_ID.get(this.pools.drawRuntime('treasure', bonusRng));
+        if (def) out.push({ type: 'item', def });
+      }
+      if (bonus === 'blood') out.push({ type: 'heart', def: null, heart: 'blood' });
     }
     devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.potion ? `flask ${o.potion}` : o.type).join(', ') || 'nothing'}`);
     out.forEach((o, i) => this.spits.push({ t: lead + i * 0.16, run: () => {
       const spread = out.length > 1 ? (i / (out.length - 1) - 0.5) * 1.1 : 0;
-      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6, o.potion ? { potion: o.potion } : null);
+      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6, o.potion ? { potion: o.potion } : null, o.heart);
       const speed = (o.type === 'item' ? 1.7 : 1.5) / 0.68;
       this.ejectReward(p, speed, 6.5, spread);
       this.particles.burst(cx, s.y + 1, cz, pal('light.gold'), o.type === 'item' ? 22 : 10, 2.5, 0.07);
@@ -7918,6 +7932,12 @@ export class Game {
    *  the resume of a saved run in the order the stories grew (RUN-SAVE §7). */
   private growStory(i: number) {
     this.tree.grow(i);
+    const lab = this.tree.laboratory(i);
+    if (lab) {
+      const { x, y, z } = lab;
+      this.labs.set(this.stationKey(x, y, z), newAlembic(true));
+      this.alembicViews.add(x, y, z);
+    }
     // the branch courses run once their story has grown (src/world/course.ts)
     if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.map(b => new CourseRunner(b.pieces));
     if (!this.sandbox) this.planStoryLife(i);
@@ -8649,6 +8669,7 @@ export class Game {
     const dt = frame.dt;
     this.timeScale = frame.scale;
     this.time += dt;
+    this.potionsEnded(this.potions.tick(realDt));
     this.simFrame++;
     this.breakSfx = this.breakFx = this.elemFx = this.elemSfx = 0;
     this.singNear();

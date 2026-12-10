@@ -96,7 +96,7 @@ describe('the resolver', () => {
     expect(iced).toEqual({ potion: 'ember-tonic', iced: true });
     expect(flaskRooms(iced)).toBe(4);
     expect(flaskRooms({ potion: 'ember-tonic' })).toBe(3);
-    expect(resolve([ICE, part('impulse', 'heart')])).toEqual({ potion: 'spring-tonic' });
+    expect(resolve([ICE, part('impulse', 'heart')])).toEqual({ potion: 'spring-tonic', iced: true });
     expect(resolve([part('doubt', 'flesh'), ICE, part('doubt', 'flesh')])).toEqual({ potion: 'restoring-draught' });
     expect(resolve([ICE])).toEqual({ potion: FALLBACK });
     expect(resolve([part('doubt', 'heart'), part('panic', 'heart'), ICE])).toMatchObject({ potion: ECHO, iced: true });

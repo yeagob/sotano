@@ -166,6 +166,31 @@ const twin = (h: GameT, e: Any): Any => beings(h).find(o => o.def === e.def && o
 describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', () => {
   const T = { timeout: 60000 };
 
+  it('persists active potion time and ice through real snapshot and Continue', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    x.potions.drink({ potion: 'spring-tonic', iced: true }); x.potions.drink({ potion: 'ember-tonic' });
+    x.potions.tick(17.5);
+    const { h, first } = await roundTrip(g);
+    expect(first.player.potions.find(a => a.potion === 'spring-tonic')).toMatchObject({ seconds: 282.5, totalSeconds: 300 });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'spring-tonic')).toMatchObject({ seconds: 282.5, totalSeconds: 300 });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'ember-tonic')).toMatchObject({ seconds: 162.5, totalSeconds: 180 });
+  });
+
+  it('continues an old run with room and floor effects using a conservative conversion', T, async () => {
+    const { Game } = await import('../src/game/game');
+    const g = await calmGame(), x = g as Any;
+    x.potions.drink({ potion: 'ember-tonic' }); x.potions.drink({ potion: 'spring-tonic' });
+    const snapshot = g.snapshot(1000)!;
+    for (const effect of snapshot.player.potions) {
+      delete effect.seconds; delete effect.totalSeconds;
+      effect.rooms = effect.potion === 'ember-tonic' ? 2 : 0;
+    }
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    expect(h.resume(decodeRunSnapshot(encodeRunSnapshot(snapshot))!)).toEqual({ ok: true });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'ember-tonic')).toMatchObject({ seconds: 120, totalSeconds: 120 });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'spring-tonic')).toMatchObject({ seconds: 240, totalSeconds: 240 });
+  });
+
   it('ice wardens: actual game entry, terrain edits, head and leg wounds and Continue', T, async () => {
     const { WARDEN_CELLS } = await import('../src/entities/ice-giants');
     {

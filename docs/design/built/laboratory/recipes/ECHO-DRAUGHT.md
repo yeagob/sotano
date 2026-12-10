@@ -6,7 +6,7 @@ A mixed bulb, of parts from patterns of different paths, brews an Echo: for a wh
 
 - **Bulb:** parts of two or more paths, with at least one part deeper than flesh (a mind, a heart or an essence), that no named recipe matches. Flesh of several paths alone is still the [tonic type](TYPES-AND-VARIANTS.md#the-tonic-type-flesh-alone).
 - **Effect:** the stats of one practice, exactly as the practice gives them.
-- **Duration:** two sealed rooms (three with ice). Drinking a second Echo ends the first: one Echo at a time.
+- **Duration:** 120 seconds (180 with ice). Drinking a second Echo ends the first: one Echo at a time.
 - **Which practice:** one whose path is one of the bulb's paths. Which one is fixed by the bulb itself, never by a roll: the same bulb, in any order, echoes the same practice in every run. Blocks in the bulb change which practice it is; ice does not.
 
 ## Which practices can be echoed

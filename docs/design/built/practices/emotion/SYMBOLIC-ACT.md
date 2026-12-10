@@ -17,14 +17,14 @@ A symbolic act reaches what words cannot: blocks you throw burst on impact.
 
 ## What it does
 
-Blocks you throw explode when they hit something (radius 1.8, can hurt you). Throw strength x1.3.
+Blocks you throw explode when they hit something; harder materials make stronger explosions that can hurt you. Throw strength x1.3.
 
 ## Stats and events
 
 - throw strength: x1.3
 - when a block is thrown: marked as volatile
 - when a block is kicked (including one that falls on you while your hands are full, or a thrown block you kick later): the volatile mark is removed, so it does not explode (#198). Somatic Release arms kicks again.
-- when a thrown block lands: if it is volatile, it explodes (radius 1.8, 14 damage)
+- when a thrown block lands: if volatile, it explodes. Dirt (3 HP) uses radius 1.8 and 14 block damage. Scale is √(clamp(material HP, 3, 160) / 3): block damage is 14 × scale and radius is min(3, 1.8 × √scale). Actor damage is the standard explosion damage multiplied by min(2, √scale); direct cube-impact damage and Sky exemptions remain unchanged.
 
 ## Synergies and chakra
 
