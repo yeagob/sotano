@@ -1235,6 +1235,10 @@ export const ES: Catalog = {
     'keycap.inventory.pad': 'Y',
     'keycap.inventory.touch': 'Prácticas',
     'keycap.inventory.verb': 'tus prácticas',
+    'keycap.map.key': 'M',
+    'keycap.map.pad': 'Vista',
+    'keycap.map.touch': 'Menú: Mapa',
+    'keycap.map.verb': 'abrir mapa',
 
     // ── achievements (ACHIEVEMENTS §1): name and description of each of the 36 ──
     'achievement.boss.resistance.destroyed.name': 'Empieza la obra',

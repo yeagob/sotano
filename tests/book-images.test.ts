@@ -17,7 +17,6 @@ const MAX_BYTES = 60 * 1024;
 
 // The lesson pictures that are not captured yet, with the reason (scripts/book-captures.mjs, PENDING).
 const PENDING: Record<string, string> = {
-  ring: 'the minimap of the whole Roots needs a real run of floor 0; the sandbox is one room',
   drink: 'a flask on top of the hand: the sandbox hand carries blocks and parts, not potions',
   paths: 'the practices tab of the inventory screen: the sandbox does not open the inventory yet',
   state: 'the banner of a chakra opening: shown only after four practices of one chakra',

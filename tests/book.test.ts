@@ -608,9 +608,11 @@ describe('panel ids (BOOK-DATA §2): page, room and side, unique, the same in bo
     expect(panelIdOf(1, 'roots-mend', 'north')).toBe('1-potions-n');
     expect(panelIdOf(1, 'roots-pit', 'north')).toBe('1-build-n');
     expect(panelIdOf(1, 'roots-pit', 'south')).toBe('1-imagination-s');
+    expect(panelIdOf(1, 'roots-bridge', 'north')).toBe('1-map-n');
     for (const lang of ['en', 'es'] as const) {
       const book = shipped(lang);
       expect(panelById(book, '1-pit-s')).toBe(panelById(book, '1-imagination-s'));
+      expect(panelById(book, '1-bridge-n')).toBe(panelById(book, '1-map-n'));
     }
   });
 

@@ -63,7 +63,7 @@ The tables are generated from the English file; the Spanish file has the same id
 | mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart. |  | bestiary/mossling |
 | pit N | 1-build-n | lesson | Building | Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places. | place | lesson/pit |
 | pit S | 1-imagination-s | plate | Beings of Imagination (Wonder) | Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear. |  | bestiary/wonder |
-| bridge N | 1-bridge-n | lesson | A bridge | Stand at the edge, place a block in front of you, step onto it, and do it again. | place | lesson/bridge |
+| bridge N | 1-map-n | lesson | Map | See where you are and which rooms you know. Zoom with + and −. Colored dots mark nearby visible items. | map | lesson/ring |
 | bridge S | 1-bridge-s | plate | Rootling (A creature of the roots) | It potters along on two short legs, never too close to you and never too far away. |  | bestiary/rootling |
 | seal N | 1-seal-n | lesson | Keys and bombs | Keys open locks. Bombs burst, and can hurt you too. You count them; they take no hand. |  | lesson/counters |
 | seal S | 1-seal-s | lesson | Bombs | Obsidian is too hard for intentions. Break the dirt in the wall, or drop a bomb with bad intentions. | bomb | lesson/bomb |

@@ -22,7 +22,7 @@ export const SIDES = ['north', 'south'] as const;
 export type Side = (typeof SIDES)[number];
 
 /** The actions a key cap can draw (BOOK-DATA §5). */
-export const KEY_ACTIONS = ['move', 'jump', 'cast', 'polarity', 'place', 'throw', 'bomb', 'drink', 'inventory'] as const;
+export const KEY_ACTIONS = ['move', 'jump', 'cast', 'polarity', 'place', 'throw', 'bomb', 'drink', 'inventory', 'map'] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 
 /** The actions a `{placeholder}` may name: the lesson controls, plus drink (BOOK-DATA §3). */
@@ -227,6 +227,7 @@ const PANEL_IDS: Readonly<Record<string, string>> = {
   '1-mend-n': '1-potions-n',
   '1-pit-n': '1-build-n',
   '1-pit-s': '1-imagination-s',
+  '1-bridge-n': '1-map-n',
 };
 
 /** Canonical ID for a stable panel slot. Unlisted slots retain the page-room-side ID (BOOK-DATA §2). */

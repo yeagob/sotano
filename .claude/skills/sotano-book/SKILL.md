@@ -76,7 +76,7 @@ Every string: not empty, no `<` or `>`, no leading, trailing or double space. A 
 ## 5. Placeholders and key caps
 
 - **`{action}`** in the `text` of a lesson or plate only: it is replaced with the control's label on the player's device, in the book's language (`controls.<action>.key|pad|touch`). Allowed: the lesson controls of `LESSON_CONTROLS` (`src/input/labels.ts`) plus `drink`. Budgets count the longest label: `{cast}` counts as "The bead of light (hold; drag to aim)", 37 characters in English, so a lesson text with `{cast}` has about 86 left.
-- **`key`** on a lesson draws a key cap: the control on the player's device and a verb. Allowed: `move, jump, cast, polarity, place, throw, bomb, drink, inventory` (`KEY_ACTIONS`). Its labels are message keys `keycap.<action>.key|pad|touch|verb`, each ≤ 14 characters in both languages (BOOK-DATA §5). A key cap labels an existing binding; a new control goes through `sotano-controls` first.
+- **`key`** on a lesson draws a key cap: the control on the player's device and a verb. Allowed: `move, jump, cast, polarity, place, throw, bomb, drink, inventory, map` (`KEY_ACTIONS`). Its labels are message keys `keycap.<action>.key|pad|touch|verb`, each ≤ 14 characters in both languages (BOOK-DATA §5). A key cap labels an existing binding; a new control goes through `sotano-controls` first.
 
 ## 6. Quotations
 

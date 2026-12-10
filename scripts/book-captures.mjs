@@ -28,7 +28,6 @@ catch { ({ chromium } = await import('playwright').catch(() => { console.error('
 // Lesson images that the sandbox cannot stage yet. Each is named here with its reason and is not captured;
 // tests/book-images.test.ts lists the same ids as pending, so the gap is explicit, never faked.
 const PENDING = {
-  ring: 'the minimap of the whole Roots needs a real run of floor 0; the sandbox is one room',
   drink: 'a flask on top of the hand: the sandbox hand carries blocks and parts, not potions',
   paths: 'the practices tab of the inventory screen: the sandbox does not open the inventory yet',
   state: 'the banner of a chakra opening: shown only after four practices of one chakra, not in the sandbox',
@@ -52,6 +51,7 @@ const E = (element, x0, h0, z0, x1, h1, z1) => ({ at: [x0, h0, z0, x1, h1, z1], 
 // and `toll` open that screen, `keep` leaves those DOM ids visible, `lab` is the lab script (ticks, actions),
 // `prep` is JS run in the page with `S` (the sandbox console), `W` (room-local to world) and `g` (the game).
 const LESSONS = [
+  { name: 'ring', map: true, seed: 'S2AA-AABL' },
   { name: 'blocks', floor: 0, rows: grid(11, 9), place: [B('dirt', 2, 0, 2, 3, 1, 2), B('stone', 4, 0, 2, 5, 1, 2), B('crate', 6, 0, 2, 7, 1, 2), B('dirt', 8, 0, 2, 8, 1, 2)],
     eye: [5, 1.62, 7.5], at: [5, 1, 2],
     prep: `const m = g.missiles.launch(...W(5, 1.4, 7.5), 0, -0.04, -1, 'positive'); S.sb.step(14);` },
@@ -333,6 +333,64 @@ async function captureReal(browser, url, l) {
   }
 }
 
+/** A real explored floor map. Crop to the graph and numeric zoom controls so the asset serves both locales. */
+async function captureMap(browser, url, lesson) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  try {
+    await page.goto(`${url}?seed=${lesson.seed}`);
+    await page.waitForFunction(() => window.S?.game?.floors.has(0), null, { timeout: 120000 });
+    await page.locator('#play').click();
+    await page.waitForFunction(() => window.S.game.input.playing && window.S.game.room >= 0);
+    // Walk under normal collisions from the start until the adjoining room is recorded.
+    const explored = await page.evaluate(() => {
+      const game = window.S.game;
+      game.input.keys.add('KeyW');
+      for (let frame = 0; frame < 450 && game.visited.size < 2; frame++) game.step(1 / 60);
+      game.input.keys.delete('KeyW');
+      return game.visited.size;
+    });
+    if (explored < 2) throw new Error('the map capture did not leave the start room');
+    await page.keyboard.press('KeyM');
+    const graph = page.locator('#starmap .view > svg');
+    await graph.waitFor();
+    await page.locator('#starmap [data-act="map-zoom-in"]').click();
+    if (await page.locator('#starmap output').innerText() !== '150%') throw new Error('map zoom did not open at 150%');
+    await page.mouse.move(110, 630);
+    await page.locator('#starmap button:focus').evaluateAll(nodes => nodes.forEach(node => node.blur()));
+    const view = await graph.boundingBox();
+    const controls = await page.locator('#starmap .zoom-controls').boundingBox();
+    if (!view || !controls) throw new Error('map image and zoom controls are not both visible');
+    const x = Math.round(view.x - 14), y = Math.round(controls.y - 7);
+    const png = await page.screenshot({ clip: {
+      x, y, width: Math.round(view.x + view.width + 14) - x, height: Math.round(view.y + view.height + 8) - y,
+    } });
+    // Match the wall lesson's centre crop without losing the two zoom controls.
+    const bytes = await page.evaluate(async ({ png, width, height }) => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + png;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#18140f'; ctx.fillRect(0, 0, width, height);
+      ctx.imageSmoothingEnabled = false;
+      const w = 332, h = Math.round(img.height * w / img.width);
+      ctx.drawImage(img, (width - w) / 2, (height - h) / 2, w, h);
+      return canvas.toDataURL('image/webp', 0.9).split(',')[1];
+    }, { png: png.toString('base64'), width: OUT[0], height: OUT[1] });
+    if (errors.length) throw new Error(errors.join('\n'));
+    const webp = Buffer.from(bytes, 'base64');
+    if (webp.length > 60 * 1024) throw new Error('map capture exceeds the book image budget');
+    writeFileSync(join(outDir, 'ring.webp'), webp);
+    return 0;
+  } catch (error) {
+    console.log(`✗ ring: ${error}`);
+    return 1;
+  } finally { await page.close(); }
+}
+
 const server = await createServer({ root, logLevel: 'error', server: { port: 0 } });
 await server.listen();
 const url = server.resolvedUrls.local[0];
@@ -340,6 +398,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 let failed = 0;
 try {
   for (const l of jobs) {
+    if (l.map) { failed += await captureMap(browser, url, l); continue; }
     if (l.real) { failed += await captureReal(browser, url, l); continue; }
     const job = { ...l, scenario: scenarioOf(l) };
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: l.dpr ?? 1 });

@@ -1242,6 +1242,10 @@ const messages = {
   'keycap.inventory.pad': 'Y',
   'keycap.inventory.touch': 'Practices',
   'keycap.inventory.verb': 'your practices',
+  'keycap.map.key': 'M',
+  'keycap.map.pad': 'View',
+  'keycap.map.touch': 'Menu: Map',
+  'keycap.map.verb': 'open map',
 
   // ── achievements (ACHIEVEMENTS §1): name and description of each of the 36 ──
   'achievement.boss.resistance.destroyed.name': 'The Work Begins',

@@ -27,7 +27,7 @@
           "south": { "id": "1-imagination-s", "layout": "plate", "title": "Seres de la imaginación", "subtitle": "Maravilla", "text": "Viven en las raíces y el árbol. Las intenciones positivas los hacen crecer; las negativas pueden ocultarlos.", "image": "bestiary/wonder" }
         },
         "roots-bridge": {
-          "north": { "id": "1-bridge-n", "layout": "lesson", "title": "Un puente", "text": "Ponte en el borde, coloca un bloque delante, súbete a él y vuelve a empezar.", "image": "lesson/bridge", "key": "place" },
+          "north": { "id": "1-map-n", "layout": "lesson", "title": "Mapa", "text": "Mira dónde estás y qué salas conoces. Acerca con + o aleja con −. Los puntos de color son objetos cercanos visibles.", "image": "lesson/ring", "key": "map" },
           "south": { "id": "1-bridge-s", "layout": "plate", "title": "Raicilla", "subtitle": "Una criatura de las raíces", "text": "Pasea sobre dos patitas cortas, ni muy cerca de ti ni muy lejos.", "image": "bestiary/rootling", "note": "Hazla crecer: quizá un regalo." }
         },
         "roots-seal": {
