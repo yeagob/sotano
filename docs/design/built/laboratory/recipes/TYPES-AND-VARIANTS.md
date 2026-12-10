@@ -39,7 +39,7 @@ Each path has one type, and each type has three variants. The variant is chosen 
 |---|---|---|---|---|
 | Body | Nimble | speed ×1.2 | speed ×1.3 | speed ×1.3, jump ×1.2 |
 | Mind | Lucid | shot speed ×1.2 | shot speed ×1.3 | shot speed ×1.3, range ×1.2 |
-| Emotion | Tender | luck +0.5 | luck +1 | luck +1, recovery ×1.2 |
+| Emotion | Tender | luck +0.5 | luck +1 | luck +1, invulnerability ×1.2 |
 | Will | Steadfast | damage ×1.2 | damage ×1.3 | damage ×1.3, fire rate ×1.2 |
 
 The body moves, the mind sees far and sends straight, the emotions keep the player and bring them gifts, and the will strikes. The named recipes of each path stay the special forms of their path (the Spring Tonic for one body heart, the Ember Tonic for one will heart, the Clear Infusion for two minds of two mind patterns, and so on); the type answers the bulbs they do not.
