@@ -44,7 +44,7 @@ Colour tiers: Black, Yellow and Red, their numbers, their chances by floor and t
 | [Panic](PANIC.md) | all floors (more often from floor 3) | built | Rushes at you, swells in three steps and bursts |
 | [Autopilot](AUTOPILOT.md) | 1–2 | built | Walks a fixed loop and charges along it when you cross it |
 | [Impulse](IMPULSE.md) | 1–2 | built | Crouches and leaps to where you stand |
-| [Procrastination](PROCRASTINATION.md) | 2–5 | built | Slow; every hit splits it into smaller Laters |
+| [Procrastination](PROCRASTINATION.md) | 2–5 | built | Slow; every hit splits it into Excuse and Lesser Excuse |
 | [Procrastination B](PROCRASTINATION-B.md) | split only | built | The middle split of Procrastination; splits again |
 | [Procrastination C](PROCRASTINATION-C.md) | split only | built | The smallest split: fast, eight health |
 | [Distraction](DISTRACTION.md) | 1–5 | built | Erratic flyer that circles you at a distance |
@@ -60,7 +60,7 @@ Colour tiers: Black, Yellow and Red, their numbers, their chances by floor and t
 | [Overload](UNDERTOW.md) | 3–4 | partial | Walks in water and sends a wave across the room |
 | [Rumination](RUMINATION.md) | 3–4 | partial | Moves through blocks after you and fires a long line |
 | [Scarcity](SCARCITY.md) | 3–4 | partial | Steals pickups and runs; gives them back plus one on release |
-| [Second-Guessing](SECOND-GUESSING.md) | 3–7 | partial | Walks with pauses and lunges |
+| [Insecurity](SECOND-GUESSING.md) | 3–7 | partial | Walks with pauses and lunges |
 | [Diogenes](BACKLOG.md) | 5–9 | partial | Walks and throws crates at you |
 | [Noise](NOISE.md) | 4–9 | partial | One fast flitting Noise; the swarm is not built |
 | [Perfectionism](PERFECTIONISM.md) | 3–6 | partial | Its plates absorb all damage until they are broken |
@@ -78,6 +78,6 @@ Colour tiers: Black, Yellow and Red, their numbers, their chances by floor and t
 | [Apathy](NUMBNESS.md) | 9 | partial | A slow walker that leaves slowing fields |
 | [Cynicism](CYNICISM.md) | 9 | partial | Stands still and mutes your casting in its ring |
 | [Isolation](ISOLATION.md) | 9 | partial | Raises one wall of ice across the room, once |
-| [What If](WHAT-IF.md) | 9 | partial | Drifts through blocks and fires at you |
+| [What If It Goes Wrong?](WHAT-IF.md) | 9 | partial | Drifts through blocks and fires at you |
 
 Floors are the roster's ranges in [src/content/tables/enemies.ts](../../../../src/content/tables/enemies.ts). Where a card gives other floors, the difference is an open question.

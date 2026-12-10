@@ -254,6 +254,8 @@ function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGu
 }
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
+  const exteriorPartClaims = o.exteriorPartClaims === undefined ? undefined : arr(o.exteriorPartClaims, 'exteriorPartClaims', (v, w) => typeof v === 'string' && /^(ice-giant|mountain-goat|golden-eagle|harbour-ray|harbour-shark):[a-zA-Z0-9,._:\-]{1,100}$/.test(v) ? v : bad(w));
+  if (exteriorPartClaims && (exteriorPartClaims.length > 256 || new Set(exteriorPartClaims).size !== exteriorPartClaims.length)) bad('exteriorPartClaims');
   const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < RAY_SLOTS ? v as number : bad(w));
   if (harbourSpent && new Set(harbourSpent).size !== harbourSpent.length) bad('harbourSpent');
   const mountainWildlife = o.mountainWildlife === undefined ? undefined : (() => {
@@ -302,10 +304,13 @@ function extra(x: unknown): ExtraPart {
     ...(iceBeamBlocks === undefined ? {} : { iceBeamBlocks }),
     ...(o.iceGuards === undefined ? {} : { iceGuards: parseIceGuards(o.iceGuards, iceCount ?? 3) }),
     ...(harbourSpent ? { harbourSpent } : {}),
+    ...(exteriorPartClaims ? { exteriorPartClaims } : {}),
     ...(mountainWildlife ? { mountainWildlife } : {}),
     worm: nullable(o.worm, 'worm', (v, w) => {
       const m = obj(v, w);
       return {
+        ...(m.sanctuary !== undefined ? { sanctuary: bool(m.sanctuary, w) } : {}),
+        ...(m.returnRemaining !== undefined ? { returnRemaining: num(m.returnRemaining, w) } : {}),
         state: oneOf(m.state, w, ['hidden', 'gone', 'dead'] as const), warmth: num(m.warmth, w), tamed: bool(m.tamed, w),
         rodeTame: bool(m.rodeTame, w), rewarded: bool(m.rewarded, w), walked: num(m.walked, w), appearances: int(m.appearances, w),
         windows: arr(m.windows, w, num), rng: words(m.rng, w),

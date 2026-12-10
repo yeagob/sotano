@@ -92,12 +92,19 @@ export function specificity(r: Recipe): readonly [number, number] {
 
 const moreSpecific = (a: readonly [number, number], b: readonly [number, number]) => a[0] - b[0] || a[1] - b[1];
 
+/** Potion affinities do not change projection paths or the bestiary. */
+const EXTERIOR_POTION_PATH: Readonly<Record<string, string>> = {
+  'ice-giant': 'will', 'mountain-goat': 'body', 'golden-eagle': 'body',
+  'harbour-ray': 'emotion', 'harbour-shark': 'mind',
+};
+const potionPath = (source: string): string | null => EXTERIOR_POTION_PATH[source] ?? pathOf(source);
+
 function fits(s: Slot, c: Carried): boolean {
   if ('materials' in s) return typeof c === 'number' && s.materials.includes(c);
   if (typeof c !== 'object' || isFlask(c) || c.kind !== s.part) return false;
   if (s.pattern && c.source !== s.pattern) return false;
   if (s.lineage && lineageOf(c.source) !== s.lineage) return false;
-  return !s.path || pathOf(c.source) === s.path;
+  return !s.path || potionPath(c.source) === s.path;
 }
 
 function permutations<T>(xs: readonly T[]): T[][] {
@@ -140,7 +147,7 @@ export function partsOf(cubes: readonly Carried[]): PartDef[] {
 const isFamilyPath = (p: string | null): p is FamilyPath => p !== null && p in FAMILIES;
 
 function pathsOf(parts: readonly PartDef[]): (string | null)[] {
-  return [...new Set(parts.map(p => pathOf(p.source)))];
+  return [...new Set(parts.map(p => potionPath(p.source)))];
 }
 
 export function familyOf(bulb: readonly Carried[]): PotionId | null {

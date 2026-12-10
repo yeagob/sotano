@@ -34,7 +34,7 @@ import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
 } from '../content/elements';
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
-import { rollParts } from '../content/parts';
+import { exteriorPart, rollParts } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId } from '../content/potions';
 import { COVENANT_PIECES } from '../content/presences/covenant';
@@ -695,6 +695,7 @@ export class Game {
   habitats!: HabitatLife;
   /** Authored Wu Wei discovery makes the coastal beings allies for the rest of this run. */
   private marinePeace = false;
+  private exteriorPartClaims = new Set<string>();
   private harbour: HarbourReefs | null = null;
   private harbourSharks: HarbourShark[] = [];
   private marineAllies = new Set<string>();
@@ -1115,6 +1116,7 @@ export class Game {
     this.portFittings?.dispose(); this.portFittings = null;
     this.marinePeace = false;
     this.marineAllies.clear();
+    this.exteriorPartClaims.clear();
     this.harbour = this.newHarbour(sandbox !== null);
     this.harbourSharks = SHARK_LANES.slice(0, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION ? SHARK_LANES.length : 2)
       .flatMap(([offshore,along],i) => this.newHarbourShark(sandbox !== null, offshore, along, i) ?? []);
@@ -1489,6 +1491,7 @@ export class Game {
       projectionSeq: [...this.projectionSeq],
       ...(this.iceGuards ? { iceGuards: this.iceGuards.save(), iceSquadCount: this.iceGuards.guards.length, iceBeamBlocks: this.iceGuards.saveBeamIce() } : {}),
       ...(this.harbour ? { harbourSpent: this.harbour.snapshot() } : {}),
+      ...(this.exteriorPartClaims.size ? { exteriorPartClaims: [...this.exteriorPartClaims].sort() } : {}),
       ...(mountainWildlife?.length ? { mountainWildlife } : {}),
       worm: w && this.wormRng ? { ...w.saveState(this.wormCheckpointAway()), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
@@ -1501,6 +1504,7 @@ export class Game {
 
   /** The run's logs and memories back (after the beings: `id` maps a saved actor id to its new one). */
   private restoreExtra(x: ExtraPart, laid: readonly Pickup[], id: (old: number) => number) {
+    this.exteriorPartClaims = new Set(x.exteriorPartClaims ?? []);
     this.tunnels.importCols(x.tunnels);
     this.releases.importState(x.releases.map(([f, defs, tiers]) => [f, defs, tiers as Tier[]]));
     if (x.elder) {
@@ -3368,6 +3372,15 @@ export class Game {
       rumble: () => { sfx3.tremor(); this.hud.shake(0.9); },
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
       excavatesLandmarks: t.biomes.outerLandmarks?.desert !== undefined,
+      footing: (x, y, z) => {
+        const m = this.world.get(x, y, z);
+        return m === MAT.diamond ? 'diamond' : m === MAT.sand ? 'sand' : 'other';
+      },
+      returnDraw: appearance => this.rng.fork('worm-return', appearance).next(),
+      guardianRipple: (x, y, z) => {
+        this.particles.burstRamp(x, y + .05, z, mat(MAT.sand).colors, 7, .8, .05);
+        sfxWorld.sandSettle(x, y, z);
+      },
       isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
       solidTerrain: solid,
       burrow: (x, y, z) => {
@@ -3480,7 +3493,7 @@ export class Game {
         spatial.cue('bolt', x + .5, y + .5, z + .5);
         return true;
       },
-      shatter: (x,y,z) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); },
+      shatter: (x,y,z,id) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); this.dropExteriorPart('ice-giant', `guard:${id}`, x, y, z); },
     }, this.seed);
     return squad;
   }
@@ -3578,7 +3591,7 @@ export class Game {
       const { x: s, y: f } = this.input.move, sin = Math.sin(this.player.yaw), cos = Math.cos(this.player.yaw);
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
-    const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z));
+    const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
     if (was === 'telegraph' && w.state === 'breach') { sfx2.boom(); this.hud.shake(0.6); }
     if (struck) {
       const h = w.head, dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
@@ -4006,9 +4019,10 @@ export class Game {
         return (!plan || xx<plan.x0-3 || xx>plan.x1+3 || zz<plan.z0-3 || zz>plan.z1+3)
           && t.biomeAt(xx,zz)===BIOME.mountains;
       },
-      spawn: (species, at, allied)=>{
+      spawn: (species, at, allied, slot)=>{
         const def=MOUNTAIN_WILDLIFE[species];
         const e=this.enemies.spawn(def,this.actors.newId(),-1,at.x,at.y,at.z,def.hp!,def.speed,0,new Set(['mountain-wildlife']));
+        e.tags.add(`mountain:${slot}`);
         if (allied) { e.faction='self'; e.hp=convertedHp(e.maxHp); }
         this.actors.add(e);
         return e;
@@ -4584,6 +4598,17 @@ export class Game {
     sfx3.polarity(this.polarity === 'negative');
   }
 
+  private dropExteriorPart(source: string, home: string, x: number, y: number, z: number): Pickup | null {
+    const claim = `${source}:${home}`;
+    if (this.exteriorPartClaims.has(claim)) return null;
+    const part = exteriorPart(this.rng.fork('exterior-parts', claim), source);
+    if (!part) return null;
+    this.exteriorPartClaims.add(claim);
+    const pickup = this.pickups.add('part', x, y + .6, z, -1, null, .3, part);
+    this.runSave?.request();
+    return pickup;
+  }
+
   private onEnemyDeath(e: Enemy) {
     if (e.tags.has('mountain-wildlife')) this.runSave?.request();
     const ice = this.iceWalls.get(e.id);
@@ -4619,6 +4644,13 @@ export class Game {
       const parts = rollParts(this.rng.fork('floor', floor, 'room', e.room % ROOM_ID_STRIDE, 'part', seq), e.def);
       if (e.tags.has('rooted')) parts.push(...rollParts(this.rng.fork('floor', floor, 'room', e.room % ROOM_ID_STRIDE, 'part', seq, 'rooted'), e.def));
       for (const part of parts) dropped.push(this.pickups.add('part', b.x, b.y + 0.6, b.z, e.room, null, 0.3, part));
+    }
+    if (e.room === -1 && e.hp <= 0) {
+      const home = [...e.tags].find(t => /^(?:shark|reef|mountain):[0-9]+$/.test(t));
+      if (home) {
+        const part = this.dropExteriorPart(e.def, home, b.x, b.y, b.z);
+        if (part) dropped.push(part);
+      }
     }
     this.ejectRewards(dropped, 3.2, 4);
     sfx3.dissolve();

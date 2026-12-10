@@ -141,7 +141,7 @@ export interface GiantWorld {
   solid(x: number, y: number, z: number): boolean;
   step(x: number, y: number, z: number, dx: number, dz: number): void;
   strike(points: number): void;
-  shatter(x: number, y: number, z: number): void;
+  shatter(x: number, y: number, z: number, id: number): void;
   /** True only for mutable, generated ice. Footing and architecture are checked before any write. */
   canCrushIce?(x: number, y: number, z: number): boolean;
   crushIce?(x: number, y: number, z: number): boolean;
@@ -903,7 +903,7 @@ export class IceGiants {
         g.fall += dt;
         if (g.fall >= .85) {
           g.state = 'shattered';
-          this.world.shatter(g.x, g.y + 1, g.z);
+          this.world.shatter(g.x, g.y + 1, g.z, g.id);
         }
         continue;
       }

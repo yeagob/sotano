@@ -441,6 +441,14 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     expect((h as Any).wormRng.state()).toEqual(x.wormRng.state());
   });
 
+  it('worm: Continue preserves refuge and remaining active sand time without re-rolling', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    x.worm.loadState({ ...x.worm.saveState(), state: 'dead', sanctuary: true, returnRemaining: 83.5 });
+    const { h } = await roundTrip(g);
+    expect((h as Any).worm.saveState()).toMatchObject({ state: 'dead', sanctuary: true, returnRemaining: 83.5 });
+    expect((h as Any).wormRng.state()).toEqual(x.wormRng.state());
+  });
+
   it('worm: a worm that is up refuses the save', T, async () => {
     const g = await calmGame(), x = g as Any;
     x.worm.state = 'cruise';
@@ -555,4 +563,39 @@ describe('sustained pursuit at the native ice castle', () => {
       expect(Math.hypot(flank.x - x, flank.z - z)).toBeLessThan(35);
     }
   });
+});
+
+it('takes one exterior claim from a true defeat through pickup, alchemy, Continue and New Run', { timeout: 120000 }, async () => {
+  const { HARBOUR_SHARK } = await import('../src/game/harbour-shark');
+  const g = await calmGame(encodeSeed(42));
+  const tag = 'shark:3', claim = 'harbour-shark:shark:3';
+  const defeat = (game: GameT) => {
+    const x = game as Any, b = game.player.body, def = HARBOUR_SHARK;
+    const e = x.enemies.spawn(def, x.actors.newId(), -1, b.x + .2, b.y, b.z, def.hp!, def.speed, def.contactDamage, new Set(['marine', tag]));
+    x.initMarine(e); x.actors.add(e);
+    const before = x.pickups.list.filter((p: Any) => p.type === 'part' && p.carried?.source === def.id).length;
+    x.intentTouch(e.id, e.maxHp * 20, 0, 0, 'intent', 'intent', 'negative', true);
+    expect(e.alive).toBe(false);
+    const after = x.pickups.list.filter((p: Any) => p.type === 'part' && p.carried?.source === def.id);
+    return after.slice(before);
+  };
+  const x = g as Any;
+  const [part] = defeat(g);
+  expect(part?.carried?.source).toBe(HARBOUR_SHARK.id);
+  part.delay = 0;
+  x.touchPickups();
+  expect(g.player.active).toBe(part.carried);
+  const a = g.dw.terrain!.biomes.outerLandmarks!.port!.stations!.find(p => p.kind === 'laboratory')!;
+  const y = g.dw.terrain!.surfaceY + a.d;
+  x.feedLab(a.x, y, a.z);
+  expect(x.labAt(a.x, y, a.z).bulb).toEqual([part.carried]);
+  x.hitLab(a.x, y, a.z, 'positive');
+  expect(x.pickups.list.some((p: Any) => p.type === 'flask' && p.carried?.potion !== 'plain-tonic')).toBe(true);
+  expect(settle(g)).toBeNull();
+  const { h, first } = await roundTrip(g);
+  expect(first.extra.exteriorPartClaims).toEqual([claim]);
+  expect(defeat(h)).toEqual([]);
+  h.newRun(encodeSeed(42));
+  expect((h as Any).exteriorPartClaims.size).toBe(0);
+  expect(defeat(h)).toHaveLength(1);
 });

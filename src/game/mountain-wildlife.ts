@@ -53,7 +53,7 @@ export interface MountainWildlifeHost {
   /** Natural terrain without persisted edits; used only as starting point for the live support/air check. */
   ground(x: number, z: number): number;
   legal(x: number, z: number): boolean;
-  spawn(species: MountainSpecies, at: Vec3, ally: boolean): Enemy;
+  spawn(species: MountainSpecies, at: Vec3, ally: boolean, slotId: number): Enemy;
   remove(e: Enemy): void;
   /** Apply the same allied state as a successful positive conversion. */
   tame(e: Enemy): void;
@@ -240,7 +240,7 @@ export class MountainWildlife {
     for (const slot of near) {
       const home=this.findHome(slot);
       if (!home || flat(home,p)<MOUNTAIN_LIFE.minSpawn || Math.abs(home.y-p.y)>24) continue;
-      const enemy=this.host.spawn(slot.species,home,this.memory.get(slot.id)==='ally');
+      const enemy=this.host.spawn(slot.species,home,this.memory.get(slot.id)==='ally',slot.id);
       this.live.set(slot.id,{slot,home,enemy,stage:'patrol',time:slot.id*.67,left:0,aim:{x:1,y:0,z:0},speed:0,bank:0,dust:0,turn:0,struck:false});
       if (this.live.size>=MOUNTAIN_LIFE.maxActive) break;
     }
