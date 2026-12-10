@@ -183,6 +183,54 @@ const twin = (h: GameT, e: Any): Any => beings(h).find(o => o.def === e.def && o
 describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', () => {
   const T = { timeout: 60000 };
 
+  it('continues a projection ally and its exact offered exchange gift without another roll', T, async () => {
+    const { Game } = await import('../src/game/game');
+    const { PRESENCE_BY_ID } = await import('../src/content/presences');
+    const { countAllyRoom } = await import('../src/game/ally-gifts');
+    const g = await calmGame(), x = g as Any, b = g.player.body;
+    const r = x.rooms.get(g.player.room);
+    expect(r).toBeTruthy();
+    const demand = `${r.id}:listener:heart`;
+    const slot = Array.from({ length: 64 }, (_, n) => n)
+      .find(n => g.rng.fork('ally-gift', n, 'exchange', demand).chance(.20))!;
+    expect(slot).toBeDefined();
+    x.nextAllyGiftSlot = slot;
+    const ally = x.spawnEnemy('doubt', r, 240, b.x + 1.5, b.y, b.z + 0.3);
+    ally.spawning = 0;
+    x.convert(ally);
+    const history = ally.allyGifts;
+    expect(history.slot).toBe(slot);
+    for (const id of [...x.rooms.keys()].slice(0, 4) as number[]) countAllyRoom(history, id, history.joinedMs + 1);
+    const spec = PRESENCE_BY_ID.get('listener')!;
+    const listener = x.enemies.spawn(spec, x.actors.newId(), r.id, b.x + 1.6, b.y, b.z, 1, 0, 0, new Set(['presence']));
+    listener.faction = 'neutral';
+    listener.spawning = 0;
+    x.actors.add(listener);
+    x.updatePresences();
+    expect(history.exchanges).toEqual([demand]);
+    expect(history.given).toEqual(['heart']);
+    expect(x.pendingPresenceOffer).toBeNull(); // a gift is not payment
+    expect(listener.tags.has('met')).toBe(false);
+    expect(x.pickups.list.filter((p: Any) => p.carried?.id === 'doubt.heart').length).toBe(1);
+    for (let n = 0; n < 180; n++) x.pickups.update(1 / 60, (xs: number, ys: number, zs: number) => x.solid(xs, ys, zs));
+    expect(settle(g)).toBeNull();
+    const original = decodeRunSnapshot(encodeRunSnapshot(g.snapshot(1000)!))!;
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ'), y = h as Any;
+    expect(h.resume(original)).toEqual({ ok: true });
+    const continued = twin(h, ally);
+    expect(continued?.allyGifts).toEqual(history);
+    expect(y.nextAllyGiftSlot).toBe(slot + 1);
+    expect(y.pickups.list.filter((p: Any) => !p.taken && p.carried?.id === 'doubt.heart').length).toBe(1);
+    y.updatePresences();
+    expect(y.pickups.list.filter((p: Any) => !p.taken && p.carried?.id === 'doubt.heart').length).toBe(1);
+    expect(y.pendingPresenceOffer).toBeNull();
+    // A compatible snapshot written before the feature keeps the ally, but accrues future rooms from zero.
+    delete original.projections.nextAllyGiftSlot;
+    for (const row of original.projections.list) delete row.allyGifts;
+    expect(h.resume(original)).toEqual({ ok: true });
+    expect(twin(h, ally)?.allyGifts).toMatchObject({ rooms: [], trials: 0, given: [], exchanges: [] });
+  });
+
   it('persists active potion time and ice through real snapshot and Continue', T, async () => {
     const g = await calmGame(), x = g as Any;
     x.potions.drink({ potion: 'spring-tonic', iced: true }); x.potions.drink({ potion: 'ember-tonic' });

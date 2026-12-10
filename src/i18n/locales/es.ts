@@ -820,6 +820,7 @@ export const ES: Catalog = {
     'toast.polarityNegative': 'Mala intención: rompe y destruye',
     'toast.polarityHint': 'Las buenas intenciones solo curan. Para romper, cambia a las malas: {polarity}.',
     'toast.converted': 'Una proyección se vuelve a tu lado',
+    'toast.allyGift': 'Un aliado te ha dejado {item}.',
     'hud.impair.slow': 'Lentitud',
     'hud.impair.freeze': 'Congelación',
     'hud.impair.mute': 'Silencio',

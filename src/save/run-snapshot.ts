@@ -95,9 +95,13 @@ export interface SavedProjection {
   hp: number; maxHp: number;
   scale: number;
   tags: string[];
+  /** Optional, assigned on conversion. Older runs do not retroactively grant room credit. */
+  allyGifts?: import('../game/ally-gifts').AllyGiftMemory;
 }
 
 export interface ProjectionsPart {
+  /** Next unused ally gift random identity, independent of regenerated actor ids. */
+  nextAllyGiftSlot?: number;
   list: SavedProjection[];
   spawnSeq: [number, number][];
   projectionTier: [number, string][];

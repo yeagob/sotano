@@ -35,7 +35,7 @@ import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
 } from '../content/elements';
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
-import { exteriorPart, rollParts, PART_BY_ID } from '../content/parts';
+import { exteriorPart, PART_BY_ID, rollParts, type PartDef } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId } from '../content/potions';
 import { COVENANT_PIECES } from '../content/presences/covenant';
@@ -225,6 +225,10 @@ import { ASCENSION } from '../sky/totality/ascension';
 import { IlluminationFinale } from './illumination-finale';
 import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
 import { ALLY_KINDS, AllyTally, allyKindOf, type AllyKind } from './ally-tally';
+import {
+  ALLY_GIFT_REACH, ALLY_GIFT_ROOMS, copyAllyGiftMemory, countAllyRoom, missingAllyExchangeParts,
+  newAllyGiftMemory, rejoinForGifts, rollAllyExchange, rollAllyStation, type AllyExchangeNeed,
+} from './ally-gifts';
 import { AscentCompanions, roster } from './ascent-companions';
 import { CompanionView } from '../render/companion-view';
 import { MeditationAudio } from '../audio/meditation';
@@ -390,7 +394,7 @@ interface RoomState {
 }
 
 /** A challenge room: every time you walk in, three waves (harder each wave and each visit). */
-interface ChallengeState { entries: number; wave: number; active: boolean; done: boolean; queue: string[]; next: number; wasInside: boolean }
+interface ChallengeState { entries: number; wave: number; active: boolean; shut: boolean; done: boolean; queue: string[]; next: number; wasInside: boolean }
 const CHALLENGE_WAVES = 3;
 const WAVE_GAP = 1.4;
 /** The breath between two waves of a normal room (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
@@ -460,6 +464,10 @@ export class Game {
   private sky: SkyRealm | null = null;
   /** The run's friends by kind (ally-tally.ts), fed from factionChange and the sky's won guardians; never saved. */
   private allies = new AllyTally();
+  /** Projection gift identities are not runtime actor IDs, which can change on Continue. */
+  private nextAllyGiftSlot = 0;
+  /** Bounces or phase through both halves of an alembic never spend a second trial for the same projectile. */
+  private allyGiftShots = new WeakSet<object>();
   /** The ascent companions (ILLUMINATION.md §3): null until the first checkpoint of the final ascent. */
   private companions: AscentCompanions | null = null;
   private companionView: CompanionView | null = null;
@@ -911,7 +919,7 @@ export class Game {
         if (t.polarity === 'positive') this.hud.bookPanel(canvas);
         return true;
       },
-      hitBlock: (hit, t) => this.intentHitsBlock(hit, t.mining, t.polarity),
+      hitBlock: (hit, t, shot) => this.intentHitsBlock(hit, t.mining, t.polarity, shot),
       absorbAt: (x, y, z, r) => this.absorbBlocksAt(x, y, z, r),
       debrisAt: (x, y, z, r) => this.debrisAt(x, y, z, r),
       hitDebris: (i, v, t) => {
@@ -1193,6 +1201,8 @@ export class Game {
     });
     this.potions.clear();
     this.floors.clear(); this.labs.clear(); this.kitchens.clear(); this.rooms.clear(); this.activated.clear(); this.roomState.clear(); this.challenges.clear(); this.omens = []; this.spawnSeq.clear(); this.summoner.clear(); this.projectionSeq.clear(); this.projectionTier.clear(); this.bossRooms.clear(); this.bossUsed.clear(); this.chests = []; this.spits = [];
+    this.nextAllyGiftSlot = 0;
+    this.allyGiftShots = new WeakSet();
     this.bus = createBus();
     attachDevlog(this.bus);
     this.resetEnding();
@@ -1441,9 +1451,11 @@ export class Game {
         kitchens: [...this.kitchens].map(([at, k]) => ({ at, cooks: k.cooks })),
       },
       projections: {
+        ...(this.nextAllyGiftSlot > 0 ? { nextAllyGiftSlot: this.nextAllyGiftSlot } : {}),
         list: beings.map(e => ({
           id: e.id, def: e.def, tier: e.tier ?? 'black', faction: e.faction, room: e.room, x: e.body.x, y: e.body.y, z: e.body.z,
           yaw: e.face ?? 0, hp: e.hp, maxHp: e.maxHp, scale: e.scale, tags: [...e.tags],
+          ...(e.allyGifts ? { allyGifts: copyAllyGiftMemory(e.allyGifts) } : {}),
         })),
         spawnSeq: [...this.spawnSeq],
         projectionTier: [...this.projectionTier],
@@ -1634,7 +1646,7 @@ export class Game {
       const st = this.roomState.get(f.id);
       if (st) { st.cleared = f.cleared; st.started = f.started; st.sealed = false; }
     }
-    for (const c of r.challenges) this.challenges.set(c.room, { entries: c.entries, wave: 0, active: false, done: c.done, queue: [], next: 0, wasInside: false });
+    for (const c of r.challenges) this.challenges.set(c.room, { entries: c.entries, wave: 0, active: false, shut: false, done: c.done, queue: [], next: 0, wasInside: false });
     for (const q of r.bosses) {
       const room = this.floors.get(q.floor)?.rooms.find(x => x.type === 'boss');
       if (room) this.bossRooms.set(q.floor, { room: room.id, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open, warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded });
@@ -1778,6 +1790,7 @@ export class Game {
   private restoreProjections(s: RunSnapshot): Map<number, number> {
     const free = this.enemies.list.filter(e => e.alive && this.rooms.has(e.room)), used = new Set<Enemy>();
     const remap = new Map<number, number>();
+    this.nextAllyGiftSlot = s.projections.nextAllyGiftSlot ?? 0;
     for (const q of s.projections.list) {
       let e = free.find(x => !used.has(x) && x.def === q.def && x.room === q.room);
       if (!e) {
@@ -1791,6 +1804,10 @@ export class Game {
       Object.assign(e.body, { x: q.x, y: q.y, z: q.z, vx: 0, vy: 0, vz: 0 });
       e.faction = q.faction as Faction; e.spawning = 0;
       e.maxHp = q.maxHp; e.hp = q.hp; e.tags = new Set(q.tags);
+      if (q.allyGifts && this.canGiveAllyGifts(e)) e.allyGifts = copyAllyGiftMemory(q.allyGifts);
+      else if (e.faction === 'self' && this.canGiveAllyGifts(e)) {
+        e.allyGifts = newAllyGiftMemory(this.nextAllyGiftSlot++, Math.max(0, Math.round(s.header.playMs)));
+      }
       if (q.yaw !== 0 || e.face !== undefined) e.face = q.yaw;
       if (e.scale !== q.scale) setScale(e, q.scale);
     }
@@ -4631,6 +4648,11 @@ export class Game {
   private convert(e: Enemy) {
     e.hp = convertedHp(e.maxHp);
     this.setFaction(e, 'self', 'polarity');
+    if (this.canGiveAllyGifts(e)) {
+      if (e.allyGifts) rejoinForGifts(e.allyGifts, this.allyGiftClock());
+      else e.allyGifts = newAllyGiftMemory(this.nextAllyGiftSlot++, this.allyGiftClock());
+      this.runSave?.request();
+    }
     if (e.tags.has('mountain-wildlife')) this.runSave?.request();
     this.seeVariation(e);
     if (isMarine(e.def)) {
@@ -4648,6 +4670,94 @@ export class Game {
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 16, 2.2, 0.06);
     sfx3.converted();
     this.hud.toast('toast.converted');
+  }
+
+  private canGiveAllyGifts(e: Enemy): boolean {
+    return this.rooms.has(e.room) && (e.spec.kind ?? 'projection') === 'projection'
+      && !e.tags.has('presence') && !e.tags.has(MENDED_TAG);
+  }
+
+  private allyGiftClock(): number {
+    return Math.max(0, Math.round((this.time - this.playStart) * 1000));
+  }
+
+  /** Only allies actually in the room when it clears get credit. Room identity alone is not a physical presence. */
+  private creditAllyRoom(r: RoomInfo): void {
+    if (this.player.room !== r.id) return;
+    const now = this.allyGiftClock();
+    for (const e of this.enemies.list) {
+      const b = e.body;
+      if (!e.allyGifts || !e.alive || e.hidden || e.faction !== 'self' || e.room !== r.id
+        || b.y <= r.y0 - 3 || b.y >= r.y0 + r.height || !inRoomSpace(r, b.x, b.z)) continue;
+      countAllyRoom(e.allyGifts, r.id, now);
+    }
+  }
+
+  /** Same-room companions within throwing reach, in stable order even if actor ids changed on Continue. */
+  private nearbyGiftAllies(): (Enemy & { allyGifts: NonNullable<Enemy['allyGifts']> })[] {
+    const b = this.player.body;
+    if (this.player.room < 0 || !this.player.alive) return [];
+    return this.enemies.list.filter((e): e is Enemy & { allyGifts: NonNullable<Enemy['allyGifts']> } =>
+      !!e.allyGifts && e.allyGifts.rooms.length >= ALLY_GIFT_ROOMS && e.alive && !e.hidden && e.spawning <= 0
+      && e.faction === 'self' && e.room === this.player.room
+      && Math.hypot(e.body.x - b.x, e.body.y - b.y, e.body.z - b.z) <= ALLY_GIFT_REACH,
+    ).sort((a, b) => a.allyGifts.slot - b.allyGifts.slot);
+  }
+
+  private tossAllyGift(e: Enemy, part: PartDef): Pickup {
+    const b = e.body, p = this.player.body;
+    const gift = this.pickups.add('part', b.x, b.y + b.h * 0.6, b.z, e.room, null, 0.38, part);
+    const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz) || 1;
+    const speed = Math.min(4.5, d * 1.7);
+    this.pickups.launch(gift, dx / d * speed, 3.2, dz / d * speed);
+    this.particles.burst(gift.x, gift.y, gift.z, pal('light.gold'), 10, 1.6, 0.06);
+    sfx3.reveal();
+    this.hud.toast('toast.allyGift', { item: partText(part).name });
+    return gift;
+  }
+
+  private allyStationHit(shot: object | undefined): void {
+    if (!shot || this.allyGiftShots.has(shot)) return;
+    this.allyGiftShots.add(shot);
+    let spent = false;
+    for (const e of this.nearbyGiftAllies()) {
+      const roll = rollAllyStation(e.allyGifts, e.def, this.rng);
+      spent ||= roll.changed;
+      if (roll.part) this.tossAllyGift(e, roll.part);
+    }
+    if (spent) this.runSave?.request();
+  }
+
+  /** The presence still requires a normal offer/confirmation; we only put its missing ingredient on the floor. */
+  private helpPresenceExchange(e: Enemy, id: PresenceId): void {
+    const needs: AllyExchangeNeed[] = [];
+    const met = e.tags.has('met');
+    if (id === 'listener' && !met) needs.push('heart');
+    else if (id === 'mender' && !met) needs.push('mender');
+    else if (id === 'cartographer') {
+      if (!this.secretRevealed && this.secretOf(e)) needs.push('silk', 'shell');
+      if (!met && !e.tags.has('mind-declined')) needs.push('mind');
+    }
+    // A Gardener needs blocks; a Trickster needs a permanent heart container. Neither is a projection part.
+    if (!needs.length) return;
+    const allies = this.nearbyGiftAllies();
+    if (!allies.length) return;
+    const b = this.player.body;
+    const available = [...this.player.hand];
+    for (const p of this.pickups.list) {
+      if (p.taken || p.room !== e.room || p.type !== 'part' || !p.carried || isFlask(p.carried)
+        || Math.hypot(p.x - b.x, p.y - b.y, p.z - b.z) > ALLY_GIFT_REACH) continue;
+      available.push(p.carried);
+    }
+    let spent = false;
+    for (const need of needs) for (const ally of allies) {
+      const matches = missingAllyExchangeParts(need, available, this.secretGiven);
+      if (!matches) break;
+      const roll = rollAllyExchange(ally.allyGifts, ally.def, this.rng, `${e.room}:${id}:${need}`, matches);
+      spent ||= roll.changed;
+      if (roll.part) { this.tossAllyGift(ally, roll.part); available.push(roll.part); }
+    }
+    if (spent) this.runSave?.request();
   }
 
   /**
@@ -4794,7 +4904,10 @@ export class Game {
         music.fightEnd();
         // a room-dependent potion counts only a fight whose doors actually shut (issue #616): a room whose doorways
         // were all bombed open stays open, and walking through it never uses up a potion
-        if (st.shut) this.potionsEnded(this.potions.endRooms());
+        if (st.shut) {
+          if (inside) this.creditAllyRoom(r);
+          this.potionsEnded(this.potions.endRooms());
+        }
         if (this.room >= 0) this.hud.setRoom(this.floors.get(r.floor)!, this.room, this.visited, this.clearedRooms());
         sfx3.clear();
         this.runSave?.request();
@@ -4815,13 +4928,13 @@ export class Game {
     for (const r of this.rooms.values()) {
       if (r.type !== 'challenge') continue;
       let st = this.challenges.get(r.id);
-      if (!st) this.challenges.set(r.id, st = { entries: 0, wave: 0, active: false, done: false, queue: [], next: 0, wasInside: false });
+      if (!st) this.challenges.set(r.id, st = { entries: 0, wave: 0, active: false, shut: false, done: false, queue: [], next: 0, wasInside: false });
       // inside its open space (a tunnel dug through the rock of an irregular room is not the room)
       const inside = b.x - b.hw > r.x0 && b.x + b.hw < r.x0 + r.w && b.z - b.hw > r.z0 && b.z + b.hw < r.z0 + r.d
         && inRoomSpace(r, b.x, b.z) && b.y > r.y0 - 3 && b.y < r.y0 + r.height;
       if (!st.active && !st.done && inside && !st.wasInside) {
         st.entries++; st.wave = 0; st.active = true; st.next = 0.8;
-        this.doors.seal(r.id, true);
+        st.shut = this.doors.seal(r.id, true) > 0;
         sfx3.seal();
         music.combat();
         this.nextWave(r, st);
@@ -4843,6 +4956,7 @@ export class Game {
       if (st.wave < CHALLENGE_WAVES) { this.nextWave(r, st); st.next = WAVE_GAP; sfx3.clear(); continue; }
       st.active = false;
       st.done = true;
+      if (st.shut && inside) this.creditAllyRoom(r);
       this.doors.seal(r.id, false);
       this.roomState.get(r.id)!.cleared = true;
       this.hud.toast('toast.challengeDone');
@@ -5164,11 +5278,18 @@ export class Game {
   }
 
   /** A positive intention mends a damaged block and never breaks one; a negative one damages it. */
-  private intentHitsBlock(hit: VoxelHit, mining: number, polarity: Polarity) {
+  private intentHitsBlock(hit: VoxelHit, mining: number, polarity: Polarity, shot?: object) {
     const id = this.world.get(hit.x, hit.y, hit.z);
     if (id === AIR) return false; // a door
-    if (id === MAT.alembic) { this.hitLab(hit.x, hit.y, hit.z, polarity); return false; }
-    if (id === MAT.kitchen) return false;   // unbreakable, and an intention does nothing to it
+    if (id === MAT.alembic) {
+      if (polarity === 'positive' && this.labAt(hit.x, hit.y, hit.z)) this.allyStationHit(shot);
+      this.hitLab(hit.x, hit.y, hit.z, polarity);
+      return false;
+    }
+    if (id === MAT.kitchen) {
+      if (polarity === 'positive' && this.kitchens.has(this.stationKey(hit.x, hit.y, hit.z))) this.allyStationHit(shot);
+      return false; // still unbreakable; cooking is a separate interaction
+    }
     // a negative intention never damages the photo wall's board: it does nothing to it, as to the kitchen (PHOTOS §5)
     if (polarity === 'negative' && this.photoBlocks.some(([x, y, z]) => x === hit.x && y === hit.y && z === hit.z)) return false;
     if (polarity === 'positive') {
@@ -7240,6 +7361,7 @@ export class Game {
       if (!near) { e.tags.delete('answering'); e.tags.delete('offer-declined'); e.tags.delete('mind-declined'); continue; }
       // The Cartographer's reply must not be overwritten while the player is still reading it.
       if (e.tags.has('offer-declined') || (id === 'cartographer' && this.hud.bannerOpen)) continue;
+      this.helpPresenceExchange(e, id);
       if (e.tags.has('met') && !pieces.length && !this.elderReads(e)) continue;
       // the Elder tells its story to the end, from a random page (ELDER.md): one encounter at a time
       if (id === 'elder') {
@@ -8371,6 +8493,8 @@ export class Game {
     if (!st || st.defeated) return;
     st.defeated = true;
     st.t = HOLE_DELAY;
+    const layout = this.rooms.get(st.room);
+    if (layout && this.doors.list.some(d => d.rooms.includes(st.room) && d.sealed && !d.broken)) this.creditAllyRoom(layout);
     this.doors.seal(st.room, false);
     const room = this.roomState.get(st.room)!;
     room.cleared = true;
