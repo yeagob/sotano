@@ -55,7 +55,18 @@ const FRAGMENT_SKY = /* glsl */ `
       float edge = cos(uSunRadius);
       float rim = max(fwidth(face), 0.000035);
       float disk = smoothstep(edge - rim, edge + rim, face);
+      // Slice the coastal disc at the optical horizon, including when distant terrain is culled.
+      // No other realm has a sun this low (legacy harbour elevation is 0.09).
+      float sunset = 1.0 - smoothstep(0.005, 0.075, uSunDirection.y);
+      disk *= mix(1.0, smoothstep(-0.002, 0.002, h), sunset);
       float halo = smoothstep(cos(uSunRadius * 5.2), edge, face);
+      // Distant water continues beyond the streamed voxel horizon. Only the dome changes:
+      // near water remains real transparent geometry and owns all local reflections and collisions.
+      float waterline = 1.0 - smoothstep(-0.002, 0.002, h);
+      vec3 farSea = mix(uNadir, uHaze, 0.39);
+      sky = mix(sky, farSea, sunset * waterline * (1.0 - smoothstep(0.08, 0.46, -h)));
+      float afterglow = (1.0 - smoothstep(0.0, 0.085, abs(h))) * smoothstep(0.56, 1.0, face);
+      sky = mix(sky, uSunHue, 0.23 * sunset * afterglow * (1.0 - waterline * 0.75));
       sky = mix(sky, uSunHue, clamp((disk * 0.96 + halo * 0.27) * uSunStrength, 0.0, 1.0));
     }
     if (uCloud > 0.003) {

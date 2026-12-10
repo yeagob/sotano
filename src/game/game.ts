@@ -1,3 +1,4 @@
+import { HARBOUR_APPROACH_GENERATION } from '../world/harbour-approach';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
 // anything an item might want to change reads a stat or emits an event (docs/architecture/ITEMS.md §3).
@@ -3906,7 +3907,7 @@ export class Game {
     const t = this.dw.terrain;
     if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
-    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis);
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
     return new HarbourReef(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
@@ -8589,7 +8590,7 @@ export class Game {
       elevation: y - t.surfaceY - Math.max(ground, s[BIOME.sea] > 0.5 ? SEA : -Infinity) });
     const bearings = { desert: t.biomes.directionOf(BIOME.desert), ice: t.biomes.directionOf(BIOME.ice),
       mountains: t.biomes.directionOf(BIOME.mountains), sea: t.biomes.directionOf(BIOME.sea) };
-    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame);
+    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
     if (f.share <= 0.001) { this.hideOuterClimate(); return; }
     let cover = -Infinity;
     for (const q of t.biomes.structures) {
