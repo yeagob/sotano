@@ -237,6 +237,7 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
+import { wormFeedback, wormRideNotice } from './worm-feedback';
 import { IceGiants } from '../entities/ice-giants';
 import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
@@ -914,9 +915,9 @@ export class Game {
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
-      touched: (x, y, z, polarity, mining) => {
+      touched: (x, y, z, polarity, mining, damage) => {
         if (this.below && this.iceGuards?.touch(x, y, z, polarity === 'negative' ? mining : 0)) return true;
-        if (this.wormIntention(x, y, z, polarity)) return true;
+        if (this.wormIntention(x, y, z, polarity, damage)) return true;
         this.hearPresences(x, z, polarity);
         return false;
       },
@@ -3669,7 +3670,10 @@ export class Game {
   private wormAfter(jumped: boolean) {
     const w = this.worm;
     if (!w) return;
+    const wasSeated = w.seated;
     const ride = w.support(this.player.body, jumped);
+    const notice = wormRideNotice(wasSeated, w.seated, ride);
+    if (notice) this.hud.toast(notice);
     if (ride === 'dismounted') {
       // the owner's rule: the practice and the achievement come with stepping off, not with the taming
       const r = wormReward('ridden', id => this.inventory.has(id), this.wormKnifeLaid);
@@ -3683,10 +3687,10 @@ export class Game {
    * An intention at a point: true when it met the worm's body (it ends there). Only a positive intention on the head,
    * from a rider on the head, calms it; a negative one does nothing at all, anywhere (the worm cannot be hurt).
    */
-  private wormIntention(x: number, y: number, z: number, polarity: Polarity): boolean {
+  private wormIntention(x: number, y: number, z: number, polarity: Polarity, damage: number): boolean {
     const w = this.worm;
     if (!w || !this.below) return false;
-    const r = w.intention(x, y, z, polarity === 'positive');
+    const r = w.intention(x, y, z, polarity === 'positive', damage);
     if (r === 'miss') return false;
     const h = w.segments[0];
     if (r === 'calm' || r === 'tame') {
@@ -3694,6 +3698,7 @@ export class Game {
       sfx.mend();
     }
     if (r === 'tame') {
+      this.hud.toast(w.seated ? 'worm.tamedPilot' : 'worm.tamed');
       this.hud.flash(pal('light.gold'));
       sfx3.converted();
       if (h) this.particles.burst(h.x, h.top + 1, h.z, pal('light.core'), 40, 5, 0.1);
@@ -8249,8 +8254,11 @@ export class Game {
   private syncBossBar() {
     const st = [...this.bossRooms.values()].find(s => s.spawned && !s.defeated && s.room === this.room);
     const boss = st && !this.player.dead ? this.enemies.list.find(e => e.alive && e.spec.kind === 'boss' && e.room === st.room) : undefined;
-    // a hostile boss shows its bar (0 released, the middle at the start, full converted); the bar's ends are the endings
-    this.hud.bossBar(boss ? { name: enemyText(boss.spec).name, ratio: boss.faction === 'projection' ? barShare(boss.hp, boss.maxHp) : boss.hp / boss.maxHp, turn: boss.faction === 'projection' } : null);
+    // The existing boss slot avoids competing with the potion/status columns. A room boss always wins.
+    // Worms have no HP: the two counters are actual positive hits and swallowed blasts, not a fictional health bar.
+    const b = this.player.body, worm = wormFeedback(this.worm, { dead: this.player.dead, x: b.x, z: b.z });
+    this.hud.bossBar(boss ? { name: enemyText(boss.spec).name, ratio: boss.faction === 'projection' ? barShare(boss.hp, boss.maxHp) : boss.hp / boss.maxHp, turn: boss.faction === 'projection' } :
+      worm ? { name: t(worm.tamed ? 'worm.barTamed' : 'worm.bar', { n: Math.floor(worm.warmth), total: WORM.tamePower, bombs: worm.blasts, bombTotal: WORM.mouthBlasts }), ratio: worm.ratio } : null);
   }
 
   /**

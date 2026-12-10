@@ -14,7 +14,7 @@
 //   breach, cruise or dive ──▶ dead (the third explosion in its mouth): its corpse lies in the sand until a replacement approaches
 //
 // Riding: while the body touches the back it is carried with it. Positive intentions that hit the head, fired while
-// the rider stands on the head, calm it; at TAME_HITS it is tame and the rider steers it from the head, inside the
+// the rider stands on the head, calm it; at TAME_POWER it is tame and the rider steers it from the head, inside the
 // basin only. Negative intentions do nothing at all. Stepping off a tame worm onto the ground is the dismount.
 
 import { boxHits, horizontalSweepHits } from '../physics/voxel-collide';
@@ -61,8 +61,8 @@ export const WORM = {
   cobra: { at: 12, range: 36, height: 22, hover: 10, riseS: 1, aimS: 0.9, strikeS: 1.4, recoverS: 1, radius: 6, points: 24 },
   /** Dive speed (blocks a second down). */
   diveRate: 3,
-  /** Positive intentions on the head that calm it (owner: "enough"). */
-  tameHits: 12,
+  /** Effective positive intention power needed to calm it (owner: 1000). */
+  tamePower: 1000,
   /** Explosions in its mouth that kill it, counted across the run (owner: at least three; one or two do not). */
   mouthBlasts: 3,
   /** Burrowing (owner): the head breaks this many cells of sand under the surface of each column it crosses, and the sand
@@ -145,7 +145,7 @@ const TRAIL_STEP = 1;
 
 /** A calm worm as a run save keeps it (SandWorm.saveState). */
 export interface WormSave {
-  sanctuary?: boolean; returnRemaining?: number;
+  sanctuary?: boolean; returnRemaining?: number; warmthVersion?: 1;
   state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[];
 }
 
@@ -154,7 +154,7 @@ export class SandWorm {
   /** Seconds in the current state. */
   t = 0;
   clock = 0;
-  /** Positive intentions the head took from a rider (TAME_HITS calms it). */
+  /** Effective positive intention power received by the head from its rider. */
   warmth = 0;
   tamed = false;
   /** The tame worm has carried its rider: stepping off now is the dismount. */
@@ -216,7 +216,7 @@ export class SandWorm {
   /** What a run save keeps of a calm worm (RUN-SAVE §6.2): its state, its taming and its appearances so far. */
   saveState(checkpointAway = false): WormSave {
     return {
-      state: checkpointAway && this.checkpointAway() ? 'hidden' : this.state, warmth: this.warmth, tamed: this.tamed, rodeTame: this.rodeTame, rewarded: this.rewarded,
+      state: checkpointAway && this.checkpointAway() ? 'hidden' : this.state, warmth: this.warmth, warmthVersion: 1, tamed: this.tamed, rodeTame: this.rodeTame, rewarded: this.rewarded,
       ...(this.sanctuary ? { sanctuary: true } : {}), ...(this.returnRemaining !== undefined ? { returnRemaining: this.returnRemaining } : {}),
       walked: this.walked, appearances: this.appearances, windows: [...this.windows],
     };
@@ -228,7 +228,7 @@ export class SandWorm {
     this.t = 0;
     this.shoveContact = null;
     this.shoveRecoverAt = 0;
-    this.warmth = s.warmth; this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
+    this.warmth = s.tamed ? WORM.tamePower : Math.min(Math.max(0, s.warmth), WORM.tamePower - Number.EPSILON * WORM.tamePower); this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
     this.previousFeet = null;
     this.sanctuary = s.sanctuary === true;
     this.appearances = s.appearances;
@@ -898,14 +898,14 @@ export class SandWorm {
     return { x, y: this.host.ground(x + 0.5, z + 0.5), z };
   }
 
-  intention(x: number, y: number, z: number, positive: boolean): 'miss' | 'nothing' | 'calm' | 'tame' {
+  intention(x: number, y: number, z: number, positive: boolean, damage = 1): 'miss' | 'nothing' | 'calm' | 'tame' {
     if (!this.solid) return 'miss';
     if (this.dead) return this.segmentAt(x, y, z, 0.3) >= 0 ? 'nothing' : 'miss';
     const k = this.segmentAt(x, y, z, 0.3);
     if (k < 0) return 'miss';
     if (!positive || k !== 0 || this.rider?.seg !== 0 || this.tamed) return 'nothing';
-    this.warmth++;
-    if (this.warmth >= WORM.tameHits) { this.tamed = true; return 'tame'; }
+    this.warmth = Math.min(WORM.tamePower, this.warmth + (Number.isFinite(damage) ? Math.max(0, damage) : 0));
+    if (this.warmth >= WORM.tamePower) { this.tamed = true; return 'tame'; }
     return 'calm';
   }
 }

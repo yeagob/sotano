@@ -310,6 +310,7 @@ function extra(x: unknown): ExtraPart {
       const m = obj(v, w);
       return {
         ...(m.sanctuary !== undefined ? { sanctuary: bool(m.sanctuary, w) } : {}),
+        ...(m.warmthVersion !== undefined ? { warmthVersion: (int(m.warmthVersion, w) === 1 ? 1 as const : bad(w)) } : {}),
         ...(m.returnRemaining !== undefined ? { returnRemaining: num(m.returnRemaining, w) } : {}),
         state: oneOf(m.state, w, ['hidden', 'gone', 'dead'] as const), warmth: num(m.warmth, w), tamed: bool(m.tamed, w),
         rodeTame: bool(m.rodeTame, w), rewarded: bool(m.rewarded, w), walked: num(m.walked, w), appearances: int(m.appearances, w),
