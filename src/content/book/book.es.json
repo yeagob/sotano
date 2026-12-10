@@ -12,7 +12,7 @@
         },
         "roots-step": {
           "north": { "id": "1-step-n", "layout": "lesson", "title": "Buenas y malas", "text": "Tus intenciones son buenas o malas. Las buenas curan y hacen crecer a las criaturas; las malas rompen y hieren.", "image": "lesson/polarity", "key": "polarity" },
-          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Coge, pon y salta", "text": "Coge un bloque tocándolo. {place} lo pone donde apuntas. Al principio, puedes saltar un bloque de altura.", "image": "lesson/step", "key": "jump" }
+          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Coge, pon y salta", "text": "Coge un bloque tocándolo. Colócalo donde apuntes. Al principio, puedes saltar un bloque de altura.", "image": "lesson/step", "key": "jump" }
         },
         "roots-dig": {
           "north": { "id": "1-behind-wall-n", "layout": "lesson", "title": "Tras el muro", "text": "Todos los muros se levantaron para protegerte. Si uno ya no te sirve, puedes derribarlo o levantar otro mejor.", "image": "lesson/behind-wall" },

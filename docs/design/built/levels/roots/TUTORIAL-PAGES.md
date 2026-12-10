@@ -34,7 +34,7 @@ Not closed in the design (not named on any panel, as the owner asked): the prese
 
 ## Corrections the owner decided (2026-11-15)
 
-- `1-place-jump-s` has the key cap `jump` and says `{place}` in its text; `easy-step-s` has the key cap `place`.
+- `1-place-jump-s` has the key cap `jump`; `easy-step-s` has the key cap `place`.
 - The rare hearts are one plate (`3-crates-n`); the red heart is the page 4 plate `4-crates-n`, so page 3 has no red-heart slot.
 - `3-door-n` says the hands-on lessons end here ("El porqué" / "The why"); the walls to come speak of the why.
 - The Machado epigraph and the author's page are on the book side of the book ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
@@ -56,7 +56,7 @@ The tables are generated from the English file; the Spanish file has the same id
 | hall N | 1-hall-n | lesson | The roots | Everything down here is made of blocks. Throw an intention at one and see what happens. | cast | lesson/blocks |
 | hall S | 1-doubt-s | plate | Doubt (A projection) | A pattern that blocks your way, given a body made of blocks. No projection lives on this floor. |  | bestiary/doubt |
 | step N | 1-step-n | lesson | Good and bad | Your intentions are good or bad. Good ones heal and make creatures grow; bad ones break blocks and hurt. | polarity | lesson/polarity |
-| step S | 1-place-jump-s | lesson | Take, place, jump | Touch a loose block to take it. {place} sets it where you aim. At first, you can jump one block high. | jump | lesson/step |
+| step S | 1-place-jump-s | lesson | Take, place, jump | Touch a loose block to take it. Place it where you aim. At first, you can jump one block high. | jump | lesson/step |
 | dig N | 1-behind-wall-n | lesson | Behind the wall | Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one. |  | lesson/behind-wall |
 | dig S | 1-break-wall-s | lesson | Break through | Cast a bad intention at the dirt blocks in the wall to break through. | cast | lesson/dig |
 | mend N | 1-potions-n | lesson | Brewing potions | Put your ingredients in the alembic, then cast a good intention at it to brew a potion. | cast | lesson/alembic |

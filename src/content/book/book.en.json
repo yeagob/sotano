@@ -12,7 +12,7 @@
         },
         "roots-step": {
           "north": { "id": "1-step-n", "layout": "lesson", "title": "Good and bad", "text": "Your intentions are good or bad. Good ones heal and make creatures grow; bad ones break blocks and hurt.", "image": "lesson/polarity", "key": "polarity" },
-          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Take, place, jump", "text": "Touch a loose block to take it. {place} sets it where you aim. At first, you can jump one block high.", "image": "lesson/step", "key": "jump" }
+          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Take, place, jump", "text": "Touch a loose block to take it. Place it where you aim. At first, you can jump one block high.", "image": "lesson/step", "key": "jump" }
         },
         "roots-dig": {
           "north": { "id": "1-behind-wall-n", "layout": "lesson", "title": "Behind the wall", "text": "Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one.", "image": "lesson/behind-wall" },

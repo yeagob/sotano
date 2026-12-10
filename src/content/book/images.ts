@@ -8,7 +8,7 @@ import { HEART_KINDS } from '../heart-art';
 
 /** `lesson/<name>`: the thirty-eight mechanic captures the book uses, one file each in `public/book/lesson/` (or pending). */
 export const LESSON_IMAGES = [
-  'blocks', 'polarity', 'step', 'behind-wall', 'dig', 'mend', 'pit', 'bridge', 'counters',
+  'blocks', 'polarity', 'step', 'behind-wall', 'dig', 'pit', 'counters',
   'bomb', 'kick', 'crates', 'lava', 'water', 'sanctuary', 'practice', 'ring', 'way-down',
   'drink', 'alembic', 'kitchen', 'convert', 'parts', 'boss-room', 'paths', 'state',
   'creatures', 'white-bomb', 'throw', 'chests', 'toll', 'grow',
