@@ -198,7 +198,12 @@ const WARDEN_TICK_REACH = 104;
 export const WARDEN_STANCE_LIMIT = WARDEN_TERRITORY + 12;
 const WARDEN_PIT_DROP = 4;
 const WARDEN_CRUSH_PER_TICK = 6;
-const WARDEN_PACE = 3.15;
+export const WARDEN_PACE = 3.15 * 0.7;
+/** Diminishing ground tremor is local to each real walking step. */
+export function wardenFootstepShake(distance: number, reducedMotion: boolean): number {
+  if (reducedMotion || distance >= 22) return 0;
+  return 0.28 * Math.max(0, 1 - distance / 22);
+}
 const STOMP_TIME = .85, MAUL_TIME = 1.0, IMPACT_TIME = .24;
 export type WardenStrike = {
   kind: 'stomp' | 'hand';
@@ -1020,7 +1025,7 @@ export class IceGiants {
           g.z += Math.cos(heading) * step;
           g.yaw = bodyYaw ?? heading;
           const was = Math.floor(g.phase / Math.PI);
-          g.phase += dt * 4.1;
+          g.phase += dt * 4.1 * 0.7;
           if (Math.floor(g.phase / Math.PI) !== was) {
             const sign = was % 2 ? 1 : -1;
             const fx = Math.floor(g.x + sign * g.footOffset * Math.cos(g.yaw)), fz = Math.floor(g.z - sign * g.footOffset * Math.sin(g.yaw));

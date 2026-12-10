@@ -237,7 +237,7 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
-import { IceGiants } from '../entities/ice-giants';
+import { IceGiants, wardenFootstepShake } from '../entities/ice-giants';
 import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
 import { sheltersDesertChest } from '../world/desert-castle';
@@ -3460,9 +3460,23 @@ export class Game {
       },
       step: (x, y, z, dx, dz) => {
         const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
-        const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
-        if (Number.isFinite(by) && squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz) &&
-            squad.canStampGround(bx, bz, solid(bx, by - 1, bz) ? by : -Infinity)) writeFoot(bx, by, bz, AIR);
+        // The trailing footprint chips a bounded swath of unedited natural ice. Check
+        // each column separately: never undermine a sole, the castle, or player edits.
+        for (const side of [0, -1, 1]) {
+          const bx = x - sx + side * sz, bz = z - sz + side * sx, by = ground(bx, bz) - 1;
+          if (Number.isFinite(by) && squad.legal(bx, bz) && !t.hasEdit(bx, by, bz) &&
+              this.dw.get(bx, by, bz) === MAT.ice && t.base(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz) &&
+              squad.canStampGround(bx, bz, solid(bx, by - 1, bz) ? by : -Infinity)) {
+            writeFoot(bx, by, bz, AIR);
+            this.particles.burst(bx + .5, by + .5, bz + .5, pal('cold.body'), 4, 1.65, .075);
+          }
+        }
+        const distance = Math.hypot(this.player.body.x - x, this.player.body.z - z);
+        if (distance < 22) {
+          const shake = wardenFootstepShake(distance, prefersReducedMotion());
+          if (shake > 0) this.hud.shake(shake);
+          spatial.cue('quake', x + .5, y + 1, z + .5);
+        }
         // Add at most one layer over original grade, never replace stone, player props, or the player's body.
         const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
         if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z) &&
