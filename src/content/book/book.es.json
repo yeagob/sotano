@@ -23,7 +23,7 @@
           "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate sin moverte a su lado tres segundos y descansará contigo: recuperas un cuarto de corazón.", "image": "bestiary/mossling", "note": "Una vez por cada Musguito." }
         },
         "roots-pit": {
-          "north": { "id": "1-pit-n", "layout": "lesson", "title": "Una salida", "text": "Muy ancha para saltar, muy honda para trepar. Lleva un bloque, ponlo contra la pared, súbete y sal construyendo.", "image": "lesson/pit", "key": "place" },
+          "north": { "id": "1-pit-n", "layout": "lesson", "title": "Construir", "text": "Coloca bloques para construir puentes, escaleras o pilares. Así podrás cruzar huecos y llegar a lugares más altos.", "image": "lesson/pit", "key": "place" },
           "south": { "id": "1-pit-s", "layout": "plate", "title": "Maravilla", "subtitle": "Criatura de la curiosidad", "text": "Una polilla de papel que te acompaña desde lejos. Nunca te toca y nunca pelea.", "image": "bestiary/wonder", "note": "Lo bueno la hace crecer." }
         },
         "roots-bridge": {

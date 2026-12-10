@@ -61,7 +61,7 @@ The tables are generated from the English file; the Spanish file has the same id
 | dig S | 1-dig-s | lesson | Break through | Cast a bad intention at the dirt blocks in the wall to break through. | cast | lesson/dig |
 | mend N | 1-mend-n | lesson | Brewing potions | Put your ingredients in the alembic, then cast a good intention at it to brew a potion. | cast | lesson/alembic |
 | mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart. |  | bestiary/mossling |
-| pit N | 1-pit-n | lesson | A way out | Too wide to jump, too deep to climb. Carry a block, set it against the wall, step up, build your way out. | place | lesson/pit |
+| pit N | 1-pit-n | lesson | Building | Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places. | place | lesson/pit |
 | pit S | 1-pit-s | plate | Wonder (A creature of curiosity) | A paper moth that keeps you company from a distance. It never touches you and never fights. |  | bestiary/wonder |
 | bridge N | 1-bridge-n | lesson | A bridge | Stand at the edge, place a block in front of you, step onto it, and do it again. | place | lesson/bridge |
 | bridge S | 1-bridge-s | plate | Rootling (A creature of the roots) | It potters along on two short legs, never too close to you and never too far away. |  | bestiary/rootling |

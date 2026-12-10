@@ -23,7 +23,7 @@
           "south": { "id": "1-mend-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart.", "image": "bestiary/mossling", "note": "Once for each Mossling." }
         },
         "roots-pit": {
-          "north": { "id": "1-pit-n", "layout": "lesson", "title": "A way out", "text": "Too wide to jump, too deep to climb. Carry a block, set it against the wall, step up, build your way out.", "image": "lesson/pit", "key": "place" },
+          "north": { "id": "1-pit-n", "layout": "lesson", "title": "Building", "text": "Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places.", "image": "lesson/pit", "key": "place" },
           "south": { "id": "1-pit-s", "layout": "plate", "title": "Wonder", "subtitle": "A creature of curiosity", "text": "A paper moth that keeps you company from a distance. It never touches you and never fights.", "image": "bestiary/wonder", "note": "Good intentions make it grow." }
         },
         "roots-bridge": {
