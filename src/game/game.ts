@@ -285,7 +285,6 @@ const GUILT_FACTOR = 0.5;
 const GUILT_SOURCE = 'guilt';
 /** Seconds of stillness in silence before you are carried up to heaven. */
 const SILENCE_STILL = 3;
-const REST_TIME = 3;
 
 /** A dome of faint stars, shown as you climb into the night above the tree (never warm light). */
 function makeStars(): THREE.Points {
@@ -7041,13 +7040,68 @@ export class Game {
   private updateRest(dt: number) {
     const b = this.player.body;
     const still = b.onGround && Math.hypot(b.vx, b.vz) < 0.15;
+    const prefix = 'moss-rest-used:';
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || e.def !== 'mossling' || e.tags.has('rested')) continue;
-      e.clock = still && Math.hypot(e.body.x - b.x, e.body.z - b.z) < 2.5 ? e.clock + dt : 0;
-      if (e.clock < REST_TIME) continue;
-      e.tags.add('rested');
-      this.heal(QUARTER_HEART, 'mossling');
-      this.particles.burst(e.body.x, e.body.y + 0.4, e.body.z, pal('living.glow'), 10, 1.4, 0.05);
+      if (e.def !== 'mossling') continue;
+      const previous = e.mossRest;
+      const near = e.alive && !e.hidden && e.frozen <= 0 && e.hold <= 0 && still
+        && Math.hypot(e.body.x - b.x, e.body.z - b.z) < 2.5;
+      if (!near) {
+        if (previous) this.runSave?.request();
+        e.mossRest = undefined;
+        e.mossRestActive = false;
+        continue;
+      }
+      // An existing completed rest gets no new treatment, except for its final visual second.
+      if (e.tags.has('rested') && !(previous && previous.ending > 0)) {
+        e.mossRest = undefined;
+        e.mossRestActive = false;
+        continue;
+      }
+      if (!previous && this.player.hp >= this.maxHp) { e.mossRestActive = false; continue; }
+      const state = e.mossRest ??= { elapsed: 0, ending: 0, notified: false };
+      if (state.ending > 0) {
+        e.mossRestActive = true;
+        e.face = Math.atan2(b.x - e.body.x, b.z - e.body.z);
+        state.ending = Math.max(0, state.ending - dt);
+        if (state.ending === 0) { e.mossRest = undefined; e.mossRestActive = false; }
+        continue;
+      }
+      if (this.player.hp >= this.maxHp) {
+        // Preserve the remaining individual budget for when the player next needs it.
+        if (state.elapsed >= 1 && state.notified) state.ending = 1;
+        else { e.mossRest = undefined; e.mossRestActive = false; }
+        continue;
+      }
+      const before = state.elapsed;
+      state.elapsed += dt;
+      e.mossRestActive = state.elapsed >= 1;
+      if (!e.mossRestActive) continue;
+      e.face = Math.atan2(b.x - e.body.x, b.z - e.body.z);
+      const oldTag = [...e.tags].find(t => t.startsWith(prefix));
+      const parsed = Number(oldTag?.slice(prefix.length) ?? 0);
+      const used = Number.isFinite(parsed) ? Math.max(0, Math.min(HALF_HEART, parsed)) : 0;
+      const healingSeconds = Math.max(0, Math.min(6, state.elapsed) - Math.max(1, before));
+      const wanted = Math.min(HALF_HEART - used, this.maxHp - this.player.hp, healingSeconds * HALF_HEART / 5);
+      if (wanted > 0) {
+        const ev = this.bus.emit('heal', { amount: wanted, source: 'mossling' });
+        if (!ev.cancelled && ev.amount > 0) {
+          const gain = Math.min(ev.amount, HALF_HEART - used, this.maxHp - this.player.hp);
+          this.player.hp += gain;
+          if (gain > 0) {
+            if (oldTag) e.tags.delete(oldTag);
+            const total = Math.min(HALF_HEART, used + gain);
+            e.tags.add(prefix + total);
+            if (!state.notified) { sfx3.heal(); state.notified = true; }
+            if (total >= HALF_HEART - 1e-8) e.tags.add('rested');
+          }
+        }
+      }
+      if (state.elapsed >= 6 || e.tags.has('rested') || this.player.hp >= this.maxHp) {
+        state.ending = 1;
+        this.runSave?.request();
+        if (state.notified) this.particles.burst(e.body.x, e.body.y + 0.4, e.body.z, pal('living.glow'), 10, 1.4, 0.05);
+      }
     }
   }
 
