@@ -25,3 +25,15 @@ describe('exterior creature parts', () => {
     }
   });
 });
+
+import { sampleSnapshot } from './helpers/run-snapshot';
+import { encodeRunSnapshot } from '../src/save/run-snapshot';
+import { decodeRunSnapshot, parseRunSnapshot } from '../src/save/run-snapshot-parse';
+it('persists stable claims and accepts old saves while rejecting duplicate or malformed claims', () => {
+  const old=sampleSnapshot();
+  expect(parseRunSnapshot(old)).not.toBeNull();
+  const saved=sampleSnapshot(); saved.extra.exteriorPartClaims=['harbour-shark:shark:0','mountain-goat:exterior-home:-20,32','ice-giant:guard:3'];
+  expect(decodeRunSnapshot(encodeRunSnapshot(saved))?.extra.exteriorPartClaims).toEqual(saved.extra.exteriorPartClaims);
+  expect(parseRunSnapshot({...saved,extra:{...saved.extra,exteriorPartClaims:['harbour-shark:shark:0','harbour-shark:shark:0']}})).toBeNull();
+  expect(parseRunSnapshot({...saved,extra:{...saved.extra,exteriorPartClaims:['not-a-creature:0']}})).toBeNull();
+});
