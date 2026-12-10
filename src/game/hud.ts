@@ -26,6 +26,7 @@ import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/pal
 import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, chakraSynergyId, isChakra } from '../content/chakras';
 import { materialTexture } from '../render/atlas';
 import { applyPaletteCss, hudIconUrl, iconDataUrl } from '../render/icons';
+import { PART_BY_ID, PARTS as PROJECTION_PARTS } from '../content/parts';
 import { createSpiritRing, paintSpiritRing } from '../render/spirit-ring';
 import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floor';
 import { AIR } from '../content/materials';
@@ -1889,6 +1890,7 @@ export class Hud {
       this.bookEl.innerHTML = recipeBookHtml(recipeBook(), {
         flask: id => iconDataUrl({ id: `flask.${id}`, icon: flaskIcon(id) }, 3),
         material: m => this.slotUrl(m),
+        part: (kind, source) => iconDataUrl(PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!, 3),
       }, activeDevice());
     }
   }
