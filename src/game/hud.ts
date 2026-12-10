@@ -345,13 +345,7 @@ export class Hud {
     addEventListener('click', e => {
       if (this.optionPress.click()) { e.stopPropagation(); return; }
       const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
-      if (el) {
-        e.stopPropagation(); const act = el.dataset.act!;
-        if (act === 'map-zoom-in' || act === 'map-zoom-out') this.stepMapZoom(act);
-        else if (act === 'map-size-up' || act === 'map-size-down') this.setMapSize(this.mapSizeShown + (act === 'map-size-up' ? MAP_SIZE_STEP : -MAP_SIZE_STEP));
-        else this.onAct?.(act);
-        return;
-      }
+      if (el) { e.stopPropagation(); this.onAct?.(el.dataset.act!); return; }
       // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
       if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.menu.back();
@@ -471,8 +465,12 @@ export class Hud {
     this.applyMapSize(); this.renderGraphics();
   }
 
-  private stepMapZoom(act: 'map-zoom-in' | 'map-zoom-out') {
-    this.mapZoom = clampMapZoom(this.mapZoom + (act === 'map-zoom-in' ? MAP_ZOOM_STEP : -MAP_ZOOM_STEP));
+  stepMapSize(dir: number) { this.setMapSize(this.mapSizeShown + Math.sign(dir) * MAP_SIZE_STEP); }
+
+  stepMapZoom(dir: number) {
+    if (!this.mapShown || !this.mapEl.querySelector('.zoom-controls')) return;
+    const act = dir > 0 ? 'map-zoom-in' : 'map-zoom-out';
+    this.mapZoom = clampMapZoom(this.mapZoom + Math.sign(dir) * MAP_ZOOM_STEP);
     if (this.game) this.renderScreen(this.game);
     const next = this.mapEl.querySelector<HTMLButtonElement>(`[data-act="${act}"]:not(:disabled)`)
       ?? this.mapEl.querySelector<HTMLButtonElement>('.zoom-controls button:not(:disabled)');
