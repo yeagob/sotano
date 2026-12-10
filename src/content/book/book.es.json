@@ -20,7 +20,7 @@
         },
         "roots-mend": {
           "north": { "id": "1-mend-n", "layout": "lesson", "title": "Reparar", "text": "Las intenciones buenas cierran grietas. Agrieta un bloque de tierra con las malas, cambia y repáralo.", "image": "lesson/mend", "key": "polarity" },
-          "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate sin moverte a su lado tres segundos y descansará contigo: recuperas un cuarto de corazón.", "image": "bestiary/mossling", "note": "Una vez por cada Musguito." }
+          "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate quieto a su lado. Empezará a curarte poco a poco, hasta medio corazón.", "image": "bestiary/mossling", "note": "Límite por Musguito." }
         },
         "roots-pit": {
           "north": { "id": "1-pit-n", "layout": "lesson", "title": "Una salida", "text": "Muy ancha para saltar, muy honda para trepar. Lleva un bloque, ponlo contra la pared, súbete y sal construyendo.", "image": "lesson/pit", "key": "place" },
