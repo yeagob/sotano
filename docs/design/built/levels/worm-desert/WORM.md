@@ -4,7 +4,7 @@
 
 Status: built (issue #354). Code: `src/entities/sand-worm.ts` (its rules), `src/render/worm-view.ts` (its look), `Game.wormBefore`, `Game.wormAfter`, `Game.wormIntention` (`src/game/game.ts`). Tests: `tests/sand-worm.test.ts`.
 
-A worm as wide as a house lives under the sand of the deep desert ([README](README.md)). No intention hurts it. It can be calmed, and it can be killed only by three explosions in its mouth. The player reads the sand, climbs onto its back as it leaps, walks it plate by plate to the head, and calms it with good intentions. A calm worm can be steered. Stepping off it gives Prescience and the achievement *Rider of the Sands*; killing it leaves its corpse lying in the sand and lays the practice *Cut Ties with Toxic Relationships*, the knife of its tooth, on a pedestal by its mouth, with the achievement *Bane of the Deep*. One way per run.
+A worm as wide as a house lives under the sand of the deep desert ([README](README.md)). No intention hurts it. It can be calmed, and it can be killed only by three explosions in its mouth. The player reads the sand, climbs onto its back as it leaps, walks it plate by plate to the head, and calms it with good intentions. A calm worm can be steered. Stepping off it gives Prescience and the achievement *Rider of the Sands*; killing it leaves its corpse lying in the sand and lays the practice *Cut Ties with Toxic Relationships*, the knife of its tooth, on a pedestal by its mouth, with the achievement *Bane of the Deep*. Each reward is unique per run.
 
 It is not a projection: it is no pattern of the mind and has no colour tier. It is the desert's own life, like the creatures of the depths, and as they do it answers only positive intentions.
 
@@ -60,9 +60,9 @@ The owner's corrections (2026-11-28): the worm can be killed, but only by explos
 - **Nothing else.** An explosive anywhere else on the body does nothing to it; negative intentions still do nothing to the body.
 - **Before the third.** A muffled blast, smoke from the mouth and a shake. The fight shows no toast, so the count is not written.
 - **Its death.** A muffled blast inside it, smoke and fire bursting from the mouth and a shake. The fight shows no toast. A rider is dropped, and there is no dismount.
-- **Its corpse.** The huge body does not vanish: it lies in the sand where it died for the rest of the run, each segment settled at its swimming height with no wave (its back two blocks over the sand). It does not move, strike or rise again. It is still solid: it can be stood on, and intentions and blasts are spent on it with no effect.
+- **Its corpse.** The huge body does not vanish: it lies in the sand where it died until a replacement approaches, each segment settled at its swimming height with no wave (its back two blocks over the sand). It does not move, strike or rise again. It is still solid: it can be stood on, and intentions and blasts are spent on it with no effect.
 - **What the kill gives.** The practice **Cut Ties with Toxic Relationships** (`occamsrazor`), the knife of the worm's tooth, rises on a pedestal on the sand three blocks in front of the dead head's mouth, with a light and a chime; it is taken by touch, as every pedestal practice is. And the achievement **Bane of the Deep** (*Azote de lo profundo*, `desert.worm.slain`; provisional name). The kill does not give Prescience: that is the dismount's (owner, 2026-11-28). The knife is laid once per run, and not at all for a player who already holds it; the achievement comes either way. The practice keeps its effect; it left the boss pools and is now the worm's alone (owner, 2026-11-28; its pool is `secret`, so seeds moved); its icon changed: a knife made from one of the worm's teeth. The water of life of the issue comment is not built: it waits for the owner's definition.
-- **One way per run.** A worm that gave its dismount no longer counts explosions in its mouth, so it cannot also be slain; a slain worm gives no dismount. Each way has its own achievement.
+- **Each reward is unique per run.** A worm that gave its dismount no longer counts explosions in its mouth, so it cannot also be slain; a slain worm gives no dismount. Each way has its own achievement.
 
 ## Steering it
 
@@ -105,7 +105,7 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 | Bite | one heart on each snap, one snap every 1.5 s slowing to 1.0 s by the window's end; push 9 across, 5 up |
 | Cobra crush | after 12 s up, once a surfacing, within 36 blocks; rear 1 s, aim 0.9 s (the marker tracks), strike 1.4 s (locked); 12 blocks across; three hearts, never lethal |
 | Death | the third explosion in the mouth, of any kind (bomb, missile, explosive crate), counted across the run while it is out of the sand |
-| Corpse | stays for the run; its back 2 blocks over the sand |
+| Corpse | stays until a replacement approaches; its back 2 blocks over the sand |
 | The knife's pedestal | 3 blocks in front of the dead head's face, on the sand |
 
 ## Open for the owner
@@ -114,3 +114,9 @@ Riding adds no button: it gives new meanings to existing actions, as a Minecraft
 2. The water of life of the issue comment waits for the owner's definition. The knife is the worm's alone (owner, 2026-11-28).
 3. Whether a tame worm should stay in later runs, or follow the player.
 4. The look: the worm is drawn from boxes of the desert's stone, without a texture of its own; the art pass is still to come.
+
+## Diamond refuge and return (#737)
+
+A grounded foot on diamond silences attacks but does not interrupt the worm’s already committed route or a mounted ride. After that pass it dives, and it cannot begin another ambush until the player steps onto sand. Jumping, crossing stone and waiting inside the keep do not release the refuge. Its body has no passable seams and its mouth cuts extra headroom above the rider’s lane.
+
+After a kill, a new wild worm approaches after 120–180 seconds of actual walking on desert sand. Standing still, riding the corpse, walking on another material or leaving the game does not count. The knife pedestal is unique. After a tame dismount there is no replacement or new attack; occasional soft sand ripples circle the player's feet.

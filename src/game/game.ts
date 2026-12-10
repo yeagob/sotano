@@ -3361,6 +3361,15 @@ export class Game {
       rumble: () => { sfx3.tremor(); this.hud.shake(0.9); },
       // the worm burrows only in its deep desert, never into a cell the player's body is in (worm-desert/README.md)
       excavatesLandmarks: t.biomes.outerLandmarks?.desert !== undefined,
+      footing: (x, y, z) => {
+        const m = this.world.get(x, y, z);
+        return m === MAT.diamond ? 'diamond' : m === MAT.sand ? 'sand' : 'other';
+      },
+      returnDraw: appearance => this.rng.fork('worm-return', appearance).next(),
+      guardianRipple: (x, y, z) => {
+        this.particles.burstRamp(x, y + .05, z, mat(MAT.sand).colors, 7, .8, .05);
+        sfxWorld.sandSettle(x, y, z);
+      },
       isSand: (x, y, z) => this.world.get(x, y, z) === MAT.sand,
       solidTerrain: solid,
       burrow: (x, y, z) => {
@@ -3560,7 +3569,7 @@ export class Game {
       const { x: s, y: f } = this.input.move, sin = Math.sin(this.player.yaw), cos = Math.cos(this.player.yaw);
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
-    const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z));
+    const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
     if (was === 'telegraph' && w.state === 'breach') { sfx2.boom(); this.hud.shake(0.6); }
     if (struck) {
       const h = w.head, dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
