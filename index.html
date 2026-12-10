@@ -373,7 +373,7 @@
       #overlay td:first-child { white-space: normal; width: 40%; }
     }
 
-    #overlay .tabs { display: flex; gap: 6px; margin: 0 calc(6 * var(--u)) 12px; }
+    #overlay .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 calc(6 * var(--u)) 12px; }
     #overlay .tabs button { font: inherit; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: var(--ui-text-2); background: var(--ui-line); border: 0; padding: 8px 16px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); }
     #overlay .tabs button[aria-selected="true"] { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
     #overlay .tabs button:hover, #overlay .tabs button:focus-visible { color: var(--ui-gold); outline: none; box-shadow: inset 0 0 0 2px var(--ui-gold), inset 0 0 0 3px var(--ui-text); }
@@ -478,8 +478,8 @@
     #viewfinder .frame { position: absolute; left: 50%; top: 50%; width: min(100vw, 100vh); height: min(100vw, 100vh); transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--vf-mask) 82%, transparent); outline: 2px solid color-mix(in srgb, var(--vf-line) 70%, transparent); outline-offset: -14px; }
     #viewfinder .hint { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; text-align: center; font: 18px/1.3 "Pixelify Sans", system-ui, sans-serif; color: var(--vf-line); text-shadow: 0 2px 0 var(--vf-mask); }
     #recipebook { display: none; }
-    #overlay[data-tab="recipes"] #recipebook { display: block; }
-    #overlay[data-tab="recipes"] .panel-menu { display: none; }
+    #overlay:is([data-tab="recipes"], [data-tab="nourishment"]) #recipebook { display: block; }
+    #overlay:is([data-tab="recipes"], [data-tab="nourishment"]) .panel-menu { display: none; }
     #overlay #recipebook .card { width: auto; max-height: none; overflow: visible; padding: 0 calc(6 * var(--u)); background: none; outline: none; box-shadow: none; }
     #recipebook .card > header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; border-bottom: 2px solid var(--ui-line); padding-bottom: calc(2 * var(--u)); margin-bottom: 12px; }
     #recipebook .card > header small { flex: 1 1 14em; color: var(--ui-text-2); font-size: 14px; }
@@ -491,7 +491,7 @@
     #recipebook h3 { margin: 20px 0 8px; font: 20px/1 "Pixelify Sans", system-ui, sans-serif; letter-spacing: .08em; color: var(--ui-gold); }
     #recipebook h3::before { content: '\25C6  '; }
     #recipebook .note { margin: 0 0 6px; font-size: 15px; line-height: 1.4; color: var(--ui-text-2); }
-    #recipebook .pages { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+    #recipebook .pages { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
     #recipebook .page { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; background: var(--ui-line); border-left: calc(2 * var(--u)) solid var(--p, var(--ui-faded));
       box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
     #recipebook .flask { flex: none; display: block; width: 42px; height: 42px; image-rendering: pixelated; }
@@ -928,6 +928,7 @@
         <button type="button" data-act="tab-items" data-tab="items" aria-selected="false"></button>
         <button type="button" data-act="tab-map" data-tab="map" aria-selected="false"></button>
         <button type="button" data-act="tab-recipes" data-tab="recipes" aria-selected="false" hidden></button>
+        <button type="button" data-act="tab-nourishment" data-tab="nourishment" aria-selected="false" hidden></button>
         <button type="button" data-act="tab-photos" data-tab="photos" aria-selected="false" hidden></button>
       </nav>
       <div class="panel-menu">

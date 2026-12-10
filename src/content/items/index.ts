@@ -61,6 +61,7 @@ import irimi from './irimi';
 import fartlek from './fartlek';
 import balasana from './balasana';
 import bookofsecrets from './bookofsecrets';
+import artOfNourishment from './art-of-nourishment';
 import mendersThread from './menders-thread';
 import selfDistancing from './self-distancing';
 import guardingTheCentre from './guarding-the-centre';
@@ -129,6 +130,7 @@ export const ITEMS: readonly ItemDef[] = [
   instantcamera,
   freediving,
   journey,
+  artOfNourishment,
 ];
 
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));
