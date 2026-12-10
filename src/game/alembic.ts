@@ -17,6 +17,8 @@ export const BREWS = 3;
 export const HIT_GAP = 0.6;
 
 export interface Alembic {
+  /** Tree labs never exhaust; determined by their authored position, not saved as Infinity. */
+  unlimited?: boolean;
   bulb: Carried[];
   brews: number;
   /** Seconds until the next intention hit counts again. */
@@ -26,12 +28,12 @@ export interface Alembic {
 export type FeedResult = 'fed' | 'full' | 'cold';
 export type HitResult = 'brew' | 'boil' | 'empty' | 'cold' | 'cool';
 
-export function newAlembic(): Alembic {
-  return { bulb: [], brews: BREWS, cool: 0 };
+export function newAlembic(unlimited = false): Alembic {
+  return { bulb: [], brews: BREWS, cool: 0, ...(unlimited ? { unlimited: true } : {}) };
 }
 
 export function isCold(a: Alembic) {
-  return a.brews <= 0;
+  return !a.unlimited && a.brews <= 0;
 }
 
 /** Puts one thing from the hand into the bulb. */
@@ -50,7 +52,7 @@ export function hit(a: Alembic, polarity: Polarity): HitResult {
   if (!a.bulb.length) return 'empty';
   a.bulb = [];
   if (polarity === 'negative') return 'boil';
-  a.brews--;
+  if (!a.unlimited) a.brews--;
   return 'brew';
 }
 

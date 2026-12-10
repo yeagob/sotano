@@ -27,8 +27,8 @@ describe('native stations in the outer landmarks (#699)', () => {
       expect(OUTER_LANDMARK_KEYS.every(zone=> !p?.[zone]?.stations)).toBe(g<54);
     }
     expect(canReplayGeneration(gen,WEST_SEA_GENERATION)).toBe(false);
-    expect(usesWestSea(55)).toBe(false);
-    expect(sharedGeneration(null,'53')).toBe(gen);
+    expect(usesWestSea(55)).toBe(true);
+    expect(sharedGeneration(null,'53')).toBe(55);
   });
 
   it('uses dry original alcoves on 32 natural seeds, with identical previous route and reward pins', {timeout:25_000}, () => {

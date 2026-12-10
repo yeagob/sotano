@@ -31,7 +31,7 @@ import {
   knownRooms, MAP_CELL, MAP_PAD, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
 } from './minimap';
 import { level, tollOf } from '../content/levels';
-import { carriedDef, flaskIcon, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
+import { carriedDef, flaskIcon, flaskSeconds, isFlask, POTIONS, type Flask } from '../content/potions';
 import { flaskEffect, flaskName } from '../content/potion-text';
 import { handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
 import { MeditationView } from './meditation-view';
@@ -146,6 +146,8 @@ export class Hud {
   private breathKey = '';
   private bombsEl = $('bombs');
   private keysEl = $('keys');
+  private potionEffectsEl = $('potion-effects');
+  private potionEffectsKey = '';
   private polarityEl = $('polarity');
   /** The corner of counters: it carries the polarity too, so the bomb counter and its icon take the intention's colour. */
   private statusEl = $('status');
@@ -851,6 +853,17 @@ export class Hud {
     }
     this.bombsEl.textContent = String(g.player.bombs).padStart(2, '0');
     this.keysEl.textContent = String(g.player.keys).padStart(2, '0');
+    const effects = g.potions.active;
+    const effectKey = effects.map(a => `${a.potion}:${Math.ceil(a.seconds)}:${Math.round(100 * a.seconds / a.totalSeconds)}:${a.echo ?? ''}`).join('|');
+    if (effectKey !== this.potionEffectsKey) {
+      this.potionEffectsKey = effectKey;
+      this.potionEffectsEl.innerHTML = effects.map(a => {
+        const image = iconDataUrl({ id: `flask.${a.potion}`, icon: flaskIcon(a.potion) }, 3);
+        const remaining = Math.max(0, Math.min(100, a.seconds / a.totalSeconds * 100));
+        const label = `${flaskName({ potion: a.potion, echo: a.echo })}: ${Math.ceil(a.seconds)} s`;
+        return `<span class="active-potion" title="${esc(label)}" aria-label="${esc(label)}"><img src="${image}" alt="" style="clip-path:inset(${100 - remaining}% 0 0 0)"></span>`;
+      }).join('');
+    }
 
     // hand slots: one per carry point; the active carried item is outlined in gold
     const carry = Math.floor(g.stats.get('carry'));
@@ -875,10 +888,10 @@ export class Hud {
     this.sanctuary.frame(now);
   }
 
-  /** How long a flask lasts, in words: at once, for some sealed rooms, or until the next floor. */
+  /** How long a flask lasts, in active seconds, or at once. */
   private potionDuration(f: Flask): string {
     const d = POTIONS[f.potion].duration;
-    return d.kind === 'instant' ? t('potion.duration.instant') : d.kind === 'floor' ? t('potion.duration.floor') : t('potion.duration.rooms', { rooms: flaskRooms(f) });
+    return d.kind === 'instant' ? t('potion.duration.instant') : t('potion.duration.rooms', { rooms: flaskSeconds(f) });
   }
 
   /** The "In hand" block at the top of the inventory when a flask or meal is the active item: name, effect, duration. */

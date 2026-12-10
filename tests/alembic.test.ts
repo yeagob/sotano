@@ -330,3 +330,17 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
     expect(beam.lab.bulb).toEqual([]);
   });
 });
+
+
+describe('tree alembics', () => {
+  it('can brew repeatedly without exhausting or serializing infinity', () => {
+    const a = newAlembic(true);
+    for (let i = 0; i < 12; i++) {
+      expect(feed(a, 1)).toBe('fed');
+      expect(hit(a, 'positive')).toBe('brew');
+      tick(a, HIT_GAP);
+    }
+    expect(a.brews).toBe(BREWS);
+    expect(Number.isFinite(a.brews)).toBe(true);
+  });
+});

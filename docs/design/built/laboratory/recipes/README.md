@@ -9,7 +9,7 @@ What the bulb makes when a positive intention brews it, and how long the flask's
 | Document | Contents |
 |---|---|
 | [TYPES-AND-VARIANTS](TYPES-AND-VARIANTS.md) | How a bulb resolves in four steps, the tonic type and the four path types with their variants |
-| [ECHO-DRAUGHT](ECHO-DRAUGHT.md) | The Echo: a mixed bulb carries the effect of a practice for two sealed rooms |
+| [ECHO-DRAUGHT](ECHO-DRAUGHT.md) | The Echo: a mixed bulb carries the effect of a practice for 120 seconds |
 | One document per named recipe | The table below |
 
 ## The named recipes
@@ -18,16 +18,16 @@ What the bulb makes when a positive intention brews it, and how long the flask's
 |---|---|---|---|---|---|
 | Plain Tonic | body | unrecognised blocks or ice | half a heart | instant | [PLAIN-TONIC](PLAIN-TONIC.md) |
 | Restoring Draught | body | two flesh | one heart | instant | [RESTORING-DRAUGHT](RESTORING-DRAUGHT.md) |
-| Footing Tincture | body | a body flesh and deepstone or obsidian | kick ×1.5 | 3 sealed rooms | [FOOTING-TINCTURE](FOOTING-TINCTURE.md) |
-| Spring Tonic | body | a body heart | jump ×1.4 | the floor | [SPRING-TONIC](SPRING-TONIC.md) |
-| Clear Infusion | mind | two minds of two mind patterns | range ×1.3, shot speed ×1.2 | 3 sealed rooms | [CLEAR-INFUSION](CLEAR-INFUSION.md) |
-| Questioning Tincture | mind | a mind of the Doubt lineage and an ore (any zone's) | the next lock asks one key less | one lock, or the floor | [QUESTIONING-TINCTURE](QUESTIONING-TINCTURE.md) |
-| Ember Tonic | will | a will heart | fire rate ×1.3 | 3 sealed rooms | [EMBER-TONIC](EMBER-TONIC.md) |
-| Patient Draught | will | a heart and a mind of one will pattern | mining ×1.6 | the floor | [PATIENT-DRAUGHT](PATIENT-DRAUGHT.md) |
-| Berserker Draught | will | two will hearts and obsidian | the berserker state | 2 sealed rooms | [BERSERKER-DRAUGHT](BERSERKER-DRAUGHT.md) |
+| Footing Tincture | body | a body flesh and deepstone or obsidian | kick ×1.5 | 180 seconds | [FOOTING-TINCTURE](FOOTING-TINCTURE.md) |
+| Spring Tonic | body | a body heart | jump ×1.4 | 240 seconds | [SPRING-TONIC](SPRING-TONIC.md) |
+| Clear Infusion | mind | two minds of two mind patterns | range ×1.3, shot speed ×1.2 | 180 seconds | [CLEAR-INFUSION](CLEAR-INFUSION.md) |
+| Questioning Tincture | mind | a mind of the Doubt lineage and an ore (any zone's) | the next lock asks one key less | one lock, or 240 seconds | [QUESTIONING-TINCTURE](QUESTIONING-TINCTURE.md) |
+| Ember Tonic | will | a will heart | fire rate ×1.3 | 180 seconds | [EMBER-TONIC](EMBER-TONIC.md) |
+| Patient Draught | will | a heart and a mind of one will pattern | mining ×1.6 | 240 seconds | [PATIENT-DRAUGHT](PATIENT-DRAUGHT.md) |
+| Berserker Draught | will | two will hearts and obsidian | the berserker state | 120 seconds | [BERSERKER-DRAUGHT](BERSERKER-DRAUGHT.md) |
 | Rebirth Draught | mind | a will heart, a mind of mind and a flesh of body | starts the run again, keeping every practice held (asks first) | at once | [IN-HAND-AND-REBIRTH](../../practices/potions/IN-HAND-AND-REBIRTH.md) |
-| Stride Tonic | body | a mind of a body pattern | run (Fartlek's switch: hold the run control to move 45 % faster) | 3 sealed rooms | [STRIDE-TONIC](STRIDE-TONIC.md) |
-| Folding Tincture | body | a mind of a body pattern and dirt | crouch (Child's Pose's switch: hold the crouch control) | 3 sealed rooms | [FOLDING-TINCTURE](FOLDING-TINCTURE.md) |
+| Stride Tonic | body | a mind of a body pattern | run (Fartlek's switch: hold the run control to move 45 % faster) | 180 seconds | [STRIDE-TONIC](STRIDE-TONIC.md) |
+| Folding Tincture | body | a mind of a body pattern and dirt | crouch (Child's Pose's switch: hold the crouch control) | 180 seconds | [FOLDING-TINCTURE](FOLDING-TINCTURE.md) |
 
 A bulb no named recipe matches brews a variant of its type (flesh alone: a tonic by the number of flesh; one path: that path's Tincture, Cordial or Elixir) or, when it mixes paths, an Echo ([TYPES-AND-VARIANTS](TYPES-AND-VARIANTS.md), [ECHO-DRAUGHT](ECHO-DRAUGHT.md)).
 
@@ -36,7 +36,7 @@ A bulb no named recipe matches brews a variant of its type (flesh alone: a tonic
 - **The whole bulb counts**, up to three things, in any order. Parts match by kind (flesh, heart, mind, essence) and by their pattern at one of four levels: the exact pattern, its lineage, its path, or any. Blocks match by their material.
 - **Every thing in the bulb must be accounted for by a named recipe.** A recipe for one heart does not match a heart and a stone; that bulb brews the heart's type instead.
 - **The most specific recipe wins**: exact pattern or material, then lineage, then path, then any; among equals, more inputs win. A test walks every bulb of one to three things (every part, the recipe materials, ice and one other block) and finds no two recipes tied.
-- **No named recipe: a type, then an Echo.** A bulb no named recipe matches brews its type's variant, or an Echo when its parts mix paths. An unrecognised bulb with no part makes a Plain Tonic; the explicit plant and mineral recipes below are exceptions. A brew is never nothing.
+- **No named recipe: a type, then an Echo.** A bulb no named recipe matches brews its type's variant, or an Echo when its parts mix paths. An unrecognised bulb with no part makes a Plain Tonic. A brew is never nothing.
 - **No roll.** The same bulb makes the same potion in every run and every order. Recipes are content, not seed.
 
 ## Paths and lineages
@@ -52,24 +52,13 @@ Each pattern that leaves parts has a path, and the patterns that grow with depth
 
 The lineages are Doubt (Doubt, Second-Guessing, Paralysis), the Lectern (the Lectern, the Margin, the Tribunal), Panic (Panic, Alarm, Dread), Procrastination (Procrastination, Backlog), Comparison (Comparison, the Hall of Mirrors), Distraction (Distraction, Noise) and Perfectionism (Perfectionism, Not Yet).
 
-## Ice
+## Ice and durations
 
-Ice takes a slot and keeps the brew cold. A potion counted in rooms then lasts one sealed room more; on an instant or floor-long potion ice does nothing. Ice is not an ingredient: a bulb of only ice makes a Plain Tonic, and ice never changes a type, a variant or an Echo.
+Ice occupies a bulb slot and adds 60 seconds to a timed potion, including an elixir; it does nothing to instant effects. It is not a base ingredient and never changes the result. Timed effects last 120, 180 or 240 seconds of active play according to their former strength tier. These values are provisional balance choices. Pausing, time stop, the photo mode and offline time do not spend them; changing rooms, floors, realms or regions never consumes them. Questioning ends on its first qualifying lock or its 240-second timeout. Re-drinking refreshes an effect rather than stacking it; different effects coexist without an imposed game cap.
 
-## Durations
+The HUD below the supplies displays two columns of coloured flasks. The top of each flask disappears as its time runs out. Each potion has a distinct liquid colour. The remaining and original time are saved so Continue and exported runs retain both the effect and its display. Legacy saves convert each remaining room to 60 seconds and a floor effect to 240 seconds; no save or generation version is bumped.
 
-Durations never show a clock. A drunk potion's effect stays while practices are gained and lost.
-
-| Duration | Ends |
-|---|---|
-| Instant | at once |
-| *N* sealed rooms | after *N* sealed rooms are cleared; a floor entry does not end it. A sealed room is a fight whose doors shut: walking through an open room (no projections) never counts, and a fight whose doorways were all blown open by bombs does not shut, so it does not count either (#616). A challenge room's waves do not count |
-| The floor | on the next floor entry, going down. Climbing back up does not end it, and does not give it back |
-| One lock | when it opens a lock, or on the next floor entry |
-
-Drinking a potion that is already active refreshes it to its full duration; it never stacks. A second Echo replaces the first. When an effect ends, a short notice names the potion.
-
-Code: `src/content/recipes.ts` (the resolver, the types and the Echo), `src/content/echo.ts` (which practices an Echo can carry), `src/content/patterns.ts` (paths and lineages), `src/content/potions.ts` (the potions), `src/game/potion-effects.ts` (the durations), `src/game/game.ts` (`updateCombat`: which fights count). Tests: `tests/recipes.test.ts`, `tests/potion-variants.test.ts`, `tests/potion-effects.test.ts`, `tests/potion-room-doors.test.ts`.
+Code: `src/content/recipes.ts`, `src/content/potions.ts`, `src/game/potion-effects.ts`, `src/game/game.ts`, `src/game/hud.ts`. Tests: `tests/potion-effects.test.ts`, `tests/potion-room-doors.test.ts`, `tests/save-game-roundtrip.test.ts`.
 
 ## Plant and mineral routes
 

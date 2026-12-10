@@ -8,7 +8,7 @@ export default defineItem({
   id: 'apprenticeship',
   name: 'Apprenticeship',
   description: 'The hands learn the table before the head does.',
-  effect: 'Every brew and cook heals you a quarter heart. Brewed flasks come out iced: a potion that lasts rooms lasts one room more.',
+  effect: 'Every brew and cook heals you a quarter heart. Brewed flasks come out iced: a timed potion lasts 60 seconds longer.',
   inspiredBy: 'The craft apprenticeship (guild tradition)',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'tables'],

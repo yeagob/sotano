@@ -6,7 +6,7 @@
 // Every word goes through i18n; every colour is a palette token.
 
 import { ECHO, FALLBACK, FAMILIES, FLESH_TONICS, ICE, RECIPES, VEGAN_RECIPES, type DeepKind, type FamilyPath, type Slot } from '../content/recipes';
-import { flaskRooms, POTION_IDS, POTIONS, type PotionId } from '../content/potions';
+import { flaskSeconds, POTION_IDS, POTIONS, type PotionId } from '../content/potions';
 import { PART_KINDS, type PartKind } from '../content/parts';
 import { GARDEN_MATERIALS } from '../content/materials';
 import { ENEMY_BY_ID } from '../content/enemies';
@@ -119,7 +119,7 @@ export function potionName(id: PotionId): string {
 
 /** A potion's effect in the book: its own effect line, with the rooms it lasts. */
 export function potionEffect(id: PotionId): string {
-  return POTIONS[id].echo ? t('recipes.echo.effect', { rooms: flaskRooms({ potion: id }) }) : t(POTIONS[id].effect, { rooms: flaskRooms({ potion: id }) });
+  return POTIONS[id].echo ? t('recipes.echo.effect', { rooms: flaskSeconds({ potion: id }) }) : t(POTIONS[id].effect, { rooms: flaskSeconds({ potion: id }) });
 }
 
 const lineName = (source: string) => { const e = ENEMY_BY_ID.get(source); return e ? enemyText(e).name : source; };
