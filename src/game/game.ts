@@ -65,7 +65,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -502,6 +502,13 @@ export class Game {
   private spirit = SPIRIT_MAX;
   /** Captures so far in this run: the seed path of each practice taken. */
   private captures = 0;
+  private cloudWins: string[] = [];
+  private cloudGifts: string[] = [];
+  private checkpointCloudWins() {
+    if(this.runDebug || this.sandbox!==null || this.meta.readOnly || !this.runSave) return;
+    const practices={items:this.inventory.serialize(),memory:this.inventory.memoryState(),pools:this.pools.exportState()};
+    this.runSave.cloudCheckpoint(this.runId,this.cloudWins,this.cloudGifts,practices);
+  }
   /** The floor the next passage down lands on (SkyHost.sendUnderground), carved when the passage runs. */
   private underground: number | null = null;
   private fallLost = 0;
@@ -1010,7 +1017,7 @@ export class Game {
     this.leaveSky();
     this.dimensionComplete = false; this.dimensionGiven = false; this.inPortal = false;
     if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
-    this.spirit = SPIRIT_MAX; this.captures = 0; this.underground = null;
+    this.spirit = SPIRIT_MAX; this.cloudWins=[];this.cloudGifts=[]; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
     this.keeper.live = !this.backdropOnly && sandbox === null;
@@ -1467,6 +1474,7 @@ export class Game {
           builds: this.builds.mark(),
         },
         lists: {
+          ...(this.cloudWins.length ? {cloudWins:this.cloudWins.slice(),cloudGifts:this.cloudGifts.slice()} : {}),
           ...(this.marineAllies.size ? { marineAllies: [...this.marineAllies].sort() } : {}),
           codex: [...this.codex], covenant: [...this.covenant], secretGiven: [...this.secretGiven], rootsDrawn: [...this.rootsDrawn],
           heardThisRun: [...this.heardThisRun], elderProgress: this.elderProgress ? [this.elderProgress.page, String(this.elderProgress.block)] : [],
@@ -1723,6 +1731,7 @@ export class Game {
 
   private restoreStory(s: RunSnapshot) {
     const { flags: f, counters: c, lists: l, numbers: n } = s.story;
+    this.cloudWins=(l.cloudWins??[]).slice();this.cloudGifts=(l.cloudGifts??[]).slice();
     this.dimensionComplete = f.dimensionComplete ?? false; this.dimensionGiven = f.dimensionGiven ?? false;
     this.heardLesson = f.heardLesson ?? false; this.elderGiven = f.elderGiven ?? false; this.threadDropped = f.threadDropped ?? false;
     this.menderCame = f.menderCame ?? false; this.silenceSeen = f.silenceSeen ?? false; this.leavesSeen = f.leavesSeen ?? false;
@@ -2636,7 +2645,17 @@ export class Game {
   }
 
   private skyRealm(): SkyRealm {
-    if (!this.sky) this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout));
+    if (!this.sky) {
+      const cloudRun = this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION;
+      this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun);
+      if (cloudRun) {
+        this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
+        this.sky.onCloudWin = animal => {
+          if (!this.cloudWins.includes(animal)) this.cloudWins.push(animal);
+          this.checkpointCloudWins();
+        };
+      }
+    }
     return this.sky;
   }
 
@@ -2695,6 +2714,7 @@ export class Game {
   private newElementSim(world: VoxelSpace, seed: number): ElementSim {
     return new ElementSim(world, {
       seed,
+      ...(world instanceof SkyWorld ? { heldWater:(x:number,y:number,z:number)=>this.sky?.holdsWater(x,y,z) ?? false } : {}),
       blocked: (x, y, z) => this.solid(x, y, z),
       ignite: (x, y, z, material, by) => this.ignite(x, y, z, material, by),
       burnOut: (x, y, z, _material, by) => this.burnOut(x, y, z, by),
@@ -2771,7 +2791,8 @@ export class Game {
 
   /** The sky's bounds for the passages (SKY.md §2.4): the top of the dungeon's sky, the deck, the floor, the crown. */
   private skyBounds(): SkyBounds {
-    const d = this.skyRealm().plans.tree.deck;
+    const {plans}=this.skyRealm();
+    const d = this.cloudWins.length && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
     return {
       top: SKY_TOP, floorOut: SKY_FLOOR_OUT,
       deck: [d.x, d.y, d.z],
@@ -2871,6 +2892,7 @@ export class Game {
     this.markDebugCommand();
     if (!Number.isInteger(k) || k < 1 || k > 6 || this.sandbox || this.gate.busy) return false;
     const { plans } = this.skyRealm();
+    if (k !== 6 && !plans.floors[k-1] || k === 6 && this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION && !this.sky?.fiveWon) return false;
     const p = k === 6 ? plans.totality.platforms[plans.totality.checkpoints[0]] : plans.floors[k - 1].route[0];
     const at: SkyCell = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)];
     if (this.below) this.gate.start({ to: 'sky', at, float: true });
@@ -6682,6 +6704,9 @@ export class Game {
           }
         }
       }
+      if (this.realm === 'sky' && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION && isSkyGift(p.item) && !this.cloudGifts.includes(id)) {
+        this.cloudGifts.push(id);this.checkpointCloudWins();
+      }
       if (award && this.below) this.bus.emit('outerPracticeCollected', award);
       if (p.outerRewardId) this.runSave?.request();
       return true;
@@ -7618,7 +7643,7 @@ export class Game {
       if (this.roundCache?.id !== id) {
         const t = sky.plans.tree;
         this.roundCache = skyRoundMap({
-          cx: SKY_AXIS.x, cz: SKY_AXIS.z, halls: t.halls, trunkRadius: y => t.trunkRadius(y), door: t.door, gates: t.gates,
+          clouds: this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION, cx: SKY_AXIS.x, cz: SKY_AXIS.z, halls: t.halls, trunkRadius: y => t.trunkRadius(y), door: t.door, gates: t.gates,
           places: sky.plans.floors.map(f => f.graph.places),
         }, n, open);
       }

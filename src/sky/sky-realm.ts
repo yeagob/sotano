@@ -8,6 +8,7 @@ import type { Body } from '../physics/voxel-collide';
 import { CHUNK } from '../world/world';
 import { atmosphereAt } from './atmosphere';
 import { SKY_AXIS, openGate } from './floors/tree';
+import { CloudSanctuaries, CLOUD_ORDER, inBasinWater } from './floors/cloud-sanctuaries';
 import { buildSkyLayout } from './layout';
 import { DEITIES } from './creatures/deities';
 import { MinionSpawner } from './creatures/minion';
@@ -31,10 +32,12 @@ import { Threshold } from './totality/threshold';
 import { Ascension } from './totality/ascension';
 import { footprint } from './totality/chain';
 import { RisingPlatformView } from './render/rising-platform';
+import { pal } from '../content/palette';
+import { EL_WATER, elemKind } from '../content/elements';
 import { AIR } from '../content/materials';
 import type {
-  Cell, CellTest, CreatureDeps, FloorIndex, HindranceCtx, PositiveHit, SkyCreaturesApi, SkyHost, SkyPlace, SkyPlans, SkyRealmApi,
-  SkyRealmSet, SkySetFactory, SkyWorldApi, Tower, Vec3,
+  Cell, CellTest, CreatureDeps, FloorIndex, HindranceCtx, PositiveHit, SkyHost, SkyPlace, SkyPlans, SkyRealmApi,
+  SkyFloorPlan, Shape, Animal, SkyRealmSet, SkySetFactory, SkyWorldApi, Tower, Vec3,
 } from './types';
 
 /** Blocks of chunks kept materialised below and above the eye (provisional). */
@@ -55,12 +58,14 @@ export const placeLabel = (floor: number): MessageKey => {
 
 export class SkyRealm implements SkyRealmApi {
   /** Builds the layout from fork('sky', …), then the set through `makeSet`. Nothing is simulated until the game installs it. */
-  static create(host: SkyHost, root: THREE.Group, makeSet: SkySetFactory): SkyRealm {
-    const plans = buildSkyLayout((...path) => host.fork(...path));
-    return new SkyRealm(host, root, makeSet(plans.layout), plans);
+  static create(host: SkyHost, root: THREE.Group, makeSet: SkySetFactory, clouds = false): SkyRealm {
+    const frontier = clouds ? new CloudSanctuaries((...p) => host.fork(...p)) : null;
+    const plans = frontier?.plans ?? buildSkyLayout((...path) => host.fork(...path));
+    return new SkyRealm(host, root, makeSet(plans.layout), plans, frontier);
   }
 
-  readonly creatures: SkyCreaturesApi;
+  readonly creatures: SkyCreatures;
+  onCloudWin: ((animal: Animal) => void) | null = null;
   private readonly world: SkyWorldApi;
   private readonly regrowth: Regrowth;
   private readonly ownership: Ownership;
@@ -76,7 +81,7 @@ export class SkyRealm implements SkyRealmApi {
   private readonly earth: EarthView;
   private readonly sun: SunView;
   /** One minion spawner per guardian floor (index n − 1); the deck and Totality have none. */
-  private readonly spawners: MinionSpawner[];
+  private readonly spawners: MinionSpawner[] = [];
   private tower: Tower | null = null;
   private unityEntered = false;
   /** The ending of illumination: the last checkpoint rises into the Sun when the leap of faith enters it, once the five guardians are won. */
@@ -85,7 +90,7 @@ export class SkyRealm implements SkyRealmApi {
   /** The feet's offset from the platform's top centre when the rise began: the ride keeps it. */
   private riderOffset = { x: 0, z: 0 };
 
-  private constructor(private readonly host: SkyHost, private readonly root: THREE.Group, readonly set: SkyRealmSet, readonly plans: SkyPlans) {
+  private constructor(private readonly host: SkyHost, private readonly root: THREE.Group, readonly set: SkyRealmSet, readonly plans: SkyPlans, private readonly frontier: CloudSanctuaries | null) {
     this.world = set.world;
     const occupied: CellTest = (x, y, z) => this.occupied(x, y, z);
     this.regrowth = new Regrowth(set.world, host, occupied);
@@ -99,19 +104,12 @@ export class SkyRealm implements SkyRealmApi {
     };
     const creatures = new SkyCreatures(root, host, deps);
     this.creatures = creatures;
-    // All five deities exist from the sky's birth, once: deterministic ids, never respawned or reset, so a won deity
-    // stays won for the run. Each starts parked, and update() unparks only the player's floor's deity.
-    for (const f of plans.floors) this.creatures.spawnDeity(DEITIES[f.animal], f).parked = true;
-    // A won deity opens its floor's way up (owner, 2026-11-05);
-    // openGate is idempotent, so a repeat changes nothing.
-    this.creatures.onWon = (_d, floor) => { openGate(this.world, plans.tree, floor); };
-    // Each guardian floor keeps its herd at its counts while the player is on it (SKY.md §5.4). The spawner counts
-    // the floor's minions, parked or not, so a herd left behind is not doubled on the way back.
-    this.spawners = plans.floors.map(f => {
-      const def = MINIONS[f.animal];
-      return new MinionSpawner(def, f, host.fork('sky', 'floor', f.index, 'spawner'),
-        at => creatures.spawnMinion(def, f, at), () => creatures.minionsOn(f.index), true);
-    });
+    for (const f of plans.floors) this.addStage(f);
+    this.creatures.onWon = (actor, floor) => {
+      if (!this.frontier) { openGate(this.world, plans.tree, floor); return; }
+      this.reveal(floor);
+      this.onCloudWin?.(actor.animal);
+    };
     this.earth = new EarthView(root);
     this.sun = new SunView(root, plans.totality.sun);
     const checkpoints = plans.totality.platforms.filter(p => plans.totality.checkpoints.includes(p.id));
@@ -121,12 +119,66 @@ export class SkyRealm implements SkyRealmApi {
     this.rise = new Ascension(plans.totality.platforms[plans.totality.platforms.length - 1], plans.totality.sun);
   }
 
+  private addStage(f: SkyFloorPlan) {
+    const creatures=this.creatures, host=this.host;
+    // The behaviour belongs to the animal, its physical floor to this run (Panda and Koala swap).
+    const original=DEITIES[f.animal];
+    // Do not spread an authored deity: attacks may be live getters bound to the current encounter.
+    const deity=original.floor===f.index ? original : Object.create(original,{floor:{value:f.index}}) as typeof original;
+    creatures.spawnDeity(deity, f).parked=true;
+    const def=MINIONS[f.animal];
+    this.spawners.push(new MinionSpawner(def,f,host.fork('sky','floor',f.index,'spawner'),
+      at=>creatures.spawnMinion(def,f,at),()=>creatures.minionsOn(f.index),true));
+    // Never spawn loose cubes before the sky becomes the active realm.
+  }
+
+  private applyFrontier(touched:readonly Shape[]) {
+    if (!this.frontier || !touched.length) return;
+    this.plans.layout=this.frontier.layout();
+    this.world.replaceLayout!(this.plans.layout,touched);
+  }
+  private reveal(floor:FloorIndex) {
+    const frontier=this.frontier;
+    if(!frontier)return;
+    const touched=frontier.revealAfter(floor);
+    if(!touched.length)return;
+    if(frontier.flooded) {frontier.flooded=false; touched.push(...frontier.waterShapes());}
+    this.applyFrontier(touched);
+    const f=this.plans.floors[floor];
+    if(f)this.addStage(f);
+  }
+  /** Recreate only the earned prefix, in order, without re-running gifts, achievements or victory FX. */
+  private pendingGifts: {id:string;x:number;y:number;z:number}[]=[];
+  restoreCloudWins(won:readonly string[], claimed: readonly string[] = []) {
+    if(!this.frontier)return;
+    for(const [i,animal] of CLOUD_ORDER.entries()){
+      if(won[i]!==animal) break;
+      if(this.creatures.deityOf(animal)?.won)continue;
+      this.creatures.restoreAlly(animal);
+      const p=this.plans.floors[i].seat, gift=DEITIES[animal].won.gift;
+      if(gift && !claimed.includes(gift)) this.pendingGifts.push({id:gift,x:p.x+.5,y:p.y,z:p.z+.5});
+      this.reveal((i+1) as FloorIndex);
+    }
+  }
+  /** Bounded encounter water is sampled for physics and rendering, never exported as flowing water. */
+  holdsWater(x:number,y:number,z:number) { return this.frontier?.flooded===true && inBasinWater(x,y,z); }
+  private flood(active:boolean) {
+    if(!this.frontier || this.frontier.flooded===active)return;
+    this.frontier.flooded=active;
+    this.applyFrontier(this.frontier.waterShapes());
+    if(active) {
+      const y=this.plans.floors[2].y0+32;
+      this.host.cue('elephant.thud', SKY_AXIS.x,y,SKY_AXIS.z);
+      for(const [x,z] of [[16,0],[-16,0],[0,16],[0,-16]]) this.host.fx('shimmer',SKY_AXIS.x+x,y,SKY_AXIS.z+z,12);
+    }
+  }
+
   get ascension() { return this.rise; }
 
   /** The five guardians of the sky (the deities of the five floors: panda, koala, elephant, lion, horse) are won. */
   get fiveWon(): boolean {
     const won = new Set(this.creatures.all().filter(a => a.role === 'deity' && a.side === 'ally').map(a => a.animal));
-    return this.plans.floors.every(f => won.has(f.animal));
+    return this.plans.floors.length === 5 && this.plans.floors.every(f => won.has(f.animal));
   }
 
   /** The rise begins: the last checkpoint's cells leave the world for good and its box takes their place. */
@@ -179,7 +231,9 @@ export class SkyRealm implements SkyRealmApi {
     if (Number.isFinite(dt) && dt > 0) this.pendingSunTime = Math.min(.05, this.pendingSunTime + dt);
     const body = this.host.player().body;
     // the nests spawn their cubes now, while the sky is the active world (built earlier they would fill the dungeon's)
-    if (!this.nests) this.nests = this.plans.floors.map(f => new Nests(this.host, f.nests, NEST_MATERIAL));
+    for (const g of this.pendingGifts.splice(0)) this.host.gift(g.id,g.x,g.y,g.z);
+    this.nests ??= [];
+    while (this.nests.length < this.plans.floors.length) this.nests.push(new Nests(this.host,this.plans.floors[this.nests.length].nests,NEST_MATERIAL));
     this.regrowth.update(dt);
     for (const n of this.nests) n.update(dt);
     this.tower = towerUnder(this.world, body);
@@ -191,6 +245,11 @@ export class SkyRealm implements SkyRealmApi {
     // only the player's floor spawns (once a frame, here); the deck (0) and Totality (6) have no herd
     if (floor >= 1 && floor <= this.spawners.length) this.spawners[floor - 1].update(dt);
     this.creatures.update(dt, floor);
+    if(this.frontier) {
+      const e = this.creatures.deityOf('elephant');
+      const inBasin = Math.abs(body.x-SKY_AXIS.x)<28 && Math.abs(body.z-SKY_AXIS.z)<28;
+      this.flood(floor===3 && inBasin && !!e && !e.won && e.stage>=1);
+    }
     // the ending of illumination (ILLUMINATION.md): while it runs, the ride carries the body and no fall is caught
     if (this.rise.started) { this.rise.update(dt); this.ride(dt); } else this.updraft.update(dt);
     this.threshold.update(dt);
@@ -198,7 +257,8 @@ export class SkyRealm implements SkyRealmApi {
       this.reachedFloor = floor;
       if (floor >= 1 && floor <= this.plans.floors.length) this.host.meetFloor(this.plans.floors[floor - 1].animal);
     }
-    this.host.place(placeLabel(floor));
+    const labelIndex = this.frontier && floor>=1 && floor<=5 ? DEITIES[this.plans.floors[floor-1].animal].floor : floor;
+    this.host.place(placeLabel(labelIndex));
   }
 
   /** The chunks around the eye stay materialised; the ones far below or above are evicted. */
@@ -212,11 +272,17 @@ export class SkyRealm implements SkyRealmApi {
 
   /** Clear colour, fog colour, the fog's reach and the stars, by place and height (docs/art/sky/blocks.md); and the Earth and the Sun, placed from the eye. */
   atmosphere(eye: Vec3, fogColor: THREE.Color, fog: THREE.Fog, stars: THREE.Object3D) {
-    const s = atmosphereAt(this.placeOf(eye), eye.y);
+    const place = this.placeOf(eye);
+    const s = atmosphereAt(this.frontier && place === 'hall' ? 'void' : place, eye.y);
     fogColor.setHex(s.clear);
     fog.color.setHex(s.fog);
     fog.near = s.near;
     fog.far = s.far;
+    const [ex,ey,ez]=[Math.floor(eye.x),Math.floor(eye.y),Math.floor(eye.z)];
+    if (this.holdsWater(ex,ey,ez) && elemKind(this.world.elemAt(ex,ey,ez))===EL_WATER) {
+      fogColor.setHex(pal('el.water.body'));fog.color.setHex(pal('el.water.body'));
+      fog.near=3;fog.far=32;
+    }
     stars.visible = s.stars > 0.05;
     ((stars as THREE.Points).material as THREE.PointsMaterial).opacity = s.stars;
     this.earth.update(eye, 0);
@@ -244,7 +310,7 @@ export class SkyRealm implements SkyRealmApi {
 
   /** 0 the deck, 1–5 a guardian floor, 6 Totality. */
   floorAt(y: number): number {
-    if (y >= this.plans.totality.strata[0].y0) return 6;
+    if ((!this.frontier || this.frontier.complete) && y >= this.plans.totality.strata[0].y0) return 6;
     let floor = 0;
     for (const h of this.plans.tree.halls) if (y >= h.y0) floor = h.floor;
     return floor;
@@ -253,6 +319,7 @@ export class SkyRealm implements SkyRealmApi {
   /** The sky's world is set aside: its in-flight hindrances end now, while the sky's hazards are still installed. */
   leave() {
     this.pendingSunTime = 0;
+    this.flood(false);
     this.runner.clear();
   }
 

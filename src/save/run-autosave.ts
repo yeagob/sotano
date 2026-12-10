@@ -6,7 +6,7 @@
 // What this never touches: the save record (achievements, mastery, the Roots' page) and the photos. They live in
 // localStorage and are written at once by their own code; deleting or restoring a run leaves them as they are.
 
-import { GEN_VERSION } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, GEN_VERSION } from '../core/seed';
 import { FILE_LIMITS, gunzip, gzip } from './file';
 import { encodeRunSnapshot, type RunSnapshot } from './run-snapshot';
 import { decodeRunSnapshot } from './run-snapshot-parse';
@@ -61,6 +61,7 @@ export class RunAutosave {
   private readonly writer: RunWriter;
   /** False until `open` has read the store: nothing is written over a run not yet read. */
   private ready = false;
+  private lastCalm: RunSnapshot | null = null;
   private olderProtected = false;
   private newer: RunHeader | null = null;
   private saved: RunHeader | null = null;
@@ -97,6 +98,7 @@ export class RunAutosave {
         return { kind: 'discarded' };
       }
       this.saved = { ...stored.header };
+      this.lastCalm = snapshot.header.genVersion===CLOUD_SANCTUARIES_GENERATION ? snapshot : null;
       return { kind: 'resumable', snapshot };
     } catch {
       return { kind: 'none' };
@@ -157,7 +159,16 @@ export class RunAutosave {
     return true;
   }
 
+  /** Keep the existing safe body/realm checkpoint while recording newly earned Sky
+   * victories, claimed gifts and inventory from this same run. Never overwrite another run. */
+  cloudCheckpoint(runId:string, wins:readonly string[], gifts:readonly string[], practices:RunSnapshot['practices']): boolean {
+    const s=this.lastCalm;
+    if(!s || !this.writable || s.header.runId!==runId) return false;
+    this.write({...s,header:{...s.header,savedAt:this.now()},practices,story:{...s.story,lists:{...s.story.lists,cloudWins:[...wins],cloudGifts:[...gifts]}}});
+    return true;
+  }
   private write(s: RunSnapshot): void {
+    this.lastCalm=s.header.genVersion===CLOUD_SANCTUARIES_GENERATION ? s : null;
     const seq = ++this.seq;
     this.saved = { ...s.header };
     const packed = packRun(s).then(
@@ -177,6 +188,7 @@ export class RunAutosave {
     this.sincePlay = 0;
     if (!this.writable) return false;
     this.seq++;
+    this.lastCalm = null;
     this.saved = null;
     return this.writer.remove();
   }

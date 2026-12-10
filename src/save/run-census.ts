@@ -99,6 +99,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   journeyTaken: S('story.flags.journeyTaken, optional in older snapshots'),
   journeyNeedsClear: D('recomputed on Continue from the unclaimed pickup and restored body'),
   branchesAll: S('story.flags'), missileHinted: S('story.flags'), stoneGone: S('story.flags'), spirit: S('story.counters'),
+  cloudWins: S('story.lists'), cloudGifts: S('story.lists'),
   captures: S('story.counters'), elderEncounters: S('story.counters'), rootsHearts: S('story.counters'), builds: S('story.counters'),
   tunnels: S('extra.tunnels'), releases: S('extra.releases'), elderStory: S('extra.elder'), wanderLaps: S('extra.wanderLaps'),
   summoner: S('extra.summoner'), projectionSeq: S('extra.projectionSeq'), worm: S('extra.worm (calm only)'), iceGuards: S('extra.iceGuards (only in eligible generation)'),

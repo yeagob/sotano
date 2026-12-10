@@ -19,13 +19,17 @@ export const OUTER_STATIONS_GENERATION = 54;
 export const TREE_LABS_GENERATION = 55;
 /** Harbour approach and deeper submerged tunnel, first built together in generation 56. */
 export const PORT_DEEP_DIVE_GENERATION = 56;
-export const GEN_VERSION = PORT_DEEP_DIVE_GENERATION;
+export const CLOUD_SANCTUARIES_GENERATION = 57;
+export const GEN_VERSION = CLOUD_SANCTUARIES_GENERATION;
+
+export const usesDeepPort = (v:number) => v === PORT_DEEP_DIVE_GENERATION || v === CLOUD_SANCTUARIES_GENERATION;
 
 /** Explicit map family: do not infer geography from an unrecognized later version. */
 export function usesWestSea(version: number): boolean {
-  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION;
+  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION;
 }
 const REPLAYABLE: Readonly<Record<number, readonly number[]>> = {
+  [CLOUD_SANCTUARIES_GENERATION]: [50, 51, 52, 53, 54, 55, 56],
   51: [50], 52: [50, 51], [WEST_SEA_GENERATION]: [50, 51, 52],
   [OUTER_STATIONS_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION],
   [TREE_LABS_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION],
@@ -37,7 +41,7 @@ export function canReplayGeneration(saved: number, build = GEN_VERSION): boolean
 }
 /** Only an explicitly versioned valid seed link may start an old generator. */
 export function sharedGeneration(seed: string | null, v: string | null): number {
-  const requested = v === '50' || v === '51' || v === '52' || v === '53' || v === '54' || v === '55' ? Number(v) : GEN_VERSION;
+  const requested = v === '50' || v === '51' || v === '52' || v === '53' || v === '54' || v === '55' || v === '56' ? Number(v) : GEN_VERSION;
   return seed !== null && decodeSeed(seed) !== null && canReplayGeneration(requested) ? requested : GEN_VERSION;
 }
 

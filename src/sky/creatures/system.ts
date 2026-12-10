@@ -1,3 +1,4 @@
+import type { Animal } from '../types';
 // SkyCreatures: every deity and minion of the realm, and their touch provider (docs/architecture/SKY.md §5.2).
 // Deities (C0) and minions (C1) are built here. Only the creatures of the player's floor move: the others are
 // parked (hidden, not updated). Nothing here sets alive to false (law 3.7).
@@ -124,6 +125,8 @@ export class SkyCreatures implements SkyCreaturesApi {
     return actor;
   }
 
+  deityOf(animal: Animal) { return this.deities.find(e=>e.actor.animal===animal)?.deity; }
+  restoreAlly(animal: Animal) { this.deityOf(animal)?.restoreWon(); }
   owns(id: number): boolean {
     return this.byId.has(id) || this.minionById.has(id);
   }

@@ -1,0 +1,134 @@
+// The open-air ascent is a frontier, not a tower with hidden rooms. Only revealed
+// floor plans are generated. Its final chain keeps the legacy seed and exact origin.
+import { MAT, AIR } from '../../content/materials';
+import { EL_WATER, SOURCE, elemByte } from '../../content/elements';
+import { SKY_AXIS, CROWN_Y } from './tree';
+import { SKY_FLOORS } from './index';
+import { buildTotality } from '../totality/chain';
+import { buildIndex } from '../world/shape-index';
+import type { Animal, FloorIndex, Fork, Place, Shape, SkyFloorPlan, SkyGate, SkyHall, SkyPlans } from '../types';
+
+export const CLOUD_ORDER: readonly Animal[] = ['koala', 'panda', 'elephant', 'lion', 'horse'];
+const HEIGHT = [31, 72, 111, 152, 195, CROWN_Y];
+const { x: X, z: Z } = SKY_AXIS;
+const C = MAT.cloud;
+const round = (r: number, y: number, top: number, inner = 0): Shape => ({ k:'ring', cx:X, cz:Z, r0:inner, r1:r, y0:y, y1:top, m:C });
+const box = (x0:number, z0:number, x1:number, z1:number, y0:number, y1=y0): Shape => ({ k:'box', x0, z0, x1,z1,y0,y1,m:C });
+const BOWL_R = 27;
+/** Square with bevelled corners: these same runs define shell AND wet cross-section. */
+function halfWidth(r:number, dx:number) { return Math.min(r, r + Math.ceil(r * .55) - Math.abs(dx)); }
+const BOWL_HEIGHT = 34;
+export const inBasinWater = (x:number,y:number,z:number) => y>=HEIGHT[2] && y<HEIGHT[2]+BOWL_HEIGHT-1 && Math.abs(x-X)<BOWL_R && Math.abs(z-Z)<halfWidth(BOWL_R,x-X);
+export function basinFlood(base:number): Shape[] {
+  const byte = elemByte(EL_WATER, SOURCE), out: Shape[] = [];
+  for (let dx = -BOWL_R + 1; dx < BOWL_R; dx++) {
+    const w=halfWidth(BOWL_R,dx)-1;
+    out.push({ k:'elem', x0:X+dx,x1:X+dx,y0:base,y1:base+BOWL_HEIGHT-2,z0:Z-w,z1:Z+w,byte });
+  }
+  return out;
+}
+function basin(base:number): Shape[] {
+  const out:Shape[]=[];
+  for(let dx=-BOWL_R;dx<=BOWL_R;dx++){
+    const w=halfWidth(BOWL_R,dx), x=X+dx;
+    out.push(box(x,Z-w,x,Z+w,base-1));
+    if(Math.abs(dx)===BOWL_R) out.push(box(x,Z-w,x,Z+w,base,base+BOWL_HEIGHT));
+    else for(const sign of [-1,1]) out.push(box(x,Z+sign*w,x,Z+sign*w,base,base+BOWL_HEIGHT));
+  }
+  // An uninterrupted lip, four overhanging seats and a dipping board above the waterline.
+  for(const s of [-1,1]) {
+    out.push(box(X-4,Z+s*BOWL_R-2,X+4,Z+s*BOWL_R+2,base+BOWL_HEIGHT));
+    out.push(box(X+s*BOWL_R-2,Z-4,X+s*BOWL_R+2,Z+4,base+BOWL_HEIGHT));
+  }
+  out.push(box(X-2,Z-BOWL_R,X+2,Z-17,base+BOWL_HEIGHT));
+  return out;
+}
+const floorLanding = (n:number) => HEIGHT[n-1]+(n===3?BOWL_HEIGHT:0);
+const pad = (n:number) => n===6?0:n===3?BOWL_R:Math.max(20,SKY_FLOORS.find(f=>f.animal===CLOUD_ORDER[n-1])!.radius-1);
+/** Two parallel flights, seven cells wide with a generous turning landing.
+ * Each tread is 2 deep; the flights lie outside the play space and never pierce
+ * a later floor. Different cardinal faces keep consecutive ascents separate. */
+export function stairAfter(n:number): Shape[] {
+  const out:Shape[]=[]; const from=floorLanding(n),to=floorLanding(n+1),rise=to-from, half=Math.floor(rise/2);
+  const rotate=(u:number,v:number):[number,number]=>n%4===0?[X+u,Z+v]:n%4===1?[X-v,Z+u]:n%4===2?[X-u,Z-v]:[X+v,Z-u];
+  const tread=(u0:number,v0:number,u1:number,v1:number,y:number)=>{
+    const [a,b]=rotate(u0,v0),[c,d]=rotate(u1,v1);
+    out.push(box(Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d),y-1,y));
+  };
+  const lip=38;
+  tread(pad(n)-2,-7,lip,-1,from);
+  for(let i=1;i<=half;i++) tread(lip+2*i-1,-7,lip+2*i,-1,from+i);
+  tread(lip+half*2-1,-7,lip+half*2+5,7,from+half);
+  for(let i=1;i<=rise-half;i++){
+    const u=lip+2*half-2*i;tread(u,1,u+1,7,from+half+i);
+  }
+  tread(pad(n+1)-2,1,lip+1,7,to);
+  return out;
+}
+
+/** Preserve the authored routes, perch/attack graph, perch tags and nests. Shapes
+ * become cloud architecture, with a different signature in each silhouette. */
+export function sanctuary(fork:Fork,n:FloorIndex):SkyFloorPlan {
+  const gen=SKY_FLOORS.find(f=>f.animal===CLOUD_ORDER[n-1])!, y=HEIGHT[n-1],r=gen.radius;
+  const f=gen.generate(fork('sky','floor',gen.index),{x:X,y,z:Z});
+  const shapes:Shape[] = [round(r,y-2,y-1),round(Math.max(8,r-4),y-4,y-3),round(Math.max(5,r-10),y-5,y-5)];
+  for(let i=0;i<8;i++){
+    const angle=Math.PI*i/4+.13*n;
+    shapes.push({k:'blob',cx:X+Math.round((r-5)*Math.cos(angle)),cy:y-3,cz:Z+Math.round((r-5)*Math.sin(angle)),rx:7,ry:3+(i%3),rz:7,seed:173*n+i,m:C});
+  }
+  for(const s of f.shapes) {
+    if(s.k==='elem') continue; // dry before the Elephant's encounter changes phase
+    const accent = s.m===AIR || s.m===MAT.fencewood || (gen.animal==='panda' && s.m===MAT.bamboo && (s.k==='ledges'||s.k==='box'&&s.tag===1)) ||
+      (gen.animal==='koala' && s.k==='box' && s.m===MAT.skywood && s.y1-s.y0>=30) ||
+      (gen.animal==='lion' && s.k==='helix') || (gen.animal==='elephant' && s.k==='ledges');
+    shapes.push({...s,m:accent?s.m:C});
+  }
+  if(n===1) {
+    // A small cloud porch framed by the four trunks: a clear sightline to the Fork, not a trunk at eye level.
+    shapes.push(box(X+5,Z+13,X+14,Z+21,y+12),box(X+7,Z+15,X+12,Z+20,y+10,y+11));
+  }
+  if(n===3) shapes.push(...basin(y));
+  return {...f,index:n,shapes};
+}
+
+export class CloudSanctuaries {
+  readonly floors:SkyFloorPlan[]=[];
+  readonly halls:SkyHall[]=[];
+  readonly gates:SkyGate[]=[];
+  readonly shapes:Shape[]=[];
+  readonly plans:SkyPlans;
+  flooded=false; private ended=false;
+  constructor(private fork:Fork) {
+    const deck:Place={id:0,kind:'ground',x:X+9,y:HEIGHT[0]+13,z:Z+17,w:5,d:5,tag:0};
+    const tree={shapes:[],climbs:[],halls:this.halls,gates:this.gates,deck,door:deck,trunkRadius:(y:number)=>this.halls.filter(h=>y>=h.y0).at(-1)?.radius??0};
+    const totality=buildTotality(fork,{x:X,y:CROWN_Y,z:Z});
+    this.plans={floors:this.floors,tree,layout:buildIndex([]),totality};
+    this.append(1);
+    this.plans.layout=buildIndex(this.shapes);
+  }
+  private append(n:FloorIndex) {
+    const f=sanctuary(this.fork,n);
+    this.floors.push(f);this.shapes.push(...f.shapes);
+    this.halls.push({floor:n,y0:HEIGHT[n-1],y1:HEIGHT[n]-1,radius:SKY_FLOORS.find(g=>g.animal===f.animal)!.radius+3});
+    const a=pad(n),b=-4;
+    const [dx,dz]=n%4===0?[a,b]:n%4===1?[-b,a]:n%4===2?[-a,-b]:[b,-a];
+    this.gates.push({x:X+dx,z:Z+dz,y:floorLanding(n),r:3});
+    return f;
+  }
+  get complete(){return this.ended;}
+  /** Returns newly introduced shapes only, allowing precise remesh invalidation. */
+  revealAfter(n:FloorIndex):Shape[] {
+    if(n!==this.floors.length || this.ended) return [];
+    const start=this.shapes.length;
+    this.shapes.push(...stairAfter(n));
+    if(n===5){
+      this.ended=true;
+      const p=this.plans.totality.platforms[0];
+      this.shapes.push(box(X-8,Z-4,p.x,p.z+4,p.y-2,p.y-1),...this.plans.totality.shapes);
+    }
+    else this.append((n+1) as FloorIndex);
+    return this.shapes.slice(start);
+  }
+  layout(){return buildIndex(this.flooded?[...this.shapes,...basinFlood(HEIGHT[2])]:this.shapes.slice());}
+  waterShapes(){return basinFlood(HEIGHT[2]);}
+}
