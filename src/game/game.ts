@@ -172,8 +172,9 @@ import { life, type Flock } from '../enemies/life';
 import { setScale } from '../entities/growth';
 import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
+import { floorMapPickups } from './map-controls';
 import { outerMapSlice, outerMapZone } from './outer-local-map';
-import { TunnelLog } from './minimap';
+import { mapPlace, TunnelLog } from './minimap';
 import { ambientCreatures, CREATURE_BY_ID } from '../content/creatures';
 import { ROOTED_HP, rootedChance } from '../content/rooted';
 import { spawnTier, tierStats, type Tier } from '../enemies/tiers';
@@ -7600,17 +7601,20 @@ export class Game {
   }
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
-  starMap(): StarMap {
+  starMap(showPickups = false): StarMap {
     const b = this.player.body;
     const zone = this.exteriorMapZone();
-    if (zone) {
-      return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
-    }
+    if (zone) return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
     const round = this.roundMap();
     if (round === null) return { kind: 'uncharted' };
     if (round !== 'grid') return { kind: 'round', map: round, x: b.x, z: b.z, sky: this.realm === 'sky' };
     const floor = this.floors.get(this.depth);
-    if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) return floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks);
+    if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) {
+      const model = floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks);
+      if (showPickups) model.markers = floorMapPickups(this.pickups.list, this.visited, q => bandOf(q.y) === this.depth
+        ? mapPlace(floor, q.x, q.y, q.z).room : -1);
+      return model;
+    }
     const t = this.tree, L = t.leaves;
     const ox = t.cx - (GROUND.sx >> 1), oz = t.cz - (GROUND.sz >> 1);
     const [stx, stz] = t.stairAt(TREE_STORIES.length - 2);
@@ -8604,7 +8608,8 @@ export class Game {
         if (this.hud.menuShown) { if (n.x || n.y) this.hud.menu.navigate(n.y || n.x, !n.y); }
         else if (this.hud.recipesShown) { if (n.y) this.hud.scrollRecipes(n.y); }
         else if (this.hud.photosShown) { if (n.x || n.y) { if (this.hud.photoEnlarged) this.hud.panPhoto(n.x, n.y); else this.hud.movePhoto(n.x, n.y); } }
-        else if (!this.hud.mapShown && (n.x || n.y)) this.hud.moveSelection(n.x, n.y);
+        else if (this.hud.mapShown) { if (n.x) this.hud.stepMapZoom(n.x); if (n.y) this.hud.stepMapRoom(n.y); }
+        else if (n.x || n.y) this.hud.moveSelection(n.x, n.y);
       }
       if (this.hud.menuShown) { if (inp.hitBy('pick') === 'gamepad') this.hud.menu.activate(); }
       else if (this.hud.photosShown) {
@@ -9116,6 +9121,9 @@ export class Game {
     else if (act === 'photo-download') this.downloadPhotoNow();
     else if (act === 'photo-zoom-in') this.hud.stepPhotoZoom(1);
     else if (act === 'photo-zoom-out') this.hud.stepPhotoZoom(-1);
+    else if (act === 'map-size-down' || act === 'map-size-up') this.hud.stepMapSize(act === 'map-size-up' ? 1 : -1);
+    else if (act === 'map-room-prev' || act === 'map-room-next') this.hud.stepMapRoom(act === 'map-room-next' ? 1 : -1);
+    else if (act === 'map-zoom-out' || act === 'map-zoom-in') this.hud.stepMapZoom(act === 'map-zoom-in' ? 1 : -1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
     else if (act === 'light-practice' || act === 'light-intention' || act === 'light-torch' || act === 'light-object') this.toggleLight(act === 'light-practice' ? 'practice' : act === 'light-intention' ? 'intention' : act === 'light-object' ? 'object' : 'torch');
   }
