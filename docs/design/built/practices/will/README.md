@@ -20,7 +20,7 @@ The folder holds the practices whose first path tag is will. Practices that also
 | [Remember Breathing](REMEMBER-BREATHING.md) | 4 | none | boss rewards |
 | [Bounce Back](BOUNCE-BACK.md) | 2 | none | treasure rooms |
 | [Kindling](KINDLING.md) | 2 | none | treasure rooms |
-| [Self-Efficacy](SELF-EFFICACY.md) | 3 | none | treasure rooms |
+| [Faith](SELF-EFFICACY.md) | 3 | none | treasure rooms |
 | [Eye Contact](EYE-CONTACT.md) | 3 | none | treasure rooms |
 | [Waymark](WAYMARK.md) | 3 | none | vault rooms, boss rewards |
 

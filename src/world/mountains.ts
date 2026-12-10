@@ -165,7 +165,7 @@ export class Mountains {
     this.biomes = new Biomes(this.noise, cx, cz, genVersion);
     if (outer) {
       const { village, temple } = this.biomes;
-      this.biomes.attachOuterLandmarks(outer({ seed: this.noise, cx, cz, village, temple, ground: (x, z) => this.height(x, z) }));
+      this.biomes.attachOuterLandmarks(outer({ seed: this.noise, cx, cz, village, temple, ground: (x, z) => this.heightOf(x, z) }));
     }
   }
 

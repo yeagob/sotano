@@ -1319,7 +1319,7 @@ const messages = {
   'achievement.landmark.desert.journey.desc': 'Collect Journey inside the Diamond Castle.',
   'achievement.landmark.port.desc': 'Collect Wu Wei beneath the sea by the port.',
   'achievement.landmark.mountain.name': 'I Can Take the Step',
-  'achievement.landmark.mountain.desc': 'Collect Self-Efficacy in the Mountain Temple.',
+  'achievement.landmark.mountain.desc': 'Collect Faith in the Mountain Temple.',
   'achievement.book.page.54.name': 'Lucky Number',
   'achievement.book.page.54.desc': 'Reach page 54 of the Roots\' book.',
   'achievement.book.page.69.name': 'Nice',

@@ -1312,7 +1312,7 @@ export const ES: Catalog = {
     'achievement.landmark.desert.journey.desc': 'Recoge Journey dentro del castillo de diamante.',
     'achievement.landmark.port.desc': 'Recoge Wu Wei bajo el mar, junto al puerto.',
     'achievement.landmark.mountain.name': 'Me atrevo a dar el paso',
-    'achievement.landmark.mountain.desc': 'Recoge Autoeficacia en el templo de la montaña.',
+    'achievement.landmark.mountain.desc': 'Recoge Fe en el templo de la montaña.',
     'achievement.book.page.54.name': 'Número de la suerte',
     'achievement.book.page.54.desc': 'Llega a la página 54 del libro de las raíces.',
     'achievement.book.page.69.name': 'Naaiiss',
@@ -1638,7 +1638,7 @@ export const ES: Catalog = {
       discharge: {
         name: 'Descarga',
         description: 'La energía acumulada sale del cuerpo por el suelo que pisas.',
-        effect: 'Caer desde unos dos bloques o más lanza una onda de choque desde tus pies: 4.25 bloques, 8 de daño a cada proyección dentro, empujadas con fuerza hacia atrás. El suelo bajo tus pies recibe una marca leve, el 10% de tu fuerza de excavación, que se acumula con cada aterrizaje.',
+        effect: 'Caer desde unos dos bloques o más lanza una onda de choque desde tus pies: 4.25 bloques, 8 de daño a cada proyección dentro, empujadas con fuerza hacia atrás. El suelo bajo tus pies recibe una marca leve, el 10% de tu fuerza de excavación. El primer aterrizaje agrieta un bloque intacto sin romperlo; los siguientes pueden romperlo.',
         inspiredBy: 'la experiencia somática (Peter Levine, Despertando al tigre, 1997)',
       },
       kindling: {
@@ -1738,9 +1738,9 @@ export const ES: Catalog = {
         inspiredBy: 'la detención del pensamiento (terapia cognitivo-conductual)',
       },
       selfefficacy: {
-        name: 'Autoeficacia',
+        name: 'Fe',
         description: 'Creer que puedes subir hace posible la subida.',
-        effect: 'Una proyección golpeada por una intención huye de ti durante 3 segundos en lugar de atacar, y luego no puede volver a asustarse durante 5 a 10 segundos. Alcance +1 bloque.',
+        effect: 'Una proyección golpeada por una intención huye de ti durante 3 segundos en lugar de atacar, y luego no puede volver a asustarse durante 5 a 10 segundos. Las cabras y águilas de la montaña se vuelven aliadas. Alcance +1 bloque.',
         inspiredBy: 'la autoeficacia (Albert Bandura, 1977)',
       },
       selfcompassion: {
@@ -1776,7 +1776,7 @@ export const ES: Catalog = {
       catharsis: {
         name: 'Acto simbólico',
         description: 'Un acto simbólico llega adonde no llegan las palabras: los bloques que lanzas estallan al chocar.',
-        effect: 'Los bloques que lanzas explotan al golpear algo (radio 1,8; pueden dañarte). Fuerza de lanzamiento ×1,3.',
+        effect: 'Los bloques que lanzas explotan al golpear algo; cuanto más duro el bloque, más fuerte la explosión. Puede dañarte. Fuerza de lanzamiento ×1,3.',
         inspiredBy: 'la psicomagia (Alejandro Jodorowsky); la catarsis en el psicodrama (J. L. Moreno)',
       },
       constellation: {

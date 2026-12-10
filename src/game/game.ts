@@ -1,3 +1,4 @@
+import { HARBOUR_APPROACH_GENERATION } from '../world/harbour-approach';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
 // anything an item might want to change reads a stat or emits an event (docs/architecture/ITEMS.md §3).
@@ -52,7 +53,7 @@ import { AchievementKeeper, cardKeys, noticeMillis, sittingPayload, tollMayOpen,
 import { HeightWatch } from './height-watch';
 import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsPracticeY, rootsSites, type RootsSite } from './roots-draws';
 import { callActive, chestAnswersCall, RootsCall } from './roots-call';
-import { offerPedestal, rollChestContents, rollChestFlask } from './chest-draws';
+import { offerPedestal, rollChestContents, rollChestFlask, rollChestKeyBonus } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
 import { summonPool } from '../content/bosses/summons';
 import { cellOverlap, cellTaken, PLACE_NUDGE_CLEAR, PLACE_NUDGE_MAX, type CellOverlap } from './placement';
@@ -118,7 +119,7 @@ import { Hands } from '../render/hands';
 import { Particles } from '../render/particles';
 import { WindView } from '../render/wind-view';
 import { OuterAtmosphere } from '../render/outer-atmosphere';
-import { calmClimate, exteriorWeight, OUTDOOR_ATMOSPHERE_FROM, sampleClimate } from '../render/outer-climate';
+import { calmClimate, coastSunCorridor, exteriorWeight, holdCoastalSun, OUTDOOR_ATMOSPHERE_FROM, sampleClimate, WEST_SUN_FIRST_LIGHT } from '../render/outer-climate';
 import { OuterWindView } from '../render/outer-wind';
 import { landmarkExposure } from '../render/outdoor-exposure';
 import { Wind } from './wind';
@@ -3031,7 +3032,7 @@ export class Game {
       memory: () => ({}), // replaced per practice by the inventory
       materialAt: (x, y, z) => this.world.get(x, y, z),
       damageBlock: (x, y, z, a, kind, src) => this.damageBlock(x, y, z, a, kind, src),
-      explode: (x, y, z, r, d, src) => this.explode(x, y, z, r, d, src, this.player.id),
+      explode: (x, y, z, r, d, src, actorMultiplier = 1) => this.explode(x, y, z, r, d, src, this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier),
       spawnDebris: (m, x, y, z, vx, vy, vz) => { this.debris.spawn(m, x, y, z, vx, vy, vz); },
       message: (owner, id, params) => this.hud.effectToast(owner, id, params),
       defer: fn => this.bus.defer(fn),
@@ -3906,7 +3907,7 @@ export class Game {
     const t = this.dw.terrain;
     if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
-    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis);
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
     return new HarbourReef(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
@@ -3961,14 +3962,14 @@ export class Game {
   /** Mountain wildlife occupies native projection slots, without changing the terrain or dungeon rosters. */
   private newMountainWildlife(sandbox: boolean): MountainWildlife | null {
     const t=this.dw.terrain, plan=t?.biomes.outerLandmarks?.mountain?.structure;
-    if (!t || !plan || sandbox || this.backdropOnly) return null;
+    if (!t || sandbox || this.backdropOnly) return null;
     const {x,z}=t.biomes.temple, p=t.surfaceY;
     return new MountainWildlife(x,z,t.cx,{
       solid: (xx,y,zz)=>this.solid(xx,y,zz),
       ground: (xx,zz)=>p+t.height(xx,zz)+1,
       legal: (xx,zz)=>{
         xx=Math.floor(xx); zz=Math.floor(zz);
-        return (xx<plan.x0-3 || xx>plan.x1+3 || zz<plan.z0-3 || zz>plan.z1+3)
+        return (!plan || xx<plan.x0-3 || xx>plan.x1+3 || zz<plan.z0-3 || zz>plan.z1+3)
           && t.biomeAt(xx,zz)===BIOME.mountains;
       },
       spawn: (species, at, allied)=>{
@@ -3979,6 +3980,7 @@ export class Game {
         return e;
       },
       remove: e=>this.removeHabitatMember(e),
+      tame: e=>{ e.hp=convertedHp(e.maxHp); this.setFaction(e, 'self', 'polarity'); },
       pose: (e, frame)=>{
         const v=this.enemies.viewOf(e.id);
         if (v) poseMountainWildlife(v, frame);
@@ -4029,7 +4031,8 @@ export class Game {
     this.habitats.update(dt, b.x, b.y, b.z);
     this.harbour?.update(dt, b, b.h);
     this.harbourShark?.update(dt, b, b.h, this.player.eyeHeight);
-    this.mountainWildlife?.update(dt,b,b.y>SURFACE_Y+8,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
+    this.mountainWildlife?.setFaith(this.inventory.has('selfefficacy'));
+    this.mountainWildlife?.update(dt,b,b.y>=SURFACE_Y,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 
@@ -4860,7 +4863,10 @@ export class Game {
     const m = mat(id);
     const ev = this.bus.emit('blockDamage', { x, y, z, material: id, amount: blockDamage(amount, m), kind, source });
     if (ev.cancelled || ev.amount <= 0) return false;
-    const hp = this.world.hp(x, y, z) - ev.amount;
+    const currentHp = this.world.hp(x, y, z);
+    // Discharge can crack an intact floor, but the first landing never removes its support.
+    const firstDischarge = source === 'discharge' && kind === 'item' && Number.isFinite(m.hp) && currentHp >= m.hp;
+    const hp = firstDischarge ? Math.max(Math.min(1, currentHp), currentHp - ev.amount) : currentHp - ev.amount;
     if (hp > 1e-6) {
       this.world.damaged.set(this.damageKey(x, y, z), hp);
       return false;
@@ -6807,7 +6813,7 @@ export class Game {
       if (cost > 0) { this.hud.toast('toast.chestUnlocked', { n: cost }); sfx2.unlock(); } else sfx2.key();
       sfx3.creak();
     }
-    const out: { type: PickupKind | 'item' | 'flask'; def: ItemDef | null; potion?: PotionId }[] = [];
+    const out: { type: PickupKind | 'item' | 'flask'; def: ItemDef | null; potion?: PotionId; heart?: HeartKind }[] = [];
     if (s.item) out.push({ type: 'item', def: this.pedestalDef(s) });
     else if (reward) out.push({ type: 'item', def: reward });
     else {
@@ -6826,11 +6832,19 @@ export class Game {
       const flaskRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'flask') : this.rng.fork('chest', 'flask', s.x, s.y, s.z);
       const potion = rollChestFlask(flaskRng, s.keys, out.some(piece => piece.type === 'item'));
       if (potion) out.push({ type: 'flask', def: null, potion });
+      // Keyed bonuses use their own coordinate fork: legacy floor loot draws never move.
+      const bonusRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'key-bonus') : this.rng.fork('chest', 'key-bonus', s.x, s.y, s.z);
+      const bonus = rollChestKeyBonus(bonusRng, s.keys, out.some(piece => piece.type === 'item'), !!potion);
+      if (bonus === 'practice') {
+        const def = ITEM_BY_ID.get(this.pools.drawRuntime('treasure', bonusRng));
+        if (def) out.push({ type: 'item', def });
+      }
+      if (bonus === 'blood') out.push({ type: 'heart', def: null, heart: 'blood' });
     }
     devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.potion ? `flask ${o.potion}` : o.type).join(', ') || 'nothing'}`);
     out.forEach((o, i) => this.spits.push({ t: lead + i * 0.16, run: () => {
       const spread = out.length > 1 ? (i / (out.length - 1) - 0.5) * 1.1 : 0;
-      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6, o.potion ? { potion: o.potion } : null);
+      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6, o.potion ? { potion: o.potion } : null, o.heart);
       const speed = (o.type === 'item' ? 1.7 : 1.5) / 0.68;
       this.ejectReward(p, speed, 6.5, spread);
       this.particles.burst(cx, s.y + 1, cz, pal('light.gold'), o.type === 'item' ? 22 : 10, 2.5, 0.07);
@@ -8585,19 +8599,30 @@ export class Game {
   private drawOuterClimate(x: number, y: number, z: number, cavern: boolean, submerged: boolean, running: boolean, fog: THREE.Fog) {
     const a = this.outerAtmosphere, t = this.dw?.terrain;
     if (!a || !t || this.rng.genVersion < OUTDOOR_ATMOSPHERE_FROM || !this.below || this.sandbox
-      || cavern || submerged || (Math.abs(x - t.cx) + Math.abs(z - t.cz) < BIOME_R)) {
+      || cavern || submerged) {
       this.hideOuterClimate();
       return;
     }
+    const coastalSun = this.rng.genVersion >= HARBOUR_APPROACH_GENERATION;
+    const coast = t.biomes.directionOf(BIOME.sea);
+    const dx = x - t.cx, dz = z - t.cz;
+    const west = coast ? dx * coast.x + dz * coast.z : 0;
+    const across = coast ? dz * coast.x - dx * coast.z : 0;
+    const approaching = coastalSun && west > WEST_SUN_FIRST_LIGHT && coastSunCorridor(west, across) > 0;
+    if (!approaching && Math.abs(dx) + Math.abs(dz) < BIOME_R) { this.hideOuterClimate(); return; }
     const s = t.biomes.sample(x, z).byKind;
-    if (s[BIOME.void] >= 1) { this.hideOuterClimate(); return; }
+    if (!approaching && s[BIOME.void] >= 1) { this.hideOuterClimate(); return; }
     const ground = t.height(Math.floor(x), Math.floor(z));
     const gate = exteriorWeight({ generation: this.rng.genVersion, surfaceWorld: true, cavern, submerged,
       elevation: y - t.surfaceY - Math.max(ground, s[BIOME.sea] > 0.5 ? SEA : -Infinity) });
     const bearings = { desert: t.biomes.directionOf(BIOME.desert), ice: t.biomes.directionOf(BIOME.ice),
       mountains: t.biomes.directionOf(BIOME.mountains), sea: t.biomes.directionOf(BIOME.sea) };
-    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame);
-    if (f.share <= 0.001) { this.hideOuterClimate(); return; }
+    const f = sampleClimate(s, bearings, gate, y - t.surfaceY, this.climateFrame, coastalSun);
+    if (approaching && coast) {
+      const v = t.biomes.village;
+      holdCoastalSun(f, coast, west, across, (v.x - t.cx) * coast.x + (v.z - t.cz) * coast.z, gate);
+    }
+    if (f.share <= 0.001 && f.approachSun <= 0.001) { this.hideOuterClimate(); return; }
     let cover = -Infinity;
     for (const q of t.biomes.structures) {
       if (x + 2 >= q.x0 && x - 2 <= q.x1 && z + 2 >= q.z0 && z - 2 <= q.z1)

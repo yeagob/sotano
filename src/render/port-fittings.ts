@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { MAT } from '../content/materials';
 import { pal, type PalToken } from '../content/palette';
 import { PORT_DIVE, portApneaCell } from '../world/port-apnea';
+import { SKIFF_POST } from '../world/harbour-approach';
 import { SEA } from '../world/void';
 
 type V = readonly [number, number, number];
@@ -87,19 +88,43 @@ export function westDiveFittings(): Fitting[] {
   return parts;
 }
 
-const eastParts = berthFittings(), westParts = [...eastParts, ...westDiveFittings()];
+/** Render-only tender, lashed to its new post. A stepped sheer, open interior,
+ * two thwarts and an ochre painter are readable from the village approach. */
+export function shoreSkiff(): Fitting[] {
+  const base = [SKIFF_POST, SEA+3, 2] as const;
+  const parts: Fitting[] = [];
+  const box = (x:number,y:number,z:number,a:number,b:number,c:number,colour:PalToken) =>
+    parts.push({base,expected:MAT.log,pos:[SKIFF_POST+x, SEA+y, z],size:[a,b,c],colour});
+  for(let i=-3;i<=3;i++) {
+    const tip=Math.abs(i), span=1.9-tip*tip*0.16, up=tip*tip*0.041;
+    box(i*0.74,0.93+up,5.3,0.75,0.31,span,'mat.crate.dark');
+    for (const sign of [-1,1]) {
+      box(i*0.74,1.21+up,5.3+sign*span*0.49,0.75,0.42,0.17,'mat.crate.dark');
+      box(i*0.74,1.47+up,5.3+sign*span*0.5,0.75,0.12,0.19,'limestone.base');
+    }
+    if (i===-1||i===1) box(i*0.74,1.35,5.3,0.32,0.15,span,'mat.crate.dark');
+  }
+  // Painter sags from the bollard to the boat. No collision, boarding, raycast or interaction target.
+  for(let j=0;j<=12;j++) {
+    const t=j/12;
+    box(0.5+1.65*t,3.54-1.58*t-0.44*Math.sin(Math.PI*t),2.6+2.7*t,0.22,0.19,0.29,'limestone.base');
+  }
+  return parts;
+}
+
+const eastParts = berthFittings(), westParts = [...eastParts, ...westDiveFittings()], modernParts = [...westParts, ...shoreSkiff()];
 export class PortFittings {
   private mesh?: THREE.InstancedMesh<THREE.BoxGeometry,THREE.MeshBasicMaterial>;
   private revision = -1;
   constructor(private readonly root: THREE.Object3D, private readonly vx: number, private readonly surface: number,
     private readonly vz: number, private readonly block: (x: number,y: number,z: number)=>number,
-    private readonly coastAxis: 1 | -1 = 1) {}
+    private readonly coastAxis: 1 | -1 = 1, private readonly modernHarbour = false) {}
   update(x:number,z:number,revision:number) {
     if (Math.abs(x-this.vx)>105 || Math.abs(z-this.vz)>88) {
       if (this.mesh) { this.dispose(); }
       return;
     }
-    const parts = this.coastAxis === -1 ? westParts : eastParts;
+    const parts = this.coastAxis === -1 ? (this.modernHarbour ? modernParts : westParts) : eastParts;
     if (!this.mesh) {
       const geometry=new THREE.BoxGeometry(1,1,1);
       const normal=geometry.attributes.normal;
