@@ -3382,7 +3382,8 @@ export class Game {
     const protectedGround = (x: number, z: number) => x >= castle.x0 && x <= castle.x1 && z >= castle.z0 && z <= castle.z1;
     // Cache the small set of repeated stance/line columns, but never across changes to the terrain.
     let revision = -1;
-    const solids = new Map<string, boolean>(), floors = new Map<string, number>();
+    const solids = new Map<number, boolean>(), floors = new Map<number, number>();
+    const columnKey = (x: number, z: number) => this.dw.damageKey(x, 0, z);
     const refresh = () => {
       if (revision !== this.dw.version || solids.size > 32768 || floors.size > 4096) {
         solids.clear();
@@ -3392,7 +3393,7 @@ export class Game {
     };
     const solid = (x: number, y: number, z: number) => {
       refresh();
-      const key = x + ',' + y + ',' + z, known = solids.get(key);
+      const key = this.dw.damageKey(x, y, z), known = solids.get(key);
       if (known !== undefined) return known;
       const value = this.dw.solid(x, y, z);
       solids.set(key, value);
@@ -3401,7 +3402,7 @@ export class Game {
     const ground = (x: number, z: number) => {
       x = Math.floor(x); z = Math.floor(z);
       refresh();
-      const key = x + ',' + z, known = floors.get(key);
+      const key = columnKey(x, z), known = floors.get(key);
       if (known !== undefined) return known;
       const natural = SURFACE_Y + t.height(x, z);
       let value = -Infinity;
@@ -3415,8 +3416,16 @@ export class Game {
       return value;
     };
     const writeFoot = (x: number, y: number, z: number, value: number) => {
-      this.dw.set(x, y, z, value);
       refresh();
+      const before = this.dw.version;
+      this.dw.set(x, y, z, value);
+      // A single local edit changes only one solid and one ground column. If a
+      // callback changed anything else, let the ordinary revision guard clear all.
+      if (this.dw.version === before + 1) {
+        solids.delete(this.dw.damageKey(x, y, z));
+        floors.delete(columnKey(x, z));
+        revision = this.dw.version;
+      }
     };
     const canCrushIce = (x: number, y: number, z: number) => !protectedGround(x, z)
       && y > SURFACE_Y + t.height(x, z) && !t.hasEdit(x, y, z) && this.dw.get(x, y, z) === MAT.ice && t.base(x, y, z) === MAT.ice;
