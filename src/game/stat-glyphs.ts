@@ -5,14 +5,14 @@ import { fmtNum, t } from '../i18n';
 import type { StatModSpec } from '../items/types';
 
 export const STAT_PIXELS = {
-  damage: '03070e1c385024',      // diagonal blade and guard
+  damage: '03070e1c385020',      // diagonal blade and guard
   fireRate: '00124900002449',    // staggered volleys
   shotSpeed: '0004027f020400',   // fast dart
   range: '0041221408417f',       // distant marker/ruler
   gravity: '0808082a1c087f',     // down to ground
-  size: '631d2222221c63',        // expanding circumference
+  size: '631c2222221c63',        // expanding circumference
   luck: '14363608363614', // four leaves
-  mining: '3c1e0b08102040',     // pick
+  mining: '3c0e0b19102060',     // pick
   moveSpeed: '060606181f3f00',   // boot
   jump: '081c2a0808083e',        // launch
   airJumps: '081c2a00081c2a',   // stacked upward chevrons
