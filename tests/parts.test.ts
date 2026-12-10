@@ -59,6 +59,14 @@ describe('parts', () => {
       ['procrastination', 'Procrastination', 'Procrastinación'],
       ['procrastination-b', 'Excuse', 'Excusa'],
       ['procrastination-c', 'Lesser Excuse', 'Excusa menor'],
+      ['gloom', 'Despondency', 'Desánimo'],
+      ['numbness', 'Apathy', 'Apatía'],
+      ['sulk', 'Sulk', 'Enfurruñamiento'],
+      ['undertow', 'Overload', 'Agobio'],
+      ['spark', 'Startle', 'Sobresalto'],
+      ['not-yet', 'Never Enough', 'Nunca es suficiente'],
+      ['backlog', 'Diogenes', 'Diógenes'],
+      ['shortcut', 'The Easy Way Out', 'La salida fácil'],
     ];
     try {
       for (const [id, english, spanish] of expected) {

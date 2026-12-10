@@ -18,7 +18,7 @@ const freeze: Behaviour = {
 
 export default defineEnemy({
   id: 'numbness',
-  name: 'Numbness',
+  name: 'Apathy',
   pattern: 'I do not feel anything.',
   hp: 60,
   speed: 0.5,

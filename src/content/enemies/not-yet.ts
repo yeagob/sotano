@@ -18,7 +18,7 @@ const mend: Behaviour = {
 
 export default defineEnemy({
   id: 'not-yet',
-  name: 'Not Yet',
+  name: 'Never Enough',
   pattern: 'Not yet. Not yet. Not yet.',
   hp: 80,
   speed: 0.7,

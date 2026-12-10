@@ -1,6 +1,6 @@
 Up: [Projections](README.md)
 
-# Shortcut
+# The Easy Way Out
 
 Status: partial. This document holds the built part only. The rest of the card is in [GAPS](../../not-built/projections/GAPS.md).
 
