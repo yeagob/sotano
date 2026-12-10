@@ -1,5 +1,5 @@
 import type { RunRandom } from '../core/rng';
-import { OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, usesWestSea } from '../core/seed';
+import { OUTER_STATIONS_GENERATION, PORT_DEEP_DIVE_GENERATION, TREE_LABS_GENERATION, usesWestSea } from '../core/seed';
 import { createDesertCastle } from './desert-castle';
 import { createPortVillage } from './port-village';
 import { createIceTemple } from './ice-temple';
@@ -30,7 +30,7 @@ function reflectPlanX(plan: OuterLandmarkPlan, cx: number): OuterLandmarkPlan {
 /** Saved runs always use the pre-approved map for their own generation, never the default map. */
 export function outerLandmarkFactoryForRun(run: RunRandom): OuterLandmarkFactory | undefined {
   const westSea = usesWestSea(run.genVersion);
-  const stations = run.genVersion === OUTER_STATIONS_GENERATION || run.genVersion === TREE_LABS_GENERATION;
+  const stations = run.genVersion === OUTER_STATIONS_GENERATION || run.genVersion === TREE_LABS_GENERATION || run.genVersion === PORT_DEEP_DIVE_GENERATION;
   if (!supportsOuterLandmarks(run.genVersion)) return undefined;
   return ({ seed, cx, cz, village, temple }) => {
     const originalX = (worldX: number) => westSea ? 2 * cx - worldX : worldX;
@@ -38,7 +38,7 @@ export function outerLandmarkFactoryForRun(run: RunRandom): OuterLandmarkFactory
     const orient = (plan: OuterLandmarkPlan) => westSea ? reflectPlanX(plan, cx) : plan;
     const { z, floor } = temple, x = originalX(temple.x);
     return {
-      port: orient(createPortVillage(originalX(village.x), village.z, stations)),
+      port: orient(createPortVillage(originalX(village.x), village.z, stations, run.genVersion === PORT_DEEP_DIVE_GENERATION)),
       desert: createDesertCastle(seed, cx, cz, stations),
       ice: createIceTemple(seed, cx, cz, stations),
       mountain: orient({

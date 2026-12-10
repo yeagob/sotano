@@ -17,11 +17,13 @@ export const WEST_SEA_GENERATION = 53;
 /** Same west-sea layout, with native kitchens and laboratories in the outer landmarks. */
 export const OUTER_STATIONS_GENERATION = 54;
 export const TREE_LABS_GENERATION = 55;
+/** Candidate extended harbour dive; not yet the default generation. */
+export const PORT_DEEP_DIVE_GENERATION = 56;
 export const GEN_VERSION = TREE_LABS_GENERATION;
 
 /** Explicit map family: do not infer geography from an unrecognized later version. */
 export function usesWestSea(version: number): boolean {
-  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION;
+  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION;
 }
 const REPLAYABLE: Readonly<Record<number, readonly number[]>> = {
   51: [50], 52: [50, 51], [WEST_SEA_GENERATION]: [50, 51, 52],

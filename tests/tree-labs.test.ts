@@ -42,6 +42,8 @@ describe('tree laboratories', () => {
         expect(reachable(w,from,[lab.x,lab.z+1],lab.y)).toBe(true);
       }
       expect(tree.laboratory(1)).toBeNull();
+      const candidate = new GiantTree(w,SURFACE_Y,i=>new Rng(seed+i),()=>false,56);
+      expect(candidate.laboratory(0)).not.toBeNull(); expect(candidate.laboratory(5)).not.toBeNull();
       const legacy = new GiantTree(w,SURFACE_Y,i=>new Rng(seed+i),()=>false,54);
       expect(legacy.laboratory(0)).toBeNull(); expect(legacy.laboratory(5)).toBeNull();
     }

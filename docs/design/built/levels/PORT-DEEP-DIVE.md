@@ -1,0 +1,5 @@
+# Deep harbour dive (candidate generation 56)
+
+The authored Wu Wei pedestal moves from seven to fourteen blocks below the surface in generation 56 only. The flooded chamber and seabed are extended locally while all earlier generations retain their exact port terrain and reward. The marker and two-way passage remain legible; no air cell is introduced under the sea line. This candidate generation is not the default and requires coordinated activation with the harbour approach.
+
+The four seeded tests follow the normal player-body collision and water medium: the dive takes about 10.55 seconds with an eight-second air reserve, resulting in two drowning ticks at the game's 1.5-second interval. On pickup the existing Wu Wei event restores the 32-second air reserve, allowing the swimmer to return without further damage. This prioritizes the requested two damage ticks and double depth; the actual route is not claimed to be 2.5 times longer. Player movement, air and health modifiers can change difficulty.

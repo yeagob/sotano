@@ -3,6 +3,7 @@ import { SEA } from './void';
 
 // Wave Gate: the village marks the single breath that carries you through to still water.
 export const PORT_DIVE = { u: 37, w: 6, d: -7, mouth: 12 } as const;
+export const DEEP_PORT_DIVE = { ...PORT_DIVE, d: -14, mouth: 11 } as const;
 const { u: AXIS, w: RING, mouth: END } = PORT_DIVE;
 const DECK = SEA + 2;
 const FLOOR = PORT_DIVE.d - 1;
@@ -10,14 +11,17 @@ const ROOF = -3;
 
 /** A tiny extension of the native seabed, so every seed wets the same cave mouth.
  * Undefined outside this pocket, and consulted only by the expanded-port generator. */
-export function portApneaSeabed(u:number,w:number): number | undefined {
-  return Math.abs(u-AXIS)<=3 && w>=RING-2 && w<=END+2 ? FLOOR : undefined;
+export function portApneaSeabed(u:number,w:number, deep = false): number | undefined {
+  const end = deep ? DEEP_PORT_DIVE.mouth : END, floor = deep ? DEEP_PORT_DIVE.d - 1 : FLOOR;
+  return Math.abs(u-AXIS)<=3 && w>=RING-2 && w<=end+2 ? floor : undefined;
 }
 
 /** Bounded, sculpted voxels use existing palettes; the flooded interior stays native sea.
  * Nothing overrides water with AIR under the sea line. The recovered practice sits under the
  * wave itself, but the cap makes you follow the ridge and turn beneath its far arch. */
-export function portApneaCell(u: number, d: number, w: number): number {
+export function portApneaCell(u: number, d: number, w: number, deep = false): number {
+  const FLOOR = deep ? DEEP_PORT_DIVE.d - 1 : PORT_DIVE.d - 1;
+  const END = deep ? DEEP_PORT_DIVE.mouth : PORT_DIVE.mouth;
   const x = u - AXIS, z = w - RING, a = Math.abs(x), b = Math.abs(z);
   if (d >= FLOOR && d <= ROOF + 2 && a <= 2 && w >= RING - 2 && w <= END) {
     if (d === FLOOR) return MAT.flagstone;
