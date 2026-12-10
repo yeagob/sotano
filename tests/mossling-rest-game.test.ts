@@ -56,11 +56,10 @@ vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () =
 vi.mock('../src/audio/sky', async () => (await S())());
 vi.mock('../src/game/book-download', async () => (await S())());
 
-import { encodeSeed, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
+import { encodeSeed } from '../src/core/seed';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { CREATURE_BY_ID } from '../src/content/creatures';
 import { birthHp } from '../src/enemies/types';
-import { AIR, MAT } from '../src/content/materials';
 
 const SEED = encodeSeed(42);
 function memoryStore(): MetaStore { const text = JSON.stringify(defaultMeta()); return { read: () => text, write: () => undefined } as unknown as MetaStore; }
