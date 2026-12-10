@@ -16,7 +16,7 @@ What the bulb makes when a positive intention brews it, and how long the flask's
 
 | Potion | Path | Bulb | Effect | Duration | Document |
 |---|---|---|---|---|---|
-| Plain Tonic | body | no part at all: blocks or ice | half a heart | instant | [PLAIN-TONIC](PLAIN-TONIC.md) |
+| Plain Tonic | body | unrecognised blocks or ice | half a heart | instant | [PLAIN-TONIC](PLAIN-TONIC.md) |
 | Restoring Draught | body | two flesh | one heart | instant | [RESTORING-DRAUGHT](RESTORING-DRAUGHT.md) |
 | Footing Tincture | body | a body flesh and deepstone or obsidian | kick ×1.5 | 180 seconds | [FOOTING-TINCTURE](FOOTING-TINCTURE.md) |
 | Spring Tonic | body | a body heart | jump ×1.4 | 240 seconds | [SPRING-TONIC](SPRING-TONIC.md) |
@@ -36,7 +36,7 @@ A bulb no named recipe matches brews a variant of its type (flesh alone: a tonic
 - **The whole bulb counts**, up to three things, in any order. Parts match by kind (flesh, heart, mind, essence) and by their pattern at one of four levels: the exact pattern, its lineage, its path, or any. Blocks match by their material.
 - **Every thing in the bulb must be accounted for by a named recipe.** A recipe for one heart does not match a heart and a stone; that bulb brews the heart's type instead.
 - **The most specific recipe wins**: exact pattern or material, then lineage, then path, then any; among equals, more inputs win. A test walks every bulb of one to three things (every part, the recipe materials, ice and one other block) and finds no two recipes tied.
-- **No named recipe: a type, then an Echo.** A bulb no named recipe matches brews its type's variant, or an Echo when its parts mix paths. Only a bulb with no part makes a Plain Tonic. A brew is never nothing.
+- **No named recipe: a type, then an Echo.** A bulb no named recipe matches brews its type's variant, or an Echo when its parts mix paths. An unrecognised bulb with no part makes a Plain Tonic. A brew is never nothing.
 - **No roll.** The same bulb makes the same potion in every run and every order. Recipes are content, not seed.
 
 ## Paths and lineages
@@ -59,3 +59,37 @@ Ice occupies a bulb slot and adds 60 seconds to a timed potion, including an eli
 The HUD below the supplies displays two columns of coloured flasks. The top of each flask disappears as its time runs out. Each potion has a distinct liquid colour. The remaining and original time are saved so Continue and exported runs retain both the effect and its display. Legacy saves convert each remaining room to 60 seconds and a floor effect to 240 seconds; no save or generation version is bumped.
 
 Code: `src/content/recipes.ts`, `src/content/potions.ts`, `src/game/potion-effects.ts`, `src/game/game.ts`, `src/game/hud.ts`. Tests: `tests/potion-effects.test.ts`, `tests/potion-room-doors.test.ts`, `tests/save-game-roundtrip.test.ts`.
+
+## Plant and mineral routes
+
+Each drinkable potion has a two-block route requiring no creature parts. Both ingredients are consumed. Ingredients can be fed in either order; ice can occupy the third slot as the existing duration modifier. Recipes are explicit: other all-block mixtures still make Plain Tonic. This intentionally changes those 26 formerly-fallback mixtures and does not change any creature-part recipe or world-generation seed. The Echo selects a valid temporary practice deterministically from the four paths. The in-game bilingual Recipe Book draws these routes from the same data. The selection and progression balance await playtesting.
+
+| Potion ID | Blocks |
+|---|---|
+| `plain-tonic` | grass + leaves |
+| `restoring-draught` | leaves + root |
+| `footing-tincture` | grass + stone |
+| `spring-tonic` | grass + log |
+| `clear-infusion` | leaves + ore |
+| `questioning-tincture` | leaves + quicksilverore |
+| `ember-tonic` | grass + copperore |
+| `patient-draught` | log + ore |
+| `berserker-draught` | log + obsidian |
+| `rebirth-draught` | leaves + diamond |
+| `mending-tonic` | grass + cavemoss |
+| `full-restoring-draught` | root + diamond |
+| `nimble-tincture` | grass + sand |
+| `nimble-cordial` | leaves + sand |
+| `nimble-elixir` | bough + diamond |
+| `lucid-tincture` | log + stone |
+| `lucid-cordial` | log + quicksilverore |
+| `lucid-elixir` | skywood + diamond |
+| `tender-tincture` | leaves + cavemoss |
+| `tender-cordial` | leaves + tinore |
+| `tender-elixir` | skyleaf + diamond |
+| `steadfast-tincture` | rootbark + stone |
+| `steadfast-cordial` | rootbark + leadore |
+| `steadfast-elixir` | rootbark + diamond |
+| `echo-draught` | leaves + cloud |
+| `stride-tonic` | bough + sand |
+| `folding-tincture` | bough + dirt |
