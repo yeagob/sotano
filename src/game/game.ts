@@ -6012,7 +6012,7 @@ export class Game {
         }
       }
     } else {
-      p.breath = Math.min(max, p.breath + dt * BREATH_REFILL);
+      p.breath = Math.min(max, p.breath + dt * BREATH_REFILL * (this.inventory?.has(FREEDIVING_ID) ? 2 : 1));
       this.drownT = 0;
     }
   }
