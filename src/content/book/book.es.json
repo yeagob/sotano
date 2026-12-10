@@ -19,7 +19,7 @@
           "south": { "id": "1-break-wall-s", "layout": "lesson", "title": "Ábrete paso", "text": "Lanza una intención mala a los bloques de tierra del muro para abrirte paso.", "image": "lesson/dig", "key": "cast" }
         },
         "roots-mend": {
-          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Preparar pociones", "text": "Pon los ingredientes en el alambique y lánzale una intención buena para preparar una poción.", "image": "lesson/alembic", "key": "cast" },
+          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Preparar pociones", "text": "Pon los ingredientes y lanza una intención positiva. En las raíces, tras la tercera poción, el alambique se enfría.", "image": "lesson/alembic", "key": "cast" },
           "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate quiet@ a su lado. Empezará a curarte poco a poco, hasta medio corazón.", "image": "bestiary/mossling", "note": "Límite por Musguito." }
         },
         "roots-pit": {
