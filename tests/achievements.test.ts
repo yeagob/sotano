@@ -30,8 +30,8 @@ const boss = (id: string, how: string) => ({ event: 'bossOvercome', payload: { b
 const ids = (defs: readonly AchievementDef[]) => defs.map(d => d.id);
 
 describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
-  it('holds 87 active achievements and is well formed', () => {
-    expect(ACHIEVEMENTS).toHaveLength(87);
+  it('holds 88 active achievements and is well formed', () => {
+    expect(ACHIEVEMENTS).toHaveLength(88);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
 
@@ -193,6 +193,17 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
 
   it('brew.first counts any potion, the Plain Tonic included', () => {
     expect(ids(run(EMPTY, 'brew', { ...BREW, potion: 'plain-tonic' }).unlocked)).toEqual(['brew.first']);
+  });
+
+  it('the Rebirth Draught unlocks brew.rebirth once, and no other potion does', () => {
+    const firstBrewed: AchievementState = { achievements: { 'brew.first': NOW }, counts: {} };
+    const rebirth = run(firstBrewed, 'brew', { ...BREW, potion: 'rebirth-draught' });
+    expect(ids(rebirth.unlocked)).toEqual(['brew.rebirth']);
+    expect(rebirth.state.achievements['brew.rebirth']).toBe(NOW);
+    expect(run(rebirth.state, 'brew', { ...BREW, potion: 'rebirth-draught' }, NOW + 5).unlocked).toEqual([]);
+    const other = run(firstBrewed, 'brew', { ...BREW, potion: 'berserker-draught' });
+    expect(ids(other.unlocked)).not.toContain('brew.rebirth');
+    expect(other.state.achievements['brew.rebirth']).toBeUndefined();
   });
 
   it('honours the tutorial and the real terminal advance, not browsing or a numbered milestone', () => {
@@ -453,11 +464,11 @@ describe('Journey on clouds', () => {
 });
 
 describe('mastery (MASTERY §1)', () => {
-  it('counts the unlocked catalogue ids: 0 at the start, 87 with every achievement', () => {
+  it('counts the unlocked catalogue ids: 0 at the start, 88 with every achievement', () => {
     expect(mastery(EMPTY)).toBe(0);
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(87);
+    expect(mastery({ achievements: all })).toBe(88);
   });
 
   it('a book-page achievement counts toward the level like any other', () => {
