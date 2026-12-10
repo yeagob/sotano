@@ -24,6 +24,12 @@ export interface PracticeWords { name: string; description: string; effect: stri
 export interface PracticeLesson { quote: string; lesson: string }
 export type StatChange = { stat: StatName; from: number; to: number };
 
+/** Reading time for a pickup card: three to five seconds based on its displayed characters. */
+export function practiceBannerMillis(length: number): number {
+  return Math.min(5000, Math.max(3000, 3000 + Math.max(0, length) * 5));
+}
+
+
 /** The inside of the practice card (#banner): icon, name, stars, meaning, effect, credit, stat changes and new synergies. */
 export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: readonly StatChange[], synergies: readonly SynergyDef[], device: Device): string {
   const lines = changes.map(c => {
