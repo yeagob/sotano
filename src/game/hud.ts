@@ -53,6 +53,7 @@ import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settin
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
+import { clampMapSize, clampMapZoom, loadMapSize, saveMapSize, MAP_SIZE_MIN, MAP_SIZE_MAX, MAP_SIZE_STEP, MAP_ZOOM_STEP, MAP_PICKUP_ZOOM } from './map-controls';
 import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
@@ -254,6 +255,9 @@ export class Hud {
   onFov: ((fov: number) => void) | null = null;
   private fovInput = $('fov') as HTMLInputElement;
   private fovShown = FOV_DEFAULT;
+  private mapSizeInput = $('map-size') as HTMLInputElement;
+  private mapSizeShown = 200;
+  private mapZoom = 1;
   /** The two graphics switches on the Graphics page (the game keeps and saves them). */
   private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT, torch: LIGHT_DEFAULT, object: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
@@ -324,6 +328,8 @@ export class Hud {
     });
     this.applyDevice(activeDevice());
     this.renderControls();
+    this.mapSizeInput.min = String(MAP_SIZE_MIN); this.mapSizeInput.max = String(MAP_SIZE_MAX); this.mapSizeInput.step = String(MAP_SIZE_STEP);
+    this.mapSizeInput.addEventListener('input', () => { this.mapSizeShown = clampMapSize(Number(this.mapSizeInput.value)); saveMapSize(activeDevice(), this.mapSizeShown); this.applyMapSize(); this.renderGraphics(); });
     this.fovInput.min = String(FOV_MIN);
     this.fovInput.max = String(FOV_MAX);
     this.fovInput.step = String(FOV_STEP);
@@ -332,7 +338,7 @@ export class Hud {
     addEventListener('click', e => {
       if (this.optionPress.click()) { e.stopPropagation(); return; }
       const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
-      if (el) { e.stopPropagation(); this.onAct?.(el.dataset.act!); return; }
+      if (el) { e.stopPropagation(); const act = el.dataset.act!; if (act === 'map-zoom-in' || act === 'map-zoom-out') { this.mapZoom = clampMapZoom(this.mapZoom + (act === 'map-zoom-in' ? MAP_ZOOM_STEP : -MAP_ZOOM_STEP)); if (this.game) this.renderScreen(this.game); this.mapEl.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)?.focus(); return; } this.onAct?.(act); return; }
       // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
       if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.menu.back();
@@ -440,7 +446,10 @@ export class Hud {
 
   private applyDevice(d: Device) {
     for (const k of ['keyboard', 'gamepad', 'touch']) document.body.classList.toggle(`dev-${k}`, k === d);
+    this.mapSizeShown = loadMapSize(d); this.applyMapSize();
   }
+
+  private applyMapSize() { this.map.style.setProperty('--map-size', `${(activeDevice() === 'touch' ? 130 : 180) * this.mapSizeShown / 100}px`); }
 
   /** The controls list shows the rows the player meets (CONTROL_GATES). It starts with the basic rows only. */
   private controlRows: readonly ControlRow[] = visibleControlRows({ stat: () => 0, holds: () => false, starMapSeen: false });
@@ -696,6 +705,7 @@ export class Hud {
   }
 
   private renderGraphics() {
+    this.mapSizeInput.value = String(this.mapSizeShown); this.mapSizeInput.setAttribute('aria-valuetext', `${this.mapSizeShown}%`); $('map-size-value').textContent = `${this.mapSizeShown}%`;
     const v = String(this.fovShown);
     if (this.fovInput.value !== v) this.fovInput.value = v;
     this.fovInput.setAttribute('aria-valuetext', t('graphics.fovValue', { n: this.fovShown }));
@@ -1820,7 +1830,7 @@ export class Hud {
     }
     this.showTab(this.screenTab);
     if (this.screenTab === 'items') this.renderInventory(g);
-    if (this.screenTab === 'map') this.mapEl.innerHTML = starMapHtml(g.starMap(), activeDevice());
+    if (this.screenTab === 'map') this.mapEl.innerHTML = starMapHtml(g.starMap(this.mapZoom >= MAP_PICKUP_ZOOM), activeDevice(), this.mapZoom);
     if (this.screenTab === 'recipes') {
       this.recipesRead = true;
       this.bookEl.innerHTML = recipeBookHtml(recipeBook(), {
