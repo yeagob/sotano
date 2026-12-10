@@ -2,10 +2,9 @@
 // the live Game supplies the native projection/physics adapter and decides when
 // to install and release this isolated realm.
 import * as THREE from 'three';
-import { AIR } from '../content/materials';
-import { EL_LAVA, SOURCE, elemByte } from '../content/elements';
-import { egoCaveCell, egoCaveChunk, egoCaveMaterial, egoCaveSafe, egoCaveWindow, EGO_CAVE_CHUNKS, EGO_CAVE_FOG, EGO_CAVE_LANDMARKS, EGO_CAVE_PITCH, type CavePoint } from '../world/ego-cave';
+import { egoCaveChunk, egoCaveSafe, egoCaveWindow, EGO_CAVE_CHUNKS, EGO_CAVE_FOG, EGO_CAVE_LANDMARKS, EGO_CAVE_PITCH, type CavePoint } from '../world/ego-cave';
 import { EgoCaveView } from '../render/ego-cave-view';
+import { EgoCaveWorld } from './cave-world';
 
 /** Stable cave actor identity; no collisions with dungeon room IDs. */
 export interface CaveSpawn { readonly chunk:number; readonly slot:number; readonly key:string; readonly position:CavePoint }
@@ -26,6 +25,7 @@ export interface CaveRuntimeOptions<Handle> {
   readonly seed:number; readonly scene:THREE.Object3D; readonly actors:CaveActorAdapter<Handle>;
   /** Actual created actors per frame. Prewarm the two chunks ahead without a frame-long burst. */
   readonly spawnBudget?:number; readonly saved?:CaveRosterSave;
+  readonly world?:EgoCaveWorld;
   /** Test seam only: production uses the original voxel/texture renderer. */
   readonly view?:CaveViewAdapter;
 }
@@ -36,6 +36,7 @@ function isRecord(v:unknown):v is Record<string,unknown> {return typeof v==='obj
 /** Managed serializable roster. Max 4 chunks × 20 while progressing normally. */
 export class EgoRealmRuntime<Handle> {
   readonly view:CaveViewAdapter;
+  readonly world:EgoCaveWorld;
   readonly entry=EGO_CAVE_LANDMARKS.entry;
   readonly platform=EGO_CAVE_LANDMARKS.platform;
   readonly face=EGO_CAVE_LANDMARKS.face;
@@ -46,7 +47,8 @@ export class EgoRealmRuntime<Handle> {
   private readonly budget:number;
   private ended=false;
   constructor(private readonly options:CaveRuntimeOptions<Handle>) {
-    this.view=options.view ?? new EgoCaveView(options.seed);
+    this.world=options.world ?? new EgoCaveWorld(options.seed);
+    this.view=options.view ?? new EgoCaveView(options.seed,this.world);
     this.budget=Math.max(1,Math.min(20,Math.floor(options.spawnBudget??4)));
     const slots=options.saved?.version===1 && isRecord(options.saved.slots) ? options.saved.slots : {};
     for (const [k,v] of Object.entries(slots)) {
@@ -100,12 +102,12 @@ export class EgoRealmRuntime<Handle> {
   }
   /** Function suitable for Player.update and native enemy collision. */
   solid(x:number,y:number,z:number):boolean {
-    return this.material(x,y,z)!==AIR;
+    return this.world.solid(x,y,z);
   }
   /** Value for the world adapter; lava is an element, not a blocking cube. */
-  material(x:number,y:number,z:number):number {return egoCaveMaterial(this.options.seed,x,y,z);}
+  material(x:number,y:number,z:number):number {return this.world.get(x,y,z);}
   element(x:number,y:number,z:number):number {
-    return egoCaveCell(this.options.seed,Math.floor(x),Math.floor(y),Math.floor(z))==='lava'?elemByte(EL_LAVA,SOURCE):0;
+    return this.world.elemAt(x,y,z);
   }
   /** Native enemy hazard/flow adapter should reject all cells with unsafe lava/rims. */
   unsafe(x:number,z:number):boolean {return !Number.isFinite(x)||!Number.isFinite(z)||!egoCaveSafe(this.options.seed,x,z);}

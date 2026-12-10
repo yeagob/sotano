@@ -67,3 +67,13 @@ describe('Ego charge encounter',()=>{
     expect(separationMotion(13.45).phase).toBe('weave');
   });
 });
+
+it('keeps the first ten shots from collapsing the Ego health bar, even with heavy boosts',()=>{
+  const base=new SeparationEncounter(),boosted=new SeparationEncounter();
+  for(let i=0;i<10;i++){base.hit(3.5);boosted.hit(999);}
+  expect(base.hp).toBeGreaterThan(.95);
+  expect(boosted.hp).toBeGreaterThan(.82);
+  expect(boosted.hp).toBeLessThan(.9);
+  for(let i=0;i<300;i++)boosted.hit(999);
+  expect(boosted.hp).toBeGreaterThan(.5);
+});

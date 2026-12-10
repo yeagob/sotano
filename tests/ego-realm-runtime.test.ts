@@ -76,6 +76,6 @@ describe('the cave VoxelSpace adapter',()=>{
       const c=egoCaveColumn(123,x,z);if(c.lava){found=true;expect(w.get(x,c.floor,z)).toBe(AIR);expect(elemKind(w.elemAt(x,c.floor,z))).toBe(EL_LAVA);expect(w.solid(x,c.floor-1,z)).toBe(true);}
     }
     expect(found).toBe(true);
-    const old=w.get(0,0,0);w.set(0,0,0,AIR);expect(w.get(0,0,0)).toBe(old);expect(w.breakable(0,0,0)).toBe(false);
+    expect(w.set(0,0,0,AIR)).toBe(true);expect(w.get(0,0,0)).toBe(AIR);expect(w.breakable(0,0,0)).toBe(false);
   });
 });

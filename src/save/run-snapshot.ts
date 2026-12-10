@@ -200,6 +200,7 @@ export interface EgoCheckpoint {
   script?: import('../ego/dialogue/protocol').EgoScript;
   cursor?: { version: 1; next: number; previous: 0 | 1 | null };
   roster?: { version: 1; slots: Record<string, 'dead' | {x:number;y:number;z:number;hp:number}> };
+  edits?: import('../ego/cave-world').EgoCaveEdits;
 }
 
 export interface RunSnapshot {

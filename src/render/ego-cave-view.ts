@@ -1,11 +1,12 @@
 // Two instanced-looking strata, one mesh/draw call per chunk. Only exposed
 // interior faces are emitted; changing chunk residency never opens a crack.
 import * as THREE from 'three';
-import { MAT } from '../content/materials';
-import { ATLAS_COLS, TILE_PX, tileUV } from '../content/tiles';
+import { AIR, MAT } from '../content/materials';
+import { ATLAS_COLS, TILE_PX, tileFor, tileUV } from '../content/tiles';
 import { palCss } from '../content/palette';
 import { buildAtlas } from './atlas';
 import { hash3 } from '../core/rng';
+import type { EgoCaveWorld } from '../ego/cave-world';
 import { caveMatterAt, egoCaveProfile, egoCaveWindow, EGO_CAVE_HALF_WIDTH, type CaveMatter, type EgoCaveColumn } from '../world/ego-cave';
 
 const LAVA_TILE=125;
@@ -54,6 +55,7 @@ const FACES = [
   [[0,1,1],[1,1,1],[1,1,0],[0,1,0]], [[0,0,0],[1,0,0],[1,0,1],[0,0,1]],
   [[0,0,1],[1,0,1],[1,1,1],[0,1,1]], [[1,0,0],[0,0,0],[0,1,0],[1,1,0]]
 ] as const;
+const NORMALS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]] as const;
 const WIDTH=EGO_CAVE_HALF_WIDTH, ROW=WIDTH*2+3;
 const SPILL_PAD=6, SPILL_MAX=12;
 // Baked chamfer distance to real lava, padded across strip boundaries.
@@ -73,7 +75,7 @@ function* lavaDistance(cols:readonly EgoCaveColumn[]):Generator<void,Uint8Array>
   }
   return d;
 }
-function* buildCaveChunk(seed:number, chunk:number):Generator<void,THREE.BufferGeometry> {
+function* buildCaveChunk(seed:number, chunk:number, world?:EgoCaveWorld):Generator<void,THREE.BufferGeometry> {
   if(!Number.isInteger(chunk)||chunk<0||chunk>=32)throw new RangeError('Cave mesh index');
   const start=chunk*32, cols:EgoCaveColumn[]=[];
   for(let z=start-SPILL_PAD;z<start+32+SPILL_PAD;z++){
@@ -82,9 +84,10 @@ function* buildCaveChunk(seed:number, chunk:number):Generator<void,THREE.BufferG
     if((z-start+SPILL_PAD)%6===5)yield;
   }
   const pool=yield* lavaDistance(cols);
+  const edits=world ? [...world.editsNearChunk(chunk)] : [];
   const pos:number[]=[],col:number[]=[],uv:number[]=[],idx:number[]=[];
-  const face=(x:number,y:number,z:number,dir:number,mat:CaveMatter,warm:number)=>{
-    const p=pos.length/3, cold=mat==='ice'||mat==='blueIce',lava=mat==='lava';
+  const emit=(x:number,y:number,z:number,dir:number,mat:CaveMatter|number,warm:number)=>{
+    const p=pos.length/3, cold=mat==='ice'||mat==='blueIce'||mat===MAT.ice,lava=mat==='lava';
     const shade=[.78,.64,1,.71,.86,.72][dir]*(.91+.045*hash3(seed,x,y,z)+.12*hash3(seed,Math.floor(x/5),Math.floor(y/5),Math.floor(z/9)));
     const foundation=mat==='blueIce'?.64:1;
     const glow=Math.max(0,1-Math.max(0,y-1)*.12)*warm;
@@ -96,8 +99,15 @@ function* buildCaveChunk(seed:number, chunk:number):Generator<void,THREE.BufferG
       const ao=dir===2||dir===3 ? 1 : .79+h*.21;
       pos.push(x+a,y+h,z+c);col.push(r*ao,g*ao,b*ao);
     }
-    uv.push(...uvs(TILE[mat]));idx.push(p,p+1,p+2,p,p+2,p+3);
+    uv.push(...uvs(typeof mat==='number'?tileFor(mat,dir):TILE[mat]));idx.push(p,p+1,p+2,p,p+2,p+3);
   };
+  // Keep the original fast column/decoration mesh. Only re-evaluate the six
+  // face interfaces incident to an edited voxel (including a neighbour strip).
+  const face=edits.length===0?emit:(x:number,y:number,z:number,dir:number,mat:CaveMatter,warm:number)=>{
+    const [dx,dy,dz]=NORMALS[dir];
+    if(world!.editedAt(x,y,z)===undefined&&world!.editedAt(x+dx,y+dy,z+dz)===undefined)emit(x,y,z,dir,mat,warm);
+  };
+
   for(let z=start;z<start+32;z++){
     if((z-start)%4===3)yield;
     for(let x=-WIDTH;x<=WIDTH;x++){
@@ -120,14 +130,43 @@ function* buildCaveChunk(seed:number, chunk:number):Generator<void,THREE.BufferG
     }
   }
   }
+  if(edits.length){
+    const affected=new Map<string,readonly [number,number,number]>();
+    const touch=(x:number,y:number,z:number)=>affected.set(`${x}:${y}:${z}`,[x,y,z]);
+    for(const [x,y,z] of edits){
+      touch(x,y,z);
+      for(const [dx,dy,dz] of NORMALS)touch(x+dx,y+dy,z+dz);
+    }
+    const matter=(x:number,y:number,z:number):CaveMatter|number=>{
+      const override=world!.editedAt(x,y,z);
+      if(override!==undefined)return override===AIR?'air':override;
+      const i=(z-start+SPILL_PAD)*ROW+x+WIDTH+1;
+      const c=x>=-WIDTH-1&&x<=WIDTH+1?cols[i]:undefined;
+      return caveMatterAt(c??egoCaveProfile(seed,z)(x),y);
+    };
+    let done=0;
+    for(const [x,y,z] of affected.values()){
+      if(++done%128===0)yield;
+      const m=matter(x,y,z);
+      if(m==='air')continue;
+      for(let dir=0;dir<NORMALS.length;dir++){
+        const [dx,dy,dz]=NORMALS[dir], ax=x+dx,ay=y+dy,az=z+dz;
+        if(az<start||az>=start+32||matter(ax,ay,az)!=='air')continue;
+        if(world!.editedAt(x,y,z)===undefined&&world!.editedAt(ax,ay,az)===undefined)continue;
+        const i=(az-start+SPILL_PAD)*ROW+ax+WIDTH+1;
+        const reach=ax>=-WIDTH-1&&ax<=WIDTH+1?1-pool[i]/SPILL_MAX:0;
+        emit(x,y,z,dir,m,reach*reach);
+      }
+    }
+  }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeBoundingSphere(); return g;
 }
 
-export function meshEgoCaveChunk(seed:number,chunk:number):THREE.BufferGeometry {
-  const gen=buildCaveChunk(seed,chunk);let result=gen.next();
+export function meshEgoCaveChunk(seed:number,chunk:number,world?:EgoCaveWorld):THREE.BufferGeometry {
+  const gen=buildCaveChunk(seed,chunk,world);let result=gen.next();
   while(!result.done)result=gen.next(); return result.value;
 }
 
@@ -139,29 +178,39 @@ export class EgoCaveView {
   private readonly terrain=new Map<number,THREE.Mesh>();
   private readonly texture=caveAtlas();
   private readonly material=new THREE.MeshBasicMaterial({map:this.texture,vertexColors:true});
-  private prep?:{index:number; gen:Generator<void,THREE.BufferGeometry>; ready?:THREE.BufferGeometry};
+  private prep?:{index:number; revision:number; gen:Generator<void,THREE.BufferGeometry>; ready?:THREE.BufferGeometry};
   private lastZ?:number;
   private forward=true;
-  constructor(readonly seed:number){this.group.name='ego-cave';}
+  constructor(readonly seed:number,private readonly world?:EgoCaveWorld){this.group.name='ego-cave';}
   update(z:number){
     const active=egoCaveWindow(z), here=Math.min(31,Math.max(0,Math.floor(z/32)));
     if(here>=2)active.unshift(here-2);
     for(const [i,m] of this.terrain)if(!active.includes(i)){this.group.remove(m);m.geometry.dispose();this.terrain.delete(i);}
-    for(const i of active)if(!this.terrain.has(i)){
+    if(this.prep&&this.prep.revision!==(this.world?.chunkVersion(this.prep.index)??0)){
+      this.prep.ready?.dispose();this.prep=undefined;
+    }
+    for(const i of active){
+      const revision=this.world?.chunkVersion(i)??0, existing=this.terrain.get(i);
+      if(existing?.userData.voxelRevision===revision)continue;
       let g:THREE.BufferGeometry;
       if(this.prep?.index===i){
         if(this.prep.ready)g=this.prep.ready;
         else {let result=this.prep.gen.next();while(!result.done)result=this.prep.gen.next();g=result.value;}
         this.prep=undefined;
-      }else g=meshEgoCaveChunk(this.seed,i);
-      const m=new THREE.Mesh(g,this.material);m.name='ego-cave-chunk-'+i;this.terrain.set(i,m);this.group.add(m);
+      }else g=meshEgoCaveChunk(this.seed,i,this.world);
+      if(existing){
+        existing.geometry.dispose();existing.geometry=g;existing.userData.voxelRevision=revision;
+      }else{
+        const m=new THREE.Mesh(g,this.material);m.name='ego-cave-chunk-'+i;m.userData.voxelRevision=revision;
+        this.terrain.set(i,m);this.group.add(m);
+      }
     }
     if(this.lastZ!==undefined&&Math.abs(z-this.lastZ)>.001)this.forward=z>this.lastZ;
     this.lastZ=z;
     const next=here+(this.forward?3:-3);
     if(this.prep&&this.prep.index!==next){this.prep.ready?.dispose();this.prep=undefined;}
     if(next>=0&&next<32&&!this.terrain.has(next)){
-      this.prep??={index:next,gen:buildCaveChunk(this.seed,next)};
+      this.prep??={index:next,revision:this.world?.chunkVersion(next)??0,gen:buildCaveChunk(this.seed,next,this.world)};
       if(!this.prep.ready){const step=this.prep.gen.next();if(step.done)this.prep.ready=step.value;}
     }
   }

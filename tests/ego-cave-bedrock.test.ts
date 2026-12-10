@@ -3,17 +3,17 @@ import { AIR, MAT, MATERIALS } from '../src/content/materials';
 import { tileUV } from '../src/content/tiles';
 import { EgoCaveWorld } from '../src/ego/cave-world';
 import { meshEgoCaveChunk } from '../src/render/ego-cave-view';
-import { EGO_CAVE_LANDMARKS as L, EGO_CAVE_LENGTH, caveMatterAt, egoCaveLanes, egoCaveProfile, egoCaveSection } from '../src/world/ego-cave';
+import { EGO_CAVE_LANDMARKS as L, EGO_CAVE_LENGTH, EGO_BEDROCK_SKIN, caveMatterAt, egoCaveLanes, egoCaveProfile, egoCaveSection } from '../src/world/ego-cave';
 
 describe('the cave is a closed voxel shell',()=>{
   it('backs sidewalls, glacial ceilings and basin bottoms on every row on three seeds',()=>{
     for(const seed of [0,739221,0xffffffff]) for(let z=0;z<EGO_CAVE_LENGTH;z++){
       const row=egoCaveProfile(seed,z), {mid,radius}=egoCaveSection(seed,z), lanes=egoCaveLanes(seed,z);
-      for(const x of [mid-radius-3,mid+radius+3,-52,52]){
+      for(const x of [mid-radius-4,mid+radius+4,-52,52]){
         if(caveMatterAt(row(x),8)!=='bedrock')throw Error('Missing flank backing at '+[seed,x,8,z]);
       }
       for(const x of [...lanes,Math.floor((lanes[0]+mid)/2),Math.floor((lanes[2]+mid)/2),mid-radius,mid+radius]){
-        const c=row(x), base=c.floor-3, cap=c.ceiling+Math.max(2,c.iceDepth+2);
+        const c=row(x), base=c.floor-EGO_BEDROCK_SKIN-1, cap=c.ceiling+EGO_BEDROCK_SKIN;
         if(caveMatterAt(c,base)!=='bedrock'||caveMatterAt(c,cap)!=='bedrock')throw Error('Missing backing at '+[seed,x,z]);
         if(!c.wall && caveMatterAt(c,c.ceiling-1)!=='air')throw Error('Backing changed the playable floor at '+[seed,x,z]);
       }
@@ -37,7 +37,7 @@ describe('the cave is a closed voxel shell',()=>{
       }
       expect(world.get(L.entry.x,L.entry.y,L.entry.z)).toBe(AIR);
       expect(world.solid(L.entry.x,L.entry.y-1,L.entry.z)).toBe(true);
-      expect(world.get(L.platform.x,L.platform.y-1,L.platform.z)).toBe(MAT.obsidian);
+      expect(world.breakable(L.platform.x,L.platform.y-1,L.platform.z)).toBe(true);
       expect(world.solid(L.face.x,L.face.y,L.face.z)).toBe(false);
     }
   });
@@ -48,7 +48,7 @@ describe('the cave is a closed voxel shell',()=>{
     expect(world.get(0,y,1024)).toBe(MAT.bedrock);
     world.set(0,y,-1,AIR); world.set(0,0,3,AIR);
     expect(world.get(0,y,-1)).toBe(MAT.bedrock);
-    expect(world.get(0,0,3)).not.toBe(AIR);
+    expect(world.get(0,0,3)).toBe(AIR);
     expect(world.hp(0,y,-1)).toBe(Infinity);
     expect(world.breakable(0,y,-1)).toBe(false);
     const [u,v]=tileUV(MAT.bedrock,0,0);

@@ -1,3 +1,4 @@
+import { validateEgoCaveEdits } from '../ego/cave-world';
 import { cleanEgoJournalSummary, decodeEgoJournalHandle } from '../ego/dialogue/journal';
 import { decodeEgoScript } from '../ego/dialogue/protocol';
 import { RAY_SLOTS } from '../game/marine-habitats';
@@ -410,6 +411,10 @@ function parseEgo(x: unknown): EgoCheckpoint {
     if (c.version !== 1 || next < 0 || next > 11 || ![0,1,null].includes(c.previous as never) ||
       (next === 0) !== (c.previous === null)) return bad('ego.cursor');
     out.cursor = {version:1,next,previous:c.previous as 0|1|null};
+  }
+  if(o.edits!==undefined){
+    if(!validateEgoCaveEdits(o.edits))return bad('ego.edits');
+    out.edits=o.edits;
   }
   if (o.roster !== undefined) {
     const r = obj(o.roster,'ego.roster'), slots = obj(r.slots,'ego.slots');
