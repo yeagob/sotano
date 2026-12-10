@@ -604,6 +604,16 @@ describe('panel ids (BOOK-DATA §2): page, room and side, unique, the same in bo
     expect(panelIdOf(17, 'roots-gift', 'north')).toBe('17-gift-n');
   });
 
+  it('uses topic IDs for repurposed lessons without moving their wall slots', () => {
+    expect(panelIdOf(1, 'roots-mend', 'north')).toBe('1-potions-n');
+    expect(panelIdOf(1, 'roots-pit', 'north')).toBe('1-build-n');
+    expect(panelIdOf(1, 'roots-pit', 'south')).toBe('1-imagination-s');
+    for (const lang of ['en', 'es'] as const) {
+      const book = shipped(lang);
+      expect(panelById(book, '1-pit-s')).toBe(panelById(book, '1-imagination-s'));
+    }
+  });
+
   it('an id that does not match its page, room and side fails', () => {
     const en = copyEn();
     en.pages[0].panels['roots-hall'].north.id = '2-hall-n';

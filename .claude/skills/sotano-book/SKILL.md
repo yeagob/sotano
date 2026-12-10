@@ -32,7 +32,7 @@ Design, for depth (built in `docs/design/built/levels/roots/`; what is still ope
 
 ## 3. The panel id
 
-Every panel carries a small unique id: **`<page>-<room without roots->-<n|s>`**, e.g. `3-pit-s` is page 3, room `roots-pit`, south wall. Remembered panels: `easy-<room>-<n|s>` (e.g. `easy-pit-n`). The id is the panel's position: the validator refuses an id that does not match its page, room and side (`panelIdOf`, `easyPanelIdOf`), so **moving a panel means changing its id**.
+Every panel carries a small unique id: **`<page>-<room without roots->-<n|s>`**, e.g. `3-pit-s` is page 3, room `roots-pit`, south wall. Remembered panels: `easy-<room>-<n|s>` (e.g. `easy-pit-n`). For new or repurposed tutorial lessons use a short topic slug as the middle component, registered for its stable slot in `PANEL_IDS` (`src/content/book/index.ts`). Use the same ID in both locales. Unlisted slots retain the positional ID, remembered panels keep their separate convention. `panelById` resolves the old positional IDs for existing links; when moving or renaming an authored panel, review its references and tests.
 
 - **On the slab** the id is carved small, as a mason's mark, at the bottom-right corner (`masonMark` in `src/render/tablets.ts`). The owner reads it in the game and names the panel by it.
 - **To find it:** search the id in both JSON files (`"id": "3-pit-s"`); in code, `panelById(book, id)`; in the browser, `?gallery=book&id=3-pit-s`.
@@ -46,7 +46,7 @@ Budgets are **characters, in both languages**, enforced by the validator (`BUDGE
 { "id": "1-hall-n", "layout": "lesson", "title": "The roots", "text": "Everything down here is made of blocks. Throw an intention at one and see what happens.", "image": "lesson/blocks", "key": "cast" }
 ```
 
-**`plate`**: a creature, boss, item or potion, with a portrait or icon. Fields `id`, `title` (22), `subtitle` (30), `text` (110), `image`; optional `note` (30).
+**`plate`**: a creature, boss, item or potion, with a portrait or icon. Fields `id`, `title` (24), `subtitle` (30), `text` (110), `image`; optional `note` (30).
 ```json
 { "id": "3-pit-n", "layout": "plate", "title": "Resistance", "subtitle": "A boss · floors 1–2", "text": "A door that walks. It comes at you and rams, and what it rams breaks.", "image": "bestiary/resistance", "note": "Leaves a practice." }
 ```

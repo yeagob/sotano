@@ -8,23 +8,23 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "1-hall-n", "layout": "lesson", "title": "The roots", "text": "Everything down here is made of blocks. Throw an intention at one and see what happens.", "image": "lesson/blocks", "key": "cast" },
-          "south": { "id": "1-hall-s", "layout": "plate", "title": "Doubt", "subtitle": "A projection", "text": "A pattern that blocks your way, given a body made of blocks. No projection lives on this floor.", "image": "bestiary/doubt", "note": "Starting on the next floor." }
+          "south": { "id": "1-doubt-s", "layout": "plate", "title": "Doubt", "subtitle": "A projection", "text": "A pattern that blocks your way, given a body made of blocks. No projection lives on this floor.", "image": "bestiary/doubt", "note": "Starting on the next floor." }
         },
         "roots-step": {
           "north": { "id": "1-step-n", "layout": "lesson", "title": "Good and bad", "text": "Your intentions are good or bad. Good ones heal and make creatures grow; bad ones break blocks and hurt.", "image": "lesson/polarity", "key": "polarity" },
-          "south": { "id": "1-step-s", "layout": "lesson", "title": "Take, place, jump", "text": "Touch a loose block to take it. {place} sets it where you aim. At first, you can jump one block high.", "image": "lesson/step", "key": "jump" }
+          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Take, place, jump", "text": "Touch a loose block to take it. {place} sets it where you aim. At first, you can jump one block high.", "image": "lesson/step", "key": "jump" }
         },
         "roots-dig": {
-          "north": { "id": "1-dig-n", "layout": "lesson", "title": "Behind the wall", "text": "Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one.", "image": "lesson/behind-wall" },
-          "south": { "id": "1-dig-s", "layout": "lesson", "title": "Break through", "text": "Cast a bad intention at the dirt blocks in the wall to break through.", "image": "lesson/dig", "key": "cast" }
+          "north": { "id": "1-behind-wall-n", "layout": "lesson", "title": "Behind the wall", "text": "Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one.", "image": "lesson/behind-wall" },
+          "south": { "id": "1-break-wall-s", "layout": "lesson", "title": "Break through", "text": "Cast a bad intention at the dirt blocks in the wall to break through.", "image": "lesson/dig", "key": "cast" }
         },
         "roots-mend": {
-          "north": { "id": "1-mend-n", "layout": "lesson", "title": "Brewing potions", "text": "Put your ingredients in the alembic, then cast a good intention at it to brew a potion.", "image": "lesson/alembic", "key": "cast" },
+          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Brewing potions", "text": "Put your ingredients in the alembic, then cast a good intention at it to brew a potion.", "image": "lesson/alembic", "key": "cast" },
           "south": { "id": "1-mend-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart.", "image": "bestiary/mossling", "note": "Once for each Mossling." }
         },
         "roots-pit": {
-          "north": { "id": "1-pit-n", "layout": "lesson", "title": "Building", "text": "Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places.", "image": "lesson/pit", "key": "place" },
-          "south": { "id": "1-pit-s", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Beings of imagination live in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder" }
+          "north": { "id": "1-build-n", "layout": "lesson", "title": "Building", "text": "Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places.", "image": "lesson/pit", "key": "place" },
+          "south": { "id": "1-imagination-s", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder" }
         },
         "roots-bridge": {
           "north": { "id": "1-bridge-n", "layout": "lesson", "title": "A bridge", "text": "Stand at the edge, place a block in front of you, step onto it, and do it again.", "image": "lesson/bridge", "key": "place" },

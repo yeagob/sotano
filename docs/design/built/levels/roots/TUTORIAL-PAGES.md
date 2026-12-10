@@ -6,7 +6,7 @@ The tutorial is a prologue to the book. It moves from the technical to the meani
 
 ## How the pages are built
 
-- **Page 1 fills all 22 slots**, teaching layout. It is the only page the validator makes full; its texts are the ones the owner kept, plus the new lesson on taking and placing a block (`1-step-s`).
+- **Page 1 fills all 22 slots**, teaching layout. It is the only page the validator makes full; its texts are the ones the owner kept, plus the new lesson on taking and placing a block (`1-place-jump-s`).
 - **Page 2 fills 14 slots**: the ingredients, the alembic, the kitchen, the drinking lesson and every recipe, one panel per recipe. Its other eight slots show page 1's panel, or in the easy layout the remembered one.
 - **Pages 3, 4, 5 and 6 fill all 22 slots**, so no slot of theirs shows a panel of an earlier page (owner's rule, 2026-11-13; tested in both languages). Page 5 is prose only.
 - **The order of a page** is the forward ring from the start room: in each room, the wall a forward walker faces first, then the other. The tables below list the slots in that order (hall, step, dig, mend, pit, bridge, seal, crates, spring, gift, door; north then south).
@@ -34,7 +34,7 @@ Not closed in the design (not named on any panel, as the owner asked): the prese
 
 ## Corrections the owner decided (2026-11-15)
 
-- `1-step-s` has the key cap `jump` and says `{place}` in its text; `easy-step-s` has the key cap `place`.
+- `1-place-jump-s` has the key cap `jump` and says `{place}` in its text; `easy-step-s` has the key cap `place`.
 - The rare hearts are one plate (`3-crates-n`); the red heart is the page 4 plate `4-crates-n`, so page 3 has no red-heart slot.
 - `3-door-n` says the hands-on lessons end here ("El porqué" / "The why"); the walls to come speak of the why.
 - The Machado epigraph and the author's page are on the book side of the book ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
@@ -54,15 +54,15 @@ The tables are generated from the English file; the Spanish file has the same id
 | Slot | Id | Layout | Title | Text (English) | Key | Image |
 |---|---|---|---|---|---|---|
 | hall N | 1-hall-n | lesson | The roots | Everything down here is made of blocks. Throw an intention at one and see what happens. | cast | lesson/blocks |
-| hall S | 1-hall-s | plate | Doubt (A projection) | A pattern that blocks your way, given a body made of blocks. No projection lives on this floor. |  | bestiary/doubt |
+| hall S | 1-doubt-s | plate | Doubt (A projection) | A pattern that blocks your way, given a body made of blocks. No projection lives on this floor. |  | bestiary/doubt |
 | step N | 1-step-n | lesson | Good and bad | Your intentions are good or bad. Good ones heal and make creatures grow; bad ones break blocks and hurt. | polarity | lesson/polarity |
-| step S | 1-step-s | lesson | Take, place, jump | Touch a loose block to take it. {place} sets it where you aim. At first, you can jump one block high. | jump | lesson/step |
-| dig N | 1-dig-n | lesson | Behind the wall | Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one. |  | lesson/behind-wall |
-| dig S | 1-dig-s | lesson | Break through | Cast a bad intention at the dirt blocks in the wall to break through. | cast | lesson/dig |
-| mend N | 1-mend-n | lesson | Brewing potions | Put your ingredients in the alembic, then cast a good intention at it to brew a potion. | cast | lesson/alembic |
+| step S | 1-place-jump-s | lesson | Take, place, jump | Touch a loose block to take it. {place} sets it where you aim. At first, you can jump one block high. | jump | lesson/step |
+| dig N | 1-behind-wall-n | lesson | Behind the wall | Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one. |  | lesson/behind-wall |
+| dig S | 1-break-wall-s | lesson | Break through | Cast a bad intention at the dirt blocks in the wall to break through. | cast | lesson/dig |
+| mend N | 1-potions-n | lesson | Brewing potions | Put your ingredients in the alembic, then cast a good intention at it to brew a potion. | cast | lesson/alembic |
 | mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart. |  | bestiary/mossling |
-| pit N | 1-pit-n | lesson | Building | Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places. | place | lesson/pit |
-| pit S | 1-pit-s | plate | Beings of Imagination (Wonder) | Beings of imagination live in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear. |  | bestiary/wonder |
+| pit N | 1-build-n | lesson | Building | Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places. | place | lesson/pit |
+| pit S | 1-imagination-s | plate | Beings of Imagination (Wonder) | Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear. |  | bestiary/wonder |
 | bridge N | 1-bridge-n | lesson | A bridge | Stand at the edge, place a block in front of you, step onto it, and do it again. | place | lesson/bridge |
 | bridge S | 1-bridge-s | plate | Rootling (A creature of the roots) | It potters along on two short legs, never too close to you and never too far away. |  | bestiary/rootling |
 | seal N | 1-seal-n | lesson | Keys and bombs | Keys open locks. Bombs burst, and can hurt you too. You count them; they take no hand. |  | lesson/counters |

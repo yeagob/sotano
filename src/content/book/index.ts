@@ -183,7 +183,7 @@ export const TITLE_BUDGET = 40;
 /** Characters per text field, counted with each placeholder at its longest label. Exported for the book editor. */
 export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
   lesson: { title: 22, text: 120 },
-  plate: { title: 22, subtitle: 30, text: 110, note: 30 },
+  plate: { title: 24, subtitle: 30, text: 110, note: 30 },
   prose: { text: 320 },
   quote: { text: 440, author: 40, work: 48, publisher: 32 },
   image: { caption: IMAGE_CAPTION_BUDGET },
@@ -218,9 +218,21 @@ const isYear = (v: unknown): v is number =>
 const show = (v: unknown): string => JSON.stringify(v) ?? String(v);
 const length = (s: string) => [...s].length;
 
-/** The id a panel must carry: its page number, its room without `roots-`, and `n` or `s` (BOOK-DATA §2). */
+/** Semantic slugs for authored tutorial panels, keyed by their stable location ID. */
+const PANEL_IDS: Readonly<Record<string, string>> = {
+  '1-hall-s': '1-doubt-s',
+  '1-step-s': '1-place-jump-s',
+  '1-dig-n': '1-behind-wall-n',
+  '1-dig-s': '1-break-wall-s',
+  '1-mend-n': '1-potions-n',
+  '1-pit-n': '1-build-n',
+  '1-pit-s': '1-imagination-s',
+};
+
+/** Canonical ID for a stable panel slot. Unlisted slots retain the page-room-side ID (BOOK-DATA §2). */
 export function panelIdOf(page: number, room: RoomKey, side: Side): string {
-  return `${page}-${room.slice('roots-'.length)}-${side === 'north' ? 'n' : 's'}`;
+  const slot = `${page}-${room.slice('roots-'.length)}-${side === 'north' ? 'n' : 's'}`;
+  return PANEL_IDS[slot] ?? slot;
 }
 
 /** The id a remembered panel must carry: `easy`, its room without `roots-`, and `n` or `s` (EASY-LAYOUT §4). */
@@ -581,9 +593,10 @@ export function elderBookPages(): readonly string[] {
 
 /** The panel with this id (BOOK-DATA §2) on any page of the book or among the remembered panels, or undefined. Ids are unique in a validated file. */
 export function panelById(book: Book, id: string): Panel | undefined {
+  const canonical = PANEL_IDS[id] ?? id;
   for (const page of book.pages) {
     for (const slot of Object.values(page.panels)) {
-      for (const panel of Object.values(slot ?? {})) if (panel?.id === id) return panel;
+      for (const panel of Object.values(slot ?? {})) if (panel?.id === canonical) return panel;
     }
   }
   for (const slot of Object.values(book.easy ?? {})) {
