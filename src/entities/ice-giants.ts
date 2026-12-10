@@ -339,6 +339,11 @@ export class IceGiant {
   assessment = 0; // a blocked actor retries alternate headings at a bounded interval
   visionDue = 0;
   sightMemory = 0;
+  detourLeft = 0;
+  detourHeading = 0;
+  probeDue = 0;
+  previousRange = Infinity;
+  escapePass = 0;
   seesPlayer = false;
   engagedFor = 0;
   beamAfterMelee = 0;
@@ -499,7 +504,7 @@ export class IceGiants {
   private passable(g: IceGiant, x: number, z: number, yaw: number, solid = this.world.solid): boolean {
     if (!this.legalAnchor(g,x,z)) return false;
     const left = this.sole(g, x, z, yaw, -1, true), right = this.sole(g, x, z, yaw, 1, true), base = Math.max(left, right);
-    const origin = this.world.ground(g.x, g.z);
+    const origin = g.positioned ? g.y : this.world.ground(g.x, g.z);
     if (!Number.isFinite(left + right + origin) || Math.abs(left - right) > 1.5 || Math.abs(base - origin) > 1.5) return false;
     return this.clearHull(g, x, z, yaw, base, solid);
   }
@@ -612,6 +617,40 @@ export class IceGiants {
     let changed = 0;
     for (const [bx, by, bz] of cuts.values()) if (this.world.crushIce(bx, by, bz)) changed++;
     return changed;
+  }
+  /** A footprint must not make an occupied stance illegal. In particular, carving one sole
+   * down and raising the other can strand a giant forever before its next swept step. */
+  canStampGround(x: number, z: number, next: number): boolean {
+    for (const g of this.guards) {
+      if (!g.positioned || g.state !== 'standing' || Math.abs(g.x-x) > g.footOffset+2 || Math.abs(g.z-z) > g.footOffset+2) continue;
+      const dx = Math.cos(g.yaw) * g.footOffset, dz = Math.sin(g.yaw) * g.footOffset;
+      const lx = Math.floor(g.x - dx), lz = Math.floor(g.z + dz);
+      const rx = Math.floor(g.x + dx), rz = Math.floor(g.z - dz);
+      const left = lx === x && lz === z, right = rx === x && rz === z;
+      if (!left && !right) continue;
+      const a = left ? next : this.world.ground(lx, lz), b = right ? next : this.world.ground(rx, rz);
+      if (!Number.isFinite(a + b) || Math.abs(a - b) > 1.5) return false;
+    }
+    return true;
+  }
+  /** Head sight may cross a corner of the protected keep; feet must go around it. */
+  private chaseDirection(g: IceGiant, p: Point3): [number, number] {
+    const gx = g.x - this.cx, gz = g.z - this.cz, px = p.x - this.cx, pz = p.z - this.cz;
+    let dx = p.x - g.x, dz = p.z - g.z;
+    const margin = 3 + g.footOffset, width = 36 + margin;
+    if (Math.abs(gx) >= 35 && Math.abs(px) < width &&
+        ((gz < -1610 && pz >= -1610) || (gz > -1677 && pz <= -1677))) {
+      const south = pz >= -1610, edge = south ? -1610 : -1677;
+      if (Math.abs(gx + dx * (edge - gz) / dz) < width) {
+        dx = Math.sign(gx) * width - gx;
+        dz = edge + (south ? margin : -margin) - gz;
+      }
+    }
+    const distance = Math.max(1, Math.hypot(dx, dz));
+    return [dx / distance, dz / distance];
+  }
+  private sideStep(g: IceGiant, heading: number, distance: number): boolean {
+    return this.sweptStance(g, g.x + Math.sin(heading) * distance, g.z + Math.cos(heading) * distance, g.yaw);
   }
   private patrolGround(x: number, z: number): boolean {
     const dx = Math.abs(x - this.cx), dz = z - this.cz;
@@ -873,6 +912,7 @@ export class IceGiants {
       if (this.unsupported(g, g.x, g.z, g.yaw)) { this.topple(g); continue; }
       const guarded = home < WARDEN_TERRITORY && Math.abs(p.y - g.y) < 20;
       const chase = guarded && this.refreshSight(g, p, dt);
+      if (!chase) { g.previousRange = Infinity; g.detourLeft = 0; g.probeDue = 0; }
       if (!guarded) { g.sightMemory = g.visionDue = 0; g.seesPlayer = false; }
       g.engagedFor = chase ? Math.min(7, g.engagedFor + dt) : 0;
       g.cooldown -= dt;
@@ -905,7 +945,7 @@ export class IceGiants {
           this.world.cue?.(strike.kind === 'stomp' ? 'stomp-windup' : 'maul-windup', strike.origin);
         }
       } else if (chase && g.assessment === 0 && dist > 2.9 * g.unit / CUBE && g.settleStrike === 0) {
-        let vx = dx / Math.max(1, dist), vz = dz / Math.max(1, dist);
+        let [vx, vz] = this.chaseDirection(g, p);
         for (const other of this.guards)
           if (other !== g && other.positioned && other.state === 'standing') {
             const sx = g.x - other.x, sz = g.z - other.z, d = Math.hypot(sx, sz);
@@ -919,8 +959,32 @@ export class IceGiants {
         const turn = Math.atan2(Math.sin(forward - g.yaw), Math.cos(forward - g.yaw));
         const first = g.yaw + clamp(turn, -dt * 3.6, dt * 3.6);
         const turnOrder = g.id % 2 ? [0, .52, -.52, .94, -.94] : [0, -.52, .52, -.94, .94];
-        let heading: number | undefined;
+        let heading: number | undefined, bodyYaw: number | undefined;
+        g.probeDue -= dt;
+        if (g.probeDue <= 0) {
+          if (dist > 10 && dist >= g.previousRange - .8) {
+            // A legal shuffle can make no progress too. Compare range over seconds,
+            // not frames, then commit to the best reachable flank before replanning.
+            const side = (g.id + g.escapePass++) % 2 ? 1 : -1;
+            for (const a of [forward+side*1.1,forward-side*1.1,forward+side*1.58,forward-side*1.58,forward+Math.PI]) {
+              if (this.sideStep(g, a, 1.8)) {
+                g.detourHeading = a; g.detourLeft = 1.35; break;
+              }
+            }
+          }
+          g.previousRange = dist;
+          g.probeDue = 2 + (g.id % 4) * .1;
+        }
+        // A giant can side-step with both soles still facing forward. Do not retry
+        // the identical five forward poses forever after a corner or another body bars them.
+        g.detourLeft = Math.max(0, g.detourLeft - dt);
+        if (g.detourLeft > 0) {
+          const a = g.detourHeading;
+          if (this.sideStep(g, a, step)) { heading = a; bodyYaw = g.yaw; }
+          else g.detourLeft = 0;
+        }
         for (const offset of turnOrder) {
+          if (heading !== undefined) break;
           const yaw = first + offset, nx = g.x + Math.sin(yaw) * step, nz = g.z + Math.cos(yaw) * step;
           if (this.sweptStance(g, nx, nz, yaw)) { heading = yaw; break; }
           if (offset !== 0) continue;
@@ -929,7 +993,7 @@ export class IceGiants {
             this.topple(g);
             break;
           }
-          if (dist < 32) {
+          if (crushLeft > 0) {
             const cuts = this.crushAhead(g, nx, nz, yaw, crushLeft);
             crushLeft -= cuts;
             if (cuts > 0) {
@@ -939,11 +1003,22 @@ export class IceGiants {
           }
         }
         if (g.state !== 'standing') continue;
+        if (heading === undefined) {
+          const side = g.id%2 ? 1 : -1;
+          for (const angle of [0,side*.8,-side*.8,side*1.57,-side*1.57,side*2.35,-side*2.35,Math.PI]) {
+            const a = forward+angle;
+            // Look two strides ahead; a one-frame shuffle just trades one deadlock for another.
+            const reach = .65;
+            if (this.sideStep(g, a, reach) && this.sideStep(g, a, step)) {
+              heading = g.detourHeading = a; bodyYaw = g.yaw; g.detourLeft = .55; break;
+            }
+          }
+        }
         if (heading === undefined) g.assessment = .17 + (g.id % 5) * .028;
         else {
           g.x += Math.sin(heading) * step;
           g.z += Math.cos(heading) * step;
-          g.yaw = heading;
+          g.yaw = bodyYaw ?? heading;
           const was = Math.floor(g.phase / Math.PI);
           g.phase += dt * 4.1;
           if (Math.floor(g.phase / Math.PI) !== was) {
@@ -1024,6 +1099,7 @@ export class IceGiants {
       g.setVariant(e.variant); // an absent rank is the former canonical body, not the current seed's preferred size
       g.windup = g.settleStrike = g.engagedFor = g.visionDue = g.sightMemory = g.beamAfterMelee = g.attacks = 0;
       g.attack = undefined;
+      g.previousRange = Infinity; g.detourLeft = g.probeDue = g.escapePass = 0;
       g.seesPlayer = false;
       g.cooldown = 1.5;
       g.gone.clear();
@@ -1039,6 +1115,12 @@ export class IceGiants {
       g.y = Number.isFinite(restored) ? restored : Number.isFinite(homeGround) ? homeGround : 0;
       g.yaw = e.yaw;
       g.phase = e.gait;
+      // Recover the same two-foot height used while walking, even if the centre is a rut.
+      const left = this.sole(g, g.x, g.z, g.yaw, -1), right = this.sole(g, g.x, g.z, g.yaw, 1);
+      if (e.state === 'standing' && Number.isFinite(left + right) && Math.abs(left - right) <= 1.5) {
+        const planted = clamp(.5 - Math.sin(g.phase) * .5, 0, 1);
+        g.y = left * (1 - planted) + right * planted;
+      }
       g.fall = clamp(e.fall, 0, .85);
       g.state = e.state !== 'standing' ? e.state : hasFootprint(g.gone) ? 'standing' : 'falling';
       if (g.state === 'standing' && !this.passable(g, g.x, g.z, g.yaw)) {

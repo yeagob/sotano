@@ -538,3 +538,21 @@ describe('Wu Wei and the sea wildlife', () => {
     expect((h as Any).marinePeace).toBe(true);
   });
 });
+
+describe('sustained pursuit at the native ice castle', () => {
+  it.each([19, 42, 16])('south defenders reach the player after making their own tracks (seed %i)', { timeout: 60000 }, async seed => {
+    const g = await calmGame(encodeSeed(seed)), squad = (g as Any).iceGuards;
+    const terrain = g.dw.terrain!, x = terrain.cx + .5, z = terrain.cz - 1584.5;
+    const p = { x, z, y: squad.world.ground(x, z) };
+    for (let frame = 0; frame < 800; frame++) squad.tick(.05, p);
+    for (const guard of squad.guards.slice(0, 4)) {
+      expect(guard.state).toBe('standing');
+      expect(Math.hypot(guard.x - x, guard.z - z), 'south defender ' + guard.id).toBeLessThan(12);
+    }
+    if (seed === 19 || seed === 42) {
+      // This distant flank used to stop more than 70 blocks out, still fully alerted.
+      const flank = squad.guards[7];
+      expect(Math.hypot(flank.x - x, flank.z - z)).toBeLessThan(35);
+    }
+  });
+});
