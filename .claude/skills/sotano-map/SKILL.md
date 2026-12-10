@@ -17,3 +17,5 @@ Design: [HUD](../../../docs/design/built/feel/HUD.md); [Star Map](../../../docs/
 Outer maps sample body height (+Z south, +X east). Bright tiles are supported, walkable squares; faint tiles obstruct movement; dark tiles lack support. Do not query reward/creature registries to paint the map. In-place turning must not resample collision; remap immediately on zone change. Refresh dig/build changes, including old-world Continue, without permanently caching procedural terrain. Keep the expanded map legible in phone landscape and the same orientation as the corner map.
 
 Run `npx vitest run tests/{minimap,outer-local-map,round-map,star-map}.test.ts`; compare the corner and expanded UI at real authored points and old-generation seeds rather than relying only on mocks.
+
+Issue #759: the corner map size setting and the expanded map's zoom are separate. At close zoom only nearby, actually spawned, visible and unobstructed pickups can be marked; never inspect unopened chest contents or reveal rewards in unexplored rooms. Preserve the desktop and touch size defaults independently.
