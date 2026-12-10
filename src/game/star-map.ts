@@ -11,7 +11,10 @@ import { t, type MessageKey } from '../i18n';
 import { forDevice } from '../input/labels';
 import type { Device } from '../input/bindings';
 import type { RoomType } from '../world/floorplan';
-import { OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
+import { OUTER_MAP_RADIUS, outerMapInk, type OuterMapCell } from './outer-local-map';
+
+import type { OuterLandmarkKey } from '../world/outer-landmark';
+import { ROUND_MAP, roundMapPixels, roundHere, type RoundMap } from './round-map';
 
 /** What the Cartographer marked: its secret and its chart (room ids, RoomInfo.id). */
 export interface StarMarks {
@@ -54,10 +57,11 @@ export interface CrownStarMap {
 
 export interface OuterStarMap {
   kind: 'outer';
+  zone?: OuterLandmarkKey;
   cells: OuterMapCell[];
 }
 
-export type StarMap = FloorStarMap | CrownStarMap | OuterStarMap;
+export type StarMap = FloorStarMap | CrownStarMap | OuterStarMap | { kind: 'round'; map: RoundMap; x: number; z: number; sky: boolean } | { kind: 'uncharted' };
 
 /** The floor's input: the shape of FloorResult that the map needs (rooms with their cells and their plan links). */
 export interface FloorInput {
@@ -195,11 +199,18 @@ export function starMapSvg(m: StarMap, scale = 4): string {
     }
     return px.svg(W, H, starMapTitle(m), scale);
   }
+  if (m.kind === 'uncharted') return '';
+  if (m.kind === 'round') {
+    for (const p of roundMapPixels(m.map)) px.dot(p.x, p.y, p.tok, p.a);
+    const [x,z] = roundHere(m.map, m.x, m.z);
+    px.glyph(Math.round(x), Math.round(z), GLYPHS.you, INKS);
+    return px.svg(ROUND_MAP.disc + ROUND_MAP.pips, ROUND_MAP.disc, starMapTitle(m), scale);
+  }
   if (m.kind === 'outer') {
     const side = OUTER_MAP_RADIUS * 2 + 1;
-    for (const cell of m.cells) px.dot(cell.x + OUTER_MAP_RADIUS, cell.z + OUTER_MAP_RADIUS, cell.wall ? 'bone.dim' : 'bone.faded', cell.wall ? 1 : 0.25);
+    for (const cell of m.cells) px.dot(cell.x + OUTER_MAP_RADIUS, cell.z + OUTER_MAP_RADIUS, outerMapInk(cell));
     px.glyph(OUTER_MAP_RADIUS, OUTER_MAP_RADIUS, GLYPHS.you, INKS);
-    return px.svg(side, side, starMapTitle(m), scale);
+    return px.svg(side, side, starMapTitle(m), 3 * scale);
   }
   field(px, m.sx, m.sz);
   const [cx, cz] = m.centre;
@@ -229,6 +240,9 @@ const th = (k: MessageKey, p?: Record<string, string | number>) => esc(t(k, p));
 
 /** The map's title: the floor's number, or the crown. */
 export function starMapTitle(m: StarMap): string {
+  if (m.kind === 'round') return t(m.sky ? 'starmap.skyLevel' : 'starmap.treeLevel', { n: m.map.level.at + (m.sky ? 0 : 1) });
+  if (m.kind === 'uncharted') return t('starmap.uncharted');
+  if (m.kind === 'outer' && m.zone) return t(`starmap.zone.${m.zone}`);
   return m.kind === 'floor' ? t('starmap.floor', { n: m.depth }) : m.kind === 'outer' ? t('starmap.outer') : t('starmap.crown');
 }
 
@@ -246,7 +260,8 @@ export function legendRows(m: StarMap): { glyph: readonly string[]; inks?: Recor
     if (has(s => s.cartographer)) rows.push({ glyph: GLYPHS.cartographer, key: 'starmap.legend.cartographer' });
     return rows;
   }
-  if (m.kind === 'outer') return [{ glyph: GLYPHS.you, key: 'starmap.legend.you' }];
+  if (m.kind === 'uncharted') return [];
+  if (m.kind === 'round' || m.kind === 'outer') return [{ glyph: GLYPHS.you, key: 'starmap.legend.you' }];
   const rows: { glyph: readonly string[]; inks?: Record<string, PalToken>; key: MessageKey }[] = [
     { glyph: GLYPHS.you, key: 'starmap.legend.you' },
     { glyph: GLYPHS.ring, key: 'starmap.legend.leaves' },
@@ -259,7 +274,7 @@ export function legendRows(m: StarMap): { glyph: readonly string[]; inks?: Recor
 /** The tab's content: the card with its header (title, a line of what it shows, how to close it), the map and the legend. */
 export function starMapHtml(m: StarMap, device: Device): string {
   const sub: MessageKey = m.kind === 'floor' ? 'starmap.floor.sub' : m.kind === 'outer' ? 'starmap.outer.sub'
-    : !m.pads.length ? 'starmap.crown.nostars' : 'starmap.crown.stars';
+    : m.kind === 'round' ? 'starmap.level.sub' : m.kind === 'uncharted' ? 'starmap.uncharted.sub' : !m.pads.length ? 'starmap.crown.nostars' : 'starmap.crown.stars';
   const legend = legendRows(m).map(r => {
     const px = new Pixels(), w = Math.max(...r.glyph.map(g => g.length)), h = r.glyph.length;
     px.glyph(w >> 1, h >> 1, r.glyph, r.inks ?? INKS);
@@ -267,7 +282,7 @@ export function starMapHtml(m: StarMap, device: Device): string {
   }).join('');
   return `<div class="card slate"><header><h2>${esc(starMapTitle(m))}</h2><small>${th(sub)} · ${th(forDevice('starmap.close', device))}</small>` +
     `<button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
-    `<div class="view">${starMapSvg(m)}</div><ul class="legend">${legend}</ul></div>`;
+    `${m.kind === 'uncharted' ? '' : `<div class="view">${starMapSvg(m)}</div><ul class="legend">${legend}</ul>`}</div>`;
 }
 
 /** What the map key does to the screen: open it on the map, or close it when the map is what it shows. */

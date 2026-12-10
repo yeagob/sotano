@@ -7502,13 +7502,24 @@ export class Game {
     this.starMarks.secret = { floor: secret.floor, gx: secret.gx, gz: secret.gz };
   }
 
+  /** Realm precedes height: the coast can be below floor 0 and the mountain can be as high as the crown. */
+  exteriorMapZone() {
+    const t = this.dw?.terrain;
+    if (!t || this.world !== this.dw || this.realm !== 'dungeon') return null;
+    const {x, y, z} = this.player.body;
+    return outerMapZone(t.biomes.outerLandmarks, t.surfaceY, x, y, z, t.biomeAt(x,z));
+  }
+
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
   starMap(): StarMap {
     const b = this.player.body;
-    const terrain = this.dw.terrain;
-    if (this.world === this.dw && terrain && outerMapZone(terrain.biomes.outerLandmarks, terrain.surfaceY, b.x, b.y, b.z)) {
-      return { kind: 'outer', cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
+    const zone = this.exteriorMapZone();
+    if (zone) {
+      return { kind: 'outer', zone, cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
     }
+    const round = this.roundMap();
+    if (round === null) return { kind: 'uncharted' };
+    if (round !== 'grid') return { kind: 'round', map: round, x: b.x, z: b.z, sky: this.realm === 'sky' };
     const floor = this.floors.get(this.depth);
     if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) return floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks);
     const t = this.tree, L = t.leaves;
