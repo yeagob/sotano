@@ -1,5 +1,5 @@
 import type { RunRandom } from '../core/rng';
-import { OUTER_STATIONS_GENERATION, usesWestSea } from '../core/seed';
+import { OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, usesWestSea } from '../core/seed';
 import { createDesertCastle } from './desert-castle';
 import { createPortVillage } from './port-village';
 import { createIceTemple } from './ice-temple';
@@ -30,7 +30,7 @@ function reflectPlanX(plan: OuterLandmarkPlan, cx: number): OuterLandmarkPlan {
 /** Saved runs always use the pre-approved map for their own generation, never the default map. */
 export function outerLandmarkFactoryForRun(run: RunRandom): OuterLandmarkFactory | undefined {
   const westSea = usesWestSea(run.genVersion);
-  const stations = run.genVersion === OUTER_STATIONS_GENERATION;
+  const stations = run.genVersion === OUTER_STATIONS_GENERATION || run.genVersion === TREE_LABS_GENERATION;
   if (!supportsOuterLandmarks(run.genVersion)) return undefined;
   return ({ seed, cx, cz, village, temple }) => {
     const originalX = (worldX: number) => westSea ? 2 * cx - worldX : worldX;

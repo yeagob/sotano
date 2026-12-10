@@ -227,7 +227,7 @@ describe('golden seed', () => {
     let h = 0x811c9dc5;
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
     // G54 adds fixed exterior station cells and does not change any dungeon draws.
-    expect([GEN_VERSION, h.toString(16)]).toEqual([54, GOLDEN]);
+    expect([GEN_VERSION, h.toString(16)]).toEqual([55, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
@@ -239,7 +239,8 @@ it('only a valid versioned v50–v52 link starts a legacy generator', () => {
   expect(sharedGeneration(code, '51')).toBe(51);
   expect(sharedGeneration(code, '52')).toBe(52);
   expect(sharedGeneration(code, '53')).toBe(53);
-  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49'], [code, '55'], [code, '54']]) {
-    expect(sharedGeneration(seed, v)).toBe(54);
+  expect(sharedGeneration(code, '54')).toBe(54);
+  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49'], [code, '55']]) {
+    expect(sharedGeneration(seed, v)).toBe(55);
   }
 });

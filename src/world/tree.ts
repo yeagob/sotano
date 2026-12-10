@@ -1,3 +1,4 @@
+import { TREE_LABS_GENERATION } from '../core/seed';
 import { AIR, MAT } from '../content/materials';
 import { CELL_STACK, ROCK, ROOM_D, ROOM_H, ROOM_W, ceilingAt } from '../content/rooms';
 import { CROWN_PALETTE, LEAVES_OCULUS, LEAVES_ROOM } from '../content/crown';
@@ -308,7 +309,7 @@ export class GiantTree {
 
   /** `walkwayOn` says whether the staircase (and its walkway, walkway.ts) is carved in this run; when it is, the roots
    *  leave the walkway's air alone. Read when a story grows, so the run's flag decides it, never the tree's build. */
-  constructor(private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng, private readonly walkwayOn: () => boolean = () => false) {
+  constructor(private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng, private readonly walkwayOn: () => boolean = () => false, private readonly generation: number = 54) {
     this.cx = w.sx >> 1; this.cz = w.sz >> 1; this.base = surfaceY + 1;
     this.gx0 = this.cx - (GROUND.sx >> 1); this.gz0 = this.cz - (GROUND.sz >> 1);
     this.gx1 = this.gx0 + GROUND.sx - 1; this.gz1 = this.gz0 + GROUND.sz - 1;
@@ -353,6 +354,14 @@ export class GiantTree {
     return hash3(this.salt + 1, (x - this.gx0) >> 2, y >> 2, (z - this.gz0) >> 2) < YOUNG_LEAF_SHARE * (0.4 + 1.2 * t) ? MAT.youngleaf : MAT.leaves;
   }
 
+  /** The first trunk hall and the Leaves room each hold a two-cell alembic in new worlds. */
+  laboratory(i: number): { x: number; y: number; z: number } | null {
+    if (this.generation !== TREE_LABS_GENERATION) return null;
+    if (i === 0) return { x: this.cx - 12, y: this.base, z: this.cz - 8 };
+    if (i === CANOPY) return { x: this.leaves.x0 + 2, y: this.leaves.y0, z: this.leaves.z0 + 1 };
+    return null;
+  }
+
   /** Grows story i (generation: never logged, even while the play log is on; the tree grows on approach). */
   grow(i: number) {
     this.w.generate(() => this.growStory(i));
@@ -385,6 +394,16 @@ export class GiantTree {
     if (s.key === 'stars') this.stars(put, fy, rng);
     if (i > 0) this.stair(i - 1, put);
     if (i < TREE_STORIES.length - 1) this.stair(i, put, true);
+    const lab = this.laboratory(i);
+    if (lab) {
+      // A small clear work area and a stable floor, away from stairs, doors and the crown gift.
+      for (let dx = -1; dx <= 2; dx++) for (let dz = 0; dz <= 1; dz++) {
+        put(lab.x + dx, lab.y - 1, lab.z + dz, i === 0 ? MAT.grass : MAT.bough);
+        for (let dy = 0; dy < 3; dy++) put(lab.x + dx, lab.y + dy, lab.z + dz, AIR);
+      }
+      put(lab.x, lab.y, lab.z, MAT.alembic);
+      put(lab.x + 1, lab.y, lab.z, MAT.alembic);
+    }
   }
 
   stairAt(i: number): [number, number] {
