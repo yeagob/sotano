@@ -2,7 +2,6 @@ import { AIR, MAT } from '../content/materials';
 import type { OuterLandmarkPlan } from './outer-landmark';
 import { SEA } from './void';
 
-export const HARBOUR_APPROACH_GENERATION = 56;
 export const SKIFF_POST = -44;
 const DECK = SEA + 2;
 

@@ -1,6 +1,8 @@
 [Built](../README.md) · [Design](../../README.md)
 
-# Creatures (built)
+# Beings of Imagination (built)
+
+The peaceful beings of the roots and tree are **Beings of Imagination** (Spanish: **Seres de la imaginación**). This is a player-facing name; their creature IDs and internal kind stay unchanged. It does not rename projections, sky beings, deities or exterior wildlife. The book is reviewed separately.
 
 Pictures and a catalogue entry for each creature are in the [bestiary](../bestiary/README.md). The detail of each creature is in its document below.
 
@@ -30,9 +32,10 @@ Creatures are the living things of the depths: instinct, curiosity, play, rest a
 - **Growth.** Each warm love shot that reaches a creature makes it a quarter of its birth size bigger, up to three times its birth size (eight shots). Its look, its hitbox and what it can walk through grow together. A beam's repeat ticks do not count as shots. Only friendly creatures grow. Allies that were projections, presences (the Listener, the Gardener), bosses and the Boundary do not (issue #102).
 - **Never killed.** A creature at zero health is not removed. It is hidden: it drops out of sight and out of play until its room clears.
 - **Polarity.** A negative intention harms a creature, and a warm one also takes a grown creature a quarter of its birth size back down, never below its birth size (issue #102). At zero it flees into the blocks, and it stays hidden until the room clears. A positive intention heals it. The four positive-only creatures ignore negative intentions entirely: they pass through, with no harm and no flight.
-- **Growth gift.** Every creature that grows rolls once, on any floor, for a 7.5% chance to give one special heart when a warm positive intention first grows it to three times its birth size (issue #102). Full health alone does not trigger a gift, and shrinking and growing again does not roll again.
+- **Growth gift (#775).** On their first genuine warm growth to 3× size, Roots and giant-tree beings of imagination each roll one species-specific consumable. The run seed fixes the chance between 3% and 7%; no practice is ever awarded. A separate 10% draw may offer one body, mind, heart or essence part, without harm. The part is an ordinary carryable and uses its species affinity in potions. Old max-growth claims remain spent. Shrinking, streaming a flock back in, or saving and continuing cannot earn another roll. Other floors and exterior biomes retain their existing growth-gift rule.
+- **Species gifts.** Wonder: Plain Tonic; Rootling: bomb; Mossling: light meal; Chirper: Clear Infusion; Delver: Footing Tincture; Bubbler: Spring Tonic; Ferryback: Patient Draught; Drifter: Nimble Tincture; Inkmite: Lucid Tincture; Cinderwalker: Ember Tonic; Huddler: hearty meal; Leafling: Tender Tincture; Star-mite: Steadfast Tincture. The independent part roll gives one of four kinds evenly; icons reuse the four existing part-kind shapes.
 - **Seal and clear.** When a room with projections seals, its creatures hide. When the room clears, they return at full health.
-- **Drops.** No creature drops a pickup or a part. The growth gift is their only reward.
+- **Parts.** A being in the Roots or giant tree can offer a part in its one-time growth gift; this is not a defeat drop.
 - **Blasts.** Explosions push creatures gently and never hurt them.
 - **Silence.** No creature speaks. Chirpers sing; others make no sound of their own.
 - **Placement.** Ambient creatures are placed in normal and start rooms of their floors, a few per floor. They are not part of any projection roster. In the giant tree and the outer biomes they live in flocks ([HABITATS](HABITATS.md)).

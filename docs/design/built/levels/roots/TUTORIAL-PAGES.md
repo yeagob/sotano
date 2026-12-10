@@ -67,7 +67,7 @@ The tables are generated from the English file; the Spanish file has the same id
 | dig N | 1-behind-wall-n | lesson | Behind the wall | Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one. |  | lesson/behind-wall |
 | dig S | 1-break-wall-s | lesson | Break through | Cast a bad intention at the dirt blocks in the wall to break through. | cast | lesson/dig |
 | mend N | 1-potions-n | lesson | Brewing potions | Put your ingredients in the alembic, then cast a good intention at it to brew a potion. | cast | lesson/alembic |
-| mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart. |  | bestiary/mossling |
+| mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stand still beside it. It will slowly heal you for up to half a heart. |  | bestiary/mossling |
 | pit N | 1-build-n | lesson | Building | Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places. | place | lesson/pit |
 | pit S | 1-imagination-s | plate | Beings of Imagination (Wonder) | Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear. |  | bestiary/wonder |
 | bridge N | 1-map-n | lesson | Map | Open the map from the menu. Use + and −. Dots mark uncollected items in every room you’ve visited on this floor. | map | lesson/ring |

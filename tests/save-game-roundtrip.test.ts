@@ -110,6 +110,23 @@ function play(g: GameT) {
   return { broken, chest: !!chest };
 }
 
+describe('habitat memory in a real Game save', () => {
+  it('round-trips optional member memory and accepts a legacy save', { timeout: 120000 }, async () => {
+    const { Game } = await import('../src/game/game');
+    const g = new Game({} as HTMLCanvasElement, 'ABCD-EFGH');
+    expect(settle(g)).toBeNull();
+    g.habitats.restore([{ key: 't0:0:0', scale: 2.5, tags: ['creature', 'habitat', 'growth-gifted', 'moss-rest-used:1.2'] }]);
+    const first = g.snapshot(1000)!;
+    const parsed = decodeRunSnapshot(encodeRunSnapshot(first))!;
+    expect(parsed.extra.habitatMemory).toEqual(first.extra.habitatMemory);
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    expect(h.resume(parsed)).toEqual({ ok: true });
+    expect(h.habitats.snapshot()).toEqual(first.extra.habitatMemory);
+    delete parsed.extra.habitatMemory;
+    expect(decodeRunSnapshot(encodeRunSnapshot(parsed))).not.toBeNull();
+  });
+});
+
 describe('the whole run, saved and resumed (RUN-SAVE §13)', () => {
   it('a Game built in Node: play, snapshot, JSON, parse, resume in a fresh Game, an equal second snapshot', { timeout: 120000 }, async () => {
     const { Game } = await import('../src/game/game');

@@ -3,7 +3,7 @@
 // and the controls that open it on every device.
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { FAMILIES, FLESH_TONICS, RECIPES, ECHO, FALLBACK } from '../src/content/recipes';
+import { FAMILIES, FLESH_TONICS, RECIPES, VEGAN_RECIPES, ECHO, FALLBACK } from '../src/content/recipes';
 import { POTION_IDS, POTIONS, type PotionId } from '../src/content/potions';
 import { PART_KINDS, PARTS } from '../src/content/parts';
 import { MATERIALS } from '../src/content/materials';
@@ -19,7 +19,7 @@ import { setLocale, t, type MessageKey } from '../src/i18n';
 import type { Carried } from '../src/entities/player';
 
 const book = recipeBook();
-const icons = { flask: (id: PotionId) => `flask:${id}`, material: (m: number) => `mat:${m}` };
+const icons = { flask: (id: PotionId) => `flask:${id}`, material: (m: number) => `mat:${m}`, part: (kind: string, source: string) => `part:${source}.${kind}` };
 const page = (id: PotionId) => book.potions.find(p => p.potion === id);
 
 afterEach(() => setLocale('en'));
@@ -80,6 +80,39 @@ describe('the Recipe Book covers what the data defines', () => {
     expect(book.bulb).toBe(3);
     expect(book.brews).toBe(3);
     expect(book.cooks).toBe(3);
+  });
+});
+
+describe('the Roots recipe book contains only ways that use beings', () => {
+  it('keeps part routes but does not publish vegetable and mineral routes', () => {
+    const clear = page('clear-infusion')!;
+    expect(clear.ways.some(w => w.kind === 'recipe' && w.ingredients.some(g => g.kind === 'part'))).toBe(true);
+    expect(VEGAN_RECIPES.some(r => r.potion === 'clear-infusion' && r.slots.every(s => 'materials' in s))).toBe(true);
+    for (const p of book.potions) {
+      expect(p.ways.length).toBeGreaterThan(0);
+      for (const w of p.ways) if (w.kind === 'recipe') expect(w.ingredients.some(g => g.kind === 'part'), p.potion).toBe(true);
+    }
+    const plantBook = recipeBook('plant-mineral');
+    const plantClear = plantBook.potions.find(p => p.potion === 'clear-infusion')!;
+    expect(plantClear.ways.some(w => w.kind === 'recipe' && w.ingredients.every(g => g.kind === 'materials'))).toBe(true);
+    expect(plantBook.potions.every(p => p.ways.every(w => w.kind === 'recipe' && w.ingredients.every(g => g.kind === 'materials')))).toBe(true);
+    const vegan = VEGAN_RECIPES.find(r => r.potion === 'clear-infusion')!;
+    expect(clear.ways.some(w => w.kind === 'recipe' && w.ingredients.length === vegan.slots.length && w.ingredients.every(g => g.kind === 'materials'))).toBe(false);
+  });
+
+  it('renders actual part icons and labels each numerical stat in both languages', () => {
+    for (const lang of ['en', 'es']) {
+      setLocale(lang);
+      const html = recipeBookHtml(book, icons, 'keyboard');
+      expect(html).toContain('part:doubt.mind');
+      const clear = html.match(/<li class="page" data-potion="clear-infusion"[\s\S]*?<\/li>/)?.[0] ?? '';
+      expect(clear).toContain(t('stat.range'));
+      expect(clear).toContain(t('stat.shotSpeed'));
+      expect(clear).toContain('data-stat="range"');
+      expect(clear).toContain('data-stat="shotSpeed"');
+      expect(clear).toContain('180');
+      expect(clear).not.toContain('mat:');
+    }
   });
 });
 

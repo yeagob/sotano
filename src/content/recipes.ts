@@ -96,6 +96,9 @@ const moreSpecific = (a: readonly [number, number], b: readonly [number, number]
 const EXTERIOR_POTION_PATH: Readonly<Record<string, string>> = {
   'ice-giant': 'will', 'mountain-goat': 'body', 'golden-eagle': 'body',
   'harbour-ray': 'emotion', 'harbour-shark': 'mind',
+  wonder: 'mind', rootling: 'body', mossling: 'emotion', chirper: 'mind', delver: 'body',
+  bubbler: 'body', ferryback: 'will', drifter: 'mind', inkmite: 'mind', cinderwalker: 'will',
+  huddler: 'emotion', leafling: 'emotion', 'star-mite': 'emotion',
 };
 const potionPath = (source: string): string | null => EXTERIOR_POTION_PATH[source] ?? pathOf(source);
 

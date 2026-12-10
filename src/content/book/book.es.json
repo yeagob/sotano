@@ -20,7 +20,7 @@
         },
         "roots-mend": {
           "north": { "id": "1-potions-n", "layout": "lesson", "title": "Preparar pociones", "text": "Pon los ingredientes en el alambique y lánzale una intención buena para preparar una poción.", "image": "lesson/alembic", "key": "cast" },
-          "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate sin moverte a su lado tres segundos y descansará contigo: recuperas un cuarto de corazón.", "image": "bestiary/mossling", "note": "Una vez por cada Musguito." }
+          "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate quiet@ a su lado. Empezará a curarte poco a poco, hasta medio corazón.", "image": "bestiary/mossling", "note": "Límite por Musguito." }
         },
         "roots-pit": {
           "north": { "id": "1-build-n", "layout": "lesson", "title": "Construir", "text": "Coloca bloques para construir puentes, escaleras o pilares. Así podrás cruzar huecos y llegar a lugares más altos.", "image": "lesson/pit", "key": "place" },

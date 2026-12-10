@@ -20,7 +20,7 @@
         },
         "roots-mend": {
           "north": { "id": "1-potions-n", "layout": "lesson", "title": "Brewing potions", "text": "Put your ingredients in the alembic, then cast a good intention at it to brew a potion.", "image": "lesson/alembic", "key": "cast" },
-          "south": { "id": "1-mend-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart.", "image": "bestiary/mossling", "note": "Once for each Mossling." }
+          "south": { "id": "1-mend-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stand still beside it. It will slowly heal you for up to half a heart.", "image": "bestiary/mossling", "note": "Limit per Mossling." }
         },
         "roots-pit": {
           "north": { "id": "1-build-n", "layout": "lesson", "title": "Building", "text": "Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places.", "image": "lesson/pit", "key": "place" },

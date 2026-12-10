@@ -265,6 +265,28 @@ describe('the wiring of shots in Game (#102)', () => {
     expect(g.dropCreatureGrowthGift).toHaveBeenCalledTimes(1);
   });
 
+  it('real max-growth dispatch gives independent species gift and usable part only once', () => {
+    const en = new Enemies(new THREE.Scene(), host());
+    const g = wiring(en);
+    const e = creature(en, 54, 2.75, CREATURE_BY_ID.get('mossling')!);
+    const chance = vi.fn(() => true), add = vi.fn((_type: string, ...args: unknown[]) => ({ args }));
+    Object.assign(g, {
+      rooms: new Map([[0, { floor: 0 }]]), habitats: { isTreeMember: () => false }, seed: 1,
+      rng: { stream: () => ({ chance, pick: () => 'heart' }) }, pickups: { add }, ejectReward: vi.fn(),
+      dropCreatureGrowthGift: (Game.prototype as any).dropCreatureGrowthGift,
+      dropImaginationGrowthGifts: (Game.prototype as any).dropImaginationGrowthGifts,
+    });
+    g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(e.scale).toBe(3);
+    expect(chance).toHaveBeenCalledTimes(2);
+    expect(add).toHaveBeenCalledTimes(2);
+    expect(add.mock.calls[0][0]).toBe('flask');
+    expect(add.mock.calls[1][0]).toBe('part');
+    expect((add.mock.calls[1] as unknown[])[7]).toMatchObject({ id: 'mossling.heart' });
+    en.shrink(e); g.intentTouch(e.id, 4, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(add).toHaveBeenCalledTimes(2);
+  });
+
   it('the presence push uses the grown box, so a grown presence pushes the player from further out', () => {
     const en = new Enemies(new THREE.Scene(), host());
     const g = wiring(en);

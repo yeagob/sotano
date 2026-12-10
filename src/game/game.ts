@@ -1,5 +1,4 @@
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
-import { HARBOUR_APPROACH_GENERATION } from '../world/harbour-approach';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
 // anything an item might want to change reads a stat or emits an event (docs/architecture/ITEMS.md §3).
@@ -34,7 +33,7 @@ import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
 } from '../content/elements';
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
-import { exteriorPart, rollParts } from '../content/parts';
+import { exteriorPart, rollParts, PART_BY_ID } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId } from '../content/potions';
 import { COVENANT_PIECES } from '../content/presences/covenant';
@@ -65,7 +64,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -200,13 +199,13 @@ import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/ro
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
-import { claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
+import { IMAGINATION_GIFTS, imaginationGiftRate, type ImaginationSpecies, claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
 import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
 import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov, type Settings } from './settings';
-import { ActorRegistry, ContactGate, HALF_HEART, HEART, QUARTER_HEART, hostile, type Actor, type Faction } from '../entities/actors';
+import { ActorRegistry, ContactGate, HALF_HEART, HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
 import { Hud } from './hud';
@@ -238,6 +237,7 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
+import { wormFeedback, wormRideNotice } from './worm-feedback';
 import { IceGiants, wardenFootstepShake } from '../entities/ice-giants';
 import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
@@ -286,7 +286,6 @@ const GUILT_FACTOR = 0.5;
 const GUILT_SOURCE = 'guilt';
 /** Seconds of stillness in silence before you are carried up to heaven. */
 const SILENCE_STILL = 3;
-const REST_TIME = 3;
 
 /** A dome of faint stars, shown as you climb into the night above the tree (never warm light). */
 function makeStars(): THREE.Points {
@@ -503,6 +502,13 @@ export class Game {
   private spirit = SPIRIT_MAX;
   /** Captures so far in this run: the seed path of each practice taken. */
   private captures = 0;
+  private cloudWins: string[] = [];
+  private cloudGifts: string[] = [];
+  private readonly guardianGiftPickups = new WeakSet<Pickup>();
+  private checkpointCloudProgress() {
+    if (this.runDebug || this.sandbox !== null || this.meta.readOnly || !this.runSave) return;
+    this.runSave.cloudCheckpoint(this.runId, this.cloudWins, this.cloudGifts);
+  }
   /** The floor the next passage down lands on (SkyHost.sendUnderground), carved when the passage runs. */
   private underground: number | null = null;
   private fallLost = 0;
@@ -915,9 +921,9 @@ export class Game {
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
       },
       mirrorAxis: id => (this.enemies.get(id)?.def === 'hall-of-mirrors' ? 'z' : null),
-      touched: (x, y, z, polarity, mining) => {
+      touched: (x, y, z, polarity, mining, damage) => {
         if (this.below && this.iceGuards?.touch(x, y, z, polarity === 'negative' ? mining : 0)) return true;
-        if (this.wormIntention(x, y, z, polarity)) return true;
+        if (this.wormIntention(x, y, z, polarity, damage)) return true;
         this.hearPresences(x, z, polarity);
         return false;
       },
@@ -1012,7 +1018,7 @@ export class Game {
     this.leaveSky();
     this.dimensionComplete = false; this.dimensionGiven = false; this.inPortal = false;
     if (this.portalView) { this.dungeonRoot.remove(this.portalView); this.portalView.geometry.dispose(); (this.portalView.material as THREE.Material).dispose(); this.portalView = null; }
-    this.spirit = SPIRIT_MAX; this.captures = 0; this.underground = null;
+    this.spirit = SPIRIT_MAX; this.cloudWins=[];this.cloudGifts=[]; this.captures = 0; this.underground = null;
     this.sandbox = sandbox;
     // the sandbox and the lab unlock nothing and write nothing (ACHIEVEMENTS §2); their Roots are level 0
     this.keeper.live = !this.backdropOnly && sandbox === null;
@@ -1120,7 +1126,7 @@ export class Game {
     this.marineAllies.clear();
     this.exteriorPartClaims.clear();
     this.harbour = this.newHarbour(sandbox !== null);
-    this.harbourSharks = SHARK_LANES.slice(0, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION ? SHARK_LANES.length : 2)
+    this.harbourSharks = SHARK_LANES.slice(0, usesHarbourUpgrade(this.rng.genVersion) ? SHARK_LANES.length : 2)
       .flatMap(([offshore,along],i) => this.newHarbourShark(sandbox !== null, offshore, along, i) ?? []);
     this.mountainWildlife = this.newMountainWildlife(sandbox !== null);
     this.iceGuardsView?.dispose(); this.iceGuardsView = null;
@@ -1469,6 +1475,7 @@ export class Game {
           builds: this.builds.mark(),
         },
         lists: {
+          ...(this.cloudWins.length ? {cloudWins:this.cloudWins.slice(),cloudGifts:this.cloudGifts.slice()} : {}),
           ...(this.marineAllies.size ? { marineAllies: [...this.marineAllies].sort() } : {}),
           codex: [...this.codex], covenant: [...this.covenant], secretGiven: [...this.secretGiven], rootsDrawn: [...this.rootsDrawn],
           heardThisRun: [...this.heardThisRun], elderProgress: this.elderProgress ? [this.elderProgress.page, String(this.elderProgress.block)] : [],
@@ -1484,6 +1491,7 @@ export class Game {
   private captureExtra(lying: readonly Pickup[]): ExtraPart {
     const e = this.elderStory, w = this.worm;
     const mountainWildlife = this.mountainWildlife?.snapshot();
+    const habitatMemory = this.habitats.snapshot();
     return {
       tunnels: this.tunnels.exportCols(),
       releases: this.releases.exportState(),
@@ -1495,6 +1503,7 @@ export class Game {
       ...(this.harbour ? { harbourSpent: this.harbour.snapshot() } : {}),
       ...(this.exteriorPartClaims.size ? { exteriorPartClaims: [...this.exteriorPartClaims].sort() } : {}),
       ...(mountainWildlife?.length ? { mountainWildlife } : {}),
+      ...(habitatMemory.length ? { habitatMemory } : {}),
       worm: w && this.wormRng ? { ...w.saveState(this.wormCheckpointAway()), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
       rootsGuards: [...this.rootsGuards].map(([k, r]) => [k, r.state()]),
@@ -1506,6 +1515,7 @@ export class Game {
 
   /** The run's logs and memories back (after the beings: `id` maps a saved actor id to its new one). */
   private restoreExtra(x: ExtraPart, laid: readonly Pickup[], id: (old: number) => number) {
+    this.habitats.restore(x.habitatMemory);
     this.exteriorPartClaims = new Set(x.exteriorPartClaims ?? []);
     this.tunnels.importCols(x.tunnels);
     this.releases.importState(x.releases.map(([f, defs, tiers]) => [f, defs, tiers as Tier[]]));
@@ -1725,6 +1735,7 @@ export class Game {
 
   private restoreStory(s: RunSnapshot) {
     const { flags: f, counters: c, lists: l, numbers: n } = s.story;
+    this.cloudWins=(l.cloudWins??[]).slice();this.cloudGifts=(l.cloudGifts??[]).slice();
     this.dimensionComplete = f.dimensionComplete ?? false; this.dimensionGiven = f.dimensionGiven ?? false;
     this.heardLesson = f.heardLesson ?? false; this.elderGiven = f.elderGiven ?? false; this.threadDropped = f.threadDropped ?? false;
     this.menderCame = f.menderCame ?? false; this.silenceSeen = f.silenceSeen ?? false; this.leavesSeen = f.leavesSeen ?? false;
@@ -2642,7 +2653,17 @@ export class Game {
   }
 
   private skyRealm(): SkyRealm {
-    if (!this.sky) this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout));
+    if (!this.sky) {
+      const cloudRun = this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION;
+      this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun);
+      if (cloudRun) {
+        this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
+        this.sky.onCloudWin = animal => {
+          if (!this.cloudWins.includes(animal)) this.cloudWins.push(animal);
+          this.checkpointCloudProgress();
+        };
+      }
+    }
     return this.sky;
   }
 
@@ -2701,6 +2722,7 @@ export class Game {
   private newElementSim(world: VoxelSpace, seed: number): ElementSim {
     return new ElementSim(world, {
       seed,
+      ...(world instanceof SkyWorld ? { heldWater:(x:number,y:number,z:number)=>this.sky?.holdsWater(x,y,z) ?? false } : {}),
       blocked: (x, y, z) => this.solid(x, y, z),
       ignite: (x, y, z, material, by) => this.ignite(x, y, z, material, by),
       burnOut: (x, y, z, _material, by) => this.burnOut(x, y, z, by),
@@ -2750,7 +2772,9 @@ export class Game {
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
       gift: (itemId, x, y, z) => {
-        this.ejectReward(this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(itemId) ?? null), 1.5, 3);
+        const p = this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(itemId) ?? null);
+        this.guardianGiftPickups.add(p);
+        this.ejectReward(p, 1.5, 3);
       },
       travel: tr => this.gate.start(tr),
       drainSpirit: n => { this.spirit = Math.max(0, this.spirit - n); },
@@ -2777,7 +2801,8 @@ export class Game {
 
   /** The sky's bounds for the passages (SKY.md §2.4): the top of the dungeon's sky, the deck, the floor, the crown. */
   private skyBounds(): SkyBounds {
-    const d = this.skyRealm().plans.tree.deck;
+    const {plans}=this.skyRealm();
+    const d = this.cloudWins.length && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
     return {
       top: SKY_TOP, floorOut: SKY_FLOOR_OUT,
       deck: [d.x, d.y, d.z],
@@ -2877,6 +2902,7 @@ export class Game {
     this.markDebugCommand();
     if (!Number.isInteger(k) || k < 1 || k > 6 || this.sandbox || this.gate.busy) return false;
     const { plans } = this.skyRealm();
+    if (k !== 6 && !plans.floors[k-1] || k === 6 && this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION && !this.sky?.fiveWon) return false;
     const p = k === 6 ? plans.totality.platforms[plans.totality.checkpoints[0]] : plans.floors[k - 1].route[0];
     const at: SkyCell = [Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)];
     if (this.below) this.gate.start({ to: 'sky', at, float: true });
@@ -3689,7 +3715,10 @@ export class Game {
   private wormAfter(jumped: boolean) {
     const w = this.worm;
     if (!w) return;
+    const wasSeated = w.seated;
     const ride = w.support(this.player.body, jumped);
+    const notice = wormRideNotice(wasSeated, w.seated, ride);
+    if (notice) this.hud.toast(notice);
     if (ride === 'dismounted') {
       // the owner's rule: the practice and the achievement come with stepping off, not with the taming
       const r = wormReward('ridden', id => this.inventory.has(id), this.wormKnifeLaid);
@@ -3703,10 +3732,10 @@ export class Game {
    * An intention at a point: true when it met the worm's body (it ends there). Only a positive intention on the head,
    * from a rider on the head, calms it; a negative one does nothing at all, anywhere (the worm cannot be hurt).
    */
-  private wormIntention(x: number, y: number, z: number, polarity: Polarity): boolean {
+  private wormIntention(x: number, y: number, z: number, polarity: Polarity, damage: number): boolean {
     const w = this.worm;
     if (!w || !this.below) return false;
-    const r = w.intention(x, y, z, polarity === 'positive');
+    const r = w.intention(x, y, z, polarity === 'positive', damage);
     if (r === 'miss') return false;
     const h = w.segments[0];
     if (r === 'calm' || r === 'tame') {
@@ -3714,6 +3743,7 @@ export class Game {
       sfx.mend();
     }
     if (r === 'tame') {
+      this.hud.toast(w.seated ? 'worm.tamedPilot' : 'worm.tamed');
       this.hud.flash(pal('light.gold'));
       sfx3.converted();
       if (h) this.particles.burst(h.x, h.top + 1, h.z, pal('light.core'), 40, 5, 0.1);
@@ -3967,7 +3997,7 @@ export class Game {
     const t = this.dw.terrain;
     if (!t || sandbox || !t.biomes.outerLandmarks?.port) { return null; }
     const v = t.biomes.village;
-    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
+    this.portFittings = new PortFittings(this.dungeonRoot, v.x, t.surfaceY, v.z, (x, y, z) => t.block(x, y, z), t.biomes.coastAxis, usesHarbourUpgrade(this.rng.genVersion));
     const wet = (x: number,y: number,z: number) => !this.solid(x,y,z) && elemKind(this.world.elemAt(x,y,z)) === EL_WATER;
     return new HarbourReefs(v.x, v.z, t.surfaceY, {
       wet: (x,y,z) => saltwater(t, wet, x,y,z),
@@ -3985,7 +4015,7 @@ export class Game {
         spatial.cue('windup', b.x, b.y, b.z);
         this.particles.burst(b.x,b.y+b.h,b.z,pal('el.water.foam'),6,0.8,0.05);
       },
-    }, t.biomes.coastAxis, this.rng.genVersion >= HARBOUR_APPROACH_GENERATION);
+    }, t.biomes.coastAxis, usesHarbourUpgrade(this.rng.genVersion));
   }
 
   private initMarine(e: Enemy) {
@@ -4418,12 +4448,36 @@ export class Game {
   }
 
   private dropCreatureGrowthGift(e: Enemy) {
+    const belongsToRoots = this.rooms.get(e.room)?.floor === 0;
+    const belongsToTree = this.habitats.isTreeMember(e);
+    if ((belongsToRoots || belongsToTree) && e.def in IMAGINATION_GIFTS) {
+      this.dropImaginationGrowthGifts(e, belongsToTree);
+      return;
+    }
     const heart = rollCreatureGrowthHeart(this.rng.stream('gifts'));
     if (!heart) return;
     const b = e.body;
     this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 18, 2, 0.07);
     sfx3.reveal();
     this.launchGiftPickups(e, [{ type: 'heart', heart }]);
+  }
+
+  /** Separate gift and part draws; both share the existing one-time growth claim. */
+  private dropImaginationGrowthGifts(e: Enemy, habitat: boolean) {
+    const rng = this.rng.stream('gifts'), reward = IMAGINATION_GIFTS[e.def as ImaginationSpecies];
+    const gift = rng.chance(imaginationGiftRate(this.seed));
+    const hasPart = rng.chance(0.1);
+    const part = hasPart ? PART_BY_ID.get(`${e.def}.${rng.pick(['flesh', 'mind', 'heart', 'essence'] as const)}`) : undefined;
+    if (!gift && !part) return;
+    const b = e.body, room = habitat ? -1 : e.room;
+    const drop = gift ? reward === 'bomb'
+      ? this.pickups.add('bomb', b.x, b.y + 0.6, b.z, room, null, 0.3)
+      : this.pickups.add('flask', b.x, b.y + 0.6, b.z, room, null, 0.3, { potion: reward })
+      : null;
+    if (drop) this.ejectReward(drop, 1.5, 3);
+    if (part) this.ejectReward(this.pickups.add('part', b.x, b.y + 0.6, b.z, room, null, 0.3, part), 1.5, 3, 0.6);
+    this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 18, 2, 0.07);
+    sfx3.reveal();
   }
 
   /**
@@ -6703,6 +6757,10 @@ export class Game {
           }
         }
       }
+      if (this.realm === 'sky' && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
+        this.cloudGifts.push(id);
+        this.checkpointCloudProgress();
+      }
       if (award && this.below) this.bus.emit('outerPracticeCollected', award);
       if (p.outerRewardId) this.runSave?.request();
       return true;
@@ -7062,13 +7120,68 @@ export class Game {
   private updateRest(dt: number) {
     const b = this.player.body;
     const still = b.onGround && Math.hypot(b.vx, b.vz) < 0.15;
+    const prefix = 'moss-rest-used:';
     for (const e of this.enemies.list) {
-      if (!e.alive || e.hidden || e.def !== 'mossling' || e.tags.has('rested')) continue;
-      e.clock = still && Math.hypot(e.body.x - b.x, e.body.z - b.z) < 2.5 ? e.clock + dt : 0;
-      if (e.clock < REST_TIME) continue;
-      e.tags.add('rested');
-      this.heal(QUARTER_HEART, 'mossling');
-      this.particles.burst(e.body.x, e.body.y + 0.4, e.body.z, pal('living.glow'), 10, 1.4, 0.05);
+      if (e.def !== 'mossling') continue;
+      const previous = e.mossRest;
+      const near = e.alive && !e.hidden && e.frozen <= 0 && e.hold <= 0 && still
+        && Math.hypot(e.body.x - b.x, e.body.z - b.z) < 2.5;
+      if (!near) {
+        if (previous) this.runSave?.request();
+        e.mossRest = undefined;
+        e.mossRestActive = false;
+        continue;
+      }
+      // An existing completed rest gets no new treatment, except for its final visual second.
+      if (e.tags.has('rested') && !(previous && previous.ending > 0)) {
+        e.mossRest = undefined;
+        e.mossRestActive = false;
+        continue;
+      }
+      if (!previous && this.player.hp >= this.maxHp) { e.mossRestActive = false; continue; }
+      const state = e.mossRest ??= { elapsed: 0, ending: 0, notified: false };
+      if (state.ending > 0) {
+        e.mossRestActive = true;
+        e.face = Math.atan2(b.x - e.body.x, b.z - e.body.z);
+        state.ending = Math.max(0, state.ending - dt);
+        if (state.ending === 0) { e.mossRest = undefined; e.mossRestActive = false; }
+        continue;
+      }
+      if (this.player.hp >= this.maxHp) {
+        // Preserve the remaining individual budget for when the player next needs it.
+        if (state.elapsed >= 1 && state.notified) state.ending = 1;
+        else { e.mossRest = undefined; e.mossRestActive = false; }
+        continue;
+      }
+      const before = state.elapsed;
+      state.elapsed += dt;
+      e.mossRestActive = state.elapsed >= 1;
+      if (!e.mossRestActive) continue;
+      e.face = Math.atan2(b.x - e.body.x, b.z - e.body.z);
+      const oldTag = [...e.tags].find(t => t.startsWith(prefix));
+      const parsed = Number(oldTag?.slice(prefix.length) ?? 0);
+      const used = Number.isFinite(parsed) ? Math.max(0, Math.min(HALF_HEART, parsed)) : 0;
+      const healingSeconds = Math.max(0, Math.min(6, state.elapsed) - Math.max(1, before));
+      const wanted = Math.min(HALF_HEART - used, this.maxHp - this.player.hp, healingSeconds * HALF_HEART / 5);
+      if (wanted > 0) {
+        const ev = this.bus.emit('heal', { amount: wanted, source: 'mossling' });
+        if (!ev.cancelled && ev.amount > 0) {
+          const gain = Math.min(ev.amount, HALF_HEART - used, this.maxHp - this.player.hp);
+          this.player.hp += gain;
+          if (gain > 0) {
+            if (oldTag) e.tags.delete(oldTag);
+            const total = Math.min(HALF_HEART, used + gain);
+            e.tags.add(prefix + total);
+            if (!state.notified) { sfx3.heal(); state.notified = true; }
+            if (total >= HALF_HEART - 1e-8) e.tags.add('rested');
+          }
+        }
+      }
+      if (state.elapsed >= 6 || e.tags.has('rested') || this.player.hp >= this.maxHp) {
+        state.ending = 1;
+        this.runSave?.request();
+        if (state.notified) this.particles.burst(e.body.x, e.body.y + 0.4, e.body.z, pal('living.glow'), 10, 1.4, 0.05);
+      }
     }
   }
 
@@ -7642,7 +7755,7 @@ export class Game {
       if (this.roundCache?.id !== id) {
         const t = sky.plans.tree;
         this.roundCache = skyRoundMap({
-          cx: SKY_AXIS.x, cz: SKY_AXIS.z, halls: t.halls, trunkRadius: y => t.trunkRadius(y), door: t.door, gates: t.gates,
+          clouds: sky.cloudAscent, cx: SKY_AXIS.x, cz: SKY_AXIS.z, halls: t.halls, trunkRadius: y => t.trunkRadius(y), door: t.door, gates: t.gates,
           places: sky.plans.floors.map(f => f.graph.places),
         }, n, open);
       }
@@ -8273,8 +8386,16 @@ export class Game {
   private syncBossBar() {
     const st = [...this.bossRooms.values()].find(s => s.spawned && !s.defeated && s.room === this.room);
     const boss = st && !this.player.dead ? this.enemies.list.find(e => e.alive && e.spec.kind === 'boss' && e.room === st.room) : undefined;
-    // a hostile boss shows its bar (0 released, the middle at the start, full converted); the bar's ends are the endings
-    this.hud.bossBar(boss ? { name: enemyText(boss.spec).name, ratio: boss.faction === 'projection' ? barShare(boss.hp, boss.maxHp) : boss.hp / boss.maxHp, turn: boss.faction === 'projection' } : null);
+    if (boss) {
+      this.hud.bossBar({ name: enemyText(boss.spec).name, ratio: boss.faction === 'projection' ? barShare(boss.hp, boss.maxHp) : boss.hp / boss.maxHp, turn: boss.faction === 'projection' });
+      return;
+    }
+    // Reuse the boss slot instead of competing with the potion/status columns. Worms have no conventional HP.
+    const w = this.worm, b = w ? this.player.body : undefined;
+    const worm = b ? wormFeedback(w, { dead: this.player.dead, x: b.x, z: b.z }) : null;
+    this.hud.bossBar(worm ? { name: t(worm.tamed ? 'worm.barTamed' : 'worm.bar', {
+      n: Math.floor(worm.warmth), total: WORM.tamePower, bombs: worm.blasts, bombTotal: WORM.mouthBlasts,
+    }), ratio: worm.ratio } : null);
   }
 
   /**
@@ -8742,7 +8863,7 @@ export class Game {
       this.hideOuterClimate();
       return;
     }
-    const coastalSun = this.rng.genVersion >= HARBOUR_APPROACH_GENERATION;
+    const coastalSun = usesHarbourUpgrade(this.rng.genVersion);
     const coast = t.biomes.directionOf(BIOME.sea);
     const dx = x - t.cx, dz = z - t.cz;
     const west = coast ? dx * coast.x + dz * coast.z : 0;

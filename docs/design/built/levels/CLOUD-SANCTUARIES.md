@@ -1,0 +1,25 @@
+# The cloud sanctuaries (generation 57)
+
+The first cloud above the tree is already Koala's sanctuary. There is no tower trunk or connecting interior. The flight ends at the original Sun. From below, the next island is genuinely absent, not a floor hidden by fog.
+
+| Order | Sanctuary | Landmark |
+| --- | --- | --- |
+| 1 | Koala | A porch among four tall trunks; cloud knots spiral to the Fork. |
+| 2 | Panda | Cloud terraces frame the bamboo seat and climbing stalks. |
+| 3 | Elephant | Stepped rings and tusks inside a faceted cloud basin. |
+| 4 | Lion | The spiral still turns around its thorns. |
+| 5 | Horse | The open cloud paddock retains its fence posts. |
+
+## Unlocking the climb
+
+Only the current and previously revealed islands have solid voxels, actors, nests or walkable routes. Befriending the current guardian materialises a seven-block-wide switchback cloud staircase and the next sanctuary. The Elephant’s victory also joins the top of the original tusk route to the basin’s north balcony, so the next stair is reachable from inside. The fifth victory reveals the original seeded Totality chain: the approach connects to its first platform; checkpoints, the last jump, the five-allies requirement and the Sun do not change. The stairs are natural solid cloud, not player edits, and allow Journey. The sky's no-harm laws remain in effect. There is no multiplayer in this encounter.
+
+## Elephant: the turning tide
+
+The basin starts dry. At the second combat phase (320 of the Elephant's 960 positive hit points), it fills over the terraces. The surface stops below the rim; the four rim balconies offer air. The water is a real element sampled by swimming, breath and camera fog. It does not spread into other floors, even when the scenery is edited. The guardian still uses its own underwater hindrances, chase and positive-hit rules. The arena drains on a win or when you leave it; returning to an ongoing second phase raises the water again. Reloading an unfinished duel starts it dry, without carrying attack timers or water into the new encounter.
+
+## Saves
+
+Shared seeds and saved runs from generations 50–56 use their original sky layouts, including Panda first. Generation 57 inherits generation 56’s entire coast (wooden shore path, moored skiff, deep dive, wildlife and sunset). Generation 57 stores a prefix of victories and claimed guardian gifts with the existing safe body checkpoint; Continue is **not** a mid-attack rewind. Continue first restores that safe dungeon position. Re-entering the sky takes you to the current revealed island; allies and stairs are reconstructed without victory callbacks. An unclaimed guardian gift reappears at its own seat; one already collected is not emitted again. Only the confirmed guardian gift is added to the checkpoint inventory and marked taken. Other pickups, chests and practice changes roll back together to that checkpoint. These updates never write to a different run, a protected newer save, or a debug session.
+
+Developer check: `node scripts/cloud-sanctuaries-check.mjs` enters a seeded Chromium run, triggers the first two victories, checks the Elephant's phase transition and player breath, and writes screenshots into the local recordings workspace. `tests/cloud-sanctuaries.test.ts` also exercises the original Sun threshold after all five victories.
