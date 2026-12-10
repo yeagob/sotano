@@ -54,12 +54,12 @@ The tables are generated from the English file; the Spanish file has the same id
 | Slot | Id | Layout | Title | Text (English) | Key | Image |
 |---|---|---|---|---|---|---|
 | hall N | 1-hall-n | lesson | The roots | Everything down here is made of blocks. Throw an intention at one and see what happens. | cast | lesson/blocks |
-| hall S | 1-hall-s | plate | Doubt (A projection) | A pattern that blocks your way, given a body made of blocks. No projection lives in the roots. |  | bestiary/doubt |
+| hall S | 1-hall-s | plate | Doubt (A projection) | A pattern that blocks your way, given a body made of blocks. No projection lives on this floor. |  | bestiary/doubt |
 | step N | 1-step-n | lesson | Good and bad | Your intentions are good or bad. Good ones heal and make creatures grow; bad ones break blocks and hurt. | polarity | lesson/polarity |
-| step S | 1-step-s | lesson | Take, place, jump | Touch a loose block to take it. {place} sets it where you aim. Jump one block, never two. | jump | lesson/step |
-| dig N | 1-dig-n | lesson | Behind the wall | Every wall was once built to keep you safe. You can always break one, or build a better one. |  | lesson/behind-wall |
-| dig S | 1-dig-s | lesson | Break through | A wall stands in your way. Make your intentions bad and break it: the dirt in the middle gives way first. | cast | lesson/dig |
-| mend N | 1-mend-n | lesson | Mend | Good intentions close cracks. Crack a dirt block with bad ones, switch back, and mend it. | polarity | lesson/mend |
+| step S | 1-step-s | lesson | Take, place, jump | Touch a loose block to take it. {place} sets it where you aim. At first, you can jump one block high. | jump | lesson/step |
+| dig N | 1-dig-n | lesson | Behind the wall | Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one. |  | lesson/behind-wall |
+| dig S | 1-dig-s | lesson | Break through | Cast a bad intention at the dirt blocks in the wall to break through. | cast | lesson/dig |
+| mend N | 1-mend-n | lesson | Brewing potions | Put your ingredients in the alembic, then cast a good intention at it to brew a potion. | cast | lesson/alembic |
 | mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart. |  | bestiary/mossling |
 | pit N | 1-pit-n | lesson | A way out | Too wide to jump, too deep to climb. Carry a block, set it against the wall, step up, build your way out. | place | lesson/pit |
 | pit S | 1-pit-s | plate | Wonder (A creature of curiosity) | A paper moth that keeps you company from a distance. It never touches you and never fights. |  | bestiary/wonder |

@@ -8,18 +8,18 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "1-hall-n", "layout": "lesson", "title": "Las raíces", "text": "Aquí abajo todo está hecho de bloques. Lanza una intención a uno y mira qué pasa.", "image": "lesson/blocks", "key": "cast" },
-          "south": { "id": "1-hall-s", "layout": "plate", "title": "Duda", "subtitle": "Una proyección", "text": "Un patrón que te cierra el paso, con un cuerpo hecho de bloques. En las raíces no vive ninguna proyección.", "image": "bestiary/doubt", "note": "Te espera desde el piso 1." }
+          "south": { "id": "1-hall-s", "layout": "plate", "title": "Duda", "subtitle": "Una proyección", "text": "Un patrón que te cierra el paso, con un cuerpo hecho de bloques. En este piso no vive ninguna proyección.", "image": "bestiary/doubt", "note": "Desde el siguiente piso." }
         },
         "roots-step": {
           "north": { "id": "1-step-n", "layout": "lesson", "title": "Buenas y malas", "text": "Tus intenciones son buenas o malas. Las buenas curan y hacen crecer a las criaturas; las malas rompen y hieren.", "image": "lesson/polarity", "key": "polarity" },
-          "south": { "id": "1-step-s", "layout": "lesson", "title": "Coge, pon y salta", "text": "Coge un bloque tocándolo. {place} lo pone donde apuntas. Salta uno, nunca dos.", "image": "lesson/step", "key": "jump" }
+          "south": { "id": "1-step-s", "layout": "lesson", "title": "Coge, pon y salta", "text": "Coge un bloque tocándolo. {place} lo pone donde apuntas. Al principio, puedes saltar un bloque de altura.", "image": "lesson/step", "key": "jump" }
         },
         "roots-dig": {
-          "north": { "id": "1-dig-n", "layout": "lesson", "title": "Tras el muro", "text": "Cada muro se levantó un día para protegerte. Siempre puedes romper uno, o construir uno mejor.", "image": "lesson/behind-wall" },
-          "south": { "id": "1-dig-s", "layout": "lesson", "title": "Ábrete paso", "text": "Un muro te corta el paso. Vuelve malas tus intenciones y rómpelo: la tierra del centro cede primero.", "image": "lesson/dig", "key": "cast" }
+          "north": { "id": "1-dig-n", "layout": "lesson", "title": "Tras el muro", "text": "Todos los muros se levantaron para protegerte. Si uno ya no te sirve, puedes derribarlo o levantar otro mejor.", "image": "lesson/behind-wall" },
+          "south": { "id": "1-dig-s", "layout": "lesson", "title": "Ábrete paso", "text": "Lanza una intención mala a los bloques de tierra del muro para abrirte paso.", "image": "lesson/dig", "key": "cast" }
         },
         "roots-mend": {
-          "north": { "id": "1-mend-n", "layout": "lesson", "title": "Reparar", "text": "Las intenciones buenas cierran grietas. Agrieta un bloque de tierra con las malas, cambia y repáralo.", "image": "lesson/mend", "key": "polarity" },
+          "north": { "id": "1-mend-n", "layout": "lesson", "title": "Preparar pociones", "text": "Pon los ingredientes en el alambique y lánzale una intención buena para preparar una poción.", "image": "lesson/alembic", "key": "cast" },
           "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate sin moverte a su lado tres segundos y descansará contigo: recuperas un cuarto de corazón.", "image": "bestiary/mossling", "note": "Una vez por cada Musguito." }
         },
         "roots-pit": {
