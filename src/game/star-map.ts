@@ -16,7 +16,7 @@ import { OUTER_MAP_RADIUS, outerMapInk, type OuterMapCell } from './outer-local-
 import type { OuterLandmarkKey } from '../world/outer-landmark';
 import { ROUND_MAP, roundMapPixels, roundHere, type RoundMap } from './round-map';
 import type { PickupType } from '../entities/pickups';
-import { MAP_PICKUP_ZOOM, clampMapZoom } from './map-controls';
+import { MAP_PICKUP_ZOOM, MAP_ZOOM_MIN, MAP_ZOOM_MAX, clampMapZoom } from './map-controls';
 
 /** What the Cartographer marked: its secret and its chart (room ids, RoomInfo.id). */
 export interface StarMarks {
@@ -120,13 +120,16 @@ class Pixels {
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
     for (let i = 0; i <= n; i += every) this.dot(x0 + (x1 - x0) * i / (n || 1), y0 + (y1 - y0) * i / (n || 1), tok, a);
   }
-  svg(w: number, h: number, label: string, scale: number): string {
+  svg(w: number, h: number, label: string, scale: number, zoom = 1, centre?: readonly [number, number]): string {
     const body = [...this.layers].map(([k, px]) => {
       const [tok, a] = k.split('|');
       const d = [...px].map(p => { const [x, y] = p.split(','); return `M${x} ${y}h1v1h-1z`; }).join('');
       return `<path fill="${palCss(tok as PalToken)}"${a === '1' ? '' : ` fill-opacity="${a}"`} d="${d}"/>`;
     }).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * scale}" height="${h * scale}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}">` +
+    const vw = w / zoom, vh = h / zoom;
+    const ox = Math.min(w - vw, Math.max(0, (centre?.[0] ?? w / 2) - vw / 2));
+    const oz = Math.min(h - vh, Math.max(0, (centre?.[1] ?? h / 2) - vh / 2));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${ox} ${oz} ${vw} ${vh}" width="${w * scale}" height="${h * scale}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}">` +
       `<rect width="${w}" height="${h}" fill="${palCss('ui.night')}"/>${body}</svg>`;
   }
 }
@@ -180,8 +183,8 @@ function field(px: Pixels, w: number, h: number) {
 }
 
 /** The map as pixel art: an SVG string sized at an integer scale. */
-export function starMapSvg(m: StarMap, scale = 4): string {
-  const px = new Pixels();
+export function starMapSvg(m: StarMap, scale = 4, zoom = 1): string {
+  const px = new Pixels(), markers = zoom >= MAP_PICKUP_ZOOM ? m.markers ?? [] : [];
   if (m.kind === 'floor') {
     // the map is cropped to the stars it shows, one cell of sky round them: it never tells the floor's size
     const gxs = m.stars.map(s => s.gx), gzs = m.stars.map(s => s.gz);
@@ -202,23 +205,36 @@ export function starMapSvg(m: StarMap, scale = 4): string {
       if (s.state === 'here') px.glyph(x, y + 4, GLYPHS.here, INKS);
       if (s.cartographer) px.glyph(x, y, GLYPHS.cartographer, INKS);
     }
-    for (const q of m.markers ?? []) { const atRoom = at.get(q.room); if (atRoom) marker(px, atRoom[0] + q.u * 4, atRoom[1] + q.v * 4, q.type); }
-    return px.svg(W, H, starMapTitle(m), scale);
+    const occupied = new Set<string>();
+    // Identical sub-cell locations are common on pedestals. Keep one point per type visible around the room's edge,
+    // leaving the glyph and player pointer legible. Project to the closest free slot instead of layering colors.
+    const slots = [[-4,-4], [0,-5], [4,-4], [-5,0], [5,0], [-4,4], [4,4]] as const;
+    for (const q of markers.slice().sort((a, b) => Number(b.type === 'item') - Number(a.type === 'item'))) {
+      const atRoom = at.get(q.room); if (!atRoom) continue;
+      const sorted = slots.slice().sort(([ax, az], [bx, bz]) => (ax-q.u*5)**2 + (az-q.v*5)**2 - (bx-q.u*5)**2 - (bz-q.v*5)**2);
+      const slot = sorted.find(([dx, dz]) => !occupied.has(`${q.room}:${dx}:${dz}`));
+      if (!slot) continue;
+      const [dx,dz] = slot;
+      occupied.add(`${q.room}:${dx}:${dz}`);
+      marker(px, atRoom[0] + dx, atRoom[1] + dz, q.type);
+    }
+    const here = m.stars.find(s => s.state === 'here');
+    return px.svg(W, H, starMapTitle(m), scale, zoom, here ? at.get(here.id) : undefined);
   }
   if (m.kind === 'uncharted') return '';
   if (m.kind === 'round') {
     for (const p of roundMapPixels(m.map)) px.dot(p.x, p.y, p.tok, p.a);
     const [x,z] = roundHere(m.map, m.x, m.z);
     px.glyph(Math.round(x), Math.round(z), GLYPHS.you, INKS);
-    for (const q of m.markers ?? []) { const [mx, mz] = roundHere(m.map, q.x, q.z); marker(px, mx, mz, q.type); }
-    return px.svg(ROUND_MAP.disc + ROUND_MAP.pips, ROUND_MAP.disc, starMapTitle(m), scale);
+    for (const q of markers) { const [mx, mz] = roundHere(m.map, q.x, q.z); marker(px, mx, mz, q.type); }
+    return px.svg(ROUND_MAP.disc + ROUND_MAP.pips, ROUND_MAP.disc, starMapTitle(m), scale, zoom, [x, z]);
   }
   if (m.kind === 'outer') {
     const side = OUTER_MAP_RADIUS * 2 + 1;
     for (const cell of m.cells) px.dot(cell.x + OUTER_MAP_RADIUS, cell.z + OUTER_MAP_RADIUS, outerMapInk(cell));
-    for (const q of m.markers ?? []) { const [ox, oz] = m.markerOrigin ?? [0,0]; marker(px, Math.floor(q.x) - ox + OUTER_MAP_RADIUS, Math.floor(q.z) - oz + OUTER_MAP_RADIUS, q.type); }
+    for (const q of markers) { const [ox, oz] = m.markerOrigin ?? [0,0]; marker(px, Math.floor(q.x) - ox + OUTER_MAP_RADIUS, Math.floor(q.z) - oz + OUTER_MAP_RADIUS, q.type); }
     px.glyph(OUTER_MAP_RADIUS, OUTER_MAP_RADIUS, GLYPHS.you, INKS);
-    return px.svg(side, side, starMapTitle(m), 3 * scale);
+    return px.svg(side, side, starMapTitle(m), 3 * scale, zoom, [OUTER_MAP_RADIUS, OUTER_MAP_RADIUS]);
   }
   field(px, m.sx, m.sz);
   const [cx, cz] = m.centre;
@@ -240,8 +256,8 @@ export function starMapSvg(m: StarMap, scale = 4): string {
     px.glyph(m.here[0], m.here[1], GLYPHS.you, INKS);
     px.glyph(m.here[0], m.here[1] + 3, GLYPHS.here, INKS);
   }
-  for (const q of m.markers ?? []) { const [ox, oz] = m.markerOrigin ?? [0,0]; marker(px, q.x - ox, q.z - oz, q.type); }
-  return px.svg(m.sx, m.sz, starMapTitle(m), scale);
+  for (const q of markers) { const [ox, oz] = m.markerOrigin ?? [0,0]; marker(px, q.x - ox, q.z - oz, q.type); }
+  return px.svg(m.sx, m.sz, starMapTitle(m), scale, zoom, m.here ?? m.centre);
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -292,7 +308,7 @@ export function starMapHtml(m: StarMap, device: Device, zoom = 1): string {
   }).join('');
   return `<div class="card slate"><header><h2>${esc(starMapTitle(m))}</h2><small>${th(sub)} · ${th(forDevice('starmap.close', device))}</small>` +
     `<button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
-    `${m.kind === 'uncharted' ? '' : `<div class="zoom-controls"><button type="button" data-act="map-zoom-out" aria-label="${th('starmap.zoomOut')}" ${zoom <= 1 ? 'disabled' : ''}>−</button><output>${Math.round(zoom * 100)}%</output><button type="button" data-act="map-zoom-in" aria-label="${th('starmap.zoomIn')}" ${zoom >= 3 ? 'disabled' : ''}>+</button></div><div class="view">${starMapSvg(m).replace('<svg ', `<svg style="width:${zoom * 100}%" `)}</div>${zoom >= MAP_PICKUP_ZOOM && m.markers?.length ? `<p>${th('starmap.visibleItems')}</p>` : ''}<ul class="legend">${legend}</ul>`}</div>`;
+    `${m.kind === 'uncharted' ? '' : `<div class="zoom-controls"><button type="button" data-act="map-zoom-out" aria-label="${th('starmap.zoomOut')}" ${zoom <= MAP_ZOOM_MIN ? 'disabled' : ''}>−</button><output>${Math.round(zoom * 100)}%</output><button type="button" data-act="map-zoom-in" aria-label="${th('starmap.zoomIn')}" ${zoom >= MAP_ZOOM_MAX ? 'disabled' : ''}>+</button></div><div class="view">${starMapSvg(m, 4, zoom)}</div>${zoom >= MAP_PICKUP_ZOOM && m.markers?.length ? `<p>${th('starmap.visibleItems')}</p>` : ''}<ul class="legend">${legend}</ul>`}</div>`;
 }
 
 /** What the map key does to the screen: open it on the map, or close it when the map is what it shows. */

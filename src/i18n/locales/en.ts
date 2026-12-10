@@ -182,6 +182,8 @@ const messages = {
   'graphics.hint.pad': 'D-pad left and right',
   'graphics.hint.touch': 'Drag the bar, or tap − and +',
   'graphics.mapSize': 'Map size',
+  'graphics.mapSmaller': 'Smaller map',
+  'graphics.mapLarger': 'Larger map',
   'starmap.zoomIn': 'Zoom in',
   'starmap.zoomOut': 'Zoom out',
   'starmap.visibleItems': 'Nearby visible pickups: white practice, gold key, red heart, orange bomb, green part, blue potion',

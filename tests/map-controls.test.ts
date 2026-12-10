@@ -12,7 +12,7 @@ describe('map sizing and zoom', () => {
     const store = memory(); expect(loadMapSize('keyboard', store)).toBe(200); expect(loadMapSize('touch', store)).toBe(100);
     saveMapSize('keyboard', 170, store); saveMapSize('touch', 80, store);
     expect(loadMapSize('gamepad', store)).toBe(170); expect(loadMapSize('touch', store)).toBe(80);
-    expect(clampMapSize(999)).toBe(250); expect(clampMapSize(3)).toBe(50); expect(clampMapSize(NaN)).toBe(100);
+    expect(clampMapSize(999)).toBe(250); expect(clampMapSize(3)).toBe(50); expect(clampMapSize(NaN)).toBe(200); expect(clampMapSize(110, 'touch')).toBe(100);
     expect(clampMapZoom(99)).toBe(3); expect(clampMapZoom(-10)).toBe(1); expect(clampMapZoom(1.7)).toBe(1.5);
   });
   it('shows only spawned, visible, close, unobstructed pickups in the current room', () => {
@@ -29,6 +29,7 @@ describe('map rendering', () => {
     const initial = starMapHtml({...map, markers:[]}, 'keyboard', 1);
     expect(initial).toContain('data-act="map-zoom-in"'); expect(initial).not.toContain('Nearby visible pickups:');
     const close = starMapHtml(map,'keyboard',2);
-    expect(close).toContain('200%'); expect(close).toContain('Nearby visible pickups:'); expect(close).toContain('width:200%');
+    expect(close).toContain('200%'); expect(close).toContain('Nearby visible pickups:'); expect(close).toContain('viewBox="0 0 18 18"');
+    expect(starMapHtml(map,'keyboard',1)).toContain('viewBox="0 0 36 36"');
   });
 });

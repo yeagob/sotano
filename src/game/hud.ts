@@ -53,7 +53,7 @@ import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settin
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapKeyOutcome, starMapHtml } from './star-map';
-import { clampMapSize, clampMapZoom, loadMapSize, saveMapSize, MAP_SIZE_MIN, MAP_SIZE_MAX, MAP_SIZE_STEP, MAP_ZOOM_STEP, MAP_PICKUP_ZOOM } from './map-controls';
+import { clampMapSize, clampMapZoom, loadMapSize, saveMapSize, maxMapSize, MAP_SIZE_MIN, MAP_SIZE_MAX, MAP_SIZE_STEP, MAP_ZOOM_STEP, MAP_PICKUP_ZOOM } from './map-controls';
 import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
@@ -329,7 +329,14 @@ export class Hud {
     this.applyDevice(activeDevice());
     this.renderControls();
     this.mapSizeInput.min = String(MAP_SIZE_MIN); this.mapSizeInput.max = String(MAP_SIZE_MAX); this.mapSizeInput.step = String(MAP_SIZE_STEP);
-    this.mapSizeInput.addEventListener('input', () => { this.mapSizeShown = clampMapSize(Number(this.mapSizeInput.value)); saveMapSize(activeDevice(), this.mapSizeShown); this.applyMapSize(); this.renderGraphics(); });
+    this.mapSizeInput.addEventListener('input', () => this.setMapSize(Number(this.mapSizeInput.value)));
+    this.mapSizeInput.addEventListener('keydown', e => {
+      const dir = e.code === 'ArrowLeft' || e.code === 'ArrowDown' ? -1 : e.code === 'ArrowRight' || e.code === 'ArrowUp' ? 1 : 0;
+      if (!dir && e.code !== 'Home' && e.code !== 'End') return;
+      // A focused slider owns its keys; the game also listens for arrows at the window.
+      e.preventDefault(); e.stopPropagation();
+      this.setMapSize(dir ? this.mapSizeShown + dir * MAP_SIZE_STEP : e.code === 'Home' ? MAP_SIZE_MIN : MAP_SIZE_MAX);
+    });
     this.fovInput.min = String(FOV_MIN);
     this.fovInput.max = String(FOV_MAX);
     this.fovInput.step = String(FOV_STEP);
@@ -338,7 +345,13 @@ export class Hud {
     addEventListener('click', e => {
       if (this.optionPress.click()) { e.stopPropagation(); return; }
       const el = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-act]');
-      if (el) { e.stopPropagation(); const act = el.dataset.act!; if (act === 'map-zoom-in' || act === 'map-zoom-out') { this.mapZoom = clampMapZoom(this.mapZoom + (act === 'map-zoom-in' ? MAP_ZOOM_STEP : -MAP_ZOOM_STEP)); if (this.game) this.renderScreen(this.game); this.mapEl.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)?.focus(); return; } this.onAct?.(act); return; }
+      if (el) {
+        e.stopPropagation(); const act = el.dataset.act!;
+        if (act === 'map-zoom-in' || act === 'map-zoom-out') this.stepMapZoom(act);
+        else if (act === 'map-size-up' || act === 'map-size-down') this.setMapSize(this.mapSizeShown + (act === 'map-size-up' ? MAP_SIZE_STEP : -MAP_SIZE_STEP));
+        else this.onAct?.(act);
+        return;
+      }
       // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
       if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.menu.back();
@@ -446,10 +459,25 @@ export class Hud {
 
   private applyDevice(d: Device) {
     for (const k of ['keyboard', 'gamepad', 'touch']) document.body.classList.toggle(`dev-${k}`, k === d);
+    this.mapSizeInput.max = String(maxMapSize(d));
     this.mapSizeShown = loadMapSize(d); this.applyMapSize();
   }
 
   private applyMapSize() { this.map.style.setProperty('--map-size', `${(activeDevice() === 'touch' ? 130 : 180) * this.mapSizeShown / 100}px`); }
+
+  private setMapSize(size: number) {
+    this.mapSizeShown = clampMapSize(size, activeDevice());
+    saveMapSize(activeDevice(), this.mapSizeShown);
+    this.applyMapSize(); this.renderGraphics();
+  }
+
+  private stepMapZoom(act: 'map-zoom-in' | 'map-zoom-out') {
+    this.mapZoom = clampMapZoom(this.mapZoom + (act === 'map-zoom-in' ? MAP_ZOOM_STEP : -MAP_ZOOM_STEP));
+    if (this.game) this.renderScreen(this.game);
+    const next = this.mapEl.querySelector<HTMLButtonElement>(`[data-act="${act}"]:not(:disabled)`)
+      ?? this.mapEl.querySelector<HTMLButtonElement>('.zoom-controls button:not(:disabled)');
+    next?.focus({ preventScroll: true });
+  }
 
   /** The controls list shows the rows the player meets (CONTROL_GATES). It starts with the basic rows only. */
   private controlRows: readonly ControlRow[] = visibleControlRows({ stat: () => 0, holds: () => false, starMapSeen: false });
@@ -705,7 +733,13 @@ export class Hud {
   }
 
   private renderGraphics() {
-    this.mapSizeInput.value = String(this.mapSizeShown); this.mapSizeInput.setAttribute('aria-valuetext', `${this.mapSizeShown}%`); $('map-size-value').textContent = `${this.mapSizeShown}%`;
+    this.mapSizeInput.value = String(this.mapSizeShown);
+    this.mapSizeInput.setAttribute('aria-valuetext', `${this.mapSizeShown}%`);
+    $('map-size-value').textContent = `${this.mapSizeShown}%`;
+    for (const [act, key] of [['map-size-down', 'graphics.mapSmaller'], ['map-size-up', 'graphics.mapLarger']] as const) {
+      const button = this.overlay.querySelector<HTMLButtonElement>(`[data-act="${act}"]`);
+      if (button) { button.title = t(key); button.setAttribute('aria-label', button.title); button.disabled = act === 'map-size-up' ? this.mapSizeShown >= maxMapSize(activeDevice()) : this.mapSizeShown <= MAP_SIZE_MIN; }
+    }
     const v = String(this.fovShown);
     if (this.fovInput.value !== v) this.fovInput.value = v;
     this.fovInput.setAttribute('aria-valuetext', t('graphics.fovValue', { n: this.fovShown }));
