@@ -23,9 +23,12 @@ export function launchEgoCharge(player:{body:{onGround:boolean;vy:number}; push(
   player.push(direction.x*EGO_CHARGE_PUSH,EGO_CHARGE_LIFT,direction.z*EGO_CHARGE_PUSH);
   if(player.body.vy>priorLift)player.body.onGround=false;
 }
-export type SeparationAttack = 'idle' | 'voice-windup' | 'voice' | 'charge-windup' | 'charge' | 'recover';
+export const EGO_TAUNT_SECONDS = 5.2;
+const EGO_TAUNTS = ['ego.taunt.fear', 'ego.taunt.damage', 'ego.taunt.ending'] as const;
+type EgoTaunt = typeof EGO_TAUNTS[number];
+export type SeparationAttack = 'idle' | 'taunt' | 'voice-windup' | 'voice' | 'charge-windup' | 'charge' | 'recover';
 export type SeparationCue = 'voice' | 'windup' | 'charge' | 'impact' | 'brake';
-type AttackResult = { cue?:SeparationCue; hold?:number; impact?:{x:number;z:number} };
+type AttackResult = { cue?:SeparationCue; taunt?:EgoTaunt; hold?:number; impact?:{x:number;z:number} };
 const lerp=(a:EgoPoint,b:EgoPoint,k:number):EgoPoint=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k});
 const smooth=(t:number)=>t*t*(3-2*t);
 const bounded=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
@@ -79,6 +82,11 @@ export class SeparationEncounter {
   facing=0;
   private attackT=0;
   private cycles=0;
+  private nextTauntCycle=0;
+  private tauntsStarted=0;
+  get taunt(): EgoTaunt | undefined {
+    return this.phase==='approach' && this.attack==='taunt' ? EGO_TAUNTS[(this.tauntsStarted-1)%EGO_TAUNTS.length] : undefined;
+  }
   private from:EgoPoint={...EGO_TOUCH};
   private aim:EgoPoint={...EGO_TOUCH};
   private dashEnd:EgoPoint={...EGO_TOUCH};
@@ -114,9 +122,26 @@ export class SeparationEncounter {
         const frame=separationMotion(this.pathTime);
         this.currentContact={x:this.anchor.x+frame.offset.x,y:this.anchor.y+frame.offset.y,z:this.anchor.z+frame.offset.z};
         this.movement=frame.phase;this.faceToward(current);
+        if(current.z>=EGO_BOSS_START_Z && this.cycles>=this.nextTauntCycle && t>=.4){
+          this.nextTauntCycle=this.cycles+3;
+          this.tauntsStarted++;
+          this.setAttack('taunt');
+          return {taunt:this.taunt};
+        }
         if(current.z>=EGO_BOSS_START_Z && t>=(this.cycles ? 2.8 : 1.65)){
           this.setAttack(this.cycles%3===2?'charge-windup':'voice-windup');
           return {cue:'windup'};
+        }
+        break;
+      }
+      case 'taunt': {
+        this.faceToward(current);
+        const lift=smooth(clamp(t/.75))*(1-smooth(clamp((t-(EGO_TAUNT_SECONDS-.75))/.75)));
+        this.currentContact={...this.from,y:this.from.y+3.0*lift};
+        if(t>=EGO_TAUNT_SECONDS){
+          this.setAttack('idle');
+          // The speech is already a lull; don't add another full patrol before the tell.
+          this.attackT=this.cycles?2.15:1;
         }
         break;
       }
