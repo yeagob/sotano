@@ -58,6 +58,12 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 ## Unreleased
 
+### #735 — Exterior creature ingredients
+
+- Ice giants and exterior wildlife can leave body, mind and heart ingredients on genuine defeat; their potion affinities reuse the existing alchemy system.
+- Stable reward claims survive Continue without rerolling old creature loot.
+
+
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
 
 ## 0.4.2 · 2026-12-08

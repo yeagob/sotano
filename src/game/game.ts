@@ -33,7 +33,7 @@ import {
   DEFAULT_AFFINITY, ELEMENTS, EL_FIRE, EL_LAVA, EL_WATER, elemByte, elemDef, elemKind, elemLevel, fluidHeight, isFalling, type ElementDef, type ElementKey,
 } from '../content/elements';
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
-import { rollParts } from '../content/parts';
+import { exteriorPart, rollParts } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId } from '../content/potions';
 import { COVENANT_PIECES } from '../content/presences/covenant';
@@ -693,6 +693,7 @@ export class Game {
   habitats!: HabitatLife;
   /** Authored Wu Wei discovery makes the coastal beings allies for the rest of this run. */
   private marinePeace = false;
+  private exteriorPartClaims = new Set<string>();
   private harbour: HarbourReefs | null = null;
   private harbourShark: HarbourShark | null = null;
   private harbourSharkOuter: HarbourShark | null = null;
@@ -1485,6 +1486,7 @@ export class Game {
       projectionSeq: [...this.projectionSeq],
       ...(this.iceGuards ? { iceGuards: this.iceGuards.save(), iceSquadCount: this.iceGuards.guards.length, iceBeamBlocks: this.iceGuards.saveBeamIce() } : {}),
       ...(this.harbour ? { harbourSpent: this.harbour.snapshot() } : {}),
+      ...(this.exteriorPartClaims.size ? { exteriorPartClaims: [...this.exteriorPartClaims].sort() } : {}),
       ...(mountainWildlife?.length ? { mountainWildlife } : {}),
       worm: w && this.wormRng ? { ...w.saveState(this.wormCheckpointAway()), rng: this.wormRng.state() } : null,
       serpent: this.serpent ? lying.indexOf(this.serpent) : -1,
@@ -1497,6 +1499,7 @@ export class Game {
 
   /** The run's logs and memories back (after the beings: `id` maps a saved actor id to its new one). */
   private restoreExtra(x: ExtraPart, laid: readonly Pickup[], id: (old: number) => number) {
+    this.exteriorPartClaims = new Set(x.exteriorPartClaims ?? []);
     this.tunnels.importCols(x.tunnels);
     this.releases.importState(x.releases.map(([f, defs, tiers]) => [f, defs, tiers as Tier[]]));
     if (x.elder) {
@@ -3462,7 +3465,7 @@ export class Game {
         spatial.cue('bolt', x + .5, y + .5, z + .5);
         return true;
       },
-      shatter: (x,y,z) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); },
+      shatter: (x,y,z,id) => { this.particles.burst(x, y, z, mat(MAT.ice).colors[2], 32, 6, 0.28); sfx.break(1); this.dropExteriorPart('ice-giant', `guard:${id}`, x, y, z); },
     }, this.seed);
     return squad;
   }
@@ -3923,6 +3926,7 @@ export class Game {
       spawn: pos => {
         const e = this.enemies.spawn(HARBOUR_RAY, this.actors.newId(), -1, pos.x, pos.y, pos.z, HARBOUR_RAY.hp!,
           HARBOUR_RAY.speed, HARBOUR_RAY.contactDamage, new Set(['creature']));
+        e.tags.add(`exterior-home:${Math.floor(pos.x)},${Math.floor(pos.z)}`);
         e.faction = this.marinePeace ? 'self' : 'neutral'; e.spawning = 0;
         if (this.marinePeace) e.hp = convertedHp(e.maxHp);
         this.actors.add(e);
@@ -3953,6 +3957,7 @@ export class Game {
         const def = HARBOUR_SHARK;
         // Unlike the reef's shy rays, this hunter doesn't grow or dispense a growth gift.
         const e = this.enemies.spawn(def, this.actors.newId(), -1, pos.x, pos.y, pos.z, def.hp!, def.speed, def.contactDamage, new Set(['marine']));
+        e.tags.add(`exterior-home:shark:${offsetZ}`);
         e.faction = this.marinePeace ? 'self' : 'neutral'; e.spawning = 0;
         if (this.marinePeace) e.hp = convertedHp(e.maxHp);
         this.actors.add(e);
@@ -3986,6 +3991,7 @@ export class Game {
       spawn: (species, at, allied)=>{
         const def=MOUNTAIN_WILDLIFE[species];
         const e=this.enemies.spawn(def,this.actors.newId(),-1,at.x,at.y,at.z,def.hp!,def.speed,0,new Set(['mountain-wildlife']));
+        e.tags.add(`exterior-home:${Math.floor(at.x)},${Math.floor(at.z)}`);
         if (allied) { e.faction='self'; e.hp=convertedHp(e.maxHp); }
         this.actors.add(e);
         return e;
@@ -4548,6 +4554,17 @@ export class Game {
     sfx3.polarity(this.polarity === 'negative');
   }
 
+  private dropExteriorPart(source: string, home: string, x: number, y: number, z: number): Pickup | null {
+    const claim = `${source}:${home}`;
+    if (this.exteriorPartClaims.has(claim)) return null;
+    const part = exteriorPart(this.rng.fork('exterior-parts', claim), source);
+    if (!part) return null;
+    this.exteriorPartClaims.add(claim);
+    const pickup = this.pickups.add('part', x, y + .6, z, -1, null, .3, part);
+    this.runSave?.request();
+    return pickup;
+  }
+
   private onEnemyDeath(e: Enemy) {
     if (e.tags.has('mountain-wildlife')) this.runSave?.request();
     const ice = this.iceWalls.get(e.id);
@@ -4583,6 +4600,13 @@ export class Game {
       const parts = rollParts(this.rng.fork('floor', floor, 'room', e.room % ROOM_ID_STRIDE, 'part', seq), e.def);
       if (e.tags.has('rooted')) parts.push(...rollParts(this.rng.fork('floor', floor, 'room', e.room % ROOM_ID_STRIDE, 'part', seq, 'rooted'), e.def));
       for (const part of parts) dropped.push(this.pickups.add('part', b.x, b.y + 0.6, b.z, e.room, null, 0.3, part));
+    }
+    if (e.room === -1 && e.hp <= 0) {
+      const home = [...e.tags].find(t => /^(?:shark|reef):/.test(t)) ?? [...e.tags].find(t => t.startsWith('exterior-home:'));
+      if (home) {
+        const part = this.dropExteriorPart(e.def, home, b.x, b.y, b.z);
+        if (part) dropped.push(part);
+      }
     }
     this.ejectRewards(dropped, 3.2, 4);
     sfx3.dissolve();

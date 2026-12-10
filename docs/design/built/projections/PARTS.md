@@ -19,3 +19,7 @@ Collecting a part lifts it into the hand, with the hold-up and no burst. Parts h
 ## Icons
 
 Twelve icons, those of the first three projections, are by the art agent and pass the gate in `src/content/part-icons.ts`. The other parts use a generated fallback (`bestiaryPartIcon`: the kind's shape, the source's colour) that has not passed the art gate.
+
+## Exterior creature ingredients
+
+Ice giants, goats, eagles, rays and sharks have flesh, mind and heart parts. A genuine defeat pays one deterministic part per stable territory identity; taming or streaming does not. Persisted claims prevent duplicate rewards on Continue, including roaming sharks. Parts use potion-only affinities, not projection paths. Old projection rolls and named recipes are unchanged.
