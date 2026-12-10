@@ -6,7 +6,7 @@ import { Intents, intentFromStats } from '../src/combat/intents';
 // When a new event is added to GameEvents, TypeScript forces a sample payload here.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACHIEVEMENTS } from '../src/content/achievements';
+import { ACHIEVEMENTS, type AchievementEvent } from '../src/content/achievements';
 import { ITEMS } from '../src/content/items';
 import { SYNERGIES } from '../src/content/synergies';
 import { Rng } from '../src/core/rng';
@@ -62,6 +62,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   brew: () => ({ potion: 'spring-tonic', iced: false, contents: 1, x: 0, y: 0, z: 0 }),
   drink: () => ({ potion: 'spring-tonic', rooms: 0 }),
   bossOvercome: () => ({ boss: 'resistance', floor: 1, how: 'destroyed', mastery: 0 }),
+  egoGateOpened: () => ({ floor: 9 }),
   meditationComplete: () => ({ meditation: 'ground', source: 'roots', seconds: 20 }),
   cook: () => ({ meal: 'meal-small', part: 'flesh' }),
   playerDied: () => ({ floor: 0, source: 'bomb' }),
@@ -91,6 +92,14 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   intentElement: () => ({ intent: intent(), x: 1, y: 1, z: 1, element: 'lava' }),
   elementLeave: () => ({ target: 1, targetKind: 'player', def: 'player', element: 'water' }),
 };
+
+// These awards go straight to the tracker, not through the game event bus.
+const ACHIEVEMENT_SAMPLES = {
+  ...SAMPLES,
+  egoForgiven: () => ({}),
+  egoResolved: () => ({}),
+} satisfies Record<AchievementEvent, () => object> & typeof SAMPLES
+  & Record<Exclude<AchievementEvent, keyof GameEvents>, () => object>;
 
 function sandbox(overrides: Partial<HostApi> = {}) {
   const bus = createBus();
@@ -324,7 +333,7 @@ describe('synergy matrix', () => {
 describe('the achievement catalogue against the event samples', () => {
   it('every where field of every entry is a field of its event\'s sample payload', () => {
     for (const d of ACHIEVEMENTS) {
-      const sample = (SAMPLES as Record<string, () => object>)[d.on]();
+      const sample = ACHIEVEMENT_SAMPLES[d.on]();
       for (const field of Object.keys(d.where ?? {})) {
         expect(sample, `${d.id} waits on ${field}`).toHaveProperty(field);
       }

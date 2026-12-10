@@ -1,0 +1,79 @@
+import {describe,expect,it} from 'vitest';
+import {EGO_CHARGE_DAMAGE,EGO_MOTION_PERIOD,EGO_VOICE_HOLD_SECONDS,SeparationEncounter,separationMotion,sweptCharge,type EgoPoint} from '../src/ego/separation-encounter';
+const at:EgoPoint={x:0,y:1.9,z:1000};
+const frame=(e:SeparationEncounter,p=at,positive=false)=>e.combat(1/60,p,p,positive);
+function phase(e:SeparationEncounter,state:string,p=at){
+  for(let i=0;i<600;i++){
+    const r=frame(e,p);
+    if(e.attack===state)return r;
+  }
+  throw Error(state);
+}
+describe('Ego charge encounter',()=>{
+  it('only a charging encounter ends in dialogue, with no attack in idle proximity',()=>{
+    const e=new SeparationEncounter();
+    // Standing in the idle face and even firing positively never arms the ending.
+    expect(e.combat(.1,e.contact,e.contact,true)).toEqual({});
+    expect(e.hit(10,true)).toBe(false);
+    expect(e.phase).toBe('approach');
+    expect(e.finishDialogue()).toBe(false);
+  });
+  it('telegraphs then briefly holds the player with its voice, without starting dialogue',()=>{
+    const e=new SeparationEncounter();
+    expect(phase(e,'voice-windup').cue).toBe('windup');
+    expect(phase(e,'voice').hold).toBe(EGO_VOICE_HOLD_SECONDS);
+    expect(e.phase).toBe('approach');
+    expect(e.voiceAmount).toBeGreaterThan(.9);
+    expect(frame(e).hold).toBeUndefined();
+  });
+  it('hits a negative player once, deals exactly one heart before normal defences, and recovers',()=>{
+    const e=new SeparationEncounter();phase(e,'charge');
+    let impact;let n=0;
+    for(let i=0;i<90;i++){const r=frame(e);if(r.impact){n++;impact=r.impact;}}
+    expect(n).toBe(1);expect(impact?.z).toBeLessThan(-.9);expect(EGO_CHARGE_DAMAGE).toBe(100);expect(e.phase).toBe('approach');
+  });
+  it('reads current polarity, brakes farther out and enters the same dialogue and release',()=>{
+    const e=new SeparationEncounter();phase(e,'charge');
+    let r;
+    for(let i=0;i<60&&e.phase==='approach';i++)r=frame(e,at,true);
+    expect(r?.cue).toBe('brake');expect(r?.impact).toBeUndefined();
+    expect(e.contact.z-at.z).toBeGreaterThan(2.7);expect(e.phase).toBe('recoil');
+    expect(e.pose().z).toBe(at.z);e.step(2);expect(e.phase).toBe('dialogue');
+    expect(e.pose().y).toBeGreaterThan(at.y);
+    expect(e.finishDialogue()).toBe(true);e.step(3);expect(e.phase).toBe('sun');
+  });
+  it('can be dodged late without changing polarity or creating a false ending',()=>{
+    const e=new SeparationEncounter();phase(e,'charge');const side={...at,x:7};
+    for(let i=0;i<90;i++){const r=frame(e,side,true);expect(r.cue).not.toBe('brake');expect(r.impact).toBeUndefined();}
+    expect(e.phase).toBe('approach');
+  });
+  it('sweeps fast movement rather than tunnelling and misses raised players',()=>{
+    const a=at,b={...at,z:1008},c={...at,z:996};
+    expect(sweptCharge(a,a,b,c,1.68)).toBeCloseTo((8-1.68)/12);
+    expect(sweptCharge({...a,y:9},{...a,y:9},b,c,1.68)).toBeNull();
+  });
+  it('keeps the impossible half-heart floor, regeneration and cap on reinforcements',()=>{
+    const e=new SeparationEncounter();
+    for(let i=0;i<200;i++)expect(e.hit(300)).toBe(true);
+    expect(e.hp).toBeGreaterThan(.5);expect(e.hp).toBeLessThan(.51);
+    e.step(1);expect(e.hp).toBeGreaterThan(.53);
+    expect(e.reinforcementCount(10,14)).toBe(2);expect(e.reinforcementCount(0,20)).toBe(0);
+  });
+  it('keeps the figure-eight alternation',()=>{
+    expect(separationMotion(EGO_MOTION_PERIOD).phase).toBe('opening');
+    expect(separationMotion(3.75).offset.y).toBeGreaterThan(3.7);
+    expect(separationMotion(8.5).offset.x).toBeGreaterThan(3);
+    expect(separationMotion(9.45).offset.x).toBeLessThan(-3);
+    expect(separationMotion(13.45).phase).toBe('weave');
+  });
+});
+
+it('keeps the first ten shots from collapsing the Ego health bar, even with heavy boosts',()=>{
+  const base=new SeparationEncounter(),boosted=new SeparationEncounter();
+  for(let i=0;i<10;i++){base.hit(3.5);boosted.hit(999);}
+  expect(base.hp).toBeGreaterThan(.95);
+  expect(boosted.hp).toBeGreaterThan(.82);
+  expect(boosted.hp).toBeLessThan(.9);
+  for(let i=0;i<300;i++)boosted.hit(999);
+  expect(boosted.hp).toBeGreaterThan(.5);
+});

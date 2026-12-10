@@ -30,7 +30,6 @@ Read with: [BESTIARY](../README.md) (parts, agreements, the Compost, the codex),
 | [RISKS-AND-TESTS](RISKS-AND-TESTS.md) | The ten risks and the test that catches each one |
 | [BUILD-ORDER](BUILD-ORDER.md) | Three steps, and the documents to update when they are built |
 | [OPEN-QUESTIONS](OPEN-QUESTIONS.md) | Questions for the owner, conflicts between documents, and unverified claims |
-| [NEW-POTIONS](NEW-POTIONS.md) | The decision register of the potions still to build (issues #311, #343 to #347, #379, #398, #430, #784): their tiers, vegan and beings recipes, books, seams, travel rules, build order and owner questions |
 
 ### The eleven recipes
 

@@ -882,7 +882,12 @@ export class Hud {
     this.overlay.style.display = menuVisible ? 'flex' : 'none';
     document.body.classList.toggle('game-menu-visible', menuVisible);
 
-    this.updateMap(g, dt);
+    if(g.egoActive) {
+      this.map.style.display='none';
+      const level=t('level.egoFloor');
+      if(this.depthEl.textContent!==level)this.depthEl.textContent=level;
+    }
+    else this.updateMap(g, dt);
 
     const max = Math.floor(g.stats.get('maxHearts')), p = g.player, hp = p.hp;
     // A held body reads as frost at the edges, not damage or a white full-screen flash.

@@ -24,7 +24,6 @@ The ideas for practices, parts and their uses that are decided or proposed and a
 | [SPIRAL-GROWTH.md](SPIRAL-GROWTH.md) | Status: built in code, awaiting the owner's acceptance before it moves to built/practices | Body, quality 4. Fire rate ×2; each intention flies as a helix of three strands (one full, two at 40%). Double Helix with Bilateral Stimulation |
 | [PRESCIENCE.md](PRESCIENCE.md) | Status: built in code, waits for the owner's acceptance (name provisional) | Mind, quality 3, unique: the deep desert's worm gives it on the dismount. The map shows every room and where its practices lie |
 | [JOURNEY.md](JOURNEY.md) | Status: built in code, awaits the owner's playtest | Body, unique castle reward: glide on desert sand at double pace, walk low steps and hop off a small crest |
-| [STACKING-DEFAULT.md](STACKING-DEFAULT.md) | Status: decided (rules and caps proposed, #342) | Every practice stacks unless flagged `stackable: false`: one more step per copy, a taken stackable stays in the pools, a cap for every stat |
 | [DOUBLE-JUMP.md](DOUBLE-JUMP.md) | Status: built in code, awaiting the owner's acceptance before it moves to built/practices | Body, quality 3. One more air jump (2× a ground jump, no forward push); with the Triple Jump, four jumps in all. The name is provisional |
 
 ## Decided design rule

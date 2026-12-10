@@ -1,0 +1,27 @@
+<!doctype html><meta charset="utf-8"><style>*{margin:0;display:block} body{background:black}</style><canvas id="frame"></canvas><script type="module">
+import * as THREE from 'three';
+import { EgoArrival } from '/src/ego/arrival.ts';
+import { EgoCaveView } from '/src/render/ego-cave-view.ts';
+import { EGO_CAVE_LANDMARKS as l } from '/src/world/ego-cave.ts';
+import { pal } from '/src/content/palette.ts';
+import { audioContext,effectsOut,unlockAudio } from '/src/audio/sfx.ts';
+const rom=l.entry, cave=new EgoCaveView(951);cave.update(rom.z);
+const g=new THREE.WebGLRenderer({canvas:frame,antialias:false,preserveDrawingBuffer:true});g.setSize(704,396);
+const scene=new THREE.Scene();scene.background=new THREE.Color(pal('ink.void'));
+scene.fog=new THREE.Fog(pal('ink.void'),12,61);scene.add(cave.group);
+const camera=new THREE.PerspectiveCamera(73,704/396,.06,110);
+let cut,now=0, events=[], rendered=[];
+function reset(quiet=false){cut?.dispose();events=[];rendered=[];now=0;cut=new EgoArrival({scene,terrain:cave.group,entry:rom,seed:951,reducedMotion:quiet,onReveal:()=>events.push('reveal'),onGround:()=>events.push('ground')});}
+function step(t){cut.update(t-now);now=t; const pitch= t<1.6?.18+.10*Math.sin(t*1.6):t<3.6?.20+.31*Math.sin(t):-.18*Math.cos(t);
+camera.position.set(rom.x,cut.footY+1.62,rom.z);camera.rotation.set(pitch,Math.PI+.51*Math.sin(t*.77),0,'YXZ');g.render(scene,camera);rendered.push([t,cut.footY,g.info.render.calls]);}
+window.proof={ready:true,step,reset,result:()=>({events,rendered}),async clip(){
+ unlockAudio();const a=audioContext();await a.resume();const bus=effectsOut(),out=a.createMediaStreamDestination();bus.connect(out);
+ // Three existing sound paths are generated or installed only inside the player's audio bus.
+ const stream=frame.captureStream(24);out.stream.getAudioTracks().forEach(x=>stream.addTrack(x));
+ const rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8,opus',videoBitsPerSecond:1800000});
+ const parts=[];rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);
+ reset();step(0);rec.start();const start=performance.now();await new Promise(r=>{const loop=()=>{const t=(performance.now()-start)/1000;step(Math.min(7.5,t));if(t<7.5)requestAnimationFrame(loop);else r();};requestAnimationFrame(loop);});rec.stop();await done;bus.disconnect(out);
+ const blob=new Blob(parts,{type:rec.mimeType});const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});return data.split('base64,')[1];
+}};
+reset();step(0);
+</script>
