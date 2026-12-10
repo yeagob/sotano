@@ -2042,9 +2042,17 @@ export class Hud {
   }
 
   toggleInventorySection(): boolean {
-    const section = this.invEl.querySelector<HTMLDetailsElement>('summary:focus')?.parentElement;
+    const summary = this.invEl.querySelector<HTMLElement>('summary:focus');
+    return summary ? this.toggleInventoryDetails(summary) : false;
+  }
+
+  private toggleInventoryDetails(summary: HTMLElement): boolean {
+    const section = summary.parentElement;
     if (!(section instanceof HTMLDetailsElement)) return false;
-    section.open = !section.open;
+    const open = !section.open;
+    if (summary.dataset.id === 'chakras') this.inventoryPanels.chakras = open;
+    else this.inventoryPanels.stats = open;
+    section.open = open;
     return true;
   }
 
@@ -2106,11 +2114,11 @@ export class Hud {
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}</section>` +
       `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
-    for (const section of this.invEl.querySelectorAll<HTMLDetailsElement>('details')) {
-      section.addEventListener('toggle', () => {
-        if (!section.isConnected) return;
-        if (section.querySelector('summary')?.dataset.id === 'chakras') this.inventoryPanels.chakras = section.open;
-        else this.inventoryPanels.stats = section.open;
+    for (const summary of this.invEl.querySelectorAll<HTMLElement>('details > summary')) {
+      summary.addEventListener('click', event => {
+        // The native toggle event is deferred and can be lost when closing or redrawing immediately.
+        event.preventDefault();
+        this.toggleInventoryDetails(summary);
       });
     }
     // the carried items are the HUD's own hand slots, chosen by a click or a tap
