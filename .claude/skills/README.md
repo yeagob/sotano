@@ -12,7 +12,7 @@ Choose the rows whose triggers match the task. Open only those `SKILL.md` files 
 | PRs, releases or hotfix notes | [Changelog](changelog/SKILL.md): one fragment, deployment notes, never edit the release changelog from a feature branch. |
 | Item effects, practice stats, events or synergies | [Items](sotano-items/SKILL.md). |
 | Chest types, locks, contents, placement or saved state | [Chests](sotano-chests/SKILL.md). |
-| Recipes, potions, timed effects or flask HUD | [Potions](sotano-pociones/SKILL.md). |
+| Recipes, potions, timed effects, flask HUD or either recipe book | [Potions](sotano-potions/SKILL.md): two recipes per potion (vegan and beings), two books, the build register. |
 | Enemies, patterns, projections and their mechanics | [Projections](sotano-projections/SKILL.md). |
 | Exterior fauna, habitats, hostility, shared bars, taming or persistence | [Exterior creatures](sotano-exterior-creatures/SKILL.md). |
 | Floors, room templates, vertical layout or zones | [Levels](sotano-levels/SKILL.md). |
