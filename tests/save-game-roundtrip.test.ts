@@ -520,6 +520,10 @@ describe('Wu Wei and the sea wildlife', () => {
       const e = x.enemies.spawn(def, x.actors.newId(), -1, 150, 100, 150, def.hp!, def.speed, def.contactDamage, new Set(['marine']));
       e.faction = 'neutral'; e.spawning = 0; x.actors.add(e); return e;
     });
+    fish[0].tags.add('reef:9');
+    x.intentTouch(fish[0].id, fish[0].maxHp, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(x.marineAllies.has('reef:9')).toBe(true);
+    x.harbour.restore([1, 10]); // both legacy and appended ray IDs survive the file parser
     const p = x.pickups.list.find((q: Any) => q.outerRewardId === 'port:freediving');
     expect(p).toBeDefined();
     expect(x.absorbPickup(p)).toBe(true);
@@ -527,6 +531,9 @@ describe('Wu Wei and the sea wildlife', () => {
     expect(x.marinePeace).toBe(true);
     expect(settle(g)).toBeNull();
     const { h, first } = await roundTrip(g);
+    expect(first.story.lists.marineAllies).toEqual(['reef:9']);
+    expect(first.extra.harbourSpent).toEqual([1, 10]);
+    expect((h as Any).marineAllies.has('reef:9')).toBe(true);
     expect(first.story.flags.marinePeace).toBe(true);
     expect((h as Any).marinePeace).toBe(true);
   });
