@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { outerMapSlice, outerMapZone, OUTER_MAP_RADIUS } from '../src/game/outer-local-map';
+import { starMapSvg, starMapTitle } from '../src/game/star-map';
+import { createIceTemple } from '../src/world/ice-temple';
+
+describe('exterior landmark map', () => {
+  it('switches to the castle at its actual bounds and returns to ordinary map outside', () => {
+    const ice = createIceTemple(42, 0, 0), s = ice.structure;
+    expect(outerMapZone({ ice }, 100, ice.entrance.x, 100 + ice.entrance.d, ice.entrance.z)).toBe('ice');
+    expect(outerMapZone({ ice }, 100, s.x1 + 50, 100, s.z0)).toBeNull();
+    expect(outerMapZone(undefined, 100, 0, 100, 0)).toBeNull();
+  });
+  it('follows the player and reflects a broken wall without saved map metadata', () => {
+    let blocked = true;
+    const solid = (x: number, y: number, z: number) => blocked && x === 103 && y === 5 && z === 200;
+    const before = outerMapSlice(100.5, 5, 200.5, solid);
+    expect(before).toHaveLength((OUTER_MAP_RADIUS * 2 + 1) ** 2);
+    expect(before.find(c => c.x === 3 && c.z === 0)?.wall).toBe(true);
+    blocked = false;
+    expect(outerMapSlice(100.5, 5, 200.5, solid).find(c => c.x === 3 && c.z === 0)?.wall).toBe(false);
+    blocked = true;
+    expect(outerMapSlice(101.5, 5, 200.5, solid).find(c => c.x === 2 && c.z === 0)?.wall).toBe(true);
+  });
+  it('renders the same local slice in the large map without secret markers', () => {
+    const cells = outerMapSlice(2, 5, 2, (x, y, z) => x === 3 && y === 5 && z === 2);
+    const map = { kind: 'outer' as const, cells };
+    expect(starMapTitle(map)).toBeTruthy();
+    expect(starMapSvg(map)).toContain('viewBox="0 0 31 31"');
+  });
+
+});

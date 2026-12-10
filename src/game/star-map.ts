@@ -11,6 +11,7 @@ import { t, type MessageKey } from '../i18n';
 import { forDevice } from '../input/labels';
 import type { Device } from '../input/bindings';
 import type { RoomType } from '../world/floorplan';
+import { OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
 
 /** What the Cartographer marked: its secret and its chart (room ids, RoomInfo.id). */
 export interface StarMarks {
@@ -51,7 +52,12 @@ export interface CrownStarMap {
   here: [number, number] | null;
 }
 
-export type StarMap = FloorStarMap | CrownStarMap;
+export interface OuterStarMap {
+  kind: 'outer';
+  cells: OuterMapCell[];
+}
+
+export type StarMap = FloorStarMap | CrownStarMap | OuterStarMap;
 
 /** The floor's input: the shape of FloorResult that the map needs (rooms with their cells and their plan links). */
 export interface FloorInput {
@@ -189,6 +195,12 @@ export function starMapSvg(m: StarMap, scale = 4): string {
     }
     return px.svg(W, H, starMapTitle(m), scale);
   }
+  if (m.kind === 'outer') {
+    const side = OUTER_MAP_RADIUS * 2 + 1;
+    for (const cell of m.cells) px.dot(cell.x + OUTER_MAP_RADIUS, cell.z + OUTER_MAP_RADIUS, cell.wall ? 'bone.dim' : 'bone.faded', cell.wall ? 1 : 0.25);
+    px.glyph(OUTER_MAP_RADIUS, OUTER_MAP_RADIUS, GLYPHS.you, INKS);
+    return px.svg(side, side, starMapTitle(m), scale);
+  }
   field(px, m.sx, m.sz);
   const [cx, cz] = m.centre;
   // the crown's outline (an ellipse of leaves, dotted), the trunk under it (a ring of bough)
@@ -217,7 +229,7 @@ const th = (k: MessageKey, p?: Record<string, string | number>) => esc(t(k, p));
 
 /** The map's title: the floor's number, or the crown. */
 export function starMapTitle(m: StarMap): string {
-  return m.kind === 'floor' ? t('starmap.floor', { n: m.depth }) : t('starmap.crown');
+  return m.kind === 'floor' ? t('starmap.floor', { n: m.depth }) : m.kind === 'outer' ? t('starmap.outer') : t('starmap.crown');
 }
 
 /** The legend's rows that this map shows: a glyph and its words (never colour alone). */
@@ -234,6 +246,7 @@ export function legendRows(m: StarMap): { glyph: readonly string[]; inks?: Recor
     if (has(s => s.cartographer)) rows.push({ glyph: GLYPHS.cartographer, key: 'starmap.legend.cartographer' });
     return rows;
   }
+  if (m.kind === 'outer') return [{ glyph: GLYPHS.you, key: 'starmap.legend.you' }];
   const rows: { glyph: readonly string[]; inks?: Record<string, PalToken>; key: MessageKey }[] = [
     { glyph: GLYPHS.you, key: 'starmap.legend.you' },
     { glyph: GLYPHS.ring, key: 'starmap.legend.leaves' },
@@ -245,7 +258,7 @@ export function legendRows(m: StarMap): { glyph: readonly string[]; inks?: Recor
 
 /** The tab's content: the card with its header (title, a line of what it shows, how to close it), the map and the legend. */
 export function starMapHtml(m: StarMap, device: Device): string {
-  const sub: MessageKey = m.kind === 'floor' ? 'starmap.floor.sub'
+  const sub: MessageKey = m.kind === 'floor' ? 'starmap.floor.sub' : m.kind === 'outer' ? 'starmap.outer.sub'
     : !m.pads.length ? 'starmap.crown.nostars' : 'starmap.crown.stars';
   const legend = legendRows(m).map(r => {
     const px = new Pixels(), w = Math.max(...r.glyph.map(g => g.length)), h = r.glyph.length;

@@ -138,6 +138,8 @@ const messages = {
   'tab.map': 'Star map',
   'starmap.floor': 'The star map of floor {n}',
   'starmap.crown': 'The star map of the crown',
+  'starmap.outer': 'Surroundings',
+  'starmap.outer.sub': 'Nearby walls and passages at your height',
   'starmap.floor.sub': 'Rooms are stars; the doors you have seen join them',
   'starmap.crown.stars': 'The crown from above. Its stars are out',
   'starmap.crown.nostars': 'The crown from above. Its stars are not out yet: climb higher',
