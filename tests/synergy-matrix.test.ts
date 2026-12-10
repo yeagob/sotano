@@ -58,6 +58,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   floorEnter: () => ({ depth: 2, arrival: { x: 0, y: 0, z: 0 } }),
   pageReached: () => ({ page: 2, final: false }),
   outerPracticeCollected: () => ({ source: 'port:freediving', item: 'freediving' }),
+  journeyCloudGlide: () => ({}),
   brew: () => ({ potion: 'spring-tonic', iced: false, contents: 1, x: 0, y: 0, z: 0 }),
   drink: () => ({ potion: 'spring-tonic', rooms: 0 }),
   bossOvercome: () => ({ boss: 'resistance', floor: 1, how: 'destroyed', mastery: 0 }),

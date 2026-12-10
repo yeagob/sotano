@@ -158,6 +158,8 @@ export interface GameEvents {
   pageReached: { page: number; final?: boolean };
   /** Real pickup of an authored exterior practice at its fixed source. React only. */
   outerPracticeCollected: { source: string; item: string };
+  /** Genuine Journey movement on eligible Sky cloud. React only. */
+  journeyCloudGlide: Record<string, never>;
 
   brew: { potion: string; iced: boolean; contents: number; x: number; y: number; z: number };
   drink: { potion: string; rooms: number };

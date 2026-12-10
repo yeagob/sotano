@@ -1328,6 +1328,8 @@ export const ES: Catalog = {
     'achievement.landmark.port.name': 'Bajo el ruido',
     'achievement.landmark.desert.journey.name': 'Viajero de las dunas',
     'achievement.landmark.desert.journey.desc': 'Recoge Journey dentro del castillo de diamante.',
+    'achievement.journey.cloud.name': 'Viaje entre las nubes',
+    'achievement.journey.cloud.desc': 'Deslízate por las nubes sólidas con Journey.',
     'achievement.landmark.port.desc': 'Recoge Wu Wei bajo el mar, junto al puerto.',
     'achievement.landmark.mountain.name': 'Me atrevo a dar el paso',
     'achievement.landmark.mountain.desc': 'Recoge Fe en el templo de la montaña.',
