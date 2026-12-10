@@ -21,6 +21,7 @@ function makeCloudTexture() {
   texture.needsUpdate = true;
   return texture;
 }
+const SEA_SUN = THE_SKIES[3][4];
 const DECK_HEIGHT = 53; // the highest peak is 100; approach through the veil, then look down across it
 const MAINSHADE = [1.20, 0.81, 1.17, 0.86] as const;
 const VERTEX_SKY = /* glsl */ `
@@ -177,7 +178,7 @@ export class OuterAtmosphere {
 
   update(frame: ClimateFrame, baseFog: THREE.Color, eye: THREE.Vector3, surfaceY: number, ice: {x: number; z: number} | undefined,
     seed: number, visualTime: number, exposure: number, reduced: boolean, lightweight: boolean) {
-    this.mesh.visible = frame.share > 0.001;
+    this.mesh.visible = Math.max(frame.share, frame.approachSun) > 0.001;
     const u = this.uniforms, p = this.patch;
     p.uOutdoorAmbient.value = 0; p.uOutdoorGlint.value = 0;
     this.fog.copy(baseFog);
@@ -206,6 +207,14 @@ export class OuterAtmosphere {
         c.r += sun.r * w; c.g += sun.g * w; c.b += sun.b * w;
         sunlight += w;
       }
+    }
+    // Paint the early disc with the same maritime hue without shifting inland terrain/fog.
+    const extraSun = Math.max(0, frame.approachSun - frame.coast);
+    if (extraSun > 0) {
+      p.uOutdoorSunHue.value.r += SEA_SUN.r * extraSun;
+      p.uOutdoorSunHue.value.g += SEA_SUN.g * extraSun;
+      p.uOutdoorSunHue.value.b += SEA_SUN.b * extraSun;
+      sunlight += extraSun;
     }
     p.uOutdoorSunHue.value.multiplyScalar(sunlight > 0 ? 1 / sunlight : 0);
     u.uSunDirection.value.set(frame.sunX, frame.sunY, frame.sunZ);
