@@ -170,7 +170,7 @@ export interface ExtraPart {
   /** A live projection's saved actor id → its omen's spawn count (the seed path of its parts). */
   projectionSeq: [number, number][];
   /** The worm, calm (hidden, gone or dead), and its own stream's words; null when the run has no worm. */
-  worm: { sanctuary?: boolean; returnRemaining?: number; state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[]; rng: Words } | null;
+  worm: { sanctuary?: boolean; returnRemaining?: number; warmthVersion?: 1; state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[]; rng: Words } | null;
   /** The rite's Kundalini pickup: its index in things.pickups, or -1. */
   serpent: number;
   /** The Sanctuary sittings' draws of each Roots chest: the chest's key and its fork's words. */
