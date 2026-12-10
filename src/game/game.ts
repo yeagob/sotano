@@ -218,7 +218,7 @@ import { playSkyCue } from '../audio/sky';
 import { swapRealm } from '../sky/realm';
 import { RealmGate, SKY_FLOOR_OUT } from '../sky/gate';
 import { SkyRealm } from '../sky/sky-realm';
-import { CLOUD_JOURNEY_RAMP, cloudDuneFooting } from '../sky/cloud-travel';
+import { CLOUD_JOURNEY_RAMP, cloudDuneFooting, cloudJourneyGliding } from '../sky/cloud-travel';
 import { ASCENSION } from '../sky/totality/ascension';
 import { IlluminationFinale } from './illumination-finale';
 import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
@@ -1998,6 +1998,7 @@ export class Game {
     this.bus.on('blockPlaced', { priority: 300, source, fn: () => this.builds.record() });
     this.bus.on('bookBack', { priority: 300, source, fn: p => this.achieved('bookBack', p) });
     this.bus.on('outerPracticeCollected', { priority: 300, source, fn: p => this.achieved('outerPracticeCollected', p) });
+    this.bus.on('journeyCloudGlide', { priority: 300, source, fn: p => this.achieved('journeyCloudGlide', p) });
     this.bus.on('bedrockTouch', { priority: 300, source, fn: p => this.achieved('bedrockTouch', p) });
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
     this.bus.on('completionFull', { priority: 300, source, fn: p => this.achieved('completionFull', p) });
@@ -8826,6 +8827,10 @@ export class Game {
       dashBreak: (x, y, z) => this.dashBreak(x, y, z),
     }, this.playerMedium, below ? { air: this.airForces, phased: phasing, dune: phasing ? undefined : this.desertDune(solid) } :
       { minJump: 1, air: skyAir ?? undefined, phased: phasing, dune: cloudDune });
+    if (this.keeper.live && !this.keeper.debugRun && !this.meta.readOnly && !this.keeper.unlocked('journey.cloud') &&
+        cloudJourneyGliding(!!cloudDune, this.player.sandGliding, b.x - dashFrom.x, b.z - dashFrom.z)) {
+      this.bus.emit('journeyCloudGlide', {});
+    }
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(inp.hit('jump'));

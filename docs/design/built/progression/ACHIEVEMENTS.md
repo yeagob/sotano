@@ -1,6 +1,6 @@
 # Achievements
 
-Up: [progression](README.md) · Status: built. The 84 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 16 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
+Up: [progression](README.md) · Status: built. The 85 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 15 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
 
 An achievement is a moment the game recognises once and keeps for ever: the first time a boss is destroyed or turned to your side, a meditation sat three times, a first potion, a first meal, a page of the hidden book reached. Each one raises the Roots' [mastery level](MASTERY.md) by one and tells the player what the Roots gained.
 
@@ -112,6 +112,7 @@ The tutorial finishes when the current page advances into page 7, the hidden boo
 | `landmark.ice` | Physical pickup `ice:thoughtstopping` (Thought Stopping) | A Quiet Mind | Una mente en calma |
 | `landmark.port` | Physical pickup `port:freediving` (Wu Wei, previously Freediving) | Below the Noise | Bajo el ruido |
 | `landmark.desert.journey` | Physical pickup `desert:journey` (Journey) | Traveler of the Dunes | Viajero de las dunas |
+| `journey.cloud` | Real Journey glide with movement on eligible solid Sky cloud | Journey Through the Clouds | Viaje entre las nubes |
 | `landmark.mountain` | Physical pickup `mountain:selfefficacy` (Faith) | I Can Take the Step | Me atrevo a dar el paso |
 
 Page 69 stays active under its original ID, as Nice in English and Naaiiss in Spanish.
@@ -248,7 +249,7 @@ interface AchievementDef {
 }
 ```
 
-The 84 active entries are written as data: `{ id: 'boss.resistance.destroyed', on: 'bossOvercome', where: { boss: 'resistance', how: 'destroyed' } }`, `{ id: 'boss.shadow.converted', on: 'bossOvercome', where: { boss: 'shadow', how: ['converted', 'stillness'] } }`, `{ id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 }`, `{ id: 'brew.first', on: 'brew' }`, `{ id: 'cook.first', on: 'cook' }`, `{ id: 'book.page.7', on: 'pageReached', where: { page: 7 } }`. The tracker (`src/game/achievements.ts`) matches `where` against the payload, counts matches per id in the save when `times` > 1, and unlocks the id when the count is reached. The game feeds it through `listenAchievements` (`game.ts`), which has one listener per name in `ACHIEVEMENT_EVENTS`; an event the tracker is not listening to never unlocks anything. A new achievement for #179 is a new entry and two message keys (`achievement.<id>.name`, `achievement.<id>.desc`); it needs new code only if no existing event says what it waits for. Then the event is added: its payload in `GameEvents` (`src/game/events.ts`), its name in `ACHIEVEMENT_EVENTS`, its emit site, a sample in the synergy matrix (`tests/synergy-matrix.test.ts`, which checks each `where` field against it), and a listener in `listenAchievements`.
+The 85 active entries are written as data: `{ id: 'boss.resistance.destroyed', on: 'bossOvercome', where: { boss: 'resistance', how: 'destroyed' } }`, `{ id: 'boss.shadow.converted', on: 'bossOvercome', where: { boss: 'shadow', how: ['converted', 'stillness'] } }`, `{ id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 }`, `{ id: 'brew.first', on: 'brew' }`, `{ id: 'cook.first', on: 'cook' }`, `{ id: 'book.page.7', on: 'pageReached', where: { page: 7 } }`. The tracker (`src/game/achievements.ts`) matches `where` against the payload, counts matches per id in the save when `times` > 1, and unlocks the id when the count is reached. The game feeds it through `listenAchievements` (`game.ts`), which has one listener per name in `ACHIEVEMENT_EVENTS`; an event the tracker is not listening to never unlocks anything. A new achievement for #179 is a new entry and two message keys (`achievement.<id>.name`, `achievement.<id>.desc`); it needs new code only if no existing event says what it waits for. Then the event is added: its payload in `GameEvents` (`src/game/events.ts`), its name in `ACHIEVEMENT_EVENTS`, its emit site, a sample in the synergy matrix (`tests/synergy-matrix.test.ts`, which checks each `where` field against it), and a listener in `listenAchievements`.
 
 New events the 46 need (`src/game/events.ts`):
 

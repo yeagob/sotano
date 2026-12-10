@@ -20,3 +20,8 @@ export function cloudDuneFooting(
     world.base(x, y, z) === MAT.cloud;
   return { sand: native, dune: native, blocked };
 }
+
+/** A real Journey stride must move across eligible Sky footing, not merely stand on it. */
+export function cloudJourneyGliding(cloud: boolean, gliding: boolean, dx: number, dz: number): boolean {
+  return cloud && gliding && Math.hypot(dx, dz) > 0.001;
+}

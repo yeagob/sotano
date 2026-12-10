@@ -3,7 +3,7 @@ import { AIR, MAT } from '../src/content/materials';
 import { RunRandom } from '../src/core/rng';
 import { DUNE_CREST_APEX, DuneStride } from '../src/physics/sand-travel';
 import type { Body } from '../src/physics/voxel-collide';
-import { cloudDuneFooting } from '../src/sky/cloud-travel';
+import { cloudDuneFooting, cloudJourneyGliding } from '../src/sky/cloud-travel';
 import { ExceptionKind } from '../src/sky/types';
 import { buildSkyLayout } from '../src/sky/layout';
 import { buildIndex } from '../src/sky/world/shape-index';
@@ -20,6 +20,12 @@ const grounded = (x = 119.62, y = 31, z = 168.5): Body =>
 const dt = 1 / 60, dx = 4.6 * dt;
 
 describe('Journey on native Sky Cloud', () => {
+  it('credits only real, moving cloud glides, never standing, sand or an ordinary walk', () => {
+    expect(cloudJourneyGliding(true, true, 0.1, 0)).toBe(true);
+    expect(cloudJourneyGliding(true, true, 0, 0)).toBe(false);
+    expect(cloudJourneyGliding(false, true, 0.1, 0)).toBe(false);
+    expect(cloudJourneyGliding(true, false, 0.1, 0)).toBe(false);
+  });
   it('uses the real deck, but no network of air, mist, heartwood, new clouds or timed cages', () => {
     const { w, footing } = fixture();
     expect(w.base(120, 31, 168)).toBe(MAT.cloud);
