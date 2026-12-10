@@ -79,6 +79,33 @@ async function world(generation?: number) {
 }
 
 describe('suffocation (#480): the damage pipeline of a whole Game', () => {
+  it('Wu Wei doubles the actual surface breath refill without changing underwater drain or buried-head recovery', async () => {
+    const { live } = await world();
+    const p = live.player;
+    live.bodyMedium = () => ({ feet: null, mid: null, head: null });
+    live.playerHeadBuried = () => false;
+    p.breath = 0;
+    live.playerElements(.5);
+    expect(p.breath).toBeCloseTo(2);
+    live.inventory.gain('freediving');
+    expect(live.inventory.has('freediving')).toBe(true);
+    expect(live.stats.get('breath')).toBe(32);
+    p.breath = 0;
+    live.playerElements(.5);
+    expect(p.breath).toBeCloseTo(4);
+    p.breath = 31;
+    live.playerElements(.5);
+    expect(p.breath).toBe(32);
+    live.bodyMedium = () => ({ feet: null, mid: null, head: { key: 'water', breath: true, harm: 0 } });
+    p.breath = 10;
+    live.playerElements(.5);
+    expect(p.breath).toBeCloseTo(9.5);
+    live.bodyMedium = () => ({ feet: null, mid: null, head: null });
+    live.playerHeadBuried = () => true;
+    live.playerElements(.5);
+    expect(p.breath).toBeCloseTo(9.5);
+  }, 120000);
+
   it.each([WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION])('v%i runs placement, gravity and buried breath together in a native world', async (generation) => {
     const { live } = await world(generation);
     expect(live.rng.genVersion).toBe(generation);
