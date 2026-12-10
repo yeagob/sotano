@@ -128,7 +128,7 @@ describe('mountain territorial projections (#697)',()=>{
   it('blocks a folded downward diagonal clipping a rock even when both endpoint boxes are clear',()=>{
     const r=rig({solid:(x,y,z)=>x===0 && y===0 && z===0});
     const from={x:1.48,y:1.04,z:1.62}, into={x:1.63,y:.85,z:1.49}, clear={x:1.64,y:1.04,z:1.62};
-    const enemy=r.host.spawn('golden-eagle',from,false);
+    const enemy=r.host.spawn('golden-eagle',from,false,0);
     const span=MOUNTAIN_LIFE.diveWidth, h=enemy.body.h;
     const flight=r.system as unknown as { glide(state:{enemy:Enemy;home:Vec3},pos:Vec3,width:number):boolean };
     const state={enemy,home:from};
@@ -251,7 +251,7 @@ describe('mountain territorial projections (#697)',()=>{
         },
       }).host;
       const spawn=h.spawn;
-      h.spawn=(kind,at,ally)=>{ spawnAt.push(at); return spawn(kind,at,ally); };
+      h.spawn=(kind,at,ally,slot)=>{ spawnAt.push(at); return spawn(kind,at,ally,slot); };
       expect(new Set(slots.map(s=>s.id)).size).toBe(MOUNTAIN_SLOT_COUNT);
       const elevations=[];
       for(const s of slots) {

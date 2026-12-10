@@ -145,6 +145,8 @@ export type Words = [number, number, number, number];
 
 /** The rest of the run's state (RUN-SAVE §6.2): logs and memories with their own small layouts. */
 export interface ExtraPart {
+  /** Stable exterior reward claims, not transient runtime actor IDs. */
+  exteriorPartClaims?: string[];
   /** Spent v52 reef slots, never an ambient ray entity or its transient motion. */
   harbourSpent?: number[];
   /** Optional, durable mountain territory outcomes without positions, actor IDs or active attacks. */
