@@ -39,3 +39,7 @@ Damage and mining are separate numbers on purpose: mining is its own lever, so i
 None recorded for the built stats. The other meaning of luck, a chance of special effects with a base of zero, is an idea that is not built: see [not-built/intentions/LUCK.md](../../not-built/intentions/LUCK.md).
 
 Code: `src/core/stats.ts` (the base values and limits, lines 27-49), `src/combat/intents.ts` (the spec made from the stats, lines 11-32).
+
+## Reading stats in play
+
+Numerical potion readouts, practice changes, and the pause inventory use the same seven-pixel symbols. A factor starts with ×, a flat gain with +, and a final replacement with =. The inventory pairs each symbol with the current effective value; select its cell to reveal the localized name. Shape and signs remain meaningful without colour. Timed drinks include seconds, while non-numerical effects retain their instructions. Symbols are presentation only: the stat sheet, caps, source stacking and saves are unchanged.

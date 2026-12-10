@@ -2,7 +2,7 @@
 
 Up: [giant tree](README.md) · Status: built. Owner decision D15 of #149: the star map goes in the crown, and Opus designs it.
 
-The star map is the third tab of the menu screen, beside the menu and the practices. It belongs to the crown: the owner's line for the tree was "leaves as a star map", so the map draws every place as the crown sees it, as stars. Under the ground it draws the floor you stand on as a constellation; above the ground it draws the crown from above, with the Leaves and the stars.
+The star map is the third tab of the menu screen, beside the menu and the practices. It belongs to the crown: the owner's line for the tree was "leaves as a star map", so the map draws every place as the crown sees it, as stars. Under the ground it draws the floor you stand on as a constellation; on the central surface it draws the crown from above. Inside the Tree it follows the actual story. In the Sky it charts the deck and halls, never Totality. In the four outer biomes it reads the local walk-height terrain; see [the HUD](../../feel/HUD.md).
 
 ## Opening and closing it
 

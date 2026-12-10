@@ -143,6 +143,7 @@ describe('which map shows (Game.roundMap)', () => {
       const [y0] = tree.range(i);
       const m = game(tree.cx + 0.5, y0 + 3, tree.cz + 0.5).roundMap();
       expect(m !== 'grid' && m !== null && m.level.at, s.key).toBe(i);
+      expect(game(tree.cx + 0.5, y0 + 3, tree.cz + 0.5).starMap()).toMatchObject({kind:'round', sky:false,map:{level:{at:i}}});
     });
   });
 
@@ -161,5 +162,10 @@ describe('which map shows (Game.roundMap)', () => {
     expect((g.roundMap() as RoundMap).level.at).toBe(1);
     g.player.body.y = 300;
     expect(g.roundMap()).toBeNull();
+    expect(g.starMap()).toEqual({kind:'uncharted'});
+    for (let n=0;n<=5;n++) {
+      g.sky.floorAt = () => n;
+      expect(g.starMap()).toMatchObject({kind:'round',sky:true,map:{level:{at:n}}});
+    }
   });
 });

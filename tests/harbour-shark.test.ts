@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { HARBOUR_RAY } from '../src/game/harbour-ray';
 import { HARBOUR_SHARK, HarbourShark, SHARK_PATROL_SECONDS, SHARK_WATER, SHARK_WINDUP } from '../src/game/harbour-shark';
 import { saltwater } from '../src/game/harbour-ray';
 import { EL_WATER, elemKind } from '../src/content/elements';
@@ -190,3 +191,36 @@ it('streams two reef rays in natural coastal water from the same vicinity', asyn
     expect(actors.length,`seed ${seed}`).toBe(2);
   }
 });
+
+import { SHARK_LANES, RAY_REEFS } from '../src/game/marine-habitats';
+it('streams more independently occupied G56 habitats across native water without changing the cave', async () => {
+  const { HarbourReefs } = await import('../src/game/harbour-ray');
+  for (const seed of [0,42,0xbeef]) {
+    const r = new RunRandom(seed,56), { sx, sz } = WORLD_SIZE;
+    const t = new Mountains(r.fork('mountains'), sx>>1,sz>>1,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(r),56);
+    const {x,z} = t.biomes.village;
+    const wet = (a:number,b:number,c:number) => saltwater(t,(a,b,c)=>!t.block(a,b,c)&&elemKind(t.elemAt(a,b,c))===EL_WATER,a,b,c);
+    const seen=new Set<string>(), alive =new Set<Enemy>();
+    function visit(id:string, def:typeof HARBOUR_SHARK, pos:{x:number;y:number;z:number}) {
+      seen.add(id);
+      const e={body:{...pos,h:def.size[1],hw:def.size[0]},alive:true,faction:'neutral',scale:1,flash:0,frozen:0,thaw:0} as Enemy;
+      alive.add(e);return e;
+    }
+    const seals = {wet,remove:(e:Enemy)=>{alive.delete(e);},touch:()=>{},warn:()=>{},announce:()=>{},surge:()=>{}};
+    const sharks=SHARK_LANES.map(([u,w],i)=>new HarbourShark(x-u,z+w,SURFACE_Y,-1,{...seals,spawn:pos=>visit('shark'+i,HARBOUR_SHARK,pos)}));
+    const rays=new HarbourReefs(x,z,SURFACE_Y,{...seals,spawn:(pos,i)=>visit('ray'+i,HARBOUR_RAY,pos)},-1,true);
+    let peak=0;
+    for(const direction of [1,-1]) for(const u of [38,48,57]) for(let w=-45;w<=55;w++) {
+      const p={x:x-u,y:SURFACE_Y-1,z:z+w*direction};
+      for(let j=0;j<3;j++){rays.update(.1,p,1.7);for(const shark of sharks) shark.update(.1,p,1.7,1.6);}
+      peak=Math.max(peak,alive.size);
+    }
+    expect([...seen].filter(i=>i.startsWith('shark')).length,`seed ${seed}`).toBe(5);
+    expect([...seen].filter(i=>i.startsWith('ray')).length,`seed ${seed}`).toBeGreaterThanOrEqual(6);
+    expect(peak).toBeGreaterThanOrEqual(5);
+    expect(peak).toBeLessThanOrEqual(RAY_REEFS.length+SHARK_LANES.length);
+    const far={x:x+500,z:z+500,y:SURFACE_Y}; rays.update(.1,far,1.7);
+    for(const shark of sharks) shark.update(.1,far,1.7,1.6);
+    expect(alive.size).toBe(0);
+  }
+}, 90000);

@@ -300,13 +300,19 @@ export class SandWorm {
         }
         break;
       case 'gone':
-        if (this.rewarded && foot === 'sand' && body && this.clock >= this.rippleAt) {
-          this.rippleAt = this.clock + 16;
-          const a = this.clock * .61;
-          this.host.guardianRipple?.(body.x + 2 * Math.cos(a), body.y, body.z + 2 * Math.sin(a));
-        }
-        break;
       case 'hidden':
+        // Older tame checkpoints may restore as hidden before the dismount reward was recorded.
+        // They are still guardians: keep the original reward flags and never breach again.
+        if (this.tamed) {
+          this.walked = 0;
+          if (foot === 'sand' && body && this.clock >= this.rippleAt) {
+            this.rippleAt = this.clock + 16;
+            const a = this.clock * .61;
+            this.host.guardianRipple?.(body.x + 2 * Math.cos(a), body.y, body.z + 2 * Math.sin(a));
+          }
+          break;
+        }
+        if (this.state === 'gone') break;
         // the appearance: the player's time in the desert, reset when they leave it
         if (!this.sanctuary && body && inDesert) this.walked += dt; else this.walked = 0;
         if (!this.sanctuary && !this.rewarded && body && inDesert && body.onGround && this.walked >= this.waitNeeded) this.startTelegraph(body);
