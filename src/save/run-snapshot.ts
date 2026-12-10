@@ -194,6 +194,7 @@ export interface EgoCheckpoint {
   version: 1;
   phase: 'collapse' | 'cave' | 'dialogue' | 'sun';
   position?: [number, number, number];
+  listening?: [number,number,number];
   contact?: [number, number, number];
   steps?: number;
   script?: import('../ego/dialogue/protocol').EgoScript;

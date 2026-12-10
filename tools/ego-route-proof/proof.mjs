@@ -1,5 +1,5 @@
 // Local browser smoke proof, never ships in the game. This positions an authorized
-// test fixture at the entrance and last ledge; it does not play all nine bosses.
+// test fixture at the entrance and the flat arena; it does not play all nine bosses.
 import { chromium } from 'playwright';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage']});
 const page=await browser.newPage({viewport:{width:1024,height:640},reducedMotion:'reduce'});
@@ -32,16 +32,14 @@ try{
   });
   console.log('qualified fixture →',proof);
   await page.waitForFunction(()=>window.S.game.egoArrival===null,null,{timeout:25000});
-  await page.evaluate(async()=>{
-    const g=window.S.game,{egoCaveColumn}=await import('/src/world/ego-cave.ts');
-    g.player.spawnAt(.5,egoCaveColumn(g.seed,.5,1005.5).floor,1005.5);
-    g.player.invulnT=60;g.player.yaw=Math.PI;g.player.body.onGround=true;
+  await page.evaluate(()=>{
+    const g=window.S.game;
+    g.player.spawnAt(0,1,1000);g.player.yaw=Math.PI;g.player.body.onGround=true;
+    g.polarity='negative';g.hud.setPolarity('negative');
   });
-  await page.keyboard.down('KeyW');
-  await page.waitForFunction(()=>window.S.game.player.body.z>=1008.56,null,{timeout:15000});
-  await page.keyboard.down('Space');
+  await page.waitForFunction(()=>window.S.game.egoEncounter?.attack==='voice' && window.S.game.player.holdT>.4,null,{timeout:20000});
+  await page.keyboard.press('KeyF'); // the loaded intention, not a fired shot
   await page.waitForFunction(()=>['recoil','dialogue'].includes(window.S.game.egoEncounter?.phase),null,{timeout:20000});
-  await page.keyboard.up('KeyW');await page.keyboard.up('Space');
   const dialog=page.getByRole('dialog',{name:/El ego|The ego|The Illusion|La ilusión/i});
   await dialog.waitFor({timeout:20000}); await page.screenshot({path:process.env.EGO_PROOF_IMAGE||'/tmp/ego-dialogue-game.png'});
   for(let i=0;i<5;i++)await dialog.getByRole('button').first().click();

@@ -1104,7 +1104,19 @@ export class Enemies {
     return v;
   }
 
-  private draw(e: Enemy) {
+  /** Isolated Ego tableau: only update the poses, never AI, contacts or attacks. */
+  stageFrozenCaveAudience(at:{x:number;z:number}):void {
+    if(!this.caveBatch)return;
+    this.caveBatch.begin();
+    for(const e of this.list){
+      if(!e.alive)continue;
+      e.body.vx=e.body.vy=e.body.vz=0;
+      this.draw(e,at);
+    }
+    this.caveBatch.end();
+  }
+
+  private draw(e: Enemy,watch?:{x:number;z:number}) {
     const v = this.views.get(e.id);
     if (!v) return;
     const b = e.body;
@@ -1112,7 +1124,8 @@ export class Enemies {
     // face its target (or keep the last heading)
     const you = this.still.has(e.id) ? this.escortHost?.player() : null;
     const t = you ?? (e.targetId >= 0 ? this.host.actor(e.targetId) : undefined);
-    if (e.def === 'mossling' && e.mossRestActive && e.face !== undefined) v.group.rotation.y = e.face;
+    if (watch) v.group.rotation.y = Math.atan2(watch.x-b.x,watch.z-b.z);
+    else if (e.def === 'mossling' && e.mossRestActive && e.face !== undefined) v.group.rotation.y = e.face;
     else if (t) v.group.rotation.y = Math.atan2(t.body.x - b.x, t.body.z - b.z);
     else if (e.face !== undefined) v.group.rotation.y = e.face;
     // materialise: grow from nothing with a wobble

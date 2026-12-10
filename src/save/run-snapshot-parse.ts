@@ -389,7 +389,11 @@ function parseEgo(x: unknown): EgoCheckpoint {
   };
   if(o.contact!==undefined){
     if(!Array.isArray(o.contact)||o.contact.length!==3)return bad('ego.contact');
-    out.contact=[coord(o.contact[0],-12,12),coord(o.contact[1],5,19),coord(o.contact[2],1002,1018)];
+    out.contact=[coord(o.contact[0],-17,17),coord(o.contact[1],1,19),coord(o.contact[2],982,1023)];
+  }
+  if(o.listening!==undefined){
+    if(!Array.isArray(o.listening)||o.listening.length!==3||phase!=='dialogue'||!out.contact)return bad('ego.listening');
+    out.listening=[coord(o.listening[0],-24,24),coord(o.listening[1],1,20),coord(o.listening[2],982,1023)];
   }
   if (o.steps !== undefined) out.steps=coord(o.steps,0,1000000);
   if (o.position !== undefined) {

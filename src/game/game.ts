@@ -235,7 +235,8 @@ import { EGO_CAVE_FOG, EGO_CAVE_AMBIENT, egoCaveSafe } from '../world/ego-cave';
 import { createEgoSteering } from '../ego/native-steering';
 import { EgoRealmRuntime } from '../ego/realm-runtime';
 import { nativeCaveProjections } from '../ego/native-projections';
-import { EGO_DISSOLVE_SECONDS, SeparationEncounter } from '../ego/separation-encounter';
+import { EGO_BOSS_START_Z, EGO_CHARGE_DAMAGE, EGO_CHARGE_PUSH, EGO_DISSOLVE_SECONDS, SeparationEncounter } from '../ego/separation-encounter';
+import { EgoAttackSound } from '../ego/attack-sound';
 import { SeparationFace } from '../ego/separation-face';
 import { localEgoReflection, mountEgoDialogue, type EgoDialogueOverlay } from '../ego/dialogue';
 import { IlluminationFinale } from './illumination-finale';
@@ -484,6 +485,7 @@ export class Game {
   private egoScene: THREE.Scene | null = null;
   private egoCollapse: EgoCollapse | null = null;
   private egoArrival: EgoArrival | null = null;
+  private egoAttackSound: EgoAttackSound | null = null;
   private egoCaveDissolve: EgoCaveDissolve | null = null;
   private egoRuntime: EgoRealmRuntime<Enemy> | null = null;
   private egoWorld: EgoCaveWorld | null = null;
@@ -9434,6 +9436,7 @@ export class Game {
     this.egoEnemies?.dispose(); this.egoEnemies = null;
     this.egoIntents?.dispose(); this.egoIntents=null;
     this.egoFace?.dispose(); this.egoFace = null;
+    this.egoAttackSound?.dispose(); this.egoAttackSound=null;
     this.hud.bossBar(null);
     this.egoEncounter = this.egoWorld = this.egoScene = null;
     this.egoBase = this.egoPhase = null; this.egoMinions = [];
@@ -9518,10 +9521,12 @@ export class Game {
       hitEnemy:(id,v,shot)=>{const e=enemies.get(id),l=Math.hypot(v.x,v.z)||1;if(e)enemies.hurt(e,shot.damage,v.x/l*shot.knock,v.z/l*shot.knock,true);},
       touched:(x,y,z,p,_m,d)=>{
         const a=encounter.contact;
-        return z>=a.z-.2&&z<a.z+1&&Math.abs(x-a.x)<2.6&&Math.abs(y-a.y)<2 && encounter.hit(d,p==='positive');
+        return Math.hypot(x-a.x,z-a.z)<2.6&&Math.abs(y-a.y-1)<2.3 && encounter.hit(d,p==='positive');
       },
       splash:()=>{}, elementAt:(x,y,z)=>rt.element(x,y,z)?'lava':null, hit:()=>{},nearestBlock:()=>null,nearestEnemy:()=>null,
     });
+    this.egoAttackSound?.dispose();
+    this.egoAttackSound=new EgoAttackSound();
     this.egoFace = new SeparationFace(this.egoEncounter.contact);
     this.egoScene.add(this.egoFace.root);
     if (!resume || this.egoPhase?.phase === 'collapse') this.egoPhase = {version:1,phase:'cave'};
@@ -9532,11 +9537,16 @@ export class Game {
     let at:[number,number,number]=this.egoPhase?.position??[entry.x,entry.y,entry.z];
     if(dialogue){
       this.egoEncounter.phase='dialogue';
+      const saved=this.egoPhase?.listening;
+      if(saved)this.egoEncounter.restoreListening({x:saved[0],y:saved[1],z:saved[2]});
       const pose=this.egoEncounter.pose();
       at=[pose.x,pose.y-.9,pose.z];
     }
     this.player.spawnAt(...at); this.player.yaw=Math.PI; this.player.pitch=0; this.player.room=-10;
-    if(dialogue)this.egoRuntime.view.update(at[2]); // restore the visible chamber, not the distant cave entrance
+    if(dialogue){
+      this.egoRuntime.view.update(at[2]);
+      this.egoEncounter.aimFrozenAt({x:at[0],y:at[1]+.9,z:at[2]});
+    } // restore the visible chamber, not the distant cave entrance
     else if(!resume&&!this.isolatedEgoTest){
       // Persist the safe arrival position before the decorative animation; Continue skips it.
       this.egoPhase={...this.egoPhase!,position:at};
@@ -9577,7 +9587,9 @@ export class Game {
       practicesFound:this.inventory.items.length,
     });
     const anchor=this.egoEncounter!.contact;
-    this.egoPhase={...this.egoPhase!,phase:'dialogue',script,contact:[anchor.x,anchor.y,anchor.z]};
+    const listening=this.egoEncounter!.listeningPose;
+    this.egoPhase={...this.egoPhase!,phase:'dialogue',script,contact:[anchor.x,anchor.y,anchor.z],
+      ...(listening?{listening:[listening.x,listening.y,listening.z] as [number,number,number]}:{})};
     this.runSave?.saveNow(this);
     this.input.modal = true;
     this.input.unlockFor();
@@ -9627,7 +9639,7 @@ export class Game {
       if(inp.playing&&inp.hit('pause'))inp.release();
       else if(!inp.playing&&inp.hitBy('confirm')==='gamepad')this.hud.menu.activate();
     }
-    this.touch.update(this, this.player.dead ? 'dead' : this.egoCollapse || this.egoArrival || (posture==='approach' && inp.playing) ? 'play' : 'paused');
+    this.touch.update(this, this.player.dead ? 'dead' : this.egoCollapse || this.egoArrival || ((posture==='approach' || posture==='recoil') && inp.playing) ? 'play' : 'paused');
     if(this.egoCollapse) {
       this.player.look(inp);
       this.egoCollapse.update(dt);
@@ -9640,8 +9652,8 @@ export class Game {
       if(encounter.phase==='approach' && (inp.playing || this.simulateUnlocked) && !this.player.dead) {
         this.time+=dt;
         this.updateEgoJournal(dt);
-        if(b.z>=992)encounter.advanceMotion(dt);
-        const previous={x:b.x,y:b.y+.9,z:b.z};
+        if(inp.hit('polarity')) this.togglePolarity();
+        const previous={x:b.x,y:b.y+b.h*.5,z:b.z};
         this.player.update(dt,inp,this.stats.all,(x,y,z)=>this.egoWorld!.solid(x,y,z),{jump:v=>{sfx.jump(false);return v;},land:()=>{},bump:()=>0});
         const measured=Math.floor(this.egoSteps);
         this.egoSteps+=Math.hypot(b.x-previous.x,b.z-previous.z);
@@ -9649,16 +9661,37 @@ export class Game {
         rt.update(b.z);
         this.player.room = -10-Math.floor(b.z/32);
         for(const e of enemies.list)e.room=this.player.room;
-        enemies.update(dt);
-        if(rt.element(Math.floor(b.x),Math.floor(b.y),Math.floor(b.z)) || b.y < -2) {
-          this.egoLava+=dt;if(this.egoLava>.4){this.egoLava=0;this.damageActor(this.player,8,'fire','lava','world');}
-        } else this.egoLava=0;
-        if(inp.hit('polarity')) this.togglePolarity();
-        this.egoShot=Math.max(0,this.egoShot-dt);
-        if(inp.held('cast') && this.egoShot===0 && rt.allowsIntention(this.polarity)) this.castEgo();
-        this.egoIntents?.update(dt);
-        if(b.z>=992) this.refillEgo();
-        encounter.cross(previous,{x:b.x,y:b.y+.9,z:b.z});
+        const active=b.z>=EGO_BOSS_START_Z||encounter.attack!=='idle';
+        if(active){
+          const result=encounter.combat(dt,previous,{x:b.x,y:b.y+b.h*.5,z:b.z},this.polarity==='positive');
+          if(result.cue){
+            const a=encounter.contact, dx=a.x-b.x,dz=a.z-b.z;
+            const pan=(dx*Math.cos(this.player.yaw)-dz*Math.sin(this.player.yaw))/Math.max(4,Math.hypot(dx,dz));
+            this.egoAttackSound?.play(result.cue,pan);
+          }
+          if(result.hold)this.player.hold(result.hold);
+          if(result.impact){
+            const v=result.impact;
+            if(this.damageActor(this.player,EGO_CHARGE_DAMAGE,'contact','ego-charge','world',0,0,undefined,encounter.contact)){
+              this.player.push(v.x*EGO_CHARGE_PUSH,4.6,v.z*EGO_CHARGE_PUSH);
+            }
+          }
+          if(result.cue==='brake'){
+            b.vx=b.vy=b.vz=0;
+            const target={x:(b.x+encounter.contact.x)*.5,z:(b.z+encounter.contact.z)*.5};
+            enemies.stageFrozenCaveAudience(target);
+          }
+        }
+        if(encounter.phase==='approach'){
+          enemies.update(dt);
+          if(rt.element(Math.floor(b.x),Math.floor(b.y),Math.floor(b.z)) || b.y < -2) {
+            this.egoLava+=dt;if(this.egoLava>.4){this.egoLava=0;this.damageActor(this.player,8,'fire','lava','world');}
+          } else this.egoLava=0;
+          this.egoShot=Math.max(0,this.egoShot-dt);
+          if(inp.held('cast') && this.egoShot===0 && rt.allowsIntention(this.polarity)) this.castEgo();
+          this.egoIntents?.update(dt);
+          if(b.z>=EGO_BOSS_START_Z) this.refillEgo();
+        }
         this.egoSaveClock+=dt;
         if(this.egoSaveClock>7 && b.onGround) { this.egoSaveClock=0; this.runSave?.saveNow(this); }
       } else {
@@ -9675,10 +9708,10 @@ export class Game {
         }
       }
       encounter.step(dt);
-      this.egoFace?.setAnchor(encounter.contact);
-      this.egoFace?.update(dt,{ speaking:this.egoSpeaking, beat:this.egoPhase?.cursor?.next??0, dissolve:encounter.dissolve,
+      this.egoFace?.setAnchor(encounter.contact,encounter.facing);
+      this.egoFace?.update(dt,{ speaking:this.egoSpeaking, beat:this.egoPhase?.cursor?.next??0, dissolve:encounter.dissolve, voice:encounter.phase==='approach'?encounter.voiceAmount:0,
         reducedMotion:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches });
-      this.showEgoBar(encounter.phase==='approach' && b.z>=992,encounter.hp);
+      this.showEgoBar(encounter.phase==='approach' && b.z>=EGO_BOSS_START_Z,encounter.hp);
       if(encounter.phase==='release' || encounter.phase==='sun'){
         const t=encounter.dissolve;
         const smooth=(x:number)=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u);};
@@ -9695,7 +9728,7 @@ export class Game {
       const f=this.egoEncounter!.contact;
       const side=globalThis.matchMedia?.('(max-height: 490px) and (orientation: landscape)').matches;
       // Look to the side of Ego on short screens, leaving its mouth beside the dialogue.
-      this.camera.lookAt(f.x-(side?2.9:0),f.y+(side?1.35:-1.6),f.z);
+      this.camera.lookAt(f.x-(side?2.45:0),f.y+(side?1.1:1.55),f.z);
     }else this.camera.rotation.set(this.player.pitch,this.player.yaw,0,'YXZ');
     this.renderer.setClearColor(this.egoScene.background as THREE.Color);
     this.renderer.clear();

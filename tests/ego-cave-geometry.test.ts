@@ -1,5 +1,5 @@
 import { describe,it,expect } from 'vitest';
-import {EGO_CAVE_LANDMARKS as L,egoCaveLanes,egoCaveProfile,egoCaveWindow,egoCaveChunk,egoCaveCell,egoCaveSafe} from '../src/world/ego-cave';
+import {EGO_CAVE_LANDMARKS as L,EGO_ARENA,egoCaveLanes,egoCaveProfile,egoCaveWindow,egoCaveChunk,egoCaveCell,egoCaveSafe} from '../src/world/ego-cave';
 import {meshEgoCaveChunk} from '../src/render/ego-cave-view';
 describe('separated cave',()=>{
   it('three connected dry traversal lanes with actor clearance across every seam',()=>{
@@ -19,12 +19,10 @@ describe('separated cave',()=>{
       }
     }
   });
-  it('caps at both ends; isolated pools, fixed launch and elbowroom',()=>{
+  it('caps at both ends and isolates pools from the approach',()=>{
     const s=777;
     expect(egoCaveCell(s,0,L.entry.y,-1)).not.toBe('air');
     expect(egoCaveCell(s,0,1,1024)).not.toBe('air');
-    expect(egoCaveCell(s,0,L.platform.y-1,L.platform.z)).toBe('obsidian');
-    for(let y=10;y<=14;y++)for(let z=1008;z<1015;z++)expect(egoCaveCell(s,0,y,z)).toBe('air');
     let pockets=0;
     for(let z=0;z<960;z+=2)for(let x=-28;x<28;x+=2){
       const c=egoCaveProfile(s,z)(x);
@@ -36,6 +34,19 @@ describe('separated cave',()=>{
         }
       }
     }expect(pockets).toBeGreaterThan(300);
+  });
+  it('has a flat dry combat footprint, no staircase, and air for the face',()=>{
+    for(const seed of [0,254,777,739221,0xffffffff]){
+      for(let z=EGO_ARENA.startZ;z<1024;z++){
+        const row=egoCaveProfile(seed,z);
+        for(let x=-EGO_ARENA.halfWidth;x<=EGO_ARENA.halfWidth;x++){
+          const c=row(x);
+          if(c.floor!==EGO_ARENA.floorY || c.ceiling<EGO_ARENA.minCeilingY || c.wall || c.lava)throw Error('Blocked arena at '+[seed,x,z]);
+        }
+      }
+      expect(egoCaveCell(seed,L.face.x,L.face.y,L.face.z)).toBe('air');
+      expect(egoCaveSafe(seed,L.platform.x,L.platform.z)).toBe(true);
+    }
   });
   it('keeps bounded residency; unique deterministic safe spawn anchors',()=>{
     expect(egoCaveWindow(0)).toEqual([0,1,2]);expect(egoCaveWindow(128)).toEqual([3,4,5,6]);

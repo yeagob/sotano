@@ -5,7 +5,7 @@ import { EGO_TOUCH, type EgoPoint } from './separation-encounter';
 
 type Part = 'mask'|'pin'|'socket'|'eye'|'pupil'|'brow'|'lip'|'throat';
 interface Tessera { x:number;y:number;z:number; w:number;h:number;d:number; side:number; phase:number; part:Part; rot:number; color:PalToken; tip?:Vector3 }
-export interface FaceFrame { speaking?:boolean; /** 0–9 */ beat?:number; /** 0–1 */ dissolve?:number; reducedMotion?:boolean }
+export interface FaceFrame { speaking?:boolean; voice?:number; /** 0–9 */ beat?:number; /** 0–1 */ dissolve?:number; reducedMotion?:boolean }
 const up=new Vector3(0,1,0);
 const clamp = (n:number) => Math.min(1,Math.max(0,n));
 const noise=(i:number,j:number)=>{const a=Math.sin(i*17.743+j*83.27+12.21)*43758.54;return a-Math.floor(a);};
@@ -118,8 +118,9 @@ export class SeparationFace {
     this.mesh.frustumCulled=false;this.root.add(this.mesh);this.update(0,{});
   }
   /** Render the exact contact anchor instead of inventing a second movement. */
-  setAnchor(anchor:Readonly<EgoPoint>):void {
-    this.root.position.set(anchor.x,anchor.y+1.6,anchor.z+1.1);
+  setAnchor(anchor:Readonly<EgoPoint>,facing=0):void {
+    this.root.position.set(anchor.x+Math.sin(facing)*1.1,anchor.y+1.6,anchor.z+Math.cos(facing)*1.1);
+    this.root.rotation.y=facing;
   }
   /** Starts a new phrase immediately on line render; an empty phrase settles the jaw. */
   say(text:string):void {
@@ -128,7 +129,7 @@ export class SeparationFace {
   update(dt:number,frame:FaceFrame={}):void {
     const delta=Number.isFinite(dt)?Math.min(.2,Math.max(0,dt)):0;this.time+=delta;
     const t=this.time,beat=clamp((frame.beat??0)/9),rel=clamp(frame.dissolve??0),still=frame.reducedMotion;
-    const target=this.hasUtterance?separationMouthAt(this.utterance,this.utteranceTime):
+    const target=(frame.voice??0)>0?{jaw:(frame.voice??0)*.91,round:.52,stretch:.16,close:0}:this.hasUtterance?separationMouthAt(this.utterance,this.utteranceTime):
       frame.speaking?{jaw:.25,round:.1,stretch:.1,close:0}:REST_MOUTH;
     this.utteranceTime+=delta;
     const gain=1-Math.exp(-(target.close>.5?29:19)*delta);

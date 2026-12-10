@@ -1,10 +1,20 @@
-/** The last enemy cannot be killed. Contact is a swept test of the avatar's centre,
- * not a distance test of a projectile, camera or minion. Coordinates are cave-local. */
+/** The last enemy cannot be killed. A charging face meets the avatar, not a shot.
+ * Positions and collision dimensions are in cave-local blocks. */
 export interface EgoPoint { x: number; y: number; z: number }
-export const EGO_TOUCH: Readonly<EgoPoint> = { x: 0, y: 12, z: 1011 };
-export const EGO_RECOIL_SECONDS = 1.15;
+export const EGO_TOUCH: Readonly<EgoPoint> = { x: 0, y: 5, z: 1011 };
+export const EGO_RECOIL_SECONDS = 1.65;
 export const EGO_DISSOLVE_SECONDS = 2.8;
 export type SeparationPhase = 'approach' | 'recoil' | 'dialogue' | 'release' | 'sun';
+export const EGO_BOSS_START_Z = 992;
+export const EGO_CHARGE_DAMAGE = 100;
+export const EGO_CHARGE_PUSH = 17;
+export const EGO_VOICE_HOLD_SECONDS = 1.05;
+export type SeparationAttack = 'idle' | 'voice-windup' | 'voice' | 'charge-windup' | 'charge' | 'recover';
+export type SeparationCue = 'voice' | 'windup' | 'charge' | 'impact' | 'brake';
+type AttackResult = { cue?:SeparationCue; hold?:number; impact?:{x:number;z:number} };
+const lerp=(a:EgoPoint,b:EgoPoint,k:number):EgoPoint=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k,z:a.z+(b.z-a.z)*k});
+const smooth=(t:number)=>t*t*(3-2*t);
+const bounded=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 export type SeparationMotionPhase = 'opening'|'rise'|'sweep'|'weave';
@@ -47,15 +57,111 @@ export class SeparationEncounter {
     this.currentContact={...anchor};this.previousContact={...anchor};
   }
 
-  /** Prior to avatar movement in an approach tick, not in pause or cutscenes. */
-  advanceMotion(dt:number):void {
-    if(this.phase!=='approach'||!Number.isFinite(dt)||dt<=0)return;
-    this.pathTime=(this.pathTime+dt)%EGO_MOTION_PERIOD;
-    const frame=separationMotion(this.pathTime);
-    this.previousContact=this.currentContact;
-    this.currentContact={x:this.anchor.x+frame.offset.x,y:this.anchor.y+frame.offset.y,z:this.anchor.z+frame.offset.z};
-    this.movement=frame.phase;
+  attack:SeparationAttack='idle';
+  facing=0;
+  private attackT=0;
+  private cycles=0;
+  private from:EgoPoint={...EGO_TOUCH};
+  private aim:EgoPoint={...EGO_TOUCH};
+  private dashEnd:EgoPoint={...EGO_TOUCH};
+  private listening:EgoPoint|null=null;
+  private stopped:EgoPoint|null=null;
+  private dialogueAnchor:EgoPoint|null=null;
+  private dashVector={x:0,z:-1};
+  get voiceAmount():number {
+    if(this.attack==='voice-windup')return .35*clamp(this.attackT/.72);
+    if(this.attack==='voice')return 1-clamp(this.attackT/1.12)*.76;
+    return 0;
   }
+  private setAttack(attack:SeparationAttack):void {
+    this.attack=attack;this.attackT=0;this.from={...this.currentContact};
+  }
+  private faceToward(p:EgoPoint):void {
+    const dx=p.x-this.currentContact.x,dz=p.z-this.currentContact.z;
+    if(Math.hypot(dx,dz)>.1)this.facing=Math.atan2(-dx,-dz);
+  }
+
+  /** Updates only on live combat frames, after polarity input and native avatar movement. */
+  combat(dt:number,previous:EgoPoint,current:EgoPoint,positive:boolean):AttackResult {
+    if(this.phase!=='approach'||!Number.isFinite(dt)||dt<=0||![previous.x,previous.y,previous.z,current.x,current.y,current.z].every(Number.isFinite))return {};
+    this.previousContact=this.currentContact;
+    this.attackT+=dt;
+    if(current.z<EGO_BOSS_START_Z && this.attack!=='idle' && this.attack!=='recover'){
+      this.setAttack('recover');return {};
+    }
+    const t=this.attackT;
+    switch(this.attack){
+      case 'idle': {
+        this.pathTime=(this.pathTime+dt*(this.cycles%2===0?1:1.55))%EGO_MOTION_PERIOD;
+        const frame=separationMotion(this.pathTime);
+        this.currentContact={x:this.anchor.x+frame.offset.x,y:this.anchor.y+frame.offset.y,z:this.anchor.z+frame.offset.z};
+        this.movement=frame.phase;this.faceToward(current);
+        if(current.z>=EGO_BOSS_START_Z && t>=(this.cycles ? 2.8 : 1.65)){
+          this.setAttack(this.cycles%3===2?'charge-windup':'voice-windup');
+          return {cue:'windup'};
+        }
+        break;
+      }
+      case 'voice-windup':
+        this.faceToward(current);
+        this.currentContact={...this.from,y:this.from.y+1.4*smooth(clamp(t/.72))};
+        if(t>=.72){
+          this.setAttack('voice');
+          return {cue:'voice',hold:Math.hypot(current.x-this.currentContact.x,current.z-this.currentContact.z)<=24?EGO_VOICE_HOLD_SECONDS:0};
+        }
+        break;
+      case 'voice':
+        this.faceToward(current);
+        if(t>=1.12){this.setAttack('charge-windup');return {cue:'windup'};}
+        break;
+      case 'charge-windup':
+        this.faceToward(current);
+        this.currentContact={...this.from,y:this.from.y+(2.6-this.from.y)*smooth(clamp(t/.85))};
+        if(t>=.85){
+          // Target is locked here. A late sidestep really misses; no hidden aim correction.
+          this.aim={x:bounded(current.x,-14,14),y:bounded(current.y,1.8,4.3),z:bounded(current.z,985,1019)};
+          const dx=this.aim.x-this.currentContact.x,dz=this.aim.z-this.currentContact.z,l=Math.hypot(dx,dz);
+          this.dashVector=l>.2?{x:dx/l,z:dz/l}:{x:0,z:-1};
+          this.dashEnd={x:bounded(this.aim.x+2.6*this.dashVector.x,-16,16),y:this.aim.y,z:bounded(this.aim.z+2.6*this.dashVector.z,983,1021)};
+          this.facing=Math.atan2(-this.dashVector.x,-this.dashVector.z);
+          this.setAttack('charge');return {cue:'charge'};
+        }
+        break;
+      case 'charge': {
+        const duration=bounded(Math.hypot(this.dashEnd.x-this.from.x,this.dashEnd.z-this.from.z)/25,.2,1.1);
+        const u=clamp(t/duration);
+        this.currentContact=lerp(this.from,this.dashEnd,u);
+        const contact=sweptCharge(previous,current,this.previousContact,this.currentContact,positive?3.2:1.68);
+        if(contact!==null){
+          if(positive){
+            this.currentContact=lerp(this.previousContact,this.currentContact,contact);
+            this.stopped={...this.currentContact};
+            this.dialogueAnchor={x:bounded(this.stopped.x-this.dashVector.x*4.8,-15,15),
+              y:Math.max(3.55,this.stopped.y+.8),z:bounded(this.stopped.z-this.dashVector.z*4.8,986,1020)};
+            this.impact=lerp(previous,current,contact);
+            this.listening={x:this.impact.x,y:this.impact.y+.34,z:this.impact.z};
+            this.phase='recoil';this.elapsed=0;return {cue:'brake'};
+          }
+          this.setAttack('recover');
+          return {cue:'impact',impact:this.dashVector};
+        }
+        if(u>=1)this.setAttack('recover');
+        break;
+      }
+      case 'recover':
+        this.currentContact=lerp(this.from,this.anchor,smooth(clamp(t/1.54)));
+        this.faceToward(current);
+        if(t>=1.54){this.cycles++;this.setAttack('idle');}
+        break;
+    }
+    return {};
+  }
+
+  restoreListening(avatar:EgoPoint):void {
+    this.listening={...avatar};this.impact={...avatar};this.faceToward(avatar);
+  }
+  get listeningPose():Readonly<EgoPoint>|null {return this.listening;}
+  aimFrozenAt(p:EgoPoint):void {this.faceToward(p);}
 
   hit(strength: number, positive = false): boolean {
     if (this.phase !== 'approach' || positive || !Number.isFinite(strength) || strength <= 0) return false;
@@ -63,29 +169,12 @@ export class SeparationEncounter {
     this.hp = Math.max(0.500001, this.hp - (this.hp - 0.5) * gain);
     return true;
   }
-  /** Call after ordinary movement once per tick; crossing the front patch starts the hug. */
-  cross(previous: EgoPoint, current: EgoPoint): boolean {
-    if (![previous.x,previous.y,previous.z,current.x,current.y,current.z].every(Number.isFinite)) return false;
-    if(this.phase!=='approach'||current.z<=previous.z)return false;
-    const a=previous.z-this.previousContact.z,b=current.z-this.currentContact.z;
-    if(a>=0||b<0)return false;
-    const u=-a/(b-a);
-    const mix=(v0:number,v1:number)=>v0+(v1-v0)*u;
-    const target={ x:mix(this.previousContact.x,this.currentContact.x),y:mix(this.previousContact.y,this.currentContact.y),
-      z:mix(this.previousContact.z,this.currentContact.z) };
-    const x=mix(previous.x,current.x),y=mix(previous.y,current.y);
-    if(!Number.isFinite(x+y)||Math.abs(x-target.x)>2.25||Math.abs(y-target.y)>1.4)return false;
-    this.currentContact=target;this.previousContact=target;
-    this.impact={x,y,z:target.z};this.phase='recoil';this.elapsed=0;
-    return true;
-  }
-  /** Player centre drifts back to a fixed listening point; host suspends combat and physics. */
+  /** During the stop the avatar rises gently in place, while input can still look. */
   pose(): EgoPoint {
     const t = this.phase === 'recoil' ? clamp(this.elapsed / EGO_RECOIL_SECONDS) : 1;
-    const e = 1-Math.pow(1-t,3);
-    return { x:this.impact.x*(1-e)+this.contact.x*e,
-      y:this.impact.y*(1-e)+(this.contact.y+1)*e+0.45*Math.sin(Math.PI*t),
-      z:this.impact.z-8*e };
+    if(this.listening)return lerp(this.impact,this.listening,smooth(t));
+    // Compatibility for dialogue checkpoints made on the earlier jump route.
+    return {x:this.contact.x,y:this.contact.y+1,z:this.contact.z-8};
   }
   /** Only the dialogue's completion event can arm the one-way transfer. Never sets sky wins. */
   finishDialogue(): boolean {
@@ -97,7 +186,15 @@ export class SeparationEncounter {
     if (!Number.isFinite(dt) || dt<=0) return;
     this.elapsed+=dt; this.refillClock=Math.max(0,this.refillClock-dt);
     if(this.phase==='approach') this.hp=Math.min(1,this.hp+dt*(0.012+0.15*(1-this.hp)**2));
-    else if(this.phase==='recoil' && this.elapsed>=EGO_RECOIL_SECONDS){this.phase='dialogue';this.elapsed=0;}
+    else if(this.phase==='recoil'){
+      // Hold the clean stop, then the face gives the avatar (and its camera) room to listen.
+      if(this.stopped&&this.dialogueAnchor){
+        const pct=smooth(clamp((this.elapsed-.32)/(EGO_RECOIL_SECONDS-.32)));
+        this.currentContact=lerp(this.stopped,this.dialogueAnchor,pct);
+        this.faceToward(this.impact);
+      }
+      if(this.elapsed>=EGO_RECOIL_SECONDS){this.phase='dialogue';this.elapsed=0;}
+    }
     else if(this.phase==='release' && this.elapsed>=EGO_DISSOLVE_SECONDS){this.phase='sun';this.elapsed=0;}
   }
   /** Consume this allowance only on the active final chunk. Host supplies actual live population
@@ -108,4 +205,18 @@ export class SeparationEncounter {
     if(n>0) this.refillClock=2.5;
     return n;
   }
+}
+
+
+/** First time a fast dash enters an ellipsoid around the avatar, including
+ * both objects' movement. The wider positive envelope is the visible brake. */
+export function sweptCharge(a0:EgoPoint,a1:EgoPoint,b0:EgoPoint,b1:EgoPoint,radius:number):number|null {
+  const x=(a0.x-b0.x)/radius,y=(a0.y-b0.y)/1.7,z=(a0.z-b0.z)/radius;
+  const dx=(a1.x-b1.x)/radius-x,dy=(a1.y-b1.y)/1.7-y,dz=(a1.z-b1.z)/radius-z;
+  const c=x*x+y*y+z*z-1;
+  if(c<=0)return 0;
+  const aa=dx*dx+dy*dy+dz*dz,bb=x*dx+y*dy+z*dz,d=bb*bb-aa*c;
+  if(aa===0||bb>=0||d<0)return null;
+  const t=(-bb-Math.sqrt(d))/aa;
+  return t>=0&&t<=1?t:null;
 }

@@ -14,10 +14,12 @@ const BEDROCK_SKIN = 2;
 export const EGO_CAVE_FOG = { near: 2, far: 50, token:'fog.ego' } as const;
 export const EGO_CAVE_AMBIENT = { intensity: .96, token:'cold.body' } as const;
 export type CavePoint = { x: number; y: number; z: number };
+export const EGO_ARENA = { startZ: 974, halfWidth: 17, floorY: 1, minCeilingY: 14 } as const;
 export const EGO_CAVE_LANDMARKS = {
   entry: { x: 0.5, y: 1, z: 3.5 },
-  platform: { x: 0, y: 10, z: 1008 },
-  face: { x: 0, y: 12, z: 1011 },
+  // Flat floor reference retained for the runtime and scenic proof fixtures.
+  platform: { x: 0, y: EGO_ARENA.floorY, z: 1008 },
+  face: { x: 0, y: 5, z: 1011 },
 } as const;
 
 export type CaveMatter = 'air'|'basalt'|'ash'|'slate'|'obsidian'|'ice'|'blueIce'|'lava'|'ember'|'bedrock';
@@ -66,7 +68,7 @@ export function egoCaveProfile(seed:number,z:number) {
   const cut=z<0 || z>=EGO_CAVE_LENGTH;
   // Each pair of chimneys rises on the islands BETWEEN routes, never in the route.
   // Unequal neighbourhoods, not consecutive arena gates. Both pairs finally lean in
-  // toward a wide cradle: the spike face is still the only point we must touch.
+  // toward a wide, unobstructed cradle for the final encounter.
   const markers=[80,147,274,431,595,716,851,945,988];
   let monument=0, beat=0; for(let j=0;j<markers.length;j++){
     if(Math.abs(z-markers[j])<14){monument=markers[j];beat=j+1;break;}
@@ -96,13 +98,10 @@ export function egoCaveProfile(seed:number,z:number) {
     const culm=facet(ax-.86*radius, ((z+(d>0?5:21))%47)-21,8);
     const flutes=Math.max(keelA,keelB);
     const crown=flutes*(8+9*vault)+culm*7;
-    const ceiling=Math.max(8,Math.floor(high - crown - 13*fall*fall - glacier*(2+6*fall)
+    const arena=z>=EGO_ARENA.startZ && !cut && ax<=EGO_ARENA.halfWidth;
+    const ceiling=Math.max(arena?EGO_ARENA.minCeilingY:8,Math.floor(high - crown - 13*fall*fall - glacier*(2+6*fall)
       - iceRib*(1+4*glacier) - Math.max(0,edge-.64)*edgeTooth*3));
-    const ramp=z<974 || z>1008 ? 0 : Math.min(9,Math.floor((z-974)/3));
-    // Natural shelves flank a crossable dry bed. The nine broad steps end at an actual lip.
-    const altar=(z>=974 && z<=1008 && ax<=Math.max(3,9-Math.floor((z-974)/6))) ? ramp : 0;
-    const afterLip=z>=1009 && z<=1016 && ax<=4;
-    const feet=1+altar+Math.max(0,Math.floor((ax-side-3)/3));
+    const feet=1+Math.max(0,Math.floor((ax-side-3)/3));
     const laneDistance=Math.min(ax,Math.abs(ax-side));
     const margin=laneDistance>=4 && local>=6 && z>12 && z<943;
     const basin=margin && lensRadius>0.6 && Math.abs(ax-ditchAt)<lensRadius &&
@@ -111,18 +110,21 @@ export function egoCaveProfile(seed:number,z:number) {
     const terrace= Math.max(0,Math.floor((edge-.84)*15+(crest-.6)*2));
     const spur=ax>side+3?Math.max(0,Math.floor(culm*(5+terminal*9))):0;
     const plinth=monument?Math.abs(z-monument-(d<0?4:-3)):99;
-    const location= .51*side + (d<0?-.3:.7);
+    // Keep the terminal pair framing the arena, outside the charge and dodge routes.
+    const location= (beat===9?EGO_ARENA.halfWidth+5.5:.51*side) + (d<0?-.3:.7);
     const distance=Math.abs(ax-location)*1.12+plinth*.78;
     const landmark=!!monument && local>4 && distance<5.2 && laneDistance>=4;
     const stack=landmark ? Math.floor(Math.max(0,5.2-distance)*(beat===9?3.5:1.75+beat%3*.65)) : 0;
-    const hot=basin && stack===0;
-    const floor=afterLip?1:feet+(hot?-2:terrace+spur+stack);
+    const hot=!arena && basin && stack===0;
+    const floor=arena?EGO_ARENA.floorY:feet+(hot?-2:terrace+spur+stack);
+    // Flush fractured obsidian bands catch the lava glow without making a step.
+    const arenaSuture=arena && (Math.abs(ax-4)>1) && ((ax+2*z)%17<2);
     // Dry basalt bands crop through blue ice. Their interruption gives the vault a silhouette.
     const icy=flutes>.05 || glacier>.4 || (iceRib>.21 && Math.abs(z%83-40)>7);
     const fissure=(edge>.79 && (culm>.4 || Math.abs((z+14)%68-32)<4)) || stack>1;
 
     return { floor,ceiling,wall:wall || ceiling<=floor,bedrockColumn,lava:hot,rim,fissure,iceDepth:icy?2+Math.floor(3*iceRib+3*glacier+crest*2):0,
-      surface: stack>0 ? 'basalt' : hot||rim||altar>0 ? 'obsidian' : ax>=radius-4?'basalt':
+      surface: arenaSuture || hot||rim ? 'obsidian' : stack>0 || ax>=radius-4?'basalt':
         (laneDistance<2 && (slice%8===0 || terminal>.3))?'ash':
         ((Math.floor(x/4)+Math.floor(z/11))%7===0?'slate':'basalt') };
   };

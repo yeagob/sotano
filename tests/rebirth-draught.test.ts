@@ -1,3 +1,4 @@
+import { createEgoJournalRecorder } from '../src/ego/dialogue/journal-recorder';
 // The Rebirth Draught (issue #52): drinking it asks first on the offer card, a yes takes it out of the hand and
 // starts a new run that keeps the practices (with their stacks); a no keeps everything; never in the sandbox.
 // Game's methods run on a stand-in object (as in carried-game.test.ts). The player is a real Player.
@@ -46,6 +47,7 @@ function rig(hand: Carried[], active: number | null, extra: Rig = {}): Rig {
   player.body = { x: 20, y: 20, z: 20, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: false };
   return Object.assign(Object.create(Game.prototype), {
     player,
+    egoJournal: createEgoJournalRecorder(null),
     rng: new RunRandom(42), // begin is stubbed here; seedLabel still reads the real generator version
     sandbox: null,
     restartT: 0, revealT: -1, gate: { busy: false }, // what the transitioning getter reads
