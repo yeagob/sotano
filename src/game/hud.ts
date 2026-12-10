@@ -2032,6 +2032,11 @@ export class Hud {
 
   private readonly inventoryPanels = new InventoryPanels();
 
+  /** Remember a first unlock even if the player loses it before opening the inventory. */
+  noteChakraUnlocked(): void {
+    this.inventoryPanels.observeChakras(true);
+  }
+
   toggleInventorySection(): boolean {
     const section = this.invEl.querySelector<HTMLDetailsElement>('summary:focus')?.parentElement;
     if (!(section instanceof HTMLDetailsElement)) return false;
