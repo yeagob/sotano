@@ -83,3 +83,7 @@ A readout of the game state in the corner. It is off by default. F3 toggles it. 
 ### Exterior landmarks
 
 In the coastal village and the three outer castles, the corner minimap follows the player and shows a north-up 31 × 31 block slice of live collision at walking height. Walls and openings update as the world changes; reopening a saved game reads its restored terrain. Approaches select the same local map using the saved world’s actual biome, not its compass direction or the player’s height. Light pixels are supported walkable passages, muted pixels are blocked, and dark pixels have no support at this height (drop or open water). The player marker stays centered. Inside the giant tree, the expanded panel uses the current story; in the Sky it uses the deck or current hall, and Totality has no chart. The full-screen map uses the same local slice and does not reveal the locations of chests or practices.
+
+### Map size and close-up (issue #759)
+
+The corner map starts at twice the previous desktop width. Graphics settings provide a 50–250% size slider, stored separately for desktop and touch; an old settings record keeps the new desktop default and the existing touch size. The map tab has + and − zoom buttons, independent of HUD size. At 200% zoom and above, the map marks nearby spawned pickups that are visible and unobstructed in the current room: practices shine brightest, other types use different colors. Unseen rooms, concealed pickups and unopened chest contents are not revealed. These changes do not alter world generation, discovery or saved runs.
