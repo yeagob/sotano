@@ -1,6 +1,6 @@
 // Seven-by-seven, hand-pixelled silhouettes; each hex pair is one seven-bit row.
 // Render in inherited ink rather than an emoji font: the silhouette survives grayscale.
-import { statLabel, type StatName } from '../core/stats';
+import { fmtStat, statLabel, type StatName } from '../core/stats';
 import { fmtNum, t } from '../i18n';
 import type { StatModSpec } from '../items/types';
 
@@ -63,6 +63,11 @@ export function statGlyph(stat: StatName): string {
   }
   const name = escape(statLabel(stat));
   return `<svg class="stat-glyph" data-stat="${stat}" role="img" aria-label="${name}" viewBox="-1 -1 9 9" width="20" height="20" fill="currentColor" shape-rendering="crispEdges" style="vertical-align:middle"><title>${name}</title><path d="${path}"/></svg>`;
+}
+
+/** The inventory is the visible legend; compact notices use statModsHtml instead. */
+export function statLegendRow(stat: StatName, value: number): string {
+  return `<div class="stat-entry"><dt><span class="stat-legend-icon" aria-hidden="true">${statGlyph(stat)}</span><span class="stat-label">${escape(statLabel(stat))}</span></dt><dd>${escape(fmtStat(stat, value))}</dd></div>`;
 }
 
 export function formattedMod(m: StatModSpec): string {

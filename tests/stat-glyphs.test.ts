@@ -1,7 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import { BASE_STATS, statLabel, type StatName } from '../src/core/stats';
 import { setLocale } from '../src/i18n';
-import { STAT_PIXELS, statGlyph, formattedMod } from '../src/game/stat-glyphs';
+import { STAT_PIXELS, statGlyph, formattedMod, statLegendRow, statModsHtml } from '../src/game/stat-glyphs';
 import { potionStatReadout } from '../src/game/potion-stat-readout';
 import { ECHO_ITEMS } from '../src/content/echo';
 
@@ -18,6 +18,16 @@ describe('stat readouts', () => {
     for (const stat of Object.keys(BASE_STATS) as StatName[]) {
       expect(statGlyph(stat)).toContain('aria-label="'+statLabel(stat)+'"');
       expect(statGlyph(stat)).toContain('shape-rendering="crispEdges"');
+    }
+  });
+  it.each(['en','es'])('shows every text name in the inventory legend but not compact chips (%s)', lang => {
+    setLocale(lang);
+    for (const stat of Object.keys(BASE_STATS) as StatName[]) {
+      const row = statLegendRow(stat, BASE_STATS[stat]);
+      expect(row).toContain('<span class="stat-label">'+statLabel(stat)+'</span>');
+      expect(row).toContain('<dd>');
+      expect(row).not.toContain('<details');
+      expect(statModsHtml([{stat, layer:'add', value:1}])).not.toContain('class="stat-label"');
     }
   });
   it('distinguishes add, multiply and replace and keeps signed time units', () => {
