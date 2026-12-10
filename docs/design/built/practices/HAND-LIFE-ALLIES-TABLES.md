@@ -25,7 +25,7 @@ Three practices that change what the hand carries, what it can take back from a 
 
 - **Meaning:** the hands learn the table before the head does. Inspired by the craft apprenticeship (guild tradition).
 - **Path:** mind. **Quality** 2. **Pool** treasure 1.
-- **Effect:** every brew and every cook heals you a quarter heart (2 points). Brewed flasks come out iced: a potion that lasts rooms lasts one room more (`iced` is set on the brew).
+- **Effect:** every brew and every cook heals you a quarter heart (2 points). Brewed flasks come out iced: a timed potion lasts 60 seconds longer (`iced` is set on the brew).
 - **Iced flasks:** the `brew` event carries `iced`; a hook may set it (see [ITEMS.md](../../../architecture/ITEMS.md) §5). The alembic reads it back and gives the flask `iced: true`. Only potions counted in rooms gain the extra room (`flaskRooms`); the others are unchanged.
 - **Positive outcome:** a quarter heart per brew or cook, and the extra room on room potions.
 

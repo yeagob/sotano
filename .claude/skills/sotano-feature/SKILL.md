@@ -177,4 +177,6 @@ A feature is done only when all of this is true:
 
 - **Ice warden follow-up (#666):** once a ground warning is readable, do not move its target under the player. Show the real impact footprint, animate the limb that will reach it, and give unlike attacks unlike foreground cues. Verify a standing hit at ordinary terrain steps as well as a skilled dodge.
 
+- **Discharge must not undermine the first landing** (owner, 2026-12-10, #713): an intact block may crack but cannot break under its first Discharge landing, regardless of mining strength; later landings may break that damaged block. Verify sand and ice as well as ordinary dirt. Symbolic Act blasts should grow stronger with material hardness without making ordinary dirt less useful.
+
 - **A giant sees over low ground (owner, 2026-12-10, #714):** several wardens appeared to stand still after moving. Sight checks from human height let small ridges hide a player from a tall guard. Use the character’s head height for sight while keeping full walls as cover, and test a cohort after sustained pursuit, not only the first approach.

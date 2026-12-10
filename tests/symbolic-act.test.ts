@@ -89,3 +89,24 @@ describe('Symbolic Act', () => {
     expect(explode).toHaveBeenCalledWith(1, 1, 1, 1.8, 14, 'volatile');
   });
 });
+
+describe('Symbolic Act: hardness', () => {
+  it('scales the volatile blast with material HP without losing the dirt baseline', () => {
+    const { bus, inv, explode } = rig([catharsis]);
+    inv.gain('catharsis');
+    for (const material of [1, 4, 7, 59]) {
+      bus.emit('debrisImpact', { cube: material, x: 1, y: 1, z: 1, material, speed: 8,
+        tags: new Set([VOLATILE]), keepTags: false });
+    }
+    const calls = explode.mock.calls;
+    expect(calls[0][3]).toBe(1.8);
+    expect(calls[0][4]).toBe(14);
+    for (let i = 1; i < calls.length; i++) {
+      expect(calls[i][4]).toBeGreaterThan(calls[i - 1][4]);
+      expect(calls[i][3]).toBeGreaterThanOrEqual(calls[i - 1][3]);
+      expect(calls[i][3]).toBeLessThanOrEqual(3);
+      expect(calls[i][6]).toBeGreaterThan(1);
+      expect(calls[i][6]).toBeLessThanOrEqual(2);
+    }
+  });
+});

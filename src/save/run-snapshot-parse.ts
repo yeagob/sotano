@@ -179,6 +179,8 @@ function player(x: unknown): PlayerPart {
       const p = obj(v, w);
       const out: PlayerPart['potions'][number] = { potion: str(p.potion, w), rooms: num(p.rooms, w), locks: num(p.locks, w) };
       if (p.echo !== undefined) out.echo = str(p.echo, w);
+      if (p.seconds !== undefined) out.seconds = num(p.seconds, w);
+      if (p.totalSeconds !== undefined) out.totalSeconds = num(p.totalSeconds, w);
       return out;
     }),
   };

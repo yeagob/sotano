@@ -139,3 +139,7 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 - 2026-12-03: import and run store fixes (issue #186): a saved run newer than this build is never replaced by an import (`localRunNewer`); the Echo's place comes from the file only when the file's run is kept; `RunWriter.remove()` deletes after the write in flight, and a write that fails after a cancel does not restore the cancelled run; one `RunHeader` (run-store.ts).
 - 2026-12-03: the run save is built in code on feature/186-save-system (slices 1, 3, 4, 5a): file codec, world log and fingerprints, run store, snapshot and resume with the whole-Game round trip. Still open: slice 5b (triggers, import of a run), the berserk and guilt sources, the export menu (UI).
 - 2026-12-03: skill created. Current state: save record v3 (`the-roots.meta`), settings v1, sanctuary prefs, photos v1, language, audio mute. Run save and export in design (issue #186). Owner decisions as in section 7.
+
+## Potion time (timed HUD)
+
+Active potion entries carry optional `seconds` and `totalSeconds`; the old `rooms` field remains readable. A legacy room effect converts each remaining room to 60 seconds; a legacy floor effect gets 240 seconds. Pause and offline time spend none. Import and Continue retain seconds and the original duration without changing the generation version.

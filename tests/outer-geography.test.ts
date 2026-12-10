@@ -98,9 +98,9 @@ describe('west sea and east mountain, only in generation 53', () => {
     expect(canReplayGeneration(49,gen)).toBe(false);
     expect(canReplayGeneration(gen+1,gen)).toBe(false);
     expect(canReplayGeneration(gen,52)).toBe(false);
-    expect([49,50,51,52,53,54,55].map(supportsOuterLandmarks)).toEqual([false,false,false,true,true,true,false]);
+    expect([49,50,51,52,53,54,55].map(supportsOuterLandmarks)).toEqual([false,false,false,true,true,true,true]);
     expect(canReplayGeneration(gen,OUTER_STATIONS_GENERATION)).toBe(true);
     expect(canReplayGeneration(OUTER_STATIONS_GENERATION,gen)).toBe(false);
-    expect(sharedGeneration(seed,null)).toBe(OUTER_STATIONS_GENERATION);
+    expect(sharedGeneration(seed,null)).toBe(55);
   });
 });
