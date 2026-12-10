@@ -145,3 +145,5 @@ Until these are decided, the design goes through `docs/design/not-built/` and th
 Active potion entries carry optional `seconds` and `totalSeconds`; the old `rooms` field remains readable. A legacy room effect converts each remaining room to 60 seconds; a legacy floor effect gets 240 seconds. Pause and offline time spend none. Import and Continue retain seconds and the original duration without changing the generation version.
 
 - #737: keep the worm’s diamond refuge and remaining sand-walking seconds in the optional calm-worm snapshot fields. Old dead worms start a seeded full interval without consuming the attack RNG; a rewarded guardian never starts a replacement timer.
+
+- 2026-12-10: each run's boss room has optional `allyThisRun`, absent in old saves, recording authentic conversion/reaffirmation for that floor. Reversion clears it; global dispositions and achievements never infer it.

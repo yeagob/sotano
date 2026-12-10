@@ -18,7 +18,7 @@ import { validateCatalogue } from '../src/items/validate';
 
 const intent = (): IntentSpec => ({ damage: 3.5, mining: 3.5, knock: 0.46, speed: 16, flight: 0.5, gravity: 22, radius: 0.12, pierce: 0, pierceTier: 0, phase: 0, color: 0, tags: new Set(), polarity: 'positive', volley: 1, bounces: 0, homing: 0, homingTarget: 'block' });
 
-const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
+const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } & { egoForgiven: () => object } = {
   fire: () => ({ intent: intent() }),
   polarityChange: () => ({ from: 'positive', to: 'negative' }),
   intentHit: () => ({ kind: 'actor', target: 2, x: 1, y: 1, z: 1, nx: 0, ny: 0, nz: 0, vx: 8, vy: 0, vz: 0, intent: intent() }),
@@ -62,6 +62,8 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   brew: () => ({ potion: 'spring-tonic', iced: false, contents: 1, x: 0, y: 0, z: 0 }),
   drink: () => ({ potion: 'spring-tonic', rooms: 0 }),
   bossOvercome: () => ({ boss: 'resistance', floor: 1, how: 'destroyed', mastery: 0 }),
+  egoGateOpened: () => ({ floor: 9 }),
+  egoForgiven: () => ({}),
   meditationComplete: () => ({ meditation: 'ground', source: 'roots', seconds: 20 }),
   cook: () => ({ meal: 'meal-small', part: 'flesh' }),
   playerDied: () => ({ floor: 0, source: 'bomb' }),

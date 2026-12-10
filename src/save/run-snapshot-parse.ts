@@ -1,3 +1,5 @@
+import { cleanEgoJournalSummary, decodeEgoJournalHandle } from '../ego/dialogue/journal';
+import { decodeEgoScript } from '../ego/dialogue/protocol';
 import { RAY_SLOTS } from '../game/marine-habitats';
 // The run snapshot's validator (RUN-SAVE §8): all or nothing. A run with one bad field cannot be resumed safely, so
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
@@ -9,7 +11,7 @@ import { RUNTIME_STREAMS } from '../core/rng';
 import { PART_KINDS } from '../content/parts';
 import { ALLY_GIFT_TRIALS, type AllyGiftMemory } from '../game/ally-gifts';
 import type {
-  BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
+  BossFlags, EgoCheckpoint, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
   RunSnapshot, SavedPickup, SavedProjection, StoryPart, TerrainEditPlain, ThingsPart, WorldPart,
 } from './run-snapshot';
 import { unpackVoxels } from './run-snapshot';
@@ -92,7 +94,7 @@ function rooms(x: unknown): RoomsPart {
     const r = obj(v, w);
     const defeated = bool(r.defeated, w);
     // a save from before issue #537 has no `rewarded`: its defeated boss was rewarded when it was defeated
-    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated, open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w), rewarded: r.rewarded === undefined ? defeated : bool(r.rewarded, w) };
+    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated, open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w), rewarded: r.rewarded === undefined ? defeated : bool(r.rewarded, w), ...(r.allyThisRun === undefined ? {} : { allyThisRun: bool(r.allyThisRun, w) }) };
   };
   return {
     visited: arr(o.visited, 'visited', int), activated: arr(o.activated, 'activated', int),
@@ -377,6 +379,52 @@ function random(x: unknown): RunSnapshot['random'] {
 
 /** A parsed snapshot, or null when any field is missing or of the wrong kind (RUN-SAVE §8: the run is all or nothing).
  *  Unknown fields are dropped. Never throws. */
+function parseEgo(x: unknown): EgoCheckpoint {
+  const o = obj(x, 'ego');
+  if (o.version !== 1) return bad('ego.version');
+  const phase = oneOf(o.phase, 'ego.phase', ['collapse', 'cave', 'dialogue', 'sun']);
+  const out: EgoCheckpoint = { version: 1, phase };
+  const coord = (v: unknown, min: number, max: number) => {
+    const n = num(v, 'ego.position'); return n >= min && n <= max ? n : bad('ego.bounds');
+  };
+  if (o.steps !== undefined) out.steps=coord(o.steps,0,1000000);
+  if (o.position !== undefined) {
+    if (!Array.isArray(o.position) || o.position.length !== 3) return bad('ego.position');
+    out.position = [coord(o.position[0], -64, 64), coord(o.position[1], -10, 95), coord(o.position[2], 0, 1024)];
+  }
+  if (o.script !== undefined) {
+    const script = decodeEgoScript(o.script);
+    if (!script || script.source !== 'local') return bad('ego.script');
+    out.script = script;
+  }
+  if (o.cursor !== undefined) {
+    const c = obj(o.cursor, 'ego.cursor'), next = int(c.next,'ego.cursor');
+    if (c.version !== 1 || next < 0 || next > 11 || ![0,1,null].includes(c.previous as never) ||
+      (next === 0) !== (c.previous === null)) return bad('ego.cursor');
+    out.cursor = {version:1,next,previous:c.previous as 0|1|null};
+  }
+  if (o.roster !== undefined) {
+    const r = obj(o.roster,'ego.roster'), slots = obj(r.slots,'ego.slots');
+    if (r.version !== 1 || Object.keys(slots).length > 620) return bad('ego.roster');
+    const clean: NonNullable<EgoCheckpoint['roster']>['slots'] = {};
+    for (const [k,v] of Object.entries(slots)) {
+      if (!/^([0-9]|[12][0-9]|30):([0-9]|1[0-9])$/.test(k)) return bad('ego.slot');
+      if (v === 'dead') clean[k]=v;
+      else {
+        const a=obj(v,'ego.actor');
+        clean[k]={x:coord(a.x,-64,64),y:coord(a.y,-10,95),z:coord(a.z,0,1024),hp:coord(a.hp,0,10000)};
+      }
+    }
+    out.roster={version:1,slots:clean};
+  }
+  return out;
+}
+
+function parseJournal(x: unknown): NonNullable<RunSnapshot['egoJournal']> {
+  const o=obj(x,'egoJournal'), handle=decodeEgoJournalHandle(o.handle);
+  return {summary:cleanEgoJournalSummary(o.summary),...(handle?{handle}:{})};
+}
+
 export function parseRunSnapshot(raw: unknown): RunSnapshot | null {
   try {
     const o = obj(raw, 'snapshot');
@@ -384,6 +432,8 @@ export function parseRunSnapshot(raw: unknown): RunSnapshot | null {
       header: header(o.header), inputs: inputs(o.inputs), world: world(o.world), rooms: rooms(o.rooms), things: things(o.things),
       projections: projections(o.projections), player: player(o.player), practices: practices(o.practices), story: story(o.story),
       extra: extra(o.extra), random: random(o.random),
+      ...(o.ego === undefined ? {} : { ego: parseEgo(o.ego) }),
+      ...(o.egoJournal===undefined?{}:{egoJournal:parseJournal(o.egoJournal)}),
       ...(o.debugAchievementsOff === undefined ? {} : { debugAchievementsOff: bool(o.debugAchievementsOff, 'debugAchievementsOff') }),
     };
   } catch {

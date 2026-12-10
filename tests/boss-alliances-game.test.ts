@@ -29,7 +29,10 @@ vi.hoisted(() => {
 
 const S = async () => (await import('./helpers/stub')).stubModule;
 vi.mock('three', async (orig) => ({ ...(await orig<typeof import('three')>()), WebGLRenderer: (await import('./helpers/stub')).stub }));
-vi.mock('../src/render/atlas', async () => (await S())());
+vi.mock('../src/render/atlas', async () => {
+  const {CanvasTexture}=await import('three');
+  return (await S())({buildAtlas:()=>new CanvasTexture(document.createElement('canvas'))});
+});
 vi.mock('../src/render/chakra-wall', async () => (await S())({ chakraWallBlocks: () => [] }));
 vi.mock('../src/render/chunks', async () => (await S())({ OUTER_VIEW: 64, VOID_VIEW: 64 }));
 vi.mock('../src/render/companion-view', async () => (await S())());
@@ -62,6 +65,8 @@ import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { MemoryRunStore } from '../src/save/run-store';
 import { RunAutosave } from '../src/save/run-autosave';
 import { calmRefusal } from '../src/save/run-calm';
+import { encodeRunSnapshot } from '../src/save/run-snapshot';
+import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
 
 const T = { timeout: 120000 };
 const SEED = encodeSeed(42);
@@ -284,5 +289,209 @@ describe('a persuaded boss stays on the player\'s side (issue #537)', () => {
     const second = await world(store);
     expect(second.live.keeper.bossAllied(first.boss)).toBe(true);
     expect(second.live.keeper.bossAllied(floor2.boss)).toBe(false);
+  });
+});
+
+
+describe('the same-run gate to the isolated tenth floor', () => {
+  it('does not count a boss inherited from an earlier run until reaffirmed with positive intentions', T, async () => {
+    const store = memoryStore();
+    const first = await world(store);
+    const initial = summonBoss(first.live, first.room);
+    first.live.room = first.room.id;
+    persuade(first.live, initial.e);
+    expect(initial.st.allyThisRun).toBe(true);
+    const second = await world(store);
+    const event = vi.fn();
+    second.live.bus.on('bossOvercome', { priority: 0, source: 'gate-test', fn: event });
+    const ally = enterRoom(second.live, second.room);
+    second.live.room = second.room.id;
+    expect(ally.e.faction).toBe('self');
+    expect(ally.st.allyThisRun).toBeUndefined();
+    expect(second.live.egoGateReady).toBe(false);
+    for (let i = 0; i < 10 && !ally.st.allyThisRun; i++) shoot(second.live, ally.e, 'positive', ally.e.maxHp / 4);
+    expect(ally.st.allyThisRun).toBe(true);
+    expect(event).not.toHaveBeenCalled();
+    turnHostile(second.live, ally.e);
+    expect(ally.st.allyThisRun).toBe(false);
+    expect(second.live.egoGateReady).toBe(false);
+  });
+
+  it('requires all nine floor slots, an actual Shadow and an authentic non-debug run; reopening clears the gate', T, async () => {
+    const store = memoryStore();
+    const { live } = await world(store);
+    const saved = vi.fn(), opened = vi.fn();
+    live.runSave = { request: saved };
+    live.bus.on('egoGateOpened', { priority: 0, source: 'gate-test', fn: opened });
+    for (let floor = 1; floor <= 9; floor++) {
+      live.bossRooms.set(floor, { room: floor * 100, defeated: true, allyThisRun: false });
+      live.floors.set(floor, { boss: floor === 9 ? 'shadow' : 'resistance' });
+    }
+    live.creditBossAlly(9); // Shadow before the earlier allies does not qualify.
+    expect(live.bossRooms.get(9).allyThisRun).toBe(false);
+    for (let floor = 1; floor <= 8; floor++) live.creditBossAlly(floor);
+    expect(live.egoGateReady).toBe(false);
+    expect(opened).not.toHaveBeenCalled();
+    live.keeper.debugRun = true;
+    live.creditBossAlly(9);
+    expect(live.egoGateReady).toBe(false);
+    expect(live.bossRooms.get(9).allyThisRun).toBe(false);
+    live.keeper.debugRun = false;
+    live.creditBossAlly(9);
+    expect(live.egoGateReady).toBe(true);
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(recordOf(store).achievements['ego.forgiven']).toBeTypeOf('number');
+    live.creditBossAlly(9);
+    expect(opened).toHaveBeenCalledTimes(1);
+    live.bossRooms.get(4).allyThisRun = false;
+    expect(live.egoGateReady).toBe(false);
+    expect(saved).toHaveBeenCalled();
+  });
+
+  it('persists run-specific alliance through JSON and Continue, while old saves earn nothing', T, async () => {
+    const store = memoryStore();
+    const first = await world(store);
+    const { st, e } = summonBoss(first.live, first.room);
+    first.live.room = first.room.id;
+    persuade(first.live, e);
+    expect(st.allyThisRun).toBe(true);
+    expect(settle(first.g)).toBeNull();
+    const snap = first.g.snapshot(7000)!;
+    const roundtrip = decodeRunSnapshot(encodeRunSnapshot(snap))!;
+    expect(roundtrip.rooms.bosses.find(b => b.floor === 1)?.allyThisRun).toBe(true);
+    const resumed = await world(store);
+    expect(resumed.g.resume(roundtrip)).toEqual({ ok: true });
+    expect(resumed.live.bossRooms.get(1)?.allyThisRun).toBe(true);
+    const legacy = structuredClone(roundtrip);
+    for (const b of legacy.rooms.bosses) delete b.allyThisRun;
+    const old = await world(store);
+    expect(old.g.resume(decodeRunSnapshot(encodeRunSnapshot(legacy))!)).toEqual({ ok: true });
+    expect(old.live.bossRooms.get(1)?.allyThisRun).toBeUndefined();
+    expect(old.live.egoGateReady).toBe(false);
+    // A later global relapse must revoke a stale saved alliance on Continue.
+    turnHostile(first.live, e);
+    expect(recordOf(store).bosses?.[first.boss]).toMatchObject({ allied: false });
+    const reconciled = await world(store);
+    expect(reconciled.g.resume(roundtrip)).toEqual({ ok: true });
+    expect(reconciled.live.bossRooms.get(1)?.allyThisRun).toBe(false);
+    expect(reconciled.live.egoGateReady).toBe(false);
+  });
+
+});
+
+describe('the connected Ego route', () => {
+  it('leaves the normal Shadow victory available when the ninth floor gate does not qualify', T, async () => {
+    const store=memoryStore(), {g,live}=await world(store);
+    live.carve(9);live.activate(9);live.depth=9;
+    const arena=live.floors.get(9).rooms.find((r:Any)=>r.type==='boss');
+    live.enterBossRoom(arena);
+    const opened=vi.fn();
+    live.bus.on('egoGateOpened',{priority:0,source:'gate-test',fn:opened});
+    live.bossDown(9,'converted');
+    expect(live.bossRooms.get(9)).toMatchObject({defeated:true,rewarded:true});
+    expect(recordOf(store).achievements['boss.shadow.converted']).toBeTypeOf('number');
+    expect(recordOf(store).achievements['ego.forgiven']).toBeUndefined();
+    expect(live.egoGateReady).toBe(false);
+    expect(opened).not.toHaveBeenCalled();
+    expect(g.egoActive).toBe(false);
+    expect(live.cloudWins).toEqual([]);
+  });
+
+  it('commits an irreversible checkpoint, installs the cave, and resumes it without the collapse', T, async () => {
+    const {g,live,autosave} = await world(memoryStore());
+    for(let i=1;i<=9;i++){
+      live.carve(i);live.activate(i);
+      const slot=live.floors.get(i).rooms.find((r:Any)=>r.type==='boss');
+      live.enterBossRoom(slot);
+      if(i<9)live.creditBossAlly(i);
+    }
+    live.depth=9;live.maxDepth=9;
+    const floor=live.floors.get(9), state=live.bossRooms.get(9);
+    const arena=live.rooms.get(state.room);
+    expect(floor.boss).toBe('shadow');
+    expect(arena).toBeTruthy();
+    live.creditBossAlly(9);
+    expect(live.egoGateReady).toBe(true);
+    live.room=arena.id;
+    live.player.spawnAt(arena.x0+4,arena.y0+1,arena.z0+4);
+    live.player.body.onGround=true;
+    for(const s of live.roomState.values()) {s.started=false;s.cleared=true;s.sealed=false;}
+    for(const s of live.bossRooms.values()) {s.spawned=false;s.defeated=true;}
+    expect(g.snapshot()).not.toBeNull();
+    live.prepareEgo();
+    await autosave.flush();
+    await vi.waitFor(()=>expect(live.egoCollapse).toBeTruthy());
+    const checkpoint=await autosave.savedRun();
+    expect(checkpoint?.ego?.phase).toBe('collapse');
+    expect(checkpoint?.header.floor).toBe(10);
+    const before = {x:live.player.body.x,y:live.player.body.y,z:live.player.body.z};
+    const yaw=live.player.yaw;
+    live.input={lookDX:2,lookDY:0,sensitivity:.1,move:{x:1,y:1},held:()=>true};
+    expect(live.egoFrame(1/60)).toBe(true);
+    expect(live.player.body).toMatchObject(before);
+    expect(live.player.yaw).not.toBe(yaw);
+    live.egoCollapse.skip();
+    expect(live.egoPhase.phase).toBe('cave');
+    expect(live.egoEnemies.list.length).toBeGreaterThan(0);
+    expect(live.egoRuntime.allowsIntention('positive')).toBe(false);
+    expect(live.egoRuntime.allowsBomb()).toBe(false);
+    const b=live.player.body;b.z=35.5;b.onGround=true;
+    const cave=g.snapshot()!;
+    const restored=decodeRunSnapshot(encodeRunSnapshot(cave));
+    expect(restored?.ego?.position?.[2]).toBe(35.5);
+    expect(restored?.ego?.phase).toBe('cave');
+    expect(restored?.rooms.depth).toBe(9);
+    const next=await world(memoryStore());
+    expect(next.g.resume(restored!)).toEqual({ok:true});
+    expect(next.live.egoPhase?.phase).toBe('cave');
+    expect(next.live.egoCollapse).toBeNull();
+    expect(next.live.player.body.z).toBe(35.5);
+    // Simulate an interrupted dialogue using the actual saved cursor and immutable local script.
+    const module=await import('../src/ego/dialogue');
+    const script=module.localEgoReflection('es',{bossAllies:9});
+    const cursor=module.createEgoDialogue(script);
+    for(let i=0;i<4;i++)cursor.choose(i%2===0?0:1);
+    const interrupted={...cave,ego:{version:1,phase:'dialogue',script,cursor:cursor.snapshot()}};
+    const checkpoint2=decodeRunSnapshot(JSON.stringify(interrupted));
+    expect(checkpoint2?.ego?.script).toEqual(script);
+    expect(checkpoint2?.ego?.cursor?.next).toBe(4);
+    expect(module.createEgoDialogue(checkpoint2!.ego!.script!,checkpoint2!.ego!.cursor).view()).toEqual(cursor.view());
+    // Sky accomplishments remain unchanged by the entire tested portion of this route.
+    expect(next.live.cloudWins).toEqual([]);
+    expect(next.live.cloudGifts).toEqual([]);
+  });
+});
+
+describe('the private local archive', () => {
+  it('does not enroll by default or repopulate deleted entries through Continue, and strips handles on export', T, async () => {
+    const data=new Map<string,string>();
+    const storage={getItem:(key:string)=>data.get(key)??null,setItem:(key:string,value:string)=>data.set(key,value)};
+    vi.stubGlobal('localStorage',storage);
+    try {
+      const {createEgoJournal}=await import('../src/ego/dialogue/journal');
+      const {runPart}=await import('../src/save/run-part');
+      const meta=memoryStore(), archive=createEgoJournal(storage);
+      const no=await world(meta);
+      no.live.updateEgoJournal(2);
+      expect(no.live.egoJournal.summary().durationSeconds).toBe(2);
+      expect(archive.list()).toEqual([]);
+      storage.setItem('sotano.ego.run-journal.enabled','yes');
+      const yes=await world(meta);
+      yes.live.updateEgoJournal(3);
+      yes.live.bus.emit('roomClear',{room:yes.room.id,drops:[]});
+      yes.live.egoJournal.flush();
+      expect(archive.list().map(r=>r.summary)).toEqual([expect.objectContaining({durationSeconds:3,earlyRooms:1})]);
+      expect(settle(yes.g)).toBeNull();
+      const snap=yes.g.snapshot()!;
+      expect(snap.egoJournal?.handle).toBeTruthy();
+      expect(runPart(snap).snapshot.egoJournal?.handle).toBeUndefined();
+      expect(archive.clear()).toBe(true);
+      const loaded=await world(meta);
+      expect(loaded.g.resume(snap)).toEqual({ok:true});
+      expect(loaded.live.egoJournal.handle).toBeNull();
+      expect(loaded.live.egoJournal.summary().earlyRooms).toBe(1);
+      expect(loaded.live.egoJournal.flush()).toBe(false);
+      expect(archive.list()).toEqual([]);
+    } finally { vi.unstubAllGlobals(); }
   });
 });

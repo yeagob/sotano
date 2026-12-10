@@ -215,6 +215,12 @@ export class SkyRealm implements SkyRealmApi {
     if (this.rise.tryBegin(true, true)) this.beginRise();
   }
 
+  /** The other ending reaches the same ride without granting guardian victories or guardian gifts. */
+  enterUnityFromEgo(): void {
+    this.unityEntered = true;
+    if (this.rise.tryBegin(true, true)) this.beginRise();
+  }
+
   get enteredUnity(): boolean { return this.unityEntered; }
 
   /** The sky's laws and the no-harm rule, on the bus with owner 'sky' (removed by `bus.off(null, 'sky')`). */

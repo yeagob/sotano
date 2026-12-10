@@ -42,7 +42,7 @@ export interface WorldPart {
 export interface RoomFlags { id: number; cleared: boolean; started: boolean }
 export interface ChallengeFlags { room: number; entries: number; done: boolean }
 /** `rewarded`: the floor's reward was given this run (issue #537). Optional in a save: a save without it reads as `defeated`. */
-export interface BossFlags { floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean; rewarded: boolean }
+export interface BossFlags { floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean; rewarded: boolean; allyThisRun?: boolean }
 
 export interface RoomsPart {
   /** Every room entered this run (global ids). */
@@ -190,11 +190,24 @@ export interface ExtraPart {
   book: { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean } | null;
 }
 
+export interface EgoCheckpoint {
+  version: 1;
+  phase: 'collapse' | 'cave' | 'dialogue' | 'sun';
+  position?: [number, number, number];
+  steps?: number;
+  script?: import('../ego/dialogue/protocol').EgoScript;
+  cursor?: { version: 1; next: number; previous: 0 | 1 | null };
+  roster?: { version: 1; slots: Record<string, 'dead' | {x:number;y:number;z:number;hp:number}> };
+}
+
 export interface RunSnapshot {
   /** The plain header the store keeps beside the bytes (RUN-SAVE §5), defined in run-store.ts. */
   header: RunHeader;
   /** Whether debug commands disabled new achievements for this run (older snapshots omit it). */
   debugAchievementsOff?: boolean;
+  ego?: EgoCheckpoint;
+  /** A bounded current-run recap; the optional history handle is local-only. */
+  egoJournal?: { summary: import('../ego/dialogue/journal').EgoJournalSummary; handle?: import('../ego/dialogue/journal').EgoJournalHandle };
   inputs: GenInputs;
   world: WorldPart;
   rooms: RoomsPart;

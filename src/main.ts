@@ -7,6 +7,7 @@ import { GEN_VERSION, sharedGeneration } from './core/seed';
 import { setLocale, t } from './i18n';
 import { initDom } from './i18n/dom';
 import { initLanding } from './game/landing';
+import { initEgoJournalSettings } from './game/ego-journal-settings';
 import { initSaveMenu } from './game/save-menu';
 import { BACKDROP_FLAG, listenForBackdrop, showResumeBackdrop } from './game/resume-backdrop';
 import { IndexedDbRunStore } from './save/run-store';
@@ -53,6 +54,7 @@ async function boot() {
   const gen = sharedGeneration(seed, v);
   const game = new Game(document.getElementById('game') as HTMLCanvasElement, seed ?? undefined, save, false, gen);
   initLanding(game);
+  initEgoJournalSettings();
   // the run save (RUN-SAVE §10, issues #497, #504): IndexedDB, one slot; never in the sandbox, the lab or a sky debug start
   if (!params.has('sandbox') && !params.has('sky')) {
     const autosave = new RunAutosave(new IndexedDbRunStore());
