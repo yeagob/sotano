@@ -79,3 +79,7 @@ A readout of the game state in the corner. It is off by default. F3 toggles it. 
 
 - The art record lists a house glyph among the minimap marks. The levels say there is no house on the surface, so the glyph should be checked. The owner decides whether the mark stays.
 - The rest of the ledger's settings (shake, flashes, head bob, interface scale, reduced motion, skin tone) is not built ([ART-NOT-BUILT](../../not-built/feel/ART-NOT-BUILT.md)). The field of view and the two light switches are built, in the menu's Graphics section.
+
+### Exterior landmarks
+
+In the coastal village and the three outer castles, the corner minimap follows the player and shows a north-up 31 × 31 block slice of live collision at walking height. Walls and openings update as the world changes; reopening a saved game reads its restored terrain. The existing tree, Sky and dungeon maps are unchanged. The full-screen map uses the same local slice and does not reveal the locations of chests or practices.

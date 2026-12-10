@@ -170,6 +170,7 @@ import { life, type Flock } from '../enemies/life';
 import { setScale } from '../entities/growth';
 import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
+import { outerMapSlice, outerMapZone } from './outer-local-map';
 import { TunnelLog } from './minimap';
 import { ambientCreatures, CREATURE_BY_ID } from '../content/creatures';
 import { ROOTED_HP, rootedChance } from '../content/rooted';
@@ -7483,6 +7484,10 @@ export class Game {
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
   starMap(): StarMap {
     const b = this.player.body;
+    const terrain = this.dw.terrain;
+    if (this.world === this.dw && terrain && outerMapZone(terrain.biomes.outerLandmarks, terrain.surfaceY, b.x, b.y, b.z)) {
+      return { kind: 'outer', cells: outerMapSlice(b.x, b.y, b.z, (x, y, z) => this.dw.solid(x, y, z)) };
+    }
     const floor = this.floors.get(this.depth);
     if (this.realm === 'dungeon' && bandOf(b.y) !== SURFACE && floor) return floorStarMap(floor, this.depth, this.visited, this.room, this.starMarks);
     const t = this.tree, L = t.leaves;
