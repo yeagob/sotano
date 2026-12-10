@@ -33,7 +33,7 @@ it.each<Victory>(['destroyed', 'converted', 'stillness'])('leaves a reachable, d
   const g = Object.assign(Object.create(Game.prototype), {
     player: { body }, dw: w, world: w, rooms: new Map([[room.id, room]]), floors: new Map([[LAST_FLOOR, f]]),
     bossRooms: new Map([[LAST_FLOOR, st]]), roomState: new Map([[room.id, { cleared: false }]]),
-    doors: { seal: vi.fn() }, bus: { emit: vi.fn() }, keeper: { recordStaircase: vi.fn() }, revealBossItem: vi.fn(),
+    doors: { list: [], seal: vi.fn() }, bus: { emit: vi.fn() }, keeper: { recordStaircase: vi.fn() }, revealBossItem: vi.fn(),
     hud: { toast: vi.fn(), shake: vi.fn() }, particles: { burst: vi.fn() },
   }) as { bossDown(floor: number, how: Victory): void; updateBossRoom(floor: number, state: typeof st, dt: number): void };
   const solid = (x: number, y: number, z: number) => w.get(x, y, z) !== AIR;

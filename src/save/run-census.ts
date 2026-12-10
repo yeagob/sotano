@@ -87,6 +87,8 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   roomState: S('rooms.rooms'), challenges: S('rooms.challenges'), bossRooms: S('rooms.bosses'), chests: S('things.chests'),
   doors: S('things.doors'), pickups: S('things.pickups'), labs: S('things.labs'), kitchens: S('things.kitchens'),
   respawn: S('things.respawn'), enemies: S('projections.list'), spawnSeq: S('projections.spawnSeq'),
+  nextAllyGiftSlot: S('projections.nextAllyGiftSlot, optional stable gift-source counter'),
+  allyGiftShots: D('weak set of in-flight intention shots; deduplicates ricochets and is empty on resume'),
   projectionTier: S('projections.projectionTier'), presenceReplies: S('projections.byId'), gardenGiven: S('projections.byId'),
   childBuilds: S('projections.byId'), allies: S('projections.allies'), statuses: S('player.statuses'), polarity: S('player.polarity'),
   berserkOn: S('player.berserk'), runMastery: S('inputs.mastery'), runDifficulty: S('inputs.difficulty'),
