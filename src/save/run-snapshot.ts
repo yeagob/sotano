@@ -121,7 +121,7 @@ export interface PlayerPart {
   polarity: 'positive' | 'negative';
   berserk: boolean;
   statuses: [string, number][];
-  potions: { potion: string; rooms: number; locks: number; echo?: string }[];
+  potions: { potion: string; rooms: number; locks: number; echo?: string; seconds?: number; totalSeconds?: number }[];
 }
 
 export interface PracticesPart {

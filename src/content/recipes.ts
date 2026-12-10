@@ -142,7 +142,7 @@ export function resolve(bulb: readonly Carried[]): Flask {
   const echo = named ? null : echoOf(bulb);
   const potion = named ?? (echo ? ECHO : FALLBACK);
   const flask: Flask = echo ? { potion, echo } : { potion };
-  if (withoutIce(bulb).length < bulb.length && POTIONS[potion].duration.kind === 'rooms') flask.iced = true;
+  if (withoutIce(bulb).length < bulb.length && POTIONS[potion].duration.kind !== 'instant') flask.iced = true;
   return flask;
 }
 

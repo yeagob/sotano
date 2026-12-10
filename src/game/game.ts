@@ -107,7 +107,7 @@ import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, 
 import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH, dealMarks, type KairosMark } from './kairos';
 import { worldFrame } from './time-scale';
 import { BREWS, BULB, brew as labBrew, feed as labFeed, newAlembic, tickLabs, type Alembic } from './alembic';
-import { PotionEffects } from './potion-effects';
+import { legacyPotionSeconds, PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
@@ -1438,7 +1438,7 @@ export class Game {
         hand: p.hand.map(carriedPlain), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
         // the phase is not saved (Lucid Dream, owner decision #613): a resumed run has no phase
         statuses: [...this.statuses].filter(([id]) => id !== PHASE_STATUS),
-        potions: this.potions.active.map(a => (a.echo !== undefined ? { potion: a.potion, rooms: a.rooms, locks: a.locks, echo: a.echo } : { potion: a.potion, rooms: a.rooms, locks: a.locks })),
+        potions: this.potions.active.map(a => ({ potion: a.potion, rooms: Math.ceil(a.seconds / 60), locks: a.locks, seconds: a.seconds, totalSeconds: a.totalSeconds, ...(a.echo !== undefined ? { echo: a.echo } : {}) })),
       },
       practices: { items: this.inventory.serialize(), memory: this.inventory.memoryState(), pools: this.pools.exportState() },
       story: {
@@ -1698,7 +1698,7 @@ export class Game {
       if (a.echo !== undefined) f.echo = a.echo;
       this.potions.drink(f);
       const live = this.potions.active.find(x => x.potion === a.potion);
-      if (live) { live.rooms = a.rooms; live.locks = a.locks; }
+      if (live) { live.seconds = a.seconds !== undefined ? Math.max(0, a.seconds) : legacyPotionSeconds(live.potion, a.rooms); live.totalSeconds = Math.max(0.001, live.seconds, a.totalSeconds ?? live.seconds); live.locks = a.locks; }
     }
     // health last: the practices and potions above set its maximum
     p.hp = q.hp;
@@ -8628,6 +8628,7 @@ export class Game {
     const dt = frame.dt;
     this.timeScale = frame.scale;
     this.time += dt;
+    this.potionsEnded(this.potions.tick(realDt));
     this.simFrame++;
     this.breakSfx = this.breakFx = this.elemFx = this.elemSfx = 0;
     this.singNear();
