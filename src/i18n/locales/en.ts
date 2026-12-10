@@ -1574,6 +1574,7 @@ const messages = {
   'recipes.way.flesh': 'Only flesh parts, from any projection.',
   'recipes.way.echo': 'Parts of two or more paths, at least one deeper than flesh.',
   'recipes.way.fallback': 'Anything that makes no other potion.',
+  'recipes.way.beingFallback': 'With a part of a being, if the mixture matches no other recipe.',
   'recipes.or': 'or',
   'recipes.echo.item': 'a practice',
   'recipes.echo.effect': 'For {rooms} seconds you carry the effect of a practice of one of its paths.',

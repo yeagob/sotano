@@ -1566,6 +1566,7 @@ export const ES: Catalog = {
     'recipes.way.flesh': 'Solo partes de carne, de cualquier proyección.',
     'recipes.way.echo': 'Partes de dos o más caminos, al menos una más honda que la carne.',
     'recipes.way.fallback': 'Cualquier cosa que no dé otra poción.',
+    'recipes.way.beingFallback': 'Con alguna parte de un ser, si la mezcla no encaja en otra receta.',
     'recipes.or': 'o',
     'recipes.echo.item': 'una práctica',
     'recipes.echo.effect': 'Durante {rooms} segundos llevas el efecto de una práctica de uno de sus caminos.',
