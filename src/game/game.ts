@@ -3432,10 +3432,12 @@ export class Game {
       step: (x, y, z, dx, dz) => {
         const sx = Math.abs(dx) >= Math.abs(dz) ? Math.sign(dx) : 0, sz = sx ? 0 : Math.sign(dz);
         const bx = x - sx, bz = z - sz, by = ground(bx, bz) - 1;
-        if (Number.isFinite(by) && squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz)) writeFoot(bx, by, bz, AIR);
+        if (Number.isFinite(by) && squad.legal(bx,bz) && this.dw.get(bx, by, bz) === MAT.ice && !this.bodyIn(bx, by, bz) &&
+            squad.canStampGround(bx, bz, solid(bx, by - 1, bz) ? by : -Infinity)) writeFoot(bx, by, bz, AIR);
         // Add at most one layer over original grade, never replace stone, player props, or the player's body.
         const gy = Math.min(y + 1, SURFACE_Y + t.height(x,z) + 1);
-        if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z)) writeFoot(x, gy, z, MAT.ice);
+        if (squad.legal(x,z) && this.dw.get(x, gy, z) === AIR && !this.bodyIn(x, gy, z) &&
+            squad.canStampGround(x, z, gy + 1)) writeFoot(x, gy, z, MAT.ice);
       },
       strike: n => { this.damageActor(this.player, n, 'contact', 'ice-giant', 'world'); },
       freeze: seconds => this.player.freeze(seconds),
