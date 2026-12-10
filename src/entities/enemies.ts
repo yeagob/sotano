@@ -1,3 +1,4 @@
+import { EGO_SUMMON_TAG } from '../ego/summon-band';
 import { EgoProjectionBatch } from '../render/ego-projection-batch';
 import { isMarine } from '../game/marine-habitats';
 // could care about goes back to the game through `EnemyHost`, which emits the events.
@@ -1152,7 +1153,8 @@ export class Enemies {
     // The telegraph lives in the 'tell'/'core' parts, which brighten toward cold white as it winds up.
     const friendly = givesFriendlyLight(e);
     for (const m of v.mats) {
-      if (e.flash > 0) m.emissive.copy(e.flashWarm ? FRIEND_GLOW : HURT_FLASH);
+      if (e.spawning>0 && e.tags.has(EGO_SUMMON_TAG)) m.emissive.copy(TELL_HOT).multiplyScalar(.055+.28*Math.sin(Math.PI*birth));
+      else if (e.flash > 0) m.emissive.copy(e.flashWarm ? FRIEND_GLOW : HURT_FLASH);
       else if (!allied && e.hp > e.maxHp) m.emissive.copy(WARM_GLOW).multiplyScalar(barLove(e.hp, e.maxHp));
       // a friend glows a little over its whole body, with the breath of its light (render/friendly-light.ts)
       else if (friendly) m.emissive.copy(FRIEND_GLOW).multiplyScalar(FRIENDLY_GLOW * friendlyBreath(this.time, e.id));

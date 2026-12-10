@@ -11,7 +11,7 @@ export const EGO_CAVE_HALF_WIDTH = 52;
 // At most two dressing voxels on sideways/downward faces; the overhead ice can
 // still be a thick glacier. End caps are exposed bedrock, not invisible limits.
 const BEDROCK_SKIN = 2;
-export const EGO_CAVE_FOG = { near: 2, far: 50, token:'fog.ego' } as const;
+export const EGO_CAVE_FOG = { near: 0.5, far: 48, token:'fog.ego' } as const;
 export const EGO_CAVE_AMBIENT = { intensity: .96, token:'cold.body' } as const;
 export type CavePoint = { x: number; y: number; z: number };
 export const EGO_ARENA = { startZ: 974, halfWidth: 17, floorY: 1, minCeilingY: 14 } as const;

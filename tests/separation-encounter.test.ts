@@ -57,7 +57,7 @@ describe('Ego charge encounter',()=>{
     for(let i=0;i<200;i++)expect(e.hit(300)).toBe(true);
     expect(e.hp).toBeGreaterThan(.5);expect(e.hp).toBeLessThan(.51);
     e.step(1);expect(e.hp).toBeGreaterThan(.53);
-    expect(e.reinforcementCount(10,14)).toBe(10);expect(e.reinforcementCount(0,20)).toBe(0);
+    expect(e.reinforcementCount(10,14)).toBe(2);expect(e.reinforcementCount(0,20)).toBe(0);
   });
   it('keeps the figure-eight alternation',()=>{
     expect(separationMotion(EGO_MOTION_PERIOD).phase).toBe('opening');

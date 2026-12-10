@@ -1,3 +1,5 @@
+import { EGO_SUMMON_CAP, EGO_SUMMON_CADENCE } from './summon-band';
+
 /** The last enemy cannot be killed. A charging face meets the avatar, not a shot.
  * Positions and collision dimensions are in cave-local blocks. */
 export interface EgoPoint { x: number; y: number; z: number }
@@ -7,8 +9,17 @@ export const EGO_DISSOLVE_SECONDS = 2.8;
 export type SeparationPhase = 'approach' | 'recoil' | 'dialogue' | 'release' | 'sun';
 export const EGO_BOSS_START_Z = 992;
 export const EGO_CHARGE_DAMAGE = 100;
-export const EGO_CHARGE_PUSH = 17;
+export const EGO_CHARGE_PUSH = 55;
+export const EGO_CHARGE_LIFT = 8.2;
 export const EGO_VOICE_HOLD_SECONDS = 1.05;
+/** Start the launch in air immediately so the initial impulse does not lose
+ * an arbitrary ground-drag tick at low refresh rates. Native voxel collision,
+ * steering, gravity and the complete landing still own the resulting movement. */
+export function launchEgoCharge(player:{body:{onGround:boolean;vy:number}; push(vx:number,vy:number,vz:number):void},direction:{x:number;z:number}):void {
+  const priorLift=player.body.vy;
+  player.push(direction.x*EGO_CHARGE_PUSH,EGO_CHARGE_LIFT,direction.z*EGO_CHARGE_PUSH);
+  if(player.body.vy>priorLift)player.body.onGround=false;
+}
 export type SeparationAttack = 'idle' | 'voice-windup' | 'voice' | 'charge-windup' | 'charge' | 'recover';
 export type SeparationCue = 'voice' | 'windup' | 'charge' | 'impact' | 'brake';
 type AttackResult = { cue?:SeparationCue; hold?:number; impact?:{x:number;z:number} };
@@ -47,6 +58,8 @@ export class SeparationEncounter {
   elapsed = 0;
   private impact: EgoPoint = { ...EGO_TOUCH };
   private refillClock = 0;
+  private summonedPulses=0;
+  get reinforcementPulse():number {return this.summonedPulses;}
   private pathTime=0;
   private movement:SeparationMotionPhase='opening';
   private currentContact:EgoPoint;
@@ -200,9 +213,9 @@ export class SeparationEncounter {
   /** Consume this allowance only on the active final chunk. Host supplies actual live population
    * and available capacity; reinforcements are normal agents with no loot/XP or global counters. */
   reinforcementCount(living: number, availableSlots: number): number {
-    if(this.phase!=='approach'||this.refillClock>0||!Number.isInteger(living)||living<0||living>10||!Number.isFinite(availableSlots)) return 0;
-    const n=Math.max(0,Math.min(20-living,Math.floor(availableSlots)));
-    if(n>0) this.refillClock=2.5;
+    if(this.phase!=='approach'||this.refillClock>0||!Number.isInteger(living)||living<0||!Number.isFinite(availableSlots)) return 0;
+    const n=Math.max(0,Math.min(2,EGO_SUMMON_CAP-living,Math.floor(availableSlots)));
+    if(n>0){this.refillClock=EGO_SUMMON_CADENCE;this.summonedPulses++;}
     return n;
   }
 }

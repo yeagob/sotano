@@ -231,13 +231,14 @@ import { EgoCollapse, collapseBounds } from '../ego/collapse';
 import { EgoCaveDissolve } from '../ego/cave-assembly';
 import { EgoArrival } from '../ego/arrival';
 import { EgoCaveWorld } from '../ego/cave-world';
-import { EGO_CAVE_FOG, EGO_CAVE_AMBIENT, egoCaveSafe } from '../world/ego-cave';
+import { EGO_ARENA, EGO_CAVE_FOG, EGO_CAVE_AMBIENT, egoCaveSafe } from '../world/ego-cave';
 import { createEgoSteering } from '../ego/native-steering';
 import { EgoRealmRuntime } from '../ego/realm-runtime';
 import { nativeCaveProjections } from '../ego/native-projections';
-import { EGO_BOSS_START_Z, EGO_CHARGE_DAMAGE, EGO_CHARGE_PUSH, EGO_DISSOLVE_SECONDS, SeparationEncounter } from '../ego/separation-encounter';
+import { EGO_BOSS_START_Z, EGO_CHARGE_DAMAGE, EGO_DISSOLVE_SECONDS, launchEgoCharge, SeparationEncounter } from '../ego/separation-encounter';
 import { EgoAttackSound } from '../ego/attack-sound';
 import { SeparationFace } from '../ego/separation-face';
+import { EGO_SUMMON_CAP, EGO_SUMMON_TAG, egoSummonBand } from '../ego/summon-band';
 import { localEgoReflection, mountEgoDialogue, type EgoDialogueOverlay } from '../ego/dialogue';
 import { IlluminationFinale } from './illumination-finale';
 import { FINALE_MAX_FRAME_S } from '../sky/totality/finale-timing';
@@ -3449,7 +3450,7 @@ export class Game {
     for (const k of hit.lost) this.heartLost(k);
     p.hp = Math.max(0, p.hp - hit.rest);
     p.invulnT = this.stats.get('invuln');
-    this.hurtFeedback(from, ev.knockback, ev.amount);
+    this.hurtFeedback(from, ev.knockback, ev.amount, source !== 'ego-charge');
     if (p.hp <= 0) {
       const d = this.bus.emit('death', { source });
       if (d.cancelled) { p.hp = Math.max(1, p.hp); return true; }
@@ -3869,12 +3870,15 @@ export class Game {
     }
   }
 
-  private hurtFeedback(from: HurtFrom | null, scale: number, amount: number) {
+  private hurtFeedback(from: HurtFrom | null, scale: number, amount: number, genericPush = true) {
     const p = this.player, b = p.body;
-    const k = hurtKnock(b, from, p.wishX, p.wishZ, scale, p.swimming);
-    const l = Math.hypot(k.vx, k.vz);
-    const blocked = l > 0 && !this.harmfulAt(b.x, b.y, b.z) && [0.4, 0.8, 1.2, 1.6].some(d => this.harmfulAt(b.x + k.vx / l * d, b.y, b.z + k.vz / l * d));
-    p.push(blocked ? 0 : k.vx, k.vy, blocked ? 0 : k.vz);
+    // The Ego charge owns its calibrated launch; don't stack the dungeon recoil on it.
+    if(genericPush){
+      const k = hurtKnock(b, from, p.wishX, p.wishZ, scale, p.swimming);
+      const l = Math.hypot(k.vx, k.vz);
+      const blocked = l > 0 && !this.harmfulAt(b.x, b.y, b.z) && [0.4, 0.8, 1.2, 1.6].some(d => this.harmfulAt(b.x + k.vx / l * d, b.y, b.z + k.vz / l * d));
+      p.push(blocked ? 0 : k.vx, k.vy, blocked ? 0 : k.vz);
+    }
     const angle = hurtAngle(b, p.yaw, from);
     this.hud.hurt(angle);
     sfx3.hurt(hurtPan(angle), amount);
@@ -9673,7 +9677,7 @@ export class Game {
           if(result.impact){
             const v=result.impact;
             if(this.damageActor(this.player,EGO_CHARGE_DAMAGE,'contact','ego-charge','world',0,0,undefined,encounter.contact)){
-              this.player.push(v.x*EGO_CHARGE_PUSH,4.6,v.z*EGO_CHARGE_PUSH);
+              launchEgoCharge(this.player,v);
             }
           }
           if(result.cue==='brake'){
@@ -9690,7 +9694,7 @@ export class Game {
           this.egoShot=Math.max(0,this.egoShot-dt);
           if(inp.held('cast') && this.egoShot===0 && rt.allowsIntention(this.polarity)) this.castEgo();
           this.egoIntents?.update(dt);
-          if(b.z>=EGO_BOSS_START_Z) this.refillEgo();
+          if(b.z>=EGO_BOSS_START_Z || (b.z>=EGO_ARENA.startZ && encounter.reinforcementPulse>0)) this.refillEgo();
         }
         this.egoSaveClock+=dt;
         if(this.egoSaveClock>7 && b.onGround) { this.egoSaveClock=0; this.runSave?.saveNow(this); }
@@ -9750,15 +9754,17 @@ export class Game {
     const enemies=this.egoEnemies!, rt=this.egoRuntime!;
     for(const e of this.egoMinions) if(!e.alive){const i=enemies.list.indexOf(e);if(i>=0)enemies.list.splice(i,1);}
     this.egoMinions=this.egoMinions.filter(e=>e.alive);
-    const n=this.egoEncounter!.reinforcementCount(this.egoMinions.length,20-this.egoMinions.length);
+    const encounter=this.egoEncounter!, living=this.egoMinions.length;
+    const band=encounter.reinforcementPulse;
+    const n=encounter.reinforcementCount(living,EGO_SUMMON_CAP-living);
+    if(!n)return;
     const def=ENEMY_BY_ID.get('doubt') ?? [...ENEMY_BY_ID.values()].find(d=>d.kind!=='boss')!;
     const b=this.player.body;
-    for(let k=0;k<n;k++){
-      const turn=k*2.399963, x=Math.round(Math.cos(turn)*(5+(k%5))), z=Math.round(Math.min(b.z,1004)-5-Math.abs(Math.sin(turn))*8);
-      for(let y=1;y<12;y++) if(rt.solid(x,y-1,z)&&!rt.solid(x,y,z)&&!rt.solid(x,y+1,z)&&!rt.unsafe(x,z)){
-        const e=enemies.spawn(def,this.actors.newId(),-10,x+.5,y,z+.5,birthHp(def),def.speed,def.contactDamage,new Set());
-        this.egoMinions.push(e);break;
-      }
+    const occupied=enemies.list.filter(e=>e.alive).map(e=>e.body);
+    for(const p of egoSummonBand(rt,b,this.player.forward,band,occupied,n)){
+      const e=enemies.spawn(def,this.actors.newId(),this.player.room,p.x,p.y,p.z,birthHp(def),def.speed,def.contactDamage,new Set([EGO_SUMMON_TAG]));
+      e.targetId=this.player.id;
+      this.egoMinions.push(e);
     }
   }
 
