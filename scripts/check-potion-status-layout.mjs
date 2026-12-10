@@ -34,9 +34,9 @@ try {
     window.qa751={g,p,glass,ids,hud,measured};
     return {six:measured(),before,after};
    },{touch});
-   await rec.shot(name+'-six');console.log(name,'SIX',JSON.stringify(payload)); 
+   await page.waitForTimeout(6200); await page.evaluate(()=>window.qa751.hud()); await page.waitForTimeout(350); await rec.shot(name+'-six');console.log(name,'SIX',JSON.stringify(payload)); 
    const all=await page.evaluate(()=>{const q=window.qa751;for(const id of q.ids.slice(6))q.glass(id);q.hud();return q.measured()});
-   await rec.shot(name+'-all');console.log(name,'ALL',JSON.stringify(all));for(const m of [payload.six,all]) {
+   await page.waitForTimeout(6200); await page.evaluate(()=>window.qa751.hud()); await page.waitForTimeout(350); await rec.shot(name+'-all');console.log(name,'ALL',JSON.stringify(all));for(const m of [payload.six,all]) {
     assert.equal(m.groupOverlap,0); assert.deepEqual(m.controlOverlap,[]); assert.equal(m.counts[1],4);
     assert.deepEqual(m.viewport,[w,h]); assert.ok(m.neg[0]>=(insets.left||0) && m.pots[1]>=(insets.top||0));
     assert.ok(m.neg[2]<=w-(insets.right||0) && m.neg[3]<=h-(insets.bottom||0));
