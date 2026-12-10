@@ -14,6 +14,7 @@ Choose the rows whose triggers match the task. Open only those `SKILL.md` files 
 | Chest types, locks, contents, placement or saved state | [Chests](sotano-chests/SKILL.md). |
 | Recipes, potions, timed effects or flask HUD | [Potions](sotano-pociones/SKILL.md). |
 | Enemies, patterns, projections and their mechanics | [Projections](sotano-projections/SKILL.md). |
+| Exterior fauna, habitats, hostility, shared bars, taming or persistence | [Exterior creatures](sotano-exterior-creatures/SKILL.md). |
 | Floors, room templates, vertical layout or zones | [Levels](sotano-levels/SKILL.md). |
 | Realms, dimensions, loading or realm lifecycle | [Realms](sotano-realms/SKILL.md): run the round-trip disposal check. |
 | Save, Continue, export/import, versions or migrations | [Persistence](sotano-persistence/SKILL.md). |

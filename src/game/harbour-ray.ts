@@ -1,5 +1,6 @@
 // Two territorial skates outside the port; at most one actor alive. The cheap distance gate runs before
 // any terrain queries. This is wild coastal life, not a room encounter or a new dungeon projection.
+import { RAY_REEFS } from './marine-habitats';
 import { pal } from '../content/palette';
 import { TX, type Enemy, type EnemyDef } from '../enemies/types';
 import { FREEZE_CADENCE } from '../core/freeze';
@@ -29,7 +30,7 @@ export const HARBOUR_RAY: EnemyDef = {
 interface Point { x: number; y: number; z: number }
 export interface ReefHost {
   wet(x: number, y: number, z: number): boolean;
-  spawn(at: Point): Enemy;
+  spawn(at: Point, slot: number): Enemy;
   remove(e: Enemy): void;
   touch(e: Enemy): void;
   warn(e: Enemy): void;
@@ -56,8 +57,8 @@ export class HarbourReef {
   private aim: Point = { x: 0, y: 0, z: 0 };
   // Two independent reefs within a swim from the dock. The walks, homes and boat stay safe.
   private homes: Point[];
-  constructor(vx:number, vz:number, surface:number, private readonly host: ReefHost, private readonly coastAxis: 1 | -1 = 1, offsets: readonly number[] = [-15, 15]) {
-    this.homes = offsets.map(z => ({ x: vx+0.5+this.coastAxis*45, y: surface-2.7, z: vz+z+0.5 }));
+  constructor(vx:number, vz:number, surface:number, private readonly host: ReefHost, private readonly coastAxis: 1 | -1 = 1, offsets: readonly number[] = [-15, 15], offshore = 45, private readonly firstSlot = 0) {
+    this.homes = offsets.map(z => ({ x: vx+0.5+this.coastAxis*offshore, y: surface-2.7, z: vz+z+0.5 }));
   }
   clear() {
     // A portal / realm change may clear this actor between the retreat and the next reef update.
@@ -89,7 +90,7 @@ export class HarbourReef {
       for (let k=0;k<homes.length;k++) {
         const h=homes[k];
         if (this.spent.has(k) || dist(h)>23 || !this.fits(h,HARBOUR_RAY.size[0],HARBOUR_RAY.size[1])) { continue; }
-        this.fish=host.spawn(h); this.slot=k; this.phase=k*Math.PI; this.mode='patrol'; break;
+        this.fish=host.spawn(h, this.firstSlot + k); this.slot=k; this.phase=k*Math.PI; this.mode='patrol'; break;
       }
       return;
     }
@@ -138,18 +139,17 @@ export class HarbourReef {
   }
 }
 
-/** Two independent small reefs. Each uses the existing distance gate and single-actor budget,
- * so the whole coast has at most two active rays. The old home IDs 0/1 stay unchanged. */
+/** One resident per reef; append new pairs without changing prior saved home numbers. */
 export class HarbourReefs {
-  private readonly reefs: [HarbourReef, HarbourReef];
-  constructor(vx: number, vz: number, surface: number, host: ReefHost, coastAxis: 1 | -1 = 1) {
-    this.reefs = [new HarbourReef(vx, vz, surface, host, coastAxis),
-      new HarbourReef(vx, vz, surface, host, coastAxis, [-10, 10])];
+  private readonly reefs: HarbourReef[];
+  constructor(vx: number, vz: number, surface: number, host: ReefHost, coastAxis: 1 | -1 = 1, expanded = false) {
+    this.reefs = RAY_REEFS.slice(0, expanded ? RAY_REEFS.length : 2).map((reef,i) =>
+      new HarbourReef(vx,vz,surface,host,coastAxis,reef.along,reef.offshore,i*2));
   }
   clear() { for (const reef of this.reefs) reef.clear(); }
   snapshot(): number[] { return this.reefs.flatMap((reef, i) => reef.snapshot().map(n => n + i * 2)); }
   restore(value: unknown): void {
-    const slots = Array.isArray(value) ? value.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < 4) : [];
+    const slots = Array.isArray(value) ? value.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < this.reefs.length * 2) : [];
     this.reefs.forEach((reef, i) => reef.restore(slots.filter(n => n >= i * 2 && n < i * 2 + 2).map(n => n - i * 2)));
   }
   update(dt: number, p: Point, height: number) { for (const reef of this.reefs) reef.update(dt, p, height); }

@@ -1,3 +1,4 @@
+import { isMarine } from '../game/marine-habitats';
 // could care about goes back to the game through `EnemyHost`, which emits the events.
 
 import { fx } from '../core/fx';
@@ -175,9 +176,8 @@ export function buildBar(): BarView {
 }
 
 /** Sets a bar's fills to a being's health on its bar. */
-export function setBar(bar: BarView, hp: number, maxHp: number, healthOnly = false) {
-  const f = healthOnly ? { harm: BAR_W * Math.max(0, Math.min(1, hp / maxHp)), love: 0 } : barFills(hp, maxHp);
-  bar.mark.visible = !healthOnly;
+export function setBar(bar: BarView, hp: number, maxHp: number) {
+  const f = barFills(hp, maxHp);
   bar.harm.visible = f.harm > 1e-4;
   bar.harm.scale.x = Math.max(1e-4, f.harm);
   bar.harm.position.x = -BAR_W / 2 + f.harm / 2;
@@ -191,7 +191,7 @@ export function setBar(bar: BarView, hp: number, maxHp: number, healthOnly = fal
 export const showsBar = (e: Pick<Enemy, 'faction' | 'spec' | 'spawning' | 'hidden'>) =>
   e.spawning <= 0 && !e.hidden && (
     e.faction === 'projection' && (e.spec.kind ?? 'projection') === 'projection' ||
-    e.faction === 'neutral' && (e.spec.id === 'harbour-ray' || e.spec.id === 'harbour-shark')
+    e.faction === 'neutral' && isMarine(e.spec.id)
   );
 
 /** The two fills of a bar at this health, in blocks along the bar from its left end: the cold part runs from
@@ -1151,6 +1151,6 @@ export class Enemies {
     bar.group.visible = true;
     bar.group.position.set(b.x, b.y + b.h + BAR_LIFT + (e.spec.barOffset ?? 0), b.z);
     if (this.eye) bar.group.rotation.y = Math.atan2(this.eye.x - b.x, this.eye.z - b.z);
-    setBar(bar, e.hp, e.maxHp, e.faction === 'neutral');
+    setBar(bar, e.hp, e.maxHp);
   }
 }

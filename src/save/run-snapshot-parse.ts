@@ -1,3 +1,4 @@
+import { RAY_SLOTS } from '../game/marine-habitats';
 // The run snapshot's validator (RUN-SAVE §8): all or nothing. A run with one bad field cannot be resumed safely, so
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
@@ -253,7 +254,7 @@ function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGu
 }
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
-  const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3 ? v as number : bad(w));
+  const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < RAY_SLOTS ? v as number : bad(w));
   if (harbourSpent && new Set(harbourSpent).size !== harbourSpent.length) bad('harbourSpent');
   const mountainWildlife = o.mountainWildlife === undefined ? undefined : (() => {
     if (!Array.isArray(o.mountainWildlife) || o.mountainWildlife.length > MOUNTAIN_SLOT_COUNT) return bad('mountainWildlife');
