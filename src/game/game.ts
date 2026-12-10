@@ -3031,7 +3031,7 @@ export class Game {
       memory: () => ({}), // replaced per practice by the inventory
       materialAt: (x, y, z) => this.world.get(x, y, z),
       damageBlock: (x, y, z, a, kind, src) => this.damageBlock(x, y, z, a, kind, src),
-      explode: (x, y, z, r, d, src) => this.explode(x, y, z, r, d, src, this.player.id),
+      explode: (x, y, z, r, d, src, actorMultiplier = 1) => this.explode(x, y, z, r, d, src, this.player.id, BLAST_ACTOR_DAMAGE * actorMultiplier),
       spawnDebris: (m, x, y, z, vx, vy, vz) => { this.debris.spawn(m, x, y, z, vx, vy, vz); },
       message: (owner, id, params) => this.hud.effectToast(owner, id, params),
       defer: fn => this.bus.defer(fn),
@@ -4860,7 +4860,10 @@ export class Game {
     const m = mat(id);
     const ev = this.bus.emit('blockDamage', { x, y, z, material: id, amount: blockDamage(amount, m), kind, source });
     if (ev.cancelled || ev.amount <= 0) return false;
-    const hp = this.world.hp(x, y, z) - ev.amount;
+    const currentHp = this.world.hp(x, y, z);
+    // Discharge can crack an intact floor, but the first landing never removes its support.
+    const firstDischarge = source === 'discharge' && kind === 'item' && Number.isFinite(m.hp) && currentHp >= m.hp;
+    const hp = firstDischarge ? Math.max(Math.min(1, currentHp), currentHp - ev.amount) : currentHp - ev.amount;
     if (hp > 1e-6) {
       this.world.damaged.set(this.damageKey(x, y, z), hp);
       return false;

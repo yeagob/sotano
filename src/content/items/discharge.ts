@@ -16,7 +16,7 @@ export default defineItem({
   id: 'discharge',
   name: 'Discharge',
   description: 'Stored energy leaves the body through the ground it lands on.',
-  effect: 'Landing from a fall of about two blocks or more sends a shockwave out of your feet: 4.25 blocks, 8 points to every projection in it, shoved back hard. The ground under your feet takes a light mark, 10% of your excavation strength, that builds up with every landing.',
+  effect: 'Landing from a fall of about two blocks or more sends a shockwave out of your feet: 4.25 blocks, 8 points to every projection in it, shoved back hard. The ground under your feet takes a light mark, 10% of your excavation strength. The first landing cracks an intact block but never breaks it; later landings can break it.',
   inspiredBy: 'Somatic Experiencing (Peter Levine, Waking the Tiger, 1997)',
   pools: { treasure: 1 },
   tags: ['root', 'body', 'electric'],

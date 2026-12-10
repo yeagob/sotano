@@ -176,3 +176,5 @@ A feature is done only when all of this is true:
 - **The actual title room should keep the warm light from play** (owner, 2026-12-09, #680): submit the real camera's torch inputs before drawing New Game or the disposable Continue preview. Do not tick the gameplay loop to populate render state, synthesize light, or change the shot. Verify both render paths on cold entry.
 
 - **Ice warden follow-up (#666):** once a ground warning is readable, do not move its target under the player. Show the real impact footprint, animate the limb that will reach it, and give unlike attacks unlike foreground cues. Verify a standing hit at ordinary terrain steps as well as a skilled dodge.
+
+- **Discharge must not undermine the first landing** (owner, 2026-12-10, #713): an intact block may crack but cannot break under its first Discharge landing, regardless of mining strength; later landings may break that damaged block. Verify sand and ice as well as ordinary dirt. Symbolic Act blasts should grow stronger with material hardness without making ordinary dirt less useful.
