@@ -82,6 +82,7 @@ import { MOUNTAIN_WILDLIFE } from '../content/enemies/mountain-wildlife';
 import { poseMountainWildlife } from '../render/mountain-wildlife';
 import { wuWeiAttackKind, wuWeiDamage } from '../physics/wu-wei';
 import { Chests, OPEN_TIME, type ChestView } from '../entities/chests';
+import { chestFacing } from './chest-facing';
 import { ejectAngle, throwReach, type Ground } from '../entities/eject';
 import { Alembics } from '../entities/alembics';
 import { Kitchens } from '../entities/kitchens';
@@ -2517,24 +2518,26 @@ export class Game {
   }
 
   private chestFacing(s: ChestSpec, solid = (x: number, y: number, z: number) => this.solid(x, y, z)) {
-    const r = this.rooms.get(s.room), cx = s.x + 0.5, cz = s.z + 0.5;
-    let tx = r ? r.x0 + r.w / 2 : cx, tz = r ? r.z0 + r.d / 2 : cz + 1;
-    if (Math.hypot(tx - cx, tz - cz) < 1.5) {
-      let best = Infinity;
-      for (const d of this.doors.list) {
-        const dist = Math.hypot(d.cx - cx, d.cz - cz);
-        if (d.rooms.includes(s.room) && dist < best) { best = dist; tx = d.cx; tz = d.cz; }
+    const cx = s.x + .5, cz = s.z + .5;
+    const r = this.rooms.get(s.room);
+    let target: { x: number; z: number } | undefined;
+    let best = Infinity;
+    for (const d of this.doors.list) {
+      if (!d.rooms.includes(s.room)) continue;
+      const distance = Math.hypot(d.cx - cx, d.cz - cz);
+      if (distance < best) { best = distance; target = { x: d.cx, z: d.cz }; }
+    }
+    if (!target && r) target = { x: r.x0 + r.w / 2, z: r.z0 + r.d / 2 };
+    if (!target && s.outerId) {
+      for (const key of OUTER_LANDMARK_KEYS) {
+        const plan = this.dw.terrain?.biomes.outerLandmarks?.[key];
+        if (plan?.chests.some(chest => chest.id === s.outerId)) {
+          target = { x: plan.entrance.x + .5, z: plan.entrance.z + .5 };
+          break;
+        }
       }
     }
-    const dx = tx - cx, dz = tz - cz, len = Math.hypot(dx, dz) || 1;
-    const free = (x: number, z: number) => !solid(x, s.y, z) && !solid(x, s.y + 1, z);
-    let best = { angle: 0, tight: true }, score = -Infinity;
-    for (const [fx, fz] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
-      const back = free(s.x - fx, s.z - fz), front = free(s.x + fx, s.z + fz);
-      const sc = (back ? 4 : 0) + (front ? 2 : 0) + (fx * dx + fz * dz) / len;
-      if (sc > score) { score = sc; best = { angle: Math.atan2(fx, fz), tight: !back }; }
-    }
-    return best;
+    return chestFacing(s.x, s.y, s.z, solid, target);
   }
 
   /** Down a floor (console shortcut): open the hole and drop the player into it. */
