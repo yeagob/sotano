@@ -560,8 +560,7 @@ export type MinionCtor = new (actor: SkyActor, def: MinionDef, plan: SkyFloorPla
 
 /** Law 3.3: every touch that is not positive goes out in a small puff. */
 export interface PuffApi {
-  update(dt: number): void;
-  at(p: Vec3): void;
+  at(p: Vec3, explain?: boolean): void;
   /** The first puff of a run shows `toast.skyPuff`. */
   readonly shown: boolean;
 }
@@ -889,8 +888,8 @@ export interface SkyHost {
   expel(): void;
   toast(key: MessageKey, params?: Params): void;
   card(name: MessageKey, lines: readonly MessageKey[]): void;
-  /** The boss bar shows a deity's hits in gold. */
-  bar(b: { name: MessageKey; ratio: number } | null): void;
+  /** The active deity's alliance meter, not a measure of health. */
+  bar(b: { name: MessageKey; hits: number; target: number } | null): void;
   /** The HUD's place label. */
   place(key: MessageKey): void;
   /** The player first stands on a guardian floor (1 to 5): its deity and herd are met (COMPLETION.md). React only. */

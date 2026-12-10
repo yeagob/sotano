@@ -2787,7 +2787,7 @@ export class Game {
       expel: () => this.expelFromSun(),
       toast: (key, params) => this.hud.toast(key, params),
       card: (name, lines) => this.hud.presenceCard(name, lines),
-      bar: b => this.hud.bossBar(b ? { name: t(b.name), ratio: b.ratio } : null),
+      bar: b => this.hud.deityBar(b ? { name: t('sky.allianceProgress', { name: t(b.name), hits: b.hits, target: b.target }), ratio: b.hits / b.target } : null),
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
       gift: (itemId, x, y, z) => {
@@ -6020,8 +6020,8 @@ export class Game {
       const d = Math.hypot(bx + 0.5 - x, by + 0.5 - y, bz + 0.5 - z);
       if (d <= r) { this.repairBlock(bx, by, bz, damage * (1 - 0.5 * d / r)); this.loveLava(bx, by, bz); }
     }
-    // a routed creature gets one warm touch per explosion, whatever the radius (SKY.md §5.7)
-    this.router.blast({ x, y, z }, r, 'positive', true, 'item');
+    // Route one blast per target; the deity, not the radius or damage, sets its alliance worth (SKY.md §5.7).
+    this.router.blast({ x, y, z }, r, 'positive', true, 'explosion');
     for (const a of [...this.actors.all()]) {
       if (a.kind === 'player' || a.kind === 'sky' || !a.alive || a.spawning > 0) continue;
       const ab = a.body, ox = ab.x - x, oz = ab.z - z, d = Math.hypot(ox, ab.y + ab.h / 2 - y, oz);
