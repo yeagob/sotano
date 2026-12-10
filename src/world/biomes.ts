@@ -1,6 +1,6 @@
 import { OUTER_LANDMARK_KEYS, overlapStructures, ownOuterLandmarks, type OuterLandmarks, type Structure } from './outer-landmark';
 import { AIR, MAT } from '../content/materials';
-import { PORT_DEEP_DIVE_GENERATION, usesWestSea } from '../core/seed';
+import { usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { portApneaSeabed } from './port-apnea';
 import { hash3 } from '../core/rng';
 import { RELIEF_LOW, SEA, topMaterial, vnoise } from './void';
@@ -72,7 +72,7 @@ export class Biomes {
   private readonly sectors: readonly BiomeKind[];
 
   constructor(private readonly seed: number, readonly cx: number, readonly cz: number, genVersion = 52) {
-    this.deepPort = genVersion === PORT_DEEP_DIVE_GENERATION;
+    this.deepPort = usesHarbourUpgrade(genVersion);
     this.coastAxis = usesWestSea(genVersion) ? -1 : 1;
     this.sectors = this.coastAxis === -1 ? WEST_SEA_SECTORS : OLD_SECTORS;
     const reflected = (x: number) => cx + this.coastAxis * (x - cx);

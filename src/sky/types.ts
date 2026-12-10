@@ -139,6 +139,8 @@ export interface SkyWorldStats {
 
 export interface SkyWorldApi extends VoxelSpace {
   readonly layout: SkyLayout;
+  /** Replace the frontier formula without discarding player edits; touched shape chunks are remeshed. */
+  replaceLayout?(layout: SkyLayout, touched: readonly Shape[]): void;
   /** The formula alone, ignoring exceptions. */
   base(x: number, y: number, z: number): number;
   /** True only while the game places a block for the player (R2 sets it around tryPlace). */

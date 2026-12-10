@@ -218,6 +218,11 @@ export class Deity implements DeityApi {
     this.sync();
   }
 
+  /** Hydration is not a win: no drops, sounds, callbacks, achievements or combat ticks. */
+  restoreWon() {
+    this.wonFlag=true; this.actor.side='ally';this.actor.faction='self';this.actor.hits=this.def.hits;
+    this.level=2;this.core=WON;this.t=0;this.sync();
+  }
   get stage(): Stage { return this.level; }
   get won(): boolean { return this.wonFlag; }
 

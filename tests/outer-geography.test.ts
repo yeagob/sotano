@@ -101,6 +101,6 @@ describe('west sea and east mountain, only in generation 53', () => {
     expect([49,50,51,52,53,54,55,56].map(supportsOuterLandmarks)).toEqual([false,false,false,true,true,true,true,true]);
     expect(canReplayGeneration(gen,OUTER_STATIONS_GENERATION)).toBe(true);
     expect(canReplayGeneration(OUTER_STATIONS_GENERATION,gen)).toBe(false);
-    expect(sharedGeneration(seed,null)).toBe(56);
+    expect(sharedGeneration(seed,null)).toBe(57);
   });
 });
