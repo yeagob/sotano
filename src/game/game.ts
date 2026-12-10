@@ -1086,7 +1086,7 @@ export class Game {
     // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
-    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.startInputs.staircase);
+    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.startInputs.staircase, this.rng.genVersion);
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -6227,7 +6227,8 @@ export class Game {
       sfx3.reveal();
       // the brewed flask is left on the alembic; it is held up in both hands only when taken out (the pickup hold); the toast names it (lab.brewed)
       this.pickups.add('flask', x + (this.rng?.genVersion === 50 ? 0.5 : 1.5), y + 1, z + 0.5, this.room, null, PART_DROP_DELAY, flask);
-      this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
+      if (a.unlimited) this.hud.toastDrinkHint('lab.brewedUnlimited', { name: flaskName(flask) });
+      else this.hud.toastDrinkHint('lab.brewed', { name: flaskName(flask), left: BREWS - a.brews, total: BREWS });
     } else if (r === 'boil') {
       this.particles.burst(x + 0.5, y + 1, z + 0.5, pal('ink.ash'), 24, 2, 0.1);
       sfx.hit(3);
@@ -7897,6 +7898,12 @@ export class Game {
    *  the resume of a saved run in the order the stories grew (RUN-SAVE §7). */
   private growStory(i: number) {
     this.tree.grow(i);
+    const lab = this.tree.laboratory(i);
+    if (lab) {
+      const { x, y, z } = lab;
+      this.labs.set(this.stationKey(x, y, z), newAlembic(true));
+      this.alembicViews.add(x, y, z);
+    }
     // the branch courses run once their story has grown (src/world/course.ts)
     if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.map(b => new CourseRunner(b.pieces));
     if (!this.sandbox) this.planStoryLife(i);
