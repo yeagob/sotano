@@ -20,7 +20,7 @@
         },
         "roots-mend": {
           "north": { "id": "1-mend-n", "layout": "lesson", "title": "Mend", "text": "Good intentions close cracks. Crack a dirt block with bad ones, switch back, and mend it.", "image": "lesson/mend", "key": "polarity" },
-          "south": { "id": "1-mend-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart.", "image": "bestiary/mossling", "note": "Once for each Mossling." }
+          "south": { "id": "1-mend-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stand still beside it. It will slowly heal you for up to half a heart.", "image": "bestiary/mossling", "note": "Limit per Mossling." }
         },
         "roots-pit": {
           "north": { "id": "1-pit-n", "layout": "lesson", "title": "A way out", "text": "Too wide to jump, too deep to climb. Carry a block, set it against the wall, step up, build your way out.", "image": "lesson/pit", "key": "place" },

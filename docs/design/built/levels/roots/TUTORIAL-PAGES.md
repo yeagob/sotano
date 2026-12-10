@@ -60,7 +60,7 @@ The tables are generated from the English file; the Spanish file has the same id
 | dig N | 1-dig-n | lesson | Behind the wall | Every wall was once built to keep you safe. You can always break one, or build a better one. |  | lesson/behind-wall |
 | dig S | 1-dig-s | lesson | Break through | A wall stands in your way. Make your intentions bad and break it: the dirt in the middle gives way first. | cast | lesson/dig |
 | mend N | 1-mend-n | lesson | Mend | Good intentions close cracks. Crack a dirt block with bad ones, switch back, and mend it. | polarity | lesson/mend |
-| mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart. |  | bestiary/mossling |
+| mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stand still beside it. It will slowly heal you for up to half a heart. |  | bestiary/mossling |
 | pit N | 1-pit-n | lesson | A way out | Too wide to jump, too deep to climb. Carry a block, set it against the wall, step up, build your way out. | place | lesson/pit |
 | pit S | 1-pit-s | plate | Wonder (A creature of curiosity) | A paper moth that keeps you company from a distance. It never touches you and never fights. |  | bestiary/wonder |
 | bridge N | 1-bridge-n | lesson | A bridge | Stand at the edge, place a block in front of you, step onto it, and do it again. | place | lesson/bridge |
