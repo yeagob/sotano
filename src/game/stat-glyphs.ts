@@ -1,19 +1,19 @@
 // Seven-by-seven, hand-pixelled silhouettes; each hex pair is one seven-bit row.
 // Render in inherited ink rather than an emoji font: the silhouette survives grayscale.
-import { statLabel, type StatName } from '../core/stats';
+import { fmtStat, statLabel, type StatName } from '../core/stats';
 import { fmtNum, t } from '../i18n';
 import type { StatModSpec } from '../items/types';
 
 export const STAT_PIXELS = {
-  damage: '03070e1c385024',      // diagonal blade and guard
+  damage: '03070e1c385020',      // diagonal blade and guard
   fireRate: '00124900002449',    // staggered volleys
   shotSpeed: '0004027f020400',   // fast dart
-  range: '0041221408417f',       // distant marker/ruler
+  range: '1c224141090503',       // descending arrow on a parabolic arc
   gravity: '0808082a1c087f',     // down to ground
-  size: '631d2222221c63',        // expanding circumference
+  size: '631c2222221c63',        // expanding circumference
   luck: '14363608363614', // four leaves
-  mining: '3c1e0b08102040',     // pick
-  moveSpeed: '060606181f3f00',   // boot
+  mining: '3c0e0b19102060',     // pick
+  moveSpeed: '0e0e18181f3f1e',   // forward-leaning boot
   jump: '081c2a0808083e',        // launch
   airJumps: '081c2a00081c2a',   // stacked upward chevrons
   wallSlide: '41095129110901',   // down a wall
@@ -26,7 +26,7 @@ export const STAT_PIXELS = {
   crush: '7f08081c2a0077',       // broken base
   headbutt: '3e082a1c3e2222',    // head against ceiling
   maxHearts: '0036777f3e1c08',   // heart
-  invuln: '3e414955491408',      // shield, central glint
+  invuln: '7f41495d221408',      // shield with a central cross
   bombRadius: '08224149412208',   // blast ring
   bombDamage: '040e1c367f3e1c',   // lit bomb
   breath: '08081c2a6b6b22',      // lungs
@@ -63,6 +63,11 @@ export function statGlyph(stat: StatName): string {
   }
   const name = escape(statLabel(stat));
   return `<svg class="stat-glyph" data-stat="${stat}" role="img" aria-label="${name}" viewBox="-1 -1 9 9" width="20" height="20" fill="currentColor" shape-rendering="crispEdges" style="vertical-align:middle"><title>${name}</title><path d="${path}"/></svg>`;
+}
+
+/** The inventory is the visible legend; compact notices use statModsHtml instead. */
+export function statLegendRow(stat: StatName, value: number): string {
+  return `<div class="stat-entry"><dt><span class="stat-legend-icon" aria-hidden="true">${statGlyph(stat)}</span><span class="stat-label">${escape(statLabel(stat))}</span></dt><dd>${escape(fmtStat(stat, value))}</dd></div>`;
 }
 
 export function formattedMod(m: StatModSpec): string {

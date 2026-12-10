@@ -67,7 +67,7 @@ Built as a proposal ([TYPES-AND-VARIANTS](../../../built/laboratory/recipes/TYPE
 |---|---|
 | Is the type set by the path of the parts and the variant by the deepest kind? | Yes: four path types (Nimble, Lucid, Tender, Steadfast), three variants each (Tincture, Cordial, Elixir), and a tonic type for flesh alone |
 | The names Nimble, Lucid, Tender, Steadfast, Tincture, Cordial, Elixir, Mending Tonic, Full Restoring Draught and Echo, in English and Spanish | Proposals; the Spanish follows the English (Tintura ágil, Cordial lúcido, Elixir tierno, Tintura firme, Tónico reparador, Brebaje restaurador pleno, Eco de…) |
-| The stats of each type: body speed and jump, mind shot speed and range, emotion luck and recovery, will damage and fire rate | As listed; the numbers are targets until play confirms them |
+| The stats of each type: body speed and jump, mind shot speed and range, emotion luck and invulnerability, will damage and fire rate | As listed; the numbers are targets until play confirms them |
 | Does a block in the bulb count? | It is carried along and changes neither the type nor the variant; it changes which practice an Echo carries |
 | Which practices can an Echo carry? | Only practices whose whole effect is stats, of the four paths, from a treasure, boss or vault pool, without heart containers or carry. Miracles, practices with hooks or stacks, and gifts of the sky and the Covenant are left out |
 | Is the echoed practice fixed by the bulb or rolled? | Fixed by the bulb, so it can be learned; it never reads the seed |

@@ -1,4 +1,4 @@
-import { statGlyph } from './stat-glyphs';
+import { statLegendRow } from './stat-glyphs';
 import { potionStatReadout } from './potion-stat-readout';
 // DOM HUD. Isaac-style corner: hearts, bombs and keys (capped at 99); item icons; minimap and
 // floor; hand slots; the pickup banner (icon, quality, what it changed, new synergies) with a
@@ -12,7 +12,7 @@ import { heartQuarters, HEART } from '../entities/actors';
 import { bloodFill, heartCount } from '../entities/hearts';
 import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
-import { BASE_STATS, fmtStat, statLabel, type StatName } from '../core/stats';
+import { BASE_STATS, type StatName } from '../core/stats';
 import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
 import { chakraName, effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
@@ -2076,7 +2076,7 @@ export class Hud {
       : '';
 
     const order = [...new Set([...STAT_ORDER, ...Object.keys(BASE_STATS) as StatName[]])];
-    const stats = order.map(n => `<details class="stat-entry"><summary title="${esc(statLabel(n))}">${statGlyph(n)} ${esc(fmtStat(n,s[n]))}</summary><small>${esc(statLabel(n))}</small></details>`).join('');
+    const stats = order.map(n => statLegendRow(n, s[n])).join('');
 
     const bombIcon = this.lastPolarity === 'positive' ? HUD_ICONS.seedLove : HUD_ICONS.seed;
     const supplies = `<div class="supplies"><span><img src="${hudIconUrl(bombIcon)}" alt="${th('toll.bomb')}">${fmtNum(g.player.bombs)}</span>` +
@@ -2086,9 +2086,9 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}</section>` +
-      `<section class="right">${supplies}${tree}<details${this.expandedStats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><div class="stat-grid">${stats}</div></details></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.expandedStats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
-    for (const section of this.invEl.querySelectorAll<HTMLDetailsElement>('details:not(.stat-entry)')) {
+    for (const section of this.invEl.querySelectorAll<HTMLDetailsElement>('details')) {
       section.addEventListener('toggle', () => {
         if (!section.isConnected) return;
         if (section.querySelector('summary')?.dataset.id === 'chakras') this.expandedChakras = section.open;

@@ -1,7 +1,7 @@
 import { describe, expect, it, afterEach } from 'vitest';
 import { BASE_STATS, statLabel, type StatName } from '../src/core/stats';
-import { setLocale } from '../src/i18n';
-import { STAT_PIXELS, statGlyph, formattedMod } from '../src/game/stat-glyphs';
+import { setLocale, t } from '../src/i18n';
+import { STAT_PIXELS, statGlyph, formattedMod, statLegendRow, statModsHtml } from '../src/game/stat-glyphs';
 import { potionStatReadout } from '../src/game/potion-stat-readout';
 import { ECHO_ITEMS } from '../src/content/echo';
 
@@ -19,6 +19,26 @@ describe('stat readouts', () => {
       expect(statGlyph(stat)).toContain('aria-label="'+statLabel(stat)+'"');
       expect(statGlyph(stat)).toContain('shape-rendering="crispEdges"');
     }
+  });
+  it.each(['en','es'])('shows every text name in the inventory legend but not compact chips (%s)', lang => {
+    setLocale(lang);
+    for (const stat of Object.keys(BASE_STATS) as StatName[]) {
+      const row = statLegendRow(stat, BASE_STATS[stat]);
+      expect(row).toContain('<span class="stat-label">'+statLabel(stat)+'</span>');
+      expect(row).toContain('<dd>');
+      expect(row).not.toContain('<details');
+      expect(statModsHtml([{stat, layer:'add', value:1}])).not.toContain('class="stat-label"');
+    }
+  });
+  it.each([
+    ['en', 'Invulnerability', 'Shot Drop', 'invulnerability'],
+    ['es', 'Invulnerabilidad', 'Caída del disparo', 'invulnerabilidad'],
+  ] as const)('uses the same defensive stat name in descriptions and readouts (%s)', (lang, shield, drop, potionWord) => {
+    setLocale(lang);
+    expect(statLegendRow('invuln', BASE_STATS.invuln)).toContain('>' + shield + '</span>');
+    expect(statModsHtml([{stat:'invuln',layer:'mul',value:1.2}])).toContain('title="' + shield + '"');
+    expect(statLabel('gravity')).toBe(drop);
+    expect(t('potion.tender-elixir.effect', { rooms: 60 })).toContain(potionWord);
   });
   it('distinguishes add, multiply and replace and keeps signed time units', () => {
     setLocale('en');
