@@ -292,7 +292,7 @@ describe('the worm of the deep desert (#354)', () => {
     expect(copy.tamed).toBe(false);
     copy.loadState({ ...old, warmth: 12, tamed: true });
     expect(copy.tamed).toBe(true);
-    expect(copy.warmth).toBe(WORM.tamePower);
+    expect(copy.warmth).toBe(12);
   });
 
   it('is tame after exactly 1000 positive intention power', () => {

@@ -228,7 +228,7 @@ export class SandWorm {
     this.t = 0;
     this.shoveContact = null;
     this.shoveRecoverAt = 0;
-    this.warmth = s.tamed ? WORM.tamePower : Math.min(Math.max(0, s.warmth), WORM.tamePower - Number.EPSILON * WORM.tamePower); this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
+    this.warmth = Math.min(Math.max(0, s.warmth), s.tamed ? WORM.tamePower : WORM.tamePower - Number.EPSILON * WORM.tamePower); this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
     this.previousFeet = null;
     this.sanctuary = s.sanctuary === true;
     this.appearances = s.appearances;
