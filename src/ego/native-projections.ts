@@ -8,7 +8,19 @@ import { egoCaveSafe } from '../world/ego-cave';
 import type { CaveActorAdapter, CaveSpawn, ProjectionSnapshot } from './realm-runtime';
 
 // Deep projection definitions, never bosses/presences or summoned child definitions.
-const KINDS=['doubt','rumination','gloom','numbness','isolation','second-guessing','paralysis','undertow'] as const;
+export const EGO_CAVE_PROJECTION_KINDS=['doubt','rumination','gloom','numbness','isolation','second-guessing','paralysis','undertow'] as const;
+
+/** Use every deep-cave projection before repeating one. Seeded separately
+ * from the fixed cave slots, so this never changes their saved identities. */
+export function egoSummonKind(seed:number,ordinal:number):typeof EGO_CAVE_PROJECTION_KINDS[number] {
+  const order=[...EGO_CAVE_PROJECTION_KINDS];
+  for(let i=order.length-1;i>0;i--){
+    const j=Math.min(i,Math.floor(hash3(seed,i,0,882)*(i+1)));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  const i=Math.max(0,Math.floor(ordinal));
+  return order[(i+Math.floor(i/order.length))%order.length];
+}
 export interface NativeCaveProjectionHost {
   readonly enemies:Enemies;
   readonly seed:number;
@@ -23,8 +35,8 @@ const finite=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n);
 export function nativeCaveProjections(host:NativeCaveProjectionHost):CaveActorAdapter<Enemy> {
   return {
     spawn(spec:CaveSpawn,saved:ProjectionSnapshot|undefined) {
-      const idx=Math.min(KINDS.length-1,Math.floor(hash3(host.seed,spec.chunk,spec.slot,881)*KINDS.length));
-      const def=ENEMY_BY_ID.get(KINDS[idx]);if(!def)return null;
+      const idx=Math.min(EGO_CAVE_PROJECTION_KINDS.length-1,Math.floor(hash3(host.seed,spec.chunk,spec.slot,881)*EGO_CAVE_PROJECTION_KINDS.length));
+      const def=ENEMY_BY_ID.get(EGO_CAVE_PROJECTION_KINDS[idx]);if(!def)return null;
       const p=spec.position;
       // A malformed save never teleports actors out of the walkable cave or heals
       // their damage. A native snapshot belongs to exactly this deterministic slot.

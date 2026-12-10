@@ -234,7 +234,7 @@ import { EgoCaveWorld } from '../ego/cave-world';
 import { EGO_ARENA, EGO_CAVE_FOG, EGO_CAVE_AMBIENT, egoCaveSafe } from '../world/ego-cave';
 import { createEgoSteering } from '../ego/native-steering';
 import { EgoRealmRuntime } from '../ego/realm-runtime';
-import { nativeCaveProjections } from '../ego/native-projections';
+import { egoSummonKind, nativeCaveProjections } from '../ego/native-projections';
 import { EGO_BOSS_START_Z, EGO_CHARGE_DAMAGE, EGO_DISSOLVE_SECONDS, launchEgoCharge, SeparationEncounter } from '../ego/separation-encounter';
 import { EgoAttackSound } from '../ego/attack-sound';
 import { SeparationFace } from '../ego/separation-face';
@@ -501,6 +501,7 @@ export class Game {
   private egoSaveClock = 0;
   private egoSteps = 0;
   private egoMinions: Enemy[] = [];
+  private egoSummonMade = 0;
   private realm: RealmKind = 'dungeon';
   /** The inactive world's set: the dungeon's while in the sky, the sky's below. Null until the sky is first reached. */
   private stash: RealmSet | null = null;
@@ -9443,7 +9444,7 @@ export class Game {
     this.egoAttackSound?.dispose(); this.egoAttackSound=null;
     this.hud.bossBar(null);
     this.egoEncounter = this.egoWorld = this.egoScene = null;
-    this.egoBase = this.egoPhase = null; this.egoMinions = [];
+    this.egoBase = this.egoPhase = null; this.egoMinions = []; this.egoSummonMade=0;
     this.egoSaveClock = this.egoShot = this.egoLava = this.egoSteps = 0;
   }
 
@@ -9486,6 +9487,7 @@ export class Game {
   }
 
   private enterEgoCave(resume: boolean) {
+    this.egoSummonMade=0;
     this.egoCollapse?.dispose(); this.egoCollapse = null;
     this.egoScene = new THREE.Scene();
     const caveFog=pal(EGO_CAVE_FOG.token);
@@ -9758,10 +9760,12 @@ export class Game {
     const band=encounter.reinforcementPulse;
     const n=encounter.reinforcementCount(living,EGO_SUMMON_CAP-living);
     if(!n)return;
-    const def=ENEMY_BY_ID.get('doubt') ?? [...ENEMY_BY_ID.values()].find(d=>d.kind!=='boss')!;
     const b=this.player.body;
     const occupied=enemies.list.filter(e=>e.alive).map(e=>e.body);
     for(const p of egoSummonBand(rt,b,this.player.forward,band,occupied,n)){
+      const def=ENEMY_BY_ID.get(egoSummonKind(this.seed,this.egoSummonMade));
+      if(!def)continue;
+      this.egoSummonMade++;
       const e=enemies.spawn(def,this.actors.newId(),this.player.room,p.x,p.y,p.z,birthHp(def),def.speed,def.contactDamage,new Set([EGO_SUMMON_TAG]));
       e.targetId=this.player.id;
       this.egoMinions.push(e);
