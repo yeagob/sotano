@@ -1338,6 +1338,8 @@ export const ES: Catalog = {
     'achievement.meditation.hour.desc': 'Medita una hora en total, sumando todas las meditaciones terminadas.',
     'achievement.brew.first.name': 'Primera destilación',
     'achievement.brew.first.desc': 'Destila una poción en un alambique por primera vez.',
+    'achievement.brew.rebirth.name': 'Tecla R',
+    'achievement.brew.rebirth.desc': 'Elabora una vez el Brebaje del renacer, por cualquiera de sus dos recetas.',
     'achievement.desert.worm.ridden.name': 'Jinete de las arenas',
     'achievement.desert.worm.slain.name': 'Hacedor de muerte',
     'achievement.desert.worm.slain.desc': 'Haz que el gran gusano del desierto profundo se trague tres explosiones.',

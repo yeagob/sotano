@@ -1345,6 +1345,8 @@ const messages = {
   'achievement.meditation.hour.desc': 'Sit for one hour in total, across every finished meditation.',
   'achievement.brew.first.name': 'First Distillation',
   'achievement.brew.first.desc': 'Brew a potion in an alembic for the first time.',
+  'achievement.brew.rebirth.name': 'R Key',
+  'achievement.brew.rebirth.desc': 'Brew the Rebirth Draught once, by either recipe.',
   'achievement.desert.worm.ridden.name': 'Rider of the Sands',
   'achievement.desert.worm.slain.name': 'Deathmaker',
   'achievement.desert.worm.slain.desc': 'Make the great worm of the deep desert swallow three explosions.',
