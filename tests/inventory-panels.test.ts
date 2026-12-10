@@ -37,10 +37,10 @@ describe('inventory panel defaults and chakra reveal', () => {
     const first = new InventoryPanels();
     first.observeChakras(true);
     first.stats = false;
-    const second = new InventoryPanels();
-    expect(second.stats).toBe(true);
-    expect(second.chakras).toBe(false);
-    second.observeChakras(true);
-    expect(second.chakras).toBe(true);
+    first.reset();
+    expect(first.stats).toBe(true);
+    expect(first.chakras).toBe(false);
+    first.observeChakras(true);
+    expect(first.chakras).toBe(true);
   });
 });
