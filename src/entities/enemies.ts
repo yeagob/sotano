@@ -560,6 +560,8 @@ export class Enemies {
         e.spec.behaviour.update(e, ctx);
         if (this.escortHost && isAlly(e)) this.escort(e, actors, dt);
       }
+      // A Mossling offering rest remains beside the player without changing its physical size.
+      if (e.def === 'mossling' && e.mossRestActive) { e.wishX = 0; e.wishZ = 0; }
       // leash: an enemy that wandered out of its room heads back to the centre of its home cell (a
       // room's space may be any shape, its home cell is always open)
       const rm = host.room(e.room);
@@ -1098,12 +1100,13 @@ export class Enemies {
     // face its target (or keep the last heading)
     const you = this.still.has(e.id) ? this.escortHost?.player() : null;
     const t = you ?? (e.targetId >= 0 ? this.host.actor(e.targetId) : undefined);
-    if (t) v.group.rotation.y = Math.atan2(t.body.x - b.x, t.body.z - b.z);
+    if (e.def === 'mossling' && e.mossRestActive && e.face !== undefined) v.group.rotation.y = e.face;
+    else if (t) v.group.rotation.y = Math.atan2(t.body.x - b.x, t.body.z - b.z);
     else if (e.face !== undefined) v.group.rotation.y = e.face;
     // materialise: grow from nothing with a wobble
     const birth = e.spawning > 0 ? Math.max(0.05, 1 - e.spawning / SPAWN_TIME) : 1;
     // the wind-up swells the body, unless its definition says it telegraphs by light alone (`swells: false`)
-    const swell = e.spec.swells === false ? 0 : e.pulse;
+    const swell = e.def === 'mossling' && e.mossRestActive ? 0.4 + 0.35 * Math.sin(this.time * 4) : e.spec.swells === false ? 0 : e.pulse;
     const pulse = 1 + swell * 0.35;
     const s = e.scale * birth;
     v.group.scale.set(s * pulse, s * (1 + swell * 0.2), s * pulse);
