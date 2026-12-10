@@ -37,7 +37,7 @@ describe('plant and mineral recipes', () => {
         if (f.potion === ECHO) expect(ECHO_ITEMS.some(item => item.id === f.echo)).toBe(true);
         expect(resolve([...order, MAT.ice]).potion).toBe(recipe.potion);
       }
-      const page = recipeBook().potions.find(p => p.potion === recipe.potion)!;
+      const page = recipeBook('plant-mineral').potions.find(p => p.potion === recipe.potion)!;
       expect(page.ways.some(w => w.kind === 'recipe' && w.ingredients.length === 2
         && w.ingredients.every((g, i) => g.kind === 'materials' && g.materials[0] === bulb[i]))).toBe(true);
     }
@@ -45,7 +45,7 @@ describe('plant and mineral recipes', () => {
   it('renders every ingredient in both languages', () => {
     for (const language of ['en', 'es'] as const) {
       setLocale(language);
-      const html = recipeBookHtml(recipeBook(), { flask: id => id, material: id => String(id) }, 'keyboard');
+      const html = recipeBookHtml(recipeBook('plant-mineral'), { flask: id => id, material: id => String(id) }, 'keyboard');
       for (const r of VEGAN_RECIPES) for (const s of r.slots) if ('materials' in s) {
         expect(html).toContain(materialName(s.materials[0]));
       }
