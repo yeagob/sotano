@@ -30,7 +30,7 @@ function rig(geometry: Partial<MountainWildlifeHost> = {}) {
         body:body(p.x,p.y,p.z,spec.size[0],spec.size[1]), frozen:0, hold:0, fear:0, fearRest:0, thaw:0, flash:0, pulse:0 } as Enemy;
       actors.push(e); return e;
     },
-    remove: e=>{ e.alive=false; }, pose:()=>{}, cue:(cue)=>{cues.push(cue);}, wind:(p)=>{air.push(p);},
+    remove: e=>{ e.alive=false; }, tame: e=>{ e.faction='self'; }, pose:()=>{}, cue:(cue)=>{cues.push(cue);}, wind:(p)=>{air.push(p);},
     ram:(_e,d,edge)=>{ (edge?ignored:damage).push(d); return true; }, gust:(d,_edge,dt)=>{air.push(d);gustTime+=dt;}, dive:(_e,d)=>{dives.push(d);return true;},
     ...geometry,
   };
@@ -182,11 +182,26 @@ describe('mountain territorial projections (#697)',()=>{
     }
   });
 
+  it('befriends present and future wildlife with Faith and preserves released slots on reload',()=>{
+    const r=rig(), p=body(r.x+5,0,r.z);
+    r.system.update(.05,p,true,true);
+    expect(r.actors[0].faction).toBe('projection');
+    r.system.setFaith(true);
+    expect(r.actors[0].faction).toBe('self');
+    expect(r.system.snapshot()).toHaveLength(MOUNTAIN_SLOT_COUNT);
+    const copy=rig(); copy.system.restore(r.system.snapshot());
+    copy.system.setFaith(true); copy.system.update(.05,p,true,true);
+    expect(copy.actors[0].faction).toBe('self');
+    expect(copy.damage).toHaveLength(0);
+    const released=rig(); released.system.restore([[0,'released']]); released.system.setFaith(true);
+    expect(released.system.snapshot()).toContainEqual([0,'released']);
+  });
+
   it('finds supported mirrored territories from foot to summit outside paths across twelve real worlds, never moves a voxel',()=>{
-    for (const version of [52,53]) for (const seed of [0,7,42,0xbeef,0xf00d,0xffffffff]) {
+    for (const version of [50,51,52,53,54]) for (const seed of [0,7,42,0xbeef,0xf00d,0xffffffff]) {
       const run=new RunRandom(seed,version), cx=WORLD_SIZE.sx>>1,cz=WORLD_SIZE.sz>>1;
       const t=new Mountains(run.fork('mountains'),cx,cz,SURFACE_Y,WORLD_SIZE,outerLandmarkFactoryForRun(run),version);
-      const {x,z}=t.biomes.temple, plan=t.biomes.outerLandmarks!.mountain!.structure;
+      const {x,z}=t.biomes.temple, plan=t.biomes.outerLandmarks?.mountain?.structure;
       const slots=mountainWildlifeSlots(x,z,cx), base=t.editVersion, spawnAt:Vec3[]=[];
       const h=rig({
         solid: (xx,yy,zz)=>t.block(xx,yy,zz)!==AIR,
@@ -194,7 +209,7 @@ describe('mountain territorial projections (#697)',()=>{
         legal:(xx,zz)=>{
           const a=Math.floor(xx),b=Math.floor(zz);
           return t.biomeAt(a,b)===BIOME.mountains
-            && (a<plan.x0-3||a>plan.x1+3||b<plan.z0-3||b>plan.z1+3);
+            && (!plan||a<plan.x0-3||a>plan.x1+3||b<plan.z0-3||b>plan.z1+3);
         },
       }).host;
       const spawn=h.spawn;

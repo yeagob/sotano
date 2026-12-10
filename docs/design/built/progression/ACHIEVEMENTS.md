@@ -112,7 +112,7 @@ The tutorial finishes when the current page advances into page 7, the hidden boo
 | `landmark.ice` | Physical pickup `ice:thoughtstopping` (Thought Stopping) | A Quiet Mind | Una mente en calma |
 | `landmark.port` | Physical pickup `port:freediving` (Wu Wei, previously Freediving) | Below the Noise | Bajo el ruido |
 | `landmark.desert.journey` | Physical pickup `desert:journey` (Journey) | Traveler of the Dunes | Viajero de las dunas |
-| `landmark.mountain` | Physical pickup `mountain:selfefficacy` (Self-Efficacy) | I Can Take the Step | Me atrevo a dar el paso |
+| `landmark.mountain` | Physical pickup `mountain:selfefficacy` (Faith) | I Can Take the Step | Me atrevo a dar el paso |
 
 Page 69 stays active under its original ID, as Nice in English and Naaiiss in Spanish.
 

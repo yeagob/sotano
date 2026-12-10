@@ -3961,14 +3961,14 @@ export class Game {
   /** Mountain wildlife occupies native projection slots, without changing the terrain or dungeon rosters. */
   private newMountainWildlife(sandbox: boolean): MountainWildlife | null {
     const t=this.dw.terrain, plan=t?.biomes.outerLandmarks?.mountain?.structure;
-    if (!t || !plan || sandbox || this.backdropOnly) return null;
+    if (!t || sandbox || this.backdropOnly) return null;
     const {x,z}=t.biomes.temple, p=t.surfaceY;
     return new MountainWildlife(x,z,t.cx,{
       solid: (xx,y,zz)=>this.solid(xx,y,zz),
       ground: (xx,zz)=>p+t.height(xx,zz)+1,
       legal: (xx,zz)=>{
         xx=Math.floor(xx); zz=Math.floor(zz);
-        return (xx<plan.x0-3 || xx>plan.x1+3 || zz<plan.z0-3 || zz>plan.z1+3)
+        return (!plan || xx<plan.x0-3 || xx>plan.x1+3 || zz<plan.z0-3 || zz>plan.z1+3)
           && t.biomeAt(xx,zz)===BIOME.mountains;
       },
       spawn: (species, at, allied)=>{
@@ -3979,6 +3979,7 @@ export class Game {
         return e;
       },
       remove: e=>this.removeHabitatMember(e),
+      tame: e=>{ e.hp=convertedHp(e.maxHp); this.setFaction(e, 'self', 'polarity'); },
       pose: (e, frame)=>{
         const v=this.enemies.viewOf(e.id);
         if (v) poseMountainWildlife(v, frame);
@@ -4029,7 +4030,8 @@ export class Game {
     this.habitats.update(dt, b.x, b.y, b.z);
     this.harbour?.update(dt, b, b.h);
     this.harbourShark?.update(dt, b, b.h, this.player.eyeHeight);
-    this.mountainWildlife?.update(dt,b,b.y>SURFACE_Y+8,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
+    this.mountainWildlife?.setFaith(this.inventory.has('selfefficacy'));
+    this.mountainWildlife?.update(dt,b,b.y>=SURFACE_Y,this.player.alive&&!this.player.ghost&&!this.player.flying&&!this.player.carried);
     if (this.portFittings) { this.portFittings.update(b.x, b.z, this.dw.terrain!.editVersion); }
   }
 

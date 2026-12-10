@@ -1311,7 +1311,7 @@ export const ES: Catalog = {
     'achievement.landmark.desert.journey.desc': 'Recoge Journey dentro del castillo de diamante.',
     'achievement.landmark.port.desc': 'Recoge Wu Wei bajo el mar, junto al puerto.',
     'achievement.landmark.mountain.name': 'Me atrevo a dar el paso',
-    'achievement.landmark.mountain.desc': 'Recoge Autoeficacia en el templo de la montaña.',
+    'achievement.landmark.mountain.desc': 'Recoge Fe en el templo de la montaña.',
     'achievement.book.page.54.name': 'Número de la suerte',
     'achievement.book.page.54.desc': 'Llega a la página 54 del libro de las raíces.',
     'achievement.book.page.69.name': 'Naaiiss',
@@ -1737,9 +1737,9 @@ export const ES: Catalog = {
         inspiredBy: 'la detención del pensamiento (terapia cognitivo-conductual)',
       },
       selfefficacy: {
-        name: 'Autoeficacia',
+        name: 'Fe',
         description: 'Creer que puedes subir hace posible la subida.',
-        effect: 'Una proyección golpeada por una intención huye de ti durante 3 segundos en lugar de atacar, y luego no puede volver a asustarse durante 5 a 10 segundos. Alcance +1 bloque.',
+        effect: 'Una proyección golpeada por una intención huye de ti durante 3 segundos en lugar de atacar, y luego no puede volver a asustarse durante 5 a 10 segundos. Las cabras y águilas de la montaña se vuelven aliadas. Alcance +1 bloque.',
         inspiredBy: 'la autoeficacia (Albert Bandura, 1977)',
       },
       selfcompassion: {
