@@ -113,7 +113,15 @@ describe('the diamond castle (#661)', () => {
       expect(worm.support(body, false)).toBe('mounted');
       for (let i = 0; i < WORM.tameHits; i++) worm.intention(h.x, h.top - 1, h.z, true);
       expect(worm.seated).toBe(true);
-      for (let k = 0; k < 1800 && worm.head.z < castle.gate.z+20; k++) { worm.steer(0, 1); step(); }
+      let riderSamples = 0;
+      for (let k = 0; k < 1800 && worm.head.z < castle.gate.z+20; k++) {
+        worm.steer(0, 1); step(); worm.carry(body, 1/60);
+        if (body.z > castle.gate.z - 1 && body.z < castle.gate.z + 8) {
+          expect(boxHits((x,y,z)=>w.solid(x,y,z),body.x,body.y + .01,body.z,body.hw,body.h-.01), 'mounted clearance').toBe(false);
+          riderSamples++;
+        }
+      }
+      expect(riderSamples).toBeGreaterThan(45);
     }
     for (let k = 0; k < 240 && fall.pending; k++) fall.step(w);
     expect(wall()).toBe(AIR);

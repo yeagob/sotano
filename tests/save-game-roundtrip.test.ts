@@ -441,6 +441,14 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     expect((h as Any).wormRng.state()).toEqual(x.wormRng.state());
   });
 
+  it('worm: Continue preserves refuge and remaining active sand time without re-rolling', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    x.worm.loadState({ ...x.worm.saveState(), state: 'dead', sanctuary: true, returnRemaining: 83.5 });
+    const { h } = await roundTrip(g);
+    expect((h as Any).worm.saveState()).toMatchObject({ state: 'dead', sanctuary: true, returnRemaining: 83.5 });
+    expect((h as Any).wormRng.state()).toEqual(x.wormRng.state());
+  });
+
   it('worm: a worm that is up refuses the save', T, async () => {
     const g = await calmGame(), x = g as Any;
     x.worm.state = 'cruise';
