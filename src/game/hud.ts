@@ -2032,6 +2032,10 @@ export class Hud {
 
   private readonly inventoryPanels = new InventoryPanels();
 
+  resetInventoryPanels(): void {
+    this.inventoryPanels.reset();
+  }
+
   /** Remember a first unlock even if the player loses it before opening the inventory. */
   noteChakraUnlocked(): void {
     this.inventoryPanels.observeChakras(true);
