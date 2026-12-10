@@ -27,7 +27,7 @@
           "south": { "id": "1-imagination-s", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder" }
         },
         "roots-bridge": {
-          "north": { "id": "1-map-n", "layout": "lesson", "title": "Map", "text": "See where you are and which rooms you know. Zoom with + and −. Colored dots mark nearby visible items.", "image": "lesson/ring", "key": "map" },
+          "north": { "id": "1-map-n", "layout": "lesson", "title": "Map", "text": "Open the map from the menu. Use + and −. Dots mark uncollected items in every room you’ve visited on this floor.", "image": "lesson/ring", "key": "map" },
           "south": { "id": "1-bridge-s", "layout": "plate", "title": "Rootling", "subtitle": "A creature of the roots", "text": "It potters along on two short legs, never too close to you and never too far away.", "image": "bestiary/rootling", "note": "Grown three times: a gift?" }
         },
         "roots-seal": {
@@ -1298,7 +1298,7 @@
     "roots-step": { "south": { "id": "easy-step-s", "layout": "lesson", "title": "Take, place, jump", "text": "{place} sets a block where you look. Your steps are still here; further down, build your own.", "key": "place", "image": "lesson/step" } },
     "roots-dig": { "south": { "id": "easy-dig-s", "layout": "lesson", "title": "Broken through", "text": "This wall once stood in your way. You broke it, and the way stays open. Bad intentions break; good ones mend.", "key": "cast", "image": "lesson/dig" } },
     "roots-pit": { "north": { "id": "easy-pit-n", "layout": "lesson", "title": "The way out", "text": "You built your way out of here once, and the roots kept your steps. Deeper down: carry a block, set it, step up.", "key": "place", "image": "lesson/pit" } },
-    "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Map", "text": "See where you are and which rooms you know. Zoom with + and −. Colored dots mark nearby visible items.", "key": "map", "image": "lesson/ring" } },
+    "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Map", "text": "Open the map from the menu. Use + and −. Dots mark uncollected items in every room you’ve visited on this floor.", "key": "map", "image": "lesson/ring" } },
     "roots-seal": { "south": { "id": "easy-seal-s", "layout": "lesson", "title": "Bombs", "text": "The obsidian seal is gone. Deeper down, obsidian is too hard for intentions: drop a bomb with bad ones.", "key": "bomb", "image": "lesson/bomb" } }
   }
 }

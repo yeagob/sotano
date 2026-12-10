@@ -27,7 +27,7 @@
           "south": { "id": "1-imagination-s", "layout": "plate", "title": "Seres de la imaginación", "subtitle": "Maravilla", "text": "Viven en las raíces y el árbol. Las intenciones positivas los hacen crecer; las negativas pueden ocultarlos.", "image": "bestiary/wonder" }
         },
         "roots-bridge": {
-          "north": { "id": "1-map-n", "layout": "lesson", "title": "Mapa", "text": "Mira dónde estás y qué salas conoces. Acerca con + o aleja con −. Los puntos de color son objetos cercanos visibles.", "image": "lesson/ring", "key": "map" },
+          "north": { "id": "1-map-n", "layout": "lesson", "title": "Mapa", "text": "Abre el mapa en el menú. Usa + y −. Los puntos marcan objetos sin recoger en todas las salas visitadas del piso.", "image": "lesson/ring", "key": "map" },
           "south": { "id": "1-bridge-s", "layout": "plate", "title": "Raicilla", "subtitle": "Una criatura de las raíces", "text": "Pasea sobre dos patitas cortas, ni muy cerca de ti ni muy lejos.", "image": "bestiary/rootling", "note": "Hazla crecer: quizá un regalo." }
         },
         "roots-seal": {
@@ -1298,7 +1298,7 @@
     "roots-step": { "south": { "id": "easy-step-s", "layout": "lesson", "title": "Coge, pon y salta", "text": "Con {place} pones un bloque donde miras. Tus escalones siguen; haz los tuyos.", "key": "place", "image": "lesson/step" } },
     "roots-dig": { "south": { "id": "easy-dig-s", "layout": "lesson", "title": "Paso abierto", "text": "Este muro te cortaba el paso. Lo rompiste, y el paso sigue abierto. Las intenciones malas rompen; las buenas reparan.", "key": "cast", "image": "lesson/dig" } },
     "roots-pit": { "north": { "id": "easy-pit-n", "layout": "lesson", "title": "La salida", "text": "Una vez saliste de aquí construyendo, y las raíces guardaron tus pasos. Más abajo: lleva un bloque, ponlo y súbete.", "key": "place", "image": "lesson/pit" } },
-    "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Mapa", "text": "Mira dónde estás y qué salas conoces. Acerca con + o aleja con −. Los puntos de color son objetos cercanos visibles.", "key": "map", "image": "lesson/ring" } },
+    "roots-bridge": { "north": { "id": "easy-bridge-n", "layout": "lesson", "title": "Mapa", "text": "Abre el mapa en el menú. Usa + y −. Los puntos marcan objetos sin recoger en todas las salas visitadas del piso.", "key": "map", "image": "lesson/ring" } },
     "roots-seal": { "south": { "id": "easy-seal-s", "layout": "lesson", "title": "Bombas", "text": "El sello de obsidiana ya no está. Más abajo, la obsidiana es demasiado dura: suelta una bomba con intenciones malas.", "key": "bomb", "image": "lesson/bomb" } }
   }
 }
