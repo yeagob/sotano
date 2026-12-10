@@ -52,7 +52,7 @@ import { AchievementKeeper, cardKeys, noticeMillis, sittingPayload, tollMayOpen,
 import { HeightWatch } from './height-watch';
 import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsPracticeY, rootsSites, type RootsSite } from './roots-draws';
 import { callActive, chestAnswersCall, RootsCall } from './roots-call';
-import { offerPedestal, rollChestContents, rollChestFlask } from './chest-draws';
+import { offerPedestal, rollChestContents, rollChestFlask, rollChestKeyBonus } from './chest-draws';
 import { STILLNESS_TAG } from '../content/bosses/shadow';
 import { summonPool } from '../content/bosses/summons';
 import { cellOverlap, cellTaken, PLACE_NUDGE_CLEAR, PLACE_NUDGE_MAX, type CellOverlap } from './placement';
@@ -6807,7 +6807,7 @@ export class Game {
       if (cost > 0) { this.hud.toast('toast.chestUnlocked', { n: cost }); sfx2.unlock(); } else sfx2.key();
       sfx3.creak();
     }
-    const out: { type: PickupKind | 'item' | 'flask'; def: ItemDef | null; potion?: PotionId }[] = [];
+    const out: { type: PickupKind | 'item' | 'flask'; def: ItemDef | null; potion?: PotionId; heart?: HeartKind }[] = [];
     if (s.item) out.push({ type: 'item', def: this.pedestalDef(s) });
     else if (reward) out.push({ type: 'item', def: reward });
     else {
@@ -6826,11 +6826,19 @@ export class Game {
       const flaskRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'flask') : this.rng.fork('chest', 'flask', s.x, s.y, s.z);
       const potion = rollChestFlask(flaskRng, s.keys, out.some(piece => piece.type === 'item'));
       if (potion) out.push({ type: 'flask', def: null, potion });
+      // Keyed bonuses use their own coordinate fork: legacy floor loot draws never move.
+      const bonusRng = s.outerId ? this.rng.fork('outer', 'chest', s.outerId, 'key-bonus') : this.rng.fork('chest', 'key-bonus', s.x, s.y, s.z);
+      const bonus = rollChestKeyBonus(bonusRng, s.keys, out.some(piece => piece.type === 'item'), !!potion);
+      if (bonus === 'practice') {
+        const def = ITEM_BY_ID.get(this.pools.drawRuntime('treasure', bonusRng));
+        if (def) out.push({ type: 'item', def });
+      }
+      if (bonus === 'blood') out.push({ type: 'heart', def: null, heart: 'blood' });
     }
     devlog.line(`chest ${cell(s.x, s.y, s.z)}: opened for ${cost} key(s), contents ${out.map(o => o.type === 'item' ? (o.def?.id ?? 'none') : o.potion ? `flask ${o.potion}` : o.type).join(', ') || 'nothing'}`);
     out.forEach((o, i) => this.spits.push({ t: lead + i * 0.16, run: () => {
       const spread = out.length > 1 ? (i / (out.length - 1) - 0.5) * 1.1 : 0;
-      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6, o.potion ? { potion: o.potion } : null);
+      const p: Pickup = this.pickups.add(o.type, cx, s.y + 1.02, cz, s.room, o.def, 0.6, o.potion ? { potion: o.potion } : null, o.heart);
       const speed = (o.type === 'item' ? 1.7 : 1.5) / 0.68;
       this.ejectReward(p, speed, 6.5, spread);
       this.particles.burst(cx, s.y + 1, cz, pal('light.gold'), o.type === 'item' ? 22 : 10, 2.5, 0.07);

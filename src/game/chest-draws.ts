@@ -20,6 +20,16 @@ export function chestFlaskChance(keys: number, hasPractice: boolean): number {
   return hasPractice ? CHEST_FLASK : CHEST_FLASK + CHEST_FLASK_PER_KEY_WITHOUT_PRACTICE * keys;
 }
 
+/** A single additional keyed reward lane: practice or blood, never both or an extra flask. */
+export function rollChestKeyBonus(rng: Rng, keys: number, hasPractice: boolean, hasFlask: boolean): 'practice' | 'blood' | null {
+  const k = Math.max(0, Math.min(3, keys));
+  if (!k || hasFlask) return null;
+  const roll = rng.next();
+  if (!hasPractice && roll < 0.05 * k) return 'practice';
+  if (roll < (hasPractice ? 0.05 : 0.10) * k) return 'blood';
+  return null;
+}
+
 /** The flask of a chest: null for most, else a potion (nine in ten) or a meal (one in ten at the base chance; issue #610). */
 export function rollChestFlask(rng: Rng, keys: number, hasPractice: boolean): PotionId | null {
   if (!rng.chance(chestFlaskChance(keys, hasPractice))) { return null; }
