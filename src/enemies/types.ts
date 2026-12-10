@@ -123,6 +123,9 @@ export interface Enemy extends Actor {
   elemT: number;
   /** Optional roomless swimming animation, authored by the controller rather than its physics velocity. */
   swimTail?: number;
+  /** Ephemeral Mossling rest animation; budget is stored separately in tags. */
+  mossRest?: { elapsed: number; ending: number; notified: boolean };
+  mossRestActive?: boolean;
   /** Visual-only: hit flash and scale pulse. */
   flash: number;
   /** Whether the current impact flash is a positive intention. */
