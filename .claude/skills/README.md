@@ -24,6 +24,7 @@ Choose the rows whose triggers match the task. Open only those `SKILL.md` files 
 | Anything visible: art, textures, icons, HUD or particles | [Art](sotano-art/SKILL.md): art guide and decision ledger. |
 | Lighting, shadows, emission, glow or performance budget | [Lighting](sotano-lighting/SKILL.md): update [the lighting ledger](../../docs/art/LIGHTING.md) in the same change. |
 | Text the player can read | [Localization](sotano-i18n/SKILL.md): English and Spanish. |
+| Stat glyphs, units, deltas and numeric combat readouts | [Stats](sotano-stats/SKILL.md). |
 | Overlay, popup, toast, banner, card or dialog | [Popups](sotano-popups/SKILL.md): reuse the shared presentation patterns. |
 | Input verbs, bindings, touch, mouse or gamepad | [Controls](sotano-controls/SKILL.md). |
 | Audio effects or an audible new or changed feature | [Sound](sotano-sound/SKILL.md). |

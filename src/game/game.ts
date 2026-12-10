@@ -44,7 +44,7 @@ import { calmRefusal, type CalmView } from '../save/run-calm';
 import type { RunAutosave } from '../save/run-autosave';
 import { captureWorld, restoreWorld } from '../save/run-world';
 import { beingDef, carriedFrom, carriedPlain } from './run-carried';
-import { flaskEffect, flaskName } from '../content/potion-text';
+import { flaskName } from '../content/potion-text';
 import { heartTollPlan, tollIndex } from './toll';
 import { adoptMeta, defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaState, type MetaStore } from './meta';
 import { debugRootsPage, openRoots, roomKeyOf, type RootsKeeper, type WallSink } from './roots-keeper';
@@ -6297,7 +6297,7 @@ export class Game {
     });
     this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(def.liquid), 16, 1.2, 0.05);
     sfx.pickup();
-    this.hud.toastWithNotices('potion.drunk', lines, { name: flaskName(top), effect: flaskEffect(top) });
+    this.hud.toastPotionDrink(top, lines);
   }
 
   private potionsEnded(ended: readonly Flask[]) {
@@ -6601,7 +6601,7 @@ export class Game {
           this.player.gain(carried);
           this.hands.holdUp(carriedDef(carried));
           if (typeof carried === 'object') {
-            if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) });
+            if (isFlask(carried)) this.hud.toastDrinkHint('hand.took', { item: this.carriedName(carried) }, carried);
             else this.hud.toast('hand.took', { item: this.carriedName(carried) });
           }
           sfx.pickup();

@@ -1,3 +1,5 @@
+import { statGlyph } from './stat-glyphs';
+import { potionStatReadout } from './potion-stat-readout';
 // DOM HUD. Isaac-style corner: hearts, bombs and keys (capped at 99); item icons; minimap and
 // floor; hand slots; the pickup banner (icon, quality, what it changed, new synergies) with a
 // screen flash; damage vignette and screen shake; the screen (menu and practices, one window with
@@ -906,8 +908,9 @@ export class Hud {
 
   /** The "In hand" block at the top of the inventory when a flask or meal is the active item: name, effect, duration. */
   private inHandBlock(f: Flask): string {
-    return `<section class="in-hand"><h3>${th('inv.carried')}</h3><b class="d-name">${esc(flaskName(f))}</b>` +
-      `<p>${esc(flaskEffect(f))}</p><small>${esc(this.potionDuration(f))}</small></section>`;
+    const readout = potionStatReadout(f);
+    const effect = readout ? `<p>${readout}</p>` : `<p>${esc(flaskEffect(f))}</p><small>${esc(this.potionDuration(f))}</small>`;
+    return `<section class="in-hand"><h3>${th('inv.carried')}</h3><b class="d-name">${esc(flaskName(f))}</b>${effect}</section>`;
   }
 
   private slotUrl(m: number) {
@@ -1617,8 +1620,12 @@ export class Hud {
   }
 
   /** A notice followed by the drink hint: which key or button drinks the flask or meal ('potion.drinkHint'). */
-  toastDrinkHint(key: MessageKey, params?: Params) {
-    this.showToast(`${key ? t(key, params) : ''} · ${t('potion.drinkHint', { key: keyLabel('drink', activeDevice()) })}`);
+  toastDrinkHint(key: MessageKey, params?: Params, flask?: Flask) {
+    const lead = t(key, params);
+    const hint = t('potion.drinkHint', { key: keyLabel('drink', activeDevice()) });
+    const readout = flask && potionStatReadout(flask);
+    if (readout) this.showToast([esc(lead), readout, esc(hint)].join(' · '), true);
+    else this.showToast([lead, hint].join(' · '));
   }
 
   /** A notice raised by an item or synergy (`api.toast(id)`): one of its own `messages`. Inside an action
@@ -1635,6 +1642,16 @@ export class Hud {
   toastWithNotices(key: MessageKey | null, lines: readonly string[], params?: Params) {
     const text = noticeLine(key ? t(key, params) : null, lines);
     if (text !== null) this.showToast(text);
+  }
+
+  toastPotionDrink(f: Flask, lines: readonly string[]) {
+    const readout = potionStatReadout(f);
+    if (!readout) {
+      this.toastWithNotices('potion.drunk', lines, {name: flaskName(f), effect: flaskEffect(f)});
+      return;
+    }
+    const lead = esc(t('potion.drunk', {name: flaskName(f), effect: ''}).trim());
+    this.showToast([lead + ' ' + readout, ...lines.map(esc)].join(' · '), true);
   }
 
   private showToast(text: string, html = false) {
@@ -2054,7 +2071,8 @@ export class Hud {
         `<li class="piece"><b>${th(`covenant.piece.${p}` as MessageKey)}</b><span>${th(`covenant.from.${p}` as MessageKey)}</span><small>${th('covenant.promised')}</small></li>`).join('') + '</ul>'
       : '';
 
-    const stats = STAT_ORDER.map(n => `<tr><td>${esc(statLabel(n))}</td><td>${esc(fmtStat(n, s[n]))}</td></tr>`).join('');
+    const order = [...new Set([...STAT_ORDER, ...Object.keys(BASE_STATS) as StatName[]])];
+    const stats = order.map(n => `<details class="stat-entry"><summary title="${esc(statLabel(n))}">${statGlyph(n)} ${esc(fmtStat(n,s[n]))}</summary><small>${esc(statLabel(n))}</small></details>`).join('');
 
     const bombIcon = this.lastPolarity === 'positive' ? HUD_ICONS.seedLove : HUD_ICONS.seed;
     const supplies = `<div class="supplies"><span><img src="${hudIconUrl(bombIcon)}" alt="${th('toll.bomb')}">${fmtNum(g.player.bombs)}</span>` +
@@ -2064,9 +2082,9 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}</section>` +
-      `<section class="right">${supplies}${tree}<details${this.expandedStats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><table>${stats}</table></details></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.expandedStats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><div class="stat-grid">${stats}</div></details></section></div></div>`;
 
-    for (const section of this.invEl.querySelectorAll<HTMLDetailsElement>('details')) {
+    for (const section of this.invEl.querySelectorAll<HTMLDetailsElement>('details:not(.stat-entry)')) {
       section.addEventListener('toggle', () => {
         if (!section.isConnected) return;
         if (section.querySelector('summary')?.dataset.id === 'chakras') this.expandedChakras = section.open;

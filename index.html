@@ -554,6 +554,11 @@
     #inventory .syns span { display: block; font-size: 14px; } #inventory .syns small { display: block; font-size: 14px; color: var(--ui-faded); }
     #inventory .right { align-self: start; padding: calc(3 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u)); background: var(--ui-line); box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
     #inventory .right h3 { margin-top: 0; }
+    .stat-chip { display: inline-flex; gap: .16em; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #inventory .stat-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(6.5rem,1fr)); gap: 3px; }
+    #inventory .stat-entry { margin: 0; padding: 2px; min-width: 0; background: var(--ui-line); }
+    #inventory .stat-entry summary { display: flex; align-items:center; gap: 4px; min-height: 32px; cursor:pointer; font-variant-numeric:tabular-nums; }
+    #inventory .stat-entry small { display:block; padding: .25em; }
     #inventory table { width: 100%; border-collapse: collapse; }
     #inventory td { padding: 2px 0; border-bottom: 1px solid var(--ui-panel); color: var(--ui-text-2); }
     #inventory td:last-child { text-align: right; font: 20px/1.2 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ui-text); }
