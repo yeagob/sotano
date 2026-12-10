@@ -214,7 +214,7 @@ export interface IntentHooks {
   /** A projected book panel intercepts the hit before the wall can be damaged. */
   hitPanel?(position: THREE.Vector3, normal: THREE.Vector3, intent: IntentSpec): boolean;
   /** Returns true if the block broke. */
-  hitBlock(hit: VoxelHit, intent: IntentSpec): boolean;
+  hitBlock(hit: VoxelHit, intent: IntentSpec, projectile: object): boolean;
   /** Tier of the block (pierce only works up to `pierceTier`). */
   tier(x: number, y: number, z: number): number;
   /** Positive aura (IntentSpec.absorb): removes every destructible block with a cell within `r` of (x, y, z) and returns
@@ -468,7 +468,7 @@ export class Intents {
             break;
           }
           const pierceable = h.tier(hit.x, hit.y, hit.z) <= t.spec.pierceTier;
-          const broke = h.hitBlock(hit, t.spec);
+          const broke = h.hitBlock(hit, t.spec, t);
           h.splash(hitPos, t.spec.color, broke);
           h.hit('block', -1, hitPos, normal, t.vel, t.spec);
           if (t.spec.phase > 0) {

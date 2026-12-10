@@ -6,6 +6,8 @@ import { isOuterAnchorId } from '../world/outer-landmark';
 import { isWardenLeg, isWardenRank, isWardenSquadSize, WARDEN_BEAM_ICE_LIMIT, WARDEN_LEG_COUNT, wardenCellCount, wardenLegSnapshotCap, wardenVoxelHardness } from '../entities/ice-giants';
 import { MOUNTAIN_SLOT_COUNT } from '../game/mountain-wildlife';
 import { RUNTIME_STREAMS } from '../core/rng';
+import { PART_KINDS } from '../content/parts';
+import { ALLY_GIFT_TRIALS, type AllyGiftMemory } from '../game/ally-gifts';
 import type {
   BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
   RunSnapshot, SavedPickup, SavedProjection, StoryPart, TerrainEditPlain, ThingsPart, WorldPart,
@@ -145,6 +147,21 @@ function things(x: unknown): ThingsPart {
   };
 }
 
+function parseAllyGifts(x: unknown, w: string): AllyGiftMemory {
+  const o = obj(x, w);
+  const slot = u32(o.slot, w), joinedMs = int(o.joinedMs, w), trials = int(o.trials, w);
+  const rooms = arr(o.rooms, w, u32);
+  const given = arr(o.given, w, (k, at) => oneOf(k, at, PART_KINDS));
+  const exchanges = arr(o.exchanges, w, (key, at) => {
+    const k = str(key, at);
+    return /^\d{1,10}:(?:listener|mender|cartographer):(?:heart|mind|mender|silk|shell)$/.test(k) ? k : bad(at);
+  });
+  const distinct = (list: readonly unknown[], max: number) => list.length <= max && new Set(list).size === list.length;
+  if (!Number.isSafeInteger(joinedMs) || joinedMs < 0 || trials < 0 || trials > ALLY_GIFT_TRIALS
+      || !distinct(rooms, 512) || !distinct(given, PART_KINDS.length) || !distinct(exchanges, 1024)) bad(w);
+  return { slot, joinedMs, rooms, trials, given, exchanges };
+}
+
 function projections(x: unknown): ProjectionsPart {
   const o = obj(x, 'projections');
   const one = (v: unknown, w: string): SavedProjection => {
@@ -153,10 +170,16 @@ function projections(x: unknown): ProjectionsPart {
       id: int(p.id, w), def: str(p.def, w), tier: oneOf(p.tier, w, ['black', 'yellow', 'red'] as const), faction: oneOf(p.faction, w, ['projection', 'neutral', 'self'] as const),
       room: int(p.room, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), yaw: num(p.yaw, w),
       hp: num(p.hp, w), maxHp: num(p.maxHp, w), scale: num(p.scale, w), tags: arr(p.tags, w, str),
+      ...(p.allyGifts !== undefined ? { allyGifts: parseAllyGifts(p.allyGifts, `${w}.allyGifts`) } : {}),
     };
   };
+  const list = arr(o.list, 'list', one);
+  const next = o.nextAllyGiftSlot === undefined ? undefined : u32(o.nextAllyGiftSlot, 'nextAllyGiftSlot');
+  const slots = list.flatMap(p => p.allyGifts ? [p.allyGifts.slot] : []);
+  if (new Set(slots).size !== slots.length || slots.some(slot => next === undefined || slot >= next)) bad('ally gifts');
   return {
-    list: arr(o.list, 'list', one),
+    ...(next !== undefined ? { nextAllyGiftSlot: next } : {}),
+    list,
     spawnSeq: arr(o.spawnSeq, 'spawnSeq', (v, w) => pair(v, w, int, int)),
     projectionTier: arr(o.projectionTier, 'projectionTier', (v, w) => pair(v, w, int, (t, tw) => oneOf(t, tw, ['black', 'yellow', 'red'] as const))),
     byId: record(o.byId, 'byId', (v, w) => arr(v, w, (e, ew) => pair(e, ew, int, (n, nw) => arr(n, nw, num)))),

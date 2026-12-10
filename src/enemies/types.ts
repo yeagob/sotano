@@ -96,6 +96,8 @@ export interface EnemyDef {
 /** A projection: an actor with a definition, a behaviour and spawn-time numbers. */
 export interface Enemy extends Actor {
   readonly kind: 'projection';
+  /** Persistent aid history, assigned only by ordinary projection conversion. */
+  allyGifts?: import('../game/ally-gifts').AllyGiftMemory;
   /** The definition (`Actor.def` holds its id). */
   spec: EnemyDef;
   /** Its life. While hostile, `hp` is its place on the bar from 0 to 2 × maxHp, starting at maxHp: harm drains

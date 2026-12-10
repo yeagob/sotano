@@ -843,6 +843,7 @@ const messages = {
   'toast.polarityNegative': 'Bad intention: it breaks and destroys',
   'toast.polarityHint': 'Good intentions only heal. To break, switch to bad ones: {polarity}.',
   'toast.converted': 'A projection turned to your side',
+  'toast.allyGift': 'An ally left you {item}.',
   'hud.impair.slow': 'Slowed',
   'hud.impair.freeze': 'Frozen',
   'hud.impair.mute': 'Silenced',
