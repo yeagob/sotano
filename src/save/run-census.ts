@@ -56,6 +56,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   underground: D('a passage from the sky; the sky is not saved (§4)'), photoTaken: D('the album ids count'),
   // other realms: not saved (RUN-SAVE §4, open question 4)
   realm: D(CALM), stash: D('the inactive realm'), sky: D('the sky is rebuilt on entry'), dimension: D(CALM), released: D('realm sets'),
+  guardianGiftPickups: D('live Sky pickup provenance; confirmed claims and their practice delta are saved separately'),
   skyAir: D('the sky'), skyWind: D('the sky'), airForces: D('per frame'), companions: D('the ascent, in the sky'),
   ascentBlocks: D('the ascent, in the sky'), ascentSky: D('the ascent, in the sky'), companionChimes: D('the ascent'),
   // the record and debug: never in the run part (§6.3)
