@@ -1,3 +1,4 @@
+import { InventoryPanels } from './inventory-panels';
 import { statLegendRow } from './stat-glyphs';
 import { potionStatReadout } from './potion-stat-readout';
 // DOM HUD. Isaac-style corner: hearts, bombs and keys (capped at 99); item icons; minimap and
@@ -52,7 +53,7 @@ import { bookButtonHtml } from './book-download';
 import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settings';
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { COVENANT_PIECES } from '../content/presences/covenant';
-import { mapKeyOutcome, starMapHtml } from './star-map';
+import { mapInspection, mapKeyOutcome, starMapHtml } from './star-map';
 import { clampMapSize, clampMapZoom, loadMapSize, saveMapSize, maxMapSize, MAP_SIZE_MIN, MAP_SIZE_MAX, MAP_SIZE_STEP, MAP_ZOOM_STEP, MAP_PICKUP_ZOOM } from './map-controls';
 import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
@@ -258,6 +259,7 @@ export class Hud {
   private mapSizeInput = $('map-size') as HTMLInputElement;
   private mapSizeShown = 200;
   private mapZoom = 1;
+  private mapFocusRoom: number | null = null;
   /** The two graphics switches on the Graphics page (the game keeps and saves them). */
   private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT, torch: LIGHT_DEFAULT, object: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
@@ -471,10 +473,26 @@ export class Hud {
     if (!this.mapShown || !this.mapEl.querySelector('.zoom-controls')) return;
     const act = dir > 0 ? 'map-zoom-in' : 'map-zoom-out';
     this.mapZoom = clampMapZoom(this.mapZoom + Math.sign(dir) * MAP_ZOOM_STEP);
+    if (this.mapZoom === 1) this.mapFocusRoom = null;
     if (this.game) this.renderScreen(this.game);
     const next = this.mapEl.querySelector<HTMLButtonElement>(`[data-act="${act}"]:not(:disabled)`)
       ?? this.mapEl.querySelector<HTMLButtonElement>('.zoom-controls button:not(:disabled)');
     next?.focus({ preventScroll: true });
+  }
+
+  stepMapRoom(dir: number) {
+    if (!this.mapShown || this.mapZoom <= 1 || !this.game) return;
+    const m = this.game.starMap();
+    if (m.kind !== 'floor') return;
+    const { order, index } = mapInspection(m, this.mapFocusRoom);
+    const next = index + Math.sign(dir);
+    if (next < 0 || next >= order.length) return;
+    this.mapFocusRoom = order[next].id;
+    this.renderScreen(this.game);
+    const act = dir < 0 ? 'map-room-prev' : 'map-room-next';
+    const button = this.mapEl.querySelector<HTMLButtonElement>(`[data-act="${act}"]:not(:disabled)`)
+      ?? this.mapEl.querySelector<HTMLButtonElement>('.room-controls button:not(:disabled)');
+    button?.focus({ preventScroll: true });
   }
 
   /** The controls list shows the rows the player meets (CONTROL_GATES). It starts with the basic rows only. */
@@ -1790,7 +1808,10 @@ export class Hud {
   openScreen(g: Game, tab: ScreenTab) {
     this.game = g;
     if (tab !== 'menu') this.menu.home();
-    if (tab === 'map') g.starMapSeen = true;
+    if (tab === 'map') {
+      if (!this.mapShown) { this.mapZoom = 1; this.mapFocusRoom = null; }
+      g.starMapSeen = true;
+    }
     if (!this.screenOpen) {
       this.screenOpen = true;
       if (g.input.device === 'keyboard') g.input.unlockFor(); else g.input.release();
@@ -1862,7 +1883,7 @@ export class Hud {
     }
     this.showTab(this.screenTab);
     if (this.screenTab === 'items') this.renderInventory(g);
-    if (this.screenTab === 'map') this.mapEl.innerHTML = starMapHtml(g.starMap(this.mapZoom >= MAP_PICKUP_ZOOM), activeDevice(), this.mapZoom);
+    if (this.screenTab === 'map') this.mapEl.innerHTML = starMapHtml(g.starMap(this.mapZoom >= MAP_PICKUP_ZOOM), activeDevice(), this.mapZoom, this.mapFocusRoom);
     if (this.screenTab === 'recipes') {
       this.recipesRead = true;
       this.bookEl.innerHTML = recipeBookHtml(recipeBook(), {
@@ -2071,13 +2092,29 @@ export class Hud {
     if (hint) hint.innerHTML = th('toll.hint', controlParams(activeDevice()));
   }
 
-  private expandedChakras = false;
-  private expandedStats = false;
+  private readonly inventoryPanels = new InventoryPanels();
+
+  resetInventoryPanels(): void {
+    this.inventoryPanels.reset();
+  }
+
+  /** Remember a first unlock even if the player loses it before opening the inventory. */
+  noteChakraUnlocked(): void {
+    this.inventoryPanels.observeChakras(true);
+  }
 
   toggleInventorySection(): boolean {
-    const section = this.invEl.querySelector<HTMLDetailsElement>('summary:focus')?.parentElement;
+    const summary = this.invEl.querySelector<HTMLElement>('summary:focus');
+    return summary ? this.toggleInventoryDetails(summary) : false;
+  }
+
+  private toggleInventoryDetails(summary: HTMLElement): boolean {
+    const section = summary.parentElement;
     if (!(section instanceof HTMLDetailsElement)) return false;
-    section.open = !section.open;
+    const open = !section.open;
+    if (summary.dataset.id === 'chakras') this.inventoryPanels.chakras = open;
+    else this.inventoryPanels.stats = open;
+    section.open = open;
     return true;
   }
 
@@ -2106,6 +2143,7 @@ export class Hud {
       : `<p class="none">${th('inv.empty')}</p>`;
 
     const active = new Set(g.inventory.synergiesActive.map(x => x.id));
+    this.inventoryPanels.observeChakras(CHAKRAS.some(c => active.has(chakraSynergyId(c))));
     const tree = this.chakraTree(g, active);
     const synRows = SYNERGIES.filter(sy => !CHAKRA_SYNERGIES.has(sy.id)).map(sy => {
       const met = sy.requires.filter(r => g.inventory.meets(r)).length;
@@ -2136,13 +2174,13 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}</section>` +
-      `<section class="right">${supplies}${tree}<details${this.expandedStats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
-    for (const section of this.invEl.querySelectorAll<HTMLDetailsElement>('details')) {
-      section.addEventListener('toggle', () => {
-        if (!section.isConnected) return;
-        if (section.querySelector('summary')?.dataset.id === 'chakras') this.expandedChakras = section.open;
-        else this.expandedStats = section.open;
+    for (const summary of this.invEl.querySelectorAll<HTMLElement>('details > summary')) {
+      summary.addEventListener('click', event => {
+        // The native toggle event is deferred and can be lost when closing or redrawing immediately.
+        event.preventDefault();
+        this.toggleInventoryDetails(summary);
       });
     }
     // the carried items are the HUD's own hand slots, chosen by a click or a tap
@@ -2188,7 +2226,7 @@ export class Hud {
       return `<li class="${open ? 'on' : 'off'}"><b><em class="path" style="--p:${palCss(look.base)}">${look.glyph} ${esc(chakraName(c))}</em></b>` +
         `${open && sy ? `<span>${esc(synergyText(sy).description)}</span>` : ''}<small>${open ? th('inv.chakraOpen') : th('inv.chakraCount', { n: have, need: CHAKRA_THRESHOLD })}</small></li>`;
     }).join('');
-    return `<details${this.expandedChakras ? ' open' : ''}><summary data-id="chakras">${th('inv.chakras')}</summary><ul class="syns chakras">${rows}</ul></details>`;
+    return `<details${this.inventoryPanels.chakras ? ' open' : ''}><summary data-id="chakras">${th('inv.chakras')}</summary><ul class="syns chakras">${rows}</ul></details>`;
   }
 
   private reqLabel(r: Req, g: Game) {

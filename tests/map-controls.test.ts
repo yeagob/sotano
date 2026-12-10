@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { clampMapSize, clampMapZoom, defaultMapSize, loadMapSize, saveMapSize, visibleMapPickups } from '../src/game/map-controls';
+import { clampMapSize, clampMapZoom, defaultMapSize, floorMapPickups, loadMapSize, saveMapSize, type MapPickup } from '../src/game/map-controls';
 import type { MetaStore } from '../src/game/meta';
+import { mapInspection, starMapHtml, type FloorStarMap } from '../src/game/star-map';
 function memory(): MetaStore & { value: string | null } { return { value: null, read() { return this.value; }, write(s) { this.value = s; } }; }
-const here = {x: 0, y: 1, z: 0};
-const pickup = {x: 2, y: 1, z: 0, type: 'item' as const, room: 20, taken: false, visible: true};
+const practice: MapPickup = {x: 2, y: 1, z: 0, type: 'item', taken: false, item: {id:'practice'}, carried: null};
 describe('map sizing and zoom', () => {
   it('starts twice as large on desktop without changing phone default', () => {
     expect(defaultMapSize('keyboard')).toBe(200); expect(defaultMapSize('gamepad')).toBe(200); expect(defaultMapSize('touch')).toBe(100);
@@ -15,21 +15,29 @@ describe('map sizing and zoom', () => {
     expect(clampMapSize(999)).toBe(250); expect(clampMapSize(3)).toBe(50); expect(clampMapSize(NaN)).toBe(200); expect(clampMapSize(110, 'touch')).toBe(100);
     expect(clampMapZoom(99)).toBe(3); expect(clampMapZoom(-10)).toBe(1); expect(clampMapZoom(1.7)).toBe(1.5);
   });
-  it('shows only spawned, visible, close, unobstructed pickups in the current room', () => {
-    const candidates = [pickup, {...pickup,taken:true}, {...pickup,visible:false}, {...pickup,empty:true}, {...pickup,room:21}, {...pickup,x:50}];
-    expect(visibleMapPickups(candidates,here,20,()=>true)).toEqual([pickup]);
-    expect(visibleMapPickups([pickup],here,20,()=>false)).toEqual([]);
-  });
 });
-
-describe('map rendering', () => {
-  it('only emits the item legend when zoomed and visible markers exist', async () => {
-    const { starMapHtml } = await import('../src/game/star-map');
-    const map = {kind: 'floor' as const, depth: 1, w: 1, h: 1, stars: [{id: 20, gx: 0, gz: 0, type:'normal' as const, state:'here' as const, cartographer:false}], lines: [] as [number,number][], markers: [{x:2,z:0,room:20,u:0,v:0,type:'item' as const}]};
-    const initial = starMapHtml({...map, markers:[]}, 'keyboard', 1);
-    expect(initial).toContain('data-act="map-zoom-in"'); expect(initial).not.toContain('Nearby visible pickups:');
-    const close = starMapHtml(map,'keyboard',2);
-    expect(close).toContain('200%'); expect(close).toContain('Nearby visible pickups:'); expect(close).toContain('viewBox="0 0 18 18"');
-    expect(starMapHtml(map,'keyboard',1)).toContain('viewBox="0 0 36 36"');
+const map: FloorStarMap = {kind: 'floor', depth: 1, w: 17, h: 1, stars: [
+  {id: 20, gx: 0, gz: 0, type: 'normal', state: 'here', cartographer: false},
+  {id: 21, gx: 4, gz: 0, type: 'normal', state: 'known', cartographer: false},
+  {id: -1, gx: 7, gz: 0, type: 'normal', state: 'told', cartographer: true},
+  {id: 29, gx: 16, gz: 0, type: 'normal', state: 'visited', cartographer: false},
+], lines: [], markers: [{room:20,type:'item',count:1},{room:29,type:'key',count:2}]};
+describe('left-behind room loot and navigation', () => {
+  it('reads authored floor location and discovered rooms only, not current distance, room, line of sight or meshes', () => {
+    const key = {...practice, type:'key' as const, item:null};
+    const picks = [practice, {...key,x:300}, {...key,x:301}, {...key,x:200}, {...key,x:300,y:-20}, {...key,taken:true}, {...practice,item:null}, {...practice,type:'part' as const}];
+    expect(floorMapPickups(picks, new Set([20,29]), q => q.y < 0 ? -1 : q.x >= 300 ? 29 : q.x >= 200 ? 21 : 20)).toEqual(map.markers);
+  });
+  it('starts with the whole surveyed floor; zoom lets you select distant rooms without revealing unvisited ones', () => {
+    const initial = starMapHtml(map,'keyboard');
+    expect(initial).toContain('viewBox="0 0 204 36"');
+    expect(initial).not.toContain('Items left in this room:');
+    expect(initial).not.toContain('map-room-next');
+    expect(mapInspection(map, 21).centre?.id).toBe(20);
+    expect(mapInspection(map, 29).order.map(s=>s.id)).toEqual([20,29]);
+    const current=starMapHtml(map,'keyboard',2,20), distant=starMapHtml(map,'keyboard',2,29);
+    expect(current).toContain('viewBox="0 0 102 18"'); expect(current).toContain('Practice ×1');
+    expect(distant).toContain('viewBox="102 0 102 18"'); expect(distant).toContain('Key ×2');
+    expect(distant).not.toContain('Practice ×1'); expect(distant).toContain('Room 2 of 2');
   });
 });

@@ -16,7 +16,7 @@ import { OUTER_MAP_RADIUS, outerMapInk, type OuterMapCell } from './outer-local-
 import type { OuterLandmarkKey } from '../world/outer-landmark';
 import { ROUND_MAP, roundMapPixels, roundHere, type RoundMap } from './round-map';
 import type { PickupType } from '../entities/pickups';
-import { MAP_PICKUP_ZOOM, MAP_ZOOM_MIN, MAP_ZOOM_MAX, clampMapZoom } from './map-controls';
+import { MAP_PICKUP_ZOOM, MAP_ZOOM_MIN, MAP_ZOOM_MAX, clampMapZoom, type MapMarker } from './map-controls';
 
 /** What the Cartographer marked: its secret and its chart (room ids, RoomInfo.id). */
 export interface StarMarks {
@@ -42,6 +42,7 @@ export interface FloorStarMap {
   stars: MapStar[];
   /** Joined pairs of room ids (a door the player has seen: one end visited). */
   lines: [number, number][];
+  markers?: readonly MapMarker[];
 }
 
 export interface CrownStarMap {
@@ -63,8 +64,14 @@ export interface OuterStarMap {
   cells: OuterMapCell[];
 }
 
-export interface MapMarker { x: number; z: number; room: number; u: number; v: number; type: PickupType }
-export type StarMap = (FloorStarMap | CrownStarMap | OuterStarMap | { kind: 'round'; map: RoundMap; x: number; z: number; sky: boolean } | { kind: 'uncharted' }) & { markers?: readonly MapMarker[]; markerOrigin?: readonly [number, number] };
+export type StarMap = FloorStarMap | CrownStarMap | OuterStarMap | { kind: 'round'; map: RoundMap; x: number; z: number; sky: boolean } | { kind: 'uncharted' };
+
+/** Build the zoom navigator from surveyed room IDs, not the underlying floor plan. */
+export function mapInspection(m: FloorStarMap, room: number | null): { order: readonly MapStar[]; centre: MapStar | undefined; index: number } {
+  const order = m.stars.filter(s => s.state === 'here' || s.state === 'visited').sort((a, b) => a.gz - b.gz || a.gx - b.gx);
+  const centre = order.find(s => s.id === room) ?? order.find(s => s.state === 'here') ?? order[0];
+  return { order, centre, index: centre ? order.indexOf(centre) : -1 };
+}
 const markerInk: Record<PickupType, PalToken> = { item: 'light.core', key: 'light.gold', heart: 'life.heart', bomb: 'light.ember', part: 'mat.leaf.hi', flask: 'cold.body' };
 function marker(px: Pixels, x: number, y: number, kind: PickupType) { px.dot(x, y, markerInk[kind]); if (kind === 'item') { px.dot(x-1, y, 'light.hot'); px.dot(x+1, y, 'light.hot'); px.dot(x, y-1, 'light.hot'); px.dot(x, y+1, 'light.hot'); } }
 
@@ -183,8 +190,8 @@ function field(px: Pixels, w: number, h: number) {
 }
 
 /** The map as pixel art: an SVG string sized at an integer scale. */
-export function starMapSvg(m: StarMap, scale = 4, zoom = 1): string {
-  const px = new Pixels(), markers = zoom >= MAP_PICKUP_ZOOM ? m.markers ?? [] : [];
+export function starMapSvg(m: StarMap, scale = 4, zoom = 1, focusedRoom: number | null = null): string {
+  const px = new Pixels();
   if (m.kind === 'floor') {
     // the map is cropped to the stars it shows, one cell of sky round them: it never tells the floor's size
     const gxs = m.stars.map(s => s.gx), gzs = m.stars.map(s => s.gz);
@@ -205,34 +212,27 @@ export function starMapSvg(m: StarMap, scale = 4, zoom = 1): string {
       if (s.state === 'here') px.glyph(x, y + 4, GLYPHS.here, INKS);
       if (s.cartographer) px.glyph(x, y, GLYPHS.cartographer, INKS);
     }
-    const occupied = new Set<string>();
-    // Identical sub-cell locations are common on pedestals. Keep one point per type visible around the room's edge,
-    // leaving the glyph and player pointer legible. Project to the closest free slot instead of layering colors.
-    const slots = [[-4,-4], [0,-5], [4,-4], [-5,0], [5,0], [-4,4], [4,4]] as const;
-    for (const q of markers.slice().sort((a, b) => Number(b.type === 'item') - Number(a.type === 'item'))) {
-      const atRoom = at.get(q.room); if (!atRoom) continue;
-      const sorted = slots.slice().sort(([ax, az], [bx, bz]) => (ax-q.u*5)**2 + (az-q.v*5)**2 - (bx-q.u*5)**2 - (bz-q.v*5)**2);
-      const slot = sorted.find(([dx, dz]) => !occupied.has(`${q.room}:${dx}:${dz}`));
-      if (!slot) continue;
-      const [dx,dz] = slot;
-      occupied.add(`${q.room}:${dx}:${dz}`);
-      marker(px, atRoom[0] + dx, atRoom[1] + dz, q.type);
+    const offsets: Record<PickupType, readonly [number, number]> = { item: [0,-5], key: [4,-4], heart: [5,0], bomb: [4,4], part: [-4,4], flask: [-4,-4] };
+    const visited = new Set(m.stars.filter(s => s.state === 'here' || s.state === 'visited').map(s => s.id));
+    if (zoom >= MAP_PICKUP_ZOOM) for (const q of m.markers ?? []) {
+      const spot = at.get(q.room);
+      if (!spot || !visited.has(q.room)) continue;
+      const [dx,dz] = offsets[q.type];
+      marker(px, spot[0] + dx, spot[1] + dz, q.type);
     }
-    const here = m.stars.find(s => s.state === 'here');
-    return px.svg(W, H, starMapTitle(m), scale, zoom, here ? at.get(here.id) : undefined);
+    const room = mapInspection(m, focusedRoom).centre;
+    return px.svg(W, H, starMapTitle(m), scale, zoom, room ? at.get(room.id) : undefined);
   }
   if (m.kind === 'uncharted') return '';
   if (m.kind === 'round') {
     for (const p of roundMapPixels(m.map)) px.dot(p.x, p.y, p.tok, p.a);
     const [x,z] = roundHere(m.map, m.x, m.z);
     px.glyph(Math.round(x), Math.round(z), GLYPHS.you, INKS);
-    for (const q of markers) { const [mx, mz] = roundHere(m.map, q.x, q.z); marker(px, mx, mz, q.type); }
     return px.svg(ROUND_MAP.disc + ROUND_MAP.pips, ROUND_MAP.disc, starMapTitle(m), scale, zoom, [x, z]);
   }
   if (m.kind === 'outer') {
     const side = OUTER_MAP_RADIUS * 2 + 1;
     for (const cell of m.cells) px.dot(cell.x + OUTER_MAP_RADIUS, cell.z + OUTER_MAP_RADIUS, outerMapInk(cell));
-    for (const q of markers) { const [ox, oz] = m.markerOrigin ?? [0,0]; marker(px, Math.floor(q.x) - ox + OUTER_MAP_RADIUS, Math.floor(q.z) - oz + OUTER_MAP_RADIUS, q.type); }
     px.glyph(OUTER_MAP_RADIUS, OUTER_MAP_RADIUS, GLYPHS.you, INKS);
     return px.svg(side, side, starMapTitle(m), 3 * scale, zoom, [OUTER_MAP_RADIUS, OUTER_MAP_RADIUS]);
   }
@@ -256,7 +256,6 @@ export function starMapSvg(m: StarMap, scale = 4, zoom = 1): string {
     px.glyph(m.here[0], m.here[1], GLYPHS.you, INKS);
     px.glyph(m.here[0], m.here[1] + 3, GLYPHS.here, INKS);
   }
-  for (const q of markers) { const [ox, oz] = m.markerOrigin ?? [0,0]; marker(px, q.x - ox, q.z - oz, q.type); }
   return px.svg(m.sx, m.sz, starMapTitle(m), scale, zoom, m.here ?? m.centre);
 }
 
@@ -297,8 +296,13 @@ export function legendRows(m: StarMap): { glyph: readonly string[]; inks?: Recor
 }
 
 /** The tab's content: the card with its header (title, a line of what it shows, how to close it), the map and the legend. */
-export function starMapHtml(m: StarMap, device: Device, zoom = 1): string {
+export function starMapHtml(m: StarMap, device: Device, zoom = 1, focusedRoom: number | null = null): string {
   zoom = clampMapZoom(zoom);
+  const inspection = m.kind === 'floor' && zoom > MAP_ZOOM_MIN ? mapInspection(m, focusedRoom) : null;
+  const zoomedFloor = m.kind === 'floor' && zoom >= MAP_PICKUP_ZOOM;
+  const nav = inspection && inspection.order.length > 1 ? `<div class="room-controls"><button type="button" data-act="map-room-prev" aria-label="${th('starmap.prevRoom')}" ${inspection.index <= 0 ? 'disabled' : ''}>‹</button><output>${th('starmap.focusRoom', { n: inspection.index + 1, total: inspection.order.length })}</output><button type="button" data-act="map-room-next" aria-label="${th('starmap.nextRoom')}" ${inspection.index >= inspection.order.length - 1 ? 'disabled' : ''}>›</button></div>` : '';
+  const roomMarkers = zoomedFloor ? (m.markers ?? []).filter(mark => mark.room === inspection?.centre?.id) : [];
+  const loot = zoomedFloor ? `<p class="map-loot"><strong>${th('starmap.leftBehind')}</strong>${roomMarkers.length ? ` ${roomMarkers.map(mark => `<span style="color:${palCss(markerInk[mark.type])}">${th(`starmap.loot.${mark.type}`)} ×${mark.count}</span>`).join(' · ')}` : ` ${th('starmap.noLoot')}`}</p>` : '';
   const sub: MessageKey = m.kind === 'floor' ? 'starmap.floor.sub' : m.kind === 'outer' ? 'starmap.outer.sub'
     : m.kind === 'round' ? 'starmap.level.sub' : m.kind === 'uncharted' ? 'starmap.uncharted.sub' : !m.pads.length ? 'starmap.crown.nostars' : 'starmap.crown.stars';
   const legend = legendRows(m).map(r => {
@@ -308,7 +312,7 @@ export function starMapHtml(m: StarMap, device: Device, zoom = 1): string {
   }).join('');
   return `<div class="card slate"><header><h2>${esc(starMapTitle(m))}</h2><small>${th(sub)} · ${th(forDevice('starmap.close', device))}</small>` +
     `<button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
-    `${m.kind === 'uncharted' ? '' : `<div class="zoom-controls"><button type="button" data-act="map-zoom-out" aria-label="${th('starmap.zoomOut')}" ${zoom <= MAP_ZOOM_MIN ? 'disabled' : ''}>−</button><output>${Math.round(zoom * 100)}%</output><button type="button" data-act="map-zoom-in" aria-label="${th('starmap.zoomIn')}" ${zoom >= MAP_ZOOM_MAX ? 'disabled' : ''}>+</button></div><div class="view">${starMapSvg(m, 4, zoom)}</div>${zoom >= MAP_PICKUP_ZOOM && m.markers?.length ? `<p>${th('starmap.visibleItems')}</p>` : ''}<ul class="legend">${legend}</ul>`}</div>`;
+    `${m.kind === 'uncharted' ? '' : `<div class="zoom-controls"><button type="button" data-act="map-zoom-out" aria-label="${th('starmap.zoomOut')}" ${zoom <= MAP_ZOOM_MIN ? 'disabled' : ''}>−</button><output>${Math.round(zoom * 100)}%</output><button type="button" data-act="map-zoom-in" aria-label="${th('starmap.zoomIn')}" ${zoom >= MAP_ZOOM_MAX ? 'disabled' : ''}>+</button>${nav}</div><div class="view">${starMapSvg(m, 4, zoom, focusedRoom)}</div>${loot}<ul class="legend">${legend}</ul>`}</div>`;
 }
 
 /** What the map key does to the screen: open it on the map, or close it when the map is what it shows. */

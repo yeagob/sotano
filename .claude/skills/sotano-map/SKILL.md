@@ -18,4 +18,4 @@ Outer maps sample body height (+Z south, +X east). Bright tiles are supported, w
 
 Run `npx vitest run tests/{minimap,outer-local-map,round-map,star-map}.test.ts`; compare the corner and expanded UI at real authored points and old-generation seeds rather than relying only on mocks.
 
-Issue #759: the corner map size setting and the expanded map's zoom are separate. At close zoom only nearby, actually spawned, visible and unobstructed pickups can be marked; never inspect unopened chest contents or reveal rewards in unexplored rooms. Preserve the desktop and touch size defaults independently.
+Issue #759: the corner map size setting and the expanded map's zoom are separate. The corner map has no new loot layer. At close zoom, the dungeon's expanded map groups uncollected, actually spawned ground pickups by type and visited room using current floor coordinates. Never query closed chest contents, renderer visibility or hidden room rewards; scope to the current floor and use the persisted visited-room records. Keep previously visited rooms reachable from the close-up inspector and preserve the desktop and touch size defaults independently.

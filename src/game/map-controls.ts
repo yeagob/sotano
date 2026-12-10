@@ -19,15 +19,25 @@ export function loadMapSize(device: Device, store: MetaStore = mapSizeStore): nu
 export function saveMapSize(device: Device, size: number, store: MetaStore = mapSizeStore): void {
   try { const parsed = JSON.parse(store.read() ?? '{}'); const o = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}; o[device === 'touch' ? 'touch' : 'desktop'] = clampMapSize(size, device); store.write(JSON.stringify(o)); } catch { /* blocked storage leaves a usable session */ }
 }
-export interface MapPickup { x: number; y: number; z: number; type: PickupType; room: number; taken: boolean; visible: boolean; empty?: boolean }
-/** Only nearby spawned, visible pickups in the player's room, never unopened chests or remote rewards. */
-export function visibleMapPickups(picks: readonly MapPickup[], position: {x:number;y:number;z:number}, room: number, clear: (x:number,y:number,z:number) => boolean): MapPickup[] {
-  return picks.filter(p => {
-    if (p.taken || !p.visible || p.empty || (room >= 0 && p.room !== room)) return false;
-    const dx = p.x - position.x, dy = p.y + 0.35 - (position.y + 1), dz = p.z - position.z;
-    const dist = Math.hypot(dx, dy, dz); if (dist > 12 || Math.abs(dy) > 5) return false;
-    const n = Math.ceil(dist * 2);
-    for (let i = 1; i < n; i++) { const k = i / n; if (!clear(Math.floor(position.x + dx*k), Math.floor(position.y + 1 + dy*k), Math.floor(position.z + dz*k))) return false; }
-    return true;
-  });
+export interface MapPickup { x: number; y: number; z: number; type: PickupType; taken: boolean; item: unknown; carried: unknown }
+export const MAP_PICKUP_TYPES = ['item', 'key', 'heart', 'bomb', 'part', 'flask'] as const satisfies readonly PickupType[];
+export interface MapMarker { room: number; type: PickupType; count: number }
+
+/** A visited room is discovered; adjacent/known/secret-only rooms are not. Group floor pickups by room and type.
+ * No mesh, distance, current line of sight or chest contents are queried. Several of one type share a mark and count.
+ */
+export function floorMapPickups(picks: readonly MapPickup[], visited: ReadonlySet<number>, roomAt: (q: MapPickup) => number): MapMarker[] {
+  const rooms = new Map<number, Map<PickupType, number>>();
+  for (const q of picks) {
+    if (q.taken || (q.type === 'item' && !q.item) || ((q.type === 'part' || q.type === 'flask') && !q.carried)) continue;
+    const room = roomAt(q);
+    if (room < 0 || !visited.has(room)) continue;
+    let counts = rooms.get(room);
+    if (!counts) { counts = new Map(); rooms.set(room, counts); }
+    counts.set(q.type, (counts.get(q.type) ?? 0) + 1);
+  }
+  return [...rooms].flatMap(([room, counts]) => MAP_PICKUP_TYPES.flatMap(type => {
+    const count = counts.get(type);
+    return count ? [{ room, type, count }] : [];
+  }));
 }
