@@ -4079,7 +4079,7 @@ export class Game {
 
   /**
    * The Elixir of Choice asks first (issue #347, PotionHost): the chooser lists every practice of the treasure pool up to
-   * quality 4 that `choiceOffers` allows, the first one selected. The pick is gained (`resolveChoice`); closing the card keeps
+   * quality 3 that `choiceOffers` allows, the first one selected. The pick is gained (`resolveChoice`); closing the card keeps
    * the flask. Refused, flask kept, in the sandbox, during a transition, or when no practice can be chosen.
    */
   chooseAnyPractice(): PotionOutcome {

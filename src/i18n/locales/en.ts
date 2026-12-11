@@ -935,7 +935,7 @@ const messages = {
   'potion.discernment-elixir.sealed': 'Not while a fight holds this room.',
   'potion.discernment-elixir.refused': 'You hold no practice that can be let go.',
   'potion.elixir-of-choice.name': 'Elixir of Choice',
-  'potion.elixir-of-choice.effect': 'Choose any practice of the treasure, up to four stars, and take it into your hand. Practices with a rarity are never listed.',
+  'potion.elixir-of-choice.effect': 'Choose any practice of the treasure, up to three stars, and take it into your hand. Practices with a rarity are never listed.',
   'potion.elixir-of-choice.question': 'Which practice do you want to take?',
   'potion.elixir-of-choice.sandbox': 'The Elixir of Choice does nothing here.',
   'potion.elixir-of-choice.transition': 'Wait until the world has settled.',

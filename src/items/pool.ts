@@ -332,8 +332,8 @@ export function rerollPractice(inventory: Inventory, pools: ItemPools, id: strin
   return r;
 }
 
-/** The highest quality the Elixir of Choice offers: its register says "Tier 4 or below" (issue #347). */
-export const CHOICE_MAX_QUALITY = 4;
+/** The highest quality the Elixir of Choice offers: tier 3 (owner decision, 2026-12-11; the register says quality 0 to 3) (issue #347). */
+export const CHOICE_MAX_QUALITY = 3;
 
 /**
  * The practices the Elixir of Choice may hand out (issue #347), by id, the lowest quality first (content order inside one

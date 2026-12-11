@@ -61,7 +61,7 @@ export interface PotionHost {
   shedAll(): PotionOutcome;
   /** Asks which held practice goes on the held-practice chooser and replaces it by a new draw (issue #346): `asked`, or a refusal. */
   rerollChosen(): PotionOutcome;
-  /** Asks which practice of the treasure pool, up to quality 4, the player takes into the hand (issue #347): `asked`, or a refusal. */
+  /** Asks which practice of the treasure pool, up to quality 3, the player takes into the hand (issue #347): `asked`, or a refusal. */
   chooseAnyPractice(): PotionOutcome;
   /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
   askTravel(potion: PotionId, target: TravelTarget): PotionOutcome;

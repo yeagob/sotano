@@ -1,5 +1,5 @@
 // The Elixir of Choice (issue #347). Drunk, it asks first: the held-practice chooser (the Presence choice card, `Game.askHeldPractice`,
-// built by #346) lists every practice of the treasure pool up to quality 4 that `choiceOffers` allows, the first one selected. The
+// built by #346) lists every practice of the treasure pool up to quality 3 that `choiceOffers` allows, the first one selected. The
 // pick is gained (`gainChosen`, through `Inventory.gain`), and the flask is drunk. Closing the card keeps the flask. It is refused,
 // flask kept, in the sandbox, during a transition, when no practice can be chosen, and when the practice picked is no longer offered.
 // Nothing is drawn: the player picks. The unit tests use a synthetic catalogue; the game tests use the real one (the game's chooser
@@ -84,12 +84,13 @@ function world(catalog: readonly ItemDef[], held: readonly string[]) {
 const ids = (inv: Inventory) => inv.items.map(i => i.def.id);
 const sorted = (xs: readonly string[]) => [...xs].sort();
 
-/** The synthetic catalogue of the unit tests: a, b, c and Q4 are single treasure practices (Q4 at quality 4); s stacks; the rest
+/** The synthetic catalogue of the unit tests: a, b, c and Q3 are single treasure practices (Q3 at quality 3; Q4 at quality 4 is above the cap); s stacks; the rest
  *  are the practices the elixir never offers. */
 const CATALOG: ItemDef[] = [
   item('a', { treasure: 1 }, { stackable: false, quality: 1 }),
   item('b', { treasure: 1 }, { stackable: false, quality: 1 }),
   item('c', { treasure: 1 }, { stackable: false, quality: 2 }),
+  item('Q3', { treasure: 1 }, { stackable: false, quality: 3 }),
   item('Q4', { treasure: 1 }, { stackable: false, quality: 4 }),
   item('s', { treasure: 1 }, { quality: 0 }),
   item('R', { treasure: 1 }, { rarity: 'special', quality: 2 }),        // a rarity: never listed
@@ -97,7 +98,7 @@ const CATALOG: ItemDef[] = [
   item('H', { sky: 1, treasure: 1 }, { quality: 1 }),                   // handed out by id (its pools include sky): never listed
   item('N', {}, { quality: 1 }),                                        // no pool draws it: never listed
   item('V', { vault: 1 }, { quality: 1 }),                              // not a treasure practice: never listed
-  item('X', { treasure: 1 }, { quality: 5 as never }),                  // above quality 4: never listed
+  item('X', { treasure: 1 }, { quality: 5 as never }),                  // above quality 3: never listed
 ];
 
 // ───────────────────────────── the recipes and the definition ─────────────────────────────
@@ -171,21 +172,21 @@ describe('the Elixir of Choice: its recipes and definition', () => {
 // ───────────────────────────── the list the chooser offers ─────────────────────────────
 
 describe('the Elixir of Choice: the practices it may hand out', () => {
-  it('the list is every treasure practice up to quality 4, lowest quality first, held stackable copies included', () => {
+  it('the list is every treasure practice up to quality 3, lowest quality first, held stackable copies included', () => {
     const { inv, pools } = world(CATALOG, ['a']);
     const offers = choiceOffers(CATALOG, inv, pools);
-    expect(CHOICE_MAX_QUALITY).toBe(4);
+    expect(CHOICE_MAX_QUALITY).toBe(3);
     // a is held and does not stack: not offered; s stacks, so it is listed even when held
-    expect(sorted(offers)).toEqual(sorted(['s', 'b', 'c', 'Q4']));
+    expect(sorted(offers)).toEqual(sorted(['s', 'b', 'c', 'Q3']));
     expect(offers.indexOf('s')).toBeLessThan(offers.indexOf('b'));
-    expect(offers.indexOf('c')).toBeLessThan(offers.indexOf('Q4'));
+    expect(offers.indexOf('c')).toBeLessThan(offers.indexOf('Q3'));
   });
 
-  it('a rarity, a practice no pool draws, a practice outside the treasure pool and one above quality 4 are never listed', () => {
+  it('a rarity, a practice no pool draws, a practice outside the treasure pool and one above quality 3 are never listed', () => {
     const { inv, pools } = world(CATALOG, []);
     const offers = choiceOffers(CATALOG, inv, pools);
-    for (const id of ['R', 'U', 'H', 'N', 'V', 'X']) expect(offers, id).not.toContain(id);
-    expect(sorted(offers)).toEqual(sorted(['s', 'a', 'b', 'c', 'Q4']));
+    for (const id of ['R', 'U', 'H', 'N', 'V', 'X', 'Q4']) expect(offers, id).not.toContain(id);
+    expect(sorted(offers)).toEqual(sorted(['s', 'a', 'b', 'c', 'Q3']));
   });
 
   it('a non-stacking practice lying out in the world (a pedestal, or taken from a chest) is not listed either', () => {
@@ -194,10 +195,10 @@ describe('the Elixir of Choice: the practices it may hand out', () => {
     expect(choiceOffers(CATALOG, inv, pools)).not.toContain('b');
   });
 
-  it('on the real catalogue every treasure practice without a rarity, up to quality 4 and drawn by no other rule, is listed, and no other', () => {
+  it('on the real catalogue every treasure practice without a rarity, up to quality 3 and drawn by no other rule, is listed, and no other', () => {
     const inv = new Inventory(new Map(ITEMS.map(i => [i.id, i])), [], new StatSheet(), () => createBus(), hostApi);
     const pools = new ItemPools(ITEMS);
-    const expected = ITEMS.filter(i => !i.rarity && (i.pools.treasure ?? 0) > 0 && i.quality <= 4
+    const expected = ITEMS.filter(i => !i.rarity && (i.pools.treasure ?? 0) > 0 && i.quality <= 3
       && !i.pools.sky && !i.pools.covenant && !i.pools.roots && !i.pools.unlock && !i.pools.secret).map(i => i.id);
     expect(expected.length).toBeGreaterThan(0);
     expect(sorted(choiceOffers(ITEMS, inv, pools))).toEqual(sorted(expected));
@@ -269,13 +270,13 @@ describe('the Elixir of Choice: drinking it opens the chooser, and the pick deci
     expect(ids(g.inventory)).toEqual([]);
   });
 
-  it('no card lists a rarity-flagged practice, one above quality 4, or one outside the treasure pool', () => {
+  it('no card lists a rarity-flagged practice, one above quality 3, or one outside the treasure pool', () => {
     const g = rig(ITEMS, []);
     g.drink();
     for (const id of g.pendingHeldChoice.ids as string[]) {
       const def = ITEM_BY_ID.get(id)!;
       expect(def.rarity, id).toBeUndefined();
-      expect(def.quality, id).toBeLessThanOrEqual(4);
+      expect(def.quality, id).toBeLessThanOrEqual(3);
       expect(def.pools.treasure ?? 0, id).toBeGreaterThan(0);
     }
     expect(g.pendingHeldChoice.ids.length).toBeGreaterThan(0);
@@ -296,15 +297,15 @@ describe('the Elixir of Choice: drinking it opens the chooser, and the pick deci
     expect(g.input.modal).toBe(false);
   });
 
-  it('a practice at quality 4 can be chosen, and so can a stackable practice already held (it becomes a second copy)', () => {
+  it('a practice at quality 3 can be chosen, and so can a stackable practice already held (it becomes a second copy)', () => {
     const offers = offersOn(rig(ITEMS, []));
-    const q4 = offers.find(id => ITEM_BY_ID.get(id)!.quality === 4)!;
+    const q3 = offers.find(id => ITEM_BY_ID.get(id)!.quality === 3)!;
     const stack = offers.find(id => ITEM_BY_ID.get(id)!.stackable !== false)!;
-    expect(q4).toBeDefined();
+    expect(q3).toBeDefined();
     const g = rig(ITEMS, []);
     g.drink();
-    g.resolvePresenceChoice(g.pendingHeldChoice.ids.indexOf(q4));
-    expect(ids(g.inventory)).toEqual([q4]);
+    g.resolvePresenceChoice(g.pendingHeldChoice.ids.indexOf(q3));
+    expect(ids(g.inventory)).toEqual([q3]);
     const h = rig(ITEMS, [stack]);
     h.drink();
     expect(h.pendingHeldChoice.ids).toContain(stack);
@@ -412,12 +413,12 @@ describe('the Elixir of Choice: its text', () => {
     }
   });
 
-  it('the name and the question are the proposed words in both languages, and the effect says four stars in both', () => {
+  it('the name and the question are the proposed words in both languages, and the effect says three stars in both', () => {
     expect(EN.messages['potion.elixir-of-choice.name']).toBe('Elixir of Choice');
     expect(ES.messages['potion.elixir-of-choice.name']).toBe('Elixir de la elección');
     expect(EN.messages[QUESTION]).toBe('Which practice do you want to take?');
     expect(ES.messages[QUESTION]).toBe('¿Qué práctica quieres llevarte?');
-    expect(EN.messages['potion.elixir-of-choice.effect']).toContain('four stars');
-    expect(ES.messages['potion.elixir-of-choice.effect']).toContain('cuatro estrellas');
+    expect(EN.messages['potion.elixir-of-choice.effect']).toContain('three stars');
+    expect(ES.messages['potion.elixir-of-choice.effect']).toContain('tres estrellas');
   });
 });

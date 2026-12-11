@@ -906,7 +906,7 @@ export const ES: Catalog = {
   'potion.discernment-elixir.sealed': 'No mientras una pelea cierra esta sala.',
   'potion.discernment-elixir.refused': 'No tienes ninguna práctica que se pueda soltar.',
   'potion.elixir-of-choice.name': 'Elixir de la elección',
-  'potion.elixir-of-choice.effect': 'Elige cualquier práctica del tesoro, de hasta cuatro estrellas, y llévatela a la mano. Las prácticas con rareza nunca aparecen en la lista.',
+  'potion.elixir-of-choice.effect': 'Elige cualquier práctica del tesoro, de hasta tres estrellas, y llévatela a la mano. Las prácticas con rareza nunca aparecen en la lista.',
   'potion.elixir-of-choice.question': '¿Qué práctica quieres llevarte?',
   'potion.elixir-of-choice.sandbox': 'Aquí el elixir de la elección no hace nada.',
   'potion.elixir-of-choice.transition': 'Espera a que el mundo termine de asentarse.',
