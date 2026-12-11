@@ -4,6 +4,7 @@
 
 import { fx } from '../core/fx';
 import { busShare, isMuted, onMixChange } from './mix';
+import { playPracticePickup } from './practice-audio';
 import { OuterWindVoice } from './outer-wind';
 import type { Polarity } from '../combat/polarity';
 import {
@@ -344,22 +345,8 @@ export const sfx2 = {
     shaped(1175 * k, 0.3, 'triangle', 0.035,
       [[1, 0], [1.06, 0.015], [0.95, 0.035], [1.04, 0.055], [0.97, 0.075], [1.02, 0.095], [0.99, 0.115], [1, 0.14]], 0.003, 0.1, master, true);
   }),
-  /**
-   * A practice is gained: a short rising sweep of air leads into a warm bell on C5 whose octave beats slowly against a
-   * twin (a living shimmer), a glassy G6 blooms out of it (a rising fifth, the cue's identity), a soft C3 foundation
-   * holds under it and a breath of high air hangs over the end. Under 1.2 s; nudged ±3 % so it is never twice the same.
-   */
-  item: () => voice('sfx2.item', () => {
-    const k = nudge(1);
-    swept(0.24, 0.08, 500, 5500, 1.2, 'bandpass', 0.14);
-    noise(0.006, 0.04, 3500, 2, master, 0, 0.065);
-    shaped(523.25 * k, 1.04, 'sine', 0.13, [], 0.003, 0.065);
-    shaped(1046.5 * k, 0.7, 'sine', 0.065, [], 0.003, 0.065);
-    shaped(1046.5 * 1.0057 * k, 0.75, 'sine', 0.05, [], 0.006, 0.065);
-    shaped(1568 * k, 0.85, 'sine', 0.045, [[0.985, 0], [1, 0.08]], 0.01, 0.16);
-    shaped(130.8 * k, 0.9, 'sine', 0.11, [], 0.03, 0.04);
-    noise(0.6, 0.03, 7000, 0.7, master, 0.08, 0.12, 'highpass');
-  }),
+  /** A short, warm rising fifth: a practice has been gained. Secondary stat/synergy feedback remains separate. */
+  item: () => voice('sfx2.item', () => { if (ctx) playPracticePickup(ctx, master, level); }),
   /** A step down (kept for its callers): a low tone that sinks and a rumble. The floor's own entry is sfxWorld.floor. */
   descend: () => { tone(330, 0.5, 'sine', 0.22, 0.3); noise(0.6, 0.2, 200, 0.7, master, 0.05); },
   /** Cut Ties with Toxic Relationships: a quick airy cut. */
