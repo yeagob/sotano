@@ -162,7 +162,7 @@ import { JOURNEY_ANCHOR, JOURNEY_ID, OUTER_LANDMARK_KEYS, outerChestAnchors, out
 import type { DuneFooting } from '../physics/sand-travel';
 import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
-import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
+import { carveStairNow, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
@@ -6853,6 +6853,11 @@ export class Game {
    * the gate holds the fade until the chunks around the new place are meshed.
    */
   private travelTo(target: TravelTarget) {
+    if (target.arrival === 'surface') {
+      const [x, y, z] = SURFACE_ARRIVAL;
+      this.gate.start({ to: 'dungeon', at: [x, y, z], float: false });
+      return;
+    }
     const floor = this.floors.get(target.floor);
     if (!floor) return;
     const [x, y, z] = floor.spawn;

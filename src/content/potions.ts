@@ -4,7 +4,7 @@ import type { ItemIcon, StatModSpec } from '../items/types';
 import { pal, type PalToken, type PathName } from './palette';
 import type { PartDef } from './parts';
 import type { TravelTarget } from './travel';
-import { ROOTS } from './travel';
+import { ROOTS, SURFACE } from './travel';
 
 export const POTION_IDS = [
   'plain-tonic', 'restoring-draught', 'footing-tincture', 'spring-tonic',
@@ -20,6 +20,7 @@ export const POTION_IDS = [
   'starlight-draught',
   'reconsidering-tincture',
   'homeward-draught',
+  'surface-draught',
   'fresh-eyes-tincture',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
@@ -102,6 +103,9 @@ const reconsider: PotionAction = host => host.reconsider();
 /** The Homeward Draught's action: asks first, then takes the player to the Roots through the travel seam (issue #430). */
 const goHome: PotionAction = host => host.askTravel('homeward-draught', ROOTS);
 
+/** The Surface Draught's action: asks first, then takes the player up to the grass above the Roots (issue #784). */
+const goSurface: PotionAction = host => host.askTravel('surface-draught', SURFACE);
+
 /** The chance weight of a potion of each tier in a chest's draw (issue #398): 6, 3 and 1. */
 export const CHEST_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 6, 2: 3, 3: 1 };
 /** The chance weight of a potion of each tier in a crate's draw: 3 and 1; tier 3 never drops from a crate. */
@@ -143,6 +147,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
   'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
   'homeward-draught': potion('homeward-draught', 'emotion', 'mat.root.hi', INSTANT, 2, { action: goHome }),
+  'surface-draught': potion('surface-draught', 'body', 'mat.grass.base', INSTANT, 2, { action: goSurface }),
   'fresh-eyes-tincture': potion('fresh-eyes-tincture', 'mind', 'ore.quicksilver.hi', INSTANT, 2, { action: redrawRoomPractices }),
 };
 
