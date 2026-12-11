@@ -29,7 +29,8 @@ import { chakraNames, enemyText, itemText, materialName, partText } from '../i18
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
-import { NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
+import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
+import { SECRETS_ITEM } from '../content/items/bookofsecrets';
 import type { RecipeAccess } from './recipe-navigation';
 import { AIR, MAT, mat, MATERIALS, isPlaceable } from '../content/materials';
 import {
@@ -68,7 +69,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -103,7 +104,7 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
-import { ItemPools, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollHeld } from '../items/pool';
+import { ItemPools, canRerollAny, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollEachHeld, rerollHeld } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
@@ -650,6 +651,8 @@ export class Game {
   private rebirthKeep: SavedItem[] | null = null;
   /** The Reconsidering Tincture's question is open: its flask waits in hand for yes (the practice goes) or no (issue #345). */
   private pendingLetGo = false;
+  /** The Shedding Draught's question is open: its flask waits in hand for yes (every rerollable practice goes) or no (issue #344). */
+  private pendingShed = false;
   /** The choice card on screen: the presence that asks, and the enemy it is on (PRESENCE_CHOICE). */
   private pendingPresenceChoice: { id: PresenceId; enemyId: number } | null = null;
   /** The choice card's grace: a confirm right after it opens is ignored (consent.ts). */
@@ -1488,7 +1491,7 @@ export class Game {
       projectiles: this.enemies.pressure().projectiles,
       blasts: this.blasts.pending,
       delayed: this.spits.length + (this.returning ? 1 : 0),
-      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo,
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed,
       rite: this.rite.active || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
       timeScale: this.timeScale,
     };
@@ -2171,6 +2174,8 @@ export class Game {
   /** One event to the tracker: an unlock is saved at once and queued as its card (achievement-keeper.ts). */
   private achieved(event: string, payload: object) {
     const fresh = this.keeper.track(event, { ...payload } as Payload, Date.now());
+    // Every Way Out opens the vegan book for good (issue #379): the practice is kept as discovered, like a first time
+    if (fresh.some(n => n.id === NOURISHMENT_ACHIEVEMENT)) this.firstTime('practices', NOURISHMENT_ITEM);
     if(this.journalAuthentic())for(const n of fresh)this.egoJournal.achievement(n.id);
     this.rite.add(chakrasUnlockedIn(fresh.map(n => n.id)));
     this.showCompletion();
@@ -2283,6 +2288,11 @@ export class Game {
   /** A first time for the completion percentage: kept once in the save (achievement-keeper.ts), then shown (COMPLETION.md). */
   private firstTime(kind: FirstKind, id: string) {
     if (this.keeper.recordFirst(kind, id)) this.showCompletion();
+  }
+
+  /** A guardian of the sky is won (SkyRealm.onGuardianWon). The Panda's win keeps the vegan book as discovered (issue #379). */
+  private guardianWon(animal: string) {
+    if (animal === NOURISHMENT_GUARDIAN) this.firstTime('practices', NOURISHMENT_ITEM);
   }
 
   /**
@@ -2784,6 +2794,7 @@ export class Game {
     if (!this.sky) {
       const cloudRun = this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION;
       this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun);
+      this.sky.onGuardianWon = animal => this.guardianWon(animal);
       if (cloudRun) {
         this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
         this.sky.onCloudWin = animal => {
@@ -2931,7 +2942,7 @@ export class Game {
   /** The sky's bounds for the passages (SKY.md §2.4): the top of the dungeon's sky, the deck, the floor, the crown. */
   private skyBounds(): SkyBounds {
     const {plans}=this.skyRealm();
-    const d = this.cloudWins.length && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
+    const d = this.cloudWins.length && usesCloudSanctuaries(this.rng.genVersion) ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
     return {
       top: SKY_TOP, floorOut: SKY_FLOOR_OUT,
       deck: [d.x, d.y, d.z],
@@ -3445,11 +3456,15 @@ export class Game {
   /** The player's health now in points: the hearts and every layer over them. */
   private playerHealth() { return this.player.hp + this.player.layers.reduce((a, l) => a + l.hp, 0); }
 
-  /** The original book follows its held practice. Nourishment also stays open once discovered. */
+  /**
+   * The two recipe books. The original opens while its practice is held, and stays open once it was held in any run
+   * (issue #379). Nourishment opens while held, once discovered (its first acquisition, Every Way Out or the Panda won),
+   * and on the Every Way Out unlock of an older save, which is read here and never written.
+   */
   get recipeAccess(): RecipeAccess {
     return {
-      recipes: this.stats.get('recipes') >= 1,
-      nourishment: this.inventory.has(NOURISHMENT_ITEM) || this.keeper.discoveredPractice(NOURISHMENT_ITEM),
+      recipes: this.stats.get('recipes') >= 1 || this.keeper.discoveredPractice(SECRETS_ITEM),
+      nourishment: this.inventory.has(NOURISHMENT_ITEM) || this.keeper.discoveredPractice(NOURISHMENT_ITEM) || this.keeper.unlocked(NOURISHMENT_ACHIEVEMENT),
     };
   }
 
@@ -4021,6 +4036,21 @@ export class Game {
     this.hud.presenceOfferCard(POTIONS['reconsidering-tincture'].name, undefined, 'potion.reconsidering-tincture.question', false, undefined,
       { accept: 'potion.reconsidering-tincture.accept', decline: 'potion.reconsidering-tincture.decline', controls: 'potion.reconsidering-tincture.controls' },
       { practice: itemText(copy.def).name });
+    this.input.modal = true;
+    this.input.unlockFor();
+    return { acted: false, asked: true };
+  }
+
+  /**
+   * The Shedding Draught asks first (issue #344, PotionHost): one card asks whether every held practice that can be let go
+   * is replaced by a new draw from the treasure pool. "Not yet" keeps the flask (`resolveShed`). Refused, with the flask
+   * kept, when no held practice can be rerolled.
+   */
+  shedAll(): PotionOutcome {
+    if (!canRerollAny(this.inventory, this.pools, 'treasure')) return { acted: false, toast: 'potion.shedding-draught.refused' };
+    this.pendingShed = true;
+    this.hud.presenceOfferCard(POTIONS['shedding-draught'].name, undefined, 'potion.shedding-draught.question', false, undefined,
+      { accept: 'potion.shedding-draught.accept', decline: 'potion.shedding-draught.decline', controls: 'potion.shedding-draught.controls' });
     this.input.modal = true;
     this.input.unlockFor();
     return { acted: false, asked: true };
@@ -7248,7 +7278,7 @@ export class Game {
           }
         }
       }
-      if (this.realm === 'sky' && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
+      if (this.realm === 'sky' && usesCloudSanctuaries(this.rng.genVersion) && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
         this.cloudGifts.push(id);
         this.checkpointCloudProgress();
       }
@@ -7883,9 +7913,31 @@ export class Game {
     this.showGain(r.added, r.gain);
   }
 
+  /**
+   * The answer to the Shedding Draught's card (issue #344). Yes: every held practice that can be rerolled is replaced, one
+   * copy at a time, from the treasure pool on the loot stream, and the flask is drunk. No: the flask stays in hand.
+   */
+  private resolveShed(accept: boolean) {
+    this.pendingShed = false;
+    this.hud.closePresenceOffer();
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+    const top = this.player.active;
+    if (!accept) { sfx.denied(); return; }
+    if (!top || !isFlask(top) || top.potion !== 'shedding-draught' || this.transitioning) return;
+    const done = rerollEachHeld(this.inventory, this.pools, 'treasure', this.rng.stream('loot'));
+    if (!done.length) { sfx.denied(); this.hud.toast('potion.shedding-draught.refused'); return; }
+    // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.spend(top);
+    for (const r of done) this.showGain(r.added, r.gain);
+  }
+
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
     if (this.pendingLetGo) { this.resolveLetGo(accept); return; }
+    if (this.pendingShed) { this.resolveShed(accept); return; }
     if (this.pendingTravel) { this.resolveTravel(accept); return; }
     const pending = this.pendingPresenceOffer;
     if (!pending) return;
@@ -10477,7 +10529,7 @@ export class Game {
     else if (act === 'tab-menu') this.hud.openScreen(this, 'menu');
     else if (act === 'tab-items') this.hud.openScreen(this, 'items');
     else if (act === 'tab-map') this.hud.openScreen(this, 'map');
-    else if (act === 'tab-recipes' && this.stats.get('recipes') >= 1) this.hud.openScreen(this, 'recipes');
+    else if (act === 'tab-recipes' && this.recipeAccess.recipes) this.hud.openScreen(this, 'recipes');
     else if (act === 'tab-nourishment' && this.recipeAccess.nourishment) this.hud.openScreen(this, 'nourishment');
     else if (act === 'tab-photos' && this.album.count > 0) this.hud.openScreen(this, 'photos');
     else if (act === 'photo' && !this.player.dead) {

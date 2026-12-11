@@ -254,6 +254,8 @@ export interface LeavesRoom {
 
 /** The canopy story's index, and the stair that climbs out of it to the stars, which the Leaves hang beside. */
 const CANOPY = TREE_STORIES.findIndex(s => s.key === 'canopy');
+/** The stars' index: its top pad holds the last alembic of the climb (issue #379). */
+const STARS = TREE_STORIES.length - 1;
 /** How far east of the stair's centre the room's interior begins: the stair's tread ends at 6.5, the doorway is
  *  three blocks (one over the gap, two through the shell of leaves). */
 const LEAVES_OFFSET = 10;
@@ -354,12 +356,21 @@ export class GiantTree {
     return hash3(this.salt + 1, (x - this.gx0) >> 2, y >> 2, (z - this.gz0) >> 2) < YOUNG_LEAF_SHARE * (0.4 + 1.2 * t) ? MAT.youngleaf : MAT.leaves;
   }
 
-  /** The first trunk hall and the Leaves room each hold a two-cell alembic in new worlds. */
+  /** The first trunk hall, the Leaves room and the top pad of the stars each hold a two-cell alembic in new worlds (no kitchen
+   *  is ever placed in the tree). The top one is the last of the climb (issue #379). */
   laboratory(i: number): { x: number; y: number; z: number } | null {
     if (this.generation !== TREE_LABS_GENERATION && !usesHarbourUpgrade(this.generation)) return null;
     if (i === 0) return { x: this.cx - 12, y: this.base, z: this.cz - 8 };
     if (i === CANOPY) return { x: this.leaves.x0 + 2, y: this.leaves.y0, z: this.leaves.z0 + 1 };
+    if (i === STARS) { const top = this.topPad(); return { x: top.x + 1, y: top.y, z: top.z + 1 }; }
     return null;
+  }
+
+  /** The top pad of the route: the last of the constellation pads, the one that leaves the tree upward. Its place is fixed
+   *  by the tree (the same on every seed), so the alembic beside it is known before the stars grow. */
+  topPad(): Spot {
+    const spots = this.starSpots(this.base + TREE_STORIES[STARS].y0 + 2);
+    return spots[spots.length - 1];
   }
 
   /** Grows story i (generation: never logged, even while the play log is on; the tree grows on approach). */
@@ -396,9 +407,11 @@ export class GiantTree {
     if (i < TREE_STORIES.length - 1) this.stair(i, put, true);
     const lab = this.laboratory(i);
     if (lab) {
-      // A small clear work area and a stable floor, away from stairs, doors and the crown gift.
+      // A small clear work area and a stable floor, away from stairs, doors and the crown gift. On the top pad the floor is
+      // the pad's own stone; the area starts one row past the pad's centre, so the cell that leaves the tree stays open.
+      const floor = i === 0 ? MAT.grass : i === STARS ? MAT.starstone : MAT.bough;
       for (let dx = -1; dx <= 2; dx++) for (let dz = 0; dz <= 1; dz++) {
-        put(lab.x + dx, lab.y - 1, lab.z + dz, i === 0 ? MAT.grass : MAT.bough);
+        put(lab.x + dx, lab.y - 1, lab.z + dz, floor);
         for (let dy = 0; dy < 3; dy++) put(lab.x + dx, lab.y + dy, lab.z + dz, AIR);
       }
       put(lab.x, lab.y, lab.z, MAT.alembic);
@@ -711,14 +724,10 @@ export class GiantTree {
     }
   }
 
-  private stars(put: Put, fy: number, rng: Rng) {
-    const [sx, sz] = this.stairAt(TREE_STORIES.length - 2);
-    const R = STARS_DISC_R;
-    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dz * dz <= R * R) {
-      put(sx + dx, fy - 2, sz + dz, BARK); put(sx + dx, fy - 1, sz + dz, BARK);
-    }
-    // the base pads: the first one on the disc, then three constellations rising from the tree's centre. Every position is
-    // fixed (the same on every seed); only the sizes of the pads are seeded (see the width draw below).
+  /** The base pads' centre cells, in route order: the first one on the disc, then three constellations rising from the tree's
+   *  centre (fy is the stars' floor). Every position is fixed (the same on every seed); only the sizes of the pads are seeded. */
+  private starSpots(fy: number): Spot[] {
+    const [sx, sz] = this.stairAt(STARS - 1);
     const spots: Spot[] = [];
     const a = Math.atan2(sz - this.cz, sx - this.cx);
     spots.push({ x: sx - Math.round(Math.cos(a) * 6), y: fy, z: sz - Math.round(Math.sin(a) * 6) });
@@ -732,6 +741,16 @@ export class GiantTree {
         spots.push({ x, y, z });
       }
     }
+    return spots;
+  }
+
+  private stars(put: Put, fy: number, rng: Rng) {
+    const [sx, sz] = this.stairAt(STARS - 1);
+    const R = STARS_DISC_R;
+    for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dz * dz <= R * R) {
+      put(sx + dx, fy - 2, sz + dz, BARK); put(sx + dx, fy - 1, sz + dz, BARK);
+    }
+    const spots = this.starSpots(fy);
     // every hop of the route is one the Triple Jump makes (STARS.md): the bridges between the base pads are pads too
     const clamp = (x: number, z: number): [number, number] => [Math.max(this.gx0 + 4, Math.min(this.gx1 - 4, x)), Math.max(this.gz0 + 4, Math.min(this.gz1 - 4, z))];
     for (const { x, y, z } of bridgePads(spots, clamp)) {

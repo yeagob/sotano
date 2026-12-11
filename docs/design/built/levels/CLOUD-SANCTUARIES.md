@@ -20,6 +20,8 @@ The basin starts dry. At the second combat phase (320 of the Elephant's 960 posi
 
 ## Saves
 
+Generation 58 (the top alembic, issue #379) keeps this sky unchanged. Generation 57 codes and saves are no longer replayed: a code opens as a new code, and a saved run of generation 57 is deleted when the game reads it, as any run of another generator.
+
 Shared seeds and saved runs from generations 50–56 use their original sky layouts, including Panda first. Generation 57 inherits generation 56’s entire coast (wooden shore path, moored skiff, deep dive, wildlife and sunset). Generation 57 stores a prefix of victories and claimed guardian gifts with the existing safe body checkpoint; Continue is **not** a mid-attack rewind. Continue first restores that safe dungeon position. Re-entering the sky takes you to the current revealed island; allies and stairs are reconstructed without victory callbacks. An unclaimed guardian gift reappears at its own seat; one already collected is not emitted again. Only the confirmed guardian gift is added to the checkpoint inventory and marked taken. Other pickups, chests and practice changes roll back together to that checkpoint. These updates never write to a different run, a protected newer save, or a debug session.
 
 Developer check: `node scripts/cloud-sanctuaries-check.mjs` enters a seeded Chromium run, triggers the first two victories, checks the Elephant's phase transition and player breath, and writes screenshots into the local recordings workspace. `tests/cloud-sanctuaries.test.ts` also exercises the original Sun threshold after all five victories.

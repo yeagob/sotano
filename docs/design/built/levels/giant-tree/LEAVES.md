@@ -44,4 +44,4 @@ Code: `src/content/crown.ts` (the template, the crown's palette and `LEAVES_GIFT
 
 ## Tree laboratories (generation 55)
 
-The first trunk hall and the Leaves room each have an unlimited-use alembic. Each has the normal three-ingredient bulb and positive/negative intention rules. Other alembics retain their three-brew limit. Existing generations 50–54 preserve their original layout.
+The first trunk hall, the Leaves room and the top pad of the stars (issue #379, [STARS](STARS.md)) each have an unlimited-use alembic. Each has the normal three-ingredient bulb and positive/negative intention rules. Other alembics retain their three-brew limit. No kitchen is placed in the tree. Existing generations 50–54 preserve their original layout.

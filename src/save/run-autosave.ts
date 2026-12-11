@@ -6,7 +6,7 @@
 // What this never touches: the save record (achievements, mastery, the Roots' page) and the photos. They live in
 // localStorage and are written at once by their own code; deleting or restoring a run leaves them as they are.
 
-import { CLOUD_SANCTUARIES_GENERATION, GEN_VERSION } from '../core/seed';
+import { GEN_VERSION, usesCloudSanctuaries } from '../core/seed';
 import { FILE_LIMITS, gunzip, gzip } from './file';
 import { encodeRunSnapshot, type RunSnapshot } from './run-snapshot';
 import { decodeRunSnapshot } from './run-snapshot-parse';
@@ -98,7 +98,7 @@ export class RunAutosave {
         return { kind: 'discarded' };
       }
       this.saved = { ...stored.header };
-      this.lastCalm = snapshot.header.genVersion===CLOUD_SANCTUARIES_GENERATION ? snapshot : null;
+      this.lastCalm = usesCloudSanctuaries(snapshot.header.genVersion) ? snapshot : null;
       return { kind: 'resumable', snapshot };
     } catch {
       return { kind: 'none' };
@@ -184,7 +184,7 @@ export class RunAutosave {
     return true;
   }
   private write(s: RunSnapshot): void {
-    this.lastCalm=s.header.genVersion===CLOUD_SANCTUARIES_GENERATION ? s : null;
+    this.lastCalm=usesCloudSanctuaries(s.header.genVersion) ? s : null;
     const seq = ++this.seq;
     this.saved = { ...s.header };
     const packed = packRun(s).then(

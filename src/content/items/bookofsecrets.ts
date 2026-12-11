@@ -1,6 +1,9 @@
 import { pal } from '../palette';
 import { defineItem } from '../../items/types';
 
+/** The item id of the Book of Secrets: its discovered record opens the Recipe Book for good (issue #379). */
+export const SECRETS_ITEM = 'bookofsecrets';
+
 // The Book of Secrets: the Renaissance "books of secrets" were the recipe books of their day, remedies, meals and
 // small arts written down so they would not be lost. Held, it opens the Recipe Book (src/game/recipe-book.ts): every
 // brew of the alembic, every meal of the kitchen, and what each presence takes. Behaviour is the `recipes` stat, read
