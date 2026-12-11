@@ -49,6 +49,13 @@ describe('catalogs', () => {
     expect(new Set(LOCALES.map(l => l.code)).size).toBe(LOCALES.length);
   });
 
+  it('uses Force and Straight flight for intention stats in both languages', () => {
+    setLocale('en');
+    expect([t('stat.damage'), t('stat.range'), t('stat.flightDamage')]).toEqual(['Force', 'Straight flight', 'In-flight force']);
+    setLocale('es');
+    expect([t('stat.damage'), t('stat.range'), t('stat.flightDamage')]).toEqual(['Fuerza', 'Vuelo recto', 'Fuerza en vuelo']);
+  });
+
   it.each(TRANSLATIONS.map(l => [l.code, l] as const))('%s has every message with the same placeholders', (_, l) => {
     expect(Object.keys(l.messages).sort()).toEqual(Object.keys(EN.messages).sort());
     for (const [k, en] of Object.entries(EN.messages)) {
