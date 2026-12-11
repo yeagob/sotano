@@ -95,6 +95,29 @@
 #banner .ribbon, #achievement .ach { padding-inline: clamp(12px, 2vw, 22px); }
 #toast { max-width: min(36rem, 86vw); text-align: center; width: max-content; }
 #corner #depth, #boss span { text-shadow: 0 1px 2px var(--ui-line), 1px 0 var(--ui-line), -1px 0 var(--ui-line); }
+#prescience-compass[hidden], #prescience-compass [hidden] { display: none; }
+#prescience-compass {
+  width: max-content; max-width: min(174px, 34vw); margin: 5px 0 0 auto; padding: 5px 7px;
+  color: var(--ui-text); text-align: left; font: 600 11px/1.2 system-ui, sans-serif;
+}
+.prescience-markers { display: flex; justify-content: center; gap: 7px; color: var(--pal-bone-dim); }
+.prescience-context { display: grid; gap: 3px; margin-top: 5px; padding-top: 4px; border-top: 1px solid var(--ui-edge); }
+.prescience-cue { display: flex; min-width: 0; align-items: center; gap: 5px; min-height: 12px; }
+.prescience-cue.current, .prescience-cue[data-destination="local"] { color: var(--pal-path-mind-glow); }
+.prescience-cue[data-destination="tree"] { color: var(--pal-light-gold); }
+.prescience-cue[data-destination="local"] .prescience-symbol, .prescience-cue[data-destination="tree"] .prescience-symbol { display: none; }
+.prescience-label { overflow-wrap: anywhere; }
+.prescience-symbol { text-align: center; min-width: 10px; }
+.prescience-arrow {
+  display: block; flex: none; width: 10px; height: 10px; background: currentColor;
+  clip-path: polygon(50% 0, 100% 56%, 66% 56%, 66% 100%, 34% 100%, 34% 56%, 0 56%);
+}
+.prescience-cue[data-destination="tree"] .prescience-arrow {
+  clip-path: polygon(50% 0, 100% 80%, 50% 58%, 0 80%);
+}
+.prescience-cue .prescience-arrow.here { clip-path: polygon(50% 18%, 82% 50%, 50% 82%, 18% 50%); }
+body.dev-touch #prescience-compass { padding: 4px 5px; }
+body.dev-touch .prescience-markers { gap: 4px; }
 #boss div { height: 8px; }
 #boss.alliance i { background: var(--pal-light-gold); }
 #status .counter { font-variant-numeric: tabular-nums; }
@@ -145,6 +168,15 @@
 #overlay[data-phase="title"] .primary-actions { justify-content: flex-end; }
 #overlay[data-phase="title"] .menu-action { min-width: 122px; min-height: 50px; padding: 11px 20px; }
 #overlay[data-phase="title"] .menu-action strong { font-size: 22px; }
+#overlay .community-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+#overlay .community-links a {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 10px;
+  color: var(--ui-text); text-decoration: none; text-shadow: 0 1px 2px var(--ui-line);
+  font: 600 14px/1.2 system-ui, sans-serif;
+}
+#overlay .community-links a:hover { text-decoration: underline; text-underline-offset: .22em; }
+#overlay .community-links svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
+#overlay[data-phase="title"] .community-links + .build-stamp { margin-top: 3px; }
 .build-stamp, #overlay .continue-preview { font: 14px/1.3 system-ui; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .build-stamp { display: block; margin: 14px 0 0; color: var(--ui-text-2); text-align: center; }
 #overlay[data-phase="title"] .build-stamp { text-align: right; color: var(--ui-text); text-shadow: 0 1px var(--ui-line); }
@@ -155,7 +187,14 @@
 #inventory summary:focus { outline: 2px solid var(--ui-text); outline-offset: -2px; }
 @media (max-height: 480px) and (orientation: landscape) {
   #overlay[data-phase="title"][data-page="home"][data-tab="menu"] > .card { margin-bottom: 12px; }
-  #overlay[data-phase="title"] .tagline { margin-bottom: 8px; }
+  #overlay[data-phase="title"] .title-lockup { margin-bottom: 8px; }
+  #overlay[data-phase="title"] .title-lockup span { font-size: 36px; }
+  #overlay[data-phase="title"] .tagline { margin-bottom: 8px; font-size: 14px; }
+  #overlay[data-phase="title"] .primary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #overlay[data-phase="title"] .menu-action { min-width: 0; min-height: 44px; padding: 6px 8px; }
+  #overlay[data-phase="title"] .menu-action strong { font-size: 17px; }
+  #overlay[data-phase="title"] .continue-preview { grid-column: 1 / -1; }
+  #overlay[data-phase="title"] .community-links { margin-top: 2px; }
   .build-stamp { margin-top: 7px; }
 }
 

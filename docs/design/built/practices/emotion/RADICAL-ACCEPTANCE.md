@@ -1,4 +1,4 @@
-# Radical Acceptance
+# Acceptance
 
 Up: [Emotion folder](README.md) · [all practices](../README.md) · [built design](../../README.md)
 
@@ -13,7 +13,9 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 ## What it means
 
-Stop fighting what already happened: your own bombs no longer hurt you.
+When you learn to want what you already have, happiness is no longer somewhere else.
+
+The same short line appears on pickup and as the teaching quote in the pause menu. The long teaching and gameplay effect are unchanged. The source stays in this document and in the catalogue, not on the player-facing card.
 
 ## What it does
 
@@ -28,7 +30,6 @@ Your own bomb and thrown-block explosions no longer damage you. +1 heart contain
 
 - [Heart path](../chakras/HEART.md) (counts the heart tag; four practices open the path)
 
-## Open questions
+## Review decision
 
-- Scope A1: the story text speaks of bombs only. The built effect also cancels your thrown-block explosions (Symbolic Act). The owner decides which rule stands.
-- Naming N6: "radical acceptance" is also the title of a 2003 book (verify). The term comes from the credited therapy. The owner decides whether the name stays.
+The owner approved the shorter title and kept the existing explosion protection (including thrown blocks).

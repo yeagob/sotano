@@ -9,4 +9,7 @@ export const OUTER_ATMOSPHERE_PALETTE = {
   'outer.mountain.cloud': '#E2E9EC', 'outer.mountain.cloudShade': '#97A6BA',
   'outer.sea.haze': '#BA806E', 'outer.sea.zenith': '#495873', 'outer.sea.ground': '#6E6D82',
   'outer.sea.light': '#EDB18A', 'outer.sea.sun': '#FFD599',
+  // Distant landward clues: a direction's original hue, with one white glow mask shared by all.
+  'outer.hint.ice': '#C3EBFF', 'outer.hint.mountain': '#FFECB2',
+  'outer.hint.desert': '#FFBB70', 'outer.hint.port': '#C6FFEB', 'outer.hint.highlight': '#FFFFFF',
 } as const;
