@@ -31,6 +31,19 @@ export function wormCalmShade(w: WormCalmFacts | null, lasting = true): string |
   return calmColour(warmth / WORM.tamePower);
 }
 
+/** Red added to the head's colour by each swallowed blast (owner, #648), on the 0 to 255 channel. */
+export const BLAST_RED = 100;
+
+/**
+ * The head reddened by its swallowed blasts (owner, #648): +BLAST_RED on the red channel per blast, clamped to 255;
+ * green and blue are kept. Separate from the calm: it never changes the taming, and the calm never changes it.
+ */
+export function blastRedden(hex: string, blasts: number): string {
+  const n = Math.max(0, Math.floor(blasts) || 0);
+  const r = Math.min(255, parseInt(hex.slice(1, 3), 16) + BLAST_RED * n);
+  return ('#' + r.toString(16).padStart(2, '0') + hex.slice(3, 7)).toUpperCase();
+}
+
 export interface WormSlotFacts { visible: boolean; dead: boolean; tamed: boolean; rider: { seg: number } | null; mouthBlasts: number }
 
 /** What the worm shows in the boss slot: the control state of a tame worm, or the swallowed blasts of a wild one. */

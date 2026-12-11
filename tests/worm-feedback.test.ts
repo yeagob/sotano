@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../src/content/palette';
 import { Rng } from '../src/core/rng';
 import { SandWorm, WORM, type WormBody } from '../src/entities/sand-worm';
-import { CALM_FROM, CALM_TO, calmColour, wormCalmShade, wormRideNotice, wormSlot, type WormCalmFacts, type WormSlotFacts } from '../src/game/worm-feedback';
+import { BLAST_RED, blastRedden, CALM_FROM, CALM_TO, calmColour, wormCalmShade, wormRideNotice, wormSlot, type WormCalmFacts, type WormSlotFacts } from '../src/game/worm-feedback';
 
 const player = { dead: false };
 /** A wild worm whose head was just hit from above by a positive intention. */
@@ -58,6 +58,42 @@ describe('the worm\'s calm is its own colour, no bar (#648)', () => {
     expect(w.intention(h.x, h.top - 1, h.z, true, 5)).toBe('calm');
     expect(w.calmAt).toBe(w.clock);
     expect(wormCalmShade(w)).toBe(calmColour(5 / WORM.tamePower));
+  });
+});
+
+describe('each swallowed blast reddens the head (#648, owner)', () => {
+  const red = (h: string) => parseInt(h.slice(1, 3), 16);
+  it('adds 100 to the red channel per blast, clamped, keeping green and blue: two blasts give +200', () => {
+    expect(BLAST_RED).toBe(100);
+    const base = '#202020';
+    expect(blastRedden(base, 0)).toBe('#202020');
+    expect(red(blastRedden(base, 1))).toBe(0x20 + 100);
+    expect(red(blastRedden(base, 2))).toBe(0x20 + 200);
+    expect(blastRedden(base, 2).slice(3)).toBe('2020');
+    expect(red(blastRedden(base, 3))).toBe(255);
+    // the head's copper: its flank 0xB0 reaches the top of the channel at the first blast
+    expect(red(blastRedden(PALETTE['copper.dark'], 1))).toBe(0x8A + 100);
+    expect(red(blastRedden(PALETTE['copper.dark'], 2))).toBe(255);
+  });
+
+  it('is separate from the calm: blasts never change the calm colour, and taming still works after two', () => {
+    const rng = new Rng(7);
+    const w = new SandWorm({ ground: () => 20, random: () => rng.next(), crack: () => {} }, 0, 0);
+    const body: WormBody = { x: 10, y: 20, z: -6, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: true };
+    for (let i = 0; i < 60 * 120 && w.state !== 'cruise'; i++) w.update(1 / 60, body, true);
+    for (let i = 0; i < 60 * 15; i++) w.update(1 / 60, null, true);
+    const h = w.segments[0];
+    Object.assign(body, { x: h.x, z: h.z, y: h.top, vy: 0, onGround: false });
+    w.support(body, false);
+    expect(w.intention(h.x, h.top - 1, h.z, true, 300)).toBe('calm');
+    const shade = wormCalmShade(w);
+    const mouth = [h.x + h.hx * (WORM.plate / 2 - 0.5), h.top - WORM.radius, h.z + h.hz * (WORM.plate / 2 - 0.5)] as const;
+    expect(w.explosive(...mouth)).toBe('swallowed');
+    expect(w.explosive(...mouth)).toBe('swallowed');
+    expect(w.mouthBlasts).toBe(2);
+    expect(w.warmth).toBe(300);
+    expect(wormCalmShade(w)).toBe(shade);
+    expect(w.intention(h.x, h.top - 1, h.z, true, WORM.tamePower - 300)).toBe('tame');
   });
 });
 

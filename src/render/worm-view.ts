@@ -12,8 +12,9 @@ import {
   BODY, GAP, HEAD, JOINT, JOINT_INSET, JOINT_TOKEN, LIP, MOUTH_HALF, MOUTH_RECESS, MOUTH_TOKEN, PLATE_DRAWN,
   TOOTH_TOKEN, mouthTeeth, jawShut, MARKER_BORDER, MARKER_FILL, MARKER_RING, MARKER_DOT, MARKER_LIFT, MARKER_PULSE_HZ,
 } from './worm-model';
-import { wormCalmShade } from '../game/worm-feedback';
+import { blastRedden, wormCalmShade } from '../game/worm-feedback';
 
+const hex = (t: PalToken) => '#' + pal(t).toString(16).padStart(6, '0');
 const basic = (t: PalToken) => new THREE.MeshBasicMaterial({ color: pal(t) });
 /** BoxGeometry's groups: +x, -x, +y, -y, +z, -z (x runs along the spine, +x toward the head). */
 const faces = (c: { top: PalToken; flank: PalToken; belly: PalToken }) => {
@@ -27,9 +28,12 @@ export class WormView {
   private readonly joints: THREE.MeshBasicMaterial;
   /** The joints' and the head top's calm colour now (#RRGGBB), or null for their own colour. */
   private shade: string | null = null;
-  private headShade: string | null = null;
+  private headKey = '';
   /** The head's top face (and its lip's): it takes the calm's colour too, under the rider's eyes (#648). */
   private readonly headTop: THREE.MeshBasicMaterial;
+  /** The head's flanks and belly: with its top, reddened by each swallowed blast (#648). */
+  private readonly headFlank: THREE.MeshBasicMaterial;
+  private readonly headBelly: THREE.MeshBasicMaterial;
   private readonly upperJaw = new THREE.Group();
   private readonly lowerJaw = new THREE.Group();
   /** The cobra's ground marker: a dark border, the warning ring, and a dot at its centre once it locks. */
@@ -43,6 +47,8 @@ export class WormView {
     const body = new THREE.BoxGeometry(L, 2 * R, 2 * R);
     const bodyMats = faces(BODY), headMats = faces(HEAD);
     this.headTop = headMats[2] as THREE.MeshBasicMaterial;
+    this.headFlank = headMats[0] as THREE.MeshBasicMaterial;
+    this.headBelly = headMats[3] as THREE.MeshBasicMaterial;
     this.joints = basic(JOINT_TOKEN);
     // the joint fills the block between two plates, inset on every side, and touches neither plate
     const joint = new THREE.BoxGeometry(JOINT - 2 * GAP, 2 * (R - JOINT_INSET), 2 * (R - JOINT_INSET));
@@ -123,8 +129,14 @@ export class WormView {
     // it; once tame the joints stay gold and the head's top goes back to its copper
     const shade = wormCalmShade(worm);
     if (shade !== this.shade) { this.shade = shade; this.joints.color.set(shade ?? pal(JOINT_TOKEN)); }
-    const head = wormCalmShade(worm, false);
-    if (head !== this.headShade) { this.headShade = head; this.headTop.color.set(head ?? pal(HEAD.top)); }
+    // the swallowed blasts redden the whole head, +100 red a blast, over its own colour or the calm's (#648)
+    const head = wormCalmShade(worm, false), blasts = worm?.mouthBlasts ?? 0, key = `${head}|${blasts}`;
+    if (key !== this.headKey) {
+      this.headKey = key;
+      this.headTop.color.set(blastRedden(head ?? hex(HEAD.top), blasts));
+      this.headFlank.color.set(blastRedden(hex(HEAD.flank), blasts));
+      this.headBelly.color.set(blastRedden(hex(HEAD.belly), blasts));
+    }
     // the bite: the jaws close on each other as the jaw value falls to 0 (worm-model.ts jawShut)
     const shut = jawShut(worm?.jaw ?? 1);
     this.upperJaw.position.y = -shut;
