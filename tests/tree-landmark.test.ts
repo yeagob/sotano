@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAT } from '../src/content/materials';
 import { GEN_VERSION } from '../src/core/seed';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { RunRandom } from '../src/core/rng';
@@ -7,8 +8,8 @@ import { Mountains } from '../src/world/mountains';
 import { SEA } from '../src/world/void';
 import { CHUNK } from '../src/world/world';
 import {
-  landmarkTree, meshTreeLandmark, outsideTree, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
-  TREE_LANDMARK_HYSTERESIS, TREE_LANDMARK_SWITCH,
+  landmarkTree, meshTreeLandmark, outsideTree, treeGroundContact, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
+  TREE_CONTACT_SIZE, TREE_LANDMARK_HYSTERESIS, TREE_LANDMARK_SWITCH,
 } from '../src/world/tree-landmark';
 
 const source = { ...WORLD_SIZE, surfaceY: SURFACE_Y, seed: 163, generation: GEN_VERSION, walkway: true };
@@ -30,6 +31,24 @@ describe('the giant tree as a distant landmark', () => {
   it('retains the full height and branches at both resolutions, with substantially fewer distant triangles', () => {
     const w = landmarkTree(source);
     const near = meshTreeLandmark(w, source, 2), far = meshTreeLandmark(w, source, 4);
+    const contact = treeGroundContact(w, source), half = TREE_CONTACT_SIZE >> 1;
+    const cx = source.sx >> 1, cz = source.sz >> 1, y = SURFACE_Y + 1;
+    let rootTips = 0, taperedGrass = 0, crownShadow = 0;
+    for (let z = 0; z < TREE_CONTACT_SIZE; z++) for (let x = 0; x < TREE_CONTACT_SIZE; x++) {
+      const m = w.get(cx - half + x, y, cz - half + z);
+      const shade = contact[x + z * TREE_CONTACT_SIZE];
+      if (m === MAT.rootbark && Math.hypot(x - half, z - half) >= 38) {
+        expect(shade).toBe(255);
+        rootTips++;
+      }
+      if (shade > 0 && shade < 255 && m !== MAT.rootbark) taperedGrass++;
+      if (shade > 20 && z > half + 105 && m !== MAT.rootbark) crownShadow++;
+    }
+    expect(rootTips).toBeGreaterThan(10);
+    expect(taperedGrass).toBeGreaterThan(400);
+    expect(crownShadow).toBeGreaterThan(600);
+    expect(contact[0]).toBe(0);
+    expect(contact[contact.length - 1]).toBe(0);
     for (const m of [near, far]) {
       let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity;
       for (let i = 0; i < m.positions.length; i += 3) {

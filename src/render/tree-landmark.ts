@@ -4,9 +4,9 @@ import { MATERIALS } from '../content/materials';
 import { pal } from '../content/palette';
 import { LANDSCAPE_MATERIAL, LANDSCAPE_RADIUS, type ExteriorLandscapeMesh } from '../world/exterior-landscape';
 import type { TreeLandmarkReply } from '../world/tree-landmark.worker';
-import { scenicGroundFog, scenicTileSample } from './scenic-tile';
+import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
 import {
-  TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
+  TREE_CONTACT_SIZE, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
   type TreeLandmarkSource, type TreeLandmarkStep,
 } from '../world/tree-landmark';
 
@@ -27,6 +27,8 @@ export class TreeLandmark {
   private readonly terrainStrength = { value: 0 };
   private readonly terrainStart = { value: 0 };
   private terrain: THREE.Mesh | null = null;
+  private readonly contactWeight = { value: 0 };
+  readonly groundContact: ScenicRootContact;
   private readonly depthModel: THREE.Mesh;
   private readonly emptyGeometry = new THREE.BufferGeometry();
   private readonly models = new Map<TreeLandmarkStep, THREE.Mesh>();
@@ -40,6 +42,12 @@ export class TreeLandmark {
   private shown: TreeLandmarkStep | null = null;
 
   constructor(private readonly parent: THREE.Object3D, atlas: THREE.Texture, private readonly source: TreeLandmarkSource) {
+    const map = new THREE.DataTexture(new Uint8Array(TREE_CONTACT_SIZE ** 2), TREE_CONTACT_SIZE, TREE_CONTACT_SIZE,
+      THREE.RedFormat, THREE.UnsignedByteType);
+    map.minFilter = map.magFilter = THREE.LinearFilter;
+    map.needsUpdate = true;
+    const r = TREE_CONTACT_SIZE >> 1;
+    this.groundContact = { map, origin: new THREE.Vector3((source.sx >> 1) - r, source.surfaceY + 1, (source.sz >> 1) - r), strength: 0 };
     const b = this.bounds = treeLandmarkBounds(source);
     this.colsX = (b.x1 - b.x0) / CHUNK;
     this.colsZ = (b.z1 - b.z0) / CHUNK;
@@ -73,7 +81,9 @@ export class TreeLandmark {
         .replace('#include <map_fragment>', scenicTileSample)
         .replace('#include <fog_fragment>', `#ifdef USE_FOG
           float d = distance(cameraPosition.xz, vLandmarkSample.xz);
-          float haze = 0.38 * smoothstep(205.0, 770.0, d);
+          float localFeet = (1.0 - smoothstep(0.0, 15.0, vLandmarkSample.y - ${source.surfaceY}.0))
+            * smoothstep(166.0, 208.0, d) * (1.0 - smoothstep(300.0, 430.0, d));
+          float haze = 0.38 * smoothstep(205.0, 770.0, d) + 0.045 * localFeet;
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, haze);
           float veil = 0.94 * smoothstep(590.0, 1380.0, d);
           float fade = 1.0 - smoothstep(1480.0, ${TREE_LANDMARK_FAR}.0, d);
@@ -88,12 +98,16 @@ export class TreeLandmark {
     });
     this.terrainMaterial.onBeforeCompile = shader => {
       shader.uniforms.terrainStrength = this.terrainStrength;
+      shader.uniforms.rootContactMap = { value: this.groundContact.map };
+      shader.uniforms.rootContactOrigin = { value: this.groundContact.origin };
+      shader.uniforms.rootContactStrength = this.contactWeight;
       shader.uniforms.terrainStart = this.terrainStart;
       shader.uniforms.terrainCenter = { value: new THREE.Vector2(source.sx >> 1, source.sz >> 1) };
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTerrainPoint;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTerrainPoint = position;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vTerrainPoint; uniform float terrainStrength, terrainStart; uniform vec2 terrainCenter;' + scenicGroundFog)
+        .replace('#include <common>', '#include <common>\nvarying vec3 vTerrainPoint; uniform float terrainStrength, terrainStart; uniform vec2 terrainCenter;' + scenicGroundFog + scenicRootContact)
+        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= rootContactAt(vTerrainPoint);')
         .replace('#include <fog_fragment>', `#ifdef USE_FOG
           float d = distance(cameraPosition.xz, vTerrainPoint.xz);
           vec2 offset = abs(vTerrainPoint.xz - terrainCenter);
@@ -112,6 +126,11 @@ export class TreeLandmark {
     this.worker = new Worker(new URL('../world/tree-landmark.worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = ({ data: reply }: MessageEvent<TreeLandmarkReply>) => {
       if ('land' in reply) { this.addTerrain(reply.land); return; }
+      if ('rootGround' in reply) {
+        (this.groundContact.map.image.data as Uint8Array).set(reply.rootGround);
+        this.groundContact.map.needsUpdate = true;
+        return;
+      }
       const data = reply.tree;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(data.positions, 3));
@@ -150,6 +169,10 @@ export class TreeLandmark {
   }
 
   updateHorizon(distance: number, nativeRadius: number): number {
+    // Inside native range the editable blocks must not leave a baked footprint. At far range the entire forest
+    // already sits in the haze. Shade the original bark-to-ground join between those two views.
+    this.contactWeight.value = this.groundContact.strength = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_NATIVE, 216)
+      * (1 - THREE.MathUtils.smoothstep(distance, 315, 425));
     if (!this.terrain) return 0;
     // At great range the natural belt of fog should swallow the land, not uncover a broad low-poly floor.
     this.terrainStrength.value = THREE.MathUtils.smoothstep(distance, TREE_LANDMARK_NATIVE, TREE_LANDMARK_NATIVE + 28)
@@ -211,6 +234,7 @@ export class TreeLandmark {
     (this.depthModel.material as THREE.Material).dispose();
     if (this.terrain) { this.parent.remove(this.terrain); this.terrain.geometry.dispose(); }
     this.terrainMaterial.dispose();
+    this.groundContact.map.dispose();
     this.mask.dispose();
     this.material.dispose();
   }

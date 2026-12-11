@@ -1,4 +1,4 @@
-import { AIR } from '../content/materials';
+import { AIR, MAT } from '../content/materials';
 import { RunRandom } from '../core/rng';
 import { GROUND } from './grid';
 import { meshChunk, type MeshData } from './mesher';
@@ -13,6 +13,7 @@ export interface TreeLandmarkSource {
   walkway: boolean;
 }
 
+export const TREE_CONTACT_SIZE = 560;
 export const TREE_LANDMARK_STEPS = [2, 4] as const;
 export type TreeLandmarkStep = typeof TREE_LANDMARK_STEPS[number];
 export const TREE_LANDMARK_FAR = 1920;
@@ -68,10 +69,72 @@ export function landmarkTree(source: TreeLandmarkSource): VoxelWorld {
   return w;
 }
 
+/** Distance-to-wood on the seeded ground row, for shading existing turf, never for gameplay.
+ *  Three/four-cost chamfer passes leave an organic, softly tapering contact field around the real roots. */
+export function treeGroundContact(w: VoxelWorld, source: TreeLandmarkSource): Uint8Array {
+  const size = TREE_CONTACT_SIZE;
+  const x0 = (source.sx >> 1) - (size >> 1), z0 = (source.sz >> 1) - (size >> 1);
+  const y = source.surfaceY + 1, distance = new Uint8Array(size ** 2).fill(54);
+  for (let z = 0; z < size; z++) for (let x = 0; x < size; x++) {
+    if (w.get(x0 + x, y, z0 + z) === MAT.rootbark) distance[x + z * size] = 0;
+  }
+  for (const dir of [1, -1]) for (let row = 0; row < size; row++) for (let column = 0; column < size; column++) {
+    const z = dir > 0 ? row : size - row - 1, x = dir > 0 ? column : size - column - 1;
+    const i = x + z * size, prevX = x - dir, prevZ = z - dir;
+    let d = distance[i]!;
+    if (prevX >= 0 && prevX < size) d = Math.min(d, distance[prevX + z * size]! + 3);
+    if (prevZ >= 0 && prevZ < size) {
+      d = Math.min(d, distance[x + prevZ * size]! + 3);
+      if (x > 0) d = Math.min(d, distance[x - 1 + prevZ * size]! + 4);
+      if (x + 1 < size) d = Math.min(d, distance[x + 1 + prevZ * size]! + 4);
+    }
+    distance[i] = d;
+  }
+  // Cast a soft daylight shadow onto the same flat meadow. Use the actual trunk and crown, not a
+  // radial decal. The worker samples the silhouette only once when it builds the distant tree.
+  const projected = new Uint8Array(size ** 2), blur = new Uint8Array(projected.length);
+  const b = treeLandmarkBounds(source), top = Math.min(source.sy, y + CROWN_TOP);
+  for (let by = y; by < top; by += 2) {
+    // The open meadow's sun is high enough to keep the cast within the plain before the ridges.
+    const shiftX = Math.round(0.69 * (by - y)) - x0, shiftZ = Math.round(1.11 * (by - y)) - z0;
+    for (let z = b.z0; z < b.z1; z += 2) for (let x = b.x0; x < b.x1; x += 2) {
+      if (w.get(x, by, z) === AIR) continue;
+      const px = x + shiftX, pz = z + shiftZ;
+      if (px < 1 || pz < 1 || px + 2 >= size || pz + 2 >= size) continue;
+      const at = px + pz * size;
+      for (let dv = -1; dv <= 2; dv++) for (let du = -1; du <= 2; du++) projected[at + du + dv * size] = 146;
+    }
+  }
+  // World-space filter, independent of camera or resolution. The shadow's penumbra never overdraws
+  // objects and is sampled by both the native voxel ground and the view-only distant relief beneath.
+  const radius = 7, span = 2 * radius + 1;
+  for (let z = 0; z < size; z++) {
+    let n = 0;
+    for (let x = 0; x <= radius; x++) n += projected[x + z * size]!;
+    for (let x = 0; x < size; x++) {
+      blur[x + z * size] = Math.round(n / span);
+      if (x + radius + 1 < size) n += projected[x + radius + 1 + z * size]!;
+      if (x >= radius) n -= projected[x - radius + z * size]!;
+    }
+  }
+  for (let x = 0; x < size; x++) {
+    let n = 0;
+    for (let z = 0; z <= radius; z++) n += blur[x + z * size]!;
+    for (let z = 0; z < size; z++) {
+      const i = x + z * size;
+      distance[i] = Math.max(Math.round(255 * (1 - distance[i]! / 54) ** 2), Math.round(n / span));
+      if (z + radius + 1 < size) n += blur[x + (z + radius + 1) * size]!;
+      if (z >= radius) n -= blur[x + (z - radius) * size]!;
+    }
+  }
+  return distance;
+}
+
 export function meshTreeLandmark(w: VoxelWorld, source: TreeLandmarkSource, step: TreeLandmarkStep): TreeLandmarkMesh {
   const b = treeLandmarkBounds(source), s = Math.max(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0) / step;
   const stride = s + 2, voxels = new Uint8Array(stride ** 3);
   const counts = new Uint16Array(256), seen: number[] = [];
+  const cx = source.sx >> 1, cz = source.sz >> 1, base = source.surfaceY + 1;
   const top = Math.min(source.sy, source.surfaceY + 1 + CROWN_TOP);
   for (let z = b.z0; z < b.z1; z += step) for (let y = b.y0; y < top; y += step) for (let x = b.x0; x < b.x1; x += step) {
     // A census, not a single sample: narrow branches and leaf shells survive rounding to the coarse grid.
@@ -85,7 +148,10 @@ export function meshTreeLandmark(w: VoxelWorld, source: TreeLandmarkSource, step
       if (++counts[m] > counts[best]) best = m;
       total++;
     }
-    if (total >= step) voxels[1 + (x - b.x0) / step + stride * (1 + (y - b.y0) / step + stride * (1 + (z - b.z0) / step))] = best;
+    // A real surface root can end in a single cube. Keep that sample in the fine silhouette; otherwise
+    // rounding removes the taper and draws the foot like a straight edge on a detached tower.
+    const tip = step === 2 && y < base + 10 && best === MAT.rootbark && Math.hypot(x + 1 - cx, z + 1 - cz) >= 34;
+    if (total >= step || tip) voxels[1 + (x - b.x0) / step + stride * (1 + (y - b.y0) / step + stride * (1 + (z - b.z0) / step))] = best;
     for (const m of seen) counts[m] = 0;
     seen.length = 0;
   }

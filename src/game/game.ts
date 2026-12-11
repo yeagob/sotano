@@ -9317,7 +9317,7 @@ export class Game {
     const nativeY1 = distant ? Math.min(visibleY1, Math.ceil((SURFACE_Y + 1) / CHUNK) * CHUNK) : visibleY1;
     const showsLandmark = !!landmark && treeDistance <= TREE_LANDMARK_FAR + 70;
     const groundHorizon = this.treeLandmark?.updateHorizon(showsLandmark ? treeDistance : 0, terrainRadius) ?? 0;
-    if (below) this.chunks.setExteriorLook(exterior, distant ? SURFACE_Y + 1.001 : undefined, groundHorizon);
+    if (below) this.chunks.setExteriorLook(exterior, distant ? SURFACE_Y + 1.001 : undefined, groundHorizon, landmark?.groundContact);
     this.chunks.setVisibleRange(visibleY0, visibleY1, sky || inVoid || open,
       inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : visibleY0, nativeY1);
     if (landmark && treeDistance <= TREE_LANDMARK_FAR + 70) {

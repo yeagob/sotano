@@ -9,7 +9,7 @@ import { CHUNK, chunkKey, parseChunkKey } from '../world/world';
 import { meshChunk, type MeshData } from '../world/mesher';
 import type { MeshRequest } from '../world/mesher.worker';
 import { elementTextures } from './element-textures';
-import { scenicGroundFog, scenicTileSample } from './scenic-tile';
+import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
 
 type Layer = 'blocks' | 'elem';
 type Reply = MeshData & { key: string; version: number; layer: Layer; groups: [number, number][] | null };
@@ -57,6 +57,9 @@ export class ChunkRenderer {
   private readonly storedCeiling = { value: 1e6 };
   private readonly scenic = { value: false };
   private readonly groundHorizon = { value: 0 };
+  private readonly rootContactMap = { value: null as THREE.DataTexture | null };
+  private readonly rootContactOrigin = { value: new THREE.Vector3() };
+  private readonly rootContactStrength = { value: 0 };
 
   constructor(private world: VoxelSpace, private scene: THREE.Object3D, private readonly atlas: THREE.Texture, private perFrame = 4, private elemPerFrame = 3) {
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true });
@@ -65,10 +68,13 @@ export class ChunkRenderer {
         shader.uniforms.storedCeiling = this.storedCeiling;
         shader.uniforms.scenicTiles = this.scenic;
         shader.uniforms.groundHorizon = this.groundHorizon;
+        shader.uniforms.rootContactMap = this.rootContactMap;
+        shader.uniforms.rootContactOrigin = this.rootContactOrigin;
+        shader.uniforms.rootContactStrength = this.rootContactStrength;
         shader.uniforms.storedExtent = { value: new THREE.Vector2(world.ncx * CHUNK, world.ncz * CHUNK) };
         shader.vertexShader = 'varying vec3 vChunkWorld;\n' + shader.vertexShader.replace('#include <begin_vertex>',
           '#include <begin_vertex>\nvChunkWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-        shader.fragmentShader = 'varying vec3 vChunkWorld; uniform float storedCeiling, groundHorizon; uniform vec2 storedExtent; uniform bool scenicTiles;\n' + scenicGroundFog
+        shader.fragmentShader = 'varying vec3 vChunkWorld; uniform float storedCeiling, groundHorizon; uniform vec2 storedExtent; uniform bool scenicTiles;\n' + scenicGroundFog + scenicRootContact
           + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
             if (vChunkWorld.y > storedCeiling && all(greaterThanEqual(vChunkWorld.xz, vec2(0.0)))
               && all(lessThanEqual(vChunkWorld.xz, storedExtent))) discard;`)
@@ -76,7 +82,8 @@ export class ChunkRenderer {
             ${scenicTileSample}
           } else {
             #include <map_fragment>
-          }`)
+          }
+          diffuseColor.rgb *= rootContactAt(vChunkWorld);`)
           .replace('#include <fog_fragment>', `#ifdef USE_FOG
             float originalMist = smoothstep(fogNear, fogFar, vFogDepth);
             if (groundHorizon > 0.0) {
@@ -108,10 +115,15 @@ export class ChunkRenderer {
   }
 
   /** Only the very bottom tree row overlaps the ground chunk. Clip its above-ground faces when the LOD takes over. */
-  setExteriorLook(exterior: boolean, ceiling = 1e6, groundHorizon = 0) {
+  setExteriorLook(exterior: boolean, ceiling = 1e6, groundHorizon = 0, rootContact?: ScenicRootContact) {
     this.material.map = exterior ? this.scenicAtlas : this.atlas;
     this.scenic.value = exterior;
     this.groundHorizon.value = groundHorizon;
+    this.rootContactStrength.value = rootContact?.strength ?? 0;
+    if (rootContact && this.rootContactMap.value !== rootContact.map) {
+      this.rootContactMap.value = rootContact.map;
+      this.rootContactOrigin.value.copy(rootContact.origin);
+    } else if (!rootContact) this.rootContactMap.value = null;
     this.storedCeiling.value = ceiling;
   }
 
