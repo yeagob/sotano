@@ -10,6 +10,7 @@ One number for the whole game: the share of the game the player has done at leas
 - The totals come from the content: a new floor, boss, achievement, practice, creature, potion or book page changes the totals with no code change (`contentIds()`).
 - The display is one render function (`completionHtml` in `src/game/hud.ts`), shown on the pause card and on the death screen: the percentage, then each part with its own percentage (its done count over its total, floored, `partPercent`). The counts are not shown: a row's number is the real share of its part. At 100% it also shows the book's download button (§8).
 - At 100% the final achievement "Made Omh" unlocks once (§8).
+- Each of the four categories floors, bosses, practices and recipes unlocks its own achievement when its part reaches exactly 100% (issue #361, §8).
 
 ## 2. The parts, weights and totals
 
@@ -17,15 +18,19 @@ The seven parts count the same: each one's percentage is its done count over its
 
 | Part | Counts as done | Total today | Read from |
 |---|---|---|---|
-| Floors | the floor was entered for the first time, on any of three routes | 22: the descent 10, the giant tree 7, the sky 5 | `LEVELS` (`0` to `9`), `TREE_STORIES` (`tree.<story>`), `DEITIES` (`sky.<animal>`) |
+| Floors | the floor was entered for the first time, on any of five routes | 27: the descent 10, the giant tree 7, the sky 5, the Outer Void's zones 4, the Sun 1 | `LEVELS` (`0` to `9`), `TREE_STORIES` (`tree.<story>`), `DEITIES` (`sky.<animal>`), `OUTER_LANDMARK_KEYS` (`outer.<landmark>`), `illumination` (`sun`) |
 | Bosses | the boss was destroyed or turned to your side (either achievement unlocked) | 14 | `ACHIEVEMENT_BOSSES` |
-| Achievements | the achievement is unlocked | 77 | `ACHIEVEMENTS`, without `completion.full` (§8) |
+| Achievements | the achievement is unlocked | 91 | `ACHIEVEMENTS`, without `completion.full` (§8) |
 | Practices | the practice was held at least once | 46 | `ITEMS` |
 | Bestiary | the creature, presence or sky creature was met; a projection only when every one of its six variations was seen (issue #360) | 76 (the 40 projections need 240 variations) | see below |
 | Recipes | the potion or meal was made at least once | 27 | `POTION_IDS` (twenty-five potions, the Echo counted once whatever practice it carries, and two meals) |
 | The hidden book | the page was reached | 19 pages | the Roots' book; reached = the Roots' current page |
 
-**The floors** are the three routes of the world (§7 decision 2):
+**The floors** are the five routes of the world (§7 decision 2; the last two added by issue #361):
+- the **Outer Void's zones**: the four landmarks of the surface (`port`, `desert`, `mountain`, `ice`, `OUTER_LANDMARK_KEYS`), each counted the first time the body stands in its zone as the outer map names it (`exteriorMapZone`, the same reading the star map uses). Id `outer.<landmark>`;
+- **the Sun**: the ending of illumination, counted the first time the run reaches it (`illumination`, id `sun`). It needs the five guardians (ILLUMINATION.md).
+
+The first three:
 - the **descent**: the ten underground floors, 0 (the Roots) to 9 (the frozen circle). Silence, below the ninth, is not a floor;
 - the **giant tree**: its seven stories (`tree.roots`, `tree.rings`, `tree.galleries`, `tree.hollows`, `tree.branches`, `tree.canopy`, `tree.stars`), each counted when the body first enters it (the `treeStory` event);
 - the **sky**: its five guardian floors (`sky.panda`, `sky.koala`, `sky.elephant`, `sky.lion`, `sky.horse`), each counted when the player first stands on it. The sky's deck and Totality are not counted: Totality's threshold is not built (SKY.md).
@@ -79,7 +84,7 @@ Four first-time lists in the save record, optional (see [SAVE](SAVE.md) §1): `f
 
 ## 6. Tests
 
-`tests/completion.test.ts`: the empty save, a partial state with each part worked out by hand (37% as the average of its seven parts), 100% when complete (and 98 with the book one page short of its last page, the average of six full parts and a part at 90%), the bosses by either ending, the book past its last page, a part with no content, the totals growing with content, the monotone steps, the shipped content reading 0% (22 floors across the three routes, 76 bestiary ids, the final achievement not counted), the migration of an older record without the lists, the union on merge, the keeper recording each first time once and nothing in the sandbox, the book download hidden below 100% and shown at 100%, and the book's page self-contained. The variations (#360): six per projection and none for bosses, creatures or presences, a sighting kept under its variation, a projection counted only with all six, the percentage following the count, a bare id read as Black hostile, a variation kept once, the bestiary complete only at the last variation, and the sandbox recording nothing. `tests/achievements-game.test.ts` checks that `completionFull` unlocks `completion.full` once and nothing else, and that `bestiaryComplete` unlocks `bestiary.full` once and nothing else.
+`tests/completion.test.ts`: the empty save, a partial state with each part worked out by hand (37% as the average of its seven parts), 100% when complete (and 98 with the book one page short of its last page, the average of six full parts and a part at 90%), the bosses by either ending, the book past its last page, a part with no content, the totals growing with content, the monotone steps, the shipped content reading 0% (27 floors across the five routes, 76 bestiary ids, the final achievement not counted), the migration of an older record without the lists, the union on merge, the keeper recording each first time once and nothing in the sandbox, the book download hidden below 100% and shown at 100%, and the book's page self-contained. The variations (#360): six per projection and none for bosses, creatures or presences, a sighting kept under its variation, a projection counted only with all six, the percentage following the count, a bare id read as Black hostile, a variation kept once, the bestiary complete only at the last variation, and the sandbox recording nothing. `tests/achievements-game.test.ts` checks that `completionFull` unlocks `completion.full` once and nothing else, and that `bestiaryComplete` unlocks `bestiary.full` once and nothing else.
 
 ## 7. Decisions, pending owner ruling
 
@@ -94,10 +99,13 @@ Four first-time lists in the save record, optional (see [SAVE](SAVE.md) §1): `f
 9. **The Roots' page as book progress.** The book's reached count is the Roots' current page, which is the page the next run starts on. Pending owner ruling.
 10. **The tutorial pages count as book pages for the percentage** (they are in the file: 19 pages). The download holds only the 14 book pages (§8).
 11. **The percentage is the average of the seven parts shown, equal weights** (owner ruling, hotfix 0.3.1-alpha.f3, 2026-11-29). It replaces the weights of issue #180 (25, 20, 20, 15, 10, 5, 5): the owner saw a total of 34% beside parts at 6% and 1% that no average of the shown numbers could reach. The average is over the floored part percentages the player reads, then floored.
+12. **Floors include the Outer Void's zones and the Sun (issue #361).** The owner's brief asked that the Floors achievement match the menu and count "all secret zones" and the Sun. The four landmarks are the zones the code calls secret (`OUTER_LANDMARK_KEYS`); the Sun is the illumination ending. Pending owner ruling: (a) whether "zones" means these four landmarks; (b) whether "entered" (standing in the zone, as built) is the right moment, or the first chest or practice found there; (c) the descent has ten floors (0 to 9, the Roots included) where the issue says nine.
+13. **The bestiary has no category achievement (issue #361).** Its percentage counts projections (with their variations), creatures, presences and sky guardians; `bestiary.full` (#360) counts only the projections' variations. Pending owner ruling: whether `bestiary.full` should follow the whole bestiary part (then nothing new is needed) or stay as it is.
 
 ## 8. The final achievement and the book download
 
 - **The final achievement, "Made Omh" (`completion.full`)**: one catalogue entry, `on: 'completionFull'`, whose criterion is "the completion percentage reaches 100". The event is emitted once by the game, when the percentage is 100 and the achievement is still locked (`Game.showCompletion`); the sandbox and the lab never track it. It is one mastery level like every other achievement (mastery cap 100). Name and text are **proposed, pending the owner's name**: EN "Made Omh", "Reach 100% completion: every part of the game done at least once."; ES "Made Omh", "Llega al 100% de progreso: cada parte del juego, hecha al menos una vez."
+- **The category achievements (issue #361)**: `completion.floors`, `completion.bosses`, `completion.practices` and `completion.recipes`, one catalogue entry each on `on: 'completionPart'` with `where: { part }`. `completedCategories` (pure, `completion.ts`) lists the categories at exactly 100% whose achievement is locked; `Game.showCompletion` emits `completionPart` for each, once. The bestiary has none: its 100% is `bestiary.full` (#360), and the owner asked that a category not get a second achievement for the same fulfilment. The hidden book and the achievements part have none. Names: [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md) §1 (proposals, pending the owner's confirmation).
 - **The book download (`src/game/book-download.ts`)**: one self-contained HTML file, text only, in the player's language (English or Spanish), written in the browser from the book files the game already ships. No network call, no script, no image (the captures are not text). It holds the book's own pages (kind `book`, from the title page on): the tutorial prologue is not in it. The file is named `the-roots-book-<lang>.html`.
 - **Where it appears**: only at 100%, as a button in the completion block of the pause card and of the death screen (`bookButtonHtml`, `data-act="book-download"`). Below 100% nothing is drawn. It is a button of the card, clicked or tapped (`data-act`), and it has a key on every device: **B** on the keyboard, **X** on a pad, and the card's own button on touch (the `book` action, `src/input/bindings.ts`, live in the paused and dead contexts only). The controls test checks the binding on all three devices; the pad and the keyboard key were not run on a real controller or in the browser.
 - **Format chosen**: a single HTML file (not a PDF, not a .docx), because it needs no library, opens in any browser, and the book is text. Images are not in the file.

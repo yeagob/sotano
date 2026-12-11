@@ -72,6 +72,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   bedrockTouch: () => ({ side: 'below' }),
   treeStory: () => ({ story: 'canopy' }),
   completionFull: () => ({ percent: 100 }),
+  completionPart: () => ({ part: 'floors' }),
   projectionConverted: () => ({ def: 'doubt', boss: false }),
   projectionDestroyed: () => ({ def: 'doubt', boss: false }),
   synergyOn: () => ({ synergy: 'embodied' }),

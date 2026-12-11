@@ -194,7 +194,7 @@ import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../cont
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
 import { CHAKRAS, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
-import { seenId } from './completion';
+import { CATEGORY_ACHIEVEMENTS, SUN_FLOOR, completedCategories, seenId } from './completion';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/roots-mastery';
@@ -470,6 +470,8 @@ export class Game {
   private rawBand: number | undefined;
   /** The giant tree's story the body was in last frame (for `treeStory`, emitted when it changes). */
   private treeStoryNow: string | undefined;
+  /** The Outer Void zone the body stood in last frame (`exteriorMapZone`), for its first-time record (COMPLETION §2). */
+  private outerZoneNow: string | null = null;
   /** The sides of the player's body that touched bedrock last frame, so each side emits once when it starts (`bedrockTouches`). */
   private bedrockSides = new Set<string>();
   maxDepth = FIRST_FLOOR;
@@ -2111,6 +2113,7 @@ export class Game {
     this.bus.on('bedrockTouch', { priority: 300, source, fn: p => this.achieved('bedrockTouch', p) });
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
     this.bus.on('completionFull', { priority: 300, source, fn: p => this.achieved('completionFull', p) });
+    this.bus.on('completionPart', { priority: 300, source, fn: p => this.achieved('completionPart', p) });
     this.bus.on('projectionConverted', { priority: 300, source, fn: p => this.achieved('projectionConverted', p) });
     this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
     this.bus.on('synergyOn', { priority: 300, source, fn: p => {
@@ -2142,6 +2145,8 @@ export class Game {
     this.bus.on('brew', { priority: 300, source: first, fn: p => this.firstTime('recipes', p.potion) });
     this.bus.on('cook', { priority: 300, source: first, fn: p => this.firstTime('recipes', p.meal) });
     this.bus.on('treeStory', { priority: 300, source: first, fn: p => this.firstTime('floors', `tree.${p.story}`) });
+    // the Sun is a floor of the percentage: the run reaches it with the ending of illumination (COMPLETION §2, issue #361)
+    this.bus.on('illumination', { priority: 300, source: first, fn: () => this.firstTime('floors', SUN_FLOOR) });
     this.listenEgoJournal();
   }
 
@@ -2284,6 +2289,13 @@ export class Game {
     const c = this.keeper.completion;
     this.hud.setCompletion(c);
     if (c.percent >= 100 && this.keeper.live && !this.keeper.unlocked(COMPLETION_ACHIEVEMENT)) this.bus.emit('completionFull', { percent: c.percent });
+    // the four categories at 100%, each once: its achievement reads the same part the menu shows (issue #361). A category
+    // unlocked by a nested emit is skipped by the check, so the list is never emitted twice.
+    if (this.keeper.live) {
+      for (const part of completedCategories(c, id => this.keeper.unlocked(id))) {
+        if (!this.keeper.unlocked(CATEGORY_ACHIEVEMENTS[part]!)) this.bus.emit('completionPart', { part });
+      }
+    }
     // the bestiary's achievement, once, when the last variation of the last projection is seen (issue #360)
     if (this.keeper.live && !this.keeper.unlocked(BESTIARY_ACHIEVEMENT) && this.keeper.bestiaryComplete) this.bus.emit('bestiaryComplete', { projections: this.keeper.variations.projections });
     if (this.keeper.live && !this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT) && chakrasComplete(id => this.keeper.unlocked(id))) this.bus.emit('chakrasAll', { chakras: CHAKRAS.length });
@@ -8469,6 +8481,9 @@ export class Game {
       const story = TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key;
       if (story !== this.treeStoryNow) { this.treeStoryNow = story; this.bus.emit('treeStory', { story }); this.reachCrown(story); }
     }
+    // the Outer Void's secret zones are floors of the percentage: the first time the body stands in one (COMPLETION §2)
+    const zone = this.exteriorMapZone();
+    if (zone !== this.outerZoneNow) { this.outerZoneNow = zone; if (zone) this.firstTime('floors', `outer.${zone}`); }
     // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
     for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
     const r = this.placeRoom(b);

@@ -4,6 +4,8 @@
 // computed from what the player did for the first time, so adding content changes the totals without a code change.
 
 import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, COMPLETION_ACHIEVEMENT } from '../content/achievements';
+import type { OuterLandmarkKey } from '../world/outer-landmark';
+import { OUTER_LANDMARK_KEYS } from '../world/outer-landmark';
 import { CREATURES } from '../content/creatures';
 import { ENEMIES } from '../content/enemies';
 import { loadBook, pageCount } from '../content/book';
@@ -48,8 +50,42 @@ export const PARTS = ['floors', 'bosses', 'achievements', 'practices', 'bestiary
 export type Part = (typeof PARTS)[number];
 
 /**
- * The ids the percentage counts, read from the content (or given, in tests). Three routes make the floors: the descent
- * (`LEVELS`, by number), the giant tree (`TREE_STORIES`, `tree.<story>`) and the sky (`DEITIES`, `sky.<animal>`).
+ * The Outer Void's secret zones in the floors part (COMPLETION §2, issue #361): the four landmarks, each counted the first
+ * time the body stands in its zone, as the outer map names it (`exteriorMapZone`). The id is `outer.<landmark>`.
+ */
+export const OUTER_ZONE_IDS: readonly string[] = OUTER_LANDMARK_KEYS.map((k: OuterLandmarkKey) => `outer.${k}`);
+
+/** The Sun in the floors part: the ending of illumination, the first time the run reaches it (COMPLETION §2). */
+export const SUN_FLOOR = 'sun';
+
+/**
+ * The parts whose 100% unlocks an achievement of their own (issue #361): the four categories of the main menu. Each one
+ * reads the same part of the percentage as the menu shows, so its achievement and the menu agree. Bestiary has none:
+ * `bestiary.full` (issue #360) is its achievement.
+ */
+export const CATEGORY_ACHIEVEMENTS: Readonly<Partial<Record<Part, string>>> = {
+  floors: 'completion.floors',
+  bosses: 'completion.bosses',
+  practices: 'completion.practices',
+  recipes: 'completion.recipes',
+};
+
+/**
+ * The categories at 100% whose achievement is still locked: the ones the game emits `completionPart` for. A part at
+ * 99% (a count one short) is not complete. Pure: the caller says which achievements are unlocked.
+ */
+export function completedCategories(c: Completion, unlocked: (id: string) => boolean): Part[] {
+  return (Object.keys(CATEGORY_ACHIEVEMENTS) as Part[]).filter(p => {
+    const id = CATEGORY_ACHIEVEMENTS[p];
+    const part = c.parts[p];
+    return id !== undefined && part.total > 0 && partPercent(part) === 100 && !unlocked(id);
+  });
+}
+
+/**
+ * The ids the percentage counts, read from the content (or given, in tests). Five routes make the floors: the descent
+ * (`LEVELS`, by number), the giant tree (`TREE_STORIES`, `tree.<story>`), the sky (`DEITIES`, `sky.<animal>`), the Outer
+ * Void's zones (`outer.<landmark>`) and the Sun (`sun`, issue #361).
  * The bestiary holds every projection and creature that is spawned, every Presence (the Boundary included) and the
  * sky's guardians and herds (`guardian-<animal>`, `herd-<animal>`). A projection counts only when all of its variations
  * are seen (`variations`, issue #360).
@@ -74,7 +110,10 @@ export interface ContentIds {
 export function contentIds(bookPages: number = pageCount(loadBook('en'))): ContentIds {
   const animals = Object.keys(DEITIES);
   return {
-    floors: [...LEVELS.map(l => String(l.floor)), ...TREE_STORIES.map(s => `tree.${s.key}`), ...animals.map(a => `sky.${a}`)],
+    floors: [
+      ...LEVELS.map(l => String(l.floor)), ...TREE_STORIES.map(s => `tree.${s.key}`), ...animals.map(a => `sky.${a}`),
+      ...OUTER_ZONE_IDS, SUN_FLOOR,
+    ],
     bosses: [...ACHIEVEMENT_BOSSES],
     achievements: ACHIEVEMENTS.map(a => a.id).filter(id => id !== COMPLETION_ACHIEVEMENT),
     practices: ITEMS.map(i => i.id),

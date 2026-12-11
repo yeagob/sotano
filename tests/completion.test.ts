@@ -12,7 +12,7 @@ import { loadBook } from '../src/content/book';
 import { ITEMS } from '../src/content/items';
 import { LEVELS } from '../src/content/levels';
 import { POTION_IDS } from '../src/content/potions';
-import { PARTS, bestiaryComplete, bestiaryVariations, completion, contentIds, hasVariations, partPercent, seenId, variationId, variationsOf, type ContentIds, type CompletionSave } from '../src/game/completion';
+import { CATEGORY_ACHIEVEMENTS, OUTER_ZONE_IDS, PARTS, SUN_FLOOR, bestiaryComplete, bestiaryVariations, completedCategories, completion, contentIds, hasVariations, partPercent, seenId, variationId, variationsOf, type ContentIds, type CompletionSave } from '../src/game/completion';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { BOOK_DOWNLOAD_PERCENT, bookButtonHtml, bookDownloadShown, bookHtml } from '../src/game/book-download';
 import { defaultMeta, loadMeta, mergeMeta, unionFirsts, type LoadedMeta, type MetaStore } from '../src/game/meta';
@@ -131,10 +131,12 @@ describe('the completion percentage', () => {
     expect(shipped.achievements).toHaveLength(ACHIEVEMENTS.length - 1);
     expect(shipped.achievements).not.toContain(COMPLETION_ACHIEVEMENT);
     expect(shipped.bosses).toEqual([...ACHIEVEMENT_BOSSES]);
-    // three routes: the descent's ten floors, the giant tree's seven stories and the sky's five guardian floors (COMPLETION §2)
-    expect(shipped.floors).toHaveLength(22);
+    // five routes: the descent's ten floors, the giant tree's seven stories, the sky's five guardian floors, the Outer Void's
+    // four zones and the Sun (COMPLETION §2, issue #361)
+    expect(shipped.floors).toHaveLength(27);
     expect(shipped.floors.slice(0, LEVELS.length)).toEqual(LEVELS.map(l => String(l.floor)));
     expect(shipped.floors).toEqual(expect.arrayContaining(['tree.roots', 'tree.canopy', 'tree.stars', 'sky.panda', 'sky.horse']));
+    expect(shipped.floors).toEqual(expect.arrayContaining([...OUTER_ZONE_IDS, SUN_FLOOR]));
     // every projection, creature, presence, guardian and herd the player can meet
     expect(shipped.bestiary).toHaveLength(73);
     // every presence of #149 counts once met (placed or come), with the Boundary
@@ -319,5 +321,52 @@ describe('the bestiary counts every variation of every projection (issue #360)',
     }
     expect((EN.messages as Record<string, unknown>)['achievement.bestiary.full.name']).toBe('Know Thyself');
     expect((ES.messages as Record<string, unknown>)['achievement.bestiary.full.name']).toBe('Conócete a ti mismo');
+  });
+});
+
+describe('the four category achievements (issue #361, COMPLETION §8)', () => {
+  const shipped = contentIds(10);
+  const floorsSave = (floors: readonly string[]): CompletionSave => ({ achievements: {}, roots: { page: 1 }, firsts: { floors: [...floors] } });
+
+  it('a category is complete only when every id of its part is done: one short is not 100', () => {
+    expect(completedCategories(completion(floorsSave(['0', '1', '2']), CONTENT), () => false)).toEqual([]);
+    expect(completedCategories(completion(floorsSave(['0', '1', '2', '3']), CONTENT), () => false)).toEqual(['floors']);
+    const oneBoss: CompletionSave = { achievements: { 'boss.alpha.destroyed': 1 }, roots: { page: 1 } };
+    expect(completedCategories(completion(oneBoss, CONTENT), () => false)).toEqual([]);
+    const twoBosses: CompletionSave = { achievements: { 'boss.alpha.destroyed': 1, 'boss.beta.converted': 1 }, roots: { page: 1 } };
+    expect(completedCategories(completion(twoBosses, CONTENT), () => false)).toEqual(['bosses']);
+  });
+
+  it('a category already unlocked is not listed again, and the bestiary has no category of its own', () => {
+    expect(completedCategories(completion(full(), CONTENT), () => true)).toEqual([]);
+    expect(completedCategories(completion(full(), CONTENT), () => false)).toEqual(expect.arrayContaining(['floors', 'bosses', 'practices', 'recipes']));
+    expect(Object.keys(CATEGORY_ACHIEVEMENTS).sort()).toEqual(['bosses', 'floors', 'practices', 'recipes']);
+  });
+
+  it('the Floors part counts the Outer Void zones and the Sun: missing one of them is not 100', () => {
+    const every = shipped.floors;
+    const lacking = (id: string) => floorsSave(every.filter(f => f !== id));
+    expect(completion(lacking(SUN_FLOOR), shipped).parts.floors).toEqual({ done: 26, total: 27 });
+    expect(partPercent(completion(lacking('outer.desert'), shipped).parts.floors)).toBe(96);
+    for (const id of [...OUTER_ZONE_IDS, SUN_FLOOR]) expect(completedCategories(completion(lacking(id), shipped), () => false)).not.toContain('floors');
+    expect(completedCategories(completion(floorsSave(every), shipped), () => false)).toContain('floors');
+  });
+
+  it('the bosses part is the fourteen bosses, by either ending: the Shadow at the maximum difficulty is not a separate count', () => {
+    const save: CompletionSave = { achievements: Object.fromEntries(ACHIEVEMENT_BOSSES.map((b, i) => [`boss.${b}.${i % 2 ? 'destroyed' : 'converted'}`, 1])), roots: { page: 1 } };
+    expect(completion(save, shipped).parts.bosses).toEqual({ done: 14, total: 14 });
+    expect(completedCategories(completion(save, shipped), () => false)).toContain('bosses');
+  });
+
+  it('each category has one achievement on completionPart, named in English and Spanish', () => {
+    const entries = ACHIEVEMENTS.filter(a => a.on === 'completionPart');
+    expect(entries.map(a => a.id).sort()).toEqual(Object.values(CATEGORY_ACHIEVEMENTS).sort());
+    for (const a of entries) expect(CATEGORY_ACHIEVEMENTS[(a.where as Record<string, string>).part as keyof typeof CATEGORY_ACHIEVEMENTS]).toBe(a.id);
+    for (const cat of [EN.messages, ES.messages] as Record<string, unknown>[]) for (const id of Object.values(CATEGORY_ACHIEVEMENTS)) {
+      expect(typeof cat[`achievement.${id}.name`]).toBe('string');
+      expect(typeof cat[`achievement.${id}.desc`]).toBe('string');
+    }
+    expect((EN.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('Nine Floors Beneath the Sun');
+    expect((ES.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('Nueve pisos bajo el sol');
   });
 });

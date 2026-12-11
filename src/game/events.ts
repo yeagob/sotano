@@ -194,6 +194,9 @@ export interface GameEvents {
   branchPracticesAll: { practices: number };
   /** The completion percentage reached 100: every part is complete (COMPLETION.md §8). Emitted once, by the game. React only. */
   completionFull: { percent: number };
+  /** A category of the completion percentage reached 100 (its part: floors, bosses, practices or recipes), while its
+   *  achievement is still locked (COMPLETION.md §8, issue #361). Emitted by the game, once per category. React only. */
+  completionPart: { part: string };
   /** A projection turned to the player's side (`convert`, once per conversion). `boss` is true for a boss, whose own
    *  achievements count it (ACHIEVEMENTS §1). React only. */
   projectionConverted: { def: string; boss: boolean };

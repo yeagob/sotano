@@ -344,6 +344,27 @@ describe('the Roots and the way up, the Listener, the book and bedrock (ACHIEVEM
     expect(ids(k.track('completionFull', { percent: 100 }, NOW + 1))).toEqual([]);
   });
 
+  it('the four categories (issue #361): each category at 100% unlocks its achievement once, and nothing else', () => {
+    const { record, store } = fresh();
+    const k = session(record, store);
+    expect(ids(k.track('completionPart', { part: 'bosses' }, NOW))).toEqual(['completion.bosses']);
+    expect(ids(k.track('completionPart', { part: 'bosses' }, NOW + 1))).toEqual([]);
+    expect(ids(k.track('completionPart', { part: 'practices' }, NOW + 2))).toEqual(['completion.practices']);
+    expect(ids(k.track('completionPart', { part: 'floors' }, NOW + 3))).toEqual(['completion.floors']);
+    expect(ids(k.track('completionPart', { part: 'recipes' }, NOW + 4))).toEqual(['completion.recipes']);
+    // the bestiary has no category achievement (bestiary.full is its own, issue #360)
+    expect(ids(k.track('completionPart', { part: 'bestiary' }, NOW + 5))).toEqual([]);
+  });
+
+  it('the sandbox unlocks no category achievement and writes nothing (issue #361)', () => {
+    let writes = 0;
+    const store: MetaStore = { read: () => null, write: () => { writes++; } };
+    const sandbox = session(loadMeta(store), store);
+    sandbox.live = false;
+    for (const part of ['floors', 'bosses', 'practices', 'recipes']) expect(sandbox.track('completionPart', { part }, NOW)).toEqual([]);
+    expect(writes).toBe(0);
+  });
+
   it('Know Thyself: the bestiary complete unlocks bestiary.full once, and nothing else', () => {
     const { record, store } = fresh();
     const k = session(record, store);

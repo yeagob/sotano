@@ -30,8 +30,8 @@ const boss = (id: string, how: string) => ({ event: 'bossOvercome', payload: { b
 const ids = (defs: readonly AchievementDef[]) => defs.map(d => d.id);
 
 describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
-  it('holds 88 active achievements and is well formed', () => {
-    expect(ACHIEVEMENTS).toHaveLength(88);
+  it('holds 92 active achievements and is well formed', () => {
+    expect(ACHIEVEMENTS).toHaveLength(92);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
 
@@ -464,11 +464,11 @@ describe('Journey on clouds', () => {
 });
 
 describe('mastery (MASTERY §1)', () => {
-  it('counts the unlocked catalogue ids: 0 at the start, 88 with every achievement', () => {
+  it('counts the unlocked catalogue ids: 0 at the start, 92 with every achievement', () => {
     expect(mastery(EMPTY)).toBe(0);
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(88);
+    expect(mastery({ achievements: all })).toBe(92);
   });
 
   it('a book-page achievement counts toward the level like any other', () => {

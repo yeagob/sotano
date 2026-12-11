@@ -1,6 +1,6 @@
 # Achievements
 
-Up: [progression](README.md) · Status: built. The 88 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 12 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
+Up: [progression](README.md) · Status: built. The 92 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 8 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
 
 An achievement is a moment the game recognises once and keeps for ever: the first time a boss is destroyed or turned to your side, a meditation sat three times, a first potion, a first meal, a page of the hidden book reached. Each one raises the Roots' [mastery level](MASTERY.md) by one and tells the player what the Roots gained.
 
@@ -134,6 +134,12 @@ A landmark achievement requires the exact generated pickup object and matching p
 | `climb.crown` | `treeStory` with `story` `canopy`: the body, above the surface, enters the giant tree's canopy (the crown) | Into the Crown | Hasta la copa | Climb the great tree into its crown, the canopy of leaves. | Sube el gran árbol hasta su copa, el dosel de hojas. |
 | `bedrock.touch` | `bedrockTouch`: the body touches bedrock on any side | The Unbreakable Floor | El suelo que no cede | Dig until you touch bedrock, from any side. | Excava hasta tocar el lecho de roca, desde cualquier lado. |
 | `completion.full` | `completionFull`: the completion percentage reaches 100 (COMPLETION.md §8), emitted once; the final achievement, its criterion is data, not a count of the others | Made Omh | Made Omh | Reach 100% completion: every part of the game done at least once. | Llega al 100% de progreso: cada parte del juego, hecha al menos una vez. |
+| `completion.floors` | `completionPart` with `part` `floors`: the Floors part of the percentage reaches 100 (issue #361, COMPLETION.md §2) | Nine Floors Beneath the Sun | Nueve pisos bajo el sol | Reach 100% of Floors: every floor of the descent, of the giant tree and of the sky, each outer zone of the surface, and the Sun. | Llega al 100% de Pisos: cada piso del descenso, del árbol gigante y del cielo, cada zona exterior de la superficie y el Sol. |
+| `completion.bosses` | `completionPart` with `part` `bosses`: the Bosses part reaches 100 (every boss destroyed or turned, COMPLETION.md §2) | No Boss Left Uncanonized | No queda jefe por canonizar | Reach 100% of Bosses: destroy or turn to your side every boss at least once. | Llega al 100% de Jefes: destruye o pon de tu lado a cada jefe al menos una vez. |
+| `completion.practices` | `completionPart` with `part` `practices`: the Practices part reaches 100 | Knowledge Never Weighs Down the Kamino | El saber no ocupa Kamino | Reach 100% of Practices: hold every practice at least once. | Llega al 100% de Prácticas: ten cada práctica al menos una vez. |
+| `completion.recipes` | `completionPart` with `part` `recipes`: the Recipes part reaches 100 | The Hearth's Compostela | La Compostela del fogón | Reach 100% of Recipes: make every potion and every meal at least once. | Llega al 100% de Recetas: elabora cada poción y cada comida al menos una vez. |
+
+The four category achievements (issue #361) unlock once each, when their part of the completion percentage reaches exactly 100 (`completedCategories` in `completion.ts`, emitted by `Game.showCompletion`). They read the same part the menu shows. The bestiary has none on purpose: its 100% is `bestiary.full` (#360), and a second achievement for it would be the same fulfilment. The names are proposals pending the owner's confirmation (#361).
 
 The names are proposals, for the owner to change, as the others are. `mind.crafter` counts only after the **first pact with the Listener**, which is accepting its heart offer (`resolvePresenceOffer`); the pact is saved in the record as `pact` (SAVE.md), so the count holds in later runs. A reset of the Roots forgets it, like the other unlocks.
 
@@ -267,6 +273,7 @@ New events the 46 need (`src/game/events.ts`):
 | `bookBack` | `{ from: number; page: number }` | When the tutorial book's shown page turns back (`from` 1 to 6) |
 | `bedrockTouch` | `{ side: string }` | Once when a side of the body starts to touch bedrock (above, below, north, south, east, west) |
 | `completionFull` | `{ percent: number }` | Once, when the completion percentage reaches 100 and the final achievement is still locked (`Game.showCompletion`). React only. |
+| `completionPart` | `{ part: string }` | In `Game.showCompletion`, once per category (`floors`, `bosses`, `practices`, `recipes`) whose part reaches 100 while its achievement is locked (`completedCategories`, issue #361). React only. |
 | `cook` | `{ meal: 'meal-small' \| 'meal-hearty'; part: string }` | When a kitchen turns a part into a meal (`src/game/kitchen.ts`) |
 | `projectionConverted` | `{ def: string; boss: boolean }` | In `convert`, once per conversion (`boss` true for a boss) |
 | `projectionDestroyed` | `{ def: string; boss: boolean }` | In `onEnemyDeath`, when a hostile projection dies with its health at zero (not a self-ending) |

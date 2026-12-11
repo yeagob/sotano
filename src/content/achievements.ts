@@ -13,7 +13,8 @@ import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
  * The events the catalogue listens to, all declared in GameEvents (game/events.ts): `pageReached` (the current page of the
  * Roots' book at a run's end, emitted by `Game.endRoots`), `bossOvercome`, `meditationComplete`, `cook`, `brew`, and the
  * five of #179: `playerDied`, `surfaceEnter`, `blockPlaced`, `bookBack`, `bedrockTouch` (all React only), and
- * `completionFull`, emitted once when the completion percentage reaches 100 (COMPLETION.md §8), and the three of the
+ * `completionFull`, emitted once when the completion percentage reaches 100 (COMPLETION.md §8), `completionPart`, emitted
+ * once when a category of the percentage (floors, bosses, practices, recipes) reaches 100 (issue #361), and the three of the
  * block, projection and chakra achievements: `projectionConverted`, `projectionDestroyed` and `synergyOn`, and the
  * presences' first exchange, `presenceMet` (one per presence, the codex's rule), `branchPracticesAll`, the six practices
  * of the giant tree's branches held in one run (#329), the ending of illumination, `illumination` (issue #351, once
@@ -22,7 +23,7 @@ import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
  * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354), and `chakrasAll`, the seven
  * chakra achievements unlocked (issue #362).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -139,6 +140,13 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
 
   // The whole game: the completion percentage reaches 100 (COMPLETION.md §8). Name and text proposed, pending the owner's name.
   { id: COMPLETION_ACHIEVEMENT, on: 'completionFull' },
+
+  // The four categories of the main menu at 100% (issue #361, COMPLETION.md §8): each unlocks when its part of the
+  // percentage reaches 100 (`completionPart`, `part` names it). The bestiary has none: `bestiary.full` is its achievement (#360).
+  { id: 'completion.floors', on: 'completionPart', where: { part: 'floors' } },
+  { id: 'completion.bosses', on: 'completionPart', where: { part: 'bosses' } },
+  { id: 'completion.practices', on: 'completionPart', where: { part: 'practices' } },
+  { id: 'completion.recipes', on: 'completionPart', where: { part: 'recipes' } },
 
   // Blocks placed from the hand, 1000 times across runs, whatever the pact: beside mind.crafter, which counts after it (1).
   { id: 'blocks.placed', on: 'blockPlaced', times: 1000 },
