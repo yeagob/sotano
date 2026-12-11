@@ -62,7 +62,7 @@ import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { CLOUD_SANCTUARIES_GENERATION, encodeSeed, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
+import { encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -164,7 +164,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(orig.header.genVersion).toBe(51);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
-    expect(first.g.seedLabel).toMatch(new RegExp(`v57$`));
+    expect(first.g.seedLabel).toMatch(new RegExp(`v58$`));
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
     if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
     expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
@@ -270,7 +270,7 @@ describe('the autosave in a whole Game (#497)', () => {
 
   it('continues a Koala victory without duplicating an intervening dungeon pickup or replaying its claimed gift', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
-    const first = await game(encodeSeed(42), store, runs, CLOUD_SANCTUARIES_GENERATION);
+    const first = await game(encodeSeed(42), store, runs, GEN_VERSION);
     const live = first.g as Any;
     const enterSky = (g: Any) => {
       const p = g.skyRealm().plans.tree.deck;
@@ -498,7 +498,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(await runs.read()).toBeNull();
   });
 
-  it('an incompatible saved run (another generator) is not offered and is deleted', T, async () => {
+  it('an older saved run that cannot be validated is kept behind the replace question, not offered (#379)', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
     const { g, autosave } = await game('ABCD-EFGH', store, runs);
@@ -507,8 +507,8 @@ describe('the autosave in a whole Game (#497)', () => {
     await autosave.flush();
     const stored = (await runs.read())!;
     await runs.write({ header: { ...stored.header, genVersion: stored.header.genVersion - 1 }, bytes: stored.bytes });
-    expect((await new RunAutosave(runs).open()).kind).toBe('discarded');
-    expect(await runs.read()).toBeNull();
+    expect((await new RunAutosave(runs).open()).kind).toBe('unsupported');
+    expect(await runs.read()).not.toBeNull();
   });
 
   it('a file whose run replaces the run under way asks first: declining changes nothing, accepting replaces it (#504)', T, async () => {
@@ -853,7 +853,8 @@ it('does not wake Resistance in a dug pocket above the arena, but does on a real
 
 
 describe('tree labs save round trip', () => {
-  it.each([55, 56, 57])('keeps both unlimited laboratories, including on Continue (G%s)', T, async generation => {
+  // Generation 57 is no longer replayable (the top alembic, issue #379), so only 55 and 56 remain here.
+  it.each([55, 56])('keeps both unlimited laboratories, including on Continue (G%s)', T, async generation => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(42), store, runs, generation);
     const a = first.g as Any;

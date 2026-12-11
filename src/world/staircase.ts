@@ -45,6 +45,11 @@ const PHASE = 4;
 export const STAIR_BOTTOM = 1;
 /** Where the climb ends: standing on the grass. */
 export const STAIR_TOP = SURFACE_Y + 1;
+/**
+ * Where a travel to the surface stands (the Surface Draught, issue #784): on the well's top grass, the last step's cell
+ * (the south-east corner: stepPos(STAIR_TOP) = 4, the step that stands at the top), at STAIR_TOP. The same cell in every run, with or without the staircase.
+ */
+export const SURFACE_ARRIVAL: readonly [number, number, number] = [WELL.x1, STAIR_TOP, WELL.z1];
 /** Tunnels: two wide, three high (DOOR_H). */
 const TUNNEL_H = 3;
 /** The core and any step that has to be laid where the rock is gone. */

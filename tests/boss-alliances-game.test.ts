@@ -311,6 +311,8 @@ describe('the same-run gate to the isolated tenth floor', () => {
     expect(second.live.egoGateReady).toBe(false);
     for (let i = 0; i < 10 && !ally.st.allyThisRun; i++) shoot(second.live, ally.e, 'positive', ally.e.maxHp / 4);
     expect(ally.st.allyThisRun).toBe(true);
+    expect(ally.e.hp).toBe(ally.e.maxHp);
+    expect(ally.e.scale).toBe(1);
     expect(event).not.toHaveBeenCalled();
     turnHostile(second.live, ally.e);
     expect(ally.st.allyThisRun).toBe(false);
@@ -359,9 +361,14 @@ describe('the same-run gate to the isolated tenth floor', () => {
     const snap = first.g.snapshot(7000)!;
     const roundtrip = decodeRunSnapshot(encodeRunSnapshot(snap))!;
     expect(roundtrip.rooms.bosses.find(b => b.floor === 1)?.allyThisRun).toBe(true);
+    const oversizedBoss = roundtrip.projections.list.find(p => p.def === first.boss && p.room === first.room.id)!;
+    expect(oversizedBoss.faction).toBe('self');
+    oversizedBoss.scale = 3;
     const resumed = await world(store);
     expect(resumed.g.resume(roundtrip)).toEqual({ ok: true });
     expect(resumed.live.bossRooms.get(1)?.allyThisRun).toBe(true);
+    const restoredBoss = resumed.live.enemies.list.find((p: Any) => p.def === first.boss && p.room === first.room.id);
+    expect(restoredBoss).toMatchObject({ faction: 'self', scale: 1, hp: oversizedBoss.hp });
     const legacy = structuredClone(roundtrip);
     for (const b of legacy.rooms.bosses) delete b.allyThisRun;
     const old = await world(store);

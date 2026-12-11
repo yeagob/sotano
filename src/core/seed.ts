@@ -32,6 +32,11 @@ export function usesHarbourUpgrade(version: number): boolean {
   return version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION;
 }
 
+/** The cloud sanctuaries and their gifts and checkpoints: generation 57, and 58 which keeps them (issue #379). */
+export function usesCloudSanctuaries(version: number): boolean {
+  return version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION;
+}
+
 /** Explicit map family: do not infer geography from an unrecognized later version. */
 export function usesWestSea(version: number): boolean {
   return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION;

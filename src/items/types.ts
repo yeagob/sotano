@@ -177,6 +177,8 @@ export interface ItemDef extends Effect {
   teaching?: string;
   /** The book, course, technique or therapy that inspired it (credited, never used as the name). */
   inspiredBy?: string;
+  /** Keep the source in the catalogue, but omit it from the in-game practice cards. */
+  hideVisibleCredit?: true;
   /** Pools it can drop from, with a weight in each. */
   pools: Partial<Record<PoolName, number>>;
   /** Enters normal runtime loot without changing already-versioned seeded pedestal and Roots assignments. */

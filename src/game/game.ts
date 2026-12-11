@@ -25,7 +25,7 @@ import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
 import { BIOME_R } from '../world/biomes';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
-import { chakraNames, enemyText, materialName, partText } from '../i18n/content';
+import { chakraNames, enemyText, itemText, materialName, partText } from '../i18n/content';
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
@@ -69,7 +69,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -103,10 +103,10 @@ import { hotFrom, hurtAngle, hurtKnock, hurtPan, type HurtFrom } from './hurt-fe
 import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
-import { Inventory, type SavedItem } from '../items/inventory';
-import { ItemPools, isPromised, isSkyGift } from '../items/pool';
+import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
+import { ItemPools, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollHeld } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
-import { isStackable, type HostApi, type ItemDef } from '../items/types';
+import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
@@ -118,7 +118,11 @@ import { legacyPotionSeconds, PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
-import { ChunkRenderer, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
+import { ChunkRenderer, EXTERIOR_VIEW, EXTERIOR_VOID_VIEW, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
+import { TreeLandmark } from '../render/tree-landmark';
+import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE } from '../world/tree-landmark';
+import { OuterSightlineView } from '../render/outer-sightline-view';
+import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
@@ -159,7 +163,7 @@ import { JOURNEY_ANCHOR, JOURNEY_ID, OUTER_LANDMARK_KEYS, outerChestAnchors, out
 import type { DuneFooting } from '../physics/sand-travel';
 import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
-import { carveStairNow, STAIR_START_FLOOR } from '../world/staircase';
+import { carveStairNow, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
@@ -178,6 +182,7 @@ import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
 import { floorMapPickups } from './map-controls';
 import { outerMapSlice, outerMapZone } from './outer-local-map';
+import { prescienceFrame, type PrescienceFrame } from './prescience-compass';
 import { mapPlace, TunnelLog } from './minimap';
 import { ambientCreatures, CREATURE_BY_ID } from '../content/creatures';
 import { ROOTED_HP, rootedChance } from '../content/rooted';
@@ -207,7 +212,7 @@ import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tab
 import { IMAGINATION_GIFTS, imaginationGiftRate, type ImaginationSpecies, claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
-import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
+import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
 import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov, type Settings } from './settings';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, hostile, type Actor, type Faction } from '../entities/actors';
@@ -644,6 +649,8 @@ export class Game {
   private pendingTravel: { potion: PotionId; target: TravelTarget } | null = null;
   /** The practices a Rebirth Draught keeps, read by the next new run (null for any other new run). */
   private rebirthKeep: SavedItem[] | null = null;
+  /** The Reconsidering Tincture's question is open: its flask waits in hand for yes (the practice goes) or no (issue #345). */
+  private pendingLetGo = false;
   /** The choice card on screen: the presence that asks, and the enemy it is on (PRESENCE_CHOICE). */
   private pendingPresenceChoice: { id: PresenceId; enemyId: number } | null = null;
   /** The choice card's grace: a confirm right after it opens is ignored (consent.ts). */
@@ -782,6 +789,9 @@ export class Game {
   private guilt = false;
   private habitatTerrain: BiomeTerrain | null = null;
   private story = NaN;
+  private treeLandmark: TreeLandmark | null = null;
+  private outerSightlines: OuterSightlineView | null = null;
+  private extraTreeDetail = false;
   /** The loop (L4): silence once visited opens the sky's top; seconds standing still in it. */
   private silenceSeen = false;
   /** The Leaves (D14) were entered this run: their name is said once. */
@@ -1092,6 +1102,9 @@ export class Game {
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
     this.clearEgo();
+    this.treeLandmark?.dispose(); this.treeLandmark = null;
+    this.outerSightlines?.dispose(); this.outerSightlines = null;
+    this.extraTreeDetail = false;
     this.egoJournal=createEgoJournalRecorder(null);
     this.egoJournalStarted=false;
     this.hud.resetInventoryPanels();
@@ -1476,7 +1489,7 @@ export class Game {
       projectiles: this.enemies.pressure().projectiles,
       blasts: this.blasts.pending,
       delayed: this.spits.length + (this.returning ? 1 : 0),
-      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth,
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo,
       rite: this.rite.active || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
       timeScale: this.timeScale,
     };
@@ -1895,7 +1908,9 @@ export class Game {
         e.allyGifts = newAllyGiftMemory(this.nextAllyGiftSlot++, Math.max(0, Math.round(s.header.playMs)));
       }
       if (q.yaw !== 0 || e.face !== undefined) e.face = q.yaw;
-      if (e.scale !== q.scale) setScale(e, q.scale);
+      // Older saves can contain projections that grew while allied, even if they later relapsed.
+      const scale = e.spec.kind === 'boss' || (e.spec.kind ?? 'projection') === 'projection' ? 1 : q.scale;
+      if (e.scale !== scale) setScale(e, scale);
     }
     for (const e of free) if (!used.has(e)) { this.enemies.dissolve(e); this.actors.remove(e.id); }
     const id = (old: number) => remap.get(old) ?? old;
@@ -2925,7 +2940,7 @@ export class Game {
   /** The sky's bounds for the passages (SKY.md §2.4): the top of the dungeon's sky, the deck, the floor, the crown. */
   private skyBounds(): SkyBounds {
     const {plans}=this.skyRealm();
-    const d = this.cloudWins.length && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
+    const d = this.cloudWins.length && usesCloudSanctuaries(this.rng.genVersion) ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
     return {
       top: SKY_TOP, floorOut: SKY_FLOOR_OUT,
       deck: [d.x, d.y, d.z],
@@ -3406,6 +3421,12 @@ export class Game {
   give(id: string) {
     const r = this.inventory.gain(id);
     if (!r) { console.warn('Unknown item:', id, '· available:', ITEMS.map(i => i.id)); return; }
+    this.showGain(id, r);
+  }
+
+  /** The feedback of a practice just gained: the pools and the Roots' reoffer, the event, the banner and the cues. Shared by a
+   *  pedestal or console gift and a reroll's new practice (issue #345). */
+  private showGain(id: string, r: GainResult) {
     this.pools.gained(r.instance.def);
     this.reofferRoots(id);
     const def = r.instance.def;
@@ -3959,6 +3980,65 @@ export class Game {
     sfxHeart.star();
   }
 
+  /**
+   * The Fresh Eyes Tincture (issue #343): every practice lying uncollected in the room the player stands in is drawn
+   * again, once, from that room's pool, on the runtime loot stream. Unopened chests are not touched (their contents are
+   * not laid yet), held practices and other rooms do not change. Refused (the flask kept) outside a room, or when no
+   * lying practice can be drawn again; nothing is changed then.
+   */
+  redrawRoomPractices(): PotionOutcome {
+    const room = this.room;
+    if (!this.below || room < 0) return { acted: false, toast: 'potion.fresh-eyes-tincture.outside' };
+    const lying = this.pickups.list.filter(q => this.redrawable(q, room));
+    const pool = this.roomPracticePool(room), rng = this.rng.stream('loot');
+    let moved = 0;
+    for (const q of lying) {
+      const from = q.item!.id;
+      const to = this.pools.drawAgain(pool, rng, from);
+      if (!to) continue;
+      this.pools.replaceLaid(from, to);
+      this.pickups.take(q);
+      this.pickups.add('item', q.x, q.y, q.z, q.room, ITEM_BY_ID.get(to)!);
+      moved++;
+    }
+    return moved ? { acted: true } : { acted: false, toast: 'potion.fresh-eyes-tincture.none' };
+  }
+
+  /**
+   * A practice the Fresh Eyes Tincture may draw again: uncollected and at rest, lying in `room`, and drawn from a pool (a
+   * pedestal's or a chest's practice). Not a fixed gift of its own rule: a Roots practice (its own draws), an outer reward,
+   * a guardian's gift, a practice no pool draws (`isHandedOut`) or one with a rarity.
+   */
+  private redrawable(q: Pickup, room: number): boolean {
+    const item = q.item;
+    return q.type === 'item' && !q.taken && !q.flying && !q.homing && q.room === room && !!item && !q.outerRewardId
+      && !this.guardianGiftPickups.has(q) && !this.rootsSpots.some(r => r.pickup === q)
+      && !isHandedOut(item) && !item.rarity && ((item.pools.treasure ?? 0) > 0 || (item.pools.boss ?? 0) > 0);
+  }
+
+  /** The pool a room's lying practices are drawn from: the boss pool where the room's boss practice lies (its pedestal),
+   *  else the treasure pool (chests, and the treasure pedestals; a tutorial room's pedestals draw from treasure). */
+  private roomPracticePool(room: number): PoolName {
+    return [...this.floors.values()].some(f => f.pedestals.some(p => p.room === room && p.boss)) ? 'boss' : 'treasure';
+  }
+
+  /**
+   * The Reconsidering Tincture asks first (issue #345, PotionHost): the card names the most recent held practice that can be
+   * rerolled and asks whether it may go; "Not yet" keeps the flask (`resolveLetGo`). Refused, with the flask kept, when no held
+   * practice can be rerolled from the treasure pool.
+   */
+  reconsider(): PotionOutcome {
+    const copy = lastRerollable(this.inventory, this.pools, 'treasure');
+    if (!copy) return { acted: false, toast: 'potion.reconsidering-tincture.refused' };
+    this.pendingLetGo = true;
+    this.hud.presenceOfferCard(POTIONS['reconsidering-tincture'].name, undefined, 'potion.reconsidering-tincture.question', false, undefined,
+      { accept: 'potion.reconsidering-tincture.accept', decline: 'potion.reconsidering-tincture.decline', controls: 'potion.reconsidering-tincture.controls' },
+      { practice: itemText(copy.def).name });
+    this.input.modal = true;
+    this.input.unlockFor();
+    return { acted: false, asked: true };
+  }
+
   collectHeart(kind: HeartKind): boolean {
     const p = this.player;
     if (!this.heartFitsNow(kind)) return false;
@@ -3985,6 +4065,19 @@ export class Game {
     return true;
   }
 
+  /** The late-game test bench simulates earned hearts, not three simultaneous blood charges. */
+  debugGrantLateGameHeart(kind: 'blood' | 'stone' | 'blue'): boolean {
+    const p = this.player;
+    if (!hasHeartRoom(this.stats.get('maxHearts'), p.layers, p.blood !== null)) return false;
+    if (kind === 'blood') this.addBloodContainer();
+    else p.layers.push({ kind, hp: HEART });
+    return true;
+  }
+
+  private addBloodContainer() {
+    this.stats.add({ stat: 'maxHearts', layer: 'add', value: 1, source: BLOOD_SLOT_SOURCE });
+  }
+
   /**
    * A blood charge that ran its full time without a hit (#498): the provisional container becomes a normal extra
    * heart container. It heals nothing.
@@ -3992,7 +4085,7 @@ export class Game {
   private completeBloodCharge() {
     const p = this.player, b = p.body;
     p.blood = null;
-    this.stats.add({ stat: 'maxHearts', layer: 'add', value: 1, source: BLOOD_SLOT_SOURCE });
+    this.addBloodContainer();
     sfxHeart.blood();
     this.particles.burst(b.x, b.y + 1.2, b.z, pal(HEART_FX.blood), 30, 3, 0.07);
     this.hud.toast('heart.bloodSlot');
@@ -4611,7 +4704,7 @@ export class Game {
         if (state?.room === e.room && authored?.boss === e.def && this.room === e.room) this.creditBossAlly(floor!);
       }
       this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 4, 1, 0.05);
-      if (warm && e.tags.has('creature') && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
+      if (warm && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
       return true;
     }
     // a warm negative shot takes a grown friendly creature one step back down (#102); it still harms it as before
@@ -6708,6 +6801,7 @@ export class Game {
     if (def.action) {
       const out = def.action(this);
       if (!out.acted) {
+        // an asked outcome (issue #345): its own card is open, and the flask waits in hand for the answer
         // an offer card is open (issue #430): the flask waits in hand, and its answer decides
         if ('asked' in out) return;
         sfx.denied(); this.hud.toast(out.toast); return;
@@ -6772,6 +6866,11 @@ export class Game {
    * the gate holds the fade until the chunks around the new place are meshed.
    */
   private travelTo(target: TravelTarget) {
+    if (target.arrival === 'surface') {
+      const [x, y, z] = SURFACE_ARRIVAL;
+      this.gate.start({ to: 'dungeon', at: [x, y, z], float: false });
+      return;
+    }
     const floor = this.floors.get(target.floor);
     if (!floor) return;
     const [x, y, z] = floor.spawn;
@@ -7138,7 +7237,7 @@ export class Game {
           }
         }
       }
-      if (this.realm === 'sky' && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
+      if (this.realm === 'sky' && usesCloudSanctuaries(this.rng.genVersion) && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
         this.cloudGifts.push(id);
         this.checkpointCloudProgress();
       }
@@ -7751,8 +7850,31 @@ export class Game {
     this.requestRestart();
   }
 
+  /**
+   * The answer to the Reconsidering Tincture's card (issue #345). Yes: the most recent rerollable practice leaves, its new
+   * practice is drawn from the treasure pool on the loot stream, and the flask is drunk. No: the flask stays in hand.
+   */
+  private resolveLetGo(accept: boolean) {
+    this.pendingLetGo = false;
+    this.hud.closePresenceOffer();
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+    const top = this.player.active;
+    if (!accept) { sfx.denied(); return; }
+    if (!top || !isFlask(top) || top.potion !== 'reconsidering-tincture' || this.transitioning) return;
+    const copy = lastRerollable(this.inventory, this.pools, 'treasure');
+    const r = copy && rerollHeld(this.inventory, this.pools, { uid: copy.uid, pool: 'treasure' }, this.rng.stream('loot'));
+    if (!r) { sfx.denied(); this.hud.toast('potion.reconsidering-tincture.refused'); return; }
+    // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.spend(top);
+    this.showGain(r.added, r.gain);
+  }
+
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
+    if (this.pendingLetGo) { this.resolveLetGo(accept); return; }
     if (this.pendingTravel) { this.resolveTravel(accept); return; }
     const pending = this.pendingPresenceOffer;
     if (!pending) return;
@@ -8096,6 +8218,23 @@ export class Game {
     if (!t || this.world !== this.dw || this.realm !== 'dungeon') return null;
     const {x, y, z} = this.player.body;
     return outerMapZone(t.biomes.outerLandmarks, t.surfaceY, x, y, z, t.biomeAt(x,z));
+  }
+
+  /** Prescience reads the current run's real entrances, only while out in the exterior world. */
+  prescienceCompass(): PrescienceFrame | null {
+    if (this.stats.get('prescience') < 1 || this.player.dead || !this.below || this.world !== this.dw) return null;
+    const terrain = this.dw?.terrain;
+    if (!terrain) return null;
+    const { x, y, z } = this.player.body;
+    const tree = { x: terrain.cx + 0.5, z: terrain.cz + 0.5 };
+    // Use the local ground, not the dungeon bands: both the coast and high mountain have different elevations.
+    if (y < terrain.groundAt(Math.floor(x), Math.floor(z)) - 3) return null;
+    if (!terrain.voidAt(x, z)) {
+      if (bandOf(y) !== SURFACE) return null;
+      const trunk = TREE_STORIES[Math.max(0, this.tree.storyAt(y))].r;
+      if (Math.hypot(x - tree.x, z - tree.z) <= trunk + 0.5) return null;
+    }
+    return prescienceFrame({ x, z }, this.player.yaw, tree, terrain.biomes.outerLandmarks, this.exteriorMapZone());
   }
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
@@ -8528,18 +8667,20 @@ export class Game {
     }, id => ROOM_TEMPLATES.find(tp => tp.id === id)), ms);
   }
 
-  private stream() {
+  private stream(extraTreeDetail = false) {
     // a height that is not finite has no story: streaming waits, and the watch warns once a run (height-watch.ts)
     if (!this.heightWatch.check(this.player.eye.y)) return;
     const s = this.storyOf(this.player.eye.y);
-    if (!Number.isFinite(s) || s === this.story) return;
+    if (!Number.isFinite(s) || (s === this.story && extraTreeDetail === this.extraTreeDetail)) return;
     this.story = s;
-    for (const n of [s - 1, s, s + 1]) {
+    this.extraTreeDetail = extraTreeDetail;
+    const ahead = extraTreeDetail && s < 0 && s > -TREE_STORIES.length + 1 ? 2 : 1;
+    for (const n of ahead === 2 ? [s - 1, s, s + 1, s - 2] : [s - 1, s, s + 1]) {
       const i = -n - 1;
       if (i < 0 || i >= TREE_STORIES.length || this.tree.isGrown(i)) continue;
       this.growStory(i);
     }
-    this.chunks.setLoadedRange(this.storyRange(s + 1)[0], this.storyRange(s - 1)[1]);
+    this.chunks.setLoadedRange(this.storyRange(s + 1)[0], this.storyRange(s - ahead)[1]);
   }
 
   /** Grows one of the tree's stories and what lives on it (its courses, its life, its water): `stream` on approach, and
@@ -9226,19 +9367,49 @@ export class Game {
   }
 
   private drawWorld(dt: number, running: boolean) {
-    if (this.below) {
-      this.stream();
-      const eye = this.player.eye, t = this.dw?.terrain;
-      this.chunks.streamOuter(eye.x, eye.z, t?.voidAt(eye.x, eye.z) ? VOID_VIEW : OUTER_VIEW, !!t?.cavernAt(eye.x, eye.y, eye.z));
-    } else this.sky!.stream(this.player.eye);
-    if (!this.backdropOnly) this.chunks.update();
     const p = this.player, rite = this.ritePose(), e = rite ?? p.eye;
-    const below = this.below;
+    const below = this.below, terrain = below ? this.dw?.terrain : null;
     const sky = !below || e.y > SURFACE_Y - 4;
-    const inVoid = !!this.dw?.terrain?.voidAt(e.x, e.z);
-    // A fall in the Void's cavern can see down to the sea.
-    const open = below && !!this.dw?.terrain?.cavernAt(e.x, e.y, e.z);
-    this.chunks.setVisibleRange(e.y - (sky ? 60 : 22), e.y + (sky ? 120 : 22), sky || inVoid || open, inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : e.y - (sky ? 60 : 22));
+    const inVoid = !!terrain?.voidAt(e.x, e.z);
+    const open = !!terrain?.cavernAt(e.x, e.y, e.z); // fall in the Void's cavern
+    const under = below && this.world ? this.elementAt(e.x, e.y, e.z) : null;
+    const openAir = !!terrain && !this.sandbox && !open && !under?.fog && e.y >= SURFACE_Y
+      && e.y >= terrain.groundAt(Math.floor(e.x), Math.floor(e.z)) + 0.1;
+    const treeDistance = openAir ? Math.hypot(e.x - this.tree.cx, e.z - this.tree.cz) : Infinity;
+    const exterior = openAir && outsideTree(treeDistance, e.y, SURFACE_Y);
+    const wideTerrain = exterior && e.y < this.tree.base + TREE_STORIES[TREE_STORIES.length - 1]!.y0;
+    const terrainRadius = wideTerrain
+      ? (inVoid ? EXTERIOR_VOID_VIEW : EXTERIOR_VIEW)
+      : (inVoid ? VOID_VIEW : OUTER_VIEW);
+    if (below) {
+      this.stream(!this.backdropOnly && exterior && treeDistance <= TREE_LANDMARK_APPROACH);
+      this.chunks.streamOuter(p.eye.x, p.eye.z, terrainRadius, open);
+    } else this.sky!.stream(p.eye);
+    if (!this.backdropOnly) this.chunks.update();
+    if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {
+      this.treeLandmark = new TreeLandmark(this.dungeonRoot, this.chunks.scenicAtlas, {
+        sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: !!this.startInputs.staircase,
+      });
+    }
+    const landmark = exterior ? this.treeLandmark : null;
+    const visibleY0 = e.y - (sky ? 60 : 22), visibleY1 = e.y + (sky ? 120 : 22);
+    // Keep the ground's shared chunk. Higher exact chunks at this range are already past their terrain fog.
+    const distant = landmark?.ready && treeDistance > TREE_LANDMARK_NATIVE;
+    const nativeY1 = distant ? Math.min(visibleY1, Math.ceil((SURFACE_Y + 1) / CHUNK) * CHUNK) : visibleY1;
+    const showsLandmark = !!landmark && treeDistance <= TREE_LANDMARK_FAR + 70;
+    const groundHorizon = this.treeLandmark?.updateHorizon(showsLandmark ? treeDistance : 0, terrainRadius) ?? 0;
+    if (below) this.chunks.setExteriorLook(exterior, distant ? SURFACE_Y + 1.001 : undefined, groundHorizon, landmark?.groundContact);
+    this.chunks.setVisibleRange(visibleY0, visibleY1, sky || inVoid || open,
+      inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : visibleY0, nativeY1);
+    if (landmark && treeDistance <= TREE_LANDMARK_FAR + 70) {
+      landmark.show(treeDistance, {
+        revision: this.chunks.nativeBlockRevision, minY: visibleY0, maxY: nativeY1,
+        grown: this.tree.grownOrder().reduce((mask, i) => mask | (1 << i), 0),
+        ready: (x, y, z) => this.chunks.nativeBlockReady(x, y, z),
+      });
+    } else this.treeLandmark?.hide();
+    this.setViewDistance(exterior ? TREE_LANDMARK_FAR + 160 : 200);
     this.stars.position.set(e.x, 0, e.z);
 
     // camera with a little walking bob and explosion shake
@@ -9247,12 +9418,19 @@ export class Game {
     this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2));
     this.camera.rotation.set(rite ? rite.pitch : p.pitch, rite ? rite.yaw : p.yaw, 0, 'YXZ');
 
+    if (exterior && terrain?.biomes.outerLandmarks && treeDistance >= OUTER_SIGHTLINE_START && !rite) {
+      this.outerSightlines ??= new OuterSightlineView(this.dungeonRoot, this.chunks.scenicAtlas, terrain, {
+        sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: !!this.startInputs.staircase,
+      }, (x, y, z) => this.dw.solid(x, y, z));
+      this.outerSightlines.show(e, p.yaw, this.time);
+    } else this.outerSightlines?.hide();
+
     // fog: dark dungeon below, sky above; the element your eyes are in closes it in
     const fog = this.scene.fog as THREE.Fog;
     if (below) {
       const k = THREE.MathUtils.smoothstep(e.y, SURFACE_Y - 3, SURFACE_Y + 2);
       this.fogColor.copy(LEVEL_FOG[Math.min(LAST_FLOOR, depthOf(e.y))] ?? DUNGEON_FOG).lerp(SKY, k);
-      const under = this.world ? this.elementAt(e.x, e.y, e.z) : null;
       if (under?.fog) {
         this.fogColor.setHex(pal(under.fog.color));
         fog.near = 0; fog.far = divingVisibility(under.key, under.fog.far, this.inventory.has(FREEDIVING_ID));
@@ -9271,6 +9449,10 @@ export class Game {
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
       if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
+      if (exterior && !inVoid && treeDistance <= TREE_LANDMARK_NATIVE) {
+        fog.near = Math.max(fog.near, 95);
+        fog.far = Math.max(fog.far, 208);
+      }
       this.drawOuterClimate(e.x, e.y, e.z, open, !!under?.fog, running, fog);
       fog.color.copy(this.fogColor);
     } else {
@@ -9297,6 +9479,12 @@ export class Game {
       if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     return true;
+  }
+
+  private setViewDistance(far: number) {
+    if (this.camera.far === far) return;
+    this.camera.far = far;
+    this.camera.updateProjectionMatrix();
   }
 
   /** Surface presentation only. The Tree and the Sky realm have no weather state from here. */
@@ -10008,6 +10196,7 @@ export class Game {
       // Look to the side of Ego on short screens, leaving its mouth beside the dialogue.
       this.camera.lookAt(f.x-(side?2.45:0),f.y+(side?1.1:1.55),f.z);
     }else this.camera.rotation.set(this.player.pitch,this.player.yaw,0,'YXZ');
+    this.setViewDistance(200);
     this.renderer.setClearColor(this.egoScene.background as THREE.Color);
     this.renderer.clear();
     this.egoBlocks?.draw();
