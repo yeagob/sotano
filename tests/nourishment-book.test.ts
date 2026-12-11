@@ -12,6 +12,7 @@ import { setLocale } from '../src/i18n';
 import { itemText } from '../src/i18n/content';
 import { isHandedOut, ItemPools } from '../src/items/pool';
 import { validateItem } from '../src/items/validate';
+import { drawnChips, textOnlyIngredients } from './helpers/book-drawn';
 
 const item = ITEM_BY_ID.get(NOURISHMENT_ITEM)!;
 const neither = { recipes: false, nourishment: false };
@@ -94,6 +95,9 @@ describe('The Art of Nourishment', () => {
       expect(html).toContain('src="book:icon"');
       expect(html).toContain('src="material:');
       expect(html).not.toContain('data-part=');
+      // the vegan route follows the same rule: every material of every way is drawn with its icon (issue #358)
+      expect(textOnlyIngredients(html), lang).toEqual([]);
+      expect(drawnChips(html), lang).toBe(VEGAN_RECIPES.reduce((n, r) => n + r.slots.length, 0));
       expect(html).not.toContain('data-chapter="meals"');
       expect(html).not.toContain('data-chapter="offerings"');
     }

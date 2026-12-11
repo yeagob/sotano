@@ -1909,6 +1909,7 @@ export class Hud {
         flask: id => iconDataUrl({ id: `flask.${id}`, icon: flaskIcon(id) }, 3),
         material: m => this.slotUrl(m),
         part: (kind, source) => iconDataUrl(PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!, 3),
+        container: () => hudIconUrl(HEART_HUD.red),
       }, activeDevice(), { nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
     }
   }
