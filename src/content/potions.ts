@@ -18,6 +18,7 @@ export const POTION_IDS = [
   'echo-draught',
   'stride-tonic', 'folding-tincture',
   'starlight-draught',
+  'reconsidering-tincture',
   'homeward-draught',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
@@ -34,6 +35,9 @@ export type PotionTier = 1 | 2 | 3;
 
 /**
  * What a potion's action reports when it is drunk (issue #398). `acted` takes the flask out of the hand and emits
+ * `drink`; a refusal keeps the flask in the hand, plays the denied sound and shows `toast`, and emits nothing.
+ * `asked` (issue #345): the action opened its own question first (the offer card); the flask stays in hand, with no
+ * sound and no `drink`, until the question is answered: yes performs the action, no keeps the flask.
  * `drink`; a refusal keeps the flask in the hand, plays the denied sound and shows `toast`, and emits nothing. `asked`
  * (issue #430) opens an offer card: the flask stays in hand until the card's answer, and nothing is played yet.
  */
@@ -43,6 +47,8 @@ export type PotionOutcome = { acted: true } | { acted: false; toast: MessageKey 
 export interface PotionHost {
   /** Starts the star state (the star heart's rules); a second star resets its time, never adds to it. */
   startStar(): void;
+  /** Asks which held practice goes and lets it go for a new draw (issue #345): `asked`, or a refusal when none can. */
+  reconsider(): PotionOutcome;
   /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
   askTravel(potion: PotionId, target: TravelTarget): PotionOutcome;
 }
@@ -86,6 +92,8 @@ const potion = (id: PotionId, path: PathName, liquid: PalToken, duration: Durati
 /** The Starlight Draught's action: the star state, as the star heart starts it (issue #398). */
 const startStar: PotionAction = host => { host.startStar(); return { acted: true }; };
 
+/** The Reconsidering Tincture's action: asks first, then replaces the most recent rerollable practice (issue #345). */
+const reconsider: PotionAction = host => host.reconsider();
 /** The Homeward Draught's action: asks first, then takes the player to the Roots through the travel seam (issue #430). */
 const goHome: PotionAction = host => host.askTravel('homeward-draught', ROOTS);
 
@@ -128,6 +136,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'stride-tonic': potion('stride-tonic', 'body', 'mat.youngleaf.hi', ROOMS(3), 1, { stats: [{ stat: 'run', layer: 'add', value: 1 }] }),
   'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), 1, { stats: [{ stat: 'crouch', layer: 'add', value: 1 }] }),
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
+  'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
   'homeward-draught': potion('homeward-draught', 'emotion', 'mat.root.hi', INSTANT, 2, { action: goHome }),
 };
 
