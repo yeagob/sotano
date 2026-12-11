@@ -49,7 +49,7 @@ The vegan book itself is built (see [the vegan book](#the-vegan-book-art-of-nour
 | 3 | Fresh Eyes Tincture (owns the room's practices finder) | #343 | step 2 seam | ready |
 | 3 | Reconsidering Tincture (owns the held-practice reroll core) | #345 | step 2 seam | ready |
 | 3 | Twinning Elixir, version A (last practice taken) | #311 | #342, step 2 seam | ready |
-| 4 | Daylight Draught | #784 | the travel seam | ready |
+| 4 | Surface Draught | #784 | the travel seam | built in code, waits for the owner |
 | 4 | Skyward Draught (replaces the Canopy Draught) | #379 | the travel seam | ready |
 | 4 | Reflecting Elixir, version B of duplication | #311 | #342, the room's practices finder | ready |
 | 4 | Shedding Draught | #344 | the reroll core | ready |
@@ -69,14 +69,14 @@ Each seam is built once, by the PR named here. Other PRs wait for it.
 |---|---|---|
 | Stacking by default | #342 | `stackable: false` on `ItemDef`, the one-step rule for copies, the pool rule, the caps for `luck` and `reach` ([STACKING-DEFAULT](../STACKING-DEFAULT.md)) |
 | Potion action seam and tiers | #398 (Starlight Draught) | An optional action field on `PotionDef`, read in `Game.drink()` before the flask leaves the hand; the refusal path (denied sound, toast, flask kept, no `drink`); the `tier` field on every potion and the tier-weighted pick in the chest and crate tables |
-| Travel | #430 (Homeward Draught) | Moving the player to a named place (the Roots, the surface, the sky's arrival deck), through the realm loader whenever the realm changes (from or to the sky, Totality or a dimension); refused in the sandbox, during a transition and in a sealed fight (rules below) |
+| Travel | #430 (Homeward Draught; its second target, the surface, #784) | Moving the player to a named place (the Roots, the surface, the sky's arrival deck), through the realm loader whenever the realm changes (from or to the sky, Totality or a dimension); refused in the sandbox, during a transition and in a sealed fight (rules below) |
 | Room's practices finder | #343 (Fresh Eyes Tincture) | Every practice lying uncollected and visible in the room the player stands in (pedestals, floor pickups, practices spilled from an opened chest) |
 | Held-practice reroll core | #345 (Reconsidering Tincture) | Replace one held copy with a draw from `ItemPools` on the runtime `loot` stream: never the same practice, never a practice no pool draws or one with a rarity; the old copy leaves with its drink stacks; the new one is a fresh gain |
 | Held-practice chooser | #346 (Discernment Elixir) | The Presence choice card (`presenceChoiceCard`) listing the held practices that qualify, on keyboard and mouse, gamepad and touch (`sotano-controls`, `sotano-popups`). It does not exist yet |
 
 ## Travel potions
 
-Status: decided (the owner, 2026-12-10, second batch). Three travel potions: the Homeward Draught (the Roots), the Daylight Draught (the surface) and the Skyward Draught (the sky).
+Status: decided (the owner, 2026-12-10, second batch). Three travel potions: the Homeward Draught (the Roots), the Surface Draught (the surface) and the Skyward Draught (the sky).
 
 - **Spent on use.** The flask leaves the hand when the journey happens. A refusal or a "Not yet" keeps it.
 - **No limit.** A travel potion can be drunk any number of times in a run; each flask is one journey. Nothing is recorded in the run state.
@@ -110,19 +110,21 @@ Status: built in code, waits for the owner's acceptance.
 - **Duration:** instant.
 - **Vegan recipe:** living root + root bark.
 - **Beings recipe:** a heart of an emotion pattern + living root (`{ part: 'heart', path: 'emotion' }`, `{ materials: [root] }`).
-- **The tree's base:** #379 asks for a potion "back to the roots, well, to the base of the tree" and asks whether it is one potion or two. Proposal, to confirm: this one potion answers it, the surface has the Daylight Draught and the sky the Skyward Draught.
+- **The tree's base:** #379 asks for a potion "back to the roots, well, to the base of the tree" and asks whether it is one potion or two. Proposal, to confirm: this one potion answers it, the surface has the Surface Draught and the sky the Skyward Draught.
 - **Builds:** the travel seam (`sotano-realms` round trip test).
 
-## Daylight Draught (issue #784)
+## Surface Draught (issue #784)
 
-- **Name:** Daylight Draught, *Brebaje de la luz del día*. **Id:** `daylight-draught`. **Path:** body. **Liquid:** `mat.grass.base` (it must read apart from the Spring Tonic's `mat.grass.hi` at the `sotano-art` gate). **Tier:** 2.
-- **Effect:** takes the player up to the surface ground, the grass above the Roots (the band `SURFACE`, -1, in `src/world/floor.ts`), onto the grass where the staircase walks out (stand `SURFACE_Y + 1`, 168, the staircase's last step at the north-west corner, `src/world/staircase.ts`). The run goes on as with the Homeward Draught.
-- **Before the Shadow too** (the owner, 2026-12-10): the surface can already be reached by breaking blocks, so the potion works in every run, whether or not the staircase is carved. The arrival spot is the same grass either way.
-- **Asks first:** "Go up to the surface?" with "Go up" and "Not yet". **Spent on use, no limit per run;** it works from anywhere, other places of the surface included. See [Travel potions](#travel-potions).
+Status: built in code, waits for the owner's acceptance. The name is provisional (the owner, 2026-12-10: the first register called it the Daylight Draught; the owner's decision named it the Surface Draught). The liquid and both recipes are proposals, to confirm.
+
+- **Name:** Surface Draught, *Brebaje de la superficie*. **Id:** `surface-draught`. **Path:** body. **Liquid:** `mat.grass.base` (proposal, to confirm; it must read apart from the Spring Tonic's `mat.grass.hi` at the `sotano-art` gate, not yet checked in the game). **Tier:** 2.
+- **Effect:** takes the player up to the surface, the grass above the Roots (the band `SURFACE`, -1, in `src/world/floor.ts`), to the top step of the staircase: the arrival cell `SURFACE_ARRIVAL` (`src/world/staircase.ts`) is the well's south-east corner, the grass at x 5, z 5, and the player stands above it at `STAIR_TOP` (168). The same cell in every run, with or without the staircase. (An earlier draft named the north-west corner; the code's step table puts the top step at the south-east corner.) The run goes on as with the Homeward Draught.
+- **Before the Shadow too** (the owner, 2026-12-10): the surface can already be reached by breaking blocks, so the potion works in every run, whether or not the staircase is carved.
+- **Asks first:** "Go up to the surface?" with "Go up" and "Not yet" (offer card). **Spent on use, no limit per run;** it works from anywhere below the surface and from the sky. It is refused only when the player already stands on the surface band. See [Travel potions](#travel-potions).
 - **Duration:** instant.
-- **Vegan recipe:** grass + dirt (the surface's own top layers).
-- **Beings recipe:** a heart of the mountain goat + grass (`{ part: 'heart', pattern: 'mountain-goat' }`, `{ materials: [grass] }`): the goat is a creature of the surface.
-- **Needs:** the travel seam.
+- **Vegan recipe:** grass + dirt (the surface's own top layers). Proposal, to confirm.
+- **Beings recipe:** a heart of the mountain goat + grass (`{ part: 'heart', pattern: 'mountain-goat' }`, `{ materials: [grass] }`): the goat is a creature of the surface. Proposal, to confirm.
+- **Builds:** the travel seam, its second target: `SURFACE` in `src/content/travel.ts` (band -1, arrival `surface`). Both targets go through the gate's dungeon-to-dungeon passage; no realm is built.
 
 ## Skyward Draught (issue #379, replaces the Canopy Draught)
 
@@ -132,7 +134,7 @@ Status: decided (the owner, 2026-12-10: a cloud potion that takes the player to 
 - **Effect:** takes the player to the first floor of the sky: the sky realm's arrival deck (storey 0 of the sky tree, the cloud disc, `DECK_Y` 32 in `src/sky/floors/tree.ts`), standing in front of the trunk's foot door, where the sky's arrival places the player. The run goes on as with the Homeward Draught.
 - **The loop it closes:** reach the sky, gather cloud, come back down, brew the potion at an alembic, carry it, and return to the sky by drinking it.
 - **Where cloud comes from:** cloud blocks exist only in the sky realm (the arrival deck's disc, the cloud sanctuaries, `src/sky/floors/`). The world's tree has no cloud blocks: its "cloud layer" above the top pad (`cloudAbove`, `src/world/tree.ts`) is a place that opens the sky, not a block. Check before building: a cloud block breaks into a cloud cube and can be carried down out of the sky realm to an alembic.
-- **Asks first:** "Go up to the sky?" with "Go up" and "Not yet". **Spent on use, no limit per run; refusals as every travel potion** (see [Travel potions](#travel-potions)). A flask found in a chest before the player has ever reached the sky works too, as the Daylight Draught does before the Shadow.
+- **Asks first:** "Go up to the sky?" with "Go up" and "Not yet". **Spent on use, no limit per run; refusals as every travel potion** (see [Travel potions](#travel-potions)). A flask found in a chest before the player has ever reached the sky works too, as the Surface Draught does before the Shadow.
 - **Duration:** instant.
 - **Vegan recipe:** cloud + cloud (the Echo Draught's vegan route is leaves + cloud; no recipe uses two clouds).
 - **Beings recipe:** a mind of the golden eagle + cloud (`{ part: 'mind', pattern: 'golden-eagle' }`, `{ materials: [cloud] }`): the bird that flies highest.
@@ -259,7 +261,7 @@ Built (PR #780): the practice `art-of-nourishment`, ordinary treasure loot, open
 | Issue | What to do |
 |---|---|
 | #379 | Split. Built: the tree laboratories (generation 55), the vegan route of every potion (#709), the Art of Nourishment book (#780). Still to do: (a) the owner's unlocks of the vegan book, step 2; (b) the Skyward Draught, which replaces the Canopy Draught; (c) the tree's base, given to the Homeward Draught (#430), to confirm; (d) the Book of Secrets as a permanent unlock; (e) the last alembic at the top of the tree (below) |
-| #735 | Split. Built in PR #745 (merged as a draft): the exterior creatures' flesh, mind and heart parts, their potion paths, seeded drops on a genuine defeat and saved claims. Still to do: (a) the checks the PR left open: pickup and restore in real play, each creature's part through an alembic, the part icons in the art gallery, an independent review; then close #735; (b) creature icons in the Recipe Book, with #358. The Starlight Draught uses the golden eagle's heart, the Skyward Draught its mind, the Daylight Draught the mountain goat's heart, and the Elixir of Choice a part of the goat and of a ray or shark. **Drops today:** the harbour ray and the harbour shark drop a part on a genuine defeat (health to zero outside a room, `Game.onEnemyDeath`, `dropExteriorPart`): one part per defeat, flesh, mind or heart picked by a seeded roll (`exteriorPart`, `src/content/parts.ts`), and once per home (a reef or a shark slot) per run (`exteriorPartClaims`, saved). Nothing in the code is missing for the three kinds; what is missing is the play checks of (a), and the player cannot choose the kind: a specific kind may need several homes |
+| #735 | Split. Built in PR #745 (merged as a draft): the exterior creatures' flesh, mind and heart parts, their potion paths, seeded drops on a genuine defeat and saved claims. Still to do: (a) the checks the PR left open: pickup and restore in real play, each creature's part through an alembic, the part icons in the art gallery, an independent review; then close #735; (b) creature icons in the Recipe Book, with #358. The Starlight Draught uses the golden eagle's heart, the Skyward Draught its mind, the Surface Draught the mountain goat's heart, and the Elixir of Choice a part of the goat and of a ray or shark. **Drops today:** the harbour ray and the harbour shark drop a part on a genuine defeat (health to zero outside a room, `Game.onEnemyDeath`, `dropExteriorPart`): one part per defeat, flesh, mind or heart picked by a seeded roll (`exteriorPart`, `src/content/parts.ts`), and once per home (a reef or a shark slot) per run (`exteriorPartClaims`, saved). Nothing in the code is missing for the three kinds; what is missing is the play checks of (a), and the player cannot choose the kind: a specific kind may need several homes |
 | #358 | Recipe Book icons. Part and material icons are already drawn in potion recipes. Still text only: meals and offerings (their part chips get no icon), "any part", the family and flesh lines without a source, the Echo and the Plain Tonic rules. Ready now, in parallel |
 | #342 | Stacking by default ([STACKING-DEFAULT](../STACKING-DEFAULT.md)). First in the build order; no longer blocked: the owner marks the practices that do not stack later |
 | #340 | Umbrella. Its scope says "Excluded: potions", yet its update lists the potion issues as its children; keep them as children for tracking, built under this register |
@@ -297,7 +299,7 @@ Each has the default this register builds with.
 | 12 | The vegan book also opens with Every Way Out and the Panda, and stays in the treasure pool? | Yes to all three |
 | 13 | A limit on travel potions per run? | Answered (2026-12-10): none |
 | 14 | The tiers of the built potions, and the weights 6, 3, 1 in chests and 3, 1, never in crates | Answered (2026-12-10): accepted |
-| 15 | Is the Daylight Draught refused until the Shadow has opened the staircase? | Answered (2026-12-10): no, it works before |
+| 15 | Is the Surface Draught refused until the Shadow has opened the staircase? | Answered (2026-12-10): no, it works before |
 | 16 | The Reflecting Elixir leaves the original practice where it lies? | Yes |
 | 17 | "First floor of the sky" for the Skyward Draught: the arrival deck, or the Panda's floor above it? | The arrival deck |
 | 18 | The Rebirth Draught's once: one rebirth per chain of runs (a reborn run cannot be reborn)? | Yes |
