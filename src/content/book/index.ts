@@ -651,9 +651,8 @@ export function elderPageMessages(id: string): number | undefined {
 }
 
 /** The pages the Elder may read (ELDER.md): every page of the book's two files, in book order, whose text is written in both
- *  languages (no `PENDING` placeholder) and that gives its messages (elderPageMessages). Today the pool holds 19 pages: every
- *  tutorial page and the hidden book's pages 8 to 20. The book's title page has one sentence; pages after 20 are not written
- *  in English yet (`PENDING`). */
+ *  languages (no `PENDING` placeholder) and that gives its messages (elderPageMessages). 81 pages once the English of pages 21 to 82 is in (PR #841), 19 before it: every
+ *  tutorial page and the hidden book's pages 8 to 82 with English written. The book's title page has one sentence and is out. */
 export function elderBookPages(): readonly string[] {
   const written = (id: string, lang: Lang) => !bookPageSentences(lang, id).some(line => line.includes('PENDING'));
   return loadBook('en').pages

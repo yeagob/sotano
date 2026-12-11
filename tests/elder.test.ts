@@ -56,12 +56,10 @@ describe('the Elder: the pages it may read (the book, in both languages, issue #
     }
   });
 
-  it('the pool holds the tutorial pages and the hidden book\'s pages from page 8 to page 20, and no page after 20 (not written in English yet)', () => {
+  it('the pool holds the tutorial pages and the hidden book\'s pages once written in both languages, and never the title page', () => {
     expect(pool).toContain('tutorial-1');
     expect(pool).toContain('book-3');
     expect(pool).not.toContain('book-title');
-    const ids = loadBook('en').pages.map(p => p.id);
-    expect(pool.every(id => ids.indexOf(id) < 20)).toBe(true);
   });
 
   it('one random page per encounter from the pool: the same seed and encounter give the same page, and the draw covers the pool', () => {
