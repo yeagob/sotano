@@ -164,7 +164,14 @@
 #inventory summary:focus { outline: 2px solid var(--ui-text); outline-offset: -2px; }
 @media (max-height: 480px) and (orientation: landscape) {
   #overlay[data-phase="title"][data-page="home"][data-tab="menu"] > .card { margin-bottom: 12px; }
-  #overlay[data-phase="title"] .tagline { margin-bottom: 8px; }
+  #overlay[data-phase="title"] .title-lockup { margin-bottom: 8px; }
+  #overlay[data-phase="title"] .title-lockup span { font-size: 36px; }
+  #overlay[data-phase="title"] .tagline { margin-bottom: 8px; font-size: 14px; }
+  #overlay[data-phase="title"] .primary-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  #overlay[data-phase="title"] .menu-action { min-width: 0; min-height: 44px; padding: 6px 8px; }
+  #overlay[data-phase="title"] .menu-action strong { font-size: 17px; }
+  #overlay[data-phase="title"] .continue-preview { grid-column: 1 / -1; }
+  #overlay[data-phase="title"] .community-links { margin-top: 2px; }
   .build-stamp { margin-top: 7px; }
 }
 
