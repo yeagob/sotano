@@ -1,6 +1,8 @@
 // Seeded deterministic RNG (sfc32), path-derived forks and runtime streams.
 // See docs/architecture/RNG.md for the rules: structure, runtime and cosmetic randomness.
 
+import { GEN_VERSION } from './seed';
+
 export class Rng {
   private a: number; private b: number; private c: number; private d: number;
 
@@ -100,7 +102,7 @@ export function hashPath(root: number, parts: readonly (string | number)[]): num
  */
 export class RunRandom {
   private streams = new Map<string, Rng>();
-  constructor(readonly root: number) {}
+  constructor(readonly root: number, readonly genVersion: number = GEN_VERSION) {}
 
   fork(...path: (string | number)[]): Rng { return new Rng(hashPath(this.root, path)); }
 

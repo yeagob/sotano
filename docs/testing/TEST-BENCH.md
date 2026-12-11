@@ -43,6 +43,7 @@ The status line says where you are: the floor and its name, or the sky and the s
 | Floors | **1 · The giant panda … 5 · The horse**, **6 · Totality** | `Game.debugSkyFloor(k)`: from underground the gate fades you up to the sky first; in the sky you are placed at once. Floors 1 to 5 stand you at the foot of the floor's route, Totality at its first checkpoint. Nothing is won and no way up is opened |
 | Sky | **Refill spirit** | `Game.refillSpirit()`: spirit back to 100 |
 | Practices | **Give all** | Every practice, the sky's Triple Jump included, through `Game.grant`: no banners |
+| Practices | **Simulate late game** | Adds 35 random practices (distinct within each roll), 5–50 bombs, 5–50 keys and 1–3 hearts each of blood, stone and blue. Available in both normal and Ego test benches. Each click rolls again, does not move the player, and reports what fit under the usual caps. Blood hearts are already-earned containers, not temporary charges. |
 | Practices | **Find a practice** (search box above the list) | Filters the list as you type: matches the name in the player's language or the id, ignoring case; nothing else changes |
 | Practices | one button per practice | `Game.give(id)`: the practice with its banner, light and sound, as from a pedestal |
 | Guide | **Underground**, **The sky** | The guide of section 4, folded by floor, in the player's language |
@@ -104,3 +105,16 @@ Not bugs to fix from the bench: these are reported as not built yet.
 - **Koala:** the body floating in for Hold fast and back to the Fork after a teleport; the telegraph poses; its sounds.
 - **Panda:** floating to a tower or in Cradle; the tower trigger on the floor; its sounds.
 - **The bench itself:** no button to win a deity or open a way up; the planned `?sky=n`, `&won=`, `&jump3` flags and the `S.sky` console are not built.
+
+### Floor 10 (Ego)
+
+On local development or a Vercel Preview, add `?test` to the game URL, open
+**Test bench** and select **Floor 10 · Ego**. The link opens a separate scratch
+tab in the cave entrance. In that tab, **Test bench** is also available
+(`?test=ego`, or `?test&ego`): toggle **God mode**, grant one or all practices,
+or choose **Go to the Ego encounter** to skip the tunnel. Opening the panel
+pauses the encounter while you set up. **Exit Ego test** returns to the bench. A restart
+inside this scratch tab starts another scratch run at the entrance. No browser
+run, achievement, guardian victory, photo album or local run history is loaded
+or written by the test. The normal nine-boss unlock is untouched, and neither
+its scratch URL nor the bench link works on a Production build.

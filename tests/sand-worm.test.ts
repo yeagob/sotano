@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { RIDE_CONTROLS, SandWorm, WORM, type WormBody, type WormHost } from '../src/entities/sand-worm';
 import { BINDINGS, DEVICES, contextsFor } from '../src/input/bindings';
+import { boxHits, horizontalSweepHits } from '../src/physics/voxel-collide';
 import { WORM_DESERT_R, WORM_STEER_R } from '../src/world/worm-desert';
 
 const GROUND = 20;
 const DT = 1 / 60;
 
-function rig(seed = 7) {
+function rig(seed = 7, overrides: Partial<WormHost> = {}) {
   const rng = new Rng(seed);
   const cracks: [number, number, number][] = [];
-  const host: WormHost = { ground: () => GROUND, random: () => rng.next(), crack: (x, z, i) => cracks.push([x, z, i]) };
+  const host: WormHost = { ground: () => GROUND, random: () => rng.next(), crack: (x, z, i) => cracks.push([x, z, i]), ...overrides };
   const worm = new SandWorm(host, 0, 0);
   const body: WormBody = { x: 10, y: GROUND, z: -6, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: true };
   return { worm, body, cracks };
@@ -39,6 +40,107 @@ function standOn(worm: SandWorm, b: WormBody, k: number) {
   expect(worm.support(b, false)).toBe('mounted');
   expect(worm.rider?.seg).toBe(k);
 }
+
+describe('evading a moving hostile plate (#687)', () => {
+  function contact(overrides: Partial<WormHost> = {}) {
+    const { worm, body } = rig(7, { excavatesLandmarks: true, ...overrides });
+    until(worm, body, 'cruise');
+    for (let i = 0; i < 180; i++) worm.update(DT, null, true);
+    const s = worm.segments[0], side = [-s.hz, s.hx] as const;
+    const front = (u: number, y = GROUND, w = 3) => {
+      Object.assign(body, { x: s.x + s.hx * u + side[0] * w, y, z: s.z + s.hz * u + side[1] * w });
+    };
+    const along = (x: number, z: number) => (x - s.x) * s.hx + (z - s.z) * s.hz;
+    return { worm, body, s, side, front, along };
+  }
+
+  it('keeps sideways velocity and gives a single directional kick, not automatic lift', () => {
+    const { worm, body: b, s, side, front, along } = contact();
+    front(4.75);
+    expect(worm.shoveEscape(b, ...side)).toBeNull(); // no contact before support
+    b.vx = -s.hx * 4 + side[0] * 2; b.vz = -s.hz * 4 + side[1] * 2;
+    expect(worm.support(b, false)).toBe('none');
+    expect(along(b.x, b.z)).toBeCloseTo(4.801);
+    expect(b.vx * side[0] + b.vz * side[1]).toBeCloseTo(2);
+    expect(worm.shoveEscape(b, 0, 0)).toBeNull();
+    expect(worm.shoveEscape(b, -s.hx, -s.hz)).toBeNull(); // still trying to walk directly into it
+    const escape = worm.shoveEscape(b, ...side);
+    expect(escape).not.toBeNull();
+    expect(escape![0] * side[0] + escape![1] * side[1]).toBeCloseTo(WORM.shoveSide);
+    expect(escape![0] * s.hx + escape![1] * s.hz).toBeCloseTo(WORM.shoveAhead);
+    expect(b.y).toBe(GROUND); expect(b.vy).toBe(0);
+    front(4.75);
+    worm.support(b, false); // a new contact frame cannot re-arm a second kick
+    expect(worm.shoveEscape(b, ...side)).toBeNull();
+  });
+
+  it('does not arm on a receding face, tame or legacy worm, or after the contact lapses', () => {
+    const { worm, body, side, front } = contact();
+    front(-4.75);
+    worm.support(body, false); // back face is moving away from this feet position
+    expect(worm.shoveEscape(body, ...side)).toBeNull();
+    front(4.75); worm.support(body, false);
+    worm.update(WORM.shoveGrace + 0.01, null, true);
+    expect(worm.shoveEscape(body, ...side)).toBeNull();
+    const tame = contact();
+    tame.worm.tamed = true;
+    tame.front(4.75); tame.worm.support(tame.body, false);
+    expect(tame.worm.shoveEscape(tame.body, ...tame.side)).toBeNull();
+    const old = contact({ excavatesLandmarks: false, solidTerrain: () => true });
+    old.front(4.75); old.worm.support(old.body, false);
+    expect(old.along(old.body.x, old.body.z)).toBeCloseTo(4.801);
+    expect(old.worm.shoveEscape(old.body, ...old.side)).toBeNull();
+  });
+
+  it('does not cut a solid corner even when both ends of a short diagonal are clear', () => {
+    const solid = (x: number, y: number, z: number) => x === 0 && y === 20 && z === 0;
+    const { worm, body: b, s } = contact({ solidTerrain: solid });
+    const h = Math.SQRT1_2, face = WORM.plate / 2 + b.hw + 1e-3;
+    Object.assign(s, { x: 1.35 - h * face, z: 1.21 + h * face, hx: h, hz: -h, top: 24, y: 16 });
+    Object.assign(b, { x: 1.21, y: 20, z: 1.35 });
+    const hits = (x: number, z: number) => boxHits(solid, x, b.y, z, b.hw, b.h);
+    expect(hits(b.x, b.z)).toBe(false);
+    expect(hits(1.35, 1.21)).toBe(false);
+    expect(hits(1.28, 1.28)).toBe(true);
+    expect(horizontalSweepHits(solid, b, 1.35, b.y, 1.21)).toBe(true);
+    expect(horizontalSweepHits(solid, b, 1.35, b.y, 1.30)).toBe(false);
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(1.21);
+    expect(b.z).toBeCloseTo(1.35);
+  });
+
+  it('cannot cross a wall even when the shove destination is beyond it', () => {
+    const solid = (x: number, y: number, z: number) => x === 3 && y === 20 && z === 0;
+    const { worm, body: b, s } = contact({ solidTerrain: solid });
+    Object.assign(s, { x: 0.5, z: 0.5, hx: 1, hz: 0, top: 24, y: 16 });
+    Object.assign(b, { x: 1.5, y: 20, z: 0.5 });
+    expect(boxHits(solid, 5.301, b.y, b.z, b.hw, b.h)).toBe(false);
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(1.5);
+  });
+
+  it('reconciles a falling toe to the adjacent floor, but never climbs a ledge or clips a roof', () => {
+    let roof = false;
+    const solid = (x: number, y: number, z: number) => x === 5 && z === 0 && (y === 19 || (roof && y === 21));
+    const { worm, body: b, s } = contact({ solidTerrain: solid });
+    Object.assign(s, { x: 0.5, z: 0.5, hx: 1, hz: 0, top: 24, y: 16 });
+    Object.assign(b, { x: 4.65, y: 19.85, z: 0.5, vy: -1 });
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(4.65);
+    expect(b.y).toBeCloseTo(19.85);
+    roof = true;
+    b.y = 19.95;
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(4.65);
+    expect(b.y).toBeCloseTo(19.95);
+    roof = false;
+    worm.support(b, false);
+    expect(b.x).toBeCloseTo(5.301);
+    expect(b.y).toBe(GROUND);
+    expect(b.vy).toBe(0);
+    expect(b.onGround).toBe(true);
+  });
+});
 
 describe('the worm of the deep desert (#354)', () => {
   it('cracks the ground in a line that runs toward the leap point, which points at the player', () => {
@@ -163,13 +265,43 @@ describe('the worm of the deep desert (#354)', () => {
     expect(worm.intention(head().x + 200, head().top, head().z, true)).toBe('miss');
   });
 
-  it('is tame after exactly TAME_HITS positive intentions on the head', () => {
+  it('counts actual positive power once per valid hit and preserves legacy progress safely', () => {
     const { worm, body } = rig();
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    const hit = () => { const h = worm.segments[0]; return worm.intention(h.x, h.top - 1, h.z, true); };
-    for (let i = 1; i < WORM.tameHits; i++) { expect(hit()).toBe('calm'); expect(worm.tamed).toBe(false); }
+    const h = worm.segments[0];
+    expect(worm.intention(h.x, h.top - 1, h.z, true, 3.5)).toBe('calm');
+    expect(worm.warmth).toBe(3.5);
+    expect(worm.intention(h.x, h.top - 1, h.z, true, 100)).toBe('calm');
+    expect(worm.warmth).toBe(103.5);
+    expect(worm.intention(h.x, h.top - 1, h.z, false, 9999)).toBe('nothing');
+    expect(worm.warmth).toBe(103.5);
+    expect(worm.intention(h.x, h.top - 1, h.z, true, 896.49)).toBe('calm');
+    expect(worm.tamed).toBe(false);
+    expect(worm.intention(h.x, h.top - 1, h.z, true, 0.02)).toBe('tame');
+    expect(worm.warmth).toBe(WORM.tamePower);
+    const save = worm.saveState();
+    expect(save.warmthVersion).toBe(1);
+    const copy = rig().worm;
+    copy.loadState(save);
+    expect(copy.tamed).toBe(true);
+    const old = { ...save, warmthVersion: undefined, tamed: false, warmth: 11 };
+    copy.loadState(old);
+    expect(copy.warmth).toBe(11);
+    expect(copy.tamed).toBe(false);
+    copy.loadState({ ...old, warmth: 12, tamed: true });
+    expect(copy.tamed).toBe(true);
+    expect(copy.warmth).toBe(12);
+  });
+
+  it('is tame after exactly 1000 positive intention power', () => {
+    const { worm, body } = rig();
+    until(worm, body, 'cruise');
+    for (let i = 0; i < 300; i++) frame(worm, body);
+    standOn(worm, body, 0);
+    const hit = () => { const h = worm.segments[0]; return worm.intention(h.x, h.top - 1, h.z, true, 100); };
+    for (let i = 1; i < WORM.tamePower / 100; i++) { expect(hit()).toBe('calm'); expect(worm.tamed).toBe(false); }
     expect(hit()).toBe('tame');
     expect(worm.tamed).toBe(true);
     expect(worm.seated).toBe(true);
@@ -180,7 +312,7 @@ describe('the worm of the deep desert (#354)', () => {
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     // steer east, then keep pressing outward for two minutes
     let farthest = 0, sawEdge = false, bodyFar = 0;
     for (let i = 0; i < 60 * 120; i++) {
@@ -211,7 +343,7 @@ describe('the worm of the deep desert (#354)', () => {
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     // put it in the middle of the desert, then ask for the opposite of where it goes
     for (let i = 0; i < 60 * 30; i++) { const h = worm.head; worm.steer(-h.x, -h.z); frame(worm, body); }
     const dir = () => { const s = worm.segments[0]; return [s.hx, s.hz]; };
@@ -235,7 +367,7 @@ describe('the worm of the deep desert (#354)', () => {
     expect(worm.support(body, false)).toBe('none');
     // tame it, then jump off from the head
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     expect(worm.rewarded).toBe(false);
     frame(worm, body);
     expect(worm.support(body, true)).toBe('dismounted');
@@ -255,7 +387,7 @@ describe('the worm of the deep desert (#354)', () => {
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     frame(worm, body);
     // off the back, still in the air: no dismount yet
     body.x += 40; body.y = GROUND + 3; body.vy = 0;
@@ -447,7 +579,7 @@ describe('one way per run: ridden or slain (#354)', () => {
     until(worm, body, 'cruise');
     for (let i = 0; i < 300; i++) frame(worm, body);
     standOn(worm, body, 0);
-    for (let i = 0; i < WORM.tameHits; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true); }
+    for (let i = 0; i < WORM.tamePower / 100; i++) { const h = worm.segments[0]; worm.intention(h.x, h.top - 1, h.z, true, 100); }
     frame(worm, body);
     expect(worm.support(body, true)).toBe('dismounted');
     expect(worm.state).toBe('dive');

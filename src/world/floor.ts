@@ -32,6 +32,7 @@ import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
+import type { OuterLandmarkFactory } from './outer-landmark';
 import { Mountains } from './mountains';
 import { LAVA_FLOOR, LAVA_TOP } from './void';
 import { carveSecretRoom, pickSecretCell, type SecretRoom } from './secret-room';
@@ -117,6 +118,8 @@ export interface DoorSpec {
 export interface ChestSpec {
   room: number; x: number; y: number; z: number;
   keys: number;
+  /** Present only for the surface landmarks, keyed independently of dungeon activation order. */
+  outerId?: string;
   /** The practice reserved for it when it stands where a pedestal would (null: it holds loot rolled when opened). */
   item: string | null;
   /** The Roots' tutorial treasure asks for an optional meditation before it opens. */
@@ -145,7 +148,7 @@ export interface FloorResult {
   hole: { room: number; x: number; z: number; size: number; yTop: number; yBottom: number } | null;
   /** Under the last floor: the chamber of silence (L4), or null. */
   silence: { x0: number; z0: number; x1: number; z1: number; y0: number; y1: number } | null;
-  /** The laboratory's alembic: one tile. Laboratory floors only, or null. */
+  /** The laboratory's two-cell alembic; x is the hearth, x + 1 the condenser. Laboratory floors only, or null. */
   laboratory: { room: number; x: number; y: number; z: number } | null;
   /** The kitchen: one tile. Kitchen floors only, or null. */
   kitchen: { room: number; x: number; y: number; z: number } | null;
@@ -312,7 +315,7 @@ function fillSea(w: VoxelWorld) {
   }
 }
 
-export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWorld {
+export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan, outer?: OuterLandmarkFactory): VoxelWorld {
   const w = new VoxelWorld(WORLD_SIZE.sx, WORLD_SIZE.sy, WORLD_SIZE.sz);
   w.generate(() => {
     fillRock(w, [rr.fork('rock', 0).u32(), rr.fork('rock', 1).u32()], dungeon.themes);
@@ -321,7 +324,7 @@ export function createDungeonWorld(rr: RunRandom, dungeon: DungeonPlan): VoxelWo
   });
   // the surface and its mountains, centred on the giant tree's axis (GiantTree: sx >> 1, sz >> 1):
   // a formula, streamed round the viewer by the chunk renderer (`outerChunksNear`)
-  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w);
+  w.terrain = new Mountains(rr.fork('mountains'), w.sx >> 1, w.sz >> 1, SURFACE_Y, w, outer, rr.genVersion);
   return w;
 }
 
@@ -542,6 +545,11 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   const stationMat = stationKind === 'kitchen' ? MAT.kitchen : MAT.alembic;
   let laboratory: FloorResult['laboratory'] = null;
   let kitchen: FloorResult['kitchen'] = null;
+  const width = stationKind === 'laboratory' && rr.genVersion !== 50 ? 2 : 1;
+  const placeStation = (at: NonNullable<FloorResult['laboratory']>) => {
+    for (let dx = 0; dx < width; dx++) w.writeBlock(w.idx(at.x + dx, at.y, at.z), stationMat);
+    if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
+  };
   const placed = () => laboratory ?? kitchen;
   const labTiles: { x: number; y: number; z: number; room: number }[] = [];
 
@@ -651,12 +659,13 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       // a free-standing chest in many rooms; the rest of the open tiles stay free for keys
       let spots = pr.id === wanderer ? [] : freeSpots(t, flipX, flipZ);
       for (const [c, r] of spots) labTiles.push({ x: x0 + c, y: y0, z: z0 + r, room: gid(pr.id) });
-      if (pr.id === labRoom && spots.length) {
-        const [col, row] = labRng.pick(spots);
-        w.writeBlock(w.idx(x0 + col, y0, z0 + row), stationMat);
-        const at = { room: gid(pr.id), x: x0 + col, y: y0, z: z0 + row };
-        if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
-        spots = spots.filter(([c, r]) => r !== row || c !== col);
+      if (pr.id === labRoom) {
+        const candidates = width === 1 ? spots : spots.filter(([c, r]) => spots.some(([u, v]) => u === c + 1 && v === r));
+        if (candidates.length) {
+          const [col, row] = labRng.pick(candidates);
+          placeStation({ room: gid(pr.id), x: x0 + col, y: y0, z: z0 + row });
+          spots = spots.filter(([c, r]) => r !== row || c < col || c >= col + width);
+        }
       }
       if (spots.length && !lv.tutorial && chestRng.chance(ROOM_CHEST)) {
         const [col, row] = chestRng.pick(spots);
@@ -855,19 +864,16 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     const onOther = (t: { x: number; z: number }) =>
       keys.some(k => k.x === t.x && k.z === t.z) || bombs.some(b => b.x === t.x && b.z === t.z) || (spawn[0] === t.x + 0.5 && spawn[2] === t.z + 0.5);
     const free = labTiles.filter(t => w.genGet(t.x, t.y, t.z) === AIR && !onOther(t));
-    if (free.length) {
-      const t = labRng.pick(free);
-      w.writeBlock(w.idx(t.x, t.y, t.z), stationMat);
-      const at = { room: t.room, x: t.x, y: t.y, z: t.z };
-      if (stationKind === 'kitchen') kitchen = at; else laboratory = at;
-    }
+    const available = new Set(free.map(t => w.idx(t.x, t.y, t.z)));
+    const candidates = width === 1 ? free : free.filter(t => available.has(w.idx(t.x + 1, t.y, t.z)));
+    if (candidates.length) placeStation(labRng.pick(candidates));
   }
   // 4b. the tree's roots break into the rooms they cross (issue #579): what the carving emptied grows back, within
   //     the rules of `rootsThroughRooms`, around everything laid above
   if (rootCells) {
     const keep: [number, number][] = [
       ...keys, ...bombs, ...hearts, ...practices, ...chests, ...pedestals, ...(altar ? [altar] : []),
-      ...(laboratory ? [laboratory] : []), ...(kitchen ? [kitchen] : []),
+      ...(laboratory ? [laboratory] : []), ...(laboratory && width === 2 ? [{ x: laboratory.x + 1, z: laboratory.z }] : []), ...(kitchen ? [kitchen] : []),
     ].map(p => [p.x, p.z]);
     keep.push([Math.floor(spawn[0]), Math.floor(spawn[2])]);
     if (hole) for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) keep.push([hole.x + dx, hole.z + dz]);

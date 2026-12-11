@@ -30,8 +30,8 @@ const boss = (id: string, how: string) => ({ event: 'bossOvercome', payload: { b
 const ids = (defs: readonly AchievementDef[]) => defs.map(d => d.id);
 
 describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
-  it('holds the 81 achievements: the 48 before them (the 40 of #147, the 6 of #179, Made Omh and the hour of meditation), the 3 of the blocks and the projections, the 8 of the chakras (#362), the 15 of the owner\'s list (six synergies, nine presences), the six branches of the tree (#329), the ending of illumination (#351), the Shadow at the maximum difficulty (#353), the bestiary complete (#360) and the deep desert\'s worm ridden and slain (#354) and the full photo wall (#355), and is well formed', () => {
-    expect(ACHIEVEMENTS).toHaveLength(81);
+  it('holds 88 active achievements and is well formed', () => {
+    expect(ACHIEVEMENTS).toHaveLength(88);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
 
@@ -113,11 +113,10 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
     expect(ACHIEVEMENTS.find(d => d.id === 'cook.first')).toEqual({ id: 'cook.first', on: 'cook' });
   });
 
-  it('has the four book-page achievements, each on pageReached with its page number', () => {
-    const pages = ACHIEVEMENTS.filter(d => d.on === 'pageReached');
-    expect(pages.map(d => d.id)).toEqual(['book.page.7', 'book.page.54', 'book.page.69', 'book.page.100']);
-    // book.page.7 is the first page of the book, the title page (page 7, FIRST_BOOK_PAGE)
-    for (const d of pages) expect(d.where).toEqual({ page: Number(d.id.slice('book.page.'.length)) });
+  it('has tutorial completion, its backward turn, and one real book finish in the active catalogue', () => {
+    const book = ACHIEVEMENTS.filter(d => d.id.startsWith('book.'));
+    expect(book).toHaveLength(4);
+    expect(book.map(a => [a.id, a.where])).toEqual([['book.page.7', { page: 7 }], ['book.complete', { final: true }], ['book.page.69', { page: 69 }], ['book.back', undefined]]);
   });
 
   it('the Shadow\'s converted entry also takes the stillness ending, and its destroyed entry does not', () => {
@@ -196,14 +195,37 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(ids(run(EMPTY, 'brew', { ...BREW, potion: 'plain-tonic' }).unlocked)).toEqual(['brew.first']);
   });
 
-  it('each book-page achievement unlocks on pageReached with its own page, and on no other', () => {
-    for (const [id, page] of [['book.page.7', 7], ['book.page.54', 54], ['book.page.69', 69], ['book.page.100', 100]] as const) {
-      for (const other of [1, 6, 8, 53, 55, 99]) {
-        expect(run(EMPTY, 'pageReached', { page: other }).unlocked.map(d => d.id), `page ${other}`).not.toContain(id);
-      }
-      const reached = run(EMPTY, 'pageReached', { page });
-      expect(reached.unlocked.map(d => d.id), `page ${page}`).toEqual([id]);
-      expect(run(reached.state, 'pageReached', { page }).unlocked, `second time at ${page}`).toEqual([]);
+  it('the Rebirth Draught unlocks brew.rebirth once, and no other potion does', () => {
+    const firstBrewed: AchievementState = { achievements: { 'brew.first': NOW }, counts: {} };
+    const rebirth = run(firstBrewed, 'brew', { ...BREW, potion: 'rebirth-draught' });
+    expect(ids(rebirth.unlocked)).toEqual(['brew.rebirth']);
+    expect(rebirth.state.achievements['brew.rebirth']).toBe(NOW);
+    expect(run(rebirth.state, 'brew', { ...BREW, potion: 'rebirth-draught' }, NOW + 5).unlocked).toEqual([]);
+    const other = run(firstBrewed, 'brew', { ...BREW, potion: 'berserker-draught' });
+    expect(ids(other.unlocked)).not.toContain('brew.rebirth');
+    expect(other.state.achievements['brew.rebirth']).toBeUndefined();
+  });
+
+  it('honours the tutorial and the real terminal advance, not browsing or a numbered milestone', () => {
+    for (const page of [54, 100, 120]) expect(ids(run(EMPTY, 'pageReached', { page }).unlocked)).toEqual([]);
+    expect(ids(run(EMPTY, 'pageReached', { page: 7, final: false }).unlocked)).toEqual(['book.page.7']);
+    expect(ids(run(EMPTY, 'pageReached', { page: 69 }).unlocked)).toEqual(['book.page.69']);
+    const end = run(EMPTY, 'pageReached', { page: 118, final: true });
+    expect(ids(end.unlocked)).toEqual(['book.complete']);
+    expect(run(end.state, 'pageReached', { page: 119, final: true }).unlocked).toEqual([]);
+  });
+
+  it('requires each exact exterior practice and its authored source on the physical pickup event', () => {
+    for (const [region, item] of [['ice','thoughtstopping'], ['port','freediving'], ['mountain','selfefficacy']]) {
+      const source = region + ':' + item;
+      for (const [event, p] of [
+        ['itemGained', { id: item, source }], ['surfaceEnter', { item, source }], ['outerPracticeCollected', { item }],
+        ['outerPracticeCollected', { source }], ['outerPracticeCollected', { item, source: 'other:' + item }],
+        ['outerPracticeCollected', { item: 'guarding-the-centre', source }],
+      ] as const) expect(run(EMPTY,event,p).unlocked).toEqual([]);
+      const won = run(EMPTY,'outerPracticeCollected',{ item, source });
+      expect(ids(won.unlocked)).toEqual(['landmark.' + region]);
+      expect(run(won.state,'outerPracticeCollected',{ item, source }).unlocked).toEqual([]);
     }
   });
 
@@ -432,12 +454,21 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
   });
 });
 
+describe('Journey on clouds', () => {
+  it('unlocks only for a cloud glide, once, not for practice collection', () => {
+    expect(run(EMPTY, 'outerPracticeCollected', { source: 'desert:journey', item: 'journey' }).unlocked.map(d => d.id)).not.toContain('journey.cloud');
+    const first = run(EMPTY, 'journeyCloudGlide', {});
+    expect(first.unlocked.map(d => d.id)).toEqual(['journey.cloud']);
+    expect(run(first.state, 'journeyCloudGlide', {}).unlocked).toEqual([]);
+  });
+});
+
 describe('mastery (MASTERY §1)', () => {
-  it('counts the unlocked catalogue ids: 0 at the start, 81 with every achievement', () => {
+  it('counts the unlocked catalogue ids: 0 at the start, 88 with every achievement', () => {
     expect(mastery(EMPTY)).toBe(0);
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(81);
+    expect(mastery({ achievements: all })).toBe(88);
   });
 
   it('a book-page achievement counts toward the level like any other', () => {
@@ -449,6 +480,14 @@ describe('mastery (MASTERY §1)', () => {
     const all: Record<string, number> = {};
     for (const d of big) all[d.id] = NOW;
     expect(mastery({ achievements: all }, big)).toBe(100);
+  });
+
+  it('grandfathers only the two retired book IDs, not arbitrary IDs; active completion omits them', () => {
+    const achievements = { 'book.page.54': 1, 'book.page.100': 3, 'unknown': 5 };
+    expect(mastery({ achievements })).toBe(2);
+    expect(ids(ACHIEVEMENTS)).not.toContain('book.page.54');
+    expect(ids(ACHIEVEMENTS)).toContain('book.back');
+    expect(ids(ACHIEVEMENTS)).toContain('book.complete');
   });
 
   it('counts only ids the catalogue has', () => {

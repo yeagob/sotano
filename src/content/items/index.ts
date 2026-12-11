@@ -54,11 +54,14 @@ import thoughtstopping from './thoughtstopping';
 import triangulation from './triangulation';
 import tripleJump from './triple-jump';
 import doubleJump from './double-jump';
+import wallSlide from './wall-slide';
 import wallJump from './wall-jump';
+import ledgeGrab from './ledge-grab';
 import irimi from './irimi';
 import fartlek from './fartlek';
 import balasana from './balasana';
 import bookofsecrets from './bookofsecrets';
+import artOfNourishment from './art-of-nourishment';
 import mendersThread from './menders-thread';
 import selfDistancing from './self-distancing';
 import guardingTheCentre from './guarding-the-centre';
@@ -97,6 +100,8 @@ import walkslow from './walkslow';
 import kundalini from './kundalini';
 import prescience from './prescience';
 import instantcamera from './instantcamera';
+import freediving from './freediving';
+import journey from './journey';
 
 export const ITEMS: readonly ItemDef[] = [
   stoic, deepfocus, kaizen, habitstack, secondbrain, exposure,
@@ -106,7 +111,7 @@ export const ITEMS: readonly ItemDef[] = [
   forgiveness, nothingpersonal, constellation, arttherapy, thinkwaitfast, omens,
   lionsmane, occamsrazor, kiai,
   ahamoment, affirmation, bounceback, chunking, discharge, dualprocess, kindling, rapport, resonance, selfcompassion, selfefficacy, sleephygiene, thoughtstopping, triangulation,
-  drlauncher, tripleJump, doubleJump, wallJump, mendersThread, selfDistancing, guardingTheCentre, likeWater, shield,
+  drlauncher, tripleJump, doubleJump, wallJump, wallSlide, ledgeGrab, mendersThread, selfDistancing, guardingTheCentre, likeWater, shield,
   dowsing, eyecontact,
   dialectic, reframing,
   waymark,
@@ -123,6 +128,9 @@ export const ITEMS: readonly ItemDef[] = [
   prescience,
   kundalini,
   instantcamera,
+  freediving,
+  journey,
+  artOfNourishment,
 ];
 
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));

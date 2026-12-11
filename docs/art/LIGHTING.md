@@ -71,6 +71,8 @@ The Roots' ambient went 0.18 → 0.15 (owner, 2026-12-06: "a little more darknes
 
 **Graphics options:** **Light on objects** / *Luz sobre los objetos* (saved as `objectLight`, on by default): off, moving things keep the scene's fixed light. **Torch light** / *Luz de las antorchas* (Graphics page, saved in `the-roots.settings` as `torchLight`, on by default). Off, the rooms are drawn without shade and without pools.
 
+**First frame and Continue preview** (#680). The very first world draw of the title uses the same camera-sampled room and object lights as play. The renderer submits room bounds, mood and nearby flames after setting its real view, before the translucent and opaque world is drawn. The original starting camera, doors and menu layout are unchanged. The saved-run preview reuses the same lighting path from its restored camera, room states and support voxels. Its fixtures start at their saved room's light level, with no simulation or flame time elapsed; a missing support does not light the saved scene. If the saved scene isn't available, the title's ordinary lit start view stays visible. Both views respect graphics options and the classic comparison.
+
 ## 4. Fixtures and their light (built, DECISIONS §15)
 
 Wall fire lamps on an iron bracket, in **every room, dry or damp**: `lampCount(tiles) = clamp(round(floor tiles / 45), 1, 4)` (`TILES_PER_LAMP` 45, `MAX_LAMPS` 4), at least `LAMP_SPACING` = 6 blocks apart, a new wall preferred for each, at row `min(2, height − 2)`. Each lamp is one source of the room light (0.5 blocks in front of the wall). Soot above: a film `ink.ash` 0.01 proud of the wall and a darker blot `ink.void` 0.016 proud that stops 0.02 under the film's top, so no two soot faces share a plane (in one plane they flickered at the top of the fixture, owner 2026-12-06). No dirt on the joins: its stains read as a cut skirting in the Roots and as odd things by the doors of floor 2, so it was removed (owner, 2026-12-06). Moss in damp corners, shaded by the room light like the floor under it. `tests/lamp-faces.test.ts` checks the iron lamp and the Roots' sconce for coplanar faces of different colours. Placement is a hash of the room's id; it never moves a seed pin. Lamps keep clear of every wall panel and its reading margin (`clearsWallPanels`). Code: `src/render/dressing-plan.ts`, `src/render/room-dressing.ts`.
@@ -139,6 +141,8 @@ Owner, 2026-12-06: the panels are **elegant holographic sheets projected onto th
 | 2026-12-08 | The photo wall and the chakra map take the tutorial panels' projected look: one sheet builder for the three (§6, issue #601). |
 | 2026-12-08 | Issue #619 (a request, not yet an owner ruling): in completely dark areas the player gives a subtle, warm, player-centred light that shows the blocks and objects within about one block, and nothing far away; the dark atmosphere stays. Built as the player's near light (§5) with the numbers above, for the owner to confirm. |
 
+| 2026-12-09 | The main menu's actual starting room should retain the warm lighting seen in play; don't substitute a color filter or a different shot (#680). |
+
 ## 10. Performance
 
 Rules: no scene lights on blocks; a fixed number of uniform slots per patch; no shader recompile when a light turns on or off; no per-frame allocation. Each new light layer is measured with its option off and on (`scripts/` capture with `?test`, software rendering is CPU-bound: report the relative cost) and the numbers are written here.
@@ -149,3 +153,14 @@ Rules: no scene lights on blocks; a fixed number of uniform slots per patch; no 
 - **Eyes and friends' light:** one sprite per cold eye on one shared material; the friends add candidates to the dynamic lights' selection. Not measured.
 - **Light on objects:** the same per-room loop on the few pixels objects cover. Not measured separately.
 - **Holograms:** not measured. One textured quad and two additive quads per panel.
+
+
+### Projected book panels and intentions (#213)
+
+A negative intention makes the individual sheet less transparent in two increments, without darkening its ink. This is a shader alpha change, not a scene light. A positive intention opens the panel on an opaque background for reading; it does not change room illumination. The opacity is local to the mounted sheet and is reset when the displayed page changes or the sheet is remounted.
+
+**2026-12-10, #718 — the western harbour's horizon.** For new G56 coastal journeys the full-coast sun elevation is 0.002 radians (formerly 0.090); its angular radius stays 0.074. The existing dome clips the disc across the horizon (0.004-wide soft band) and adds a warm, directionally weighted afterglow. The existing water reflection follows the same direction. No lights, passes, textures or per-frame allocations were added. Hardware frame time has not been measured. The westbound arc starts at a projected distance of 360 blocks from the tree axis (zenith fade-in), descends with smooth interpolation from 430 blocks, and meets the horizon 76 blocks before the village. A tapered west corridor and the existing exposure gate preserve the separate skies, terrain shading and fog.
+
+### Isolated cave below the Shadow
+
+Only the new realm uses the cave atlas, baked wall facets and black distance fog (`fog.ego`, 2–50 blocks). The two nearest blocks stay clear, nearby molten banks remain readable, and the longer tunnel disappears into black before the end of the minimum 64-block render window. Cave terrain has a .79 ambient multiplier; model-only cave scene ambient intensity is .96. Lava surfaces stay luminous and warm the surrounding surfaces with quadratic falloff over roughly six blocks, baked over a padded seam-independent field, fading vertically. It does not brighten the ice high overhead or add draw calls. No scene lights on terrain, bloom or flashing. Each visible 32-block strip draws one opaque mesh. See [the cave](../design/built/levels/EGO-CAVE.md).

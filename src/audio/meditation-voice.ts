@@ -8,11 +8,11 @@
 
 /** What plays a clip. `onEnd` is called once, when the clip ends or cannot be played (a missing clip is silent). */
 export interface VoicePlayer {
-  play(src: string, onEnd: () => void): { stop(): void; pause(on: boolean): void };
+  play(src: string, onEnd: () => void): { stop(fadeS?: number): void; pause(on: boolean): void };
 }
 
 export class NarrationQueue {
-  private current: { handle: { stop(): void; pause(on: boolean): void } } | null = null;
+  private current: { handle: { stop(fadeS?: number): void; pause(on: boolean): void } } | null = null;
   private pending: string | null = null;
   private token = 0;
   private paused = false;
@@ -81,19 +81,34 @@ export function clipUrl(base: string, lang: string, key: string): string {
 /** A player that plays each clip with an HTMLAudioElement: one element per clip, reused on repeat. */
 export function htmlPlayer(volume = 0.9): VoicePlayer {
   const cache = new Map<string, HTMLAudioElement>();
+  const ticket = new WeakMap<HTMLAudioElement, object>();
   return {
     play(src, onEnd) {
       let a = cache.get(src);
       if (!a) { a = new Audio(src); a.preload = 'auto'; cache.set(src, a); }
       const el = a;
+      const mine = {}; ticket.set(el, mine);
       el.currentTime = 0;
       el.volume = volume;
-      const end = () => { el.onended = null; el.onerror = null; onEnd(); };
+      const end = () => { if (ticket.get(el) !== mine) return; el.onended = null; el.onerror = null; onEnd(); };
       el.onended = end;
       el.onerror = end;
       el.play().catch(end);
       return {
-        stop() { el.onended = null; el.onerror = null; el.pause(); el.currentTime = 0; },
+        stop(fadeS = 0) {
+          if (ticket.get(el) !== mine) return;
+          const fading = {}; ticket.set(el, fading);
+          el.onended = null; el.onerror = null;
+          const level = el.volume, at = performance.now();
+          const fade = () => {
+            if (ticket.get(el) !== fading) return; // the URL has been used for another line
+            const f = fadeS > 0 ? Math.min(1, (performance.now() - at) / (fadeS * 1000)) : 1;
+            el.volume = level * (1 - f);
+            if (f < 1 && !el.ended) requestAnimationFrame(fade);
+            else { el.pause(); el.currentTime = 0; el.volume = volume; }
+          };
+          fade();
+        },
         pause(on: boolean) { if (on) el.pause(); else el.play().catch(end); },
       };
     },

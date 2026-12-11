@@ -155,7 +155,11 @@ export interface GameEvents {
   /** The player entered a floor; `arrival` is that floor's arrival point (its feet position). */
   floorEnter: { depth: number; arrival: { x: number; y: number; z: number } };
   /** A run's end advanced the Roots' page (PAGES §1): the new current page, once per run. React only. */
-  pageReached: { page: number };
+  pageReached: { page: number; final?: boolean };
+  /** Real pickup of an authored exterior practice at its fixed source. React only. */
+  outerPracticeCollected: { source: string; item: string };
+  /** Genuine Journey movement on eligible Sky cloud. React only. */
+  journeyCloudGlide: Record<string, never>;
 
   brew: { potion: string; iced: boolean; contents: number; x: number; y: number; z: number };
   drink: { potion: string; rooms: number };
@@ -163,6 +167,8 @@ export interface GameEvents {
    *  to the player's side (`converted`), or the Shadow's own ending was reached by standing still beside it (`stillness`). `mastery` is the Roots' mastery level the run was carved
    *  with (read at run start, 0 in a run started on the debug level), which the global difficulty follows (#352, #353). React only. */
   bossOvercome: { boss: string; floor: number; how: 'destroyed' | 'converted' | 'stillness'; mastery: number };
+  /** All nine floor bosses became allied in this run; the tenth-floor host may begin its transition. */
+  egoGateOpened: { floor: number };
   /** A Sanctuary opened by a Boundary (the Roots' chest or a vault's) ended with `complete` (ACHIEVEMENTS §1). `seconds` is
    *  the time of every sitting finished in that visit, each at its full length (the hour achievement adds them up). React only. */
   meditationComplete: { meditation: string; source: 'roots' | 'vault'; seconds: number };

@@ -3,6 +3,9 @@
 // halls. Sky matter is pale and never red, never cold, never gold, never emissive (docs/art/sky/README.md).
 
 export const SKY_BLOCKS_PALETTE = {
+  // Journey's short-lived silver wake; it does not recolour cloud matter.
+  'sky.journey.trace.base': '#CBD1D5', 'sky.journey.trace.dark': '#A6AEB5', 'sky.journey.trace.hi': '#F1F4F4',
+
   // Matter of the tree and the floors (docs/art/sky/blocks.md).
   'mat.cloud.outline': '#A29D94', 'mat.cloud.dark': '#C6C2B9', 'mat.cloud.base': '#E2DFD7', 'mat.cloud.hi': '#EBE7DE',
   'mat.skywood.outline': '#3F372F', 'mat.skywood.dark': '#665C50', 'mat.skywood.base': '#8F8372', 'mat.skywood.hi': '#AFA390',

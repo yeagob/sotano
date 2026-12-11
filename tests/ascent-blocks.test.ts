@@ -8,6 +8,7 @@ import {
   ASCENT_BLOCKS, ASCENT_SLOTS, AscentBlocks, CYCLE_S, blockAt, blockClips, clipDue, skyAt, type BlockMusic,
 } from '../src/game/ascent-blocks';
 import type { VoicePlayer } from '../src/audio/meditation-voice';
+import { FINALE_HANDOFF } from '../src/sky/totality/finale-timing';
 import { SEQUENCE, SEQUENCE_IDS, type Sequence } from '../src/content/presences/meditations';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
@@ -31,13 +32,14 @@ class FakeMusic implements BlockMusic {
 /** A voice whose clips each last `length` seconds of the ascent's time. */
 class TimedVoice implements VoicePlayer {
   played: { src: string; from: number; to: number }[] = [];
+  stopped: number[] = [];
   private live: { end: () => void; left: number; i: number }[] = [];
   constructor(private readonly clock: Clock, private readonly length: number) {}
   play(src: string, onEnd: () => void) {
     const i = this.played.push({ src, from: this.clock.t, to: Infinity }) - 1;
     const clip = { end: onEnd, left: this.length, i };
     this.live.push(clip);
-    return { stop: () => { this.live = this.live.filter(c => c !== clip); }, pause() {} };
+    return { stop: (fade = 0) => { this.stopped.push(fade); this.live = this.live.filter(c => c !== clip); }, pause() {} };
   }
   advance(dt: number) {
     for (const c of [...this.live]) {
@@ -178,6 +180,23 @@ describe('the blocks', () => {
     const levels = [...music[0].levels, ...music[1].levels];
     expect(levels).toContain(ASCENT_BLOCKS.DUCK_LEVEL);
     expect(levels).toContain(ASCENT_BLOCKS.MUSIC_LEVEL);
+  });
+
+  it('lets the current reflection finish, or fades it once before the Unity bells', () => {
+    const { blocks, music, voice } = run(45.25, { clipS: 7 });
+    expect(voice.playingNow).toBe(1);
+    blocks.handoff(0);
+    expect(blocks.ended).toBe(true);
+    expect(music.flatMap(m => m.stops).map(s => s.fade)).toEqual([FINALE_HANDOFF.TRACK_FADE]);
+    expect(music.every(m => m.levels.at(-1) === 0)).toBe(true);
+    blocks.handoff(FINALE_HANDOFF.VOICE_WAIT - 0.001);
+    expect(voice.playingNow).toBe(1);
+    blocks.handoff(FINALE_HANDOFF.VOICE_WAIT);
+    blocks.handoff(FINALE_HANDOFF.FIRST_NOTE);
+    expect(voice.playingNow).toBe(0);
+    expect(voice.stopped).toEqual([FINALE_HANDOFF.VOICE_FADE]);
+    blocks.update(60);
+    expect(voice.played).toHaveLength(1);
   });
 
   it('hold while paused or away, and end with the rise: the music fades and the sky clears', () => {

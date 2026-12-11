@@ -124,6 +124,7 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Herbal Lore | `herbalism` | skipped | Potions |
 | Instant Camera | `instant-camera` | skipped | Loot: photos for the Roots' wall; the Shadow keeps none |
 | Irimi | `irimi` | copied | Your dash: 4.5 blocks, 1.2 s cooldown; its dodge becomes the dash too |
+| Journey | `journey` | skipped | World: travel on dry desert sand or permanent Sky clouds, not generic combat speed |
 | Kairos | `kairos` | skipped | Miracle: stopped time |
 | Kaizen | `kaizen` | skipped | World: piercing blocks, reach |
 | Remember Breathing | `kiai` | adapted | The beam, charged as yours, never under 0.8 s |
@@ -142,6 +143,7 @@ The owner's rule (issue #372): the fight is against your own friends. The Shadow
 | Cut Ties with Toxic Relationships | `occamsrazor` | adapted | The blade, beside its shot |
 | Follow the Omens | `omens` | skipped | Loot |
 | Post-Traumatic Growth | `posttraumatic` | skipped | World: lava |
+| Wu Wei | `freediving` | skipped | World: breath, sight, swim and damage modifiers under water; the Shadow fights in dry air |
 | Prescience | `prescience` | skipped | Loot: the map and where the practices lie; the Shadow reads no map |
 | Pressure Valve | `pressurevalve` | copied | Bomb radius +0.8, block damage ×1.6 |
 | Stolen Fire | `prometheus` | adapted | Every fifth shot is a fire seed: 5 more of your damage on its first strand |

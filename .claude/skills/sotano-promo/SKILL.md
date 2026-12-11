@@ -22,6 +22,12 @@ in their existing private workspace, outside Git.
 
 Every output gets burned-in captions (people watch muted) and a separate `.srt` for YouTube.
 
+All new Shorts must finish on the official **Umbral cover with the game title**, irrespective of
+whether the cover was also used as a thumbnail. Hold it for about two seconds through the last
+frame. Use the approved master or the validated `public/marketing/header-9x16-en.png` adaptation;
+fit/pad as needed, never crop or stretch the title or square symbol. Gameplay still goes first.
+Existing masters are left as-is; if an older cut later needs this treatment, create a separate copy.
+
 ## 2. The script
 
 1. **One feature, one sentence.** Write the hook first: what the player sees in the first two seconds. Show the feature in the first five seconds; no logos first.
@@ -56,6 +62,7 @@ Every output gets burned-in captions (people watch muted) and a separate `.srt` 
 - [ ] The feature is visible in the first 5 seconds, and every rule the narration names is shown.
 - [ ] Narration and captions in English and Spanish; numbers as in the design document.
 - [ ] Sizes, lengths and codecs as in §1 (`ffprobe` each file).
+- [ ] For Shorts: last frame still shows the official Umbral cover, with the title and icon legible at phone size, even with player controls and sound off. Check the closing audio for a clean exit and log the review.
 - [ ] The script is in `docs/promo/<feature>/SCRIPT.md`, indexed in `docs/promo/README.md`.
 - [ ] Report what was made, where the files are, and what could not be made.
 

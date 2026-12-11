@@ -30,7 +30,7 @@ import { iconCanvas } from './icons';
 import { disposeHoloSheet, hash1, holoSheet } from './panel-holo';
 import {
   IMAGE_CAPTION, PANEL_H, PANEL_W, authorLine, controlLabelKey, fillControls, fitBlock, fitLine, hashString, imageFrame,
-  keycapGlyph, keycapLabelKey, keycapVerbKey, keycapWidth, panelImageIds, panelMount, seededRandom, showsTranslationNote,
+  keycapGlyph, keycapLabelKey, keycapVerbKey, keycapWidth, panelImageIds, panelMount, panelSurfaceContains, seededRandom, showsTranslationNote,
   type MeasureAt, type Mount, type MountVariant, type SizeRange, type Size,
 } from './panel-layout';
 
@@ -396,7 +396,11 @@ function carveLesson(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'l
   diamond(g, 356, 74, 12);
   oneLine(g, 'title', p.title, 380, 48, 476, { from: 52, to: 40 }, 'bold', SANS, 'ink.line', over);
   carveRule(g, 352, 116, 504, 4);
-  block(g, 'text', filled(p.text, voice), 352, 136, 504, 5, { from: 34, to: 34 }, 44 / 34, '', SANS, 'ink.line', over);
+  if (p.id === '2-potion-effects-s') {
+    block(g, 'text', filled(p.text, voice), 352, 136, 504, 7, { from: 34, to: 30 }, 1.24, '', SANS, 'ink.line', over);
+  } else {
+    block(g, 'text', filled(p.text, voice), 352, 136, 504, 5, { from: 34, to: 34 }, 44 / 34, '', SANS, 'ink.line', over);
+  }
   if (p.key) keyCap(g, p.key, voice, over);
 }
 
@@ -644,6 +648,22 @@ export class Tablets {
     }
   }
 
+  /** A wall hit on the projected face, from the room side. A gap keeps nearby stone unaffected. */
+  hit(x: number, y: number, z: number, nz: number, polarity: 'positive' | 'negative'): HTMLCanvasElement | null {
+    for (const slot of this.slots.values()) {
+      if (!slot.shown || !slot.mesh.visible) continue;
+      const g = slot.mesh.geometry as THREE.PlaneGeometry;
+      const m = { x: slot.mesh.position.x, y: slot.mesh.position.y, z: slot.mesh.position.z, rotY: slot.mesh.rotation.y, w: g.parameters.width, h: g.parameters.height };
+      if (!panelSurfaceContains(m, slot.side, x, y, z, nz)) continue;
+      if (polarity === 'negative') {
+        const material = slot.mesh.material as THREE.MeshBasicMaterial;
+        material.userData.holoOpacityGain.value = Math.min(1, material.userData.holoOpacityGain.value + 0.5);
+      }
+      return slot.canvas;
+    }
+    return null;
+  }
+
   /** What a slot shows now: the panel and its page, or undefined while it is still blank. */
   shownAt(room: RoomKey, side: Side): Shown | undefined {
     return this.slots.get(`${room}:${side}`)?.shown;
@@ -707,6 +727,9 @@ export class Tablets {
     const report = carvePanel(off.getContext('2d')!, shown.panel, shown.page, voice, this.images);
     slot.canvas.getContext('2d')!.drawImage(off, 0, 0);
     slot.texture.needsUpdate = true;
+    if (slot.shown?.panel.id !== shown.panel.id || slot.shown?.page !== shown.page) {
+      (slot.mesh.material as THREE.MeshBasicMaterial).userData.holoOpacityGain.value = 0;
+    }
     slot.shown = shown;
     slot.mesh.visible = true;
     return report;

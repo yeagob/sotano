@@ -6,7 +6,7 @@
 // What this never touches: the save record (achievements, mastery, the Roots' page) and the photos. They live in
 // localStorage and are written at once by their own code; deleting or restoring a run leaves them as they are.
 
-import { GEN_VERSION } from '../core/seed';
+import { GEN_VERSION, usesCloudSanctuaries } from '../core/seed';
 import { FILE_LIMITS, gunzip, gzip } from './file';
 import { encodeRunSnapshot, type RunSnapshot } from './run-snapshot';
 import { decodeRunSnapshot } from './run-snapshot-parse';
@@ -41,13 +41,15 @@ export async function unpackRun(bytes: Uint8Array): Promise<RunSnapshot | null> 
  * What the store held when the game opened (RUN-SAVE §9.2):
  * - `none`: nothing saved;
  * - `resumable`: a run of this build that parses whole: Continue is offered;
- * - `discarded`: an older build's run, or one that does not parse: deleted, and the player is told once;
+ * - `discarded`: bytes of a supported generation that do not parse: deleted and reported;
+ * - `unsupported`: an older version we cannot replay: kept until the player confirms replacement;
  * - `readOnly`: a newer build's run: never offered, never deleted, never written over; runs here are not saved.
  */
 export type SavedRun =
   | { readonly kind: 'none' }
   | { readonly kind: 'resumable'; readonly snapshot: RunSnapshot }
   | { readonly kind: 'discarded' }
+  | { readonly kind: 'unsupported' }
   | { readonly kind: 'readOnly'; readonly header: RunHeader };
 
 /** What the autosave reads from the Game: the snapshot of this moment, null when it is not calm. */
@@ -59,6 +61,8 @@ export class RunAutosave {
   private readonly writer: RunWriter;
   /** False until `open` has read the store: nothing is written over a run not yet read. */
   private ready = false;
+  private lastCalm: RunSnapshot | null = null;
+  private olderProtected = false;
   private newer: RunHeader | null = null;
   private saved: RunHeader | null = null;
   private wanted = false;
@@ -72,7 +76,7 @@ export class RunAutosave {
     this.writer = createRunWriter(store);
   }
 
-  /** Reads the store once, at the start (RUN-SAVE §9.2). An older or broken run is deleted here. */
+  /** Reads the store once, at the start (RUN-SAVE §9.2). Only corrupt supported runs are deleted here. */
   async open(): Promise<SavedRun> {
     try {
       const stored = await this.store.read();
@@ -82,12 +86,19 @@ export class RunAutosave {
         this.newer = { ...stored.header };
         return { kind: 'readOnly', header: { ...stored.header } };
       }
-      const snapshot = cls === 'resumable' ? await unpackRun(stored.bytes) : null;
-      if (!snapshot || classifyStored(snapshot.header, BUILD) !== 'resumable' || snapshot.header.runId !== stored.header.runId) {
+      if (cls === 'discard') {
+        // We cannot validate these bytes with our reader. Keep them intact behind the existing replace question.
+        this.saved = { ...stored.header };
+        this.olderProtected = true;
+        return { kind: 'unsupported' };
+      }
+      const snapshot = await unpackRun(stored.bytes);
+      if (!snapshot || classifyStored(snapshot.header, BUILD) !== 'resumable' || snapshot.header.runId !== stored.header.runId || snapshot.header.genVersion !== stored.header.genVersion || snapshot.header.runVersion !== stored.header.runVersion) {
         await this.store.remove();
         return { kind: 'discarded' };
       }
       this.saved = { ...stored.header };
+      this.lastCalm = usesCloudSanctuaries(snapshot.header.genVersion) ? snapshot : null;
       return { kind: 'resumable', snapshot };
     } catch {
       return { kind: 'none' };
@@ -97,7 +108,9 @@ export class RunAutosave {
   }
 
   /** Whether this tab may write the run slot: the store was read, and it does not hold a newer build's run. */
-  get writable(): boolean { return this.ready && this.newer === null; }
+  get writable(): boolean { return this.ready && this.newer === null && !this.olderProtected; }
+  /** Only the confirmed New game or a successfully rebuilt, approved file unlocks a protected older slot. */
+  allowReplacingOlder(): void { this.olderProtected = false; }
   /** The header of the run saved here now (the last one this tab wrote or found), null when there is none. */
   get header(): RunHeader | null { return this.saved ? { ...this.saved } : null; }
   /** The header of a newer build's run kept in the store, null when there is none. */
@@ -146,7 +159,32 @@ export class RunAutosave {
     return true;
   }
 
+  /** Apply only permanent guardian progress to the safe checkpoint. Other pickup, inventory,
+   * pool, and world changes are one transaction and must stay at the same calm moment. */
+  cloudCheckpoint(runId: string, wins: readonly string[], gifts: readonly string[]): boolean {
+    const s = this.lastCalm;
+    if (!s || !this.writable || s.header.runId !== runId) return false;
+    const previouslyClaimed = new Set(s.story.lists.cloudGifts);
+    const newlyClaimed = [...new Set(gifts)].filter(id => !previouslyClaimed.has(id));
+    // The five guardian gifts are passive practices: there are no on-gain or stack effects to replay.
+    const practices = newlyClaimed.length === 0 ? s.practices : {
+      ...s.practices,
+      items: [...s.practices.items, ...newlyClaimed],
+      pools: {
+        ...s.practices.pools,
+        taken: [...new Set([...s.practices.pools.taken, ...newlyClaimed])],
+      },
+    };
+    this.write({
+      ...s,
+      header: { ...s.header, savedAt: this.now() },
+      practices,
+      story: { ...s.story, lists: { ...s.story.lists, cloudWins: [...wins], cloudGifts: [...gifts] } },
+    });
+    return true;
+  }
   private write(s: RunSnapshot): void {
+    this.lastCalm=usesCloudSanctuaries(s.header.genVersion) ? s : null;
     const seq = ++this.seq;
     this.saved = { ...s.header };
     const packed = packRun(s).then(
@@ -164,8 +202,9 @@ export class RunAutosave {
   async discard(): Promise<boolean> {
     this.wanted = false;
     this.sincePlay = 0;
-    if (!this.ready || this.newer) return false;
+    if (!this.writable) return false;
     this.seq++;
+    this.lastCalm = null;
     this.saved = null;
     return this.writer.remove();
   }

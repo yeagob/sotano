@@ -1,10 +1,14 @@
+import { wallSlideSpeed } from '../physics/wall-slide';
+import { WU_WEI_ASCENT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
 // Movement reads stats every frame; jumping and landing go through the game's events
 // (via `PlayerHooks`) so items can change them.
 
 import * as THREE from 'three';
 import type { Input } from '../input/input';
+import { findLedge, ledgeOpen, type Ledge } from '../physics/ledge';
 import { boxHits, moveBody, type Body } from '../physics/voxel-collide';
+import { DUNE_CREST_SPEED, DuneStride, type DuneFooting } from '../physics/sand-travel';
 import { WALK, GRAVITY, JUMP_V, AIR_CONTROL, COYOTE, JUMP_BUFFER, LADDER, STEER_RUNG } from '../physics/jump';
 import type { AirForces, AirQuery, AirVec } from '../physics/air-forces';
 import { Freeze } from '../core/freeze';
@@ -40,7 +44,7 @@ const FLY_SPEED = 9;
 export type Carried = number | PartDef | Flask;
 
 /** What the player's body is in this frame (docs/design/built/player/SWIMMING.md: wade with your feet in, swim with your head under). */
-export interface PlayerMedium { feet: ElementDef | null; head: ElementDef | null; slippery?: boolean }
+export interface PlayerMedium { feet: ElementDef | null; head: ElementDef | null; slippery?: boolean; wuWei?: boolean }
 
 /** Options of one `Player.update` call. */
 export interface PlayerUpdateOptions {
@@ -50,6 +54,8 @@ export interface PlayerUpdateOptions {
   air?: AirForces;
   /** Lucid Dream: the body flies (no gravity, steered as in flight) while the phase lasts. */
   phased?: boolean;
+  /** Journey is offered only for dry desert sand or permanent Sky cloud footing, never on a mount. */
+  dune?: DuneFooting;
 }
 
 /** How fast the walk pulls the body toward the wished velocity, per second, at control `k` (1 on the ground). */
@@ -73,6 +79,7 @@ export interface PlayerHooks {
   land(fallSpeed: number, x: number, y: number, z: number): void;
   /** The head hit a ceiling while rising at `speed` blocks/s; returns the upward speed to keep. */
   bump(speed: number): number;
+  ledgeCatch?(): void;
   dashBreak?(x: number, y: number, z: number): boolean;
 }
 
@@ -137,10 +144,14 @@ export class Player implements Actor {
   ghost = false;
   /** Swimming this frame (head under a fluid you can swim in). */
   swimming = false;
+  /** A supported sand glide was actually travelled this frame, for the foot-level trail. */
+  sandGliding = false;
+  private readonly duneStride = new DuneStride();
   /** Direction the player is trying to move this frame (unit or zero), for contact checks. */
   wishX = 0; wishZ = 0;
   /** Seconds the body is held in place (SKY.md §6): move and jump input are ignored; looking and shooting are not. */
-  heldT = 0;
+  holdT = 0;
+  get heldT(): number { return Math.max(this.holdT, this.ice.left); }
   readonly ice = new Freeze();
   airShield = false;
   /** Air jumps made since the last landing: the `airJumps` stat minus this is what is left, and the next
@@ -205,6 +216,11 @@ export class Player implements Actor {
     return i < 0 ? undefined : this.removeAt(i);
   }
 
+  private ledge: Ledge | null = null;
+  private droppedLedge: Ledge | null = null;
+  private ledgeDropArmed = true;
+  private mantledGround = false;
+
   /**
    * Puts the body at a point, still, and drops every motion in progress: a carry, a push, a hold, the
    * jump buffer, the coyote time and the air jumps spent. The Player lives across travel and runs, so
@@ -213,10 +229,13 @@ export class Player implements Actor {
    * `clearStates` drops them when a run begins.
    */
   spawnAt(x: number, y: number, z: number) {
+    this.sandGliding = false; this.duneStride.stop();
+    this.ledge = this.droppedLedge = null;
+    this.mantledGround = false;
     Object.assign(this.body, { x, y, z, vx: 0, vy: 0, vz: 0 });
     this.carrying = null;
     this.pushX = this.pushZ = 0;
-    this.heldT = 0;
+    this.holdT = 0;
     this.ice.reset();
     this.airStep = 0;
     this.jumpBuffer = 0;
@@ -315,7 +334,7 @@ export class Player implements Actor {
 
   /** Hold the body for `s` seconds (paralysis): no walking or jumping; looking and shooting stay. The longer hold wins. */
   hold(s: number) {
-    if (s > 0 && !this.shielded) this.heldT = Math.max(this.heldT, s);
+    if (s > 0 && !this.shielded) this.holdT = Math.max(this.holdT, s);
   }
 
   slow(s: number) {
@@ -324,7 +343,6 @@ export class Player implements Actor {
 
   freeze(s: number): boolean {
     if (this.shielded || !this.ice.start(s)) return false;
-    this.heldT = Math.max(this.heldT, s);
     return true;
   }
 
@@ -359,7 +377,7 @@ export class Player implements Actor {
     this.look(input);
     this.slowT = Math.max(0, this.slowT - dt);
     this.muteT = Math.max(0, this.muteT - dt);
-    this.heldT = Math.max(0, this.heldT - dt);
+    this.holdT = Math.max(0, this.holdT - dt);
     this.ice.tick(dt);
     const b = this.body;
     this.dashStarted = false;
@@ -369,12 +387,15 @@ export class Player implements Actor {
     this.setStance(stats.crouch >= 1 && input.held('crouch'), solid);
     if (input.hit('dash') && input.dashDir) this.startDash(input.dashDir, stats.dash, medium);
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
+    this.sandGliding = false;
+    if (!opts.dune || !b.onGround || this.carrying || this.dashT > 0 || this.flying || opts.phased) this.duneStride.stop();
+    if (this.carrying || this.dashT > 0 || this.flying || opts.phased) this.ledge = null;
     if (this.carrying) this.carryStep(dt, solid);
     else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
     else if (this.flying || opts.phased) this.flyStep(dt, input, solid);
-    else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, opts.air);
+    else this.walk(dt, input, stats, Math.max(stats.jump, opts.minJump ?? -Infinity), solid, hooks, medium, opts.air, opts.dune);
     this.dashAge += dt;
-    if (b.onGround) this.walkPhase += Math.hypot(b.vx, b.vz) * dt;
+    if (b.onGround && !this.sandGliding) this.walkPhase += Math.hypot(b.vx, b.vz) * dt;
     this.fireCooldown -= dt;
     this.invulnT = Math.max(0, this.invulnT - dt);
   }
@@ -441,7 +462,7 @@ export class Player implements Actor {
   }
 
   private walk(dt: number, input: Input, stats: Stats, jumpStat: number, solid: (x: number, y: number, z: number) => boolean,
-    hooks: PlayerHooks, medium: PlayerMedium, airForces?: AirForces) {
+    hooks: PlayerHooks, medium: PlayerMedium, airForces?: AirForces, dune?: DuneFooting) {
     const held = this.heldT > 0;
     const { x: s, y: f } = held ? { x: 0, y: 0 } : input.move;
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
@@ -451,14 +472,36 @@ export class Player implements Actor {
     this.wishX = wx; this.wishZ = wz;
     const fluid = medium.feet?.fluid ? medium.feet : null;
     const swim = !!medium.head?.swim;
+    const wuWei = medium.wuWei === true && medium.head?.key === 'water';
     this.swimming = swim;
     // running is refused while crouched: the crouch is slower (Child's Pose), and the run needs the stick or the key held
     const crouch = this.crouching;
     const running = !crouch && stats.run >= 1 && input.held('run');
     const pace = crouch ? CROUCH_SPEED : running ? RUN_SPEED : 1;
-    const speed = WALK * stats.moveSpeed * pace * (fluid ? fluid.wade : 1) * (this.slowT > 0 ? SLOW_FACTOR : 1);
+    const speed = WALK * stats.moveSpeed * pace * (fluid ? fluid.wade : 1) * (this.slowT > 0 ? SLOW_FACTOR : 1)
+      * (wuWei ? WU_WEI_SWIM : 1);
     const b = this.body;
-    if (b.onGround) this.airStep = 0;
+    const grab = stats.ledgeGrab >= 1 && !held && !crouch && !swim && !fluid && !this.ghost;
+    if (this.ledge) {
+      const l = this.ledge, toward = wx * l.dx + wz * l.dz;
+      if (toward >= -0.3) this.ledgeDropArmed = true;
+      if (!grab || (this.ledgeDropArmed && toward < -0.3) || !ledgeOpen(solid, b, l)) {
+        this.droppedLedge = l;
+        this.ledge = null;
+      } else {
+        this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
+        if (toward > 0.3) {
+          Object.assign(b, { x: l.x, y: l.y, z: l.z, onGround: true });
+          this.ledge = null;
+          this.mantledGround = true;
+        }
+        return;
+      }
+    }
+    if (b.onGround) {
+      if (!this.mantledGround) this.airStep = 0;
+      this.droppedLedge = null;
+    }
     // the third jump of the ladder steers fully in the air, and adds no forward speed (SKY.md §9)
     const air = this.airStep >= STEER_RUNG ? 1 : AIR_CONTROL;
     // on ice you keep sliding: far less grip to start, turn or stop
@@ -497,14 +540,17 @@ export class Player implements Actor {
       // you lose your footing: you sink slowly, and holding Space swims up (and out at the edge)
       this.jumpBuffer = 0;
       b.vy = Math.max(b.vy - GRAVITY * SWIM_G * dt, -SINK);
-      if (!held && input.held('jump')) b.vy += (SWIM_UP * Math.sqrt(jumpStat) - b.vy) * (1 - Math.exp(-6 * dt));
+      if (!held && input.held('jump')) b.vy += (SWIM_UP * (wuWei ? WU_WEI_ASCENT : 1) * Math.sqrt(jumpStat) - b.vy) * (1 - Math.exp(-6 * dt));
     } else if (fluid?.swim && !b.onGround && !held && input.held('jump')) {
       // treading at the surface: Space lifts you out over the edge, like climbing onto a jetty
       b.vy = Math.max(b.vy - GRAVITY * dt, SWIM_OUT * Math.sqrt(jumpStat));
     } else {
       if (this.jumpBuffer > 0 && this.coyote > 0) {
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat) * (fluid ? Math.sqrt(WADE_JUMP) : 1), 0);
-        if (v !== null) b.vy = v;
+        if (v !== null) {
+          b.vy = v;
+          if (b.onGround) { this.airStep = 0; this.mantledGround = false; }
+        }
         this.jumpBuffer = 0; this.coyote = 0;
       } else if (this.jumpBuffer > 0 && !this.float && this.airJumpReady(stats, solid)) {
         // an air jump: the next step on the ladder (2×, then 8× the height of a ground jump)
@@ -516,11 +562,35 @@ export class Player implements Actor {
       }
       b.vy = Math.max(b.vy - GRAVITY * (this.float ? 0.15 : 1) * dt, this.float ? -6 : fluid ? -SINK * 4 : -40);
     }
+    if (stats.wallSlide >= 1 && !fluid && !swim && !this.float) b.vy = wallSlideSpeed(b, solid, wx, wz);
+    const oldHead = b.y + b.h;
+    const grounding = dune && b.onGround && b.vy <= 0 && !this.ghost && !this.float && !held && !crouch &&
+      !fluid && !swim && !medium.slippery && Math.abs(wx) + Math.abs(wz) > 0.02 && this.pushX === 0 && this.pushZ === 0;
+    if (!grounding) this.duneStride.stop();
+    const surf = grounding ? this.duneStride.move(b, b.vx * dt, b.vz * dt, dt, dune) : null;
+    if (surf?.kind === 'crest') b.vy = DUNE_CREST_SPEED - GRAVITY * dt; // a terrain pop, not a second intentional jump
     const wasGround = b.onGround, fall = -b.vy, rise = b.vy, pvx = b.vx, pvz = b.vz;
-    this.moveFree(solid, b, dt);
+    if (surf && surf.kind !== 'crest') {
+      b.x = surf.x; b.y = surf.y; b.z = surf.z; b.vy = 0;
+      this.sandGliding = true;
+    } else this.moveFree(solid, b, dt);
+    if (grab && !b.onGround && fall >= 0) {
+      const l = findLedge(solid, b, oldHead), drop = this.droppedLedge;
+      if (l && !(drop && Math.floor(drop.x) === Math.floor(l.x) && drop.y === l.y && Math.floor(drop.z) === Math.floor(l.z))) {
+        this.ledge = l;
+        // Walking off a ledge must catch even while the old movement away is still held.
+        this.ledgeDropArmed = wx * l.dx + wz * l.dz >= -0.3;
+        Object.assign(b, { x: l.hangX, y: l.hangY, z: l.hangZ, vx: 0, vy: 0, vz: 0 });
+        hooks.ledgeCatch?.();
+        this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
+        return;
+      }
+      if (drop && b.y + b.h < drop.y - 0.24) this.droppedLedge = null;
+    }
     // a wall stops the push too
     if (pvx !== 0 && b.vx === 0) this.pushX = 0;
     if (pvz !== 0 && b.vz === 0) this.pushZ = 0;
+    if (b.onGround && !wasGround) this.mantledGround = false;
     if (b.onGround && this.float) this.float = false;
     else if (b.onGround && !wasGround && fall > 2) hooks.land(fall, b.x, b.y, b.z);
     if (rise > 0 && b.vy === 0 && !b.onGround) b.vy = hooks.bump(rise);

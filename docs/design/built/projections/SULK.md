@@ -15,12 +15,12 @@ Floors 5 and 6. Code: [sulk.ts](../../../../src/content/enemies/sulk.ts).
 ## How it moves and attacks
 
 - It stays where it is, in water, and does not move.
-- Every four seconds, when you are within three blocks of it, it sends a slowing field of about 2.5 blocks that lasts three seconds. Standing in the field slows you.
+- Every four seconds, when you are within 5.5 blocks of it, it sends a slowing field of 4.5 blocks after a 0.65-second tell. It lasts 2.8 seconds and lingers 0.65 seconds on exit. Standing in the field slows you.
 - It does not touch. It has 36 health.
 
 ## How the player answers it
 
-Stay beyond three blocks and it will not reach you. Good intentions fill its [bar](../encounters/POLARITY.md#the-bar-owner-2026-11-26) toward conversion and bad intentions drain it toward release, by the same damage.
+Stay beyond its marked circle and it will not reach you. Good intentions fill its [bar](../encounters/POLARITY.md#the-bar-owner-2026-11-26) toward conversion and bad intentions drain it toward release, by the same damage.
 
 ## Element affinities
 

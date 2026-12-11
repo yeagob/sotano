@@ -10,6 +10,7 @@ The game is meant to be gentle. A hit is felt, a hurt is seen, and nothing flash
 - **Item flash.** A pickup's flash peaks at 45% opacity and fades over half a second.
 - **Hurt vignette.** When you are hit, a dark vignette peaks at 35% opacity and fades over 0.4 seconds.
 - **Where the hit came from.** When the hit has a source, the vignette is not a ring but a glow on the screen edge on the source's side, in the same colour (`life.dark`), the same peak and the same 0.4 seconds: ahead is the top edge, behind is the bottom, left and right are their edges, and the angles between slide along the frame to the corners. The glow is a circle of 35% of the screen's longer side, centred on the edge, so it never covers more than about a third of the screen and fades to nothing. A hit with no source keeps the ring on every edge. Code: `src/game/hurt-feedback.ts` (`hurtAngle`, `hurtEdge`), `Hud.hurt` in `src/game/hud.ts`, `#hurt-side` in `index.html`.
+- **Frozen, not hurt.** An active player freeze shows a stable pale edge and keeps the centre readable; it fades on thaw and uses no transitional animation with reduced motion. The vignette never changes the run, damage or the simulation timer (see [Ice wardens](../levels/ICE-WARDENS.md)).
 
 ## Knockback on a hit
 

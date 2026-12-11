@@ -59,6 +59,7 @@ vi.mock('../src/game/book-download', async () => (await S())());
 
 import type { Game as GameT } from '../src/game/game';
 import { MAT, AIR } from '../src/content/materials';
+import { decodeSeed, encodeSeed } from '../src/core/seed';
 import { ITEMS } from '../src/content/items';
 import { encodeRunSnapshot, type RunSnapshot } from '../src/save/run-snapshot';
 import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
@@ -98,7 +99,7 @@ function play(g: GameT) {
   g.dw.set(px - 2, py, pz - 2, MAT.brick);
   // floor 1 is laid as entering it lays it, and one of its chests is opened
   x.activate(1);
-  const chest = x.chests.find((c: Any) => !c.opened && !c.spec.meditation);
+  const chest = x.chests.find((c: Any) => !c.opened && !c.spec.meditation && !c.spec.outerId);
   if (chest) x.openChest(chest, 0);
   // a projection in a room of floor 0, released at once
   const room = [...x.rooms.values()].find((r: Any) => r.floor === 0 && r.type !== 'start');
@@ -108,6 +109,23 @@ function play(g: GameT) {
   x.enemies.kill(e);
   return { broken, chest: !!chest };
 }
+
+describe('habitat memory in a real Game save', () => {
+  it('round-trips optional member memory and accepts a legacy save', { timeout: 120000 }, async () => {
+    const { Game } = await import('../src/game/game');
+    const g = new Game({} as HTMLCanvasElement, 'ABCD-EFGH');
+    expect(settle(g)).toBeNull();
+    g.habitats.restore([{ key: 't0:0:0', scale: 2.5, tags: ['creature', 'habitat', 'growth-gifted', 'moss-rest-used:1.2'] }]);
+    const first = g.snapshot(1000)!;
+    const parsed = decodeRunSnapshot(encodeRunSnapshot(first))!;
+    expect(parsed.extra.habitatMemory).toEqual(first.extra.habitatMemory);
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    expect(h.resume(parsed)).toEqual({ ok: true });
+    expect(h.habitats.snapshot()).toEqual(first.extra.habitatMemory);
+    delete parsed.extra.habitatMemory;
+    expect(decodeRunSnapshot(encodeRunSnapshot(parsed))).not.toBeNull();
+  });
+});
 
 describe('the whole run, saved and resumed (RUN-SAVE §13)', () => {
   it('a Game built in Node: play, snapshot, JSON, parse, resume in a fresh Game, an equal second snapshot', { timeout: 120000 }, async () => {
@@ -136,10 +154,10 @@ describe('the whole run, saved and resumed (RUN-SAVE §13)', () => {
   });
 });
 
-/** A fresh Game at a calm moment of a fixed seed. */
-async function calmGame(): Promise<GameT> {
+/** A fresh Game at a calm moment; a valid supplied share code makes it repeatable. */
+async function calmGame(seed = 'ABCD-EFGH'): Promise<GameT> {
   const { Game } = await import('../src/game/game');
-  const g = new Game({} as HTMLCanvasElement, 'ABCD-EFGH');
+  const g = new Game({} as HTMLCanvasElement, seed);
   expect(settle(g)).toBeNull();
   return g;
 }
@@ -165,6 +183,292 @@ const twin = (h: GameT, e: Any): Any => beings(h).find(o => o.def === e.def && o
 describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', () => {
   const T = { timeout: 60000 };
 
+  it('continues a projection ally and its exact offered exchange gift without another roll', T, async () => {
+    const { Game } = await import('../src/game/game');
+    const { PRESENCE_BY_ID } = await import('../src/content/presences');
+    const { countAllyRoom } = await import('../src/game/ally-gifts');
+    const g = await calmGame(), x = g as Any, b = g.player.body;
+    const r = x.rooms.get(g.player.room);
+    expect(r).toBeTruthy();
+    const demand = `${r.id}:listener:heart`;
+    const slot = Array.from({ length: 64 }, (_, n) => n)
+      .find(n => g.rng.fork('ally-gift', n, 'exchange', demand).chance(.20))!;
+    expect(slot).toBeDefined();
+    x.nextAllyGiftSlot = slot;
+    const ally = x.spawnEnemy('doubt', r, 240, b.x + 1.5, b.y, b.z + 0.3);
+    ally.spawning = 0;
+    x.convert(ally);
+    const history = ally.allyGifts;
+    expect(history.slot).toBe(slot);
+    for (const id of [...x.rooms.keys()].slice(0, 4) as number[]) countAllyRoom(history, id, history.joinedMs + 1);
+    const spec = PRESENCE_BY_ID.get('listener')!;
+    const listener = x.enemies.spawn(spec, x.actors.newId(), r.id, b.x + 1.6, b.y, b.z, 1, 0, 0, new Set(['presence']));
+    listener.faction = 'neutral';
+    listener.spawning = 0;
+    x.actors.add(listener);
+    x.updatePresences();
+    expect(history.exchanges).toEqual([demand]);
+    expect(history.given).toEqual(['heart']);
+    expect(x.pendingPresenceOffer).toBeNull(); // a gift is not payment
+    expect(listener.tags.has('met')).toBe(false);
+    expect(x.pickups.list.filter((p: Any) => p.carried?.id === 'doubt.heart').length).toBe(1);
+    for (let n = 0; n < 180; n++) x.pickups.update(1 / 60, (xs: number, ys: number, zs: number) => x.solid(xs, ys, zs));
+    expect(settle(g)).toBeNull();
+    const original = decodeRunSnapshot(encodeRunSnapshot(g.snapshot(1000)!))!;
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ'), y = h as Any;
+    expect(h.resume(original)).toEqual({ ok: true });
+    const continued = twin(h, ally);
+    expect(continued?.allyGifts).toEqual(history);
+    expect(y.nextAllyGiftSlot).toBe(slot + 1);
+    expect(y.pickups.list.filter((p: Any) => !p.taken && p.carried?.id === 'doubt.heart').length).toBe(1);
+    y.updatePresences();
+    expect(y.pickups.list.filter((p: Any) => !p.taken && p.carried?.id === 'doubt.heart').length).toBe(1);
+    expect(y.pendingPresenceOffer).toBeNull();
+    // A compatible snapshot written before the feature keeps the ally, but accrues future rooms from zero.
+    delete original.projections.nextAllyGiftSlot;
+    for (const row of original.projections.list) delete row.allyGifts;
+    expect(h.resume(original)).toEqual({ ok: true });
+    expect(twin(h, ally)?.allyGifts).toMatchObject({ rooms: [], trials: 0, given: [], exchanges: [] });
+  });
+
+  it('persists active potion time and ice through real snapshot and Continue', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    x.potions.drink({ potion: 'spring-tonic', iced: true }); x.potions.drink({ potion: 'ember-tonic' });
+    x.potions.tick(17.5);
+    const { h, first } = await roundTrip(g);
+    expect(first.player.potions.find(a => a.potion === 'spring-tonic')).toMatchObject({ seconds: 282.5, totalSeconds: 300 });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'spring-tonic')).toMatchObject({ seconds: 282.5, totalSeconds: 300 });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'ember-tonic')).toMatchObject({ seconds: 162.5, totalSeconds: 180 });
+  });
+
+  it('continues an old run with room and floor effects using a conservative conversion', T, async () => {
+    const { Game } = await import('../src/game/game');
+    const g = await calmGame(), x = g as Any;
+    x.potions.drink({ potion: 'ember-tonic' }); x.potions.drink({ potion: 'spring-tonic' });
+    const snapshot = g.snapshot(1000)!;
+    for (const effect of snapshot.player.potions) {
+      delete effect.seconds; delete effect.totalSeconds;
+      effect.rooms = effect.potion === 'ember-tonic' ? 2 : 0;
+    }
+    const h = new Game({} as HTMLCanvasElement, 'ZZZZ-ZZZZ');
+    expect(h.resume(decodeRunSnapshot(encodeRunSnapshot(snapshot))!)).toEqual({ ok: true });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'ember-tonic')).toMatchObject({ seconds: 120, totalSeconds: 120 });
+    expect((h as Any).potions.active.find((a: Any) => a.potion === 'spring-tonic')).toMatchObject({ seconds: 240, totalSeconds: 240 });
+  });
+
+  it('ice wardens: actual game entry, terrain edits, head and leg wounds and Continue', T, async () => {
+    const { WARDEN_CELLS } = await import('../src/entities/ice-giants');
+    {
+      // A valid share code, never the application's random fallback, fixes the natural stance and grade.
+      const seed = 3_597_105_381, code = encodeSeed(seed);
+      expect(decodeSeed(code)).toBe(seed);
+      const g = await calmGame(code), x = g as Any, squad = x.iceGuards;
+      expect(g.rng.root).toBe(seed);
+      expect(squad).toBeTruthy();
+      const guard = squad.guards[0], b = g.player.body, original = [b.x,b.y,b.z];
+      b.x=guard.x; b.z=guard.z+10; b.y=squad.world.ground(b.x,b.z);
+      for (let i=0;i<80;i++) g.step();
+      expect(squad.active).toBe(true);
+      expect(x.iceGuardsView).toBeTruthy();
+      const terrain=g.dw.terrain!;
+      const cx=terrain.cx, cz=terrain.cz-1600, footprint=squad.world;
+      // The x=cx+5 column is inside the arrival/entrance lane, cx+6 is legal. Exercise both writes in Game's real provider.
+      const border=cx+5, top=footprint.ground(border,cz)-1;
+      g.dw.set(border,top,cz,MAT.ice);
+      const above=g.dw.get(border,top+1,cz);
+      footprint.step(border+1,footprint.ground(border+1,cz)-1,cz,1,0);
+      expect(g.dw.get(border,top,cz)).toBe(MAT.ice); // protected trailing cell must not be cracked
+      footprint.step(border,top,cz,-1,0);
+      expect(g.dw.get(border,top+1,cz)).toBe(above); // protected leading cell must not be raised
+      // Pick a naturally open grade, not an overhang/spire or an existing footprint. The authored castle can change nearby columns.
+      const outer=Array.from({length:42},(_,i)=>cx+9+i).find(px=>{
+        const top=footprint.ground(px,cz)-1;
+        return squad.legal(px,cz)&&squad.legal(px-1,cz)&&top===terrain.surfaceY+terrain.height(px,cz)&&g.dw.get(px,top+1,cz)===AIR;
+      });
+      if(outer===undefined) throw new Error('No safe undisturbed test footprint outside the ice entrance');
+      const track=footprint.ground(outer,cz)-1, back=footprint.ground(outer-1,cz)-1;
+      g.dw.set(outer-1,back,cz,MAT.ice);
+      footprint.step(outer,track,cz,1,0);
+      expect(g.dw.get(outer-1,back,cz)).toBe(AIR);
+      expect(g.dw.get(outer,track+1,cz)).toBe(MAT.ice);
+      const knee=WARDEN_CELLS.findIndex(c=>c.part==='left'&&c.y===2);
+      const head=WARDEN_CELLS.findIndex(c=>c.part==='head'&&!c.detail);
+      const { intentFromStats } = await import('../src/combat/intents');
+      const { Vector3 } = await import('three');
+      const { BASE_STATS } = await import('../src/core/stats');
+      const spec = intentFromStats(BASE_STATS, 'negative');
+      const fire = (game: GameT, target: { x: number; y: number; z: number }) => {
+        (game as Any).intents.fire(spec, new Vector3(target.x, target.y, target.z), new Vector3(0,0,1), new Vector3());
+        (game as Any).intents.update(1 / 120);
+      };
+      for (const i of [knee, head]) {
+        for (let n = 0; n < 3; n++) fire(g, guard.cell(i));
+        expect(guard.gone.has(i)).toBe(false);
+        expect(guard.damageOn(i)).toBe(3 * BASE_STATS.mining);
+      }
+      [b.x,b.y,b.z]=original;
+      expect(settle(g)).toBeNull();
+      const {h,first}=await roundTrip(g);
+      expect(first.extra.iceGuards?.[0].legDamage).toEqual([[knee, 3 * BASE_STATS.mining]]);
+      expect(first.extra.iceGuards?.[0].bodyDamage).toEqual([[head, 3 * BASE_STATS.mining]]);
+      const raw = first.extra.iceGuards![0];
+      const decodeBody = (bodyDamage?: [number, number][], missing = raw.missing) => decodeRunSnapshot(JSON.stringify({
+        ...first, extra: { ...first.extra, iceGuards: [{ ...raw, bodyDamage, missing }, ...first.extra.iceGuards!.slice(1)] }
+      }));
+      expect(decodeBody()?.extra.iceGuards?.[0].legDamage).toEqual([[knee, 3 * BASE_STATS.mining]]);
+      expect(decodeBody([[knee, 1]])).toBeNull(); // leg has its original field
+      expect(decodeBody([[head, 1], [head, 2]])).toBeNull();
+      expect(decodeBody([[head, 1]], [head])).toBeNull();
+      expect(decodeBody([[guard.cells.length, 1]])).toBeNull();
+      expect(decodeBody([[head, guard.voxelHardness]])).toBeNull();
+      expect(first.extra.iceGuards?.[0].missing).not.toContain(knee);
+      expect(first.extra.iceGuards?.[0].variant).toBe(guard.variant);
+      expect(first.extra.iceSquadCount).toBe(squad.guards.length);
+      expect((h as Any).iceGuards.guards).toHaveLength(squad.guards.length);
+      const loaded = (h as Any).iceGuards.guards[0];
+      expect(loaded.cells.length).toBe(guard.cells.length);
+      expect(loaded.damageOn(knee)).toBe(3 * BASE_STATS.mining);
+      expect(loaded.crackAt(knee)).toBe(guard.crackAt(knee));
+      expect(loaded.gone.has(knee)).toBe(false);
+      expect(loaded.damageOn(head)).toBe(3 * BASE_STATS.mining);
+      expect(loaded.crackAt(head)).toBe(guard.crackAt(head));
+      const loadedSquad = (h as Any).iceGuards;
+      loadedSquad.tick(.016, { x: loaded.x, y: loaded.y + 30, z: loaded.z });
+      expect(loadedSquad.active).toBe(true);
+      const shotsLeft = loaded.voxelHardness / BASE_STATS.mining - 3;
+      for (const i of [head, knee]) {
+        for (let shot = 1; shot < shotsLeft; shot++) fire(h, loaded.cell(i));
+        expect(loaded.gone.has(i)).toBe(false);
+        fire(h, loaded.cell(i));
+        expect(loaded.gone.has(i)).toBe(true);
+      }
+      expect(loaded.state).toBe('standing');
+      expect(h.dw.get(outer-1,back,cz)).toBe(AIR); expect(h.dw.get(outer,track+1,cz)).toBe(MAT.ice);
+    }
+  });
+  it('a real warden footfall chips nearby natural surface ice without changing the castle and survives Continue', T, async () => {
+    const g = await calmGame(encodeSeed(16)), terrain = g.dw.terrain!, squad = (g as Any).iceGuards;
+    let target: [number, number, number] | undefined;
+    for (let x = terrain.cx - 65; x <= terrain.cx - 40 && !target; x++)
+      for (let z = terrain.cz - 1650; z <= terrain.cz - 1590 && !target; z++) {
+        const y = squad.world.ground(x, z) - 1;
+        if (Number.isFinite(y) && squad.legal(x, z) && squad.legal(x + 1, z) &&
+            !terrain.hasEdit(x, y, z) && terrain.base(x, y, z) === MAT.ice && g.dw.get(x, y, z) === MAT.ice &&
+            g.dw.solid(x, y - 1, z) && squad.canStampGround(x, z, y)) target = [x, y, z];
+      }
+    if (!target) throw new Error('Expected reachable natural ice for a footprint');
+    const [x, y, z] = target;
+    const castle = terrain.biomes.outerLandmarks!.ice!.structure;
+    const cx = castle.x0, cz = castle.z0, cy = squad.world.ground(cx, cz) - 1;
+    const beforeCastle = g.dw.get(cx, cy, cz);
+    squad.world.step(x + 1, y, z, 1, 0);
+    expect(g.dw.get(x, y, z)).toBe(AIR);
+    squad.world.step(cx + 1, cy, cz, 1, 0);
+    expect(g.dw.get(cx, cy, cz)).toBe(beforeCastle);
+    expect(settle(g)).toBeNull();
+    const { h } = await roundTrip(g);
+    expect(h.dw.get(x, y, z)).toBe(AIR);
+    expect(h.dw.get(cx, cy, cz)).toBe(beforeCastle);
+  });
+
+  it('ice wardens leave a block the player mined and replaced with the same ice, including after Continue', T, async () => {
+    const { ExceptionKind } = await import('../src/sky/types');
+    const g = await calmGame(encodeSeed(16)), terrain = g.dw.terrain!;
+    const squad = (g as Any).iceGuards;
+    let spire: [number, number, number] | undefined;
+    // Search a real seeded spire (northwest of the castle), with another natural course still directly below it.
+    for (let x = terrain.cx - 58; x <= terrain.cx - 42 && !spire; x++)
+      for (let z = terrain.cz - 1620; z <= terrain.cz - 1598 && !spire; z++) {
+        const height = terrain.surfaceY + terrain.height(x, z);
+        for (let y = height + 2; y <= height + 7 && !spire; y++)
+          if (squad.legal(x, z) && terrain.base(x, y, z) === MAT.ice && terrain.base(x, y - 1, z) === MAT.ice &&
+              g.dw.breakable(x, y, z) && g.dw.get(x, y + 1, z) === AIR) spire = [x, y, z];
+      }
+    if (!spire) throw new Error('Expected a naturally generated, breakable ice spire');
+    const [x, y, z] = spire;
+    const naturalBelow: [number, number, number] = [x, y - 1, z];
+    expect(squad.world.canCrushIce(...spire)).toBe(true);
+    expect(squad.world.canCrushIce(...naturalBelow)).toBe(true);
+    expect(g.breakBlock(...spire, 'intent', 'test', false)).toBe(true);
+    expect(g.dw.get(...spire)).toBe(AIR);
+
+    // Stage the right-click input and camera, and use the real Game placement pipeline on the actual exterior voxel.
+    g.player.hand = [MAT.ice];
+    g.camera.position.set(x + .5, y + 1.65, z + .5);
+    g.player.yaw = 0;
+    g.player.pitch = -Math.PI / 2;
+    const { raycastVoxels } = await import('../src/physics/raycast');
+    const e = g.camera.position, d = g.player.forward;
+    expect(raycastVoxels((a, b, c) => g.solid(a, b, c), e.x, e.y, e.z, d.x, d.y, d.z, g.stats.get('reach')))
+      .toMatchObject({ x, y: y - 1, z, nx: 0, ny: 1, nz: 0 });
+    const input = (g as Any).input;
+    // The test suite's generic Input stub is a Proxy that ignores writes to its members.
+    (g as Any).input = { hit: (action: string) => action === 'place', hitBy: () => 'mouse' };
+    try { (g as Any).tryPlace(); } finally { (g as Any).input = input; }
+    expect(g.player.hand).toEqual([]);
+    expect(g.dw.get(...spire)).toBe(MAT.ice);
+    expect(terrain.base(...spire)).toBe(MAT.ice);
+    expect(terrain.exportEdits()).toContainEqual({
+      chunk: [x >> 4, y >> 4, z >> 4], li: (x & 15) + 16 * ((y & 15) + 16 * (z & 15)),
+      m: MAT.ice, kind: ExceptionKind.Placed,
+    });
+    const guardedAtRuntime = !squad.world.canCrushIce(...spire);
+    expect(settle(g)).toBeNull();
+    const { h } = await roundTrip(g);
+    const restored = (h as Any).iceGuards.world;
+    expect(guardedAtRuntime).toBe(true);
+    expect(restored.canCrushIce(...spire)).toBe(false);
+    expect(restored.crushIce(...spire)).toBe(false);
+    expect(h.dw.get(...spire)).toBe(MAT.ice);
+    expect(restored.crushIce(...naturalBelow)).toBe(true);
+    expect(h.dw.get(...naturalBelow)).toBe(AIR);
+    expect(h.dw.get(...spire)).toBe(MAT.ice);
+  });
+
+  it('relocates only an obstructed native ice-warden pose, preserving its wounds, edited terrain and the rest of the run', T, async () => {
+    const { Game } = await import('../src/game/game');
+    const { BASE_STATS } = await import('../src/core/stats');
+    const seed = 3_597_105_381;
+    const g = await calmGame(encodeSeed(seed)), squad = (g as Any).iceGuards;
+    const guard = squad.guards[0], b = g.player.body, home = [b.x, b.y, b.z] as const;
+    g.player.spawnAt(guard.homeX, squad.world.ground(guard.homeX, guard.homeZ + 10), guard.homeZ + 10);
+    for (let i = 0; i < 80; i++) g.step();
+    expect(guard.positioned).toBe(true);
+    expect(guard.variant).toBe(2);
+
+    const knee = guard.cells.findIndex((c: Any) => c.part === 'left' && c.y === 2);
+    const outer = guard.cells.findIndex((c: Any) => c.part === 'torso' && c.y >= 16 && c.y <= 20 && Math.abs(c.x) < 1);
+    expect(knee).toBeGreaterThanOrEqual(0);
+    expect(outer).toBeGreaterThanOrEqual(0);
+    guard.hit(knee, BASE_STATS.mining);
+    const mark = guard.cell(outer);
+    const block = [Math.floor(mark.x), Math.floor(mark.y), Math.floor(mark.z)] as const;
+    expect(g.dw.get(...block)).toBe(AIR);
+    g.dw.set(...block, MAT.ice);
+    expect(squad.passable(guard, guard.x, guard.z, guard.yaw)).toBe(false);
+    g.player.spawnAt(...home);
+    expect(settle(g)).toBeNull();
+
+    const first = g.snapshot(1000)!;
+    const h = new Game({} as HTMLCanvasElement, encodeSeed(2));
+    expect(h.resume(decodeRunSnapshot(encodeRunSnapshot(first))!)).toEqual({ ok: true });
+    const second = h.snapshot(1000)!;
+    const old = first.extra.iceGuards!.find(w => w.id === guard.id)!;
+    const next = second.extra.iceGuards!.find(w => w.id === guard.id)!;
+    const moved = Math.hypot(next.x - old.x, next.z - old.z);
+    const loadedSquad = (h as Any).iceGuards, loaded = loadedSquad.guards[guard.id];
+    expect(loaded.positioned).toBe(true);
+    expect(loadedSquad.passable(loaded, loaded.x, loaded.z, loaded.yaw)).toBe(true);
+    expect(moved).toBeGreaterThan(0);
+    expect(moved).toBeLessThanOrEqual(12 * Math.SQRT2);
+    expect(next.legDamage).toEqual([[knee, BASE_STATS.mining]]);
+    expect(h.dw.get(...block)).toBe(MAT.ice);
+    expect({ ...second, extra: { ...second.extra,
+      iceGuards: second.extra.iceGuards!.map(w => w.id === old.id ? { ...w, x: old.x, z: old.z } : w),
+    } }).toEqual(first);
+
+    expect((await roundTrip(h)).second).toEqual(second);
+  });
   it('tunnels: the minimap\'s dug cells', T, async () => {
     const g = await calmGame(), x = g as Any;
     x.tunnels.dig(10, 150, 12); x.tunnels.dig(10, 151, 12); x.tunnels.dig(40, 150, 7);
@@ -224,6 +528,14 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     for (let i = 0; i < 5; i++) x.wormRng.next();
     const { h } = await roundTrip(g);
     expect((h as Any).worm.saveState()).toEqual(x.worm.saveState());
+    expect((h as Any).wormRng.state()).toEqual(x.wormRng.state());
+  });
+
+  it('worm: Continue preserves refuge and remaining active sand time without re-rolling', T, async () => {
+    const g = await calmGame(), x = g as Any;
+    x.worm.loadState({ ...x.worm.saveState(), state: 'dead', sanctuary: true, returnRemaining: 83.5 });
+    const { h } = await roundTrip(g);
+    expect((h as Any).worm.saveState()).toMatchObject({ state: 'dead', sanctuary: true, returnRemaining: 83.5 });
     expect((h as Any).wormRng.state()).toEqual(x.wormRng.state());
   });
 
@@ -294,4 +606,86 @@ describe('each saved field, round trip through a whole Game (RUN-SAVE §6.2)', (
     // both runs would advance the page at their end
     expect(back.endRun()).toBe(book.endRun());
   });
+});
+
+describe('Wu Wei and the sea wildlife', () => {
+  it('converts current sea wildlife only on the authored pickup, and keeps peace across Continue', { timeout: 120000 }, async () => {
+    const { HARBOUR_RAY } = await import('../src/game/harbour-ray');
+    const { HARBOUR_SHARK } = await import('../src/game/harbour-shark');
+    const g = await calmGame();
+    const x = g as Any;
+    const fish = [HARBOUR_RAY, HARBOUR_SHARK].map(def => {
+      const e = x.enemies.spawn(def, x.actors.newId(), -1, 150, 100, 150, def.hp!, def.speed, def.contactDamage, new Set(['marine']));
+      e.faction = 'neutral'; e.spawning = 0; x.actors.add(e); return e;
+    });
+    fish[0].tags.add('reef:9');
+    x.intentTouch(fish[0].id, fish[0].maxHp, 0, 0, 'intent', 'intent', 'positive', true);
+    expect(x.marineAllies.has('reef:9')).toBe(true);
+    x.harbour.restore([1, 10]); // both legacy and appended ray IDs survive the file parser
+    const p = x.pickups.list.find((q: Any) => q.outerRewardId === 'port:freediving');
+    expect(p).toBeDefined();
+    expect(x.absorbPickup(p)).toBe(true);
+    expect(fish.map(e => e.faction)).toEqual(['self', 'self']);
+    expect(x.marinePeace).toBe(true);
+    expect(settle(g)).toBeNull();
+    const { h, first } = await roundTrip(g);
+    expect(first.story.lists.marineAllies).toEqual(['reef:9']);
+    expect(first.extra.harbourSpent).toEqual([1, 10]);
+    expect((h as Any).marineAllies.has('reef:9')).toBe(true);
+    expect(first.story.flags.marinePeace).toBe(true);
+    expect((h as Any).marinePeace).toBe(true);
+  });
+});
+
+describe('sustained pursuit at the native ice castle', () => {
+  it.each([19, 42, 16])('south defenders reach the player after making their own tracks (seed %i)', { timeout: 60000 }, async seed => {
+    const g = await calmGame(encodeSeed(seed)), squad = (g as Any).iceGuards;
+    const terrain = g.dw.terrain!, x = terrain.cx + .5, z = terrain.cz - 1584.5;
+    const p = { x, z, y: squad.world.ground(x, z) };
+    for (let frame = 0; frame < 800; frame++) squad.tick(.05, p);
+    for (const guard of squad.guards.slice(0, 4)) {
+      expect(guard.state).toBe('standing');
+      expect(Math.hypot(guard.x - x, guard.z - z), 'south defender ' + guard.id).toBeLessThan(12);
+    }
+    if (seed === 19 || seed === 42) {
+      // This distant flank used to stop more than 70 blocks out, still fully alerted.
+      const flank = squad.guards[7];
+      expect(Math.hypot(flank.x - x, flank.z - z)).toBeLessThan(35);
+    }
+  });
+});
+
+it('takes one exterior claim from a true defeat through pickup, alchemy, Continue and New Run', { timeout: 120000 }, async () => {
+  const { HARBOUR_SHARK } = await import('../src/game/harbour-shark');
+  const g = await calmGame(encodeSeed(42));
+  const tag = 'shark:3', claim = 'harbour-shark:shark:3';
+  const defeat = (game: GameT) => {
+    const x = game as Any, b = game.player.body, def = HARBOUR_SHARK;
+    const e = x.enemies.spawn(def, x.actors.newId(), -1, b.x + .2, b.y, b.z, def.hp!, def.speed, def.contactDamage, new Set(['marine', tag]));
+    x.initMarine(e); x.actors.add(e);
+    const before = x.pickups.list.filter((p: Any) => p.type === 'part' && p.carried?.source === def.id).length;
+    x.intentTouch(e.id, e.maxHp * 20, 0, 0, 'intent', 'intent', 'negative', true);
+    expect(e.alive).toBe(false);
+    const after = x.pickups.list.filter((p: Any) => p.type === 'part' && p.carried?.source === def.id);
+    return after.slice(before);
+  };
+  const x = g as Any;
+  const [part] = defeat(g);
+  expect(part?.carried?.source).toBe(HARBOUR_SHARK.id);
+  part.delay = 0;
+  x.touchPickups();
+  expect(g.player.active).toBe(part.carried);
+  const a = g.dw.terrain!.biomes.outerLandmarks!.port!.stations!.find(p => p.kind === 'laboratory')!;
+  const y = g.dw.terrain!.surfaceY + a.d;
+  x.feedLab(a.x, y, a.z);
+  expect(x.labAt(a.x, y, a.z).bulb).toEqual([part.carried]);
+  x.hitLab(a.x, y, a.z, 'positive');
+  expect(x.pickups.list.some((p: Any) => p.type === 'flask' && p.carried?.potion !== 'plain-tonic')).toBe(true);
+  expect(settle(g)).toBeNull();
+  const { h, first } = await roundTrip(g);
+  expect(first.extra.exteriorPartClaims).toEqual([claim]);
+  expect(defeat(h)).toEqual([]);
+  h.newRun(encodeSeed(42));
+  expect((h as Any).exteriorPartClaims.size).toBe(0);
+  expect(defeat(h)).toHaveLength(1);
 });

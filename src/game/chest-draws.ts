@@ -3,7 +3,7 @@
 // and in the tests that check that floors 1 to 3 draw the same at every mastery level.
 
 import type { Rng } from '../core/rng';
-import { CHEST_CONTENTS, CHEST_FLASK, CHEST_FLASK_FOOD, CHEST_FLASK_MEALS, CHEST_FLASK_PER_KEY_WITHOUT_PRACTICE, CHEST_FLASK_POTIONS, CHEST_RARE } from '../content/tables/chests';
+import { CHEST_CONTENTS, CHEST_FLASK, CHEST_FLASK_DRINKS, CHEST_FLASK_FOOD, CHEST_FLASK_MEALS, CHEST_FLASK_PER_KEY_WITHOUT_PRACTICE, CHEST_RARE } from '../content/tables/chests';
 import { EXTRA_PRACTICE_BAND } from '../content/tables/roots-mastery';
 import type { PotionId } from '../content/potions';
 import type { ItemDef } from '../items/types';
@@ -20,11 +20,24 @@ export function chestFlaskChance(keys: number, hasPractice: boolean): number {
   return hasPractice ? CHEST_FLASK : CHEST_FLASK + CHEST_FLASK_PER_KEY_WITHOUT_PRACTICE * keys;
 }
 
-/** The flask of a chest: null for most, else a potion (nine in ten) or a meal (one in ten at the base chance; issue #610). */
+/** A single additional keyed reward lane: practice or blood, never both or an extra flask. */
+export function rollChestKeyBonus(rng: Rng, keys: number, hasPractice: boolean, hasFlask: boolean): 'practice' | 'blood' | null {
+  const k = Math.max(0, Math.min(3, keys));
+  if (!k || hasFlask) return null;
+  const roll = rng.next();
+  if (!hasPractice && roll < 0.05 * k) return 'practice';
+  if (roll < (hasPractice ? 0.05 : 0.10) * k) return 'blood';
+  return null;
+}
+
+/**
+ * The flask of a chest: null for most, else a potion (nine in ten) or a meal (one in ten at the base chance; issue #610).
+ * A potion is drawn by its tier's weight (issue #398); a meal is drawn uniformly.
+ */
 export function rollChestFlask(rng: Rng, keys: number, hasPractice: boolean): PotionId | null {
   if (!rng.chance(chestFlaskChance(keys, hasPractice))) { return null; }
-  const pool = rng.chance(CHEST_FLASK_FOOD) ? CHEST_FLASK_MEALS : CHEST_FLASK_POTIONS;
-  return pool[rng.int(0, pool.length - 1)];
+  if (rng.chance(CHEST_FLASK_FOOD)) return CHEST_FLASK_MEALS[rng.int(0, CHEST_FLASK_MEALS.length - 1)];
+  return CHEST_FLASK_DRINKS.roll(rng, { floor: 0 }) ?? null;
 }
 
 export interface ChestRoll {

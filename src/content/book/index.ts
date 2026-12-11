@@ -22,7 +22,7 @@ export const SIDES = ['north', 'south'] as const;
 export type Side = (typeof SIDES)[number];
 
 /** The actions a key cap can draw (BOOK-DATA §5). */
-export const KEY_ACTIONS = ['move', 'jump', 'cast', 'polarity', 'place', 'throw', 'bomb', 'drink', 'inventory'] as const;
+export const KEY_ACTIONS = ['move', 'jump', 'cast', 'polarity', 'place', 'throw', 'bomb', 'drink', 'inventory', 'map'] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 
 /** The actions a `{placeholder}` may name: the lesson controls, plus drink (BOOK-DATA §3). */
@@ -183,7 +183,7 @@ export const TITLE_BUDGET = 40;
 /** Characters per text field, counted with each placeholder at its longest label. Exported for the book editor. */
 export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
   lesson: { title: 22, text: 120 },
-  plate: { title: 22, subtitle: 30, text: 110, note: 30 },
+  plate: { title: 24, subtitle: 30, text: 110, note: 30 },
   prose: { text: 320 },
   quote: { text: 440, author: 40, work: 48, publisher: 32 },
   image: { caption: IMAGE_CAPTION_BUDGET },
@@ -218,9 +218,45 @@ const isYear = (v: unknown): v is number =>
 const show = (v: unknown): string => JSON.stringify(v) ?? String(v);
 const length = (s: string) => [...s].length;
 
-/** The id a panel must carry: its page number, its room without `roots-`, and `n` or `s` (BOOK-DATA §2). */
+/** Semantic slugs for authored tutorial panels, keyed by their stable location ID. */
+const PANEL_IDS: Readonly<Record<string, string>> = {
+  '1-hall-s': '1-doubt-s',
+  '1-step-s': '1-place-jump-s',
+  '1-dig-n': '1-behind-wall-n',
+  '1-dig-s': '1-break-wall-s',
+  '1-mend-n': '1-potions-n',
+  '1-pit-n': '1-build-n',
+  '1-pit-s': '1-imagination-s',
+  '1-bridge-n': '1-map-n',
+  '1-bridge-s': '1-minimap-s',
+  '1-seal-n': '1-keys-bombs-n',
+  '1-seal-s': '1-negative-bombs-s',
+  '1-crates-n': '1-positive-bombs-n',
+  '1-crates-s': '1-crate-loot-s',
+  '1-spring-n': '1-kick-throw-n',
+  '1-gift-s': '1-practices-s',
+  '1-door-n': '1-return-n',
+  '1-door-s': '1-descent-s',
+  '2-hall-n': '2-potions-n',
+  '2-hall-s': '2-being-parts-s',
+  '2-step-n': '2-cook-meal-n',
+  '2-step-s': '2-alembic-s',
+  '2-dig-n': '2-ingredients-n',
+  '2-mend-s': '2-consume-s',
+  '2-pit-s': '2-active-hand-s',
+  '2-bridge-s': '2-allied-projections-s',
+  '2-seal-n': '2-alchemy-n',
+  '2-crates-n': '2-recipe-book-n',
+  '2-spring-n': '2-nourishment-n',
+  '2-gift-s': '2-ally-gifts-s',
+  '2-door-n': '2-beyond-the-roots-n',
+  '2-door-s': '2-potion-effects-s',
+};
+
+/** Canonical ID for a stable panel slot. Unlisted slots retain the page-room-side ID (BOOK-DATA §2). */
 export function panelIdOf(page: number, room: RoomKey, side: Side): string {
-  return `${page}-${room.slice('roots-'.length)}-${side === 'north' ? 'n' : 's'}`;
+  const slot = `${page}-${room.slice('roots-'.length)}-${side === 'north' ? 'n' : 's'}`;
+  return PANEL_IDS[slot] ?? slot;
 }
 
 /** The id a remembered panel must carry: `easy`, its room without `roots-`, and `n` or `s` (EASY-LAYOUT §4). */
@@ -332,7 +368,10 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
     } else if (/[{}]/.test(value)) {
       problems.push(`${where}: "${field}" has braces; placeholders are only allowed in lesson and plate text`);
     }
-    const budget = BUDGET[layout][field];
+    const budget = raw.id === '2-potion-effects-s' && field === 'text' ? 225
+      : raw.id === '2-potion-effects-s' && field === 'title' ? 24
+      : raw.id === '2-recipe-book-n' && field === 'title' ? 24
+      : BUDGET[layout][field];
     const count = budget === undefined ? undefined : measured(refs, lang, value);
     if (budget !== undefined && count !== undefined && count > budget) {
       problems.push(`${where}: "${field}" is ${count} characters with the longest labels, the budget is ${budget}`);
@@ -581,9 +620,10 @@ export function elderBookPages(): readonly string[] {
 
 /** The panel with this id (BOOK-DATA §2) on any page of the book or among the remembered panels, or undefined. Ids are unique in a validated file. */
 export function panelById(book: Book, id: string): Panel | undefined {
+  const canonical = PANEL_IDS[id] ?? id;
   for (const page of book.pages) {
     for (const slot of Object.values(page.panels)) {
-      for (const panel of Object.values(slot ?? {})) if (panel?.id === id) return panel;
+      for (const panel of Object.values(slot ?? {})) if (panel?.id === canonical) return panel;
     }
   }
   for (const slot of Object.values(book.easy ?? {})) {

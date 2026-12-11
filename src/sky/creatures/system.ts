@@ -1,3 +1,4 @@
+import type { Animal } from '../types';
 // SkyCreatures: every deity and minion of the realm, and their touch provider (docs/architecture/SKY.md §5.2).
 // Deities (C0) and minions (C1) are built here. Only the creatures of the player's floor move: the others are
 // parked (hidden, not updated). Nothing here sets alive to false (law 3.7).
@@ -5,6 +6,7 @@
 import type * as THREE from 'three';
 import type { Polarity } from '../../combat/polarity';
 import type { DamageKind } from '../../core/damage';
+import { grownScale } from '../../entities/growth';
 import type {
   CreatureDeps, DeityDef, FloorIndex, MinionDef, Place, SkyActor, SkyCreaturesApi, SkyFloorPlan, SkyHitMarksApi,
   SkyHost, TouchTarget, Vec3,
@@ -13,6 +15,7 @@ import { HitMarks } from '../render/hit-marks';
 import { CreatureView, HOLDER } from '../render/creature-view';
 import { Deity } from './deity';
 import { Minion } from './minion';
+import { pushSkyMinion } from './knockback';
 
 interface DeityEntry {
   deity: Deity;
@@ -122,6 +125,8 @@ export class SkyCreatures implements SkyCreaturesApi {
     return actor;
   }
 
+  deityOf(animal: Animal) { return this.deities.find(e=>e.actor.animal===animal)?.deity; }
+  restoreAlly(animal: Animal) { this.deityOf(animal)?.restoreWon(); }
   owns(id: number): boolean {
     return this.byId.has(id) || this.minionById.has(id);
   }
@@ -163,11 +168,24 @@ export class SkyCreatures implements SkyCreaturesApi {
   touch(id: number, polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
     const m = this.minionById.get(id);
     if (m) {
+      if (!m.actor.parked && m.actor.spawning <= 0) {
+        this.view.flash(id, polarity);
+        if (warm && typeof this.host.world === 'function') {
+          const world = this.host.world(), player = this.host.player().body;
+          pushSkyMinion(m.actor.body, player.x, player.z, (x, y, z) => world.solid(x, y, z));
+        }
+      }
+      if (m.actor.side === 'ally' && polarity === 'positive' && warm) this.growAlly(m.actor);
       m.minion.touch(polarity, warm, p, kind);
       return;
     }
     const e = this.byId.get(id);
     if (!e) return;
+    if (!e.actor.parked) this.view.flash(id, polarity);
+    if (e.actor.side === 'ally' && polarity === 'positive' && warm) {
+      this.growAlly(e.actor);
+      this.host.fx('gold', p.x, p.y, p.z, 12);
+    }
     e.deity.markShot();
     e.deity.touch(polarity, warm, p, kind);
     const a = e.actor;
@@ -175,6 +193,14 @@ export class SkyCreatures implements SkyCreaturesApi {
       e.marks.add({ x: p.x - a.body.x, y: p.y - a.body.y, z: p.z - a.body.z });
       e.seen = a.hits;
     }
+  }
+
+  /** A sky ally's visible size and physical box share a single scale. */
+  private growAlly(a: SkyActor) {
+    const old = a.scale ?? 1, next = grownScale(old);
+    a.body.hw *= next / old;
+    a.body.h *= next / old;
+    a.scale = next;
   }
 
   freeze(id: number, seconds: number): boolean {
@@ -186,13 +212,14 @@ export class SkyCreatures implements SkyCreaturesApi {
 
   /** Only the creatures of `floor` move; the others are parked (hidden, not updated) until the player comes back. */
   update(dt: number, floor: number) {
-    this.deps.puff.update(dt);
     this.contactDrain();
+    let progress: Parameters<SkyHost['bar']>[0] = null;
     for (const e of this.deities) {
       const on = e.def.floor === floor;
       e.actor.parked = !on;
       if (!on) continue;
       e.deity.update(dt);
+      progress = { name: `sky.deity.${e.actor.animal}`, hits: e.actor.hits, target: e.def.hits };
       const parts = this.view.parts(e.actor.id);
       if (parts) e.def.model.progress(parts, e.actor.hits / e.def.hits);
     }
@@ -207,6 +234,7 @@ export class SkyCreatures implements SkyCreaturesApi {
       if (parts) m.def.model.react(parts, m.actor.hits / Math.max(1, m.def.hitsToTurn));
     }
     this.view.update(dt, this.all());
+    this.host.bar(progress);
   }
 
   private contactNext = -Infinity;

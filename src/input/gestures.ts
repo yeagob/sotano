@@ -109,14 +109,7 @@ export class PressTravel {
 /** How one press on the practice card ended (#375): where it started and ended, and how far it travelled in pixels. */
 export interface PressRelease { startedOnCard: boolean; endedOnCard: boolean; endedOnClose: boolean; travel: number }
 
-/**
- * The practice card's close rule (#375). A press closes the card only when it is a tap: its travel never passed the
- * tap slop, so a drag, a scroll or a mouse look never closes it. A press that starts on the card closes it only when
- * it ends on the card's close control ("Tap to continue"). A press that starts elsewhere closes it unless it ends on
- * the card's text.
- */
+/** A tap anywhere dismisses the card; a drag or scroll never does (#715). */
 export function practiceReleaseCloses(r: PressRelease): boolean {
-  if (r.travel > TAP_SLOP) return false;
-  if (r.startedOnCard) return r.endedOnClose;
-  return r.endedOnClose || !r.endedOnCard;
+  return r.travel <= TAP_SLOP;
 }

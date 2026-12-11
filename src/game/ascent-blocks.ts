@@ -10,6 +10,7 @@
 
 import { SEQUENCE, SEQUENCE_IDS, lineKey, type Sequence, type SequenceId } from '../content/presences/meditations';
 import type { VoicePlayer } from '../audio/meditation-voice';
+import { FINALE_HANDOFF } from '../sky/totality/finale-timing';
 
 /** The cycle's timings and levels, the only place they are written (seconds; levels are shares of the app's volume). */
 export const ASCENT_BLOCKS = {
@@ -187,13 +188,26 @@ export class AscentBlocks {
   }
 
   /** The rise into the Sun begins: the music fades, no reflection begins (the one spoken ends on its own), the sky clears. */
-  end() {
+  end(fadeS: number = ASCENT_BLOCKS.END_FADE_S) {
     if (this.endedAt >= 0) return;
     this.endedAt = this.t;
     this.paused = this.away = false;
-    if (this.playing) this.music[this.turn].stop(ASCENT_BLOCKS.END_FADE_S);
+    if (this.playing) this.music[this.turn].stop(fadeS);
     this.playing = null;
     this.clips = [];
+  }
+
+  /** Hand over to Unity without another reflection, or a late word over the new bells. */
+  handoff(elapsed: number) {
+    if (!this.ended) {
+      this.end(FINALE_HANDOFF.TRACK_FADE);
+      // The alternating previous player can still have a reverberant tail.
+      for (const m of this.music) m.setLevel(0, 0.65);
+    }
+    if (elapsed < FINALE_HANDOFF.VOICE_WAIT || !this.clip) return;
+    const c = this.clip;
+    this.clip = null;
+    c.stop(FINALE_HANDOFF.VOICE_FADE);
   }
 
   /** A new run: everything stops at once (eased, never cut). */

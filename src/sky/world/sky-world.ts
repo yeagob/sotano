@@ -23,11 +23,11 @@
 
 import { elemByte } from '../../content/elements';
 import { AIR, mat } from '../../content/materials';
-import { ExceptionKind, type SkyLayout, type SkyWorldApi, type SkyWorldStats } from '../types';
+import { ExceptionKind, type SkyLayout, type Shape, type SkyWorldApi, type SkyWorldStats } from '../types';
 import { chunkKey, glows } from '../../world/world';
 import { CACHE_CHUNKS, ChunkCache, type SkyChunk } from './cache';
 import { formulaAt, formulaElemAt, SKY_NCX, SKY_NCY, SKY_NCZ, SKY_SX, SKY_SY, SKY_SZ, skyChunk, skyChunkOf } from './shape-index';
-import { CHUNK, rasterise } from './shapes';
+import { boundsOf, CHUNK, rasterise } from './shapes';
 
 export { SKY_NCX, SKY_NCY, SKY_NCZ, SKY_SX, SKY_SY, SKY_SZ, skyChunk } from './shape-index';
 
@@ -70,8 +70,26 @@ export class SkyWorld implements SkyWorldApi {
   private readonly heap: Timed[] = [];
   private readonly cache: ChunkCache;
 
-  constructor(readonly layout: SkyLayout, opts?: { cacheChunks?: number }) {
+  constructor(public layout: SkyLayout, opts?: { cacheChunks?: number }) {
     this.cache = new ChunkCache(opts?.cacheChunks ?? CACHE_CHUNKS);
+  }
+
+  replaceLayout(layout: SkyLayout, touched: readonly Shape[]) {
+    this.layout = layout;
+    const chunks = new Set<number>();
+    for (const shape of touched) {
+      const [x0,y0,z0,x1,y1,z1] = boundsOf(shape);
+      for (let z=z0>>4; z<=z1>>4; z++) for (let y=y0>>4; y<=y1>>4; y++) for (let x=x0>>4; x<=x1>>4; x++) chunks.add(skyChunk(x,y,z));
+    }
+    for (const key of chunks) {
+      this.cache.delete(key);
+      const x=key%SKY_NCX,y=Math.floor(key/SKY_NCX)%SKY_NCY,z=Math.floor(key/(SKY_NCX*SKY_NCY));
+      for(const [dx,dy,dz] of [[0,0,0],[-1,0,0],[1,0,0],[0,-1,0],[0,1,0],[0,0,-1],[0,0,1]]) {
+        const ck=chunkKey(x+dx,y+dy,z+dz);
+        this.dirty.add(ck); this.elemDirty.add(ck);
+      }
+    }
+    this.version++; this.elemVersion++;
   }
 
   // ───────────── addressing ─────────────

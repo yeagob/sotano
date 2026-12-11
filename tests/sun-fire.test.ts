@@ -8,8 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { PALETTE, type PalToken } from '../src/content/palette';
 import { SKY_TOTALITY_PALETTE } from '../src/content/palette/sky-totality';
 import {
-  CORONA_FULL_AT, CORONA_SHELLS, SUN_FIRE, SUN_PERIODS, SunView, coronaFade,
+  CORONA_FULL_AT, CORONA_SHELLS, SUN_FIRE, SUN_PERIODS, SUN_REVEAL, SunView, coronaFade, sunRevealOpacity, sunRevealScale,
 } from '../src/sky/render/sun';
+import { SOLAR_PLASMA } from '../src/sky/render/sun-plasma';
 
 // CIE76 after Machado 2009 (the maths of tests/art.test.ts)
 type Rgb = [number, number, number];
@@ -61,9 +62,58 @@ describe('the Sun of fire: colour', () => {
 describe('the Sun of fire: shape and motion', () => {
   const volume = { x: 0, y: 700, z: 0, r: 30 };
 
+  it('grows continuously from a pinpoint, never snaps at the former 640 threshold, and reaches the unchanged size', () => {
+    const { start, solid, full, point } = SUN_REVEAL;
+    expect(sunRevealScale(start)).toBe(point);
+    expect(sunRevealOpacity(start)).toBe(0);
+    expect(sunRevealScale(624)).toBeLessThan(.03);
+    expect(sunRevealScale(640)).toBeLessThan(.08);
+    expect(sunRevealOpacity(solid)).toBe(1);
+    expect(sunRevealScale(full)).toBe(1);
+    expect(sunRevealScale(964)).toBe(1);
+    for (let y = 600; y <= 800; y += .25) {
+      expect(sunRevealScale(y + .25)).toBeGreaterThanOrEqual(sunRevealScale(y));
+      expect(sunRevealScale(y + .25) - sunRevealScale(y)).toBeLessThan(.003);
+      expect(sunRevealOpacity(y + .25)).toBeGreaterThanOrEqual(sunRevealOpacity(y));
+    }
+  });
+
+  it('shrinks all art together without changing the far anchor, fades every layer, and reverses at the same altitudes', () => {
+    const root = new THREE.Group(), vol = { x: 25, y: 964, z: 15, r: 30 };
+    const view = new SunView(root, vol), anchor = root.children[0], art = anchor.children[0];
+    const sample = (y: number) => {
+      const eye = new THREE.Vector3(-12, y, -10);
+      view.update(eye, 0);
+      const mats = new Set<THREE.Material>();
+      art.traverse(o => {
+        if ((o as THREE.Mesh).isMesh) mats.add((o as THREE.Mesh).material as THREE.Material);
+      });
+      const distance = vol.y - y;
+      if (distance > 150) {
+        expect(anchor.position.distanceTo(eye)).toBeCloseTo(150);
+        expect(anchor.position.clone().sub(eye).normalize().dot(new THREE.Vector3(vol.x, vol.y, vol.z).sub(eye).normalize())).toBeCloseTo(1);
+      }
+      return { visible: anchor.visible, scale: art.scale.x, opacity: [...mats].map(m => m.opacity) };
+    };
+    const hidden = sample(620), point = sample(628), mid = sample(700), full = sample(760);
+    expect(hidden.visible).toBe(false);
+    expect(hidden.opacity.every(o => o === 0)).toBe(true);
+    expect(point.visible).toBe(true);
+    expect(point.scale).toBeLessThan(.04);
+    expect(point.opacity.length).toBeGreaterThan(7);
+    expect(point.opacity.every((o, i) => o > 0 && o < full.opacity[i])).toBe(true);
+    expect(mid.scale).toBeGreaterThan(point.scale);
+    expect(full.scale).toBe(1);
+    expect(sample(700)).toEqual(mid);
+    expect(sample(628)).toEqual(point);
+    expect(sample(620)).toEqual(hidden);
+    expect(sample(964).scale).toBe(1);
+    view.dispose();
+  });
+
   it('every period of its motion is 2 s or longer (the 3 Hz rule, with room)', () => {
-    const periods = [SUN_PERIODS.core, ...SUN_PERIODS.bloom, ...SUN_PERIODS.shells, ...SUN_PERIODS.tongues, SUN_PERIODS.turn];
-    expect(periods.length).toBeGreaterThan(10);
+    const periods = [SUN_PERIODS.core, ...SUN_PERIODS.bloom, ...SUN_PERIODS.shells, SOLAR_PLASMA.minPeriod];
+    expect(periods.length).toBeGreaterThanOrEqual(7);
     for (const p of periods) expect(p).toBeGreaterThanOrEqual(2);
   });
 
@@ -88,10 +138,10 @@ describe('the Sun of fire: shape and motion', () => {
   it('the disc has the Sun\'s volume radius; the view stays small and leaves nothing behind', () => {
     const root = new THREE.Group();
     const view = new SunView(root, volume);
-    const disc = root.children[0].children[0] as THREE.Mesh<THREE.SphereGeometry>;
+    const disc = root.children[0].children[0].children[0] as THREE.Mesh<THREE.SphereGeometry>;
     expect(disc.geometry.parameters.radius).toBe(volume.r);
     expect(disc.material).toBeInstanceOf(THREE.MeshBasicMaterial);
-    // the new fire (face, tongues, blooms) is a few hundred triangles, on top of the disc and the shells
+    // The full face (including two plasma layers) stays within a small fixed triangle budget.
     let extra = 0;
     disc.traverse(o => {
       const m = o as THREE.Mesh;
@@ -100,7 +150,7 @@ describe('the Sun of fire: shape and motion', () => {
       extra += (g.index ? g.index.count : g.attributes.position.count) / 3;
     });
     expect(extra).toBeGreaterThan(50);
-    expect(extra).toBeLessThanOrEqual(400);
+    expect(extra).toBeLessThanOrEqual(900);
     view.dispose();
     expect(root.children.length).toBe(0);
   });
@@ -108,7 +158,7 @@ describe('the Sun of fire: shape and motion', () => {
   it('the face follows the eye and is hidden inside the Sun', () => {
     const root = new THREE.Group();
     const view = new SunView(root, volume);
-    const face = root.children[0].children[0].children[0];
+    const face = root.children[0].children[0].children[0].children[0];
     view.update({ x: 0, y: 700, z: 100 }, 0.5);
     expect(face.visible).toBe(true);
     view.update({ x: 0, y: 700, z: 20 }, 0.5);
@@ -122,7 +172,7 @@ describe('the Sun of fire: shape and motion', () => {
     expect(coronaFade(CORONA_FULL_AT + 100, volume.r)).toBe(1);
     const root = new THREE.Group();
     const view = new SunView(root, volume);
-    const shells = root.children[0].children.slice(1) as THREE.Mesh[];
+    const shells = root.children[0].children[0].children.slice(1) as THREE.Mesh[];
     expect(shells.length).toBe(CORONA_SHELLS.length);
     view.update({ x: 0, y: 700, z: CORONA_FULL_AT }, 3.3);
     expect(shells.map(s => (s.material as THREE.Material).opacity)).toEqual(CORONA_SHELLS.map(s => s.opacity));

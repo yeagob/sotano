@@ -17,7 +17,7 @@ Stored energy leaves the body through the ground it lands on.
 
 ## What it does
 
-Landing from a fall of about two blocks or more sends a shockwave out of your feet: 4.25 blocks, 8 points to every projection in it, shoved back hard. The ground under your feet takes a light mark (10% of your excavation strength, the `mining` stat, per landing) that builds up with every landing: one landing does not break a normal block, repeated landings on the same spot do.
+Landing from a fall of about two blocks or more sends a shockwave out of your feet: 4.25 blocks, 8 points to every projection in it, shoved back hard. The ground under your feet takes a light mark (10% of your excavation strength, the `mining` stat, per landing) that builds up with every landing: the first landing on an intact block cannot break it and leaves at least one HP (or its original HP if smaller); later landings on that damaged block can break it, even on sand or ice.
 
 The wave is a ring on the ground that expands to its full radius in 0.35 s, with a light camera shake and vibration where the device supports it. With reduced motion the ring is drawn whole and only fades, and the camera does not shake; the vibration stays.
 

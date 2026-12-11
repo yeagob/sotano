@@ -1,0 +1,72 @@
+/* Bottom-stage dialogue keeps the speaking face visible and inherits the HUD's slate/palette. */
+.ego-dialogue {
+  position: fixed;
+  z-index: 31;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(42rem, calc(100vw - 24px));
+  max-height: min(54dvh, 30rem);
+  padding: clamp(10px, 2.2vw, 22px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  color: var(--ui-text);
+}
+.ego-dialogue__header { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; }
+.ego-dialogue__header h2 { margin: 0; font-size: clamp(.9rem, 3vw, 1.2rem); color: var(--ui-gold); }
+.ego-dialogue__progress { flex: none; margin: 0; color: var(--ui-text-2); font-variant-numeric: tabular-nums; }
+.ego-dialogue__passage p { margin: .55em 0; line-height: 1.35; }
+.ego-dialogue__question { font-weight: bold; }
+.ego-dialogue__choices { display: flex; gap: 8px; }
+.ego-dialogue__choices button { flex: 1; min-height: 44px; min-width: 0; padding: 6px 10px; white-space: normal; overflow-wrap: anywhere; }
+.ego-dialogue__choices button:focus-visible { outline: 2px solid var(--ui-gold); outline-offset: -3px; }
+@media (max-width: 380px) { .ego-dialogue__choices { flex-direction: column; } }
+.ego-dialogue__choices button {
+  font: inherit;
+  font-weight: bold;
+  color: var(--ui-text);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-line);
+  box-shadow: inset 1px 1px 0 var(--ui-bevel-hi);
+  clip-path: var(--cut);
+  cursor: pointer;
+}
+.ego-dialogue__choices button:hover,
+.ego-dialogue__choices button:focus-visible { color: var(--ui-gold); border-color: var(--ui-gold); }
+
+/* A wide bottom slate crosses the face's mouth when the landscape camera is close.
+   Leave the center of the arena clear and scroll only the prose when height is tight. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 430px) {
+  .ego-dialogue {
+    display: flex;
+    flex-direction: column;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    right: max(12px, env(safe-area-inset-right));
+    left: auto;
+    transform: none;
+    width: min(22rem, 34vw);
+    max-height: calc(100dvh - max(36px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom)));
+    padding: 12px;
+  }
+  .ego-dialogue__header { flex: none; }
+  .ego-dialogue__header h2 { font-size: .95rem; }
+  .ego-dialogue__passage {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  .ego-dialogue__choices { flex: none; }
+  .ego-dialogue__choices button { min-width: 44px; }
+}
+
+@media (orientation: landscape) and (260px < height <= 500px) and (430px <= width <= 680px) {
+  .ego-dialogue__choices { flex-direction: column; }
+}
+
+@media (orientation: landscape) and (max-height: 260px) and (min-width: 430px) {
+  .ego-dialogue { padding: 8px; }
+  .ego-dialogue__choices button { padding: 4px; }
+}

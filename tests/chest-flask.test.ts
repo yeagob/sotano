@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RunRandom } from '../src/core/rng';
 import { CHEST_FLASK_FOOD, CHEST_FLASK_MEALS, CHEST_FLASK_POTIONS } from '../src/content/tables/chests';
 import { POTIONS, POTION_IDS } from '../src/content/potions';
-import { chestFlaskChance, rollChestFlask } from '../src/game/chest-draws';
+import { chestFlaskChance, rollChestKeyBonus, rollChestFlask } from '../src/game/chest-draws';
 
 const ROLLS = 20000;
 const SIM_ROLLS = 100000;
@@ -53,4 +53,17 @@ describe('chest potions and food (#526, #610)', () => {
     expect(Math.abs(noPractice / ROLLS - rate)).toBeLessThan(0.012);
     expect(Math.abs(withPractice / ROLLS - 0.1)).toBeLessThan(0.012);
   });
+  it.each([[0, 0], [1, 0.05], [2, 0.10], [3, 0.15]])('bounded %i-key bonus lane for practice or blood', (keys, rate) => {
+    const rr = new RunRandom(0x918);
+    let practice = 0, blood = 0;
+    for (let i = 0; i < ROLLS; i++) {
+      const bonus = rollChestKeyBonus(rr.fork('chest', 'key-bonus', i, keys), keys, false, false);
+      practice += Number(bonus === 'practice'); blood += Number(bonus === 'blood');
+      expect(rollChestKeyBonus(rr.fork('chest', 'locked', i), keys, false, true)).toBeNull();
+      expect(rollChestKeyBonus(rr.fork('chest', 'practice', i), keys, true, false)).not.toBe('practice');
+    }
+    expect(Math.abs(practice / ROLLS - rate)).toBeLessThan(0.012);
+    expect(Math.abs(blood / ROLLS - rate)).toBeLessThan(0.012);
+  });
+
 });

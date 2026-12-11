@@ -4,6 +4,8 @@
 // refuses writes. Pure module: no DOM calls, no three.js. IndexedDB is reached through globalThis, so the
 // module loads in Node.
 
+import { canReplayGeneration } from '../core/seed';
+
 export const RUN_STORE_DB = 'the-roots';
 export const RUN_STORE_OBJECT = 'run';
 export const RUN_STORE_KEY = 'current';
@@ -36,11 +38,11 @@ export type RunClass = 'resumable' | 'discard' | 'readOnly';
 
 /**
  * RUN-SAVE §9.2. A stored run from a newer build (higher version in either number) is read-only, even when
- * the other number is lower: a mixed run is never destroyed. A lower version is discarded. Equal is resumable.
+ * the other number is lower: a mixed run is never destroyed. A replayable generator and an equal run schema can resume; other older versions cannot.
  */
 export function classifyStored(header: RunVersions, build: RunVersions): RunClass {
   if (header.runVersion > build.runVersion || header.genVersion > build.genVersion) return 'readOnly';
-  if (header.runVersion < build.runVersion || header.genVersion < build.genVersion) return 'discard';
+  if (header.runVersion < build.runVersion || !canReplayGeneration(header.genVersion, build.genVersion)) return 'discard';
   return 'resumable';
 }
 

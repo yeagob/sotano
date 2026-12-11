@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { Intents, intentFromStats, type IntentHooks } from '../src/combat/intents';
 import { SOURCE, EL_FIRE, EL_LAVA, elemByte } from '../src/content/elements';
 import { BASE_STATS, computeStats, type StatMod } from '../src/core/stats';
+import { RunRandom } from '../src/core/rng';
 import { createBus } from '../src/game/events';
 import { ITEM_BY_ID } from '../src/content/items';
 import { validateItem } from '../src/items/validate';
@@ -46,6 +47,7 @@ function rig(lavaWalk: number, body: Partial<Body> = { x: 5.5, y: 0, z: 5.5 }) {
   const player = { id: 0, hp: 8, breath: 8, body: b, forward: null };
   const g = Object.assign(Object.create(Game.prototype), {
     world,
+    rng: new RunRandom(1, 51), // this pre-burial fixture exercises the original lava practice
     bus: createBus(),
     player,
     playerIn: new Set(),

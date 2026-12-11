@@ -52,6 +52,8 @@ export interface ElementHost {
   /** Seed for spread rolls (`fork('elements')`): each roll is a hash of (seed, cell, tick), so
    *  one fire never changes another's luck. */
   seed: number;
+  /** Optional authored water volume: visible/swimmable but isolated from fluid propagation. */
+  heldWater?(x:number,y:number,z:number):boolean;
   /** Solid for fluids: blocks and closed doors. */
   blocked(x: number, y: number, z: number): boolean;
   /** A flammable block is about to catch (fire or lava). Return false if an item stopped it.
@@ -232,7 +234,7 @@ export class ElementSim {
 
   private read(x: number, y: number, z: number, i: number, changes: Change[], reactions: Reaction[], catches: Catch[]) {
     const w = this.world;
-    if (w.getAt(i) !== AIR) return;
+    if (w.getAt(i) !== AIR || this.host.heldWater?.(x,y,z)) return;
     const b = w.elemAtIndex(i), kind = elemKind(b), level = elemLevel(b);
     if (this.host.blocked(x, y, z) && !b) return; // a closed door holds fluids back
     // 1. flow: anything but a fluid source takes its state from its neighbours
@@ -297,7 +299,7 @@ export class ElementSim {
   private flowAt(x: number, y: number, z: number): number {
     const w = this.world;
     // falling: the same column keeps the level that fed it
-    const above = w.elemAt(x, y + 1, z), ak = elemKind(above);
+    const above = this.host.heldWater?.(x,y+1,z) ? 0 : w.elemAt(x, y + 1, z), ak = elemKind(above);
     let water = 0, lava = 0;
     if ((ak === EL_WATER || ak === EL_LAVA) && !this.blocked(x, y + 1, z)) {
       if (ak === EL_WATER) water = elemLevel(above); else lava = elemLevel(above);
@@ -305,7 +307,7 @@ export class ElementSim {
       return elemByte(ak, ak === EL_WATER ? water : lava, true);
     }
     for (const [dx, , dz] of SIDE4) {
-      const nx = x + dx, nz = z + dz, nb = w.elemAt(nx, y, nz), nk = elemKind(nb);
+      const nx = x + dx, nz = z + dz, nb = this.host.heldWater?.(nx,y,nz) ? 0 : w.elemAt(nx, y, nz), nk = elemKind(nb);
       if (nk !== EL_WATER && nk !== EL_LAVA) continue;
       if (!this.rests(nx, y, nz, nk)) continue;
       const lv = elemLevel(nb) - ELEMENTS[nk]!.fluid!.drop;

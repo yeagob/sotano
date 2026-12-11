@@ -35,6 +35,8 @@ export class AchievementKeeper {
   private queue: AchievementNotice[] = [];
   /** False in the sandbox and the lab: nothing is tracked, queued or written. */
   live = true;
+  /** Whether a debug command has barred new achievements for this run. */
+  debugRun = false;
 
   constructor(private readonly record: LoadedMeta, private readonly store: MetaStore) {}
 
@@ -55,7 +57,7 @@ export class AchievementKeeper {
    * unlocks is queued as one notice, in catalogue order, with the level it brings. Returns the new notices.
    */
   track(event: string, payload: Payload, now: number): AchievementNotice[] {
-    if (!this.live || this.record.readOnly) return [];
+    if (!this.live || this.debugRun || this.record.readOnly) return [];
     const before = { achievements: this.record.achievements, counts: this.record.counts };
     const r = track(before, event, payload, now, ACHIEVEMENTS);
     if (r.state === before) return [];
@@ -168,12 +170,15 @@ export class AchievementKeeper {
   /** Whether every variation of every projection has been seen: the criterion of `bestiary.full` (issue #360). */
   get bestiaryComplete(): boolean { return bestiaryComplete(this.record.firsts); }
 
+  /** Whether a practice was legitimately acquired in any run. Uses the existing personal record. */
+  discoveredPractice(id: string): boolean { return this.record.firsts?.practices?.includes(id) ?? false; }
+
   /**
    * Records a first time for the completion percentage (COMPLETION.md): the id is kept once, saved at once like an unlock.
    * Returns whether it was new. Nothing is written in the sandbox, the lab or a read-only record.
    */
   recordFirst(kind: FirstKind, id: string): boolean {
-    if (!this.live || this.record.readOnly) return false;
+    if (this.debugRun || !this.live || this.record.readOnly) return false;
     const have = this.record.firsts?.[kind] ?? [];
     if (have.includes(id)) return false;
     this.record.firsts = { ...emptyFirsts(), ...this.record.firsts, [kind]: [...have, id] };

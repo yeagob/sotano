@@ -13,7 +13,51 @@ export const SEED_LENGTH = 8;
  * Bumped by hand at releases when generation changes enough that old codes produce different
  * runs. It is shown next to the code ("ABCD EFGH · v1"); it is not mixed into the root.
  */
-export const GEN_VERSION = 50;
+export const WEST_SEA_GENERATION = 53;
+/** Same west-sea layout, with native kitchens and laboratories in the outer landmarks. */
+export const OUTER_STATIONS_GENERATION = 54;
+export const TREE_LABS_GENERATION = 55;
+/** Harbour approach and deeper submerged tunnel, first built together in generation 56. */
+export const PORT_DEEP_DIVE_GENERATION = 56;
+export const CLOUD_SANCTUARIES_GENERATION = 57;
+/**
+ * The alembic on the top pad of the giant tree (issue #379). It changes the stars story, so
+ * generation 57 can no longer replay (see REPLAYABLE below).
+ */
+export const TOP_ALEMBIC_GENERATION = 58;
+export const GEN_VERSION = TOP_ALEMBIC_GENERATION;
+
+/** The approach, skiff, deeper dive, reef and sunset are one audited coastal layout family. */
+export function usesHarbourUpgrade(version: number): boolean {
+  return version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION;
+}
+
+/** The cloud sanctuaries and their gifts and checkpoints: generation 57, and 58 which keeps them (issue #379). */
+export function usesCloudSanctuaries(version: number): boolean {
+  return version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION;
+}
+
+/** Explicit map family: do not infer geography from an unrecognized later version. */
+export function usesWestSea(version: number): boolean {
+  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION;
+}
+const REPLAYABLE: Readonly<Record<number, readonly number[]>> = {
+  [TOP_ALEMBIC_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION],
+  [CLOUD_SANCTUARIES_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION],
+  51: [50], 52: [50, 51], [WEST_SEA_GENERATION]: [50, 51, 52],
+  [OUTER_STATIONS_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION],
+  [TREE_LABS_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION],
+  [PORT_DEEP_DIVE_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION],
+};
+/** Only explicitly audited generators are replayable; this is not a sliding window. */
+export function canReplayGeneration(saved: number, build = GEN_VERSION): boolean {
+  return saved === build || REPLAYABLE[build]?.includes(saved) === true;
+}
+/** Only an explicitly versioned valid seed link may start an old generator. */
+export function sharedGeneration(seed: string | null, v: string | null): number {
+  const requested = v === '50' || v === '51' || v === '52' || v === '53' || v === '54' || v === '55' || v === '56' ? Number(v) : GEN_VERSION;
+  return seed !== null && decodeSeed(seed) !== null && canReplayGeneration(requested) ? requested : GEN_VERSION;
+}
 
 /** A fresh random 32-bit root (crypto when available). */
 export function randomRoot(): number {

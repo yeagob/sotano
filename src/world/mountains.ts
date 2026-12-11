@@ -31,6 +31,7 @@ import {
   BEDROCK, LAVA_FLOOR, LAVA_TOP, RELIEF_LOW, ROOT_BUSH, ROOT_CHANCE, ROOT_NONE, SEA,
   TRAP_DEPTH, TREE_REACH, canopyAt, groundHeight, groundRelief, reliefRamp, rootOf, rootRoll, trunkOf,
 } from './void';
+import type { OuterLandmarkFactory } from './outer-landmark';
 import { BIOME, BIOME_R, Biomes, ICE_CRUST, PEAK_HIGH, SAND_DEPTH, SPIRE_CHANCE, type Structure } from './biomes';
 import { DEEP_SAND, basinBlend, basinHeight, inWormDesert, wormDesertDistance } from './worm-desert';
 
@@ -144,7 +145,7 @@ export class Mountains {
   readonly biomes: Biomes;
 
   /** (cx, cz): the tree's axis; `surfaceY`: the grass; `inner`: the dungeon array's size (sx, sz). */
-  constructor(rng: Rng, readonly cx: number, readonly cz: number, readonly surfaceY: number, private inner: { sx: number; sz: number }) {
+  constructor(rng: Rng, readonly cx: number, readonly cz: number, readonly surfaceY: number, private inner: { sx: number; sz: number }, outer?: OuterLandmarkFactory, genVersion = 52) {
     const base = rng.range(0, Math.PI * 2);
     for (let k = 0; k < PASSES; k++) this.passes.push(base + (k * Math.PI * 2) / PASSES + rng.range(-0.25, 0.25));
     for (let k = 0; k < PASSES; k++) {
@@ -161,7 +162,11 @@ export class Mountains {
       this.stairSlot.push(this.open(a, PLAIN_R) >= 1 ? this.stairs.push(a) - 1 : -1);
     }
     for (const rd of this.ridges) this.summits.push([Math.round(cx + Math.cos(rd.peak) * CREST_R), Math.round(cz + Math.sin(rd.peak) * CREST_R)]);
-    this.biomes = new Biomes(this.noise, cx, cz);
+    this.biomes = new Biomes(this.noise, cx, cz, genVersion);
+    if (outer) {
+      const { village, temple } = this.biomes;
+      this.biomes.attachOuterLandmarks(outer({ seed: this.noise, cx, cz, village, temple, ground: (x, z) => this.heightOf(x, z) }));
+    }
   }
 
   /** The crest's height at an angle: the ridge's own line, and its summit. Never above PEAK. */
@@ -195,7 +200,7 @@ export class Mountains {
       // the worm's basin (worm-desert/README.md): the dunes flatten into a low swell of deep sand
       const k = basinBlend(wormDesertDistance(this.cx, this.cz, x, z));
       if (k > 0) h += (basinHeight(x, z) - h) * k;
-      return Math.max(RELIEF_LOW, Math.min(PEAK_HIGH, Math.round(h)));
+      return Math.max(this.biomes.deepPortFloor(x, z) ?? RELIEF_LOW, Math.min(PEAK_HIGH, Math.round(h)));
     }
     if (r <= PLAIN_R || r >= FOOT_R) return 0;
     for (const [sx, sz] of this.summits) if (sx === x && sz === z) return PEAK;
@@ -444,7 +449,8 @@ export class Mountains {
   /** Whether the column (x, z) is the worm's deep sand (worm-desert/README.md): no lava under it, no lava trap. */
   deepAt(x: number, z: number): boolean {
     return this.voidAt(x, z) && inWormDesert(this.cx, this.cz, Math.floor(x), Math.floor(z));
-  }
+  }
+
   trapped(x: number, y: number, z: number): boolean {
     const fx = Math.floor(x), fz = Math.floor(z);
     return this.voidAt(fx, fz) && !this.deepAt(fx, fz) && Math.floor(y) <= this.surfaceY + this.height(fx, fz) - TRAP_DEPTH;
@@ -454,6 +460,11 @@ export class Mountains {
   /** Whether a point lies in the Void's cavern: under the crust, above the sea. The air there is open to the horizon. */
   cavernAt(x: number, y: number, z: number): boolean {
     return this.voidAt(Math.floor(x), Math.floor(z)) && y > this.surfaceY + LAVA_TOP + 1 && y < this.groundAt(Math.floor(x), Math.floor(z)) - TRAP_DEPTH;
+  }
+
+  /** A saved terrain exception exists here, even if a placed block is the same material as the formula. */
+  hasEdit(x: number, y: number, z: number): boolean {
+    return this.edits.get(chunkNum(x >> 4, y >> 4, z >> 4))?.has(localOf(x, y, z)) ?? false;
   }
 
   /** Records an exception (WORLD-STORAGE §5.1): a cell set back to its formula keeps none, unless it

@@ -124,6 +124,7 @@ export function treeRoundMap(t: TreeShape, i: number, gifts: readonly (readonly 
 
 /** The sky's plans as the map reads them (src/sky/types.ts SkyPlans): the halls, the gates, the floors' places. */
 export interface SkyShape {
+  clouds?: boolean;
   cx: number; cz: number;
   /** Deck first (floor 0), then the five halls: their air radius. */
   halls: readonly { floor: number; y0: number; radius: number }[];
@@ -140,13 +141,13 @@ export interface SkyShape {
 /** The map of sky floor `n` (0 the deck, 1–5 the halls). `open[n − 1]` says whether floor n's way up is open. */
 export function skyRoundMap(s: SkyShape, n: number, open: readonly boolean[]): RoundMap {
   const hall = s.halls.find(h => h.floor === n) ?? s.halls[0];
-  const outer = s.trunkRadius(s.halls[Math.max(1, Math.min(n, s.halls.length - 1))].y0);
+  const outer = s.clouds ? hall.radius : s.trunkRadius(s.halls[Math.max(1, Math.min(n, s.halls.length - 1))].y0);
   const m: RoundMap = {
     id: `sky:${n}:${open.map(o => (o ? 1 : 0)).join('')}`,
     cx: s.cx, cz: s.cz, reach: (n === 0 ? hall.radius : outer) + 2, floors: [], walls: [], limbs: [], places: [], rooms: [], crown: null, marks: [],
     level: { at: n, of: s.halls.length },
   };
-  if (n === 0) {
+  if (n === 0 && !s.clouds) {
     // the deck: a disc of cloud round the foot of the trunk, which stands on it solid; its way in is the foot well
     m.floors.push({ x: s.cx, z: s.cz, r: hall.radius });
     m.walls.push({ x: s.cx, z: s.cz, r0: 0, r1: outer });
@@ -154,7 +155,7 @@ export function skyRoundMap(s: SkyShape, n: number, open: readonly boolean[]): R
     return m;
   }
   m.floors.push({ x: s.cx, z: s.cz, r: hall.radius });
-  m.walls.push({ x: s.cx, z: s.cz, r0: hall.radius, r1: outer });
+  if (!s.clouds) m.walls.push({ x: s.cx, z: s.cz, r0: hall.radius, r1: outer });
   for (const p of s.places[n - 1] ?? []) {
     const x0 = Math.round(p.x - (p.w - 1) / 2), z0 = Math.round(p.z - (p.d - 1) / 2);
     m.places.push({ x0, z0, x1: x0 + p.w - 1, z1: z0 + p.d - 1 });
@@ -162,7 +163,7 @@ export function skyRoundMap(s: SkyShape, n: number, open: readonly boolean[]): R
   const below = n === 1 ? s.door : s.gates[n - 2];
   if (below) m.marks.push({ kind: 'down', x: below.x, z: below.z });
   const up = s.gates[n - 1];
-  if (up) m.marks.push({ kind: open[n - 1] ? 'up' : 'closed', x: up.x, z: up.z });
+  if (up && (!s.clouds || open[n - 1])) m.marks.push({ kind: open[n - 1] ? 'up' : 'closed', x: up.x, z: up.z });
   return m;
 }
 

@@ -81,7 +81,7 @@ Decisions taken on the owner's behalf (review these):
 7. **The icons are first drafts** (`touchCrouch` was removed with the button; the practice icons `fartlek` and `balasana` are not through the art gate, `sotano-art` §0).
 8. **No crafting recipe yet** (rule 14 of `sotano-items`): the crafting table does not cover practices yet. The alembic brews each effect for a while instead (§9).
 9. **GEN_VERSION** is not bumped in this package (38 is already the value on the integration branch). The golden pins in `tests/rng.test.ts` and `tests/roots-easy.test.ts` are expected to fail until the orchestrator re-records them.
-10. **The potions' names, recipes and duration** (Stride Tonic, Folding Tincture, a body mind with or without dirt, 3 sealed rooms) are proposals (#262, #263).
+10. **The potions' names, recipes and duration** (Stride Tonic, Folding Tincture, a body mind with or without dirt, 180 seconds) are proposals (#262, #263).
 
 ## 9. The potions (#262, #263)
 
@@ -89,7 +89,7 @@ Both effects can also be brewed at the alembic, as easy potions, so a run withou
 
 | Potion | Bulb | Stat | Duration | Recipe |
 |---|---|---|---|---|
-| Stride Tonic | a mind of a body pattern | `run` +1 | 3 sealed rooms (4 with ice) | [STRIDE-TONIC](../laboratory/recipes/STRIDE-TONIC.md) |
-| Folding Tincture | a mind of a body pattern and dirt | `crouch` +1 | 3 sealed rooms (4 with ice) | [FOLDING-TINCTURE](../laboratory/recipes/FOLDING-TINCTURE.md) |
+| Stride Tonic | a mind of a body pattern | `run` +1 | 180 seconds (240 with ice) | [STRIDE-TONIC](../laboratory/recipes/STRIDE-TONIC.md) |
+| Folding Tincture | a mind of a body pattern and dirt | `crouch` +1 | 180 seconds (240 with ice) | [FOLDING-TINCTURE](../laboratory/recipes/FOLDING-TINCTURE.md) |
 
 `run` and `crouch` are switches limited to 0 to 1, so a potion drunk while holding the practice adds nothing. Tests: `tests/stride-folding.test.ts`.

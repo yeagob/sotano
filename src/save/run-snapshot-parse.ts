@@ -1,9 +1,18 @@
+import { validateEgoCaveEdits } from '../ego/cave-world';
+import { cleanEgoJournalSummary, decodeEgoJournalHandle } from '../ego/dialogue/journal';
+import { decodeEgoScript } from '../ego/dialogue/protocol';
+import { RAY_SLOTS } from '../game/marine-habitats';
 // The run snapshot's validator (RUN-SAVE §8): all or nothing. A run with one bad field cannot be resumed safely, so
 // one bad field drops the whole run (null). Pure: no DOM, no three.js. Never throws.
 
+import { isOuterAnchorId } from '../world/outer-landmark';
+import { isWardenLeg, isWardenRank, isWardenSquadSize, WARDEN_BEAM_ICE_LIMIT, WARDEN_LEG_COUNT, wardenCellCount, wardenLegSnapshotCap, wardenVoxelHardness } from '../entities/ice-giants';
+import { MOUNTAIN_SLOT_COUNT } from '../game/mountain-wildlife';
 import { RUNTIME_STREAMS } from '../core/rng';
+import { PART_KINDS } from '../content/parts';
+import { ALLY_GIFT_TRIALS, type AllyGiftMemory } from '../game/ally-gifts';
 import type {
-  BossFlags, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
+  BossFlags, EgoCheckpoint, CarriedPlain, ExtraPart, ChallengeFlags, EchoKeptPlain, GenInputs, PlayerPart, PracticesPart, ProjectionsPart, RoomFlags, RoomsPart,
   RunSnapshot, SavedPickup, SavedProjection, StoryPart, TerrainEditPlain, ThingsPart, WorldPart,
 } from './run-snapshot';
 import { unpackVoxels } from './run-snapshot';
@@ -86,7 +95,7 @@ function rooms(x: unknown): RoomsPart {
     const r = obj(v, w);
     const defeated = bool(r.defeated, w);
     // a save from before issue #537 has no `rewarded`: its defeated boss was rewarded when it was defeated
-    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated, open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w), rewarded: r.rewarded === undefined ? defeated : bool(r.rewarded, w) };
+    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated, open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w), rewarded: r.rewarded === undefined ? defeated : bool(r.rewarded, w), ...(r.allyThisRun === undefined ? {} : { allyThisRun: bool(r.allyThisRun, w) }) };
   };
   return {
     visited: arr(o.visited, 'visited', int), activated: arr(o.activated, 'activated', int),
@@ -107,15 +116,31 @@ function carried(x: unknown, w: string): CarriedPlain {
 
 function things(x: unknown): ThingsPart {
   const o = obj(x, 'things');
+  const rewardIds = new Set<string>();
   const pickup = (v: unknown, w: string): SavedPickup => {
     const p = obj(v, w);
+    const outerRewardId = p.outerRewardId === undefined ? undefined : str(p.outerRewardId, w);
+    if (outerRewardId !== undefined) {
+      if (!isOuterAnchorId(outerRewardId) || rewardIds.has(outerRewardId) || p.type !== 'item' || typeof p.item !== 'string') bad(w);
+      rewardIds.add(outerRewardId);
+    }
     return {
+      ...(outerRewardId !== undefined ? { outerRewardId } : {}),
       type: str(p.type, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), room: int(p.room, w),
       item: nullable(p.item, w, str), carried: nullable(p.carried, w, carried), heart: str(p.heart, w),
     };
   };
   const spot = (v: unknown, w: string) => { const s = obj(v, w); return { x: num(s.x, w), y: num(s.y, w), z: num(s.z, w) }; };
+  const openedOuterChests = o.openedOuterChests === undefined ? undefined
+    : arr(o.openedOuterChests, 'openedOuterChests', (v, w) => {
+        const id = str(v, w);
+        return isOuterAnchorId(id) ? id : bad(w);
+      });
+  if (openedOuterChests && (openedOuterChests.length > 1024 || new Set(openedOuterChests).size !== openedOuterChests.length)) {
+    bad('openedOuterChests');
+  }
   return {
+    ...(openedOuterChests ? { openedOuterChests } : {}),
     chests: arr(o.chests, 'chests', (v, w) => { const c = obj(v, w); return { opened: bool(c.opened, w), refused: bool(c.refused, w) }; }),
     doors: arr(o.doors, 'doors', (v, w) => { const d = obj(v, w); return { locked: bool(d.locked, w), broken: bool(d.broken, w) }; }),
     pickups: arr(o.pickups, 'pickups', pickup),
@@ -123,6 +148,21 @@ function things(x: unknown): ThingsPart {
     labs: arr(o.labs, 'labs', (v, w) => { const l = obj(v, w); return { at: int(l.at, w), bulb: arr(l.bulb, w, carried), brews: int(l.brews, w) }; }),
     kitchens: arr(o.kitchens, 'kitchens', (v, w) => { const k = obj(v, w); return { at: int(k.at, w), cooks: int(k.cooks, w) }; }),
   };
+}
+
+function parseAllyGifts(x: unknown, w: string): AllyGiftMemory {
+  const o = obj(x, w);
+  const slot = u32(o.slot, w), joinedMs = int(o.joinedMs, w), trials = int(o.trials, w);
+  const rooms = arr(o.rooms, w, u32);
+  const given = arr(o.given, w, (k, at) => oneOf(k, at, PART_KINDS));
+  const exchanges = arr(o.exchanges, w, (key, at) => {
+    const k = str(key, at);
+    return /^\d{1,10}:(?:listener|mender|cartographer):(?:heart|mind|mender|silk|shell)$/.test(k) ? k : bad(at);
+  });
+  const distinct = (list: readonly unknown[], max: number) => list.length <= max && new Set(list).size === list.length;
+  if (!Number.isSafeInteger(joinedMs) || joinedMs < 0 || trials < 0 || trials > ALLY_GIFT_TRIALS
+      || !distinct(rooms, 512) || !distinct(given, PART_KINDS.length) || !distinct(exchanges, 1024)) bad(w);
+  return { slot, joinedMs, rooms, trials, given, exchanges };
 }
 
 function projections(x: unknown): ProjectionsPart {
@@ -133,10 +173,16 @@ function projections(x: unknown): ProjectionsPart {
       id: int(p.id, w), def: str(p.def, w), tier: oneOf(p.tier, w, ['black', 'yellow', 'red'] as const), faction: oneOf(p.faction, w, ['projection', 'neutral', 'self'] as const),
       room: int(p.room, w), x: num(p.x, w), y: num(p.y, w), z: num(p.z, w), yaw: num(p.yaw, w),
       hp: num(p.hp, w), maxHp: num(p.maxHp, w), scale: num(p.scale, w), tags: arr(p.tags, w, str),
+      ...(p.allyGifts !== undefined ? { allyGifts: parseAllyGifts(p.allyGifts, `${w}.allyGifts`) } : {}),
     };
   };
+  const list = arr(o.list, 'list', one);
+  const next = o.nextAllyGiftSlot === undefined ? undefined : u32(o.nextAllyGiftSlot, 'nextAllyGiftSlot');
+  const slots = list.flatMap(p => p.allyGifts ? [p.allyGifts.slot] : []);
+  if (new Set(slots).size !== slots.length || slots.some(slot => next === undefined || slot >= next)) bad('ally gifts');
   return {
-    list: arr(o.list, 'list', one),
+    ...(next !== undefined ? { nextAllyGiftSlot: next } : {}),
+    list,
     spawnSeq: arr(o.spawnSeq, 'spawnSeq', (v, w) => pair(v, w, int, int)),
     projectionTier: arr(o.projectionTier, 'projectionTier', (v, w) => pair(v, w, int, (t, tw) => oneOf(t, tw, ['black', 'yellow', 'red'] as const))),
     byId: record(o.byId, 'byId', (v, w) => arr(v, w, (e, ew) => pair(e, ew, int, (n, nw) => arr(n, nw, num)))),
@@ -160,6 +206,8 @@ function player(x: unknown): PlayerPart {
       const p = obj(v, w);
       const out: PlayerPart['potions'][number] = { potion: str(p.potion, w), rooms: num(p.rooms, w), locks: num(p.locks, w) };
       if (p.echo !== undefined) out.echo = str(p.echo, w);
+      if (p.seconds !== undefined) out.seconds = num(p.seconds, w);
+      if (p.totalSeconds !== undefined) out.totalSeconds = num(p.totalSeconds, w);
       return out;
     }),
   };
@@ -200,8 +248,74 @@ function words(x: unknown, w: string): [number, number, number, number] {
   return a.length === 4 ? [a[0], a[1], a[2], a[3]] : bad(w);
 }
 
+function parseIceGuards(x: unknown, count: number): NonNullable<ExtraPart['iceGuards']> {
+  if (!Array.isArray(x) || x.length > count) return bad('iceGuards');
+  const ids = new Set<number>();
+  return arr(x,'iceGuards',(v,w) => {
+    const g = obj(v, w), id = int(g.id, w);
+    const raw = g.variant === undefined ? undefined : int(g.variant, w);
+    const variant = raw === undefined || isWardenRank(raw) ? raw : bad(w);
+    const limit = wardenCellCount(variant);
+    if (id < 0 || id >= count || ids.has(id) || !Array.isArray(g.missing) || g.missing.length > limit) return bad(w);
+    ids.add(id);
+    const missing = arr(g.missing, w, (n,k) => { const i = int(n,k); return i >= 0 && i < limit ? i : bad(k); });
+    const seen = new Set(missing);
+    const damageList = (raw: unknown, name: string, leg: boolean, max: number, cap: number) => {
+      if (raw === undefined) return undefined;
+      const field = `${w}.${name}`;
+      if (!Array.isArray(raw) || raw.length > max) return bad(field);
+      return arr(raw, field, (data, key): [number, number] => {
+        const [i, damage] = pair(data, key, int, num);
+        if (i < 0 || i >= limit || isWardenLeg(i) !== leg || seen.has(i) || damage <= 0 || damage >= cap) return bad(key);
+        seen.add(i);
+        return [i, damage];
+      });
+    };
+    const legDamage = damageList(g.legDamage, 'legDamage', true, WARDEN_LEG_COUNT, wardenLegSnapshotCap(variant));
+    const bodyDamage = damageList(g.bodyDamage, 'bodyDamage', false, limit - WARDEN_LEG_COUNT, wardenVoxelHardness(variant));
+    return { id, x: num(g.x,w), z: num(g.z,w), yaw: num(g.yaw,w), fall: num(g.fall,w), gait: num(g.gait,w),
+      ...(variant === undefined ? {} : { variant }), ...(legDamage === undefined ? {} : { legDamage }), ...(bodyDamage === undefined ? {} : { bodyDamage }),
+      state: oneOf(g.state,w,['standing','falling','shattered'] as const), missing };
+  });
+}
 function extra(x: unknown): ExtraPart {
   const o = obj(x, 'extra');
+  const habitatMemory = o.habitatMemory === undefined ? undefined : (() => {
+    if (!Array.isArray(o.habitatMemory) || o.habitatMemory.length > 20000) return bad('habitatMemory');
+    const seen = new Set<string>();
+    return arr(o.habitatMemory, 'habitatMemory', (v, w) => {
+      const a = obj(v, w), key = str(a.key, w), scale = num(a.scale, w), tags = arr(a.tags, w, str);
+      if (!/^[a-zA-Z0-9,:._-]{1,160}$/.test(key) || seen.has(key) || scale < 1 || scale > 3 || tags.length > 128 || tags.some(t => t.length < 1 || t.length > 160) || new Set(tags).size !== tags.length) return bad(w);
+      seen.add(key);
+      return { key, scale, tags };
+    });
+  })();
+  const exteriorPartClaims = o.exteriorPartClaims === undefined ? undefined : arr(o.exteriorPartClaims, 'exteriorPartClaims', (v, w) => typeof v === 'string' && /^(ice-giant|mountain-goat|golden-eagle|harbour-ray|harbour-shark):[a-zA-Z0-9,._:\-]{1,100}$/.test(v) ? v : bad(w));
+  if (exteriorPartClaims && (exteriorPartClaims.length > 256 || new Set(exteriorPartClaims).size !== exteriorPartClaims.length)) bad('exteriorPartClaims');
+  const harbourSpent = o.harbourSpent === undefined ? undefined : arr(o.harbourSpent, 'harbourSpent', (v, w) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < RAY_SLOTS ? v as number : bad(w));
+  if (harbourSpent && new Set(harbourSpent).size !== harbourSpent.length) bad('harbourSpent');
+  const mountainWildlife = o.mountainWildlife === undefined ? undefined : (() => {
+    if (!Array.isArray(o.mountainWildlife) || o.mountainWildlife.length > MOUNTAIN_SLOT_COUNT) return bad('mountainWildlife');
+    const seen = new Set<number>();
+    return arr(o.mountainWildlife, 'mountainWildlife', (v, w) => {
+      const row = pair(v, w, int, (s, at) => oneOf(s, at, ['ally', 'released'] as const));
+      if (row[0] < 0 || row[0] >= MOUNTAIN_SLOT_COUNT || seen.has(row[0])) return bad(w);
+      seen.add(row[0]);
+      return row;
+    });
+  })();
+  const iceCount = o.iceSquadCount === undefined ? undefined : int(o.iceSquadCount, 'iceSquadCount');
+  if (iceCount !== undefined && !isWardenSquadSize(iceCount)) bad('iceSquadCount');
+  const iceBeamBlocks = o.iceBeamBlocks === undefined ? undefined : (() => {
+    if (!Array.isArray(o.iceBeamBlocks) || o.iceBeamBlocks.length > WARDEN_BEAM_ICE_LIMIT) return bad('iceBeamBlocks');
+    const seen = new Set<string>();
+    return arr(o.iceBeamBlocks, 'iceBeamBlocks', (value, name): [number, number, number] => {
+      const v = arr(value, name, int), key = v.join(',');
+      if (v.length !== 3 || v.some(n => Math.abs(n) > 65536) || seen.has(key)) return bad(name);
+      seen.add(key);
+      return [v[0], v[1], v[2]];
+    });
+  })();
   const ints = (v: unknown, w: string) => arr(v, w, int);
   return {
     tunnels: arr(o.tunnels, 'tunnels', (v, w) => pair(v, w, int, ints)),
@@ -222,9 +336,19 @@ function extra(x: unknown): ExtraPart {
     }),
     summoner: arr(o.summoner, 'summoner', (v, w) => pair(v, w, int, int)),
     projectionSeq: arr(o.projectionSeq, 'projectionSeq', (v, w) => pair(v, w, int, int)),
+    ...(iceCount === undefined ? {} : { iceSquadCount: iceCount }),
+    ...(iceBeamBlocks === undefined ? {} : { iceBeamBlocks }),
+    ...(o.iceGuards === undefined ? {} : { iceGuards: parseIceGuards(o.iceGuards, iceCount ?? 3) }),
+    ...(harbourSpent ? { harbourSpent } : {}),
+    ...(exteriorPartClaims ? { exteriorPartClaims } : {}),
+    ...(habitatMemory ? { habitatMemory } : {}),
+    ...(mountainWildlife ? { mountainWildlife } : {}),
     worm: nullable(o.worm, 'worm', (v, w) => {
       const m = obj(v, w);
       return {
+        ...(m.sanctuary !== undefined ? { sanctuary: bool(m.sanctuary, w) } : {}),
+        ...(m.warmthVersion !== undefined ? { warmthVersion: (int(m.warmthVersion, w) === 1 ? 1 as const : bad(w)) } : {}),
+        ...(m.returnRemaining !== undefined ? { returnRemaining: num(m.returnRemaining, w) } : {}),
         state: oneOf(m.state, w, ['hidden', 'gone', 'dead'] as const), warmth: num(m.warmth, w), tamed: bool(m.tamed, w),
         rodeTame: bool(m.rodeTame, w), rewarded: bool(m.rewarded, w), walked: num(m.walked, w), appearances: int(m.appearances, w),
         windows: arr(m.windows, w, num), rng: words(m.rng, w),
@@ -256,6 +380,64 @@ function random(x: unknown): RunSnapshot['random'] {
 
 /** A parsed snapshot, or null when any field is missing or of the wrong kind (RUN-SAVE §8: the run is all or nothing).
  *  Unknown fields are dropped. Never throws. */
+function parseEgo(x: unknown): EgoCheckpoint {
+  const o = obj(x, 'ego');
+  if (o.version !== 1) return bad('ego.version');
+  const phase = oneOf(o.phase, 'ego.phase', ['collapse', 'cave', 'dialogue', 'sun']);
+  const out: EgoCheckpoint = { version: 1, phase };
+  const coord = (v: unknown, min: number, max: number) => {
+    const n = num(v, 'ego.position'); return n >= min && n <= max ? n : bad('ego.bounds');
+  };
+  if(o.contact!==undefined){
+    if(!Array.isArray(o.contact)||o.contact.length!==3)return bad('ego.contact');
+    out.contact=[coord(o.contact[0],-17,17),coord(o.contact[1],1,19),coord(o.contact[2],982,1023)];
+  }
+  if(o.listening!==undefined){
+    if(!Array.isArray(o.listening)||o.listening.length!==3||phase!=='dialogue'||!out.contact)return bad('ego.listening');
+    out.listening=[coord(o.listening[0],-24,24),coord(o.listening[1],1,20),coord(o.listening[2],982,1023)];
+  }
+  if (o.steps !== undefined) out.steps=coord(o.steps,0,1000000);
+  if (o.position !== undefined) {
+    if (!Array.isArray(o.position) || o.position.length !== 3) return bad('ego.position');
+    out.position = [coord(o.position[0], -64, 64), coord(o.position[1], -10, 95), coord(o.position[2], 0, 1024)];
+  }
+  if (o.script !== undefined) {
+    const script = decodeEgoScript(o.script);
+    if (!script || script.source !== 'local') return bad('ego.script');
+    out.script = script;
+  }
+  if (o.cursor !== undefined) {
+    const c = obj(o.cursor, 'ego.cursor'), next = int(c.next,'ego.cursor');
+    if (c.version !== 1 || next < 0 || next > 11 || ![0,1,null].includes(c.previous as never) ||
+      (next === 0) !== (c.previous === null)) return bad('ego.cursor');
+    out.cursor = {version:1,next,previous:c.previous as 0|1|null};
+  }
+  if(o.edits!==undefined){
+    if(!validateEgoCaveEdits(o.edits))return bad('ego.edits');
+    out.edits=o.edits;
+  }
+  if (o.roster !== undefined) {
+    const r = obj(o.roster,'ego.roster'), slots = obj(r.slots,'ego.slots');
+    if (r.version !== 1 || Object.keys(slots).length > 620) return bad('ego.roster');
+    const clean: NonNullable<EgoCheckpoint['roster']>['slots'] = {};
+    for (const [k,v] of Object.entries(slots)) {
+      if (!/^([0-9]|[12][0-9]|30):([0-9]|1[0-9])$/.test(k)) return bad('ego.slot');
+      if (v === 'dead') clean[k]=v;
+      else {
+        const a=obj(v,'ego.actor');
+        clean[k]={x:coord(a.x,-64,64),y:coord(a.y,-10,95),z:coord(a.z,0,1024),hp:coord(a.hp,0,10000)};
+      }
+    }
+    out.roster={version:1,slots:clean};
+  }
+  return out;
+}
+
+function parseJournal(x: unknown): NonNullable<RunSnapshot['egoJournal']> {
+  const o=obj(x,'egoJournal'), handle=decodeEgoJournalHandle(o.handle);
+  return {summary:cleanEgoJournalSummary(o.summary),...(handle?{handle}:{})};
+}
+
 export function parseRunSnapshot(raw: unknown): RunSnapshot | null {
   try {
     const o = obj(raw, 'snapshot');
@@ -263,6 +445,9 @@ export function parseRunSnapshot(raw: unknown): RunSnapshot | null {
       header: header(o.header), inputs: inputs(o.inputs), world: world(o.world), rooms: rooms(o.rooms), things: things(o.things),
       projections: projections(o.projections), player: player(o.player), practices: practices(o.practices), story: story(o.story),
       extra: extra(o.extra), random: random(o.random),
+      ...(o.ego === undefined ? {} : { ego: parseEgo(o.ego) }),
+      ...(o.egoJournal===undefined?{}:{egoJournal:parseJournal(o.egoJournal)}),
+      ...(o.debugAchievementsOff === undefined ? {} : { debugAchievementsOff: bool(o.debugAchievementsOff, 'debugAchievementsOff') }),
     };
   } catch {
     // a Bad field, or anything else a strange value set off: the run is dropped whole

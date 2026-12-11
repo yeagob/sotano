@@ -8,7 +8,7 @@ export default defineItem({
   id: 'affirmation',
   name: 'Affirmation',
   description: 'What you affirm you make a little more real, one copy at a time.',
-  effect: 'A positive intention that hits a block places a copy of that block beside it, of the same material (only into empty space inside the room).',
+  effect: 'A positive intention that hits a block places a copy of that block beside it, of the same material (only into empty space inside the room). A positive breath can place one copy per cast.',
   inspiredBy: 'Autosuggestion and self-talk (Émile Coué, early 1900s)',
   pools: { treasure: 1 },
   tags: ['throat', 'emotion', 'blocks'],

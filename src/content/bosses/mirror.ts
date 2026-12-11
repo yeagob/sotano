@@ -48,6 +48,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   affirmation: S('world'),
   ahamoment: S('foes'),
   apprenticeship: S('tables'),
+  'art-of-nourishment': S('tables'),
   arttherapy: S('world'),
   balasana: S('body'),
   bilateral: C,
@@ -83,6 +84,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   herbalism: S('nourish'),
   'instant-camera': S('loot'),
   irimi: C,
+  journey: S('world'), // desert/cloud terrain traversal; never generic speed in the Shadow's arena
   kairos: S('miracle'),
   kaizen: S('world'),
   kiai: A,
@@ -102,6 +104,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   omens: S('loot'),
   posttraumatic: S('world'),
   prescience: S('loot'),
+  freediving: S('world'), // breath and sight beneath water; the Shadow's arena is dry
   pressurevalve: C,
   prometheus: { how: 'adapted', seed: true },
   rapport: S('world'),
@@ -135,7 +138,9 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   tummo: { how: 'adapted', damage: 1.5 },
   visualization: C,
   'walk-slow': S('miracle'),
+  'wall-slide': S('world'),
   'wall-jump': S('world'),
+  'ledge-grab': S('world'),
   waymark: S('life'),
 };
 

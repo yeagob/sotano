@@ -259,3 +259,20 @@ describe('the reveal ceremony\'s cues (#362)', () => {
     expect(chakraPitch(0)).toBe(196);
   });
 });
+
+describe('the desert mouth, landing grains and solid breath', () => {
+  it('renders three distinct audible cues well below the tremor, with bounded retrigger', () => {
+    seedFx(661);
+    const cut = () => audio.sfxWorld.wormCut(0, 0, 0);
+    const fall = () => audio.sfxWorld.sandSettle(0, 0, 0);
+    const choked = () => audio.sfx3.buried();
+    const measured = [render(cut), render(fall), render(choked)];
+    for (const m of measured) { expect(m.peak).toBeGreaterThan(-35); expect(m.peak).toBeLessThan(-6); }
+    expect(measured[0].length).toBeGreaterThan(measured[1].length);
+    expect(measured[2].peak).toBeLessThan(measured[0].peak);
+    render(cut);
+    const before = ctx.nodes.length;
+    ctx.currentTime += .02; cut();
+    expect(ctx.nodes.length).toBe(before);
+  });
+});

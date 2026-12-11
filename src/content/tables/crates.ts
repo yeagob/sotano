@@ -6,7 +6,7 @@
 import { table } from '../../core/tables';
 import type { Rng, RunRandom } from '../../core/rng';
 import type { PickupKind } from '../../game/events';
-import { DRINK_IDS, MEAL_IDS, type PotionId } from '../potions';
+import { CRATE_TIER_WEIGHT, DRINK_IDS, MEAL_IDS, POTIONS, type PotionId } from '../potions';
 
 /** The top of the range: the chance a crate on the least lucky floor of a seed gives anything. */
 export const CRATE_DROP = 0.3;
@@ -16,6 +16,8 @@ export const CRATE_DROP_MIN = CRATE_DROP / 3;
 export const CRATE_FLASK = 0.05;
 /** The share of a crate's flask that is food: 4 food to 1 potion, so 4 percent of breaks are food and 1 percent potions (issue #610). */
 export const CRATE_FLASK_FOOD = 0.8;
+/** The drink a crate's flask is, weighted by tier (issue #398): tier 1 weighs 3, tier 2 1, and tier 3 never drops here. */
+export const CRATE_FLASK_DRINKS = table<PotionId>('crate-flask', 'runtime', DRINK_IDS.map(id => ({ value: id, weight: CRATE_TIER_WEIGHT[POTIONS[id].tier] })));
 
 export const CRATE_CONTENTS = table<PickupKind>('crate', 'runtime', [
   { value: 'key', weight: 3, luck: 0.2 },
@@ -58,8 +60,8 @@ export function rollCrateReward(ordinary: Rng, flask: Rng, chance: number, ctx: 
     ? Math.min(1, CRATE_FLASK / chance)
     : Math.max(0, (CRATE_FLASK - chance) / (1 - chance));
   if (substitute > 0 && flask.chance(substitute)) {
-    const pool = flask.chance(CRATE_FLASK_FOOD) ? MEAL_IDS : DRINK_IDS;
-    return { pickup: null, potion: flask.pick(pool) };
+    if (flask.chance(CRATE_FLASK_FOOD)) return { pickup: null, potion: flask.pick(MEAL_IDS) };
+    return { pickup: null, potion: CRATE_FLASK_DRINKS.roll(flask, { floor: 0 }) ?? null };
   }
   return { pickup, potion: null };
 }

@@ -125,6 +125,16 @@ export class Inventory {
     return true;
   }
 
+  /** Loses one exact held copy, by its uid, with its own stacks (the held-practice reroll core, pool.ts `rerollHeld`).
+   *  `lose` takes the most recent copy of an id instead. */
+  loseCopy(uid: number): boolean {
+    const i = this.held.findIndex(h => h.uid === uid);
+    if (i < 0) return false;
+    this.held.splice(i, 1);
+    this.rebuild();
+    return true;
+  }
+
   /** Item ids in acquisition order; a copy with stacks is saved as `{ id, stacks }`. */
   serialize(): SavedItem[] {
     return this.held.map(i => (i.stacks > 0 ? { id: i.def.id, stacks: i.stacks } : i.def.id));
@@ -215,7 +225,9 @@ export class Inventory {
   private install(source: string, ownerId: string, e: ItemDef | SynergyDef, suppressed: Set<string>, rng: Rng, copy?: ItemInstance, index = 0) {
     const bus = this.bus();
     const api = this.scoped(e, source, rng, copy);
-    for (const m of copyMods(e, index)) this.stats.add({ ...m, source });
+    // a held copy of a practice names the practice, so its copies' multipliers stack as steps (computeStats)
+    const family = copy ? ownerId : undefined;
+    for (const m of copyMods(e, index)) this.stats.add({ ...m, source, family });
     for (const h of e.hooks ?? []) {
       if (h.id && suppressed.has(`${ownerId}.${h.id}`)) continue;
       const only = h.target && h.target !== 'any' ? h.target : null;

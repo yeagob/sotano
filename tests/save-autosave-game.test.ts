@@ -62,16 +62,18 @@ import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { encodeSeed } from '../src/core/seed';
+import { encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
-import { runPart } from '../src/save/run-part';
+import { runFromPart, runPart } from '../src/save/run-part';
 import type { RunSnapshot } from '../src/save/run-snapshot';
 import { applyImport, prepareImport, resumeSaved } from '../src/game/save-flow';
 import { emptyCache } from '../src/game/polaroid';
 import { PART_BY_ID } from '../src/content/parts';
 import { dwellerFloorOf } from '../src/content/presences';
+import { ITEM_BY_ID } from '../src/content/items';
+import { DEITIES } from '../src/sky/creatures/deities';
 
 type Any = any; // the tests reach the Game's private parts, as the other game tests do
 
@@ -93,9 +95,9 @@ function memoryRecord(): { store: MetaStore & { text: string | null } } {
   return { store };
 }
 
-async function game(seed: string, store: MetaStore, runs: MemoryRunStore) {
+async function game(seed: string, store: MetaStore, runs: MemoryRunStore, generation?: number) {
   const { Game } = await import('../src/game/game');
-  const g = new Game({} as HTMLCanvasElement, seed, { meta: loadMeta(store), store });
+  const g = new Game({} as HTMLCanvasElement, seed, { meta: loadMeta(store), store }, false, generation);
   const autosave = new RunAutosave(runs, () => 7000);
   const saved = await autosave.open();
   g.attachRunSave(autosave);
@@ -113,6 +115,125 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
+  it('imports a real v50 save, continues it again, carves future floors with v50, and only starts the current generation on New game', T, async () => {
+    const { readFileSync } = await import('node:fs');
+    const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v50.rootsave'));
+    if (!decoded.ok) throw Error('historical fixture must decode');
+    const orig = runFromPart(decoded.run)!;
+    expect(orig.header.genVersion).toBe(50);
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(9), store, runs);
+    const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
+    if (step.kind !== 'ready' || !step.run) throw Error('v50 file must have a playable run');
+    const applied = applyImport(step, { game: first.g, metaStore: store, autosave: first.autosave, runUnderWay: false });
+    if (!('run' in applied)) throw Error('v50 run was dropped');
+    expect(await resumeSaved(applied.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
+    const check = (g: GameT) => {
+      const meter = g as Any, l = meter.floors.get(2).laboratory, k = meter.floors.get(1).kitchen;
+      expect(meter.labs.get(g.dw.idx(l.x,l.y,l.z))).toMatchObject({ brews: 2, bulb: [1] });
+      expect(meter.kitchens.get(g.dw.idx(k.x,k.y,k.z)).cooks).toBe(1);
+      expect(g.seedLabel).toMatch(/v50$/);
+      expect(settle(g)).toBeNull();
+      const saved = g.snapshot(9000)!;
+      expect(saved.header.genVersion).toBe(50);
+      expect(saved.world.fingerprints).toEqual(orig.world.fingerprints);
+    };
+    check(first.g); kept(store);
+    expect(first.autosave.saveNow(first.g)).toBe(true); await first.autosave.flush();
+    const second = await game(encodeSeed(9), store, runs);
+    if (second.saved.kind !== 'resumable') throw Error('v50 indexed slot must be offered as Continue');
+    expect(second.g.resume(second.saved.snapshot)).toEqual({ ok: true });
+    check(second.g);
+    const g = second.g as Any; g.carve(3); g.carve(4);
+    const l4 = g.floors.get(4).laboratory;
+    expect(g.world.get(l4.x+1,l4.y,l4.z)).not.toBe(g.world.get(l4.x,l4.y,l4.z));
+    const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
+    expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
+    second.g.newRun(encodeSeed(42));
+    expect(second.g.seedLabel).toMatch(new RegExp(`v58$`));
+    expect(settle(second.g)).toBeNull();
+    expect(second.g.snapshot(9200)?.header.genVersion).toBe(58);
+    kept(store);
+  });
+
+  it('imports and re-exports a genuine two-cell v51 save without enabling the outer landmarks', T, async () => {
+    const { readFileSync } = await import('node:fs');
+    const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v51.rootsave'));
+    if (!decoded.ok) throw Error('historical fixture must decode');
+    const orig = runFromPart(decoded.run)!;
+    expect(orig.header.genVersion).toBe(51);
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(9), store, runs);
+    expect(first.g.seedLabel).toMatch(new RegExp(`v58$`));
+    const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
+    if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
+    expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
+    const check = (g: GameT) => {
+      const meter = g as Any, l = meter.floors.get(2).laboratory;
+      expect(meter.labs.get(g.dw.idx(l.x,l.y,l.z))).toMatchObject({ brews: 1, bulb: [1,2] });
+      expect(g.dw.get(l.x,l.y,l.z)).toBe(g.dw.get(l.x+1,l.y,l.z));
+      expect(g.dw.terrain!.biomes.outerLandmarks).toBeUndefined();
+      expect(g.player.keys).toBe(5);
+      expect(g.snapshot(9000)?.header.genVersion).toBe(51);
+      expect(g.snapshot(9000)?.things.openedOuterChests).toBeUndefined();
+      expect(g.snapshot(9000)?.things.pickups.some(p => p.outerRewardId)).toBe(false);
+    };
+    check(first.g); kept(store);
+    expect(first.autosave.saveNow(first.g)).toBe(true); await first.autosave.flush();
+    const second = await game(encodeSeed(9), store, runs);
+    if (second.saved.kind !== 'resumable') throw Error('v51 indexed slot is not offered');
+    expect(second.g.resume(second.saved.snapshot)).toEqual({ ok: true });
+    check(second.g);
+    const exported = await decodeSave(await encodeSave({ meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!) }));
+    expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(51);
+  });
+
+  it.each([52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION])('checkpoints a v%i tame ride only after dismount and safe exit, keeping tame state on Continue', T, async (generation) => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const { g, autosave } = await game(encodeSeed(42), store, runs, generation);
+    expect(settle(g)).toBeNull();
+    const x = g as Any, w = x.worm;
+    w.state = 'cruise'; w.tamed = true; w.warmth = 5; w.rodeTame = true;
+    const old = { ...g.player.body };
+    g.player.body.x = w.cx; g.player.body.z = w.cz;
+    expect(g.calmView().boss).toBe(true);
+    Object.assign(g.player.body, old);
+    w.rider = { seg: 0 };
+    expect(g.calmView().boss).toBe(true);
+    w.rider = null;
+    expect(g.calmView().boss).toBe(false);
+    expect(autosave.saveNow(g)).toBe(true);
+    expect(w.state).toBe('cruise'); // do not despawn it in the current world
+    await autosave.flush();
+    const saved = await autosave.savedRun();
+    expect(saved?.header.genVersion).toBe(generation);
+    expect(saved?.extra.worm).toMatchObject({ state: 'hidden', tamed: true, warmth: 5, rodeTame: true });
+    const h = await game(encodeSeed(9), store, runs);
+    if (!saved) throw Error('tame checkpoint was lost');
+    expect(h.g.resume(saved)).toEqual({ ok: true });
+    expect((h.g as Any).worm).toMatchObject({ state:'hidden', tamed:true, warmth:5, rodeTame:true });
+    const resumed = (h.g as Any).worm, body = h.g.player.body;
+    body.x = resumed.cx; body.y = h.g.dw.terrain!.groundAt(resumed.cx,resumed.cz)+1; body.z = resumed.cz; body.onGround = true;
+    const before = h.g.player.hp;
+    const appearances = resumed.appearances;
+    const rewarded = resumed.rewarded;
+    for (let i = 0; i < 4200; i++) {
+      body.x = resumed.cx + Math.sin(i / 60) * 2;
+      body.y = h.g.dw.terrain!.groundAt(body.x, body.z) + 1;
+      (h.g as Any).wormBefore(1 / 60);
+      expect(resumed.visible).toBe(false);
+    }
+    expect(resumed.state).toBe('hidden');
+    expect(resumed.appearances).toBe(appearances);
+    expect(resumed.rewarded).toBe(rewarded);
+    expect(h.g.player.hp).toBe(before);
+    expect(resumed.struck).toBe(false);
+    h.g.newRun(encodeSeed(42), undefined, { genVersion: 51 });
+    const legacy = (h.g as Any).worm;
+    legacy.state = 'cruise'; legacy.tamed = true;
+    expect(h.g.calmView().boss).toBe(true);
+  });
+
   it('no save, no Continue; a checkpoint saves; a fresh Game continues the saved run; progress is untouched', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
@@ -145,6 +266,74 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(record.roots.page).toBe(3);
     expect(second.g.rootsMastery).toBe(snap.inputs.mastery);
     kept(store);
+  });
+
+  it('continues a Koala victory without duplicating an intervening dungeon pickup or replaying its claimed gift', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs, GEN_VERSION);
+    const live = first.g as Any;
+    const enterSky = (g: Any) => {
+      const p = g.skyRealm().plans.tree.deck;
+      g.passRealm({ to: 'sky', at: [p.x, p.y, p.z], float: true });
+    };
+    expect(settle(first.g)).toBeNull();
+
+    const ordinary = ITEM_BY_ID.get('kiai')!;
+    const b = first.g.player.body;
+    const original = live.pickups.add('item', b.x, b.y, b.z + 1, live.room, ordinary);
+    const count = (g: Any, id: string) => g.inventory.items.filter((p: Any) => p.def.id === id).length;
+    expect(first.autosave.saveNow(first.g)).toBe(true);
+    await first.autosave.flush();
+    const baseline = (await first.autosave.savedRun())!;
+    expect(baseline.things.pickups.some(q => q.item === ordinary.id)).toBe(true);
+    expect(live.absorbPickup(original)).toBe(true);
+    expect(count(live, ordinary.id)).toBe(1);
+
+    enterSky(live);
+    const sky = live.sky;
+    const koala = sky.creatures.deityOf('koala');
+    const k = koala.actor;
+    first.g.player.spawnAt(k.body.x + 1, k.body.y, k.body.z);
+    sky.creatures.update(.01, 1);
+    for (let i = 0; i < DEITIES.koala.hits; i++) sky.creatures.touch(k.id, 'positive', true, k.body, 'intent');
+    const giftId = DEITIES.koala.won.gift!;
+    expect(live.pickups.list.some((q: Any) => q.item?.id === giftId)).toBe(true);
+    await first.autosave.flush();
+    const won = (await first.autosave.savedRun())!;
+    expect(won.story.lists.cloudWins).toEqual(['koala']);
+    expect(won.things).toEqual(baseline.things);
+    expect(won.practices).toEqual(baseline.practices);
+
+    const second = await game(encodeSeed(77), store, runs);
+    expect(second.saved.kind).toBe('resumable');
+    if (second.saved.kind !== 'resumable') throw new Error('Koala victory not saved');
+    expect(await resumeSaved(second.saved.snapshot, { game: second.g, autosave: second.autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    const continued = second.g as Any;
+    const recovered = continued.pickups.list.find((q: Any) => q.item?.id === ordinary.id);
+    expect(count(continued, ordinary.id)).toBe(0);
+    expect(continued.absorbPickup(recovered)).toBe(true);
+    expect(count(continued, ordinary.id)).toBe(1);
+    // Save that pickup coherently this time; the subsequently collected guardian item must not reroll it.
+    expect(settle(second.g)).toBeNull();
+    expect(second.autosave.saveNow(second.g)).toBe(true);
+    enterSky(continued);
+    expect(continued.sky.plans.floors.map((f: Any) => f.animal)).toEqual(['koala', 'panda']);
+    continued.sky.update(.01);
+    const gift = continued.pickups.list.find((q: Any) => q.item?.id === giftId);
+    expect(continued.absorbPickup(gift)).toBe(true);
+    await second.autosave.flush();
+
+    const third = await game(encodeSeed(77), store, runs);
+    if (third.saved.kind !== 'resumable') throw new Error('Koala gift not saved');
+    expect(third.saved.snapshot.story.lists.cloudGifts).toEqual([giftId]);
+    expect(await resumeSaved(third.saved.snapshot, { game: third.g, autosave: third.autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+    const gifted = third.g as Any;
+    expect(count(gifted, ordinary.id)).toBe(1);
+    expect(gifted.pickups.list.some((q: Any) => q.item?.id === ordinary.id)).toBe(false);
+    expect(count(gifted, giftId)).toBe(1);
+    enterSky(gifted);
+    gifted.sky.update(.01);
+    expect(gifted.pickups.list.some((q: Any) => q.item?.id === giftId)).toBe(false);
   });
 
   it('unseals a completed room and checkpoints its cleared state and rewards for Continue', T, async () => {
@@ -309,7 +498,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(await runs.read()).toBeNull();
   });
 
-  it('an incompatible saved run (another generator) is not offered and is deleted', T, async () => {
+  it('an older saved run that cannot be validated is kept behind the replace question, not offered (#379)', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
     const { g, autosave } = await game('ABCD-EFGH', store, runs);
@@ -318,8 +507,8 @@ describe('the autosave in a whole Game (#497)', () => {
     await autosave.flush();
     const stored = (await runs.read())!;
     await runs.write({ header: { ...stored.header, genVersion: stored.header.genVersion - 1 }, bytes: stored.bytes });
-    expect((await new RunAutosave(runs).open()).kind).toBe('discarded');
-    expect(await runs.read()).toBeNull();
+    expect((await new RunAutosave(runs).open()).kind).toBe('unsupported');
+    expect(await runs.read()).not.toBeNull();
   });
 
   it('a file whose run replaces the run under way asks first: declining changes nothing, accepting replaces it (#504)', T, async () => {
@@ -660,4 +849,33 @@ it('does not wake Resistance in a dug pocket above the arena, but does on a real
   live.syncBossBar();
   expect(live.enemies.list.some((e: Any) => e.alive && e.def === 'resistance' && e.room === room.id)).toBe(true);
   expect(bar.data?.name).toBeTruthy();
+});
+
+
+describe('tree labs save round trip', () => {
+  // Generation 57 is no longer replayable (the top alembic, issue #379), so only 55 and 56 remain here.
+  it.each([55, 56])('keeps both unlimited laboratories, including on Continue (G%s)', T, async generation => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const first = await game(encodeSeed(42), store, runs, generation);
+    const a = first.g as Any;
+    a.growStory(0); a.growStory(5);
+    const coords = [a.tree.laboratory(0), a.tree.laboratory(5)];
+    expect(coords.every(Boolean)).toBe(true);
+    for (const c of coords) {
+      const lab = a.labs.get(a.stationKey(c.x, c.y, c.z));
+      expect(lab.unlimited).toBe(true);
+      lab.bulb.push(1);
+    }
+    expect(settle(first.g)).toBeNull();
+    const snapshot = first.g.snapshot(4444)!;
+    expect(snapshot.header.genVersion).toBe(generation);
+    const second = await game(encodeSeed(42), store, new MemoryRunStore());
+    expect(second.g.resume(snapshot)).toEqual({ ok: true });
+    const b = second.g as Any;
+    for (const c of coords) expect(b.labs.get(b.stationKey(c.x,c.y,c.z))).toMatchObject({ unlimited: true, bulb: [1], brews: 3 });
+    const encoded = await encodeSave({ meta: second.g.saveRecord, run: runPart(second.g.snapshot(5555)!) });
+    const decoded = await decodeSave(encoded);
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) expect(runFromPart(decoded.run)?.header.genVersion).toBe(generation);
+  });
 });

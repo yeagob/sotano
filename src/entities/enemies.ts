@@ -1,3 +1,6 @@
+import { EGO_SUMMON_TAG } from '../ego/summon-band';
+import { EgoProjectionBatch } from '../render/ego-projection-batch';
+import { isMarine } from '../game/marine-habitats';
 // could care about goes back to the game through `EnemyHost`, which emits the events.
 
 import { fx } from '../core/fx';
@@ -55,8 +58,12 @@ export const SUFFOCATION_INTERVAL = 1;
 type Solid = (x: number, y: number, z: number) => boolean;
 
 export interface EnemyHost {
+  /** Floor 10 opts in to instanced voxel bodies and bars, without altering simulation. */
+  caveBatch?: boolean;
   solid: Solid;
   worldVersion(): number;
+  /** Open streamed realms can supply bounded steering rather than rebuilding a room-wide flow field. */
+  steer?(e: Enemy, target: {x:number;y:number;z:number}): [number,number] | null;
   /** Every actor (the player and projections, any side). */
   actors(): Iterable<Actor>;
   actor(id: number): Actor | undefined;
@@ -154,7 +161,7 @@ const BAR_MATS = {
   love: new THREE.MeshBasicMaterial({ color: pal('captive.ember') }),
   mark: new THREE.MeshBasicMaterial({ color: pal('cold.white') }),
 };
-export interface BarView { group: THREE.Group; harm: THREE.Mesh; love: THREE.Mesh }
+export interface BarView { group: THREE.Group; harm: THREE.Mesh; love: THREE.Mesh; mark: THREE.Mesh }
 
 /** A bar's meshes, its front (+z) toward whoever reads it: a 1-texel `ink.void` frame round the track, the
  *  two fills, and the `cold.white` centre mark that stands for the start. */
@@ -170,8 +177,8 @@ export function buildBar(): BarView {
   part(BAR_MATS.track, BAR_W + 2 / 16, BAR_H + 2 / 16, 0);
   const harm = part(BAR_MATS.harm, 1, BAR_H, 1 / 64);
   const love = part(BAR_MATS.love, 1, BAR_H, 1 / 64);
-  part(BAR_MATS.mark, 1 / 16, BAR_H + 2 / 16, 2 / 64);
-  return { group, harm, love };
+  const mark = part(BAR_MATS.mark, 1 / 16, BAR_H + 2 / 16, 2 / 64);
+  return { group, harm, love, mark };
 }
 
 /** Sets a bar's fills to a being's health on its bar. */
@@ -188,7 +195,10 @@ export function setBar(bar: BarView, hp: number, maxHp: number) {
 /** Who carries the bar: a hostile projection on the field. A boss shows it in the HUD's boss bar instead,
  *  an ally carries none (its inversion is its sign, DECISIONS §14.6), and a creature has no side to turn. */
 export const showsBar = (e: Pick<Enemy, 'faction' | 'spec' | 'spawning' | 'hidden'>) =>
-  e.faction === 'projection' && (e.spec.kind ?? 'projection') === 'projection' && e.spawning <= 0 && !e.hidden;
+  e.spawning <= 0 && !e.hidden && (
+    e.faction === 'projection' && (e.spec.kind ?? 'projection') === 'projection' ||
+    e.faction === 'neutral' && isMarine(e.spec.id)
+  );
 
 /** The two fills of a bar at this health, in blocks along the bar from its left end: the cold part runs from
  *  the left end up to the middle at most, the captive part from the middle on. */
@@ -243,6 +253,7 @@ export class Enemies {
   private projectiles: Projectile[] = [];
   private projMesh: THREE.InstancedMesh;
   private group = new THREE.Group();
+  private caveBatch?:EgoProjectionBatch;
   private hazards: Hazards;
   private m = new THREE.Matrix4();
   private euler = new THREE.Euler();
@@ -261,7 +272,8 @@ export class Enemies {
   /** Allies standing still on a settled floor this frame (they face the player). */
   private still = new Set<number>();
   constructor(private scene: THREE.Object3D, private host: EnemyHost, private escortHost?: EscortHost) {
-    scene.add(this.group);
+    if(host.caveBatch) this.caveBatch=new EgoProjectionBatch(scene);
+    else scene.add(this.group);
     this.projMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.22),
       new THREE.MeshBasicMaterial({ color: pal('attack.red.base') }), MAX_PROJECTILES);
     this.projMesh.frustumCulled = false;
@@ -279,6 +291,7 @@ export class Enemies {
   }
 
   dispose() {
+    this.caveBatch?.dispose();
     this.scene.remove(this.group);
     this.scene.remove(this.projMesh);
     this.hazards.dispose();
@@ -350,7 +363,8 @@ export class Enemies {
     e.wishX = dx / l; e.wishZ = dz / l;
   }
 
-  hurt(e: Enemy, amount: number, kx: number, kz: number) {
+  hurt(e: Enemy, amount: number, kx: number, kz: number, playerCaused = false) {
+    e.flashWarm = false;
     const shell = e.spec.shell;
     if (shell) {
       const next = shellHit(this.shells.get(e.id) ?? shellStart(shell), amount, shell);
@@ -362,7 +376,7 @@ export class Enemies {
     e.flash = 0.15;
     e.body.vx += kx; e.body.vz += kz;
     if (e.hp > 0) return false;
-    if (e.spec.kind === 'creature') { e.hp = 1; this.hide(e, true); return false; }
+    if (e.spec.kind === 'creature' && !playerCaused) { e.hp = 1; this.hide(e, true); return false; }
     this.kill(e);
     return true;
   }
@@ -370,6 +384,7 @@ export class Enemies {
   /** Love reaches a hostile projection: its bar fills by `amount`, never past the top (combat/polarity.ts). A
    *  shell or armor guards against harm only, so love passes them; it still flashes, resets the clock and pushes. */
   mend(e: Enemy, amount: number, kx: number, kz: number) {
+    e.flashWarm = false;
     e.hp = Math.min(barTop(e.maxHp), e.hp + amount);
     e.clock = 0;
     e.flash = 0.15;
@@ -502,6 +517,7 @@ export class Enemies {
       rockfall: (e, x, y, z, lead, damage) => this.rockfall(e, x, y, z, lead, damage),
       fx: (x, y, z, c, n, s, size) => host.particles(x, y, z, c, n, s, size),
     };
+    this.caveBatch?.begin();
     this.updateDrops(dt);
     this.still.clear();
     for (const e of this.list) {
@@ -554,6 +570,8 @@ export class Enemies {
         e.spec.behaviour.update(e, ctx);
         if (this.escortHost && isAlly(e)) this.escort(e, actors, dt);
       }
+      // A Mossling offering rest remains beside the player without changing its physical size.
+      if (e.def === 'mossling' && e.mossRestActive) { e.wishX = 0; e.wishZ = 0; }
       // leash: an enemy that wandered out of its room heads back to the centre of its home cell (a
       // room's space may be any shape, its home cell is always open)
       const rm = host.room(e.room);
@@ -605,6 +623,7 @@ export class Enemies {
       e.flash = Math.max(0, e.flash - dt);
       this.draw(e);
     }
+    this.caveBatch?.end();
     // what an enemy left behind in another room cannot follow the player into this one (issue #471)
     this.hazards.update(dt, you?.room);
     this.updateProjectiles(dt, actors, you?.room);
@@ -912,6 +931,8 @@ export class Enemies {
     const b = e.body, tx = t.x, tz = t.z;
     const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz) || 1;
     if (e.flyY >= 0 || e.ghost) return [dx / l, dz / l];
+    const directed = this.host.steer?.(e,t);
+    if (directed) return directed;
     // one field per room, target, kind of projection and footprint (each treats the elements its own way).
     // A grown body needs the cells beyond its birth footprint; the birth footprint is always the same.
     const reach = reachOf(e.body.hw) - reachOf(e.spec.size[0]);
@@ -1079,12 +1100,24 @@ export class Enemies {
   // ───────────────────────── visuals ─────────────────────────
 
   private buildView(def: EnemyDef, tier: Tier): View {
-    const v = buildModel(def, tier, true);
+    const v = buildModel(def, tier, !this.caveBatch);
     this.group.add(v.group);
     return v;
   }
 
-  private draw(e: Enemy) {
+  /** Isolated Ego tableau: only update the poses, never AI, contacts or attacks. */
+  stageFrozenCaveAudience(at:{x:number;z:number}):void {
+    if(!this.caveBatch)return;
+    this.caveBatch.begin();
+    for(const e of this.list){
+      if(!e.alive)continue;
+      e.body.vx=e.body.vy=e.body.vz=0;
+      this.draw(e,at);
+    }
+    this.caveBatch.end();
+  }
+
+  private draw(e: Enemy,watch?:{x:number;z:number}) {
     const v = this.views.get(e.id);
     if (!v) return;
     const b = e.body;
@@ -1092,12 +1125,14 @@ export class Enemies {
     // face its target (or keep the last heading)
     const you = this.still.has(e.id) ? this.escortHost?.player() : null;
     const t = you ?? (e.targetId >= 0 ? this.host.actor(e.targetId) : undefined);
-    if (t) v.group.rotation.y = Math.atan2(t.body.x - b.x, t.body.z - b.z);
+    if (watch) v.group.rotation.y = Math.atan2(watch.x-b.x,watch.z-b.z);
+    else if (e.def === 'mossling' && e.mossRestActive && e.face !== undefined) v.group.rotation.y = e.face;
+    else if (t) v.group.rotation.y = Math.atan2(t.body.x - b.x, t.body.z - b.z);
     else if (e.face !== undefined) v.group.rotation.y = e.face;
     // materialise: grow from nothing with a wobble
     const birth = e.spawning > 0 ? Math.max(0.05, 1 - e.spawning / SPAWN_TIME) : 1;
     // the wind-up swells the body, unless its definition says it telegraphs by light alone (`swells: false`)
-    const swell = e.spec.swells === false ? 0 : e.pulse;
+    const swell = e.def === 'mossling' && e.mossRestActive ? 0.4 + 0.35 * Math.sin(this.time * 4) : e.spec.swells === false ? 0 : e.pulse;
     const pulse = 1 + swell * 0.35;
     const s = e.scale * birth;
     v.group.scale.set(s * pulse, s * (1 + swell * 0.2), s * pulse);
@@ -1107,6 +1142,7 @@ export class Enemies {
     for (const l of v.parts.get('legR') ?? []) l.rotation.x = -walk;
     for (const l of v.parts.get('armL') ?? []) l.rotation.x = -walk * 0.6;
     for (const l of v.parts.get('armR') ?? []) l.rotation.x = walk * 0.6;
+    if (e.swimTail !== undefined) for (const fin of v.parts.get('shark-tail') ?? []) fin.rotation.y = e.swimTail;
     // an ally of any tier is the full inversion of its colours, and a relapse paints it back (DECISIONS §14.6)
     const allied = e.faction === 'self';
     if (allied !== v.allied) paintAllied(v, allied);
@@ -1117,7 +1153,8 @@ export class Enemies {
     // The telegraph lives in the 'tell'/'core' parts, which brighten toward cold white as it winds up.
     const friendly = givesFriendlyLight(e);
     for (const m of v.mats) {
-      if (e.flash > 0) m.emissive.copy(HURT_FLASH);
+      if (e.spawning>0 && e.tags.has(EGO_SUMMON_TAG)) m.emissive.copy(TELL_HOT).multiplyScalar(.055+.28*Math.sin(Math.PI*birth));
+      else if (e.flash > 0) m.emissive.copy(e.flashWarm ? FRIEND_GLOW : HURT_FLASH);
       else if (!allied && e.hp > e.maxHp) m.emissive.copy(WARM_GLOW).multiplyScalar(barLove(e.hp, e.maxHp));
       // a friend glows a little over its whole body, with the breath of its light (render/friendly-light.ts)
       else if (friendly) m.emissive.copy(FRIEND_GLOW).multiplyScalar(FRIENDLY_GLOW * friendlyBreath(this.time, e.id));
@@ -1128,6 +1165,11 @@ export class Enemies {
       if (allied) m.color.setHex(allyColor(m.color.getHex()));
     });
     this.drawBar(e);
+    if(this.caveBatch){
+      this.caveBatch.add(v.group);
+      const bar=this.bars.get(e.id);
+      if(bar) this.caveBatch.add(bar.group);
+    }
   }
 
   /** The bar over a hostile projection: unlit, facing the player, in the fog like the body. */
@@ -1142,7 +1184,7 @@ export class Enemies {
     }
     const b = e.body;
     bar.group.visible = true;
-    bar.group.position.set(b.x, b.y + b.h + BAR_LIFT, b.z);
+    bar.group.position.set(b.x, b.y + b.h + BAR_LIFT + (e.spec.barOffset ?? 0), b.z);
     if (this.eye) bar.group.rotation.y = Math.atan2(this.eye.x - b.x, this.eye.z - b.z);
     setBar(bar, e.hp, e.maxHp);
   }

@@ -3,9 +3,19 @@
 // card only in a browser's layout, so the test checks the rule that makes the card a scroll container.
 
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TAP_SLOP } from '../src/input/bindings';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
+import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from '../src/game/practice-card';
+import { ITEM_BY_ID } from '../src/content/items';
+import { setLocale } from '../src/i18n';
+import { itemText, practiceTeaching } from '../src/i18n/content';
+
+vi.mock('../src/render/icons', async importOriginal => ({
+  ...await importOriginal<typeof import('../src/render/icons')>(),
+  iconDataUrl: () => 'data:image/png;base64,',
+}));
+afterEach(() => setLocale('en'));
 
 const ON_CLOSE = { startedOnCard: true, endedOnCard: true, endedOnClose: true };
 const ON_TEXT = { startedOnCard: true, endedOnCard: true, endedOnClose: false };
@@ -52,8 +62,8 @@ describe('practice card close rule (#375)', () => {
     expect(practiceReleaseCloses({ startedOnCard: true, endedOnCard: false, endedOnClose: false, travel: 90 })).toBe(false);
   });
 
-  it('a tap on the card text does not close it', () => {
-    expect(practiceReleaseCloses({ ...ON_TEXT, travel: 0 })).toBe(false);
+  it('a tap on the card text closes it', () => {
+    expect(practiceReleaseCloses({ ...ON_TEXT, travel: 0 })).toBe(true);
   });
 
   it('a tap outside the card closes it, and a drag outside never does', () => {
@@ -81,5 +91,37 @@ describe('practice card scroll (#375)', () => {
     expect(body).toMatch(/overflow-y:\s*auto/);
     expect(body).toMatch(/overscroll-behavior:\s*contain/);
     expect(body).toMatch(/touch-action:\s*pan-y/);
+  });
+});
+
+
+describe('practice pickup reading time', () => {
+  it('scales with the text and stays between three and five seconds', () => {
+    expect(practiceBannerMillis(0)).toBe(3000);
+    expect(practiceBannerMillis(200)).toBe(4000);
+    expect(practiceBannerMillis(1000)).toBe(5000);
+  });
+});
+
+describe('Acceptance review (#832)', () => {
+  it.each([['en', 'Acceptance'], ['es', 'Aceptación']])('shares the short text across both %s cards without showing the source', (lang, name) => {
+    setLocale(lang);
+    const def = ITEM_BY_ID.get('acceptance')!;
+    const text = itemText(def), teaching = practiceTeaching(def);
+    expect(text.name).toBe(name);
+    expect(teaching.quote).toBe(text.description);
+    const pickup = practiceBannerHtml(def, text, [], [], 'keyboard');
+    const pause = practiceDetailHtml(def, text, teaching);
+    for (const card of [pickup, pause]) {
+      expect(card.split(text.description)).toHaveLength(2);
+      expect(card).toContain(text.effect);
+      expect(card).not.toContain(text.inspiredBy);
+    }
+    expect(pause).toContain(teaching.lesson);
+    expect(def.inspiredBy).toContain('Dialectical Behaviour Therapy');
+    expect(def.stats).toEqual([{ stat: 'maxHearts', layer: 'add', value: 1 }]);
+    const other = ITEM_BY_ID.get('affirmation')!;
+    const otherText = itemText(other);
+    expect(practiceDetailHtml(other, otherText, practiceTeaching(other))).toContain(otherText.inspiredBy);
   });
 });

@@ -15,7 +15,7 @@ const surge: Behaviour = {
 
 export default defineEnemy({
   id: 'undertow',
-  name: 'Undertow',
+  name: 'Overload',
   pattern: 'It is too much',
   hp: 28,
   speed: 0.7,

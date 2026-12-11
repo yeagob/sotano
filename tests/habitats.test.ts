@@ -205,6 +205,23 @@ describe('habitats: spawning near, removing far, coming back from the blocks', (
     expect(out.spawned[5].tags.has('gift-claimed')).toBe(true);
   });
 
+  it('round-trips an active member scale and all tags without requiring a despawn', () => {
+    const a = host(), life = new HabitatLife(a.h);
+    life.add('t0', [plan('0', 10)]); life.update(.1, 0, 0, 0);
+    a.out.spawned[0].scale = 2.5;
+    a.out.spawned[0].tags.add('growth-gifted');
+    a.out.spawned[0].tags.add('moss-rest-used:1.2');
+    const state = JSON.parse(JSON.stringify(life.snapshot()));
+    const b = host(), restored = new HabitatLife(b.h);
+    restored.add('t0', [plan('0', 10)]); restored.restore(state); restored.update(.1, 0, 0, 0);
+    expect(b.out.spawned[0].scale).toBe(2.5);
+    expect([...b.out.spawned[0].tags]).toContain('growth-gifted');
+    expect([...b.out.spawned[0].tags]).toContain('moss-rest-used:1.2');
+    restored.update(.1, 500, 0, 0); restored.update(.1, 0, 0, 0);
+    expect(b.out.spawned[5].scale).toBe(2.5);
+    expect(b.out.spawned[5].tags.has('growth-gifted')).toBe(true);
+  });
+
   it('brings a member hidden in the blocks back after HABITAT_RETURN seconds', () => {
     const { h, out } = host();
     const life = new HabitatLife(h);

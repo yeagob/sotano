@@ -1,18 +1,19 @@
 import { Game } from './game/game';
-import { browserStore, loadMeta, localStore } from './game/meta';
+import { browserStore, defaultMeta, loadMeta, localStore, noStore } from './game/meta';
 import { PHOTOS_KEY } from './game/polaroid';
 import { ITEMS } from './content/items';
 import { MAT } from './content/materials';
-import { GEN_VERSION } from './core/seed';
+import { GEN_VERSION, sharedGeneration } from './core/seed';
 import { setLocale, t } from './i18n';
 import { initDom } from './i18n/dom';
 import { initLanding } from './game/landing';
+import { initEgoJournalSettings } from './game/ego-journal-settings';
 import { initSaveMenu } from './game/save-menu';
 import { BACKDROP_FLAG, listenForBackdrop, showResumeBackdrop } from './game/resume-backdrop';
 import { IndexedDbRunStore } from './save/run-store';
 import { RunAutosave } from './save/run-autosave';
 import { initAchievementsPage } from './game/achievements-page';
-import { testBenchOn } from './debug/test-bench';
+import { isolatedEgoOn, testBenchOn } from './debug/test-bench';
 import type { HeartKind } from './content/heart-art';
 
 async function boot() {
@@ -46,13 +47,21 @@ async function boot() {
     return;
   }
   // the save record is read once here; the game writes it through the browser's store (SAVE.md)
-  const photoStore = localStore(PHOTOS_KEY);
-  const save = { meta: loadMeta(browserStore), store: browserStore, photos: photoStore };
+  const egoAvailable=import.meta.env.DEV || EGO_TEST_PREVIEW;
+  const egoScratch=isolatedEgoOn(params,egoAvailable);
+  const photoStore = egoScratch ? noStore : localStore(PHOTOS_KEY);
+  const save = egoScratch
+    ? {meta:defaultMeta(),store:noStore,photos:noStore}
+    : {meta:loadMeta(browserStore),store:browserStore,photos:photoStore};
   // ?seed=ABCD-EFGH replays a run; without it every run is new
-  const game = new Game(document.getElementById('game') as HTMLCanvasElement, params.get('seed') ?? undefined, save);
+  const seed = params.get('seed'), v = params.get('v');
+  const gen = sharedGeneration(seed, v);
+  const game = new Game(document.getElementById('game') as HTMLCanvasElement, seed ?? undefined, save, false, gen, egoScratch);
   initLanding(game);
+  if (!egoScratch) initEgoJournalSettings();
+  else for(const key of ['saves','journal'])document.querySelector<HTMLElement>(`[data-page-link="${key}"]`)?.remove();
   // the run save (RUN-SAVE §10, issues #497, #504): IndexedDB, one slot; never in the sandbox, the lab or a sky debug start
-  if (!params.has('sandbox') && !params.has('sky')) {
+  if (!egoScratch && !params.has('sandbox') && !params.has('sky')) {
     const autosave = new RunAutosave(new IndexedDbRunStore());
     const opened = autosave.open();
     game.attachRunSave(autosave);
@@ -70,32 +79,35 @@ async function boot() {
     sb = sandboxConsole(game, params.get('sandbox') || 'blank', params.has('lab'));
     if (params.has('lab')) { document.getElementById('loading')?.classList.add('hide'); return; }
   }
-  const v = params.get('v');
-  if (v && Number(v) !== GEN_VERSION) game.hud.toast('toast.seedVersion', { v, build: GEN_VERSION });
+  if (v && Number(v) !== gen) game.hud.toast('toast.seedVersion', { v, build: GEN_VERSION });
 
   // debug shortcuts in the browser console
+  const debugCommand = <A extends unknown[], R>(command: (...args: A) => R) => (...args: A): R => {
+    game.markDebugCommand();
+    return command(...args);
+  };
   const S = {
     game,
-    give: (id: string) => game.give(id),
+    give: debugCommand((id: string) => game.give(id)),
     items: ITEMS.map(i => i.id),
     stats: () => game.stats.all,
     restart: (s?: string) => game.newRun(s),
     seed: () => game.seedLabel,
-    hold: (...keys: string[]) => { game.player.hand = keys.map(k => MAT[k]).filter(Boolean); },
-    keys: (n = 1) => { game.collect('key', n); },
-    bombs: (n = 1) => { game.collect('bomb', n); },
-    heal: (n = 6) => { game.heal(n * 4, 'console'); },   // half-hearts
-    hurt: (n = 1) => { game.damagePlayer(n, 'item', 'console', 'world'); },
-    heart: (kind: HeartKind = 'red') => {
+    hold: debugCommand((...keys: string[]) => { game.player.hand = keys.map(k => MAT[k]).filter(Boolean); }),
+    keys: debugCommand((n: number = 1) => { game.collect('key', n); }),
+    bombs: debugCommand((n: number = 1) => { game.collect('bomb', n); }),
+    heal: debugCommand((n: number = 6) => { game.heal(n * 4, 'console'); }),   // half-hearts
+    hurt: debugCommand((n: number = 1) => { game.damagePlayer(n, 'item', 'console', 'world'); }),
+    heart: debugCommand((kind: HeartKind = 'red') => {
       const b = game.player.body, f = game.player.forward;
       game.pickups.add('heart', b.x + f.x * 1.5, b.y + 0.5, b.z + f.z * 1.5, game.room, null, 0.3, null, kind);
-    },
-    god: (on = true) => { game.player.invulnT = on ? 1e9 : 0; },
-    lose: (id: string) => { game.inventory.lose(id); game.hud.setItems(game.inventory.items.map(i => i.def)); },
-    floor: () => game.nextFloor(),
+    }),
+    god: debugCommand((on = true) => { game.player.invulnT = on ? 1e9 : 0; }),
+    lose: debugCommand((id: string) => { game.inventory.lose(id); game.hud.setItems(game.inventory.items.map(i => i.def)); }),
+    floor: debugCommand(() => game.nextFloor()),
     enemies: () => game.enemies.list.map(e => `${e.id}:${e.def} hp ${e.hp} ${e.faction}`),
     /** Turns the nearest projection into an ally (debug for factions). */
-    charm: () => {
+    charm: debugCommand(() => {
       const b = game.player.body;
       let best = null as (typeof game.enemies.list)[number] | null, bd = Infinity;
       for (const e of game.enemies.list) {
@@ -104,19 +116,19 @@ async function boot() {
       }
       if (best) game.setFaction(best, 'self', 'console');
       return best ? `${best.id}:${best.def} is now an ally` : 'no projection';
-    },
+    }),
     room: () => game.rooms.get(game.room),
     hooks: () => game.bus.dump(),
     synergies: () => game.inventory.synergiesActive.map(s => s.id),
-    tp: (x: number, y: number, z: number) => game.player.spawnAt(x, y, z),
+    tp: debugCommand((x: number, y: number, z: number) => game.player.spawnAt(x, y, z)),
     debug: (on = true) => { game.hud.showDebug = on; },
     trace: (on = true) => { game.bus.trace = on; },
     /** Opens the Sanctuary without a Boundary, to review it: S.sanctuary(60) runs its clock 60 times faster. */
-    sanctuary: (rate = 1) => game.openSanctuary(o => console.log(`sanctuary: ${o}`), rate),
+    sanctuary: debugCommand((rate: number = 1) => game.openSanctuary(o => console.log(`sanctuary: ${o}`), rate)),
     /** The Roots' page the next run starts on (debug, in memory, never saved): S.roots(3), then S.restart(); S.roots(null) reads the save again. */
-    roots: (page: number | null) => game.setRootsPage(page),
+    roots: debugCommand((page: number | null) => game.setRootsPage(page)),
     /** The Roots' mastery level the next runs start with (debug, in memory, never saved): S.mastery(36), then S.restart(). */
-    mastery: (level: number) => game.setMastery(level),
+    mastery: debugCommand((level: number) => game.setMastery(level)),
     /** Forgets the Roots in the save: page 1, no achievements, no counts; the staircase stays (SAVE §4). Returns false where refused (the sandbox, a newer build's record). */
     meta: { reset: () => game.forgetRoots() },
     /** Switch language without saving the choice ('en', 'es'). */
@@ -127,8 +139,11 @@ async function boot() {
   (window as any).S = S;
   // ?test: the test bench, a panel to skip floors, hold god mode and read the guide (docs/testing/TEST-BENCH.md)
   if (testBenchOn(params)) {
-    const { mountTestPanel } = await import('./debug/test-panel');
-    mountTestPanel(game, S);
+    const { mountEgoTestExit, mountTestPanel } = await import('./debug/test-panel');
+    if(egoScratch){
+      mountEgoTestExit();
+      mountTestPanel(game,S,egoAvailable,{pause:open=>game.setEgoTestPanel(open),encounter:()=>game.debugEgoEncounter()});
+    }else mountTestPanel(game,S,egoAvailable);
   }
 
   let last = performance.now();
