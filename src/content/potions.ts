@@ -3,6 +3,8 @@ import type { Carried } from '../entities/player';
 import type { ItemIcon, StatModSpec } from '../items/types';
 import { pal, type PalToken, type PathName } from './palette';
 import type { PartDef } from './parts';
+import type { TravelTarget } from './travel';
+import { ROOTS } from './travel';
 
 export const POTION_IDS = [
   'plain-tonic', 'restoring-draught', 'footing-tincture', 'spring-tonic',
@@ -16,6 +18,7 @@ export const POTION_IDS = [
   'echo-draught',
   'stride-tonic', 'folding-tincture',
   'starlight-draught',
+  'homeward-draught',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
@@ -31,14 +34,17 @@ export type PotionTier = 1 | 2 | 3;
 
 /**
  * What a potion's action reports when it is drunk (issue #398). `acted` takes the flask out of the hand and emits
- * `drink`; a refusal keeps the flask in the hand, plays the denied sound and shows `toast`, and emits nothing.
+ * `drink`; a refusal keeps the flask in the hand, plays the denied sound and shows `toast`, and emits nothing. `asked`
+ * (issue #430) opens an offer card: the flask stays in hand until the card's answer, and nothing is played yet.
  */
-export type PotionOutcome = { acted: true } | { acted: false; toast: MessageKey };
+export type PotionOutcome = { acted: true } | { acted: false; toast: MessageKey } | { acted: false; asked: true };
 
 /** The game's side of a potion action: the few things an action may do. `Game` implements it. */
 export interface PotionHost {
   /** Starts the star state (the star heart's rules); a second star resets its time, never adds to it. */
   startStar(): void;
+  /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
+  askTravel(potion: PotionId, target: TravelTarget): PotionOutcome;
 }
 
 /** A potion's own action, beyond heal and stats; `Game.drink()` reads it before the flask leaves the hand. */
@@ -80,6 +86,9 @@ const potion = (id: PotionId, path: PathName, liquid: PalToken, duration: Durati
 /** The Starlight Draught's action: the star state, as the star heart starts it (issue #398). */
 const startStar: PotionAction = host => { host.startStar(); return { acted: true }; };
 
+/** The Homeward Draught's action: asks first, then takes the player to the Roots through the travel seam (issue #430). */
+const goHome: PotionAction = host => host.askTravel('homeward-draught', ROOTS);
+
 /** The chance weight of a potion of each tier in a chest's draw (issue #398): 6, 3 and 1. */
 export const CHEST_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 6, 2: 3, 3: 1 };
 /** The chance weight of a potion of each tier in a crate's draw: 3 and 1; tier 3 never drops from a crate. */
@@ -119,6 +128,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'stride-tonic': potion('stride-tonic', 'body', 'mat.youngleaf.hi', ROOMS(3), 1, { stats: [{ stat: 'run', layer: 'add', value: 1 }] }),
   'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), 1, { stats: [{ stat: 'crouch', layer: 'add', value: 1 }] }),
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
+  'homeward-draught': potion('homeward-draught', 'emotion', 'mat.root.hi', INSTANT, 2, { action: goHome }),
 };
 
 /** Every potion that is drunk from a bottle: the whole list without the meals. */
