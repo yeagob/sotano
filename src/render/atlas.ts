@@ -1,4 +1,4 @@
-// Pixel-art texture atlas generated at runtime: original art, zero image files.
+// Pixel-art texture atlas generator: the source of truth for the checked-in boot PNG.
 // The texture grammar of docs/art/DECISIONS.md §6.1: every tile is a 4-value ramp (outline, dark,
 // base, hi) drawn as shapes, never noise; every shape is bevelled with light from the top-left;
 // features are ≥ 2 px; mortar and gaps are the outline. Cracks are cracks of light (§6.3).
@@ -871,7 +871,42 @@ export function paintCracks(g: CanvasRenderingContext2D, ox: number, oy: number,
   g.globalAlpha = 1;
 }
 
+let atlasPixels: HTMLImageElement | HTMLCanvasElement | undefined;
+
+export async function prepareBakedAtlas(): Promise<void> {
+  const asset = new Image();
+  asset.src = `${import.meta.env.BASE_URL}atlas-umbral.png`;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      asset.decode(),
+      new Promise<never>((_, reject) => { timeout = setTimeout(reject, 1500); }),
+    ]);
+    if (asset.naturalWidth === ATLAS_COLS * T && asset.naturalHeight === ATLAS_ROWS * T) atlasPixels = asset;
+  } catch { /* Missing or slow asset: the procedural source still works. */ }
+  finally { clearTimeout(timeout); }
+}
+
+export async function prepareBootAtlas(): Promise<void> {
+  if (atlasPixels) return;
+  if (!import.meta.env.DEV) await prepareBakedAtlas();
+  if (!atlasPixels) {
+    const generated = buildProceduralAtlas();
+    atlasPixels = generated.image as HTMLCanvasElement;
+    generated.dispose();
+  }
+}
+
 export function buildAtlas(): THREE.CanvasTexture {
+  if (!atlasPixels) return buildProceduralAtlas();
+  const canvas = document.createElement('canvas');
+  canvas.width = atlasPixels.width;
+  canvas.height = atlasPixels.height;
+  canvas.getContext('2d')!.drawImage(atlasPixels, 0, 0);
+  return pixelTexture(canvas);
+}
+
+export function buildProceduralAtlas(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = ATLAS_COLS * T; c.height = ATLAS_ROWS * T;
   const g = c.getContext('2d')!;

@@ -10,6 +10,8 @@ const messages = {
   // ── start / pause card (index.html) ──
   'app.loading': 'Loading…',
   'app.failed': 'Failed to start: {error}',
+  'app.retry': 'Retry',
+  'app.webglFailed': 'WebGL 2 couldn’t start. Try closing other tabs, or reopen The Roots in a browser with hardware acceleration enabled.',
   // the dimension (dimension.html, docs/design/built/levels/DIMENSION.md)
   'dimension.title': 'THE ROOTS',
   'dimension.phrase.1': 'Everything comes, everything passes,',

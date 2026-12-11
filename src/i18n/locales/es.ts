@@ -14,6 +14,8 @@ export const ES: Catalog = {
   messages: {
     'app.loading': 'Cargando…',
     'app.failed': 'No se pudo iniciar: {error}',
+    'app.retry': 'Reintentar',
+    'app.webglFailed': 'No se pudo iniciar WebGL 2. Prueba a cerrar otras pestañas o abre The Roots en un navegador con la aceleración gráfica activada.',
     'dimension.title': 'THE ROOTS',
     'dimension.phrase.1': 'Todo llega, todo pasa,',
     'dimension.phrase.2': 'todo cambia',
