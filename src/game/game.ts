@@ -117,7 +117,9 @@ import { legacyPotionSeconds, PotionEffects } from './potion-effects';
 import { practiceNotices } from './practice-notices';
 import { boxHits, type Body } from '../physics/voxel-collide';
 import { buildAtlas } from '../render/atlas';
-import { ChunkRenderer, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
+import { ChunkRenderer, EXTERIOR_VIEW, EXTERIOR_VOID_VIEW, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
+import { TreeLandmark } from '../render/tree-landmark';
+import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE } from '../world/tree-landmark';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
@@ -783,6 +785,8 @@ export class Game {
   private guilt = false;
   private habitatTerrain: BiomeTerrain | null = null;
   private story = NaN;
+  private treeLandmark: TreeLandmark | null = null;
+  private extraTreeDetail = false;
   /** The loop (L4): silence once visited opens the sky's top; seconds standing still in it. */
   private silenceSeen = false;
   /** The Leaves (D14) were entered this run: their name is said once. */
@@ -1093,6 +1097,8 @@ export class Game {
 
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
     this.clearEgo();
+    this.treeLandmark?.dispose(); this.treeLandmark = null;
+    this.extraTreeDetail = false;
     this.egoJournal=createEgoJournalRecorder(null);
     this.egoJournalStarted=false;
     this.hud.resetInventoryPanels();
@@ -8579,18 +8585,20 @@ export class Game {
     }, id => ROOM_TEMPLATES.find(tp => tp.id === id)), ms);
   }
 
-  private stream() {
+  private stream(extraTreeDetail = false) {
     // a height that is not finite has no story: streaming waits, and the watch warns once a run (height-watch.ts)
     if (!this.heightWatch.check(this.player.eye.y)) return;
     const s = this.storyOf(this.player.eye.y);
-    if (!Number.isFinite(s) || s === this.story) return;
+    if (!Number.isFinite(s) || (s === this.story && extraTreeDetail === this.extraTreeDetail)) return;
     this.story = s;
-    for (const n of [s - 1, s, s + 1]) {
+    this.extraTreeDetail = extraTreeDetail;
+    const ahead = extraTreeDetail && s < 0 && s > -TREE_STORIES.length + 1 ? 2 : 1;
+    for (const n of ahead === 2 ? [s - 1, s, s + 1, s - 2] : [s - 1, s, s + 1]) {
       const i = -n - 1;
       if (i < 0 || i >= TREE_STORIES.length || this.tree.isGrown(i)) continue;
       this.growStory(i);
     }
-    this.chunks.setLoadedRange(this.storyRange(s + 1)[0], this.storyRange(s - 1)[1]);
+    this.chunks.setLoadedRange(this.storyRange(s + 1)[0], this.storyRange(s - ahead)[1]);
   }
 
   /** Grows one of the tree's stories and what lives on it (its courses, its life, its water): `stream` on approach, and
@@ -9277,19 +9285,47 @@ export class Game {
   }
 
   private drawWorld(dt: number, running: boolean) {
-    if (this.below) {
-      this.stream();
-      const eye = this.player.eye, t = this.dw?.terrain;
-      this.chunks.streamOuter(eye.x, eye.z, t?.voidAt(eye.x, eye.z) ? VOID_VIEW : OUTER_VIEW, !!t?.cavernAt(eye.x, eye.y, eye.z));
-    } else this.sky!.stream(this.player.eye);
-    if (!this.backdropOnly) this.chunks.update();
     const p = this.player, rite = this.ritePose(), e = rite ?? p.eye;
-    const below = this.below;
+    const below = this.below, terrain = below ? this.dw?.terrain : null;
     const sky = !below || e.y > SURFACE_Y - 4;
-    const inVoid = !!this.dw?.terrain?.voidAt(e.x, e.z);
-    // A fall in the Void's cavern can see down to the sea.
-    const open = below && !!this.dw?.terrain?.cavernAt(e.x, e.y, e.z);
-    this.chunks.setVisibleRange(e.y - (sky ? 60 : 22), e.y + (sky ? 120 : 22), sky || inVoid || open, inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : e.y - (sky ? 60 : 22));
+    const inVoid = !!terrain?.voidAt(e.x, e.z);
+    const open = !!terrain?.cavernAt(e.x, e.y, e.z); // fall in the Void's cavern
+    const under = below && this.world ? this.elementAt(e.x, e.y, e.z) : null;
+    const openAir = !!terrain && !this.sandbox && !open && !under?.fog && e.y >= SURFACE_Y
+      && e.y >= terrain.groundAt(Math.floor(e.x), Math.floor(e.z)) + 0.1;
+    const treeDistance = openAir ? Math.hypot(e.x - this.tree.cx, e.z - this.tree.cz) : Infinity;
+    const exterior = openAir && outsideTree(treeDistance, e.y, SURFACE_Y);
+    const wideTerrain = exterior && e.y < this.tree.base + TREE_STORIES[TREE_STORIES.length - 1]!.y0;
+    if (below) {
+      this.stream(!this.backdropOnly && exterior && treeDistance <= TREE_LANDMARK_APPROACH);
+      const terrainRadius = wideTerrain
+        ? (inVoid ? EXTERIOR_VOID_VIEW : EXTERIOR_VIEW)
+        : (inVoid ? VOID_VIEW : OUTER_VIEW);
+      this.chunks.streamOuter(p.eye.x, p.eye.z, terrainRadius, open);
+    } else this.sky!.stream(p.eye);
+    if (!this.backdropOnly) this.chunks.update();
+    if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {
+      this.treeLandmark = new TreeLandmark(this.dungeonRoot, this.chunks.scenicAtlas, {
+        sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: !!this.startInputs.staircase,
+      });
+    }
+    const landmark = exterior ? this.treeLandmark : null;
+    const visibleY0 = e.y - (sky ? 60 : 22), visibleY1 = e.y + (sky ? 120 : 22);
+    // Keep the ground's shared chunk. Higher exact chunks at this range are already past their terrain fog.
+    const distant = landmark?.ready && treeDistance > TREE_LANDMARK_NATIVE;
+    const nativeY1 = distant ? Math.min(visibleY1, Math.ceil((SURFACE_Y + 1) / CHUNK) * CHUNK) : visibleY1;
+    if (below) this.chunks.setExteriorLook(exterior, distant ? SURFACE_Y + 1.001 : undefined);
+    this.chunks.setVisibleRange(visibleY0, visibleY1, sky || inVoid || open,
+      inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : visibleY0, nativeY1);
+    if (landmark && treeDistance <= TREE_LANDMARK_FAR + 70) {
+      landmark.show(treeDistance, {
+        revision: this.chunks.nativeBlockRevision, minY: visibleY0, maxY: nativeY1,
+        grown: this.tree.grownOrder().reduce((mask, i) => mask | (1 << i), 0),
+        ready: (x, y, z) => this.chunks.nativeBlockReady(x, y, z),
+      });
+    } else this.treeLandmark?.hide();
+    this.setViewDistance(exterior ? TREE_LANDMARK_FAR + 160 : 200);
     this.stars.position.set(e.x, 0, e.z);
 
     // camera with a little walking bob and explosion shake
@@ -9303,7 +9339,6 @@ export class Game {
     if (below) {
       const k = THREE.MathUtils.smoothstep(e.y, SURFACE_Y - 3, SURFACE_Y + 2);
       this.fogColor.copy(LEVEL_FOG[Math.min(LAST_FLOOR, depthOf(e.y))] ?? DUNGEON_FOG).lerp(SKY, k);
-      const under = this.world ? this.elementAt(e.x, e.y, e.z) : null;
       if (under?.fog) {
         this.fogColor.setHex(pal(under.fog.color));
         fog.near = 0; fog.far = divingVisibility(under.key, under.fog.far, this.inventory.has(FREEDIVING_ID));
@@ -9322,6 +9357,10 @@ export class Game {
         fog.far = THREE.MathUtils.lerp(fog.far, VOID_FAR, vm);
       }
       if (open && !under?.fog) { fog.near = 6; fog.far = FALL_FAR; }
+      if (exterior && !inVoid && treeDistance <= TREE_LANDMARK_NATIVE) {
+        fog.near = Math.max(fog.near, 95);
+        fog.far = Math.max(fog.far, 208);
+      }
       this.drawOuterClimate(e.x, e.y, e.z, open, !!under?.fog, running, fog);
       fog.color.copy(this.fogColor);
     } else {
@@ -9348,6 +9387,12 @@ export class Game {
       if (!this.photo && !rite) this.renderer.render(this.hands.scene, this.hands.camera);
     }
     return true;
+  }
+
+  private setViewDistance(far: number) {
+    if (this.camera.far === far) return;
+    this.camera.far = far;
+    this.camera.updateProjectionMatrix();
   }
 
   /** Surface presentation only. The Tree and the Sky realm have no weather state from here. */
@@ -10059,6 +10104,7 @@ export class Game {
       // Look to the side of Ego on short screens, leaving its mouth beside the dialogue.
       this.camera.lookAt(f.x-(side?2.45:0),f.y+(side?1.1:1.55),f.z);
     }else this.camera.rotation.set(this.player.pitch,this.player.yaw,0,'YXZ');
+    this.setViewDistance(200);
     this.renderer.setClearColor(this.egoScene.background as THREE.Color);
     this.renderer.clear();
     this.egoBlocks?.draw();

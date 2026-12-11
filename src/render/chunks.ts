@@ -18,6 +18,8 @@ const FIRE_FPS = 8;
 /** How far round the viewer the formula ground outside the stored world (the surface and its
  *  mountains) is meshed, in blocks: a little past the camera's far plane at the surface's fog. */
 export const OUTER_VIEW = 176;
+export const EXTERIOR_VIEW = 224;
+export const EXTERIOR_VOID_VIEW = 144;
 export const VOID_VIEW = 96;
 
 // An outer request can generate several terrain columns synchronously before it reaches the worker.
@@ -49,9 +51,24 @@ export class ChunkRenderer {
   private outerAt = '';
   /** Released for another realm (releaseMeshes): nothing is sent or built until remeshAll. */
   private held = false;
+  private blockRevision = 0;
+  private exteriorAtlas: THREE.Texture | null = null;
+  private readonly storedCeiling = { value: 1e6 };
 
-  constructor(private world: VoxelSpace, private scene: THREE.Object3D, atlas: THREE.Texture, private perFrame = 4, private elemPerFrame = 3) {
+  constructor(private world: VoxelSpace, private scene: THREE.Object3D, private readonly atlas: THREE.Texture, private perFrame = 4, private elemPerFrame = 3) {
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true });
+    if (world.outerChunk) {
+      this.material.onBeforeCompile = shader => {
+        shader.uniforms.storedCeiling = this.storedCeiling;
+        shader.uniforms.storedExtent = { value: new THREE.Vector2(world.ncx * CHUNK, world.ncz * CHUNK) };
+        shader.vertexShader = 'varying vec3 vChunkWorld;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\nvChunkWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        shader.fragmentShader = 'varying vec3 vChunkWorld; uniform float storedCeiling; uniform vec2 storedExtent;\n'
+          + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+            if (vChunkWorld.y > storedCeiling && all(greaterThanEqual(vChunkWorld.xz, vec2(0.0)))
+              && all(lessThanEqual(vChunkWorld.xz, storedExtent))) discard;`);
+      };
+    }
     this.elemMaterials = [
       new THREE.MeshBasicMaterial({ map: this.tex.water, vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide }),
       new THREE.MeshBasicMaterial({ map: this.tex.lava, vertexColors: true, side: THREE.DoubleSide }),
@@ -59,6 +76,23 @@ export class ChunkRenderer {
     ];
     this.worker = new Worker(new URL('../world/mesher.worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (e: MessageEvent<Reply>) => this.receive(e.data);
+  }
+
+  /** The same palette and nearest magnification, but suppress shimmering in minified outside blocks. */
+  get scenicAtlas() {
+    if (!this.exteriorAtlas) {
+      this.exteriorAtlas = this.atlas.clone();
+      this.exteriorAtlas.minFilter = THREE.LinearMipmapLinearFilter;
+      this.exteriorAtlas.generateMipmaps = true;
+      this.exteriorAtlas.needsUpdate = true;
+    }
+    return this.exteriorAtlas;
+  }
+
+  /** Only the very bottom tree row overlaps the ground chunk. Clip its above-ground faces when the LOD takes over. */
+  setExteriorLook(exterior: boolean, ceiling = 1e6) {
+    this.material.map = exterior ? this.scenicAtlas : this.atlas;
+    this.storedCeiling.value = ceiling;
   }
 
   /** Sends dirty chunks off to be meshed: at most `perFrame` block chunks and `elemPerFrame` element chunks. */
@@ -147,6 +181,7 @@ export class ChunkRenderer {
     const layer = d.layer;
     this.inFlight[layer].delete(d.key);
     if (this.held || d.version !== this.version[layer].get(d.key) || !this.loaded(d.key)) return;
+    if (layer === 'blocks') this.blockRevision++;
     const meshes = this.meshes[layer];
     const old = meshes.get(d.key);
     if (old) { old.geometry.dispose(); this.scene.remove(old); meshes.delete(d.key); }
@@ -176,6 +211,7 @@ export class ChunkRenderer {
       this.meshes[layer].clear();
     }
     this.material.dispose();
+    this.exteriorAtlas?.dispose();
     for (const m of this.elemMaterials) m.dispose();
     for (const t of Object.values(this.tex)) t.dispose();
   }
@@ -192,6 +228,7 @@ export class ChunkRenderer {
     this.outerKeys = new Set();
     this.outerAt = '';
     this.held = true;
+    this.blockRevision++;
   }
 
   /** Marks every loaded chunk to be meshed again (after `releaseMeshes`); `busy` stays true until they are. */
@@ -232,6 +269,7 @@ export class ChunkRenderer {
     const old = this.rows;
     if (old && old[0] === r0 && old[1] === r1) return;
     this.rows = [r0, r1];
+    this.blockRevision++;
     for (const layer of ['blocks', 'elem'] as Layer[]) for (const [key, m] of this.meshes[layer]) {
       if (this.loaded(key)) continue;
       m.geometry.dispose(); this.scene.remove(m); this.meshes[layer].delete(key);
@@ -253,12 +291,21 @@ export class ChunkRenderer {
     return cy >= this.rows[0] && cy <= this.rows[1];
   }
 
+  get nativeBlockRevision() { return this.blockRevision; }
+
+  /** A ready empty chunk also owns its pixels: mined blocks must not reappear in the landmark. */
+  nativeBlockReady(cx: number, cy: number, cz: number) {
+    const key = chunkKey(cx, cy, cz);
+    return !this.held && this.loaded(key)
+      && (this.meshes.blocks.has(key) || (!this.world.dirty.has(key) && !this.inFlight.blocks.has(key)));
+  }
+
   /** Only draw chunks whose rows overlap [y0, y1] (floors far above or below stay hidden). `outer`:
    *  draw the terrain outside the stored world (the mountains) at any height above y0, or not at all. */
-  setVisibleRange(y0: number, y1: number, outer = false, outerY0 = y0) {
+  setVisibleRange(y0: number, y1: number, outer = false, outerY0 = y0, storedY1 = y1) {
     for (const layer of ['blocks', 'elem'] as Layer[]) for (const [key, m] of this.meshes[layer]) {
       const [cx, cyi, cz] = parseChunkKey(key), cy = cyi * CHUNK;
-      m.visible = this.world.outerChunk?.(cx, cz) ? outer && cy + CHUNK > outerY0 : cy + CHUNK > y0 && cy < y1;
+      m.visible = this.world.outerChunk?.(cx, cz) ? outer && cy + CHUNK > outerY0 : cy + CHUNK > y0 && cy < storedY1;
     }
   }
 
