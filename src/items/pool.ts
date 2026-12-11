@@ -6,9 +6,20 @@
 // reserved nor taken, on the runtime `loot` stream, so it can never change a pedestal.
 // If a pool is exhausted, draws fall back to any unused item, then to any item at all: a
 // pedestal is never empty.
+//
+// The held-practice reroll core (issue #345; reused by the shedding, chooser and duplication potions, #344, #346, #311):
+// `rerollHeld` replaces ONE held copy by a fresh draw from a named pool on the caller's runtime stream (the potions pass
+// `stream('loot')`). It never draws the same practice, never a practice that no pool draws, a rare one (`rarity`) or one
+// handed out by id, and it never falls back to another pool: when nothing qualifies it returns null and changes nothing
+// (the flask is kept). The copy leaves with its own stacks (`Inventory.loseCopy`) and goes back to the pools (`giveBack`,
+// as a spirit fall does); the new practice is a fresh gain (`Inventory.gain`, so its `onGain` runs, then the pool rule of a
+// pickup, `gained`). The caller does the feedback: the pickup banner, the Roots' pedestal reoffer and the `itemGained`
+// event (`Game.showGain`).
+// `lastRerollable` is the default pick: the most recently gained copy that can be rerolled.
 
 import type { Rng } from '../core/rng';
-import { isStackable, type ItemDef, type PoolName } from './types';
+import type { GainResult, Inventory } from './inventory';
+import { isStackable, type ItemDef, type ItemInstance, type PoolName } from './types';
 
 /** A sky gift (its only pool is 'sky', SKY.md §9): handed out by id, never drawn. */
 export const isSkyGift = (item: ItemDef) => (item.pools.sky ?? 0) > 0;
@@ -32,6 +43,10 @@ export const isSecretGift = (item: ItemDef) => (item.pools.secret ?? 0) > 0;
 /** An item no pool draws: a sky gift, a promised piece, a gift of the Roots, an unlock or a secret room's reward. */
 export const isHandedOut = (item: ItemDef) => isSkyGift(item) || isPromised(item) || isRootsGift(item) || isUnlockGift(item) || isSecretGift(item);
 
+/** Can a held practice be rerolled (replaced by a draw, issue #345)? Not if it has a rarity, is handed out by id, or no pool draws it. */
+export const isRerollable = (item: ItemDef) =>
+  !item.rarity && !isHandedOut(item) && Object.values(item.pools).some(w => (w ?? 0) > 0);
+
 /** The pools' play state, as a run save keeps it. */
 export interface PoolState { taken: string[]; reserved: [string, string][]; reservedIds: string[] }
 
@@ -44,6 +59,8 @@ export class ItemPools {
   private seeded: string[];
   private runtimeLootOnly: ReadonlySet<string>;
   private quality = new Map<string, number>();
+  /** Items with a rarity: a potion reroll never draws one (#343, #345). */
+  private rare: ReadonlySet<string>;
 
   constructor(items: readonly ItemDef[]) {
     // Sky gifts and promised pieces are left out of everything built here, so the fallback to `all` can never hand one out.
@@ -51,6 +68,7 @@ export class ItemPools {
     this.all = drawable.map(i => i.id);
     this.seeded = drawable.filter(i => !i.runtimeLootOnly).map(i => i.id);
     this.runtimeLootOnly = new Set(drawable.filter(i => i.runtimeLootOnly).map(i => i.id));
+    this.rare = new Set(drawable.filter(i => i.rarity).map(i => i.id));
     for (const item of drawable) this.quality.set(item.id, item.quality);
     for (const item of drawable) {
       for (const [pool, weight] of Object.entries(item.pools) as [PoolName, number][]) {
@@ -87,6 +105,33 @@ export class ItemPools {
     return id;
   }
 
+  /** The items one named pool can give a reroll: weighted, not reserved, taken, rare or in `avoid`. No other pool. */
+  private rerollable(pool: PoolName, avoid: ReadonlySet<string>): [string, number][] {
+    return [...(this.weights.get(pool) ?? new Map()).entries()].filter(([id, w]) =>
+      w > 0 && !this.reservedIds.has(id) && !this.taken.has(id) && !this.rare.has(id) && !avoid.has(id));
+  }
+
+  /** Whether `drawFrom(pool, …, avoid)` would find an item (no draw is made). */
+  canDrawFrom(pool: PoolName, avoid: ReadonlySet<string> = new Set()): boolean {
+    return this.rerollable(pool, avoid).length > 0;
+  }
+
+  /**
+   * A weighted draw from ONE named pool, on the caller's stream (one uniform draw), for the reroll core (issue #345). Unlike
+   * `pick` it never falls back to another pool or to any item: undefined when nothing qualifies, and then no draw is made.
+   * Marks the item taken, as `drawRuntime` does.
+   */
+  drawFrom(pool: PoolName, rng: Rng, avoid: ReadonlySet<string> = new Set()): string | undefined {
+    const entries = this.rerollable(pool, avoid);
+    const total = entries.reduce((s, [, w]) => s + w, 0);
+    if (!entries.length || total <= 0) return undefined;
+    let r = rng.next() * total;
+    let id = entries[entries.length - 1][0];
+    for (const [e, w] of entries) { r -= w; if (r < 0) { id = e; break; } }
+    this.taken.add(id);
+    return id;
+  }
+
   /**
    * A draw for the Roots' practices (REWARDS §4-§5). Like `drawRuntime` it never takes a reserved item, a held one or one
    * in `avoid` (what the Roots already drew this run), and it stays in the band. Unlike `drawRuntime` it does NOT mark the
@@ -96,6 +141,42 @@ export class ItemPools {
   drawRoots(rng: Rng, band: readonly [number, number] | undefined, avoid: ReadonlySet<string>): string {
     const inBand = (id: string) => !band || ((this.quality.get(id) ?? 0) >= band[0] && (this.quality.get(id) ?? 0) <= band[1]);
     return this.pick('treasure', rng, id => !this.runtimeLootOnly.has(id) && !this.reservedIds.has(id) && !this.taken.has(id) && !avoid.has(id) && inBand(id), this.seeded);
+  }
+
+  /**
+   * A fresh draw for a practice lying in a room (issue #343, the Fresh Eyes Tincture): one weighted pick from `pool`, then
+   * treasure, on the caller's runtime stream. Never `from` (the practice it replaces), a reserved or taken item, or one with
+   * a rarity. It does not mark the new item taken: the caller places it with `replaceLaid`. Null when nothing else is left.
+   */
+  drawAgain(pool: PoolName, rng: Rng, from: string): string | null {
+    const ok = (id: string) => id !== from && !this.reservedIds.has(id) && !this.taken.has(id) && !this.rare.has(id);
+    const u = rng.next();
+    for (const p of [pool, 'treasure'] as PoolName[]) {
+      const entries = [...(this.weights.get(p) ?? new Map()).entries()].filter(([id]) => ok(id));
+      const total = entries.reduce((s, [, w]) => s + w, 0);
+      if (!entries.length || total <= 0) continue;
+      let r = u * total;
+      for (const [id, w] of entries) { r -= w; if (r < 0) return id; }
+      return entries[entries.length - 1][0];
+    }
+    return null;
+  }
+
+  /**
+   * The practice `from` leaves the place it was laid for, and `to` (from `drawAgain`) takes its place (issue #343). A
+   * reservation (a pedestal's practice) moves to `to`; a runtime draw (a chest's practice) goes back to the pool, and `to`
+   * is taken, as a runtime draw is.
+   */
+  replaceLaid(from: string, to: string) {
+    const key = [...this.reserved].find(([, id]) => id === from)?.[0];
+    if (key !== undefined) {
+      this.reserved.set(key, to);
+      this.reservedIds.delete(from);
+      this.reservedIds.add(to);
+    } else {
+      this.taken.delete(from);
+      this.taken.add(to);
+    }
   }
 
   /** The player got this item (from anywhere): it won't be drawn again at runtime. */
@@ -153,4 +234,42 @@ export class ItemPools {
     const unused = all.filter(ok);
     return unused.length ? unused[Math.floor(u * unused.length)] : all[Math.floor(u * all.length)];
   }
+}
+
+/** Which held copy a reroll replaces: its uid, and the named pool the new practice is drawn from. */
+export interface RerollChoice { uid: number; pool: PoolName }
+/** What a reroll did: the id that left, the id that came, and the fresh gain of the new copy. */
+export interface RerollResult { removed: string; added: string; gain: GainResult }
+
+/**
+ * The held-practice reroll core (issue #345). Replaces the held copy `choice.uid` by a fresh draw from `choice.pool` on `rng`
+ * (the caller's runtime stream, normally `stream('loot')`). The new practice is never the same one, is never rare, handed
+ * out or undrawn, and never comes from another pool. Returns null, with nothing changed and no draw made, when the copy is
+ * not held, cannot be rerolled (`isRerollable`) or the pool has nothing that qualifies.
+ */
+export function rerollHeld(inventory: Inventory, pools: ItemPools, choice: RerollChoice, rng: Rng): RerollResult | null {
+  const copy = inventory.items.find(i => i.uid === choice.uid);
+  if (!copy || !isRerollable(copy.def)) return null;
+  const avoid = new Set([copy.def.id]);
+  if (!pools.canDrawFrom(choice.pool, avoid)) return null;
+  const added = pools.drawFrom(choice.pool, rng, avoid);
+  if (added === undefined) return null;
+  inventory.loseCopy(copy.uid);
+  pools.giveBack(copy.def.id);
+  const gain = inventory.gain(added);
+  if (!gain) return null;
+  // the pool rule of a pickup (STACKING-DEFAULT): a stackable practice stays in the pools, any other leaves them
+  pools.gained(gain.instance.def);
+  return { removed: copy.def.id, added, gain };
+}
+
+/** The copy a reroll from `pool` changes by default: the most recently gained held copy that can be rerolled and has a draw
+ *  left in `pool` (the Reconsidering Tincture's pick). Undefined when none. */
+export function lastRerollable(inventory: Inventory, pools: ItemPools, pool: PoolName): ItemInstance | undefined {
+  const held = inventory.items;
+  for (let i = held.length - 1; i >= 0; i--) {
+    const copy = held[i];
+    if (isRerollable(copy.def) && pools.canDrawFrom(pool, new Set([copy.def.id]))) return copy;
+  }
+  return undefined;
 }

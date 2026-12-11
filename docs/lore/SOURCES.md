@@ -89,7 +89,7 @@ Living traditions of indigenous nations of the Americas are presented as traditi
 | `stretch` | Yoga and its stretching postures (asanas) | Practice tradition | Public domain (ancient practice) | Reaching further and opening the body, the habit of stretching | Stretch |
 | `art-therapy` | Art therapy; the idea that making art transforms people | Therapy / principle | Concept | Creating gives form to what can't be said; the maker is changed by the making | **Art Therapy** (building heals you); placing blocks as creation |
 | `cbt` | Cognitive behavioural therapy | Therapy | Concept | Exposure; Socratic questioning; reframing | **Exposure**, **Socratic Questioning** |
-| `dbt` | Dialectical behaviour therapy | Therapy | Concept | Radical acceptance | **Radical Acceptance** |
+| `dbt` | Dialectical behaviour therapy | Therapy | Concept | Radical acceptance | **Acceptance** |
 | `psychodrama` | Psychodrama (J. L. Moreno) | Therapy | Concept | Catharsis through enactment | **Symbolic Act** |
 | `posttraumatic-growth` | Post-traumatic growth (Richard Tedeschi and Lawrence Calhoun, 1996) | Psychological concept | Concept | Growth can follow a hard experience: deeper care for others, clearer priorities, new strength | **Post-Traumatic Growth** |
 | `solve-et-coagula` | The alchemical formula *solve et coagula* (medieval alchemy) | Alchemy | PD | Dissolve and coagulate: one work, run in both directions | **Solve et Coagula** |

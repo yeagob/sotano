@@ -33,4 +33,4 @@ Blocks you throw explode when they hit something; harder materials make stronger
 
 ## Open questions
 
-- Scope: the explosions of thrown blocks also cancel your own damage under Radical Acceptance. See Radical Acceptance (open question A1).
+- Acceptance also prevents self-damage from these thrown-block explosions.
