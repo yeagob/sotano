@@ -6,9 +6,37 @@ import { LANDSCAPE_MATERIAL, LANDSCAPE_RADIUS, type ExteriorLandscapeMesh } from
 import type { TreeLandmarkReply } from '../world/tree-landmark.worker';
 import { scenicGroundFog, scenicRootContact, scenicTileSample, type ScenicRootContact } from './scenic-tile';
 import {
-  TREE_CONTACT_SIZE, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
+  TREE_CONTACT_SIZE, TREE_GRANDEUR, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, treeLandmarkBounds, treeLandmarkStory, treeLodStep, treeGrandeur,
   type TreeLandmarkSource, type TreeLandmarkStep,
 } from '../world/tree-landmark';
+
+// Keep the roots full-size. Arch the top and fan the already connected branches out from their shoulders,
+// so there is no seam where a larger, wider crown meets the trunk. Used in the depth pass as well as color.
+const sculptTree = /* glsl */ `
+  uniform vec3 treeBodyOrigin;
+  uniform float grandeur;
+  vec3 shapeTree(vec3 p) {
+    if (grandeur <= 0.0) return p;
+    vec3 local = p - treeBodyOrigin;
+    float h = local.y;
+    if (h <= 81.0) return p;
+    float r = length(local.xz);
+    // Keep the entire shaft still. Beyond its shoulder the same bark and branch mesh fans laterally;
+    // extend the dome upwards only above that shoulder, not by stretching the lower trunk.
+    float boughs = smoothstep(81.0, 104.0, h);
+    float crown = smoothstep(100.0, 117.0, h);
+    float freeRadius = max(0.0, r - ${TREE_GRANDEUR.core}.0);
+    float spread = freeRadius * (${TREE_GRANDEUR.branch} * boughs + ${TREE_GRANDEUR.crown.toFixed(2)} * crown);
+    local.xz *= 1.0 + grandeur * spread / max(r, 1.0);
+    float dome = smoothstep(${TREE_GRANDEUR.liftBase}.0, 127.0, h) * max(0.0, h - ${TREE_GRANDEUR.liftBase}.0);
+    local.y += grandeur * ${TREE_GRANDEUR.lift.toFixed(2)} * dome;
+    return local + treeBodyOrigin;
+  }
+`;
+
+const contourVertex = (source: string) => source
+  .replace('#include <common>', '#include <common>\n' + sculptTree)
+  .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = shapeTree(transformed);');
 
 export interface TreeNativeDetail {
   // Revision changes on each accepted chunk reply, including successful meshes that turn out to be empty.
@@ -19,8 +47,8 @@ export interface TreeNativeDetail {
   ready: (x: number, y: number, z: number) => boolean;
 }
 
-/** A two-drawable landmark at most, with just one LOD visible. The native voxel renderer wins at each ready chunk;
- *  the approximate shell stays behind the rest of the tree, rather than vanishing a story at a time as you fly. */
+/** One tree LOD at a time, optionally with its own depth pass. The native voxel renderer wins at each ready chunk;
+ *  the approximate shell stays behind the rest of the tree instead of vanishing a story at a time as you fly. */
 export class TreeLandmark {
   private worker: Worker | null;
   private readonly terrainMaterial: THREE.MeshBasicMaterial;
@@ -30,6 +58,7 @@ export class TreeLandmark {
   private readonly contactWeight = { value: 0 };
   readonly groundContact: ScenicRootContact;
   private readonly depthModel: THREE.Mesh;
+  private readonly grandeur = { value: 0 };
   private readonly emptyGeometry = new THREE.BufferGeometry();
   private readonly models = new Map<TreeLandmarkStep, THREE.Mesh>();
   private readonly bounds;
@@ -55,23 +84,37 @@ export class TreeLandmark {
       this.colsX * this.colsZ, b.y1 - b.y0, THREE.RedFormat, THREE.UnsignedByteType);
     this.mask.needsUpdate = true;
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true, transparent: true });
+    const depth = new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, fog: false });
+    const treeOrigin = new THREE.Vector3(source.sx >> 1, source.surfaceY + 1, source.sz >> 1);
+    const shape = { treeBodyOrigin: { value: treeOrigin }, grandeur: this.grandeur };
+    // Conservative frustum bounds for the largest shader-deformed silhouette, with no CPU work per frame.
+    const rx = Math.max(treeOrigin.x - b.x0, b.x1 - treeOrigin.x);
+    const rz = Math.max(treeOrigin.z - b.z0, b.z1 - treeOrigin.z);
+    const cullPad = Math.hypot((TREE_GRANDEUR.branch + TREE_GRANDEUR.crown)
+      * Math.max(0, Math.hypot(rx, rz) - TREE_GRANDEUR.core),
+      TREE_GRANDEUR.lift * Math.max(0, b.y1 - treeOrigin.y - TREE_GRANDEUR.liftBase));
     // The tree fades into the actual atmosphere (e.g. moving clouds), not an opaque, monochrome cutout.
     // Once translucent, lay down the front skin in a depth-only pass after the opaque sky and terrain:
     // rear bark or overlapping leaves must not accumulate opacity when seen through the front layer.
-    this.depthModel = new THREE.Mesh(this.emptyGeometry,
-      new THREE.MeshBasicMaterial({ transparent: true, colorWrite: false, fog: false }));
+    depth.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, shape);
+      shader.vertexShader = contourVertex(shader.vertexShader);
+    };
+    this.depthModel = new THREE.Mesh(this.emptyGeometry, depth);
     this.depthModel.renderOrder = 0.9;
     this.depthModel.visible = false;
     this.parent.add(this.depthModel);
     this.material.onBeforeCompile = shader => {
+      Object.assign(shader.uniforms, shape);
       shader.uniforms.treeNative = { value: this.mask };
       shader.uniforms.treeMaskOrigin = { value: new THREE.Vector3(b.x0, b.y0, b.z0) };
       shader.uniforms.treeMaskSize = { value: new THREE.Vector3(this.colsX, this.colsX * this.colsZ, b.y1 - b.y0) };
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec3 landmarkSample; varying vec3 vLandmarkSample;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLandmarkSample = landmarkSample;');
+      shader.vertexShader = contourVertex(shader.vertexShader)
+        .replace('#include <common>', '#include <common>\nattribute vec3 landmarkSample; varying vec3 vLandmarkSample, vLandmarkWorld;')
+        .replace('transformed = shapeTree(transformed);',
+          'transformed = shapeTree(transformed);\nvLandmarkWorld = transformed;\nvLandmarkSample = landmarkSample;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vLandmarkSample; uniform sampler2D treeNative; uniform vec3 treeMaskOrigin, treeMaskSize;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLandmarkSample, vLandmarkWorld; uniform sampler2D treeNative; uniform vec3 treeMaskOrigin, treeMaskSize;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
           vec3 local = vLandmarkSample - treeMaskOrigin;
           vec2 column = floor(local.xz / ${CHUNK}.0);
@@ -80,7 +123,7 @@ export class TreeLandmark {
           if (texture2D(treeNative, vec2(u, v)).r > 0.5) discard;`)
         .replace('#include <map_fragment>', scenicTileSample)
         .replace('#include <fog_fragment>', `#ifdef USE_FOG
-          float d = distance(cameraPosition.xz, vLandmarkSample.xz);
+          float d = distance(cameraPosition.xz, vLandmarkWorld.xz);
           float localFeet = (1.0 - smoothstep(0.0, 15.0, vLandmarkSample.y - ${source.surfaceY}.0))
             * smoothstep(166.0, 208.0, d) * (1.0 - smoothstep(300.0, 430.0, d));
           float haze = 0.38 * smoothstep(205.0, 770.0, d) + 0.045 * localFeet;
@@ -138,6 +181,8 @@ export class TreeLandmark {
       g.setAttribute('color', new THREE.BufferAttribute(data.colors, 3));
       g.setAttribute('landmarkSample', new THREE.BufferAttribute(data.sample, 3));
       g.setIndex(new THREE.BufferAttribute(data.indices, 1));
+      g.computeBoundingSphere();
+      g.boundingSphere!.radius += cullPad;
       const mesh = new THREE.Mesh(g, this.material);
       mesh.renderOrder = 1;
       mesh.name = `giant-tree-lod-${data.step}`;
@@ -183,6 +228,7 @@ export class TreeLandmark {
   }
 
   show(distance: number, detail: TreeNativeDetail) {
+    this.grandeur.value = treeGrandeur(distance);
     this.step = treeLodStep(distance, this.step);
     const step = this.models.has(this.step) ? this.step : this.models.has(4) ? 4 : null;
     if (this.shown !== step) {

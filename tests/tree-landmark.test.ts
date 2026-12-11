@@ -8,7 +8,7 @@ import { Mountains } from '../src/world/mountains';
 import { SEA } from '../src/world/void';
 import { CHUNK } from '../src/world/world';
 import {
-  landmarkTree, meshTreeLandmark, outsideTree, treeGroundContact, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
+  landmarkTree, meshTreeLandmark, outsideTree, treeGrandeur, treeGroundContact, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
   TREE_CONTACT_SIZE, TREE_LANDMARK_HYSTERESIS, TREE_LANDMARK_SWITCH,
 } from '../src/world/tree-landmark';
 
@@ -90,6 +90,20 @@ describe('the giant tree as a distant landmark', () => {
     expect(m.positions[mid * 3 + 1]).toBeCloseTo(SURFACE_Y + 1, 0);
     expect(sampledRelief).toBe(true);
     expect(sampledSea).toBe(true);
+  });
+
+  it('keeps the normal silhouette near the live tree and smoothly grows the distant one', () => {
+    expect(treeGrandeur(120)).toBe(0);
+    expect(treeGrandeur(255)).toBe(0);
+    expect(treeGrandeur(400)).toBeGreaterThan(0.27);
+    expect(treeGrandeur(400)).toBeLessThan(0.34);
+    expect(treeGrandeur(600)).toBeGreaterThan(0.98);
+    expect(treeGrandeur(1200)).toBe(1);
+    for (let d = 260; d < 640; d++) {
+      const rate = treeGrandeur(d + 1) - treeGrandeur(d);
+      expect(rate).toBeGreaterThanOrEqual(0);
+      expect(rate).toBeLessThan(0.0044);
+    }
   });
 
   it('does not toggle the distance tier back and forth at the threshold', () => {

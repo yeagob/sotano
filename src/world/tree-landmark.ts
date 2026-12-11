@@ -21,6 +21,16 @@ export const TREE_LANDMARK_NATIVE = 172;
 export const TREE_LANDMARK_APPROACH = 132;
 export const TREE_LANDMARK_SWITCH = 304;
 export const TREE_LANDMARK_HYSTERESIS = 24;
+// Presentation only: keep native and 255-block approaches at their true dimensions, then let the outer silhouette grow.
+export const TREE_GRANDEUR = {
+  start: 270, full: 620, core: 22, branch: 1.75, crown: 1.80, lift: 1.10, liftBase: 106,
+} as const;
+
+export function treeGrandeur(distance: number): number {
+  const t = Math.max(0, Math.min(1, (distance - TREE_GRANDEUR.start) / (TREE_GRANDEUR.full - TREE_GRANDEUR.start)));
+  return t * t * (3 - 2 * t);
+}
+
 const CROWN_TOP = TREE_STORIES.find(s => s.key === 'stars')!.y0;
 
 // The mesh and chunk mask share absolute, chunk-aligned world coordinates.
