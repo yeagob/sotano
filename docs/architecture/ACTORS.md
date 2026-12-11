@@ -59,7 +59,7 @@ interface Actor {
 ```
 
 - **Registry.** `ActorRegistry` (`src/entities/actors.ts`) holds one id space per run: `reset`, `newId`, `add`, `remove`, `get`, `all`. `Player` and `Enemy` both implement `Actor`. An enemy's definition is `e.spec`; `e.def` is its id.
-- **Units.** Every actor's health, the player's included, is in **damage points**, and every hit deals points.
+- **Units.** Every actor's health, the player's included, is in **damage points**, and every hit deals points. The player-facing intention stat is named **Force**; its value feeds the intent damage amount, while this architecture continues to call the resolved health loss damage.
   - A heart is **8 points** (`HEART`; `HALF_HEART` = 4, `QUARTER_HEART` = 2). The player's maximum is `maxHearts × 8`.
   - The player loses exactly the points of each hit, so **small damage reductions count** (owner decision). The HUD draws each heart in **quarters**: a partly filled quarter shows as full (`heartQuarters`).
   - Old values keep their effect:
