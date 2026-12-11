@@ -234,9 +234,10 @@ export class Hud {
   private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
   private lastPresenceOffer: { nameKey: MessageKey; carried: Carried | readonly Carried[] | undefined; questionKey?: MessageKey; gift: boolean; request?: PresenceRequestText; answers?: OfferAnswers; params?: Params } | null = null;
-  /** The choice card of a presence: a question with up to four answers, and a decline. `selected` is the answer the
-   *  navigate action has reached; a tap or the confirm action picks one. */
-  private lastPresenceChoice: { nameKey: MessageKey; questionKey: MessageKey; options: readonly MessageKey[]; selected: number; request?: PresenceRequestText } | null = null;
+  /** The choice card of a presence: a question with up to four answers, and a decline; a `list` (the held-practice chooser,
+   *  issue #346) stacks any number of answers in one column that scrolls. `selected` is the answer the navigate action has
+   *  reached; a tap or the confirm action picks one. */
+  private lastPresenceChoice: { nameKey: MessageKey; questionKey: MessageKey; options: readonly CardLine[]; selected: number; request?: PresenceRequestText; list: boolean } | null = null;
   /** The presences met in this run, in the order met: the codex (CODEX.md). */
   private codexIds: readonly PresenceId[] = [];
   private lastDeath: Parameters<Hud['showDeath']> | null = null;
@@ -1421,12 +1422,12 @@ export class Hud {
   }
 
   /** The choice card (see `lastPresenceChoice`): the presence asks, and the player picks one of its answers or declines. */
-  presenceChoiceCard(nameKey: MessageKey, questionKey: MessageKey, options: readonly MessageKey[], request?: PresenceRequestText) {
+  presenceChoiceCard(nameKey: MessageKey, questionKey: MessageKey, options: readonly CardLine[], request?: PresenceRequestText, list = false) {
     this.hideAchievement();
     this.lastBanner = null;
     this.lastCard = null;
     this.clearPresenceOfferState();
-    this.lastPresenceChoice = { nameKey, questionKey, options, selected: 0, request };
+    this.lastPresenceChoice = { nameKey, questionKey, options, selected: 0, request, list };
     this.bannerEl.dataset.offer = 'true';
     this.bannerEl.setAttribute('role', 'dialog');
     this.bannerEl.setAttribute('aria-modal', 'true');
@@ -1445,23 +1446,34 @@ export class Hud {
     const c = this.lastPresenceChoice;
     if (!c || dx === 0) return;
     c.selected = (c.selected + Math.sign(dx) + c.options.length) % c.options.length;
-    this.renderPresenceChoice();
+    this.renderPresenceChoice(true);
   }
 
-  private renderPresenceChoice() {
+  private renderPresenceChoice(keepScroll = false) {
     const c = this.lastPresenceChoice;
     if (!c) return;
-    const answers = c.options.map((key, i) =>
-      `<button type="button" class="${i === c.selected ? 'on' : ''}" aria-pressed="${i === c.selected}" data-act="presence-choice-${i}">${th(key)}</button>`).join('');
+    // an answer is a message key, or a function that gives its text on each redraw (a practice's name, read in the language on screen)
+    const label = (line: CardLine) => typeof line === 'function' ? esc(line()) : th(line);
+    const answers = c.options.map((line, i) =>
+      `<button type="button" class="${i === c.selected ? 'on' : ''}" aria-pressed="${i === c.selected}" data-act="presence-choice-${i}">${label(line)}</button>`).join('');
+    const scrolled = keepScroll ? this.bannerEl.querySelector<HTMLElement>('.offer-actions.choices.list')?.scrollTop ?? 0 : 0;
     this.bannerEl.innerHTML =
       `<div class="ribbon slate"><div><b id="presence-offer-title">${th(c.nameKey)}</b>` +
       `<span class="offer-question" id="presence-offer-question">${th(c.questionKey)}</span>` +
       (c.request ? `<span class="offer-request">${th(c.request.ask)}<small>${th(c.request.alt)}</small></span>` : '') +
-      `<div class="offer-actions choices">${answers}` +
+      `<div class="offer-actions choices${c.list ? ' list' : ''}">${answers}` +
       `<button type="button" class="offer-decline" data-act="presence-offer-decline">${th('presence.choice.decline')}</button></div>` +
       `<small class="offer-controls"></small></div></div>`;
     this.renderPresenceOfferControls();
-    this.bannerEl.querySelector<HTMLButtonElement>('.offer-actions button.on')?.focus({ preventScroll: true });
+    const on = this.bannerEl.querySelector<HTMLButtonElement>('.offer-actions button.on');
+    on?.focus({ preventScroll: true });
+    // a long list keeps its place, and the selected answer is brought into view when the arrows move past its edge
+    const box = this.bannerEl.querySelector<HTMLElement>('.offer-actions.choices.list');
+    if (box && on) {
+      box.scrollTop = scrolled;
+      if (on.offsetTop < box.scrollTop) box.scrollTop = on.offsetTop;
+      else if (on.offsetTop + on.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = on.offsetTop + on.offsetHeight - box.clientHeight;
+    }
   }
 
   private clearPresenceOfferState() {
