@@ -1,3 +1,4 @@
+import { CardinalJourney } from '../audio/cardinal-journey';
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
@@ -8392,11 +8393,17 @@ export class Game {
   }
 
   /** The music zone of the body's place, a few times a second (content/music/place.ts, audio/music.ts). */
+  private readonly cardinalJourney = new CardinalJourney();
+
   private tickMusic(inSilence: boolean) {
     const ms = performance.now();
     if (ms - this.musicAt < 250) return;
     this.musicAt = ms;
     const b = this.player.body, band = bandOf(b.y), t = this.dw?.terrain, x = Math.floor(b.x), z = Math.floor(b.z);
+    const journeyEvent = this.cardinalJourney.sample(b.x,b.z,t?.cx ?? 0,t?.cz ?? 0,
+      !!(this.below && !this.inSky && !this.dimension && !this.player.dead && band===SURFACE && t && !inSilence),ms,
+      !!t && Math.abs(b.y - t.groundAt(x,z)) < 14);
+    if(journeyEvent) music.journey(journeyEvent);
     const skyFloor = this.inSky ? this.sky?.floorAt(b.y) ?? 0 : undefined;
     const r = this.below && band >= 0 ? this.roomAt(b.x, b.y, b.z) : null;
     const outer = this.below && band === SURFACE && t?.voidAt(x, z) ? {
