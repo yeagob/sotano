@@ -104,7 +104,7 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
-import { ItemPools, canRerollAny, duplicateChoices, duplicatePractice, isDuplicable, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
+import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
@@ -4143,6 +4143,20 @@ export class Game {
   }
 
   /**
+   * The Elixir of Choice asks first (issue #347, PotionHost): the chooser lists every practice of the treasure pool up to
+   * quality 3 that `choiceOffers` allows, the first one selected. The pick is gained (`resolveChoice`); closing the card keeps
+   * the flask. Refused, flask kept, in the sandbox, during a transition, or when no practice can be chosen.
+   */
+  chooseAnyPractice(): PotionOutcome {
+    if (this.sandbox) return { acted: false, toast: 'potion.elixir-of-choice.sandbox' };
+    if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.elixir-of-choice.transition' };
+    const ids = choiceOffers(ITEMS, this.inventory, this.pools, CHOICE_MAX_QUALITY);
+    if (!ids.length) return { acted: false, toast: 'potion.elixir-of-choice.refused' };
+    return this.askHeldPractice('elixir-of-choice', 'potion.elixir-of-choice.question', ids,
+      (id, flask) => this.resolveChoice(id, flask));
+  }
+
+  /**
    * The Twinning Draught asks first (issue #311, PotionHost): the held-practice chooser lists every held practice that can be
    * duplicated, the last one taken first and selected. The pick gives one more copy (`resolveTwin`); closing the card keeps the
    * flask. Refused, flask kept, in the sandbox, during a transition, and when no held practice can be duplicated.
@@ -4198,8 +4212,8 @@ export class Game {
   }
 
   /**
-   * The held-practice chooser (issue #346; the Twinning and Reflecting potions reuse it, #311): the Presence choice card lists
-   * the practices `ids` by their names, the first one selected. A pick runs `onPick` with its id and the flask in hand; closing
+   * The held-practice chooser (issue #346; the Twinning and Reflecting potions reuse it, #311, and the Elixir of Choice, #347):
+   * the Presence choice card lists the practices `ids` by their names, the first one selected. A pick runs `onPick` with its id and the flask in hand; closing
    * the card without a choice keeps the flask. Opens the card and returns `asked`.
    */
   private askHeldPractice(potion: PotionId, question: MessageKey, ids: readonly string[], onPick: (id: string, flask: Flask) => void): PotionOutcome {
@@ -8193,6 +8207,18 @@ export class Game {
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.spend(flask);
     this.showGain(r.added, r.gain);
+  }
+
+  /**
+   * The Elixir of Choice's pick (issue #347): the chosen practice is gained (`gainChosen`) and the flask is drunk. Refused,
+   * flask kept, when the practice is no longer one `choiceOffers` lists.
+   */
+  private resolveChoice(id: string, flask: Flask) {
+    const offered = choiceOffers(ITEMS, this.inventory, this.pools, CHOICE_MAX_QUALITY).includes(id);
+    const gain = offered ? gainChosen(this.inventory, this.pools, id) : null;
+    if (!gain) { sfx.denied(); this.hud.toast('potion.elixir-of-choice.refused'); return; }
+    this.spend(flask);
+    this.showGain(id, gain);
   }
 
   private resolvePresenceOffer(accept: boolean) {
