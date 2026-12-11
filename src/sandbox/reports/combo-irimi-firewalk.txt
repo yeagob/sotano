@@ -29,8 +29,8 @@ t 360 (6.0 s)
   practices irimi firewalking waymark · synergies —
   blocks stone 21
   elements lava 17 (14 src) · fire 7 (7 src)
-  cubes brick 6 · pickups 0
-  events blockBreak:brick 6 · blockDamage:brick 6 · blockLoot:brick 6 · elementEnter:player:lava 1 · elementLeave:player:lava 2 · kick:brick 6 · touchCube:brick 6
+  cubes brick 5 · pickups 0
+  events blockBreak:brick 6 · blockDamage:brick 6 · blockLoot:brick 6 · elementEnter:player:lava 1 · elementLeave:player:lava 2 · kick:brick 5 · touchCube:brick 5
 
 map t 360 · h 0
   .....F......r

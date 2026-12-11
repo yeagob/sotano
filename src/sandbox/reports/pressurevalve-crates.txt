@@ -13,18 +13,18 @@ t 110 (1.8 s)
   practices pressurevalve · synergies —
   blocks —
   elements —
-  cubes brick 62 · cavemoss 1 · crate 16 · deepstone 4 · dirt 3 · stone 9 · pickups 9
+  cubes brick 62 · crate 16 · deepstone 1 · stone 16 · pickups 9
   rewards red-heart
-  events blockBreak:brick 62 · blockBreak:cavemoss 1 · blockBreak:crate 16 · blockBreak:deepstone 4 · blockBreak:dirt 3 · blockBreak:stone 9 · blockDamage:brick 62 · blockDamage:cavemoss 1 · blockDamage:crate 16 · blockDamage:deepstone 4 · blockDamage:dirt 3 · blockDamage:stone 9 · blockLoot:brick 62 · blockLoot:cavemoss 1 · blockLoot:crate 16 · blockLoot:deepstone 4 · blockLoot:dirt 3 · blockLoot:stone 9 · bombBlast 1 · explosion 1 · roomEnter 1
+  events blockBreak:brick 62 · blockBreak:crate 16 · blockBreak:deepstone 1 · blockBreak:stone 16 · blockDamage:brick 62 · blockDamage:crate 16 · blockDamage:deepstone 1 · blockDamage:stone 16 · blockLoot:brick 62 · blockLoot:crate 16 · blockLoot:deepstone 1 · blockLoot:stone 16 · bombBlast 1 · explosion 1 · roomEnter 1
 
 t 240 (4.0 s)
-  player hp 24/24 · at 0.5 0.0 0.5 · hand [brick crate] · bombs 99 · keys 99
+  player hp 24/24 · at 0.5 0.0 0.5 · hand [crate crate] · bombs 99 · keys 99
   practices pressurevalve · synergies —
   blocks —
   elements —
-  cubes brick 61 · cavemoss 1 · crate 15 · deepstone 4 · dirt 3 · stone 9 · pickups 9
+  cubes brick 62 · crate 14 · deepstone 1 · stone 16 · pickups 9
   rewards red-heart
-  events kick:crate 2 · kick:stone 1 · touchCube:brick 1 · touchCube:crate 3 · touchCube:stone 1
+  events kick:stone 1 · touchCube:crate 2 · touchCube:stone 1
 
 map t 240 · h 0
   .............

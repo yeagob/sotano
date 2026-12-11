@@ -4,7 +4,7 @@
 // most DECODED_CAP of them stay in memory. Clocks are the AudioContext's, so a suspended context or a hidden tab only
 // stretches a silence, never skips one. Mute (mix.ts) fades the bus; the music keeps its place underneath.
 
-import { fx } from '../core/fx';
+import { soundFx } from '../core/fx';
 import { zoneMusic, type ZoneId } from '../content/music/zones';
 import { busShare, isMuted, onMixChange } from './mix';
 import { MusicPlanner, type Cue, type Mood, type Plan, type Segment, type Situation } from './music-plan';
@@ -92,7 +92,7 @@ function ready(): boolean {
   if (!outputReady()) return false;
   if (!manifest) {
     manifest = fetch(`${base()}manifest.json`).then(r => r.json()).then((m: { segments: Segment[] }) => {
-      planner = new MusicPlanner(m.segments, fx.random);
+      planner = new MusicPlanner(m.segments, soundFx.random);
     }).catch(() => { manifest = null; });
   }
   return !!planner;

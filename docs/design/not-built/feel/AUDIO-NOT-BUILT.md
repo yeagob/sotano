@@ -4,7 +4,7 @@ Up: [not-built feel](README.md)
 
 Status: proposal (issue #217 listed these; sound pass 2 built the rest, see [AUDIO](../../built/feel/AUDIO.md))
 
-The sound effects that the game still lacks after sound pass 2. Every one is synthesised in code like the built cues, keeps to the built voice budget, draws its variation from the presentation stream, and goes through the effects bus so the player's mute reaches it.
+The sound effects that the game still lacks after sound pass 2. Every one is synthesised in code like the built cues, keeps to the built voice budget, draws its variation from the sound stream (`soundFx`), and goes through the effects bus so the player's mute reaches it.
 
 ## Element loops
 
