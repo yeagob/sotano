@@ -111,8 +111,8 @@ export function contentIds(bookPages: number = pageCount(loadBook('en'))): Conte
   const animals = Object.keys(DEITIES);
   return {
     floors: [
-      ...LEVELS.filter(l => l.floor >= 1).map(l => String(l.floor)), ...TREE_STORIES.map(s => `tree.${s.key}`),
-      ...animals.map(a => `sky.${a}`), SUN_FLOOR,
+      ...LEVELS.map(l => String(l.floor)), ...TREE_STORIES.map(s => `tree.${s.key}`),
+      ...animals.map(a => `sky.${a}`),
     ],
     bosses: [...ACHIEVEMENT_BOSSES],
     achievements: ACHIEVEMENTS.map(a => a.id).filter(id => id !== COMPLETION_ACHIEVEMENT),

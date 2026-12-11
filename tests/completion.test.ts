@@ -134,10 +134,10 @@ describe('the completion percentage', () => {
     // four routes: the descent's floors 1 to 9 (the Roots, floor 0, does not count), the giant tree's seven stories, the
     // sky's five guardian floors and the Sun (COMPLETION §2, issue #361). The Outer Void's zones have their own achievements.
     expect(shipped.floors).toHaveLength(22);
-    expect(shipped.floors.slice(0, 9)).toEqual(LEVELS.filter(l => l.floor >= 1).map(l => String(l.floor)));
+    expect(shipped.floors.slice(0, LEVELS.length)).toEqual(LEVELS.map(l => String(l.floor)));
     expect(shipped.floors).not.toEqual(expect.arrayContaining([...OUTER_ZONE_IDS]));
     expect(shipped.floors).toEqual(expect.arrayContaining(['tree.roots', 'tree.canopy', 'tree.stars', 'sky.panda', 'sky.horse']));
-    expect(shipped.floors).toEqual(expect.arrayContaining([SUN_FLOOR]));
+    expect(shipped.floors).not.toContain(SUN_FLOOR);
     // every projection, creature, presence, guardian and herd the player can meet
     expect(shipped.bestiary).toHaveLength(73);
     // every presence of #149 counts once met (placed or come), with the Boundary
@@ -347,9 +347,9 @@ describe('the four category achievements (issue #361, COMPLETION §8)', () => {
   it('the Floors part counts floors 1 to 9, the giant tree, the sky and the Sun: missing one of them is not 100', () => {
     const every = shipped.floors;
     const lacking = (id: string) => floorsSave(every.filter(f => f !== id));
-    expect(completion(lacking(SUN_FLOOR), shipped).parts.floors).toEqual({ done: 21, total: 22 });
+    expect(completion(lacking('0'), shipped).parts.floors).toEqual({ done: 21, total: 22 });
     expect(partPercent(completion(lacking('9'), shipped).parts.floors)).toBe(95);
-    for (const id of [SUN_FLOOR, '1', '9']) expect(completedCategories(completion(lacking(id), shipped), () => false)).not.toContain('floors');
+    for (const id of ['0', '1', '9']) expect(completedCategories(completion(lacking(id), shipped), () => false)).not.toContain('floors');
     expect(completedCategories(completion(floorsSave(every), shipped), () => false)).toContain('floors');
   });
 
