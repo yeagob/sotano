@@ -4165,9 +4165,11 @@ export class Game {
   /**
    * The Reflecting Draught (issue #311, PotionHost): one more copy of a practice lying uncollected in this room is taken into the
    * hand, and the original stays where it lies. The practice the player looks at is copied, else the nearest. It asks nothing.
-   * Refused, flask kept, outside a room and when no practice lying in the room can be duplicated.
+   * Refused, flask kept, in the sandbox, during a transition, outside a room and when no practice lying in the room can be duplicated.
    */
   reflectInRoom(): PotionOutcome {
+    if (this.sandbox) return { acted: false, toast: 'potion.reflecting-draught.sandbox' };
+    if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.reflecting-draught.transition' };
     const room = this.room;
     if (!this.below || room < 0) return { acted: false, toast: 'potion.reflecting-draught.outside' };
     const target = this.reflectTarget(room);
