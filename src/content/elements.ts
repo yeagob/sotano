@@ -86,6 +86,11 @@ export const IGNITE_CHANCE: Record<'fire' | 'lava', number> = { fire: 0.08, lava
 /** Blocks that may catch fire per tick, everywhere (a chain of crates burns over time, never at once). */
 export const IGNITE_PER_TICK = 12;
 
+/** Green wood and living foliage resist open flame; embers cannot relay it into another living block. */
+export const GREEN_FLAME_FACTOR = 0.2;
+export const GREEN_SPREAD_FACTOR = 0.065;
+export const GREEN_EMBER_LEVEL = 1;
+
 /*
  * Wood that catches (crates, living wood, leaves) burns in place: it stays solid for BURN_TICKS regular
  * burn ticks, then goes and leaves a flame (docs/design/built/elements/FIRE.md, issue #612).
