@@ -19,22 +19,27 @@ export interface WormBarFacts {
 }
 
 /**
- * The calm bar (owner, #648), in the boss slot: it shows only while taming is under way, never for the mere sight of
- * the worm. A wild worm shows it from the first counted hit on its head, while the rider stays on the head, and for
- * BAR_LINGER_S after the last counted hit; a tame worm shows it full ("it obeys you") while the rider is seated on its
- * head, steering. A real room boss always has priority (the caller).
+ * The calm bar (owner, #648), in the boss slot: it shows only while a positive intention has just hit the head from
+ * above, never for the mere sight of the worm nor for a rider who stands on the head without casting. A wild worm
+ * shows it for BAR_LINGER_S after each counted hit (`calmAt`, set only by a hit that counts, which is always from
+ * above: see SandWorm.intention), then it goes. A tame worm shows it full ("it obeys you") while the rider is seated
+ * on its head, steering (owner's answer 7). A real room boss always has priority (the caller).
  */
 export function wormFeedback(w: WormBarFacts | null, player: { dead: boolean }): { tamed: boolean; warmth: number; ratio: number; fill: string } | null {
   if (!w || !w.visible || w.dead || player.dead) return null;
-  const onHead = w.rider?.seg === 0;
   const warmth = Math.max(0, Math.min(w.warmth, WORM.tamePower));
-  if (w.tamed) return onHead ? { tamed: true, warmth, ratio: 1, fill: calmColour(1) } : null;
-  if (!(warmth > 0) || !(onHead || w.clock - w.calmAt <= WORM.barLingerS)) return null;
+  if (w.tamed) return w.rider?.seg === 0 ? { tamed: true, warmth, ratio: 1, fill: calmColour(1) } : null;
+  const since = w.clock - w.calmAt;
+  if (!(warmth > 0) || !(since >= 0 && since <= WORM.barLingerS)) return null;
   const ratio = warmth / WORM.tamePower;
   return { tamed: false, warmth, ratio, fill: calmColour(ratio) };
 }
 
-/** Seated means steering, not merely standing on any part of the back. */
-export function wormRideNotice(wasSeated: boolean, seated: boolean, ride: RideEvent): 'worm.piloting' | 'worm.riding' | null {
-  return !wasSeated && seated ? 'worm.piloting' : ride === 'mounted' && !seated ? 'worm.riding' : null;
+/**
+ * Seated means steering, not merely standing on any part of the back. `tameCard`: the tame card has just opened
+ * (#648); it already says the rider steers, so the piloting toast is not stacked on it.
+ */
+export function wormRideNotice(wasSeated: boolean, seated: boolean, ride: RideEvent, tameCard = false): 'worm.piloting' | 'worm.riding' | null {
+  if (!wasSeated && seated) return tameCard ? null : 'worm.piloting';
+  return ride === 'mounted' && !seated ? 'worm.riding' : null;
 }

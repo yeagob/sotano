@@ -808,6 +808,8 @@ export class Game {
   private journeyNeedsClear = false;
   /** The last denied intention's sound (throttled, so the sound does not stack). */
   private wormDeafAt = -Infinity;
+  /** The tame card has just opened: the next seating gives no piloting toast over it (#648). */
+  private wormTameCard = false;
   /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
   readonly sandFall = new SandFall();
   private wormCutFxAt = -Infinity;
@@ -3853,7 +3855,9 @@ export class Game {
       if (h) this.particles.burstRamp(h.x, h.top - WORM.radius, h.z, mat(MAT.sand).colors, 14, 3, .1);
     }
     const ride = w.support(this.player.body, seat === 'stepOff');
-    const notice = wormRideNotice(wasSeated, w.seated, ride);
+    // the tame card speaks for the moment it is tamed: no piloting toast over it (#648)
+    const notice = wormRideNotice(wasSeated, w.seated, ride, this.wormTameCard);
+    if (w.seated || !w.tamed) this.wormTameCard = false;
     if (notice) this.hud.toast(notice);
     if (ride === 'dismounted') {
       // the owner's rule: the practice and the achievement come with stepping off, not with the taming
@@ -3897,6 +3901,7 @@ export class Game {
     if (r === 'tame') {
       // the owner's rule (#648): a clear message that it now obeys, read once (the presence card, with a kicker)
       this.hud.presenceCard('worm.name', ['worm.tamed.obeys', 'worm.tamed.controls'], undefined, 'worm.tamed.kicker');
+      this.wormTameCard = true;
       this.hud.flash(pal('light.gold'));
       sfx3.converted();
       if (h) this.particles.burst(h.x, h.top + 1, h.z, pal('light.core'), 40, 5, 0.1);

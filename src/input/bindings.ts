@@ -62,6 +62,8 @@ export const BINDINGS: readonly Binding[] = [
     refs: { minecraft: 'mouse; right stick; drag on the right half of the screen', noita: 'the mouse aims; right stick aims', isaac: 'arrow keys or right stick choose where you shoot' },
   },
   {
+    // Seated on a tame worm's head (#648, WORM.md) the jump is the worm's: a press lifts its head a step (capped) and
+    // the body does not jump; held 0.6 s it steps off (the dismount). Same buttons on every device.
     action: 'jump', kind: 'hold', when: ['play'],
     keyboard: { keys: ['Space'] },
     gamepad: { buttons: [PAD.A] },

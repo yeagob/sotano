@@ -927,6 +927,10 @@ export class SandWorm {
     if (this.dead) return this.segmentAt(x, y, z, 0.3) >= 0 ? 'nothing' : 'miss';
     const k = this.segmentAt(x, y, z, 0.3);
     if (k < 0) return 'miss';
+    // "From above" (owner, #648): a shot counts only from a rider standing on the head, so it always leaves the
+    // rider's eye above the head's top. The intentions' contact callback carries no direction, so a curving shot
+    // (homing, a boomerang) that enters the head's flank still counts: it was cast from above. The beam, which has a
+    // path, is checked for its direction in `breath`.
     if (!positive || k !== 0 || this.rider?.seg !== 0 || this.tamed) return 'nothing';
     this.warmth = Math.min(WORM.tamePower, this.warmth + (Number.isFinite(damage) ? Math.max(0, damage) : 0));
     this.calmAt = this.clock;
