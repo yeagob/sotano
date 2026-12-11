@@ -76,8 +76,10 @@ describe('the cues rendered offline', () => {
   });
 });
 
-/** The mean of a few plays (the level spread is ±1.5 dB a play). */
+/** The mean of a few plays (the level spread is ±1.5 dB a play). The sound stream is reseeded first, so every size
+ *  compared gets the same draws and only its size tells them apart (the comparison never rests on the seed's luck). */
 function mean(play: () => void, n = 6) {
+  seedFx(217);
   let peak = 0, rms = 0, length = 0;
   for (let i = 0; i < n; i++) { const m = render(play); peak += m.peak / n; rms += m.rms / n; length = Math.max(length, m.length); }
   return { peak, rms, length };

@@ -28,8 +28,8 @@ t 240 (4.0 s)
   practices irimi · synergies —
   blocks —
   elements —
-  cubes brick 2 · stone 2 · pickups 0
-  events blockBreak:brick 4 · blockBreak:stone 2 · blockDamage:brick 4 · blockDamage:stone 2 · blockLoot:brick 4 · blockLoot:stone 2 · kick:brick 1 · kick:stone 6 · land 1 · touchCube:brick 3 · touchCube:stone 6
+  cubes brick 2 · deepstone 2 · pickups 0
+  events blockBreak:brick 4 · blockBreak:deepstone 2 · blockDamage:brick 4 · blockDamage:deepstone 2 · blockLoot:brick 4 · blockLoot:deepstone 2 · kick:deepstone 6 · land 1 · touchCube:brick 2 · touchCube:deepstone 6
 
 map t 240 · h 0
   .....

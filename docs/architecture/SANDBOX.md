@@ -13,7 +13,7 @@ Nothing is simulated twice. `Game.newSandbox(scenario)` starts a run like `Game.
 
 1. The run's rock is filled as usual (`createDungeonWorld`, so the room sits in its floor's real strata), then `carveSandbox` carves **one sealed room** (no doors) on the scenario's floor band, at grid cell (2, 2). It uses `carveInterior` from `world/floor.ts`, the same code the floor generator carves every room with, so a template looks and behaves exactly as in a run. No other floor is carved.
 2. The room's contents come from the scenario (`furnish`): practices gained quietly (`Game.grant`, no banner), materials or monster parts in the hand, 99 bombs and keys, optional invulnerability, projections, creatures or presences out at once (no omen), keys on `K` tiles, the pedestal's practice on `T`.
-3. Determinism: cosmetic randomness is seeded from the scenario's seed (`seedFx` in `core/fx.ts`, [RNG.md](RNG.md) §3), and the world moves in fixed steps of 1/60 s (`SANDBOX_DT`): one per frame in the creative room, and `Game.step()` in the lab. Everything else is already deterministic by seed.
+3. Determinism: cosmetic randomness is seeded from the scenario's seed (`seedFx` in `core/fx.ts`, [RNG.md](RNG.md) §3: three streams, presentation, sound and creature wander, so a sound change never moves a report), and the world moves in fixed steps of 1/60 s (`SANDBOX_DT`): one per frame in the creative room, and `Game.step()` in the lab. Everything else is already deterministic by seed.
 
 Everything after that is the normal game: the element simulation, loose cubes, bombs and blasts, intentions, weapons, projections and factions, items and synergies on the event bus. **R** rebuilds the scenario (with your console edits).
 
