@@ -768,13 +768,13 @@ export const ES: Catalog = {
     'potion.spring-tonic.name': 'Tónico de muelle',
     'potion.spring-tonic.effect': 'Fuerza de salto ×1,4 durante {rooms} segundos.',
     'potion.clear-infusion.name': 'Infusión clara',
-    'potion.clear-infusion.effect': 'Distancia ×1,3 y velocidad de disparo ×1,2 durante {rooms} segundos.',
+    'potion.clear-infusion.effect': 'Vuelo recto ×1,3 y velocidad de disparo ×1,2 durante {rooms} segundos.',
     'potion.questioning-tincture.name': 'Tintura de la pregunta',
     'potion.questioning-tincture.effect': 'La siguiente puerta o cofre cerrado pide una llave menos. Nunca el peaje. Durante un máximo de {rooms} segundos.',
     'potion.ember-tonic.name': 'Tónico de brasa',
     'potion.ember-tonic.effect': 'Cadencia ×1,3 durante {rooms} segundos.',
     'potion.berserker-draught.name': 'Brebaje berserker',
-    'potion.berserker-draught.effect': 'Berserker durante {rooms} segundos: daño, velocidad y salto ×1,5, alcance ×0,3, los disparos rebotan en ti.',
+    'potion.berserker-draught.effect': 'Berserker durante {rooms} segundos: fuerza, velocidad y salto ×1,5, vuelo recto ×0,3, los disparos rebotan en ti.',
     'potion.rebirth-draught.name': 'Brebaje del renacer',
     'potion.rebirth-draught.effect': 'Vuelve a empezar la partida desde el primer piso, conservando cada práctica que llevas.',
     'potion.stride-tonic.name': 'Tónico de zancada',
@@ -845,7 +845,7 @@ export const ES: Catalog = {
     'potion.lucid-cordial.name': 'Cordial lúcido',
     'potion.lucid-cordial.effect': 'Velocidad de disparo ×1,3 durante {rooms} segundos.',
     'potion.lucid-elixir.name': 'Elixir lúcido',
-    'potion.lucid-elixir.effect': 'Velocidad de disparo ×1,3 y distancia ×1,2 durante {rooms} segundos.',
+    'potion.lucid-elixir.effect': 'Velocidad de disparo ×1,3 y vuelo recto ×1,2 durante {rooms} segundos.',
     'potion.tender-tincture.name': 'Tintura tierna',
     'potion.tender-tincture.effect': 'Suerte +0,5 durante {rooms} segundos.',
     'potion.tender-cordial.name': 'Cordial tierno',
@@ -853,11 +853,11 @@ export const ES: Catalog = {
     'potion.tender-elixir.name': 'Elixir tierno',
     'potion.tender-elixir.effect': 'Suerte +1 e invulnerabilidad ×1,2 durante {rooms} segundos.',
     'potion.steadfast-tincture.name': 'Tintura firme',
-    'potion.steadfast-tincture.effect': 'Daño ×1,2 durante {rooms} segundos.',
+    'potion.steadfast-tincture.effect': 'Fuerza ×1,2 durante {rooms} segundos.',
     'potion.steadfast-cordial.name': 'Cordial firme',
-    'potion.steadfast-cordial.effect': 'Daño ×1,3 durante {rooms} segundos.',
+    'potion.steadfast-cordial.effect': 'Fuerza ×1,3 durante {rooms} segundos.',
     'potion.steadfast-elixir.name': 'Elixir firme',
-    'potion.steadfast-elixir.effect': 'Daño ×1,3 y cadencia ×1,2 durante {rooms} segundos.',
+    'potion.steadfast-elixir.effect': 'Fuerza ×1,3 y cadencia ×1,2 durante {rooms} segundos.',
     'potion.echo-draught.name': 'Eco de {item}',
     'potion.echo-draught.effect': 'Durante {rooms} segundos llevas el efecto de {item}: {itemEffect}',
     'potion.reconsidering-tincture.name': 'Tintura de la reconsideración',
@@ -1249,10 +1249,10 @@ export const ES: Catalog = {
     'chakra.crown.meaning': 'El espíritu. Sostenido con más ligereza, el yo se hiere menos.',
     'chakra.rite.kicker': 'Se abre un chakra',
 
-    'stat.damage': 'Daño',
+    'stat.damage': 'Fuerza',
     'stat.fireRate': 'Cadencia',
     'stat.shotSpeed': 'Vel. de disparo',
-    'stat.range': 'Distancia',
+    'stat.range': 'Vuelo recto',
     'stat.gravity': 'Caída del disparo',
     'stat.size': 'Tamaño',
     'stat.mining': 'Excavación',
@@ -1284,7 +1284,7 @@ export const ES: Catalog = {
     'stat.twinCast': 'Turnos de manos',
     'stat.triad': 'Triángulo',
     'stat.spiral': 'Espiral',
-    'stat.flightDamage': 'Daño por distancia',
+    'stat.flightDamage': 'Fuerza en vuelo',
     'stat.freezeSphere': 'Esfera que congela',
     'stat.airShield': 'Escudo en el aire',
     'unit.times': '×{n}',
@@ -1553,7 +1553,7 @@ export const ES: Catalog = {
     'guilt.kicker': 'Ruta genocida',
     'guilt.name': 'La culpa te atormenta',
     'guilt.line.slain': 'Has matado a todos los seres de la imaginación del árbol.',
-    'guilt.line.curse': 'Tu daño, tu salto y tu paso quedan a la mitad hasta que acabe esta partida.',
+    'guilt.line.curse': 'Tu fuerza, tu salto y tu paso quedan a la mitad hasta que acabe esta partida.',
     'achievement.card.mastery': 'Maestría de las raíces: {level} de 100',
 
     // ── the mastery steps (REWARDS §7): what the new level brings ──
@@ -1713,9 +1713,9 @@ export const ES: Catalog = {
       herbalism: {
         name: 'Saber herbal',
         description: 'Cada planta es una medicina pequeña y paciente. Aprendida despacio, afirma la mano que la usa.',
-        effect: 'Cada poción que bebes: daño +0.35, hasta 6 veces (empieza en 1).',
+        effect: 'Cada poción que bebes: fuerza +0.35, hasta 6 veces (empieza en 1).',
         inspiredBy: 'Hildegarda de Bingen, Physica (siglo XII)',
-        messages: { stack: 'Saber herbal ×{n}: daño +{value}' },
+        messages: { stack: 'Saber herbal ×{n}: fuerza +{value}' },
       },
       distillation: {
         name: 'Destilación',
@@ -1741,9 +1741,9 @@ export const ES: Catalog = {
       breakingbread: {
         name: 'Partir el pan',
         description: 'Compartir una comida hace sitio para quien está al otro lado de la mesa, y para ti.',
-        effect: 'Cada comida que comes: daño +0.35, hasta 6 veces (empieza en 1).',
+        effect: 'Cada comida que comes: fuerza +0.35, hasta 6 veces (empieza en 1).',
         inspiredBy: 'compartir la mesa como reconciliación (muchas tradiciones)',
-        messages: { stack: 'Partir el pan ×{n}: daño +{value}' },
+        messages: { stack: 'Partir el pan ×{n}: fuerza +{value}' },
       },
       harahachibu: {
         name: 'Hara hachi bu',
@@ -1762,9 +1762,9 @@ export const ES: Catalog = {
       nourishment: {
         name: 'Nutrición',
         description: 'Cuidado de todo el ser: el cuerpo, la mente y el espíritu se alimentan del mismo alimento.',
-        effect: 'Cada poción o comida que bebes: velocidad de movimiento +2 %, daño +0.15, salto +2.5 %, cadencia de disparo +0.05 por segundo, hasta 8 veces (empieza en 1).',
+        effect: 'Cada poción o comida que bebes: velocidad de movimiento +2 %, fuerza +0.15, salto +2.5 %, cadencia de disparo +0.05 por segundo, hasta 8 veces (empieza en 1).',
         inspiredBy: 'la nutrición como cuidado de todo el ser',
-        messages: { stack: 'Nutrición ×{n}: velocidad de movimiento +{speed} %, daño +{damage}, salto +{jump} %, cadencia de disparo +{rate} por segundo' },
+        messages: { stack: 'Nutrición ×{n}: velocidad de movimiento +{speed} %, fuerza +{damage}, salto +{jump} %, cadencia de disparo +{rate} por segundo' },
       },
       kairos: {
         name: 'Kairós',
@@ -1835,7 +1835,7 @@ export const ES: Catalog = {
       kundalini: {
         name: 'Serpiente Kundalini',
         description: 'La serpiente duerme enroscada en la base de la columna. Cuando cada centro del cuerpo se ha abierto una vez, despierta y sube por los siete, y todo lo que eres se eleva un poco con ella.',
-        effect: 'Daño, cadencia, velocidad de disparo, alcance, minería, velocidad, salto, patada, lanzamiento, invulnerabilidad, aliento, radio de bomba y daño de bomba ×1,1. Suerte +1, alcance de construcción +1 y un contenedor de corazón más. Tus intenciones positivas llevan un aura 3 veces su tamaño: absorben los bloques que tocan, suman su armadura a su daño y templan las proyecciones que tocan. Una vez abiertos los siete chakras cae delante del mapa de los chakras, y te espera allí al principio de cada partida.',
+        effect: 'Fuerza, cadencia, velocidad de disparo, vuelo recto, minería, velocidad, salto, patada, lanzamiento, invulnerabilidad, aliento, radio de bomba y daño de bomba ×1,1. Suerte +1, alcance de construcción +1 y un contenedor de corazón más. Tus intenciones positivas llevan un aura 3 veces su tamaño: absorben los bloques que tocan, suman su armadura a su daño y templan las proyecciones que tocan. Una vez abiertos los siete chakras cae delante del mapa de los chakras, y te espera allí al principio de cada partida.',
         inspiredBy: 'la kundalini, la energía enroscada de las tradiciones del yoga y el tantra',
       },
       freediving: {
@@ -1937,7 +1937,7 @@ export const ES: Catalog = {
       deepfocus: {
         name: 'Concentración profunda',
         description: 'El esfuerzo sin distracciones atraviesa obstáculos el doble de rápido, a costa de algo de fuerza.',
-        effect: 'Rompe bloques el doble de rápido (excavación ×2). Daño ×0,8.',
+        effect: 'Rompe bloques el doble de rápido (excavación ×2). Fuerza ×0,8.',
       },
       exposure: {
         name: 'Exposición',
@@ -1984,13 +1984,13 @@ export const ES: Catalog = {
       manthinketh: {
         name: 'Como un hombre piensa, así es',
         description: 'El pensamiento da forma a las circunstancias: los bloques se desmoronan cuatro veces más rápido y las intenciones vuelan rectas.',
-        effect: 'Excavación ×4 y daño ×1,5: los muros se desmoronan. Velocidad de disparo +50 %, las intenciones caen la mitad.',
+        effect: 'Excavación ×4 y fuerza ×1,5: los muros se desmoronan. Velocidad de disparo +50 %, las intenciones caen la mitad.',
         inspiredBy: 'James Allen, Como un hombre piensa, así es (dominio público)',
       },
       meditations: {
         name: 'Meditar cada día',
         description: 'Sentarte contigo cada día. Cada intención cae con un peso enorme.',
-        effect: 'Daño ×3, y luego +2. El mayor aumento de daño del juego.',
+        effect: 'Fuerza ×3, y luego +2. El mayor aumento de daño del juego.',
         inspiredBy: 'Santiago Dopazo, sobre la meditación diaria; las tradiciones orientales de meditación',
       },
       mindset: {
@@ -2160,7 +2160,7 @@ export const ES: Catalog = {
       satori: {
         name: 'Satori',
         description: 'Un despertar súbito: todo lo que haces es un poco más de todo.',
-        effect: 'Daño +1,5, cadencia +1, velocidad +30 %, distancia ×1,3, salto ×1,3, excavación ×1,3, suerte +2.',
+        effect: 'Fuerza +1,5, cadencia +1, velocidad +30 %, vuelo recto ×1,3, salto ×1,3, excavación ×1,3, suerte +2.',
         inspiredBy: 'el satori, el despertar súbito en el budismo zen',
       },
       furoshiki: {
@@ -2190,7 +2190,7 @@ export const ES: Catalog = {
       selfreliance: {
         name: 'Confianza en sí mismo',
         description: 'Confía en ti: las intenciones brotan el doble de rápido y golpean más fuerte.',
-        effect: 'Cadencia ×2. Daño +1,5.',
+        effect: 'Cadencia ×2. Fuerza +1,5.',
         inspiredBy: 'Ralph Waldo Emerson, Confianza en sí mismo (dominio público)',
       },
       senecaletters: {
@@ -2209,7 +2209,7 @@ export const ES: Catalog = {
       stoic: {
         name: 'Temple estoico',
         description: 'Intenciones pesadas y firmes: más daño, y caen con fuerza.',
-        effect: 'Daño +2. Las intenciones son un 40 % más grandes y caen el doble de rápido.',
+        effect: 'Fuerza +2. Las intenciones son un 40 % más grandes y caen el doble de rápido.',
         inspiredBy: 'Marco Aurelio, Meditaciones; Epicteto, Enquiridión',
       },
       taoteching: {
@@ -2221,13 +2221,13 @@ export const ES: Catalog = {
       thinkwaitfast: {
         name: 'Pensar, esperar, ayunar',
         description: 'Tres habilidades silenciosas: las intenciones llegan más lejos, te recuperas más tras un golpe y la suerte te encuentra.',
-        effect: 'Distancia ×1,25. +0,6 s de invulnerabilidad tras recibir un golpe. Suerte +1.',
+        effect: 'Vuelo recto ×1,25. +0,6 s de invulnerabilidad tras recibir un golpe. Suerte +1.',
         inspiredBy: 'Siddhartha (Hermann Hesse): «sé pensar, sé esperar, sé ayunar»',
       },
       visualization: {
         name: 'Visualización',
         description: 'Míralo antes de hacerlo: las intenciones vuelan más lejos y más rápido.',
-        effect: 'Distancia ×1,6: las intenciones vuelan rectas durante más tiempo. Velocidad de disparo +30 %.',
+        effect: 'Vuelo recto ×1,6: las intenciones vuelan rectas durante más tiempo. Velocidad de disparo +30 %.',
         inspiredBy: 'el ensayo mental en la psicología del deporte',
       },
       dowsing: {
@@ -2259,7 +2259,7 @@ export const ES: Catalog = {
       pressurevalve: {
         name: 'Válvula de presión',
         description: 'Lo que se deja salir a propósito no estalla por sí solo. Nombrar el calor y abrir una pequeña salida evita que la presión rompa las paredes.',
-        effect: 'Bombas: radio de explosión +0,8 bloques y daño ×1,6. Te dan 2 bombas.',
+        effect: 'Bombas: radio de explosión +0,8 bloques y fuerza ×1,6. Te dan 2 bombas.',
         inspiredBy: 'la liberación emocional y el modelo de la olla a presión de la ira',
       },
       controlledburn: {
