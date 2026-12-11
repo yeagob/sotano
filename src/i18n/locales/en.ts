@@ -999,7 +999,7 @@ const messages = {
 
   // ── practice teachings (issue #202): one phrase that carries the practice into everyday life, and how to live it.
   //    Every phrase is original or a short paraphrase of a public-domain idea; the credit stays in inspiredBy. ──
-  'teach.acceptance.quote': 'What already happened is the ground you stand on, not the wall in front of you.',
+  'teach.acceptance.quote': 'When you learn to want what you already have, happiness is no longer somewhere else.',
   'teach.acceptance.lesson': 'When something cannot be changed, notice the urge to argue with it. Name what happened in plain words, then ask what the next step is from here. Accepting is not approving: it frees the strength you spent resisting.',
   'teach.affirmation.quote': 'Say kindly what you want to become, and say it again.',
   'teach.affirmation.lesson': 'Pick one short sentence that is true or could become true, like "I can learn this". Say it in the morning and whenever doubt starts. Words you repeat often become the voice you think with.',
