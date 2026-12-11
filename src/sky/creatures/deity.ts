@@ -208,6 +208,8 @@ export class Deity implements DeityApi {
           def.won.play(this.ctx);
           if (def.won.toast) host.toast(def.won.toast);
           if (def.won.gift) host.gift(def.won.gift, plan.seat.x + 0.5, plan.seat.y, plan.seat.z + 0.5);
+          // its words come last, so the gift is already on the seat when the card closes (#359)
+          if (def.won.words) host.card(def.won.words.name, def.won.words.lines);
           this.onWon?.(actor);
         },
         next: () => null,
