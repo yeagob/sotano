@@ -151,7 +151,7 @@ import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
 import { downloadBlob } from './download';
 import { masteryStoneBlocks, masteryStoneMount, masteryStoneShown } from '../render/mastery-layout';
-import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
+import { bookMessage, bookPageMessages, elderBookPages, elderPageMessages, loadBook, type Lang } from '../content/book';
 import { chakraWallMount, controlLabelKey, fillControls, pageStoneMount, panelMount, type Mount } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
@@ -1624,7 +1624,7 @@ export class Game {
     this.tunnels.importCols(x.tunnels);
     this.releases.importState(x.releases.map(([f, defs, tiers]) => [f, defs, tiers as Tier[]]));
     if (x.elder) {
-      const reading = new ElderReading(bookPageBlocks('en', x.elder.page).length, x.elder.at);
+      const reading = new ElderReading(elderPageMessages(x.elder.page) ?? 0, x.elder.at);
       if (x.elder.left) reading.leave();
       this.elderStory = { reading, page: x.elder.page, enemyId: id(x.elder.enemyId) };
     } else this.elderStory = null;
@@ -8166,54 +8166,63 @@ export class Game {
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
   }
 
-  /** The Elder's encounter (ELDER.md): its two lines of introduction, then one random page of the book, block by block. A page
-   *  left in the middle is kept for the run: a return reads the same page from the same block. The page is drawn from a fork of
-   *  the run's root, one per encounter. */
+  /** The Elder's encounter (ELDER.md): its two lines of introduction, then one random page of the book, read as messages (issue
+   *  #470). A page left in the middle is kept for the run: a return reads the same page from the same message. The page is drawn
+   *  from a fork of the run's root, one per encounter. */
   private startElder(e: Enemy) {
     const pages = elderBookPages();
-    const place = elderResume(this.elderProgress, () => pages[elderPageOf(this.rng, this.elderEncounters++, pages)]);
+    const drawn = (): string => pages[elderPageOf(this.rng, this.elderEncounters++, pages)];
+    let place = elderResume(this.elderProgress, drawn);
+    // a kept page that the pool no longer holds (a change of build) is read afresh
+    if (elderPageMessages(place.page) === undefined) place = elderResume(null, drawn);
     this.elderProgress = place;
-    this.elderStory = { reading: new ElderReading(bookPageBlocks('en', place.page).length, place.block), page: place.page, enemyId: e.id };
+    this.elderStory = { reading: new ElderReading(elderPageMessages(place.page) ?? 0, place.block), page: place.page, enemyId: e.id };
     e.tags.add('answering');
     this.input.modal = true;
     this.input.unlockFor();
-    this.hud.presenceCard(PRESENCE_TALK.elder.name, PRESENCE_TALK.elder.lines, undefined, undefined, () => this.elderBlock());
+    this.hud.presenceCard(PRESENCE_TALK.elder.name, PRESENCE_TALK.elder.lines, undefined, undefined, () => this.elderMessage());
   }
 
-  /** The current block of the page on the card: one card per panel of the page, its text read again on each redraw. Reaching the
-   *  last block gives the reward, once per run, and the page is finished. */
-  private elderBlock() {
+  /** The current message of the reading, on the listening card: revealed letter by letter, with "Continue listening" enabled
+   *  after ELDER_CONTINUE_MS and "Stop listening" always (hud.presenceListen). */
+  private elderMessage() {
     const elder = this.elderStory;
     const now = elder?.reading.now;
     if (!elder || now === undefined) return;
-    const fields = bookPageBlocks('en', elder.page)[now];
-    this.hud.presenceCard(PRESENCE_TALK.elder.name, fields.map((_, k) => () => this.elderText(elder.page, now, k)), undefined, undefined, () => this.elderRead());
-    if (!elder.reading.reached || this.elderGiven) return;
-    const e = this.enemies.list.find(enemy => enemy.id === elder.enemyId);
-    if (!e) return;
-    this.meet(e);
-    this.dropElderReward(e);
-    this.elderGiven = true;
-    this.elderProgress = null;
+    this.hud.presenceListen(PRESENCE_TALK.elder.name, () => this.elderText(elder.page, elder.reading.messages, now));
   }
 
-  /** A block was confirmed: the next block, or the end of the page, with the Elder's last words. The page is finished. */
+  /** "Continue listening" (Enter, the pad's A, the button), once it is enabled: the message is heard, and the next one is read. */
+  private elderContinue() {
+    if (!this.elderStory || !this.hud.listenReady) return;
+    this.elderRead();
+  }
+
+  /** A message was heard: the next one, or, after the last, the reward (once per run) and the page is finished, with the Elder's
+   *  last words. Nothing is given before the last message is heard. */
   private elderRead() {
     const elder = this.elderStory;
     if (!elder) return;
-    if (!elder.reading.confirm()) { this.elderBlock(); return; }
+    if (!elder.reading.confirm()) { this.elderMessage(); return; }
+    const e = this.enemies.list.find(enemy => enemy.id === elder.enemyId);
+    if (e && !this.elderGiven) {
+      this.meet(e);
+      this.dropElderReward(e);
+      this.elderGiven = true;
+    }
     this.elderProgress = null;
     this.endElder();
     this.hud.presenceCard(PRESENCE_TALK.elder.name, ['presence.elder.done']);
   }
 
-  /** Back on the reading: the encounter ends. Nothing is given, and before the last block the page's place is kept for the
-   *  return (elderProgress). The Elder stays, and asks again only after the player steps away. */
+  /** "Stop listening" (Escape, the pad's B, the button), or Back: the encounter ends with nothing given before the last message is
+   *  heard. The page's place is kept for the return (elderProgress). The Elder stays, and asks again only after the player steps
+   *  away and returns. */
   private leaveElder() {
     const elder = this.elderStory;
     if (!elder) return;
     elder.reading.leave();
-    if (!elder.reading.reached) this.elderProgress = { page: elder.page, block: elder.reading.position };
+    if (!elder.reading.done) this.elderProgress = { page: elder.page, block: elder.reading.position };
     this.enemies.list.find(enemy => enemy.id === elder.enemyId)?.tags.add('offer-declined');
     this.hud.dismissBanner();
     this.endElder();
@@ -8244,11 +8253,11 @@ export class Game {
     return e.def === 'elder' && !this.elderGiven;
   }
 
-  /** One text field of a block: the book's own words, with `{action}` placeholders filled with the labels of the player's
-   *  device, in the player's language. */
-  private elderText(page: string, block: number, field: number): string {
+  /** One message of the page, in the book's language, with `{action}` placeholders filled with the labels of the player's
+   *  device (sotano-book). The messages are cut from the page's sentences (bookPageMessages). */
+  private elderText(page: string, count: number, index: number): string {
     const lang = this.bookLang(), device = activeDevice();
-    const raw = bookPageBlocks(lang, page)[block]?.[field] ?? '';
+    const raw = bookPageMessages(lang, page, count)[index] ?? '';
     return fillControls(raw, action => bookMessage(lang, controlLabelKey(action, device)) ?? action);
   }
 
@@ -9428,6 +9437,8 @@ export class Game {
     this.gate.update(dt);
     // the practice card's text scrolls with the arrows (or WASD) and the pad's stick, at 600 px a second (#375)
     if (ctx === 'prompt' && this.hud.practiceOpen) this.hud.scrollPractice(-inp.move.y * 600 * dt);
+    // the Elder's listening card runs its clock here: a card on screen in the prompt context, the game not paused (issue #470)
+    if (ctx === 'prompt') this.hud.tickListen(dt);
     // an information banner stays until clicked; that click only dismisses it. A practice card closes on a pointer's
     // tap release (hud.practiceRelease), so a pointer's press here does not close it (#375)
     if (ctx === 'prompt' && this.hud.presenceChoiceOpen) {
@@ -9443,6 +9454,13 @@ export class Game {
       const confirmedBy = inp.hitBy('confirm');
       if (confirmedBy && confirmedBy !== 'touch' && !inp.pointerConfirm) this.resolvePresenceOffer(true);
       else if (inp.hit('back')) this.resolvePresenceOffer(false);
+    } else if (ctx === 'prompt' && this.elderStory && this.hud.listenOpen) {
+      // the Elder's listening card (issue #470): Enter or the pad's A continues once it is enabled, Escape or B stops. A pointer
+      // acts on its own button (the window's click), never on the card as a whole
+      if (inp.hit('confirm') && !inp.pointerConfirm) {
+        this.elderContinue();
+        inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
+      } else if (inp.hit('back')) this.leaveElder();
     } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
@@ -10612,6 +10630,8 @@ export class Game {
     const ui = uiCueFor(act);
     if (ui) sfxUi.play(ui);
     if (act === 'book-download') { if (this.keeper.completion.percent >= 100) downloadRootsBook(); return; }
+    if (act === 'elder-continue') this.elderContinue();
+    else if (act === 'elder-stop') { if (this.elderStory && this.hud.listenOpen) this.leaveElder(); }
     if (act === 'presence-offer-accept') this.resolvePresenceOffer(true);
     else if (act === 'presence-offer-decline') { if (this.pendingPresenceChoice || this.pendingHeldChoice) this.resolvePresenceChoice(-1); else this.resolvePresenceOffer(false); }
     else if (act.startsWith('presence-choice-')) this.resolvePresenceChoice(Number(act.slice('presence-choice-'.length)));
