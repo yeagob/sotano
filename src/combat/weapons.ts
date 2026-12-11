@@ -47,6 +47,10 @@ export interface WeaponHost {
   /** Like `clearCubes`, but each cube is shown cut in two along the stroke (`along` runs down the
    *  blade's path, `across` is the normal of the cut plane). */
   sliceCubes(inside: (x: number, y: number, z: number) => boolean, along: THREE.Vector3, across: THREE.Vector3): void;
+  /** A positive breath's loose cubes (issue #641): each cube `reach` returns a push direction for gets the rule a
+   *  positive intention gives it (placed back into a solid neighbour's cell, else pushed with `knock`). Nothing is
+   *  destroyed here, bombs included: they are only pushed. */
+  touchCubes(reach: (x: number, y: number, z: number) => THREE.Vector3 | null, knock: number): void;
   particles(x: number, y: number, z: number, color: number, n: number, speed: number, size: number): void;
   shake(seconds: number): void;
   /** Hands: a casting push, and the glow of a charge (0 → 1). */
@@ -453,6 +457,8 @@ export class Beam implements Weapon {
   private spec = { damage: 0, mining: 0, reach: BEAM_REACH };
   private affirmed = false;
   private positive = false;
+  /** The shot's knock: how hard a positive breath pushes a loose cube (issue #641). */
+  private knock = 0;
   private shape: BeamShape = { volley: 1, homing: 0, homingTarget: 'block' };
   /** What the last tick cast, all from the mouth. */
   private segs: Seg[] = [];
@@ -544,6 +550,7 @@ export class Beam implements Weapon {
     this.spec = { damage: ev.damage, mining: ev.mining, reach: ev.reach };
     this.affirmed = false;
     this.positive = shot.polarity === 'positive';
+    this.knock = shot.knock;
     this.shape = Object.freeze({ volley: shot.volley, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, speed: shot.speed });
     this.firing = BEAM_TIME;
     this.tick = 0;
@@ -581,7 +588,15 @@ export class Beam implements Weapon {
         this.host.hit(t.id, this.spec.damage * ray.share, dir.x, dir.z, 'beam');
       }
       this.host.clearProjectiles((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.5);
-      this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
+      if (this.positive) {
+        // a positive breath mends or pushes the rubble on its path and never breaks it (issue #641)
+        this.host.touchCubes((x, y, z) => {
+          const near = pathDistance(new THREE.Vector3(x, y, z), pts);
+          if (near.dist >= 0.6) return null;
+          const along = pts[near.piece + 1].clone().sub(pts[near.piece]);
+          return along.lengthSq() > 1e-12 ? along.normalize() : ray.dir;
+        }, this.knock);
+      } else this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
     }
     // Place after tracing all rays: the copy must not obstruct another strand in this tick.
     const affirm = this.host.affirmBeam;

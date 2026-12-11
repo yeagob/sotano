@@ -29,6 +29,7 @@ function fakeHost(opts: {
     hits: [] as number[], kx: [] as number[], dmg: [] as number[],
     cancel: false, cancelShot: false,
     cubes: [] as [number, number, number][], slashes: [] as [THREE.Vector3, THREE.Vector3][],
+    touched: [] as THREE.Vector3[], knocks: [] as number[],
   };
   const stats = { ...BASE_STATS, ...opts.stats };
   const targets = opts.targets ?? [{ id: 7, x: 0.5, y: 0.6, z: -1.5, hw: 0.4, h: 1.6 }];
@@ -66,6 +67,10 @@ function fakeHost(opts: {
     clearCubes: inside => { if (inside(0.5, 1.6, -1)) state.cubes.push([0.5, 1.6, -1]); },
     sliceCubes: (inside, along, across) => {
       if (inside(0.5, 1.6, -1)) { state.cubes.push([0.5, 1.6, -1]); state.slashes.push([along.clone(), across.clone()]); }
+    },
+    touchCubes: (reach, knock) => {
+      const dir = reach(0.5, 1.6, -1);
+      if (dir) { state.touched.push(dir.clone()); state.knocks.push(knock); }
     },
     particles: () => {}, shake: () => {}, swingHands: () => {}, chargeHands: () => {}, sound: () => {},
   };
@@ -573,8 +578,9 @@ describe('One Clear Cut (great cut)', () => {
 describe('weapons clear the rubble', () => {
   it('a strike destroys the loose cubes in its reach', async () => {
     const { createWeapon } = await import('../src/combat/weapons');
-    for (const id of ['blade', 'beam'] as const) {
-      const { host, state } = fakeHost();
+    // the beam destroys only under a negative breath: a positive one pushes them (issue #641)
+    for (const [id, shot] of [['blade', {}], ['beam', { polarity: 'negative' as const }]] as const) {
+      const { host, state } = fakeHost({ shot });
       const w = createWeapon(id, new THREE.Scene(), host)!;
       state.casting = true;
       run(w, 2, 1 / 60);
@@ -582,5 +588,32 @@ describe('weapons clear the rubble', () => {
       run(w, 2, 1 / 60);
       expect(state.cubes.length, id).toBeGreaterThan(0);
     }
+  });
+
+  it('a positive breath pushes the loose cubes in its reach and never destroys them (issue #641)', async () => {
+    const { createWeapon } = await import('../src/combat/weapons');
+    const { host, state } = fakeHost(); // the default shot is positive
+    const w = createWeapon('beam', new THREE.Scene(), host)!;
+    state.casting = true;
+    run(w, 2, 1 / 60);
+    state.casting = false;
+    run(w, 2, 1 / 60);
+    expect(state.cubes).toEqual([]);
+    expect(state.touched.length).toBeGreaterThan(0);
+    // the push runs along the breath, from the mouth toward the cube (-Z), at the intention's knock
+    for (const dir of state.touched) expect(dir.z).toBeLessThan(-0.9);
+    expect(state.knocks.every(k => k > 0)).toBe(true);
+  });
+
+  it('a negative breath never pushes the loose cubes, it destroys them', async () => {
+    const { createWeapon } = await import('../src/combat/weapons');
+    const { host, state } = fakeHost({ shot: { polarity: 'negative' } });
+    const w = createWeapon('beam', new THREE.Scene(), host)!;
+    state.casting = true;
+    run(w, 2, 1 / 60);
+    state.casting = false;
+    run(w, 2, 1 / 60);
+    expect(state.touched).toEqual([]);
+    expect(state.cubes.length).toBeGreaterThan(0);
   });
 });
