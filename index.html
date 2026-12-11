@@ -552,8 +552,9 @@
     #inventory .d-teach blockquote { margin: 0; padding-left: calc(3 * var(--u)); border-left: var(--u) solid var(--ui-gold); font: 20px/1.3 "Pixelify Sans", system-ui, sans-serif; color: var(--ui-text); }
     #inventory .d-game p:first-of-type { font-style: italic; }
     #inventory .d-game .effect { margin-top: 8px; }
-    #inventory .fx { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; }
-    #inventory .fx li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 8px; background: var(--ui-line); font-size: 15px; color: var(--ui-text-2); }
+    #inventory .fx { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 4px; }
+    #inventory .fx li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 8px; background: var(--ui-line); font-size: 15px; color: var(--ui-text-2); }
+    #inventory .fx .fx-label { overflow-wrap: anywhere; }
     #inventory .fx li b { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ui-text); }
     #inventory .fx li.up b { color: var(--ui-up); } #inventory .fx li.up b::before { content: '\25B2 '; }
     #inventory .fx li.down b { color: var(--ui-down); } #inventory .fx li.down b::before { content: '\25BC '; }

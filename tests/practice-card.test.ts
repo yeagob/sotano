@@ -8,6 +8,7 @@ import { TAP_SLOP } from '../src/input/bindings';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
 import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from '../src/game/practice-card';
 import { ITEM_BY_ID } from '../src/content/items';
+import type { ItemDef } from '../src/items/types';
 import { setLocale } from '../src/i18n';
 import { itemText, practiceTeaching } from '../src/i18n/content';
 
@@ -123,5 +124,34 @@ describe('Acceptance review (#832)', () => {
     const other = ITEM_BY_ID.get('affirmation')!;
     const otherText = itemText(other);
     expect(practiceDetailHtml(other, otherText, practiceTeaching(other))).toContain(otherText.inspiredBy);
+  });
+});
+
+describe('visible practice modifier labels (#842)', () => {
+  it.each([['en', 'Hearts', 'Invulnerability'], ['es', 'Corazones', 'Invulnerabilidad']])(
+    'names the modifiers in %s without changing glyphs or amounts', (lang, hearts, invuln) => {
+      setLocale(lang);
+      const def = {
+        ...ITEM_BY_ID.get('acceptance')!,
+        stats: [
+          { stat: 'maxHearts', layer: 'add', value: 1 },
+          { stat: 'invuln', layer: 'add', value: -1 },
+        ],
+      } satisfies ItemDef;
+      const card = practiceDetailHtml(def, itemText(def), practiceTeaching(def));
+      const rows = [...card.matchAll(/<li class="(up|down)">(.+?)<\/li>/g)];
+      expect(rows).toHaveLength(2);
+      expect(rows[0]![2]).toContain('data-stat="maxHearts"');
+      expect(rows[0]![2]).toContain(`class="fx-label">${hearts}</span><b>+1</b>`);
+      expect(rows[1]![2]).toContain('data-stat="invuln"');
+      expect(rows[1]![2]).toContain(`class="fx-label">${invuln}</span><b>-1 s</b>`);
+    },
+  );
+
+  it('does not add an empty modifier row to a practice with no stat changes', () => {
+    const def = { ...ITEM_BY_ID.get('acceptance')!, stats: [] };
+    const card = practiceDetailHtml(def, itemText(def), practiceTeaching(def));
+    expect(card).not.toContain('fx-label');
+    expect(card).toContain('class="none"');
   });
 });
