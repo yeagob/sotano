@@ -1,0 +1,41 @@
+import type { EgoNarrationCatalog } from '../../ego/dialogue/narration';
+
+export const ES_EGO: EgoNarrationCatalog = {
+  title: 'La ilusión de la separación',
+  progress: '{n} / {total}',
+  continue: 'Hacia la luz',
+  closing: 'Aquí no hacía falta romper nada. Ya puedo soltarlo. La luz es la misma a ambos lados.',
+  beats: [
+    ['Has recorrido mucho para ponerte tan cerca. Pensé que los pinchos te mantendrían lejos.', '¿Qué harás con este momento?', 'Quedarme aquí.', 'Aquí basta.', 'Mirar alrededor.', 'Hay sitio para mirar.'],
+    ['Todo camino empieza antes de que pueda verse adónde lleva.', '¿Qué vuelve posible el primer paso?', 'Un sitio donde apoyar el pie.', 'Algo firme.', 'Un hueco por donde pasar.', 'Algo abierto.'],
+    ['En las raíces el camino podía subir o bajar.', '¿Qué te enseña un cruce?', 'Que puedo cambiar de rumbo.', 'El rumbo no está escrito.', 'Que puedo detenerme a mirar.', 'El cruce también es un lugar.'],
+    ['Un guardián marca un umbral.', '¿Qué hace que un umbral sea distinto de un muro?', 'Que se puede cruzar.', 'Hay un más allá.', 'Que alguien guarda el paso.', 'El encuentro también forma parte del viaje.'],
+    ['Un guardián marca un umbral.', '¿Qué hace que un umbral sea distinto de un muro?', 'Que se puede cruzar.', 'Hay un más allá.', 'Que alguien guarda el paso.', 'El encuentro también forma parte del viaje.'],
+    ['Cuando las salas hondas se cerraron detrás de ti, el camino siguió ahí, aunque no lo vieras.', '¿Adónde llevarás la atención?', 'A lo que viene.', 'El siguiente movimiento sigue siendo tuyo.', 'A lo que ya caminé.', 'Puedes mirar la distancia sin desandarla.'],
+    ['Llegaste hasta la Sombra y no tuvo que seguir siendo tu enemiga.', '¿Con qué parte te quedas?', 'Dejé de empujar.', 'La sala no se cerró cuando paraste.', 'Me acerqué lo suficiente.', 'De cerca viste algo que quedaba oculto a distancia.'],
+    ['Arriba había hielo y abajo fuego. Entre los dos encontraste suelo.', '¿Adónde mirarás ahora?', 'Arriba, hacia el hielo.', 'También hay luz en el hielo.', 'A lo largo del suelo.', 'El suelo puede ser un hilo entre ambos.'],
+    ['Cada pincho me decía que era lo último que me mantenía a salvo. Luego otro decía lo mismo.', '¿Qué ves entre ellos?', 'Algo que se mueve.', 'Puedes mirarlo sin obligarlo a parar.', 'Un hueco.', 'Hasta un hueco pequeño puede bastar.'],
+    ['Pensé que tenía que haber un muro entre nosotros para que estuviéramos aquí. Ya no lo encuentro.', '¿Cómo recibirás lo que viene?', 'Con los ojos abiertos.', 'Mira de dónde viene la luz.', 'Respiración a respiración.', 'No hace falta correr detrás de la luz.'],
+  ],
+  milestones: {
+    'first-ascent': ['Viste las raíces desde el otro lado al subir a la superficie.', '¿Qué cambia al mirar desde arriba?', 'El tamaño de lo que dejé.', 'La distancia cambia la escala.', 'Lo que puedo ver alrededor.', 'Un borde puede abrir un paisaje.'],
+    'boss-allied': ['A mitad del descenso, un guardián se puso de tu lado.', '¿En qué momento deja de ser un obstáculo?', 'Cuando cambia de lado.', 'Eso cambia el encuentro.', 'Cuando lo miro de otra manera.', 'La misma figura puede verse distinta.'],
+    'first-passage': ['Encontraste un primer paso abierto.', '¿Con qué te quedas?', 'Con la puerta.', 'Una primera abertura.', 'Con lo que había detrás.', 'Lo primero que aún no podías ver.'],
+    'projection-allied': ['Una proyección se puso de tu lado.', '¿Qué te llama la atención?', 'Que cambió de lado.', 'La sala cambió con ella.', 'Que yo podía cambiar.', 'El siguiente movimiento no tenía por qué ser igual al primero.'],
+    'projection-released': ['Liberaste a una proyección.', '¿En qué te fijas?', 'En el sitio que dejó.', 'Hay más espacio que antes.', 'En lo que quedó.', 'Hay cosas que se ven mejor cuando la sala se queda en silencio.'],
+    'first-brew': ['Preparaste una poción en un alambique.', '¿En qué clase de cambio reparas?', 'En los silenciosos.', 'También cambian lo que viene después.', 'En los repentinos.', 'A veces un instante muestra lo que llevaba tiempo cambiando.'],
+    'pact': ['Hiciste un pacto con una presencia.', '¿Dónde pararías?', 'Junto a la próxima puerta.', 'Se puede esperar a ambos lados de un umbral.', 'En un rincón conocido.', 'También se puede mirar de nuevo un lugar conocido.'],
+    'meditation': ['Terminaste una meditación.', '¿Dónde pararías?', 'Junto a la próxima puerta.', 'Se puede esperar a ambos lados de un umbral.', 'En un rincón conocido.', 'También se puede mirar de nuevo un lugar conocido.'],
+    'secret-place': ['Encontraste un lugar secreto.', '¿Qué buscarías primero?', 'Los bordes.', 'Los bordes enseñan cosas que el centro esconde.', 'El paso siguiente.', 'No necesitas un mapa entero para dar un paso.'],
+    'shadow-allied': ['La Sombra se puso de tu lado.', '¿Con qué parte te quedas?', 'Dejé de empujar.', 'La sala no se cerró cuando paraste.', 'Me acerqué lo suficiente.', 'De cerca viste algo que quedaba oculto a distancia.'],
+    'origin': ['Llegaste al fondo de la cueva.', '¿Qué harás ahora?', 'Quedarme cerca.', 'No tengo que llenar este espacio sin ti.', 'Darle un momento.', 'Ese momento puede ser de los dos.'],
+  },
+  counts: {
+    earlyRooms: ['Salas cerradas que superaste al principio: {n}.', '¿Cómo recuerdas el principio?', 'Un paso detrás de otro.', 'Un paso basta para empezar.', 'Todo aquel espacio.', 'Ya había espacio antes de saber qué hacer con él.'],
+    projectionsBefriended: ['Proyecciones que se pusieron de tu lado: {n}.', '¿Qué te llama la atención?', 'Que cambió de lado.', 'La sala cambió con ella.', 'Que yo podía cambiar.', 'El siguiente movimiento no tenía por qué ser igual al primero.'],
+    potionsBrewed: ['Pociones que preparaste: {n}.', '¿En qué clase de cambio reparas?', 'En los silenciosos.', 'También cambian lo que viene después.', 'En los repentinos.', 'A veces un instante muestra lo que llevaba tiempo cambiando.'],
+    bossAllies: ['Guardianes que se pusieron de tu lado: {n}.', '¿Qué recordarías de ellos?', 'Su fuerza.', 'No tiene por qué estar en tu contra.', 'Cómo cambiaron.', 'La fuerza también puede darse la vuelta.'],
+    lateRooms: ['Salas cerradas que superaste en lo más hondo: {n}.', '¿Adónde llevarás la atención?', 'A lo que viene.', 'El siguiente movimiento sigue siendo tuyo.', 'A lo que ya caminé.', 'Puedes mirar la distancia sin desandarla.'],
+    caveSteps: ['Distancia recorrida en la cueva: {n} bloques.', '¿Adónde mirarás ahora?', 'Arriba, hacia el hielo.', 'También hay luz en el hielo.', 'A lo largo del suelo.', 'El suelo puede ser un hilo entre ambos.'],
+  },
+};

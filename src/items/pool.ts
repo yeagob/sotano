@@ -8,7 +8,7 @@
 // pedestal is never empty.
 
 import type { Rng } from '../core/rng';
-import type { ItemDef, PoolName } from './types';
+import { isStackable, type ItemDef, type PoolName } from './types';
 
 /** A sky gift (its only pool is 'sky', SKY.md §9): handed out by id, never drawn. */
 export const isSkyGift = (item: ItemDef) => (item.pools.sky ?? 0) > 0;
@@ -100,6 +100,20 @@ export class ItemPools {
 
   /** The player got this item (from anywhere): it won't be drawn again at runtime. */
   remove(id: string) { this.taken.add(id); }
+
+  /** The player picked this practice up. A single practice leaves the pools (`remove`). A stackable one stays in them
+   *  (STACKING-DEFAULT, the pool rule): it is no longer out in the world, so a chest, or a pedestal's fallback, may give
+   *  it again. */
+  gained(item: ItemDef) {
+    if (isStackable(item)) this.taken.delete(item.id);
+    else this.remove(item.id);
+  }
+
+  /** A restored run: a stackable practice that is held is not taken. Saves from before stacking by default kept it
+   *  taken when it was gained, and this puts it back in the pools. */
+  reconcileHeld(held: readonly ItemDef[]) {
+    for (const item of held) if (isStackable(item)) this.taken.delete(item.id);
+  }
 
   giveBack(id: string) {
     this.taken.delete(id);

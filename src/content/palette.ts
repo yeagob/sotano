@@ -86,6 +86,14 @@ export const PALETTE = {
   'path.will.base': '#CA7622', 'path.will.glow': '#E8803F', 'path.will.dark': '#66411C', 'path.will.shadow': '#634D36',
 
   // The cold: the projections' side.
+  // The Illusion of Separation: owner-authored exception for the final room.
+  // These are dark iron reds, never the active life, path or warning tokens.
+  'ego.iron.black': '#120C10',
+  'ego.iron.soot': '#24131A',
+  'ego.iron.oxide': '#3F1C26',
+  'ego.iron.rust': '#642A35',
+  'ego.iron.edge': '#8B3B44',
+  'ego.iron.cut': '#AD5860',
   'cold.deep': '#2A2F45',
   'cold.dim': '#6F7891',
   'cold.rim': '#8E98B4',
@@ -112,6 +120,8 @@ export const PALETTE = {
   'fog.f2': '#121A22',
   'fog.f3': '#15151F',
   'fog.f4': '#0C0910',
+  'fog.ego-collapse': '#090D14',
+  'fog.ego': '#000000', // the floor-ten void, not a local light
 
   // Material ramps (outline, dark, base, hi): DECISIONS §6.2. Brick and door frames take rock.f1.
   'mat.dirt.outline': '#2E1F14', 'mat.dirt.dark': '#4F3624', 'mat.dirt.base': '#6B4A30', 'mat.dirt.hi': '#87603F',

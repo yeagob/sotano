@@ -37,6 +37,7 @@ function fakeHost() {
     fx: (k: string) => { log.fx.push(k); },
     cue: (k: string) => { log.cues.push(k); },
     toast: (k: string) => { log.toasts.push(k); },
+    bar: () => {},
     gift: (id: string) => { log.gifts.push(id); },
   } as unknown as SkyHost;
   return { host, player, log };
@@ -517,22 +518,18 @@ describe('the puff (law 3.3)', () => {
     expect(h.log.toasts).toEqual(['toast.skyPuff']);
     expect(h.log.fx).toEqual(['puff', 'puff']);
   });
-  it('shows the intent-only toast at most once every few seconds after the first puff', () => {
+  it('puffs on blocked positives without teaching the wrong polarity or repeating the negative hint', () => {
     const h = fakeHost();
     const puff = new Puff(h.host);
     const p = { x: 1, y: 1, z: 1 };
+    puff.at(p, false);
+    expect(puff.shown).toBe(false);
+    expect(h.log.toasts).toEqual([]);
     puff.at(p);
+    puff.at(p, false);
     puff.at(p);
     expect(h.log.toasts).toEqual(['toast.skyPuff']);
-    puff.update(2);
-    puff.at(p);
-    expect(h.log.toasts).toEqual(['toast.skyPuff']);
-    puff.update(2);
-    puff.at(p);
-    expect(h.log.toasts).toEqual(['toast.skyPuff', 'toast.skyIntentOnly']);
-    puff.at(p);
-    expect(h.log.toasts).toHaveLength(2);
-    expect(h.log.fx.filter(k => k === 'puff')).toHaveLength(5);
+    expect(h.log.fx.filter(k => k === 'puff')).toHaveLength(4);
   });
 });
 
