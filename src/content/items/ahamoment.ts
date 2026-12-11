@@ -5,7 +5,7 @@ export default defineItem({
   id: 'ahamoment',
   name: 'Aha Moment',
   description: 'The answer arrives all at once, and its flash jumps from one thought to the next.',
-  effect: 'Intentions that hit a projection arc to the nearest other projection within 4 blocks, for half their damage, up to 2 times.',
+  effect: 'Intentions that hit a projection arc to the nearest other projection within 4 blocks, carrying half their force, up to 2 times.',
   inspiredBy: 'Insight learning (Wolfgang Köhler, The Mentality of Apes, 1925)',
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'electric'],

@@ -31,14 +31,14 @@ export interface StatMod {
 export type Stats = Record<StatName, number>;
 
 export const BASE_STATS: Stats = {
-  damage: 3.5,     // damage per intention to actors (projections)
+  damage: 3.5,     // player-facing Force: damage points per intention against actors (projections)
   fireRate: 2.7,   // shots per second
   shotSpeed: 1,    // relative (1 = 16 blocks/s)
-  range: 1,        // relative (1 = 0.5 s straight before dropping)
+  range: 1,        // straight-flight time multiplier (1 = 0.5 s before gravity starts pulling)
   gravity: 1,      // relative (1 = 22 blocks/s²)
   size: 1,         // relative (radius 0.12)
   luck: 0,
-  mining: 3.5,     // damage per intention to blocks (separate from `damage`, which hurts actors)
+  mining: 3.5,     // block damage per intention, separate from Force (`damage`), which affects actors)
   moveSpeed: 1,    // relative (1 = 4.6 blocks/s)
   jump: 1,         // relative jump height (1 ≈ 1.25 blocks)
   airJumps: 0,     // jumps you may make in the air before landing (floored; at most 3: two Triple Jump copies, SKY.md §9)

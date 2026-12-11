@@ -6,7 +6,7 @@ import type { IntentSpec } from '../../game/events';
 export const SPLIT_ONCE = 'dialectic-1';
 export const SPLIT_TWICE = 'dialectic-2';
 
-/** The halves keep this share of the damage and of the mining (the total is preserved). */
+/** The halves keep this share of the force and of the mining (the total is preserved). */
 export const HALF = 0.5;
 /** How far each half turns from the reflected heading. */
 export const SPLIT_ANGLE = 40 * Math.PI / 180;
@@ -52,7 +52,7 @@ export default defineItem({
   id: 'dialectic',
   name: 'Dialectic',
   description: 'Every clash of ideas gives birth to two new ones.',
-  effect: 'Intentions bounce once more. Each bounce splits the intention into two going opposite ways, each at half damage (at most twice per shot).',
+  effect: 'Intentions bounce once more. Each bounce splits the intention into two going opposite ways, each carrying half force (at most twice per shot).',
   inspiredBy: 'The dialectical method (Hegel; Socratic dialogue)',
   pools: { treasure: 1 },
   tags: ['throat', 'mind', 'intent', 'bounce'],

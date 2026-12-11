@@ -7,7 +7,7 @@ export default defineItem({
   id: 'kundalini',
   name: 'Kundalini Serpent',
   description: 'The serpent sleeps coiled at the base of the spine. When every centre of the body has opened once, it wakes and climbs through all seven, and everything you are rises a little with it.',
-  effect: 'Damage, fire rate, shot speed, range, mining, speed, jump, kick, throw, invulnerability, breath, bomb radius and bomb damage ×1.1. Luck +1, reach +1 and one more heart container. Your positive intentions carry an aura 3 times their size: they take the blocks they touch, add their armour to their damage and warm the projections they touch. Once all seven chakras have been opened it falls in front of the chakra map, and waits there at the start of every run.',
+  effect: 'Force, fire rate, shot speed, straight flight, mining, speed, jump, kick, throw, invulnerability, breath, bomb radius and bomb damage ×1.1. Luck +1, reach +1 and one more heart container. Your positive intentions carry an aura 3 times their size: they take the blocks they touch, add their armour to their force and warm the projections they touch. Once all seven chakras have been opened it falls in front of the chakra map, and waits there at the start of every run.',
   inspiredBy: 'Kundalini, the coiled energy of the yogic and tantric traditions',
   pools: { unlock: 1 },
   tags: ['root'],

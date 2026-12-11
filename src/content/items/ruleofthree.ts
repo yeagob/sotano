@@ -7,7 +7,7 @@ export default defineItem({
   id: 'ruleofthree',
   name: 'Rule of Three',
   description: 'Three known things give the one you do not know. Three strands, each carrying its share of the answer.',
-  effect: 'Each intention flies as three in a triangle that widens as it travels; each deals 70% damage and mining.',
+  effect: 'Each intention flies as three in a triangle that widens as it travels; each carries 70% of the force and mining.',
   inspiredBy: 'The rule of three, a proportion from three known terms (classical arithmetic)',
   pools: { treasure: 1 },
   tags: ['brow', 'mind', 'intent'],

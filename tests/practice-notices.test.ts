@@ -46,7 +46,7 @@ describe('the gather of practice notices', () => {
   });
 
   it('the action line leads the gathered notices, in one line joined by a dot', () => {
-    expect(noticeLine('Drank a tonic', ['Breaking Bread ×1: damage +0.35'])).toBe('Drank a tonic · Breaking Bread ×1: damage +0.35');
+    expect(noticeLine('Drank a tonic', ['Breaking Bread ×1: force +0.35'])).toBe('Drank a tonic · Breaking Bread ×1: force +0.35');
     expect(noticeLine('Door open', [])).toBe('Door open');
     expect(noticeLine(null, ['only a practice'])).toBe('only a practice');
   });
@@ -64,7 +64,7 @@ describe('eating or drinking a practice stat', () => {
     const { lines } = drink('meal-small');
     expect(stats.all.damage).toBeGreaterThan(before);
     expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain('damage');
+    expect(lines[0]).toContain('force');
     expect(shown).toEqual([]);
     const line = noticeLine('potion.drunk', lines);
     expect(line).toContain(lines[0]);
@@ -98,7 +98,7 @@ describe('eating or drinking a practice stat', () => {
     const questioned = 'Restoring Draught: the lock asks one key less';
     const line = noticeLine(questioned, lines);
     expect(line?.startsWith(`${questioned} · `)).toBe(true);
-    expect(line).toContain('damage');
+    expect(line).toContain('force');
   });
 
   it('a spared lock with no practice notice shows its questioned line alone', () => {
@@ -113,6 +113,6 @@ describe('eating or drinking a practice stat', () => {
   });
 
   it('the practice the test uses carries the stack message the feedback names', () => {
-    expect(ITEM_BY_ID.get('breakingbread')?.messages?.stack).toContain('damage');
+    expect(ITEM_BY_ID.get('breakingbread')?.messages?.stack).toContain('force');
   });
 });
