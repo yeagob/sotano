@@ -4,8 +4,8 @@ import { defineItem } from '../../items/types';
 export default defineItem({
   id: 'stoic',
   name: 'Stoic Resolve',
-  description: 'Weighty, steady intentions: more damage, and they drop hard.',
-  effect: 'Damage +2. Intentions are 40% bigger and drop twice as fast.',
+  description: 'Weighty, steady intentions: more force, and they drop hard.',
+  effect: 'Force +2. Intentions are 40% bigger and drop twice as fast.',
   inspiredBy: 'Marcus Aurelius, Meditations; Epictetus, Enchiridion',
   pools: { treasure: 1, boss: 1 },
   tags: ['sacral', 'will', 'intent'],
