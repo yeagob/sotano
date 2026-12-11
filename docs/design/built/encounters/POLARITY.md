@@ -19,7 +19,7 @@ Converting and killing are one value, a bar. Every hostile projection and boss h
 
 | | To a projection (hostile) | To a converted projection (ally) | To a creature | To a presence |
 |---|---|---|---|---|
-| **Good** | Fills its bar by the whole damage. At the top it turns to the player's side, with half its maximum health, and is not destroyed. A good intention never harms a projection | Heals it: half the damage it would have done, never past its maximum; a warm hit also grows it, up to three times its original size | Heals it and a warm hit grows it up to three times its original size. A creature has a 7.5% chance to drop one special heart when it first grows to three times its birth size | Nothing to heal. A good intention near it lifts a silence; it does not speak differently yet |
+| **Good** | Fills its bar by the whole damage. At the top it turns to the player's side, with half its maximum health, and is not destroyed. A good intention never harms a projection | Heals it: half the damage it would have done, never past its maximum; its size does not change | Heals it and a warm hit grows it up to three times its original size. A creature has a 7.5% chance to drop one special heart when it first grows to three times its birth size | Nothing to heal. A good intention near it lifts a silence; it does not speak differently yet |
 | **Bad** | Drains its bar by the whole damage. At zero it is released | Harms it. At zero it turns hostile again, its bar back in the middle. A bad intention of the Shadow turns it at once (see [Friendly fire](#friendly-fire-issue-372)) | Harms it. At zero, a player-caused hit releases it; other harm makes it hide until the room clears | Silences it: the presence turns its light away until a good intention passes near |
 
 ## Friendly fire (issue #372)
@@ -28,7 +28,7 @@ The owner's rule: friendly fire is everywhere. Whatever hurts reaches the player
 
 - **A hostile intention** turns an ally hostile at once and harms it: its bar goes back to the middle, then drains by the hit's damage. Today the Shadow is the only hostile being whose attacks are intentions: its bolts, its weapon's strokes, its rings and its missile's splash. Its bolts stop on the first ally they meet, as they stop on the player.
 - **Any other harm** reaches an ally as a bad intention of the player's does: a hostile projection's shot, strike or touch, the Shadow's touch, a bomb (the player's or the Shadow's), fire and lava. It harms the ally by its whole damage, and harm that would bring it to zero turns it hostile instead, its bar back in the middle. Before this rule an ally that harm brought to zero was released.
-- **Good intentions** heal an ally (half the damage, never past its maximum) and reach it even at full health; a warm hit also grows it.
+- **Good intentions** heal an ally (half the damage, never past its maximum) without changing its size.
 - **What does not change.** The bar of a hostile being is the same bar: harm drains it, love fills it, at zero it is released, at the top it turns. A relapsed ally in a cleared room does not reseal it. Hostile beings still never hurt one another; hostile blasts only push creatures, while the player's blast can harm them. The black heart's aura still touches hostile projections only (its own rule, [BLACK](../player/hearts/BLACK.md)).
 - **Tests:** `tests/friendly-fire.test.ts`.
 
@@ -46,7 +46,7 @@ The owner's text does not state these; the review's mediator added them, and the
 - A converted projection returns with half its maximum health. An ally that relapses starts its bar again in the middle (the bar's ruling, 2026-11-26; before, half its health).
 - A beam's repeat ticks move the bar by their own damage, each tick, as a bad beam's ticks harm. A creature grows once per stroke.
 - A relapsed projection in a cleared room does not reseal the room.
-- A healthy ally receives good intentions; a bad one always hits it.
+- A healthy converted projection lets positive intentions pass; a bad one always hits it. A healthy dungeon boss already allied in an earlier run can still receive a positive hit to reaffirm its alliance in the current run.
 
 ## Open questions
 
@@ -57,10 +57,10 @@ The owner's text does not state these; the review's mediator added them, and the
 - **The bad colour.** The bad intention keeps its round shape with a darker core and a cold rim. The exact colour is the owner's ruling and is awaiting it.
 - **Gifts at full health.** A converted projection at full health is meant to give a gift. The gift is not built (see [not-built presences](../../not-built/presences/GIFTS.md)).
 
-## Growing friendly actors (#185)
+## Growing neutral creatures (#185, #819)
 
-Neutral creatures and converted projections (including bosses) grow one step per warm positive hit, to at most three times their birth size. A beam grows an actor once per stroke, not on repeat ticks. Visual scale, hitbox and collision footprint share the same scale; the navigation field reads the grown footprint. A negative hit also reaches a grown friend and can shrink it. Only creatures roll their existing one-time gift at maximum growth. Positive hits flash warmly and emit particles.
+Neutral creatures grow one step per warm positive hit, to at most three times their birth size. A beam grows an actor once per stroke, not on repeat ticks. Visual scale, hitbox and collision footprint share the same scale; the navigation field reads the grown footprint. A negative hit also reaches a grown friend and can shrink it. Only creatures roll their existing one-time gift at maximum growth. Positive hits flash warmly and emit particles.
 
-Converted sky guardians and minions also grow on a warm positive hit, with their visible model and touch box scaled together; their existing no-death rule remains in place by owner decision. Presences and the Boundary retain their special interaction rules. Converted dungeon bosses still return to hostility before they can be released.
+Converted dungeon projections and bosses no longer grow; Continue restores any oversized ones from older saves to their original size. The sky has separate rules: converted sky guardians and minions also grow on a warm positive hit, with their visible model and touch box scaled together; their existing no-death rule remains in place by owner decision. Presences and the Boundary retain their special interaction rules. Converted dungeon bosses still return to hostility before they can be released.
 
 In the sky, neither polarity damages creatures: hits still show their color, and a grounded minion can be pushed a short distance when the destination is clear and fully supported. Guardians keep their progression-critical positions.

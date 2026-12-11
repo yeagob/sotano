@@ -43,6 +43,7 @@ The status line says where you are: the floor and its name, or the sky and the s
 | Floors | **1 · The giant panda … 5 · The horse**, **6 · Totality** | `Game.debugSkyFloor(k)`: from underground the gate fades you up to the sky first; in the sky you are placed at once. Floors 1 to 5 stand you at the foot of the floor's route, Totality at its first checkpoint. Nothing is won and no way up is opened |
 | Sky | **Refill spirit** | `Game.refillSpirit()`: spirit back to 100 |
 | Practices | **Give all** | Every practice, the sky's Triple Jump included, through `Game.grant`: no banners |
+| Practices | **Simulate late game** | Adds 35 random practices (distinct within each roll), 5–50 bombs, 5–50 keys and 1–3 hearts each of blood, stone and blue. Available in both normal and Ego test benches. Each click rolls again, does not move the player, and reports what fit under the usual caps. Blood hearts are already-earned containers, not temporary charges. |
 | Practices | **Find a practice** (search box above the list) | Filters the list as you type: matches the name in the player's language or the id, ignoring case; nothing else changes |
 | Practices | one button per practice | `Game.give(id)`: the practice with its banner, light and sound, as from a pedestal |
 | Guide | **Underground**, **The sky** | The guide of section 4, folded by floor, in the player's language |

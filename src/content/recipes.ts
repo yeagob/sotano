@@ -49,6 +49,8 @@ export const RECIPES: readonly Recipe[] = [
   { potion: 'starlight-draught', slots: [{ part: 'heart', pattern: 'golden-eagle' }, { materials: [MAT.meteorglass] }] },
   { potion: 'reconsidering-tincture', slots: [{ part: 'mind', pattern: 'rumination' }, { materials: [MAT.quicksilverore] }] },
   { potion: 'shedding-draught', slots: [{ part: 'heart', path: 'body' }, { part: 'mind', path: 'body' }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'homeward-draught', slots: [{ part: 'heart', path: 'emotion' }, { materials: [MAT.root] }] },
+  { potion: 'fresh-eyes-tincture', slots: [{ part: 'mind', lineage: 'distraction' }, { materials: [MAT.quicksilverore] }] },
 ];
 
 /** Explicit plant/mineral paths coexist with every original part recipe. Ice stays a modifier. */
@@ -83,6 +85,8 @@ export const VEGAN_RECIPES: readonly Recipe[] = [
   { potion: 'starlight-draught', slots: [{ materials: [MAT.meteorglass] }, { materials: [MAT.diamond] }] },
   { potion: 'reconsidering-tincture', slots: [{ materials: [MAT.dirt] }, { materials: [MAT.quicksilverore] }] },
   { potion: 'shedding-draught', slots: [{ materials: [MAT.oldbark] }, { materials: [MAT.quicksilverore] }, { materials: [MAT.youngleaf] }] },
+  { potion: 'homeward-draught', slots: [{ materials: [MAT.root] }, { materials: [MAT.rootbark] }] },
+  { potion: 'fresh-eyes-tincture', slots: [{ materials: [MAT.root] }, { materials: [MAT.quicksilverore] }] },
 ];
 
 export const SLOT_LEVEL = { exact: 3, lineage: 2, path: 1, any: 0 } as const;

@@ -34,6 +34,10 @@ While the dimension is open or loading, `Game.frame` returns at once (`realmFram
 
 In the browser (2026-11-29): three round trips dungeon → sky → dungeon: in the sky the dungeon had 0 chunk meshes; back in the dungeon the sky had 0; from the second trip on, renderer geometries were 28 in the sky and 18 in the dungeon, textures 6, after every trip. `tests/realm-roundtrip.test.ts` runs ten such trips headless.
 
+## Travel inside a world
+
+A travel potion (the travel seam, issue #430: `src/content/travel.ts`, `Game.travelTo`) takes the player to a named place through the same gate. When the place is in the realm the player is in (a floor of the dungeon, from anywhere in it), `passRealm` places the player with `placeWithin` and swaps nothing; the gate holds the fade until the chunks are meshed. When the place is in the other realm, the passage above runs. A travel is refused, and its flask kept, in the sandbox, during a transition, while a fight seals a room, and where the player already stands.
+
 ## Open
 
 - **Models as data.** Pickups and projections are released as GPU resources, not rebuilt from data: their objects stay in the scene graph, hidden, and are uploaded again when their realm is drawn.

@@ -3,6 +3,8 @@ import type { Carried } from '../entities/player';
 import type { ItemIcon, StatModSpec } from '../items/types';
 import { pal, type PalToken, type PathName } from './palette';
 import type { PartDef } from './parts';
+import type { TravelTarget } from './travel';
+import { ROOTS } from './travel';
 
 export const POTION_IDS = [
   'plain-tonic', 'restoring-draught', 'footing-tincture', 'spring-tonic',
@@ -18,6 +20,8 @@ export const POTION_IDS = [
   'starlight-draught',
   'reconsidering-tincture',
   'shedding-draught',
+  'homeward-draught',
+  'fresh-eyes-tincture',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
@@ -36,6 +40,8 @@ export type PotionTier = 1 | 2 | 3;
  * `drink`; a refusal keeps the flask in the hand, plays the denied sound and shows `toast`, and emits nothing.
  * `asked` (issue #345): the action opened its own question first (the offer card); the flask stays in hand, with no
  * sound and no `drink`, until the question is answered: yes performs the action, no keeps the flask.
+ * `drink`; a refusal keeps the flask in the hand, plays the denied sound and shows `toast`, and emits nothing. `asked`
+ * (issue #430) opens an offer card: the flask stays in hand until the card's answer, and nothing is played yet.
  */
 export type PotionOutcome = { acted: true } | { acted: false; toast: MessageKey } | { acted: false; asked: true };
 
@@ -43,10 +49,14 @@ export type PotionOutcome = { acted: true } | { acted: false; toast: MessageKey 
 export interface PotionHost {
   /** Starts the star state (the star heart's rules); a second star resets its time, never adds to it. */
   startStar(): void;
+  /** Draws again every practice lying uncollected in the room the player stands in (issue #343); refused outside a room. */
+  redrawRoomPractices(): PotionOutcome;
   /** Asks which held practice goes and lets it go for a new draw (issue #345): `asked`, or a refusal when none can. */
   reconsider(): PotionOutcome;
   /** Asks whether every held practice that can be let go is replaced by a new draw (issue #344): `asked`, or a refusal. */
   shedAll(): PotionOutcome;
+  /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
+  askTravel(potion: PotionId, target: TravelTarget): PotionOutcome;
 }
 
 /** A potion's own action, beyond heal and stats; `Game.drink()` reads it before the flask leaves the hand. */
@@ -88,8 +98,12 @@ const potion = (id: PotionId, path: PathName, liquid: PalToken, duration: Durati
 /** The Starlight Draught's action: the star state, as the star heart starts it (issue #398). */
 const startStar: PotionAction = host => { host.startStar(); return { acted: true }; };
 
+/** The Fresh Eyes Tincture's action: the room's lying practices are drawn again (issue #343). */
+const redrawRoomPractices: PotionAction = host => host.redrawRoomPractices();
 /** The Reconsidering Tincture's action: asks first, then replaces the most recent rerollable practice (issue #345). */
 const reconsider: PotionAction = host => host.reconsider();
+/** The Homeward Draught's action: asks first, then takes the player to the Roots through the travel seam (issue #430). */
+const goHome: PotionAction = host => host.askTravel('homeward-draught', ROOTS);
 
 /** The Shedding Draught's action: asks first, then replaces every rerollable held practice (issue #344). */
 const shed: PotionAction = host => host.shedAll();
@@ -135,6 +149,8 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
   'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
   'shedding-draught': potion('shedding-draught', 'body', 'mat.oldbark.hi', INSTANT, 3, { action: shed }),
+  'homeward-draught': potion('homeward-draught', 'emotion', 'mat.root.hi', INSTANT, 2, { action: goHome }),
+  'fresh-eyes-tincture': potion('fresh-eyes-tincture', 'mind', 'ore.quicksilver.hi', INSTANT, 2, { action: redrawRoomPractices }),
 };
 
 /** Every potion that is drunk from a bottle: the whole list without the meals. */
