@@ -1,4 +1,5 @@
 import { InventoryPanels } from './inventory-panels';
+import { PrescienceView } from './prescience-view';
 import { statLegendRow } from './stat-glyphs';
 import { potionStatReadout } from './potion-stat-readout';
 // DOM HUD. Isaac-style corner: hearts, bombs and keys (capped at 99); item icons; minimap and
@@ -208,6 +209,7 @@ export class Hud {
   private fadeEl = $('fade');
   private restartHoldEl = $('restart-hold');
   private map = $('minimap') as HTMLCanvasElement;
+  private readonly prescience = new PrescienceView(document.getElementById('prescience-compass'));
   /** The secret room is revealed: the minimap frames its cell. */
   private secretShown = false;
   private handKey = '';
@@ -891,6 +893,8 @@ export class Hud {
       if(this.depthEl.textContent!==level)this.depthEl.textContent=level;
     }
     else this.updateMap(g, dt);
+    this.prescience.update(running && !this.screenOpen && !this.tollOpen && !this.sanctuaryOpen && !this.bannerOpen
+      && this.viewfinderEl.hidden ? g.prescienceCompass() : null);
 
     const max = Math.floor(g.stats.get('maxHearts')), p = g.player, hp = p.hp;
     // A held body reads as frost at the edges, not damage or a white full-screen flash.
