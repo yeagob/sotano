@@ -285,6 +285,17 @@ export class Intents {
 
   get count() { return this.list.length; }
 
+  /** Release a dedicated realm's projectile meshes and their shared geometry. */
+  dispose() {
+    this.clear();
+    const geometry = new Set(this.meshes.map(m=>m.geometry));
+    for (const mesh of this.meshes) {
+      mesh.removeFromParent();
+      (mesh.material as THREE.Material).dispose();
+    }
+    for (const geo of geometry) geo.dispose();
+  }
+
   /** Drops every intention in flight and hides its meshes (a passage between worlds). */
   clear() {
     this.list = [];

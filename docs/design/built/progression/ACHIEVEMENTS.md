@@ -1,6 +1,6 @@
 # Achievements
 
-Up: [progression](README.md) · Status: built. The 86 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 14 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
+Up: [progression](README.md) · Status: built. The 88 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 12 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
 
 An achievement is a moment the game recognises once and keeps for ever: the first time a boss is destroyed or turned to your side, a meditation sat three times, a first potion, a first meal, a page of the hidden book reached. Each one raises the Roots' [mastery level](MASTERY.md) by one and tells the player what the Roots gained.
 
@@ -330,3 +330,8 @@ The title and pause menu has an **Achievements** button on its home page that op
 - The Shadow's stillness ending counts as conversion: tagged on its enemy (`STILLNESS_TAG` in `src/content/bosses/shadow.ts`), reported as `how: 'stillness'` when it dies ([open question 13](../../not-built/levels/roots/OPEN-QUESTIONS.md)).
 
 Gameplay-changing debug commands disable new achievements for the rest of the run and show one notice. Continue retains that restriction, a fresh run clears it, and previously earned achievements remain. Reading console diagnostics does not disable achievements.
+
+
+## Same-run forgiveness
+
+`ego.forgiven` / You Forgave Yourself / Te has perdonado records all nine authored floor bosses allied in one real run. It is not inferred from global boss dispositions or older run saves; its award does not open a future run's gate. Reaffirming an already-friendly boss requires filling its ally health with positive intentions. The Shadow's historical stillness achievement is not sufficient because the current implementation removes its actor rather than creating an ally.

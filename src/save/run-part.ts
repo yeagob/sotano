@@ -20,6 +20,9 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object
 
 /** The run part a file carries for a saved run. */
 export function runPart(s: RunSnapshot): RunPart {
+  // Exports can be copied to another device. Its history must never follow the file.
+  if(s.egoJournal?.handle) s={...s,egoJournal:{summary:s.egoJournal.summary}};
+
   return { runVersion: s.header.runVersion, genVersion: s.header.genVersion, snapshot: s };
 }
 

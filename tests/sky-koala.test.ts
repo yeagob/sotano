@@ -42,7 +42,7 @@ function rig(def: DeityDef | null = koalaDeity, seed = 1) {
   const world = new SkyWorld(buildIndex(plan.shapes));
   let now = 0, heldT = 0, spirit = 100;
   const body: Body = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: true };
-  const log = { drains: [] as [number, number][], pushes: [] as number[][], slows: [] as number[][], holds: [] as number[], taken: 0, toasts: [] as string[], cues: [] as string[], won: [] as number[] };
+  const log = { drains: [] as [number, number][], pushes: [] as number[][], slows: [] as number[][], holds: [] as number[], taken: 0, toasts: [] as string[], cues: [] as string[], won: [] as number[], bars: [] as Parameters<SkyHost['bar']>[0][] };
   const player = {
     body, eye: { x: 0, y: 0, z: 0 }, aim: { x: 0, y: 0, z: 1 }, hand: [],
     get held() { return heldT > 0; },
@@ -63,7 +63,7 @@ function rig(def: DeityDef | null = koalaDeity, seed = 1) {
     debris: () => ({ spawn: () => 0 }),
     fork: (...path: (string | number)[]) => new Rng(seed * 97 + path.join('/').length * 13 + Number(path[path.length - 1]) || 1),
     fx: () => {}, cue: (k: string) => { log.cues.push(k); }, toast: (k: string) => { log.toasts.push(k); },
-    card: () => {}, bar: () => {}, place: () => {}, gift: () => {}, travel: () => {}, enterUnity: () => {},
+    card: () => {}, bar: (b: Parameters<SkyHost['bar']>[0]) => { log.bars.push(b); }, place: () => {}, gift: () => {}, travel: () => {}, enterUnity: () => {},
     drainSpirit: (n: number) => { log.drains.push([n, now]); spirit -= n; }, spirit: () => spirit, takeRandomPractice: () => { log.taken++; return 'x'; }, sendUnderground: () => true,
   } as unknown as SkyHost;
   const effects = new SkyEffects(host);
@@ -412,6 +412,9 @@ describe('the koala deity: the guard and defeat (B2, B4)', () => {
     const before = r.deity.hits;
     r.touchDeity();
     expect(r.deity.hits).toBe(before);
+    const b = r.deity.body;
+    r.creatures.touch(r.deity.id, 'positive', true, { x: b.x, y: b.y + b.h / 2, z: b.z }, 'explosion');
+    expect(r.deity.hits).toBe(before);
     const ally = r.creatures.spawnMinion(koalaMinion, r.plan, r.seat);
     r.run(1.6);
     for (let i = 0; i < 3; i++) r.creatures.touch(ally.id, 'positive', true, { x: ally.body.x, y: ally.body.y + 0.5, z: ally.body.z }, 'intent');
@@ -421,6 +424,30 @@ describe('the koala deity: the guard and defeat (B2, B4)', () => {
     const h = r.deity.hits;
     r.touchDeity();
     expect(r.deity.hits).toBe(h + 1);
+  });
+
+  it('24 clean positive blasts befriend the Koala; cold and negative blasts do not count', () => {
+    const r = rig();
+    awake(r);
+    const { x, y, z, h } = r.deity.body;
+    const at = { x, y: y + h / 2, z };
+    r.creatures.touch(r.deity.id, 'negative', true, at, 'explosion');
+    r.creatures.touch(r.deity.id, 'positive', false, at, 'explosion');
+    expect(r.deity.hits).toBe(0);
+    for (let i = 0; i < 23; i++) r.creatures.touch(r.deity.id, 'positive', true, at, 'explosion');
+    expect(r.deity.hits).toBe(460);
+    r.frame();
+    expect(r.log.bars.at(-1)).toEqual({ name: 'sky.deity.koala', hits: 460, target: 480 });
+    expect(r.deity.side).not.toBe('ally');
+    r.creatures.touch(r.deity.id, 'positive', true, at, 'explosion');
+    r.creatures.touch(r.deity.id, 'positive', true, at, 'explosion');
+    expect(r.deity.hits).toBe(480);
+    expect(r.deity.side).toBe('ally');
+    expect(r.log.won).toEqual([2]);
+    r.frame();
+    expect(r.log.bars.at(-1)).toEqual({ name: 'sky.deity.koala', hits: 480, target: 480 });
+    r.creatures.update(DT, 0);
+    expect(r.log.bars.at(-1)).toBeNull();
   });
 
   it('480 positive hits win it: it lets go, turns ally, fires onWon once for floor 2, and attacks no more', () => {

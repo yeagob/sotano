@@ -224,7 +224,7 @@ describe('contract', () => {
     drop: 0, debrisImpact: 0, jump: 0, land: 0, doorOpen: 0, chestOpen: 0, pickupCollect: 0, itemGained: 0, roomEnter: 0, floorEnter: 0, pageReached: 0, outerPracticeCollected: 0, journeyCloudGlide: 0,
     blockLoot: 0, bombPlace: 0, missileLaunch: 0, actorDamage: 0, contact: 0, actorDeath: 0, factionChange: 0, heal: 0, death: 0, enemySpawn: 0, roomClear: 0,
     ignite: 0, materialReact: 0, elementEnter: 0, elementLeave: 0, intentElement: 0, doorBreak: 0, polarityChange: 0, intentHit: 0, intentBounce: 0, bombBlast: 0,
-    brew: 0, drink: 0, heartLost: 0, berserkChange: 0, bossOvercome: 0, meditationComplete: 0, cook: 0,
+    brew: 0, drink: 0, heartLost: 0, berserkChange: 0, bossOvercome: 0, egoGateOpened: 0, meditationComplete: 0, cook: 0,
     playerDied: 0, surfaceEnter: 0, blockPlaced: 0, bookBack: 0, bedrockTouch: 0, treeStory: 0, completionFull: 0, burst: 0,
     projectionConverted: 0, projectionDestroyed: 0, synergyOn: 0, presenceMet: 0, branchPracticesAll: 0, illumination: 0, bestiaryComplete: 0, wormDismount: 0, wormKilled: 0, chakrasAll: 0, photoPanelFull: 0,
   } satisfies Record<keyof GameEvents, 0>);

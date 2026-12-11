@@ -22,7 +22,7 @@ import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
  * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354), and `chakrasAll`, the seven
  * chakra achievements unlocked (issue #362).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -181,6 +181,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'tree.branches.all', on: 'branchPracticesAll' },
   // The ending of illumination: the last platform carried the player into the Sun (issue #351, the owner's direction) (1).
   { id: 'sun.illumination', on: 'illumination' },
+  { id: 'ego.forgiven', on: 'egoForgiven' },
+  { id: 'ego.only-love-is-real', on: 'egoResolved' },
   // The bestiary complete: every projection seen in Black, Yellow and Red, hostile and as an ally (issue #360) (1).
   { id: BESTIARY_ACHIEVEMENT, on: 'bestiaryComplete' },
   // The deep desert's worm: stepping off it after calming it (issue #354, the owner's criterion: the dismount, not the

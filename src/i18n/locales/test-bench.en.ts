@@ -3,6 +3,10 @@
 
 export const TEST_BENCH_EN = {
   'test.tab': 'Test',
+  'test.ego.enter': 'Floor 10 · Ego',
+  'test.ego.hint': 'Opens a scratch run in another tab. Your saved run and achievements are untouched.',
+  'test.ego.exit': 'Exit Ego test',
+  'test.ego.encounter': 'Go to the Ego encounter',
   'test.title': 'Test bench',
   'test.hide': 'Hide',
   'test.where.floor': 'Now: floor {n}, {name}',
