@@ -7,7 +7,8 @@ describe('the outer encounter cue', () => {
   it('only treats a hostile worm attacking nearby or executing a cobra attack as a fight', () => {
     for (const phase of ['hidden', 'telegraph', 'dive', 'gone', 'dead'] as const)
       expect(wormBattle(phase, false, false, true, 0)).toBe(false);
-    expect(wormBattle('breach', false, false, true, 18)).toBe(true);
+    expect(wormBattle('rear', false, false, true, 18)).toBe(true);
+    expect(wormBattle('cruise', false, false, true, 18)).toBe(true);
     expect(wormBattle('cruise', false, false, true, 22.1)).toBe(false);
     expect(wormBattle('aim', false, false, true, 40)).toBe(true);
     expect(wormBattle('cruise', true, false, true, 0)).toBe(false);

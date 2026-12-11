@@ -832,16 +832,18 @@ export class Hud {
 
   /** The boss bar. With `turn` it is the conversion bar of a hostile boss (combat/polarity.ts): a centre mark,
    *  the cold fill up to the middle and the captive fill past it, so harm empties it and love fills it to the
-   *  top (DECISIONS §14.10). Without it, a plain fill (an allied boss, the sky's presences). */
-  bossBar(boss: { name: string; ratio: number; turn?: boolean; caption?: string } | null) {
+   *  top (DECISIONS §14.10). Without it, a plain fill (an allied boss, the sky's presences). `bare`: the name alone,
+   *  no bar (the worm's readouts, #648: its control state and its swallowed blasts; its calm is its own colour). */
+  bossBar(boss: { name: string; ratio: number; turn?: boolean; caption?: string; bare?: boolean } | null) {
     const caption = boss?.caption ?? '';
     if (this.bossCaption.textContent !== caption) this.bossCaption.textContent = caption;
     this.bossEl.hidden = !boss;
     if (!boss) return;
-    this.bossName.textContent = boss.name;
+    if (this.bossName.textContent !== boss.name) this.bossName.textContent = boss.name;
     const r = Math.max(0, Math.min(1, boss.ratio));
     this.bossEl.classList.toggle('turn', !!boss.turn);
     this.bossEl.classList.remove('alliance');
+    this.bossEl.classList.toggle('bare', !!boss.bare);
     this.bossFill.style.width = `${(boss.turn ? Math.min(r, 0.5) : r) * 100}%`;
     this.bossLove.style.width = `${(boss.turn ? Math.max(0, r - 0.5) : 0) * 100}%`;
   }

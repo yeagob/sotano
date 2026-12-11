@@ -108,6 +108,8 @@ export const PALETTE = {
   'iron.dark': '#4D525A', 'iron.base': '#737982', 'iron.hi': '#A8AEB6',
   'limestone.dark': '#7D7770', 'limestone.base': '#A39C93', 'limestone.hi': '#CFC8BE',
   'copper.dark': '#8A5A3A', 'copper.base': '#B07A52', 'copper.hi': '#D4A27A',
+  // The great worm's head (#648): a dark copper, red at most 55, so each swallowed blast (+100 red) reads apart.
+  'darkcopper.dark': '#21160F', 'darkcopper.base': '#2C1D14', 'darkcopper.hi': '#37251A',
 
   // Sky, fog and transitions.
   'sky.dawnLow': '#E8573C',

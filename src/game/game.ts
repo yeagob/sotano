@@ -272,7 +272,7 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
-import { wormFeedback, wormRideNotice } from './worm-feedback';
+import { wormSlot, wormRideNotice } from './worm-feedback';
 import { IceGiants, wardenFootstepShake } from '../entities/ice-giants';
 import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
@@ -833,6 +833,10 @@ export class Game {
   private journeyNeedsClear = false;
   /** The last denied intention's sound (throttled, so the sound does not stack). */
   private wormDeafAt = -Infinity;
+  /** The tame card has just opened: the next seating gives no piloting toast over it (#648). */
+  private wormTameCard = false;
+  /** The crouch switch of this frame stepped off a tame worm (#648): it does not also switch the crouch on. */
+  private wormCrouchSpent = false;
   /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
   readonly sandFall = new SandFall();
   private wormCutFxAt = -Infinity;
@@ -3395,6 +3399,7 @@ export class Game {
         if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, this.stroke.intent);
       },
       clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); },
+      sweep: (points, damage) => this.wormBreath(points, damage),
       clearCubes: inside => this.clearCubesIn(inside),
       touchCubes: (reach, knock) => this.touchCubesIn(reach, knock),
       sliceCubes: (inside, along, across) => this.clearCubesIn(inside, { along, across }),
@@ -3829,16 +3834,21 @@ export class Game {
       const { x: s, y: f } = this.input.move, sin = Math.sin(this.player.yaw), cos = Math.cos(this.player.yaw);
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
-    const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
-    if (was === 'telegraph' && w.state === 'breach') { sfx2.boom(); this.hud.shake(0.6); }
-    if (struck) {
-      const h = w.head, dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
-      if (this.damagePlayer(WORM.strike, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.strikePush[0], WORM.strikePush[1], dz / l * WORM.strikePush[0]);
+    w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
+    // the opening (#648): the head bursts out of the sand, to rear as the cobra or to leap
+    if (was === 'telegraph' && (w.state === 'rear' || w.state === 'breach')) {
+      sfx2.boom();
+      this.hud.shake(0.6);
+      const [ex, ez] = w.emerge, gy = SURFACE_Y + t.height(Math.floor(ex), Math.floor(ez)) + 1;
+      this.particles.burstRamp(ex, gy + .3, ez, mat(MAT.sand).colors, 48, 7, .14);
     }
-    // the bite (one heart on the snap; the invulnerability gates the rest) and the cobra's crush (three hearts, never the last)
+    // the bite (one heart on the snap; the invulnerability gates the rest), the leap's strike and the cobra's crush
+    // (three hearts, never the last)
     for (const hit of w.hits) {
       const dx = b.x - hit.x, dz = b.z - hit.z, l = Math.hypot(dx, dz) || 1;
-      if (hit.kind === 'bite') {
+      if (hit.kind === 'strike') {
+        if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.strikePush[0], WORM.strikePush[1], dz / l * WORM.strikePush[0]);
+      } else if (hit.kind === 'bite') {
         sfx.kick();
         if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.bitePush[0], WORM.bitePush[1], dz / l * WORM.bitePush[0]);
       } else {
@@ -3903,13 +3913,28 @@ export class Game {
     }
   }
 
-  /** After the body moved: the back holds it up; the dismount gives Prescience and the achievement. */
-  private wormAfter(jumped: boolean) {
+  /**
+   * After the body moved: the back holds it up; the dismount gives Prescience and the achievement. On a tame head the
+   * jump control is the worm's (#648): a press lifts its head a step, held it steps off (the dismount), and so does the crouch.
+   */
+  private wormAfter(dt: number, pressed: boolean, held: boolean) {
     const w = this.worm;
     if (!w) return;
     const wasSeated = w.seated;
-    const ride = w.support(this.player.body, jumped);
-    const notice = wormRideNotice(wasSeated, w.seated, ride);
+    // the crouch steps off too (#648): held, or its switch pressed this frame (C, R3, the touch body button)
+    const crouch = wasSeated && (this.input.held('crouch') || this.input.crouchSwitchPressed());
+    const seat = w.seatJump(dt, pressed, held, crouch);
+    // a crouch spent on stepping off leaves the rider standing: the latch goes off and this frame's switch is spent
+    if (seat === 'stepOff' && crouch) { this.input.releaseCrouch(); this.wormCrouchSpent = true; }
+    if (seat === 'rise') {
+      const h = w.segments[0];
+      sfx3.wormRise(w.lift / WORM.raise.step);
+      if (h) this.particles.burstRamp(h.x, h.top - WORM.radius, h.z, mat(MAT.sand).colors, 14, 3, .1);
+    }
+    const ride = w.support(this.player.body, seat === 'stepOff');
+    // the tame card speaks for the moment it is tamed: no piloting toast over it (#648)
+    const notice = wormRideNotice(wasSeated, w.seated, ride, this.wormTameCard);
+    if (w.seated || !w.tamed) this.wormTameCard = false;
     if (notice) this.hud.toast(notice);
     if (ride === 'dismounted') {
       // the owner's rule: the practice and the achievement come with stepping off, not with the taming
@@ -3929,13 +3954,31 @@ export class Game {
     if (!w || !this.below) return false;
     const r = w.intention(x, y, z, polarity === 'positive', damage);
     if (r === 'miss') return false;
+    this.wormAnswer(r, x, y, z, polarity);
+    return true;
+  }
+
+  /** Remember Breathing's beam along its path (#648): it calms the worm only where it meets the head from above. */
+  private wormBreath(points: readonly THREE.Vector3[], damage: number) {
+    const w = this.worm;
+    if (!w || !this.below) return;
+    const hit = w.breath(points, this.stroke.polarity === 'positive', damage);
+    if (hit) this.wormAnswer(hit.answer, hit.x, hit.y, hit.z, this.stroke.polarity);
+  }
+
+  /** What the player sees and hears when an intention or a breath meets the worm. */
+  private wormAnswer(r: 'nothing' | 'calm' | 'tame', x: number, y: number, z: number, polarity: Polarity) {
+    const w = this.worm;
+    if (!w) return;
     const h = w.segments[0];
     if (r === 'calm' || r === 'tame') {
       this.particles.burst(x, y, z, pal('light.gold'), 12, 3, 0.07);
       sfx.mend();
     }
     if (r === 'tame') {
-      this.hud.toast(w.seated ? 'worm.tamedPilot' : 'worm.tamed');
+      // the owner's rule (#648): a clear message that it now obeys, read once (the presence card, with a kicker)
+      this.hud.presenceCard('worm.name', ['worm.tamed.obeys', 'worm.tamed.controls'], undefined, 'worm.tamed.kicker');
+      this.wormTameCard = true;
       this.hud.flash(pal('light.gold'));
       sfx3.converted();
       if (h) this.particles.burst(h.x, h.top + 1, h.z, pal('light.core'), 40, 5, 0.1);
@@ -3943,7 +3986,6 @@ export class Game {
       this.wormDeafAt = this.time;
       sfx.denied();
     }
-    return true;
   }
 
   /** The trap's projections: five, neutral, round the body where it lands in the lava, so they burn beside it. */
@@ -9162,11 +9204,10 @@ export class Game {
       return;
     }
     // Reuse the boss slot instead of competing with the potion/status columns. Worms have no conventional HP.
-    const w = this.worm, b = w ? this.player.body : undefined;
-    const worm = b ? wormFeedback(w, { dead: this.player.dead, x: b.x, z: b.z }) : null;
-    this.hud.bossBar(worm ? { name: t(worm.tamed ? 'worm.barTamed' : 'worm.bar', {
-      n: Math.floor(worm.warmth), total: WORM.tamePower, bombs: worm.blasts, bombTotal: WORM.mouthBlasts,
-    }), ratio: worm.ratio } : null);
+    // The worm (#648): text only, no calm bar (its calm is its own colour); the control state of a tame worm, or the
+    // swallowed blasts of a wild one, their own count.
+    const slot = wormSlot(this.worm, { dead: this.player.dead });
+    this.hud.bossBar(slot ? { name: slot.kind === 'obeys' ? t('worm.obeys') : t('worm.blasts', { n: slot.n, total: slot.total }), ratio: 0, bare: true } : null);
   }
 
   /**
@@ -9779,6 +9820,8 @@ export class Game {
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air) => {
+        // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
+        if (below && this.worm?.seated) return null;
         const ev = this.bus.emit('jump', { velocity: v });
         if (ev.cancelled) return null;
         if (air === 0 && below && !phasing && !this.player.ghost && !this.player.flying) {
@@ -9809,7 +9852,7 @@ export class Game {
     }
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
-    if (below) this.wormAfter(inp.hit('jump'));
+    if (below) this.wormAfter(dt, inp.hit('jump'), inp.held('jump'));
     if (below) this.updateSand(dt);
     this.playerSolidBreath(dt);
     if (below && b.onGround) this.groundBand = bandOf(b.y);
@@ -9822,7 +9865,8 @@ export class Game {
     this.touchBlocks(dt);
     this.bedrockTouches();
     this.syncWeapon();
-    if (this.input.crouchSwitchPressed()) this.input.toggleCrouch();
+    if (this.input.crouchSwitchPressed() && !this.wormCrouchSpent) this.input.toggleCrouch();
+    this.wormCrouchSpent = false;
     this.tapMissile();
     if (this.weapon) this.weapon.update(dt);
     if (!this.weapon || WEAPONS_KEEPING_SHOT.has(this.weaponId)) this.fire();
