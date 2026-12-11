@@ -59,7 +59,7 @@ export class ItemPools {
   private seeded: string[];
   private runtimeLootOnly: ReadonlySet<string>;
   private quality = new Map<string, number>();
-  /** Items with a rarity: a reroll never draws one (issue #345). */
+  /** Items with a rarity: a potion reroll never draws one (#343, #345). */
   private rare: ReadonlySet<string>;
 
   constructor(items: readonly ItemDef[]) {
@@ -141,6 +141,42 @@ export class ItemPools {
   drawRoots(rng: Rng, band: readonly [number, number] | undefined, avoid: ReadonlySet<string>): string {
     const inBand = (id: string) => !band || ((this.quality.get(id) ?? 0) >= band[0] && (this.quality.get(id) ?? 0) <= band[1]);
     return this.pick('treasure', rng, id => !this.runtimeLootOnly.has(id) && !this.reservedIds.has(id) && !this.taken.has(id) && !avoid.has(id) && inBand(id), this.seeded);
+  }
+
+  /**
+   * A fresh draw for a practice lying in a room (issue #343, the Fresh Eyes Tincture): one weighted pick from `pool`, then
+   * treasure, on the caller's runtime stream. Never `from` (the practice it replaces), a reserved or taken item, or one with
+   * a rarity. It does not mark the new item taken: the caller places it with `replaceLaid`. Null when nothing else is left.
+   */
+  drawAgain(pool: PoolName, rng: Rng, from: string): string | null {
+    const ok = (id: string) => id !== from && !this.reservedIds.has(id) && !this.taken.has(id) && !this.rare.has(id);
+    const u = rng.next();
+    for (const p of [pool, 'treasure'] as PoolName[]) {
+      const entries = [...(this.weights.get(p) ?? new Map()).entries()].filter(([id]) => ok(id));
+      const total = entries.reduce((s, [, w]) => s + w, 0);
+      if (!entries.length || total <= 0) continue;
+      let r = u * total;
+      for (const [id, w] of entries) { r -= w; if (r < 0) return id; }
+      return entries[entries.length - 1][0];
+    }
+    return null;
+  }
+
+  /**
+   * The practice `from` leaves the place it was laid for, and `to` (from `drawAgain`) takes its place (issue #343). A
+   * reservation (a pedestal's practice) moves to `to`; a runtime draw (a chest's practice) goes back to the pool, and `to`
+   * is taken, as a runtime draw is.
+   */
+  replaceLaid(from: string, to: string) {
+    const key = [...this.reserved].find(([, id]) => id === from)?.[0];
+    if (key !== undefined) {
+      this.reserved.set(key, to);
+      this.reservedIds.delete(from);
+      this.reservedIds.add(to);
+    } else {
+      this.taken.delete(from);
+      this.taken.add(to);
+    }
   }
 
   /** The player got this item (from anywhere): it won't be drawn again at runtime. */

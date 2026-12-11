@@ -40,6 +40,7 @@ const SAMPLES: [string, Carried[]][] = [
   ['starlight-draught', [part('golden-eagle', 'heart'), MAT.meteorglass]],
   ['reconsidering-tincture', [part('rumination', 'mind'), MAT.quicksilverore]],
   ['homeward-draught', [part('harbour-ray', 'heart'), MAT.root]],
+  ['fresh-eyes-tincture', [part('distraction', 'mind'), MAT.quicksilverore]],
 ];
 
 describe('the paths and lineages of the patterns', () => {

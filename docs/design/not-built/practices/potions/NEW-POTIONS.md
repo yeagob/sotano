@@ -46,7 +46,7 @@ The vegan book itself is built (see [the vegan book](#the-vegan-book-art-of-nour
 | 2 | The vegan book's owner unlocks (Every Way Out, the Panda won) | #379 | none | ready |
 | 2 | Recipe Book icons for category ingredients | #358 | none | ready |
 | 3 | Homeward Draught (owns the travel seam and the once-per-run record) | #430 | step 2 seam | ready |
-| 3 | Fresh Eyes Tincture (owns the room's practices finder) | #343 | step 2 seam | ready |
+| 3 | Fresh Eyes Tincture (owns the room's practices finder) | #343 | step 2 seam | built in code, waits for the owner's acceptance |
 | 3 | Reconsidering Tincture (owns the held-practice reroll core) | #345 | step 2 seam | ready |
 | 3 | Twinning Elixir, version A (last practice taken) | #311 | #342, step 2 seam | ready |
 | 4 | Daylight Draught | #784 | the travel seam | ready |
@@ -140,6 +140,8 @@ Status: decided (the owner, 2026-12-10: a cloud potion that takes the player to 
 
 ## Fresh Eyes Tincture (issue #343)
 
+Status: built in code, waits for the owner's acceptance.
+
 - **Name:** Fresh Eyes Tincture, *Tintura de ojos nuevos*. **Id:** `fresh-eyes-tincture`. **Path:** mind. **Liquid:** `ore.quicksilver.hi`. **Tier:** 2.
 - **Effect:** every practice lying uncollected and visible in the room the player stands in, on a pedestal or on the floor (including practices spilled from a chest already opened), is drawn again from the same pool that room uses (treasure, vault or boss; a chest's practice from the treasure pool), once per potion, on the runtime `loot` stream. Held practices and other rooms do not change.
 - **Unopened chests are not touched** (owner, 2026-12-09, which replaces the issue's earlier "contents of unopened chests" proposal). To confirm when the owner reviews the scope.
@@ -148,7 +150,7 @@ Status: decided (the owner, 2026-12-10: a cloud potion that takes the player to 
 - **Duration:** instant.
 - **Vegan recipe:** living root + quicksilver ore.
 - **Beings recipe:** a mind of the Distraction lineage + quicksilver ore (`{ part: 'mind', lineage: 'distraction' }`, `{ materials: [quicksilverore] }`).
-- **Builds:** the room's practices finder.
+- **Built:** the room's practices finder (`Game.redrawRoomPractices()` in `src/game/game.ts`; `ItemPools.drawAgain` and `replaceLaid` in `src/items/pool.ts`). A pedestal's reservation moves to the new practice; a chest's practice goes back to the pool. Not drawn again: a Roots practice (floor 0's own draws), an outer reward, a guardian's gift, a practice no pool draws (`isHandedOut`) and one with a rarity. Open for the owner: whether floor 0's Roots practices should be drawn again too (this build keeps the Roots' own rules).
 
 ## Reconsidering Tincture (issue #345)
 

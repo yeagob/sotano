@@ -20,6 +20,7 @@ export const POTION_IDS = [
   'starlight-draught',
   'reconsidering-tincture',
   'homeward-draught',
+  'fresh-eyes-tincture',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
@@ -47,6 +48,8 @@ export type PotionOutcome = { acted: true } | { acted: false; toast: MessageKey 
 export interface PotionHost {
   /** Starts the star state (the star heart's rules); a second star resets its time, never adds to it. */
   startStar(): void;
+  /** Draws again every practice lying uncollected in the room the player stands in (issue #343); refused outside a room. */
+  redrawRoomPractices(): PotionOutcome;
   /** Asks which held practice goes and lets it go for a new draw (issue #345): `asked`, or a refusal when none can. */
   reconsider(): PotionOutcome;
   /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
@@ -92,6 +95,8 @@ const potion = (id: PotionId, path: PathName, liquid: PalToken, duration: Durati
 /** The Starlight Draught's action: the star state, as the star heart starts it (issue #398). */
 const startStar: PotionAction = host => { host.startStar(); return { acted: true }; };
 
+/** The Fresh Eyes Tincture's action: the room's lying practices are drawn again (issue #343). */
+const redrawRoomPractices: PotionAction = host => host.redrawRoomPractices();
 /** The Reconsidering Tincture's action: asks first, then replaces the most recent rerollable practice (issue #345). */
 const reconsider: PotionAction = host => host.reconsider();
 /** The Homeward Draught's action: asks first, then takes the player to the Roots through the travel seam (issue #430). */
@@ -138,6 +143,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
   'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
   'homeward-draught': potion('homeward-draught', 'emotion', 'mat.root.hi', INSTANT, 2, { action: goHome }),
+  'fresh-eyes-tincture': potion('fresh-eyes-tincture', 'mind', 'ore.quicksilver.hi', INSTANT, 2, { action: redrawRoomPractices }),
 };
 
 /** Every potion that is drunk from a bottle: the whole list without the meals. */
