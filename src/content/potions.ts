@@ -4,7 +4,7 @@ import type { ItemIcon, StatModSpec } from '../items/types';
 import { pal, type PalToken, type PathName } from './palette';
 import type { PartDef } from './parts';
 import type { TravelTarget } from './travel';
-import { ROOTS } from './travel';
+import { ROOTS, SKYWARD } from './travel';
 
 export const POTION_IDS = [
   'plain-tonic', 'restoring-draught', 'footing-tincture', 'spring-tonic',
@@ -19,6 +19,7 @@ export const POTION_IDS = [
   'stride-tonic', 'folding-tincture',
   'starlight-draught',
   'homeward-draught',
+  'skyward-draught',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
@@ -89,6 +90,9 @@ const startStar: PotionAction = host => { host.startStar(); return { acted: true
 /** The Homeward Draught's action: asks first, then takes the player to the Roots through the travel seam (issue #430). */
 const goHome: PotionAction = host => host.askTravel('homeward-draught', ROOTS);
 
+/** The Skyward Draught's action: asks first, then takes the player to the sky's arrival deck through the realm gate (issue #785). */
+const goSkyward: PotionAction = host => host.askTravel('skyward-draught', SKYWARD);
+
 /** The chance weight of a potion of each tier in a chest's draw (issue #398): 6, 3 and 1. */
 export const CHEST_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 6, 2: 3, 3: 1 };
 /** The chance weight of a potion of each tier in a crate's draw: 3 and 1; tier 3 never drops from a crate. */
@@ -129,6 +133,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), 1, { stats: [{ stat: 'crouch', layer: 'add', value: 1 }] }),
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
   'homeward-draught': potion('homeward-draught', 'emotion', 'mat.root.hi', INSTANT, 2, { action: goHome }),
+  'skyward-draught': potion('skyward-draught', 'mind', 'mat.cloud.hi', INSTANT, 2, { action: goSkyward }),
 };
 
 /** Every potion that is drunk from a bottle: the whole list without the meals. */

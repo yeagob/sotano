@@ -1,17 +1,32 @@
 // The travel seam (issue #430; docs/design/not-built/practices/potions/NEW-POTIONS.md, "Travel potions"): a potion that takes
 // the player to a named place. The place is data (a `TravelTarget`); Game moves the player there through the realm gate
-// (`Game.travelTo`), and this file holds the one rule a travel is refused by. The Homeward Draught is the first user; the
-// Daylight and Skyward draughts (#784, #379) add their places here.
+// (`Game.travelTo`), and this file holds the one rule a travel is refused by. The Homeward Draught is the first user, the
+// Skyward Draught (issue #785) the second (the sky's arrival deck); the Daylight Draught (#784) adds its place here.
 import { FIRST_FLOOR } from './levels';
 
-/** A named place a travel potion takes the player to: the spawn cell of a floor of the dungeon (floor 0 is the Roots). */
-export interface TravelTarget {
+/** A place of the dungeon a travel potion takes the player to: the spawn cell of one of its floors (floor 0 is the Roots). */
+export interface DungeonTarget {
   readonly id: string;
   readonly floor: number;
 }
 
+/** The sky's arrival deck (storey 0, the first floor of the sky): the cell where the sky's arrival places the player. */
+export interface SkyTarget {
+  readonly id: string;
+  readonly sky: true;
+}
+
+/** A named place a travel potion takes the player to. */
+export type TravelTarget = DungeonTarget | SkyTarget;
+
 /** The Roots: floor 0, where a run begins (the Homeward Draught's place). */
-export const ROOTS: TravelTarget = { id: 'roots', floor: FIRST_FLOOR };
+export const ROOTS: DungeonTarget = { id: 'roots', floor: FIRST_FLOOR };
+
+/** The sky's first floor, the arrival deck (the Skyward Draught's place, issue #785): never the last floor the gate uses. */
+export const SKYWARD: SkyTarget = { id: 'skyward', sky: true };
+
+/** Within this many blocks of the arrival deck the player already stands there: the Skyward Draught is refused. */
+export const SKY_ARRIVAL_NEAR = 6;
 
 /** Why a travel is refused: the potion keeps its flask and shows `potion.<id>.<reason>`. */
 export type TravelRefusal = 'sandbox' | 'transition' | 'sealed' | 'here';
