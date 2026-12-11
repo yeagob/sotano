@@ -189,7 +189,7 @@ Status: built in code, waits for the owner's acceptance.
 
 - **Name:** Discernment Elixir, *Elixir del discernimiento*. **Id:** `discernment-elixir`. **Path:** mind. **Liquid:** `ore.tin.hi`. **Tier:** 3.
 - **Effect:** the player chooses one held practice that can be rerolled; it is replaced by a new draw from the treasure pool, never the same practice. If it is held more than once, all its copies become one copy of the new practice (the issue's decision, to confirm).
-- **The choice:** the Presence choice card lists the qualifying practices, one entry each, the most recent first and selected; closing it without a choice keeps the flask. **Refused, flask kept:** in the sandbox, during a realm transition, in a sealed fight, and when nothing held can be rerolled.
+- **The choice:** the Presence choice card lists the qualifying practices, one entry each, the most recent first and selected; closing it without a choice keeps the flask. **Refused, flask kept:** in the sandbox, during a realm transition, and when nothing held can be rerolled. A sealed fight does not refuse it (owner, 2026-12-11: potions are the way out of a fight).
 - **Built:** the chooser (`presenceChoiceCard` with its `list` option, and `Game.askHeldPractice`), `rerollChoices` and `rerollPractice` in `src/items/pool.ts` (the pick runs `rerollHeld` on the most recent copy, then lets the other copies go), the potion's action (`rerollChosen`, `resolveDiscern`). Test: `tests/discernment-elixir.test.ts`.
 - **Hardest of the reroll potions;** the Elixir of Choice stays the hardest potion overall. Diamond is in both recipes, as the owner asked.
 - **Duration:** instant.

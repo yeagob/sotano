@@ -4062,15 +4062,11 @@ export class Game {
   /**
    * The Discernment Elixir asks first (issue #346, PotionHost): the held-practice chooser lists every held practice that can
    * be rerolled, the most recent first and selected. The pick replaces it (`resolveDiscern`); closing the card keeps the
-   * flask. Refused, flask kept, in the sandbox, during a transition, in a sealed fight, or when nothing held can be let go.
+   * flask. Refused, flask kept, in the sandbox, during a transition, or when nothing held can be let go. A fight does not hold the player: the chooser opens during one.
    */
   rerollChosen(): PotionOutcome {
     if (this.sandbox) return { acted: false, toast: 'potion.discernment-elixir.sandbox' };
     if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.discernment-elixir.transition' };
-    const blockedByFight = [...this.roomState.values()].some(st => st.sealed && !st.cleared)
-      || [...this.challenges.values()].some(c => c.active)
-      || [...this.bossRooms.values()].some(b => b.spawned && !b.defeated);
-    if (blockedByFight) return { acted: false, toast: 'potion.discernment-elixir.sealed' };
     const ids = rerollChoices(this.inventory, this.pools, 'treasure');
     if (!ids.length) return { acted: false, toast: 'potion.discernment-elixir.refused' };
     return this.askHeldPractice('discernment-elixir', 'potion.discernment-elixir.question', ids,
