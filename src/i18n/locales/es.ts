@@ -1700,7 +1700,7 @@ export const ES: Catalog = {
       rapport: {
         name: 'Sintonía',
         description: 'Dos cosas que se entienden se pasan la corriente.',
-        effect: 'Las intenciones que impactan un cubo suelto lo cargan. Un cubo cargado que cae con fuerza se descarga: 4 de daño a las proyecciones a menos de 2.5 bloques, empujadas hacia atrás.',
+        effect: 'Las intenciones negativas cargan los cubos sueltos. El tercer impacto detona el cubo como una bomba, donde las bombas funcionan. Al patear o lanzar un cubo cargado, electrocuta a las proyecciones hostiles mientras se mueve: 2 bloques de radio con una carga, 4 y el doble de daño con dos. Las positivas siguen colocando cubos.',
         inspiredBy: 'el vínculo de trabajo de la terapia (Carl Rogers, 1961)',
       },
       teaceremony: {

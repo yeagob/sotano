@@ -109,6 +109,7 @@ import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
+import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight } from '../physics/rapport-charge';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
 import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH, dealMarks, type KairosMark } from './kairos';
@@ -1562,7 +1563,7 @@ export class Game {
       player: {
         x: b.x, y: b.y, z: b.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp, layers: p.layers.map(l => ({ kind: l.kind, hp: l.hp })),
         starT: p.starT, blood: p.blood ? { t: p.blood.t } : null, breath: p.breath, keys: p.keys, bombs: p.bombs,
-        hand: p.hand.map(carriedPlain), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
+        hand: p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
         // the phase is not saved (Lucid Dream, owner decision #613): a resumed run has no phase
         statuses: [...this.statuses].filter(([id]) => id !== PHASE_STATUS),
         potions: this.potions.active.map(a => ({ potion: a.potion, rooms: Math.ceil(a.seconds / 60), locks: a.locks, seconds: a.seconds, totalSeconds: a.totalSeconds, ...(a.echo !== undefined ? { echo: a.echo } : {}) })),
@@ -1832,6 +1833,7 @@ export class Game {
     p.blood = q.blood ? { t: q.blood.t } : null;
     p.keys = q.keys; p.bombs = q.bombs;
     p.hand = q.hand.map(c => carriedFrom(c)!);
+    p.restoreHandCharges(q.handCharges);
     p.activeSlot = q.activeSlot;
     this.polarity = q.polarity;
     this.hud.setPolarity(this.polarity);
@@ -2843,7 +2845,7 @@ export class Game {
       // a white bomb (placed at positive polarity) goes off as a love explosion (DECISIONS §7.8)
       if (love) { this.loveBlast(x, y, z, 'bomb'); return; }
       this.blasts.current = chain ?? null;
-      this.explode(x, y, z, this.stats.get('bombRadius'), this.stats.get('bombDamage'), 'bomb', this.player.id);
+      this.detonatePlayerBomb(x, y, z);
       this.blasts.current = null;
     };
     return debris;
@@ -5704,10 +5706,11 @@ export class Game {
   }
 
   /** Every projection within `radius` of the point takes `damage` once and is shoved away from it. */
-  private hitProjections(x: number, y: number, z: number, radius: number, damage: number, knock: number, source: string) {
+  private hitProjections(x: number, y: number, z: number, radius: number, damage: number, knock: number, source: string, exposedOnly = false) {
     const p = this.player;
     for (const a of this.egoEnemies?.list??[...this.actors.all()]) {
       if (a.kind !== 'projection' || a.faction !== 'projection' || !a.alive || a.spawning > 0) continue;
+      if (exposedOnly && (('hidden' in a && a.hidden) || a.tags.has('shut'))) continue;
       const b = a.body;
       const dx = b.x - x, dy = b.y + b.h / 2 - y, dz = b.z - z;
       if (Math.hypot(dx, dy, dz) > radius) continue;
@@ -5896,11 +5899,18 @@ export class Game {
   /**
    * An intention hits a loose block. A negative one shatters it (`DebrisSystem.hit`). A positive one never breaks
    * it: a loose cube touched next to a solid block is placed back into its cell (`mendCube`), any other is pushed.
+   * A practice can intercept an ordinary negative hit to charge the cube instead.
    * A bomb is only pushed, whatever the polarity (`DebrisSystem.hit`).
    */
   private hitCube(i: number, vx: number, vy: number, vz: number, polarity: Polarity) {
     const d = this.debris, i3 = i * 3;
+    if (!d.isAlive(i)) return;
     if (polarity === 'positive' && !d.isBomb(i)) { this.mendCube(i, vx, vy, vz); return; }
+    if (polarity === 'negative' && !d.isBomb(i) && isPlaceable(d.material[i])
+        && !d.tags[i]?.size && this.bus.emit('looseCubeHit', { cube: i, material: d.material[i], chargeInstead: false }).chargeInstead) {
+      this.chargeRapportCube(i);
+      return;
+    }
     if (!d.hit(i, vx, vy, vz)) return;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], m = d.material[i];
     d.remove(i);
@@ -5937,6 +5947,45 @@ export class Game {
     this.bus.emit('blockPlaced', { afterPact: this.keeper?.pact === true });
     this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(m).colors[0], 8, 2.5, 0.08);
     sfx.place();
+  }
+
+  private chargeRapportCube(i: number) {
+    const d = this.debris, i3 = i * 3;
+    const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], level = d.rapportLevel(i);
+    if (level === 2) {
+      // The Ego realm prohibits normal bombs. Keep the twice-charged block instead of consuming it.
+      if (this.egoBlocks) { this.rapportSparks(x, y, z, 2); return; }
+      // Remove before queuing the blast so the cube cannot charge itself or be detonated twice.
+      d.remove(i);
+      this.detonatePlayerBomb(x, y, z);
+    } else {
+      d.setRapportCharge(i, level === 0 ? 1 : 2);
+      this.rapportSparks(x, y, z, level === 0 ? 1 : 2);
+    }
+  }
+
+  private rapportSparks(x: number, y: number, z: number, level: 1 | 2) {
+    this.particles.burst(x, y, z, pal('light.core'), level === 1 ? 5 : 11, level === 1 ? 1.9 : 3.2, level === 1 ? 0.06 : 0.075);
+    if (level === 2) this.particles.burst(x, y, z, pal('light.gold'), 4, 2.2, 0.06);
+  }
+
+  private tickRapportCubes(dt: number) {
+    const d = this.debris;
+    for (const [i, charge] of d.rapport) {
+      if (charge.flying && d.isResting(i)) { d.rapport.delete(i); continue; }
+      const i3 = i * 3, x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
+      if ((charge.nextSpark -= dt) <= 0) {
+        this.rapportSparks(x, y, z, charge.level);
+        charge.nextSpark = charge.level === 1 ? 0.30 : 0.18;
+      }
+      if (!charge.flying) continue;
+      charge.nextPulse -= dt;
+      const speed = Math.hypot(d.vel[i3], d.vel[i3 + 1], d.vel[i3 + 2]);
+      if (speed < RAPPORT_MIN_SPEED || charge.nextPulse > 0) continue;
+      charge.nextPulse = RAPPORT_PULSE_PERIOD;
+      const { radius, damage, knock } = rapportFlight(charge.level, d.material[i], speed);
+      this.hitProjections(x, y, z, radius, damage, knock, 'rapport', true);
+    }
   }
 
   /** A positive intention pushes a loose cube it does not mend: the same push, with the ground-bounce sound. */
@@ -6064,7 +6113,7 @@ export class Game {
       });
       if (ev.cancelled || ev.action === 'ignore') continue;
       if (ev.action === 'pickup' && !bomb) {
-        p.gain(d.material[i]);
+        p.gain(d.material[i], d.rapportLevel(i));
         d.remove(i);
         sfx.pickup();
         continue;
@@ -6081,10 +6130,16 @@ export class Game {
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
       d.thrown[i] = 0;
+      d.armRapport(i);
       d.tags[i] = kick.tags.size ? kick.tags : null;
       d.cooldown[i] = 0.45;
       sfx.kick();
     }
+  }
+
+  /** Shared ordinary negative-bomb entry point, used by a spent fuse or a third Sintonía hit. */
+  private detonatePlayerBomb(x: number, y: number, z: number) {
+    this.explode(x, y, z, this.stats.get('bombRadius'), this.stats.get('bombDamage'), 'bomb', this.player.id);
   }
 
   /** E: drop a bomb at your feet. */
@@ -7071,6 +7126,11 @@ export class Game {
     if (ev.cancelled) { this.debris.remove(cube); return; }
     this.debris.launch(cube, dir.x * ev.speed + p.body.vx, dir.y * ev.speed + ev.lift, dir.z * ev.speed + p.body.vz);
     this.debris.thrown[cube] = 1;
+    const charge = p.chargeAt(p.activeIndex);
+    if (charge) {
+      this.debris.setRapportCharge(cube, charge);
+      this.debris.armRapport(cube);
+    }
     this.debris.tags[cube] = ev.tags.size ? ev.tags : null;
     this.debris.cooldown[cube] = 0.6;
     p.takeActive();
@@ -9606,6 +9666,11 @@ export class Game {
     return true;
   }
 
+  private drawHands(dt: number, active: number) {
+    const p = this.player, top = p.hand.length - 1, second = top === active ? top - 1 : top;
+    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand[second] ?? 0, p.chargeAt(active), p.chargeAt(second));
+  }
+
   private setViewDistance(far: number) {
     if (this.camera.far === far) return;
     this.camera.far = far;
@@ -9769,6 +9834,7 @@ export class Game {
     this.debrisElements(dt);
     this.playerElements(dt);
     this.tickOuterEpic(dt);
+    this.tickRapportCubes(dt);
     this.touchDebris();
     this.cubeStrikes();
     this.shoveCubes();
@@ -9816,7 +9882,7 @@ export class Game {
     this.cracks.update(this.world);
     // the active item is the one in the right hand; the item under the choice goes in the other
     const p = this.player, active = p.activeIndex;
-    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand.filter((_, i) => i !== active).at(-1) ?? 0);
+    this.drawHands(dt, active);
   }
 
   /** A new run: no friend, no companion, no light carried over from the last one. */
@@ -9905,7 +9971,7 @@ export class Game {
     if(this.egoWorld)checkpoint.edits=this.egoWorld.snapshotEdits();
     const p=this.player;
     return { ...base, egoJournal:this.egoJournalPart(), player: { ...base.player, hp:p.hp, blood:p.blood ? {t:p.blood.t} : null,
-      layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), activeSlot:p.activeSlot, polarity:this.polarity },
+      layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot:p.activeSlot, polarity:this.polarity },
       header: { ...base.header, savedAt: now, floor: 10 }, ego: checkpoint };
 
   }
@@ -10268,6 +10334,7 @@ export class Game {
             if(inp.hit('place'))this.tryPlace();
             if(inp.hit('throw')&&this.player.active)this.throwTop();
             this.egoBlocks?.update(dt);
+            this.tickRapportCubes(dt);
             this.touchDebris();
             this.cubeStrikes();
             this.touchPickups();
@@ -10276,7 +10343,7 @@ export class Game {
             this.runEgoBlasts();
           });
           const p=this.player,slot=p.activeSlot<0?p.hand.length-1:p.activeSlot;
-          this.hands.update(dt,p.walkPhase,p.active??0,p.hand.filter((_,i)=>i!==slot).at(-1)??0);
+          this.drawHands(dt, slot);
           this.egoIntents?.update(dt);
           this.egoFeedback?.update(dt);
           if(b.z>=EGO_BOSS_START_Z || (b.z>=EGO_ARENA.startZ && encounter.reinforcementPulse>0)) this.refillEgo();
