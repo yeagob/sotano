@@ -4,7 +4,7 @@ import { statGlyph, formattedMod } from './stat-glyphs';
 // (hud.ts) and the practices editor (tools/book-editor) draw exactly the same thing. The labels come from the current
 // language (`t`); the practice's own words are passed in, so the editor can show words that are not saved yet.
 
-import { fmtStat, type StatName } from '../core/stats';
+import { fmtStat, statLabel, type StatName } from '../core/stats';
 import { fill, t, type MessageKey, type Params } from '../i18n';
 import { chakraName, synergyText } from '../i18n/content';
 import { copyMods, type ItemDef, type SynergyDef } from '../items/types';
@@ -42,7 +42,7 @@ export function practiceBannerHtml(def: ItemDef, tx: PracticeWords, changes: rea
     `<b>${esc(tx.name)}</b><em class="q q${def.quality}">${qualityStars(def.quality)}</em>${chakraOf(def) ? ` ${chakraChip(chakraOf(def)!)}` : ''}` +
     `<span>${esc(tx.description)}</span>` +
     `<p class="effect">${esc(fill(tx.effect, controlParams(device)))}</p>` +
-    (tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : '') +
+    (!def.hideVisibleCredit && tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : '') +
     `${lines.concat(syn).join('')}<p class="dismiss">${th(forDevice('banner.continue', device))}</p></div></div>`;
 }
 
@@ -54,15 +54,15 @@ export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: Prac
   const fx = copyMods(def, 0).map(m => {
     const v = formattedMod(m);
     const dir = m.layer === 'mul' ? (m.value >= 1 ? 'up' : 'down') : m.layer === 'final' ? 'set' : m.value >= 0 ? 'up' : 'down';
-    return `<li class="${dir}"><span>${statGlyph(m.stat)}</span><b>${esc(v)}</b></li>`;
+    return `<li class="${dir}"><span aria-hidden="true">${statGlyph(m.stat)}</span><span class="fx-label">${esc(statLabel(m.stat))}</span><b>${esc(v)}</b></li>`;
   }).join('');
   const chakra = chakraOf(def);
   const paths = chakra ? chakraChip(chakra) : '';
   return `<div class="detail" style="--c:${hex(def.color)}"><header class="d-head"><img src="${iconDataUrl(def, 6)}" alt="">` +
     `<div><b class="d-name">${esc(tx.name)}</b><span class="q q${def.quality}">${qualityStars(def.quality)}</span> ${paths}</div></header>` +
     `<section class="d-block d-teach"><h4>${th('inv.teaching')}</h4><blockquote>${esc(lesson.quote)}</blockquote><p>${esc(lesson.lesson)}</p>` +
-    `${tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : ''}</section>` +
-    `<section class="d-block d-game"><h4>${th('inv.inGame')}</h4><p>${esc(tx.description)}</p><p class="effect">${esc(tx.effect)}</p>` +
+    `${!def.hideVisibleCredit && tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : ''}</section>` +
+    `<section class="d-block d-game"><h4>${th('inv.inGame')}</h4>${lesson.quote === tx.description ? '' : `<p>${esc(tx.description)}</p>`}<p class="effect">${esc(tx.effect)}</p>` +
     `${def.stack && copies.length ? `<p class="stacks">${copies.map(n => th('inv.stacks', { n, max: def.stack!.max })).join(' · ')}</p>` : ''}</section>` +
     `<section class="d-block d-stats"><h4>${th('inv.stats')}</h4>${fx ? `<ul class="fx">${fx}</ul>` : `<p class="none">${th('inv.noStats')}</p>`}</section></div>`;
 }

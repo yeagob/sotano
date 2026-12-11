@@ -3,10 +3,20 @@
 // card only in a browser's layout, so the test checks the rule that makes the card a scroll container.
 
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TAP_SLOP } from '../src/input/bindings';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
-import { practiceBannerMillis } from '../src/game/practice-card';
+import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from '../src/game/practice-card';
+import { ITEM_BY_ID } from '../src/content/items';
+import type { ItemDef } from '../src/items/types';
+import { setLocale } from '../src/i18n';
+import { itemText, practiceTeaching } from '../src/i18n/content';
+
+vi.mock('../src/render/icons', async importOriginal => ({
+  ...await importOriginal<typeof import('../src/render/icons')>(),
+  iconDataUrl: () => 'data:image/png;base64,',
+}));
+afterEach(() => setLocale('en'));
 
 const ON_CLOSE = { startedOnCard: true, endedOnCard: true, endedOnClose: true };
 const ON_TEXT = { startedOnCard: true, endedOnCard: true, endedOnClose: false };
@@ -91,5 +101,57 @@ describe('practice pickup reading time', () => {
     expect(practiceBannerMillis(0)).toBe(3000);
     expect(practiceBannerMillis(200)).toBe(4000);
     expect(practiceBannerMillis(1000)).toBe(5000);
+  });
+});
+
+describe('Acceptance review (#832)', () => {
+  it.each([['en', 'Acceptance'], ['es', 'Aceptación']])('shares the short text across both %s cards without showing the source', (lang, name) => {
+    setLocale(lang);
+    const def = ITEM_BY_ID.get('acceptance')!;
+    const text = itemText(def), teaching = practiceTeaching(def);
+    expect(text.name).toBe(name);
+    expect(teaching.quote).toBe(text.description);
+    const pickup = practiceBannerHtml(def, text, [], [], 'keyboard');
+    const pause = practiceDetailHtml(def, text, teaching);
+    for (const card of [pickup, pause]) {
+      expect(card.split(text.description)).toHaveLength(2);
+      expect(card).toContain(text.effect);
+      expect(card).not.toContain(text.inspiredBy);
+    }
+    expect(pause).toContain(teaching.lesson);
+    expect(def.inspiredBy).toContain('Dialectical Behaviour Therapy');
+    expect(def.stats).toEqual([{ stat: 'maxHearts', layer: 'add', value: 1 }]);
+    const other = ITEM_BY_ID.get('affirmation')!;
+    const otherText = itemText(other);
+    expect(practiceDetailHtml(other, otherText, practiceTeaching(other))).toContain(otherText.inspiredBy);
+  });
+});
+
+describe('visible practice modifier labels (#842)', () => {
+  it.each([['en', 'Hearts', 'Invulnerability'], ['es', 'Corazones', 'Invulnerabilidad']])(
+    'names the modifiers in %s without changing glyphs or amounts', (lang, hearts, invuln) => {
+      setLocale(lang);
+      const def = {
+        ...ITEM_BY_ID.get('acceptance')!,
+        stats: [
+          { stat: 'maxHearts', layer: 'add', value: 1 },
+          { stat: 'invuln', layer: 'add', value: -1 },
+        ],
+      } satisfies ItemDef;
+      const card = practiceDetailHtml(def, itemText(def), practiceTeaching(def));
+      const rows = [...card.matchAll(/<li class="(up|down)">(.+?)<\/li>/g)];
+      expect(rows).toHaveLength(2);
+      expect(rows[0]![2]).toContain('data-stat="maxHearts"');
+      expect(rows[0]![2]).toContain(`class="fx-label">${hearts}</span><b>+1</b>`);
+      expect(rows[1]![2]).toContain('data-stat="invuln"');
+      expect(rows[1]![2]).toContain(`class="fx-label">${invuln}</span><b>-1 s</b>`);
+    },
+  );
+
+  it('does not add an empty modifier row to a practice with no stat changes', () => {
+    const def = { ...ITEM_BY_ID.get('acceptance')!, stats: [] };
+    const card = practiceDetailHtml(def, itemText(def), practiceTeaching(def));
+    expect(card).not.toContain('fx-label');
+    expect(card).toContain('class="none"');
   });
 });

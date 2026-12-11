@@ -42,7 +42,7 @@ Floors alternate north and south: floor 1 is one way up, floor 2 is the other, a
 
 ## The great pit (floor 5)
 
-Floor 5 ends in the central temple. A 43 × 25 court under a cross vault gathers six branching root buttresses around an eleven-block-wide yin-yang of obsidian and pale stone. The boss fights on the uninterrupted floor. The practice rests beyond the seal and the side aisles remain open after payment. The seal falls away along its circular edge. Two shallow steps narrow the mouth to a dry seven-block-deep landing in floor 6’s start room. Generations 50–57 retain the older two-cell great pit and its four-by-four shaft.
+Floor 5 ends in the central temple. A 43 × 25 court under a cross vault gathers six branching root buttresses around an eleven-block-wide yin-yang of obsidian and pale stone. The boss fights on the uninterrupted floor. The practice rests beyond the seal and the side aisles remain open after payment. The seal falls away along its circular edge. Two shallow steps narrow the mouth to a dry seven-block-deep landing in floor 6’s start room. Generations 50–58 retain the older two-cell great pit and its four-by-four shaft.
 
 On floors 1 to 4 the boss room (the crown) is a dome-shaped hall with its practice on a dais, and the way down is a two-by-two shaft.
 
@@ -60,4 +60,4 @@ Ordinary encounters and challenges remember the home cell of every fully reconci
 
 Meeting or persuading an allied boss on floors 1 through 5 wakes a pale rising current in the shaft used to enter that floor. Step under it from the lower landing. The current ends at the upper lip; move sideways onto the rim or fall back through. Stepping out of the column rearms the ascent. Each current belongs to its own landing, including the first floor’s return to the tutorial.
 
-The first reconciled floor grants *One Voice*. The planned *The Whole Circle* also needs five shadow floors. It cannot unlock until the missing tenth floor exists and the complete criterion is verified.
+The first reconciled floor grants *One Voice*. Befriending all five Tree bosses grants the separate *Yin and Yang* achievement. The floors below remain shadows, even when a projection there turns friendly during that visit.

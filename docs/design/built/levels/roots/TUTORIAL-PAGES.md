@@ -60,7 +60,7 @@ The tables are generated from the English file; the Spanish file has the same id
 
 | Slot | Id | Layout | Title | Text (English) | Key | Image |
 |---|---|---|---|---|---|---|
-| hall N | 1-hall-n | lesson | The roots | Everything down here is made of blocks. Throw an intention at one and see what happens. | cast | lesson/blocks |
+| hall N | 1-hall-n | lesson | Intentions | Your intentions travel like shots. Fire one at a block or a creature and see what happens. | cast | lesson/blocks |
 | hall S | 1-doubt-s | plate | Doubt (A projection) | A pattern that blocks your way, given a body made of blocks. No projection lives on this floor. |  | bestiary/doubt |
 | step N | 1-step-n | lesson | Good and bad | Your intentions are good or bad. Good ones heal and make creatures grow; bad ones break blocks and hurt. | polarity | lesson/polarity |
 | step S | 1-place-jump-s | lesson | Take, place, jump | Touch a loose block to take it. Place it where you aim. At first, you can jump one block high. | jump | lesson/step |

@@ -214,6 +214,7 @@ describe('the alembic under the love-shot and under Remember Breathing (three it
       room: 0,
       solid: (x: number, y: number, z: number) => world.get(x, y, z) !== AIR,
       clearCubesIn: () => {},
+      touchCubesIn: () => {},
     });
     const state = { casting: false };
 

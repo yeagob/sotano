@@ -11,7 +11,7 @@ The deep desert is a round basin of sand in the south of the Outer Void's desert
 | Document | Contents |
 |---|---|
 | [README.md](README.md) | The place: where it is, how it is reached, its sand, what is under it |
-| [WORM.md](WORM.md) | The worm: the cracks that announce it, its leap, riding its back, calming it from the head, steering it, the dismount and its rewards |
+| [WORM.md](WORM.md) | The worm: the cracks that announce it, the cobra that opens the first surfacing and the cobra or leap of the later ones, riding its back, calming it from the head, steering it, the dismount and its rewards |
 
 ## How the player reaches it
 

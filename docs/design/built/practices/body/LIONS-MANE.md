@@ -23,7 +23,7 @@ Jump height x2. Jumping into dirt, crates, stone or brick (tier 1 or lower) brea
 
 - jump height: x2
 - head-break reach: tier 1 or lower
-- when your head breaks a block: now and then (1 in 5) a short wink message shows
+- when your head breaks a block: no message (the wink was removed, owner 2026-12-11)
 
 ## Synergies and chakra
 

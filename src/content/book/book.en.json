@@ -7,7 +7,7 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "1-hall-n", "layout": "lesson", "title": "The roots", "text": "Everything down here is made of blocks. Throw an intention at one and see what happens.", "image": "lesson/blocks", "key": "cast" },
+          "north": { "id": "1-hall-n", "layout": "lesson", "title": "Intentions", "text": "Your intentions travel like shots. Fire one at a block or a creature and see what happens.", "image": "lesson/blocks", "key": "cast" },
           "south": { "id": "1-doubt-s", "layout": "plate", "title": "Doubt", "subtitle": "A projection", "text": "A pattern that blocks your way, given a body made of blocks. No projection lives on this floor.", "image": "bestiary/doubt", "note": "Starting on the next floor." }
         },
         "roots-step": {
@@ -506,7 +506,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "21-hall-n", "layout": "title", "text": "Flexible, like bamboo" },
-          "south": { "id": "21-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "21-hall-s", "layout": "prose", "text": "I like to be flexible, like bamboo, which bends before it breaks... But it stays straight the rest of the time. In other words, too much flexibility is as counterproductive as too much rigidity." }
         }
       }
     },
@@ -517,7 +517,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "22-hall-n", "layout": "title", "text": "Letting go of everything..." },
-          "south": { "id": "22-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "22-hall-s", "layout": "prose", "text": "I let go of work... I let go of the flat... I let go of relationships... And I let myself be carried wherever the universal flow of growing, throbbing, feeling love takes me. As if I were travelling, a tourist of the world, aware that everything ends, sooner or later, without hurry..." }
         }
       }
     },
@@ -528,7 +528,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "23-hall-n", "layout": "title", "text": "Basque Country" },
-          "south": { "id": "23-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "23-hall-s", "layout": "prose", "text": "There was a time when I was in love with her, and I have to confess I still feel a little nervous when I think of seeing her. But it is different now. I no longer desire her. Our relationship has evolved a great deal and has taught me to love without possessing in the slightest." }
         }
       }
     },
@@ -539,10 +539,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "24-hall-n", "layout": "title", "text": "Taking care of the heart" },
-          "south": { "id": "24-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "24-hall-s", "layout": "prose", "text": "My heart likes to be in contact with other hearts. So when I see people I have not seen in a long time, but whom I carry in my heart, it is as if I had seen them the day before. It is as if those people were with you all the time, part of you." }
         },
         "roots-step": {
-          "north": { "id": "24-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "24-step-n", "layout": "prose", "text": "I have the theory of orange segments: we are not each other's half oranges. We are not half nothings; we are complete. We are whole segments that, when we come together, make something much cooler: an orange. Each person needs other people in their life to complement them, not one but many." }
         }
       }
     },
@@ -553,7 +553,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "25-hall-n", "layout": "title", "text": "Dear diary..." },
-          "south": { "id": "25-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "25-hall-s", "layout": "prose", "text": "Elena says there are no half oranges, that we are already whole oranges. That for her love was «this», referring to that pleasant moment, all together. I think we are like segments. Already complete and perfect, but all together we can make an orange, something even more perfect than a segment." }
         }
       }
     },
@@ -564,7 +564,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "26-hall-n", "layout": "title", "text": "Dare to see" },
-          "south": { "id": "26-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "26-hall-s", "layout": "prose", "text": "God hides in the details. True Vision is beginning to see everything, rejecting nothing. When you stop judging, vision stops focusing on one point. Our focus opens and the whole picture enters our mind, one at a time. We are this Perfect Instant." }
         }
       }
     },
@@ -575,7 +575,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "27-hall-n", "layout": "title", "text": "Knowing what you want" },
-          "south": { "id": "27-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "27-hall-s", "layout": "prose", "text": "Well, no, maybe tomorrow. The intention stayed at shower and nap. But it was very comforting: I cleared up many ideas in that nap. Because the more I give my best, the easier it becomes and the less it costs each time. And suddenly it is natural, and we do things as well as we can all the time, with no effort at all." }
         }
       }
     },
@@ -586,7 +586,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "28-hall-n", "layout": "title", "text": "How to pick up «that» girl in 2 steps" },
-          "south": { "id": "28-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "28-hall-s", "layout": "prose", "text": "Step 1. Go up to her and say: «Shall we dance?». «What?», she will answer, or something similar. «Do you ever go dancing anywhere?». «Yes, why?», she will probably say. «Because I like knowing new places to dance». You say: «Do you like dancing?», she will ask. Step 2. Learn to dance." }
         }
       }
     },
@@ -597,7 +597,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "29-hall-n", "layout": "title", "text": "An authentic instant..." },
-          "south": { "id": "29-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "29-hall-s", "layout": "prose", "text": "A Real Instant is a Sip of Sky, at the Bar of Time." }
         }
       }
     },
@@ -608,7 +608,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "30-hall-n", "layout": "title", "text": "Ideas..." },
-          "south": { "id": "30-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "30-hall-s", "layout": "prose", "text": "Ideas are beings that live in us and feed on our dreams. We are not their owners; it is a symbiosis. We look after them or let them go. Some come back later, others simply leave. Simplifying is winning. Too many ideas, many problems." }
         }
       }
     },
@@ -619,7 +619,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "31-hall-n", "layout": "title", "text": "The sacred pause" },
-          "south": { "id": "31-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "31-hall-s", "layout": "prose", "text": "On the trip to Madrid I realised that a very important part of the art of victory is the sacred pause. That instant before victory which triggers it. That moment of non-action after several moments of maximum action. That silence before ecstasy. You have to learn to stop, dead." }
         }
       }
     },
@@ -630,10 +630,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "32-hall-n", "layout": "title", "text": "Movement" },
-          "south": { "id": "32-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "32-hall-s", "layout": "prose", "text": "Movement is continuous. Blood never stops. Our breathing keeps us, all the time, dancing with the universe. Atoms of distant suns that are part of our body will vibrate tomorrow in distant galaxies. Death and birth are two instants of every second in movement." }
         },
         "roots-step": {
-          "north": { "id": "32-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "32-step-n", "layout": "prose", "text": "Modulable waves vibrate, filling the air around us. Energies, neither created nor destroyed, fill everything. Standing still, at absolute zero, is only a fleeting theatrical pause. To feel the harmony of all this chaos in continuous movement is like hearing the Voice of God singing in our ear..." }
         }
       }
     },
@@ -644,10 +644,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "33-hall-n", "layout": "title", "text": "I have understood..." },
-          "south": { "id": "33-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "33-hall-s", "layout": "prose", "text": "Since I met you, I feared losing you. I suffered from believing you were far away... But now I realise we have never been separated. What I love about you is that you complete me; you are a part of myself that I thought was missing. But that part is also in me. It has always been in me." }
         },
         "roots-step": {
-          "north": { "id": "33-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "33-step-n", "layout": "prose", "text": "While I thought I did not have you, I was feeding the idea of separation. But now I know you have always been in me, that I cannot lose you, that we have never been far apart. Today I am happy because I know that I am also her. And now I know that I am also you. And that fills me with Love." }
         }
       }
     },
@@ -658,10 +658,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "34-hall-n", "layout": "title", "text": "True love" },
-          "south": { "id": "34-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "34-hall-s", "layout": "prose", "text": "I have realised that loving someone is loving them truly. Without limits, without commitments that can destroy love. Someone you truly love cannot do anything that could hurt you. Do you love them? Then you have already forgiven them everything. If not, it is not Love, I'm sorry, it is something else." }
         },
         "roots-step": {
-          "north": { "id": "34-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "34-step-n", "layout": "prose", "text": "That Love is perfect: cream and chocolate. The cream does not mind the chocolate going with the ice cream. And the chocolate does not mind covering your body in cream. It is true Love. Cream and chocolate truly love each other, because when they are together they are perfect, but when they are apart, they are too!" }
         }
       }
     },
@@ -672,10 +672,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "35-hall-n", "layout": "title", "text": "Conclusions of the path" },
-          "south": { "id": "35-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "35-hall-s", "layout": "prose", "text": "After 35 days walking the nearly 800 km of the Camino del Norte, tomorrow at last I will reach my destination. I stop and realise some things: It is not a path for old people. No challenge is too big. You have to walk following the signs... The most important thing on the Camino is the encounters." }
         },
         "roots-step": {
-          "north": { "id": "35-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "35-step-n", "layout": "prose", "text": "Each person has their own rhythm. In life as on the road, each one has to learn to listen to it and follow it. If you run too much you break, and if you go too slowly night falls on you. The road changes you, clears your ideas and makes you more aware." }
         }
       }
     },
@@ -686,10 +686,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "36-hall-n", "layout": "title", "text": "Strolling" },
-          "south": { "id": "36-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "36-hall-s", "layout": "prose", "text": "I am walking my dog through the Galeras park. The sea stretches before me, down there, beyond the cliff. Greenery surrounds me and the wind brings the smell of life. There is no traffic noise, only the sound of leaves brushing against each other. I walk along a wooden boardwalk damp with dew." }
         },
         "roots-step": {
-          "north": { "id": "36-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "36-step-n", "layout": "prose", "text": "The trees cover my head and squirrels climb them. I see waves crashing against the rocks, I also see a castle on an island, and the sun slips between the branches creating wonderful textures. I walk through the sky every day, with my dog." }
         }
       }
     },
@@ -700,7 +700,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "37-hall-n", "layout": "title", "text": "The ego is me" },
-          "south": { "id": "37-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "37-hall-s", "layout": "prose", "text": "Sounding in the present in your minds!! I am the bridge between yourself and who you are. I have grabbed it by the balls and told it: «Watch out if you mess with mine, because now... THE EGO IS ME!!» Having to want to love yourself is fearing Love before it kills you. THE EGO IS YOU!!" }
         }
       }
     },
@@ -711,10 +711,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "38-hall-n", "layout": "title", "text": "Now" },
-          "south": { "id": "38-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "38-hall-s", "layout": "prose", "text": "For me money is a means, not an end. Looking inward means listening to myself a lot, being in my own company. I have discovered I am good company. Not always, of course. Usually I am serene and I listen. I bite a muffin. I chew it. The worst is guilt. I wish we could let it go." }
         },
         "roots-step": {
-          "north": { "id": "38-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "38-step-n", "layout": "prose", "text": "Let's let go of guilt, making it part of the past. With determination: You are exiled! Take your things and leave, I no longer need you. I am grateful for everything you have taught me, but I want what is best for me, so that's it. I am innocent!" }
         }
       }
     },
@@ -725,7 +725,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "39-hall-n", "layout": "title", "text": "Stopping to look" },
-          "south": { "id": "39-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "39-hall-s", "layout": "prose", "text": "Nuria gave me the nudge, and rightly so. I was living in paradise, at the expense of others keeping it up. I have been very scattered, between the company and the lovers, who demanded a lot of energy. I have realised: I want to go back to computing. Now yes, I am clear about it." }
         }
       }
     },
@@ -736,10 +736,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "40-hall-n", "layout": "title", "text": "Accepting whatever comes" },
-          "south": { "id": "40-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "40-hall-s", "layout": "prose", "text": "Today I had what most people would call a bad day. I thought about putting up a note, but I had no pen, so I put my faith in it. It did not help much and what had to happen happened. I had already accepted it beforehand, and since it was only 12€, well, I paid and that was that." }
         },
         "roots-step": {
-          "north": { "id": "40-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "40-step-n", "layout": "prose", "text": "I went to the office to return the car and I went mad when I saw they had closed. I breathe, I accept. I left the keys in the postbox and called a taxi. Done. I suppose luck has taken the day off... I accept, I breathe and I carry on..." }
         }
       }
     },
@@ -750,10 +750,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "41-hall-n", "layout": "title", "text": "Time is on your side" },
-          "south": { "id": "41-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "41-hall-s", "layout": "prose", "text": "Time is on our side: it lets us place anything we can imagine within what is possible. It only needs: time. The idea of time has got into the most intimate part of our lives: we live by the second. We have grown so close to this idea that a world without clocks is now unthinkable." }
         },
         "roots-step": {
-          "north": { "id": "41-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "41-step-n", "layout": "prose", "text": "Followers of time, we have strived to subdivide it until we find its smallest expression: hurry. Let's go to the time savings banks, and have them give us all the time we have saved! It is time to collect what is ours and start to enjoy it." }
         }
       }
     },
@@ -764,10 +764,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "42-hall-n", "layout": "title", "text": "I'm sure I'll think of something" },
-          "south": { "id": "42-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "42-hall-s", "layout": "prose", "text": "There is always something to say... even if it all means the same thing, there is always something to tell, comment on, explain. The world is a henhouse, everyone blah blah blah, po! poo! pooo!! We are addicted to words, we masturbate with them daily... blaaaaa, blaaaaaaaa, blaaaaaaaaaaaaaaaaa!!!" }
         },
         "roots-step": {
-          "north": { "id": "42-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "42-step-n", "layout": "prose", "text": "An excellent way to spend time, to kill it, so as not to kill ourselves. Yet many of the best memories are of silence, saying nothing. Beautiful scenes framed in silence, just enjoying silent existence... Music and silence are the same thing." }
         }
       }
     },
@@ -778,7 +778,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "43-hall-n", "layout": "title", "text": "Single life" },
-          "south": { "id": "43-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "43-hall-s", "layout": "prose", "text": "I enjoy my single life like a child with a toy hidden at the back of the cupboard. I do it in the most basic way: I cook, work, rest and enjoy for myself. I have started listening to «Creating Affluence» by Deepak Chopra. I chose to create abundance instead of listening to how to create it." }
         }
       }
     },
@@ -789,10 +789,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "44-hall-n", "layout": "title", "text": "Cutting the plastic" },
-          "south": { "id": "44-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "44-hall-s", "layout": "prose", "text": "People who cut vinyl records are known as cutters. Cutting vinyl is a beautiful art, watching the music being drawn onto the vinyl, cut by the diamond. Once I thought we are like needles that record the music God plays, onto this medium called the world." }
         },
         "roots-step": {
-          "north": { "id": "44-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "44-step-n", "layout": "prose", "text": "The more perfect the needle's material, the better the quality. Diamonds cut better than anything else. Being diamonds means being perfect structures to carry out, with sound quality and good volume, our function in this world." }
         }
       }
     },
@@ -803,10 +803,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "45-hall-n", "layout": "title", "text": "Manifiest is how I manifest my dreams" },
-          "south": { "id": "45-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "45-hall-s", "layout": "prose", "text": "I understood the depth of the process I am living. I was working on Manifiest because I hoped to get something in return. Then I came face to face with some well-written lines of code. I felt very at ease and understood: you have to enjoy the process, every step." }
         },
         "roots-step": {
-          "north": { "id": "45-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "45-step-n", "layout": "prose", "text": "When I focus on the result, I stop enjoying the path. Then I get overwhelmed and blocked. Only one person needs to believe in me: myself. I am going to keep enjoying the path that unfolds before me, patiently waiting for the opportunity that takes me to the next level." }
         }
       }
     },
@@ -817,10 +817,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "46-hall-n", "layout": "title", "text": "Full moon" },
-          "south": { "id": "46-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "46-hall-s", "layout": "prose", "text": "Full moon, I throw myself into writing, as if diving into a pool. Suspended in the air, you know there is no turning back. I remember the leap of faith I made in Mexico, the moment of the jump, in the air, and suddenly... Curled into a ball, safe and sound, secure in the belly of mother earth." }
         },
         "roots-step": {
-          "north": { "id": "46-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "46-step-n", "layout": "prose", "text": "The money trickles in, I can't find work, people have had to lend me money. Always so dutiful, never asking for help. But now yes, I am lost and I need help. I ask for it with my voice and with my heart. Because to find each other we first have to get lost, but it is hard to do it alone..." }
         }
       }
     },
@@ -831,10 +831,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "47-hall-n", "layout": "title", "text": "The great game of life" },
-          "south": { "id": "47-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "47-hall-s", "layout": "prose", "text": "I played at being a body at a festival. I would sleep on the hard ground, go hungry and cold, but would be compensated with 3 days of concerts. I played at dancing for hours, at bumping into other people, at answering elbows and stamped feet with smiles." }
         },
         "roots-step": {
-          "north": { "id": "47-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "47-step-n", "layout": "prose", "text": "I played at jumping, shouting and losing any kind of identity, plunging into a sea of bodies. I played at not being afraid, walking without lights, only among shouts and bonfires. I played at taking the body to its limit. And do you know what? I won." }
         }
       }
     },
@@ -845,7 +845,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "48-hall-n", "layout": "title", "text": "Dancing with life" },
-          "south": { "id": "48-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "48-hall-s", "layout": "prose", "text": "Now I cross Barcelona, on a motorbike, over its surface. I had never noticed how many motorbikes there are, but now I am one of them. I connect my centre to its centre and explore how my movements affect it. The variations of my axis let me sway gently over the road." }
         }
       }
     },
@@ -856,10 +856,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "49-hall-n", "layout": "title", "text": "Ordered chaos" },
-          "south": { "id": "49-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "49-hall-s", "layout": "prose", "text": "They would say to me: «I am delighted to have found balance within my chaos». I read a book about the tendency towards order in chaotic events in the universe. I realise that the universe, when it comes to chaotic models that tend to order, is like mosquitoes circling a light bulb, without touching it." }
         },
         "roots-step": {
-          "north": { "id": "49-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "49-step-n", "layout": "prose", "text": "The mosquito tends towards the light, but without tracing a defined path. It moves away and comes closer, always tending towards the light. Sometimes it goes too far away and wanders off into the dark, lost. Order in life is being close to the bulb; chaos is being further away, lost in the dark." }
         }
       }
     },
@@ -870,7 +870,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "50-hall-n", "layout": "title", "text": "Three little things" },
-          "south": { "id": "50-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "50-hall-s", "layout": "prose", "text": "«My father used to say that in this world we are thousandths of a second». And Trufi's law: «If something can go well, it surely will go well». Murphy is water under the bridge. Long live Trufi!! Four elements hold up my life: work, dance, the course and love." }
         }
       }
     },
@@ -881,7 +881,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "51-hall-n", "layout": "title", "text": "Insatiable" },
-          "south": { "id": "51-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "51-hall-s", "layout": "prose", "text": "Insatiable... Food only makes me hungrier, drinks make me thirsty. Nothing satisfies me today. Interesting... I don't know if I am sated, but at least that urgent need to satisfy myself has gone. Now I accept myself with my dissatisfactions and try to remedy them." }
         }
       }
     },
@@ -892,10 +892,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "52-hall-n", "layout": "title", "text": "Forgiveness" },
-          "south": { "id": "52-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "52-hall-s", "layout": "prose", "text": "Today I looked at the person I least like talking to me for 10 minutes. Months ago I would have destroyed them in argument. Today I filled my mind with light and kept repeating: «I am before the holy Son of God», «everything he says and thinks, I really say and think, since I created all this»." }
         },
         "roots-step": {
-          "north": { "id": "52-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "52-step-n", "layout": "prose", "text": "My mind filled with love and light. But even so I was able to hint that I was listening to him, when in fact what I was doing was bringing my resentments before God himself. A while later, I began to think of Jesus and felt strongly that he thanked me, hahaha, me!, haha." }
         }
       }
     },
@@ -906,10 +906,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "53-hall-n", "layout": "title", "text": "Help me... Please!" },
-          "south": { "id": "53-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "53-hall-s", "layout": "prose", "text": "There are only two kinds of thoughts: thoughts of love and requests for help. Every feeling of unease is a request for help. We are lost in the world and we answer with aggression. But if we recognise that we are lost, serenely, we will realise that what we need is help." }
         },
         "roots-step": {
-          "north": { "id": "53-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "53-step-n", "layout": "prose", "text": "This world is a great cry for help, if you know how to see it as such. Although it has its voices of love resonating everywhere, making bearable what would otherwise be a true hell. Will you help me help myself?" }
         }
       }
     },
@@ -920,10 +920,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "54-hall-n", "layout": "title", "text": "Walking I go..." },
-          "south": { "id": "54-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "54-hall-s", "layout": "prose", "text": "The world turned green. Gipuzkoa is even greener than Galicia. My only goal is to find the next yellow arrow, to get one step closer to Santiago. Sometimes the signs seem to mess with you: 787 km to Santiago. As if you were going by car, but here the speed is 4 km/h." }
         },
         "roots-step": {
-          "north": { "id": "54-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "54-step-n", "layout": "prose", "text": "Veeery slow, so slow, that the landscapes of seas and mountains penetrate you deeeeeeeply, ummmmm!! Be happy on each one's own path!!!!" }
         }
       }
     },
@@ -934,7 +934,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "55-hall-n", "layout": "title", "text": "Camino de Santiago, part two" },
-          "south": { "id": "55-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "55-hall-s", "layout": "prose", "text": "After 30 km, climbing up to 400 m, 8 hours of walking, I reached the Zenarruza monastery... A monk welcomed us and gave us dinner: purée, omelette and custard. In the morning, toast and coffee. ALL FREE. I was blown away, the place was super beautiful and they treated us like VIP pilgrims." }
         }
       }
     },
@@ -945,7 +945,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "56-hall-n", "layout": "title", "text": "Camino de Santiago. Part three." },
-          "south": { "id": "56-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "56-hall-s", "layout": "prose", "text": "I spent a wonderful afternoon on the beach with good wine, cheeses and good music. A German woman and a Hungarian man walked beside me for 3 days. Arriving at Güemes, we passed San Miguel on the saint's day, so they invited us into a bar we almost could not leave: «Give the pilgrims another beer!!»" }
         }
       }
     },
@@ -956,10 +956,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "57-hall-n", "layout": "title", "text": "Camino de Santiago, part four" },
-          "south": { "id": "57-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "57-hall-s", "layout": "prose", "text": "I have been walking for 18 days. How many days did the rain catch me? Two. I am not afraid any more. I have spent so many days under the sun, or enjoying the changes of light that a cloudy day gives, that I have learned to savour the beauty of things just as they come." }
         },
         "roots-step": {
-          "north": { "id": "57-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "57-step-n", "layout": "prose", "text": "I have also learned that everything we might need fits inside a backpack. I lack nothing. A week ago someone gave me a camping gas stove with a pot and a mug. It was a level up. Since then I have cooked several rice and pasta dishes in unusual places." }
         }
       }
     },
@@ -970,10 +970,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "58-hall-n", "layout": "title", "text": "Camino de Santiago, fifth part" },
-          "south": { "id": "58-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "58-hall-s", "layout": "prose", "text": "I could not be the typical pilgrim who just walks. I train my fire stick 2 to 5 hours a day. A few days ago I had the idea of working on it with my knife until something like a sword came out. So many hours walking give you plenty of time." }
         },
         "roots-step": {
-          "north": { "id": "58-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "58-step-n", "layout": "prose", "text": "I wake each morning in a different place and walk through an unknown landscape. I share hours with people I will never see again, but whom I miss when they leave in the morning. I think years would be needed to experience all the emotions that are stirred up here in a few weeks." }
         }
       }
     },
@@ -984,10 +984,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "59-hall-n", "layout": "title", "text": "The path I walk alone" },
-          "south": { "id": "59-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "59-hall-s", "layout": "prose", "text": "The road I walk, I walk alone; if you want, you can join me and we share a stretch. We dance a bit and have a good time. Just for a while. Because this cat has plans on the rooftops. Don't come to me with stories of owing or being owed. We are free if you respect my respect." }
         },
         "roots-step": {
-          "north": { "id": "59-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "59-step-n", "layout": "prose", "text": "The road I walk alone, I walk beside you, if you can feel my hand through the silence!!!" }
         }
       }
     },
@@ -998,10 +998,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "60-hall-n", "layout": "title", "text": "The least explored option" },
-          "south": { "id": "60-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "60-hall-s", "layout": "prose", "text": "In George Orwell Square, the most watched square in Barcelona, Radiohead plays in my headphones. I feel everything is in its place, until I hear: «Don't you know it's forbidden to drink in the street?». I have a beer in my hand and I answer: «Yes, but I didn't remember»." }
         },
         "roots-step": {
-          "north": { "id": "60-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "60-step-n", "layout": "prose", "text": "I hand over my ID card. I drop to the ground in the lotus position and start to meditate. I try to unify my mind, I try to forgive the situation. «Santiago», the officer says to me. I lift my head. «Sorry», he says. My hand goes to my forehead and says goodbye. I turn around and leave..." }
         }
       }
     },
@@ -1012,10 +1012,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "61-hall-n", "layout": "title", "text": "The future, the past" },
-          "south": { "id": "61-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "61-hall-s", "layout": "prose", "text": "Master of God, that is my new ambition. I imagine myself walking in my leather coat through dark streets. I see myself jumping and dancing, speaking to all those minds, freeing them. Opening people's hearts, giving out love, becoming the model for many others." }
         },
         "roots-step": {
-          "north": { "id": "61-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "61-step-n", "layout": "prose", "text": "I am so scared. What if a colleague sees me talking about God? What will they think of me? How embarrassing. Ufff, what a weight I lift by writing this. Before, I did not dare; these were veiled truths." }
         }
       }
     },
@@ -1026,7 +1026,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "62-hall-n", "layout": "title", "text": "Attention... question!" },
-          "south": { "id": "62-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "62-hall-s", "layout": "prose", "text": "You are in the shower, feeling the warm water relax you. Suddenly it runs colder. What do you do? a) You shout at whoever turned on a tap. b) You understand it is a lesson in forgiveness, you close your eyes and call on your light, and you take the chance to rinse off with cold water. Which is the option?" }
         }
       }
     },
@@ -1037,7 +1037,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "63-hall-n", "layout": "title", "text": "First entry: Ecstatic Dance" },
-          "south": { "id": "63-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "63-hall-s", "layout": "prose", "text": "First day of June 2015, the year you will be born. You are about three months old. I got frightened when they gathered us in the dance hall and distorted electronic music began playing at full volume. I tried to cover your mum's belly with my hands, but I am sure you must have been very scared." }
         }
       }
     },
@@ -1048,10 +1048,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "64-hall-n", "layout": "title", "text": "The pen is mightier than the sword" },
-          "south": { "id": "64-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "64-hall-s", "layout": "prose", "text": "Elena reads: «Pain reminds us of our elevated condition». «I think it will help to remember it while they do the tattoo». Later, in a place with white walls, the smell of incense and calm music, Rosa tells me: «I am going to put 14 needles into you at the same time, if you want to know»." }
         },
         "roots-step": {
-          "north": { "id": "64-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "64-step-n", "layout": "prose", "text": "For an hour and a half I play at focusing on the pain in different ways. I concentrate on the needles and try to forgive them. Then I dive down to the most abstract origins of pain and play at handing it over to the universe. I identify with it: I am pain, and pain is no longer pain, just an extension of my being." }
         }
       }
     },
@@ -1062,7 +1062,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "65-hall-n", "layout": "title", "text": "It happens" },
-          "south": { "id": "65-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "65-hall-s", "layout": "prose", "text": "I dance in Pontevedra square to the rhythm of guitars and drums. I let myself go, connect with the dance without fear and I feel good... I think of Sara and Irene, I would love them to come and see me and dance with them on the night of the Orzán, something more than in dreams, as has happened lately..." }
         }
       }
     },
@@ -1073,10 +1073,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "66-hall-n", "layout": "title", "text": "DF" },
-          "south": { "id": "66-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "66-hall-s", "layout": "prose", "text": "I caught myself apologising to a girl I brushed against on the metro escalator; she said nothing. In Barcelona we avoid contact at all costs, and if we touch someone we apologise. In Mexico City (DF), brushes and bumps were not answered with «sorry» or «I apologise»." }
         },
         "roots-step": {
-          "north": { "id": "66-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "66-step-n", "layout": "prose", "text": "In Barcelona we have reached an obsession with not bothering the other. But now I am in Mexico, stronger every day, walking with confidence, no longer afraid. I feel the people, I know we are brothers, that is why I am not afraid." }
         }
       }
     },
@@ -1087,10 +1087,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "67-hall-n", "layout": "title", "text": "Believing you can" },
-          "south": { "id": "67-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "67-hall-s", "layout": "prose", "text": "I was at a peaceful demonstration. In front of 30 riot police I shouted: «The rats have occupied congress and make you defend them. One day you swore to protect the people, and that is us»." }
         },
         "roots-step": {
-          "north": { "id": "67-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "67-step-n", "layout": "prose", "text": "I asked Álvaro to play Ambito Kinitoh, but he said he did not have the cable. I felt he did not feel like it. I said: «Well, then, play something else». But I remembered that, according to quantum physics, there exists a universe where the music did play. So I added: «or try again»." }
         }
       }
     },
@@ -1101,7 +1101,7 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "68-hall-n", "layout": "title", "text": "Individuality" },
-          "south": { "id": "68-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "68-hall-s", "layout": "prose", "text": "I do Bit Box in my head. I set a rhythm, I imagine the music and feel it all through my body. I move my head slightly. A woman looks at me, looking for my headphones. She needs to explain my behaviour, but cannot. She twists her face in puzzlement: «He's mad, how unpleasantly weird»." }
         }
       }
     },
@@ -1112,10 +1112,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "69-hall-n", "layout": "title", "text": "Enemies" },
-          "south": { "id": "69-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "69-hall-s", "layout": "prose", "text": "My gaze crosses that of an older person; I quickly look away. Why? On the metro, a blonde girl is writing in a notebook. I feel curious, I look at her and she shifts nervously. She silently asks me to stop looking at her." }
         },
         "roots-step": {
-          "north": { "id": "69-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "69-step-n", "layout": "prose", "text": "Every day I cross paths with hundreds of people, with whom I share spaces only a few metres apart. Sometimes our bodies touch, but like a spring they pull away abruptly. Sometimes our eyes meet and quickly look away, uncomfortable. Looking people in the eye leaves no room for doubt." }
         }
       }
     },
@@ -1126,10 +1126,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "70-hall-n", "layout": "title", "text": "Forbidden, but it doesn't bother me." },
-          "south": { "id": "70-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "70-hall-s", "layout": "prose", "text": "Coming back from work, I get off the metro. A swarm of people floods the escalators and gets stuck, like too much water saturating a funnel. I take out a free music sticker and stick it next to a little figure running towards the emergency exit." }
         },
         "roots-step": {
-          "north": { "id": "70-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "70-step-n", "layout": "prose", "text": "A voice says: «You can't do that». I turn round: a 60-year-old man with a face furrowed in wrinkles. I answer him: «Does it bother you?». «You can't do that, it's forbidden». As I turn away I answer: «Many things are forbidden». And I leave, and the old man stops existing in my world." }
         }
       }
     },
@@ -1140,10 +1140,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "71-hall-n", "layout": "title", "text": "A day at the beach" },
-          "south": { "id": "71-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "71-hall-s", "layout": "prose", "text": "I arrive 20 minutes early and go out to dance with a bamboo stick. People look at me, but I am happy. We travel with music, until a girl starts singing like an angel and I turn off the music to listen to her. We are shouting «Another! Another!»." }
         },
         "roots-step": {
-          "north": { "id": "71-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "71-step-n", "layout": "prose", "text": "I see Elena pouring sand into her food. I tell her, but she does not listen to me. She eats without a single grain entering her mouth. I tell her to be careful, and she answers: «For me there was no sand inside the tupperware. You were the one who made up the scene, why?»" }
         }
       }
     },
@@ -1154,10 +1154,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "72-hall-n", "layout": "title", "text": "Sometimes I think I'm special" },
-          "south": { "id": "72-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "72-hall-s", "layout": "prose", "text": "Sometimes I think I am special for my spirit of searching, for the moments when I connect with the soul of the world. But we are not special, nor unique snowflakes. We are the embodiment of thoughts, of a single mind; I cannot be more special than another, because the other and I are the same." }
         },
         "roots-step": {
-          "north": { "id": "72-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "72-step-n", "layout": "prose", "text": "Meanwhile, I hold on to the colours of some stockings, the light of a car sliding over the floor, a facade with a stone arch, a dance on a circle of light, dry leaves fallen on the ground, glances, smiles, my partner just woken up, and the serene certainty that everything will end well." }
         }
       }
     },
@@ -1168,10 +1168,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "73-hall-n", "layout": "title", "text": "One wonders: What's next??" },
-          "south": { "id": "73-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "73-hall-s", "layout": "prose", "text": "Something does not want me to go on. The shadow on the ceiling wants to convince me there is nothing there, that I should not look out of the window, there is nothing there (it whispers, humming), only pain in your eyes, the blindness. Go back to the shadow, your friend, it is safe. Don't you remember?" }
         },
         "roots-step": {
-          "north": { "id": "73-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "73-step-n", "layout": "prose", "text": "Walk along the pavement, sit with your back straight, iron your shirts, diet, put on matching socks, feel ashamed, be afraid and scratch your back! It is not so hard, you did it yesterday. Stop looking out of the window!! Out there there is nothing, only forbidden freedom. Look! A new shadow!" }
         }
       }
     },
@@ -1182,10 +1182,10 @@
       "panels": {
         "roots-hall": {
           "north": { "id": "74-hall-n", "layout": "title", "text": "Om Mani Padme Hum..." },
-          "south": { "id": "74-hall-s", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "south": { "id": "74-hall-s", "layout": "prose", "text": "I thought about telling you about my enlightenment experience. I wore an Om symbol on the back of my neck. With that symbol engraved, I invited my little sister, 16 years old, on a hallucinogen trip to Ortigueira, the festival that gathers a parallel universe of 12,000 tents." }
         },
         "roots-step": {
-          "north": { "id": "74-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "74-step-n", "layout": "prose", "text": "On the first night, in front of a bonfire, we took a good dose of mushrooms from my own harvest. The trip began beautifully. My sister was the last one it hit, but when it started she could not believe it. I followed a safe and familiar path of fire." }
         }
       }
     },
@@ -1195,10 +1195,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "75-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "75-hall-n", "layout": "prose", "text": "The sand looked like water, stars were raining from the sky and the sea dedicated its song to us. I felt safe and without limits. I performed some capoeira acrobatics, disappointed at how easy it was. But in that state, I felt the usual unease in my approaches to the limits of existence." }
         },
         "roots-step": {
-          "north": { "id": "75-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "75-step-n", "layout": "prose", "text": "Something inside me pushed me again: «Take advantage, now, look for the truth in yourself». I convinced them to go back to the camp. But something was wrong, it was no longer all under control, I felt lost. I lit the fire. But nearby, a group of drunks shouted for our expanded perception." }
         }
       }
     },
@@ -1208,10 +1208,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "76-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "76-hall-n", "layout": "prose", "text": "Our realities melted into one single mind. Their phrases mixed with our conversation. I needed to move, something pushed me and I stood up. I walked away, I immersed myself in the beauty of the last light that illuminates the world, before the shadow makes its presence felt and then there is nothing..." }
         },
         "roots-step": {
-          "north": { "id": "76-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "76-step-n", "layout": "prose", "text": "I heard one of the drunks answering my thoughts. I turned, began to laugh and said: «hahaha, you don't exist, my mind created you». They were confused; I could feel them sensing the whole of my mind. But I felt fear. There were at least 6 of them, turning nasty and raising their voices. I felt more fear." }
         }
       }
     },
@@ -1221,10 +1221,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "77-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "77-hall-n", "layout": "prose", "text": "The nightmare began. My rational mind told me my sister was safe. But fear made me hear the other group's conversation. In my mind, my sister accepted their offer and decided to go with them. I peered out, overcame my fear a little, and looked: only darkness, the bonfire out, shouting, laughter, and little else." }
         },
         "roots-step": {
-          "north": { "id": "77-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "77-step-n", "layout": "prose", "text": "I was afraid to ask and find my sister not in her tent, so I chose the faith of sanity. Two girls passed nearby saying: «Hi guys, do you want to get together?». I took the chance to ask, heart in my mouth: «did you hear that?». They answered: «yes dude, I'm freaking out so much»." }
         }
       }
     },
@@ -1234,10 +1234,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "78-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "78-hall-n", "layout": "prose", "text": "I was certain that everything had been unreal. My mind expanded and suddenly I was Ortigueira. The most absolute silence fell. I thought: «if I am Ortigueira, I am going to provoke a Scream». The scream is a wonderful effect of the festival: someone starts shouting and those around imitate it." }
         },
         "roots-step": {
-          "north": { "id": "78-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "78-step-n", "layout": "prose", "text": "The scream began... I WAS the scream! I felt myself running among the thousands of throats of the festival... the thousands of souls were me, and my mind was theirs... I thought: «I am inside all minds, can you hear what I think?». And I heard: «yeeeees, we hear you». People murmured in amazement." }
         }
       }
     },
@@ -1247,10 +1247,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "79-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "79-hall-n", "layout": "prose", "text": "I could see, feel, hear!!! but I did not quite believe it. I thought: «If you can hear me, say Hello!!», and I heard half a dozen voices saying «Helloooo!». Fear returned. I feared I was not good enough. Being Ortigueira was a great responsibility. Another mind arrived and took over." }
         },
         "roots-step": {
-          "north": { "id": "79-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "79-step-n", "layout": "prose", "text": "I was no longer Ortigueira, but my mind was very expanded and I began to travel between existences. There was a limited number of minds creating other existences. They appeared as headless heads, and when I entered, I discovered immense universes. I was the mind of those universes, but then they threw me out." }
         }
       }
     },
@@ -1260,10 +1260,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "80-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "80-hall-n", "layout": "prose", "text": "I kept travelling until I found a world of suffering that nobody threw me out of. I felt a beating, but I was only a spectator. I came back to the night of San Juan and felt I was still there, that I had dreamed everything on that trip. My mind became chaos, and the fear came back with more force." }
         },
         "roots-step": {
-          "north": { "id": "80-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "80-step-n", "layout": "prose", "text": "Trapped in a whirlwind, thousands of images circled before me. I was going mad, feeling as if I would never again exist outside that whirlwind of chaos and fear. I did not want to be like this for the rest of my life. I thought: «That's it: kill yourself!». My hands came up to my throat. Then it stopped." }
         }
       }
     },
@@ -1273,10 +1273,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "81-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "81-hall-n", "layout": "prose", "text": "«Everything passes, this will pass», I thought, and began to calm down... In the distance I heard Chambao... «let yourself go... with the sensations...». The music was delicious, it filled me with joy. I knew it was my mind that had made it sound. There was nothing left to fear. I relaxed and let the music carry me." }
         },
         "roots-step": {
-          "north": { "id": "81-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "81-step-n", "layout": "prose", "text": "As if rocked by a choir of angels, I felt myself being carried... suddenly a music infinitely more beautiful began to sound... like bells... endless choirs with infinite beauty, creating the most beautiful harmony ever heard. I felt myself rising in an ecstasy of light... I felt I was arriving somewhere..." }
         }
       }
     },
@@ -1286,10 +1286,10 @@
       "blank": true,
       "panels": {
         "roots-hall": {
-          "north": { "id": "82-hall-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "82-hall-n", "layout": "prose", "text": "They were beings like stuffed toy animals. There was too much light, but a feeling of infinite light, friendship and love came from them. They witnessed my decision: «I want to go to the very end». I felt them nod. Then. I felt it. It was I. The Sound of Silence. I felt how I Was... and how I returned to Being." }
         },
         "roots-step": {
-          "north": { "id": "82-step-n", "layout": "prose", "text": "PENDING — to be reviewed." }
+          "north": { "id": "82-step-n", "layout": "prose", "text": "Like heartbeats of Being, I felt each infinite instant Was. In the midst of silence, I felt everything. They were, they Were. Each one absolute, without further definition, Was. I returned to my body. The next day I told him. He was not surprised; he just said: «Of course, it's the symbol you wear on your neck»." }
         }
       }
     }

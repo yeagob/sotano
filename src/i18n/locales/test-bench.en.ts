@@ -3,6 +3,10 @@
 
 export const TEST_BENCH_EN = {
   'test.tab': 'Test',
+  'test.ego.enter': 'Floor 10 · Ego',
+  'test.ego.hint': 'Opens a scratch run in another tab. Your saved run and achievements are untouched.',
+  'test.ego.exit': 'Exit Ego test',
+  'test.ego.encounter': 'Go to the Ego encounter',
   'test.title': 'Test bench',
   'test.hide': 'Hide',
   'test.where.floor': 'Now: floor {n}, {name}',
@@ -39,6 +43,8 @@ export const TEST_BENCH_EN = {
   'test.sky.hint': 'Floors 1 to 5 and Totality stand you at the foot of the floor’s route, Totality at its first checkpoint. Nothing is won: the guardian is still there.',
   'test.items': 'Practices',
   'test.items.all': 'Give all',
+  'test.items.lateGame': 'Simulate late game',
+  'test.items.lateGameResult': 'Added: {practices} practices, {bombs} bombs, {keys} keys. Hearts: {blood} blood, {stone} stone, {blue} blue.',
   'test.items.search': 'Find a practice by name or id',
   'test.items.none': 'No practice matches.',
   'test.items.hint': 'A practice’s button gives it with its banner; Give all adds every practice without banners.',

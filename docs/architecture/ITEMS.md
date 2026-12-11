@@ -107,7 +107,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `prescience` | Flag (0 or 1): the minimap shows every room of the floor and a gold mark on each room that holds a practice. `Hud.updateMap` reads it and `Hud.drawMap` draws through `knownRooms` and `practiceRooms` (`game/minimap.ts`). Given by Prescience ([PRESCIENCE](../design/not-built/practices/PRESCIENCE.md)); not echoable (its only pool is `secret`) |
 | `triad`, `spiral` | Flags (0 or 1) that give each intention a formation of three strands (`IntentSpec.formation`, built by `intentFromStats`): a triangle that widens over the flight, and a helix that turns. See [practices](../design/not-built/practices/README.md) |
 
-`value = clamp((base + Σ add) × Π mul, min, max)`, then `final` overrides. A stat is never mutated in place, so removing an item can't leave residue. The stats panel (Tab) shows all of them; the pickup banner shows exactly what changed.
+`value = clamp((base + Σ add) × Π mul, min, max)`, then `final` overrides and is clamped too. The multipliers of one practice's held copies are one step each: copies above 1 add their increments (two ×2 give ×3), copies below 1 compound (two ×0.7 give ×0.49). Every stat has a cap in `STAT_LIMITS` (STACKING-DEFAULT). A stat is never mutated in place, so removing an item can't leave residue. The stats panel (Tab) shows all of them; the pickup banner shows exactly what changed. Each modifier in the pause menu’s practice detail shows its icon, the same localized stat name as the stats panel, and the unchanged value.
 
 ### Events (`src/game/events.ts`)
 
@@ -238,7 +238,7 @@ on gain / lose / restore / new floor:
 - **Potions** are such a source. A drunk potion's stat modifiers sit on the same stat sheet under `potion:<id>`, one source per potion, installed and removed by `PotionEffects` (`src/game/potion-effects.ts`), never by the inventory. Drinking an active potion again replaces its source and refreshes its count. Each timed potion lasts active gameplay seconds independently of room and floor transitions; a new run clears them all. Remaining and total time persist in the run save. Potions have no hooks yet: the Questioning Tincture's lock is read by the core at the door and the chest. The Rebirth Draught (`rebirth: true`) is the one potion the core treats apart: drinking it opens the offer card (`Game.askRebirth`), no `drink` event is emitted for it, and a yes starts a new run that keeps the held practices through `Inventory.serialize()`/`restore()`, never through `onGain` (`docs/design/built/practices/potions/IN-HAND-AND-REBIRTH.md`).
 - `onGain` runs once, from `gain()`. Rebuilds and restores never run it again.
 - `gain()` returns the stat diff and the synergies that just switched on; the HUD shows both in the pickup banner.
-- Picking up a duplicate is allowed (two instances, stats stack).
+- Picking up a duplicate is allowed (two instances, stats stack). A practice stacks by default: only `stackable: false` marks one held at most once (`isStackable`, `src/items/types.ts`). A stackable practice stays in the pools once gained (`ItemPools.gained`); a single one leaves them. See [STACKING](../design/built/practices/STACKING.md).
 
 ## 7. Storing
 

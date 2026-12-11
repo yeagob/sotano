@@ -17,11 +17,11 @@ When one thought rings true, the ones near it start to hum.
 
 ## What it does
 
-When you fire an intention, every other intention in flight in your room adds 1% damage to it. Four others make it 4% stronger; none, nothing. The count is taken at the moment of the shot, and the bonus applies to every intention of a volley.
+When you fire an intention, every other intention in flight in your room adds 1% force to it. Four others make it 4% stronger; none, nothing. The count is taken at the moment of the shot, and the bonus applies to every intention of a volley.
 
 ## Stats and events
 
-- when you fire (`fire`, priority 90, after the other shot changes): damage × (1 + 0.01 × the other intentions in flight in your room, `intentsHere`). Intentions in flight in other rooms do not count.
+- when you fire (`fire`, priority 90, after the other shot changes): force × (1 + 0.01 × the other intentions in flight in your room, `intentsHere`). Intentions in flight in other rooms do not count.
 
 ## Synergies and chakra
 

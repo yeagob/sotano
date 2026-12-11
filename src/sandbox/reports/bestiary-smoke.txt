@@ -46,90 +46,82 @@ t 0 (0.0 s)
   cubes — · pickups 0
 
 t 300 (5.0 s)
-  player hp 24/24 · at 10.1 -1.0 6.9 · hand [brick brick] · bombs 99 · keys 99
+  player hp 24/24 · at 10.0 -1.0 6.9 · hand [brick brick] · bombs 99 · keys 99
   autopilot#2 hp 30.0/30 · projection · at 2.5 0.0 1.3
-  craving#3 hp 23.9/27 · projection · at 6.7 0.0 6.3
-  impulse#4 hp 19.3/22 · projection · at 9.8 0.0 6.2
-  avoidance#5 hp 20.0/20 · projection · at 11.5 0.0 2.5
+  craving#3 hp 27.0/27 · projection · at 6.8 0.0 6.5
+  impulse#4 hp 22.0/22 · projection · at 9.8 -0.9 6.3
+  avoidance#5 hp 20.0/20 · projection · at 13.6 0.4 3.1
   procrastination#6 hp 36.0/36 · projection · at 12.3 0.0 4.7
-  distraction#7 hp 12.0/12 · projection · at 9.2 -0.8 7.3
+  distraction#7 hp 12.0/12 · projection · at 9.2 -2.2 7.3
   undertow#8 hp 28.0/28 · projection · at 5.9 0.0 5.5
-  scarcity#10 hp 30.0/30 · projection · at 2.1 0.0 0.9
-  resentment#11 hp 12.0/28 · projection · at 10.1 -1.0 6.9
+  scarcity#10 hp 30.0/30 · projection · at 3.5 0.0 3.2
+  resentment#11 hp 11.9/28 · projection · at 10.0 -1.0 6.9
   gloom#12 hp 28.0/28 · projection · at 14.5 3.2 5.5
   second-guessing#13 hp 52.0/52 · projection · at 11.9 0.0 5.5
-  backlog#15 hp 115.0/120 · projection · at 7.2 0.0 8.4
+  backlog#15 hp 120.0/120 · projection · at 7.4 0.0 8.5
   noise#16 hp 1.0/11 · projection · at 7.6 1.0 5.2
-  perfectionism#17 hp 28.0/28 · projection · at 10.6 0.0 6.7
+  perfectionism#17 hp 28.0/28 · projection · at 10.3 -1.0 6.8
   not-yet#18 hp 112.0/112 · projection · at 11.5 0.0 7.4
   comparison#19 hp 60.0/60 · projection · at 16.0 0.0 6.8
   hall-of-mirrors#20 hp 44.0/44 · projection · at 2.5 0.0 11.5
   paralysis#21 hp 100.0/100 · projection · at 5.5 0.0 11.5
   margin#22 hp 117.0/117 · projection · at 8.5 0.0 11.5
-  tribunal#23 hp 212.7/216 · projection · at 12.7 0.0 11.7
+  tribunal#23 hp 212.9/216 · projection · at 12.7 0.0 11.7
   dread#24 hp 112.0/112 · projection · at 14.5 0.0 11.5
   reactivity#25 hp 72.0/72 · projection · at 15.5 0.0 11.2
   sulk#26 hp 36.0/36 · projection · at 2.5 0.0 12.5
   shoulds#27 hp 32.0/32 · projection · at 5.5 0.0 13.5
-  dogma#28 hp 120.0/120 · projection · at 8.5 0.0 12.5
+  dogma#28 hp 116.8/120 · projection · at 8.5 0.0 12.8
   burnout#29 hp 130.0/130 · projection · at 10.1 -1.0 6.9
   spark#30 hp 34.0/34 · projection · at 12.6 0.0 8.7
   pretence#31 hp 32.0/32 · projection · at 11.5 0.0 7.5
-  shortcut#32 hp 18.0/18 · projection · at 2.5 0.0 17.5
-  numbness#33 hp 60.0/60 · projection · at 5.5 0.0 17.5
-  cynicism#34 hp 52.0/52 · projection · at 8.5 0.0 17.5
-  isolation#35 hp 72.0/72 · projection · at 11.5 0.0 17.5
+  shortcut#32 hp 8.0/18 · projection · at 2.5 0.0 17.5
+  numbness#33 hp 50.0/60 · projection · at 5.5 0.0 17.5
+  cynicism#34 hp 42.0/52 · projection · at 8.5 0.0 17.5
+  isolation#35 hp 62.0/72 · projection · at 11.5 0.0 17.5
   what-if#36 hp 143.0/143 · projection · at 12.2 1.2 12.9
-  doubt#37 hp 36.0/36 · projection · at 17.5 0.0 17.5
-  critic#38 hp 18.0/18 · projection · at 2.5 0.0 20.5
-  panic#39 hp 14.0/14 · projection · at 5.5 0.0 20.5
+  doubt#37 hp 26.0/36 · projection · at 17.5 0.0 17.5
+  critic#38 hp 8.0/18 · projection · at 2.5 0.0 20.5
+  panic#39 hp 4.0/14 · projection · at 5.5 0.0 20.5
   blocks ice 21
   elements —
-  cubes brick 12 · ice 5 · pickups 1
-  events actorDamage:backlog<kick 2 · actorDamage:craving<kick 1 · actorDamage:impulse<kick 1 · actorDamage:noise<explosion 1 · actorDamage:perfectionism<explosion 1 · actorDamage:perfectionism<kick 1 · actorDamage:resentment<explosion 1 · actorDamage:resentment<kick 1 · actorDamage:tribunal<kick 1 · actorDeath:alarm 1 · actorDeath:rumination 1 · blockBreak:brick 14 · blockBreak:ice 5 · blockDamage:brick 15 · blockDamage:ice 5 · blockLoot:brick 14 · blockLoot:ice 5 · explosion 1 · kick:brick 4 · land 1 · roomEnter 1 · touchCube:brick 6
+  cubes brick 11 · ice 5 · pickups 1
+  events actorDamage:critic<suffocate 5 · actorDamage:cynicism<suffocate 5 · actorDamage:dogma<kick 1 · actorDamage:doubt<suffocate 5 · actorDamage:isolation<suffocate 5 · actorDamage:noise<explosion 1 · actorDamage:numbness<suffocate 5 · actorDamage:panic<suffocate 5 · actorDamage:perfectionism<explosion 1 · actorDamage:resentment<explosion 1 · actorDamage:resentment<kick 1 · actorDamage:rumination<fire 1 · actorDamage:shortcut<suffocate 5 · actorDamage:tribunal<kick 1 · actorDeath:alarm 1 · actorDeath:rumination 1 · blockBreak:brick 14 · blockBreak:ice 5 · blockDamage:brick 15 · blockDamage:ice 5 · blockLoot:brick 14 · blockLoot:ice 5 · elementEnter:rumination:lava 1 · elementLeave:rumination:lava 1 · explosion 1 · land 1 · roomEnter 1 · touchCube:brick 2
 
 t 900 (15.0 s)
-  player hp 24/24 · at 8.4 -2.0 7.7 · hand [brick brick] · bombs 99 · keys 99
+  player hp 24/24 · at 8.8 -7.0 7.6 · hand [brick brick] · bombs 99 · keys 99
   autopilot#2 hp 30.0/30 · projection · at 6.8 0.0 1.1
-  craving#3 hp 23.9/27 · projection · at 11.4 1.4 9.0
-  impulse#4 hp 19.3/22 · projection · at 8.4 -2.0 7.7
-  avoidance#5 hp 20.0/20 · projection · at 11.5 0.0 2.5
-  procrastination#6 hp 36.0/36 · projection · at 8.4 -2.0 7.7
-  distraction#7 hp 7.9/12 · projection · at 8.7 -0.8 7.3
-  undertow#8 hp 28.0/28 · projection · at 8.4 0.0 7.7
-  scarcity#10 hp 30.0/30 · projection · at 1.1 0.0 1.4
-  resentment#11 hp 17.3/40.32 · projection · at 8.4 -1.0 7.7
+  craving#3 hp 27.0/27 · projection · at 11.6 0.0 8.7
+  avoidance#5 hp 20.0/20 · projection · at 14.4 0.0 2.2
+  undertow#8 hp 28.0/28 · projection · at 8.8 -1.0 7.6
+  scarcity#10 hp 30.0/30 · projection · at 9.2 0.0 4.7
   gloom#12 hp 28.0/28 · projection · at 14.5 3.2 5.5
-  second-guessing#13 hp 52.0/52 · projection · at 8.4 -1.0 7.7
-  backlog#15 hp 115.0/120 · projection · at 8.4 0.0 7.7
-  noise#16 hp 1.0/11 · projection · at 7.8 1.0 6.2
-  perfectionism#17 hp 28.0/28 · projection · at 8.4 -1.0 7.7
-  not-yet#18 hp 112.0/112 · projection · at 8.4 0.0 7.7
-  comparison#19 hp 60.0/60 · projection · at 12.6 0.0 3.6
+  backlog#15 hp 114.6/120 · projection · at 8.8 -1.0 7.6
+  not-yet#18 hp 111.2/112 · projection · at 8.8 -1.0 7.6
+  comparison#19 hp 60.0/60 · projection · at 12.8 0.0 3.4
   hall-of-mirrors#20 hp 44.0/44 · projection · at 2.5 0.0 11.5
   paralysis#21 hp 100.0/100 · projection · at 5.5 0.0 11.5
   margin#22 hp 117.0/117 · projection · at 8.5 0.0 11.5
-  tribunal#23 hp 212.7/216 · projection · at 12.7 0.0 11.7
+  tribunal#23 hp 212.9/216 · projection · at 12.7 0.0 11.7
   dread#24 hp 112.0/112 · projection · at 14.5 0.0 11.5
-  reactivity#25 hp 72.0/72 · projection · at 9.4 -1.0 8.7
+  reactivity#25 hp 65.0/72 · projection · at 10.9 0.0 8.6
   sulk#26 hp 36.0/36 · projection · at 2.5 0.0 12.5
   shoulds#27 hp 32.0/32 · projection · at 5.5 0.0 13.5
-  dogma#28 hp 120.0/120 · projection · at 8.5 0.0 12.5
-  burnout#29 hp 130.0/130 · projection · at 8.4 -2.0 7.7
-  spark#30 hp 34.0/34 · projection · at 8.4 -2.0 7.7
-  pretence#31 hp 32.0/32 · projection · at 8.4 -1.0 7.7
-  shortcut#32 hp 18.0/18 · projection · at 2.5 0.0 17.5
-  numbness#33 hp 60.0/60 · projection · at 5.5 0.0 17.5
-  cynicism#34 hp 52.0/52 · projection · at 8.5 0.0 17.5
-  isolation#35 hp 72.0/72 · projection · at 11.5 0.0 17.5
-  what-if#36 hp 143.0/143 · projection · at 8.4 1.2 7.7
-  doubt#37 hp 36.0/36 · projection · at 17.5 0.0 17.5
-  critic#38 hp 18.0/18 · projection · at 2.5 0.0 20.5
-  panic#39 hp 14.0/14 · projection · at 5.5 0.0 20.5
+  dogma#28 hp 116.8/120 · projection · at 8.5 0.0 12.8
+  burnout#29 hp 69.8/130 · projection · at 8.8 -7.0 7.6
+  numbness#33 hp 30.0/60 · projection · at 5.5 0.0 17.5
+  cynicism#34 hp 22.0/52 · projection · at 8.5 0.0 17.5
+  isolation#35 hp 42.0/72 · projection · at 11.5 0.0 17.5
+  what-if#36 hp 143.0/143 · projection · at 8.8 1.2 7.6
+  doubt#37 hp 6.0/36 · projection · at 17.5 0.0 17.5
+  procrastination-c#42 hp 3.0/3 · projection · at 7.4 -2.2 7.5
+  procrastination-c#43 hp 3.0/3 · projection · at 8.8 -2.2 7.5
+  procrastination-c#44 hp 3.0/3 · projection · at 8.8 -2.2 7.5
+  procrastination-c#45 hp 3.0/3 · projection · at 10.2 -2.2 7.5
   blocks ice 21
   elements —
-  cubes brick 12 · ice 5 · pickups 1
-  events actorDamage:distraction<kick 1 · blockDamage:brick 1 · land 1
+  cubes brick 11 · ice 5 · pickups 8
+  events actorDamage:backlog<kick 2 · actorDamage:burnout<fire 7 · actorDamage:burnout<kick 1 · actorDamage:critic<suffocate 4 · actorDamage:cynicism<suffocate 10 · actorDamage:distraction<fire 2 · actorDamage:doubt<suffocate 10 · actorDamage:impulse<fire 3 · actorDamage:isolation<suffocate 10 · actorDamage:noise<fire 1 · actorDamage:not-yet<kick 1 · actorDamage:numbness<suffocate 10 · actorDamage:panic<suffocate 2 · actorDamage:perfectionism<fire 5 · actorDamage:pretence<fire 4 · actorDamage:procrastination-b<fire 2 · actorDamage:procrastination<fire 1 · actorDamage:reactivity<kick 2 · actorDamage:resentment<fire 2 · actorDamage:second-guessing<fire 7 · actorDamage:shortcut<suffocate 4 · actorDamage:spark<fire 5 · actorDeath:critic 1 · actorDeath:distraction 1 · actorDeath:impulse 1 · actorDeath:noise 1 · actorDeath:panic 1 · actorDeath:perfectionism 1 · actorDeath:pretence 1 · actorDeath:resentment 1 · actorDeath:second-guessing 1 · actorDeath:shortcut 1 · actorDeath:spark 1 · bedrockTouch 1 · elementEnter:burnout:lava 1 · elementEnter:distraction:lava 1 · elementEnter:impulse:lava 1 · elementEnter:noise:lava 1 · elementEnter:perfectionism:lava 1 · elementEnter:player:lava 1 · elementEnter:pretence:lava 1 · elementEnter:procrastination-b:lava 2 · elementEnter:procrastination:lava 1 · elementEnter:resentment:lava 1 · elementEnter:second-guessing:lava 1 · elementEnter:spark:lava 1 · enemySpawn:procrastination-b 2 · enemySpawn:procrastination-c 4 · projectionDestroyed 11
 
 map t 900 · h 0
   ..........I.........

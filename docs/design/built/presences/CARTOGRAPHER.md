@@ -6,7 +6,7 @@ Built. A dweller of knowing where you stand: it waits in one quiet room of one s
 
 - **Pattern:** knowing where you stand.
 - **Health:** one point, which nothing removes (as every presence).
-- **Kind:** a dweller. It keeps its place until both requests are resolved.
+- **Kind:** a dweller that leaves once its requests are resolved (owner, #640). On a floor with no secret, it leaves on the chart. On a floor with a secret, it leaves once both the chart and the secret's room are done.
 
 ## Where it is
 

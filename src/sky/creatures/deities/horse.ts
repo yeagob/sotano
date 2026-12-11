@@ -23,6 +23,7 @@ import {
   type AttackDef, type CustomState, type DeityCtx, type DeityDef, type DeityRule, type Parts, type Place,
   type SkyActor, type SkyCue, type SkyWorldApi, type Vec3,
 } from '../../types';
+import { DEITY_WORDS } from './words';
 
 // ───────────────────────── targets (HORSE.md B2, B3, B3b, B4, B9) ─────────────────────────
 
@@ -1172,6 +1173,7 @@ export const horseDeity: DeityDef = {
   won: {
     toast: 'toast.horseWon',
     gift: 'triple-jump',
+    words: DEITY_WORDS.horse,
     // it changes its attitude (provisional, owner 2026-11-03): it stops leaping away, and the wind stops
     play: ctx => {
       const b = brainOf(ctx);

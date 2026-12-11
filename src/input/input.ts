@@ -241,6 +241,9 @@ export class Input {
   /** Touch's crouch swipe (and any other toggle source): flips the crouch latch. */
   toggleCrouch() { this.crouchLatch = !this.crouchLatch; }
 
+  /** Switches the crouch latch off: a crouch spent on a verb (stepping off a tame worm, #648) leaves the body standing. */
+  releaseCrouch() { this.crouchLatch = false; }
+
   crouchSwitchPressed(): boolean { return !!BINDING.crouch.keyboard.toggle?.some(k => this.pressed.has(k)); }
 
   private raw(a: Action): boolean {

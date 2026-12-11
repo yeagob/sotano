@@ -177,6 +177,8 @@ export interface ItemDef extends Effect {
   teaching?: string;
   /** The book, course, technique or therapy that inspired it (credited, never used as the name). */
   inspiredBy?: string;
+  /** Keep the source in the catalogue, but omit it from the in-game practice cards. */
+  hideVisibleCredit?: true;
   /** Pools it can drop from, with a weight in each. */
   pools: Partial<Record<PoolName, number>>;
   /** Enters normal runtime loot without changing already-versioned seeded pedestal and Roots assignments. */
@@ -196,6 +198,10 @@ export interface ItemDef extends Effect {
   quality: 0 | 1 | 2 | 3 | 4;
   /** Unique or special (issue #347): a unique practice lives only in its 'secret' pool and is handed out by its place. */
   rarity?: Rarity;
+  /** Stacks by default (STACKING-DEFAULT, docs/design/not-built/practices/STACKING-DEFAULT.md): a held copy's stats,
+   *  hooks and `onGain` install again for every copy, and the practice stays in the pools once taken. `false` marks a
+   *  practice held at most once; use `isStackable` to read it (absent is stackable). */
+  stackable?: boolean;
   /** 12×12 pixel-art icon: rows of palette keys ('.' = transparent). */
   icon: ItemIcon;
   /** Stacks (docs/design/built/practices/STACKING.md): each held copy counts its own stacks; every
@@ -209,6 +215,9 @@ export interface ItemIcon {
   rows: string[];
   palette: Record<string, number>;
 }
+
+/** Whether a practice may be held as several copies (the engine default is yes: only `stackable: false` says no). */
+export const isStackable = (d: Pick<ItemDef, 'stackable'>): boolean => d.stackable !== false;
 
 /** A synergy requirement: an item id, or "at least `count` (default 1) items tagged `tag`". */
 export type Req = string | { tag: string; count?: number };

@@ -9,6 +9,7 @@ import { carriedDef } from '../content/potions';
 import type { Carried } from '../entities/player';
 import { materialTexture } from './atlas';
 import { glowTexture, iconTexture } from './icons';
+import type { CubeCharge } from '../physics/rapport-charge';
 
 // The hands (docs/art/DECISIONS.md §9): skin (a player setting later; t3 today), the knitted
 // jumper from the house above with a cuff band, a thumb so it reads as a hand. Whole texels.
@@ -43,6 +44,16 @@ function arm(side: 1 | -1): THREE.Group {
   return g;
 }
 
+/** Tiny electric motes live in cube-local space and follow the cube through bobbing and placement. */
+function cubeSparks() {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3));
+  const points = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.025, color: pal('light.core'), transparent: true, depthWrite: false }));
+  points.visible = false;
+  points.frustumCulled = false;
+  return points;
+}
+
 export class Hands {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
@@ -51,6 +62,9 @@ export class Hands {
   /** The top block (or part) of your hand rides in the left hand; the next one (if you carry 2+) in the right. */
   private block: THREE.Mesh;
   private second: THREE.Mesh;
+  private firstSparks = cubeSparks();
+  private secondSparks = cubeSparks();
+  private sparkTime = 0;
   private card: THREE.Mesh;
   private cardSecond: THREE.Mesh;
   private blockMats = new Map<number, THREE.Material>();
@@ -90,6 +104,8 @@ export class Hands {
     this.second.rotation.set(0.3, -0.6, -0.1);
     this.second.visible = false;
     this.right.add(this.second);
+    this.block.add(this.firstSparks);
+    this.second.add(this.secondSparks);
     this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28));
     this.card.position.copy(this.block.position);
     this.card.visible = false;
@@ -126,7 +142,8 @@ export class Hands {
   placed() { this.place = 1; }
 
   /** `held` = top of the hand (left), `second` = the one below it (right), 0 = none. */
-  update(dt: number, walkPhase: number, held: Carried | 0, second: Carried | 0 = 0) {
+  update(dt: number, walkPhase: number, held: Carried | 0, second: Carried | 0 = 0, charge: CubeCharge = 0, chargeSecond: CubeCharge = 0) {
+    this.sparkTime += dt;
     this.chargeGlow.visible = this.chargeK > 0;
     if (this.chargeK > 0) {
       const k = 0.08 + this.chargeK * 0.22;
@@ -183,6 +200,25 @@ export class Hands {
     const raising = this.holdT > 0;
     this.showCarried(this.block, this.card, held, !raising);
     this.showCarried(this.second, this.cardSecond, second, !raising);
+    this.drawCubeSparks(this.firstSparks, this.block.visible ? charge : 0);
+    this.drawCubeSparks(this.secondSparks, this.second.visible ? chargeSecond : 0);
+  }
+
+  private drawCubeSparks(sparks: ReturnType<typeof cubeSparks>, charge: CubeCharge) {
+    sparks.visible = charge > 0;
+    if (!charge) return;
+    const pos = sparks.geometry.getAttribute('position'), count = charge === 1 ? 3 : 8;
+    const t = this.sparkTime * (charge === 1 ? 3.2 : 5);
+    for (let i = 0; i < count; i++) {
+      const k = (t + i * 0.381966) % 1;
+      const angle = k * Math.PI * 2 + i * 2.39996;
+      const r = 0.17 + k * (charge === 1 ? 0.05 : 0.10);
+      pos.setXYZ(i, r * Math.cos(angle), (i % 3 - 1) * 0.14 + k * 0.11, r * Math.sin(angle));
+    }
+    pos.needsUpdate = true;
+    sparks.geometry.setDrawRange(0, count);
+    sparks.material.size = charge === 1 ? 0.021 : 0.032;
+    sparks.material.opacity = charge === 1 ? 0.80 : 1;
   }
 
   private setCarried(cube: THREE.Mesh, card: THREE.Mesh, c: Carried | 0) {

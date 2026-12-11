@@ -12,7 +12,7 @@ t 0 (0.0 s)
 t 30 (0.5 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices eyecontact · synergies —
-  doubt#2 hp 22.3/24 · projection · at 6.9 0.0 0.4
+  doubt#2 hp 27.5/24 · projection · at 6.9 0.0 0.4
   blocks stone 1
   elements —
   cubes — · pickups 0
@@ -21,7 +21,7 @@ t 30 (0.5 s)
 t 60 (1.0 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices eyecontact · synergies —
-  doubt#2 hp 22.3/24 · projection · at 6.2 0.0 0.4
+  doubt#2 hp 27.5/24 · projection · at 6.2 0.0 0.4
   blocks stone 1
   elements —
   cubes — · pickups 0
@@ -29,7 +29,7 @@ t 60 (1.0 s)
 t 240 (4.0 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices eyecontact · synergies —
-  doubt#2 hp 22.3/24 · projection · at 2.8 0.0 2.2
+  doubt#2 hp 27.5/24 · projection · at 2.8 0.0 2.2
   blocks stone 1
   elements —
   cubes — · pickups 0

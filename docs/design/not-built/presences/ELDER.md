@@ -2,7 +2,7 @@
 
 # The Elder
 
-Status: **partly built**. The Elder waits on one seeded floor from floor 5 and reads one page of the book to the player, block by block ([built/presences/ELDER.md](../../built/presences/ELDER.md)). The parts below are not built.
+Status: **partly built**. The Elder waits on one seeded floor from floor 5 and reads one page of the book to the player, message by message ([built/presences/ELDER.md](../../built/presences/ELDER.md)). The parts below are not built.
 
 A dweller of what was taught, and what the player chose to keep of it. In the design it waits in a quiet vault of the Ledger Halls.
 

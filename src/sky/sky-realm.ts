@@ -66,6 +66,10 @@ export class SkyRealm implements SkyRealmApi {
 
   readonly creatures: SkyCreatures;
   onCloudWin: ((animal: Animal) => void) | null = null;
+  /** Every guardian won, in every kind of run (the Panda opens the vegan book, issue #379). Only a win fires it. */
+  onGuardianWon: ((animal: Animal) => void) | null = null;
+  /** A deity was won, in every kind of run (the game emits `deityWon` for its achievement, issue #361). */
+  onDeityWon: ((animal: Animal, floor: FloorIndex) => void) | null = null;
   private readonly world: SkyWorldApi;
   private readonly regrowth: Regrowth;
   private readonly ownership: Ownership;
@@ -84,6 +88,8 @@ export class SkyRealm implements SkyRealmApi {
   private readonly spawners: MinionSpawner[] = [];
   private tower: Tower | null = null;
   private unityEntered = false;
+  /** Separate from actual guardian victories: only the completed Ego route may use this. */
+  private egoLanding = false;
   /** The ending of illumination: the last checkpoint rises into the Sun when the leap of faith enters it, once the five guardians are won. */
   private readonly rise: Ascension;
   private platformView: RisingPlatformView | null = null;
@@ -106,6 +112,8 @@ export class SkyRealm implements SkyRealmApi {
     this.creatures = creatures;
     for (const f of plans.floors) this.addStage(f);
     this.creatures.onWon = (actor, floor) => {
+      this.onGuardianWon?.(actor.animal);
+      this.onDeityWon?.(actor.animal, floor);
       if (!this.frontier) { openGate(this.world, plans.tree, floor); return; }
       this.reveal(floor);
       this.onCloudWin?.(actor.animal);
@@ -209,10 +217,34 @@ export class SkyRealm implements SkyRealmApi {
    * carries them in); without them the Sun sends the player back to the base of the sky (the owner's rule, 2026-11-30).
    */
   enterUnity(): void {
-    if (!this.fiveWon) { this.host.expel(); return; }
+    if (!this.fiveWon && !this.egoLanding) { this.host.expel(); return; }
     this.unityEntered = true;
     // the leap of faith starts the rise: the jump into the Sun is what activates the ending (owner, 2026-11-30)
     if (this.rise.tryBegin(true, true)) this.beginRise();
+  }
+
+  /** Allow the Ego route to take the ordinary, jump-armed Sun threshold without granting deity wins. */
+  armEgoLanding(): void {
+    if(this.egoLanding)return;
+    this.egoLanding=true;
+    // Progressive Sky excludes Totality until real guardians win. This route needs only the actual final platform.
+    if(!this.frontier || this.frontier.complete)return;
+    const final=this.plans.totality.shapes[this.rise.last.id];
+    if(!final || final.k!=='box')return;
+    for(let y=final.y0;y<=final.y1;y++)for(let z=final.z0;z<=final.z1;z++)for(let x=final.x0;x<=final.x1;x++)
+      this.world.setStory(x,y,z,final.m);
+  }
+
+  /** Keep falls on the Ego-only last platform, without sending the player back to the clouds. */
+  recoverEgoLanding(): boolean {
+    if (!this.egoLanding || this.rise.started) return false;
+    const last = this.rise.last, player = this.host.player(), body = player.body;
+    if (body.y < last.y - 4) {
+      const f = footprint(last), x = (f.x0 + f.x1) / 2, z = (f.z0 + f.z1) / 2;
+      if (player.spawnAt) player.spawnAt(x, last.y + 0.02, z);
+      else Object.assign(body, { x, y: last.y + 0.02, z, vx: 0, vy: 0, vz: 0, onGround: false });
+    }
+    return true;
   }
 
   get enteredUnity(): boolean { return this.unityEntered; }
@@ -253,7 +285,7 @@ export class SkyRealm implements SkyRealmApi {
       this.flood(floor===3 && inBasin && !!e && !e.won && e.stage>=1);
     }
     // the ending of illumination (ILLUMINATION.md): while it runs, the ride carries the body and no fall is caught
-    if (this.rise.started) { this.rise.update(dt); this.ride(dt); } else this.updraft.update(dt);
+    if (this.rise.started) { this.rise.update(dt); this.ride(dt); } else if(!this.egoLanding)this.updraft.update(dt);
     this.threshold.update(dt);
     if (floor !== this.reachedFloor) {
       this.reachedFloor = floor;
@@ -312,6 +344,7 @@ export class SkyRealm implements SkyRealmApi {
 
   /** 0 the deck, 1–5 a guardian floor, 6 Totality. */
   floorAt(y: number): number {
+    if(this.egoLanding && y>=this.rise.last.y-5)return 6;
     if ((!this.frontier || this.frontier.complete) && y >= this.plans.totality.strata[0].y0) return 6;
     let floor = 0;
     for (const h of this.plans.tree.halls) if (y >= h.y0) floor = h.floor;

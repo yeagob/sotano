@@ -104,6 +104,18 @@ export class Particles {
     this.heartMesh.count = 0;
   }
 
+  /** Releases a transient scene's particle buffers and materials. */
+  dispose() {
+    this.clear();
+    for (const mesh of [this.mesh, this.heartMesh]) {
+      mesh.removeFromParent();
+      mesh.dispose();
+      mesh.geometry.dispose();
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const material of materials) material.dispose();
+    }
+  }
+
   hearts(x: number, y: number, z: number, color: number, n: number, radius = 0.5, size = 0.2) {
     for (let i = 0; i < n; i++) {
       if (this.heartList.length >= this.maxHearts) { this.heartList.shift(); this.heartRgb.shift(); }

@@ -226,14 +226,14 @@ describe('golden seed', () => {
     });
     let h = 0x811c9dc5;
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-    // G58 moves the fifth crown and its receiving room.
-    expect([GEN_VERSION, h.toString(16)]).toEqual([58, GOLDEN]);
+    // G59 moves the fifth-floor crown and its receiving room.
+    expect([GEN_VERSION, h.toString(16)]).toEqual([59, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
 const GOLDEN = 'b5bbdbd0';
 
-it('only a valid versioned v50–v52 link starts a legacy generator', () => {
+it('only a valid, replayable versioned link starts a legacy generator', () => {
   const code = encodeSeed(42);
   expect(sharedGeneration(code, '50')).toBe(50);
   expect(sharedGeneration(code, '51')).toBe(51);
@@ -242,8 +242,9 @@ it('only a valid versioned v50–v52 link starts a legacy generator', () => {
   expect(sharedGeneration(code, '54')).toBe(54);
   expect(sharedGeneration(code, '55')).toBe(55);
   expect(sharedGeneration(code, '56')).toBe(56);
-  expect(sharedGeneration(code, '57')).toBe(57);
-  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49'], [code, '59']]) {
-    expect(sharedGeneration(seed, v)).toBe(58);
+  expect(sharedGeneration(code, '57')).toBe(59);
+  expect(sharedGeneration(code, '58')).toBe(58);
+  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49']]) {
+    expect(sharedGeneration(seed, v)).toBe(59);
   }
 });

@@ -196,7 +196,9 @@ displaces the element (`set` clears `elem`). Breaking a block next to an element
   in place and burns for 8 burn ticks (0.5 s apart, 0.2 s beside lava; issue #612), then the game
   removes it through `breakBlock(kind 'fire')` (no loose cube) and a fire cell with level 6 is left
   in its place; fire decays 1 level per 0.5 s unless eternal; a burning block lights each flammable
-  neighbour with a chance per burn tick (`spreadChance`, `elements` stream, cosmetic timing is fx).
+  neighbour with a chance per burn tick (`spreadChance`, `elements` stream, cosmetic timing is fx). Green wood and foliage resist direct open fire; fire rarely passes from a burning
+  block into a green block with an open, unoccupied face. Spent green fuel leaves a brief
+  ember that cannot start a second green burn. The element byte, direct lava and dry crate fuel are unchanged (#849).
   A burning block the player breaks goes out with its fire.
 - Events (new, all in the contract test): `ignite` (cancellable), `materialReact` (cancellable,
   result changeable), `elementEnter` / `elementLeave` for actors (react only).

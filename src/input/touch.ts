@@ -148,7 +148,7 @@ export class TouchControls {
   private body: HTMLElement;
   /** The use button (owner, #376): one button for the active hand, throw and drink share it; `data-a` is what a press does now. */
   private use: HTMLElement;
-  private bodyStats = { crouch: false, dash: false };
+  private bodyStats = { crouch: false, dash: false, seated: false };
   private bodyGlyph = '';
   private tracks = new Map<number, Track>();
   /** The spread of the look pair at the last move (null when no pinch is going on). */
@@ -388,8 +388,8 @@ export class TouchControls {
 
   /** What the body button does now (context-button.ts), from the practices held, the crouch and the stick. */
   private bodyNow(): BodyChoice {
-    const { crouch, dash } = this.bodyStats;
-    return bodyChoice({ crouch, dash, crouched: crouch && this.input.held('crouch'), stickX: this.input.touchMove.x, stickY: this.input.touchMove.y });
+    const { crouch, dash, seated } = this.bodyStats;
+    return bodyChoice({ crouch, dash, seated, crouched: crouch && this.input.held('crouch'), stickX: this.input.touchMove.x, stickY: this.input.touchMove.y });
   }
 
   /** A press of the body button: it kneels, stands or dashes, whichever applies at this moment. */
@@ -401,10 +401,12 @@ export class TouchControls {
     else this.input.toggleCrouch();
   }
 
-  /** The body button exists only while a practice gives the crouch or the dash; its glyph is what a press would do. */
+  /** The body button exists only while a practice gives the crouch or the dash, or while seated on a tame worm's head
+   *  (its crouch steps off, #648); its glyph is what a press would do. */
   private updateBody(g: Game) {
     this.bodyStats.crouch = g.stats.get('crouch') >= 1;
     this.bodyStats.dash = g.stats.get('dash') >= 1;
+    this.bodyStats.seated = !!g.worm?.seated;
     const show = bodyShown({ ...this.bodyStats, crouched: false });
     this.body.hidden = !show;
     if (!show) {

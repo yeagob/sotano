@@ -6,7 +6,7 @@ import { Intents, intentFromStats } from '../src/combat/intents';
 // When a new event is added to GameEvents, TypeScript forces a sample payload here.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACHIEVEMENTS } from '../src/content/achievements';
+import { ACHIEVEMENTS, type AchievementEvent } from '../src/content/achievements';
 import { ITEMS } from '../src/content/items';
 import { SYNERGIES } from '../src/content/synergies';
 import { Rng } from '../src/core/rng';
@@ -36,6 +36,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   touchCube: () => ({ cube: 0, material: 1, held: 0, carry: 1, bomb: false, action: 'pickup' }),
   bombPlace: () => ({ fuse: 1.8 }),
   missileLaunch: () => ({ speed: 24, range: 40, polarity: 'positive' }),
+  looseCubeHit: () => ({ cube: 0, material: 1, chargeInstead: false }),
   kick: () => ({ cube: 0, material: 1, speed: 5, lift: 3, tags: new Set() }),
   throw: () => ({ cube: 0, material: 1, speed: 9, lift: 2, tags: new Set() }),
   drop: () => ({ material: 1, how: 'throw' }),
@@ -62,6 +63,8 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   brew: () => ({ potion: 'spring-tonic', iced: false, contents: 1, x: 0, y: 0, z: 0 }),
   drink: () => ({ potion: 'spring-tonic', rooms: 0 }),
   bossOvercome: () => ({ boss: 'resistance', floor: 1, how: 'destroyed', mastery: 0 }),
+  deityWon: () => ({ animal: 'panda', floor: 1 }),
+  egoGateOpened: () => ({ floor: 9 }),
   meditationComplete: () => ({ meditation: 'ground', source: 'roots', seconds: 20 }),
   cook: () => ({ meal: 'meal-small', part: 'flesh' }),
   playerDied: () => ({ floor: 0, source: 'bomb' }),
@@ -71,6 +74,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   bedrockTouch: () => ({ side: 'below' }),
   treeStory: () => ({ story: 'canopy' }),
   completionFull: () => ({ percent: 100 }),
+  completionPart: () => ({ part: 'floors' }),
   projectionConverted: () => ({ def: 'doubt', boss: false }),
   projectionDestroyed: () => ({ def: 'doubt', boss: false }),
   synergyOn: () => ({ synergy: 'embodied' }),
@@ -92,6 +96,14 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   intentElement: () => ({ intent: intent(), x: 1, y: 1, z: 1, element: 'lava' }),
   elementLeave: () => ({ target: 1, targetKind: 'player', def: 'player', element: 'water' }),
 };
+
+// These awards go straight to the tracker, not through the game event bus.
+const ACHIEVEMENT_SAMPLES = {
+  ...SAMPLES,
+  egoForgiven: () => ({}),
+  egoResolved: () => ({}),
+} satisfies Record<AchievementEvent, () => object> & typeof SAMPLES
+  & Record<Exclude<AchievementEvent, keyof GameEvents>, () => object>;
 
 function sandbox(overrides: Partial<HostApi> = {}) {
   const bus = createBus();
@@ -325,7 +337,7 @@ describe('synergy matrix', () => {
 describe('the achievement catalogue against the event samples', () => {
   it('every where field of every entry is a field of its event\'s sample payload', () => {
     for (const d of ACHIEVEMENTS) {
-      const sample = (SAMPLES as Record<string, () => object>)[d.on]();
+      const sample = ACHIEVEMENT_SAMPLES[d.on]();
       for (const field of Object.keys(d.where ?? {})) {
         expect(sample, `${d.id} waits on ${field}`).toHaveProperty(field);
       }

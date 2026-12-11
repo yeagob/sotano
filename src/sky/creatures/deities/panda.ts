@@ -29,6 +29,7 @@ import {
   CAPTURE_TIME, ExceptionKind, TELEGRAPH, type AttackDef, type Cell, type CustomState, type DeityCtx, type DeityDef, type DeityRule,
   type Parts, type SkyActor, type TelegraphSpec, type Vec3,
 } from '../../types';
+import { DEITY_WORDS } from './words';
 
 export const PANDA_CHASE: ChaseSpec = {
   keep: 8, near: 4.5, lift: 3.5, speed: 3.5, dash: 9, orbit: 0.3, dodge: 3.5, cool: 1.5, counter: 1, answer: 5,
@@ -942,6 +943,7 @@ export function makePandaDeity(only?: readonly Kind[]): DeityDef {
     won: {
       toast: 'sky.panda.won',
       gift: 'self-distancing',
+      words: DEITY_WORDS.panda,
       play(ctx) {
         const m = mindOf(ctx);
         m.won = true;

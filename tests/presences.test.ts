@@ -134,9 +134,9 @@ describe('presences: the Listener gives its reward (#65)', () => {
     expect(PRESENCE_TALK.gardener.drops).toBe(false);
   });
 
-  it('a Listener is a leaver, removed in the frame its drop appears; a Gardener stays', () => {
+  it('a Listener is a leaver, removed in the frame its drop appears; a Gardener leaves once its agreement is whole (#640)', () => {
     expect(leavesAfterOffer('listener')).toBe(true);
-    expect(leavesAfterOffer('gardener')).toBe(false);
+    expect(leavesAfterOffer('gardener')).toBe(true);
   });
 });
 

@@ -21,7 +21,7 @@ t 12 (0.2 s)
 t 120 (2.0 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 98 · keys 99
   practices drlauncher · synergies —
-  doubt#2 hp 18.3/24 · projection · at 6.9 0.0 3.5
+  doubt#2 hp 35.5/24 · projection · at 6.9 0.0 3.5
   blocks crate 3
   elements —
   cubes — · pickups 0

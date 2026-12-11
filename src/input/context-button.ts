@@ -15,6 +15,8 @@ export interface BodyState {
   /** The touch stick, x right and y up, each in -1..1. */
   stickX: number;
   stickY: number;
+  /** Seated on a tame worm's head (#648): a press is the crouch, and the crouch steps off. */
+  seated?: boolean;
 }
 
 /** What a press of the body button does: switch the crouch on, switch it off, dash, or nothing. */
@@ -23,17 +25,20 @@ export type BodyChoice = 'crouch' | 'stand' | 'dash' | null;
 /** The stick counts as moving past this share of its radius (the dash's flick return, gestures.ts). */
 export const BODY_MOVING = 0.3;
 
-/** Whether the body button is on screen: only while a practice gives the crouch or the dash. */
-export function bodyShown(s: Pick<BodyState, 'crouch' | 'dash' | 'crouched'>): boolean {
-  return s.crouch || s.dash || s.crouched;
+/** Whether the body button is on screen: while a practice gives the crouch or the dash, and while seated on a tame
+ *  worm's head, where it steps off (#648). */
+export function bodyShown(s: Pick<BodyState, 'crouch' | 'dash' | 'crouched' | 'seated'>): boolean {
+  return s.crouch || s.dash || s.crouched || !!s.seated;
 }
 
 /**
- * What a press does now, in this order: crouched, it stands you up; with the dash and the stick pushed (or without
+ * What a press does now, in this order: seated on a tame worm, the crouch (it steps off); crouched, it stands you up; with the dash and the stick pushed (or without
  * the crouch), it dashes; with the crouch, it kneels. So with both practices the button kneels while you stand
  * still and dashes while you move, as a slide comes out of a run in the shooters a phone player knows.
  */
 export function bodyChoice(s: BodyState): BodyChoice {
+  // seated on a tame worm the stick steers it: the press is always the crouch, which steps off (#648)
+  if (s.seated) return 'crouch';
   if (s.crouched) return 'stand';
   const moving = Math.hypot(s.stickX, s.stickY) >= BODY_MOVING;
   if (s.dash && (moving || !s.crouch)) return 'dash';

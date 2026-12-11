@@ -46,11 +46,11 @@ describe('the Mender: the first vault the player opens on its floor (MENDER.md, 
     expect(findPresenceOffer('echo', [3, a])).toEqual({ index: -1 });
   });
 
-  it('is a Give or Keep card (not a gift), with its own question, and it stays after the exchange (a dweller)', () => {
+  it('is a Give or Keep card (not a gift), with its own question, and it leaves once the Give is complete (owner, #640)', () => {
     expect(GIFT_OFFER.has('mender')).toBe(false);
     expect(PRESENCE_OFFER_QUESTION.mender).toBe('presence.offer.mender.question');
-    expect(DWELLERS.has('mender')).toBe(true);
-    expect(leavesAfterOffer('mender')).toBe(false);
+    expect(DWELLERS.has('mender')).toBe(false);
+    expect(leavesAfterOffer('mender')).toBe(true);
     expect(leavesOnDecline('mender')).toBe(false);
     expect(PRESENCE_TALK.mender.drops).toBe(true);
   });

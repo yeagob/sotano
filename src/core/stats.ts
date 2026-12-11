@@ -22,19 +22,23 @@ export interface StatMod {
   layer: StatLayer;
   value: number;
   source: string;
+  /** The practice a held copy's modifier belongs to. The copies of one practice share it: each copy's multiplier
+   *  is one step, so the copies add their increments above 1 and compound below 1 (STACKING-DEFAULT). Absent for
+   *  every other source, whose multipliers multiply as before. */
+  family?: string;
 }
 
 export type Stats = Record<StatName, number>;
 
 export const BASE_STATS: Stats = {
-  damage: 3.5,     // damage per intention to actors (projections)
+  damage: 3.5,     // player-facing Force: damage points per intention against actors (projections)
   fireRate: 2.7,   // shots per second
   shotSpeed: 1,    // relative (1 = 16 blocks/s)
-  range: 1,        // relative (1 = 0.5 s straight before dropping)
+  range: 1,        // straight-flight time multiplier (1 = 0.5 s before gravity starts pulling)
   gravity: 1,      // relative (1 = 22 blocks/s²)
   size: 1,         // relative (radius 0.12)
   luck: 0,
-  mining: 3.5,     // damage per intention to blocks (separate from `damage`, which hurts actors)
+  mining: 3.5,     // block damage per intention, separate from Force (`damage`), which affects actors)
   moveSpeed: 1,    // relative (1 = 4.6 blocks/s)
   jump: 1,         // relative jump height (1 ≈ 1.25 blocks)
   airJumps: 0,     // jumps you may make in the air before landing (floored; at most 3: two Triple Jump copies, SKY.md §9)
@@ -70,7 +74,11 @@ export const BASE_STATS: Stats = {
   sandTravel: 0,  // 1 = Journey's grounded sand stride in the exterior desert
 };
 
-export const STAT_LIMITS: Partial<Record<StatName, [number, number]>> = {
+/** Every stat has a cap (STACKING-DEFAULT): `computeStats` clamps each stat to it after the layers and after a `final`
+ *  override. The caps that existed stay as they were; `luck` and `reach` were uncapped and now have theirs. */
+export const STAT_LIMITS: Record<StatName, [number, number]> = {
+  luck: [-10, 30],  // runtime tables read a negative luck as 0; every luck source held at once today is about 9.5
+  reach: [1, 24],   // blocks; the floor keeps placing possible, 24 is longer than a room (every reach source held today gives 12)
   damage: [0.5, 999],
   fireRate: [0.3, 30],
   shotSpeed: [0.3, 4],
@@ -163,21 +171,48 @@ const STAT_FMT: Record<StatName, (v: number) => string> = {
 export const statLabel = (n: StatName) => t(`stat.${n}`);
 export const fmtStat = (n: StatName, v: number) => STAT_FMT[n](v);
 
+/** The factor of one practice's copies on one stat (STACKING-DEFAULT, the multipliers): each copy's factor is one step.
+ *  Factors above 1 add their increments (two ×2 give ×3, not ×4); factors below 1 compound, so a cost never reaches zero
+ *  (two ×0.7 give ×0.49). */
+function copiesFactor(factors: readonly number[]): number {
+  let up = 1;
+  let down = 1;
+  for (const f of factors) { if (f > 1) up += f - 1; else down *= f; }
+  return up * down;
+}
+
+/** Clamps a stat to its cap (STAT_LIMITS). */
+function capped(k: StatName, v: number): number {
+  const [lo, hi] = STAT_LIMITS[k];
+  return Math.min(hi, Math.max(lo, v));
+}
+
 export function computeStats(mods: readonly StatMod[], base: Stats = BASE_STATS): Stats {
   const out = { ...base };
   const add: Partial<Stats> = {};
   const mul: Partial<Stats> = {};
   const fin: Partial<Stats> = {};
+  // stat → practice → source (one held copy) → that copy's multiplier
+  const copies = new Map<StatName, Map<string, Map<string, number>>>();
   for (const m of mods) {
     if (m.layer === 'add') add[m.stat] = (add[m.stat] ?? 0) + m.value;
-    else if (m.layer === 'mul') mul[m.stat] = (mul[m.stat] ?? 1) * m.value;
+    else if (m.layer === 'mul') {
+      if (m.family === undefined) { mul[m.stat] = (mul[m.stat] ?? 1) * m.value; continue; }
+      const byFamily = copies.get(m.stat) ?? new Map<string, Map<string, number>>();
+      copies.set(m.stat, byFamily);
+      const bySource = byFamily.get(m.family) ?? new Map<string, number>();
+      byFamily.set(m.family, bySource);
+      bySource.set(m.source, (bySource.get(m.source) ?? 1) * m.value);
+    }
     else fin[m.stat] = m.value; // the last override wins
   }
+  for (const [stat, byFamily] of copies) {
+    for (const bySource of byFamily.values()) mul[stat] = (mul[stat] ?? 1) * copiesFactor([...bySource.values()]);
+  }
   for (const k of Object.keys(out) as StatName[]) {
-    let v = (out[k] + (add[k] ?? 0)) * (mul[k] ?? 1);
-    const lim = STAT_LIMITS[k];
-    if (lim) v = Math.min(lim[1], Math.max(lim[0], v));
-    if (fin[k] !== undefined) v = fin[k]!;
+    let v = capped(k, (out[k] + (add[k] ?? 0)) * (mul[k] ?? 1));
+    // a final value is set after the layers, and capped too (STACKING-DEFAULT: the cap is applied after the final layer)
+    if (fin[k] !== undefined) v = capped(k, fin[k]!);
     // safety layer: a broken modifier must never poison the game with NaN or Infinity
     if (!Number.isFinite(v)) {
       const culprits = mods.filter(m => m.stat === k).map(m => `${m.source} ${m.layer} ${m.value}`);

@@ -1,6 +1,6 @@
 # Achievements
 
-Up: [progression](README.md) · Status: built. The 87 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 13 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
+Up: [progression](README.md) · Status: built. The 97 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 3 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
 
 An achievement is a moment the game recognises once and keeps for ever: the first time a boss is destroyed or turned to your side, a meditation sat three times, a first potion, a first meal, a page of the hidden book reached. Each one raises the Roots' [mastery level](MASTERY.md) by one and tells the player what the Roots gained.
 
@@ -71,6 +71,20 @@ The owner's direction: with the maximum global difficulty, defeat the Shadow (El
 
 Why the name: at the deepest mastery the Shadow is met at its fullest, and it is still met, face to face, not avoided. The entry: `{ id: 'boss.shadow.max-difficulty', on: 'bossOvercome', where: { boss: 'shadow', mastery: [99, 100] } }` (the level is capped at 100, so the list is every level from 99).
 
+### The deities of the sky won (5, issue #361)
+
+The five deities of the sky (`DEITIES` in `src/sky/creatures/deities`) take no harm: a negative intention only puffs on them, and good intentions are their only way down. Winning one (its alliance full, it turns to your side, `win` in `src/sky/creatures/deity.ts`) is their single achievement, the owner's "derrota". The win reaches the game through `onWon` (deity, then `SkyCreatures`, then `SkyRealm.onDeityWon`), which emits **`deityWon { animal, floor }`** in every kind of run; a win restored from the run save (`restoreWon`) emits nothing. They count in the completion's bosses part beside the 14 floor bosses ([COMPLETION](COMPLETION.md) §2).
+
+| Id | Deity | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
+|---|---|---|---|---|---|
+| `sky.panda.won` | The giant panda | Wide Awake | Bien despierto | Win the giant panda of the sky: turn it to your side with good intentions. | Gana al panda gigante del cielo: ponlo de tu lado con buenas intenciones. |
+| `sky.koala.won` | The koala | Holding On Lightly | Sostener sin aferrarse | Win the koala of the sky: turn it to your side with good intentions. | Gana al koala del cielo: ponlo de tu lado con buenas intenciones. |
+| `sky.elephant.won` | The elephant | The Weight Set Down | El peso en el suelo | Win the elephant of the sky: turn it to your side with good intentions. | Gana al elefante del cielo: ponlo de tu lado con buenas intenciones. |
+| `sky.lion.won` | The lion | Pride at Rest | El orgullo descansa | Win the lion of the sky: turn it to your side with good intentions. | Gana al león del cielo: ponlo de tu lado con buenas intenciones. |
+| `sky.horse.won` | The horse | The Wind Drops | Amaina el viento | Win the horse of the sky: turn it to your side with good intentions. | Gana al caballo del cielo: ponlo de tu lado con buenas intenciones. |
+
+Why these names (proposed, for the owner to confirm): each echoes the deity's own won line. The panda wakes and settles, the koala lets go of its branch, the elephant sets its weight down, the lion's pride lies down, and the horse stops leaping as the wind drops.
+
 Renamed from the first draft, whose single boss achievement became the "destroyed" one: the Insatiable's was "Full Enough" (now its conversion name), it is "The Cup Breaks"; the Shadow's was "Coming Home" (now its conversion name), it is "Light on the Shadow". The ids changed from `boss.<id>` to `boss.<id>.destroyed` and `boss.<id>.converted`; nothing was saved under the old ids.
 
 ### Meditations: each one completed three times (6)
@@ -94,12 +108,13 @@ Renamed from the first draft, whose single boss achievement became the "destroye
 
 The ids use the meditation ids of `src/content/presences/meditations.ts` (`ground`, `dusk`, `night`, `box`, `warm`, `river`). The names come from each sitting's scene (lanterns rising at dusk, the square of the breath, the river) or its practice.
 
-### Stations: the first brew and the first meal (2)
+### Stations: the first brew, the first meal and the Rebirth Draught (3)
 
 | Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
 | `brew.first` | The first potion brewed in an alembic (the `brew` event, any potion, the Plain Tonic included) | First Distillation | Primera destilación | Brew a potion in an alembic for the first time. | Destila una poción en un alambique por primera vez. |
 | `cook.first` | The first meal cooked in a kitchen (a new `cook` event) | A Warm Meal | Un plato caliente | Cook a meal in a kitchen for the first time. | Prepara una comida en una cocina por primera vez. |
+| `brew.rebirth` | The Rebirth Draught brewed in an alembic, by either of its two recipes (the `brew` event with `potion: 'rebirth-draught'`, first time only) | R Key | Tecla R | Brew the Rebirth Draught once, by either recipe. | Elabora una vez el Brebaje del renacer, por cualquiera de sus dos recetas. |
 
 ### The book and the three landmarks
 
@@ -122,27 +137,33 @@ Retired: `book.page.54`, `book.page.100`. The save keeps their IDs and dates. Al
 A landmark achievement requires the exact generated pickup object and matching practice/source IDs; only world generation marks that object. The mark survives a normal resume of a moved, uncollected pickup and cannot be added by a copy. Generic gains, copies, entering a zone, and restoration do not award it. A legitimate untouched source can still be found after Continue; a previously collected source does not return. Usual no-achievement rules for debug runs, sandbox, lab and read-only profiles apply.
 
 
-### The Roots, the way up, the crown, the Listener, the book and bedrock (6, issue #179)
+### The way up, the crown, the Listener, the book and bedrock (5, issue #179)
+
+`death.roots` (Down to the Roots, a death on floor 0) was removed by the owner (issue #361); a save that earned it keeps the id, which no longer counts.
 
 | Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
-| `death.roots` | `playerDied` with `floor` 0 (the Roots' band; the surface is -1) | Down to the Roots | Hasta la raíz | Die on the Roots' floor. | Muere en el piso de las raíces. |
 | `climb.surface` | `surfaceEnter` from the Roots (`from` 0) | Root to Crown | De la raíz a la copa | Dig up from the Roots and reach the great tree above the surface. | Excava hacia arriba desde las raíces y llega al gran árbol sobre la superficie. |
 | `mind.crafter` | `blockPlaced` with `afterPact` true, **1000 times across runs** | Mind Crafter | Mente de creador | Place 1000 blocks after your first pact with the Listener. | Coloca 1000 bloques después de tu primer pacto con la Escucha. |
 | `book.back` | `bookBack`: the shown page of the tutorial book (pages 1 to 5) turned back one page | Turning Back | Volver la página | Turn the tutorial book back one page. | Pasa hacia atrás una página del libro del tutorial. |
 | `climb.crown` | `treeStory` with `story` `canopy`: the body, above the surface, enters the giant tree's canopy (the crown) | Into the Crown | Hasta la copa | Climb the great tree into its crown, the canopy of leaves. | Sube el gran árbol hasta su copa, el dosel de hojas. |
 | `bedrock.touch` | `bedrockTouch`: the body touches bedrock on any side | The Unbreakable Floor | El suelo que no cede | Dig until you touch bedrock, from any side. | Excava hasta tocar el lecho de roca, desde cualquier lado. |
 | `completion.full` | `completionFull`: the completion percentage reaches 100 (COMPLETION.md §8), emitted once; the final achievement, its criterion is data, not a count of the others | Made Omh | Made Omh | Reach 100% completion: every part of the game done at least once. | Llega al 100% de progreso: cada parte del juego, hecha al menos una vez. |
+| `completion.floors` | `completionPart` with `part` `floors`: the Floors part of the percentage reaches 100 (issue #361, COMPLETION.md §2) | Nine Floors Beneath the Sun | Nueve pisos bajo el sol | Reach 100% of Floors: every floor of the descent, of the giant tree and of the sky, each outer zone of the surface, and the Sun. | Llega al 100% de Pisos: cada piso del descenso, del árbol gigante y del cielo, cada zona exterior de la superficie y el Sol. |
+| `completion.bosses` | `completionPart` with `part` `bosses`: the Bosses part reaches 100 (every boss destroyed or turned, COMPLETION.md §2) | No Boss Left Uncanonized | No queda jefe por canonizar | Reach 100% of Bosses: destroy or turn to your side every boss at least once. | Llega al 100% de Jefes: destruye o pon de tu lado a cada jefe al menos una vez. |
+| `completion.practices` | `completionPart` with `part` `practices`: the Practices part reaches 100 | Knowledge Never Weighs Down the Kamino | El saber no ocupa Kamino | Reach 100% of Practices: hold every practice at least once. | Llega al 100% de Prácticas: ten cada práctica al menos una vez. |
+| `completion.recipes` | `completionPart` with `part` `recipes`: the Recipes part reaches 100 | The Hearth's Compostela | La Compostela del fogón | Reach 100% of Recipes: make every potion and every meal at least once. | Llega al 100% de Recetas: elabora cada poción y cada comida al menos una vez. |
+
+The four category achievements (issue #361) unlock once each, when their part of the completion percentage reaches exactly 100 (`completedCategories` in `completion.ts`, emitted by `Game.showCompletion`). They read the same part the menu shows. The bestiary has none on purpose: its 100% is `bestiary.full` (#360), and a second achievement for it would be the same fulfilment. The names are proposals pending the owner's confirmation (#361).
 
 The names are proposals, for the owner to change, as the others are. `mind.crafter` counts only after the **first pact with the Listener**, which is accepting its heart offer (`resolvePresenceOffer`); the pact is saved in the record as `pact` (SAVE.md), so the count holds in later runs. A reset of the Roots forgets it, like the other unlocks.
 
-### Blocks, projections and the seven chakras (10; the four states of the owner's request of 2026-11-22 became the seven chakras in #362)
+### Projections and the seven chakras (9; the four states of the owner's request of 2026-11-22 became the seven chakras in #362)
 
-Names are proposals, pending the owner's word. Each one is a first time or a count kept across runs, saved at once like the others.
+Names are proposals, pending the owner's word. Each one is a first time or a count kept across runs, saved at once like the others. `blocks.placed` (Brick by Brick, 1000 blocks across runs) was removed by the owner (issue #361); `mind.crafter` stays.
 
 | Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
-| `blocks.placed` | `blockPlaced`, **1000 times across runs**, whatever the pact. Beside `mind.crafter`, which counts the same placements only after the pact; both exist | Brick by Brick | Ladrillo a ladrillo | Place 1000 blocks, across all your runs. | Coloca 1000 bloques, sumando todas tus partidas. |
 | `projections.converted` | `projectionConverted` with `boss` false, **100 times across runs**: a projection turned to your side | Many Come Home | Muchos vuelven a casa | Turn 100 projections to your side, across all your runs. | Pon de tu lado a 100 proyecciones, sumando todas tus partidas. |
 | `projections.destroyed` | `projectionDestroyed` with `boss` false, **100 times across runs**: a hostile projection whose health reached zero by harm | Clearing the Way | Despejar el camino | Destroy 100 projections, across all your runs. | Destruye 100 proyecciones, sumando todas tus partidas. |
 | `chakra.root` | `synergyOn` with `synergy` `chakra_root`: the first time the chakra opens | Feet on the Ground | Los pies en la tierra | Open the Root chakra: hold four Root practices at once. | Abre el chakra Raíz: lleva a la vez cuatro prácticas de la Raíz. |
@@ -234,9 +255,16 @@ The owner's criterion: filling the photo wall of the Roots (24 photos, the most 
 
 | Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
-| `tree.one-voice` | One Tree floor reconciled | One Voice | Una sola voz | Befriend every encounter roster and its boss. | Gana la amistad de cada sala de combate y de su jefe. |
-| `tree.whole-circle` | Pending floor 10: five Tree floors reconciled and five shadow floors completed | The Whole Circle | El círculo entero | Befriend every projection on the first five floors and complete the five shadow floors. | Haz amigas a todas las proyecciones de los primeros cinco pisos y completa los cinco pisos de sombras. |
 | `photos.panel.full` | `photoPanelFull`: a photo was hung and the wall holds 24 | Good memories | Buenos recuerdos | Fill the photo wall in the Roots: hang 24 photos. | Llena el muro de fotos de las raíces: cuelga 24 fotos. |
+
+### The Tree's first five floors (2, issue #873)
+
+Tree allegiance is separate from the shadows below: a projection made friendly on Tree floors 1–5 remains friendly when the player revisits its room. The first fully reconciled Tree floor unlocks **One Voice**. Turning all five Tree bosses to the player's side unlocks **Yin and Yang**; this uses the global boss disposition and does not require the later floors.
+
+| Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
+|---|---|---|---|---|---|
+| `tree.one-voice` | `treeReconciled { kind: 'floor' }`: every encounter roster and boss on one Tree floor is allied | One Voice | Una sola voz | Befriend every projection and the boss on one Tree floor. | Gana la amistad de todas las proyecciones y del jefe de un piso del Árbol. |
+| `tree.yin-yang` | `treeReconciled { kind: 'five-bosses' }`: all five Tree bosses are allied | Yin and Yang | Yin y yang | Turn all five Tree bosses to your side. | Pon de tu lado a los cinco jefes del Árbol. |
 
 ## 2. The data model (takes the rest without code changes)
 
@@ -251,13 +279,14 @@ interface AchievementDef {
 }
 ```
 
-The 87 active entries are written as data: `{ id: 'boss.resistance.destroyed', on: 'bossOvercome', where: { boss: 'resistance', how: 'destroyed' } }`, `{ id: 'boss.shadow.converted', on: 'bossOvercome', where: { boss: 'shadow', how: ['converted', 'stillness'] } }`, `{ id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 }`, `{ id: 'brew.first', on: 'brew' }`, `{ id: 'cook.first', on: 'cook' }`, `{ id: 'book.page.7', on: 'pageReached', where: { page: 7 } }`. The tracker (`src/game/achievements.ts`) matches `where` against the payload, counts matches per id in the save when `times` > 1, and unlocks the id when the count is reached. The game feeds it through `listenAchievements` (`game.ts`), which has one listener per name in `ACHIEVEMENT_EVENTS`; an event the tracker is not listening to never unlocks anything. A new achievement for #179 is a new entry and two message keys (`achievement.<id>.name`, `achievement.<id>.desc`); it needs new code only if no existing event says what it waits for. Then the event is added: its payload in `GameEvents` (`src/game/events.ts`), its name in `ACHIEVEMENT_EVENTS`, its emit site, a sample in the synergy matrix (`tests/synergy-matrix.test.ts`, which checks each `where` field against it), and a listener in `listenAchievements`.
+The 86 active entries are written as data: `{ id: 'boss.resistance.destroyed', on: 'bossOvercome', where: { boss: 'resistance', how: 'destroyed' } }`, `{ id: 'boss.shadow.converted', on: 'bossOvercome', where: { boss: 'shadow', how: ['converted', 'stillness'] } }`, `{ id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 }`, `{ id: 'brew.first', on: 'brew' }`, `{ id: 'cook.first', on: 'cook' }`, `{ id: 'book.page.7', on: 'pageReached', where: { page: 7 } }`. The tracker (`src/game/achievements.ts`) matches `where` against the payload, counts matches per id in the save when `times` > 1, and unlocks the id when the count is reached. The game feeds it through `listenAchievements` (`game.ts`), which has one listener per name in `ACHIEVEMENT_EVENTS`; an event the tracker is not listening to never unlocks anything. A new achievement for #179 is a new entry and two message keys (`achievement.<id>.name`, `achievement.<id>.desc`); it needs new code only if no existing event says what it waits for. Then the event is added: its payload in `GameEvents` (`src/game/events.ts`), its name in `ACHIEVEMENT_EVENTS`, its emit site, a sample in the synergy matrix (`tests/synergy-matrix.test.ts`, which checks each `where` field against it), and a listener in `listenAchievements`.
 
 New events the 46 need (`src/game/events.ts`):
 
 | Event | Payload | Emitted |
 |---|---|---|
 | `bossOvercome` | `{ boss: string; floor: number; how: 'destroyed' \| 'converted' \| 'stillness' }` | In `bossDown`, once per boss room, with the floor's boss id and how it ended: `converted` from `convert`, `stillness` when the Shadow's stillness rule ends it (its behaviour marks that end), `destroyed` for every other death |
+| `deityWon` | `{ animal: string; floor: number }` | When a deity of the sky is won (`Deity.win`, through `SkyRealm.onDeityWon`, emitted by `Game.skyRealm`), once per deity per run; a restored win emits nothing (issue #361) |
 | `meditationComplete` | `{ meditation: string; source: 'roots' \| 'vault'; seconds: number }` | When the Sanctuary ends with `complete`, from the Roots' chest or a vault's Boundary |
 | `pageReached` | `{ page: number; final?: boolean }` | A legitimate run-end advances the saved page; final identifies the actual last page, never a viewing position. |
 | `journeyCloudGlide` | `{}` | A real Journey stride moves across eligible permanent solid Sky cloud. React only. |
@@ -268,6 +297,8 @@ New events the 46 need (`src/game/events.ts`):
 | `bookBack` | `{ from: number; page: number }` | When the tutorial book's shown page turns back (`from` 1 to 6) |
 | `bedrockTouch` | `{ side: string }` | Once when a side of the body starts to touch bedrock (above, below, north, south, east, west) |
 | `completionFull` | `{ percent: number }` | Once, when the completion percentage reaches 100 and the final achievement is still locked (`Game.showCompletion`). React only. |
+| `completionPart` | `{ part: string }` | In `Game.showCompletion`, once per category (`floors`, `bosses`, `practices`, `recipes`) whose part reaches 100 while its achievement is locked (`completedCategories`, issue #361). React only. |
+| `treeReconciled` | `{ kind: 'floor' | 'five-bosses' }` | On the first fully allied Tree floor, or once all five Tree bosses are allied; achievements are separate from the shadows below floor 5. |
 | `cook` | `{ meal: 'meal-small' \| 'meal-hearty'; part: string }` | When a kitchen turns a part into a meal (`src/game/kitchen.ts`) |
 | `projectionConverted` | `{ def: string; boss: boolean }` | In `convert`, once per conversion (`boss` true for a boss) |
 | `projectionDestroyed` | `{ def: string; boss: boolean }` | In `onEnemyDeath`, when a hostile projection dies with its health at zero (not a self-ending) |
@@ -331,3 +362,8 @@ The title and pause menu has an **Achievements** button on its home page that op
 - The Shadow's stillness ending counts as conversion: tagged on its enemy (`STILLNESS_TAG` in `src/content/bosses/shadow.ts`), reported as `how: 'stillness'` when it dies ([open question 13](../../not-built/levels/roots/OPEN-QUESTIONS.md)).
 
 Gameplay-changing debug commands disable new achievements for the rest of the run and show one notice. Continue retains that restriction, a fresh run clears it, and previously earned achievements remain. Reading console diagnostics does not disable achievements.
+
+
+## Same-run forgiveness
+
+`ego.forgiven` / You Forgave Yourself / Te has perdonado records all nine authored floor bosses allied in one real run. It is not inferred from global boss dispositions or older run saves; its award does not open a future run's gate. Reaffirming an already-friendly boss requires filling its ally health with positive intentions. The Shadow's historical stillness achievement is not sufficient because the current implementation removes its actor rather than creating an ally.

@@ -86,6 +86,14 @@ export const PALETTE = {
   'path.will.base': '#CA7622', 'path.will.glow': '#E8803F', 'path.will.dark': '#66411C', 'path.will.shadow': '#634D36',
 
   // The cold: the projections' side.
+  // The Illusion of Separation: owner-authored exception for the final room.
+  // These are dark iron reds, never the active life, path or warning tokens.
+  'ego.iron.black': '#120C10',
+  'ego.iron.soot': '#24131A',
+  'ego.iron.oxide': '#3F1C26',
+  'ego.iron.rust': '#642A35',
+  'ego.iron.edge': '#8B3B44',
+  'ego.iron.cut': '#AD5860',
   'cold.deep': '#2A2F45',
   'cold.dim': '#6F7891',
   'cold.rim': '#8E98B4',
@@ -100,6 +108,8 @@ export const PALETTE = {
   'iron.dark': '#4D525A', 'iron.base': '#737982', 'iron.hi': '#A8AEB6',
   'limestone.dark': '#7D7770', 'limestone.base': '#A39C93', 'limestone.hi': '#CFC8BE',
   'copper.dark': '#8A5A3A', 'copper.base': '#B07A52', 'copper.hi': '#D4A27A',
+  // The great worm's head (#648): a dark copper, red at most 55, so each swallowed blast (+100 red) reads apart.
+  'darkcopper.dark': '#21160F', 'darkcopper.base': '#2C1D14', 'darkcopper.hi': '#37251A',
 
   // Sky, fog and transitions.
   'sky.dawnLow': '#E8573C',
@@ -112,6 +122,8 @@ export const PALETTE = {
   'fog.f2': '#121A22',
   'fog.f3': '#15151F',
   'fog.f4': '#0C0910',
+  'fog.ego-collapse': '#090D14',
+  'fog.ego': '#000000', // the floor-ten void, not a local light
 
   // Material ramps (outline, dark, base, hi): DECISIONS §6.2. Brick and door frames take rock.f1.
   'mat.dirt.outline': '#2E1F14', 'mat.dirt.dark': '#4F3624', 'mat.dirt.base': '#6B4A30', 'mat.dirt.hi': '#87603F',

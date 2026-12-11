@@ -2,12 +2,12 @@
 
 # The Child
 
-Built. A dweller of play: it waits in one quiet room of one seeded floor per run, from floor 1 down. It asks the player to place three blocks while it watches, and when they are placed it gives one gift. It stays where it is. Code: `src/content/presences/child.ts` (its identity), `src/content/presences/index.ts` (the floor, the placement, its consent and its lines), `src/content/tables/heart-gifts.ts` (the gift's tables and `rollChildGift`), `src/game/build-count.ts` (the count of placed blocks), `src/game/game.ts` (`updatePresences`, `acceptChild`, the gift), `src/sandbox/scenarios/presence-child.json` (a sandbox scene). Its room, its gift weights, its lines and its consent wording are **proposed, pending owner ruling**; the open parts are in [the not-built part](../../not-built/presences/CHILD.md).
+Built. A dweller of play: it waits in one quiet room of one seeded floor per run, from floor 1 down. It asks the player to place three blocks while it watches, and when they are placed it gives one gift, and it leaves with the gift (owner, #640). Code: `src/content/presences/child.ts` (its identity), `src/content/presences/index.ts` (the floor, the placement, its consent and its lines), `src/content/tables/heart-gifts.ts` (the gift's tables and `rollChildGift`), `src/game/build-count.ts` (the count of placed blocks), `src/game/game.ts` (`updatePresences`, `acceptChild`, the gift), `src/sandbox/scenarios/presence-child.json` (a sandbox scene). Its room, its gift weights, its lines and its consent wording are **proposed, pending owner ruling**; the open parts are in [the not-built part](../../not-built/presences/CHILD.md).
 
 - **Pattern:** permission to make something badly.
 - **Health:** one point, which nothing removes (as every presence).
 - **No Lesson (owner, #228, D8).** The one-line Lesson after the gift is discarded: the card after the gift says the Child's own lines only. The Cellar of Habits stays the Child's quiet room.
-- **Kind:** a dweller. It keeps its place for the floor, and it is always joyful: its lines and its silence never cry.
+- **Kind:** a dweller that leaves once its gift is taken (owner, #640). It is always joyful: its lines and its silence never cry.
 
 ## Where it is
 
@@ -21,7 +21,7 @@ Built. A dweller of play: it waits in one quiet room of one seeded floor per run
 - **Decline.** Nothing changes; nothing is taken. The Child asks again only after the player steps away and returns.
 - **Building.** Every material block the player places in the run counts (one count per `blockPlaced` event, from `build-count.ts`), so the build works with whatever block is in hand. Until three have been placed after the consent, a card says how many are left (*Keep going, {n} more to go. I am watching.*). It is shown once per approach, not on every block.
 - **The gift.** When three blocks came after the consent, the card asks *Your blocks are standing. Take what The Child made with you?* with **Take** and **Decline**. Take gives one gift, rolled from the run's drops stream: three in four a practice of quality one, one in four one special heart (an even draw of the five heart kinds). The Listener's table is unchanged. Decline keeps everything: the Child asks again after the player steps away.
-- **Staying.** After the gift the Child stays, and its room is ordinary for the rest of the floor except for its presence.
+- **Leaving.** The gift is the end of the Child's exchange (owner, #640): the Child leaves in the frame its gift appears, its card says its lines, and its room is ordinary again. It does not come back in the run.
 - **Per run.** The count is run-scoped and is not saved. A new run starts at zero, and a build begun in one run never carries into the next.
 
 ## Owed (not checked)

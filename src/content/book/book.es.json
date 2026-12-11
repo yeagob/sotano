@@ -7,7 +7,7 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "1-hall-n", "layout": "lesson", "title": "Las raíces", "text": "Aquí abajo todo está hecho de bloques. Lanza una intención a uno y mira qué pasa.", "image": "lesson/blocks", "key": "cast" },
+          "north": { "id": "1-hall-n", "layout": "lesson", "title": "Las intenciones", "text": "Tus intenciones se proyectan como disparos. Lanza una a un bloque o a una criatura y mira qué pasa.", "image": "lesson/blocks", "key": "cast" },
           "south": { "id": "1-doubt-s", "layout": "plate", "title": "Duda", "subtitle": "Una proyección", "text": "Un patrón que te cierra el paso, con un cuerpo hecho de bloques. En este piso no vive ninguna proyección.", "image": "bestiary/doubt", "note": "Desde el siguiente piso." }
         },
         "roots-step": {

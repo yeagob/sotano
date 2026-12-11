@@ -14,7 +14,7 @@ Design, for depth: [ACHIEVEMENTS](../../../docs/design/built/progression/ACHIEVE
 ## 1. The owner's rules (binding)
 
 - **One achievement is one mastery level**, earned in any order, kept between runs. The level is the count of unlocked catalogue ids, **capped at 100**.
-- **85 active definitions** (the register is #363); the remaining 15 slots are pending in #179. Only the owner defines new criteria.
+- **97 active definitions** (the register is #363); the remaining 3 slots are pending in #179. A deity of the sky has one achievement, `sky.<animal>.won` on `deityWon` (it cannot be destroyed); the five count in the completion's bosses part (#361). Only the owner defines new criteria.
 - **Every first time counts**, several in one run too.
 - **A boss has two achievements: destroyed and turned to your side.** A player who only converts gets only the conversion one. The Shadow's own ending (stillness) counts as conversion.
 - **A meditation counts when completed** (never the quick reward, never a cancel), **three times per meditation, counted across runs**, and only from a Sanctuary a Boundary opened (the Roots' chest or a vault's).
@@ -31,7 +31,7 @@ Design, for depth: [ACHIEVEMENTS](../../../docs/design/built/progression/ACHIEVE
 | The catalogue | [src/content/achievements.ts](../../../src/content/achievements.ts) | `ACHIEVEMENTS` (entries), `ACHIEVEMENT_EVENTS` (events it may listen to), `ACHIEVEMENT_BOSSES`, `ACHIEVEMENT_MEDITATIONS`, `ACHIEVEMENT_CAP = 100` |
 | The tracker (pure) | [src/game/achievements.ts](../../../src/game/achievements.ts) | `matches`, `track`, `isUnlocked`, `mastery`, `catalogueErrors` |
 | The session keeper | [src/game/achievement-keeper.ts](../../../src/game/achievement-keeper.ts) | `AchievementKeeper` (track, save at once, queue notices), `sittingPayload`, `noticeKeys`, `gainText`, `tollMayOpen` |
-| The events | [src/game/events.ts](../../../src/game/events.ts) `GameEvents` | `bossOvercome`, `meditationComplete`, `brew`, `cook`, `pageReached` |
+| The events | [src/game/events.ts](../../../src/game/events.ts) `GameEvents` | `bossOvercome`, `meditationComplete`, `brew`, `cook`, `pageReached`, `treeReconciled` |
 | Listening and the card | `src/game/game.ts` | `listenAchievements`, `achieved`, `showAchievement`, `presentAchievement` |
 | The save | [src/game/meta.ts](../../../src/game/meta.ts) | `achievements: { id: unlock time }`, `counts: { id: n }` in the version 2 record |
 | The menu's Achievements section (#503) | [src/game/achievements-view.ts](../../../src/game/achievements-view.ts), `achievements-page.ts`, `achievements-page.css` | Reads the record only: `N / 100`, earned rows (name, unlock time, condition), a `?` slot per locked level. Never tracks or writes |

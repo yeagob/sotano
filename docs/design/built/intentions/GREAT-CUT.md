@@ -13,6 +13,7 @@ Part of [intentions](README.md) · see also [WEAPONS.md](WEAPONS.md).
 - Every projectile in its reach is destroyed.
 - Up to twenty-four of the blocks it breaks become loose cubes; the rest are gone.
 - A positive great cut mends damaged blocks and warms projections.
+- Loose cubes in its sweep: a negative great cut destroys them. A positive one mends each into its cell beside a solid block, or pushes it along the sweep, once per swing; a bomb is pushed, never set off (issue #641).
 - It replaces the intention while it fires. Its synergy outranks both practices' own weapons.
 
 ## The rule behind it

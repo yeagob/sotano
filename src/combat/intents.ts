@@ -36,6 +36,9 @@ export function visualScale(spec: IntentSpec, flown: number): number {
   return 0.5 + 1.5 * u;
 }
 
+/** How hard an intention pushes a loose cube it touches (the shot's knock). The cuts and the beam push with it too. */
+export const INTENT_KNOCK = 0.46;
+
 export function intentFromStats(s: Stats, polarity: Polarity): IntentSpec {
   const triad = s.triad >= 1, spiral = s.spiral >= 1;
   return {
@@ -44,7 +47,7 @@ export function intentFromStats(s: Stats, polarity: Polarity): IntentSpec {
     damage: s.damage,
     polarity,
     mining: s.mining,
-    knock: 0.46,
+    knock: INTENT_KNOCK,
     speed: 16 * s.shotSpeed,
     flight: 0.5 * s.range,
     gravity: 22 * s.gravity,
@@ -284,6 +287,17 @@ export class Intents {
   }
 
   get count() { return this.list.length; }
+
+  /** Release a dedicated realm's projectile meshes and their shared geometry. */
+  dispose() {
+    this.clear();
+    const geometry = new Set(this.meshes.map(m=>m.geometry));
+    for (const mesh of this.meshes) {
+      mesh.removeFromParent();
+      (mesh.material as THREE.Material).dispose();
+    }
+    for (const geo of geometry) geo.dispose();
+  }
 
   /** Drops every intention in flight and hides its meshes (a passage between worlds). */
   clear() {

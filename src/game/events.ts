@@ -92,6 +92,8 @@ export interface GameEvents {
    *  steady speed (blocks/s) and `range` how far it flies (blocks); `polarity` decides the blast
    *  (negative: a bomb blast; positive: a love explosion). Change them, or cancel: no bomb is spent. */
   missileLaunch: { speed: number; range: number; polarity: Polarity };
+  /** A direct negative intention is about to shatter an ordinary loose cube. A practice may charge it instead. */
+  looseCubeHit: { cube: number; material: number; chargeInstead: boolean };
   /** Kicking a loose cube. `tags` end up on the cube (see `debrisImpact`). */
   kick: { cube: number; material: number; speed: number; lift: number; tags: Set<string> };
   /** Throwing the top block of your hand (Q, or right click with nowhere to place it). */
@@ -167,6 +169,12 @@ export interface GameEvents {
    *  to the player's side (`converted`), or the Shadow's own ending was reached by standing still beside it (`stillness`). `mastery` is the Roots' mastery level the run was carved
    *  with (read at run start, 0 in a run started on the debug level), which the global difficulty follows (#352, #353). React only. */
   bossOvercome: { boss: string; floor: number; how: 'destroyed' | 'converted' | 'stillness'; mastery: number };
+  /** A deity of the sky (`animal`, a key of DEITIES) was won on its sky floor `floor`: its alliance filled and it turned to
+   *  the player's side (sky/creatures/deity.ts `win`, once per deity; a restored win emits nothing). Deities take no harm,
+   *  so this is their only way down (ACHIEVEMENTS §1, issue #361). React only. */
+  deityWon: { animal: string; floor: number };
+  /** All nine floor bosses became allied in this run; the tenth-floor host may begin its transition. */
+  egoGateOpened: { floor: number };
   /** A Sanctuary opened by a Boundary (the Roots' chest or a vault's) ended with `complete` (ACHIEVEMENTS §1). `seconds` is
    *  the time of every sitting finished in that visit, each at its full length (the hour achievement adds them up). React only. */
   meditationComplete: { meditation: string; source: 'roots' | 'vault'; seconds: number };
@@ -192,6 +200,9 @@ export interface GameEvents {
   branchPracticesAll: { practices: number };
   /** The completion percentage reached 100: every part is complete (COMPLETION.md §8). Emitted once, by the game. React only. */
   completionFull: { percent: number };
+  /** A category of the completion percentage reached 100 (its part: floors, bosses, practices or recipes), while its
+   *  achievement is still locked (COMPLETION.md §8, issue #361). Emitted by the game, once per category. React only. */
+  completionPart: { part: string };
   /** A projection turned to the player's side (`convert`, once per conversion). `boss` is true for a boss, whose own
    *  achievements count it (ACHIEVEMENTS §1). React only. */
   projectionConverted: { def: string; boss: boolean };
