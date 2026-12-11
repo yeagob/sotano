@@ -120,6 +120,8 @@ import { buildAtlas } from '../render/atlas';
 import { ChunkRenderer, EXTERIOR_VIEW, EXTERIOR_VOID_VIEW, OUTER_VIEW, VOID_VIEW } from '../render/chunks';
 import { TreeLandmark } from '../render/tree-landmark';
 import { outsideTree, TREE_LANDMARK_APPROACH, TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE } from '../world/tree-landmark';
+import { OuterSightlineView } from '../render/outer-sightline-view';
+import { OUTER_SIGHTLINE_START } from '../world/outer-sightlines';
 import { CrackView, CutHalves, DebrisView } from '../render/debris-view';
 import { LOVE_BLAST, MISSILE_TRAIL, MissileView } from '../render/missile-view';
 import { Hands } from '../render/hands';
@@ -786,6 +788,7 @@ export class Game {
   private habitatTerrain: BiomeTerrain | null = null;
   private story = NaN;
   private treeLandmark: TreeLandmark | null = null;
+  private outerSightlines: OuterSightlineView | null = null;
   private extraTreeDetail = false;
   /** The loop (L4): silence once visited opens the sky's top; seconds standing still in it. */
   private silenceSeen = false;
@@ -1098,6 +1101,7 @@ export class Game {
   private begin(root: number, sandbox: Scenario | null, genVersion: number = GEN_VERSION) {
     this.clearEgo();
     this.treeLandmark?.dispose(); this.treeLandmark = null;
+    this.outerSightlines?.dispose(); this.outerSightlines = null;
     this.extraTreeDetail = false;
     this.egoJournal=createEgoJournalRecorder(null);
     this.egoJournalStarted=false;
@@ -9335,6 +9339,14 @@ export class Game {
     const sh = this.backdropOnly ? 0 : this.hud.shakeAmount();
     this.camera.position.set(e.x + fx.spread(sh / 2), e.y + bob + fx.spread(sh / 2), e.z + fx.spread(sh / 2));
     this.camera.rotation.set(rite ? rite.pitch : p.pitch, rite ? rite.yaw : p.yaw, 0, 'YXZ');
+
+    if (exterior && terrain?.biomes.outerLandmarks && treeDistance >= OUTER_SIGHTLINE_START && !rite) {
+      this.outerSightlines ??= new OuterSightlineView(this.dungeonRoot, this.chunks.scenicAtlas, terrain, {
+        sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: !!this.startInputs.staircase,
+      }, (x, y, z) => this.dw.solid(x, y, z));
+      this.outerSightlines.show(e, p.yaw, this.time);
+    } else this.outerSightlines?.hide();
 
     // fog: dark dungeon below, sky above; the element your eyes are in closes it in
     const fog = this.scene.fog as THREE.Fog;
