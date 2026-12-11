@@ -6,7 +6,7 @@ describe('the forgiveness gate', () => {
   it('has a distinct once-only achievement within the 100 cap', () => {
     expect(ACHIEVEMENTS.find(d => d.id === 'ego.forgiven')).toMatchObject({ on: 'egoForgiven' });
     expect(ACHIEVEMENTS.length).toBeLessThanOrEqual(100);
-    expect(ACHIEVEMENTS).toHaveLength(92);
+    expect(ACHIEVEMENTS).toHaveLength(95);
     const first = track({ achievements: {}, counts: {} }, 'egoForgiven', {}, 111);
     expect(first.unlocked.map(d => d.id)).toEqual(['ego.forgiven']);
     expect(track(first.state, 'egoForgiven', {}, 222).unlocked).toEqual([]);

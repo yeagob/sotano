@@ -36,6 +36,7 @@ function rig(won: DeityDef['won']) {
     toast: (k: string) => { calls.push(`toast:${k}`); },
     gift: (id: string) => { calls.push(`gift:${id}`); },
     card: (name: string, lines: readonly string[]) => { calls.push(`card:${name}`); cards.push({ name, lines }); },
+    bar: () => {},
   } as unknown as SkyHost;
   const actors = new ActorRegistry();
   actors.setRealm('sky');
