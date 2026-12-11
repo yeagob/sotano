@@ -17,14 +17,14 @@ Looked at again, a setback points at what matters.
 
 ## What it does
 
-Intentions bounce once more. After each rebound an intention turns toward the nearest projection within 8 blocks of the bounce point, keeping its speed, and deals 25% more damage. The bonus applies at every rebound, so the bonuses stack: after two rebounds the intention deals 1.25 × 1.25 = 1.5625 times its damage.
+Intentions bounce once more. After each rebound an intention turns toward the nearest projection within 8 blocks of the bounce point, keeping its speed, and strikes with 25% more force. The bonus applies at every rebound, so the bonuses stack: after two rebounds the intention carries 1.25 × 1.25 = 1.5625 times its force.
 
 - Positive outcome: a miss becomes a hit. A rebound that would have flown past a projection now points at it.
 
 ## Stats and events
 
 - when you fire (`fire`, priority 20, the rebound): bounces + 1.
-- on each rebound (`intentBounce`, priority 50, before Dialectic's split): if `api.nearestProjection` finds a projection within 8 blocks of the bounce point, the velocity points at its centre with the speed it had at the rebound. In any case the damage × 1.25.
+- on each rebound (`intentBounce`, priority 50, before Dialectic's split): if `api.nearestProjection` finds a projection within 8 blocks of the bounce point, the velocity points at its centre with the speed it had at the rebound. In any case the force × 1.25.
 
 ## Synergies and chakra
 
