@@ -71,11 +71,12 @@ describe('Bilateral Stimulation: the hands take turns', () => {
     expect(stats.get('twinCast')).toBe(1);
   });
 
-  it('two copies multiply the rate (x4) and the turns stay a single flag', () => {
+  // STACKING-DEFAULT: a second copy adds its step to the multiplier (x2 then x3), it does not double the whole (x4)
+  it('two copies add their steps to the rate (x3) and the turns stay a single flag', () => {
     const { stats, inv } = setup();
     inv.gain('bilateral');
     inv.gain('bilateral');
-    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 4);
+    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 3);
     expect(stats.get('twinCast')).toBe(1);
   });
 
