@@ -38,8 +38,9 @@ const SAMPLES: [string, Carried[]][] = [
   ['folding-tincture', [MAT.dirt, part('craving', 'mind')]],
   ['rebirth-draught', [part('impulse', 'flesh'), part('panic', 'heart'), part('doubt', 'mind')]],
   ['starlight-draught', [part('golden-eagle', 'heart'), MAT.meteorglass]],
-  ['fresh-eyes-tincture', [part('distraction', 'mind'), MAT.quicksilverore]],
+  ['reconsidering-tincture', [part('rumination', 'mind'), MAT.quicksilverore]],
   ['homeward-draught', [part('harbour-ray', 'heart'), MAT.root]],
+  ['fresh-eyes-tincture', [part('distraction', 'mind'), MAT.quicksilverore]],
 ];
 
 describe('the paths and lineages of the patterns', () => {

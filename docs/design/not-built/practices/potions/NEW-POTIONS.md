@@ -71,7 +71,7 @@ Each seam is built once, by the PR named here. Other PRs wait for it.
 | Potion action seam and tiers | #398 (Starlight Draught) | An optional action field on `PotionDef`, read in `Game.drink()` before the flask leaves the hand; the refusal path (denied sound, toast, flask kept, no `drink`); the `tier` field on every potion and the tier-weighted pick in the chest and crate tables |
 | Travel | #430 (Homeward Draught) | Moving the player to a named place (the Roots, the surface, the sky's arrival deck), through the realm loader whenever the realm changes (from or to the sky, Totality or a dimension); refused in the sandbox, during a transition and in a sealed fight (rules below) |
 | Room's practices finder | #343 (Fresh Eyes Tincture) | Every practice lying uncollected and visible in the room the player stands in (pedestals, floor pickups, practices spilled from an opened chest) |
-| Held-practice reroll core | #345 (Reconsidering Tincture) | Replace one held copy with a draw from `ItemPools` on the runtime `loot` stream: never the same practice, never a practice no pool draws or one with a rarity; the old copy leaves with its drink stacks; the new one is a fresh gain |
+| Held-practice reroll core | #345 (Reconsidering Tincture). Built in code: `rerollHeld(inventory, pools, { uid, pool }, rng)` in `src/items/pool.ts` | Replace one held copy with a draw from ONE named pool (`ItemPools.drawFrom`) on the runtime `loot` stream: never the same practice, never a practice no pool draws, one with a rarity or one handed out by id; the old copy leaves with its drink stacks (`Inventory.loseCopy`) and goes back to the pools (`giveBack`); the new one is a fresh gain (`Inventory.gain`). Returns null, with nothing changed, when nothing qualifies. `lastRerollable` is the default pick (the most recent rerollable copy) |
 | Held-practice chooser | #346 (Discernment Elixir) | The Presence choice card (`presenceChoiceCard`) listing the held practices that qualify, on keyboard and mouse, gamepad and touch (`sotano-controls`, `sotano-popups`). It does not exist yet |
 
 ## Travel potions
@@ -154,6 +154,8 @@ Status: built in code, waits for the owner's acceptance.
 
 ## Reconsidering Tincture (issue #345)
 
+Status: built in code, waits for the owner's acceptance.
+
 - **Name:** Reconsidering Tincture, *Tintura de la reconsideración*. **Id:** `reconsidering-tincture`. **Path:** mind. **Liquid:** `ore.verdigris.hi`. **Tier:** 2.
 - **Effect:** the practice gained most recently that can be rerolled is replaced by a new draw from the treasure pool, never the same practice.
 - **Asks first:** the card names the practice that will go ("Let go of {practice}?"). "Not yet" keeps the flask.
@@ -163,7 +165,7 @@ Status: built in code, waits for the owner's acceptance.
 - **Vegan recipe:** dirt + quicksilver ore.
 - **Beings recipe:** a mind of Rumination + quicksilver ore (`{ part: 'mind', pattern: 'rumination' }`, `{ materials: [quicksilverore] }`).
 - **Kept by the owner** (2026-11-26): its own potion, not replaced by #346.
-- **Builds:** the held-practice reroll core.
+- **Builds:** the held-practice reroll core. **Built:** `rerollHeld` and `lastRerollable` in `src/items/pool.ts` (one place, documented there), `Inventory.loseCopy` (`src/items/inventory.ts`), the potion's action (`reconsider`, `resolveLetGo` in `src/game/game.ts`), the card's `params` (`presenceOfferCard`, `src/game/hud.ts`). The card names the practice through `{practice}`. A draw is never the same practice, never rare, never handed out and never from another pool; the lost copy goes back to the pools (`giveBack`, as a spirit fall does), so it can come back later. Test: `tests/reconsidering-tincture.test.ts`.
 
 ## Shedding Draught (issue #344)
 

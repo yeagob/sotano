@@ -9,8 +9,8 @@ export const GROWTH_STEP = 0.25;
 /** The largest size a friendly creature grows to: three times its birth size. */
 export const GROWTH_MAX = 3;
 
-/** Neutral creatures and converted allies grow. Presences and the Boundary keep their own rules. */
-export const growsUnder = (e: Enemy) => e.faction === 'self' || (e.tags.has('creature') && e.faction === 'neutral');
+/** Only neutral creatures grow. Converted allies can heal, but keep their size. */
+export const growsUnder = (e: Enemy) => e.faction === 'neutral' && e.tags.has('creature');
 
 /** The size after one more love shot, never past GROWTH_MAX. */
 export const grownScale = (scale: number) => Math.min(GROWTH_MAX, scale + GROWTH_STEP);

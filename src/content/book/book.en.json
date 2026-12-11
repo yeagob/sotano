@@ -7,7 +7,7 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "1-hall-n", "layout": "lesson", "title": "The roots", "text": "Everything down here is made of blocks. Throw an intention at one and see what happens.", "image": "lesson/blocks", "key": "cast" },
+          "north": { "id": "1-hall-n", "layout": "lesson", "title": "Intentions", "text": "Your intentions travel like shots. Fire one at a block or a creature and see what happens.", "image": "lesson/blocks", "key": "cast" },
           "south": { "id": "1-doubt-s", "layout": "plate", "title": "Doubt", "subtitle": "A projection", "text": "A pattern that blocks your way, given a body made of blocks. No projection lives on this floor.", "image": "bestiary/doubt", "note": "Starting on the next floor." }
         },
         "roots-step": {
