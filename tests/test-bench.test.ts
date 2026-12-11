@@ -45,7 +45,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon') {
     hud: { setFloor: vi.fn() },
     skyBounds: () => ({ crown: [1, 2, 3] }),
   });
-  return g as Record<string, any> & import('../src/debug/test-bench').BenchGame;
+  return g as Record<string, any> & import('../src/debug/test-bench').BenchGame & { player: Pick<Player, 'layers' | 'blood'> };
 }
 
 /** main.ts's S helpers, written the same way over the stand-in. */
