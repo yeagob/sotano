@@ -33,3 +33,14 @@ No song has a silence inside it (silencedetect at -40 dB, 0.4 s): each has only 
 | The Weight of Silence | -13.7 LUFS, LRA 10.0 | 187.3 s | rising intro to 7 s, steady 7-147 s, a drop 147-157 s, a full surge 157-172 s, long fade | 0, 23.75, 56, 78.5, 105.5, 133, 157.75, 187.25 |
 
 Result: 23 segments of 22.5 to 32.3 s, 132 to 189 KB each, 3 642 KB in all with the manifest.
+
+## Curated additions
+Run `node scripts/music/segment.mjs --curated --analyse` to analyze the three pool masters without writing audio. Run `node scripts/music/segment.mjs --curated` to encode the configured selections from `assets-source/music/` into the existing manifest, leaving incumbent recordings byte-for-byte unchanged. The full rebuild takes the legacy source folder and includes these curated cuts too. The continuous journey master 02 is not listed in `songs.json`; never slice it.
+
+With no interior silence crossing -40 dB for 0.4s, the edits use low-energy phrase boundaries. Ordinals in `keep` refer to full-song segmentation. An edition can include a middle phrase without publishing the song opening. Whole sources are two-pass normalized to -16 LUFS/-1 dBTP; each cut retains its relative energy.
+
+| Master | Original LUFS / LRA | Source range (s) | Selection |
+|---|---|---|---|
+| Between the Roots | -12.14 / 9.7 | 51.25–75.25 | moving piano phrase emerging from the sparse intro, energy 2 |
+| What Faces You | -12.33 / 9.7 | 48.5–69.25 | quick, full pulse with a distinct ending, energy 3 |
+| The Weight of the Threshold | -11.66 / 7.5 | 77–103.25 | sustained high-energy central statement, not the quiet boss intro, energy 3 |

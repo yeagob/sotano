@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Cuts the owner's songs into short segments for the music player (issue #217, the sotano-music skill).
 //
-//   node scripts/music/segment.mjs [songDir] [--out <dir>] [--analyse]
+//   node scripts/music/segment.mjs [songDir] [--out <dir>] [--analyse] [--curated]
 //
 //   songDir    folder of songs named "<Mood> - <Title>.mp3" (default: D:/Projects/Sotano/.local/music).
 //              The folder is the WHOLE set: every run rebuilds public/audio/music from it.
@@ -49,6 +49,7 @@ const positional = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== 
 const songDir = resolve(positional[0] ?? 'D:/Projects/Sotano/.local/music');
 const outDir = resolve(ROOT, opt('--out') ?? 'public/audio/music');
 const analyseOnly = flag('--analyse');
+const curatedOnly = flag('--curated'); // update only the owner's archived additions, never erase older clips
 const config = JSON.parse(readFileSync(join(HERE, 'songs.json'), 'utf8')).songs;
 
 const ff = (a, opts = {}) => execFileSync(FFMPEG, ['-hide_banner', '-nostdin', ...a], { maxBuffer: 1 << 29, ...opts });
@@ -122,16 +123,20 @@ function cuts(db, len, maxLen) {
 const energyOf = meanDb => (meanDb < QUIET ? 1 : meanDb < MOVING ? 2 : 3);
 const sparkline = db => { const ch = ' .:-=+*#'; let s = ''; for (let i = 0; i < db.length; i += 8) { const v = db.slice(i, i + 8).reduce((a, b) => a + b, 0) / Math.min(8, db.length - i); s += ch[Math.max(0, Math.min(7, Math.round((v + 40) / 4)))]; } return s; };
 
-const files = readdirSync(songDir).filter(f => /\.mp3$/i.test(f)).sort();
+const masters = Object.entries(config).filter(([, song]) => song.master);
+const owned = new Set(masters.map(([slug]) => slug));
+const files = curatedOnly ? [] : readdirSync(songDir).filter(f => /\.mp3$/i.test(f)).sort().map(file => ({ file, src: join(songDir, file) }));
+if (!curatedOnly && !files.length) throw new Error('Empty legacy source directory (use --curated for archived masters only)');
+for (const [, song] of masters) files.push({ file: `${song.role} - ${song.title}.mp3`, src: join(ROOT, 'assets-source/music', song.master) });
 if (!files.length) { console.error(`no .mp3 in ${songDir}`); process.exit(1); }
 const tmp = join(tmpdir(), `roots-music-${process.pid}`);
 mkdirSync(tmp, { recursive: true });
-const songs = [], segments = [];
-if (!analyseOnly) { mkdirSync(outDir, { recursive: true }); for (const f of readdirSync(outDir)) if (/\.mp3$/.test(f)) rmSync(join(outDir, f)); }
+const baseline = curatedOnly && !analyseOnly ? JSON.parse(readFileSync(join(outDir, 'manifest.json'), 'utf8')) : { songs: [], segments: [] };
+const songs = baseline.songs.filter(s => !owned.has(s.slug)), segments = baseline.segments.filter(s => !owned.has(s.track));
+if (!analyseOnly) mkdirSync(outDir, { recursive: true });
 
 try {
-  for (const file of files) {
-    const src = join(songDir, file);
+  for (const { file, src } of files) {
     const name = basename(file, '.mp3');
     const dash = name.indexOf(' - ');
     const mood = dash >= 0 ? name.slice(0, dash).trim() : '';
@@ -146,12 +151,14 @@ try {
     while (last > 0 && db[last] < TAIL_DB) last--;
     const len = Math.min(db.length * WIN, (last + 1) * WIN + 0.5);
     const at = cuts(db, len, maxLen);
+    if (songs.some(s => s.slug === slug)) throw new Error('Duplicate master: ' + slug);
     songs.push({ slug, title, mood, role, duration: +(db.length * WIN).toFixed(2), lufsIn: +m.input_i, channels: enc.channels, kbps: enc.kbps });
     console.log(`\n${title} [${slug}] role=${role} mood="${mood}" length=${(db.length * WIN).toFixed(1)}s used=${len.toFixed(1)}s in=${m.input_i} LUFS tp=${m.input_tp} lra=${m.input_lra}`);
     console.log(`  silences: ${JSON.stringify(silences(src))}`);
     console.log(`  energy (2 s per char): |${sparkline(db)}|`);
     console.log(`  cuts: ${at.join(', ')}`);
     for (let i = 0; i + 1 < at.length; i++) {
+      if (config[slug]?.keep && !config[slug].keep.includes(i + 1)) continue;
       const start = at[i], end = at[i + 1], dur = +(end - start).toFixed(2);
       const w = db.slice(Math.floor(start / WIN), Math.floor(end / WIN));
       const mean = w.reduce((a, b) => a + b, 0) / w.length;
@@ -177,6 +184,9 @@ if (!analyseOnly) {
   songs.sort((a, b) => (a.slug < b.slug ? -1 : 1));
   const manifest = { version: 1, lufs: LUFS, songs, segments };
   writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 1) + '\n');
+  const media = new Set(segments.map(s => s.file));
+  const stale = curatedOnly ? baseline.segments.filter(s => owned.has(s.track)).map(s => s.file) : readdirSync(outDir);
+  for (const f of stale) if (/\.mp3$/.test(f) && !media.has(f)) rmSync(join(outDir, f));
   const total = readdirSync(outDir).reduce((s, f) => s + statSync(join(outDir, f)).size, 0);
   console.log(`\n${segments.length} segments, ${(total / 1024).toFixed(0)} KB in ${outDir}`);
   if (total > SET_MAX_BYTES) { console.error(`over the set budget of ${SET_MAX_BYTES} B`); process.exit(1); }

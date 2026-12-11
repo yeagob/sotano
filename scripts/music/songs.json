@@ -1,8 +1,38 @@
 {
   "note": "Song slug -> role. every song is stereo (sotano-music skill, section 3): the ambient song was mono until #618 and was upmixed at -3.01 dB to keep its level. A song missing here takes its role from the mood in its file name (see segment.mjs).",
   "songs": {
-    "weightless-dawn": { "role": "ambient" },
-    "quiet-before-dawn": { "role": "combat" },
-    "weight-of-silence": { "role": "boss" }
+    "weightless-dawn": {
+      "role": "ambient"
+    },
+    "quiet-before-dawn": {
+      "role": "combat"
+    },
+    "weight-of-silence": {
+      "role": "boss"
+    },
+    "between-the-roots": {
+      "role": "ambient",
+      "master": "01 - Between the Roots.mp3",
+      "title": "Between the Roots",
+      "keep": [
+        3
+      ]
+    },
+    "what-faces-you": {
+      "role": "combat",
+      "master": "03 - What Faces You.mp3",
+      "title": "What Faces You",
+      "keep": [
+        3
+      ]
+    },
+    "weight-of-the-threshold": {
+      "role": "boss",
+      "master": "04 - The Weight of the Threshold.mp3",
+      "title": "The Weight of the Threshold",
+      "keep": [
+        4
+      ]
+    }
   }
 }
