@@ -9296,11 +9296,11 @@ export class Game {
     const treeDistance = openAir ? Math.hypot(e.x - this.tree.cx, e.z - this.tree.cz) : Infinity;
     const exterior = openAir && outsideTree(treeDistance, e.y, SURFACE_Y);
     const wideTerrain = exterior && e.y < this.tree.base + TREE_STORIES[TREE_STORIES.length - 1]!.y0;
+    const terrainRadius = wideTerrain
+      ? (inVoid ? EXTERIOR_VOID_VIEW : EXTERIOR_VIEW)
+      : (inVoid ? VOID_VIEW : OUTER_VIEW);
     if (below) {
       this.stream(!this.backdropOnly && exterior && treeDistance <= TREE_LANDMARK_APPROACH);
-      const terrainRadius = wideTerrain
-        ? (inVoid ? EXTERIOR_VOID_VIEW : EXTERIOR_VIEW)
-        : (inVoid ? VOID_VIEW : OUTER_VIEW);
       this.chunks.streamOuter(p.eye.x, p.eye.z, terrainRadius, open);
     } else this.sky!.stream(p.eye);
     if (!this.backdropOnly) this.chunks.update();
@@ -9315,7 +9315,9 @@ export class Game {
     // Keep the ground's shared chunk. Higher exact chunks at this range are already past their terrain fog.
     const distant = landmark?.ready && treeDistance > TREE_LANDMARK_NATIVE;
     const nativeY1 = distant ? Math.min(visibleY1, Math.ceil((SURFACE_Y + 1) / CHUNK) * CHUNK) : visibleY1;
-    if (below) this.chunks.setExteriorLook(exterior, distant ? SURFACE_Y + 1.001 : undefined);
+    const showsLandmark = !!landmark && treeDistance <= TREE_LANDMARK_FAR + 70;
+    const groundHorizon = this.treeLandmark?.updateHorizon(showsLandmark ? treeDistance : 0, terrainRadius) ?? 0;
+    if (below) this.chunks.setExteriorLook(exterior, distant ? SURFACE_Y + 1.001 : undefined, groundHorizon);
     this.chunks.setVisibleRange(visibleY0, visibleY1, sky || inVoid || open,
       inVoid || open ? Math.min(e.y - 60, SURFACE_Y + LAVA_FLOOR - 1) : visibleY0, nativeY1);
     if (landmark && treeDistance <= TREE_LANDMARK_FAR + 70) {

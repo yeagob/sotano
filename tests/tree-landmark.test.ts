@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { GEN_VERSION } from '../src/core/seed';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
+import { RunRandom } from '../src/core/rng';
+import { LANDSCAPE_RADIUS, LANDSCAPE_STEP, meshExteriorLandscape } from '../src/world/exterior-landscape';
+import { Mountains } from '../src/world/mountains';
+import { SEA } from '../src/world/void';
 import { CHUNK } from '../src/world/world';
 import {
   landmarkTree, meshTreeLandmark, outsideTree, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
@@ -45,6 +49,28 @@ describe('the giant tree as a distant landmark', () => {
     const second = meshTreeLandmark(landmarkTree(source), source, 4);
     expect(second.positions).toEqual(far.positions);
     expect(second.indices).toEqual(far.indices);
+  });
+
+  it('grounds the tree and occludes it with the same seeded mountain relief, at a bounded render cost', () => {
+    const m = meshExteriorLandscape(source);
+    const cx = source.sx >> 1, cz = source.sz >> 1;
+    const run = new RunRandom(source.seed, source.generation);
+    const terrain = new Mountains(run.fork('mountains'), cx, cz, SURFACE_Y, source, undefined, source.generation);
+    expect(m.indices.length / 3).toBeLessThan(75_000);
+    expect(m.positions.length / 3).toBe(m.materials.length);
+    let sampledRelief = false, sampledSea = false;
+    for (let i = 0; i < m.positions.length; i += 3 * 31) {
+      const x = m.positions[i], y = m.positions[i + 1], z = m.positions[i + 2];
+      const h = terrain.heightOf(x, z), sea = terrain.voidAt(x, z) && h < SEA;
+      expect((x - cx + LANDSCAPE_RADIUS) % LANDSCAPE_STEP).toBe(0);
+      expect(y).toBeCloseTo(SURFACE_Y + 1 + (sea ? SEA : h) - 0.06, 3);
+      if (h > 50) sampledRelief = true;
+      if (sea) sampledSea = true;
+    }
+    const mid = Math.floor(m.materials.length / 2);
+    expect(m.positions[mid * 3 + 1]).toBeCloseTo(SURFACE_Y + 1, 0);
+    expect(sampledRelief).toBe(true);
+    expect(sampledSea).toBe(true);
   });
 
   it('does not toggle the distance tier back and forth at the threshold', () => {
