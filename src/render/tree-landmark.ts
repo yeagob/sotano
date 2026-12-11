@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CHUNK } from '../world/world';
+import { scenicTileSample } from './scenic-tile';
 import {
   TREE_LANDMARK_FAR, TREE_LANDMARK_NATIVE, treeLandmarkBounds, treeLandmarkStory, treeLodStep,
   type TreeLandmarkMesh, type TreeLandmarkSource, type TreeLandmarkStep,
@@ -52,6 +53,7 @@ export class TreeLandmark {
           float u = (column.x + column.y * treeMaskSize.x + 0.5) / treeMaskSize.y;
           float v = (floor(local.y) + 0.5) / treeMaskSize.z;
           if (texture2D(treeNative, vec2(u, v)).r > 0.5) discard;`)
+        .replace('#include <map_fragment>', scenicTileSample)
         .replace('#include <fog_fragment>', `#ifdef USE_FOG
           float mist = 0.60 * smoothstep(128.0, 1520.0, vFogDepth);
           mist = mix(mist, 1.0, smoothstep(1660.0, ${TREE_LANDMARK_FAR}.0, vFogDepth));

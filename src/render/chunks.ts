@@ -9,6 +9,7 @@ import { CHUNK, chunkKey, parseChunkKey } from '../world/world';
 import { meshChunk, type MeshData } from '../world/mesher';
 import type { MeshRequest } from '../world/mesher.worker';
 import { elementTextures } from './element-textures';
+import { scenicTileSample } from './scenic-tile';
 
 type Layer = 'blocks' | 'elem';
 type Reply = MeshData & { key: string; version: number; layer: Layer; groups: [number, number][] | null };
@@ -54,19 +55,26 @@ export class ChunkRenderer {
   private blockRevision = 0;
   private exteriorAtlas: THREE.Texture | null = null;
   private readonly storedCeiling = { value: 1e6 };
+  private readonly scenic = { value: false };
 
   constructor(private world: VoxelSpace, private scene: THREE.Object3D, private readonly atlas: THREE.Texture, private perFrame = 4, private elemPerFrame = 3) {
     this.material = new THREE.MeshBasicMaterial({ map: atlas, vertexColors: true });
     if (world.outerChunk) {
       this.material.onBeforeCompile = shader => {
         shader.uniforms.storedCeiling = this.storedCeiling;
+        shader.uniforms.scenicTiles = this.scenic;
         shader.uniforms.storedExtent = { value: new THREE.Vector2(world.ncx * CHUNK, world.ncz * CHUNK) };
         shader.vertexShader = 'varying vec3 vChunkWorld;\n' + shader.vertexShader.replace('#include <begin_vertex>',
           '#include <begin_vertex>\nvChunkWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-        shader.fragmentShader = 'varying vec3 vChunkWorld; uniform float storedCeiling; uniform vec2 storedExtent;\n'
+        shader.fragmentShader = 'varying vec3 vChunkWorld; uniform float storedCeiling; uniform vec2 storedExtent; uniform bool scenicTiles;\n'
           + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
             if (vChunkWorld.y > storedCeiling && all(greaterThanEqual(vChunkWorld.xz, vec2(0.0)))
-              && all(lessThanEqual(vChunkWorld.xz, storedExtent))) discard;`);
+              && all(lessThanEqual(vChunkWorld.xz, storedExtent))) discard;`)
+          .replace('#include <map_fragment>', `if (scenicTiles) {
+            ${scenicTileSample}
+          } else {
+            #include <map_fragment>
+          }`);
       };
     }
     this.elemMaterials = [
@@ -82,7 +90,7 @@ export class ChunkRenderer {
   get scenicAtlas() {
     if (!this.exteriorAtlas) {
       this.exteriorAtlas = this.atlas.clone();
-      this.exteriorAtlas.minFilter = THREE.LinearMipmapLinearFilter;
+      this.exteriorAtlas.minFilter = THREE.NearestMipmapLinearFilter;
       this.exteriorAtlas.generateMipmaps = true;
       this.exteriorAtlas.needsUpdate = true;
     }
@@ -92,6 +100,7 @@ export class ChunkRenderer {
   /** Only the very bottom tree row overlaps the ground chunk. Clip its above-ground faces when the LOD takes over. */
   setExteriorLook(exterior: boolean, ceiling = 1e6) {
     this.material.map = exterior ? this.scenicAtlas : this.atlas;
+    this.scenic.value = exterior;
     this.storedCeiling.value = ceiling;
   }
 
