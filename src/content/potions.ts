@@ -19,6 +19,7 @@ export const POTION_IDS = [
   'stride-tonic', 'folding-tincture',
   'starlight-draught',
   'reconsidering-tincture',
+  'shedding-draught',
   'homeward-draught',
   'surface-draught',
   'fresh-eyes-tincture',
@@ -53,6 +54,8 @@ export interface PotionHost {
   redrawRoomPractices(): PotionOutcome;
   /** Asks which held practice goes and lets it go for a new draw (issue #345): `asked`, or a refusal when none can. */
   reconsider(): PotionOutcome;
+  /** Asks whether every held practice that can be let go is replaced by a new draw (issue #344): `asked`, or a refusal. */
+  shedAll(): PotionOutcome;
   /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
   askTravel(potion: PotionId, target: TravelTarget): PotionOutcome;
 }
@@ -103,6 +106,8 @@ const reconsider: PotionAction = host => host.reconsider();
 /** The Homeward Draught's action: asks first, then takes the player to the Roots through the travel seam (issue #430). */
 const goHome: PotionAction = host => host.askTravel('homeward-draught', ROOTS);
 
+/** The Shedding Draught's action: asks first, then replaces every rerollable held practice (issue #344). */
+const shed: PotionAction = host => host.shedAll();
 /** The Surface Draught's action: asks first, then takes the player up to the grass above the Roots (issue #784). */
 const goSurface: PotionAction = host => host.askTravel('surface-draught', SURFACE);
 
@@ -146,6 +151,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), 1, { stats: [{ stat: 'crouch', layer: 'add', value: 1 }] }),
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
   'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
+  'shedding-draught': potion('shedding-draught', 'body', 'mat.oldbark.hi', INSTANT, 3, { action: shed }),
   'homeward-draught': potion('homeward-draught', 'emotion', 'mat.root.hi', INSTANT, 2, { action: goHome }),
   'surface-draught': potion('surface-draught', 'body', 'mat.grass.base', INSTANT, 2, { action: goSurface }),
   'fresh-eyes-tincture': potion('fresh-eyes-tincture', 'mind', 'ore.quicksilver.hi', INSTANT, 2, { action: redrawRoomPractices }),

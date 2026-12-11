@@ -71,7 +71,7 @@ Each seam is built once, by the PR named here. Other PRs wait for it.
 | Potion action seam and tiers | #398 (Starlight Draught) | An optional action field on `PotionDef`, read in `Game.drink()` before the flask leaves the hand; the refusal path (denied sound, toast, flask kept, no `drink`); the `tier` field on every potion and the tier-weighted pick in the chest and crate tables |
 | Travel | #430 (Homeward Draught; its second target, the surface, #784) | Moving the player to a named place (the Roots, the surface, the sky's arrival deck), through the realm loader whenever the realm changes (from or to the sky, Totality or a dimension); refused in the sandbox, during a transition and in a sealed fight (rules below) |
 | Room's practices finder | #343 (Fresh Eyes Tincture) | Every practice lying uncollected and visible in the room the player stands in (pedestals, floor pickups, practices spilled from an opened chest) |
-| Held-practice reroll core | #345 (Reconsidering Tincture). Built in code: `rerollHeld(inventory, pools, { uid, pool }, rng)` in `src/items/pool.ts` | Replace one held copy with a draw from ONE named pool (`ItemPools.drawFrom`) on the runtime `loot` stream: never the same practice, never a practice no pool draws, one with a rarity or one handed out by id; the old copy leaves with its drink stacks (`Inventory.loseCopy`) and goes back to the pools (`giveBack`); the new one is a fresh gain (`Inventory.gain`). Returns null, with nothing changed, when nothing qualifies. `lastRerollable` is the default pick (the most recent rerollable copy) |
+| Held-practice reroll core | #345 (Reconsidering Tincture). Built in code: `rerollHeld(inventory, pools, { uid, pool }, rng)` in `src/items/pool.ts` | Replace one held copy with a draw from ONE named pool (`ItemPools.drawFrom`) on the runtime `loot` stream: never the same practice, never a practice no pool draws, one with a rarity or one handed out by id; the old copy leaves with its drink stacks (`Inventory.loseCopy`) and goes back to the pools (`giveBack`); the new one is a fresh gain (`Inventory.gain`). Returns null, with nothing changed, when nothing qualifies. `lastRerollable` is the default pick (the most recent rerollable copy). `rerollEachHeld` calls the core once per held copy (the Shedding Draught, #344) |
 | Held-practice chooser | #346 (Discernment Elixir) | The Presence choice card (`presenceChoiceCard`) listing the held practices that qualify, on keyboard and mouse, gamepad and touch (`sotano-controls`, `sotano-popups`). It does not exist yet |
 
 ## Travel potions
@@ -171,14 +171,16 @@ Status: built in code, waits for the owner's acceptance.
 
 ## Shedding Draught (issue #344)
 
+Status: built in code, waits for the owner's acceptance.
+
 - **Name:** Shedding Draught, *Brebaje de la muda*. **Id:** `shedding-draught`. **Path:** body. **Liquid:** `mat.oldbark.hi`. **Tier:** 3.
-- **Effect:** every held practice that can be rerolled is replaced, copy by copy, by a new draw from the treasure pool. The player holds the same number of practices. Practices that cannot be rerolled stay.
-- **Asks first.** "Not yet" keeps the flask. **Refused:** when nothing held can be rerolled.
-- **Open questions, answered by proposal, to confirm:** the new practices come from the treasure pool; the removed ones leave at once with their drink stacks; the same practice never comes back in the same draw.
-- **Duration:** instant.
+- **Effect:** every held practice that can be rerolled is replaced, copy by copy, by a new draw from the treasure pool (`rerollEachHeld` over the reroll core, `src/items/pool.ts`). The player holds the same number of practices. Practices that cannot be rerolled stay.
+- **Asks first.** The card "Let go of every practice that can be let go?" with "Let go" and "Not yet". "Not yet" keeps the flask. **Refused:** when nothing held can be rerolled (no card, flask kept).
+- **Rules as built (proposal, to confirm):** the new practices come from the treasure pool; each removed copy leaves at once with its drink stacks and goes back to the pools; no practice let go in this drink comes back in the same draw; a copy the pool has nothing for is kept.
+- **Duration:** instant. No limit per run.
 - **Vegan recipe:** old bark + quicksilver ore + young leaves.
 - **Beings recipe:** a heart of a body pattern + a mind of a body pattern + quicksilver ore (`{ part: 'heart', path: 'body' }`, `{ part: 'mind', path: 'body' }`, `{ materials: [quicksilverore] }`).
-- **Kept by the owner** (2026-11-26). **Needs:** the reroll core.
+- **Kept by the owner** (2026-11-26). **Needs:** the reroll core. **Test:** `tests/shedding-draught.test.ts`.
 
 ## Discernment Elixir (issue #346)
 

@@ -39,6 +39,7 @@ const SAMPLES: [string, Carried[]][] = [
   ['rebirth-draught', [part('impulse', 'flesh'), part('panic', 'heart'), part('doubt', 'mind')]],
   ['starlight-draught', [part('golden-eagle', 'heart'), MAT.meteorglass]],
   ['reconsidering-tincture', [part('rumination', 'mind'), MAT.quicksilverore]],
+  ['shedding-draught', [part('impulse', 'heart'), part('impulse', 'mind'), MAT.quicksilverore]],
   ['homeward-draught', [part('harbour-ray', 'heart'), MAT.root]],
   ['surface-draught', [part('mountain-goat', 'heart'), MAT.grass]],
   ['fresh-eyes-tincture', [part('distraction', 'mind'), MAT.quicksilverore]],
@@ -122,7 +123,7 @@ describe('the resolver', () => {
 
 describe('the validator: every bulb resolves, no two recipes tie, and the Plain Tonic is rare', () => {
   it('every bulb of one to three cubes resolves without throwing, to at most one most specific recipe, and only a bulb with no part is a Plain Tonic', () => {
-    const cubes: Carried[] = [...PARTS, MAT.deepstone, MAT.obsidian, MAT.ore, ICE, MAT.stone, MAT.dirt, MAT.meteorglass, MAT.diamond, MAT.root, MAT.grass, MAT.quicksilverore];
+    const cubes: Carried[] = [...PARTS, MAT.deepstone, MAT.obsidian, MAT.ore, ICE, MAT.stone, MAT.dirt, MAT.meteorglass, MAT.diamond, MAT.quicksilverore, MAT.oldbark, MAT.youngleaf, MAT.root, MAT.grass];
     const n = cubes.length;
     let bulbs = 0, matched = 0, fallback = 0;
     const brewed = new Set<string>();

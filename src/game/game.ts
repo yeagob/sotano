@@ -104,7 +104,7 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
-import { ItemPools, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollHeld } from '../items/pool';
+import { ItemPools, canRerollAny, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollEachHeld, rerollHeld } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
@@ -651,6 +651,8 @@ export class Game {
   private rebirthKeep: SavedItem[] | null = null;
   /** The Reconsidering Tincture's question is open: its flask waits in hand for yes (the practice goes) or no (issue #345). */
   private pendingLetGo = false;
+  /** The Shedding Draught's question is open: its flask waits in hand for yes (every rerollable practice goes) or no (issue #344). */
+  private pendingShed = false;
   /** The choice card on screen: the presence that asks, and the enemy it is on (PRESENCE_CHOICE). */
   private pendingPresenceChoice: { id: PresenceId; enemyId: number } | null = null;
   /** The choice card's grace: a confirm right after it opens is ignored (consent.ts). */
@@ -1489,7 +1491,7 @@ export class Game {
       projectiles: this.enemies.pressure().projectiles,
       blasts: this.blasts.pending,
       delayed: this.spits.length + (this.returning ? 1 : 0),
-      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo,
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed,
       rite: this.rite.active || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
       timeScale: this.timeScale,
     };
@@ -4034,6 +4036,21 @@ export class Game {
     this.hud.presenceOfferCard(POTIONS['reconsidering-tincture'].name, undefined, 'potion.reconsidering-tincture.question', false, undefined,
       { accept: 'potion.reconsidering-tincture.accept', decline: 'potion.reconsidering-tincture.decline', controls: 'potion.reconsidering-tincture.controls' },
       { practice: itemText(copy.def).name });
+    this.input.modal = true;
+    this.input.unlockFor();
+    return { acted: false, asked: true };
+  }
+
+  /**
+   * The Shedding Draught asks first (issue #344, PotionHost): one card asks whether every held practice that can be let go
+   * is replaced by a new draw from the treasure pool. "Not yet" keeps the flask (`resolveShed`). Refused, with the flask
+   * kept, when no held practice can be rerolled.
+   */
+  shedAll(): PotionOutcome {
+    if (!canRerollAny(this.inventory, this.pools, 'treasure')) return { acted: false, toast: 'potion.shedding-draught.refused' };
+    this.pendingShed = true;
+    this.hud.presenceOfferCard(POTIONS['shedding-draught'].name, undefined, 'potion.shedding-draught.question', false, undefined,
+      { accept: 'potion.shedding-draught.accept', decline: 'potion.shedding-draught.decline', controls: 'potion.shedding-draught.controls' });
     this.input.modal = true;
     this.input.unlockFor();
     return { acted: false, asked: true };
@@ -7872,9 +7889,31 @@ export class Game {
     this.showGain(r.added, r.gain);
   }
 
+  /**
+   * The answer to the Shedding Draught's card (issue #344). Yes: every held practice that can be rerolled is replaced, one
+   * copy at a time, from the treasure pool on the loot stream, and the flask is drunk. No: the flask stays in hand.
+   */
+  private resolveShed(accept: boolean) {
+    this.pendingShed = false;
+    this.hud.closePresenceOffer();
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+    const top = this.player.active;
+    if (!accept) { sfx.denied(); return; }
+    if (!top || !isFlask(top) || top.potion !== 'shedding-draught' || this.transitioning) return;
+    const done = rerollEachHeld(this.inventory, this.pools, 'treasure', this.rng.stream('loot'));
+    if (!done.length) { sfx.denied(); this.hud.toast('potion.shedding-draught.refused'); return; }
+    // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.spend(top);
+    for (const r of done) this.showGain(r.added, r.gain);
+  }
+
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
     if (this.pendingLetGo) { this.resolveLetGo(accept); return; }
+    if (this.pendingShed) { this.resolveShed(accept); return; }
     if (this.pendingTravel) { this.resolveTravel(accept); return; }
     const pending = this.pendingPresenceOffer;
     if (!pending) return;
