@@ -3,7 +3,8 @@
 // the creature is parked (another floor). The holder is also a named part, so marks ride with the body.
 
 import * as THREE from 'three';
-import { buildModel } from '../../entities/enemies';
+import { buildModel, paintAllied, type View } from '../../entities/enemies';
+import { FROST_GLOW } from '../../render/frost-tint';
 import { pal } from '../../content/palette';
 import type { Polarity } from '../../combat/polarity';
 import type { EnemyDef } from '../../enemies/types';
@@ -12,7 +13,9 @@ import type { CreatureViewApi, DeityModel, MinionModel, Parts, SkyActor } from '
 /** The part name of a creature's holder (its feet are the holder's origin). */
 export const HOLDER = '@holder';
 
-interface Item { holder: THREE.Group; parts: Map<string, THREE.Object3D>; flash: number; emissive: Map<THREE.MeshLambertMaterial, THREE.Color> }
+interface Item { holder: THREE.Group; parts: Map<string, THREE.Object3D>; flash: number; emissive: Map<THREE.MeshLambertMaterial, THREE.Color>; view: View }
+
+const NO_GLOW = new THREE.Color(0, 0, 0);
 
 export class CreatureView implements CreatureViewApi {
   private items = new Map<number, Item>();
@@ -29,7 +32,7 @@ export class CreatureView implements CreatureViewApi {
     const parts = new Map<string, THREE.Object3D>();
     for (const [name, objs] of built.parts) if (objs[0]) parts.set(name, objs[0]);
     parts.set(HOLDER, holder);
-    this.items.set(a.id, { holder, parts, flash: 0, emissive: new Map() });
+    this.items.set(a.id, { holder, parts, flash: 0, emissive: new Map(), view: built });
   }
 
   remove(id: number) {
@@ -60,7 +63,9 @@ export class CreatureView implements CreatureViewApi {
     it.flash = 0.15;
   }
 
-  update(dt: number, actors: readonly SkyActor[]) {
+  /** `frosted` says which creatures are frozen now: their view takes the shared frost coat (render/frost-tint.ts,
+   *  issue #674), the same rule as every being of the dungeon. */
+  update(dt: number, actors: readonly SkyActor[], frosted?: (id: number) => boolean) {
     for (const a of actors) {
       const it = this.items.get(a.id);
       if (!it) continue;
@@ -70,6 +75,17 @@ export class CreatureView implements CreatureViewApi {
         if (it.flash === 0) {
           for (const [material, color] of it.emissive) material.emissive.copy(color);
           it.emissive.clear();
+        }
+      }
+      const frost = !!frosted?.(a.id);
+      if (frost !== it.view.frost) {
+        paintAllied(it.view, false, frost);
+        // the lift goes under a running flash: the flash restores it when it ends
+        const glow = frost ? FROST_GLOW : NO_GLOW;
+        for (const m of it.view.coat) {
+          const mat = m as THREE.MeshLambertMaterial;
+          if (it.emissive.has(mat)) it.emissive.set(mat, glow.clone());
+          else mat.emissive.copy(glow);
         }
       }
       it.holder.position.set(b.x, b.y, b.z);

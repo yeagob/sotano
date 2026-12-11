@@ -778,6 +778,18 @@ Bosses are real breakable voxels from the floor's material set (Cre, Tech: own v
 
 Element projections (Burnout, Overwhelm, Stagnation, Spark) follow the same method when their elements land.
 
+### 8.12 The frost coat: a frozen being (issue #674, 2026-12-11; OWNER to confirm the look)
+
+**Ruling (owner):** the look of a frozen being is an overlay, one rule for any projection or creature, never written for one kind. While a being is frozen its whole body shows a frost-white tint; its silhouette, eyes and readable detail stay; it is not a flat white shape.
+
+- **What drives it:** the being's `frozen` seconds alone (`isFrosted`), never the shot that froze it or a timer of its own. On while above zero, off the frame they reach zero (the thaw), and a refresh while frozen keeps it on with no repaint, so it never flickers. Thought Stopping, the freeze sphere and every other source that sets the same state get it with no code of their own.
+- **The coat:** every lit body box (`takesFrost`: not a light, not an inlay) is mixed `FROST_MIX` = 0.5 toward `cold.white` in sRGB (`frostColour`), so two parts keep half their value difference and the body still reads; a faint lift of `cold.body` × 0.18 (`FROST_GLOW`) on the same boxes keeps it readable in a dark room and under a torch. The eyes, tells and cores (lights) and the sockets and flush marks (inlays) keep their colours, so the family eye still sits in a dark socket on the frosted body.
+- **Damage feedback wins:** the 0.15 s hit flash replaces the lift while it runs, then the lift comes back. A frozen ally keeps its inverted colours under the coat (§14.6); the coat is applied by `paintAllied`, still the only place a view's colours are set.
+- **Per being, never shared:** every being's parts have their own materials (`buildModel`), so a being that is not frozen is never recoloured, even of the same kind beside a frozen one.
+- **Side and meaning.** The stop is cold and still: the loop stops and the pattern stands, waiting. `cold.*` is the projections' side; the coat uses it on a frozen creature or ally too, by the owner's rule that it applies to any being (OWNER to confirm this exception to §3.12 rule 3).
+- **Where:** `src/render/frost-tint.ts` (the rule), `Enemies.draw` and `paintAllied` in `src/entities/enemies.ts` (every projection, boss, creature, ally and presence of the dungeon and the outer worlds), `CreatureView.update` in `src/sky/render/creature-view.ts` (the sky's deities and minions). Test: `tests/frost-tint.test.ts`.
+- **Not captured** in this change: the gate's gallery captures (the same being before, during and after a freeze; in torchlight, a dark room and the ice biome; greyscale and the three colour-blindness filters; at 20 blocks in fog). The owner or the main session captures it before it ships.
+
 ---
 
 ## 9. Hands
