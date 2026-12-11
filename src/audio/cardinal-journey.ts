@@ -8,7 +8,7 @@ export class CardinalJourney {
   private outwardSince: number | null = null;
   private inwardSince: number | null = null;
   reset() { this.last=null; this.armed=false; this.active=false; this.spent=false; this.outwardSince=null; this.inwardSince=null; }
-  sample(x:number,z:number,cx:number,cz:number,eligible:boolean,ms:number):JourneyEvent {
+  sample(x:number,z:number,cx:number,cz:number,eligible:boolean,ms:number,nearGround=true):JourneyEvent {
     if (!eligible || !Number.isFinite(x+z+ms)) {
       const was=this.active; this.reset(); return was ? 'stop' : null;
     }
@@ -26,7 +26,7 @@ export class CardinalJourney {
       } else if(radial>.02) this.inwardSince=null;
       return null;
     }
-    if (!this.armed || this.spent || distance<=50) { this.outwardSince=null; return null; }
+    if (!this.armed || this.spent || distance<=50 || !nearGround) { this.outwardSince=null; return null; }
     const dominant=Math.max(Math.abs(x-cx),Math.abs(z-cz));
     const direction=Math.max(Math.abs(dx),Math.abs(dz));
     const outward=step>.03 && radial>step*.7 && dominant>=distance*.88 && direction>=step*.9;

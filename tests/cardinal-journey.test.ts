@@ -15,4 +15,10 @@ describe('cardinal journey',()=>{
   j.sample(0,0,0,0,true,50100);j.sample(100,0,0,0,true,50350);
   expect(j.sample(101,0,0,0,true,50600)).toBeNull();
  });
+
+ it('does not start while travelling high in the tree',()=>{
+  const j=new CardinalJourney();let events:string[]=[];
+  for(let n=0;n<68;n++){const e=j.sample(n,0,0,0,true,n*250,n<40);if(e)events.push(e)}
+  expect(events).toEqual([]);
+ });
 });
