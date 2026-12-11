@@ -29,7 +29,8 @@ import { chakraNames, enemyText, materialName, partText } from '../i18n/content'
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
-import { NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
+import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
+import { SECRETS_ITEM } from '../content/items/bookofsecrets';
 import type { RecipeAccess } from './recipe-navigation';
 import { AIR, MAT, mat, MATERIALS, isPlaceable } from '../content/materials';
 import {
@@ -2153,6 +2154,8 @@ export class Game {
   /** One event to the tracker: an unlock is saved at once and queued as its card (achievement-keeper.ts). */
   private achieved(event: string, payload: object) {
     const fresh = this.keeper.track(event, { ...payload } as Payload, Date.now());
+    // Every Way Out opens the vegan book for good (issue #379): the practice is kept as discovered, like a first time
+    if (fresh.some(n => n.id === NOURISHMENT_ACHIEVEMENT)) this.firstTime('practices', NOURISHMENT_ITEM);
     if(this.journalAuthentic())for(const n of fresh)this.egoJournal.achievement(n.id);
     this.rite.add(chakrasUnlockedIn(fresh.map(n => n.id)));
     this.showCompletion();
@@ -2265,6 +2268,11 @@ export class Game {
   /** A first time for the completion percentage: kept once in the save (achievement-keeper.ts), then shown (COMPLETION.md). */
   private firstTime(kind: FirstKind, id: string) {
     if (this.keeper.recordFirst(kind, id)) this.showCompletion();
+  }
+
+  /** A guardian of the sky is won (SkyRealm.onGuardianWon). The Panda's win keeps the vegan book as discovered (issue #379). */
+  private guardianWon(animal: string) {
+    if (animal === NOURISHMENT_GUARDIAN) this.firstTime('practices', NOURISHMENT_ITEM);
   }
 
   /**
@@ -2766,6 +2774,7 @@ export class Game {
     if (!this.sky) {
       const cloudRun = this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION;
       this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun);
+      this.sky.onGuardianWon = animal => this.guardianWon(animal);
       if (cloudRun) {
         this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
         this.sky.onCloudWin = animal => {
@@ -3413,11 +3422,15 @@ export class Game {
   /** The player's health now in points: the hearts and every layer over them. */
   private playerHealth() { return this.player.hp + this.player.layers.reduce((a, l) => a + l.hp, 0); }
 
-  /** The original book follows its held practice. Nourishment also stays open once discovered. */
+  /**
+   * The two recipe books. The original opens while its practice is held, and stays open once it was held in any run
+   * (issue #379). Nourishment opens while held, once discovered (its first acquisition, Every Way Out or the Panda won),
+   * and on the Every Way Out unlock of an older save, which is read here and never written.
+   */
   get recipeAccess(): RecipeAccess {
     return {
-      recipes: this.stats.get('recipes') >= 1,
-      nourishment: this.inventory.has(NOURISHMENT_ITEM) || this.keeper.discoveredPractice(NOURISHMENT_ITEM),
+      recipes: this.stats.get('recipes') >= 1 || this.keeper.discoveredPractice(SECRETS_ITEM),
+      nourishment: this.inventory.has(NOURISHMENT_ITEM) || this.keeper.discoveredPractice(NOURISHMENT_ITEM) || this.keeper.unlocked(NOURISHMENT_ACHIEVEMENT),
     };
   }
 
@@ -10180,7 +10193,7 @@ export class Game {
     else if (act === 'tab-menu') this.hud.openScreen(this, 'menu');
     else if (act === 'tab-items') this.hud.openScreen(this, 'items');
     else if (act === 'tab-map') this.hud.openScreen(this, 'map');
-    else if (act === 'tab-recipes' && this.stats.get('recipes') >= 1) this.hud.openScreen(this, 'recipes');
+    else if (act === 'tab-recipes' && this.recipeAccess.recipes) this.hud.openScreen(this, 'recipes');
     else if (act === 'tab-nourishment' && this.recipeAccess.nourishment) this.hud.openScreen(this, 'nourishment');
     else if (act === 'tab-photos' && this.album.count > 0) this.hud.openScreen(this, 'photos');
     else if (act === 'photo' && !this.player.dead) {

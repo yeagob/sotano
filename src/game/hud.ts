@@ -503,7 +503,7 @@ export class Hud {
 
   /** Redraws the controls list when the rows the player meets change (an item, a stat or the star map gained or lost). */
   private syncControls(g: Game) {
-    const rows = visibleControlRows({ stat: n => n === 'recipes' && g.recipeAccess.nourishment ? 1 : g.stats.get(n), holds: id => g.inventory.has(id), starMapSeen: g.starMapSeen });
+    const rows = visibleControlRows({ stat: n => n === 'recipes' && (g.recipeAccess.recipes || g.recipeAccess.nourishment) ? 1 : g.stats.get(n), holds: id => g.inventory.has(id), starMapSeen: g.starMapSeen });
     if (rows.length === this.controlRows.length && rows.every((r, i) => r === this.controlRows[i])) return;
     this.controlRows = rows;
     this.renderControls();
