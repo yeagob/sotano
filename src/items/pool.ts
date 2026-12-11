@@ -300,3 +300,31 @@ export function rerollEachHeld(inventory: Inventory, pools: ItemPools, pool: Poo
   }
   return done;
 }
+
+/**
+ * The practice ids the held-practice chooser may offer (issue #346; the Twinning and Reflecting potions reuse it, #311): each
+ * held practice that can be rerolled from `pool`, once, the most recently gained copy first. Empty when none qualifies.
+ */
+export function rerollChoices(inventory: Inventory, pools: ItemPools, pool: PoolName): string[] {
+  const ids: string[] = [];
+  for (let i = inventory.items.length - 1; i >= 0; i--) {
+    const { def } = inventory.items[i];
+    if (!ids.includes(def.id) && isRerollable(def) && pools.canDrawFrom(pool, new Set([def.id]))) ids.push(def.id);
+  }
+  return ids;
+}
+
+/**
+ * The Discernment Elixir's reroll (issue #346): the held practice `id` is replaced by one draw from `pool`, through the core
+ * (`rerollHeld`, on its most recently gained copy). Its other copies are let go too, each with its own stacks, so all of them
+ * become one copy of the new practice. Null, with nothing changed, when the core refuses.
+ */
+export function rerollPractice(inventory: Inventory, pools: ItemPools, id: string, pool: PoolName, rng: Rng): RerollResult | null {
+  const copies = inventory.items.filter(c => c.def.id === id);
+  const last = copies[copies.length - 1];
+  if (!last) return null;
+  const r = rerollHeld(inventory, pools, { uid: last.uid, pool }, rng);
+  if (!r) return null;
+  for (const copy of copies.slice(0, -1)) inventory.loseCopy(copy.uid);
+  return r;
+}

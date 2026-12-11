@@ -53,7 +53,7 @@ The vegan book itself is built (see [the vegan book](#the-vegan-book-art-of-nour
 | 4 | Skyward Draught (replaces the Canopy Draught) | #379 | the travel seam | ready |
 | 4 | Reflecting Elixir, version B of duplication | #311 | #342, the room's practices finder | ready |
 | 4 | Shedding Draught | #344 | the reroll core | ready |
-| 4 | Discernment Elixir (owns the held-practice chooser) | #346 | the reroll core | ready |
+| 4 | Discernment Elixir (owns the held-practice chooser) | #346 | the reroll core | built in code, waits for the owner's acceptance |
 | 5 | Twinning Elixir gains the chooser | #311 | #346 | ready after #346 |
 | 5 | Elixir of Choice | #347 | #342, the chooser | ready after #346 |
 
@@ -72,7 +72,7 @@ Each seam is built once, by the PR named here. Other PRs wait for it.
 | Travel | #430 (Homeward Draught; its second target, the surface, #784) | Moving the player to a named place (the Roots, the surface, the sky's arrival deck), through the realm loader whenever the realm changes (from or to the sky, Totality or a dimension); refused in the sandbox, during a transition and in a sealed fight (rules below) |
 | Room's practices finder | #343 (Fresh Eyes Tincture) | Every practice lying uncollected and visible in the room the player stands in (pedestals, floor pickups, practices spilled from an opened chest) |
 | Held-practice reroll core | #345 (Reconsidering Tincture). Built in code: `rerollHeld(inventory, pools, { uid, pool }, rng)` in `src/items/pool.ts` | Replace one held copy with a draw from ONE named pool (`ItemPools.drawFrom`) on the runtime `loot` stream: never the same practice, never a practice no pool draws, one with a rarity or one handed out by id; the old copy leaves with its drink stacks (`Inventory.loseCopy`) and goes back to the pools (`giveBack`); the new one is a fresh gain (`Inventory.gain`). Returns null, with nothing changed, when nothing qualifies. `lastRerollable` is the default pick (the most recent rerollable copy). `rerollEachHeld` calls the core once per held copy (the Shedding Draught, #344) |
-| Held-practice chooser | #346 (Discernment Elixir) | The Presence choice card (`presenceChoiceCard`) listing the held practices that qualify, on keyboard and mouse, gamepad and touch (`sotano-controls`, `sotano-popups`). It does not exist yet |
+| Held-practice chooser | #346 (Discernment Elixir). Built in code, waits for the owner's acceptance | The Presence choice card (`presenceChoiceCard`, with its `list` option: one scrolling column of any length) listing the held practices that qualify, on keyboard and mouse, gamepad and touch (`sotano-controls`, `sotano-popups`). Its pick runs through `Game.askHeldPractice(potion, question, ids, onPick)` (the potion keeps the flask until the pick); the list is `rerollChoices` in `src/items/pool.ts`, the one practice per id, most recent first. #311 reuses both |
 
 ## Travel potions
 
@@ -185,14 +185,17 @@ Status: built in code, waits for the owner's acceptance.
 
 ## Discernment Elixir (issue #346)
 
+Status: built in code, waits for the owner's acceptance.
+
 - **Name:** Discernment Elixir, *Elixir del discernimiento*. **Id:** `discernment-elixir`. **Path:** mind. **Liquid:** `ore.tin.hi`. **Tier:** 3.
 - **Effect:** the player chooses one held practice that can be rerolled; it is replaced by a new draw from the treasure pool, never the same practice. If it is held more than once, all its copies become one copy of the new practice (the issue's decision, to confirm).
-- **The choice:** the Presence choice card lists the qualifying practices; closing it without a choice keeps the flask. **Refused:** when nothing held can be rerolled.
+- **The choice:** the Presence choice card lists the qualifying practices, one entry each, the most recent first and selected; closing it without a choice keeps the flask. **Refused, flask kept:** in the sandbox, during a realm transition, in a sealed fight, and when nothing held can be rerolled.
+- **Built:** the chooser (`presenceChoiceCard` with its `list` option, and `Game.askHeldPractice`), `rerollChoices` and `rerollPractice` in `src/items/pool.ts` (the pick runs `rerollHeld` on the most recent copy, then lets the other copies go), the potion's action (`rerollChosen`, `resolveDiscern`). Test: `tests/discernment-elixir.test.ts`.
 - **Hardest of the reroll potions;** the Elixir of Choice stays the hardest potion overall. Diamond is in both recipes, as the owner asked.
 - **Duration:** instant.
 - **Vegan recipe:** diamond + quicksilver ore + star stone.
 - **Beings recipe:** an essence of a mind pattern + a heart of a will pattern + diamond (`{ part: 'essence', path: 'mind' }`, `{ part: 'heart', path: 'will' }`, `{ materials: [diamond] }`).
-- **Needs:** the reroll core. **Builds:** the held-practice chooser, which does not exist yet.
+- **Needs:** the reroll core, built by #345.
 
 ## Duplication (issue #311): two potions
 
@@ -239,7 +242,7 @@ Status: decided (the owner, 2026-12-10, final recipe). The depth creature is a p
   
   The owner's words are "a body, a mind and a heart": the bulb holds one flesh, one mind and one heart, and any kind may come from any of the three creatures, as long as the three creatures are one of each place. In the recipe data this is twelve entries of `RECIPES` (the six ways to give flesh, mind and heart to the three places, times the two sea creatures), each slot a `{ part, pattern }`; they never tie, because each bulb matches exactly one. The Recipe Book should show them as one line (with #358).
 - **The rare creature item** of the issue is answered: it is these three parts, not one item.
-- **The choice card** is the held-practice chooser that #346 builds; it does not exist yet, and its list here is long (it must scroll).
+- **The choice card** is the held-practice chooser that #346 built (`presenceChoiceCard` with `list`): one entry per held practice that can be rerolled, most recent first, scrolling when long. Built in code, waits for the owner's acceptance.
 - **Needs:** #342 and the chooser.
 
 ## Rebirth Draught (built): once per run

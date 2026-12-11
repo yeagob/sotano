@@ -247,6 +247,8 @@
     #banner[data-offer="true"] .offer-actions button { pointer-events: auto; }
     #banner .offer-actions .offer-accept { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
     #banner .offer-actions.choices button.on { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    #banner .offer-actions.choices.list { flex-direction: column; flex-wrap: nowrap; position: relative; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+    #banner .offer-actions.choices.list button { flex: none; width: 100%; text-align: start; }
     #banner .offer-actions button:hover { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
     #banner .offer-actions button:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
     #banner .offer-controls { display: block; margin-top: 8px; font-size: 14px; line-height: 1.4; color: var(--ui-faded); }

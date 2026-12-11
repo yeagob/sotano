@@ -24,6 +24,7 @@ export const POTION_IDS = [
   'skyward-draught',
   'surface-draught',
   'fresh-eyes-tincture',
+  'discernment-elixir',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
@@ -57,6 +58,8 @@ export interface PotionHost {
   reconsider(): PotionOutcome;
   /** Asks whether every held practice that can be let go is replaced by a new draw (issue #344): `asked`, or a refusal. */
   shedAll(): PotionOutcome;
+  /** Asks which held practice goes on the held-practice chooser and replaces it by a new draw (issue #346): `asked`, or a refusal. */
+  rerollChosen(): PotionOutcome;
   /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
   askTravel(potion: PotionId, target: TravelTarget): PotionOutcome;
 }
@@ -113,6 +116,8 @@ const goSkyward: PotionAction = host => host.askTravel('skyward-draught', SKYWAR
 const shed: PotionAction = host => host.shedAll();
 /** The Surface Draught's action: asks first, then takes the player up to the grass above the Roots (issue #784). */
 const goSurface: PotionAction = host => host.askTravel('surface-draught', SURFACE);
+/** The Discernment Elixir's action: the held-practice chooser, then the chosen practice is rerolled (issue #346). */
+const chooseReroll: PotionAction = host => host.rerollChosen();
 
 /** The chance weight of a potion of each tier in a chest's draw (issue #398): 6, 3 and 1. */
 export const CHEST_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 6, 2: 3, 3: 1 };
@@ -159,6 +164,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'skyward-draught': potion('skyward-draught', 'mind', 'mat.cloud.hi', INSTANT, 2, { action: goSkyward }),
   'surface-draught': potion('surface-draught', 'body', 'mat.grass.base', INSTANT, 2, { action: goSurface }),
   'fresh-eyes-tincture': potion('fresh-eyes-tincture', 'mind', 'ore.quicksilver.hi', INSTANT, 2, { action: redrawRoomPractices }),
+  'discernment-elixir': potion('discernment-elixir', 'mind', 'ore.tin.hi', INSTANT, 3, { action: chooseReroll }),
 };
 
 /** Every potion that is drunk from a bottle: the whole list without the meals. */

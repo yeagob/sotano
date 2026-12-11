@@ -104,7 +104,7 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
-import { ItemPools, canRerollAny, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollEachHeld, rerollHeld } from '../items/pool';
+import { ItemPools, canRerollAny, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
@@ -653,6 +653,9 @@ export class Game {
   private pendingLetGo = false;
   /** The Shedding Draught's question is open: its flask waits in hand for yes (every rerollable practice goes) or no (issue #344). */
   private pendingShed = false;
+  /** The held-practice chooser is open (issue #346; the Twinning and Reflecting potions reuse it, #311): the practice ids it
+   *  lists, and what the pick does with the flask that waits in hand. */
+  private pendingHeldChoice: { potion: PotionId; ids: readonly string[]; onPick: (id: string, flask: Flask) => void } | null = null;
   /** The choice card on screen: the presence that asks, and the enemy it is on (PRESENCE_CHOICE). */
   private pendingPresenceChoice: { id: PresenceId; enemyId: number } | null = null;
   /** The choice card's grace: a confirm right after it opens is ignored (consent.ts). */
@@ -1491,7 +1494,7 @@ export class Game {
       projectiles: this.enemies.pressure().projectiles,
       blasts: this.blasts.pending,
       delayed: this.spits.length + (this.returning ? 1 : 0),
-      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed,
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed || !!this.pendingHeldChoice,
       rite: this.rite.active || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
       timeScale: this.timeScale,
     };
@@ -4051,6 +4054,35 @@ export class Game {
     this.pendingShed = true;
     this.hud.presenceOfferCard(POTIONS['shedding-draught'].name, undefined, 'potion.shedding-draught.question', false, undefined,
       { accept: 'potion.shedding-draught.accept', decline: 'potion.shedding-draught.decline', controls: 'potion.shedding-draught.controls' });
+    this.input.modal = true;
+    this.input.unlockFor();
+    return { acted: false, asked: true };
+  }
+
+  /**
+   * The Discernment Elixir asks first (issue #346, PotionHost): the held-practice chooser lists every held practice that can
+   * be rerolled, the most recent first and selected. The pick replaces it (`resolveDiscern`); closing the card keeps the
+   * flask. Refused, flask kept, in the sandbox, during a transition, in a sealed fight, or when nothing held can be let go.
+   */
+  rerollChosen(): PotionOutcome {
+    if (this.sandbox) return { acted: false, toast: 'potion.discernment-elixir.sandbox' };
+    if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.discernment-elixir.transition' };
+    if (this.fightHolds()) return { acted: false, toast: 'potion.discernment-elixir.sealed' };
+    const ids = rerollChoices(this.inventory, this.pools, 'treasure');
+    if (!ids.length) return { acted: false, toast: 'potion.discernment-elixir.refused' };
+    return this.askHeldPractice('discernment-elixir', 'potion.discernment-elixir.question', ids,
+      (id, flask) => this.resolveDiscern(id, flask));
+  }
+
+  /**
+   * The held-practice chooser (issue #346; the Twinning and Reflecting potions reuse it, #311): the Presence choice card lists
+   * the practices `ids` by their names, the first one selected. A pick runs `onPick` with its id and the flask in hand; closing
+   * the card without a choice keeps the flask. Opens the card and returns `asked`.
+   */
+  private askHeldPractice(potion: PotionId, question: MessageKey, ids: readonly string[], onPick: (id: string, flask: Flask) => void): PotionOutcome {
+    this.pendingHeldChoice = { potion, ids, onPick };
+    this.choiceGuard.open();
+    this.hud.presenceChoiceCard(POTIONS[potion].name, question, ids.map(id => () => itemText(ITEM_BY_ID.get(id)!).name), undefined, true);
     this.input.modal = true;
     this.input.unlockFor();
     return { acted: false, asked: true };
@@ -7928,6 +7960,38 @@ export class Game {
     for (const r of done) this.showGain(r.added, r.gain);
   }
 
+  /**
+   * The answer to the held-practice chooser (issue #346): a listed practice runs the potion's pick with the flask in hand;
+   * "Not now" or back (no index) keeps the flask.
+   */
+  private resolveHeldChoice(index: number) {
+    const held = this.pendingHeldChoice;
+    if (!held) return;
+    this.pendingHeldChoice = null;
+    this.hud.closePresenceOffer();
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+    const id = held.ids[index];
+    if (id === undefined) { sfx.denied(); return; }
+    const top = this.player.active;
+    if (!top || !isFlask(top) || top.potion !== held.potion || this.transitioning) return;
+    held.onPick(id, top);
+  }
+
+  /**
+   * The Discernment Elixir's pick (issue #346): the chosen practice is replaced by a draw from the treasure on the loot stream
+   * (`rerollPractice`, the reroll core), and the flask is drunk. A refusal keeps the flask.
+   */
+  private resolveDiscern(id: string, flask: Flask) {
+    const r = rerollPractice(this.inventory, this.pools, id, 'treasure', this.rng.stream('loot'));
+    if (!r) { sfx.denied(); this.hud.toast('potion.discernment-elixir.refused'); return; }
+    // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.spend(flask);
+    this.showGain(r.added, r.gain);
+  }
+
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
     if (this.pendingLetGo) { this.resolveLetGo(accept); return; }
@@ -8043,6 +8107,7 @@ export class Game {
    *  or boss on the floor, in words, and keeps its place (DWELLERS). A decline takes nothing, and the presence asks again
    *  only after the player steps away. The Elder's answers are its own (answerElder). */
   private resolvePresenceChoice(index: number) {
+    if (this.pendingHeldChoice) { this.resolveHeldChoice(index); return; }
     const pending = this.pendingPresenceChoice;
     if (!pending) return;
     this.pendingPresenceChoice = null;
@@ -10512,7 +10577,7 @@ export class Game {
     if (ui) sfxUi.play(ui);
     if (act === 'book-download') { if (this.keeper.completion.percent >= 100) downloadRootsBook(); return; }
     if (act === 'presence-offer-accept') this.resolvePresenceOffer(true);
-    else if (act === 'presence-offer-decline') { if (this.pendingPresenceChoice) this.resolvePresenceChoice(-1); else this.resolvePresenceOffer(false); }
+    else if (act === 'presence-offer-decline') { if (this.pendingPresenceChoice || this.pendingHeldChoice) this.resolvePresenceChoice(-1); else this.resolvePresenceOffer(false); }
     else if (act.startsWith('presence-choice-')) this.resolvePresenceChoice(Number(act.slice('presence-choice-'.length)));
     else if (act === 'restart' && (this.player.dead || !this.input.playing || this.hud.screenOpen)) this.requestRestart();
     else if (act === 'resume' && !this.player.dead) {
