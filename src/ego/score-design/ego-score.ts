@@ -2,19 +2,6 @@
 // The composer supplies individual one-shots. The game owns unlock, mixer, timing, cancellations, pause, and scene transitions.
 import type { Gesture } from './instrument';
 export const egoScore = {
- // I. The floor opens underfoot, the moving fracture circles the listener; the roof falls last.
- thread:{notes:[[0,.90,414,345,.034,.016,'triangle',-.12],[.08,.87,276,207,.055,.12],[.02,.16,2200,800,.07,.009,'air',.35,2.4]]},
- stone:{notes:[[0,.84,123,45,.16,.012,'triangle'],[.018,.82,236,99,.054,.044],[.09,.28,1250,280,.21,.012,'air',-.32,.9,.20],[.29,.29,2300,760,.09,.009,'air',.45,1.3,-.12]]},
- far:{notes:[[0,.58,123,65,.054,.024,'triangle',-.53],[.09,.48,1190,260,.13,.06,'air',-.70,.82,.43],[.38,.33,493,263,.04,.011,'triangle',.62]]},
- wall:{notes:[[0,1.43,150,55,.136,.065,'triangle',-.16],[.09,1.14,102,39,.080,.13,'sine',.22],[.025,.56,690,201,.24,.046,'air',-.76,.9,.68],[.54,.56,1800,390,.15,.033,'air',.66,1.3,-.58]]},
- ice:{notes:[[0,.86,1372,1104,.048,.009,'sine',-.48],[.11,1.18,835,620,.049,.008,'sine',.51],[.22,.91,1940,1220,.020,.013,'triangle',-.14],[.04,.23,3060,1200,.082,.009,'air',.23,1.8]]},
- roof:{notes:[[0,1.5,120,36,.15,.025,'triangle'],[.08,1.20,157,83,.059,.055],[.015,.85,1170,126,.25,.19,'air',.53,.85,-.37],[.36,.63,740,143,.17,.058,'air',-.55,.74,.21]]},
- last:{notes:[[0,1.05,69,69,.056,.09],[.04,.91,207,138,.036,.16],[.39,.54,414,413,.013,.21,'sine',.35]]},
- // No drone in the void: current blooms once, then leaves space for the reverse construction.
- current:{notes:[[0,1.43,138,147,.056,.35,'sine',-.42],[.18,1.27,207,220,.034,.42,'sine',.46],[.32,.82,790,1140,.072,.32,'air',-.58,1.8,.46]]},
- join:{notes:[[0,1.69,103.5,138,.074,.29],[.19,1.66,207,276,.050,.34,'triangle',-.25],[.38,1.35,276,345,.035,.28,'sine',.41],[.18,.74,380,1550,.19,.44,'air',-.58,1.18,.40],[.83,.24,1470,710,.066,.01,'air',.26,1.5]]},
- // layer above native sfx.land(2.2); do not replace its material footfall.
- ground:{notes:[[0,.29,117,69,.067,.006,'triangle'],[.04,.37,510,205,.089,.02,'air',-.22,1],[.14,.42,207,207,.027,.014,'sine',.31]]},
  // II. Breath, metal quills and granite. Broad, rare signals get bass; warning attacks own the centre.
  presence:{notes:[[0,1.73,69,68,.069,.29,'triangle'],[.06,1.58,143,138,.030,.41,'sine',.12],[.11,1.24,290,188,.090,.26,'air',-.16,2.8]]},
  sweep:{notes:[[0,.44,390,160,.049,.11,'triangle',-.20,1,.20],[.015,.49,1800,450,.21,.11,'air',-.34,1.05,.34],[.10,.33,835,390,.018,.07,'sine',.07]]},

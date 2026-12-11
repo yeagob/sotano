@@ -103,7 +103,7 @@ import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type SavedItem } from '../items/inventory';
 import { ItemPools, isPromised, isSkyGift } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
-import type { HostApi, ItemDef } from '../items/types';
+import { isStackable, type HostApi, type ItemDef } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
@@ -1360,7 +1360,7 @@ export class Game {
   grant(id: string) {
     const r = this.inventory.gain(id);
     if (!r) return false;
-    this.pools.remove(id);
+    this.pools.gained(r.instance.def);
     this.reofferRoots(id);
     this.bus.emit('itemGained', { id, uid: r.instance.uid });
     this.clampHealth();
@@ -1795,6 +1795,7 @@ export class Game {
     this.inventory.restore(s.practices.items);
     this.inventory.restoreMemory(s.practices.memory);
     this.pools.importState(s.practices.pools);
+    this.pools.reconcileHeld(this.inventory.items.map(i => i.def));
     this.syncWeapon();
   }
 
@@ -2392,8 +2393,14 @@ export class Game {
     return def;
   }
 
+  /** A practice of the catalogue that stacks (an unknown id does not). */
+  private isStackableId(id: string): boolean {
+    const def = ITEM_BY_ID.get(id);
+    return def !== undefined && isStackable(def);
+  }
+
   private pedestalDef(p: { room: number; item: string | null }) {
-    const id = offerPedestal(p.item, id => this.inventory.has(id) || this.pools.isTaken(id), () => {
+    const id = offerPedestal(p.item, id => this.pools.isTaken(id) || (this.inventory.has(id) && !this.isStackableId(id)), () => {
       const type = this.rooms.get(p.room)?.type;
       return this.pools.drawRuntime(type === 'vault' || type === 'boss' ? type : 'treasure', this.rng.stream('loot'));
     });
@@ -2945,7 +2952,7 @@ export class Game {
     const taken = pickFallLoss(units, rng);
     const hands: number[] = [];
     for (const u of taken) {
-      if (u.kind === 'item') { if (this.loseItem(u.id)) this.pools.giveBack(u.id); }
+      if (u.kind === 'item') { if (this.loseItem(u.id) && !this.inventory.items.some(i => i.def.id === u.id)) this.pools.giveBack(u.id); }
       else if (u.kind === 'key') p.keys--;
       else if (u.kind === 'bomb') p.bombs--;
       else hands.push(u.at);
@@ -3378,7 +3385,7 @@ export class Game {
   give(id: string) {
     const r = this.inventory.gain(id);
     if (!r) { console.warn('Unknown item:', id, '· available:', ITEMS.map(i => i.id)); return; }
-    this.pools.remove(id);
+    this.pools.gained(r.instance.def);
     this.reofferRoots(id);
     const def = r.instance.def;
     this.bus.emit('itemGained', { id, uid: r.instance.uid });
@@ -9747,7 +9754,7 @@ export class Game {
     }
     if (this.egoPreparing) { this.player.look(this.input); this.drawWorld(dt,false); return true; }
     if (!this.egoScene) return false;
-    if (!this.backdropOnly) easeMaster(dt); // Ego frames return before the ordinary mixer update.
+    if (!this.backdropOnly && !this.egoCollapse && !this.egoArrival) easeMaster(dt); // Only combat and release own the new score.
     const inp=this.input, b=this.player.body;
     const posture = this.egoEncounter?.phase;
     const testPaused=this.egoTestPanelOpen;

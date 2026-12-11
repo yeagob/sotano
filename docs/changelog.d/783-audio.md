@@ -1,8 +1,6 @@
-### #783 — Ego ending sound arc
+### #783 — The Ego's battle and passage into light
 
-The breaking floor, the cavern's emergence, the Ego's motion and attacks, and the final passage into light now share a sound arc. Effects respect the sound settings; the dialogue remains text-only.
-
-No deployment action required.
+The Ego's presence, movements and attacks now have their own sound, and the world dissolves into light after the final dialogue. The floor-nine collapse, arrivals at the cave, achievement sound and practice pickup remain unchanged.
 
 #### Deployment notes
 
