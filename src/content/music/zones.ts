@@ -15,15 +15,17 @@ export interface PoolDef {
 
 export const POOLS = {
   /** Weightless Dawn, the calm song: the default for exploring. */
-  dawn: { tracks: ['weightless-dawn'] },
+  dawn: { tracks: ['weightless-dawn', 'between-the-roots'] },
   /** Its quiet and moving parts: the stiller places. */
   dawnSoft: { tracks: ['weightless-dawn'], energy: [1, 2] },
   /** The Quiet Before Dawn, the strong song: fights. */
-  beforeDawn: { tracks: ['quiet-before-dawn'] },
+  beforeDawn: { tracks: ['quiet-before-dawn', 'what-faces-you'] },
   /** Its quieter parts, with the calm song's: the deep, hot and tense places. */
   deep: { tracks: ['quiet-before-dawn', 'weightless-dawn'], energy: [1, 2] },
   /** The Weight of Silence, the boss song. */
   weight: { tracks: ['weight-of-silence'] },
+  /** The epic alternative is for boss fights, not a guardian floor's ambience or port diving. */
+  bossFight: { tracks: ['weight-of-silence', 'weight-of-the-threshold'] },
 } as const satisfies Record<string, PoolDef>;
 
 export type PoolId = keyof typeof POOLS;
@@ -49,7 +51,7 @@ export const ARRIVAL_SILENCE = 0.3;
 const zone = (ambient: PoolId, o: { silence?: number; gap?: number; combat?: PoolId; boss?: PoolId } = {}): ZoneMusic => ({
   ambient: { pool: ambient, silence: o.gap ?? AMBIENT_SILENCE },
   combat: { pool: o.combat ?? 'beforeDawn', chance: COMBAT_CHANCE },
-  boss: { pool: o.boss ?? 'weight', chance: BOSS_CHANCE },
+  boss: { pool: o.boss ?? 'bossFight', chance: BOSS_CHANCE },
   silence: o.silence ?? ARRIVAL_SILENCE,
 });
 

@@ -132,7 +132,10 @@ function ask(kind: Kind) {
     return;
   }
   pending = null;
-  const z = zoneMusic(kind === 'meditation-end' ? 'sanctuary' : zone);
+  const current = zoneMusic(kind === 'meditation-end' ? 'sanctuary' : zone);
+  // The recurring outer cue includes a non-boss port dive. Keep it on its original theme.
+  const exteriorCue = kind === 'outer-boss' || (kind === 'next' && outerOwnsBoss && !dungeonBossActive);
+  const z = exteriorCue ? { ...current, boss: { ...current.boss, pool: 'weight' as const } } : current;
   const s: Situation = (kind === 'outer-boss' || kind === 'boss-resume') ? { kind: 'boss', zone: z, first: true }
     : kind === 'boss' ? { kind, zone: z, first: !firstBossDone }
     : kind === 'next' ? { kind, zone: z, mood } : { kind, zone: z };
@@ -381,3 +384,4 @@ if (typeof window !== 'undefined') {
   window.addEventListener('focus', () => music.hold('blur', false));
   document.addEventListener('visibilitychange', () => music.hold('hidden', document.hidden));
 }
+
