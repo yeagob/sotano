@@ -6,7 +6,7 @@ export default defineItem({
   id: 'nourishment',
   name: 'Nourishment',
   description: 'Care for the whole self: the body, the mind and the spirit are all fed by the same food.',
-  effect: 'Every potion or meal you drink: move speed +2%, damage +0.15, jump +2.5%, fire rate +0.05 per second, up to 8 times (starts at 1).',
+  effect: 'Every potion or meal you drink: move speed +2%, force +0.15, jump +2.5%, fire rate +0.05 per second, up to 8 times (starts at 1).',
   inspiredBy: 'Nourishment as care of the whole self',
   pools: { treasure: 0.5 },
   tags: ['root', 'body', 'potion', 'meal', 'nourish'],
@@ -38,6 +38,6 @@ export default defineItem({
   hooks: [stackOnDrink('any', n => ({
     speed: pct(n, 0.02), damage: amt(n, 0.15), jump: pct(n, 0.025), rate: amt(n, 0.05),
   }))],
-  messages: { stack: 'Nourishment ×{n}: move speed +{speed}%, damage +{damage}, jump +{jump}%, fire rate +{rate} per second' },
+  messages: { stack: 'Nourishment ×{n}: move speed +{speed}%, force +{damage}, jump +{jump}%, fire rate +{rate} per second' },
   onGain: api => { api.addStack(1); },
 });
