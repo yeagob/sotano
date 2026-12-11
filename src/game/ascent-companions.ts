@@ -81,7 +81,7 @@ export class AscentCompanions {
    * friend away), newcomers join, and every companion follows the player. Returns the kinds whose first friend joined
    * this frame (each kind once: its sound plays).
    */
-  update(dt: number, entries: readonly RosterEntry[], progress: number, player: { x: number; y: number; z: number }): AllyKind[] {
+  update(dt: number, entries: readonly RosterEntry[], progress: number, player: { x: number; y: number; z: number }, orbitDeities=false): AllyKind[] {
     this.t += Math.max(0, dt);
     this.progress = Math.max(this.progress, progress);
     const joined: AllyKind[] = [];
@@ -92,10 +92,13 @@ export class AscentCompanions {
       if (!this.heardKinds.has(e.kind)) { this.heardKinds.add(e.kind); joined.push(e.kind); }
     }
     const kxz = 1 - Math.exp(-COMPANIONS.FOLLOW_XZ * dt);
+    const turn=this.t*.54, co=Math.cos(turn), si=Math.sin(turn);
     for (const c of this.list) {
       const o = slotOffset(c.slot), ky = 1 - Math.exp(-o.followY * dt);
-      c.x += (player.x + o.dx - c.x) * kxz;
-      c.z += (player.z + o.dz - c.z) * kxz;
+      const orbit=orbitDeities&&c.kind==='deity';
+      const dx=orbit?o.dx*co-o.dz*si:o.dx, dz=orbit?o.dx*si+o.dz*co:o.dz;
+      c.x += (player.x + dx - c.x) * kxz;
+      c.z += (player.z + dz - c.z) * kxz;
       c.y += (player.y + o.dy - c.y) * ky;
     }
     return joined;

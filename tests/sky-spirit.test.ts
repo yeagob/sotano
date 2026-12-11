@@ -41,7 +41,7 @@ function fakeHost(spirit = 100) {
       push() {}, slow() {}, hold() {}, carry() {},
     }),
     fork: (...path: (string | number)[]) => new Rng(path.length * 7 + 1),
-    fx() {}, cue() {}, toast() {}, gift() {},
+    fx() {}, cue() {}, toast() {}, gift() {}, bar() {},
     drainSpirit: (n: number) => { calls.drainSpirit.push(n); calls.drainAt.push(clock.t); state.spirit = Math.max(0, state.spirit - n); },
     spirit: () => state.spirit,
     sendUnderground: (floors: readonly number[]) => {

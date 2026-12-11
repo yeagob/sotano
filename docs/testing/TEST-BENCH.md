@@ -104,3 +104,16 @@ Not bugs to fix from the bench: these are reported as not built yet.
 - **Koala:** the body floating in for Hold fast and back to the Fork after a teleport; the telegraph poses; its sounds.
 - **Panda:** floating to a tower or in Cradle; the tower trigger on the floor; its sounds.
 - **The bench itself:** no button to win a deity or open a way up; the planned `?sky=n`, `&won=`, `&jump3` flags and the `S.sky` console are not built.
+
+### Floor 10 (Ego)
+
+On local development or a Vercel Preview, add `?test` to the game URL, open
+**Test bench** and select **Floor 10 · Ego**. The link opens a separate scratch
+tab in the cave entrance. In that tab, **Test bench** is also available
+(`?test=ego`, or `?test&ego`): toggle **God mode**, grant one or all practices,
+or choose **Go to the Ego encounter** to skip the tunnel. Opening the panel
+pauses the encounter while you set up. **Exit Ego test** returns to the bench. A restart
+inside this scratch tab starts another scratch run at the entrance. No browser
+run, achievement, guardian victory, photo album or local run history is loaded
+or written by the test. The normal nine-boss unlock is untouched, and neither
+its scratch URL nor the bench link works on a Production build.

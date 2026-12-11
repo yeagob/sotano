@@ -1,3 +1,5 @@
+import { EGO_SUMMON_TAG } from '../ego/summon-band';
+import { EgoProjectionBatch } from '../render/ego-projection-batch';
 import { isMarine } from '../game/marine-habitats';
 // could care about goes back to the game through `EnemyHost`, which emits the events.
 
@@ -56,8 +58,12 @@ export const SUFFOCATION_INTERVAL = 1;
 type Solid = (x: number, y: number, z: number) => boolean;
 
 export interface EnemyHost {
+  /** Floor 10 opts in to instanced voxel bodies and bars, without altering simulation. */
+  caveBatch?: boolean;
   solid: Solid;
   worldVersion(): number;
+  /** Open streamed realms can supply bounded steering rather than rebuilding a room-wide flow field. */
+  steer?(e: Enemy, target: {x:number;y:number;z:number}): [number,number] | null;
   /** Every actor (the player and projections, any side). */
   actors(): Iterable<Actor>;
   actor(id: number): Actor | undefined;
@@ -247,6 +253,7 @@ export class Enemies {
   private projectiles: Projectile[] = [];
   private projMesh: THREE.InstancedMesh;
   private group = new THREE.Group();
+  private caveBatch?:EgoProjectionBatch;
   private hazards: Hazards;
   private m = new THREE.Matrix4();
   private euler = new THREE.Euler();
@@ -265,7 +272,8 @@ export class Enemies {
   /** Allies standing still on a settled floor this frame (they face the player). */
   private still = new Set<number>();
   constructor(private scene: THREE.Object3D, private host: EnemyHost, private escortHost?: EscortHost) {
-    scene.add(this.group);
+    if(host.caveBatch) this.caveBatch=new EgoProjectionBatch(scene);
+    else scene.add(this.group);
     this.projMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.22, 0.22, 0.22),
       new THREE.MeshBasicMaterial({ color: pal('attack.red.base') }), MAX_PROJECTILES);
     this.projMesh.frustumCulled = false;
@@ -283,6 +291,7 @@ export class Enemies {
   }
 
   dispose() {
+    this.caveBatch?.dispose();
     this.scene.remove(this.group);
     this.scene.remove(this.projMesh);
     this.hazards.dispose();
@@ -508,6 +517,7 @@ export class Enemies {
       rockfall: (e, x, y, z, lead, damage) => this.rockfall(e, x, y, z, lead, damage),
       fx: (x, y, z, c, n, s, size) => host.particles(x, y, z, c, n, s, size),
     };
+    this.caveBatch?.begin();
     this.updateDrops(dt);
     this.still.clear();
     for (const e of this.list) {
@@ -613,6 +623,7 @@ export class Enemies {
       e.flash = Math.max(0, e.flash - dt);
       this.draw(e);
     }
+    this.caveBatch?.end();
     // what an enemy left behind in another room cannot follow the player into this one (issue #471)
     this.hazards.update(dt, you?.room);
     this.updateProjectiles(dt, actors, you?.room);
@@ -920,6 +931,8 @@ export class Enemies {
     const b = e.body, tx = t.x, tz = t.z;
     const dx = tx - b.x, dz = tz - b.z, l = Math.hypot(dx, dz) || 1;
     if (e.flyY >= 0 || e.ghost) return [dx / l, dz / l];
+    const directed = this.host.steer?.(e,t);
+    if (directed) return directed;
     // one field per room, target, kind of projection and footprint (each treats the elements its own way).
     // A grown body needs the cells beyond its birth footprint; the birth footprint is always the same.
     const reach = reachOf(e.body.hw) - reachOf(e.spec.size[0]);
@@ -1087,12 +1100,24 @@ export class Enemies {
   // ───────────────────────── visuals ─────────────────────────
 
   private buildView(def: EnemyDef, tier: Tier): View {
-    const v = buildModel(def, tier, true);
+    const v = buildModel(def, tier, !this.caveBatch);
     this.group.add(v.group);
     return v;
   }
 
-  private draw(e: Enemy) {
+  /** Isolated Ego tableau: only update the poses, never AI, contacts or attacks. */
+  stageFrozenCaveAudience(at:{x:number;z:number}):void {
+    if(!this.caveBatch)return;
+    this.caveBatch.begin();
+    for(const e of this.list){
+      if(!e.alive)continue;
+      e.body.vx=e.body.vy=e.body.vz=0;
+      this.draw(e,at);
+    }
+    this.caveBatch.end();
+  }
+
+  private draw(e: Enemy,watch?:{x:number;z:number}) {
     const v = this.views.get(e.id);
     if (!v) return;
     const b = e.body;
@@ -1100,7 +1125,8 @@ export class Enemies {
     // face its target (or keep the last heading)
     const you = this.still.has(e.id) ? this.escortHost?.player() : null;
     const t = you ?? (e.targetId >= 0 ? this.host.actor(e.targetId) : undefined);
-    if (e.def === 'mossling' && e.mossRestActive && e.face !== undefined) v.group.rotation.y = e.face;
+    if (watch) v.group.rotation.y = Math.atan2(watch.x-b.x,watch.z-b.z);
+    else if (e.def === 'mossling' && e.mossRestActive && e.face !== undefined) v.group.rotation.y = e.face;
     else if (t) v.group.rotation.y = Math.atan2(t.body.x - b.x, t.body.z - b.z);
     else if (e.face !== undefined) v.group.rotation.y = e.face;
     // materialise: grow from nothing with a wobble
@@ -1127,7 +1153,8 @@ export class Enemies {
     // The telegraph lives in the 'tell'/'core' parts, which brighten toward cold white as it winds up.
     const friendly = givesFriendlyLight(e);
     for (const m of v.mats) {
-      if (e.flash > 0) m.emissive.copy(e.flashWarm ? FRIEND_GLOW : HURT_FLASH);
+      if (e.spawning>0 && e.tags.has(EGO_SUMMON_TAG)) m.emissive.copy(TELL_HOT).multiplyScalar(.055+.28*Math.sin(Math.PI*birth));
+      else if (e.flash > 0) m.emissive.copy(e.flashWarm ? FRIEND_GLOW : HURT_FLASH);
       else if (!allied && e.hp > e.maxHp) m.emissive.copy(WARM_GLOW).multiplyScalar(barLove(e.hp, e.maxHp));
       // a friend glows a little over its whole body, with the breath of its light (render/friendly-light.ts)
       else if (friendly) m.emissive.copy(FRIEND_GLOW).multiplyScalar(FRIENDLY_GLOW * friendlyBreath(this.time, e.id));
@@ -1138,6 +1165,11 @@ export class Enemies {
       if (allied) m.color.setHex(allyColor(m.color.getHex()));
     });
     this.drawBar(e);
+    if(this.caveBatch){
+      this.caveBatch.add(v.group);
+      const bar=this.bars.get(e.id);
+      if(bar) this.caveBatch.add(bar.group);
+    }
   }
 
   /** The bar over a hostile projection: unlit, facing the player, in the fog like the body. */
