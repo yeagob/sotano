@@ -9422,6 +9422,9 @@ export class Game {
         if (e.room !== this.room) this.leaveShadowRoom(this.rooms.get(e.room)!);
         continue;
       }
+      // Tree bosses whose saved global disposition is friendly stay allied across runs; only stale
+      // per-run claims for a boss that has since relapsed are cleared when restoring this run.
+      if (this.keeper.bossAllied(e.def)) continue;
       if (!st?.defeated) continue;
       // A newer global relapse invalidates stale per-run alliance claims on Continue too.
       st.allyThisRun = false;
@@ -9429,7 +9432,7 @@ export class Game {
         const shadow = this.bossRooms.get(LAST_FLOOR);
         if (shadow) shadow.allyThisRun = false;
       }
-      if (floor === undefined || !treeFloor(floor) || this.keeper.bossAllied(e.def)) continue;
+      if (floor === undefined || !treeFloor(floor)) continue;
       e.hp = relapseHp(e.maxHp);
       this.setFaction(e, isMarine(e.def) ? 'neutral' : 'projection', 'polarity');
     if (isMarine(e.def)) {

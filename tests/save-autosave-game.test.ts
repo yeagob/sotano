@@ -498,7 +498,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(await runs.read()).toBeNull();
   });
 
-  it('an older saved run that cannot be validated is kept behind the replace question, not offered (#379)', T, async () => {
+  it('a generation 57 run stays behind the replace question because it cannot be validated after #379', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
     const { g, autosave } = await game('ABCD-EFGH', store, runs);
@@ -507,8 +507,8 @@ describe('the autosave in a whole Game (#497)', () => {
     await autosave.flush();
     const stored = (await runs.read())!;
     await runs.write({ header: { ...stored.header, genVersion: 57 }, bytes: stored.bytes });
-    expect((await new RunAutosave(runs).open()).kind).toBe('discarded');
-    expect(await runs.read()).toBeNull();
+    expect((await new RunAutosave(runs).open()).kind).toBe('unsupported');
+    expect(await runs.read()).not.toBeNull();
   });
 
   it('a file whose run replaces the run under way asks first: declining changes nothing, accepting replaces it (#504)', T, async () => {
