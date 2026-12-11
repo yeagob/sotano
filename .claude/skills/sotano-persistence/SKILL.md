@@ -59,6 +59,8 @@ Nothing else survives. The run in progress is saved only at calm moments (RUN-SA
 13. **An import asks before it writes, and a refused rebuild never deletes.** When a file's run would replace a run here (saved or under way), nothing (record, photos, run) is written until the player agrees on the replace-save page (`prepareImport`, then `applyImport`, `src/game/save-flow.ts`). A refused Continue or file's run never deletes the stored run: the fallback run is `newRun(…, { keepSaved: true })` (`resumeSaved`; `tests/save-autosave-game.test.ts`). Play asks before a new run whenever a run is stored (`RunAutosave.header` non-null), even one Continue could not rebuild. A file's run over a run under way that is not calm (so cannot be saved first) writes nothing (`applyImport` answers `save.importNotCalm`).
 14. **A boss's disposition is saved at once and merged by the later word.** A boss persuaded or turned hostile again is written at once (`AchievementKeeper.recordBoss`). `mergeMeta` keeps, for each boss, the entry with the later time, so a tab never undoes another tab's change. The reset keeps the dispositions (SAVE.md §4). The sandbox and the lab never write them.
 
+A run stores Rapport’s optional per-slot charge alongside held materials. Older saves have none; loose cubes and their charge are still discarded at Continue.
+
 ## 3. Versioning policy (what the code does now)
 
 - Each saved record carries an integer `v`. A missing or broken `v` reads as the default.

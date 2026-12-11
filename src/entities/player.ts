@@ -98,7 +98,18 @@ export class Player implements Actor {
   body: Body = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, hw: 0.3, h: 1.8, onGround: false };
   yaw = 0; pitch = 0;
   /** What your hand holds, bottom to top. The active one is placed, thrown, drunk or fed first. */
-  hand: Carried[] = [];
+  private carriedItems: Carried[] = [];
+  private handCharges: (0 | 1 | 2)[] = [];
+  get hand(): Carried[] { return this.carriedItems; }
+  set hand(items: Carried[]) { this.carriedItems = items; this.handCharges = []; }
+  chargeAt(i: number): 0 | 1 | 2 { return typeof this.hand[i] === 'number' ? (this.handCharges[i] ?? 0) : 0; }
+  storeHandCharges(): { handCharges?: (0 | 1 | 2)[] } {
+    const charges = this.hand.map((_, i) => this.chargeAt(i));
+    return charges.some(Boolean) ? { handCharges: charges } : {};
+  }
+  restoreHandCharges(charges: readonly (0 | 1 | 2)[] | undefined) {
+    this.handCharges = this.hand.map((item, i) => typeof item === 'number' ? charges?.[i] ?? 0 : 0);
+  }
   /** The slot the player chose in the hand; -1 means the top (the newest carry). Choosing never moves an item. */
   activeSlot = -1;
   keys = 0;
@@ -194,7 +205,11 @@ export class Player implements Actor {
   }
 
   /** A new carry goes on top and becomes the choice again. */
-  gain(c: Carried) { this.hand.push(c); this.activeSlot = -1; }
+  gain(c: Carried, charge: 0 | 1 | 2 = 0) {
+    this.handCharges[this.hand.length] = typeof c === 'number' ? charge : 0;
+    this.hand.push(c);
+    this.activeSlot = -1;
+  }
 
   /**
    * Takes one carried item out of the hand (a placement, a throw, a gift, a toll). The choice stays on
@@ -205,6 +220,7 @@ export class Player implements Actor {
     if (i < 0 || i >= this.hand.length) return undefined;
     const active = this.activeIndex;
     const [c] = this.hand.splice(i, 1);
+    this.handCharges.splice(i, 1);
     if (i === active) this.activeSlot = -1;
     else if (i < active) this.activeSlot = active - 1;
     return c;

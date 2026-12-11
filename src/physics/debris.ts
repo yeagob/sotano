@@ -7,6 +7,7 @@
 // ones (via a per-column hash), so piles stack. Rotation is visual only.
 
 import { fx } from '../core/fx';
+import { chargedCube, type ChargedCube, type CubeCharge } from './rapport-charge';
 
 export const DEBRIS_SIZE = 0.72;     // loose cube edge length
 export const DEBRIS_LIFETIME = 90;   // seconds until it despawns
@@ -53,6 +54,19 @@ export class DebrisSystem {
   readonly cooldown: Float32Array;
   /** Item-defined labels ('volatile'…) on cubes that were thrown or kicked. Sparse. */
   readonly tags: (Set<string> | null)[];
+  /** Sparse electrical charge is independent of impact hooks and never leaks through a recycled slot. */
+  readonly rapport = new Map<number, ChargedCube>();
+  rapportLevel(i: number): CubeCharge { return this.rapport.get(i)?.level ?? 0; }
+  setRapportCharge(i: number, level: 1 | 2) {
+    if (!this.isAlive(i) || this.isBomb(i)) return;
+    const charge = this.rapport.get(i);
+    if (charge) charge.level = level;
+    else this.rapport.set(i, chargedCube(level));
+  }
+  armRapport(i: number) {
+    const charge = this.rapport.get(i);
+    if (charge) charge.flying = true;
+  }
   /** 1 while a cube is a thrown block in the air (set by the throw, cleared when it lands, is kicked or goes):
    *  a thrown block that hits a projection knocks it back harder than a kicked one (issue #534). */
   readonly thrown: Uint8Array;
@@ -133,6 +147,7 @@ export class DebrisSystem {
     this.age[i] = 0;
     this.cooldown[i] = 0.25;
     this.tags[i] = null;
+    this.rapport.delete(i);
     this.thrown[i] = 0;
     this.fuse[i] = 0;
     this.love[i] = 0;
@@ -151,6 +166,7 @@ export class DebrisSystem {
     this.stuckSpinT[i] = 0;
     this.stuckPushes[i] = 0;
     this.tags[i] = null;
+    this.rapport.delete(i);
     this.thrown[i] = 0;
     this.fuse[i] = 0;
     this.love[i] = 0;
