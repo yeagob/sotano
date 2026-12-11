@@ -157,7 +157,7 @@ Floors 1–5 use a fixed Tree layout on the 7×7 grid instead of the Isaac plann
 
 ### 7.2 The great pit (floor 5)
 
-Generation 58 reserves a 3×3 footprint for floor 5's crown, with its home cell in the centre and one entrance on the outer south wall. The west and east rooms of the Tree remain separate. The central eleven-block seal opens according to `holeContains`; its last two rows taper to the seven-block depth of floor 6's start room. The old crown and shaft remain in the replay path for earlier generations.
+Generation 59 reserves a 3×3 footprint for floor 5's crown, with its home cell in the centre and one entrance on the outer south wall. The west and east rooms of the Tree remain separate. The central eleven-block seal opens according to `holeContains`; its last two rows taper to the seven-block depth of floor 6's start room. The old crown and shaft remain in the replay path for earlier generations.
 
 ### 7.3 Checks per carved room
 
@@ -372,7 +372,7 @@ Design: [built/levels/floors/PYRAMID](../design/built/levels/floors/PYRAMID.md);
 - **Tests.** `tests/pyramid.test.ts`: the footprints grow and contain the one above, the roots and the Tree are the same plans, every shaft lines up and lands in the start room, the counts rise, the start is a hub in the middle of its network, the boss is far and ends a branch, every special room ends its own branch, floor 9 keeps the Shadow's block, the world stays under 16 M voxels.
 
 
-## Central temple and room allegiances (proposal)
+## Central temple and room allegiances (built, issue #873)
 
 The transition belongs to the crown of the fifth Tree floor. Keep the entrance to floor 6 aligned with that crown when enlarging the arena. Use the same footprint to draw the seal, test whether the player stands on it, show cracks and carve the open shaft. A player can fight on the sealed floor and choose when to pay the existing toll.
 
@@ -380,4 +380,4 @@ Room allegiance needs a stable address in a Tree plan. A projection's current ro
 
 On floors 1 through 5, meeting or converting an allied boss enables the air current at the entrance from the previous floor. The current ends above the lip, where walking sideways reaches solid ground and staying over the opening allows the player to fall. Crossing a floor in reverse must update the player's location while preserving the deepest-floor checkpoint. Dark-floor encounters start hostile on a fresh visit regardless of a previous alliance.
 
-The original layout has four dark floors. Reaching the five requested dark floors requires a placement decision relative to the Shadow and the Silent Sea, plus a replay policy for previous generation versions. See the [architecture review](../reviews/central-temple.md).
+The change is limited to the five Tree floors and their fifth-floor descent. It introduces no additional floor; the later Shadow route remains the game's existing design. Generation 59 preserves the audited top-tree alembic layout at generation 58 and keeps older map versions on their replay rules. See the [architecture review](../reviews/central-temple.md).
