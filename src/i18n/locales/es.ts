@@ -1781,7 +1781,7 @@ export const ES: Catalog = {
       resonance: {
         name: 'Resonancia',
         description: 'Cuando un pensamiento suena verdadero, los que están cerca empiezan a vibrar.',
-        effect: 'Cada otra intención en vuelo en la sala suma 1% de daño a la intención que disparas.',
+        effect: 'Cada otra intención en vuelo en la sala suma un 1% de fuerza a la intención que disparas.',
         inspiredBy: 'la resonancia simpática (física); un guiño a la sintonía terapéutica',
       },
       discharge: {
@@ -1799,7 +1799,7 @@ export const ES: Catalog = {
       dualprocess: {
         name: 'Proceso dual',
         description: 'Dos maneras de ver a la vez: una mirada rápida y una mirada atenta.',
-        effect: 'Cada disparo lanza dos intenciones; la segunda hace el 60 % del daño y de la minería.',
+        effect: 'Cada disparo lanza dos intenciones; la segunda lleva el 60 % de la fuerza y de la excavación.',
         inspiredBy: 'la teoría de los dos procesos (Daniel Kahneman, Pensar rápido, pensar despacio, 2011)',
       },
       triangulation: {
@@ -1817,13 +1817,13 @@ export const ES: Catalog = {
       ruleofthree: {
         name: 'Regla de tres',
         description: 'Tres cosas conocidas dan la que no conoces. Tres hebras, cada una con su parte de la respuesta.',
-        effect: 'Cada intención vuela como tres, en un triángulo que se ensancha al avanzar; cada una hace el 70 % del daño y de la excavación.',
+        effect: 'Cada intención vuela como tres, en un triángulo que se ensancha al avanzar; cada una lleva el 70 % de la fuerza y de la excavación.',
         inspiredBy: 'la regla de tres, una proporción de tres términos conocidos (aritmética clásica)',
       },
       spiralgrowth: {
         name: 'Espiral de crecimiento',
         description: 'Crecer rara vez va en línea recta: gira sobre su propio centro y sigue adelante.',
-        effect: 'Cadencia ×2. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % del daño y de la excavación), y los efectos sobre las intenciones pasan a cada hebra.',
+        effect: 'Cadencia ×2. Tus manos se turnan. Cada intención vuela como tres hebras en espiral (una completa y dos al 40 % de la fuerza y de la excavación), y los efectos sobre las intenciones pasan a cada hebra.',
         inspiredBy: 'la espiral de crecimiento, que se ve en conchas, hojas y cabezas de semillas (filotaxis)',
       },
       'walk-slow': {
@@ -1835,7 +1835,7 @@ export const ES: Catalog = {
       kundalini: {
         name: 'Serpiente Kundalini',
         description: 'La serpiente duerme enroscada en la base de la columna. Cuando cada centro del cuerpo se ha abierto una vez, despierta y sube por los siete, y todo lo que eres se eleva un poco con ella.',
-        effect: 'Fuerza, cadencia, velocidad de disparo, vuelo recto, minería, velocidad, salto, patada, lanzamiento, invulnerabilidad, aliento, radio de bomba y daño de bomba ×1,1. Suerte +1, alcance de construcción +1 y un contenedor de corazón más. Tus intenciones positivas llevan un aura 3 veces su tamaño: absorben los bloques que tocan, suman su armadura a su daño y templan las proyecciones que tocan. Una vez abiertos los siete chakras cae delante del mapa de los chakras, y te espera allí al principio de cada partida.',
+        effect: 'Fuerza, cadencia, velocidad de disparo, vuelo recto, minería, velocidad, salto, patada, lanzamiento, invulnerabilidad, aliento, radio de bomba y daño de bomba ×1,1. Suerte +1, alcance de construcción +1 y un contenedor de corazón más. Tus intenciones positivas llevan un aura 3 veces su tamaño: absorben los bloques que tocan, suman su armadura a su fuerza y templan las proyecciones que tocan. Una vez abiertos los siete chakras cae delante del mapa de los chakras, y te espera allí al principio de cada partida.',
         inspiredBy: 'la kundalini, la energía enroscada de las tradiciones del yoga y el tantra',
       },
       freediving: {
@@ -1990,7 +1990,7 @@ export const ES: Catalog = {
       meditations: {
         name: 'Meditar cada día',
         description: 'Sentarte contigo cada día. Cada intención cae con un peso enorme.',
-        effect: 'Fuerza ×3, y luego +2. El mayor aumento de daño del juego.',
+        effect: 'Fuerza ×3, y luego +2. El mayor aumento de fuerza del juego.',
         inspiredBy: 'Santiago Dopazo, sobre la meditación diaria; las tradiciones orientales de meditación',
       },
       mindset: {
@@ -2208,7 +2208,7 @@ export const ES: Catalog = {
       },
       stoic: {
         name: 'Temple estoico',
-        description: 'Intenciones pesadas y firmes: más daño, y caen con fuerza.',
+        description: 'Intenciones pesadas y firmes: más fuerza, y caen con fuerza.',
         effect: 'Fuerza +2. Las intenciones son un 40 % más grandes y caen el doble de rápido.',
         inspiredBy: 'Marco Aurelio, Meditaciones; Epicteto, Enquiridión',
       },
@@ -2247,13 +2247,13 @@ export const ES: Catalog = {
       dialectic: {
         name: 'Dialéctica',
         description: 'Cada choque de ideas da a luz a dos nuevas.',
-        effect: 'Las intenciones rebotan una vez más. Cada rebote las divide en dos que van en direcciones opuestas, cada una con la mitad de daño (como máximo dos veces por disparo).',
+        effect: 'Las intenciones rebotan una vez más. Cada rebote las divide en dos que van en direcciones opuestas, cada una con la mitad de fuerza (como máximo dos veces por disparo).',
         inspiredBy: 'el método dialéctico (Hegel; el diálogo socrático)',
       },
       reframing: {
         name: 'Reencuadre',
         description: 'Mirado de nuevo, un revés señala lo que importa.',
-        effect: 'Las intenciones rebotan una vez más. Tras cada rebote, una intención gira hacia la proyección más cercana a menos de 8 bloques y hace +25 % de daño.',
+        effect: 'Las intenciones rebotan una vez más. Tras cada rebote, una intención gira hacia la proyección más cercana a menos de 8 bloques y lleva un 25 % más de fuerza.',
         inspiredBy: 'el reencuadre cognitivo (terapia cognitiva)',
       },
       pressurevalve: {
@@ -2309,7 +2309,7 @@ export const ES: Catalog = {
       hearth: { name: 'Hogar', description: 'Tres fuegos mantienen un lugar cálido. Donde un fuego estalla desde ti, te calientas un poco.' },
       chakra_root: { name: 'Chakra Raíz', description: 'Chakra abierto: tus pies encuentran el suelo. Más rápido, y tus patadas golpean más fuerte.' },
       chakra_sacral: { name: 'Chakra Sacro', description: 'Chakra abierto: te mueves como el agua. Lanzas más rápido y saltas más alto.' },
-      chakra_solar: { name: 'Chakra del Plexo solar', description: 'Chakra abierto: un fuego firme en el centro. Más daño, y los bloques ceden antes.' },
+      chakra_solar: { name: 'Chakra del Plexo solar', description: 'Chakra abierto: un fuego firme en el centro. Más fuerza, y los bloques ceden antes.' },
       chakra_heart: { name: 'Chakra del Corazón', description: 'Chakra abierto: sentir en vez de evitar. La fortuna te sonríe, y el golpe de un amigo a una proyección hostil es tu intención positiva, con la fuerza del golpe: no la hiere y puede pasarla a tu lado.' },
       chakra_throat: { name: 'Chakra de la Garganta', description: 'Chakra abierto: tu voz llega lejos. Las intenciones vuelan más rápido y son más grandes, y el golpe de un amigo a una proyección hostil es tu intención positiva, con la fuerza del golpe: no la hiere y puede pasarla a tu lado.' },
       chakra_brow: { name: 'Chakra del Tercer ojo', description: 'Chakra abierto: una mirada clara. Las intenciones llegan más lejos y tú alcanzas más.' },
