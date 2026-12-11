@@ -37,7 +37,7 @@ import {
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
 import { exteriorPart, PART_BY_ID, rollParts, type PartDef } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
-import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId } from '../content/potions';
+import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId, type PotionOutcome } from '../content/potions';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { RUN_VERSION } from '../save/run-version';
 import { classifyRun, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
@@ -101,9 +101,9 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type SavedItem } from '../items/inventory';
-import { ItemPools, isPromised, isSkyGift } from '../items/pool';
+import { ItemPools, isHandedOut, isPromised, isSkyGift } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
-import type { HostApi, ItemDef } from '../items/types';
+import type { HostApi, ItemDef, PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
@@ -3829,6 +3829,48 @@ export class Game {
   startStar(): void {
     this.player.starT = STAR_SECONDS;
     sfxHeart.star();
+  }
+
+  /**
+   * The Fresh Eyes Tincture (issue #343): every practice lying uncollected in the room the player stands in is drawn
+   * again, once, from that room's pool, on the runtime loot stream. Unopened chests are not touched (their contents are
+   * not laid yet), held practices and other rooms do not change. Refused (the flask kept) outside a room, or when no
+   * lying practice can be drawn again; nothing is changed then.
+   */
+  redrawRoomPractices(): PotionOutcome {
+    const room = this.room;
+    if (!this.below || room < 0) return { acted: false, toast: 'potion.fresh-eyes-tincture.outside' };
+    const lying = this.pickups.list.filter(q => this.redrawable(q, room));
+    const pool = this.roomPracticePool(room), rng = this.rng.stream('loot');
+    let moved = 0;
+    for (const q of lying) {
+      const from = q.item!.id;
+      const to = this.pools.drawAgain(pool, rng, from);
+      if (!to) continue;
+      this.pools.replaceLaid(from, to);
+      this.pickups.take(q);
+      this.pickups.add('item', q.x, q.y, q.z, q.room, ITEM_BY_ID.get(to)!);
+      moved++;
+    }
+    return moved ? { acted: true } : { acted: false, toast: 'potion.fresh-eyes-tincture.none' };
+  }
+
+  /**
+   * A practice the Fresh Eyes Tincture may draw again: uncollected and at rest, lying in `room`, and drawn from a pool (a
+   * pedestal's or a chest's practice). Not a fixed gift of its own rule: a Roots practice (its own draws), an outer reward,
+   * a guardian's gift, a practice no pool draws (`isHandedOut`) or one with a rarity.
+   */
+  private redrawable(q: Pickup, room: number): boolean {
+    const item = q.item;
+    return q.type === 'item' && !q.taken && !q.flying && !q.homing && q.room === room && !!item && !q.outerRewardId
+      && !this.guardianGiftPickups.has(q) && !this.rootsSpots.some(r => r.pickup === q)
+      && !isHandedOut(item) && !item.rarity && ((item.pools.treasure ?? 0) > 0 || (item.pools.boss ?? 0) > 0);
+  }
+
+  /** The pool a room's lying practices are drawn from: the boss pool where the room's boss practice lies (its pedestal),
+   *  else the treasure pool (chests, and the treasure pedestals; a tutorial room's pedestals draw from treasure). */
+  private roomPracticePool(room: number): PoolName {
+    return [...this.floors.values()].some(f => f.pedestals.some(p => p.room === room && p.boss)) ? 'boss' : 'treasure';
   }
 
   collectHeart(kind: HeartKind): boolean {
