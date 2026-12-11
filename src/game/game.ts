@@ -6903,6 +6903,12 @@ export class Game {
     });
   }
 
+  /** A fight holds the player where it is: a room sealed by its projections, a challenge in progress, a boss still standing. */
+  private fightHolds(): boolean {
+    return [...this.roomState.values()].some(st => st.sealed && !st.cleared)
+      || [...this.challenges.values()].some(c => c.active)
+      || [...this.bossRooms.values()].some(b => b.spawned && !b.defeated);
+  }
   /** The player already stands in the target's place: a dungeon floor's band, or near the sky's arrival deck (issue #785). */
   private travelHere(target: TravelTarget): boolean {
     if ('sky' in target) {
