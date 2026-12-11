@@ -1896,7 +1896,9 @@ export class Game {
         e.allyGifts = newAllyGiftMemory(this.nextAllyGiftSlot++, Math.max(0, Math.round(s.header.playMs)));
       }
       if (q.yaw !== 0 || e.face !== undefined) e.face = q.yaw;
-      if (e.scale !== q.scale) setScale(e, q.scale);
+      // Older saves can contain projections that grew while allied, even if they later relapsed.
+      const scale = e.spec.kind === 'boss' || (e.spec.kind ?? 'projection') === 'projection' ? 1 : q.scale;
+      if (e.scale !== scale) setScale(e, scale);
     }
     for (const e of free) if (!used.has(e)) { this.enemies.dissolve(e); this.actors.remove(e.id); }
     const id = (old: number) => remap.get(old) ?? old;
@@ -4623,7 +4625,7 @@ export class Game {
         if (state?.room === e.room && authored?.boss === e.def && this.room === e.room) this.creditBossAlly(floor!);
       }
       this.particles.burst(b.x, b.y + b.h * 0.6, b.z, pal('light.gold'), 4, 1, 0.05);
-      if (warm && e.tags.has('creature') && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
+      if (warm && growsUnder(e) && oldScale < GROWTH_MAX && e.scale >= GROWTH_MAX && claimCreatureGrowthGift(e.tags)) this.dropCreatureGrowthGift(e);
       return true;
     }
     // a warm negative shot takes a grown friendly creature one step back down (#102); it still harms it as before
