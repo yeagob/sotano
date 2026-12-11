@@ -206,7 +206,7 @@ import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tab
 import { IMAGINATION_GIFTS, imaginationGiftRate, type ImaginationSpecies, claimCreatureGrowthGift, rollCreatureGrowthHeart, rollListenerGift, rollTricksterPractice, rollWandererGift, rollElderGift, rollChildGift, rollMenderGift } from '../content/tables/heart-gifts';
 import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
-import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
+import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
 import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov, type Settings } from './settings';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, hostile, type Actor, type Faction } from '../entities/actors';
@@ -3999,6 +3999,19 @@ export class Game {
     return true;
   }
 
+  /** The late-game test bench simulates earned hearts, not three simultaneous blood charges. */
+  debugGrantLateGameHeart(kind: 'blood' | 'stone' | 'blue'): boolean {
+    const p = this.player;
+    if (!hasHeartRoom(this.stats.get('maxHearts'), p.layers, p.blood !== null)) return false;
+    if (kind === 'blood') this.addBloodContainer();
+    else p.layers.push({ kind, hp: HEART });
+    return true;
+  }
+
+  private addBloodContainer() {
+    this.stats.add({ stat: 'maxHearts', layer: 'add', value: 1, source: BLOOD_SLOT_SOURCE });
+  }
+
   /**
    * A blood charge that ran its full time without a hit (#498): the provisional container becomes a normal extra
    * heart container. It heals nothing.
@@ -4006,7 +4019,7 @@ export class Game {
   private completeBloodCharge() {
     const p = this.player, b = p.body;
     p.blood = null;
-    this.stats.add({ stat: 'maxHearts', layer: 'add', value: 1, source: BLOOD_SLOT_SOURCE });
+    this.addBloodContainer();
     sfxHeart.blood();
     this.particles.burst(b.x, b.y + 1.2, b.z, pal(HEART_FX.blood), 30, 3, 0.07);
     this.hud.toast('heart.bloodSlot');
