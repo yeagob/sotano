@@ -2099,6 +2099,7 @@ export class Game {
   private listenAchievements() {
     const source = 'achievements';
     this.bus.on('bossOvercome', { priority: 300, source, fn: p => this.achieved('bossOvercome', p) });
+    this.bus.on('deityWon', { priority: 300, source, fn: p => this.achieved('deityWon', p) });
     this.bus.on('meditationComplete', { priority: 300, source, fn: p => this.achieved('meditationComplete', p) });
     this.bus.on('brew', { priority: 300, source, fn: p => this.achieved('brew', p) });
     this.bus.on('cook', { priority: 300, source, fn: p => this.achieved('cook', p) });
@@ -2767,6 +2768,8 @@ export class Game {
     if (!this.sky) {
       const cloudRun = this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION;
       this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun);
+      // a deity won, in any kind of run: its achievement (issue #361). A restored win (restoreWon) calls nothing.
+      this.sky.onDeityWon = (animal, floor) => this.bus.emit('deityWon', { animal, floor });
       if (cloudRun) {
         this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
         this.sky.onCloudWin = animal => {

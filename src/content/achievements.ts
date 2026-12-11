@@ -21,9 +21,9 @@ import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
  * per run when the Sun's light is full), and `bestiaryComplete`, emitted once when every variation of every projection
  * has been seen (COMPLETION.md §2, issue #360), and `wormDismount`, the player stepping off the deep desert's worm after
  * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354), and `chakrasAll`, the seven
- * chakra achievements unlocked (issue #362).
+ * chakra achievements unlocked (issue #362), and `deityWon`, a deity of the sky won (issue #361).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart', 'deityWon'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -45,6 +45,13 @@ export const ACHIEVEMENT_BOSSES = [
   'resistance', 'inertia', 'insatiable', 'overwhelm', 'hoard', 'downpour', 'threshold-guardian',
   'verdict', 'grudge', 'old-rule', 'furnace', 'impostor', 'many-faces', 'shadow',
 ] as const;
+
+/**
+ * The deities of the sky in the catalogue: the keys of DEITIES (src/sky/creatures/deities). A deity takes no harm and is
+ * only won (turned to your side), so each has one entry, `sky.<animal>.won` (issue #361). They count in the completion's
+ * bosses part beside the 14 floor bosses.
+ */
+export const ACHIEVEMENT_DEITIES = ['panda', 'koala', 'elephant', 'lion', 'horse'] as const;
 
 /** The meditations of the catalogue: the scene ids of src/content/presences/meditations.ts. */
 export const ACHIEVEMENT_MEDITATIONS = ['ground', 'dusk', 'night', 'box', 'warm', 'river'] as const;
@@ -99,6 +106,14 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // level is capped at 100, so the list holds every level from 99 (1).
   { id: 'boss.shadow.max-difficulty', on: 'bossOvercome', where: { boss: 'shadow', mastery: [99, 100] } },
 
+  // The deities of the sky won: negative intentions never touch them, so winning (turning one to your side) is their one
+  // way down, the owner's "derrota" (issue #361) (5).
+  { id: 'sky.panda.won', on: 'deityWon', where: { animal: 'panda' } },
+  { id: 'sky.koala.won', on: 'deityWon', where: { animal: 'koala' } },
+  { id: 'sky.elephant.won', on: 'deityWon', where: { animal: 'elephant' } },
+  { id: 'sky.lion.won', on: 'deityWon', where: { animal: 'lion' } },
+  { id: 'sky.horse.won', on: 'deityWon', where: { animal: 'horse' } },
+
   // Meditations: a sitting completed three times, across runs (6).
   { id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 },
   { id: 'meditation.dusk', on: 'meditationComplete', where: { meditation: 'dusk' }, times: 3 },
@@ -126,8 +141,7 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'landmark.desert.journey', on: 'outerPracticeCollected', where: { source: 'desert:journey', item: 'journey' } },
   { id: 'journey.cloud', on: 'journeyCloudGlide' },
 
-  // The Roots and the way up: a death on the Roots' band (0), a climb from the Roots into the surface, into the crown (3).
-  { id: 'death.roots', on: 'playerDied', where: { floor: 0 } },
+  // The way up: a climb from the Roots into the surface, into the crown (2). `death.roots` was removed (issue #361).
   { id: 'climb.surface', on: 'surfaceEnter', where: { from: 0 } },
   { id: 'climb.crown', on: 'treeStory', where: { story: 'canopy' } },
 
@@ -147,9 +161,6 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'completion.bosses', on: 'completionPart', where: { part: 'bosses' } },
   { id: 'completion.practices', on: 'completionPart', where: { part: 'practices' } },
   { id: 'completion.recipes', on: 'completionPart', where: { part: 'recipes' } },
-
-  // Blocks placed from the hand, 1000 times across runs, whatever the pact: beside mind.crafter, which counts after it (1).
-  { id: 'blocks.placed', on: 'blockPlaced', times: 1000 },
 
   // Ordinary projections only (`boss: false`): the bosses have their own achievements. Turned to your side, and destroyed
   // (health to zero by harm), 100 times each across runs (2).

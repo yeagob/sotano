@@ -167,6 +167,10 @@ export interface GameEvents {
    *  to the player's side (`converted`), or the Shadow's own ending was reached by standing still beside it (`stillness`). `mastery` is the Roots' mastery level the run was carved
    *  with (read at run start, 0 in a run started on the debug level), which the global difficulty follows (#352, #353). React only. */
   bossOvercome: { boss: string; floor: number; how: 'destroyed' | 'converted' | 'stillness'; mastery: number };
+  /** A deity of the sky (`animal`, a key of DEITIES) was won on its sky floor `floor`: its alliance filled and it turned to
+   *  the player's side (sky/creatures/deity.ts `win`, once per deity; a restored win emits nothing). Deities take no harm,
+   *  so this is their only way down (ACHIEVEMENTS §1, issue #361). React only. */
+  deityWon: { animal: string; floor: number };
   /** All nine floor bosses became allied in this run; the tenth-floor host may begin its transition. */
   egoGateOpened: { floor: number };
   /** A Sanctuary opened by a Boundary (the Roots' chest or a vault's) ended with `complete` (ACHIEVEMENTS §1). `seconds` is

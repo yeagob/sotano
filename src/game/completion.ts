@@ -3,7 +3,7 @@
 // and the content's ids, and returns the percentage (the average of the parts shown) with each part's count. Nothing is stored as a number: it is
 // computed from what the player did for the first time, so adding content changes the totals without a code change.
 
-import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, COMPLETION_ACHIEVEMENT } from '../content/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, ACHIEVEMENT_DEITIES, COMPLETION_ACHIEVEMENT } from '../content/achievements';
 import type { OuterLandmarkKey } from '../world/outer-landmark';
 import { OUTER_LANDMARK_KEYS } from '../world/outer-landmark';
 import { CREATURES } from '../content/creatures';
@@ -114,7 +114,7 @@ export function contentIds(bookPages: number = pageCount(loadBook('en'))): Conte
       ...LEVELS.map(l => String(l.floor)), ...TREE_STORIES.map(s => `tree.${s.key}`),
       ...animals.map(a => `sky.${a}`),
     ],
-    bosses: [...ACHIEVEMENT_BOSSES],
+    bosses: [...ACHIEVEMENT_BOSSES, ...ACHIEVEMENT_DEITIES],
     achievements: ACHIEVEMENTS.map(a => a.id).filter(id => id !== COMPLETION_ACHIEVEMENT),
     practices: ITEMS.map(i => i.id),
     bestiary: [
@@ -203,15 +203,15 @@ export function bestiaryComplete(firsts: Partial<Firsts> | undefined, content: C
 }
 
 /**
- * The completion of a save against the content. A boss is done when its `destroyed` or `converted` achievement is unlocked;
- * the book is reached at the Roots' current page (pages 1 to that page). A part with no content counts as complete.
+ * The completion of a save against the content. A boss is done when its `destroyed` or `converted` achievement is unlocked,
+ * a deity of the sky when its `sky.<animal>.won` is (the 14 floor bosses and the 5 deities make the bosses part, #361); the book is reached at the Roots' current page (pages 1 to that page). A part with no content counts as complete.
  * The percentage is the average of the seven parts' percentages (`partPercent`, the ones the game shows), floored: each
  * part counts the same, and 100 is only reached when every part is 100.
  */
 export function completion(save: CompletionSave, content: ContentIds = shippedContent()): Completion {
   const has = (id: string) => Object.prototype.hasOwnProperty.call(save.achievements, id);
   const firsts = save.firsts ?? {};
-  const bossDone = content.bosses.filter(b => has(`boss.${b}.destroyed`) || has(`boss.${b}.converted`)).length;
+  const bossDone = content.bosses.filter(b => has(`boss.${b}.destroyed`) || has(`boss.${b}.converted`) || has(`sky.${b}.won`)).length;
   const parts: Record<Part, PartCount> = {
     floors: { done: countIn(content.floors, firsts.floors), total: content.floors.length },
     bosses: { done: bossDone, total: content.bosses.length },

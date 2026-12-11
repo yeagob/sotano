@@ -19,8 +19,8 @@ The seven parts count the same: each one's percentage is its done count over its
 | Part | Counts as done | Total today | Read from |
 |---|---|---|---|
 | Floors | the floor was entered for the first time, on any of five routes | 27: the descent 10, the giant tree 7, the sky 5, the Outer Void's zones 4, the Sun 1 | `LEVELS` (`0` to `9`), `TREE_STORIES` (`tree.<story>`), `DEITIES` (`sky.<animal>`), `OUTER_LANDMARK_KEYS` (`outer.<landmark>`), `illumination` (`sun`) |
-| Bosses | the boss was destroyed or turned to your side (either achievement unlocked) | 14 | `ACHIEVEMENT_BOSSES` |
-| Achievements | the achievement is unlocked | 91 | `ACHIEVEMENTS`, without `completion.full` (§8) |
+| Bosses | a floor boss was destroyed or turned to your side (either achievement unlocked); a deity of the sky was won (`sky.<animal>.won`, issue #361) | 19: the 14 floor bosses and the 5 deities | `ACHIEVEMENT_BOSSES`, `ACHIEVEMENT_DEITIES` |
+| Achievements | the achievement is unlocked | 94 | `ACHIEVEMENTS`, without `completion.full` (§8) |
 | Practices | the practice was held at least once | 46 | `ITEMS` |
 | Bestiary | the creature, presence or sky creature was met; a projection only when every one of its six variations was seen (issue #360) | 76 (the 40 projections need 240 variations) | see below |
 | Recipes | the potion or meal was made at least once | 27 | `POTION_IDS` (twenty-five potions, the Echo counted once whatever practice it carries, and two meals) |

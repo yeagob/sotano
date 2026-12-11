@@ -3,7 +3,7 @@
 // and the keeper that records them.
 
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../src/content/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, ACHIEVEMENT_DEITIES, BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../src/content/achievements';
 import { BOSSES } from '../src/content/bosses';
 import { ENEMIES } from '../src/content/enemies';
 import { EN } from '../src/i18n/locales/en';
@@ -130,7 +130,7 @@ describe('the completion percentage', () => {
     // the final achievement is the reward for 100%, so the percentage does not count it (COMPLETION §2)
     expect(shipped.achievements).toHaveLength(ACHIEVEMENTS.length - 1);
     expect(shipped.achievements).not.toContain(COMPLETION_ACHIEVEMENT);
-    expect(shipped.bosses).toEqual([...ACHIEVEMENT_BOSSES]);
+    expect(shipped.bosses).toEqual([...ACHIEVEMENT_BOSSES, ...ACHIEVEMENT_DEITIES]);
     // four routes: the descent's floors 1 to 9 (the Roots, floor 0, does not count), the giant tree's seven stories, the
     // sky's five guardian floors and the Sun (COMPLETION §2, issue #361). The Outer Void's zones have their own achievements.
     expect(shipped.floors).toHaveLength(22);
@@ -353,9 +353,14 @@ describe('the four category achievements (issue #361, COMPLETION §8)', () => {
     expect(completedCategories(completion(floorsSave(every), shipped), () => false)).toContain('floors');
   });
 
-  it('the bosses part is the fourteen bosses, by either ending: the Shadow at the maximum difficulty is not a separate count', () => {
-    const save: CompletionSave = { achievements: Object.fromEntries(ACHIEVEMENT_BOSSES.map((b, i) => [`boss.${b}.${i % 2 ? 'destroyed' : 'converted'}`, 1])), roots: { page: 1 } };
-    expect(completion(save, shipped).parts.bosses).toEqual({ done: 14, total: 14 });
+  it('the bosses part is the fourteen bosses, by either ending, and the five deities won: the Shadow at the maximum difficulty is not a separate count', () => {
+    const floorBosses = Object.fromEntries(ACHIEVEMENT_BOSSES.map((b, i) => [`boss.${b}.${i % 2 ? 'destroyed' : 'converted'}`, 1]));
+    const onlyFloors: CompletionSave = { achievements: floorBosses, roots: { page: 1 } };
+    expect(completion(onlyFloors, shipped).parts.bosses).toEqual({ done: 14, total: 19 });
+    expect(completedCategories(completion(onlyFloors, shipped), () => false)).not.toContain('bosses');
+    const deities = Object.fromEntries(ACHIEVEMENT_DEITIES.map(a => [`sky.${a}.won`, 1]));
+    const save: CompletionSave = { achievements: { ...floorBosses, ...deities }, roots: { page: 1 } };
+    expect(completion(save, shipped).parts.bosses).toEqual({ done: 19, total: 19 });
     expect(completedCategories(completion(save, shipped), () => false)).toContain('bosses');
   });
 
