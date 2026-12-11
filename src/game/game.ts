@@ -7105,7 +7105,8 @@ export class Game {
       if (seen.has(k)) continue;
       seen.add(k);
       // Do not emit a crushing contact for a firm block unless a practice actually wears it.
-      const starBreak = p.starT > 0 && this.looseBlock(x, y, z);
+      // The star's rule (#183) gives way to the touch practice: when crush is held, the practice alone decides.
+      const starBreak = p.starT > 0 && crush <= 0 && this.looseBlock(x, y, z);
       if (!starBreak && crush <= 0) continue;
       const ev = this.bus.emit('touchBlock', { x, y, z, material: id, crush: true });
       if (ev.cancelled || !ev.crush) continue;
