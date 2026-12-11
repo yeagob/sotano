@@ -782,7 +782,7 @@ export const ES: Catalog = {
     'potion.folding-tincture.name': 'Tintura de repliegue',
     'potion.folding-tincture.effect': 'Durante {rooms} segundos, pulsa C para agacharte y vuelve a pulsarla para levantarte (R3, o el botón del cuerpo en el móvil), como la postura del niño: 1 bloque más bajo, 45% de velocidad, la mitad del contacto, nunca por un borde.',
     'potion.starlight-draught.name': 'Brebaje de luz estelar',
-    'potion.starlight-draught.effect': 'Durante 30 segundos nada puede herirte, lo que te toca recibe tu daño y los bloques sueltos se rompen al tocarlos. Un segundo brebaje reinicia los 30 segundos.',
+    'potion.starlight-draught.effect': 'Durante 30 segundos nada puede herirte, lo que te toca recibe la fuerza de tus intenciones y los bloques sueltos se rompen al tocarlos. Un segundo brebaje reinicia los 30 segundos.',
     'potion.fresh-eyes-tincture.name': 'Tintura de ojos nuevos',
     'potion.fresh-eyes-tincture.effect': 'Cada práctica que yace en esta sala, sobre un pedestal o en el suelo, se vuelve a sortear del mismo fondo que usa la sala, una vez. Las prácticas en tu mano, las de otras salas y los cofres sin abrir se quedan como están. Otra tintura vuelve a sortear.',
     'potion.fresh-eyes-tincture.outside': 'Bébela dentro de una sala, donde yacen las prácticas.',
@@ -1694,7 +1694,7 @@ export const ES: Catalog = {
       ahamoment: {
         name: 'Momento ajá',
         description: 'La respuesta llega de golpe, y su destello salta de un pensamiento al siguiente.',
-        effect: 'Las intenciones que impactan una proyección saltan en arco a la proyección más cercana a menos de 4 bloques, con la mitad de su daño, hasta 2 veces.',
+        effect: 'Las intenciones que impactan una proyección saltan en arco a la proyección más cercana a menos de 4 bloques, con la mitad de su fuerza, hasta 2 veces.',
         inspiredBy: 'el aprendizaje por intuición (Wolfgang Köhler, La mentalidad de los simios, 1925)',
       },
       rapport: {
@@ -1805,7 +1805,7 @@ export const ES: Catalog = {
       triangulation: {
         name: 'Triangulación',
         description: 'Tres puntos de vista, y la verdad está donde se cruzan.',
-        effect: 'Cada disparo lanza tres intenciones en abanico; las dos extra hacen el 60 % del daño y de la minería.',
+        effect: 'Cada disparo lanza tres intenciones en abanico; las dos extra llevan el 60 % de la fuerza y de la excavación.',
         inspiredBy: 'la triangulación: ver una cosa desde varios lugares a la vez (topografía y razonamiento)',
       },
       bilateral: {
@@ -1865,7 +1865,7 @@ export const ES: Catalog = {
       chunking: {
         name: 'Agrupamiento',
         description: 'Una cosa grande se convierte en piezas pequeñas que puedes cargar.',
-        effect: 'Una intención que impacta una proyección o un bloque se divide en dos: cada una hace la mitad del daño y de la minería, al 60 % de la velocidad, y sigue su propio camino. Llevas 1 bloque más.',
+        effect: 'Una intención que impacta una proyección o un bloque se divide en dos: cada una lleva la mitad de la fuerza y de la excavación, al 60 % de la velocidad, y sigue su propio camino. Llevas 1 bloque más.',
         inspiredBy: 'el agrupamiento o chunking (George A. Miller, El número mágico siete, 1956)',
       },
       bounceback: {
