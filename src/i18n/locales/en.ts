@@ -951,6 +951,8 @@ const messages = {
   'potion.twinning-draught.refused': 'You hold no practice that can be copied.',
   'potion.reflecting-draught.name': 'Reflecting Draught',
   'potion.reflecting-draught.effect': 'Take one more copy of a practice lying in this room, on a pedestal or on the floor. The one you look at is copied, otherwise the nearest. The original stays where it lies.',
+  'potion.reflecting-draught.sandbox': 'The Reflecting Draught does nothing here.',
+  'potion.reflecting-draught.transition': 'Wait until the world has settled.',
   'potion.reflecting-draught.outside': 'Drink it inside a room, where the practices lie.',
   'potion.reflecting-draught.none': 'No practice lies in this room that can be copied.',
   'toast.polarityPositive': 'Good intention: it heals',

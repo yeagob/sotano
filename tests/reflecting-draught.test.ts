@@ -262,6 +262,22 @@ describe('the Reflecting Draught: refusals keep the flask', () => {
     expect(ids2(g)).toEqual([]);
   });
 
+  it('refused in the sandbox and during a transition: flask kept, with that reason and no card', () => {
+    const copyable = item('p', { treasure: 1 });
+    const cases: [string, (g: ReturnType<typeof rig>) => void][] = [
+      ['potion.reflecting-draught.sandbox', g => { g.sandbox = true; }],
+      ['potion.reflecting-draught.transition', g => { Object.defineProperty(g, 'transitioning', { value: true, configurable: true }); }],
+    ];
+    for (const [toast, setup] of cases) {
+      const g = rig({ catalog: [copyable], lying: [pick(copyable, 5, 22, 20, 20)] });
+      setup(g);
+      g.drink();
+      expect(g.hud.toast, toast).toHaveBeenCalledWith(toast);
+      expect(g.player.hand).toEqual([REFLECT]);
+      expect(ids2(g)).toEqual([]);
+    }
+  });
+
   it('refused with no room at all (room -1)', () => {
     const copyable = item('p', { treasure: 1 });
     const g = rig({ catalog: [copyable], lying: [pick(copyable, -1, 22, 20, 20)], room: -1 });
@@ -286,6 +302,7 @@ describe('the Reflecting Draught: its text', () => {
   const banned = /\b(cur(e|es|ed|a|as|ar|ación)|treatment|therap\w*|terapia\w*|medicin\w*|medicat\w*|medicament\w*|tratamiento\w*|doses?|dosis)\b/i;
   const keys = [
     'potion.reflecting-draught.name', 'potion.reflecting-draught.effect', 'potion.reflecting-draught.outside', 'potion.reflecting-draught.none',
+    'potion.reflecting-draught.sandbox', 'potion.reflecting-draught.transition',
   ] as const;
 
   it('every key exists in English and Spanish, with no medicine word', () => {

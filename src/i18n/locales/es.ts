@@ -922,6 +922,8 @@ export const ES: Catalog = {
   'potion.twinning-draught.refused': 'No tienes ninguna práctica que se pueda copiar.',
   'potion.reflecting-draught.name': 'Brebaje del reflejo',
   'potion.reflecting-draught.effect': 'Te llevas una copia más de una práctica que yace en esta sala, sobre un pedestal o en el suelo. Se copia la que miras; si no, la más cercana. El original se queda donde yace.',
+  'potion.reflecting-draught.sandbox': 'Aquí el brebaje del reflejo no hace nada.',
+  'potion.reflecting-draught.transition': 'Espera a que el mundo termine de asentarse.',
   'potion.reflecting-draught.outside': 'Bébela dentro de una sala, donde yacen las prácticas.',
   'potion.reflecting-draught.none': 'Ninguna práctica yace en esta sala que se pueda copiar.',
     'toast.polarityPositive': 'Buena intención: cura',
