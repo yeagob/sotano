@@ -3,6 +3,8 @@
 // docs/design/built/feel/AUDIO.md is the record.
 
 import { fx } from '../core/fx';
+import { strike } from '../ego/score-design/instrument';
+import { achievement as achievementGesture } from '../ego/score-design/achievement';
 import { busShare, isMuted, onMixChange } from './mix';
 import { OuterWindVoice } from './outer-wind';
 import type { Polarity } from '../combat/polarity';
@@ -636,7 +638,7 @@ export const sfx3 = {
   converted: () => notes([523, 784], 0.11, 0.2, 'sine', 0.14),
   /** An achievement is recognised: a soft rising chime, three gentle notes with a long tail and a high shimmer over the
    *  last. Once per card, never repeated. */
-  achievement: () => { notes([523, 659, 880], 0.17, 0.9, 'sine', 0.08, 1.04); tone(1760, 1.1, 'sine', 0.025, 1, master, 0.34); },
+  achievement: () => { if (ctx && !silent()) strike(ctx, master, achievementGesture); },
   /** The ending of illumination: the celestial bells, one high calm strike at each of `times` (seconds from now; the
    *  timings are ASCENSION's, totality/ascension.ts). Each strike swells in and rings out with two inharmonic partials. */
   celestialBells: (times: readonly number[]) => { for (const at of times) celestialStrike(at); },
