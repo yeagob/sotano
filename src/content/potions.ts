@@ -4,7 +4,7 @@ import type { ItemIcon, StatModSpec } from '../items/types';
 import { pal, type PalToken, type PathName } from './palette';
 import type { PartDef } from './parts';
 import type { TravelTarget } from './travel';
-import { ROOTS, SURFACE } from './travel';
+import { ROOTS, SKYWARD, SURFACE } from './travel';
 
 export const POTION_IDS = [
   'plain-tonic', 'restoring-draught', 'footing-tincture', 'spring-tonic',
@@ -21,6 +21,7 @@ export const POTION_IDS = [
   'reconsidering-tincture',
   'shedding-draught',
   'homeward-draught',
+  'skyward-draught',
   'surface-draught',
   'fresh-eyes-tincture',
   'discernment-elixir',
@@ -109,6 +110,8 @@ const reconsider: PotionAction = host => host.reconsider();
 /** The Homeward Draught's action: asks first, then takes the player to the Roots through the travel seam (issue #430). */
 const goHome: PotionAction = host => host.askTravel('homeward-draught', ROOTS);
 
+/** The Skyward Draught's action: asks first, then takes the player to the sky's arrival deck through the realm gate (issue #785). */
+const goSkyward: PotionAction = host => host.askTravel('skyward-draught', SKYWARD);
 /** The Shedding Draught's action: asks first, then replaces every rerollable held practice (issue #344). */
 const shed: PotionAction = host => host.shedAll();
 /** The Surface Draught's action: asks first, then takes the player up to the grass above the Roots (issue #784). */
@@ -158,6 +161,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
   'shedding-draught': potion('shedding-draught', 'body', 'mat.oldbark.hi', INSTANT, 3, { action: shed }),
   'homeward-draught': potion('homeward-draught', 'emotion', 'mat.root.hi', INSTANT, 2, { action: goHome }),
+  'skyward-draught': potion('skyward-draught', 'mind', 'mat.cloud.hi', INSTANT, 2, { action: goSkyward }),
   'surface-draught': potion('surface-draught', 'body', 'mat.grass.base', INSTANT, 2, { action: goSurface }),
   'fresh-eyes-tincture': potion('fresh-eyes-tincture', 'mind', 'ore.quicksilver.hi', INSTANT, 2, { action: redrawRoomPractices }),
   'discernment-elixir': potion('discernment-elixir', 'mind', 'ore.tin.hi', INSTANT, 3, { action: chooseReroll }),

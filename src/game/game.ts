@@ -40,7 +40,7 @@ import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
 import { exteriorPart, PART_BY_ID, rollParts, type PartDef } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId, type PotionOutcome } from '../content/potions';
-import { travelRefusal, type TravelRefusal, type TravelTarget } from '../content/travel';
+import { SKY_ARRIVAL_NEAR, travelRefusal, type TravelRefusal, type TravelTarget } from '../content/travel';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { RUN_VERSION } from '../save/run-version';
 import { classifyRun, type EgoCheckpoint, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
@@ -6892,14 +6892,25 @@ export class Game {
     return { acted: false, asked: true };
   }
 
-  /** Why a travel cannot act now (issue #430), or null. Refused: the sandbox, a realm transition, a fight that seals a room, the place itself. */
+  /** Why a travel cannot act now (issue #430), or null. Refused: the sandbox, a realm transition, a fight that seals a room
+   *  (and the Ego ending, which never leads back through the cloud realm: skyGate), the place itself. */
   private travelBlocked(target: TravelTarget): TravelRefusal | null {
     return travelRefusal({
       sandbox: !!this.sandbox,
       transition: this.transitioning || !!this.dimension,
-      sealed: this.fightHolds(),
-      here: this.below && bandOf(this.player.body.y) === target.floor,
+      sealed: this.fightHolds() || !!this.egoWorld || this.egoGodsVisual,
+      here: this.travelHere(target),
     });
+  }
+
+  /** The player already stands in the target's place: a dungeon floor's band, or near the sky's arrival deck (issue #785). */
+  private travelHere(target: TravelTarget): boolean {
+    if ('sky' in target) {
+      if (this.realm !== 'sky') return false;
+      const [x, y, z] = this.skyArrival(), b = this.player.body;
+      return Math.hypot(b.x - x, b.y - y, b.z - z) <= SKY_ARRIVAL_NEAR;
+    }
+    return this.below && bandOf(this.player.body.y) === target.floor;
   }
 
   /** A fight holds the player where it is: a room sealed by its projections, a challenge in progress, a boss still standing. */
@@ -6915,6 +6926,11 @@ export class Game {
    * the gate holds the fade until the chunks around the new place are meshed.
    */
   private travelTo(target: TravelTarget) {
+    if ('sky' in target) {
+      // the sky's passage: the gate's fade swaps the worlds (passRealm) and places the player on the arrival deck
+      this.gate.start({ to: 'sky', at: this.skyArrival(), float: true });
+      return;
+    }
     if (target.arrival === 'surface') {
       const [x, y, z] = SURFACE_ARRIVAL;
       this.gate.start({ to: 'dungeon', at: [x, y, z], float: false });
@@ -6924,6 +6940,14 @@ export class Game {
     if (!floor) return;
     const [x, y, z] = floor.spawn;
     this.gate.start({ to: 'dungeon', at: [Math.floor(x), Math.floor(y), Math.floor(z)], float: false });
+  }
+
+  /** The sky's first floor, the arrival deck (storey 0, `ARRIVAL` in src/sky/floors/tree.ts): the cell the Skyward Draught
+   *  takes the player to (issue #785). Unlike the gate's own arrival (skyBounds().deck), it never moves to the last route the
+   *  player reached once cloud wins exist: the first floor is always the deck. */
+  private skyArrival(): SkyCell {
+    const d = this.skyRealm().plans.tree.deck;
+    return [Math.floor(d.x), Math.floor(d.y), Math.floor(d.z)];
   }
 
   /** The answer to a travel potion's card: yes spends the flask and takes the player there; no keeps everything. */
