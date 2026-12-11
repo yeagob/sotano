@@ -328,3 +328,34 @@ export function rerollPractice(inventory: Inventory, pools: ItemPools, id: strin
   for (const copy of copies.slice(0, -1)) inventory.loseCopy(copy.uid);
   return r;
 }
+
+/**
+ * A practice a potion may duplicate (issue #311, the Twinning and Reflecting draughts): stackable (`stackable: false` says no),
+ * without a rarity, handed out by no id, and drawn by a pool. A duplicate is one more copy through `Inventory.gain`; it draws
+ * nothing, so no pool moves.
+ */
+export const isDuplicable = (item: ItemDef) =>
+  isStackable(item) && !item.rarity && !isHandedOut(item) && Object.values(item.pools).some(w => (w ?? 0) > 0);
+
+/**
+ * The practice ids the Twinning Draught's chooser may offer (issue #311): each held practice that can be duplicated, once, the
+ * most recently gained copy first (so the last practice taken is first). Empty when none qualifies.
+ */
+export function duplicateChoices(inventory: Inventory): string[] {
+  const ids: string[] = [];
+  for (let i = inventory.items.length - 1; i >= 0; i--) {
+    const { def } = inventory.items[i];
+    if (!ids.includes(def.id) && isDuplicable(def)) ids.push(def.id);
+  }
+  return ids;
+}
+
+/**
+ * One more copy of the held practice `id` (issue #311, the Twinning Draught). Null, with nothing changed, when no held copy of
+ * `id` can be duplicated. The copy leaves no pool: the practice is held already, so the pools are as they were.
+ */
+export function duplicatePractice(inventory: Inventory, id: string): GainResult | null {
+  const held = inventory.items.find(c => c.def.id === id);
+  if (!held || !isDuplicable(held.def)) return null;
+  return inventory.gain(id);
+}

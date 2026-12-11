@@ -45,6 +45,8 @@ const SAMPLES: [string, Carried[]][] = [
   ['surface-draught', [part('mountain-goat', 'heart'), MAT.grass]],
   ['fresh-eyes-tincture', [part('distraction', 'mind'), MAT.quicksilverore]],
   ['discernment-elixir', [part('doubt', 'essence'), part('panic', 'heart'), MAT.diamond]],
+  ['twinning-draught', [part('comparison', 'essence'), MAT.meteorglass, MAT.tinore]],
+  ['reflecting-draught', [part('comparison', 'essence'), MAT.solarglass, MAT.quicksilverore]],
 ];
 
 describe('the paths and lineages of the patterns', () => {
@@ -125,7 +127,7 @@ describe('the resolver', () => {
 
 describe('the validator: every bulb resolves, no two recipes tie, and the Plain Tonic is rare', () => {
   it('every bulb of one to three cubes resolves without throwing, to at most one most specific recipe, and only a bulb with no part is a Plain Tonic', () => {
-    const cubes: Carried[] = [...PARTS, MAT.deepstone, MAT.obsidian, MAT.ore, ICE, MAT.stone, MAT.dirt, MAT.meteorglass, MAT.diamond, MAT.root, MAT.cloud, MAT.grass, MAT.quicksilverore, MAT.oldbark, MAT.youngleaf, MAT.starstone];
+    const cubes: Carried[] = [...PARTS, MAT.deepstone, MAT.obsidian, MAT.ore, ICE, MAT.stone, MAT.dirt, MAT.meteorglass, MAT.diamond, MAT.root, MAT.cloud, MAT.grass, MAT.quicksilverore, MAT.oldbark, MAT.youngleaf, MAT.starstone, MAT.tinore, MAT.solarglass];
     const n = cubes.length;
     let bulbs = 0, matched = 0, fallback = 0;
     const brewed = new Set<string>();
