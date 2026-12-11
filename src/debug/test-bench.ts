@@ -6,6 +6,7 @@
 import { BOSS_BY_ID, BOSS_ZONES, bossLifeRange } from '../content/bosses';
 import { ITEMS } from '../content/items';
 import { LEVELS, tollOf, type LevelDef } from '../content/levels';
+import { hashStr, Rng } from '../core/rng';
 import type { MessageKey } from '../i18n/locales/en';
 import { SPIRIT_MAX } from '../sky/types';
 import { OUTER_ZONES, type OuterZone } from '../world/outer-zones';
@@ -50,6 +51,7 @@ export interface BenchHelpers {
 export interface BenchGame {
   readonly player: { invulnT: number; keys: number; bombs: number; hp: number; flying: boolean; ghost: boolean };
   readonly maxHp: number;
+  readonly seedLabel: string;
   markDebugCommand?(): void;
   readonly spiritNow: number;
   readonly inSky: boolean;
@@ -62,12 +64,18 @@ export interface BenchGame {
   refillSpirit(): void;
   give(id: string): void;
   grant(id: string): boolean;
+  debugGrantLateGameHeart(kind: LateGameHeart): boolean;
 }
 
 export { OUTER_ZONES, type OuterZone };
 
+const LATE_GAME_PRACTICES = 35;
+const LATE_GAME_HEARTS = ['blood', 'stone', 'blue'] as const;
+export type LateGameHeart = typeof LATE_GAME_HEARTS[number];
+
 export class TestBench {
   private godOn = false;
+  private lateGameRoll = 0;
 
   constructor(private readonly game: BenchGame, private readonly helpers: BenchHelpers) {}
 
@@ -113,6 +121,33 @@ export class TestBench {
     this.game.markDebugCommand?.();
     if(quietly)this.game.grant(id);
     else this.game.give(id);
+  }
+
+  /** Adds one test loadout without drawing from the run's gameplay streams. */
+  giveLateGame() {
+    this.game.markDebugCommand?.();
+    const rng = new Rng(hashStr(`${this.game.seedLabel}:late-game:${this.lateGameRoll++}`));
+    const pool = ITEMS.map(def => def.id);
+    let practices = 0;
+    for (let i = 0; i < Math.min(LATE_GAME_PRACTICES, pool.length); i++) {
+      const j = rng.int(i, pool.length - 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+      if (this.game.grant(pool[i])) practices++;
+    }
+
+    const player = this.game.player;
+    const keysBefore = player.keys, bombsBefore = player.bombs;
+    this.helpers.keys(rng.int(5, 50));
+    this.helpers.bombs(rng.int(5, 50));
+    const hearts = { blood: 0, stone: 0, blue: 0 };
+    const rolled = { blood: rng.int(1, 3), stone: rng.int(1, 3), blue: rng.int(1, 3) };
+    // Give each type a turn before adding second or third hearts when there is limited room.
+    for (let i = 0; i < 3; i++) {
+      for (const kind of LATE_GAME_HEARTS) {
+        if (i < rolled[kind] && this.game.debugGrantLateGameHeart(kind)) hearts[kind]++;
+      }
+    }
+    return { practices, keys: player.keys - keysBefore, bombs: player.bombs - bombsBefore, ...hearts };
   }
 
   /** Every practice (the sky's gifts too), without banners; the count of the ones gained. */

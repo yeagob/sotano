@@ -38,7 +38,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon') {
     bus: createBus(),
     keeper: { live: false },
     stats: { get: (k: string) => (k === 'maxHearts' ? 3 : 0) },
-    player: { invulnT: 0, keys: 0, bombs: 1, hp: 4 },
+    player: { invulnT: 0, keys: 0, bombs: 1, hp: 4, layers: [], blood: null },
     gate: { busy: false, start: vi.fn() },
     floors,
     carve: vi.fn(), activate: vi.fn(), teleport: vi.fn(),
@@ -87,6 +87,73 @@ describe('the isolated Ego bench', () => {
     expect(g.give).not.toHaveBeenCalled();
     bench.give('fartlek');
     expect(g.give).toHaveBeenCalledWith('fartlek');
+  });
+});
+
+describe('the late-game loadout', () => {
+  it('grants 35 distinct practices per click and independently rolls the requested resources', () => {
+    const g = rig(), bench = new TestBench(g, helpers(g));
+    Object.defineProperty(g, 'seedLabel', { value: 'S2AA AABL' });
+    g.grant = vi.fn().mockReturnValue(true);
+    g.debugGrantLateGameHeart = vi.fn().mockReturnValue(true);
+    const mark = vi.spyOn(g, 'markDebugCommand');
+
+    const read = () => {
+      vi.mocked(g.grant).mockClear();
+      vi.mocked(g.debugGrantLateGameHeart).mockClear();
+      const result = bench.giveLateGame();
+      const ids = vi.mocked(g.grant).mock.calls.map(([id]) => id);
+      expect(ids).toHaveLength(35);
+      expect(new Set(ids).size).toBe(35);
+      expect(result.practices).toBe(35);
+      for (const amount of [result.bombs, result.keys]) {
+        expect(amount).toBeGreaterThanOrEqual(5);
+        expect(amount).toBeLessThanOrEqual(50);
+      }
+      for (const kind of ['blood', 'stone', 'blue'] as const) {
+        expect(result[kind]).toBeGreaterThanOrEqual(1);
+        expect(result[kind]).toBeLessThanOrEqual(3);
+        expect(vi.mocked(g.debugGrantLateGameHeart).mock.calls.filter(([heart]) => heart === kind)).toHaveLength(result[kind]);
+      }
+      return ids;
+    };
+
+    const first = read();
+    expect(read()).not.toEqual(first);
+    expect(mark).toHaveBeenCalledTimes(2);
+    expect(g.teleport).not.toHaveBeenCalled();
+  });
+
+  it('reports the actual additions when counters and heart slots are nearly full', () => {
+    const g = rig(), bench = new TestBench(g, helpers(g));
+    Object.defineProperty(g, 'seedLabel', { value: 'S2AA AABL' });
+    g.grant = vi.fn().mockReturnValue(true);
+    g.player.keys = 98;
+    g.player.bombs = 99;
+    g.player.layers = [{ kind: 'blue', hp: 2 }];
+    g.player.blood = { t: 15 };
+    let containers = 9;
+    const add = vi.fn(() => { containers++; });
+    g.stats = { get: () => containers, add };
+    const result = bench.giveLateGame();
+    expect(result).toMatchObject({ keys: 1, bombs: 0, blood: 1, stone: 0, blue: 0 });
+    expect(add).toHaveBeenCalledWith({ stat: 'maxHearts', layer: 'add', value: 1, source: 'bloodHeart' });
+    expect(g.player.layers).toEqual([{ kind: 'blue', hp: 2 }]);
+    expect(g.player.blood).toEqual({ t: 15 });
+  });
+
+  it('adds completed containers and full stone and blue layers through Game', () => {
+    const g = rig();
+    g.player.layers = [];
+    g.player.blood = null;
+    const add = vi.fn();
+    g.stats.add = add;
+    expect(g.debugGrantLateGameHeart('blood')).toBe(true);
+    expect(g.debugGrantLateGameHeart('stone')).toBe(true);
+    expect(g.debugGrantLateGameHeart('blue')).toBe(true);
+    expect(add).toHaveBeenCalledWith({ stat: 'maxHearts', layer: 'add', value: 1, source: 'bloodHeart' });
+    expect(g.player.blood).toBeNull();
+    expect(g.player.layers).toEqual([{ kind: 'stone', hp: 8 }, { kind: 'blue', hp: 8 }]);
   });
 });
 

@@ -111,6 +111,7 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
   const zoneButtons = new Map<(typeof OUTER_ZONES)[number], HTMLButtonElement>();
   // the practice finder's text: kept across a redraw (a locale change) so the list stays filtered
   let practiceQuery = '';
+  let lastLoadout: ReturnType<TestBench['giveLateGame']> | undefined;
   const button = (text: string, act: () => void) => {
     const b = el('button', undefined, text);
     b.type = 'button';
@@ -200,7 +201,19 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
     }
 
     panel.append(el('h3', undefined, t('test.items')), el('p', undefined, t('test.items.hint')));
-    panel.append(button(t('test.items.all'), () => bench.giveAll()));
+    const practiceActions = el('div', 'grid');
+    const loadout = el('p');
+    loadout.setAttribute('role', 'status');
+    const showLoadout = () => {
+      loadout.hidden = !lastLoadout;
+      loadout.textContent = lastLoadout ? t('test.items.lateGameResult', lastLoadout) : '';
+    };
+    practiceActions.append(
+      button(t('test.items.all'), () => bench.giveAll()),
+      button(t('test.items.lateGame'), () => { lastLoadout = bench.giveLateGame(); showLoadout(); }),
+    );
+    showLoadout();
+    panel.append(practiceActions, loadout);
     const search = el('input');
     search.type = 'search';
     search.placeholder = t('test.items.search');
