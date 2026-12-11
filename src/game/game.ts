@@ -4067,7 +4067,10 @@ export class Game {
   rerollChosen(): PotionOutcome {
     if (this.sandbox) return { acted: false, toast: 'potion.discernment-elixir.sandbox' };
     if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.discernment-elixir.transition' };
-    if (this.fightHolds()) return { acted: false, toast: 'potion.discernment-elixir.sealed' };
+    const blockedByFight = [...this.roomState.values()].some(st => st.sealed && !st.cleared)
+      || [...this.challenges.values()].some(c => c.active)
+      || [...this.bossRooms.values()].some(b => b.spawned && !b.defeated);
+    if (blockedByFight) return { acted: false, toast: 'potion.discernment-elixir.sealed' };
     const ids = rerollChoices(this.inventory, this.pools, 'treasure');
     if (!ids.length) return { acted: false, toast: 'potion.discernment-elixir.refused' };
     return this.askHeldPractice('discernment-elixir', 'potion.discernment-elixir.question', ids,
