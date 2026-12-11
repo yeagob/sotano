@@ -22,7 +22,8 @@ export const GAP = 0.02;
 export const BODY = { top: 'limestone.hi', flank: 'limestone.base', belly: 'limestone.dark' } as const satisfies Record<string, PalToken>;
 /** The head's colours: copper, so the head reads apart from the body by hue and value (sotano-art, owner 2026-11-28). */
 export const HEAD = { top: 'copper.hi', flank: 'copper.base', belly: 'copper.dark' } as const satisfies Record<string, PalToken>;
-/** The joints, and the joints of a calm worm (the player's gold: the light that calmed it). */
+/** The joints, and the joints of a tame worm (the player's gold: the light that calmed it). While positive intentions
+ *  calm a wild worm its joints blend from cold to this gold (#648, worm-feedback.ts wormCalmShade). */
 export const JOINT_TOKEN: PalToken = 'mat.ashlar.dark';
 export const TAME_JOINT_TOKEN: PalToken = 'light.gold';
 export const MOUTH_TOKEN: PalToken = 'ink.void';

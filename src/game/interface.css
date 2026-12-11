@@ -96,6 +96,7 @@
 #toast { max-width: min(36rem, 86vw); text-align: center; width: max-content; }
 #corner #depth, #boss span { text-shadow: 0 1px 2px var(--ui-line), 1px 0 var(--ui-line), -1px 0 var(--ui-line); }
 #boss div { height: 8px; }
+#boss.bare div { display: none; }
 #boss.alliance i { background: var(--pal-light-gold); }
 #status .counter { font-variant-numeric: tabular-nums; }
 #sanctuary :is(.tile,.choice,.ctl):focus-visible { outline: 2px solid var(--m-ink); outline-offset: -4px; }

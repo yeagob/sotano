@@ -9,9 +9,10 @@ import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
 import { WORM, type SandWorm } from '../entities/sand-worm';
 import {
-  BODY, GAP, HEAD, JOINT, JOINT_INSET, JOINT_TOKEN, LIP, MOUTH_HALF, MOUTH_RECESS, MOUTH_TOKEN, PLATE_DRAWN, TAME_JOINT_TOKEN,
+  BODY, GAP, HEAD, JOINT, JOINT_INSET, JOINT_TOKEN, LIP, MOUTH_HALF, MOUTH_RECESS, MOUTH_TOKEN, PLATE_DRAWN,
   TOOTH_TOKEN, mouthTeeth, jawShut, MARKER_BORDER, MARKER_FILL, MARKER_RING, MARKER_DOT, MARKER_LIFT, MARKER_PULSE_HZ,
 } from './worm-model';
+import { wormCalmShade } from '../game/worm-feedback';
 
 const basic = (t: PalToken) => new THREE.MeshBasicMaterial({ color: pal(t) });
 /** BoxGeometry's groups: +x, -x, +y, -y, +z, -z (x runs along the spine, +x toward the head). */
@@ -24,7 +25,11 @@ export class WormView {
   private readonly group = new THREE.Group();
   private readonly segs: THREE.Group[] = [];
   private readonly joints: THREE.MeshBasicMaterial;
-  private tame = false;
+  /** The joints' and the head top's calm colour now (#RRGGBB), or null for their own colour. */
+  private shade: string | null = null;
+  private headShade: string | null = null;
+  /** The head's top face (and its lip's): it takes the calm's colour too, under the rider's eyes (#648). */
+  private readonly headTop: THREE.MeshBasicMaterial;
   private readonly upperJaw = new THREE.Group();
   private readonly lowerJaw = new THREE.Group();
   /** The cobra's ground marker: a dark border, the warning ring, and a dot at its centre once it locks. */
@@ -37,6 +42,7 @@ export class WormView {
     const R = WORM.radius, L = PLATE_DRAWN;
     const body = new THREE.BoxGeometry(L, 2 * R, 2 * R);
     const bodyMats = faces(BODY), headMats = faces(HEAD);
+    this.headTop = headMats[2] as THREE.MeshBasicMaterial;
     this.joints = basic(JOINT_TOKEN);
     // the joint fills the block between two plates, inset on every side, and touches neither plate
     const joint = new THREE.BoxGeometry(JOINT - 2 * GAP, 2 * (R - JOINT_INSET), 2 * (R - JOINT_INSET));
@@ -113,8 +119,12 @@ export class WormView {
       g.position.set(s.x, s.top - WORM.radius, s.z);
       g.rotation.set(0, Math.atan2(-s.hz, s.hx), 0);
     }
-    const tame = !!worm?.tamed;
-    if (tame !== this.tame) { this.tame = tame; this.joints.color.setHex(pal(tame ? TAME_JOINT_TOKEN : JOINT_TOKEN)); }
+    // the calm on the worm itself (#648): its joints and its head's top go from cold to gold as positive intentions calm
+    // it; once tame the joints stay gold and the head's top goes back to its copper
+    const shade = wormCalmShade(worm);
+    if (shade !== this.shade) { this.shade = shade; this.joints.color.set(shade ?? pal(JOINT_TOKEN)); }
+    const head = wormCalmShade(worm, false);
+    if (head !== this.headShade) { this.headShade = head; this.headTop.color.set(head ?? pal(HEAD.top)); }
     // the bite: the jaws close on each other as the jaw value falls to 0 (worm-model.ts jawShut)
     const shut = jawShut(worm?.jaw ?? 1);
     this.upperJaw.position.y = -shut;

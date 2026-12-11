@@ -63,7 +63,7 @@ export const BINDINGS: readonly Binding[] = [
   },
   {
     // Seated on a tame worm's head (#648, WORM.md) the jump is the worm's: a press lifts its head a step (capped) and
-    // the body does not jump; held 0.6 s it steps off (the dismount). Same buttons on every device.
+    // the body does not jump; held 0.6 s it steps off (the dismount), as the crouch does. Same buttons on every device.
     action: 'jump', kind: 'hold', when: ['play'],
     keyboard: { keys: ['Space'] },
     gamepad: { buttons: [PAD.A] },
@@ -99,7 +99,9 @@ export const BINDINGS: readonly Binding[] = [
     action: 'crouch', kind: 'hold', when: ['play'],
     keyboard: { toggle: ['KeyC'] },
     gamepad: { buttons: [PAD.RS] },
-    // touch (#377): the body button, shared with the dash (it kneels while the stick rests); the swipe down still toggles
+    // touch (#377): the body button, shared with the dash (it kneels while the stick rests); the swipe down still toggles.
+    // Seated on a tame worm's head (#648) the crouch steps off at once, on every device; the body button shows there
+    // even without a crouch practice, and is always the crouch.
     touch: { control: 'button', shared: 'body', gesture: 'swipe' },
     refs: { minecraft: 'Shift sneaks and will not walk off an edge; a stick click toggles sneaking on a controller', noita: 'no crouch: the body has one shape', isaac: 'no crouch: a practice changes what the body does, never adds a button' },
   },

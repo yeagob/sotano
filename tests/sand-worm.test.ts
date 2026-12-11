@@ -398,7 +398,7 @@ describe('the worm of the deep desert (#354)', () => {
 
 });
 
-describe('taming is a calm bar filled by positive force (#648, the owner\'s answers)', () => {
+describe('taming is a calm filled by positive force, shown as the worm\'s colour (#648, the owner\'s answers)', () => {
   /** A worm swimming, the body seated on its head. */
   function onHead(seed = 7) {
     const r = rig(seed);
@@ -528,9 +528,43 @@ describe('taming is a calm bar filled by positive force (#648, the owner\'s answ
     hitHead(worm, WORM.tamePower);
     for (let i = 0; i < 120; i++) expect(worm.seatJump(DT, false, true)).toBe('none');
   });
+
+  it('the crouch steps off a tame head at once, as the held jump does; on a wild worm it does nothing here', () => {
+    const wild = onHead();
+    expect(wild.worm.seatJump(DT, false, false, true)).toBe('none');
+    const { worm, body } = onHead();
+    hitHead(worm, WORM.tamePower);
+    for (let i = 0; i < 30; i++) frame(worm, body);
+    expect(worm.seatJump(DT, false, false, true)).toBe('stepOff');
+    // the crouch wins over a press of jump in the same frame: no rise, the step off
+    expect(worm.seatJump(DT, true, true, true)).toBe('stepOff');
+    expect(worm.lift).toBe(0);
+    expect(worm.support(body, true)).toBe('dismounted');
+  });
+
+  it('the swallowed blasts are their own count: they never touch the calm, and a worm that swallowed two is still tamed', () => {
+    const { worm } = onHead();
+    hitHead(worm, 300);
+    const s = worm.segments[0];
+    const mouth = [s.x + s.hx * (WORM.plate / 2 - 0.5), s.top - WORM.radius, s.z + s.hz * (WORM.plate / 2 - 0.5)] as const;
+    expect(worm.explosive(...mouth)).toBe('swallowed');
+    expect(worm.explosive(...mouth)).toBe('swallowed');
+    expect(worm.mouthBlasts).toBe(2);
+    expect(worm.warmth).toBe(300);
+    expect(hitHead(worm, WORM.tamePower - 300)).toBe('tame');
+    expect(worm.mouthBlasts).toBe(2);
+    // tame, its mouth no longer counts
+    expect(worm.explosive(...mouth)).not.toBe('killed');
+    expect(worm.dead).toBe(false);
+  });
 });
 
 describe('riding the worm is mapped on every device (#354, sotano-controls)', () => {
+  it('stepping off is the held jump or the crouch (#648)', () => {
+    expect(RIDE_CONTROLS.dismount).toEqual(['jump', 'crouch']);
+    expect(RIDE_CONTROLS.rise).toEqual(['jump']);
+  });
+
   it('every verb of the ride is an existing action, live in play on keyboard and mouse, gamepad and touch', () => {
     const verbs = new Set(Object.values(RIDE_CONTROLS).flat());
     for (const v of verbs) {

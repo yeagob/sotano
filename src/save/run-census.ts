@@ -22,7 +22,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   chunks: D(VIEW), debrisView: D(VIEW), cutHalves: D(VIEW), cracks: D('cracks are never saved (decision 4)'), particles: D(VIEW),
   missileView: D(VIEW), stars: D(VIEW), tablets: D(VIEW), pageStone: D(VIEW), masteryStone: D(VIEW), chakraWall: D(VIEW),
   photoBoard: D(VIEW), checkpointMark: D(VIEW), cloudLayer: D(VIEW), outerAtmosphere: D(VIEW), outerWind: D(VIEW), climateFrame: D(FX), chestViews: D(VIEW), alembicViews: D(VIEW),
-  kitchenViews: D(VIEW), companionView: D(VIEW), wormView: D(VIEW), iceGuardsView: D(VIEW), skyWindView: D(VIEW), fogColor: D(VIEW), camDir: D(FX),
+  kitchenViews: D(VIEW), companionView: D(VIEW), wormView: D(VIEW), wormTameCard: D('the tame card of this moment (#648)'), wormCrouchSpent: D('a crouch spent this frame (#648)'), iceGuardsView: D(VIEW), skyWindView: D(VIEW), fogColor: D(VIEW), camDir: D(FX),
   frustum: D(FX), frustumM: D(FX), rootsBoxes: D('rebuilt by hangRoots'), walls: D('a sink of closures'), loader: D('the realm loader'),
   gate: D('the realm gate'), router: D('rebuilt each frame'), api: D('closures'), weaponHost: D('closures'), intents: D(CALM),
   fpsAcc: D(FX), fpsN: D(FX), fps: D(FX), failures: D(FX), breakSfx: D(FX), breakFx: D(FX), elemFx: D(FX), elemSfx: D(FX), waves: D(FX),

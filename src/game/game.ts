@@ -263,7 +263,7 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
-import { wormFeedback, wormRideNotice } from './worm-feedback';
+import { wormSlot, wormRideNotice } from './worm-feedback';
 import { IceGiants, wardenFootstepShake } from '../entities/ice-giants';
 import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
@@ -810,6 +810,8 @@ export class Game {
   private wormDeafAt = -Infinity;
   /** The tame card has just opened: the next seating gives no piloting toast over it (#648). */
   private wormTameCard = false;
+  /** The crouch switch of this frame stepped off a tame worm (#648): it does not also switch the crouch on. */
+  private wormCrouchSpent = false;
   /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
   readonly sandFall = new SandFall();
   private wormCutFxAt = -Infinity;
@@ -3765,17 +3767,20 @@ export class Game {
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
     w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
-    // the opening (#648): the head bursts out of the sand and rears, the cobra's first movement
-    if (was === 'telegraph' && w.state === 'rear') {
+    // the opening (#648): the head bursts out of the sand, to rear as the cobra or to leap
+    if (was === 'telegraph' && (w.state === 'rear' || w.state === 'breach')) {
       sfx2.boom();
       this.hud.shake(0.6);
       const [ex, ez] = w.emerge, gy = SURFACE_Y + t.height(Math.floor(ex), Math.floor(ez)) + 1;
       this.particles.burstRamp(ex, gy + .3, ez, mat(MAT.sand).colors, 48, 7, .14);
     }
-    // the bite (one heart on the snap; the invulnerability gates the rest) and the cobra's crush (three hearts, never the last)
+    // the bite (one heart on the snap; the invulnerability gates the rest), the leap's strike and the cobra's crush
+    // (three hearts, never the last)
     for (const hit of w.hits) {
       const dx = b.x - hit.x, dz = b.z - hit.z, l = Math.hypot(dx, dz) || 1;
-      if (hit.kind === 'bite') {
+      if (hit.kind === 'strike') {
+        if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.strikePush[0], WORM.strikePush[1], dz / l * WORM.strikePush[0]);
+      } else if (hit.kind === 'bite') {
         sfx.kick();
         if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.bitePush[0], WORM.bitePush[1], dz / l * WORM.bitePush[0]);
       } else {
@@ -3842,13 +3847,17 @@ export class Game {
 
   /**
    * After the body moved: the back holds it up; the dismount gives Prescience and the achievement. On a tame head the
-   * jump control is the worm's (#648): a press lifts its head a step, held it steps off (the dismount).
+   * jump control is the worm's (#648): a press lifts its head a step, held it steps off (the dismount), and so does the crouch.
    */
   private wormAfter(dt: number, pressed: boolean, held: boolean) {
     const w = this.worm;
     if (!w) return;
     const wasSeated = w.seated;
-    const seat = w.seatJump(dt, pressed, held);
+    // the crouch steps off too (#648): held, or its switch pressed this frame (C, R3, the touch body button)
+    const crouch = wasSeated && (this.input.held('crouch') || this.input.crouchSwitchPressed());
+    const seat = w.seatJump(dt, pressed, held, crouch);
+    // a crouch spent on stepping off leaves the rider standing: the latch goes off and this frame's switch is spent
+    if (seat === 'stepOff' && crouch) { this.input.releaseCrouch(); this.wormCrouchSpent = true; }
     if (seat === 'rise') {
       const h = w.segments[0];
       sfx3.wormRise(w.lift / WORM.raise.step);
@@ -8746,11 +8755,10 @@ export class Game {
       return;
     }
     // Reuse the boss slot instead of competing with the potion/status columns. Worms have no conventional HP.
-    const w = this.worm, b = w ? this.player.body : undefined;
-    const worm = b ? wormFeedback(w, { dead: this.player.dead }) : null;
-    this.hud.bossBar(worm ? { name: t(worm.tamed ? 'worm.barTamed' : 'worm.bar', {
-      n: Math.floor(worm.warmth), total: WORM.tamePower,
-    }), ratio: worm.ratio, fill: worm.fill } : null);
+    // The worm (#648): text only, no calm bar (its calm is its own colour); the control state of a tame worm, or the
+    // swallowed blasts of a wild one, their own count.
+    const slot = wormSlot(this.worm, { dead: this.player.dead });
+    this.hud.bossBar(slot ? { name: slot.kind === 'obeys' ? t('worm.obeys') : t('worm.blasts', { n: slot.n, total: slot.total }), ratio: 0, bare: true } : null);
   }
 
   /**
@@ -9352,7 +9360,8 @@ export class Game {
     this.touchBlocks(dt);
     this.bedrockTouches();
     this.syncWeapon();
-    if (this.input.crouchSwitchPressed()) this.input.toggleCrouch();
+    if (this.input.crouchSwitchPressed() && !this.wormCrouchSpent) this.input.toggleCrouch();
+    this.wormCrouchSpent = false;
     this.tapMissile();
     if (this.weapon) this.weapon.update(dt);
     if (!this.weapon || WEAPONS_KEEPING_SHOT.has(this.weaponId)) this.fire();

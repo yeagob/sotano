@@ -14,7 +14,7 @@ export function wormBattle(state: WormState, tamed: boolean, riding: boolean, in
   if (tamed || riding || !inDesert) return false;
   switch (state) {
     case 'rear': case 'aim': case 'crush': case 'recover': return true;
-    case 'cruise': return distance <= 22;
+    case 'breach': case 'cruise': return distance <= 22;
     default: return false;
   }
 }

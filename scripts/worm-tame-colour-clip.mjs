@@ -1,12 +1,14 @@
 // A check of the worm's taming (issue #648, docs/design/built/levels/worm-desert/WORM.md), recorded with its metadata
-// (.claude/skills/sotano-recordings/SKILL.md): the cobra that opens the surfacing, the calm bar at the top of the screen
-// while good intentions hit the head, Remember Breathing's beam from above, the tame card, the full bar while steering,
-// the head's rise on each press of jump, and the step off with jump held. The run goes to .local (git-ignored):
+// (.claude/skills/sotano-recordings/SKILL.md): the cobra that opens the first surfacing, the calm shown as the colour of
+// the worm's joints (no bar) while good intentions hit the head, Remember Breathing's beam from above, a swallowed blast
+// counted on its own in the boss slot, the tame card, "it obeys you" while steering, the head's rise on each press of
+// jump, and the step off with the crouch (C). The run goes to .local (git-ignored):
 //
-//   node scripts/worm-tame-bar-clip.mjs [SEED]
+//   node scripts/worm-tame-colour-clip.mjs [SEED]
 //
-// Moves placed by the script are noted in the steps: the step onto the head (the climb is worm-ride-clip.mjs), the
-// bar set near its end after real hits (2000 points of force by hand take minutes), and Remember Breathing given by id.
+// Moves placed by the script are noted in the steps: the step onto the head (the climb is worm-ride-clip.mjs), the calm
+// set near its end after real hits (2000 points of force by hand take minutes), the blast set off in the mouth, and
+// Remember Breathing given by id.
 
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -26,10 +28,10 @@ const url = `${base}?test&seed=${encodeURIComponent(SEED)}`;
 
 const rec = await startRecording(browser, {
   feature: 'worm-desert',
-  slug: 'tame-bar-and-rise',
+  slug: 'tame-colour-blasts-crouch',
   issue: 648,
-  title: 'The worm\'s cobra opening, its calm bar, the tame card and the rise',
-  description: 'From the test bench\'s Desert with God mode: the cobra rises first; on the head, good intentions and Remember Breathing from above fill the calm bar at the top of the screen; the tame card; the full bar while steering; jump lifts the head (capped) and jump held steps off. Passes when each of these is observed.',
+  title: 'The worm\'s cobra opening, its calm colour, its blast count, the tame card, the rise and the crouch step off',
+  description: 'From the test bench\'s Desert with God mode: the first surfacing opens with the cobra; on the head, good intentions and Remember Breathing from above turn its joints from cold to gold, with no bar; a swallowed blast shows as its own count in the boss slot and taming still works after it; the tame card; "it obeys you" (text, no bar) while steering; jump lifts the head (capped) and the crouch (C) steps off, standing. Passes when each of these is observed.',
   url,
   seed: SEED,
   designDoc: 'docs/design/built/levels/worm-desert/WORM.md',
@@ -66,7 +68,10 @@ async function until(what, cond, ms, arg) {
   }
 }
 const seat = () => game(() => { const g = window.S.game, s = g.worm.segments[0]; g.player.spawnAt(s.x, s.top + 0.2, s.z); g.player.yaw = Math.atan2(-s.hx, -s.hz); });
-const bar = () => game(() => { const e = document.getElementById('boss'), i = document.getElementById('bossfill'); return { shown: !e.hidden, text: e.textContent.trim(), fill: i ? getComputedStyle(i).backgroundColor : '', width: i?.style.width ?? '' }; });
+const slot = () => game(() => { const e = document.getElementById('boss'), d = e.querySelector('div'); return { shown: !e.hidden, text: e.textContent.trim(), barShown: !e.hidden && getComputedStyle(d).display !== 'none' }; });
+const joints = () => game(() => '#' + window.S.game.wormView.joints.color.getHexString().toUpperCase());
+const headTop = () => game(() => '#' + window.S.game.wormView.headTop.color.getHexString().toUpperCase());
+const OWN = '#' + (await import('node:fs')).readFileSync(join(root, 'src/content/palette.ts'), 'utf8').match(/'mat\.ashlar\.dark':\s*'#([0-9a-fA-F]{6})'/)[1].toUpperCase();
 
 let result = 'pass', failure = null;
 try {
@@ -89,12 +94,13 @@ try {
   await until('the crack telegraph', () => window.S.game.worm.state === 'telegraph', 40_000);
   await game(() => { const g = window.S.game, w = g.worm, b = g.player.body; g.player.yaw = Math.atan2(-(w.emerge[0] - b.x), -(w.emerge[1] - b.z)); g.player.pitch = 0.25; });
   await until('the cobra rising', () => window.S.game.worm.state === 'rear', 30_000);
-  rec.step('the opening: the head rises out of the sand like a cobra (no leap)');
+  rec.step(`the opening of the first surfacing: the head rises out of the sand like a cobra (opening ${await game(() => window.S.game.worm.opening)})`);
   await sleep(900);
   await rec.shot('cobra-rise');
   await until('the aim', () => window.S.game.worm.state === 'aim', 10_000);
   await rec.shot('cobra-aim');
-  if ((await bar()).shown) throw new Error('the calm bar showed before any hit');
+  if ((await slot()).shown) throw new Error('the boss slot showed before any hit');
+  if ((await joints()) !== OWN) throw new Error(`the joints are not their own colour before any hit: ${await joints()}`);
   await until('the swim', () => window.S.game.worm.state === 'cruise', 20_000);
   rec.step('the worm swims; wait while its body comes out of the cobra arch');
   await sleep(10_000);
@@ -102,18 +108,28 @@ try {
   rec.step('onto the head (placed by the script)');
   await seat();
   await until('the rider on the head', () => window.S.game.worm.rider?.seg === 0, 10_000);
-  if ((await bar()).shown) throw new Error('the calm bar showed with no hit yet');
+  if ((await slot()).shown) throw new Error('the boss slot showed with no hit yet');
   rec.step('fire good intentions down at the head');
   await game(() => { const g = window.S.game; g.player.pitch = -1.35; g.input.mouse.add(0); });
   await until('a first counted hit', () => window.S.game.worm.warmth > 0, 20_000);
   await sleep(2500);
   await game(() => window.S.game.input.mouse.delete(0));
-  const early = await bar();
-  if (!early.shown) throw new Error('the calm bar did not show while hitting the head');
-  rec.step(`the calm bar shows: ${early.text} (${early.fill})`);
-  await rec.shot('bar-early');
+  const early = await joints();
+  if (early === OWN) throw new Error('the joints did not take the calm colour while hitting the head');
+  if ((await slot()).barShown) throw new Error('a bar showed for the calm');
+  rec.step(`the joints take the calm colour: ${early} (own ${OWN}), the head's top ${await headTop()}; no bar at the top`);
+  if ((await headTop()) !== early) throw new Error('the head\'s top did not take the calm colour');
+  await rec.shot('colour-early');
 
-  rec.step('the script sets the bar to 900 of 2000 (time), then Remember Breathing (given by id) breathes down at the head');
+  rec.step('a bomb goes off in its mouth (placed by the script): the blast count shows on its own');
+  await game(() => { const g = window.S.game, s = g.worm.segments[0]; g.wormBlast(s.x + s.hx * 4, s.top - 8, s.z + s.hz * 4); });
+  await sleep(400);
+  const blasts = await slot();
+  rec.step(`the boss slot: ${blasts.text} (a bar: ${blasts.barShown}); blasts ${await game(() => window.S.game.worm.mouthBlasts)}, calm ${await game(() => window.S.game.worm.warmth)}`);
+  if (!blasts.shown || !/1\/3/.test(blasts.text) || blasts.barShown) throw new Error('the swallowed blast is not shown as its own count');
+  await rec.shot('blast-count');
+
+  rec.step('the script sets the calm to 900 of 2000 (time), then Remember Breathing (given by id) breathes down at the head');
   await game(() => { const g = window.S.game; g.worm.warmth = 900; g.give('kiai'); g.hud.dismissBanner?.(); });
   await sleep(1200);
   await game(() => { const g = window.S.game; g.hud.dismissBanner?.(); g.input.engaged = true; });
@@ -133,12 +149,13 @@ try {
   await sleep(700);
   const after = await game(() => window.S.game.worm.warmth);
   rec.step(`Remember Breathing from above: ${before.toFixed(1)} -> ${after.toFixed(1)}; breaths ${JSON.stringify(await game(() => window.__breaths.slice(0, 3).concat([{ n: window.__breaths.length }])))}`);
-  if (!(after > before)) throw new Error('Remember Breathing from above did not fill the bar');
-  const mid = await bar();
-  rec.step(`the bar now: ${mid.text} (${mid.fill})`);
-  await rec.shot('bar-mid');
+  if (!(after > before)) throw new Error('Remember Breathing from above did not calm it');
+  const mid = await joints();
+  rec.step(`the joints now: ${mid} (early ${early})`);
+  if (mid === early || mid === OWN) throw new Error('the calm colour did not move on');
+  await rec.shot('colour-mid');
 
-  rec.step('the script sets the bar to 1990, then one more breath tames it');
+  rec.step('the script sets the calm to 1990, then one more breath tames it (after the swallowed blast)');
   await game(() => { window.S.game.worm.warmth = 1990; });
   if ((await game(() => window.S.game.worm.rider?.seg ?? -1)) !== 0) await seat();
   await game(() => { const g = window.S.game; g.player.pitch = -1.4; g.input.mouse.add(0); });
@@ -153,9 +170,10 @@ try {
   await page.keyboard.press('Enter');
   await sleep(800);
   await game(() => { const g = window.S.game; g.hud.dismissBanner?.(); g.input.engaged = true; g.player.pitch = -0.15; });
-  const full = await bar();
-  rec.step(`steering: ${full.text} (${full.fill})`);
-  if (!full.shown || !/obeys|obedece/.test(full.text)) throw new Error('the bar does not show the worm under control');
+  const full = await slot(), gold = await joints();
+  rec.step(`steering: ${full.text} (a bar: ${full.barShown}); joints ${gold}`);
+  if (!full.shown || !/obeys|obedece/.test(full.text) || full.barShown) throw new Error('the slot does not show the worm under control, as text');
+  if (gold !== '#F2C14E') throw new Error('a tame worm\'s joints are not gold');
   await rec.shot('under-control');
 
   rec.step('press jump five times: the head rises a step each time, up to its cap');
@@ -166,10 +184,13 @@ try {
   rec.step(`the highest lift: ${lift} blocks (cap 9); the rider is still seated: ${await game(() => window.S.game.worm.seated)}`);
   if (lift > 9 || !(await game(() => window.S.game.worm.seated))) throw new Error('the rise passed its cap or threw the rider off');
   await sleep(3500);
-  rec.step('hold jump: the rider steps off');
-  await page.keyboard.down('Space'); await sleep(1000); await page.keyboard.up('Space');
+  rec.step('press the crouch (C): the rider steps off, standing');
+  await page.keyboard.press('KeyC');
   await until('the dismount', () => window.S.game.worm.rewarded, 10_000);
   await sleep(1500);
+  const stance = await game(() => ({ crouching: window.S.game.player.crouching, latch: window.S.game.input.held('crouch') }));
+  rec.step(`after the step off: ${JSON.stringify(stance)}`);
+  if (stance.crouching || stance.latch) throw new Error('the crouch spent on stepping off left the body crouched');
   await rec.shot('dismount');
 } catch (e) {
   result = 'fail';
