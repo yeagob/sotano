@@ -50,6 +50,7 @@ export const RECIPES: readonly Recipe[] = [
   { potion: 'reconsidering-tincture', slots: [{ part: 'mind', pattern: 'rumination' }, { materials: [MAT.quicksilverore] }] },
   { potion: 'shedding-draught', slots: [{ part: 'heart', path: 'body' }, { part: 'mind', path: 'body' }, { materials: [MAT.quicksilverore] }] },
   { potion: 'homeward-draught', slots: [{ part: 'heart', path: 'emotion' }, { materials: [MAT.root] }] },
+  { potion: 'skyward-draught', slots: [{ part: 'mind', pattern: 'golden-eagle' }, { materials: [MAT.cloud] }] },
   { potion: 'surface-draught', slots: [{ part: 'heart', pattern: 'mountain-goat' }, { materials: [MAT.grass] }] },
   { potion: 'fresh-eyes-tincture', slots: [{ part: 'mind', lineage: 'distraction' }, { materials: [MAT.quicksilverore] }] },
 ];
@@ -87,6 +88,7 @@ export const VEGAN_RECIPES: readonly Recipe[] = [
   { potion: 'reconsidering-tincture', slots: [{ materials: [MAT.dirt] }, { materials: [MAT.quicksilverore] }] },
   { potion: 'shedding-draught', slots: [{ materials: [MAT.oldbark] }, { materials: [MAT.quicksilverore] }, { materials: [MAT.youngleaf] }] },
   { potion: 'homeward-draught', slots: [{ materials: [MAT.root] }, { materials: [MAT.rootbark] }] },
+  { potion: 'skyward-draught', slots: [{ materials: [MAT.cloud] }, { materials: [MAT.cloud] }] },
   { potion: 'surface-draught', slots: [{ materials: [MAT.grass] }, { materials: [MAT.dirt] }] },
   { potion: 'fresh-eyes-tincture', slots: [{ materials: [MAT.root] }, { materials: [MAT.quicksilverore] }] },
 ];
