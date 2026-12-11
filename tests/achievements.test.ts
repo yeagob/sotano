@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { BOSSES } from '../src/content/bosses';
-import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, ACHIEVEMENT_CAP, ACHIEVEMENT_EVENTS, ACHIEVEMENT_MEDITATIONS, type AchievementDef } from '../src/content/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, ACHIEVEMENT_CAP, ACHIEVEMENT_DEITIES, ACHIEVEMENT_EVENTS, ACHIEVEMENT_MEDITATIONS, type AchievementDef } from '../src/content/achievements';
+import { DEITIES } from '../src/sky/creatures/deities';
 import { SEQUENCES } from '../src/content/presences/meditations';
 import { MAX_DIFFICULTY_FROM } from '../src/enemies/difficulty';
 import { SYNERGIES } from '../src/content/synergies';
@@ -30,8 +31,8 @@ const boss = (id: string, how: string) => ({ event: 'bossOvercome', payload: { b
 const ids = (defs: readonly AchievementDef[]) => defs.map(d => d.id);
 
 describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
-  it('holds 88 active achievements and is well formed', () => {
-    expect(ACHIEVEMENTS).toHaveLength(88);
+  it('holds 95 active achievements and is well formed', () => {
+    expect(ACHIEVEMENTS).toHaveLength(95);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
 
@@ -42,9 +43,24 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
     expect(all.length).toBeLessThanOrEqual(ACHIEVEMENT_CAP);
   });
 
-  it('has blocks.placed beside mind.crafter: 1000 blocks with no pact condition, and mind.crafter kept as it was', () => {
-    expect(ACHIEVEMENTS.find(d => d.id === 'blocks.placed')).toEqual({ id: 'blocks.placed', on: 'blockPlaced', times: 1000 });
+  it('keeps mind.crafter as it was; blocks.placed and death.roots are removed (issue #361)', () => {
     expect(ACHIEVEMENTS.find(d => d.id === 'mind.crafter')).toEqual({ id: 'mind.crafter', on: 'blockPlaced', where: { afterPact: true }, times: 1000 });
+    expect(ACHIEVEMENTS.find(d => d.id === 'blocks.placed')).toBeUndefined();
+    expect(ACHIEVEMENTS.find(d => d.id === 'death.roots')).toBeUndefined();
+    for (const c of [EN, ES]) for (const id of ['blocks.placed', 'death.roots'])
+      expect((c.messages as Record<string, string>)[`achievement.${id}.name`], id).toBeUndefined();
+  });
+
+  it('has one achievement per deity of the sky (DEITIES), sky.<animal>.won on deityWon, and nothing else waits for deityWon', () => {
+    const deities = ACHIEVEMENTS.filter(d => d.on === 'deityWon');
+    expect(ids(deities)).toEqual(ACHIEVEMENT_DEITIES.map(a => `sky.${a}.won`));
+    expect([...ACHIEVEMENT_DEITIES].sort()).toEqual(Object.keys(DEITIES).sort());
+    for (const d of deities) {
+      expect(d.where).toEqual({ animal: d.id.split('.')[1] });
+      expect(d.times).toBeUndefined();
+      for (const c of [EN, ES]) for (const k of [`achievement.${d.id}.name`, `achievement.${d.id}.desc`])
+        expect((c.messages as Record<string, string>)[k], k).toBeTruthy();
+    }
   });
 
   it('has the projections, ordinary ones only (boss: false), converted and destroyed 100 times each across runs', () => {
@@ -346,13 +362,20 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(JSON.stringify(before)).toBe(snapshot);
   });
 
-  it('blocks.placed counts every placement, before and after the pact, and unlocks at the 1000th', () => {
-    let s = EMPTY;
-    for (let i = 0; i < 999; i++) s = run(s, 'blockPlaced', { afterPact: i % 2 === 0 }).state;
-    expect(s.counts['blocks.placed']).toBe(999);
-    const last = run(s, 'blockPlaced', { afterPact: false });
-    expect(ids(last.unlocked)).toContain('blocks.placed');
-    expect(last.state.counts['blocks.placed']).toBeUndefined();
+  it('a deity won unlocks exactly its own sky.<animal>.won, once, and never a floor boss\'s (issue #361)', () => {
+    for (const animal of ACHIEVEMENT_DEITIES) {
+      const first = run(EMPTY, 'deityWon', { animal, floor: 1 });
+      expect(ids(first.unlocked)).toEqual([`sky.${animal}.won`]);
+      expect(ids(run(first.state, 'deityWon', { animal, floor: 1 }).unlocked)).toEqual([]);
+    }
+    expect(ids(run(EMPTY, 'bossOvercome', { boss: 'panda', floor: 1, how: 'converted' }).unlocked)).toEqual([]);
+    expect(ids(run(EMPTY, 'deityWon', { animal: 'resistance', floor: 1 }).unlocked)).toEqual([]);
+  });
+
+  it('a placement before the pact counts for nothing now that blocks.placed is removed (#361)', () => {
+    const r = run(EMPTY, 'blockPlaced', { afterPact: false });
+    expect(r.unlocked).toEqual([]);
+    expect(r.state.counts).toEqual({});
   });
 
   it('projections.converted and projections.destroyed count the ordinary ones, a boss never', () => {
@@ -464,11 +487,11 @@ describe('Journey on clouds', () => {
 });
 
 describe('mastery (MASTERY §1)', () => {
-  it('counts the unlocked catalogue ids: 0 at the start, 88 with every achievement', () => {
+  it('counts the unlocked catalogue ids: 0 at the start, 95 with every achievement', () => {
     expect(mastery(EMPTY)).toBe(0);
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(88);
+    expect(mastery({ achievements: all })).toBe(95);
   });
 
   it('a book-page achievement counts toward the level like any other', () => {
