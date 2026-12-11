@@ -1389,7 +1389,7 @@ export const ES: Catalog = {
     'achievement.completion.floors.desc': 'Llega al 100% de Pisos: cada piso del descenso, del árbol gigante y del cielo, cada zona exterior de la superficie y el Sol.',
     'achievement.completion.bosses.name': 'No queda jefe por canonizar',
     'achievement.completion.bosses.desc': 'Llega al 100% de Jefes: destruye o pon de tu lado a cada jefe al menos una vez.',
-    'achievement.completion.practices.name': 'El saber no ocupa Kamino',
+    'achievement.completion.practices.name': 'El saber no ocupa lugar',
     'achievement.completion.practices.desc': 'Llega al 100% de Prácticas: ten cada práctica al menos una vez.',
     'achievement.completion.recipes.name': 'La Compostela del fogón',
     'achievement.completion.recipes.desc': 'Llega al 100% de Recetas: elabora cada poción y cada comida al menos una vez.',
