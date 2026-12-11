@@ -7,7 +7,7 @@ Part of [intentions](README.md).
 ## What the player sees and feels
 
 - The shot is tuned by eight stats. Every item that touches the shot changes one or more of them.
-- **Force** is an intention's strength; when it hits a projection or ally, that force is resolved as damage. **Mining** is the force it applies to a block. They are separate: a practice can make you a good fighter and a poor miner, or the reverse.
+- **Force** is an intention's strength; on contact, the target and the intention's polarity determine whether that force harms, heals, or helps bring the target to your side. **Mining** is the force it applies to a block. They are separate: a practice can make you a good fighter and a poor miner, or the reverse.
 - Fire rate is how many intentions leave per second while you hold cast.
 - Shot speed is how fast an intention leaves: at base it crosses sixteen blocks a second.
 - **Straight flight** is how long it flies before gravity starts to pull it down: at base, half a second. Shot speed × straight-flight time determines how far it travels before falling.
@@ -19,7 +19,7 @@ Part of [intentions](README.md).
 
 | Stat | Base | What it does |
 |---|---|---|
-| Force | 3.5 | Per-intention force, resolved as damage points against a projection or an ally |
+| Force | 3.5 | Per-intention strength against actors; the target and polarity determine its effect |
 | Fire rate | 2.7 | Intentions per second while cast is held |
 | Shot speed | 1 | Launch speed, sixteen blocks a second at 1 |
 | Straight flight | 1 | Half a second before gravity starts to pull the shot down |
