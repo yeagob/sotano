@@ -586,7 +586,7 @@ export interface CreatureViewApi {
   add(a: SkyActor, model: DeityModel | MinionModel): void;
   remove(id: number): void;
   parts(id: number): Parts | null;
-  update(dt: number, actors: readonly SkyActor[]): void;
+  update(dt: number, actors: readonly SkyActor[], frosted?: (id: number) => boolean): void;
   dispose(): void;
 }
 export type CreatureViewCtor = new (root: THREE.Object3D) => CreatureViewApi;
