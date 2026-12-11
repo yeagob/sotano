@@ -55,6 +55,7 @@ const messages = {
   'seo.title': 'THE ROOTS: a voxel roguelite, free in your browser',
   'seo.description': 'Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install.',
   'menu.play': 'New Game',
+  'menu.community': 'The Roots community',
   'menu.paused': 'Paused',
   'menu.continue': 'Continue',
   'menu.options': 'Options',
