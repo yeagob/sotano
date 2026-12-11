@@ -91,7 +91,7 @@ export const SYNERGIES: readonly SynergyDef[] = [
   defineSynergy({
     id: 'chakra_solar',
     name: 'Solar Plexus Chakra',
-    description: 'Chakra open: a steady fire in the centre. More damage, and blocks give way sooner.',
+    description: 'Chakra open: a steady fire in the centre. More force, and blocks give way sooner.',
     requires: [{ tag: 'solar', count: CHAKRA_THRESHOLD }],
     stats: [{ stat: 'damage', layer: 'mul', value: 1.15 }, { stat: 'mining', layer: 'mul', value: 1.2 }],
   }),
