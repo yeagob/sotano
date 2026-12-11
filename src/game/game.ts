@@ -997,10 +997,7 @@ export class Game {
       hitBlock: (hit, t, shot) => this.intentHitsBlock(hit, t.mining, t.polarity, shot),
       absorbAt: (x, y, z, r) => this.absorbBlocksAt(x, y, z, r),
       debrisAt: (x, y, z, r) => this.debrisAt(x, y, z, r),
-      hitDebris: (i, v, t) => {
-        const k = t.knock * 6 / Math.max(1, v.length());
-        this.hitCube(i, v.x * k, v.y * k + 1, v.z * k, t.polarity);
-      },
+      hitDebris: (i, v, t) => this.knockCube(i, v, t.knock, t.polarity),
       enemyAt: (x, y, z, r, polarity) => {
         const routed = this.router.at(x, y, z, r);
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
@@ -3334,7 +3331,7 @@ export class Game {
         const intent = { ...base, damage: ev.damage, mining: ev.mining, tags: new Set([...base.tags, ...ev.tags]) };
         this.stroke = { polarity: this.polarity, warmed: new Set(), intent, weapon };
         this.strikeDebris = STRIKE_DEBRIS[weapon];
-        return { damage: ev.damage, mining: ev.mining, reach: ev.reach, tags: ev.tags };
+        return { damage: ev.damage, mining: ev.mining, reach: ev.reach, tags: ev.tags, polarity: this.stroke.polarity };
       },
       nearestBlock: (x, y, z, range) => {
         const c = this.nearestSolid(new THREE.Vector3(x, y, z), range);
@@ -3383,6 +3380,7 @@ export class Game {
       },
       clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); },
       clearCubes: inside => this.clearCubesIn(inside),
+      touchCubes: (reach, knock) => this.touchCubesIn(reach, knock),
       sliceCubes: (inside, along, across) => this.clearCubesIn(inside, { along, across }),
       particles: (x, y, z, c, n, s, size) => this.particles.burst(x, y, z, c, n, s, size),
       shake: s => this.hud.shake(s),
@@ -5906,6 +5904,27 @@ export class Game {
     d.remove(i);
     this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
     sfx.break(Math.min(3, mat(m).tier));
+  }
+
+  /** A stroke's touch of a loose cube: its direction scaled by the intention's knock, with a small lift. The one
+   *  conversion every intention and the breath share (`hitCube` decides what happens). */
+  private knockCube(i: number, v: THREE.Vector3, knock: number, polarity: Polarity) {
+    const k = knock * 6 / Math.max(1, v.length());
+    this.hitCube(i, v.x * k, v.y * k + 1, v.z * k, polarity);
+  }
+
+  /**
+   * The positive breath's loose cubes (issue #641): every cube `reach` gives a push direction gets the positive rule
+   * through `knockCube`, so it is mended or pushed exactly as a positive intention leaves it, and none is destroyed.
+   */
+  private touchCubesIn(reach: (x: number, y: number, z: number, index: number) => THREE.Vector3 | null, knock: number) {
+    const d = this.debris;
+    for (let i = 0; i < d.max; i++) {
+      if (!d.isAlive(i)) continue;
+      const i3 = i * 3;
+      const dir = reach(d.pos[i3], d.pos[i3 + 1], d.pos[i3 + 2], i);
+      if (dir) this.knockCube(i, dir, knock, 'positive');
+    }
   }
 
   /**
@@ -10026,10 +10045,7 @@ export class Game {
       },
       absorbAt:(x,y,z,r)=>this.withEgoBlocks(()=>this.absorbBlocksAt(x,y,z,Math.min(8,r))),
       debrisAt:(x,y,z,r)=>this.withEgoBlocks(()=>this.debrisAt(x,y,z,r)),
-      hitDebris:(i,v,t)=>{
-        const k=t.knock*6/Math.max(1,v.length());
-        this.withEgoBlocks(()=>this.hitCube(i,v.x*k,v.y*k+1,v.z*k,t.polarity));
-      },
+      hitDebris:(i,v,t)=>this.withEgoBlocks(()=>this.knockCube(i,v,t.knock,t.polarity)),
       enemyAt:(x,y,z,r,p)=>p==='negative'?enemies.at(x,y,z,r):-1,
       hitEnemy:(id,v,shot)=>{
         const e=enemies.get(id);if(!e)return;
