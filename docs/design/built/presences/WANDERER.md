@@ -32,7 +32,7 @@ Built. A messenger of lessons on the way: it waits in its own room, a loop of fl
 
 ## What the player meets
 
-- **The first meeting.** Within about two blocks, the Wanderer says one line in a card: *Shall we share the road?* (Spanish: *¿Compartimos el camino?*). It says nothing about a gift and asks for nothing: there is no offer, no question, no Take and no Decline, and nothing is taken from the hand. In the same moment it starts walking its loop. The card stays until the player clicks it, as every card does; the walk does not wait for it.
+- **The first meeting.** Within about two blocks, the Wanderer says one line in a card: *Shall we share the road?* (Spanish: *¿Compartimos el camino?*). It says nothing about a gift and asks for nothing: there is no offer, no question, no Take and no Decline, and nothing is taken from the hand. It waits while the invitation is on screen and starts its loop once the card closes; the lap starts then. Before the meeting it waits on the circuit instead of walking unseen.
 - **While it walks.** No further card, and nothing is asked again: the Wanderer is not met again while its walk is open. The lap is the whole exchange.
 - **A lap lost** has no notice yet: the Wanderer keeps walking, and the player follows again from where it is (see the not-built part).
 
