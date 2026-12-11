@@ -15,6 +15,7 @@ import {
   CAPTURE_TIME, TELEGRAPH, type AttackDef, type CustomState, type DeityCtx, type DeityDef, type DeityRule, type Parts,
   type Place, type SkyActor, type Stage, type TelegraphSpec, type Vec3,
 } from '../../types';
+import { DEITY_WORDS } from './words';
 
 export const KOALA_CHASE: ChaseSpec = {
   keep: 9, near: 5, lift: 4, speed: 4, dash: 10, orbit: 0.35, dodge: 4, cool: 1.5, counter: 1, answer: 5,
@@ -390,6 +391,7 @@ export const koalaDeity: DeityDef = {
   won: {
     toast: 'toast.skyKoalaWon',
     gift: 'guarding-the-centre',
+    words: DEITY_WORDS.koala,
     play(ctx) {
       // section 6 (provisional): it lets go of its branch; whether the branches then give way is open
       const b = ctx.deity.body;

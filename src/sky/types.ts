@@ -353,6 +353,14 @@ export interface WonOutcome {
   play(ctx: DeityCtx): void;
   /** An item id given as a pickup on the seat (the horse: 'triple-jump'). */
   gift?: string;
+  /** The deity's words at its defeat (#359): shown once, on a Presence card (host.card), after the toast and the gift. */
+  words?: DeityWords;
+}
+
+/** A deity's short monologue at its defeat: the card's name and its lines, all message keys (deities/words.ts). */
+export interface DeityWords {
+  name: MessageKey;
+  lines: readonly MessageKey[];
 }
 
 /** Named parts animate (tell, core, lids, ears, mane, trunk, legs). */

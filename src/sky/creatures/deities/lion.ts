@@ -15,6 +15,7 @@ import {
   CAPTURE_TIME, ExceptionKind, MIN_TELEGRAPH, TELEGRAPH, type AttackDef, type CustomState, type DeityCtx, type DeityDef,
   type DeityRule, type Parts, type Place, type SkyActor, type TelegraphSpec, type Vec3,
 } from '../../types';
+import { DEITY_WORDS } from './words';
 
 export const LION_CHASE: ChaseSpec = {
   keep: 9, near: 5, lift: 4, speed: 4, dash: 10, orbit: 0.3, dodge: 4, cool: 1.5, counter: 0.8, answer: 5,
@@ -689,6 +690,7 @@ export const lionDeity: DeityDef = {
   won: {
     toast: 'toast.skyLionWon',
     gift: 'shield',
+    words: DEITY_WORDS.lion,
     // its attitude changes (provisional, owner 2026-11-03): the pride lies down (its wild minions go Calm, minion.ts),
     // the stare ends, and the lion settles over its ledge, purring
     play: ctx => {
