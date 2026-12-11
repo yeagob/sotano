@@ -932,7 +932,6 @@ const messages = {
   'potion.discernment-elixir.question': 'Which practice do you want to let go for a new one?',
   'potion.discernment-elixir.sandbox': 'The Discernment Elixir does nothing here.',
   'potion.discernment-elixir.transition': 'Wait until the world has settled.',
-  'potion.discernment-elixir.sealed': 'Not while a fight holds this room.',
   'potion.discernment-elixir.refused': 'You hold no practice that can be let go.',
   'toast.polarityPositive': 'Good intention: it heals',
   'toast.polarityNegative': 'Bad intention: it breaks and destroys',

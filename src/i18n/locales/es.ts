@@ -903,7 +903,6 @@ export const ES: Catalog = {
   'potion.discernment-elixir.question': '¿Qué práctica quieres soltar por una nueva?',
   'potion.discernment-elixir.sandbox': 'Aquí el elixir del discernimiento no hace nada.',
   'potion.discernment-elixir.transition': 'Espera a que el mundo termine de asentarse.',
-  'potion.discernment-elixir.sealed': 'No mientras una pelea cierra esta sala.',
   'potion.discernment-elixir.refused': 'No tienes ninguna práctica que se pueda soltar.',
     'toast.polarityPositive': 'Buena intención: cura',
     'toast.polarityNegative': 'Mala intención: rompe y destruye',
