@@ -3,7 +3,7 @@
 
 import { table } from '../../core/tables';
 import type { PickupKind } from '../../game/events';
-import { DRINK_IDS, MEAL_IDS, type PotionId } from '../potions';
+import { CHEST_TIER_WEIGHT, DRINK_IDS, MEAL_IDS, POTIONS, type PotionId } from '../potions';
 
 /** Keys a chest asks for. Some open for free; deeper floors ask for more (and spend them all). */
 export const CHEST_LOCK = table<number>('chest-lock', 'structure', [
@@ -35,6 +35,8 @@ export const CHEST_FLASK_FOOD = 0.1;
 export const CHEST_FLASK_POTIONS: readonly PotionId[] = DRINK_IDS;
 /** The meals a chest may hold: food only. */
 export const CHEST_FLASK_MEALS: readonly PotionId[] = MEAL_IDS;
+/** The drink a chest's flask is, weighted by tier (issue #398): tier 1 weighs 6, tier 2 3, tier 3 1. */
+export const CHEST_FLASK_DRINKS = table<PotionId>('chest-flask', 'runtime', DRINK_IDS.map(id => ({ value: id, weight: CHEST_TIER_WEIGHT[POTIONS[id].tier] })));
 
 /** Share of a floor's treasure and vault practices that sit inside a chest instead of in the open. */
 export const ITEM_IN_CHEST = 0.6;

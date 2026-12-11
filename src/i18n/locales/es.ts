@@ -759,6 +759,8 @@ export const ES: Catalog = {
     'potion.stride-tonic.effect': 'Durante {rooms} segundos, mantén Mayús (L3, o empuja el stick hasta su borde) para correr un 45% más rápido, como con Fartlek.',
     'potion.folding-tincture.name': 'Tintura de repliegue',
     'potion.folding-tincture.effect': 'Durante {rooms} segundos, pulsa C para agacharte y vuelve a pulsarla para levantarte (R3, o el botón del cuerpo en el móvil), como la postura del niño: 1 bloque más bajo, 45% de velocidad, la mitad del contacto, nunca por un borde.',
+    'potion.starlight-draught.name': 'Brebaje de luz estelar',
+    'potion.starlight-draught.effect': 'Durante 30 segundos nada puede herirte, lo que te toca recibe tu daño y los bloques sueltos se rompen al tocarlos. Un segundo brebaje reinicia los 30 segundos.',
     'potion.rebirth.question': '¿Empezar de nuevo desde el primer piso? Tus prácticas vienen contigo; las llaves, las bombas, los corazones y lo que llevas empiezan de cero.',
     'potion.rebirth.begin': 'Empezar de nuevo',
     'potion.rebirth.stay': 'Todavía no',

@@ -46,6 +46,7 @@ export const RECIPES: readonly Recipe[] = [
   { potion: 'stride-tonic', slots: [{ part: 'mind', path: 'body' }] },
   { potion: 'folding-tincture', slots: [{ part: 'mind', path: 'body' }, { materials: [MAT.dirt] }] },
   { potion: 'rebirth-draught', slots: [{ part: 'heart', path: 'will' }, { part: 'mind', path: 'mind' }, { part: 'flesh', path: 'body' }] },
+  { potion: 'starlight-draught', slots: [{ part: 'heart', pattern: 'golden-eagle' }, { materials: [MAT.meteorglass] }] },
 ];
 
 /** Explicit plant/mineral paths coexist with every original part recipe. Ice stays a modifier. */
@@ -77,6 +78,7 @@ export const VEGAN_RECIPES: readonly Recipe[] = [
   { potion: 'echo-draught', slots: [{ materials: [MAT.leaves] }, { materials: [MAT.cloud] }] },
   { potion: 'stride-tonic', slots: [{ materials: [MAT.bough] }, { materials: [MAT.sand] }] },
   { potion: 'folding-tincture', slots: [{ materials: [MAT.bough] }, { materials: [MAT.dirt] }] },
+  { potion: 'starlight-draught', slots: [{ materials: [MAT.meteorglass] }, { materials: [MAT.diamond] }] },
 ];
 
 export const SLOT_LEVEL = { exact: 3, lineage: 2, path: 1, any: 0 } as const;

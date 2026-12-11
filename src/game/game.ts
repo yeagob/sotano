@@ -3825,6 +3825,12 @@ export class Game {
     return heartFits(kind, p.hp, this.maxHp, this.stats.get('maxHearts'), p.layers, p.blood !== null);
   }
 
+  /** The star state (the star heart's rules, issue #398): 30 seconds untouchable. A second star resets the time, never adds to it. */
+  startStar(): void {
+    this.player.starT = STAR_SECONDS;
+    sfxHeart.star();
+  }
+
   collectHeart(kind: HeartKind): boolean {
     const p = this.player;
     if (!this.heartFitsNow(kind)) return false;
@@ -3843,8 +3849,7 @@ export class Game {
       sfxHeart.blood();
     } else {
       this.heal(pts, 'pickup');
-      p.starT = STAR_SECONDS;
-      sfxHeart.star();
+      this.startStar();
     }
     this.hud.toast(`heart.${kind}`);
     const b = p.body;
@@ -6529,12 +6534,20 @@ export class Game {
     } else if (r === 'cold') this.hud.toast('lab.cold');
   }
 
-  /** Drink: the top of the hand, when it is a flask, is drunk at once and its potion heals (content/potions.ts). */
+  /**
+   * Drink: the top of the hand, when it is a flask, is drunk at once and its potion heals (content/potions.ts). A potion's
+   * own action is read first, before the flask leaves the hand: a refusal keeps the flask in hand, plays the denied
+   * sound and shows its toast, and emits no `drink` (issue #398).
+   */
   private drink() {
     const p = this.player, top = p.active;
     if (!top || !isFlask(top)) { sfx.denied(); return; }
     if (POTIONS[top.potion].rebirth) { this.askRebirth(); return; }
     const def = POTIONS[top.potion];
+    if (def.action) {
+      const out = def.action(this);
+      if (!out.acted) { sfx.denied(); this.hud.toast(out.toast); return; }
+    }
     const rooms = flaskRooms(top);
     p.takeActive();
     this.hands.placed();
