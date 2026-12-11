@@ -31,8 +31,8 @@ const boss = (id: string, how: string) => ({ event: 'bossOvercome', payload: { b
 const ids = (defs: readonly AchievementDef[]) => defs.map(d => d.id);
 
 describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
-  it('holds 95 active achievements and is well formed', () => {
-    expect(ACHIEVEMENTS).toHaveLength(95);
+  it('holds 97 active achievements and is well formed', () => {
+    expect(ACHIEVEMENTS).toHaveLength(97);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
 
@@ -41,6 +41,15 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
     expect(new Set(all).size).toBe(all.length);
     for (const id of all) expect(id).toMatch(/^[a-z0-9.-]+$/);
     expect(all.length).toBeLessThanOrEqual(ACHIEVEMENT_CAP);
+  });
+
+  it('keeps the first-five-floor reconciliation and all-five-boss awards distinct', () => {
+    const floor = run(EMPTY, 'treeReconciled', { kind: 'floor' });
+    expect(floor.unlocked.map(d => d.id)).toContain('tree.one-voice');
+    expect(floor.unlocked.map(d => d.id)).not.toContain('tree.yin-yang');
+    const bosses = run(EMPTY, 'treeReconciled', { kind: 'five-bosses' });
+    expect(bosses.unlocked.map(d => d.id)).toContain('tree.yin-yang');
+    expect(bosses.unlocked.map(d => d.id)).not.toContain('tree.one-voice');
   });
 
   it('keeps mind.crafter as it was; blocks.placed and death.roots are removed (issue #361)', () => {
@@ -487,11 +496,11 @@ describe('Journey on clouds', () => {
 });
 
 describe('mastery (MASTERY §1)', () => {
-  it('counts the unlocked catalogue ids: 0 at the start, 95 with every achievement', () => {
+  it('counts the unlocked catalogue ids: 0 at the start, 97 with every achievement', () => {
     expect(mastery(EMPTY)).toBe(0);
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(95);
+    expect(mastery({ achievements: all })).toBe(97);
   });
 
   it('a book-page achievement counts toward the level like any other', () => {

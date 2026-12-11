@@ -95,9 +95,10 @@ function rooms(x: unknown): RoomsPart {
     const r = obj(v, w);
     const defeated = bool(r.defeated, w);
     // a save from before issue #537 has no `rewarded`: its defeated boss was rewarded when it was defeated
-    return { floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated, open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w), rewarded: r.rewarded === undefined ? defeated : bool(r.rewarded, w), ...(r.allyThisRun === undefined ? {} : { allyThisRun: bool(r.allyThisRun, w) }) };
+    return { ...(r.lift === undefined ? {} : { lift: bool(r.lift, w) }), floor: int(r.floor, w), spawned: bool(r.spawned, w), defeated, open: bool(r.open, w), asked: bool(r.asked, w), warned: bool(r.warned, w), rewarded: r.rewarded === undefined ? defeated : bool(r.rewarded, w), ...(r.allyThisRun === undefined ? {} : { allyThisRun: bool(r.allyThisRun, w) }) };
   };
   return {
+    ...(o.liftSpent === undefined ? {} : { liftSpent: int(o.liftSpent, 'liftSpent') }),
     visited: arr(o.visited, 'visited', int), activated: arr(o.activated, 'activated', int),
     rooms: arr(o.rooms, 'rooms', room), challenges: arr(o.challenges, 'challenges', challenge), bosses: arr(o.bosses, 'bosses', boss),
     room: int(o.room, 'room'), depth: int(o.depth, 'depth'), maxDepth: int(o.maxDepth, 'maxDepth'),

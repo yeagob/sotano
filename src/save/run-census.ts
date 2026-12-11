@@ -50,6 +50,8 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   kairos: D(CALM), kairosBeatT: D(FX), timeScale: D(CALM), finale: D(VIEW), illuminated: D(CALM), lightShown: D(FX), seamT: D(FX), viewZoomT: D(FX),
   mendedNow: D(FX), stillT: D(FX), drownT: D(FX), toxicT: D(FX), toxicMoteT: D(FX), toxicMotes: D(FX), callTrailT: D(FX),
   wormDeafAt: D(FX), wormCutFxAt: D('short audio and dust cooldown'), sandSettleFxAt: D('short audio and dust cooldown'),
+  ridingLift: D('the player cannot save during ascent'), liftMotesAt: D('cosmetic wind emission cooldown'),
+  liftSpent: S('rooms.liftSpent, stepping clear of the landing rearms the wind'),
   duneFxAt: D('only the ground dust emission cooldown'),
   solidBreath: D('short, continuous exposure to recompute from restored solids; the voxel edits and player health are saved'),
   sandFall: D('falling sand settles again'), spheres: D('freeze spheres melt'), tempWater: D('temporary water'),

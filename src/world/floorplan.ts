@@ -30,6 +30,8 @@ export interface PlanRoom {
   /** A footprint decided with the plan, in grid cells [east, south] from this cell (the great pit's
    *  crown). The extra cells hold no doors and never show on the map. Default [1, 1]. */
   size?: [number, number];
+  /** Home cell inside a reserved footprint, counted from its northwest corner. */
+  home?: [number, number];
 }
 
 /** A room's footprint (cells east, cells south). */
@@ -303,13 +305,15 @@ export const treeCell = ([x, z]: [number, number], mirrored: boolean): [number, 
  * the plan has loops, like the Tree. `mirrored` flips it north–south so the crown of one floor lies
  * over the kingdom of the next (as above, so below). `vault`: does the foundation keep a vault?
  */
-export function treePlan(mirrored: boolean, vault: boolean, wideCrown = false): FloorPlan {
+export function treePlan(mirrored: boolean, vault: boolean, wideCrown = false, centralTemple = wideCrown): FloorPlan {
   const w = 7, h = 7;
   const grid = new Int16Array(w * h).fill(-1);
   const rooms: PlanRoom[] = [];
   const roles: Record<string, RoomType> = { L: 'start', K: 'boss', T: 'treasure', Y: vault ? 'vault' : 'normal', '+': 'path' };
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
-    const ch = TREE_LAYOUT[r][c];
+    // The last crown takes the three central cells of the three crownward rows.
+    const temple = centralTemple && r <= 2 && c >= 2 && c <= 4;
+    const ch = temple ? (r === 1 && c === 3 ? 'K' : '.') : TREE_LAYOUT[r][c];
     if (ch === '.') continue;
     const gz = mirrored ? h - 1 - r : r;
     const room: PlanRoom = { id: rooms.length, gx: c, gz, type: roles[ch] ?? 'normal', dist: -1, links: {} };
@@ -317,11 +321,19 @@ export function treePlan(mirrored: boolean, vault: boolean, wideCrown = false): 
     rooms.push(room);
   }
   linkByAdjacency(rooms, grid, w, h);
+  if (centralTemple) {
+    const crown = rooms.find(r => r.type === 'boss')!;
+    crown.size = [3, 3];
+    crown.home = [1, 1];
+    const approach = rooms[grid[3 + 3 * w]];
+    const side = mirrored ? 'N' : 'S';
+    crown.links[side] = approach.id;
+    approach.links[OPPOSITE[side]] = crown.id;
+  }
   const start = rooms.find(r => r.type === 'start')!.id;
   distances(rooms, start);
   const plan = { w, h, ox: 0, oz: 0, rooms, grid, start };
-  // the last Tree floor ends in the great pit: its crown spreads into the empty cell east of it
-  if (wideCrown) growFootprint(plan, rooms.find(r => r.type === 'boss')!, [2, 1]);
+  if (wideCrown && !centralTemple) growFootprint(plan, rooms.find(r => r.type === 'boss')!, [2, 1]);
   return plan;
 }
 

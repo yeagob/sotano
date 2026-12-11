@@ -159,5 +159,6 @@ describe('the validator: every bulb resolves, no two recipes tie, and the Plain 
     expect(fallback / bulbs).toBeLessThan(0.001);
     expect(brewed).toEqual(new Set(POTION_IDS.filter(id => !POTIONS[id].meal)));
     expect(echoed).toEqual(new Set(ECHO_ITEMS.map(d => d.id)));
-  }, 300_000);
+  // This exhaustive 1–3 cube search takes over five minutes on the Ubuntu CI runner.
+  }, 600_000);
 });

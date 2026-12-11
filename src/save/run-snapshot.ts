@@ -42,9 +42,10 @@ export interface WorldPart {
 export interface RoomFlags { id: number; cleared: boolean; started: boolean }
 export interface ChallengeFlags { room: number; entries: number; done: boolean }
 /** `rewarded`: the floor's reward was given this run (issue #537). Optional in a save: a save without it reads as `defeated`. */
-export interface BossFlags { floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean; rewarded: boolean; allyThisRun?: boolean }
+export interface BossFlags { lift?: boolean; floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean; rewarded: boolean; allyThisRun?: boolean }
 
 export interface RoomsPart {
+  liftSpent?: number;
   /** Every room entered this run (global ids). */
   visited: number[];
   /** The floors whose rooms, doors and pickups were laid, in activation order. */

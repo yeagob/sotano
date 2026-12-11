@@ -1,5 +1,9 @@
 # The Roots art direction: DECISIONS (binding ledger)
 
+### Central temple, the crown of the fifth Tree floor (owner, December 2026)
+
+The fifth crown is a larger warm court at the centre of the Tree's roots. Six branching root buttresses rise into a cross vault around a broad, uninterrupted boss arena. The practice alcove sits beyond the circular yin-yang seal; after the toll, the seal opens as the descent into floor 6. Oil stands and gallery cups light the carved stone. Keep the two halves of the seal legible in greyscale, and make the room feel like a protected, beautiful centre before the descent into shadow.
+
 **Diamond castle (#661).** Diamond masonry uses a pale pewter table-cut octagon: a broad face, clipped corners and a single bevel in the existing tin and paper palette. No cyan, shimmer animation, lamp or emissive pass. Four octagonal towers, a higher central crown and distinct gatehouse pinnacles break the skyline; under them sits a closed, continuous roof, not a ring of open parapets. Smoked backed lancets split large areas of pale wall. The high closed curtain sits on three 3-block diamond terraces; the window band starts above basic-jump reach. The low, closed portcullis is real diamond at the pyramid's foot and can be breached from the dunes.
 
 *Mediator's rulings after two rounds of debate between the Art Director (Dir), Creature Designer (Cre), Materials/Light/FX (Mat), Meaning Keeper (Mea), Technical Artist (Tech) and Player Advocate (Ply). The art guide, the art skill and the PDF are written from this file alone. Where this ledger and a round-1 or round-2 paper disagree, this ledger wins. Items marked **OWNER** are recommendations that wait for the owner (§13).*

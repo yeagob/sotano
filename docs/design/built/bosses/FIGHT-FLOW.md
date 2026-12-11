@@ -107,7 +107,9 @@ No boss drops a pickup or a part. The practice on the pedestal is drawn by the f
 
 ### 7.1 Allied bosses across runs (built, issue #537)
 
-A boss persuaded (its bar full, see [polarity](../encounters/POLARITY.md)) stays on the player's side in every later run. The save record keeps each boss's disposition by its id (`bosses` in [SAVE](../progression/SAVE.md) §1), independently of the run:
+On Tree floors 1 through 5, a boss persuaded (its bar full, see [polarity](../encounters/POLARITY.md)) stays on the player's side in every later run. The save record keeps each boss's disposition by its id (`bosses` in [SAVE](../progression/SAVE.md) §1), independently of the run:
+
+On the random floors a boss can still turn during combat. Its allegiance lasts for that visit. Leaving the room restores its hostile disposition, and a return fight cannot pay a second boss reward.
 
 - **Met friendly.** When the player next enters its room on its floor, in any run and after any reload, the boss is not summoned. It stands in its room at half its health on the player's side. The room does not seal and no fight music starts. The room counts as defeated, so its way down opens as after a fight (on floors 1 to 8 the toll still applies). Nothing is rewarded: no `bossOvercome`, no practice on the pedestal, no toast. As any ally, it does not leave its floor.
 - **Turned hostile.** A negative intention that brings it to zero turns it hostile again, as for any ally ([polarity](../encounters/POLARITY.md)). The save records it hostile at once. Its room closes its doors and the boss is a fight again, until it is beaten. If the player leaves without beating it, or the tab is closed, the next visit (new run or after a reload) summons it hostile.
@@ -140,7 +142,7 @@ The owner's verdict on the first bosses was that they felt weak: few and poor at
 ## Open questions
 
 - **Entrance omen (not built).** The design asks for a 2.5-second omen where the whole arena's motes converge and the floor cracks along the boss's outline. The build uses the standard 1.5-second omen and no outline crack.
-- **Convertible bosses.** Any boss can be converted through the bar: the bar fills, the boss stays alive at half health on the player's side, and the room is counted defeated. Decided by issue #537: a converted boss stays an ally in every later run (section 7.1). Whether it ends as a release is still open (see the release item below).
+- **Convertible bosses.** Any boss can be converted through the bar: the bar fills, the boss stays alive at half health on the player's side, and the room is counted defeated. Decided by issue #537: a converted boss remembers the player on Tree floors in later runs (section 7.1). Whether it ends as a release is still open (see the release item below).
 - **The Shadow as an ally (not verified in play).** Its allied fight, and its stillness ending on the player's side, are not checked in a played run. The stillness ending is not a persuasion and does not save an alliance.
 - **Floors 6 to 9.** Their bosses still use the older single-behaviour phases for some moves. The gap between each boss's built phases and its design is in its document.
 - **Release (not built).** A defeated boss dissolves. The design says its blocks become architecture (a stair, a bridge, a light, a door); that is not built: see [Voxel bodies](../../not-built/bosses/VOXEL-BODIES.md).

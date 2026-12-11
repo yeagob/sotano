@@ -1,6 +1,6 @@
 # Achievements
 
-Up: [progression](README.md) · Status: built. The 95 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 5 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
+Up: [progression](README.md) · Status: built. The 97 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 3 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
 
 An achievement is a moment the game recognises once and keeps for ever: the first time a boss is destroyed or turned to your side, a meditation sat three times, a first potion, a first meal, a page of the hidden book reached. Each one raises the Roots' [mastery level](MASTERY.md) by one and tells the player what the Roots gained.
 
@@ -257,6 +257,15 @@ The owner's criterion: filling the photo wall of the Roots (24 photos, the most 
 |---|---|---|---|---|---|
 | `photos.panel.full` | `photoPanelFull`: a photo was hung and the wall holds 24 | Good memories | Buenos recuerdos | Fill the photo wall in the Roots: hang 24 photos. | Llena el muro de fotos de las raíces: cuelga 24 fotos. |
 
+### The Tree's first five floors (2, issue #873)
+
+Tree allegiance is separate from the shadows below: a projection made friendly on Tree floors 1–5 remains friendly when the player revisits its room. The first fully reconciled Tree floor unlocks **One Voice**. Turning all five Tree bosses to the player's side unlocks **Yin and Yang**; this uses the global boss disposition and does not require the later floors.
+
+| Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
+|---|---|---|---|---|---|
+| `tree.one-voice` | `treeReconciled { kind: 'floor' }`: every encounter roster and boss on one Tree floor is allied | One Voice | Una sola voz | Befriend every projection and the boss on one Tree floor. | Gana la amistad de todas las proyecciones y del jefe de un piso del Árbol. |
+| `tree.yin-yang` | `treeReconciled { kind: 'five-bosses' }`: all five Tree bosses are allied | Yin and Yang | Yin y yang | Turn all five Tree bosses to your side. | Pon de tu lado a los cinco jefes del Árbol. |
+
 ## 2. The data model (takes the rest without code changes)
 
 The catalogue is data, in `src/content/achievements.ts`:
@@ -289,6 +298,7 @@ New events the 46 need (`src/game/events.ts`):
 | `bedrockTouch` | `{ side: string }` | Once when a side of the body starts to touch bedrock (above, below, north, south, east, west) |
 | `completionFull` | `{ percent: number }` | Once, when the completion percentage reaches 100 and the final achievement is still locked (`Game.showCompletion`). React only. |
 | `completionPart` | `{ part: string }` | In `Game.showCompletion`, once per category (`floors`, `bosses`, `practices`, `recipes`) whose part reaches 100 while its achievement is locked (`completedCategories`, issue #361). React only. |
+| `treeReconciled` | `{ kind: 'floor' | 'five-bosses' }` | On the first fully allied Tree floor, or once all five Tree bosses are allied; achievements are separate from the shadows below floor 5. |
 | `cook` | `{ meal: 'meal-small' \| 'meal-hearty'; part: string }` | When a kitchen turns a part into a meal (`src/game/kitchen.ts`) |
 | `projectionConverted` | `{ def: string; boss: boolean }` | In `convert`, once per conversion (`boss` true for a boss) |
 | `projectionDestroyed` | `{ def: string; boss: boolean }` | In `onEnemyDeath`, when a hostile projection dies with its health at zero (not a self-ending) |

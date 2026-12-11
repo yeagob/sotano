@@ -57,6 +57,11 @@ export class VoxelWorld implements VoxelSpace {
     try { return fn(); } finally { this.genDepth--; }
   }
 
+  /** Whether a generated fixture still stands on its original, untouched block. */
+  untouched(x: number, y: number, z: number): boolean {
+    return !this.played.has(this.idx(x, y, z));
+  }
+
   /** The play-write log: every logged cell as (index, current material), sorted by index. */
   loggedCells(): [number, number][] {
     return [...this.played.keys()].sort((a, b) => a - b).map(i => [i, this.data[i]]);

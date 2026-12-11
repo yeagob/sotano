@@ -150,9 +150,9 @@ describe('the autosave in a whole Game (#497)', () => {
     const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
     second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(new RegExp(`v58$`));
+    expect(second.g.seedLabel).toMatch(new RegExp(`v59$`));
     expect(settle(second.g)).toBeNull();
-    expect(second.g.snapshot(9200)?.header.genVersion).toBe(58);
+    expect(second.g.snapshot(9200)?.header.genVersion).toBe(59);
     kept(store);
   });
 
@@ -164,7 +164,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(orig.header.genVersion).toBe(51);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
-    expect(first.g.seedLabel).toMatch(new RegExp(`v58$`));
+    expect(first.g.seedLabel).toMatch(new RegExp(`v59$`));
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
     if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
     expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
@@ -498,7 +498,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(await runs.read()).toBeNull();
   });
 
-  it('an older saved run that cannot be validated is kept behind the replace question, not offered (#379)', T, async () => {
+  it('a generation 57 run stays behind the replace question because it cannot be validated after #379', T, async () => {
     const { store } = memoryRecord();
     const runs = new MemoryRunStore();
     const { g, autosave } = await game('ABCD-EFGH', store, runs);
@@ -506,7 +506,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(autosave.saveNow(g)).toBe(true);
     await autosave.flush();
     const stored = (await runs.read())!;
-    await runs.write({ header: { ...stored.header, genVersion: stored.header.genVersion - 1 }, bytes: stored.bytes });
+    await runs.write({ header: { ...stored.header, genVersion: 57 }, bytes: stored.bytes });
     expect((await new RunAutosave(runs).open()).kind).toBe('unsupported');
     expect(await runs.read()).not.toBeNull();
   });

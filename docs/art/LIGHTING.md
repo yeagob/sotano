@@ -1,5 +1,7 @@
 # Lighting
 
+**2026-12-10, central temple.** The fifth floor crown uses a room-specific mood with ambient 0.56, ember fire, reach 2.1 and energy 1.25, eased through the existing room-light system. Four court lamps and six gallery cups use the existing baked and pooled fire lighting. The yin-yang inlay shares the room-light material and is masked by its supporting tiles. The returning current uses sparse cream motes and adds no scene lights. The recorded software-rendered captures cover the court, colour-vision filters and the opening; hardware performance remains unmeasured.
+
 Up: [art direction](README.md) · Status: **living document, highest priority** (owner, 2026-12-06). Every lighting change updates this file in the same change: what is built, with its numbers and code, what is decided and not built, and every owner ruling with its date. The skill that applies it is [`sotano-lighting`](../../.claude/skills/sotano-lighting/SKILL.md).
 
 Where this file and the code disagree, the code is the truth for **built** and this file must be fixed in the same change. Where this file and [DECISIONS.md](DECISIONS.md) disagree on a ruling, the ledger wins and this file follows it; the owner's dated rulings in §9 are newer than the ledger and win over it.

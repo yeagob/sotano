@@ -29,6 +29,7 @@ import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
 import { rootsRewards } from '../content/tables/roots-mastery';
 import type { HeartKind } from '../content/heart-art';
 import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from '../content/tables/rooms';
+import { CENTRAL_TEMPLE_GENERATION } from '../core/seed';
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
@@ -36,6 +37,7 @@ import type { OuterLandmarkFactory } from './outer-landmark';
 import { Mountains } from './mountains';
 import { LAVA_FLOOR, LAVA_TOP } from './void';
 import { carveSecretRoom, pickSecretCell, type SecretRoom } from './secret-room';
+import { dressCentralTemple, prepareTempleLanding } from './central-temple';
 import { VoxelWorld } from './world';
 
 /** How many floors go down (0 … LAST_FLOOR). */
@@ -145,7 +147,7 @@ export interface FloorResult {
   keys: { room: number; x: number; y: number; z: number }[];
   bombs: { room: number; x: number; y: number; z: number }[];
   /** Where the hole to the next floor opens (boss room), if there is a next floor. */
-  hole: { room: number; x: number; z: number; size: number; yTop: number; yBottom: number } | null;
+  hole: { room: number; x: number; z: number; size: number; shape?: 'circle'; yTop: number; yBottom: number } | null;
   /** Under the last floor: the chamber of silence (L4), or null. */
   silence: { x0: number; z0: number; x1: number; z1: number; y0: number; y1: number } | null;
   /** The laboratory's two-cell alembic; x is the hearth, x + 1 the condenser. Laboratory floors only, or null. */
@@ -197,7 +199,7 @@ export function planDungeon(rr: RunRandom): DungeonPlan {
     } else if (lv.kind === 'tree') {
       // Tree floors alternate north–south so each crown lies over the next kingdom
       // the last Tree floor ends in the great pit (a wide crown over a 4×4 shaft)
-      plan = treePlan(treeIndex(k) % 2 === 1, lv.vaults, below?.kind !== 'tree');
+      plan = treePlan(treeIndex(k) % 2 === 1, lv.vaults, below?.kind !== 'tree', below?.kind !== 'tree' && rr.genVersion >= CENTRAL_TEMPLE_GENERATION);
     } else if (below?.kind === 'tree') {
       // the floor above the first Tree floor grows from its way down, right over the kingdom
       plan = generatePlan(rr.fork('plan', k, lv.kind), { ...DEFAULT_PLAN, ...lv.plan }, treeCell(TREE_ENTRY, treeIndex(k + 1) % 2 === 1), true);
@@ -716,6 +718,10 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
             x0: a.hx + ROOM_W, x1: a.hx + ROOM_W + 1, y0, y1: dy1, z0: a.hz + 2, z1: a.hz + 4 }
         : { id, rooms: [a.id, b.id], kind, locked: kind === 'vault', axis: 'z',
             x0: a.hx + 5, x1: a.hx + 7, y0, y1: dy1, z0: a.hz + ROOM_D, z1: a.hz + ROOM_D + 1 };
+      if (a.template === 'central-temple') {
+        spec.z0 = b.hz - 2;
+        spec.z1 = b.hz - 1;
+      }
       carveDoorway(w, spec);
       doors.push(spec);
       a.doors[side] = id;
@@ -853,8 +859,9 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     // centre of the start room below, whose templates keep that clear)
     const [bsx, bsz] = sizeOf(plan.rooms[boss.id % ROOM_ID_STRIDE]);
     const great = bsx * bsz > 1;
-    hole = great
-      ? { room: boss.id, x: hx - 1, z: hz - 1, size: 4, yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H }
+    hole = boss.template === 'central-temple'
+      ? { room: boss.id, x: hx - 5, z: hz - 5, size: 11, shape: 'circle', yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H }
+      : great ? { room: boss.id, x: hx - 1, z: hz - 1, size: 4, yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H }
       : { room: boss.id, x: hx, z: hz, size: 2, yTop: y0 - 1, yBottom: floorY(k + 1) + ROOM_H };
   }
   if (lv.lava && hole) carveLavaBelow(w, rr.fork('floor', k, 'lava'), y0, lv.lava, hole);
@@ -887,6 +894,8 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       if (w.generatedAt(i) !== AIR) w.elem[i] = 0;
     }
   }
+  if (hole?.shape === 'circle') dressCentralTemple(w, rooms.find(r => r.id === hole.room)!, hole);
+  if (k === 6 && rr.genVersion >= CENTRAL_TEMPLE_GENERATION) prepareTempleLanding(w, rooms[plan.start]);
   // 5. the secret room, last: an empty cell of its floor, from its own fork, so nothing above moves (#414)
   let secret: SecretRoom | null = null;
   if (k === cartographerFloor && rooms.some(rm => rm.presence === 'cartographer')) {
@@ -1156,7 +1165,7 @@ export function allotSpace(plan: FloorPlan, rng: Rng, claim?: number, block = fa
   for (const r of plan.rooms) if (r.size) {
     const [sx, sz] = r.size;
     for (let dz = 0; dz < sz; dz++) for (let dx = 0; dx < sx; dx++) {
-      const x = r.gx + dx, z = r.gz + dz;
+      const x = r.gx + dx - (r.home?.[0] ?? 0), z = r.gz + dz - (r.home?.[1] ?? 0);
       if (x < w && z < h && own[x + z * w] === -1) own[x + z * w] = r.id;
     }
   }
@@ -1193,10 +1202,21 @@ export function allotSpace(plan: FloorPlan, rng: Rng, claim?: number, block = fa
   return own;
 }
 
+export function holeContains(hole: NonNullable<FloorResult['hole']>, x: number, z: number) {
+  const dx = Math.floor(x) - hole.x, dz = Math.floor(z) - hole.z;
+  if (dx < 0 || dz < 0 || dx >= hole.size || dz >= hole.size) return false;
+  const radius = hole.size / 2;
+  return hole.shape !== 'circle' || (dx + 0.5 - radius) ** 2 + (dz + 0.5 - radius) ** 2 <= radius ** 2;
+}
+
 /** Opens the shaft (2×2, or 4×4 for the great pit) from a boss room floor down into the start room below. */
 export function openHole(w: VoxelWorld, hole: NonNullable<FloorResult['hole']>) {
-  for (let y = hole.yBottom; y <= hole.yTop; y++)
-    for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) w.set(hole.x + dx, y, hole.z + dz, AIR);
+  for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) {
+    if (!holeContains(hole, hole.x + dx, hole.z + dz)) continue;
+    // Two shallow stone steps narrow the mouth to the seven-block depth of the receiving room.
+    const inset = hole.shape === 'circle' ? Math.max(0, Math.abs(dz - Math.floor(hole.size / 2)) - 3) : 0;
+    for (let y = hole.yBottom + inset; y <= hole.yTop; y++) w.set(hole.x + dx, y, hole.z + dz, AIR);
+  }
 }
 
 /** Drains the arena and seals breaches into the sea before opening the final way down. */

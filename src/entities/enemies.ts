@@ -284,6 +284,8 @@ export class Enemies {
   private entry: { room: number; x: number; y: number; z: number; ix: number; iz: number } | null = null;
   /** Allies standing still on a settled floor this frame (they face the player). */
   private still = new Set<number>();
+  /** Last grounded support for each escort: a hop may begin while already airborne, but cannot carry an ally over a deep ledge. */
+  private allyFooting = new WeakMap<Enemy, { x: number; y: number; z: number }>();
   constructor(private scene: THREE.Object3D, private host: EnemyHost, private escortHost?: EscortHost) {
     if(host.caveBatch) this.caveBatch=new EgoProjectionBatch(scene);
     else scene.add(this.group);
@@ -607,8 +609,12 @@ export class Enemies {
       const walls = e.ghost || e.flyY >= 0 ? undefined : this.avoidWalls(e);
       const from = { x: b.x, y: b.y, z: b.z };
       moveBody(e.ghost ? NO_SOLID : host.solid, b, dt, walls);
-      // an ally on the ground never goes over a ledge deeper than its step (issue #327); a hostile still can
-      if (wasGround && !e.ghost && e.flyY < 0 && ((this.escortHost && isAlly(e)) || e.tags.has('habitat'))) holdLedge(host.solid, b, from, this.climbStep(e));
+      // An ally never goes over a ledge deeper than its step (issue #327), even if its hop began on a prior
+      // airborne frame. Hostile projections still can; habitat creatures keep their grounded-only rule.
+      const escort = !!this.escortHost && isAlly(e);
+      if (escort && wasGround) this.allyFooting.set(e, from);
+      const footing = escort ? this.allyFooting.get(e) : wasGround && e.tags.has('habitat') ? from : undefined;
+      if (footing && !e.ghost && e.flyY < 0) holdLedge(host.solid, b, footing, this.climbStep(e));
       if (e.spec.breaks && b.onGround && !wasGround) this.crackBelow(e);
       const blockedX = Math.abs(wantX) > 0.05 && b.vx === 0, blockedZ = Math.abs(wantZ) > 0.05 && b.vz === 0;
       if (b.onGround && (blockedX || blockedZ)) {
