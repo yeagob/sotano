@@ -125,6 +125,16 @@ export class Inventory {
     return true;
   }
 
+  /** Loses one exact held copy, by its uid, with its own stacks (the held-practice reroll core, pool.ts `rerollHeld`).
+   *  `lose` takes the most recent copy of an id instead. */
+  loseCopy(uid: number): boolean {
+    const i = this.held.findIndex(h => h.uid === uid);
+    if (i < 0) return false;
+    this.held.splice(i, 1);
+    this.rebuild();
+    return true;
+  }
+
   /** Item ids in acquisition order; a copy with stacks is saved as `{ id, stacks }`. */
   serialize(): SavedItem[] {
     return this.held.map(i => (i.stacks > 0 ? { id: i.def.id, stacks: i.stacks } : i.def.id));

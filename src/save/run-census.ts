@@ -43,7 +43,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   blasts: D(CALM), bombCause: D(CALM), bombBlast: D(CALM), missiles: D(CALM), spits: D(CALM), returning: D(CALM),
   omens: D(CALM), stroke: D(FX), fireShields: D('a practice\'s seconds of shield'), lastCastTap: D(FX), strikeDebris: D(FX),
   contactT: D(FX), deadT: D(CALM), restartT: D(CALM), expelT: D(CALM), revealT: D(CALM), burningDue: D(CALM), falling: D(CALM),
-  serpentFalling: D(CALM), pendingPresenceOffer: D(CALM), pendingPresenceChoice: D(CALM), pendingRebirth: D(CALM),
+  serpentFalling: D(CALM), pendingPresenceOffer: D(CALM), pendingPresenceChoice: D(CALM), pendingRebirth: D(CALM), pendingLetGo: D(CALM),
   rebirthKeep: D('read by the next new run only'), choiceGuard: D(FX), rite: D(CALM), riteDrawn: D(FX), photo: D(CALM),
   kairos: D(CALM), kairosBeatT: D(FX), timeScale: D(CALM), finale: D(VIEW), illuminated: D(CALM), lightShown: D(FX), seamT: D(FX), viewZoomT: D(FX),
   mendedNow: D(FX), stillT: D(FX), drownT: D(FX), toxicT: D(FX), toxicMoteT: D(FX), toxicMotes: D(FX), callTrailT: D(FX),

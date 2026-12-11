@@ -24,7 +24,7 @@ import { LAVA_FLOOR, LAVA_TOP, SEA } from '../world/void';
 import { BIOME_R } from '../world/biomes';
 import { BOSS_BY_ID, bossFor, bossSpawnLife } from '../content/bosses';
 import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb';
-import { chakraNames, enemyText, materialName, partText } from '../i18n/content';
+import { chakraNames, enemyText, itemText, materialName, partText } from '../i18n/content';
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
@@ -37,7 +37,7 @@ import {
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
 import { exteriorPart, PART_BY_ID, rollParts, type PartDef } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
-import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId } from '../content/potions';
+import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionDef, type PotionId, type PotionOutcome } from '../content/potions';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { RUN_VERSION } from '../save/run-version';
 import { classifyRun, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
@@ -100,8 +100,8 @@ import { hotFrom, hurtAngle, hurtKnock, hurtPan, type HurtFrom } from './hurt-fe
 import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
-import { Inventory, type SavedItem } from '../items/inventory';
-import { ItemPools, isPromised, isSkyGift } from '../items/pool';
+import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
+import { ItemPools, isPromised, isSkyGift, lastRerollable, rerollHeld } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import type { HostApi, ItemDef } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
@@ -585,6 +585,8 @@ export class Game {
   private pendingRebirth = false;
   /** The practices a Rebirth Draught keeps, read by the next new run (null for any other new run). */
   private rebirthKeep: SavedItem[] | null = null;
+  /** The Reconsidering Tincture's question is open: its flask waits in hand for yes (the practice goes) or no (issue #345). */
+  private pendingLetGo = false;
   /** The choice card on screen: the presence that asks, and the enemy it is on (PRESENCE_CHOICE). */
   private pendingPresenceChoice: { id: PresenceId; enemyId: number } | null = null;
   /** The choice card's grace: a confirm right after it opens is ignored (consent.ts). */
@@ -1404,7 +1406,7 @@ export class Game {
       projectiles: this.enemies.pressure().projectiles,
       blasts: this.blasts.pending,
       delayed: this.spits.length + (this.returning ? 1 : 0),
-      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth,
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo,
       rite: this.rite.active || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
       timeScale: this.timeScale,
     };
@@ -3289,6 +3291,12 @@ export class Game {
   give(id: string) {
     const r = this.inventory.gain(id);
     if (!r) { console.warn('Unknown item:', id, '· available:', ITEMS.map(i => i.id)); return; }
+    this.showGain(id, r);
+  }
+
+  /** The feedback of a practice just gained: the pools and the Roots' reoffer, the event, the banner and the cues. Shared by a
+   *  pedestal or console gift and a reroll's new practice (issue #345). */
+  private showGain(id: string, r: GainResult) {
     this.pools.remove(id);
     this.reofferRoots(id);
     const def = r.instance.def;
@@ -3829,6 +3837,23 @@ export class Game {
   startStar(): void {
     this.player.starT = STAR_SECONDS;
     sfxHeart.star();
+  }
+
+  /**
+   * The Reconsidering Tincture asks first (issue #345, PotionHost): the card names the most recent held practice that can be
+   * rerolled and asks whether it may go; "Not yet" keeps the flask (`resolveLetGo`). Refused, with the flask kept, when no held
+   * practice can be rerolled from the treasure pool.
+   */
+  reconsider(): PotionOutcome {
+    const copy = lastRerollable(this.inventory, this.pools, 'treasure');
+    if (!copy) return { acted: false, toast: 'potion.reconsidering-tincture.refused' };
+    this.pendingLetGo = true;
+    this.hud.presenceOfferCard(POTIONS['reconsidering-tincture'].name, undefined, 'potion.reconsidering-tincture.question', false, undefined,
+      { accept: 'potion.reconsidering-tincture.accept', decline: 'potion.reconsidering-tincture.decline', controls: 'potion.reconsidering-tincture.controls' },
+      { practice: itemText(copy.def).name });
+    this.input.modal = true;
+    this.input.unlockFor();
+    return { acted: false, asked: true };
   }
 
   collectHeart(kind: HeartKind): boolean {
@@ -6546,8 +6571,18 @@ export class Game {
     const def = POTIONS[top.potion];
     if (def.action) {
       const out = def.action(this);
-      if (!out.acted) { sfx.denied(); this.hud.toast(out.toast); return; }
+      if (!out.acted) {
+        // an asked outcome (issue #345): its own card is open, and the flask waits in hand for the answer
+        if ('asked' in out) return;
+        sfx.denied(); this.hud.toast(out.toast); return;
+      }
     }
+    this.takeFlask(top, def);
+  }
+
+  /** The flask leaves the hand and its effects start: the heal, the timed effects, the `drink` event, the splash and the toast. */
+  private takeFlask(top: Flask, def: PotionDef) {
+    const p = this.player;
     const rooms = flaskRooms(top);
     p.takeActive();
     this.hands.placed();
@@ -7514,8 +7549,31 @@ export class Game {
     this.requestRestart();
   }
 
+  /**
+   * The answer to the Reconsidering Tincture's card (issue #345). Yes: the most recent rerollable practice leaves, its new
+   * practice is drawn from the treasure pool on the loot stream, and the flask is drunk. No: the flask stays in hand.
+   */
+  private resolveLetGo(accept: boolean) {
+    this.pendingLetGo = false;
+    this.hud.closePresenceOffer();
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+    const top = this.player.active;
+    if (!accept) { sfx.denied(); return; }
+    if (!top || !isFlask(top) || top.potion !== 'reconsidering-tincture' || this.transitioning) return;
+    const copy = lastRerollable(this.inventory, this.pools, 'treasure');
+    const r = copy && rerollHeld(this.inventory, this.pools, { uid: copy.uid, pool: 'treasure' }, this.rng.stream('loot'));
+    if (!r) { sfx.denied(); this.hud.toast('potion.reconsidering-tincture.refused'); return; }
+    // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.takeFlask(top, POTIONS[top.potion]);
+    this.showGain(r.added, r.gain);
+  }
+
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
+    if (this.pendingLetGo) { this.resolveLetGo(accept); return; }
     const pending = this.pendingPresenceOffer;
     if (!pending) return;
     this.pendingPresenceOffer = null;
