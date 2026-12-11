@@ -348,6 +348,13 @@ export const ES: Catalog = {
     'map.south': 'S',
     'map.east': 'E',
     'map.west': 'O',
+    'map.prescience': 'Brújula de Presciencia',
+    'map.prescience.ice': 'Castillo del hielo',
+    'map.prescience.mountain': 'Castillo de la montaña',
+    'map.prescience.desert': 'Castillo del desierto',
+    'map.prescience.port': 'Puerto',
+    'map.prescience.tree': 'Árbol gigante',
+    'map.prescience.here': '{name}: aquí',
     'hud.phase.left': '{n} s',
     'hud.spirit': 'Espíritu',
     'level.roots': 'Las raíces',
@@ -1801,7 +1808,7 @@ export const ES: Catalog = {
       prescience: {
         name: 'Presciencia',
         description: 'Quien ha cabalgado al gran gusano aprende a leer lo que aún no ha salido de la arena: la forma de un lugar antes de recorrerlo, y lo que guarda para ti.',
-        effect: 'El mapa de cada piso muestra todas sus salas desde el principio, también las cámaras tras sus muros duros, y una marca dorada en cada sala que guarda una práctica (en un pedestal, en un cofre o puesta por las raíces). Única: solo la da el gusano del desierto profundo.',
+        effect: 'El mapa de cada piso muestra todas sus salas desde el principio, también las cámaras tras sus muros duros, y una marca dorada en cada sala que guarda una práctica (en un pedestal, en un cofre o puesta por las raíces). En el exterior, la brújula indica los tres castillos, el puerto y el camino de vuelta al árbol. Única: solo la da el gusano del desierto profundo.',
         inspiredBy: 'Frank Herbert, Dune (1965): la presciencia que da el desierto',
       },
       'instant-camera': {

@@ -179,6 +179,7 @@ import { inLeaves, LEAVES_GIFT_SPOT } from '../world/crown';
 import { floorStarMap, type StarMap, type StarMarks } from './star-map';
 import { floorMapPickups } from './map-controls';
 import { outerMapSlice, outerMapZone } from './outer-local-map';
+import { prescienceFrame, type PrescienceFrame } from './prescience-compass';
 import { mapPlace, TunnelLog } from './minimap';
 import { ambientCreatures, CREATURE_BY_ID } from '../content/creatures';
 import { ROOTED_HP, rootedChance } from '../content/rooted';
@@ -8153,6 +8154,23 @@ export class Game {
     if (!t || this.world !== this.dw || this.realm !== 'dungeon') return null;
     const {x, y, z} = this.player.body;
     return outerMapZone(t.biomes.outerLandmarks, t.surfaceY, x, y, z, t.biomeAt(x,z));
+  }
+
+  /** Prescience reads the current run's real entrances, only while out in the exterior world. */
+  prescienceCompass(): PrescienceFrame | null {
+    if (this.stats.get('prescience') < 1 || this.player.dead || !this.below || this.world !== this.dw) return null;
+    const terrain = this.dw?.terrain;
+    if (!terrain) return null;
+    const { x, y, z } = this.player.body;
+    const tree = { x: terrain.cx + 0.5, z: terrain.cz + 0.5 };
+    // Use the local ground, not the dungeon bands: both the coast and high mountain have different elevations.
+    if (y < terrain.groundAt(Math.floor(x), Math.floor(z)) - 3) return null;
+    if (!terrain.voidAt(x, z)) {
+      if (bandOf(y) !== SURFACE) return null;
+      const trunk = TREE_STORIES[Math.max(0, this.tree.storyAt(y))].r;
+      if (Math.hypot(x - tree.x, z - tree.z) <= trunk + 0.5) return null;
+    }
+    return prescienceFrame({ x, z }, this.player.yaw, tree, terrain.biomes.outerLandmarks, this.exteriorMapZone());
   }
 
   /** The star map's view (D15): the floor you stand on under the ground, the crown above it. Read when the tab opens. */
