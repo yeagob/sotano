@@ -78,7 +78,7 @@ A note on reach, the four practices that give a little of it back, and the cut t
 | [Gratitude Journal](emotion/GRATITUDE-JOURNAL.md) | Emotion | 1 | treasure rooms |
 | [Nothing Personal](emotion/NOTHING-PERSONAL.md) | Emotion | 2 | treasure rooms |
 | [Post-Traumatic Growth](emotion/POST-TRAUMATIC-GROWTH.md) | Emotion | 2 | treasure rooms |
-| [Radical Acceptance](emotion/RADICAL-ACCEPTANCE.md) | Emotion | 2 | treasure rooms |
+| [Acceptance](emotion/RADICAL-ACCEPTANCE.md) | Emotion | 2 | treasure rooms |
 | [Rapport](emotion/RAPPORT.md) | Emotion | 2 | treasure rooms |
 | [Self-Compassion](emotion/SELF-COMPASSION.md) | Emotion | 2 | treasure rooms |
 | [Mender's Thread](emotion/MENDERS-THREAD.md) | Emotion | 3 | the Mender only, once a run (promised) |
@@ -133,7 +133,6 @@ Naming questions (the lore rule: practices are generic techniques or public-doma
 | N3 | Letters from a Stoic | [will/LETTERS-FROM-A-STOIC.md](will/LETTERS-FROM-A-STOIC.md) | May be the English title of a modern translation of Seneca (verify). |
 | N4 | Growth Mindset | [mind/GROWTH-MINDSET.md](mind/GROWTH-MINDSET.md) | A term coined by the credited author (lore rule: Caution). |
 | N5 | Self-Compassion | [emotion/SELF-COMPASSION.md](emotion/SELF-COMPASSION.md) | The name is the title of the credited 2011 book. |
-| N6 | Radical Acceptance | [emotion/RADICAL-ACCEPTANCE.md](emotion/RADICAL-ACCEPTANCE.md) | Also the title of a 2003 book (verify); the term comes from the credited therapy. |
 | N7 | Flow | [body/FLOW.md](body/FLOW.md) | The central term of the credited book; verify whether the author coined it (lore rule: Caution). |
 | N8 | Habit Stacking | [will/HABIT-STACKING.md](will/HABIT-STACKING.md) | A term of the two credited books; verify whether it is coined by their authors (lore rule: Caution). |
 | N9 | Cut Ties with Toxic Relationships | [mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md](mind/CUT-TIES-WITH-TOXIC-RELATIONSHIPS.md) | A common self-help phrase; verify whether it is a modern book or course title. |
@@ -150,7 +149,6 @@ Scope and mechanic questions:
 
 | Code | Subject | Where | Question |
 |---|---|---|---|
-| A1 | Radical Acceptance | emotion/RADICAL-ACCEPTANCE.md | Scope: bombs only (story text) or also thrown-block explosions (built). |
 | F1 | Flooding (synergy) | synergies/FLOODING.md | Shatter on contact (story text) or on every block break (built). |
 
 The first draft's catalogue (section 5) agrees with the code for all 44 practices except the credits and the scope above.

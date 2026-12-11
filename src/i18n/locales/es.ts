@@ -995,7 +995,7 @@ export const ES: Catalog = {
     'inv.noStats': 'No cambia ninguna estadística.',
 
     // ── enseñanzas de las prácticas (issue #202) ──
-    'teach.acceptance.quote': 'Lo que ya pasó es el suelo que pisas, no el muro que tienes delante.',
+    'teach.acceptance.quote': 'Cuando aprendes a desear lo que ya tienes, la felicidad deja de estar en otra parte.',
     'teach.acceptance.lesson': 'Cuando algo no se puede cambiar, nota las ganas de discutir con ello. Nombra lo que pasó con palabras sencillas y pregúntate cuál es el siguiente paso desde aquí. Aceptar no es aprobar: libera la fuerza que gastabas en resistir.',
     'teach.affirmation.quote': 'Di con amabilidad lo que quieres llegar a ser, y vuelve a decirlo.',
     'teach.affirmation.lesson': 'Elige una frase corta que sea verdad o pueda llegar a serlo, como «puedo aprender esto». Dila por la mañana y cada vez que empiece la duda. Las palabras que repites a menudo se vuelven la voz con la que piensas.',
@@ -1861,8 +1861,8 @@ export const ES: Catalog = {
         inspiredBy: 'la higiene del sueño (terapia cognitivo-conductual del insomnio)',
       },
       acceptance: {
-        name: 'Aceptación radical',
-        description: 'Deja de luchar contra lo que ya pasó: tus propias bombas ya no te hacen daño.',
+        name: 'Aceptación',
+        description: 'Cuando aprendes a desear lo que ya tienes, la felicidad deja de estar en otra parte.',
         effect: 'Las explosiones de tus bombas y de tus bloques lanzados ya no te dañan. +1 contenedor de corazón.',
         inspiredBy: 'la aceptación radical (terapia dialéctica conductual)',
       },
