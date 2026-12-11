@@ -8907,6 +8907,7 @@ export class Game {
    *  gift comes at the end of one lap (updateWanderers, completeWanderer). */
   private meetWanderer(e: Enemy) {
     e.tags.add('walking');
+    e.tags.add('wanderer-wait');
     this.wanderLaps.set(e.id, new WanderLap());
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
     this.hud.presenceCard(PRESENCE_TALK.wanderer.name, [PRESENCE_TALK.wanderer.lines[0]]);
@@ -8919,6 +8920,11 @@ export class Game {
     for (const e of [...this.enemies.list]) {
       const lap = this.wanderLaps.get(e.id);
       if (!e.alive || !lap || !e.tags.has('walking')) continue;
+      // The invitation can cover the screen for longer than FOLLOW_GRACE. Begin only when it is closed.
+      if (e.tags.has('wanderer-wait')) {
+        if (this.hud.bannerOpen) continue;
+        e.tags.delete('wanderer-wait');
+      }
       const near = Math.hypot(e.body.x - b.x, e.body.z - b.z) <= FOLLOW_REACH && Math.abs(e.body.y - b.y) <= FOLLOW_HEIGHT;
       const loop = this.circuitOf(this.rooms.get(e.room));
       if (!loop) continue;

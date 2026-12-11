@@ -3,12 +3,11 @@
 // (tests run in node).
 
 import { detectLocale, locale, onLocaleChange, setLocale, STORAGE_KEY, t, type MessageKey } from '.';
+import { savedLocale } from './startup';
 
-/** Starting language for this browser (URL, saved choice, browser languages, English). */
+/** A URL override or an explicit past choice can override the English default. */
 export function browserLocale() {
-  let saved: string | null = null;
-  try { saved = localStorage.getItem(STORAGE_KEY); } catch { /* private mode, blocked storage */ }
-  return detectLocale({ search: location.search, saved, languages: navigator.languages ?? [navigator.language] });
+  return detectLocale({ search: location.search, saved: savedLocale() });
 }
 
 /** The player picked a language: apply it and remember it. */

@@ -16,13 +16,18 @@ import { initAchievementsPage } from './game/achievements-page';
 import { isolatedEgoOn, testBenchOn } from './debug/test-bench';
 import type { HeartKind } from './content/heart-art';
 
-async function boot() {
+import { prepareBootAtlas } from './render/atlas';
+import { bootScreen, paintBootStage } from './realms/boot-screen';
+
+export async function boot(screen: ReturnType<typeof bootScreen>) {
   initDom(); // language first: everything below may show text
+  screen.describe(document.documentElement.lang === "es");
   const version = document.getElementById('version');
   if (version) version.textContent = APP_VERSION;
   const params = new URLSearchParams(location.search);
   if (params.has(BACKDROP_FLAG) && window !== parent) {
     // This disposable document gets only a copy of the snapshot. No stores, input loop, or live Continue path.
+    await prepareBootAtlas();
     listenForBackdrop(({ snapshot, done }) => {
       try {
         const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -46,6 +51,9 @@ async function boot() {
     document.getElementById('loading')?.classList.add('hide');
     return;
   }
+  await prepareBootAtlas();
+  screen.complete('atlas');
+  await paintBootStage();
   // the save record is read once here; the game writes it through the browser's store (SAVE.md)
   const egoAvailable=import.meta.env.DEV || EGO_TEST_PREVIEW;
   const egoScratch=isolatedEgoOn(params,egoAvailable);
@@ -57,6 +65,7 @@ async function boot() {
   const seed = params.get('seed'), v = params.get('v');
   const gen = sharedGeneration(seed, v);
   const game = new Game(document.getElementById('game') as HTMLCanvasElement, seed ?? undefined, save, false, gen, egoScratch);
+  screen.complete('world');
   initLanding(game);
   if (!egoScratch) initEgoJournalSettings();
   else for(const key of ['saves','journal'])document.querySelector<HTMLElement>(`[data-page-link="${key}"]`)?.remove();
@@ -147,6 +156,14 @@ async function boot() {
   }
 
   let last = performance.now();
+  // The title has live input and a rendered frame before the early overlay is removed.
+  await new Promise<void>((resolve, reject) => requestAnimationFrame(now => {
+    try { game.frame(Math.max(0, now - last) / 1000); last = now; resolve(); }
+    catch (error) { reject(error); }
+  }));
+  screen.complete('frame');
+  document.getElementById('loading')?.classList.add('hide');
+
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const dt = (now - last) / 1000;
@@ -154,12 +171,9 @@ async function boot() {
     try { game.frame(dt); } catch (err) { console.error('[frame] failed', err); }
   };
   requestAnimationFrame(loop);
-  // the spinner stays in the page: the realm loader shows it again while a realm is built (src/realms/spinner.ts)
-  document.getElementById('loading')?.classList.add('hide');
 }
 
-boot().catch(err => {
-  console.error(err);
-  const el = document.getElementById('loading');
-  if (el) { el.classList.remove('hide'); el.classList.add('failed'); el.textContent = t('app.failed', { error: String(err?.message ?? err) }); }
-});
+export function bootFailure(error: unknown): string {
+  const detail = error instanceof Error ? error.message : String(error);
+  return /WebGLRenderer|WebGL context/i.test(detail) ? t('app.webglFailed') : t('app.failed', { error: detail });
+}
