@@ -1699,6 +1699,7 @@ export class Game {
     this.journeyNeedsClear = !!journey && reachesItem(journey, feet.x, feet.y, feet.z);
     this.restoreStory(s);
     const remap = this.restoreProjections(s);
+    this.restoreGardener(s.projections.byId.gardenGiven ?? []);
     this.reconcileBosses();
     this.restoreExtra(s.extra, laid, old => remap.get(old) ?? old);
     for (const name of RUNTIME_STREAMS) this.rng.setStreamState(name, s.random[name]);
@@ -8079,8 +8080,9 @@ export class Game {
     if (secret) { this.acceptSecretPieces(e, [pending.index, ...rest.map(r => r.index)], secret); return; }
     // the Cartographer's chart: the mind part is taken, and the whole floor is charted
     if (pending.id === 'cartographer') { this.acceptCartographerMind(e, pending.index); return; }
-    // the Gardener takes what the card names, one, two or all three; the rest is asked on a later visit, and it plants
-    // once it holds all three (GARDENER.md). A partial give leaves the card until the player steps away and returns.
+    // the Gardener takes what the card names, one, two or all three; the rest is asked on a later visit (GARDENER.md). A
+    // partial give leaves the card until the player steps away and returns. Only the whole agreement completes the exchange,
+    // and then the Gardener leaves below (leavesAfterOffer, owner, #640).
     if (pending.id === 'gardener') {
       const taken = [carried, ...rest.map(r => r.carried)].filter((c): c is number => typeof c === 'number');
       const given = [...(this.gardenGiven.get(e.id) ?? []), ...taken];
@@ -8126,9 +8128,9 @@ export class Game {
     this.hud.presenceCard(talk.name, this.exchangeLines(lines));
   }
 
-  /** A choice card's answer (index into the presence's options) or a decline (-1). The Cartographer marks the nearest vault
-   *  or boss on the floor, in words, and keeps its place (DWELLERS). A decline takes nothing, and the presence asks again
-   *  only after the player steps away. The Elder's answers are its own (answerElder). */
+  /** A choice card's answer (index into the presence's options) or a decline (-1). The Cartographer's map answer charts its
+   *  floor (acceptCartographerMind), and it leaves unless a secret is still open. A decline takes nothing, and the presence
+   *  asks again only after the player steps away. The Elder's answers are its own (answerElder). */
   private resolvePresenceChoice(index: number) {
     if (this.pendingHeldChoice) { this.resolveHeldChoice(index); return; }
     const pending = this.pendingPresenceChoice;
@@ -8564,7 +8566,7 @@ export class Game {
   }
 
   /** The Child's two answers. The first is the consent: from this count of placed blocks on, the Child watches the player
-   *  build (CHILD_BUILD_BLOCKS). The second, once that many came, is the exchange: its gift, and it stays (a dweller). */
+   *  build (CHILD_BUILD_BLOCKS). The second, once that many came, is the exchange: its gift, and it leaves (owner, #640). */
   private acceptChild(e: Enemy) {
     const talk = PRESENCE_TALK.child;
     const mark = this.childBuilds.get(e.id);
@@ -8580,6 +8582,8 @@ export class Game {
     this.meet(e);
     this.dropPresenceReward('child', e);
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
+    // the exchange is complete: the Child leaves in the frame its gift appears, and its card says its last lines
+    this.releasePresence(e);
     this.hud.presenceCard(talk.name, this.exchangeLines(talk.lines));
   }
 
@@ -8641,8 +8645,8 @@ export class Game {
     sfx3.reveal();
   }
 
-  /** A presence that gives its reward (or the Trickster, once declined) leaves: it is removed from the world, so its
-   *  silence leaves with it (owner decision on #65: the room returns to normal). */
+  /** A presence whose exchange is complete leaves (owner, #640; the Trickster also when its trade is declined): it is removed
+   *  from the world, so its silence leaves with it (owner decision on #65: the room returns to normal). */
   private releasePresence(e: Enemy) {
     this.particles.burst(e.body.x, e.body.y + 1.5, e.body.z, pal('bone.paper'), 14, 1.6, 0.06);
     this.enemies.dissolve(e);
@@ -8651,6 +8655,18 @@ export class Game {
     this.contacts.forget(e.id);
     this.presenceReplies.delete(e.id);
     this.wanderLaps.delete(e.id);
+  }
+
+  /** The Gardener has no room, so the save does not hold it: begin places it again on every resume (spawnGardener). Its
+   *  materials are the record of its exchange (gardenGiven, kept in the save): when all three are given it has left (owner,
+   *  #640), so the placed one leaves again; a partial give keeps its place, with the materials it already holds. */
+  private restoreGardener(saved: readonly (readonly [number, number[]])[]) {
+    const gardener = this.enemies.list.find(e => e.alive && e.def === 'gardener' && e.room === -1);
+    const given = [...new Set(saved.flatMap(([, ms]) => ms))];
+    if (!gardener) return;
+    if (!given.length) { this.gardenGiven.clear(); return; }
+    this.gardenGiven = new Map([[gardener.id, given]]);
+    if (!gardenerAsks(given).length) this.releasePresence(gardener);
   }
 
   /** The Covenant (COVENANT.md): the piece a presence gives, if it gives one, and the toast when the set is whole. */
