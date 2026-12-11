@@ -125,6 +125,24 @@ describe('music zones', () => {
     }
   });
 
+  it('keeps new cuts exclusive to exploration, regular encounters and bosses respectively', () => {
+    const zone = zoneMusic('roots');
+    const seen = new Set<string>();
+    for (let i = 0; i < 500; i++) {
+      for (const kind of ['enter', 'combat', 'boss'] as const) {
+        const c = cueOf(p.plan(kind === 'boss' ? {kind, zone, first: true} : {kind, zone}));
+        if (c) seen.add(kind + ':' + c.segment.track);
+      }
+    }
+    const roles = [['between-the-roots','enter'],['what-faces-you','combat'],['weight-of-the-threshold','boss']] as const;
+    for (const [track,kind] of roles) expect([...seen].filter(k => k.endsWith(':'+track))).toEqual([kind+':'+track]);
+    for (const zone of Object.values(MUSIC_ZONES)) {
+      expect(p.pool(zone.ambient.pool).some(s => s.track === 'weight-of-the-threshold' || s.track === 'what-faces-you')).toBe(false);
+      expect(p.pool(zone.combat.pool).some(s => s.track === 'weight-of-the-threshold')).toBe(false);
+    }
+    expect(p.pool('weight').some(s => s.track === 'weight-of-the-threshold')).toBe(false);
+  });
+
   it('uses every segment in some pool', () => {
     const used = new Set(Object.keys(POOLS).flatMap(k => p.pool(k as keyof typeof POOLS).map(s => s.id)));
     for (const s of manifest.segments) expect(used.has(s.id), s.id).toBe(true);
@@ -185,12 +203,15 @@ describe('music files', () => {
     expect([...files]).toEqual([]);
   });
 
-  it('is sorted by song and start, with one opening per song', () => {
+  it('is sorted by song and start; only a published source intro is an opening', () => {
     const segs = manifest.segments;
     for (let i = 1; i < segs.length; i++) {
       const a = segs[i - 1], b = segs[i];
       expect(a.track < b.track || (a.track === b.track && a.start < b.start)).toBe(true);
     }
-    for (const t of new Set(segs.map(s => s.track))) expect(segs.filter(s => s.track === t && s.opening).length).toBe(1);
+    for (const s of segs) expect(s.opening, s.id).toBe(s.start === 0);
+    for (const legacy of ['weightless-dawn', 'quiet-before-dawn', 'weight-of-silence']) {
+      expect(segs.filter(s => s.track === legacy && s.opening)).toHaveLength(1);
+    }
   });
 });

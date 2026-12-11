@@ -1,3 +1,4 @@
+import { createEgoJournalRecorder } from '../src/ego/dialogue/journal-recorder';
 // The boss bar at the top of the screen (issue #163). It shows the boss of the room the player is in while
 // the fight is on. It hides the frame the player dies, for as long as the death screen is up, and once a reset
 // (R or respawn) makes the new world. A menu, the toll or the pause card leaves it as it is. It shows again
@@ -56,6 +57,7 @@ function rig(realm: 'dungeon' | 'sky' = 'dungeon'): any {
   const g: any = Object.create(Game.prototype);
   // the achievements' keeper the frame checks for a card (the constructor makes it; this rig skips the constructor)
   g.keeper = new AchievementKeeper(defaultMeta(), noStore);
+  g.egoJournal = createEgoJournalRecorder(null);
   // the dynamic lights the frame feeds (render/dynamic-lights.ts); the rig's intention and practice switches stay off
   g.dynamicLights = new DynamicLights();
   g.lightPractice = false; g.lightIntention = false;

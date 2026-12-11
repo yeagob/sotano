@@ -8,6 +8,17 @@ Each held copy of a stacking practice has its own stacks, starting at 1 (the pra
 
 A drink is a **meal** when its potion is `meal` in `src/content/potions.ts`, otherwise a **potion**. A meal never stacks a potion practice and the reverse; Nourishment stacks on both.
 
+## Stacking by default (every practice)
+
+Built with issue #342; the rules are in [not-built/practices/STACKING-DEFAULT](../../not-built/practices/STACKING-DEFAULT.md). Every practice stacks unless its `ItemDef` says `stackable: false` (`isStackable`, `src/items/types.ts`). No practice says so yet: the owner names those one by one.
+
+- **A copy adds one step.** A second pickup of a practice installs its stat modifiers, hooks and `onGain` again. Two copies of +1 reach give +2.
+- **Multipliers add their steps.** Copies of one practice with a multiplier above 1 add their increments: two copies of ×2 give ×3, three give ×4. Copies below 1 compound: two copies of ×0.7 give ×0.49, so a cost never reaches zero. Different practices still multiply with each other, as before.
+- **Caps.** Every stat is clamped to `STAT_LIMITS` (`src/core/stats.ts`) after its layers and after a `final` value. Luck is held between −10 and 30 and reach between 1 and 24 blocks (both were uncapped). The other caps are unchanged.
+- **Pools.** A stackable practice stays in the pools after it is gained, so a chest, a pedestal's fallback or any runtime draw can give it again. A practice drawn into the world counts as out until it is picked up or lost. A single practice leaves the pools when it is gained, as before (`ItemPools.gained`). A pedestal whose practice is held and stackable offers it again instead of drawing another.
+- **Saves.** A save's plain ids load as before. A run saved before this change has its held stackable practices put back in the pools on restore (`ItemPools.reconcileHeld`). Reservations at run start do not change.
+- **Not built yet:** dead copies (a stackable whose next copy would add nothing still draws), and the Roots pedestals keep their own rule of not offering a practice the player already holds (`reofferRoots`).
+
 ## The nine practices
 
 | id | Name | Counts | Stat per stack | Max | Path | Quality | Inspired by |

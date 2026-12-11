@@ -62,6 +62,30 @@ export type Hold = 'pause' | 'blur' | 'hidden';
 const holds = new Set<Hold>();
 let frozen = false;
 let ending = false;
+let journey: { media:HTMLAudioElement; gain:GainNode; source:MediaElementAudioSourceNode } | null = null;
+let journeyDone = false;
+function endJourney(resume:boolean) {
+  const j=journey; if (!j || !ctx) return;
+  journey=null; const t=now();
+  j.gain.gain.cancelScheduledValues(t); j.gain.gain.setValueAtTime(j.gain.gain.value,t);
+  j.gain.gain.linearRampToValueAtTime(0,t+STOP_FADE);
+  when(t+STOP_FADE,()=>true,()=>{j.media.pause(); j.source.disconnect(); j.gain.disconnect(); j.media.removeAttribute('src'); j.media.load();});
+  if(resume && !meditating && !ending) {mood='ambient'; ask('enter');}
+}
+function startJourney() {
+  if(journey || !outputReady() || !ctx || !bus || ending || meditating || dungeonBossActive || outerEpic) return;
+  gen++; pending=null; heldByMute=false; fadeOut(STOP_FADE);
+  const media=new Audio(), source=ctx.createMediaElementSource(media), gain=ctx.createGain();
+  media.preload='none'; media.loop=false;
+  media.src=`${import.meta.env?.BASE_URL ?? '/'}audio/journeys/something-on-the-horizon.mp3`;
+  source.connect(gain).connect(bus);
+  const t=now(); gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(1,t+STOP_FADE);
+  const item={media,gain,source}; journey=item; journeyDone=false;
+  media.onended=()=>{if(journey!==item)return;journeyDone=true;endJourney(true);};
+  media.onerror=()=>{if(journey===item)endJourney(true);};
+  if(holds.size===0) void media.play().catch(()=>{if(journey===item)endJourney(true);});
+}
+
 let endingVoice: IlluminationPlayer | null = null;
 
 function freeze() {
@@ -100,7 +124,7 @@ function ready(): boolean {
 
 /** Ask for `kind` now, or as soon as the audio and the manifest are ready. */
 function ask(kind: Kind) {
-  if (ending || (meditating && kind !== 'meditation-end')) return;
+  if (journey || ending || (meditating && kind !== 'meditation-end')) return;
   if (!ready()) {
     if (kind !== 'next' && kind !== 'enter') pending = kind;
     // locked audio is retried by the next call (place() runs every frame); a manifest on its way, by a timer
@@ -108,7 +132,10 @@ function ask(kind: Kind) {
     return;
   }
   pending = null;
-  const z = zoneMusic(kind === 'meditation-end' ? 'sanctuary' : zone);
+  const current = zoneMusic(kind === 'meditation-end' ? 'sanctuary' : zone);
+  // The recurring outer cue includes a non-boss port dive. Keep it on its original theme.
+  const exteriorCue = kind === 'outer-boss' || (kind === 'next' && outerOwnsBoss && !dungeonBossActive);
+  const z = exteriorCue ? { ...current, boss: { ...current.boss, pool: 'weight' as const } } : current;
   const s: Situation = (kind === 'outer-boss' || kind === 'boss-resume') ? { kind: 'boss', zone: z, first: true }
     : kind === 'boss' ? { kind, zone: z, first: !firstBossDone }
     : kind === 'next' ? { kind, zone: z, mood } : { kind, zone: z };
@@ -227,6 +254,7 @@ function mixChanged() {
 export const music = {
   /** A new run begins (the landing's play or a new run). The first boss of the run will always play. */
   runStart() {
+    endJourney(false); journeyDone=false;
     music.endIllumination();
     firstBossDone = false;
     dungeonBossActive = false;
@@ -237,8 +265,14 @@ export const music = {
     mood = 'ambient';
     ask('run-start');
   },
+  /** Surface travel: one full song; stop with a fade when heading home. */
+  journey(event:'start'|'stop') {
+    if(event==='start') {if(!journeyDone)startJourney();}
+    else {endJourney(true); journeyDone=false;}
+  },
   /** A stitched-in scene, not a zone. Invalidate queued cues without resetting the player's music settings. */
   illumination(elapsed: number) {
+    endJourney(false); journeyDone=true;
     if (!ending) {
       ending = true;
       dungeonBossActive = false;
@@ -260,9 +294,10 @@ export const music = {
     endingVoice = null;
   },
   /** A room seals with projections in it (or a challenge room starts). */
-  combat() { if (mood === 'ambient') ask('combat'); },
+  combat() { if (!journey && mood === 'ambient') ask('combat'); },
   /** A boss room seals with its boss. */
   boss() {
+    endJourney(false); journeyDone=true;
     dungeonBossActive = true;
     // A real dungeon boss takes over an already-playing copy of the same theme without restarting it.
     if (outerOwnsBoss) { outerOwnsBoss = false; firstBossDone = true; }
@@ -274,6 +309,7 @@ export const music = {
     outerEpic = on;
     const release = ++outerRelease;
     if (on) {
+      endJourney(false); journeyDone=true;
       // A genuine dungeon boss that is waiting for the manifest also has first claim.
       if (!dungeonBossActive && mood !== 'boss') ask('outer-boss');
       return;
@@ -320,10 +356,12 @@ export const music = {
   },
   hold(reason: Hold, on: boolean) {
     if (on) holds.add(reason); else holds.delete(reason);
+    if(journey) { if(holds.size) journey.media.pause(); else void journey.media.play().catch(()=>{}); }
     freeze();
   },
   /** The Sanctuary opens: the music stops. */
   meditationOpen() {
+    endJourney(false); journeyDone=true;
     meditating = true;
     outerOwnsBoss = false;
     outerRelease++;
@@ -346,3 +384,4 @@ if (typeof window !== 'undefined') {
   window.addEventListener('focus', () => music.hold('blur', false));
   document.addEventListener('visibilitychange', () => music.hold('hidden', document.hidden));
 }
+

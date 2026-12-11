@@ -16,12 +16,15 @@ The game's music is the owner's songs, cut into short segments of about 25 to 30
 | Weightless Dawn (`weightless-dawn`) | Initial, quite soft | ambient, stereo 48 kb/s | 8 | 1 283 KB | `dawn`, `dawnSoft`, `deep` |
 | The Quiet Before Dawn (`quiet-before-dawn`) | Emotional strong | combat, stereo 48 kb/s | 8 | 1 252 KB | `beforeDawn`, `deep` |
 | The Weight of Silence (`weight-of-silence`) | Boss Fight | boss, stereo 48 kb/s | 7 | 1 100 KB | `weight` |
+| Between the Roots (`between-the-roots`) | Sparse piano growing into chamber layers | ambient, stereo 48 kb/s | 1 | 141 KiB | `dawn` |
+| What Faces You (`what-faces-you`) | Moving, small encounter | combat, stereo 48 kb/s | 1 | 122 KiB | `beforeDawn` |
+| The Weight of the Threshold (`weight-of-the-threshold`) | Epic boss statement | boss, stereo 48 kb/s | 1 | 154 KiB | `bossFight` |
 
-23 segments, 3.6 MB in all, every segment under 200 KB, every song normalised to -16 LUFS integrated before it is cut.
+26 segments, 4,158,846 bytes including the manifest. Each is under 200 KiB; the whole source is normalized to -16 LUFS before cutting, preserving its dynamics.
 
 ## How it is made
 
-The songs live outside git (`.local/music/`). `scripts/music/segment.mjs` normalises each song, finds its cut points on the quiet windows between phrases, encodes the segments to `public/audio/music/` and writes `manifest.json`; its README records the analysis. Adding a song is the `sotano-music` skill's process: run the script on the folder, place the new segments in pools in `src/content/music/zones.ts`, run the tests.
+The original three legacy sources live outside git (`.local/music/`). The four owner-approved generated masters are archived separately in [assets-source/music](../../../../../assets-source/music/README.md), outside the game bundle. Only selected cuts 01/03/04 go in this catalog; 02 is exclusively a full-length journey piece. `scripts/music/segment.mjs` normalises each song, finds its cut points on the quiet windows between phrases, encodes the segments to `public/audio/music/` and writes `manifest.json`; its README records the analysis. Adding a song is the `sotano-music` skill's process: run the script on the folder, place the new segments in pools in `src/content/music/zones.ts`, run the tests.
 
 ## Code
 

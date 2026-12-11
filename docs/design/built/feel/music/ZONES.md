@@ -10,13 +10,14 @@ A pool is every segment of some songs, optionally only of some energies (1 quiet
 
 | Pool | Songs | Energy |
 |---|---|---|
-| `dawn` | Weightless Dawn | all |
+| `dawn` | Weightless Dawn and Between the Roots | all |
 | `dawnSoft` | Weightless Dawn | 1, 2 |
-| `beforeDawn` | The Quiet Before Dawn | all |
+| `beforeDawn` | The Quiet Before Dawn and What Faces You | all |
 | `deep` | The Quiet Before Dawn and Weightless Dawn | 1, 2 |
 | `weight` | The Weight of Silence | all |
+| `bossFight` | The Weight of Silence and The Weight of the Threshold | all |
 
-Every zone fights with `beforeDawn` (80 %) and meets its boss with `weight` (95 %), except the worm's desert, which fights with `weight`.
+Ordinary fights use `beforeDawn` (80 %); boss fights choose from `bossFight` (95 %, first guaranteed). The worm desert combat override, guardian-floor ambience and the legacy exterior cue (including port dives) keep `weight` exclusively.
 
 ## Zones
 

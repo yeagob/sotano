@@ -1,0 +1,29 @@
+<!doctype html><meta charset="utf-8"><style>*{margin:0;display:block} body{background:black}</style><canvas id="frame"></canvas><script type="module">
+import * as THREE from 'three';
+import { buildRun } from '/tests/helpers.ts';
+import { EgoCollapse, collapseBounds } from '/src/ego/collapse.ts';
+import { buildAtlas } from '/src/render/atlas.ts';
+import { planRoomDressing } from '/src/render/dressing-plan.ts';
+import { pal } from '/src/content/palette.ts';
+import { audioContext,effectsOut,unlockAudio } from '/src/audio/sfx.ts';
+const run=buildRun(951), arena=run.floors[9].rooms.find(r=>r.type==='boss');
+const g=new THREE.WebGLRenderer({canvas:frame,antialias:false,preserveDrawingBuffer:true});g.setSize(640,360);
+const scene=new THREE.Scene();scene.background=new THREE.Color(pal('ink.void'));
+const camera=new THREE.PerspectiveCamera(73,640/360,.06,110);
+let x=arena.x0+arena.w/2,z=arena.z0+arena.d/2;while(run.w.solid(Math.floor(x),arena.y0,Math.floor(z)))x++;
+const o={x,y:arena.y0,z};camera.position.set(x,arena.y0+1.62,z);
+const lamps=planRoomDressing(arena,run.w).lamps;const firelightAt=(x,y,z)=>lamps.reduce((a,l)=>a+1/(1+(l.x+.5-x)**2+(l.y+.7-y)**2+(l.z+.5-z)**2),0);
+const atlas=buildAtlas();let cut,now=0;
+function reset(low=false,quiet=false){cut?.dispose();cut=new EgoCollapse({scene,atlas,firelightAt,origin:o,bounds:collapseBounds(arena),materialAt:(x,y,z)=>run.w.get(x,y,z),lowDetail:low,reducedMotion:quiet,onRevealCave:()=>{}});now=0;return cut.count;}
+function step(t){cut.update(t-now);now=t; const pitch= t<3?-.20-.17*Math.sin(Math.PI*t/3):t<6?-.2+.23*(t-3)/3:.03+.80*Math.min(1,(t-6)/2);
+camera.rotation.order='YXZ';camera.rotation.set(pitch,1.1+.14*Math.sin(t*.6),0,'YXZ');g.render(scene,camera);}
+window.proof={arena,count:reset(),step,reset,async clip(){
+ unlockAudio();const a=audioContext();await a.resume();const bus=effectsOut(),out=a.createMediaStreamDestination();bus.connect(out);
+ const stream=frame.captureStream(24);out.stream.getAudioTracks().forEach(x=>stream.addTrack(x));
+ const rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8,opus',videoBitsPerSecond:1300000});
+ const parts=[];rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);
+ reset();step(0);rec.start();const start=performance.now();await new Promise(r=>{const loop=()=>{const t=(performance.now()-start)/1000;step(Math.min(10.78,t));if(t<10.79)requestAnimationFrame(loop);else r();};requestAnimationFrame(loop);});rec.stop();await done;bus.disconnect(out);
+ const blob=new Blob(parts,{type:rec.mimeType});const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(blob)});return data.split('base64,')[1];
+}};
+step(0);
+</script>

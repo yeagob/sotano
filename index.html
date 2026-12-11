@@ -296,6 +296,8 @@
 
     #boss { position: fixed; left: 50%; top: calc(6 * var(--u)); transform: translateX(-50%); width: min(60vw, 420px); text-align: center; pointer-events: none; }
     #boss[hidden] { display: none; }
+    #bosscaption { margin: 8px auto 0; max-width: 100%; padding: 5px 9px; border-radius: 4px; background: rgba(0,0,0,.82); color: #fff; font-size: clamp(13px, 2.5vh, 17px); line-height: 1.3; }
+    #bosscaption:empty { padding: 0; margin: 0; }
     #boss span { display: block; font-size: 14px; letter-spacing: 2px; margin-bottom: 4px; color: var(--ui-text-2); }
     #boss div { height: 6px; background: var(--pal-ink-void); border: 1px solid var(--pal-ink-bevel); }
     #boss i { display: block; height: 100%; width: 100%; background: var(--pal-cold-body); transition: width .25s; }
@@ -916,7 +918,7 @@
   <div id="banner"></div>
   <div id="achievement" aria-live="polite"></div>
   <div id="toast" class="slate" role="status" aria-live="polite"></div>
-  <div id="boss" hidden><span id="bossname"></span><div><i id="bossfill"></i><b id="bosslove"></b><u></u></div></div>
+  <div id="boss" hidden><span id="bossname"></span><div><i id="bossfill"></i><b id="bosslove"></b><u></u></div><p id="bosscaption" role="status" aria-atomic="true"></p></div>
   <div id="toll" data-menu role="dialog" aria-modal="true" aria-labelledby="toll-title"></div>
   <div id="death"></div>
   <div id="restart-hold" aria-hidden="true"></div>
@@ -1047,6 +1049,12 @@
           </section>
           <section class="menu-page" data-menu-page="journal" hidden>
             <h2 data-i18n="menu.journal">Run journal</h2>
+            <p class="hint" data-i18n="journal.localHint">Optional history stays on this device. The Ego ending works without it.</p>
+            <div class="row"><label for="ego-journal-opt-in" data-i18n="journal.history">Keep summaries of new runs</label>
+              <button type="button" class="switch" id="ego-journal-opt-in" role="switch" aria-checked="false">Off</button></div>
+            <ol id="ego-journal-entries"></ol>
+            <button type="button" id="ego-journal-clear" data-i18n="journal.clear">Clear local history</button>
+            <p id="ego-journal-status" role="status" class="hint"></p>
             <p id="seed" class="seed" tabindex="0" role="button"></p>
             <div id="completion"></div><div id="photostrip"></div>
             <button type="button" id="phototake" data-act="photo" hidden></button>
