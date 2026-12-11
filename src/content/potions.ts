@@ -4,7 +4,7 @@ import type { ItemIcon, StatModSpec } from '../items/types';
 import { pal, type PalToken, type PathName } from './palette';
 import type { PartDef } from './parts';
 import type { TravelTarget } from './travel';
-import { ROOTS } from './travel';
+import { ROOTS, SURFACE } from './travel';
 
 export const POTION_IDS = [
   'plain-tonic', 'restoring-draught', 'footing-tincture', 'spring-tonic',
@@ -21,6 +21,7 @@ export const POTION_IDS = [
   'reconsidering-tincture',
   'shedding-draught',
   'homeward-draught',
+  'surface-draught',
   'fresh-eyes-tincture',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
@@ -107,6 +108,8 @@ const goHome: PotionAction = host => host.askTravel('homeward-draught', ROOTS);
 
 /** The Shedding Draught's action: asks first, then replaces every rerollable held practice (issue #344). */
 const shed: PotionAction = host => host.shedAll();
+/** The Surface Draught's action: asks first, then takes the player up to the grass above the Roots (issue #784). */
+const goSurface: PotionAction = host => host.askTravel('surface-draught', SURFACE);
 
 /** The chance weight of a potion of each tier in a chest's draw (issue #398): 6, 3 and 1. */
 export const CHEST_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 6, 2: 3, 3: 1 };
@@ -150,6 +153,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
   'shedding-draught': potion('shedding-draught', 'body', 'mat.oldbark.hi', INSTANT, 3, { action: shed }),
   'homeward-draught': potion('homeward-draught', 'emotion', 'mat.root.hi', INSTANT, 2, { action: goHome }),
+  'surface-draught': potion('surface-draught', 'body', 'mat.grass.base', INSTANT, 2, { action: goSurface }),
   'fresh-eyes-tincture': potion('fresh-eyes-tincture', 'mind', 'ore.quicksilver.hi', INSTANT, 2, { action: redrawRoomPractices }),
 };
 
