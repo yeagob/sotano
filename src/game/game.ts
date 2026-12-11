@@ -38,7 +38,8 @@ import {
 import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
 import { exteriorPart, PART_BY_ID, rollParts, type PartDef } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
-import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId } from '../content/potions';
+import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId, type PotionOutcome } from '../content/potions';
+import { travelRefusal, type TravelRefusal, type TravelTarget } from '../content/travel';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { RUN_VERSION } from '../save/run-version';
 import { classifyRun, type EgoCheckpoint, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
@@ -638,6 +639,8 @@ export class Game {
   private pendingPresenceOffer: { id: PresenceId; enemyId: number; index: number; carried?: Carried; rest?: OfferPick[]; secret?: SecretPiece[]; held?: HeartsHeld } | null = null;
   /** The Rebirth Draught's confirm card is open (it shares the offer card; see `askRebirth`). */
   private pendingRebirth = false;
+  /** A travel potion's offer card is open (issue #430): the potion and where it takes the player; the flask waits in hand. */
+  private pendingTravel: { potion: PotionId; target: TravelTarget } | null = null;
   /** The practices a Rebirth Draught keeps, read by the next new run (null for any other new run). */
   private rebirthKeep: SavedItem[] | null = null;
   /** The choice card on screen: the presence that asks, and the enemy it is on (PRESENCE_CHOICE). */
@@ -3031,7 +3034,7 @@ export class Game {
 
   /** The gate's passage, at full black: the world is swapped, then the player is placed in the new one. */
   private passRealm(t: Travel) {
-    if (t.to === this.realm) return;
+    if (t.to === this.realm) { this.placeWithin(t); return; }
     const incoming = t.to === 'sky' ? this.skyRealm().set : this.stash!;
     this.stash = swapRealm(this.realmHost(), incoming, this.dungeonRoot, this.skyRoot);
     // only the current realm stays loaded (REALMS.md): the one left lets its meshes and GPU resources go, the one entered
@@ -3052,6 +3055,14 @@ export class Game {
     this.hud.toast(t.to === 'sky' ? 'toast.skyEnter' : !fell ? 'toast.skyLeave' : this.fallLost ? 'toast.spiritFall' : 'toast.spiritFallNothing');
     this.fallLost = 0;
     sfx3.rumble();
+  }
+
+  /**
+   * A passage that stays in the same world (a travel inside the dungeon, issue #430): no system is swapped and no realm is
+   * built or released; the player is placed where the passage says, and the doors that would keep them out open.
+   */
+  private placeWithin(t: Travel) {
+    this.teleportPlayer(t.at[0], t.at[1], t.at[2]);
   }
 
   /** Carves and activates the floor a capture sends the player to; its spawn cell, or null when there is none. */
@@ -6677,14 +6688,24 @@ export class Game {
    * sound and shows its toast, and emits no `drink` (issue #398).
    */
   private drink() {
-    const p = this.player, top = p.active;
+    const top = this.player.active;
     if (!top || !isFlask(top)) { sfx.denied(); return; }
     if (POTIONS[top.potion].rebirth) { this.askRebirth(); return; }
     const def = POTIONS[top.potion];
     if (def.action) {
       const out = def.action(this);
-      if (!out.acted) { sfx.denied(); this.hud.toast(out.toast); return; }
+      if (!out.acted) {
+        // an offer card is open (issue #430): the flask waits in hand, and its answer decides
+        if ('asked' in out) return;
+        sfx.denied(); this.hud.toast(out.toast); return;
+      }
     }
+    this.spend(top);
+  }
+
+  /** The flask leaves the hand and its drink lands: the heal, the timed effects, the `drink` event, the burst and the line. */
+  private spend(top: Flask) {
+    const p = this.player, def = POTIONS[top.potion];
     const rooms = flaskRooms(top);
     p.takeActive();
     this.hands.placed();
@@ -6698,6 +6719,68 @@ export class Game {
     this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(def.liquid), 16, 1.2, 0.05);
     sfx.pickup();
     this.hud.toastPotionDrink(top, lines);
+  }
+
+  /**
+   * The travel seam's ask (issue #430, `PotionHost.askTravel`): a refusal says why and keeps the flask; otherwise the offer
+   * card opens, the flask stays in hand, and the answer (resolveTravel) decides.
+   */
+  askTravel(potion: PotionId, target: TravelTarget): PotionOutcome {
+    const why = this.travelBlocked(target);
+    if (why) return { acted: false, toast: `potion.${potion}.${why}` as MessageKey };
+    this.pendingTravel = { potion, target };
+    this.hud.presenceOfferCard(POTIONS[potion].name, undefined, `potion.${potion}.question` as MessageKey, false, undefined,
+      { accept: `potion.${potion}.go` as MessageKey, decline: `potion.${potion}.stay` as MessageKey, controls: `potion.${potion}.controls` as MessageKey });
+    this.input.modal = true;
+    this.input.unlockFor();
+    return { acted: false, asked: true };
+  }
+
+  /** Why a travel cannot act now (issue #430), or null. Refused: the sandbox, a realm transition, a fight that seals a room, the place itself. */
+  private travelBlocked(target: TravelTarget): TravelRefusal | null {
+    return travelRefusal({
+      sandbox: !!this.sandbox,
+      transition: this.transitioning || !!this.dimension,
+      sealed: this.fightHolds(),
+      here: this.below && bandOf(this.player.body.y) === target.floor,
+    });
+  }
+
+  /** A fight holds the player where it is: a room sealed by its projections, a challenge in progress, a boss still standing. */
+  private fightHolds(): boolean {
+    return [...this.roomState.values()].some(st => st.sealed && !st.cleared)
+      || [...this.challenges.values()].some(c => c.active)
+      || [...this.bossRooms.values()].some(b => b.spawned && !b.defeated);
+  }
+
+  /**
+   * The travel seam (issue #430): takes the player to the target's place through the realm gate. Between the sky and the
+   * dungeon the gate's passage swaps the two worlds (passRealm); inside the dungeon it fades and places the player, and
+   * the gate holds the fade until the chunks around the new place are meshed.
+   */
+  private travelTo(target: TravelTarget) {
+    const floor = this.floors.get(target.floor);
+    if (!floor) return;
+    const [x, y, z] = floor.spawn;
+    this.gate.start({ to: 'dungeon', at: [Math.floor(x), Math.floor(y), Math.floor(z)], float: false });
+  }
+
+  /** The answer to a travel potion's card: yes spends the flask and takes the player there; no keeps everything. */
+  private resolveTravel(accept: boolean) {
+    const pending = this.pendingTravel;
+    this.pendingTravel = null;
+    this.hud.closePresenceOffer();
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+    if (!pending) return;
+    const top = this.player.active;
+    if (!accept) { sfx.denied(); return; }
+    if (!top || !isFlask(top) || top.potion !== pending.potion) return;
+    const why = this.travelBlocked(pending.target);
+    if (why) { sfx.denied(); this.hud.toast(`potion.${pending.potion}.${why}` as MessageKey); return; }
+    this.spend(top);
+    this.travelTo(pending.target);
   }
 
   private potionsEnded(ended: readonly Flask[]) {
@@ -7657,6 +7740,7 @@ export class Game {
 
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
+    if (this.pendingTravel) { this.resolveTravel(accept); return; }
     const pending = this.pendingPresenceOffer;
     if (!pending) return;
     this.pendingPresenceOffer = null;

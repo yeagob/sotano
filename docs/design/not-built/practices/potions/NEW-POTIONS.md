@@ -99,6 +99,10 @@ Status: built in code, waits for the owner's acceptance.
 
 ## Homeward Draught (issue #430)
 
+Status: built in code, waits for the owner's acceptance.
+
+- **Built as:** `src/content/travel.ts` (the `TravelTarget` data, `ROOTS` = floor 0, the refusal rule `travelRefusal`); `Game.askTravel` (the offer card, the refusals), `Game.resolveTravel` (the answer: spends the flask, then `Game.travelTo`); `Game.travelTo` starts the realm gate. Between the sky and the dungeon the gate's `passRealm` swaps the two worlds (the passage the sky already uses, `sotano-realms` §4); inside the dungeon `Game.placeWithin` places the player with no system swapped. The realm loader (`RealmLoader.enter`) builds only the dimension; the dungeon and the sky are voxel worlds the gate swaps, so the travel does not go through the loader. The disposal test is the existing dungeon-and-sky round trip (`tests/realm-roundtrip.test.ts`): the Homeward Draught adds no realm.
+- **"A fight"** (the refusal) is a room sealed by its projections, a challenge in progress, or a boss still standing.
 - **Name:** Homeward Draught, *Brebaje del regreso*. **Id:** `homeward-draught`. **Path:** emotion. **Liquid:** `mat.root.hi`. **Tier:** 2.
 - **Effect:** takes the player to the Roots, floor 0, at the place where a run begins. The run goes on: practices, hand, hearts, keys and active potions stay. It works from any floor, the surface, the tree, the sky and Totality.
 - **Asks first:** "Go back to the Roots?" with "Go home" and "Not yet" (offer card). "Not yet" keeps the flask.
