@@ -104,7 +104,7 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
-import { ItemPools, canRerollAny, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
+import { ItemPools, canRerollAny, duplicateChoices, duplicatePractice, isDuplicable, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
@@ -353,6 +353,11 @@ const COUNTER_CAP = 99;
 const SAVED_SOURCES = [BLOOD_SLOT_SOURCE, TRICKSTER_SOURCE, 'toll'] as const;
 /** Every kind of pickup a run save may hold (RUN-SAVE §6.2). */
 const PICKUP_TYPES: ReadonlySet<string> = new Set<PickupType>(['key', 'bomb', 'heart', 'item', 'part', 'flask']);
+/** The Reflecting Draught's view: a practice within about 23 degrees of the look counts as the one the player looks at (issue #311). */
+const REFLECT_VIEW_COS = Math.cos(0.4);
+/** The score a practice out of view adds, so every practice in view is nearer the choice than any out of view. */
+const REFLECT_OUT_OF_VIEW = 1e6;
+
 /** The sandbox's fixed step (seconds). */
 export const SANDBOX_DT = 1 / 60;
 const SPAWN_GAP = 0.45;
@@ -3431,8 +3436,9 @@ export class Game {
 
   /** The feedback of a practice just gained: the pools and the Roots' reoffer, the event, the banner and the cues. Shared by a
    *  pedestal or console gift and a reroll's new practice (issue #345). */
-  private showGain(id: string, r: GainResult) {
-    this.pools.gained(r.instance.def);
+  private showGain(id: string, r: GainResult, poolMoves = true) {
+    // a copy that leaves no pool (a duplicate of a held practice, a reflection of one lying in the room) does not move the pools
+    if (poolMoves) this.pools.gained(r.instance.def);
     this.reofferRoots(id);
     const def = r.instance.def;
     this.bus.emit('itemGained', { id, uid: r.instance.uid });
@@ -3994,7 +4000,7 @@ export class Game {
   redrawRoomPractices(): PotionOutcome {
     const room = this.room;
     if (!this.below || room < 0) return { acted: false, toast: 'potion.fresh-eyes-tincture.outside' };
-    const lying = this.pickups.list.filter(q => this.redrawable(q, room));
+    const lying = this.lyingInRoom(room).filter(q => this.redrawable(q));
     const pool = this.roomPracticePool(room), rng = this.rng.stream('loot');
     let moved = 0;
     for (const q of lying) {
@@ -4010,15 +4016,20 @@ export class Game {
   }
 
   /**
-   * A practice the Fresh Eyes Tincture may draw again: uncollected and at rest, lying in `room`, and drawn from a pool (a
-   * pedestal's or a chest's practice). Not a fixed gift of its own rule: a Roots practice (its own draws), an outer reward,
-   * a guardian's gift, a practice no pool draws (`isHandedOut`) or one with a rarity.
+   * The practices a potion may act on in `room`: uncollected and at rest, lying on a pedestal or on the floor (the room's
+   * practices finder, issue #343, shared with the duplication potions, #311). Not an outer reward, a guardian's gift or a
+   * Roots' spot, which keep their own rules. A practice given at a price is never a floor pickup, so it is never here.
    */
-  private redrawable(q: Pickup, room: number): boolean {
+  private lyingInRoom(room: number): Pickup[] {
+    return this.pickups.list.filter(q => q.type === 'item' && !q.taken && !q.flying && !q.homing && q.room === room && !!q.item
+      && !q.outerRewardId && !this.guardianGiftPickups.has(q) && !this.rootsSpots.some(r => r.pickup === q));
+  }
+
+  /** A practice the Fresh Eyes Tincture may draw again (of `lyingInRoom`): drawn from a pool (a pedestal's or a chest's
+   *  practice), never a practice no pool draws (`isHandedOut`) or one with a rarity. */
+  private redrawable(q: Pickup): boolean {
     const item = q.item;
-    return q.type === 'item' && !q.taken && !q.flying && !q.homing && q.room === room && !!item && !q.outerRewardId
-      && !this.guardianGiftPickups.has(q) && !this.rootsSpots.some(r => r.pickup === q)
-      && !isHandedOut(item) && !item.rarity && ((item.pools.treasure ?? 0) > 0 || (item.pools.boss ?? 0) > 0);
+    return !!item && !isHandedOut(item) && !item.rarity && ((item.pools.treasure ?? 0) > 0 || (item.pools.boss ?? 0) > 0);
   }
 
   /** The pool a room's lying practices are drawn from: the boss pool where the room's boss practice lies (its pedestal),
@@ -4071,6 +4082,61 @@ export class Game {
     if (!ids.length) return { acted: false, toast: 'potion.discernment-elixir.refused' };
     return this.askHeldPractice('discernment-elixir', 'potion.discernment-elixir.question', ids,
       (id, flask) => this.resolveDiscern(id, flask));
+  }
+
+  /**
+   * The Twinning Draught asks first (issue #311, PotionHost): the held-practice chooser lists every held practice that can be
+   * duplicated, the last one taken first and selected. The pick gives one more copy (`resolveTwin`); closing the card keeps the
+   * flask. Refused, flask kept, in the sandbox, during a transition, and when no held practice can be duplicated.
+   */
+  twinChosen(): PotionOutcome {
+    if (this.sandbox) return { acted: false, toast: 'potion.twinning-draught.sandbox' };
+    if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.twinning-draught.transition' };
+    const ids = duplicateChoices(this.inventory);
+    if (!ids.length) return { acted: false, toast: 'potion.twinning-draught.refused' };
+    return this.askHeldPractice('twinning-draught', 'potion.twinning-draught.question', ids,
+      (id, flask) => this.resolveTwin(id, flask));
+  }
+
+  /** The Twinning Draught's pick (issue #311): one more copy of the chosen practice; the flask is drunk. The pools do not move. */
+  private resolveTwin(id: string, flask: Flask) {
+    const r = duplicatePractice(this.inventory, id);
+    if (!r) { sfx.denied(); this.hud.toast('potion.twinning-draught.refused'); return; }
+    this.spend(flask);
+    this.showGain(id, r, false);
+  }
+
+  /**
+   * The Reflecting Draught (issue #311, PotionHost): one more copy of a practice lying uncollected in this room is taken into the
+   * hand, and the original stays where it lies. The practice the player looks at is copied, else the nearest. It asks nothing.
+   * Refused, flask kept, outside a room and when no practice lying in the room can be duplicated.
+   */
+  reflectInRoom(): PotionOutcome {
+    const room = this.room;
+    if (!this.below || room < 0) return { acted: false, toast: 'potion.reflecting-draught.outside' };
+    const target = this.reflectTarget(room);
+    if (!target?.item) return { acted: false, toast: 'potion.reflecting-draught.none' };
+    const id = target.item.id;
+    const r = this.inventory.gain(id);
+    if (!r) return { acted: false, toast: 'potion.reflecting-draught.none' };
+    this.showGain(id, r, false);
+    return { acted: true };
+  }
+
+  /** The practice a reflection copies in `room`: the nearest of those in view, else the nearest of all (undefined when none
+   *  qualifies, `isDuplicable`). */
+  private reflectTarget(room: number): Pickup | undefined {
+    const eye = this.player.eye, fwd = this.player.forward;
+    let best: Pickup | undefined, bestScore = Infinity;
+    for (const q of this.lyingInRoom(room)) {
+      if (!q.item || !isDuplicable(q.item)) continue;
+      const dx = q.x - eye.x, dy = q.y + 0.5 - eye.y, dz = q.z - eye.z;
+      const d = Math.hypot(dx, dy, dz) || 1e-6;
+      const inView = (dx * fwd.x + dy * fwd.y + dz * fwd.z) / d >= REFLECT_VIEW_COS;
+      const score = (inView ? 0 : REFLECT_OUT_OF_VIEW) + d;
+      if (score < bestScore) { best = q; bestScore = score; }
+    }
+    return best;
   }
 
   /**
