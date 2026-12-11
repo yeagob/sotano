@@ -162,6 +162,36 @@ describe('the Wanderer: the first meeting is a line (issue #468)', () => {
   });
 });
 
+describe('the Wanderer: invitation and reward (issue #868)', () => {
+  it('waits before meeting and while the invitation is open, then one followed lap gives exactly one gift', T, async () => {
+    const { g, w, move } = await world();
+    const room = w.room;
+    const before = { x: w.body.x, z: w.body.z, seq: w.seq };
+    // The player has not met it yet: it must not start an invisible lap elsewhere in the floor.
+    for (let t = 0; t < 180; t++) g.step(DT);
+    expect(Math.hypot(w.body.x - before.x, w.body.z - before.z)).toBeLessThan(0.01);
+    expect(w.seq).toBe(before.seq);
+    let bannerOpen = true;
+    const hud = g.hud;
+    g.hud = new Proxy(hud, { get: (target, key) => key === 'bannerOpen' ? bannerOpen : target[key] });
+    meet(g, w);
+    expect(w.tags.has('walking')).toBe(true);
+    const met = { x: w.body.x, z: w.body.z, seq: w.seq };
+    // Real cards stay open until dismissed: reading beyond the old two-second grace must not lose the lap.
+    for (let t = 0; t < 300; t++) g.step(DT);
+    expect(Math.hypot(w.body.x - met.x, w.body.z - met.z)).toBeLessThan(0.01);
+    expect(w.seq).toBe(met.seq);
+    expect(giftsIn(g, room)).toHaveLength(0);
+    bannerOpen = false;
+    const frames = followUntilGone(g, w, move, 1800);
+    expect(frames).toBeLessThan(1800);
+    expect(giftsIn(g, room)).toHaveLength(1);
+    move.x = 0; move.y = 0;
+    for (let t = 0; t < 180; t++) g.step(DT);
+    expect(giftsIn(g, room)).toHaveLength(1);
+  });
+});
+
 describe('the Wanderer: one lap followed gives one gift (issue #468)', () => {
   it('a player who follows one complete lap gets exactly one gift, and only at the end of the lap', T, async () => {
     const { g, w, move } = await world();
