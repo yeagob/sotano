@@ -874,7 +874,7 @@ const messages = {
   'potion.lucid-cordial.name': 'Lucid Cordial',
   'potion.lucid-cordial.effect': 'Shot speed ×1.3 for {rooms} seconds.',
   'potion.lucid-elixir.name': 'Lucid Elixir',
-  'potion.lucid-elixir.effect': 'Shot speed ×1.3 and range ×1.2 for {rooms} seconds.',
+  'potion.lucid-elixir.effect': 'Shot speed ×1.3 and straight flight ×1.2 for {rooms} seconds.',
   'potion.tender-tincture.name': 'Tender Tincture',
   'potion.tender-tincture.effect': 'Luck +0.5 for {rooms} seconds.',
   'potion.tender-cordial.name': 'Tender Cordial',
@@ -1561,7 +1561,7 @@ const messages = {
   'guilt.kicker': 'Genocide route',
   'guilt.name': 'Guilt torments you',
   'guilt.line.slain': 'You killed every being of imagination in the tree.',
-  'guilt.line.curse': 'Your damage, your jump and your pace are halved until this run ends.',
+  'guilt.line.curse': 'Your force, your jump and your pace are halved until this run ends.',
   'achievement.card.mastery': 'Mastery of the Roots: {level} of 100',
 
   // ── the mastery steps (REWARDS §7): what the new level brings ──
