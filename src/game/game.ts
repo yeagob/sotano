@@ -3280,7 +3280,7 @@ export class Game {
         const intent = { ...base, damage: ev.damage, mining: ev.mining, tags: new Set([...base.tags, ...ev.tags]) };
         this.stroke = { polarity: this.polarity, warmed: new Set(), intent, weapon };
         this.strikeDebris = STRIKE_DEBRIS[weapon];
-        return { damage: ev.damage, mining: ev.mining, reach: ev.reach, tags: ev.tags };
+        return { damage: ev.damage, mining: ev.mining, reach: ev.reach, tags: ev.tags, polarity: this.stroke.polarity };
       },
       nearestBlock: (x, y, z, range) => {
         const c = this.nearestSolid(new THREE.Vector3(x, y, z), range);
@@ -5732,12 +5732,12 @@ export class Game {
    * The positive breath's loose cubes (issue #641): every cube `reach` gives a push direction gets the positive rule
    * through `knockCube`, so it is mended or pushed exactly as a positive intention leaves it, and none is destroyed.
    */
-  private touchCubesIn(reach: (x: number, y: number, z: number) => THREE.Vector3 | null, knock: number) {
+  private touchCubesIn(reach: (x: number, y: number, z: number, index: number) => THREE.Vector3 | null, knock: number) {
     const d = this.debris;
     for (let i = 0; i < d.max; i++) {
       if (!d.isAlive(i)) continue;
       const i3 = i * 3;
-      const dir = reach(d.pos[i3], d.pos[i3 + 1], d.pos[i3 + 2]);
+      const dir = reach(d.pos[i3], d.pos[i3 + 1], d.pos[i3 + 2], i);
       if (dir) this.knockCube(i, dir, knock, 'positive');
     }
   }
