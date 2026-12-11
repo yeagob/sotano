@@ -3338,6 +3338,7 @@ export class Game {
         if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, this.stroke.intent);
       },
       clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); },
+      sweep: (points, damage) => this.wormBreath(points, damage),
       clearCubes: inside => this.clearCubesIn(inside),
       sliceCubes: (inside, along, across) => this.clearCubesIn(inside, { along, across }),
       particles: (x, y, z, c, n, s, size) => this.particles.burst(x, y, z, c, n, s, size),
@@ -3761,11 +3762,13 @@ export class Game {
       const { x: s, y: f } = this.input.move, sin = Math.sin(this.player.yaw), cos = Math.cos(this.player.yaw);
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
-    const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
-    if (was === 'telegraph' && w.state === 'breach') { sfx2.boom(); this.hud.shake(0.6); }
-    if (struck) {
-      const h = w.head, dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
-      if (this.damagePlayer(WORM.strike, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.strikePush[0], WORM.strikePush[1], dz / l * WORM.strikePush[0]);
+    w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
+    // the opening (#648): the head bursts out of the sand and rears, the cobra's first movement
+    if (was === 'telegraph' && w.state === 'rear') {
+      sfx2.boom();
+      this.hud.shake(0.6);
+      const [ex, ez] = w.emerge, gy = SURFACE_Y + t.height(Math.floor(ex), Math.floor(ez)) + 1;
+      this.particles.burstRamp(ex, gy + .3, ez, mat(MAT.sand).colors, 48, 7, .14);
     }
     // the bite (one heart on the snap; the invulnerability gates the rest) and the cobra's crush (three hearts, never the last)
     for (const hit of w.hits) {
@@ -3835,12 +3838,21 @@ export class Game {
     }
   }
 
-  /** After the body moved: the back holds it up; the dismount gives Prescience and the achievement. */
-  private wormAfter(jumped: boolean) {
+  /**
+   * After the body moved: the back holds it up; the dismount gives Prescience and the achievement. On a tame head the
+   * jump control is the worm's (#648): a press lifts its head a step, held it steps off (the dismount).
+   */
+  private wormAfter(dt: number, pressed: boolean, held: boolean) {
     const w = this.worm;
     if (!w) return;
     const wasSeated = w.seated;
-    const ride = w.support(this.player.body, jumped);
+    const seat = w.seatJump(dt, pressed, held);
+    if (seat === 'rise') {
+      const h = w.segments[0];
+      sfx3.wormRise(w.lift / WORM.raise.step);
+      if (h) this.particles.burstRamp(h.x, h.top - WORM.radius, h.z, mat(MAT.sand).colors, 14, 3, .1);
+    }
+    const ride = w.support(this.player.body, seat === 'stepOff');
     const notice = wormRideNotice(wasSeated, w.seated, ride);
     if (notice) this.hud.toast(notice);
     if (ride === 'dismounted') {
@@ -3861,13 +3873,30 @@ export class Game {
     if (!w || !this.below) return false;
     const r = w.intention(x, y, z, polarity === 'positive', damage);
     if (r === 'miss') return false;
+    this.wormAnswer(r, x, y, z, polarity);
+    return true;
+  }
+
+  /** Remember Breathing's beam along its path (#648): it calms the worm only where it meets the head from above. */
+  private wormBreath(points: readonly THREE.Vector3[], damage: number) {
+    const w = this.worm;
+    if (!w || !this.below) return;
+    const hit = w.breath(points, this.stroke.polarity === 'positive', damage);
+    if (hit) this.wormAnswer(hit.answer, hit.x, hit.y, hit.z, this.stroke.polarity);
+  }
+
+  /** What the player sees and hears when an intention or a breath meets the worm. */
+  private wormAnswer(r: 'nothing' | 'calm' | 'tame', x: number, y: number, z: number, polarity: Polarity) {
+    const w = this.worm;
+    if (!w) return;
     const h = w.segments[0];
     if (r === 'calm' || r === 'tame') {
       this.particles.burst(x, y, z, pal('light.gold'), 12, 3, 0.07);
       sfx.mend();
     }
     if (r === 'tame') {
-      this.hud.toast(w.seated ? 'worm.tamedPilot' : 'worm.tamed');
+      // the owner's rule (#648): a clear message that it now obeys, read once (the presence card, with a kicker)
+      this.hud.presenceCard('worm.name', ['worm.tamed.obeys', 'worm.tamed.controls'], undefined, 'worm.tamed.kicker');
       this.hud.flash(pal('light.gold'));
       sfx3.converted();
       if (h) this.particles.burst(h.x, h.top + 1, h.z, pal('light.core'), 40, 5, 0.1);
@@ -3875,7 +3904,6 @@ export class Game {
       this.wormDeafAt = this.time;
       sfx.denied();
     }
-    return true;
   }
 
   /** The trap's projections: five, neutral, round the body where it lands in the lava, so they burn beside it. */
@@ -8714,10 +8742,10 @@ export class Game {
     }
     // Reuse the boss slot instead of competing with the potion/status columns. Worms have no conventional HP.
     const w = this.worm, b = w ? this.player.body : undefined;
-    const worm = b ? wormFeedback(w, { dead: this.player.dead, x: b.x, z: b.z }) : null;
+    const worm = b ? wormFeedback(w, { dead: this.player.dead }) : null;
     this.hud.bossBar(worm ? { name: t(worm.tamed ? 'worm.barTamed' : 'worm.bar', {
-      n: Math.floor(worm.warmth), total: WORM.tamePower, bombs: worm.blasts, bombTotal: WORM.mouthBlasts,
-    }), ratio: worm.ratio } : null);
+      n: Math.floor(worm.warmth), total: WORM.tamePower,
+    }), ratio: worm.ratio, fill: worm.fill } : null);
   }
 
   /**
@@ -9274,6 +9302,8 @@ export class Game {
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air) => {
+        // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
+        if (below && this.worm?.seated) return null;
         const ev = this.bus.emit('jump', { velocity: v });
         if (ev.cancelled) return null;
         if (air === 0 && below && !phasing && !this.player.ghost && !this.player.flying) {
@@ -9304,7 +9334,7 @@ export class Game {
     }
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
-    if (below) this.wormAfter(inp.hit('jump'));
+    if (below) this.wormAfter(dt, inp.hit('jump'), inp.held('jump'));
     if (below) this.updateSand(dt);
     this.playerSolidBreath(dt);
     if (below && b.onGround) this.groundBand = bandOf(b.y);

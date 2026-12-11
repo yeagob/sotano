@@ -75,7 +75,7 @@ describe('the appearance: time in the desert, longer the first time, heard befor
     const { worm, body, log } = rig();
     until(worm, body, 'telegraph');
     expect(log[0]).toBe('rumble');
-    until(worm, body, 'breach');
+    until(worm, body, 'rear');
     expect(log.indexOf('rumble')).toBeLessThan(log.indexOf('crack 0'));
     expect(log.filter(l => l === 'rumble')).toHaveLength(1);
   });
@@ -106,7 +106,7 @@ describe('pattern A, the burrow ambush', () => {
     expect(burrows.length).toBe(hidden);
   });
 
-  it('reappears near the player with the crack telegraph pointing at its leap point, then leaps at them', () => {
+  it('reappears near the player with the crack telegraph pointing at where it rises, toward them', () => {
     const { worm, body, log } = rig();
     until(worm, body, 'dive', 60 * 120);
     until(worm, body, 'hidden', 60 * 60);
@@ -118,7 +118,7 @@ describe('pattern A, the burrow ambush', () => {
     expect(Math.hypot(ex - body.x, ez - body.z)).toBeCloseTo(WORM.emergeDist, 5);
     const line = worm.crackLine;
     for (let i = 1; i < line.length; i++) expect((line[i][0] - line[i - 1][0]) * worm.dir[0] + (line[i][1] - line[i - 1][1]) * worm.dir[1]).toBeGreaterThan(0);
-    // the leap goes at the player
+    // the line runs at the player
     expect(ex + worm.dir[0] * WORM.emergeDist).toBeCloseTo(body.x, 5);
     expect(ez + worm.dir[1] * WORM.emergeDist).toBeCloseTo(body.z, 5);
   });
@@ -128,7 +128,7 @@ describe('pattern B, the bite: a seeded window, jaws that snap, one heart on the
   it('each surfacing draws a bite window of 25 to 45 s from the seed: the same seed, the same windows; another surfacing, another', () => {
     const run = (seed: number) => {
       const { worm, body } = rig(seed);
-      for (let n = 0; n < 3; n++) { until(worm, body, 'breach', 60 * 120); until(worm, body, 'hidden', 60 * 120); }
+      for (let n = 0; n < 3; n++) { until(worm, body, 'rear', 60 * 120); until(worm, body, 'hidden', 60 * 120); }
       return [...worm.windows];
     };
     const a = run(5), b = run(5);
@@ -202,16 +202,13 @@ describe('pattern B, the bite: a seeded window, jaws that snap, one heart on the
   });
 });
 
-describe('pattern C, the cobra crush: tracked, wide and fast; only leaving the zone in time escapes it', () => {
-  /** Up to the moment the cobra's marker locks, with the player standing `dist` blocks from the head. */
-  function toLock(dist = 20) {
+describe('pattern C, the cobra crush: the first movement of every surfacing (#648); tracked, wide and fast', () => {
+  /** Up to the moment the opening cobra's marker locks, the player standing where the ambush found them. */
+  function toLock() {
     const r = rig();
-    until(r.worm, r.body, 'cruise');
-    const place = () => { const h = r.worm.head; r.body.x = h.x + dist; r.body.z = h.z; };
-    place();
+    until(r.worm, r.body, 'telegraph');
     let markerBefore = false;
     for (let i = 0; i < 60 * 30 && r.worm.state !== 'crush'; i++) {
-      if (r.worm.state === 'cruise') place();
       frame(r.worm, r.body);
       if (r.worm.state === 'aim' && r.worm.marker) markerBefore = true;
     }
@@ -220,18 +217,34 @@ describe('pattern C, the cobra crush: tracked, wide and fast; only leaving the z
     return r;
   }
 
-  it('rears after COBRA_AT s up, and its marker on the ground tracks the player until it locks', () => {
+  it('its first movement is the cobra: the head rises out of the sand where the cracks end, rears, then swims; no leap', () => {
     const r = rig();
-    until(r.worm, r.body, 'cruise');
-    let reared = -1;
-    for (let i = 0; i < 60 * 20 && r.worm.state === 'cruise'; i++) {
-      const h = r.worm.head;
-      r.body.x = h.x + 20; r.body.z = h.z;
+    until(r.worm, r.body, 'telegraph');
+    const seen: string[] = [];
+    let lowest = Infinity, highest = -Infinity;
+    for (let i = 0; i < 60 * 20 && r.worm.state !== 'cruise'; i++) {
       frame(r.worm, r.body);
-      reared = r.worm.upFor;
+      if (seen[seen.length - 1] !== r.worm.state) seen.push(r.worm.state);
+      if (r.worm.state === 'rear') { lowest = Math.min(lowest, r.worm.head.y); highest = Math.max(highest, r.worm.head.y); }
     }
-    expect(r.worm.state).toBe('rear');
-    expect(reared).toBeGreaterThanOrEqual(WORM.cobra.at - DT);
+    // telegraph, then the cobra's four beats in order, and only then the swim
+    expect(seen).toEqual(['telegraph', 'rear', 'aim', 'crush', 'recover', 'cruise']);
+    // it rises from under the sand to the cobra's height over it
+    expect(lowest).toBeLessThan(GROUND);
+    expect(highest).toBeGreaterThan(GROUND + WORM.cobra.height - 2);
+    // it rose where the crack line ends
+    expect(r.worm.segments.length).toBe(WORM.segments);
+    // once a surfacing: no second cobra while it swims its window
+    let again = 0;
+    const state = () => r.worm.state as string;
+    while (state() === 'cruise') { frame(r.worm, r.body); if (state() === 'rear') again++; }
+    expect(again).toBe(0);
+  });
+
+  it('its marker on the ground tracks the player until it locks', () => {
+    const r = rig();
+    until(r.worm, r.body, 'rear');
+    expect(r.worm.marker).toBeNull();
     until(r.worm, r.body, 'aim', 120);
     frame(r.worm, r.body);
     const m1 = { ...r.worm.marker! };
@@ -303,14 +316,13 @@ describe('pattern C, the cobra crush: tracked, wide and fast; only leaving the z
   });
 });
 
-describe('the leap\'s strike and push are unchanged', () => {
-  it('half a heart twice (one heart) and a push of 12 across and 7 up, once a leap, only to a body in the head\'s way', () => {
-    expect(WORM.strike).toBe(2);
-    expect(WORM.strikePush).toEqual([12, 7]);
+describe('no leap (#648): the opening strikes only with the crush', () => {
+  it('from the first crack to the swim, the only blow is the cobra\'s crush, once', () => {
     const { worm, body } = rig();
-    until(worm, body, 'breach');
-    let hits = 0;
-    for (let i = 0; i < 60 * WORM.breachS + 2; i++) if (worm.update(DT, body, true)) hits++;
-    expect(hits).toBeLessThanOrEqual(1);
+    until(worm, body, 'telegraph');
+    const blows: string[] = [];
+    while (worm.state !== 'cruise') { frame(worm, body); blows.push(...worm.hits.map(h => h.kind)); }
+    expect(blows).toEqual(['crush']);
+    expect((WORM as Record<string, unknown>).breachS).toBeUndefined();
   });
 });

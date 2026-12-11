@@ -101,7 +101,7 @@ describe('the diamond castle (#661)', () => {
         if (m.deepAt(x,z) && material!==AIR && !sheltersDesertChest(w,SURFACE_Y,x,y,z,material)) fall.remove(x,y,z);
       },
     }, BX, BZ);
-    const bx = castle.gate.x, z = castle.gate.z - (mounted ? 45 : 6), y = SURFACE_Y + castle.gate.d;
+    const bx = castle.gate.x, z = castle.gate.z - (mounted ? 45 : 3), y = SURFACE_Y + castle.gate.d;
     const body: WormBody = { x: bx, y: ground(bx, z), z, vx: 0, vy: 0, vz: 0, h: 1.8, hw: .3, onGround: true };
     const wall = () => w.get(bx, y, castle.gate.z);
     expect(wall()).toBe(MAT.diamond);

@@ -147,4 +147,6 @@ Active potion entries carry optional `seconds` and `totalSeconds`; the old `room
 
 - #737: keep the worm’s diamond refuge and remaining sand-walking seconds in the optional calm-worm snapshot fields. Old dead worms start a seeded full interval without consuming the attack RNG; a rewarded guardian never starts a replacement timer.
 
+- #648 (2026-12-11): the worm's calm bar is the calm-worm snapshot's existing `warmth` (the force of positive intentions on its head), now out of a fixed total of 2000 (1000 before). No new field and no migration: the bar is never reset or decayed, an untamed save keeps its raw `warmth` (a legacy value under 2000 stays untamed), and a saved `tamed: true` stays tame. The bar's on-screen timer (`calmAt`) and the head's rise (`lift`) are not saved.
+
 - 2026-12-10: each run's boss room has optional `allyThisRun`, absent in old saves, recording authentic conversion/reaffirmation for that floor. Reversion clears it; global dispositions and achievements never infer it.

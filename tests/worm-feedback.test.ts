@@ -1,29 +1,60 @@
 import { describe, expect, it } from 'vitest';
+import { PALETTE } from '../src/content/palette';
 import { WORM } from '../src/entities/sand-worm';
-import { wormFeedback, wormRideNotice } from '../src/game/worm-feedback';
+import { CALM_FROM, CALM_TO, calmColour, wormFeedback, wormRideNotice, type WormBarFacts } from '../src/game/worm-feedback';
 
-const player = { dead: false, x: 0, z: 0 };
-const worm = { visible: true, dead: false, tamed: false, warmth: 5, mouthBlasts: 1, rider: null, head: { x: 0, z: 0 } };
-describe('desert worm status feedback', () => {
-  it('uses the real positive and swallowed-blast counts, not fictitious HP', () => {
-    expect(wormFeedback(worm, player)).toEqual({ tamed: false, warmth: 5, blasts: 1, ratio: 5 / WORM.tamePower });
-    expect(wormFeedback({ ...worm, warmth: 1999, mouthBlasts: -2 }, player)).toEqual({ tamed: false, warmth: WORM.tamePower, blasts: 0, ratio: 1 });
+const player = { dead: false };
+/** A wild worm whose head was just hit by its rider, standing on the head. */
+const worm: WormBarFacts = { visible: true, dead: false, tamed: false, warmth: 5, rider: { seg: 0 }, clock: 10, calmAt: 10 };
+
+describe('the worm\'s calm bar (#648)', () => {
+  it('shows the real positive force over the fixed total, not fictitious HP', () => {
+    expect(wormFeedback(worm, player)).toEqual({ tamed: false, warmth: 5, ratio: 5 / WORM.tamePower, fill: calmColour(5 / WORM.tamePower) });
+    expect(wormFeedback({ ...worm, warmth: WORM.tamePower * 3 }, player)).toMatchObject({ warmth: WORM.tamePower, ratio: 1 });
   });
-  it('fills an already allied worm’s bar without rewriting its historical count', () => {
+
+  it('shows only while taming is under way: from the first counted hit, while the rider stays on the head, and a moment after', () => {
+    // seen but never hit: no bar, even with the rider on the head
+    expect(wormFeedback({ ...worm, warmth: 0, calmAt: -Infinity }, player)).toBeNull();
+    // the rider climbed down: the bar lingers BAR_LINGER_S after the last hit, then goes
+    const off = { ...worm, rider: { seg: 4 } };
+    expect(wormFeedback({ ...off, clock: 10 + WORM.barLingerS }, player)).not.toBeNull();
+    expect(wormFeedback({ ...off, clock: 10 + WORM.barLingerS + 0.1 }, player)).toBeNull();
+    expect(wormFeedback({ ...off, rider: null, clock: 99 }, player)).toBeNull();
+    // back on the head with progress kept: it shows again (useful), no new hit needed
+    expect(wormFeedback({ ...worm, clock: 99 }, player)).not.toBeNull();
+  });
+
+  it('a tame worm shows a full bar, "it obeys you", only while the rider steers from its head', () => {
+    expect(wormFeedback({ ...worm, tamed: true, warmth: WORM.tamePower }, player)).toMatchObject({ tamed: true, ratio: 1, fill: calmColour(1) });
+    expect(wormFeedback({ ...worm, tamed: true, rider: { seg: 3 } }, player)).toBeNull();
+    // an older tame save keeps its historical count; the bar is still full
     const legacy = { ...worm, warmth: 12, tamed: true };
     expect(wormFeedback(legacy, player)).toMatchObject({ tamed: true, warmth: 12, ratio: 1 });
     expect(legacy.warmth).toBe(12);
-    expect(wormFeedback({ ...legacy, tamed: false }, player)).toMatchObject({ warmth: 12, ratio: 12 / WORM.tamePower });
   });
-  it('hides for a hidden, dead or distant worm and for a dead player, but not a rider', () => {
+
+  it('hides for a hidden or dead worm and for a dead player', () => {
     expect(wormFeedback(null, player)).toBeNull();
     expect(wormFeedback({ ...worm, visible: false }, player)).toBeNull();
     expect(wormFeedback({ ...worm, dead: true }, player)).toBeNull();
-    expect(wormFeedback(worm, { ...player, dead: true })).toBeNull();
-    const distant = { ...worm, head: { x: 129, z: 0 } };
-    expect(wormFeedback(distant, player)).toBeNull();
-    expect(wormFeedback({ ...distant, rider: {} }, player)).not.toBeNull();
+    expect(wormFeedback(worm, { dead: true })).toBeNull();
   });
+
+  it('its colour goes from cold.body when empty to light.gold when full, both palette tokens', () => {
+    expect(CALM_FROM).toBe('cold.body');
+    expect(CALM_TO).toBe('light.gold');
+    expect(calmColour(0)).toBe(PALETTE[CALM_FROM].toUpperCase());
+    expect(calmColour(1)).toBe(PALETTE[CALM_TO].toUpperCase());
+    expect(calmColour(-1)).toBe(calmColour(0));
+    expect(calmColour(2)).toBe(calmColour(1));
+    // a visible progression: the half-way colour is neither end
+    const mid = calmColour(0.5);
+    expect(mid).not.toBe(calmColour(0));
+    expect(mid).not.toBe(calmColour(1));
+    expect(mid).toMatch(/^#[0-9A-F]{6}$/);
+  });
+
   it('distinguishes climbing on the back from acquiring steering, without repeated notices', () => {
     expect(wormRideNotice(false, false, 'mounted')).toBe('worm.riding');
     expect(wormRideNotice(false, true, 'mounted')).toBe('worm.piloting');

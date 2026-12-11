@@ -227,7 +227,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(resumed.appearances).toBe(appearances);
     expect(resumed.rewarded).toBe(rewarded);
     expect(h.g.player.hp).toBe(before);
-    expect(resumed.struck).toBe(false);
+    expect(resumed.hits).toEqual([]); // no blow from a tame worm (#648: the old leap's strike is gone)
     h.g.newRun(encodeSeed(42), undefined, { genVersion: 51 });
     const legacy = (h.g as Any).worm;
     legacy.state = 'cruise'; legacy.tamed = true;

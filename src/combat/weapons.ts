@@ -40,6 +40,8 @@ export interface WeaponHost {
   /** Optional placement on a beam contact; returning true ends this activation's copy budget. */
   affirmBeam?(hit: VoxelHit): boolean;
   hit(id: number, damage: number, kx: number, kz: number, source: string): void;
+  /** Optional: the beam's path this tick and its damage, for a body that is not a voxel or a target (the worm, #648). */
+  sweep?(points: readonly THREE.Vector3[], damage: number): void;
   clearProjectiles(inside: (x: number, y: number, z: number) => boolean): void;
   /** Destroys the loose cubes for which `inside` is true (bombs in reach go off): a strike never
    *  leaves the rubble it made standing in the way. */
@@ -580,6 +582,7 @@ export class Beam implements Weapon {
         const dir = along.lengthSq() > 1e-12 ? along.normalize() : ray.dir;
         this.host.hit(t.id, this.spec.damage * ray.share, dir.x, dir.z, 'beam');
       }
+      this.host.sweep?.(pts, this.spec.damage * ray.share);
       this.host.clearProjectiles((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.5);
       this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
     }

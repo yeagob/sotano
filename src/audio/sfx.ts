@@ -666,6 +666,17 @@ export const sfx3 = {
     noise(0.25, 0.12, jitter(500), 1.2, master, 0.005);
     notes([chakraPitch(0) * 2, chakraPitch(4) * 2, chakraPitch(0) * 4], 0.09, 1.1, 'sine', 0.06, 0, master, 0.12);
   }),
+  /**
+   * The tame worm lifts its head at the rider's jump (#648), step 1 to 3: a grain of sand that breaks loose
+   * (transient), a low body that glides up, a fifth higher at each step, and the sand that pours off its back (tail).
+   */
+  wormRise: (step = 1) => voice('sfx3.wormRise', () => {
+    const k = Math.max(1, Math.min(3, step));
+    noise(0.05, 0.22, jitter(900), 1.1, master, 0.003);
+    tone(jitter(70 * Math.pow(1.5, k - 1)), 0.42, 'sine', 0.26, 1.5, master, 0.01);
+    tone(jitter(140 * Math.pow(1.5, k - 1)), 0.3, 'triangle', 0.06, 1.5, master, 0.02);
+    noise(0.55, 0.1, jitter(2400), 0.7, master, 0.08, 0.12, 'highpass');
+  }),
   /** The boss's practice appears: a rising, open chord. */
   reveal: () => notes([392, 587, 784, 1175], 0.12, 0.5, 'sine', 0.12),
   /** Water meets fire or lava: a hiss of steam (louder for a quench). */
