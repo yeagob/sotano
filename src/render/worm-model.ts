@@ -20,8 +20,9 @@ export const GAP = 0.02;
 
 /** The body's colours: the pale stone of the desert, a lighter top (ART-GUIDE §2, the world's side). */
 export const BODY = { top: 'limestone.hi', flank: 'limestone.base', belly: 'limestone.dark' } as const satisfies Record<string, PalToken>;
-/** The head's colours: copper, so the head reads apart from the body by hue and value (sotano-art, owner 2026-11-28). */
-export const HEAD = { top: 'copper.hi', flank: 'copper.base', belly: 'copper.dark' } as const satisfies Record<string, PalToken>;
+/** The head's colours: a dark copper, so the head reads apart from the body by hue and value (sotano-art, owner
+ *  2026-11-28), and dark enough (red at most 55) that one and two swallowed blasts (+100 red each, #648) read apart. */
+export const HEAD = { top: 'darkcopper.hi', flank: 'darkcopper.base', belly: 'darkcopper.dark' } as const satisfies Record<string, PalToken>;
 /** The joints, and the joints of a tame worm (the player's gold: the light that calmed it). While positive intentions
  *  calm a wild worm its joints blend from cold to this gold (#648, worm-feedback.ts wormCalmShade). */
 export const JOINT_TOKEN: PalToken = 'mat.ashlar.dark';

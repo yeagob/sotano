@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../src/content/palette';
+import { HEAD } from '../src/render/worm-model';
 import { Rng } from '../src/core/rng';
 import { SandWorm, WORM, type WormBody } from '../src/entities/sand-worm';
 import { BLAST_RED, blastRedden, CALM_FROM, CALM_TO, calmColour, wormCalmShade, wormRideNotice, wormSlot, type WormCalmFacts, type WormSlotFacts } from '../src/game/worm-feedback';
@@ -71,9 +72,18 @@ describe('each swallowed blast reddens the head (#648, owner)', () => {
     expect(red(blastRedden(base, 2))).toBe(0x20 + 200);
     expect(blastRedden(base, 2).slice(3)).toBe('2020');
     expect(red(blastRedden(base, 3))).toBe(255);
-    // the head's copper: its flank 0xB0 reaches the top of the channel at the first blast
-    expect(red(blastRedden(PALETTE['copper.dark'], 1))).toBe(0x8A + 100);
-    expect(red(blastRedden(PALETTE['copper.dark'], 2))).toBe(255);
+  });
+
+  it('the head\'s dark copper keeps zero, one and two blasts apart on every face (owner, #648)', () => {
+    for (const f of ['top', 'flank', 'belly'] as const) {
+      const base = PALETTE[HEAD[f]], r0 = red(base);
+      expect(r0, f).toBeLessThanOrEqual(255 - 2 * BLAST_RED);
+      expect(red(blastRedden(base, 1)), f).toBe(r0 + 100);
+      expect(red(blastRedden(base, 2)), f).toBe(r0 + 200);
+    }
+    expect([0, 1, 2].map(n => blastRedden(PALETTE[HEAD.top], n))).toEqual(['#37251A', '#9B251A', '#FF251A']);
+    expect([0, 1, 2].map(n => blastRedden(PALETTE[HEAD.flank], n))).toEqual(['#2C1D14', '#901D14', '#F41D14']);
+    expect([0, 1, 2].map(n => blastRedden(PALETTE[HEAD.belly], n))).toEqual(['#21160F', '#85160F', '#E9160F']);
   });
 
   it('is separate from the calm: blasts never change the calm colour, and taming still works after two', () => {
