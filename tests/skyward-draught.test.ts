@@ -236,18 +236,25 @@ describe('the Skyward Draught: refusals keep the flask and emit nothing', () => 
     expect(g.hud.presenceOfferCard).not.toHaveBeenCalled();
   });
 
-  it('is refused while a fight seals a room, and the card does not open', () => {
-    const g = rig([SKYWARD], 0, DEEP_Y, { roomState: new Map([[7, { sealed: true, cleared: false, started: true }]]) });
-    g.drink();
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.skyward-draught.sealed');
-    expect(g.hud.presenceOfferCard).not.toHaveBeenCalled();
-    expect(g.player.hand).toEqual([SKYWARD]);
-  });
+  it('works during a fight: a sealed room does not hold the player, the card opens and the flask waits', () => {
+    const g = rig([SKYWARD], 0, DEEP_Y, { roomState: new Map([[7, { sealed: true, cleared: false, started: true }]]) });
+    g.drink();
+    expect(g.hud.presenceOfferCard).toHaveBeenCalled();
+    expect(g.player.hand).toEqual([SKYWARD]);
+  });
+
+  it('is refused while the Ego ending holds the player, and the card does not open', () => {
+    const g = rig([SKYWARD], 0, DEEP_Y, { egoGodsVisual: true });
+    g.drink();
+    expect(g.hud.toast).toHaveBeenCalledWith('potion.skyward-draught.ego');
+    expect(g.hud.presenceOfferCard).not.toHaveBeenCalled();
+    expect(g.player.hand).toEqual([SKYWARD]);
+  });
 
   it('is refused during the Ego ending, which never leads back through the cloud realm', () => {
     const g = rig([SKYWARD], 0, DEEP_Y, { egoWorld: {} });
     g.drink();
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.skyward-draught.sealed');
+    expect(g.hud.toast).toHaveBeenCalledWith('potion.skyward-draught.ego');
     expect(g.player.hand).toEqual([SKYWARD]);
     expect(g.gate.start).not.toHaveBeenCalled();
   });
@@ -265,18 +272,17 @@ describe('the Skyward Draught: refusals keep the flask and emit nothing', () => 
     expect(g.hud.presenceOfferCard).not.toHaveBeenCalled();
   });
 
-  it('a card answered after the moment has passed (a fight began) refuses and keeps the flask', () => {
-    const g = rig([SKYWARD], 0, DEEP_Y);
-    g.drink();
-    g.roomState.set(7, { sealed: true, cleared: false, started: true });
-    g.resolvePresenceOffer(true);
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.skyward-draught.sealed');
-    expect(g.player.hand).toEqual([SKYWARD]);
-    expect(g.gate.start).not.toHaveBeenCalled();
-  });
+  it('a card answered after a fight began still travels: nothing holds the player', () => {
+    const g = rig([SKYWARD], 0, DEEP_Y);
+    g.drink();
+    g.roomState.set(7, { sealed: true, cleared: false, started: true });
+    g.resolvePresenceOffer(true);
+    expect(g.gate.start).toHaveBeenCalled();
+    expect(g.player.hand).toEqual([]);
+  });
 
   it('the rule itself: a refusal is the first that holds, in the order the player is told about them', () => {
-    const open = { sandbox: false, transition: false, sealed: false, here: false };
+    const open = { sandbox: false, transition: false, ego: false, here: false };
     expect(travelRefusal(open)).toBeNull();
     expect(travelRefusal({ ...open, sandbox: true, transition: true })).toBe('sandbox');
     expect(travelRefusal({ ...open, here: true })).toBe('here');
@@ -288,7 +294,7 @@ describe('the Skyward Draught: its text', () => {
   it('has its name, effect, question, answers, controls and refusals in English and Spanish, with no medicine word', () => {
     const banned = /\b(cur(e|es|ed|a|as|ar|ación)|treatment|therap\w*|terapia\w*|medicin\w*|medicat\w*|medicament\w*|tratamiento\w*|doses?|dosis)\b/i;
     const keys = [
-      'name', 'effect', 'question', 'go', 'stay', 'controls', 'controls.pad', 'controls.touch', 'sandbox', 'transition', 'sealed', 'here',
+      'name', 'effect', 'question', 'go', 'stay', 'controls', 'controls.pad', 'controls.touch', 'sandbox', 'transition', 'ego', 'here',
     ].map(k => `potion.skyward-draught.${k}`);
     for (const [lang, cat] of [['en', EN], ['es', ES]] as const) {
       for (const key of keys) {

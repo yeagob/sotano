@@ -81,7 +81,7 @@ Status: decided (the owner, 2026-12-10, second batch). Three travel potions: the
 - **Spent on use.** The flask leaves the hand when the journey happens. A refusal or a "Not yet" keeps it.
 - **No limit.** A travel potion can be drunk any number of times in a run; each flask is one journey. Nothing is recorded in the run state.
 - **From anywhere.** It works from any floor and from any place on the surface, as well as from the tree, the sky and Totality, through the realm loader.
-- **Refused, flask kept:** in the sandbox, during a realm transition, while a room is sealed by a fight (proposal, to confirm), and when the player already stands at the destination (within a few blocks of the arrival point).
+- **Refused, flask kept:** in the sandbox, during a realm transition, in the Ego ending (see below), and when the player already stands at the destination (within a few blocks of the arrival point).
 
 ## Starlight Draught (issue #398)
 
@@ -102,7 +102,7 @@ Status: built in code, waits for the owner's acceptance.
 Status: built in code, waits for the owner's acceptance.
 
 - **Built as:** `src/content/travel.ts` (the `TravelTarget` data, `ROOTS` = floor 0, the refusal rule `travelRefusal`); `Game.askTravel` (the offer card, the refusals), `Game.resolveTravel` (the answer: spends the flask, then `Game.travelTo`); `Game.travelTo` starts the realm gate. Between the sky and the dungeon the gate's `passRealm` swaps the two worlds (the passage the sky already uses, `sotano-realms` §4); inside the dungeon `Game.placeWithin` places the player with no system swapped. The realm loader (`RealmLoader.enter`) builds only the dimension; the dungeon and the sky are voxel worlds the gate swaps, so the travel does not go through the loader. The disposal test is the existing dungeon-and-sky round trip (`tests/realm-roundtrip.test.ts`): the Homeward Draught adds no realm.
-- **"A fight"** (the refusal) is a room sealed by its projections, a challenge in progress, or a boss still standing. Since issue #785 the Ego ending (`egoWorld`, `egoGodsVisual`) is refused the same way: that ending never leads back through the cloud realm.
+- **A fight does not hold the player** (owner, 2026-12-11): a travel potion takes the player out of a sealed room, a challenge or a boss fight. The Ego ending (`egoWorld`, `egoGodsVisual`) is refused, with its own copy ("Not while the Ego ending holds you."): that ending never leads back through the cloud realm, and the owner plans to make the trip there leave the inventory empty.
 - **Name:** Homeward Draught, *Brebaje del regreso*. **Id:** `homeward-draught`. **Path:** emotion. **Liquid:** `mat.root.hi`. **Tier:** 2.
 - **Effect:** takes the player to the Roots, floor 0, at the place where a run begins. The run goes on: practices, hand, hearts, keys and active potions stay. It works from any floor, the surface, the tree, the sky and Totality.
 - **Asks first:** "Go back to the Roots?" with "Go home" and "Not yet" (offer card). "Not yet" keeps the flask.
@@ -292,7 +292,7 @@ Each has the default this register builds with.
 | 2 | Are new potions brewed only, never found in chests and crates? | Answered (2026-12-10): no, they are found too, by tier |
 | 3 | Does the Starlight Draught heal, as the star heart does? | No |
 | 4 | Is the Homeward Draught spent, and does it ask first? | Answered (2026-12-10): spent on use, no limit per run; it asks first (default) |
-| 5 | May travel and reroll potions be drunk during a sealed fight? | Travel no; rerolls yes |
+| 5 | May travel and reroll potions be drunk during a sealed fight? | Travel yes (owner, 2026-12-11: potions are the way out of a fight); rerolls yes |
 | 6 | Does one Homeward Draught also answer "the base of the tree" in #379? | Yes; the surface and the sky have their own potions |
 | 7 | #430 said "not a vegan potion": keep the vegan route? | Answered: every potion has a vegan route |
 | 8 | Which pool do held rerolls draw from? | The treasure pool |

@@ -6860,13 +6860,13 @@ export class Game {
     return { acted: false, asked: true };
   }
 
-  /** Why a travel cannot act now (issue #430), or null. Refused: the sandbox, a realm transition, a fight that seals a room
-   *  (and the Ego ending, which never leads back through the cloud realm: skyGate), the place itself. */
+  /** Why a travel cannot act now (issue #430), or null. Refused: the sandbox, a realm transition, the Ego ending (which never
+   *  leads back through the cloud realm: skyGate), the place itself. A fight does not hold the player: the potion takes them out. */
   private travelBlocked(target: TravelTarget): TravelRefusal | null {
     return travelRefusal({
       sandbox: !!this.sandbox,
       transition: this.transitioning || !!this.dimension,
-      sealed: this.fightHolds() || !!this.egoWorld || this.egoGodsVisual,
+      ego: !!this.egoWorld || this.egoGodsVisual,
       here: this.travelHere(target),
     });
   }
@@ -6881,12 +6881,6 @@ export class Game {
     return this.below && bandOf(this.player.body.y) === target.floor;
   }
 
-  /** A fight holds the player where it is: a room sealed by its projections, a challenge in progress, a boss still standing. */
-  private fightHolds(): boolean {
-    return [...this.roomState.values()].some(st => st.sealed && !st.cleared)
-      || [...this.challenges.values()].some(c => c.active)
-      || [...this.bossRooms.values()].some(b => b.spawned && !b.defeated);
-  }
 
   /**
    * The travel seam (issue #430): takes the player to the target's place through the realm gate. Between the sky and the
