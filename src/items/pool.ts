@@ -204,6 +204,9 @@ export class ItemPools {
 
   isTaken(id: string) { return this.taken.has(id); }
 
+  /** Whether a copy of this practice lies out in the world: a reservation (a pedestal's) or a taken one (issue #347). */
+  isOut(id: string) { return this.taken.has(id) || this.reservedIds.has(id); }
+
   /** What play changed in the pools (RUN-SAVE §6.2): the items taken and the reservations still standing. */
   exportState(): PoolState {
     return { taken: [...this.taken], reserved: [...this.reserved], reservedIds: [...this.reservedIds] };
@@ -327,4 +330,34 @@ export function rerollPractice(inventory: Inventory, pools: ItemPools, id: strin
   if (!r) return null;
   for (const copy of copies.slice(0, -1)) inventory.loseCopy(copy.uid);
   return r;
+}
+
+/** The highest quality the Elixir of Choice offers: its register says "Tier 4 or below" (issue #347). */
+export const CHOICE_MAX_QUALITY = 4;
+
+/**
+ * The practices the Elixir of Choice may hand out (issue #347), by id, the lowest quality first (content order inside one
+ * quality). Every practice of the treasure pool up to `maxQuality`, except: a rarity (`isRerollable`), a practice no pool
+ * draws (`isHandedOut`), and a practice that does not stack (`stackable: false`) which is held or lies out in the world. A
+ * stackable practice is always listed: a second copy is a stack. Empty when none qualifies. Draws nothing: the player picks.
+ */
+export function choiceOffers(items: readonly ItemDef[], inventory: Inventory, pools: ItemPools, maxQuality = CHOICE_MAX_QUALITY): string[] {
+  const held = new Set(inventory.items.map(c => c.def.id));
+  return items
+    .filter(item => isRerollable(item) && (item.pools.treasure ?? 0) > 0 && item.quality <= maxQuality
+      && (isStackable(item) || (!held.has(item.id) && !pools.isOut(item.id))))
+    .sort((a, b) => a.quality - b.quality)
+    .map(item => item.id);
+}
+
+/**
+ * The Elixir of Choice's gain (issue #347): one copy of the chosen practice `id` is gained through `Inventory.gain`, and the
+ * pool rule of a pickup applies (`gained`). Null, with nothing changed, when the practice is not in the catalogue or the
+ * inventory refuses it. The caller does the feedback (`Game.showGain`).
+ */
+export function gainChosen(inventory: Inventory, pools: ItemPools, id: string): GainResult | null {
+  const gain = inventory.gain(id);
+  if (!gain) return null;
+  pools.gained(gain.instance.def);
+  return gain;
 }

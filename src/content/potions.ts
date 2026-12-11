@@ -25,6 +25,7 @@ export const POTION_IDS = [
   'surface-draught',
   'fresh-eyes-tincture',
   'discernment-elixir',
+  'elixir-of-choice',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
@@ -60,6 +61,8 @@ export interface PotionHost {
   shedAll(): PotionOutcome;
   /** Asks which held practice goes on the held-practice chooser and replaces it by a new draw (issue #346): `asked`, or a refusal. */
   rerollChosen(): PotionOutcome;
+  /** Asks which practice of the treasure pool, up to quality 4, the player takes into the hand (issue #347): `asked`, or a refusal. */
+  chooseAnyPractice(): PotionOutcome;
   /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
   askTravel(potion: PotionId, target: TravelTarget): PotionOutcome;
 }
@@ -118,6 +121,8 @@ const shed: PotionAction = host => host.shedAll();
 const goSurface: PotionAction = host => host.askTravel('surface-draught', SURFACE);
 /** The Discernment Elixir's action: the held-practice chooser, then the chosen practice is rerolled (issue #346). */
 const chooseReroll: PotionAction = host => host.rerollChosen();
+/** The Elixir of Choice's action: the chooser lists the treasure, and the pick is gained (issue #347). */
+const chooseAny: PotionAction = host => host.chooseAnyPractice();
 
 /** The chance weight of a potion of each tier in a chest's draw (issue #398): 6, 3 and 1. */
 export const CHEST_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 6, 2: 3, 3: 1 };
@@ -165,6 +170,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'surface-draught': potion('surface-draught', 'body', 'mat.grass.base', INSTANT, 2, { action: goSurface }),
   'fresh-eyes-tincture': potion('fresh-eyes-tincture', 'mind', 'ore.quicksilver.hi', INSTANT, 2, { action: redrawRoomPractices }),
   'discernment-elixir': potion('discernment-elixir', 'mind', 'ore.tin.hi', INSTANT, 3, { action: chooseReroll }),
+  'elixir-of-choice': potion('elixir-of-choice', 'will', 'mat.starresin.hi', INSTANT, 3, { action: chooseAny }),
 };
 
 /** Every potion that is drunk from a bottle: the whole list without the meals. */
