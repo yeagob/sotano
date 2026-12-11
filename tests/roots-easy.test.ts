@@ -190,7 +190,7 @@ describe('a walker with no blocks crosses the easy Roots (EASY-LAYOUT §9.2)', (
 describe('the option off is the teaching layout, byte for byte (EASY-LAYOUT §9.3–§9.4)', () => {
   it('floor 0, its band, the world and floors 1 to 9 equal the recorded baseline when the option is absent or false', () => {
     for (const seed of SEEDS) for (const level of [0, 22]) for (const carve of [{ mastery: level }, { mastery: level, easyRoots: false }]) {
-      const run = buildRun(seed, undefined, undefined, carve);
+      const run = buildRun(seed, undefined, undefined, { ...carve, generation: 56 });
       const pinned = BASELINE[`${seed}/${level}`];
       const where = `seed ${seed}, level ${level}, ${JSON.stringify(carve)}`;
       expect(fnv(shape(run.floors[0])), `${where}: floor 0`).toBe(pinned.shape);

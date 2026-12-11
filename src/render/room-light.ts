@@ -83,7 +83,10 @@ function smooth(a: number, b: number, x: number) {
 }
 
 /** A room as the light knows it: its box (interior faces) and its floor number. */
+const TEMPLE_MOOD: FloorMood = { ambient: 0.56, fire: 'light.ember', reach: 2.1, energy: 1.25 };
+
 export interface LitRoom {
+  readonly centralTemple?: boolean;
   readonly id: number;
   readonly floor: number;
   readonly x0: number; readonly z0: number; readonly x1: number; readonly z1: number;
@@ -234,7 +237,7 @@ export class RoomLight {
       else { this.uBounds[i]!.set(0, 0, 0, 0); this.uSpans[i]!.set(0, -1, 0); }
     }
     // the floor's mood eases in as the eye changes floor, so a stair never snaps the light
-    const mood = moodOf(near[0]?.floor ?? 0);
+    const mood = near[0]?.centralTemple ? TEMPLE_MOOD : moodOf(near[0]?.floor ?? 0);
     const k = this.moodSet ? MOOD_EASE : 1;
     this.moodSet = true;
     this.uMood.x += (mood.ambient - this.uMood.x) * k;

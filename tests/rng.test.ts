@@ -226,12 +226,12 @@ describe('golden seed', () => {
     });
     let h = 0x811c9dc5;
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-    // G56 changes exterior harbour geometry only, not the dungeon draws.
-    expect([GEN_VERSION, h.toString(16)]).toEqual([57, GOLDEN]);
+    // G58 moves the fifth crown and its receiving room.
+    expect([GEN_VERSION, h.toString(16)]).toEqual([58, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
-const GOLDEN = '5e348cc1';
+const GOLDEN = 'b5bbdbd0';
 
 it('only a valid versioned v50–v52 link starts a legacy generator', () => {
   const code = encodeSeed(42);
@@ -242,7 +242,8 @@ it('only a valid versioned v50–v52 link starts a legacy generator', () => {
   expect(sharedGeneration(code, '54')).toBe(54);
   expect(sharedGeneration(code, '55')).toBe(55);
   expect(sharedGeneration(code, '56')).toBe(56);
-  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49'], [code, '58']]) {
-    expect(sharedGeneration(seed, v)).toBe(57);
+  expect(sharedGeneration(code, '57')).toBe(57);
+  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49'], [code, '59']]) {
+    expect(sharedGeneration(seed, v)).toBe(58);
   }
 });

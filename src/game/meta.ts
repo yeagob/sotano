@@ -48,6 +48,8 @@ export interface MetaState {
   /** The bosses the player left on their side, by boss id (issue #537): a boss that was persuaded stays allied in every later
    *  run, and one turned hostile again is recorded as hostile. Only bosses the player has changed are kept; a boss without an
    *  entry is hostile (the default). Optional: absent means none. */
+  /** Reconciled encounters, keyed by Tree floor and home cell in its fixed plan. */
+  alliedRooms?: string[];
   bosses?: Record<string, BossStance>;
 }
 
@@ -129,6 +131,10 @@ function clean(input: unknown): MetaState {
     for (const [id, n] of Object.entries(o.counts)) {
       if (typeof n === 'number' && Number.isInteger(n) && n >= 0) s.counts[id] = n;
     }
+  }
+  if (Array.isArray(o.alliedRooms)) {
+    const rooms = [...new Set(o.alliedRooms.filter((k): k is string => typeof k === 'string' && /^[1-5]\/[0-6]\/[0-6]$/.test(k)))];
+    if (rooms.length) s.alliedRooms = rooms;
   }
   if (isObj(o.bosses)) {
     const bosses: Record<string, BossStance> = {};
@@ -226,6 +232,8 @@ export function mergeMeta(stored: MetaState, mine: MetaState): MetaState {
   if (requests > 0) out.requests = requests;
   // the Echo's place is the tab's own latest word: a death writes it, meeting the Echo forgets it (ECHO.md)
   if (mine.fade) out.fade = copyFade(mine.fade);
+  const rooms = [...new Set([...(stored.alliedRooms ?? []), ...(mine.alliedRooms ?? [])])];
+  if (rooms.length) out.alliedRooms = rooms;
   const firsts = unionFirsts(stored.firsts, mine.firsts);
   if (firsts) out.firsts = firsts;
   // a boss's disposition is the later word about it, from either tab (issue #537)
@@ -269,6 +277,7 @@ export function adoptMeta(target: LoadedMeta, from: MetaState): void {
   if (from.requests) target.requests = from.requests; else delete target.requests;
   if (from.fade) target.fade = copyFade(from.fade); else delete target.fade;
   if (from.firsts) target.firsts = unionFirsts(from.firsts, undefined); else delete target.firsts;
+  if (from.alliedRooms) target.alliedRooms = [...from.alliedRooms]; else delete target.alliedRooms;
   if (from.bosses) target.bosses = copyBosses(from.bosses); else delete target.bosses;
 }
 
@@ -284,6 +293,7 @@ export function resetMeta(s: LoadedMeta, store: MetaStore = browserStore): Loade
   // the Echo's place is a dweller's memory, not the Roots: it is kept (ECHO.md)
   if (s.fade) out.fade = copyFade(s.fade);
   // the bosses the player left on their side are the world's memory too, not the Roots' (issue #537): they are kept
+  if (s.alliedRooms) out.alliedRooms = [...s.alliedRooms];
   if (s.bosses) out.bosses = copyBosses(s.bosses);
   if (s.readOnly || loadMeta(store).readOnly) { out.readOnly = true; return out; }
   try { store.write(JSON.stringify(clean(out))); } catch { /* not remembered */ }

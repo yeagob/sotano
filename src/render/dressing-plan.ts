@@ -19,6 +19,7 @@ export interface DressingRoom {
 
 /** What the planner asks of the world: solid blocks and element bytes, by world coordinates. */
 export interface DressingWorld {
+  untouched?(x: number, y: number, z: number): boolean;
   solid(x: number, y: number, z: number): boolean;
   elemAt(x: number, y: number, z: number): number;
 }

@@ -123,6 +123,7 @@ export function homeAt(t: RoomTemplate, flipX = false, flipZ = false): [number, 
 export function doorApproach(t: RoomTemplate): Partial<Record<'N' | 'S' | 'E' | 'W', [number, number][]>> {
   const [sx, sz] = t.size ?? [1, 1], [hx, hz] = t.home ?? [0, 0], [oc, or] = homeAt(t);
   const out: Partial<Record<'N' | 'S' | 'E' | 'W', [number, number][]>> = {};
+  if (t.id === 'central-temple') return { S: DOOR_APPROACH.S.map(([c, r]) => [c + oc, r + 2 * or]) };
   const edge = { N: hz === 0, S: hz === sz - 1, W: hx === 0, E: hx === sx - 1 };
   for (const side of ['N', 'S', 'W', 'E'] as const) if (edge[side]) out[side] = DOOR_APPROACH[side].map(([c, r]) => [c + oc, r + or]);
   return out;
@@ -1035,6 +1036,13 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
     ] }],
   },
   {
+    // Nine cells make one continuous arena. Its only doorway is on the outer south wall.
+    id: 'central-temple', types: ['boss'], floors: [5, 5], size: [3, 3], home: [1, 1],
+    mirror: false, height: 8, ceiling: 'cross', bossStart: 'far',
+    rows: Array.from({ length: 25 }, (_, z) => z === 12 ? '.'.repeat(21) + 'H' + '.'.repeat(21)
+      : z === 3 ? '.'.repeat(21) + 'T' + '.'.repeat(21) : '.'.repeat(43)),
+  },
+  {
     // an antechamber split by a river of lava: the doors are walled off north and south, and the
     // key may wait across the river
     id: 'antechamber', types: ['normal'], floors: [6, 9], size: [2, 1], mirror: false, weight: 3, height: 7, rows: [
@@ -1522,7 +1530,8 @@ export function validateTemplate(t: RoomTemplate): string[] {
   const errs: string[] = [];
   const [TW, TD] = templateDims(t);
   const [SX, SZ] = t.size ?? [1, 1], [HX, HZ] = t.home ?? [0, 0];
-  if (![SX, SZ].every(n => Number.isInteger(n) && n >= 1 && n <= 2)) errs.push(`${t.id}: size must be 1–2 cells each way`);
+  const templeFootprint = t.id === 'central-temple' && SX === 3 && SZ === 3;
+  if (!templeFootprint && ![SX, SZ].every(n => Number.isInteger(n) && n >= 1 && n <= 2)) errs.push(`${t.id}: size must be 1–2 cells each way`);
   // a vault's shell turns to obsidian box by box: it keeps to one cell
   if (t.types.includes('vault') && SX * SZ > 1) errs.push(`${t.id}: a vault keeps to one cell`);
   if (!(HX >= 0 && HX < SX && HZ >= 0 && HZ < SZ)) errs.push(`${t.id}: home ${HX},${HZ} is outside its size`);

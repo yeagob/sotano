@@ -217,6 +217,7 @@ export interface GameEvents {
   /** The deep desert's worm died of the third explosion in its mouth (worm-desert/WORM.md, issue #354): the kill that gives
    *  Prescience. `blasts` is the explosions it swallowed. Once per run at most, by the game. React only. */
   wormKilled: { blasts: number };
+  treeReconciled: { kind: 'floor' | 'five-bosses' };
   photoPanelFull: { photos: number };
 }
 

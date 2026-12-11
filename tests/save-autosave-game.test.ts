@@ -150,9 +150,9 @@ describe('the autosave in a whole Game (#497)', () => {
     const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
     second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(new RegExp(`v57$`));
+    expect(second.g.seedLabel).toMatch(new RegExp(`v58$`));
     expect(settle(second.g)).toBeNull();
-    expect(second.g.snapshot(9200)?.header.genVersion).toBe(57);
+    expect(second.g.snapshot(9200)?.header.genVersion).toBe(58);
     kept(store);
   });
 
@@ -164,7 +164,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(orig.header.genVersion).toBe(51);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
-    expect(first.g.seedLabel).toMatch(new RegExp(`v57$`));
+    expect(first.g.seedLabel).toMatch(new RegExp(`v58$`));
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
     if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
     expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });

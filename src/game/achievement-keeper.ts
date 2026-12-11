@@ -134,6 +134,14 @@ export class AchievementKeeper {
     this.save();
   }
 
+  roomAllied(key: string): boolean { return this.record.alliedRooms?.includes(key) ?? false; }
+
+  recordRoom(key: string): void {
+    if (!this.live || this.record.readOnly || this.roomAllied(key)) return;
+    this.record.alliedRooms = [...(this.record.alliedRooms ?? []), key];
+    this.save();
+  }
+
   /** The depth the last run faded on, for the Echo (the save's `fade`), or undefined when no Echo waits. */
   get fade(): number | undefined { return this.record.fade?.floor; }
 

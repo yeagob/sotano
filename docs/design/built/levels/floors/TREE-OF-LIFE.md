@@ -42,7 +42,7 @@ Floors alternate north and south: floor 1 is one way up, floor 2 is the other, a
 
 ## The great pit (floor 5)
 
-Floor 5 is the last Tree floor. Its crown spreads into the empty cell beside it, so the boss room is two cells wide, and its way down is a four-by-four shaft under the room, not the two-by-two shaft of the floors above. The shaft lands in the centre of the start room of the floor below, which keeps it clear. Its room template is the great pit, a hall two rooms long with still water and braziers, and the crown's practice at the far end.
+Floor 5 ends in the central temple. A 43 × 25 court under a cross vault gathers six branching root buttresses around an eleven-block-wide yin-yang of obsidian and pale stone. The boss fights on the uninterrupted floor. The practice rests beyond the seal and the side aisles remain open after payment. The seal falls away along its circular edge. Two shallow steps narrow the mouth to a dry seven-block-deep landing in floor 6’s start room. Generations 50–57 retain the older two-cell great pit and its four-by-four shaft.
 
 On floors 1 to 4 the boss room (the crown) is a dome-shaped hall with its practice on a dais, and the way down is a two-by-two shaft.
 
@@ -52,4 +52,12 @@ On floors 1 to 4 the boss room (the crown) is a dome-shaped hall with its practi
 - Half the fighting rooms with two or more doors need building on every hostile floor (tested).
 - Its paths are always open: every adjacent pair of cells is joined. Variation in which paths are open, locked or hidden is not built (see [TREE-PATHS](../../../not-built/levels/TREE-PATHS.md)).
 
-Code: `src/world/floorplan.ts` (the Tree layout, the mirroring, the wide crown), `src/world/floor.ts` (the great pit's four-by-four shaft, the floor's vault), `src/content/levels.ts` (the circles, palettes and rock of floors 1 to 5), `src/content/rooms.ts` (the templates by floor).
+Code: `src/world/floorplan.ts` (the Tree layout, the mirroring, the wide crown), `src/world/floor.ts` (the crown's shaft, the floor's vault), `src/content/levels.ts` (the circles, palettes and rock of floors 1 to 5), `src/content/rooms.ts` (the templates by floor).
+
+## The return journey
+
+Ordinary encounters and challenges remember the home cell of every fully reconciled roster across runs. All waves must finish with their own projections alive and friendly. On another visit the current seed supplies the inhabitants. Living companions count once, and returning pays no encounter reward.
+
+Meeting or persuading an allied boss on floors 1 through 5 wakes a pale rising current in the shaft used to enter that floor. Step under it from the lower landing. The current ends at the upper lip; move sideways onto the rim or fall back through. Stepping out of the column rearms the ascent. Each current belongs to its own landing, including the first floor’s return to the tutorial.
+
+The first reconciled floor grants *One Voice*. The planned *The Whole Circle* also needs five shadow floors. It cannot unlock until the missing tenth floor exists and the complete criterion is verified.

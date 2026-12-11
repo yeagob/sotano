@@ -83,7 +83,8 @@ describe('G56 harbour',()=>{
       expect([b.x0, b.x1, b.z0, b.z1]).toEqual([a.x0, a.x1, a.z0, a.z1]);
     }
     for (const legacy of [50, 51, 52, 53, 54, 55]) expect(usesHarbourUpgrade(legacy)).toBe(false);
-    expect(usesHarbourUpgrade(58)).toBe(false);
+    expect(usesHarbourUpgrade(58)).toBe(true);
+    expect(usesHarbourUpgrade(59)).toBe(false);
   });
 
   it('half sets the sun on the seaward bearing without changing the old sky',()=>{

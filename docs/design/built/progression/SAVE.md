@@ -20,6 +20,7 @@ interface MetaState {
   firsts?: {                          // first-time records of the completion percentage (COMPLETION.md); absent until one is made
     floors: string[]; practices: string[]; bestiary: string[]; recipes: string[];
   };
+  alliedRooms?: string[]; // fixed Tree cells, keyed by floor/gx/gz; union across tabs
   bosses?: Record<string, { allied: boolean; at: number }>;  // each boss the player left on their side (true) or turned hostile again (false), with the time of that word (issue #537); absent means every boss is hostile
 }
 ```

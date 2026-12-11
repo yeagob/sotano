@@ -157,7 +157,7 @@ Floors 1–5 use a fixed Tree layout on the 7×7 grid instead of the Isaac plann
 
 ### 7.2 The great pit (floor 5)
 
-Floor 5's exit is a 2×2 room whose middle is a shaft four blocks wide into floor 6: the way down to the next layer of the world. Its template is a `boss` template with `size: [2, 2]`, the only exit allowed to merge, and the hole is 4×4.
+Generation 58 reserves a 3×3 footprint for floor 5's crown, with its home cell in the centre and one entrance on the outer south wall. The west and east rooms of the Tree remain separate. The central eleven-block seal opens according to `holeContains`; its last two rows taper to the seven-block depth of floor 6's start room. The old crown and shaft remain in the replay path for earlier generations.
 
 ### 7.3 Checks per carved room
 
@@ -170,10 +170,10 @@ The review dropped "merge separate plan cells": a big room is **one plan room wi
 | Step | What | Status |
 |---|---|---|
 | **L3c** | The walk check as carved: `flipped(t, flipX, flipZ)` and `needsBuildingIn(t, flipX, flipZ, sides)` (memoized) restrict the check to the doors a room really has. Test: over 24 seeds, on every floor, at least half the fighting rooms with two or more doors need building (aggregate per floor, so no single seed can flake). To meet it on the random floors, the trench, wall, lava-bridge and ember corridors also serve as normal rooms there, `tombs` gained tomb walls you climb (a single row of flame can be jumped), a new `gates` room shuts three sides away, and the gentlest element rooms (amphitheatre, font, water bridge) live on floors 1–5. `GEN_VERSION` 8. | **Built** |
-| **L3a** | The great pit: floor 5's crown as a 2×1 footprint (the crown cell and its empty east neighbour; owner left it to us: 2×1), a 4×4 shaft centred on the crown cell, so it lands in floor 6's start room, whose templates keep a clear 4×4 centre; `openHole` with a size; `pickTemplate` filters by size; the minimap draws a footprint's bounding box. Template `abyss`. | **Built** |
+| **L3a** | The great pit: floor 5's crown as a 2×1 footprint (the crown cell and its empty east neighbour; owner left it to us: 2×1), a 4×4 shaft centred on the crown cell, so it lands in floor 6's start room, whose templates keep a clear 4×4 centre; `openHole` with a size; `pickTemplate` filters by size; the minimap draws a footprint's bounding box. Template `abyss`. | **Historical generation, retained for replay** |
 | **L3b** | Footprints on the random floors (6–9): after planning, a normal room may grow into an empty cell east (2×1) or south (1×2) (`LevelDef.grow`, 0.35 on floor 6 to 0.5 on floor 9, `fork('plan', k, 'grow')`); its doors stay on its first cell, so links, chaining and the shaft are untouched; its roster budget and cap grow with its cells; the flow field and the leash use the room's size; challenge rooms stay 1×1. Templates `antechamber` (2×1) and `giants-well` (1×2), never mirrored. Chests and key homes still use the first cell only (the chests code); a phone performance pass is still owed. | **Built** |
 
-The owner left the crown's size to us: 2×1 (a hall 28 × 7 with a 4 × 4 pit). `GEN_VERSION` 9.
+The original crown used 2×1 (a hall 28 × 7 with a 4 × 4 pit). `GEN_VERSION` 9.
 
 ## 8. L4–L6 proposal (2026-10-27)
 
@@ -371,3 +371,13 @@ Design: [built/levels/floors/PYRAMID](../design/built/levels/floors/PYRAMID.md);
 - **Cost.** `fillRock` hoists each row's thresholds out of the inner loop (byte for byte the same rock): `createDungeonWorld` takes about 0.33 to 0.39 s for the wider world (0.25 s for the old one before the change, same machine). Carving a floor stays under 40 ms: floor 6 about 10 ms, 7 about 12, 8 about 16, 9 about 23 on average (27 at most), five seeds; floors 0 to 5 are unchanged (4 to 8 ms).
 - **Tests.** `tests/pyramid.test.ts`: the footprints grow and contain the one above, the roots and the Tree are the same plans, every shaft lines up and lands in the start room, the counts rise, the start is a hub in the middle of its network, the boss is far and ends a branch, every special room ends its own branch, floor 9 keeps the Shadow's block, the world stays under 16 M voxels.
 
+
+## Central temple and room allegiances (proposal)
+
+The transition belongs to the crown of the fifth Tree floor. Keep the entrance to floor 6 aligned with that crown when enlarging the arena. Use the same footprint to draw the seal, test whether the player stands on it, show cracks and carve the open shaft. A player can fight on the sealed floor and choose when to pay the existing toll.
+
+Room allegiance needs a stable address in a Tree plan. A projection's current room can change when it follows the player, so credit its original encounter. A completed encounter and an allied encounter have distinct meanings. Save a room's allegiance only once all its waves have resolved on the player's side. The ordinary room-clear workflow also accepts projections destroyed or released by the watchdog. A returning allied roster must preserve the encounter's composition and the existing reward bookkeeping.
+
+On floors 1 through 5, meeting or converting an allied boss enables the air current at the entrance from the previous floor. The current ends above the lip, where walking sideways reaches solid ground and staying over the opening allows the player to fall. Crossing a floor in reverse must update the player's location while preserving the deepest-floor checkpoint. Dark-floor encounters start hostile on a fresh visit regardless of a previous alliance.
+
+The original layout has four dark floors. Reaching the five requested dark floors requires a placement decision relative to the Shadow and the Silent Sea, plus a replay policy for previous generation versions. See the [architecture review](../reviews/central-temple.md).

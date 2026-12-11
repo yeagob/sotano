@@ -66,7 +66,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { CENTRAL_TEMPLE_GENERATION, CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -148,7 +148,7 @@ import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from
 import { chakraWallMount, controlLabelKey, fillControls, pageStoneMount, panelMount, type Mount } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
-  BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, openHole, openShadowExit, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
+  BAND, bandOf, carveFloor, cellOf, createDungeonWorld, inRoomSpace, depthOf, DOOR_FRAME, FIRST_FLOOR, floorY, LAST_FLOOR, holeContains, openHole, openShadowExit, pedestalSlots, planDungeon, ROOM_ID_STRIDE, SKY_LIMIT, SURFACE, SURFACE_Y,
   type DungeonPlan,
   type ChestSpec, type FloorResult, type RoomInfo,
 } from '../world/floor';
@@ -384,6 +384,10 @@ interface Blast { x: number; y: number; z: number; radius: number; damage: numbe
 interface Wave { x: number; y: number; z: number; radius: number; color: number; age: number }
 
 /** A normal room: its roster in waves (docs/design/built/encounters/SPAWNS-AND-WAVES.md). `wave` is -1 until the first one starts. */
+function treeFloor(floor: number) { return floor >= 1 && floor <= 5; }
+function treeRoomKey(r: RoomInfo) { return `${r.floor}/${r.gx}/${r.gz}`; }
+function rosterTag(r: RoomInfo) { return `tree-room:${treeRoomKey(r)}`; }
+
 interface RoomState {
   cleared: boolean; started: boolean; sealed: boolean;
   /** Its doors shut for this fight (at least one doorway is left): only then does a clear count for the room-dependent potions. */
@@ -404,7 +408,7 @@ const BREATH = 1.5;
 export interface GameSave { readonly meta: LoadedMeta; readonly store: MetaStore; readonly photos?: MetaStore }
 
 /** `rewarded`: the floor's reward (the practice on the pedestal, the boss's achievement) was given this run (issue #537). */
-interface BossRoom { room: number; wake: number; spawned: boolean; defeated: boolean; t: number; open: boolean; warned: boolean; dust: number; asked: boolean; rewarded: boolean }
+interface BossRoom { lift?: boolean; room: number; wake: number; spawned: boolean; defeated: boolean; t: number; open: boolean; warned: boolean; dust: number; asked: boolean; rewarded: boolean }
 
 type FallUnit = { kind: 'item'; id: string } | { kind: 'key' } | { kind: 'bomb' } | { kind: 'hand'; at: number };
 
@@ -614,6 +618,9 @@ export class Game {
   private boundarySpoke = new Set<number>();
   private iceWalls = new Map<number, [number, number, number][]>();
   private spits: { t: number; run: () => void }[] = [];
+  private ridingLift: number | null = null;
+  private liftSpent: number | null = null;
+  private liftMotesAt = 0;
   private bossRooms = new Map<number, BossRoom>();   // floor → its boss room's state
   /** The run's checkpoint (game/checkpoint.ts), set by Waymark; null until one is picked up. */
   private respawn: Spot | null = null;
@@ -1200,6 +1207,9 @@ export class Game {
       unsafe: (x, y, z) => !!elemDef(this.world.elemAt(x, y, z)),
     });
     this.potions.clear();
+    this.ridingLift = null;
+    this.liftSpent = null;
+    this.liftMotesAt = 0;
     this.floors.clear(); this.labs.clear(); this.kitchens.clear(); this.rooms.clear(); this.activated.clear(); this.roomState.clear(); this.challenges.clear(); this.omens = []; this.spawnSeq.clear(); this.summoner.clear(); this.projectionSeq.clear(); this.projectionTier.clear(); this.bossRooms.clear(); this.bossUsed.clear(); this.chests = []; this.spits = [];
     this.nextAllyGiftSlot = 0;
     this.allyGiftShots = new WeakSet();
@@ -1431,10 +1441,11 @@ export class Game {
       inputs: { seed: this.seed, ...this.startInputs },
       world: captureWorld({ w: this.dw, floors: [...this.floors.keys()], stories: this.tree.grownOrder(), terrain: this.dw.terrain }),
       rooms: {
+        ...(this.liftSpent == null ? {} : { liftSpent: this.liftSpent }),
         visited: [...this.visited], activated: [...this.activated],
         rooms: [...this.roomState].map(([id, r]) => ({ id, cleared: r.cleared, started: r.started })),
         challenges: [...this.challenges].map(([room, c]) => ({ room, entries: c.entries, done: c.done })),
-        bosses: [...this.bossRooms].map(([floor, r]) => ({ floor, spawned: r.spawned, defeated: r.defeated, open: r.open, asked: r.asked, warned: r.warned, rewarded: r.rewarded })),
+        bosses: [...this.bossRooms].map(([floor, r]) => ({ floor, lift: r.lift, spawned: r.spawned, defeated: r.defeated, open: r.open, asked: r.asked, warned: r.warned, rewarded: r.rewarded })),
         room: this.room, depth: this.depth, maxDepth: this.maxDepth,
       },
       things: {
@@ -1607,6 +1618,8 @@ export class Game {
     const remap = this.restoreProjections(s);
     this.reconcileBosses();
     this.restoreExtra(s.extra, laid, old => remap.get(old) ?? old);
+    const currentRoom = this.rooms.get(this.room);
+    if (currentRoom && !this.backdropOnly) this.visitTreeRoom(currentRoom);
     for (const name of RUNTIME_STREAMS) this.rng.setStreamState(name, s.random[name]);
     // template water and lava settle again over what the player changed (decision 5)
     for (const [x, y, z] of world.changed) { this.elements.wake(x, y, z); for (const [dx, dy, dz] of FACES) this.elements.wake(x + dx, y + dy, z + dz); }
@@ -1642,6 +1655,7 @@ export class Game {
 
   private restoreRooms(s: RunSnapshot) {
     const r = s.rooms;
+    this.liftSpent = r.liftSpent ?? null;
     for (const f of r.rooms) {
       const st = this.roomState.get(f.id);
       if (st) { st.cleared = f.cleared; st.started = f.started; st.sealed = false; }
@@ -1649,7 +1663,9 @@ export class Game {
     for (const c of r.challenges) this.challenges.set(c.room, { entries: c.entries, wave: 0, active: false, shut: false, done: c.done, queue: [], next: 0, wasInside: false });
     for (const q of r.bosses) {
       const room = this.floors.get(q.floor)?.rooms.find(x => x.type === 'boss');
-      if (room) this.bossRooms.set(q.floor, { room: room.id, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open, warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded });
+      const boss = this.floors.get(q.floor)?.boss;
+      const lift = q.lift ?? (treeFloor(q.floor) && q.defeated && !!boss && this.keeper.bossAllied(boss));
+      if (room) this.bossRooms.set(q.floor, { room: room.id, lift, wake: 0, spawned: q.spawned, defeated: q.defeated, t: 0, open: q.open, warned: q.warned, dust: 0, asked: q.asked, rewarded: q.rewarded });
     }
     this.visited = new Set(r.visited);
     this.room = r.room;
@@ -2045,6 +2061,7 @@ export class Game {
     this.bus.on('illumination', { priority: 300, source, fn: p => this.achieved('illumination', p) });
     this.bus.on('wormDismount', { priority: 300, source, fn: p => this.achieved('wormDismount', p) });
     this.bus.on('wormKilled', { priority: 300, source, fn: p => this.achieved('wormKilled', p) });
+    this.bus.on('treeReconciled', { priority: 300, source, fn: p => this.achieved('treeReconciled', p) });
     this.bus.on('photoPanelFull', { priority: 300, source, fn: p => this.achieved('photoPanelFull', p) });
     this.bus.on('intentHit', { priority: 300, source, fn: p => this.wallIntention(p) });
     // the run's friends (ally-tally.ts): every change to the player's side, from the conversion events that exist
@@ -2821,7 +2838,7 @@ export class Game {
   /** The sky's bounds for the passages (SKY.md §2.4): the top of the dungeon's sky, the deck, the floor, the crown. */
   private skyBounds(): SkyBounds {
     const {plans}=this.skyRealm();
-    const d = this.cloudWins.length && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
+    const d = this.cloudWins.length && (this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION || this.rng.genVersion === CENTRAL_TEMPLE_GENERATION) ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
     return {
       top: SKY_TOP, floorOut: SKY_FLOOR_OUT,
       deck: [d.x, d.y, d.z],
@@ -4427,7 +4444,12 @@ export class Game {
     if (a.faction === faction || (a.faction === 'neutral' && !isMarine(a.def))) return;
     const from = a.faction;
     a.faction = faction;
-    if (a.kind === 'projection') (a as Enemy).targetId = -1; // look again with new eyes
+    if (a.kind === 'projection') {
+      const e = a as Enemy;
+      e.targetId = -1;
+      const floor = this.rooms?.get(e.room)?.floor;
+      if (faction === 'self' && floor !== undefined && floor > 5 && !isMarine(e.def)) e.tags.add('shadow-visit');
+    }
     this.bus.emit('factionChange', { target: a.id, targetKind: a.kind, def: a.def, from, to: faction, source });
   }
 
@@ -4663,7 +4685,7 @@ export class Game {
     const floor = this.rooms.get(e.room)?.floor;
     if (e.spec.kind === 'boss' && floor !== undefined) {
       // a boss persuaded stays on the player's side in every later run (issue #537), saved at once
-      this.keeper?.recordBoss(e.def, true);
+      if (treeFloor(floor)) this.keeper?.recordBoss(e.def, true);
       this.bossDown(floor, 'converted');
     }
     const b = e.body;
@@ -4852,6 +4874,63 @@ export class Game {
     sfx3.dissolve();
   }
 
+  private treeRoster(r: RoomInfo): string[] {
+    if (r.type !== 'challenge') return r.enemies;
+    return Array.from({ length: CHALLENGE_WAVES }, (_, i) => this.challengeRoster(r, i + 1, 1)).flat();
+  }
+
+  private rememberFriendlyRoom(r: RoomInfo) {
+    if (!treeFloor(r.floor)) return;
+    const tag = rosterTag(r);
+    const residents = this.enemies.list.filter(e => e.alive && e.tags.has(tag));
+    const roster = this.treeRoster(r);
+    if (!roster.length || residents.length !== roster.length || residents.some(e => e.faction !== 'self')) return;
+    this.keeper.recordRoom(treeRoomKey(r));
+    this.checkTreeFloors();
+  }
+
+  private checkTreeFloors() {
+    let count = 0;
+    const allBossesAllied = Array.from({ length: 5 }, (_, i) => this.floors.get(i + 1)?.boss)
+      .every((boss): boss is string => !!boss && this.keeper.bossAllied(boss));
+    for (let k = 1; k <= 5; k++) {
+      const f = this.floors.get(k);
+      if (!f?.boss || !this.keeper.bossAllied(f.boss)) continue;
+      const fights = f.rooms.filter(r => r.enemies.length || r.type === 'challenge');
+      if (fights.length && fights.every(r => this.keeper.roomAllied(treeRoomKey(r)))) count++;
+    }
+    if (count && !this.keeper.unlocked('tree.one-voice')) this.bus.emit('treeReconciled', { kind: 'floor' });
+    if (allBossesAllied && !this.keeper.unlocked('tree.yin-yang')) this.bus.emit('treeReconciled', { kind: 'five-bosses' });
+  }
+
+  /** Materialise the current seed's residents when returning to their home. Reuse living escorts. */
+  private visitTreeRoom(r: RoomInfo) {
+    if (!treeFloor(r.floor) || !this.keeper?.roomAllied(treeRoomKey(r))) return;
+    const tag = rosterTag(r);
+    const residents = this.enemies.list.filter(e => e.alive && e.tags.has(tag));
+    this.treeRoster(r).forEach((def, seq) => {
+      const index = residents.findIndex(e => e.def === def);
+      const at = this.spawnSpot(r, seq);
+      const e = index < 0 ? this.spawnEnemy(def, r, seq, at.x, at.y, at.z) : residents.splice(index, 1)[0];
+      if (!e) return;
+      if (e.room !== r.id) {
+        e.room = r.id;
+        Object.assign(e.body, at, { vx: 0, vy: 0, vz: 0 });
+      }
+      if (e.faction !== 'self') {
+        e.hp = convertedHp(e.maxHp);
+        this.setFaction(e, 'self', 'room');
+        this.seeVariation(e);
+      }
+      e.spawning = 0;
+      e.tags.add(tag);
+    });
+    this.roomState.get(r.id)!.cleared = true;
+    if (r.type === 'challenge') this.challenges.set(r.id, {
+      entries: 1, wave: CHALLENGE_WAVES, active: false, shut: false, done: true, queue: [], next: 0, wasInside: true,
+    });
+  }
+
   /** Room combat: seal when the player is fully inside, announce the roster wave by wave at spawn
    *  points, open the doors when every projection of the room is gone (docs/design/built/encounters/SPAWNS-AND-WAVES.md). */
   private updateCombat(dt: number) {
@@ -4889,6 +4968,7 @@ export class Game {
       // a room only clears once its last wave is down and queued blasts (e.g. a last Panic's burst) have gone off
       if (lastWave && remaining === 0 && this.omensIn(id) === 0 && this.blasts.pending === 0) {
         st.cleared = true;
+        this.rememberFriendlyRoom(r);
         st.sealed = false;
         this.doors.seal(id, false);
         this.enemies.hideRoom(id, false);
@@ -4957,6 +5037,7 @@ export class Game {
       st.active = false;
       st.done = true;
       if (st.shut && inside) this.creditAllyRoom(r);
+      this.rememberFriendlyRoom(r);
       this.doors.seal(r.id, false);
       this.roomState.get(r.id)!.cleared = true;
       this.hud.toast('toast.challengeDone');
@@ -4967,10 +5048,14 @@ export class Game {
     }
   }
 
+  private challengeRoster(r: RoomInfo, wave: number, entry: number) {
+    const rng = this.rng.fork('floor', r.floor, 'room', r.id % ROOM_ID_STRIDE, 'wave', entry, wave);
+    return pickWave(rng, r.floor, waveBudget(r.floor, wave, entry - 1), this.runDifficulty);
+  }
+
   private nextWave(r: RoomInfo, st: ChallengeState) {
     st.wave++;
-    const rng = this.rng.fork('floor', r.floor, 'room', r.id % ROOM_ID_STRIDE, 'wave', st.entries, st.wave);
-    st.queue = pickWave(rng, r.floor, waveBudget(r.floor, st.wave, st.entries - 1), this.runDifficulty);
+    st.queue = this.challengeRoster(r, st.wave, st.entries);
     this.hud.toast('toast.challengeWave', { n: st.wave });
   }
 
@@ -5085,6 +5170,7 @@ export class Game {
       this.omens.splice(i, 1);
       const r = this.rooms.get(o.room);
       const child = r ? this.spawnEnemy(o.def, r, o.seq, o.x, o.y, o.z) : null;
+      if (child && r && treeFloor(r.floor) && o.by === undefined && r.type !== 'boss') child.tags.add(rosterTag(r));
       if (child && o.by !== undefined) this.summoner.set(child.id, o.by);
     }
   }
@@ -6888,7 +6974,7 @@ export class Game {
           }
         }
       }
-      if (this.realm === 'sky' && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
+      if (this.realm === 'sky' && (this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION || this.rng.genVersion === CENTRAL_TEMPLE_GENERATION) && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
         this.cloudGifts.push(id);
         this.checkpointCloudProgress();
       }
@@ -8319,10 +8405,56 @@ export class Game {
     return [floorY(s) - 2, floorY(s) - 2 + BAND - 1];
   }
 
+  /** Dark encounters can end in friendship, but their allegiance lasts only for this visit. */
+  private leaveShadowRoom(r: RoomInfo) {
+    for (const e of this.enemies.list) {
+      if (!e.alive || e.room !== r.id || e.faction !== 'self' || !e.tags.delete('shadow-visit')) continue;
+      e.hp = relapseHp(e.maxHp);
+      this.setFaction(e, 'projection', 'shadow');
+      if (e.spec.kind === 'boss') e.tags.add('shadow-return');
+    }
+  }
+
+  /** The wind takes a rider only from the landing; gravity handles the whole return trip. */
+  private liftWind() {
+    const b = this.player.body;
+    for (const [k, st] of this.bossRooms) {
+      if (!st.lift || !treeFloor(k)) continue;
+      const incoming = this.floors.get(k - 1)?.hole;
+      if (!incoming || !this.bossRooms.get(k - 1)?.open) continue;
+      const top = incoming.yTop + 1, bottom = floorY(k);
+      const cx = incoming.x + incoming.size / 2, cz = incoming.z + incoming.size / 2;
+      const inside = Math.abs(b.x - cx) + b.hw < incoming.size / 2 && Math.abs(b.z - cz) + b.hw < incoming.size / 2;
+      if (!inside && this.liftSpent === k) this.liftSpent = null;
+      if (Math.abs(b.x - cx) > 12 || Math.abs(b.z - cz) > 12 || b.y < bottom - 0.6 || b.y > top + 2.5) continue;
+      if (this.time >= this.liftMotesAt) {
+        this.liftMotesAt = this.time + 0.10;
+        for (let i = 0; i < 4; i++) this.particles.mote({
+          x: cx + fx.range(-0.55, 0.55), z: cz + fx.range(-0.55, 0.55),
+          y: fx.range(bottom + 0.1, top - 1.6), vx: 0, vy: 1.8, vz: 0, life: 0.8, size: 0.055,
+          calm: true, color: pal('light.core'), len: 0.19, dir: { x: 0, y: 1, z: 0 },
+        });
+      }
+      if (!inside) continue;
+      if (b.y >= top || (this.ridingLift !== k && b.vy < -2)) this.liftSpent = k;
+      if (this.liftSpent === k || b.y >= top) continue;
+      if (this.ridingLift !== k && (!b.onGround || b.y > bottom + 0.55)) continue;
+      this.ridingLift = k;
+      b.vy = 7;
+      b.onGround = false;
+      return;
+    }
+    this.ridingLift = null;
+  }
+
   /** Floors, rooms and the way down. */
   private trackPlace(dt: number) {
     const b = this.player.body;
     const band = depthOf(b.y);
+    if (band !== this.depth && band <= this.maxDepth) {
+      const revisited = this.floors.get(band);
+      if (revisited) this.hud.setFloor(revisited, band);
+    }
     this.depth = band;
     // the fall ends at the sea's surface, the walking level of floor 9: below it no floor is left to count (OUTER-VOID.md).
     // A swimmer sinks at 1.5 blocks a second, so the landing hook (a fall over 2) never fires in the sea.
@@ -8337,13 +8469,33 @@ export class Game {
       const story = TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key;
       if (story !== this.treeStoryNow) { this.treeStoryNow = story; this.bus.emit('treeStory', { story }); this.reachCrown(story); }
     }
+    const previous = this.rooms.get(this.room);
+    if (previous && previous.floor > 5 && previous.floor !== band) {
+      this.leaveShadowRoom(previous);
+    }
     // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
     for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
     const r = this.placeRoom(b);
     if (r && r.id !== this.room) {
       // allies come through the door with the player, inside one floor only (issue #327)
       const from = this.rooms.get(this.room);
+      if (from && from.floor === r.floor && from.floor > 5) this.leaveShadowRoom(from);
       if (from && from.floor === r.floor) this.enemies.crossDoor(from.id, r.id);
+      if (r.type === 'boss' && r.floor > 5) {
+        const st = this.bossRooms.get(r.floor);
+        if (st?.spawned && this.enemies.list.some(e => e.alive && e.room === r.id && e.tags.delete('shadow-return'))) {
+          this.reopenBossFight(st, true);
+        }
+      }
+      this.visitTreeRoom(r);
+      if (r.type === 'boss' && treeFloor(r.floor)) {
+        const f = this.floors.get(r.floor)!;
+        const st = this.bossRooms.get(r.floor);
+        if (f.boss && st?.spawned && st.defeated && this.keeper.bossAllied(f.boss)) {
+          st.lift = true;
+          if (!this.enemies.list.some(e => e.alive && e.def === f.boss && this.rooms.get(e.room)?.floor === r.floor)) this.meetAlly(st, f, r);
+        }
+      }
       this.room = r.id;
       this.player.room = r.id;
       const first = !this.visited.has(r.id);
@@ -8411,7 +8563,7 @@ export class Game {
     this.bossRooms.set(r.floor, st);
     if (!f.boss) { st.spawned = true; st.defeated = true; return; }
     // a boss the player left on their side is met friendly (issue #537): its room does not seal and no fight music starts
-    if (this.keeper.bossAllied(f.boss)) return;
+    if (treeFloor(r.floor) && this.keeper.bossAllied(f.boss)) return;
     this.doors.seal(r.id, true);
     this.slamDoors(r.id);
     sfx3.seal();
@@ -8442,6 +8594,8 @@ export class Game {
       this.seeVariation(e);
     }
     st.defeated = true;
+    st.lift = true;
+    this.checkTreeFloors();
     st.t = HOLE_DELAY;
     const room = this.roomState.get(st.room);
     if (room) { room.cleared = true; room.sealed = false; }
@@ -8449,8 +8603,8 @@ export class Game {
 
   /** A boss that turned hostile again (a negative intention on its ally bar) is saved as hostile at once, and its fight is on again. */
   private bossTurned(e: Enemy) {
-    this.keeper?.recordBoss(e.def, false);
     const floor = this.rooms.get(e.room)?.floor;
+    if (floor !== undefined && treeFloor(floor)) this.keeper?.recordBoss(e.def, false);
     const st = floor === undefined ? undefined : this.bossRooms.get(floor);
     if (st?.defeated) this.reopenBossFight(st, true);
   }
@@ -8471,10 +8625,15 @@ export class Game {
    */
   private reconcileBosses() {
     for (const e of this.enemies.list) {
-      if (!e.alive || e.spec.kind !== 'boss' || e.faction !== 'self' || this.keeper.bossAllied(e.def)) continue;
+      if (!e.alive || e.spec.kind !== 'boss' || e.faction !== 'self') continue;
       const floor = this.rooms.get(e.room)?.floor;
       const st = floor === undefined ? undefined : this.bossRooms.get(floor);
-      if (!st?.defeated) continue;
+      if (floor !== undefined && floor > 5) {
+        e.tags.add('shadow-visit');
+        if (e.room !== this.room) this.leaveShadowRoom(this.rooms.get(e.room)!);
+        continue;
+      }
+      if (!st?.defeated || floor === undefined || !treeFloor(floor) || this.keeper.bossAllied(e.def)) continue;
       e.hp = relapseHp(e.maxHp);
       this.setFaction(e, isMarine(e.def) ? 'neutral' : 'projection', 'polarity');
     if (isMarine(e.def)) {
@@ -8500,6 +8659,10 @@ export class Game {
     room.cleared = true;
     room.sealed = false;
     const f = this.floors.get(floor)!;
+    if (treeFloor(floor) && how === 'converted') {
+      st.lift = true;
+      this.checkTreeFloors();
+    }
     // the floor's reward is given once per run (issue #537): a boss turned hostile again and beaten again pays nothing more
     if (!st.rewarded) {
       st.rewarded = true;
@@ -8509,6 +8672,7 @@ export class Game {
       if (f.boss === 'shadow') this.keeper.recordStaircase();
       this.revealBossItem(f);
     }
+    if (floor >= 6) this.checkTreeFloors();
     this.hud.toast('toast.bossDown');
     music.fightEnd('boss');
     this.hud.shake(0.6);
@@ -8541,7 +8705,7 @@ export class Game {
       if (st.wake <= 0) {
         st.spawned = true;
         const r = this.rooms.get(st.room)!;
-        if (f.boss && this.keeper.bossAllied(f.boss)) this.meetAlly(st, f, r); else this.summonBoss(f, r);
+        if (f.boss && treeFloor(k) && this.keeper.bossAllied(f.boss)) this.meetAlly(st, f, r); else this.summonBoss(f, r);
       }
       return;
     }
@@ -8627,7 +8791,9 @@ export class Game {
   /** The hole's top blocks show real crack stages as `p` goes 0 → 1 (the floor is about to give way). */
   private crackHole(hole: NonNullable<FloorResult['hole']>, p: number) {
     for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) {
-      const x = hole.x + dx, z = hole.z + dz, id = this.world.get(x, hole.yTop, z);
+      const x = hole.x + dx, z = hole.z + dz;
+      if (!holeContains(hole, x, z)) continue;
+      const id = this.world.get(x, hole.yTop, z);
       if (id === AIR) continue;
       const max = mat(id).hp, i = this.world.idx(x, hole.yTop, z);
       this.world.damaged.set(i, Math.min(this.world.damaged.get(i) ?? max, max * (1 - 0.95 * Math.max(0.05, p))));
@@ -8637,6 +8803,13 @@ export class Game {
   /** Is the player standing (or hovering) over the 2×2 hole? */
   private standsOnHole(hole: NonNullable<FloorResult['hole']>) {
     const b = this.player.body;
+    if (hole.shape === 'circle') {
+      if (b.y < hole.yTop || b.y >= hole.yTop + 1 + ROOM_H) return false;
+      for (const x of [b.x - b.hw, b.x + b.hw]) for (const z of [b.z - b.hw, b.z + b.hw]) {
+        if (holeContains(hole, x, z)) return true;
+      }
+      return false;
+    }
     return b.x + b.hw > hole.x && b.x - b.hw < hole.x + hole.size && b.z + b.hw > hole.z && b.z - b.hw < hole.z + hole.size
       && b.y >= hole.yTop && b.y < hole.yTop + 1 + ROOM_H;
   }
@@ -9076,6 +9249,7 @@ export class Game {
     if (skyAir) this.skyWind!.advance(dt);
     this.player.airShield = this.stats.get('airShield') >= 1;
     if (below) {
+      if (!phasing && !this.player.flying && !this.player.dead) this.liftWind();
       this.wormBefore(dt);
       this.iceGuards?.tick(dt, b);
       if (this.iceGuards?.active) this.iceGuardsView ??= new IceGiantsView(this.dungeonRoot);

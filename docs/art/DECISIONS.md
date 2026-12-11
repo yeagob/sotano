@@ -1509,3 +1509,9 @@ Owner: "extend it to every floor now". The Umbral study becomes the light of eve
 ### 15.4 The photo wall and the map take the tutorial panels' look (owner, 2026-12-08, issue #601)
 
 Owner: the photo panel and the chakra panel use "the same projected presentation as the tutorial panels", with their content and interactions kept and both legible. Built on the one sheet builder of the tutorial panels (`holoSheet` in `src/render/panel-holo.ts`, LIGHTING §6): the same material, halo, emitter root and seed, beam and rim on the slab's 16 px border, each with its own flicker phase. The carved canvases are unchanged. The light is warm, as §15.2 requires: the map and the photo wall give no cold light. Measured by eye in the running game at a desktop size: the map's labels read clearly; the prints are recognisable but dimmer than on the old slab. The sheet is not measured with a contrast meter. Test: `tests/holo-sheets.test.ts`. The page stone and the mastery stone keep the plain slab (not in this issue).
+
+### 15.5 The central temple of the Roots (owner, December 2026)
+
+The fifth crown carries the yin-yang explicitly requested by the owner. Its pale and dark halves each hold the opposite stone. The motif belongs to this seal. Its rounded outline becomes the physical opening after the toll. The floor uses 16 texels per block, a narrow stone border and one continuous inlay across the fitted tiles. A removed or replaced tile loses its inlay. The game's crack layer remains visible over the stone.
+
+Carved roots rise in six buttresses under the roof ribs. A relief marks the practice alcove. Four oil stands frame the open court, with six wall cups along the gallery. The room's own lighting profile warms the pale masonry. Its walkable aisles and its central opening remain distinct in greyscale. Capture the seeded court, stone, galleries, cracks and descent with `node scripts/central-temple-captures.mjs`.

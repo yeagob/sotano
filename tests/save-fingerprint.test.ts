@@ -44,7 +44,7 @@ describe('floor fingerprint', () => {
 
   it('golden: the carved floors of three fixed seeds keep their fingerprints (GEN_VERSION 51)', { timeout: 60000 }, () => {
     for (const seed of [0xBEEF, 0xC0FFEE, 42]) {
-      expect(carvedFingerprints(seed), `seed ${seed.toString(16)}`).toEqual(GOLDEN[seed]);
+      expect(carvedFingerprints(seed, 51), `seed ${seed.toString(16)}`).toEqual(GOLDEN[seed]);
     }
   });
 
@@ -61,7 +61,7 @@ describe('floor fingerprint', () => {
   });
 
   it('play before a floor is carved does not move its fingerprint: the generated material is what counts', { timeout: 60000 }, () => {
-    const run = startRun(0xBEEF);
+    const run = startRun(0xBEEF, 51);
     for (let k = FIRST_FLOOR; k < 4; k++) carveNext(run, k);
     run.w.enableLog();
     // play digs and builds in the band of floor 4, before floor 4 is carved
