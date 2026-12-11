@@ -7,11 +7,12 @@
 
 import { EN, type MessageKey } from './locales/en';
 import { LOCALES, type Catalog, type Message } from './locales';
+import { preferredLocales } from './startup';
 
 export type { MessageKey } from './locales/en';
 export type Params = Record<string, string | number>;
 
-export const STORAGE_KEY = 'sotano.locale';
+export { STORAGE_KEY } from './startup';
 const BY_CODE = new Map(LOCALES.map(l => [l.code, l]));
 
 let current: Catalog = EN;
@@ -22,22 +23,9 @@ export const locale = () => current.code;
 /** The active catalog (content translations live here; see i18n/content.ts). */
 export const catalog = () => current;
 
-/**
- * Picks the starting locale: `?lang=xx`, then the saved choice, then the browser's languages
- * (matched by primary subtag: 'es-AR' → 'es'), then English. Pure: the browser wrapper is
- * `browserLocale()` in i18n/dom.ts.
- */
-export function detectLocale(env: { search?: string; saved?: string | null; languages?: readonly string[] }): string {
-  const wanted = [
-    new URLSearchParams(env.search ?? '').get('lang'),
-    env.saved,
-    ...(env.languages ?? []),
-  ];
-  for (const w of wanted) {
-    const code = w?.toLowerCase().split(/[-_]/)[0];
-    if (code && BY_CODE.has(code)) return code;
-  }
-  return EN.code;
+/** URL override, explicit stored selection, then English for a fresh visit. */
+export function detectLocale(env: { search?: string; saved?: string | null }): string {
+  return preferredLocales(env.search, env.saved).find(code => BY_CODE.has(code)) ?? EN.code;
 }
 
 /** Switches language and notifies (saving the choice and the DOM are i18n/dom.ts's job). */
