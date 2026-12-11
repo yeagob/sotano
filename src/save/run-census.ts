@@ -70,7 +70,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   egoBlocks: D('native cave loose cubes, immediate pickups and crack views'),
   egoBlasts: D('bounded cave-only pending practice blasts; never replayed'),
   egoSteer: R('cave-local safe approach paths, invalidated by changed terrain'),
-  egoFeedback: D(VIEW), egoAttackSound: D(FX),
+  egoFeedback: D(VIEW), egoAttackSound: D(FX), egoScore: D(FX), egoScoreDirector: D(FX),
   egoSummonMade: D('transient arena wave and shuffled bag position'),
   egoTestPanelOpen: D('isolated Preview UI only'), egoTestWasPlaying: D('isolated Preview UI only'),
   egoIntents: D('short cave projectiles never cross checkpoints'), egoFace: D(VIEW),
