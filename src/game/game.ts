@@ -239,6 +239,7 @@ import { EgoProjectionFeedback } from '../ego/projection-feedback';
 import { caveProjectionDefinition, egoSummonKind, nativeCaveProjections } from '../ego/native-projections';
 import { EGO_BOSS_START_Z, EGO_CHARGE_DAMAGE, EGO_DISSOLVE_SECONDS, launchEgoCharge, SeparationEncounter } from '../ego/separation-encounter';
 import { EgoAttackSound } from '../ego/attack-sound';
+import { EgoScorePlayer, EgoScoreDirector } from '../ego/score-player';
 import { SeparationFace } from '../ego/separation-face';
 import { EGO_SUMMON_CAP, EGO_SUMMON_TAG, egoSummonBand } from '../ego/summon-band';
 import { localEgoReflection, mountEgoDialogue, type EgoDialogueOverlay } from '../ego/dialogue';
@@ -489,6 +490,8 @@ export class Game {
   private egoCollapse: EgoCollapse | null = null;
   private egoArrival: EgoArrival | null = null;
   private egoAttackSound: EgoAttackSound | null = null;
+  private readonly egoScore = new EgoScorePlayer();
+  private readonly egoScoreDirector = new EgoScoreDirector((cue, pan) => this.egoScore.play(cue, pan));
   private egoCaveDissolve: EgoCaveDissolve | null = null;
   private egoRuntime: EgoRealmRuntime<Enemy> | null = null;
   private egoWorld: EgoCaveWorld | null = null;
@@ -9491,6 +9494,7 @@ export class Game {
     this.egoIntents?.dispose(); this.egoIntents=null;
     this.egoFace?.dispose(); this.egoFace = null;
     this.egoAttackSound?.dispose(); this.egoAttackSound=null;
+    this.egoScore.dispose(); this.egoScoreDirector.reset();
     this.hud.bossBar(null);
     this.egoEncounter = this.egoWorld = this.egoScene = null;
     this.egoBase = this.egoPhase = null; this.egoMinions = []; this.egoSummonMade=0;
@@ -9746,12 +9750,17 @@ export class Game {
       this.player.pitch=Math.atan2(sun.y-(last.y+this.player.eyeHeight),Math.hypot(sun.x-last.x,sun.z-last.z));
       this.lightShown=0;
       this.hud.lightLevel(0,0.6);
+      this.egoScore.play('threshold');
     }
     if (this.egoPreparing) { this.player.look(this.input); this.drawWorld(dt,false); return true; }
     if (!this.egoScene) return false;
+    if (!this.backdropOnly && !this.egoCollapse && !this.egoArrival) easeMaster(dt); // Only combat and release own the new score.
     const inp=this.input, b=this.player.body;
     const posture = this.egoEncounter?.phase;
     const testPaused=this.egoTestPanelOpen;
+    if (posture==='approach' && (testPaused || (!inp.playing && !this.simulateUnlocked))) {
+      this.egoAttackSound?.dispose(); this.egoScore.dispose();
+    }
     if(posture==='approach'&&!this.player.dead&&!this.egoTestPanelOpen){
       if(inp.playing&&inp.hit('pause'))inp.release();
       else if(!inp.playing&&inp.hitBy('confirm')==='gamepad')this.hud.menu.activate();
@@ -9785,12 +9794,19 @@ export class Game {
         for(const e of enemies.list)e.room=this.player.room;
         const active=b.z>=EGO_BOSS_START_Z||encounter.attack!=='idle';
         if(active){
+          const before={...encounter.contact};
           const result=encounter.combat(dt,previous,{x:b.x,y:b.y+b.h*.5,z:b.z},this.polarity==='positive');
-          if(result.taunt)this.egoFace?.say(t(result.taunt));
+          const dx=encounter.contact.x-b.x,dz=encounter.contact.z-b.z;
+          const pan=(dx*Math.cos(this.player.yaw)-dz*Math.sin(this.player.yaw))/Math.max(4,Math.hypot(dx,dz));
+          const speed=Math.hypot(encounter.contact.x-before.x,encounter.contact.z-before.z)/Math.max(.001,dt);
+          this.egoScoreDirector.combat(dt,encounter.attack,encounter.motionPhase,speed,pan,!!result.cue||!!result.taunt);
+          if(result.taunt){this.egoScore.dispose();this.egoFace?.say(t(result.taunt));this.egoScore.play('taunt',pan);}
           if(result.cue){
             const a=encounter.contact, dx=a.x-b.x,dz=a.z-b.z;
             const pan=(dx*Math.cos(this.player.yaw)-dz*Math.sin(this.player.yaw))/Math.max(4,Math.hypot(dx,dz));
+            this.egoScore.dispose();
             this.egoAttackSound?.play(result.cue,pan);
+            this.egoScore.play(result.cue,pan);
           }
           if(result.hold)this.player.hold(result.hold);
           if(result.impact){
@@ -9857,6 +9873,7 @@ export class Game {
       this.showEgoBar(encounter.phase==='approach' && b.z>=EGO_BOSS_START_Z && !this.player.dead,encounter.hp,
         !testPaused && encounter.taunt ? t(encounter.taunt) : undefined);
       if(encounter.phase==='release' || encounter.phase==='sun'){
+        if(encounter.phase==='release')this.egoScoreDirector.release(encounter.elapsed);
         const t=encounter.dissolve;
         const smooth=(x:number)=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u);};
         const quiet=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
