@@ -24,7 +24,7 @@ The seven parts count the same: each one's percentage is its done count over its
 | Practices | the practice was held at least once | 46 | `ITEMS` |
 | Bestiary | the creature, presence or sky creature was met; a projection only when every one of its six variations was seen (issue #360) | 76 (the 40 projections need 240 variations) | see below |
 | Recipes | the potion or meal was made at least once | 27 | `POTION_IDS` (twenty-five potions, the Echo counted once whatever practice it carries, and two meals) |
-| The hidden book | the page was reached | 19 pages | the Roots' book; reached = the Roots' current page |
+| The hidden book | the page was reached | 82 pages | the Roots' book; reached = the Roots' current page |
 
 **The floors** are the five routes of the world (§7 decision 2; the last two added by issue #361):
 - the **Outer Void's zones**: the four landmarks of the surface (`port`, `desert`, `mountain`, `ice`, `OUTER_LANDMARK_KEYS`), each counted the first time the body stands in its zone as the outer map names it (`exteriorMapZone`, the same reading the star map uses). Id `outer.<landmark>`;
@@ -97,7 +97,7 @@ Four first-time lists in the save record, optional (see [SAVE](SAVE.md) §1): `f
 7. **Random floors count once per kind.** Not applicable yet: the random floors of the descent (6 to 9) are counted by their number, once each.
 8. **Where else it shows** (the title screen, the Roots' room): not shown there. Pending owner ruling.
 9. **The Roots' page as book progress.** The book's reached count is the Roots' current page, which is the page the next run starts on. Pending owner ruling.
-10. **The tutorial pages count as book pages for the percentage** (they are in the file: 19 pages). The download holds only the 14 book pages (§8).
+10. **The tutorial pages count as book pages for the percentage** (they are in the file: 6 of its 82 pages). The download holds only the 14 book pages (§8).
 11. **The percentage is the average of the seven parts shown, equal weights** (owner ruling, hotfix 0.3.1-alpha.f3, 2026-11-29). It replaces the weights of issue #180 (25, 20, 20, 15, 10, 5, 5): the owner saw a total of 34% beside parts at 6% and 1% that no average of the shown numbers could reach. The average is over the floored part percentages the player reads, then floored.
 12. **Floors include the Outer Void's zones and the Sun (issue #361).** The owner's brief asked that the Floors achievement match the menu and count "all secret zones" and the Sun. The four landmarks are the zones the code calls secret (`OUTER_LANDMARK_KEYS`); the Sun is the illumination ending. Pending owner ruling: (a) whether "zones" means these four landmarks; (b) whether "entered" (standing in the zone, as built) is the right moment, or the first chest or practice found there; (c) the descent has ten floors (0 to 9, the Roots included) where the issue says nine.
 13. **The bestiary has no category achievement (issue #361).** Its percentage counts projections (with their variations), creatures, presences and sky guardians; `bestiary.full` (#360) counts only the projections' variations. Pending owner ruling: whether `bestiary.full` should follow the whole bestiary part (then nothing new is needed) or stay as it is.
