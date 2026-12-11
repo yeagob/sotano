@@ -200,8 +200,9 @@ export class ItemPools {
   }
 }
 
-/** Which held copy a reroll replaces: its uid, and the named pool the new practice is drawn from. */
-export interface RerollChoice { uid: number; pool: PoolName }
+/** Which held copy a reroll replaces: its uid, and the named pool the new practice is drawn from. `avoid` lists more
+ *  practice ids the new one may never be (the shedding draught passes every practice it lets go, issue #344). */
+export interface RerollChoice { uid: number; pool: PoolName; avoid?: readonly string[] }
 /** What a reroll did: the id that left, the id that came, and the fresh gain of the new copy. */
 export interface RerollResult { removed: string; added: string; gain: GainResult }
 
@@ -214,7 +215,7 @@ export interface RerollResult { removed: string; added: string; gain: GainResult
 export function rerollHeld(inventory: Inventory, pools: ItemPools, choice: RerollChoice, rng: Rng): RerollResult | null {
   const copy = inventory.items.find(i => i.uid === choice.uid);
   if (!copy || !isRerollable(copy.def)) return null;
-  const avoid = new Set([copy.def.id]);
+  const avoid = new Set([copy.def.id, ...(choice.avoid ?? [])]);
   if (!pools.canDrawFrom(choice.pool, avoid)) return null;
   const added = pools.drawFrom(choice.pool, rng, avoid);
   if (added === undefined) return null;
@@ -236,4 +237,30 @@ export function lastRerollable(inventory: Inventory, pools: ItemPools, pool: Poo
     if (isRerollable(copy.def) && pools.canDrawFrom(pool, new Set([copy.def.id]))) return copy;
   }
   return undefined;
+}
+
+/** The ids of every held copy that can be rerolled: no new practice may be one of them, so a copy let go never comes back
+ *  in the same draw (issue #344). */
+const rerollableIds = (inventory: Inventory): string[] => [...new Set(inventory.items.filter(c => isRerollable(c.def)).map(c => c.def.id))];
+
+/** Whether at least one held copy can be replaced by a draw from `pool` (the refusal test of the shedding draught, #344). */
+export function canRerollAny(inventory: Inventory, pools: ItemPools, pool: PoolName): boolean {
+  const ids = rerollableIds(inventory);
+  return ids.length > 0 && pools.canDrawFrom(pool, new Set(ids));
+}
+
+/**
+ * Every held copy that can be rerolled is replaced, one copy at a time, by the core (`rerollHeld`) with a draw from `pool` on
+ * `rng` (issue #344, the Shedding Draught). The copies that cannot be rerolled stay. No new practice is one that is let go
+ * in this call. The held count is unchanged by a replacement; a copy the pool has nothing for is kept (nothing is made up).
+ */
+export function rerollEachHeld(inventory: Inventory, pools: ItemPools, pool: PoolName, rng: Rng): RerollResult[] {
+  const copies = inventory.items.filter(c => isRerollable(c.def));
+  const avoid = rerollableIds(inventory);
+  const done: RerollResult[] = [];
+  for (const copy of copies) {
+    const r = rerollHeld(inventory, pools, { uid: copy.uid, pool, avoid }, rng);
+    if (r) done.push(r);
+  }
+  return done;
 }

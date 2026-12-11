@@ -17,6 +17,7 @@ export const POTION_IDS = [
   'stride-tonic', 'folding-tincture',
   'starlight-draught',
   'reconsidering-tincture',
+  'shedding-draught',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
@@ -44,6 +45,8 @@ export interface PotionHost {
   startStar(): void;
   /** Asks which held practice goes and lets it go for a new draw (issue #345): `asked`, or a refusal when none can. */
   reconsider(): PotionOutcome;
+  /** Asks whether every held practice that can be let go is replaced by a new draw (issue #344): `asked`, or a refusal. */
+  shedAll(): PotionOutcome;
 }
 
 /** A potion's own action, beyond heal and stats; `Game.drink()` reads it before the flask leaves the hand. */
@@ -88,6 +91,9 @@ const startStar: PotionAction = host => { host.startStar(); return { acted: true
 /** The Reconsidering Tincture's action: asks first, then replaces the most recent rerollable practice (issue #345). */
 const reconsider: PotionAction = host => host.reconsider();
 
+/** The Shedding Draught's action: asks first, then replaces every rerollable held practice (issue #344). */
+const shed: PotionAction = host => host.shedAll();
+
 /** The chance weight of a potion of each tier in a chest's draw (issue #398): 6, 3 and 1. */
 export const CHEST_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 6, 2: 3, 3: 1 };
 /** The chance weight of a potion of each tier in a crate's draw: 3 and 1; tier 3 never drops from a crate. */
@@ -128,6 +134,7 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'folding-tincture': potion('folding-tincture', 'body', 'mat.dirt.hi', ROOMS(3), 1, { stats: [{ stat: 'crouch', layer: 'add', value: 1 }] }),
   'starlight-draught': potion('starlight-draught', 'will', 'light.gold', INSTANT, 2, { action: startStar }),
   'reconsidering-tincture': potion('reconsidering-tincture', 'mind', 'ore.verdigris.hi', INSTANT, 2, { action: reconsider }),
+  'shedding-draught': potion('shedding-draught', 'body', 'mat.oldbark.hi', INSTANT, 3, { action: shed }),
 };
 
 /** Every potion that is drunk from a bottle: the whole list without the meals. */
