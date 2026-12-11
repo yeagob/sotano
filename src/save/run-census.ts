@@ -19,7 +19,8 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   // views, devices and the frame
   renderer: D(VIEW), scene: D(VIEW), camera: D(VIEW), fovNow: D('a device setting'), input: D('the device'), hud: D(VIEW),
   hands: D(VIEW), touch: D('the device'), dungeonRoot: D(VIEW), skyRoot: D(VIEW), portalView: D(VIEW), atlas: D(VIEW),
-  chunks: D(VIEW), debrisView: D(VIEW), cutHalves: D(VIEW), cracks: D('cracks are never saved (decision 4)'), particles: D(VIEW),
+  chunks: D(VIEW), treeLandmark: D(VIEW), extraTreeDetail: D('recomputed from the current exterior camera; streaming detail only'),
+  debrisView: D(VIEW), cutHalves: D(VIEW), cracks: D('cracks are never saved (decision 4)'), particles: D(VIEW),
   missileView: D(VIEW), stars: D(VIEW), tablets: D(VIEW), pageStone: D(VIEW), masteryStone: D(VIEW), chakraWall: D(VIEW),
   photoBoard: D(VIEW), checkpointMark: D(VIEW), cloudLayer: D(VIEW), outerAtmosphere: D(VIEW), outerWind: D(VIEW), climateFrame: D(FX), chestViews: D(VIEW), alembicViews: D(VIEW),
   kitchenViews: D(VIEW), companionView: D(VIEW), wormView: D(VIEW), iceGuardsView: D(VIEW), skyWindView: D(VIEW), fogColor: D(VIEW), camDir: D(FX),
