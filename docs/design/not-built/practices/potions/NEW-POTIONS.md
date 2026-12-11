@@ -85,6 +85,8 @@ Status: decided (the owner, 2026-12-10, second batch). Three travel potions: the
 
 ## Starlight Draught (issue #398)
 
+Status: built in code, waits for the owner's acceptance.
+
 - **Name:** Starlight Draught, *Brebaje de luz estelar*. **Id:** `starlight-draught`. **Path:** will. **Liquid:** `light.gold`. **Tier:** 2.
 - **Effect:** starts the star state, with the star heart's rules: 30 seconds untouchable, touching a projection deals the player's damage as contact damage every half second, and a second star resets the time to 30, never adds to it. It sets the same state the star heart sets (`starT`, `STAR_SECONDS`), so every rule of the state applies whichever source started it.
 - **Duration:** instant (the state keeps its own 30-second timer and HUD; ice adds nothing).
