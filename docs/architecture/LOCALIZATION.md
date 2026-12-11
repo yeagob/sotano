@@ -102,9 +102,8 @@ key); labels come from `stat.<name>` messages.
 
 ### 2.4 Choosing the language
 
-`detectLocale({ search, saved, languages })` picks, in order: `?lang=xx` in the URL, the saved
-choice (`localStorage`, wrapped in try/catch), the browser languages (`navigator.languages`,
-matched by primary subtag: `es-AR` → `es`), English. It is pure; `browserLocale()` in `dom.ts`
+`detectLocale({ search, saved })` picks, in order: `?lang=xx` in the URL, the saved
+choice (`localStorage`, wrapped in try/catch), then English regardless of the browser settings. Explicit choices can use a primary subtag (`es-AR` → `es`). It is pure; `browserLocale()` in `dom.ts`
 feeds it. The pause card shows one **button** per locale with its native name
 (`English · Español`); a capture-phase `mousedown` handler (like the seed's) stops the click from
 capturing the mouse, so choosing a language keeps the game paused. The choice is saved, applies at
@@ -146,7 +145,7 @@ prefixes, maps enemy ids to their localized name, item ids **and the labels an i
   same structure signature (the language never changes a run).
 - `t()` falls back to English for a missing key, fills placeholders, selects plurals; numbers
   and stat values follow the locale (`5,0 bloques`).
-- `detectLocale()` honours URL > saved > browser > English and matches by primary subtag.
+- `detectLocale()` honours URL > saved > English and matches by primary subtag.
 - No localized string is empty or contains markup.
 - Every damage source the game uses (enemy ids, `enemy:<id>`, item ids and declared causes,
   fixed causes) names a cause in every locale.

@@ -32,12 +32,14 @@ let browser;
 let blocked;
 try {
   browser = await launch();
-  const desktop = await browser.newPage({ viewport: { width: 907, height: 510 }, reducedMotion: 'reduce' });
+  const desktop = await browser.newPage({ viewport: { width: 907, height: 510 }, locale: 'es-ES', reducedMotion: 'reduce' });
   await probe(desktop);
-  await desktop.goto(url + '?lang=en&seed=S2AA-AABL', { waitUntil: 'domcontentloaded' });
+  await desktop.goto(url + '?seed=S2AA-AABL', { waitUntil: 'domcontentloaded' });
   await ready(desktop);
   assert.deepEqual(await desktop.evaluate(() => window.__bootStages.map(([previous]) => previous)), [null, '1', '2', '3']);
   assert.equal(await desktop.locator('#loading-progress').getAttribute('value'), '4');
+  assert.equal(await desktop.locator('html').getAttribute('lang'), 'en');
+  assert.match(await desktop.locator('#play').innerText(), /New Game$/);
   assert.match(await desktop.locator('#loading-quote').textContent(), /^«… .+ …»$/);
   assert.equal(await desktop.locator('#loading .loading-icon').evaluate(img => img.naturalWidth), 192);
   await desktop.locator('#play').click({ timeout });
@@ -49,8 +51,10 @@ try {
     save.tick(0, true, S.game);
     await save.flush();
   });
+  await desktop.evaluate(() => localStorage.setItem('sotano.locale', 'es'));
   await desktop.reload({ waitUntil: 'domcontentloaded' });
   await ready(desktop);
+  assert.equal(await desktop.locator('html').getAttribute('lang'), 'es');
   const continueButton = desktop.locator('#continue-run');
   await continueButton.waitFor({ timeout });
   await continueButton.click({ timeout });
@@ -93,7 +97,7 @@ try {
   const entry = new URL(start, url).href;
   await brokenModule.route('**/assets/main-*.js', route =>
     route.request().url() === entry ? route.continue() : route.abort());
-  await brokenModule.goto(url, { waitUntil: 'domcontentloaded' });
+  await brokenModule.goto(url + '?lang=es', { waitUntil: 'domcontentloaded' });
   await brokenModule.locator('#loading-error').waitFor({ timeout });
   assert.match(await brokenModule.locator('#loading-error').innerText(), /No se pudo cargar/);
   assert.ok(await brokenModule.locator('#loading-retry').isVisible());

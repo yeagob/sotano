@@ -165,11 +165,11 @@ describe('t()', () => {
 });
 
 describe('detectLocale', () => {
-  it('URL beats the saved choice beats the browser beats English', () => {
-    expect(detectLocale({ search: '?lang=es', saved: 'en', languages: ['en-US'] })).toBe('es');
-    expect(detectLocale({ search: '', saved: 'es', languages: ['en-US'] })).toBe('es');
-    expect(detectLocale({ languages: ['fr-FR', 'es-AR', 'en'] })).toBe('es');
-    expect(detectLocale({ search: '?lang=xx', saved: 'yy', languages: ['de'] })).toBe('en');
+  it('uses English for fresh players and respects URL and saved choices', () => {
+    expect(detectLocale({ search: '?lang=es', saved: 'en' })).toBe('es');
+    expect(detectLocale({ saved: 'es-AR' })).toBe('es');
+    expect(detectLocale({ search: '?lang=xx', saved: 'es' })).toBe('es');
+    expect(detectLocale({ search: '?lang=xx', saved: 'yy' })).toBe('en');
     expect(detectLocale({})).toBe('en');
   });
 });

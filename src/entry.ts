@@ -1,11 +1,8 @@
+import { preferredLocales, savedLocale } from './i18n/startup';
 import { bootScreen } from './realms/boot-screen';
 
 const screen = bootScreen();
-let saved: string | null = null;
-try { saved = localStorage.getItem('sotano.locale'); } catch { /* Storage is optional in embeds. */ }
-const language = [new URLSearchParams(location.search).get('lang'), saved, ...navigator.languages]
-  .map(code => code?.toLowerCase().split(/[-_]/)[0])
-  .find(code => code === 'en' || code === 'es');
+const language = preferredLocales(location.search, savedLocale()).find(code => code === 'en' || code === 'es');
 const spanish = language === 'es';
 if (spanish) document.getElementById('loading-progress')?.setAttribute('aria-label', 'Cargando…');
 screen.describe(spanish);
