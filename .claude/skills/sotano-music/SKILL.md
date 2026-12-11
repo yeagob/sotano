@@ -9,7 +9,7 @@ The owner keeps adding songs and wants each one to go through the same process. 
 
 ## 1. What the music is
 
-- Music is **files**, unlike the effects (which are WebAudio synthesis, `src/audio/sfx.ts`). The owner's songs are cut into short **segments** (about 30 s). Only segments are committed. The songs themselves live outside git in `.local/music/`, which is ignored, and are never modified.
+- Music is **files**, unlike the effects (which are WebAudio synthesis, `src/audio/sfx.ts`). The owner's songs are cut into short **segments** (about 30 s). Only segments are committed to the ordinary runtime catalog. The songs themselves live outside git in `.local/music/`, which is ignored, and are never modified.
 - The player hears segments by **zone**. A zone (a floor, a biome, a room type, an encounter) points at a **pool** of segments. The game picks from the pool with a seeded random presentation stream, never from world state (`sotano-feature` §3). Starts are random, silences are random, fades are always on.
 - Mute: the music bus reads `isMuted('music')` from `src/audio/mix.ts`. The music never writes that flag.
 
@@ -67,7 +67,7 @@ A zone may share a pool with another. A pool is a set of segments tagged by mood
 
 ## 5. What never to do
 
-- Never commit a song, or a segment that no pool uses.
+- Never commit a song to the ordinary runtime catalog, or a segment that no pool uses. By owner-approved exception, the four December 11 masters live unmodified under `assets-source/music/`, outside the public build. Their English source titles, hashes, durations and permitted roles are indexed there. The second master is reserved for a dedicated continuous journey cue.
 - Never go over a budget to make a segment sound better.
 - Never fetch all music at boot.
 - Never choose a segment from the world state or the run seed; use the presentation stream (`sotano-feature` §3).
