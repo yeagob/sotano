@@ -299,11 +299,10 @@ describe('the Discernment Elixir: drinking it opens the chooser, and the pick de
     expect(ids(g.inventory)).toEqual(['R']);
   });
 
-  it('refused in the sandbox, during a transition and in a sealed fight: flask kept, with that reason and no card', () => {
+  it('refused in the sandbox and during a transition: flask kept, with that reason and no card', () => {
     const cases: [string, (g: Rig) => void][] = [
       ['potion.discernment-elixir.sandbox', g => { g.sandbox = true; }],
       ['potion.discernment-elixir.transition', g => { Object.defineProperty(g, 'transitioning', { value: true, configurable: true }); }],
-      ['potion.discernment-elixir.sealed', g => { g.roomState.set(4, { sealed: true, cleared: false }); }],
     ];
     for (const [toast, setup] of cases) {
       const g = rig(CATALOG, ['a', 'b']);
@@ -314,6 +313,14 @@ describe('the Discernment Elixir: drinking it opens the chooser, and the pick de
       expect(g.player.hand, toast).toEqual([FLASK]);
       expect(ids(g.inventory), toast).toEqual(['a', 'b']);
     }
+  });
+
+  it('works during a fight: a sealed room does not stop it, and the card opens', () => {
+    const g = rig(CATALOG, ['a', 'b']);
+    g.roomState.set(4, { sealed: true, cleared: false });
+    g.drink();
+    expect(g.hud.presenceChoiceCard).toHaveBeenCalled();
+    expect(g.hud.toast).not.toHaveBeenCalledWith('potion.discernment-elixir.sealed');
   });
 
   it('a pick that the core refuses at the answer keeps the flask: the pools gave nothing since the card opened', () => {
@@ -346,7 +353,7 @@ describe('the Discernment Elixir: its text', () => {
   const banned = /\b(cur(e|es|ed|a|as|ar|ación)|treatment|therap\w*|terapia\w*|medicin\w*|medicat\w*|medicament\w*|tratamiento\w*|doses?|dosis)\b/i;
   const keys = [
     'potion.discernment-elixir.name', 'potion.discernment-elixir.effect', 'potion.discernment-elixir.question',
-    'potion.discernment-elixir.sandbox', 'potion.discernment-elixir.transition', 'potion.discernment-elixir.sealed',
+    'potion.discernment-elixir.sandbox', 'potion.discernment-elixir.transition',
     'potion.discernment-elixir.refused',
   ] as const;
 

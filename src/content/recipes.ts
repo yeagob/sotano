@@ -69,6 +69,8 @@ export const RECIPES: readonly Recipe[] = [
   { potion: 'elixir-of-choice', slots: [{ part: 'mind', pattern: 'backlog' }, { part: 'heart', pattern: 'harbour-shark' }, { part: 'flesh', pattern: 'mountain-goat' }] },
   { potion: 'elixir-of-choice', slots: [{ part: 'heart', pattern: 'backlog' }, { part: 'flesh', pattern: 'harbour-shark' }, { part: 'mind', pattern: 'mountain-goat' }] },
   { potion: 'elixir-of-choice', slots: [{ part: 'heart', pattern: 'backlog' }, { part: 'mind', pattern: 'harbour-shark' }, { part: 'flesh', pattern: 'mountain-goat' }] },
+  { potion: 'twinning-draught', slots: [{ part: 'essence', lineage: 'comparison' }, { materials: [MAT.meteorglass] }, { materials: [MAT.tinore] }] },
+  { potion: 'reflecting-draught', slots: [{ part: 'essence', lineage: 'comparison' }, { materials: [MAT.solarglass] }, { materials: [MAT.quicksilverore] }] },
 ];
 
 /** Explicit plant/mineral paths coexist with every original part recipe. Ice stays a modifier. */
@@ -109,6 +111,8 @@ export const VEGAN_RECIPES: readonly Recipe[] = [
   { potion: 'fresh-eyes-tincture', slots: [{ materials: [MAT.root] }, { materials: [MAT.quicksilverore] }] },
   { potion: 'discernment-elixir', slots: [{ materials: [MAT.diamond] }, { materials: [MAT.quicksilverore] }, { materials: [MAT.starstone] }] },
   { potion: 'elixir-of-choice', slots: [{ materials: [MAT.diamond] }, { materials: [MAT.cloud] }, { materials: [MAT.obsidian] }] },
+  { potion: 'twinning-draught', slots: [{ materials: [MAT.meteorglass] }, { materials: [MAT.tinore] }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'reflecting-draught', slots: [{ materials: [MAT.solarglass] }, { materials: [MAT.tinore] }, { materials: [MAT.quicksilverore] }] },
 ];
 
 export const SLOT_LEVEL = { exact: 3, lineage: 2, path: 1, any: 0 } as const;

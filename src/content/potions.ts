@@ -26,6 +26,8 @@ export const POTION_IDS = [
   'fresh-eyes-tincture',
   'discernment-elixir',
   'elixir-of-choice',
+  'twinning-draught',
+  'reflecting-draught',
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
@@ -63,6 +65,10 @@ export interface PotionHost {
   rerollChosen(): PotionOutcome;
   /** Asks which practice of the treasure pool, up to quality 3, the player takes into the hand (issue #347): `asked`, or a refusal. */
   chooseAnyPractice(): PotionOutcome;
+  /** Asks which held practice gets one more copy on the held-practice chooser (issue #311): `asked`, or a refusal. */
+  twinChosen(): PotionOutcome;
+  /** Gives one more copy of the practice lying in the room the player stands in, the original staying where it lies (issue #311). */
+  reflectInRoom(): PotionOutcome;
   /** The travel seam (issue #430): asks first on the offer card, then takes the player to `target`; a yes spends the flask. */
   askTravel(potion: PotionId, target: TravelTarget): PotionOutcome;
 }
@@ -123,6 +129,10 @@ const goSurface: PotionAction = host => host.askTravel('surface-draught', SURFAC
 const chooseReroll: PotionAction = host => host.rerollChosen();
 /** The Elixir of Choice's action: the chooser lists the treasure, and the pick is gained (issue #347). */
 const chooseAny: PotionAction = host => host.chooseAnyPractice();
+/** The Twinning Draught's action: the held-practice chooser, the last practice taken first, then one more copy (issue #311). */
+const chooseTwin: PotionAction = host => host.twinChosen();
+/** The Reflecting Draught's action: one more copy of the practice lying in this room, the original staying (issue #311). */
+const reflect: PotionAction = host => host.reflectInRoom();
 
 /** The chance weight of a potion of each tier in a chest's draw (issue #398): 6, 3 and 1. */
 export const CHEST_TIER_WEIGHT: Readonly<Record<PotionTier, number>> = { 1: 6, 2: 3, 3: 1 };
@@ -171,6 +181,8 @@ export const POTIONS: Record<PotionId, PotionDef> = {
   'fresh-eyes-tincture': potion('fresh-eyes-tincture', 'mind', 'ore.quicksilver.hi', INSTANT, 2, { action: redrawRoomPractices }),
   'discernment-elixir': potion('discernment-elixir', 'mind', 'ore.tin.hi', INSTANT, 3, { action: chooseReroll }),
   'elixir-of-choice': potion('elixir-of-choice', 'will', 'mat.starresin.hi', INSTANT, 3, { action: chooseAny }),
+  'twinning-draught': potion('twinning-draught', 'emotion', 'mat.meteorglass.hi', INSTANT, 3, { action: chooseTwin }),
+  'reflecting-draught': potion('reflecting-draught', 'mind', 'mat.solarglass.hi', INSTANT, 3, { action: reflect }),
 };
 
 /** Every potion that is drunk from a bottle: the whole list without the meals. */
