@@ -53,6 +53,7 @@ import { PARTS, partPercent, type Completion } from './completion';
 import { bookButtonHtml } from './book-download';
 import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settings';
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
+import { elderCanContinue, elderRevealed } from '../content/presences/elder-story';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { mapInspection, mapKeyOutcome, starMapHtml } from './star-map';
 import { clampMapSize, clampMapZoom, loadMapSize, saveMapSize, maxMapSize, MAP_SIZE_MIN, MAP_SIZE_MAX, MAP_SIZE_STEP, MAP_ZOOM_STEP, MAP_PICKUP_ZOOM } from './map-controls';
@@ -78,7 +79,10 @@ export type CardParams = Record<string, string | number | (() => string)>;
 /** A line of the Presence card: a message key, or a function that gives the text on each redraw (the book's own pages, read in the
  *  player's language, sotano-book). */
 export type CardLine = MessageKey | (() => string);
-interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void }
+/** A Presence card with the listening option (issue #470, the Elder): its text is revealed letter by letter, and it has two
+ *  buttons, Stop listening (always) and Continue listening (enabled after ELDER_CONTINUE_MS). `text` gives the message. */
+interface ListenSpec { text: () => string }
+interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void; listen?: ListenSpec }
 /** A heart's name in the toll window, with its quarters when it is not whole (the window's tiles show them). */
 const tollHeartLabel = (name: string, quarters: number) => (quarters >= 4 ? name : t('toll.heartPart', { name, q: quarters }));
 
@@ -231,6 +235,12 @@ export class Hud {
   /** Whether the last press started on the menu's backdrop, outside its card (#521): a click closes a section only then. */
   private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
+  /** The listening card's clock and reveal (issue #470): the message's full text, the letters shown, the time since its start
+   *  (ms), and whether "Continue listening" is enabled. */
+  private listenFull = '';
+  private listenShown = 0;
+  private listenMs = 0;
+  private listenReadyNow = false;
   private lastPresenceOffer: { nameKey: MessageKey; carried: Carried | readonly Carried[] | undefined; questionKey?: MessageKey; gift: boolean; request?: PresenceRequestText; answers?: OfferAnswers } | null = null;
   /** The choice card of a presence: a question with up to four answers, and a decline. `selected` is the answer the
    *  navigate action has reached; a tap or the confirm action picks one. */
@@ -1338,15 +1348,65 @@ export class Hud {
   }
 
   presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
+    this.openCard({ nameKey, lineKeys, params, kicker, onRead });
+  }
+
+  /**
+   * The Elder's listening card (issue #470): one message of its reading, revealed letter by letter. Its two buttons are
+   * "Stop listening" (always enabled, data-act `elder-stop`) and "Continue listening" (data-act `elder-continue`, disabled
+   * until ELDER_CONTINUE_MS after the message starts). The timer runs on game time (`tickListen`). `text` gives the message
+   * in the player's language, and a language change redraws it.
+   */
+  presenceListen(nameKey: MessageKey, text: () => string) {
+    this.listenMs = 0;
+    this.listenShown = 0;
+    this.listenReadyNow = false;
+    this.openCard({ nameKey, lineKeys: [], listen: { text } });
+  }
+
+  /** The listening card is on screen (its buttons, not the card, answer the player). */
+  get listenOpen(): boolean { return this.bannerOpen && this.lastCard?.listen !== undefined; }
+
+  /** "Continue listening" is enabled on the card on screen. */
+  get listenReady(): boolean { return this.listenOpen && this.listenReadyNow; }
+
+  /** One card of the presence type on screen: it replaces the one before, and it is the card a redraw shows. */
+  private openCard(card: CardSpec) {
     this.hideAchievement();
     this.lastBanner = null;
-    this.lastCard = { nameKey, lineKeys, params, kicker, onRead };
+    this.lastCard = card;
     this.clearPresenceOfferState();
-    this.renderCard(this.lastCard);
+    this.renderCard(card);
     this.bannerEl.classList.remove('show');
     void this.bannerEl.offsetWidth;
     this.bannerEl.classList.add('show');
     this.bannerOpen = true;
+  }
+
+  /** The listening card's clock (issue #470), called by the game each frame of the prompt context: the card is up and the game is
+   *  not paused, whether or not the pointer is locked. The reveal grows one letter per ELDER_LETTER_MS, and "Continue listening"
+   *  is enabled at ELDER_CONTINUE_MS. Only the text and the button change in place, never the whole card: a redraw under the
+   *  pointer would lose its click. */
+  tickListen(dt: number) {
+    if (!this.listenOpen) return;
+    this.listenMs += dt * 1000;
+    const shown = elderRevealed(this.listenMs, this.listenFull.length);
+    const ready = elderCanContinue(this.listenMs);
+    if (shown === this.listenShown && ready === this.listenReadyNow) return;
+    this.listenShown = shown;
+    this.listenReadyNow = ready;
+    const line = this.bannerEl.querySelector<HTMLElement>('#listen-line');
+    if (line) line.textContent = this.listenFull.slice(0, shown);
+    const next = this.bannerEl.querySelector<HTMLButtonElement>('#listen-continue');
+    if (next) next.disabled = !ready;
+  }
+
+  /** The listening card's text and its two buttons, for a redraw (the reveal so far is kept). */
+  private listenMarkup(): string {
+    return `<span class="listen-line" id="listen-line">${esc(this.listenFull.slice(0, this.listenShown))}</span>` +
+      `<div class="offer-actions"><button type="button" class="offer-decline" data-act="elder-stop">${th('presence.listen.stop')}</button>` +
+      `<button type="button" class="offer-accept" id="listen-continue" data-act="elder-continue"${this.listenReadyNow ? '' : ' disabled'}>` +
+      `${th('presence.listen.continue')}</button></div>`;
   }
 
   private renderCard(c: CardSpec) {
@@ -1354,10 +1414,17 @@ export class Hud {
     for (const [k, v] of Object.entries(c.params ?? {})) params[k] = typeof v === 'function' ? v() : v;
     this.bannerEl.style.setProperty('--c', palCss('bone.paper'));
     this.bannerEl.style.setProperty('--gold', palCss('light.gold'));
+    if (c.listen) {
+      this.bannerEl.dataset.listen = 'true';
+      this.listenFull = c.listen.text();
+    } else delete this.bannerEl.dataset.listen;
+    const body = c.listen
+      ? this.listenMarkup()
+      : c.lineKeys.map(k => `<span>${typeof k === 'function' ? esc(k()) : th(k, params)}</span>`).join('') +
+        `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p>`;
     this.bannerEl.innerHTML =
       `<div class="ribbon slate"><div>${c.kicker ? `<em class="kicker">${th(c.kicker)}</em>` : ''}<b>${th(c.nameKey)}</b>` +
-      c.lineKeys.map(k => `<span>${typeof k === 'function' ? esc(k()) : th(k, params)}</span>`).join('') +
-      `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p></div></div>`;
+      body + '</div></div>';
   }
 
   /** The consent card of an offer. `questionKey` says what the presence gives back when it is not the plain question
@@ -1467,6 +1534,7 @@ export class Hud {
     delete this.bannerEl.dataset.offer;
     delete this.bannerEl.dataset.practice;
     delete this.bannerEl.dataset.bookPanel;
+    delete this.bannerEl.dataset.listen;
     this.bannerEl.removeAttribute('role');
     this.bannerEl.removeAttribute('aria-modal');
     this.bannerEl.removeAttribute('aria-labelledby');

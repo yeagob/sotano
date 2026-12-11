@@ -8,6 +8,7 @@ import { EN, type MessageKey } from '../../i18n/locales/en';
 import { ES } from '../../i18n/locales/es';
 import { LESSON_CONTROLS } from '../../input/labels';
 import { knownImageIds } from './images';
+import { elderMessageCount } from '../presences/elder-story';
 
 export type Lang = 'en' | 'es';
 
@@ -607,15 +608,58 @@ export function bookPageBlocks(lang: Lang, id: string): string[][] {
   return blocks;
 }
 
-/** The pages the Elder may read (ELDER.md): every page of the book's two files with text (the tutorial pages and the hidden
- *  book), in book order, whose text is written in both languages (no `PENDING` placeholder) and whose blocks match in number. */
+/** The sentences of one text: a sentence ends at . ! ? or … followed by a space (or at the end of the text). */
+function sentencesOf(text: string): string[] {
+  return text.split(/(?<=[.!?…])\s+/).map(s => s.trim()).filter(s => s !== '');
+}
+
+/** The sentences of a page in one language, in reading order: the text fields of its panels, room by room, north before south
+ *  (the order of `bookPageBlocks`), each field cut into sentences. The Elder's messages are made from these (ELDER.md). */
+export function bookPageSentences(lang: Lang, id: string): string[] {
+  const page = loadBook(lang).pages.find(p => p.id === id);
+  const out: string[] = [];
+  for (const slot of Object.values(page?.panels ?? {})) {
+    for (const side of SIDES) {
+      const panel = slot?.[side] as unknown as Record<string, unknown> | undefined;
+      if (!panel) continue;
+      for (const field of TEXT_FIELDS) {
+        const value = panel[field];
+        if (typeof value === 'string' && value !== '') out.push(...sentencesOf(value));
+      }
+    }
+  }
+  return out;
+}
+
+/** The messages of a page in one language for the Elder: its sentences, cut into `count` runs of consecutive sentences as
+ *  equal as possible. Each message is one run, joined by spaces. `count` must not exceed the page's sentences (elderPageMessages). */
+export function bookPageMessages(lang: Lang, id: string, count: number): string[] {
+  const sentences = bookPageSentences(lang, id);
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const from = Math.floor((i * sentences.length) / count);
+    const to = Math.floor(((i + 1) * sentences.length) / count);
+    out.push(sentences.slice(from, to).join(' '));
+  }
+  return out;
+}
+
+/** The number of messages a page gives the Elder (3 to 7, ELDER.md), the same in both languages: the fewer sentences of the two
+ *  languages decide it. Undefined when the page cannot give three messages. */
+export function elderPageMessages(id: string): number | undefined {
+  return elderMessageCount([bookPageSentences('en', id).length, bookPageSentences('es', id).length]);
+}
+
+/** The pages the Elder may read (ELDER.md): every page of the book's two files, in book order, whose text is written in both
+ *  languages (no `PENDING` placeholder) and that gives its messages (elderPageMessages). Today the pool holds 19 pages: every
+ *  tutorial page and the hidden book's pages 8 to 20. The book's title page has one sentence; pages after 20 are not written
+ *  in English yet (`PENDING`). */
 export function elderBookPages(): readonly string[] {
-  const written = (id: string, lang: Lang) => !bookPageBlocks(lang, id).flat().some(line => line.includes('PENDING'));
+  const written = (id: string, lang: Lang) => !bookPageSentences(lang, id).some(line => line.includes('PENDING'));
   return loadBook('en').pages
-    .filter(page => bookPageBlocks('en', page.id).length > 0)
-    .filter(page => written(page.id, 'en') && written(page.id, 'es'))
-    .filter(page => bookPageBlocks('en', page.id).length === bookPageBlocks('es', page.id).length)
-    .map(page => page.id);
+    .map(page => page.id)
+    .filter(id => written(id, 'en') && written(id, 'es'))
+    .filter(id => elderPageMessages(id) !== undefined);
 }
 
 /** The panel with this id (BOOK-DATA §2) on any page of the book or among the remembered panels, or undefined. Ids are unique in a validated file. */

@@ -84,6 +84,8 @@ Game code never reads a key code, a button index or a touch. It asks `input.held
 
 **The choice card (prompt).** A presence's question with up to four answers (`Hud.presenceChoiceCard`) reads `navigate` to move the selection (left and right, or up and down, wrap at the ends); confirm picks the selected answer; back, or Not now, answers nothing. A tap on an answer picks it. Owed in a browser: the gamepad and touch paths were not checked (see ELDER.md and CARTOGRAPHER.md).
 
+**The listening card (prompt, the Elder, issue #470).** Two buttons, no new action: **Continue listening** takes the confirm verb (Enter, the mouse, the pad A, a tap on its button) once it is enabled, 5 s after the message starts; **Stop listening** takes the back verb (Escape, the pad B) and is always enabled, with its own button for the mouse and touch. A click or tap on the text does nothing: a pointer acts on its own button. Owed in a browser: the gamepad and touch paths (see ELDER.md).
+
 ### 3.1 The touch audit (issue #377)
 
 Every verb the player has, against each device, including the verbs that are a new meaning of an action (a practice, a weapon, the laboratory). Read with the table above: an action there is a row here only when the audit adds something. `tests/controls.test.ts` reads the table above and fails on an action without a row or with an empty cell; it also pins the keyboard, mouse and gamepad mappings to `tests/controls.keyboard-gamepad.json`, so a touch change cannot move them.
