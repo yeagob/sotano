@@ -10,7 +10,7 @@ export default defineItem({
   id: 'reframing',
   name: 'Reframing',
   description: 'Looked at again, a setback points at what matters.',
-  effect: 'Intentions bounce once more. After each bounce an intention turns toward the nearest projection within 8 blocks and deals +25% damage.',
+  effect: 'Intentions bounce once more. After each bounce an intention turns toward the nearest projection within 8 blocks and carries +25% force.',
   inspiredBy: 'Cognitive reframing (cognitive therapy)',
   pools: { treasure: 1 },
   tags: ['throat', 'emotion', 'intent', 'bounce'],

@@ -11,6 +11,7 @@ Part of [intentions](README.md) · see also [WEAPONS.md](WEAPONS.md).
 - Every hostile projection in the cone takes three times the damage of an intention.
 - Every hostile projectile in the cone is destroyed.
 - Loose cubes in the cone, the rubble it has just cut, are sliced in two along the stroke. The halves fly apart and shrink away. At most twenty-four are sliced per swing.
+- With a positive intention the cone does not slice: each loose cube in it is mended into its cell beside a solid block, or pushed along the aim, once per swing, the same as a positive beam does (issue #641).
 - A positive blade mends. It restores every damaged block in its cone to full, never breaks one, and warms projections the way a positive intention does.
 - A blade cut is not an intention. Items that act on intention hits do not act on it.
 

@@ -48,9 +48,29 @@ export const RECIPES: readonly Recipe[] = [
   { potion: 'rebirth-draught', slots: [{ part: 'heart', path: 'will' }, { part: 'mind', path: 'mind' }, { part: 'flesh', path: 'body' }] },
   { potion: 'starlight-draught', slots: [{ part: 'heart', pattern: 'golden-eagle' }, { materials: [MAT.meteorglass] }] },
   { potion: 'reconsidering-tincture', slots: [{ part: 'mind', pattern: 'rumination' }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'shedding-draught', slots: [{ part: 'heart', path: 'body' }, { part: 'mind', path: 'body' }, { materials: [MAT.quicksilverore] }] },
   { potion: 'homeward-draught', slots: [{ part: 'heart', path: 'emotion' }, { materials: [MAT.root] }] },
+  { potion: 'skyward-draught', slots: [{ part: 'mind', pattern: 'golden-eagle' }, { materials: [MAT.cloud] }] },
   { potion: 'surface-draught', slots: [{ part: 'heart', pattern: 'mountain-goat' }, { materials: [MAT.grass] }] },
   { potion: 'fresh-eyes-tincture', slots: [{ part: 'mind', lineage: 'distraction' }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'discernment-elixir', slots: [{ part: 'essence', path: 'mind' }, { part: 'heart', path: 'will' }, { materials: [MAT.diamond] }] },
+  // The Elixir of Choice (issue #347): one flesh, one mind and one heart, each from a different creature of one of three
+  // places: the depths (the Backlog), the sea (the harbour ray or the harbour shark) and the mountain (the mountain goat).
+  // Twelve routes: the six ways to give the three kinds to the three places, times the two sea creatures. Each bulb matches one.
+  { potion: 'elixir-of-choice', slots: [{ part: 'flesh', pattern: 'backlog' }, { part: 'mind', pattern: 'harbour-ray' }, { part: 'heart', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'flesh', pattern: 'backlog' }, { part: 'heart', pattern: 'harbour-ray' }, { part: 'mind', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'mind', pattern: 'backlog' }, { part: 'flesh', pattern: 'harbour-ray' }, { part: 'heart', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'mind', pattern: 'backlog' }, { part: 'heart', pattern: 'harbour-ray' }, { part: 'flesh', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'heart', pattern: 'backlog' }, { part: 'flesh', pattern: 'harbour-ray' }, { part: 'mind', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'heart', pattern: 'backlog' }, { part: 'mind', pattern: 'harbour-ray' }, { part: 'flesh', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'flesh', pattern: 'backlog' }, { part: 'mind', pattern: 'harbour-shark' }, { part: 'heart', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'flesh', pattern: 'backlog' }, { part: 'heart', pattern: 'harbour-shark' }, { part: 'mind', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'mind', pattern: 'backlog' }, { part: 'flesh', pattern: 'harbour-shark' }, { part: 'heart', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'mind', pattern: 'backlog' }, { part: 'heart', pattern: 'harbour-shark' }, { part: 'flesh', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'heart', pattern: 'backlog' }, { part: 'flesh', pattern: 'harbour-shark' }, { part: 'mind', pattern: 'mountain-goat' }] },
+  { potion: 'elixir-of-choice', slots: [{ part: 'heart', pattern: 'backlog' }, { part: 'mind', pattern: 'harbour-shark' }, { part: 'flesh', pattern: 'mountain-goat' }] },
+  { potion: 'twinning-draught', slots: [{ part: 'essence', lineage: 'comparison' }, { materials: [MAT.meteorglass] }, { materials: [MAT.tinore] }] },
+  { potion: 'reflecting-draught', slots: [{ part: 'essence', lineage: 'comparison' }, { materials: [MAT.solarglass] }, { materials: [MAT.quicksilverore] }] },
 ];
 
 /** Explicit plant/mineral paths coexist with every original part recipe. Ice stays a modifier. */
@@ -84,9 +104,15 @@ export const VEGAN_RECIPES: readonly Recipe[] = [
   { potion: 'folding-tincture', slots: [{ materials: [MAT.bough] }, { materials: [MAT.dirt] }] },
   { potion: 'starlight-draught', slots: [{ materials: [MAT.meteorglass] }, { materials: [MAT.diamond] }] },
   { potion: 'reconsidering-tincture', slots: [{ materials: [MAT.dirt] }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'shedding-draught', slots: [{ materials: [MAT.oldbark] }, { materials: [MAT.quicksilverore] }, { materials: [MAT.youngleaf] }] },
   { potion: 'homeward-draught', slots: [{ materials: [MAT.root] }, { materials: [MAT.rootbark] }] },
+  { potion: 'skyward-draught', slots: [{ materials: [MAT.cloud] }, { materials: [MAT.cloud] }] },
   { potion: 'surface-draught', slots: [{ materials: [MAT.grass] }, { materials: [MAT.dirt] }] },
   { potion: 'fresh-eyes-tincture', slots: [{ materials: [MAT.root] }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'discernment-elixir', slots: [{ materials: [MAT.diamond] }, { materials: [MAT.quicksilverore] }, { materials: [MAT.starstone] }] },
+  { potion: 'elixir-of-choice', slots: [{ materials: [MAT.diamond] }, { materials: [MAT.cloud] }, { materials: [MAT.obsidian] }] },
+  { potion: 'twinning-draught', slots: [{ materials: [MAT.meteorglass] }, { materials: [MAT.tinore] }, { materials: [MAT.quicksilverore] }] },
+  { potion: 'reflecting-draught', slots: [{ materials: [MAT.solarglass] }, { materials: [MAT.tinore] }, { materials: [MAT.quicksilverore] }] },
 ];
 
 export const SLOT_LEVEL = { exact: 3, lineage: 2, path: 1, any: 0 } as const;

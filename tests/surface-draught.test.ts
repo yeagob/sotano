@@ -128,7 +128,7 @@ describe('the surface as a place', () => {
   });
 
   it('the rule refuses a travel to the surface while the player already stands on it, and not from below', () => {
-    const open = { sandbox: false, transition: false, sealed: false, here: false };
+    const open = { sandbox: false, transition: false, ego: false, here: false };
     expect(travelRefusal({ ...open, here: bandOf(SURFACE_Y_STAND) === SURFACE_TARGET.floor })).toBe('here');
     expect(travelRefusal({ ...open, here: bandOf(DEEP_Y) === SURFACE_TARGET.floor })).toBeNull();
   });
@@ -239,13 +239,20 @@ describe('the Surface Draught: refusals keep the flask and emit nothing', () => 
     expect(g.hud.presenceOfferCard).not.toHaveBeenCalled();
   });
 
-  it('is refused while a fight seals a room, and the card does not open', () => {
-    const g = rig([SURFACE_DRAUGHT], 0, DEEP_Y, { roomState: new Map([[7, { sealed: true, cleared: false, started: true }]]) });
-    g.drink();
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.surface-draught.sealed');
-    expect(g.hud.presenceOfferCard).not.toHaveBeenCalled();
-    expect(g.player.hand).toEqual([SURFACE_DRAUGHT]);
-  });
+  it('works during a fight: a sealed room does not hold the player, the card opens and the flask waits', () => {
+    const g = rig([SURFACE_DRAUGHT], 0, DEEP_Y, { roomState: new Map([[7, { sealed: true, cleared: false, started: true }]]) });
+    g.drink();
+    expect(g.hud.presenceOfferCard).toHaveBeenCalled();
+    expect(g.player.hand).toEqual([SURFACE_DRAUGHT]);
+  });
+
+  it('is refused while the Ego ending holds the player, and the card does not open', () => {
+    const g = rig([SURFACE_DRAUGHT], 0, DEEP_Y, { egoGodsVisual: true });
+    g.drink();
+    expect(g.hud.toast).toHaveBeenCalledWith('potion.surface-draught.ego');
+    expect(g.hud.presenceOfferCard).not.toHaveBeenCalled();
+    expect(g.player.hand).toEqual([SURFACE_DRAUGHT]);
+  });
 
   it('is refused when the player already stands on the surface: a no-op, the flask stays', () => {
     const g = rig([SURFACE_DRAUGHT], 0, SURFACE_Y_STAND);
@@ -259,22 +266,21 @@ describe('the Surface Draught: refusals keep the flask and emit nothing', () => 
     expect(drinks).not.toHaveBeenCalled();
   });
 
-  it('a card answered after the moment has passed (a fight began) refuses and keeps the flask', () => {
-    const g = rig([SURFACE_DRAUGHT], 0, DEEP_Y);
-    g.drink();
-    g.roomState.set(7, { sealed: true, cleared: false, started: true });
-    g.resolvePresenceOffer(true);
-    expect(g.hud.toast).toHaveBeenCalledWith('potion.surface-draught.sealed');
-    expect(g.player.hand).toEqual([SURFACE_DRAUGHT]);
-    expect(g.gate.start).not.toHaveBeenCalled();
-  });
+  it('a card answered after a fight began still travels: nothing holds the player', () => {
+    const g = rig([SURFACE_DRAUGHT], 0, DEEP_Y);
+    g.drink();
+    g.roomState.set(7, { sealed: true, cleared: false, started: true });
+    g.resolvePresenceOffer(true);
+    expect(g.gate.start).toHaveBeenCalled();
+    expect(g.player.hand).toEqual([]);
+  });
 });
 
 describe('the Surface Draught: its text', () => {
   it('has its name, effect, question, answers, controls and refusals in English and Spanish, with no medicine word', () => {
     const banned = /\b(cur(e|es|ed|a|as|ar|ación)|treatment|therap\w*|terapia\w*|medicin\w*|medicat\w*|medicament\w*|tratamiento\w*|doses?|dosis)\b/i;
     const keys = [
-      'name', 'effect', 'question', 'go', 'stay', 'controls', 'controls.pad', 'controls.touch', 'sandbox', 'transition', 'sealed', 'here',
+      'name', 'effect', 'question', 'go', 'stay', 'controls', 'controls.pad', 'controls.touch', 'sandbox', 'transition', 'ego', 'here',
     ].map(k => `potion.surface-draught.${k}`);
     for (const [lang, cat] of [['en', EN], ['es', ES]] as const) {
       for (const key of keys) {

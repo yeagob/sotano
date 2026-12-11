@@ -28,6 +28,7 @@ import {
   CAPTURE_TIME, ExceptionKind, TELEGRAPH, type AttackDef, type Cell, type Channel, type CustomState, type DeityCtx,
   type DeityDef, type DeityRule, type Parts, type SkyActor, type SkyCue, type Vec3,
 } from '../../types';
+import { DEITY_WORDS } from './words';
 
 export const ELEPHANT_CHASE: ChaseSpec = {
   keep: 10, near: 5, lift: 3, speed: 2.8, dash: 7, orbit: 0.2, dodge: 3, cool: 2, counter: 1.2, answer: 5,
@@ -800,6 +801,6 @@ export const elephantDeity: DeityDef = {
   ally: { act: 'trumpet', every: 6, cap: HITS },
   knock: 'sweep',
   chase: ELEPHANT_CHASE,
-  won: { toast: WON_TOAST, gift: 'like-water', play: settle },
+  won: { toast: WON_TOAST, gift: 'like-water', words: DEITY_WORDS.elephant, play: settle },
   model: { body: BODY, head: HEAD, hw: 1.1, h: 3, progress: (parts, ratio) => poseModel(parts, ratio) },
 };

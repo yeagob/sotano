@@ -22,16 +22,32 @@ The five deities of the sky tree's first five floors are in the code: each one i
 - **Telegraphs** use the animal's own parts (lids, ears, trunk, mane, hind legs) and last the floor's length: 1.4 s on the panda's floor, 1.2, 1.1, 1.0, and 0.9 s on the horse's, never under 0.8 s. A special attack that drains shows 0.2 s more, a capture 0.5 s more.
 - **Attacks never take health.** They push, slow or hold the player through the hindrances ([abilities](../abilities/README.md)); special attacks drain spirit or capture ([SPIRIT](../laws/SPIRIT.md)).
 - **Positive hits.** A positive intention or stroke that touches the body or head, while the deity is not guarded, is one hit: a gold mark stays where it landed, and the animal shows its own sign of progress. Negative touches are puffs ([TOUCH](../laws/TOUCH.md)).
-- **Won.** At its hit count the deity is won to the player's side: it changes its attitude (provisional), a toast says so, and only then the floor's way up opens ([WAY-UP](../laws/WAY-UP.md)). The horse also leaves its gift, the Triple Jump.
+- **Won.** At its hit count the deity is won to the player's side: it changes its attitude (provisional), a toast says so, its gift is left on its seat, it speaks its words (below), and only then the floor's way up opens ([WAY-UP](../laws/WAY-UP.md)).
 - **Teleport.** The koala and the horse teleport (provisional). The koala gives one telegraph of warning, then reappears at the place of its floor farthest from the player that is still within its sight, never within 12 blocks (the farthest of all only when no place lies in that band), so it keeps fighting after it lands. The horse vanishes into a paddock beyond its leap, at least 12 blocks from the player ([HORSE](HORSE.md)).
 - **Allies help.** A minion turned ally that stands by its deity adds positive hits on a timer, up to its floor's cap ([minions](../minions/README.md)); on the horse's floor allies bring calm instead of hits.
+
+## Words at its defeat (issue #359)
+
+When a deity is won it speaks once, on the **Presence card** (`host.card`, the existing type of the [pop-ups skill](../../../../../.claude/skills/sotano-popups/SKILL.md)): its name and a monologue of four short lines. The card opens after the toast and the gift, so the gift is already on the seat when the player closes it; it blocks play until the player confirms it, on every device, like every Presence card. It never opens again: the Won state is entered once per run.
+
+Each monologue says one ecological message in plain words, in the animal's voice. Air is the strongest theme, so two deities carry it, and the last and highest deity carries it alone:
+
+| Deity | Message | Why this deity |
+|---|---|---|
+| Panda | The forests: a forest is a home for many lives; leave them standing. | Its bamboo forest, the first hall. |
+| Koala | The air the trees make: leaves and the sea make our air; protect the old trees. | It clings to the tree; the smoke of burning forests. |
+| Elephant | Water: the same water goes round for every living thing; do not waste or poison it. | The Basin, its long drink, the channels. |
+| Lion | The soil: good soil takes centuries to make and feeds everyone. | The plain of rock and dust. |
+| Horse | The air we all share: there is no other sky; keep the air clean. | The wind of the meadow, the last floor before the Sun. |
+
+The lines are message keys `sky.<animal>.words.1` to `.4` in `src/i18n/locales/sky/<animal>.{en,es}.ts`; the list of keys per deity is `src/sky/creatures/deities/words.ts`, and each deity's `won.words` points at it. The assignment of messages to deities and every line are provisional until the owner reviews them. Test: `tests/sky-words.test.ts`.
 
 ## Gaps every deity shares
 
 - **The art gates of all five deities are pending owner review**: each model is drawn and has its gallery section (`?gallery=sky-panda` and the others), but the owner has not signed any of them off ([sky art](../../../../art/sky/README.md)).
 - **The greyscale, colour-blindness and fog captures are not taken** for any deity.
 - **The tower rule inside a floor** is not wired: a tower that reaches a deity's height does not start the knock, and no deity's body travels to a tower ([OUTSIDE-WATCH](../laws/OUTSIDE-WATCH.md)).
-- **The boss bar** does not show a deity's hits yet; the gold marks and the animal's own sign are the only progress shown. The names (`sky.<animal>.name`) are in both languages for when it does.
+- **The boss bar** does not show a deity's hits yet; the gold marks and the animal's own sign are the only progress shown. The names (`sky.<animal>.name`) are in both languages, and the words' card uses them.
 - **Sounds.** Each deity's telegraph sounds are named, but only the lion's play (placeholders made of the game's existing cues); the others are silent.
 - **Seen in play:** the fights run headless in their tests; none of the five has been played through by the owner.
 

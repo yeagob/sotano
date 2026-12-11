@@ -8,4 +8,9 @@ export const SKY_LION_EN = {
   'sky.lion.minion': 'A lion of the pride',
   'toast.skyLionWon': 'The lion lies down, and its pride lies down with it.',
   'toast.skyLionScruff': 'The lion holds you by the scruff and keeps one of your practices.',
+  // #359: its words at its defeat, a Presence card (deities/words.ts).
+  'sky.lion.words.1': 'This plain looks like rock and dust. Look closer: it is alive.',
+  'sky.lion.words.2': 'A hand\'s depth of good soil takes centuries to make, and one bad season to lose.',
+  'sky.lion.words.3': 'Everything you eat grew from it. Poison the soil and you poison your own bread.',
+  'sky.lion.words.4': 'Care for the earth under your feet. It feeds my whole pride, and yours too.',
 } as const;

@@ -194,19 +194,6 @@ describe('stations and pages (ACHIEVEMENTS §1)', () => {
 });
 
 describe('blocks, projections and chakras (ACHIEVEMENTS §1)', () => {
-  it('blocks.placed counts across runs: a second session on the saved record carries the count on, and unlocks at 1000', () => {
-    const { record, store } = fresh();
-    const first = session(record, store);
-    for (let i = 0; i < 600; i++) first.track('blockPlaced', { afterPact: false }, NOW);
-    expect(record.counts['blocks.placed']).toBe(600);
-    const later = session(loadMeta(store), store);
-    for (let i = 0; i < 399; i++) later.track('blockPlaced', { afterPact: false }, NOW + 1);
-    expect(later.unlocked('blocks.placed')).toBe(false);
-    expect(ids(later.track('blockPlaced', { afterPact: true }, NOW + 2))).toEqual(['blocks.placed']);
-    expect(loadMeta(store).achievements['blocks.placed']).toBe(NOW + 2);
-    expect(later.level).toBe(1);
-  });
-
   it('projections.converted counts across runs and never a boss; the 100th ordinary conversion unlocks it', () => {
     const { record, store } = fresh();
     const k = session(record, store);
@@ -264,7 +251,8 @@ describe('blocks, projections and chakras (ACHIEVEMENTS §1)', () => {
     expect(k.track('projectionDestroyed', { def: 'doubt', boss: false }, NOW)).toEqual([]);
     expect(k.pending).toBe(0);
     expect(store.writes).toBe(0);
-    expect(record.counts['blocks.placed']).toBeUndefined();
+    expect(record.counts['mind.crafter']).toBeUndefined();
+    expect(k.track('deityWon', { animal: 'lion', floor: 4 }, NOW)).toEqual([]);
   });
 });
 
@@ -311,13 +299,18 @@ describe('the sandbox and the lab (ACHIEVEMENTS §2)', () => {
 });
 
 describe('the Roots and the way up, the Listener, the book and bedrock (ACHIEVEMENTS §1, issue #179)', () => {
-  it('Down to the Roots: a death on the Roots\' band unlocks it, a death on the surface or deeper does not', () => {
+  it('a death unlocks nothing: death.roots is removed (issue #361)', () => {
     const { record, store } = fresh();
     const k = session(record, store);
-    expect(ids(k.track('playerDied', { floor: -1, source: 'fall' }, NOW))).toEqual([]);
-    expect(ids(k.track('playerDied', { floor: 1, source: 'bomb' }, NOW))).toEqual([]);
-    expect(ids(k.track('playerDied', { floor: 0, source: 'bomb' }, NOW))).toEqual(['death.roots']);
-    expect(ids(k.track('playerDied', { floor: 0, source: 'bomb' }, NOW + 1))).toEqual([]);
+    for (const floor of [-1, 0, 1]) expect(ids(k.track('playerDied', { floor, source: 'bomb' }, NOW))).toEqual([]);
+  });
+
+  it('a deity of the sky won unlocks its achievement once, saved at once (issue #361)', () => {
+    const { record, store } = fresh();
+    const k = session(record, store);
+    expect(ids(k.track('deityWon', { animal: 'elephant', floor: 3 }, NOW))).toEqual(['sky.elephant.won']);
+    expect(loadMeta(store).achievements['sky.elephant.won']).toBe(NOW);
+    expect(k.track('deityWon', { animal: 'elephant', floor: 3 }, NOW + 1)).toEqual([]);
   });
 
   it('Root to Crown: a climb from the Roots into the surface unlocks it once', () => {
@@ -342,6 +335,27 @@ describe('the Roots and the way up, the Listener, the book and bedrock (ACHIEVEM
     const k = session(record, store);
     expect(ids(k.track('completionFull', { percent: 100 }, NOW))).toEqual(['completion.full']);
     expect(ids(k.track('completionFull', { percent: 100 }, NOW + 1))).toEqual([]);
+  });
+
+  it('the four categories (issue #361): each category at 100% unlocks its achievement once, and nothing else', () => {
+    const { record, store } = fresh();
+    const k = session(record, store);
+    expect(ids(k.track('completionPart', { part: 'bosses' }, NOW))).toEqual(['completion.bosses']);
+    expect(ids(k.track('completionPart', { part: 'bosses' }, NOW + 1))).toEqual([]);
+    expect(ids(k.track('completionPart', { part: 'practices' }, NOW + 2))).toEqual(['completion.practices']);
+    expect(ids(k.track('completionPart', { part: 'floors' }, NOW + 3))).toEqual(['completion.floors']);
+    expect(ids(k.track('completionPart', { part: 'recipes' }, NOW + 4))).toEqual(['completion.recipes']);
+    // the bestiary has no category achievement (bestiary.full is its own, issue #360)
+    expect(ids(k.track('completionPart', { part: 'bestiary' }, NOW + 5))).toEqual([]);
+  });
+
+  it('the sandbox unlocks no category achievement and writes nothing (issue #361)', () => {
+    let writes = 0;
+    const store: MetaStore = { read: () => null, write: () => { writes++; } };
+    const sandbox = session(loadMeta(store), store);
+    sandbox.live = false;
+    for (const part of ['floors', 'bosses', 'practices', 'recipes']) expect(sandbox.track('completionPart', { part }, NOW)).toEqual([]);
+    expect(writes).toBe(0);
   });
 
   it('Know Thyself: the bestiary complete unlocks bestiary.full once, and nothing else', () => {

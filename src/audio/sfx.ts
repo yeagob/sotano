@@ -2,7 +2,7 @@
 // The design as data (families, reaches, boss voices, motifs, the mute rule, the voice budget) is in ./cues.ts;
 // docs/design/built/feel/AUDIO.md is the record.
 
-import { fx } from '../core/fx';
+import { soundFx } from '../core/fx';
 import { busShare, isMuted, onMixChange } from './mix';
 import { OuterWindVoice } from './outer-wind';
 import type { Polarity } from '../combat/polarity';
@@ -62,7 +62,7 @@ export function unlockAudio() {
   const len = Math.ceil(ctx.sampleRate * NOISE_SECONDS);
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = fx.random() * 2 - 1;
+  for (let i = 0; i < len; i++) d[i] = soundFx.random() * 2 - 1;
 }
 
 /** Walk Slowly (docs/design/built/practices/body/WALK-SLOWLY.md): the low-pass cutoff while the world runs slowed. */
@@ -116,7 +116,7 @@ const lastPlay = new Map<string, number>();
  */
 function voice(name: string, build: () => void) {
   if (!ctx || silent()) return;
-  let g = variedGain(fx.random());
+  let g = variedGain(soundFx.random());
   const rule = RETRIGGER[name];
   if (rule) {
     const now = ctx.currentTime, k = retriggerGain(now - (lastPlay.get(name) ?? -Infinity), rule);
@@ -162,7 +162,7 @@ function noise(dur: number, vol: number, freq: number, q = 1, to: AudioNode = ma
   g.gain.linearRampToValueAtTime(vol, t + Math.max(0.002, attack));
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   src.connect(f).connect(g).connect(to);
-  src.start(t, src.loop ? 0 : fx.random() * (NOISE_SECONDS - dur));
+  src.start(t, src.loop ? 0 : soundFx.random() * (NOISE_SECONDS - dur));
   src.stop(t + dur + 0.02);
 }
 
@@ -209,7 +209,7 @@ function swept(dur: number, vol: number, from: number, toFreq: number, q: number
   g.gain.linearRampToValueAtTime(vol, t + Math.max(0.002, Math.min(attack, dur / 2)));
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   src.connect(f).connect(g).connect(to);
-  src.start(t, fx.random() * (NOISE_SECONDS - dur));
+  src.start(t, soundFx.random() * (NOISE_SECONDS - dur));
   src.stop(t + dur + 0.02);
 }
 
@@ -232,9 +232,9 @@ export const SHOT_VOICE = {
  *  so it lives without wandering. */
 export const SHOT_SPREAD = { pitch: 0.015, glide: 0.03, click: 0.12, over: 0.25, tail: 0.12 } as const;
 
-/** Pitch variation so a repeated sound never repeats exactly (the presentation stream, core/fx.ts): ±8 %, or ±3 % for a chime. */
-const jitter = (f: number) => f * (0.92 + fx.random() * 0.16);
-const nudge = (f: number) => f * (0.97 + fx.random() * 0.06);
+/** Pitch variation so a repeated sound never repeats exactly (the sound stream `soundFx`, core/fx.ts): ±8 %, or ±3 % for a chime. */
+const jitter = (f: number) => f * (0.92 + soundFx.random() * 0.16);
+const nudge = (f: number) => f * (0.97 + soundFx.random() * 0.06);
 
 function panned(pan: number): AudioNode {
   if (!ctx || pan === 0) return master;
@@ -253,7 +253,7 @@ function notes(freqs: readonly number[], step: number, dur: number, type: Oscill
  *  over `span` seconds, between `lo` and `hi` Hz. */
 function bubbles(n: number, lo: number, hi: number, from: number, span: number, vol: number, to: AudioNode = master) {
   for (let i = 0; i < n; i++) {
-    tone(lo + (hi - lo) * fx.random(), 0.03 + 0.04 * fx.random(), 'sine', vol * (0.6 + 0.4 * fx.random()), 1.5 + 0.6 * fx.random(), to, from + span * fx.random());
+    tone(lo + (hi - lo) * soundFx.random(), 0.03 + 0.04 * soundFx.random(), 'sine', vol * (0.6 + 0.4 * soundFx.random()), 1.5 + 0.6 * soundFx.random(), to, from + span * soundFx.random());
   }
 }
 
@@ -265,12 +265,12 @@ export const sfx = {
    */
   shoot: (polarity: Polarity = 'positive') => voice('sfx.shoot', () => {
     const v = SHOT_VOICE[polarity], s = SHOT_SPREAD;
-    const root = v.root * (1 + fx.spread(s.pitch)), from = v.from + fx.spread(s.glide), tail = 1 + fx.spread(s.tail);
-    const attack = fx.range(v.attack[0], v.attack[1]), dur = v.dur * tail;
-    noise(0.01, 0.08, v.click * (1 + fx.spread(s.click)), v.clickShape === 'highpass' ? 0.7 : 1.6, master, 0, 0, v.clickShape);
+    const root = v.root * (1 + soundFx.spread(s.pitch)), from = v.from + soundFx.spread(s.glide), tail = 1 + soundFx.spread(s.tail);
+    const attack = soundFx.range(v.attack[0], v.attack[1]), dur = v.dur * tail;
+    noise(0.01, 0.08, v.click * (1 + soundFx.spread(s.click)), v.clickShape === 'highpass' ? 0.7 : 1.6, master, 0, 0, v.clickShape);
     const glide = [[from, 0], [1, v.settle], [v.end, dur]] as const;
     shaped(root, dur, 'sine', 0.22, glide, attack);
-    shaped(root * v.over, dur * 0.55, v.overWave, v.overVol * (1 + fx.spread(s.over)), glide, attack);
+    shaped(root * v.over, dur * 0.55, v.overWave, v.overVol * (1 + soundFx.spread(s.over)), glide, attack);
     shaped(root / 2, v.subDur * tail, 'sine', v.subVol, [[1.06, 0], [v.subEnd, v.subDur * tail]], attack + 0.002);
     swept(v.airDur * tail, 0.05, v.air[0], v.air[1], 1.3, 'bandpass', 0.012);
   }),
@@ -579,7 +579,7 @@ export const sfx3 = {
    *  out-breath, a plain tone to settle, and two notes when the time is up. Gentle, never urgent. */
   bell: (kind: 'in' | 'out' | 'rest' | 'end') => {
     const f = kind === 'in' ? 528 : kind === 'out' ? 396 : 440;
-    bellTone(f * (0.99 + fx.random() * 0.02), 1.6, 0.06);
+    bellTone(f * (0.99 + soundFx.random() * 0.02), 1.6, 0.06);
     bellTone(f * 2, 1.0, 0.015);
     if (kind === 'end') bellTone(660, 2, 0.05, 0.4);
   },
@@ -665,6 +665,17 @@ export const sfx3 = {
     shaped(jitter(120), 0.35, 'sine', 0.3, [[1.4, 0], [0.7, 0.3]], 0.003);
     noise(0.25, 0.12, jitter(500), 1.2, master, 0.005);
     notes([chakraPitch(0) * 2, chakraPitch(4) * 2, chakraPitch(0) * 4], 0.09, 1.1, 'sine', 0.06, 0, master, 0.12);
+  }),
+  /**
+   * The tame worm lifts its head at the rider's jump (#648), step 1 to 3: a grain of sand that breaks loose
+   * (transient), a low body that glides up, a fifth higher at each step, and the sand that pours off its back (tail).
+   */
+  wormRise: (step = 1) => voice('sfx3.wormRise', () => {
+    const k = Math.max(1, Math.min(3, step));
+    noise(0.05, 0.22, jitter(900), 1.1, master, 0.003);
+    tone(jitter(70 * Math.pow(1.5, k - 1)), 0.42, 'sine', 0.26, 1.5, master, 0.01);
+    tone(jitter(140 * Math.pow(1.5, k - 1)), 0.3, 'triangle', 0.06, 1.5, master, 0.02);
+    noise(0.55, 0.1, jitter(2400), 0.7, master, 0.08, 0.12, 'highpass');
   }),
   /** The boss's practice appears: a rising, open chord. */
   reveal: () => notes([392, 587, 784, 1175], 0.12, 0.5, 'sine', 0.12),

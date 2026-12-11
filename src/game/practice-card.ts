@@ -4,7 +4,7 @@ import { statGlyph, formattedMod } from './stat-glyphs';
 // (hud.ts) and the practices editor (tools/book-editor) draw exactly the same thing. The labels come from the current
 // language (`t`); the practice's own words are passed in, so the editor can show words that are not saved yet.
 
-import { fmtStat, type StatName } from '../core/stats';
+import { fmtStat, statLabel, type StatName } from '../core/stats';
 import { fill, t, type MessageKey, type Params } from '../i18n';
 import { chakraName, synergyText } from '../i18n/content';
 import { copyMods, type ItemDef, type SynergyDef } from '../items/types';
@@ -54,7 +54,7 @@ export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: Prac
   const fx = copyMods(def, 0).map(m => {
     const v = formattedMod(m);
     const dir = m.layer === 'mul' ? (m.value >= 1 ? 'up' : 'down') : m.layer === 'final' ? 'set' : m.value >= 0 ? 'up' : 'down';
-    return `<li class="${dir}"><span>${statGlyph(m.stat)}</span><b>${esc(v)}</b></li>`;
+    return `<li class="${dir}"><span aria-hidden="true">${statGlyph(m.stat)}</span><span class="fx-label">${esc(statLabel(m.stat))}</span><b>${esc(v)}</b></li>`;
   }).join('');
   const chakra = chakraOf(def);
   const paths = chakra ? chakraChip(chakra) : '';

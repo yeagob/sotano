@@ -29,7 +29,8 @@ import { chakraNames, enemyText, itemText, materialName, partText } from '../i18
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
-import { NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
+import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
+import { SECRETS_ITEM } from '../content/items/bookofsecrets';
 import type { RecipeAccess } from './recipe-navigation';
 import { AIR, MAT, mat, MATERIALS, isPlaceable } from '../content/materials';
 import {
@@ -39,7 +40,7 @@ import { ROOM_H, ROOM_TEMPLATES } from '../content/rooms';
 import { exteriorPart, PART_BY_ID, rollParts, type PartDef } from '../content/parts';
 import { secretPieceOf, type SecretPiece } from '../world/secret-room';
 import { carriedDef, flaskDef, flaskRooms, isFlask, POTIONS, type Flask, type PotionId, type PotionOutcome } from '../content/potions';
-import { travelRefusal, type TravelRefusal, type TravelTarget } from '../content/travel';
+import { SKY_ARRIVAL_NEAR, travelRefusal, type TravelRefusal, type TravelTarget } from '../content/travel';
 import { COVENANT_PIECES } from '../content/presences/covenant';
 import { RUN_VERSION } from '../save/run-version';
 import { classifyRun, type EgoCheckpoint, type ExtraPart, type GenInputs, type ResumeResult, type RunSnapshot } from '../save/run-snapshot';
@@ -68,7 +69,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -103,11 +104,12 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
-import { ItemPools, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollHeld } from '../items/pool';
+import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
 import { DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
+import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight } from '../physics/rapport-charge';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
 import { Kairos, KAIROS_CHARGES, KAIROS_HOMING, KAIROS_INTENTIONS, KAIROS_REACH, dealMarks, type KairosMark } from './kairos';
@@ -150,7 +152,7 @@ import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
 import { downloadBlob } from './download';
 import { masteryStoneBlocks, masteryStoneMount, masteryStoneShown } from '../render/mastery-layout';
-import { bookMessage, bookPageBlocks, elderBookPages, loadBook, type Lang } from '../content/book';
+import { bookMessage, bookPageMessages, elderBookPages, elderPageMessages, loadBook, type Lang } from '../content/book';
 import { chakraWallMount, controlLabelKey, fillControls, pageStoneMount, panelMount, type Mount } from '../render/panel-layout';
 import { locale, onLocaleChange, t, type MessageKey } from '../i18n';
 import {
@@ -201,7 +203,7 @@ import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../cont
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
 import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
 import { CHAKRAS, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
-import { seenId } from './completion';
+import { CATEGORY_ACHIEVEMENTS, SUN_FLOOR, completedCategories, seenId } from './completion';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/roots-mastery';
@@ -271,7 +273,7 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
-import { wormFeedback, wormRideNotice } from './worm-feedback';
+import { wormSlot, wormRideNotice } from './worm-feedback';
 import { IceGiants, wardenFootstepShake } from '../entities/ice-giants';
 import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
@@ -352,6 +354,11 @@ const COUNTER_CAP = 99;
 const SAVED_SOURCES = [BLOOD_SLOT_SOURCE, TRICKSTER_SOURCE, 'toll'] as const;
 /** Every kind of pickup a run save may hold (RUN-SAVE §6.2). */
 const PICKUP_TYPES: ReadonlySet<string> = new Set<PickupType>(['key', 'bomb', 'heart', 'item', 'part', 'flask']);
+/** The Reflecting Draught's view: a practice within about 23 degrees of the look counts as the one the player looks at (issue #311). */
+const REFLECT_VIEW_COS = Math.cos(0.4);
+/** The score a practice out of view adds, so every practice in view is nearer the choice than any out of view. */
+const REFLECT_OUT_OF_VIEW = 1e6;
+
 /** The sandbox's fixed step (seconds). */
 export const SANDBOX_DT = 1 / 60;
 const SPAWN_GAP = 0.45;
@@ -478,6 +485,8 @@ export class Game {
   private rawBand: number | undefined;
   /** The giant tree's story the body was in last frame (for `treeStory`, emitted when it changes). */
   private treeStoryNow: string | undefined;
+  /** The Outer Void zone the body stood in last frame (`exteriorMapZone`), for its first-time record (COMPLETION §2). */
+  private outerZoneNow: string | null = null;
   /** The sides of the player's body that touched bedrock last frame, so each side emits once when it starts (`bedrockTouches`). */
   private bedrockSides = new Set<string>();
   maxDepth = FIRST_FLOOR;
@@ -650,6 +659,11 @@ export class Game {
   private rebirthKeep: SavedItem[] | null = null;
   /** The Reconsidering Tincture's question is open: its flask waits in hand for yes (the practice goes) or no (issue #345). */
   private pendingLetGo = false;
+  /** The Shedding Draught's question is open: its flask waits in hand for yes (every rerollable practice goes) or no (issue #344). */
+  private pendingShed = false;
+  /** The held-practice chooser is open (issue #346; the Twinning and Reflecting potions reuse it, #311): the practice ids it
+   *  lists, and what the pick does with the flask that waits in hand. */
+  private pendingHeldChoice: { potion: PotionId; ids: readonly string[]; onPick: (id: string, flask: Flask) => void } | null = null;
   /** The choice card on screen: the presence that asks, and the enemy it is on (PRESENCE_CHOICE). */
   private pendingPresenceChoice: { id: PresenceId; enemyId: number } | null = null;
   /** The choice card's grace: a confirm right after it opens is ignored (consent.ts). */
@@ -825,6 +839,10 @@ export class Game {
   private journeyNeedsClear = false;
   /** The last denied intention's sound (throttled, so the sound does not stack). */
   private wormDeafAt = -Infinity;
+  /** The tame card has just opened: the next seating gives no piloting toast over it (#648). */
+  private wormTameCard = false;
+  /** The crouch switch of this frame stepped off a tame worm (#648): it does not also switch the crouch on. */
+  private wormCrouchSpent = false;
   /** Falling sand (worm-desert/README.md): sand with air under it falls, a budget of blocks a step. */
   readonly sandFall = new SandFall();
   private wormCutFxAt = -Infinity;
@@ -991,10 +1009,7 @@ export class Game {
       hitBlock: (hit, t, shot) => this.intentHitsBlock(hit, t.mining, t.polarity, shot),
       absorbAt: (x, y, z, r) => this.absorbBlocksAt(x, y, z, r),
       debrisAt: (x, y, z, r) => this.debrisAt(x, y, z, r),
-      hitDebris: (i, v, t) => {
-        const k = t.knock * 6 / Math.max(1, v.length());
-        this.hitCube(i, v.x * k, v.y * k + 1, v.z * k, t.polarity);
-      },
+      hitDebris: (i, v, t) => this.knockCube(i, v, t.knock, t.polarity),
       enemyAt: (x, y, z, r, polarity) => {
         const routed = this.router.at(x, y, z, r);
         return routed >= 0 ? routed : this.enemies.at(x, y, z, r, e => this.meets(e, polarity));
@@ -1488,7 +1503,7 @@ export class Game {
       projectiles: this.enemies.pressure().projectiles,
       blasts: this.blasts.pending,
       delayed: this.spits.length + (this.returning ? 1 : 0),
-      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo,
+      window: this.hud.bannerOpen || this.hud.tollOpen || this.pendingPresenceOffer !== null || this.pendingPresenceChoice !== null || this.pendingRebirth || this.pendingLetGo || this.pendingShed || !!this.pendingHeldChoice,
       rite: this.rite.active || this.photo !== null || this.transitioning || this.kairos.stopped || this.burningDue > 0 || this.illuminated,
       timeScale: this.timeScale,
     };
@@ -1556,7 +1571,7 @@ export class Game {
       player: {
         x: b.x, y: b.y, z: b.z, yaw: p.yaw, pitch: p.pitch, hp: p.hp, layers: p.layers.map(l => ({ kind: l.kind, hp: l.hp })),
         starT: p.starT, blood: p.blood ? { t: p.blood.t } : null, breath: p.breath, keys: p.keys, bombs: p.bombs,
-        hand: p.hand.map(carriedPlain), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
+        hand: p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot: p.activeSlot, polarity: this.polarity, berserk: this.berserkOn,
         // the phase is not saved (Lucid Dream, owner decision #613): a resumed run has no phase
         statuses: [...this.statuses].filter(([id]) => id !== PHASE_STATUS),
         potions: this.potions.active.map(a => ({ potion: a.potion, rooms: Math.ceil(a.seconds / 60), locks: a.locks, seconds: a.seconds, totalSeconds: a.totalSeconds, ...(a.echo !== undefined ? { echo: a.echo } : {}) })),
@@ -1621,7 +1636,7 @@ export class Game {
     this.tunnels.importCols(x.tunnels);
     this.releases.importState(x.releases.map(([f, defs, tiers]) => [f, defs, tiers as Tier[]]));
     if (x.elder) {
-      const reading = new ElderReading(bookPageBlocks('en', x.elder.page).length, x.elder.at);
+      const reading = new ElderReading(elderPageMessages(x.elder.page) ?? 0, x.elder.at);
       if (x.elder.left) reading.leave();
       this.elderStory = { reading, page: x.elder.page, enemyId: id(x.elder.enemyId) };
     } else this.elderStory = null;
@@ -1696,6 +1711,7 @@ export class Game {
     this.journeyNeedsClear = !!journey && reachesItem(journey, feet.x, feet.y, feet.z);
     this.restoreStory(s);
     const remap = this.restoreProjections(s);
+    this.restoreGardener(s.projections.byId.gardenGiven ?? []);
     this.reconcileBosses();
     this.restoreExtra(s.extra, laid, old => remap.get(old) ?? old);
     for (const name of RUNTIME_STREAMS) this.rng.setStreamState(name, s.random[name]);
@@ -1826,6 +1842,7 @@ export class Game {
     p.blood = q.blood ? { t: q.blood.t } : null;
     p.keys = q.keys; p.bombs = q.bombs;
     p.hand = q.hand.map(c => carriedFrom(c)!);
+    p.restoreHandCharges(q.handCharges);
     p.activeSlot = q.activeSlot;
     this.polarity = q.polarity;
     this.hud.setPolarity(this.polarity);
@@ -2120,6 +2137,7 @@ export class Game {
   private listenAchievements() {
     const source = 'achievements';
     this.bus.on('bossOvercome', { priority: 300, source, fn: p => this.achieved('bossOvercome', p) });
+    this.bus.on('deityWon', { priority: 300, source, fn: p => this.achieved('deityWon', p) });
     this.bus.on('meditationComplete', { priority: 300, source, fn: p => this.achieved('meditationComplete', p) });
     this.bus.on('brew', { priority: 300, source, fn: p => this.achieved('brew', p) });
     this.bus.on('cook', { priority: 300, source, fn: p => this.achieved('cook', p) });
@@ -2134,6 +2152,7 @@ export class Game {
     this.bus.on('bedrockTouch', { priority: 300, source, fn: p => this.achieved('bedrockTouch', p) });
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
     this.bus.on('completionFull', { priority: 300, source, fn: p => this.achieved('completionFull', p) });
+    this.bus.on('completionPart', { priority: 300, source, fn: p => this.achieved('completionPart', p) });
     this.bus.on('projectionConverted', { priority: 300, source, fn: p => this.achieved('projectionConverted', p) });
     this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
     this.bus.on('synergyOn', { priority: 300, source, fn: p => {
@@ -2165,12 +2184,16 @@ export class Game {
     this.bus.on('brew', { priority: 300, source: first, fn: p => this.firstTime('recipes', p.potion) });
     this.bus.on('cook', { priority: 300, source: first, fn: p => this.firstTime('recipes', p.meal) });
     this.bus.on('treeStory', { priority: 300, source: first, fn: p => this.firstTime('floors', `tree.${p.story}`) });
+    // the Sun is a floor of the percentage: the run reaches it with the ending of illumination (COMPLETION §2, issue #361)
+    this.bus.on('illumination', { priority: 300, source: first, fn: () => this.firstTime('floors', SUN_FLOOR) });
     this.listenEgoJournal();
   }
 
   /** One event to the tracker: an unlock is saved at once and queued as its card (achievement-keeper.ts). */
   private achieved(event: string, payload: object) {
     const fresh = this.keeper.track(event, { ...payload } as Payload, Date.now());
+    // Every Way Out opens the vegan book for good (issue #379): the practice is kept as discovered, like a first time
+    if (fresh.some(n => n.id === NOURISHMENT_ACHIEVEMENT)) this.firstTime('practices', NOURISHMENT_ITEM);
     if(this.journalAuthentic())for(const n of fresh)this.egoJournal.achievement(n.id);
     this.rite.add(chakrasUnlockedIn(fresh.map(n => n.id)));
     this.showCompletion();
@@ -2285,6 +2308,11 @@ export class Game {
     if (this.keeper.recordFirst(kind, id)) this.showCompletion();
   }
 
+  /** A guardian of the sky is won (SkyRealm.onGuardianWon). The Panda's win keeps the vegan book as discovered (issue #379). */
+  private guardianWon(animal: string) {
+    if (animal === NOURISHMENT_GUARDIAN) this.firstTime('practices', NOURISHMENT_ITEM);
+  }
+
   /**
    * A projection is seen in its variation (COMPLETION.md §2, issue #360): its tier, hostile or allied as it is now. A
    * hostile one is seen when it materialises (`spawnEnemy`, the spawn not cancelled, a split's halves too), an ally when it
@@ -2307,6 +2335,13 @@ export class Game {
     const c = this.keeper.completion;
     this.hud.setCompletion(c);
     if (c.percent >= 100 && this.keeper.live && !this.keeper.unlocked(COMPLETION_ACHIEVEMENT)) this.bus.emit('completionFull', { percent: c.percent });
+    // the four categories at 100%, each once: its achievement reads the same part the menu shows (issue #361). A category
+    // unlocked by a nested emit is skipped by the check, so the list is never emitted twice.
+    if (this.keeper.live) {
+      for (const part of completedCategories(c, id => this.keeper.unlocked(id))) {
+        if (!this.keeper.unlocked(CATEGORY_ACHIEVEMENTS[part]!)) this.bus.emit('completionPart', { part });
+      }
+    }
     // the bestiary's achievement, once, when the last variation of the last projection is seen (issue #360)
     if (this.keeper.live && !this.keeper.unlocked(BESTIARY_ACHIEVEMENT) && this.keeper.bestiaryComplete) this.bus.emit('bestiaryComplete', { projections: this.keeper.variations.projections });
     if (this.keeper.live && !this.keeper.unlocked(CHAKRAS_ALL_ACHIEVEMENT) && chakrasComplete(id => this.keeper.unlocked(id))) this.bus.emit('chakrasAll', { chakras: CHAKRAS.length });
@@ -2784,6 +2819,9 @@ export class Game {
     if (!this.sky) {
       const cloudRun = this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION;
       this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun);
+      this.sky.onGuardianWon = animal => this.guardianWon(animal);
+      // a deity won, in any kind of run: its achievement (issue #361). A restored win (restoreWon) calls nothing.
+      this.sky.onDeityWon = (animal, floor) => this.bus.emit('deityWon', { animal, floor });
       if (cloudRun) {
         this.sky.restoreCloudWins(this.cloudWins,this.cloudGifts);
         this.sky.onCloudWin = animal => {
@@ -2829,7 +2867,7 @@ export class Game {
       // a white bomb (placed at positive polarity) goes off as a love explosion (DECISIONS §7.8)
       if (love) { this.loveBlast(x, y, z, 'bomb'); return; }
       this.blasts.current = chain ?? null;
-      this.explode(x, y, z, this.stats.get('bombRadius'), this.stats.get('bombDamage'), 'bomb', this.player.id);
+      this.detonatePlayerBomb(x, y, z);
       this.blasts.current = null;
     };
     return debris;
@@ -2931,7 +2969,7 @@ export class Game {
   /** The sky's bounds for the passages (SKY.md §2.4): the top of the dungeon's sky, the deck, the floor, the crown. */
   private skyBounds(): SkyBounds {
     const {plans}=this.skyRealm();
-    const d = this.cloudWins.length && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
+    const d = this.cloudWins.length && usesCloudSanctuaries(this.rng.genVersion) ? plans.floors.at(-1)!.route[0] : plans.tree.deck;
     return {
       top: SKY_TOP, floorOut: SKY_FLOOR_OUT,
       deck: [d.x, d.y, d.z],
@@ -3320,7 +3358,7 @@ export class Game {
         const intent = { ...base, damage: ev.damage, mining: ev.mining, tags: new Set([...base.tags, ...ev.tags]) };
         this.stroke = { polarity: this.polarity, warmed: new Set(), intent, weapon };
         this.strikeDebris = STRIKE_DEBRIS[weapon];
-        return { damage: ev.damage, mining: ev.mining, reach: ev.reach, tags: ev.tags };
+        return { damage: ev.damage, mining: ev.mining, reach: ev.reach, tags: ev.tags, polarity: this.stroke.polarity };
       },
       nearestBlock: (x, y, z, range) => {
         const c = this.nearestSolid(new THREE.Vector3(x, y, z), range);
@@ -3368,7 +3406,9 @@ export class Game {
         if (warm && source !== 'blade' && this.stroke.intent && !this.router.owns(id)) this.strokeHit(id, kx, kz, this.stroke.intent);
       },
       clearProjectiles: inside => { this.enemies.clearProjectiles(p.faction, inside); },
+      sweep: (points, damage) => this.wormBreath(points, damage),
       clearCubes: inside => this.clearCubesIn(inside),
+      touchCubes: (reach, knock) => this.touchCubesIn(reach, knock),
       sliceCubes: (inside, along, across) => this.clearCubesIn(inside, { along, across }),
       particles: (x, y, z, c, n, s, size) => this.particles.burst(x, y, z, c, n, s, size),
       shake: s => this.hud.shake(s),
@@ -3417,8 +3457,9 @@ export class Game {
 
   /** The feedback of a practice just gained: the pools and the Roots' reoffer, the event, the banner and the cues. Shared by a
    *  pedestal or console gift and a reroll's new practice (issue #345). */
-  private showGain(id: string, r: GainResult) {
-    this.pools.gained(r.instance.def);
+  private showGain(id: string, r: GainResult, poolMoves = true) {
+    // a copy that leaves no pool (a duplicate of a held practice, a reflection of one lying in the room) does not move the pools
+    if (poolMoves) this.pools.gained(r.instance.def);
     this.reofferRoots(id);
     const def = r.instance.def;
     this.bus.emit('itemGained', { id, uid: r.instance.uid });
@@ -3445,11 +3486,15 @@ export class Game {
   /** The player's health now in points: the hearts and every layer over them. */
   private playerHealth() { return this.player.hp + this.player.layers.reduce((a, l) => a + l.hp, 0); }
 
-  /** The original book follows its held practice. Nourishment also stays open once discovered. */
+  /**
+   * The two recipe books. The original opens while its practice is held, and stays open once it was held in any run
+   * (issue #379). Nourishment opens while held, once discovered (its first acquisition, Every Way Out or the Panda won),
+   * and on the Every Way Out unlock of an older save, which is read here and never written.
+   */
   get recipeAccess(): RecipeAccess {
     return {
-      recipes: this.stats.get('recipes') >= 1,
-      nourishment: this.inventory.has(NOURISHMENT_ITEM) || this.keeper.discoveredPractice(NOURISHMENT_ITEM),
+      recipes: this.stats.get('recipes') >= 1 || this.keeper.discoveredPractice(SECRETS_ITEM),
+      nourishment: this.inventory.has(NOURISHMENT_ITEM) || this.keeper.discoveredPractice(NOURISHMENT_ITEM) || this.keeper.unlocked(NOURISHMENT_ACHIEVEMENT),
     };
   }
 
@@ -3797,16 +3842,21 @@ export class Game {
       const { x: s, y: f } = this.input.move, sin = Math.sin(this.player.yaw), cos = Math.cos(this.player.yaw);
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
-    const struck = w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
-    if (was === 'telegraph' && w.state === 'breach') { sfx2.boom(); this.hud.shake(0.6); }
-    if (struck) {
-      const h = w.head, dx = b.x - h.x, dz = b.z - h.z, l = Math.hypot(dx, dz) || 1;
-      if (this.damagePlayer(WORM.strike, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.strikePush[0], WORM.strikePush[1], dz / l * WORM.strikePush[0]);
+    w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
+    // the opening (#648): the head bursts out of the sand, to rear as the cobra or to leap
+    if (was === 'telegraph' && (w.state === 'rear' || w.state === 'breach')) {
+      sfx2.boom();
+      this.hud.shake(0.6);
+      const [ex, ez] = w.emerge, gy = SURFACE_Y + t.height(Math.floor(ex), Math.floor(ez)) + 1;
+      this.particles.burstRamp(ex, gy + .3, ez, mat(MAT.sand).colors, 48, 7, .14);
     }
-    // the bite (one heart on the snap; the invulnerability gates the rest) and the cobra's crush (three hearts, never the last)
+    // the bite (one heart on the snap; the invulnerability gates the rest), the leap's strike and the cobra's crush
+    // (three hearts, never the last)
     for (const hit of w.hits) {
       const dx = b.x - hit.x, dz = b.z - hit.z, l = Math.hypot(dx, dz) || 1;
-      if (hit.kind === 'bite') {
+      if (hit.kind === 'strike') {
+        if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.strikePush[0], WORM.strikePush[1], dz / l * WORM.strikePush[0]);
+      } else if (hit.kind === 'bite') {
         sfx.kick();
         if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.bitePush[0], WORM.bitePush[1], dz / l * WORM.bitePush[0]);
       } else {
@@ -3871,13 +3921,28 @@ export class Game {
     }
   }
 
-  /** After the body moved: the back holds it up; the dismount gives Prescience and the achievement. */
-  private wormAfter(jumped: boolean) {
+  /**
+   * After the body moved: the back holds it up; the dismount gives Prescience and the achievement. On a tame head the
+   * jump control is the worm's (#648): a press lifts its head a step, held it steps off (the dismount), and so does the crouch.
+   */
+  private wormAfter(dt: number, pressed: boolean, held: boolean) {
     const w = this.worm;
     if (!w) return;
     const wasSeated = w.seated;
-    const ride = w.support(this.player.body, jumped);
-    const notice = wormRideNotice(wasSeated, w.seated, ride);
+    // the crouch steps off too (#648): held, or its switch pressed this frame (C, R3, the touch body button)
+    const crouch = wasSeated && (this.input.held('crouch') || this.input.crouchSwitchPressed());
+    const seat = w.seatJump(dt, pressed, held, crouch);
+    // a crouch spent on stepping off leaves the rider standing: the latch goes off and this frame's switch is spent
+    if (seat === 'stepOff' && crouch) { this.input.releaseCrouch(); this.wormCrouchSpent = true; }
+    if (seat === 'rise') {
+      const h = w.segments[0];
+      sfx3.wormRise(w.lift / WORM.raise.step);
+      if (h) this.particles.burstRamp(h.x, h.top - WORM.radius, h.z, mat(MAT.sand).colors, 14, 3, .1);
+    }
+    const ride = w.support(this.player.body, seat === 'stepOff');
+    // the tame card speaks for the moment it is tamed: no piloting toast over it (#648)
+    const notice = wormRideNotice(wasSeated, w.seated, ride, this.wormTameCard);
+    if (w.seated || !w.tamed) this.wormTameCard = false;
     if (notice) this.hud.toast(notice);
     if (ride === 'dismounted') {
       // the owner's rule: the practice and the achievement come with stepping off, not with the taming
@@ -3897,13 +3962,31 @@ export class Game {
     if (!w || !this.below) return false;
     const r = w.intention(x, y, z, polarity === 'positive', damage);
     if (r === 'miss') return false;
+    this.wormAnswer(r, x, y, z, polarity);
+    return true;
+  }
+
+  /** Remember Breathing's beam along its path (#648): it calms the worm only where it meets the head from above. */
+  private wormBreath(points: readonly THREE.Vector3[], damage: number) {
+    const w = this.worm;
+    if (!w || !this.below) return;
+    const hit = w.breath(points, this.stroke.polarity === 'positive', damage);
+    if (hit) this.wormAnswer(hit.answer, hit.x, hit.y, hit.z, this.stroke.polarity);
+  }
+
+  /** What the player sees and hears when an intention or a breath meets the worm. */
+  private wormAnswer(r: 'nothing' | 'calm' | 'tame', x: number, y: number, z: number, polarity: Polarity) {
+    const w = this.worm;
+    if (!w) return;
     const h = w.segments[0];
     if (r === 'calm' || r === 'tame') {
       this.particles.burst(x, y, z, pal('light.gold'), 12, 3, 0.07);
       sfx.mend();
     }
     if (r === 'tame') {
-      this.hud.toast(w.seated ? 'worm.tamedPilot' : 'worm.tamed');
+      // the owner's rule (#648): a clear message that it now obeys, read once (the presence card, with a kicker)
+      this.hud.presenceCard('worm.name', ['worm.tamed.obeys', 'worm.tamed.controls'], undefined, 'worm.tamed.kicker');
+      this.wormTameCard = true;
       this.hud.flash(pal('light.gold'));
       sfx3.converted();
       if (h) this.particles.burst(h.x, h.top + 1, h.z, pal('light.core'), 40, 5, 0.1);
@@ -3911,7 +3994,6 @@ export class Game {
       this.wormDeafAt = this.time;
       sfx.denied();
     }
-    return true;
   }
 
   /** The trap's projections: five, neutral, round the body where it lands in the lava, so they burn beside it. */
@@ -3976,7 +4058,7 @@ export class Game {
   redrawRoomPractices(): PotionOutcome {
     const room = this.room;
     if (!this.below || room < 0) return { acted: false, toast: 'potion.fresh-eyes-tincture.outside' };
-    const lying = this.pickups.list.filter(q => this.redrawable(q, room));
+    const lying = this.lyingInRoom(room).filter(q => this.redrawable(q));
     const pool = this.roomPracticePool(room), rng = this.rng.stream('loot');
     let moved = 0;
     for (const q of lying) {
@@ -3992,15 +4074,20 @@ export class Game {
   }
 
   /**
-   * A practice the Fresh Eyes Tincture may draw again: uncollected and at rest, lying in `room`, and drawn from a pool (a
-   * pedestal's or a chest's practice). Not a fixed gift of its own rule: a Roots practice (its own draws), an outer reward,
-   * a guardian's gift, a practice no pool draws (`isHandedOut`) or one with a rarity.
+   * The practices a potion may act on in `room`: uncollected and at rest, lying on a pedestal or on the floor (the room's
+   * practices finder, issue #343, shared with the duplication potions, #311). Not an outer reward, a guardian's gift or a
+   * Roots' spot, which keep their own rules. A practice given at a price is never a floor pickup, so it is never here.
    */
-  private redrawable(q: Pickup, room: number): boolean {
+  private lyingInRoom(room: number): Pickup[] {
+    return this.pickups.list.filter(q => q.type === 'item' && !q.taken && !q.flying && !q.homing && q.room === room && !!q.item
+      && !q.outerRewardId && !this.guardianGiftPickups.has(q) && !this.rootsSpots.some(r => r.pickup === q));
+  }
+
+  /** A practice the Fresh Eyes Tincture may draw again (of `lyingInRoom`): drawn from a pool (a pedestal's or a chest's
+   *  practice), never a practice no pool draws (`isHandedOut`) or one with a rarity. */
+  private redrawable(q: Pickup): boolean {
     const item = q.item;
-    return q.type === 'item' && !q.taken && !q.flying && !q.homing && q.room === room && !!item && !q.outerRewardId
-      && !this.guardianGiftPickups.has(q) && !this.rootsSpots.some(r => r.pickup === q)
-      && !isHandedOut(item) && !item.rarity && ((item.pools.treasure ?? 0) > 0 || (item.pools.boss ?? 0) > 0);
+    return !!item && !isHandedOut(item) && !item.rarity && ((item.pools.treasure ?? 0) > 0 || (item.pools.boss ?? 0) > 0);
   }
 
   /** The pool a room's lying practices are drawn from: the boss pool where the room's boss practice lies (its pedestal),
@@ -4021,6 +4108,120 @@ export class Game {
     this.hud.presenceOfferCard(POTIONS['reconsidering-tincture'].name, undefined, 'potion.reconsidering-tincture.question', false, undefined,
       { accept: 'potion.reconsidering-tincture.accept', decline: 'potion.reconsidering-tincture.decline', controls: 'potion.reconsidering-tincture.controls' },
       { practice: itemText(copy.def).name });
+    this.input.modal = true;
+    this.input.unlockFor();
+    return { acted: false, asked: true };
+  }
+
+  /**
+   * The Shedding Draught asks first (issue #344, PotionHost): one card asks whether every held practice that can be let go
+   * is replaced by a new draw from the treasure pool. "Not yet" keeps the flask (`resolveShed`). Refused, with the flask
+   * kept, when no held practice can be rerolled.
+   */
+  shedAll(): PotionOutcome {
+    if (!canRerollAny(this.inventory, this.pools, 'treasure')) return { acted: false, toast: 'potion.shedding-draught.refused' };
+    this.pendingShed = true;
+    this.hud.presenceOfferCard(POTIONS['shedding-draught'].name, undefined, 'potion.shedding-draught.question', false, undefined,
+      { accept: 'potion.shedding-draught.accept', decline: 'potion.shedding-draught.decline', controls: 'potion.shedding-draught.controls' });
+    this.input.modal = true;
+    this.input.unlockFor();
+    return { acted: false, asked: true };
+  }
+
+  /**
+   * The Discernment Elixir asks first (issue #346, PotionHost): the held-practice chooser lists every held practice that can
+   * be rerolled, the most recent first and selected. The pick replaces it (`resolveDiscern`); closing the card keeps the
+   * flask. Refused, flask kept, in the sandbox, during a transition, or when nothing held can be let go. A fight does not hold the player: the chooser opens during one.
+   */
+  rerollChosen(): PotionOutcome {
+    if (this.sandbox) return { acted: false, toast: 'potion.discernment-elixir.sandbox' };
+    if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.discernment-elixir.transition' };
+    const ids = rerollChoices(this.inventory, this.pools, 'treasure');
+    if (!ids.length) return { acted: false, toast: 'potion.discernment-elixir.refused' };
+    return this.askHeldPractice('discernment-elixir', 'potion.discernment-elixir.question', ids,
+      (id, flask) => this.resolveDiscern(id, flask));
+  }
+
+  /**
+   * The Elixir of Choice asks first (issue #347, PotionHost): the chooser lists every practice of the treasure pool up to
+   * quality 3 that `choiceOffers` allows, the first one selected. The pick is gained (`resolveChoice`); closing the card keeps
+   * the flask. Refused, flask kept, in the sandbox, during a transition, or when no practice can be chosen.
+   */
+  chooseAnyPractice(): PotionOutcome {
+    if (this.sandbox) return { acted: false, toast: 'potion.elixir-of-choice.sandbox' };
+    if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.elixir-of-choice.transition' };
+    const ids = choiceOffers(ITEMS, this.inventory, this.pools, CHOICE_MAX_QUALITY);
+    if (!ids.length) return { acted: false, toast: 'potion.elixir-of-choice.refused' };
+    return this.askHeldPractice('elixir-of-choice', 'potion.elixir-of-choice.question', ids,
+      (id, flask) => this.resolveChoice(id, flask));
+  }
+
+  /**
+   * The Twinning Draught asks first (issue #311, PotionHost): the held-practice chooser lists every held practice that can be
+   * duplicated, the last one taken first and selected. The pick gives one more copy (`resolveTwin`); closing the card keeps the
+   * flask. Refused, flask kept, in the sandbox, during a transition, and when no held practice can be duplicated.
+   */
+  twinChosen(): PotionOutcome {
+    if (this.sandbox) return { acted: false, toast: 'potion.twinning-draught.sandbox' };
+    if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.twinning-draught.transition' };
+    const ids = duplicateChoices(this.inventory);
+    if (!ids.length) return { acted: false, toast: 'potion.twinning-draught.refused' };
+    return this.askHeldPractice('twinning-draught', 'potion.twinning-draught.question', ids,
+      (id, flask) => this.resolveTwin(id, flask));
+  }
+
+  /** The Twinning Draught's pick (issue #311): one more copy of the chosen practice; the flask is drunk. The pools do not move. */
+  private resolveTwin(id: string, flask: Flask) {
+    const r = duplicatePractice(this.inventory, id);
+    if (!r) { sfx.denied(); this.hud.toast('potion.twinning-draught.refused'); return; }
+    this.spend(flask);
+    this.showGain(id, r, false);
+  }
+
+  /**
+   * The Reflecting Draught (issue #311, PotionHost): one more copy of a practice lying uncollected in this room is taken into the
+   * hand, and the original stays where it lies. The practice the player looks at is copied, else the nearest. It asks nothing.
+   * Refused, flask kept, in the sandbox, during a transition, outside a room and when no practice lying in the room can be duplicated.
+   */
+  reflectInRoom(): PotionOutcome {
+    if (this.sandbox) return { acted: false, toast: 'potion.reflecting-draught.sandbox' };
+    if (this.transitioning || !!this.dimension) return { acted: false, toast: 'potion.reflecting-draught.transition' };
+    const room = this.room;
+    if (!this.below || room < 0) return { acted: false, toast: 'potion.reflecting-draught.outside' };
+    const target = this.reflectTarget(room);
+    if (!target?.item) return { acted: false, toast: 'potion.reflecting-draught.none' };
+    const id = target.item.id;
+    const r = this.inventory.gain(id);
+    if (!r) return { acted: false, toast: 'potion.reflecting-draught.none' };
+    this.showGain(id, r, false);
+    return { acted: true };
+  }
+
+  /** The practice a reflection copies in `room`: the nearest of those in view, else the nearest of all (undefined when none
+   *  qualifies, `isDuplicable`). */
+  private reflectTarget(room: number): Pickup | undefined {
+    const eye = this.player.eye, fwd = this.player.forward;
+    let best: Pickup | undefined, bestScore = Infinity;
+    for (const q of this.lyingInRoom(room)) {
+      if (!q.item || !isDuplicable(q.item)) continue;
+      const dx = q.x - eye.x, dy = q.y + 0.5 - eye.y, dz = q.z - eye.z;
+      const d = Math.hypot(dx, dy, dz) || 1e-6;
+      const inView = (dx * fwd.x + dy * fwd.y + dz * fwd.z) / d >= REFLECT_VIEW_COS;
+      const score = (inView ? 0 : REFLECT_OUT_OF_VIEW) + d;
+      if (score < bestScore) { best = q; bestScore = score; }
+    }
+    return best;
+  }
+
+  /**
+   * The held-practice chooser (issue #346; the Twinning and Reflecting potions reuse it, #311, and the Elixir of Choice, #347):
+   * the Presence choice card lists the practices `ids` by their names, the first one selected. A pick runs `onPick` with its id and the flask in hand; closing
+   * the card without a choice keeps the flask. Opens the card and returns `asked`.
+   */
+  private askHeldPractice(potion: PotionId, question: MessageKey, ids: readonly string[], onPick: (id: string, flask: Flask) => void): PotionOutcome {
+    this.pendingHeldChoice = { potion, ids, onPick };
+    this.choiceGuard.open();
+    this.hud.presenceChoiceCard(POTIONS[potion].name, question, ids.map(id => () => itemText(ITEM_BY_ID.get(id)!).name), undefined, true);
     this.input.modal = true;
     this.input.unlockFor();
     return { acted: false, asked: true };
@@ -5639,10 +5840,11 @@ export class Game {
   }
 
   /** Every projection within `radius` of the point takes `damage` once and is shoved away from it. */
-  private hitProjections(x: number, y: number, z: number, radius: number, damage: number, knock: number, source: string) {
+  private hitProjections(x: number, y: number, z: number, radius: number, damage: number, knock: number, source: string, exposedOnly = false) {
     const p = this.player;
     for (const a of this.egoEnemies?.list??[...this.actors.all()]) {
       if (a.kind !== 'projection' || a.faction !== 'projection' || !a.alive || a.spawning > 0) continue;
+      if (exposedOnly && (('hidden' in a && a.hidden) || a.tags.has('shut'))) continue;
       const b = a.body;
       const dx = b.x - x, dy = b.y + b.h / 2 - y, dz = b.z - z;
       if (Math.hypot(dx, dy, dz) > radius) continue;
@@ -5831,16 +6033,44 @@ export class Game {
   /**
    * An intention hits a loose block. A negative one shatters it (`DebrisSystem.hit`). A positive one never breaks
    * it: a loose cube touched next to a solid block is placed back into its cell (`mendCube`), any other is pushed.
+   * A practice can intercept an ordinary negative hit to charge the cube instead.
    * A bomb is only pushed, whatever the polarity (`DebrisSystem.hit`).
    */
   private hitCube(i: number, vx: number, vy: number, vz: number, polarity: Polarity) {
     const d = this.debris, i3 = i * 3;
+    if (!d.isAlive(i)) return;
     if (polarity === 'positive' && !d.isBomb(i)) { this.mendCube(i, vx, vy, vz); return; }
+    if (polarity === 'negative' && !d.isBomb(i) && isPlaceable(d.material[i])
+        && !d.tags[i]?.size && this.bus.emit('looseCubeHit', { cube: i, material: d.material[i], chargeInstead: false }).chargeInstead) {
+      this.chargeRapportCube(i);
+      return;
+    }
     if (!d.hit(i, vx, vy, vz)) return;
     const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], m = d.material[i];
     d.remove(i);
     this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
     sfx.break(Math.min(3, mat(m).tier));
+  }
+
+  /** A stroke's touch of a loose cube: its direction scaled by the intention's knock, with a small lift. The one
+   *  conversion every intention and the breath share (`hitCube` decides what happens). */
+  private knockCube(i: number, v: THREE.Vector3, knock: number, polarity: Polarity) {
+    const k = knock * 6 / Math.max(1, v.length());
+    this.hitCube(i, v.x * k, v.y * k + 1, v.z * k, polarity);
+  }
+
+  /**
+   * The positive breath's loose cubes (issue #641): every cube `reach` gives a push direction gets the positive rule
+   * through `knockCube`, so it is mended or pushed exactly as a positive intention leaves it, and none is destroyed.
+   */
+  private touchCubesIn(reach: (x: number, y: number, z: number, index: number) => THREE.Vector3 | null, knock: number) {
+    const d = this.debris;
+    for (let i = 0; i < d.max; i++) {
+      if (!d.isAlive(i)) continue;
+      const i3 = i * 3;
+      const dir = reach(d.pos[i3], d.pos[i3 + 1], d.pos[i3 + 2], i);
+      if (dir) this.knockCube(i, dir, knock, 'positive');
+    }
   }
 
   /**
@@ -5872,6 +6102,45 @@ export class Game {
     this.bus.emit('blockPlaced', { afterPact: this.keeper?.pact === true });
     this.particles.burst(x + 0.5, y + 0.5, z + 0.5, mat(m).colors[0], 8, 2.5, 0.08);
     sfx.place();
+  }
+
+  private chargeRapportCube(i: number) {
+    const d = this.debris, i3 = i * 3;
+    const x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2], level = d.rapportLevel(i);
+    if (level === 2) {
+      // The Ego realm prohibits normal bombs. Keep the twice-charged block instead of consuming it.
+      if (this.egoBlocks) { this.rapportSparks(x, y, z, 2); return; }
+      // Remove before queuing the blast so the cube cannot charge itself or be detonated twice.
+      d.remove(i);
+      this.detonatePlayerBomb(x, y, z);
+    } else {
+      d.setRapportCharge(i, level === 0 ? 1 : 2);
+      this.rapportSparks(x, y, z, level === 0 ? 1 : 2);
+    }
+  }
+
+  private rapportSparks(x: number, y: number, z: number, level: 1 | 2) {
+    this.particles.burst(x, y, z, pal('light.core'), level === 1 ? 5 : 11, level === 1 ? 1.9 : 3.2, level === 1 ? 0.06 : 0.075);
+    if (level === 2) this.particles.burst(x, y, z, pal('light.gold'), 4, 2.2, 0.06);
+  }
+
+  private tickRapportCubes(dt: number) {
+    const d = this.debris;
+    for (const [i, charge] of d.rapport) {
+      if (charge.flying && d.isResting(i)) { d.rapport.delete(i); continue; }
+      const i3 = i * 3, x = d.pos[i3], y = d.pos[i3 + 1], z = d.pos[i3 + 2];
+      if ((charge.nextSpark -= dt) <= 0) {
+        this.rapportSparks(x, y, z, charge.level);
+        charge.nextSpark = charge.level === 1 ? 0.30 : 0.18;
+      }
+      if (!charge.flying) continue;
+      charge.nextPulse -= dt;
+      const speed = Math.hypot(d.vel[i3], d.vel[i3 + 1], d.vel[i3 + 2]);
+      if (speed < RAPPORT_MIN_SPEED || charge.nextPulse > 0) continue;
+      charge.nextPulse = RAPPORT_PULSE_PERIOD;
+      const { radius, damage, knock } = rapportFlight(charge.level, d.material[i], speed);
+      this.hitProjections(x, y, z, radius, damage, knock, 'rapport', true);
+    }
   }
 
   /** A positive intention pushes a loose cube it does not mend: the same push, with the ground-bounce sound. */
@@ -5999,7 +6268,7 @@ export class Game {
       });
       if (ev.cancelled || ev.action === 'ignore') continue;
       if (ev.action === 'pickup' && !bomb) {
-        p.gain(d.material[i]);
+        p.gain(d.material[i], d.rapportLevel(i));
         d.remove(i);
         sfx.pickup();
         continue;
@@ -6016,10 +6285,16 @@ export class Game {
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
       d.thrown[i] = 0;
+      d.armRapport(i);
       d.tags[i] = kick.tags.size ? kick.tags : null;
       d.cooldown[i] = 0.45;
       sfx.kick();
     }
+  }
+
+  /** Shared ordinary negative-bomb entry point, used by a spent fuse or a third Sintonía hit. */
+  private detonatePlayerBomb(x: number, y: number, z: number) {
+    this.explode(x, y, z, this.stats.get('bombRadius'), this.stats.get('bombDamage'), 'bomb', this.player.id);
   }
 
   /** E: drop a bomb at your feet. */
@@ -6830,22 +7105,27 @@ export class Game {
     return { acted: false, asked: true };
   }
 
-  /** Why a travel cannot act now (issue #430), or null. Refused: the sandbox, a realm transition, a fight that seals a room, the place itself. */
+  /** Why a travel cannot act now (issue #430), or null. Refused: the sandbox, a realm transition, the Ego ending (which never
+   *  leads back through the cloud realm: skyGate), the place itself. A fight does not hold the player: the potion takes them out. */
   private travelBlocked(target: TravelTarget): TravelRefusal | null {
     return travelRefusal({
       sandbox: !!this.sandbox,
       transition: this.transitioning || !!this.dimension,
-      sealed: this.fightHolds(),
-      here: this.below && bandOf(this.player.body.y) === target.floor,
+      ego: !!this.egoWorld || this.egoGodsVisual,
+      here: this.travelHere(target),
     });
   }
 
-  /** A fight holds the player where it is: a room sealed by its projections, a challenge in progress, a boss still standing. */
-  private fightHolds(): boolean {
-    return [...this.roomState.values()].some(st => st.sealed && !st.cleared)
-      || [...this.challenges.values()].some(c => c.active)
-      || [...this.bossRooms.values()].some(b => b.spawned && !b.defeated);
+  /** The player already stands in the target's place: a dungeon floor's band, or near the sky's arrival deck (issue #785). */
+  private travelHere(target: TravelTarget): boolean {
+    if ('sky' in target) {
+      if (this.realm !== 'sky') return false;
+      const [x, y, z] = this.skyArrival(), b = this.player.body;
+      return Math.hypot(b.x - x, b.y - y, b.z - z) <= SKY_ARRIVAL_NEAR;
+    }
+    return this.below && bandOf(this.player.body.y) === target.floor;
   }
+
 
   /**
    * The travel seam (issue #430): takes the player to the target's place through the realm gate. Between the sky and the
@@ -6853,6 +7133,11 @@ export class Game {
    * the gate holds the fade until the chunks around the new place are meshed.
    */
   private travelTo(target: TravelTarget) {
+    if ('sky' in target) {
+      // the sky's passage: the gate's fade swaps the worlds (passRealm) and places the player on the arrival deck
+      this.gate.start({ to: 'sky', at: this.skyArrival(), float: true });
+      return;
+    }
     if (target.arrival === 'surface') {
       const [x, y, z] = SURFACE_ARRIVAL;
       this.gate.start({ to: 'dungeon', at: [x, y, z], float: false });
@@ -6862,6 +7147,14 @@ export class Game {
     if (!floor) return;
     const [x, y, z] = floor.spawn;
     this.gate.start({ to: 'dungeon', at: [Math.floor(x), Math.floor(y), Math.floor(z)], float: false });
+  }
+
+  /** The sky's first floor, the arrival deck (storey 0, `ARRIVAL` in src/sky/floors/tree.ts): the cell the Skyward Draught
+   *  takes the player to (issue #785). Unlike the gate's own arrival (skyBounds().deck), it never moves to the last route the
+   *  player reached once cloud wins exist: the first floor is always the deck. */
+  private skyArrival(): SkyCell {
+    const d = this.skyRealm().plans.tree.deck;
+    return [Math.floor(d.x), Math.floor(d.y), Math.floor(d.z)];
   }
 
   /** The answer to a travel potion's card: yes spends the flask and takes the player there; no keeps everything. */
@@ -6988,6 +7281,11 @@ export class Game {
     if (ev.cancelled) { this.debris.remove(cube); return; }
     this.debris.launch(cube, dir.x * ev.speed + p.body.vx, dir.y * ev.speed + ev.lift, dir.z * ev.speed + p.body.vz);
     this.debris.thrown[cube] = 1;
+    const charge = p.chargeAt(p.activeIndex);
+    if (charge) {
+      this.debris.setRapportCharge(cube, charge);
+      this.debris.armRapport(cube);
+    }
     this.debris.tags[cube] = ev.tags.size ? ev.tags : null;
     this.debris.cooldown[cube] = 0.6;
     p.takeActive();
@@ -7022,7 +7320,8 @@ export class Game {
       if (seen.has(k)) continue;
       seen.add(k);
       // Do not emit a crushing contact for a firm block unless a practice actually wears it.
-      const starBreak = p.starT > 0 && this.looseBlock(x, y, z);
+      // The star's rule (#183) gives way to the touch practice: when crush is held, the practice alone decides.
+      const starBreak = p.starT > 0 && crush <= 0 && this.looseBlock(x, y, z);
       if (!starBreak && crush <= 0) continue;
       const ev = this.bus.emit('touchBlock', { x, y, z, material: id, crush: true });
       if (ev.cancelled || !ev.crush) continue;
@@ -7224,7 +7523,7 @@ export class Game {
           }
         }
       }
-      if (this.realm === 'sky' && this.rng.genVersion === CLOUD_SANCTUARIES_GENERATION && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
+      if (this.realm === 'sky' && usesCloudSanctuaries(this.rng.genVersion) && this.guardianGiftPickups.has(p) && !this.cloudGifts.includes(id)) {
         this.cloudGifts.push(id);
         this.checkpointCloudProgress();
       }
@@ -7859,9 +8158,75 @@ export class Game {
     this.showGain(r.added, r.gain);
   }
 
+  /**
+   * The answer to the Shedding Draught's card (issue #344). Yes: every held practice that can be rerolled is replaced, one
+   * copy at a time, from the treasure pool on the loot stream, and the flask is drunk. No: the flask stays in hand.
+   */
+  private resolveShed(accept: boolean) {
+    this.pendingShed = false;
+    this.hud.closePresenceOffer();
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+    const top = this.player.active;
+    if (!accept) { sfx.denied(); return; }
+    if (!top || !isFlask(top) || top.potion !== 'shedding-draught' || this.transitioning) return;
+    const done = rerollEachHeld(this.inventory, this.pools, 'treasure', this.rng.stream('loot'));
+    if (!done.length) { sfx.denied(); this.hud.toast('potion.shedding-draught.refused'); return; }
+    // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.spend(top);
+    for (const r of done) this.showGain(r.added, r.gain);
+  }
+
+  /**
+   * The answer to the held-practice chooser (issue #346): a listed practice runs the potion's pick with the flask in hand;
+   * "Not now" or back (no index) keeps the flask.
+   */
+  private resolveHeldChoice(index: number) {
+    const held = this.pendingHeldChoice;
+    if (!held) return;
+    this.pendingHeldChoice = null;
+    this.hud.closePresenceOffer();
+    this.input.modal = false;
+    this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm', 'back');
+    this.input.resume();
+    const id = held.ids[index];
+    if (id === undefined) { sfx.denied(); return; }
+    const top = this.player.active;
+    if (!top || !isFlask(top) || top.potion !== held.potion || this.transitioning) return;
+    held.onPick(id, top);
+  }
+
+  /**
+   * The Discernment Elixir's pick (issue #346): the chosen practice is replaced by a draw from the treasure on the loot stream
+   * (`rerollPractice`, the reroll core), and the flask is drunk. A refusal keeps the flask.
+   */
+  private resolveDiscern(id: string, flask: Flask) {
+    const r = rerollPractice(this.inventory, this.pools, id, 'treasure', this.rng.stream('loot'));
+    if (!r) { sfx.denied(); this.hud.toast('potion.discernment-elixir.refused'); return; }
+    // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
+    if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
+    this.spend(flask);
+    this.showGain(r.added, r.gain);
+  }
+
+  /**
+   * The Elixir of Choice's pick (issue #347): the chosen practice is gained (`gainChosen`) and the flask is drunk. Refused,
+   * flask kept, when the practice is no longer one `choiceOffers` lists.
+   */
+  private resolveChoice(id: string, flask: Flask) {
+    const offered = choiceOffers(ITEMS, this.inventory, this.pools, CHOICE_MAX_QUALITY).includes(id);
+    const gain = offered ? gainChosen(this.inventory, this.pools, id) : null;
+    if (!gain) { sfx.denied(); this.hud.toast('potion.elixir-of-choice.refused'); return; }
+    this.spend(flask);
+    this.showGain(id, gain);
+  }
+
   private resolvePresenceOffer(accept: boolean) {
     if (this.pendingRebirth) { this.resolveRebirth(accept); return; }
     if (this.pendingLetGo) { this.resolveLetGo(accept); return; }
+    if (this.pendingShed) { this.resolveShed(accept); return; }
     if (this.pendingTravel) { this.resolveTravel(accept); return; }
     const pending = this.pendingPresenceOffer;
     if (!pending) return;
@@ -7922,8 +8287,9 @@ export class Game {
     if (secret) { this.acceptSecretPieces(e, [pending.index, ...rest.map(r => r.index)], secret); return; }
     // the Cartographer's chart: the mind part is taken, and the whole floor is charted
     if (pending.id === 'cartographer') { this.acceptCartographerMind(e, pending.index); return; }
-    // the Gardener takes what the card names, one, two or all three; the rest is asked on a later visit, and it plants
-    // once it holds all three (GARDENER.md). A partial give leaves the card until the player steps away and returns.
+    // the Gardener takes what the card names, one, two or all three; the rest is asked on a later visit (GARDENER.md). A
+    // partial give leaves the card until the player steps away and returns. Only the whole agreement completes the exchange,
+    // and then the Gardener leaves below (leavesAfterOffer, owner, #640).
     if (pending.id === 'gardener') {
       const taken = [carried, ...rest.map(r => r.carried)].filter((c): c is number => typeof c === 'number');
       const given = [...(this.gardenGiven.get(e.id) ?? []), ...taken];
@@ -7969,10 +8335,11 @@ export class Game {
     this.hud.presenceCard(talk.name, this.exchangeLines(lines));
   }
 
-  /** A choice card's answer (index into the presence's options) or a decline (-1). The Cartographer marks the nearest vault
-   *  or boss on the floor, in words, and keeps its place (DWELLERS). A decline takes nothing, and the presence asks again
-   *  only after the player steps away. The Elder's answers are its own (answerElder). */
+  /** A choice card's answer (index into the presence's options) or a decline (-1). The Cartographer's map answer charts its
+   *  floor (acceptCartographerMind), and it leaves unless a secret is still open. A decline takes nothing, and the presence
+   *  asks again only after the player steps away. The Elder's answers are its own (answerElder). */
   private resolvePresenceChoice(index: number) {
+    if (this.pendingHeldChoice) { this.resolveHeldChoice(index); return; }
     const pending = this.pendingPresenceChoice;
     if (!pending) return;
     this.pendingPresenceChoice = null;
@@ -8006,54 +8373,63 @@ export class Game {
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
   }
 
-  /** The Elder's encounter (ELDER.md): its two lines of introduction, then one random page of the book, block by block. A page
-   *  left in the middle is kept for the run: a return reads the same page from the same block. The page is drawn from a fork of
-   *  the run's root, one per encounter. */
+  /** The Elder's encounter (ELDER.md): its two lines of introduction, then one random page of the book, read as messages (issue
+   *  #470). A page left in the middle is kept for the run: a return reads the same page from the same message. The page is drawn
+   *  from a fork of the run's root, one per encounter. */
   private startElder(e: Enemy) {
     const pages = elderBookPages();
-    const place = elderResume(this.elderProgress, () => pages[elderPageOf(this.rng, this.elderEncounters++, pages)]);
+    const drawn = (): string => pages[elderPageOf(this.rng, this.elderEncounters++, pages)];
+    let place = elderResume(this.elderProgress, drawn);
+    // a kept page that the pool no longer holds (a change of build) is read afresh
+    if (elderPageMessages(place.page) === undefined) place = elderResume(null, drawn);
     this.elderProgress = place;
-    this.elderStory = { reading: new ElderReading(bookPageBlocks('en', place.page).length, place.block), page: place.page, enemyId: e.id };
+    this.elderStory = { reading: new ElderReading(elderPageMessages(place.page) ?? 0, place.block), page: place.page, enemyId: e.id };
     e.tags.add('answering');
     this.input.modal = true;
     this.input.unlockFor();
-    this.hud.presenceCard(PRESENCE_TALK.elder.name, PRESENCE_TALK.elder.lines, undefined, undefined, () => this.elderBlock());
+    this.hud.presenceCard(PRESENCE_TALK.elder.name, PRESENCE_TALK.elder.lines, undefined, undefined, () => this.elderMessage());
   }
 
-  /** The current block of the page on the card: one card per panel of the page, its text read again on each redraw. Reaching the
-   *  last block gives the reward, once per run, and the page is finished. */
-  private elderBlock() {
+  /** The current message of the reading, on the listening card: revealed letter by letter, with "Continue listening" enabled
+   *  after ELDER_CONTINUE_MS and "Stop listening" always (hud.presenceListen). */
+  private elderMessage() {
     const elder = this.elderStory;
     const now = elder?.reading.now;
     if (!elder || now === undefined) return;
-    const fields = bookPageBlocks('en', elder.page)[now];
-    this.hud.presenceCard(PRESENCE_TALK.elder.name, fields.map((_, k) => () => this.elderText(elder.page, now, k)), undefined, undefined, () => this.elderRead());
-    if (!elder.reading.reached || this.elderGiven) return;
-    const e = this.enemies.list.find(enemy => enemy.id === elder.enemyId);
-    if (!e) return;
-    this.meet(e);
-    this.dropElderReward(e);
-    this.elderGiven = true;
-    this.elderProgress = null;
+    this.hud.presenceListen(PRESENCE_TALK.elder.name, () => this.elderText(elder.page, elder.reading.messages, now));
   }
 
-  /** A block was confirmed: the next block, or the end of the page, with the Elder's last words. The page is finished. */
+  /** "Continue listening" (Enter, the pad's A, the button), once it is enabled: the message is heard, and the next one is read. */
+  private elderContinue() {
+    if (!this.elderStory || !this.hud.listenReady) return;
+    this.elderRead();
+  }
+
+  /** A message was heard: the next one, or, after the last, the reward (once per run) and the page is finished, with the Elder's
+   *  last words. Nothing is given before the last message is heard. */
   private elderRead() {
     const elder = this.elderStory;
     if (!elder) return;
-    if (!elder.reading.confirm()) { this.elderBlock(); return; }
+    if (!elder.reading.confirm()) { this.elderMessage(); return; }
+    const e = this.enemies.list.find(enemy => enemy.id === elder.enemyId);
+    if (e && !this.elderGiven) {
+      this.meet(e);
+      this.dropElderReward(e);
+      this.elderGiven = true;
+    }
     this.elderProgress = null;
     this.endElder();
     this.hud.presenceCard(PRESENCE_TALK.elder.name, ['presence.elder.done']);
   }
 
-  /** Back on the reading: the encounter ends. Nothing is given, and before the last block the page's place is kept for the
-   *  return (elderProgress). The Elder stays, and asks again only after the player steps away. */
+  /** "Stop listening" (Escape, the pad's B, the button), or Back: the encounter ends with nothing given before the last message is
+   *  heard. The page's place is kept for the return (elderProgress). The Elder stays, and asks again only after the player steps
+   *  away and returns. */
   private leaveElder() {
     const elder = this.elderStory;
     if (!elder) return;
     elder.reading.leave();
-    if (!elder.reading.reached) this.elderProgress = { page: elder.page, block: elder.reading.position };
+    if (!elder.reading.done) this.elderProgress = { page: elder.page, block: elder.reading.position };
     this.enemies.list.find(enemy => enemy.id === elder.enemyId)?.tags.add('offer-declined');
     this.hud.dismissBanner();
     this.endElder();
@@ -8084,11 +8460,11 @@ export class Game {
     return e.def === 'elder' && !this.elderGiven;
   }
 
-  /** One text field of a block: the book's own words, with `{action}` placeholders filled with the labels of the player's
-   *  device, in the player's language. */
-  private elderText(page: string, block: number, field: number): string {
+  /** One message of the page, in the book's language, with `{action}` placeholders filled with the labels of the player's
+   *  device (sotano-book). The messages are cut from the page's sentences (bookPageMessages). */
+  private elderText(page: string, count: number, index: number): string {
     const lang = this.bookLang(), device = activeDevice();
-    const raw = bookPageBlocks(lang, page)[block]?.[field] ?? '';
+    const raw = bookPageMessages(lang, page, count)[index] ?? '';
     return fillControls(raw, action => bookMessage(lang, controlLabelKey(action, device)) ?? action);
   }
 
@@ -8406,7 +8782,7 @@ export class Game {
   }
 
   /** The Child's two answers. The first is the consent: from this count of placed blocks on, the Child watches the player
-   *  build (CHILD_BUILD_BLOCKS). The second, once that many came, is the exchange: its gift, and it stays (a dweller). */
+   *  build (CHILD_BUILD_BLOCKS). The second, once that many came, is the exchange: its gift, and it leaves (owner, #640). */
   private acceptChild(e: Enemy) {
     const talk = PRESENCE_TALK.child;
     const mark = this.childBuilds.get(e.id);
@@ -8422,6 +8798,8 @@ export class Game {
     this.meet(e);
     this.dropPresenceReward('child', e);
     this.particles.burst(e.body.x, e.body.y + 1.2, e.body.z, pal('light.gold'), 8, 1.2, 0.05);
+    // the exchange is complete: the Child leaves in the frame its gift appears, and its card says its last lines
+    this.releasePresence(e);
     this.hud.presenceCard(talk.name, this.exchangeLines(talk.lines));
   }
 
@@ -8483,8 +8861,8 @@ export class Game {
     sfx3.reveal();
   }
 
-  /** A presence that gives its reward (or the Trickster, once declined) leaves: it is removed from the world, so its
-   *  silence leaves with it (owner decision on #65: the room returns to normal). */
+  /** A presence whose exchange is complete leaves (owner, #640; the Trickster also when its trade is declined): it is removed
+   *  from the world, so its silence leaves with it (owner decision on #65: the room returns to normal). */
   private releasePresence(e: Enemy) {
     this.particles.burst(e.body.x, e.body.y + 1.5, e.body.z, pal('bone.paper'), 14, 1.6, 0.06);
     this.enemies.dissolve(e);
@@ -8493,6 +8871,18 @@ export class Game {
     this.contacts.forget(e.id);
     this.presenceReplies.delete(e.id);
     this.wanderLaps.delete(e.id);
+  }
+
+  /** The Gardener has no room, so the save does not hold it: begin places it again on every resume (spawnGardener). Its
+   *  materials are the record of its exchange (gardenGiven, kept in the save): when all three are given it has left (owner,
+   *  #640), so the placed one leaves again; a partial give keeps its place, with the materials it already holds. */
+  private restoreGardener(saved: readonly (readonly [number, number[]])[]) {
+    const gardener = this.enemies.list.find(e => e.alive && e.def === 'gardener' && e.room === -1);
+    const given = [...new Set(saved.flatMap(([, ms]) => ms))];
+    if (!gardener) return;
+    if (!given.length) { this.gardenGiven.clear(); return; }
+    this.gardenGiven = new Map([[gardener.id, given]]);
+    if (!gardenerAsks(given).length) this.releasePresence(gardener);
   }
 
   /** The Covenant (COVENANT.md): the piece a presence gives, if it gives one, and the toast when the set is whole. */
@@ -8724,6 +9114,9 @@ export class Game {
       const story = TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].key;
       if (story !== this.treeStoryNow) { this.treeStoryNow = story; this.bus.emit('treeStory', { story }); this.reachCrown(story); }
     }
+    // the Outer Void's secret zones are floors of the percentage: the first time the body stands in one (COMPLETION §2)
+    const zone = this.exteriorMapZone();
+    if (zone !== this.outerZoneNow) { this.outerZoneNow = zone; if (zone) this.firstTime('floors', `outer.${zone}`); }
     // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
     for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
     const r = this.placeRoom(b);
@@ -8961,11 +9354,10 @@ export class Game {
       return;
     }
     // Reuse the boss slot instead of competing with the potion/status columns. Worms have no conventional HP.
-    const w = this.worm, b = w ? this.player.body : undefined;
-    const worm = b ? wormFeedback(w, { dead: this.player.dead, x: b.x, z: b.z }) : null;
-    this.hud.bossBar(worm ? { name: t(worm.tamed ? 'worm.barTamed' : 'worm.bar', {
-      n: Math.floor(worm.warmth), total: WORM.tamePower, bombs: worm.blasts, bombTotal: WORM.mouthBlasts,
-    }), ratio: worm.ratio } : null);
+    // The worm (#648): text only, no calm bar (its calm is its own colour); the control state of a tame worm, or the
+    // swallowed blasts of a wild one, their own count.
+    const slot = wormSlot(this.worm, { dead: this.player.dead });
+    this.hud.bossBar(slot ? { name: slot.kind === 'obeys' ? t('worm.obeys') : t('worm.blasts', { n: slot.n, total: slot.total }), ratio: 0, bare: true } : null);
   }
 
   /**
@@ -9254,6 +9646,8 @@ export class Game {
     this.gate.update(dt);
     // the practice card's text scrolls with the arrows (or WASD) and the pad's stick, at 600 px a second (#375)
     if (ctx === 'prompt' && this.hud.practiceOpen) this.hud.scrollPractice(-inp.move.y * 600 * dt);
+    // the Elder's listening card runs its clock here: a card on screen in the prompt context, the game not paused (issue #470)
+    if (ctx === 'prompt') this.hud.tickListen(dt);
     // an information banner stays until clicked; that click only dismisses it. A practice card closes on a pointer's
     // tap release (hud.practiceRelease), so a pointer's press here does not close it (#375)
     if (ctx === 'prompt' && this.hud.presenceChoiceOpen) {
@@ -9269,6 +9663,13 @@ export class Game {
       const confirmedBy = inp.hitBy('confirm');
       if (confirmedBy && confirmedBy !== 'touch' && !inp.pointerConfirm) this.resolvePresenceOffer(true);
       else if (inp.hit('back')) this.resolvePresenceOffer(false);
+    } else if (ctx === 'prompt' && this.elderStory && this.hud.listenOpen) {
+      // the Elder's listening card (issue #470): Enter or the pad's A continues once it is enabled, Escape or B stops. A pointer
+      // acts on its own button (the window's click), never on the card as a whole
+      if (inp.hit('confirm') && !inp.pointerConfirm) {
+        this.elderContinue();
+        inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
+      } else if (inp.hit('back')) this.leaveElder();
     } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
@@ -9468,6 +9869,11 @@ export class Game {
     return true;
   }
 
+  private drawHands(dt: number, active: number) {
+    const p = this.player, top = p.hand.length - 1, second = top === active ? top - 1 : top;
+    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand[second] ?? 0, p.chargeAt(active), p.chargeAt(second));
+  }
+
   private setViewDistance(far: number) {
     if (this.camera.far === far) return;
     this.camera.far = far;
@@ -9569,6 +9975,8 @@ export class Game {
     const preWardenContact = this.iceGuards?.active ? { x: b.x, y: b.y, z: b.z } : undefined;
     this.player.update(dt, inp, this.stats.all, solid, {
       jump: (v, air) => {
+        // seated on a tame head the jump is the worm's (#648): it lifts its head or, held, steps off (wormAfter)
+        if (below && this.worm?.seated) return null;
         const ev = this.bus.emit('jump', { velocity: v });
         if (ev.cancelled) return null;
         if (air === 0 && below && !phasing && !this.player.ghost && !this.player.flying) {
@@ -9599,7 +10007,7 @@ export class Game {
     }
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
-    if (below) this.wormAfter(inp.hit('jump'));
+    if (below) this.wormAfter(dt, inp.hit('jump'), inp.held('jump'));
     if (below) this.updateSand(dt);
     this.playerSolidBreath(dt);
     if (below && b.onGround) this.groundBand = bandOf(b.y);
@@ -9612,7 +10020,8 @@ export class Game {
     this.touchBlocks(dt);
     this.bedrockTouches();
     this.syncWeapon();
-    if (this.input.crouchSwitchPressed()) this.input.toggleCrouch();
+    if (this.input.crouchSwitchPressed() && !this.wormCrouchSpent) this.input.toggleCrouch();
+    this.wormCrouchSpent = false;
     this.tapMissile();
     if (this.weapon) this.weapon.update(dt);
     if (!this.weapon || WEAPONS_KEEPING_SHOT.has(this.weaponId)) this.fire();
@@ -9631,6 +10040,7 @@ export class Game {
     this.debrisElements(dt);
     this.playerElements(dt);
     this.tickOuterEpic(dt);
+    this.tickRapportCubes(dt);
     this.touchDebris();
     this.cubeStrikes();
     this.shoveCubes();
@@ -9678,7 +10088,7 @@ export class Game {
     this.cracks.update(this.world);
     // the active item is the one in the right hand; the item under the choice goes in the other
     const p = this.player, active = p.activeIndex;
-    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand.filter((_, i) => i !== active).at(-1) ?? 0);
+    this.drawHands(dt, active);
   }
 
   /** A new run: no friend, no companion, no light carried over from the last one. */
@@ -9767,7 +10177,7 @@ export class Game {
     if(this.egoWorld)checkpoint.edits=this.egoWorld.snapshotEdits();
     const p=this.player;
     return { ...base, egoJournal:this.egoJournalPart(), player: { ...base.player, hp:p.hp, blood:p.blood ? {t:p.blood.t} : null,
-      layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), activeSlot:p.activeSlot, polarity:this.polarity },
+      layers:p.layers.map(l=>({...l})), hand:p.hand.map(carriedPlain), ...p.storeHandCharges(), activeSlot:p.activeSlot, polarity:this.polarity },
       header: { ...base.header, savedAt: now, floor: 10 }, ego: checkpoint };
 
   }
@@ -9887,10 +10297,7 @@ export class Game {
       },
       absorbAt:(x,y,z,r)=>this.withEgoBlocks(()=>this.absorbBlocksAt(x,y,z,Math.min(8,r))),
       debrisAt:(x,y,z,r)=>this.withEgoBlocks(()=>this.debrisAt(x,y,z,r)),
-      hitDebris:(i,v,t)=>{
-        const k=t.knock*6/Math.max(1,v.length());
-        this.withEgoBlocks(()=>this.hitCube(i,v.x*k,v.y*k+1,v.z*k,t.polarity));
-      },
+      hitDebris:(i,v,t)=>this.withEgoBlocks(()=>this.knockCube(i,v,t.knock,t.polarity)),
       enemyAt:(x,y,z,r,p)=>p==='negative'?enemies.at(x,y,z,r):-1,
       hitEnemy:(id,v,shot)=>{
         const e=enemies.get(id);if(!e)return;
@@ -10130,6 +10537,7 @@ export class Game {
             if(inp.hit('place'))this.tryPlace();
             if(inp.hit('throw')&&this.player.active)this.throwTop();
             this.egoBlocks?.update(dt);
+            this.tickRapportCubes(dt);
             this.touchDebris();
             this.cubeStrikes();
             this.touchPickups();
@@ -10138,7 +10546,7 @@ export class Game {
             this.runEgoBlasts();
           });
           const p=this.player,slot=p.activeSlot<0?p.hand.length-1:p.activeSlot;
-          this.hands.update(dt,p.walkPhase,p.active??0,p.hand.filter((_,i)=>i!==slot).at(-1)??0);
+          this.drawHands(dt, slot);
           this.egoIntents?.update(dt);
           this.egoFeedback?.update(dt);
           if(b.z>=EGO_BOSS_START_Z || (b.z>=EGO_ARENA.startZ && encounter.reinforcementPulse>0)) this.refillEgo();
@@ -10441,8 +10849,10 @@ export class Game {
     const ui = uiCueFor(act);
     if (ui) sfxUi.play(ui);
     if (act === 'book-download') { if (this.keeper.completion.percent >= 100) downloadRootsBook(); return; }
+    if (act === 'elder-continue') this.elderContinue();
+    else if (act === 'elder-stop') { if (this.elderStory && this.hud.listenOpen) this.leaveElder(); }
     if (act === 'presence-offer-accept') this.resolvePresenceOffer(true);
-    else if (act === 'presence-offer-decline') { if (this.pendingPresenceChoice) this.resolvePresenceChoice(-1); else this.resolvePresenceOffer(false); }
+    else if (act === 'presence-offer-decline') { if (this.pendingPresenceChoice || this.pendingHeldChoice) this.resolvePresenceChoice(-1); else this.resolvePresenceOffer(false); }
     else if (act.startsWith('presence-choice-')) this.resolvePresenceChoice(Number(act.slice('presence-choice-'.length)));
     else if (act === 'restart' && (this.player.dead || !this.input.playing || this.hud.screenOpen)) this.requestRestart();
     else if (act === 'resume' && !this.player.dead) {
@@ -10453,7 +10863,7 @@ export class Game {
     else if (act === 'tab-menu') this.hud.openScreen(this, 'menu');
     else if (act === 'tab-items') this.hud.openScreen(this, 'items');
     else if (act === 'tab-map') this.hud.openScreen(this, 'map');
-    else if (act === 'tab-recipes' && this.stats.get('recipes') >= 1) this.hud.openScreen(this, 'recipes');
+    else if (act === 'tab-recipes' && this.recipeAccess.recipes) this.hud.openScreen(this, 'recipes');
     else if (act === 'tab-nourishment' && this.recipeAccess.nourishment) this.hud.openScreen(this, 'nourishment');
     else if (act === 'tab-photos' && this.album.count > 0) this.hud.openScreen(this, 'photos');
     else if (act === 'photo' && !this.player.dead) {

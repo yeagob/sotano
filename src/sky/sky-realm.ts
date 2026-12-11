@@ -66,6 +66,10 @@ export class SkyRealm implements SkyRealmApi {
 
   readonly creatures: SkyCreatures;
   onCloudWin: ((animal: Animal) => void) | null = null;
+  /** Every guardian won, in every kind of run (the Panda opens the vegan book, issue #379). Only a win fires it. */
+  onGuardianWon: ((animal: Animal) => void) | null = null;
+  /** A deity was won, in every kind of run (the game emits `deityWon` for its achievement, issue #361). */
+  onDeityWon: ((animal: Animal, floor: FloorIndex) => void) | null = null;
   private readonly world: SkyWorldApi;
   private readonly regrowth: Regrowth;
   private readonly ownership: Ownership;
@@ -108,6 +112,8 @@ export class SkyRealm implements SkyRealmApi {
     this.creatures = creatures;
     for (const f of plans.floors) this.addStage(f);
     this.creatures.onWon = (actor, floor) => {
+      this.onGuardianWon?.(actor.animal);
+      this.onDeityWon?.(actor.animal, floor);
       if (!this.frontier) { openGate(this.world, plans.tree, floor); return; }
       this.reveal(floor);
       this.onCloudWin?.(actor.animal);

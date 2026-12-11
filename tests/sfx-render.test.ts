@@ -46,7 +46,7 @@ const CUES: [string, () => void][] = [
   ['sfx3.relapsed', () => audio.sfx3.relapsed()], ['sfx3.judge', () => audio.sfx3.judge()], ['sfx3.death', () => audio.sfx3.death()],
   ['sfx3.reveal', () => audio.sfx3.reveal()], ['sfx3.hiss', () => audio.sfx3.hiss(false)], ['sfx3.catch', () => audio.sfx3.catch()],
   ['sfx3.splash (walk in)', () => audio.sfx3.splash(0)], ['sfx3.splash (hop, 7.5)', () => audio.sfx3.splash(7.5)],
-  ['sfx3.splash (fall, 20)', () => audio.sfx3.splash(20)], ['sfx3.emerge (swim out, 5.2)', () => audio.sfx3.emerge(5.2)], ['sfx3.gulp', () => audio.sfx3.gulp()], ['sfx3.creak', () => audio.sfx3.creak()],
+  ['sfx3.splash (fall, 20)', () => audio.sfx3.splash(20)], ['sfx3.emerge (swim out, 5.2)', () => audio.sfx3.emerge(5.2)], ['sfx3.gulp', () => audio.sfx3.gulp()], ['sfx3.creak', () => audio.sfx3.creak()], ['sfx3.wormRise', () => audio.sfx3.wormRise(2)],
   ['sfx3.spit', () => audio.sfx3.spit()], ['sfx3.restart', () => audio.sfx3.restart()], ['sfx3.fov', () => audio.sfx3.fov(true)],
   ['sfx3.shutter', () => audio.sfx3.shutter()], ['sfx3.photoGone', () => audio.sfx3.photoGone()],
   ...Object.keys(audio.sfxHeart).map(k => [`sfxHeart.${k}`, () => (audio.sfxHeart as Record<string, () => void>)[k]()] as [string, () => void]),
@@ -76,8 +76,10 @@ describe('the cues rendered offline', () => {
   });
 });
 
-/** The mean of a few plays (the level spread is ±1.5 dB a play). */
+/** The mean of a few plays (the level spread is ±1.5 dB a play). The sound stream is reseeded first, so every size
+ *  compared gets the same draws and only its size tells them apart (the comparison never rests on the seed's luck). */
 function mean(play: () => void, n = 6) {
+  seedFx(217);
   let peak = 0, rms = 0, length = 0;
   for (let i = 0; i < n; i++) { const m = render(play); peak += m.peak / n; rms += m.rms / n; length = Math.max(length, m.length); }
   return { peak, rms, length };
@@ -273,6 +275,18 @@ describe('the desert mouth, landing grains and solid breath', () => {
     render(cut);
     const before = ctx.nodes.length;
     ctx.currentTime += .02; cut();
+    expect(ctx.nodes.length).toBe(before);
+  });
+
+  it('the tame worm\'s rise (#648) is heard, stays under the tremor, has a tail, and does not stack on fast presses', () => {
+    seedFx(648);
+    const rise = render(() => audio.sfx3.wormRise(1)), tremor = render(() => audio.sfx3.tremor());
+    expect(rise.peak).toBeGreaterThan(-35);
+    expect(rise.peak).toBeLessThan(tremor.peak);
+    expect(rise.length).toBeGreaterThan(0.4);
+    render(() => audio.sfx3.wormRise(2));
+    const before = ctx.nodes.length;
+    ctx.currentTime += .02; audio.sfx3.wormRise(3);
     expect(ctx.nodes.length).toBe(before);
   });
 });

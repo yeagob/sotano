@@ -121,6 +121,8 @@ export interface PlayerPart {
   breath: number;
   keys: number; bombs: number;
   hand: CarriedPlain[];
+  /** Optional slot-aligned Sintonía charges; old saves have ordinary uncharged blocks. */
+  handCharges?: (0 | 1 | 2)[];
   activeSlot: number;
   polarity: 'positive' | 'negative';
   berserk: boolean;

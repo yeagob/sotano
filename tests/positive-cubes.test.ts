@@ -15,6 +15,9 @@ import { EL_FIRE, EL_LAVA, EL_WATER, SOURCE, elemByte } from '../src/content/ele
 import { createBus } from '../src/game/events';
 import { sfx } from '../src/audio/sfx';
 import { Pickups } from '../src/entities/pickups';
+import { Beam, GreatCut } from '../src/combat/weapons';
+import { intentFromStats } from '../src/combat/intents';
+import { BASE_STATS } from '../src/core/stats';
 
 // every cue is a spy, so a test can read which sound a path played (the spies are cleared before each test)
 vi.mock('../src/audio/sfx', () => {
@@ -258,5 +261,112 @@ describe('loose cubes under positive and negative intentions (issue #479)', () =
     g.hitCube(c, 4, 1, 0, 'positive');
     expect(w.get(5, 1, 5)).toBe(STONE);
     expect(flags).toEqual([false]);
+  });
+});
+
+describe('Remember Breathing and the loose cubes in its path (issue #641)', () => {
+  beforeEach(() => { seedFx(7); vi.clearAllMocks(); });
+
+  /**
+   * A real Beam over the game's own weapon host (its touchCubes and clearCubes are the game's), held and released
+   * from (5.5, 1.5, 1.5) toward +Z, through the cell (5, 1, 5) of the cube the test spawns. Only the host's reads of
+   * the player, the shot and the blocks are stood in.
+   */
+  function breath(polarity: Polarity, weapon: 'beam' | 'greatcut' = 'beam') {
+    const { g, w } = rig(polarity);
+    const state = { casting: true };
+    const shot = intentFromStats(BASE_STATS, polarity);
+    const host = {
+      ...g.makeWeaponHost(),
+      casting: () => state.casting,
+      eye: () => new THREE.Vector3(5.5, 1.5, 1.5),
+      forward: () => new THREE.Vector3(0, 0, 1),
+      stats: () => ({ ...BASE_STATS }),
+      solid: (x: number, y: number, z: number) => w.solid(x, y, z),
+      breakable: () => false,
+      targets: () => [],
+      shot: () => ({ ...shot, tags: new Set<string>() }),
+      strike: (_w: unknown, damage: number, mining: number, reach: number) => ({ damage, mining, reach, tags: new Set<string>(), polarity }),
+      hit: () => {},
+      affirmBeam: () => false,
+      clearProjectiles: () => {},
+      swingHands: () => {},
+      chargeHands: () => {},
+    };
+    const beam = weapon === 'beam' ? new Beam(new THREE.Scene(), host as any) : new GreatCut(new THREE.Scene(), host as any);
+    const runBreath = () => {
+      state.casting = true;
+      for (let t = 0; t < 2 - 1e-9; t += 1 / 60) beam.update(1 / 60);
+      state.casting = false;
+      for (let t = 0; t < 2 - 1e-9; t += 1 / 60) beam.update(1 / 60);
+    };
+    return { g, w, runBreath };
+  }
+
+  it('a positive breath pushes a loose cube in its path and does not destroy it', () => {
+    const { g, w, runBreath } = breath('positive');
+    const set = vi.spyOn(w, 'set');
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    runBreath();
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(g.debris.vel[c * 3 + 2]).toBeGreaterThan(0); // pushed along the breath, toward +Z
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('a positive breath places a loose cube in its path back into its cell beside a wall', () => {
+    const { g, w, runBreath } = breath('positive');
+    w.set(6, 1, 5, BRICK); // the wall on the +x face of the cube's cell (5, 1, 5)
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    runBreath();
+    expect(g.debris.isAlive(c)).toBe(false);
+    expect(w.get(5, 1, 5)).toBe(STONE);
+  });
+
+  it('a positive breath pushes a bomb in its path and does not set it off', () => {
+    const { g, runBreath } = breath('positive');
+    const b = g.debris.spawn(BOMB, 5.5, 1.5, 5.5);
+    g.debris.fuse[b] = 1.8;
+    runBreath();
+    expect(g.debris.isAlive(b)).toBe(true);
+    expect(g.debris.fuse[b]).toBeGreaterThan(1.7);
+    expect(g.debris.vel[b * 3 + 2]).toBeGreaterThan(0);
+  });
+
+  it('a negative breath still destroys a loose cube in its path', () => {
+    const { g, w, runBreath } = breath('negative');
+    const set = vi.spyOn(w, 'set');
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    runBreath();
+    expect(g.debris.isAlive(c)).toBe(false);
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  // One Clear Cut is the great cut: its sweep follows the stroke's polarity too (issue #641)
+  it('a positive One Clear Cut pushes a loose cube in its sweep and does not destroy it', () => {
+    const { g, w, runBreath } = breath('positive', 'greatcut');
+    const set = vi.spyOn(w, 'set');
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    runBreath();
+    expect(g.debris.isAlive(c)).toBe(true);
+    expect(g.debris.vel[c * 3 + 2]).toBeGreaterThan(0); // pushed along the sweep, toward +Z
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('a positive One Clear Cut places a loose cube in its sweep back into its cell beside a wall', () => {
+    const { g, w, runBreath } = breath('positive', 'greatcut');
+    w.set(6, 1, 5, BRICK);
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    runBreath();
+    expect(g.debris.isAlive(c)).toBe(false);
+    expect(w.get(5, 1, 5)).toBe(STONE);
+  });
+
+  it('a negative One Clear Cut still destroys a loose cube in its sweep', () => {
+    const { g, w, runBreath } = breath('negative', 'greatcut');
+    const set = vi.spyOn(w, 'set');
+    const c = g.debris.spawn(STONE, 5.5, 1.5, 5.5);
+    runBreath();
+    expect(g.debris.isAlive(c)).toBe(false);
+    expect(set).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,5 @@
+import { fx } from '../core/fx';
+
 const excerpts = [
   ['Your roots hold you steady, but they don’t decide how far you can grow.', 'Las raíces te sostienen, pero no marcan hasta dónde puedes crecer.'],
   ['Above and below are the same journey.', 'Arriba y abajo son el mismo viaje.'],
@@ -13,7 +15,7 @@ export function bootScreen(doc: Document = document) {
   const quote = doc.getElementById('loading-quote');
   const error = doc.getElementById('loading-error');
   const retry = doc.querySelector<HTMLButtonElement>('#loading-retry');
-  const excerpt = excerpts[Math.floor(Math.random() * excerpts.length)]!;
+  const excerpt = excerpts[Math.floor(fx.random() * excerpts.length)]!;
   let completed = 0;
   let failed = false;
   retry?.addEventListener('click', () => doc.defaultView?.location.reload());

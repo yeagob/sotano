@@ -144,14 +144,19 @@ export function leavesOnDecline(id: PresenceId): boolean {
   return PRESENCE_TALK[id].farewell !== undefined;
 }
 
-/** A presence that gives its reward leaves at once, in the frame the reward appears: its room is ordinary again, and its
- *  silence goes with it (docs/design/built/presences/LISTENER.md). The Trickster also leaves when its trade is declined. */
+/** A presence that completes its exchange leaves, in the frame the exchange completes: its room is ordinary again, and its
+ *  silence goes with it (docs/design/built/presences/LISTENER.md; owner, #640). A presence that gives a reward leaves on its
+ *  gift (the Trickster also when its trade is declined). The Gardener leaves when its whole agreement is given, not on a
+ *  partial give (game.ts). The Cartographer leaves on its chart when no secret is left (acceptCartographerMind), so it is
+ *  not listed here. The Elder keeps its place (DWELLERS). */
 export function leavesAfterOffer(id: PresenceId): boolean {
-  return PRESENCE_TALK[id].drops && !DWELLERS.has(id) && !WALKERS.has(id);
+  if (DWELLERS.has(id) || WALKERS.has(id)) return false;
+  return PRESENCE_TALK[id].drops || id === 'gardener';
 }
 
-/** Presences that keep their place after their reward (the Gardener, the Elder, the Cartographer). */
-export const DWELLERS: ReadonlySet<PresenceId> = new Set<PresenceId>(['gardener', 'elder', 'cartographer', 'child', 'mender']);
+/** Presences that keep their place after their exchange: only the Elder (ELDER.md). Every other presence that offers an
+ *  exchange leaves once it is complete (owner, #640). */
+export const DWELLERS: ReadonlySet<PresenceId> = new Set<PresenceId>(['elder']);
 
 /** Presences that walk after their offer is taken, and give their reward when the walk is done (WANDERER.md): they stay in
  *  the world until then, and the Take does not give the gift. */

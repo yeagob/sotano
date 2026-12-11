@@ -35,3 +35,11 @@ Burnout is the one projection that lives in fire. The design also had it leave b
 Fire is the protagonist of `hearth` (rows of eternal flames over crates) and of the braziers in `terraces`, `font`, `reliquary`, `dis-hall`, `tombs` and `path-coals`, among others. The validator keeps a flame off the door approaches, the centre, the shaft and anything that burns beside it. The list is in [ELEMENT-ROOMS](../levels/rooms/ELEMENT-ROOMS.md).
 
 Code: `src/content/elements.ts` (decay 0.5 s, ignition 0.08 and 12 per tick, eternal flames; the burn constants `BURN_TICKS`, `BURN_TICK_S`, `LAVA_BURN_TICK_S`, `SPREAD_*`), `src/world/elements.ts` (`kindle`, the burn pass, `spreadChance`, going out when unsupported), `src/game/game.ts` (`ignite` event, `burnOut` through the break path, loose flammable cubes removed in fire), `src/content/materials.ts` (flammable flags). Tests: `tests/elements.test.ts`, the burning wood block (burn time, lava rate, seeded spread).
+
+
+### Living wood and leaves (#849)
+
+An open flame can still destroy living roots, bark, branches and leaves that it touches. Green fuel has a lower chance to
+catch from an open flame, and fire passed along by a burning block can reach green fuel only on a block with an open face.
+The short ember left by burnt green fuel cannot relight another green block. Crates still carry fire, and direct lava contact
+still sets green wood alight. This changes neither world generation nor the save format.

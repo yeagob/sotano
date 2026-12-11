@@ -30,11 +30,11 @@ t 300 (5.0 s)
   blocks —
   elements —
   cubes — · pickups 0
-  events fire 5 · heal 1 · intentHit 5
+  events fire 5 · intentHit 5
 
 t 480 (8.0 s)
   player hp 24/24 · at 1.5 0.0 1.5 · hand [] · bombs 99 · keys 99
-  mossling#2 hp 6.0/6 · size 3.0 · neutral · at 4.2 0.0 1.8
+  mossling#2 hp 6.0/6 · size 3.0 · neutral · at 4.1 0.0 1.8
   blocks —
   elements —
   cubes — · pickups 0

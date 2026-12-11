@@ -204,6 +204,9 @@ export class ItemPools {
 
   isTaken(id: string) { return this.taken.has(id); }
 
+  /** Whether a copy of this practice lies out in the world: a reservation (a pedestal's) or a taken one (issue #347). */
+  isOut(id: string) { return this.taken.has(id) || this.reservedIds.has(id); }
+
   /** What play changed in the pools (RUN-SAVE §6.2): the items taken and the reservations still standing. */
   exportState(): PoolState {
     return { taken: [...this.taken], reserved: [...this.reserved], reservedIds: [...this.reservedIds] };
@@ -236,8 +239,9 @@ export class ItemPools {
   }
 }
 
-/** Which held copy a reroll replaces: its uid, and the named pool the new practice is drawn from. */
-export interface RerollChoice { uid: number; pool: PoolName }
+/** Which held copy a reroll replaces: its uid, and the named pool the new practice is drawn from. `avoid` lists more
+ *  practice ids the new one may never be (the shedding draught passes every practice it lets go, issue #344). */
+export interface RerollChoice { uid: number; pool: PoolName; avoid?: readonly string[] }
 /** What a reroll did: the id that left, the id that came, and the fresh gain of the new copy. */
 export interface RerollResult { removed: string; added: string; gain: GainResult }
 
@@ -250,7 +254,7 @@ export interface RerollResult { removed: string; added: string; gain: GainResult
 export function rerollHeld(inventory: Inventory, pools: ItemPools, choice: RerollChoice, rng: Rng): RerollResult | null {
   const copy = inventory.items.find(i => i.uid === choice.uid);
   if (!copy || !isRerollable(copy.def)) return null;
-  const avoid = new Set([copy.def.id]);
+  const avoid = new Set([copy.def.id, ...(choice.avoid ?? [])]);
   if (!pools.canDrawFrom(choice.pool, avoid)) return null;
   const added = pools.drawFrom(choice.pool, rng, avoid);
   if (added === undefined) return null;
@@ -272,4 +276,119 @@ export function lastRerollable(inventory: Inventory, pools: ItemPools, pool: Poo
     if (isRerollable(copy.def) && pools.canDrawFrom(pool, new Set([copy.def.id]))) return copy;
   }
   return undefined;
+}
+
+/** The ids of every held copy that can be rerolled: no new practice may be one of them, so a copy let go never comes back
+ *  in the same draw (issue #344). */
+const rerollableIds = (inventory: Inventory): string[] => [...new Set(inventory.items.filter(c => isRerollable(c.def)).map(c => c.def.id))];
+
+/** Whether at least one held copy can be replaced by a draw from `pool` (the refusal test of the shedding draught, #344). */
+export function canRerollAny(inventory: Inventory, pools: ItemPools, pool: PoolName): boolean {
+  const ids = rerollableIds(inventory);
+  return ids.length > 0 && pools.canDrawFrom(pool, new Set(ids));
+}
+
+/**
+ * Every held copy that can be rerolled is replaced, one copy at a time, by the core (`rerollHeld`) with a draw from `pool` on
+ * `rng` (issue #344, the Shedding Draught). The copies that cannot be rerolled stay. No new practice is one that is let go
+ * in this call. The held count is unchanged by a replacement; a copy the pool has nothing for is kept (nothing is made up).
+ */
+export function rerollEachHeld(inventory: Inventory, pools: ItemPools, pool: PoolName, rng: Rng): RerollResult[] {
+  const copies = inventory.items.filter(c => isRerollable(c.def));
+  const avoid = rerollableIds(inventory);
+  const done: RerollResult[] = [];
+  for (const copy of copies) {
+    const r = rerollHeld(inventory, pools, { uid: copy.uid, pool, avoid }, rng);
+    if (r) done.push(r);
+  }
+  return done;
+}
+
+/**
+ * The practice ids the held-practice chooser may offer (issue #346; the Twinning and Reflecting potions reuse it, #311): each
+ * held practice that can be rerolled from `pool`, once, the most recently gained copy first. Empty when none qualifies.
+ */
+export function rerollChoices(inventory: Inventory, pools: ItemPools, pool: PoolName): string[] {
+  const ids: string[] = [];
+  for (let i = inventory.items.length - 1; i >= 0; i--) {
+    const { def } = inventory.items[i];
+    if (!ids.includes(def.id) && isRerollable(def) && pools.canDrawFrom(pool, new Set([def.id]))) ids.push(def.id);
+  }
+  return ids;
+}
+
+/**
+ * The Discernment Elixir's reroll (issue #346): the held practice `id` is replaced by one draw from `pool`, through the core
+ * (`rerollHeld`, on its most recently gained copy). Its other copies are let go too, each with its own stacks, so all of them
+ * become one copy of the new practice. Null, with nothing changed, when the core refuses.
+ */
+export function rerollPractice(inventory: Inventory, pools: ItemPools, id: string, pool: PoolName, rng: Rng): RerollResult | null {
+  const copies = inventory.items.filter(c => c.def.id === id);
+  const last = copies[copies.length - 1];
+  if (!last) return null;
+  const r = rerollHeld(inventory, pools, { uid: last.uid, pool }, rng);
+  if (!r) return null;
+  for (const copy of copies.slice(0, -1)) inventory.loseCopy(copy.uid);
+  return r;
+}
+
+/** The highest quality the Elixir of Choice offers: tier 3 (owner decision, 2026-12-11; the register says quality 0 to 3) (issue #347). */
+export const CHOICE_MAX_QUALITY = 3;
+
+/**
+ * The practices the Elixir of Choice may hand out (issue #347), by id, the lowest quality first (content order inside one
+ * quality). Every practice of the treasure pool up to `maxQuality`, except: a rarity (`isRerollable`), a practice no pool
+ * draws (`isHandedOut`), and a practice that does not stack (`stackable: false`) which is held or lies out in the world. A
+ * stackable practice is always listed: a second copy is a stack. Empty when none qualifies. Draws nothing: the player picks.
+ */
+export function choiceOffers(items: readonly ItemDef[], inventory: Inventory, pools: ItemPools, maxQuality = CHOICE_MAX_QUALITY): string[] {
+  const held = new Set(inventory.items.map(c => c.def.id));
+  return items
+    .filter(item => isRerollable(item) && (item.pools.treasure ?? 0) > 0 && item.quality <= maxQuality
+      && (isStackable(item) || (!held.has(item.id) && !pools.isOut(item.id))))
+    .sort((a, b) => a.quality - b.quality)
+    .map(item => item.id);
+}
+
+/**
+ * The Elixir of Choice's gain (issue #347): one copy of the chosen practice `id` is gained through `Inventory.gain`, and the
+ * pool rule of a pickup applies (`gained`). Null, with nothing changed, when the practice is not in the catalogue or the
+ * inventory refuses it. The caller does the feedback (`Game.showGain`).
+ */
+export function gainChosen(inventory: Inventory, pools: ItemPools, id: string): GainResult | null {
+  const gain = inventory.gain(id);
+  if (!gain) return null;
+  pools.gained(gain.instance.def);
+  return gain;
+}
+
+/**
+ * A practice a potion may duplicate (issue #311, the Twinning and Reflecting draughts): stackable (`stackable: false` says no),
+ * without a rarity, handed out by no id, and drawn by a pool. A duplicate is one more copy through `Inventory.gain`; it draws
+ * nothing, so no pool moves.
+ */
+export const isDuplicable = (item: ItemDef) =>
+  isStackable(item) && !item.rarity && !isHandedOut(item) && Object.values(item.pools).some(w => (w ?? 0) > 0);
+
+/**
+ * The practice ids the Twinning Draught's chooser may offer (issue #311): each held practice that can be duplicated, once, the
+ * most recently gained copy first (so the last practice taken is first). Empty when none qualifies.
+ */
+export function duplicateChoices(inventory: Inventory): string[] {
+  const ids: string[] = [];
+  for (let i = inventory.items.length - 1; i >= 0; i--) {
+    const { def } = inventory.items[i];
+    if (!ids.includes(def.id) && isDuplicable(def)) ids.push(def.id);
+  }
+  return ids;
+}
+
+/**
+ * One more copy of the held practice `id` (issue #311, the Twinning Draught). Null, with nothing changed, when no held copy of
+ * `id` can be duplicated. The copy leaves no pool: the practice is held already, so the pools are as they were.
+ */
+export function duplicatePractice(inventory: Inventory, id: string): GainResult | null {
+  const held = inventory.items.find(c => c.def.id === id);
+  if (!held || !isDuplicable(held.def)) return null;
+  return inventory.gain(id);
 }

@@ -43,19 +43,19 @@ The vegan book itself is built (see [the vegan book](#the-vegan-book-art-of-nour
 |---|---|---|---|---|
 | 1 | Practice stacking by default and the pool rule ([STACKING-DEFAULT](../STACKING-DEFAULT.md)) | #342 | none (the owner's `stackable: false` marks come later, one by one) | ready |
 | 2 | Potion action seam and potion tiers, with the Starlight Draught as its first user | #398 | none | ready |
-| 2 | The vegan book's owner unlocks (Every Way Out, the Panda won) | #379 | none | ready |
+| 2 | The vegan book's owner unlocks (Every Way Out, the Panda won) | #379 | none | built |
 | 2 | Recipe Book icons for category ingredients | #358 | none | ready |
 | 3 | Homeward Draught (owns the travel seam and the once-per-run record) | #430 | step 2 seam | ready |
 | 3 | Fresh Eyes Tincture (owns the room's practices finder) | #343 | step 2 seam | built in code, waits for the owner's acceptance |
 | 3 | Reconsidering Tincture (owns the held-practice reroll core) | #345 | step 2 seam | ready |
-| 3 | Twinning Elixir, version A (last practice taken) | #311 | #342, step 2 seam | ready |
+| 3 | Twinning Draught, version A (last practice taken, with the chooser) | #311 | #342, step 2 seam, #346 | built in code, waits for the owner's acceptance |
 | 4 | Surface Draught | #784 | the travel seam | built in code, waits for the owner |
 | 4 | Skyward Draught (replaces the Canopy Draught) | #379 | the travel seam | ready |
-| 4 | Reflecting Elixir, version B of duplication | #311 | #342, the room's practices finder | ready |
+| 4 | Reflecting Draught, version B of duplication | #311 | #342, the room's practices finder | built in code, waits for the owner's acceptance |
 | 4 | Shedding Draught | #344 | the reroll core | ready |
-| 4 | Discernment Elixir (owns the held-practice chooser) | #346 | the reroll core | ready |
-| 5 | Twinning Elixir gains the chooser | #311 | #346 | ready after #346 |
-| 5 | Elixir of Choice | #347 | #342, the chooser | ready after #346 |
+| 4 | Discernment Elixir (owns the held-practice chooser) | #346 | the reroll core | built in code, waits for the owner's acceptance |
+| 5 | Twinning Draught gains the chooser | #311 | #346 | built in code: the chooser is in the Twinning Draught from the start |
+| 5 | Elixir of Choice | #347 | #342, the chooser | built in code, waits for the owner's acceptance |
 
 Nothing in this register is blocked by an owner answer any more; the open questions below have defaults to build with.
 
@@ -70,9 +70,9 @@ Each seam is built once, by the PR named here. Other PRs wait for it.
 | Stacking by default | #342 | `stackable: false` on `ItemDef`, the one-step rule for copies, the pool rule, the caps for `luck` and `reach` ([STACKING-DEFAULT](../STACKING-DEFAULT.md)) |
 | Potion action seam and tiers | #398 (Starlight Draught) | An optional action field on `PotionDef`, read in `Game.drink()` before the flask leaves the hand; the refusal path (denied sound, toast, flask kept, no `drink`); the `tier` field on every potion and the tier-weighted pick in the chest and crate tables |
 | Travel | #430 (Homeward Draught; its second target, the surface, #784) | Moving the player to a named place (the Roots, the surface, the sky's arrival deck), through the realm loader whenever the realm changes (from or to the sky, Totality or a dimension); refused in the sandbox, during a transition and in a sealed fight (rules below) |
-| Room's practices finder | #343 (Fresh Eyes Tincture) | Every practice lying uncollected and visible in the room the player stands in (pedestals, floor pickups, practices spilled from an opened chest) |
-| Held-practice reroll core | #345 (Reconsidering Tincture). Built in code: `rerollHeld(inventory, pools, { uid, pool }, rng)` in `src/items/pool.ts` | Replace one held copy with a draw from ONE named pool (`ItemPools.drawFrom`) on the runtime `loot` stream: never the same practice, never a practice no pool draws, one with a rarity or one handed out by id; the old copy leaves with its drink stacks (`Inventory.loseCopy`) and goes back to the pools (`giveBack`); the new one is a fresh gain (`Inventory.gain`). Returns null, with nothing changed, when nothing qualifies. `lastRerollable` is the default pick (the most recent rerollable copy) |
-| Held-practice chooser | #346 (Discernment Elixir) | The Presence choice card (`presenceChoiceCard`) listing the held practices that qualify, on keyboard and mouse, gamepad and touch (`sotano-controls`, `sotano-popups`). It does not exist yet |
+| Room's practices finder | #343 (Fresh Eyes Tincture; the Reflecting Draught, #311, reuses it) | Every practice lying uncollected and visible in the room the player stands in (pedestals, floor pickups, practices spilled from an opened chest) |
+| Held-practice reroll core | #345 (Reconsidering Tincture). Built in code: `rerollHeld(inventory, pools, { uid, pool }, rng)` in `src/items/pool.ts` | Replace one held copy with a draw from ONE named pool (`ItemPools.drawFrom`) on the runtime `loot` stream: never the same practice, never a practice no pool draws, one with a rarity or one handed out by id; the old copy leaves with its drink stacks (`Inventory.loseCopy`) and goes back to the pools (`giveBack`); the new one is a fresh gain (`Inventory.gain`). Returns null, with nothing changed, when nothing qualifies. `lastRerollable` is the default pick (the most recent rerollable copy). `rerollEachHeld` calls the core once per held copy (the Shedding Draught, #344) |
+| Held-practice chooser | #346 (Discernment Elixir). Built in code, waits for the owner's acceptance | The Presence choice card (`presenceChoiceCard`, with its `list` option: one scrolling column of any length) listing the held practices that qualify, on keyboard and mouse, gamepad and touch (`sotano-controls`, `sotano-popups`). Its pick runs through `Game.askHeldPractice(potion, question, ids, onPick)` (the potion keeps the flask until the pick); the list is `rerollChoices` in `src/items/pool.ts`, the one practice per id, most recent first. The Twinning Draught (#311) reuses both (its list is `duplicateChoices`, the last practice taken first) |
 
 ## Travel potions
 
@@ -81,7 +81,7 @@ Status: decided (the owner, 2026-12-10, second batch). Three travel potions: the
 - **Spent on use.** The flask leaves the hand when the journey happens. A refusal or a "Not yet" keeps it.
 - **No limit.** A travel potion can be drunk any number of times in a run; each flask is one journey. Nothing is recorded in the run state.
 - **From anywhere.** It works from any floor and from any place on the surface, as well as from the tree, the sky and Totality, through the realm loader.
-- **Refused, flask kept:** in the sandbox, during a realm transition, while a room is sealed by a fight (proposal, to confirm), and when the player already stands at the destination (within a few blocks of the arrival point).
+- **Refused, flask kept:** in the sandbox, during a realm transition, in the Ego ending (see below), and when the player already stands at the destination (within a few blocks of the arrival point).
 
 ## Starlight Draught (issue #398)
 
@@ -102,7 +102,7 @@ Status: built in code, waits for the owner's acceptance.
 Status: built in code, waits for the owner's acceptance.
 
 - **Built as:** `src/content/travel.ts` (the `TravelTarget` data, `ROOTS` = floor 0, the refusal rule `travelRefusal`); `Game.askTravel` (the offer card, the refusals), `Game.resolveTravel` (the answer: spends the flask, then `Game.travelTo`); `Game.travelTo` starts the realm gate. Between the sky and the dungeon the gate's `passRealm` swaps the two worlds (the passage the sky already uses, `sotano-realms` §4); inside the dungeon `Game.placeWithin` places the player with no system swapped. The realm loader (`RealmLoader.enter`) builds only the dimension; the dungeon and the sky are voxel worlds the gate swaps, so the travel does not go through the loader. The disposal test is the existing dungeon-and-sky round trip (`tests/realm-roundtrip.test.ts`): the Homeward Draught adds no realm.
-- **"A fight"** (the refusal) is a room sealed by its projections, a challenge in progress, or a boss still standing.
+- **A fight does not hold the player** (owner, 2026-12-11): a travel potion takes the player out of a sealed room, a challenge or a boss fight. The Ego ending (`egoWorld`, `egoGodsVisual`) is refused, with its own copy ("Not while the Ego ending holds you."): that ending never leads back through the cloud realm, and the owner plans to make the trip there leave the inventory empty.
 - **Name:** Homeward Draught, *Brebaje del regreso*. **Id:** `homeward-draught`. **Path:** emotion. **Liquid:** `mat.root.hi`. **Tier:** 2.
 - **Effect:** takes the player to the Roots, floor 0, at the place where a run begins. The run goes on: practices, hand, hearts, keys and active potions stay. It works from any floor, the surface, the tree, the sky and Totality.
 - **Asks first:** "Go back to the Roots?" with "Go home" and "Not yet" (offer card). "Not yet" keeps the flask.
@@ -128,9 +128,10 @@ Status: built in code, waits for the owner's acceptance. The name is provisional
 
 ## Skyward Draught (issue #379, replaces the Canopy Draught)
 
-Status: decided (the owner, 2026-12-10: a cloud potion that takes the player to the first floor of the sky replaces the crown's potion). Name, liquid and recipes are proposals under the delegation.
+Status: built in code, waits for the owner's acceptance. Decided by the owner (2026-12-10): a cloud potion that takes the player to the first floor of the sky replaces the crown's potion. Name, liquid and recipes are proposals under the delegation.
 
-- **Name:** Skyward Draught, *Brebaje del cielo*. **Id:** `skyward-draught`. **Path:** mind. **Liquid:** `mat.cloud.hi`. **Tier:** 2.
+- **Built as (issue #785):** `SKYWARD` in `src/content/travel.ts` (a `SkyTarget`, the second kind of `TravelTarget`; `ROOTS` keeps its `DungeonTarget` shape); the action `goSkyward` in `src/content/potions.ts`, which asks through `Game.askTravel` like the Homeward Draught. `Game.travelTo` starts the gate's passage to `sky` at `Game.skyArrival()`, the arrival deck of the sky's plans (`plans.tree.deck`, storey 0). The gate's own arrival (`skyBounds().deck`) moves to the last route the player reached once cloud wins exist; the Skyward Draught never does, so the first floor is always the deck. Refused "here" when the player is in the sky within `SKY_ARRIVAL_NEAR` (6) blocks of that deck. The sky is entered through the gate's passage, which the sky already uses (`sotano-realms` §4); the realm is not built or released by the travel, so the existing dungeon-and-sky round trip (`tests/realm-roundtrip.test.ts`) stays the disposal test. The Ego ending (`egoWorld`, `egoGodsVisual`) refuses every travel as "sealed", because that ending never leads back through the cloud realm (`skyGate`).
+- **Name:** Skyward Draught, *Brebaje de las nubes* (provisional, as set for issue #785; it replaces the earlier *Brebaje del cielo*). **Id:** `skyward-draught`. **Path:** mind. **Liquid:** `mat.cloud.hi`. **Tier:** 2.
 - **Effect:** takes the player to the first floor of the sky: the sky realm's arrival deck (storey 0 of the sky tree, the cloud disc, `DECK_Y` 32 in `src/sky/floors/tree.ts`), standing in front of the trunk's foot door, where the sky's arrival places the player. The run goes on as with the Homeward Draught.
 - **The loop it closes:** reach the sky, gather cloud, come back down, brew the potion at an alembic, carry it, and return to the sky by drinking it.
 - **Where cloud comes from:** cloud blocks exist only in the sky realm (the arrival deck's disc, the cloud sanctuaries, `src/sky/floors/`). The world's tree has no cloud blocks: its "cloud layer" above the top pad (`cloudAbove`, `src/world/tree.ts`) is a place that opens the sky, not a block. Check before building: a cloud block breaks into a cloud cube and can be carried down out of the sky realm to an alembic.
@@ -171,62 +172,67 @@ Status: built in code, waits for the owner's acceptance.
 
 ## Shedding Draught (issue #344)
 
+Status: built in code, waits for the owner's acceptance.
+
 - **Name:** Shedding Draught, *Brebaje de la muda*. **Id:** `shedding-draught`. **Path:** body. **Liquid:** `mat.oldbark.hi`. **Tier:** 3.
-- **Effect:** every held practice that can be rerolled is replaced, copy by copy, by a new draw from the treasure pool. The player holds the same number of practices. Practices that cannot be rerolled stay.
-- **Asks first.** "Not yet" keeps the flask. **Refused:** when nothing held can be rerolled.
-- **Open questions, answered by proposal, to confirm:** the new practices come from the treasure pool; the removed ones leave at once with their drink stacks; the same practice never comes back in the same draw.
-- **Duration:** instant.
+- **Effect:** every held practice that can be rerolled is replaced, copy by copy, by a new draw from the treasure pool (`rerollEachHeld` over the reroll core, `src/items/pool.ts`). The player holds the same number of practices. Practices that cannot be rerolled stay.
+- **Asks first.** The card "Let go of every practice that can be let go?" with "Let go" and "Not yet". "Not yet" keeps the flask. **Refused:** when nothing held can be rerolled (no card, flask kept).
+- **Rules as built (proposal, to confirm):** the new practices come from the treasure pool; each removed copy leaves at once with its drink stacks and goes back to the pools; no practice let go in this drink comes back in the same draw; a copy the pool has nothing for is kept.
+- **Duration:** instant. No limit per run.
 - **Vegan recipe:** old bark + quicksilver ore + young leaves.
 - **Beings recipe:** a heart of a body pattern + a mind of a body pattern + quicksilver ore (`{ part: 'heart', path: 'body' }`, `{ part: 'mind', path: 'body' }`, `{ materials: [quicksilverore] }`).
-- **Kept by the owner** (2026-11-26). **Needs:** the reroll core.
+- **Kept by the owner** (2026-11-26). **Needs:** the reroll core. **Test:** `tests/shedding-draught.test.ts`.
 
 ## Discernment Elixir (issue #346)
 
+Status: built in code, waits for the owner's acceptance.
+
 - **Name:** Discernment Elixir, *Elixir del discernimiento*. **Id:** `discernment-elixir`. **Path:** mind. **Liquid:** `ore.tin.hi`. **Tier:** 3.
 - **Effect:** the player chooses one held practice that can be rerolled; it is replaced by a new draw from the treasure pool, never the same practice. If it is held more than once, all its copies become one copy of the new practice (the issue's decision, to confirm).
-- **The choice:** the Presence choice card lists the qualifying practices; closing it without a choice keeps the flask. **Refused:** when nothing held can be rerolled.
+- **The choice:** the Presence choice card lists the qualifying practices, one entry each, the most recent first and selected; closing it without a choice keeps the flask. **Refused, flask kept:** in the sandbox, during a realm transition, and when nothing held can be rerolled. A sealed fight does not refuse it (owner, 2026-12-11: potions are the way out of a fight).
+- **Built:** the chooser (`presenceChoiceCard` with its `list` option, and `Game.askHeldPractice`), `rerollChoices` and `rerollPractice` in `src/items/pool.ts` (the pick runs `rerollHeld` on the most recent copy, then lets the other copies go), the potion's action (`rerollChosen`, `resolveDiscern`). Test: `tests/discernment-elixir.test.ts`.
 - **Hardest of the reroll potions;** the Elixir of Choice stays the hardest potion overall. Diamond is in both recipes, as the owner asked.
 - **Duration:** instant.
 - **Vegan recipe:** diamond + quicksilver ore + star stone.
 - **Beings recipe:** an essence of a mind pattern + a heart of a will pattern + diamond (`{ part: 'essence', path: 'mind' }`, `{ part: 'heart', path: 'will' }`, `{ materials: [diamond] }`).
-- **Needs:** the reroll core. **Builds:** the held-practice chooser, which does not exist yet.
+- **Needs:** the reroll core, built by #345.
 
 ## Duplication (issue #311): two potions
 
-Status: decided (the owner, 2026-12-10: duplication is one permanent extra copy of one practice, in two versions). Names, liquids and recipes are proposals under the delegation.
+Status: built in code, waits for the owner's acceptance (the owner, 2026-12-10: duplication is one permanent extra copy of one practice, in two versions). Names, liquids and recipes are proposals under the delegation; the names are the orchestrator's brief of 2026-12-11 (Draughts, not Elixirs), provisional.
 
 Both give one more copy of one practice for the rest of the run, through `Inventory.gain`, so the copy follows the [stacking rule](../STACKING-DEFAULT.md): it adds one more step to each stat the practice touches, its hooks are installed once more and its `onGain` runs. Neither ever duplicates a practice that is `stackable: false`, that no pool draws (`isHandedOut`) or that has a `rarity` (`special`, `unique`). Neither depends on a list from the owner: stacking is the default, and the owner's `stackable: false` marks only narrow what qualifies.
 
-### Twinning Elixir, version A: a practice you hold
+### Twinning Draught, version A: a practice you hold
 
-- **Name:** Twinning Elixir, *Elixir gemelo*. **Id:** `twinning-elixir`. **Path:** emotion. **Liquid:** `mat.meteorglass.hi`. **Tier:** 3.
-- **Effect, first build:** duplicates the last practice the player took that qualifies (the most recent held copy of a stackable, drawable practice without a rarity).
-- **Asks first:** the offer card names it ("Twin {practice}?"), "Twin it" and "Not yet". "Not yet" keeps the flask.
-- **With the chooser:** once #346 has built the held-practice chooser, the card becomes the Presence choice card: every qualifying held practice, the last taken first and selected. Closing it without a choice keeps the flask.
-- **Refused:** when no held practice qualifies.
-- **Duration:** instant.
-- **Vegan recipe:** meteor glass + tin ore + quicksilver ore (glass backed with tin and quicksilver, the old way of making a mirror).
-- **Beings recipe:** an essence of the Comparison lineage + meteor glass + tin ore (`{ part: 'essence', lineage: 'comparison' }`, `{ materials: [meteorglass] }`, `{ materials: [tinore] }`).
-- **Needs:** #342 and the action seam; the chooser later (#346).
+- **Name:** Twinning Draught, *Brebaje gemelo*. **Id:** `twinning-draught`. **Path:** emotion. **Liquid:** `mat.meteorglass.hi`. **Tier:** 3. The first register called it the Twinning Elixir (`twinning-elixir`); the brief of 2026-12-11 renamed it, provisional.
+- **Effect:** one more copy of a held practice that qualifies: stackable (a practice with `stackable: false` never qualifies), without a rarity, and drawn by a pool (not handed out by id). The copy goes into the hand through `Inventory.gain`, so it follows the stacking rule. No pool moves: the practice is held already.
+- **Asks first, with the chooser** (`Game.askHeldPractice`, #346): the Presence choice card lists every qualifying held practice, one entry each, the last practice taken first and selected. A pick gives its copy and drinks the flask; closing the card keeps it.
+- **Refused, flask kept:** in the sandbox, during a realm transition, and when no held practice qualifies. A fight does not refuse it (potions are the way out of a fight, the owner's answer to question 5).
+- **Duration:** instant. No limit per run.
+- **Vegan recipe:** meteor glass + tin ore + quicksilver ore (glass backed with tin and quicksilver, the old way of making a mirror). Proposal, to confirm.
+- **Beings recipe:** an essence of the Comparison lineage + meteor glass + tin ore (`{ part: 'essence', lineage: 'comparison' }`, `{ materials: [meteorglass] }`, `{ materials: [tinore] }`). Proposal, to confirm.
+- **Status:** built in code, waits for the owner's acceptance. **Built as:** `twinning-draught` in `src/content/potions.ts` (the action `twinChosen`, the pick `resolveTwin`), `duplicateChoices` and `duplicatePractice` in `src/items/pool.ts`. **Test:** `tests/twinning-draught.test.ts`.
 
-### Reflecting Elixir, version B: a practice on the floor
+### Reflecting Draught, version B: a practice on the floor
 
-- **Name:** Reflecting Elixir, *Elixir del reflejo*. **Id:** `reflecting-elixir`. **Path:** mind. **Liquid:** `mat.solarglass.hi`. **Tier:** 3.
-- **Effect:** the player gains one copy of a practice lying uncollected and visible in the room they stand in (a pedestal, a floor pickup, a practice spilled from an opened chest; the room's practices finder of #343). The target is the one the player looks at, otherwise the nearest.
-- **The original stays** where it lies (decided here, to confirm): the potion makes a reflection of it, it does not take it. Picking the original up afterwards gives one more copy, since it qualifies only if it stacks. A practice offered at a cost (a toll or a trade) is never a target, so the potion never takes a priced practice for free.
-- **Asks first:** the offer card names the target ("Reflect {practice}?"). "Not yet" keeps the flask.
-- **Refused:** when no practice in the room qualifies, or outside a room.
-- **Duration:** instant.
-- **Vegan recipe:** solar glass + tin ore + quicksilver ore (the same mirror, of the other glass).
-- **Beings recipe:** an essence of the Comparison lineage + solar glass + quicksilver ore (`{ part: 'essence', lineage: 'comparison' }`, `{ materials: [solarglass] }`, `{ materials: [quicksilverore] }`).
-- **Needs:** #342 and the room's practices finder.
+- **Name:** Reflecting Draught, *Brebaje del reflejo*. **Id:** `reflecting-draught`. **Path:** mind. **Liquid:** `mat.solarglass.hi`. **Tier:** 3. The first register called it the Reflecting Elixir (`reflecting-elixir`); the brief of 2026-12-11 renamed it, provisional.
+- **Effect:** one more copy of a practice lying uncollected and visible in the room the player stands in (a pedestal, a floor pickup, a practice spilled from an opened chest: the room's practices finder of #343). It must qualify as the Twinning Draught's do. The target is the practice the player looks at, otherwise the nearest.
+- **The original stays** where it lies, and the pools do not move: the copy is made, it does not take the practice (question 16).
+- **Does not ask first** (the brief of 2026-12-11; the first register asked first with a card naming the target). Proposal, to confirm: the copy goes straight into the hand.
+- **Refused, flask kept:** in the sandbox, during a realm transition, outside a room, and when no practice lying in the room qualifies (a rare one, a `stackable: false` one, a handed-out one, a Roots spot, an outer reward or a guardian's gift are never a target). The brief names no refusal in the sandbox or during a transition for this potion, and none is built.
+- **Duration:** instant. No limit per run.
+- **Vegan recipe:** solar glass + tin ore + quicksilver ore (the same mirror, of the other glass). Proposal, to confirm.
+- **Beings recipe:** an essence of the Comparison lineage + solar glass + quicksilver ore (`{ part: 'essence', lineage: 'comparison' }`, `{ materials: [solarglass] }`, `{ materials: [quicksilverore] }`). Proposal, to confirm.
+- **Status:** built in code, waits for the owner's acceptance. **Built as:** `reflecting-draught` in `src/content/potions.ts` (the action `reflectInRoom`, the target `reflectTarget` in `src/game/game.ts`, which shares the room's finder `lyingInRoom` with the Fresh Eyes Tincture). **Test:** `tests/reflecting-draught.test.ts`.
 
 ## Elixir of Choice (issue #347)
 
-Status: decided (the owner, 2026-12-10, final recipe). The depth creature is a proposal, to confirm.
+Status: built in code, waits for the owner's acceptance. The owner's decision (2026-12-10, final recipe) stands as written below. The depth creature (the Backlog) is a proposal, to confirm.
 
-- **Name:** Elixir of Choice, *Elixir de la elección*. **Id:** `choice-elixir`. **Path:** will. **Liquid:** `mat.starresin.hi`. **Tier:** 3.
-- **Effect:** the player chooses any practice of quality 0 to 3 (Tier 4 or below) and gains it. Never listed: a practice with a rarity, a practice no pool draws, a held practice that is `stackable: false`. The hardest potion of the game.
+- **Name:** Elixir of Choice, *Elixir de la elección*. **Id:** `elixir-of-choice` (the first register wrote `choice-elixir`; the built id follows the name, as the other potions do). **Path:** will. **Liquid:** `mat.starresin.hi`. **Tier:** 3.
+- **Effect:** the player chooses any practice of the treasure pool and gains it. The owner ruled (2026-12-11) **quality 0 to 3, tier 3 or below**; the build sets it as `CHOICE_MAX_QUALITY` (`src/items/pool.ts`), so quality 4, the run-defining tier, is never listed. Never listed: a practice with a rarity, a practice no pool draws, a practice outside the treasure pool, a practice above quality 3 (quality 4 included), a practice that does not stack (`stackable: false`) which is held or lies out in the world. A stackable practice is always listed, held or not. The hardest potion of the game.
+- **Built as:** `choiceOffers` (the list, `src/items/pool.ts`), `Game.chooseAnyPractice` (the ask, `src/game/game.ts`), `gainChosen` (the gain, through `Inventory.gain` and the pool rule of a pickup). It draws nothing: the player picks.
 - **Duration:** instant.
 - **Vegan recipe:** diamond + cloud + obsidian (the owner's words). It replaces every earlier proposal: no solar glass, no star stone.
 - **Beings recipe:** three parts, the three slots of the bulb, from three different creatures, one per place:
@@ -236,7 +242,7 @@ Status: decided (the owner, 2026-12-10, final recipe). The depth creature is a p
   
   The owner's words are "a body, a mind and a heart": the bulb holds one flesh, one mind and one heart, and any kind may come from any of the three creatures, as long as the three creatures are one of each place. In the recipe data this is twelve entries of `RECIPES` (the six ways to give flesh, mind and heart to the three places, times the two sea creatures), each slot a `{ part, pattern }`; they never tie, because each bulb matches exactly one. The Recipe Book should show them as one line (with #358).
 - **The rare creature item** of the issue is answered: it is these three parts, not one item.
-- **The choice card** is the held-practice chooser that #346 builds; it does not exist yet, and its list here is long (it must scroll).
+- **The choice card** is the held-practice chooser that #346 built (`presenceChoiceCard` with `list`, through `Game.askHeldPractice`, which takes an id list): built here with the treasure list (`choiceOffers`), not the held practices, most recent or lowest quality first, scrolling when long. A pick is refused, flask kept, when the practice is no longer offered. Closing the card keeps the flask.
 - **Needs:** #342 and the chooser.
 
 ## Rebirth Draught (built): once per run
@@ -250,22 +256,18 @@ Status: decided (the owner, 2026-12-10: it cannot be done more than once), not b
 
 Built (PR #780): the practice `art-of-nourishment`, ordinary treasure loot, opens the Nourishment tab; its first genuine acquisition is kept in the profile, so the book stays open in later runs. Every drinkable potion already has its vegan route (#709).
 
-**Not built: the owner's unlocks.** #379 asks for the book to unlock permanently with the Slow Walking achievement or by defeating the Panda. Proposal, to confirm:
+**Built: the owner's unlocks (owner, 2026-12-10).** **Every Way Out** (`tree.branches.all`, the achievement that lays Walk Slowly) and **winning the Panda** (the guardian of sky floor 1, won by positive hits; it is never defeated) each record the Art of Nourishment as discovered in the profile's `firsts.practices` (`Game.achieved`, `Game.guardianWon`), and the book opens in every later run (`Game.recipeAccess`). No new achievement and no save migration. An older save that already holds Every Way Out opens the book on read, with no write. A Panda won before this build is not recorded: the save keeps no record of that win. The practice stays in the treasure pool as a third way in (the owner's answer to the question).
 
-- **Every Way Out** (`tree.branches.all`, the achievement that lays Walk Slowly) and **winning the Panda** (the guardian of sky floor 1, won by 24 positive hits; it is never defeated) each record the Art of Nourishment as discovered, in the record the book already reads. No new achievement and no save migration.
-- The practice stays in the treasure pool as a third way in.
-- Owner question: "Keep the practice in the treasure pool as well as the two unlocks?"
+**Built: the last alembic (owner, 2026-12-10).** The top pad of the stars holds the tree's last alembic, beside its centre cell (`GiantTree.topPad`, `laboratory(stars)`, [STARS](../../built/levels/giant-tree/STARS.md)). No kitchen is placed in the tree. It is laid in the tree-labs generations (55 and later), like the trunk hall's and the Leaves room's. That changes the world of a seed in generations 55 to 57 (the tree's stars), and `GEN_VERSION` is not bumped for it: this is an open decision for the owner, since any change to what a seed builds bumps the generation (`sotano-levels`).
 
-**Also in #379, not about the vegan book:** the first book (the Book of Secrets) as a permanent unlock that leaves its pool once earned. Today it opens only while held, and the Roots lay it from mastery level 30. It stays a separate sub-issue.
-
-**Also in #379, the last alembic (the owner, 2026-12-10, requirement):** the top of the giant tree holds the last alembic of the climb, and no kitchen. Today (`src/world/tree.ts`, `laboratory`) the tree's alembics stand in the first trunk hall (the `roots` story) and in the Leaves room (the `canopy` story), in worlds of the tree-labs generation; the tree has no kitchen. The highest story is `stars` (the constellation pads up to the top pad, with the cloud layer above it), and it has no alembic. Requirement: the last alembic stands at the top. If the owner's "top" is the crown, the Leaves room's alembic already meets it; if it is the very top, an alembic goes on the top pad of the `stars` story, under the cloud layer. In both cases no kitchen is placed in the tree. The room's layout is not designed here.
+**Built: the Book of Secrets as a permanent unlock (owner, 2026-12-10).** Once it is held in any run, its first gain is kept in `firsts.practices`, and the Recipe Book opens in every later run without a copy held (`Game.recipeAccess`). The mastery-30 placement is unchanged. **Open, owner decision:** the book has no random pool (`pools.roots`, handed out by id), so no draw gives it. The Roots still lay it on the mastery-30 site for a profile that already has it. Skipping it needs generation to read the profile, which the seed contract forbids (generation never reads the save), so it is not built here.
 
 ## Issues that are not potions
 
 | Issue | What to do |
 |---|---|
-| #379 | Split. Built: the tree laboratories (generation 55), the vegan route of every potion (#709), the Art of Nourishment book (#780). Still to do: (a) the owner's unlocks of the vegan book, step 2; (b) the Skyward Draught, which replaces the Canopy Draught; (c) the tree's base, given to the Homeward Draught (#430), to confirm; (d) the Book of Secrets as a permanent unlock; (e) the last alembic at the top of the tree (below) |
-| #735 | Split. Built in PR #745 (merged as a draft): the exterior creatures' flesh, mind and heart parts, their potion paths, seeded drops on a genuine defeat and saved claims. Still to do: (a) the checks the PR left open: pickup and restore in real play, each creature's part through an alembic, the part icons in the art gallery, an independent review; then close #735; (b) creature icons in the Recipe Book, with #358. The Starlight Draught uses the golden eagle's heart, the Skyward Draught its mind, the Surface Draught the mountain goat's heart, and the Elixir of Choice a part of the goat and of a ray or shark. **Drops today:** the harbour ray and the harbour shark drop a part on a genuine defeat (health to zero outside a room, `Game.onEnemyDeath`, `dropExteriorPart`): one part per defeat, flesh, mind or heart picked by a seeded roll (`exteriorPart`, `src/content/parts.ts`), and once per home (a reef or a shark slot) per run (`exteriorPartClaims`, saved). Nothing in the code is missing for the three kinds; what is missing is the play checks of (a), and the player cannot choose the kind: a specific kind may need several homes |
+| #379 | Split. Built: the tree laboratories (generation 55), the vegan route of every potion (#709), the Art of Nourishment book (#780), the vegan book's unlocks (Every Way Out, the Panda), the Book of Secrets as a permanent unlock, and the last alembic on the top pad. Still to do: (a) the Skyward Draught, which replaces the Canopy Draught; (b) the tree's base, given to the Homeward Draught (#430), to confirm; (c) the Book of Secrets' pedestal for a profile that already has it (owner decision, see the vegan book) |
+| #735 | Split. Built in PR #745 (merged as a draft): the exterior creatures' flesh, mind and heart parts, their potion paths, seeded drops on a genuine defeat and saved claims. Still to do: (a) the checks the PR left open: pickup and restore in real play, each creature's part through an alembic, the part icons in the art gallery, an independent review; then close #735; (b) creature icons in the Recipe Book, with #358. The Starlight Draught uses the golden eagle's heart, the Skyward Draught its mind, the Daylight Draught the mountain goat's heart, and the Elixir of Choice a part of the goat and of a ray or shark. **Drops today:** the harbour ray and the harbour shark drop a part on a genuine defeat (health to zero outside a room, `Game.onEnemyDeath`, `dropExteriorPart`): one part per defeat, flesh, mind or heart picked by a seeded roll (`exteriorPart`, `src/content/parts.ts`), and once per home (a reef or a shark slot) per run (`exteriorPartClaims`, saved). Nothing in the code is missing for the three kinds; what is missing is the play checks of (a), and the player cannot choose the kind: a specific kind may need several homes |
 | #358 | Recipe Book icons. Part and material icons are already drawn in potion recipes. Still text only: meals and offerings (their part chips get no icon), "any part", the family and flesh lines without a source, the Echo and the Plain Tonic rules. Ready now, in parallel |
 | #342 | Stacking by default ([STACKING-DEFAULT](../STACKING-DEFAULT.md)). First in the build order; no longer blocked: the owner marks the practices that do not stack later |
 | #340 | Umbrella. Its scope says "Excluded: potions", yet its update lists the potion issues as its children; keep them as children for tracking, built under this register |
@@ -293,7 +295,7 @@ Each has the default this register builds with.
 | 2 | Are new potions brewed only, never found in chests and crates? | Answered (2026-12-10): no, they are found too, by tier |
 | 3 | Does the Starlight Draught heal, as the star heart does? | No |
 | 4 | Is the Homeward Draught spent, and does it ask first? | Answered (2026-12-10): spent on use, no limit per run; it asks first (default) |
-| 5 | May travel and reroll potions be drunk during a sealed fight? | Travel no; rerolls yes |
+| 5 | May travel and reroll potions be drunk during a sealed fight? | Travel yes (owner, 2026-12-11: potions are the way out of a fight); rerolls yes |
 | 6 | Does one Homeward Draught also answer "the base of the tree" in #379? | Yes; the surface and the sky have their own potions |
 | 7 | #430 said "not a vegan potion": keep the vegan route? | Answered: every potion has a vegan route |
 | 8 | Which pool do held rerolls draw from? | The treasure pool |
@@ -304,7 +306,8 @@ Each has the default this register builds with.
 | 13 | A limit on travel potions per run? | Answered (2026-12-10): none |
 | 14 | The tiers of the built potions, and the weights 6, 3, 1 in chests and 3, 1, never in crates | Answered (2026-12-10): accepted |
 | 15 | Is the Surface Draught refused until the Shadow has opened the staircase? | Answered (2026-12-10): no, it works before |
-| 16 | The Reflecting Elixir leaves the original practice where it lies? | Yes |
+| 16 | The Reflecting Draught leaves the original practice where it lies? | Yes |
 | 17 | "First floor of the sky" for the Skyward Draught: the arrival deck, or the Panda's floor above it? | The arrival deck |
 | 18 | The Rebirth Draught's once: one rebirth per chain of runs (a reborn run cannot be reborn)? | Yes |
 | 19 | The top of the tree for the last alembic: the Leaves room (already has one) or the top pad of the stars? | The top pad |
+| 20 | The Discernment Elixir refuses in a sealed fight (its section), but answer 5 says rerolls are yes. Which holds? | Open. The refusal is kept as built (the check inlined in `rerollChosen` by #851, after #845 removed the helper); the owner decides |

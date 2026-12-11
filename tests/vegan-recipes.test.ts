@@ -38,7 +38,7 @@ describe('plant and mineral recipes', () => {
         expect(resolve([...order, MAT.ice]).potion).toBe(recipe.potion);
       }
       const page = recipeBook('plant-mineral').potions.find(p => p.potion === recipe.potion)!;
-      expect(page.ways.some(w => w.kind === 'recipe' && w.ingredients.length === 2
+      expect(page.ways.some(w => w.kind === 'recipe' && w.ingredients.length === bulb.length
         && w.ingredients.every((g, i) => g.kind === 'materials' && g.materials[0] === bulb[i]))).toBe(true);
     }
   });

@@ -5,7 +5,7 @@ export default defineItem({
   id: 'thinkwaitfast',
   name: 'Thinking, Waiting, Fasting',
   description: 'Three quiet skills: intentions reach further, you recover longer after a hit, and luck finds you.',
-  effect: 'Range ×1.25. +0.6 s of invulnerability after being hit. Luck +1.',
+  effect: 'Straight flight ×1.25. +0.6 s of invulnerability after being hit. Luck +1.',
   inspiredBy: 'Siddhartha (Hermann Hesse): "I can think, I can wait, I can fast"',
   pools: { treasure: 1 },
   tags: ['crown', 'mind', 'will'],

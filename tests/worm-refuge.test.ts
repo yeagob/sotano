@@ -13,7 +13,7 @@ function rig() {
 }
 describe('desert worm refuge and return',()=>{
   it('finishes the active pass, ignores air/other floors and attacks again only after sand',()=>{
-    const r=rig(); r.frames(44); expect(r.worm.state).toBe('cruise');
+    const r=rig(); r.frames(45); expect(r.worm.state).toBe('cruise');
     r.foot('diamond'); r.frames(.05); expect(r.worm.state).toBe('cruise');
     r.frames(75); expect(r.worm.state).toBe('hidden');
     r.foot('other'); r.frames(60); r.foot('sand'); r.b.onGround=false; r.frames(60);

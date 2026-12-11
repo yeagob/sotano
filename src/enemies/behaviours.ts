@@ -3,7 +3,7 @@
 // switch in the enemy system.
 
 import type { Behaviour, Enemy, EnemyCtx } from './types';
-import { fx } from '../core/fx';
+import { wanderFx } from '../core/fx';
 import { hash3 } from '../core/rng';
 import { leapAir } from './tiers';
 import { barRest } from '../combat/polarity';
@@ -160,8 +160,8 @@ export function flee(opt: { hover: number; scared: number }): Behaviour {
       e.timer -= ctx.dt;
       const you = ctx.near(e);
       if (e.timer <= 0) {
-        e.timer = 1.2 + fx.random() * 2;
-        const a = fx.random() * Math.PI * 2;
+        e.timer = 1.2 + wanderFx.random() * 2;
+        const a = wanderFx.random() * Math.PI * 2;
         e.wishX = Math.cos(a) * 0.6; e.wishZ = Math.sin(a) * 0.6;
       }
       if (you) {
@@ -176,7 +176,7 @@ export function flee(opt: { hover: number; scared: number }): Behaviour {
 
 /**
  * A peaceful creature (the roots, L6): it hovers at about a block over the ground and drifts, now
- * toward you (curious) and now away, never touching. Cosmetic randomness only (`fx`).
+ * toward you (curious) and now away, never touching. Cosmetic randomness only, its own stream (`wanderFx`, core/fx.ts).
  */
 export function wander(opt: { hover: number; near: number; far: number }): Behaviour {
   return {
@@ -185,8 +185,8 @@ export function wander(opt: { hover: number; near: number; far: number }): Behav
       e.timer -= ctx.dt;
       const you = ctx.near(e);
       if (e.timer <= 0) {
-        e.timer = 1.2 + fx.random() * 2;
-        const a = fx.random() * Math.PI * 2;
+        e.timer = 1.2 + wanderFx.random() * 2;
+        const a = wanderFx.random() * Math.PI * 2;
         e.wishX = Math.cos(a) * 0.6; e.wishZ = Math.sin(a) * 0.6;
         if (you) {
           const dx = you.x - e.body.x, dz = you.z - e.body.z, d = Math.hypot(dx, dz) || 1;

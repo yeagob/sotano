@@ -21,7 +21,7 @@ export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx3.celestialBells': 'world', 'sfx3.relapsed': 'feedback', 'sfx3.judge': 'feedback', 'sfx3.death': 'feedback', 'sfx3.reveal': 'practice',
   'sfx3.hiss': 'world', 'sfx3.catch': 'world', 'sfx3.splash': 'world', 'sfx3.emerge': 'world', 'sfx3.gulp': 'world', 'sfx3.creak': 'world', 'sfx3.spit': 'feedback',
   'sfx3.restart': 'ui', 'sfx3.fov': 'ui', 'sfx3.shutter': 'feedback', 'sfx3.photoGone': 'ui',
-  'sfx3.chakraOpen': 'practice', 'sfx3.chakraLine': 'practice', 'sfx3.serpentLand': 'practice',
+  'sfx3.chakraOpen': 'practice', 'sfx3.chakraLine': 'practice', 'sfx3.serpentLand': 'practice', 'sfx3.wormRise': 'world',
   'sfxHeart.blue': 'heart', 'sfxHeart.black': 'heart', 'sfxHeart.blackAura': 'heart', 'sfxHeart.stone': 'heart', 'sfxHeart.stoneHit': 'heart',
   'sfxHeart.blood': 'heart', 'sfxHeart.bloodEnd': 'heart', 'sfxHeart.star': 'heart', 'sfxHeart.starEnd': 'heart', 'sfxHeart.berserk': 'heart',
   'sfxHeart.layerLost': 'heart', 'sfxHeart.berserkEnd': 'heart', 'sfxHeart.reflect': 'heart',
@@ -276,6 +276,8 @@ export const RETRIGGER: Readonly<Record<string, Retrigger>> = {
   'sfx3.hurt': { gap: 0.08, window: 0.4, floor: 0.6 },
   'sfx3.splash': { gap: 0.15, window: 0.7, floor: 0.45 },
   'sfx3.emerge': { gap: 0.2, window: 0.7, floor: 0.45 },
+  // the worm's rise (#648): a press each step at most; fast presses keep a full first rise and quieter echoes
+  'sfx3.wormRise': { gap: 0.12, window: 0.6, floor: 0.5 },
   'sfx3.gulp': { gap: 0.1, window: 0.4, floor: 0.6 },
   'sfx3.catch': { gap: 0.06, window: 0.4, floor: 0.55 },
   'sfx3.hiss': { gap: 0.08, window: 0.5, floor: 0.5 },

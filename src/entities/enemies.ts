@@ -25,6 +25,7 @@ import { allyColor, climbOf, FALTER_ENABLED, falterTargets, FALTER_SECONDS, tier
 import { barLove, barShare, barTop } from '../combat/polarity';
 import { addEyeGlow, hasEyeGlow } from '../render/eye-glow';
 import { FRIENDLY_GLOW, FRIENDLY_LIGHT_TOKEN, friendlyBreath, givesFriendlyLight } from '../render/friendly-light';
+import { FROST_GLOW, frostColour, isFrosted, takesFrost } from '../render/frost-tint';
 
 const GRAVITY = 26;
 export const SPAWN_TIME = 0.9;
@@ -136,7 +137,11 @@ export interface View {
   tells: THREE.MeshBasicMaterial[]; tellBase: THREE.Color[];
   /** Every part's material and its hostile colour, in model order: an ally draws each one inverted
    *  (`allyColor`, DECISIONS §14.6). `allied` is what the view shows now. */
-  paints: { mat: THREE.MeshLambertMaterial | THREE.MeshBasicMaterial; hostile: THREE.Color }[]; allied: boolean;
+  paints: { mat: THREE.MeshLambertMaterial | THREE.MeshBasicMaterial; hostile: THREE.Color; frosts: boolean }[]; allied: boolean;
+  /** The frost coat is on (render/frost-tint.ts, issue #674): every paint with `frosts` is mixed toward frost white. */
+  frost: boolean;
+  /** The lit body materials that take the frost coat, for its emissive lift. */
+  coat: Set<THREE.Material>;
   /** The family eyes' halos (eye-glow.ts): shown only while the projection is hostile, never for an ally or a friend. */
   halos: THREE.Sprite[];
 }
@@ -216,11 +221,14 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false): V
   const tells: THREE.MeshBasicMaterial[] = [];
   const paints: View['paints'] = [];
   const halos: THREE.Sprite[] = [];
+  const coat = new Set<THREE.Material>();
   for (const p of tierModel(def, tier)) {
     const mat = p.glow ? new THREE.MeshBasicMaterial({ color: p.color }) : new THREE.MeshLambertMaterial({ color: p.color });
     // an inlay shares a face with its host: pull its depth toward the camera so the two never fight
     if (p.inlay) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4; }
-    paints.push({ mat, hostile: new THREE.Color(p.color) });
+    const frosts = takesFrost(p);
+    if (frosts) coat.add(mat);
+    paints.push({ mat, hostile: new THREE.Color(p.color), frosts });
     if (!p.glow) mats.push(mat as THREE.MeshLambertMaterial);
     else if (p.name === 'tell' || p.name === 'core') tells.push(mat as THREE.MeshBasicMaterial);
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...p.size), mat);
@@ -232,13 +240,18 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false): V
     if (p.name) parts.set(p.name, [...(parts.get(p.name) ?? []), mesh]);
     if (halo && hasEyeGlow(p)) halos.push(addEyeGlow(mesh, p.color));
   }
-  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, halos };
+  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos };
 }
 
-/** Draws a view as an ally (every part in `allyColor`) or back as its hostile self. */
-export function paintAllied(v: View, allied: boolean) {
+/** Draws a view as an ally (every part in `allyColor`) or back as its hostile self, under the frost coat while
+ *  `frost` (render/frost-tint.ts; it keeps the view's current coat when omitted). The only place a view's colours are set. */
+export function paintAllied(v: View, allied: boolean, frost = v.frost) {
   v.allied = allied;
-  for (const { mat, hostile } of v.paints) mat.color.setHex(allied ? allyColor(hostile.getHex()) : hostile.getHex());
+  v.frost = frost;
+  for (const { mat, hostile, frosts } of v.paints) {
+    mat.color.setHex(allied ? allyColor(hostile.getHex()) : hostile.getHex());
+    if (frost && frosts) frostColour(mat.color, mat.color);
+  }
 }
 
 export class Enemies {
@@ -1145,7 +1158,10 @@ export class Enemies {
     if (e.swimTail !== undefined) for (const fin of v.parts.get('shark-tail') ?? []) fin.rotation.y = e.swimTail;
     // an ally of any tier is the full inversion of its colours, and a relapse paints it back (DECISIONS §14.6)
     const allied = e.faction === 'self';
-    if (allied !== v.allied) paintAllied(v, allied);
+    // the frost coat (issue #674) follows the frozen state alone, for every kind of being: on while frozen, off the
+    // frame it thaws; a refresh keeps it on, so it is repainted only when it changes and never flickers
+    const frost = isFrosted(e);
+    if (allied !== v.allied || frost !== v.frost) paintAllied(v, allied, frost);
     // the eyes' halos are a projection's light: a hostile one only (an ally, a presence or a creature has none)
     const glowing = e.faction === 'projection';
     if (v.halos.length && v.halos[0]!.visible !== glowing) for (const h of v.halos) h.visible = glowing;
@@ -1155,6 +1171,8 @@ export class Enemies {
     for (const m of v.mats) {
       if (e.spawning>0 && e.tags.has(EGO_SUMMON_TAG)) m.emissive.copy(TELL_HOT).multiplyScalar(.055+.28*Math.sin(Math.PI*birth));
       else if (e.flash > 0) m.emissive.copy(e.flashWarm ? FRIEND_GLOW : HURT_FLASH);
+      // under the frost coat the body takes a faint cold lift (the hit flash above still wins, so a hit reads)
+      else if (frost) { if (v.coat.has(m)) m.emissive.copy(FROST_GLOW); else m.emissive.setRGB(0, 0, 0); }
       else if (!allied && e.hp > e.maxHp) m.emissive.copy(WARM_GLOW).multiplyScalar(barLove(e.hp, e.maxHp));
       // a friend glows a little over its whole body, with the breath of its light (render/friendly-light.ts)
       else if (friendly) m.emissive.copy(FRIEND_GLOW).multiplyScalar(FRIENDLY_GLOW * friendlyBreath(this.time, e.id));

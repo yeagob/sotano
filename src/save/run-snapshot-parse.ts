@@ -192,6 +192,12 @@ function projections(x: unknown): ProjectionsPart {
 
 function player(x: unknown): PlayerPart {
   const o = obj(x, 'player');
+  const hand = arr(o.hand, 'hand', carried);
+  const handCharges = o.handCharges === undefined ? undefined : arr(o.handCharges, 'handCharges', (v, w): 0 | 1 | 2 => {
+    if (v !== 0 && v !== 1 && v !== 2) return bad(w);
+    return v;
+  });
+  if (handCharges && (handCharges.length !== hand.length || handCharges.some((n, i) => n > 0 && typeof hand[i] !== 'number'))) bad('handCharges');
   return {
     x: num(o.x, 'x'), y: num(o.y, 'y'), z: num(o.z, 'z'), yaw: num(o.yaw, 'yaw'), pitch: num(o.pitch, 'pitch'),
     hp: num(o.hp, 'hp'),
@@ -199,7 +205,7 @@ function player(x: unknown): PlayerPart {
     starT: num(o.starT, 'starT'),
     blood: nullable(o.blood, 'blood', (v, w) => { const b = obj(v, w); return { t: num(b.t, w) }; }),
     breath: num(o.breath, 'breath'), keys: int(o.keys, 'keys'), bombs: int(o.bombs, 'bombs'),
-    hand: arr(o.hand, 'hand', carried), activeSlot: int(o.activeSlot, 'activeSlot'),
+    hand, ...(handCharges?.some(Boolean) ? { handCharges } : {}), activeSlot: int(o.activeSlot, 'activeSlot'),
     polarity: oneOf(o.polarity, 'polarity', ['positive', 'negative'] as const), berserk: bool(o.berserk, 'berserk'),
     statuses: arr(o.statuses, 'statuses', (v, w) => pair(v, w, str, num)),
     potions: arr(o.potions, 'potions', (v, w) => {
