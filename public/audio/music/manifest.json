@@ -3,6 +3,16 @@
  "lufs": -16,
  "songs": [
   {
+   "slug": "between-the-roots",
+   "title": "Between the Roots",
+   "mood": "ambient",
+   "role": "ambient",
+   "duration": 151.5,
+   "lufsIn": -12.14,
+   "channels": 2,
+   "kbps": 48
+  },
+  {
    "slug": "quiet-before-dawn",
    "title": "The Quiet Before Dawn",
    "mood": "Emotional strong",
@@ -23,6 +33,16 @@
    "kbps": 48
   },
   {
+   "slug": "weight-of-the-threshold",
+   "title": "The Weight of the Threshold",
+   "mood": "boss",
+   "role": "boss",
+   "duration": 159.75,
+   "lufsIn": -11.66,
+   "channels": 2,
+   "kbps": 48
+  },
+  {
    "slug": "weightless-dawn",
    "title": "Weightless Dawn",
    "mood": "Initial, quite soft",
@@ -31,9 +51,32 @@
    "lufsIn": -14.88,
    "channels": 2,
    "kbps": 48
+  },
+  {
+   "slug": "what-faces-you",
+   "title": "What Faces You",
+   "mood": "combat",
+   "role": "combat",
+   "duration": 145.5,
+   "lufsIn": -12.33,
+   "channels": 2,
+   "kbps": 48
   }
  ],
  "segments": [
+  {
+   "id": "between-the-roots-03",
+   "file": "between-the-roots-03.mp3",
+   "track": "between-the-roots",
+   "role": "ambient",
+   "start": 51.25,
+   "end": 75.25,
+   "duration": 24,
+   "energy": 2,
+   "opening": false,
+   "loop": true,
+   "bytes": 144504
+  },
   {
    "id": "quiet-before-dawn-01",
    "file": "quiet-before-dawn-01.mp3",
@@ -230,6 +273,19 @@
    "bytes": 177552
   },
   {
+   "id": "weight-of-the-threshold-04",
+   "file": "weight-of-the-threshold-04.mp3",
+   "track": "weight-of-the-threshold",
+   "role": "boss",
+   "start": 77,
+   "end": 103.25,
+   "duration": 26.25,
+   "energy": 3,
+   "opening": false,
+   "loop": true,
+   "bytes": 158112
+  },
+  {
    "id": "weightless-dawn-01",
    "file": "weightless-dawn-01.mp3",
    "track": "weightless-dawn",
@@ -332,6 +388,19 @@
    "opening": false,
    "loop": false,
    "bytes": 147572
+  },
+  {
+   "id": "what-faces-you-03",
+   "file": "what-faces-you-03.mp3",
+   "track": "what-faces-you",
+   "role": "combat",
+   "start": 48.5,
+   "end": 69.25,
+   "duration": 20.75,
+   "energy": 3,
+   "opening": false,
+   "loop": true,
+   "bytes": 125064
   }
  ]
 }
