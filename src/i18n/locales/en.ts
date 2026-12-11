@@ -811,7 +811,7 @@ const messages = {
   'potion.folding-tincture.name': 'Folding Tincture',
   'potion.folding-tincture.effect': "For {rooms} seconds, press C to crouch and press it again to stand (R3, or the body button on a phone), as with Child's Pose: 1 block shorter, 45% speed, half contact damage, never off an edge.",
   'potion.starlight-draught.name': 'Starlight Draught',
-  'potion.starlight-draught.effect': 'For 30 seconds nothing can hurt you, what touches you takes your damage, and loose blocks break at your touch. A second draught starts the 30 seconds again.',
+  'potion.starlight-draught.effect': 'For 30 seconds nothing can hurt you, what touches you takes the force of your intentions, and loose blocks break at your touch. A second draught starts the 30 seconds again.',
   'potion.fresh-eyes-tincture.name': 'Fresh Eyes Tincture',
   'potion.fresh-eyes-tincture.effect': "Every practice lying in this room, on a pedestal or on the floor, is drawn again from the room's pool, once. Practices in your hand, in other rooms and unopened chests stay as they are. Another tincture draws again.",
   'potion.fresh-eyes-tincture.outside': 'Drink it inside a room, where the practices lie.',
