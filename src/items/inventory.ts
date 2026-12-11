@@ -225,7 +225,9 @@ export class Inventory {
   private install(source: string, ownerId: string, e: ItemDef | SynergyDef, suppressed: Set<string>, rng: Rng, copy?: ItemInstance, index = 0) {
     const bus = this.bus();
     const api = this.scoped(e, source, rng, copy);
-    for (const m of copyMods(e, index)) this.stats.add({ ...m, source });
+    // a held copy of a practice names the practice, so its copies' multipliers stack as steps (computeStats)
+    const family = copy ? ownerId : undefined;
+    for (const m of copyMods(e, index)) this.stats.add({ ...m, source, family });
     for (const h of e.hooks ?? []) {
       if (h.id && suppressed.has(`${ownerId}.${h.id}`)) continue;
       const only = h.target && h.target !== 'any' ? h.target : null;

@@ -15,6 +15,7 @@ export default defineConfig({
   define: {
     APP_VERSION: JSON.stringify(`v${releaseVersion} · ${built}`),
     DEVLOG_BRANCH: JSON.stringify(branch),
+    EGO_TEST_PREVIEW: JSON.stringify(process.env.VERCEL_ENV === 'preview'),
   },
   server: { port: 5174 },
   worker: { format: 'es' },

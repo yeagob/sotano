@@ -66,7 +66,7 @@ function world(catalog: readonly ItemDef[], held: readonly string[]) {
   const stats = new StatSheet();
   const inv = new Inventory(new Map(catalog.map(i => [i.id, i])), [], stats, () => bus, hostApi);
   const pools = new ItemPools(catalog);
-  for (const id of held) { inv.gain(id); pools.remove(id); }
+  for (const id of held) pools.gained(inv.gain(id)!.instance.def);   // a pickup: the pool rule of stacking by default
   return { inv, pools, bus };
 }
 
@@ -110,7 +110,8 @@ describe('the Reconsidering Tincture: its recipes and definition', () => {
 
 describe('the held-practice reroll core (rerollHeld)', () => {
   it('replaces the most recently gained rerollable practice, and the others stay with their copies', () => {
-    const catalog = [item('a'), item('R', { treasure: 1 }, { rarity: 'special' }), item('b'), item('c')];
+    // `a` is single here: under stacking by default a held stackable practice stays in the pools and may be drawn again
+    const catalog = [item('a', { treasure: 1 }, { stackable: false }), item('R', { treasure: 1 }, { rarity: 'special' }), item('b'), item('c')];
     const { inv, pools } = world(catalog, ['a', 'R', 'b']);
     const before = inv.items.map(i => i.uid);
     const target = lastRerollable(inv, pools, 'treasure')!;
@@ -136,7 +137,8 @@ describe('the held-practice reroll core (rerollHeld)', () => {
 
   it('a stacked practice changes only its most recent copy, and that copy leaves with its own stacks', () => {
     const stacked = item('a', { treasure: 1 }, { stack: { max: 6, stats: [{ stat: 'damage', layer: 'add', value: 0.35 }] } });
-    const { inv, pools } = world([stacked, item('b'), item('c')], ['a', 'b', 'a']);
+    // `b` is single: the new copy can only be `c`, the one practice left that is not held
+    const { inv, pools } = world([stacked, item('b', { treasure: 1 }, { stackable: false }), item('c')], ['a', 'b', 'a']);
     const [first, , last] = inv.items as ItemInstance[];
     inv.addStack(last, 2);
     expect(lastRerollable(inv, pools, 'treasure')).toBe(last);
@@ -146,6 +148,20 @@ describe('the held-practice reroll core (rerollHeld)', () => {
     expect(inv.items.map(i => i.uid)).toEqual([first.uid, inv.items[1].uid, inv.items[2].uid]);
     // the first copy keeps no stacks: the saved form is the plain id, and the two stacks went with the copy
     expect(inv.serialize()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('stacking by default: the new practice is a fresh gain under the pool rule; a single one leaves the pools, a stackable one stays', () => {
+    const { inv, pools } = world([item('a'), item('s', { treasure: 1 }, { stackable: false })], ['a']);
+    expect(pools.isTaken('a')).toBe(false);   // a held stackable practice stays in the pools
+    const r = rerollHeld(inv, pools, { uid: inv.items[0].uid, pool: 'treasure' }, new Rng(6))!;
+    expect(r.added).toBe('s');
+    expect(pools.isTaken('s')).toBe(true);    // a single practice, once gained, leaves the pools
+    expect(pools.isTaken('a')).toBe(false);   // the lost copy goes back to the pools
+    // a stackable new practice stays in the pools after its gain, so it can be drawn again
+    const { inv: inv2, pools: pools2 } = world([item('a'), item('b')], ['a']);
+    const r2 = rerollHeld(inv2, pools2, { uid: inv2.items[0].uid, pool: 'treasure' }, new Rng(6))!;
+    expect(r2.added).toBe('b');
+    expect(pools2.isTaken('b')).toBe(false);  // stackable: still in the pools after its gain
   });
 
   it('draws only from the named pool: a vault practice comes from the vault, and an empty pool refuses with nothing changed', () => {
@@ -212,7 +228,7 @@ function rig(catalog: readonly ItemDef[], held: readonly string[], hand: Carried
   const stats = new StatSheet();
   const inventory = new Inventory(new Map(catalog.map(i => [i.id, i])), [], stats, () => bus, hostApi);
   const pools = new ItemPools(catalog);
-  for (const id of held) { inventory.gain(id); pools.remove(id); }
+  for (const id of held) pools.gained(inventory.gain(id)!.instance.def);   // a pickup: the pool rule of stacking by default
   const g: Rig = Object.assign(Object.create(Game.prototype), {
     player, bus, inventory, pools, rng: new RunRandom(7), respawn: null, sandbox: false,
     pendingLetGo: false, pendingRebirth: false,
@@ -232,7 +248,9 @@ function rig(catalog: readonly ItemDef[], held: readonly string[], hand: Carried
 }
 
 // the treasure practices a rig may draw from: a, b (held), c, d; R is rare and never drawn
-const CATALOG = [item('a'), item('b'), item('c'), item('d'), item('R', { treasure: 1 }, { rarity: 'special' })];
+// `a` and `b` are single practices, so a held one is out of the pools (under stacking by default a held stackable one can be drawn again)
+const CATALOG = [item('a', { treasure: 1 }, { stackable: false }), item('b', { treasure: 1 }, { stackable: false }), item('c'), item('d'),
+  item('R', { treasure: 1 }, { rarity: 'special' })];
 
 describe('the Reconsidering Tincture: drinking it asks first', () => {
   it('the card names the most recent rerollable practice; the flask stays and nothing changes until yes', () => {

@@ -12,13 +12,14 @@
 // `stream('loot')`). It never draws the same practice, never a practice that no pool draws, a rare one (`rarity`) or one
 // handed out by id, and it never falls back to another pool: when nothing qualifies it returns null and changes nothing
 // (the flask is kept). The copy leaves with its own stacks (`Inventory.loseCopy`) and goes back to the pools (`giveBack`,
-// as a spirit fall does); the new practice is a fresh gain (`Inventory.gain`, so its `onGain` runs). The caller does the
-// feedback: the pickup banner, `pools.remove`, the Roots' pedestal reoffer and the `itemGained` event (`Game.showGain`).
+// as a spirit fall does); the new practice is a fresh gain (`Inventory.gain`, so its `onGain` runs, then the pool rule of a
+// pickup, `gained`). The caller does the feedback: the pickup banner, the Roots' pedestal reoffer and the `itemGained`
+// event (`Game.showGain`).
 // `lastRerollable` is the default pick: the most recently gained copy that can be rerolled.
 
 import type { Rng } from '../core/rng';
 import type { GainResult, Inventory } from './inventory';
-import type { ItemDef, ItemInstance, PoolName } from './types';
+import { isStackable, type ItemDef, type ItemInstance, type PoolName } from './types';
 
 /** A sky gift (its only pool is 'sky', SKY.md §9): handed out by id, never drawn. */
 export const isSkyGift = (item: ItemDef) => (item.pools.sky ?? 0) > 0;
@@ -145,6 +146,20 @@ export class ItemPools {
   /** The player got this item (from anywhere): it won't be drawn again at runtime. */
   remove(id: string) { this.taken.add(id); }
 
+  /** The player picked this practice up. A single practice leaves the pools (`remove`). A stackable one stays in them
+   *  (STACKING-DEFAULT, the pool rule): it is no longer out in the world, so a chest, or a pedestal's fallback, may give
+   *  it again. */
+  gained(item: ItemDef) {
+    if (isStackable(item)) this.taken.delete(item.id);
+    else this.remove(item.id);
+  }
+
+  /** A restored run: a stackable practice that is held is not taken. Saves from before stacking by default kept it
+   *  taken when it was gained, and this puts it back in the pools. */
+  reconcileHeld(held: readonly ItemDef[]) {
+    for (const item of held) if (isStackable(item)) this.taken.delete(item.id);
+  }
+
   giveBack(id: string) {
     this.taken.delete(id);
     this.reservedIds.delete(id);
@@ -207,6 +222,8 @@ export function rerollHeld(inventory: Inventory, pools: ItemPools, choice: Rerol
   pools.giveBack(copy.def.id);
   const gain = inventory.gain(added);
   if (!gain) return null;
+  // the pool rule of a pickup (STACKING-DEFAULT): a stackable practice stays in the pools, any other leaves them
+  pools.gained(gain.instance.def);
   return { removed: copy.def.id, added, gain };
 }
 

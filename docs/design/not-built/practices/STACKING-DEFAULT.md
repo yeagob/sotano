@@ -4,6 +4,8 @@ Up: [practices (not built)](README.md)
 
 Status: decided (the owner, 2026-12-10: almost every practice stacks; every stat has a cap). The numbers, the flag's name and the rules below are a proposal of issue #342, to confirm. The drink stacks that exist today are built and documented in [built/practices/STACKING](../../built/practices/STACKING.md).
 
+Built in code on `feature/342-stacking-default` (issue #342), and waiting for the owner's acceptance, so it stays here until then. Built: rules 1 to 6 (the default and the `stackable: false` flag, copies, multipliers, the caps with the final layer clamped, save compatibility), the gain and restore of the pool rule (`ItemPools.gained`, `ItemPools.reconcileHeld`), and the two new caps (`STAT_LIMITS`: luck -10 to 30, reach 1 to 24 blocks). Documented in [built/practices/STACKING](../../built/practices/STACKING.md#stacking-by-default-every-practice). Not built: dead copies (the last paragraph of The pool rule) and the Roots pedestals' own rule that does not offer a held practice again (`reofferRoots`). No practice is marked `stackable: false`; the owner names those. Open question 1 is implemented as written and not yet confirmed by the owner. Test: `tests/stacking-default.test.ts`.
+
 A practice can be held more than once. Each copy raises the stats it touches by one more step, and the practice stays in the pools after it is taken, so the player can meet it again. The owner will name, one by one, the practices that must not stack; those carry an explicit flag. Everything else stacks.
 
 ## Words
