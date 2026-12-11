@@ -23,7 +23,7 @@ The seven parts count the same: each one's percentage is its done count over its
 | Practices | the practice was held at least once | 46 | `ITEMS` |
 | Bestiary | the creature, presence or sky creature was met; a projection only when every one of its six variations was seen (issue #360) | 76 (the 40 projections need 240 variations) | see below |
 | Recipes | the potion or meal was made at least once | 27 | `POTION_IDS` (twenty-five potions, the Echo counted once whatever practice it carries, and two meals) |
-| The hidden book | the page was reached | 19 pages | the Roots' book; reached = the Roots' current page |
+| The hidden book | the page was reached | 82 pages | the Roots' book; reached = the Roots' current page |
 
 **The floors** are the three routes of the world (§7 decision 2):
 - the **descent**: the ten underground floors, 0 (the Roots) to 9 (the frozen circle). Silence, below the ninth, is not a floor;
@@ -92,7 +92,7 @@ Four first-time lists in the save record, optional (see [SAVE](SAVE.md) §1): `f
 7. **Random floors count once per kind.** Not applicable yet: the random floors of the descent (6 to 9) are counted by their number, once each.
 8. **Where else it shows** (the title screen, the Roots' room): not shown there. Pending owner ruling.
 9. **The Roots' page as book progress.** The book's reached count is the Roots' current page, which is the page the next run starts on. Pending owner ruling.
-10. **The tutorial pages count as book pages for the percentage** (they are in the file: 19 pages). The download holds only the 14 book pages (§8).
+10. **The tutorial pages count as book pages for the percentage** (they are in the file: 6 of its 82 pages). The download holds only the 14 book pages (§8).
 11. **The percentage is the average of the seven parts shown, equal weights** (owner ruling, hotfix 0.3.1-alpha.f3, 2026-11-29). It replaces the weights of issue #180 (25, 20, 20, 15, 10, 5, 5): the owner saw a total of 34% beside parts at 6% and 1% that no average of the shown numbers could reach. The average is over the floored part percentages the player reads, then floored.
 
 ## 8. The final achievement and the book download
