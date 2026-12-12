@@ -1,5 +1,6 @@
 import type { PerspectiveCamera } from 'three';
 import { localStore, type MetaStore } from './meta';
+import { BRIGHTNESS_DESKTOP, BRIGHTNESS_STEP, BRIGHTNESS_TOUCH, clampBrightness } from '../render/brightness';
 
 export const FOV_MIN = 70;
 export const FOV_MAX = 100;
@@ -8,9 +9,25 @@ export const FOV_DEFAULT = 75;
 
 /**
  * The graphics options. `practiceLight`, `intentionLight`, `torchLight` and `objectLight` are optional fields added without a version
- * bump (SAVE rules, sotano-persistence §3): a record without them reads each as on, the default.
+ * bump (SAVE rules, sotano-persistence §3): a record without them reads each as on, the default. `brightness` is optional too:
+ * it is written only once the player has moved the brightness bar, so a phone with no saved value keeps the touch default.
  */
-export interface Settings { v: 1; fov: number; practiceLight: boolean; intentionLight: boolean; torchLight: boolean; objectLight: boolean }
+export interface Settings { v: 1; fov: number; practiceLight: boolean; intentionLight: boolean; torchLight: boolean; objectLight: boolean; brightness?: number }
+
+/** The brightness a player starts with while nothing is saved: today's light on a desktop, 15 % brighter on a touch device. */
+export function defaultBrightness(touch: boolean): number {
+  return touch ? BRIGHTNESS_TOUCH : BRIGHTNESS_DESKTOP;
+}
+
+/** The brightness in effect: the saved value when there is one, else the device's default (the saved value always wins). */
+export function brightnessOf(s: Pick<Settings, 'brightness'>, touch: boolean): number {
+  return typeof s.brightness === 'number' ? clampBrightness(s.brightness) : defaultBrightness(touch);
+}
+
+/** One step of the brightness bar in a direction (dir above 0 brighter, below 0 darker), clamped to the range. */
+export function stepBrightness(v: number, dir: number): number {
+  return clampBrightness(clampBrightness(v) + Math.sign(dir) * BRIGHTNESS_STEP);
+}
 
 export const LIGHT_DEFAULT = true;
 
@@ -57,7 +74,7 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
     const o = JSON.parse(raw);
     if (!o || typeof o !== 'object' || o.v !== 1) return fallback();
     // each field is read on its own: a bad one reads as its default, the good ones are kept
-    return {
+    const out: Settings = {
       v: 1,
       fov: clampFov(o.fov),
       practiceLight: typeof o.practiceLight === 'boolean' ? o.practiceLight : LIGHT_DEFAULT,
@@ -65,6 +82,9 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
       torchLight: typeof o.torchLight === 'boolean' ? o.torchLight : LIGHT_DEFAULT,
       objectLight: typeof o.objectLight === 'boolean' ? o.objectLight : LIGHT_DEFAULT,
     };
+    // no brightness field (an older record, or a player who never moved the bar): brightnessOf gives the device default
+    if (typeof o.brightness === 'number' && Number.isFinite(o.brightness)) out.brightness = clampBrightness(o.brightness);
+    return out;
   } catch {
     return fallback();
   }
@@ -72,13 +92,15 @@ export function loadSettings(store: MetaStore = settingsStore): Settings {
 
 export function saveSettings(s: Settings, store: MetaStore = settingsStore): void {
   try {
-    store.write(JSON.stringify({
+    const record: Settings = {
       v: 1,
       fov: clampFov(s.fov),
       practiceLight: s.practiceLight !== false,
       intentionLight: s.intentionLight !== false,
       torchLight: s.torchLight !== false,
       objectLight: s.objectLight !== false,
-    }));
+    };
+    if (typeof s.brightness === 'number') record.brightness = clampBrightness(s.brightness);
+    store.write(JSON.stringify(record));
   } catch { return; }
 }

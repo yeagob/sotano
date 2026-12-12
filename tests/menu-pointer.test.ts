@@ -64,6 +64,8 @@ const CONTROLS: [string, El][] = [
   ['a language', el({ 'data-lang': 'es' }, lang)],
   ['field of view −', el({ 'data-act': 'fov-down' }, el({ class: 'row' }, graphics))],
   ['field of view bar', el({ id: 'fov' }, el({ class: 'row' }, graphics))],
+  ['brightness −', el({ 'data-act': 'bright-down' }, el({ class: 'row' }, graphics))],
+  ['brightness bar', el({ id: 'brightness' }, el({ class: 'row' }, graphics))],
   ['download the book', el({ 'data-act': 'book-download' }, completion)],
   ['the seed', el({ class: 'seed' }, actions)],
   ['a practice tile', el({ class: 'tile', 'data-id': 'item:0' }, inventory)],

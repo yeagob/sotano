@@ -64,13 +64,14 @@ const topScore = new Float64Array(LIGHT_SLOTS);
 /**
  * Chooses the `max` candidates that matter most to an eye at (ex, ey, ez) and writes them into `slots`, the rest of the
  * slots get energy 0. A candidate's score is its energy over (1 + squared distance), so the nearest and the strongest
- * come first, and ties keep the order they were added in. Returns how many slots carry a light.
+ * come first, and ties keep the order they were added in. Returns how many slots carry a light. `scale` multiplies every
+ * candidate's energy (the brightness's emission, brightness.ts): at 0 no light is chosen at all.
  */
-export function selectLights(c: LightCandidates, ex: number, ey: number, ez: number, slots: LightSlots, max = LIGHT_SLOTS): number {
+export function selectLights(c: LightCandidates, ex: number, ey: number, ez: number, slots: LightSlots, max = LIGHT_SLOTS, scale = 1): number {
   const limit = Math.min(LIGHT_SLOTS, Math.max(0, Math.floor(max)));
   let n = 0;
   for (let i = 0; i < c.count && limit > 0; i++) {
-    const e = c.energy[i]!;
+    const e = c.energy[i]! * scale;
     if (!(e > 0)) continue;
     const dx = c.x[i]! - ex, dy = c.y[i]! - ey, dz = c.z[i]! - ez;
     const s = e / (1 + dx * dx + dy * dy + dz * dz);
@@ -87,7 +88,7 @@ export function selectLights(c: LightCandidates, ex: number, ey: number, ez: num
   for (let k = 0; k < n; k++) {
     const i = topIndex[k]!;
     pos[k * 4] = c.x[i]!; pos[k * 4 + 1] = c.y[i]!; pos[k * 4 + 2] = c.z[i]!; pos[k * 4 + 3] = c.radius[i]!;
-    col[k * 4] = c.r[i]!; col[k * 4 + 1] = c.g[i]!; col[k * 4 + 2] = c.b[i]!; col[k * 4 + 3] = c.energy[i]!;
+    col[k * 4] = c.r[i]!; col[k * 4 + 1] = c.g[i]!; col[k * 4 + 2] = c.b[i]!; col[k * 4 + 3] = c.energy[i]! * scale;
   }
   for (let k = n; k < LIGHT_SLOTS; k++) {
     for (let q = 0; q < 4; q++) { pos[k * 4 + q] = 0; col[k * 4 + q] = 0; }
@@ -150,9 +151,12 @@ export class DynamicLights {
   readonly slots = createLightSlots();
   readonly candidates = new LightCandidates();
 
-  /** Chooses the strongest candidates for the eye and fills the slots; the candidates are emptied for the next frame. */
-  pick(ex: number, ey: number, ez: number): number {
-    const n = selectLights(this.candidates, ex, ey, ez, this.slots);
+  /**
+   * Chooses the strongest candidates for the eye and fills the slots; the candidates are emptied for the next frame.
+   * `scale` is the brightness's emission of the sources (brightness.ts): 1 by default, 0 once the lights have switched off.
+   */
+  pick(ex: number, ey: number, ez: number, scale = 1): number {
+    const n = selectLights(this.candidates, ex, ey, ez, this.slots, LIGHT_SLOTS, scale);
     this.candidates.clear();
     return n;
   }
