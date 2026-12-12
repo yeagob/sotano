@@ -1,8 +1,13 @@
 export const STORAGE_KEY = 'sotano.locale';
 
-export function preferredLocales(search = '', saved?: string | null): string[] {
-  return [new URLSearchParams(search).get('lang'), saved]
+export function preferredLocales(search = '', saved?: string | null, browserLanguage?: string): string[] {
+  return [new URLSearchParams(search).get('lang'), saved, browserLanguage]
     .flatMap(value => value ? [value.toLowerCase().split(/[-_]/)[0]!] : []);
+}
+
+/** Use the browser's primary language, not a secondary language in its preference list. */
+export function browserLanguage(): string | undefined {
+  return navigator.language || navigator.languages?.[0];
 }
 
 /** Used before the full game loads, including when its import fails. */
