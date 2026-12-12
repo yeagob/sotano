@@ -9,6 +9,8 @@ The eleven rooms of the Roots (floor 0) carry **22 stone panels**, a north and a
 
 Design, for depth (built in `docs/design/built/levels/roots/`; what is still open in `docs/design/not-built/levels/roots/`): [BOOK-DATA](../../../docs/design/built/levels/roots/BOOK-DATA.md) (the files, fields, images, key caps, validation), [PANELS](../../../docs/design/built/levels/roots/PANELS.md) (the look, §5 budgets), [PAGES](../../../docs/design/built/levels/roots/PAGES.md) (advance, laps, out of sight, the page stone), [TUTORIAL-PAGES](../../../docs/design/built/levels/roots/TUTORIAL-PAGES.md), [HIDDEN-BOOK](../../../docs/design/not-built/levels/roots/HIDDEN-BOOK.md), [EASY-LAYOUT](../../../docs/design/built/levels/roots/EASY-LAYOUT.md).
 
+**Reuse the book's page and slot model first.** A new set of wall panels belongs to the same book pipeline; extend it rather than creating a parallel renderer or navigation path. Catalogue-backed sections may generate ordinary pages instead of duplicating text in JSON, but must be visible in the editor through the same page grid. Keep saved authored numbering and panel links stable.
+
 ## 1. How the book works for the player
 
 - **The current page** is saved between runs (`roots.page` in the save, `src/game/meta.ts`). A run's end (death, R, a new run, a new seed) **advances it by one when every room of the Roots was entered in that run** and it is below the last page of the files. Once per run, saved at once (`RootsBook.endRun`, `RootsKeeper.endRun`).

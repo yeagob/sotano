@@ -1,4 +1,3 @@
-import { guidePanelById } from '../content/book/achievement-guide';
 // The Roots' wall panels: the book carved into limestone slabs on the walls of its rooms (owner: the tutorial
 // lives in the world, never in an overlay). Five layouts share one slab (docs/design/built/levels/roots/
 // PANELS.md): `lesson` (an image, a title, a short text and the control as a key cap), `plate` (a portrait or
@@ -15,7 +14,7 @@ import { guidePanelById } from '../content/book/achievement-guide';
 
 import * as THREE from 'three';
 import {
-  ROOM_KEYS, SIDES, bookMessage, loadBook, panelAt, panelById, quoteSource,
+  ROOM_KEYS, SIDES, bookMessage, loadBook, readingBook, panelAt, panelById, quoteSource,
   type Book, type BookLayout, type ImageId, type Lang, type Panel, type RoomKey, type Side,
 } from '../content/book';
 import { resolveImage } from '../content/book/images';
@@ -720,8 +719,8 @@ export class Tablets {
     for (const slot of this.slots.values()) {
       const s = slot.requested;
       if (!s) continue;
-      book ??= loadBook(voice.lang);
-      void this.show(slot.room, slot.side, guidePanelById(s.panel.id, voice.lang) ?? panelById(book, s.panel.id) ?? s.panel, s.page, voice);
+      book ??= readingBook(loadBook(voice.lang));
+      void this.show(slot.room, slot.side, (s.panel.layout === 'blank' ? undefined : panelById(book, s.panel.id)) ?? s.panel, s.page, voice);
     }
   }
 
