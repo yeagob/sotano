@@ -99,48 +99,48 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "3-hall-n", "layout": "lesson", "title": "Jefes", "text": "Cada piso de abajo acaba con un jefe. Supéralo: aparece su práctica y se abre la bajada.", "image": "lesson/boss-room" },
-          "south": { "id": "3-hall-s", "layout": "lesson", "title": "Proyecciones", "text": "Las intenciones malas liberan a una proyección. Las buenas la templan hasta que se pone de tu lado.", "image": "lesson/convert", "key": "polarity" }
+          "north": { "id": "3-hall-n", "layout": "lesson", "title": "Tus prácticas", "text": "Cada práctica que recoges te da mejoras o nuevas habilidades. Para ver lo que has conseguido en esta partida, pulsa Tab o abre el menú con Esc y elige Prácticas.", "image": "training/es/practices" },
+          "south": { "id": "3-hall-s", "layout": "lesson", "title": "Tus estadísticas", "text": "En tus prácticas, abre la sección Estado para ver tus estadísticas. Si seleccionas una práctica, verás qué modifica.", "image": "training/es/stats" }
         },
         "roots-step": {
-          "north": { "id": "3-step-n", "layout": "lesson", "title": "Partes", "text": "Una proyección liberada puede dejar una parte: carne, corazón, mente o esencia. Se lleva en la mano.", "image": "lesson/parts" },
-          "south": { "id": "3-step-s", "layout": "lesson", "title": "Golpes duros", "text": "Un bloque lanzado hiere según su dureza. La tierra apenas roza; la obsidiana pega como dos o tres intenciones.", "image": "lesson/throw", "key": "throw" }
+          "north": { "id": "3-step-n", "layout": "lesson", "title": "Tus chakras", "text": "En Prácticas, abre Chakras. Allí puedes ver los que has descubierto y cuánto te falta para abrir cada uno en esta partida.", "image": "training/es/chakras" },
+          "south": { "id": "3-step-s", "layout": "lesson", "title": "El disparo", "text": "Fuerza: efecto sobre los seres.\nCadencia: disparos por segundo.\nTamaño: lo grande que es el disparo.", "image": "training/es/cast" }
         },
         "roots-dig": {
-          "north": { "id": "3-dig-n", "layout": "lesson", "title": "Cofres", "text": "Los ojos del candado dicen cuántas llaves pide un cofre. Si tiene adornos de latón, guarda una práctica.", "image": "lesson/chests" },
-          "south": { "id": "3-dig-s", "layout": "lesson", "title": "El sello", "text": "Entra en una sala con proyecciones y sus puertas se cierran hasta que no quede ninguna. Las raíces nunca se sellan.", "image": "lesson/seal" }
+          "north": { "id": "3-dig-n", "layout": "lesson", "title": "La trayectoria", "text": "Vel. de disparo: lo rápido que viaja.\nVuelo recto: cuánto tarda en caer.\nCaída: cuánto lo curva la gravedad.", "image": "training/es/trajectory" },
+          "south": { "id": "3-dig-s", "layout": "lesson", "title": "Romper bloques", "text": "Excavación: fuerza contra bloques.\nAplastar: rompe bloques al tocarlos.\nCabezazo: rompe bloques al saltar.", "image": "training/es/break" }
         },
         "roots-mend": {
-          "north": { "id": "3-mend-n", "layout": "lesson", "title": "Templar a un jefe", "text": "A los jefes también se les templa. Llénalo de intenciones buenas hasta que se ponga de tu lado: también así se supera.", "image": "lesson/warm-boss", "key": "polarity" },
-          "south": { "id": "3-mend-s", "layout": "lesson", "title": "Bombas blancas", "text": "Suelta una bomba con intenciones buenas: estalla en luz, repara bloques, convierte lava en agua y te cura cerca.", "image": "lesson/white-bomb", "key": "bomb" }
+          "north": { "id": "3-mend-n", "layout": "lesson", "title": "Moverte y saltar", "text": "Velocidad: lo rápido que te mueves.\nSalto: la altura que alcanzas.\nSaltos en el aire: antes de aterrizar.", "image": "training/es/move" },
+          "south": { "id": "3-mend-s", "layout": "lesson", "title": "Moverte por paredes", "text": "Agarre: sujétate de un borde.\nDeslizamiento: baja por una pared.\nSaltos en pared: rebota desde ella.", "image": "training/es/walls" }
         },
         "roots-pit": {
-          "north": { "id": "3-pit-n", "layout": "lesson", "title": "Arriba y abajo", "text": "Sobre el gran árbol, el cielo tiene cinco pisos, con un guardián y una manada cada uno. Aquí conviven con los de abajo.", "image": "lesson/sky" },
-          "south": { "id": "3-pit-s", "layout": "lesson", "title": "Criaturas", "text": "Las criaturas no son patrones, y nunca mueren. Si hieres a una, se esconde hasta que se despeja su sala.", "image": "lesson/creatures" }
+          "north": { "id": "3-pit-n", "layout": "lesson", "title": "Cambiar el ritmo", "text": "Correr: avanza más rápido.\nImpulso: lánzate en una dirección.\nAgacharse: pasa por huecos bajos.", "image": "training/es/pace" },
+          "south": { "id": "3-pit-s", "layout": "lesson", "title": "Recoger y colocar", "text": "Alcance: a qué distancia colocas.\nCarga: cuántos bloques llevas.\nImán: desde dónde atraes objetos.", "image": "training/es/collect" }
         },
         "roots-bridge": {
-          "north": { "id": "3-bridge-n", "layout": "plate", "title": "La Escucha", "subtitle": "Presencia · pisos 1–5", "text": "Ofrécele la parte de corazón de un patrón liberado, y te devolverá algo.", "image": "bestiary/listener", "note": "Solo escucha." },
-          "south": { "id": "3-bridge-s", "layout": "plate", "title": "El Límite", "subtitle": "Presencia", "text": "Una columna alta y serena de caliza que guarda un cofre. Acércate y se abre su Santuario.", "image": "bestiary/boundary", "note": "Uno por cámara desde el piso 1" }
+          "north": { "id": "3-bridge-n", "layout": "lesson", "title": "Mover cubos", "text": "Patada: fuerza al patear un cubo.\nLanzamiento: fuerza al lanzarlo.", "image": "training/es/cubes" },
+          "south": { "id": "3-bridge-s", "layout": "lesson", "title": "Resistir", "text": "Corazones: capacidad de vida.\nInvulnerabilidad: tras un golpe.\nAliento: tiempo bajo el agua.", "image": "training/es/resist" }
         },
         "roots-seal": {
-          "north": { "id": "3-seal-n", "layout": "lesson", "title": "El peaje", "text": "Cada bajada pide más: una cosa más en cada piso hasta el quinto; después, prácticas.", "image": "lesson/toll" },
-          "south": { "id": "3-seal-s", "layout": "lesson", "title": "Pagar con corazones", "text": "Un corazón dado al peaje es un pago, no un golpe. Nunca te mata, y nunca se lleva tu último corazón.", "image": "lesson/way-down" }
+          "north": { "id": "3-seal-n", "layout": "lesson", "title": "Atravesar el terreno", "text": "Lava: cuánto aguantas sobre ella.\nDeslizamiento: en arena o nubes.\nAl agacharte, el mundo va más lento.", "image": "training/es/terrain" },
+          "south": { "id": "3-seal-s", "layout": "lesson", "title": "Bombas", "text": "Radio: lo lejos que llega la explosión.\nPotencia: lo fuerte que es.\nMisiles: lanza una bomba disparada.", "image": "training/es/bombs" }
         },
         "roots-crates": {
-          "north": { "id": "3-crates-n", "layout": "plate", "title": "Corazones raros", "subtitle": "Azul, negro, piedra…", "text": "Azul, negro, de piedra, estrella, berserker y sangre. Cada uno ayuda a su manera; ya lo verás al encontrarlo.", "image": "icon/heart/blue" },
-          "south": { "id": "3-crates-s", "layout": "lesson", "title": "Presagios", "text": "Antes de que aparezca una proyección, unas motas frías se juntan donde va a estar. Mientras sigas tan cerca, espera.", "image": "lesson/omen" }
+          "north": { "id": "3-crates-n", "layout": "lesson", "title": "Formas de disparar", "text": "Turnos de manos: alternas las manos.\nTriángulo: tres trazos que se abren.\nEspiral: tres trazos que giran.", "image": "training/es/patterns" },
+          "south": { "id": "3-crates-s", "layout": "lesson", "title": "Habilidades únicas", "text": "Fuerza en vuelo: aumenta con el vuelo.\nEsfera: congela al expandirse.\nEscudo: te protege en el aire.", "image": "training/es/special" }
         },
         "roots-spring": {
-          "north": { "id": "3-spring-n", "layout": "lesson", "title": "Crecer", "text": "Las intenciones buenas hacen crecer a una criatura, hasta el triple. La primera vez, una crecida puede dejar un corazón.", "image": "lesson/grow", "key": "cast" },
-          "south": { "id": "3-spring-s", "layout": "lesson", "title": "Salas despejadas", "text": "Al irse la última proyección, la sala deja un corazón, una bomba o una llave la mitad de las veces. La suerte ayuda.", "image": "lesson/room-clear" }
+          "north": { "id": "3-spring-n", "layout": "lesson", "title": "Descubrimientos", "text": "Suerte: mejora algunas recompensas.\nPresciencia: revela salas y orienta.\nLibro: abre el recetario.", "image": "training/es/discover" },
+          "south": { "id": "3-spring-s", "layout": "lesson", "title": "Sumar y multiplicar", "text": "Un + suma al valor base. Un × lo multiplica. Fíjate en el nombre y en el icono para saber qué estadística cambia.", "image": "training/es/modifiers" }
         },
         "roots-gift": {
-          "north": { "id": "3-gift-n", "layout": "lesson", "title": "Ahora no", "text": "Cierra el Santuario y no pierdes nada: el cofre sigue cerrado y el Límite vuelve a preguntarte cuando regresas.", "image": "lesson/sanctuary" },
-          "south": { "id": "3-gift-s", "layout": "lesson", "title": "Seis sesiones", "text": "El Santuario guarda seis meditaciones, cada una de una práctica. Termina una y el cofre te da una práctica mayor.", "image": "lesson/sanctuary" }
+          "north": { "id": "3-gift-n", "layout": "lesson", "title": "Más de una copia", "text": "El número junto a una práctica indica cuántas copias llevas. Selecciónala para ver cómo se acumulan sus mejoras.", "image": "training/es/copies" },
+          "south": { "id": "3-gift-s", "layout": "lesson", "title": "Prácticas combinadas", "text": "Algunas prácticas, cuando las llevas juntas, despiertan un efecto que ninguna tiene por sí sola. Mira en Sinergias qué combinaciones has activado.", "image": "training/es/synergies" }
         },
         "roots-door": {
-          "north": { "id": "3-door-n", "layout": "lesson", "title": "El porqué", "text": "Aquí acaban las lecciones de manos. Recorre otra vez todas las salas: los muros que vienen hablan del porqué.", "image": "lesson/ring" },
-          "south": { "id": "3-door-s", "layout": "lesson", "title": "Maestría", "text": "Cada logro sube la maestría de las raíces, hasta 100. Cuanto más alta, más encuentras aquí al despertar.", "image": "lesson/mastery" }
+          "north": { "id": "3-door-n", "layout": "lesson", "title": "Abre un chakra", "text": "Reúne cuatro prácticas del mismo chakra en una partida para abrirlo. Cada chakra te concede un efecto propio. El descubrimiento se recuerda entre partidas.", "image": "training/es/open-chakra" },
+          "south": { "id": "3-door-s", "layout": "prose", "text": "Se dice que, en el chakra raíz, duerme una serpiente. La llaman Kundalini. Cuando despierta, su energía asciende hasta la coronilla e ilumina lo que antes no podías ver. En el juego, al abrir los siete chakras, desbloqueas la Serpiente Kundalini." }
         }
       }
     },

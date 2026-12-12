@@ -280,7 +280,7 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 
   it('rule 4: a field the layout does not allow is refused', () => {
     const en = copyEn();
-    slot(en, 3, 'roots-crates', 'north').key = 'move';
+    slot(en, 4, 'roots-crates', 'north').key = 'move';
     expectProblem(problemsOf(en, copyEs()), '"key" is not a field of a plate panel');
   });
 
@@ -438,9 +438,9 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 });
 
 describe('the image manifest (images.ts)', () => {
-  it('lists forty-three lesson captures and seven portraits, each once', () => {
-    expect(LESSON_IMAGES.length).toBe(43);
-    expect(new Set(LESSON_IMAGES).size).toBe(43);
+  it('lists twenty-nine lesson captures and seven portraits, each once', () => {
+    expect(LESSON_IMAGES.length).toBe(29);
+    expect(new Set(LESSON_IMAGES).size).toBe(29);
     expect(BESTIARY_PORTRAITS.length).toBe(7);
     expect(new Set(BESTIARY_PORTRAITS).size).toBe(7);
   });

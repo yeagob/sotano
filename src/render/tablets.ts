@@ -420,7 +420,14 @@ function carveLesson(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'l
   diamond(g, 356, 74, 12);
   oneLine(g, 'title', p.title, 380, 48, 476, { from: 52, to: 40 }, 'bold', SANS, 'ink.line', over);
   carveRule(g, 352, 116, 504, 4);
-  if (p.id === '2-potion-effects-s') {
+  if (p.image.startsWith('training/') && p.text.includes('\n')) {
+    // Capture rows are spaced at one third (or half) of the portrait.
+    const rows = p.text.split('\n');
+    const band = 324 / rows.length;
+    rows.forEach((text, i) => {
+      block(g, 'text', text, 352, 166 + i * band, 504, 2, { from: 30, to: 26 }, 1.18, '', SANS, 'ink.line', over);
+    });
+  } else if (p.image.startsWith('training/') || p.id === '2-potion-effects-s') {
     block(g, 'text', filled(p.text, voice), 352, 136, 504, 7, { from: 34, to: 30 }, 1.24, '', SANS, 'ink.line', over);
   } else {
     block(g, 'text', filled(p.text, voice), 352, 136, 504, 5, { from: 34, to: 34 }, 44 / 34, '', SANS, 'ink.line', over);
