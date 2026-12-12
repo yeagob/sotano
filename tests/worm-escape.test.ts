@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { BASE_STATS } from '../src/core/stats';
 import { Player, type PlayerHooks, type PlayerMedium } from '../src/entities/player';
-import { SandWorm, WORM, type WormBody } from '../src/entities/sand-worm';
+import { SandWorm, WORM, type WormBody, type WormSegment } from '../src/entities/sand-worm';
 import { wormReleaseImpulse } from '../src/entities/worm-escape';
 import { AIR, MAT } from '../src/content/materials';
 import type { Input } from '../src/input/input';
-import { boxHits } from '../src/physics/voxel-collide';
+import { bodySweepHits, boxHits } from '../src/physics/voxel-collide';
 import { SandFall } from '../src/world/sand-fall';
 
 const DT = 1 / 60;
@@ -109,6 +109,24 @@ describe('the worm cannot chew or pin a player continuously (#898)', () => {
     }
     expect(b.x).toBeLessThan(1.3);
     expect(w.rider).toBeNull();
+  });
+
+  it('a passenger can mount a wild plate in open space but is not carried through a wall', () => {
+    const solid = (x: number, y: number) => ground(x,y) || (x === 3 && y <= 25);
+    const w = rig(solid), head = w.segments[0], b = base(.5,.5);
+    (w.segments as WormSegment[]).splice(1); // isolate the passenger's plate from neighboring contacts
+    Object.assign(head, { x: .5, z: .5, hx: 1, hz: 0, top: 24.5, y: 16.5 });
+    b.y = 24.5;
+    expect(w.support(b,false)).toBe('mounted');
+    expect(w.rider?.seg).toBe(0);
+    expect(w.carry(b,DT)).toBe(true);
+    head.x = 5.5;
+    expect(bodySweepHits(solid,b,5.5,24.5,.5)).toBe(true);
+    expect(w.carry(b,DT)).toBe(false);
+    expect(b.x).toBe(.5); expect(b.y).toBe(24.5);
+    expect(w.releasingPlayer).toBe(true);
+    expect(w.rider).toBeNull();
+    expect(w.takeRescue()!.y).toBeGreaterThan(0);
   });
 
   it('does not swallow jump inputs during a release, including a Triple Jump', () => {

@@ -27,7 +27,7 @@ import { JUMP_V, WALK } from '../physics/jump';
 import { DUNE_PACE } from '../physics/sand-travel';
 import { RUN_SPEED } from './stance';
 import { wormReleaseImpulse, type WormImpulse } from './worm-escape';
-import { boxHits, horizontalSweepHits } from '../physics/voxel-collide';
+import { bodySweepHits, boxHits, horizontalSweepHits } from '../physics/voxel-collide';
 import { WORM_STEER_R } from '../world/worm-desert';
 
 export const WORM = {
@@ -393,7 +393,7 @@ export class SandWorm {
 
   /** Let the player escape any undercut while the hostile plates are close enough to pin them. */
   protectsSandFootprint(b: WormBody): boolean {
-    return this.releasingPlayer || (!this.tamed && this.state === 'cruise' && !this.rider && this.overlapsPlayer(b, 1));
+    return this.releasingPlayer || (!this.tamed && this.state === 'cruise' && this.overlapsPlayer(b, 1));
   }
 
   private tickPlayerRelease(body: WormBody | null): void {
@@ -410,6 +410,10 @@ export class SandWorm {
     this.lastBlockedAt = this.clock;
     // A single toe snag gets normal collision; a continuing pin does not.
     if (this.clock - this.firstBlockedAt < .08) return;
+    this.releaseWithImpulse(b, hx, hz, flank);
+  }
+
+  private releaseWithImpulse(b: WormBody, hx: number, hz: number, flank: number): void {
     this.releasePlayer();
     this.rescue = wormReleaseImpulse(b, hx, hz, flank, this.host.solidTerrain);
   }
@@ -906,16 +910,27 @@ export class SandWorm {
    */
   carry(b: WormBody, dt = 0): boolean {
     const r = this.rider, s = r ? this.segs[r.seg] : undefined;
+    const solid = !this.tamed ? this.host.solidTerrain : undefined;
     if (!r || !s) {
-      // a body that jumped off the back keeps the worm's motion while it is in the air, as from a moving train, so a
-      // jump from plate to plate lands on the worm, not behind it
-      if (this.drift && !b.onGround) { b.x += this.drift[0] * dt; b.z += this.drift[1] * dt; return true; }
+      // A jump keeps the worm's motion in the air, unless a voxel blocks that extra drift.
+      if (this.drift && !b.onGround) {
+        const x = b.x + this.drift[0] * dt, z = b.z + this.drift[1] * dt;
+        if (solid && bodySweepHits(solid, b, x, b.y, z)) this.drift = null;
+        else { b.x = x; b.z = z; return true; }
+      }
       return false;
     }
     const [x, z] = this.world(s, r.u, r.w);
-    b.x = x; b.z = z;
-    // a plate under the sand holds no one up: the rider stands on the sand instead
-    if (b.vy <= 0) b.y = Math.max(s.top, this.host.ground(b.x, b.z));
+    // A plate under the sand holds no one up: the rider stands on the sand instead.
+    const y = b.vy <= 0 ? Math.max(s.top, this.host.ground(x, z)) : b.y;
+    if (solid && bodySweepHits(solid, b, x, y, z)) {
+      // Leave a wild plate when its path would drag the rider through a wall or lift them into a ceiling.
+      this.rider = null;
+      this.drift = null;
+      if (this.state === 'cruise') this.releaseWithImpulse(b, s.hx, s.hz, r.w);
+      return false;
+    }
+    b.x = x; b.y = y; b.z = z;
     return true;
   }
 
@@ -1032,6 +1047,10 @@ export class SandWorm {
     this.drift = null;
     this.shoveContact = null;
     const s = this.segs[best], [u, w] = this.local(s, b.x, b.z);
+    if (!this.tamed && this.host.solidTerrain && bodySweepHits(this.host.solidTerrain, b, b.x, bestTop, b.z)) {
+      this.rider = null;
+      return this.leftTame(b);
+    }
     b.y = bestTop; b.vy = 0; b.onGround = true;
     this.rider = { seg: best, u, w };
     if (this.tamed) this.rodeTame = true;
