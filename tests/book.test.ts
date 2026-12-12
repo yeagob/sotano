@@ -68,7 +68,7 @@ describe('the shipped book', () => {
       ...Array(62).fill('book'),
     ]);
     expect(book.pages.map(p => p.id)).toEqual([
-      'tutorial-1', 'tutorial-2', 'tutorial-3', 'tutorial-4', 'tutorial-meaning', 'tutorial-5',
+      'tutorial-1', 'tutorial-2', 'tutorial-3', 'tutorial-4', 'tutorial-5', 'tutorial-meaning',
       'book-title', 'book-epigraph', 'book-author', 'book-thanks',
       'kamino-portico', 'kamino-de-santiago', 'kamino-extraordinario', 'kamino-finde', 'kamino-hacia-el-cielo', 'kamino-escribo-a-la-vida', 'kamino-estoy-vivo',
       'book-1', 'book-2', 'book-3',
@@ -118,9 +118,9 @@ describe('which pages fill which slots (owner, 2026-11-13)', () => {
   const filled = (book: Book, page: number) => Object.entries(book.pages[page - 1].panels)
     .flatMap(([room, slot]) => Object.keys(slot ?? {}).map(side => `${room} ${side}`));
 
-  it('tutorial pages 3 to 6 each fill all 22 slots, in both languages', () => {
+  it('tutorial pages 2, 3, 4 and 6 each fill all 22 slots, in both languages', () => {
     for (const lang of ['en', 'es'] as const) {
-      for (let page = 3; page <= 6; page++) {
+      for (const page of [2, 3, 4, 6]) {
         for (const [room, side] of ROOM_KEYS.flatMap(r => SIDES.map(s => [r, s] as const))) {
           expect(shipped(lang).pages[page - 1].panels[room]?.[side], `${lang} page ${page} ${room} ${side}`).toBeDefined();
         }
@@ -129,9 +129,9 @@ describe('which pages fill which slots (owner, 2026-11-13)', () => {
     }
   });
 
-  it('on tutorial pages 3 to 6 no slot shows a panel of an earlier page, in either layout', () => {
+  it('on fully authored tutorial pages no slot shows a panel of an earlier page, in either layout', () => {
     for (const lang of ['en', 'es'] as const) {
-      for (let page = 3; page <= 6; page++) {
+      for (const page of [2, 3, 4, 6]) {
         for (const room of ROOM_KEYS) {
           for (const side of SIDES) {
             for (const layout of ['teaching', 'easy'] as const) {
@@ -143,9 +143,9 @@ describe('which pages fill which slots (owner, 2026-11-13)', () => {
     }
   });
 
-  it('page 2 fills fourteen slots: the ingredients, the alembic, the kitchen, the drink and the recipes', () => {
-    expect(filled(shipped('en'), 2).length).toBe(14);
-    expect(filled(shipped('es'), 2).sort()).toEqual(filled(shipped('en'), 2).sort());
+  it('page 5 preserves the five intentionally unfilled slots in both languages', () => {
+    expect(filled(shipped('en'), 5).length).toBe(17);
+    expect(filled(shipped('es'), 5).sort()).toEqual(filled(shipped('en'), 5).sort());
   });
 
   it('no two panels of tutorial pages 3 to 6 say the same thing: every title on a page is different', () => {
@@ -280,7 +280,7 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 
   it('rule 4: a field the layout does not allow is refused', () => {
     const en = copyEn();
-    slot(en, 4, 'roots-crates', 'north').key = 'move';
+    slot(en, 3, 'roots-hall', 'south').key = 'move';
     expectProblem(problemsOf(en, copyEs()), '"key" is not a field of a plate panel');
   });
 
@@ -348,19 +348,19 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
   });
 
   // 8. Budgets
-  it('rule 8: a title is within its budget of 22 characters', () => {
+  it('rule 8: a title is within its budget of 26 characters', () => {
     const en = copyEn();
-    slot(en, 1, 'roots-hall', 'north').title = 'a'.repeat(23);
-    expectProblem(problemsOf(en, copyEs()), '"title" is 23 characters with the longest labels, the budget is 22');
+    slot(en, 1, 'roots-hall', 'north').title = 'a'.repeat(27);
+    expectProblem(problemsOf(en, copyEs()), '"title" is 27 characters with the longest labels, the budget is 26');
   });
 
-  it('accepts 150 characters in a plate description and rejects 151', () => {
+  it('accepts 220 characters in a plate description and rejects 221', () => {
     const en = copyEn(), es = copyEs();
-    slot(en, 1, 'roots-hall', 'south').text = 'a'.repeat(150);
-    slot(es, 1, 'roots-hall', 'south').text = 'a'.repeat(150);
+    slot(en, 3, 'roots-hall', 'south').text = 'a'.repeat(220);
+    slot(es, 3, 'roots-hall', 'south').text = 'a'.repeat(220);
     expect(problemsOf(en, es)).toEqual([]);
-    slot(en, 1, 'roots-hall', 'south').text += 'a';
-    expectProblem(problemsOf(en, es), '"text" is 151 characters with the longest labels, the budget is 150');
+    slot(en, 3, 'roots-hall', 'south').text += 'a';
+    expectProblem(problemsOf(en, es), '"text" is 221 characters with the longest labels, the budget is 220');
   });
 
   it('rule 8: a prose text is within its budget of 320 characters', () => {
@@ -375,8 +375,8 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
     const rawLength = '{jump} '.length + (120 - longest);
     expect(rawLength).toBeLessThanOrEqual(120);
     const en = copyEn();
-    slot(en, 1, 'roots-step', 'south').text = `{jump} ${'a'.repeat(120 - longest)}`;
-    expectProblem(problemsOf(en, copyEs()), '"text" is 121 characters with the longest labels, the budget is 120');
+    slot(en, 1, 'roots-step', 'south').text = `{jump} ${'a'.repeat(240 - longest)}`;
+    expectProblem(problemsOf(en, copyEs()), '"text" is 241 characters with the longest labels, the budget is 240');
   });
 
   it('rule 8: a key cap label is within its budget of 14 characters', () => {
@@ -409,12 +409,14 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
   it('rule 9: the same layout, image and key in each slot', () => {
     const es = copyEs();
     slot(es, 1, 'roots-step', 'north').key = 'move';
-    expectProblem(problemsOf(copyEn(), es), 'key is "polarity" in en and "move" in es');
+    const en = copyEn();
+    slot(en, 1, 'roots-step', 'north').key = 'polarity';
+    expectProblem(problemsOf(en, es), 'key is "polarity" in en and "move" in es');
   });
 
   it('rule 9: the same set of fields in each slot', () => {
     const es = copyEs();
-    delete slot(es, 1, 'roots-hall', 'south').note;
+    slot(es, 3, 'roots-hall', 'south').note = 'A clue.';
     expectProblem(problemsOf(copyEn(), es), 'fields differ');
   });
 
@@ -447,9 +449,9 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 });
 
 describe('the image manifest (images.ts)', () => {
-  it('lists twenty-nine lesson captures and seven portraits, each once', () => {
+  it('lists the lesson captures and seven portraits without duplicates', () => {
     expect(LESSON_IMAGES.length).toBe(29);
-    expect(new Set(LESSON_IMAGES).size).toBe(29);
+    expect(new Set(LESSON_IMAGES).size).toBe(LESSON_IMAGES.length);
     expect(BESTIARY_PORTRAITS.length).toBe(7);
     expect(new Set(BESTIARY_PORTRAITS).size).toBe(7);
   });
@@ -764,8 +766,8 @@ describe('the remembered panels: validation (BOOK-DATA §6 rule 11)', () => {
   });
 
   it('an easy text has the same budget as a tutorial text, with the longest labels', () => {
-    expectProblem(patched(easy => { easy['roots-dig'].south.title = 'a'.repeat(23); }), '"title" is 23 characters with the longest labels, the budget is 22');
-    expectProblem(patched(easy => { easy['roots-step'].south.text = `{jump} ${'a'.repeat(120)}`; }), 'the budget is 120');
+    expectProblem(patched(easy => { easy['roots-dig'].south.title = 'a'.repeat(27); }), '"title" is 27 characters with the longest labels, the budget is 26');
+    expectProblem(patched(easy => { easy['roots-step'].south.text = `{jump} ${'a'.repeat(240)}`; }), 'the budget is 240');
   });
 
   it('an easy image must resolve, its key must be an action, and its placeholders must be known', () => {
@@ -853,10 +855,10 @@ describe('the remembered panels: resolution (EASY-LAYOUT §4)', () => {
     }
   });
 
-  it('pages 1, 2 and the old book pages (18 to 20) leave the four lesson walls to the remembered panels; tutorial pages 3 to 6 fill them; blank pages show empty slabs', () => {
+  it('page 1 and the old book leave these lesson walls to remembered panels; authored tutorial walls override them; blank pages show empty slabs', () => {
     for (const [room, side] of [['roots-dig', 'south'], ['roots-pit', 'north'], ['roots-bridge', 'north'], ['roots-seal', 'south']] as const) {
-      for (const page of [1, 2, 18, 19, 20]) expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toBe(remembered(room, side));
-      for (let page = 3; page <= 6; page++) expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toBe(own(page, room, side));
+      for (const page of [1, 18, 19, 20]) expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toBe(remembered(room, side));
+      for (const page of [2, 3, 4, 6]) expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toBe(own(page, room, side));
       for (let page = 7; page <= 17; page++) {
         const own16 = own(page, room, side);
         expect(panelAt(book, page, room, side, 'easy'), `page ${page} ${room} ${side}`).toEqual(own16 ?? blankSlab(page, room, side));
@@ -884,8 +886,8 @@ describe('the remembered panels: resolution (EASY-LAYOUT §4)', () => {
     expect(panelAt(book, 1, 'roots-gift', 'north', 'easy')).toBe(pageOne('roots-gift', 'north'));
   });
 
-  it('a remembered slot on page 2 in the teaching layout shows the exercise, as before', () => {
-    expect(panelAt(book, 2, 'roots-dig', 'south', 'teaching')).toBe(pageOne('roots-dig', 'south'));
+  it('an authored page 2 slot takes precedence even in the teaching layout', () => {
+    expect(panelAt(book, 2, 'roots-dig', 'south', 'teaching')).toBe(own(2, 'roots-dig', 'south'));
   });
 
   it('throws on a layout that does not exist', () => {

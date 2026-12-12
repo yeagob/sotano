@@ -24,15 +24,7 @@ export type MeasureAt = (text: string, px: number) => number;
  * line of its own (the caller sees it in `widest` and reports the overflow; nothing is ever cut).
  */
 export function wrapText(text: string, width: number, measure: Measure): string[] {
-  const out: string[] = [];
-  let line = '';
-  for (const word of text.split(' ')) {
-    if (word === '') continue;
-    const next = line ? `${line} ${word}` : word;
-    if (line && measure(next) > width) { out.push(line); line = word; } else line = next;
-  }
-  if (line) out.push(line);
-  return out;
+  return wrapIndented(text, width, 0, 0, measure);
 }
 
 /** The widest of some lines. */
@@ -85,15 +77,19 @@ export function fitBlock(
 
 /** Like wrapText, with the first `count` lines narrowed by `first` pixels. */
 export function wrapIndented(text: string, width: number, first: number, count: number, measure: Measure): string[] {
+  if (text === '') return [];
   const out: string[] = [];
-  let line = '';
   const room = () => width - (out.length < count ? first : 0);
-  for (const word of text.split(' ')) {
-    if (word === '') continue;
-    const next = line ? `${line} ${word}` : word;
-    if (line && measure(next) > room()) { out.push(line); line = word; } else line = next;
+  // A hard break ends the current line. An empty paragraph still consumes a line.
+  for (const paragraph of text.split(/\r\n|\r|\n/)) {
+    let line = '';
+    for (const word of paragraph.split(' ')) {
+      if (word === '') continue;
+      const next = line ? `${line} ${word}` : word;
+      if (line && measure(next) > room()) { out.push(line); line = word; } else line = next;
+    }
+    out.push(line);
   }
-  if (line) out.push(line);
   return out;
 }
 
@@ -276,9 +272,10 @@ export function fitRect(w: number, h: number, box: Rect): Rect {
  * The framed picture of the image layout: the picture fitted inside the area less the frame, and the frame round it
  * (FRAME_INSET on every side). `natural` is the picture's size, undefined when it is not known.
  */
-export function imageFrame(natural: Size | undefined, captioned: boolean): Rect {
+export function imageFrame(natural: Size | undefined, captioned: boolean, extraCaptionHeight = 0): Rect {
   const area = imageArea(captioned);
-  const inner: Rect = { x: area.x + FRAME_INSET, y: area.y + FRAME_INSET, w: area.w - 2 * FRAME_INSET, h: area.h - 2 * FRAME_INSET };
+  const height = area.h - (captioned ? extraCaptionHeight : 0);
+  const inner: Rect = { x: area.x + FRAME_INSET, y: area.y + FRAME_INSET, w: area.w - 2 * FRAME_INSET, h: height - 2 * FRAME_INSET };
   const size = pictureSize(natural);
   const pic = fitRect(size.w, size.h, inner);
   return { x: pic.x - FRAME_INSET, y: pic.y - FRAME_INSET, w: pic.w + 2 * FRAME_INSET, h: pic.h + 2 * FRAME_INSET };

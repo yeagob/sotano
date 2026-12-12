@@ -7,43 +7,43 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "1-hall-n", "layout": "lesson", "title": "Las intenciones", "text": "Tus intenciones se proyectan como disparos. Lanza una a un bloque o a una criatura y mira qué pasa.", "image": "lesson/blocks", "key": "cast" },
-          "south": { "id": "1-doubt-s", "layout": "plate", "title": "Duda", "subtitle": "Una proyección", "text": "Un patrón que te cierra el paso, con un cuerpo hecho de bloques. En este piso no vive ninguna proyección.", "image": "bestiary/doubt", "note": "Desde el siguiente piso." }
+          "north": { "id": "1-hall-n", "layout": "lesson", "title": "Buenas y malas", "text": "Tus intenciones son buenas o malas. Las buenas curan y hacen crecer a las criaturas; las malas rompen y hieren.", "image": "lesson/polarity", "key": "polarity" },
+          "south": { "id": "1-doubt-s", "layout": "lesson", "title": "Las intenciones", "text": "Tus intenciones se proyectan hacia los demás. como disparos. Lanza una a un bloque o a una criatura y mira qué pasa.", "image": "lesson/blocks", "key": "cast" }
         },
         "roots-step": {
-          "north": { "id": "1-step-n", "layout": "lesson", "title": "Buenas y malas", "text": "Tus intenciones son buenas o malas. Las buenas curan y hacen crecer a las criaturas; las malas rompen y hieren.", "image": "lesson/polarity", "key": "polarity" },
-          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Coge, pon y salta", "text": "Coge un bloque tocándolo. Colócalo donde apuntes. Al principio, puedes saltar un bloque de altura.", "image": "lesson/step", "key": "jump" }
+          "north": { "id": "1-step-n", "layout": "lesson", "title": "Movimiento", "text": "Todos los muros se levantaron para protegerte. Si un camino está bloqueado, siempre puedes dar un rodeo...", "image": "lesson/behind-wall", "key": "move" },
+          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Saltar", "text": "Puedes saltar un bloque de altura y dos bloques de ancho, inicialmente. Algunas prácticas pueden mejorar eso!", "image": "lesson/pit", "key": "jump" }
         },
         "roots-dig": {
-          "north": { "id": "1-behind-wall-n", "layout": "lesson", "title": "Tras el muro", "text": "Todos los muros se levantaron para protegerte. Si uno ya no te sirve, puedes derribarlo o levantar otro mejor.", "image": "lesson/behind-wall" },
+          "north": { "id": "1-behind-wall-n", "layout": "lesson", "title": "Agarra y coloca", "text": "Agarra un bloque suelto tocándolo. Colócalo donde apuntes.", "image": "lesson/step", "key": "place" },
           "south": { "id": "1-break-wall-s", "layout": "lesson", "title": "Ábrete paso", "text": "Lanza una intención mala a los bloques de tierra del muro para abrirte paso.", "image": "lesson/dig", "key": "cast" }
         },
         "roots-mend": {
-          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Preparar pociones", "text": "Pon los ingredientes y lanza una intención positiva. En las raíces, tras la tercera poción, el alambique se enfría.", "image": "lesson/alembic", "key": "cast" },
-          "south": { "id": "1-mend-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate quiet@ a su lado. Empezará a curarte poco a poco, hasta medio corazón.", "image": "bestiary/mossling", "note": "Límite por Musguito." }
+          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Patea y lanza", "text": "Con las manos llenas pateas al tocar un cubo. Un cubo lanzado daña más a las proyecciones si es duro y rápido.", "image": "lesson/kick", "key": "throw" },
+          "south": { "id": "1-mend-s", "layout": "lesson", "title": "Minimapa", "text": "El minimapa de la esquina muestra en qué sala estás, hacia dónde miras y las salas que ya has visitado.", "image": "lesson/minimap", "key": "map" }
         },
         "roots-pit": {
-          "north": { "id": "1-build-n", "layout": "lesson", "title": "Construir", "text": "Coloca bloques para construir puentes, escaleras o pilares. Así podrás cruzar huecos y llegar a lugares más altos.", "image": "lesson/pit", "key": "place" },
-          "south": { "id": "1-imagination-s", "layout": "plate", "title": "Seres de la imaginación", "subtitle": "Maravilla", "text": "Viven en las raíces y el árbol. Las intenciones positivas los hacen crecer; las negativas pueden ocultarlos.", "image": "bestiary/wonder", "note": "Hazlos crecer: quizá un regalo" }
+          "north": { "id": "1-build-n", "layout": "lesson", "title": "Bombas negativas", "text": "Las bombas negativas explotan, hacen daño y destruyen bloques.", "image": "lesson/bomb", "key": "bomb" },
+          "south": { "id": "1-imagination-s", "layout": "lesson", "title": "Bombas positivas", "text": "Al explotar, irradian buenas intenciones a tu alrededor y te curan hasta un corazón entero.", "image": "lesson/positive-bomb", "key": "bomb" }
         },
         "roots-bridge": {
           "north": { "id": "1-map-n", "layout": "lesson", "title": "Mapa", "text": "Abre el mapa en el menú. Usa + y −. Los puntos marcan objetos sin recoger en todas las salas visitadas del piso.", "image": "lesson/ring", "key": "map" },
-          "south": { "id": "1-minimap-s", "layout": "lesson", "title": "Minimapa", "text": "El minimapa de la esquina muestra en qué sala estás, hacia dónde miras y las salas que ya has visitado.", "image": "lesson/minimap" }
+          "south": { "id": "1-minimap-s", "layout": "lesson", "title": "Preparar pociones", "text": "Pon 3 ingredientes y luego lanza una intención positiva, crearás una poción. Tras tres usos, el alambique se enfría.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-seal": {
-          "north": { "id": "1-keys-bombs-n", "layout": "lesson", "title": "Llaves y bombas", "text": "Las llaves abren cerrojos. Las bombas también pueden abrir puertas.", "image": "lesson/counters" },
-          "south": { "id": "1-negative-bombs-s", "layout": "lesson", "title": "Bombas negativas", "text": "Las bombas negativas explotan, hacen daño y destruyen bloques.", "image": "lesson/bomb", "key": "bomb" }
+          "north": { "id": "1-keys-bombs-n", "layout": "plate", "title": "Seres de la imaginación", "subtitle": "Maravilla", "text": "Viven en las raíces y el árbol. Las intenciones positivas los hacen crecer; las negativas pueden ocultarlos.", "image": "bestiary/wonder", "note": "Hazlos crecer: quizá un regalo" },
+          "south": { "id": "1-negative-bombs-s", "layout": "plate", "title": "Musguito", "subtitle": "Una criatura del descanso", "text": "Quédate quiet@ a su lado. Empezará a curarte poco a poco, hasta medio corazón.", "image": "bestiary/mossling", "note": "Límite por Musguito." }
         },
         "roots-crates": {
-          "north": { "id": "1-positive-bombs-n", "layout": "lesson", "title": "Bombas positivas", "text": "Al explotar, irradian buenas intenciones a tu alrededor y te curan hasta un corazón entero.", "image": "lesson/positive-bomb", "key": "bomb" },
-          "south": { "id": "1-crate-loot-s", "layout": "lesson", "title": "Cajas", "text": "Rompe las cajas para conseguir botín: llaves, corazones, bombas, comida o pociones.", "image": "lesson/crates", "key": "cast" }
+          "north": { "id": "1-positive-bombs-n", "layout": "lesson", "title": "Llaves y bombas", "text": "Las llaves abren cerrojos. Las bombas también pueden abrir puertas.", "image": "lesson/counters" },
+          "south": { "id": "1-crate-loot-s", "layout": "lesson", "title": "Cajas", "text": "Rompe las cajas para conseguir botín: llaves, corazones, bombas, comida o pociones.", "image": "lesson/kick", "key": "cast" }
         },
         "roots-spring": {
-          "north": { "id": "1-kick-throw-n", "layout": "lesson", "title": "Patea y lanza", "text": "Con las manos llenas pateas al tocar un cubo. Un cubo lanzado daña más a las proyecciones si es duro y rápido.", "image": "lesson/kick", "key": "throw" },
+          "north": { "id": "1-kick-throw-n", "layout": "plate", "title": "Las Proyecciones", "subtitle": "La Duda", "text": "Las proyecciones son tus propios patrones, actuando como obstaculos hacia tus objetivos. \nEn este piso no habita ninguna proyección...", "image": "bestiary/doubt", "note": "Desde el siguiente piso." },
           "south": { "id": "1-spring-s", "layout": "lesson", "title": "Agua", "text": "Cruza andando lo poco hondo. En agua honda, pulsa {jump} para subir a nado.", "image": "lesson/water", "key": "jump" }
         },
         "roots-gift": {
-          "north": { "id": "1-gift-n", "layout": "lesson", "title": "El Santuario", "text": "El Límite guarda este cofre. Toma el regalo rápido, o haz una meditación breve y recibe uno mejor.", "image": "lesson/sanctuary" },
+          "north": { "id": "1-gift-n", "layout": "plate", "title": "El Santuario", "subtitle": "Tras El Límite", "text": "Un sitio para sentarte. Quedarte hasta el final de una meditación da mejor regalo que irte pronto.", "image": "bestiary/boundary" },
           "south": { "id": "1-practices-s", "layout": "lesson", "title": "Prácticas", "text": "Al repetir algo lo conviertes en una práctica: una forma de crecer. Cambia lo que puedes hacer y quién eres.", "image": "lesson/practice", "key": "inventory" }
         },
         "roots-door": {
@@ -57,7 +57,7 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "2-potions-n", "layout": "lesson", "title": "Pociones", "text": "Puedes encontrar pociones en cajas y cofres, o prepararlas en el alambique de un laboratorio.", "image": "icon/potion/plain-tonic" },
+          "north": { "id": "2-potions-n", "layout": "lesson", "title": "Mano activa", "text": "El recuadro blanco marca el objeto activo. Al seleccionarlo lees su descripción. Es el que colocas, comes o bebes.", "image": "lesson/active-hand", "key": "place" },
           "south": { "id": "2-being-parts-s", "layout": "plate", "title": "Las cuatro partes", "subtitle": "Pociones en el alambique", "text": "Todos los seres tienen cuerpo, mente, corazón y esencia. A veces dejan una de esas partes atrás.", "image": "lesson/being-parts", "note": "O cámbialas con las entidades." }
         },
         "roots-step": {
@@ -65,32 +65,40 @@
           "south": { "id": "2-alembic-s", "layout": "lesson", "title": "El alambique", "text": "En algunos pisos aparece el alambique. Añade a él ingredientes y podrás crear pociones con efectos únicos.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
-          "north": { "id": "2-ingredients-n", "layout": "lesson", "title": "Ingredientes", "text": "Puedes usar partes de los seres y bloques como ingredientes. Combínalos en el alambique para preparar pociones.", "image": "lesson/alembic-ingredients" }
+          "north": { "id": "2-ingredients-n", "layout": "lesson", "title": "Ingredientes", "text": "Puedes usar partes de los seres y bloques. Combína 3 y lanza una intención positiva para preparar una pocion. Max 3.", "image": "lesson/alembic-ingredients" },
+          "south": { "id": "2-heart-red-s", "layout": "lesson", "title": "Comer y beber", "text": "Selecciona la comida o la poción en la mano activa y pulsa el control de abajo para consumirla.", "image": "lesson/drink", "key": "drink" }
         },
         "roots-mend": {
-          "south": { "id": "2-consume-s", "layout": "lesson", "title": "Comer y beber", "text": "Selecciona la comida o la poción en la mano activa y pulsa el control de abajo para consumirla.", "image": "lesson/drink", "key": "drink" }
+          "north": { "id": "2-heart-blue-n", "layout": "lesson", "title": "Pociones", "text": "Puedes encontrarlas en cajas y cofres. O prepararlas en el alambique. Dan efectos inmediatos o temporales.", "image": "icon/potion/plain-tonic" },
+          "south": { "id": "2-consume-s", "layout": "lesson", "title": "Efectos de las pociones", "text": "En pantalla verás los efectos de tus pociones activas. Algunas mejoran tus estadísticas; otras te prestan habilidades de prácticas, te teletransportan o cambian las prácticas que llevas o las que encuentras en el piso.", "image": "lesson/potion-effects" }
         },
         "roots-pit": {
-          "south": { "id": "2-active-hand-s", "layout": "lesson", "title": "Mano activa", "text": "El recuadro blanco marca el objeto activo. Al seleccionarlo lees su descripción. Es el que colocas, comes o bebes.", "image": "lesson/active-hand" }
+          "north": { "id": "2-heart-black-n", "layout": "lesson", "title": "El arte de nutrirte", "text": "Esta práctica abre un recetario de pociones que solo usan ingredientes vegetales y minerales.", "image": "lesson/nourishment" },
+          "south": { "id": "2-active-hand-s", "layout": "lesson", "title": "Recetario de las raíces", "text": "El Recetario de las raíces reúne recetas con partes de seres. Encuentra la práctica para abrir el libro.", "image": "icon/item/bookofsecrets" }
         },
         "roots-bridge": {
-          "south": { "id": "2-allied-projections-s", "layout": "lesson", "title": "Proyecciones aliadas", "text": "Lanza intenciones positivas a una proyección para que se ponga de tu lado.", "image": "lesson/convert", "key": "polarity" }
+          "north": { "id": "2-heart-stone-n", "layout": "lesson", "title": "Comida contundente", "text": "Cura un corazón entero.", "image": "icon/potion/meal-hearty", "key": "drink" },
+          "south": { "id": "2-allied-projections-s", "layout": "lesson", "title": "Comida ligera", "text": "Cura medio corazón.", "image": "icon/potion/meal-small", "key": "drink" }
         },
         "roots-seal": {
-          "north": { "id": "2-alchemy-n", "layout": "prose", "text": "Las intenciones con las que haces las cosas también llegan a quien se sienta a tu mesa. Así es la alquimia de cada día: tus intenciones dejan huella en lo que haces y, a través de ello, en los demás." }
+          "north": { "id": "2-alchemy-n", "layout": "plate", "title": "Corazón de sangre", "subtitle": "Un contenedor más", "text": "Si pasas 30 segundos sin recibir daño tras recogerlo, ganas un contenedor de corazón que dura toda la partida.", "image": "icon/heart/blood" },
+          "south": { "id": "2-heart-star-s", "layout": "plate", "title": "Corazón azul", "subtitle": "Protección extra", "text": "Añade un corazón que recibe daño antes que los rojos. Una vez gastado, no se puede curar.", "image": "icon/heart/blue" }
         },
         "roots-crates": {
-          "north": { "id": "2-recipe-book-n", "layout": "lesson", "title": "Recetario de las raíces", "text": "El Recetario de las raíces reúne recetas con partes de seres. Encuentra la práctica para abrir el libro.", "image": "icon/item/bookofsecrets" }
+          "north": { "id": "2-recipe-book-n", "layout": "plate", "title": "Corazón de piedra", "subtitle": "Resistencia", "text": "Añade un corazón extra. Mientras sea el que recibe los golpes, reduce el daño a la mitad.", "image": "icon/heart/stone" },
+          "south": { "id": "2-heart-berserker-s", "layout": "plate", "title": "Corazón negro", "subtitle": "Aura tóxica", "text": "Añade un corazón extra. Mientras lo tengas, su aura daña a las proyecciones hostiles que se acercan.", "image": "icon/heart/black" }
         },
         "roots-spring": {
-          "north": { "id": "2-nourishment-n", "layout": "lesson", "title": "El arte de nutrirte", "text": "Esta práctica abre un recetario de pociones que solo usan ingredientes vegetales y minerales.", "image": "lesson/nourishment" }
+          "north": { "id": "2-nourishment-n", "layout": "plate", "title": "Corazón estrella", "subtitle": "Invulnerabilidad", "text": "Recupera un corazón de vida y no recibes daño durante 30 segundos.", "image": "icon/heart/star" },
+          "south": { "id": "2-heart-blood-s", "layout": "plate", "title": "Corazón berserker", "subtitle": "Poder de cerca", "text": "Mientras lo conservas, te mueves más rápido, saltas más alto y tus intenciones tienen más fuerza, pero empiezan a caer antes.", "image": "icon/heart/berserker" }
         },
         "roots-gift": {
-          "south": { "id": "2-ally-gifts-s", "layout": "lesson", "title": "Regalos de aliados", "text": "Tras superar cuatro salas cerradas contigo, una proyección aliada puede regalarte una parte cuando la necesites.", "image": "lesson/ally-gift" }
+          "north": { "id": "2-hearty-meal-n", "layout": "prose", "text": "Todo lo que ves aquí abajo es tuyo. Proyecciones, criaturas, presencias: formas distintas de una sola mente mirándose. Por eso, hasta lo que te ataca es tuyo." },
+          "south": { "id": "2-ally-gifts-s", "layout": "prose", "text": "Ya sabes moverte. Ahora, el porqué. Nada de lo que hay aquí abajo se llama así por casualidad: cada nombre representa una parte del mundo interior o exterior de las personas." }
         },
         "roots-door": {
           "north": { "id": "2-beyond-the-roots-n", "layout": "prose", "text": "Las raíces te sostienen, pero no marcan hasta dónde puedes crecer. Más allá aún hay cocinas encendidas y alambiques por descubrir. Lo que encuentres quizá no sea lo que saliste a buscar. Será mucho mejor." },
-          "south": { "id": "2-potion-effects-s", "layout": "lesson", "title": "Efectos de las pociones", "text": "En pantalla verás los efectos de tus pociones activas. Algunas mejoran tus estadísticas; otras te prestan habilidades de prácticas, te teletransportan o cambian las prácticas que llevas o las que encuentras en el piso.", "image": "lesson/potion-effects" }
+          "south": { "id": "2-light-meal-s", "layout": "prose", "text": "Las intenciones con las que haces las cosas también llegan a quien se sienta a tu mesa. Así es la alquimia de cada día: tus intenciones dejan huella en lo que haces y, a través de ello, en los demás." }
         }
       }
     },
@@ -99,48 +107,48 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "3-hall-n", "layout": "lesson", "title": "Tus prácticas", "text": "Cada práctica que recoges te da mejoras o nuevas habilidades. Para ver lo que has conseguido en esta partida, pulsa Tab o abre el menú con Esc y elige Prácticas.", "image": "training/es/practices" },
-          "south": { "id": "3-hall-s", "layout": "lesson", "title": "Tus estadísticas", "text": "En tus prácticas, abre la sección Estado para ver tus estadísticas. Si seleccionas una práctica, verás qué modifica.", "image": "training/es/stats" }
+          "north": { "id": "3-hall-n", "layout": "prose", "text": "Un jefe es un patrón que creció tanto que ya parece una puerta: la resistencia a empezar, la inercia de seguir igual, el juicio, el rencor, el impostor. No está ahí para castigarte. Es el desafío que te ayuda a crecer." },
+          "south": { "id": "3-hall-s", "layout": "plate", "title": "Jefes", "subtitle": "Los patrones grandes", "text": "Resistencia, Inercia, El Veredicto, La Sombra… Cada uno guarda el paso de un piso. También se pueden templar. \nUn jefe que se vuelve de tu lado seguirá siendo amistoso en futuras partidas.", "image": "bestiary/resistance" }
         },
         "roots-step": {
-          "north": { "id": "3-step-n", "layout": "lesson", "title": "Tus chakras", "text": "En Prácticas, abre Chakras. Allí puedes ver los que has descubierto y cuánto te falta para abrir cada uno en esta partida.", "image": "training/es/chakras" },
-          "south": { "id": "3-step-s", "layout": "lesson", "title": "El disparo", "text": "Fuerza: efecto sobre los seres.\nCadencia: disparos por segundo.\nTamaño: lo grande que es el disparo.", "image": "training/es/cast" }
+          "north": { "id": "3-step-n", "layout": "prose", "text": "Llevan nombre de patrón: Duda, Crítico interior, Pánico, Comparación, Perfeccionismo. Si algo así te frenó alguna vez, ya las conoces. Ponerle nombre a algo es el primer paso: lo que tiene nombre se puede mirar." },
+          "south": { "id": "3-step-s", "layout": "plate", "title": "Las Proyecciones", "subtitle": "La Duda", "text": "Las proyecciones son tus propios patrones, actuando como obstaculos hacia tus objetivos. \nEn este piso no habita ninguna proyección...", "image": "bestiary/doubt", "note": "Desde el siguiente piso." }
         },
         "roots-dig": {
-          "north": { "id": "3-dig-n", "layout": "lesson", "title": "La trayectoria", "text": "Vel. de disparo: lo rápido que viaja.\nVuelo recto: cuánto tarda en caer.\nCaída: cuánto lo curva la gravedad.", "image": "training/es/trajectory" },
-          "south": { "id": "3-dig-s", "layout": "lesson", "title": "Romper bloques", "text": "Excavación: fuerza contra bloques.\nAplastar: rompe bloques al tocarlos.\nCabezazo: rompe bloques al saltar.", "image": "training/es/break" }
+          "north": { "id": "3-dig-n", "layout": "prose", "text": "Lo que te cerraba el paso puede acabar caminando a tu lado. No siempre tienes que romper algo para dejar de luchar contra ello." },
+          "south": { "id": "3-dig-s", "layout": "plate", "title": "Proyecciones aliadas", "subtitle": "Ayudantes", "text": "Lanza intenciones positivas a una proyección para que se ponga de tu lado. Luchará por ti, atacando a las proyecciones enemigas, no podrá hacerte daño. \nSi la dañan volverá a ser hostil.", "image": "lesson/convert" }
         },
         "roots-mend": {
-          "north": { "id": "3-mend-n", "layout": "lesson", "title": "Moverte y saltar", "text": "Velocidad: lo rápido que te mueves.\nSalto: la altura que alcanzas.\nSaltos en el aire: antes de aterrizar.", "image": "training/es/move" },
-          "south": { "id": "3-mend-s", "layout": "lesson", "title": "Moverte por paredes", "text": "Agarre: sujétate de un borde.\nDeslizamiento: baja por una pared.\nSaltos en pared: rebota desde ella.", "image": "training/es/walls" }
+          "north": { "id": "3-mend-n", "layout": "prose", "text": "Compartir el camino cambia lo que llevas contigo. A veces, justo cuando te falta algo, quien iba a tu lado descubre que puede dártelo." },
+          "south": { "id": "3-mend-s", "layout": "lesson", "title": "Regalos de aliados", "text": "Tras superar cuatro salas cerradas contigo, una proyección aliada puede regalarte una parte de si mismas cuando la necesites!", "image": "lesson/ally-gift" }
         },
         "roots-pit": {
-          "north": { "id": "3-pit-n", "layout": "lesson", "title": "Cambiar el ritmo", "text": "Correr: avanza más rápido.\nImpulso: lánzate en una dirección.\nAgacharse: pasa por huecos bajos.", "image": "training/es/pace" },
-          "south": { "id": "3-pit-s", "layout": "lesson", "title": "Recoger y colocar", "text": "Alcance: a qué distancia colocas.\nCarga: cuántos bloques llevas.\nImán: desde dónde atraes objetos.", "image": "training/es/collect" }
+          "north": { "id": "3-pit-n", "layout": "prose", "text": "Antes de ofrecer nada, escucha. No todas las presencias piden lo mismo. A veces lo que para ti es un trozo de algo perdido es justo lo que otra presencia estaba esperando." },
+          "south": { "id": "3-pit-s", "layout": "plate", "title": "Presencias", "subtitle": "Pactos y regalos", "text": "Cada presencia propone un pacto distinto. Si cumples lo que te pide, recibes un regalo a cambio.", "image": "bestiary/listener" }
         },
         "roots-bridge": {
-          "north": { "id": "3-bridge-n", "layout": "lesson", "title": "Mover cubos", "text": "Patada: fuerza al patear un cubo.\nLanzamiento: fuerza al lanzarlo.", "image": "training/es/cubes" },
-          "south": { "id": "3-bridge-s", "layout": "lesson", "title": "Resistir", "text": "Corazones: capacidad de vida.\nInvulnerabilidad: tras un golpe.\nAliento: tiempo bajo el agua.", "image": "training/es/resist" }
+          "north": { "id": "3-bridge-n", "layout": "prose", "text": "Llegar a lo alto no significa que el camino se haya acabado. También allí hay guardianes. A veces lo que ves desde arriba te da valor para volver a mirar abajo." },
+          "south": { "id": "3-bridge-s", "layout": "plate", "title": "Guardianes", "subtitle": "Los de la copa", "text": "Sobre las raíces, un árbol. En su copa, cinco guardianes y sus manadas: panda, koala, elefante, león, caballo.", "image": "bestiary/guardian-panda" }
         },
         "roots-seal": {
-          "north": { "id": "3-seal-n", "layout": "lesson", "title": "Atravesar el terreno", "text": "Lava: cuánto aguantas sobre ella.\nDeslizamiento: en arena o nubes.\nAl agacharte, el mundo va más lento.", "image": "training/es/terrain" },
-          "south": { "id": "3-seal-s", "layout": "lesson", "title": "Bombas", "text": "Radio: lo lejos que llega la explosión.\nPotencia: lo fuerte que es.\nMisiles: lanza una bomba disparada.", "image": "training/es/bombs" }
+          "north": { "id": "3-seal-n", "layout": "prose", "text": "Sus nombres son cosas pequeñas y buenas. Maravilla es la curiosidad; Musguito, el descanso; Apiñado, el calor compartido; Flotador, la ligereza; Llevadora, dejarse llevar. Están para recordarte que aquí abajo tembién tienes amistades." },
+          "south": { "id": "3-seal-s", "layout": "plate", "title": "Seres de la Imaginación", "subtitle": "Te acompañan", "text": "Son creaciones tuyas, no te atacan y nunca mueren. Las intenciones buenas las hacen crecer, las malas desaparecer...", "image": "bestiary/wonder" }
         },
         "roots-crates": {
-          "north": { "id": "3-crates-n", "layout": "lesson", "title": "Formas de disparar", "text": "Turnos de manos: alternas las manos.\nTriángulo: tres trazos que se abren.\nEspiral: tres trazos que giran.", "image": "training/es/patterns" },
-          "south": { "id": "3-crates-s", "layout": "lesson", "title": "Habilidades únicas", "text": "Fuerza en vuelo: aumenta con el vuelo.\nEsfera: congela al expandirse.\nEscudo: te protege en el aire.", "image": "training/es/special" }
+          "north": { "id": "3-crates-n", "layout": "prose", "text": "Volver no siempre es retroceder. A veces puedes recorrer hacia arriba el mismo camino que bajaste, porque algo que te cerraba el paso ahora te ayuda a subir." },
+          "south": { "id": "3-crates-s", "layout": "plate", "title": "El regreso", "subtitle": "Corrientes ascendentes", "text": "En los cinco primeros pisos, si haces aliado al jefe, se abre una corriente en la entrada que te devuelve al piso anterior.", "image": "lesson/updraft-return" }
         },
         "roots-spring": {
-          "north": { "id": "3-spring-n", "layout": "lesson", "title": "Descubrimientos", "text": "Suerte: mejora algunas recompensas.\nPresciencia: revela salas y orienta.\nLibro: abre el recetario.", "image": "training/es/discover" },
-          "south": { "id": "3-spring-s", "layout": "lesson", "title": "Sumar y multiplicar", "text": "Un + suma al valor base. Un × lo multiplica. Fíjate en el nombre y en el icono para saber qué estadística cambia.", "image": "training/es/modifiers" }
+          "north": { "id": "3-spring-n", "layout": "prose", "text": "Sentarte también es jugar. Este juego no te premia por correr: te premia por parar, respirar y quedarte un poco más de lo que te apetecía.\nO explorar, salir de tu zona de confort, ir más allá..." },
+          "south": { "id": "3-spring-s", "layout": "plate", "title": "Tierras lejanas", "subtitle": "Más allá del árbol", "text": "El dominio del árbol termina en la llanura. Más allá hay tierras remotas. No siempre se ven desde las raíces.", "image": "lesson/distant-lands" }
         },
         "roots-gift": {
-          "north": { "id": "3-gift-n", "layout": "lesson", "title": "Más de una copia", "text": "El número junto a una práctica indica cuántas copias llevas. Selecciónala para ver cómo se acumulan sus mejoras.", "image": "training/es/copies" },
-          "south": { "id": "3-gift-s", "layout": "lesson", "title": "Prácticas combinadas", "text": "Algunas prácticas, cuando las llevas juntas, despiertan un efecto que ninguna tiene por sí sola. Mira en Sinergias qué combinaciones has activado.", "image": "training/es/synergies" }
+          "north": { "id": "3-gift-n", "layout": "title", "text": "¿El límite es el cielo?" },
+          "south": { "id": "3-gift-s", "layout": "plate", "title": "Cielo", "subtitle": "Reinos celestiales", "text": "Por encima del gran árbol se abren los reinos celestiales. Sigue subiendo y encontrarás a las deidades entre las nubes.", "image": "lesson/sky" }
         },
         "roots-door": {
-          "north": { "id": "3-door-n", "layout": "lesson", "title": "Abre un chakra", "text": "Reúne cuatro prácticas del mismo chakra en una partida para abrirlo. Cada chakra te concede un efecto propio. El descubrimiento se recuerda entre partidas.", "image": "training/es/open-chakra" },
-          "south": { "id": "3-door-s", "layout": "prose", "text": "Se dice que, en el chakra raíz, duerme una serpiente. La llaman Kundalini. Cuando despierta, su energía asciende hasta la coronilla e ilumina lo que antes no podías ver. En el juego, al abrir los siete chakras, desbloqueas la Serpiente Kundalini." }
+          "north": { "id": "3-door-n", "layout": "prose", "text": "Aquí no se mata a nadie. Una proyección se libera, y lo que te frenaba deja a veces algo que alimenta. Así pasa con un miedo cuando por fin lo miras." },
+          "south": { "id": "3-door-s", "layout": "prose", "text": "Llaves, bombas, bloques: lo que cargas también habla de ti. Una llave abre lo que alguien cerró. Una bomba abre lo que no quiere abrirse. Un bloque es un trozo de muro que ahora llevas tú." }
         }
       }
     },
@@ -149,98 +157,48 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "4-hall-n", "layout": "prose", "text": "Ya sabes moverte. Ahora, el porqué. Nada de lo que hay aquí abajo se llama así por casualidad: cada nombre señala algo que ya conoces de tu propia vida." },
-          "south": { "id": "4-hall-s", "layout": "plate", "title": "Proyecciones", "subtitle": "Las que cierran el paso", "text": "No son personas. Son patrones: una duda, una voz que juzga, un miedo. Nunca hablan.", "image": "bestiary/doubt" }
+          "north": { "id": "4-hall-n", "layout": "lesson", "title": "Tus prácticas", "text": "Cada práctica que recoges te da mejoras o nuevas habilidades. Para ver lo que has conseguido en esta partida, pulsa Tab o abre el menú con Esc y elige Prácticas.", "image": "training/es/practices" },
+          "south": { "id": "4-hall-s", "layout": "lesson", "title": "Tus estadísticas", "text": "En tus prácticas, abre la sección Estado para ver tus estadísticas. Si seleccionas una práctica, verás qué modifica.", "image": "training/es/stats" }
         },
         "roots-step": {
-          "north": { "id": "4-step-n", "layout": "prose", "text": "Llevan nombre de patrón: Duda, Crítico interior, Pánico, Comparación, Perfeccionismo. Si algo así te frenó alguna vez, ya las conoces. Ponerle nombre a algo es el primer paso: lo que tiene nombre se puede mirar." },
-          "south": { "id": "4-step-s", "layout": "prose", "text": "Aquí no se mata a nadie. Una proyección se libera, y lo que te frenaba deja a veces algo que alimenta. Así pasa con un miedo cuando por fin lo miras." }
+          "north": { "id": "4-step-n", "layout": "lesson", "title": "Tus chakras", "text": "En Prácticas, abre Chakras. Allí puedes ver los que has descubierto y cuánto te falta para abrir cada uno en esta partida.", "image": "training/es/chakras" },
+          "south": { "id": "4-step-s", "layout": "lesson", "title": "El disparo", "text": "Fuerza: efecto sobre los seres.\nCadencia: disparos por segundo.\nTamaño: lo grande que es el disparo.", "image": "training/es/cast" }
         },
         "roots-dig": {
-          "north": { "id": "4-dig-n", "layout": "prose", "text": "Vienen en familias: la duda, el crítico, el pánico, el dejarlo para luego, la comparación, la distracción, el perfeccionismo. Cada familia tiene formas pequeñas y grandes, como un hábito que crece cuando nadie lo mira." },
-          "south": { "id": "4-dig-s", "layout": "prose", "text": "Todo lo que ves aquí abajo es tuyo. Proyecciones, criaturas, presencias: formas distintas de una sola mente mirándose. Por eso, hasta lo que te ataca es tuyo." }
+          "north": { "id": "4-dig-n", "layout": "lesson", "title": "La trayectoria", "text": "Vel. de disparo: lo rápido que viaja.\nVuelo recto: cuánto tarda en caer.\nCaída: cuánto lo curva la gravedad.", "image": "training/es/trajectory" },
+          "south": { "id": "4-dig-s", "layout": "lesson", "title": "Romper bloques", "text": "Excavación: fuerza contra bloques.\nAplastar: rompe bloques al tocarlos.\nCabezazo: rompe bloques al saltar.", "image": "training/es/break" }
         },
         "roots-mend": {
-          "north": { "id": "4-mend-n", "layout": "plate", "title": "Jefes", "subtitle": "Los patrones grandes", "text": "Resistencia, Inercia, El Veredicto, La Sombra… Cada uno guarda el paso de un piso. También se pueden templar.", "image": "bestiary/resistance" },
-          "south": { "id": "4-mend-s", "layout": "prose", "text": "Un jefe es un patrón que creció tanto que ya parece una puerta: la resistencia a empezar, la inercia de seguir igual, el juicio, el rencor, el impostor. No está ahí para castigarte. Está justo donde toca crecer." }
+          "north": { "id": "4-mend-n", "layout": "lesson", "title": "Moverte y saltar", "text": "Velocidad: lo rápido que te mueves.\nSalto: la altura que alcanzas.\nSaltos en el aire: antes de aterrizar.", "image": "training/es/move" },
+          "south": { "id": "4-mend-s", "layout": "lesson", "title": "Moverte por paredes", "text": "Agarre: sujétate de un borde.\nDeslizamiento: baja por una pared.\nSaltos en pared: rebota desde ella.", "image": "training/es/walls" }
         },
         "roots-pit": {
-          "north": { "id": "4-pit-n", "layout": "plate", "title": "Criaturas", "subtitle": "Las que acompañan", "text": "Están vivas, no te atacan y nunca mueren. Las intenciones buenas las hacen crecer.", "image": "bestiary/wonder" },
-          "south": { "id": "4-pit-s", "layout": "prose", "text": "Sus nombres son cosas pequeñas y buenas. Maravilla es la curiosidad; Musguito, el descanso; Apiñado, el calor compartido; Flotador, la ligereza; Llevadora, dejarse llevar. Están para recordarte que aquí abajo no todo es obstáculo." }
+          "north": { "id": "4-pit-n", "layout": "lesson", "title": "Cambiar el ritmo", "text": "Correr: avanza más rápido.\nImpulso: lánzate en una dirección.\nAgacharse: pasa por huecos bajos.", "image": "training/es/pace" },
+          "south": { "id": "4-pit-s", "layout": "lesson", "title": "Recoger y colocar", "text": "Alcance: a qué distancia colocas.\nCarga: cuántos bloques llevas.\nImán: desde dónde atraes objetos.", "image": "training/es/collect" }
         },
         "roots-bridge": {
-          "north": { "id": "4-bridge-n", "layout": "plate", "title": "Presencias", "subtitle": "Las que ya saben", "text": "Son partes de ti que ya saben. No son dioses ni personas. Ofrecen un trato o un descanso.", "image": "bestiary/listener" },
-          "south": { "id": "4-bridge-s", "layout": "prose", "text": "La Escucha te pide algo y siempre da algo a cambio. El Límite guarda un lugar donde sentarte. Hay más presencias de las que hoy verás: algunas aún no han bajado a estos pisos." }
+          "north": { "id": "4-celestial-realms-n", "layout": "lesson", "title": "Mover cubos", "text": "Patada: fuerza al patear un cubo.\nLanzamiento: fuerza al lanzarlo.", "image": "training/es/cubes" },
+          "south": { "id": "4-bridge-s", "layout": "lesson", "title": "Resistir", "text": "Corazones: capacidad de vida.\nInvulnerabilidad: tras un golpe.\nAliento: tiempo bajo el agua.", "image": "training/es/resist" }
         },
         "roots-seal": {
-          "north": { "id": "4-seal-n", "layout": "plate", "title": "Guardianes", "subtitle": "Los de la copa", "text": "Sobre las raíces, un árbol. En su copa, cinco guardianes y sus manadas: panda, koala, elefante, león, caballo.", "image": "bestiary/guardian-panda" },
-          "south": { "id": "4-seal-s", "layout": "prose", "text": "Arriba y abajo son el mismo viaje. Lo que ves en la copa da ánimo para bajar; lo que aprendes en el fondo es lo que te deja subir." }
+          "north": { "id": "4-seal-n", "layout": "lesson", "title": "Atravesar el terreno", "text": "Lava: cuánto aguantas sobre ella.\nDeslizamiento: en arena o nubes.\nAl agacharte, el mundo va más lento.", "image": "training/es/terrain" },
+          "south": { "id": "4-seal-s", "layout": "lesson", "title": "Bombas", "text": "Radio: lo lejos que llega la explosión.\nPotencia: lo fuerte que es.\nMisiles: lanza una bomba disparada.", "image": "training/es/bombs" }
         },
         "roots-crates": {
-          "north": { "id": "4-crates-n", "layout": "plate", "title": "Corazones", "subtitle": "Lo que te sostiene", "text": "Los rojos son los de cada día. Los raros llegan de vez en cuando, como llega la ayuda: sin avisar.", "image": "icon/heart/red" },
-          "south": { "id": "4-crates-s", "layout": "prose", "text": "Llaves, bombas, bloques: lo que cargas también habla de ti. Una llave abre lo que alguien cerró. Una bomba abre lo que no quiere abrirse. Un bloque es un trozo de muro que ahora llevas tú." }
+          "north": { "id": "4-distant-lands-n", "layout": "lesson", "title": "Formas de disparar", "text": "Turnos de manos: alternas las manos.\nTriángulo: tres trazos que se abren.\nEspiral: tres trazos que giran.", "image": "training/es/patterns" },
+          "south": { "id": "4-crates-s", "layout": "lesson", "title": "Habilidades únicas", "text": "Fuerza en vuelo: aumenta con el vuelo.\nEsfera: congela al expandirse.\nEscudo: te protege en el aire.", "image": "training/es/special" }
         },
         "roots-spring": {
-          "north": { "id": "4-spring-n", "layout": "prose", "text": "El agua apaga el fuego y vuelve piedra la lava. Lo que calma, también construye." },
-          "south": { "id": "4-spring-s", "layout": "prose", "text": "Si algo de aquí abajo todavía no tiene nombre, es porque aún se está haciendo, como tú. Este mundo no está terminado, y por eso sigue vivo." }
+          "north": { "id": "4-spring-n", "layout": "lesson", "title": "Descubrimientos", "text": "Suerte: mejora algunas recompensas.\nPresciencia: revela salas y orienta.\nLibro: abre el recetario.", "image": "training/es/discover" },
+          "south": { "id": "4-spring-s", "layout": "lesson", "title": "Sumar y multiplicar", "text": "Un + suma al valor base. Un × lo multiplica. Fíjate en el nombre y en el icono para saber qué estadística cambia.", "image": "training/es/modifiers" }
         },
         "roots-gift": {
-          "north": { "id": "4-gift-n", "layout": "plate", "title": "El Santuario", "subtitle": "Tras El Límite", "text": "Un sitio para sentarte. Quedarte hasta el final de una meditación da mejor regalo que irte pronto.", "image": "bestiary/boundary" },
-          "south": { "id": "4-gift-s", "layout": "prose", "text": "Sentarte también es jugar. Este juego no te premia por correr: te premia por parar, respirar y quedarte un poco más de lo que te apetecía." }
+          "north": { "id": "4-updraft-return-n", "layout": "lesson", "title": "Más de una copia", "text": "El número junto a una práctica indica cuántas copias llevas. Selecciónala para ver cómo se acumulan sus mejoras.", "image": "training/es/copies" },
+          "south": { "id": "4-gift-s", "layout": "lesson", "title": "Prácticas combinadas", "text": "Algunas prácticas, cuando las llevas juntas, despiertan un efecto que ninguna tiene por sí sola. Mira en Sinergias qué combinaciones has activado.", "image": "training/es/synergies" }
         },
         "roots-door": {
-          "north": { "id": "4-door-n", "layout": "prose", "text": "Abajo te esperan todos ellos. Te cerrarán el paso y, aun así, ninguno es tu enemigo: son lo que te queda por mirar." },
-          "south": { "id": "4-door-s", "layout": "prose", "text": "Da otra vuelta entera a las raíces. La página que viene habla de quién eres, y de los lugares de este mundo." }
-        }
-      }
-    },
-    {
-      "id": "tutorial-meaning",
-      "kind": "tutorial",
-      "panels": {
-        "roots-hall": {
-          "north": { "id": "5-hall-n", "layout": "prose", "text": "Este juego es un espejo. Aquí nada es solo lo que parece: cada lugar, cada muro y cada criatura habla de algo tuyo. Está hecho para que, jugando, encuentres una parte de ti que habías olvidado que tenías." },
-          "south": { "id": "5-hall-s", "layout": "prose", "text": "Debajo de todo lo que crees ser, hay más. No alguien mejor: alguien más verdadero, que siempre estuvo ahí. Bajar aquí es salir a su encuentro." }
-        },
-        "roots-step": {
-          "north": { "id": "5-step-n", "layout": "prose", "text": "Las raíces son donde empiezas: la tierra, donde todas las puertas están abiertas y no vive ninguna proyección. Son la parte de ti que ya está a salvo, donde aprendes antes de atreverte." },
-          "south": { "id": "5-step-s", "layout": "prose", "text": "Cada piso de abajo es más antiguo que el de arriba. Primero, lo que hiciste ayer; después, lo que sentías en la infancia; al fondo, lo que había antes de que tuvieras palabras. Bajar es viajar hacia atrás, por dentro." }
-        },
-        "roots-dig": {
-          "north": { "id": "5-dig-n", "layout": "prose", "text": "Los cinco primeros pisos crecen con la forma de un árbol: diez salas unidas por caminos, la misma forma en cada piso, cada vez más grande. También lo profundo tiene un orden, y una mente también." },
-          "south": { "id": "5-dig-s", "layout": "prose", "text": "El quinto piso termina en un gran pozo. Más allá, las salas dejan de seguir un dibujo. Lo más hondo de nosotros tampoco tiene mapa: se cruza caminando, sala a sala." }
-        },
-        "roots-mend": {
-          "north": { "id": "5-mend-n", "layout": "prose", "text": "Los pisos de abajo llevan los nombres de los círculos de Dante: el limbo, los vientos, la lluvia, los pesos, la ciénaga. Nadie es castigado en ellos. Son climas que quizá conoces: esperar, ir de un lado a otro, un frío que cala, cargar demasiado, hundirse." },
-          "south": { "id": "5-mend-s", "layout": "prose", "text": "Después, las murallas, los ríos, las zanjas y el hielo. El fondo del todo no es fuego: es frío, lo que se heló hace mucho para dejar de doler. Nadie baja allí para castigarlo. Bajas para mirarlo, por fin." }
-        },
-        "roots-pit": {
-          "north": { "id": "5-pit-n", "layout": "prose", "text": "Bajo el hielo está el silencio. Si te detienes allí, te elevan por encima del gran árbol. El lugar más hondo y el más alto se tocan. Para subir, a veces basta con parar." },
-          "south": { "id": "5-pit-s", "layout": "prose", "text": "Sobre las raíces se alza un árbol gigante: el tronco, las ramas, las hojas y el cielo encima. Si lo profundo es lo que llevas dentro, el árbol es lo que crece de ello: lo que llegas a ser cuando dejas de esconderlo." }
-        },
-        "roots-bridge": {
-          "north": { "id": "5-bridge-n", "layout": "prose", "text": "Arriba y abajo son un mismo lugar visto desde dos lados. Lo que despejas por dentro cambia cómo vives por fuera, y lo que ves desde lo alto te da valor para mirar más abajo." },
-          "south": { "id": "5-bridge-s", "layout": "prose", "text": "Más allá de la llanura que rodea el árbol, la tierra sigue sin fin. También lo desconocido en ti: no está vacío ni está terminado. Siempre queda más de ti por explorar." }
-        },
-        "roots-seal": {
-          "north": { "id": "5-seal-n", "layout": "prose", "text": "Bajaste aquí con todo lo que necesitas. Las prácticas no te dan lo que te falta: despiertan lo que estaba dormido. Por eso una práctica puede sonarte familiar la primera vez que la tienes en la mano." },
-          "south": { "id": "5-seal-s", "layout": "prose", "text": "Tu potencial oculto no es un premio que espera al final. Está en cada sala: detrás de cada muro que te atreves a romper, y en cada muro que te atreves a reparar." }
-        },
-        "roots-crates": {
-          "north": { "id": "5-crates-n", "layout": "prose", "text": "Las proyecciones llevan las máscaras de lo que te frena. Detrás de cada máscara hay fuerza: el miedo que te para es la misma fuerza que podría llevarte, vuelta del revés. Templa una con intenciones buenas y se pasa a tu lado." },
-          "south": { "id": "5-crates-s", "layout": "prose", "text": "No eres los muros, ni las proyecciones, ni los corazones que pierdes. Eres quien mira, elige y sigue. Pase lo que pase en la bajada, eso no se rompe." }
-        },
-        "roots-spring": {
-          "north": { "id": "5-spring-n", "layout": "prose", "text": "Cada criatura de aquí abajo es un don que ya tienes: la curiosidad, el descanso, el calor compartido, la ligereza. No tienes que ganártelos. Solo tienes que darte cuenta de ellos, y darles un poco de bien." },
-          "south": { "id": "5-spring-s", "layout": "prose", "text": "¿Quién eres, de verdad? No el nombre que te pusieron, ni lo que haces, ni lo que temes. Este juego no va a contestar por ti. Te da lugares para preguntártelo con las manos." }
-        },
-        "roots-gift": {
-          "north": { "id": "5-gift-n", "layout": "prose", "text": "Las presencias son las partes de ti que ya conocen el camino. No mandan: ofrecen. La voz más sabia de una persona casi siempre es la más callada." },
-          "south": { "id": "5-gift-s", "layout": "prose", "text": "Cada partida es una vida en pequeño: empiezas con poco, aprendes, pierdes, vuelves a empezar sabiendo más. Si puedes volver a empezar aquí, puedes volver a empezar ahí fuera." }
-        },
-        "roots-door": {
-          "north": { "id": "5-door-n", "layout": "prose", "text": "Despertar no es un instante. Es un camino que se recorre muchas veces, un poco más lejos cada vez, como este anillo de salas. En cada vuelta ves algo que ya estaba ahí." },
-          "south": { "id": "5-door-s", "layout": "prose", "text": "Da otra vuelta al anillo. La página que viene habla de las prácticas, y de por qué este juego está hecho así." }
+          "north": { "id": "4-door-n", "layout": "lesson", "title": "Abre un chakra", "text": "Reúne cuatro prácticas del mismo chakra en una partida para abrirlo. Cada chakra te concede un efecto propio. El descubrimiento se recuerda entre partidas.", "image": "training/es/open-chakra" },
+          "south": { "id": "4-door-s", "layout": "prose", "text": "Se dice que, en el chakra raíz, duerme una serpiente. La llaman Kundalini. Cuando despierta, su energía asciende hasta la coronilla e ilumina lo que antes no podías ver. En el juego, al abrir los siete chakras, desbloqueas la Serpiente Kundalini." }
         }
       }
     },
@@ -249,48 +207,93 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "6-hall-n", "layout": "prose", "text": "Una práctica es algo que se hace muchas veces. Respirar contando, dar las gracias, escribir lo que piensas. Ninguna es mágica el primer día. Lo que cambia a una persona no es lo que sabe: es lo que repite." },
-          "south": { "id": "6-hall-s", "layout": "lesson", "title": "Dónde hay prácticas", "text": "En los pedestales de las salas del tesoro, en el cofre que guarda un Límite y donde se supera a un jefe.", "image": "lesson/practice" }
+          "north": { "id": "5-hall-n", "layout": "prose", "text": "Una práctica es algo que se hace muchas veces. \n\nRespirar contando, dar las gracias, escribir lo que piensas... \n\nLo que define a una persona no es lo que sabe hacer: es lo que repite una y otra vez..." },
+          "south": { "id": "5-hall-s", "layout": "lesson", "title": "Caminos", "text": "Cada práctica sigue un camino: milagros, cuerpo, mente, emoción o voluntad. Su marca te dice cuál.", "image": "lesson/paths", "key": "inventory" }
         },
         "roots-step": {
-          "north": { "id": "6-step-n", "layout": "lesson", "title": "Caminos", "text": "Cada práctica sigue un camino: milagros, cuerpo, mente, emoción o voluntad. Su marca te dice cuál.", "image": "lesson/paths", "key": "inventory" },
-          "south": { "id": "6-step-s", "layout": "lesson", "title": "Los siete chakras", "text": "Cada práctica pertenece a uno de los siete chakras, de la Raíz al Coronal. Reúne cuatro de uno y se abre.", "image": "lesson/state" }
+          "north": { "id": "5-step-n", "layout": "plate", "title": "Cuerpo", "subtitle": "Un camino", "text": "Enraizarte, respirar, moverte. El cuerpo es la primera casa: si él está, tú estás.", "image": "icon/item/grounding" },
+          "south": { "id": "5-step-s", "layout": "plate", "title": "Mente", "subtitle": "Un camino", "text": "Ordenar lo que piensas, apuntarlo, preguntarte si es verdad. Una mente clara apunta mejor.", "image": "icon/item/secondbrain" }
         },
         "roots-dig": {
-          "north": { "id": "6-dig-n", "layout": "plate", "title": "Cuerpo", "subtitle": "Un camino", "text": "Enraizarte, respirar, moverte. El cuerpo es la primera casa: si él está, tú estás.", "image": "icon/item/grounding" },
-          "south": { "id": "6-dig-s", "layout": "plate", "title": "Mente", "subtitle": "Un camino", "text": "Ordenar lo que piensas, apuntarlo, preguntarte si es verdad. Una mente clara apunta mejor.", "image": "icon/item/secondbrain" }
+          "north": { "id": "5-dig-n", "layout": "plate", "title": "Emoción", "subtitle": "Un camino", "text": "Dar las gracias, aceptar, tratarte con cariño. Sentir no es un fallo: es información.", "image": "icon/item/selfcompassion" },
+          "south": { "id": "5-dig-s", "layout": "plate", "title": "Voluntad", "subtitle": "Un camino", "text": "Un paso pequeño cada día. La voluntad no es fuerza bruta: es volver a empezar.", "image": "icon/item/kaizen" }
         },
         "roots-mend": {
-          "north": { "id": "6-mend-n", "layout": "plate", "title": "Emoción", "subtitle": "Un camino", "text": "Dar las gracias, aceptar, tratarte con cariño. Sentir no es un fallo: es información.", "image": "icon/item/selfcompassion" },
-          "south": { "id": "6-mend-s", "layout": "plate", "title": "Voluntad", "subtitle": "Un camino", "text": "Un paso pequeño cada día. La voluntad no es fuerza bruta: es volver a empezar.", "image": "icon/item/kaizen" }
+          "north": { "id": "5-mend-n", "layout": "plate", "title": "Milagros", "subtitle": "Un camino", "text": "Ir más allá de lo que parecía imposible. Un milagro, aquí, es un límite que deja de serlo.", "image": "icon/item/drlauncher" }
         },
         "roots-pit": {
-          "north": { "id": "6-pit-n", "layout": "plate", "title": "Milagros", "subtitle": "Un camino", "text": "Ir más allá de lo que parecía imposible. Un milagro, aquí, es un límite que deja de serlo.", "image": "icon/item/drlauncher" },
-          "south": { "id": "6-pit-s", "layout": "prose", "text": "Ninguna práctica es invento nuestro. Vienen de tradiciones antiguas y de terapias de hoy: el estoicismo, la meditación, el diario, la respiración. Gente de muchos siglos las probó en su vida antes de que llegaran a este sótano." }
+          "south": { "id": "5-pit-s", "layout": "prose", "text": "Ninguna práctica es invento nuestro. Vienen de tradiciones antiguas y de terapias de hoy: el estoicismo, la meditación, el diario, la respiración. Gente de muchos siglos las probó en su vida antes de que llegaran a este sótano." }
         },
         "roots-bridge": {
-          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Cuatro prácticas de un mismo chakra lo abren. Fuera de aquí funciona igual: lo que practicas a menudo deja de ser algo que haces y pasa a ser algo que eres." },
-          "south": { "id": "6-bridge-s", "layout": "prose", "text": "Tres actitudes te llevarán más lejos que cualquier objeto. Querer crecer. Querer conocerte. Y dar lo mejor de ti, hoy, con lo que hoy tienes. No hace falta más. Tampoco vale menos." }
+          "north": { "id": "5-bridge-n", "layout": "prose", "text": "Las prácticas te transforman.\n\nFuera de aquí funciona igual: lo que practicas a menudo deja de ser algo que haces y pasa a ser algo que eres." },
+          "south": { "id": "5-bridge-s", "layout": "prose", "text": "Tres actitudes te llevarán más lejos que cualquier objeto. Querer crecer. Querer conocerte. Y dar lo mejor de ti, hoy, con lo que hoy tienes. No hace falta más. Tampoco vale menos." }
         },
         "roots-seal": {
-          "north": { "id": "6-seal-n", "layout": "prose", "text": "Cada muro de aquí abajo lo levantaste un día para estar a salvo. Por eso puedes romperlo. Y por eso también puedes repararlo: no todos los muros sobran." },
-          "south": { "id": "6-seal-s", "layout": "prose", "text": "Tus intenciones son buenas o malas, y las dos hacen falta. Las malas rompen lo que ya no sirve; las buenas curan y hacen crecer. Saber cuál toca es casi todo el juego." }
+          "north": { "id": "5-seal-n", "layout": "prose", "text": "Cada muro de aquí abajo lo levantaste un día para estar a salvo. Por eso puedes romperlo. Y por eso también puedes repararlo: no todos los muros sobran." },
+          "south": { "id": "5-seal-s", "layout": "prose", "text": "Tus intenciones son buenas o malas, y las dos hacen falta. Las malas rompen lo que ya no sirve; las buenas curan y hacen crecer. Saber cuál usar en cada momento es la clave del juego de la vida..." }
         },
         "roots-crates": {
-          "north": { "id": "6-crates-n", "layout": "prose", "text": "Para bajar hay que dejar algo. No es un castigo: nadie avanza cargando con todo. Elegir qué sueltas es parte del camino, aquí y arriba." },
-          "south": { "id": "6-crates-s", "layout": "prose", "text": "Cuando caes, vuelves a las raíces. Lo que llevabas se queda atrás. Lo que las raíces aprendieron de ti, no: su maestría y esta página te esperan. Volver a empezar no es retroceder." }
+          "south": { "id": "5-crates-s", "layout": "prose", "text": "Cuando caes, vuelves a las raíces. Lo que llevabas se queda atrás. Lo que las raíces aprendieron de ti, no: su maestría y esta página te esperan. Volver a empezar no es retroceder." }
         },
         "roots-spring": {
-          "north": { "id": "6-spring-n", "layout": "prose", "text": "Bajas piso a piso, de lo más nuevo a lo más antiguo de ti. Es el camino de una vida, contado hacia dentro. No hay prisa: cuanto más despacio, mejor." },
-          "south": { "id": "6-spring-s", "layout": "prose", "text": "Este juego está hecho así a propósito. Podía haberte contado estas cosas. Prefiere que las hagas: romper, reparar, soltar, sentarte, volver. Lo que se hace con las manos se entiende de otra manera." }
+          "north": { "id": "5-spring-n", "layout": "prose", "text": "Bajas piso a piso, de lo más nuevo a lo más antiguo de ti. Es el camino de una vida, contado hacia dentro. No hay prisa, hay pasos..." }
         },
         "roots-gift": {
-          "north": { "id": "6-gift-n", "layout": "prose", "text": "Un regalo rápido, o uno mejor si te quedas. Casi todo lo que vale la pena funciona así." },
-          "south": { "id": "6-gift-s", "layout": "prose", "text": "El Santuario está aquí para una sola cosa: que pares. Si alguna vez dejas el juego un minuto para respirar de verdad, el juego habrá servido." }
+          "south": { "id": "5-gift-s", "layout": "prose", "text": "El Santuario está aquí para una sola cosa: que pares. Si alguna vez dejas el juego un minuto para respirar de verdad, el juego habrá servido para mejorar tu vida..." }
         },
         "roots-door": {
-          "north": { "id": "6-door-n", "layout": "prose", "text": "Hasta aquí, el prólogo. Lo que sigue en estos muros ya no explica el juego. Es un libro: historias de un camino real y lo que enseñaron. Da otra vuelta entera, y empieza." },
-          "south": { "id": "6-door-s", "layout": "prose", "text": "La bajada sigue aquí. El libro también. Puedes hacer las dos cosas." }
+          "north": { "id": "5-door-n", "layout": "prose", "text": "Aquí acaba el prólogo. Lo que sigue en estos muros ya no explica el juego. Es un libro: historias de un camino real y lo que enseñaron. Da otra vuelta al círculo y empieza." },
+          "south": { "id": "5-door-s", "layout": "prose", "text": "Para bajar hay que dejar algo. No es un castigo: nadie avanza cargando con todo. Elegir qué sueltas es parte del camino, tanto ahí arriba, como aquí abajo..." }
+        }
+      }
+    },
+    {
+      "id": "tutorial-meaning",
+      "kind": "tutorial",
+      "panels": {
+        "roots-hall": {
+          "north": { "id": "6-hall-n", "layout": "prose", "text": "Este juego es un espejo. Aquí nada es solo lo que parece: cada lugar, cada muro y cada criatura habla de algo tuyo. Está hecho para que, jugando, encuentres una parte de ti que habías olvidado que tenías." },
+          "south": { "id": "6-hall-s", "layout": "prose", "text": "Debajo de todo lo que crees ser, hay más. No alguien mejor: alguien más verdadero, que siempre estuvo ahí. Bajar aquí es salir a su encuentro." }
+        },
+        "roots-step": {
+          "north": { "id": "6-step-n", "layout": "prose", "text": "Las raíces son donde empiezas: la tierra, donde todas las puertas están abiertas y no vive ninguna proyección. Son la parte de ti que ya está a salvo, donde aprendes antes de atreverte." },
+          "south": { "id": "6-step-s", "layout": "prose", "text": "Cada piso de abajo es más antiguo que el de arriba. Primero, lo que hiciste ayer; después, lo que sentías en la infancia; al fondo, lo que había antes de que tuvieras palabras. Bajar es viajar hacia atrás, por dentro." }
+        },
+        "roots-dig": {
+          "north": { "id": "6-dig-n", "layout": "prose", "text": "Los cinco primeros pisos crecen con la forma de un árbol: diez salas unidas por caminos, la misma forma en cada piso, cada vez más grande. También lo profundo tiene un orden, y una mente también." },
+          "south": { "id": "6-dig-s", "layout": "prose", "text": "El quinto piso termina en un gran pozo. Más allá, las salas dejan de seguir un dibujo. Lo más hondo de nosotros tampoco tiene mapa: se cruza caminando, sala a sala." }
+        },
+        "roots-mend": {
+          "north": { "id": "6-mend-n", "layout": "prose", "text": "Los pisos de abajo llevan los nombres de los círculos de Dante: el limbo, los vientos, la lluvia, los pesos, la ciénaga. Nadie es castigado en ellos. Son climas que quizá conoces: esperar, ir de un lado a otro, un frío que cala, cargar demasiado, hundirse." },
+          "south": { "id": "6-mend-s", "layout": "prose", "text": "Después, las murallas, los ríos, las zanjas y el hielo. El fondo del todo no es fuego: es frío, lo que se heló hace mucho para dejar de doler. Nadie baja allí para castigarlo. Bajas para mirarlo, por fin." }
+        },
+        "roots-pit": {
+          "north": { "id": "6-pit-n", "layout": "prose", "text": "Bajo el hielo está el silencio. Si te detienes allí, te elevan por encima del gran árbol. El lugar más hondo y el más alto se tocan. Para subir, a veces basta con parar." },
+          "south": { "id": "6-pit-s", "layout": "prose", "text": "Sobre las raíces se alza un árbol gigante: el tronco, las ramas, las hojas y el cielo encima. Si lo profundo es lo que llevas dentro, el árbol es lo que crece de ello: lo que llegas a ser cuando dejas de esconderlo." }
+        },
+        "roots-bridge": {
+          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Arriba y abajo son un mismo lugar visto desde dos lados. Lo que despejas por dentro cambia cómo vives por fuera, y lo que ves desde lo alto te da valor para mirar más abajo." },
+          "south": { "id": "6-bridge-s", "layout": "prose", "text": "Más allá de la llanura que rodea el árbol, la tierra sigue sin fin. También lo desconocido en ti: no está vacío ni está terminado. Siempre queda más de ti por explorar." }
+        },
+        "roots-seal": {
+          "north": { "id": "6-seal-n", "layout": "prose", "text": "Bajaste aquí con todo lo que necesitas. Las prácticas no te dan lo que te falta: despiertan lo que estaba dormido. Por eso una práctica puede sonarte familiar la primera vez que la tienes en la mano." },
+          "south": { "id": "6-seal-s", "layout": "prose", "text": "Tu potencial oculto no es un premio que espera al final. Está en cada sala: detrás de cada muro que te atreves a romper, y en cada muro que te atreves a reparar." }
+        },
+        "roots-crates": {
+          "north": { "id": "6-crates-n", "layout": "prose", "text": "Las proyecciones llevan las máscaras de lo que te frena. Detrás de cada máscara hay fuerza: el miedo que te para es la misma fuerza que podría llevarte, vuelta del revés. Templa una con intenciones buenas y se pasa a tu lado." },
+          "south": { "id": "6-crates-s", "layout": "prose", "text": "No eres los muros, ni las proyecciones, ni los corazones que pierdes. Eres quien mira, elige y sigue. Pase lo que pase en la bajada, eso no se rompe." }
+        },
+        "roots-spring": {
+          "north": { "id": "6-spring-n", "layout": "prose", "text": "Cada criatura de aquí abajo es un don que ya tienes: la curiosidad, el descanso, el calor compartido, la ligereza. No tienes que ganártelos. Solo tienes que darte cuenta de ellos, y darles un poco de bien." },
+          "south": { "id": "6-spring-s", "layout": "prose", "text": "¿Quién eres, de verdad? No el nombre que te pusieron, ni lo que haces, ni lo que temes. Este juego no va a contestar por ti. Te da lugares para preguntártelo con las manos." }
+        },
+        "roots-gift": {
+          "north": { "id": "6-gift-n", "layout": "prose", "text": "Las presencias son las partes de ti que ya conocen el camino. No mandan: ofrecen. La voz más sabia de una persona casi siempre es la más callada." },
+          "south": { "id": "6-gift-s", "layout": "prose", "text": "Cada partida es una vida en pequeño: empiezas con poco, aprendes, pierdes, vuelves a empezar sabiendo más. Si puedes volver a empezar aquí, puedes volver a empezar ahí fuera." }
+        },
+        "roots-door": {
+          "north": { "id": "6-door-n", "layout": "prose", "text": "Despertar no es un instante. Es un camino que se recorre muchas veces, un poco más lejos cada vez, como este anillo de salas. En cada vuelta ves algo que ya estaba ahí." },
+          "south": { "id": "6-door-s", "layout": "prose", "text": "Da otra vuelta al anillo. La página que viene habla de las prácticas, y de por qué este juego está hecho así." }
         }
       }
     },

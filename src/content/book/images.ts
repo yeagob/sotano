@@ -10,8 +10,8 @@ import { HEART_KINDS } from '../heart-art';
 /** `lesson/<name>`: the mechanic captures the book uses, one file each in `public/book/lesson/` (or pending). */
 export const LESSON_IMAGES = [
   'blocks', 'polarity', 'step', 'behind-wall', 'dig', 'pit', 'minimap', 'counters',
-  'bomb', 'positive-bomb', 'crates', 'kick', 'water', 'sanctuary', 'practice', 'ring', 'way-down',
-  'drink', 'alembic', 'kitchen', 'convert', 'being-parts', 'alembic-ingredients', 'active-hand', 'ally-gift', 'nourishment', 'potion-effects', 'paths', 'state',
+  'bomb', 'positive-bomb', 'kick', 'water', 'practice', 'ring', 'way-down',
+  'drink', 'alembic', 'kitchen', 'convert', 'being-parts', 'alembic-ingredients', 'active-hand', 'ally-gift', 'nourishment', 'potion-effects', 'paths', 'distant-lands', 'updraft-return', 'sky',
 ] as const;
 
 export const TRAINING_CAPTURES = [

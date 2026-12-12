@@ -103,7 +103,7 @@ Every text in both languages must fit its budget. A budget counts characters aft
 
 | Layout | Field | Budget | Lines |
 |---|---|---|---|
-| lesson | `title` | 22 | 1 |
+| lesson | `title` | 26 | 1 |
 | lesson | `text` | 120 | ≤ 5 |
 | plate | `title` | 22 | 1 |
 | plate | `subtitle` | 30 | 1 |
@@ -120,7 +120,7 @@ Every text in both languages must fit its budget. A budget counts characters aft
 | key cap | `keycap.<action>.<device>` | 14 | 1 |
 | key cap | `keycap.<action>.verb` | 14 | 1 |
 
-The six tutorial pages and the book pages are inside every budget in both languages (longest Spanish lesson text: 120; plate text: 106; note: 30; prose: 256).
+The six tutorial pages and the book pages are inside every budget in both languages.
 
 ## 6. Where each panel hangs
 

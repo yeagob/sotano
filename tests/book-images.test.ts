@@ -25,8 +25,6 @@ const GUIDE_SHEETS = new Set(
 
 // The lesson pictures that are not captured yet, with the reason (scripts/book-captures.mjs, PENDING).
 const PENDING: Record<string, string> = {
-  paths: 'the practices tab of the inventory screen: the sandbox does not open the inventory yet',
-  state: 'the banner of a chakra opening: shown only after four practices of one chakra',
   // pages 3 to 6 filling all 22 slots (owner, 2026-11-13): not captured yet (BOOK-DATA §4 says what each must show)
 };
 
@@ -35,7 +33,7 @@ const PENDING: Record<string, string> = {
 const PENDING_PORTRAITS: readonly string[] = [];
 
 // Authored art held for a later lesson; not available as a current panel image.
-const RESERVED_ART = new Set(["book/lesson/lava.webp", "book/bestiary/rootling.webp", "book/lesson/parts.webp", "book/lesson/creatures.webp", "book/lesson/white-bomb.webp", "book/lesson/throw.webp", "book/lesson/toll.webp", "book/lesson/grow.webp", "book/lesson/warm-boss.webp", "book/lesson/mastery.webp"]);
+const RESERVED_ART = new Set(["book/lesson/crates.webp", "book/lesson/sanctuary.webp", "book/lesson/lava.webp", "book/bestiary/rootling.webp", "book/lesson/parts.webp", "book/lesson/creatures.webp", "book/lesson/white-bomb.webp", "book/lesson/throw.webp", "book/lesson/toll.webp", "book/lesson/grow.webp", "book/lesson/warm-boss.webp", "book/lesson/mastery.webp"]);
 
 /** Every `image` id of both book files. */
 function imageIds(book: { pages: { panels: Record<string, Record<string, { image?: string }>> }[] }): string[] {

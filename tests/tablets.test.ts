@@ -222,8 +222,8 @@ describe('the page stone (PAGES §4)', () => {
 describe('images', () => {
   it('a lesson or a plate needs its image; prose and quotes need none', () => {
     const book = loadBook('en');
-    expect(panelImageIds(panelAt(book, 1, 'roots-hall', 'north'))).toEqual(['lesson/blocks']);
-    expect(panelImageIds(panelAt(book, 1, 'roots-hall', 'south'))).toEqual(['bestiary/doubt']);
+    expect(panelImageIds(panelAt(book, 1, 'roots-hall', 'north'))).toEqual(['lesson/polarity']);
+    expect(panelImageIds(panelAt(book, 1, 'roots-hall', 'south'))).toEqual(['lesson/blocks']);
     expect(panelImageIds(panelAt(book, 8, 'roots-hall', 'south'))).toEqual([]);
     expect(panelImageIds(panelAt(book, 8, 'roots-gift', 'north'))).toEqual([]);
   });
@@ -237,7 +237,7 @@ describe('images', () => {
         for (const id of panelImageIds(panelAt(book, page, room, side))) expect(ids).toContain(id);
       }
     }
-    expect(PanelImages.pageIds(book, 18)).toContain('lesson/blocks'); // the old book-1 keeps page 1's lessons where it leaves a slot out
+    expect(PanelImages.pageIds(book, 18)).toContain('lesson/polarity'); // the old book-1 keeps page 1's lessons where it leaves a slot out
   });
 
   it('icons are always ready and an unknown id never blocks a panel', () => {

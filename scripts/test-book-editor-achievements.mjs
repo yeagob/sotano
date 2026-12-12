@@ -8,7 +8,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXE
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.locator('#jump option').filter({ hasText: '6 · tutorial-5' }).waitFor({ state: 'attached' });
+  await page.locator('#jump option').filter({ hasText: '6 · tutorial-meaning' }).waitFor({ state: 'attached' });
   await page.locator('#jump').selectOption('6');
   await page.locator('#next').click();
   assert.equal(await page.locator('#jump').inputValue(), '-1');

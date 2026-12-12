@@ -1,4 +1,4 @@
-/** Browser smoke test for the production wall renderer and the Escape route taught on page 3 (the capture script checks Tab). */
+/** Browser smoke test for the production wall renderer and the Escape route taught on page 4 (the capture script checks Tab). */
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
@@ -14,7 +14,7 @@ const browser = await chromium.launch({
 const seed = 'S2AA-AABL';
 const url = base + '?lang=es&seed=' + seed;
 const rec = await startRecording(browser, {
-  feature: 'tutorial-practices', slug: 'verify-page-3', issue: 911, viewport: { width:1280, height: 800 }, url, seed, navigate: false,
+  feature: 'tutorial-practices', slug: 'verify-page-4', issue: 911, viewport: { width:1280, height: 800 }, url, seed, navigate: false,
   title: 'Verify the bilingual Practices tutorial',
   description: 'Check the book gallery for overflows and missing images, open the real first wall and verify the Escape route. The capture test independently checks the Tab route.',
   designDoc: 'docs/design/built/levels/roots/TUTORIAL-PAGES.md',
@@ -22,7 +22,7 @@ const rec = await startRecording(browser, {
 let failure;
 try {
   const page = rec.page;
-  await page.goto(base + '?gallery=book&page=3&view=panels&scale=1');
+  await page.goto(base + '?gallery=book&page=4&view=panels&scale=1');
   await page.waitForFunction(() => window.__book, null, { timeout: 120000 });
   const result = await page.evaluate(() => ({
     ...window.__book,
@@ -33,20 +33,20 @@ try {
   await rec.shot('bilingual-gallery');
 
   await page.addInitScript(() => localStorage.setItem('the-roots.meta', JSON.stringify({
-    v: 3, staircase: false, roots: { page: 3 }, achievements: {}, counts: {},
+    v: 3, staircase: false, roots: { page: 4 }, achievements: {}, counts: {},
   })));
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.locator('#loading.hide').waitFor({ state: 'attached', timeout: 120000 });
   await page.locator('#play').click({ timeout: 60000 });
   await page.waitForFunction(() => {
     const g = window.S?.game;
-    return g?.input.playing && g.tablets?.shownAt('roots-hall', 'north')?.panel.id === '3-hall-n';
+    return g?.input.playing && g.tablets?.shownAt('roots-hall', 'north')?.panel.id === '4-hall-n';
   }, null, { timeout: 120000 });
   const seen = await page.evaluate(() => window.S.game.tablets.shownAt('roots-hall', 'north'));
   assert.equal(seen.panel.title, 'Tus prácticas');
   assert.match(seen.panel.image, /^training\/es\//);
   rec.element('wall', seen.panel.title);
-  rec.step('Loaded page 3 through the real saved Roots progress and verified the opening wall');
+  rec.step('Loaded page 4 through the real saved Roots progress and verified the opening wall');
   await page.keyboard.press('Escape');
   await page.locator('button[data-tab="items"]').click();
   await page.locator('#overlay[data-tab="items"] #inventory').waitFor({ state: 'visible', timeout: 30000 });

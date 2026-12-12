@@ -184,8 +184,8 @@ export const TITLE_BUDGET = 40;
 
 /** Characters per text field, counted with each placeholder at its longest label. Exported for the book editor. */
 export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
-  lesson: { title: 22, text: 120 },
-  plate: { title: 24, subtitle: 30, text: 150, note: 30 },
+  lesson: { title: 26, text: 240 },
+  plate: { title: 24, subtitle: 30, text: 220, note: 30 },
   prose: { text: 320 },
   quote: { text: 440, author: 40, work: 48, publisher: 32 },
   image: { caption: IMAGE_CAPTION_BUDGET },
@@ -252,7 +252,18 @@ const PANEL_IDS: Readonly<Record<string, string>> = {
   '2-spring-n': '2-nourishment-n',
   '2-gift-s': '2-ally-gifts-s',
   '2-door-n': '2-beyond-the-roots-n',
-  '2-door-s': '2-potion-effects-s',
+  '2-door-s': '2-light-meal-s',
+  '2-dig-s': '2-heart-red-s',
+  '2-mend-n': '2-heart-blue-n',
+  '2-pit-n': '2-heart-black-n',
+  '2-bridge-n': '2-heart-stone-n',
+  '2-seal-s': '2-heart-star-s',
+  '2-crates-s': '2-heart-berserker-s',
+  '2-spring-s': '2-heart-blood-s',
+  '2-gift-n': '2-hearty-meal-n',
+  '4-bridge-n': '4-celestial-realms-n',
+  '4-crates-n': '4-distant-lands-n',
+  '4-gift-n': '4-updraft-return-n',
 };
 
 /** Canonical ID for a stable panel slot. Unlisted slots retain the page-room-side ID (BOOK-DATA §2). */

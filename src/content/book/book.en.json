@@ -7,43 +7,43 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "1-hall-n", "layout": "lesson", "title": "Intentions", "text": "Your intentions travel like shots. Fire one at a block or a creature and see what happens.", "image": "lesson/blocks", "key": "cast" },
-          "south": { "id": "1-doubt-s", "layout": "plate", "title": "Doubt", "subtitle": "A projection", "text": "A pattern that blocks your way, given a body made of blocks. No projection lives on this floor.", "image": "bestiary/doubt", "note": "Starting on the next floor." }
+          "north": { "id": "1-hall-n", "layout": "lesson", "title": "Good and bad", "text": "Your intentions are good or bad. Good ones heal and make creatures grow; bad ones break blocks and hurt.", "image": "lesson/polarity", "key": "polarity" },
+          "south": { "id": "1-doubt-s", "layout": "lesson", "title": "Intentions", "text": "Your intentions travel like shots. Fire one at a block or a creature and see what happens.", "image": "lesson/blocks", "key": "cast" }
         },
         "roots-step": {
-          "north": { "id": "1-step-n", "layout": "lesson", "title": "Good and bad", "text": "Your intentions are good or bad. Good ones heal and make creatures grow; bad ones break blocks and hurt.", "image": "lesson/polarity", "key": "polarity" },
-          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Take, place, jump", "text": "Touch a loose block to take it. Place it where you aim. At first, you can jump one block high.", "image": "lesson/step", "key": "jump" }
+          "north": { "id": "1-step-n", "layout": "lesson", "title": "Movement", "text": "Every wall was built to keep you safe. If a path is blocked, you can always take a detour...", "image": "lesson/behind-wall", "key": "move" },
+          "south": { "id": "1-place-jump-s", "layout": "lesson", "title": "Saltar", "text": "At first, you can jump one block high and two wide. Some good practices can help you improve that!", "image": "lesson/pit", "key": "jump" }
         },
         "roots-dig": {
-          "north": { "id": "1-behind-wall-n", "layout": "lesson", "title": "Behind the wall", "text": "Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one.", "image": "lesson/behind-wall" },
+          "north": { "id": "1-behind-wall-n", "layout": "lesson", "title": "Take and place", "text": "Touch a loose block to take it. Place it where you aim", "image": "lesson/step", "key": "place" },
           "south": { "id": "1-break-wall-s", "layout": "lesson", "title": "Break through", "text": "Cast a bad intention at the dirt blocks in the wall to break through.", "image": "lesson/dig", "key": "cast" }
         },
         "roots-mend": {
-          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Brewing potions", "text": "Add the ingredients and cast a positive intention. In the Roots, the alembic goes cold after its third potion.", "image": "lesson/alembic", "key": "cast" },
-          "south": { "id": "1-mend-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stand still beside it. It will slowly heal you for up to half a heart.", "image": "bestiary/mossling", "note": "Limit per Mossling." }
+          "north": { "id": "1-potions-n", "layout": "lesson", "title": "Kick and throw", "text": "With full hands, you kick cubes you touch. Thrown cubes hurt projections more when they’re harder and faster.", "image": "lesson/kick", "key": "throw" },
+          "south": { "id": "1-mend-s", "layout": "lesson", "title": "Minimap", "text": "The corner minimap shows which room you’re in, which way you’re facing, and which rooms you’ve visited.", "image": "lesson/minimap", "key": "map" }
         },
         "roots-pit": {
-          "north": { "id": "1-build-n", "layout": "lesson", "title": "Building", "text": "Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places.", "image": "lesson/pit", "key": "place" },
-          "south": { "id": "1-imagination-s", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder", "note": "Grow them for a possible gift." }
+          "north": { "id": "1-build-n", "layout": "lesson", "title": "Negative bombs", "text": "Negative bombs explode, deal damage, and destroy blocks.", "image": "lesson/bomb", "key": "bomb" },
+          "south": { "id": "1-imagination-s", "layout": "lesson", "title": "Positive bombs", "text": "When they explode, they spread good intentions around you and heal you for up to one full heart.", "image": "lesson/positive-bomb", "key": "bomb" }
         },
         "roots-bridge": {
           "north": { "id": "1-map-n", "layout": "lesson", "title": "Map", "text": "Open the map from the menu. Use + and −. Dots mark uncollected items in every room you’ve visited on this floor.", "image": "lesson/ring", "key": "map" },
-          "south": { "id": "1-minimap-s", "layout": "lesson", "title": "Minimap", "text": "The corner minimap shows which room you’re in, which way you’re facing, and which rooms you’ve visited.", "image": "lesson/minimap" }
+          "south": { "id": "1-minimap-s", "layout": "lesson", "title": "Brewing potions", "text": "Add 3 ingredients, then cast a good intention, and you'll make a potion. After three uses, the still cools down.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-seal": {
-          "north": { "id": "1-keys-bombs-n", "layout": "lesson", "title": "Keys and bombs", "text": "Keys open locks. Bombs can open doors, too.", "image": "lesson/counters" },
-          "south": { "id": "1-negative-bombs-s", "layout": "lesson", "title": "Negative bombs", "text": "Negative bombs explode, deal damage, and destroy blocks.", "image": "lesson/bomb", "key": "bomb" }
+          "north": { "id": "1-keys-bombs-n", "layout": "plate", "title": "Beings of Imagination", "subtitle": "Wonder", "text": "Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear.", "image": "bestiary/wonder", "note": "Grow them for a possible gift." },
+          "south": { "id": "1-negative-bombs-s", "layout": "plate", "title": "Mossling", "subtitle": "A creature of rest", "text": "Stand still beside it. It will slowly heal you for up to half a heart.", "image": "bestiary/mossling", "note": "Limit per Mossling." }
         },
         "roots-crates": {
-          "north": { "id": "1-positive-bombs-n", "layout": "lesson", "title": "Positive bombs", "text": "When they explode, they spread good intentions around you and heal you for up to one full heart.", "image": "lesson/positive-bomb", "key": "bomb" },
-          "south": { "id": "1-crate-loot-s", "layout": "lesson", "title": "Crates", "text": "Break crates for loot: keys, hearts, bombs, food, or potions.", "image": "lesson/crates", "key": "cast" }
+          "north": { "id": "1-positive-bombs-n", "layout": "lesson", "title": "Keys and bombs", "text": "Keys open locks. Bombs can open doors, too.", "image": "lesson/counters" },
+          "south": { "id": "1-crate-loot-s", "layout": "lesson", "title": "Crates", "text": "Break crates for loot: keys, hearts, bombs, food, or potions.", "image": "lesson/kick", "key": "cast" }
         },
         "roots-spring": {
-          "north": { "id": "1-kick-throw-n", "layout": "lesson", "title": "Kick and throw", "text": "With full hands, you kick cubes you touch. Thrown cubes hurt projections more when they’re harder and faster.", "image": "lesson/kick", "key": "throw" },
+          "north": { "id": "1-kick-throw-n", "layout": "plate", "title": "The Projections", "subtitle": "The Doubt", "text": "Projections are your own patterns, acting as obstacles to your goals. \nNo projections live on this floor...", "image": "bestiary/doubt", "note": "Starting on the next floor." },
           "south": { "id": "1-spring-s", "layout": "lesson", "title": "Water", "text": "Wade through the shallows. In deep water, press {jump} to swim up.", "image": "lesson/water", "key": "jump" }
         },
         "roots-gift": {
-          "north": { "id": "1-gift-n", "layout": "lesson", "title": "The Sanctuary", "text": "The Boundary keeps this chest. Take the quick gift, or sit a short meditation for a better one.", "image": "lesson/sanctuary" },
+          "north": { "id": "1-gift-n", "layout": "plate", "title": "The Sanctuary", "subtitle": "Behind the Boundary", "text": "A place to sit. Staying to the end of a meditation gives a better gift than leaving early.", "image": "bestiary/boundary" },
           "south": { "id": "1-practices-s", "layout": "lesson", "title": "Practices", "text": "Repeat something and it becomes a practice, a way to grow. It changes what you can do and who you are.", "image": "lesson/practice", "key": "inventory" }
         },
         "roots-door": {
@@ -57,7 +57,7 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "2-potions-n", "layout": "lesson", "title": "Potions", "text": "Find potions in crates and chests, or brew them at a laboratory’s alembic.", "image": "icon/potion/plain-tonic" },
+          "north": { "id": "2-potions-n", "layout": "lesson", "title": "Active hand", "text": "The white outline marks the active item. Select it to see its description. It’s what you’ll place, eat, or drink.", "image": "lesson/active-hand", "key": "place" },
           "south": { "id": "2-being-parts-s", "layout": "plate", "title": "The four parts", "subtitle": "Brew potions at the alembic", "text": "All beings have a body, a mind, a heart, and an essence. Sometimes they leave one of those parts behind.", "image": "lesson/being-parts", "note": "Or trade them with entities." }
         },
         "roots-step": {
@@ -65,32 +65,40 @@
           "south": { "id": "2-alembic-s", "layout": "lesson", "title": "The alembic", "text": "Some floors have an alembic. Add ingredients to brew potions with unique effects.", "image": "lesson/alembic", "key": "place" }
         },
         "roots-dig": {
-          "north": { "id": "2-ingredients-n", "layout": "lesson", "title": "Ingredients", "text": "Use both parts from beings and blocks as ingredients. Combine them in the alembic to brew potions.", "image": "lesson/alembic-ingredients" }
+          "north": { "id": "2-ingredients-n", "layout": "lesson", "title": "Ingredients", "text": "You can use parts of creatures and blocks. Combine 3 and launch a good intention to brew a potion. Max 3.", "image": "lesson/alembic-ingredients" },
+          "south": { "id": "2-heart-red-s", "layout": "lesson", "title": "Eating and drinking", "text": "Select the meal or potion in your active hand and use the control below to consume it.", "image": "lesson/drink", "key": "drink" }
         },
         "roots-mend": {
-          "south": { "id": "2-consume-s", "layout": "lesson", "title": "Eating and drinking", "text": "Select the meal or potion in your active hand and use the control below to consume it.", "image": "lesson/drink", "key": "drink" }
+          "north": { "id": "2-heart-blue-n", "layout": "lesson", "title": "Potions", "text": "Find them in boxes and chests. Or brew them at the still. They give instant or temporary effects.", "image": "icon/potion/plain-tonic" },
+          "south": { "id": "2-consume-s", "layout": "lesson", "title": "Potion effects", "text": "You’ll see your active potion effects on screen. Some boost your stats; others lend you abilities from practices, teleport you, or change the practices you carry or find on the floor.", "image": "lesson/potion-effects" }
         },
         "roots-pit": {
-          "south": { "id": "2-active-hand-s", "layout": "lesson", "title": "Active hand", "text": "The white outline marks the active item. Select it to see its description. It’s what you’ll place, eat, or drink.", "image": "lesson/active-hand" }
+          "north": { "id": "2-heart-black-n", "layout": "lesson", "title": "The Art of Nourishment", "text": "The Art of Nourishment unlocks a book of potion recipes that use only plant and mineral ingredients.", "image": "lesson/nourishment" },
+          "south": { "id": "2-active-hand-s", "layout": "lesson", "title": "The Roots Recipe Book", "text": "The Roots Recipe Book holds recipes made with parts of beings. Find the practice to open it.", "image": "icon/item/bookofsecrets" }
         },
         "roots-bridge": {
-          "south": { "id": "2-allied-projections-s", "layout": "lesson", "title": "Allied projections", "text": "Cast positive intentions at a projection to bring it to your side.", "image": "lesson/convert", "key": "polarity" }
+          "north": { "id": "2-heart-stone-n", "layout": "lesson", "title": "Hearty meal", "text": "Restores one full heart.", "image": "icon/potion/meal-hearty", "key": "drink" },
+          "south": { "id": "2-allied-projections-s", "layout": "lesson", "title": "Light meal", "text": "Restores half a heart.", "image": "icon/potion/meal-small", "key": "drink" }
         },
         "roots-seal": {
-          "north": { "id": "2-alchemy-n", "layout": "prose", "text": "The intentions you bring to what you do reach those who sit at your table, too. That’s the alchemy of everyday life: your intentions leave a mark on what you do and, through it, on others." }
+          "north": { "id": "2-alchemy-n", "layout": "plate", "title": "Blood heart", "subtitle": "One more container", "text": "Go 30 seconds without taking damage after picking it up to gain a heart container for the rest of the run.", "image": "icon/heart/blood" },
+          "south": { "id": "2-heart-star-s", "layout": "plate", "title": "Blue heart", "subtitle": "Extra protection", "text": "Adds a heart that takes damage before your red hearts. Once spent, it can’t be healed.", "image": "icon/heart/blue" }
         },
         "roots-crates": {
-          "north": { "id": "2-recipe-book-n", "layout": "lesson", "title": "The Roots Recipe Book", "text": "The Roots Recipe Book holds recipes made with parts of beings. Find the practice to open it.", "image": "icon/item/bookofsecrets" }
+          "north": { "id": "2-recipe-book-n", "layout": "plate", "title": "Stone heart", "subtitle": "Resistance", "text": "Adds an extra heart. While it’s the heart taking hits, it halves their damage.", "image": "icon/heart/stone" },
+          "south": { "id": "2-heart-berserker-s", "layout": "plate", "title": "Black heart", "subtitle": "Toxic aura", "text": "Adds an extra heart. While you hold it, its aura hurts nearby hostile projections.", "image": "icon/heart/black" }
         },
         "roots-spring": {
-          "north": { "id": "2-nourishment-n", "layout": "lesson", "title": "The Art of Nourishment", "text": "The Art of Nourishment unlocks a book of potion recipes that use only plant and mineral ingredients.", "image": "lesson/nourishment" }
+          "north": { "id": "2-nourishment-n", "layout": "plate", "title": "Star heart", "subtitle": "Invulnerability", "text": "Restores one heart of health and makes you invulnerable for 30 seconds.", "image": "icon/heart/star" },
+          "south": { "id": "2-heart-blood-s", "layout": "plate", "title": "Berserker heart", "subtitle": "Close-range power", "text": "While you hold it, you move faster, jump higher, and your intentions are stronger, but they start falling sooner.", "image": "icon/heart/berserker" }
         },
         "roots-gift": {
-          "south": { "id": "2-ally-gifts-s", "layout": "lesson", "title": "Allied gifts", "text": "After clearing four sealed rooms with you, an allied projection may give you one of its parts when you need it.", "image": "lesson/ally-gift" }
+          "north": { "id": "2-hearty-meal-n", "layout": "prose", "text": "Everything you see down here is yours. Projections, creatures, presences: different shapes of one mind looking at itself. That is why even what attacks you is yours." },
+          "south": { "id": "2-ally-gifts-s", "layout": "prose", "text": "You know how to move now. Next, the why. Nothing down here is named by chance: each name represents a piece of people's inner or outer world." }
         },
         "roots-door": {
           "north": { "id": "2-beyond-the-roots-n", "layout": "prose", "text": "Your roots hold you steady, but they don’t decide how far you can grow. Beyond them, kitchen fires still burn and alembics wait to be found. What you find may not be what you set out to look for. It’ll be much better." },
-          "south": { "id": "2-potion-effects-s", "layout": "lesson", "title": "Potion effects", "text": "You’ll see your active potion effects on screen. Some boost your stats; others lend you abilities from practices, teleport you, or change the practices you carry or find on the floor.", "image": "lesson/potion-effects" }
+          "south": { "id": "2-light-meal-s", "layout": "prose", "text": "The intentions you bring to what you do reach those who sit at your table, too. That’s the alchemy of everyday life: your intentions leave a mark on what you do and, through it, on others." }
         }
       }
     },
@@ -99,48 +107,48 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "3-hall-n", "layout": "lesson", "title": "Your practices", "text": "Every practice you find gives you upgrades or new abilities. To see what you’ve gained in this run, press Tab or open the menu with Esc and choose Practices.", "image": "training/en/practices" },
-          "south": { "id": "3-hall-s", "layout": "lesson", "title": "Your stats", "text": "In your Practices menu, open the State section to see your stats. Select a practice to see what it changes.", "image": "training/en/stats" }
+          "north": { "id": "3-hall-n", "layout": "prose", "text": "A boss is a pattern that grew so big it looks like a door: the resistance to start, the inertia to stay the same, the judgment, the grudge, the impostor. It is not there to punish you. It is the challenge that helps you grow." },
+          "south": { "id": "3-hall-s", "layout": "plate", "title": "Bosses", "subtitle": "The large patterns", "text": "Resistance, Inertia, The Verdict, The Shadow... Each guards a floor. They can also be tempered. A boss who turns to your side will stay friendly in future runs.", "image": "bestiary/resistance" }
         },
         "roots-step": {
-          "north": { "id": "3-step-n", "layout": "lesson", "title": "Your chakras", "text": "In Practices, open Chakras. See which ones you’ve discovered and how close you are to opening each one in this run.", "image": "training/en/chakras" },
-          "south": { "id": "3-step-s", "layout": "lesson", "title": "Casting", "text": "Force: strength against beings.\nFire rate: shots per second.\nSize: how big your shot is.", "image": "training/en/cast" }
+          "north": { "id": "3-step-n", "layout": "prose", "text": "They carry the names of patterns: Doubt, Inner Critic, Panic, Comparison, Perfectionism. If something like that ever held you back, you know them already. Naming a thing is the first step: what has a name can be looked at." },
+          "south": { "id": "3-step-s", "layout": "plate", "title": "The Projections", "subtitle": "The Doubt", "text": "Projections are your own patterns, acting as obstacles to your goals. \nNo projections live on this floor...", "image": "bestiary/doubt", "note": "Starting on the next floor." }
         },
         "roots-dig": {
-          "north": { "id": "3-dig-n", "layout": "lesson", "title": "Trajectory", "text": "Shot speed: how fast it travels.\nStraight Flight: time before it falls.\nShot drop: how much gravity bends it.", "image": "training/en/trajectory" },
-          "south": { "id": "3-dig-s", "layout": "lesson", "title": "Breaking blocks", "text": "Mining: force against blocks.\nCrush: breaks blocks on contact.\nHeadbutt: breaks blocks as you jump.", "image": "training/en/break" }
+          "north": { "id": "3-dig-n", "layout": "prose", "text": "What once blocked your way can end up walking beside you. You don’t always have to break something to stop fighting it." },
+          "south": { "id": "3-dig-s", "layout": "plate", "title": "Allied projections", "subtitle": "Helpers", "text": "Send good intentions to a projection to make it your friend. It will fight by your side against enemies and cannot hurt you. If hurt, it will turn hostile again.", "image": "lesson/convert" }
         },
         "roots-mend": {
-          "north": { "id": "3-mend-n", "layout": "lesson", "title": "Move and jump", "text": "Move speed: how fast you move.\nJump: how high you can go.\nAir jumps: jumps before you land.", "image": "training/en/move" },
-          "south": { "id": "3-mend-s", "layout": "lesson", "title": "Moving on walls", "text": "Ledge grab: hang from an edge.\nWall slide: slide down a wall.\nWall jumps: push off the wall.", "image": "training/en/walls" }
+          "north": { "id": "3-mend-n", "layout": "prose", "text": "Sharing the road changes what you carry. Sometimes, just when you’re missing something, the one beside you finds they have something to give." },
+          "south": { "id": "3-mend-s", "layout": "lesson", "title": "Allied gifts", "text": "After conquering four locked rooms with you, a friendly projection can gift you a piece of themselves whenever you need it!", "image": "lesson/ally-gift" }
         },
         "roots-pit": {
-          "north": { "id": "3-pit-n", "layout": "lesson", "title": "Changing pace", "text": "Run: move faster.\nDash: lunge in one direction.\nCrouch: fit through low gaps.", "image": "training/en/pace" },
-          "south": { "id": "3-pit-s", "layout": "lesson", "title": "Pick up and place", "text": "Reach: how far away you can place.\nCarry: how many blocks you hold.\nMagnet: how far it pulls loot from.", "image": "training/en/collect" }
+          "north": { "id": "3-pit-n", "layout": "prose", "text": "Before you offer anything, listen. No two presences ask for the same thing. What seems like a piece of something lost may be exactly what another presence was waiting for." },
+          "south": { "id": "3-pit-s", "layout": "plate", "title": "Presences", "subtitle": "Pacts and gifts", "text": "Each presence offers a different pact. Give it what it asks for and you’ll receive a gift in return.", "image": "bestiary/listener" }
         },
         "roots-bridge": {
-          "north": { "id": "3-bridge-n", "layout": "lesson", "title": "Moving cubes", "text": "Kick: how hard you kick a cube.\nThrow: how hard you throw a cube.", "image": "training/en/cubes" },
-          "south": { "id": "3-bridge-s", "layout": "lesson", "title": "Staying alive", "text": "Hearts: your health capacity.\nInvulnerability: after a hit.\nBreath: time you can stay underwater.", "image": "training/en/resist" }
+          "north": { "id": "3-bridge-n", "layout": "prose", "text": "Reaching the heights doesn’t mean the journey is over. There are guardians there too. Sometimes what you see from above gives you the courage to look down again." },
+          "south": { "id": "3-bridge-s", "layout": "plate", "title": "Guardians", "subtitle": "The ones in the crown", "text": "Above the roots, a tree rises. Five guardians and their herds: panda, koala, elephant, lion, horse.", "image": "bestiary/guardian-panda" }
         },
         "roots-seal": {
-          "north": { "id": "3-seal-n", "layout": "lesson", "title": "Crossing terrain", "text": "Lava: time you can walk on it.\nTerrain glide: on sand or clouds.\nWalk Slowly: crouch to slow the world.", "image": "training/en/terrain" },
-          "south": { "id": "3-seal-s", "layout": "lesson", "title": "Bombs", "text": "Radius: how far the blast reaches.\nPower: how strong it is.\nMissiles: fire a bomb as a projectile.", "image": "training/en/bombs" }
+          "north": { "id": "3-seal-n", "layout": "prose", "text": "Their names are small, good things. Wonder is curiosity; Mossy, rest; Clustered, shared warmth; Floater, lightness; Bearer, letting go. They are here to remind you that you have friends down here too." },
+          "south": { "id": "3-seal-s", "layout": "plate", "title": "Imaginary Creatures", "subtitle": "They walk with you", "text": "They are your creations; they don't attack you and never die. Good intentions make them grow, bad ones make them vanish...", "image": "bestiary/wonder" }
         },
         "roots-crates": {
-          "north": { "id": "3-crates-n", "layout": "lesson", "title": "Casting patterns", "text": "Twin Cast: alternate hands.\nTriad: three strands spread apart.\nSpiral: three strands twist around.", "image": "training/en/patterns" },
-          "south": { "id": "3-crates-s", "layout": "lesson", "title": "Special abilities", "text": "Flight Force: grows as a shot flies.\nFreeze Sphere: freezes as it expands.\nAir Shield: protects you in the air.", "image": "training/en/special" }
+          "north": { "id": "3-crates-n", "layout": "prose", "text": "Going back isn’t always going backward. Sometimes you can climb the very way you came down, because something that blocked your path now helps you rise." },
+          "south": { "id": "3-crates-s", "layout": "plate", "title": "The way back", "subtitle": "Rising currents", "text": "On the first five floors, befriend the boss to open an updraft at the entrance. It carries you back to the floor above.", "image": "lesson/updraft-return" }
         },
         "roots-spring": {
-          "north": { "id": "3-spring-n", "layout": "lesson", "title": "Discoveries", "text": "Luck: improves some loot rolls.\nPrescience: reveals rooms and guides you.\nRecipe Book: opens your recipes.", "image": "training/en/discover" },
-          "south": { "id": "3-spring-s", "layout": "lesson", "title": "Add and multiply", "text": "A + adds to the base value. A × multiplies it. Look at the name and icon to see which stat changes.", "image": "training/en/modifiers" }
+          "north": { "id": "3-spring-n", "layout": "prose", "text": "Sitting is playing too. This game doesn't reward you for rushing: it rewards you for stopping, breathing, and staying a little longer than you felt like. Or exploring, stepping out of your comfort zone, going beyond..." },
+          "south": { "id": "3-spring-s", "layout": "plate", "title": "Distant lands", "subtitle": "Beyond the tree", "text": "The tree’s domain ends at the plain. Beyond it lie distant lands. You can’t always see them from the Roots.", "image": "lesson/distant-lands" }
         },
         "roots-gift": {
-          "north": { "id": "3-gift-n", "layout": "lesson", "title": "Multiple copies", "text": "The number beside a practice tells you how many copies you carry. Select it to see how its upgrades stack.", "image": "training/en/copies" },
-          "south": { "id": "3-gift-s", "layout": "lesson", "title": "Combined practices", "text": "Carry certain practices together and they unlock an effect none has alone. Open Synergies to see which combinations you’ve activated.", "image": "training/en/synergies" }
+          "north": { "id": "3-gift-n", "layout": "title", "text": "Is the sky the limit?" },
+          "south": { "id": "3-gift-s", "layout": "plate", "title": "Sky", "subtitle": "Celestial realms", "text": "Above the great tree lie the celestial realms. Keep climbing and you’ll find the deities among the clouds.", "image": "lesson/sky" }
         },
         "roots-door": {
-          "north": { "id": "3-door-n", "layout": "lesson", "title": "Opening a chakra", "text": "Collect four practices of one chakra in a run to open it. Each chakra has its own effect. Your discoveries are remembered across runs.", "image": "training/en/open-chakra" },
-          "south": { "id": "3-door-s", "layout": "prose", "text": "They say a serpent sleeps in the root chakra. Its name is Kundalini. When it wakes, its energy rises to the crown and lights up what you couldn’t see before. Open all seven chakras in the game to unlock the Kundalini Serpent." }
+          "north": { "id": "3-door-n", "layout": "prose", "text": "Nobody is killed down here. A projection is freed, and what held you back sometimes leaves something that feeds you. So it goes with a fear once you finally look at it." },
+          "south": { "id": "3-door-s", "layout": "prose", "text": "Keys, bombs, blocks: what you carry speaks of you too. A key opens what someone closed. A bomb opens what does not want to open. A block is a piece of wall you now carry yourself." }
         }
       }
     },
@@ -149,98 +157,48 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "4-hall-n", "layout": "prose", "text": "You know how to move. Now the why. Nothing down here is named by chance: each name points at something you already know from your own life." },
-          "south": { "id": "4-hall-s", "layout": "plate", "title": "Projections", "subtitle": "The ones in your way", "text": "They are not people. They are patterns: a doubt, a judging voice, a fear. They never speak.", "image": "bestiary/doubt" }
+          "north": { "id": "4-hall-n", "layout": "lesson", "title": "Your practices", "text": "Every practice you find gives you upgrades or new abilities. To see what you’ve gained in this run, press Tab or open the menu with Esc and choose Practices.", "image": "training/en/practices" },
+          "south": { "id": "4-hall-s", "layout": "lesson", "title": "Your stats", "text": "In your Practices menu, open the State section to see your stats. Select a practice to see what it changes.", "image": "training/en/stats" }
         },
         "roots-step": {
-          "north": { "id": "4-step-n", "layout": "prose", "text": "They carry the names of patterns: Doubt, Inner Critic, Panic, Comparison, Perfectionism. If something like that ever held you back, you know them already. Naming a thing is the first step: what has a name can be looked at." },
-          "south": { "id": "4-step-s", "layout": "prose", "text": "Nobody is killed down here. A projection is freed, and what held you back sometimes leaves something that feeds you. So it goes with a fear once you finally look at it." }
+          "north": { "id": "4-step-n", "layout": "lesson", "title": "Your chakras", "text": "In Practices, open Chakras. See which ones you’ve discovered and how close you are to opening each one in this run.", "image": "training/en/chakras" },
+          "south": { "id": "4-step-s", "layout": "lesson", "title": "Casting", "text": "Force: strength against beings.\nFire rate: shots per second.\nSize: how big your shot is.", "image": "training/en/cast" }
         },
         "roots-dig": {
-          "north": { "id": "4-dig-n", "layout": "prose", "text": "They come in families: doubt, the critic, panic, putting things off, comparison, distraction, perfectionism. Each family has small and large forms, like a habit that grows when nobody is looking." },
-          "south": { "id": "4-dig-s", "layout": "prose", "text": "Everything you see down here is yours. Projections, creatures, presences: different shapes of one mind looking at itself. That is why even what attacks you is yours." }
+          "north": { "id": "4-dig-n", "layout": "lesson", "title": "Trajectory", "text": "Shot speed: how fast it travels.\nStraight Flight: time before it falls.\nShot drop: how much gravity bends it.", "image": "training/en/trajectory" },
+          "south": { "id": "4-dig-s", "layout": "lesson", "title": "Breaking blocks", "text": "Mining: force against blocks.\nCrush: breaks blocks on contact.\nHeadbutt: breaks blocks as you jump.", "image": "training/en/break" }
         },
         "roots-mend": {
-          "north": { "id": "4-mend-n", "layout": "plate", "title": "Bosses", "subtitle": "The large patterns", "text": "Resistance, Inertia, the Verdict, the Shadow… Each guards the way out of a floor. They too can be warmed.", "image": "bestiary/resistance" },
-          "south": { "id": "4-mend-s", "layout": "prose", "text": "A boss is a pattern grown so large it looks like a door: the resistance to begin, the inertia of staying the same, judgement, the grudge, the impostor. It is not there to punish you. It stands exactly where it is time to grow." }
+          "north": { "id": "4-mend-n", "layout": "lesson", "title": "Move and jump", "text": "Move speed: how fast you move.\nJump: how high you can go.\nAir jumps: jumps before you land.", "image": "training/en/move" },
+          "south": { "id": "4-mend-s", "layout": "lesson", "title": "Moving on walls", "text": "Ledge grab: hang from an edge.\nWall slide: slide down a wall.\nWall jumps: push off the wall.", "image": "training/en/walls" }
         },
         "roots-pit": {
-          "north": { "id": "4-pit-n", "layout": "plate", "title": "Creatures", "subtitle": "The ones beside you", "text": "They are alive, they never attack and they never die. Good intentions make them grow.", "image": "bestiary/wonder" },
-          "south": { "id": "4-pit-s", "layout": "prose", "text": "Their names are small good things. Wonder is curiosity; Mossling, rest; Huddler, warmth shared; Drifter, lightness; Ferryback, being carried. They are here to remind you that not everything down here is an obstacle." }
+          "north": { "id": "4-pit-n", "layout": "lesson", "title": "Changing pace", "text": "Run: move faster.\nDash: lunge in one direction.\nCrouch: fit through low gaps.", "image": "training/en/pace" },
+          "south": { "id": "4-pit-s", "layout": "lesson", "title": "Pick up and place", "text": "Reach: how far away you can place.\nCarry: how many blocks you hold.\nMagnet: how far it pulls loot from.", "image": "training/en/collect" }
         },
         "roots-bridge": {
-          "north": { "id": "4-bridge-n", "layout": "plate", "title": "Presences", "subtitle": "The ones who know", "text": "They are the parts of you that already know. Not gods, not people. They offer a deal or a rest.", "image": "bestiary/listener" },
-          "south": { "id": "4-bridge-s", "layout": "prose", "text": "The Listener asks for something and always gives something back. The Boundary keeps a place for you to sit. There are more presences than you will meet today: some have not come down to these floors yet." }
+          "north": { "id": "4-celestial-realms-n", "layout": "lesson", "title": "Moving cubes", "text": "Kick: how hard you kick a cube.\nThrow: how hard you throw a cube.", "image": "training/en/cubes" },
+          "south": { "id": "4-bridge-s", "layout": "lesson", "title": "Staying alive", "text": "Hearts: your health capacity.\nInvulnerability: after a hit.\nBreath: time you can stay underwater.", "image": "training/en/resist" }
         },
         "roots-seal": {
-          "north": { "id": "4-seal-n", "layout": "plate", "title": "Guardians", "subtitle": "The ones in the crown", "text": "Above the roots, a tree rises. Five guardians and their herds: panda, koala, elephant, lion, horse.", "image": "bestiary/guardian-panda" },
-          "south": { "id": "4-seal-s", "layout": "prose", "text": "Above and below are the same journey. What you see in the crown gives you heart to go down; what you learn at the bottom is what lets you climb." }
+          "north": { "id": "4-seal-n", "layout": "lesson", "title": "Crossing terrain", "text": "Lava: time you can walk on it.\nTerrain glide: on sand or clouds.\nWalk Slowly: crouch to slow the world.", "image": "training/en/terrain" },
+          "south": { "id": "4-seal-s", "layout": "lesson", "title": "Bombs", "text": "Radius: how far the blast reaches.\nPower: how strong it is.\nMissiles: fire a bomb as a projectile.", "image": "training/en/bombs" }
         },
         "roots-crates": {
-          "north": { "id": "4-crates-n", "layout": "plate", "title": "Hearts", "subtitle": "What holds you up", "text": "The red ones are the everyday ones. The rare ones come now and then, the way help comes: unannounced.", "image": "icon/heart/red" },
-          "south": { "id": "4-crates-s", "layout": "prose", "text": "Keys, bombs, blocks: what you carry speaks of you too. A key opens what someone closed. A bomb opens what does not want to open. A block is a piece of wall you now carry yourself." }
+          "north": { "id": "4-distant-lands-n", "layout": "lesson", "title": "Casting patterns", "text": "Twin Cast: alternate hands.\nTriad: three strands spread apart.\nSpiral: three strands twist around.", "image": "training/en/patterns" },
+          "south": { "id": "4-crates-s", "layout": "lesson", "title": "Special abilities", "text": "Flight Force: grows as a shot flies.\nFreeze Sphere: freezes as it expands.\nAir Shield: protects you in the air.", "image": "training/en/special" }
         },
         "roots-spring": {
-          "north": { "id": "4-spring-n", "layout": "prose", "text": "Water puts out fire and turns lava to stone. What calms also builds." },
-          "south": { "id": "4-spring-s", "layout": "prose", "text": "If something down here has no name yet, it is because it is still being made, like you. This world is not finished, and that is why it is still alive." }
+          "north": { "id": "4-spring-n", "layout": "lesson", "title": "Discoveries", "text": "Luck: improves some loot rolls.\nPrescience: reveals rooms and guides you.\nRecipe Book: opens your recipes.", "image": "training/en/discover" },
+          "south": { "id": "4-spring-s", "layout": "lesson", "title": "Add and multiply", "text": "A + adds to the base value. A × multiplies it. Look at the name and icon to see which stat changes.", "image": "training/en/modifiers" }
         },
         "roots-gift": {
-          "north": { "id": "4-gift-n", "layout": "plate", "title": "The Sanctuary", "subtitle": "Behind the Boundary", "text": "A place to sit. Staying to the end of a meditation gives a better gift than leaving early.", "image": "bestiary/boundary" },
-          "south": { "id": "4-gift-s", "layout": "prose", "text": "Sitting is playing too. This game does not reward you for running: it rewards you for stopping, breathing, and staying a little longer than you felt like." }
+          "north": { "id": "4-updraft-return-n", "layout": "lesson", "title": "Multiple copies", "text": "The number beside a practice tells you how many copies you carry. Select it to see how its upgrades stack.", "image": "training/en/copies" },
+          "south": { "id": "4-gift-s", "layout": "lesson", "title": "Combined practices", "text": "Carry certain practices together and they unlock an effect none has alone. Open Synergies to see which combinations you’ve activated.", "image": "training/en/synergies" }
         },
         "roots-door": {
-          "north": { "id": "4-door-n", "layout": "prose", "text": "They are all waiting below. They will stand in your way and, even so, none of them is your enemy: they are what you have left to look at." },
-          "south": { "id": "4-door-s", "layout": "prose", "text": "Walk the whole ring of the roots once more. The next page is about who you are, and about the places of this world." }
-        }
-      }
-    },
-    {
-      "id": "tutorial-meaning",
-      "kind": "tutorial",
-      "panels": {
-        "roots-hall": {
-          "north": { "id": "5-hall-n", "layout": "prose", "text": "This game is a mirror. Nothing here is only what it seems: every place, every wall and every creature stands for something in you. It was made so that, by playing, you find a part of yourself you had forgotten you had." },
-          "south": { "id": "5-hall-s", "layout": "prose", "text": "Under everything you believe you are, there is more. Not someone better: someone truer, who was always there. Going down here is going to meet them." }
-        },
-        "roots-step": {
-          "north": { "id": "5-step-n", "layout": "prose", "text": "The roots are where you begin: the earth, where every door is open and no projection lives. They are the part of you that is already safe, where you learn before you dare." },
-          "south": { "id": "5-step-s", "layout": "prose", "text": "Each floor below is older than the one above. First what you did yesterday; then what you felt as a child; at the bottom, what was there before you had words. Going down is going back in time, inside you." }
-        },
-        "roots-dig": {
-          "north": { "id": "5-dig-n", "layout": "prose", "text": "The first five floors grow in the shape of a tree: ten rooms joined by paths, the same shape on every floor, larger each time. Even the deep has an order, and so does a mind." },
-          "south": { "id": "5-dig-s", "layout": "prose", "text": "The fifth floor ends in a great pit. Beyond it, the rooms stop following a pattern. Some of what lies deepest in us has no map either: you cross it by walking, one room at a time." }
-        },
-        "roots-mend": {
-          "north": { "id": "5-mend-n", "layout": "prose", "text": "The floors below carry the names of Dante's circles: Limbo, the winds, the rain, the weights, the marsh. Nobody is punished in them. They are weathers you may know: waiting, being tossed about, a cold that soaks you, carrying too much, sinking." },
-          "south": { "id": "5-mend-s", "layout": "prose", "text": "Then the walls, the rivers, the ditches and the ice. The very bottom is not fire: it is cold, what froze long ago so it would stop hurting. Nobody goes down there to punish it. You go to look at it, at last." }
-        },
-        "roots-pit": {
-          "north": { "id": "5-pit-n", "layout": "prose", "text": "Under the ice there is silence. Stand still there and you are carried up, above the great tree. The deepest place and the highest one touch. To rise, sometimes all you need is to stop." },
-          "south": { "id": "5-pit-s", "layout": "prose", "text": "Above the roots a giant tree rises: the trunk, the branches, the leaves, and the sky over them. If the depth is what you carry inside, the tree is what grows out of it: what you become when you stop hiding it." }
-        },
-        "roots-bridge": {
-          "north": { "id": "5-bridge-n", "layout": "prose", "text": "Above and below are one place seen from two sides. What you clear inside changes how you live outside, and what you see from high up gives you the courage to look further down." },
-          "south": { "id": "5-bridge-s", "layout": "prose", "text": "Past the plain around the tree, the land goes on without end. So does the unknown in you: it is not empty and it is not finished. There is always more of you to explore." }
-        },
-        "roots-seal": {
-          "north": { "id": "5-seal-n", "layout": "prose", "text": "You came down here with everything you need. Practices do not give you what you lack: they wake what was asleep. That is why a practice can feel familiar the first time you hold it." },
-          "south": { "id": "5-seal-s", "layout": "prose", "text": "Your hidden potential is not a prize waiting at the end. It is in every room: behind every wall you dare to break, and in every wall you dare to mend." }
-        },
-        "roots-crates": {
-          "north": { "id": "5-crates-n", "layout": "prose", "text": "Projections wear the masks of what holds you back. Behind each mask there is strength: the fear that stops you is the same force that could carry you, turned the other way. Warm one with good intentions and it turns to your side." },
-          "south": { "id": "5-crates-s", "layout": "prose", "text": "You are not the walls, nor the projections, nor the hearts you lose. You are the one who looks, chooses and goes on. Whatever happens on the way down, that one does not break." }
-        },
-        "roots-spring": {
-          "north": { "id": "5-spring-n", "layout": "prose", "text": "Every creature down here is a gift you already have: curiosity, rest, warmth shared, lightness. You do not have to earn them. You only have to notice them, and give them a little good." },
-          "south": { "id": "5-spring-s", "layout": "prose", "text": "Who are you, really? Not the name you were given, nor what you do, nor what you fear. This game will not answer for you. It gives you places to ask, with your hands." }
-        },
-        "roots-gift": {
-          "north": { "id": "5-gift-n", "layout": "prose", "text": "Presences are the parts of you that already know the way. They do not order: they offer. The wisest voice in a person is almost always the quietest one." },
-          "south": { "id": "5-gift-s", "layout": "prose", "text": "Each run is a life in small: you begin with little, you learn, you lose, you begin again knowing more. If you can begin again here, you can begin again out there." }
-        },
-        "roots-door": {
-          "north": { "id": "5-door-n", "layout": "prose", "text": "Waking up is not a single moment. It is a road walked many times, a little further each time, like this ring of rooms. On every lap you see something that was already there." },
-          "south": { "id": "5-door-s", "layout": "prose", "text": "Walk the ring once more. The next page is about the practices, and about why this game is made the way it is." }
+          "north": { "id": "4-door-n", "layout": "lesson", "title": "Opening a chakra", "text": "Collect four practices of one chakra in a run to open it. Each chakra has its own effect. Your discoveries are remembered across runs.", "image": "training/en/open-chakra" },
+          "south": { "id": "4-door-s", "layout": "prose", "text": "They say a serpent sleeps in the root chakra. Its name is Kundalini. When it wakes, its energy rises to the crown and lights up what you couldn’t see before. Open all seven chakras in the game to unlock the Kundalini Serpent." }
         }
       }
     },
@@ -249,48 +207,93 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "6-hall-n", "layout": "prose", "text": "A practice is something done many times. Breathing by count, giving thanks, writing down what you think. None of them is magic on the first day. What changes a person is not what they know: it is what they repeat." },
-          "south": { "id": "6-hall-s", "layout": "lesson", "title": "Where practices wait", "text": "On pedestals in treasure rooms, in the chest a Boundary keeps, and where a boss was overcome.", "image": "lesson/practice" }
+          "north": { "id": "5-hall-n", "layout": "prose", "text": "Practice is something you do again and again.\n\nCounting your breaths, saying thank you, writing down your thoughts... \n\nWhat defines a person is not what they can do once, but what they repeat over and over..." },
+          "south": { "id": "5-hall-s", "layout": "lesson", "title": "Paths", "text": "Every practice follows a path: miracles, body, mind, emotion or will. Its mark tells you which.", "image": "lesson/paths", "key": "inventory" }
         },
         "roots-step": {
-          "north": { "id": "6-step-n", "layout": "lesson", "title": "Paths", "text": "Every practice follows a path: miracles, body, mind, emotion or will. Its mark tells you which.", "image": "lesson/paths", "key": "inventory" },
-          "south": { "id": "6-step-s", "layout": "lesson", "title": "The seven chakras", "text": "Every practice belongs to one of seven chakras, from the root to the crown. Hold four of one and it opens.", "image": "lesson/state" }
+          "north": { "id": "5-step-n", "layout": "plate", "title": "Body", "subtitle": "A path", "text": "Grounding, breathing, moving. The body is the first home: if it is here, you are here.", "image": "icon/item/grounding" },
+          "south": { "id": "5-step-s", "layout": "plate", "title": "Mind", "subtitle": "A path", "text": "Sorting what you think, writing it down, asking if it is true. A clear mind aims better.", "image": "icon/item/secondbrain" }
         },
         "roots-dig": {
-          "north": { "id": "6-dig-n", "layout": "plate", "title": "Body", "subtitle": "A path", "text": "Grounding, breathing, moving. The body is the first home: if it is here, you are here.", "image": "icon/item/grounding" },
-          "south": { "id": "6-dig-s", "layout": "plate", "title": "Mind", "subtitle": "A path", "text": "Sorting what you think, writing it down, asking if it is true. A clear mind aims better.", "image": "icon/item/secondbrain" }
+          "north": { "id": "5-dig-n", "layout": "plate", "title": "Emotion", "subtitle": "A path", "text": "Giving thanks, accepting, being kind to yourself. Feeling is not a fault: it is information.", "image": "icon/item/selfcompassion" },
+          "south": { "id": "5-dig-s", "layout": "plate", "title": "Will", "subtitle": "A path", "text": "One small step each day. Will is not brute force: it is beginning again.", "image": "icon/item/kaizen" }
         },
         "roots-mend": {
-          "north": { "id": "6-mend-n", "layout": "plate", "title": "Emotion", "subtitle": "A path", "text": "Giving thanks, accepting, being kind to yourself. Feeling is not a fault: it is information.", "image": "icon/item/selfcompassion" },
-          "south": { "id": "6-mend-s", "layout": "plate", "title": "Will", "subtitle": "A path", "text": "One small step each day. Will is not brute force: it is beginning again.", "image": "icon/item/kaizen" }
+          "north": { "id": "5-mend-n", "layout": "plate", "title": "Miracles", "subtitle": "A path", "text": "Going past what seemed impossible. A miracle, here, is a limit that stops being one.", "image": "icon/item/drlauncher" }
         },
         "roots-pit": {
-          "north": { "id": "6-pit-n", "layout": "plate", "title": "Miracles", "subtitle": "A path", "text": "Going past what seemed impossible. A miracle, here, is a limit that stops being one.", "image": "icon/item/drlauncher" },
-          "south": { "id": "6-pit-s", "layout": "prose", "text": "No practice is our invention. They come from old traditions and from the therapies of today: Stoicism, meditation, journaling, breathwork. People of many centuries tried them in their own lives before they reached this basement." }
+          "south": { "id": "5-pit-s", "layout": "prose", "text": "No practice is our invention. They come from old traditions and from the therapies of today: Stoicism, meditation, journaling, breathwork. People of many centuries tried them in their own lives before they reached this basement." }
         },
         "roots-bridge": {
-          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Four practices of one chakra open it. It works the same outside: what you practise often stops being something you do and becomes something you are." },
-          "south": { "id": "6-bridge-s", "layout": "prose", "text": "Three attitudes will take you further than any object. Wanting to grow. Wanting to know yourself. And giving the best of yourself, today, with what you have today. Nothing more is needed. Nothing less will do." }
+          "north": { "id": "5-bridge-n", "layout": "prose", "text": "Practice transforms you. \n\nOutside of here it works the same: what you practice often stops being something you do and becomes something you are." },
+          "south": { "id": "5-bridge-s", "layout": "prose", "text": "Three attitudes will take you further than any object. Wanting to grow. Wanting to know yourself. And giving the best of yourself, today, with what you have today. Nothing more is needed. Nothing less will do." }
         },
         "roots-seal": {
-          "north": { "id": "6-seal-n", "layout": "prose", "text": "Every wall down here you once built to stay safe. That is why you can break it. And that is why you can also mend it: not every wall is one too many." },
-          "south": { "id": "6-seal-s", "layout": "prose", "text": "Your intentions are good or bad, and both are needed. The bad ones break what no longer serves; the good ones heal and make things grow. Knowing which one is called for is almost the whole game." }
+          "north": { "id": "5-seal-n", "layout": "prose", "text": "Every wall down here you once built to stay safe. That is why you can break it. And that is why you can also mend it: not every wall is one too many." },
+          "south": { "id": "5-seal-s", "layout": "prose", "text": "Your intentions are good or bad, and both are needed. Bad ones break what no longer works; good ones heal and make things grow. Knowing which to use at any time is the key to the game of life..." }
         },
         "roots-crates": {
-          "north": { "id": "6-crates-n", "layout": "prose", "text": "To go down you must leave something. It is not a punishment: nobody moves on carrying everything. Choosing what you let go of is part of the road, here and above." },
-          "south": { "id": "6-crates-s", "layout": "prose", "text": "When you fall, you come back to the roots. What you carried stays behind. What the roots learned from you does not: their mastery and this page are waiting. Beginning again is not going backwards." }
+          "south": { "id": "5-crates-s", "layout": "prose", "text": "When you fall, you come back to the roots. What you carried stays behind. What the roots learned from you does not: their mastery and this page are waiting. Beginning again is not going backwards." }
         },
         "roots-spring": {
-          "north": { "id": "6-spring-n", "layout": "prose", "text": "You go down floor by floor, from the newest to the oldest in you. It is the road of a life, told inwards. There is no hurry: the slower, the better." },
-          "south": { "id": "6-spring-s", "layout": "prose", "text": "This game is made this way on purpose. It could have told you these things. It would rather you did them: break, mend, let go, sit, return. What is done with the hands is understood in another way." }
+          "north": { "id": "5-spring-n", "layout": "prose", "text": "You go down floor by floor, from the newest parts of you to the oldest. It is the journey of a life, told inwards. There is no rush, only steps..." }
         },
         "roots-gift": {
-          "north": { "id": "6-gift-n", "layout": "prose", "text": "A quick gift, or a better one if you stay. Almost everything worth having works like that." },
-          "south": { "id": "6-gift-s", "layout": "prose", "text": "The Sanctuary is here for one thing only: for you to stop. If you ever put the game down for a minute to truly breathe, the game will have done its work." }
+          "south": { "id": "5-gift-s", "layout": "prose", "text": "The Sanctuary is here for one simple reason: to make you pause. If you ever leave the game for a minute just to truly breathe, the game has made your life a little better..." }
         },
         "roots-door": {
-          "north": { "id": "6-door-n", "layout": "prose", "text": "Here the prologue ends. What follows on these walls no longer explains the game. It is a book: stories from a real road, and what they taught. Walk the ring once more, and it begins." },
-          "south": { "id": "6-door-s", "layout": "prose", "text": "The way down is still here. So is the book. You can do both." }
+          "north": { "id": "5-door-n", "layout": "prose", "text": "Here the prologue ends. What follows on these walls no longer explains the game. It is a book: stories from a real road, and what they taught. Walk the ring once more, and it begins." },
+          "south": { "id": "5-door-s", "layout": "prose", "text": "To go down, you have to leave something behind. It is not a punishment: no one moves forward carrying everything. Choosing what you let go of is part of the journey, up there just as down here..." }
+        }
+      }
+    },
+    {
+      "id": "tutorial-meaning",
+      "kind": "tutorial",
+      "panels": {
+        "roots-hall": {
+          "north": { "id": "6-hall-n", "layout": "prose", "text": "This game is a mirror. Nothing here is only what it seems: every place, every wall and every creature stands for something in you. It was made so that, by playing, you find a part of yourself you had forgotten you had." },
+          "south": { "id": "6-hall-s", "layout": "prose", "text": "Under everything you believe you are, there is more. Not someone better: someone truer, who was always there. Going down here is going to meet them." }
+        },
+        "roots-step": {
+          "north": { "id": "6-step-n", "layout": "prose", "text": "The roots are where you begin: the earth, where every door is open and no projection lives. They are the part of you that is already safe, where you learn before you dare." },
+          "south": { "id": "6-step-s", "layout": "prose", "text": "Each floor below is older than the one above. First what you did yesterday; then what you felt as a child; at the bottom, what was there before you had words. Going down is going back in time, inside you." }
+        },
+        "roots-dig": {
+          "north": { "id": "6-dig-n", "layout": "prose", "text": "The first five floors grow in the shape of a tree: ten rooms joined by paths, the same shape on every floor, larger each time. Even the deep has an order, and so does a mind." },
+          "south": { "id": "6-dig-s", "layout": "prose", "text": "The fifth floor ends in a great pit. Beyond it, the rooms stop following a pattern. Some of what lies deepest in us has no map either: you cross it by walking, one room at a time." }
+        },
+        "roots-mend": {
+          "north": { "id": "6-mend-n", "layout": "prose", "text": "The floors below carry the names of Dante's circles: Limbo, the winds, the rain, the weights, the marsh. Nobody is punished in them. They are weathers you may know: waiting, being tossed about, a cold that soaks you, carrying too much, sinking." },
+          "south": { "id": "6-mend-s", "layout": "prose", "text": "Then the walls, the rivers, the ditches and the ice. The very bottom is not fire: it is cold, what froze long ago so it would stop hurting. Nobody goes down there to punish it. You go to look at it, at last." }
+        },
+        "roots-pit": {
+          "north": { "id": "6-pit-n", "layout": "prose", "text": "Under the ice there is silence. Stand still there and you are carried up, above the great tree. The deepest place and the highest one touch. To rise, sometimes all you need is to stop." },
+          "south": { "id": "6-pit-s", "layout": "prose", "text": "Above the roots a giant tree rises: the trunk, the branches, the leaves, and the sky over them. If the depth is what you carry inside, the tree is what grows out of it: what you become when you stop hiding it." }
+        },
+        "roots-bridge": {
+          "north": { "id": "6-bridge-n", "layout": "prose", "text": "Above and below are one place seen from two sides. What you clear inside changes how you live outside, and what you see from high up gives you the courage to look further down." },
+          "south": { "id": "6-bridge-s", "layout": "prose", "text": "Past the plain around the tree, the land goes on without end. So does the unknown in you: it is not empty and it is not finished. There is always more of you to explore." }
+        },
+        "roots-seal": {
+          "north": { "id": "6-seal-n", "layout": "prose", "text": "You came down here with everything you need. Practices do not give you what you lack: they wake what was asleep. That is why a practice can feel familiar the first time you hold it." },
+          "south": { "id": "6-seal-s", "layout": "prose", "text": "Your hidden potential is not a prize waiting at the end. It is in every room: behind every wall you dare to break, and in every wall you dare to mend." }
+        },
+        "roots-crates": {
+          "north": { "id": "6-crates-n", "layout": "prose", "text": "Projections wear the masks of what holds you back. Behind each mask there is strength: the fear that stops you is the same force that could carry you, turned the other way. Warm one with good intentions and it turns to your side." },
+          "south": { "id": "6-crates-s", "layout": "prose", "text": "You are not the walls, nor the projections, nor the hearts you lose. You are the one who looks, chooses and goes on. Whatever happens on the way down, that one does not break." }
+        },
+        "roots-spring": {
+          "north": { "id": "6-spring-n", "layout": "prose", "text": "Every creature down here is a gift you already have: curiosity, rest, warmth shared, lightness. You do not have to earn them. You only have to notice them, and give them a little good." },
+          "south": { "id": "6-spring-s", "layout": "prose", "text": "Who are you, really? Not the name you were given, nor what you do, nor what you fear. This game will not answer for you. It gives you places to ask, with your hands." }
+        },
+        "roots-gift": {
+          "north": { "id": "6-gift-n", "layout": "prose", "text": "Presences are the parts of you that already know the way. They do not order: they offer. The wisest voice in a person is almost always the quietest one." },
+          "south": { "id": "6-gift-s", "layout": "prose", "text": "Each run is a life in small: you begin with little, you learn, you lose, you begin again knowing more. If you can begin again here, you can begin again out there." }
+        },
+        "roots-door": {
+          "north": { "id": "6-door-n", "layout": "prose", "text": "Waking up is not a single moment. It is a road walked many times, a little further each time, like this ring of rooms. On every lap you see something that was already there." },
+          "south": { "id": "6-door-s", "layout": "prose", "text": "Walk the ring once more. The next page is about the practices, and about why this game is made the way it is." }
         }
       }
     },

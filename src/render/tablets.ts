@@ -426,10 +426,18 @@ function carveLesson(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'l
     rows.forEach((text, i) => {
       block(g, 'text', text, 352, 166 + i * band, 504, 2, { from: 30, to: 26 }, 1.18, '', SANS, 'ink.line', over);
     });
-  } else if (p.image.startsWith('training/') || p.id === '2-potion-effects-s') {
+  } else if (p.image.startsWith('training/')) {
     block(g, 'text', filled(p.text, voice), 352, 136, 504, 7, { from: 34, to: 30 }, 1.24, '', SANS, 'ink.line', over);
   } else {
-    block(g, 'text', filled(p.text, voice), 352, 136, 504, 5, { from: 34, to: 34 }, 44 / 34, '', SANS, 'ink.line', over);
+    const text = filled(p.text, voice);
+    if (text.length <= 120 && !text.includes('\n')) {
+      block(g, 'text', text, 352, 136, 504, 5, { from: 34, to: 34 }, 44 / 34, '', SANS, 'ink.line', over);
+    } else if (p.key) {
+      // Keep the text above the shortcut badge.
+      block(g, 'text', text, 352, 136, 504, 7, { from: 30, to: 24 }, 1.14, '', SANS, 'ink.line', over);
+    } else {
+      block(g, 'text', text, 352, 136, 504, 8, { from: 32, to: 24 }, 1.18, '', SANS, 'ink.line', over);
+    }
   }
   if (p.key) keyCap(g, p.key, voice, over);
 }
@@ -481,7 +489,13 @@ function carvePlate(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'pl
   oneLine(g, 'title', p.title, 468, 48, 388, { from: 48, to: 32 }, 'bold', SANS, 'ink.line', over);
   oneLine(g, 'subtitle', p.subtitle, 432, 108, 424, { from: 28, to: 22 }, 'italic', SANS, 'ink.bevel', over);
   carveRule(g, 432, 150, 424, 4);
-  block(g, 'text', filled(p.text, voice), 432, 170, 424, 6, { from: 30, to: 24 }, 40 / 30, '', SANS, 'ink.line', over);
+  const text = filled(p.text, voice);
+  if (text.length <= 150 && !text.includes('\n')) {
+    block(g, 'text', text, 432, 170, 424, 6, { from: 30, to: 24 }, 40 / 30, '', SANS, 'ink.line', over);
+  } else {
+    // When the plate has a note, keep all eight lines above its band at y=408.
+    block(g, 'text', text, 432, 170, 424, 8, { from: p.note ? 26 : 30, to: 22 }, 1.14, '', SANS, 'ink.line', over);
+  }
   if (p.note) {
     diamond(g, 442, 424, 8);
     oneLine(g, 'note', p.note, 458, 408, 398, { from: 24, to: 20 }, 'bold', SANS, 'ink.line', over);
@@ -529,11 +543,24 @@ function carveImage(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'im
   const loaded = images.image(p.image);
   const ref = resolveImage(p.image);
   const natural: Size | undefined = loaded ? ref?.kind === 'achievement' ? { w: ref.w, h: ref.h } : { w: loaded.naturalWidth, h: loaded.naturalHeight } : undefined;
-  const frame = imageFrame(natural, p.caption !== undefined);
+  const caption = p.caption;
+  const multiline = caption?.includes('\n') ?? false;
+  const range = { from: IMAGE_CAPTION.from, to: IMAGE_CAPTION.to };
+  const fit = multiline && caption !== undefined
+    ? fitBlock(caption, IMAGE_CAPTION.w, 3, range, measurer(g, 'bold', SANS)) : undefined;
+  const extra = fit ? Math.min(fit.lines.length - 1, 2) * 28 : 0;
+  const frame = imageFrame(natural, caption !== undefined, extra);
   if (!framedImage(g, p.image, frame.x, frame.y, frame.w, frame.h, images)) missing.push(p.image);
-  // a caption carries no placeholders (the validator refuses braces outside lesson and plate text), so it is drawn as written
-  if (p.caption !== undefined) {
-    oneLine(g, 'caption', p.caption, IMAGE_CAPTION.cx, IMAGE_CAPTION.top, IMAGE_CAPTION.w, { from: IMAGE_CAPTION.from, to: IMAGE_CAPTION.to }, 'bold', SANS, 'ink.line', over, 'center');
+  if (caption !== undefined) {
+    if (fit) {
+      if (!fit.fits) over.push('caption');
+      font(g, 'bold', fit.px, SANS);
+      g.textAlign = 'center';
+      carveLines(g, fit.lines.slice(0, 3), IMAGE_CAPTION.cx, IMAGE_CAPTION.top - extra, 28, 'ink.line');
+      g.textAlign = 'left';
+    } else {
+      oneLine(g, 'caption', caption, IMAGE_CAPTION.cx, IMAGE_CAPTION.top, IMAGE_CAPTION.w, range, 'bold', SANS, 'ink.line', over, 'center');
+    }
   }
 }
 
@@ -542,7 +569,18 @@ function carveImage(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'im
  * It carries no page number and no frame of its own: the slab is the frame.
  */
 function carveTitle(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'title' }>, over: string[]) {
+  if (!p.text.includes('\n')) {
   oneLine(g, 'text', p.text, 448, 236, 744, { from: 84, to: 36 }, 'bold', SERIF, 'ink.line', over, 'center');
+    return;
+  }
+  const fit = fitBlock(p.text, 744, 4, { from: 76, to: 28 }, measurer(g, 'bold', SERIF));
+  if (!fit.fits) over.push('text');
+  const lh = Math.round(fit.px * 1.14);
+  const lines = fit.lines.slice(0, 4);
+  font(g, 'bold', fit.px, SERIF);
+  g.textAlign = 'center';
+  carveLines(g, lines, 448, (512 - (lines.length - 1) * lh - fit.px) / 2, lh, 'ink.line');
+  g.textAlign = 'left';
 }
 
 function carveQuote(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'quote' }>, voice: PanelVoice, over: string[]) {

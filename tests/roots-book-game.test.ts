@@ -316,7 +316,7 @@ describe('the easy layout’s remembered panels', () => {
     const a = openAt(2);
     const rooms = floor0(true);
     a.keeper.update(a.wall.sink);
-    expect(last(a.wall.calls, DIG, 'south')?.id).toBe('easy-dig-s');
+    expect(last(a.wall.calls, DIG, 'south')?.id).toBe(panelAt(book, 2, DIG, 'south', 'easy').id);
     expect(last(a.wall.calls, DIG, 'north')?.id).toBe(panelAt(book, 2, DIG, 'north', 'easy').id);
     walk(a.keeper, rooms, LAP_BACK);
     expect(a.keeper.shown).toBe(1);
@@ -446,7 +446,7 @@ describe('the whole flow in one chain: walk, die, the next run on page 2, a reve
     const onPage2 = recorder();
     next.update(onPage2.sink);
     expect(onPage2.calls).toHaveLength(22);
-    expect(last(onPage2.calls, 'roots-dig', 'south')!.id).toBe('easy-dig-s');
+    expect(last(onPage2.calls, 'roots-dig', 'south')!.id).toBe(panelAt(book, 2, 'roots-dig', 'south', 'easy').id);
 
     walk(next, floor0(true), LAP_BACK);
     expect(next.shown).toBe(1);
