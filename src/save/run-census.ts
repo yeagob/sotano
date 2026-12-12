@@ -56,7 +56,7 @@ export const GAME_CENSUS: Readonly<Record<string, CensusEntry>> = {
   solidBreath: D('short, continuous exposure to recompute from restored solids; the voxel edits and player health are saved'),
   sandFall: D('falling sand settles again'), spheres: D('freeze spheres melt'), tempWater: D('temporary water'),
   iceWalls: D('ice walls melt'), boundarySpoke: D('once per break'), inPortal: D(FX), wallsLoading: D(FX), wallsToken: D(FX),
-  rawBand: D('last frame'), treeStoryNow: D('last frame'), outerZoneNow: D('last frame'), bedrockSides: D('last frame'), fallLost: D('a toast count'),
+  rawBand: D('last frame'), surfaceReached: D('session latch; profile award remains persisted'), hellReached: D('session latch; profile award remains persisted'), treeStoryNow: D('last frame'), outerZoneNow: D('last frame'), bedrockSides: D('last frame'), fallLost: D('a toast count'),
   underground: D('a passage from the sky; the sky is not saved (§4)'), photoTaken: D('the album ids count'),
   // The Ego realm is the deliberate exception: a checkpoint against the frozen Roots baseline.
   isolatedEgoTest: D('Preview-only scratch room; never enrolls, resumes, writes or exports an actual save'),
