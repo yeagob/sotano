@@ -14,6 +14,8 @@ export const SAND_FALL_CAP = 4096;
 export const SAND_FALL_INTERVAL = 1 / 20;
 interface SandStep {
   readonly dt: number;
+  /** A pursuing worm may undercut the player, but its sand cannot close across the escape volume. */
+  readonly keepPlayerGap?: boolean;
   readonly excavated: (x: number, y: number, z: number, material: number) => void;
   readonly settled: (x: number, y: number, z: number) => void;
 }
@@ -114,7 +116,7 @@ export class SandFall {
       const [x, y, z] = work[i];
       if (arrivals?.has(key(x, y, z)) || w.get(x, y, z) !== MAT.sand || w.get(x, y - 1, z) !== AIR) continue;
       const supported = w.get(x, y - 2, z) !== AIR;
-      if (!modern && blocked?.(x, y - 1, z)) { this.push(x, y, z); continue; }
+      if ((!modern || modern.keepPlayerGap) && blocked?.(x, y - 1, z)) { this.push(x, y, z); continue; }
       w.set(x, y - 1, z, MAT.sand);
       if (w.get(x, y - 1, z) !== MAT.sand) continue;
       // the vacated cell wakes the sand above it through the world's change callback (or here, without one)

@@ -274,6 +274,7 @@ import { SkyWorld } from '../sky/world/sky-world';
 import type { Rng } from '../core/rng';
 import { CourseRunner } from '../world/course';
 import { SandWorm, WORM, crushDamage } from '../entities/sand-worm';
+import type { WormImpulse } from '../entities/worm-escape';
 import { wormSlot, wormRideNotice } from './worm-feedback';
 import { IceGiants, wardenFootstepShake } from '../entities/ice-giants';
 import { IceGiantsView } from '../render/ice-giants-view';
@@ -3873,7 +3874,7 @@ export class Game {
     let cut: Impact | undefined, rest: Impact | undefined;
     const hearCut = this.time >= this.wormCutFxAt, hearRest = this.time >= this.sandSettleFxAt;
     this.sandFall.step(this.world, undefined, blocked, excavates, {
-      dt,
+      dt, keepPlayerGap: this.worm?.protectsSandFootprint(b),
       excavated: (x, y, z, m) => { if (hearCut) cut = close(x, y, z, m, 30, cut); },
       settled: (x, y, z) => { if (hearRest) rest = close(x, y, z, MAT.sand, 18, rest); },
     });
@@ -3938,8 +3939,10 @@ export class Game {
       if (hit.kind === 'strike') {
         if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.strikePush[0], WORM.strikePush[1], dz / l * WORM.strikePush[0]);
       } else if (hit.kind === 'bite') {
+        // Even an invulnerable player (including Irimi) can leave the mouth without being captured by a plate.
+        w.releasePlayer();
         sfx.kick();
-        if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.player.push(dx / l * WORM.bitePush[0], WORM.bitePush[1], dz / l * WORM.bitePush[0]);
+        if (this.damageActor(this.player, hit.points, 'contact', 'worm', 'world')) this.wormReleasePush(hit.impulse);
       } else {
         sfx2.boom();
         this.hud.shake(1);
@@ -4002,6 +4005,16 @@ export class Game {
     }
   }
 
+  private wormReleasePush(force: WormImpulse): void {
+    const p = this.player;
+    if (p.dead || p.dashT > 0) return; // don't interrupt active Irimi or lock the controls
+    const b = p.body, length = Math.hypot(force.x, force.z) || 1;
+    const dx = force.x / length, dz = force.z / length;
+    // The bite defeats opposing momentum and downward speed, not independent steering.
+    const inward = Math.min(0, b.vx * dx + b.vz * dz);
+    p.push(force.x - dx * inward, Math.max(0, force.y - b.vy), force.z - dz * inward);
+  }
+
   /**
    * After the body moved: the back holds it up; the dismount gives Prescience and the achievement. On a tame head the
    * jump control is the worm's (#648): a press lifts its head a step, held it steps off (the dismount), and so does the crouch.
@@ -4021,6 +4034,8 @@ export class Game {
       if (h) this.particles.burstRamp(h.x, h.top - WORM.radius, h.z, mat(MAT.sand).colors, 14, 3, .1);
     }
     const ride = w.support(this.player.body, seat === 'stepOff');
+    const rescue = w.takeRescue();
+    if (rescue) this.wormReleasePush(rescue);
     // the tame card speaks for the moment it is tamed: no piloting toast over it (#648)
     const notice = wormRideNotice(wasSeated, w.seated, ride, this.wormTameCard);
     if (w.seated || !w.tamed) this.wormTameCard = false;
