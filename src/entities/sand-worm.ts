@@ -7,7 +7,7 @@
 // as a drawn body: it never writes a block while it moves, so the mesher never sees it. The only blocks it touches are
 // the crack line it breaks before it leaps (CRACK_CELLS cells, one at a time).
 //
-//   hidden ── the player stands in the basin ──▶ telegraph (the ground cracks in a line toward the rising point)
+//   hidden ── the player calls through desert vibrations ──▶ telegraph (the ground cracks in a line toward the rising point)
 //   telegraph ──▶ the opening (#648): the first surfacing of a run is always the cobra; each later one is chosen by
 //     wormOpening() from the worm's seeded stream, the cobra or the leap
 //   rear ──▶ aim ──▶ crush ──▶ recover (the cobra crush: the head rises out of the sand, rears and falls) ──▶ cruise
@@ -22,6 +22,9 @@
 // do nothing at all. The swallowed blasts are a count of their own: they never touch the calm.
 // Stepping off a tame worm onto the ground is the dismount.
 
+import { STAT_LIMITS } from '../core/stats';
+import { JUMP_V, WALK } from '../physics/jump';
+import { RUN_SPEED } from './stance';
 import { boxHits, horizontalSweepHits } from '../physics/voxel-collide';
 import { WORM_STEER_R } from '../world/worm-desert';
 
@@ -45,9 +48,10 @@ export const WORM = {
   /** The telegraph: seconds, cracked cells, blocks between two cracks, how far from the player the head rises. */
   telegraphS: 4.5, crackCells: 12, crackStep: 2, emergeDist: 24,
   /**
-   * The appearance (owner): seconds the player stays in the desert before the worm's ambush begins, counted while they
-   * are in it and reset when they leave; the first appearance of a run waits a few seconds longer.
+   * First-call budget (seeded seconds), faster during real footsteps. Later wild ambushes keep
+   * their shorter budget, and a killed worm still uses its separate return clock.
    */
+  firstWaitMin: 120, firstWaitMax: 180, walkRate: 1.5, maxWalkRate: 2, jumpCredit: 10, maxImpactCredit: 30,
   firstWaitS: 35, waitS: 30,
   /** The bite window (owner): after it surfaces the worm swims in bite mode for a seeded 25 to 45 s, then sinks. */
   biteWindowMin: 25, biteWindowMax: 45,
@@ -110,6 +114,16 @@ export const WORM = {
  * steps off (#648). Every one is mapped on keyboard and mouse, gamepad and touch (tests/sand-worm.test.ts reads them in
  * BINDINGS).
  */
+export const WORM_MAX_WALK_SPEED = WALK * STAT_LIMITS.moveSpeed[1] * RUN_SPEED;
+
+/** Real speed, not the desired input velocity. Slow footsteps build less vibration; the fastest sustained run caps it. */
+export function wormWalkRate(speed: number): number {
+  if (speed <= 0 || !Number.isFinite(speed)) return 0;
+  if (speed <= WALK) return WORM.walkRate * speed / WALK;
+  const fraction = Math.min(1, (speed - WALK) / (WORM_MAX_WALK_SPEED - WALK));
+  return WORM.walkRate + (WORM.maxWalkRate - WORM.walkRate) * fraction;
+}
+
 export const RIDE_CONTROLS = { climb: ['move', 'jump'], calm: ['cast', 'polarity'], steer: ['move', 'look'], rise: ['jump'], dismount: ['jump', 'crouch'] } as const;
 
 /** What the jump and crouch controls did on a tame head this step: nothing, a rise of the head, or the step off. */
@@ -163,6 +177,9 @@ export interface WormHost {
   excavatesLandmarks?: boolean;
   footing?(x: number, y: number, z: number): "sand" | "diamond" | "other";
   returnDraw?(appearance: number): number;
+  firstCallDraw?(): number;
+  /** Where the head can swim without putting its body across the biome edge. */
+  habitat?(x: number, z: number): boolean;
   guardianRipple?(x: number, y: number, z: number): void;
   isSand?(x: number, y: number, z: number): boolean;
   /** A worm separating from a non-rider may not sweep a standing body through terrain. */
@@ -211,13 +228,13 @@ export class SandWorm {
   /** The dismount was paid: the worm leaves for good this run. */
   rewarded = false;
   rider: Rider | null = null;
-  /** Seconds the player has stayed in the desert toward the next appearance (reset when they leave, and after each). */
+  /** Summoning credit toward the next wild appearance (reset outside call range and after each). */
   walked = 0;
   private sanctuary = false;
   private returnRemaining: number | undefined;
   private previousFeet: [number, number] | null = null;
   private rippleAt = 0;
-  /** Appearances so far this run: the first waits FIRST_WAIT_S, the later ones WAIT_S. */
+  /** Appearances so far this run. */
   appearances = 0;
   /** The bite window of each surfacing, in order (seconds, seeded): the run's record of them. */
   readonly windows: number[] = [];
@@ -248,7 +265,14 @@ export class SandWorm {
   /** Which way the body last met the edge of the basin: steering pressed outward against it (toasts, tests). */
   heldAtEdge = false;
 
-  constructor(private readonly host: WormHost, readonly cx: number, readonly cz: number) {}
+  private readonly firstWait: number;
+
+  constructor(private readonly host: WormHost, readonly cx: number, readonly cz: number) {
+    // The game uses a separate seed fork, so neither the arrival clock nor loading a save advances attack RNG.
+    this.firstWait = host.firstCallDraw
+      ? WORM.firstWaitMin + (WORM.firstWaitMax - WORM.firstWaitMin) * host.firstCallDraw()
+      : WORM.firstWaitS;
+  }
 
   /** Whether the worm is quiet enough for a run save (RUN-SAVE §4): hidden under the sand, gone or dead, nobody riding. */
   get calm(): boolean {
@@ -291,7 +315,7 @@ export class SandWorm {
     return s === 'breach' || s === 'cruise' || s === 'dive' || s === 'rear' || s === 'aim' || s === 'crush' || s === 'recover';
   }
   /** The seconds the next appearance waits for (the player in the desert). */
-  get waitNeeded(): number { return this.appearances === 0 ? WORM.firstWaitS : WORM.waitS; }
+  get waitNeeded(): number { return this.appearances === 0 ? this.firstWait : WORM.waitS; }
   /** The seconds between two bites now: slow at the window's start, faster as it runs. */
   get bitePeriod(): number {
     const k = this.window > 0 ? Math.min(1, this.upFor / this.window) : 0;
@@ -311,7 +335,7 @@ export class SandWorm {
 
   /**
    * One step (`update`). `body` is the player's (null when the player is not in this world); `inDesert`: its feet stand
-   * in the basin. The blows of the step are in `hits` (the game deals them).
+   * in the desert. The blows of the step are in `hits` (the game deals them).
    */
   /** Each plate's velocity on the ground (blocks a second), measured each step: what a body that jumps off it keeps. */
   private segVel: [number, number][] = [];
@@ -322,7 +346,7 @@ export class SandWorm {
 
   private returnDelay(): number { return 120 + 60 * (this.host.returnDraw?.(this.appearances) ?? this.host.random()); }
 
-  update(dt: number, body: WormBody | null, inDesert: boolean, walkingInput = true): void {
+  update(dt: number, body: WormBody | null, inDesert: boolean, walkingInput = true, canCall = inDesert): void {
     this.clock += dt;
     this.t += dt;
     this.hits = [];
@@ -333,9 +357,10 @@ export class SandWorm {
     if (foot === 'sand') this.sanctuary = false;
     const distance = this.previousFeet && body ? Math.hypot(body.x - this.previousFeet[0], body.z - this.previousFeet[1]) : 0;
     this.previousFeet = body ? [body.x, body.z] : null;
+    const moving = !!body?.onGround && walkingInput && distance > .0001 && distance < Math.max(1, dt * 30);
     switch (this.state) {
       case 'dead':
-        if (this.returnRemaining !== undefined && foot === 'sand' && walkingInput && distance > .0001 && distance < Math.max(1, dt * 30)) {
+        if (this.returnRemaining !== undefined && canCall && foot === 'sand' && moving) {
           this.returnRemaining = Math.max(0, this.returnRemaining - dt);
           if (!this.returnRemaining && body && !this.tamed) {
             this.returnRemaining = undefined; this.segs = []; this.trail = []; this.rider = null;
@@ -359,9 +384,11 @@ export class SandWorm {
           break;
         }
         if (this.state === 'gone') break;
-        // the appearance: the player's time in the desert, reset when they leave it
-        if (!this.sanctuary && body && inDesert) this.walked += dt; else this.walked = 0;
-        if (!this.sanctuary && !this.rewarded && body && inDesert && body.onGround && this.walked >= this.waitNeeded) this.startTelegraph(body);
+        if (this.sanctuary || !body || !canCall) this.walked = 0;
+        else if (!this.host.firstCallDraw) this.walked += dt; // the original basin-only host
+        else if (moving) this.walked = Math.min(this.waitNeeded, this.walked + dt * wormWalkRate(distance / dt));
+        if (!this.sanctuary && !this.rewarded && body?.onGround && canCall && this.walked >= this.waitNeeded)
+          this.startTelegraph(body);
         break;
       case 'telegraph': {
         const due = Math.min(this.crackLine.length, Math.floor(this.t / (WORM.telegraphS * 0.85) * this.crackLine.length));
@@ -397,7 +424,8 @@ export class SandWorm {
         break;
       case 'dive': {
         const h = this.head, speed = this.tamed ? WORM.tameSpeed : WORM.speed;
-        const x = h.x + Math.cos(this.heading) * speed * dt, z = h.z + Math.sin(this.heading) * speed * dt;
+        const [x, z] = this.host.habitat ? this.habitatStep(h, speed * dt) :
+          [h.x + Math.cos(this.heading) * speed * dt, h.z + Math.sin(this.heading) * speed * dt];
         this.moveHead(x, Math.max(this.underY(x, z) - this.length, h.y - WORM.diveRate * dt * 3), z);
         const tail = this.segs[this.segs.length - 1];
         if (tail && tail.top < this.host.ground(tail.x, tail.z) - 2) {
@@ -464,6 +492,16 @@ export class SandWorm {
     }
   }
 
+  /** The player's actual landing callback (once after all air jumps, with pre-collision downward speed). */
+  landing(fallSpeed: number, foot: ReturnType<NonNullable<WormHost['footing']>>): void {
+    if (!this.host.firstCallDraw || this.state !== 'hidden' || this.tamed || this.rewarded || this.rider ||
+        !Number.isFinite(fallSpeed) || fallSpeed <= 2 || foot === 'diamond') return;
+    if (foot === 'sand') this.sanctuary = false;
+    if (this.sanctuary) return;
+    const credit = Math.min(WORM.maxImpactCredit, Math.round(WORM.jumpCredit * fallSpeed / JUMP_V));
+    this.walked = Math.min(this.waitNeeded, this.walked + credit);
+  }
+
   private startTelegraph(body: WormBody) {
     let a = this.host.random() * Math.PI * 2;
     let dx = Math.cos(a), dz = Math.sin(a);
@@ -475,7 +513,8 @@ export class SandWorm {
     this.opening = wormOpening(this.appearances + 1, () => this.host.random());
     // the leap also lands in the basin
     const leap = WORM.breachLen - WORM.emergeDist;
-    if (far(ex, ez) || far(ex - dx * line, ez - dz * line) || (this.opening === 'breach' && far(body.x + dx * leap, body.z + dz * leap))) {
+    if (!this.host.habitat && (far(ex, ez) || far(ex - dx * line, ez - dz * line) ||
+        (this.opening === 'breach' && far(body.x + dx * leap, body.z + dz * leap)))) {
       const l = this.fromCentre(body.x, body.z) || 1;
       dx = (body.x - this.cx) / l; dz = (body.z - this.cz) / l;
       if (l < 1) { dx = 1; dz = 0; }
@@ -489,6 +528,7 @@ export class SandWorm {
     for (let i = WORM.crackCells - 1; i >= 0; i--)
       this.crackLine.push([Math.floor(this.emerge[0] - dx * i * WORM.crackStep), Math.floor(this.emerge[1] - dz * i * WORM.crackStep)]);
     this.cracked = 0;
+    this.target = null;
     this.appearances++;
     this.walked = 0;
     this.enter('telegraph');
@@ -536,7 +576,10 @@ export class SandWorm {
   private cobra(dt: number, body: WormBody | null) {
     const c = WORM.cobra, h = this.head;
     const ease = (k: number) => k * k * (3 - 2 * k);
-    const track = () => { if (body) this.cobraTarget = [body.x, body.z]; };
+    const track = () => {
+      if (body && (!this.host.habitat || (Math.hypot(body.x - this.emerge[0], body.z - this.emerge[1]) <= 70 &&
+          this.host.habitat(body.x, body.z)))) this.cobraTarget = [body.x, body.z];
+    };
     if (this.state === 'rear' || this.state === 'aim') track();
     const [tx, tz] = this.cobraTarget;
     if (this.state === 'rear') {
@@ -574,7 +617,9 @@ export class SandWorm {
       }
     } else {
       const k = Math.min(1, this.t / c.recoverS), y = this.swimY(h.x, h.z);
-      this.moveHead(h.x + Math.cos(this.heading) * WORM.speed * dt, h.y + (y - h.y) * Math.min(1, k + dt * 2), h.z + Math.sin(this.heading) * WORM.speed * dt);
+      const [x, z] = this.host.habitat ? this.habitatStep(h, WORM.speed * dt) :
+        [h.x + Math.cos(this.heading) * WORM.speed * dt, h.z + Math.sin(this.heading) * WORM.speed * dt];
+      this.moveHead(x, h.y + (y - h.y) * Math.min(1, k + dt * 2), z);
       if (k >= 1) this.enter('cruise');
     }
   }
@@ -603,7 +648,9 @@ export class SandWorm {
     if (this.opening === 'breach') { this.enter('breach'); return; }
     this.cobraFrom = { ...this.head };
     // the player it rose for, or straight ahead along the crack line when there is none
-    this.cobraTarget = body ? [body.x, body.z] : [ex + dx * WORM.emergeDist, ez + dz * WORM.emergeDist];
+    this.cobraTarget = [ex + dx * WORM.emergeDist, ez + dz * WORM.emergeDist];
+    if (body && (!this.host.habitat || (Math.hypot(body.x - ex, body.z - ez) <= 70 && this.host.habitat(body.x, body.z))))
+      this.cobraTarget = [body.x, body.z];
     this.marker = null;
     this.enter('rear');
   }
@@ -613,6 +660,22 @@ export class SandWorm {
     this.steerTo = Math.hypot(dx, dz) > 0.2 ? Math.atan2(dz, dx) : null;
   }
 
+  /** Step within the warped desert. When blocked, slide toward the nearest legal heading, not back to the basin. */
+  private habitatStep(h: Point, length: number): [number, number] {
+    const legal = this.host.habitat!;
+    for (const turn of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) {
+      const heading = this.heading + turn * Math.PI / 6;
+      const x = h.x + Math.cos(heading) * length, z = h.z + Math.sin(heading) * length;
+      if (legal(x, z)) {
+        this.heading = heading;
+        this.heldAtEdge ||= turn !== 0;
+        return [x, z];
+      }
+    }
+    this.heldAtEdge = true;
+    return [h.x, h.z];
+  }
+
   private swim(dt: number) {
     const h = this.head;
     let want = this.heading;
@@ -620,20 +683,32 @@ export class SandWorm {
       if (this.steerTo !== null) want = this.steerTo;
     } else {
       if (!this.target || Math.hypot(this.target[0] - h.x, this.target[1] - h.z) < 14) {
-        const a = this.host.random() * Math.PI * 2, r = Math.sqrt(this.host.random()) * WORM_STEER_R * 0.6;
-        this.target = [this.cx + Math.cos(a) * r, this.cz + Math.sin(a) * r];
+        const a = this.host.random() * Math.PI * 2, spread = Math.sqrt(this.host.random());
+        if (this.host.habitat) {
+          const r = 28 + spread * 58;
+          const x = h.x + Math.cos(a) * r, z = h.z + Math.sin(a) * r;
+          // Fall back to the same direction of travel if the proposed goal is outside the biome.
+          this.target = this.host.habitat(x, z) ? [x, z] : [h.x + 30 * Math.cos(this.heading), h.z + 30 * Math.sin(this.heading)];
+        } else {
+          const r = spread * WORM_STEER_R * 0.6;
+          this.target = [this.cx + Math.cos(a) * r, this.cz + Math.sin(a) * r];
+        }
       }
       want = Math.atan2(this.target[1] - h.z, this.target[0] - h.x);
     }
-    want = this.confine(h.x, h.z, want);
+    if (!this.host.habitat) want = this.confine(h.x, h.z, want);
+    else this.heldAtEdge = false;
     const diff = Math.atan2(Math.sin(want - this.heading), Math.cos(want - this.heading));
     const turn = this.tamed ? WORM.tameTurn : WORM.turn;
     this.heading += Math.max(-turn * dt, Math.min(turn * dt, diff));
     const speed = this.tamed ? WORM.tameSpeed : WORM.speed;
     let x = h.x + Math.cos(this.heading) * speed * dt, z = h.z + Math.sin(this.heading) * speed * dt;
     // the desert's edge is a wall: the head is held on the steering circle, and slides along it
-    const r = this.fromCentre(x, z);
-    if (r > WORM_STEER_R) { x = this.cx + (x - this.cx) * WORM_STEER_R / r; z = this.cz + (z - this.cz) * WORM_STEER_R / r; }
+    if (this.host.habitat) [x, z] = this.habitatStep(h, speed * dt);
+    else {
+      const r = this.fromCentre(x, z);
+      if (r > WORM_STEER_R) { x = this.cx + (x - this.cx) * WORM_STEER_R / r; z = this.cz + (z - this.cz) * WORM_STEER_R / r; }
+    }
     // the rider's rise (#648): held a moment at its height, then the head falls back to swimming
     const R = WORM.raise;
     if (!this.seated) this.lift = 0;
