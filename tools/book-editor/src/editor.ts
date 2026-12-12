@@ -4,9 +4,10 @@
 // which holds the Gemini key (server.mjs).
 
 import {
-  BUDGET, BookValidationError, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
-  quoteSource, validateBook, type Book, type FileLayout, type Lang, type Panel, type RoomKey, type Side,
+  BOOK_SLOT_MAP, BUDGET, BookValidationError, KEY_ACTIONS, PLACEHOLDER_ACTIONS, ROOM_KEYS, bookRefs, measuredLength, panelAt,
+  quoteSource, readingBook, validateBook, type Book, type FileLayout, type Lang, type Panel, type RoomKey, type Side,
 } from '../../../src/content/book';
+import { GUIDE_FIRST, GUIDE_PAGES, guideText } from '../../../src/content/book/achievement-guide';
 import { BESTIARY_PORTRAITS, LESSON_IMAGES, knownImageIds, resolveImage } from '../../../src/content/book/images';
 import type { Device } from '../../../src/input/bindings';
 import { PANEL_H, PANEL_W, panelImageIds } from '../../../src/render/panel-layout';
@@ -77,6 +78,30 @@ const LAYOUT_NAME: Record<FileLayout, string> = {
 const snapshot = () => JSON.stringify(S.pair);
 const book = (lang: Lang) => S.pair[lang];
 const pageCount = () => S.pair.en.pages.length;
+// Negative selections identify generated spreads; authored selections keep their file numbers,
+// so editing, history, Publish and old saved editor positions never renumber the book.
+const generated = (page: PageSel) => typeof page === 'number' && page < 0;
+const readingNumber = (page: number) => generated(page) ? GUIDE_FIRST - page - 1
+  : page >= GUIDE_FIRST ? page + GUIDE_PAGES : page;
+function navigationPages(): PageSel[] {
+  return [
+    ...S.pair.en.pages.slice(0, GUIDE_FIRST - 1).map((_, i) => i + 1),
+    ...Array.from({ length: GUIDE_PAGES }, (_, i) => -i - 1),
+    ...S.pair.en.pages.slice(GUIDE_FIRST - 1).map((_, i) => i + GUIDE_FIRST),
+    'easy',
+  ];
+}
+const generatedPanel = (lang: Lang, ref: SlotRef): Panel => {
+  const b = readingBook(book(lang) as unknown as Book);
+  return panelAt(b, readingNumber(ref.page as number), BOOK_SLOT_MAP[ref.room], ref.side, 'easy');
+};
+const cardId = (ref: SlotRef) => generated(ref.page) ? generatedPanel('en', ref).id : idFor(ref);
+function generatedMatches(ref: SlotRef, text: string) {
+  const p = generatedPanel('en', ref);
+  if (p.layout !== 'image') return false;
+  const id = p.id.slice(6);
+  return [id, ...LANGS.flatMap(l => Object.values(guideText(id, l)))].some(t => t.toLocaleLowerCase().includes(text.toLocaleLowerCase()));
+}
 const isDirty = () => formatted().en !== S.disk.en.text || formatted().es !== S.disk.es.text;
 
 let formatCache: { snap: string; out: Record<Lang, string> } | undefined;
@@ -150,6 +175,7 @@ const LAYOUT_OF_PAGE = (page: PageSel) => (page === 1 ? 'teaching' : 'easy');
 
 /** What a slot shows in the game: its own panel, or what it falls back to, and from where. */
 function shownPanel(lang: Lang, ref: SlotRef): { panel: Panel; own: boolean; from?: string } {
+  if (generated(ref.page)) { const panel = generatedPanel(lang, ref); return { panel, own: panel.layout !== 'blank', from: 'blank slab' }; }
   const b = book(lang);
   const own = panelOf(b, ref);
   if (own) return { panel: own as unknown as Panel, own: true };
@@ -171,7 +197,7 @@ function carve(canvas: HTMLCanvasElement, panel: Panel, page: PageSel, lang: Lan
   const g = canvas.getContext('2d')!;
   g.clearRect(0, 0, PANEL_W, PANEL_H);
   try {
-    return carvePanel(g, panel, page === 'easy' ? 1 : page, { lang, device });
+    return carvePanel(g, panel, page === 'easy' ? 1 : generated(page) ? readingNumber(page) : page, { lang, device });
   } catch (e) {
     g.fillStyle = '#300'; g.fillRect(0, 0, PANEL_W, PANEL_H);
     g.fillStyle = '#f88'; g.font = '28px sans-serif'; g.fillText(`Cannot carve: ${String(e).slice(0, 60)}`, 30, 260);
@@ -188,10 +214,14 @@ function carveCached(canvas: HTMLCanvasElement, panel: Panel, page: PageSel, lan
   const report = carve(canvas, panel, page, lang, device);
   cached._key = key; cached._report = report;
   // an image is asked for once: a pending image (no file) stays missing and is drawn as the placeholder
-  const ids = report.missing.filter(id => !requestedImages.has(id));
+  const ids = report.missing.filter(id => panelImages.state(id) === 'loading' && !requestedImages.has(id));
   if (ids.length) {
     ids.forEach(id => requestedImages.add(id));
-    void panelImages.preload(ids).then(() => { invalidateCarvings(); renderGrid(); renderPreviews(); });
+    void panelImages.preload(ids).then(() => {
+      if (generated(page)) ids.forEach(id => requestedImages.delete(id));
+      invalidateCarvings(); renderGrid();
+      if (generated(S.page)) renderInspector(); else renderPreviews();
+    });
   }
   return report;
 }
@@ -207,10 +237,11 @@ const devicesFor = (p: Panel): boolean =>
 function renderTop() {
   const jump = $<HTMLSelectElement>('#jump');
   const want = String(S.page);
-  if (jump.options.length !== pageCount() + 1 || jump.dataset.sig !== S.pair.en.pages.map(p => p.id).join('|')) {
+  if (jump.options.length !== pageCount() + GUIDE_PAGES + 1 || jump.dataset.sig !== S.pair.en.pages.map(p => p.id).join('|')) {
     jump.replaceChildren(
-      ...S.pair.en.pages.map((p, i) => el('option', { value: String(i + 1) }, `${i + 1} · ${p.id}`)),
-      el('option', { value: 'easy' }, 'Remembered panels (easy)'),
+      ...navigationPages().map(page => el('option', { value: String(page) }, page === 'easy'
+        ? 'Remembered panels (easy)' : generated(page) ? `Achievements ${-page} / ${GUIDE_PAGES}`
+        : `${page} · ${S.pair.en.pages[page - 1].id}`)),
     );
     jump.dataset.sig = S.pair.en.pages.map(p => p.id).join('|');
   }
@@ -239,17 +270,24 @@ function renderPageList() {
     let hit = false;
     if (q) {
       const ql = q.toLocaleLowerCase();
-      hit = label.toLocaleLowerCase().includes(ql) || String(page) === q || allSlots(page).some(r => panelMatches(S.pair, r, q));
+      hit = label.toLocaleLowerCase().includes(ql) || String(page) === q || allSlots(page).some(r => generated(page) ? generatedMatches(r, q) : panelMatches(S.pair, r, q));
     }
     const li = el('li', {
       class: [S.page === page ? 'on' : '', pageHasProblem(page) ? 'bad' : '', hit ? 'hit' : ''].join(' '),
       onclick: () => goto(page),
       title: label,
-    }, el('span', { class: 'n' }, page === 'easy' ? '↺' : String(page)), el('span', { class: 'pid' }, label), el('span', { class: 'meta' }, meta));
+    }, el('span', { class: 'n' }, page === 'easy' ? '↺' : generated(page) ? `★${-page}` : String(page)), el('span', { class: 'pid' }, label), el('span', { class: 'meta' }, meta));
     if (q && !hit) li.style.opacity = '.35';
     return li;
   };
   S.pair.en.pages.forEach((p, i) => {
+    if (i === GUIDE_FIRST - 1) {
+      items.push(el('li', { class: 'sep' }, 'Achievement guide · Logros'));
+      for (let n = 1; n <= GUIDE_PAGES; n++) {
+        const own = allSlots(-n).filter(r => generatedPanel('en', r).layout !== 'blank').length;
+        items.push(pageItem(-n, `Achievements ${n} / ${GUIDE_PAGES}`, String(own)));
+      }
+    }
     if (i === tutorials) items.push(el('li', { class: 'sep' }, `The book (${tutorials + 1}–${pageCount()})`));
     const own = allSlots(i + 1).filter(r => panelOf(S.pair.en, r)).length;
     items.push(pageItem(i + 1, p.id, `${own}${p.blank ? ' · blank' : ''}`));
@@ -259,6 +297,7 @@ function renderPageList() {
   list.replaceChildren(...items);
   list.querySelector('li.on')?.scrollIntoView({ block: 'nearest' });
   const index = typeof S.page === 'number' ? S.page - 1 : -1;
+  $<HTMLButtonElement>('#page-add').disabled = generated(S.page);
   $<HTMLButtonElement>('#page-up').disabled = index <= 0;
   $<HTMLButtonElement>('#page-down').disabled = index < 0 || index >= pageCount() - 1;
   $<HTMLButtonElement>('#page-del').disabled = index <= 0;
@@ -273,6 +312,14 @@ function renderPageHead() {
     head.replaceChildren(
       el('h1', {}, 'Remembered panels'),
       el('div', { class: 'hint' }, 'Shown in the easy layout (pages 2 and on) where a page leaves the slot out and page 1’s lesson names an exercise the easy room no longer holds. No quotes here.'),
+    );
+    return;
+  }
+  if (generated(S.page)) {
+    head.replaceChildren(
+      el('h1', {}, `Achievements ${-S.page} / ${GUIDE_PAGES}`),
+      el('button', { onclick: () => openGallery() }, 'Gallery ↗'),
+      el('div', { class: 'hint' }, 'Generated from the achievement catalogue. Click a wall panel to read its name and how to unlock it.'),
     );
     return;
   }
@@ -321,7 +368,7 @@ function buildGrid() {
   const kids: HTMLElement[] = [el('div'), el('div', { class: 'colhead' }, 'North wall'), el('div', { class: 'colhead' }, 'South wall')];
   cells = new Map();
   for (const room of ROOM_KEYS) {
-    const wall = S.page !== 'easy' ? wallRoom(S.pair.en, { page: S.page, room, side: 'north' }) : room;
+    const wall = generated(S.page) ? BOOK_SLOT_MAP[room] : S.page !== 'easy' ? wallRoom(S.pair.en, { page: S.page, room, side: 'north' }) : room;
     kids.push(el('div', { class: 'room' }, el('b', {}, ROOM_NAME[room]), wall !== room ? `on the wall of ${ROOM_NAME[wall]}` : room));
     for (const side of ['north', 'south'] as Side[]) {
       const ref: SlotRef = { page: S.page, room, side };
@@ -337,7 +384,7 @@ function buildGrid() {
       const from = el('span', { class: 'tag from' });
       const cap = el('div', { class: 'cap' });
       const root = el('div', {
-        class: 'cell', draggable: 'true',
+        class: 'cell', draggable: !generated(S.page),
         onclick: () => select(ref),
         ondblclick: () => { select(ref); (document.querySelector('#inspector textarea') as HTMLTextAreaElement | null)?.focus(); },
       }, from, thumbs, cap);
@@ -350,7 +397,7 @@ function buildGrid() {
         if (!raw) return;
         e.preventDefault();
         const src = JSON.parse(raw) as SlotRef;
-        if (refKey(src) === refKey(ref)) return;
+        if (generated(src.page) || generated(ref.page) || refKey(src) === refKey(ref)) return;
         change(pair => swapSlots(pair, src, ref));
         select(ref);
         toast(`Swapped ${idFor(src)} and ${idFor(ref)}.`);
@@ -370,7 +417,7 @@ function renderGrid() {
     const c = cells.get(refKey(ref));
     if (!c) continue;
     c.root.classList.toggle('on', S.sel !== undefined && refKey(S.sel) === refKey(ref));
-    c.root.classList.toggle('hit', q !== '' && panelMatches(S.pair, ref, q));
+    c.root.classList.toggle('hit', q !== '' && (generated(ref.page) ? generatedMatches(ref, q) : panelMatches(S.pair, ref, q)));
     let own = true, from = '', layout = '';
     const errs: string[] = [];
     for (const lang of Object.keys(c.figs) as Lang[]) {
@@ -384,7 +431,7 @@ function renderGrid() {
     c.from.textContent = own ? layout : `empty → ${from}`;
     const nProblems = problemsOf(ref).length;
     c.cap.replaceChildren(
-      el('span', {}, own ? idFor(ref) : `${idFor(ref)} (empty)`),
+      el('span', {}, own ? cardId(ref) : `${cardId(ref)} (empty)`),
       errs.length || nProblems ? el('span', { class: 'err' }, [errs.length ? 'overflow' : '', nProblems ? `${nProblems} problem${nProblems > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')) : el('span'),
     );
   }
@@ -401,6 +448,20 @@ function renderInspector() {
   const ref = S.sel;
   if (!ref || ref.page !== S.page) {
     box.replaceChildren(el('div', { class: 'empty' }, 'Click a panel to edit it. Double-click to start typing. Alt+← / Alt+→ turn the page.'));
+    return;
+  }
+  if (generated(ref.page)) {
+    const p = generatedPanel('en', ref);
+    box.replaceChildren(el('h2', {}, p.layout === 'image' ? p.id : 'Empty slab'));
+    if (p.layout !== 'image') return;
+    for (const lang of LANGS) {
+      const t = guideText(p.id.slice(6), lang);
+      const canvas = el('canvas');
+      const cap = el('div', { class: 'sub' }, lang.toUpperCase());
+      box.append(el('h3', {}, t.name), el('p', {}, t.description), cap, canvas);
+      previewCanvases.push({ lang, canvas, cap });
+      carveCached(canvas, generatedPanel(lang, ref), ref.page, lang, S.device);
+    }
     return;
   }
   const en = panelOf(S.pair.en, ref);
@@ -615,17 +676,15 @@ function imagePicker(current: string, done: (id: string) => void) {
 // ── navigation ──
 
 function goto(page: PageSel) {
-  if (page !== 'easy' && (page < 1 || page > pageCount())) return;
+  if (!navigationPages().includes(page)) return;
   S.page = page;
   if (S.sel && S.sel.page !== page) S.sel = { page, room: S.sel.room, side: S.sel.side };
   remember();
   renderAll();
 }
 function step(d: number) {
-  if (S.page === 'easy') { if (d < 0) goto(pageCount()); return; }
-  const n = S.page + d;
-  if (n > pageCount()) goto('easy');
-  else goto(Math.max(1, n));
+  const pages = navigationPages();
+  goto(pages[Math.max(0, Math.min(pages.length - 1, pages.indexOf(S.page) + d))]);
 }
 function select(ref: SlotRef) {
   S.sel = ref;
@@ -784,7 +843,7 @@ function reloadFromDisk() {
 }
 
 function openGallery() {
-  const q = S.page === 'easy' ? '' : `&page=${S.page}`;
+  const q = S.page === 'easy' ? '' : generated(S.page) ? `&reading=1&page=${readingNumber(S.page)}` : `&page=${S.page}`;
   if (isDirty()) toast('The gallery shows the saved book: save first to see your changes there.');
   window.open(`/?gallery=book${q}&device=${S.device}`, '_blank');
 }
@@ -799,14 +858,17 @@ async function checkAll() {
   const devices: Device[] = ['keyboard', 'gamepad', 'touch'];
   for (const lang of LANGS) {
     const b = book(lang);
-    const pages: PageSel[] = [...b.pages.map((_, i) => i + 1), 'easy'];
-    for (const page of pages) for (const ref of allSlots(page)) {
-      const panel = panelOf(b, ref) as unknown as Panel | undefined;
-      if (!panel) continue;
-      for (const device of devicesFor(panel) ? devices : ['keyboard' as Device]) {
-        const r = carve(c, panel, page, lang, device);
-        if (r.overflow.length) found.push({ ref, text: `${idFor(ref)} · ${lang} · ${devicesFor(panel) ? device : 'every device'}: ${r.overflow.join(', ')} does not fit` });
-        if (r.missing.length && device === 'keyboard') found.push({ ref, text: `${idFor(ref)} · ${lang}: image missing ${r.missing.join(', ')}` });
+    const pages = navigationPages();
+    for (const page of pages) {
+      if (generated(page)) await panelImages.preload(allSlots(page).flatMap(ref => panelImageIds(generatedPanel(lang, ref))));
+      for (const ref of allSlots(page)) {
+        const panel = generated(page) ? generatedPanel(lang, ref) : panelOf(b, ref) as unknown as Panel | undefined;
+        if (!panel) continue;
+        for (const device of devicesFor(panel) ? devices : ['keyboard' as Device]) {
+          const r = carve(c, panel, page, lang, device);
+          if (r.overflow.length) found.push({ ref, text: `${cardId(ref)} · ${lang} · ${devicesFor(panel) ? device : 'every device'}: ${r.overflow.join(', ')} does not fit` });
+          if (r.missing.length && device === 'keyboard') found.push({ ref, text: `${cardId(ref)} · ${lang}: image missing ${r.missing.join(', ')}` });
+        }
       }
     }
   }
@@ -838,6 +900,7 @@ function listDialog(title: string, items: { ref?: SlotRef; page?: PageSel; text:
  * names what the code must follow (FIRST_BOOK_PAGE and the page achievements, sotano-book §10).
  */
 function addPageDialog() {
+  if (generated(S.page)) return;
   const here = S.page === 'easy' ? pageCount() : S.page;
   const tutorials = tutorialCount(S.pair.en);
   const kind = el('select', {}, el('option', { value: 'book' }, 'Book page'), el('option', { value: 'tutorial' }, 'Tutorial page')) as HTMLSelectElement;
@@ -1064,7 +1127,7 @@ function wire() {
 
   $('#page-add').addEventListener('click', () => addPageDialog());
   $('#page-dup').addEventListener('click', () => {
-    if (typeof S.page !== 'number') return;
+    if (typeof S.page !== 'number' || generated(S.page)) return;
     const index = S.page - 1;
     change(pair => duplicatePage(pair, index));
     goto(index + 2);
@@ -1076,7 +1139,7 @@ function wire() {
     goto(index);
   });
   $('#page-down').addEventListener('click', () => {
-    if (typeof S.page !== 'number' || S.page >= pageCount()) return;
+    if (typeof S.page !== 'number' || generated(S.page) || S.page >= pageCount()) return;
     const index = S.page - 1;
     change(pair => movePage(pair, index, index + 1));
     goto(index + 2);
