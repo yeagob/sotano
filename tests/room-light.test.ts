@@ -3,8 +3,12 @@
 // and falls off inward.
 
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { FACES } from '../src/world/mesher';
-import { bentNormal, FLOOR_MOODS, MAX_ROOMS, moodOf, nearestRooms, roomDistance, roomWeight, ROOM_FADE, softShade, ROOM_BEND, type LitRoom } from '../src/render/room-light';
+import {
+  bentNormal, FLOOR_MOODS, MAX_ROOMS, moodOf, nearestRooms, RoomLight, roomDistance, roomWeight, ROOM_FADE, softShade, ROOM_BEND, type LitRoom,
+} from '../src/render/room-light';
+import { brightnessMultiplier, lightSourceScale } from '../src/render/brightness';
 import { FLICKER_DEPTH, FLICKER_LENGTH, FLICKER_PERIOD, GRAIN_DEPTH, GRAIN_RATE, HOLO_FACE, HOLO_RIM, holoFlicker, holoLight, SCAN_DEPTH, SWEEP_PERIOD } from '../src/render/panel-holo';
 
 type V = [number, number, number];
@@ -101,6 +105,62 @@ describe('room light continuity', () => {
     expect(biggest).toBeLessThanOrEqual(2 * step / ROOM_FADE + 1e-9);
     // and the room the eye stands in is held in full
     expect(weights(53.5).get(5)).toBe(1);
+  });
+});
+
+describe('room light brightness (issue #906)', () => {
+  // one room of the Roots (floor 0), the eye inside it, one torch in its middle
+  const room: LitRoom = { id: 900, floor: 0, x0: 0, z0: 0, x1: 10, z1: 10, y0: 0, y1: 6 };
+  const TORCH = { x: 5, y: 2, z: 5 };
+  /** A room light at the brightness, updated once with the eye inside the room. */
+  function litAt(brightness: number): RoomLight {
+    const rl = new RoomLight(-1);
+    rl.setFloor(0, [room]);
+    rl.brightness = brightness;
+    const torch = rl.addSource(room.id, TORCH.x, TORCH.y, TORCH.z);
+    torch.energy = 1;
+    rl.update(5, 3, 5);
+    return rl;
+  }
+  /** The uniforms the blocks' patch hands to the shader, read back from a stub shader. */
+  function uniformsOf(rl: RoomLight) {
+    const material = new THREE.MeshBasicMaterial();
+    rl.attach(material, true);
+    const shader = {
+      uniforms: {},
+      vertexShader: '#include <begin_vertex>',
+      fragmentShader: '#include <color_fragment>\n#include <opaque_fragment>',
+    } as unknown as THREE.WebGLProgramParametersWithUniforms;
+    material.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+    return shader.uniforms as unknown as { rlMood: { value: THREE.Vector4 }; rlSources: { value: THREE.Vector4[] } };
+  }
+
+  it('is the floor’s own ambient at the default, and times 1 + value / 100 otherwise', () => {
+    expect(uniformsOf(litAt(0)).rlMood.value.x).toBeCloseTo(FLOOR_MOODS[0]!.ambient, 12);
+    expect(uniformsOf(litAt(15)).rlMood.value.x).toBeCloseTo(FLOOR_MOODS[0]!.ambient * 1.15, 12);
+    expect(uniformsOf(litAt(-50)).rlMood.value.x).toBeCloseTo(FLOOR_MOODS[0]!.ambient * 0.5, 12);
+  });
+
+  it('dims the torch as the room gets brighter, and switches it off at the threshold', () => {
+    expect(uniformsOf(litAt(0)).rlSources.value[0]!.w).toBeCloseTo(1, 12);
+    const dim = uniformsOf(litAt(15)).rlSources.value[0]!.w;
+    expect(dim).toBeGreaterThan(0);
+    expect(dim).toBeCloseTo(lightSourceScale(brightnessMultiplier(15)), 12);
+    expect(uniformsOf(litAt(40)).rlSources.value[0]!.w).toBe(0);
+  });
+
+  it('gives the same falling emission to the firelight the player’s near light reads, and none past the threshold', () => {
+    const lit = litAt(0), dim = litAt(15), off = litAt(40);
+    const at = { x: 5, y: 2.5, z: 6 };
+    const full = lit.firelight(at.x, at.y, at.z);
+    expect(full).toBeGreaterThan(0);
+    expect(dim.firelight(at.x, at.y, at.z) / full).toBeCloseTo(lightSourceScale(brightnessMultiplier(15)), 12);
+    expect(off.firelight(at.x, at.y, at.z)).toBe(0);
+  });
+
+  it('keeps the rooms and torches it holds whatever the brightness: it changes light, not the world', () => {
+    expect(litAt(50).sourceCount).toBe(1);
+    expect(litAt(-50).sourceCount).toBe(1);
   });
 });
 

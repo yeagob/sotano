@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.1-beta.f4 · 2026-12-12](#051-betaf4--2026-12-12)
 - [0.5.1-beta.f3 · 2026-12-12](#051-betaf3--2026-12-12)
 - [0.5.1-beta.f2 · 2026-12-12](#051-betaf2--2026-12-12)
 - [0.5.1-beta.f1 · 2026-12-12](#051-betaf1--2026-12-12)
@@ -65,6 +66,21 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.1-beta.f4 · 2026-12-12
+
+### #906 — Mobile is brighter, and a brightness bar on the Graphics page
+
+- **Phones start brighter (src/render/brightness.ts, src/game/settings.ts)**: on a touch device the rooms start 15 % brighter; a desktop starts as before. The phone's start holds until the player moves the bar.
+- **Brightness bar (index.html, src/game/hud.ts)**: on the menu's Graphics page, from −50 % (darker) to +50 % (brighter), in steps of 5. The arrow keys, the d-pad, the − and + buttons or a drag all move it.
+- **Torches and practice lights give less light as a room gets brighter (src/render/room-light.ts, src/render/dynamic-lights.ts)**: above +40 % the torches, fires, practice and intention lights switch off, and the room keeps its ambient light.
+- **Saved with the other graphics options (src/game/settings.ts)**: the choice is kept in the browser. A saved value always wins over the phone's start, and an older save keeps working.
+
+Issue: https://github.com/yeagob/sotano/issues/906
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.1-beta.f3 · 2026-12-12
 

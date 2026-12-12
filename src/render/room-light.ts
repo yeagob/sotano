@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
 import { zoneOf } from '../content/levels';
+import { ambientAt, brightnessMultiplier, lightSourceScale } from './brightness';
 
 /**
  * Rooms and torches the shader can hold at once: the rooms nearest the eye, and up to `SOURCES_PER_ROOM` torches of each in
@@ -169,6 +170,10 @@ export const MOOD_EASE = 0.05;
 export class RoomLight {
   /** Off: the shader keeps the classic light (the graphics switch "Torch light"). */
   enabled = true;
+  /** The brightness multiplier (brightness.ts): scales the ambient light of every floor. */
+  private multiplier = 1;
+  /** The torches' emission at this brightness (brightness.ts): 1 at the default, 0 once they have switched off. */
+  private sourceScale = 1;
   private readonly rooms: LitRoom[] = [];
   private readonly sources: LightSource[] = [];
   private readonly near: LitRoom[] = [];
@@ -187,6 +192,12 @@ export class RoomLight {
   /** The objects' share of the light (the graphics switch "Light on objects"): off, they keep the scene's fixed light. */
   private readonly uObjects = SHARED.objects;
   private readonly patched = SHARED.patched;
+
+  /** The Graphics page's brightness (an integer, -50 to +50): the ambient light times 1 + value / 100, and the torches' emission. */
+  set brightness(value: number) {
+    this.multiplier = brightnessMultiplier(value);
+    this.sourceScale = lightSourceScale(this.multiplier);
+  }
 
   /** Whether moving things (projections, the chest, pickups, loose cubes, the hands) take the rooms' light too. */
   get objects(): boolean { return this.uObjects.value > 0.5; }
@@ -240,7 +251,7 @@ export class RoomLight {
     const mood = near[0]?.centralTemple ? TEMPLE_MOOD : moodOf(near[0]?.floor ?? 0);
     const k = this.moodSet ? MOOD_EASE : 1;
     this.moodSet = true;
-    this.uMood.x += (mood.ambient - this.uMood.x) * k;
+    this.uMood.x += (ambientAt(mood.ambient, this.multiplier) - this.uMood.x) * k;
     this.uMood.y += (1 / (mood.reach * mood.reach) - this.uMood.y) * k;
     this.uMood.z += (mood.energy - this.uMood.z) * k;
     this.uFire.lerp(this.fireTo.set(pal(mood.fire)), k);
@@ -254,6 +265,8 @@ export class RoomLight {
       if (slot < 0) continue;
       const base = slot * SOURCES_PER_ROOM;
       const dist = (s.x - x) ** 2 + (s.y - y) ** 2 + (s.z - z) ** 2;
+      const energy = s.energy * s.weight * this.sourceScale;
+      if (!(energy > 0)) continue;
       let n = count[slot]!;
       if (n === SOURCES_PER_ROOM && dist >= d[base + n - 1]!) continue;
       let i = n < SOURCES_PER_ROOM ? n++ : n - 1;
@@ -262,7 +275,7 @@ export class RoomLight {
         d[base + i] = d[base + i - 1]!; this.uSources[base + i]!.copy(this.uSources[base + i - 1]!);
         i--;
       }
-      d[base + i] = dist; this.uSources[base + i]!.set(s.x, s.y, s.z, s.energy * s.weight);
+      d[base + i] = dist; this.uSources[base + i]!.set(s.x, s.y, s.z, energy);
     }
     for (let r = 0; r < MAX_ROOMS; r++) {
       for (let k = count[r]!; k < SOURCES_PER_ROOM; k++) this.uSources[r * SOURCES_PER_ROOM + k]!.w = 0;
@@ -277,7 +290,7 @@ export class RoomLight {
   firelight(x: number, y: number, z: number): number {
     let sum = 0;
     for (const s of this.sources) {
-      const e = s.energy * s.weight;
+      const e = s.energy * s.weight * this.sourceScale;
       if (!(e > 0)) continue;
       let held = false;
       for (let i = 0; i < this.near.length; i++) if (this.near[i]!.id === s.room) { held = true; break; }

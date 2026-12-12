@@ -116,6 +116,29 @@ describe('dynamic lights: selection', () => {
   });
 });
 
+describe('dynamic lights: brightness (issue #906)', () => {
+  it('scales every candidate’s energy by the emission, and chooses none at zero (the lights switched off)', () => {
+    const c = new LightCandidates();
+    c.add(1, 0, 0, 2, pal('light.gold'), 1);
+    c.add(2, 0, 0, 2, pal('light.gold'), 0.5);
+    const slots = createLightSlots();
+    expect(selectLights(c, 0, 0, 0, slots, LIGHT_SLOTS, 0)).toBe(0);
+    expect(selectLights(c, 0, 0, 0, slots, LIGHT_SLOTS, 0.5)).toBe(2);
+    expect(slots.col[3]).toBeCloseTo(0.5, 6);
+    expect(slots.col[7]).toBeCloseTo(0.25, 6);
+  });
+
+  it('pick takes the emission and leaves every slot dark at zero, and at one it is unchanged', () => {
+    const dl = new DynamicLights();
+    dl.candidates.add(0.5, 0, 0, 2, pal('light.gold'), 1);
+    expect(dl.pick(0, 0, 0, 0)).toBe(0);
+    expect(dl.slots.col[3]).toBe(0);
+    dl.candidates.add(0.5, 0, 0, 2, pal('light.gold'), 1);
+    expect(dl.pick(0, 0, 0)).toBe(1);
+    expect(dl.slots.col[3]).toBeCloseTo(1, 6);
+  });
+});
+
 describe('dynamic lights: candidates', () => {
   it('refuses a source with no energy or no radius, and any source past the cap', () => {
     const c = new LightCandidates(2);
