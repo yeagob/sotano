@@ -7,7 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
-- [0.5.1-beta.1.f1 · 2026-12-12](#051-beta1f1--2026-12-12)
+- [0.5.1-beta.f1 · 2026-12-12](#051-betaf1--2026-12-12)
 - [0.5.1-beta.1 · 2026-12-12](#051-beta1--2026-12-12)
 - [0.5.0-beta.1.f1 · 2026-12-12](#050-beta1f1--2026-12-12)
 - [0.5.0-beta.1 · 2026-12-12](#050-beta1--2026-12-12)
@@ -64,7 +64,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
 
-## 0.5.1-beta.1.f1 · 2026-12-12
+## 0.5.1-beta.f1 · 2026-12-12
 
 ### #888 — Detect Spanish on first launch
 
