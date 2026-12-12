@@ -23,9 +23,9 @@ export const locale = () => current.code;
 /** The active catalog (content translations live here; see i18n/content.ts). */
 export const catalog = () => current;
 
-/** URL override, explicit stored selection, then English for a fresh visit. */
-export function detectLocale(env: { search?: string; saved?: string | null }): string {
-  return preferredLocales(env.search, env.saved).find(code => BY_CODE.has(code)) ?? EN.code;
+/** URL override, explicit stored selection, browser language, then English. */
+export function detectLocale(env: { search?: string; saved?: string | null; browserLanguage?: string }): string {
+  return preferredLocales(env.search, env.saved, env.browserLanguage).find(code => BY_CODE.has(code)) ?? EN.code;
 }
 
 /** Switches language and notifies (saving the choice and the DOM are i18n/dom.ts's job). */
