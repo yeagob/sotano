@@ -99,48 +99,48 @@
       "kind": "tutorial",
       "panels": {
         "roots-hall": {
-          "north": { "id": "3-hall-n", "layout": "lesson", "title": "Bosses", "text": "Every floor below ends with a boss. Overcome it and its practice appears, and the way down opens.", "image": "lesson/boss-room" },
-          "south": { "id": "3-hall-s", "layout": "lesson", "title": "Projections", "text": "Bad intentions release a projection. Good ones warm it until it turns to your side.", "image": "lesson/convert", "key": "polarity" }
+          "north": { "id": "3-hall-n", "layout": "lesson", "title": "Your practices", "text": "Every practice you find gives you upgrades or new abilities. To see what you’ve gained in this run, press Tab or open the menu with Esc and choose Practices.", "image": "training/en/practices" },
+          "south": { "id": "3-hall-s", "layout": "lesson", "title": "Your stats", "text": "In your Practices menu, open the State section to see your stats. Select a practice to see what it changes.", "image": "training/en/stats" }
         },
         "roots-step": {
-          "north": { "id": "3-step-n", "layout": "lesson", "title": "Parts", "text": "A released projection may leave a part: flesh, heart, mind or essence. It rides in your hand.", "image": "lesson/parts" },
-          "south": { "id": "3-step-s", "layout": "lesson", "title": "Hard hits", "text": "A thrown block hurts by its hardness. Dirt barely bruises; obsidian hits like two or three intentions.", "image": "lesson/throw", "key": "throw" }
+          "north": { "id": "3-step-n", "layout": "lesson", "title": "Your chakras", "text": "In Practices, open Chakras. See which ones you’ve discovered and how close you are to opening each one in this run.", "image": "training/en/chakras" },
+          "south": { "id": "3-step-s", "layout": "lesson", "title": "Casting", "text": "Force: strength against beings.\nFire rate: shots per second.\nSize: how big your shot is.", "image": "training/en/cast" }
         },
         "roots-dig": {
-          "north": { "id": "3-dig-n", "layout": "lesson", "title": "Chests", "text": "A padlock's keyholes tell how many keys a chest asks. Brass trim means a practice waits inside.", "image": "lesson/chests" },
-          "south": { "id": "3-dig-s", "layout": "lesson", "title": "The seal", "text": "Step into a room with projections and its doors slam shut until the last one is gone. The roots never seal.", "image": "lesson/seal" }
+          "north": { "id": "3-dig-n", "layout": "lesson", "title": "Trajectory", "text": "Shot speed: how fast it travels.\nStraight Flight: time before it falls.\nShot drop: how much gravity bends it.", "image": "training/en/trajectory" },
+          "south": { "id": "3-dig-s", "layout": "lesson", "title": "Breaking blocks", "text": "Mining: force against blocks.\nCrush: breaks blocks on contact.\nHeadbutt: breaks blocks as you jump.", "image": "training/en/break" }
         },
         "roots-mend": {
-          "north": { "id": "3-mend-n", "layout": "lesson", "title": "Warm a boss", "text": "Bosses can be warmed too. Fill one with good intentions until it turns to your side: that also overcomes it.", "image": "lesson/warm-boss", "key": "polarity" },
-          "south": { "id": "3-mend-s", "layout": "lesson", "title": "White bombs", "text": "Drop a bomb with good intentions: it bursts in light, mends blocks, turns lava to water and heals you nearby.", "image": "lesson/white-bomb", "key": "bomb" }
+          "north": { "id": "3-mend-n", "layout": "lesson", "title": "Move and jump", "text": "Move speed: how fast you move.\nJump: how high you can go.\nAir jumps: jumps before you land.", "image": "training/en/move" },
+          "south": { "id": "3-mend-s", "layout": "lesson", "title": "Moving on walls", "text": "Ledge grab: hang from an edge.\nWall slide: slide down a wall.\nWall jumps: push off the wall.", "image": "training/en/walls" }
         },
         "roots-pit": {
-          "north": { "id": "3-pit-n", "layout": "lesson", "title": "Above and below", "text": "Above the great tree, the sky has five floors, each with a guardian and a herd. Here they meet the creatures below.", "image": "lesson/sky" },
-          "south": { "id": "3-pit-s", "layout": "lesson", "title": "Creatures", "text": "Creatures are not patterns, and they never die. Hurt one and it hides until its room is cleared.", "image": "lesson/creatures" }
+          "north": { "id": "3-pit-n", "layout": "lesson", "title": "Changing pace", "text": "Run: move faster.\nDash: lunge in one direction.\nCrouch: fit through low gaps.", "image": "training/en/pace" },
+          "south": { "id": "3-pit-s", "layout": "lesson", "title": "Pick up and place", "text": "Reach: how far away you can place.\nCarry: how many blocks you hold.\nMagnet: how far it pulls loot from.", "image": "training/en/collect" }
         },
         "roots-bridge": {
-          "north": { "id": "3-bridge-n", "layout": "plate", "title": "The Listener", "subtitle": "A presence · floors 1–5", "text": "Offer it the heart part of a released pattern, and it gives you something back.", "image": "bestiary/listener", "note": "It only listens." },
-          "south": { "id": "3-bridge-s", "layout": "plate", "title": "The Boundary", "subtitle": "A presence", "text": "A tall, calm column of limestone that keeps a chest. Walk up to it and its Sanctuary opens.", "image": "bestiary/boundary", "note": "In every vault from floor 1." }
+          "north": { "id": "3-bridge-n", "layout": "lesson", "title": "Moving cubes", "text": "Kick: how hard you kick a cube.\nThrow: how hard you throw a cube.", "image": "training/en/cubes" },
+          "south": { "id": "3-bridge-s", "layout": "lesson", "title": "Staying alive", "text": "Hearts: your health capacity.\nInvulnerability: after a hit.\nBreath: time you can stay underwater.", "image": "training/en/resist" }
         },
         "roots-seal": {
-          "north": { "id": "3-seal-n", "layout": "lesson", "title": "The toll", "text": "Each way down asks more: one thing more on every floor until the fifth, then practices.", "image": "lesson/toll" },
-          "south": { "id": "3-seal-s", "layout": "lesson", "title": "Paying with hearts", "text": "A heart given to the toll is a payment, not a hit. It never kills you, and your last heart is never taken.", "image": "lesson/way-down" }
+          "north": { "id": "3-seal-n", "layout": "lesson", "title": "Crossing terrain", "text": "Lava: time you can walk on it.\nTerrain glide: on sand or clouds.\nWalk Slowly: crouch to slow the world.", "image": "training/en/terrain" },
+          "south": { "id": "3-seal-s", "layout": "lesson", "title": "Bombs", "text": "Radius: how far the blast reaches.\nPower: how strong it is.\nMissiles: fire a bomb as a projectile.", "image": "training/en/bombs" }
         },
         "roots-crates": {
-          "north": { "id": "3-crates-n", "layout": "plate", "title": "Rare hearts", "subtitle": "Blue, black, stone…", "text": "Blue, black, stone, star, berserker and blood. Each helps in its own way; you will see when you find one.", "image": "icon/heart/blue" },
-          "south": { "id": "3-crates-s", "layout": "lesson", "title": "Omens", "text": "Before a projection appears, cold motes gather where it will stand. While you stay that close, it waits.", "image": "lesson/omen" }
+          "north": { "id": "3-crates-n", "layout": "lesson", "title": "Casting patterns", "text": "Twin Cast: alternate hands.\nTriad: three strands spread apart.\nSpiral: three strands twist around.", "image": "training/en/patterns" },
+          "south": { "id": "3-crates-s", "layout": "lesson", "title": "Special abilities", "text": "Flight Force: grows as a shot flies.\nFreeze Sphere: freezes as it expands.\nAir Shield: protects you in the air.", "image": "training/en/special" }
         },
         "roots-spring": {
-          "north": { "id": "3-spring-n", "layout": "lesson", "title": "Growing", "text": "Good intentions make a creature grow, up to three times its size. The first time, a grown one may leave a heart.", "image": "lesson/grow", "key": "cast" },
-          "south": { "id": "3-spring-s", "layout": "lesson", "title": "Cleared rooms", "text": "When the last projection of a room is gone, the room leaves a heart, a bomb or a key about half the time. Luck helps.", "image": "lesson/room-clear" }
+          "north": { "id": "3-spring-n", "layout": "lesson", "title": "Discoveries", "text": "Luck: improves some loot rolls.\nPrescience: reveals rooms and guides you.\nRecipe Book: opens your recipes.", "image": "training/en/discover" },
+          "south": { "id": "3-spring-s", "layout": "lesson", "title": "Add and multiply", "text": "A + adds to the base value. A × multiplies it. Look at the name and icon to see which stat changes.", "image": "training/en/modifiers" }
         },
         "roots-gift": {
-          "north": { "id": "3-gift-n", "layout": "lesson", "title": "Not now", "text": "Close the Sanctuary and nothing is lost: the chest stays shut, and the Boundary asks again when you come back.", "image": "lesson/sanctuary" },
-          "south": { "id": "3-gift-s", "layout": "lesson", "title": "Six sittings", "text": "The Sanctuary keeps six meditations, each from a practice. Finish one and the chest gives you a greater practice.", "image": "lesson/sanctuary" }
+          "north": { "id": "3-gift-n", "layout": "lesson", "title": "Multiple copies", "text": "The number beside a practice tells you how many copies you carry. Select it to see how its upgrades stack.", "image": "training/en/copies" },
+          "south": { "id": "3-gift-s", "layout": "lesson", "title": "Combined practices", "text": "Carry certain practices together and they unlock an effect none has alone. Open Synergies to see which combinations you’ve activated.", "image": "training/en/synergies" }
         },
         "roots-door": {
-          "north": { "id": "3-door-n", "layout": "lesson", "title": "The why", "text": "Here the hands-on lessons end. Walk every room once more: the walls to come speak of the why.", "image": "lesson/ring" },
-          "south": { "id": "3-door-s", "layout": "lesson", "title": "Mastery", "text": "Every achievement raises the mastery of the roots, up to 100. The higher it is, the more you find here when you wake.", "image": "lesson/mastery" }
+          "north": { "id": "3-door-n", "layout": "lesson", "title": "Opening a chakra", "text": "Collect four practices of one chakra in a run to open it. Each chakra has its own effect. Your discoveries are remembered across runs.", "image": "training/en/open-chakra" },
+          "south": { "id": "3-door-s", "layout": "prose", "text": "They say a serpent sleeps in the root chakra. Its name is Kundalini. When it wakes, its energy rises to the crown and lights up what you couldn’t see before. Open all seven chakras in the game to unlock the Kundalini Serpent." }
         }
       }
     },

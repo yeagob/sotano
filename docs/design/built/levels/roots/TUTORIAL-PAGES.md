@@ -2,7 +2,7 @@
 
 Up: [the Roots](README.md) · Status: built (the prologue of the owner's book, 2026-11-15). The words live in the book files ([`book.en.json`](../../../../../src/content/book/book.en.json), [`book.es.json`](../../../../../src/content/book/book.es.json)); this document gives each slot's purpose and the code its fact rests on. If the two disagree, the files are the text and this document is the reason.
 
-The tutorial is a prologue to the book. It moves from the technical to the meaning: page 1 the basics, page 2 the ingredients and the recipes, page 3 the further technical lessons, page 4 who lives down here and why they are named so, page 5 who you are and what the places of this world mean (owner, 2026-11-29: a game to wake and explore our hidden potential, and to find out through metaphors who we really are), page 6 the practices, the attitude and why the game is made this way. After page 6 the walls begin the book's front matter, then the Kamino pages, then the three book pages ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
+The tutorial is a prologue to the book. It moves from the technical to the meaning: page 1 the basics, page 2 the ingredients and the recipes, page 3 the Practices menu, player stats and chakras, page 4 who lives down here and why they are named so, page 5 who you are and what the places of this world mean (owner, 2026-11-29: a game to wake and explore our hidden potential, and to find out through metaphors who we really are), page 6 the practices, the attitude and why the game is made this way. After page 6 the achievement guide is followed by the book's front matter, then the Kamino pages, then the three book pages ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
 
 ## How the pages are built
 
@@ -17,7 +17,9 @@ The tutorial is a prologue to the book. It moves from the technical to the meani
 
 - The end of page 1 uses the stable slots for kicking and throwing, practices, returning, and the descent. Spanish uses `@` when directly addressing the player with an otherwise gendered adjective.
 - Page 2 distinguishes the Roots Recipe Book (potion routes using parts) and The Art of Nourishment (alternative non-being routes), and describes allied gifts and the timed potion HUD.
-- `5-crates-n` is kept intact and marked pending replacement for a later review. The allied-projection image from `3-hall-s` may be reused without changing that panel.
+- Page 3 has 22 panels: shortcuts to Practices, its State and Chakras sections, groups of two or three stats, interpreting modifiers and copies, ordinary synergies, opening a chakra, and a prose conclusion. Earlier page 3 subjects are no longer in these slots; other pages are unchanged.
+- `3-hall-n` shows the real Practices HUD with a selected practice. The illustrated page 3 panels use matching `training/(en|es)/…` captures from the real game; both languages use the same topic and row order. The trajectory sketch is an illustration, not a graph of measured shots.
+- `5-crates-n` is kept intact and marked pending replacement for a later review.
 - The potion HUD panel describes intended effects; before a player-facing release, verify that teleportation and practice-changing potions are actually available.
 
 ## What each page's facts rest on
@@ -42,8 +44,8 @@ Not closed in the design (not named on any panel, as the owner asked): the prese
 ## Corrections the owner decided (2026-11-15)
 
 - `1-place-jump-s` has the key cap `jump`; `easy-step-s` has the key cap `place`.
-- The rare hearts are one plate (`3-crates-n`); the red heart is the page 4 plate `4-crates-n`, so page 3 has no red-heart slot.
-- `3-door-n` says the hands-on lessons end here ("El porqué" / "The why"); the walls to come speak of the why.
+- Before issue #911, the rare hearts were one plate on page 3; the red heart remains the page 4 plate `4-crates-n`.
+- Before issue #911, `3-door-n` marked the end of the earlier hands-on lessons. It now covers the effect and discovery of a chakra.
 - The Machado epigraph and the author's page are on the book side of the book ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
 
 ## Pull request notes: saves and the first book page
@@ -106,28 +108,28 @@ The tables are generated from the English file; the Spanish file has the same id
 
 | Slot | Id | Layout | Title | Text (English) | Key | Image |
 |---|---|---|---|---|---|---|
-| hall N | 3-hall-n | lesson | Bosses | Every floor below ends with a boss. Overcome it and its practice appears, and the way down opens. |  | lesson/boss-room |
-| hall S | 3-hall-s | lesson | Projections | Bad intentions release a projection. Good ones warm it until it turns to your side. | polarity | lesson/convert |
-| step N | 3-step-n | lesson | Parts | A released projection may leave a part: flesh, heart, mind or essence. It rides in your hand. |  | lesson/parts |
-| step S | 3-step-s | lesson | Hard hits | A thrown block hurts by its hardness. Dirt barely bruises; obsidian hits like two or three intentions. | throw | lesson/throw |
-| dig N | 3-dig-n | lesson | Chests | A padlock's keyholes tell how many keys a chest asks. Brass trim means a practice waits inside. |  | lesson/chests |
-| dig S | 3-dig-s | lesson | The seal | Step into a room with projections and its doors slam shut until the last one is gone. The roots never seal. |  | lesson/seal |
-| mend N | 3-mend-n | lesson | Warm a boss | Bosses can be warmed too. Fill one with good intentions until it turns to your side: that also overcomes it. | polarity | lesson/warm-boss |
-| mend S | 3-mend-s | lesson | White bombs | Drop a bomb with good intentions: it bursts in light, mends blocks, turns lava to water and heals you nearby. | bomb | lesson/white-bomb |
-| pit N | 3-pit-n | lesson | Above and below | Above the great tree, the sky has five floors, each with a guardian and a herd. Here they meet the creatures below. |  | lesson/sky |
-| pit S | 3-pit-s | lesson | Creatures | Creatures are not patterns, and they never die. Hurt one and it hides until its room is cleared. |  | lesson/creatures |
-| bridge N | 3-bridge-n | plate | The Listener (A presence · floors 1–5) | Offer it the heart part of a released pattern, and it gives you something back. |  | bestiary/listener |
-| bridge S | 3-bridge-s | plate | The Boundary (A presence) | A tall, calm column of limestone that keeps a chest. Walk up to it and its Sanctuary opens. |  | bestiary/boundary |
-| seal N | 3-seal-n | lesson | The toll | Each way down asks more: one thing more on every floor until the fifth, then practices. |  | lesson/toll |
-| seal S | 3-seal-s | lesson | Paying with hearts | A heart given to the toll is a payment, not a hit. It never kills you, and your last heart is never taken. |  | lesson/way-down |
-| crates N | 3-crates-n | plate | Rare hearts (Blue, black, stone…) | Blue, black, stone, star, berserker and blood. Each helps in its own way; you will see when you find one. |  | icon/heart/blue |
-| crates S | 3-crates-s | lesson | Omens | Before a projection appears, cold motes gather where it will stand. While you stay that close, it waits. |  | lesson/omen |
-| spring N | 3-spring-n | lesson | Growing | Good intentions make a creature grow, up to three times its size. The first time, a grown one may leave a heart. | cast | lesson/grow |
-| spring S | 3-spring-s | lesson | Cleared rooms | When the last projection of a room is gone, the room leaves a heart, a bomb or a key about half the time. Luck helps. |  | lesson/room-clear |
-| gift N | 3-gift-n | lesson | Not now | Close the Sanctuary and nothing is lost: the chest stays shut, and the Boundary asks again when you come back. |  | lesson/sanctuary |
-| gift S | 3-gift-s | lesson | Six sittings | The Sanctuary keeps six meditations, each from a practice. Finish one and the chest gives you a greater practice. |  | lesson/sanctuary |
-| door N | 3-door-n | lesson | The why | Here the hands-on lessons end. Walk every room once more: the walls to come speak of the why. |  | lesson/ring |
-| door S | 3-door-s | lesson | Mastery | Every achievement raises the mastery of the roots, up to 100. The higher it is, the more you find here when you wake. |  | lesson/mastery |
+| hall N | 3-hall-n | lesson | Your practices | Every practice you find gives you upgrades or new abilities. To see what you’ve gained in this run, press Tab or open the menu with Esc and choose Practices. |  | training/en/practices |
+| hall S | 3-hall-s | lesson | Your stats | In your Practices menu, open the State section to see your stats. Select a practice to see what it changes. |  | training/en/stats |
+| step N | 3-step-n | lesson | Your chakras | In Practices, open Chakras. See which ones you’ve discovered and how close you are to opening each one in this run. |  | training/en/chakras |
+| step S | 3-step-s | lesson | Casting | Force: strength against beings. / Fire rate: shots per second. / Size: how big your shot is. |  | training/en/cast |
+| dig N | 3-dig-n | lesson | Trajectory | Shot speed: how fast it travels. / Straight Flight: time before it falls. / Shot drop: how much gravity bends it. |  | training/en/trajectory |
+| dig S | 3-dig-s | lesson | Breaking blocks | Mining: force against blocks. / Crush: breaks blocks on contact. / Headbutt: breaks blocks as you jump. |  | training/en/break |
+| mend N | 3-mend-n | lesson | Move and jump | Move speed: how fast you move. / Jump: how high you can go. / Air jumps: jumps before you land. |  | training/en/move |
+| mend S | 3-mend-s | lesson | Moving on walls | Ledge grab: hang from an edge. / Wall slide: slide down a wall. / Wall jumps: push off the wall. |  | training/en/walls |
+| pit N | 3-pit-n | lesson | Changing pace | Run: move faster. / Dash: lunge in one direction. / Crouch: fit through low gaps. |  | training/en/pace |
+| pit S | 3-pit-s | lesson | Pick up and place | Reach: how far away you can place. / Carry: how many blocks you hold. / Magnet: how far it pulls loot from. |  | training/en/collect |
+| bridge N | 3-bridge-n | lesson | Moving cubes | Kick: how hard you kick a cube. / Throw: how hard you throw a cube. |  | training/en/cubes |
+| bridge S | 3-bridge-s | lesson | Staying alive | Hearts: your health capacity. / Invulnerability: after a hit. / Breath: time you can stay underwater. |  | training/en/resist |
+| seal N | 3-seal-n | lesson | Crossing terrain | Lava: time you can walk on it. / Terrain glide: on sand or clouds. / Walk Slowly: crouch to slow the world. |  | training/en/terrain |
+| seal S | 3-seal-s | lesson | Bombs | Radius: how far the blast reaches. / Power: how strong it is. / Missiles: fire a bomb as a projectile. |  | training/en/bombs |
+| crates N | 3-crates-n | lesson | Casting patterns | Twin Cast: alternate hands. / Triad: three strands spread apart. / Spiral: three strands twist around. |  | training/en/patterns |
+| crates S | 3-crates-s | lesson | Special abilities | Flight Force: grows as a shot flies. / Freeze Sphere: freezes as it expands. / Air Shield: protects you in the air. |  | training/en/special |
+| spring N | 3-spring-n | lesson | Discoveries | Luck: improves some loot rolls. / Prescience: reveals rooms and guides you. / Recipe Book: opens your recipes. |  | training/en/discover |
+| spring S | 3-spring-s | lesson | Add and multiply | A + adds to the base value. A × multiplies it. Look at the name and icon to see which stat changes. |  | training/en/modifiers |
+| gift N | 3-gift-n | lesson | Multiple copies | The number beside a practice tells you how many copies you carry. Select it to see how its upgrades stack. |  | training/en/copies |
+| gift S | 3-gift-s | lesson | Combined practices | Carry certain practices together and they unlock an effect none has alone. Open Synergies to see which combinations you’ve activated. |  | training/en/synergies |
+| door N | 3-door-n | lesson | Opening a chakra | Collect four practices of one chakra in a run to open it. Each chakra has its own effect. Your discoveries are remembered across runs. |  | training/en/open-chakra |
+| door S | 3-door-s | prose |  | They say a serpent sleeps in the root chakra. Its name is Kundalini. When it wakes, its energy rises to the crown and lights up what you couldn’t see before. Open all seven chakras in the game to unlock the Kundalini Serpent. |  |  |
 
 ## Page 4 (`tutorial-4`), 22 slots
 

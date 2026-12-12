@@ -11,10 +11,12 @@ import { HEART_KINDS } from '../heart-art';
 export const LESSON_IMAGES = [
   'blocks', 'polarity', 'step', 'behind-wall', 'dig', 'pit', 'minimap', 'counters',
   'bomb', 'positive-bomb', 'crates', 'kick', 'water', 'sanctuary', 'practice', 'ring', 'way-down',
-  'drink', 'alembic', 'kitchen', 'convert', 'parts', 'being-parts', 'alembic-ingredients', 'active-hand', 'ally-gift', 'nourishment', 'potion-effects', 'boss-room', 'paths', 'state',
-  'creatures', 'white-bomb', 'throw', 'chests', 'toll', 'grow',
-  // the prologue's pages 3 to 5 (owner, 2026-11-13): the sky, the warm boss, the seal, the omen, the cleared room, mastery
-  'sky', 'warm-boss', 'seal', 'omen', 'room-clear', 'mastery',
+  'drink', 'alembic', 'kitchen', 'convert', 'being-parts', 'alembic-ingredients', 'active-hand', 'ally-gift', 'nourishment', 'potion-effects', 'paths', 'state',
+] as const;
+
+export const TRAINING_CAPTURES = [
+  'practices', 'stats', 'chakras', 'cast', 'trajectory', 'break', 'move', 'walls', 'pace', 'collect', 'cubes',
+  'resist', 'terrain', 'bombs', 'patterns', 'special', 'discover', 'modifiers', 'copies', 'synergies', 'open-chakra',
 ] as const;
 
 /** `bestiary/<entity id>`: the portraits the book's plates use, one file each in `public/book/bestiary/`. */
@@ -41,6 +43,13 @@ export function resolveImage(id: string): ImageRef | undefined {
   if (slash < 0) return undefined;
   const head = id.slice(0, slash);
   const rest = id.slice(slash + 1);
+  if (head === 'training') {
+    const [lang, topic, ...restParts] = rest.split('/');
+    if ((lang === 'es' || lang === 'en') && !restParts.length && (TRAINING_CAPTURES as readonly string[]).includes(topic)) {
+      return { kind: 'lesson', name: topic, file: `book/training/${lang}/${topic}.webp` };
+    }
+    return undefined;
+  }
   if (head === 'achievement') {
     const [lang, achievement, ...restParts] = rest.split('/');
     const index = (GUIDE_IMAGE_IDS as readonly string[]).indexOf(achievement);
@@ -72,6 +81,7 @@ export function resolveImage(id: string): ImageRef | undefined {
 /** Every image id the book may use. The validator takes this set (its file check is a later package). */
 export function knownImageIds(): ReadonlySet<string> {
   return new Set<string>([
+    ...['en', 'es'].flatMap(lang => TRAINING_CAPTURES.map(topic => `training/${lang}/${topic}`)),
     ...BESTIARY_PORTRAITS.map(id => `bestiary/${id}`),
     ...LESSON_IMAGES.map(name => `lesson/${name}`),
     ...[...ITEM_BY_ID.keys()].map(id => `icon/item/${id}`),
