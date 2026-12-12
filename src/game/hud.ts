@@ -53,6 +53,7 @@ import type { CardKeys } from './achievement-keeper';
 import { PARTS, partPercent, type Completion } from './completion';
 import { bookButtonHtml } from './book-download';
 import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settings';
+import { BRIGHTNESS_DESKTOP, BRIGHTNESS_MAX, BRIGHTNESS_MIN, BRIGHTNESS_STEP } from '../render/brightness';
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
 import { elderCanContinue, elderRevealed } from '../content/presences/elder-story';
 import { COVENANT_PIECES } from '../content/presences/covenant';
@@ -272,6 +273,10 @@ export class Hud {
   onFov: ((fov: number) => void) | null = null;
   private fovInput = $('fov') as HTMLInputElement;
   private fovShown = FOV_DEFAULT;
+  /** The Graphics page's brightness bar (-50 to +50, issue #906); the game applies and saves it through onBrightness. */
+  onBrightness: ((v: number) => void) | null = null;
+  private brightnessInput = $('brightness') as HTMLInputElement;
+  private brightnessShown = BRIGHTNESS_DESKTOP;
   private mapSizeInput = $('map-size') as HTMLInputElement;
   private mapSizeShown = 200;
   private mapZoom = 1;
@@ -359,6 +364,10 @@ export class Hud {
     this.fovInput.max = String(FOV_MAX);
     this.fovInput.step = String(FOV_STEP);
     this.fovInput.addEventListener('input', () => this.onFov?.(Number(this.fovInput.value)));
+    this.brightnessInput.min = String(BRIGHTNESS_MIN);
+    this.brightnessInput.max = String(BRIGHTNESS_MAX);
+    this.brightnessInput.step = String(BRIGHTNESS_STEP);
+    this.brightnessInput.addEventListener('input', () => this.onBrightness?.(Number(this.brightnessInput.value)));
     this.renderGraphics();
     addEventListener('click', e => {
       if (this.optionPress.click()) { e.stopPropagation(); return; }
@@ -758,6 +767,11 @@ export class Hud {
     this.renderGraphics();
   }
 
+  setBrightness(value: number) {
+    this.brightnessShown = value;
+    this.renderGraphics();
+  }
+
   /** The Graphics page's two light switches, shown on or off. */
   setLights(practice: boolean, intention: boolean, torch = LIGHT_DEFAULT, object = LIGHT_DEFAULT) {
     this.lightsShown = { practice, intention, torch, object };
@@ -778,6 +792,15 @@ export class Hud {
     $('fov-value').textContent = t('graphics.fovValue', { n: this.fovShown });
     $('fov-hint').textContent = t(forDevice('graphics.hint', activeDevice()));
     for (const [act, key] of [['fov-down', 'graphics.fovNarrower'], ['fov-up', 'graphics.fovWider']] as const) {
+      const b = this.overlay.querySelector<HTMLElement>(`[data-act="${act}"]`);
+      if (b) { const label = t(key); b.title = label; b.setAttribute('aria-label', label); }
+    }
+    const bv = this.brightnessShown;
+    const bText = t('graphics.brightnessValue', { n: `${bv > 0 ? '+' : bv < 0 ? '−' : ''}${Math.abs(bv)}` });
+    if (this.brightnessInput.value !== String(bv)) this.brightnessInput.value = String(bv);
+    this.brightnessInput.setAttribute('aria-valuetext', bText);
+    $('brightness-value').textContent = bText;
+    for (const [act, key] of [['bright-down', 'graphics.brightnessDarker'], ['bright-up', 'graphics.brightnessBrighter']] as const) {
       const b = this.overlay.querySelector<HTMLElement>(`[data-act="${act}"]`);
       if (b) { const label = t(key); b.title = label; b.setAttribute('aria-label', label); }
     }

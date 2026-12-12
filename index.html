@@ -1068,6 +1068,12 @@
               <input type="range" id="map-size" min="50" max="250" step="10" value="200" />
               <button type="button" data-act="map-size-up" aria-label="Larger map">+</button>
             </div>
+            <div class="row"><label for="brightness" data-i18n="graphics.brightness">Brightness</label><output id="brightness-value" for="brightness">0</output></div>
+            <div class="row">
+              <button type="button" data-act="bright-down" aria-label="Darker">−</button>
+              <input type="range" id="brightness" min="-50" max="50" step="5" value="0" />
+              <button type="button" data-act="bright-up" aria-label="Brighter">+</button>
+            </div>
             <div class="row"><label for="light-practice" data-i18n="graphics.practiceLight">Practice light</label><button type="button" id="light-practice" class="switch" data-act="light-practice" role="switch" aria-checked="true">On</button></div>
             <div class="row"><label for="light-intention" data-i18n="graphics.intentionLight">Intention light</label><button type="button" id="light-intention" class="switch" data-act="light-intention" role="switch" aria-checked="true">On</button></div>
             <div class="row"><label for="light-torch" data-i18n="graphics.torchLight">Torch light</label><button type="button" id="light-torch" class="switch" data-act="light-torch" role="switch" aria-checked="true">On</button></div>

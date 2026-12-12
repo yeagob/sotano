@@ -95,7 +95,7 @@ import { COOKS, cook as kitchenCook, mealOf, newKitchen, type Kitchen } from './
 import { Player, nextCastSide, type Carried, type PlayerMedium } from '../entities/player';
 import { dashTouches, DASH_DAMAGE, DASH_MINING } from '../entities/dash';
 import { castOrigin, crouchedContact } from '../entities/stance';
-import { Input, activeDevice, onDeviceChange } from '../input/input';
+import { Input, activeDevice, isTouchDevice, onDeviceChange } from '../input/input';
 import { DOUBLE_TAP_MS } from '../input/bindings';
 import { auraMotes, dashFovKick, streakSpawns, AURA_LIFE, AURA_SIZE, STREAK_LIFE, STREAK_THICK } from './dash-feel';
 import { PolarityHint } from './polarity-hint';
@@ -216,7 +216,8 @@ import { HEART_FX, type HeartKind } from '../content/heart-art';
 import { GROWTH_MAX, growsUnder } from '../entities/growth';
 import { BLOOD_SLOT_SOURCE, berserkLevel, berserkStats, hasHeartRoom, heartFits, isLayer, landHit, STAR_SECONDS, tickBloodCharge, TOXIC_DAMAGE, TOXIC_MOTE_EVERY, TOXIC_PERIOD, TOXIC_RADIUS, toxic, toxicHits, type LayerKind, type ToxicCandidate } from '../entities/hearts';
 import { setEcho, sfxHeart, starTheme } from '../audio/sfx';
-import { applyFov, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepFov, type Settings } from './settings';
+import { applyFov, brightnessOf, FOV_DEFAULT, loadSettings, prefersReducedMotion, saveSettings, stepBrightness, stepFov, type Settings } from './settings';
+import { brightnessMultiplier, clampBrightness, lightSourceScale } from '../render/brightness';
 import { ActorRegistry, ContactGate, HALF_HEART, HEART, hostile, type Actor, type Faction } from '../entities/actors';
 import { createBus, WEAPONS_KEEPING_SHOT, type Cause, type GameBus, type IntentSpec, type Owner, type PickupKind, type WeaponId } from './events';
 import { attachDevlog, carriedName, cell, devlog } from '../debug/devlog';
@@ -460,6 +461,11 @@ export class Game {
   private lightTorch = true;
   /** The Graphics page's light on objects: projections, the chest, pickups, loose cubes and the hands take the rooms' light. */
   private lightObject = true;
+  /** The brightness in effect (-50 to +50) and the value the player saved (undefined until the bar is moved). */
+  private brightnessNow = 0;
+  private brightnessSaved: number | undefined;
+  /** The torches', fires' and practice lights' emission at the brightness (brightness.ts). */
+  private lightScale = 1;
   /** The hands are drawn in their own scene at the origin: this maps it onto the eye, for the room light (render/room-light.ts). */
   private readonly handsFrame = { value: new THREE.Matrix4() };
   private objectScan = 0;
@@ -1065,14 +1071,19 @@ export class Game {
     this.hud.setPhotos(this.album.cache);
     this.album.onChange(() => { this.hud.setPhotos(this.album.cache); this.photoBoard?.show(this.album.cache); });
     this.hud.onFov = fov => this.setFov(fov);
+    this.hud.onBrightness = v => this.setBrightness(v);
     const saved = loadSettings();
     this.fovNow = applyFov(this.camera, saved.fov);
     this.lightPractice = saved.practiceLight;
     this.lightIntention = saved.intentionLight;
     this.lightTorch = saved.torchLight;
     this.lightObject = saved.objectLight;
+    this.brightnessSaved = saved.brightness;
+    this.brightnessNow = brightnessOf(saved, isTouchDevice());
+    this.lightScale = lightSourceScale(brightnessMultiplier(this.brightnessNow));
     this.hud.setLights(this.lightPractice, this.lightIntention, this.lightTorch, this.lightObject);
     this.hud.setFov(this.fovNow);
+    this.hud.setBrightness(this.brightnessNow);
     this.input.onBlur = () => this.touch.clear();
     this.resize();
     if (!this.backdropOnly) this.newRun(seed, undefined, { genVersion: initialGen });
@@ -1181,7 +1192,7 @@ export class Game {
     const classic = new URLSearchParams(globalThis.location?.search).get('lighting') === 'classic';
     this.roomLight = !sandbox && !classic ? new RoomLight(SURFACE_Y - 0.5) : undefined;
     if (!this.roomLight) roomLightOff();
-    if (this.roomLight) { this.roomLight.enabled = this.lightTorch; this.roomLight.objects = this.lightObject; }
+    if (this.roomLight) { this.roomLight.enabled = this.lightTorch; this.roomLight.objects = this.lightObject; this.roomLight.brightness = this.brightnessNow; }
     this.dressing = new RoomDressing(this.dungeonRoot, this.roomLight);
     this.objectScan = 0;
     this.pageStone?.dispose();
@@ -9801,7 +9812,7 @@ export class Game {
   }
 
   private saveGraphics(fov: number) {
-    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject };
+    const record: Settings = { v: 1, fov, practiceLight: this.lightPractice, intentionLight: this.lightIntention, torchLight: this.lightTorch, objectLight: this.lightObject, brightness: this.brightnessSaved };
     saveSettings(record);
   }
 
@@ -9863,7 +9874,23 @@ export class Game {
       const p = this.player.body;
       addPlayerLight(cand, p.x, p.y, p.z, room.firelight(p.x, p.y + 1, p.z));
     }
-    lights.pick(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+    lights.pick(this.camera.position.x, this.camera.position.y, this.camera.position.z, this.lightScale);
+  }
+
+  /**
+   * The Graphics page's brightness bar (issue #906): the rooms' ambient light times 1 + value / 100, the torches and the
+   * practice and intention lights emit less as the room gets brighter. Saved once the player has moved the bar.
+   */
+  setBrightness(v: number) {
+    const value = clampBrightness(v);
+    if (value === this.brightnessNow) return;
+    sfx3.fov(value > this.brightnessNow);
+    this.brightnessNow = value;
+    this.brightnessSaved = value;
+    this.lightScale = lightSourceScale(brightnessMultiplier(value));
+    if (this.roomLight) this.roomLight.brightness = value;
+    this.hud.setBrightness(value);
+    this.saveGraphics(this.fovNow);
   }
 
   setFov(v: number) {
@@ -11205,6 +11232,7 @@ export class Game {
     else if (act === 'map-room-prev' || act === 'map-room-next') this.hud.stepMapRoom(act === 'map-room-next' ? 1 : -1);
     else if (act === 'map-zoom-out' || act === 'map-zoom-in') this.hud.stepMapZoom(act === 'map-zoom-in' ? 1 : -1);
     else if (act === 'fov-down' || act === 'fov-up') this.setFov(stepFov(this.fovNow, act === 'fov-up' ? 1 : -1));
+    else if (act === 'bright-down' || act === 'bright-up') this.setBrightness(stepBrightness(this.brightnessNow, act === 'bright-up' ? 1 : -1));
     else if (act === 'light-practice' || act === 'light-intention' || act === 'light-torch' || act === 'light-object') this.toggleLight(act === 'light-practice' ? 'practice' : act === 'light-intention' ? 'intention' : act === 'light-object' ? 'object' : 'torch');
   }
 

@@ -102,6 +102,11 @@ export class LandingMenu {
       this.overlay.querySelector<HTMLElement>(step < 0 ? '[data-act="fov-down"]' : '[data-act="fov-up"]')?.click();
       return;
     }
+    // the brightness bar (issue #906) takes the arrows the same way
+    if (horizontal && document.activeElement?.id === 'brightness') {
+      this.overlay.querySelector<HTMLElement>(step < 0 ? '[data-act="bright-down"]' : '[data-act="bright-up"]')?.click();
+      return;
+    }
     const controls = this.controls();
     const at = controls.indexOf(document.activeElement as HTMLElement);
     if (at < 0 && !this.inSection) { this.focusPlay(); return; }
