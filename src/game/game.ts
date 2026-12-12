@@ -280,7 +280,7 @@ import { IceGiantsView } from '../render/ice-giants-view';
 import { WormView } from '../render/worm-view';
 import { sheltersDesertChest } from '../world/desert-castle';
 import { SandFall } from '../world/sand-fall';
-import { inWormDesert, wormDesertCentre } from '../world/worm-desert';
+import { inWormDesert, WORM_CALL_MARGIN, wormDesertCentre } from '../world/worm-desert';
 import { BIOME } from '../world/biomes';
 import { music } from '../audio/music';
 import { OuterEpicCue, portWaterColumn, wormBattle } from '../audio/outer-epic';
@@ -1491,10 +1491,11 @@ export class Game {
     this.showCompletion();
   }
 
-  /** An unmanned tame v52 worm never sinks on its own. Away from the basin it is safe to save without its live pose. */
+  /** An unmanned tame worm is safe to save without its live pose once the player is away from its body. */
   private wormCheckpointAway(): boolean {
-    const t = this.dw?.terrain, { x, z } = this.player.body;
-    return !!(t?.biomes.outerLandmarks?.desert && this.worm?.checkpointAway() && !t.deepAt(x, z));
+    const t = this.dw?.terrain, w = this.worm, { x, z } = this.player.body;
+    return !!(t?.biomes.outerLandmarks?.desert && w?.checkpointAway() &&
+      (w.segments.length ? w.segments.every(s => Math.hypot(s.x - x, s.z - z) > 48) : !t.deepAt(x, z)));
   }
 
   /** The state the calm rule reads (RUN-SAVE §4), as plain values: `calmRefusal` (save/run-calm.ts) decides. */
@@ -3683,6 +3684,8 @@ export class Game {
         return m === MAT.diamond ? 'diamond' : m === MAT.sand ? 'sand' : 'other';
       },
       returnDraw: appearance => this.rng.fork('worm-return', appearance).next(),
+      firstCallDraw: () => this.rng.fork('worm-first-call').next(),
+      habitat: (x, z) => t.biomes.desertInterior(x, z, Math.hypot(WORM.radius, WORM.plate / 2)),
       guardianRipple: (x, y, z) => {
         this.particles.burstRamp(x, y + .05, z, mat(MAT.sand).colors, 7, .8, .05);
         sfxWorld.sandSettle(x, y, z);
@@ -3824,7 +3827,7 @@ export class Game {
     if (!t) return;
     const y = SURFACE_Y + t.height(x, z);
     if (this.world.get(x, y, z) !== MAT.sand || this.bodyIn(x, y, z) || this.outerChestSupportAt(x, y, z)) return;
-    if (t.biomes.outerLandmarks?.desert) {
+    if (t.biomes.outerLandmarks?.desert || !t.deepAt(x, z)) {
       // A warning is dust, not an invisible dig ahead of the actual mouth.
       this.particles.burstRamp(x + .5, y + 1, z + .5, mat(MAT.sand).colors, 7, 1.6, .055);
       return;
@@ -3901,6 +3904,12 @@ export class Game {
     if (this.damageActor(p, SUFFOCATION_TICK, 'suffocate', 'suffocate', 'world')) sfx3.buried();
   }
 
+  /** Desert encounters happen in the open, not in chambers or under the lava sea at the same x/z. */
+  private wormSurface(x: number, y: number, z: number): boolean {
+    const t = this.dw?.terrain;
+    return !!(t && t.biomeAt(x, z) === BIOME.desert && y >= t.surfaceY - 5);
+  }
+
   /** Before the body moves: the worm moves, its leap may hit, and a body on its back is carried with it. */
   private wormBefore(dt: number) {
     const w = this.worm, t = this.dw?.terrain;
@@ -3911,7 +3920,10 @@ export class Game {
       const { x: s, y: f } = this.input.move, sin = Math.sin(this.player.yaw), cos = Math.cos(this.player.yaw);
       w.steer(-sin * f + cos * s, -cos * f - sin * s);
     }
-    w.update(dt, this.player.dead ? null : b, t.deepAt(b.x, b.z), Math.hypot(this.input.move.x, this.input.move.y) > .05);
+    const desert = this.wormSurface(b.x, b.y, b.z);
+    const canCall = desert && (w.state === 'hidden' || w.state === 'dead') && t.biomes.desertInterior(b.x, b.z, WORM_CALL_MARGIN);
+    const walking = !this.player.flying && !this.player.ghost && Math.hypot(this.input.move.x, this.input.move.y) > .05;
+    w.update(dt, this.player.dead ? null : b, desert, walking, canCall);
     // the opening (#648): the head bursts out of the sand, to rear as the cobra or to leap
     if (was === 'telegraph' && (w.state === 'rear' || w.state === 'breach')) {
       sfx2.boom();
@@ -9180,7 +9192,7 @@ export class Game {
       return;
     }
     const w = this.worm, h = w?.head;
-    const worm = !!(w && h && wormBattle(w.state, w.tamed, !!w.rider, t.deepAt(b.x, b.z),
+    const worm = !!(w && h && wormBattle(w.state, w.tamed, !!w.rider, this.wormSurface(b.x, b.y, b.z),
       Math.hypot(b.x - h.x, b.y + p.eyeHeight - h.y, b.z - h.z)));
     const port = t.biomes.village;
     const inPort = portWaterColumn(b.x, b.z, port, t.biomes.coastAxis) && t.biomeAt(b.x, b.z) === BIOME.sea;
@@ -10272,6 +10284,11 @@ export class Game {
         // falls never hurt in the sky, and the dungeon's floor bands do not apply there (SKY.md §2.5a)
         const cause = !below ? 'sky' : bandOf(b.y) !== this.groundBand ? 'descent' : 'fall';
         sfx.land(fall);
+        const t = below && !phasing && !this.player.ghost && !this.player.flying ? this.dw.terrain : null;
+        if (t && this.worm?.state === 'hidden' && this.wormSurface(x, y, z) && t.biomes.desertInterior(x, z, WORM_CALL_MARGIN)) {
+          const foot = this.world.get(Math.floor(x), Math.floor(y - .005), Math.floor(z));
+          this.worm.landing(fall, foot === MAT.diamond ? 'diamond' : foot === MAT.sand ? 'sand' : 'other');
+        }
         this.bus.emit('land', { fallSpeed: fall, cause, x, y, z });
       },
       bump: speed => this.headBump(speed),
