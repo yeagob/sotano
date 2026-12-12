@@ -8,7 +8,11 @@ import { buildTotality } from '../totality/chain';
 import { buildIndex } from '../world/shape-index';
 import type { Animal, FloorIndex, Fork, Place, Shape, SkyFloorPlan, SkyGate, SkyHall, SkyPlans } from '../types';
 
-export const CLOUD_ORDER: readonly Animal[] = ['koala', 'panda', 'elephant', 'lion', 'horse'];
+export const CLOUD_ORDER: readonly Animal[] = ['panda', 'koala', 'elephant', 'lion', 'horse'];
+const KOALA_FIRST: readonly Animal[] = ['koala', 'panda', 'elephant', 'lion', 'horse'];
+
+/** An already earned Koala-first checkpoint keeps its topology and victory prefix. */
+export const cloudOrderFor = (won: readonly string[]): readonly Animal[] => won[0] === 'koala' ? KOALA_FIRST : CLOUD_ORDER;
 const HEIGHT = [31, 72, 111, 152, 195, CROWN_Y];
 const { x: X, z: Z } = SKY_AXIS;
 const C = MAT.cloud;
@@ -44,7 +48,9 @@ function basin(base:number): Shape[] {
   return out;
 }
 const floorLanding = (n:number) => HEIGHT[n-1]+(n===3?BOWL_HEIGHT:0);
-const pad = (n:number) => n===6?0:n===3?BOWL_R:Math.max(20,SKY_FLOORS.find(f=>f.animal===CLOUD_ORDER[n-1])!.radius-1);
+const pad = (n:number, order:readonly Animal[]) => n===6?0:n===3?BOWL_R:Math.max(20,SKY_FLOORS.find(f=>f.animal===order[n-1])!.radius-1);
+const STAIR_LIP = 38;
+const stairHalf = (n:number) => Math.floor((floorLanding(n+1)-floorLanding(n))/2);
 /** Lion's eastern nerve-line pillars stay intact; its staircase departs from the western plain. */
 function stairCell(n: number, u: number, v: number): [number, number] {
   switch (n) {
@@ -54,17 +60,23 @@ function stairCell(n: number, u: number, v: number): [number, number] {
   }
 }
 
+/** The middle of the turning landing, at pickup/feet height. Share the geometry with stairAfter. */
+export function cloudPracticeLanding(n: FloorIndex) {
+  const half = stairHalf(n), [x,z] = stairCell(n,STAIR_LIP+2*half+2,0);
+  return {x:x+.5,y:floorLanding(n)+half+1,z:z+.5};
+}
+
 /** Two parallel flights, seven cells wide with a generous turning landing.
  * Each tread is 2 deep; the flights lie outside the play space and never pierce
  * a later floor. The departing treads face away from the arena landmarks. */
-export function stairAfter(n:number): Shape[] {
-  const out:Shape[]=[]; const from=floorLanding(n),to=floorLanding(n+1),rise=to-from, half=Math.floor(rise/2);
+export function stairAfter(n:number, order = CLOUD_ORDER): Shape[] {
+  const out:Shape[]=[]; const from=floorLanding(n),to=floorLanding(n+1),rise=to-from, half=stairHalf(n);
   const tread=(u0:number,v0:number,u1:number,v1:number,y:number)=>{
     const [a,b]=stairCell(n,u0,v0),[c,d]=stairCell(n,u1,v1);
     out.push(box(Math.min(a,c),Math.min(b,d),Math.max(a,c),Math.max(b,d),y-1,y));
   };
-  const lip=38;
-  tread(pad(n)-2,-7,lip,-1,from);
+  const lip=STAIR_LIP;
+  tread(pad(n,order)-2,-7,lip,-1,from);
   for(let i=1;i<=half;i++) tread(lip+2*i-1,-7,lip+2*i,-1,from+i);
   tread(lip+half*2-1,-7,lip+half*2+5,7,from+half);
   for(let i=1;i<=rise-half;i++){
@@ -73,14 +85,14 @@ export function stairAfter(n:number): Shape[] {
   // End exactly beside the final tread. Extending the high landing backwards over
   // either preceding tread would create a two-block wall on an odd-height climb.
   const finalTread = lip + 2 * (2 * half - rise);
-  tread(pad(n + 1) - 2, 1, finalTread - 1, 7, to);
+  tread(pad(n + 1,order) - 2, 1, finalTread - 1, 7, to);
   return out;
 }
 
 /** Preserve the authored routes, perch/attack graph, perch tags and nests. Shapes
  * become cloud architecture, with a different signature in each silhouette. */
-export function sanctuary(fork:Fork,n:FloorIndex):SkyFloorPlan {
-  const gen=SKY_FLOORS.find(f=>f.animal===CLOUD_ORDER[n-1])!, y=HEIGHT[n-1],r=gen.radius;
+export function sanctuary(fork:Fork,n:FloorIndex,order = CLOUD_ORDER):SkyFloorPlan {
+  const gen=SKY_FLOORS.find(f=>f.animal===order[n-1])!, y=HEIGHT[n-1],r=gen.radius;
   const f=gen.generate(fork('sky','floor',gen.index),{x:X,y,z:Z});
   const shapes:Shape[] = [round(r,y-2,y-1),round(Math.max(8,r-4),y-4,y-3),round(Math.max(5,r-10),y-5,y-5)];
   for(let i=0;i<8;i++){
@@ -94,7 +106,7 @@ export function sanctuary(fork:Fork,n:FloorIndex):SkyFloorPlan {
       (gen.animal==='lion' && s.k==='helix') || (gen.animal==='elephant' && s.k==='ledges');
     shapes.push({...s,m:accent?s.m:C});
   }
-  if(n===1) {
+  if(n===1 && gen.animal==='koala') {
     // A small cloud porch framed by the four trunks: a clear sightline to the Fork, not a trunk at eye level.
     shapes.push(box(X+5,Z+13,X+14,Z+21,y+12),box(X+7,Z+15,X+12,Z+20,y+10,y+11));
   }
@@ -109,19 +121,21 @@ export class CloudSanctuaries {
   readonly shapes:Shape[]=[];
   readonly plans:SkyPlans;
   flooded=false; private ended=false;
-  constructor(private fork:Fork) {
-    const deck:Place={id:0,kind:'ground',x:X+9,y:HEIGHT[0]+13,z:Z+17,w:5,d:5,tag:0};
+  constructor(private fork:Fork, readonly order = CLOUD_ORDER) {
+    const first = sanctuary(fork,1,order);
+    const deck:Place = first.animal === 'koala'
+      ? {id:0,kind:'ground',x:X+9,y:HEIGHT[0]+13,z:Z+17,w:5,d:5,tag:0}
+      : first.route[0];
     const tree={shapes:[],climbs:[],halls:this.halls,gates:this.gates,deck,door:deck,trunkRadius:(y:number)=>this.halls.find(h => y >= h.y0 && y < h.y1 + 1)?.radius ?? 0};
     const totality=buildTotality(fork,{x:X,y:CROWN_Y,z:Z});
     this.plans={floors:this.floors,tree,layout:buildIndex([]),totality};
-    this.append(1);
+    this.append(1,first);
     this.plans.layout=buildIndex(this.shapes);
   }
-  private append(n:FloorIndex) {
-    const f=sanctuary(this.fork,n);
+  private append(n:FloorIndex,f=sanctuary(this.fork,n,this.order)) {
     this.floors.push(f);this.shapes.push(...f.shapes);
     this.halls.push({floor:n,y0:HEIGHT[n-1],y1:HEIGHT[n]-1,radius:SKY_FLOORS.find(g=>g.animal===f.animal)!.radius+3});
-    const [x,z]=stairCell(n,pad(n),-4);
+    const [x,z]=stairCell(n,pad(n,this.order),-4);
     this.gates.push({x,z,y:floorLanding(n),r:3});
     return f;
   }
@@ -136,7 +150,7 @@ export class CloudSanctuaries {
       const top = this.floors[2].route.at(-1)!;
       this.shapes.push(box(top.x - 2, Z - BOWL_R + 1, top.x + 2, top.z, top.y - 1));
     }
-    this.shapes.push(...stairAfter(n));
+    this.shapes.push(...stairAfter(n,this.order));
     if(n===5){
       this.ended=true;
       const p=this.plans.totality.platforms[0];

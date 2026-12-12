@@ -116,6 +116,7 @@ export class Deity implements DeityApi {
     private deps: CreatureDeps,
     private host: SkyHost,
     rng: Rng,
+    giftAtSeat = true,
   ) {
     for (const s of def.states ?? []) {
       this.customs.set(s.name, s);
@@ -208,8 +209,8 @@ export class Deity implements DeityApi {
           this.ice.end();
           def.won.play(this.ctx);
           if (def.won.toast) host.toast(def.won.toast);
-          if (def.won.gift) host.gift(def.won.gift, plan.seat.x + 0.5, plan.seat.y, plan.seat.z + 0.5);
-          // its words come last, so the gift is already on the seat when the card closes (#359)
+          if (giftAtSeat && def.won.gift) host.gift(def.won.gift, plan.seat.x + 0.5, plan.seat.y, plan.seat.z + 0.5);
+          // Cloud realms place the gift after opening their stair in the onWon callback.
           if (def.won.words) host.card(def.won.words.name, def.won.words.lines);
           this.onWon?.(actor);
         },
