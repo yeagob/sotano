@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import bookEn from '../src/content/book/book.en.json';
 import bookEs from '../src/content/book/book.es.json';
 import { GUIDE_IMAGE_IDS } from '../src/content/book/achievement-guide-image-ids';
-import { BESTIARY_PORTRAITS, LESSON_IMAGES, resolveImage } from '../src/content/book/images';
+import { BESTIARY_PORTRAITS, LESSON_IMAGES, TRAINING_CAPTURES, resolveImage } from '../src/content/book/images';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const publicBook = join(root, 'public/book');
@@ -27,13 +27,7 @@ const GUIDE_SHEETS = new Set(
 const PENDING: Record<string, string> = {
   paths: 'the practices tab of the inventory screen: the sandbox does not open the inventory yet',
   state: 'the banner of a chakra opening: shown only after four practices of one chakra',
-  'boss-room': 'a boss room after its fight: the lit pedestal needs a defeated boss',
-  chests: 'the locked chest with keyholes is a model the floor generator places',
   // pages 3 to 6 filling all 22 slots (owner, 2026-11-13): not captured yet (BOOK-DATA §4 says what each must show)
-  sky: 'the sky above the great tree: the real game on the sky seed puts the camera inside the trunk in every view tried; no clear view of the sky yet',
-  seal: 'a room sealed with a projection in it: the sandbox room has no doors to shut',
-  omen: 'the cold motes of an omen gathering: not captured yet (an omen must be started and paused mid-gather)',
-  'room-clear': 'a cleared room with what it left: not captured yet (the clear drop must be rolled and paused)',
 };
 
 // The portraits that are not captured yet (scripts/bestiary-capture.mjs, PENDING_PORTRAITS). Each must have no file;
@@ -41,7 +35,7 @@ const PENDING: Record<string, string> = {
 const PENDING_PORTRAITS: readonly string[] = [];
 
 // Authored art held for a later lesson; not available as a current panel image.
-const RESERVED_ART = new Set(['book/lesson/lava.webp', 'book/bestiary/rootling.webp']);
+const RESERVED_ART = new Set(["book/lesson/lava.webp", "book/bestiary/rootling.webp", "book/lesson/parts.webp", "book/lesson/creatures.webp", "book/lesson/white-bomb.webp", "book/lesson/throw.webp", "book/lesson/toll.webp", "book/lesson/grow.webp", "book/lesson/warm-boss.webp", "book/lesson/mastery.webp"]);
 
 /** Every `image` id of both book files. */
 function imageIds(book: { pages: { panels: Record<string, Record<string, { image?: string }>> }[] }): string[] {
@@ -70,13 +64,13 @@ const pictureIds = ids.filter(id => {
 
 describe('the book pictures', () => {
   it('every picture id the book uses resolves to a known portrait or lesson', () => {
-    const unknown = ids.filter(id => id.startsWith('bestiary/') || id.startsWith('lesson/')).filter(id => !resolveImage(id));
+    const unknown = ids.filter(id => id.startsWith('bestiary/') || id.startsWith('lesson/') || id.startsWith('training/')).filter(id => !resolveImage(id));
     expect(unknown).toEqual([]);
   });
 
   it('the manifest lists the lesson and portrait pictures the book uses, and nothing it does not use', () => {
     const used = new Set(ids);
-    const manifest = [...BESTIARY_PORTRAITS.map(id => `bestiary/${id}`), ...LESSON_IMAGES.map(name => `lesson/${name}`)];
+    const manifest = [...BESTIARY_PORTRAITS.map(id => `bestiary/${id}`), ...LESSON_IMAGES.map(name => `lesson/${name}`), ...['en', 'es'].flatMap(lang => TRAINING_CAPTURES.map(topic => `training/${lang}/${topic}`))];
     expect(manifest.filter(id => !used.has(id))).toEqual([]);
   });
 

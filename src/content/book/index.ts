@@ -361,6 +361,7 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
     if (typeof value !== 'string') { problems.push(`${where}: "${field}" must be a string`); continue; }
     checkText(where, field, value, problems);
     if (field === 'image') {
+      if (value.startsWith('training/') && !value.startsWith(`training/${lang}/`)) problems.push(`${where}: training capture must match its language`);
       if (!refs.images.has(value)) problems.push(`${where}: image "${value}" does not resolve`);
       continue;
     }
@@ -369,7 +370,9 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
     } else if (/[{}]/.test(value)) {
       problems.push(`${where}: "${field}" has braces; placeholders are only allowed in lesson and plate text`);
     }
-    const budget = raw.id === '2-potion-effects-s' && field === 'text' ? 225
+    const training = layout === 'lesson' && typeof raw.image === 'string' && raw.image.startsWith('training/');
+    const budget = training && field === 'text' ? 185
+      : raw.id === '2-potion-effects-s' && field === 'text' ? 225
       : raw.id === '2-potion-effects-s' && field === 'title' ? 24
       : raw.id === '2-recipe-book-n' && field === 'title' ? 24
       : BUDGET[layout][field];
@@ -549,6 +552,8 @@ function checkSlotShape(where: string, slotA: unknown, slotB: unknown, problems:
   }
   // The facts: the layout, the id, the image, the key, and a quotation's author, work, publisher, year and language.
   for (const field of ['layout', 'id', 'image', 'key', 'author', 'work', 'publisher', 'year', 'lang'] as const) {
+    if (field === 'image' && typeof slotA.image === 'string' && typeof slotB.image === 'string'
+      && slotA.image.startsWith('training/en/') && slotB.image === slotA.image.replace('training/en/', 'training/es/')) continue;
     if (slotA[field] !== slotB[field]) problems.push(`${where}: ${field} is ${show(slotA[field])} in en and ${show(slotB[field])} in es`);
   }
 }
