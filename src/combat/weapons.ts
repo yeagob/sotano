@@ -8,7 +8,8 @@ import { pal } from '../content/palette';
 import type { Stats } from '../core/stats';
 import type { Formation, IntentSpec, WeaponId } from '../game/events';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
-import { orbitOffset, strandOrbit, VOLLEY_SHARE, VOLLEY_SPREAD, HELIX_SHARE, TRIAD_SHARE } from './intents';
+import { orbitOffset, strandOrbit, VOLLEY_SHARE, VOLLEY_SPREAD, HELIX_SHARE, TRIAD_SHARE, INTENT_KNOCK } from './intents';
+import type { Polarity } from './polarity';
 
 export interface WeaponTarget { id: number; x: number; y: number; z: number; hw: number; h: number }
 
@@ -22,7 +23,8 @@ export interface WeaponHost {
   /** The shot a beam is cast with: emits `fire` (intentFromStats) and returns its spec; null if a hook cancelled it. */
   shot(): IntentSpec | null;
   /** Emits `strike`; null if a hook cancelled it. `intent` is the shot the stroke carries (its tags, volley and shape). */
-  strike(weapon: WeaponId, damage: number, mining: number, reach: number, intent?: IntentSpec): { damage: number; mining: number; reach: number; tags: Set<string> } | null;
+  /** The stroke's polarity travels with it: a cut or a breath reads it to decide what its loose cubes do. */
+  strike(weapon: WeaponId, damage: number, mining: number, reach: number, intent?: IntentSpec): { damage: number; mining: number; reach: number; tags: Set<string>; polarity: Polarity } | null;
   /** The nearest solid block within `range` of the point (its centre), or null. */
   nearestBlock(x: number, y: number, z: number, range: number): { x: number; y: number; z: number } | null;
   solid(x: number, y: number, z: number): boolean;
@@ -37,7 +39,11 @@ export interface WeaponHost {
   answer(x: number, y: number, z: number): void;
   /** Projections hostile to the player, alive and materialised. */
   targets(): WeaponTarget[];
+  /** Optional placement on a beam contact; returning true ends this activation's copy budget. */
+  affirmBeam?(hit: VoxelHit): boolean;
   hit(id: number, damage: number, kx: number, kz: number, source: string): void;
+  /** Optional: the beam's path this tick and its damage, for a body that is not a voxel or a target (the worm, #648). */
+  sweep?(points: readonly THREE.Vector3[], damage: number): void;
   clearProjectiles(inside: (x: number, y: number, z: number) => boolean): void;
   /** Destroys the loose cubes for which `inside` is true (bombs in reach go off): a strike never
    *  leaves the rubble it made standing in the way. */
@@ -45,6 +51,10 @@ export interface WeaponHost {
   /** Like `clearCubes`, but each cube is shown cut in two along the stroke (`along` runs down the
    *  blade's path, `across` is the normal of the cut plane). */
   sliceCubes(inside: (x: number, y: number, z: number) => boolean, along: THREE.Vector3, across: THREE.Vector3): void;
+  /** A positive stroke's loose cubes (issue #641): each cube `reach` returns a push direction for gets the rule a
+   *  positive intention gives it (placed back into a solid neighbour's cell, else pushed with `knock`). `index` is the
+   *  cube's slot, so a caller can count a cube once. Nothing is destroyed here, bombs included: they are only pushed. */
+  touchCubes(reach: (x: number, y: number, z: number, index: number) => THREE.Vector3 | null, knock: number): void;
   particles(x: number, y: number, z: number, color: number, n: number, speed: number, size: number): void;
   shake(seconds: number): void;
   /** Hands: a casting push, and the glow of a charge (0 → 1). */
@@ -140,7 +150,10 @@ export class Blade implements Weapon {
     // the stroke runs across the aim, tilted like a diagonal slash; the cut halves leave perpendicular to it
     const right = new THREE.Vector3().crossVectors(f, UP).normalize();
     const along = right.clone().multiplyScalar(Math.cos(SLASH_TILT)).addScaledVector(UP, -this.side * Math.sin(SLASH_TILT)).normalize();
-    this.host.sliceCubes((x, y, z) => inCone(x, y, z, 0.2), along, new THREE.Vector3().crossVectors(f, along).normalize());
+    if (ev.polarity === 'positive') {
+      // a positive stroke mends or pushes the rubble in its cone, once per cube (the host visits each cube once) (issue #641)
+      this.host.touchCubes((x, y, z) => (inCone(x, y, z, 0.2) ? f : null), INTENT_KNOCK);
+    } else this.host.sliceCubes((x, y, z) => inCone(x, y, z, 0.2), along, new THREE.Vector3().crossVectors(f, along).normalize());
     // the visual: a crescent from one side to the other, alternating
     this.side = -this.side;
     this.arc.position.copy(eye).addScaledVector(UP, -0.25);
@@ -449,6 +462,10 @@ export class Beam implements Weapon {
   private tick = 0;
   private ticksLeft = 0;
   private spec = { damage: 0, mining: 0, reach: BEAM_REACH };
+  private affirmed = false;
+  private positive = false;
+  /** The shot's knock: how hard a positive breath pushes a loose cube (issue #641). */
+  private knock = 0;
   private shape: BeamShape = { volley: 1, homing: 0, homingTarget: 'block' };
   /** What the last tick cast, all from the mouth. */
   private segs: Seg[] = [];
@@ -538,6 +555,9 @@ export class Beam implements Weapon {
     const ev = this.host.strike('beam', shot.damage, shot.mining * 2, BEAM_REACH, shot);
     if (!ev) { this.charge.refund(); return; }
     this.spec = { damage: ev.damage, mining: ev.mining, reach: ev.reach };
+    this.affirmed = false;
+    this.positive = shot.polarity === 'positive';
+    this.knock = shot.knock;
     this.shape = Object.freeze({ volley: shot.volley, formation: shot.formation, homing: shot.homing, homingTarget: shot.homingTarget, speed: shot.speed });
     this.firing = BEAM_TIME;
     this.tick = 0;
@@ -574,8 +594,22 @@ export class Beam implements Weapon {
         const dir = along.lengthSq() > 1e-12 ? along.normalize() : ray.dir;
         this.host.hit(t.id, this.spec.damage * ray.share, dir.x, dir.z, 'beam');
       }
+      this.host.sweep?.(pts, this.spec.damage * ray.share);
       this.host.clearProjectiles((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.5);
-      this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
+      if (this.positive) {
+        // a positive breath mends or pushes the rubble on its path and never breaks it (issue #641)
+        this.host.touchCubes((x, y, z) => {
+          const near = pathDistance(new THREE.Vector3(x, y, z), pts);
+          if (near.dist >= 0.6) return null;
+          const along = pts[near.piece + 1].clone().sub(pts[near.piece]);
+          return along.lengthSq() > 1e-12 ? along.normalize() : ray.dir;
+        }, this.knock);
+      } else this.host.clearCubes((x, y, z) => pathDistance(new THREE.Vector3(x, y, z), pts).dist < 0.6);
+    }
+    // Place after tracing all rays: the copy must not obstruct another strand in this tick.
+    const affirm = this.host.affirmBeam;
+    if (this.positive && !this.affirmed && affirm) {
+      this.affirmed = paths.some(({ hit }) => hit !== null && affirm(hit));
     }
     const segs: Seg[] = [];
     const formation = this.shape.formation;
@@ -752,8 +786,10 @@ export class GreatCut implements Weapon {
   private charge: Charge;
   private t = -1;
   private angle = 0;
-  private spec = { damage: 0, mining: 0, reach: 9 };
+  private spec: { damage: number; mining: number; reach: number; polarity: Polarity } = { damage: 0, mining: 0, reach: 9, polarity: 'positive' };
   private hitIds = new Set<number>();
+  /** The loose cubes a positive sweep has already mended or pushed this swing (issue #641). */
+  private touched = new Set<number>();
   private queue: [number, number, number][] = [];
   private queued = new Set<string>();
   private blade: THREE.Mesh;
@@ -802,6 +838,7 @@ export class GreatCut implements Weapon {
     this.t = 0;
     this.angle = SWEEP_ARC / 2;
     this.hitIds.clear();
+    this.touched.clear();
     this.host.swingHands();
     this.host.shake(0.4);
     this.host.sound('greatcut');
@@ -826,7 +863,15 @@ export class GreatCut implements Weapon {
       this.host.hit(t.id, this.spec.damage, d.x, d.z, 'greatcut');
     }
     this.host.clearProjectiles((x, y, z) => segDist(new THREE.Vector3(x, y, z), eye, tip) < 0.8);
-    this.host.clearCubes((x, y, z) => segDist(new THREE.Vector3(x, y, z), eye, tip) < 0.9);
+    const inside = (x: number, y: number, z: number) => segDist(new THREE.Vector3(x, y, z), eye, tip) < 0.9;
+    if (this.spec.polarity === 'positive') {
+      // the sweep runs many steps a frame: a cube is mended or pushed once per swing, never once per step (issue #641)
+      this.host.touchCubes((x, y, z, i) => {
+        if (this.touched.has(i) || !inside(x, y, z)) return null;
+        this.touched.add(i);
+        return d;
+      }, INTENT_KNOCK);
+    } else this.host.clearCubes(inside);
   }
 
   private cutQueued() {

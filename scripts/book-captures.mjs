@@ -28,8 +28,6 @@ catch { ({ chromium } = await import('playwright').catch(() => { console.error('
 // Lesson images that the sandbox cannot stage yet. Each is named here with its reason and is not captured;
 // tests/book-images.test.ts lists the same ids as pending, so the gap is explicit, never faked.
 const PENDING = {
-  ring: 'the minimap of the whole Roots needs a real run of floor 0; the sandbox is one room',
-  drink: 'a flask on top of the hand: the sandbox hand carries blocks and parts, not potions',
   paths: 'the practices tab of the inventory screen: the sandbox does not open the inventory yet',
   state: 'the banner of a chakra opening: shown only after four practices of one chakra, not in the sandbox',
   'boss-room': 'a boss room after its fight: the lit pedestal needs a defeated boss, which the sandbox cannot stage',
@@ -52,6 +50,7 @@ const E = (element, x0, h0, z0, x1, h1, z1) => ({ at: [x0, h0, z0, x1, h1, z1], 
 // and `toll` open that screen, `keep` leaves those DOM ids visible, `lab` is the lab script (ticks, actions),
 // `prep` is JS run in the page with `S` (the sandbox console), `W` (room-local to world) and `g` (the game).
 const LESSONS = [
+  { name: 'ring', map: true, seed: 'S2AA-AABL' },
   { name: 'blocks', floor: 0, rows: grid(11, 9), place: [B('dirt', 2, 0, 2, 3, 1, 2), B('stone', 4, 0, 2, 5, 1, 2), B('crate', 6, 0, 2, 7, 1, 2), B('dirt', 8, 0, 2, 8, 1, 2)],
     eye: [5, 1.62, 7.5], at: [5, 1, 2],
     prep: `const m = g.missiles.launch(...W(5, 1.4, 7.5), 0, -0.04, -1, 'positive'); S.sb.step(14);` },
@@ -67,20 +66,17 @@ g.missiles.launch(...W(4.5, 1.4, 6.5), gx, gy, gz, 'positive'); g.missiles.launc
     eye: [4.5, 1.62, 6.5], at: [4.5, 1, 3.5] },
   { name: 'behind-wall', floor: 0, rows: grid(9, 9), place: [B('stone', 0, 0, 3, 8, 1, 3), C(3, 0, 3, 5, 1, 3), B('crate', 1, 0, 1, 1, 0, 1), B('stone', 7, 0, 1, 7, 1, 1)],
     eye: [4.5, 1.62, 6.5], at: [4.5, 0.9, 0.5] },
-  { name: 'mend', floor: 0, rows: grid(11, 9), place: [B('dirt', 2, 0, 2, 8, 1, 2)],
-    lab: { ticks: 3, actions: [{ t: 0, do: 'damage', at: [5, 0, 2], amount: 4, kind: 'intent' }] },
-    prep: `const m = g.missiles.launch(...W(5, 1.4, 7.5), 0, -0.05, -1, 'positive'); S.sb.step(10);`,
-    eye: [5, 1.62, 7.5], at: [5, 0.8, 2] },
   { name: 'pit', floor: 0, rows: grid(11, 9), place: [C(3, -2, 1, 5, -1, 6), B('dirt', 4, -2, 4, 4, -1, 4)],
     eye: [4.5, 1.62, 8.5], at: [4.5, -0.5, 3] },
-  { name: 'bridge', floor: 0, rows: grid(11, 9), place: [C(2, -2, 0, 5, -1, 8), B('dirt', 1, -1, 4, 3, -1, 4)],
-    eye: [1.5, 1.62, 8.5], at: [4.5, -0.5, 3.5] },
   { name: 'counters', floor: 0, hud: true, dpr: 3, rows: grid(11, 9), clip: ['#keys', '#bombs'],
-    prep: `g.collect('key', 3); g.collect('bomb', 2); S.sb.step(2);`,
+    prep: `g.player.keys = 0; g.player.bombs = 0; g.collect('key', 3); g.collect('bomb', 5); S.sb.step(2); g.hud.update(g, true, 0);`,
     eye: [5, 1.62, 7.5], at: [5, 1, 3] },
   { name: 'bomb', floor: 0, rows: grid(9, 9), place: [B('obsidian', 1, 0, 2, 7, 1, 2)],
     lab: { ticks: 1, actions: [{ t: 0, do: 'bomb', at: [4, 0, 3], fuse: 600 }] },
     eye: [4.5, 1.62, 6.5], at: [4.5, 0.6, 2.5] },
+  { name: 'positive-bomb', floor: 0, rows: grid(11, 9),
+    prep: `g.polarity = 'positive'; g.player.bombs = 1; g.player.hp = 8; g.player.body.x = g.floors.get(g.depth).rooms[0].x0 + 5.5; g.player.body.z = g.floors.get(g.depth).rooms[0].z0 + 4.35; g.placeBomb(); for(let i=0;i<600 && g.player.hp<16;i++) S.sb.step(1); if(g.player.hp !== 16) throw Error('positive bomb did not heal a heart'); S.sb.step(8);`,
+    eye: [5.5, 1.62, 7.2], at: [5.5, 0.3, 3.75] },
   { name: 'kick', floor: 0, rows: grid(9, 9),
     lab: { ticks: 14, actions: [{ t: 0, do: 'cube', block: 'crate', at: [4, 0, 5], v: [0, 0.8, -6] }] },
     eye: [4.5, 1.62, 7.5], at: [4.5, 0.8, 3.5] },
@@ -145,14 +141,15 @@ const TO_FLOOR = n => `const F = g.floors.get(${n}); if (!F) throw new Error('no
 // waits in the page until the game has carved floor k (the next floor is carved as the player enters the one above)
 const WAIT_FLOOR = k => `await new Promise(r => { const t = setInterval(() => { if (g.floors.get(${k})) { clearInterval(t); r(); } }, 100); setTimeout(() => { clearInterval(t); r(); }, 90000); });`;
 const STATION = (kind, floor) => `const F = g.floors.get(${floor}); const L = F.${kind}; if (!L) throw new Error('no ${kind} on floor ${floor}');
+const cx = L.x + ${kind === 'laboratory' ? 1 : 0.5};
 const solid = (x, y, z) => g.world.solid(Math.floor(x), Math.floor(y), Math.floor(z));
 let best = null;
-for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
   let n = 0;
-  for (let k = 1; k <= 4; k++) { if (solid(L.x + 0.5 + dx * k, L.y + 1, L.z + 0.5 + dz * k) || solid(L.x + 0.5 + dx * k, L.y + 2, L.z + 0.5 + dz * k)) break; n = k; }
+  for (let k = 1; k <= 4; k++) { if (solid(cx + dx * k, L.y + 1, L.z + 0.5 + dz * k) || solid(cx + dx * k, L.y + 2, L.z + 0.5 + dz * k)) break; n = k; }
   if (!best || n > best.n) best = { dx, dz, n };
 }
-return { eye: [L.x + 0.5 + best.dx * 2.6, L.y + 2.62, L.z + 0.5 + best.dz * 2.6], at: [L.x + 0.5, L.y + 1.0, L.z + 0.5] };`;
+return { eye: [cx + best.dx * 2.6, L.y + 2.62, L.z + 0.5 + best.dz * 2.6], at: [cx, L.y + 1.0, L.z + 0.5] };`;
 const REAL = [
   // the laboratory of floor 2 and the kitchen of floor 1: the floor's own tile, seen from 2.6 blocks
   { name: 'alembic', real: true, seed: SEED, setup: [[TO_ROOM(1, 'kitchen'), 1000], [WAIT_FLOOR(2), 2000], [TO_ROOM(2, 'laboratory'), 5000]], pose: STATION('laboratory', 2) },
@@ -332,6 +329,64 @@ async function captureReal(browser, url, l) {
   }
 }
 
+/** A real explored floor map. Crop to the graph and numeric zoom controls so the asset serves both locales. */
+async function captureMap(browser, url, lesson) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  try {
+    await page.goto(`${url}?seed=${lesson.seed}`);
+    await page.waitForFunction(() => window.S?.game?.floors.has(0), null, { timeout: 120000 });
+    await page.locator('#play').click();
+    await page.waitForFunction(() => window.S.game.input.playing && window.S.game.room >= 0);
+    // Walk under normal collisions from the start until the adjoining room is recorded.
+    const explored = await page.evaluate(() => {
+      const game = window.S.game;
+      game.input.keys.add('KeyW');
+      for (let frame = 0; frame < 450 && game.visited.size < 2; frame++) game.step(1 / 60);
+      game.input.keys.delete('KeyW');
+      return game.visited.size;
+    });
+    if (explored < 2) throw new Error('the map capture did not leave the start room');
+    await page.keyboard.press('KeyM');
+    const graph = page.locator('#starmap .view > svg');
+    await graph.waitFor();
+    await page.locator('#starmap [data-act="map-zoom-in"]').click();
+    if (await page.locator('#starmap output').innerText() !== '150%') throw new Error('map zoom did not open at 150%');
+    await page.mouse.move(110, 630);
+    await page.locator('#starmap button:focus').evaluateAll(nodes => nodes.forEach(node => node.blur()));
+    const view = await graph.boundingBox();
+    const controls = await page.locator('#starmap .zoom-controls').boundingBox();
+    if (!view || !controls) throw new Error('map image and zoom controls are not both visible');
+    const x = Math.round(view.x - 14), y = Math.round(controls.y - 7);
+    const png = await page.screenshot({ clip: {
+      x, y, width: Math.round(view.x + view.width + 14) - x, height: Math.round(view.y + view.height + 8) - y,
+    } });
+    // Match the wall lesson's centre crop without losing the two zoom controls.
+    const bytes = await page.evaluate(async ({ png, width, height }) => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + png;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#18140f'; ctx.fillRect(0, 0, width, height);
+      ctx.imageSmoothingEnabled = false;
+      const w = 332, h = Math.round(img.height * w / img.width);
+      ctx.drawImage(img, (width - w) / 2, (height - h) / 2, w, h);
+      return canvas.toDataURL('image/webp', 0.9).split(',')[1];
+    }, { png: png.toString('base64'), width: OUT[0], height: OUT[1] });
+    if (errors.length) throw new Error(errors.join('\n'));
+    const webp = Buffer.from(bytes, 'base64');
+    if (webp.length > 60 * 1024) throw new Error('map capture exceeds the book image budget');
+    writeFileSync(join(outDir, 'ring.webp'), webp);
+    return 0;
+  } catch (error) {
+    console.log(`✗ ring: ${error}`);
+    return 1;
+  } finally { await page.close(); }
+}
+
 const server = await createServer({ root, logLevel: 'error', server: { port: 0 } });
 await server.listen();
 const url = server.resolvedUrls.local[0];
@@ -339,6 +394,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 let failed = 0;
 try {
   for (const l of jobs) {
+    if (l.map) { failed += await captureMap(browser, url, l); continue; }
     if (l.real) { failed += await captureReal(browser, url, l); continue; }
     const job = { ...l, scenario: scenarioOf(l) };
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: l.dpr ?? 1 });

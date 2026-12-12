@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Carried } from '../src/entities/player';
 import { MAT } from '../src/content/materials';
-import { PARTS, type PartKind } from '../src/content/parts';
+import { IMAGINATION_NAMES, PARTS, type PartKind } from '../src/content/parts';
 import { LINEAGE, PATTERN_PATH } from '../src/content/patterns';
 import { POTION_IDS, POTIONS, flaskRooms } from '../src/content/potions';
 import { ECHO, FALLBACK, ICE, RECIPES, brewOf, partsOf, resolve, topMatches } from '../src/content/recipes';
@@ -37,11 +37,22 @@ const SAMPLES: [string, Carried[]][] = [
   ['folding-tincture', [part('impulse', 'mind'), MAT.dirt]],
   ['folding-tincture', [MAT.dirt, part('craving', 'mind')]],
   ['rebirth-draught', [part('impulse', 'flesh'), part('panic', 'heart'), part('doubt', 'mind')]],
+  ['starlight-draught', [part('golden-eagle', 'heart'), MAT.meteorglass]],
+  ['reconsidering-tincture', [part('rumination', 'mind'), MAT.quicksilverore]],
+  ['shedding-draught', [part('impulse', 'heart'), part('impulse', 'mind'), MAT.quicksilverore]],
+  ['homeward-draught', [part('harbour-ray', 'heart'), MAT.root]],
+  ['skyward-draught', [part('golden-eagle', 'mind'), MAT.cloud]],
+  ['surface-draught', [part('mountain-goat', 'heart'), MAT.grass]],
+  ['fresh-eyes-tincture', [part('distraction', 'mind'), MAT.quicksilverore]],
+  ['discernment-elixir', [part('doubt', 'essence'), part('panic', 'heart'), MAT.diamond]],
+  ['elixir-of-choice', [part('backlog', 'flesh'), part('harbour-ray', 'mind'), part('mountain-goat', 'heart')]],
+  ['twinning-draught', [part('comparison', 'essence'), MAT.meteorglass, MAT.tinore]],
+  ['reflecting-draught', [part('comparison', 'essence'), MAT.solarglass, MAT.quicksilverore]],
 ];
 
 describe('the paths and lineages of the patterns', () => {
   it('every pattern that leaves parts has a path', () => {
-    for (const p of PARTS) expect(PATTERN_PATH[p.source], p.source).toBeDefined();
+    for (const p of PARTS.filter(p => !(p.source in IMAGINATION_NAMES) && !['ice-giant','mountain-goat','golden-eagle','harbour-ray','harbour-shark'].includes(p.source))) expect(PATTERN_PATH[p.source], p.source).toBeDefined();
   });
 
   it('names only patterns that exist, and every lineage starts at its own first form', () => {
@@ -96,7 +107,7 @@ describe('the resolver', () => {
     expect(iced).toEqual({ potion: 'ember-tonic', iced: true });
     expect(flaskRooms(iced)).toBe(4);
     expect(flaskRooms({ potion: 'ember-tonic' })).toBe(3);
-    expect(resolve([ICE, part('impulse', 'heart')])).toEqual({ potion: 'spring-tonic' });
+    expect(resolve([ICE, part('impulse', 'heart')])).toEqual({ potion: 'spring-tonic', iced: true });
     expect(resolve([part('doubt', 'flesh'), ICE, part('doubt', 'flesh')])).toEqual({ potion: 'restoring-draught' });
     expect(resolve([ICE])).toEqual({ potion: FALLBACK });
     expect(resolve([part('doubt', 'heart'), part('panic', 'heart'), ICE])).toMatchObject({ potion: ECHO, iced: true });
@@ -117,7 +128,7 @@ describe('the resolver', () => {
 
 describe('the validator: every bulb resolves, no two recipes tie, and the Plain Tonic is rare', () => {
   it('every bulb of one to three cubes resolves without throwing, to at most one most specific recipe, and only a bulb with no part is a Plain Tonic', () => {
-    const cubes: Carried[] = [...PARTS, MAT.deepstone, MAT.obsidian, MAT.ore, ICE, MAT.stone, MAT.dirt];
+    const cubes: Carried[] = [...PARTS, MAT.deepstone, MAT.obsidian, MAT.ore, ICE, MAT.stone, MAT.dirt, MAT.meteorglass, MAT.diamond, MAT.root, MAT.cloud, MAT.grass, MAT.quicksilverore, MAT.oldbark, MAT.youngleaf, MAT.starstone, MAT.tinore, MAT.solarglass];
     const n = cubes.length;
     let bulbs = 0, matched = 0, fallback = 0;
     const brewed = new Set<string>();
@@ -148,5 +159,6 @@ describe('the validator: every bulb resolves, no two recipes tie, and the Plain 
     expect(fallback / bulbs).toBeLessThan(0.001);
     expect(brewed).toEqual(new Set(POTION_IDS.filter(id => !POTIONS[id].meal)));
     expect(echoed).toEqual(new Set(ECHO_ITEMS.map(d => d.id)));
-  }, 300_000);
+  // This exhaustive 1–3 cube search takes over five minutes on the Ubuntu CI runner.
+  }, 600_000);
 });

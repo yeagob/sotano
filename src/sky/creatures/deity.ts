@@ -30,6 +30,7 @@ export const DRIFT_RADIUS = 1;
 export const DRIFT_RATE = 0.1;
 /** Watching ends when the player is this many sights away (hysteresis, so it does not flicker at the edge). */
 const LOSE = 1.5;
+const POSITIVE_BLAST_ALLIANCE_MULTIPLIER = 20;
 /** Horizontal speed below which the player counts as standing still. */
 const STILL_SPEED = 0.05;
 /** Two states beyond the six of CoreState: Teleporting (provisional, koala and horse) and Won (the player's ally). */
@@ -208,6 +209,8 @@ export class Deity implements DeityApi {
           def.won.play(this.ctx);
           if (def.won.toast) host.toast(def.won.toast);
           if (def.won.gift) host.gift(def.won.gift, plan.seat.x + 0.5, plan.seat.y, plan.seat.z + 0.5);
+          // its words come last, so the gift is already on the seat when the card closes (#359)
+          if (def.won.words) host.card(def.won.words.name, def.won.words.lines);
           this.onWon?.(actor);
         },
         next: () => null,
@@ -218,6 +221,11 @@ export class Deity implements DeityApi {
     this.sync();
   }
 
+  /** Hydration is not a win: no drops, sounds, callbacks, achievements or combat ticks. */
+  restoreWon() {
+    this.wonFlag=true; this.actor.side='ally';this.actor.faction='self';this.actor.hits=this.def.hits;
+    this.level=2;this.core=WON;this.t=0;this.sync();
+  }
   get stage(): Stage { return this.level; }
   get won(): boolean { return this.wonFlag; }
 
@@ -292,14 +300,14 @@ export class Deity implements DeityApi {
   }
 
   /** A warm positive touch adds hits. A beam's cold repeat ticks add nothing. A negative touch only puffs (law 3.3). */
-  touch(polarity: Polarity, warm: boolean, p: Vec3, _kind: DamageKind) {
+  touch(polarity: Polarity, warm: boolean, p: Vec3, kind: DamageKind) {
     if (polarity === 'negative') { this.deps.puff.at(p); return; }
     if (this.wonFlag || !warm) return;
-    if (this.warded()) { this.deps.puff.at(p); return; }
-    if (this.def.guard?.(this.actor, this.ctx)) { this.deps.puff.at(p); return; }
+    if (this.warded() || this.def.guard?.(this.actor, this.ctx)) { this.deps.puff.at(p, false); return; }
     // The touch carries no weapon id here; R2 may pass one later (only a rule's worth reads it).
     const hit: PositiveHit = { x: p.x, y: p.y, z: p.z, cell: -1, actor: this.actor.id, weapon: 'intent', warm };
-    this.actor.hits = Math.min(this.def.hits, this.actor.hits + this.worth(hit));
+    const alliance = this.worth(hit) * (kind === 'explosion' ? POSITIVE_BLAST_ALLIANCE_MULTIPLIER : 1);
+    this.actor.hits = Math.min(this.def.hits, this.actor.hits + alliance);
     this.host.fx('gold', p.x, p.y, p.z, 12);
     this.host.cue('core.gold', p.x, p.y, p.z);
     this.hurtLeft = HURT;

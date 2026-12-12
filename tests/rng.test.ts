@@ -10,7 +10,7 @@ import { ROOM_TEMPLATES, TUTORIAL_CELLS, validateTemplate } from '../src/content
 import { ALL_TABLES } from '../src/content/tables';
 import { ROOM_CLEAR } from '../src/content/tables/rewards';
 import { hashPath, Rng, RunRandom } from '../src/core/rng';
-import { decodeSeed, encodeSeed, SEED_ALPHABET } from '../src/core/seed';
+import { decodeSeed, encodeSeed, sharedGeneration, SEED_ALPHABET } from '../src/core/seed';
 import { ItemPools } from '../src/items/pool';
 import { carveFloor, createDungeonWorld, planDungeon, templateCells } from '../src/world/floor';
 import { BOSSES } from '../src/content/bosses';
@@ -226,8 +226,25 @@ describe('golden seed', () => {
     });
     let h = 0x811c9dc5;
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-    expect([GEN_VERSION, h.toString(16)]).toEqual([50, GOLDEN]);
+    // G59 moves the fifth-floor crown and its receiving room.
+    expect([GEN_VERSION, h.toString(16)]).toEqual([59, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
-const GOLDEN = '5e348cc1';
+const GOLDEN = 'b5bbdbd0';
+
+it('only a valid, replayable versioned link starts a legacy generator', () => {
+  const code = encodeSeed(42);
+  expect(sharedGeneration(code, '50')).toBe(50);
+  expect(sharedGeneration(code, '51')).toBe(51);
+  expect(sharedGeneration(code, '52')).toBe(52);
+  expect(sharedGeneration(code, '53')).toBe(53);
+  expect(sharedGeneration(code, '54')).toBe(54);
+  expect(sharedGeneration(code, '55')).toBe(55);
+  expect(sharedGeneration(code, '56')).toBe(56);
+  expect(sharedGeneration(code, '57')).toBe(59);
+  expect(sharedGeneration(code, '58')).toBe(58);
+  for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49']]) {
+    expect(sharedGeneration(seed, v)).toBe(59);
+  }
+});

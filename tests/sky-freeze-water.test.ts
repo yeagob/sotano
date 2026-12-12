@@ -139,7 +139,7 @@ describe('the freeze family in the sky (#357)', () => {
     expect(p.ice.frozen).toBe(true);
     expect(p.heldT).toBe(1);
     for (let t = 0; t < 1.1; t += DT) p.ice.tick(DT);
-    p.heldT = 0;
+    expect(p.heldT).toBe(0); // thawing releases the hold imposed by ice
     ring();
     expect(p.heldT).toBe(0);
     for (let t = 0; t < FREEZE_CADENCE; t += DT) p.ice.tick(DT);

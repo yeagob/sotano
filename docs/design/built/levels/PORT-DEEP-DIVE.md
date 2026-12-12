@@ -1,0 +1,5 @@
+# Deep harbour dive (generation 56 and the cloud-sanctuary generation)
+
+The authored Wu Wei pedestal moves from seven to fourteen blocks below the surface in generations 56 and 57. The flooded chamber and seabed are extended locally while all earlier generations retain their exact port terrain and reward. The marker and two-way passage remain legible; no air cell is introduced under the sea line. The inland wooden approach and skiff use the same explicitly versioned harbour family.
+
+The four seeded tests follow the normal player-body collision and water medium: the dive takes about 10.55 seconds with an eight-second air reserve, resulting in two drowning ticks at the game's 1.5-second interval. On pickup the existing Wu Wei event restores the 32-second air reserve, allowing the swimmer to return without further damage. This prioritizes the requested two damage ticks and double depth; the actual route is not claimed to be 2.5 times longer. Player movement, air and health modifiers can change difficulty.

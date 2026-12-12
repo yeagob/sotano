@@ -22,9 +22,10 @@ describe('book editor changes', () => {
   it('edits words in one language and facts in both', () => {
     const pair = fresh();
     const ref = { page: 1, room: 'roots-hall', side: 'north' } as const;
+    const originalEnglishTitle = panelOf(pair.en, ref)?.title;
     setField(pair, ref, 'title', 'Las raíces de todo', 'es');
     expect(panelOf(pair.es, ref)?.title).toBe('Las raíces de todo');
-    expect(panelOf(pair.en, ref)?.title).toBe('The roots');
+    expect(panelOf(pair.en, ref)?.title).toBe(originalEnglishTitle);
     setField(pair, ref, 'image', 'lesson/dig');
     expect(panelOf(pair.en, ref)?.image).toBe('lesson/dig');
     expect(panelOf(pair.es, ref)?.image).toBe('lesson/dig');
@@ -100,7 +101,7 @@ describe('book editor changes', () => {
     const pair = fresh();
     const ref = { page: 1, room: 'roots-hall', side: 'north' } as const;
     expect(untranslated(pair, ref, 'es')).toEqual([]);
-    setField(pair, ref, 'title', 'The roots', 'es');
+    setField(pair, ref, 'title', panelOf(pair.en, ref)?.title ?? '', 'es');
     expect(untranslated(pair, ref, 'es')).toEqual(['title']);
   });
 });

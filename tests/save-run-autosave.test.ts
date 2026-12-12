@@ -52,14 +52,21 @@ describe('Continue is offered only for a resumable run (#497)', () => {
     expect(a.header?.runId).toBe(s.header.runId);
   });
 
-  it('an older run version or generator is discarded and deleted', async () => {
-    for (const h of [{ genVersion: GEN_VERSION - 1 }, { runVersion: RUN_VERSION - 1 }]) {
+  it('an unsupported older schema or generator remains intact until its replacement is confirmed', async () => {
+    for (const h of [{ genVersion: 49 }, { runVersion: RUN_VERSION - 1 }]) {
       const store = new MemoryRunStore();
       await store.write(await withHeader(sampleSnapshot(), h));
       const { saved, a } = await opened(store);
-      expect(saved).toEqual({ kind: 'discarded' });
+      expect(saved).toEqual({ kind: 'unsupported' });
+      const before = await store.read();
+      expect(before).not.toBeNull();
+      expect(a.writable).toBe(false);
+      expect(await a.discard()).toBe(false);
+      expect(a.adopt(sampleSnapshot())).toBe(false);
+      expect(await store.read()).toEqual(before);
+      a.allowReplacingOlder();
+      expect(await a.discard()).toBe(true);
       expect(await store.read()).toBeNull();
-      expect(a.writable).toBe(true);
     }
   });
 
@@ -385,5 +392,25 @@ describe('the title offers Continue and its resume preview only for an unfinishe
     expect(els['continue-run'].hidden).toBe(true);
     expect(els['continue-preview'].hidden).toBe(true);
     expect(showBackdrop).not.toHaveBeenCalled();
+  });
+});
+
+it('cloud victories patch only the same safe run; reloading cannot replay its claimed gift',async()=>{
+  const s=sampleSnapshot(),store=new MemoryRunStore();await store.write(await packRun(s));
+  const {a}=await opened(store);
+  expect(a.cloudCheckpoint('other-run',['koala'],[])).toBe(false);
+  expect(a.cloudCheckpoint(s.header.runId,['koala'],['guarding-the-centre'])).toBe(true);
+  expect(a.cloudCheckpoint(s.header.runId,['koala','panda'],['guarding-the-centre'])).toBe(true);
+  await a.flush();
+  const result=(await opened(store)).saved;
+  if(result.kind!=='resumable') throw new Error('checkpoint should continue');
+  expect(result.snapshot.player).toEqual(s.player);
+  expect(result.snapshot.world).toEqual(s.world);
+  expect(result.snapshot.story.lists.cloudWins).toEqual(['koala','panda']);
+  expect(result.snapshot.story.lists.cloudGifts).toEqual(['guarding-the-centre']);
+  expect(result.snapshot.practices).toEqual({
+    ...s.practices,
+    items: [...s.practices.items,'guarding-the-centre'],
+    pools: { ...s.practices.pools, taken: [...s.practices.pools.taken,'guarding-the-centre'] },
   });
 });

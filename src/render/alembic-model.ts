@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
 
 // The laboratory's alembic (docs/design/built/laboratory): a voxel model at 16 texels per block,
-// drawn over two tiles and built as two one-tile models split exactly at the seam x = 1: the
-// -X tile is the kitchen (buildKitchenTile, re-exported by kitchen-model.ts), the +X tile the alembic. Side: world / vessel. Concept: inner alchemy (transmutation),
+// drawn over its two solid tiles. Side: world / vessel. Concept: inner alchemy (transmutation),
 // the vessel where what a pattern left is brewed. It never glows at rest: the hearth is banked
 // and only the player's positive intention lights it (`hearth-glow`).
 //
@@ -333,12 +332,41 @@ function mesh(parent: THREE.Object3D, name: string, geo: THREE.BufferGeometry, m
   return m;
 }
 
+/** The laboratory's alembic over its two tiles (+X), origin at the -X tile's lower corner. */
+export function buildAlembicModel(): THREE.Group {
+  const g = carve();
+  const root = new THREE.Group();
+  root.name = 'alembic';
+
+  mesh(root, 'alembic-body', geometry([g, carvePipes()], 'solid', paint), lambert());
+  mesh(root, 'hearth-coals', geometry(g, 'coal', paint), lambert());
+  const glow = mesh(root, 'hearth-glow', geometry(g, 'coal', (_k, x, y, z, d) => glowPaint(x, y, z, d)), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  glow.visible = false;
+  for (const i of [0, 1, 2]) mesh(root, `ring-${i}`, geometry(g, `ring${i}` as Layer, paint), lambert());
+  const bulb = mesh(root, 'bulb', geometry(g, 'glass', paint), glassMat());
+  bulb.renderOrder = 1;
+
+  const f = carveFlask();
+  const flask = new THREE.Group();
+  flask.name = 'flask';
+  flask.visible = false;
+  root.add(flask);
+  mesh(flask, 'flask-liquid', geometry(f, 'liquid', paint), new THREE.MeshLambertMaterial({ vertexColors: true, color: pal('path.body.base'), emissive: pal('ink.void') }));
+  const fg = mesh(flask, 'flask-glass', geometry(f, 'fglass', paint), glassMat());
+  fg.renderOrder = 1;
+
+  const slot = new THREE.Object3D();
+  slot.name = 'flask-slot';
+  slot.position.set((FX + 0.5) * T, 5 * T, (FZ + 1) * T);
+  root.add(slot);
+  return root;
+}
 const SEAM = 16;
 
 /** The kitchen: the -X tile of the original station, exactly as it was (the hearth with its
  *  mouth, coals, flue and seat; the bulb, its hoops and helm, whose centre lies on this tile; the
  *  beak's half up to the seam). Origin at the tile's lower corner. */
-export function buildKitchenTile(): THREE.Group {
+export function buildLegacyKitchenTile(): THREE.Group {
   const g = carve();
   const root = new THREE.Group();
   root.name = 'kitchen';
@@ -355,7 +383,7 @@ export function buildKitchenTile(): THREE.Group {
 /** The laboratory's alembic: the +X tile of the original station, exactly as it was (the plinth,
  *  the coil on its post, the flask stand and the beak's half from the seam). Origin at the tile's
  *  lower corner. */
-export function buildAlembicModel(): THREE.Group {
+export function buildLegacyAlembicTile(): THREE.Group {
   const g = carve();
   const root = new THREE.Group();
   root.name = 'alembic';

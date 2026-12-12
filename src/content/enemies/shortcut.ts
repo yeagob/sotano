@@ -9,17 +9,17 @@ const way: Behaviour = {
   update(e: Enemy, ctx: EnemyCtx) {
     run.update(e, ctx);
     e.clock += ctx.dt;
-    const you = ctx.near(e);
-    if (you && e.clock >= 4 && Math.hypot(you.x - e.body.x, you.z - e.body.z) < 4) {
+    const you = ctx.target(e);
+    if (you && e.clock >= 4 && Math.hypot(you.x - e.body.x, you.z - e.body.z) < 6.5) {
       e.clock = 0;
-      ctx.strike(e, { lead: 0.6, live: 0.4, damage: 6, shape: { kind: 'ring', x: e.body.x, y: e.body.y, z: e.body.z, r: 0.5, grow: 4, width: 0.6, height: 1.4 } });
+      ctx.strike(e, { lead: 0.75, live: 1.05, damage: 6, shape: { kind: 'ring', x: e.body.x, y: e.body.y, z: e.body.z, r: 0.5, grow: 4.8, width: 0.55, height: 0.85 } });
     }
   },
 };
 
 export default defineEnemy({
   id: 'shortcut',
-  name: 'Shortcut',
+  name: 'The Easy Way Out',
   pattern: 'There is an easier way.',
   hp: 18,
   speed: 1.8,

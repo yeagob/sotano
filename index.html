@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/favicon.png" />
   <title>THE ROOTS: a voxel roguelite, free in your browser</title>
   <meta name="description" content="Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install." />
   <meta name="keywords" content="THE ROOTS, voxel roguelite, roguelite, roguelike, Minecraft-like, Binding of Isaac-like, Noita-like, voxel game, sandbox, first-person, browser game, free browser game, no install, open source, indie game" />
@@ -199,13 +201,17 @@
 
     /* minimap top-right (the right hand used to cover it), floor label underneath */
     #corner { position: fixed; right: 12px; top: 10px; text-align: right; pointer-events: none; }
-    #minimap { display: block; margin: 0 0 4px auto; width: 180px; padding: 4px; }
+    #minimap { display: block; margin: 0 0 4px auto; width: min(var(--map-size, 360px), 45vw); padding: 4px; }
     #depth { font-size: 15px; color: var(--ui-text-2); }
     #debug { position: fixed; right: 10px; bottom: 8px; text-align: right; white-space: pre; font: 12px/1.3 ui-monospace, Consolas, monospace; opacity: .8; pointer-events: none; display: none; }
 
     /* practice banner: slate, top 12 %, click to dismiss */
     #banner { position: fixed; left: 50%; top: 12%; transform: translate(-50%, -14px); pointer-events: none; opacity: 0; max-width: min(640px, 92vw); }
     #banner.show { animation: bannerIn .5s ease forwards; }
+    #banner[data-book-panel="true"] { position: fixed; inset: 0; max-width: none; width: 100vw; height: 100dvh; transform: none; background: var(--pal-ink-void); display: flex; align-items: center; justify-content: center; }
+    #banner[data-book-panel="true"].show { animation: none; opacity: 1; transform: none; }
+    #banner[data-book-panel="true"] img { display: block; max-width: 100%; max-height: 90%; object-fit: contain; }
+    #banner[data-book-panel="true"] .dismiss { position: absolute; bottom: 1vh; right: 3vw; }
     @keyframes bannerIn { 0% { opacity: 0; transform: translate(-50%, -14px) scale(.96); } 60% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
       100% { opacity: 1; transform: translate(-50%, 0) scale(1); } }
     @media (prefers-reduced-motion: reduce) { #banner.show { animation: none; opacity: 1; transform: translate(-50%, 0); } }
@@ -241,8 +247,14 @@
     #banner[data-offer="true"] .offer-actions button { pointer-events: auto; }
     #banner .offer-actions .offer-accept { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
     #banner .offer-actions.choices button.on { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    #banner .offer-actions.choices.list { flex-direction: column; flex-wrap: nowrap; position: relative; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+    #banner .offer-actions.choices.list button { flex: none; width: 100%; text-align: start; }
     #banner .offer-actions button:hover { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
     #banner .offer-actions button:focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
+    /* the Elder's listening card (issue #470): its two buttons show at once; Continue listening is dimmed until it is enabled */
+    #banner[data-listen="true"] .offer-actions { visibility: visible; pointer-events: auto; }
+    #banner[data-listen="true"] .offer-actions button { pointer-events: auto; }
+    #banner .offer-actions button:disabled, #banner .offer-actions button:disabled:hover { color: inherit; box-shadow: none; opacity: 0.45; cursor: default; }
     #banner .offer-controls { display: block; margin-top: 8px; font-size: 14px; line-height: 1.4; color: var(--ui-faded); }
     /* the achievement notice (sotano-popups §2, "Achievement notice"): its own element, a slate strip in the top-right
        corner with a gold medal and a gold accent bar. It slides in on pixel steps, never blinks, and never blurs. */
@@ -268,6 +280,11 @@
     #hurt.on { animation: hurt .4s ease-out; }
     #hurt-side { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle 35vmax at var(--hx, 50%) var(--hy, 0%), var(--pal-life-dark), transparent); }
     #hurt-side.on { animation: hurt .4s ease-out; }
+    #frozen-hold { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .16s ease-out;
+      box-shadow: inset 0 0 10vmin 2vmin var(--pal-cold-body); border: clamp(2px, .75vmin, 8px) solid var(--pal-cold-white);
+      background: radial-gradient(ellipse at center, transparent 53%, color-mix(in srgb, var(--pal-cold-body) 32%, transparent)); }
+    #frozen-hold.on { opacity: .76; }
+    @media (prefers-reduced-motion: reduce) { #frozen-hold { transition: none; } }
     #star { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; box-shadow: inset 0 0 120px 18px var(--star-glow); }
     #star.on { opacity: .45; }
     #berserk { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; border: calc(2 * var(--u)) solid var(--berserk-edge); }
@@ -285,6 +302,8 @@
 
     #boss { position: fixed; left: 50%; top: calc(6 * var(--u)); transform: translateX(-50%); width: min(60vw, 420px); text-align: center; pointer-events: none; }
     #boss[hidden] { display: none; }
+    #bosscaption { margin: 8px auto 0; max-width: 100%; padding: 5px 9px; border-radius: 4px; background: rgba(0,0,0,.82); color: #fff; font-size: clamp(13px, 2.5vh, 17px); line-height: 1.3; }
+    #bosscaption:empty { padding: 0; margin: 0; }
     #boss span { display: block; font-size: 14px; letter-spacing: 2px; margin-bottom: 4px; color: var(--ui-text-2); }
     #boss div { height: 6px; background: var(--pal-ink-void); border: 1px solid var(--pal-ink-bevel); }
     #boss i { display: block; height: 100%; width: 100%; background: var(--pal-cold-body); transition: width .25s; }
@@ -362,7 +381,7 @@
       #overlay td:first-child { white-space: normal; width: 40%; }
     }
 
-    #overlay .tabs { display: flex; gap: 6px; margin: 0 calc(6 * var(--u)) 12px; }
+    #overlay .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 calc(6 * var(--u)) 12px; }
     #overlay .tabs button { font: inherit; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: var(--ui-text-2); background: var(--ui-line); border: 0; padding: 8px 16px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--ui-bevel-hi); }
     #overlay .tabs button[aria-selected="true"] { color: var(--ui-gold); box-shadow: inset 0 0 0 2px var(--ui-gold); }
     #overlay .tabs button:hover, #overlay .tabs button:focus-visible { color: var(--ui-gold); outline: none; box-shadow: inset 0 0 0 2px var(--ui-gold), inset 0 0 0 3px var(--ui-text); }
@@ -383,6 +402,21 @@
     body.dev-touch #starmap header .close { width: 44px; height: 44px; }
     #starmap .view { display: flex; justify-content: center; padding: calc(2 * var(--u)); background: var(--ui-line); box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
     #starmap .view svg { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+    #starmap .zoom-controls { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 6px; }
+    #starmap .view > svg { max-height: 60dvh; object-fit: contain; }
+    #starmap .room-controls { display: inline-flex; gap: 6px; align-items: center; margin-inline-start: 10px; }
+    #starmap .map-loot { margin: 8px 0 0; }
+    #starmap .map-loot span { white-space: nowrap; }
+    #starmap .zoom-controls button { min-width: 44px; min-height: 44px; border: 0; background: var(--ui-line); color: var(--ui-text); font: bold 22px/1 "Pixelify Sans", system-ui, sans-serif; clip-path: var(--cut); cursor: pointer; }
+    #starmap .zoom-controls button:not(:disabled):is(:hover, :focus-visible) { color: var(--ui-gold); outline: none; box-shadow: inset 0 0 0 2px var(--ui-gold); }
+    #starmap .zoom-controls button:disabled { opacity: .5; cursor: default; }
+    #starmap .zoom-controls output { min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; }
+    body.dev-touch #starmap .card > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; margin-bottom: 4px; padding-bottom: 4px; }
+    body.dev-touch #starmap h2 { font-size: 22px; }
+    body.dev-touch #starmap header small { grid-column: 1 / -1; grid-row: 2; font-size: 12px; }
+    body.dev-touch #starmap header .close { grid-column: 2; grid-row: 1; }
+    body.dev-touch #starmap .view > svg { max-height: 38dvh; }
+    body.dev-touch #starmap .zoom-controls { margin: 4px; }
     #starmap .legend { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
     #starmap .legend li { display: flex; align-items: center; gap: 10px; padding: 4px 8px; background: var(--ui-line); font-size: 15px; color: var(--ui-text-2); }
     #starmap .legend svg { flex: none; display: block; min-width: 15px; image-rendering: pixelated; }
@@ -452,8 +486,8 @@
     #viewfinder .frame { position: absolute; left: 50%; top: 50%; width: min(100vw, 100vh); height: min(100vw, 100vh); transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--vf-mask) 82%, transparent); outline: 2px solid color-mix(in srgb, var(--vf-line) 70%, transparent); outline-offset: -14px; }
     #viewfinder .hint { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; text-align: center; font: 18px/1.3 "Pixelify Sans", system-ui, sans-serif; color: var(--vf-line); text-shadow: 0 2px 0 var(--vf-mask); }
     #recipebook { display: none; }
-    #overlay[data-tab="recipes"] #recipebook { display: block; }
-    #overlay[data-tab="recipes"] .panel-menu { display: none; }
+    #overlay:is([data-tab="recipes"], [data-tab="nourishment"]) #recipebook { display: block; }
+    #overlay:is([data-tab="recipes"], [data-tab="nourishment"]) .panel-menu { display: none; }
     #overlay #recipebook .card { width: auto; max-height: none; overflow: visible; padding: 0 calc(6 * var(--u)); background: none; outline: none; box-shadow: none; }
     #recipebook .card > header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; border-bottom: 2px solid var(--ui-line); padding-bottom: calc(2 * var(--u)); margin-bottom: 12px; }
     #recipebook .card > header small { flex: 1 1 14em; color: var(--ui-text-2); font-size: 14px; }
@@ -465,7 +499,7 @@
     #recipebook h3 { margin: 20px 0 8px; font: 20px/1 "Pixelify Sans", system-ui, sans-serif; letter-spacing: .08em; color: var(--ui-gold); }
     #recipebook h3::before { content: '\25C6  '; }
     #recipebook .note { margin: 0 0 6px; font-size: 15px; line-height: 1.4; color: var(--ui-text-2); }
-    #recipebook .pages { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+    #recipebook .pages { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
     #recipebook .page { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; background: var(--ui-line); border-left: calc(2 * var(--u)) solid var(--p, var(--ui-faded));
       box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
     #recipebook .flask { flex: none; display: block; width: 42px; height: 42px; image-rendering: pixelated; }
@@ -524,8 +558,9 @@
     #inventory .d-teach blockquote { margin: 0; padding-left: calc(3 * var(--u)); border-left: var(--u) solid var(--ui-gold); font: 20px/1.3 "Pixelify Sans", system-ui, sans-serif; color: var(--ui-text); }
     #inventory .d-game p:first-of-type { font-style: italic; }
     #inventory .d-game .effect { margin-top: 8px; }
-    #inventory .fx { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; }
-    #inventory .fx li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 8px; background: var(--ui-line); font-size: 15px; color: var(--ui-text-2); }
+    #inventory .fx { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 4px; }
+    #inventory .fx li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 8px; background: var(--ui-line); font-size: 15px; color: var(--ui-text-2); }
+    #inventory .fx .fx-label { overflow-wrap: anywhere; }
     #inventory .fx li b { font: 20px/1 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ui-text); }
     #inventory .fx li.up b { color: var(--ui-up); } #inventory .fx li.up b::before { content: '\25B2 '; }
     #inventory .fx li.down b { color: var(--ui-down); } #inventory .fx li.down b::before { content: '\25BC '; }
@@ -543,6 +578,12 @@
     #inventory .syns span { display: block; font-size: 14px; } #inventory .syns small { display: block; font-size: 14px; color: var(--ui-faded); }
     #inventory .right { align-self: start; padding: calc(3 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u)); background: var(--ui-line); box-shadow: inset 2px 2px 0 var(--ui-bevel-hi); clip-path: var(--cut); }
     #inventory .right h3 { margin-top: 0; }
+    .stat-chip { display: inline-flex; gap: .16em; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #inventory .stat-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: 3px; margin: 0; }
+    #inventory .stat-entry { display: grid; grid-template-columns: minmax(0,1fr) max-content; align-items: center; gap: .45em; min-width: 0; min-height: 32px; padding: 2px 6px; background: var(--ui-line); }
+    #inventory .stat-entry dt { display: flex; gap: .3em; align-items: center; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+    #inventory .stat-entry .stat-legend-icon { flex: 0 0 auto; }
+    #inventory .stat-entry dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
     #inventory table { width: 100%; border-collapse: collapse; }
     #inventory td { padding: 2px 0; border-bottom: 1px solid var(--ui-panel); color: var(--ui-text-2); }
     #inventory td:last-child { text-align: right; font: 20px/1.2 "Pixelify Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ui-text); }
@@ -576,13 +617,26 @@
     .seed:hover { color: var(--ui-gold); }
     /* the spinner: the only loading screen, at the first start and while a realm is built (src/realms/spinner.ts, the
        sotano-realms skill). A ring that turns, no words; only a failure to start writes its message here (.failed) */
-    #loading { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: var(--pal-ink-void); color: var(--pal-bone-paper); }
+    #loading { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 18px; text-align: center;
+      background: var(--pal-ink-void, black); color: var(--pal-bone-paper, ivory); }
     #loading.hide { display: none; }
-    #loading .spin { width: 48px; height: 48px; border-radius: 50%; border: 4px solid color-mix(in srgb, var(--pal-light-core, currentColor) 18%, transparent); border-top-color: var(--pal-light-core, currentColor); animation: spin 1.1s linear infinite; }
-    #loading .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-    #loading.failed .spin { display: none; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { #loading .spin { animation-duration: 3s; } }
+    #loading[data-mode="boot"] { z-index: 65; }
+    #loading .loading-card { width: min(100%, 340px); display: grid; place-items: center; gap: clamp(7px, 2.4vmin, 16px); }
+    #loading .loading-icon { width: clamp(40px, 18vmin, 88px); height: auto; image-rendering: pixelated; }
+    #loading .loading-name { line-height: 1.1; font-size: clamp(17px, 4vmin, 26px); font-weight: 700; letter-spacing: .14em; }
+    #loading-quote { margin: 0; font-size: clamp(12px, 3.2vmin, 15px); line-height: 1.35; color: var(--pal-bone-dim, wheat); }
+    #loading-progress { appearance: none; display: block; width: min(78vw, 260px); height: 9px; border-radius: 2px; overflow: hidden;
+      border: 1px solid var(--pal-bone-dim, wheat); background: transparent; color: var(--pal-light-core, moccasin); }
+    #loading-progress::-webkit-progress-bar { background: transparent; }
+    #loading-progress::-moz-progress-bar { background: currentColor; }
+    #loading-progress::-webkit-progress-value { background: currentColor; }
+    #loading[data-mode="realm"] #loading-quote,
+    #loading.failed :is(#loading-progress, #loading-quote), #loading:not(.failed) #loading-error { display: none; }
+    #loading-retry { font: inherit; color: inherit; padding: .5em 1em; }
+    @media (prefers-reduced-motion: reduce) {
+      #loading-progress:indeterminate::-webkit-progress-bar { background: var(--pal-bone-dim, wheat); }
+      #loading-progress:indeterminate::-moz-progress-bar { background: var(--pal-bone-dim, wheat); }
+    }
     #touch { position: fixed; inset: 0; display: none; touch-action: none; -webkit-touch-callout: none; }
     #touch.show { display: block; }
     /* contextual touch controls (issue #376, DECISIONS §14.11): places and sizes come from src/input/touch-layout.ts
@@ -753,7 +807,7 @@
     #rotate { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; padding: 24px; text-align: center; font-size: 20px; background: var(--pal-ink-void); color: var(--ui-text); }
     @media (orientation: portrait) { body.dev-touch #rotate { display: flex; } }
     body.dev-touch #items { display: none; }
-    body.dev-touch #minimap { width: 130px; }
+    body.dev-touch #minimap { width: min(var(--map-size, 130px), 32vw); }
     body.dev-touch #status { top: calc(8px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); }
     body.dev-touch #corner { top: calc(8px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); }
     body.dev-touch #depth { font-size: 14px; }
@@ -850,6 +904,7 @@
   <div id="flash"></div>
   <div id="hurt"></div>
   <div id="hurt-side"></div>
+  <div id="frozen-hold" aria-hidden="true"></div>
   <div id="viewfinder" hidden><div class="frame"></div><p class="hint"></p></div>
   <div id="star"></div>
   <div id="berserk"></div>
@@ -861,6 +916,15 @@
     <div id="breath"></div>
     <div class="counter"><span class="ico bomb"></span><span id="bombs">01</span></div>
     <div class="counter"><span class="ico key"></span><span id="keys">00</span></div>
+    <div id="status-effects">
+      <div id="potion-effects" aria-live="off"></div>
+      <div id="impairments" role="status" aria-atomic="true">
+        <span id="impair-slow" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h7v2H1zm2 4h5v2H3zm2 4h3v2H5zm5-9h2v8h3l-4 4-4-4h3z"/></svg><b data-i18n="hud.impair.slow">Slowed</b></span>
+        <span id="impair-freeze" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v4l3-3 2 2-4 3h5v2h-5l4 3-2 2-3-3v4H7v-4l-3 3-2-2 4-3H1V7h5L2 4l2-2 3 3z"/></svg><b data-i18n="hud.impair.freeze">Frozen</b></span>
+        <span id="impair-mute" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 6h3l4-4v12l-4-4H1zm9-1 2 2 2-2 1 1-2 2 2 2-1 1-2-2-2 2-1-1 2-2-2-2z"/></svg><b data-i18n="hud.impair.mute">Silenced</b></span>
+        <span id="impair-hold" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9h3V2h2v7h2V2h2v7h3v2h-3v2H9v2H7v-2H5v-2H2z"/></svg><b data-i18n="hud.impair.hold">Rooted</b></span>
+      </div>
+    </div>
     <div id="polarity" data-polarity="positive"></div>
     <div id="kairos" hidden><span><i></i><i></i><i></i></span><em></em></div>
     <div id="kairos-marks"></div>
@@ -869,12 +933,12 @@
     <div id="phase-tint" aria-hidden="true"></div>
   </div>
   <div id="hand"></div>
-  <div id="corner"><canvas id="minimap" class="slate"></canvas><div id="depth"></div></div>
+  <div id="corner"><canvas id="minimap" class="slate"></canvas><div id="depth"></div><aside id="prescience-compass" class="slate" hidden></aside></div>
   <div id="debug"></div>
   <div id="banner"></div>
   <div id="achievement" aria-live="polite"></div>
   <div id="toast" class="slate" role="status" aria-live="polite"></div>
-  <div id="boss" hidden><span id="bossname"></span><div><i id="bossfill"></i><b id="bosslove"></b><u></u></div></div>
+  <div id="boss" hidden><span id="bossname"></span><div><i id="bossfill"></i><b id="bosslove"></b><u></u></div><p id="bosscaption" role="status" aria-atomic="true"></p></div>
   <div id="toll" data-menu role="dialog" aria-modal="true" aria-labelledby="toll-title"></div>
   <div id="death"></div>
   <div id="restart-hold" aria-hidden="true"></div>
@@ -886,6 +950,7 @@
         <button type="button" data-act="tab-items" data-tab="items" aria-selected="false"></button>
         <button type="button" data-act="tab-map" data-tab="map" aria-selected="false"></button>
         <button type="button" data-act="tab-recipes" data-tab="recipes" aria-selected="false" hidden></button>
+        <button type="button" data-act="tab-nourishment" data-tab="nourishment" aria-selected="false" hidden></button>
         <button type="button" data-act="tab-photos" data-tab="photos" aria-selected="false" hidden></button>
       </nav>
       <div class="panel-menu">
@@ -908,6 +973,14 @@
             <button type="button" class="menu-action" data-page-link="options"><strong data-i18n="menu.options">Options</strong></button>
             <button type="button" class="menu-action" data-page-link="achievements"><strong data-i18n="menu.achievements">Achievements</strong></button>
           </div>
+          <nav class="community-links title-only" data-i18n-aria-label="menu.community" aria-label="The Roots community">
+            <a href="https://www.youtube.com/channel/UChdR71cIrj4k2QVwG3y6WEw" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zm5 3.5v7l6-3.5z"/></svg> YouTube
+            </a>
+            <a href="https://x.com/therootsvoxel" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4.5l4.7 6.4L19 3h2l-6.9 7.7L21 21h-4.5l-5-7.1L5 21H3l7.5-8.5zm3.7 1.5H6.9l10.4 15h.8z"/></svg> X / Twitter
+            </a>
+          </nav>
           <small class="build-stamp" id="version"></small>
         </section>
         <div class="section-pages" hidden>
@@ -988,6 +1061,12 @@
               <button type="button" data-act="fov-up" aria-label="Wider field of view">+</button>
             </div>
             <p id="fov-hint" class="hint"></p>
+            <div class="row"><label for="map-size" data-i18n="graphics.mapSize">Map size</label><output id="map-size-value" for="map-size">200%</output></div>
+            <div class="row">
+              <button type="button" data-act="map-size-down" aria-label="Smaller map">−</button>
+              <input type="range" id="map-size" min="50" max="250" step="10" value="200" />
+              <button type="button" data-act="map-size-up" aria-label="Larger map">+</button>
+            </div>
             <div class="row"><label for="light-practice" data-i18n="graphics.practiceLight">Practice light</label><button type="button" id="light-practice" class="switch" data-act="light-practice" role="switch" aria-checked="true">On</button></div>
             <div class="row"><label for="light-intention" data-i18n="graphics.intentionLight">Intention light</label><button type="button" id="light-intention" class="switch" data-act="light-intention" role="switch" aria-checked="true">On</button></div>
             <div class="row"><label for="light-torch" data-i18n="graphics.torchLight">Torch light</label><button type="button" id="light-torch" class="switch" data-act="light-torch" role="switch" aria-checked="true">On</button></div>
@@ -998,6 +1077,12 @@
           </section>
           <section class="menu-page" data-menu-page="journal" hidden>
             <h2 data-i18n="menu.journal">Run journal</h2>
+            <p class="hint" data-i18n="journal.localHint">Optional history stays on this device. The Ego ending works without it.</p>
+            <div class="row"><label for="ego-journal-opt-in" data-i18n="journal.history">Keep summaries of new runs</label>
+              <button type="button" class="switch" id="ego-journal-opt-in" role="switch" aria-checked="false">Off</button></div>
+            <ol id="ego-journal-entries"></ol>
+            <button type="button" id="ego-journal-clear" data-i18n="journal.clear">Clear local history</button>
+            <p id="ego-journal-status" role="status" class="hint"></p>
             <p id="seed" class="seed" tabindex="0" role="button"></p>
             <div id="completion"></div><div id="photostrip"></div>
             <button type="button" id="phototake" data-act="photo" hidden></button>
@@ -1026,7 +1111,16 @@
     </div>
   </div>
   <div id="rotate" data-i18n="touch.rotate">Turn your device sideways to play</div>
-  <div id="loading" role="status"><div class="spin"></div><span class="sr" data-i18n="app.loading">Loading…</span></div>
-  <script type="module" src="/src/main.ts"></script>
+  <div id="loading" data-mode="boot">
+    <div class="loading-card">
+      <img class="loading-icon" src="./favicon.png" width="192" height="192" alt="" fetchpriority="high">
+      <div class="loading-name">THE ROOTS</div>
+      <progress id="loading-progress" max="4" aria-label="Loading…" data-i18n-aria-label="app.loading"></progress>
+      <blockquote id="loading-quote"></blockquote>
+      <div id="loading-error" role="alert"></div>
+      <button id="loading-retry" type="button" data-i18n="app.retry" hidden>Retry</button>
+    </div>
+  </div>
+  <script type="module" src="/src/entry.ts"></script>
 </body>
 </html>

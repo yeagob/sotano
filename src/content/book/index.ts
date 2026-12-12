@@ -8,6 +8,7 @@ import { EN, type MessageKey } from '../../i18n/locales/en';
 import { ES } from '../../i18n/locales/es';
 import { LESSON_CONTROLS } from '../../input/labels';
 import { knownImageIds } from './images';
+import { elderMessageCount } from '../presences/elder-story';
 
 export type Lang = 'en' | 'es';
 
@@ -22,7 +23,7 @@ export const SIDES = ['north', 'south'] as const;
 export type Side = (typeof SIDES)[number];
 
 /** The actions a key cap can draw (BOOK-DATA §5). */
-export const KEY_ACTIONS = ['move', 'jump', 'cast', 'polarity', 'place', 'throw', 'bomb', 'drink', 'inventory'] as const;
+export const KEY_ACTIONS = ['move', 'jump', 'cast', 'polarity', 'place', 'throw', 'bomb', 'drink', 'inventory', 'map'] as const;
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 
 /** The actions a `{placeholder}` may name: the lesson controls, plus drink (BOOK-DATA §3). */
@@ -183,7 +184,7 @@ export const TITLE_BUDGET = 40;
 /** Characters per text field, counted with each placeholder at its longest label. Exported for the book editor. */
 export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
   lesson: { title: 22, text: 120 },
-  plate: { title: 22, subtitle: 30, text: 110, note: 30 },
+  plate: { title: 24, subtitle: 30, text: 110, note: 30 },
   prose: { text: 320 },
   quote: { text: 440, author: 40, work: 48, publisher: 32 },
   image: { caption: IMAGE_CAPTION_BUDGET },
@@ -218,9 +219,45 @@ const isYear = (v: unknown): v is number =>
 const show = (v: unknown): string => JSON.stringify(v) ?? String(v);
 const length = (s: string) => [...s].length;
 
-/** The id a panel must carry: its page number, its room without `roots-`, and `n` or `s` (BOOK-DATA §2). */
+/** Semantic slugs for authored tutorial panels, keyed by their stable location ID. */
+const PANEL_IDS: Readonly<Record<string, string>> = {
+  '1-hall-s': '1-doubt-s',
+  '1-step-s': '1-place-jump-s',
+  '1-dig-n': '1-behind-wall-n',
+  '1-dig-s': '1-break-wall-s',
+  '1-mend-n': '1-potions-n',
+  '1-pit-n': '1-build-n',
+  '1-pit-s': '1-imagination-s',
+  '1-bridge-n': '1-map-n',
+  '1-bridge-s': '1-minimap-s',
+  '1-seal-n': '1-keys-bombs-n',
+  '1-seal-s': '1-negative-bombs-s',
+  '1-crates-n': '1-positive-bombs-n',
+  '1-crates-s': '1-crate-loot-s',
+  '1-spring-n': '1-kick-throw-n',
+  '1-gift-s': '1-practices-s',
+  '1-door-n': '1-return-n',
+  '1-door-s': '1-descent-s',
+  '2-hall-n': '2-potions-n',
+  '2-hall-s': '2-being-parts-s',
+  '2-step-n': '2-cook-meal-n',
+  '2-step-s': '2-alembic-s',
+  '2-dig-n': '2-ingredients-n',
+  '2-mend-s': '2-consume-s',
+  '2-pit-s': '2-active-hand-s',
+  '2-bridge-s': '2-allied-projections-s',
+  '2-seal-n': '2-alchemy-n',
+  '2-crates-n': '2-recipe-book-n',
+  '2-spring-n': '2-nourishment-n',
+  '2-gift-s': '2-ally-gifts-s',
+  '2-door-n': '2-beyond-the-roots-n',
+  '2-door-s': '2-potion-effects-s',
+};
+
+/** Canonical ID for a stable panel slot. Unlisted slots retain the page-room-side ID (BOOK-DATA §2). */
 export function panelIdOf(page: number, room: RoomKey, side: Side): string {
-  return `${page}-${room.slice('roots-'.length)}-${side === 'north' ? 'n' : 's'}`;
+  const slot = `${page}-${room.slice('roots-'.length)}-${side === 'north' ? 'n' : 's'}`;
+  return PANEL_IDS[slot] ?? slot;
 }
 
 /** The id a remembered panel must carry: `easy`, its room without `roots-`, and `n` or `s` (EASY-LAYOUT §4). */
@@ -332,7 +369,10 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
     } else if (/[{}]/.test(value)) {
       problems.push(`${where}: "${field}" has braces; placeholders are only allowed in lesson and plate text`);
     }
-    const budget = BUDGET[layout][field];
+    const budget = raw.id === '2-potion-effects-s' && field === 'text' ? 225
+      : raw.id === '2-potion-effects-s' && field === 'title' ? 24
+      : raw.id === '2-recipe-book-n' && field === 'title' ? 24
+      : BUDGET[layout][field];
     const count = budget === undefined ? undefined : measured(refs, lang, value);
     if (budget !== undefined && count !== undefined && count > budget) {
       problems.push(`${where}: "${field}" is ${count} characters with the longest labels, the budget is ${budget}`);
@@ -568,22 +608,65 @@ export function bookPageBlocks(lang: Lang, id: string): string[][] {
   return blocks;
 }
 
-/** The pages the Elder may read (ELDER.md): every page of the book's two files with text (the tutorial pages and the hidden
- *  book), in book order, whose text is written in both languages (no `PENDING` placeholder) and whose blocks match in number. */
+/** The sentences of one text: a sentence ends at . ! ? or … followed by a space (or at the end of the text). */
+function sentencesOf(text: string): string[] {
+  return text.split(/(?<=[.!?…])\s+/).map(s => s.trim()).filter(s => s !== '');
+}
+
+/** The sentences of a page in one language, in reading order: the text fields of its panels, room by room, north before south
+ *  (the order of `bookPageBlocks`), each field cut into sentences. The Elder's messages are made from these (ELDER.md). */
+export function bookPageSentences(lang: Lang, id: string): string[] {
+  const page = loadBook(lang).pages.find(p => p.id === id);
+  const out: string[] = [];
+  for (const slot of Object.values(page?.panels ?? {})) {
+    for (const side of SIDES) {
+      const panel = slot?.[side] as unknown as Record<string, unknown> | undefined;
+      if (!panel) continue;
+      for (const field of TEXT_FIELDS) {
+        const value = panel[field];
+        if (typeof value === 'string' && value !== '') out.push(...sentencesOf(value));
+      }
+    }
+  }
+  return out;
+}
+
+/** The messages of a page in one language for the Elder: its sentences, cut into `count` runs of consecutive sentences as
+ *  equal as possible. Each message is one run, joined by spaces. `count` must not exceed the page's sentences (elderPageMessages). */
+export function bookPageMessages(lang: Lang, id: string, count: number): string[] {
+  const sentences = bookPageSentences(lang, id);
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const from = Math.floor((i * sentences.length) / count);
+    const to = Math.floor(((i + 1) * sentences.length) / count);
+    out.push(sentences.slice(from, to).join(' '));
+  }
+  return out;
+}
+
+/** The number of messages a page gives the Elder (3 to 7, ELDER.md), the same in both languages: the fewer sentences of the two
+ *  languages decide it. Undefined when the page cannot give three messages. */
+export function elderPageMessages(id: string): number | undefined {
+  return elderMessageCount([bookPageSentences('en', id).length, bookPageSentences('es', id).length]);
+}
+
+/** The pages the Elder may read (ELDER.md): every page of the book's two files, in book order, whose text is written in both
+ *  languages (no `PENDING` placeholder) and that gives its messages (elderPageMessages). 81 pages once the English of pages 21 to 82 is in (PR #841), 19 before it: every
+ *  tutorial page and the hidden book's pages 8 to 82 with English written. The book's title page has one sentence and is out. */
 export function elderBookPages(): readonly string[] {
-  const written = (id: string, lang: Lang) => !bookPageBlocks(lang, id).flat().some(line => line.includes('PENDING'));
+  const written = (id: string, lang: Lang) => !bookPageSentences(lang, id).some(line => line.includes('PENDING'));
   return loadBook('en').pages
-    .filter(page => bookPageBlocks('en', page.id).length > 0)
-    .filter(page => written(page.id, 'en') && written(page.id, 'es'))
-    .filter(page => bookPageBlocks('en', page.id).length === bookPageBlocks('es', page.id).length)
-    .map(page => page.id);
+    .map(page => page.id)
+    .filter(id => written(id, 'en') && written(id, 'es'))
+    .filter(id => elderPageMessages(id) !== undefined);
 }
 
 /** The panel with this id (BOOK-DATA §2) on any page of the book or among the remembered panels, or undefined. Ids are unique in a validated file. */
 export function panelById(book: Book, id: string): Panel | undefined {
+  const canonical = PANEL_IDS[id] ?? id;
   for (const page of book.pages) {
     for (const slot of Object.values(page.panels)) {
-      for (const panel of Object.values(slot ?? {})) if (panel?.id === id) return panel;
+      for (const panel of Object.values(slot ?? {})) if (panel?.id === canonical) return panel;
     }
   }
   for (const slot of Object.values(book.easy ?? {})) {

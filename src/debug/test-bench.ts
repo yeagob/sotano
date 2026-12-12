@@ -6,6 +6,7 @@
 import { BOSS_BY_ID, BOSS_ZONES, bossLifeRange } from '../content/bosses';
 import { ITEMS } from '../content/items';
 import { LEVELS, tollOf, type LevelDef } from '../content/levels';
+import { hashStr, Rng } from '../core/rng';
 import type { MessageKey } from '../i18n/locales/en';
 import { SPIRIT_MAX } from '../sky/types';
 import { OUTER_ZONES, type OuterZone } from '../world/outer-zones';
@@ -13,6 +14,22 @@ import { OUTER_ZONES, type OuterZone } from '../world/outer-zones';
 /** The flag is `?test`; without it nothing of the bench is loaded or built. */
 export function testBenchOn(params: URLSearchParams): boolean {
   return params.has('test');
+}
+
+/** Scratch play is unavailable even by direct URL in a production build. */
+export function isolatedEgoOn(params: URLSearchParams, allowed: boolean): boolean {
+  return allowed && (params.get('test') === 'ego' || (params.has('test') && params.has('ego'))) &&
+    !['sandbox','sky','gallery','lab','resume-backdrop'].some(key=>params.has(key));
+}
+
+/** Share generation inputs only; never propagate arbitrary console or save-load parameters. */
+export function isolatedEgoUrl(current: string, test: 'ego' | '1'): string {
+  const url = new URL(current);
+  const seed=url.searchParams.get('seed'), generation=url.searchParams.get('v');
+  url.search=''; url.hash=''; url.searchParams.set('test',test);
+  if(seed!==null)url.searchParams.set('seed',seed);
+  if(generation!==null)url.searchParams.set('v',generation);
+  return url.href;
 }
 
 /** God mode tops the counters up when they fall under this, so spending one makes no sound. */
@@ -34,6 +51,8 @@ export interface BenchHelpers {
 export interface BenchGame {
   readonly player: { invulnT: number; keys: number; bombs: number; hp: number; flying: boolean; ghost: boolean };
   readonly maxHp: number;
+  readonly seedLabel: string;
+  markDebugCommand?(): void;
   readonly spiritNow: number;
   readonly inSky: boolean;
   readonly depth: number;
@@ -41,15 +60,22 @@ export interface BenchGame {
   debugSky(): void;
   debugSkyFloor(k: number): boolean;
   debugZone(zone: OuterZone): boolean;
+  debugZoneDirection?(zone: OuterZone): 'east' | 'south' | 'west' | 'north' | undefined;
   refillSpirit(): void;
   give(id: string): void;
   grant(id: string): boolean;
+  debugGrantLateGameHeart(kind: LateGameHeart): boolean;
 }
 
 export { OUTER_ZONES, type OuterZone };
 
+const LATE_GAME_PRACTICES = 35;
+const LATE_GAME_HEARTS = ['blood', 'stone', 'blue'] as const;
+export type LateGameHeart = typeof LATE_GAME_HEARTS[number];
+
 export class TestBench {
   private godOn = false;
+  private lateGameRoll = 0;
 
   constructor(private readonly game: BenchGame, private readonly helpers: BenchHelpers) {}
 
@@ -59,9 +85,9 @@ export class TestBench {
 
   get ghost() { return this.game.player.ghost; }
 
-  setFly(on: boolean) { this.game.player.flying = on; }
+  setFly(on: boolean) { this.game.markDebugCommand?.(); this.game.player.flying = on; }
 
-  setGhost(on: boolean) { this.game.player.ghost = on; }
+  setGhost(on: boolean) { this.game.markDebugCommand?.(); this.game.player.ghost = on; }
 
   setGod(on: boolean) {
     this.godOn = on;
@@ -80,21 +106,53 @@ export class TestBench {
     if (g.spiritNow < SPIRIT_MAX) g.refillSpirit();
   }
 
-  floor(k: number): boolean { return this.game.debugFloor(k); }
+  floor(k: number): boolean { this.game.markDebugCommand?.(); return this.game.debugFloor(k); }
 
-  sky() { this.game.debugSky(); }
+  sky() { this.game.markDebugCommand?.(); this.game.debugSky(); }
 
-  skyFloor(k: number): boolean { return this.game.debugSkyFloor(k); }
+  skyFloor(k: number): boolean { this.game.markDebugCommand?.(); return this.game.debugSkyFloor(k); }
 
   /** Stands the player on a secret zone of the Outer Void (OUTER_ZONES); false when the game refuses. */
-  zone(z: OuterZone): boolean { return this.game.debugZone(z); }
+  zone(z: OuterZone): boolean { this.game.markDebugCommand?.(); return this.game.debugZone(z); }
 
-  refillSpirit() { this.game.refillSpirit(); }
+  refillSpirit() { this.game.markDebugCommand?.(); this.game.refillSpirit(); }
 
-  give(id: string) { this.game.give(id); }
+  give(id: string, quietly = false) {
+    this.game.markDebugCommand?.();
+    if(quietly)this.game.grant(id);
+    else this.game.give(id);
+  }
+
+  /** Adds one test loadout without drawing from the run's gameplay streams. */
+  giveLateGame() {
+    this.game.markDebugCommand?.();
+    const rng = new Rng(hashStr(`${this.game.seedLabel}:late-game:${this.lateGameRoll++}`));
+    const pool = ITEMS.map(def => def.id);
+    let practices = 0;
+    for (let i = 0; i < Math.min(LATE_GAME_PRACTICES, pool.length); i++) {
+      const j = rng.int(i, pool.length - 1);
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+      if (this.game.grant(pool[i])) practices++;
+    }
+
+    const player = this.game.player;
+    const keysBefore = player.keys, bombsBefore = player.bombs;
+    this.helpers.keys(rng.int(5, 50));
+    this.helpers.bombs(rng.int(5, 50));
+    const hearts = { blood: 0, stone: 0, blue: 0 };
+    const rolled = { blood: rng.int(1, 3), stone: rng.int(1, 3), blue: rng.int(1, 3) };
+    // Give each type a turn before adding second or third hearts when there is limited room.
+    for (let i = 0; i < 3; i++) {
+      for (const kind of LATE_GAME_HEARTS) {
+        if (i < rolled[kind] && this.game.debugGrantLateGameHeart(kind)) hearts[kind]++;
+      }
+    }
+    return { practices, keys: player.keys - keysBefore, bombs: player.bombs - bombsBefore, ...hearts };
+  }
 
   /** Every practice (the sky's gifts too), without banners; the count of the ones gained. */
   giveAll(): number {
+    this.game.markDebugCommand?.();
     let n = 0;
     for (const def of ITEMS) if (this.game.grant(def.id)) n++;
     return n;

@@ -105,12 +105,19 @@ describe('version rules (RUN-SAVE §9.2)', () => {
 
   it('a lower run version or generator is discarded', () => {
     expect(classifyRun(at(RUN_VERSION - 1, GEN_VERSION), build)).toBe('discard');
-    expect(classifyRun(at(RUN_VERSION, GEN_VERSION - 1), build)).toBe('discard');
+    expect(classifyRun(at(RUN_VERSION, 49), build)).toBe('discard');
   });
 
   it('a higher run version or generator is read-only, even when the other number is lower', () => {
     expect(classifyRun(at(RUN_VERSION + 1, GEN_VERSION), build)).toBe('readOnly');
     expect(classifyRun(at(RUN_VERSION, GEN_VERSION + 1), build)).toBe('readOnly');
-    expect(classifyRun(at(RUN_VERSION + 1, GEN_VERSION - 1), build)).toBe('readOnly');
+    expect(classifyRun(at(RUN_VERSION + 1, 49), build)).toBe('readOnly');
   });
+});
+
+
+it('round-trips an optional debug achievement restriction, and rejects malformed values', () => {
+  const snapshot = { ...sampleSnapshot(), debugAchievementsOff: true };
+  expect(decodeRunSnapshot(encodeRunSnapshot(snapshot))).toEqual(snapshot);
+  expect(parseRunSnapshot({ ...snapshot, debugAchievementsOff: 'true' })).toBeNull();
 });

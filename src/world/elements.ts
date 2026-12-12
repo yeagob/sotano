@@ -14,7 +14,7 @@
 
 import {
   BURNING_MAX, BURN_TICKS, BURN_TICK_S, CATCH_LEVEL, EL_FIRE, EL_LAVA, EL_NONE, EL_WATER, ELEMENTS, FIRE_DECAY,
-  IGNITE_CHANCE, IGNITE_PER_TICK, LAVA_BURN_TICK_S, SOURCE, SPREAD_CROWD, SPREAD_MAX, SPREAD_TICK,
+  GREEN_EMBER_LEVEL, GREEN_FLAME_FACTOR, GREEN_SPREAD_FACTOR, IGNITE_CHANCE, IGNITE_PER_TICK, LAVA_BURN_TICK_S, SOURCE, SPREAD_CROWD, SPREAD_MAX, SPREAD_TICK,
   elemByte, elemKind, elemLevel, isFalling, isSource, type ElementKey,
 } from '../content/elements';
 import { AIR, MAT, mat } from '../content/materials';
@@ -35,6 +35,7 @@ const LAVA_BURN_INTERVAL = Math.max(1, Math.round(LAVA_BURN_TICK_S / ELEMENT_TIC
 const N6: [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
 const SIDE4 = N6.slice(0, 4);
 const KEY: (ElementKey | null)[] = [null, 'water', 'lava', 'fire'];
+const GREEN_FUEL = new Set([MAT.root, MAT.rootbark, MAT.log, MAT.bough, MAT.oldbark, MAT.leaves, MAT.youngleaf]);
 
 /**
  * Chance per burn tick that a burning block lights one flammable neighbour (constants in content/elements.ts).
@@ -52,6 +53,8 @@ export interface ElementHost {
   /** Seed for spread rolls (`fork('elements')`): each roll is a hash of (seed, cell, tick), so
    *  one fire never changes another's luck. */
   seed: number;
+  /** Optional authored water volume: visible/swimmable but isolated from fluid propagation. */
+  heldWater?(x:number,y:number,z:number):boolean;
   /** Solid for fluids: blocks and closed doors. */
   blocked(x: number, y: number, z: number): boolean;
   /** A flammable block is about to catch (fire or lava). Return false if an item stopped it.
@@ -201,7 +204,11 @@ export class ElementSim {
         const [dx, dy, dz] = N6[n];
         const nx = b.x + dx, ny = b.y + dy, nz = b.z + dz, m = w.get(nx, ny, nz);
         if (m === AIR || !mat(m).flammable || this.burning.has(w.idx(nx, ny, nz))) continue;
-        if (hash3(this.host.seed, i, this.tick, 8 + n) < chance) catches.push({ x: nx, y: ny, z: nz, m, by: 'fire' });
+        const green = GREEN_FUEL.has(m);
+        if (hash3(this.host.seed, i, this.tick, 8 + n) >= chance * (green ? GREEN_SPREAD_FACTOR : 1)) continue;
+        // A spread roll cannot conduct heat through solid timber buried in rock or wood.
+        if (green && !this.hasOpenFace(nx, ny, nz)) continue;
+        catches.push({ x: nx, y: ny, z: nz, m, by: 'fire' });
       }
     }
   }
@@ -219,9 +226,17 @@ export class ElementSim {
       return;
     }
     if (w.get(b.x, b.y, b.z) === AIR && !w.elemAt(b.x, b.y, b.z)) {
-      w.setElem(b.x, b.y, b.z, EL_FIRE, CATCH_LEVEL);
+      w.setElem(b.x, b.y, b.z, EL_FIRE, GREEN_FUEL.has(b.m) ? GREEN_EMBER_LEVEL : CATCH_LEVEL);
       this.host.fx('catch', b.x, b.y, b.z);
     }
+  }
+
+  private hasOpenFace(x: number, y: number, z: number): boolean {
+    const w = this.world;
+    return N6.some(([dx, dy, dz]) => {
+      const fx = x + dx, fy = y + dy, fz = z + dz;
+      return w.inside(fx, fy, fz) && w.get(fx, fy, fz) === AIR && !w.elemAt(fx, fy, fz) && !this.blocked(fx, fy, fz);
+    });
   }
 
   /** Element ticks between two burn ticks of a block at (x, y, z): faster while it touches lava. */
@@ -232,7 +247,7 @@ export class ElementSim {
 
   private read(x: number, y: number, z: number, i: number, changes: Change[], reactions: Reaction[], catches: Catch[]) {
     const w = this.world;
-    if (w.getAt(i) !== AIR) return;
+    if (w.getAt(i) !== AIR || this.host.heldWater?.(x,y,z)) return;
     const b = w.elemAtIndex(i), kind = elemKind(b), level = elemLevel(b);
     if (this.host.blocked(x, y, z) && !b) return; // a closed door holds fluids back
     // 1. flow: anything but a fluid source takes its state from its neighbours
@@ -276,8 +291,11 @@ export class ElementSim {
         const [dx, dy, dz] = N6[n];
         const nx = x + dx, ny = y + dy, nz = z + dz, m = w.get(nx, ny, nz);
         if (m === AIR || !mat(m).flammable) continue;
+        const green = kind === EL_FIRE && GREEN_FUEL.has(m);
+        if (green && level <= GREEN_EMBER_LEVEL) continue;
         fuel = true;
-        if (hash3(this.host.seed, i, this.tick, n) < IGNITE_CHANCE[by]) catches.push({ x: nx, y: ny, z: nz, m, by });
+        const chance = IGNITE_CHANCE[by] * (green ? GREEN_FLAME_FACTOR : 1);
+        if (hash3(this.host.seed, i, this.tick, n) < chance) catches.push({ x: nx, y: ny, z: nz, m, by });
       }
       if (kind === EL_FIRE && level !== SOURCE) {
         this.active.add(i); // keeps burning down
@@ -297,7 +315,7 @@ export class ElementSim {
   private flowAt(x: number, y: number, z: number): number {
     const w = this.world;
     // falling: the same column keeps the level that fed it
-    const above = w.elemAt(x, y + 1, z), ak = elemKind(above);
+    const above = this.host.heldWater?.(x,y+1,z) ? 0 : w.elemAt(x, y + 1, z), ak = elemKind(above);
     let water = 0, lava = 0;
     if ((ak === EL_WATER || ak === EL_LAVA) && !this.blocked(x, y + 1, z)) {
       if (ak === EL_WATER) water = elemLevel(above); else lava = elemLevel(above);
@@ -305,7 +323,7 @@ export class ElementSim {
       return elemByte(ak, ak === EL_WATER ? water : lava, true);
     }
     for (const [dx, , dz] of SIDE4) {
-      const nx = x + dx, nz = z + dz, nb = w.elemAt(nx, y, nz), nk = elemKind(nb);
+      const nx = x + dx, nz = z + dz, nb = this.host.heldWater?.(nx,y,nz) ? 0 : w.elemAt(nx, y, nz), nk = elemKind(nb);
       if (nk !== EL_WATER && nk !== EL_LAVA) continue;
       if (!this.rests(nx, y, nz, nk)) continue;
       const lv = elemLevel(nb) - ELEMENTS[nk]!.fluid!.drop;

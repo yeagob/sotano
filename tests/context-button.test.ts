@@ -32,6 +32,13 @@ describe('the body button (touch context button for the crouch and the dash, #37
     expect(bodyChoice(s({ crouch: true, dash: true, crouched: true, stickX: 0.6 }))).toBe('stand');
   });
 
+  it('seated on a tame worm it shows with no practice and is always the crouch, which steps off (#648)', () => {
+    expect(bodyShown(s({ seated: true }))).toBe(true);
+    expect(bodyChoice(s({ seated: true }))).toBe('crouch');
+    // the stick steers the worm there: no dash out of the seat
+    expect(bodyChoice(s({ seated: true, dash: true, crouch: true, stickX: 1 }))).toBe('crouch');
+  });
+
   it('dashes the way the stick points (touch y is positive up)', () => {
     expect(bodyDashDir(0, 1)).toBe('forward');
     expect(bodyDashDir(0, -1)).toBe('back');

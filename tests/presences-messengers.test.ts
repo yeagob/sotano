@@ -124,11 +124,11 @@ describe('the Trickster and the Echo: what they take and give', () => {
     expect(findPresenceOffer('echo', PARTS)).toEqual({ index: -1 });
   });
 
-  it('a trade (the Trickster) leaves the room when its reward appears; the Echo leaves by its touch; the Gardener stays', () => {
+  it('a trade (the Trickster) leaves the room when its reward appears; the Echo leaves by its touch; the Gardener leaves once whole', () => {
     expect(leavesAfterOffer('trickster')).toBe(true);
     expect(leavesAfterOffer('echo')).toBe(false);
     expect(PRESENCE_TALK.echo.drops).toBe(false);
-    expect(leavesAfterOffer('gardener')).toBe(false);
+    expect(leavesAfterOffer('gardener')).toBe(true);
   });
 
   it('the Trickster has a laugh for a declined trade, and the Echo asks no question on a card', () => {
@@ -475,14 +475,14 @@ describe('the Gardener: where it waits on the surface, and what it asks (GARDENE
     }
   });
 
-  it('asks for three living things on one card, gives nothing, and stays: a dweller, not a messenger', () => {
+  it('asks for three living things on one card, gives nothing, and leaves once all three are given (owner, #640)', () => {
     expect(PRESENCE_KEY.gardener).toBe('garden');
     expect(unlocksPresence('gardener', MAT.leaves)).toBe(true);
     expect(unlocksPresence('gardener', PARTS.find(p => p.kind === 'flesh')!)).toBe(false);
     expect(unlocksPresence('gardener', MAT.stone)).toBe(false);
-    expect(leavesAfterOffer('gardener')).toBe(false);
+    expect(leavesAfterOffer('gardener')).toBe(true);
     expect(leavesOnDecline('gardener')).toBe(false);
-    expect(DWELLERS.has('gardener')).toBe(true);
+    expect(DWELLERS.has('gardener')).toBe(false);
     expect(PRESENCE_OFFER_QUESTION.gardener).toBe('presence.offer.gardener.question');
   });
 
@@ -509,11 +509,13 @@ describe('the choice card: the Cartographer (CARTOGRAPHER.md; the Elder has no c
     expect(directionOf(2, 2)).toBe('east');
   });
 
-  it('the Elder and the Cartographer keep their place after their answer (dwellers), and the Cartographer gets its own floor', () => {
+  it('only the Elder keeps its place after its exchange; the Cartographer leaves on its chart (owner, #640), and gets its own floor', () => {
     expect(DWELLERS.has('elder')).toBe(true);
-    expect(DWELLERS.has('cartographer')).toBe(true);
+    expect(DWELLERS.has('cartographer')).toBe(false);
     expect(leavesAfterOffer('elder')).toBe(false);
+    // the Cartographer's exit is its chart (acceptCartographerMind), not the reward rule: it is not an offer that drops one
     expect(leavesAfterOffer('cartographer')).toBe(false);
+    expect(PRESENCE_TALK.cartographer.drops).toBe(false);
     expect(leavesAfterOffer('listener')).toBe(true);
     for (let seed = 1; seed <= 50; seed++) {
       const k = dwellerFloorOf(new RunRandom(seed), 'cartographer');

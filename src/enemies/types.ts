@@ -63,6 +63,8 @@ export interface EnemyDef {
   size: [number, number];
   /** Damage points dealt on touch (4 = half a heart to the player). */
   contactDamage: number;
+  /** Extra visual clearance for tall horns or a crest; never changes the hitbox. */
+  barOffset?: number;
   model: ModelPart[];
   behaviour: Behaviour;
   /** Chance of each drop when it dissolves. */
@@ -94,6 +96,8 @@ export interface EnemyDef {
 /** A projection: an actor with a definition, a behaviour and spawn-time numbers. */
 export interface Enemy extends Actor {
   readonly kind: 'projection';
+  /** Persistent aid history, assigned only by ordinary projection conversion. */
+  allyGifts?: import('../game/ally-gifts').AllyGiftMemory;
   /** The definition (`Actor.def` holds its id). */
   spec: EnemyDef;
   /** Its life. While hostile, `hp` is its place on the bar from 0 to 2 × maxHp, starting at maxHp: harm drains
@@ -119,8 +123,15 @@ export interface Enemy extends Actor {
   /** The element its body is in now (null on dry ground), and seconds until the element can hurt it again. */
   inElement: ElementKey | null;
   elemT: number;
+  /** Optional roomless swimming animation, authored by the controller rather than its physics velocity. */
+  swimTail?: number;
+  /** Ephemeral Mossling rest animation; budget is stored separately in tags. */
+  mossRest?: { elapsed: number; ending: number; notified: boolean };
+  mossRestActive?: boolean;
   /** Visual-only: hit flash and scale pulse. */
   flash: number;
+  /** Whether the current impact flash is a positive intention. */
+  flashWarm?: boolean;
   pulse: number;
   hidden: boolean;
   stage: number;

@@ -73,6 +73,15 @@ export class DebrisView {
     for (const [i, m] of this.seeds) if (!this.live.has(i)) { disposeSeed(m); this.seeds.delete(i); }
   }
 
+  dispose() {
+    this.scene.remove(this.mesh);
+    this.mesh.geometry.dispose();
+    (this.mesh.material as THREE.Material).dispose();
+    this.mesh.dispose();
+    for(const seed of this.seeds.values())disposeSeed(seed);
+    this.seeds.clear();
+  }
+
   private seed(sys: DebrisSystem, i: number) {
     // the cache is keyed by slot and kind: a slot reused by a bomb of the other polarity is rebuilt
     const kind: SeedKind = sys.love[i] ? 'love' : 'bomb';
@@ -107,7 +116,7 @@ export class CrackView {
   /** The crack layers' materials: they take the rooms' light like the block under them (render/room-light.ts). */
   get materials(): THREE.Material[] { return this.layers.map(l => l.material as THREE.Material); }
 
-  constructor(scene: THREE.Scene, private max = 96) {
+  constructor(private scene: THREE.Scene, private max = 96) {
     const geo = new THREE.BoxGeometry(1.004, 1.004, 1.004);
     for (let s = 0; s < CRACK_STAGES; s++) {
       const mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({
@@ -120,6 +129,16 @@ export class CrackView {
       scene.add(mesh);
       this.layers.push(mesh);
     }
+  }
+
+  dispose() {
+    this.layers[0]?.geometry.dispose();
+    for(const mesh of this.layers){
+      this.scene.remove(mesh);
+      (mesh.material as THREE.Material).dispose();
+      mesh.dispose();
+    }
+    this.layers=[];
   }
 
   update(world: VoxelSpace) {

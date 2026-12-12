@@ -1,0 +1,7 @@
+# Exterior creatures
+
+The sea inhabits water rather than rooms. Six reefs share twelve permanently numbered ray homes on the new coast; no more than one ray is active per reef. Five independent shark patrols span both sides of the harbour and the offshore banks. Full-body water checks precede spawning. Sharks sleep outside their 30-block visit radius, rays outside 35; a dry lane is allowed to remain empty. There are no new terrain cells, changes to oxygen or spawns in the reward cave. Pre-G56 worlds keep two reefs and their existing shark roster.
+
+**The intention meter** is the projection meter, not a second health system: finite hit points begin at half a two-sided track; harm empties it, positive hits fill it by the same amount. At its upper end an individual fish becomes allied, hides its bar and can be healed. Harm that would kill that ally first returns it to wild at the midpoint. Fish remain neutral to unrelated room actors when wild: no wave keys, room seals, projection-conversion or projection-death awards. Stable individual ally IDs survive distance, Continue and import. The authentic Wu Wei pickup befriends all present and future marine residents.
+
+**Related families:** mountain goats and eagles use their own proximity homes and aggression controllers; Faith pacifies the mountain. Ice giants are structural guardians, not swimming creatures: toppling is their real terminal event, not per-cube damage. Sky creatures remain immune to damage. Never treat a successful tame, actor cull, realm transition or save restoration as a kill.

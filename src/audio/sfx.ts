@@ -2,8 +2,9 @@
 // The design as data (families, reaches, boss voices, motifs, the mute rule, the voice budget) is in ./cues.ts;
 // docs/design/built/feel/AUDIO.md is the record.
 
-import { fx } from '../core/fx';
+import { soundFx } from '../core/fx';
 import { busShare, isMuted, onMixChange } from './mix';
+import { OuterWindVoice } from './outer-wind';
 import type { Polarity } from '../combat/polarity';
 import {
   BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
@@ -18,6 +19,13 @@ let out: GainNode;
 /** One shared noise buffer (white, NOISE_SECONDS long): every noise voice plays a slice of it from a random point. */
 let noiseBuf: AudioBuffer | null = null;
 const NOISE_SECONDS = 3;
+let exteriorWind: OuterWindVoice | null = null;
+/** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
+export function updateOuterWindSound(weight: number, phase: number) {
+  if (!ctx || !noiseBuf) return;
+  if (weight > 0.015) exteriorWind ??= new OuterWindVoice();
+  exteriorWind?.update(ctx, master, noiseBuf, weight, phase);
+}
 
 let muted = isMuted('sfx');
 onMixChange(() => { muted = isMuted('sfx'); });
@@ -54,7 +62,7 @@ export function unlockAudio() {
   const len = Math.ceil(ctx.sampleRate * NOISE_SECONDS);
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = fx.random() * 2 - 1;
+  for (let i = 0; i < len; i++) d[i] = soundFx.random() * 2 - 1;
 }
 
 /** Walk Slowly (docs/design/built/practices/body/WALK-SLOWLY.md): the low-pass cutoff while the world runs slowed. */
@@ -108,7 +116,7 @@ const lastPlay = new Map<string, number>();
  */
 function voice(name: string, build: () => void) {
   if (!ctx || silent()) return;
-  let g = variedGain(fx.random());
+  let g = variedGain(soundFx.random());
   const rule = RETRIGGER[name];
   if (rule) {
     const now = ctx.currentTime, k = retriggerGain(now - (lastPlay.get(name) ?? -Infinity), rule);
@@ -154,7 +162,7 @@ function noise(dur: number, vol: number, freq: number, q = 1, to: AudioNode = ma
   g.gain.linearRampToValueAtTime(vol, t + Math.max(0.002, attack));
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   src.connect(f).connect(g).connect(to);
-  src.start(t, src.loop ? 0 : fx.random() * (NOISE_SECONDS - dur));
+  src.start(t, src.loop ? 0 : soundFx.random() * (NOISE_SECONDS - dur));
   src.stop(t + dur + 0.02);
 }
 
@@ -201,7 +209,7 @@ function swept(dur: number, vol: number, from: number, toFreq: number, q: number
   g.gain.linearRampToValueAtTime(vol, t + Math.max(0.002, Math.min(attack, dur / 2)));
   g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   src.connect(f).connect(g).connect(to);
-  src.start(t, fx.random() * (NOISE_SECONDS - dur));
+  src.start(t, soundFx.random() * (NOISE_SECONDS - dur));
   src.stop(t + dur + 0.02);
 }
 
@@ -224,9 +232,9 @@ export const SHOT_VOICE = {
  *  so it lives without wandering. */
 export const SHOT_SPREAD = { pitch: 0.015, glide: 0.03, click: 0.12, over: 0.25, tail: 0.12 } as const;
 
-/** Pitch variation so a repeated sound never repeats exactly (the presentation stream, core/fx.ts): ±8 %, or ±3 % for a chime. */
-const jitter = (f: number) => f * (0.92 + fx.random() * 0.16);
-const nudge = (f: number) => f * (0.97 + fx.random() * 0.06);
+/** Pitch variation so a repeated sound never repeats exactly (the sound stream `soundFx`, core/fx.ts): ±8 %, or ±3 % for a chime. */
+const jitter = (f: number) => f * (0.92 + soundFx.random() * 0.16);
+const nudge = (f: number) => f * (0.97 + soundFx.random() * 0.06);
 
 function panned(pan: number): AudioNode {
   if (!ctx || pan === 0) return master;
@@ -245,7 +253,7 @@ function notes(freqs: readonly number[], step: number, dur: number, type: Oscill
  *  over `span` seconds, between `lo` and `hi` Hz. */
 function bubbles(n: number, lo: number, hi: number, from: number, span: number, vol: number, to: AudioNode = master) {
   for (let i = 0; i < n; i++) {
-    tone(lo + (hi - lo) * fx.random(), 0.03 + 0.04 * fx.random(), 'sine', vol * (0.6 + 0.4 * fx.random()), 1.5 + 0.6 * fx.random(), to, from + span * fx.random());
+    tone(lo + (hi - lo) * soundFx.random(), 0.03 + 0.04 * soundFx.random(), 'sine', vol * (0.6 + 0.4 * soundFx.random()), 1.5 + 0.6 * soundFx.random(), to, from + span * soundFx.random());
   }
 }
 
@@ -257,12 +265,12 @@ export const sfx = {
    */
   shoot: (polarity: Polarity = 'positive') => voice('sfx.shoot', () => {
     const v = SHOT_VOICE[polarity], s = SHOT_SPREAD;
-    const root = v.root * (1 + fx.spread(s.pitch)), from = v.from + fx.spread(s.glide), tail = 1 + fx.spread(s.tail);
-    const attack = fx.range(v.attack[0], v.attack[1]), dur = v.dur * tail;
-    noise(0.01, 0.08, v.click * (1 + fx.spread(s.click)), v.clickShape === 'highpass' ? 0.7 : 1.6, master, 0, 0, v.clickShape);
+    const root = v.root * (1 + soundFx.spread(s.pitch)), from = v.from + soundFx.spread(s.glide), tail = 1 + soundFx.spread(s.tail);
+    const attack = soundFx.range(v.attack[0], v.attack[1]), dur = v.dur * tail;
+    noise(0.01, 0.08, v.click * (1 + soundFx.spread(s.click)), v.clickShape === 'highpass' ? 0.7 : 1.6, master, 0, 0, v.clickShape);
     const glide = [[from, 0], [1, v.settle], [v.end, dur]] as const;
     shaped(root, dur, 'sine', 0.22, glide, attack);
-    shaped(root * v.over, dur * 0.55, v.overWave, v.overVol * (1 + fx.spread(s.over)), glide, attack);
+    shaped(root * v.over, dur * 0.55, v.overWave, v.overVol * (1 + soundFx.spread(s.over)), glide, attack);
     shaped(root / 2, v.subDur * tail, 'sine', v.subVol, [[1.06, 0], [v.subEnd, v.subDur * tail]], attack + 0.002);
     swept(v.airDur * tail, 0.05, v.air[0], v.air[1], 1.3, 'bandpass', 0.012);
   }),
@@ -456,12 +464,36 @@ export const spatial = {
    *  a strike without a boss voice is silent, since a projection's act already has its own cue. */
   cue(kind: string, x: number, y: number, z: number, who?: string) {
     if (!ctx || silent()) return;
+    if (kind === 'wormCut' || kind === 'sandSettle') {
+      voice('sfxWorld.' + kind, () => {
+        const to = panner(x, y, z, SPATIAL_KIND[kind]);
+        if (kind === 'wormCut') {
+          noise(0.022, 0.28, jitter(1900), 0.9, to);
+          tone(jitter(92), 0.19, 'triangle', 0.23, 0.58, to);
+          noise(0.20, 0.24, jitter(440), 0.92, to, 0.016);
+        } else {
+          noise(0.018, 0.19, jitter(1150), 0.88, to);
+          tone(jitter(148), 0.07, 'sine', 0.13, 0.74, to);
+          noise(0.11, 0.16, jitter(2100), 0.72, to, 0.012, 0, 'highpass');
+        }
+      });
+      return;
+    }
     const boss = who ? BOSS_VOICE[who] : undefined;
     if (kind === 'strike' && !boss) return;
     const to = panner(x, y, z, SPATIAL_KIND[kind] ?? 'room');
     if (boss && kind === 'windup') { bossWindup(boss, to); return; }
     if (boss && kind === 'strike') { bossStrike(boss, to); return; }
     switch (kind) {
+      // The hoof over loose shale and the eagle above snow are distinct even before either moves.
+      case 'goat-scrape': noise(.32,.23,1250,.9,to,.035,.05); tone(jitter(156),.27,'triangle',.11,.76,to,.13); break;
+      case 'goat-charge': tone(jitter(115),.19,'triangle',.15,.84,to); noise(.08,.27,490,.9,to); break;
+      case 'goat-hoof': noise(.05,.16,jitter(940),.9,to); tone(jitter(100),.072,'sine',.10,.63,to); break;
+      case 'goat-impact': tone(jitter(72),.28,'sine',.25,.56,to); noise(.13,.21,860,.85,to); break;
+      case 'eagle-windup': tone(jitter(1250),.21,'sine',.13,1.34,to); tone(jitter(1350),.32,'triangle',.09,.70,to,.22); noise(.53,.19,2200,1.15,to,.10,.27); break;
+      case 'eagle-gust': noise(.64,.33,850,.55,to,0,.03); noise(.25,.18,2600,.8,to,.04,.055); break;
+      case 'eagle-dive-tell': tone(jitter(1440),.29,'triangle',.13,.61,to); noise(.39,.2,2040,1.05,to,.035,.16); break;
+      case 'eagle-dive': noise(.53,.43,1480,.56,to,0,.015); tone(jitter(620),.3,'sine',.065,.51,to); break;
       case 'line': noise(0.04, 0.45, 3200, 3, to); tone(jitter(300), 0.5, 'sawtooth', 0.1, 0.6, to); break;
       case 'ring': noise(0.1, 0.36, 260, 1.2, to); tone(jitter(90), 0.8, 'sine', 0.2, 1.3, to); break;
       case 'field': tone(jitter(330), 0.9, 'sine', 0.09, 1.1, to); tone(jitter(495), 0.9, 'sine', 0.06, 1.1, to); break;
@@ -475,6 +507,13 @@ export const spatial = {
       case 'phase': tone(jitter(440), 1.2, 'sine', 0.1, 1.3, to); tone(jitter(660), 1.2, 'sine', 0.06, 1.2, to); break;
       // a projection winds up: a short rising growl, so the stop before an attack is heard as well as seen
       case 'windup': tone(jitter(110), 0.45, 'sawtooth', 0.11, 2.2, to); noise(0.3, 0.2, 400, 1.6, to, 0.08); break;
+      // A low double intake for the sole; a dragging, then climbing ice rasp for the maul. Both come from the feet.
+      case 'wardenStompWindup':
+        tone(jitter(63), .50, 'triangle', .17, 1.13, to); noise(.26, .21, 320, 1.2, to, .055);
+        tone(jitter(91), .34, 'sine', .14, .74, to, .30); break;
+      case 'wardenMaulWindup':
+        noise(.71, .24, 850, 1.8, to, .14); tone(jitter(145), .78, 'triangle', .15, 2.35, to);
+        tone(jitter(420), .24, 'sine', .07, 1.18, to, .37); break;
       // a heavy impact: a deep thud under a crack of stone
       case 'quake': noise(0.35, 0.42, 140, 0.7, to, 0, 0, 'lowpass'); tone(jitter(55), 0.5, 'sine', 0.32, 0.5, to); noise(0.05, 0.25, 1600, 1.2, to); break;
       // a Red projection released and the rest of its room falters: two soft tones that sink (tiers.ts)
@@ -540,7 +579,7 @@ export const sfx3 = {
    *  out-breath, a plain tone to settle, and two notes when the time is up. Gentle, never urgent. */
   bell: (kind: 'in' | 'out' | 'rest' | 'end') => {
     const f = kind === 'in' ? 528 : kind === 'out' ? 396 : 440;
-    bellTone(f * (0.99 + fx.random() * 0.02), 1.6, 0.06);
+    bellTone(f * (0.99 + soundFx.random() * 0.02), 1.6, 0.06);
     bellTone(f * 2, 1.0, 0.015);
     if (kind === 'end') bellTone(660, 2, 0.05, 0.4);
   },
@@ -627,6 +666,17 @@ export const sfx3 = {
     noise(0.25, 0.12, jitter(500), 1.2, master, 0.005);
     notes([chakraPitch(0) * 2, chakraPitch(4) * 2, chakraPitch(0) * 4], 0.09, 1.1, 'sine', 0.06, 0, master, 0.12);
   }),
+  /**
+   * The tame worm lifts its head at the rider's jump (#648), step 1 to 3: a grain of sand that breaks loose
+   * (transient), a low body that glides up, a fifth higher at each step, and the sand that pours off its back (tail).
+   */
+  wormRise: (step = 1) => voice('sfx3.wormRise', () => {
+    const k = Math.max(1, Math.min(3, step));
+    noise(0.05, 0.22, jitter(900), 1.1, master, 0.003);
+    tone(jitter(70 * Math.pow(1.5, k - 1)), 0.42, 'sine', 0.26, 1.5, master, 0.01);
+    tone(jitter(140 * Math.pow(1.5, k - 1)), 0.3, 'triangle', 0.06, 1.5, master, 0.02);
+    noise(0.55, 0.1, jitter(2400), 0.7, master, 0.08, 0.12, 'highpass');
+  }),
   /** The boss's practice appears: a rising, open chord. */
   reveal: () => notes([392, 587, 784, 1175], 0.12, 0.5, 'sine', 0.12),
   /** Water meets fire or lava: a hiss of steam (louder for a quench). */
@@ -660,6 +710,10 @@ export const sfx3 = {
     bubbles(2, 900, 1800, 0.12, 0.35, 0.05);
   }),
   /** Out of breath: a dull bubble that rises, a burble of water and the small bubbles that escape with it. */
+  buried: () => voice('sfx3.buried', () => {
+    noise(0.14, 0.18, jitter(420), 0.8, master, 0, 0, 'lowpass');
+    tone(jitter(140), 0.12, 'sine', 0.11, 0.62);
+  }),
   gulp: () => voice('sfx3.gulp', () => {
     tone(jitter(150), 0.18, 'sine', 0.2, 1.8); noise(0.12, 0.08, jitter(600), 1, master, 0.01);
     bubbles(3, 400, 900, 0.02, 0.25, 0.07);
@@ -775,6 +829,9 @@ export const sfxBoss = {
 
 /** The world's own moments. */
 export const sfxWorld = {
+  /** These short one-shots remain positioned in the terrain, like the material they describe. */
+  wormCut: (x: number, y: number, z: number) => spatial.cue('wormCut', x, y, z),
+  sandSettle: (x: number, y: number, z: number) => spatial.cue('sandSettle', x, y, z),
   /** A new floor is entered (more dramatic than a step down): a falling rush, a low drop, then a chord one semitone
    *  lower for each floor, darker in the deeper circles (cues.ts floorEnterVoice). */
   floor: (depth: number) => {

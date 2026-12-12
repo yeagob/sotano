@@ -2,7 +2,7 @@
   "name": "the-roots",
   "author": "Santiago Dopazo (yeagob)",
   "private": true,
-  "version": "0.4.2",
+  "version": "0.5.0-beta.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,7 +18,10 @@
     "bestiary": "node scripts/bestiary-capture.mjs",
     "book:captures": "node scripts/book-captures.mjs",
     "book:editor": "npm --prefix tools/book-editor install --no-audit --no-fund --silent && npm --prefix tools/book-editor start",
-    "book:editor:web": "node tools/book-editor/server.mjs"
+    "book:editor:web": "node tools/book-editor/server.mjs",
+    "atlas:bake": "node scripts/bake-atlas.mjs",
+    "atlas:check": "node scripts/bake-atlas.mjs --check",
+    "test:loading-browser": "node scripts/test-loading-browser.mjs"
   },
   "dependencies": {
     "three": "^0.186.1"

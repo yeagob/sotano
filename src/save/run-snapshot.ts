@@ -42,9 +42,10 @@ export interface WorldPart {
 export interface RoomFlags { id: number; cleared: boolean; started: boolean }
 export interface ChallengeFlags { room: number; entries: number; done: boolean }
 /** `rewarded`: the floor's reward was given this run (issue #537). Optional in a save: a save without it reads as `defeated`. */
-export interface BossFlags { floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean; rewarded: boolean }
+export interface BossFlags { lift?: boolean; floor: number; spawned: boolean; defeated: boolean; open: boolean; asked: boolean; warned: boolean; rewarded: boolean; allyThisRun?: boolean }
 
 export interface RoomsPart {
+  liftSpent?: number;
   /** Every room entered this run (global ids). */
   visited: number[];
   /** The floors whose rooms, doors and pickups were laid, in activation order. */
@@ -61,6 +62,7 @@ export interface RoomsPart {
 export type CarriedPlain = number | { part: string } | { potion: string; iced?: true; echo?: string };
 
 export interface SavedPickup {
+  outerRewardId?: string;
   type: string;
   x: number; y: number; z: number;
   room: number;
@@ -72,6 +74,8 @@ export interface SavedPickup {
 export interface ThingsPart {
   /** Each chest of the activated floors, in creation order. */
   chests: { opened: boolean; refused: boolean }[];
+  /** Sparse durable state for the surface chests; absent in legacy worlds or if none have been opened. */
+  openedOuterChests?: string[];
   /** Each door of the activated floors, in creation order. */
   doors: { locked: boolean; broken: boolean }[];
   pickups: SavedPickup[];
@@ -92,9 +96,13 @@ export interface SavedProjection {
   hp: number; maxHp: number;
   scale: number;
   tags: string[];
+  /** Optional, assigned on conversion. Older runs do not retroactively grant room credit. */
+  allyGifts?: import('../game/ally-gifts').AllyGiftMemory;
 }
 
 export interface ProjectionsPart {
+  /** Next unused ally gift random identity, independent of regenerated actor ids. */
+  nextAllyGiftSlot?: number;
   list: SavedProjection[];
   spawnSeq: [number, number][];
   projectionTier: [number, string][];
@@ -114,11 +122,13 @@ export interface PlayerPart {
   breath: number;
   keys: number; bombs: number;
   hand: CarriedPlain[];
+  /** Optional slot-aligned Sintonía charges; old saves have ordinary uncharged blocks. */
+  handCharges?: (0 | 1 | 2)[];
   activeSlot: number;
   polarity: 'positive' | 'negative';
   berserk: boolean;
   statuses: [string, number][];
-  potions: { potion: string; rooms: number; locks: number; echo?: string }[];
+  potions: { potion: string; rooms: number; locks: number; echo?: string; seconds?: number; totalSeconds?: number }[];
 }
 
 export interface PracticesPart {
@@ -142,6 +152,20 @@ export type Words = [number, number, number, number];
 
 /** The rest of the run's state (RUN-SAVE §6.2): logs and memories with their own small layouts. */
 export interface ExtraPart {
+  /** Optional stable habitat member state; absent in saves before #775. */
+  habitatMemory?: { key: string; scale: number; tags: string[] }[];
+  /** Stable exterior reward claims, not transient runtime actor IDs. */
+  exteriorPartClaims?: string[];
+  /** Spent v52 reef slots, never an ambient ray entity or its transient motion. */
+  harbourSpent?: number[];
+  /** Optional, durable mountain territory outcomes without positions, actor IDs or active attacks. */
+  mountainWildlife?: import('../game/mountain-wildlife').MountainMemory;
+  /** Optional, only the ice temple's world-generation path owns these guardians. */
+  iceGuards?: import('../entities/ice-giants').GiantSave[];
+  /** Active roster's size, including posts the player has not entered render range of. */
+  iceSquadCount?: number;
+  /** Up to eight surviving, ray-placed ice voxels; actual terrain is restored separately. */
+  iceBeamBlocks?: [number, number, number][];
   /** The minimap's dug cells: each column's key and its rows. */
   tunnels: [number, number[]][];
   /** The projections released, per floor: their defs and tiers (the Mender's integration). */
@@ -155,7 +179,7 @@ export interface ExtraPart {
   /** A live projection's saved actor id → its omen's spawn count (the seed path of its parts). */
   projectionSeq: [number, number][];
   /** The worm, calm (hidden, gone or dead), and its own stream's words; null when the run has no worm. */
-  worm: { state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[]; rng: Words } | null;
+  worm: { sanctuary?: boolean; returnRemaining?: number; warmthVersion?: 1; state: string; warmth: number; tamed: boolean; rodeTame: boolean; rewarded: boolean; walked: number; appearances: number; windows: number[]; rng: Words } | null;
   /** The rite's Kundalini pickup: its index in things.pickups, or -1. */
   serpent: number;
   /** The Sanctuary sittings' draws of each Roots chest: the chest's key and its fork's words. */
@@ -169,9 +193,27 @@ export interface ExtraPart {
   book: { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean } | null;
 }
 
+export interface EgoCheckpoint {
+  version: 1;
+  phase: 'collapse' | 'cave' | 'dialogue' | 'sun';
+  position?: [number, number, number];
+  listening?: [number,number,number];
+  contact?: [number, number, number];
+  steps?: number;
+  script?: import('../ego/dialogue/protocol').EgoScript;
+  cursor?: { version: 1; next: number; previous: 0 | 1 | null };
+  roster?: { version: 1; slots: Record<string, 'dead' | {x:number;y:number;z:number;hp:number}> };
+  edits?: import('../ego/cave-world').EgoCaveEdits;
+}
+
 export interface RunSnapshot {
   /** The plain header the store keeps beside the bytes (RUN-SAVE §5), defined in run-store.ts. */
   header: RunHeader;
+  /** Whether debug commands disabled new achievements for this run (older snapshots omit it). */
+  debugAchievementsOff?: boolean;
+  ego?: EgoCheckpoint;
+  /** A bounded current-run recap; the optional history handle is local-only. */
+  egoJournal?: { summary: import('../ego/dialogue/journal').EgoJournalSummary; handle?: import('../ego/dialogue/journal').EgoJournalHandle };
   inputs: GenInputs;
   world: WorldPart;
   rooms: RoomsPart;

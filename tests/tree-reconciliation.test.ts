@@ -1,0 +1,90 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { AchievementKeeper } from '../src/game/achievement-keeper';
+import { loadMeta, resetMeta, type MetaStore } from '../src/game/meta';
+import { floorY } from '../src/world/floor';
+
+vi.mock('../src/audio/sfx', () => {
+  const silent = new Proxy({}, { get: () => () => {} });
+  return { sfx: silent, sfx2: silent, sfx3: silent, easeMaster: () => {}, setMasterTarget: () => {}, spatial: silent, unlockAudio: () => {} };
+});
+let Game: typeof import('../src/game/game').Game;
+beforeAll(async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  ({ Game } = await import('../src/game/game'));
+  vi.unstubAllGlobals();
+}, 60000);
+
+function memory(): MetaStore {
+  let value: string | null = null;
+  return { read: () => value, write: text => { value = text; } };
+}
+
+describe('Tree reconciliation', () => {
+  it('merges room memories between tabs and preserves them through reset', () => {
+    const store = memory();
+    const a = new AchievementKeeper(loadMeta(store), store);
+    const b = new AchievementKeeper(loadMeta(store), store);
+    a.recordRoom('1/2/3'); b.recordRoom('2/4/5');
+    const after = loadMeta(store);
+    expect(after.alliedRooms?.sort()).toEqual(['1/2/3', '2/4/5']);
+    expect(resetMeta(after, store).alliedRooms?.sort()).toEqual(['1/2/3', '2/4/5']);
+  });
+
+  it('remembers a room only when the whole original roster is alive and friendly', () => {
+    const g: any = Object.create(Game.prototype);
+    const room = { floor: 2, gx: 2, gz: 3, type: 'normal', enemies: ['a', 'b'] };
+    const friend = (faction: string, alive = true) => ({ alive, faction, tags: new Set(['tree-room:2/2/3']) });
+    const recordRoom = vi.fn();
+    Object.assign(g, { enemies: { list: [friend('self'), friend('projection')] }, keeper: { recordRoom }, checkTreeFloors() {} });
+    g.rememberFriendlyRoom(room);
+    expect(recordRoom).not.toHaveBeenCalled();
+    g.enemies.list[1].faction = 'self';
+    g.enemies.list[1].alive = false;
+    g.rememberFriendlyRoom(room);
+    expect(recordRoom).not.toHaveBeenCalled();
+    g.enemies.list[1].alive = true;
+    g.rememberFriendlyRoom(room);
+    expect(recordRoom).toHaveBeenCalledWith('2/2/3');
+  });
+
+  it('awards Yin and Yang once the five Tree bosses are allied, independently of room reconciliation', () => {
+    const g: any = Object.create(Game.prototype);
+    const floors = new Map(Array.from({ length: 5 }, (_, i) => [i + 1, {
+      boss: `boss${i}`, rooms: [{ floor: i + 1, gx: 2, gz: 3, type: 'normal', enemies: ['a'] }],
+    }]));
+    const emit = vi.fn();
+    Object.assign(g, { floors, bus: { emit },
+      keeper: { bossAllied: () => true, roomAllied: () => false, unlocked: (id: string) => id === 'tree.one-voice' } });
+    g.checkTreeFloors();
+    expect(emit).toHaveBeenCalledWith('treeReconciled', { kind: 'five-bosses' });
+  });
+
+  it('a deep projection made friendly by another source returns to its shadow faction on departure', () => {
+    const g: any = Object.create(Game.prototype);
+    const room = { id: 700, floor: 7 };
+    const enemy = { id: 3, def: 'doubt', kind: 'projection', room: room.id, alive: true,
+      faction: 'projection', targetId: 1, tags: new Set<string>(), hp: 100, maxHp: 100, spec: { kind: 'projection' } };
+    Object.assign(g, { rooms: new Map([[room.id, room]]), enemies: { list: [enemy] }, bus: { emit() {} } });
+    g.setFaction(enemy, 'self', 'mender');
+    expect(enemy.tags.has('shadow-visit')).toBe(true);
+    g.leaveShadowRoom(room);
+    expect(enemy.faction).toBe('projection');
+    expect(enemy.tags.has('shadow-visit')).toBe(false);
+  });
+
+  it('raises from the landing, lets the player fall from the lip, and rearms only after leaving', () => {
+    const g: any = Object.create(Game.prototype);
+    const bottom = floorY(1), top = bottom + 15;
+    const hole = { x: 10, z: 10, size: 2, yTop: top - 1 };
+    const b = { x: 11, z: 11, y: bottom, hw: .3, vy: 0, onGround: true };
+    Object.assign(g, { player: { body: b }, floors: new Map([[0, { hole }]]),
+      bossRooms: new Map([[0, { open: true }], [1, { lift: true }]]),
+      particles: { mote() {} }, liftMotesAt: 0, ridingLift: null, liftSpent: null, time: 1 });
+    g.liftWind(); expect(b.vy).toBe(7);
+    b.y = top; b.vy = 0; g.liftWind();
+    b.y = top - 1; b.vy = -4; b.onGround = false; g.liftWind(); expect(b.vy).toBe(-4);
+    b.y = bottom; b.onGround = true; b.vy = 0; g.liftWind(); expect(b.vy).toBe(0);
+    b.x = 14; g.liftWind();
+    b.x = 11; g.liftWind(); expect(b.vy).toBe(7);
+  });
+});

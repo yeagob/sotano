@@ -327,7 +327,7 @@ describe('far views: the Earth and the Sun in view (SKY.md §11)', () => {
     const root = new THREE.Group();
     const view = new SunView(root, { x: 0, y: 700, z: 0, r: 30 });
     const group = root.children[0] as THREE.Group;
-    const [disc, ...shells] = group.children as THREE.Mesh[];
+    const [disc, ...shells] = group.children[0].children as THREE.Mesh[];
     expect(disc.renderOrder).toBe(-1);
     expect(shells.map(s => s.renderOrder)).toEqual([-2, -2, -2]);
     expect((disc.material as THREE.MeshBasicMaterial).opacity).toBe(1);
@@ -355,7 +355,7 @@ describe('far views: the Earth and the Sun in view (SKY.md §11)', () => {
     earth.dispose();
   });
 
-  it('atmosphere() shows the Earth from 380 to 720 and the Sun from 640 up, each placed from the eye', () => {
+  it('atmosphere() shows the unchanged Earth and reveals the Sun above 620 on its own far anchor', () => {
     const root = new THREE.Group();
     const realm = viewRealm(root);
     const [earth, sun] = root.children.slice(-2);
@@ -370,10 +370,16 @@ describe('far views: the Earth and the Sun in view (SKY.md §11)', () => {
     expect([earth.visible, sun.visible]).toEqual([false, false]);
     air({ x: 5, y: 550, z: -3 });
     expect([earth.visible, sun.visible]).toEqual([true, false]);
+    air({ x, y: 620, z });
+    expect(sun.visible).toBe(false);
+    air({ x, y: 628, z });
+    expect(sun.visible).toBe(true);
+    expect(sun.children[0].scale.x).toBeLessThan(.04);
     air({ x: x - 40, y, z });
     expect(sun.visible).toBe(true);
     expect([sun.position.x, sun.position.y, sun.position.z]).toEqual([x, y, z]);
     expect(sun.scale.x).toBe(1);
+    expect(sun.children[0].scale.x).toBe(1);
     realm.dispose();
   });
 });

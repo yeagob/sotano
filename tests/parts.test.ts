@@ -2,21 +2,81 @@
 // release at 30 / 12 / 5 / 2 %, named in both shipped languages.
 
 import { describe, expect, it } from 'vitest';
-import { PART_CHANCE, PART_KINDS, PARTS, PART_BY_ID, rollParts } from '../src/content/parts';
+import { IMAGINATION_NAMES, PART_CHANCE, PART_KINDS, PARTS, PART_BY_ID, rollParts } from '../src/content/parts';
 import { Rng } from '../src/core/rng';
 import { LOCALES } from '../src/i18n/locales';
+import { ENEMY_BY_ID } from '../src/content/enemies';
+import { setLocale } from '../src/i18n';
+import { enemyText } from '../src/i18n/content';
 
 describe('parts', () => {
   it('has four parts for each projection, named by their id', () => {
-    const sources = [...new Set(PARTS.map(p => p.source))];
+    const projectionParts = PARTS.filter(p => !(p.source in IMAGINATION_NAMES) && !['ice-giant','mountain-goat','golden-eagle','harbour-ray','harbour-shark'].includes(p.source));
+    const sources = [...new Set(projectionParts.map(p => p.source))];
     expect(sources).toHaveLength(38);
-    expect(PARTS).toHaveLength(38 * 4);
-    expect(new Set(PARTS.map(p => p.id)).size).toBe(38 * 4);
+    expect(projectionParts).toHaveLength(38 * 4);
+    expect(new Set(PARTS.map(p => p.id)).size).toBe(PARTS.length);
     for (const source of sources) {
       expect(PARTS.filter(p => p.source === source).map(p => p.kind).sort()).toEqual([...PART_KINDS].sort());
     }
     for (const p of PARTS) expect(p.id).toBe(`${p.source}.${p.kind}`);
-    expect(PART_BY_ID.get('doubt.flesh')?.name).toBe("Doubt's sack-stone");
+    expect(PART_BY_ID.get('doubt.flesh')?.name).toBe('Body of Doubt');
+  });
+
+  it('uses clear localized part names and preserves shell and thread exceptions', () => {
+    const names: Record<string, string> = {
+      'critic.mind': 'El hilo de seda del Atril',
+      'panic.flesh': 'Caparazón roto del Pánico',
+      'avoidance.flesh': 'Caparazón de Evitación',
+      'alarm.flesh': 'Caparazón roto de Alarma',
+      'perfectionism.flesh': 'Caparazón reparado de Perfeccionismo',
+      'dread.flesh': 'Caparazón en anillo de Pavor',
+      'resentment.flesh': 'Hilo de Resentimiento',
+      'paralysis.heart': 'Hilo de Parálisis',
+    };
+    const es = LOCALES.find(locale => locale.code === 'es')!;
+    for (const p of PARTS) {
+      if (p.kind === 'essence' || !ENEMY_BY_ID.has(p.source)) continue;
+      const translated = es.content.parts[p.id]?.name;
+      if (p.id in names) {
+        expect(translated).toBe(names[p.id]);
+      } else {
+        const en = {flesh: 'Body of ', heart: 'Heart of ', mind: 'Mind of '}[p.kind];
+        const sp = {flesh: 'Cuerpo ', heart: 'Corazón ', mind: 'Mente '}[p.kind];
+        expect(p.name).toMatch(new RegExp('^' + en));
+        expect(translated).toMatch(new RegExp('^' + sp));
+      }
+    }
+    expect(PART_BY_ID.get('second-guessing.heart')?.name).toBe('Heart of Insecurity');
+    expect(es.content.parts['second-guessing.heart']?.name).toBe('Corazón de la inseguridad');
+    expect(PART_BY_ID.get('what-if.flesh')?.name).toBe('Body of What If It Goes Wrong?');
+    expect(es.content.parts['what-if.flesh']?.name).toBe('Cuerpo de ¿Y si sale mal?');
+  });
+
+  it('keeps the approved projection names in both languages without changing their IDs', () => {
+    const expected = [
+      ['second-guessing', 'Insecurity', 'Inseguridad'],
+      ['what-if', 'What If It Goes Wrong?', '¿Y si sale mal?'],
+      ['procrastination', 'Procrastination', 'Procrastinación'],
+      ['procrastination-b', 'Excuse', 'Excusa'],
+      ['procrastination-c', 'Lesser Excuse', 'Excusa menor'],
+      ['gloom', 'Despondency', 'Desánimo'],
+      ['numbness', 'Apathy', 'Apatía'],
+      ['sulk', 'Sulk', 'Enfurruñamiento'],
+      ['undertow', 'Overload', 'Agobio'],
+      ['spark', 'Startle', 'Sobresalto'],
+      ['not-yet', 'Never Enough', 'Nunca es suficiente'],
+      ['backlog', 'Diogenes', 'Diógenes'],
+      ['shortcut', 'The Easy Way Out', 'La salida fácil'],
+    ];
+    try {
+      for (const [id, english, spanish] of expected) {
+        const enemy = ENEMY_BY_ID.get(id)!;
+        expect(enemy.id).toBe(id);
+        setLocale('en'); expect(enemyText(enemy).name).toBe(english);
+        setLocale('es'); expect(enemyText(enemy).name).toBe(spanish);
+      }
+    } finally { setLocale('en'); }
   });
 
   it('rolls each kind at its chance (30 / 12 / 5 / 2 %)', () => {

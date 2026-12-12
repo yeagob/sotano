@@ -26,3 +26,9 @@ Code: `src/entities/player.ts` (swimming and wading, lines 88-140), `src/game/ga
 - Breath refill: four times the drain, at the surface.
 - Water: wade at 60 percent of your pace; you can swim in it.
 - Lava: wade at 40 percent of your pace; you can swim in it; breath does not drain in lava, so lava never drowns you, but it burns.
+
+## Wu Wei (formerly Freediving)
+
+The practice in the harbour's flooded cave keeps its original `freediving` inventory ID and breath multiplier. At base a full reserve rises from 8 to 32 seconds, subject to the 120-second stat cap. The fixed cave pickup fills it once, after the new capacity takes effect. While owned, Wu Wei doubles the normal air recovery rate to eight breath seconds per second when the head can breathe; the maximum, underwater drain and instant pickup refill are unchanged. A buried head does not recover air. A wearer sees 24 instead of 10 blocks through water fog; the water stays blue.
+
+Only with the player's head in water: horizontal swim pace is **1.9×**, and powered ascent is **1.6×**. Passive sinking, surface climb-out, wading, walking, lava, and mining are unchanged. Where the game already probes the head and the target's upper body, a harmful player-owned attack against a submerged foe gains **35% actor damage**, limited to **6 added points per hit** after existing on-hit changes and before armour. Allies, positive mending and environmental damage do not benefit. No new controls or global movement/damage stat modifiers.

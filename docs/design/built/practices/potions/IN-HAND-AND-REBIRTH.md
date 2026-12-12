@@ -8,7 +8,7 @@ Potions are the active-item system of the hand: whatever flask or meal is chosen
 
 - **Active item popup.** When a flask or a meal becomes the active carried item, the short popup that announces the active item shows its name only ("Active: Comida contundente", the `hand.active` toast, the same as any other item; issue #550). It fades by itself, even while the item stays selected. Its effect and what it does are not shown in the hand; the inventory's "In hand" block (below) is where to read them. There is no persistent label above the hand.
 - **Crafted, held up.** A meal cooked in a kitchen, and a flask the alembic brews, are held up in both hands for a moment, as a part taken from the floor is, and a toast names them (issue #290). Each meal has its own food icon in the hand (issue #291); the potions keep the bottle.
-- **Inventory (Tab, every device).** With a flask or meal in hand, the inventory opens with an "In hand" block at the top: the name, the effect, and the duration ("Takes effect at once.", "Lasts N sealed rooms.", "Lasts until the next floor.").
+- **Inventory (Tab, every device).** With a flask or meal in hand, the inventory opens with an "In hand" block at the top: the name, the effect, and the duration ("Takes effect at once.", "Lasts N seconds.").
 - **Choosing among six or more carried items.** The number keys 1 to 9 choose slot 1 to 9; the wheel and the D-pad left and right step through the hand, wrapping round; a tap on a slot of the hand (touch) and a click in the inventory choose a slot. The unit tests cover choosing and stepping through six slots (`tests/rebirth-draught.test.ts`). The live check at carry 6 or more on each device is not done yet (see the report of the change).
 
 ## The Rebirth Draught

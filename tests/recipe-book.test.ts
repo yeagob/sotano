@@ -3,7 +3,7 @@
 // and the controls that open it on every device.
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { FAMILIES, FLESH_TONICS, RECIPES, ECHO, FALLBACK } from '../src/content/recipes';
+import { FAMILIES, FLESH_TONICS, RECIPES, VEGAN_RECIPES, ECHO, FALLBACK } from '../src/content/recipes';
 import { POTION_IDS, POTIONS, type PotionId } from '../src/content/potions';
 import { PART_KINDS, PARTS } from '../src/content/parts';
 import { MATERIALS } from '../src/content/materials';
@@ -17,9 +17,13 @@ import { BASE_STATS, STAT_LIMITS, computeStats } from '../src/core/stats';
 import { BINDING, CONTROL_ROWS, PAD, contextsFor } from '../src/input/bindings';
 import { setLocale, t, type MessageKey } from '../src/i18n';
 import type { Carried } from '../src/entities/player';
+import { textOnlyIngredients } from './helpers/book-drawn';
 
 const book = recipeBook();
-const icons = { flask: (id: PotionId) => `flask:${id}`, material: (m: number) => `mat:${m}` };
+const icons = {
+  flask: (id: PotionId) => `flask:${id}`, material: (m: number) => `mat:${m}`, part: (kind: string, source: string) => `part:${source}.${kind}`,
+  container: () => 'container:heart',
+};
 const page = (id: PotionId) => book.potions.find(p => p.potion === id);
 
 afterEach(() => setLocale('en'));
@@ -83,6 +87,39 @@ describe('the Recipe Book covers what the data defines', () => {
   });
 });
 
+describe('the Roots recipe book contains only ways that use beings', () => {
+  it('keeps part routes but does not publish vegetable and mineral routes', () => {
+    const clear = page('clear-infusion')!;
+    expect(clear.ways.some(w => w.kind === 'recipe' && w.ingredients.some(g => g.kind === 'part'))).toBe(true);
+    expect(VEGAN_RECIPES.some(r => r.potion === 'clear-infusion' && r.slots.every(s => 'materials' in s))).toBe(true);
+    for (const p of book.potions) {
+      expect(p.ways.length).toBeGreaterThan(0);
+      for (const w of p.ways) if (w.kind === 'recipe') expect(w.ingredients.some(g => g.kind === 'part'), p.potion).toBe(true);
+    }
+    const plantBook = recipeBook('plant-mineral');
+    const plantClear = plantBook.potions.find(p => p.potion === 'clear-infusion')!;
+    expect(plantClear.ways.some(w => w.kind === 'recipe' && w.ingredients.every(g => g.kind === 'materials'))).toBe(true);
+    expect(plantBook.potions.every(p => p.ways.every(w => w.kind === 'recipe' && w.ingredients.every(g => g.kind === 'materials')))).toBe(true);
+    const vegan = VEGAN_RECIPES.find(r => r.potion === 'clear-infusion')!;
+    expect(clear.ways.some(w => w.kind === 'recipe' && w.ingredients.length === vegan.slots.length && w.ingredients.every(g => g.kind === 'materials'))).toBe(false);
+  });
+
+  it('renders actual part icons and labels each numerical stat in both languages', () => {
+    for (const lang of ['en', 'es']) {
+      setLocale(lang);
+      const html = recipeBookHtml(book, icons, 'keyboard');
+      expect(html).toContain('part:doubt.mind');
+      const clear = html.match(/<li class="page" data-potion="clear-infusion"[\s\S]*?<\/li>/)?.[0] ?? '';
+      expect(clear).toContain(t('stat.range'));
+      expect(clear).toContain(t('stat.shotSpeed'));
+      expect(clear).toContain('data-stat="range"');
+      expect(clear).toContain('data-stat="shotSpeed"');
+      expect(clear).toContain('180');
+      expect(clear).not.toContain('mat:');
+    }
+  });
+});
+
 describe('the Recipe Book on screen', () => {
   it('names every potion, meal and presence in English and in Spanish, with no raw message key', () => {
     for (const lang of ['en', 'es']) {
@@ -132,6 +169,50 @@ describe('the Book of Secrets (the practice that opens the book)', () => {
     // two copies never push the switch past 1
     const twice = computeStats([...(def.stats ?? []), ...(def.stats ?? [])].map(m => ({ ...m, source: def.id })));
     expect(twice.recipes).toBe(1);
+  });
+});
+
+describe('every ingredient in the book is drawn with its icon, not only written (issue #358)', () => {
+  it('no ingredient of a recipe, a family, the flesh tonics, the echo, the Plain Tonic, a meal or an offering is text only', () => {
+    for (const lang of ['en', 'es']) {
+      setLocale(lang);
+      expect(textOnlyIngredients(recipeBookHtml(book, icons, 'keyboard')), lang).toEqual([]);
+    }
+  });
+
+  it('draws the echo and the Plain Tonic with the part icons they stand for, not a rule alone', () => {
+    const html = recipeBookHtml(book, icons, 'keyboard');
+    const echo = html.match(/<li class="page" data-potion="echo-draught"[\s\S]*?<\/li>/)?.[0] ?? '';
+    for (const p of ['body', 'mind', 'emotion', 'will']) expect(echo, p).toContain(`data-path="${p}"`);
+    // four path icons in the way (the page's own flask is the fifth image)
+    expect(echo.slice(echo.indexOf('class="ways"')).match(/<img/g)?.length, 'echo icons').toBe(4);
+    const plain = html.match(/<li class="page" data-potion="plain-tonic"[\s\S]*?<\/li>/)?.[0] ?? '';
+    for (const kind of ['flesh', 'heart', 'mind', 'essence']) expect(plain, kind).toContain(`part:doubt.${kind}`);
+  });
+
+  it('draws the meals with their part icons and the Trickster\'s price with the red heart', () => {
+    const html = recipeBookHtml(book, icons, 'keyboard');
+    const small = html.match(/<li class="page" data-potion="meal-small"[\s\S]*?<\/li>/)?.[0] ?? '';
+    expect(small).toContain('part:doubt.flesh');
+    const hearty = html.match(/<li class="page" data-potion="meal-hearty"[\s\S]*?<\/li>/)?.[0] ?? '';
+    expect(hearty).toContain('part:doubt.heart');
+    const trickster = html.match(/<li class="page offering" data-presence="trickster"[\s\S]*?<\/li>/)?.[0] ?? '';
+    expect(trickster).toContain('container:heart');
+  });
+
+  it('a family draws every kind of its path up to the deepest, and the mender\'s "any" draws each kind', () => {
+    const html = recipeBookHtml(book, icons, 'keyboard');
+    const lucidCordial = html.match(/<li class="page" data-potion="lucid-cordial"[\s\S]*?<\/li>/)?.[0] ?? '';
+    // the mind path's family up to a heart: its flesh, mind and heart parts, drawn from the path's example projection
+    for (const kind of ['flesh', 'mind', 'heart']) expect(lucidCordial, kind).toContain(`part:doubt.${kind}`);
+    expect(lucidCordial).not.toContain('part:doubt.essence');
+    const mender = html.match(/<li class="page offering" data-presence="mender"[\s\S]*?<\/li>/)?.[0] ?? '';
+    for (const kind of ['flesh', 'heart', 'mind', 'essence']) expect(mender, kind).toContain(`part:doubt.${kind}`);
+  });
+
+  it('the check catches a chip with no icon (the book would fail without a part icon)', () => {
+    const bare = recipeBookHtml(book, { flask: id => `flask:${id}`, material: m => `mat:${m}` }, 'keyboard');
+    expect(textOnlyIngredients(bare).length).toBeGreaterThan(0);
   });
 });
 

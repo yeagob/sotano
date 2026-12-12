@@ -9,11 +9,11 @@ import { fmtNum, t } from '../i18n';
 
 export type StatName =
   | 'damage' | 'fireRate' | 'shotSpeed' | 'range' | 'gravity' | 'size' | 'luck' | 'mining'
-  | 'moveSpeed' | 'jump' | 'airJumps' | 'wallJumps' | 'reach'
+  | 'moveSpeed' | 'jump' | 'airJumps' | 'wallSlide' | 'wallJumps' | 'ledgeGrab' | 'reach'
   | 'carry' | 'kick' | 'throw' | 'crush' | 'headbutt'
   | 'maxHearts' | 'invuln' | 'bombRadius' | 'bombDamage' | 'breath' | 'missile' | 'dash' | 'run' | 'crouch' | 'lavaWalk'
   | 'twinCast' | 'triad' | 'spiral' | 'recipes' | 'walkSlow' | 'magnet' | 'flightDamage' | 'freezeSphere' | 'airShield'
-  | 'prescience';
+  | 'prescience' | 'sandTravel';
 
 export type StatLayer = 'add' | 'mul' | 'final';
 
@@ -22,22 +22,28 @@ export interface StatMod {
   layer: StatLayer;
   value: number;
   source: string;
+  /** The practice a held copy's modifier belongs to. The copies of one practice share it: each copy's multiplier
+   *  is one step, so the copies add their increments above 1 and compound below 1 (STACKING-DEFAULT). Absent for
+   *  every other source, whose multipliers multiply as before. */
+  family?: string;
 }
 
 export type Stats = Record<StatName, number>;
 
 export const BASE_STATS: Stats = {
-  damage: 3.5,     // damage per intention to actors (projections)
+  damage: 3.5,     // player-facing Force: damage points per intention against actors (projections)
   fireRate: 2.7,   // shots per second
   shotSpeed: 1,    // relative (1 = 16 blocks/s)
-  range: 1,        // relative (1 = 0.5 s straight before dropping)
+  range: 1,        // straight-flight time multiplier (1 = 0.5 s before gravity starts pulling)
   gravity: 1,      // relative (1 = 22 blocks/s²)
   size: 1,         // relative (radius 0.12)
   luck: 0,
-  mining: 3.5,     // damage per intention to blocks (separate from `damage`, which hurts actors)
+  mining: 3.5,     // block damage per intention, separate from Force (`damage`), which affects actors)
   moveSpeed: 1,    // relative (1 = 4.6 blocks/s)
   jump: 1,         // relative jump height (1 ≈ 1.25 blocks)
   airJumps: 0,     // jumps you may make in the air before landing (floored; at most 3: two Triple Jump copies, SKY.md §9)
+  ledgeGrab: 0,    // catch a reachable edge; forward climbs, back releases
+  wallSlide: 0,
   wallJumps: 0,    // the last of the airJumps that need a solid block touching your side (floored; Wall Jump, WALL-JUMP.md; 0 = none)
   reach: 4,        // reach for placing blocks, in blocks (4 = 20% less than the old 5; issue #162)
   carry: 2,        // how many blocks you can hold (floored): one per hand
@@ -65,9 +71,14 @@ export const BASE_STATS: Stats = {
   freezeSphere: 0,
   airShield: 0,
   prescience: 0,   // 1 = the minimap shows every room of the floor and where its practices lie (Prescience, src/game/minimap.ts)
+  sandTravel: 0,  // 1 = Journey's grounded sand stride in the exterior desert
 };
 
-export const STAT_LIMITS: Partial<Record<StatName, [number, number]>> = {
+/** Every stat has a cap (STACKING-DEFAULT): `computeStats` clamps each stat to it after the layers and after a `final`
+ *  override. The caps that existed stay as they were; `luck` and `reach` were uncapped and now have theirs. */
+export const STAT_LIMITS: Record<StatName, [number, number]> = {
+  luck: [-10, 30],  // runtime tables read a negative luck as 0; every luck source held at once today is about 9.5
+  reach: [1, 24],   // blocks; the floor keeps placing possible, 24 is longer than a room (every reach source held today gives 12)
   damage: [0.5, 999],
   fireRate: [0.3, 30],
   shotSpeed: [0.3, 4],
@@ -78,7 +89,9 @@ export const STAT_LIMITS: Partial<Record<StatName, [number, number]>> = {
   moveSpeed: [0.3, 3],
   jump: [0.3, 5],
   airJumps: [0, 3],
+  wallSlide: [0, 1],
   wallJumps: [0, 3],
+  ledgeGrab: [0, 1],
   carry: [1, 9],
   kick: [0.2, 6],
   throw: [0.2, 6],
@@ -104,6 +117,7 @@ export const STAT_LIMITS: Partial<Record<StatName, [number, number]>> = {
   freezeSphere: [0, 1],
   airShield: [0, 1],
   prescience: [0, 1],
+  sandTravel: [0, 1],
 };
 
 const times = (v: number) => t('unit.times', { n: fmtNum(v, 2) });
@@ -122,7 +136,9 @@ const STAT_FMT: Record<StatName, (v: number) => string> = {
   moveSpeed: times,
   jump: times,
   airJumps: v => fmtNum(Math.floor(v), 0),
+  wallSlide: v => fmtNum(v, 0),
   wallJumps: v => fmtNum(Math.floor(v), 0),
+  ledgeGrab: v => t(v < 1 ? 'unit.off' : 'unit.on'),
   reach: v => blocks(v, 1),
   carry: v => blocks(Math.floor(v), 0),
   kick: times,
@@ -149,26 +165,54 @@ const STAT_FMT: Record<StatName, (v: number) => string> = {
   freezeSphere: v => (v < 1 ? t('unit.off') : t('unit.on')),
   airShield: v => (v < 1 ? t('unit.off') : t('unit.on')),
   prescience: v => (v < 1 ? t('unit.off') : t('unit.on')),
+  sandTravel: v => t(v < 1 ? 'unit.off' : 'unit.on'),
 };
 
 export const statLabel = (n: StatName) => t(`stat.${n}`);
 export const fmtStat = (n: StatName, v: number) => STAT_FMT[n](v);
+
+/** The factor of one practice's copies on one stat (STACKING-DEFAULT, the multipliers): each copy's factor is one step.
+ *  Factors above 1 add their increments (two ×2 give ×3, not ×4); factors below 1 compound, so a cost never reaches zero
+ *  (two ×0.7 give ×0.49). */
+function copiesFactor(factors: readonly number[]): number {
+  let up = 1;
+  let down = 1;
+  for (const f of factors) { if (f > 1) up += f - 1; else down *= f; }
+  return up * down;
+}
+
+/** Clamps a stat to its cap (STAT_LIMITS). */
+function capped(k: StatName, v: number): number {
+  const [lo, hi] = STAT_LIMITS[k];
+  return Math.min(hi, Math.max(lo, v));
+}
 
 export function computeStats(mods: readonly StatMod[], base: Stats = BASE_STATS): Stats {
   const out = { ...base };
   const add: Partial<Stats> = {};
   const mul: Partial<Stats> = {};
   const fin: Partial<Stats> = {};
+  // stat → practice → source (one held copy) → that copy's multiplier
+  const copies = new Map<StatName, Map<string, Map<string, number>>>();
   for (const m of mods) {
     if (m.layer === 'add') add[m.stat] = (add[m.stat] ?? 0) + m.value;
-    else if (m.layer === 'mul') mul[m.stat] = (mul[m.stat] ?? 1) * m.value;
+    else if (m.layer === 'mul') {
+      if (m.family === undefined) { mul[m.stat] = (mul[m.stat] ?? 1) * m.value; continue; }
+      const byFamily = copies.get(m.stat) ?? new Map<string, Map<string, number>>();
+      copies.set(m.stat, byFamily);
+      const bySource = byFamily.get(m.family) ?? new Map<string, number>();
+      byFamily.set(m.family, bySource);
+      bySource.set(m.source, (bySource.get(m.source) ?? 1) * m.value);
+    }
     else fin[m.stat] = m.value; // the last override wins
   }
+  for (const [stat, byFamily] of copies) {
+    for (const bySource of byFamily.values()) mul[stat] = (mul[stat] ?? 1) * copiesFactor([...bySource.values()]);
+  }
   for (const k of Object.keys(out) as StatName[]) {
-    let v = (out[k] + (add[k] ?? 0)) * (mul[k] ?? 1);
-    const lim = STAT_LIMITS[k];
-    if (lim) v = Math.min(lim[1], Math.max(lim[0], v));
-    if (fin[k] !== undefined) v = fin[k]!;
+    let v = capped(k, (out[k] + (add[k] ?? 0)) * (mul[k] ?? 1));
+    // a final value is set after the layers, and capped too (STACKING-DEFAULT: the cap is applied after the final layer)
+    if (fin[k] !== undefined) v = capped(k, fin[k]!);
     // safety layer: a broken modifier must never poison the game with NaN or Infinity
     if (!Number.isFinite(v)) {
       const culprits = mods.filter(m => m.stat === k).map(m => `${m.source} ${m.layer} ${m.value}`);

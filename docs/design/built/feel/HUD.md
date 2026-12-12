@@ -79,3 +79,13 @@ A readout of the game state in the corner. It is off by default. F3 toggles it. 
 
 - The art record lists a house glyph among the minimap marks. The levels say there is no house on the surface, so the glyph should be checked. The owner decides whether the mark stays.
 - The rest of the ledger's settings (shake, flashes, head bob, interface scale, reduced motion, skin tone) is not built ([ART-NOT-BUILT](../../not-built/feel/ART-NOT-BUILT.md)). The field of view and the two light switches are built, in the menu's Graphics section.
+
+### Exterior landmarks
+
+In the coastal village and the three outer castles, the corner minimap follows the player and shows a north-up 31 × 31 block slice of live collision at walking height. Walls and openings update as the world changes; reopening a saved game reads its restored terrain. Approaches select the same local map using the saved world’s actual biome, not its compass direction or the player’s height. Light pixels are supported walkable passages, muted pixels are blocked, and dark pixels have no support at this height (drop or open water). The player marker stays centered. Inside the giant tree, the expanded panel uses the current story; in the Sky it uses the deck or current hall, and Totality has no chart. The full-screen map uses the same local slice and does not reveal the locations of chests or practices.
+
+### Map size and close-up (issue #759)
+
+The corner map starts at twice the previous desktop width. Graphics settings provide a 50–250% size slider on desktop and a 50–100% slider on touch (leaving room for touch controls), stored separately. Old settings use the new desktop default and the existing touch size. The corner map never zooms or shows the new loot marks.
+
+The expanded menu map opens on the complete known view of the current level. Its +/− controls zoom independently of the corner size; in the dungeon the room arrows inspect any previously visited room, even one off-screen or unloaded (keyboard/D-pad: horizontal zoom, vertical room selection). From 200%, one mark per loot type highlights uncollected ground items in each explored room on that floor, with brighter marks for practices and exact type counts for the focused room. Room position and Continue use the same live logical pickup and visited-room records; markers do not depend on rendering, distance, current line of sight or whether a chest has rolled a hypothetical reward. Adjacent/only-charted rooms, unseen secrets, unopened containers, and other floors are not exposed. No changes to world generation, discovery or the save format.

@@ -11,7 +11,7 @@ Reach is how far the hand can place a block. The starting reach was cut by 20% a
 
 | Practice | Own effect (kept) | Why reach fits |
 |---|---|---|
-| [Self-Efficacy](will/SELF-EFFICACY.md) | A projection hit runs away for 3 s | Believing you can get there also stretches what the hand can place |
+| [Faith](will/SELF-EFFICACY.md) | A projection hit runs away for 3 s | Believing you can get there also stretches what the hand can place |
 | [Second Brain](mind/SECOND-BRAIN.md) | Carry +1 block | A tool in the other hand reaches what the arm cannot |
 | [Grounding](body/GROUNDING.md) | Kicks ×2 | Rooted, you place from where you stand, one block further |
 | [Kaizen](will/KAIZEN.md) | Pierce +2 soft blocks | Each small step reaches a little further than the last |

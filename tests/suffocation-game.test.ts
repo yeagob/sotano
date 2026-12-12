@@ -56,19 +56,20 @@ vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () =
 vi.mock('../src/audio/sky', async () => (await S())());
 vi.mock('../src/game/book-download', async () => (await S())());
 
-import { encodeSeed } from '../src/core/seed';
+import { encodeSeed, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { ENEMY_BY_ID } from '../src/content/enemies';
 import { birthHp } from '../src/enemies/types';
+import { AIR, MAT } from '../src/content/materials';
 
 const SEED = encodeSeed(42);
 function memoryStore(): MetaStore { const text = JSON.stringify(defaultMeta()); return { read: () => text, write: () => undefined } as unknown as MetaStore; }
 
 type Any = any;
 
-async function world() {
+async function world(generation?: number) {
   const { Game } = await import('../src/game/game');
-  const live = new Game({} as HTMLCanvasElement, SEED, { meta: loadMeta(memoryStore()), store: memoryStore() }) as unknown as Any;
+  const live = new Game({} as HTMLCanvasElement, SEED, { meta: loadMeta(memoryStore()), store: memoryStore() }, false, generation) as unknown as Any;
   live.activate(1);
   const room = live.floors.get(1).rooms[0];
   const def = { ...ENEMY_BY_ID.get('doubt')!, armor: 0.9 };
@@ -78,6 +79,58 @@ async function world() {
 }
 
 describe('suffocation (#480): the damage pipeline of a whole Game', () => {
+  it('Wu Wei doubles the actual surface breath refill without changing underwater drain or buried-head recovery', async () => {
+    const { live } = await world();
+    const p = live.player;
+    live.bodyMedium = () => ({ feet: null, mid: null, head: null });
+    live.playerHeadBuried = () => false;
+    p.breath = 0;
+    live.playerElements(.5);
+    expect(p.breath).toBeCloseTo(2);
+    live.inventory.gain('freediving');
+    expect(live.inventory.has('freediving')).toBe(true);
+    expect(live.stats.get('breath')).toBe(32);
+    p.breath = 0;
+    live.playerElements(.5);
+    expect(p.breath).toBeCloseTo(4);
+    p.breath = 31;
+    live.playerElements(.5);
+    expect(p.breath).toBe(32);
+    live.bodyMedium = () => ({ feet: null, mid: null, head: { key: 'water', breath: true, harm: 0 } });
+    p.breath = 10;
+    live.playerElements(.5);
+    expect(p.breath).toBeCloseTo(9.5);
+    live.bodyMedium = () => ({ feet: null, mid: null, head: null });
+    live.playerHeadBuried = () => true;
+    live.playerElements(.5);
+    expect(p.breath).toBeCloseTo(9.5);
+  }, 120000);
+
+  it.each([WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION])('v%i runs placement, gravity and buried breath together in a native world', async (generation) => {
+    const { live } = await world(generation);
+    expect(live.rng.genVersion).toBe(generation);
+    const t = live.dw.terrain, p = live.player, w = live.world;
+    const x = t.cx + 120, y = t.surfaceY + 40, z = t.cz + 1530;
+    w.set(x, y, z, MAT.stone);
+    live.teleport(x + .5, y + 1.01, z + .5);
+    w.set(x, y + 5, z, MAT.sand); w.set(x, y + 6, z, MAT.sand);
+    expect(live.sandFall.pending).toBeGreaterThan(0);
+    for (let i = 0; i < 5; i++) live.updateSand(1 / 120);
+    expect(w.get(x, y + 4, z)).toBe(AIR);
+    live.updateSand(1 / 120);
+    expect(w.get(x, y + 4, z)).toBe(MAT.sand);
+    for (let i = 0; i < 60; i++) live.updateSand(1 / 120);
+    expect(w.get(x, y + 1, z)).toBe(MAT.sand);
+    expect(w.get(x, y + 2, z)).toBe(MAT.sand);
+    const hp = p.hp;
+    for (let i = 0; i < 119; i++) live.playerSolidBreath(1 / 120);
+    expect(p.hp).toBe(hp);
+    for (let i = 0; i < 3; i++) live.playerSolidBreath(1 / 120);
+    expect(p.hp).toBe(hp - 2);
+    w.set(x, y + 2, z, AIR); p.invulnT = 0;
+    for (let i = 0; i < 160; i++) live.playerSolidBreath(1 / 120);
+    expect(p.hp).toBe(hp - 2);
+  }, 120000);
   it('a tick is an actorDamage of kind suffocate owned by the world, and armour does not reduce it', async () => {
     const { live, e } = await world();
     const seen: Any[] = [];

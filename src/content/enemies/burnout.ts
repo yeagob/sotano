@@ -21,7 +21,7 @@ const burn: Behaviour = {
     walk.update(e, ctx);
     if (e.clock >= RUN) {
       e.state = 'spent'; e.timer = SPENT; e.seq++;
-      ctx.strike(e, { lead: 0, live: 3, damage: 0, shape: { kind: 'field', x: e.body.x, y: e.body.y, z: e.body.z, r: 0.9, effect: 'slow' } });
+      ctx.strike(e, { lead: 0.35, live: 2.2, damage: 0, shape: { kind: 'field', x: e.body.x, y: e.body.y, z: e.body.z, r: 2.8, effect: 'slow', linger: 0.85 } });
     }
   },
 };

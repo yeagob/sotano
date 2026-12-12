@@ -13,9 +13,11 @@ A realm is a world the player is in. Three exist: the dungeon (the floors, the s
 | Dungeon or sky | `restoreRealm` (`src/realms/release.ts`): `ChunkRenderer.remeshAll()` and the root shown; the realm gate (sky) or the spinner (dimension) waits until `chunks.busy` is false | `releaseRealm`: `ChunkRenderer.releaseMeshes()` (every chunk mesh destroyed, replies on their way dropped, the renderer held until `remeshAll`), then every geometry, material and texture under the realm's root disposed, which frees the GPU (three.js uploads them again when the realm is drawn) |
 | Dimension | `DimensionRealm.open`: a full-screen frame with `dimension.html`, resolved when the page says `ready` (20 s limit, then the player is brought back) | the frame is removed: its page ends with its renderer, geometries, textures, sound and DOM |
 
-## The spinner
+## Loading overlay
 
-`#loading` in `index.html` is the only loading screen: a turning ring with no words (a hidden `app.loading` for screen readers). It covers the first start (`src/main.ts` hides it once the game runs) and every realm build (`pageSpinner()`, `src/realms/spinner.ts`). Only a failure to start writes text there (`app.failed`, class `failed`). The dimension's page has the same ring.
+`#loading` is the game’s one loading surface. The HTML has the emblem and an indeterminate bar before the entry module runs. `entry.ts` loads the game module and reports download/import failure; the four determinate steps are module loaded, terrain atlas available (or procedural fallback), world built, and the first initialized frame rendered. The progress bar is not a byte counter and imposes no minimum duration. Small curated book excerpts are bilingual and outside the run RNG. A startup error leaves the same overlay with recovery guidance and a reload button. `pageSpinner()` resets the bar to indeterminate for worlds and saves without countable work; the dimension’s own document keeps its existing ring.
+
+The runtime atlas has the same canvas shape, filters and colour space. If the encoded asset is missing or fails to decode, it uses the procedural source. On block atlas or palette changes use `npm run atlas:bake` and `npm run atlas:check` (Playwright Chromium); the latter compares actual pixels. CI checks the source stamp so later art edits cannot silently keep using a stale asset; development paints from source. See the [loading QA gate](../testing/CRAZYGAMES-QA.md).
 
 ## The dimension's link
 
@@ -33,6 +35,10 @@ While the dimension is open or loading, `Game.frame` returns at once (`realmFram
 `passRealm` swaps the systems (`swapRealm`), then releases the set it left (`Game.releaseSet`) and restores the set it entered if it had been released (`Game.restoreSet`, a set is known by its chunk renderer). `leaveSky` restores the dungeon before it disposes the sky. So in the sky the dungeon holds no chunk mesh and none of its models' GPU resources, and the other way round; the gate keeps its fade until the entered realm is meshed. What stays is data: the voxels, the pickups and projections, the sky's deities and their state, so a won deity stays won.
 
 In the browser (2026-11-29): three round trips dungeon → sky → dungeon: in the sky the dungeon had 0 chunk meshes; back in the dungeon the sky had 0; from the second trip on, renderer geometries were 28 in the sky and 18 in the dungeon, textures 6, after every trip. `tests/realm-roundtrip.test.ts` runs ten such trips headless.
+
+## Travel inside a world
+
+A travel potion (the travel seam, issue #430: `src/content/travel.ts`, `Game.travelTo`) takes the player to a named place through the same gate. When the place is in the realm the player is in (a floor of the dungeon, from anywhere in it), `passRealm` places the player with `placeWithin` and swaps nothing; the gate holds the fade until the chunks are meshed. When the place is in the other realm, the passage above runs. A travel is refused, and its flask kept, in the sandbox, during a transition, while a fight seals a room, and where the player already stands.
 
 ## Open
 

@@ -17,14 +17,14 @@ A sudden awakening: everything you do is a little more of everything.
 
 ## What it does
 
-Damage +1.5, fire rate +1, speed +30%, range x1.3, jump x1.3, mining x1.3, luck +2.
+Force +1.5, fire rate +1, speed +30%, straight flight ×1.3, jump x1.3, mining x1.3, luck +2.
 
 ## Stats and events
 
-- damage: +1.5
+- force: +1.5
 - fire rate: +1
 - move speed: +30%
-- range: x1.3
+- straight flight: ×1.3
 - jump height: x1.3
 - mining: x1.3
 - luck: +2

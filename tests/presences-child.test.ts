@@ -42,9 +42,9 @@ describe('the Child: where it waits (CHILD.md, proposed)', () => {
     expect(set.some(r => r.presence === 'child')).toBe(false);
   });
 
-  it('the Child is a dweller: it keeps its place after its gift, and it leaves on no refusal', () => {
-    expect(DWELLERS.has('child')).toBe(true);
-    expect(leavesAfterOffer('child')).toBe(false);
+  it('the Child leaves once its gift is taken (owner, #640), and it leaves on no refusal', () => {
+    expect(DWELLERS.has('child')).toBe(false);
+    expect(leavesAfterOffer('child')).toBe(true);
     expect(leavesOnDecline('child')).toBe(false);
     expect(PRESENCE_TALK.child.drops).toBe(true);
   });

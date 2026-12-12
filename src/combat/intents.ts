@@ -36,6 +36,9 @@ export function visualScale(spec: IntentSpec, flown: number): number {
   return 0.5 + 1.5 * u;
 }
 
+/** How hard an intention pushes a loose cube it touches (the shot's knock). The cuts and the beam push with it too. */
+export const INTENT_KNOCK = 0.46;
+
 export function intentFromStats(s: Stats, polarity: Polarity): IntentSpec {
   const triad = s.triad >= 1, spiral = s.spiral >= 1;
   return {
@@ -44,7 +47,7 @@ export function intentFromStats(s: Stats, polarity: Polarity): IntentSpec {
     damage: s.damage,
     polarity,
     mining: s.mining,
-    knock: 0.46,
+    knock: INTENT_KNOCK,
     speed: 16 * s.shotSpeed,
     flight: 0.5 * s.range,
     gravity: 22 * s.gravity,
@@ -211,8 +214,10 @@ export function intentPowerLevel(damage: number, baseDamage = BASE_STATS.damage)
 
 export interface IntentHooks {
   solid(x: number, y: number, z: number): boolean;
+  /** A projected book panel intercepts the hit before the wall can be damaged. */
+  hitPanel?(position: THREE.Vector3, normal: THREE.Vector3, intent: IntentSpec): boolean;
   /** Returns true if the block broke. */
-  hitBlock(hit: VoxelHit, intent: IntentSpec): boolean;
+  hitBlock(hit: VoxelHit, intent: IntentSpec, projectile: object): boolean;
   /** Tier of the block (pierce only works up to `pierceTier`). */
   tier(x: number, y: number, z: number): number;
   /** Positive aura (IntentSpec.absorb): removes every destructible block with a cell within `r` of (x, y, z) and returns
@@ -230,7 +235,7 @@ export interface IntentHooks {
   mirrorAxis?(id: number): 'x' | 'z' | null;
   /** An intention is at this point: presences hear it (silence on negative, lift on positive). True when something
    *  took it there (the deep desert's worm, a body that is not an actor): the intention ends with a splash. */
-  touched?(x: number, y: number, z: number, polarity: Polarity): boolean | void;
+  touched?(x: number, y: number, z: number, polarity: Polarity, mining: number, damage: number): boolean | void;
   splash(p: THREE.Vector3, color: number, big: boolean): void;
   /** The element at a point ('water' slows an intention, 'lava' puts it out), or null. */
   elementAt?(x: number, y: number, z: number): 'water' | 'lava' | 'fire' | null;
@@ -282,6 +287,17 @@ export class Intents {
   }
 
   get count() { return this.list.length; }
+
+  /** Release a dedicated realm's projectile meshes and their shared geometry. */
+  dispose() {
+    this.clear();
+    const geometry = new Set(this.meshes.map(m=>m.geometry));
+    for (const mesh of this.meshes) {
+      mesh.removeFromParent();
+      (mesh.material as THREE.Material).dispose();
+    }
+    for (const geo of geometry) geo.dispose();
+  }
 
   /** Drops every intention in flight and hides its meshes (a passage between worlds). */
   clear() {
@@ -418,7 +434,7 @@ export class Intents {
 
       // against loose cubes: push them
       // against projections: damage and knock them back
-      if (h.touched?.(t.pos.x, t.pos.y, t.pos.z, t.spec.polarity)) { h.splash(t.pos, t.spec.color, true); this.list.splice(i, 1); continue; }
+      if (h.touched?.(t.pos.x, t.pos.y, t.pos.z, t.spec.polarity, t.spec.mining, t.spec.flightDamage ? flightDamage(t.spec, flown) : t.spec.damage)) { h.splash(t.pos, t.spec.color, true); this.list.splice(i, 1); continue; }
       const seen = h.enemyAt(t.pos.x, t.pos.y, t.pos.z, t.spec.radius, t.spec.polarity);
       const foe = seen >= 0 && t.calm && t.calm[0] === seen && t.age < t.calm[1] ? -1 : seen;
       if (foe >= 0) {
@@ -459,10 +475,15 @@ export class Intents {
           );
           if (!hit) { t.pos.copy(origin).addScaledVector(step, dist ? left / dist : 0); break; }
           const hitPos = origin.clone().addScaledVector(step, dist ? hit.t / dist : 0);
-          const pierceable = h.tier(hit.x, hit.y, hit.z) <= t.spec.pierceTier;
-          const broke = h.hitBlock(hit, t.spec);
-          h.splash(hitPos, t.spec.color, broke);
           const normal = new THREE.Vector3(hit.nx, hit.ny, hit.nz);
+          if (h.hitPanel?.(hitPos, normal, t.spec)) {
+            h.splash(hitPos, t.spec.color, false);
+            dead = true;
+            break;
+          }
+          const pierceable = h.tier(hit.x, hit.y, hit.z) <= t.spec.pierceTier;
+          const broke = h.hitBlock(hit, t.spec, t);
+          h.splash(hitPos, t.spec.color, broke);
           h.hit('block', -1, hitPos, normal, t.vel, t.spec);
           if (t.spec.phase > 0) {
             t.spec = { ...t.spec, phase: t.spec.phase - 1 };

@@ -139,6 +139,8 @@ export interface SkyWorldStats {
 
 export interface SkyWorldApi extends VoxelSpace {
   readonly layout: SkyLayout;
+  /** Replace the frontier formula without discarding player edits; touched shape chunks are remeshed. */
+  replaceLayout?(layout: SkyLayout, touched: readonly Shape[]): void;
   /** The formula alone, ignoring exceptions. */
   base(x: number, y: number, z: number): number;
   /** True only while the game places a block for the player (R2 sets it around tryPlace). */
@@ -271,6 +273,8 @@ export interface SkyActor extends Omit<Actor, 'kind'> {
   readonly kind: 'sky';
   readonly role: 'deity' | 'minion';
   readonly animal: Animal;
+  /** Body scale from friendly positive intentions; omitted means birth size. */
+  scale?: number;
   /** Faction 'neutral' while wild, 'self' once turned. */
   side: 'wild' | 'ally';
   /** The machine's state and its clock. */
@@ -349,6 +353,14 @@ export interface WonOutcome {
   play(ctx: DeityCtx): void;
   /** An item id given as a pickup on the seat (the horse: 'triple-jump'). */
   gift?: string;
+  /** The deity's words at its defeat (#359): shown once, on a Presence card (host.card), after the toast and the gift. */
+  words?: DeityWords;
+}
+
+/** A deity's short monologue at its defeat: the card's name and its lines, all message keys (deities/words.ts). */
+export interface DeityWords {
+  name: MessageKey;
+  lines: readonly MessageKey[];
 }
 
 /** Named parts animate (tell, core, lids, ears, mane, trunk, legs). */
@@ -556,8 +568,7 @@ export type MinionCtor = new (actor: SkyActor, def: MinionDef, plan: SkyFloorPla
 
 /** Law 3.3: every touch that is not positive goes out in a small puff. */
 export interface PuffApi {
-  update(dt: number): void;
-  at(p: Vec3): void;
+  at(p: Vec3, explain?: boolean): void;
   /** The first puff of a run shows `toast.skyPuff`. */
   readonly shown: boolean;
 }
@@ -583,7 +594,7 @@ export interface CreatureViewApi {
   add(a: SkyActor, model: DeityModel | MinionModel): void;
   remove(id: number): void;
   parts(id: number): Parts | null;
-  update(dt: number, actors: readonly SkyActor[]): void;
+  update(dt: number, actors: readonly SkyActor[], frosted?: (id: number) => boolean): void;
   dispose(): void;
 }
 export type CreatureViewCtor = new (root: THREE.Object3D) => CreatureViewApi;
@@ -705,6 +716,8 @@ export type HindranceRunnerCtor = new (ctx: HindranceCtx) => HindranceRunnerApi;
 /** The only way an effect touches the world and the player: never a placed block, never a
  *  protected cell, never a drop without its warning, never damage, and everything ends. */
 export interface SkyEffectsApi {
+  /** Reset all movement when an Ego-only final platform fall is rescued. */
+  spawnAt?(x: number, y: number, z: number): void;
   push(vx: number, vy: number, vz: number): void;
   slow(f: number, s: number): void;
   hold(s: number): void;
@@ -855,6 +868,8 @@ export interface SkyPlayer {
   body: Body; eye: Vec3; aim: Vec3; hand: readonly Carried[];
   /** Held in place by a capture or a hold: no drain lands (guardians §6.6). */
   readonly held: boolean;
+  /** Reset all movement when an Ego-only final platform fall is rescued. */
+  spawnAt?(x: number, y: number, z: number): void;
   push(vx: number, vy: number, vz: number): void;
   slow(f: number, s: number): void;
   hold(s: number): void;
@@ -885,8 +900,8 @@ export interface SkyHost {
   expel(): void;
   toast(key: MessageKey, params?: Params): void;
   card(name: MessageKey, lines: readonly MessageKey[]): void;
-  /** The boss bar shows a deity's hits in gold. */
-  bar(b: { name: MessageKey; ratio: number } | null): void;
+  /** The active deity's alliance meter, not a measure of health. */
+  bar(b: { name: MessageKey; hits: number; target: number } | null): void;
   /** The HUD's place label. */
   place(key: MessageKey): void;
   /** The player first stands on a guardian floor (1 to 5): its deity and herd are met (COMPLETION.md). React only. */

@@ -33,7 +33,7 @@ Phones and tablets, **always in landscape**. The game detects a touch device (`p
 | book | "Download the book" on the pause card or the death screen (at 100%) |
 | mute music, mute effects | tap the two switches under the language choice on the menu tab (44 px square). None in play (#217) |
 | volume: general, music, effects | on the Sound page, drag a bar, or tap − and + on either side of it (a step is 10%). None in play (#618) |
-| confirm | tap a Presence offer or choice button: it is selected when the finger lifts, provided the finger moved no more than 10 px since it went down (a pan that moves further cancels the selection; the click the tap sends does not select again: #523); tap anywhere to dismiss other banners; on a practice card, tap its "Tap to continue" line or tap outside it (the release decides, a drag never closes it: #375; the tap that closes it fires nothing else, #552); "Tap to play" on the menu tab |
+| confirm | tap a Presence offer or choice button: it is selected when the finger lifts, provided the finger moved no more than 10 px since it went down (a pan that moves further cancels the selection; the click the tap sends does not select again: #523); tap anywhere to dismiss other banners; on a practice card, tap anywhere on or outside it (the release decides, a drag never closes it: #375; the tap that closes it fires nothing else, #552); "Tap to play" on the menu tab |
 | back | no separate binding for offers: tap Keep to decline |
 
 References: Minecraft's pocket edition (left joystick, look by dragging on the right, jump at the lower right, tap to place), Noita (fire held while you aim), Isaac (one button per consumable, a glance tells you what you have).
@@ -54,10 +54,11 @@ Gestures (the dash and crouch swipes, the stick edge for run, the half turn for 
 
 ### 1.2 The body button (issue #377)
 
-One **context button** for the two body verbs a practice gives: the crouch (Child's Pose, Walk Slowly, the Folding Tincture) and the dash (Irimi). It is shown only while one of them is held, in the right thumb's arc above jump (its `body` slot in `src/input/touch-layout.ts`, §1.1; 14 vmin, never under 48 px). A press does the verb that applies now (`bodyChoice` in `src/input/context-button.ts`, in this order):
+One **context button** for the two body verbs a practice gives: the crouch (Child's Pose, Walk Slowly, the Folding Tincture) and the dash (Irimi). It is shown only while one of them is held, or while the player is seated on a tame worm's head, where its crouch steps off (#648, [WORM](../../design/built/levels/worm-desert/WORM.md#the-dismount)), in the right thumb's arc above jump (its `body` slot in `src/input/touch-layout.ts`, §1.1; 14 vmin, never under 48 px). A press does the verb that applies now (`bodyChoice` in `src/input/context-button.ts`, in this order):
 
 | State at the press | The press |
 |---|---|
+| seated on a tame worm's head (#648) | the crouch, which steps off the worm (the stick steers the worm there, so it never dashes); the rider lands standing |
 | crouched | stands you up |
 | the dash held, and the stick pushed past 30 % (or no crouch held) | dashes the way the stick points; forward when it rests |
 | the crouch held | kneels |
@@ -75,7 +76,7 @@ So with both practices the button kneels while you stand still and dashes while 
 | the bomb, left of the arrow | bomb | while there is a seed to place (§1.1) |
 | **the use button**, above the bead: the flying block, or the flask on top | throw, or drink with a flask on top (shared) | while the hand holds anything (§1.1) |
 | the clock ring | miracle | only while Kairos is held |
-| **the body button**, above jump | crouch and dash (shared) | only while a crouch or dash practice is held |
+| **the body button**, above jump | crouch and dash (shared) | only while a crouch or dash practice is held, or while seated on a tame worm's head (#648) |
 | the tab button, top bar | inventory, pause, map, recipes (through the screen) | always |
 | the hand slots, bottom centre | pick, previous, next | always |
 | a tap on the world | place | no widget |

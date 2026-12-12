@@ -22,10 +22,10 @@ function setup() {
   const stats = new StatSheet();
   const api = {
     bus, stats: () => stats.all, defer: (fn: () => void) => bus.defer(fn),
-    heal: () => {}, collect: () => true, damagePlayer: () => {}, rng: () => new Rng(1), message: () => {},
+    heal: () => {}, collect: () => true, damagePlayer: () => {}, rng: () => new Rng(1), message: () => {}, has: () => false,
   } as unknown as HostApi;
   const inv = new Inventory(new Map(ITEMS.map(i => [i.id, i])), SYNERGIES, stats, () => bus, () => api);
-  return { stats, inv };
+  return { stats, inv, bus };
 }
 
 /** An intention field with no walls, no projections and no blocks: only the flight matters. */
@@ -71,11 +71,12 @@ describe('Bilateral Stimulation: the hands take turns', () => {
     expect(stats.get('twinCast')).toBe(1);
   });
 
-  it('two copies multiply the rate (x4) and the turns stay a single flag', () => {
+  // STACKING-DEFAULT: a second copy adds its step to the multiplier (x2 then x3), it does not double the whole (x4)
+  it('two copies add their steps to the rate (x3) and the turns stay a single flag', () => {
     const { stats, inv } = setup();
     inv.gain('bilateral');
     inv.gain('bilateral');
-    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 4);
+    expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 3);
     expect(stats.get('twinCast')).toBe(1);
   });
 
@@ -133,6 +134,38 @@ describe('formations on the intention', () => {
     expect(intentFromStats(computeStats([mod('triad')]), 'positive').formation).toEqual({ triad: true, spiral: false });
     expect(intentFromStats(computeStats([mod('spiral')]), 'positive').formation).toEqual({ triad: false, spiral: true });
     expect(intentFromStats(computeStats([mod('triad'), mod('spiral')]), 'positive').formation).toEqual({ triad: true, spiral: true });
+  });
+});
+
+describe('Spiral Growth with other intention practices', () => {
+  it('carries real fire-hook modifications to each strand and keeps tags independent', () => {
+    const { stats, inv, bus } = setup();
+    for (const id of ['spiralgrowth', 'reframing', 'dowsing']) inv.gain(id);
+    const cast = bus.emit('fire', { intent: intentFromStats(stats.all, 'positive') });
+    expect(cast.cancelled).toBe(false);
+    const m = field();
+    m.fire(cast.intent, new THREE.Vector3(0, 5, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    expect(flying(m)).toHaveLength(3);
+    for (const strand of flying(m)) {
+      expect(strand.spec.bounces).toBe(cast.intent.bounces);
+      expect(strand.spec.bounces).toBeGreaterThan(0);
+      expect(strand.spec.homing).toBe(3);
+      expect(strand.spec.homingTarget).toBe('block');
+    }
+    flying(m)[0].spec.tags.add('one-strand-only');
+    expect(flying(m)[1].spec.tags.has('one-strand-only')).toBe(false);
+    expect(cast.intent.tags.has('one-strand-only')).toBe(false);
+  });
+
+  it('combines the actual Triangulation hook with the helix, making three volleys of three', () => {
+    const { stats, inv, bus } = setup();
+    inv.gain('spiralgrowth');
+    inv.gain('triangulation');
+    const cast = bus.emit('fire', { intent: intentFromStats(stats.all, 'negative') });
+    const m = field();
+    m.fire(cast.intent, new THREE.Vector3(0, 5, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    expect(flying(m)).toHaveLength(9);
+    expect(flying(m).every(s => s.spec.polarity === 'negative')).toBe(true);
   });
 });
 

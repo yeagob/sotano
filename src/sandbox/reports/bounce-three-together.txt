@@ -12,7 +12,7 @@ t 0 (0.0 s)
 t 60 (1.0 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices dialectic reframing bounceback · synergies —
-  doubt#2 hp 22.9/24 · projection · at 2.8 0.0 5.2
+  doubt#2 hp 26.2/24 · projection · at 2.8 0.0 5.2
   blocks stone 14
   elements —
   cubes — · pickups 0
@@ -21,11 +21,11 @@ t 60 (1.0 s)
 t 240 (4.0 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices dialectic reframing bounceback · synergies —
-  doubt#2 hp 20.5/24 · self · at 3.2 0.0 4.8
+  doubt#2 hp 42.5/24 · projection · at 1.5 0.0 3.5
   blocks stone 14
   elements —
   cubes — · pickups 0
-  events actorDamage:doubt<intent 4 · factionChange:doubt>self 1 · intentBounce 19 · intentHit 28 · projectionConverted 1
+  events actorDamage:doubt<intent 8 · intentBounce 18 · intentHit 27
 
 map t 240 · h 0
   ........r....

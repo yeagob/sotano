@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { pal, palCss, type PalToken } from '../content/palette';
+import { templeSeal } from './temple-seal';
 import { TorchMotion, type TorchPasser } from './torch-motion';
 import type { LightSource, RoomLight } from './room-light';
 import type { Mount } from './panel-layout';
@@ -337,7 +338,7 @@ function rootsAtWall(room: DressingRoom, world: DressingWorld, column: number, l
   return roots;
 }
 
-interface FloorDressing { readonly group: THREE.Group; readonly lamps: LampView[]; readonly wicks: Wick[]; readonly roots: CeilingRoot[]; readonly world: DressingWorld }
+interface FloorDressing { readonly group: THREE.Group; readonly seal?: ReturnType<typeof templeSeal>; readonly lamps: LampView[]; readonly wicks: Wick[]; readonly roots: CeilingRoot[]; readonly world: DressingWorld }
 
 /** Every floor's dressing, under the dungeon's root. A floor is dressed once when it is carved; a new run disposes all. */
 export class RoomDressing {
@@ -353,13 +354,28 @@ export class RoomDressing {
     this.removeFloor(floor);
     const group = new THREE.Group();
     const tiles = new Batch();
+    let seal: ReturnType<typeof templeSeal> | undefined;
     const lamps: LampView[] = [];
     const wicks: Wick[] = [];
     const roots: CeilingRoot[] = [];
     this.light?.setFloor(floor, rooms.map(r => ({
-      id: r.id, floor, x0: r.x0, z0: r.z0, x1: r.x0 + r.w, z1: r.z0 + r.d, y0: r.y0, y1: r.y0 + r.height,
+      id: r.id, floor, centralTemple: r.template === 'central-temple', x0: r.x0, z0: r.z0, x1: r.x0 + r.w, z1: r.z0 + r.d, y0: r.y0, y1: r.y0 + r.height,
     })));
     for (const room of rooms) {
+      if (room.template === 'central-temple') {
+        seal = templeSeal(room, world, this.light);
+        group.add(seal.mesh);
+        if (this.light) for (const side of [-1, 1]) for (const dz of [-7, 7]) {
+          const lamp: LampPlace = {x: room.x0 + 21 + side * 8, y: room.y0 + 2,
+            z: room.z0 + 12 + dz, side: side < 0 ? 'x-' : 'x+'};
+          wicks.push(rootsSconce(lamp, room.id, group, this.light, dz + side));
+        }
+        if (this.light) for (const side of [-1, 1]) for (const dz of [-8, 0, 8]) {
+          const lamp: LampPlace = {x: room.x0 + 21 + side * 16, y: room.y0 + 3,
+            z: room.z0 + 12 + dz, side: side < 0 ? 'x-' : 'x+'};
+          wicks.push(rootsSconce(lamp, room.id, group, this.light, dz + side));
+        }
+      }
       if (floor === 0 && (room.template === 'roots-hall' || room.template === 'roots-gift')) {
         for (const [column, row] of [[2, 1], [room.w - 3, room.d - 2]]) {
           const root = ceilingRoot(room, world, column!, row!, this.light);
@@ -394,7 +410,15 @@ export class RoomDressing {
       group.add(new THREE.Mesh(tiles.geometry(), moss));
     }
     this.group.add(group);
-    this.floors.set(floor, { group, lamps, wicks, roots, world });
+    this.floors.set(floor, { group, seal, lamps, wicks, roots, world });
+  }
+
+  /** Derive the first still frame from the current room and support states without advancing the flame clock. */
+  prepareStill(cleared: (room: number) => boolean) {
+    for (const { lamps } of this.floors.values()) for (const lamp of lamps) {
+      lamp.lit = cleared(lamp.room) ? 1 : 0;
+    }
+    this.update(0, cleared);
   }
 
   /**
@@ -406,6 +430,7 @@ export class RoomDressing {
     this.rootCheck -= dt;
     if (this.rootCheck <= 0) {
       this.rootCheck = 0.2;
+      for (const floor of this.floors.values()) floor.seal?.refresh();
       for (const { roots, world } of this.floors.values()) for (const root of roots) {
         root.mesh.visible = world.solid(root.x, root.y, root.z);
       }

@@ -7,6 +7,7 @@ An encounter is the way a fight begins, unfolds and ends in a room: the doors sh
 | Document | Contents |
 |---|---|
 | [KINDS-OF-BEINGS.md](KINDS-OF-BEINGS.md) | The three kinds of beings: projections, creatures and presences |
+| [EXTERIOR-CREATURES.md](EXTERIOR-CREATURES.md) | Marine territories, mountain animals, guardian exceptions and encounter ownership |
 | [POLARITY.md](POLARITY.md) | Good and bad intentions and what each does to each kind of being |
 | [SEAL-AND-OMENS.md](SEAL-AND-OMENS.md) | The doors that shut, the omen every projection is announced by, and the clear |
 | [SPAWNS-AND-WAVES.md](SPAWNS-AND-WAVES.md) | Where projections rise, how a room's roster grows with the difficulty, how waves follow one another, and the breath between them |

@@ -1,10 +1,12 @@
+import * as THREE from 'three';
+import { Intents, intentFromStats } from '../src/combat/intents';
 // Safety layer 3: the synergy matrix. Every item alone and every pair of items is installed in a
 // headless sandbox; then every game event is fired at it with a sample payload. Nothing may throw,
 // log an error, produce a non-finite stat, or leave an endless chain reaction behind.
 // When a new event is added to GameEvents, TypeScript forces a sample payload here.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ACHIEVEMENTS } from '../src/content/achievements';
+import { ACHIEVEMENTS, type AchievementEvent } from '../src/content/achievements';
 import { ITEMS } from '../src/content/items';
 import { SYNERGIES } from '../src/content/synergies';
 import { Rng } from '../src/core/rng';
@@ -34,6 +36,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   touchCube: () => ({ cube: 0, material: 1, held: 0, carry: 1, bomb: false, action: 'pickup' }),
   bombPlace: () => ({ fuse: 1.8 }),
   missileLaunch: () => ({ speed: 24, range: 40, polarity: 'positive' }),
+  looseCubeHit: () => ({ cube: 0, material: 1, chargeInstead: false }),
   kick: () => ({ cube: 0, material: 1, speed: 5, lift: 3, tags: new Set() }),
   throw: () => ({ cube: 0, material: 1, speed: 9, lift: 2, tags: new Set() }),
   drop: () => ({ material: 1, how: 'throw' }),
@@ -54,10 +57,14 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   itemGained: () => ({ id: 'x', uid: 1 }),
   roomEnter: () => ({ room: 1, floor: 2, type: 'normal', template: 'test', firstVisit: true }),
   floorEnter: () => ({ depth: 2, arrival: { x: 0, y: 0, z: 0 } }),
-  pageReached: () => ({ page: 2 }),
+  pageReached: () => ({ page: 2, final: false }),
+  outerPracticeCollected: () => ({ source: 'port:freediving', item: 'freediving' }),
+  journeyCloudGlide: () => ({}),
   brew: () => ({ potion: 'spring-tonic', iced: false, contents: 1, x: 0, y: 0, z: 0 }),
   drink: () => ({ potion: 'spring-tonic', rooms: 0 }),
   bossOvercome: () => ({ boss: 'resistance', floor: 1, how: 'destroyed', mastery: 0 }),
+  deityWon: () => ({ animal: 'panda', floor: 1 }),
+  egoGateOpened: () => ({ floor: 9 }),
   meditationComplete: () => ({ meditation: 'ground', source: 'roots', seconds: 20 }),
   cook: () => ({ meal: 'meal-small', part: 'flesh' }),
   playerDied: () => ({ floor: 0, source: 'bomb' }),
@@ -67,6 +74,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   bedrockTouch: () => ({ side: 'below' }),
   treeStory: () => ({ story: 'canopy' }),
   completionFull: () => ({ percent: 100 }),
+  completionPart: () => ({ part: 'floors' }),
   projectionConverted: () => ({ def: 'doubt', boss: false }),
   projectionDestroyed: () => ({ def: 'doubt', boss: false }),
   synergyOn: () => ({ synergy: 'embodied' }),
@@ -76,6 +84,7 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   wormDismount: () => ({ warmth: 12 }),
   wormKilled: () => ({ blasts: 3 }),
   chakrasAll: () => ({ chakras: 7 }),
+  treeReconciled: () => ({ kind: 'five-bosses' }),
   photoPanelFull: () => ({ photos: 24 }),
   bestiaryComplete: () => ({ projections: 40 }),
   heartLost: () => ({ heart: 'blue' }) as const,
@@ -88,7 +97,15 @@ const SAMPLES: { [K in keyof GameEvents]: () => GameEvents[K] } = {
   elementLeave: () => ({ target: 1, targetKind: 'player', def: 'player', element: 'water' }),
 };
 
-function sandbox() {
+// These awards go straight to the tracker, not through the game event bus.
+const ACHIEVEMENT_SAMPLES = {
+  ...SAMPLES,
+  egoForgiven: () => ({}),
+  egoResolved: () => ({}),
+} satisfies Record<AchievementEvent, () => object> & typeof SAMPLES
+  & Record<Exclude<AchievementEvent, keyof GameEvents>, () => object>;
+
+function sandbox(overrides: Partial<HostApi> = {}) {
   const bus = createBus();
   const stats = new StatSheet();
   const calls = { damage: 0, explode: 0, spawn: 0 };
@@ -137,6 +154,7 @@ function sandbox() {
     chime: () => {},
     convertFluid: () => 0,
     tempWater: () => true,
+    ...overrides,
   };
   const inv = new Inventory(new Map(ITEMS.map(i => [i.id, i])), SYNERGIES, stats, () => bus, () => api);
   return { bus, stats, inv, calls };
@@ -156,6 +174,101 @@ describe('synergy matrix', () => {
   let errors: ReturnType<typeof vi.spyOn>;
   beforeEach(() => { errors = vi.spyOn(console, 'error').mockImplementation(() => {}); });
   afterEach(() => errors.mockRestore());
+
+  it('preserves every practice\'s fire-modified intention through spiral projectile splitting', () => {
+    for (const item of ITEMS) {
+      if (item.id === 'spiralgrowth') continue;
+      const { inv, bus, stats } = sandbox();
+      inv.gain('spiralgrowth');
+      inv.gain(item.id);
+      for (const polarity of ['positive', 'negative'] as const) {
+        const cast = bus.emit('fire', { intent: intentFromStats(stats.all, polarity) });
+        if (cast.cancelled) continue; // An intentionally cancelled cast has no projectile to split.
+        const intents = new Intents(new THREE.Scene(), {
+          solid: () => false, hitBlock: () => false, tier: () => 0, debrisAt: () => -1,
+          hitDebris: () => {}, enemyAt: () => -1, nearestEnemy: () => null,
+          hitEnemy: () => {}, splash: () => {}, hit: () => {}, nearestBlock: () => null,
+        });
+        intents.fire(cast.intent, new THREE.Vector3(0, 5, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+        const strands = (intents as unknown as { list: { spec: IntentSpec }[] }).list;
+        expect(strands.length, item.id).toBeGreaterThanOrEqual(3);
+        for (const { spec } of strands) {
+          // Damage and mining are deliberately scaled by the formation and fan shares.
+          const { damage: _damage, mining: _mining, tags, ...actual } = spec;
+          const { damage: _baseDamage, mining: _baseMining, tags: castTags, ...original } = cast.intent;
+          expect(actual, item.id).toEqual(original);
+          expect(tags, item.id).toEqual(castTags);
+          expect(tags, item.id).not.toBe(castTags);
+        }
+      }
+    }
+  });
+
+  it('keeps Reframing aim and the combined damage split on each Spiral strand', () => {
+    const { bus, stats, inv } = sandbox({ nearestProjection: () => ({ id: 2, x: 1, y: 1, z: 5 }) });
+    for (const id of ['spiralgrowth', 'reframing', 'dialectic']) inv.gain(id);
+    const spec = bus.emit('fire', { intent: intentFromStats(stats.all, 'negative') }).intent;
+    for (const share of [1, 0.4, 0.4]) {
+      const damaged = spec.damage * share;
+      const rebound = bus.emit('intentBounce', { ...SAMPLES.intentBounce(),
+        x: 1, y: 1, z: 1, vx: 4, vy: 0, vz: 0, intent: { ...spec, damage: damaged, tags: new Set() },
+      });
+      expect(rebound.launch).toHaveLength(1);
+      const twin = rebound.launch[0];
+      expect(rebound.intent.damage + twin.spec.damage).toBeCloseTo(damaged * 1.25);
+      expect(rebound.intent.damage).toBeCloseTo(twin.spec.damage);
+      expect(rebound.vz).toBeGreaterThan(0);
+      expect(twin.vz).toBeGreaterThan(0);
+      expect(rebound.vy * twin.vy).toBeLessThan(0);
+      expect(Math.abs(rebound.vy)).toBeCloseTo(4 * Math.sin(40 * Math.PI / 180));
+    }
+  });
+
+  it.each([
+    ['positive', 'lava', 'water'],
+    ['negative', 'water', 'lava'],
+  ] as const)('transmutes the intended fluid with Spiral Growth (%s)', (polarity, from, to) => {
+    const convertFluid = vi.fn(() => 1);
+    const { bus, stats, inv } = sandbox({ convertFluid });
+    inv.gain('spiralgrowth');
+    inv.gain('solvecoagula');
+    const spec = bus.emit('fire', { intent: intentFromStats(stats.all, polarity) }).intent;
+    expect(spec.formation?.spiral).toBe(true);
+    bus.emit('intentElement', { intent: spec, x: 1, y: 2, z: 3, element: from });
+    expect(convertFluid).toHaveBeenCalledExactlyOnceWith(1, 2, 3, from, to, expect.any(Number), expect.any(String));
+    bus.emit('intentElement', { intent: spec, x: 1, y: 2, z: 3, element: to });
+    expect(convertFluid).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['positive', 'negative'] as const)('chains Aha Moment at half strand damage (%s)', polarity => {
+    const arc = vi.fn();
+    const { bus, stats, inv } = sandbox({ arc, nearestProjection: (_x, _y, _z, _range, seen) =>
+      seen.includes(3) ? null : { id: 3, x: 2, y: 1, z: 1 },
+    });
+    inv.gain('spiralgrowth');
+    inv.gain('ahamoment');
+    const spec = bus.emit('fire', { intent: intentFromStats(stats.all, polarity) }).intent;
+    for (const share of [1, 0.4, 0.4]) {
+      bus.emit('intentHit', { ...SAMPLES.intentHit(),
+        intent: { ...spec, damage: spec.damage * share, tags: new Set() },
+      });
+      expect(arc).toHaveBeenLastCalledWith(1, 1, 1, 3, spec.damage * share * 0.5, 'ahamoment', polarity);
+    }
+    expect(arc).toHaveBeenCalledTimes(3);
+  });
+
+  it.each(['positive', 'negative'] as const)('Affirmation deduplicates per strand (%s)', polarity => {
+    const placeBlock = vi.fn(() => true);
+    const { bus, stats, inv } = sandbox({ placeBlock });
+    inv.gain('spiralgrowth');
+    inv.gain('affirmation');
+    const original = bus.emit('fire', { intent: intentFromStats(stats.all, polarity) }).intent;
+    for (let i = 0; i < 3; i++) {
+      const spec = { ...original, tags: new Set<string>() };
+      for (let hit = 0; hit < 2; hit++) bus.emit('intentHit', { ...SAMPLES.intentHit(), kind: 'block', intent: spec });
+    }
+    expect(placeBlock).toHaveBeenCalledTimes(polarity === 'positive' ? 3 : 0);
+  });
 
   it('the catalogue validates', () => {
     expect(validateCatalogue(ITEMS, SYNERGIES)).toEqual([]);
@@ -224,7 +337,7 @@ describe('synergy matrix', () => {
 describe('the achievement catalogue against the event samples', () => {
   it('every where field of every entry is a field of its event\'s sample payload', () => {
     for (const d of ACHIEVEMENTS) {
-      const sample = (SAMPLES as Record<string, () => object>)[d.on]();
+      const sample = ACHIEVEMENT_SAMPLES[d.on]();
       for (const field of Object.keys(d.where ?? {})) {
         expect(sample, `${d.id} waits on ${field}`).toHaveProperty(field);
       }

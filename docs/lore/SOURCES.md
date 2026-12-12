@@ -89,7 +89,7 @@ Living traditions of indigenous nations of the Americas are presented as traditi
 | `stretch` | Yoga and its stretching postures (asanas) | Practice tradition | Public domain (ancient practice) | Reaching further and opening the body, the habit of stretching | Stretch |
 | `art-therapy` | Art therapy; the idea that making art transforms people | Therapy / principle | Concept | Creating gives form to what can't be said; the maker is changed by the making | **Art Therapy** (building heals you); placing blocks as creation |
 | `cbt` | Cognitive behavioural therapy | Therapy | Concept | Exposure; Socratic questioning; reframing | **Exposure**, **Socratic Questioning** |
-| `dbt` | Dialectical behaviour therapy | Therapy | Concept | Radical acceptance | **Radical Acceptance** |
+| `dbt` | Dialectical behaviour therapy | Therapy | Concept | Radical acceptance | **Acceptance** |
 | `psychodrama` | Psychodrama (J. L. Moreno) | Therapy | Concept | Catharsis through enactment | **Symbolic Act** |
 | `posttraumatic-growth` | Post-traumatic growth (Richard Tedeschi and Lawrence Calhoun, 1996) | Psychological concept | Concept | Growth can follow a hard experience: deeper care for others, clearer priorities, new strength | **Post-Traumatic Growth** |
 | `solve-et-coagula` | The alchemical formula *solve et coagula* (medieval alchemy) | Alchemy | PD | Dissolve and coagulate: one work, run in both directions | **Solve et Coagula** |
@@ -187,6 +187,7 @@ Not listed, because they are not works: the saints and the Virgin in the scene o
 
 | Id | Game | What we take | What we never take |
 |---|---|---|---|
+| `journey-game` | [Journey](https://thatgamecompany.com/journey/), thatgamecompany | The feeling of being a traveler and gliding down a dune; credited by name at the owner's request in the practice's card | No assets, icon, avatar, score, dialogue, or recreated level |
 | `isaac` | *The Binding of Isaac* | Rooms, floors, items and synergies, pools, quality, transformations; bestiary mechanics (chargers, leapers, splitters, hiding hosts, wall shooters, mimics, thieves, champions as rooted variants, challenge rooms, deals with a cost) ([BESTIARY](../design/built/projections/README.md)) | Names, characters, art, sounds, silhouettes |
 | `minecraft` | *Minecraft* | Blocks, breaking and placing, materials, furnaces, chests, fluids | Textures, mob names, sounds |
 | `silksong` | *Hollow Knight: Silksong* (Team Cherry, 2025) *(verify)* | A statue in the spirit of its world, as a paraphrased wink | Its names, characters, assets and exact lines |

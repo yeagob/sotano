@@ -51,7 +51,8 @@ function rig() {
   const enemies = new Enemies(new THREE.Scene(), host);
   const downs: string[] = [];
   Object.assign(g, {
-    bus, enemies,
+    bus, enemies, marineAllies: new Set<string>(),
+    exteriorPartClaims: new Set<string>(),
     router: { owns: () => false },
     player: { id: 0, kind: 'player', body: { x: 0, y: 0, z: 0, hw: 0.3, h: 1.8 }, invulnT: 0, starT: 0 },
     blasts: { current: null },
@@ -237,5 +238,41 @@ describe('the bar over a projection', () => {
     expect(barFills(36, 24).harm).toBe(W / 2);
     expect(barFills(36, 24).love).toBeCloseTo(W / 4);
     expect(barFills(0, 24)).toEqual({ harm: 0, love: 0 });
+  });
+});
+
+
+describe('sea wildlife health bars', () => {
+  it('shows neutral rays and sharks, never allied, hidden or spawning marine wildlife', () => {
+    const base = { faction: 'neutral', spec: { id: 'harbour-ray', kind: 'creature' }, spawning: 0, hidden: false } as any;
+    expect(showsBar(base)).toBe(true);
+    expect(showsBar({ ...base, spec: { ...base.spec, id: 'harbour-shark' } })).toBe(true);
+    expect(showsBar({ ...base, faction: 'self' })).toBe(false);
+    expect(showsBar({ ...base, hidden: true })).toBe(false);
+    expect(showsBar({ ...base, spawning: 0.1 })).toBe(false);
+    expect(showsBar({ ...base, spec: { ...base.spec, id: 'unrelated-creature' } })).toBe(false);
+  });
+});
+
+import { HARBOUR_RAY } from '../src/game/harbour-ray';
+import { HARBOUR_SHARK } from '../src/game/harbour-shark';
+
+describe.each([HARBOUR_RAY, HARBOUR_SHARK])('$id uses the polarity pipeline without becoming a room projection', def => {
+  it('starts centered, takes harm/love equally, converts, heals and relapses; no dungeon progress', () => {
+    const {g, spawn, shoot, events} = rig();
+    const e = spawn(def, 77, def.hp!);
+    e.room = -1; e.tags.add('shark:0'); g.initMarine(e);
+    expect(e.faction).toBe('neutral'); expect(g.meets(e,'positive')).toBe(true);
+    expect(barShare(e.hp,e.maxHp)).toBe(.5); expect(showsBar(e)).toBe(true);
+    shoot(e,'negative',2); expect(e.hp).toBe(e.maxHp-2);
+    shoot(e,'positive',4); expect(e.hp).toBe(e.maxHp+2);
+    shoot(e,'positive',e.maxHp);
+    expect(e.faction).toBe('self'); expect(showsBar(e)).toBe(false); expect(e.hp).toBe(e.maxHp/2);
+    expect(g.marineAllies.has('shark:0')).toBe(true);
+    shoot(e,'positive',2); expect(e.hp).toBe(e.maxHp/2+1);
+    shoot(e,'negative',e.maxHp+1); expect(e.faction).toBe('neutral'); expect(e.hp).toBe(e.maxHp);
+    expect(g.marineAllies.size).toBe(0);
+    shoot(e,'negative',e.maxHp); expect(e.alive).toBe(false);
+    expect(events.some(v=>v.type==='projectionConverted'||v.type==='projectionDestroyed')).toBe(false);
   });
 });

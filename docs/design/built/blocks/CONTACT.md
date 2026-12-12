@@ -8,6 +8,7 @@ Part of [blocks](README.md).
 
 - **Crush.** With the crush stat above zero, walking into blocks wears them down. Every block you press against, at feet, waist and head height, takes the crush damage each quarter of a second; blocks below you are never touched. Armour counts. With no crush, pressing against a wall does nothing.
 - The practice Exposure gives twenty damage a second: soft blocks fall at once, and obsidian takes seconds.
+- A star heart (see [STAR](../player/hearts/STAR.md)) breaks loose blocks you touch with no crush at all. When crush is above zero, the practice alone decides: the star does not add an instant break on top of it.
 - **Headbutt.** The headbutt stat is the highest tier of block your head can break when you jump into a ceiling. By default it is below zero, so nothing breaks. A practice, Lion's Mane, raises it by two, so your head breaks tier-one ceilings.
 - A headbutt that breaks something keeps some of the jump's upward speed, so you pop through into the gap. A headbutt that breaks nothing stops you.
 

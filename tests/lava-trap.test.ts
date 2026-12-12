@@ -209,7 +209,7 @@ describe('a fall counts every floor and skips the tolls and boss rooms', () => {
       bossRooms: new Map(), falling, bus: createBus(), world: { get: () => AIR },
       potions: { endFloor: () => [] }, potionsEnded: vi.fn(), activate: vi.fn(), carve: vi.fn(), dismissAllies: vi.fn(),
       enterBossRoom: vi.fn(), roomAt: () => null, clearedRooms: () => new Set(), enemies: { crossDoor: vi.fn() },
-      keeper: { showable: 0 },
+      keeper: { showable: 0, roomAllied: () => false },
       hud: { setFloor: vi.fn(), toast: vi.fn(), setRoom: vi.fn(), openToll: vi.fn(), bannerOpen: false },
       ...extra,
     });
@@ -298,6 +298,7 @@ describe('the landing in the lava', () => {
     const elementFx = vi.fn();
     const g = Object.assign(Object.create(Game.prototype), {
       player, stats: { get: () => 0 }, world: { get: () => 0 }, playerIn: new Set(), drownT: 0, lavaSpent: 0,
+      rng: new RunRandom(0xBEEF, 50),
       burningDue: 6, tempWater: { near: () => false },
       bodyMedium: () => ({ feet: LAVA, mid: LAVA, head: null }),
       elementAt: () => null, fireShielded: () => false, hotSource: () => null,
@@ -321,6 +322,7 @@ describe('the landing in the lava', () => {
     const spawnBurning = vi.fn();
     const g = Object.assign(Object.create(Game.prototype), {
       player, stats: { get: () => 0 }, world: { get: () => 0 }, playerIn: new Set(), drownT: 0, lavaSpent: 0,
+      rng: new RunRandom(0xBEEF, 50),
       burningDue: 6, tempWater: { near: () => false },
       bodyMedium: () => ({ feet: null, mid: null, head: null }),
       elementAt: () => null, fireShielded: () => false, hotSource: () => null,

@@ -40,7 +40,7 @@ Measured over 300 seeds: the start has four doors on every random floor; the bos
 
 ## The shafts
 
-The way down is where it was: the boss room's hole of floor k opens straight above the start room of floor k + 1, at the same cell of the world. Floor 5's great pit (a 4 × 4 shaft from its wide crown) lands in floor 6's start room, which sits one cell inside floor 6's north edge, because the Tree's crown does not move. From floor 6 down, a boss is at least two cells in from its footprint's edge, so every start below it is at least three cells in and has room for its branches on every side.
+The way down is where it was: the boss room's hole of floor k opens straight above the start room of floor k + 1, at the same cell of the world. The central temple’s circular seal opens directly above floor 6’s start room, two cells inside its north edge. Earlier generations retain the old great pit and its original landing one cell inside the edge. From floor 6 down, a boss is at least two cells in from its footprint's edge, so every start below it is at least three cells in and has room for its branches on every side.
 
 ## Progression
 

@@ -1,3 +1,7 @@
+import { InventoryPanels } from './inventory-panels';
+import { PrescienceView } from './prescience-view';
+import { statLegendRow } from './stat-glyphs';
+import { potionStatReadout } from './potion-stat-readout';
 // DOM HUD. Isaac-style corner: hearts, bombs and keys (capped at 99); item icons; minimap and
 // floor; hand slots; the pickup banner (icon, quality, what it changed, new synergies) with a
 // screen flash; damage vignette and screen shake; the screen (menu and practices, one window with
@@ -10,7 +14,7 @@ import { heartQuarters, HEART } from '../entities/actors';
 import { bloodFill, heartCount } from '../entities/hearts';
 import { BERSERKER_FRAME, HEART_HUD, STAR_GLOW } from '../content/heart-art';
 import { SYNERGIES } from '../content/synergies';
-import { BASE_STATS, fmtStat, statLabel, type StatName } from '../core/stats';
+import { BASE_STATS, type StatName } from '../core/stats';
 import { fmtNum, locale, locales, onLocaleChange, t, type MessageKey, type Params } from '../i18n';
 import { chakraName, effectMessage, tieredCause, isPath, itemText, materialName, partText, pathName, practiceTeaching, synergyText } from '../i18n/content';
 import { chooseLocale } from '../i18n/dom';
@@ -23,6 +27,7 @@ import { palCss, PATH_GLYPH, type PalToken, type PathName } from '../content/pal
 import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, chakraSynergyId, isChakra } from '../content/chakras';
 import { materialTexture } from '../render/atlas';
 import { applyPaletteCss, hudIconUrl, iconDataUrl } from '../render/icons';
+import { PART_BY_ID, PARTS as PROJECTION_PARTS } from '../content/parts';
 import { createSpiritRing, paintSpiritRing } from '../render/spirit-ring';
 import { bandOf, ROOM_ID_STRIDE, SURFACE, type FloorResult } from '../world/floor';
 import { AIR } from '../content/materials';
@@ -31,7 +36,7 @@ import {
   knownRooms, MAP_CELL, MAP_PAD, mapPlace as placeOnMap, mapPx, practiceRooms, PRACTICE_MARK, TUNNEL_TONE, tunnelRect, type MapPlace, type MapView,
 } from './minimap';
 import { level, tollOf } from '../content/levels';
-import { carriedDef, flaskIcon, flaskRooms, isFlask, POTIONS, type Flask } from '../content/potions';
+import { carriedDef, flaskIcon, flaskSeconds, isFlask, POTIONS, type Flask } from '../content/potions';
 import { flaskEffect, flaskName } from '../content/potion-text';
 import { handTollIds, heartTollIds, heartTollPlan, rememberTollScroll, restoreTollScroll, splitHeartPicks } from './toll';
 import { MeditationView } from './meditation-view';
@@ -49,13 +54,18 @@ import { PARTS, partPercent, type Completion } from './completion';
 import { bookButtonHtml } from './book-download';
 import { FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT } from './settings';
 import { PRESENCE_TALK, type PresenceId } from '../content/presences';
+import { elderCanContinue, elderRevealed } from '../content/presences/elder-story';
 import { COVENANT_PIECES } from '../content/presences/covenant';
-import { mapKeyOutcome, starMapHtml } from './star-map';
+import { mapInspection, mapKeyOutcome, starMapHtml } from './star-map';
+import { clampMapSize, clampMapZoom, loadMapSize, saveMapSize, maxMapSize, MAP_SIZE_MIN, MAP_SIZE_MAX, MAP_SIZE_STEP, MAP_ZOOM_STEP, MAP_PICKUP_ZOOM } from './map-controls';
+import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
-import { recipeBook, recipeBookHtml, recipesKeyOutcome } from './recipe-book';
-import { practiceBannerHtml, practiceDetailHtml } from './practice-card';
+import { recipeBook, recipeBookHtml } from './recipe-book';
+import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
+import artOfNourishment from '../content/items/art-of-nourishment';
+import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from './practice-card';
 import { emptyCache, type PhotoCache } from './polaroid';
 import { movePhotoSelection, photoStripHtml, photosTabHtml } from './photos-view';
 import { PAN_STEP, panBy, toggleZoom, VIEW_START, WHEEL_ZOOM, zoomAbout, type View } from './photo-viewer';
@@ -70,7 +80,10 @@ export type CardParams = Record<string, string | number | (() => string)>;
 /** A line of the Presence card: a message key, or a function that gives the text on each redraw (the book's own pages, read in the
  *  player's language, sotano-book). */
 export type CardLine = MessageKey | (() => string);
-interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void }
+/** A Presence card with the listening option (issue #470, the Elder): its text is revealed letter by letter, and it has two
+ *  buttons, Stop listening (always) and Continue listening (enabled after ELDER_CONTINUE_MS). `text` gives the message. */
+interface ListenSpec { text: () => string }
+interface CardSpec { nameKey: MessageKey; lineKeys: readonly CardLine[]; params?: CardParams; kicker?: MessageKey; onRead?: () => void; listen?: ListenSpec }
 /** A heart's name in the toll window, with its quarters when it is not whole (the window's tiles show them). */
 const tollHeartLabel = (name: string, quarters: number) => (quarters >= 4 ? name : t('toll.heartPart', { name, q: quarters }));
 
@@ -104,8 +117,8 @@ export function floorLabel(depth: number): string {
 }
 
 /** The tabs of the screen: the menu (pause, controls, language), the practices, the star map (D15 of #149), and the
- *  Recipe Book (only while the Book of Secrets is held: the `recipes` stat). */
-export type ScreenTab = 'menu' | 'items' | 'map' | 'recipes' | 'photos';
+ *  independently unlocked recipe books. */
+export type ScreenTab = 'menu' | 'items' | 'map' | RecipeTab | 'photos';
 
 /** The objects of one exchange in one phrase, in the player's language: "A", "A and B" or "A, B and C" (one message per
  *  count, so the word order can change). A card names at most three (MAX_OFFER_PARTS), so a fourth is never asked for. */
@@ -136,6 +149,7 @@ export class Hud {
   private bossFill = $('bossfill');
   private bossLove = $('bosslove');
   private bossName = $('bossname');
+  private bossCaption = $('bosscaption');
   private heartsEl = $('hearts');
   private heartsRow = $('hearts-row');
   /** The spirit (sky only): its outline round the hearts and its number; -1 until first drawn. */
@@ -146,6 +160,8 @@ export class Hud {
   private breathKey = '';
   private bombsEl = $('bombs');
   private keysEl = $('keys');
+  private potionEffectsEl = $('potion-effects');
+  private potionEffectsKey = '';
   private polarityEl = $('polarity');
   /** The corner of counters: it carries the polarity too, so the bomb counter and its icon take the intention's colour. */
   private statusEl = $('status');
@@ -159,11 +175,10 @@ export class Hud {
   private depthEl = $('depth');
   private invEl = $('inventory');
   private mapEl = $('starmap');
-  /** The Recipe Book's tab (recipe-book.ts); its tab button shows only while the practice is held. */
+  /** Both recipe tabs use the same pane. Each loses its new mark the first time it is opened. */
   private bookEl = $('recipebook');
-  private recipesHeld = false;
-  /** The book has been opened since the practice was taken: its tab loses the new mark. */
-  private recipesRead = false;
+  private recipeTabs = this.overlay.querySelectorAll<HTMLButtonElement>('.tabs button[data-tab="recipes"], .tabs button[data-tab="nourishment"]');
+  private recipeRead: Record<RecipeTab, boolean> = { recipes: false, nourishment: false };
   private photosEl = $('photos');
   private stripEl = $('photostrip');
   private photoTakeEl = $('phototake');
@@ -188,6 +203,9 @@ export class Hud {
   get sanctuaryOpen() { return this.sanctuary.open; }
   private flashEl = $('flash');
   private hurtEl = $('hurt');
+  private impairments = ['slow', 'freeze', 'mute', 'hold'].map(key => $('impair-' + key));
+  private impairmentMask = -1;
+  private frozenEl = $('frozen-hold');
   private hurtSideEl = $('hurt-side');
   private berserkEl = $('berserk');
   private starEl = $('star');
@@ -195,6 +213,7 @@ export class Hud {
   private fadeEl = $('fade');
   private restartHoldEl = $('restart-hold');
   private map = $('minimap') as HTMLCanvasElement;
+  private readonly prescience = new PrescienceView(document.getElementById('prescience-compass'));
   /** The secret room is revealed: the minimap frames its cell. */
   private secretShown = false;
   private handKey = '';
@@ -214,13 +233,21 @@ export class Hud {
   private press: { id: number; onCard: boolean; travel: PressTravel } | null = null;
   /** The practice card was closed by a press's release since the game last asked (#552): that press is the card's, not the game's. */
   private practiceClosedByPress = false;
+  private practiceTimer: ReturnType<typeof setTimeout> | null = null;
   /** Whether the last press started on the menu's backdrop, outside its card (#521): a click closes a section only then. */
   private pressedBackdrop = false;
   private lastCard: CardSpec | null = null;
-  private lastPresenceOffer: { nameKey: MessageKey; carried: Carried | readonly Carried[] | undefined; questionKey?: MessageKey; gift: boolean; request?: PresenceRequestText; answers?: OfferAnswers } | null = null;
-  /** The choice card of a presence: a question with up to four answers, and a decline. `selected` is the answer the
-   *  navigate action has reached; a tap or the confirm action picks one. */
-  private lastPresenceChoice: { nameKey: MessageKey; questionKey: MessageKey; options: readonly MessageKey[]; selected: number; request?: PresenceRequestText } | null = null;
+  /** The listening card's clock and reveal (issue #470): the message's full text, the letters shown, the time since its start
+   *  (ms), and whether "Continue listening" is enabled. */
+  private listenFull = '';
+  private listenShown = 0;
+  private listenMs = 0;
+  private listenReadyNow = false;
+  private lastPresenceOffer: { nameKey: MessageKey; carried: Carried | readonly Carried[] | undefined; questionKey?: MessageKey; gift: boolean; request?: PresenceRequestText; answers?: OfferAnswers; params?: Params } | null = null;
+  /** The choice card of a presence: a question with up to four answers, and a decline; a `list` (the held-practice chooser,
+   *  issue #346) stacks any number of answers in one column that scrolls. `selected` is the answer the navigate action has
+   *  reached; a tap or the confirm action picks one. */
+  private lastPresenceChoice: { nameKey: MessageKey; questionKey: MessageKey; options: readonly CardLine[]; selected: number; request?: PresenceRequestText; list: boolean } | null = null;
   /** The presences met in this run, in the order met: the codex (CODEX.md). */
   private codexIds: readonly PresenceId[] = [];
   private lastDeath: Parameters<Hud['showDeath']> | null = null;
@@ -245,6 +272,10 @@ export class Hud {
   onFov: ((fov: number) => void) | null = null;
   private fovInput = $('fov') as HTMLInputElement;
   private fovShown = FOV_DEFAULT;
+  private mapSizeInput = $('map-size') as HTMLInputElement;
+  private mapSizeShown = 200;
+  private mapZoom = 1;
+  private mapFocusRoom: number | null = null;
   /** The two graphics switches on the Graphics page (the game keeps and saves them). */
   private lightsShown = { practice: LIGHT_DEFAULT, intention: LIGHT_DEFAULT, torch: LIGHT_DEFAULT, object: LIGHT_DEFAULT };
   private lastCleared = new Set<number>();
@@ -260,6 +291,11 @@ export class Hud {
   private mapFollow = false;
   private mapView: MapView | null = null;
   private mapDrawn = '';
+  private outerMapWait = 0;
+  private outerMapZoneKey = '';
+  private outerMapRevision = -1;
+  private outerMapSampleKey = '';
+  private outerMapCells: OuterMapCell[] = [];
   /** Whether the map may show (setMinimap); the round map's painted base, by its id (drawRound). */
   private mapOn = true;
   private roundBase: { id: string; canvas: HTMLCanvasElement } | null = null;
@@ -310,6 +346,15 @@ export class Hud {
     });
     this.applyDevice(activeDevice());
     this.renderControls();
+    this.mapSizeInput.min = String(MAP_SIZE_MIN); this.mapSizeInput.max = String(MAP_SIZE_MAX); this.mapSizeInput.step = String(MAP_SIZE_STEP);
+    this.mapSizeInput.addEventListener('input', () => this.setMapSize(Number(this.mapSizeInput.value)));
+    this.mapSizeInput.addEventListener('keydown', e => {
+      const dir = e.code === 'ArrowLeft' || e.code === 'ArrowDown' ? -1 : e.code === 'ArrowRight' || e.code === 'ArrowUp' ? 1 : 0;
+      if (!dir && e.code !== 'Home' && e.code !== 'End') return;
+      // A focused slider owns its keys; the game also listens for arrows at the window.
+      e.preventDefault(); e.stopPropagation();
+      this.setMapSize(dir ? this.mapSizeShown + dir * MAP_SIZE_STEP : e.code === 'Home' ? MAP_SIZE_MIN : MAP_SIZE_MAX);
+    });
     this.fovInput.min = String(FOV_MIN);
     this.fovInput.max = String(FOV_MAX);
     this.fovInput.step = String(FOV_STEP);
@@ -341,7 +386,12 @@ export class Hud {
     addEventListener('pointerup', e => { this.optionPress.up(e.pointerId); this.practiceRelease(e); }, true);
     addEventListener('pointercancel', () => { this.optionPress.cancel(); this.press = null; }, true);
     // with the pointer locked, a wheel targets the canvas, not the card: the card still scrolls
-    addEventListener('wheel', e => { if (this.practiceOpen && !this.bannerEl.contains(e.target as Node)) this.scrollPractice(e.deltaY); }, { passive: true });
+    addEventListener('wheel', e => {
+      if (!this.practiceOpen || !e.deltaY) return;
+      this.cancelPracticeTimer();
+      if (!this.bannerEl.contains(e.target as Node)) this.scrollPractice(e.deltaY);
+    }, { passive: true });
+    this.bannerEl.addEventListener('scroll', () => { if (this.practiceOpen) this.cancelPracticeTimer(); }, true);
     this.overlay.addEventListener('click', e => {
       const button = (e.target as HTMLElement).closest<HTMLElement>('[data-lang]');
       if (!button) return;
@@ -421,6 +471,44 @@ export class Hud {
 
   private applyDevice(d: Device) {
     for (const k of ['keyboard', 'gamepad', 'touch']) document.body.classList.toggle(`dev-${k}`, k === d);
+    this.mapSizeInput.max = String(maxMapSize(d));
+    this.mapSizeShown = loadMapSize(d); this.applyMapSize();
+  }
+
+  private applyMapSize() { this.map.style.setProperty('--map-size', `${(activeDevice() === 'touch' ? 130 : 180) * this.mapSizeShown / 100}px`); }
+
+  private setMapSize(size: number) {
+    this.mapSizeShown = clampMapSize(size, activeDevice());
+    saveMapSize(activeDevice(), this.mapSizeShown);
+    this.applyMapSize(); this.renderGraphics();
+  }
+
+  stepMapSize(dir: number) { this.setMapSize(this.mapSizeShown + Math.sign(dir) * MAP_SIZE_STEP); }
+
+  stepMapZoom(dir: number) {
+    if (!this.mapShown || !this.mapEl.querySelector('.zoom-controls')) return;
+    const act = dir > 0 ? 'map-zoom-in' : 'map-zoom-out';
+    this.mapZoom = clampMapZoom(this.mapZoom + Math.sign(dir) * MAP_ZOOM_STEP);
+    if (this.mapZoom === 1) this.mapFocusRoom = null;
+    if (this.game) this.renderScreen(this.game);
+    const next = this.mapEl.querySelector<HTMLButtonElement>(`[data-act="${act}"]:not(:disabled)`)
+      ?? this.mapEl.querySelector<HTMLButtonElement>('.zoom-controls button:not(:disabled)');
+    next?.focus({ preventScroll: true });
+  }
+
+  stepMapRoom(dir: number) {
+    if (!this.mapShown || this.mapZoom <= 1 || !this.game) return;
+    const m = this.game.starMap();
+    if (m.kind !== 'floor') return;
+    const { order, index } = mapInspection(m, this.mapFocusRoom);
+    const next = index + Math.sign(dir);
+    if (next < 0 || next >= order.length) return;
+    this.mapFocusRoom = order[next].id;
+    this.renderScreen(this.game);
+    const act = dir < 0 ? 'map-room-prev' : 'map-room-next';
+    const button = this.mapEl.querySelector<HTMLButtonElement>(`[data-act="${act}"]:not(:disabled)`)
+      ?? this.mapEl.querySelector<HTMLButtonElement>('.room-controls button:not(:disabled)');
+    button?.focus({ preventScroll: true });
   }
 
   /** The controls list shows the rows the player meets (CONTROL_GATES). It starts with the basic rows only. */
@@ -428,7 +516,7 @@ export class Hud {
 
   /** Redraws the controls list when the rows the player meets change (an item, a stat or the star map gained or lost). */
   private syncControls(g: Game) {
-    const rows = visibleControlRows({ stat: n => g.stats.get(n), holds: id => g.inventory.has(id), starMapSeen: g.starMapSeen });
+    const rows = visibleControlRows({ stat: n => n === 'recipes' && (g.recipeAccess.recipes || g.recipeAccess.nourishment) ? 1 : g.stats.get(n), holds: id => g.inventory.has(id), starMapSeen: g.starMapSeen });
     if (rows.length === this.controlRows.length && rows.every((r, i) => r === this.controlRows[i])) return;
     this.controlRows = rows;
     this.renderControls();
@@ -443,7 +531,7 @@ export class Hud {
     const nr = document.getElementById('newrun');
     if (nr) nr.textContent = t('pause.newRun');
     for (const b of document.querySelectorAll<HTMLElement>('#overlay .tabs button')) {
-      b.textContent = t(b.dataset.tab === 'items' ? 'inv.title' : b.dataset.tab === 'map' ? 'tab.map' : b.dataset.tab === 'recipes' ? 'tab.recipes' : b.dataset.tab === 'photos' ? 'tab.photos' : 'tab.menu');
+      b.textContent = t(b.dataset.tab === 'items' ? 'inv.title' : b.dataset.tab === 'map' ? 'tab.map' : b.dataset.tab === 'recipes' ? 'tab.recipes' : b.dataset.tab === 'nourishment' ? 'tab.nourishment' : b.dataset.tab === 'photos' ? 'tab.photos' : 'tab.menu');
     }
     const rot = document.getElementById('rotate');
     if (rot) rot.textContent = t('touch.rotate');
@@ -475,7 +563,7 @@ export class Hud {
   get mapShown() { return this.screenOpen && this.screenTab === 'map'; }
 
   /** The Recipe Book is the tab on screen: navigate scrolls it, pick does nothing. */
-  get recipesShown() { return this.screenOpen && this.screenTab === 'recipes'; }
+  get recipesShown() { return this.screenOpen && isRecipeTab(this.screenTab); }
 
   get photosShown() { return this.screenOpen && this.screenTab === 'photos'; }
   get photoEnlarged() { return this.photosShown && this.photoBig; }
@@ -677,6 +765,13 @@ export class Hud {
   }
 
   private renderGraphics() {
+    this.mapSizeInput.value = String(this.mapSizeShown);
+    this.mapSizeInput.setAttribute('aria-valuetext', `${this.mapSizeShown}%`);
+    $('map-size-value').textContent = `${this.mapSizeShown}%`;
+    for (const [act, key] of [['map-size-down', 'graphics.mapSmaller'], ['map-size-up', 'graphics.mapLarger']] as const) {
+      const button = this.overlay.querySelector<HTMLButtonElement>(`[data-act="${act}"]`);
+      if (button) { button.title = t(key); button.setAttribute('aria-label', button.title); button.disabled = act === 'map-size-up' ? this.mapSizeShown >= maxMapSize(activeDevice()) : this.mapSizeShown <= MAP_SIZE_MIN; }
+    }
     const v = String(this.fovShown);
     if (this.fovInput.value !== v) this.fovInput.value = v;
     this.fovInput.setAttribute('aria-valuetext', t('graphics.fovValue', { n: this.fovShown }));
@@ -737,15 +832,25 @@ export class Hud {
 
   /** The boss bar. With `turn` it is the conversion bar of a hostile boss (combat/polarity.ts): a centre mark,
    *  the cold fill up to the middle and the captive fill past it, so harm empties it and love fills it to the
-   *  top (DECISIONS §14.10). Without it, a plain fill (an allied boss, the sky's presences). */
-  bossBar(boss: { name: string; ratio: number; turn?: boolean } | null) {
+   *  top (DECISIONS §14.10). Without it, a plain fill (an allied boss, the sky's presences). `bare`: the name alone,
+   *  no bar (the worm's readouts, #648: its control state and its swallowed blasts; its calm is its own colour). */
+  bossBar(boss: { name: string; ratio: number; turn?: boolean; caption?: string; bare?: boolean } | null) {
+    const caption = boss?.caption ?? '';
+    if (this.bossCaption.textContent !== caption) this.bossCaption.textContent = caption;
     this.bossEl.hidden = !boss;
     if (!boss) return;
-    this.bossName.textContent = boss.name;
+    if (this.bossName.textContent !== boss.name) this.bossName.textContent = boss.name;
     const r = Math.max(0, Math.min(1, boss.ratio));
     this.bossEl.classList.toggle('turn', !!boss.turn);
+    this.bossEl.classList.remove('alliance');
+    this.bossEl.classList.toggle('bare', !!boss.bare);
     this.bossFill.style.width = `${(boss.turn ? Math.min(r, 0.5) : r) * 100}%`;
     this.bossLove.style.width = `${(boss.turn ? Math.max(0, r - 0.5) : 0) * 100}%`;
+  }
+
+  deityBar(progress: { name: string; ratio: number } | null) {
+    this.bossBar(progress);
+    this.bossEl.classList.toggle('alliance', progress !== null);
   }
 
   /** The loaded intention's polarity: a static mark (filled = positive, ring = negative), set only when it changes. */
@@ -795,9 +900,24 @@ export class Hud {
     this.overlay.style.display = menuVisible ? 'flex' : 'none';
     document.body.classList.toggle('game-menu-visible', menuVisible);
 
-    this.updateMap(g, dt);
+    if(g.egoActive) {
+      this.map.style.display='none';
+      const level=t('level.egoFloor');
+      if(this.depthEl.textContent!==level)this.depthEl.textContent=level;
+    }
+    else this.updateMap(g, dt);
+    this.prescience.update(running && !this.screenOpen && !this.tollOpen && !this.sanctuaryOpen && !this.bannerOpen
+      && this.viewfinderEl.hidden ? g.prescienceCompass() : null);
 
     const max = Math.floor(g.stats.get('maxHearts')), p = g.player, hp = p.hp;
+    // A held body reads as frost at the edges, not damage or a white full-screen flash.
+    this.frozenEl.classList.toggle('on', running && !p.dead && p.ice.frozen);
+    const mask = running && !p.dead ? Number(p.slowT > 0) | Number(p.ice.frozen) << 1
+      | Number(p.muteT > 0) << 2 | Number(p.holdT > 0) << 3 : 0;
+    if (mask !== this.impairmentMask) {
+      this.impairmentMask = mask;
+      this.impairments.forEach((el, i) => { el.hidden = !(mask & (1 << i)); });
+    }
     const star = p.starT > 0, layersKey = p.layers.map(l => `${l.kind}${l.hp}`).join(',');
     const hk = `${max}:${hp}:${p.invulnT > 0 ? 1 : 0}:${star ? 1 : 0}:${p.blood ? 1 : 0}:${layersKey}`;
     if (hk !== this.heartsKey) {
@@ -848,6 +968,17 @@ export class Hud {
     }
     this.bombsEl.textContent = String(g.player.bombs).padStart(2, '0');
     this.keysEl.textContent = String(g.player.keys).padStart(2, '0');
+    const effects = g.potions.active;
+    const effectKey = effects.map(a => `${a.potion}:${Math.ceil(a.seconds)}:${Math.round(100 * a.seconds / a.totalSeconds)}:${a.echo ?? ''}`).join('|');
+    if (effectKey !== this.potionEffectsKey) {
+      this.potionEffectsKey = effectKey;
+      this.potionEffectsEl.innerHTML = effects.map(a => {
+        const image = iconDataUrl({ id: `flask.${a.potion}`, icon: flaskIcon(a.potion) }, 3);
+        const remaining = Math.max(0, Math.min(100, a.seconds / a.totalSeconds * 100));
+        const label = `${flaskName({ potion: a.potion, echo: a.echo })}: ${Math.ceil(a.seconds)} s`;
+        return `<span class="active-potion" title="${esc(label)}" aria-label="${esc(label)}"><img src="${image}" alt="" style="clip-path:inset(${100 - remaining}% 0 0 0)"></span>`;
+      }).join('');
+    }
 
     // hand slots: one per carry point; the active carried item is outlined in gold
     const carry = Math.floor(g.stats.get('carry'));
@@ -872,16 +1003,17 @@ export class Hud {
     this.sanctuary.frame(now);
   }
 
-  /** How long a flask lasts, in words: at once, for some sealed rooms, or until the next floor. */
+  /** How long a flask lasts, in active seconds, or at once. */
   private potionDuration(f: Flask): string {
     const d = POTIONS[f.potion].duration;
-    return d.kind === 'instant' ? t('potion.duration.instant') : d.kind === 'floor' ? t('potion.duration.floor') : t('potion.duration.rooms', { rooms: flaskRooms(f) });
+    return d.kind === 'instant' ? t('potion.duration.instant') : t('potion.duration.rooms', { rooms: flaskSeconds(f) });
   }
 
   /** The "In hand" block at the top of the inventory when a flask or meal is the active item: name, effect, duration. */
   private inHandBlock(f: Flask): string {
-    return `<section class="in-hand"><h3>${th('inv.carried')}</h3><b class="d-name">${esc(flaskName(f))}</b>` +
-      `<p>${esc(flaskEffect(f))}</p><small>${esc(this.potionDuration(f))}</small></section>`;
+    const readout = potionStatReadout(f);
+    const effect = readout ? `<p>${readout}</p>` : `<p>${esc(flaskEffect(f))}</p><small>${esc(this.potionDuration(f))}</small>`;
+    return `<section class="in-hand"><h3>${th('inv.carried')}</h3><b class="d-name">${esc(flaskName(f))}</b>${effect}</section>`;
   }
 
   private slotUrl(m: number) {
@@ -971,7 +1103,39 @@ export class Hud {
    */
   private updateMap(g: Game, dt: number) {
     this.mapYaw = g.player.yaw;
-    if (!this.mapOn) return;
+    if (!this.mapOn || this.mapShown) return;
+    // Exterior landmarks do not belong to the dungeon floor grid. Read a small slice of the real world instead.
+    const b0 = g.player.body;
+    const zone = g.exteriorMapZone();
+    if (zone) {
+      this.map.style.display = '';
+      const sampleKey = `outer:${zone}:${Math.floor(b0.x)}:${Math.floor(b0.y)}:${Math.floor(b0.z)}`;
+      this.outerMapWait -= dt;
+      const moved = sampleKey !== this.outerMapSampleKey;
+      const sample = zone !== this.outerMapZoneKey || (outerMapSampleDue(this.outerMapWait) && (moved || this.outerMapRevision !== g.dw.version));
+      this.outerMapZoneKey = zone;
+      if (sample) {
+        this.outerMapRevision = g.dw.version;
+        this.outerMapSampleKey = sampleKey; this.outerMapWait = outerMapNextSample(moved);
+        this.outerMapCells = outerMapSlice(b0.x, b0.y, b0.z, (x, y, z) => g.dw.solid(x, y, z));
+      }
+      const key = `${sampleKey}:${Math.round(this.mapYaw * 16)}`;
+      if (key !== this.mapDrawn || sample) {
+        this.mapDrawn = key;
+        const c = this.map, ctx = c.getContext('2d')!, side = 2 * OUTER_MAP_RADIUS + 1, px = 2;
+        c.width = c.height = side * px + 2 * COMPASS_PX;
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (const tile of this.outerMapCells) {
+          ctx.fillStyle = palCss(outerMapInk(tile));
+          ctx.fillRect(COMPASS_PX + (tile.x + OUTER_MAP_RADIUS) * px, COMPASS_PX + (tile.z + OUTER_MAP_RADIUS) * px, px, px);
+        }
+        ctx.globalAlpha = 1;
+        this.mapArrow(ctx, COMPASS_PX + (OUTER_MAP_RADIUS + 0.5) * px, COMPASS_PX + (OUTER_MAP_RADIUS + 0.5) * px, false);
+        this.mapCompass(ctx, c.width, c.height);
+      }
+      return;
+    }
+    this.outerMapZoneKey = '';
     // the giant tree above the ground and the sky's floors have a round map each; Totality has none (round-map.ts)
     const round = g.roundMap();
     const shown = round === null ? 'none' : '';
@@ -1170,16 +1334,86 @@ export class Hud {
    * called again on every redraw, so a line that names a sentence built from other keys follows a language change.
    * `onRead` runs only when the player confirms this card (`confirmBanner`), never when it is cut off.
    */
-  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
+  /** Read the currently projected panel on an opaque backdrop, using the existing blocking banner. */
+  bookPanel(canvas: HTMLCanvasElement) {
     this.hideAchievement();
     this.lastBanner = null;
-    this.lastCard = { nameKey, lineKeys, params, kicker, onRead };
+    this.lastCard = null;
     this.clearPresenceOfferState();
-    this.renderCard(this.lastCard);
+    this.bannerEl.dataset.bookPanel = 'true';
+    this.bannerEl.innerHTML = '';
+    const image = document.createElement('img');
+    image.src = canvas.toDataURL();
+    image.alt = '';
+    this.bannerEl.append(image);
+    const hint = document.createElement('p');
+    hint.className = 'dismiss';
+    hint.textContent = t(forDevice('banner.continue', activeDevice()));
+    this.bannerEl.append(hint);
+    this.bannerEl.classList.add('show');
+    this.bannerOpen = true;
+  }
+
+  presenceCard(nameKey: MessageKey, lineKeys: readonly CardLine[], params?: CardParams, kicker?: MessageKey, onRead?: () => void) {
+    this.openCard({ nameKey, lineKeys, params, kicker, onRead });
+  }
+
+  /**
+   * The Elder's listening card (issue #470): one message of its reading, revealed letter by letter. Its two buttons are
+   * "Stop listening" (always enabled, data-act `elder-stop`) and "Continue listening" (data-act `elder-continue`, disabled
+   * until ELDER_CONTINUE_MS after the message starts). The timer runs on game time (`tickListen`). `text` gives the message
+   * in the player's language, and a language change redraws it.
+   */
+  presenceListen(nameKey: MessageKey, text: () => string) {
+    this.listenMs = 0;
+    this.listenShown = 0;
+    this.listenReadyNow = false;
+    this.openCard({ nameKey, lineKeys: [], listen: { text } });
+  }
+
+  /** The listening card is on screen (its buttons, not the card, answer the player). */
+  get listenOpen(): boolean { return this.bannerOpen && this.lastCard?.listen !== undefined; }
+
+  /** "Continue listening" is enabled on the card on screen. */
+  get listenReady(): boolean { return this.listenOpen && this.listenReadyNow; }
+
+  /** One card of the presence type on screen: it replaces the one before, and it is the card a redraw shows. */
+  private openCard(card: CardSpec) {
+    this.hideAchievement();
+    this.lastBanner = null;
+    this.lastCard = card;
+    this.clearPresenceOfferState();
+    this.renderCard(card);
     this.bannerEl.classList.remove('show');
     void this.bannerEl.offsetWidth;
     this.bannerEl.classList.add('show');
     this.bannerOpen = true;
+  }
+
+  /** The listening card's clock (issue #470), called by the game each frame of the prompt context: the card is up and the game is
+   *  not paused, whether or not the pointer is locked. The reveal grows one letter per ELDER_LETTER_MS, and "Continue listening"
+   *  is enabled at ELDER_CONTINUE_MS. Only the text and the button change in place, never the whole card: a redraw under the
+   *  pointer would lose its click. */
+  tickListen(dt: number) {
+    if (!this.listenOpen) return;
+    this.listenMs += dt * 1000;
+    const shown = elderRevealed(this.listenMs, this.listenFull.length);
+    const ready = elderCanContinue(this.listenMs);
+    if (shown === this.listenShown && ready === this.listenReadyNow) return;
+    this.listenShown = shown;
+    this.listenReadyNow = ready;
+    const line = this.bannerEl.querySelector<HTMLElement>('#listen-line');
+    if (line) line.textContent = this.listenFull.slice(0, shown);
+    const next = this.bannerEl.querySelector<HTMLButtonElement>('#listen-continue');
+    if (next) next.disabled = !ready;
+  }
+
+  /** The listening card's text and its two buttons, for a redraw (the reveal so far is kept). */
+  private listenMarkup(): string {
+    return `<span class="listen-line" id="listen-line">${esc(this.listenFull.slice(0, this.listenShown))}</span>` +
+      `<div class="offer-actions"><button type="button" class="offer-decline" data-act="elder-stop">${th('presence.listen.stop')}</button>` +
+      `<button type="button" class="offer-accept" id="listen-continue" data-act="elder-continue"${this.listenReadyNow ? '' : ' disabled'}>` +
+      `${th('presence.listen.continue')}</button></div>`;
   }
 
   private renderCard(c: CardSpec) {
@@ -1187,20 +1421,27 @@ export class Hud {
     for (const [k, v] of Object.entries(c.params ?? {})) params[k] = typeof v === 'function' ? v() : v;
     this.bannerEl.style.setProperty('--c', palCss('bone.paper'));
     this.bannerEl.style.setProperty('--gold', palCss('light.gold'));
+    if (c.listen) {
+      this.bannerEl.dataset.listen = 'true';
+      this.listenFull = c.listen.text();
+    } else delete this.bannerEl.dataset.listen;
+    const body = c.listen
+      ? this.listenMarkup()
+      : c.lineKeys.map(k => `<span>${typeof k === 'function' ? esc(k()) : th(k, params)}</span>`).join('') +
+        `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p>`;
     this.bannerEl.innerHTML =
       `<div class="ribbon slate"><div>${c.kicker ? `<em class="kicker">${th(c.kicker)}</em>` : ''}<b>${th(c.nameKey)}</b>` +
-      c.lineKeys.map(k => `<span>${typeof k === 'function' ? esc(k()) : th(k, params)}</span>`).join('') +
-      `<p class="dismiss">${th(forDevice('banner.continue', activeDevice()))}</p></div></div>`;
+      body + '</div></div>';
   }
 
   /** The consent card of an offer. `questionKey` says what the presence gives back when it is not the plain question
    *  (the Trickster's trade, the Echo's key or bomb); the card always names the exact part offered. */
   /** The consent card of a presence: `carried` is the part it asks for, or undefined for a gift it asks for nothing (`gift`). */
-  presenceOfferCard(nameKey: MessageKey, carried: Carried | readonly Carried[] | undefined, questionKey?: MessageKey, gift = false, request?: PresenceRequestText, answers?: OfferAnswers) {
+  presenceOfferCard(nameKey: MessageKey, carried: Carried | readonly Carried[] | undefined, questionKey?: MessageKey, gift = false, request?: PresenceRequestText, answers?: OfferAnswers, params?: Params) {
     this.hideAchievement();
     this.lastBanner = null;
     this.lastCard = null;
-    this.lastPresenceOffer = { nameKey, carried, questionKey, gift, request, answers };
+    this.lastPresenceOffer = { nameKey, carried, questionKey, gift, request, answers, params };
     this.bannerEl.dataset.offer = 'true';
     this.bannerEl.setAttribute('role', 'dialog');
     this.bannerEl.setAttribute('aria-modal', 'true');
@@ -1227,7 +1468,7 @@ export class Hud {
         : nameOf(carried as Carried);
     this.bannerEl.innerHTML =
       `<div class="ribbon slate"><div><b id="presence-offer-title">${th(offer.nameKey)}</b>` +
-      `<span class="offer-question" id="presence-offer-question">${th(offer.questionKey ?? 'presence.offer.question', { item, presence: t(offer.nameKey) })}</span>` +
+      `<span class="offer-question" id="presence-offer-question">${th(offer.questionKey ?? 'presence.offer.question', { item, presence: t(offer.nameKey), ...offer.params })}</span>` +
       (offer.request ? `<span class="offer-request">${th(offer.request.ask)}<small>${th(offer.request.alt)}</small></span>` : '') +
       `<div class="offer-actions"><button type="button" class="offer-accept" data-act="presence-offer-accept">${th(offer.answers?.accept ?? (offer.gift ? 'presence.offer.take' : 'presence.offer.accept'))}</button>` +
       `<button type="button" class="offer-decline" data-act="presence-offer-decline">${th(offer.answers?.decline ?? (offer.gift ? 'presence.offer.leave' : 'presence.offer.decline'))}</button></div>` +
@@ -1250,12 +1491,12 @@ export class Hud {
   }
 
   /** The choice card (see `lastPresenceChoice`): the presence asks, and the player picks one of its answers or declines. */
-  presenceChoiceCard(nameKey: MessageKey, questionKey: MessageKey, options: readonly MessageKey[], request?: PresenceRequestText) {
+  presenceChoiceCard(nameKey: MessageKey, questionKey: MessageKey, options: readonly CardLine[], request?: PresenceRequestText, list = false) {
     this.hideAchievement();
     this.lastBanner = null;
     this.lastCard = null;
     this.clearPresenceOfferState();
-    this.lastPresenceChoice = { nameKey, questionKey, options, selected: 0, request };
+    this.lastPresenceChoice = { nameKey, questionKey, options, selected: 0, request, list };
     this.bannerEl.dataset.offer = 'true';
     this.bannerEl.setAttribute('role', 'dialog');
     this.bannerEl.setAttribute('aria-modal', 'true');
@@ -1274,30 +1515,44 @@ export class Hud {
     const c = this.lastPresenceChoice;
     if (!c || dx === 0) return;
     c.selected = (c.selected + Math.sign(dx) + c.options.length) % c.options.length;
-    this.renderPresenceChoice();
+    this.renderPresenceChoice(true);
   }
 
-  private renderPresenceChoice() {
+  private renderPresenceChoice(keepScroll = false) {
     const c = this.lastPresenceChoice;
     if (!c) return;
-    const answers = c.options.map((key, i) =>
-      `<button type="button" class="${i === c.selected ? 'on' : ''}" aria-pressed="${i === c.selected}" data-act="presence-choice-${i}">${th(key)}</button>`).join('');
+    // an answer is a message key, or a function that gives its text on each redraw (a practice's name, read in the language on screen)
+    const label = (line: CardLine) => typeof line === 'function' ? esc(line()) : th(line);
+    const answers = c.options.map((line, i) =>
+      `<button type="button" class="${i === c.selected ? 'on' : ''}" aria-pressed="${i === c.selected}" data-act="presence-choice-${i}">${label(line)}</button>`).join('');
+    const scrolled = keepScroll ? this.bannerEl.querySelector<HTMLElement>('.offer-actions.choices.list')?.scrollTop ?? 0 : 0;
     this.bannerEl.innerHTML =
       `<div class="ribbon slate"><div><b id="presence-offer-title">${th(c.nameKey)}</b>` +
       `<span class="offer-question" id="presence-offer-question">${th(c.questionKey)}</span>` +
       (c.request ? `<span class="offer-request">${th(c.request.ask)}<small>${th(c.request.alt)}</small></span>` : '') +
-      `<div class="offer-actions choices">${answers}` +
+      `<div class="offer-actions choices${c.list ? ' list' : ''}">${answers}` +
       `<button type="button" class="offer-decline" data-act="presence-offer-decline">${th('presence.choice.decline')}</button></div>` +
       `<small class="offer-controls"></small></div></div>`;
     this.renderPresenceOfferControls();
-    this.bannerEl.querySelector<HTMLButtonElement>('.offer-actions button.on')?.focus({ preventScroll: true });
+    const on = this.bannerEl.querySelector<HTMLButtonElement>('.offer-actions button.on');
+    on?.focus({ preventScroll: true });
+    // a long list keeps its place, and the selected answer is brought into view when the arrows move past its edge
+    const box = this.bannerEl.querySelector<HTMLElement>('.offer-actions.choices.list');
+    if (box && on) {
+      box.scrollTop = scrolled;
+      if (on.offsetTop < box.scrollTop) box.scrollTop = on.offsetTop;
+      else if (on.offsetTop + on.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = on.offsetTop + on.offsetHeight - box.clientHeight;
+    }
   }
 
   private clearPresenceOfferState() {
+    this.cancelPracticeTimer();
     this.lastPresenceOffer = null;
     this.lastPresenceChoice = null;
     delete this.bannerEl.dataset.offer;
     delete this.bannerEl.dataset.practice;
+    delete this.bannerEl.dataset.bookPanel;
+    delete this.bannerEl.dataset.listen;
     this.bannerEl.removeAttribute('role');
     this.bannerEl.removeAttribute('aria-modal');
     this.bannerEl.removeAttribute('aria-labelledby');
@@ -1315,6 +1570,17 @@ export class Hud {
     void this.bannerEl.offsetWidth; // restart the entrance animation
     this.bannerEl.classList.add('show');
     this.bannerOpen = true;
+    // A held pointer cannot close the card underneath the player's ongoing press.
+    const count = this.bannerEl.textContent?.length ?? 0;
+    this.practiceTimer = setTimeout(() => {
+      this.practiceTimer = null;
+      if (this.practiceOpen && !this.press) this.confirmBanner();
+    }, practiceBannerMillis(count));
+  }
+
+  private cancelPracticeTimer() {
+    if (this.practiceTimer !== null) clearTimeout(this.practiceTimer);
+    this.practiceTimer = null;
   }
 
   private renderBanner(def: ItemDef, changes: { stat: StatName; from: number; to: number }[], synergies: SynergyDef[]) {
@@ -1327,6 +1593,7 @@ export class Hud {
 
   /** Scrolls the practice card's text by `dy` pixels: the keyboard, the pad stick, a wheel the card does not get. */
   scrollPractice(dy: number) {
+    if (dy !== 0 && this.practiceOpen) this.cancelPracticeTimer();
     this.bannerEl.querySelector<HTMLElement>('.ribbon')?.scrollBy({ top: dy });
   }
 
@@ -1339,6 +1606,7 @@ export class Hud {
 
   private practicePress(e: PointerEvent) {
     if (!this.practiceOpen) return;
+    this.cancelPracticeTimer();
     this.press = { id: e.pointerId, onCard: this.bannerEl.contains(e.target as Node), travel: new PressTravel(e.clientX, e.clientY) };
   }
 
@@ -1526,8 +1794,12 @@ export class Hud {
   }
 
   /** A notice followed by the drink hint: which key or button drinks the flask or meal ('potion.drinkHint'). */
-  toastDrinkHint(key: MessageKey, params?: Params) {
-    this.showToast(`${key ? t(key, params) : ''} · ${t('potion.drinkHint', { key: keyLabel('drink', activeDevice()) })}`);
+  toastDrinkHint(key: MessageKey, params?: Params, flask?: Flask) {
+    const lead = t(key, params);
+    const hint = t('potion.drinkHint', { key: keyLabel('drink', activeDevice()) });
+    const readout = flask && potionStatReadout(flask);
+    if (readout) this.showToast([esc(lead), readout, esc(hint)].join(' · '), true);
+    else this.showToast([lead, hint].join(' · '));
   }
 
   /** A notice raised by an item or synergy (`api.toast(id)`): one of its own `messages`. Inside an action
@@ -1544,6 +1816,16 @@ export class Hud {
   toastWithNotices(key: MessageKey | null, lines: readonly string[], params?: Params) {
     const text = noticeLine(key ? t(key, params) : null, lines);
     if (text !== null) this.showToast(text);
+  }
+
+  toastPotionDrink(f: Flask, lines: readonly string[]) {
+    const readout = potionStatReadout(f);
+    if (!readout) {
+      this.toastWithNotices('potion.drunk', lines, {name: flaskName(f), effect: flaskEffect(f)});
+      return;
+    }
+    const lead = esc(t('potion.drunk', {name: flaskName(f), effect: ''}).trim());
+    this.showToast([lead + ' ' + readout, ...lines.map(esc)].join(' · '), true);
   }
 
   private showToast(text: string, html = false) {
@@ -1628,7 +1910,10 @@ export class Hud {
   openScreen(g: Game, tab: ScreenTab) {
     this.game = g;
     if (tab !== 'menu') this.menu.home();
-    if (tab === 'map') g.starMapSeen = true;
+    if (tab === 'map') {
+      if (!this.mapShown) { this.mapZoom = 1; this.mapFocusRoom = null; }
+      g.starMapSeen = true;
+    }
     if (!this.screenOpen) {
       this.screenOpen = true;
       if (g.input.device === 'keyboard') g.input.unlockFor(); else g.input.release();
@@ -1662,35 +1947,37 @@ export class Hud {
     else this.openScreen(g, 'map');
   }
 
-  /** J, D-pad Down and the Recipes tab: the screen on the Recipe Book, or closed when the book is what it shows.
-   *  The game calls it only while the Book of Secrets is held. */
+  /** J and D-pad Down open the first available recipe book, or close the one on screen. */
   recipesKey(g: Game) {
-    if (recipesKeyOutcome(this.screenOpen, this.screenTab) === 'close') this.closeScreen(g);
-    else this.openScreen(g, 'recipes');
+    const target = recipeKeyTarget(g.recipeAccess, this.screenOpen, this.screenTab);
+    if (target === 'close') this.closeScreen(g);
+    else if (target) this.openScreen(g, target);
   }
 
-  /** Scrolls the Recipe Book a step (navigate up or down on its tab). */
+  /** Arrows and the d-pad switch books only when both are available. */
+  switchRecipeBook(g: Game, dx: number) {
+    const next = neighboringRecipeTab(g.recipeAccess, this.screenTab, dx);
+    if (next) g.act('tab-' + next);
+  }
+
   scrollRecipes(dy: number) {
     this.overlay.scrollBy({ top: dy * 120 });
   }
 
-  /** The Recipes tab shows only while the practice is held; it carries a mark until the book is first opened. A book
-   *  on screen whose practice has gone (a toll took it) falls back to the menu. */
   private syncRecipesTab(g: Game) {
-    const held = g.stats.get('recipes') >= 1;
-    if (held !== this.recipesHeld) {
-      this.recipesHeld = held;
-      if (!held) this.recipesRead = false;
-      if (!held && this.screenTab === 'recipes') { this.screenTab = 'menu'; if (this.screenOpen) this.renderScreen(g); }
+    const access = g.recipeAccess;
+    if (this.screenOpen && isRecipeTab(this.screenTab) && !access[this.screenTab]) this.renderScreen(g);
+    for (const button of this.recipeTabs) {
+      const tab = button.dataset.tab as RecipeTab;
+      if (!access[tab]) this.recipeRead[tab] = false;
+      button.hidden = !access[tab];
+      button.classList.toggle('new', access[tab] && !this.recipeRead[tab]);
     }
-    const tab = this.overlay.querySelector<HTMLElement>('.tabs button[data-tab="recipes"]');
-    if (!tab) return;
-    if (tab.hidden === held) tab.hidden = !held;
-    tab.classList.toggle('new', held && !this.recipesRead);
   }
 
   private renderScreen(g: Game) {
-    if (this.screenTab === 'recipes' && g.stats.get('recipes') < 1) this.screenTab = 'menu';
+    const access = g.recipeAccess;
+    if (isRecipeTab(this.screenTab) && !access[this.screenTab]) this.screenTab = 'menu';
     if (this.screenTab === 'photos' && !this.photoCache.photos.length) { this.screenTab = 'menu'; this.photoBig = false; }
     this.photosEl.classList.toggle('viewer', this.screenTab === 'photos' && this.photoBig);
     if (this.screenTab === 'photos') {
@@ -1700,13 +1987,16 @@ export class Hud {
     }
     this.showTab(this.screenTab);
     if (this.screenTab === 'items') this.renderInventory(g);
-    if (this.screenTab === 'map') this.mapEl.innerHTML = starMapHtml(g.starMap(), activeDevice());
-    if (this.screenTab === 'recipes') {
-      this.recipesRead = true;
-      this.bookEl.innerHTML = recipeBookHtml(recipeBook(), {
+    if (this.screenTab === 'map') this.mapEl.innerHTML = starMapHtml(g.starMap(this.mapZoom >= MAP_PICKUP_ZOOM), activeDevice(), this.mapZoom, this.mapFocusRoom);
+    if (isRecipeTab(this.screenTab)) {
+      this.recipeRead[this.screenTab] = true;
+      const plant = this.screenTab === 'nourishment';
+      this.bookEl.innerHTML = recipeBookHtml(recipeBook(plant ? 'plant-mineral' : 'beings'), {
         flask: id => iconDataUrl({ id: `flask.${id}`, icon: flaskIcon(id) }, 3),
         material: m => this.slotUrl(m),
-      }, activeDevice());
+        part: (kind, source) => iconDataUrl(PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!, 3),
+        container: () => hudIconUrl(HEART_HUD.red),
+      }, activeDevice(), { nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
     }
   }
 
@@ -1909,13 +2199,29 @@ export class Hud {
     if (hint) hint.innerHTML = th('toll.hint', controlParams(activeDevice()));
   }
 
-  private expandedChakras = false;
-  private expandedStats = false;
+  private readonly inventoryPanels = new InventoryPanels();
+
+  resetInventoryPanels(): void {
+    this.inventoryPanels.reset();
+  }
+
+  /** Remember a first unlock even if the player loses it before opening the inventory. */
+  noteChakraUnlocked(): void {
+    this.inventoryPanels.observeChakras(true);
+  }
 
   toggleInventorySection(): boolean {
-    const section = this.invEl.querySelector<HTMLDetailsElement>('summary:focus')?.parentElement;
+    const summary = this.invEl.querySelector<HTMLElement>('summary:focus');
+    return summary ? this.toggleInventoryDetails(summary) : false;
+  }
+
+  private toggleInventoryDetails(summary: HTMLElement): boolean {
+    const section = summary.parentElement;
     if (!(section instanceof HTMLDetailsElement)) return false;
-    section.open = !section.open;
+    const open = !section.open;
+    if (summary.dataset.id === 'chakras') this.inventoryPanels.chakras = open;
+    else this.inventoryPanels.stats = open;
+    section.open = open;
     return true;
   }
 
@@ -1944,6 +2250,7 @@ export class Hud {
       : `<p class="none">${th('inv.empty')}</p>`;
 
     const active = new Set(g.inventory.synergiesActive.map(x => x.id));
+    this.inventoryPanels.observeChakras(CHAKRAS.some(c => active.has(chakraSynergyId(c))));
     const tree = this.chakraTree(g, active);
     const synRows = SYNERGIES.filter(sy => !CHAKRA_SYNERGIES.has(sy.id)).map(sy => {
       const met = sy.requires.filter(r => g.inventory.meets(r)).length;
@@ -1963,7 +2270,8 @@ export class Hud {
         `<li class="piece"><b>${th(`covenant.piece.${p}` as MessageKey)}</b><span>${th(`covenant.from.${p}` as MessageKey)}</span><small>${th('covenant.promised')}</small></li>`).join('') + '</ul>'
       : '';
 
-    const stats = STAT_ORDER.map(n => `<tr><td>${esc(statLabel(n))}</td><td>${esc(fmtStat(n, s[n]))}</td></tr>`).join('');
+    const order = [...new Set([...STAT_ORDER, ...Object.keys(BASE_STATS) as StatName[]])];
+    const stats = order.map(n => statLegendRow(n, s[n])).join('');
 
     const bombIcon = this.lastPolarity === 'positive' ? HUD_ICONS.seedLove : HUD_ICONS.seed;
     const supplies = `<div class="supplies"><span><img src="${hudIconUrl(bombIcon)}" alt="${th('toll.bomb')}">${fmtNum(g.player.bombs)}</span>` +
@@ -1973,13 +2281,13 @@ export class Hud {
       `<div class="card slate"><header><h2>${th('inv.title')}</h2><small>${th('inv.held', { n: held.length })} · <span class="seed">${th('inv.seed', { seed: this.seedText })}</span> · ${th(forDevice('inv.close', activeDevice()))}</small><button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
       `<div class="cols"><section class="left">${inHand}${handBlock}<div class="grid">${grid || '<p class="none">—</p>'}</div>${detail}` +
       `<h3>${th('inv.synergies')}</h3><ul class="syns">${synRows || `<li class="none">${th('inv.noSynergies')}</li>`}</ul>${covenant}</section>` +
-      `<section class="right">${supplies}${tree}<details${this.expandedStats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><table>${stats}</table></details></section></div></div>`;
+      `<section class="right">${supplies}${tree}<details${this.inventoryPanels.stats ? ' open' : ''}><summary data-id="stats">${th('inv.state')}</summary><dl class="stat-grid">${stats}</dl></details></section></div></div>`;
 
-    for (const section of this.invEl.querySelectorAll<HTMLDetailsElement>('details')) {
-      section.addEventListener('toggle', () => {
-        if (!section.isConnected) return;
-        if (section.querySelector('summary')?.dataset.id === 'chakras') this.expandedChakras = section.open;
-        else this.expandedStats = section.open;
+    for (const summary of this.invEl.querySelectorAll<HTMLElement>('details > summary')) {
+      summary.addEventListener('click', event => {
+        // The native toggle event is deferred and can be lost when closing or redrawing immediately.
+        event.preventDefault();
+        this.toggleInventoryDetails(summary);
       });
     }
     // the carried items are the HUD's own hand slots, chosen by a click or a tap
@@ -2025,7 +2333,7 @@ export class Hud {
       return `<li class="${open ? 'on' : 'off'}"><b><em class="path" style="--p:${palCss(look.base)}">${look.glyph} ${esc(chakraName(c))}</em></b>` +
         `${open && sy ? `<span>${esc(synergyText(sy).description)}</span>` : ''}<small>${open ? th('inv.chakraOpen') : th('inv.chakraCount', { n: have, need: CHAKRA_THRESHOLD })}</small></li>`;
     }).join('');
-    return `<details${this.expandedChakras ? ' open' : ''}><summary data-id="chakras">${th('inv.chakras')}</summary><ul class="syns chakras">${rows}</ul></details>`;
+    return `<details${this.inventoryPanels.chakras ? ' open' : ''}><summary data-id="chakras">${th('inv.chakras')}</summary><ul class="syns chakras">${rows}</ul></details>`;
   }
 
   private reqLabel(r: Req, g: Game) {

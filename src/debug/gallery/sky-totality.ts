@@ -60,7 +60,7 @@ function solids(plan: TotalityPlan, root: THREE.Group) {
 }
 
 export function skyTotalityGallery(g: GalleryKit) {
-  g.head('Totality (×3): the Earth below the void, the Sun over the solar approach, the Sun\'s entrance');
+  g.head('Totality (×3): the Earth below the void, the solar approach, the living corona, the Sun\'s entrance');
 
   const plan = buildTotality((...path) => new Rng(hashPath(0x7e7, path)), { x: 128, y: 221, z: 128 });
   const sun = plan.sun, last = plan.platforms[plan.platforms.length - 1];
@@ -76,7 +76,13 @@ export function skyTotalityGallery(g: GalleryKit) {
   g.fig(r, frame('totality', below, sun, root => {
     const view = new SunView(root, sun);
     view.update(below, 0);
-  }), 'the Sun from the solar approach, 260 below it: drawn at its true angular size, the one warmth that is not the player\'s');
+  }), 'the Sun from the solar approach, 260 below it: still growing toward its true angular size, the one warmth that is not the player\'s');
+
+  const plasmaEye = { x: sun.x + 29, y: sun.y - 102, z: sun.z - 53 };
+  g.fig(r, frame('totality', plasmaEye, sun, root => {
+    const view = new SunView(root, sun);
+    view.update(plasmaEye, 0);
+  }), 'the high ascent: tapered flames and warm arcs rise from the same Sun');
 
   const eye = { x: last.x, y: last.y + 2, z: last.z };
   g.fig(r, frame('totality', eye, { x: sun.x, y: sun.y + 2.5, z: sun.z }, root => {

@@ -1,5 +1,5 @@
 import { pal } from '../palette';
-import { defineItem, hook } from '../../items/types';
+import { defineItem } from '../../items/types';
 
 export default defineItem({
   id: 'lionsmane',
@@ -31,12 +31,5 @@ export default defineItem({
   stats: [
     { stat: 'jump', layer: 'mul', value: 2 },
     { stat: 'headbutt', layer: 'add', value: 2 },
-  ],
-  // a wink, now and then, when a ceiling gives way
-  messages: { castle: 'Thank you! But your ceiling is in another castle.' },
-  hooks: [
-    hook('headBump', (e, api) => {
-      if (e.breaks && api.rng().chance(0.2)) api.toast('castle');
-    }, { id: 'wink', priority: 200 }),
   ],
 });

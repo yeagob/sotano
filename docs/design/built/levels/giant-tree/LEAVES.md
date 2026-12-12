@@ -41,3 +41,7 @@ Tested in `tests/crown.test.ts`: the template validates, the room is carved as d
 Tested in `tests/leaves-gift.test.ts` (issue #316), with the real player body: the gift's stone is starstone with open air over it; a walker climbs into the Leaves, stands in the ring and steps up to the stone, within reach of the practice (the game's own touch rule, `reachesItem`); then, holding it, it walks back out of the doorway, up the rest of the stair onto the disc, onto the first star pad, and crosses the pads' route by the jumps alone (`walkHops`, issue #325; the pads carry no teleport) to the last pad, where the gate takes it up into the sky.
 
 Code: `src/content/crown.ts` (the template, the crown's palette and `LEAVES_GIFT`), `src/world/tree.ts` (`leavesRoomAt`, the carving in the canopy), `src/world/crown.ts` (`CROWN_PLACE`, the one constant for the crown's place, and `LEAVES_GIFT_SPOT`), `src/game/game.ts` (the toast, `placeLeavesGift`).
+
+## Tree laboratories (generation 55)
+
+The first trunk hall, the Leaves room and the top pad of the stars (issue #379, [STARS](STARS.md)) each have an unlimited-use alembic. Each has the normal three-ingredient bulb and positive/negative intention rules. Other alembics retain their three-brew limit. No kitchen is placed in the tree. Existing generations 50–54 preserve their original layout.

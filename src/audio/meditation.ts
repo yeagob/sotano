@@ -4,7 +4,7 @@
 // and closes on an out-breath. Every sound swells in: nothing clicks, nothing peaks. The app has its own
 // volume, apart from the game's, so its mute never touches the world's sound.
 
-import { fx } from '../core/fx';
+import { soundFx } from '../core/fx';
 import { audioContext, unlockAudio } from './sfx';
 import { onMixChange, volumeShare } from './mix';
 import type { BreathKind, Sequence } from '../content/presences/meditations';
@@ -63,7 +63,7 @@ export class MeditationAudio {
     const buf = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) d[i] = (fx.random() * 2 - 1) * (1 - i / len) ** 3.2 * Math.min(1, i / 400);
+      for (let i = 0; i < len; i++) d[i] = (soundFx.random() * 2 - 1) * (1 - i / len) ** 3.2 * Math.min(1, i / 400);
     }
     return buf;
   }
@@ -73,7 +73,7 @@ export class MeditationAudio {
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
     let last = 0;
-    for (let i = 0; i < len; i++) { last = last * 0.6 + (fx.random() * 2 - 1) * 0.4; d[i] = last; }
+    for (let i = 0; i < len; i++) { last = last * 0.6 + (soundFx.random() * 2 - 1) * 0.4; d[i] = last; }
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
@@ -260,10 +260,10 @@ export class MeditationAudio {
     this.bellIn -= dt;
     if (this.bellIn > 0) return;
     const mu = seq.music;
-    this.bellIn = fx.range(mu.bellEvery[0], mu.bellEvery[1]);
-    const degree = mu.scale[Math.floor(fx.random() * mu.scale.length)];
-    const octave = mu.bellOctave + (fx.random() < 0.25 ? 1 : 0);
-    this.bell(semi(mu.root, degree + 12 * octave), 0.03 + fx.random() * 0.015, mu.bell, 0, mu.texture === 'river' ? 2.4 : 5.5);
+    this.bellIn = soundFx.range(mu.bellEvery[0], mu.bellEvery[1]);
+    const degree = mu.scale[Math.floor(soundFx.random() * mu.scale.length)];
+    const octave = mu.bellOctave + (soundFx.random() < 0.25 ? 1 : 0);
+    this.bell(semi(mu.root, degree + 12 * octave), 0.03 + soundFx.random() * 0.015, mu.bell, 0, mu.texture === 'river' ? 2.4 : 5.5);
   }
 
   /** Paused: the music draws back, and returns on resume. */

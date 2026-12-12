@@ -7,9 +7,9 @@ const under: Behaviour = {
     e.wishX = 0; e.wishZ = 0;
     e.timer -= ctx.dt;
     const t = ctx.target(e);
-    if (t && e.timer <= 0 && ctx.dist(e, t) < 3) {
+    if (t && e.timer <= 0 && ctx.dist(e, t) < 5.5) {
       e.timer = 4;
-      ctx.strike(e, { lead: 0.5, live: 3, damage: 0, shape: { kind: 'field', x: e.body.x, y: e.body.y, z: e.body.z, r: 2.5, effect: 'slow' } });
+      ctx.strike(e, { lead: 0.65, live: 2.8, damage: 0, shape: { kind: 'field', x: e.body.x, y: e.body.y, z: e.body.z, r: 4.5, effect: 'slow', linger: 0.65 } });
       e.pulse = 0.6;
     } else if (e.timer < -0.5) {
       e.pulse = 0.1;

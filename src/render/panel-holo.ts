@@ -83,6 +83,7 @@ const still = prefersReducedMotion();
 /** The panel's material: its canvas as a translucent sheet of warm light, lit from its rim. */
 export function holoMaterial(map: THREE.Texture, width: number, height: number, phase = 0): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+  m.userData.holoOpacityGain = { value: 0 };
   m.customProgramCacheKey = () => 'panel-holo-2';
   m.onBeforeCompile = shader => {
     shader.uniforms.holoSize = { value: new THREE.Vector2(width, height) };
@@ -90,12 +91,14 @@ export function holoMaterial(map: THREE.Texture, width: number, height: number, 
     shader.uniforms.holoWarm = { value: new THREE.Color(pal('light.hot')) };
     shader.uniforms.holoTime = clock;
     shader.uniforms.holoPhase = { value: phase };
+    shader.uniforms.holoOpacityGain = m.userData.holoOpacityGain;
     shader.fragmentShader = `
       uniform vec2 holoSize;
       uniform vec3 holoLight;
       uniform vec3 holoWarm;
       uniform float holoTime;
       uniform float holoPhase;
+      uniform float holoOpacityGain;
       float holoHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
       float holoHash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
@@ -129,6 +132,7 @@ export function holoMaterial(map: THREE.Texture, width: number, height: number, 
         float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
         vec3 sheet = diffuseColor.rgb * mix(vec3(1.0), holoLight, 0.55) * rim * scan + holoWarm * sweep;
         float field = mix(${HOLO_INK_ALPHA.toFixed(3)}, ${HOLO_ALPHA.toFixed(3)}, smoothstep(0.15, 0.55, lum));
+        field = mix(field, 1.0, holoOpacityGain);
         sheet *= (1.0 - ${FLICKER_DEPTH.toFixed(3)} * flick) * (1.0 + ${GRAIN_DEPTH.toFixed(3)} * (1.0 + flick) * grain);
         sheet += holoLight * ${FLICKER_LINE.toFixed(3)} * fLine;
         diffuseColor.rgb = sheet * face + holoLight * (0.75 * line + 0.55 * bracket) * (1.0 - 0.5 * ${FLICKER_DEPTH.toFixed(3)} * flick);

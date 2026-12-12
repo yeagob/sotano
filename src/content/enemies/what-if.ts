@@ -17,7 +17,7 @@ const replay: Behaviour = {
 
 export default defineEnemy({
   id: 'what-if',
-  name: 'What If',
+  name: 'What If It Goes Wrong?',
   pattern: 'What if I had…',
   hp: 68,
   speed: 0.9,

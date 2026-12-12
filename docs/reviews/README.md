@@ -10,6 +10,7 @@ Each review records the critique, the ruling and the engineer's resolution.
 
 | Review | Subject | Outcome |
 |---|---|---|
+| [central-temple.md](central-temple.md) | Fifth-floor temple, room allegiance and incoming shaft currents | Accepted with changes; built |
 | [habitats.md](habitats.md) | Friendly creatures outside the rooms: flocks in the giant tree's stories and the outer biomes, habitat areas, streaming, the genocide route ([../architecture/ENTITIES.md](../architecture/ENTITIES.md) "Habitats") | Accepted with changes; built |
 | [sky.md](sky.md) | The sky realm as a formula world, the five guardian floors, Totality to the closed Sun, the staircase and the unlock ([../architecture/SKY.md](../architecture/SKY.md)) | Accepted with changes; not built |
 | [items-architecture.md](items-architecture.md) | Items, synergies and exceptions ([../architecture/ITEMS.md](../architecture/ITEMS.md)) | Accepted with changes (M1) |

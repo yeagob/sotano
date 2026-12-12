@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.0-beta.1 · 2026-12-12](#050-beta1--2026-12-12)
 - [0.4.2 · 2026-12-08](#042--2026-12-08)
 - [0.4.1 · 2026-12-07](#041--2026-12-07)
 - [0.4.0 · 2026-12-06](#040--2026-12-06)
@@ -59,6 +60,1270 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.0-beta.1 · 2026-12-12
+
+### #873 — Reconcile the Tree floors around a yin-yang temple
+
+- **Tree floors (src/game/game.ts)**: keep converted bosses and fully befriended encounter rooms friendly on return; award a floor reconciliation achievement and a separate achievement for befriending all five Tree bosses.
+- **Central temple (src/world/central-temple.ts)**: add the enlarged fifth-floor court and the circular yin-yang seal that opens into floor six.
+- **Updraft (src/game/game.ts)**: let a converted Tree boss open a reversible current from its floor entrance shaft to the floor above.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #869 — The Reflecting Draught refuses in the sandbox and during a transition
+
+- **Reflecting Draught (src/game/game.ts, src/i18n/locales/en.ts, src/i18n/locales/es.ts)**: it is refused, and its flask kept, in the sandbox and during a realm transition, as the Twinning Draught is. Each has its own copy in English and Spanish.
+
+Issue: https://github.com/yeagob/sotano/issues/869
+
+#### Deployment notes
+
+No deployment action required. Saves are not changed.
+
+### #868 — Wait for the Wanderer's invitation
+
+The Wanderer waits before the first meeting and while its invitation is open. The followed lap starts after the card closes, so the player has a fair chance to stay beside it and receive its gift.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #863 — Clarify intention Force and Straight Flight terminology
+
+- **Player-facing stats (locales and item text)**: intention damage is presented as **Force / Fuerza**; shot range before gravity is presented as **Straight flight / Vuelo recto**. Values, physics, and internal stat IDs are unchanged.
+- **Design documentation and tests**: document the distinction between intention force and damage dealt, and that straight-flight time combines with shot speed to determine distance before gravity.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #857 — The Discernment Elixir works during a fight
+
+- **Discernment Elixir (src/game/game.ts, src/i18n/locales/en.ts, src/i18n/locales/es.ts)**: drinking it during a fight opens the chooser, as it does anywhere else. The refusal "Not while a fight holds this room" is removed; the sandbox and realm transition refusals stay.
+
+Issue: https://github.com/yeagob/sotano/issues/857
+
+#### Deployment notes
+
+No deployment action required. Saves are not changed.
+
+### #854 — Sintonía / Rapport charges loose cubes
+
+- **Negative intentions (src/game/game.ts)**: the first two hits charge an ordinary loose cube, and the third makes it detonate like a bomb where bombs work.
+- **Kick, throw and hold (src/render/hands.ts)**: held charges keep their sparks. Moving charged cubes damage nearby hostile projections within 2 or 4 blocks, depending on charge.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #850 — Keep the Discernment Elixir’s fight restriction
+
+- The Discernment Elixir still waits until the fight is over. Travel potions still let you leave a fight.
+
+Issue: https://github.com/yeagob/sotano/issues/850
+
+#### Deployment notes
+
+No configuration or save changes.
+
+### #849 — Fire stays local around living roots
+
+- Open flames can still burn exposed blocks, but green wood and living leaves ignite less readily. Fire spreads much less readily along their exposed surfaces and no longer spreads internally through solid timber.
+- Burnt living wood leaves a short ember that cannot relight neighbouring living wood. Crates and direct lava contact keep their usual behaviour.
+
+Issue: https://github.com/yeagob/sotano/issues/849
+
+#### Deployment notes
+
+No configuration or save migration. Previously destroyed blocks are not regenerated.
+
+### #845 — Travel potions work during a fight; the Ego copy; the lion's mane wink is removed
+
+- **Travel potions (src/game/game.ts, src/content/travel.ts)**: the Homeward, Surface and Skyward Draughts no longer refuse during a fight. A sealed room, a challenge or a boss fight does not hold the player: the potion takes them out. The refusal for the Ego ending stays, with its own copy: "Not while the Ego ending holds you." (English and Spanish).
+- **Lion's Mane (src/content/items/lionsmane.ts, src/i18n/locales/es.ts)**: the wink message on a head-broken block is removed, with its toast and its hook.
+
+Issue: https://github.com/yeagob/sotano/issues/845
+
+#### Deployment notes
+
+No deployment action required. Saves are not changed. A save taken during a fight can now travel out of it at once.
+
+### #842 — Modifier names on practice details
+
+- Each modifier in the pause menu’s practice details shows the stat’s name next to its icon and value, in English or Spanish.
+
+Issue: https://github.com/yeagob/sotano/issues/842
+
+#### Deployment notes
+
+No configuration or save changes.
+
+### #837 — A real loading screen
+
+- The opening screen shows the game emblem, a short line from the book, and progress that reflects finished startup work.
+- A fresh visit starts in English. A saved language choice or URL override is respected.
+- The block textures are prepared ahead of time; the browser can still draw them if that file is unavailable.
+- Loading a saved run has an indeterminate bar; a failed startup offers a retry instead of leaving the loading screen stuck.
+
+Issue: https://github.com/yeagob/sotano/issues/837
+
+#### Deployment notes
+
+No configuration change. Package the new atlas with the game. A CrazyGames submission is a separate step requiring the device checks in the testing guide.
+
+### #832 — Acceptance practice wording
+
+- **Acceptance (src/content/items/acceptance.ts)**: the shorter title and new line appear on pickup and in the pause menu. The effect and longer teaching are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/832
+
+#### Deployment notes
+
+No deployment action required.
+
+### #829 — Prescience guides you on the surface
+
+- **Exterior bearings (src/game/prescience-compass.ts)**: Prescience helps you find the three castles, the harbour and the way back to the giant tree, with a separate arrow for the destination in your current biome.
+
+Issue: https://github.com/yeagob/sotano/issues/829
+
+#### Deployment notes
+
+No deployment action required.
+
+### #828 — Discover the far lands
+
+- At a few hundred blocks out, the four outer landmarks leave a first hint: a hazy roofline or a few lights along the ground when hills hide your way.
+
+Issue: https://github.com/yeagob/sotano/issues/828
+
+#### Deployment notes
+
+No configuration, save migration or deployment action required. Builds on the exterior view in #827.
+
+### #826 — The tree reaches the horizon
+
+- The giant tree stays visible from its roots to its canopy across the exterior. Approaching it brings more of the real blocks into view.
+
+Issue: https://github.com/yeagob/sotano/issues/826
+
+#### Deployment notes
+
+No deployment action required.
+
+### #824 — Community channels on the title screen
+
+- **Community links (index.html)**: find the official YouTube channel and X/Twitter profile below the main menu actions.
+
+Issue: https://github.com/yeagob/sotano/issues/824
+
+#### Deployment notes
+
+No deployment action required.
+
+### #821 — Tutorial update
+
+- The tutorial was changed.
+
+Issue: https://github.com/yeagob/sotano/issues/821
+
+#### Deployment notes
+
+No deployment action required.
+
+### #819 — Heal allied projections without growing them
+
+- **Allied projections (src/entities/growth.ts)**: positive intentions heal injured allies and dungeon bosses without making them bigger. Neutral creatures still grow. Continue restores oversized projections from earlier saves to their original size.
+
+Issue: https://github.com/yeagob/sotano/issues/819
+
+#### Deployment notes
+
+No deployment action required.
+
+### #817 — Simulate a late-game loadout
+
+- **Test bench (src/debug/test-panel.ts)**: Roll 35 random practices and a supply of bombs, keys and extra hearts in one click.
+
+Issue: https://github.com/yeagob/sotano/issues/817
+
+#### Deployment notes
+
+No deployment action required.
+
+### #811 — The horizon's song
+- Travelling away from the tree in a cardinal direction can begin an uncut journey song; returning fades it out.
+- The full stereo track is a lazy-loaded 1,064,276-byte file, separate from the 4 MB segmented music pool; it is not fetched at boot.
+
+Issue: https://github.com/yeagob/sotano/issues/811
+
+#### Deployment notes
+
+No configuration required. The journey track is fetched only when the cue begins.
+
+### #791 — See your progress with the sky guardians
+
+- A positive bomb or missile that reaches a deity now advances its alliance meter 20 times as much as a normal hit.
+- The active deity shows its alliance progress. A blocked positive hit no longer incorrectly tells you to use positive intentions.
+
+#### Deployment notes
+
+No configuration changes.
+
+### #788 — The Ego has more to say
+
+- The Ego rises between attacks to taunt you and hint at why damage alone isn't enough.
+
+#### Deployment notes
+
+No configuration changes.
+
+### #787 - R Key achievement
+
+- **New achievement "R Key" / "Tecla R" (src/content/achievements.ts)**: brewing the Rebirth Draught in an alembic, by either of its two recipes, unlocks it once. It is one mastery level, like every achievement, and shows in the corner notice and the Achievements section.
+- **Words (src/i18n/locales/en.ts, es.ts)**: the name and the description, in English and Spanish.
+
+Issue: https://github.com/yeagob/sotano/issues/787
+
+#### Deployment notes
+
+No deployment action required. The achievement count grows from 85 to 86: saves made before this change keep every unlock they have, and the new achievement starts locked for them.
+
+### #785 — Skyward Draught: a cloud potion up to the sky
+
+- **Skyward Draught (src/content/potions.ts, src/content/recipes.ts)**: a new potion, *Brebaje de las nubes* in Spanish. Drinking it asks first, then takes the player to the first floor of the sky, its arrival deck. It is spent on use, with no limit per run, and works from any floor and any place on the surface. Brewed from two cloud cubes, or from a golden eagle's mind and a cloud cube.
+- **Travel (src/game/game.ts, src/content/travel.ts)**: the Skyward Draught is refused, and its flask kept, in the sandbox, during a realm transition, while a fight holds a room, during the Ego ending, and when the player already stands on the arrival deck. The Homeward Draught is refused in the Ego ending for the same reason.
+- **Book (src/i18n/locales/en.ts, src/i18n/locales/es.ts)**: the name, effect, question, answers, controls and refusals in English and Spanish.
+
+Issue: https://github.com/yeagob/sotano/issues/785
+
+#### Deployment notes
+
+No deployment action required.
+
+### #784 — Surface Draught
+
+- **New potion (src/content/potions.ts, src/content/recipes.ts)**: the Surface Draught, brewed from grass and dirt, or from a heart of the mountain goat and grass. It is found in chests and crates like the other drinks.
+- **Going up (src/game/game.ts, src/content/travel.ts)**: drinking it asks first on an offer card ("Go up to the surface?"); "Not yet" keeps the flask. A yes takes the player to the grass above the Roots, where the staircase comes out, from any floor or from the sky, and the run goes on with its practices, hand, hearts, keys and active potions.
+- **No limit per run**: the flask is spent on each use, and it can be drunk again. It is refused and kept when a fight holds the room, during a transition, in the sandbox, and on the surface already.
+
+Issue: https://github.com/yeagob/sotano/issues/784
+
+#### Deployment notes
+
+No deployment action required.
+
+### #783 — The Ego's battle and passage into light
+
+The Ego's presence, movements and attacks now have their own sound, and the world dissolves into light after the final dialogue. The floor-nine collapse, arrivals at the cave, achievement sound and practice pickup remain unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #783 — A second way to the Sun
+
+A single run that befriends every boss of the Roots and then the Shadow can open a tenth floor. Deep in a new cave, the Ego cries out and charges. Stand your ground with positive intentions loaded to begin a reflection on your journey. Stopping the charge with positive intention earns “Only Love Is Real” as the reflection begins. The final jump to the Sun is still yours.
+
+#### Deployment notes
+
+No configuration is required. The in-game reflection is generated locally. The isolated Floor 10 test shortcut is available in development and Preview only.
+
+### #778 — Clearer potion recipes
+
+The Roots Recipe Book illustrates ingredients and labels potion stats and durations. It reveals routes using parts of beings, while plant and mineral routes remain available to discover separately.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #775 — Gifts of imagination
+
+- Beings in the Roots and the Tree can offer a gift or an ingredient when they grow to their full size.
+- Habitat memories now survive a saved run.
+
+Issue: https://github.com/yeagob/sotano/issues/775
+
+#### Deployment notes
+
+No deployment action required.
+
+### #774 — Beings of Imagination
+
+- **What changed (src/i18n/locales, docs/design/built/creatures/README.md)**: the tree's peaceful beings are called Beings of Imagination / Seres de la imaginación in the guilt card and design naming guide. The book is being reviewed separately.
+- **Why**: distinguish these beings from the exterior wildlife and the projections.
+- **How verified**: the English and Spanish guilt strings and unchanged identifiers were reviewed.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #770 — Tutorial changes
+
+- The tutorial was changed.
+
+Issue: https://github.com/yeagob/sotano/issues/770
+
+#### Deployment notes
+
+No deployment action required.
+
+### #770 — Tutorial changes
+
+- The tutorial was changed.
+
+Issue: https://github.com/yeagob/sotano/issues/770
+
+#### Deployment notes
+
+No deployment action required.
+
+### #769 — Mossling rest is visible
+
+- **What changed (src/game/game.ts, src/entities/enemies.ts)**: resting by a Mossling now gives a readable breathing response and heals a half heart gradually, once per creature.
+- **Why**: the first creature's act of care should be visible, and not be spent at full health.
+- **How verified**: `tests/mossling-rest-game.test.ts` covers timing, interruption, budget and legacy completion; browser verification remains required.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #764 — Journey through the clouds
+
+- **Journey (src/sky/cloud-travel.ts)**: Gliding on solid Sky clouds with Journey now grants its own achievement.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #763 — Cloud sanctuaries above the tree
+
+- Reach Koala at the first cloud island and reveal the next guardian and a wide cloud staircase with each victory. Five guardians still lead to the same Sun.
+- The Elephant starts on dry terraces. The second phase floods the basin for an underwater encounter; leaving the arena drains it.
+
+Issues: https://github.com/yeagob/sotano/issues/763 and https://github.com/yeagob/sotano/issues/754
+
+#### Deployment notes
+
+New seeds use generation 57. Existing runs and versioned links from generations 50–56 retain their original worlds.
+
+### #759 — A clearer, adjustable map
+
+- **Map size (index.html)**: the desktop map starts larger, with a size setting.
+- **Close-up (src/game/star-map.ts)**: zoom the floor map and see what you left in explored rooms.
+
+Issue: https://github.com/yeagob/sotano/issues/759
+
+#### Deployment notes
+
+No deployment action required.
+
+### #758 — Ice giant footsteps
+
+- **Ice giant chase**: wardens walk 30% more slowly, chip unedited natural ice in a bounded trailing footprint and produce a local step tremor with spatial audio and ice fragments.
+- **Access and persistence**: the castle, player-edited blocks and supporting soles remain protected; reduced-motion users do not get camera shake. No saved data format or attack timings change.
+
+Issue: https://github.com/yeagob/sotano/issues/758
+
+#### Deployment notes
+
+No deployment action required.
+
+### #757 — Mountain eagles return for another pass
+
+- **Mountain encounters (src/game/mountain-wildlife.ts)**: more eagles and goats inhabit the ascent and the ridges; old homes and their outcomes are preserved.
+- **Wing gust (src/game/mountain-wildlife.ts)**: eagles follow a moving target with a delay, then climb high before returning. Read the direction of their wind to tell a push from a pull.
+
+Issue: https://github.com/yeagob/sotano/issues/757
+
+#### Deployment notes
+
+No deployment action required.
+
+### #756 — See the worm's progress and control
+
+- **Desert worm**: Its visible meter reports positive intention power and swallowed explosions, and clear messages distinguish riding, taming and steering.
+
+Issue: https://github.com/yeagob/sotano/issues/756
+
+#### Deployment notes
+
+No deployment action required; saves and combat rules are unchanged.
+
+### #755 — Wu Wei restores air faster
+
+- **What changed (src/game/game.ts)**: Wu Wei restores your air twice as fast when you can breathe again.
+
+Issue: https://github.com/yeagob/sotano/issues/755
+
+#### Deployment notes
+
+No deployment action required.
+
+### #753 — Clearer inventory sections
+
+- **Inventory (src/game/hud.ts)**: Statistics start expanded; the chakra tree opens when the first chakra is unlocked. Both can still be collapsed by the player.
+
+Issue: https://github.com/yeagob/sotano/issues/753
+
+#### Deployment notes
+
+No deployment action required.
+
+### #751 — Read and escape deep projection effects
+
+- **Deep rooms (src/content/enemies)**: Sulk guards a larger area, Apathy leaves a slower marked pulse, Burnout leaves a short exhaust zone and Paralysis has a wider inner tether that holds once for 0.9 seconds instead of slowing. Early floors and attack damage are unchanged.
+- **Deep volleys (src/content/enemies)**: Diogenes signals a pair of arcing throws and The Easy Way Out sends a jumpable ring far enough to reach a pursuer.
+- **Status HUD (src/game/hud.ts)**: compact, unboxed bilingual icons and labels show slow, freeze, silence and hold until each ends; long stacks of flasks remain in two columns beside the badges on small landscape screens, clear of the stick.
+
+Issue: https://github.com/yeagob/sotano/issues/751
+
+#### Deployment notes
+
+No deployment action required.
+
+### #748 — Clearer projection ingredients
+
+- **Ingredients**: Body, Mind and Heart now identify their source projection more clearly. Existing shells, threads and Essence keep their names.
+- **Projections**: Reviewed projection names are clearer in both languages; the roster and behaviours are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/748
+
+#### Deployment notes
+
+No deployment action required; IDs, recipes and saves are unchanged.
+
+### #746 — Visible stat names in the inventory
+
+- **Stats panel**: every row keeps its icon, localized name and value visible. Compact potion and practice notices remain icon-first. Refined the Damage, Distance, Size, Mining, Speed and Invulnerability icons, and clarified the Shot Drop and Invulnerability labels in both languages.
+
+Issue: https://github.com/yeagob/sotano/issues/746
+
+#### Deployment notes
+
+No deployment action required.
+
+### #737 — Desert worm, diamond refuge and the guardian below
+
+- Joined the worm's body at its seams and increased clearance above the rider when tunnelling. Grounded diamond grants refuge after a pass. A slain worm returns after two to three minutes of walking on sand; a tamed guardian stays below.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #736 — Ice wardens keep pursuing across their own tracks
+
+- Castle defenders keep stable footing and can skirt corners, sidestep other bodies and clear natural ice across their pursuit range (src/entities/ice-giants.ts, src/game/game.ts).
+
+Issue: https://github.com/yeagob/sotano/issues/736
+
+#### Deployment notes
+
+No deployment action required.
+
+### #735 - Exterior creature ingredients
+
+- **Parts**: ice giants, goats, eagles, rays and sharks can leave body, mind or heart ingredients on genuine defeat, using the existing alchemy system.
+- **Save safety**: stable reward claims survive Continue without rerolling the existing creature loot.
+
+Issue: https://github.com/yeagob/sotano/issues/735
+
+#### Deployment notes
+
+No deployment action required.
+
+### #733 - Read stat changes by shape
+
+- **Player feedback**: potions, practices and the inventory use distinct stat symbols alongside their values. Select an inventory stat to discover its localized name.
+
+Issue: https://github.com/yeagob/sotano/issues/733
+
+#### Deployment notes
+
+No deployment action required.
+
+### #732 — Readable mountain charges and eagle dives
+
+- **Mountain encounters (src/game/mountain-wildlife.ts)**: eagles gently steer early in their dive then commit. Goats make room before threatening a charge instead of starting one at point-blank range.
+
+Issue: https://github.com/yeagob/sotano/issues/732
+
+#### Deployment notes
+
+No deployment action required.
+
+### #731 — A living harbour
+
+- Explore more reefs and shark patrols around the harbour. Wild rays and sharks now show the familiar two-sided intention meter and can be befriended individually without progressing nearby dungeon encounters.
+
+#### Deployment notes
+
+No deployment action required. The extra habitats apply to G56 and later; existing maps, cave depths and oxygen do not change.
+
+### #730 — Face chest locks towards the approach
+
+Chest locks now prefer a clear approach and face the nearest room door or exterior entrance where possible. Tight hinges still use the short opening animation. Chest placement, rewards, seeds and saved state are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #721 — Better rewards in locked chests
+
+Locked chests offer a bounded additional chance of a practice or a blood heart. The existing extra potion odds remain higher when no practice drops.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #720 — Readable landmark approaches and castle passages
+
+Both maps follow the actual outer biome before a castle or harbour is entered. The enlarged map distinguishes open paths from blocked or unsupported cells and follows the current Tree or Sky level instead of showing the crown everywhere.
+
+#### Deployment notes
+
+No deployment action required. No generator, save format or RNG changes.
+
+### #720 — Local minimaps for exterior landmarks
+
+The village and castles show moving corner and full-screen maps of the surrounding walk-height terrain rather than the dungeon grid.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #718 — Walk into the west harbour at sundown
+
+- New coastal layouts have a timber walk from shore to the village and a small tied-up boat. The western sun appears overhead well before the harbour and sets halfway behind the waterline as you approach.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #717 - Faith and mountain wildlife
+
+- **Mountain life**: mountain wildlife can appear on the lower slopes and in legacy surface worlds without altering their terrain.
+- **Faith**: the former Self-Efficacy practice keeps its ID and makes surviving mountain goats and eagles allies, including after Continue and streaming.
+
+Issue: https://github.com/yeagob/sotano/issues/717
+
+#### Deployment notes
+
+No deployment action required.
+
+### #716 — Deeper harbour dive
+
+- The new harbour in generation 56 adds the landward boardwalk and a deeper Wu Wei cave. The practice sits twice as deep and the first dive goes past the limit of your breath.
+
+#### Deployment notes
+
+Generation 56 is used by new runs. Runs and explicit seeds from generations 50–55 retain their terrain and can be continued or imported. The two Tree laboratories and four pairs of exterior stations carry forward.
+
+### #716 — Sea wildlife and Wu Wei
+
+- More harbour rays and a second giant shark now stream around the coast. Their health bars are visible while wild, and finding Wu Wei turns the sea life friendly for the rest of the run.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #715 — Practice card and favicon
+
+- **Practice card (src/game/hud.ts)**: tap to close or wait 3–5 seconds; scrolling stops the timer and the closing tap cannot fire.
+- **Favicon (public/favicon.png)**: the Umbral cover emblem appears in the browser tab.
+
+Issue: https://github.com/yeagob/sotano/issues/715
+
+#### Deployment notes
+
+No deployment action required.
+
+### #714 — Ice wardens see over low ridges
+
+- **Ice wardens** (`src/entities/ice-giants.ts`): guards now spot and pursue the player over small rises from their elevated heads. High walls still provide cover.
+
+Issue: https://github.com/yeagob/sotano/issues/714
+
+#### Deployment notes
+
+No deployment action required.
+
+### #713 — Safer landings and harder-hitting thrown blocks
+
+- **Discharge (src/game/game.ts)**: the first landing only cracks an intact floor block; further landings can break it.
+- **Symbolic Act (src/content/items/catharsis.ts)**: harder thrown blocks make stronger, wider blasts.
+
+Issue: https://github.com/yeagob/sotano/issues/713
+
+#### Deployment notes
+
+No deployment action required.
+
+### #709 — Plant and mineral potion recipes
+
+- **Plant and mineral brewing (src/content/recipes.ts)**: every drinkable potion has an alternative recipe using blocks without creature parts, shown in the Recipe Book.
+- **Echo (src/content/recipes.ts)**: its plant and mineral recipe carries a deterministically selected eligible practice.
+
+Issue: https://github.com/yeagob/sotano/issues/709
+
+#### Deployment notes
+
+No deployment action required. Existing combinations of these blocks that made Plain Tonic now make the listed potions; old creature recipes are unchanged.
+
+### #708 — Timed potions and active-effect flasks
+
+- **Potions count time, not rooms (src/game/potion-effects.ts)**: temporary effects keep working across regions and show their remaining time as coloured flasks under bombs and keys.
+- **Preserve active effects on Continue (src/save/run-snapshot.ts)**: new saves retain exact remaining time and older saves convert existing effects without resetting the run.
+
+Issue: https://github.com/yeagob/sotano/issues/708
+
+#### Deployment notes
+
+No deployment action required. Legacy potion effects are converted when a run is resumed; the save and generation versions are unchanged.
+
+### #703 - Journey on solid clouds
+
+- **Glide across Cielo (src/sky/cloud-travel.ts)**: Journey now doubles grounded travel on permanent solid clouds below Totality, leaving a silver trail. Exposed low cloud steps and their crests behave like natural sand dunes.
+- **No new terrain or shortcuts (src/game/game.ts)**: mist, cage blocks, built walls and the final ascent do not grant glide. The existing deck and all guardian passages stay as they were.
+
+Issue: https://github.com/yeagob/sotano/issues/703
+
+#### Deployment notes
+
+No configuration, save migration or generation change.
+
+### #699 - Working kitchens and laboratories in the outer landmarks
+
+- **Diamond Castle, Ice Temple and Mountain Temple**: each now has a native cookfire and a working two-block laboratory. Their own ingredients and remaining uses survive Continue.
+- **West harbour**: the potter's and boatwright's houses hold the two stations without moving the existing chests.
+
+Issue: https://github.com/yeagob/sotano/issues/699
+
+#### Deployment notes
+
+New runs use world generation 54. Existing generation 50–53 runs and versioned seed links keep their original layout and progress; no save migration or player action is required.
+
+### #697 - Mountain goats and golden eagles
+
+- Mountain goats and golden eagles inhabit the mountain approach. Goats telegraph a stronger running headbutt. Eagles hover nearby to channel a 2.5-second gust without damage, or signal a straight, dodgeable dive and climb away after the pass.
+- Both are optional encounters: use positive intentions to befriend them or negative intentions to release them. The climb and existing saved terrain stay unchanged.
+
+#### Deployment notes
+
+No deployment action or save migration required. Existing builds and saves retain their terrain and checkpoint columns.
+
+### #693 - Journey and the desert dunes
+
+- **Ride the dunes (src/physics/sand-travel.ts)**: Journey lets a traveler glide at twice their ordinary speed on dry desert sand, step up untouched low slopes and take a small hop at a natural dune crest; player-built sand can be glided over, never climbed automatically.
+- **A reward inside the diamond castle (src/world/desert-castle.ts)**: discover Journey as its own pickup and earn a new achievement when you collect it. The locked chests and both worm rewards are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/693
+
+#### Deployment notes
+
+No configuration or migration required. Existing v52/v53 runs keep their world and can return for the reward; older maps do not gain a castle.
+
+### #690 - A new epilogue for Unity
+
+- After the real leap into the Sun, the four farewell lines are drawn on the light itself, with an original bell/celesta score that grows through the ascent and resolves at the invitation to share the light.
+- The ending is readable with reduced motion and can be acknowledged by keyboard, mouse, touch or gamepad. The five guardians, leap, achievement and return to the Roots keep their existing rules.
+
+#### Deployment notes
+
+No deployment or save migration is required. The score is synthesised locally and uses the existing music volume and mute.
+
+### #687 - Escape the desert worm's shove
+
+- **Move while being pushed (src/entities/sand-worm.ts)**: When the roaming worm sweeps you along, jump towards a flank to get clear. The push respects the ground and walls; attacks remain dangerous.
+
+Issue: https://github.com/yeagob/sotano/issues/687
+
+#### Deployment notes
+
+No deployment action required.
+
+### #684 - Reduce stalls when loading the outer terrain
+
+- **Outer terrain streaming (src/render/chunks.ts)**: the far lands stream their mesh work in shorter slices when arriving or continuing, without changing the map, detail or view distance.
+
+Issue: https://github.com/yeagob/sotano/issues/684
+
+#### Deployment notes
+
+No deployment action required.
+
+### #682 - A clearer dive marker at the west harbour
+
+- An anchor carved onto the west harbour's existing canopy marks the dive square (src/render/port-fittings.ts).
+- Pale inlays mark the submerged mouth. Its route, terrain, and saved positions are unchanged (src/render/port-fittings.ts).
+
+Issue: https://github.com/yeagob/sotano/issues/682
+
+#### Deployment notes
+
+No deployment action required. This art is only selected by generation 53; generation 52 and earlier retain their existing layouts.
+
+### #680 - Restore warm lighting in title backdrops
+
+- **New Game and Continue: the real scene keeps its torch light** (`src/game/game.ts`, `src/render/room-dressing.ts`). The opening room and the saved-run view now use the same local light as play from the first rendered frame, without stepping the world, changing the camera, or touching the save.
+
+Issue: https://github.com/yeagob/sotano/issues/680
+
+#### Deployment notes
+
+No configuration, save migration or player action required.
+
+### #678 - Explore the western sea and the eastern mountain
+
+- New worlds place the sea and furnished harbour west of the tree and the mountain temple east. The harbour's dock, moorings, dive cave and ray patrols now face the new coastline; the temple's approach still faces the tree.
+- The north ice and south desert stay where they were. Dev Inspect labels point to the declared directions of the current run.
+
+Issue: https://github.com/yeagob/sotano/issues/678
+
+#### Deployment notes
+
+No configuration changes or reset. New games use generation 53; v50–52 worlds keep their original terrain, location, practices, profile and unmodified saves. Versioned links and exported slots keep their generation.
+
+### #677 - Four skies along the roads beyond the Tree
+
+- A clear high sun builds over the desert, aurora curtains cross the ice sky, mountain ridges rise above a cloud deck, and the coast catches a low sunset in the water. Light and sky blend across the approaches.
+- The Tree's climb and the Sky realm remain separate. Mountain wind is a sight and sound, not a force. Earlier generation layouts keep their original weather.
+
+#### Deployment notes
+
+No deployment or save migration is required. The blended atmosphere is selected only at generation 53 and later.
+
+### #675 — Living flames on the Sun of the Sky
+
+- **Living solar flames (src/sky/render/sun.ts)**: the upper Sky reveals curved flames and rolling arcs as you climb; the first light, final jump and ending are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/675
+
+#### Deployment notes
+
+No deployment action required.
+
+### #675 - Let the Sky sun grow into view
+
+- **Solar approach (src/sky/render/sun.ts)**: the final Sun first appears as a distant point and grows gradually, instead of appearing at once. Its entrance and nearby appearance are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #674 — Frozen enemies and creatures turn frost white
+
+- **A frozen being is frost white (src/render/frost-tint.ts)**: while any projection, boss or creature is frozen, its body takes a frost-white coat with a faint cold glow; its eyes, sockets and marks keep their colours, so its shape and detail still read. The coat leaves the moment it thaws, stays steady if the freeze is renewed, and a hit still flashes over it. Only the frozen being changes.
+- **Sky creatures too (src/sky/render/creature-view.ts)**: a frozen deity or minion of the sky shows the same coat.
+
+Issue: https://github.com/yeagob/sotano/issues/674
+
+#### Deployment notes
+
+No deployment action required.
+
+### #666 — Ice guards chase through spires and announce distinct strikes
+
+- **Fight the ice wardens (src/entities/ice-giants.ts)**: wardens chase farther from their posts and stop where they lose you. They break untouched ice spires in their way but leave the castle and rebuilt ice obstacles intact. Their legs take half as much excavation, and a deep enough pit can topple an intact giant.
+- **Read the next attack (src/render/ice-giants-view.ts)**: look for a foot above a solid circle or a maul winding back above a broken ring. Each has a different warning sound. The eye sweep declares one line and never retargets; contact freezes you and rims the screen with frost.
+
+Issue: https://github.com/yeagob/sotano/issues/666
+
+#### Deployment notes
+
+No deployment action required. Existing runs, terrain generations, warden identities and lost blocks are preserved. Previously saved leg wounds above the new load limit become a fully cracked but intact support cube.
+
+### #666 - Smaller squads at the northern ice castle
+
+- **Ice wardens (src/entities/ice-giants.ts)**: a new run has five to ten guardians, with sentries covering both gates. Continuing an older run keeps all of its existing guardians and their injuries.
+
+Issue: https://github.com/yeagob/sotano/issues/666
+
+#### Deployment notes
+
+No deployment action required. No run or terrain generation reset; saved rosters and their identities remain unchanged.
+
+### #666 - Every ice-warden cube is equally tough
+
+- **Uniform ice hardness (src/entities/ice-giants.ts)**: Heads, bodies and equipment now take as many clean hits as the legs of the same warden. Cracks survive Continue. Only losing the legs' support or footing can topple a giant.
+
+Issue: https://github.com/yeagob/sotano/issues/666
+
+#### Deployment notes
+
+No deployment action required.
+
+### #666 - Structural ice giants guard the northern castle
+
+- **Ice-temple encounters (src/entities/ice-giants.ts)**: seven to twenty-one towering voxel guards patrol the castle approaches; two can physically block the gates. They crack and raise ice on footsteps, telegraph stomps and ice-maul strikes, and take turns charging a marked ground-sweeping eye beam. A late sprint or sidestep dodges the fast sweep; a miss can leave one ice voxel without blocking either entry. The seed gives them different silhouettes and very long, bent torsos. They can stand from nearly fourteen to over twenty-seven blocks tall when the terrain fits. Their spiked pauldrons, chipped crowns and breakable mauls share the actual voxel hit geometry. Break the load-bearing leg cubes to topple them; the three sizes now take 10, 20 or 50 base negative hits per leg cube, with visible cracking. Other body cubes retain their old resistance. There is no health bar or knockback.
+- **Continue (src/save/run-snapshot.ts)**: the roster and chosen sizes, partial leg wear, missing cubes, toppled guards and surviving sweep ice persist on eligible worlds; runs without the ice landmark are unaffected.
+
+Issue: https://github.com/yeagob/sotano/issues/666
+
+#### Deployment notes
+
+No deployment action required. The encounter activates only when the generator supplies the ice-temple landmark (#662).
+
+### #665 - A giant shark in the west harbour
+
+- Watch a giant shark circle in the open water past the quay. Slip by behind it or dodge the warned charge on your way to the flooded cave.
+- Both of the existing rays remain, and the cave, its reward and saved terrain are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/665
+
+#### Deployment notes
+
+No deployment or save migration action required. The shark visits the existing v53 west harbour, uses no saved fields and never changes the map.
+
+### #665 - Clean up the harbour ray silhouette
+
+- The reef ray's two glowing eyes no longer flicker into its head. Its two-step tail fits its swimming clearance so it does not poke through the reef while it turns or warns. Patrol, warning timing, damage and saved encounters are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #665 - Wu Wei at the harbour
+
+- Freediving is now Wu Wei. It keeps fourfold air and clearer water, while greatly improving swimming and adding moderate damage against submerged foes.
+- The existing reef rays are unchanged. You can avoid them and collect the practice without defeating them.
+
+Issue: https://github.com/yeagob/sotano/issues/665
+
+#### Deployment notes
+
+No deployment or save migration action required. Existing Freediving ownership and the landmark achievement are retained.
+
+### #665: A working harbour, locked house chests and life beneath the pier
+
+- The eastern boardwalk leads to eight furnished homes with berths, work corners and one locked chest each (`src/world/port-village.ts`).
+- Dive under the Wave Gate to find Freediving (Apnea) in a flooded cave. Collecting it fills the new four-times-larger breath reserve at once. It also clears the view underwater without changing the view above the surface.
+- Swim beyond the dock to encounter a territorial ray. It signals before charging, and cannot follow you out of the sea (`src/game/harbour-ray.ts`).
+
+Issue: https://github.com/yeagob/sotano/issues/665
+
+#### Deployment notes
+
+No configuration changes. Enable only with the new exterior-world generation and common locked-chest registration. Existing runs must reconstruct their original village, not adopt this layout or gain its new chests.
+
+### #663 - A summit labyrinth for the western mountain
+
+- A staged outdoor landmark expands the stone shrine into 49 climbing galleries with four open approaches, a star-stone altar and twelve spaces reserved for one-, two- and three-key chests.
+- Adds the summit pedestal anchor for the fixed Self-Efficacy reward. The temple keeps the capped towers and high lancets, with softer local-stone frames, occasional timber lintels, compacted-earth footings and traces of frost below skylights.
+
+Issue: https://github.com/yeagob/sotano/issues/663
+
+#### Deployment notes
+
+No deployment action required for this generator alone. It is not selected by existing worlds. Enable it only through the versioned outdoor-world and persistent keyed-chest integration; retain the old shrine when reconstructing older runs.
+
+### #662 - A doorless labyrinth in the northern ice
+
+- **Northern ice temple (src/world/ice-temple.ts)**: a seeded 55-by-55 ice maze with towering keeps, stone and obsidian framing, diamond accents on its highest spires, open portals at both ends and ten treasure alcoves for chests that take one, two or three keys. A separate altar holds Thought Stopping in v52, the practice that freezes projections struck by an intention. Guarding the Centre, the automatic freezing sphere, stays with the Koala.
+
+Issue: https://github.com/yeagob/sotano/issues/662
+
+#### Deployment notes
+
+Ship with the shared exterior-landmark registry, keyed chest persistence and historical-generation routing; the standalone geometry does not change older worlds.
+
+### #661 - Find the diamond castle in the worm desert
+
+A roofed diamond maze with four spires, a 48-block crown, nine locked gallery caches and three locked, terraced caches outside. The fortress stands above three diamond terraces, each three blocks high. Breach the sealed entrance at dune level and climb the internal stairs; keys are for the treasure, not for the gate. Mine diamond with normal tools (four times obsidian's health), lure a breach into a wall, or steer a tame worm through it. Unsupported sand falls in voxel ticks and remains terrain. Settling sand and the worm's cuts get distinct sound and dust. A player buried at eye level takes periodic solid-block damage until they get clear.
+
+Issue: https://github.com/yeagob/sotano/issues/661
+
+#### Deployment notes
+
+No storage-format migration. Coordinate the shared exterior registration and generation selector before releasing.
+
+### #658 - Affirmation works with positive breath
+
+- **Affirmation (src/combat/weapons.ts)**: a positive breath now places up to one block copy, even with multiple strands.
+
+Issue: https://github.com/yeagob/sotano/issues/658
+
+#### Deployment notes
+
+No deployment action required.
+
+### #649 - Slide down walls with a Body practice
+
+- **Wall slide (src/physics/wall-slide.ts)**: take up an optional practice on the tree branches that slows a fall when you lean into a wall, without granting a wall jump.
+
+Issue: https://github.com/yeagob/sotano/issues/649
+
+#### Deployment notes
+
+No deployment action required.
+
+### #648 — Tame the great worm by calming it, and meet it as a rising cobra
+
+- Taming the desert worm is now a measure of calm instead of a count of hits. Each positive intention on its head, fired from its head, calms it by its force; it is tame at 2000, and the calm never drains, also across saves.
+- Remember Breathing now calms the worm too, when its beam meets the head from above.
+- There is no calm bar: the worm shows its calm itself. For a few seconds after each good intention lands on its head from above, the joints between its plates shift from cold blue to gold; once tame, they stay gold.
+- When the worm is tamed, a card tells you clearly that it obeys you and how to ride it; while you steer, the top of the screen reads "Worm · it obeys you".
+- Blasts the worm swallows have their own count at the top of the screen ("Worm · blasts swallowed 1/3"). Each one reddens its head; three still kill it, and a worm that has swallowed one or two can still be tamed.
+- On a tame worm, pressing jump lifts its head a little more each time, up to a limit, and it sinks back. To step off, hold jump or crouch (C, R3, or the body button on touch, which appears while you ride).
+- The first time the worm surfaces in a run it always rises as a cobra and crushes; later surfacings open with either the cobra or its old leap.
+
+#### Deployment notes
+
+No configuration changes.
+
+### #641 — Remember Breathing no longer breaks loose cubes when positive
+
+- **Positive beam (src/combat/weapons.ts, src/game/game.ts)**: a loose cube on the path of a positive Remember Breathing beam is no longer destroyed. It is placed back into its cell when it touches a solid block, and otherwise pushed along the beam, as a positive intention does.
+- **Occam's Razor and One Clear Cut (src/combat/weapons.ts)**: with a positive intention, a loose cube in their cut is mended back into its cell or pushed, once per swing, and is no longer sliced or destroyed. A negative cut still destroys them.
+- **Bombs in the way (src/game/game.ts)**: a positive beam or cut pushes a bomb in its way and no longer sets it off.
+- **Negative beam (src/combat/weapons.ts)**: unchanged; a negative beam still destroys the loose cubes on its path.
+
+Issue: https://github.com/yeagob/sotano/issues/641
+
+#### Deployment notes
+
+No deployment action required.
+
+### #640 — Presences leave after their exchange
+
+- **The Child (src/content/presences/index.ts, src/game/game.ts)**: it leaves in the frame its gift appears; a refused gift keeps it.
+- **The Mender (src/content/presences/index.ts)**: it leaves once the Give is done.
+- **The Gardener (src/game/game.ts)**: it stays on a partial give, and leaves once all three materials are given. A Continue after that does not bring it back.
+- **The Cartographer (src/game/game.ts)**: it leaves on its chart when no secret is open on its floor; with a secret still open it stays until both are done.
+- **The Elder** is unchanged: it keeps its place.
+
+Issue: https://github.com/yeagob/sotano/issues/640
+
+#### Deployment notes
+
+No deployment action required.
+
+### #470 — The Elder's listening
+
+- **Listen in messages (src/game/hud.ts, src/content/presences/elder-story.ts)**: the Elder reads a page of the book as 3 to 7 messages. Each message is revealed letter by letter.
+- **Choose to stop (src/game/game.ts)**: two buttons, Stop listening (always there) and Continue listening (enabled 5 seconds after each message starts). Stopping ends the talk with nothing given.
+- **The reward waits for the last message**: it is given once the last message is heard, not when it first appears.
+- **Controls (index.html, docs/architecture/input/README.md)**: Enter, the pad A or a tap continues once enabled; Escape, the pad B or the button stops.
+
+Issue: https://github.com/yeagob/sotano/issues/470
+
+#### Deployment notes
+
+No deployment action required. A run that stopped the Elder mid-page resumes at the same message index on the new reading; the save format is unchanged.
+
+### #430 — Homeward Draught
+
+- **New potion (src/content/potions.ts, src/content/recipes.ts)**: the Homeward Draught, brewed from living root and root bark, or from a heart of an emotion pattern and living root. It is found in chests and crates like the other drinks.
+- **Going home (src/game/game.ts)**: drinking it asks first on an offer card ("Go back to the Roots?"); "Not yet" keeps the flask. A yes takes the player to the Roots, floor 0, from any floor, the surface, the tree, the sky or Totality, and the run goes on with its practices, hand, hearts, keys and active potions.
+- **No limit per run**: the flask is spent on each use, and it can be drunk again. It is refused and kept when a fight holds the room, during a transition, in the sandbox, and in the Roots already.
+- **Travel (src/content/travel.ts)**: the seam that moves the player to a named place, for the potions that follow it.
+
+Issue: https://github.com/yeagob/sotano/issues/430
+
+#### Deployment notes
+
+No deployment action required.
+
+### #398 — The Starlight Draught, and potion tiers
+
+- **A new potion, the Starlight Draught (src/content/potions.ts)**: drunk, it starts the star state for 30 seconds, as the star heart does. A second draught starts the 30 seconds again. It does not heal. Its vegan recipe is meteor glass with diamond; its beings recipe is a golden eagle heart with meteor glass.
+- **Every potion has a tier (src/content/potions.ts, src/content/tables/chests.ts, src/content/tables/crates.ts)**: chests find common potions most often and rare ones least; crates never give the rare ones.
+
+Issue: https://github.com/yeagob/sotano/issues/398
+
+#### Deployment notes
+
+Saves keep their flasks: no save-format change and no migration. Chests and crates may now give the Starlight Draught and the other potions, by their tier weights. No deployment action required.
+
+### #379 — The Art of Nourishment
+
+- **Learn another way to brew (src/content/items/art-of-nourishment.ts)**: discover a practice that opens a recipe book for brewing with plants and minerals.
+
+Issue: https://github.com/yeagob/sotano/issues/379
+
+#### Deployment notes
+
+No deployment action required.
+
+### #379 — Two laboratories in the giant tree
+
+- **Tree laboratories (src/world/tree.ts)**: New journeys can brew without a limit in the first trunk hall and the Leaves room at the top of the tree. Other laboratories keep their existing limits.
+
+Issue: https://github.com/yeagob/sotano/issues/379
+
+#### Deployment notes
+
+New runs use generation 55. Existing generations 50–54 remain replayable and retain their original world layouts and station limits; the new laboratories appear in new runs only. No manual migration is required.
+
+### #379 — The vegan book opens for good, an alembic on top of the tree, the Book of Secrets stays open
+
+- **The Art of Nourishment (src/content/items/art-of-nourishment.ts)**: earning Every Way Out or winning the Panda keeps the vegan recipe book open in every later run. It can still be found in the treasure chests as before.
+- **Alembic on top of the tree (src/world/tree.ts)**: a third alembic, with no brew limit, stands on the top pad of the star route, the last pad of the climb. No kitchen is placed in the tree.
+- **The Book of Secrets (src/content/items/bookofsecrets.ts)**: once you have held it, the Recipe Book stays open in every later run, without the book in hand.
+- **Generation 58 (src/core/seed.ts)**: new runs use generation 58, because the top alembic changes the stars. A code of generation 57 opens as a new code.
+
+Issue: https://github.com/yeagob/sotano/issues/379
+
+#### Deployment notes
+
+No deployment action required. Saves are not migrated: a profile gains the discovered practice when it earns the unlock, and an older save that already holds Every Way Out opens the vegan book on read. The generation is now 58 (`GEN_VERSION`, `src/core/seed.ts`): a code or versioned link of generation 57 is no longer replayed and opens as a new code, and a saved run of generation 57 is deleted when the game reads it. The save record and the run format keep their versions. The tree's top alembic changes the stars of runs in generations 55 to 58 for a run that has not yet grown that story. An unfinished run saved in generation 57 is kept, not offered: the game cannot validate it now, so it waits behind the replace question, as every other unreadable save does. The cloud sanctuaries (their gifts, their checkpoints and the sky route) keep working in generation 58.
+
+### #363 - Discover three exterior practices and finish the Roots' book
+
+- Earn a separate achievement from the fixed practice in each of the ice temple, the port and the mountain temple. Entering a zone is not enough.
+- Apnea refills your air when you collect it at its landmark source, after its new breath capacity takes effect.
+- The book keeps the tutorial, Turning Back and Nice (Naaiiss in Spanish); finishing the actual last page replaces milestones 54 and 100. If you already reached it in an older build, revisit all the Roots rooms while showing that page and then finish the run.
+
+Issue: https://github.com/yeagob/sotano/issues/363
+
+#### Deployment notes
+
+No configuration or saved-run format changes. Previously earned milestones on pages 54 and 100 remain as dated retired achievements and keep their mastery levels without counting toward current completion.
+
+### #361 — Four achievements for the main menu's categories, and one for each deity of the sky
+
+- **Nine Floors Beneath the Sun / Nueve pisos bajo el sol**: unlocked at 100% of Floors. Floors now also count the four Outer Void zones (the first time you stand in each) and the Sun (the ending of illumination), so the Floors percentage on the menu includes them; it has 27 floors instead of 22.
+- **No Boss Left Uncanonized / No queda jefe por canonizar**: unlocked at 100% of Bosses (every boss destroyed or turned to your side at least once).
+- **Knowledge Never Weighs Down the Kamino / El saber no ocupa Kamino**: unlocked at 100% of Practices.
+- **The Hearth's Compostela / La Compostela del fogón**: unlocked at 100% of Recipes.
+- The Bestiary has no new achievement: its 100% is already Know Thyself (bestiary.full).
+- Five new achievements, one per deity of the sky, unlocked the first time you win it (turn it to your side): **Wide Awake / Bien despierto** (the giant panda), **Holding On Lightly / Sostener sin aferrarse** (the koala), **The Weight Set Down / El peso en el suelo** (the elephant), **Pride at Rest / El orgullo descansa** (the lion), **The Wind Drops / Amaina el viento** (the horse).
+- The Bosses part of the percentage now counts 19: the 14 floor bosses and the 5 deities.
+- Two achievements are removed: **Down to the Roots / Hasta la raíz** (dying on the Roots' floor) and **Brick by Brick / Ladrillo a ladrillo** (1000 blocks placed). Mind Crafter stays. A save that earned them keeps them, but they no longer count toward mastery.
+- The achievements catalogue goes from 88 to 95 (four categories, five deities, two removed). Achievements already earned are kept.
+- The names are proposals and may change.
+
+Issue: https://github.com/yeagob/sotano/issues/361
+
+#### Deployment notes
+
+No deployment action required.
+
+### #359 — The sky's guardians speak when they are won
+
+- **What changed (src/sky/creatures/deities/words.ts)**: when the player wins one of the five sky deities, it speaks a short monologue of four lines on a card, once, in English and Spanish. Each one carries a plain ecological message: the panda for the forests, the koala for the air that trees make, the elephant for water, the lion for the soil, and the horse for the air everyone shares. The deity's toast and its gift still arrive as before.
+
+Issue: https://github.com/yeagob/sotano/issues/359
+
+#### Deployment notes
+
+No deployment action required.
+
+### #358 - The Recipe Book draws an icon for every ingredient
+
+- **Ingredients (src/game/recipe-book.ts)**: every part, material and offering named in the Recipe Book is drawn with its icon, not only written: the meals' parts, the presences' parts, the Trickster's red heart container, the echo's paths, the Plain Tonic's parts and each kind of a family's path up to its deepest part.
+- **Categories (src/game/recipe-book.ts)**: a category ingredient (a family, the Plain Tonic, a presence that takes any part) is drawn with the representative icons of its kinds; the words of the book stay the same.
+- **Art of Nourishment (src/game/recipe-book.ts)**: every material of the plant and mineral routes is drawn with its icon, and the book is tested for it.
+
+Issue: https://github.com/yeagob/sotano/issues/358
+
+#### Deployment notes
+
+No deployment action required.
+
+### #354 - Deathmaker
+
+- The desert worm kill achievement is displayed as Deathmaker (Hacedor de muerte in Spanish). Its unlock condition and already-earned progress are unchanged.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #347 — The Elixir of Choice: take any practice of the treasure, up to three stars
+
+- **Elixir of Choice (src/content/potions.ts, src/game/game.ts)**: a new rare elixir. Drunk, it asks which practice to take from the treasure; the chosen practice goes into the hand and the flask is used up. Practices with a rarity are never listed, nor are practices above three stars or practices that do not stack and are already held. Closing the card keeps the flask.
+- **Recipes (src/content/recipes.ts)**: the vegan recipe is a diamond, a cloud and an obsidian, in the Art of Nourishment book. The beings recipe is one flesh, one mind and one heart, each from a different creature of three places: the Backlog, a harbour ray or shark, and a mountain goat. It is in the Recipe Book.
+- **Practice chooser (src/items/pool.ts)**: the card that lists practices for the Discernment Elixir also lists the treasure for this elixir.
+- **Text (src/i18n/locales/en.ts, src/i18n/locales/es.ts)**: the name, the effect, the question and the refusals, in English and Spanish.
+
+Issue: https://github.com/yeagob/sotano/issues/347
+
+#### Deployment notes
+
+No deployment action required. Saves are not changed: the elixir is a new potion id, and old saves do not hold it. Chest and crate draws now include the elixir (a rare draw), so a seed's containers may hold a different drink from before.
+
+### #346 — The Discernment Elixir
+
+- **A new potion, the Discernment Elixir (src/content/potions.ts)**: drunk, it asks first. Its card lists every practice you hold that can be let go, one line each, the most recent first. Choose one and it is replaced by another practice drawn from the treasure, never the same one; if you held several copies, they become one copy of the new practice. Closing the card keeps the flask. With no practice that can go, in a sandbox, during a transition, or in a fight that seals a room, the flask is kept. Its vegan recipe is diamond with quicksilver ore and star stone; its beings recipe is an essence of a mind pattern, a heart of a will pattern and diamond. Chests can give it, as they give every potion.
+- **The held-practice chooser (src/game/hud.ts, src/game/game.ts)**: the Presence choice card can list any number of answers in one scrolling column, with the practice's name on each line. The Twinning and Reflecting elixirs will reuse it.
+
+Issue: https://github.com/yeagob/sotano/issues/346
+
+#### Deployment notes
+
+No deployment action required. Saves keep their practices and flasks as they are: no save-format change and no migration.
+
+### #345 — The Reconsidering Tincture
+
+- **A new potion, the Reconsidering Tincture (src/content/potions.ts)**: drunk, it asks first. Its card names the practice you gained last that can be let go, and "Let go" replaces it with a new practice from the treasure, never the same one. "Not yet" keeps the flask. With no practice that can go, the flask is kept. Its vegan recipe is dirt with quicksilver ore; its beings recipe is a mind of rumination with quicksilver ore. Chests and crates can give it, as they give every potion.
+- **The offer card can name a practice (src/game/hud.ts)**: the question on a card may name the practice it is about.
+
+Issue: https://github.com/yeagob/sotano/issues/345
+
+#### Deployment notes
+
+No deployment action required. Saves keep their practices and flasks as they are: no save-format change and no migration.
+
+### #344 — The Shedding Draught
+
+- **A new potion, the Shedding Draught (src/content/potions.ts)**: drunk, it asks first. Its card asks whether every practice you hold that can be let go is replaced, and "Let go" replaces each of them, one copy at a time, with a new practice from the treasure, never one of those let go in that drink. "Not yet" keeps the flask. The practices that cannot be let go stay, and you hold as many practices as before. With no practice that can go, the flask is kept. Its vegan recipe is old bark with quicksilver ore and young leaves; its beings recipe is a heart and a mind of a body pattern with quicksilver ore. Chests can give it, as they give every potion.
+- **The held-practice reroll core gains a per-copy loop (src/items/pool.ts)**: the Reconsidering Tincture's reroll now also serves the Shedding Draught, one copy at a time.
+
+Issue: https://github.com/yeagob/sotano/issues/344
+
+#### Deployment notes
+
+No deployment action required. Saves keep their practices and flasks as they are: no save-format change and no migration.
+
+### #343 — Fresh Eyes Tincture
+
+- **A new potion (src/content/potions.ts, src/content/recipes.ts)**: the Fresh Eyes Tincture, a mind tincture of the laboratory. Drinking it draws again every practice lying in the room you stand in, on a pedestal or on the floor, from that room's pool. Practices in your hand, in other rooms and in unopened chests stay as they are. Drinking one outside a room, or in a room with no practice to draw again, keeps the flask.
+- **Two recipes (src/content/recipes.ts)**: living root and quicksilver ore (the plant and mineral book); a mind of the Distraction lineage and quicksilver ore (the Recipe Book).
+- **Texts (src/i18n/locales/en.ts, src/i18n/locales/es.ts)**: the name, the effect and the refusals, in English and Spanish.
+
+Issue: https://github.com/yeagob/sotano/issues/343
+
+#### Deployment notes
+
+No deployment action required.
+
+### #342 - Practices stack, and every stat has a cap
+
+- Practices now stack: a practice you pick up again adds its effect once more, and it stays in the pools after you take it, so you can find it again.
+- Two copies of a practice that multiplies a stat add their steps: two copies of fire rate ×2 give ×3 (they gave ×4 before). A practice that lowers a stat still compounds, so two copies of ×0.7 give ×0.49.
+- Every stat has a limit now: luck stays between −10 and 30, and reach between 1 and 24 blocks. A final value is limited too.
+
+Issue: https://github.com/yeagob/sotano/issues/342
+
+#### Deployment notes
+
+No deployment action required. The change is automatic: saves keep their practices (a plain list of practices loads as before), and a run saved before this change gets its held stackable practices back into the pools when it is restored. Practices added later stack from their first copy unless they are marked as not stackable.
+
+### #327 — Gifts from allied projections
+
+- Projections that stay by your side through several sealed fights can toss you ingredients for an exchange or at a crafting station (`src/game/ally-gifts.ts`).
+
+Related: https://github.com/yeagob/sotano/issues/327
+
+#### Deployment notes
+
+No deployment action required. Existing runs resume; ally gift history is optional.
+
+### #326 - Ledge Grab
+
+A new body practice on the tree's branches catches near-miss jumps and falls. Move toward the edge to climb, or away to drop.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #320 - Debug commands switch achievements off for the current run
+
+What you already earned stays earned. Continue keeps the restriction, and a new run starts with achievements enabled.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #313 - Clearer Spiral Growth interactions
+
+- **Spiral Growth (src/content/items/spiralgrowth.ts)**: the description now explains that intention effects carry over to its strands.
+
+Issue: https://github.com/yeagob/sotano/issues/313
+
+#### Deployment notes
+
+No deployment action required.
+
+### #311 — The duplication draughts
+
+- **Two new potions, the Twinning Draught and the Reflecting Draught (src/content/potions.ts)**: each is drunk at once and gives one more copy of a practice for the rest of the run. Stackable practices only: a practice that does not stack, a rare one and one that no pool draws are never copied.
+- **The Twinning Draught** asks first. Its card lists every practice you hold that can be copied, the last one you took first and selected; choose one and you gain a copy of it. Closing the card keeps the flask. With nothing that can be copied, in a sandbox, or during a transition, the flask is kept.
+- **The Reflecting Draught** copies a practice lying in the room you stand in: a pedestal or a floor practice, the one you look at or else the nearest. The original stays where it lies. Outside a room, or with no copyable practice in the room, the flask is kept.
+- **Recipes (src/content/recipes.ts)**: the Twinning Draught is meteor glass, tin ore and quicksilver ore, or an essence of the Comparison lineage with meteor glass and tin ore. The Reflecting Draught is solar glass, tin ore and quicksilver ore, or an essence of the Comparison lineage with solar glass and quicksilver ore. Both are rare: chests can give them, crates never do.
+
+Issue: https://github.com/yeagob/sotano/issues/311
+
+#### Deployment notes
+
+No deployment action required. Saves keep their practices and flasks as they are: no save-format change and no migration.
+
+### #292 - A whole laboratory and a kitchen made for cooking
+
+- **Laboratory (src/world/floor.ts)**: the glass bulb and condenser stand side by side again. Either half uses the same ingredients and three brews.
+- **Kitchen (src/render/kitchen-model.ts)**: the odd-floor kitchen has its own open stewpot, ladle and wood-fired range. Meals and recipes are unchanged.
+
+Issue: https://github.com/yeagob/sotano/issues/292
+
+#### Deployment notes
+
+New runs use generation 51; existing generation-50 runs continue, import and resave with their original single-cell stations. Their ingredients, charges, player changes and unvisited floors stay in v50. Versioned v50 seed links still reproduce v50. An unsupported older slot is retained until its replacement is confirmed; achievements, mastery, settings and Polaroids are unaffected. No migration or configuration changes. Downgrading a v51 run to the v50 game is not supported.
+
+### #218 - Stars and berserkers break loose blocks
+
+- **Star hearts** (src/game/game.ts): while active, shatter loosely attached blocks touched from the side or above.
+- **Berserker hearts** (src/game/game.ts): also break blocks attached by two faces.
+
+Issue: https://github.com/yeagob/sotano/issues/218
+
+#### Deployment notes
+
+No deployment action required.
+
+### #217 - Three new pieces in exploration and fights
+
+- **Music (src/content/music/zones.ts)**: exploration can now play Between the Roots; ordinary encounters can play What Faces You; boss fights can play The Weight of the Threshold. Existing songs and encounter chances remain.
+- **Source archive (assets-source/music/)**: the four complete masters are archived separately without increasing the initial download or fetching music before play.
+
+Issue: https://github.com/yeagob/sotano/issues/217
+
+#### Deployment notes
+
+No configuration, secrets or save migration required.
+
+### #217 - Boss music for Outer Void encounters
+
+- The existing boss theme now plays for the hostile desert worm while engaging it, the Ice Giants while they attack or pursue you, and a real dive in the port. Walking through the area, wading, riding the worm and briefly breaking the surface do not restart the music.
+
+#### Deployment notes
+
+No deployment or save migration is required. The three situations share the existing music volume and mute settings.
+
+### #213 - Read projected panels more clearly
+
+- **The tutorial was changed (src/render/tablets.ts)**: positive intentions open a wall panel for reading; negative intentions make it less transparent.
+
+Issue: https://github.com/yeagob/sotano/issues/213
+
+#### Deployment notes
+
+No deployment action required.
+
+### #185 - Friendly actors respond to intentions
+
+- **Friendly intentions (src/entities/growth.ts)**: warm intentions reach and grow creatures and converted allies up to three times their original size, with a matching hitbox and clear feedback.
+- **Creature harm (src/game/game.ts)**: player-caused harm can release a friendly creature; a converted projection turns hostile before it can be released.
+- **Sky allies (src/sky/creatures/system.ts)**: converted guardians and minions grow with their hitboxes; hits flash visibly and safely push supported minions, without dealing damage or moving fixed guardians.
+
+Issue: https://github.com/yeagob/sotano/issues/185
+
+#### Deployment notes
+
+No deployment action required.
+
+### #183 — Star hearts and the touch practice give one effect
+
+- **Star hearts** (src/game/game.ts, `touchBlocks`): while the touch practice Exposure is held, the practice alone decides which blocks you touch are worn down, so a loose block no longer shatters at once because of the star. Without Exposure, the star still shatters loose blocks you touch, as before.
+- **Tests** (tests/star-loose-blocks.test.ts): the block under the feet is never touched; a jump into a loose block breaks it only while the star lasts; the star and Exposure together give one effect per block.
+
+Issue: https://github.com/yeagob/sotano/issues/183
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.4.2 · 2026-12-08
 

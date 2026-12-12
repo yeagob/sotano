@@ -1,6 +1,6 @@
 ---
 name: sotano-realms
-description: Realm discipline for The Roots. Use it EVERY time a new large zone, a dimension, a world the player passes into, or a first-start or loading screen is added or changed, and every time anything is built or released when the player changes world. One realm lives in memory at a time; entering one releases the previous before the next is built; the spinner is the only loading screen; the round-trip disposal test is mandatory. Also use sotano-art (anything visible), sotano-i18n (every word), sotano-controls (every verb in the new realm) and sotano-docs.
+description: Realm discipline for The Roots. Use it EVERY time a new large zone, a dimension, a world the player passes into, or a first-start or loading screen is added or changed, and every time anything is built or released when the player changes world. One realm lives in memory at a time; entering one releases the previous before the next is built; the shared loading overlay is the only loading screen; the round-trip disposal test is mandatory. Also use sotano-art (anything visible), sotano-i18n (every word), sotano-controls (every verb in the new realm) and sotano-docs.
 ---
 
 # The Roots realms skill
@@ -12,7 +12,7 @@ A **realm** is a world the player is in: the dungeon (the floors, the surface, t
 1. **One realm in memory.** Only the live realm's geometry, textures, sound and DOM exist. The run's own state (its voxels, pickups, actors, inventory) is data the game keeps; everything the leaving realm built to show itself is released.
 2. **Release before build.** Entering a realm releases the one that is live first, then builds the next. Never build the next and release the old one after.
 3. **Through the loader.** Every new large zone, dimension or first-start screen goes through the realm loader (`src/realms/loader.ts`, `RealmLoader.enter`). A realm is a `LiveRealm`: its kind and one `release()` that lets go of everything it made.
-4. **The spinner is the only loading screen.** `#loading` in `index.html`, shown and hidden by `pageSpinner()` (`src/realms/spinner.ts`). No words, no progress text, no art of its own; only a failure to start writes its message there (`app.failed`). A realm's own page (the dimension) uses the same ring.
+4. **One game loading overlay.** `#loading` in `index.html` shows the emblem and real completed startup milestones. Realm changes reuse it in indeterminate mode unless they have countable work. The dimension’s separate page keeps its own ring. See [REALMS](../../../docs/architecture/REALMS.md).
 5. **The run stands still** while a realm is built or while a realm of another page covers it: the game's frame returns at once (`Game.realmFrame`), and its sound is held (`suspendAudio`, `resumeAudio`).
 6. **The disposal test is mandatory.** A round trip (dungeon → new realm → dungeon, ten times) must not grow the count of geometries, textures, frames (DOM), message listeners or sound contexts (`tests/realm-roundtrip.test.ts`). A new realm adds its own case to that test before it ships.
 
@@ -29,7 +29,7 @@ A **realm** is a world the player is in: the dungeon (the floors, the surface, t
 ## 3. Never
 
 - Never keep the leaving realm's meshes hidden "for later": release them; the voxels are enough to build them again.
-- Never add a second loading screen, a text loader or a progress bar.
+- Never add a second game loading screen or fake progress with a timer.
 - Never let the game simulate under a realm that covers it.
 - Never ship a realm without its round-trip case.
 

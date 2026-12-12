@@ -157,22 +157,40 @@ describe('rooms as carved, with their real doors (L3c)', () => {
 });
 
 describe('big rooms and the great pit (L3a, L3b)', () => {
-  it('floor 5 ends in a wide crown whose 4×4 shaft lands in the centre of the start room of floor 6', async () => {
+  it('the fifth crown opens only its round seal and drops onto a dry sixth-floor landing', async () => {
     const { buildRun } = await import('./helpers');
-    const { openHole } = await import('../src/world/floor');
+    const { holeContains, openHole } = await import('../src/world/floor');
     for (const seed of [3, 9, 27]) {
-      const run = buildRun(seed, 7);
-      const f5 = run.floors[5], f6 = run.floors[6];
-      const crown = f5.rooms.find(r => r.type === 'boss')!;
-      expect(crown.w, 'the crown spans two cells').toBe(28);
-      expect(f5.hole!.size).toBe(4);
-      openHole(run.w, f5.hole!);
-      const start = f6.rooms.find(r => r.type === 'start')!;
-      for (let dz = 0; dz < 4; dz++) for (let dx = 0; dx < 4; dx++) {
-        const x = f5.hole!.x + dx, z = f5.hole!.z + dz;
-        expect(x >= start.x0 && x < start.x0 + start.w && z >= start.z0 && z < start.z0 + start.d).toBe(true);
-        expect(run.w.get(x, start.y0, z)).toBe(AIR);
+      const { w, floors } = buildRun(seed, 7);
+      const f5 = floors[5], f6 = floors[6], hole = f5.hole!;
+      const temple = f5.rooms.find(r => r.type === 'boss')!;
+      expect(temple).toMatchObject({ template: 'central-temple', w: 43, d: 25 });
+      expect(hole).toMatchObject({ size: 11, shape: 'circle' });
+      const cx = hole.x + 5, cz = hole.z + 5;
+      const start = f6.rooms[f6.plan.start];
+      expect([cx, cz]).toEqual([start.hx + 6, start.hz + 3]);
+      expect(w.get(cx, hole.yTop, cz - 3)).toBe(MAT.obsidian);
+      expect(w.get(cx, hole.yTop, cz + 3)).toBe(MAT.palestone);
+      openHole(w, hole);
+      for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) {
+        const x = cx + dx, z = cz + dz;
+        expect(w.get(x, hole.yTop, z) === AIR).toBe(holeContains(hole, x, z));
+        if (!holeContains(hole, x, z) || Math.abs(dz) > 3) continue;
+        for (let y = start.y0; y <= hole.yTop; y++) expect(w.get(x, y, z)).toBe(AIR);
+        expect(w.get(x, start.y0 - 1, z)).toBe(MAT.flagstone);
+        expect(w.elemAt(x, start.y0, z)).toBe(0);
       }
+    }
+  });
+
+  it('replays the older two-cell crown, its square shaft and its landing', async () => {
+    const { buildRun } = await import('./helpers');
+    for (const generation of [50, 56, 57]) {
+      const { floors } = buildRun(42, 7, undefined, {generation});
+      const f = floors[5], start = floors[6].rooms[floors[6].plan.start];
+      expect(f.rooms.find(r => r.type === 'boss')).toMatchObject({template:'abyss', w:28, d:7});
+      expect(f.hole).toMatchObject({size:4, x:start.hx + 5, z:start.hz + 2});
+      expect(f.hole?.shape).toBeUndefined();
     }
   });
 

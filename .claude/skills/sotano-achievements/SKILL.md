@@ -14,12 +14,12 @@ Design, for depth: [ACHIEVEMENTS](../../../docs/design/built/progression/ACHIEVE
 ## 1. The owner's rules (binding)
 
 - **One achievement is one mastery level**, earned in any order, kept between runs. The level is the count of unlocked catalogue ids, **capped at 100**.
-- **78 exist (the register is #363; the list is in ACHIEVEMENTS §1). The other 22 are pending in GitHub issue #179** and enter only when the owner defines them. **Never invent criteria**, never add a placeholder entry "to fill the slot". If an idea comes up, write it in #179 and ask.
+- **97 active definitions** (the register is #363); the remaining 3 slots are pending in #179. A deity of the sky has one achievement, `sky.<animal>.won` on `deityWon` (it cannot be destroyed); the five count in the completion's bosses part (#361). Only the owner defines new criteria.
 - **Every first time counts**, several in one run too.
 - **A boss has two achievements: destroyed and turned to your side.** A player who only converts gets only the conversion one. The Shadow's own ending (stillness) counts as conversion.
 - **A meditation counts when completed** (never the quick reward, never a cancel), **three times per meditation, counted across runs**, and only from a Sanctuary a Boundary opened (the Roots' chest or a vault's).
 - **First potion brewed; first meal cooked.**
-- **Book pages: 7** (the first page of the hidden book), **54 ("Lucky Number"), 69 ("Nice"), 100.** A page achievement cannot be earned until the book has that many pages: the page never advances past the last page of the files (`RootsBook.endRun`), so `pageReached` never carries a page the book does not have.
+- **Book:** the tutorial ends at the title page (page 7); Turning Back and Nice/Naaiiss (page 69) stay; the whole book counts once when a normal run advances to its real final page. Retired milestones 54 and 100 cannot be earned anew; grandfather their old dates and mastery but never count them for current completion.
 - **The notice** shows the achievement's name, its description (what the achievement does) and the mastery level "of 100". It does **not** show what the Roots gain (owner, 2026-11-14, issue #191): the gain lines stay in the data (`gainsAt`, `gainText`) for a place that shows them later. It is the corner **Achievement notice** of `sotano-popups` §2: not blocking, no input, 5 s (7 s for a long description).
 - **Names carry meaning** (`sotano-lore`): they name what the moment means, not the mechanic.
 - **Out of scope, tracked elsewhere:** sky-plant first clears, the unlockables of issue #113. The completion percentage of issue #180 (COMPLETION.md) feeds one achievement, `completion.full`, through the `completionFull` event. The bestiary's variations (issue #360, COMPLETION.md §2) feed `bestiary.full` through `bestiaryComplete`, emitted from `Game.showCompletion` like `completionFull`.
@@ -31,7 +31,7 @@ Design, for depth: [ACHIEVEMENTS](../../../docs/design/built/progression/ACHIEVE
 | The catalogue | [src/content/achievements.ts](../../../src/content/achievements.ts) | `ACHIEVEMENTS` (entries), `ACHIEVEMENT_EVENTS` (events it may listen to), `ACHIEVEMENT_BOSSES`, `ACHIEVEMENT_MEDITATIONS`, `ACHIEVEMENT_CAP = 100` |
 | The tracker (pure) | [src/game/achievements.ts](../../../src/game/achievements.ts) | `matches`, `track`, `isUnlocked`, `mastery`, `catalogueErrors` |
 | The session keeper | [src/game/achievement-keeper.ts](../../../src/game/achievement-keeper.ts) | `AchievementKeeper` (track, save at once, queue notices), `sittingPayload`, `noticeKeys`, `gainText`, `tollMayOpen` |
-| The events | [src/game/events.ts](../../../src/game/events.ts) `GameEvents` | `bossOvercome`, `meditationComplete`, `brew`, `cook`, `pageReached` |
+| The events | [src/game/events.ts](../../../src/game/events.ts) `GameEvents` | `bossOvercome`, `meditationComplete`, `brew`, `cook`, `pageReached`, `treeReconciled` |
 | Listening and the card | `src/game/game.ts` | `listenAchievements`, `achieved`, `showAchievement`, `presentAchievement` |
 | The save | [src/game/meta.ts](../../../src/game/meta.ts) | `achievements: { id: unlock time }`, `counts: { id: n }` in the version 2 record |
 | The menu's Achievements section (#503) | [src/game/achievements-view.ts](../../../src/game/achievements-view.ts), `achievements-page.ts`, `achievements-page.css` | Reads the record only: `N / 100`, earned rows (name, unlock time, condition), a `?` slot per locked level. Never tracks or writes |

@@ -86,6 +86,7 @@ export async function resumeSaved(s: RunSnapshot, deps: { game: FlowGame; autosa
   if (origin === 'import' && runUnderWay && !autosave.saveNow(game)) return { ok: false, touched: false, restored: false };
   const first = attempt(game, s);
   if (first.ok) {
+    if (origin === 'import') autosave.allowReplacingOlder();
     autosave.adopt(s);
     return { ok: true };
   }

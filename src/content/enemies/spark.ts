@@ -19,7 +19,7 @@ const arc: Behaviour = {
 
 export default defineEnemy({
   id: 'spark',
-  name: 'Spark',
+  name: 'Startle',
   pattern: 'Is that? What was that?',
   hp: 24,
   speed: 1.5,

@@ -13,16 +13,17 @@ import { CHAKRAS_ALL_ACHIEVEMENT } from './chakras';
  * The events the catalogue listens to, all declared in GameEvents (game/events.ts): `pageReached` (the current page of the
  * Roots' book at a run's end, emitted by `Game.endRoots`), `bossOvercome`, `meditationComplete`, `cook`, `brew`, and the
  * five of #179: `playerDied`, `surfaceEnter`, `blockPlaced`, `bookBack`, `bedrockTouch` (all React only), and
- * `completionFull`, emitted once when the completion percentage reaches 100 (COMPLETION.md §8), and the three of the
+ * `completionFull`, emitted once when the completion percentage reaches 100 (COMPLETION.md §8), `completionPart`, emitted
+ * once when a category of the percentage (floors, bosses, practices, recipes) reaches 100 (issue #361), and the three of the
  * block, projection and chakra achievements: `projectionConverted`, `projectionDestroyed` and `synergyOn`, and the
  * presences' first exchange, `presenceMet` (one per presence, the codex's rule), `branchPracticesAll`, the six practices
  * of the giant tree's branches held in one run (#329), the ending of illumination, `illumination` (issue #351, once
  * per run when the Sun's light is full), and `bestiaryComplete`, emitted once when every variation of every projection
  * has been seen (COMPLETION.md §2, issue #360), and `wormDismount`, the player stepping off the deep desert's worm after
  * calming it, and `wormKilled`, its death by the third explosion in its mouth (issue #354), and `chakrasAll`, the seven
- * chakra achievements unlocked (issue #362).
+ * chakra achievements unlocked (issue #362), and `deityWon`, a deity of the sky won (issue #361).
  */
-export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull'] as const;
+export const ACHIEVEMENT_EVENTS = ['bossOvercome', 'meditationComplete', 'brew', 'cook', 'pageReached', 'playerDied', 'surfaceEnter', 'blockPlaced', 'bookBack', 'bedrockTouch', 'treeStory', 'completionFull', 'projectionConverted', 'projectionDestroyed', 'synergyOn', 'presenceMet', 'branchPracticesAll', 'illumination', 'bestiaryComplete', 'wormDismount', 'wormKilled', 'chakrasAll', 'photoPanelFull', 'outerPracticeCollected', 'journeyCloudGlide', 'egoForgiven', 'egoResolved', 'completionPart', 'deityWon', 'treeReconciled'] as const;
 export type AchievementEvent = (typeof ACHIEVEMENT_EVENTS)[number];
 
 export type WhereValue = string | number | boolean | readonly (string | number)[];
@@ -45,6 +46,13 @@ export const ACHIEVEMENT_BOSSES = [
   'verdict', 'grudge', 'old-rule', 'furnace', 'impostor', 'many-faces', 'shadow',
 ] as const;
 
+/**
+ * The deities of the sky in the catalogue: the keys of DEITIES (src/sky/creatures/deities). A deity takes no harm and is
+ * only won (turned to your side), so each has one entry, `sky.<animal>.won` (issue #361). They count in the completion's
+ * bosses part beside the 14 floor bosses.
+ */
+export const ACHIEVEMENT_DEITIES = ['panda', 'koala', 'elephant', 'lion', 'horse'] as const;
+
 /** The meditations of the catalogue: the scene ids of src/content/presences/meditations.ts. */
 export const ACHIEVEMENT_MEDITATIONS = ['ground', 'dusk', 'night', 'box', 'warm', 'river'] as const;
 
@@ -56,6 +64,9 @@ export const COMPLETION_ACHIEVEMENT = 'completion.full';
 
 /** The bestiary's achievement (issue #360): every variation of every projection seen (completion.ts `bestiaryComplete`). */
 export const BESTIARY_ACHIEVEMENT = 'bestiary.full';
+
+/** Kept only for profiles that already earned them. Not unlockable or required for current completion. */
+export const RETIRED_BOOK_ACHIEVEMENTS = ['book.page.54', 'book.page.100'] as const;
 
 export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // Bosses destroyed: their health reaches zero (14).
@@ -95,6 +106,14 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // level is capped at 100, so the list holds every level from 99 (1).
   { id: 'boss.shadow.max-difficulty', on: 'bossOvercome', where: { boss: 'shadow', mastery: [99, 100] } },
 
+  // The deities of the sky won: negative intentions never touch them, so winning (turning one to your side) is their one
+  // way down, the owner's "derrota" (issue #361) (5).
+  { id: 'sky.panda.won', on: 'deityWon', where: { animal: 'panda' } },
+  { id: 'sky.koala.won', on: 'deityWon', where: { animal: 'koala' } },
+  { id: 'sky.elephant.won', on: 'deityWon', where: { animal: 'elephant' } },
+  { id: 'sky.lion.won', on: 'deityWon', where: { animal: 'lion' } },
+  { id: 'sky.horse.won', on: 'deityWon', where: { animal: 'horse' } },
+
   // Meditations: a sitting completed three times, across runs (6).
   { id: 'meditation.ground', on: 'meditationComplete', where: { meditation: 'ground' }, times: 3 },
   { id: 'meditation.dusk', on: 'meditationComplete', where: { meditation: 'dusk' }, times: 3 },
@@ -105,33 +124,43 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // Meditation time: the sittings finished, from any Boundary, added up across runs to an hour (3600 s).
   { id: 'meditation.hour', on: 'meditationComplete', amount: 'seconds', times: 3600 },
 
-  // Stations: the first potion brewed, the first meal cooked (2).
+  // Stations: the first potion brewed, the first meal cooked, the Rebirth Draught brewed by either recipe (3).
   { id: 'brew.first', on: 'brew' },
   { id: 'cook.first', on: 'cook' },
+  { id: 'brew.rebirth', on: 'brew', where: { potion: 'rebirth-draught' } },
 
-  // Book pages: the Roots' book reached at a page number (4). Pages 54, 69 and 100 need that many pages in the book.
-  { id: 'book.page.7', on: 'pageReached', where: { page: 7 } }, // FIRST_BOOK_PAGE (the title page of the book)
-  { id: 'book.page.54', on: 'pageReached', where: { page: 54 } },
+  // Keep the original tutorial ID; a genuine advance or full review at the actual last page can complete the book.
+  { id: 'book.page.7', on: 'pageReached', where: { page: 7 } },
+  { id: 'book.complete', on: 'pageReached', where: { final: true } },
   { id: 'book.page.69', on: 'pageReached', where: { page: 69 } },
-  { id: 'book.page.100', on: 'pageReached', where: { page: 100 } },
 
-  // The Roots and the way up: a death on the Roots' band (0), a climb from the Roots into the surface, into the crown (3).
-  { id: 'death.roots', on: 'playerDied', where: { floor: 0 } },
+  // Physical acquisition of each landmark's exclusive practice, never entry or a generic item gain.
+  { id: 'landmark.ice', on: 'outerPracticeCollected', where: { source: 'ice:thoughtstopping', item: 'thoughtstopping' } },
+  { id: 'landmark.port', on: 'outerPracticeCollected', where: { source: 'port:freediving', item: 'freediving' } },
+  { id: 'landmark.mountain', on: 'outerPracticeCollected', where: { source: 'mountain:selfefficacy', item: 'selfefficacy' } },
+  { id: 'landmark.desert.journey', on: 'outerPracticeCollected', where: { source: 'desert:journey', item: 'journey' } },
+  { id: 'journey.cloud', on: 'journeyCloudGlide' },
+
+  // The way up: a climb from the Roots into the surface, into the crown (2). `death.roots` was removed (issue #361).
   { id: 'climb.surface', on: 'surfaceEnter', where: { from: 0 } },
   { id: 'climb.crown', on: 'treeStory', where: { story: 'canopy' } },
 
   // Mind Crafter: 1000 blocks placed after the first pact with the Listener, counted across runs (1).
   { id: 'mind.crafter', on: 'blockPlaced', where: { afterPact: true }, times: 1000 },
 
-  // The tutorial book turned back a page, and bedrock touched on any side (2).
+  // The tutorial's backward turn remains, and bedrock touched on any side.
   { id: 'book.back', on: 'bookBack' },
   { id: 'bedrock.touch', on: 'bedrockTouch' },
 
   // The whole game: the completion percentage reaches 100 (COMPLETION.md §8). Name and text proposed, pending the owner's name.
   { id: COMPLETION_ACHIEVEMENT, on: 'completionFull' },
 
-  // Blocks placed from the hand, 1000 times across runs, whatever the pact: beside mind.crafter, which counts after it (1).
-  { id: 'blocks.placed', on: 'blockPlaced', times: 1000 },
+  // The four categories of the main menu at 100% (issue #361, COMPLETION.md §8): each unlocks when its part of the
+  // percentage reaches 100 (`completionPart`, `part` names it). The bestiary has none: `bestiary.full` is its achievement (#360).
+  { id: 'completion.floors', on: 'completionPart', where: { part: 'floors' } },
+  { id: 'completion.bosses', on: 'completionPart', where: { part: 'bosses' } },
+  { id: 'completion.practices', on: 'completionPart', where: { part: 'practices' } },
+  { id: 'completion.recipes', on: 'completionPart', where: { part: 'recipes' } },
 
   // Ordinary projections only (`boss: false`): the bosses have their own achievements. Turned to your side, and destroyed
   // (health to zero by harm), 100 times each across runs (2).
@@ -171,6 +200,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   { id: 'tree.branches.all', on: 'branchPracticesAll' },
   // The ending of illumination: the last platform carried the player into the Sun (issue #351, the owner's direction) (1).
   { id: 'sun.illumination', on: 'illumination' },
+  { id: 'ego.forgiven', on: 'egoForgiven' },
+  { id: 'ego.only-love-is-real', on: 'egoResolved' },
   // The bestiary complete: every projection seen in Black, Yellow and Red, hostile and as an ally (issue #360) (1).
   { id: BESTIARY_ACHIEVEMENT, on: 'bestiaryComplete' },
   // The deep desert's worm: stepping off it after calming it (issue #354, the owner's criterion: the dismount, not the
@@ -179,6 +210,8 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   // The deep desert's worm, the other way: killing it with three explosions in its mouth (issue #354, the owner's
   // criterion). One of the two in a run: a worm that gave its dismount cannot be killed, and a dead one gives none (1).
   { id: 'desert.worm.slain', on: 'wormKilled' },
+  { id: 'tree.one-voice', on: 'treeReconciled', where: { kind: 'floor' } },
+  { id: 'tree.yin-yang', on: 'treeReconciled', where: { kind: 'five-bosses' } },
   { id: 'photos.panel.full', on: 'photoPanelFull' },
 ];
 

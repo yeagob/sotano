@@ -9,7 +9,7 @@ export default defineItem({
   id: 'prescience',
   name: 'Prescience',
   description: 'Whoever has ridden the great worm learns to read what has not yet risen out of the sand: the shape of a place before you walk it, and what it keeps for you.',
-  effect: 'Every floor\'s map shows all of its rooms from the start, the vaults behind their hard walls included, and a gold mark on every room that holds a practice (on a pedestal, in a chest, or laid by the Roots). Unique: only the worm of the deep desert gives it.',
+  effect: 'Every floor\'s map shows all of its rooms from the start, the vaults behind their hard walls included, and a gold mark on every room that holds a practice (on a pedestal, in a chest, or laid by the Roots). Outside, the compass points to the three castles, the harbour, and the way back to the tree. Unique: only the worm of the deep desert gives it.',
   inspiredBy: 'Frank Herbert, Dune (1965): the prescience the desert gives',
   pools: { secret: 1 },
   rarity: 'unique',

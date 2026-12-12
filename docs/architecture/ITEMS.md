@@ -82,6 +82,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 |---|---|
 | `damage` (to actors), `mining` (to blocks, absolute: separate from damage), `fireRate`, `shotSpeed`, `range`, `gravity`, `size` | Intentions |
 | `moveSpeed`, `jump` | Movement |
+| `sandTravel` | Flag (0 or 1) enabling the sweep-checked Journey displacement, natural steps and low crest hop on dry surface desert sand or permanent native cloud in the Sky below Totality. Does not change the stored walking or aerial speed, grant an ordinary jump event, or affect the Shadow. |
 | `airJumps` | Jumps you may make in the air before landing (0 by default, at most 3, floored: the first Triple Jump copy gives two, the second one more, a third none; the Double Jump gives 1, within the same cap of 3); each climbs the ladder `[1, 2, 8, 16]` of `physics/jump.ts` (SKY.md §9; the 16 is the fourth jump, reached only with three air jumps) |
 | `wallJumps` | The last of the `airJumps` that need a solid block touching your side (0 by default, at most 3, floored; the Wall Jump adds one per copy, [WALL-JUMP.md](../design/built/practices/body/WALL-JUMP.md)) |
 | `reach` | How far you can place blocks |
@@ -106,7 +107,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `prescience` | Flag (0 or 1): the minimap shows every room of the floor and a gold mark on each room that holds a practice. `Hud.updateMap` reads it and `Hud.drawMap` draws through `knownRooms` and `practiceRooms` (`game/minimap.ts`). Given by Prescience ([PRESCIENCE](../design/not-built/practices/PRESCIENCE.md)); not echoable (its only pool is `secret`) |
 | `triad`, `spiral` | Flags (0 or 1) that give each intention a formation of three strands (`IntentSpec.formation`, built by `intentFromStats`): a triangle that widens over the flight, and a helix that turns. See [practices](../design/not-built/practices/README.md) |
 
-`value = clamp((base + Σ add) × Π mul, min, max)`, then `final` overrides. A stat is never mutated in place, so removing an item can't leave residue. The stats panel (Tab) shows all of them; the pickup banner shows exactly what changed.
+`value = clamp((base + Σ add) × Π mul, min, max)`, then `final` overrides and is clamped too. The multipliers of one practice's held copies are one step each: copies above 1 add their increments (two ×2 give ×3), copies below 1 compound (two ×0.7 give ×0.49). Every stat has a cap in `STAT_LIMITS` (STACKING-DEFAULT). A stat is never mutated in place, so removing an item can't leave residue. The stats panel (Tab) shows all of them; the pickup banner shows exactly what changed. Each modifier in the pause menu’s practice detail shows its icon, the same localized stat name as the stats panel, and the unchanged value.
 
 ### Events (`src/game/events.ts`)
 
@@ -163,6 +164,7 @@ To make *everything* modifiable, the rule for the core code is: **any behaviour 
 | `illumination` | — (react) | the ending of illumination's card shows, once per run (`friends`, the run's befriended beings); the achievement `sun.illumination` |
 | `presenceMet` | — (react) | a presence is met for the first time on its enemy: its first exchange is done (`presence`, its id); the presences' achievements |
 | `wormDismount` | — (react) | the player stepped off the deep desert's tame worm onto the ground, once per run (`warmth`, the positive intentions its head took); the achievement `desert.worm.ridden` and the gift of Prescience ([WORM](../design/built/levels/worm-desert/WORM.md)) |
+| `journeyCloudGlide` | — (react) | Journey actually moves across eligible solid Sky cloud; never merely standing or acquiring the practice. |
 | `photoPanelFull` | — (react) | the photo wall of the Roots holds 24 photos after a shot of the Instant Camera (`photos`, the count); the achievement `photos.panel.full` ([PHOTOS](../design/built/levels/roots/PHOTOS.md)) |
 | `wormKilled` | — (react) | the deep desert's worm died of the third explosion in its mouth, once per run (`blasts`, the explosions it swallowed); the achievement `desert.worm.slain`. The game then lays Cut Ties with Toxic Relationships on a pedestal by the mouth (`wormReward` in `src/game/worm-rewards.ts`) ([WORM](../design/built/levels/worm-desert/WORM.md)) |
 
@@ -233,10 +235,10 @@ on gain / lose / restore / new floor:
 
 - Every held copy is an `ItemInstance { uid, def }`; the uid is stable for the life of the copy.
 - Only sources the inventory installed are removed. Effects from other sources (a room aura, a curse, a timed buff) on the same stat sheet and bus survive pickups.
-- **Potions** are such a source. A drunk potion's stat modifiers sit on the same stat sheet under `potion:<id>`, one source per potion, installed and removed by `PotionEffects` (`src/game/potion-effects.ts`), never by the inventory. Drinking an active potion again replaces its source and refreshes its count. A potion counted in rooms loses one room per sealed room cleared (never per challenge wave); every potion ends on the next floor entry; a new run clears them all. Potions have no hooks yet: the Questioning Tincture's lock is read by the core at the door and the chest. The Rebirth Draught (`rebirth: true`) is the one potion the core treats apart: drinking it opens the offer card (`Game.askRebirth`), no `drink` event is emitted for it, and a yes starts a new run that keeps the held practices through `Inventory.serialize()`/`restore()`, never through `onGain` (`docs/design/built/practices/potions/IN-HAND-AND-REBIRTH.md`).
+- **Potions** are such a source. A drunk potion's stat modifiers sit on the same stat sheet under `potion:<id>`, one source per potion, installed and removed by `PotionEffects` (`src/game/potion-effects.ts`), never by the inventory. Drinking an active potion again replaces its source and refreshes its count. Each timed potion lasts active gameplay seconds independently of room and floor transitions; a new run clears them all. Remaining and total time persist in the run save. Potions have no hooks yet: the Questioning Tincture's lock is read by the core at the door and the chest. The Rebirth Draught (`rebirth: true`) is the one potion the core treats apart: drinking it opens the offer card (`Game.askRebirth`), no `drink` event is emitted for it, and a yes starts a new run that keeps the held practices through `Inventory.serialize()`/`restore()`, never through `onGain` (`docs/design/built/practices/potions/IN-HAND-AND-REBIRTH.md`).
 - `onGain` runs once, from `gain()`. Rebuilds and restores never run it again.
 - `gain()` returns the stat diff and the synergies that just switched on; the HUD shows both in the pickup banner.
-- Picking up a duplicate is allowed (two instances, stats stack).
+- Picking up a duplicate is allowed (two instances, stats stack). A practice stacks by default: only `stackable: false` marks one held at most once (`isStackable`, `src/items/types.ts`). A stackable practice stays in the pools once gained (`ItemPools.gained`); a single one leaves them. See [STACKING](../design/built/practices/STACKING.md).
 
 ## 7. Storing
 

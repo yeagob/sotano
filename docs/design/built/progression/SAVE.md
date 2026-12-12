@@ -20,6 +20,7 @@ interface MetaState {
   firsts?: {                          // first-time records of the completion percentage (COMPLETION.md); absent until one is made
     floors: string[]; practices: string[]; bestiary: string[]; recipes: string[];
   };
+  alliedRooms?: string[]; // fixed Tree cells, keyed by floor/gx/gz; union across tabs
   bosses?: Record<string, { allied: boolean; at: number }>;  // each boss the player left on their side (true) or turned hostile again (false), with the time of that word (issue #537); absent means every boss is hostile
 }
 ```
@@ -27,6 +28,7 @@ interface MetaState {
 - `bosses` is optional and added without a version bump (issue #537): a record without it reads as no boss allied, and nothing already saved is lost. It keeps only the bosses the player has changed. A boss persuaded stays allied in every later run; a boss turned hostile again is recorded as hostile at once. Each boss is kept on its own.
 - `firsts.bestiary` holds a projection as its variations, `<projection>:<tier>` and `<projection>:<tier>:ally` (issue #360, [COMPLETION](COMPLETION.md) §2); an older bare projection id reads as its Black hostile variation. No version bump: they are strings like the other ids.
 - `firsts` is optional and added without a version bump: a record without it reads as none, and nothing already saved is lost. Its ids are only ever added (a union on merge).
+- `firsts.practices` also holds `art-of-nourishment` once Every Way Out (`tree.branches.all`) is unlocked or the Panda is won, and `bookofsecrets` once held (issue #379). No version bump: they are ids like the others.
 
 - The **mastery level** is not stored: it is computed from `achievements` ([MASTERY](MASTERY.md)).
 - The **shown page** (browsing) is not stored.

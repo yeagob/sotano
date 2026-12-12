@@ -3,7 +3,7 @@
 // It touches no game state, no DOM and no save: the caller writes `state` into the save record (SAVE.md §3).
 // It takes the event by name, so it stays independent of GameEvents; the session keeper (achievement-keeper.ts) feeds it.
 
-import { ACHIEVEMENTS, ACHIEVEMENT_CAP, ACHIEVEMENT_EVENTS, type AchievementDef } from '../content/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_CAP, ACHIEVEMENT_EVENTS, RETIRED_BOOK_ACHIEVEMENTS, type AchievementDef } from '../content/achievements';
 
 /** The payload of an event: the fields a `where` clause can name. */
 export type Payload = Readonly<Record<string, unknown>>;
@@ -86,11 +86,14 @@ export function isUnlocked(state: Pick<AchievementState, 'achievements'>, id: st
 
 /**
  * The Roots' mastery level: the number of unlocked ids that exist in the catalogue, capped at ACHIEVEMENT_CAP.
- * Ids the catalogue no longer has are kept in the save and not counted. Computed, never stored.
+ * Earned retired book milestones keep their mastery level; other unknown ids do not count. Computed, never stored.
  */
 export function mastery(state: Pick<AchievementState, 'achievements'>, catalogue: readonly AchievementDef[] = ACHIEVEMENTS): number {
   let n = 0;
   for (const def of catalogue) if (has(state.achievements, def.id)) n++;
+  if (catalogue === ACHIEVEMENTS) {
+    for (const id of RETIRED_BOOK_ACHIEVEMENTS) if (has(state.achievements, id)) n++;
+  }
   return Math.min(ACHIEVEMENT_CAP, n);
 }
 

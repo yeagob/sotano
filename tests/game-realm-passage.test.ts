@@ -253,14 +253,14 @@ describe('the touch router reaches sky creatures (SKY.md §5.7)', () => {
     expect(c.touches).toHaveLength(0);
   });
 
-  it('a love explosion gives one warm touch per deity in range, and none out of range', () => {
+  it.each(['bomb', 'missile'])('a positive %s routes one warm blast touch per deity in range', source => {
     const rig = skyRig();
     const c = creatures([BOX9, { id: 10, x: 9.5, y: 0, z: 9.5, hw: 0.5, h: 1.8 }]);
     rig.g.router.add(c);
     rig.g.hearPresences = vi.fn();
-    rig.g.loveBlast(2.5, 1, 2.5);
+    rig.g.loveBlast(2.5, 1, 2.5, source);
     expect(c.touches).toHaveLength(1);
-    expect(c.touches[0].slice(0, 5)).toEqual([9, 'positive', true, { x: 2.5, y: 1, z: 2.5 }, 'item']);
+    expect(c.touches[0].slice(0, 5)).toEqual([9, 'positive', true, { x: 2.5, y: 1, z: 2.5 }, 'explosion']);
   });
 
   it('a love explosion gives a deity one touch, however large its box', () => {

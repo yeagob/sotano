@@ -6,12 +6,19 @@ The tutorial is a prologue to the book. It moves from the technical to the meani
 
 ## How the pages are built
 
-- **Page 1 fills all 22 slots**, teaching layout. It is the only page the validator makes full; its texts are the ones the owner kept, plus the new lesson on taking and placing a block (`1-step-s`).
-- **Page 2 fills 14 slots**: the ingredients, the alembic, the kitchen, the drinking lesson and every recipe, one panel per recipe. Its other eight slots show page 1's panel, or in the easy layout the remembered one.
+- **Page 1 fills all 22 slots**, teaching layout. It is the only page the validator makes full; its texts are the ones the owner kept, plus the new lesson on taking and placing a block (`1-place-jump-s`).
+- **Page 2 fills 14 slots**: potion sources and effects, the four parts, stations, the active hand, allies and the two recipe books (not individual recipes). Its other eight slots show page 1's panel, or in the easy layout the remembered one.
 - **Pages 3, 4, 5 and 6 fill all 22 slots**, so no slot of theirs shows a panel of an earlier page (owner's rule, 2026-11-13; tested in both languages). Page 5 is prose only.
 - **The order of a page** is the forward ring from the start room: in each room, the wall a forward walker faces first, then the other. The tables below list the slots in that order (hall, step, dig, mend, pit, bridge, seal, crates, spring, gift, door; north then south).
 - **From page 2 on the rooms are carved in the easy layout** ([EASY-LAYOUT](EASY-LAYOUT.md)): the four lesson walls whose exercise is gone show a remembered panel where a page leaves the slot out (`easy-*`).
 - **Reading the file:** the text of each slot is the file's text in English. Spanish is in `book.es.json` with the same ids, layouts and keys.
+
+## December review notes
+
+- The end of page 1 uses the stable slots for kicking and throwing, practices, returning, and the descent. Spanish uses `@` when directly addressing the player with an otherwise gendered adjective.
+- Page 2 distinguishes the Roots Recipe Book (potion routes using parts) and The Art of Nourishment (alternative non-being routes), and describes allied gifts and the timed potion HUD.
+- `5-crates-n` is kept intact and marked pending replacement for a later review. The allied-projection image from `3-hall-s` may be reused without changing that panel.
+- The potion HUD panel describes intended effects; before a player-facing release, verify that teleportation and practice-changing potions are actually available.
 
 ## What each page's facts rest on
 
@@ -34,7 +41,7 @@ Not closed in the design (not named on any panel, as the owner asked): the prese
 
 ## Corrections the owner decided (2026-11-15)
 
-- `1-step-s` has the key cap `jump` and says `{place}` in its text; `easy-step-s` has the key cap `place`.
+- `1-place-jump-s` has the key cap `jump`; `easy-step-s` has the key cap `place`.
 - The rare hearts are one plate (`3-crates-n`); the red heart is the page 4 plate `4-crates-n`, so page 3 has no red-heart slot.
 - `3-door-n` says the hands-on lessons end here ("El porqué" / "The why"); the walls to come speak of the why.
 - The Machado epigraph and the author's page are on the book side of the book ([HIDDEN-BOOK](../../../not-built/levels/roots/HIDDEN-BOOK.md)).
@@ -53,47 +60,47 @@ The tables are generated from the English file; the Spanish file has the same id
 
 | Slot | Id | Layout | Title | Text (English) | Key | Image |
 |---|---|---|---|---|---|---|
-| hall N | 1-hall-n | lesson | The roots | Everything down here is made of blocks. Throw an intention at one and see what happens. | cast | lesson/blocks |
-| hall S | 1-hall-s | plate | Doubt (A projection) | A pattern that blocks your way, given a body made of blocks. No projection lives in the roots. |  | bestiary/doubt |
+| hall N | 1-hall-n | lesson | Intentions | Your intentions travel like shots. Fire one at a block or a creature and see what happens. | cast | lesson/blocks |
+| hall S | 1-doubt-s | plate | Doubt (A projection) | A pattern that blocks your way, given a body made of blocks. No projection lives on this floor. |  | bestiary/doubt |
 | step N | 1-step-n | lesson | Good and bad | Your intentions are good or bad. Good ones heal and make creatures grow; bad ones break blocks and hurt. | polarity | lesson/polarity |
-| step S | 1-step-s | lesson | Take, place, jump | Touch a loose block to take it. {place} sets it where you aim. Jump one block, never two. | jump | lesson/step |
-| dig N | 1-dig-n | lesson | Behind the wall | Every wall was once built to keep you safe. You can always break one, or build a better one. |  | lesson/behind-wall |
-| dig S | 1-dig-s | lesson | Break through | A wall stands in your way. Make your intentions bad and break it: the dirt in the middle gives way first. | cast | lesson/dig |
-| mend N | 1-mend-n | lesson | Mend | Good intentions close cracks. Crack a dirt block with bad ones, switch back, and mend it. | polarity | lesson/mend |
-| mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stay still beside it for three seconds and it rests with you: you heal a quarter of a heart. |  | bestiary/mossling |
-| pit N | 1-pit-n | lesson | A way out | Too wide to jump, too deep to climb. Carry a block, set it against the wall, step up, build your way out. | place | lesson/pit |
-| pit S | 1-pit-s | plate | Wonder (A creature of curiosity) | A paper moth that keeps you company from a distance. It never touches you and never fights. |  | bestiary/wonder |
-| bridge N | 1-bridge-n | lesson | A bridge | Stand at the edge, place a block in front of you, step onto it, and do it again. | place | lesson/bridge |
-| bridge S | 1-bridge-s | plate | Rootling (A creature of the roots) | It potters along on two short legs, never too close to you and never too far away. |  | bestiary/rootling |
-| seal N | 1-seal-n | lesson | Keys and bombs | Keys open locks. Bombs burst, and can hurt you too. You count them; they take no hand. |  | lesson/counters |
-| seal S | 1-seal-s | lesson | Bombs | Obsidian is too hard for intentions. Break the dirt in the wall, or drop a bomb with bad intentions. | bomb | lesson/bomb |
-| crates N | 1-crates-n | lesson | Kick and throw | With full hands, you kick the loose cubes you walk into. You can also throw one. Both hurt projections. | throw | lesson/kick |
-| crates S | 1-crates-s | lesson | Crates | Break a crate with bad intentions. Now and then one holds a key, a heart or a bomb. | cast | lesson/crates |
-| spring N | 1-spring-n | lesson | Fire and lava | Not in the roots. Deeper down, fire and lava burn. Water puts out fire and turns lava into stone. |  | lesson/lava |
+| step S | 1-place-jump-s | lesson | Take, place, jump | Touch a loose block to take it. Place it where you aim. At first, you can jump one block high. | jump | lesson/step |
+| dig N | 1-behind-wall-n | lesson | Behind the wall | Every wall was built to keep you safe. If one no longer serves you, you can tear it down or build a better one. |  | lesson/behind-wall |
+| dig S | 1-break-wall-s | lesson | Break through | Cast a bad intention at the dirt blocks in the wall to break through. | cast | lesson/dig |
+| mend N | 1-potions-n | lesson | Brewing potions | Add the ingredients and cast a positive intention. In the Roots, the alembic goes cold after its third potion. | cast | lesson/alembic |
+| mend S | 1-mend-s | plate | Mossling (A creature of rest) | Stand still beside it. It will slowly heal you for up to half a heart. |  | bestiary/mossling |
+| pit N | 1-build-n | lesson | Building | Place blocks to build bridges, stairs, or pillars. Use them to cross gaps and reach higher places. | place | lesson/pit |
+| pit S | 1-imagination-s | plate | Beings of Imagination (Wonder) | Found in the Roots and the Tree. Positive intentions help them grow; negative ones can make them disappear. |  | bestiary/wonder |
+| bridge N | 1-map-n | lesson | Map | Open the map from the menu. Use + and −. Dots mark uncollected items in every room you’ve visited on this floor. | map | lesson/ring |
+| bridge S | 1-minimap-s | lesson | Minimap | The corner minimap shows which room you’re in, which way you’re facing, and which rooms you’ve visited. |  | lesson/minimap |
+| seal N | 1-keys-bombs-n | lesson | Keys and bombs | Keys open locks. Bombs can open doors, too. |  | lesson/counters |
+| seal S | 1-negative-bombs-s | lesson | Negative bombs | Negative bombs explode, deal damage, and destroy blocks. | bomb | lesson/bomb |
+| crates N | 1-positive-bombs-n | lesson | Positive bombs | When they explode, they spread good intentions around you and heal you for up to one full heart. | bomb | lesson/positive-bomb |
+| crates S | 1-crate-loot-s | lesson | Crates | Break crates for loot: keys, hearts, bombs, food, or potions. | cast | lesson/crates |
+| spring N | 1-kick-throw-n | lesson | Kick and throw | With full hands, you kick cubes you touch. Thrown cubes hurt projections more when they’re harder and faster. | throw | lesson/kick |
 | spring S | 1-spring-s | lesson | Water | Wade through the shallows. In deep water, press {jump} to swim up. | jump | lesson/water |
 | gift N | 1-gift-n | lesson | The Sanctuary | The Boundary keeps this chest. Take the quick gift, or sit a short meditation for a better one. |  | lesson/sanctuary |
-| gift S | 1-gift-s | lesson | Practices | A practice is a way of growing. Take one and it changes what you can do, and who you are. | inventory | lesson/practice |
-| door N | 1-door-n | lesson | Come back | The roots remember you. Walk through every room before you go, and next time the walls may say more. |  | lesson/ring |
-| door S | 1-door-s | lesson | The way down | The way down asks a price: one thing you carry. A key, a bomb, a block or a heart. |  | lesson/way-down |
+| gift S | 1-practices-s | lesson | Practices | Repeat something and it becomes a practice, a way to grow. It changes what you can do and who you are. | inventory | lesson/practice |
+| door N | 1-return-n | prose |  | The roots remember you. Visit every room before you leave, and next time the walls will say something different. |  |  |
+| door S | 1-descent-s | lesson | The way down | To go deeper within yourself, you’ll have to leave something behind: a key, a bomb, a block, or a heart. |  | lesson/way-down |
 
 ## Page 2 (`tutorial-2`), 14 slots
 
 | Slot | Id | Layout | Title | Text (English) | Key | Image |
 |---|---|---|---|---|---|---|
-| hall N | 2-hall-n | plate | Plain Tonic (No recipe) | What the alembic makes when no recipe fits. Plain, but never nothing. |  | icon/potion/plain-tonic |
-| hall S | 2-hall-s | lesson | Ingredients | A freed projection sometimes leaves a part: flesh, mind, heart or essence. Blocks are ingredients too. |  | lesson/parts |
-| step N | 2-step-n | plate | Hearty Meal (In the kitchen) | A flesh part: a light meal, half a heart. Heart, mind or essence: a hearty meal, one heart. |  | icon/potion/meal-hearty |
-| step S | 2-step-s | lesson | The alembic | On floors 2, 4, 6 and 8. Feed it up to three parts or blocks, then touch it with a good intention. | place | lesson/alembic |
-| dig N | 2-dig-n | lesson | The kitchen | On floors 1, 3, 5 and 7. Give it a part and it cooks you a meal. Three meals, then its fire is out. | place | lesson/kitchen |
-| mend S | 2-mend-s | lesson | Potions | What released projections leave can become potions. With a flask on top of your hand, drink it. | drink | lesson/drink |
-| pit S | 2-pit-s | plate | Restoring Draught (Recipe) | Two parts of flesh. |  | icon/potion/restoring-draught |
-| bridge S | 2-bridge-s | plate | Footing Tincture (Recipe) | One flesh part of the body path and a block of deepstone or obsidian. |  | icon/potion/footing-tincture |
-| seal N | 2-seal-n | plate | Spring Tonic (Recipe) | One heart part of the body path. |  | icon/potion/spring-tonic |
-| crates N | 2-crates-n | plate | Clear Infusion (Recipe) | Two mind parts from two different projections. |  | icon/potion/clear-infusion |
-| spring N | 2-spring-n | plate | Questioning Tincture (Recipe) | One mind part of the doubt family and a block of iron ore. |  | icon/potion/questioning-tincture |
-| gift S | 2-gift-s | plate | Ember Tonic (Recipe) | One heart part of the will path. |  | icon/potion/ember-tonic |
-| door N | 2-door-n | plate | Patient Draught (Recipe) | One heart and one mind from the same projection, of the will path. |  | icon/potion/patient-draught |
-| door S | 2-door-s | plate | Berserker Draught (Recipe) | Two heart parts of the will path and a block of obsidian. |  | icon/potion/berserker-draught |
+| hall N | 2-potions-n | lesson | Potions | Find potions in crates and chests, or brew them at a laboratory’s alembic. |  | icon/potion/plain-tonic |
+| hall S | 2-being-parts-s | plate | The four parts (Brew potions at the alembic) | All beings have a body, a mind, a heart, and an essence. Sometimes they leave one of those parts behind. |  | lesson/being-parts |
+| step N | 2-cook-meal-n | lesson | Cooking | On some floors. Add 1 part: body, light meal (½♥); mind, heart or essence, hearty (1♥). Fire goes out after 3 meals. | place | lesson/kitchen |
+| step S | 2-alembic-s | lesson | The alembic | Some floors have an alembic. Add ingredients to brew potions with unique effects. | place | lesson/alembic |
+| dig N | 2-ingredients-n | lesson | Ingredients | Use both parts from beings and blocks as ingredients. Combine them in the alembic to brew potions. |  | lesson/alembic-ingredients |
+| mend S | 2-consume-s | lesson | Eating and drinking | Select the meal or potion in your active hand and use the control below to consume it. | drink | lesson/drink |
+| pit S | 2-active-hand-s | lesson | Active hand | The white outline marks the active item. Select it to see its description. It’s what you’ll place, eat, or drink. |  | lesson/active-hand |
+| bridge S | 2-allied-projections-s | lesson | Allied projections | Cast positive intentions at a projection to bring it to your side. | polarity | lesson/convert |
+| seal N | 2-alchemy-n | prose |  | The intentions you bring to what you do reach those who sit at your table, too. That’s the alchemy of everyday life: your intentions leave a mark on what you do and, through it, on others. |  |  |
+| crates N | 2-recipe-book-n | lesson | The Roots Recipe Book | The Roots Recipe Book holds recipes made with parts of beings. Find the practice to open it. |  | icon/item/bookofsecrets |
+| spring N | 2-nourishment-n | lesson | The Art of Nourishment | The Art of Nourishment unlocks a book of potion recipes that use only plant and mineral ingredients. |  | lesson/nourishment |
+| gift S | 2-ally-gifts-s | lesson | Allied gifts | After clearing four sealed rooms with you, an allied projection may give you one of its parts when you need it. |  | lesson/ally-gift |
+| door N | 2-beyond-the-roots-n | prose |  | Your roots hold you steady, but they don’t decide how far you can grow. Beyond them, kitchen fires still burn and alembics wait to be found. What you find may not be what you set out to look for. It’ll be much better. |  |  |
+| door S | 2-potion-effects-s | lesson | Potion effects | You’ll see your active potion effects on screen. Some boost your stats; others lend you abilities from practices, teleport you, or change the practices you carry or find on the floor. |  | lesson/potion-effects |
 
 ## Page 3 (`tutorial-3`), 22 slots
 

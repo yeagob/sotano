@@ -247,3 +247,20 @@ describe('Discharge: the landing mark is cumulative, and one landing never break
     expect(b.breakBlock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Discharge: intact floor safety with extreme mining', () => {
+  it.each([1, 17, 58])('protects an intact material %i on first landing, but not the next', material => {
+    const g: any = Object.create(Game.prototype);
+    const damaged = new Map<number, number>();
+    const world = { damaged, get: () => material, inside: () => true,
+      hp: () => damaged.get(0) ?? mat(material).hp, idx: () => 0, damageKey: () => 0 };
+    const breakBlock = vi.fn(() => true);
+    Object.assign(g, { world, bus: createBus(), breakBlock });
+    const hit = () => g.damageBlock(0, 0, 0, 100000, 'item', 'discharge');
+    hit();
+    expect(breakBlock).not.toHaveBeenCalled();
+    expect(damaged.get(0)).toBeCloseTo(1);
+    hit();
+    expect(breakBlock).toHaveBeenCalledTimes(1);
+  });
+});

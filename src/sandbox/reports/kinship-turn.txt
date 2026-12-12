@@ -11,7 +11,7 @@ t 0 (0.0 s)
 t 60 (1.0 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices kinship · synergies —
-  doubt#2 hp 22.3/24 · projection · at 7.4 0.0 4.6
+  doubt#2 hp 27.5/24 · projection · at 7.4 0.0 4.6
   blocks crate 3
   elements —
   cubes — · pickups 0
@@ -20,11 +20,11 @@ t 60 (1.0 s)
 t 300 (5.0 s)
   player hp 24/24 · at 1.5 0.0 3.5 · hand [] · bombs 99 · keys 99
   practices kinship · synergies —
-  doubt#2 hp 24.0/24 · self · at 5.2 0.0 4.6
+  doubt#2 hp 15.5/24 · self · at 5.2 0.0 4.8
   blocks crate 3
   elements —
   cubes — · pickups 0
-  events actorDamage:doubt<intent 4 · factionChange:doubt>self 1 · fire 8 · heal 1 · intentHit 9 · projectionConverted 1
+  events actorDamage:doubt<intent 6 · factionChange:doubt>self 1 · fire 8 · heal 1 · intentHit 9 · projectionConverted 1
 
 map t 300 · h 0
   .............
