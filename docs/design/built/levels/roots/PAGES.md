@@ -113,3 +113,21 @@ Nothing is explained by a menu. The door room's north panel on page 1 says that 
 ## Not decided
 
 The cap instead of a wrap, which run endings count, and the page stone's place are the owner's to confirm; each has the default built here. See [the open questions](../../../not-built/levels/roots/OPEN-QUESTIONS.md): 2, 3 and 4.
+
+## Achievement guide (#884)
+
+Five virtual spreads sit visually between tutorial page 6 and the original book title page 7. Their 100
+entries follow the active achievement catalogue order, 22 wall slots per spread. Each image captures the
+actual achievement HUD with its localized name and criterion; the variable mastery line is deliberately
+omitted. The captures use isolated HUD fixtures and do not claim a full natural playthrough of 100 awards.
+
+The five spreads are presentation pages only: `roots.page`, book page IDs, page 69 and the actual final
+book page retain their historical numbers. A new run at the title boundary starts on the guide; a completed
+lap moves one spread forward and continued laps reach the title. A reverse lap permits revisiting it, without
+requiring achievements or altering their unlocks. Old run snapshots are translated to the new visual cursor;
+new snapshots carry a version marker. Per-wall out-of-sight transitions remain in place.
+
+Ten WebP sheets store the English and Spanish captures. A sheet is resolved by stable achievement ID,
+loaded on demand, and shared across the walls; no more than three decoded guide sheets are retained.
+The frozen screenshot order is checked against the live catalogue, and bilingual text fixtures fail the
+test if labels change without recapturing. Artwork is not generated at run time.

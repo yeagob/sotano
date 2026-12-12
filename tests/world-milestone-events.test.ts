@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { ELEMENTS, EL_LAVA } from '../src/content/elements';
+import { ELEMENTS, EL_LAVA, EL_WATER, SOURCE, elemByte, elemKind } from '../src/content/elements';
 import { RunRandom } from '../src/core/rng';
 import { BAND, bandOf, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { EDGE_R, Mountains } from '../src/world/mountains';
@@ -67,7 +67,32 @@ describe('authentic world milestones', () => {
     expect(emit).toHaveBeenCalledTimes(1);
   });
 
-  it('accepts a landing on top of that sea, but ignores nearby air, indoor lava, Ego and debug', () => {
+  it('awards Hell when the player lands alive where the generated lava was replaced by water', () => {
+    const { g, emit, terrain } = gameAt(cx + EDGE_R + 230.5, lavaY + .15, cz + 90.5);
+    const { x, z } = g.player.body;
+    expect(elemKind(terrain.elemAt(Math.floor(x), lavaY, Math.floor(z)))).toBe(EL_LAVA);
+    const natural = g.world.elemAt;
+    g.world.elemAt = (a: number, y: number, c: number) => y <= lavaY && elemKind(natural(a, y, c)) === EL_LAVA
+      ? elemByte(EL_WATER, SOURCE) : natural(a, y, c);
+    expect(g.elementAt(x, g.player.body.y, z)?.key).toBe('water');
+    g.damageActor = vi.fn();
+    g.playerElements(1 / 60);
+    expect(emit).toHaveBeenCalledExactlyOnceWith('hellEntered', {});
+    expect(g.damageActor).not.toHaveBeenCalled();
+    expect(g.player.dead).toBeFalsy();
+  });
+
+  it('does not count a separate lava pool above Hell even within the same exterior column', () => {
+    const { g, emit } = gameAt(cx + EDGE_R + 230.5, lavaY + 3.15, cz + 90.5);
+    const natural = g.world.elemAt;
+    g.world.elemAt = (a: number, y: number, c: number) => y === lavaY + 3 ? elemByte(EL_LAVA, SOURCE) : natural(a, y, c);
+    g.damageActor = vi.fn();
+    g.playerElements(1 / 60);
+    expect(g.damageActor).toHaveBeenCalledTimes(1);
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('accepts reaching the historical sea surface, but ignores nearby air, indoor lava, Ego and debug', () => {
     const exteriorX = cx + EDGE_R + 230.5;
     const { g, emit } = gameAt(exteriorX, lavaY + 2, cz + 90.5);
     g.noteHellArrival();

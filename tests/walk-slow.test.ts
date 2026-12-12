@@ -248,7 +248,7 @@ describe('the practice Walk Slowly', () => {
     expect(isUnlockGift(def)).toBe(true);
     expect(isHandedOut(def)).toBe(true);
     const fixed = ITEMS.filter(isUnlockGift).map(i => i.id);
-    expect(fixed).toEqual(['wall-slide', 'ledge-grab', 'walk-slow', 'kundalini']);
+    expect(fixed).toEqual(['wall-slide', 'ledge-grab', 'luciddream', 'walk-slow', 'kundalini']);
     const pools = new ItemPools(ITEMS);
     const rng = new RunRandom(1).fork('probe');
     for (let i = 0; i < 200; i++) for (const p of ['treasure', 'boss', 'vault', 'unlock'] as const) expect(fixed).not.toContain(pools.drawRuntime(p, rng));

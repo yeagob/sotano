@@ -186,7 +186,7 @@ export interface GameEvents {
   playerDied: { floor: number; source: string };
   /** The player reached the surface for the first time in this run, from any previous band. React only. */
   surfaceEnter: { from: number };
-  /** The player reached the exterior lava sea, before any fatal lava damage. React only. */
+  /** The player entered the generated Hell region, before any fatal lava damage. React only. */
   hellEntered: Record<string, never>;
   /** A block was placed from the hand. `afterPact` is true once the player has made the Listener's pact (saved). React only. */
   blockPlaced: { afterPact: boolean };

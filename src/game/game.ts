@@ -6839,20 +6839,16 @@ export class Game {
     });
   }
 
-  /** Only the actual lava sea under the exterior, not lava in the dungeon, the Ego or other realms. */
-  private noteHellArrival(onLava?: boolean) {
+  /** Hell is the generated sea's geographic volume: changing its liquid does not move its shores. */
+  private noteHellArrival() {
     if (this.hellReached || !this.keeper?.live || this.keeper.debugRun || this.runDebug ||
-        this.meta?.readOnly || this.sandbox || this.dimension || !this.below ||
-        this.world !== this.dw || this.keeper.unlocked('outer.hell')) return;
+        this.meta?.readOnly || this.sandbox || this.dimension || !this.below || this.world !== this.dw) return;
     const terrain = this.dw?.terrain;
     if (!terrain) return;
-    const { x, y, z, onGround } = this.player.body;
-    const top = terrain.surfaceY + LAVA_TOP;
-    if (y < terrain.surfaceY + LAVA_FLOOR - 0.05 || y > top + 1.05 ||
-        !terrain.voidAt(Math.floor(x), Math.floor(z)) || terrain.deepAt(x, z)) return;
-    const touching = onLava ?? [y - 0.05, y + 0.1].some(at => this.elementAt(x, at, z)?.key === 'lava');
-    // Lava walking stands on the whole top block, slightly above the rendered fluid surface.
-    if (!touching && !(onGround && y >= top && this.lavaSurface(Math.floor(x), top, Math.floor(z), y))) return;
+    const { x, y, z } = this.player.body;
+    if (y < terrain.surfaceY + LAVA_FLOOR - 0.05 || y > terrain.surfaceY + LAVA_TOP + 1.05) return;
+    const fx = Math.floor(x), fz = Math.floor(z);
+    if (!terrain.voidAt(fx, fz) || terrain.deepAt(fx, fz) || this.keeper.unlocked('outer.hell')) return;
     this.hellReached = true;
     this.bus.emit('hellEntered', {});
   }
@@ -6860,6 +6856,7 @@ export class Game {
   /** The player in the elements: wading, swimming, breath, burns; enter/leave events. */
   private playerElements(dt: number) {
     const p = this.player, b = p.body;
+    this.noteHellArrival(); // Reaching the region counts before its first (possibly fatal) effect.
     const m = this.bodyMedium(b, p.eyeHeight);
     // lavaWalk (posttraumatic): while walking time is left, lava does not hurt you, and you wade through it at full speed
     // (the 0.4 wade becomes 1). The time runs down while the body stands in lava: its feet, middle or head in it, or the
@@ -6867,7 +6864,6 @@ export class Game {
     const walk = this.lavaWalkLeft() > 0;
     const feet = walk && m.feet?.key === 'lava' ? { ...m.feet, wade: 1 } : m.feet;
     const onLava = [m.feet, m.mid, m.head].some(d => d?.key === 'lava') || this.elementAt(b.x, b.y - 0.05, b.z)?.key === 'lava';
-    if (onLava || (walk && b.onGround)) this.noteHellArrival(onLava); // The first lava tick can be fatal.
     this.lavaSpent = onLava && this.stats.get('lavaWalk') > 0 ? this.lavaSpent + dt : 0;
     // the trap's projections rise where the body lands in the lava; the window runs out if it never does
     if (this.burningDue > 0) {

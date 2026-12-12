@@ -7,6 +7,7 @@ import luciddream from '../src/content/items/luciddream';
 import { ITEM_BY_ID } from '../src/content/items';
 import { validateItem } from '../src/items/validate';
 import { Inventory } from '../src/items/inventory';
+import { isHandedOut } from '../src/items/pool';
 import type { HostApi, ItemDef } from '../src/items/types';
 import { createBus, type GameBus } from '../src/game/events';
 import { StatSheet } from '../src/core/stats';
@@ -26,10 +27,11 @@ const W = { x0: 0, y0: 0, z0: 0, x1: 19, y1: 9, z1: 19 };
 const inW = (x: number, y: number, z: number) => x >= W.x0 && x <= W.x1 && y >= W.y0 && y <= W.y1 && z >= W.z0 && z <= W.z1;
 
 describe('Lucid Dream is a miracle of five seconds that lets the body fly through every block', () => {
-  it('is a valid practice of the Miracles path, in the vault and boss pools, quality 4, with the miracle tag', () => {
+  it('is a valid quality-4 Miracles practice, granted by the Sun unlock rather than a random pool', () => {
     expect(validateItem(luciddream)).toEqual([]);
     expect(ITEM_BY_ID.get('luciddream')).toBe(luciddream);
-    expect(luciddream.pools).toEqual({ vault: 1, boss: 0.5 });
+    expect(luciddream.pools).toEqual({ unlock: 1 });
+    expect(isHandedOut(luciddream)).toBe(true);
     expect(luciddream.tags).toEqual(expect.arrayContaining(['milagros', 'miracle']));
     expect(luciddream.quality).toBe(4);
   });

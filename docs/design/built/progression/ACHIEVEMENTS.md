@@ -282,7 +282,7 @@ New events the 46 need (`src/game/events.ts`):
 | `outerPracticeCollected` | `{ source: string; item: string }` | An authored exterior pickup was collected from its own landmark. |
 | `playerDied` | `{ floor: number; source: string }` | When the player dies and the death stands (no hook cancelled `death`); `floor` is the band of the body (0 the Roots, -1 the surface) |
 | `surfaceEnter` | `{ from: number }` | First arrival at the surface in a genuine run, regardless of the previous band. |
-| `hellEntered` | `{}` | First contact with the lava sea under the exterior, recorded before any fatal damage. |
+| `hellEntered` | `{}` | First visit to the generated lava-sea region under the exterior, even if its liquid has changed; recorded before any fatal damage. |
 | `blockPlaced` | `{ afterPact: boolean }` | When a block is placed from the hand; `afterPact` is the saved pact |
 | `bookBack` | `{ from: number; page: number }` | When the tutorial book's shown page turns back (`from` 1 to 6) |
 | `bedrockTouch` | `{ side: string }` | Once when a side of the body starts to touch bedrock (above, below, north, south, east, west) |
