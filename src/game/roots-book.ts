@@ -244,6 +244,8 @@ export class RootsBook {
     if (this.ended) return false;
     this.ended = true;
     if (this.visited.size < this.layout.rooms.length) return false;
+    // At the tutorial/book boundary the guide is new; do not skip the book title if the player leaves it mid-guide.
+    if (this.guidePages && this.savedCurrent === this.firstBook && this.shownPage < this.displayPage(this.firstBook)) return false;
     if (this.savedCurrent >= this.sourcePages) return false;
     this.savedCurrent += 1;
     this.shownPage = this.top();

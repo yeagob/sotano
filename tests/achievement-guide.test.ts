@@ -49,6 +49,11 @@ describe('100 wall panels between the tutorial and book', () => {
     const last=new RootsBook({pages:82,current:82,guidePages:GUIDE_PAGES});
     expect(last.atBookEnd).toBe(true); expect(last.shown).toBe(87);
   });
+  it('does not silently skip the book title when a run ends in the guide', () => {
+    const b=new RootsBook({pages:82,current:7,guidePages:GUIDE_PAGES});
+    for(const room of layout.rooms) b.enterRoom(room);
+    expect(b.endRun()).toBe(false); expect(b.current).toBe(7);
+  });
   it('restores legacy physical book pages into the visual stream and retains new virtual snapshots', () => {
     const b=new RootsBook({pages:82,current:8,guidePages:GUIDE_PAGES});
     const old = {visited:[],shown:8,last:null,steps:0,painted: layout.rooms.map(r=>[r,8] as [string,number]),here:null,ended:false};
