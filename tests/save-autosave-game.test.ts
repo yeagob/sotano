@@ -268,7 +268,7 @@ describe('the autosave in a whole Game (#497)', () => {
     kept(store);
   });
 
-  it('continues a Koala victory without duplicating an intervening dungeon pickup or replaying its claimed gift', T, async () => {
+  it('continues a Panda victory without duplicating an intervening dungeon pickup or replaying its claimed gift', T, async () => {
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(42), store, runs, GEN_VERSION);
     const live = first.g as Any;
@@ -291,22 +291,22 @@ describe('the autosave in a whole Game (#497)', () => {
 
     enterSky(live);
     const sky = live.sky;
-    const koala = sky.creatures.deityOf('koala');
-    const k = koala.actor;
+    const panda = sky.creatures.deityOf('panda');
+    const k = panda.actor;
     first.g.player.spawnAt(k.body.x + 1, k.body.y, k.body.z);
     sky.creatures.update(.01, 1);
-    for (let i = 0; i < DEITIES.koala.hits; i++) sky.creatures.touch(k.id, 'positive', true, k.body, 'intent');
-    const giftId = DEITIES.koala.won.gift!;
+    for (let i = 0; i < DEITIES.panda.hits; i++) sky.creatures.touch(k.id, 'positive', true, k.body, 'intent');
+    const giftId = DEITIES.panda.won.gift!;
     expect(live.pickups.list.some((q: Any) => q.item?.id === giftId)).toBe(true);
     await first.autosave.flush();
     const won = (await first.autosave.savedRun())!;
-    expect(won.story.lists.cloudWins).toEqual(['koala']);
+    expect(won.story.lists.cloudWins).toEqual(['panda']);
     expect(won.things).toEqual(baseline.things);
     expect(won.practices).toEqual(baseline.practices);
 
     const second = await game(encodeSeed(77), store, runs);
     expect(second.saved.kind).toBe('resumable');
-    if (second.saved.kind !== 'resumable') throw new Error('Koala victory not saved');
+    if (second.saved.kind !== 'resumable') throw new Error('Panda victory not saved');
     expect(await resumeSaved(second.saved.snapshot, { game: second.g, autosave: second.autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
     const continued = second.g as Any;
     const recovered = continued.pickups.list.find((q: Any) => q.item?.id === ordinary.id);
@@ -317,14 +317,18 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(settle(second.g)).toBeNull();
     expect(second.autosave.saveNow(second.g)).toBe(true);
     enterSky(continued);
-    expect(continued.sky.plans.floors.map((f: Any) => f.animal)).toEqual(['koala', 'panda']);
+    expect(continued.sky.plans.floors.map((f: Any) => f.animal)).toEqual(['panda', 'koala']);
     continued.sky.update(.01);
     const gift = continued.pickups.list.find((q: Any) => q.item?.id === giftId);
-    expect(continued.absorbPickup(gift)).toBe(true);
+    expect(gift.flying).toBe(false);
+    expect(continued.world.base(Math.floor(gift.x), gift.y - 1, Math.floor(gift.z))).not.toBe(0);
+    continued.player.spawnAt(gift.x, gift.y, gift.z);
+    continued.touchPickups();
+    expect(gift.taken).toBe(true);
     await second.autosave.flush();
 
     const third = await game(encodeSeed(77), store, runs);
-    if (third.saved.kind !== 'resumable') throw new Error('Koala gift not saved');
+    if (third.saved.kind !== 'resumable') throw new Error('Panda gift not saved');
     expect(third.saved.snapshot.story.lists.cloudGifts).toEqual([giftId]);
     expect(await resumeSaved(third.saved.snapshot, { game: third.g, autosave: third.autosave, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
     const gifted = third.g as Any;

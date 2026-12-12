@@ -55,7 +55,7 @@ export class SkyCreatures implements SkyCreaturesApi {
   }
 
   /** A deity at its plan's seat, levitating `hover` over it (or standing on it). Wild, with no hits. */
-  spawnDeity(def: DeityDef, plan: SkyFloorPlan): SkyActor {
+  spawnDeity(def: DeityDef, plan: SkyFloorPlan, giftAtSeat = true): SkyActor {
     const seat = plan.seat;
     const hover = def.hover ?? 0;
     const actor: SkyActor = {
@@ -84,7 +84,7 @@ export class SkyCreatures implements SkyCreaturesApi {
     this.deps.actors.register(actor, 'sky');
     this.view.add(actor, def.model);
     const holder = this.view.parts(actor.id)?.get(HOLDER) ?? this.root;
-    const deity = new Deity(actor, def, plan, this.deps, this.host, this.host.fork('sky', 'floor', plan.index, 'creature', this.seq++));
+    const deity = new Deity(actor, def, plan, this.deps, this.host, this.host.fork('sky', 'floor', plan.index, 'creature', this.seq++), giftAtSeat);
     const entry: DeityEntry = { deity, actor, def, marks: new HitMarks(holder, def.hits), seen: 0 };
     deity.onWon = d => this.onWon?.(d, def.floor);
     this.deities.push(entry);

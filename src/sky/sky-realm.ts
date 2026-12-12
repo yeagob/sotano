@@ -8,7 +8,7 @@ import type { Body } from '../physics/voxel-collide';
 import { CHUNK } from '../world/world';
 import { atmosphereAt } from './atmosphere';
 import { SKY_AXIS, openGate } from './floors/tree';
-import { CloudSanctuaries, CLOUD_ORDER, inBasinWater } from './floors/cloud-sanctuaries';
+import { CloudSanctuaries, cloudOrderFor, cloudPracticeLanding, inBasinWater } from './floors/cloud-sanctuaries';
 import { buildSkyLayout } from './layout';
 import { DEITIES } from './creatures/deities';
 import { MinionSpawner } from './creatures/minion';
@@ -58,8 +58,8 @@ export const placeLabel = (floor: number): MessageKey => {
 
 export class SkyRealm implements SkyRealmApi {
   /** Builds the layout from fork('sky', …), then the set through `makeSet`. Nothing is simulated until the game installs it. */
-  static create(host: SkyHost, root: THREE.Group, makeSet: SkySetFactory, clouds = false): SkyRealm {
-    const frontier = clouds ? new CloudSanctuaries((...p) => host.fork(...p)) : null;
+  static create(host: SkyHost, root: THREE.Group, makeSet: SkySetFactory, clouds = false, savedCloudWins: readonly string[] = []): SkyRealm {
+    const frontier = clouds ? new CloudSanctuaries((...p) => host.fork(...p),cloudOrderFor(savedCloudWins)) : null;
     const plans = frontier?.plans ?? buildSkyLayout((...path) => host.fork(...path));
     return new SkyRealm(host, root, makeSet(plans.layout), plans, frontier);
   }
@@ -116,6 +116,11 @@ export class SkyRealm implements SkyRealmApi {
       this.onDeityWon?.(actor.animal, floor);
       if (!this.frontier) { openGate(this.world, plans.tree, floor); return; }
       this.reveal(floor);
+      const gift = DEITIES[actor.animal].won.gift;
+      if (gift) {
+        const {x,y,z} = cloudPracticeLanding(floor);
+        this.host.gift(gift,x,y,z,true);
+      }
       this.onCloudWin?.(actor.animal);
     };
     this.earth = new EarthView(root);
@@ -133,7 +138,7 @@ export class SkyRealm implements SkyRealmApi {
     const original=DEITIES[f.animal];
     // Do not spread an authored deity: attacks may be live getters bound to the current encounter.
     const deity=original.floor===f.index ? original : Object.create(original,{floor:{value:f.index}}) as typeof original;
-    creatures.spawnDeity(deity, f).parked=true;
+    creatures.spawnDeity(deity, f, !this.frontier).parked=true;
     const def=MINIONS[f.animal];
     this.spawners.push(new MinionSpawner(def,f,host.fork('sky','floor',f.index,'spawner'),
       at=>creatures.spawnMinion(def,f,at),()=>creatures.minionsOn(f.index),true));
@@ -159,12 +164,12 @@ export class SkyRealm implements SkyRealmApi {
   private pendingGifts: {id:string;x:number;y:number;z:number}[]=[];
   restoreCloudWins(won:readonly string[], claimed: readonly string[] = []) {
     if(!this.frontier)return;
-    for(const [i,animal] of CLOUD_ORDER.entries()){
+    for(const [i,animal] of this.frontier.order.entries()){
       if(won[i]!==animal) break;
       if(this.creatures.deityOf(animal)?.won)continue;
       this.creatures.restoreAlly(animal);
-      const p=this.plans.floors[i].seat, gift=DEITIES[animal].won.gift;
-      if(gift && !claimed.includes(gift)) this.pendingGifts.push({id:gift,x:p.x+.5,y:p.y,z:p.z+.5});
+      const gift=DEITIES[animal].won.gift;
+      if(gift && !claimed.includes(gift)) this.pendingGifts.push({id:gift,...cloudPracticeLanding((i+1) as FloorIndex)});
       this.reveal((i+1) as FloorIndex);
     }
   }
@@ -265,7 +270,7 @@ export class SkyRealm implements SkyRealmApi {
     if (Number.isFinite(dt) && dt > 0) this.pendingSunTime = Math.min(.05, this.pendingSunTime + dt);
     const body = this.host.player().body;
     // the nests spawn their cubes now, while the sky is the active world (built earlier they would fill the dungeon's)
-    for (const g of this.pendingGifts.splice(0)) this.host.gift(g.id,g.x,g.y,g.z);
+    for (const g of this.pendingGifts.splice(0)) this.host.gift(g.id,g.x,g.y,g.z,true);
     this.nests ??= [];
     while (this.nests.length < this.plans.floors.length) this.nests.push(new Nests(this.host,this.plans.floors[this.nests.length].nests,NEST_MATERIAL));
     this.regrowth.update(dt);
