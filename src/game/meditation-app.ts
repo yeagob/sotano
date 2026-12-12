@@ -86,6 +86,7 @@ export class MeditationApp {
   constructor(
     readonly prefs: Prefs = { mute: false, calm: false, voice: true },
     private readonly random: () => number = () => 0,
+    private readonly onAnother?: (finished: SequenceId) => void,
   ) {}
 
   /** The choices of the current screen, in order. The close ✕ is not a choice: it is always there, as Back. */
@@ -175,7 +176,9 @@ export class MeditationApp {
       case 'end':
         if (id === 'receive') return this.finish('complete');
         if (id === 'repeat') { this.startSitting(this.seq); return null; }
+        const finished = this.seq;
         this.go('library', `seq:${this.seq}`);
+        this.onAnother?.(finished);
         return null;
     }
   }

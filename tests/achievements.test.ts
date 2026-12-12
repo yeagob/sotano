@@ -7,7 +7,6 @@ import { BOSSES } from '../src/content/bosses';
 import { ACHIEVEMENTS, ACHIEVEMENT_BOSSES, ACHIEVEMENT_CAP, ACHIEVEMENT_DEITIES, ACHIEVEMENT_EVENTS, ACHIEVEMENT_MEDITATIONS, type AchievementDef } from '../src/content/achievements';
 import { DEITIES } from '../src/sky/creatures/deities';
 import { SEQUENCES } from '../src/content/presences/meditations';
-import { MAX_DIFFICULTY_FROM } from '../src/enemies/difficulty';
 import { SYNERGIES } from '../src/content/synergies';
 import { PRESENCE_BY_ID } from '../src/content/presences';
 import { EN } from '../src/i18n/locales/en';
@@ -31,8 +30,8 @@ const boss = (id: string, how: string) => ({ event: 'bossOvercome', payload: { b
 const ids = (defs: readonly AchievementDef[]) => defs.map(d => d.id);
 
 describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
-  it('holds 97 active achievements and is well formed', () => {
-    expect(ACHIEVEMENTS).toHaveLength(97);
+  it('holds 100 active achievements and is well formed', () => {
+    expect(ACHIEVEMENTS).toHaveLength(100);
     expect(catalogueErrors(ACHIEVEMENTS)).toEqual([]);
   });
 
@@ -52,8 +51,8 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
     expect(bosses.unlocked.map(d => d.id)).not.toContain('tree.one-voice');
   });
 
-  it('keeps mind.crafter as it was; blocks.placed and death.roots are removed (issue #361)', () => {
-    expect(ACHIEVEMENTS.find(d => d.id === 'mind.crafter')).toEqual({ id: 'mind.crafter', on: 'blockPlaced', where: { afterPact: true }, times: 1000 });
+  it('retires mind.crafter; blocks.placed and death.roots remain removed', () => {
+    expect(ACHIEVEMENTS.find(d => d.id === 'mind.crafter')).toBeUndefined();
     expect(ACHIEVEMENTS.find(d => d.id === 'blocks.placed')).toBeUndefined();
     expect(ACHIEVEMENTS.find(d => d.id === 'death.roots')).toBeUndefined();
     for (const c of [EN, ES]) for (const id of ['blocks.placed', 'death.roots'])
@@ -79,7 +78,7 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
 
   it('has one first-time achievement per chakra, root to crown, each waiting for its own chakra synergy, and no state of being is left', () => {
     expect(ACHIEVEMENTS.filter(d => d.id.startsWith('state.'))).toEqual([]);
-    const states = ACHIEVEMENTS.filter(d => d.id.startsWith('chakra.') && d.id !== 'chakra.all');
+    const states = ACHIEVEMENTS.filter(d => d.id.startsWith('chakra.') && !['chakra.all', 'chakra.all-in-run'].includes(d.id));
     expect(states.map(d => d.id)).toEqual(['chakra.root', 'chakra.sacral', 'chakra.solar', 'chakra.heart', 'chakra.throat', 'chakra.brow', 'chakra.crown']);
     for (const d of states) {
       expect(d.where).toEqual({ synergy: `chakra_${d.id.slice('chakra.'.length)}` });
@@ -110,10 +109,10 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
     }
   });
 
-  it('has 29 boss achievements, one destroyed and one converted for each of the 14 bosses, and the Shadow at the maximum difficulty', () => {
+  it('has 28 boss achievements, one destroyed and one converted for each of the 14 bosses', () => {
     const bosses = ACHIEVEMENTS.filter(d => d.on === 'bossOvercome');
-    expect(bosses).toHaveLength(29);
-    expect(ids(bosses).filter(id => !/\.(destroyed|converted)$/.test(id))).toEqual(['boss.shadow.max-difficulty']);
+    expect(bosses).toHaveLength(28);
+    expect(ids(bosses).filter(id => !/\.(destroyed|converted)$/.test(id))).toEqual([]);
     expect(new Set(ACHIEVEMENT_BOSSES).size).toBe(14);
     for (const id of ACHIEVEMENT_BOSSES) {
       expect(ids(bosses)).toContain(`boss.${id}.destroyed`);
@@ -141,7 +140,7 @@ describe('the catalogue (ACHIEVEMENTS §1-2)', () => {
   it('has tutorial completion, its backward turn, and one real book finish in the active catalogue', () => {
     const book = ACHIEVEMENTS.filter(d => d.id.startsWith('book.'));
     expect(book).toHaveLength(4);
-    expect(book.map(a => [a.id, a.where])).toEqual([['book.page.7', { page: 7 }], ['book.complete', { final: true }], ['book.page.69', { page: 69 }], ['book.back', undefined]]);
+    expect(book.map(a => [a.id, a.where])).toEqual([['book.page.7', { page: 7 }], ['book.back', undefined], ['book.page.69', { page: 69 }], ['book.complete', { final: true }]]);
   });
 
   it('the Shadow\'s converted entry also takes the stillness ending, and its destroyed entry does not', () => {
@@ -244,7 +243,7 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     for (const [region, item] of [['ice','thoughtstopping'], ['port','freediving'], ['mountain','selfefficacy']]) {
       const source = region + ':' + item;
       for (const [event, p] of [
-        ['itemGained', { id: item, source }], ['surfaceEnter', { item, source }], ['outerPracticeCollected', { item }],
+        ['itemGained', { id: item, source }], ['outerPracticeCollected', { item }],
         ['outerPracticeCollected', { source }], ['outerPracticeCollected', { item, source: 'other:' + item }],
         ['outerPracticeCollected', { item: 'guarding-the-centre', source }],
       ] as const) expect(run(EMPTY,event,p).unlocked).toEqual([]);
@@ -325,19 +324,22 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(ids(run(EMPTY, 'bossOvercome', { boss: 'shadow', floor: 9, how: 'destroyed' }).unlocked)).toEqual(['boss.shadow.destroyed']);
   });
 
-  it('the Shadow at the maximum difficulty (#353): overcome in a run of mastery level 99 or more, in any way, and only the Shadow', () => {
-    const def = ACHIEVEMENTS.find(d => d.id === 'boss.shadow.max-difficulty')!;
-    // the list is every level from MAX_DIFFICULTY_FROM to the cap
-    expect(def.where?.mastery).toEqual(Array.from({ length: ACHIEVEMENT_CAP - MAX_DIFFICULTY_FROM + 1 }, (_, i) => MAX_DIFFICULTY_FROM + i));
-    for (const how of ['destroyed', 'converted', 'stillness']) {
-      for (const level of [99, 100]) expect(matches(def, 'bossOvercome', { boss: 'shadow', floor: 9, how, mastery: level })).toBe(true);
-      for (const level of [0, 1, 50, 98]) expect(matches(def, 'bossOvercome', { boss: 'shadow', floor: 9, how, mastery: level })).toBe(false);
+  it('retires Face to Face without changing the existing Shadow outcomes', () => {
+    expect(ACHIEVEMENTS.some(d => d.id === 'boss.shadow.max-difficulty')).toBe(false);
+    expect(ids(run(EMPTY, 'bossOvercome', { boss: 'shadow', floor: 9, how: 'destroyed', mastery: 99 }).unlocked)).toEqual(['boss.shadow.destroyed']);
+  });
+
+  it('awards new discoveries once and first surface arrivals regardless of floor of origin', () => {
+    expect(ids(run(EMPTY, 'surfaceEnter', { from: 6 }).unlocked)).toEqual(['climb.surface']);
+    for (const [event, id] of [
+      ['hellEntered', 'outer.hell'], ['meditationAnother', 'meditation.another'],
+      ['secretRoomEntered', 'secret.room'], ['secretBreathingAcquired', 'secret.remember-breathing'],
+      ['chakrasAllInRun', 'chakra.all-in-run'],
+    ]) {
+      const first = run(EMPTY, event, {});
+      expect(ids(first.unlocked)).toEqual([id]);
+      expect(run(first.state, event, {}).unlocked).toEqual([]);
     }
-    expect(matches(def, 'bossOvercome', { boss: 'resistance', floor: 1, how: 'destroyed', mastery: 100 })).toBe(false);
-    expect(matches(def, 'bossOvercome', { boss: 'shadow', floor: 9, how: 'destroyed' })).toBe(false);
-    expect(ids(run(EMPTY, 'bossOvercome', { boss: 'shadow', floor: 9, how: 'destroyed', mastery: 99 }).unlocked))
-      .toEqual(['boss.shadow.destroyed', 'boss.shadow.max-difficulty']);
-    expect(ids(run(EMPTY, 'bossOvercome', { boss: 'shadow', floor: 9, how: 'destroyed', mastery: 98 }).unlocked)).toEqual(['boss.shadow.destroyed']);
   });
 
   it('several first times in one run each count, in any order', () => {
@@ -407,9 +409,9 @@ describe('the tracker (ACHIEVEMENTS §2, MASTERY §1)', () => {
     expect(ids(run(EMPTY, 'synergyOn', { synergy: 'embodied' }).unlocked)).toEqual([]);
   });
 
-  it('each of the fifteen approved achievements and the eight of the chakras unlocks on its own event and payload, and on no other, once', () => {
+  it('each of the fifteen approved achievements and the nine chakra awards unlocks on its own event and payload, and on no other, once', () => {
     const approved = ACHIEVEMENTS.filter(d => d.id.startsWith('chakra.') || d.id.startsWith('synergy.') || d.id.startsWith('presence.'));
-    expect(approved).toHaveLength(23);
+    expect(approved).toHaveLength(24);
     for (const d of approved) {
       const payload = { ...d.where } as Payload;
       const r = run(EMPTY, d.on, payload);
@@ -496,11 +498,11 @@ describe('Journey on clouds', () => {
 });
 
 describe('mastery (MASTERY §1)', () => {
-  it('counts the unlocked catalogue ids: 0 at the start, 97 with every achievement', () => {
+  it('counts the unlocked catalogue ids: 0 at the start, 100 with every achievement', () => {
     expect(mastery(EMPTY)).toBe(0);
     const all: Record<string, number> = {};
     for (const d of ACHIEVEMENTS) all[d.id] = NOW;
-    expect(mastery({ achievements: all })).toBe(97);
+    expect(mastery({ achievements: all })).toBe(100);
   });
 
   it('a book-page achievement counts toward the level like any other', () => {
@@ -514,9 +516,9 @@ describe('mastery (MASTERY §1)', () => {
     expect(mastery({ achievements: all }, big)).toBe(100);
   });
 
-  it('grandfathers only the two retired book IDs, not arbitrary IDs; active completion omits them', () => {
+  it('keeps retired book records out of active mastery', () => {
     const achievements = { 'book.page.54': 1, 'book.page.100': 3, 'unknown': 5 };
-    expect(mastery({ achievements })).toBe(2);
+    expect(mastery({ achievements })).toBe(0);
     expect(ids(ACHIEVEMENTS)).not.toContain('book.page.54');
     expect(ids(ACHIEVEMENTS)).toContain('book.back');
     expect(ids(ACHIEVEMENTS)).toContain('book.complete');

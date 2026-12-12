@@ -12,7 +12,7 @@ import { browserDimensionPage, DimensionRealm } from '../realms/dimension';
 import { RealmLoader, type LiveRealm } from '../realms/loader';
 import { pageSpinner } from '../realms/spinner';
 import { releaseRealm, restoreRealm } from '../realms/release';
-import { inSecretPortal, type SecretRoom } from '../world/secret-room';
+import { inSecretPortal, inSecretRoom, type SecretRoom } from '../world/secret-room';
 import { BlastQueue } from '../combat/blasts';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
 import { intentFromStats, Intents } from '../combat/intents';
@@ -53,7 +53,7 @@ import { heartTollPlan, tollIndex } from './toll';
 import { adoptMeta, defaultMeta, noStore, type FirstKind, type LoadedMeta, type MetaState, type MetaStore } from './meta';
 import { debugRootsPage, openRoots, roomKeyOf, type RootsKeeper, type WallSink } from './roots-keeper';
 import { FIRST_BOOK_PAGE } from './roots-book';
-import { mastery as achievedMastery, type Payload } from './achievements';
+import { mastery as achievedMastery, PLATINUM_ACHIEVEMENT, type Payload } from './achievements';
 import { AchievementKeeper, cardKeys, noticeMillis, sittingPayload, tollMayOpen, type AchievementNotice } from './achievement-keeper';
 import { HeightWatch } from './height-watch';
 import { drawRootsItems, drawRootsPractice, redrawRootsSite, rootsFork, rootsPracticeY, rootsSites, type RootsSite } from './roots-draws';
@@ -69,7 +69,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -201,9 +201,10 @@ import { gardenGroundOf } from '../world/garden-ground';
 import { MENDED_SEAM_S, MENDED_TAG, ReleaseLog, countsAsRelease, projectionToMend } from '../content/presences/mended';
 import { ElderReading, type ElderPlace, elderPageOf, elderResume } from '../content/presences/elder-story';
 import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTION, PRESENCE_TALK, GIFT_OFFER, directionOf, leavesAfterOffer, presenceReaction, pushedOut, TALK_REACH, findPresenceOffer, gardenerAsks, answerDue, unlocksPresence, menderComesTo, type PresenceId, type HeartsHeld, healthWithin, TRICKSTER_CONTAINER_PRICE, TRICKSTER_SOURCE, tricksterAnswer, tricksterTrades, tricksterVisible } from '../content/presences';
-import { BESTIARY_ACHIEVEMENT, COMPLETION_ACHIEVEMENT } from '../content/achievements';
-import { CHAKRAS, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
-import { CATEGORY_ACHIEVEMENTS, SUN_FLOOR, completedCategories, seenId } from './completion';
+import { BESTIARY_ACHIEVEMENT } from '../content/achievements';
+import { CHAKRAS, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, CHAKRAS_ALL_IN_RUN_ACHIEVEMENT, KUNDALINI_ITEM, chakrasActiveComplete, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
+import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, seenId } from './completion';
+import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT, lucidDreamPoolItems } from '../content/items/luciddream';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/roots-mastery';
@@ -487,6 +488,8 @@ export class Game {
   depth = 1;
   /** The raw band of the body last frame (`bandOf`: 0 the Roots, -1 the surface), for the way up (ACHIEVEMENTS §1). */
   private rawBand: number | undefined;
+  private surfaceReached = false;
+  private hellReached = false;
   /** The giant tree's story the body was in last frame (for `treeStory`, emitted when it changes). */
   private treeStoryNow: string | undefined;
   /** The Outer Void zone the body stood in last frame (`exteriorMapZone`), for its first-time record (COMPLETION §2). */
@@ -1106,7 +1109,9 @@ export class Game {
       this.hud.setItems(this.inventory.items.map(i => i.def));
       this.syncWeapon();
       this.player.hp = this.maxHp;
+      this.checkRunChakras();
     }
+    this.placeLucidDreamGift();
     this.hud.toast(invalid ? 'toast.seedInvalid' : 'toast.newRun', { input: String(seed ?? ''), seed: this.seedLabel });
   }
 
@@ -1140,6 +1145,8 @@ export class Game {
     this.keeper.live = !this.backdropOnly && sandbox === null;
     this.keeper.debugRun = this.isolatedEgoTest;
     this.heightWatch.reset();
+    this.rawBand = undefined;
+    this.surfaceReached = this.hellReached = false;
     // a resumed run regenerates from the inputs it was saved with (RUN-SAVE §6.1), never from the record as it is now
     const resume = this.resumeInputs;
     this.runMastery = sandbox ? 0 : clampLevel(resume?.mastery ?? this.debugMastery ?? achievedMastery(this.meta));
@@ -1156,7 +1163,7 @@ export class Game {
     this.dungeon = planDungeon(this.rng);
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    this.pools = new ItemPools(outerDrawableItems(PLAYABLE_ITEMS, outerFactory !== undefined));
+    this.pools = new ItemPools(lucidDreamPoolItems(outerDrawableItems(PLAYABLE_ITEMS, outerFactory !== undefined), genVersion));
     // reserve every pedestal of every floor now (boss rooms included), in (floor, room) order
     this.pools.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
     this.chunks?.dispose();
@@ -1743,6 +1750,7 @@ export class Game {
       else if (s.ego.phase === 'sun') this.finishEgo();
       else this.enterEgoCave(true);
     } else if (this.egoGateReady && this.depth === LAST_FLOOR && !this.backdropOnly) this.egoQueued = true;
+    this.checkRunChakras();
     return { ok: true };
   }
 
@@ -2155,19 +2163,22 @@ export class Game {
     this.bus.on('bossOvercome', { priority: 300, source, fn: p => this.achieved('bossOvercome', p) });
     this.bus.on('deityWon', { priority: 300, source, fn: p => this.achieved('deityWon', p) });
     this.bus.on('meditationComplete', { priority: 300, source, fn: p => this.achieved('meditationComplete', p) });
+    this.bus.on('meditationAnother', { priority: 300, source, fn: p => this.achieved('meditationAnother', p) });
     this.bus.on('brew', { priority: 300, source, fn: p => this.achieved('brew', p) });
     this.bus.on('cook', { priority: 300, source, fn: p => this.achieved('cook', p) });
     this.bus.on('pageReached', { priority: 300, source, fn: p => this.achieved('pageReached', p) });
     this.bus.on('playerDied', { priority: 300, source, fn: p => this.achieved('playerDied', p) });
     this.bus.on('surfaceEnter', { priority: 300, source, fn: p => this.achieved('surfaceEnter', p) });
+    this.bus.on('hellEntered', { priority: 300, source, fn: p => this.achieved('hellEntered', p) });
     this.bus.on('blockPlaced', { priority: 300, source, fn: p => this.achieved('blockPlaced', p) });
     this.bus.on('blockPlaced', { priority: 300, source, fn: () => this.builds.record() });
     this.bus.on('bookBack', { priority: 300, source, fn: p => this.achieved('bookBack', p) });
     this.bus.on('outerPracticeCollected', { priority: 300, source, fn: p => this.achieved('outerPracticeCollected', p) });
+    this.bus.on('secretRoomEntered', { priority: 300, source, fn: p => this.achieved('secretRoomEntered', p) });
+    this.bus.on('secretBreathingAcquired', { priority: 300, source, fn: p => this.achieved('secretBreathingAcquired', p) });
     this.bus.on('journeyCloudGlide', { priority: 300, source, fn: p => this.achieved('journeyCloudGlide', p) });
     this.bus.on('bedrockTouch', { priority: 300, source, fn: p => this.achieved('bedrockTouch', p) });
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
-    this.bus.on('completionFull', { priority: 300, source, fn: p => this.achieved('completionFull', p) });
     this.bus.on('completionPart', { priority: 300, source, fn: p => this.achieved('completionPart', p) });
     this.bus.on('projectionConverted', { priority: 300, source, fn: p => this.achieved('projectionConverted', p) });
     this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
@@ -2191,6 +2202,7 @@ export class Game {
     this.bus.on('meditationComplete', { priority: 300, source: 'allies', fn: p => { if (!this.heardThisRun.includes(p.meditation)) this.heardThisRun.push(p.meditation); } });
     this.bus.on('bestiaryComplete', { priority: 300, source, fn: p => this.achieved('bestiaryComplete', p) });
     this.bus.on('chakrasAll', { priority: 300, source, fn: p => this.achieved('chakrasAll', p) });
+    this.bus.on('chakrasAllInRun', { priority: 300, source, fn: p => this.achieved('chakrasAllInRun', p) });
     // the first-time records of the completion percentage (COMPLETION.md): each kept once, shown on the pause card and the death screen
     const first = 'completion';
     this.bus.on('floorEnter', { priority: 300, source: first, fn: p => this.firstTime('floors', String(p.depth)) });
@@ -2215,6 +2227,16 @@ export class Game {
     this.rite.add(chakrasUnlockedIn(fresh.map(n => n.id)));
     this.showCompletion();
     this.showChakraWall();
+  }
+
+  /** The profile's discoveries decorate the inventory; only held practices grant the buffs. */
+  get discoveredChakras() {
+    return chakrasRevealed(id => this.keeper.live && this.keeper.unlocked(id));
+  }
+
+  private checkRunChakras() {
+    if (!this.keeper.live || this.keeper.debugRun || this.meta.readOnly || this.keeper.unlocked(CHAKRAS_ALL_IN_RUN_ACHIEVEMENT)) return;
+    if (chakrasActiveComplete(this.inventory.synergiesActive)) this.bus.emit('chakrasAllInRun', { chakras: CHAKRAS.length });
   }
 
   private showChakraWall() {
@@ -2346,12 +2368,10 @@ export class Game {
     this.firstTime('bestiary', `herd-${animal}`);
   }
 
-  /** Gives the HUD the completion now: the pause card and the death screen show it (hud.ts setCompletion). The final
-   *  achievement is emitted here, once, when every part is complete (COMPLETION.md §8). */
+  /** Gives the HUD the current completion for the pause card and the death screen (COMPLETION.md §8). */
   private showCompletion() {
     const c = this.keeper.completion;
     this.hud.setCompletion(c);
-    if (c.percent >= 100 && this.keeper.live && !this.keeper.unlocked(COMPLETION_ACHIEVEMENT)) this.bus.emit('completionFull', { percent: c.percent });
     // the four categories at 100%, each once: its achievement reads the same part the menu shows (issue #361). A category
     // unlocked by a nested emit is skipped by the check, so the list is never emitted twice.
     if (this.keeper.live) {
@@ -2512,6 +2532,25 @@ export class Game {
     if (!def || !start || !polaroidGranted(this.runMastery)) return;
     const s = polaroidSpot(start.hx, start.y0, start.hz);
     this.pickups.add('item', s.x, s.y, s.z, start.id, def);
+  }
+
+  /** A persistent starting gift from the first legitimate Sun arrival. Continue restores only its saved pickup. */
+  private placeLucidDreamGift() {
+    if (this.rng.genVersion < SUN_GIFT_GENERATION || !this.journalAuthentic() || this.meta.readOnly ||
+        !this.keeper.unlocked(SUN_ARRIVAL_ACHIEVEMENT) || this.inventory.has(LUCID_DREAM_ID)) return;
+    const floor = this.floors.get(FIRST_FLOOR), start = this.startRoom();
+    const item = ITEM_BY_ID.get(LUCID_DREAM_ID);
+    if (!floor || !start || !item) return;
+    const [sx, y, sz] = floor.spawn;
+    // Keep the gift near the spawn, off the player's feet and away from any other starting pickup.
+    const options = [[sx + 2, sz], [sx - 2, sz], [sx + 2, sz - 1], [sx - 2, sz + 1]];
+    const [x, z] = options.find(([x, z]) => {
+      const cx = Math.floor(x), cz = Math.floor(z);
+      return this.solid(cx, y - 1, cz) && !this.solid(cx, y, cz) && !this.solid(cx, y + 1, cz) &&
+        this.pickups.list.every(p => p.taken || p.room !== start.id || Math.hypot(p.x - x, p.z - z) >= 1);
+    }) ?? [sx, sz];
+    const gift = this.pickups.add('item', x, y + 0.45, z, start.id, item);
+    this.call?.add(gift);
   }
 
   private photoFloor(): number {
@@ -3211,6 +3250,11 @@ export class Game {
     if (this.portalView) (this.portalView.material as THREE.MeshBasicMaterial).opacity = 0.32 + 0.1 * Math.sin(this.time * Math.PI);
     const s = this.floors.get(this.depth)?.secret;
     const b = this.player.body;
+    // The map clue is a hint, not a gate. Count actually standing inside the chamber, even without entering its portal.
+    if (s && this.realm === 'dungeon' && inSecretRoom(s, b.x, b.y, b.z)
+      && this.journalAuthentic() && !this.keeper.unlocked('secret.room')) {
+      this.bus.emit('secretRoomEntered', { floor: s.floor });
+    }
     const inside = !!s && inSecretPortal(s, b.x, b.y, b.z);
     if (inside && !this.inPortal) this.enterDimension(s!);
     this.inPortal = inside;
@@ -3244,7 +3288,13 @@ export class Game {
       resumeAudio();
       this.teleport(s.portal.x + 1, s.portal.y, s.portal.z - 2);
       this.inPortal = false;
-      if (this.dimensionComplete && !this.dimensionGiven && !this.inventory.has('kiai')) { this.dimensionGiven = true; this.give('kiai'); }
+      if (this.dimensionComplete && !this.dimensionGiven && !this.inventory.has('kiai')) {
+        this.dimensionGiven = true;
+        this.give('kiai');
+        if (this.journalAuthentic() && this.inventory.has('kiai')) {
+          this.bus.emit('secretBreathingAcquired', { floor: s.floor });
+        }
+      }
     });
   }
 
@@ -3481,6 +3531,7 @@ export class Game {
     const def = r.instance.def;
     this.bus.emit('itemGained', { id, uid: r.instance.uid });
     for (const s of r.newSynergies) this.bus.emit('synergyOn', { synergy: s.id });
+    if (r.newSynergies.some(s => CHAKRAS.some(c => chakraSynergyId(c) === s.id))) this.checkRunChakras();
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
     this.hud.itemBanner(def, r.changes, r.newSynergies);
@@ -3580,6 +3631,7 @@ export class Game {
 
   private finishDeath(source: string, owner: Owner) {
     const p = this.player;
+    this.noteHellArrival(); // A fatal landing into the sea still reached it.
     p.hp = 0;
     p.dead = true;
     if(this.journalAuthentic()){this.egoJournal.finish('ended');this.egoJournal.flush();}
@@ -4883,7 +4935,8 @@ export class Game {
       const floor = this.rooms.get(e.room)?.floor;
       const state = floor === undefined ? undefined : this.bossRooms.get(floor);
       const authored = floor === undefined ? undefined : this.floors.get(floor);
-      if (state?.room === e.room && authored?.boss === e.def && !state.allyThisRun && this.room === e.room) return true;
+      if (state?.room === e.room && authored?.boss === e.def && this.room === e.room &&
+          (!state.allyThisRun || (floor === 5 && this.yinYangReady()))) return true;
     }
     return meetsIntention(this.intentFaction(e), e.hp, e.maxHp, polarity, e.spec.responds);
   }
@@ -5321,8 +5374,6 @@ export class Game {
 
   private checkTreeFloors() {
     let count = 0;
-    const allBossesAllied = Array.from({ length: 5 }, (_, i) => this.floors.get(i + 1)?.boss)
-      .every((boss): boss is string => !!boss && this.keeper.bossAllied(boss));
     for (let k = 1; k <= 5; k++) {
       const f = this.floors.get(k);
       if (!f?.boss || !this.keeper.bossAllied(f.boss)) continue;
@@ -5330,7 +5381,16 @@ export class Game {
       if (fights.length && fights.every(r => this.keeper.roomAllied(treeRoomKey(r)))) count++;
     }
     if (count && !this.keeper.unlocked('tree.one-voice')) this.bus.emit('treeReconciled', { kind: 'floor' });
-    if (allBossesAllied && !this.keeper.unlocked('tree.yin-yang')) this.bus.emit('treeReconciled', { kind: 'five-bosses' });
+  }
+
+  /** Previous runs' allies do not complete the fifth Tree floor. */
+  private yinYangReady(): boolean {
+    if (!this.keeper?.live || this.keeper.debugRun || this.runDebug || this.sandbox ||
+        this.meta?.readOnly || this.keeper.unlocked('tree.yin-yang')) return false;
+    for (let floor = 1; floor < 5; floor++) {
+      if (!this.bossRooms.get(floor)?.allyThisRun) return false;
+    }
+    return true;
   }
 
   /** Materialise the current seed's residents when returning to their home. Reuse living escorts. */
@@ -6779,9 +6839,24 @@ export class Game {
     });
   }
 
+  /** Hell is the generated sea's geographic volume: changing its liquid does not move its shores. */
+  private noteHellArrival() {
+    if (this.hellReached || !this.keeper?.live || this.keeper.debugRun || this.runDebug ||
+        this.meta?.readOnly || this.sandbox || this.dimension || !this.below || this.world !== this.dw) return;
+    const terrain = this.dw?.terrain;
+    if (!terrain) return;
+    const { x, y, z } = this.player.body;
+    if (y < terrain.surfaceY + LAVA_FLOOR - 0.05 || y > terrain.surfaceY + LAVA_TOP + 1.05) return;
+    const fx = Math.floor(x), fz = Math.floor(z);
+    if (!terrain.voidAt(fx, fz) || terrain.deepAt(fx, fz) || this.keeper.unlocked('outer.hell')) return;
+    this.hellReached = true;
+    this.bus.emit('hellEntered', {});
+  }
+
   /** The player in the elements: wading, swimming, breath, burns; enter/leave events. */
   private playerElements(dt: number) {
     const p = this.player, b = p.body;
+    this.noteHellArrival(); // Reaching the region counts before its first (possibly fatal) effect.
     const m = this.bodyMedium(b, p.eyeHeight);
     // lavaWalk (posttraumatic): while walking time is left, lava does not hurt you, and you wade through it at full speed
     // (the 0.4 wade becomes 1). The time runs down while the body stands in lava: its feet, middle or head in it, or the
@@ -7685,7 +7760,7 @@ export class Game {
       if (s.outerId && !this.visibleOuterChest(s, b.x, b.y + this.player.eyeHeight, b.z)) continue;
       if (s.meditation) {
         c.refused = true;
-        this.openSanctuary((outcome, meditation, seconds) => this.answerTutorialChest(c, outcome, meditation, seconds), 1, () => this.rootsGuard(c.spec).next());
+        this.openSanctuary((outcome, meditation, seconds) => this.answerTutorialChest(c, outcome, meditation, seconds), 1, () => this.rootsGuard(c.spec).next(), 'roots');
         continue;
       }
       this.openKeyedChest(c);
@@ -7742,14 +7817,14 @@ export class Game {
       if (!c) continue;
       if (dist > 3) c.refused = false;
       if (c.refused || !near) continue;
-      this.openSanctuary((outcome, meditation, seconds) => this.answerGuard(c, outcome, meditation, seconds));
+      this.openSanctuary((outcome, meditation, seconds) => this.answerGuard(c, outcome, meditation, seconds), 1, undefined, 'vault');
       return;
     }
   }
 
   /** Opens the Sanctuary over the paused world and hands the mouse back to play when it closes. `rate` speeds
    *  its clock for the debug console only. */
-  openSanctuary(done: (outcome: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, guard: () => number = () => this.rng.stream('guard').next()) {
+  openSanctuary(done: (outcome: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, guard: () => number = () => this.rng.stream('guard').next(), source?: 'roots' | 'vault') {
     if (this.hud.sanctuaryOpen) return;
     this.input.modal = true;
     this.input.unlockFor();
@@ -7758,7 +7833,9 @@ export class Game {
       if (this.input.device === 'keyboard') { this.input.release(); this.input.lock(); }
       else this.input.resume();
       done(outcome, meditation, seconds);
-    }, rate, guard);
+    }, rate, guard, source === undefined ? undefined : meditation => {
+      this.bus.emit('meditationAnother', { meditation, source });
+    });
   }
 
   /** The Sanctuary sittings' random draws for a Roots chest: one fork per chest, continued across a "not now" (REWARDS §5). */
@@ -9230,6 +9307,21 @@ export class Game {
     this.ridingLift = null;
   }
 
+  /** First genuine arrival at the surface. The previous floor is context, not a route requirement. */
+  private noteSurfaceArrival(raw: number) {
+    if (this.surfaceReached || !this.keeper?.live || this.keeper.debugRun || this.runDebug ||
+        this.meta?.readOnly || this.sandbox || this.dimension || !this.below || this.world !== this.dw) return;
+    const terrain = this.dw?.terrain;
+    if (!terrain) return;
+    const { x, y, z } = this.player.body;
+    const waterline = terrain.surfaceY + SEA;
+    if (y < waterline + 1 - 0.05) return;
+    const ground = terrain.groundAt(Math.floor(x), Math.floor(z));
+    if (y < ground + 1 - 0.05) return;
+    this.surfaceReached = true;
+    this.bus.emit('surfaceEnter', { from: this.rawBand ?? raw });
+  }
+
   /** Floors, rooms and the way down. */
   private trackPlace(dt: number) {
     const b = this.player.body;
@@ -9242,9 +9334,8 @@ export class Game {
     // the fall ends at the sea's surface, the walking level of floor 9: below it no floor is left to count (OUTER-VOID.md).
     // A swimmer sinks at 1.5 blocks a second, so the landing hook (a fall over 2) never fires in the sea.
     if (this.falling && b.y <= floorY(LAST_FLOOR)) this.falling = false;
-    // the way up: the first step from the Roots' band into the surface band, where the giant tree begins (ACHIEVEMENTS §1)
     const raw = bandOf(b.y);
-    if (raw === SURFACE && this.rawBand === FIRST_FLOOR) this.bus.emit('surfaceEnter', { from: FIRST_FLOOR });
+    this.noteSurfaceArrival(raw);
     if (raw === FIRST_FLOOR && this.rawBand !== FIRST_FLOOR) this.refillSpirit();
     this.rawBand = raw;
     // the story of the giant tree the body is in, above the surface: its canopy is the crown (ACHIEVEMENTS §1)
@@ -9466,7 +9557,10 @@ export class Game {
     if (!this.keeper?.live || this.keeper.debugRun || this.runDebug || this.sandbox) return;
     if (!Number.isInteger(floor) || floor < 1 || floor > LAST_FLOOR) return;
     const state = this.bossRooms.get(floor), boss = this.floors.get(floor)?.boss;
-    if (!state || !boss || (floor === LAST_FLOOR && boss !== 'shadow') || state.allyThisRun) return;
+    if (!state || !boss || (floor === LAST_FLOOR && boss !== 'shadow')) return;
+    // The trigger is the fifth floor's own positive completion/reaffirmation, not another floor or a cached alliance.
+    if (floor === 5 && state.defeated && this.yinYangReady()) this.bus.emit('treeReconciled', { kind: 'five-bosses' });
+    if (state.allyThisRun) return;
     // Shadow opens this route only when allied after every preceding floor.
     if (floor === LAST_FLOOR) {
       for (let previous = 1; previous < LAST_FLOOR; previous++) {
@@ -10517,6 +10611,7 @@ export class Game {
     }
     this.player.spawnAt(...at); this.player.yaw=Math.PI; this.player.pitch=0; this.player.room=-10;
     if(dialogue){
+      this.recordEgoCaveVisit();
       this.egoRuntime.view.update(at[2]);
       this.egoEncounter.aimFrozenAt({x:at[0],y:at[1]+.9,z:at[2]});
     } // restore the visible chamber, not the distant cave entrance
@@ -10532,13 +10627,22 @@ export class Game {
           this.egoArrival=null;a.dispose();
           this.player.spawnAt(entry.x,entry.y,entry.z);this.player.room=-10;this.player.body.onGround=true;
           rt.update(entry.z);
+          this.recordEgoCaveVisit();
           this.runSave?.saveNow(this);
         },
       });
-    }else this.egoRuntime.update(at[2]);
+    }else {
+      this.egoRuntime.update(at[2]);
+      this.recordEgoCaveVisit();
+    }
     this.hud.setZone('ego');
     if(dialogue)this.openEgoDialogue();
     this.runSave?.saveNow(this);
+  }
+
+  /** Collapse alone is not a visit: record it after landing or restoring a validated cave checkpoint. */
+  private recordEgoCaveVisit() {
+    if (this.journalAuthentic() && !this.runDebug) this.firstTime('floors', EGO_CAVE_FLOOR);
   }
 
   private openEgoDialogue() {
@@ -10910,11 +11014,13 @@ export class Game {
     this.illuminated = true;
     // the finished run ends its save (RUN-SAVE §10)
     void this.runSave?.discard();
-    this.bus.emit('illumination', { friends: this.allies.total });
+    // Snapshot the profile before this arrival can grant Turned to Light, floors or completion.
+    const platinum = this.journalAuthentic() && this.keeper.platinumReady;
+    this.bus.emit('illumination', { friends: this.allies.total, ...(platinum ? { platinum: true } : {}) });
     if(this.journalAuthentic()){this.egoJournal.finish(this.egoGodsVisual?'ego':'sun');this.egoJournal.flush();}
     this.input.modal = true;
     this.input.unlockFor();
-    this.finale = new IlluminationFinale(elapsed);
+    this.finale = new IlluminationFinale(elapsed, platinum && this.keeper.unlocked(PLATINUM_ACHIEVEMENT));
   }
 
   private presentIllumination(dt: number) {

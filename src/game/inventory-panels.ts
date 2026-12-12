@@ -10,9 +10,9 @@ export class InventoryPanels {
     this.sawChakra = false;
   }
 
-  /** Reveal the tree once, including when a continued run already has an open chakra. */
-  observeChakras(hasOpenChakra: boolean): void {
-    if (hasOpenChakra && !this.sawChakra) {
+  /** Reveal the tree once, including discoveries carried across runs. */
+  observeChakras(hasKnownOrOpenChakra: boolean): void {
+    if (hasKnownOrOpenChakra && !this.sawChakra) {
       this.sawChakra = true;
       this.chakras = true;
     }

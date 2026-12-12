@@ -58,6 +58,9 @@ export const OUTER_ZONE_IDS: readonly string[] = OUTER_LANDMARK_KEYS.map((k: Out
 /** The Sun in the floors part: the ending of illumination, the first time the run reaches it (COMPLETION §2). */
 export const SUN_FLOOR = 'sun';
 
+/** A physically entered floor beyond the nine-boss descent; not present in the regular dungeon level data. */
+export const EGO_CAVE_FLOOR = '10';
+
 /**
  * The parts whose 100% unlocks an achievement of their own (issue #361): the four categories of the main menu. Each one
  * reads the same part of the percentage as the menu shows, so its achievement and the menu agree. Bestiary has none:
@@ -112,7 +115,7 @@ export function contentIds(bookPages: number = pageCount(loadBook('en'))): Conte
   return {
     floors: [
       ...LEVELS.map(l => String(l.floor)), ...TREE_STORIES.map(s => `tree.${s.key}`),
-      ...animals.map(a => `sky.${a}`),
+      EGO_CAVE_FLOOR, ...animals.map(a => `sky.${a}`), ...OUTER_ZONE_IDS, SUN_FLOOR,
     ],
     bosses: [...ACHIEVEMENT_BOSSES, ...ACHIEVEMENT_DEITIES],
     achievements: ACHIEVEMENTS.map(a => a.id).filter(id => id !== COMPLETION_ACHIEVEMENT),
@@ -211,9 +214,12 @@ export function bestiaryComplete(firsts: Partial<Firsts> | undefined, content: C
 export function completion(save: CompletionSave, content: ContentIds = shippedContent()): Completion {
   const has = (id: string) => Object.prototype.hasOwnProperty.call(save.achievements, id);
   const firsts = save.firsts ?? {};
+  // On older builds only reaching and pacifying the Ego proves a physical visit. The gate badge alone does not.
+  const floorVisits = firsts.floors ?? [];
+  const floors = has('ego.only-love-is-real') && !floorVisits.includes(EGO_CAVE_FLOOR) ? [...floorVisits, EGO_CAVE_FLOOR] : floorVisits;
   const bossDone = content.bosses.filter(b => has(`boss.${b}.destroyed`) || has(`boss.${b}.converted`) || has(`sky.${b}.won`)).length;
   const parts: Record<Part, PartCount> = {
-    floors: { done: countIn(content.floors, firsts.floors), total: content.floors.length },
+    floors: { done: countIn(content.floors, floors), total: content.floors.length },
     bosses: { done: bossDone, total: content.bosses.length },
     achievements: { done: content.achievements.filter(has).length, total: content.achievements.length },
     practices: { done: countIn(content.practices, firsts.practices), total: content.practices.length },

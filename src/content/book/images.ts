@@ -2,6 +2,7 @@
 // `namespace/name`, never a path. The lesson and portrait lists below are the manifest the capture
 // scripts and the validator share; the icons are the game's own items, potions and hearts.
 
+import { GUIDE_IMAGE_IDS } from './achievement-guide-image-ids';
 import { ITEM_BY_ID } from '../items';
 import { POTION_IDS } from '../potions';
 import { HEART_KINDS } from '../heart-art';
@@ -26,6 +27,7 @@ export type IconKind = 'item' | 'potion' | 'heart';
 export type ImageRef =
   | { readonly kind: 'portrait'; readonly id: string; readonly file: string }
   | { readonly kind: 'lesson'; readonly name: string; readonly file: string }
+  | { readonly kind: 'achievement'; readonly id: string; readonly file: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number }
   | { readonly kind: 'icon'; readonly icon: IconKind; readonly id: string };
 
 const PORTRAIT_SET: ReadonlySet<string> = new Set<string>(BESTIARY_PORTRAITS);
@@ -39,6 +41,16 @@ export function resolveImage(id: string): ImageRef | undefined {
   if (slash < 0) return undefined;
   const head = id.slice(0, slash);
   const rest = id.slice(slash + 1);
+  if (head === 'achievement') {
+    const [lang, achievement, ...restParts] = rest.split('/');
+    const index = (GUIDE_IMAGE_IDS as readonly string[]).indexOf(achievement);
+    if ((lang === 'es' || lang === 'en') && !restParts.length && index >= 0) {
+      const cell = index % 22;
+      return { kind: 'achievement', id: achievement, file: `book/achievements/${lang}/page-${Math.floor(index / 22) + 1}.webp`,
+        x: (cell % 4) * 400, y: Math.floor(cell / 4) * 220, w: 400, h: 220 };
+    }
+    return undefined;
+  }
   if (head === 'bestiary') {
     return PORTRAIT_SET.has(rest) ? { kind: 'portrait', id: rest, file: `book/bestiary/${rest}.webp` } : undefined;
   }

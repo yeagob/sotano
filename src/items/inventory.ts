@@ -11,6 +11,7 @@
 // live under their own source (`item:<uid>:stack`), so `addStack` can change them alone, inside
 // an event, without reinstalling any hook.
 
+import { isChakra, KUNDALINI_ITEM } from '../content/chakras';
 import { Rng } from '../core/rng';
 import { StatSheet, diffStats, type Stats } from '../core/stats';
 import type { GameBus, WeaponId } from '../game/events';
@@ -94,7 +95,11 @@ export class Inventory {
   /** How the player casts now: resolved on every rebuild (docs/architecture/WEAPONS.md §1). */
   get weapon(): WeaponId { return this.activeWeapon; }
   has(id: string) { return this.held.some(i => i.def.id === id); }
-  countTag(tag: string) { return this.held.filter(i => i.def.tags?.includes(tag)).length; }
+  countTag(tag: string) {
+    // The Serpent has a primary path in the catalogue/editor, but grants one slot in every chakra.
+    if (!isChakra(tag)) return this.held.filter(i => i.def.tags?.includes(tag)).length;
+    return this.held.filter(i => i.def.id !== KUNDALINI_ITEM && i.def.tags?.includes(tag)).length + Number(this.has(KUNDALINI_ITEM));
+  }
   hasTag(tag: string) { return this.countTag(tag) > 0; }
 
   meets(r: Req) { return typeof r === 'string' ? this.has(r) : this.countTag(r.tag) >= (r.count ?? 1); }

@@ -6,6 +6,8 @@ import { ACHIEVEMENTS, ACHIEVEMENT_CAP } from '../src/content/achievements';
 import { achievementsHtml, achievementsModel, earnedWhen } from '../src/game/achievements-view';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { setLocale, t, type MessageKey } from '../src/i18n';
+import { ITEMS } from '../src/content/items';
+import { PRACTICE_ORDER, practiceNumber } from '../src/content/practice-order';
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 
@@ -34,63 +36,53 @@ describe('the Achievements section of the menu (#503)', () => {
     expect(rows(html)).toBe(1);
     expect(html).toContain(escaped(t('achievement.brew.first.name' as MessageKey)));
     expect(html).toContain(escaped(t('achievement.brew.first.desc' as MessageKey)));
-    expect(html).toContain('Level 1 · earned Dec 5, 2026, 3:04');
+    expect(html).toContain('Earned Dec 5, 2026, 3:04');
     setLocale('es');
     const es = achievementsHtml({ achievements: { 'brew.first': T1 } }, TZ);
     expect(es).toContain(escaped(t('achievement.brew.first.name' as MessageKey)));
-    expect(es).toContain('Nivel 1 · conseguido el 5 dic 2026, 15:04');
+    expect(es).toContain('Conseguido el 5 dic 2026, 15:04');
   });
 
-  it('orders the earned ones by the time they were earned, as levels of the ladder', () => {
+  it('reveals the catalogue spot regardless of unlock date', () => {
     const m = achievementsModel({ achievements: { 'brew.first': T2, 'cook.first': T1 } });
-    expect(m.earned.map(e => [e.id, e.level])).toEqual([['cook.first', 1], ['brew.first', 2]]);
+    expect(m.earned.map(e => [e.id, e.position])).toEqual([['brew.first', 5], ['cook.first', 6]]);
+    expect(m.slots[0]).toBeNull();
+    expect(m.slots[4]?.id).toBe('brew.first');
+    expect(ACHIEVEMENTS[99].id).toBe('sun.platinum');
   });
 
-  it('keeps already-earned retired rows, dates and levels; never advertises an unearned retired badge', () => {
-    const m = achievementsModel({ achievements: { 'book.page.54': T1, 'book.page.7': T2 } });
-    expect(m.earned).toEqual([
-      { id: 'book.page.54', level: 1, time: T1, retired: true },
-      { id: 'book.page.7', level: 2, time: T2 },
-    ]);
-    const html = achievementsHtml({ achievements: { 'book.page.54': T1 } }, TZ);
+  it('shows historically earned dates outside the numbered board, not in the counter', () => {
+    const achievements = { 'book.page.54': T1, 'boss.shadow.max-difficulty': T1, 'book.page.7': T2 };
+    const m = achievementsModel({ achievements });
+    expect(m.earned).toEqual([{ id: 'book.page.7', position: 1, time: T2 }]);
+    expect(m.history.map(e => e.id)).toEqual(['book.page.54', 'boss.shadow.max-difficulty']);
+    const html = achievementsHtml({ achievements }, TZ);
     expect(html).toContain('Lucky Number · Retired');
+    expect(html).toContain('<b>1 / 100</b>');
     expect(html).not.toContain('Turning Back');
   });
 
-  it('shows every locked slot as a question mark, and none once all 100 are earned', () => {
+  it('keeps locked positions numbered and does not expose their ids or descriptions', () => {
     const html = achievementsHtml({ achievements: { 'brew.first': T1 } }, TZ);
     expect(slots(html)).toBe(99);
-    expect(html).toContain('<li class="ach-slot" title="Not earned yet">?</li>');
-    // a locked slot never names what it hides
-    const locked = html.slice(html.indexOf('ach-locked'));
-    for (const def of ACHIEVEMENTS.filter(d => d.id !== 'brew.first')) {
-      expect(locked).not.toContain(escaped(t(`achievement.${def.id}.name` as MessageKey)));
-    }
-    // ids the catalogue does not have are not shown or counted, like mastery
-    const withGone = { achievements: { 'brew.first': T1, 'gone.removed': T1 } };
-    expect(achievementsModel(withGone).earned.map(e => e.id)).toEqual(['brew.first']);
-    expect(slots(achievementsHtml(withGone, TZ))).toBe(99);
-    // a full ladder (a catalogue of 100, then more than 100) has no locked slot left and stops at 100
-    for (const size of [100, 120]) {
-      const catalogue = Array.from({ length: size }, (_, i) => ({ id: `test.${i}`, on: 'brew' as const }));
-      const all = { achievements: Object.fromEntries(catalogue.map((d, i) => [d.id, T1 + i])) };
-      const m = achievementsModel(all, catalogue);
-      expect(m.earned.length).toBe(100);
-      expect(m.locked).toBe(0);
-    }
+    expect(html).toContain('class="ach-slot" data-position="100"');
+    expect(html).not.toContain('sun.platinum');
+    const all = { achievements: Object.fromEntries(ACHIEVEMENTS.map(d => [d.id, T1])) };
+    expect(slots(achievementsHtml(all, TZ))).toBe(0);
+    expect(achievementsModel(all).earned.at(-1)).toMatchObject({ id: 'sun.platinum', position: 100 });
   });
 
-  it('shows the level alone when the save holds no usable time', () => {
+  it('retains the slot without a date if an old record has an invalid timestamp', () => {
     expect(earnedWhen(0)).toBeNull();
-    expect(earnedWhen(Number.NaN)).toBeNull();
-    expect(achievementsHtml({ achievements: { 'brew.first': 0 } }, TZ)).toContain('<small class="ach-when">Level 1</small>');
+    expect(earnedWhen(1e20)).toBeNull();
+    expect(achievementsHtml({ achievements: { 'brew.first': 0 } }, TZ)).toContain('data-position="5"');
   });
 
-  it('shows the level alone, without throwing, when the save holds a time past the largest date', () => {
-    expect(earnedWhen(1e20)).toBeNull();
-    let html = '';
-    expect(() => { html = achievementsHtml({ achievements: { 'brew.first': 1e20 } }, TZ); }).not.toThrow();
-    expect(html).toContain('<small class="ach-when">Level 1</small>');
+  it('numbers every practice exactly once independently of its localized name', () => {
+    expect([...PRACTICE_ORDER].sort()).toEqual(ITEMS.map(d => d.id).sort());
+    expect(new Set(PRACTICE_ORDER).size).toBe(PRACTICE_ORDER.length);
+    expect(practiceNumber('acceptance')).toBe(1);
+    expect(practiceNumber('affirmation')).toBe(2);
   });
 
   it('never writes the save and never changes the record', () => {

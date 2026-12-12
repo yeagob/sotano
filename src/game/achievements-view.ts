@@ -3,48 +3,35 @@
 // never tracks, unlocks, counts or writes; the only path that unlocks is the tracker (achievements.ts `track`), fed by
 // the session keeper. The DOM side (when the section opens, the language changes) is achievements-page.ts.
 //
-// The page is a ladder of mastery levels: the counter `N / 100`, then each earned achievement in the order it was earned
-// (its level, its name, the date and time it was earned in the language on screen, and its condition, the catalogue's
-// `desc`), then one locked slot with a question mark for every level not yet earned, up to 100. The locked slots say
-// nothing about what they hide, so the pending levels of issue #179 are slots like the others.
-
-import { ACHIEVEMENTS, ACHIEVEMENT_CAP, RETIRED_BOOK_ACHIEVEMENTS, type AchievementDef } from '../content/achievements';
+// The catalogue defines the numbered board. Each unlock reveals the same slot in every profile.
+import { ACHIEVEMENTS, ACHIEVEMENT_CAP, RETIRED_ACHIEVEMENTS, type AchievementDef } from '../content/achievements';
 import { locale, t, type MessageKey, type Params } from '../i18n';
 import type { AchievementState } from './achievements';
 
-/** One earned achievement as the section lists it. `time` is the unlock time the save holds (ms since the epoch). */
 export interface EarnedEntry {
   readonly id: string;
-  /** Its place on the ladder: 1 for the first earned. */
-  readonly level: number;
+  readonly position: number;
   readonly time: number;
-  readonly retired?: true;
 }
 
 export interface AchievementsModel {
-  /** The earned achievements, oldest first, at most 100. */
+  readonly slots: readonly (EarnedEntry | null)[];
   readonly earned: readonly EarnedEntry[];
-  /** The slots still locked: 100 minus the earned ones. */
+  readonly history: readonly Omit<EarnedEntry, 'position'>[];
   readonly locked: number;
   readonly cap: number;
 }
 
-/**
- * The section's content from the record. Known retired book IDs are shown only if already earned, like `mastery`.
- * Ordered by unlock time, ties in catalogue order; capped at 100. The record is read,
- * never changed.
- */
 export function achievementsModel(state: Pick<AchievementState, 'achievements'>, catalogue: readonly AchievementDef[] = ACHIEVEMENTS): AchievementsModel {
-  const own = (id: string) => Object.prototype.hasOwnProperty.call(state.achievements, id);
-  const ids = catalogue.map(def => ({ id: def.id, retired: false }));
-  if (catalogue === ACHIEVEMENTS) ids.push(...RETIRED_BOOK_ACHIEVEMENTS.map(id => ({ id, retired: true })));
-  const found = ids
-    .map(({ id, retired }, order) => ({ id, retired, order, time: own(id) ? state.achievements[id] : NaN }))
-    .filter(e => own(e.id))
-    .sort((a, b) => (a.time - b.time) || (a.order - b.order))
-    .slice(0, ACHIEVEMENT_CAP);
-  const earned = found.map((e, i): EarnedEntry => ({ id: e.id, level: i + 1, time: e.time, ...(e.retired ? { retired: true as const } : {}) }));
-  return { earned, locked: ACHIEVEMENT_CAP - earned.length, cap: ACHIEVEMENT_CAP };
+  const has = (id: string) => Object.prototype.hasOwnProperty.call(state.achievements, id);
+  const slots = Array.from({ length: ACHIEVEMENT_CAP }, (_, i) => {
+    const id = catalogue[i]?.id;
+    return id !== undefined && has(id) ? { id, position: i + 1, time: state.achievements[id] } : null;
+  });
+  const earned = slots.filter((entry): entry is EarnedEntry => entry !== null);
+  const history = catalogue !== ACHIEVEMENTS ? [] : RETIRED_ACHIEVEMENTS
+    .filter(has).map(id => ({ id, time: state.achievements[id] })).sort((a, b) => a.time - b.time);
+  return { slots, earned, history, locked: ACHIEVEMENT_CAP - earned.length, cap: ACHIEVEMENT_CAP };
 }
 
 const formats = new Map<string, Intl.DateTimeFormat>();
@@ -80,23 +67,20 @@ export function achievementsHtml(state: Pick<AchievementState, 'achievements'>, 
     `<p class="ach-count" aria-label="${th('achievements.countLabel', { n: m.earned.length, cap: m.cap })}">` +
     `<b>${th('achievements.count', { n: m.earned.length, cap: m.cap })}</b>` +
     `<i class="ach-bar" aria-hidden="true"><i style="width:${percent}%"></i></i></p>`;
-  const rows = m.earned.map(e => {
+  const row = (e: Omit<EarnedEntry, 'position'>, position?: number): string => {
     const when = earnedWhen(e.time, locale(), timeZone);
-    const line = when === null ? th('achievements.level', { level: e.level }) : th('achievements.earnedAt', { level: e.level, when });
-    return `<li class="ach-row" data-focus tabindex="0" data-id="${esc(e.id)}">` +
+    const date = when === null ? '' : `<small class="ach-when">${th('achievements.date', { when })}</small>`;
+    return `<li class="ach-row" data-focus tabindex="0" data-id="${esc(e.id)}"` +
+      (position === undefined ? '>' : ` data-position="${position}"><span class="ach-number" aria-label="${th('achievements.slot', { n: position })}">${position}</span>`) +
       `<i class="ach-medal" aria-hidden="true"></i>` +
-      `<span class="ach-text"><b class="ach-name">${th(`achievement.${e.id}.name` as MessageKey)}${e.retired ? ` · ${th('achievements.retired')}` : ''}</b>` +
-      `<small class="ach-when">${line}</small>` +
-      `<span class="ach-desc">${th(`achievement.${e.id}.desc` as MessageKey)}</span></span></li>`;
-  }).join('');
-  const earned = m.earned.length
-    ? `<ol class="ach-earned">${rows}</ol>`
-    : `<p class="ach-none">${th('achievements.none')}</p>`;
-  if (m.locked === 0) return head + earned;
+      `<span class="ach-text"><b class="ach-name">${th(`achievement.${e.id}.name` as MessageKey)}${position === undefined ? ` · ${th('achievements.retired')}` : ''}</b>` +
+      date + `<span class="ach-desc">${th(`achievement.${e.id}.desc` as MessageKey)}</span></span></li>`;
+  };
   const lockedLabel = th('achievements.locked');
-  const slots = Array.from({ length: m.locked }, () => `<li class="ach-slot" title="${lockedLabel}">?</li>`).join('');
-  const hidden =
-    `<h3 class="ach-hidden-title">${th('achievements.hidden', { n: m.locked })}</h3>` +
-    `<ul class="ach-locked" data-focus tabindex="0" aria-label="${th('achievements.hidden', { n: m.locked })}">${slots}</ul>`;
-  return head + earned + hidden;
+  const board = m.slots.map((e, i) => e ? row(e, i + 1) :
+    `<li class="ach-slot" data-position="${i + 1}" aria-label="${th('achievements.slot', { n: i + 1 })}: ${lockedLabel}">` +
+    `<span class="ach-number" aria-hidden="true">${i + 1}</span><span aria-hidden="true">?</span></li>`).join('');
+  const history = m.history.length ? `<h3 class="ach-hidden-title">${th('achievements.history')}</h3>` +
+    `<ul class="ach-earned">${m.history.map(e => row(e)).join('')}</ul>` : '';
+  return head + `<ol class="ach-board" data-focus tabindex="0" aria-label="${th('menu.achievements')}">${board}</ol>` + history;
 }

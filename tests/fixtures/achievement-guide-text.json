@@ -1,0 +1,806 @@
+{
+  "en": {
+    "book.page.7": {
+      "name": "The First Page",
+      "description": "Complete the tutorial and reach the title page of the book."
+    },
+    "book.back": {
+      "name": "Turning Back",
+      "description": "Turn the tutorial book back one page."
+    },
+    "climb.surface": {
+      "name": "Root to Crown",
+      "description": "Reach the surface for the first time."
+    },
+    "bedrock.touch": {
+      "name": "The Unbreakable Floor",
+      "description": "Dig until you touch bedrock, from any side."
+    },
+    "brew.first": {
+      "name": "First Distillation",
+      "description": "Brew a potion in an alembic for the first time."
+    },
+    "cook.first": {
+      "name": "A Warm Meal",
+      "description": "Cook a meal in a kitchen for the first time."
+    },
+    "book.page.69": {
+      "name": "Nice",
+      "description": "Reach page 69 of the Roots' book."
+    },
+    "book.complete": {
+      "name": "The Last Page",
+      "description": "Finish the Roots’ book by reaching its last page."
+    },
+    "photos.panel.full": {
+      "name": "Good memories",
+      "description": "Fill the photo wall in the Roots: hang 24 photos."
+    },
+    "meditation.ground": {
+      "name": "Rooted",
+      "description": "Complete the Grounding meditation three times."
+    },
+    "meditation.dusk": {
+      "name": "Lanterns at Dusk",
+      "description": "Complete the Gratitude meditation three times."
+    },
+    "meditation.night": {
+      "name": "Seen Before Done",
+      "description": "Complete the Visualization meditation three times."
+    },
+    "meditation.box": {
+      "name": "Four Sides",
+      "description": "Complete the Box Breathing meditation three times."
+    },
+    "meditation.warm": {
+      "name": "A Kinder Voice",
+      "description": "Complete the Self-Compassion meditation three times."
+    },
+    "meditation.river": {
+      "name": "By the River",
+      "description": "Complete the Listening to the River meditation three times."
+    },
+    "meditation.another": {
+      "name": "A Little Longer",
+      "description": "Finish a meditation and choose another instead of claiming the reward."
+    },
+    "meditation.hour": {
+      "name": "An Hour of Stillness",
+      "description": "Sit for one hour in total, across every finished meditation."
+    },
+    "presence.cartographer": {
+      "name": "A Map Offered",
+      "description": "Meet The Cartographer: finish your first exchange with it."
+    },
+    "presence.child": {
+      "name": "The Child Within",
+      "description": "Meet The Child: finish your first exchange with it."
+    },
+    "presence.echo": {
+      "name": "Your Own Voice",
+      "description": "Meet The Echo: finish your first exchange with it."
+    },
+    "presence.elder": {
+      "name": "Old Wisdom",
+      "description": "Meet The Elder: finish your first exchange with it."
+    },
+    "presence.gardener": {
+      "name": "Tending",
+      "description": "Meet The Gardener: finish your first exchange with it."
+    },
+    "presence.listener": {
+      "name": "Someone Listens",
+      "description": "Meet The Listener: finish your first exchange with it."
+    },
+    "presence.mender": {
+      "name": "Mended",
+      "description": "Meet The Mender: finish your first exchange with it."
+    },
+    "presence.trickster": {
+      "name": "A Sly Grin",
+      "description": "Meet The Trickster: finish your first exchange with it."
+    },
+    "presence.wanderer": {
+      "name": "Fellow Traveller",
+      "description": "Meet The Wanderer: walk one full lap beside it."
+    },
+    "projections.converted": {
+      "name": "Many Come Home",
+      "description": "Turn 100 projections to your side, across all your runs."
+    },
+    "projections.destroyed": {
+      "name": "Clearing the Way",
+      "description": "Destroy 100 projections, across all your runs."
+    },
+    "boss.resistance.destroyed": {
+      "name": "The Work Begins",
+      "description": "Destroy Resistance: bring its health to zero."
+    },
+    "boss.resistance.converted": {
+      "name": "A Steady Door",
+      "description": "Turn Resistance to your side with good intentions."
+    },
+    "boss.inertia.destroyed": {
+      "name": "The First Push",
+      "description": "Destroy Inertia: bring its health to zero."
+    },
+    "boss.inertia.converted": {
+      "name": "Rest, Not a Stop",
+      "description": "Turn Inertia to your side with good intentions."
+    },
+    "boss.insatiable.destroyed": {
+      "name": "The Cup Breaks",
+      "description": "Destroy the Insatiable: bring its health to zero."
+    },
+    "boss.insatiable.converted": {
+      "name": "Full Enough",
+      "description": "Turn the Insatiable to your side with good intentions."
+    },
+    "boss.overwhelm.destroyed": {
+      "name": "One Wave at a Time",
+      "description": "Destroy Overwhelm: bring its health to zero."
+    },
+    "boss.overwhelm.converted": {
+      "name": "A Tide That Holds",
+      "description": "Turn Overwhelm to your side with good intentions."
+    },
+    "boss.hoard.destroyed": {
+      "name": "Open Hands",
+      "description": "Destroy the Hoard: bring its health to zero."
+    },
+    "boss.hoard.converted": {
+      "name": "Enough to Share",
+      "description": "Turn the Hoard to your side with good intentions."
+    },
+    "boss.downpour.destroyed": {
+      "name": "After the Rain",
+      "description": "Destroy the Downpour: bring its health to zero."
+    },
+    "boss.downpour.converted": {
+      "name": "Rain That Waters",
+      "description": "Turn the Downpour to your side with good intentions."
+    },
+    "boss.threshold-guardian.destroyed": {
+      "name": "Across the Threshold",
+      "description": "Destroy the Threshold Guardian: bring its health to zero."
+    },
+    "boss.threshold-guardian.converted": {
+      "name": "A Guide at the Edge",
+      "description": "Turn the Threshold Guardian to your side with good intentions."
+    },
+    "boss.verdict.destroyed": {
+      "name": "Free to Be Wrong",
+      "description": "Destroy the Verdict: bring its health to zero."
+    },
+    "boss.verdict.converted": {
+      "name": "A Fair Judge",
+      "description": "Turn the Verdict to your side with good intentions."
+    },
+    "boss.grudge.destroyed": {
+      "name": "Letting Go",
+      "description": "Destroy the Grudge: bring its health to zero."
+    },
+    "boss.grudge.converted": {
+      "name": "A Lighter Heart",
+      "description": "Turn the Grudge to your side with good intentions."
+    },
+    "boss.old-rule.destroyed": {
+      "name": "A Rule Outgrown",
+      "description": "Destroy the Old Rule: bring its health to zero."
+    },
+    "boss.old-rule.converted": {
+      "name": "The Rule, Rewritten",
+      "description": "Turn the Old Rule to your side with good intentions."
+    },
+    "boss.furnace.destroyed": {
+      "name": "Already Enough",
+      "description": "Destroy the Furnace: bring its health to zero."
+    },
+    "boss.furnace.converted": {
+      "name": "A Fire That Warms",
+      "description": "Turn the Furnace to your side with good intentions."
+    },
+    "boss.impostor.destroyed": {
+      "name": "Nothing to Hide",
+      "description": "Destroy the Impostor: bring its health to zero."
+    },
+    "boss.impostor.converted": {
+      "name": "You Belong Here",
+      "description": "Turn the Impostor to your side with good intentions."
+    },
+    "boss.many-faces.destroyed": {
+      "name": "One Face",
+      "description": "Destroy the Many Faces: bring its health to zero."
+    },
+    "boss.many-faces.converted": {
+      "name": "Loved as You Are",
+      "description": "Turn the Many Faces to your side with good intentions."
+    },
+    "boss.shadow.destroyed": {
+      "name": "Light on the Shadow",
+      "description": "Destroy the Shadow: bring its health to zero."
+    },
+    "boss.shadow.converted": {
+      "name": "Coming Home",
+      "description": "Turn the Shadow to your side, or stay still beside it until it comes home."
+    },
+    "synergy.one-clear-cut": {
+      "name": "One Clean Cut",
+      "description": "Hold Cut Ties with Toxic Relationships and Remember Breathing together: the synergy One Clear Cut turns on."
+    },
+    "synergy.somatic-release": {
+      "name": "The Body Lets Go",
+      "description": "Hold Symbolic Act and Grounding together: the synergy Somatic Release turns on."
+    },
+    "synergy.compound-effect": {
+      "name": "Small Gains Add Up",
+      "description": "Hold Kaizen and Deep Focus together: the synergy Compound Effect turns on."
+    },
+    "synergy.flooding": {
+      "name": "Facing It All",
+      "description": "Hold Exposure and Habit Stacking together: the synergy Flooding turns on."
+    },
+    "synergy.hearth": {
+      "name": "By the Fire",
+      "description": "Hold three fire practices at once: the synergy Hearth turns on."
+    },
+    "synergy.doublehelix": {
+      "name": "Twin Strands",
+      "description": "Hold Bilateral Stimulation and Spiral Growth together: the synergy Double Helix turns on."
+    },
+    "chakra.root": {
+      "name": "Feet on the Ground",
+      "description": "Open the Root chakra: hold four Root practices at once."
+    },
+    "chakra.sacral": {
+      "name": "The River Within",
+      "description": "Open the Sacral chakra: hold four Sacral practices at once."
+    },
+    "chakra.solar": {
+      "name": "A Steady Flame",
+      "description": "Open the Solar plexus chakra: hold four Solar plexus practices at once."
+    },
+    "chakra.heart": {
+      "name": "An Open Heart",
+      "description": "Open the Heart chakra: hold four Heart practices at once."
+    },
+    "chakra.throat": {
+      "name": "Finding Your Voice",
+      "description": "Open the Throat chakra: hold four Throat practices at once."
+    },
+    "chakra.brow": {
+      "name": "Seeing Clearly",
+      "description": "Open the Third eye chakra: hold four Third eye practices at once."
+    },
+    "chakra.crown": {
+      "name": "Beyond the Self",
+      "description": "Open the Crown chakra: hold four Crown practices at once."
+    },
+    "chakra.all": {
+      "name": "The Serpent Wakes",
+      "description": "Open all seven chakras, each one at least once, in any runs."
+    },
+    "climb.crown": {
+      "name": "Into the Crown",
+      "description": "Climb the great tree into its crown, the canopy of leaves."
+    },
+    "tree.one-voice": {
+      "name": "One Voice",
+      "description": "Befriend every projection and the boss on one Tree floor."
+    },
+    "tree.yin-yang": {
+      "name": "Yin and Yang",
+      "description": "Complete Tree floor five with all five bosses allied in the same run."
+    },
+    "tree.branches.all": {
+      "name": "Every Way Out",
+      "description": "Hold the six practices of the branches of the giant tree in the same run."
+    },
+    "sky.panda.won": {
+      "name": "Wide Awake",
+      "description": "Win the giant panda of the sky: turn it to your side with good intentions."
+    },
+    "sky.koala.won": {
+      "name": "Holding On Lightly",
+      "description": "Win the koala of the sky: turn it to your side with good intentions."
+    },
+    "sky.elephant.won": {
+      "name": "The Weight Set Down",
+      "description": "Win the elephant of the sky: turn it to your side with good intentions."
+    },
+    "sky.lion.won": {
+      "name": "Pride at Rest",
+      "description": "Win the lion of the sky: turn it to your side with good intentions."
+    },
+    "sky.horse.won": {
+      "name": "The Wind Drops",
+      "description": "Win the horse of the sky: turn it to your side with good intentions."
+    },
+    "sun.illumination": {
+      "name": "Turned to Light",
+      "description": "Leap into the Sun from the last platform."
+    },
+    "secret.room": {
+      "name": "There Is Always Another Secret",
+      "description": "Enter the secret room for the first time."
+    },
+    "secret.remember-breathing": {
+      "name": "Remember to Breathe",
+      "description": "Complete the secret area's deposit and earn the Remember to Breathe practice."
+    },
+    "landmark.ice": {
+      "name": "A Quiet Mind",
+      "description": "Collect Thought Stopping in the Ice Temple."
+    },
+    "landmark.port": {
+      "name": "Below the Noise",
+      "description": "Collect Wu Wei beneath the sea by the port."
+    },
+    "landmark.mountain": {
+      "name": "I Can Take the Step",
+      "description": "Collect Faith in the Mountain Temple."
+    },
+    "landmark.desert.journey": {
+      "name": "Traveler of the Dunes",
+      "description": "Collect Journey inside the Diamond Castle."
+    },
+    "journey.cloud": {
+      "name": "Journey Through the Clouds",
+      "description": "Glide across solid clouds with Journey."
+    },
+    "desert.worm.ridden": {
+      "name": "Rider of the Sands",
+      "description": "Calm the great worm of the deep desert from its head, then step off its back."
+    },
+    "desert.worm.slain": {
+      "name": "Deathmaker",
+      "description": "Make the great worm of the deep desert swallow three explosions."
+    },
+    "outer.hell": {
+      "name": "Persephone",
+      "description": "Reach the lava realm beneath the surface. It counts even if you don't survive."
+    },
+    "ego.forgiven": {
+      "name": "You Forgave Yourself",
+      "description": "Turn every underground boss to your side in the same journey."
+    },
+    "ego.only-love-is-real": {
+      "name": "Only Love Is Real",
+      "description": "Open the dialogue with the Ego."
+    },
+    "brew.rebirth": {
+      "name": "R Key",
+      "description": "Brew the Rebirth Draught once, by either recipe."
+    },
+    "chakra.all-in-run": {
+      "name": "The Serpent Awakens",
+      "description": "Have all seven chakras open at once in a single run."
+    },
+    "bestiary.full": {
+      "name": "Know Thyself",
+      "description": "Complete the bestiary: see every projection in black, yellow and red, hostile and as an ally."
+    },
+    "completion.floors": {
+      "name": "The Camino de Santiago",
+      "description": "Visit every floor of the descent, including floor 10, all Tree and Sky floors, the four outer landmarks, and the Sun."
+    },
+    "completion.bosses": {
+      "name": "No Boss Left Uncanonized",
+      "description": "Reach 100% of Bosses: destroy or turn to your side every boss at least once."
+    },
+    "completion.practices": {
+      "name": "Knowledge Never Weighs Down the Kamino",
+      "description": "Reach 100% of Practices: hold every practice at least once."
+    },
+    "completion.recipes": {
+      "name": "The Hearth's Compostela",
+      "description": "Reach 100% of Recipes: make every potion and every meal at least once."
+    },
+    "sun.platinum": {
+      "name": "Platinum",
+      "description": "Reach the Sun after earning the other 99 achievements."
+    }
+  },
+  "es": {
+    "book.page.7": {
+      "name": "La primera página",
+      "description": "Completa el tutorial y llega a la portada del libro."
+    },
+    "book.back": {
+      "name": "Volver la página",
+      "description": "Pasa hacia atrás una página del libro del tutorial."
+    },
+    "climb.surface": {
+      "name": "De la raíz a la copa",
+      "description": "Llega a la superficie por primera vez."
+    },
+    "bedrock.touch": {
+      "name": "El suelo que no cede",
+      "description": "Excava hasta tocar el lecho de roca, desde cualquier lado."
+    },
+    "brew.first": {
+      "name": "Primera destilación",
+      "description": "Destila una poción en un alambique por primera vez."
+    },
+    "cook.first": {
+      "name": "Un plato caliente",
+      "description": "Prepara una comida en una cocina por primera vez."
+    },
+    "book.page.69": {
+      "name": "Naaiiss",
+      "description": "Llega a la página 69 del libro de las raíces."
+    },
+    "book.complete": {
+      "name": "La última página",
+      "description": "Completa el libro de las raíces llegando a su última página."
+    },
+    "photos.panel.full": {
+      "name": "Buenos recuerdos",
+      "description": "Llena el muro de fotos de las raíces: cuelga 24 fotos."
+    },
+    "meditation.ground": {
+      "name": "Con raíces",
+      "description": "Completa tres veces la meditación de Enraizamiento."
+    },
+    "meditation.dusk": {
+      "name": "Faroles al anochecer",
+      "description": "Completa tres veces la meditación de Gratitud."
+    },
+    "meditation.night": {
+      "name": "Visto antes de hecho",
+      "description": "Completa tres veces la meditación de Visualización."
+    },
+    "meditation.box": {
+      "name": "Cuatro lados",
+      "description": "Completa tres veces la meditación de Respiración cuadrada."
+    },
+    "meditation.warm": {
+      "name": "Una voz más amable",
+      "description": "Completa tres veces la meditación de Autocompasión."
+    },
+    "meditation.river": {
+      "name": "A la orilla del río",
+      "description": "Completa tres veces la meditación de Escuchar el río."
+    },
+    "meditation.another": {
+      "name": "Un rato más",
+      "description": "Termina una meditación y elige hacer otra en vez de reclamar la recompensa."
+    },
+    "meditation.hour": {
+      "name": "Una hora de quietud",
+      "description": "Medita una hora en total, sumando todas las meditaciones terminadas."
+    },
+    "presence.cartographer": {
+      "name": "Un mapa ofrecido",
+      "description": "Conoce al Cartógrafo: termina tu primer intercambio con él."
+    },
+    "presence.child": {
+      "name": "El niño interior",
+      "description": "Conoce al Niño: termina tu primer intercambio con él."
+    },
+    "presence.echo": {
+      "name": "Tu propia voz",
+      "description": "Conoce al Eco: termina tu primer intercambio con él."
+    },
+    "presence.elder": {
+      "name": "Sabiduría antigua",
+      "description": "Conoce al Anciano: termina tu primer intercambio con él."
+    },
+    "presence.gardener": {
+      "name": "Cuidar el jardín",
+      "description": "Conoce al Jardinero: termina tu primer intercambio con él."
+    },
+    "presence.listener": {
+      "name": "Alguien escucha",
+      "description": "Conoce a La Escucha: termina tu primer intercambio con ella."
+    },
+    "presence.mender": {
+      "name": "Remendado",
+      "description": "Conoce al Sanador: termina tu primer intercambio con él."
+    },
+    "presence.trickster": {
+      "name": "Una sonrisa pícara",
+      "description": "Conoce al Embaucador: termina tu primer intercambio con él."
+    },
+    "presence.wanderer": {
+      "name": "Compañero de camino",
+      "description": "Conoce al Caminante: recorre una vuelta completa a su lado."
+    },
+    "projections.converted": {
+      "name": "Muchos vuelven a casa",
+      "description": "Pon de tu lado a 100 proyecciones, sumando todas tus partidas."
+    },
+    "projections.destroyed": {
+      "name": "Despejar el camino",
+      "description": "Destruye 100 proyecciones, sumando todas tus partidas."
+    },
+    "boss.resistance.destroyed": {
+      "name": "Empieza la obra",
+      "description": "Destruye a la Resistencia: deja su salud a cero."
+    },
+    "boss.resistance.converted": {
+      "name": "Una puerta firme",
+      "description": "Pon a la Resistencia de tu lado con intenciones buenas."
+    },
+    "boss.inertia.destroyed": {
+      "name": "El primer empujón",
+      "description": "Destruye a la Inercia: deja su salud a cero."
+    },
+    "boss.inertia.converted": {
+      "name": "Descanso, no parada",
+      "description": "Pon a la Inercia de tu lado con intenciones buenas."
+    },
+    "boss.insatiable.destroyed": {
+      "name": "La copa se rompe",
+      "description": "Destruye al Insaciable: deja su salud a cero."
+    },
+    "boss.insatiable.converted": {
+      "name": "La justa medida",
+      "description": "Pon al Insaciable de tu lado con intenciones buenas."
+    },
+    "boss.overwhelm.destroyed": {
+      "name": "Ola a ola",
+      "description": "Destruye a Desbordar: deja su salud a cero."
+    },
+    "boss.overwhelm.converted": {
+      "name": "Una marea que sostiene",
+      "description": "Pon a Desbordar de tu lado con intenciones buenas."
+    },
+    "boss.hoard.destroyed": {
+      "name": "Manos abiertas",
+      "description": "Destruye al Acaparador: deja su salud a cero."
+    },
+    "boss.hoard.converted": {
+      "name": "Bastante para compartir",
+      "description": "Pon al Acaparador de tu lado con intenciones buenas."
+    },
+    "boss.downpour.destroyed": {
+      "name": "Después de la lluvia",
+      "description": "Destruye al Aguacero: deja su salud a cero."
+    },
+    "boss.downpour.converted": {
+      "name": "Lluvia que riega",
+      "description": "Pon al Aguacero de tu lado con intenciones buenas."
+    },
+    "boss.threshold-guardian.destroyed": {
+      "name": "Al otro lado del umbral",
+      "description": "Destruye al Guardián del Umbral: deja su salud a cero."
+    },
+    "boss.threshold-guardian.converted": {
+      "name": "Un guía en el borde",
+      "description": "Pon al Guardián del Umbral de tu lado con intenciones buenas."
+    },
+    "boss.verdict.destroyed": {
+      "name": "Libre para equivocarse",
+      "description": "Destruye al Veredicto: deja su salud a cero."
+    },
+    "boss.verdict.converted": {
+      "name": "Un juez justo",
+      "description": "Pon al Veredicto de tu lado con intenciones buenas."
+    },
+    "boss.grudge.destroyed": {
+      "name": "Soltar",
+      "description": "Destruye al Rencor: deja su salud a cero."
+    },
+    "boss.grudge.converted": {
+      "name": "Un corazón más ligero",
+      "description": "Pon al Rencor de tu lado con intenciones buenas."
+    },
+    "boss.old-rule.destroyed": {
+      "name": "Una regla que se quedó pequeña",
+      "description": "Destruye a la Vieja Regla: deja su salud a cero."
+    },
+    "boss.old-rule.converted": {
+      "name": "La regla, reescrita",
+      "description": "Pon a la Vieja Regla de tu lado con intenciones buenas."
+    },
+    "boss.furnace.destroyed": {
+      "name": "Ya es suficiente",
+      "description": "Destruye al Horno: deja su salud a cero."
+    },
+    "boss.furnace.converted": {
+      "name": "Un fuego que abriga",
+      "description": "Pon al Horno de tu lado con intenciones buenas."
+    },
+    "boss.impostor.destroyed": {
+      "name": "A cara descubierta",
+      "description": "Destruye al Impostor: deja su salud a cero."
+    },
+    "boss.impostor.converted": {
+      "name": "Este es tu sitio",
+      "description": "Pon al Impostor de tu lado con intenciones buenas."
+    },
+    "boss.many-faces.destroyed": {
+      "name": "Una sola cara",
+      "description": "Destruye a Muchas Caras: deja su salud a cero."
+    },
+    "boss.many-faces.converted": {
+      "name": "Que te quieran como eres",
+      "description": "Pon a Muchas Caras de tu lado con intenciones buenas."
+    },
+    "boss.shadow.destroyed": {
+      "name": "Luz sobre la sombra",
+      "description": "Destruye a la Sombra: deja su salud a cero."
+    },
+    "boss.shadow.converted": {
+      "name": "Volver a casa",
+      "description": "Pon a la Sombra de tu lado, o no te muevas de su lado hasta que vuelva a casa."
+    },
+    "synergy.one-clear-cut": {
+      "name": "Un corte limpio",
+      "description": "Lleva a la vez Corta con las relaciones tóxicas y Recuerda respirar: se activa la sinergia Un corte claro."
+    },
+    "synergy.somatic-release": {
+      "name": "El cuerpo suelta",
+      "description": "Lleva a la vez Acto simbólico y Enraizamiento: se activa la sinergia Liberación somática."
+    },
+    "synergy.compound-effect": {
+      "name": "Lo pequeño suma",
+      "description": "Lleva a la vez Kaizen y Concentración profunda: se activa la sinergia Efecto compuesto."
+    },
+    "synergy.flooding": {
+      "name": "Afrontarlo todo",
+      "description": "Lleva a la vez Exposición y Apilar hábitos: se activa la sinergia Inundación."
+    },
+    "synergy.hearth": {
+      "name": "Junto al fuego",
+      "description": "Lleva a la vez tres prácticas de fuego: se activa la sinergia Hogar."
+    },
+    "synergy.doublehelix": {
+      "name": "Dos hebras",
+      "description": "Lleva a la vez Estimulación bilateral y Espiral de crecimiento: se activa la sinergia Doble hélice."
+    },
+    "chakra.root": {
+      "name": "Los pies en la tierra",
+      "description": "Abre el chakra Raíz: lleva a la vez cuatro prácticas de la Raíz."
+    },
+    "chakra.sacral": {
+      "name": "El río de dentro",
+      "description": "Abre el chakra Sacro: lleva a la vez cuatro prácticas del Sacro."
+    },
+    "chakra.solar": {
+      "name": "Una llama firme",
+      "description": "Abre el chakra del Plexo solar: lleva a la vez cuatro prácticas del Plexo solar."
+    },
+    "chakra.heart": {
+      "name": "Un corazón abierto",
+      "description": "Abre el chakra del Corazón: lleva a la vez cuatro prácticas del Corazón."
+    },
+    "chakra.throat": {
+      "name": "Encontrar la voz",
+      "description": "Abre el chakra de la Garganta: lleva a la vez cuatro prácticas de la Garganta."
+    },
+    "chakra.brow": {
+      "name": "Ver con claridad",
+      "description": "Abre el chakra del Tercer ojo: lleva a la vez cuatro prácticas del Tercer ojo."
+    },
+    "chakra.crown": {
+      "name": "Más allá de uno mismo",
+      "description": "Abre el chakra Coronal: lleva a la vez cuatro prácticas Coronales."
+    },
+    "chakra.all": {
+      "name": "Despierta la serpiente",
+      "description": "Abre los siete chakras, cada uno al menos una vez, en las partidas que sea."
+    },
+    "climb.crown": {
+      "name": "Hasta la copa",
+      "description": "Sube el gran árbol hasta su copa, el dosel de hojas."
+    },
+    "tree.one-voice": {
+      "name": "Una sola voz",
+      "description": "Gana la amistad de todas las proyecciones y del jefe de un piso del Árbol."
+    },
+    "tree.yin-yang": {
+      "name": "Yin y yang",
+      "description": "Completa el quinto piso del Árbol con los cinco jefes aliados en la misma partida."
+    },
+    "tree.branches.all": {
+      "name": "Todos los caminos",
+      "description": "Ten a la vez las seis prácticas de las ramas del gran árbol en la misma partida."
+    },
+    "sky.panda.won": {
+      "name": "Bien despierto",
+      "description": "Gana al panda gigante del cielo: ponlo de tu lado con buenas intenciones."
+    },
+    "sky.koala.won": {
+      "name": "Sostener sin aferrarse",
+      "description": "Gana al koala del cielo: ponlo de tu lado con buenas intenciones."
+    },
+    "sky.elephant.won": {
+      "name": "El peso en el suelo",
+      "description": "Gana al elefante del cielo: ponlo de tu lado con buenas intenciones."
+    },
+    "sky.lion.won": {
+      "name": "El orgullo descansa",
+      "description": "Gana al león del cielo: ponlo de tu lado con buenas intenciones."
+    },
+    "sky.horse.won": {
+      "name": "Amaina el viento",
+      "description": "Gana al caballo del cielo: ponlo de tu lado con buenas intenciones."
+    },
+    "sun.illumination": {
+      "name": "Convertido en luz",
+      "description": "Salta al Sol desde la última plataforma."
+    },
+    "secret.room": {
+      "name": "Siempre hay otro secreto",
+      "description": "Entra por primera vez en la habitación secreta."
+    },
+    "secret.remember-breathing": {
+      "name": "Recuerda respirar",
+      "description": "Completa el depósito de la zona secreta y consigue la práctica Recuerda respirar."
+    },
+    "landmark.ice": {
+      "name": "Una mente en calma",
+      "description": "Recoge Detención del pensamiento en el templo de hielo."
+    },
+    "landmark.port": {
+      "name": "Bajo el ruido",
+      "description": "Recoge Wu Wei bajo el mar, junto al puerto."
+    },
+    "landmark.mountain": {
+      "name": "Me atrevo a dar el paso",
+      "description": "Recoge Fe en el templo de la montaña."
+    },
+    "landmark.desert.journey": {
+      "name": "Viajero de las dunas",
+      "description": "Recoge Journey dentro del castillo de diamante."
+    },
+    "journey.cloud": {
+      "name": "Viaje entre las nubes",
+      "description": "Deslízate por las nubes sólidas con Journey."
+    },
+    "desert.worm.ridden": {
+      "name": "Jinete de las arenas",
+      "description": "Calma al gran gusano del desierto profundo desde su cabeza y luego baja de su lomo."
+    },
+    "desert.worm.slain": {
+      "name": "Hacedor de muerte",
+      "description": "Haz que el gran gusano del desierto profundo se trague tres explosiones."
+    },
+    "outer.hell": {
+      "name": "Perséfone",
+      "description": "Entra en la región de lava bajo el exterior. Cuenta aunque no sobrevivas."
+    },
+    "ego.forgiven": {
+      "name": "Te has perdonado",
+      "description": "Pon a todos los jefes del subsuelo de tu lado en una misma partida."
+    },
+    "ego.only-love-is-real": {
+      "name": "Solo el amor es real",
+      "description": "Abre el diálogo con el Ego."
+    },
+    "brew.rebirth": {
+      "name": "Tecla R",
+      "description": "Elabora una vez el Brebaje del renacer, por cualquiera de sus dos recetas."
+    },
+    "chakra.all-in-run": {
+      "name": "La serpiente despierta",
+      "description": "Ten los siete chakras abiertos a la vez en una misma partida."
+    },
+    "bestiary.full": {
+      "name": "Conócete a ti mismo",
+      "description": "Completa el bestiario: ve cada proyección en negro, amarillo y rojo, hostil y como aliada."
+    },
+    "completion.floors": {
+      "name": "El Camino de Santiago",
+      "description": "Pisa todos los pisos del descenso, incluido el 10, los pisos del Árbol y del Cielo, las cuatro zonas exteriores y el Sol."
+    },
+    "completion.bosses": {
+      "name": "No queda jefe por canonizar",
+      "description": "Llega al 100% de Jefes: destruye o pon de tu lado a cada jefe al menos una vez."
+    },
+    "completion.practices": {
+      "name": "El saber no ocupa lugar",
+      "description": "Llega al 100% de Prácticas: ten cada práctica al menos una vez."
+    },
+    "completion.recipes": {
+      "name": "La Compostela del fogón",
+      "description": "Llega al 100% de Recetas: elabora cada poción y cada comida al menos una vez."
+    },
+    "sun.platinum": {
+      "name": "Platino",
+      "description": "Llega al Sol después de conseguir los otros 99 logros."
+    }
+  }
+}

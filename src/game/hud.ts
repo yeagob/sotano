@@ -2250,8 +2250,9 @@ export class Hud {
       : `<p class="none">${th('inv.empty')}</p>`;
 
     const active = new Set(g.inventory.synergiesActive.map(x => x.id));
-    this.inventoryPanels.observeChakras(CHAKRAS.some(c => active.has(chakraSynergyId(c))));
-    const tree = this.chakraTree(g, active);
+    const discovered = g.discoveredChakras;
+    this.inventoryPanels.observeChakras(discovered.size > 0 || CHAKRAS.some(c => active.has(chakraSynergyId(c))));
+    const tree = this.chakraTree(g, active, discovered);
     const synRows = SYNERGIES.filter(sy => !CHAKRA_SYNERGIES.has(sy.id)).map(sy => {
       const met = sy.requires.filter(r => g.inventory.meets(r)).length;
       if (!active.has(sy.id) && met === 0) return '';
@@ -2325,13 +2326,15 @@ export class Hud {
     return practiceDetailHtml(d, itemText(d), practiceTeaching(d), copies);
   }
 
-  private chakraTree(g: Game, active: ReadonlySet<string>) {
+  private chakraTree(g: Game, active: ReadonlySet<string>, discovered: Game['discoveredChakras']) {
     const rows = [...CHAKRAS].reverse().map(c => {
       const look = CHAKRA_LOOK[c], open = active.has(chakraSynergyId(c));
       const have = Math.min(g.inventory.countTag(c), CHAKRA_THRESHOLD);
       const sy = SYNERGIES.find(x => x.id === chakraSynergyId(c));
-      return `<li class="${open ? 'on' : 'off'}"><b><em class="path" style="--p:${palCss(look.base)}">${look.glyph} ${esc(chakraName(c))}</em></b>` +
-        `${open && sy ? `<span>${esc(synergyText(sy).description)}</span>` : ''}<small>${open ? th('inv.chakraOpen') : th('inv.chakraCount', { n: have, need: CHAKRA_THRESHOLD })}</small></li>`;
+      const known = discovered.has(c);
+      const status = open ? th('inv.chakraOpen') : th(known ? 'inv.chakraDiscovered' : 'inv.chakraCount', { n: have, need: CHAKRA_THRESHOLD });
+      return `<li class="${open ? 'on' : known ? 'known' : 'off'}"><b><em class="path" style="--p:${palCss(look.base)}">${look.glyph} ${esc(chakraName(c))}</em></b>` +
+        `${open && sy ? `<span>${esc(synergyText(sy).description)}</span>` : ''}<small>${status}</small></li>`;
     }).join('');
     return `<details${this.inventoryPanels.chakras ? ' open' : ''}><summary data-id="chakras">${th('inv.chakras')}</summary><ul class="syns chakras">${rows}</ul></details>`;
   }

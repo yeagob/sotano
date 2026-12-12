@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canReplayGeneration, encodeSeed, OUTER_STATIONS_GENERATION, sharedGeneration, WEST_SEA_GENERATION } from '../src/core/seed';
+import { canReplayGeneration, encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, sharedGeneration, WEST_SEA_GENERATION } from '../src/core/seed';
 import { mix32 } from '../src/core/seed';
 import { RunRandom } from '../src/core/rng';
 import { AIR, MAT } from '../src/content/materials';
@@ -101,6 +101,6 @@ describe('west sea and east mountain, only in generation 53', () => {
     expect([49,50,51,52,53,54,55,56].map(supportsOuterLandmarks)).toEqual([false,false,false,true,true,true,true,true]);
     expect(canReplayGeneration(gen,OUTER_STATIONS_GENERATION)).toBe(true);
     expect(canReplayGeneration(OUTER_STATIONS_GENERATION,gen)).toBe(false);
-    expect(sharedGeneration(seed,null)).toBe(59);
+    expect(sharedGeneration(seed,null)).toBe(GEN_VERSION);
   });
 });

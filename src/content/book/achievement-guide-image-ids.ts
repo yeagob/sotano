@@ -1,0 +1,23 @@
+// Frozen screenshot order. Re-capture the sheets if a name or description changes.
+export const GUIDE_IMAGE_IDS = [
+  'book.page.7', 'book.back', 'climb.surface', 'bedrock.touch', 'brew.first',
+  'cook.first', 'book.page.69', 'book.complete', 'photos.panel.full', 'meditation.ground',
+  'meditation.dusk', 'meditation.night', 'meditation.box', 'meditation.warm', 'meditation.river',
+  'meditation.another', 'meditation.hour', 'presence.cartographer', 'presence.child', 'presence.echo',
+  'presence.elder', 'presence.gardener', 'presence.listener', 'presence.mender', 'presence.trickster',
+  'presence.wanderer', 'projections.converted', 'projections.destroyed', 'boss.resistance.destroyed', 'boss.resistance.converted',
+  'boss.inertia.destroyed', 'boss.inertia.converted', 'boss.insatiable.destroyed', 'boss.insatiable.converted', 'boss.overwhelm.destroyed',
+  'boss.overwhelm.converted', 'boss.hoard.destroyed', 'boss.hoard.converted', 'boss.downpour.destroyed', 'boss.downpour.converted',
+  'boss.threshold-guardian.destroyed', 'boss.threshold-guardian.converted', 'boss.verdict.destroyed', 'boss.verdict.converted', 'boss.grudge.destroyed',
+  'boss.grudge.converted', 'boss.old-rule.destroyed', 'boss.old-rule.converted', 'boss.furnace.destroyed', 'boss.furnace.converted',
+  'boss.impostor.destroyed', 'boss.impostor.converted', 'boss.many-faces.destroyed', 'boss.many-faces.converted', 'boss.shadow.destroyed',
+  'boss.shadow.converted', 'synergy.one-clear-cut', 'synergy.somatic-release', 'synergy.compound-effect', 'synergy.flooding',
+  'synergy.hearth', 'synergy.doublehelix', 'chakra.root', 'chakra.sacral', 'chakra.solar',
+  'chakra.heart', 'chakra.throat', 'chakra.brow', 'chakra.crown', 'chakra.all',
+  'climb.crown', 'tree.one-voice', 'tree.yin-yang', 'tree.branches.all', 'sky.panda.won',
+  'sky.koala.won', 'sky.elephant.won', 'sky.lion.won', 'sky.horse.won', 'sun.illumination',
+  'secret.room', 'secret.remember-breathing', 'landmark.ice', 'landmark.port', 'landmark.mountain',
+  'landmark.desert.journey', 'journey.cloud', 'desert.worm.ridden', 'desert.worm.slain', 'outer.hell',
+  'ego.forgiven', 'ego.only-love-is-real', 'brew.rebirth', 'chakra.all-in-run', 'bestiary.full',
+  'completion.floors', 'completion.bosses', 'completion.practices', 'completion.recipes', 'sun.platinum',
+] as const;

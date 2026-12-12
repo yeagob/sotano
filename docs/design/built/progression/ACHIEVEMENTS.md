@@ -1,6 +1,6 @@
 # Achievements
 
-Up: [progression](README.md) · Status: built. The 97 active definitions are in the [catalogue](../../../../src/content/achievements.ts). There are 3 open catalogue slots below the cap of 100; proposals are tracked in #179 and the register in #363. A known, earned retired book milestone is historical, not an active definition.
+Up: [progression](README.md) · Status: built. The [numbered catalogue](../../../../src/content/achievements.ts) has 100 active definitions for 0.5.1 beta. The register is #363; earned historical badges keep their dates without filling a board slot.
 
 An achievement is a moment the game recognises once and keeps for ever: the first time a boss is destroyed or turned to your side, a meditation sat three times, a first potion, a first meal, a page of the hidden book reached. Each one raises the Roots' [mastery level](MASTERY.md) by one and tells the player what the Roots gained.
 
@@ -8,7 +8,7 @@ An achievement is a moment the game recognises once and keeps for ever: the firs
 
 Ids are stable: the save refers to them. Names follow `sotano-lore`: each names what the moment means, not the mechanic.
 
-### Bosses: destroyed, and turned to your side (28), and the Shadow at the maximum difficulty (1)
+### Bosses: destroyed, and turned to your side (28)
 
 Each boss has two achievements, independent of each other (owner, 2026-11-12):
 
@@ -60,16 +60,6 @@ The event says how: `bossOvercome { boss, floor, how, mastery }` with `how` one 
 | `boss.shadow.converted` | The Shadow | Coming Home | Volver a casa | Turn the Shadow to your side, or stay still beside it until it comes home. | Pon a la Sombra de tu lado, o no te muevas de su lado hasta que vuelva a casa. |
 
 Why these names: each answers the boss's pattern (`pattern` in its definition), once as the pattern broken and once as the pattern befriended. Resistance stops creative work: broken, the work begins; befriended, it is a door that holds steady. Inertia is rest that became a stop: pushed, it moves; befriended, it is rest again. The Insatiable wants to be full: its cup breaks, or it learns the right measure. Overwhelm is too much at once: taken a wave at a time, or a tide that holds you. The Hoard holds on to everything: open hands, or enough to share. The Downpour keeps the room grey: after the rain, or rain that waters. The Guardian keeps the edge of change: crossed, or a guide at the edge. The Verdict wants to be beyond reproach: free to be wrong, or a fair judge. The Grudge never wants to be hurt again: letting go, or a lighter heart. The Old Rule is a belief from childhood: outgrown, or rewritten. The Furnace wants to be enough: already enough, or a fire that warms instead of burning. The Impostor fears being found out: nothing to hide, or belonging. The Many Faces wants to be loved: one face, or loved as you are. The Shadow wants to be seen and to come home: light on it, or bringing it home.
-
-#### The Shadow at the maximum difficulty (1, issue #353)
-
-The owner's direction: with the maximum global difficulty, defeat the Shadow (El Espejo, #339). The maximum difficulty (2) is reached at mastery level 100, which this achievement would itself be needed for; the owner's answer to that loop (2026-11-26): **from mastery level 99 on, the maximum counts**. So it unlocks when the Shadow is overcome in any way (destroyed, turned to your side, or the stillness ending) in a run carved at mastery level 99 or more ([DIFFICULTY](DIFFICULTY.md)). The level is the one the run started with, read once at run start; a level earned during the run counts from the next. A run started on the debug level (`S.mastery`) counts as level 0. It unlocks beside the Shadow's own destroyed or converted achievement, both on the same event. It cannot be earned yet: level 99 needs 99 other achievements, and 80 others exist (77 reachable with a book of 9 pages, [MASTERY](MASTERY.md)); it opens as the pending ones of #179 enter.
-
-| Id | Boss | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
-|---|---|---|---|---|---|
-| `boss.shadow.max-difficulty` | The Shadow | Face to Face | Cara a cara | Overcome the Shadow at the highest difficulty: mastery level 99 or more. | Supera a la Sombra en la dificultad más alta: nivel de maestría 99 o más. |
-
-Why the name: at the deepest mastery the Shadow is met at its fullest, and it is still met, face to face, not avoided. The entry: `{ id: 'boss.shadow.max-difficulty', on: 'bossOvercome', where: { boss: 'shadow', mastery: [99, 100] } }` (the level is capped at 100, so the list is every level from 99).
 
 ### The deities of the sky won (5, issue #361)
 
@@ -132,7 +122,7 @@ The tutorial finishes when the current page advances into page 7, the hidden boo
 
 Page 69 stays active under its original ID, as Nice in English and Naaiiss in Spanish.
 
-Retired: `book.page.54`, `book.page.100`. The save keeps their IDs and dates. Already-earned badges keep their mastery level (inside the existing cap) and show as retired in history; no new run earns them, and they are absent from the completion numerator and denominator.
+Retired: book pages 54 and 100, Face to Face, Mind Crafter, and Made Omh. The save keeps their IDs and dates. They appear in history if previously earned; they do not fill active slots or count toward mastery, completion, or Platinum.
 
 A landmark achievement requires the exact generated pickup object and matching practice/source IDs; only world generation marks that object. The mark survives a normal resume of a moved, uncollected pickup and cannot be added by a copy. Generic gains, copies, entering a zone, and restoration do not award it. A legitimate untouched source can still be found after Continue; a previously collected source does not return. Usual no-achievement rules for debug runs, sandbox, lab and read-only profiles apply.
 
@@ -143,13 +133,12 @@ A landmark achievement requires the exact generated pickup object and matching p
 
 | Id | Rule | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
-| `climb.surface` | `surfaceEnter` from the Roots (`from` 0) | Root to Crown | De la raíz a la copa | Dig up from the Roots and reach the great tree above the surface. | Excava hacia arriba desde las raíces y llega al gran árbol sobre la superficie. |
-| `mind.crafter` | `blockPlaced` with `afterPact` true, **1000 times across runs** | Mind Crafter | Mente de creador | Place 1000 blocks after your first pact with the Listener. | Coloca 1000 bloques después de tu primer pacto con la Escucha. |
+| `climb.surface` | `surfaceEnter` on first genuine arrival at the surface | Root to Crown | De la raíz a la copa | Reach the surface for the first time. | Llega a la superficie por primera vez. |
+| `outer.hell` | `hellEntered`: reach the lava sea beneath the exterior, whether or not you survive | Persephone | Perséfone | Reach Hell, the lava sea beneath the exterior. | Llega al infierno, el mar de lava bajo el exterior. |
 | `book.back` | `bookBack`: the shown page of the tutorial book (pages 1 to 5) turned back one page | Turning Back | Volver la página | Turn the tutorial book back one page. | Pasa hacia atrás una página del libro del tutorial. |
 | `climb.crown` | `treeStory` with `story` `canopy`: the body, above the surface, enters the giant tree's canopy (the crown) | Into the Crown | Hasta la copa | Climb the great tree into its crown, the canopy of leaves. | Sube el gran árbol hasta su copa, el dosel de hojas. |
 | `bedrock.touch` | `bedrockTouch`: the body touches bedrock on any side | The Unbreakable Floor | El suelo que no cede | Dig until you touch bedrock, from any side. | Excava hasta tocar el lecho de roca, desde cualquier lado. |
-| `completion.full` | `completionFull`: the completion percentage reaches 100 (COMPLETION.md §8), emitted once; the final achievement, its criterion is data, not a count of the others | Made Omh | Made Omh | Reach 100% completion: every part of the game done at least once. | Llega al 100% de progreso: cada parte del juego, hecha al menos una vez. |
-| `completion.floors` | `completionPart` with `part` `floors`: the Floors part of the percentage reaches 100 (issue #361, COMPLETION.md §2) | Nine Floors Beneath the Sun | Nueve pisos bajo el sol | Reach 100% of Floors: every floor of the descent, of the giant tree and of the sky, each outer zone of the surface, and the Sun. | Llega al 100% de Pisos: cada piso del descenso, del árbol gigante y del cielo, cada zona exterior de la superficie y el Sol. |
+| `completion.floors` | `completionPart` with `part` `floors`: the Floors part of the percentage reaches 100 (issue #361, COMPLETION.md §2) | The Camino de Santiago | El Camino de Santiago | Reach 100% of Floors: every floor of the descent including floor 10, of the giant tree and of the sky, each outer zone of the surface, and the Sun. | Llega al 100% de Pisos: cada piso del descenso incluido el 10, del árbol gigante y del cielo, cada zona exterior de la superficie y el Sol. |
 | `completion.bosses` | `completionPart` with `part` `bosses`: the Bosses part reaches 100 (every boss destroyed or turned, COMPLETION.md §2) | No Boss Left Uncanonized | No queda jefe por canonizar | Reach 100% of Bosses: destroy or turn to your side every boss at least once. | Llega al 100% de Jefes: destruye o pon de tu lado a cada jefe al menos una vez. |
 | `completion.practices` | `completionPart` with `part` `practices`: the Practices part reaches 100 | Knowledge Never Weighs Down the Kamino | El saber no ocupa Kamino | Reach 100% of Practices: hold every practice at least once. | Llega al 100% de Prácticas: ten cada práctica al menos una vez. |
 | `completion.recipes` | `completionPart` with `part` `recipes`: the Recipes part reaches 100 | The Hearth's Compostela | La Compostela del fogón | Reach 100% of Recipes: make every potion and every meal at least once. | Llega al 100% de Recetas: elabora cada poción y cada comida al menos una vez. |
@@ -180,7 +169,7 @@ The choices made for this set, for the owner to confirm (also in *Not decided*):
 - **Destroyed** is a hostile projection whose health is at zero after a harm (`onEnemyDeath` in `game.ts`, with `e.hp <= 0` and the faction still hostile). A good intention never takes the last point (`src/combat/polarity.ts`). A projection that ends on its own (an alarm's blast, a fall out of the world) keeps its health above zero and does not count. An ally killed by harm does not count: it is no longer a projection.
 - **Converted** counts each turn to your side. A projection that relapses and is converted again counts again.
 - **The paths** are the seven chakras: one achievement for each, the first time its synergy turns on in the save (#362). They replace the five `state.*` achievements of the old paths. A save from before loads without error; its `state.*` ids stay in the record and no longer count, so their mastery is lost (accepted by the owner for the alpha). Each path achievement also reveals its path on the map of the Roots' back wall. Opening a chakra and unlocking it are the same moment, so there is one achievement per chakra ([chakras](../practices/chakras/README.md)). The event `synergyOn` is emitted by `Game.give` for each synergy a practice gained turns on (`Inventory.gain` lists them as `newSynergies`).
-- **Completion.** The completion percentage counts every catalogue entry in its achievements part except "Made Omh" (`src/game/completion.ts`), so these seven, and the sixteen below, raise that count's total.
+- **Completion.** The completion percentage counts every active catalogue entry in its achievements part, including Platinum (`src/game/completion.ts`), so these seven, and the sixteen below, raise that count's total.
 
 ### Six synergies and nine presences (15, the owner's approved list of issue #179; its Transcendence entry is now the Crown chakra above)
 
@@ -259,12 +248,12 @@ The owner's criterion: filling the photo wall of the Roots (24 photos, the most 
 
 ### The Tree's first five floors (2, issue #873)
 
-Tree allegiance is separate from the shadows below: a projection made friendly on Tree floors 1–5 remains friendly when the player revisits its room. The first fully reconciled Tree floor unlocks **One Voice**. Turning all five Tree bosses to the player's side unlocks **Yin and Yang**; this uses the global boss disposition and does not require the later floors.
+Tree allegiance is separate from the shadows below: a projection made friendly on Tree floors 1–5 remains friendly when the player revisits its room. The first fully reconciled Tree floor unlocks **One Voice**. **Yin and Yang** unlocks when the player completes floor five by positively allying or reaffirming its boss after making all four earlier Tree bosses allies in the same run. Inherited friendly bosses have to be reaffirmed; rooms beyond the boss are not required.
 
 | Id | Criterion | Name (EN) | Name (ES) | Description (EN) | Description (ES) |
 |---|---|---|---|---|---|
 | `tree.one-voice` | `treeReconciled { kind: 'floor' }`: every encounter roster and boss on one Tree floor is allied | One Voice | Una sola voz | Befriend every projection and the boss on one Tree floor. | Gana la amistad de todas las proyecciones y del jefe de un piso del Árbol. |
-| `tree.yin-yang` | `treeReconciled { kind: 'five-bosses' }`: all five Tree bosses are allied | Yin and Yang | Yin y yang | Turn all five Tree bosses to your side. | Pon de tu lado a los cinco jefes del Árbol. |
+| `tree.yin-yang` | `treeReconciled { kind: 'five-bosses' }`: complete floor five positively after allying the four previous bosses this run | Yin and Yang | Yin y yang | Complete Tree floor five with its boss and the four previous ones on your side in the same run. | Completa el piso cinco del Árbol con su jefe y los cuatro anteriores de tu lado en la misma partida. |
 
 ## 2. The data model (takes the rest without code changes)
 
@@ -292,13 +281,13 @@ New events the 46 need (`src/game/events.ts`):
 | `journeyCloudGlide` | `{}` | A real Journey stride moves across eligible permanent solid Sky cloud. React only. |
 | `outerPracticeCollected` | `{ source: string; item: string }` | An authored exterior pickup was collected from its own landmark. |
 | `playerDied` | `{ floor: number; source: string }` | When the player dies and the death stands (no hook cancelled `death`); `floor` is the band of the body (0 the Roots, -1 the surface) |
-| `surfaceEnter` | `{ from: number }` | When the body goes from the Roots' band into the surface band (`from` 0) |
+| `surfaceEnter` | `{ from: number }` | First arrival at the surface in a genuine run, regardless of the previous band. |
+| `hellEntered` | `{}` | First visit to the generated lava-sea region under the exterior, even if its liquid has changed; recorded before any fatal damage. |
 | `blockPlaced` | `{ afterPact: boolean }` | When a block is placed from the hand; `afterPact` is the saved pact |
 | `bookBack` | `{ from: number; page: number }` | When the tutorial book's shown page turns back (`from` 1 to 6) |
 | `bedrockTouch` | `{ side: string }` | Once when a side of the body starts to touch bedrock (above, below, north, south, east, west) |
-| `completionFull` | `{ percent: number }` | Once, when the completion percentage reaches 100 and the final achievement is still locked (`Game.showCompletion`). React only. |
 | `completionPart` | `{ part: string }` | In `Game.showCompletion`, once per category (`floors`, `bosses`, `practices`, `recipes`) whose part reaches 100 while its achievement is locked (`completedCategories`, issue #361). React only. |
-| `treeReconciled` | `{ kind: 'floor' | 'five-bosses' }` | On the first fully allied Tree floor, or once all five Tree bosses are allied; achievements are separate from the shadows below floor 5. |
+| `treeReconciled` | `{ kind: 'floor' | 'five-bosses' }` | On the first fully allied Tree floor, or on positive floor-five completion with the previous four bosses allied this run. |
 | `cook` | `{ meal: 'meal-small' \| 'meal-hearty'; part: string }` | When a kitchen turns a part into a meal (`src/game/kitchen.ts`) |
 | `projectionConverted` | `{ def: string; boss: boolean }` | In `convert`, once per conversion (`boss` true for a boss) |
 | `projectionDestroyed` | `{ def: string; boss: boolean }` | In `onEnemyDeath`, when a hostile projection dies with its health at zero (not a self-ending) |
@@ -341,15 +330,24 @@ When an achievement is earned the player sees, in one corner notice: its name, i
 The title and pause menu has an **Achievements** button on its home page that opens a section of the same menu (`data-menu-page="achievements"`, a page of the Menu and inventory screen of `sotano-popups`, not a new type). It reads the save's `achievements` record and nothing else; it never tracks, unlocks, counts or writes (`src/game/achievements-view.ts`, pure; `src/game/achievements-page.ts` draws it each time the section opens and on a language change; style in `src/game/achievements-page.css`).
 
 - **Counter:** `achievements.count`, "N / 100" in Pixelify Sans 28 px gold, with a thin gold bar. N is the catalogue ids earned, capped at 100, the same count as `mastery`.
-- **Earned:** a ladder in the order earned (oldest first, ties in catalogue order), each row with the medal glyph and the notice's gold accent bar: `achievement.<id>.name`, then `achievements.earnedAt` ("Level {level} · earned {when}"), the unlock time the save holds, formatted for the language on screen and the player's time zone (`Intl.DateTimeFormat`, medium date, short time: "Nov 20, 2026, 10:00 AM" / "20 nov 2026, 10:00"), then the condition, `achievement.<id>.desc`. A time that is not a positive number shows the level alone (`achievements.level`). Ids the catalogue no longer has are not shown.
-- **Locked:** one slot with a question mark per level not yet earned, up to 100 (the 22 pending levels of #179 are slots like the others), under `achievements.hidden` ("{n} still hidden"). A slot never says what it hides.
-- **Controls:** every earned row and the locked grid take focus (`data-focus`, `landing-menu.ts` `controls`), so the arrows, Tab, the pad's stick or d-pad move down the page and scroll it; Back, Esc and the pad's B leave it; touch scrolls with a finger and taps the button. Two columns of rows on a wide screen, one at 700 px or less.
+- **Fixed board:** slots 1–100 follow catalogue order, from early steps through core groups to distant and demanding objectives. A locked slot shows only its number and a question mark; its name, date and description appear at that same number after earning it.
+- **Historical:** previously earned retired entries are shown separately with their dates, without occupying an active slot.
+- **Controls:** the board and earned cards take focus; keyboard, touch and gamepad scrolling are preserved. Two columns on wide screens; one on small screens.
+- **Practice references:** practice IDs remain stable. The pause detail displays the number from the append-only `PRACTICE_ORDER` registry, separate from gameplay and loot ordering.
+
+### Platinum release rules (#881)
+
+- Surface counts first genuine arrival regardless of origin. Yin and Yang requires completing the fifth Tree floor after allying bosses 1–5 in one run.
+- Persephone is entering the exterior's lava realm even if the player dies. A Little Longer requires choosing another real meditation after finishing one rather than claiming the reward. A sanctuary debug preview cannot award it.
+- Secret room entry and the first genuine Remember to Breathe reward are distinct milestones. The Cartographer's hint alone gives neither.
+- Chakra discoveries persist as a profile-level record only; active boosts still follow the run's inventory. Kundalini counts once toward each of the seven chakra thresholds. Completing the lifetime collection and opening all seven together in one run are separate achievements.
+- Platinum is slot 100. Eligibility is checked immediately before authentic Sun arrival: all 99 other active IDs must already be earned. Historical, unknown and debug IDs do not substitute. Either route qualifies; the newly awarded badge enables the extra epilogue.
+
 
 ## 5. What the issue asked that the owner's decisions replace
 
 - "The first ten improvements are earned sequentially, at most one boss step per run": replaced by decision 8 and its correction (two achievements per boss, destroyed and converted; every first time counts, several per run, any order).
 - "A first clear of each sky plant grants its improvement": out of scope (decision 11).
-- "Keep later objectives as explicitly pending entries": the catalogue holds only the 81 defined ones (the 46, the hour of meditation, the three of the blocks and the projections, the seven chakras and all seven of #362, the fifteen of the owner's list, the six branches of the tree, the ending of illumination, the Shadow at the maximum difficulty, the bestiary complete, the deep desert's worm ridden and slain, the full photo wall of #355, and "Made Omh", the final one that the completion percentage unlocks at 100%); the others are pending in #179 and enter as data when the owner defines them ([pending](../../not-built/levels/roots/PENDING.md#achievements-still-to-define)).
 
 ## Not decided
 

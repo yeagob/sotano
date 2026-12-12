@@ -1,3 +1,4 @@
+import { guidePanelById } from '../content/book/achievement-guide';
 // The Roots' wall panels: the book carved into limestone slabs on the walls of its rooms (owner: the tutorial
 // lives in the world, never in an overlay). Five layouts share one slab (docs/design/built/levels/roots/
 // PANELS.md): `lesson` (an image, a title, a short text and the control as a key cap), `plate` (a portrait or
@@ -65,6 +66,17 @@ interface ImageEntry { state: 'loading' | 'ready' | 'missing'; img: HTMLImageEle
  */
 export class PanelImages {
   private entries = new Map<string, ImageEntry>();
+  /** A 1600×1320 atlas decodes to 8.5 MiB. Keep no more than three guide sheets in memory. */
+  private trimGuideSheets(keep: string) {
+    const keys = [...this.entries.keys()].filter(k => k.startsWith('book/achievements/'));
+    for (const key of keys) {
+      if (keys.length <= 3) break;
+      const e = this.entries.get(key);
+      if (key === keep || e?.state === 'loading') continue;
+      this.entries.delete(key);
+      keys.splice(keys.indexOf(key), 1);
+    }
+  }
 
   constructor(private readonly base: string = import.meta.env.BASE_URL ?? '/') {}
 
@@ -73,7 +85,7 @@ export class PanelImages {
     const ref = resolveImage(id);
     if (!ref) return 'unknown';
     if (ref.kind === 'icon') return 'icon';
-    return this.entries.get(id)?.state ?? 'loading';
+    return this.entries.get(ref.file)?.state ?? 'loading';
   }
 
   /** True when every id is settled (ready, missing, unknown or an icon): a panel using them can be carved now. */
@@ -87,7 +99,13 @@ export class PanelImages {
 
   /** The loaded picture of an id, if it is ready. */
   image(id: ImageId): HTMLImageElement | undefined {
-    const e = this.entries.get(id);
+    const ref = resolveImage(id);
+    const e = ref && ref.kind !== 'icon' ? this.entries.get(ref.file) : undefined;
+    if (e?.state === 'ready' && ref?.kind === 'achievement') {
+      this.entries.delete(ref.file);
+      this.entries.set(ref.file, e);
+      this.trimGuideSheets(ref.file);
+    }
     return e?.state === 'ready' ? e.img : undefined;
   }
 
@@ -97,13 +115,17 @@ export class PanelImages {
     for (const id of ids) {
       const ref = resolveImage(id);
       if (!ref || ref.kind === 'icon') continue;
-      let e = this.entries.get(id);
+      let e = this.entries.get(ref.file);
       if (!e) {
         const img = new Image();
         img.decoding = 'async';
         const entry = { state: 'loading', img } as ImageEntry;
         entry.done = new Promise<void>(resolve => {
-          img.onload = () => { entry.state = img.naturalWidth > 0 ? 'ready' : 'missing'; resolve(); };
+          img.onload = () => {
+            entry.state = img.naturalWidth > 0 ? 'ready' : 'missing';
+            if (ref.kind === 'achievement') this.trimGuideSheets(ref.file);
+            resolve();
+          };
           img.onerror = () => {
             entry.state = 'missing';
             console.warn(`[book] image "${id}" did not load (${ref.file}); the panel shows a placeholder`);
@@ -111,7 +133,7 @@ export class PanelImages {
           };
         });
         img.src = `${this.base}${ref.file}`;
-        this.entries.set(id, entry);
+        this.entries.set(ref.file, entry);
         e = entry;
       }
       if (e.state === 'loading') waits.push(e.done);
@@ -275,7 +297,9 @@ function framedImage(g: CanvasRenderingContext2D, id: ImageId, x: number, y: num
   if (ref?.kind === 'icon') drawIcon(g, ref.icon, ref.id, ax, ay, aw, ah);
   else {
     const img = images.image(id);
-    if (img) coverFit(g, img, ax, ay, aw, ah);
+    if (img && ref?.kind === 'achievement') {
+      g.drawImage(img, ref.x, ref.y, ref.w, ref.h, ax, ay, aw, ah);
+    } else if (img) coverFit(g, img, ax, ay, aw, ah);
     else { placeholder(g, ax, ay, aw, ah); present = false; }
   }
   // the recess: the frame's top and left throw a soft shadow into the picture
@@ -497,7 +521,8 @@ function carveProse(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'pr
  */
 function carveImage(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'image' }>, images: PanelImages, over: string[], missing: ImageId[]) {
   const loaded = images.image(p.image);
-  const natural: Size | undefined = loaded ? { w: loaded.naturalWidth, h: loaded.naturalHeight } : undefined;
+  const ref = resolveImage(p.image);
+  const natural: Size | undefined = loaded ? ref?.kind === 'achievement' ? { w: ref.w, h: ref.h } : { w: loaded.naturalWidth, h: loaded.naturalHeight } : undefined;
   const frame = imageFrame(natural, p.caption !== undefined);
   if (!framedImage(g, p.image, frame.x, frame.y, frame.w, frame.h, images)) missing.push(p.image);
   // a caption carries no placeholders (the validator refuses braces outside lesson and plate text), so it is drawn as written
@@ -696,7 +721,7 @@ export class Tablets {
       const s = slot.requested;
       if (!s) continue;
       book ??= loadBook(voice.lang);
-      void this.show(slot.room, slot.side, panelById(book, s.panel.id) ?? s.panel, s.page, voice);
+      void this.show(slot.room, slot.side, guidePanelById(s.panel.id, voice.lang) ?? panelById(book, s.panel.id) ?? s.panel, s.page, voice);
     }
   }
 

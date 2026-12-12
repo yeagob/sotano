@@ -18,14 +18,16 @@ Both are practices of the Miracles path (`milagros`, the path the owner opened f
 
 | Miracle | Issue | Quality | Found in | Status |
 |---|---|---|---|---|
-| [Lucid Dream](#lucid-dream) | #122 | 4 | vault rooms, boss rewards | built |
+| [Lucid Dream](#lucid-dream) | #122 | 4 | Roots gift after the first Sun ending | built |
 | [Kairos](#kairos) | #123 | 4 | vault rooms, boss rewards | built |
 
 ## Lucid Dream
 
-`luciddream` · Miracles path (`milagros`) · tags `milagros`, `miracle`, `movement` · quality 4 · pools vault 1, boss 0.5 · inspired by *Lucid dreaming* (Frederik van Eeden, 1913).
+`luciddream` · Miracles path (`milagros`) · tags `milagros`, `miracle`, `movement` · quality 4 · pool unlock · inspired by *Lucid dreaming* (Frederik van Eeden, 1913).
 
 In a lucid dream you know the walls are made of you.
+
+**Obtaining it (#881).** After the first authentic Sun ending, by either route, a fresh run on the current generation has a single Lucid Dream pickup in the Roots' starting hall. Previous legitimate Sun achievements qualify. It is not in random practice pools; older seeded runs retain their originally generated practice placements, and Continue keeps the held or unclaimed state without adding another. Rebirth carrying Lucid Dream does not lay a duplicate.
 
 **Effect (as the player reads it):** "Picking up a bomb, key or heart lets you fly for 5 seconds: no gravity, and you pass through every block, bedrock included (more pickups add time, up to 10). Doors stay solid. You always come out in free space."
 

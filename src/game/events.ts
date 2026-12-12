@@ -177,14 +177,17 @@ export interface GameEvents {
   egoGateOpened: { floor: number };
   /** A Sanctuary opened by a Boundary (the Roots' chest or a vault's) ended with `complete` (ACHIEVEMENTS §1). `seconds` is
    *  the time of every sitting finished in that visit, each at its full length (the hour achievement adds them up). React only. */
+  meditationAnother: { meditation: string; source: 'roots' | 'vault' };
   meditationComplete: { meditation: string; source: 'roots' | 'vault'; seconds: number };
   /** A kitchen cooked a part into a meal (game/kitchen.ts). React only. */
   cook: { meal: string; part: string };
   /** The player died on the band `floor` (0 is the Roots, -1 the surface). Emitted only once the death stands: no hook
    *  cancelled `death`. React only (ACHIEVEMENTS §1). */
   playerDied: { floor: number; source: string };
-  /** The player's body went from the Roots up into the surface band, where the giant tree begins (ACHIEVEMENTS §1). React only. */
+  /** The player reached the surface for the first time in this run, from any previous band. React only. */
   surfaceEnter: { from: number };
+  /** The player entered the generated Hell region, before any fatal lava damage. React only. */
+  hellEntered: Record<string, never>;
   /** A block was placed from the hand. `afterPact` is true once the player has made the Listener's pact (saved). React only. */
   blockPlaced: { afterPact: boolean };
   /** The tutorial book's shown page turned back one page: `from` was a tutorial page (1 to 6), now it is `page`. React only. */
@@ -198,8 +201,6 @@ export interface GameEvents {
   /** The run holds the six branch practices of the giant tree at once (issue #329, BRANCHES.md), however each was taken.
    *  Emitted once a run, by the game. `practices` is how many there are (6). React only. */
   branchPracticesAll: { practices: number };
-  /** The completion percentage reached 100: every part is complete (COMPLETION.md §8). Emitted once, by the game. React only. */
-  completionFull: { percent: number };
   /** A category of the completion percentage reached 100 (its part: floors, bosses, practices or recipes), while its
    *  achievement is still locked (COMPLETION.md §8, issue #361). Emitted by the game, once per category. React only. */
   completionPart: { part: string };
@@ -216,12 +217,15 @@ export interface GameEvents {
   presenceMet: { presence: string };
   /** The ending of illumination (ILLUMINATION.md): the last checkpoint carried the player into the Sun and the screen
    *  is all light; the card is shown. Once per run, by the game. `friends` is the run's befriended beings (ally-tally.ts).
+   *  `platinum` is present only if all 99 active prerequisites were already earned before this arrival.
    *  React only (ACHIEVEMENTS §1). */
-  illumination: { friends: number };
+  illumination: { friends: number; platinum?: true };
   /** Every variation of every projection has been seen (its three tiers, hostile and allied; COMPLETION.md §2, issue #360):
    *  `projections` is how many projections that is. Emitted once, by the game, while `bestiary.full` is locked. React only. */
   bestiaryComplete: { projections: number };
   chakrasAll: { chakras: number };
+  /** All seven chakra synergies became active together in a live, non-debug run. React only. */
+  chakrasAllInRun: { chakras: number };
   /** The player stepped off the deep desert's worm after calming it (worm-desert/README.md, issue #354): the dismount that gives
    *  Prescience. `warmth` is the positive intentions the worm's head took. Once per run at most, by the game. React only. */
   wormDismount: { warmth: number };
@@ -230,6 +234,10 @@ export interface GameEvents {
   wormKilled: { blasts: number };
   treeReconciled: { kind: 'floor' | 'five-bosses' };
   photoPanelFull: { photos: number };
+  /** The player's feet crossed into the Cartographer floor's secret chamber, not merely its map clue. */
+  secretRoomEntered: { floor: number };
+  /** Returning after a completed dimension post-it actually granted Remember Breathing. */
+  secretBreathingAcquired: { floor: number };
 }
 
 /** A rebound of an intention, as the `intentBounce` event carries it. */

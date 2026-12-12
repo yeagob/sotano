@@ -439,8 +439,10 @@ describe('the connected Ego route', () => {
     expect(live.player.yaw).not.toBe(yaw);
     live.egoCollapse.skip();
     expect(live.egoArrival).toBeTruthy();
+    expect(live.meta.firsts?.floors ?? []).not.toContain('10');
     for(let i=0;i<200 && live.egoArrival;i++)live.egoArrival.update(.05);
     expect(live.egoArrival).toBeNull();
+    expect(live.meta.firsts?.floors).toContain('10');
     expect(live.egoPhase.phase).toBe('cave');
     expect(live.egoEnemies.list.length).toBeGreaterThan(0);
     expect(live.egoRuntime.allowsIntention('positive')).toBe(false);
@@ -454,6 +456,7 @@ describe('the connected Ego route', () => {
     const next=await world(memoryStore());
     expect(next.g.resume(restored!)).toEqual({ok:true});
     expect(next.live.egoPhase?.phase).toBe('cave');
+    expect(next.live.meta.firsts?.floors).toContain('10');
     expect(next.live.egoCollapse).toBeNull();
     expect(next.live.player.body.z).toBe(35.5);
     // Simulate an interrupted dialogue using the actual saved cursor and immutable local script.
@@ -521,6 +524,7 @@ it('the isolated Ego bench cannot adopt, overwrite, advance or resume the active
   lab.attachRunSave(autosave);
   expect(x.runSave).toBeNull();
   expect(x.egoPhase?.phase).toBe('cave');
+  expect(x.meta.firsts?.floors ?? []).not.toContain('10');
   expect(x.player.body).toMatchObject({x:.5,y:1,z:3.5});
   expect(lab.egoGateReady).toBe(false);
   expect(lab.resume(snap)).toEqual({ok:false,reason:'invalid'});
