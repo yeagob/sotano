@@ -9,7 +9,7 @@
 //   &view=room   only the room view and the page stone; &view=panels only the panels
 
 import * as THREE from 'three';
-import { ROOM_KEYS, SIDES, loadBook, pageCount, panelAt, type Book, type Lang, type Panel } from '../../content/book';
+import { ROOM_KEYS, SIDES, loadBook, pageCount, panelAt, readingBook, type Book, type Lang, type Panel } from '../../content/book';
 import { MATERIALS } from '../../content/materials';
 import { pal, palCss } from '../../content/palette';
 import type { Device } from '../../input/bindings';
@@ -88,9 +88,10 @@ export async function bookGallery(kit: GalleryKit, params: URLSearchParams) {
   const roomOnly = params.get('view') === 'room';
   const panelsOnly = params.get('view') === 'panels';
 
-  const books = Object.fromEntries(LANGS.map(l => [l, loadBook(l)])) as Record<Lang, Book>;
+  const reading = params.get('reading') === '1';
+  const books = Object.fromEntries(LANGS.map(l => [l, reading ? readingBook(loadBook(l)) : loadBook(l)])) as Record<Lang, Book>;
   const ids = new Set<string>();
-  for (const l of LANGS) for (let page = 1; page <= pageCount(books[l]); page++) for (const p of ownPanels(books[l], page)) for (const id of panelImageIds(p)) ids.add(id);
+  for (const l of langs) for (let page = 1; page <= pageCount(books[l]); page++) if (pageOnly === undefined || page === pageOnly) for (const p of ownPanels(books[l], page)) for (const id of panelImageIds(p)) ids.add(id);
   for (const l of LANGS) for (const p of rememberedPanels(books[l])) for (const id of panelImageIds(p)) ids.add(id);
   for (const l of LANGS) for (const p of imageSamples(l)) for (const id of panelImageIds(p)) ids.add(id);
   await panelImages.preload(ids);

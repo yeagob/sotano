@@ -103,11 +103,11 @@ Every text in both languages must fit its budget. A budget counts characters aft
 
 | Layout | Field | Budget | Lines |
 |---|---|---|---|
-| lesson | `title` | 22 | 1 |
+| lesson | `title` | 26 | 1 |
 | lesson | `text` | 120 | ≤ 5 |
 | plate | `title` | 22 | 1 |
 | plate | `subtitle` | 30 | 1 |
-| plate | `text` | 110 | ≤ 5 |
+| plate | `text` | 150 | ≤ 6 |
 | plate | `note` | 30 | 1 |
 | prose | `text` | 320 | ≤ 8 |
 | quote | `text` | 440 | ≤ 9 |
@@ -120,7 +120,7 @@ Every text in both languages must fit its budget. A budget counts characters aft
 | key cap | `keycap.<action>.<device>` | 14 | 1 |
 | key cap | `keycap.<action>.verb` | 14 | 1 |
 
-The six tutorial pages and the book pages are inside every budget in both languages (longest Spanish lesson text: 120; plate text: 106; note: 30; prose: 256).
+The six tutorial pages and the book pages are inside every budget in both languages.
 
 ## 6. Where each panel hangs
 
@@ -173,3 +173,9 @@ Every panel carries its id (`1-hall-n`, `3-pit-s`, `7-gift-n`; [BOOK-DATA §2](B
 
 A positive intention on the front of a projected book panel opens its current page on a full-screen opaque backdrop. Confirm dismisses it. A negative intention increases that individual panel's opacity, making its text easier to read without darkening the ink. Repeated negative shots increase the effect to a cap; it lasts until the displayed page changes or the panel is remounted. Hits are intercepted before the supporting wall is damaged.
 This is an interaction with thrown intentions (including formation strands), not the separate beam, melee or bomb systems.
+
+
+### Localized Practices-menu captures (page 3)
+
+The page 3 illustrations come from the actual Practices HUD. The `training/<lang>/<topic>` namespace is localized independently of the wall copy; both languages must reference the same topic. The image is framed on the left. A stat panel lists two or three short explanations on the right, with a matching row for each stat shown in the capture. The prose conclusion does not use a capture.
+Run `node scripts/tutorial-practices-captures.mjs` to recreate the captures with Playwright Chromium and ImageMagick. The browser boots the game in isolated profiles, loads sample practices, opens the real menu, and reframes its existing elements. Captures preserve the displayed names, icons and example values.

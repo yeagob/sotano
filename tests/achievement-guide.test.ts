@@ -6,7 +6,8 @@ import { encodeRunSnapshot } from '../src/save/run-snapshot';
 import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
 import { sampleSnapshot } from './helpers/run-snapshot';
 import { ACHIEVEMENTS } from '../src/content/achievements';
-import { GUIDE_PAGES, GUIDE_SLOTS, bookPageForDisplay, guidePanel, guidePanelById, isGuidePage } from '../src/content/book/achievement-guide';
+import { GUIDE_PAGES } from '../src/content/book/achievement-guide';
+import { loadBook, readingBook, panelAt, panelById } from '../src/content/book';
 import { resolveImage } from '../src/content/book/images';
 import { RootsBook, rootsLayout } from '../src/game/roots-book';
 
@@ -17,14 +18,18 @@ function lap(book: RootsBook) {
 describe('100 wall panels between the tutorial and book', () => {
   it('creates exactly one bilingual panel per stable active achievement', () => {
     const found: string[] = [];
-    for (let page=7;page<7+GUIDE_PAGES;page++) for (const room of GUIDE_SLOTS) for (const side of ['north','south'] as const) {
-      const en=guidePanel(page,room,side,'en'), es=guidePanel(page,room,side,'es');
+    const authored = loadBook('en');
+    const english = readingBook(authored), spanish = readingBook(loadBook('es'));
+    const rooms = [...layout.ring, 'roots-door'] as const;
+    for (let page=7;page<7+GUIDE_PAGES;page++) for (const room of rooms) for (const side of ['north','south'] as const) {
+      const en=panelAt(english,page,room as import('../src/content/book').RoomKey,side,'easy');
+      const es=panelAt(spanish,page,room as import('../src/content/book').RoomKey,side,'easy');
       expect(en.id).toBe(es.id); expect(en.layout).toBe(es.layout);
       if (en.layout !== 'image' || es.layout !== 'image') continue;
       found.push(en.id.slice(6));
       expect(resolveImage(en.image)?.kind).toBe('achievement');
       expect(resolveImage(es.image)?.kind).toBe('achievement');
-      expect(guidePanelById(en.id,'es')).toEqual(es);
+      expect(panelById(spanish,en.id)).toEqual(es);
     }
     expect(found).toEqual(ACHIEVEMENTS.map(a=>a.id));
     expect([...GUIDE_IMAGE_IDS]).toEqual(found);
@@ -34,9 +39,10 @@ describe('100 wall panels between the tutorial and book', () => {
       expect(guideText(id,lang)).toEqual((texts[lang] as Record<string, {name:string; description:string}>)[id]);
     }
     expect(GUIDE_PAGES).toBe(5);
-    expect(isGuidePage(6)).toBe(false); expect(isGuidePage(7)).toBe(true);
-    expect(isGuidePage(11)).toBe(true); expect(isGuidePage(12)).toBe(false);
-    expect(bookPageForDisplay(12)).toBe(7);
+    expect(english.pages.slice(6,11).map(p=>p.id)).toEqual(['achievements-1','achievements-2','achievements-3','achievements-4','achievements-5']);
+    expect(english.pages[11]).toBe(authored.pages[6]);
+    expect(english.pages.at(-1)).toBe(authored.pages.at(-1));
+    expect(panelAt(english,11,'roots-door','south','easy').layout).toBe('blank');
   });
   it('inserts guide between page 6 and 7 but leaves saved page numbers and last-page completion unchanged', () => {
     const b=new RootsBook({pages:82,current:6,guidePages:GUIDE_PAGES});

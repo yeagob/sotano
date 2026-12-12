@@ -58,6 +58,12 @@ const messages = {
   'seo.description': 'Free browser voxel roguelite: break cubes like Minecraft, shoot intentions like The Binding of Isaac, and go down through a cavern world like Noita. No install.',
   'menu.play': 'New Game',
   'menu.community': 'The Roots community',
+  // the title menu's Share button and the link it shares (src/game/site-share.ts, issue #907)
+  'menu.share': 'Share',
+  'share.title': 'The Roots',
+  'share.text': 'Go deeper within, break free from what holds you back, and know yourself.',
+  'share.copied': 'Link copied',
+  'share.link': 'Link: {url}',
   'menu.paused': 'Paused',
   'menu.continue': 'Continue',
   'menu.options': 'Options',

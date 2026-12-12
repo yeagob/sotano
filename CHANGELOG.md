@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.2-beta · 2026-12-12](#052-beta--2026-12-12)
 - [0.5.1-beta.f4 · 2026-12-12](#051-betaf4--2026-12-12)
 - [0.5.1-beta.f3 · 2026-12-12](#051-betaf3--2026-12-12)
 - [0.5.1-beta.f2 · 2026-12-12](#051-betaf2--2026-12-12)
@@ -66,6 +67,39 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.2-beta · 2026-12-12
+
+### #913 - Book update
+
+- The book was changed.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #911 — Tutorial update
+
+- **Tutorial (`src/content/book/`)**: the tutorial was changed.
+
+Issue: https://github.com/yeagob/sotano/issues/911
+
+#### Deployment notes
+
+No deployment action required.
+
+### #907 — Share button on the title menu
+
+- **Share button beside the community links (index.html, src/game/interface.css)**: a Share button with a share icon sits next to YouTube and X / Twitter on the title menu. It shares the game's address. Its labels are in English and Spanish.
+- **System share sheet (src/game/site-share.ts)**: where the device or browser offers a share sheet, it opens with the game's title, text and link. Cancelling it does nothing.
+- **Copied link (src/game/game.ts)**: where there is no share sheet, the link is copied and a toast says "Link copied".
+- **Shown link (src/game/game.ts)**: if the link cannot be copied either, the toast shows the link itself.
+
+Issue: https://github.com/yeagob/sotano/issues/907
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.1-beta.f4 · 2026-12-12
 

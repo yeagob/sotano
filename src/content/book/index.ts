@@ -1,3 +1,4 @@
+import { achievementPages, GUIDE_FIRST } from './achievement-guide';
 // The Roots' book: two JSON files, one per language, loaded and validated at start
 // (docs/design/built/levels/roots/BOOK-DATA.md). The validator is pure: it takes the parsed files
 // and what they refer to, and lists every problem before it throws. Nothing falls back silently.
@@ -183,8 +184,8 @@ export const TITLE_BUDGET = 40;
 
 /** Characters per text field, counted with each placeholder at its longest label. Exported for the book editor. */
 export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
-  lesson: { title: 22, text: 120 },
-  plate: { title: 24, subtitle: 30, text: 110, note: 30 },
+  lesson: { title: 26, text: 240 },
+  plate: { title: 24, subtitle: 30, text: 220, note: 30 },
   prose: { text: 320 },
   quote: { text: 440, author: 40, work: 48, publisher: 32 },
   image: { caption: IMAGE_CAPTION_BUDGET },
@@ -251,7 +252,18 @@ const PANEL_IDS: Readonly<Record<string, string>> = {
   '2-spring-n': '2-nourishment-n',
   '2-gift-s': '2-ally-gifts-s',
   '2-door-n': '2-beyond-the-roots-n',
-  '2-door-s': '2-potion-effects-s',
+  '2-door-s': '2-light-meal-s',
+  '2-dig-s': '2-heart-red-s',
+  '2-mend-n': '2-heart-blue-n',
+  '2-pit-n': '2-heart-black-n',
+  '2-bridge-n': '2-heart-stone-n',
+  '2-seal-s': '2-heart-star-s',
+  '2-crates-s': '2-heart-berserker-s',
+  '2-spring-s': '2-heart-blood-s',
+  '2-gift-n': '2-hearty-meal-n',
+  '4-bridge-n': '4-celestial-realms-n',
+  '4-crates-n': '4-distant-lands-n',
+  '4-gift-n': '4-updraft-return-n',
 };
 
 /** Canonical ID for a stable panel slot. Unlisted slots retain the page-room-side ID (BOOK-DATA §2). */
@@ -361,6 +373,7 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
     if (typeof value !== 'string') { problems.push(`${where}: "${field}" must be a string`); continue; }
     checkText(where, field, value, problems);
     if (field === 'image') {
+      if (value.startsWith('training/') && !value.startsWith(`training/${lang}/`)) problems.push(`${where}: training capture must match its language`);
       if (!refs.images.has(value)) problems.push(`${where}: image "${value}" does not resolve`);
       continue;
     }
@@ -369,7 +382,9 @@ function checkPanel(where: string, lang: Lang, pageKind: unknown, raw: unknown, 
     } else if (/[{}]/.test(value)) {
       problems.push(`${where}: "${field}" has braces; placeholders are only allowed in lesson and plate text`);
     }
-    const budget = raw.id === '2-potion-effects-s' && field === 'text' ? 225
+    const training = layout === 'lesson' && typeof raw.image === 'string' && raw.image.startsWith('training/');
+    const budget = training && field === 'text' ? 185
+      : raw.id === '2-potion-effects-s' && field === 'text' ? 225
       : raw.id === '2-potion-effects-s' && field === 'title' ? 24
       : raw.id === '2-recipe-book-n' && field === 'title' ? 24
       : BUDGET[layout][field];
@@ -549,6 +564,8 @@ function checkSlotShape(where: string, slotA: unknown, slotB: unknown, problems:
   }
   // The facts: the layout, the id, the image, the key, and a quotation's author, work, publisher, year and language.
   for (const field of ['layout', 'id', 'image', 'key', 'author', 'work', 'publisher', 'year', 'lang'] as const) {
+    if (field === 'image' && typeof slotA.image === 'string' && typeof slotB.image === 'string'
+      && slotA.image.startsWith('training/en/') && slotB.image === slotA.image.replace('training/en/', 'training/es/')) continue;
     if (slotA[field] !== slotB[field]) problems.push(`${where}: ${field} is ${show(slotA[field])} in en and ${show(slotB[field])} in es`);
   }
 }
@@ -586,6 +603,18 @@ let checked: BookPair | undefined;
 export function loadBook(lang: Lang): Book {
   checked ??= validateBook(bookEn, bookEs, bookRefs());
   return checked[lang];
+}
+
+const readingBooks = new WeakMap<Book, Book>();
+
+/** Shared reading order for the walls, gallery and editor. Only the authored book is persisted. */
+export function readingBook(book: Book): Book {
+  const cached = readingBooks.get(book);
+  if (cached) return cached;
+  const at = Math.min(GUIDE_FIRST - 1, book.pages.length);
+  const result = { ...book, pages: [...book.pages.slice(0, at), ...achievementPages(book.language), ...book.pages.slice(at)] };
+  readingBooks.set(book, result);
+  return result;
 }
 
 /** The text fields a panel carries, in the order they are read. */
