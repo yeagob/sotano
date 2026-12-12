@@ -150,6 +150,7 @@ import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoBoardMount
 import { photoAfterDelete } from './photos-view';
 import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
+import { shareSite, siteShareToast, siteUrl } from './site-share';
 import { downloadBlob } from './download';
 import { masteryStoneBlocks, masteryStoneMount, masteryStoneShown } from '../render/mastery-layout';
 import { bookMessage, bookPageMessages, elderBookPages, elderPageMessages, loadBook, type Lang } from '../content/book';
@@ -2677,6 +2678,13 @@ export class Game {
     const out = await sharePhoto(p, { nav: navigator, ClipboardItem: globalThis.ClipboardItem, location, toPng: pngOf, download: downloadBlob });
     if (out === 'copied') this.hud.toast('photos.copied');
     else if (out === 'downloaded') this.hud.toast('photos.shareFallback');
+  }
+
+  /** The title menu's Share button (issue #907): the game's address goes to the system sheet, else the clipboard, else the toast. */
+  private async shareSiteNow() {
+    const out = await shareSite({ nav: navigator, location });
+    const msg = siteShareToast(out, siteUrl(location));
+    if (msg) this.hud.toast(msg.key, msg.params);
   }
 
   private downloadPhotoNow() {
@@ -11198,6 +11206,7 @@ export class Game {
     else if (act === 'photo-close') this.hud.closePhoto();
     else if (act === 'photo-delete') this.erasePhoto(this.hud.photoSelected);
     else if (act === 'photo-share') void this.sharePhotoNow();
+    else if (act === 'site-share') void this.shareSiteNow();
     else if (act === 'photo-download') this.downloadPhotoNow();
     else if (act === 'photo-zoom-in') this.hud.stepPhotoZoom(1);
     else if (act === 'photo-zoom-out') this.hud.stepPhotoZoom(-1);

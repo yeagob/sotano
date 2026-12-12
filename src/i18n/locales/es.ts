@@ -179,6 +179,12 @@ export const ES: Catalog = {
     'seo.description': 'Roguelike voxel gratuito en el navegador: rompe cubos como en Minecraft, lanza intenciones como en The Binding of Isaac y desciende por un mundo de cavernas como en Noita. Sin instalar.',
     'menu.play': 'Partida nueva',
     'menu.community': 'Comunidad de The Roots',
+    // the title menu's Share button and the link it shares (src/game/site-share.ts, issue #907)
+    'menu.share': 'Compartir',
+    'share.title': 'The Roots',
+    'share.text': 'Profundiza dentro de ti, rompe con lo que te retiene y conócete a ti mism@.',
+    'share.copied': 'Enlace copiado',
+    'share.link': 'Enlace: {url}',
     'menu.paused': 'Pausa',
     'menu.continue': 'Continuar',
     'menu.options': 'Opciones',
