@@ -128,6 +128,6 @@ requiring achievements or altering their unlocks. Old run snapshots are translat
 new snapshots carry a version marker. Per-wall out-of-sight transitions remain in place.
 
 Ten WebP sheets store the English and Spanish captures. A sheet is resolved by stable achievement ID,
-loaded on demand, and shared across the walls; no more than three decoded guide sheets are retained.
+loaded on demand, and shared across the walls; no more than three decoded guide sheets are retained. The art test enforces 140 KiB per sheet and 1,150 KiB total; ordinary images keep the existing 60 KiB cap.
 The frozen screenshot order is checked against the live catalogue, and bilingual text fixtures fail the
 test if labels change without recapturing. Artwork is not generated at run time.

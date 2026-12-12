@@ -1,6 +1,6 @@
 // The book's pictures (docs/design/built/levels/roots/BOOK-DATA.md §4): every picture the two book
 // files use that is taken from the game has its file in public/book, every file in public/book is used by
-// a book, and every file is a small WebP. The lesson pictures that the sandbox cannot stage yet are listed
+// a book or the achievement guide, and every file is a budgeted WebP. The lesson pictures that the sandbox cannot stage yet are listed
 // here, by id and with the reason, and must have no file; the capture script names the same reasons.
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -9,11 +9,19 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import bookEn from '../src/content/book/book.en.json';
 import bookEs from '../src/content/book/book.es.json';
+import { GUIDE_IMAGE_IDS } from '../src/content/book/achievement-guide-image-ids';
 import { BESTIARY_PORTRAITS, LESSON_IMAGES, resolveImage } from '../src/content/book/images';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const publicBook = join(root, 'public/book');
 const MAX_BYTES = 60 * 1024;
+// An achievement sheet shares 22 captures, whose combined size stays below a single 140 KiB request.
+const MAX_GUIDE_SHEET_BYTES = 140 * 1024;
+const MAX_GUIDE_TOTAL_BYTES = 1150 * 1024;
+const GUIDE_SHEETS = new Set(
+  ['en', 'es'].flatMap(lang => GUIDE_IMAGE_IDS.map(id => resolveImage(`achievement/${lang}/${id}`)))
+    .flatMap(ref => ref?.kind === 'achievement' ? [ref.file] : []),
+);
 
 // The lesson pictures that are not captured yet, with the reason (scripts/book-captures.mjs, PENDING).
 const PENDING: Record<string, string> = {
@@ -95,14 +103,22 @@ describe('the book pictures', () => {
     for (const id of PENDING_PORTRAITS) expect(BESTIARY_PORTRAITS).toContain(id);
   });
 
-  it('every file in public/book is used by a book page', () => {
+  it('every file in public/book is used by a book or guide page', () => {
     const used = new Set(pictureIds.map(id => resolveImage(id)!).filter(ref => ref.kind !== 'icon').map(ref => (ref as { file: string }).file));
-    const unused = filesUnder(publicBook).filter(file => !used.has(file) && !RESERVED_ART.has(file));
+    const unused = filesUnder(publicBook).filter(file => !used.has(file) && !GUIDE_SHEETS.has(file) && !RESERVED_ART.has(file));
     expect(unused).toEqual([]);
   });
 
-  it('every picture file is a WebP under 60 KB', () => {
-    const big = filesUnder(publicBook).map(file => [file, statSync(join(root, 'public', file)).size] as const).filter(([, size]) => size > MAX_BYTES);
+  it('contains exactly the ten referenced localized guide sheets under their total budget', () => {
+    expect(GUIDE_SHEETS.size).toBe(10);
+    for (const file of GUIDE_SHEETS) expect(existsSync(join(root, 'public', file)), file).toBe(true);
+    const total = [...GUIDE_SHEETS].reduce((sum, file) => sum + statSync(join(root, 'public', file)).size, 0);
+    expect(total).toBeLessThanOrEqual(MAX_GUIDE_TOTAL_BYTES);
+  });
+
+  it('every file is a WebP: standalone pictures under 60 KiB, guide atlases under 140 KiB', () => {
+    const big = filesUnder(publicBook).map(file => [file, statSync(join(root, 'public', file)).size] as const)
+      .filter(([file, size]) => size > (GUIDE_SHEETS.has(file) ? MAX_GUIDE_SHEET_BYTES : MAX_BYTES));
     expect(big).toEqual([]);
     for (const file of filesUnder(publicBook)) {
       const head = readFileSync(join(root, 'public', file)).subarray(0, 12).toString('latin1');
