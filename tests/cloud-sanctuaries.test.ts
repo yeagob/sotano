@@ -7,7 +7,7 @@ import { Rng } from '../src/core/rng';
 import { ActorRegistry } from '../src/entities/actors';
 import { SkyWorld } from '../src/sky/world/sky-world';
 import { SkyRealm } from '../src/sky/sky-realm';
-import { CLOUD_ORDER, CloudSanctuaries, inBasinWater, stairAfter } from '../src/sky/floors/cloud-sanctuaries';
+import { CLOUD_ORDER, CloudSanctuaries, cloudPracticeLanding, inBasinWater, stairAfter } from '../src/sky/floors/cloud-sanctuaries';
 import { DEITIES } from '../src/sky/creatures/deities';
 import { buildSkyLayout } from '../src/sky/layout';
 import { CROWN_Y, SKY_AXIS } from '../src/sky/floors/tree';
@@ -30,18 +30,22 @@ function fakeHost(actors: ActorRegistry): SkyHost {
 }
 
 
-function setup() {
+function setup(savedCloudWins: readonly string[] = []) {
   const reg=new ActorRegistry();reg.setRealm('sky');
   const h=fakeHost(reg),gift=vi.fn();h.gift=gift;
-  const r=SkyRealm.create(h,new THREE.Group(),layout=>({world:new SkyWorld(layout)} as unknown as SkyRealmSet),true);
+  const r=SkyRealm.create(h,new THREE.Group(),layout=>({world:new SkyWorld(layout)} as unknown as SkyRealmSet),true,savedCloudWins);
   h.world=()=>r.set.world;h.hazards=()=>({} as ReturnType<SkyHost['hazards']>);
   return {r,h,gift};
 }
 describe('generation 57: cloud sanctuaries',()=>{
-  it('only registers the Koala; each authentic positive victory reveals exactly one guardian and a natural cloud staircase',()=>{
+  it('starts in the Panda sanctuary; each authentic positive victory reveals exactly one guardian and a natural cloud staircase',()=>{
     const {r,h,gift}=setup(); const w=r.set.world,won=vi.fn();r.onCloudWin=won;
-    expect(r.plans.floors.map(f=>f.animal)).toEqual(['koala']);
-    expect(r.creatures.all().map(a=>a.animal)).toEqual(['koala']);
+    expect(r.plans.floors.map(f=>f.animal)).toEqual(['panda']);
+    expect(r.creatures.all().map(a=>a.animal)).toEqual(['panda']);
+    const {x,y,z} = r.plans.tree.deck;
+    expect(w.base(x,y-1,z)).not.toBe(AIR);
+    expect(w.base(x,y,z)).toBe(AIR);
+    expect(w.base(x,y+1,z)).toBe(AIR);
     expect(w.get(132,31,162)).toBe(AIR);
     for(const [i,name] of CLOUD_ORDER.entries()){
       const n=(i+1) as FloorIndex,a=r.creatures.all().find(a=>a.animal===name)!;
@@ -49,7 +53,16 @@ describe('generation 57: cloud sanctuaries',()=>{
       const player=h.player();h.player=()=>({...player,eye:{x:a.body.x,y:a.body.y+1,z:a.body.z}});
       const touch=()=>r.creatures.touch(a.id,'positive',true,a.body,'intent');
       for(let j=0;j<DEITIES[name].hits-1;j++)touch();
-      expect(r.plans.floors.length).toBe(n); touch();
+      expect(r.plans.floors.length).toBe(n);
+      expect(gift).toHaveBeenCalledTimes(i);
+      touch();
+      const p=cloudPracticeLanding(n), gx=Math.floor(p.x), gz=Math.floor(p.z);
+      expect(w.base(gx,p.y-1,gz)).toBe(MAT.cloud);
+      expect(w.base(gx,p.y,gz)).toBe(AIR);
+      expect(w.base(gx,p.y+1,gz)).toBe(AIR);
+      expect(gift).toHaveBeenLastCalledWith(DEITIES[name].won.gift,p.x,p.y,p.z,true);
+      touch();
+      expect(gift).toHaveBeenCalledTimes(i+1);
       expect(r.plans.floors.length).toBe(Math.min(n+1,5));expect(won).toHaveBeenLastCalledWith(name);
       expect(r.creatures.all().filter(a=>a.role==='deity').length).toBe(Math.min(n+1,5));
       if(!i){expect(w.get(132,31,162)).toBe(MAT.cloud);expect(w.base(132,31,162)).toBe(MAT.cloud);}
@@ -64,9 +77,21 @@ describe('generation 57: cloud sanctuaries',()=>{
     expect(r.plans.totality.sun).toEqual(legacy.totality.sun);
     expect(r.plans.totality.platforms).toEqual(legacy.totality.platforms);
     const first=r.plans.totality.platforms[0];expect(r.set.world.get(first.x,first.y-1,first.z)).toBe(AIR);
-    r.restoreCloudWins(['koala','lion']);expect(r.plans.floors.length).toBe(2);
+    r.restoreCloudWins(['panda','lion']);expect(r.plans.floors.length).toBe(2);
     r.restoreCloudWins(CLOUD_ORDER);expect(r.fiveWon).toBe(true);
     expect(r.set.world.get(first.x,first.y-1,first.z)).not.toBe(AIR);expect(gift).not.toHaveBeenCalled();expect(cb).not.toHaveBeenCalled();
+  });
+  it('keeps a legacy Koala-first winning prefix and does not give a claimed practice again',()=>{
+    const wins=['koala','panda','elephant'];
+    const {r,gift}=setup(wins);
+    r.restoreCloudWins(wins,['guarding-the-centre','like-water']);
+    expect(r.plans.floors.map(f=>f.animal)).toEqual(['koala','panda','elephant','lion']);
+    expect(r.creatures.all().filter(a=>a.side==='ally').map(a=>a.animal)).toEqual(wins);
+    r.restoreCloudWins(wins,['guarding-the-centre','like-water']);
+    // The host queues rewards until its first update in the sky.
+    const queued=(r as unknown as {pendingGifts: unknown[]}).pendingGifts;
+    expect(queued).toEqual([{id:'self-distancing',...cloudPracticeLanding(2)}]);
+    expect(gift).not.toHaveBeenCalled();
   });
   it('connects each of the five stair arcs with solid footings, clearance and one-block rises', () => {
     const f = new CloudSanctuaries((...p) => new Rng(p.length * 7 + 1));

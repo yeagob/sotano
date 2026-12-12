@@ -907,7 +907,7 @@ export interface SkyHost {
   /** The player first stands on a guardian floor (1 to 5): its deity and herd are met (COMPLETION.md). React only. */
   meetFloor(animal: Animal): void;
   /** A pickup in the sky's Pickups. */
-  gift(itemId: string, x: number, y: number, z: number): void;
+  gift(itemId: string, x: number, y: number, z: number, stationary?: boolean): void;
   travel(t: Travel): void;
   /** Special attacks drain spirit, never health. Called by the spirit gate (SpiritLaw) only. */
   drainSpirit(amount: number): void;
