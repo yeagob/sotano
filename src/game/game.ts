@@ -2835,7 +2835,7 @@ export class Game {
   private skyRealm(): SkyRealm {
     if (!this.sky) {
       const cloudRun = this.rng.genVersion >= CLOUD_SANCTUARIES_GENERATION;
-      this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun);
+      this.sky = SkyRealm.create(this.makeSkyHost(), this.skyRoot, layout => this.makeSkySet(layout), cloudRun, this.cloudWins);
       this.sky.onGuardianWon = animal => this.guardianWon(animal);
       // a deity won, in any kind of run: its achievement (issue #361). A restored win (restoreWon) calls nothing.
       this.sky.onDeityWon = (animal, floor) => this.bus.emit('deityWon', { animal, floor });
@@ -2955,10 +2955,10 @@ export class Game {
       bar: b => this.hud.deityBar(b ? { name: t('sky.allianceProgress', { name: t(b.name), hits: b.hits, target: b.target }), ratio: b.hits / b.target } : null),
       place: key => this.hud.placeLabel(key),
       meetFloor: animal => this.meetSkyFloor(animal),
-      gift: (itemId, x, y, z) => {
+      gift: (itemId, x, y, z, stationary) => {
         const p = this.pickups.add('item', x, y, z, this.room, ITEM_BY_ID.get(itemId) ?? null);
         this.guardianGiftPickups.add(p);
-        this.ejectReward(p, 1.5, 3);
+        if (!stationary) this.ejectReward(p, 1.5, 3);
       },
       travel: tr => this.gate.start(tr),
       drainSpirit: n => { this.spirit = Math.max(0, this.spirit - n); },

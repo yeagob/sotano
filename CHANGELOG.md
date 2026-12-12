@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.0-beta.1.f1 · 2026-12-12](#050-beta1f1--2026-12-12)
 - [0.5.0-beta.1 · 2026-12-12](#050-beta1--2026-12-12)
 - [0.4.2 · 2026-12-08](#042--2026-12-08)
 - [0.4.1 · 2026-12-07](#041--2026-12-07)
@@ -60,6 +61,19 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.0-beta.1.f1 · 2026-12-12
+
+### #878 — Sky guardian order and stair rewards
+
+- **Sky ascent (src/sky/floors/cloud-sanctuaries.ts)**: Panda is first and Koala is second on a new ascent.
+- **Guardian rewards (src/sky/sky-realm.ts)**: Each guardian's practice appears on the landing halfway up the newly opened staircase.
+
+Issue: https://github.com/yeagob/sotano/issues/878
+
+#### Deployment notes
+
+No deployment action required. Existing Koala-first checkpoints keep their order and collected gifts.
 
 ## 0.5.0-beta.1 · 2026-12-12
 
