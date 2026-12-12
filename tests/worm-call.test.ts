@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
+import { STAT_LIMITS } from '../src/core/stats';
+import { RUN_SPEED } from '../src/entities/stance';
 import { SandWorm, WORM, WORM_MAX_WALK_SPEED, wormWalkRate, type WormBody } from '../src/entities/sand-worm';
 import { JUMP_V, WALK } from '../src/physics/jump';
+import { DUNE_PACE } from '../src/physics/sand-travel';
 import { BIOME, BIOME_BLEND, BIOME_R, Biomes } from '../src/world/biomes';
 import { inWormDesert, WORM_CALL_MARGIN, WORM_DESERT_DIST } from '../src/world/worm-desert';
 
@@ -29,6 +32,16 @@ describe('the desert worm responds to real vibration (#895)', () => {
     expect(wormWalkRate((WALK + WORM_MAX_WALK_SPEED) / 2)).toBeCloseTo(1.75);
     expect(wormWalkRate(WORM_MAX_WALK_SPEED)).toBe(2);
     expect(wormWalkRate(WORM_MAX_WALK_SPEED * 2)).toBe(2);
+  });
+
+  it('counts the fastest valid Journey glide as real movement and caps it at double', () => {
+    const cap = WALK * STAT_LIMITS.moveSpeed[1] * RUN_SPEED * DUNE_PACE;
+    expect(WORM_MAX_WALK_SPEED).toBeCloseTo(cap);
+    const r = rig();
+    r.frames(20, cap);
+    expect(r.worm.walked).toBeCloseTo(40 - step * 2);
+    r.frames(10, cap * 2); // an impossible teleport-sized displacement is not a footstep
+    expect(r.worm.walked).toBeCloseTo(40 - step * 2);
   });
 
   it('seeds the clock, preserves credit on Continue and does not count idle, walls or aimless drift', () => {

@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.1-beta.f3 · 2026-12-12](#051-betaf3--2026-12-12)
 - [0.5.1-beta.f2 · 2026-12-12](#051-betaf2--2026-12-12)
 - [0.5.1-beta.f1 · 2026-12-12](#051-betaf1--2026-12-12)
 - [0.5.1-beta.1 · 2026-12-12](#051-beta1--2026-12-12)
@@ -64,6 +65,19 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.1-beta.f3 · 2026-12-12
+
+### #898 — Escape the desert worm’s jaws
+
+- **Worm encounter (src/entities/sand-worm.ts)**: The wild worm rises and dips as it swims. Its bite throws you up and away from the jaw that caught you, with room to recover before it can bite again.
+- **Sand (src/world/sand-fall.ts)**: Sand no longer falls into the space you occupy while the hostile worm is pinning you. Walls remain solid and normal escape controls remain available.
+
+Issue: https://github.com/yeagob/sotano/issues/898
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.1-beta.f2 · 2026-12-12
 

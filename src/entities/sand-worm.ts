@@ -18,13 +18,15 @@
 // Riding: while the body touches the back it is carried with it. Positive intentions that hit the head from above
 // calm it by their force (their damage value); the worm shows its calm as a colour, cold to gold. Remember Breathing's
 // beam counts only where it meets the head from above. At TAME_POWER it is tame and the rider steers it from the head,
-// inside the basin only; a press of jump lifts the head a step; jump held, or crouch, steps off. Negative intentions
+// inside the desert; a press of jump lifts the head a step; jump held, or crouch, steps off. Negative intentions
 // do nothing at all. The swallowed blasts are a count of their own: they never touch the calm.
 // Stepping off a tame worm onto the ground is the dismount.
 
 import { STAT_LIMITS } from '../core/stats';
 import { JUMP_V, WALK } from '../physics/jump';
+import { DUNE_PACE } from '../physics/sand-travel';
 import { RUN_SPEED } from './stance';
+import { wormReleaseImpulse, type WormImpulse } from './worm-escape';
 import { boxHits, horizontalSweepHits } from '../physics/voxel-collide';
 import { WORM_STEER_R } from '../world/worm-desert';
 
@@ -39,6 +41,8 @@ export const WORM = {
   backRise: 3,
   /** The travelling wave of the plates: blocks of rise, radians between neighbours, radians a second. */
   waveAmp: 1.5, wavePhase: 0.9, waveRate: 1.4,
+  /** A wild cruise rises and dips below the sand; dedicated attacks and a tame saddle keep their own paths. */
+  cruiseArch: { rise: 4.8, rate: .66 },
   /** Swimming speed, untamed and tame (blocks a second), and the turn rate (radians a second). */
   speed: 6, tameSpeed: 8, turn: 0.12,
   /** A tame worm turns quickly (owner: full speed in any direction inside the desert), radians a second. */
@@ -58,7 +62,9 @@ export const WORM = {
   /** The jaws: seconds between two bites at the start of the window, and at its end (it bites faster as it runs). */
   biteSlowS: 1.5, biteFastS: 1.0,
   /** Damage points of a bite that catches the player (one full heart) and the bite's push (horizontal, up). */
-  bitePoints: 8, bitePush: [9, 5],
+  bitePoints: 8,
+  /** Ignore worm-only contact until both the ejection and a continuous clear interval have elapsed. */
+  releaseHold: 1.6, releaseClear: .35,
   /** The leap (breach), one of the later openings (#648): seconds, blocks of travel, blocks of arch over the sand. */
   breachS: 2.6, breachLen: 44, breachPeak: 18,
   /** Damage points of the leap's strike, and its push (horizontal, up): unchanged since the leap was built. */
@@ -114,9 +120,9 @@ export const WORM = {
  * steps off (#648). Every one is mapped on keyboard and mouse, gamepad and touch (tests/sand-worm.test.ts reads them in
  * BINDINGS).
  */
-export const WORM_MAX_WALK_SPEED = WALK * STAT_LIMITS.moveSpeed[1] * RUN_SPEED;
+export const WORM_MAX_WALK_SPEED = WALK * STAT_LIMITS.moveSpeed[1] * RUN_SPEED * DUNE_PACE;
 
-/** Real speed, not the desired input velocity. Slow footsteps build less vibration; the fastest sustained run caps it. */
+/** Real speed, not the desired input velocity. Slow footsteps build less vibration; the fastest sustained desert stride caps it. */
 export function wormWalkRate(speed: number): number {
   if (speed <= 0 || !Number.isFinite(speed)) return 0;
   if (speed <= WALK) return WORM.walkRate * speed / WALK;
@@ -150,7 +156,9 @@ export function crushDamage(hp: number, points: number = WORM.cobra.points): num
 }
 
 /** A blow the worm dealt this step, for the game to apply: a bite, the cobra's crush or the leap's strike. */
-export interface WormHit { kind: 'bite' | 'crush' | 'strike'; points: number; x: number; z: number }
+export type WormHit =
+  | { kind: 'bite'; points: number; x: number; z: number; impulse: WormImpulse }
+  | { kind: 'crush' | 'strike'; points: number; x: number; z: number };
 
 /** Where the cobra's head will fall: the ring on the ground, tracking until it locks. */
 export interface CrushMarker { x: number; y: number; z: number; r: number; locked: boolean }
@@ -299,6 +307,7 @@ export class SandWorm {
     this.t = 0;
     this.shoveContact = null;
     this.shoveRecoverAt = 0;
+    this.endPlayerRelease();
     this.warmth = Math.min(Math.max(0, s.warmth), s.tamed ? WORM.tamePower : WORM.tamePower - Number.EPSILON * WORM.tamePower); this.tamed = s.tamed; this.rodeTame = s.rodeTame; this.rewarded = s.rewarded;
     this.previousFeet = null;
     this.sanctuary = s.sanctuary === true;
@@ -343,6 +352,67 @@ export class SandWorm {
   private drift: [number, number] | null = null;
   private shoveContact: ShoveContact | null = null;
   private shoveRecoverAt = 0;
+  private releaseUntil = 0;
+  private clearSince = -1;
+  private rescue: WormImpulse | null = null;
+  private firstBlockedAt = -Infinity;
+  private lastBlockedAt = -Infinity;
+
+  get releasingPlayer(): boolean { return this.releaseUntil > 0 && !this.tamed; }
+
+  /** No rider capture or repeated bite while the player is still against the same worm. */
+  releasePlayer(): void {
+    if (this.releasingPlayer || this.tamed) return;
+    this.releaseUntil = this.clock + WORM.releaseHold;
+    this.clearSince = -1;
+    this.shoveContact = null;
+    this.drift = null;
+    this.rider = null;
+  }
+
+  private endPlayerRelease(): void {
+    this.releaseUntil = 0;
+    this.clearSince = -1;
+    this.rescue = null;
+    this.firstBlockedAt = this.lastBlockedAt = -Infinity;
+  }
+
+  takeRescue(): WormImpulse | null {
+    const push = this.rescue;
+    this.rescue = null;
+    return push;
+  }
+
+  private overlapsPlayer(b: WormBody, pad: number): boolean {
+    return this.segs.some(s => {
+      const [u, w] = this.local(s, b.x, b.z);
+      return Math.abs(u) <= WORM.plate / 2 + b.hw + pad && Math.abs(w) <= WORM.radius + b.hw + pad &&
+        b.y + b.h >= s.y - WORM.radius - pad && b.y <= s.top + pad;
+    });
+  }
+
+  /** Let the player escape any undercut while the hostile plates are close enough to pin them. */
+  protectsSandFootprint(b: WormBody): boolean {
+    return this.releasingPlayer || (!this.tamed && this.state === 'cruise' && !this.rider && this.overlapsPlayer(b, 1));
+  }
+
+  private tickPlayerRelease(body: WormBody | null): void {
+    if (!this.releaseUntil) return;
+    if (!this.visible || this.tamed) { this.endPlayerRelease(); return; }
+    if (body && this.overlapsPlayer(body, 1)) { this.clearSince = -1; return; }
+    if (this.clearSince < 0) this.clearSince = this.clock;
+    if (this.clock >= this.releaseUntil && this.clock - this.clearSince >= WORM.releaseClear) this.endPlayerRelease();
+  }
+
+  private rescueBlockedPlayer(b: WormBody, hx: number, hz: number, flank: number): void {
+    if (this.state !== 'cruise' || this.releasingPlayer || this.tamed) return;
+    if (this.clock - this.lastBlockedAt > .12) this.firstBlockedAt = this.clock;
+    this.lastBlockedAt = this.clock;
+    // A single toe snag gets normal collision; a continuing pin does not.
+    if (this.clock - this.firstBlockedAt < .08) return;
+    this.releasePlayer();
+    this.rescue = wormReleaseImpulse(b, hx, hz, flank, this.host.solidTerrain);
+  }
 
   private returnDelay(): number { return 120 + 60 * (this.host.returnDraw?.(this.appearances) ?? this.host.random()); }
 
@@ -350,6 +420,7 @@ export class SandWorm {
     this.clock += dt;
     this.t += dt;
     this.hits = [];
+    this.tickPlayerRelease(body);
     if (this.state !== 'cruise') this.jaw = 1;
     const foot = inDesert && body?.onGround && !this.rider ?
       this.host.footing?.(Math.floor(body.x), Math.floor(body.y - .005), Math.floor(body.z)) : undefined;
@@ -357,10 +428,12 @@ export class SandWorm {
     if (foot === 'sand') this.sanctuary = false;
     const distance = this.previousFeet && body ? Math.hypot(body.x - this.previousFeet[0], body.z - this.previousFeet[1]) : 0;
     this.previousFeet = body ? [body.x, body.z] : null;
-    const moving = !!body?.onGround && walkingInput && distance > .0001 && distance < Math.max(1, dt * 30);
+    const footstep = !!body?.onGround && walkingInput && distance > .0001;
+    const wasWalking = footstep && distance < Math.max(1, dt * 30);
+    const callingStep = footstep && distance <= Math.max(1, dt * WORM_MAX_WALK_SPEED * 1.1);
     switch (this.state) {
       case 'dead':
-        if (this.returnRemaining !== undefined && canCall && foot === 'sand' && moving) {
+        if (this.returnRemaining !== undefined && canCall && foot === 'sand' && wasWalking) {
           this.returnRemaining = Math.max(0, this.returnRemaining - dt);
           if (!this.returnRemaining && body && !this.tamed) {
             this.returnRemaining = undefined; this.segs = []; this.trail = []; this.rider = null;
@@ -386,7 +459,7 @@ export class SandWorm {
         if (this.state === 'gone') break;
         if (this.sanctuary || !body || !canCall) this.walked = 0;
         else if (!this.host.firstCallDraw) this.walked += dt; // the original basin-only host
-        else if (moving) this.walked = Math.min(this.waitNeeded, this.walked + dt * wormWalkRate(distance / dt));
+        else if (callingStep) this.walked = Math.min(this.waitNeeded, this.walked + dt * wormWalkRate(distance / dt));
         if (!this.sanctuary && !this.rewarded && body?.onGround && canCall && this.walked >= this.waitNeeded)
           this.startTelegraph(body);
         break;
@@ -554,9 +627,11 @@ export class SandWorm {
     // open in the first sixth of the cycle, held wide, shut in its last fifth: the snap ends the cycle
     const p = this.jawT;
     this.jaw = snap ? 0 : p < 0.15 ? p / 0.15 : p < 0.8 ? 1 : 1 - (p - 0.8) / 0.2;
-    if (snap && body && this.mouthAt(body.x, body.y + body.h / 2, body.z)) {
-      const h = this.segs[0];
-      this.hits.push({ kind: 'bite', points: WORM.bitePoints, x: h?.x ?? body.x, z: h?.z ?? body.z });
+    const h = this.segs[0];
+    if (snap && body && h && !this.releasingPlayer && this.mouthAt(body.x, body.y + body.h / 2, body.z)) {
+      const [, side] = this.local(h, body.x, body.z);
+      this.hits.push({ kind: 'bite', points: WORM.bitePoints, x: h.x, z: h.z,
+        impulse: wormReleaseImpulse(body, h.hx, h.hz, side, this.host.solidTerrain) });
     }
   }
 
@@ -703,7 +778,7 @@ export class SandWorm {
     this.heading += Math.max(-turn * dt, Math.min(turn * dt, diff));
     const speed = this.tamed ? WORM.tameSpeed : WORM.speed;
     let x = h.x + Math.cos(this.heading) * speed * dt, z = h.z + Math.sin(this.heading) * speed * dt;
-    // the desert's edge is a wall: the head is held on the steering circle, and slides along it
+    // Slide along the warped desert edge (or the circle used by the original isolated worm host).
     if (this.host.habitat) [x, z] = this.habitatStep(h, speed * dt);
     else {
       const r = this.fromCentre(x, z);
@@ -714,7 +789,8 @@ export class SandWorm {
     if (!this.seated) this.lift = 0;
     else if (this.liftHold > 0) this.liftHold -= dt;
     else this.lift = Math.max(0, this.lift - R.fallRate * dt);
-    const rest = this.swimY(x, z) + this.lift;
+    const arch = this.host.habitat && !this.tamed ? WORM.cruiseArch.rise * Math.sin(this.upFor * WORM.cruiseArch.rate) : 0;
+    const rest = this.swimY(x, z) + this.lift + arch;
     const y = h.y + (rest - h.y) * Math.min(1, dt * (this.lift > 0 && rest > h.y ? R.ease : 2));
     this.moveHead(x, y, z);
   }
@@ -862,15 +938,16 @@ export class SandWorm {
     return [s.hx * vu - s.hz * vw, s.hz * vu + s.hx * vw];
   }
 
-  private separateBody(b: WormBody, x: number, z: number): void {
+  private separateBody(b: WormBody, x: number, z: number): boolean {
     const solid = this.host.solidTerrain;
-    if (!solid || !horizontalSweepHits(solid, b, x, b.y, z)) { b.x = x; b.z = z; return; }
+    if (!solid || !horizontalSweepHits(solid, b, x, b.y, z)) { b.x = x; b.z = z; return true; }
     // At a cut lip the player can be a fraction below the floor they were just standing on. Reconcile onto
     // the adjacent floor only, with full headroom and support; this never steps up a block or gives lift.
     const floor = Math.ceil(b.y - 1e-4), lip = floor - b.y;
     if (b.vy > 0 || lip <= 0 || lip > WORM.shoveSkin ||
-        horizontalSweepHits(solid, b, x, floor, z) || !boxHits(solid, x, floor - 0.02, z, b.hw, b.h)) return;
+        horizontalSweepHits(solid, b, x, floor, z) || !boxHits(solid, x, floor - 0.02, z, b.hw, b.h)) return false;
     b.x = x; b.y = floor; b.z = z; b.vy = 0; b.onGround = true;
+    return true;
   }
 
   /**
@@ -880,6 +957,7 @@ export class SandWorm {
    */
   support(b: WormBody, stepOff: boolean): RideEvent {
     const was = this.rider;
+    if (this.releasingPlayer) return 'none';
     if (was && this.seated && stepOff) return this.dismountTo(b);
     if (!this.solid) {
       this.shoveContact = null;
@@ -905,10 +983,14 @@ export class SandWorm {
           const su = Math.sign(u || 1), sw = Math.sign(w || 1);
           const [x, z] = byEnd ? this.world(s, (WORM.plate / 2 + b.hw + 1e-3) * su, w) : this.world(s, u, (WORM.radius + b.hw + 1e-3) * sw);
           const ax = byEnd ? s.hx : -s.hz, az = byEnd ? s.hz : s.hx, sg = byEnd ? su : sw;
-          const liveShove = this.host.excavatesLandmarks && !was && !this.tamed && this.visible;
-          if (liveShove) this.separateBody(b, x, z);
-          else { b.x = x; b.z = z; }
-          if (liveShove && this.state === 'cruise') {
+          const liveShove = (!!this.host.solidTerrain || this.host.excavatesLandmarks) && !was && !this.tamed && this.visible;
+          if (liveShove) {
+            if (!this.separateBody(b, x, z)) {
+              if (this.state === 'cruise') { this.rescueBlockedPlayer(b, s.hx, s.hz, sw); return 'none'; }
+              continue;
+            }
+          } else { b.x = x; b.z = z; }
+          if (liveShove && this.host.excavatesLandmarks && this.state === 'cruise') {
             const [vx, vz] = this.segVel[k] ?? [0, 0];
             // Walking into the trailing side of a plate is ordinary collision, not being swept in front of it.
             if ((vx * ax + vz * az) * sg > 0.4) this.shoveContact = { segment: k, byEnd, sign: sg, until: this.clock + WORM.shoveGrace };
@@ -932,7 +1014,10 @@ export class SandWorm {
             b.y+b.h < a.y+(e.y-a.y)*t-WORM.radius || b.y > top+WORM.over) continue;
         if (top - b.y > WORM.land) {
           const out = (Math.sign(side)||1) * (WORM.radius+b.hw+.001);
-          this.separateBody(b, mx+nx*out, mz+nz*out);
+          if (!this.separateBody(b, mx+nx*out, mz+nz*out) && !was) {
+            this.rescueBlockedPlayer(b, a.hx, a.hz, side);
+            if (this.releasingPlayer) return 'none';
+          }
         } else if (b.vy <= 0) { best = t < .5 ? k-1 : k; bestTop = top; }
         break;
       }

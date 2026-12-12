@@ -95,7 +95,7 @@ describe('evading a moving hostile plate (#687)', () => {
     tame.worm.tamed = true;
     tame.front(4.75); tame.worm.support(tame.body, false);
     expect(tame.worm.shoveEscape(tame.body, ...tame.side)).toBeNull();
-    const old = contact({ excavatesLandmarks: false, solidTerrain: () => true });
+    const old = contact({ excavatesLandmarks: false, solidTerrain: () => false });
     old.front(4.75); old.worm.support(old.body, false);
     expect(old.along(old.body.x, old.body.z)).toBeCloseTo(4.801);
     expect(old.worm.shoveEscape(old.body, ...old.side)).toBeNull();
