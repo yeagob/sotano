@@ -116,6 +116,27 @@ function kept(store: MetaStore) {
 }
 
 describe('the autosave in a whole Game (#497)', () => {
+  it('calls the real run’s worm in ordinary dunes, not in the Void-facing margin (#895)', T, async () => {
+    const { store } = memoryRecord();
+    const { g } = await game(encodeSeed(9), store, new MemoryRunStore());
+    const t = g.dw.terrain!, w = g.worm!, b = g.player.body;
+    function put(z: number) {
+      b.x = t.cx + .5; b.z = t.cz + z + .5;
+      b.y = t.groundAt(Math.floor(b.x), Math.floor(b.z)) + 1; b.onGround = true;
+    }
+    put(1300);
+    w.walked = w.waitNeeded;
+    (g as Any).wormBefore(1 / 60);
+    expect(w.state).toBe('hidden');
+    expect(w.walked).toBe(0);
+    put(1380);
+    expect(t.deepAt(b.x,b.z)).toBe(false);
+    w.walked = w.waitNeeded;
+    (g as Any).wormBefore(1 / 60);
+    expect(w.state).toBe('telegraph');
+    expect(Math.hypot(w.emerge[0] - b.x, w.emerge[1] - b.z)).toBeCloseTo(24);
+  });
+
   it('imports a real v50 save, continues it again, carves future floors with v50, and only starts the current generation on New game', T, async () => {
     const { readFileSync } = await import('node:fs');
     const decoded = await decodeSave(readFileSync('tests/fixtures/stations-v50.rootsave'));
