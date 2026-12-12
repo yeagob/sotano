@@ -102,9 +102,11 @@ key); labels come from `stat.<name>` messages.
 
 ### 2.4 Choosing the language
 
-`detectLocale({ search, saved })` picks, in order: `?lang=xx` in the URL, the saved
-choice (`localStorage`, wrapped in try/catch), then English regardless of the browser settings. Explicit choices can use a primary subtag (`es-AR` → `es`). It is pure; `browserLocale()` in `dom.ts`
-feeds it. The pause card shows one **button** per locale with its native name
+`detectLocale({ search, saved, browserLanguage })` picks, in order: a supported `?lang=xx`
+in the URL, the saved choice (`localStorage`, wrapped in try/catch), the browser's primary
+language, and finally English. Regional variants share a primary subtag (`es-AR` → `es`);
+unsupported languages such as `ca-ES` fall back to English. The bootstrap screen and
+`browserLocale()` in `dom.ts` use the same precedence; detection never writes a preference. The pause card shows one **button** per locale with its native name
 (`English · Español`); a capture-phase `mousedown` handler (like the seed's) stops the click from
 capturing the mouse, so choosing a language keeps the game paused. The choice is saved, applies at
 once and sets `<html lang>`. `?lang` is never part of the seed or the share link.
