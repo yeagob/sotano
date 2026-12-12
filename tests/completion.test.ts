@@ -397,7 +397,7 @@ describe('the four category achievements (issue #361, COMPLETION §8)', () => {
       expect(typeof cat[`achievement.${id}.name`]).toBe('string');
       expect(typeof cat[`achievement.${id}.desc`]).toBe('string');
     }
-    expect((EN.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('Nine Floors Beneath the Sun');
-    expect((ES.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('Nueve pisos bajo el sol');
+    expect((EN.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('The Camino de Santiago');
+    expect((ES.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('El Camino de Santiago');
   });
 });
