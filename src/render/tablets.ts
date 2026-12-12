@@ -1,4 +1,3 @@
-import { guidePanelById } from '../content/book/achievement-guide';
 // The Roots' wall panels: the book carved into limestone slabs on the walls of its rooms (owner: the tutorial
 // lives in the world, never in an overlay). Five layouts share one slab (docs/design/built/levels/roots/
 // PANELS.md): `lesson` (an image, a title, a short text and the control as a key cap), `plate` (a portrait or
@@ -15,7 +14,7 @@ import { guidePanelById } from '../content/book/achievement-guide';
 
 import * as THREE from 'three';
 import {
-  ROOM_KEYS, SIDES, bookMessage, loadBook, panelAt, panelById, quoteSource,
+  ROOM_KEYS, SIDES, bookMessage, loadBook, readingBook, panelAt, panelById, quoteSource,
   type Book, type BookLayout, type ImageId, type Lang, type Panel, type RoomKey, type Side,
 } from '../content/book';
 import { resolveImage } from '../content/book/images';
@@ -482,7 +481,7 @@ function carvePlate(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'pl
   oneLine(g, 'title', p.title, 468, 48, 388, { from: 48, to: 32 }, 'bold', SANS, 'ink.line', over);
   oneLine(g, 'subtitle', p.subtitle, 432, 108, 424, { from: 28, to: 22 }, 'italic', SANS, 'ink.bevel', over);
   carveRule(g, 432, 150, 424, 4);
-  block(g, 'text', filled(p.text, voice), 432, 170, 424, 5, { from: 30, to: 30 }, 40 / 30, '', SANS, 'ink.line', over);
+  block(g, 'text', filled(p.text, voice), 432, 170, 424, 6, { from: 30, to: 24 }, 40 / 30, '', SANS, 'ink.line', over);
   if (p.note) {
     diamond(g, 442, 424, 8);
     oneLine(g, 'note', p.note, 458, 408, 398, { from: 24, to: 20 }, 'bold', SANS, 'ink.line', over);
@@ -727,8 +726,8 @@ export class Tablets {
     for (const slot of this.slots.values()) {
       const s = slot.requested;
       if (!s) continue;
-      book ??= loadBook(voice.lang);
-      void this.show(slot.room, slot.side, guidePanelById(s.panel.id, voice.lang) ?? panelById(book, s.panel.id) ?? s.panel, s.page, voice);
+      book ??= readingBook(loadBook(voice.lang));
+      void this.show(slot.room, slot.side, (s.panel.layout === 'blank' ? undefined : panelById(book, s.panel.id)) ?? s.panel, s.page, voice);
     }
   }
 

@@ -3,8 +3,8 @@
 // rules (RootsBook) and the save record (meta.ts), and speaks to the renderer only through WallSink, so the whole
 // of it runs in tests without three.js or the DOM. The game (game.ts) owns one keeper per run, made by `openRoots`.
 
-import { ROOM_KEYS, SIDES, pageCount, panelAt, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../content/book';
-import { GUIDE_PAGES, bookPageForDisplay, guidePanel, isGuidePage } from '../content/book/achievement-guide';
+import { ROOM_KEYS, SIDES, pageCount, panelAt, readingBook, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../content/book';
+import { GUIDE_FIRST, GUIDE_PAGES } from '../content/book/achievement-guide';
 import { rootsRoomKey } from '../content/rooms';
 import { adoptMeta, saveMeta, type LoadedMeta, type MetaStore } from './meta';
 import { RootsBook } from './roots-book';
@@ -22,7 +22,6 @@ export interface WallSink {
 /** The pictures a page needs, loaded ahead of the walls that show it (PanelImages.preloadPage). */
 export interface WallImages {
   preloadPage(book: Book, page: number, layout: BookLayout): Promise<void>;
-  preload?(ids: Iterable<string>): Promise<void>;
 }
 
 export interface RootsKeeperOptions {
@@ -146,17 +145,13 @@ export class RootsKeeper {
    * background, so a browse never waits either. Resolves when the shown page's pictures are ready.
    */
   preload(): Promise<void> {
-    const book = this.o.book(), shown = this.book.shown, pages = pageCount(book) + GUIDE_PAGES;
-    const load = (page: number): Promise<void> => {
-      if (isGuidePage(page)) {
-        const ids = this.rooms.flatMap(room => SIDES.map(side => guidePanel(page, room, side, book.language)))
-          .filter(panel => panel.layout === 'image').map(panel => (panel as { image: string }).image);
-        return this.o.images.preload?.(ids) ?? Promise.resolve();
-      }
-      return this.o.images.preloadPage(book, bookPageForDisplay(page), this.variant);
-    };
+    const book = readingBook(this.o.book()), shown = this.book.shown, pages = pageCount(book);
+    const load = (page: number) => this.o.images.preloadPage(book, page, this.variant);
     const ready = load(shown);
-    for (const page of [shown - 1, shown + 1]) if (page >= 1 && page <= pages && !isGuidePage(page)) void load(page);
+    // Generated supplement images are bounded atlases; keep speculative loads for authored pages only.
+    for (const page of [shown - 1, shown + 1]) {
+      if (page >= 1 && page <= pages && (page < GUIDE_FIRST || page >= GUIDE_FIRST + GUIDE_PAGES)) void load(page);
+    }
     return ready;
   }
 
@@ -165,7 +160,7 @@ export class RootsKeeper {
    * out-of-sight rule), and keeps the page stone in step. Called every frame; it does nothing when nothing turns.
    */
   update(sink: WallSink): void {
-    const book = this.o.book();
+    const book = readingBook(this.o.book());
     for (const room of this.rooms) {
       const page = this.book.wallPage(room);
       if (this.drawn.get(room) !== page) this.paint(book, room, page, sink);
@@ -179,8 +174,8 @@ export class RootsKeeper {
 
   private paint(book: Book, room: RoomKey, page: number, sink: WallSink) {
     for (const side of SIDES) {
-      const p = isGuidePage(page) ? guidePanel(page, room, side, book.language) : panelAt(book, bookPageForDisplay(page), room, side, this.variant);
-      sink.show(room, side, p, bookPageForDisplay(page));
+      const p = panelAt(book, page, room, side, this.variant);
+      sink.show(room, side, p, this.book.authoredPage(page));
     }
     this.drawn.set(room, page);
   }

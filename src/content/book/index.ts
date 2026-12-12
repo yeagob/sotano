@@ -1,3 +1,4 @@
+import { achievementPages, GUIDE_FIRST } from './achievement-guide';
 // The Roots' book: two JSON files, one per language, loaded and validated at start
 // (docs/design/built/levels/roots/BOOK-DATA.md). The validator is pure: it takes the parsed files
 // and what they refer to, and lists every problem before it throws. Nothing falls back silently.
@@ -184,7 +185,7 @@ export const TITLE_BUDGET = 40;
 /** Characters per text field, counted with each placeholder at its longest label. Exported for the book editor. */
 export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
   lesson: { title: 22, text: 120 },
-  plate: { title: 24, subtitle: 30, text: 110, note: 30 },
+  plate: { title: 24, subtitle: 30, text: 150, note: 30 },
   prose: { text: 320 },
   quote: { text: 440, author: 40, work: 48, publisher: 32 },
   image: { caption: IMAGE_CAPTION_BUDGET },
@@ -591,6 +592,18 @@ let checked: BookPair | undefined;
 export function loadBook(lang: Lang): Book {
   checked ??= validateBook(bookEn, bookEs, bookRefs());
   return checked[lang];
+}
+
+const readingBooks = new WeakMap<Book, Book>();
+
+/** Shared reading order for the walls, gallery and editor. Only the authored book is persisted. */
+export function readingBook(book: Book): Book {
+  const cached = readingBooks.get(book);
+  if (cached) return cached;
+  const at = Math.min(GUIDE_FIRST - 1, book.pages.length);
+  const result = { ...book, pages: [...book.pages.slice(0, at), ...achievementPages(book.language), ...book.pages.slice(at)] };
+  readingBooks.set(book, result);
+  return result;
 }
 
 /** The text fields a panel carries, in the order they are read. */

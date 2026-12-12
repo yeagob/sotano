@@ -116,7 +116,7 @@ The cap instead of a wrap, which run endings count, and the page stone's place a
 
 ## Achievement guide (#884)
 
-Five virtual spreads sit visually between tutorial page 6 and the original book title page 7. Their 100
+Five catalogue-backed spreads sit between tutorial page 6 and the original book title page 7. The shared reading book inserts ordinary blank-capable pages, so the wall renderer and editor resolve the same panels through the book model. The editor shows the generated spreads in the same page list and grid; the catalogue remains their source. Their 100
 entries follow the active achievement catalogue order, 22 wall slots per spread. Each image captures the
 actual achievement HUD with its localized name and criterion; the variable mastery line is deliberately
 omitted. The captures use isolated HUD fixtures and do not claim a full natural playthrough of 100 awards.

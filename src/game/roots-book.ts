@@ -189,6 +189,8 @@ export class RootsBook {
 
   /** Maps old stored book numbers to presentation pages without modifying saved progression. */
   displayPage(bookPage: number): number { return bookPage >= this.firstBook ? bookPage + this.guidePages : bookPage; }
+  authoredPage(displayed: number): number { return displayed >= this.firstBook + this.guidePages ? displayed - this.guidePages : displayed; }
+
 
   /** A room was entered (the game's room-enter moment). Rooms outside the Roots only move the player out. */
   enterRoom(room: string): void {

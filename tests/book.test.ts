@@ -354,6 +354,15 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
     expectProblem(problemsOf(en, copyEs()), '"title" is 23 characters with the longest labels, the budget is 22');
   });
 
+  it('accepts 150 characters in a plate description and rejects 151', () => {
+    const en = copyEn(), es = copyEs();
+    slot(en, 1, 'roots-hall', 'south').text = 'a'.repeat(150);
+    slot(es, 1, 'roots-hall', 'south').text = 'a'.repeat(150);
+    expect(problemsOf(en, es)).toEqual([]);
+    slot(en, 1, 'roots-hall', 'south').text += 'a';
+    expectProblem(problemsOf(en, es), '"text" is 151 characters with the longest labels, the budget is 150');
+  });
+
   it('rule 8: a prose text is within its budget of 320 characters', () => {
     const en = copyEn();
     slot(en, 10, 'roots-hall', 'south').text = 'a'.repeat(321);
