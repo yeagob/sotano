@@ -107,7 +107,7 @@ Every text in both languages must fit its budget. A budget counts characters aft
 | lesson | `text` | 120 | ≤ 5 |
 | plate | `title` | 22 | 1 |
 | plate | `subtitle` | 30 | 1 |
-| plate | `text` | 110 | ≤ 5 |
+| plate | `text` | 150 | ≤ 6 |
 | plate | `note` | 30 | 1 |
 | prose | `text` | 320 | ≤ 8 |
 | quote | `text` | 440 | ≤ 9 |

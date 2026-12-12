@@ -185,7 +185,7 @@ export const TITLE_BUDGET = 40;
 /** Characters per text field, counted with each placeholder at its longest label. Exported for the book editor. */
 export const BUDGET: Record<Layout, Partial<Record<string, number>>> = {
   lesson: { title: 22, text: 120 },
-  plate: { title: 24, subtitle: 30, text: 110, note: 30 },
+  plate: { title: 24, subtitle: 30, text: 150, note: 30 },
   prose: { text: 320 },
   quote: { text: 440, author: 40, work: 48, publisher: 32 },
   image: { caption: IMAGE_CAPTION_BUDGET },

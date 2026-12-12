@@ -474,7 +474,7 @@ function carvePlate(g: CanvasRenderingContext2D, p: Extract<Panel, { layout: 'pl
   oneLine(g, 'title', p.title, 468, 48, 388, { from: 48, to: 32 }, 'bold', SANS, 'ink.line', over);
   oneLine(g, 'subtitle', p.subtitle, 432, 108, 424, { from: 28, to: 22 }, 'italic', SANS, 'ink.bevel', over);
   carveRule(g, 432, 150, 424, 4);
-  block(g, 'text', filled(p.text, voice), 432, 170, 424, 5, { from: 30, to: 30 }, 40 / 30, '', SANS, 'ink.line', over);
+  block(g, 'text', filled(p.text, voice), 432, 170, 424, 6, { from: 30, to: 24 }, 40 / 30, '', SANS, 'ink.line', over);
   if (p.note) {
     diamond(g, 442, 424, 8);
     oneLine(g, 'note', p.note, 458, 408, 398, { from: 24, to: 20 }, 'bold', SANS, 'ink.line', over);
