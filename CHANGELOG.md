@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.1-beta.f2 · 2026-12-12](#051-betaf2--2026-12-12)
 - [0.5.1-beta.f1 · 2026-12-12](#051-betaf1--2026-12-12)
 - [0.5.1-beta.1 · 2026-12-12](#051-beta1--2026-12-12)
 - [0.5.0-beta.1.f1 · 2026-12-12](#050-beta1f1--2026-12-12)
@@ -63,6 +64,19 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.1-beta.f2 · 2026-12-12
+
+### #895 — Call the worm from across the desert
+
+- **Desert encounters (src/entities/sand-worm.ts)**: The worm can hear you beyond the desert's outer margins, not only in the deep basin. Footsteps and landing impacts bring it closer, but waiting on the spot does not.
+- **Exploration (src/game/game.ts)**: Ride and tame it throughout the desert to earn Prescience without first finding the desert castle.
+
+Issue: https://github.com/yeagob/sotano/issues/895
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.1-beta.f1 · 2026-12-12
 

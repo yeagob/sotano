@@ -12,6 +12,8 @@ export const WORM_DESERT_R = 150;
  * from the centre. It is the edge less the worm's half width (8), so the whole body stays on the deep sand.
  */
 export const WORM_STEER_R = WORM_DESERT_R - 8;
+/** Minimum distance inside the desert biome (both the Void-facing edge and either lateral edge). */
+export const WORM_CALL_MARGIN = 150;
 /** Blocks of sand from the grass level down to the bedrock (owner: about 100). */
 export const DEEP_SAND = 100;
 /** Over this many blocks inside the rim the dunes flatten into the basin's low swell. */

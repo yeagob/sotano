@@ -144,6 +144,35 @@ export class Biomes {
     return this.radial(x, z) < 0.5 ? BIOME.void : this.sector(x, z);
   }
 
+  /**
+   * True if the whole requested disk is inside the desert's real warped boundaries. The
+   * radial boundary is where kind() leaves the Void. For the sides, subdivide only where
+   * the local angle cannot prove a square safe; use a sub-block conservative tolerance.
+   */
+  desertInterior(x: number, z: number, margin: number): boolean {
+    if (Math.hypot(x - this.cx, z - this.cz) < BIOME_R + BIOME_BLEND / 2 + margin) return false;
+    const clearance = (px: number, pz: number) => Math.PI / 4 - Math.abs(angleDiff(this.angle(px, pz), Math.PI / 2));
+    if (clearance(x, z) <= 0) return false;
+    if (margin <= 0) return true;
+    const radius2 = margin * margin;
+    // vnoise's smoothstep derivative is at most 1.5 per axis; hashes lie in [0,1).
+    const warpGradient = 2 * BIOME_WARP * WARP_SCALE * 1.5 * Math.SQRT2;
+    const inside = (dx: number, dz: number, half: number): boolean => {
+      const fx = Math.max(0, Math.abs(dx) - half), fz = Math.max(0, Math.abs(dz) - half);
+      if (fx * fx + fz * fz > radius2) return true;
+      const angular = clearance(x + dx, z + dz);
+      if (angular <= 0 && dx * dx + dz * dz <= radius2) return false;
+      const reach = half * Math.SQRT2;
+      const r = Math.hypot(x + dx - this.cx, z + dz - this.cz);
+      if (angular > Math.asin(Math.min(1, reach / r)) + warpGradient * reach) return true;
+      if (half <= .25) return false;
+      const h = half / 2;
+      return inside(dx - h, dz - h, h) && inside(dx + h, dz - h, h) &&
+        inside(dx - h, dz + h, h) && inside(dx + h, dz + h, h);
+    };
+    return inside(0, 0, margin);
+  }
+
   /** Visual/audio effects consume semantic weights, not the geometric E/S/W/N array. */
   sample(x: number, z: number): BiomeSample {
     const outer = this.radial(x, z), w = this.weights(x, z);
