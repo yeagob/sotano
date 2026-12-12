@@ -4,6 +4,7 @@
 // of it runs in tests without three.js or the DOM. The game (game.ts) owns one keeper per run, made by `openRoots`.
 
 import { ROOM_KEYS, SIDES, pageCount, panelAt, type Book, type BookLayout, type Panel, type RoomKey, type Side } from '../content/book';
+import { GUIDE_PAGES, bookPageForDisplay, guidePanel, isGuidePage } from '../content/book/achievement-guide';
 import { rootsRoomKey } from '../content/rooms';
 import { adoptMeta, saveMeta, type LoadedMeta, type MetaStore } from './meta';
 import { RootsBook } from './roots-book';
@@ -21,6 +22,7 @@ export interface WallSink {
 /** The pictures a page needs, loaded ahead of the walls that show it (PanelImages.preloadPage). */
 export interface WallImages {
   preloadPage(book: Book, page: number, layout: BookLayout): Promise<void>;
+  preload?(ids: Iterable<string>): Promise<void>;
 }
 
 export interface RootsKeeperOptions {
@@ -82,6 +84,7 @@ export class RootsKeeper {
     const start = o.startPage ?? o.resumePage ?? o.record.roots.page;
     this.book = new RootsBook({
       pages: pageCount(o.book()),
+      guidePages: GUIDE_PAGES,
       current: start,
       inView: room => o.inView(room as RoomKey),
     });
@@ -143,11 +146,17 @@ export class RootsKeeper {
    * background, so a browse never waits either. Resolves when the shown page's pictures are ready.
    */
   preload(): Promise<void> {
-    const book = this.o.book(), shown = this.book.shown, pages = pageCount(book);
-    const ready = this.o.images.preloadPage(book, shown, this.variant);
-    for (const page of [shown - 1, shown + 1]) {
-      if (page >= 1 && page <= pages) void this.o.images.preloadPage(book, page, this.variant);
-    }
+    const book = this.o.book(), shown = this.book.shown, pages = pageCount(book) + GUIDE_PAGES;
+    const load = (page: number): Promise<void> => {
+      if (isGuidePage(page)) {
+        const ids = this.rooms.flatMap(room => SIDES.map(side => guidePanel(page, room, side, book.language)))
+          .filter(panel => panel.layout === 'image').map(panel => (panel as { image: string }).image);
+        return this.o.images.preload?.(ids) ?? Promise.resolve();
+      }
+      return this.o.images.preloadPage(book, bookPageForDisplay(page), this.variant);
+    };
+    const ready = load(shown);
+    for (const page of [shown - 1, shown + 1]) if (page >= 1 && page <= pages && !isGuidePage(page)) void load(page);
     return ready;
   }
 
@@ -169,7 +178,10 @@ export class RootsKeeper {
   }
 
   private paint(book: Book, room: RoomKey, page: number, sink: WallSink) {
-    for (const side of SIDES) sink.show(room, side, panelAt(book, page, room, side, this.variant), page);
+    for (const side of SIDES) {
+      const p = isGuidePage(page) ? guidePanel(page, room, side, book.language) : panelAt(book, bookPageForDisplay(page), room, side, this.variant);
+      sink.show(room, side, p, bookPageForDisplay(page));
+    }
     this.drawn.set(room, page);
   }
 }

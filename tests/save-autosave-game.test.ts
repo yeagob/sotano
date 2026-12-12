@@ -56,13 +56,14 @@ vi.mock('../src/audio/meditation', async () => (await S())());
 vi.mock('../src/audio/meditation-voice', async () => (await S())({ clipUrl: () => '' }));
 vi.mock('../src/audio/sky', async () => (await S())());
 vi.mock('../src/game/book-download', async () => (await S())());
+vi.mock('../src/game/illumination-finale', async () => (await S())());
 
 import type { Game as GameT } from '../src/game/game';
 import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
+import { CENTRAL_TEMPLE_GENERATION, encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -150,9 +151,9 @@ describe('the autosave in a whole Game (#497)', () => {
     const exported = await decodeSave(await encodeSave({meta: second.g.saveRecord, run: runPart(second.g.snapshot(9100)!)}));
     expect(exported.ok && runFromPart(exported.run)?.header.genVersion).toBe(50);
     second.g.newRun(encodeSeed(42));
-    expect(second.g.seedLabel).toMatch(new RegExp(`v59$`));
+    expect(second.g.seedLabel).toMatch(new RegExp(`v${GEN_VERSION}$`));
     expect(settle(second.g)).toBeNull();
-    expect(second.g.snapshot(9200)?.header.genVersion).toBe(59);
+    expect(second.g.snapshot(9200)?.header.genVersion).toBe(GEN_VERSION);
     kept(store);
   });
 
@@ -164,7 +165,7 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(orig.header.genVersion).toBe(51);
     const { store } = memoryRecord(), runs = new MemoryRunStore();
     const first = await game(encodeSeed(9), store, runs);
-    expect(first.g.seedLabel).toMatch(new RegExp(`v59$`));
+    expect(first.g.seedLabel).toMatch(new RegExp(`v${GEN_VERSION}$`));
     const step = prepareImport(decoded, { game: first.g, autosave: first.autosave, runUnderWay: false });
     if (step.kind !== 'ready' || !step.run) throw Error('v51 import must be offered');
     expect(await resumeSaved(step.run, { ...first, game: first.g, origin: 'import', runUnderWay: false })).toEqual({ ok: true });
@@ -266,6 +267,60 @@ describe('the autosave in a whole Game (#497)', () => {
     expect(record.roots.page).toBe(3);
     expect(second.g.rootsMastery).toBe(snap.inputs.mastery);
     kept(store);
+  });
+
+  it('lays one Lucid Dream in later Roots after a real Sun ending, without duplicates on Continue or Rebirth', T, async () => {
+    const { store } = memoryRecord(), runs = new MemoryRunStore();
+    const seed = encodeSeed(77), { g } = await game(seed, store, runs);
+    const live = g as Any;
+    const lucid = (game: GameT) => (game as Any).pickups.list.filter((p: Any) => p.item?.id === 'luciddream' && !p.taken);
+    expect(lucid(g)).toHaveLength(0);
+
+    live.keeper.debugRun = true;
+    live.illuminate(30);
+    expect(loadMeta(store).achievements['sun.illumination']).toBeUndefined();
+    g.newRun(seed);
+    expect(lucid(g)).toHaveLength(0);
+
+    // Both routes end in this same authentic, terminal game method.
+    live.illuminate(30);
+    expect(loadMeta(store).achievements['sun.illumination']).toBeGreaterThan(0);
+    expect(lucid(g)).toHaveLength(0); // not inserted into the finished run
+    g.newRun(seed);
+    expect(lucid(g)).toHaveLength(1);
+    const pickup = lucid(g)[0];
+    const start = live.floors.get(0).rooms.find((r: Any) => r.type === 'start');
+    expect(pickup.room).toBe(start.id);
+    expect(Math.hypot(pickup.x - g.player.body.x, pickup.z - g.player.body.z)).toBeGreaterThan(1.1);
+    expect(settle(g)).toBeNull();
+
+    const unclaimed = g.snapshot(7000);
+    if (!unclaimed) throw new Error('Unclaimed Lucid Dream did not save');
+    const next = await game(encodeSeed(42), store, new MemoryRunStore());
+    expect(next.g.resume(unclaimed)).toEqual({ ok: true });
+    expect(lucid(next.g)).toHaveLength(1);
+    const recovered = lucid(next.g)[0];
+    next.g.player.spawnAt(recovered.x, recovered.y, recovered.z);
+    (next.g as Any).touchPickups();
+    expect((next.g as Any).inventory.items.filter((i: Any) => i.def.id === 'luciddream')).toHaveLength(1);
+    expect(lucid(next.g)).toHaveLength(0);
+    expect(settle(next.g)).toBeNull();
+    const claimed = next.g.snapshot(7000);
+    if (!claimed) throw new Error('Claimed Lucid Dream did not save');
+    expect(next.g.resume(claimed)).toEqual({ ok: true });
+    expect(lucid(next.g)).toHaveLength(0);
+    next.g.newRun(seed, ['luciddream']);
+    expect((next.g as Any).inventory.items.filter((i: Any) => i.def.id === 'luciddream')).toHaveLength(1);
+    expect(lucid(next.g)).toHaveLength(0);
+
+    const legacy = await game(seed, store, new MemoryRunStore(), CENTRAL_TEMPLE_GENERATION);
+    expect(settle(legacy.g)).toBeNull();
+    const old = legacy.g.snapshot(7000);
+    if (!old) throw new Error('G59 did not save');
+    expect(old.header.genVersion).toBe(CENTRAL_TEMPLE_GENERATION);
+    expect(legacy.g.resume(old)).toEqual({ ok: true });
+    legacy.g.newRun(seed);
+    expect(lucid(legacy.g)).toHaveLength(1);
   });
 
   it('continues a Panda victory without duplicating an intervening dungeon pickup or replaying its claimed gift', T, async () => {

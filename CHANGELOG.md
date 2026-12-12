@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.1-beta.1 · 2026-12-12](#051-beta1--2026-12-12)
 - [0.5.0-beta.1.f1 · 2026-12-12](#050-beta1f1--2026-12-12)
 - [0.5.0-beta.1 · 2026-12-12](#050-beta1--2026-12-12)
 - [0.4.2 · 2026-12-08](#042--2026-12-08)
@@ -61,6 +62,90 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.1-beta.1 · 2026-12-12
+
+### #884 — A guide to the 100 achievements
+
+- **Roots wall panels (src/game/roots-keeper.ts)**: add a bilingual, five-spread guide between the tutorial and book, using the in-game achievement notices.
+- **Compatibility (src/game/roots-book.ts)**: keep the original saved book-page identities and migrate a current run's wall cursor without rewriting its book progress.
+- **Image budget (src/render/tablets.ts)**: load shared WebP sheets on demand and cap their decoded cache.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #882 — An extra page at the Sun
+
+- **Epilogue (src/game/illumination-finale.ts)**: adds a bilingual, hand-drawn coda for the Platinum route; ordinary journeys keep their original ending.
+
+Issue: https://github.com/yeagob/sotano/issues/882
+
+#### Deployment notes
+
+No deployment action required. The caller must pass the newly earned Platinum flag to enter the extra page.
+
+### #881 — Chakra discoveries and Kundalini
+
+- **Chakras (src/game/hud.ts)**: discoveries stay marked in the inventory between runs. Bonuses still depend on the practices held now.
+- **Kundalini Serpent (src/items/inventory.ts)**: contributes one practice to each chakra.
+- **Achievements (src/game/game.ts)**: record when all seven chakra bonuses are active together in one run.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #881 — The Platinum Sun gate
+
+- **Sun arrival (src/game/game.ts)**: check for all 99 active prerequisite achievements before the shared ending, excluding historical records and debug runs.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #881 — A lasting gift from the Sun
+
+- **Lucid Dream (src/content/items/luciddream.ts)**: reaching the Sun for the first time makes this practice a permanent Roots starting gift instead of a random drop. Existing Sun completions qualify and old runs keep their original practice placements.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #881 — A little longer
+
+- **Sanctuary (src/game/meditation-app.ts)**: choosing another meditation after completing a sitting, instead of taking the reward, awards a new achievement.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #881 — Discover the secret chamber and remember breathing
+
+- **Secret chamber (src/game/game.ts)**: track actually entering the chamber, even without the Cartographer's map clue.
+- **Remember Breathing (src/game/game.ts)**: track the first real acquisition from the completed dimension challenge on return, never a generic practice grant.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #881 — Surface, Hell, and Yin and Yang milestones
+
+- **Surface and Hell (src/game/game.ts)**: recognize first surface arrival by any route and count entering the exterior Hell region whether its lava has changed, the player survives, or the player dies.
+- **Yin and Yang (src/game/game.ts)**: complete Tree floor five after allying the previous four bosses in the same run.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #881 — The Platinum achievement board
+
+- **Achievements (src/content/achievements.ts)**: 100 active milestones, with a special ending for reaching the Sun after all 99 others.
+- **Progress and practice references (src/game/achievements-view.ts)**: locked and earned achievements share stable numbered slots, and practice details show their catalogue numbers and IDs.
+- **Historical badges (src/game/achievements.ts)**: preserve earned records for retired achievements separately from current mastery.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.0-beta.1.f1 · 2026-12-12
 

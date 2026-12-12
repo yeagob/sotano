@@ -37,6 +37,12 @@ export const chakraSynergyId = (c: ChakraId) => `chakra_${c}`;
 export const chakraAchievementId = (c: ChakraId) => `chakra.${c}`;
 
 export const CHAKRAS_ALL_ACHIEVEMENT = 'chakra.all';
+export const CHAKRAS_ALL_IN_RUN_ACHIEVEMENT = 'chakra.all-in-run';
+
+/** The seven buffs must be live together, not just discovered in the profile. */
+export function chakrasActiveComplete(active: readonly { readonly id: string }[]): boolean {
+  return CHAKRAS.every(c => active.some(synergy => synergy.id === chakraSynergyId(c)));
+}
 
 export function chakrasComplete(unlocked: (id: string) => boolean): boolean {
   return CHAKRAS.every(c => unlocked(chakraAchievementId(c)));

@@ -10,6 +10,7 @@ import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { loadMeta, type MetaStore } from '../src/game/meta';
 import { debugRootsPage, openRoots, roomKeyOf, RootsKeeper, type RootsCell, type WallImages, type WallSink } from '../src/game/roots-keeper';
 import { LAP_STEPS } from '../src/game/roots-book';
+import { GUIDE_PAGES } from '../src/content/book/achievement-guide';
 import type { RoomInfo } from '../src/world/floor';
 import { buildRun } from './helpers';
 
@@ -110,7 +111,7 @@ describe('a run starts on the saved page', () => {
     expect(late.wall.stones.at(-1)).toBe(8);
     const title = openAt(7);
     title.keeper.update(title.wall.sink);
-    expect(title.wall.stones.at(-1)).toBe(7);
+    expect(title.wall.stones.at(-1)).toBe(null); // guide has no book page number
     const tutorial = openAt(6);
     tutorial.keeper.update(tutorial.wall.sink);
     expect(tutorial.wall.stones.at(-1)).toBe(null);
@@ -172,7 +173,7 @@ describe('the advance of the page', () => {
     const a = openAt(last - 1);
     expect(a.keeper.book.atBookEnd).toBe(false);
     walk(a.keeper, rooms, LAP_FORWARD);
-    expect(a.keeper.book.shown).toBe(last);
+    expect(a.keeper.book.shown).toBe(last + GUIDE_PAGES);
     expect(a.keeper.book.atBookEnd).toBe(false);
     walk(a.keeper, rooms, [DOOR]);
     expect(a.keeper.endRun()).toBe(last);
@@ -341,7 +342,7 @@ describe('the page stone', () => {
     // the lap ends in the start room: the stone is in its own sight and keeps page 8
     walk(a.keeper, rooms, LAP_BACK);
     a.keeper.update(a.wall.sink);
-    expect(a.keeper.shown).toBe(7);
+    expect(a.keeper.shown).toBe(7 + GUIDE_PAGES);
     expect(a.wall.stones.at(-1)).toBe(8);
     // the player walks into the dig room, which cannot see the start room: the stone turns to 7
     walk(a.keeper, rooms, [DIG]);

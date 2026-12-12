@@ -33,6 +33,8 @@ export interface RootsBookOptions {
   current: number;
   /** The first page of the hidden book. Default `FIRST_BOOK_PAGE`. */
   firstBookPage?: number;
+  /** Optional virtual guide pages inserted ahead of the book, leaving book IDs unchanged. */
+  guidePages?: number;
   /** Camera test: true when the room lies inside the view frustum. Its panels never turn then. Default: never. */
   inView?: (room: string) => boolean;
   /** The Roots' layout. Default: `rootsLayout()`. */
@@ -122,11 +124,13 @@ export function rootsLayout(): RootsLayout {
  * the page stone shows. A new instance begins its first run in the start room.
  */
 /** A run's walk through the Roots, as a run save keeps it (RootsBook.exportState). */
-export interface RootsBookState { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean }
+export interface RootsBookState { visited: string[]; shown: number; last: string | null; steps: number; painted: [string, number][]; here: string | null; ended: boolean; guideVersion?: 1 }
 
 export class RootsBook {
   readonly layout: RootsLayout;
   private readonly pages: number;
+  private readonly sourcePages: number;
+  private readonly guidePages: number;
   private readonly firstBook: number;
   private readonly inView: (room: string) => boolean;
   private readonly index: Map<string, number>;
@@ -149,7 +153,9 @@ export class RootsBook {
     if (!Number.isInteger(options.pages) || options.pages < 1) throw new Error(`roots-book: pages must be at least 1, got ${options.pages}`);
     if (!Number.isInteger(options.current) || options.current < 1) throw new Error(`roots-book: current page must be at least 1, got ${options.current}`);
     this.layout = options.layout ?? rootsLayout();
-    this.pages = options.pages;
+    this.sourcePages = options.pages;
+    this.guidePages = options.guidePages ?? 0;
+    this.pages = options.pages + this.guidePages;
     this.savedCurrent = options.current;
     this.firstBook = options.firstBookPage ?? FIRST_BOOK_PAGE;
     this.inView = options.inView ?? (() => false);
@@ -161,7 +167,7 @@ export class RootsBook {
   get current(): number { return this.savedCurrent; }
 
   /** A saved page advance has reached this edition's real last book page, not a browsing position. */
-  get atBookEnd(): boolean { return this.pages >= this.firstBook && this.savedCurrent === this.pages; }
+  get atBookEnd(): boolean { return this.pages >= this.firstBook && this.savedCurrent === this.sourcePages; }
 
   /** A reader already at the real end has returned to every last-page room in this session. */
   get reviewedLastPage(): boolean {
@@ -176,7 +182,13 @@ export class RootsBook {
   get location(): string | undefined { return this.here; }
 
   /** The last page the book files hold that a run may reach. */
-  private top(): number { return Math.min(this.savedCurrent, this.pages); }
+  private top(): number {
+    const page = Math.min(this.savedCurrent, this.sourcePages);
+    return this.guidePages && page === this.firstBook ? page : this.displayPage(page);
+  }
+
+  /** Maps old stored book numbers to presentation pages without modifying saved progression. */
+  displayPage(bookPage: number): number { return bookPage >= this.firstBook ? bookPage + this.guidePages : bookPage; }
 
   /** A room was entered (the game's room-enter moment). Rooms outside the Roots only move the player out. */
   enterRoom(room: string): void {
@@ -232,9 +244,11 @@ export class RootsBook {
     if (this.ended) return false;
     this.ended = true;
     if (this.visited.size < this.layout.rooms.length) return false;
-    if (this.savedCurrent >= this.pages) return false;
+    // At the tutorial/book boundary the guide is new; do not skip the book title if the player leaves it mid-guide.
+    if (this.guidePages && this.savedCurrent === this.firstBook && this.shownPage < this.displayPage(this.firstBook)) return false;
+    if (this.savedCurrent >= this.sourcePages) return false;
     this.savedCurrent += 1;
-    this.shownPage = this.savedCurrent;
+    this.shownPage = this.top();
     return true;
   }
 
@@ -243,7 +257,7 @@ export class RootsBook {
   exportState(): RootsBookState {
     return {
       visited: [...this.visited], shown: this.shownPage, last: this.last ?? null, steps: this.steps,
-      painted: [...this.painted], here: this.here ?? null, ended: this.ended,
+      painted: [...this.painted], here: this.here ?? null, ended: this.ended, ...(this.guidePages ? { guideVersion: 1 as const } : {}),
     };
   }
 
@@ -251,10 +265,11 @@ export class RootsBook {
   importState(s: RootsBookState): void {
     this.lastPageVisits.clear();
     this.visited = new Set(s.visited.filter(r => this.layout.rooms.includes(r) || r === this.layout.door));
-    this.shownPage = Math.min(Math.max(1, Math.floor(s.shown)), this.pages);
+    const restore = (n: number) => this.guidePages && !s.guideVersion ? this.displayPage(n) : n;
+    this.shownPage = Math.min(Math.max(1, Math.floor(restore(s.shown))), this.pages);
     this.last = s.last ?? undefined;
     this.steps = s.steps;
-    this.painted = new Map(s.painted.filter(([r]) => this.layout.rooms.includes(r)).map(([r, p]) => [r, Math.min(Math.max(1, p), this.pages)] as const));
+    this.painted = new Map(s.painted.filter(([r]) => this.layout.rooms.includes(r)).map(([r, p]) => [r, Math.min(Math.max(1, restore(p)), this.pages)] as const));
     this.here = s.here ?? undefined;
     this.ended = s.ended;
   }
@@ -309,6 +324,6 @@ export class RootsBook {
   /** The number the page stone shows (PAGES §4): the start room's page, or null on a tutorial page. */
   pageStone(): number | null {
     const page = this.wallPage(this.layout.start);
-    return page >= this.firstBook ? page : null;
+    return page >= this.firstBook + this.guidePages ? page - this.guidePages : null;
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
 import { RunRandom } from '../src/core/rng';
-import { canReplayGeneration, encodeSeed, OUTER_STATIONS_GENERATION, sharedGeneration, usesWestSea, WEST_SEA_GENERATION } from '../src/core/seed';
+import { canReplayGeneration, encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, sharedGeneration, usesWestSea, WEST_SEA_GENERATION } from '../src/core/seed';
 import { SURFACE_Y as Y, WORLD_SIZE } from '../src/world/floor';
 import { Mountains } from '../src/world/mountains';
 import { OUTER_LANDMARK_KEYS, ownOuterLandmarks, stationWidth, type StationAnchor } from '../src/world/outer-landmark';
@@ -29,7 +29,7 @@ describe('native stations in the outer landmarks (#699)', () => {
     expect(canReplayGeneration(gen,WEST_SEA_GENERATION)).toBe(false);
     expect(usesWestSea(55)).toBe(true);
     expect(usesWestSea(58)).toBe(true);
-    expect(sharedGeneration(null,'53')).toBe(59);
+    expect(sharedGeneration(null,'53')).toBe(GEN_VERSION);
   });
 
   it('uses dry original alcoves on 32 natural seeds, with identical previous route and reward pins', {timeout:25_000}, () => {

@@ -26,6 +26,12 @@ A sealed room with its portal, on the floor where the Cartographer waits, that n
 - **The reveal.** With both pieces given, the Cartographer says where the room lies from its own room (*There is a room on this floor that no door opens. It lies north of here.* and *It is on your map now. Dig, and you will reach it.*), and the room's cell shows on the minimap, framed by four brass corners, and on the star map with the Cartographer's mark, joined to no other room. The room was there before; the reveal only marks it.
 - The Cartographer still asks for the pieces after a first exchange about ore or a mark, and its other requests are unchanged.
 
+## The discovery achievement
+
+The first genuine entry into the secret chamber earns the achievement. A shell and silk exchange only puts the hint on
+the map; stepping into the room counts even if the player found it without the Cartographer, and crossing its portal is
+not required. Debug runs and menu previews do not earn it.
+
 ## The seed rule
 
 Every floor is the same block for block as before the room existed, except inside the room's own cell. The room is decided by its own fork and carved after everything else on its floor, so no other decision moves. The generation version was not raised (owner decision). A comparison of 23 seeds (twenty fixed seeds and the seeds of the sandbox scenarios) found every block and element outside the room's cell identical.

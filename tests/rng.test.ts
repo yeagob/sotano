@@ -6,6 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { ITEMS } from '../src/content/items';
+import { lucidDreamPoolItems } from '../src/content/items/luciddream';
 import { ROOM_TEMPLATES, TUTORIAL_CELLS, validateTemplate } from '../src/content/rooms';
 import { ALL_TABLES } from '../src/content/tables';
 import { ROOM_CLEAR } from '../src/content/tables/rewards';
@@ -211,27 +212,30 @@ describe('golden seed', () => {
   // A fixed seed's structure, hashed: plans, rock themes and reserved practices on every floor.
   // If this changes, every shared seed code plays differently: bump GEN_VERSION (src/core/seed.ts)
   // and update both numbers here in the same change.
-  it('seed 0xBEEF builds the same world it always did (for this GEN_VERSION)', async () => {
-    const { GEN_VERSION } = await import('../src/core/seed');
+  it('keeps the previous seeded lottery and assigns a new generation to the Sun gift', async () => {
+    const { CENTRAL_TEMPLE_GENERATION, GEN_VERSION } = await import('../src/core/seed');
     const { pedestalSlots } = await import('../src/world/floor');
-    const rr = new RunRandom(0xBEEF);
-    const d = planDungeon(rr);
-    const pools = new ItemPools(ITEMS);
-    const slots = pedestalSlots(d);
-    pools.reserve(slots, rr.fork('reserve'));
-    const text = JSON.stringify({
-      plans: d.plans.map(p => p.rooms.map(r => [r.gx, r.gz, r.type])),
-      themes: d.themes.map(t => t.id),
-      items: slots.map(s => pools.reservedFor(s.key)),
-    });
-    let h = 0x811c9dc5;
-    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-    // G59 moves the fifth-floor crown and its receiving room.
-    expect([GEN_VERSION, h.toString(16)]).toEqual([59, GOLDEN]);
+    const digest = (generation: number) => {
+      const rr = new RunRandom(0xBEEF, generation);
+      const d = planDungeon(rr);
+      const pools = new ItemPools(lucidDreamPoolItems(ITEMS, generation));
+      const slots = pedestalSlots(d);
+      pools.reserve(slots, rr.fork('reserve'));
+      const text = JSON.stringify({
+        plans: d.plans.map(p => p.rooms.map(r => [r.gx, r.gz, r.type])),
+        themes: d.themes.map(t => t.id),
+        items: slots.map(s => pools.reservedFor(s.key)),
+      });
+      let h = 0x811c9dc5;
+      for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+      return h.toString(16);
+    };
+    expect(digest(CENTRAL_TEMPLE_GENERATION)).toBe('b5bbdbd0');
+    expect([GEN_VERSION, digest(GEN_VERSION)]).toEqual([60, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
-const GOLDEN = 'b5bbdbd0';
+const GOLDEN = '7fc2273d';
 
 it('only a valid, replayable versioned link starts a legacy generator', () => {
   const code = encodeSeed(42);
@@ -242,9 +246,11 @@ it('only a valid, replayable versioned link starts a legacy generator', () => {
   expect(sharedGeneration(code, '54')).toBe(54);
   expect(sharedGeneration(code, '55')).toBe(55);
   expect(sharedGeneration(code, '56')).toBe(56);
-  expect(sharedGeneration(code, '57')).toBe(59);
+  expect(sharedGeneration(code, '57')).toBe(60);
   expect(sharedGeneration(code, '58')).toBe(58);
+  expect(sharedGeneration(code, '59')).toBe(59);
+  expect(sharedGeneration(code, '60')).toBe(60);
   for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49']]) {
-    expect(sharedGeneration(seed, v)).toBe(59);
+    expect(sharedGeneration(seed, v)).toBe(60);
   }
 });

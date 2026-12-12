@@ -11,6 +11,7 @@ The world behind the stone frame of the secret room ([SECRET-ROOM](SECRET-ROOM.m
 - **The fireworks phrase.** Each new mark on the post-it, and each item taken, sets off fireworks with the phrase *Todo llega, todo pasa, todo cambia* (*Everything comes, everything passes, everything changes*), on screen and written in the sky.
 - **The post-it of marks.** P or Esc (View on a pad, the note on a phone) opens the post-it. Its twelve marks are drawn as they are earned and kept between visits. With all twelve, the unlock card *Hasta el infinito y más allá* (*To infinity and beyond*) appears and the post-it is shown complete.
 - **The reward.** A complete post-it gives **Remember Breathing**, the dimension's only object, when the player goes back: once per run, on any visit after the post-it is complete. No pool draws it and nothing else gives it ([REMEMBER-BREATHING](../practices/will/REMEMBER-BREATHING.md)).
+- **The Roots achievement.** The first genuine dimension reward earns a Roots achievement when the player returns and actually receives Remember Breathing, not for merely completing a post-it or already holding the practice.
 - **The way back.** A frame of stone with the same pale light stands near where the player arrives. Flying into it goes back to the run: the spinner turns, and the player stands before the frame in the secret room.
 - **Words.** Every word is in English and Spanish, in the language the player chose for the game.
 
@@ -34,7 +35,6 @@ Only what the Roots ask for: every word goes through the game's catalogs; the fi
 
 - **The zone's name.** It has none yet.
 - **Names of its items.** Five items of the original game carried the names of another game; they show what they do (owner, 2026-11-29: kept so): *99 BOMBS*, *STRONGER BOMBS*, *REBUILT IN GOLD*, *BENDING BEAM*, *BIGGER BEAM*, and the transformation (*TRANSFORMED!*). *Swift Step* and *Needle Strike* keep the original's names.
-- **The Roots' achievements.** Whether completing the post-it is also an achievement of the Roots (a mastery level) is not decided; today it is the dimension's own unlock card only.
 - **Its look against the Roots' red lines.** The post-it shows blood when complete and the player is a winged horned figure; the dimension keeps them as they were (art ledger §10.9), for the owner to rule.
 
 Code: `dimension.html`, `src/dimension/` (`main.ts` the language, `game.js` the world, `bridge.ts` the link), `src/realms/dimension.ts` (the frame), `src/game/game.ts` (`enterDimension`, `leaveDimension`). Architecture: [REALMS](../../../architecture/REALMS.md).

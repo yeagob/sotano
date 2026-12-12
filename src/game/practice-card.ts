@@ -9,6 +9,7 @@ import { fill, t, type MessageKey, type Params } from '../i18n';
 import { chakraName, synergyText } from '../i18n/content';
 import { copyMods, type ItemDef, type SynergyDef } from '../items/types';
 import { palCss } from '../content/palette';
+import { practiceNumber } from '../content/practice-order';
 import { CHAKRA_LOOK, chakraOf, type ChakraId } from '../content/chakras';
 import { iconDataUrl, qualityStars } from '../render/icons';
 import type { Device } from '../input/bindings';
@@ -58,8 +59,10 @@ export function practiceDetailHtml(def: ItemDef, tx: PracticeWords, lesson: Prac
   }).join('');
   const chakra = chakraOf(def);
   const paths = chakra ? chakraChip(chakra) : '';
+  const number = practiceNumber(def.id);
   return `<div class="detail" style="--c:${hex(def.color)}"><header class="d-head"><img src="${iconDataUrl(def, 6)}" alt="">` +
-    `<div><b class="d-name">${esc(tx.name)}</b><span class="q q${def.quality}">${qualityStars(def.quality)}</span> ${paths}</div></header>` +
+    `<div><b class="d-name">${esc(tx.name)}</b><span class="q q${def.quality}">${qualityStars(def.quality)}</span> ${paths}` +
+    (number === undefined ? '' : `<small class="practice-catalogue-id">#${number} · ${esc(def.id)}</small>`) + `</div></header>` +
     `<section class="d-block d-teach"><h4>${th('inv.teaching')}</h4><blockquote>${esc(lesson.quote)}</blockquote><p>${esc(lesson.lesson)}</p>` +
     `${!def.hideVisibleCredit && tx.inspiredBy ? `<small>${th('banner.inspired', { credit: tx.inspiredBy })}</small>` : ''}</section>` +
     `<section class="d-block d-game"><h4>${th('inv.inGame')}</h4>${lesson.quote === tx.description ? '' : `<p>${esc(tx.description)}</p>`}<p class="effect">${esc(tx.effect)}</p>` +

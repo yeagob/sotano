@@ -132,11 +132,11 @@ export class MeditationView {
 
   /** Opens the app. `done` is called once, with the outcome that closed it, the meditation the app was on (its sequence)
    *  and the seconds of every sitting finished in the visit (each at its full length). */
-  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0) {
+  show(done: (o: Outcome, meditation: SequenceId, seconds: number) => void, rate = 1, random: () => number = () => 0, onAnother?: (finished: SequenceId) => void) {
     if (this.app) return;
     this.mount();
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.app = new MeditationApp(loadPrefs(prefsStore, reduced), random);
+    this.app = new MeditationApp(loadPrefs(prefsStore, reduced), random, onAnother);
     this.app.rate = rate;
     this.done = done;
     this.key = '';

@@ -48,6 +48,7 @@ function rig(hand: Carried[], active: number | null, extra: Rig = {}): Rig {
   return Object.assign(Object.create(Game.prototype), {
     player,
     egoJournal: createEgoJournalRecorder(null),
+    keeper: { live: false, debugRun: false }, // isolated rig does not track profile rewards
     rng: new RunRandom(42), // begin is stubbed here; seedLabel still reads the real generator version
     sandbox: null,
     restartT: 0, revealT: -1, gate: { busy: false }, // what the transitioning getter reads

@@ -1,12 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ACHIEVEMENTS } from '../src/content/achievements';
-import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId, chakraOf, chakrasComplete, chakrasOf, chakrasRevealed, chakraSynergyId } from '../src/content/chakras';
+import { CHAKRA_LOOK, CHAKRA_THRESHOLD, CHAKRAS, CHAKRAS_ALL_ACHIEVEMENT, CHAKRAS_ALL_IN_RUN_ACHIEVEMENT, KUNDALINI_ITEM, chakraAchievementId, chakraOf, chakrasActiveComplete, chakrasComplete, chakrasOf, chakrasRevealed, chakraSynergyId } from '../src/content/chakras';
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 import { PALETTE } from '../src/content/palette';
 import { SYNERGIES } from '../src/content/synergies';
 import { Rng } from '../src/core/rng';
 import { BASE_STATS, StatSheet } from '../src/core/stats';
 import { createBus, type GameBus } from '../src/game/events';
+import { Game } from '../src/game/game';
+import { Hud } from '../src/game/hud';
+import { InventoryPanels } from '../src/game/inventory-panels';
+import { setLocale } from '../src/i18n';
+
+vi.hoisted(() => {
+  const g = globalThis as { matchMedia?: unknown };
+  g.matchMedia ??= () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined });
+});
+
 import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 import { mastery } from '../src/game/achievements';
@@ -132,6 +142,98 @@ describe('the Kundalini Serpent (#362)', () => {
     const m = ES.messages as Record<string, string>;
     expect(m['teach.kundalini.quote']).toBeTruthy();
     expect(m['teach.kundalini.lesson']).toBeTruthy();
+  });
+});
+
+describe('Platinum chakra progress (#881)', () => {
+  const loadout = [KUNDALINI_ITEM, ...CHAKRAS.flatMap(c => quiet(c).slice(0, 3).map(d => d.id))];
+
+  it('counts Kundalini only once toward each of the seven, while leaving its editorial path unchanged', () => {
+    const { inv } = inventory();
+    inv.gain(KUNDALINI_ITEM);
+    inv.gain(KUNDALINI_ITEM);
+    for (const c of CHAKRAS) expect(inv.countTag(c), c).toBe(1);
+    expect(inv.synergiesActive).toEqual([]);
+    expect(chakraOf(ITEM_BY_ID.get(KUNDALINI_ITEM)!)).toBe('root');
+  });
+
+  it('needs three more of each path with the Serpent and restores the seven actual buffs on Continue', () => {
+    const { inv } = inventory();
+    inv.restore(loadout.slice(0, -1));
+    expect(chakrasActiveComplete(inv.synergiesActive)).toBe(false);
+    const last = loadout.at(-1)!;
+    expect(inv.gain(last)?.newSynergies.map(s => s.id)).toContain('chakra_crown');
+    expect(chakrasActiveComplete(inv.synergiesActive)).toBe(true);
+    const restored = inventory();
+    restored.inv.restore(inv.serialize());
+    expect(restored.stats.all).toEqual(inv.stats.all);
+    expect(chakrasActiveComplete(restored.inv.synergiesActive)).toBe(true);
+    restored.inv.lose(KUNDALINI_ITEM);
+    expect(restored.inv.synergiesActive.filter(s => s.id.startsWith('chakra_'))).toEqual([]);
+    expect(chakrasActiveComplete(restored.inv.synergiesActive)).toBe(false);
+    restored.inv.restore([]);
+    expect(restored.stats.all).toEqual(BASE_STATS);
+  });
+
+  it('emits the single-run event from a live inventory only, without requiring the profile-wide achievement', () => {
+    const bus = createBus();
+    const meta = { readOnly: false };
+    const seen = new Set<string>();
+    const keeper = { live: true, debugRun: false, unlocked: (id: string) => seen.has(id) };
+    const { inv } = inventory();
+    const game = Object.assign(Object.create(Game.prototype), { bus, inventory: inv, meta, keeper }) as Game;
+    const runCheck = () => (game as unknown as { checkRunChakras(): void }).checkRunChakras();
+    const emitted: number[] = [];
+    bus.on('chakrasAllInRun', { source: 'test', priority: 1, fn: p => {
+      emitted.push(p.chakras);
+      seen.add(CHAKRAS_ALL_IN_RUN_ACHIEVEMENT);
+    } });
+    for (const c of CHAKRAS) seen.add(chakraAchievementId(c));
+    runCheck();
+    expect(emitted).toEqual([]); // all previously discovered, no buffs
+    seen.clear();
+    inv.restore(loadout);
+    keeper.live = false;
+    runCheck();
+    keeper.live = true;
+    keeper.debugRun = true;
+    runCheck();
+    keeper.debugRun = false;
+    meta.readOnly = true;
+    runCheck();
+    expect(emitted).toEqual([]);
+    meta.readOnly = false;
+    runCheck();
+    runCheck();
+    expect(emitted).toEqual([7]);
+    expect(seen).toEqual(new Set([CHAKRAS_ALL_IN_RUN_ACHIEVEMENT]));
+  });
+
+  it('renders saved discoveries in the panel without labeling them active or granting their effects', () => {
+    const { inv, stats } = inventory();
+    const profile = JSON.stringify({ v: 3, achievements: { 'chakra.root': 1234 }, counts: {} });
+    const saved = loadMeta({ read: () => profile, write: () => { throw Error('view must not write'); } });
+    const keeper = { live: true, unlocked: (id: string) => id in saved.achievements };
+    const g = Object.assign(Object.create(Game.prototype), { inventory: inv, keeper }) as Game;
+    const inventoryPanels = new InventoryPanels();
+    const hud = Object.assign(Object.create(Hud.prototype), { inventoryPanels }) as {
+      chakraTree(g: Game, active: ReadonlySet<string>, discovered: Game['discoveredChakras']): string;
+    };
+    const tree = () => hud.chakraTree(g, new Set(inv.synergiesActive.map(s => s.id)), g.discoveredChakras);
+    inventoryPanels.observeChakras(g.discoveredChakras.size > 0);
+    expect(g.discoveredChakras.has('root')).toBe(true);
+    expect(stats.all.moveSpeed).toBe(BASE_STATS.moveSpeed);
+    setLocale('es');
+    try {
+      expect(tree()).toContain('<details open>');
+      expect(tree()).toContain('class="known"');
+      expect(tree()).toContain('Descubierto · 0 de 4 en esta partida');
+      expect(tree()).not.toContain('class="on"');
+      inv.restore(quiet('root').slice(0, 4).map(d => d.id));
+      expect(tree()).toContain('class="on"');
+      expect(tree()).not.toContain('Descubierto');
+      expect(stats.all.moveSpeed).toBeGreaterThan(BASE_STATS.moveSpeed);
+    } finally { setLocale('en'); }
   });
 });
 

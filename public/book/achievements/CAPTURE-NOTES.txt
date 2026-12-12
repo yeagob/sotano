@@ -1,0 +1,1 @@
+These are captures of the actual in-game achievement HUD shown using isolated test fixtures. They do not claim each condition was naturally played. The dynamically awarded mastery line is hidden to avoid representing a false level.

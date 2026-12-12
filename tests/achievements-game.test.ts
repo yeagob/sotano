@@ -284,7 +284,7 @@ describe('the sandbox and the lab (ACHIEVEMENTS §2)', () => {
     expect(store.writes).toBe(0);
     expect(JSON.stringify(record)).toBe(before);
     expect(k.track('bossOvercome', { ...SHADOW_99, mastery: 98 }, NOW).map(n => n.id)).toEqual(['boss.shadow.converted']);
-    expect(k.track('bossOvercome', SHADOW_99, NOW + 1).map(n => n.id)).toEqual(['boss.shadow.max-difficulty']);
+    expect(k.track('bossOvercome', SHADOW_99, NOW + 1).map(n => n.id)).toEqual([]);
     expect(k.track('bossOvercome', SHADOW_99, NOW + 2)).toEqual([]);
   });
 
@@ -316,8 +316,8 @@ describe('the Roots and the way up, the Listener, the book and bedrock (ACHIEVEM
   it('Root to Crown: a climb from the Roots into the surface unlocks it once', () => {
     const { record, store } = fresh();
     const k = session(record, store);
-    expect(ids(k.track('surfaceEnter', { from: 1 }, NOW))).toEqual([]);
-    expect(ids(k.track('surfaceEnter', { from: 0 }, NOW))).toEqual(['climb.surface']);
+    expect(ids(k.track('surfaceEnter', { from: 1 }, NOW))).toEqual(['climb.surface']);
+    expect(ids(k.track('surfaceEnter', { from: 0 }, NOW))).toEqual([]);
     expect(ids(k.track('surfaceEnter', { from: 0 }, NOW + 1))).toEqual([]);
   });
 
@@ -330,10 +330,10 @@ describe('the Roots and the way up, the Listener, the book and bedrock (ACHIEVEM
     expect(ids(k.track('treeStory', { story: 'canopy' }, NOW + 1))).toEqual([]);
   });
 
-  it('Made Omh: the completion reaching 100% unlocks the final achievement once, and nothing else', () => {
+  it('Made Omh is historical and cannot be unlocked anymore', () => {
     const { record, store } = fresh();
     const k = session(record, store);
-    expect(ids(k.track('completionFull', { percent: 100 }, NOW))).toEqual(['completion.full']);
+    expect(ids(k.track('completionFull', { percent: 100 }, NOW))).toEqual([]);
     expect(ids(k.track('completionFull', { percent: 100 }, NOW + 1))).toEqual([]);
   });
 
@@ -380,18 +380,14 @@ describe('the Roots and the way up, the Listener, the book and bedrock (ACHIEVEM
     expect(ids(k.track('bookBack', { from: 2, page: 1 }, NOW))).toEqual(['book.back']);
   });
 
-  it('Mind Crafter counts only blocks placed after the first pact, and unlocks at the 1000th', () => {
+  it('no longer tracks Mind Crafter after a pact', () => {
     const { record, store } = fresh();
     const k = session(record, store);
-    for (let i = 0; i < 1500; i++) k.track('blockPlaced', { afterPact: false }, NOW);
-    expect(record.counts['mind.crafter']).toBeUndefined();
     k.recordPact();
     expect(loadMeta(store).pact).toBe(true);
-    for (let i = 0; i < 999; i++) k.track('blockPlaced', { afterPact: true }, NOW);
-    expect(record.counts['mind.crafter']).toBe(999);
-    expect(ids(k.track('blockPlaced', { afterPact: true }, NOW + 1))).toEqual(['mind.crafter']);
-    expect(record.achievements['mind.crafter']).toBe(NOW + 1);
+    for (let i = 0; i < 1000; i++) expect(k.track('blockPlaced', { afterPact: true }, NOW)).toEqual([]);
     expect(record.counts['mind.crafter']).toBeUndefined();
+    expect(record.achievements['mind.crafter']).toBeUndefined();
   });
 
   it('the first pact is saved once, and a later pact writes nothing; the sandbox saves no pact', () => {

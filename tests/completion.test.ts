@@ -12,10 +12,10 @@ import { loadBook } from '../src/content/book';
 import { ITEMS } from '../src/content/items';
 import { LEVELS } from '../src/content/levels';
 import { POTION_IDS } from '../src/content/potions';
-import { CATEGORY_ACHIEVEMENTS, OUTER_ZONE_IDS, PARTS, SUN_FLOOR, bestiaryComplete, bestiaryVariations, completedCategories, completion, contentIds, hasVariations, partPercent, seenId, variationId, variationsOf, type ContentIds, type CompletionSave } from '../src/game/completion';
+import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, OUTER_ZONE_IDS, PARTS, SUN_FLOOR, bestiaryComplete, bestiaryVariations, completedCategories, completion, contentIds, hasVariations, partPercent, seenId, variationId, variationsOf, type ContentIds, type CompletionSave } from '../src/game/completion';
 import { AchievementKeeper } from '../src/game/achievement-keeper';
 import { BOOK_DOWNLOAD_PERCENT, bookButtonHtml, bookDownloadShown, bookHtml } from '../src/game/book-download';
-import { defaultMeta, loadMeta, mergeMeta, unionFirsts, type LoadedMeta, type MetaStore } from '../src/game/meta';
+import { defaultMeta, emptyFirsts, loadMeta, mergeMeta, unionFirsts, type LoadedMeta, type MetaStore } from '../src/game/meta';
 
 /** A small content: every count is set, so the expected numbers are plain. */
 const CONTENT: ContentIds = {
@@ -125,19 +125,44 @@ describe('the completion percentage', () => {
     }
   });
 
+  it('requires the Ego cave, all four outer landmarks and the Sun for the exploration award, without revoking an older badge', () => {
+    const content = contentIds();
+    const meta = defaultMeta();
+    const floorPart = (floors: readonly string[]) => completion({ ...meta, firsts: { ...emptyFirsts(), floors: [...floors] } }, content);
+    for (const id of [EGO_CAVE_FLOOR, ...OUTER_ZONE_IDS, SUN_FLOOR]) {
+      const partial = floorPart(content.floors.filter(f => f !== id));
+      expect(partial.parts.floors).toEqual({ done: 27, total: 28 });
+      expect(completedCategories(partial, () => false)).not.toContain('floors');
+    }
+    const full = floorPart(content.floors);
+    expect(completedCategories(full, () => false)).toContain('floors');
+    expect(completedCategories(full, id => id === CATEGORY_ACHIEVEMENTS.floors)).not.toContain('floors');
+  });
+
+  it('recognizes a legacy Ego completion but not merely the legacy gate unlock as a visit', () => {
+    const content = contentIds();
+    const meta = defaultMeta();
+    const without = content.floors.filter(f => f !== EGO_CAVE_FLOOR);
+    const firsts = { ...emptyFirsts(), floors: without };
+    const locked = completion({ ...meta, firsts, achievements: { 'ego.forgiven': 1 } }, content);
+    expect(completedCategories(locked, () => false)).not.toContain('floors');
+    const visited = completion({ ...meta, firsts, achievements: { 'ego.only-love-is-real': 1 } }, content);
+    expect(completedCategories(visited, () => false)).toContain('floors');
+    expect(firsts.floors).not.toContain(EGO_CAVE_FLOOR);
+  });
+
   it('reads the shipped content: 0% at the start of a new save, with the catalogue counts', () => {
     const shipped = contentIds(10);
     // the final achievement is the reward for 100%, so the percentage does not count it (COMPLETION §2)
-    expect(shipped.achievements).toHaveLength(ACHIEVEMENTS.length - 1);
+    expect(shipped.achievements).toHaveLength(ACHIEVEMENTS.length);
     expect(shipped.achievements).not.toContain(COMPLETION_ACHIEVEMENT);
     expect(shipped.bosses).toEqual([...ACHIEVEMENT_BOSSES, ...ACHIEVEMENT_DEITIES]);
-    // four routes: the descent's floors 1 to 9 (the Roots, floor 0, does not count), the giant tree's seven stories, the
-    // sky's five guardian floors and the Sun (COMPLETION §2, issue #361). The Outer Void's zones have their own achievements.
-    expect(shipped.floors).toHaveLength(22);
+    // The descent, the giant tree, the sky, the four Outer Void zones, and the Sun (COMPLETION §2, issue #361).
+    expect(shipped.floors).toHaveLength(28);
     expect(shipped.floors.slice(0, LEVELS.length)).toEqual(LEVELS.map(l => String(l.floor)));
-    expect(shipped.floors).not.toEqual(expect.arrayContaining([...OUTER_ZONE_IDS]));
+    expect(shipped.floors).toEqual(expect.arrayContaining([...OUTER_ZONE_IDS]));
     expect(shipped.floors).toEqual(expect.arrayContaining(['tree.roots', 'tree.canopy', 'tree.stars', 'sky.panda', 'sky.horse']));
-    expect(shipped.floors).not.toContain(SUN_FLOOR);
+    expect(shipped.floors).toContain(SUN_FLOOR);
     // every projection, creature, presence, guardian and herd the player can meet
     expect(shipped.bestiary).toHaveLength(73);
     // every presence of #149 counts once met (placed or come), with the Boundary
@@ -347,8 +372,8 @@ describe('the four category achievements (issue #361, COMPLETION §8)', () => {
   it('the Floors part counts floors 1 to 9, the giant tree, the sky and the Sun: missing one of them is not 100', () => {
     const every = shipped.floors;
     const lacking = (id: string) => floorsSave(every.filter(f => f !== id));
-    expect(completion(lacking('0'), shipped).parts.floors).toEqual({ done: 21, total: 22 });
-    expect(partPercent(completion(lacking('9'), shipped).parts.floors)).toBe(95);
+    expect(completion(lacking('0'), shipped).parts.floors).toEqual({ done: 27, total: 28 });
+    expect(partPercent(completion(lacking('9'), shipped).parts.floors)).toBe(96);
     for (const id of ['0', '1', '9']) expect(completedCategories(completion(lacking(id), shipped), () => false)).not.toContain('floors');
     expect(completedCategories(completion(floorsSave(every), shipped), () => false)).toContain('floors');
   });
@@ -372,7 +397,7 @@ describe('the four category achievements (issue #361, COMPLETION §8)', () => {
       expect(typeof cat[`achievement.${id}.name`]).toBe('string');
       expect(typeof cat[`achievement.${id}.desc`]).toBe('string');
     }
-    expect((EN.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('Nine Floors Beneath the Sun');
-    expect((ES.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('Nueve pisos bajo el sol');
+    expect((EN.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('The Camino de Santiago');
+    expect((ES.messages as Record<string, unknown>)['achievement.completion.floors.name']).toBe('El Camino de Santiago');
   });
 });
