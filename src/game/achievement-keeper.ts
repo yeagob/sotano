@@ -14,7 +14,7 @@ import { gainsAt, type GainLine } from '../content/tables/roots-mastery';
 import type { MessageKey } from '../i18n';
 import type { Params } from '../i18n';
 import { qualityStars } from '../render/icons';
-import { isUnlocked, mastery, track, type Payload } from './achievements';
+import { canUnlockPlatinum, isUnlocked, mastery, track, type Payload } from './achievements';
 import { bestiaryComplete, bestiaryVariations, completion, type Completion, type VariationCount } from './completion';
 import { adoptMeta, emptyFirsts, resetMeta, saveMeta, type FirstKind, type LoadedMeta, type MetaStore } from './meta';
 
@@ -42,6 +42,11 @@ export class AchievementKeeper {
 
   /** The Roots' mastery level now: the achievements unlocked, capped at 100 (MASTERY §1). */
   get level(): number { return mastery(this.record); }
+
+  /** Snapshot this before the Sun event so that an unlock from the same arrival cannot qualify it. */
+  get platinumReady(): boolean {
+    return this.live && !this.debugRun && !this.record.readOnly && canUnlockPlatinum(this.record);
+  }
 
   /** Notices waiting for their card, in the order they were earned. */
   get pending(): number { return this.queue.length; }

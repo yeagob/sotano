@@ -303,3 +303,24 @@ describe('the controls of the visit', () => {
     expect(SEQUENCE_IDS).toHaveLength(6);
   });
 });
+
+
+describe('choose another as a distinct post-sitting action', () => {
+  it('only reports the completed sitting on the actual library choice', () => {
+    const choices: string[] = [];
+    const app = new MeditationApp(undefined, () => 0, seq => choices.push(seq));
+    app.act('another', 0);
+    app.act('meditate', 0);
+    app.act('seq:ground', 0);
+    app.act('another', 5 * S);
+    expect(choices).toEqual([]);
+    app.tick(20 * S);
+    app.act('repeat', 20 * S);
+    app.tick(40 * S);
+    expect(choices).toEqual([]);
+    app.act('another', 40 * S);
+    expect(choices).toEqual(['ground']);
+    app.act('another', 40 * S);
+    expect(choices).toEqual(['ground']);
+  });
+});

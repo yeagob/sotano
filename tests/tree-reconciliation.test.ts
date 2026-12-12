@@ -47,16 +47,32 @@ describe('Tree reconciliation', () => {
     expect(recordRoom).toHaveBeenCalledWith('2/2/3');
   });
 
-  it('awards Yin and Yang once the five Tree bosses are allied, independently of room reconciliation', () => {
+  it('awards Yin and Yang on floor five only after same-run alliance to the four earlier bosses', () => {
     const g: any = Object.create(Game.prototype);
     const floors = new Map(Array.from({ length: 5 }, (_, i) => [i + 1, {
       boss: `boss${i}`, rooms: [{ floor: i + 1, gx: 2, gz: 3, type: 'normal', enemies: ['a'] }],
     }]));
+    const bossRooms = new Map(Array.from({ length: 5 }, (_, i) => [i + 1, { defeated: true, allyThisRun: false }]));
     const emit = vi.fn();
-    Object.assign(g, { floors, bus: { emit },
-      keeper: { bossAllied: () => true, roomAllied: () => false, unlocked: (id: string) => id === 'tree.one-voice' } });
-    g.checkTreeFloors();
-    expect(emit).toHaveBeenCalledWith('treeReconciled', { kind: 'five-bosses' });
+    const keeper = {
+      live: true, debugRun: false, bossAllied: () => true, roomAllied: () => false,
+      unlocked: (id: string) => id === 'tree.one-voice',
+    };
+    Object.assign(g, { floors, bossRooms, bus: { emit }, keeper, journalAuthentic: () => false });
+    g.checkTreeFloors(); // inherited alliances do not count
+    g.creditBossAlly(5); // arriving too early does not award
+    for (let floor = 1; floor < 5; floor++) g.creditBossAlly(floor);
+    expect(emit).not.toHaveBeenCalled(); // the last missing boss was an earlier one, not the fifth
+    bossRooms.get(5)!.defeated = false;
+    g.creditBossAlly(5);
+    expect(emit).not.toHaveBeenCalled();
+    bossRooms.get(5)!.defeated = true;
+    keeper.debugRun = true;
+    g.creditBossAlly(5);
+    expect(emit).not.toHaveBeenCalled();
+    keeper.debugRun = false;
+    g.creditBossAlly(5); // reaffirm the fifth once the four previous alliances are in place
+    expect(emit).toHaveBeenCalledExactlyOnceWith('treeReconciled', { kind: 'five-bosses' });
   });
 
   it('a deep projection made friendly by another source returns to its shadow faction on departure', () => {

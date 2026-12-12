@@ -22,7 +22,7 @@ The energy coiled at the root rises through all seven centres: once every chakra
 - The positive intention's aura, moved here from the Crown chakra (#362): a positive intention carries an aura three times its size (`KUNDALINI_AURA`); it takes the destructible blocks it touches, adds their armour to its damage, and warms the projections it touches. Negative intentions are unchanged.
 - It does not give the Crown's longer invulnerability; its own x1.1 to invulnerability is one of its stats.
 - When the all-seven achievement (`chakra.all`, The Serpent Wakes) unlocks, at the end of the seventh [reveal ceremony](CEREMONY.md) the serpent falls from above onto the floor of the Roots' start room, in front of the chakra map (tile 10, 2). If the player is on a lower floor it stays there until they climb back. From then on every run starts with it standing on that tile, never anywhere else. Taking it by touch gives it for that run. The sandbox never places it.
-- It counts toward the Root chakra.
+- It counts as one held practice toward **each** of the seven chakras, including the Root. The other three practices required for each chakra still have to be held; duplicate Serpents do not increase this contribution.
 - The Shadow copies its stats, not its aura ([SHADOW](../../bosses/SHADOW.md)).
 
 ## Decided by the owner (#362)

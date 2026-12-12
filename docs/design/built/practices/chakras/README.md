@@ -5,7 +5,7 @@ Up: [practices](../README.md) · [built design](../../README.md)
 The seven paths are the seven chakras and the seven states of being (issue #362, the owner's decision), from the Root at the base of the spine to the Crown above the head. Holding four practices of one path is reaching its state of being: the chakra opens. These are the seven masteries the owner speaks of. They replace the five old paths and their old states of being at three practices (Embodied, Lucid, Open-hearted, Resolute and Transcendent). A chakra is not an object: it is a path the player walks by holding its practices.
 
 - **One path per practice.** Every practice is on exactly one path: the first of its `tags` in `src/content/items/` is the path's id. The validator (`src/items/validate.ts`) refuses a practice with none or with two. Practices are placed on their paths with the practices editor (`tools/book-editor/practices.html`, the Path menu; it rewrites only the chakra tag).
-- **Four open a path.** Holding **four** practices of one path reaches its state of being and opens it (`CHAKRA_THRESHOLD` in `src/content/chakras.ts`). An open path is a tag-count synergy, `chakra_<id>`, in `src/content/synergies.ts`, and its effect lasts while the four are held.
+- **Four open a path.** Holding **four** practices of one path reaches its state of being and opens it (`CHAKRA_THRESHOLD` in `src/content/chakras.ts`). An open path is a tag-count synergy, `chakra_<id>`, in `src/content/synergies.ts`, and its effect lasts while the four are held. The Kundalini Serpent is on the Root path in the catalogue, but contributes one practice to each of the seven chakra requirements, so only three more of any path are needed while it is held.
 - **One achievement per path.** Reaching a path's state of being the first time unlocks its achievement. Like every achievement, it adds one level to the Roots' single mastery level ([MASTERY](../../progression/MASTERY.md)).
 - **The old tags.** `body`, `mind`, `emotion`, `will` and `milagros` stay on some practices as old labels (the debug gallery lists the Miracles by theirs); they open nothing. The potions' path types come from the projections' patterns, not from these tags.
 
@@ -41,13 +41,13 @@ The colours are settled: five paths reuse the old path tokens they grew from (Ro
 
 ## Where the player sees them
 
-- **Inventory.** The right column has the tree of the seven paths, Crown at the top and Root at the bottom. A closed path shows "n of 4"; an open one shows its effect and "Open". The path synergies are not repeated in the Synergies list.
+- **Inventory.** The right column has the tree of the seven paths, Crown at the top and Root at the bottom. A closed path shows "n of 4"; an open one shows its effect and "Open". A path opened in a previous run remains marked as discovered and shows the current run’s count, but its effect is not granted by the discovery. The path synergies are not repeated in the Synergies list.
 - **Practice card and pickup banner.** One chip with the path's glyph and name, in its colour.
 - **The map on the back wall.** The Roots' start room carries a carved map of one seated body on its north wall, the wall behind the player at the start, east of the page number (x0 + 7.4 to x0 + 12.6, y0 + 1.35 to y0 + 4.15; `src/render/chakra-wall.ts`). Since 2026-12-08 (issue #601) it is projected like the tutorial panels: the same warm hologram sheet from a seed of light (`holoSheet`, LIGHTING §6), with its labels and marks carved as before. It is progressive: before any path achievement the wall is bare; the first path achievement makes the map appear with that path marked and named on the body; each further path achievement reveals its own, drawn in front of the player during its [reveal ceremony](CEREMONY.md); with all seven the map is whole. A path not yet found is a faint ring on the spine, with no colour and no name. If a block behind it is broken, the map comes down for that run.
 
 ## Achievements
 
-Seven achievements, `chakra.root` to `chakra.crown`, unlock the first time each path opens (the `synergyOn` event). The eighth, `chakra.all` (The Serpent Wakes), unlocks with the seventh: the moment the last of the seven is unlocked (across runs), through the `chakrasAll` event. See [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md).
+Seven achievements, `chakra.root` to `chakra.crown`, unlock the first time each path opens (the `synergyOn` event). The eighth, `chakra.all` (The Serpent Wakes), unlocks with the seventh: the moment the last of the seven is unlocked (across runs), through the `chakrasAll` event. A separate achievement, `chakra.all-in-run`, requires all seven synergies active at once in the same live run; restored inventories are evaluated on Continue. See [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md).
 
 ## The reveal ceremony
 

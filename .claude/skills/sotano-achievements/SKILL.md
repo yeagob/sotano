@@ -14,15 +14,15 @@ Design, for depth: [ACHIEVEMENTS](../../../docs/design/built/progression/ACHIEVE
 ## 1. The owner's rules (binding)
 
 - **One achievement is one mastery level**, earned in any order, kept between runs. The level is the count of unlocked catalogue ids, **capped at 100**.
-- **97 active definitions** (the register is #363); the remaining 3 slots are pending in #179. A deity of the sky has one achievement, `sky.<animal>.won` on `deityWon` (it cannot be destroyed); the five count in the completion's bosses part (#361). Only the owner defines new criteria.
+- **100 active definitions** (the register is #363). Slot 100 is Platinum: a real Sun arrival with all other 99 already earned. A deity of the sky has one achievement, `sky.<animal>.won` on `deityWon` (it cannot be destroyed); the five count in the completion's bosses part (#361). Only the owner defines new criteria.
 - **Every first time counts**, several in one run too.
 - **A boss has two achievements: destroyed and turned to your side.** A player who only converts gets only the conversion one. The Shadow's own ending (stillness) counts as conversion.
 - **A meditation counts when completed** (never the quick reward, never a cancel), **three times per meditation, counted across runs**, and only from a Sanctuary a Boundary opened (the Roots' chest or a vault's).
 - **First potion brewed; first meal cooked.**
-- **Book:** the tutorial ends at the title page (page 7); Turning Back and Nice/Naaiiss (page 69) stay; the whole book counts once when a normal run advances to its real final page. Retired milestones 54 and 100 cannot be earned anew; grandfather their old dates and mastery but never count them for current completion.
+- **Book:** the tutorial ends at the title page (page 7); Turning Back and Nice/Naaiiss (page 69) stay; the whole book counts once when a normal run advances to its real final page. Retired milestones 54 and 100 cannot be earned anew; keep their old dates in history, outside active mastery and completion.
 - **The notice** shows the achievement's name, its description (what the achievement does) and the mastery level "of 100". It does **not** show what the Roots gain (owner, 2026-11-14, issue #191): the gain lines stay in the data (`gainsAt`, `gainText`) for a place that shows them later. It is the corner **Achievement notice** of `sotano-popups` §2: not blocking, no input, 5 s (7 s for a long description).
 - **Names carry meaning** (`sotano-lore`): they name what the moment means, not the mechanic.
-- **Out of scope, tracked elsewhere:** sky-plant first clears, the unlockables of issue #113. The completion percentage of issue #180 (COMPLETION.md) feeds one achievement, `completion.full`, through the `completionFull` event. The bestiary's variations (issue #360, COMPLETION.md §2) feed `bestiary.full` through `bestiaryComplete`, emitted from `Game.showCompletion` like `completionFull`.
+- **Out of scope, tracked elsewhere:** sky-plant first clears, the unlockables of issue #113. Made Omh is historical. The completion percentage does not itself award Platinum. The bestiary's variations (issue #360, COMPLETION.md §2) feed `bestiary.full` through `bestiaryComplete`, emitted from `Game.showCompletion`.
 
 ## 2. Where it lives
 

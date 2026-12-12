@@ -2,6 +2,7 @@
 import { onLocaleChange, t } from '../i18n';
 import { CARD_AT } from '../sky/totality/ascension';
 import { finaleFrame, FINALE_LINES } from '../sky/totality/finale-timing';
+import { afterlightEngraving, AFTERLIGHT_LINES, afterlightFrame } from './platinum-afterlight';
 import './illumination-finale.css';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -31,6 +32,8 @@ export class IlluminationFinale {
   private readonly action = document.createElement('button');
   private readonly spoken = document.createElement('p');
   private readonly lines = FINALE_LINES.map(() => document.createElement('p'));
+  private engraving = ornament();
+  private pageStart: number | null = null;
   private unlisten: (() => void) | null = null;
   private shown = 0;
   private permitted = false;
@@ -39,7 +42,7 @@ export class IlluminationFinale {
 
   get clock() { return this.t; }
 
-  constructor(start: number) {
+  constructor(start: number, private readonly platinum = false) {
     this.t = Math.max(CARD_AT, start);
     this.root.className = 'sun-finale';
     this.root.setAttribute('role', 'dialog');
@@ -55,7 +58,7 @@ export class IlluminationFinale {
     this.spoken.className = 'sun-finale__sr';
     this.spoken.setAttribute('aria-live', 'polite');
     for (const p of this.lines) { p.setAttribute('aria-hidden', 'true'); p.className = 'sun-finale__line'; }
-    inner.append(ornament(), this.chapter, ...this.lines, this.action, this.spoken);
+    inner.append(this.engraving, this.chapter, ...this.lines, this.action, this.spoken);
     this.root.append(inner);
     this.root.addEventListener('keydown', e => {
       if (e.key === 'Tab') {
@@ -72,21 +75,24 @@ export class IlluminationFinale {
   }
 
   private translate() {
-    this.chapter.textContent = t('sun.finale.title');
-    this.action.textContent = t('sun.finale.return');
-    for (let i = 0; i < this.lines.length; i++) this.lines[i].textContent = t(FINALE_LINES[i].key);
+    const coda = this.pageStart !== null;
+    this.chapter.textContent = t(coda ? 'sun.platinum.title' : 'sun.finale.title');
+    this.action.textContent = t(this.platinum && !coda ? 'sun.platinum.turn' : 'sun.finale.return');
+    const page = coda ? AFTERLIGHT_LINES : FINALE_LINES;
+    for (let i = 0; i < page.length; i++) this.lines[i].textContent = t(page[i].key);
     if (this.shown) this.spoken.textContent = this.lines[this.shown - 1].textContent;
   }
 
   step(dt: number) {
     this.t += Math.max(0, dt);
-    const f = finaleFrame(this.t);
+    const f = this.pageStart === null ? finaleFrame(this.t) : afterlightFrame(this.t - this.pageStart);
     if (f.count > this.shown) {
       for (let i = this.shown; i < f.count; i++) {
         const p = this.lines[i];
         p.classList.add('drawn');
         p.removeAttribute('aria-hidden');
       }
+      if (this.pageStart !== null) this.engraving.setAttribute('data-beat', String(f.count));
       this.shown = f.count;
       this.spoken.textContent = this.lines[this.shown - 1].textContent;
     }
@@ -99,6 +105,27 @@ export class IlluminationFinale {
 
   confirm(): boolean {
     if (!this.permitted || this.confirmed) return false;
+    if (this.platinum && this.pageStart === null) {
+      this.pageStart = this.t; // a reader may stay in Unity as long as they wish
+      this.shown = 0;
+      this.permitted = false;
+      this.action.hidden = true;
+      this.spoken.textContent = '';
+      for (let i = 0; i < this.lines.length; i++) {
+        const p = this.lines[i];
+        p.classList.remove('drawn');
+        p.setAttribute('aria-hidden', 'true');
+        p.hidden = i >= AFTERLIGHT_LINES.length;
+      }
+      const tree = afterlightEngraving();
+      this.engraving.replaceWith(tree);
+      this.engraving = tree;
+      this.root.classList.add('sun-finale--afterlight');
+      this.translate();
+      this.root.focus({ preventScroll: true });
+      this.step(0);
+      return false; // first activation turns the page; the game must not end yet
+    }
     this.confirmed = true;
     return true;
   }
