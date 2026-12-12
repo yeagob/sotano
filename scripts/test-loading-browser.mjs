@@ -8,7 +8,7 @@ const server = await preview({ base: process.env.ROOTS_BUNDLE_PATH || '/', previ
 const url = server.resolvedUrls.local[0];
 const embed = createServer((_, res) => {
   res.setHeader('content-type', 'text/html');
-  res.end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}iframe{display:block;border:0;width:100vw;height:100dvh}</style><iframe src="${url}?lang=es&seed=S2AA-AABL" allow="fullscreen; gamepad" sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe>`);
+  res.end(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}iframe{display:block;border:0;width:100vw;height:100dvh}</style><iframe src="${url}?seed=S2AA-AABL" allow="fullscreen; gamepad" sandbox="allow-scripts allow-same-origin allow-pointer-lock"></iframe>`);
 });
 await new Promise(resolve => embed.listen(0, '127.0.0.1', resolve));
 
@@ -32,7 +32,7 @@ let browser;
 let blocked;
 try {
   browser = await launch();
-  const desktop = await browser.newPage({ viewport: { width: 907, height: 510 }, locale: 'es-ES', reducedMotion: 'reduce' });
+  const desktop = await browser.newPage({ viewport: { width: 907, height: 510 }, locale: 'fr-FR', reducedMotion: 'reduce' });
   await probe(desktop);
   await desktop.goto(url + '?seed=S2AA-AABL', { waitUntil: 'domcontentloaded' });
   await ready(desktop);
@@ -65,10 +65,11 @@ try {
   await desktop.close();
   console.log('PASS desktop stages, logo, New Game, save, Continue and indeterminate transition.');
 
-  const mobile = await browser.newPage({ ...devices['Pixel 7'], viewport: { width: 390, height: 700 } });
+  const mobile = await browser.newPage({ ...devices['Pixel 7'], locale: 'es-MX', viewport: { width: 390, height: 700 } });
   await mobile.goto('http://127.0.0.1:' + embed.address().port, { waitUntil: 'domcontentloaded' });
   const frame = mobile.frameLocator('iframe');
   await ready(frame);
+  assert.equal(await frame.locator('html').getAttribute('lang'), 'es');
   assert.equal(await frame.locator('#loading-progress').getAttribute('aria-label'), 'Cargando…');
   await frame.locator('#rotate').waitFor({ timeout });
   await mobile.setViewportSize({ width: 800, height: 450 });
@@ -97,7 +98,7 @@ try {
   const entry = new URL(start, url).href;
   await brokenModule.route('**/assets/main-*.js', route =>
     route.request().url() === entry ? route.continue() : route.abort());
-  await brokenModule.goto(url + '?lang=es', { waitUntil: 'domcontentloaded' });
+  await brokenModule.goto(url, { waitUntil: 'domcontentloaded' });
   await brokenModule.locator('#loading-error').waitFor({ timeout });
   assert.match(await brokenModule.locator('#loading-error').innerText(), /No se pudo cargar/);
   assert.ok(await brokenModule.locator('#loading-retry').isVisible());

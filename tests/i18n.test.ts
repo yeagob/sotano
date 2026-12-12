@@ -172,11 +172,19 @@ describe('t()', () => {
 });
 
 describe('detectLocale', () => {
-  it('uses English for fresh players and respects URL and saved choices', () => {
+  it('honors explicit choices before browser language and falls back to English', () => {
     expect(detectLocale({ search: '?lang=es', saved: 'en' })).toBe('es');
     expect(detectLocale({ saved: 'es-AR' })).toBe('es');
     expect(detectLocale({ search: '?lang=xx', saved: 'es' })).toBe('es');
     expect(detectLocale({ search: '?lang=xx', saved: 'yy' })).toBe('en');
+    expect(detectLocale({ browserLanguage: 'es-ES' })).toBe('es');
+    expect(detectLocale({ browserLanguage: 'ES-mx' })).toBe('es');
+    expect(detectLocale({ browserLanguage: 'ca-ES' })).toBe('en');
+    expect(detectLocale({ browserLanguage: 'fr-FR' })).toBe('en');
+    expect(detectLocale({ search: '?lang=xx', saved: 'yy', browserLanguage: 'es-ES' })).toBe('es');
+    expect(detectLocale({ saved: 'en', browserLanguage: 'es-ES' })).toBe('en');
+    expect(detectLocale({ saved: 'es', browserLanguage: 'en-US' })).toBe('es');
+    expect(detectLocale({ search: '?lang=en', saved: 'es', browserLanguage: 'es-ES' })).toBe('en');
     expect(detectLocale({})).toBe('en');
   });
 });

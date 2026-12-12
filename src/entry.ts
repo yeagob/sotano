@@ -1,8 +1,8 @@
-import { preferredLocales, savedLocale } from './i18n/startup';
+import { browserLanguage, preferredLocales, savedLocale } from './i18n/startup';
 import { bootScreen } from './realms/boot-screen';
 
 const screen = bootScreen();
-const language = preferredLocales(location.search, savedLocale()).find(code => code === 'en' || code === 'es');
+const language = preferredLocales(location.search, savedLocale(), browserLanguage()).find(code => code === 'en' || code === 'es');
 const spanish = language === 'es';
 if (spanish) document.getElementById('loading-progress')?.setAttribute('aria-label', 'Cargando…');
 screen.describe(spanish);
