@@ -75,10 +75,23 @@ confirm it; mouse and touch have their own 44-pixel button. The translated lines
 as they appear. Narrow and landscape devices use the same content, with line wrapping.
 ## 5. The end of the run
 
-Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. Nothing follows the epilogue inside the Sun.
+Issue #117's provisional ending (the run ends when the player enters the Sun) was never built. This ending replaces it. Once the player acknowledges the epilogue, the run ends: the screen, already light, stays light while the next run is built, and the next run fades in from the light. The Roots' book page advances at the start of the next run, as it does after any run. On an ordinary completion nothing follows the epilogue inside the Sun.
 
 ## 6. The achievement
 
 "Turned to Light" ("Convertido en luz"), id `sun.illumination`, on the event `illumination`, emitted once per run when the epilogue begins. It is one mastery level. It is never granted in the sandbox or the lab, and nothing in the ending, the friend count or the companions reads or writes the save. Row: [ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md) §1.
 
 Code: the trigger, the ride and the timings in `src/sky/totality/ascension.ts`, wired in `src/sky/sky-realm.ts`, with the rising box in `src/sky/render/rising-platform.ts`. The friend count is `AllyTally` in `src/game/ally-tally.ts`; the Shadow reads the same tally to call the player's friends against them ([Its summons](../../bosses/SHADOW.md#its-summons)). The companions are in `src/game/ascent-companions.ts` and drawn by `src/render/companion-view.ts`. The light is the Fade's light tone (`Hud.lightLevel`). The original score is in src/audio/illumination-score.ts; the timing and typography are in src/sky/totality/finale-timing.ts and src/game/illumination-finale.ts. The run end is still handled in Game. Tests: tests/illumination.test.ts.
+
+### The Platinum coda: Afterlight
+
+The ending view accepts a single optional flag from the award site. The normal ending is unchanged.
+With the flag set, the last Unity button reads “Turn the page” instead of returning immediately.
+It reveals a second page: the roots and a hanging photograph in ink, a tiny visitor in the clearing,
+then a living canopy to give that visitor shade. The page holds each illustration beside its line.
+This is the light that the player was asked to share, not a score, a medal, or a new route.
+The original score is allowed to decay into silence; no new audio, model call, saved journal, or asset download is needed.
+The reader controls both page turns. Time on the second page starts on the first confirmation:
+three lines arrive at 0, 3.2 and 6.8 seconds and return unlocks at 11 seconds. The score clock never rewinds.
+Both locales, reduced motion and keyboard, gamepad, mouse and touch use the same timeline.
+Eligibility belongs to the caller, not to this view.

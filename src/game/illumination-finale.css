@@ -86,3 +86,26 @@
 @media (prefers-reduced-motion: reduce) {
   .sun-finale__line.drawn, .sun-finale__engraving path { animation: none; }
 }
+
+/* Ink, not a second sun. Each still illustration settles and stays; muted play tells the whole story. */
+.sun-finale--afterlight { grid-template-columns: minmax(0, 1fr); }
+.sun-finale--afterlight .sun-finale__type { width: min(100%, 46rem); }
+.afterlight-engraving {
+  display: block; width: min(62vw, 23rem); height: clamp(72px, 24vh, 166px);
+  fill: none; stroke: currentColor; stroke-width: 1.65;
+  stroke-linejoin: round; stroke-linecap: round;
+}
+.afterlight-engraving g { opacity: 0; }
+.afterlight-engraving[data-beat] .afterlight-roots,
+.afterlight-engraving:is([data-beat="2"], [data-beat="3"]) .afterlight-visitor,
+.afterlight-engraving[data-beat="3"] .afterlight-crown { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+.afterlight-engraving[data-beat="1"] .afterlight-roots path,
+.afterlight-engraving[data-beat="2"] .afterlight-visitor path,
+.afterlight-engraving[data-beat="3"] .afterlight-crown path {
+  stroke-dasharray: 1; animation: sun-engrave 1.55s ease-out both;
+}
+}
+.sun-finale--afterlight .sun-finale__line[hidden] { display: none; }
+.sun-finale--afterlight .sun-finale__line { font-style: normal; }
+.sun-finale--afterlight .sun-finale__line:nth-of-type(3) { font-style: italic; }
