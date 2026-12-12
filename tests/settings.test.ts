@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
-  applyFov, clampFov, FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, loadSettings, saveSettings, settingsStore, stepFov,
-  type Settings,
+  applyFov, brightnessOf, clampFov, defaultBrightness, FOV_DEFAULT, FOV_MAX, FOV_MIN, FOV_STEP, LIGHT_DEFAULT, loadSettings, saveSettings,
+  settingsStore, stepBrightness, stepFov, type Settings,
 } from '../src/game/settings';
+import { BRIGHTNESS_MAX, BRIGHTNESS_MIN } from '../src/render/brightness';
 import type { MetaStore } from '../src/game/meta';
 import { BINDING, DEVICES, contextsFor } from '../src/input/bindings';
 import { EYE, Player } from '../src/entities/player';
@@ -162,6 +163,54 @@ describe('the camera applies the field of view', () => {
     const halfH = camera.near * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const halfW = halfH * camera.aspect;
     expect(Math.hypot(camera.near, halfH, halfW)).toBeLessThan(clearance);
+  });
+});
+
+describe('brightness (issue #906): the default by device, the saved value wins, and old records', () => {
+  it('starts at today’s light on a desktop and 15 % brighter on a touch device, through one pure function', () => {
+    expect(defaultBrightness(false)).toBe(0);
+    expect(defaultBrightness(true)).toBe(15);
+  });
+
+  it('uses the device default while nothing was saved, and the saved value once there is one', () => {
+    expect(brightnessOf(loadSettings(memory()), false)).toBe(0);
+    expect(brightnessOf(loadSettings(memory()), true)).toBe(15);
+    expect(brightnessOf(loadSettings(memory(JSON.stringify({ v: 1, fov: 75, brightness: 20 }))), true)).toBe(20);
+    expect(brightnessOf(loadSettings(memory(JSON.stringify({ v: 1, fov: 75, brightness: 20 }))), false)).toBe(20);
+  });
+
+  it('keeps a saved zero on a touch device: the saved value wins over the touch default', () => {
+    expect(brightnessOf(loadSettings(memory(JSON.stringify({ v: 1, fov: 75, brightness: 0 }))), true)).toBe(0);
+  });
+
+  it('reads an old record without the field as no saved value, so the device default applies', () => {
+    const old = loadSettings(memory(JSON.stringify({ v: 1, fov: 85, practiceLight: false })));
+    expect(old.brightness).toBeUndefined();
+    expect(old).toEqual({ ...DEFAULT, fov: 85, practiceLight: false });
+    expect(brightnessOf(old, true)).toBe(15);
+  });
+
+  it('clamps a stored brightness to the range and reads a bad one as no saved value', () => {
+    expect(loadSettings(memory(JSON.stringify({ v: 1, fov: 75, brightness: 80 }))).brightness).toBe(50);
+    expect(loadSettings(memory(JSON.stringify({ v: 1, fov: 75, brightness: -90 }))).brightness).toBe(-50);
+    expect(loadSettings(memory(JSON.stringify({ v: 1, fov: 75, brightness: 'bright' }))).brightness).toBeUndefined();
+    expect(loadSettings(memory(JSON.stringify({ v: 1, fov: 75, brightness: null }))).brightness).toBeUndefined();
+  });
+
+  it('writes the brightness only once it was set, so a record with no change stays as it was', () => {
+    const store = memory();
+    saveSettings({ ...DEFAULT, fov: 90 }, store);
+    expect(JSON.parse(store.value!)).not.toHaveProperty('brightness');
+    saveSettings({ ...DEFAULT, fov: 90, brightness: -25 }, store);
+    expect(JSON.parse(store.value!)).toEqual({ ...DEFAULT, fov: 90, brightness: -25 });
+    expect(loadSettings(store).brightness).toBe(-25);
+  });
+
+  it('steps the bar one notch at a time and stops at the ends of the range', () => {
+    expect(stepBrightness(0, 1)).toBe(5);
+    expect(stepBrightness(15, -1)).toBe(10);
+    expect(stepBrightness(BRIGHTNESS_MAX, 1)).toBe(BRIGHTNESS_MAX);
+    expect(stepBrightness(BRIGHTNESS_MIN, -1)).toBe(BRIGHTNESS_MIN);
   });
 });
 
