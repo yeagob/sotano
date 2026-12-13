@@ -108,6 +108,26 @@ export function keyOpensPhoto(r: PhotoRule): boolean {
   return keyRefusal(r) === 'none';
 }
 
+/** The outer zones whose entering or leaving opens a new photo on the floor the player stands on (issue #899). The sea's port is not one. */
+export const RECHARGE_ZONES: readonly string[] = ['desert', 'ice', 'mountain'];
+
+/**
+ * A change of the outer zone the player stands in (`exteriorMapZone`; null out of any) recharges the floor's photo when it
+ * enters or leaves one of the recharge zones (issue #899). Staying in one zone recharges nothing, and neither does a change
+ * that touches none of them (the port, the open land).
+ */
+export function zoneChangeRecharges(from: string | null, to: string | null): boolean {
+  if (from === to) return false;
+  return (from !== null && RECHARGE_ZONES.includes(from)) || (to !== null && RECHARGE_ZONES.includes(to));
+}
+
+/** Frees the floor's photo in `spent` when the zone change recharges it, so the player may take one more there (issue #899). */
+export function rechargeOnZoneChange(spent: Set<number>, floor: number, from: string | null, to: string | null): boolean {
+  if (!zoneChangeRecharges(from, to) || !spent.has(floor)) return false;
+  spent.delete(floor);
+  return true;
+}
+
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 /** One photo of the album as the store or a save file holds it, or null when it is not a valid photo. */

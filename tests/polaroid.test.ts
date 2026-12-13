@@ -16,6 +16,7 @@ import {
   freeSlot, keyOpensPhoto, keyRefusal, panelFull, parsePhotos, photoBoardBlocks, photoBoardMount, polaroidGranted, polaroidSpot,
   removePhoto, serializePhotos, slotCell, tollOpensPhoto, viewfinderRect, type PhotoCache,
   ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom, photoFov, zoomedFov, PRINT_SCALE,
+  rechargeOnZoneChange, zoneChangeRecharges,
 } from '../src/game/polaroid';
 import { boardPx, nearestPrint, photoBoardPx, printAt, printFrame, printHit } from '../src/render/photo-board';
 import { buildRun } from './helpers';
@@ -186,6 +187,62 @@ describe('photo mode opens at each toll but the Roots floor', () => {
     expect(BINDING.erase.gamepad.buttons?.length).toBe(1);
     expect(BINDING.erase.touch.control).toBe('menuButton');
     expect(BINDING.cast.keyboard.mouse).toEqual([0]);
+  });
+});
+
+describe('a change of biome gives the floor\'s photo back (issue #899)', () => {
+  it('entering or leaving the desert, the ice or the mountain recharges the photo, in both directions', () => {
+    for (const zone of ['desert', 'ice', 'mountain']) {
+      const spent = new Set([3]);
+      expect(keyRefusal(rule({ spent }))).toBe('spent');
+      expect(rechargeOnZoneChange(spent, 3, null, zone), `entering ${zone}`).toBe(true);
+      expect(keyOpensPhoto(rule({ spent }))).toBe(true);
+      expect(tollOpensPhoto(rule({ spent }))).toBe(true);
+      spent.add(3);
+      expect(rechargeOnZoneChange(spent, 3, zone, null), `leaving ${zone}`).toBe(true);
+      expect(keyRefusal(rule({ spent }))).toBe('none');
+    }
+  });
+
+  it('moving from one recharge zone to another recharges too', () => {
+    const spent = new Set([3]);
+    expect(rechargeOnZoneChange(spent, 3, 'desert', 'ice')).toBe(true);
+    spent.add(3);
+    expect(rechargeOnZoneChange(spent, 3, 'ice', 'mountain')).toBe(true);
+    spent.add(3);
+    expect(rechargeOnZoneChange(spent, 3, 'mountain', 'desert')).toBe(true);
+    expect(keyRefusal(rule({ spent }))).toBe('none');
+  });
+
+  it('staying in one biome recharges nothing: the photo stays spent', () => {
+    for (const zone of [null, 'desert', 'ice', 'mountain', 'port']) {
+      const spent = new Set([3]);
+      expect(rechargeOnZoneChange(spent, 3, zone, zone), `staying in ${zone}`).toBe(false);
+      expect(keyRefusal(rule({ spent }))).toBe('spent');
+    }
+  });
+
+  it('a change that touches none of the three (the port, the open land) recharges nothing', () => {
+    for (const [from, to] of [[null, 'port'], ['port', null], ['port', 'port']] as const) {
+      const spent = new Set([3]);
+      expect(zoneChangeRecharges(from, to), `${from} to ${to}`).toBe(false);
+      expect(rechargeOnZoneChange(spent, 3, from, to)).toBe(false);
+      expect(keyRefusal(rule({ spent }))).toBe('spent');
+    }
+  });
+
+  it('only the floor the player stands on is recharged; the other spent floors stay spent', () => {
+    const spent = new Set([3, 4]);
+    expect(rechargeOnZoneChange(spent, 3, 'desert', null)).toBe(true);
+    expect(keyRefusal(rule({ floor: 3, spent }))).toBe('none');
+    expect(keyRefusal(rule({ floor: 4, spent }))).toBe('spent');
+  });
+
+  it('a floor with no photo spent gives nothing back, and a full wall takes no photo even when recharged', () => {
+    expect(rechargeOnZoneChange(new Set<number>(), 3, null, 'ice')).toBe(false);
+    const full = new Set([3]);
+    expect(rechargeOnZoneChange(full, 3, null, 'ice')).toBe(true);
+    expect(keyRefusal(rule({ spent: full, cache: filled(MAX_PHOTOS) }))).toBe('full');
   });
 });
 

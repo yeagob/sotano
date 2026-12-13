@@ -147,7 +147,7 @@ import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
 import { boardPx, nearestPrint, PhotoBoard, photoBoardPx } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
-import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
+import { clampZoom, keyRefusal, keyOpensPhoto, rechargeOnZoneChange, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
 import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
@@ -955,6 +955,8 @@ export class Game {
   /** Where the board hangs (photoBoardMount), for a shot's point on the wall to find its print (#500). */
   private photoMount: { x: number; y: number; w: number; h: number } | null = null;
   private photoSpent = new Set<number>();
+  /** The outer zone of the last frame of this run, for the camera's recharge on a change of biome (issue #899); undefined until the first frame, so a run that opens in a zone recharges nothing. */
+  private photoZone: string | null | undefined = undefined;
   /** The full-screen photo's zoom keys repeat while held: the seconds until the next step (issue #529). */
   private viewZoomT = 0;
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
@@ -1212,6 +1214,7 @@ export class Game {
     this.photoBlocks = [];
     this.photoMount = null;
     this.photoSpent.clear();
+    this.photoZone = undefined;
     this.leavePhoto();
     // the walls exist before floor 0 is carved: the page the run starts on decides its layout (EASY-LAYOUT §7)
     this.roots = openRoots(sandbox !== null, {
@@ -9397,6 +9400,9 @@ export class Game {
     }
     // the Outer Void's secret zones are floors of the percentage: the first time the body stands in one (COMPLETION §2)
     const zone = this.exteriorMapZone();
+    // entering or leaving the desert, the ice or the mountain gives the floor's photo back (issue #899; polaroid.ts)
+    if (this.photoZone !== undefined) rechargeOnZoneChange(this.photoSpent, this.photoFloor(), this.photoZone, zone);
+    this.photoZone = zone;
     if (zone !== this.outerZoneNow) { this.outerZoneNow = zone; if (zone) this.firstTime('floors', `outer.${zone}`); }
     // a body that drops past several floors (a dug way down) counts each one in turn, as a normal descent does (OUTER-VOID.md)
     for (let k = this.maxDepth + 1; k <= band; k++) this.enterFloor(k, b);
