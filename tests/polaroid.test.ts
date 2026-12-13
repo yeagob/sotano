@@ -16,7 +16,7 @@ import {
   freeSlot, keyOpensPhoto, keyRefusal, panelFull, parsePhotos, photoBoardBlocks, photoBoardMount, polaroidGranted, polaroidSpot,
   removePhoto, serializePhotos, slotCell, tollOpensPhoto, viewfinderRect, type PhotoCache,
   ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, clampZoom, photoFov, zoomedFov, PRINT_SCALE,
-  rechargeOnZoneChange, zoneChangeRecharges,
+  rechargeOnZoneChange, zoneChangeRecharges, cameraLedState,
 } from '../src/game/polaroid';
 import { boardPx, nearestPrint, photoBoardPx, printAt, printFrame, printHit } from '../src/render/photo-board';
 import { buildRun } from './helpers';
@@ -222,13 +222,19 @@ describe('a change of biome gives the floor\'s photo back (issue #899)', () => {
     }
   });
 
-  it('a change that touches none of the three (the port, the open land) recharges nothing', () => {
-    for (const [from, to] of [[null, 'port'], ['port', null], ['port', 'port']] as const) {
+  it('any other change of place recharges too: the port, the open land, the sky, the dimension, a teleport', () => {
+    for (const [from, to] of [[null, 'port'], ['port', null], ['dungeon:desert', 'dungeon:port'], ['dungeon:', 'sky:'], ['dungeon:', 'dimension:'], ['dimension:', 'dungeon:']] as const) {
       const spent = new Set([3]);
-      expect(zoneChangeRecharges(from, to), `${from} to ${to}`).toBe(false);
-      expect(rechargeOnZoneChange(spent, 3, from, to)).toBe(false);
-      expect(keyRefusal(rule({ spent }))).toBe('spent');
+      expect(zoneChangeRecharges(from, to), `${from} to ${to}`).toBe(true);
+      expect(rechargeOnZoneChange(spent, 3, from, to), `${from} to ${to}`).toBe(true);
+      expect(keyRefusal(rule({ spent }))).toBe('none');
     }
+  });
+
+  it('a realm change that stays in the same zone recharges nothing', () => {
+    const spent = new Set([3]);
+    expect(rechargeOnZoneChange(spent, 3, 'dungeon:desert', 'dungeon:desert')).toBe(false);
+    expect(keyRefusal(rule({ spent }))).toBe('spent');
   });
 
   it('only the floor the player stands on is recharged; the other spent floors stay spent', () => {
@@ -243,6 +249,29 @@ describe('a change of biome gives the floor\'s photo back (issue #899)', () => {
     const full = new Set([3]);
     expect(rechargeOnZoneChange(full, 3, null, 'ice')).toBe(true);
     expect(keyRefusal(rule({ spent: full, cache: filled(MAX_PHOTOS) }))).toBe('full');
+  });
+});
+
+describe('the camera\'s charge light follows the camera (issue #899)', () => {
+  it('is shown only while the camera is held', () => {
+    expect(cameraLedState(rule({ held: false })).shown).toBe(false);
+    expect(cameraLedState(rule({ held: true })).shown).toBe(true);
+  });
+
+  it('is lit while a photo can be taken on this floor, and unlit once it is spent or the wall is full', () => {
+    expect(cameraLedState(rule()).lit).toBe(true);
+    expect(cameraLedState(rule({ spent: new Set([3]) })).lit).toBe(false);
+    expect(cameraLedState(rule({ cache: filled(MAX_PHOTOS) })).lit).toBe(false);
+    expect(cameraLedState(rule({ held: false })).lit).toBe(false);
+  });
+
+  it('follows a recharge: the light goes out when the photo is spent and lights again on a change of zone', () => {
+    const spent = new Set<number>();
+    expect(cameraLedState(rule({ spent })).lit).toBe(true);
+    spent.add(3);
+    expect(cameraLedState(rule({ spent })).lit).toBe(false);
+    expect(rechargeOnZoneChange(spent, 3, 'dungeon:desert', 'sky:')).toBe(true);
+    expect(cameraLedState(rule({ spent })).lit).toBe(true);
   });
 });
 

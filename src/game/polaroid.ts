@@ -108,24 +108,28 @@ export function keyOpensPhoto(r: PhotoRule): boolean {
   return keyRefusal(r) === 'none';
 }
 
-/** The outer zones whose entering or leaving opens a new photo on the floor the player stands on (issue #899). The sea's port is not one. */
-export const RECHARGE_ZONES: readonly string[] = ['desert', 'ice', 'mountain'];
-
 /**
- * A change of the outer zone the player stands in (`exteriorMapZone`; null out of any) recharges the floor's photo when it
- * enters or leaves one of the recharge zones (issue #899). Staying in one zone recharges nothing, and neither does a change
- * that touches none of them (the port, the open land).
+ * A change of place recharges the floor's photo (issue #899, owner decision: teleports and realm changes count too). The
+ * place is the realm the body is in together with its outer zone (`exteriorMapZone`; null out of any). Staying in one
+ * place recharges nothing.
  */
 export function zoneChangeRecharges(from: string | null, to: string | null): boolean {
-  if (from === to) return false;
-  return (from !== null && RECHARGE_ZONES.includes(from)) || (to !== null && RECHARGE_ZONES.includes(to));
+  return from !== to;
 }
 
-/** Frees the floor's photo in `spent` when the zone change recharges it, so the player may take one more there (issue #899). */
+/** Frees the floor's photo in `spent` when the change of place recharges it, so the player may take one more (issue #899). */
 export function rechargeOnZoneChange(spent: Set<number>, floor: number, from: string | null, to: string | null): boolean {
   if (!zoneChangeRecharges(from, to) || !spent.has(floor)) return false;
   spent.delete(floor);
   return true;
+}
+
+/**
+ * The camera's charge light (issue #899): shown while the camera is held, lit while it can take a photo on this floor
+ * (not spent, and the wall not full). It is drawn without any text.
+ */
+export function cameraLedState(r: PhotoRule): { shown: boolean; lit: boolean } {
+  return { shown: r.held, lit: keyOpensPhoto(r) };
 }
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
