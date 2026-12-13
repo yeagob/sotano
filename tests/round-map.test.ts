@@ -152,6 +152,21 @@ describe('which map shows (Game.roundMap)', () => {
     expect(game(tree.cx + TREE_STORIES[0].r + 6, tree.range(0)[0] + 3, tree.cz + 0.5).roundMap()).toBe('grid');
   });
 
+  it('height alone never shows the tree: a high jump in the forest keeps the surface map (issue #893)', () => {
+    // a forest point between the tree and the desert, far beyond the trunk and the branches' balls
+    const fx = tree.cx + 0.5, fz = tree.cz + 70.5;
+    for (const i of [1, 2, 3, 4]) {
+      const [y0] = tree.range(i);
+      expect(game(fx, y0 + 1, fz).roundMap(), TREE_STORIES[i].key).toBe('grid');
+      const g: any = game(fx, y0 + 1, fz);
+      g.floors = new Map();
+      expect(g.starMap().kind, TREE_STORIES[i].key).toBe('crown');
+    }
+    // the same height inside the trunk still shows the story's map
+    const inside = game(tree.cx + 0.5, tree.range(1)[0] + 1, tree.cz + 0.5).roundMap();
+    expect(inside !== 'grid' && inside !== null && inside.level.at).toBe(1);
+  });
+
   it('in the sky: the deck and the halls have their map, Totality none', () => {
     const g: any = game(0, 0, 0);
     g.realm = 'sky';

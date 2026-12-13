@@ -199,6 +199,11 @@ export function roundPx(m: RoundMap, x: number, z: number): [number, number] {
 }
 
 /** Where the player's arrow goes: the body's place, held inside the disc when it stands beyond the map's reach. */
+/** Whether (x, z) lies within the blocks the map reaches: outside it the body is not in the mapped level (issue #893). */
+export function roundMapCovers(m: RoundMap, x: number, z: number): boolean {
+  return Math.hypot(x - m.cx, z - m.cz) <= m.reach;
+}
+
 export function roundHere(m: RoundMap, x: number, z: number): [number, number] {
   const c = ROUND_MAP.disc / 2;
   const [px, py] = roundPx(m, x, z);
