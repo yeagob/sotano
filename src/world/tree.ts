@@ -393,7 +393,7 @@ export class GiantTree {
       this.w.writeBlock(k, m); // a generation write: it forgets a logged index it overwrites, even an equal one
       if (old === m) return;
       if (m !== AIR && old === AIR) this.voxels++;
-      this.w.elem[k] = 0;
+      this.w.elemPut(k, 0);
     };
     const fy = this.base + s.y0 + (i === 0 ? 0 : 2), ceil = this.base + s.y0 + s.h - 1;
     if (s.r > 0) this.trunk(i, put, fy, ceil, rng);
@@ -507,7 +507,7 @@ export class GiantTree {
       if (!this.w.inside(x, y, z)) continue;
       const k = this.w.idx(x, y, z);
       this.w.writeBlock(k, AIR); // a generation write: it forgets a logged index it overwrites
-      this.w.elem[k] = y === top ? elemByte(EL_WATER, SOURCE) : elemByte(EL_WATER, SOURCE, true);
+      this.w.elemPut(k, y === top ? elemByte(EL_WATER, SOURCE) : elemByte(EL_WATER, SOURCE, true));
     }
     const xs = cols.map(c => c[0]), zs = cols.map(c => c[1]);
     this.waters.push({ x0: Math.min(...xs) - 1, y0: fy - 1, z0: Math.min(...zs) - 1, x1: Math.max(...xs) + 1, y1: top, z1: Math.max(...zs) + 1 });

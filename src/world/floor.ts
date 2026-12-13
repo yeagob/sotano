@@ -313,7 +313,7 @@ function fillSea(w: VoxelWorld) {
     const i = w.idx(x, y, z);
     if (w.generatedAt(i) === MAT.bedrock || w.generatedAt(i) === AIR) continue;
     w.writeBlock(i, AIR);
-    w.elem[i] = src;
+    w.elemPut(i, src);
   }
 }
 
@@ -621,7 +621,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
           const m = ls.m === MAT.brick ? pal.trim : zoned(ls.m, k);
           w.writeBlock(w.idx(x, ly, z), mood === 'reinforced' ? hardened(m) : m);
         }
-        else if (lc === 'f') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_FIRE);
+        else if (lc === 'f') w.elemPut(w.idx(x, ly, z), elemByteOf(EL_FIRE));
       }
       if (DECOR_CHARS.has(ch)) {
         // decor slot: rolled in row order from the room's own layout fork
@@ -891,7 +891,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   if (k === LAST_FLOOR) {
     for (let y = 0; y <= SURFACE_Y + LAVA_TOP; y++) for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
       const i = w.idx(x, y, z);
-      if (w.generatedAt(i) !== AIR) w.elem[i] = 0;
+      if (w.generatedAt(i) !== AIR) w.elemPut(i, 0);
     }
   }
   if (hole?.shape === 'circle') dressCentralTemple(w, rooms.find(r => r.id === hole.room)!, hole);
@@ -944,7 +944,7 @@ export function carveInterior(w: VoxelWorld, t: RoomTemplate, x0: number, y0: nu
       const lc = cellAt({ ...t, rows: layer.rows }, col, row, flipX, flipZ), ly = y0 + layer.y;
       const ls = CELL_STACK[lc];
       if (ls) w.writeBlock(w.idx(x, ly, z), mood === 'reinforced' ? hardened(zoned(ls.m, k)) : zoned(ls.m, k));
-      else if (lc === 'f') w.elem[w.idx(x, ly, z)] = elemByteOf(EL_FIRE);
+      else if (lc === 'f') w.elemPut(w.idx(x, ly, z), elemByteOf(EL_FIRE));
     }
     if (DECOR_CHARS.has(ch)) {
       // decor slot: rolled in row order from the room's own layout fork
@@ -1019,7 +1019,7 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
     const byTile = new Map<number, number[]>();
     for (const i of roots) {
       const x = i % w.sx, y = Math.floor(i / w.sx) % w.sy, z = Math.floor(i / plane);
-      if (y < y0 || y > top || !inRoom(x, z) || w.generatedAt(i) !== AIR || w.elem[i]) continue;
+      if (y < y0 || y > top || !inRoom(x, z) || w.generatedAt(i) !== AIR || w.elemAtIndex(i)) continue;
       const t = x - x0 + (z - z0) * RW;
       (byTile.get(t) ?? byTile.set(t, []).get(t)!).push(i);
     }
@@ -1079,7 +1079,7 @@ function rootsThroughRooms(w: VoxelWorld, rooms: readonly RoomInfo[], doors: rea
       const low = cells.some(i => Math.floor(i / w.sx) % w.sy < y0 + ROOT_HEADROOM);
       // a tile with water, lava or a flame in its column (a pool dug into the floor too) is never filled
       let wet = false;
-      for (let y = y0 - 2; y < y0 + height && !wet; y++) wet = w.inside(x, y, z) && !!w.elem[w.idx(x, y, z)];
+      for (let y = y0 - 2; y < y0 + height && !wet; y++) wet = w.inside(x, y, z) && !!w.elemAtIndex(w.idx(x, y, z));
       let full = low && walk[t] && !guard[t] && !wet && budget > 0;
       if (full) {
         blocked[t] = 1;
@@ -1288,12 +1288,12 @@ function carveElement(w: VoxelWorld, x: number, y0: number, z: number, el: { el:
     const i = w.idx(x, y0 - d, z);
     // the ninth circle is frozen: its pools are ice (solid, slippery, breakable), never water
     // (only its surface: the water stays liquid under the ice, review levels L4–L6 point 9)
-    if (frozen && el.el === 'water' && d === 1) { w.writeBlock(i, MAT.ice); w.elem[i] = 0; continue; }
+    if (frozen && el.el === 'water' && d === 1) { w.writeBlock(i, MAT.ice); w.elemPut(i, 0); continue; }
     w.writeBlock(i, AIR);
-    w.elem[i] = el.el && el.el !== 'fire' ? elemByteOf(EL_ID[el.el]) : 0;
+    w.elemPut(i, el.el && el.el !== 'fire' ? elemByteOf(EL_ID[el.el]) : 0);
   }
   if (el.depth >= 2) w.writeBlock(w.idx(x, y0 - el.depth - 1, z), lining);
-  if (el.el === 'fire') w.elem[w.idx(x, y0, z)] = elemByteOf(EL_FIRE);
+  if (el.el === 'fire') w.elemPut(w.idx(x, y0, z), elemByteOf(EL_FIRE));
 }
 
 const LAVA_ROWS = [-5, -4];
@@ -1308,7 +1308,7 @@ function carveLavaBelow(w: VoxelWorld, rng: Rng, y0: number, lava: NonNullable<L
     if (x < 1 || z < 1 || x > w.sx - 2 || z > w.sz - 2 || w.genGet(x, y, z) === AIR || w.genGet(x, y, z) === MAT.bedrock || nearShaft(x, z)) return;
     const i = w.idx(x, y, z);
     w.writeBlock(i, AIR);
-    w.elem[i] = elemByteOf(EL_LAVA);
+    w.elemPut(i, elemByteOf(EL_LAVA));
     w.markDirty(x, y, z);
   };
   for (let z0 = 1; z0 < w.sz - 1; z0 += LAVA_PATCH) for (let x0 = 1; x0 < w.sx - 1; x0 += LAVA_PATCH) {
@@ -1426,12 +1426,12 @@ function fillShell(w: VoxelWorld, x: number, y0: number, z: number, y1: number, 
     const i = w.idx(x, y, z);
     const shell = w.generatedAt(i) === MAT.rootbark ? MAT.rootbark : material;
     w.writeBlock(i, shell);
-    w.elem[i] = 0;
+    w.elemPut(i, 0);
   }
 }
 
 /** Fills a box with a material; it also clears the element layer (a carved wall holds no water). */
 function fillBox(w: VoxelWorld, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, m: number) {
   for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++)
-    if (w.inside(x, y, z)) { const i = w.idx(x, y, z); w.writeBlock(i, m); w.elem[i] = 0; }
+    if (w.inside(x, y, z)) { const i = w.idx(x, y, z); w.writeBlock(i, m); w.elemPut(i, 0); }
 }

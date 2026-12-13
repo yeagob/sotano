@@ -44,11 +44,12 @@ const ROOTS_FROM = floorY(0) - 6, ROOTS_TO = floorY(0) + ROOM_H + 8;
 function hashHeights(w: VoxelWorld, from: number, to: number): number {
   let h = 0x811c9dc5;
   const mix = (v: number) => { h = Math.imul(h ^ v, 0x01000193) >>> 0; };
+  const elem = w.elemSnapshot();
   for (let y = Math.max(0, from); y < Math.min(w.sy, to); y++) {
     for (let z = 0; z < w.sz; z++) for (let x = 0; x < w.sx; x++) {
       const i = w.idx(x, y, z);
       mix(w.data[i]);
-      mix(w.elem[i]);
+      mix(elem[i]);
     }
   }
   return h;

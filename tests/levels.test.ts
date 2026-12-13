@@ -79,7 +79,8 @@ describe('levels: rooms with height and elements', () => {
   it('no element ever sits inside a block', () => {
     const { w } = carveAll(7, templates);
     let bad = 0;
-    for (let i = 0; i < w.data.length; i++) if (w.elem[i] && w.data[i] !== AIR) bad++;
+    const elem = w.elemSnapshot();
+    for (let i = 0; i < w.data.length; i++) if (elem[i] && w.data[i] !== AIR) bad++;
     expect(bad).toBe(0);
   });
 

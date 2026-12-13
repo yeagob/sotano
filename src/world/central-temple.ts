@@ -11,7 +11,7 @@ export function dressCentralTemple(w: VoxelWorld, room: RoomInfo, hole: Hole) {
   const put = (x: number, y: number, z: number, material: number) => {
     const i = w.idx(centreX + x, room.y0 + y, centreZ + z);
     w.writeBlock(i, material);
-    w.elem[i] = 0;
+    w.elemPut(i, 0);
   };
   const radius = hole.size / 2;
   for (let z = -12; z <= 12; z++) for (let x = -21; x <= 21; x++) {
@@ -117,7 +117,7 @@ export function prepareTempleLanding(w: VoxelWorld, start: RoomInfo) {
     for (let y = -1; y < 5; y++) {
       const i = w.idx(cx + x, start.y0 + y, cz + z);
       w.writeBlock(i, y < 0 ? MAT.flagstone : AIR);
-      w.elem[i] = 0;
+      w.elemPut(i, 0);
     }
   }
 }

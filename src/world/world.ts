@@ -13,8 +13,10 @@ export const CHUNK = 16;
 export class VoxelWorld implements VoxelSpace {
   readonly data: Uint8Array;
   /** Elements (docs/architecture/ELEMENTS.md §9.1): one byte per voxel (content/elements.ts), 0 = none.
-   *  A cell holding an element is air in `data`, so nothing that asks `solid()` sees it. */
-  readonly elem: Uint8Array;
+   *  Stored in CHUNK³ blocks, each allocated only when an element is first written there (null reads as 0), so a
+   *  world with few elements costs little (read them with `elemAt` / `elemAtIndex`, write them with `setElemByte` or,
+   *  for raw generation writes, `elemPut`). A cell holding an element is air in `data`, so nothing that asks `solid()` sees it. */
+  private readonly elemBlocks: (Uint8Array | null)[];
   /** Called after any block or element change (the element scheduler wakes the cell). */
   onChange: ((x: number, y: number, z: number) => void) | null = null;
   /** Remaining HP of damaged blocks (only the ones that were hit). Key = voxel index. */
@@ -42,8 +44,8 @@ export class VoxelWorld implements VoxelSpace {
 
   constructor(readonly sx: number, readonly sy: number, readonly sz: number) {
     this.data = new Uint8Array(sx * sy * sz);
-    this.elem = new Uint8Array(sx * sy * sz);
     this.ncx = Math.ceil(sx / CHUNK); this.ncy = Math.ceil(sy / CHUNK); this.ncz = Math.ceil(sz / CHUNK);
+    this.elemBlocks = new Array(this.ncx * this.ncy * this.ncz).fill(null);
   }
 
   /** Starts recording play's writes: from now on every block write made by play is logged. */
@@ -149,7 +151,7 @@ export class VoxelWorld implements VoxelSpace {
     return this.data[i];
   }
   /** The element byte at a voxel index (no bounds check). */
-  elemAtIndex(i: number): number { return this.elem[i]; }
+  elemAtIndex(i: number): number { const [x, y, z] = this.coords(i); return this.elemAt(x, y, z); }
 
   get(x: number, y: number, z: number): number {
     if (this.inside(x, y, z)) return this.data[this.idx(x, y, z)];
@@ -182,7 +184,7 @@ export class VoxelWorld implements VoxelSpace {
    *  `set` after the write itself, shared with the replay of the log. */
   private settle(x: number, y: number, z: number, i: number, m: number) {
     // a solid block displaces whatever element was there
-    if (m !== AIR && this.elem[i]) { this.elem[i] = 0; this.elemVersion++; this.markElemDirty(x, y, z); }
+    if (m !== AIR && this.elemOf(x, y, z)) { this.elemWrite(x, y, z, 0); this.elemVersion++; this.markElemDirty(x, y, z); }
     this.damaged.delete(i);
     this.version++;
     this.markDirty(x, y, z);
@@ -194,8 +196,60 @@ export class VoxelWorld implements VoxelSpace {
 
   /** The element byte at a cell, 0 outside the world. */
   elemAt(x: number, y: number, z: number): number {
-    if (this.inside(x, y, z)) return this.elem[this.idx(x, y, z)];
+    if (this.inside(x, y, z)) return this.elemOf(x, y, z);
     return this.terrain && y >= 0 && y < this.sy ? this.terrain.elemAt(x, y, z) : 0;
+  }
+
+  /** The element byte of a cell inside the array (no bounds check). */
+  private elemOf(x: number, y: number, z: number): number {
+    const b = this.elemBlocks[this.elemChunkId(x, y, z)];
+    return b ? b[this.elemLocal(x, y, z)] : 0;
+  }
+
+  /** Writes an element byte into a cell inside the array; a zero into a block that was never allocated does nothing. */
+  private elemWrite(x: number, y: number, z: number, v: number) {
+    const c = this.elemChunkId(x, y, z);
+    let b = this.elemBlocks[c];
+    if (!b) { if (!v) return; b = new Uint8Array(CHUNK * CHUNK * CHUNK); this.elemBlocks[c] = b; }
+    b[this.elemLocal(x, y, z)] = v;
+  }
+
+  private elemChunkId(x: number, y: number, z: number): number {
+    return Math.floor(x / CHUNK) + this.ncx * (Math.floor(y / CHUNK) + this.ncy * Math.floor(z / CHUNK));
+  }
+
+  private elemLocal(x: number, y: number, z: number): number {
+    return (x % CHUNK) + CHUNK * ((y % CHUNK) + CHUNK * (z % CHUNK));
+  }
+
+  /** Raw element write at a voxel index, for generation (no dirty mark, no change hook): the same storage rule as
+   *  `setElemByte`, which also marks the chunk and calls `onChange`. */
+  elemPut(i: number, v: number): void {
+    const [x, y, z] = this.coords(i);
+    this.elemWrite(x, y, z, v);
+  }
+
+  /** A dense copy of the whole element layer, one byte per voxel in `idx` order (for tests and checks; it allocates
+   *  the full volume). */
+  elemSnapshot(): Uint8Array {
+    const out = new Uint8Array(this.sx * this.sy * this.sz);
+    for (let c = 0; c < this.elemBlocks.length; c++) {
+      const b = this.elemBlocks[c];
+      if (!b) continue;
+      const cx = c % this.ncx, cy = Math.floor(c / this.ncx) % this.ncy, cz = Math.floor(c / (this.ncx * this.ncy));
+      for (let lz = 0; lz < CHUNK; lz++) for (let ly = 0; ly < CHUNK; ly++) for (let lx = 0; lx < CHUNK; lx++) {
+        const x = cx * CHUNK + lx, y = cy * CHUNK + ly, z = cz * CHUNK + lz;
+        if (x < this.sx && y < this.sy && z < this.sz) out[this.idx(x, y, z)] = b[lx + CHUNK * (ly + CHUNK * lz)];
+      }
+    }
+    return out;
+  }
+
+  /** Bytes the element layer holds now: the allocated blocks, CHUNK³ each. */
+  elemBytes(): number {
+    let n = 0;
+    for (const b of this.elemBlocks) if (b) n += b.byteLength;
+    return n;
   }
 
   /** Puts an element in an air cell (kind 0 clears it). Ignored inside solid blocks. */
@@ -206,10 +260,11 @@ export class VoxelWorld implements VoxelSpace {
   setElemByte(x: number, y: number, z: number, v: number) {
     if (!this.inside(x, y, z)) return;
     const i = this.idx(x, y, z);
-    if (this.elem[i] === v || (v && this.data[i] !== AIR)) return;
+    const was = this.elemOf(x, y, z);
+    if (was === v || (v && this.data[i] !== AIR)) return;
     // light sources (lava, fire) coming or going re-bake the warm glow on the blocks around them
-    if (glows(this.elem[i]) !== glows(v)) this.markDirty(x, y, z);
-    this.elem[i] = v;
+    if (glows(was) !== glows(v)) this.markDirty(x, y, z);
+    this.elemWrite(x, y, z, v);
     this.elemVersion++;
     this.markElemDirty(x, y, z);
     this.onChange?.(x, y, z);
@@ -278,10 +333,26 @@ export class VoxelWorld implements VoxelSpace {
     const P = CHUNK + 2;
     const out = new Uint8Array(P * P * P);
     const x0 = cx * CHUNK - 1, y0 = cy * CHUNK - 1, z0 = cz * CHUNK - 1;
-    const src = elem ? this.elem : this.data;
-    for (let z = 0; z < P; z++) for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
-      const wx = x0 + x, wy = y0 + y, wz = z0 + z;
-      out[x + P * (y + P * z)] = this.inside(wx, wy, wz) ? src[this.idx(wx, wy, wz)] : elem ? this.elemAt(wx, wy, wz) : this.get(wx, wy, wz);
+    if (!elem) {
+      for (let z = 0; z < P; z++) for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) {
+        const wx = x0 + x, wy = y0 + y, wz = z0 + z;
+        out[x + P * (y + P * z)] = this.inside(wx, wy, wz) ? this.data[this.idx(wx, wy, wz)] : this.get(wx, wy, wz);
+      }
+      return out;
+    }
+    // the element layer, copied a run at a time: each run lies in one stored block and inside the array (cells
+    // outside the array come from the terrain's formula, one at a time)
+    for (let z = 0; z < P; z++) for (let y = 0; y < P; y++) {
+      const wy = y0 + y, wz = z0 + z, row = P * (y + P * z);
+      let x = 0;
+      while (x < P) {
+        const wx = x0 + x;
+        if (!this.inside(wx, wy, wz)) { out[row + x] = this.elemAt(wx, wy, wz); x++; continue; }
+        const end = Math.min(P, x + (CHUNK - (wx % CHUNK)), x + (this.sx - wx));
+        const b = this.elemBlocks[this.elemChunkId(wx, wy, wz)];
+        if (b) { const l = this.elemLocal(wx, wy, wz); out.set(b.subarray(l, l + (end - x)), row + x); }
+        x = end;
+      }
     }
     return out;
   }

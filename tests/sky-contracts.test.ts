@@ -388,7 +388,7 @@ describe('far views: the Earth and the Sun in view (SKY.md §11)', () => {
 function adapt(w: VoxelWorld): VoxelSpace {
   return Object.assign(w, {
     getAt: (i: number) => w.data[i],
-    elemAtIndex: (i: number) => w.elem[i],
+    elemAtIndex: (i: number) => w.elemAt(i % w.sx, Math.floor(i / w.sx) % w.sy, Math.floor(i / (w.sx * w.sy))),
     coords: (i: number): [number, number, number] => [i % w.sx, Math.floor(i / w.sx) % w.sy, Math.floor(i / (w.sx * w.sy))],
   });
 }

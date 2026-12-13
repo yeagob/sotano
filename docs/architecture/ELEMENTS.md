@@ -165,7 +165,7 @@ stay in E1/E5–E7. This section replaces E0, E2–E4 where it differs from §2�
 
 ### 9.1 One element layer, not fluid materials
 
-`VoxelWorld.elem: Uint8Array`, one byte per voxel. *As built (review point 2):* bits 6–7 kind, bit 5 falling, bits 0–3 level; helpers `elemByte`, `elemKind`, `elemLevel`, `isFalling`, `isSource`, `fluidHeight` in [`content/elements.ts`](../../src/content/elements.ts).
+The element layer is one byte per voxel, stored in 16³ blocks: `VoxelWorld` allocates a block only where an element is written (a zero into an empty block does nothing), so a world with few elements costs little. Read with `elemAt` and `elemAtIndex`; write with `setElemByte`, or with `elemPut` for raw generation writes; `elemSnapshot` gives a dense copy for tests. *As built (review point 2):* bits 6–7 kind, bit 5 falling, bits 0–3 level; helpers `elemByte`, `elemKind`, `elemLevel`, `isFalling`, `isSource`, `fluidHeight` in [`content/elements.ts`](../../src/content/elements.ts).
 
 | kind | Name | level |
 |---|---|---|

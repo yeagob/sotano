@@ -20,7 +20,7 @@ function setup(opts: Partial<ElementHost> = {}) {
   return { w, sim: new ElementSim(w, host) };
 }
 const run = (sim: ElementSim, ticks: number) => { for (let i = 0; i < ticks; i++) sim.step(); };
-const count = (w: VoxelWorld, kind: number) => { let n = 0; for (const b of w.elem) if (elemKind(b) === kind) n++; return n; };
+const count = (w: VoxelWorld, kind: number) => { let n = 0; for (const b of w.elemSnapshot()) if (elemKind(b) === kind) n++; return n; };
 
 describe('elements: flow', () => {
   it('water spreads a bounded distance from a source and settles', () => {

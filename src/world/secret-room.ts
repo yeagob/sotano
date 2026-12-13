@@ -63,7 +63,7 @@ export function carveSecretRoom(w: VoxelWorld, k: number, gx: number, gz: number
     const inside = x >= x0 && x < x0 + SECRET_W && z >= z0 && z < z0 + SECRET_D && y >= y0 && y < y0 + SECRET_H;
     const i = w.idx(x, y, z);
     w.writeBlock(i, inside ? AIR : y === y0 - 1 ? floor : wall);
-    w.elem[i] = 0;
+    w.elemPut(i, 0);
   }
   // the frame: across the middle of the chamber, its opening two wide and three high
   const px = x0 + ((SECRET_W - PORTAL_W) >> 1), pz = z0 + (SECRET_D >> 1);

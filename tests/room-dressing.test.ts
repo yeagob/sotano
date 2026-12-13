@@ -39,11 +39,11 @@ describe('room dressing plan', () => {
 
   it('never writes a block: the world is the same after planning', () => {
     const run = buildRun(SEEDS[1]!, FLOORS);
-    const before = run.w.data.slice(), elemBefore = run.w.elem.slice();
+    const before = run.w.data.slice(), elemBefore = run.w.elemSnapshot();
     for (const f of run.floors) for (const r of f.rooms) planRoomDressing(r, run.w);
     // compare bytes (a deep equality on millions of voxels is too slow for a test)
     expect(Buffer.compare(Buffer.from(run.w.data.buffer), Buffer.from(before.buffer))).toBe(0);
-    expect(Buffer.compare(Buffer.from(run.w.elem.buffer), Buffer.from(elemBefore.buffer))).toBe(0);
+    expect(Buffer.compare(Buffer.from(run.w.elemSnapshot().buffer), Buffer.from(elemBefore.buffer))).toBe(0);
   });
 
   it('hangs every torch away from the corners of a wall, with solid wall behind and open floor in front', () => {

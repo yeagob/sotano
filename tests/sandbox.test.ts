@@ -40,7 +40,7 @@ describe('sandbox', () => {
     for (const s of SCENARIOS.slice(0, 3)) {
       const a = carve(s).w, b = carve(s).w;
       expect(Buffer.compare(a.data, b.data), s.id).toBe(0);
-      expect(Buffer.compare(a.elem, b.elem), s.id).toBe(0);
+      expect(Buffer.compare(a.elemSnapshot(), b.elemSnapshot()), s.id).toBe(0);
     }
   });
 });

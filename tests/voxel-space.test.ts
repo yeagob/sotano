@@ -19,7 +19,7 @@ describe('VoxelWorld as a VoxelSpace', () => {
       const i = w.idx(x, y, z);
       expect(w.coords(i)).toEqual([x, y, z]);
       expect(w.getAt(i)).toBe(w.data[i]);
-      expect(w.elemAtIndex(i)).toBe(w.elem[i]);
+      expect(w.elemAtIndex(i)).toBe(w.elemSnapshot()[i]);
     }
     expect(w.getAt(w.idx(39, 55, 32))).toBe(MAT.stone);
     expect(w.elemAtIndex(w.idx(1, 2, 3))).toBe(elemByte(EL_WATER, SOURCE));

@@ -47,7 +47,7 @@ describe('generation reads the generated world, not the play writes (RUN-SAVE §
           // every well cell in the stair's height: the staircase's air-tested steps are among them
           const stairSide = inWell(x, z) && y >= STAIR_BOTTOM && y <= STAIR_TOP;
           const leafSide = NEIGHBOURS.some(([dx, dy, dz]) => preStair[at(x + dx, y + dy, z + dz)] === MAT.leaves);
-          const lavaSide = NEIGHBOURS.some(([dx, dy, dz]) => control.w.elem[at(x + dx, y + dy, z + dz)] === LAVA_ELEMENT);
+          const lavaSide = NEIGHBOURS.some(([dx, dy, dz]) => control.w.elemAtIndex(at(x + dx, y + dy, z + dz)) === LAVA_ELEMENT);
           if (stairSide || ((leafSide || lavaSide) && placeInAir.length < CAP)) placeInAir.push(i);
         } else if (preStair[i] === MAT.stone && breakSolid.length < CAP) {
           breakSolid.push(i);

@@ -158,15 +158,16 @@ describe('the surface is a formula with exceptions: memory never grows with its 
     expect(sizes[2].cacheBytes).toBeLessThanOrEqual(COLUMN_CAP * (18 * 18 * 2 + 2 * 256) + TERRAIN_CHUNKS * 2 * 4096);
   });
 
-  it('the voxels stay under the 64 MB ceiling on the whole surface, array and caches included', () => {
+  it('the voxels stay under the 40 MB ceiling on the whole surface, array and caches included', () => {
     const rr = new RunRandom(0xBEEF);
     const w = createDungeonWorld(rr, planDungeon(rr));
     const m = w.terrain!;
     walk(m, EDGE_R);
-    const bytes = w.data.byteLength + w.elem.byteLength + m.stats().bytes;
-    // measured: the 256-block square array is 53 MB (data and element layers), the formula under 1 KB, the capped caches about
-    // 3 MB. The ceiling is 64 MB since the square world (GEN 62, issue #891): the eight branches of the tree reach 118 blocks.
-    expect(bytes).toBeLessThan(64 * MB);
+    const bytes = w.data.byteLength + w.elemBytes() + m.stats().bytes;
+    // measured: the 256-block square data layer is 26.75 MB, the element layer only its stored 16-block cells (1 MB here: 256 blocks; about 4 MB once the floors are carved),
+    // the formula under 1 KB, the capped caches about 3 MB. The square world (GEN 62, issue #891) keeps the same 40 MB ceiling
+    // as before, now that the element layer is stored in blocks instead of one dense array of the whole volume.
+    expect(bytes).toBeLessThan(40 * MB);
     expect(m.stats().formula).toBeLessThan(2048);
   });
 

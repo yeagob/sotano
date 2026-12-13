@@ -43,7 +43,7 @@ function mend(w: VoxelWorld, t: GiantTree, i: number, only?: (j: number) => bool
   const plugs = stairWorks(i).filter(k => k.kind === 'plug');
   for (const [x, y, z, j, f] of t.stairCells(i)) {
     if (only && !only(j)) continue;
-    if (treadMissing(i, j, f) && w.get(x, y, z) === AIR) { w.data[w.idx(x, y, z)] = MAT.log; w.elem[w.idx(x, y, z)] = 0; laid++; }
+    if (treadMissing(i, j, f) && w.get(x, y, z) === AIR) { w.data[w.idx(x, y, z)] = MAT.log; w.elemPut(w.idx(x, y, z), 0); laid++; }
     if (plugs.some(k => j >= k.from && j <= k.to)) for (let h = 1; h <= 3; h++) if (w.get(x, y + h, z) === PLUG) { w.data[w.idx(x, y + h, z)] = AIR; dug++; }
   }
   return { laid, dug };

@@ -64,7 +64,7 @@ describe('a run\'s world survives a save: play, log, regenerate, replay', () => 
       resumed.w.applyLog(saved!);
 
       expect(sameBytes(resumed.w.data, live.w.data), 'blocks').toBe(true);
-      expect(sameBytes(resumed.w.elem, live.w.elem), 'elements').toBe(true);
+      expect(sameBytes(resumed.w.elemSnapshot(), live.w.elemSnapshot()), 'elements').toBe(true);
       expect(resumed.w.loggedCells()).toEqual(log);
     });
   }
