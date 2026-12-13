@@ -289,7 +289,7 @@ const messages = {
   'controls.miracle.pad': 'D-pad Up',
   'controls.miracle.touch': 'The clock ring (shown while the miracle is charged)',
   'controls.miracle': 'stop time when charged; press again to fire the marks',
-  'controls.photo': "the floor's photo, with the Instant Camera: once per floor",
+  'controls.photo': "the floor's photo, with the Instant Camera: once per floor, and again each time you change zone",
   'controls.photo.key': 'P',
   'controls.photo.pad': 'RB in the pause menu',
   'controls.photo.touch': 'The photo button in the menu',

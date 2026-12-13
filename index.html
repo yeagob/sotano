@@ -167,6 +167,9 @@
     /* Kairos (#123): three pips for the charge, a dimmed page while time is stopped, numbered marks on the world */
     #kairos { display: flex; align-items: center; gap: 4px; margin: 4px 0 2px 3px; }
     #kairos[hidden] { display: none; }
+    #camera-led { position: fixed; right: 14px; bottom: 14px; width: 5px; height: 5px; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1px var(--ui-line); }
+    #camera-led[hidden] { display: none; }
+    #camera-led.on { background: var(--camera-led); box-shadow: none; }
     #kairos i { width: 8px; height: 8px; border: 2px solid var(--ui-line); transform: rotate(45deg); display: inline-block; }
     #kairos i.on { background: var(--kairos); border-color: var(--kairos); }
     #kairos em { font-style: normal; font-size: 12px; margin-left: 4px; }
@@ -481,7 +484,7 @@
     #photos.viewer .big figcaption button { min-height: 44px; padding-inline: clamp(8px, 2vw, 16px); }
     #viewfinder { position: fixed; inset: 0; pointer-events: none; z-index: 4; }
     #viewfinder[hidden] { display: none; }
-    body.photo-mode #status, body.photo-mode #hand, body.photo-mode #corner, body.photo-mode #crosshair,
+    body.photo-mode #status, body.photo-mode #hand, body.photo-mode #corner, body.photo-mode #crosshair, body.photo-mode #camera-led,
     body.chakra-rite #status, body.chakra-rite #hand, body.chakra-rite #corner, body.chakra-rite #crosshair { visibility: hidden; }
     #viewfinder .frame { position: absolute; left: 50%; top: 50%; width: min(100vw, 100vh); height: min(100vw, 100vh); transform: translate(-50%, -50%); box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--vf-mask) 82%, transparent); outline: 2px solid color-mix(in srgb, var(--vf-line) 70%, transparent); outline-offset: -14px; }
     #viewfinder .hint { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; text-align: center; font: 18px/1.3 "Pixelify Sans", system-ui, sans-serif; color: var(--vf-line); text-shadow: 0 2px 0 var(--vf-mask); }
@@ -928,6 +931,7 @@
     </div>
     <div id="polarity" data-polarity="positive"></div>
     <div id="kairos" hidden><span><i></i><i></i><i></i></span><em></em></div>
+    <i id="camera-led" hidden aria-hidden="true"></i>
     <div id="kairos-marks"></div>
     <div id="phase" class="slate" hidden role="status"></div>
     <div id="items"></div>

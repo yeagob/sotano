@@ -147,7 +147,7 @@ import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
 import { boardPx, nearestPrint, PhotoBoard, photoBoardPx } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
-import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
+import { cameraLedState, clampZoom, keyRefusal, keyOpensPhoto, rechargeOnZoneChange, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
 import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
@@ -956,6 +956,8 @@ export class Game {
   /** Where the board hangs (photoBoardMount), for a shot's point on the wall to find its print (#500). */
   private photoMount: { x: number; y: number; w: number; h: number } | null = null;
   private photoSpent = new Set<number>();
+  /** The outer zone of the last frame of this run, for the camera's recharge on a change of biome (issue #899); undefined until the first frame, so a run that opens in a zone recharges nothing. */
+  private photoZone: string | undefined = undefined;
   /** The full-screen photo's zoom keys repeat while held: the seconds until the next step (issue #529). */
   private viewZoomT = 0;
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
@@ -1213,6 +1215,7 @@ export class Game {
     this.photoBlocks = [];
     this.photoMount = null;
     this.photoSpent.clear();
+    this.photoZone = undefined;
     this.leavePhoto();
     // the walls exist before floor 0 is carved: the page the run starts on decides its layout (EASY-LAYOUT §7)
     this.roots = openRoots(sandbox !== null, {
@@ -2589,6 +2592,19 @@ export class Game {
     return { floor, held: this.inventory.has(POLAROID_ITEM), spent: this.photoSpent, cache: this.album.cache };
   }
 
+  /** The place the camera's recharge compares (issue #899): the realm the body is in, and its outer zone (exteriorMapZone). */
+  private photoPlace(): string {
+    const realm = this.dimension ? 'dimension' : this.below ? 'dungeon' : this.egoWorld && this.world === this.egoWorld ? 'ego' : this.realm;
+    return `${realm}:${this.exteriorMapZone() ?? ''}`;
+  }
+
+  /** A change of place gives the floor's photo back (issue #899): each frame, and when the dimension is entered or left. */
+  private notePhotoPlace() {
+    const place = this.photoPlace();
+    if (this.photoZone !== undefined) rechargeOnZoneChange(this.photoSpent, this.photoFloor(), this.photoZone, place);
+    this.photoZone = place;
+  }
+
   get photoMode(): boolean { return this.photo !== null; }
 
   private enterPhoto(reason: PhotoReason, floor = this.photoFloor()) {
@@ -3306,7 +3322,7 @@ export class Game {
     this.loader.enter(() => DimensionRealm.open(browserDimensionPage(), {
       complete: () => { this.dimensionComplete = true; if(this.journalAuthentic())this.egoJournal.secret('hidden-dimension'); },
       leave: () => this.leaveDimension(s),
-    })).then(realm => { this.dimension = realm as DimensionRealm; }).catch(err => {
+    })).then(realm => { this.dimension = realm as DimensionRealm; this.notePhotoPlace(); }).catch(err => {
       console.error('[dimension]', err);
       this.leaveDimension(s);
     });
@@ -3324,6 +3340,7 @@ export class Game {
       resumeAudio();
       this.teleport(s.portal.x + 1, s.portal.y, s.portal.z - 2);
       this.inPortal = false;
+      this.notePhotoPlace();
       if (this.dimensionComplete && !this.dimensionGiven && !this.inventory.has('kiai')) {
         this.dimensionGiven = true;
         this.give('kiai');
@@ -7188,6 +7205,7 @@ export class Game {
       });
     }
     this.hud.kairos({ held: this.inventory.has('kairos'), charge: this.kairosCharge(), max: KAIROS_CHARGES, stopped: this.kairos.stopped, marks });
+    this.hud.cameraLed(cameraLedState(this.photoRule()));
   }
 
   private fire() {
@@ -10473,6 +10491,7 @@ export class Game {
     this.updateSpheres(dt);
     this.blasts.run(b => this.blast(b));
     this.bus.flush();
+    this.notePhotoPlace();
     if (below) {
       this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
       this.trackPlace(dt);

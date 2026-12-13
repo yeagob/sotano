@@ -108,6 +108,30 @@ export function keyOpensPhoto(r: PhotoRule): boolean {
   return keyRefusal(r) === 'none';
 }
 
+/**
+ * A change of place recharges the floor's photo (issue #899, owner decision: teleports and realm changes count too). The
+ * place is the realm the body is in together with its outer zone (`exteriorMapZone`; null out of any). Staying in one
+ * place recharges nothing.
+ */
+export function zoneChangeRecharges(from: string | null, to: string | null): boolean {
+  return from !== to;
+}
+
+/** Frees the floor's photo in `spent` when the change of place recharges it, so the player may take one more (issue #899). */
+export function rechargeOnZoneChange(spent: Set<number>, floor: number, from: string | null, to: string | null): boolean {
+  if (!zoneChangeRecharges(from, to) || !spent.has(floor)) return false;
+  spent.delete(floor);
+  return true;
+}
+
+/**
+ * The camera's charge light (issue #899): shown while the camera is held, lit while it can take a photo on this floor
+ * (not spent, and the wall not full). It is drawn without any text.
+ */
+export function cameraLedState(r: PhotoRule): { shown: boolean; lit: boolean } {
+  return { shown: r.held, lit: keyOpensPhoto(r) };
+}
+
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
 /** One photo of the album as the store or a save file holds it, or null when it is not a valid photo. */

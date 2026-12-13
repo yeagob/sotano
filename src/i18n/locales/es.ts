@@ -290,7 +290,7 @@ export const ES: Catalog = {
     'controls.miracle.pad': 'Cruceta arriba',
     'controls.miracle.touch': 'El anillo del reloj (aparece cuando el milagro está cargado)',
     'controls.miracle': 'detener el tiempo cuando esté cargado; pulsa otra vez para disparar las marcas',
-    'controls.photo': 'la foto del piso, con la Cámara instantánea: una por piso',
+    'controls.photo': 'la foto del piso, con la Cámara instantánea: una por piso, y otra cada vez que cambias de zona',
     'controls.photo.key': 'P',
     'controls.photo.pad': 'RB en el menú de pausa',
     'controls.photo.touch': 'El botón de la foto en el menú',
@@ -1934,7 +1934,7 @@ export const ES: Catalog = {
       'instant-camera': {
         name: 'Cámara instantánea',
         description: 'Cada camino hacia abajo es un umbral. Detente en él un instante y guarda lo que viste: no para aferrarte, sino para recordar que lo cruzaste.',
-        effect: 'Cada vez que pagas un peaje para bajar (no en el piso de las raíces), la vista se vuelve una cámara cuadrada: un clic hace una foto, que cuelga en el muro de las raíces que miras al empezar. P hace la foto de este piso cuando quieras (RB o el botón de la foto en el menú de pausa). Una foto por piso, 24 en el muro como mucho: un muro lleno no admite más.',
+        effect: 'Cada vez que pagas un peaje para bajar (no en el piso de las raíces), la vista se vuelve una cámara cuadrada: un clic hace una foto, que cuelga en el muro de las raíces que miras al empezar. P hace la foto de este piso cuando quieras (RB o el botón de la foto en el menú de pausa). Una foto por piso, y otra nueva cada vez que cambias de zona. 24 en el muro como mucho: un muro lleno no admite más.',
         inspiredBy: 'La fotografía instantánea (la película de un solo paso de Edwin Land, 1947) y la fotografía como práctica de atención',
       },
       chunking: {
