@@ -33,7 +33,7 @@ export type TravelTarget = DungeonTarget | SkyTarget;
 /** The Roots: floor 0, where a run begins (the Homeward Draught's place). */
 export const ROOTS: DungeonTarget = { id: 'roots', floor: FIRST_FLOOR, arrival: 'spawn' };
 
-/** The surface: the grass above the Roots, where the staircase walks out (the Surface Draught's place, #784). */
+/** The surface: the grass above the Roots, where the first staircase walked out (the Surface Draught's place, #784). */
 export const SURFACE: DungeonTarget = { id: 'surface', floor: SURFACE_BAND, arrival: 'surface' };
 
 /** The sky's first floor, the arrival deck (the Skyward Draught's place, issue #785): never the last floor the gate uses. */

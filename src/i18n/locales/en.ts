@@ -932,7 +932,7 @@ const messages = {
   'potion.berserkGlyphHint': 'Shots bounce off you.',
   'potion.drunk': 'You drink {name}. {effect}',
   'potion.surface-draught.name': 'Surface Draught',
-  'potion.surface-draught.effect': 'Takes you up to the surface, the grass above the Roots, where the staircase walks out. Your practices, hand, hearts, keys and active potions stay with you.',
+  'potion.surface-draught.effect': 'Takes you up to the surface, the grass above the Roots. Your practices, hand, hearts, keys and active potions stay with you.',
   'potion.surface-draught.question': 'Go up to the surface? Your practices, hand, hearts, keys and active potions come with you.',
   'potion.surface-draught.go': 'Go up',
   'potion.surface-draught.stay': 'Not yet',

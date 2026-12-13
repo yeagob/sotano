@@ -903,7 +903,7 @@ export const ES: Catalog = {
   'potion.berserkGlyphHint': 'Los disparos rebotan en ti.',
   'potion.drunk': 'Bebes {name}. {effect}',
   'potion.surface-draught.name': 'Brebaje de la superficie',
-  'potion.surface-draught.effect': 'Te sube a la superficie, la hierba sobre las raíces, por donde sale la escalera. Tus prácticas, tu mano, tus corazones, las llaves y los brebajes activos se quedan contigo.',
+  'potion.surface-draught.effect': 'Te sube a la superficie, la hierba sobre las raíces. Tus prácticas, tu mano, tus corazones, las llaves y los brebajes activos se quedan contigo.',
   'potion.surface-draught.question': '¿Subir a la superficie? Tus prácticas, tu mano, tus corazones, las llaves y los brebajes activos vienen contigo.',
   'potion.surface-draught.go': 'Subir',
   'potion.surface-draught.stay': 'Todavía no',
