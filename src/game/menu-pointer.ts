@@ -27,6 +27,13 @@ export function backdropBacksOut(o: { inSection: boolean; menuShown: boolean; pr
   return o.inSection && o.menuShown && o.pressedOnBackdrop && o.onBackdrop && o.offsetX < o.clientWidth;
 }
 
+/** Whether a click on the backdrop of an open screen tab (Practices, the star map, the recipes, the photos) closes the
+ *  screen, as its Back does (#844). Only the menu's pages backed out before (#521), so a click outside the Practices card
+ *  left the screen open. The press must have started on the backdrop too, as for backdropBacksOut. */
+export function backdropClosesScreen(o: { screenTabShown: boolean; pressedOnBackdrop: boolean; onBackdrop: boolean; offsetX: number; clientWidth: number }): boolean {
+  return o.screenTabShown && o.pressedOnBackdrop && o.onBackdrop && o.offsetX < o.clientWidth;
+}
+
 /** How far a touch may travel before a pan, not a tap, cancels its pending option (#523). */
 export const OPTION_TOUCH_SLOP_PX = 10;
 
