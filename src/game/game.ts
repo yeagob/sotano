@@ -9975,6 +9975,7 @@ export class Game {
     const presentationDt = Math.min(Math.max(0, dt), FINALE_MAX_FRAME_S);
     dt = Math.min(dt, 0.05);
     const inp = this.input;
+    inp.practiceCardOpen = this.hud.practiceOpen;
     inp.poll(dt);
     if (this.egoFrame(dt)) { inp.endFrame(); return; }
     if (this.finale) {
@@ -10058,6 +10059,12 @@ export class Game {
         this.elderContinue();
         inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
       } else if (inp.hit('back')) this.leaveElder();
+    } else if (ctx === 'prompt' && this.hud.practiceOpen && inp.closesPractice) {
+      // a key pressed while the card is open closes it on its release, the move keys too, and a pad button on its press
+      // (#865); the press is the card's, so the actions bound to it fire nothing. A click or a tap closes it on its release
+      // (hud.practiceRelease)
+      this.hud.confirmBanner();
+      inp.suppressPressedInputs();
     } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
