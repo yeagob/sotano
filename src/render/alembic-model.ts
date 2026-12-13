@@ -256,7 +256,11 @@ function paint(k: Kind, x: number, y: number, z: number, d: number): PalToken {
     case 'iron': return d === UP ? 'iron.base' : d === DOWN ? 'iron.dark' : front && hash(x, y, z) < 0.15 ? 'iron.base' : 'iron.dark';
     case 'ironHi': return d === DOWN ? 'iron.base' : 'iron.hi';
     case 'brass': return metal(['brass.dark', 'brass.base', 'brass.hi'], d, front);
-    case 'copper': return metal(['copper.dark', 'copper.base', 'copper.hi'], d, front);
+    case 'copper': {
+      // Only the forward face of the beak catches the light before the coil.
+      const beak = d === PZ && x >= 27 && x <= 42 && y >= 44 && y <= 48 && z >= 14 && z <= 18;
+      return beak ? 'copper.hi' : metal(['copper.dark', 'copper.base', 'copper.hi'], d, front);
+    }
     case 'ring0': case 'ring1': case 'ring2': {
       if (d === DOWN) return 'brass.dark';
       if (d === UP) return 'brass.hi';

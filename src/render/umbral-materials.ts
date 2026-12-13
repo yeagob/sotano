@@ -68,9 +68,9 @@ function refineRootTiles(canvas: HTMLCanvasElement) {
 
 function finishSanctuaryTiles(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!;
-  for (const id of [MAT.loam, MAT.dirt, MAT.stone, MAT.flagstone, MAT.bedrock, MAT.frame, MAT.goldframe]) {
+  for (const id of [MAT.loam, MAT.stone, MAT.flagstone, MAT.bedrock, MAT.frame, MAT.goldframe]) {
     const x0 = (id % ATLAS_COLS) * T, y0 = Math.floor(id / ATLAS_COLS) * T;
-    const [outline, dark, base, high] = MATERIALS[id].ramp.map(palCss);
+    const [, dark, base, high] = MATERIALS[id].ramp.map(palCss);
     const paint = (x: number, y: number, w: number, h: number, color: string, alpha: number) => {
       ctx.fillStyle = color;
       ctx.globalAlpha = alpha;
@@ -83,16 +83,6 @@ function finishSanctuaryTiles(canvas: HTMLCanvasElement) {
         paint(x, y, w, 1, dark, 0.26);
         paint(x + 1, y + 1, w - 2, 1, high, 0.23);
       }
-    } else if (id === MAT.dirt) {
-      // Loose earth has darker clumps and softly embedded stones, distinct from the walls.
-      paint(0, 0, T, T, base, 0.44);
-      for (const [x, y, w] of [[1, 2, 5], [9, 4, 6], [4, 9, 5], [11, 12, 4]]) {
-        paint(x + 1, y, w - 2, 1, high, 0.48);
-        paint(x, y + 1, w, 2, dark, 0.55);
-        paint(x + 1, y + 3, w - 2, 1, outline, 0.42);
-      }
-      paint(7, 7, 2, 1, palCss('limestone.dark'), 0.56);
-      paint(3, 13, 2, 1, palCss('limestone.dark'), 0.52);
     } else if (id === MAT.frame || id === MAT.goldframe) {
       // Quiet the repeated chips; retain thin polished brass edges or dressed stone, respectively.
       for (const [x, y, w, h] of [[1, 1, 14, 4], [1, 8, 5, 6], [8, 8, 7, 6]]) {

@@ -180,7 +180,7 @@ The living record of light as built, decided and ruled is [LIGHTING.md](LIGHTING
 
 | Material | Look | Cracks follow | Break particles |
 |---|---|---|---|
-| **Dirt** | Soft round clods lit on their top rims, a few crumbs and two small pale pebbles; no straight lines | Short crumbling strokes | 8 chips, 4 dust puffs |
+| **Dirt** | Three soft round clods lit on their top rims, with quieter earth between them; no straight lines | Short crumbling strokes | 8 chips, 4 dust puffs |
 | **Grass** | Top: bladed greens with 1×2 highlight ticks. Side: dirt with a ragged fringe | As dirt | Chips and blade slivers |
 | **Brick** | Running bond, 7×3 bricks, warm floor-rock ramp | Mortar first | 10 chips, some brick halves |
 | **Stone** | 4–5 Voronoi plates, each one tone, facets | Long straight strokes that turn at plate edges | Angular chips, heavy |
@@ -204,7 +204,7 @@ The living record of light as built, decided and ruled is [LIGHTING.md](LIGHTING
 
 ### 6.3 Cracks of light
 
-Damage shows light from the first hit. Each crack stroke is a 1 px outline with a 1 px emissive gold core. Stage 1 has 2 strokes, stage 2 has 4, stage 3 has 6, and stage 4 has 8 with a faint halo. Bedrock never cracks.
+Damage shows light from the first hit. A 1 px gold fracture grows from the same centre across four damage stages: start, split upward, extend downward, and branch right. Its offset ink edge stays behind the whole fracture. The final break point has a single hot texel rather than a new glow. Bedrock never cracks.
 
 ### 6.4 Shards and kintsugi seams
 

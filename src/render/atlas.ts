@@ -79,16 +79,11 @@ function paintBlobs(px: Px, list: Blob[], fill: (i: number) => string, r: Ramp, 
   }
 }
 
-const DIRT_CLODS: Blob[] = [
-  [3, 3, 2.6, 2.2], [10.5, 1.5, 2.3, 1.9], [7, 8, 3, 2.4], [14, 8.5, 2.1, 2], [2.5, 12.5, 2.2, 1.9], [11.5, 13.5, 2.8, 2.1], [6.5, 15, 1.6, 1.4],
-];
+const DIRT_CLODS: Blob[] = [[1, 2, 4.1, 2], [8.5, 5.5, 2.6, 3.5], [13, 11.5, 3.7, 2.5]];
 
 function paintDirt(px: Px, r: Ramp) {
-  const w = wrap(px);
-  paintBlobs(w, DIRT_CLODS, () => r.b, r, r.b, r.d, false);
-  for (const [x, y] of [[13, 4], [0, 7], [10, 10], [5, 0]]) w(x, y, r.d);
-  const pebble = r.a ?? r.h;
-  for (const [x, y] of [[4, 6], [12, 11]]) { w(x, y, pebble); w(x + 1, y, pebble); w(x, y + 1, r.o); w(x + 1, y + 1, r.o); }
+  // Leave quiet ground between the clods, so loose fragments and cracks read in the dark.
+  paintBlobs(wrap(px), DIRT_CLODS, () => r.b, r, r.b, r.d, false);
 }
 
 const LEAF_CLUSTERS: Blob[] = [
@@ -853,21 +848,22 @@ function paintGrassTop(g: CanvasRenderingContext2D, ox: number, oy: number, rng:
   }
 }
 
-/** Cracks of light (DECISIONS §6.3): each stroke is a 1 px outline edge plus a 1 px gold core. */
-export function paintCracks(g: CanvasRenderingContext2D, ox: number, oy: number, stage: number, seed = 7) {
-  const rng = new Rng(seed);
-  const strokes = 2 + stage * 2, len = 3 + stage * 2;
-  const coreAlpha = [0.35, 0.55, 0.8, 1][Math.min(3, stage)];
-  const ink = palCss('ink.line'), gold = palCss('light.gold'), hot = palCss('light.hot');
-  for (let s = 0; s < strokes; s++) {
-    let x = rng.int(3, T - 4), y = rng.int(3, T - 4);
-    for (let k = 0; k < len; k++) {
-      g.globalAlpha = 0.9; g.fillStyle = ink; g.fillRect(ox + x + 1, oy + y + 1, 1, 1);
-      g.globalAlpha = coreAlpha; g.fillStyle = stage >= 3 && k === 0 ? hot : gold; g.fillRect(ox + x, oy + y, 1, 1);
-      x = Math.min(T - 2, Math.max(0, x + rng.int(-1, 1)));
-      y = Math.min(T - 2, Math.max(0, y + rng.int(-1, 1)));
-    }
-  }
+/** Cracks of light (DECISIONS §6.3). Extend the same fracture at each damage stage. */
+const CRACK_PATH = [
+  [[7, 7], [8, 7], [8, 8], [8, 9]],
+  [[7, 6], [6, 6], [6, 5], [5, 5], [5, 4]],
+  [[9, 9], [9, 10], [9, 11], [10, 11], [10, 12], [10, 13], [11, 13]],
+  [[9, 7], [10, 7], [10, 6], [11, 6], [11, 5], [12, 5], [13, 5], [13, 4]],
+];
+
+export function paintCracks(g: CanvasRenderingContext2D, ox: number, oy: number, stage: number) {
+  const phase = Math.min(CRACK_STAGES - 1, stage);
+  // Paint the shadow first; adjacent branches must not overwrite one another's gold core.
+  g.globalAlpha = 0.9; g.fillStyle = palCss('ink.line');
+  for (let s = 0; s <= phase; s++) for (const [x, y] of CRACK_PATH[s]) g.fillRect(ox + x + 1, oy + y + 1, 1, 1);
+  g.globalAlpha = [0.35, 0.55, 0.8, 1][phase]; g.fillStyle = palCss('light.gold');
+  for (let s = 0; s <= phase; s++) for (const [x, y] of CRACK_PATH[s]) g.fillRect(ox + x, oy + y, 1, 1);
+  if (phase === 3) { g.fillStyle = palCss('light.hot'); g.fillRect(ox + 8, oy + 8, 1, 1); }
   g.globalAlpha = 1;
 }
 

@@ -333,7 +333,7 @@ Synthesis of Dir r1 §6 and Mat r1 §1, with Tech's measurable versions.
 
 | Material (concept) | Ramp (outline / dark / base / hi) | Pattern | Cracks follow | Break particles |
 |---|---|---|---|---|
-| **Dirt** (a passing excuse) | `#2E1F14 / #4F3624 / #6B4A30 / #87603F` | soft round clods (7 wrapped ellipses, 3–7 px) lit only on their top rim, `dark` lower rim and a 1 px `dark` shadow under them; 4 crumbs; 2 bevelled 2×2 pebbles in the accent `limestone.dark` (4 px). No straight lines; seamless (every shape wraps) | short crumbling 3-px strokes | 8 chips + 4 dust puffs (0.18, `#6B4A30` 50 %, rise 0.3 m, 0.5 s) |
+| **Dirt** (a passing excuse) | `#2E1F14 / #4F3624 / #6B4A30 / #87603F` | three broad wrapped clods lit on their upper rim, with dark lower rims and quiet ground between them. No decorative pebbles on this face; loose rubble has a different silhouette from solid rock. No straight lines; seamless (every shape wraps, #921) | short crumbling 3-px strokes | 8 chips + 4 dust puffs (0.18, `#6B4A30` 50 %, rise 0.3 m, 0.5 s) |
 | **Grass** (surface life) | top `#24361A / #3D5A2A / #557A37 / #78A24A`; side = dirt + 3–5 px ragged fringe | 1×2 `hi` blade ticks in 30 % of cells; grain horizontal | as dirt | 6 chips + 3 blade slivers (0.04×0.12, gravity 4). Painter takes dirt by key, not `MATERIALS[1]` |
 | **Brick** (a habit) | `rock.f1` (floor 1's walls; floor 2's trim) | running bond, bricks 7×3 + 1 px mortar, every brick bevelled; 1 in 6 bricks ±1 step | mortar first (70 %) | 10 chips, 30 % as brick halves (0.14×0.07×0.07) |
 | **Stone** | `#2A2A2E / #47474D / #626268 / #82828A` | 4–5 Voronoi plates, each one tone, plate edges `outline`, top-left edges `hi`: brick is rhythm, stone is facets | long straight strokes turning at plate edges | 10 angular chips, gravity 22 |
@@ -370,14 +370,14 @@ Keystones of normal doors emit `light.ember` at 0.3 (block light 3) once the cur
 
 Proposed by Dir (ember tip) and Mat (emissive cores), unified; adopted by all. Each crack stroke = 1 px `outline` edge + 1 px emissive core in `light.gold`.
 
-| Stage | Strokes | Core |
+| Damage stage | Connected gold core | Alpha |
 |---|---|---|
-| 1 | 2 | 0.35 |
-| 2 | 4 | 0.55 |
-| 3 | 6 | 0.8 |
-| 4 | 8 | 1.0 + 1 px halo at 40 % |
+| 1 | Centre | 0.35 |
+| 2 | Centre and upper split | 0.55 |
+| 3 | Adds lower split | 0.8 |
+| 4 | Adds right split and one hot texel at the origin | 1.0 |
 
-Breaking reveals light from the first hit. Strokes follow the material's logic (column "Cracks follow" above). Render: one `InstancedMesh` for ink and one for cores, with a `stage` attribute: 2 draw calls (Tech; today 4). Bedrock never cracks.
+Breaking reveals the same fracture from the first hit. A one-texel offset ink shadow stays behind every branch; small or dark displays can read the direction even without colour. Four existing transparent instanced layers use the same maps, capacity, light and render order. Bedrock never cracks.
 
 ### 6.4 Shards and kintsugi seams: one look (Q6)
 
