@@ -99,6 +99,10 @@ export class Input {
   private padEdge = false;
   /** A practice card is on screen (the game sets it before `poll`): a press closes it, and no toggle reads that press (#865). */
   practiceCardOpen = false;
+  /** Keys pressed while the practice card was open and still down: their release closes the card (#865). */
+  private pressedWhileOpen = new Set<string>();
+  /** Keys whose release this frame completed a press made while the card was open (#865). */
+  private closingKeys = new Set<string>();
   onBlur: (() => void) | null = null;
   lookDX = 0; lookDY = 0;
   locked = false;
@@ -115,15 +119,18 @@ export class Input {
       if (this.fullscreenEscape.takes(e.code, inFullscreen, performance.now())) return;
       if (!e.repeat && !this.keys.has(e.code)) {
         this.pressed.add(e.code);
+        if (this.practiceCardOpen) this.pressedWhileOpen.add(e.code);
         if (BINDING.restart.keyboard.keys?.includes(e.code)) this.restartHold.press(performance.now());
       }
       this.keys.add(e.code);
       const dir = KEY_DIR[e.code];
-      if (dir && !e.repeat && this.doubleTap.press(dir, performance.now() / 1000)) this.gesture('dash', dir, 'keyboard');
+      // a double tap of a move key while a practice card is open moves nothing: the card's keys scroll its text (#865)
+      if (dir && !e.repeat && !this.practiceCardOpen && this.doubleTap.press(dir, performance.now() / 1000)) this.gesture('dash', dir, 'keyboard');
       if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
     });
     addEventListener('keyup', e => {
       this.keys.delete(e.code);
+      if (this.pressedWhileOpen.delete(e.code)) this.closingKeys.add(e.code);
       if (BINDING.restart.keyboard.keys?.includes(e.code)) this.restartHold.cancel();
     });
     addEventListener('blur', () => this.lost());
@@ -212,7 +219,7 @@ export class Input {
   }
 
   private lost() {
-    this.keys.clear(); this.mouse.clear(); this.touchHeld.clear();
+    this.keys.clear(); this.mouse.clear(); this.touchHeld.clear(); this.pressedWhileOpen.clear();
     this.runLatch = this.crouchLatch = this.stickPushed = false;
     this.touchMove.x = this.touchMove.y = 0;
     this.onBlur?.();
@@ -241,24 +248,26 @@ export class Input {
   suppress(...actions: Action[]) { for (const a of actions) this.suppressed.add(a); }
 
   /**
-   * Suppresses the button actions bound to the keys and pad buttons that went down this frame, until they are up: the press
-   * that closed a practice card does nothing else (#865). Latch toggles are not suppressed here: they are not read while
-   * the card is open (`practiceCardOpen`), so a latch that was on stays on.
+   * Suppresses the button actions bound to the keys that went down this frame or whose press completed this frame, and the
+   * pad buttons that went down, until they are up: the press that closed a practice card does nothing else (#865). Latch
+   * toggles are not suppressed here: they are not read while the card is open (`practiceCardOpen`), so a latch that was on
+   * stays on.
    */
   suppressPressedInputs() {
     for (const a of BUTTON_ACTIONS) {
       const b = BINDING[a];
-      if (b.keyboard.keys?.some(k => this.pressed.has(k)) || b.gamepad.buttons?.some(i => this.padHeld.has(i) && !this.padPrev.has(i))) this.suppressed.add(a);
+      if (b.keyboard.keys?.some(k => this.pressed.has(k) || this.closingKeys.has(k)) || b.gamepad.buttons?.some(i => this.padHeld.has(i) && !this.padPrev.has(i))) this.suppressed.add(a);
     }
   }
 
   /**
-   * Whether a key (any key, the move keys included) or a pad button went down this frame: any of them closes a practice
-   * card (#865). A key or button that is held or repeats does not count. Pointer presses are not read here: a click or a
-   * tap closes the card on its release (#552).
+   * Whether a practice card is closed by a key or a pad button this frame (#865). A key (any key, the move keys included)
+   * closes it on its release, once it was pressed while the card was open: a key held from before the card opened, one still
+   * down, or a repeat while held does not count. A pad button closes it on its press. Pointer presses are not read here: a
+   * click or a tap closes the card on its release (#552).
    */
   get closesPractice(): boolean {
-    if (this.pressed.size > 0) return true;
+    if (this.closingKeys.size > 0) return true;
     for (const i of this.padHeld) if (!this.padPrev.has(i)) return true;
     return false;
   }
@@ -329,8 +338,12 @@ export class Input {
     return this.touchPressed.has(a) ? 'touch' : null;
   }
 
+  /**
+   * The walk direction. While a practice card is open its move keys move nothing: they scroll its text (`cardScroll`). The
+   * key that closes the card on its release (#865) moves nothing on that frame either.
+   */
   get move(): { x: number; y: number } {
-    const k = (codes: readonly string[]) => codes.some(c => this.keys.has(c)) ? 1 : 0;
+    const k = (codes: readonly string[]) => !this.practiceCardOpen && codes.some(c => this.keys.has(c) && !this.closingKeys.has(c)) ? 1 : 0;
     let x = k(MOVE_KEYS.right) - k(MOVE_KEYS.left);
     let y = k(MOVE_KEYS.up) - k(MOVE_KEYS.down);
     x += this.padMove.x + this.touchMove.x;
@@ -338,6 +351,17 @@ export class Input {
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
     return { x, y };
+  }
+
+  /**
+   * The vertical scroll a practice card's text takes this frame, in -1..1 (#375): the move keys held, including those held
+   * from before the card opened, and the pad's stick. It never moves the player (`move` does not read the keys while the card
+   * is open, #865).
+   */
+  get cardScroll(): number {
+    const k = (codes: readonly string[]) => codes.some(c => this.keys.has(c)) ? 1 : 0;
+    const y = k(MOVE_KEYS.up) - k(MOVE_KEYS.down) + this.padMove.y + this.touchMove.y;
+    return Math.max(-1, Math.min(1, y));
   }
 
   navigate(): { x: number; y: number } {
@@ -354,6 +378,8 @@ export class Input {
   }
 
   poll(dt: number) {
+    // a press counts for a card only while that card is open: the presses of a closed card are forgotten (#865)
+    if (!this.practiceCardOpen) this.pressedWhileOpen.clear();
     this.readPad(dt);
     // a suppression lifts once the action is up AND its last press has been read (a fast click's press waits for the poll)
     for (const a of [...this.suppressed]) if (suppressionLifts(this.raw(a), this.rawHit(a))) this.suppressed.delete(a);
@@ -404,7 +430,7 @@ export class Input {
   }
 
   endFrame() {
-    this.pressed.clear(); this.mousePressed.clear(); this.touchPressed.clear(); this.wheelHit.clear();
+    this.pressed.clear(); this.closingKeys.clear(); this.mousePressed.clear(); this.touchPressed.clear(); this.wheelHit.clear();
     this.gestureNow = null;
     this.lookDX = 0; this.lookDY = 0;
   }
