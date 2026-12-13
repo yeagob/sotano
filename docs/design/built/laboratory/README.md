@@ -10,7 +10,7 @@ Up: [Built](../README.md) · the alembic as the game has it today. The brewing r
 
 ## Where it is
 
-Four laboratories, on floors 2, 4, 6 and 8 (`LABORATORY_FLOORS` in `src/world/floor.ts`). A complete laboratory occupies two adjacent cells along X in one normal room. On the left, a glass bulb with three brass hoops stands on the stone hearth; its copper beak crosses the seam and winds down the condenser to the flask stand on the right. Either half takes ingredients and answers intentions. They share a single bulb, cooldown and allowance of three brews, saved once at the hearth. The floor's station fork chooses a pair of safe clear tiles, away from door approaches, spawn points, roots and loot; if the chosen room cannot fit the pair, another eligible normal room is used. The laboratory is not on floor 9, which holds the last zone's Compost; the zone's laboratory there is still open ([open questions](../../not-built/practices/potions/OPEN-QUESTIONS.md)). Floor 0, the tutorial, has none.
+Four laboratories, on floors 2, 4, 6 and 8 (`LABORATORY_FLOORS` in `src/world/floor.ts`). A complete laboratory occupies two adjacent cells along X in one normal room. On the left, a glass bulb with three brass hoops stands on the stone hearth; its copper beak crosses the seam and winds down the condenser to the flask stand on the right. Either half takes ingredients and answers intentions. They share a single bulb, cooldown and allowance of three brews, saved once at the hearth. The floor's station fork chooses a pair of safe clear tiles, away from door approaches, spawn points, roots and loot; if the chosen room cannot fit the pair, another eligible normal room is used. The laboratory is not on floor 9, which holds the last zone's Compost; the zone's laboratory there is still open ([open questions](../../not-built/practices/potions/OPEN-QUESTIONS.md)). Floor 0, the tutorial, has none. From generation 61 (`EXTRA_STATIONS_GENERATION`, issue #853), see [extra stations](#extra-stations).
 
 **The giant tree (generation 55 and later):** three alembics with no brew limit: one in the first trunk hall, one in the Leaves room and, since issue #379, one on the top pad of the stars, beside the pad's centre. No kitchen is placed in the tree ([LEAVES](../levels/giant-tree/LEAVES.md), [STARS](../levels/giant-tree/STARS.md)).
 
@@ -20,7 +20,7 @@ Four laboratories, on floors 2, 4, 6 and 8 (`LABORATORY_FLOORS` in `src/world/fl
 
 ## The kitchen
 
-One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), alternating with the alembic; none on floor 0 or 9. A kitchen needs only one free tile. Its iron cooking range has a recessed wood firebox, an open copper stewpot and a wooden ladle. Chopped roots and herbs are visible inside the rim. It never uses the laboratory's glass or pipes. It is unbreakable.
+One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), alternating with the alembic; none on floor 0 or 9. From generation 61 the kitchen may also be an extra, see [extra stations](#extra-stations). A kitchen needs only one free tile. Its iron cooking range has a recessed wood firebox, an open copper stewpot and a wooden ladle. Chopped roots and herbs are visible inside the rim. It never uses the laboratory's glass or pipes. It is unbreakable.
 
 - **Cook.** Right-click the kitchen with a part on top of the hand: the part is consumed and a meal goes to the hand. A flesh part makes a Small Meal (half a heart); a heart, mind or essence part makes a Hearty Meal (one heart). Blocks and flasks are refused. The meal is held up in both hands, as a dropped part is when taken (issue #290), and the toast names it: "Cooked: Small Meal. 1 of 3 cooks used · Drink it with G" (English and Spanish, the `kitchen.cooked` message).
 - **Meal icons.** Each cookable meal has its own icon and in-hand card (issue #291), so it reads as food at a glance: a chicken drumstick for the Small Meal, a bowl of broth for the Hearty Meal. Every other flask keeps the potion bottle. The icons are in `src/content/potions.ts` (`MEAL_ICONS`), tested in `tests/meal-icons.test.ts`.
@@ -42,6 +42,10 @@ One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), 
 - **The beam and the great cut brew too.** Remember Breathing's beam and One Clear Cut reach the alembic and answer it as a shot does: the first tick brews (or boils), and the rest of the beam falls in the hit gap. A held blade does not brew.
 - **Three brews per run.** After the third brew the alembic is cold: it takes nothing and says so.
 - **Unbreakable.** The alembic cannot be dug, burned or blasted.
+
+## Extra stations
+
+From generation 61 (`EXTRA_STATIONS_GENERATION`, which is `GEN_VERSION` now) each floor from 1 to 8 rolls a 20 % chance (`EXTRA_STATION_CHANCE`, `src/world/floor.ts`) of one extra station, from `fork('floor', k, 'extra')`. The roll comes after every guaranteed station and the roots, so the guaranteed alembics and kitchens stay where they were. A coin toss picks the kind, an alembic or a kitchen: on a laboratory floor (2, 4, 6, 8) an extra alembic is a second one and an extra kitchen is the floor's first; on a kitchen floor (1, 3, 5, 7) it is the other way round. The extra takes a free tile of a normal room that is not a key, bomb, chest or spawn tile; an alembic also needs the tile beside it. Floor 0 (the Roots) and floor 9 hold none. Generations 60 and older build none. Tests: `tests/extra-stations.test.ts`.
 
 ## Placeholders
 
