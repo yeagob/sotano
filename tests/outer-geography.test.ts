@@ -91,10 +91,9 @@ describe('west sea and east mountain, only in generation 53', () => {
 
   it('routes supported seed links explicitly and never tries a future run with an old generator', () => {
     const seed=encodeSeed(42);
-    for(const g of [50,51,52,gen]) {
-      expect(canReplayGeneration(g,gen)).toBe(true);
-      expect(sharedGeneration(seed,String(g))).toBe(g);
-    }
+    for(const g of [50,51,52,gen]) expect(canReplayGeneration(g,gen)).toBe(true);
+    // the build is GEN_VERSION (issue #891, the square world): every older link starts it, none replays an old world
+    for(const g of [50,51,52,gen]) expect(sharedGeneration(seed,String(g))).toBe(GEN_VERSION);
     expect(canReplayGeneration(49,gen)).toBe(false);
     expect(canReplayGeneration(gen+1,gen)).toBe(false);
     expect(canReplayGeneration(gen,52)).toBe(false);

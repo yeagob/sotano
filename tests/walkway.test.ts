@@ -8,11 +8,12 @@ import { AIR, MAT } from '../src/content/materials';
 import { RunRandom } from '../src/core/rng';
 import { bandRows, FIRST_FLOOR, SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
 import { GiantTree, TREE_STORIES, TRUNK_WALL } from '../src/world/tree';
+import { WELL } from '../src/world/staircase';
 import { walkwayAir, walkwayCells, walkwayOps, WALKWAY } from '../src/world/walkway';
 import { VoxelWorld } from '../src/world/world';
 
 const CX = WORLD_SIZE.sx >> 1, CZ = WORLD_SIZE.sz >> 1;
-const WELL_TOP = { x: 5, z: 5, stand: SURFACE_Y + 1 };
+const WELL_TOP = { x: WELL.x1, z: WELL.z1, stand: SURFACE_Y + 1 };
 const R = TREE_STORIES[0].r;
 const BASE = SURFACE_Y + 1;
 const SEED = 0xBEEF;
@@ -152,24 +153,27 @@ describe('walkway: the tunnel', () => {
   });
 
   it('has stone walls and a roof on the first leg, at both stands', () => {
-    // stand 168 at x 100 (the rise is at 80): air 168 to 170, walls at z 3 and 6, roof at 171
-    expect(solid(100, 168, 3)).toBe(true);
-    expect(solid(100, 169, 6)).toBe(true);
-    expect(solid(100, 171, 4)).toBe(true);
-    expect(solid(100, 168, 4)).toBe(false);
-    expect(solid(100, 170, 5)).toBe(false);
-    // stand 167 at x 50: air 167 to 169, walls at z 3 and 6, roof at 170
-    expect(solid(50, 167, 4)).toBe(false);
-    expect(solid(50, 169, 5)).toBe(false);
-    expect(solid(50, 168, 3)).toBe(true);
-    expect(solid(50, 170, 5)).toBe(true);
+    // the first leg's rows are LEG_Z (the north strip, issue #891 moved it with the margin); the rise is at RISE_X.
+    // stand 168 at RISE_X + 20: air 168 to 170, walls one row either side of the leg, roof at 171
+    const z = WALKWAY.LEG_Z[0], x = WALKWAY.RISE_X + 20, xw = WALKWAY.RISE_X - 30;
+    expect(solid(x, 168, z - 1)).toBe(true);
+    expect(solid(x, 169, z + 2)).toBe(true);
+    expect(solid(x, 171, z)).toBe(true);
+    expect(solid(x, 168, z)).toBe(false);
+    expect(solid(x, 170, z + 1)).toBe(false);
+    // stand 167 at RISE_X - 30: air 167 to 169, walls one row either side, roof at 170
+    expect(solid(xw, 167, z)).toBe(false);
+    expect(solid(xw, 169, z + 1)).toBe(false);
+    expect(solid(xw, 168, z - 1)).toBe(true);
+    expect(solid(xw, 170, z + 1)).toBe(true);
   });
 
   it('is enclosed on the east leg (x cx + 58, cx + 59) and on the last leg (z cz − 1, cz): walls and roof of stone', () => {
-    expect(solid(CX + 57, 169, 40)).toBe(true);
-    expect(solid(CX + 60, 169, 40)).toBe(true);
-    expect(solid(CX + 58, 169, 40)).toBe(false);
-    expect(solid(CX + 58, 171, 40)).toBe(true);
+    const zm = Math.floor((WALKWAY.LEG_Z[0] + CZ) / 2);
+    expect(solid(CX + 57, 169, zm)).toBe(true);
+    expect(solid(CX + 60, 169, zm)).toBe(true);
+    expect(solid(CX + 58, 169, zm)).toBe(false);
+    expect(solid(CX + 58, 171, zm)).toBe(true);
     expect(solid(CX + 45, 169, CZ - 2)).toBe(true);
     expect(solid(CX + 45, 169, CZ - 1)).toBe(false);
     expect(solid(CX + 45, 171, CZ - 1)).toBe(true);

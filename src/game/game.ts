@@ -173,7 +173,7 @@ import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '.
 import { ElementSim } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
 import { GROUND } from '../world/grid';
-import { BALL_R } from '../world/branches';
+import { BALL_R, BRANCH_PRACTICES } from '../world/branches';
 import { SKY_AXIS } from '../sky/floors/tree';
 import { skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
 import { HabitatLife, SLAIN } from './habitat-life';
@@ -2533,7 +2533,7 @@ export class Game {
    *  when this build has it. */
   private branchesComplete() {
     this.branchesAll = true;
-    this.bus.emit('branchPracticesAll', { practices: this.tree.branchPlans.length });
+    this.bus.emit('branchPracticesAll', { practices: BRANCH_PRACTICES.length });
     const def = ITEM_BY_ID.get(WALK_SLOW_ITEM);
     if (!def || this.inventory.has(def.id)) return;
     const i = TREE_STORIES.findIndex(s => s.key === 'branches');

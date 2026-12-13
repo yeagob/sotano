@@ -67,7 +67,7 @@ export interface TreeShape {
   /** The trunk's wall, in blocks (tree.ts). */
   wall: number;
   stairAt(i: number): [number, number];
-  branches: readonly { xIn: number; zl: number; tip: readonly number[]; ball: readonly number[] }[];
+  branches: readonly { root: readonly number[]; tip: readonly number[]; ball: readonly number[]; course: boolean }[];
   /** The radius of a ball of leaves. */
   ballR: number;
   leaves: { x0: number; z0: number; w: number; d: number };
@@ -93,9 +93,11 @@ export function treeRoundMap(t: TreeShape, i: number, gifts: readonly (readonly 
   }
   if (s.key === 'branches') {
     for (const b of t.branches) {
-      m.limbs.push({ ax: b.xIn, az: b.zl, bx: b.tip[0], bz: b.tip[2] });
-      m.marks.push({ kind: 'ball', x: b.ball[0], z: b.ball[2] });
-      m.reach = Math.max(m.reach, Math.hypot(b.ball[0] - t.cx, b.ball[2] - t.cz) + t.ballR + 1);
+      m.limbs.push({ ax: b.root[0], az: b.root[1], bx: b.tip[0], bz: b.tip[2] });
+      if (b.course) {
+        m.marks.push({ kind: 'ball', x: b.ball[0], z: b.ball[2] });
+        m.reach = Math.max(m.reach, Math.hypot(b.ball[0] - t.cx, b.ball[2] - t.cz) + t.ballR + 1);
+      }
     }
   }
   if (s.key === 'canopy') {

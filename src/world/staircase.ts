@@ -28,7 +28,7 @@
 
 import { AIR, MAT } from '../content/materials';
 import { ROOM_D, ROOM_W } from '../content/rooms';
-import { FIRST_FLOOR, floorY, GRID, MARGIN, PITCH_X, PITCH_Z, SURFACE_Y, WORLD_SIZE, type FloorResult, type RoomInfo } from './floor';
+import { FIRST_FLOOR, floorY, GRID, MARGIN_X, MARGIN_Z, PITCH_X, PITCH_Z, SURFACE_Y, WORLD_SIZE, type FloorResult, type RoomInfo } from './floor';
 import { walkwayOps } from './walkway';
 import type { VoxelWorld } from './world';
 
@@ -37,7 +37,7 @@ import type { VoxelWorld } from './world';
 export const STAIR_START_FLOOR = 0;
 
 /** The well's square in the margin (inclusive), the core at its centre. */
-export const WELL = { x0: 1, z0: 1, x1: 5, z1: 5, cx: 3, cz: 3 } as const;
+export const WELL = { x0: MARGIN_X - 5, z0: MARGIN_Z - 5, x1: MARGIN_X - 1, z1: MARGIN_Z - 1, cx: MARGIN_X - 3, cz: MARGIN_Z - 3 } as const;
 /** Steps in one lap of the spiral, and the offset that puts every floor's level on the SE corner. */
 export const LAP = 8;
 const PHASE = 4;
@@ -76,7 +76,7 @@ export interface StairCarve {
 /** Which of the 8 spiral positions a ring cell belongs to (−1 for the core or outside the well). */
 export function wellPos(x: number, z: number): number {
   if (x < WELL.x0 || x > WELL.x1 || z < WELL.z0 || z > WELL.z1) return -1;
-  const cx = x < 3 ? 0 : x === 3 ? 1 : 2, cz = z < 3 ? 0 : z === 3 ? 1 : 2;
+  const cx = x < WELL.cx ? 0 : x === WELL.cx ? 1 : 2, cz = z < WELL.cz ? 0 : z === WELL.cz ? 1 : 2;
   // [cz][cx] → position
   const POS = [[0, 1, 2], [7, -1, 3], [6, 5, 4]];
   return POS[cz][cx];
@@ -96,8 +96,11 @@ export function canHostLanding(rm: RoomInfo): boolean {
 
 /** The strips of the margin the landing tunnels run along: two wide, right against the rooms' walls
  *  (north z 4–5, west x 4–5, east x EAST–EAST+1, south z SOUTH–SOUTH+1). */
-const EAST = MARGIN + 2 + GRID * PITCH_X;   // 113
-const SOUTH = MARGIN + 2 + GRID * PITCH_Z;  // 71
+const EAST = MARGIN_X + 2 + GRID * PITCH_X;   // 241 (GEN 62: the dungeon sits in the middle of the square)
+const SOUTH = MARGIN_Z + 2 + GRID * PITCH_Z;  // 196 (GEN 62: the dungeon's south edge, centred in z)
+/** The north strip's two rows (z) and the west strip's two columns (x): two blocks in front of the margin, as they were at 4 and 5. */
+const NORTH_Z = MARGIN_Z - 2, NORTH_Z1 = MARGIN_Z - 1;
+const WEST_X = MARGIN_X - 2, WEST_X1 = MARGIN_X - 1;
 
 /**
  * Where floor f's landing goes. From the SE corner of the well a tunnel runs along the margin
@@ -134,7 +137,7 @@ export function stairRoute(f: FloorResult): StairLanding {
   const b = best as { side: StairLanding['side']; rm: RoomInfo } | null;
   if (b) return { floor: f.floor, room: b.rm.id, side: b.side, tunnel: landingTunnel(b.side, b.rm, y0, y1) };
   const t: [number, number, number][] = [];
-  box(t, MARGIN, y0, 4, MARGIN + 2, y1, 5);
+  box(t, MARGIN_X, y0, NORTH_Z, MARGIN_X + 2, y1, NORTH_Z1);
   return { floor: f.floor, room: -1, side: 'e', tunnel: t };
 }
 
@@ -143,21 +146,21 @@ function landingTunnel(side: StairLanding['side'], rm: RoomInfo, y0: number, y1:
   const t: [number, number, number][] = [];
   const { hx, hz } = rm;
   if (side === 'n') {
-    box(t, MARGIN, y0, 4, hx + 6, y1, 5);                       // the north strip, east
-    box(t, hx + 5, y0, MARGIN, hx + 6, y1, hz - 3);             // in through empty cells
+    box(t, MARGIN_X, y0, NORTH_Z, hx + 6, y1, NORTH_Z1);        // the north strip, east
+    box(t, hx + 5, y0, MARGIN_Z, hx + 6, y1, hz - 3);           // in through empty cells
     box(t, hx + 5, y0, hz - 2, hx + 7, y1, hz - 1);             // the door-shaped gap
   } else if (side === 'w') {
-    box(t, 4, y0, MARGIN, 5, y1, hz + 3);                       // the west strip, south
-    box(t, MARGIN, y0, hz + 2, hx - 3, y1, hz + 3);
+    box(t, WEST_X, y0, MARGIN_Z, WEST_X1, y1, hz + 3);          // the west strip, south
+    box(t, MARGIN_X, y0, hz + 2, hx - 3, y1, hz + 3);
     box(t, hx - 2, y0, hz + 2, hx - 1, y1, hz + 4);
   } else if (side === 'e') {
-    box(t, MARGIN, y0, 4, EAST + 1, y1, 5);                     // the north strip, all the way east
-    box(t, EAST, y0, MARGIN, EAST + 1, y1, hz + 3);             // the east strip, south
+    box(t, MARGIN_X, y0, NORTH_Z, EAST + 1, y1, NORTH_Z1);      // the north strip, all the way east
+    box(t, EAST, y0, MARGIN_Z, EAST + 1, y1, hz + 3);           // the east strip, south
     box(t, hx + ROOM_W + 2, y0, hz + 2, EAST - 1, y1, hz + 3);  // in, westwards
     box(t, hx + ROOM_W, y0, hz + 2, hx + ROOM_W + 1, y1, hz + 4);
   } else {
-    box(t, 4, y0, MARGIN, 5, y1, SOUTH + 1);                    // the west strip, all the way south
-    box(t, MARGIN, y0, SOUTH, hx + 6, y1, SOUTH + 1);           // the south strip, east
+    box(t, WEST_X, y0, MARGIN_Z, WEST_X1, y1, SOUTH + 1);       // the west strip, all the way south
+    box(t, MARGIN_X, y0, SOUTH, hx + 6, y1, SOUTH + 1);         // the south strip, east
     box(t, hx + 5, y0, hz + ROOM_D + 2, hx + 6, y1, SOUTH - 1); // in, northwards
     box(t, hx + 5, y0, hz + ROOM_D, hx + 7, y1, hz + ROOM_D + 1);
   }
@@ -171,8 +174,8 @@ export function silenceTunnel(silence: NonNullable<FloorResult['silence']>): [nu
   const t: [number, number, number][] = [];
   const zr = Math.floor((silence.z0 + silence.z1) / 2) - 1;
   const top = STAIR_BOTTOM + TUNNEL_H - 1;
-  box(t, 4, STAIR_BOTTOM, MARGIN, 5, top, zr + 1);
-  box(t, MARGIN, STAIR_BOTTOM, zr, silence.x0 - 1, top, zr + 1);
+  box(t, WEST_X, STAIR_BOTTOM, MARGIN_Z, WEST_X1, top, zr + 1);
+  box(t, MARGIN_X, STAIR_BOTTOM, zr, silence.x0 - 1, top, zr + 1);
   return t;
 }
 

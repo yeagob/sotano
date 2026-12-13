@@ -26,21 +26,24 @@ export const TOP_ALEMBIC_GENERATION = 58;
 export const CENTRAL_TEMPLE_GENERATION = 59;
 /** Same G59 world, but new runs no longer draw Lucid Dream from random practice pools. */
 export const SUN_GIFT_GENERATION = 60;
-export const GEN_VERSION = SUN_GIFT_GENERATION;
+/** The square world of 256 blocks and the eight branches at 45 degrees, three times their old length (issue #891,
+ *  docs/design/built/levels/giant-tree/BRANCHES.md): every seed grows a different world, so it is a new generation. */
+export const EIGHT_BRANCHES_GENERATION = 62;
+export const GEN_VERSION = EIGHT_BRANCHES_GENERATION;
 
 /** The approach, skiff, deeper dive, reef and sunset are one audited coastal layout family. */
 export function usesHarbourUpgrade(version: number): boolean {
-  return version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION;
+  return version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EIGHT_BRANCHES_GENERATION;
 }
 
 /** The cloud sanctuaries and their gifts and checkpoints: generation 57, and 58 which keeps them (issue #379). */
 export function usesCloudSanctuaries(version: number): boolean {
-  return version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION;
+  return version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EIGHT_BRANCHES_GENERATION;
 }
 
 /** Explicit map family: do not infer geography from an unrecognized later version. */
 export function usesWestSea(version: number): boolean {
-  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION;
+  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EIGHT_BRANCHES_GENERATION;
 }
 const REPLAYABLE: Readonly<Record<number, readonly number[]>> = {
   [SUN_GIFT_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION, TOP_ALEMBIC_GENERATION, CENTRAL_TEMPLE_GENERATION],

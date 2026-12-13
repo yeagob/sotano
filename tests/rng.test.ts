@@ -231,26 +231,18 @@ describe('golden seed', () => {
       return h.toString(16);
     };
     expect(digest(CENTRAL_TEMPLE_GENERATION)).toBe('b5bbdbd0');
-    expect([GEN_VERSION, digest(GEN_VERSION)]).toEqual([60, GOLDEN]);
+    expect([GEN_VERSION, digest(GEN_VERSION)]).toEqual([62, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
 const GOLDEN = '7fc2273d';
 
-it('only a valid, replayable versioned link starts a legacy generator', () => {
+// Generation 62 is a different world (256 blocks square, issue #891): no older generation can be replayed in it, so every
+// older link starts the current world.
+it('no older generation is replayable in the square world: every link starts generation 62', () => {
   const code = encodeSeed(42);
-  expect(sharedGeneration(code, '50')).toBe(50);
-  expect(sharedGeneration(code, '51')).toBe(51);
-  expect(sharedGeneration(code, '52')).toBe(52);
-  expect(sharedGeneration(code, '53')).toBe(53);
-  expect(sharedGeneration(code, '54')).toBe(54);
-  expect(sharedGeneration(code, '55')).toBe(55);
-  expect(sharedGeneration(code, '56')).toBe(56);
-  expect(sharedGeneration(code, '57')).toBe(60);
-  expect(sharedGeneration(code, '58')).toBe(58);
-  expect(sharedGeneration(code, '59')).toBe(59);
-  expect(sharedGeneration(code, '60')).toBe(60);
+  for (const v of ['50', '51', '52', '53', '54', '55', '56', '57', '58', '59', '60']) expect(sharedGeneration(code, v), v).toBe(62);
   for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49']]) {
-    expect(sharedGeneration(seed, v)).toBe(60);
+    expect(sharedGeneration(seed, v)).toBe(62);
   }
 });

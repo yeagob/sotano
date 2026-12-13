@@ -15,6 +15,7 @@
 // into its air (`walkwayAir`, a reservation the tree honours when the staircase is on).
 
 import { AIR, MAT } from '../content/materials';
+import { MARGIN_X, MARGIN_Z } from './grid';
 
 /** One column of the walkway's centre line: its feet stand at `stand`. */
 export interface WalkCell { x: number; z: number; stand: number }
@@ -22,18 +23,19 @@ export interface WalkCell { x: number; z: number; stand: number }
 /** The walkway's shape. Columns are relative to the tree's centre (cx, cz), except RISE_X, which is absolute, so the
  *  rise falls at the same place for every seed. */
 export const WALKWAY = {
-  /** The first column of air. The well's top is the grass at x 5, z 5, so the walk leaves it here. */
-  FIRST_X: 6,
-  /** The rows of the first leg (z 4 and 5, the two north rows of the north strip). */
-  LEG_Z: [4, 5] as const,
-  /** The east leg's two columns, from the centre: cx + 58 and cx + 59 (x 177 and 178 in this world). The walk goes down
+  /** The first column of air. The well's top is the grass at the well's east column, so the walk leaves it here. */
+  FIRST_X: MARGIN_X,
+  /** The rows of the first leg (the two north rows of the north strip, right against the rooms' margin). */
+  LEG_Z: [MARGIN_Z - 2, MARGIN_Z - 1] as const,
+  /** The east leg's two columns, from the centre: cx + 58 and cx + 59 (x 186 and 187 in this world). The walk goes down
    *  the west one. Far enough east that the whole walk is about 300 blocks with two turns. */
   EAST: [58, 59] as const,
   /** The column of the tree's east door's outer edge, from the centre (the door opens from cx + 30 to cx + 35). The
    *  last leg runs from the east leg back to this column, then in through the door. */
   DOOR_X: 35,
   /** The column where the walk rises one block, from stand SURFACE_Y to SURFACE_Y + 1. */
-  RISE_X: 80,
+  /** (x 89 in this world, the old 80 moved with the tree's centre: cx − 39.) */
+  RISE_X: 89,
 } as const;
 
 const STONE = MAT.stone;

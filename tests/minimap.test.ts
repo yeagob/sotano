@@ -10,7 +10,7 @@ import {
 } from '../src/game/minimap';
 import { PALETTE } from '../src/content/palette';
 import { bandOf, GRID, roomOrigin, floorY, levelIndex, ROOM_ID_STRIDE, WORLD_SIZE } from '../src/world/floor';
-import { originOf } from '../src/world/grid';
+import { MARGIN_X, MARGIN_Z, originOf, PITCH_X, PITCH_Z } from '../src/world/grid';
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
@@ -160,8 +160,12 @@ describe('the rock around the grid is on the map (issue #305)', () => {
   it('a tunnel tile in the outer margin of the widest floor, on every side, lands inside the padded canvas', () => {
     const [padX, padZ] = MAP_PAD;
     const W = GRID * (MAP_CELL.w + MAP_CELL.gap) + MAP_CELL.gap, H = GRID * (MAP_CELL.h + MAP_CELL.gap) + MAP_CELL.gap;
-    // the world's first column and the last column of the margin past the grid's south-east corner
-    for (const [x, z] of [[0, 0], [WORLD_SIZE.sx - 1, WORLD_SIZE.sz - 1]]) {
+    // the two outer strips of the dungeon's margin (the north-west one and the south-east one past the grid), where the
+    // landing tunnels run; the voxel square is wider than the dungeon since issue #891, so its corners are not the margin
+    const east = MARGIN_X + 2 + GRID * PITCH_X + 1, south = MARGIN_Z + 2 + GRID * PITCH_Z + 1;
+    expect(east).toBeLessThan(WORLD_SIZE.sx);
+    expect(south).toBeLessThan(WORLD_SIZE.sz);
+    for (const [x, z] of [[MARGIN_X - 2, MARGIN_Z - 2], [east, south]]) {
       const [x0, z0, w, h] = tunnelRect({ ox: originOf(GRID), oz: originOf(GRID) }, x, z);
       expect(x0 + padX).toBeGreaterThanOrEqual(0);
       expect(z0 + padZ).toBeGreaterThanOrEqual(0);

@@ -43,7 +43,7 @@ beforeAll(async () => {
 
 const SURFACE_DRAUGHT: Flask = { potion: 'surface-draught' };
 /** The arrival cell as the gate is asked for it: the surface arrival, as integers. */
-const ARRIVAL = [5, 168, 5] as const;
+const ARRIVAL = SURFACE_ARRIVAL;
 /** A height deep in floor 7's band (the Roots are floor 0; the surface is above them). */
 const DEEP_Y = floorY(7) + 2;
 /** A height in the Roots' band (floor 0). */

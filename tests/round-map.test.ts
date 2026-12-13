@@ -67,11 +67,11 @@ describe('the giant tree: one round map per story', () => {
     }
   });
 
-  it('the branches show the six branches to their balls, and the practices still in them', () => {
+  it('the branches show the eight limbs (issue #891), the six courses to their balls, and the practices still in them', () => {
     const i = TREE_STORIES.findIndex(s => s.key === 'branches');
     const gift = [tree.branchPlans[0].ball[0], tree.branchPlans[0].ball[2]] as const;
     const m = treeRoundMap(shape, i, [gift]);
-    expect(m.limbs).toHaveLength(6);
+    expect(m.limbs).toHaveLength(8);
     expect(kinds(m).filter(k => k === 'ball')).toHaveLength(6);
     expect(kinds(m).filter(k => k === 'gift')).toHaveLength(1);
     expect(treeRoundMap(shape, i).id).not.toBe(m.id);

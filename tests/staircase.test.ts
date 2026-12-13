@@ -8,7 +8,7 @@ import { ROOM_D, ROOM_TEMPLATES, ROOM_W } from '../src/content/rooms';
 import { RunRandom } from '../src/core/rng';
 import { WEST_SEA_GENERATION } from '../src/core/seed';
 import { carveFloor, FIRST_FLOOR, floorY, LAST_FLOOR, SURFACE_Y, WORLD_SIZE, planDungeon, type FloorResult, type RoomInfo } from '../src/world/floor';
-import { canHostLanding, carveStairNow, carveStair, inWell, silenceTunnel, STAIR_START_FLOOR, STAIR_TOP, stairRoute, stepPos, wellPos, type StairLanding } from '../src/world/staircase';
+import { canHostLanding, carveStairNow, carveStair, inWell, silenceTunnel, STAIR_START_FLOOR, STAIR_TOP, stairRoute, stepPos, WELL, wellPos, type StairLanding } from '../src/world/staircase';
 import { VoxelWorld } from '../src/world/world';
 import { walkwayOps } from '../src/world/walkway';
 import { buildRun } from './helpers';
@@ -69,11 +69,11 @@ describe('staircase: the well', () => {
   it('turns once every 8 steps and puts every floor and the grass on the SE corner', () => {
     for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) expect(stepPos(floorY(k))).toBe(4);
     expect(stepPos(STAIR_TOP)).toBe(4);
-    expect(wellPos(4, 4)).toBe(4);
-    expect(wellPos(3, 3)).toBe(-1);
+    expect(wellPos(WELL.x1 - 1, WELL.z1 - 1)).toBe(4);
+    expect(wellPos(WELL.cx, WELL.cz)).toBe(-1);
     // every position is two cells or more, and the 8 positions follow each other round the core
     const cells = new Map<number, number>();
-    for (let z = 1; z <= 5; z++) for (let x = 1; x <= 5; x++) { const p = wellPos(x, z); if (p >= 0) cells.set(p, (cells.get(p) ?? 0) + 1); }
+    for (let z = WELL.z0; z <= WELL.z1; z++) for (let x = WELL.x0; x <= WELL.x1; x++) { const p = wellPos(x, z); if (p >= 0) cells.set(p, (cells.get(p) ?? 0) + 1); }
     expect([...cells.keys()].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     for (const n of cells.values()) expect(n).toBeGreaterThanOrEqual(2);
     expect(STAIR_START_FLOOR).toBe(0);
@@ -172,7 +172,7 @@ function walk(w: VoxelWorld, start: [number, number, number], region: (x: number
 }
 
 /** The grass just around the well mouth, not the procedural terrain beyond the north/west array edges. */
-const wellApron = (x: number, y: number, z: number) => y === STAIR_TOP && x >= 0 && x <= 12 && z >= 0 && z <= 12;
+const wellApron = (x: number, y: number, z: number) => y === STAIR_TOP && x >= WELL.x0 - 1 && x <= WELL.x0 + 11 && z >= WELL.z0 - 1 && z <= WELL.z0 + 11;
 function reachedLocalGrass(w: VoxelWorld, seen: ReadonlySet<number>): boolean {
   return [...seen].some((i) => {
     const [x, y, z] = w.coords(i);
@@ -248,8 +248,8 @@ describe('staircase: the climb', () => {
         for (const [x, y, z] of stairRoute(f).tunnel) for (const rm of shellsAt(f, g, x, y, z)) expect(canHostLanding(rm)).toBe(true);
       }
       // the core is living wood all the way and the top step is the grass
-      for (let y = 1; y < SURFACE_Y; y++) expect(w.get(3, y, 3)).toBe(MAT.log);
-      expect(w.get(4, SURFACE_Y, 4)).toBe(MAT.grass);
+      for (let y = 1; y < SURFACE_Y; y++) expect(w.get(WELL.cx, y, WELL.cz)).toBe(MAT.log);
+      expect(w.get(WELL.x1 - 1, SURFACE_Y, WELL.z1 - 1)).toBe(MAT.grass);
     }
   }, 120_000);
 

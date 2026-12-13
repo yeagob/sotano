@@ -5,7 +5,7 @@ import { CROWN_PALETTE, LEAVES_OCULUS, LEAVES_ROOM } from '../content/crown';
 import { hash3, type Rng } from '../core/rng';
 import { MARGIN, reach } from '../sky/totality/reach';
 import { EL_WATER, SOURCE, elemByte } from '../content/elements';
-import { BALL_R, TIP_U, branchPlans, type BranchPlan, type Cell } from './branches';
+import { BALL_R, BRANCH_INNER, TIP_R, branchPlans, type BranchPlan, type Cell } from './branches';
 import { walkwayAir } from './walkway';
 import { GROUND } from './grid';
 import type { VoxelWorld } from './world';
@@ -385,7 +385,8 @@ export class GiantTree {
     const s = TREE_STORIES[i], [cy0, cy1] = this.range(i);
     const rng = this.fork(i);
     const put = (x: number, y: number, z: number, m: number) => {
-      if (x < this.gx0 + 1 || z < this.gz0 + 1 || x > this.gx1 - 1 || z > this.gz1 - 1 || y < cy0 || y > cy1) return;
+      // the tree's ground box held the trunk and the crown; since issue #891 the branches reach further, so the square is the limit
+      if (x < 1 || z < 1 || x > this.w.sx - 2 || z > this.w.sz - 2 || y < cy0 || y > cy1) return;
       if (m !== AIR && this.walkwayOn() && walkwayAir(this.cx, this.cz, this.base - 1).has(`${x},${y},${z}`)) return;
       if (m === BARK) m = this.barkAt(x, y, z);
       const k = this.w.idx(x, y, z), old = this.w.generatedAt(k);
@@ -632,20 +633,35 @@ export class GiantTree {
   private branches(i: number, put: Put, _fy: number, _ceil: number, rng: Rng) {
     const { cx, cz } = this, r = TREE_STORIES[i].r;
     for (const b of this.branchPlans) {
-      const L = b.limb, at = (u: number) => b.x0 + b.dir * u;
-      const u0 = (b.xIn - b.x0) * b.dir;
-      for (let u = u0; u <= TIP_U; u++) for (let v = -2; v <= 2; v++) {
-        const x = at(u), z = b.zl + v;
+      const L = b.limb;
+      // the bough from the trunk's wall to the tip (one block wide, five where it meets the stair), with air above it
+      // through the wall; a diagonal branch also gets a block at each corner of its steps, so a body can walk it
+      for (let k = BRANCH_INNER; k <= TIP_R; k++) for (let v = -2; v <= 2; v++) {
+        const [x, , z] = b.at(k, v);
         if (this.nearStairs(i, x, z)) continue;
-        if (v === 0 || (u >= -1 && u <= 4)) for (let y = L - (u < 10 ? 2 : 1); y <= L; y++) put(x, y, z, MAT.bough);
+        const junction = k >= b.stairR - 1 && k <= b.stairR + 4;
+        if (v === 0 || junction) for (let y = L - (k < 33 ? 2 : 1); y <= L; y++) put(x, y, z, MAT.bough);
+        if (Math.hypot(x - cx, z - cz) <= r + 1) for (let y = L + 1; y <= L + 4; y++) put(x, y, z, AIR);
+      }
+      for (let k = BRANCH_INNER + 1; k <= TIP_R; k++) {
+        const [x0, , z0] = b.at(k - 1, 0), [x1, , z1] = b.at(k, 0);
+        if (x0 === x1 || z0 === z1) continue;
+        const [x, z] = [x0, z1];
+        if (this.nearStairs(i, x, z)) continue;
+        for (let y = L - (k < 33 ? 2 : 1); y <= L; y++) put(x, y, z, MAT.bough);
         if (Math.hypot(x - cx, z - cz) <= r + 1) for (let y = L + 1; y <= L + 4; y++) put(x, y, z, AIR);
       }
       const [tx, , tz] = b.tip;
       for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dz * dz <= 10) put(tx + dx, L, tz + dz, MAT.bough);
+      // an empty branch (issue #891) is a bare limb to its tip: nothing else
+      if (!b.course) continue;
       // the stair from the limb to the start ledge (u 0 to 3), three wide
-      for (let u = 0; u <= 3; u++) for (let v = -1; v <= 1; v++) for (let y = L + 1; y <= L + Math.min(3, u + 1); y++) put(at(u), y, b.zl + v, MAT.bough);
-      // the course's still pieces and the perch (the first piece is the ledge, built above)
-      for (const p of b.pieces.slice(1)) if (p.kind === 'static') for (const [x, y, z] of p.cells) put(x, y, z, p.mat);
+      for (let u = 0; u <= 3; u++) for (let v = -1; v <= 1; v++) {
+        const [x, , z] = b.onCourse(u, v);
+        for (let y = L + 1; y <= L + Math.min(3, u + 1); y++) put(x, y, z, MAT.bough);
+      }
+      // the course's still pieces, the ledge (the first piece, bough) and the perch: every cell of their footprints
+      for (const p of b.pieces) if (p.kind === 'static') for (const [x, y, z] of p.cells) put(x, y, z, p.mat);
       // the ball, as it always was, then its hollow, the hole the perch runs through, and the eye on top
       const [bx, by, bz] = b.ball;
       blob(this.w, put, bx, by, bz, BALL_R);
@@ -653,11 +669,14 @@ export class GiantTree {
         for (let y = by; y <= by + 2; y++) put(bx + dx, y, bz + dz, AIR);
         if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) put(bx + dx, by + 3, bz + dz, AIR);
       }
-      for (let u = TIP_U - BALL_R - 1; u <= TIP_U; u++) for (let v = -1; v <= 1; v++) for (let y = by; y <= by + 2; y++) {
-        if (this.w.genGet(at(u), y, b.zl + v) === MAT.leaves) put(at(u), y, b.zl + v, AIR);
+      for (let k = TIP_R - BALL_R - 1; k <= TIP_R; k++) for (let v = -1; v <= 1; v++) for (let y = by; y <= by + 2; y++) {
+        const [x, , z] = b.at(k, v);
+        if (this.w.genGet(x, y, z) === MAT.leaves) put(x, y, z, AIR);
       }
       if (b.mechanic === 'beams') for (let n = 0; n < 6; n++) {
-        const c: Cell = [at(rng.int(6, 20)), L + 11 + rng.int(0, 2), b.zl + rng.int(-3, 3)];
+        const u = rng.int(6, 20), dy = rng.int(0, 2), v = rng.int(-3, 3);
+        const [x, , z] = b.onCourse(u, v);
+        const c: Cell = [x, L + 11 + dy, z];
         put(c[0], c[1], c[2], MAT.bough);
         this.decor.push(c);
       }

@@ -6,7 +6,7 @@
 // join, never their size or shape); the tunnels are a second layer drawn only where the player has dug.
 
 import type { PalToken } from '../content/palette';
-import { BAND, cellOf, floorY, inRoomSpace, MARGIN, PITCH_X, PITCH_Z, type RoomInfo } from '../world/floor';
+import { BAND, cellOf, floorY, inRoomSpace, MARGIN, MARGIN_X, MARGIN_Z, PITCH_X, PITCH_Z, type RoomInfo } from '../world/floor';
 
 /** The map's cell, in canvas pixels. */
 export const MAP_CELL = { w: 14, h: 9, gap: 2 } as const;
@@ -120,7 +120,7 @@ export interface MapPlace {
 
 /** The grid position of a world point, continuous: the cell's west edge is a whole number. */
 export function gridPoint(plan: { ox: number; oz: number }, x: number, z: number): [number, number] {
-  return [(x - MARGIN - 1) / PITCH_X - plan.ox, (z - MARGIN - 1) / PITCH_Z - plan.oz];
+  return [(x - MARGIN_X - 1) / PITCH_X - plan.ox, (z - MARGIN_Z - 1) / PITCH_Z - plan.oz];
 }
 
 /**

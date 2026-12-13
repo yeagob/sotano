@@ -32,7 +32,7 @@ import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from
 import { CENTRAL_TEMPLE_GENERATION } from '../core/seed';
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
-import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
+import { GRID, MARGIN, MARGIN_X, MARGIN_Z, originOf, PITCH_X, PITCH_Z, WORLD_SPAN } from './grid';
 import type { OuterLandmarkFactory } from './outer-landmark';
 import { Mountains } from './mountains';
 import { LAVA_FLOOR, LAVA_TOP } from './void';
@@ -44,13 +44,13 @@ import { VoxelWorld } from './world';
 export const FLOORS = LEVELS.length;
 export { FIRST_FLOOR, LAST_FLOOR };
 export const BAND = 16;
-export { GRID, MARGIN, PITCH_X, PITCH_Z };
+export { GRID, MARGIN, MARGIN_X, MARGIN_Z, PITCH_X, PITCH_Z };
 export const DOOR_H = 3;
 export const SURFACE_Y = floorY(FIRST_FLOOR) + 15; // 167
 /** How many blocks of open sky sit above the grass (the build limit). It is depth 0 to anything that
  *  asks how deep you are (`depthOf`), and the band `SURFACE` to the structure (`bandOf`). */
 export const SKY_LIMIT = 260;
-export const WORLD_SIZE = { ...boxOf(GRID), sy: SURFACE_Y + 1 + SKY_LIMIT };
+export const WORLD_SIZE = { sx: WORLD_SPAN, sz: WORLD_SPAN, sy: SURFACE_Y + 1 + SKY_LIMIT };
 /** Global room id = levelIndex(floor) × ROOM_ID_STRIDE + room index in that floor's plan; doors
  *  likewise. Always positive (tree floors below 0 will fit too). */
 export const ROOM_ID_STRIDE = 100;
@@ -168,12 +168,12 @@ export interface FloorResult {
 }
 
 export function roomOrigin(plan: { ox: number; oz: number }, gx: number, gz: number): [number, number] {
-  return [MARGIN + 2 + (plan.ox + gx) * PITCH_X, MARGIN + 2 + (plan.oz + gz) * PITCH_Z];
+  return [MARGIN_X + 2 + (plan.ox + gx) * PITCH_X, MARGIN_Z + 2 + (plan.oz + gz) * PITCH_Z];
 }
 
 /** Grid cell under a world position (may be outside the plan). */
 export function cellOf(plan: { ox: number; oz: number }, x: number, z: number): [number, number] {
-  return [Math.floor((x - MARGIN - 1) / PITCH_X) - plan.ox, Math.floor((z - MARGIN - 1) / PITCH_Z) - plan.oz];
+  return [Math.floor((x - MARGIN_X - 1) / PITCH_X) - plan.ox, Math.floor((z - MARGIN_Z - 1) / PITCH_Z) - plan.oz];
 }
 
 /**

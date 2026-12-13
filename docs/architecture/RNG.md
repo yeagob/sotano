@@ -133,7 +133,7 @@ At run start every treasure, vault and boss room of every floor gets its practic
 
 1. Seed codes round-trip every root; spaces, dashes and case are normalised; >95% of single-character typos are rejected.
 2. `fork` is a pure function of (root, path); paths don't collide by concatenation; non-integer parts throw.
-3. The same seed builds the same ten floors (voxels, rooms, moods, rosters, pedestals); a golden test pins seed 0xBEEF's structure hash to the current `GEN_VERSION`. Generation 60 preserves the generation-59 layout and moves Lucid Dream out of random practice draws; compatible earlier saves use their original Lucid Dream weights.
+3. The same seed builds the same ten floors (voxels, rooms, moods, rosters, pedestals); a golden test pins seed 0xBEEF's structure hash to the current `GEN_VERSION`. Generation 60 preserves the generation-59 layout and moves Lucid Dream out of random practice draws; compatible earlier saves use their original Lucid Dream weights. Generation 62 (issue #891) makes the world 256 blocks square, so the same seed builds a different world: the eight branches of the giant tree sit about 45 degrees apart, and no earlier generation is replayable any more (the old seed codes start a new world). Generation 61 belongs to issue #853 and is not part of this change.
 4. Runtime randomness (runtime draws, removals, every stream, item forks) never changes the structure.
 5. A room's layout doesn't depend on rosters or items.
 6. Room-clear rewards don't depend on clearing order.
