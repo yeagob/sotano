@@ -47,6 +47,9 @@ export function capturesMouse(target: EventTarget | null): boolean {
 
 const BUTTON_ACTIONS =BINDINGS.filter(b => b.kind !== 'axis').map(b => b.action);
 
+/** The keys that move (and so scroll a practice card's text, #375): a press of one never closes the card (#865). */
+const SCROLL_KEYS: ReadonlySet<string> = new Set(Object.values(MOVE_KEYS).flat());
+
 /** Whether a suppressed action lifts this frame: its input is up, and no press of it is still waiting to be read (a fast click's
  *  press is read by the next poll, after the click has already acted). */
 export function suppressionLifts(held: boolean, pressUnread: boolean): boolean {
@@ -97,6 +100,8 @@ export class Input {
   private stickPushed = false;
   /** The left stick is at its edge this frame (the run on the pad). */
   private padEdge = false;
+  /** A practice card is on screen (the game sets it before `poll`): a press closes it, and no toggle reads that press (#865). */
+  practiceCardOpen = false;
   onBlur: (() => void) | null = null;
   lookDX = 0; lookDY = 0;
   locked = false;
@@ -238,13 +243,38 @@ export class Input {
 
   suppress(...actions: Action[]) { for (const a of actions) this.suppressed.add(a); }
 
+  /**
+   * Suppresses the button actions bound to the keys and pad buttons that went down this frame, until they are up: the press
+   * that closed a practice card does nothing else (#865). Latch toggles are not suppressed here: they are not read while
+   * the card is open (`practiceCardOpen`), so a latch that was on stays on.
+   */
+  suppressPressedInputs() {
+    for (const a of BUTTON_ACTIONS) {
+      const b = BINDING[a];
+      if (b.keyboard.keys?.some(k => this.pressed.has(k)) || b.gamepad.buttons?.some(i => this.padHeld.has(i) && !this.padPrev.has(i))) this.suppressed.add(a);
+    }
+  }
+
+  /**
+   * Whether a key (not a move key, which scrolls a practice card, #375) or a pad button went down this frame: any of them
+   * closes a practice card (#865). Pointer presses are not read here: a click or a tap closes the card on its release (#552).
+   */
+  get closesPractice(): boolean {
+    for (const code of this.pressed) if (!SCROLL_KEYS.has(code)) return true;
+    for (const i of this.padHeld) if (!this.padPrev.has(i)) return true;
+    return false;
+  }
+
   /** Touch's crouch swipe (and any other toggle source): flips the crouch latch. */
   toggleCrouch() { this.crouchLatch = !this.crouchLatch; }
 
   /** Switches the crouch latch off: a crouch spent on a verb (stepping off a tame worm, #648) leaves the body standing. */
   releaseCrouch() { this.crouchLatch = false; }
 
-  crouchSwitchPressed(): boolean { return !!BINDING.crouch.keyboard.toggle?.some(k => this.pressed.has(k)); }
+  crouchSwitchPressed(): boolean {
+    if (this.practiceCardOpen) return false;
+    return !!BINDING.crouch.keyboard.toggle?.some(k => this.pressed.has(k));
+  }
 
   private raw(a: Action): boolean {
     if (a === 'run' && (this.runLatch || this.padEdge)) return true;
@@ -357,8 +387,9 @@ export class Input {
     if (current !== 'gamepad') return;
     if (flick) this.gesture('dash', flick, 'gamepad');
     // the stick-clicks toggle; the run ends once the stick is back at centre after being pushed
-    if (this.padHeld.has(PAD.LS) && !this.padPrev.has(PAD.LS)) this.runLatch = !this.runLatch;
-    if (this.padHeld.has(PAD.RS) && !this.padPrev.has(PAD.RS)) this.crouchLatch = !this.crouchLatch;
+    // while a practice card is open its press closes the card instead (#865)
+    if (!this.practiceCardOpen && this.padHeld.has(PAD.LS) && !this.padPrev.has(PAD.LS)) this.runLatch = !this.runLatch;
+    if (!this.practiceCardOpen && this.padHeld.has(PAD.RS) && !this.padPrev.has(PAD.RS)) this.crouchLatch = !this.crouchLatch;
     const pushed = mx !== 0 || my !== 0;
     if (this.stickPushed && !pushed) this.runLatch = false;
     this.stickPushed = pushed;

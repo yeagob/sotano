@@ -34,7 +34,7 @@ The desktop scheme. Part of [Input](README.md).
 | volume: general, music, effects (on the Sound page) | Tab to a bar, then the left and right arrows (a step is 10%); or drag the bar; or − and + on either side (#618) |
 | restart | Hold R for 2 seconds while playing or dead. The screen darkens; releasing early or losing focus cancels. |
 | book | H, on the pause card or the death screen (download the book at 100%) |
-| confirm | any mouse button while captured, or Enter; accepts a Presence offer. A mouse or pen press on a Presence offer or choice button selects it on the press (the primary button), not on the release; the click of that press does not select again (#523) |
+| confirm | any mouse button while captured, or Enter; accepts a Presence offer. A mouse or pen press on a Presence offer or choice button selects it on the press (the primary button), not on the release; the click of that press does not select again (#523). On a practice card, any key closes it instead, and fires nothing else (#865); the move keys (W A S D, the arrows) scroll its text and do not close it |
 | back | Esc; declines a Presence offer |
 
 References: Minecraft (WASD, left click to break, right click to place, Q to drop, E for the inventory), Noita (the mouse aims, Tab opens the inventory and pauses), Isaac (E drops a bomb, R restarts, Tab shows your items).
