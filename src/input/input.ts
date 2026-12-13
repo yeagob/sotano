@@ -124,8 +124,7 @@ export class Input {
       }
       this.keys.add(e.code);
       const dir = KEY_DIR[e.code];
-      // a double tap of a move key while a practice card is open moves nothing: the card's keys scroll its text (#865)
-      if (dir && !e.repeat && !this.practiceCardOpen && this.doubleTap.press(dir, performance.now() / 1000)) this.gesture('dash', dir, 'keyboard');
+      if (dir && !e.repeat && this.doubleTap.press(dir, performance.now() / 1000)) this.gesture('dash', dir, 'keyboard');
       if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
     });
     addEventListener('keyup', e => {
@@ -338,12 +337,9 @@ export class Input {
     return this.touchPressed.has(a) ? 'touch' : null;
   }
 
-  /**
-   * The walk direction. While a practice card is open its move keys move nothing: they scroll its text (`cardScroll`). The
-   * key that closes the card on its release (#865) moves nothing on that frame either.
-   */
+  /** The walk direction. The key that closes a practice card on its release moves nothing on that frame (#865). */
   get move(): { x: number; y: number } {
-    const k = (codes: readonly string[]) => !this.practiceCardOpen && codes.some(c => this.keys.has(c) && !this.closingKeys.has(c)) ? 1 : 0;
+    const k = (codes: readonly string[]) => codes.some(c => this.keys.has(c) && !this.closingKeys.has(c)) ? 1 : 0;
     let x = k(MOVE_KEYS.right) - k(MOVE_KEYS.left);
     let y = k(MOVE_KEYS.up) - k(MOVE_KEYS.down);
     x += this.padMove.x + this.touchMove.x;
@@ -351,17 +347,6 @@ export class Input {
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
     return { x, y };
-  }
-
-  /**
-   * The vertical scroll a practice card's text takes this frame, in -1..1 (#375): the move keys held, including those held
-   * from before the card opened, and the pad's stick. It never moves the player (`move` does not read the keys while the card
-   * is open, #865).
-   */
-  get cardScroll(): number {
-    const k = (codes: readonly string[]) => codes.some(c => this.keys.has(c)) ? 1 : 0;
-    const y = k(MOVE_KEYS.up) - k(MOVE_KEYS.down) + this.padMove.y + this.touchMove.y;
-    return Math.max(-1, Math.min(1, y));
   }
 
   navigate(): { x: number; y: number } {

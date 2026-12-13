@@ -9986,9 +9986,8 @@ export class Game {
       if ((!this.chunks.busy && !this.wallsLoading) || this.revealT > RESTART_HOLD_MAX) { this.revealT = -1; this.hud.fadeIn(); }
     }
     this.gate.update(dt);
-    // the practice card's text scrolls with the move keys and the pad's stick, at 600 px a second (#375); while it is open
-    // those keys scroll it and move nothing (#865)
-    if (ctx === 'prompt' && this.hud.practiceOpen) this.hud.scrollPractice(-inp.cardScroll * 600 * dt);
+    // the practice card's text scrolls with the arrows (or WASD) and the pad's stick, at 600 px a second (#375)
+    if (ctx === 'prompt' && this.hud.practiceOpen) this.hud.scrollPractice(-inp.move.y * 600 * dt);
     // the Elder's listening card runs its clock here: a card on screen in the prompt context, the game not paused (issue #470)
     if (ctx === 'prompt') this.hud.tickListen(dt);
     // an information banner stays until clicked; that click only dismisses it. A practice card closes on a pointer's
@@ -10014,13 +10013,12 @@ export class Game {
         inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
       } else if (inp.hit('back')) this.leaveElder();
     } else if (ctx === 'prompt' && this.hud.practiceOpen && inp.closesPractice) {
-      // a key closes the practice card on its release, once pressed while it is open (the move keys too), and a pad button
-      // on its press (#865); the press is the card's, so the actions bound to it fire nothing. A click or a tap closes it on
-      // its release (hud.practiceRelease)
+      // a key pressed while the card is open closes it on its release, the move keys too, and a pad button on its press
+      // (#865); the press is the card's, so the actions bound to it fire nothing. A click or a tap closes it on its release
+      // (hud.practiceRelease)
       this.hud.confirmBanner();
       inp.suppressPressedInputs();
-    } else if (ctx === 'prompt' && !this.hud.practiceOpen && inp.hit('confirm')) {
-      // an open practice card is closed by the branch above only (keys on release, #865), never by its confirm press here
+    } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     } else if (ctx === 'prompt' && this.elderStory && inp.hit('back')) {

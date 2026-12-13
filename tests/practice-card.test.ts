@@ -272,41 +272,19 @@ describe('practice card closed by a key or button (#865)', () => {
     expect(inp.move.y, 'next frame').toBe(1);
   });
 
-  it('a move key held while the card is open scrolls its text and moves nothing; one held from before opening too', () => {
+  it('a move key still moves the player while the card is open, one held from before opening too', () => {
     const { inp, key, keyUp } = fakeInput();
     key('KeyS');
     inp.endFrame();
     inp.practiceCardOpen = true;
     inp.poll(1 / 60);
-    expect(inp.move.y, 'held from before').toBe(0);
-    expect(inp.cardScroll, 'held from before').toBe(-1);
+    expect(inp.move.y, 'held from before').toBe(-1);
     keyUp('KeyS');
+    expect(inp.closesPractice, 'held from before, released').toBe(false);
     inp.endFrame();
     key('KeyW');
     inp.poll(1 / 60);
-    expect(inp.move.y, 'pressed while open').toBe(0);
-    expect(inp.cardScroll, 'pressed while open').toBe(1);
-    inp.endFrame();
-    inp.practiceCardOpen = false;
-    inp.poll(1 / 60);
-    expect(inp.move.y, 'card closed').toBe(1);
-  });
-
-  it('while the card is open a double tap of a move key does not dash', () => {
-    const { inp, key, keyUp } = fakeInput();
-    inp.practiceCardOpen = true;
-    key('KeyW');
-    keyUp('KeyW');
-    key('KeyW');
-    expect(inp.hit('dash')).toBe(false);
-    inp.endFrame();
-    keyUp('KeyW');
-    inp.practiceCardOpen = false;
-    inp.endFrame();
-    key('KeyW');
-    keyUp('KeyW');
-    key('KeyW');
-    expect(inp.hit('dash')).toBe(true);
+    expect(inp.move.y, 'pressed while open').toBe(1);
   });
 
   it('a mouse press is not read as a key or pad press: the release closes the card (#552)', () => {
