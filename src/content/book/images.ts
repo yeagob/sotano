@@ -11,7 +11,7 @@ import { HEART_KINDS } from '../heart-art';
 export const LESSON_IMAGES = [
   'blocks', 'polarity', 'step', 'behind-wall', 'dig', 'pit', 'minimap', 'counters',
   'bomb', 'positive-bomb', 'kick', 'water', 'practice', 'ring', 'way-down',
-  'drink', 'alembic', 'kitchen', 'convert', 'being-parts', 'alembic-ingredients', 'active-hand', 'ally-gift', 'nourishment', 'potion-effects', 'paths', 'distant-lands', 'updraft-return', 'sky',
+  'drink', 'alembic', 'kitchen', 'convert', 'being-parts', 'alembic-ingredients', 'active-hand', 'ally-gift', 'nourishment', 'potion-effects', 'paths', 'distant-lands', 'updraft-return', 'sky', 'mastery-v',
 ] as const;
 
 export const TRAINING_CAPTURES = [

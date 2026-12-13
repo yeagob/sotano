@@ -222,6 +222,7 @@
           "north": { "id": "5-mend-n", "layout": "plate", "title": "Milagros", "subtitle": "Un camino", "text": "Ir más allá de lo que parecía imposible. Un milagro, aquí, es un límite que deja de serlo.", "image": "icon/item/drlauncher" }
         },
         "roots-pit": {
+          "north": { "id": "5-pit-n", "layout": "plate", "title": "Recetario de las Raíces", "subtitle": "Desde maestría XXX (30)", "text": "Las Raíces siempre lo dejan en un pedestal. Recógelo para desbloquear el libro de recetas para siempre.", "image": "icon/item/bookofsecrets" },
           "south": { "id": "5-pit-s", "layout": "prose", "text": "Ninguna práctica es invento nuestro. Vienen de tradiciones antiguas y de terapias de hoy: el estoicismo, la meditación, el diario, la respiración. Gente de muchos siglos las probó en su vida antes de que llegaran a este sótano." }
         },
         "roots-bridge": {
@@ -233,12 +234,15 @@
           "south": { "id": "5-seal-s", "layout": "prose", "text": "Tus intenciones son buenas o malas, y las dos hacen falta. Las malas rompen lo que ya no sirve; las buenas curan y hacen crecer. Saber cuál usar en cada momento es la clave del juego de la vida..." }
         },
         "roots-crates": {
+          "north": { "id": "5-crates-n", "layout": "plate", "title": "Postura del niño", "subtitle": "Desde maestría XXV (25)", "text": "Las Raíces siempre la dejan en un pedestal. Recógela para agacharte y pasar por huecos de un bloque.", "image": "icon/item/balasana" },
           "south": { "id": "5-crates-s", "layout": "prose", "text": "Cuando caes, vuelves a las raíces. Lo que llevabas se queda atrás. Lo que las raíces aprendieron de ti, no: su maestría y esta página te esperan. Volver a empezar no es retroceder." }
         },
         "roots-spring": {
-          "north": { "id": "5-spring-n", "layout": "prose", "text": "Bajas piso a piso, de lo más nuevo a lo más antiguo de ti. Es el camino de una vida, contado hacia dentro. No hay prisa, hay pasos..." }
+          "north": { "id": "5-spring-n", "layout": "prose", "text": "Bajas piso a piso, de lo más nuevo a lo más antiguo de ti. Es el camino de una vida, contado hacia dentro. No hay prisa, hay pasos..." },
+          "south": { "id": "5-spring-s", "layout": "plate", "title": "Fartlek", "subtitle": "Desde maestría X (10)", "text": "Las Raíces siempre la dejan en un pedestal. Recógela para poder correr.", "image": "icon/item/fartlek" }
         },
         "roots-gift": {
+          "north": { "id": "5-gift-n", "layout": "lesson", "title": "Maestría de las Raíces", "text": "Cada logro suma un nivel. Mira el número romano junto a la bajada. En nuevas partidas, las Raíces preparan más llaves, bombas, corazones y cofres sin llave.", "image": "lesson/mastery-v" },
           "south": { "id": "5-gift-s", "layout": "prose", "text": "El Santuario está aquí para una sola cosa: que pares. Si alguna vez dejas el juego un minuto para respirar de verdad, el juego habrá servido para mejorar tu vida..." }
         },
         "roots-door": {
