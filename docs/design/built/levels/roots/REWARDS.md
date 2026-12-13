@@ -1,6 +1,6 @@
 # What the Roots give, by mastery level
 
-Up: [the Roots](README.md) · Status: built (issue #147; the table is `src/content/tables/roots-mastery.ts`). The rules are the owner's: decision 9 of issue #147, and the corrections of 2026-11-12: level 0 gives exactly one key or one bomb; "five times lower" is the chance a crate gives anything; the Roots' two practices never change; an extra guaranteed practice from level 10 and a second from level 25; steps through level 40, the four page achievements being added on the same day; step lines in stars). Owner, 2026-11-12, later the same day: **star hearts are halved** (of little use in the Roots): only the first star heart is ever laid, and the step that would give a second gives a second blood heart; a repeated heart kind has its own line ("One more … heart", §7); the free chests draw three to five from level 70. Mastery itself is in [MASTERY](../../progression/MASTERY.md).
+Up: [the Roots](README.md) · Status: built (issue #147; the table is `src/content/tables/roots-mastery.ts`). The rules are the owner's: decision 9 of issue #147, and the corrections of 2026-11-12: level 0 gives exactly one key or one bomb; "five times lower" is the chance a crate gives anything; the Roots' two practices never change; an extra guaranteed practice from level 10 and a second from level 25; steps through level 40, the four page achievements being added on the same day; step lines in stars). Owner, 2026-11-12, later the same day: **star hearts are halved** (of little use in the Roots): only the first star heart is ever laid, and the step that would give a second gives a second blood heart; a repeated heart kind has its own line ("One more … heart", §7); the free chests draw three to five from level 70. Owner, issue #902: the loot was far too generous in the middle levels (mastery 36 felt like 67), so the counted loot and the crates now follow one curve, strong for ten levels and then slower and slower up to 100 (§2.1). Mastery itself is in [MASTERY](../../progression/MASTERY.md).
 
 The Roots read one number when a run starts: the mastery level, 0 to 100. Everything below is a pure function of that level and the run's seed. It changes only floor 0's own sources; every other floor, and the surface, keep their numbers.
 
@@ -21,81 +21,94 @@ From level 7 the start room also holds the **Instant Camera**, floating over til
 
 ## 2. The table
 
-Each row is the level at which something changes. Every step is kept at every higher level (monotonic). Levels 1 to 40 each bring one named step (77 achievements exist); level 30 brings two (the Book of Secrets, and crates). From 41 to 100, the crate factor grows a little every level and a few larger steps come on top.
+Each row is a level at which something named changes. Every step is kept at every higher level (monotonic). Two kinds of step:
+
+- **Unlocks** sit at fixed levels and did not move with issue #902: the three extra practices (10, 25, 30), the free chests' draws (33, 70), the Roots' call (50), the altar (80, 90) and the second Sanctuary (100).
+- **Counted loot** (keys, bombs, hearts, free chests) and the **crate factor** follow the curve of §2.1. The crate factor moves at almost every level, so most levels without a named row still make crates a little more generous; a few late levels (82, 88, 92, 96, 99) change nothing on their own, the slowest end of the curve.
 
 | Level | What the Roots gain | Keys | Bombs | Hearts lying loose | Free chests | Crate factor | Extra practices |
 |---|---|---|---|---|---|---|---|
 | **0** | Poorest | one key **or** one bomb | | none | 0 | 0.2 | 0 |
-| 1 | A key and a bomb both | 1 | 1 | | | | |
-| 2 | Crates give more | | | | | 0.3 | |
-| 3 | A red heart | | | red | | | |
-| 4 | A chest that needs no key | | | | 1 | | |
-| 5 | Crates give more | | | | | 0.4 | |
-| 6 | A second key | 2 | | | | | |
-| 7 | A blue heart | | | + blue | | | |
-| 8 | Crates give more | | | | | 0.5 | |
-| 9 | A second bomb | | 2 | | | | |
-| 10 | **A practice waits on a pedestal** | | | | | | 1 |
-| 11 | Crates give more | | | | | 0.6 | |
-| 12 | A second free chest | | | | 2 | | |
-| 13 | A stone heart | | | + stone | | | |
-| 14 | A third key | 3 | | | | | |
-| 15 | Crates give more | | | | | 0.7 | |
-| 16 | A second red heart | | | + red | | | |
-| 17 | A third free chest | | | | 3 | | |
-| 18 | Crates give more | | | | | 0.8 | |
-| 19 | A third bomb | | 3 | | | | |
-| 20 | A blood heart | | | + blood | | | |
-| 21 | Crates give more | | | | | 0.9 | |
-| 22 | A fourth key | 4 | | | | | |
-| 23 | A fourth free chest | | | | 4 | | |
-| 24 | Crates give as on every other floor | | | | | 1.0 | |
-| 25 | **A second practice waits on a pedestal** | | | | | | 2 |
-| 26 | A star heart | | | + star | | | |
-| 27 | Crates give more than elsewhere | | | | | 1.1 | |
-| 28 | A fourth bomb | | 4 | | | | |
-| 29 | A fifth free chest | | | | 5 | | |
-| 30 | Crates give more; **the Book of Secrets waits on a pedestal** (it opens the Recipe Book) | | | | | 1.2 | 3 |
-| 31 | A fifth key | 5 | | | | | |
-| 32 | A second blue heart | | | + blue | | | |
-| 33 | Free chests give one thing more | | | | (2 to 4 draws each) | | |
-| 34 | Crates give more | | | | | 1.3 | |
-| 35 | A sixth free chest | | | | 6 | | |
-| 36 | A toxic heart | | | + black | | | |
-| 37 | A sixth key | 6 | | | | | |
-| 38 | A fifth bomb | | 5 | | | | |
-| 39 | A second stone heart | | | + stone | | | |
-| 40 | A second blood heart (star hearts are halved: only the first is laid) | | | + blood | | | |
-| 41 to 100 | Crates give a little more each level | | | | | +0.02 a level | |
-| 50 | **The Roots' call** (issue #295, [CALL](CALL.md)): at every run start the keys, bombs, hearts, practices and free chests' contents fly to the player; the Sanctuary's practice still waits for its sitting | | | | | | |
-| 60 | A third red heart | | | + red | | | |
-| 70 | Free chests give one thing more again | | | | (3 to 5 draws each) | | |
-| 80 | An altar in the start room | | | | | | + the altar (★ to ★★★) |
-| 90 | The altar can hold the best | | | | | | altar ★★ to ★★★★ |
-| **100** | A second Sanctuary | 6 | 5 | 11 | 6 (3 to 5 draws) | 2.5 | 3 + altar, and a second Sanctuary chest |
+| 1 | A key and a bomb both | 1 | 1 | | | 0.25 | |
+| 2 | A red heart | | | red | | 0.29 | |
+| 4 | A chest that needs no key | | | | 1 | 0.38 | |
+| 6 | A blue heart | | | + blue | | 0.47 | |
+| 10 | A second key, a stone heart, a second free chest; **a practice waits on a pedestal** | 2 | | + stone | 2 | 0.65 | 1 |
+| 14 | A second bomb | | 2 | | | 0.76 | |
+| 15 | A second red heart | | | + red | | 0.79 | |
+| 21 | A blood heart | | | + blood | | 0.94 | |
+| 22 | A third key and a third free chest | 3 | | | 3 | 0.96 | |
+| 24 | Crates give as on every other floor | | | | | 1.01 | |
+| 25 | **A second practice waits on a pedestal** | | | | | 1.03 | 2 |
+| 28 | A third bomb and a star heart | | 3 | + star | | 1.1 | |
+| 30 | **The Book of Secrets waits on a pedestal** (it opens the Recipe Book) | | | | | 1.14 | 3 |
+| 33 | Free chests give one thing more | | | | (2 to 4 draws each) | 1.2 | |
+| 36 | A fourth key and a fourth free chest | 4 | | | 4 | 1.26 | |
+| 37 | A second blue heart | | | + blue | | 1.28 | |
+| 46 | A toxic heart | | | + black | | 1.43 | |
+| 48 | A fourth bomb | | 4 | | | 1.47 | |
+| 50 | **The Roots' call** (issue #295, [CALL](CALL.md)): at every run start the keys, bombs, hearts, practices and free chests' contents fly to the player; the Sanctuary's practice still waits for its sitting | | | | | 1.5 | |
+| 54 | A fifth key and a fifth free chest | 5 | | | 5 | 1.55 | |
+| 57 | A second stone heart | | | + stone | | 1.59 | |
+| 70 | Free chests give one thing more again | | | | (3 to 5 draws each) | 1.75 | |
+| 71 | A second blood heart (star hearts are halved: only the first is laid) | | | + blood | | 1.76 | |
+| 78 | A fifth bomb | | 5 | | | 1.83 | |
+| 80 | An altar in the start room | | | | | 1.85 | + the altar (★ to ★★★) |
+| 81 | A sixth key and a sixth free chest | 6 | | | 6 | 1.86 | |
+| 89 | A third red heart | | | + red | | 1.92 | |
+| 90 | The altar can hold the best | | | | | 1.93 | altar ★★ to ★★★★ |
+| **100** | A second Sanctuary | 6 | 5 | 11 | 6 (3 to 5 draws) | 2.0 | 3 + altar, and a second Sanctuary chest |
+
+### 2.1 The curve (issue #902)
+
+`masteryCurve(level)` (`src/content/tables/roots-mastery.ts`) is the share, 0 to 1, of level 100's loot the Roots lay at a level:
+
+- **Levels 0 to 10: a straight line to 0.25** (`CURVE_EARLY_SHARE`), 0.025 a level: the strongest stretch, a quarter of everything in a tenth of the levels.
+- **Levels 10 to 100: a saturating exponential** to 1, `0.25 + 0.75 × (1 − e^(−(L − 10)/60)) / (1 − e^(−90/60))` (`CURVE_TAU` = 60). Every level adds less than the one before: about 0.016 at 11, 0.011 at 36, 0.006 at 67 and 0.004 at 100.
+
+The counted loot at level 100 is 28 things (6 keys, 5 bombs, 11 hearts, 6 free chests, `ROOTS_LOOT_MAX`). The k-th thing of a kind with N at level 100 starts at the first level where N × curve, rounded, reaches k; the first key and the first bomb start at level 1 (level 1's "a key and a bomb both"). The crate factor is `0.2 + 1.8 × curve`, rounded to hundredths: 0.2 at level 0, 2.0 at 100.
+
+Calibration against the old table, where nearly everything was laid by level 40:
+
+| Level | Curve | Loot (of 28) now | Loot before #902 | Crate factor now / before |
+|---|---|---|---|---|
+| 10 | 0.25 | 8 | 7 | 0.65 / 0.5 |
+| 36 | 0.59 | 17 | 23 | 1.26 / 1.3 |
+| 37 | 0.60 | 18 | 24 | 1.28 / 1.3 |
+| 60 | 0.80 | 23 | 28 | 1.63 / 1.7 |
+| 67 | 0.84 | 23 | 28 | 1.72 / 1.84 |
+| 70 | 0.86 | 23 | 28 | 1.75 / 1.9 |
+| 100 | 1 | 28 | 28 | 2.0 / 2.5 |
+
+Mastery in the high 30s lays about 60 % of the loot and the 60s about 80 %, where before both laid nearly all of it. Level 100 lays the same things as before, with crates at 20 to 60 % instead of 25 to 75 %.
+
+### 2.2 Saves
+
+Mastery is still the count of earned achievements, computed and never stored, so a save at mastery 36 or 67 loads at 36 or 67. Every unlock it earned stays at the same level (the practices, the Recipe Book, the call, the chest draws, the altar). What the new curve changes is what floor 0 lays at the **next** run. A run already under way when the build changes keeps the curve it was carved with: the run snapshot's generation inputs carry `rootsCurve` (2 for this curve); a snapshot written before issue #902 has none and resumes on the old curve (`rootsCurveOf`), so its floor 0 regenerates exactly as it was carved and every chest, key and heart it laid is still there. `GEN_VERSION` does not change: no random decision was added, and level 0 is the same on both curves.
 
 ### At a glance
 
 | Level | The floor (besides the Sanctuary chest and way-down pedestal, always there) |
 |---|---|
 | 0 | One key or one bomb; crates give something 2 to 6% of the time |
-| 5 | A key, a bomb, a red heart, one free chest; crates 4–12% |
-| 10 | Two keys, two bombs, red and blue hearts, one free chest, crates 5–15%, **one extra practice (Fartlek)** |
-| 15 | Three keys, two bombs, red, blue and stone hearts, two free chests, crates 7–21%, one extra practice |
-| 22 | Four keys, three bombs, five hearts (two red, blue, stone, blood), three free chests, crates 9–27%, one extra practice |
-| 25 | As 22 with four free chests, crates 10–30% (as other floors), **two extra practices (Fartlek and Child's Pose)** |
-| 30 | As 25 with five free chests, crates 12–36%, **three extra practices (Fartlek, Child's Pose and the Book of Secrets)** |
-| 36 | Five keys, four bombs, eight hearts (two red, two blue, stone, blood, star, black), six free chests of two to four draws, crates 13–39%, three extra practices |
-| 40 | Six keys, five bombs, ten hearts (two red, two blue, two stone, two blood, one star, one black), six free chests of two to four draws, crates 13–39%, three extra practices |
-| 50 | Six keys, five bombs, ten hearts, six free chests, crates 15–45%, three extra practices |
-| 100 | Six keys, five bombs, eleven hearts, six free chests of three to five draws, crates 25–75%, three extra practices, an altar up to ★★★★, and two Sanctuaries |
+| 5 | A key, a bomb, a red heart, one free chest; crates 4–13% |
+| 10 | Two keys, a bomb, red, blue and stone hearts, two free chests, crates 7–20%, **one extra practice (Fartlek)** |
+| 20 | Two keys, two bombs, four hearts (two red, blue, stone), two free chests, crates 9–28%, one extra practice |
+| 30 | Three keys, three bombs, six hearts (two red, blue, stone, blood, star), three free chests, crates 11–34%, **three extra practices (Fartlek, Child's Pose and the Book of Secrets)** |
+| 36 | Four keys, three bombs, six hearts, four free chests of two to four draws, crates 13–38%, three extra practices |
+| 37 | As 36 with a second blue heart |
+| 50 | Four keys, four bombs, eight hearts (+ blue, black), four free chests, crates 15–45%, three extra practices, the Roots' call |
+| 60 | Five keys, four bombs, nine hearts (+ stone), five free chests, crates 16–49% |
+| 67 | As 60, crates 17–52% |
+| 70 | As 67 with free chests of three to five draws, crates 18–53% |
+| 100 | Six keys, five bombs, eleven hearts, six free chests of three to five draws, crates 20–60%, three extra practices, an altar up to ★★★★, and two Sanctuaries |
 
 ## 3. Crates
 
 - The crate chance on floor 0 is `min(0.75, base × factor)`, where `base` is the per-seed chance of floor 0 (0.10 to 0.30, unchanged) and `factor` is the table's crate factor.
 - **Level 0: factor 0.2, five times lower**: a crate gives anything 2 to 6% of the time.
-- From level 41: `factor = 1.3 + 0.02 × (level − 40)`, so 1.5 at 50 and 2.5 at 100.
-- The cap 0.75 keeps a crate from always giving: at level 100 the chance is 0.25 to 0.75.
+- With mastery: `factor = 0.2 + 1.8 × masteryCurve(level)` (§2.1), so 0.65 at 10, 1.0 (as every other floor) from 24, 1.5 at 50 and 2.0 at 100.
+- The cap 0.75 keeps a crate from always giving; the curve stays under it: at level 100 the chance is 0.20 to 0.60.
 - Five percent of eligible crate breaks give a potion or meal in the base reward slot: four percent food (a meal) and one percent a potion (issue #610), drawn by its tier with weights 3 and 1 for tiers 1 and 2; tier 3 never drops from a crate (issue #398). The remaining rate retains the key, heart and bomb weights. If the original mastery-adjusted drop rate is below five percent, the total rate is five percent, with no ordinary base pickups at that rate. Crates never hold practices.
 - **Only crates broken inside floor 0's band** read the factor. Crates above the Roots (the surface counts as depth 0 for crates) keep floor 0's base chance without it.
 - The crates are the 28 of `roots-crates`. No crate is added. In the easy layout (page 2 on) the same 28 stand stacked aside in `roots-crates-easy` ([EASY-LAYOUT](EASY-LAYOUT.md)); their count and the factor do not change.
@@ -117,7 +130,7 @@ Each row is the level at which something changes. Every step is kept at every hi
 
 ## 6. Rules the table keeps
 
-- **Bounded.** At most 6 keys, 5 bombs, 11 hearts of which one is a star heart, 6 free chests, 3 extra practices, one altar, two Sanctuary chests (far fewer than the free tiles of eight rooms); the crate chance never exceeds 0.75; every band lies in ★ to ★★★★; the level is clamped to 0…100.
+- **Bounded.** At most 6 keys, 5 bombs, 11 hearts of which one is a star heart, 6 free chests (all of them only at level 100 since issue #902), 3 extra practices, one altar, two Sanctuary chests (far fewer than the free tiles of eight rooms); the crate chance never exceeds 0.75; every band lies in ★ to ★★★★; the level is clamped to 0…100.
 - **Monotonic.** For every level L, everything at L + 1 is at least what it is at L.
 - **Deterministic.** Floor 0 depends only on the seed and the level.
 - **Only the Roots.** Floors 1 to 9, the sky and the surface are identical at every mastery level for a given seed, because every new Roots practice is a runtime draw made after the whole reservation, and every other new decision draws from a new `floor/0/roots/*` fork.
@@ -156,6 +169,6 @@ The achievement notice ([ACHIEVEMENTS §4](../../progression/ACHIEVEMENTS.md#4-t
 
 A fixed practice with its own `gain` key (the Book of Secrets at 30) names itself with that line in place of `mastery.gain.practice`; level 30 therefore shows two lines, the book first and the crate step last.
 
-Percentages go through `fmtNum`. From 41 on, a level with only the crate step shows `mastery.gain.crates`; a level with two changes shows both lines.
+Percentages go through `fmtNum`. A level whose crate factor moves shows `mastery.gain.crates` last; a level with several changes shows one line for each, named steps first; a level whose table does not change (a few late levels, §2) names no line.
 
-A heart of a kind the Roots already lay (red at 3 and 16 and 60, blue at 7 and 32, stone at 13 and 39, blood at 20 and 40) gives the `mastery.gain.heartAgain.<kind>` line; the first heart of a kind gives `mastery.gain.heart.<kind>`. The free chests' draws going up at 70 use `mastery.gain.chestDraws` again: the same line as at 33, since it says the same thing (one more draw).
+A heart of a kind the Roots already lay (red at 2, 15 and 89, blue at 6 and 37, stone at 10 and 57, blood at 21 and 71) gives the `mastery.gain.heartAgain.<kind>` line; the first heart of a kind gives `mastery.gain.heart.<kind>`. The free chests' draws going up at 70 use `mastery.gain.chestDraws` again: the same line as at 33, since it says the same thing (one more draw).

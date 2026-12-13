@@ -8,7 +8,7 @@ import { ITEMS } from '../src/content/items';
 import { AIR, MAT } from '../src/content/materials';
 import { ROOM_H, ROOM_TEMPLATES } from '../src/content/rooms';
 import { RunRandom } from '../src/core/rng';
-import { rootsRewards, rootsCrateChance, CRATE_CHANCE_CAP } from '../src/content/tables/roots-mastery';
+import { rootsRewards, rootsCrateChance, CRATE_CHANCE_CAP, ROOTS_CURVE_LEGACY } from '../src/content/tables/roots-mastery';
 import { CRATE_DROP, CRATE_DROP_MIN, crateChanceInBand, floorCrateChance } from '../src/content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, heartTable, RARE_HEARTS } from '../src/content/tables/hearts';
 import { ItemPools } from '../src/items/pool';
@@ -215,8 +215,10 @@ describe('the Roots carved by mastery (C2)', () => {
       // the factor is not applied outside floor 0's band: floor 1, and the surface (depth 0 for crates, base only)
       for (const band of [1, SURFACE]) expect(crateChanceInBand(base, band, 2.5, CRATE_CHANCE_CAP), `band ${band}`).toBe(base);
     }
-    // the cap holds: a crate on the most lucky floor at level 100 never gives more than three quarters of the time
-    expect(crateChanceInBand(CRATE_DROP, 0, rootsRewards(100).crateFactor, CRATE_CHANCE_CAP)).toBe(CRATE_CHANCE_CAP);
+    // the cap holds: even the old curve's level 100 (factor 2.5) on the most lucky floor never gives more than three quarters of the time
+    expect(crateChanceInBand(CRATE_DROP, 0, rootsRewards(100, ROOTS_CURVE_LEGACY).crateFactor, CRATE_CHANCE_CAP)).toBe(CRATE_CHANCE_CAP);
+    // the rebalanced curve (issue #902) stays under it: 0.3 × 2.0
+    expect(crateChanceInBand(CRATE_DROP, 0, rootsRewards(100).crateFactor, CRATE_CHANCE_CAP)).toBeCloseTo(0.6, 10);
   });
 
   it('star hearts are halved on floor 0 only, and the rest of the weights are kept', () => {
