@@ -8,6 +8,9 @@ import { busShare, isMuted, onMixChange } from './mix';
 import { OuterWindVoice } from './outer-wind';
 import { AchievementSound } from './achievement-sound';
 import practiceRewardUrl from './assets/practice-brote.mp3?url';
+import positiveShotUrl from './assets/preview-shot-positiva.mp3?url';
+import negativeShotUrl from './assets/preview-shot-negativa.mp3?url';
+import { PreviewShots } from './preview-shots';
 import type { Polarity } from '../combat/polarity';
 import {
   BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
@@ -23,6 +26,8 @@ let out: GainNode;
 let noiseBuf: AudioBuffer | null = null;
 const NOISE_SECONDS = 3;
 let exteriorWind: OuterWindVoice | null = null;
+const previewMode = typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('shots');
+const previewShots = new PreviewShots(positiveShotUrl, negativeShotUrl);
 const achievementSound = new AchievementSound();
 const practiceSound = new AchievementSound(practiceRewardUrl, 0.4);
 /** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
@@ -50,7 +55,7 @@ export function suspendAudio() { if (ctx && ctx.state === 'running') void ctx.su
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') void ctx.resume(); }
 
 export function unlockAudio() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); return; }
+  if (ctx) { if (previewMode === 'new' || previewMode === 'hybrid') previewShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); return; }
   ctx = new AudioContext();
   master = ctx.createGain();
   master.gain.value = 0.35;
@@ -66,6 +71,7 @@ export function unlockAudio() {
   slowScale = 1;
   achievementSound.preload(ctx);
   practiceSound.preload(ctx);
+  if (previewMode === 'new' || previewMode === 'hybrid') previewShots.preload(ctx);
   const len = Math.ceil(ctx.sampleRate * NOISE_SECONDS);
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -308,6 +314,7 @@ export const sfx = {
    * Every shot strays a little from the last (SHOT_SPREAD), never far.
    */
   shoot: (polarity: Polarity = 'positive') => voice('sfx.shoot', () => {
+    if ((previewMode === 'new' || (previewMode === 'hybrid' && polarity === 'positive')) && ctx && previewShots.play(ctx, master, polarity, voicePitch, level)) return;
     const v = SHOT_VOICE[polarity], s = SHOT_SPREAD;
     const root = v.root * (1 + soundFx.spread(s.pitch)), from = v.from + soundFx.spread(s.glide), tail = 1 + soundFx.spread(s.tail);
     const attack = soundFx.range(v.attack[0], v.attack[1]), dur = v.dur * tail;
