@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { Player, type PlayerHooks, type PlayerMedium } from '../src/entities/player';
 import { computeStats, type Stats } from '../src/core/stats';
 import { hitsToBreak } from '../src/core/damage';
-import { MAT, mat } from '../src/content/materials';
+import { AIR, MAT, mat } from '../src/content/materials';
 import { ITEMS } from '../src/content/items';
 import { createBus } from '../src/game/events';
 import { dashCells, dashTouches, DASH_DAMAGE, DASH_MINING, DASH_TIME } from '../src/entities/dash';
@@ -132,6 +132,62 @@ describe('the dash breaks the blocks in its way', () => {
     expect(damageBlock).toHaveBeenCalledWith(1, 0, 0, DASH_MINING, 'melee', 'irimi');
     for (const x of [2, 3, 4]) expect(g.dashBreak(x, 0, 0)).toBe(false);
     expect(damageBlock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the dash breaks exterior blocks too (a tree in the open)', () => {
+  // A tree outside the block array: `inside` is false and the terrain says the block is breakable, as in the open world.
+  function openGame(tree: Set<string>) {
+    const broke: string[] = [];
+    const world = {
+      get: (x: number, y: number, z: number) => (tree.has(key(x, y, z)) ? MAT.log : AIR),
+      solid: (x: number, y: number, z: number) => tree.has(key(x, y, z)),
+      hp: () => mat(MAT.log).hp,
+      inside: () => false,
+      breakable: (_x: number, y: number) => y >= 0,
+      damaged: new Map<number, number>(),
+      damageKey: () => 0,
+    };
+    const g: Rig = Object.assign(Object.create(Game.prototype), {
+      world, egoWorld: null, bus: createBus(),
+      breakBlock(x: number, y: number, z: number) {
+        broke.push(key(x, y, z));
+        tree.delete(key(x, y, z));
+        return true;
+      },
+    });
+    return { g, broke };
+  }
+
+  it('a dash into a tree breaks its trunk through the block pipeline, as it breaks a block in a room', () => {
+    const { g, broke } = openGame(new Set([key(4, 0, 0)]));
+    expect(g.dashBreak(4, 0, 0)).toBe(true);
+    expect(broke).toEqual(['4,0,0']);
+    expect(g.dashBreak(4, 0, 0)).toBe(false);
+  });
+
+  it('an exterior block the world does not let break stays, and the dash stops at it', () => {
+    const { g, broke } = openGame(new Set([key(4, 0, 0)]));
+    g.world.breakable = () => false;
+    expect(g.dashBreak(4, 0, 0)).toBe(false);
+    expect(broke).toEqual([]);
+  });
+
+  it('a dash across open ground into a tree breaks its trunk and runs on through the gap', () => {
+    const { g, broke } = openGame(new Set([key(4, 0, 0), key(4, 1, 0)]));
+    const r = rig({
+      solid: (x: number, y: number, z: number) => y < 0 || g.solid(x, y, z),
+      dashBreak: (x: number, y: number, z: number) => g.dashBreak(x, y, z),
+      broken: broke,
+      asked: [] as [number, number, number][],
+    });
+    r.p.spawnAt(1.5, 0, 0.5); r.p.yaw = -Math.PI / 2;
+    r.run(0.2);
+    const x0 = r.p.body.x;
+    r.step(DT, 'forward');
+    r.run(0.3);
+    expect(broke.sort()).toEqual(['4,0,0', '4,1,0']);
+    expect(r.p.body.x - x0).toBeCloseTo(4.5, 1);
   });
 });
 

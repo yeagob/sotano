@@ -6651,7 +6651,8 @@ export class Game {
   }
 
   private dashBreak(x: number, y: number, z: number): boolean {
-    if (!this.solid(x, y, z) || !this.world.inside(x, y, z)) return false;
+    // the same reach as damageBlock: the block array and the exterior blocks the world can break (a forest tree, the surface's soil)
+    if (!this.solid(x, y, z) || !(this.world.inside(x, y, z) || this.world.breakable?.(x, y, z))) return false;
     if (blockDamage(DASH_MINING, mat(this.world.get(x, y, z))) < this.world.hp(x, y, z) - 1e-6) return false;
     return this.damageBlock(x, y, z, DASH_MINING, 'melee', 'irimi');
   }
