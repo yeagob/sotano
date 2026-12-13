@@ -222,6 +222,7 @@
           "north": { "id": "5-mend-n", "layout": "plate", "title": "Miracles", "subtitle": "A path", "text": "Going past what seemed impossible. A miracle, here, is a limit that stops being one.", "image": "icon/item/drlauncher" }
         },
         "roots-pit": {
+          "north": { "id": "5-pit-n", "layout": "plate", "title": "The Roots Recipe Book", "subtitle": "From Mastery XXX (30)", "text": "The Roots always leave it on a pedestal. Pick it up to unlock the recipe book for good.", "image": "icon/item/bookofsecrets" },
           "south": { "id": "5-pit-s", "layout": "prose", "text": "No practice is our invention. They come from old traditions and from the therapies of today: Stoicism, meditation, journaling, breathwork. People of many centuries tried them in their own lives before they reached this basement." }
         },
         "roots-bridge": {
@@ -233,12 +234,15 @@
           "south": { "id": "5-seal-s", "layout": "prose", "text": "Your intentions are good or bad, and both are needed. Bad ones break what no longer works; good ones heal and make things grow. Knowing which to use at any time is the key to the game of life..." }
         },
         "roots-crates": {
+          "north": { "id": "5-crates-n", "layout": "plate", "title": "Child's Pose", "subtitle": "From Mastery XXV (25)", "text": "The Roots always leave this practice on a pedestal. Pick it up to crouch and fit through one-block gaps.", "image": "icon/item/balasana" },
           "south": { "id": "5-crates-s", "layout": "prose", "text": "When you fall, you come back to the roots. What you carried stays behind. What the roots learned from you does not: their mastery and this page are waiting. Beginning again is not going backwards." }
         },
         "roots-spring": {
-          "north": { "id": "5-spring-n", "layout": "prose", "text": "You go down floor by floor, from the newest parts of you to the oldest. It is the journey of a life, told inwards. There is no rush, only steps..." }
+          "north": { "id": "5-spring-n", "layout": "prose", "text": "You go down floor by floor, from the newest parts of you to the oldest. It is the journey of a life, told inwards. There is no rush, only steps..." },
+          "south": { "id": "5-spring-s", "layout": "plate", "title": "Fartlek", "subtitle": "From Mastery X (10)", "text": "The Roots always leave this practice on a pedestal. Pick it up to run.", "image": "icon/item/fartlek" }
         },
         "roots-gift": {
+          "north": { "id": "5-gift-n", "layout": "lesson", "title": "Roots Mastery", "text": "Each achievement adds a level. Look for the Roman numeral by the descent. In new runs, the Roots lay out more keys, bombs, hearts and chests that need no key.", "image": "lesson/mastery-v" },
           "south": { "id": "5-gift-s", "layout": "prose", "text": "The Sanctuary is here for one simple reason: to make you pause. If you ever leave the game for a minute just to truly breathe, the game has made your life a little better..." }
         },
         "roots-door": {

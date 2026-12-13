@@ -143,9 +143,20 @@ describe('which pages fill which slots (owner, 2026-11-13)', () => {
     }
   });
 
-  it('page 5 preserves the five intentionally unfilled slots in both languages', () => {
-    expect(filled(shipped('en'), 5).length).toBe(17);
+  it('page 5 adds four mastery panels and leaves one slot open in both languages', () => {
+    expect(filled(shipped('en'), 5).length).toBe(21);
     expect(filled(shipped('es'), 5).sort()).toEqual(filled(shipped('en'), 5).sort());
+    const masteryPanels = [
+      ['roots-gift', 'north', 'lesson/mastery-v'],
+      ['roots-spring', 'south', 'icon/item/fartlek'],
+      ['roots-crates', 'north', 'icon/item/balasana'],
+      ['roots-pit', 'north', 'icon/item/bookofsecrets'],
+    ] as const;
+    for (const lang of ['en', 'es'] as const) {
+      const { panels } = shipped(lang).pages[4];
+      expect(panels['roots-mend']?.south).toBeUndefined();
+      for (const [room, side, image] of masteryPanels) expect(panels[room]?.[side]).toMatchObject({ image });
+    }
   });
 
   it('no two panels of tutorial pages 3 to 6 say the same thing: every title on a page is different', () => {
@@ -450,7 +461,7 @@ describe('validation rules (BOOK-DATA §6), one broken copy each', () => {
 
 describe('the image manifest (images.ts)', () => {
   it('lists the lesson captures and seven portraits without duplicates', () => {
-    expect(LESSON_IMAGES.length).toBe(29);
+    expect(LESSON_IMAGES.length).toBe(30);
     expect(new Set(LESSON_IMAGES).size).toBe(LESSON_IMAGES.length);
     expect(BESTIARY_PORTRAITS.length).toBe(7);
     expect(new Set(BESTIARY_PORTRAITS).size).toBe(7);
