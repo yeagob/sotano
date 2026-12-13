@@ -1,10 +1,12 @@
-// Sound effects synthesised with WebAudio: zero audio files, zero licensing headaches.
+// Sound effects use WebAudio. Most are synthesised; the two approved rewards are preloaded recordings.
 // The design as data (families, reaches, boss voices, motifs, the mute rule, the voice budget) is in ./cues.ts;
 // docs/design/built/feel/AUDIO.md is the record.
 
 import { soundFx } from '../core/fx';
 import { busShare, isMuted, onMixChange } from './mix';
 import { OuterWindVoice } from './outer-wind';
+import { AchievementSound } from './achievement-sound';
+import practiceRewardUrl from './assets/practice-brote.mp3?url';
 import type { Polarity } from '../combat/polarity';
 import {
   BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
@@ -20,6 +22,8 @@ let out: GainNode;
 let noiseBuf: AudioBuffer | null = null;
 const NOISE_SECONDS = 3;
 let exteriorWind: OuterWindVoice | null = null;
+const achievementSound = new AchievementSound();
+const practiceSound = new AchievementSound(practiceRewardUrl, 0.4);
 /** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
 export function updateOuterWindSound(weight: number, phase: number) {
   if (!ctx || !noiseBuf) return;
@@ -45,7 +49,7 @@ export function suspendAudio() { if (ctx && ctx.state === 'running') void ctx.su
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') void ctx.resume(); }
 
 export function unlockAudio() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); return; }
   ctx = new AudioContext();
   master = ctx.createGain();
   master.gain.value = 0.35;
@@ -59,6 +63,8 @@ export function unlockAudio() {
   slowFilter.frequency.value = ctx.sampleRate / 2;
   master.connect(slowFilter).connect(out);
   slowScale = 1;
+  achievementSound.preload(ctx);
+  practiceSound.preload(ctx);
   const len = Math.ceil(ctx.sampleRate * NOISE_SECONDS);
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -345,11 +351,10 @@ export const sfx2 = {
       [[1, 0], [1.06, 0.015], [0.95, 0.035], [1.04, 0.055], [0.97, 0.075], [1.02, 0.095], [0.99, 0.115], [1, 0.14]], 0.003, 0.1, master, true);
   }),
   /**
-   * A practice is gained: a short rising sweep of air leads into a warm bell on C5 whose octave beats slowly against a
-   * twin (a living shimmer), a glassy G6 blooms out of it (a rising fifth, the cue's identity), a soft C3 foundation
-   * holds under it and a breath of high air hangs over the end. Under 1.2 s; nudged ±3 % so it is never twice the same.
+   * A practice is gained: the approved Brote melody with a soft echo. The original remains an immediate fallback.
    */
   item: () => voice('sfx2.item', () => {
+    if (ctx && practiceSound.play(ctx, master, voicePitch, level)) return;
     const k = nudge(1);
     swept(0.24, 0.08, 500, 5500, 1.2, 'bandpass', 0.14);
     noise(0.006, 0.04, 3500, 2, master, 0, 0.065);
@@ -634,9 +639,13 @@ export const sfx3 = {
   loveBoom: () => { noise(0.45, 0.2, 500, 0.7, master, 0.05); notes([392, 523, 784], 0.06, 0.35, 'sine', 0.12, 1.2); },
   /** A projection turns to your side: a warm, rising pair. */
   converted: () => notes([523, 784], 0.11, 0.2, 'sine', 0.14),
-  /** An achievement is recognised: a soft rising chime, three gentle notes with a long tail and a high shimmer over the
-   *  last. Once per card, never repeated. */
-  achievement: () => { notes([523, 659, 880], 0.17, 0.9, 'sine', 0.08, 1.04); tone(1760, 1.1, 'sine', 0.025, 1, master, 0.34); },
+  /** An achievement is recognised: the approved three-second harp-and-crystal reward. Once per card. */
+  achievement: () => {
+    if (!ctx || silent()) return;
+    if (!achievementSound.play(ctx, master, voicePitch)) {
+      notes([523, 659, 880], 0.17, 0.9, 'sine', 0.08, 1.04); tone(1760, 1.1, 'sine', 0.025, 1, master, 0.34);
+    }
+  },
   /** The ending of illumination: the celestial bells, one high calm strike at each of `times` (seconds from now; the
    *  timings are ASCENSION's, totality/ascension.ts). Each strike swells in and rings out with two inharmonic partials. */
   celestialBells: (times: readonly number[]) => { for (const at of times) celestialStrike(at); },

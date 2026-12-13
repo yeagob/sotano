@@ -5,7 +5,7 @@ description: How every sound of The Roots is designed, added and checked. Use it
 
 # The Roots sound skill
 
-Every sound in the game is synthesised with WebAudio (`src/audio/sfx.ts`). Music is files and has its own skill, `sotano-music`. The design of every effect is data in `src/audio/cues.ts`: its family, its retrigger rule, its spread. This skill is the process and the taste. The full record of what exists is `docs/design/built/feel/AUDIO.md`. If this skill and the code disagree, fix the one that is wrong in the same change and say so.
+Sounds use WebAudio (`src/audio/sfx.ts`): most are synthesised, and the owner-approved achievement and practice rewards are preloaded audio assets with synthetic fallbacks. Music is files and has its own skill, `sotano-music`. The design of every effect is data in `src/audio/cues.ts`: its family, its retrigger rule, its spread. This skill is the process and the taste. The full record of what exists is `docs/design/built/feel/AUDIO.md`. If this skill and the code disagree, fix the one that is wrong in the same change and say so.
 
 The owner has said, in several rounds, what the sound must do. Those rules are binding.
 
@@ -108,3 +108,5 @@ A boss has its own voice (root, timbre, grit, a second voice in an interval that
 - (2026-11-29) The jump, the landing after a fall and a cube bouncing had no sound at all. Lesson: run the event list (§1) before calling a feature done; a missing sound is a gap, not a detail. Fixed with a jump, a landing that grows with the fall, and a very quiet bounce.
 - (2026-11-30) The owner found the shot the same for both intentions and the practice, bomb and key pickups cheap. Lesson: a choice that the player makes must sound different, and a pickup is a reward with its own identity. Fixed with the polarity-shaped shot (varied per play) and three pickups rebuilt as layered voices.
 - (2026-11-30) The owner asked for a sound skill that every feature and sound reads, and that asks whether a feature needs a music moment. Lesson: the process must be read before the work, not after; this skill is that process.
+
+- (2026-12-13) The owner chose the second «Luz entre las hojas» listening variant as the achievement reward. Preserve the approved recording. Later, the owner also chose the Brote echo variant for practice pickups.
