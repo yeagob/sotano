@@ -185,18 +185,35 @@ describe('practice card closed by any key or button (#865)', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('any key closes the card, but a move key only scrolls it', () => {
+  it('any key closes the card, the move keys included', () => {
     const { inp, key } = fakeInput();
-    for (const code of ['KeyQ', 'KeyF', 'Enter', 'Space', 'Escape', 'Digit3']) {
+    for (const code of ['KeyQ', 'KeyF', 'Enter', 'Space', 'Escape', 'Digit3', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
       key(code);
       expect(inp.closesPractice, code).toBe(true);
       inp.endFrame();
     }
+  });
+
+  it('WASD and the arrows close the card on a full key-down then key-up', () => {
+    const { inp, key, keyUp } = fakeInput();
     for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
       key(code);
-      expect(inp.closesPractice, code).toBe(false);
+      expect(inp.closesPractice, `${code} down`).toBe(true);
+      inp.endFrame();
+      keyUp(code);
+      inp.poll(1 / 60);
+      expect(inp.closesPractice, `${code} up`).toBe(false);
       inp.endFrame();
     }
+  });
+
+  it('a move key that is still held after the press does not close the card again', () => {
+    const { inp, key } = fakeInput();
+    key('KeyW');
+    expect(inp.closesPractice).toBe(true);
+    inp.endFrame();
+    key('KeyW', true);
+    expect(inp.closesPractice).toBe(false);
   });
 
   it('a key closes the card when it goes down, not while it is held or repeats', () => {

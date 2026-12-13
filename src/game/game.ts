@@ -9986,7 +9986,8 @@ export class Game {
       if ((!this.chunks.busy && !this.wallsLoading) || this.revealT > RESTART_HOLD_MAX) { this.revealT = -1; this.hud.fadeIn(); }
     }
     this.gate.update(dt);
-    // the practice card's text scrolls with the arrows (or WASD) and the pad's stick, at 600 px a second (#375)
+    // the practice card's text scrolls with the pad's stick, at 600 px a second (#375); a move key closes the card (#865),
+    // so only a move key already held as the card opened still moves its text
     if (ctx === 'prompt' && this.hud.practiceOpen) this.hud.scrollPractice(-inp.move.y * 600 * dt);
     // the Elder's listening card runs its clock here: a card on screen in the prompt context, the game not paused (issue #470)
     if (ctx === 'prompt') this.hud.tickListen(dt);
@@ -10013,8 +10014,8 @@ export class Game {
         inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
       } else if (inp.hit('back')) this.leaveElder();
     } else if (ctx === 'prompt' && this.hud.practiceOpen && inp.closesPractice) {
-      // a key (but a move key, which scrolls the card) or a pad button closes the practice card (#865); the press is the
-      // card's, so the actions bound to it fire nothing. A click or a tap closes it on its release (hud.practiceRelease)
+      // any key (the move keys too) or a pad button closes the practice card (#865); the press is the card's, so the
+      // actions bound to it fire nothing. A click or a tap closes it on its release (hud.practiceRelease)
       this.hud.confirmBanner();
       inp.suppressPressedInputs();
     } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {

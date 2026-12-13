@@ -47,9 +47,6 @@ export function capturesMouse(target: EventTarget | null): boolean {
 
 const BUTTON_ACTIONS =BINDINGS.filter(b => b.kind !== 'axis').map(b => b.action);
 
-/** The keys that move (and so scroll a practice card's text, #375): a press of one never closes the card (#865). */
-const SCROLL_KEYS: ReadonlySet<string> = new Set(Object.values(MOVE_KEYS).flat());
-
 /** Whether a suppressed action lifts this frame: its input is up, and no press of it is still waiting to be read (a fast click's
  *  press is read by the next poll, after the click has already acted). */
 export function suppressionLifts(held: boolean, pressUnread: boolean): boolean {
@@ -256,11 +253,12 @@ export class Input {
   }
 
   /**
-   * Whether a key (not a move key, which scrolls a practice card, #375) or a pad button went down this frame: any of them
-   * closes a practice card (#865). Pointer presses are not read here: a click or a tap closes the card on its release (#552).
+   * Whether a key (any key, the move keys included) or a pad button went down this frame: any of them closes a practice
+   * card (#865). A key or button that is held or repeats does not count. Pointer presses are not read here: a click or a
+   * tap closes the card on its release (#552).
    */
   get closesPractice(): boolean {
-    for (const code of this.pressed) if (!SCROLL_KEYS.has(code)) return true;
+    if (this.pressed.size > 0) return true;
     for (const i of this.padHeld) if (!this.padPrev.has(i)) return true;
     return false;
   }
