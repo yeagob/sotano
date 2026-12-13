@@ -21,6 +21,10 @@ export interface GenInputs {
   echoKept: EchoKeptPlain | null;
   /** The staircase was carved at the start (the staircase unlock). */
   staircase: boolean;
+  /** Which ascent the staircase carves (issue #900, src/world/staircase.ts): `heart`, the well under the giant tree's
+   *  centre, for every run started since; absent (or `corner`) in a run saved before, which resumes with the corner well
+   *  and its walkway, the world it was saved in. */
+  ascent?: 'corner' | 'heart';
 }
 
 export type EchoKeptPlain = { kind: 'bomb' | 'key'; count: number } | { kind: 'practice'; item: string; pool?: string[] };

@@ -166,7 +166,7 @@ import { JOURNEY_ANCHOR, JOURNEY_ID, OUTER_LANDMARK_KEYS, outerChestAnchors, out
 import type { DuneFooting } from '../physics/sand-travel';
 import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
-import { carveStairNow, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
+import { ascentOf, carveStairNow, NEW_RUN_ASCENT, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
@@ -912,6 +912,10 @@ export class Game {
   private runId = '';
   private playStart = 0;
   private startInputs: Omit<GenInputs, 'seed'> = { mastery: 0, difficulty: 1, rootsPage: 1, echoFloor: null, echoKept: null, staircase: false };
+  /** The run carves the corner staircase and its walkway (a run saved before issue #900). */
+  private cornerAscent(): boolean { return this.startInputs.staircase && ascentOf(this.startInputs.ascent) === 'corner'; }
+  /** The run carves the heart well under the giant tree's centre (issue #900). */
+  private heartAscent(): boolean { return this.startInputs.staircase && ascentOf(this.startInputs.ascent) === 'heart'; }
   private runDebug = false;
   /** A resumed run's saved generation inputs (RUN-SAVE §6.1), read by `begin` and `carve` in place of the record; null
    *  for a fresh run. */
@@ -1229,6 +1233,8 @@ export class Game {
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
+      // the ascent the staircase carves (issue #900): the heart well for a new run, its own for a resumed run
+      ascent: resume ? ascentOf(resume.ascent) : NEW_RUN_ASCENT,
     };
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
@@ -1240,7 +1246,7 @@ export class Game {
     // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
-    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.startInputs.staircase, this.rng.genVersion);
+    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.cornerAscent(), this.rng.genVersion, () => this.heartAscent());
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -1365,7 +1371,7 @@ export class Game {
         for (let x = r.x0 - 1; x <= r.x0 + r.w; x++) this.elements.wake(x, y, z);
     } else this.carve(FIRST_FLOOR);
     // the staircase, once the Shadow is overcome: carved from floor 0 up to the surface in every later run (issue #450)
-    if (!box && this.startInputs.staircase) carveStairNow(this.dw, [...this.floors.values()], STAIR_START_FLOOR);
+    if (!box && this.startInputs.staircase) carveStairNow(this.dw, [...this.floors.values()], STAIR_START_FLOOR, ascentOf(this.startInputs.ascent));
     // the Roots' practices are drawn now, after every pedestal of every floor has been reserved (REWARDS §4); they never
     // mark an item taken (roots-draws.ts)
     const roots0 = this.floors.get(FIRST_FLOOR);
@@ -10118,7 +10124,7 @@ export class Game {
     if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {
       this.treeLandmark = new TreeLandmark(this.dungeonRoot, this.chunks.scenicAtlas, {
         sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
-        seed: this.rng.root, generation: this.rng.genVersion, walkway: !!this.startInputs.staircase,
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(),
       });
     }
     const landmark = exterior ? this.treeLandmark : null;
@@ -10150,7 +10156,7 @@ export class Game {
     if (exterior && terrain?.biomes.outerLandmarks && treeDistance >= OUTER_SIGHTLINE_START && !rite) {
       this.outerSightlines ??= new OuterSightlineView(this.dungeonRoot, this.chunks.scenicAtlas, terrain, {
         sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
-        seed: this.rng.root, generation: this.rng.genVersion, walkway: !!this.startInputs.staircase,
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(),
       }, (x, y, z) => this.dw.solid(x, y, z));
       this.outerSightlines.show(e, p.yaw, this.time);
     } else this.outerSightlines?.hide();

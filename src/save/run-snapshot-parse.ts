@@ -64,11 +64,14 @@ function echoKept(x: unknown, w: string): EchoKeptPlain {
 
 function inputs(x: unknown): GenInputs {
   const o = obj(x, 'inputs');
-  return {
+  const out: GenInputs = {
     seed: u32(o.seed, 'seed'), mastery: int(o.mastery, 'mastery'), difficulty: num(o.difficulty, 'difficulty'),
     rootsPage: int(o.rootsPage, 'rootsPage'), echoFloor: nullable(o.echoFloor, 'echoFloor', int),
     echoKept: nullable(o.echoKept, 'echoKept', echoKept), staircase: bool(o.staircase, 'staircase'),
   };
+  // a run saved before the heart well (issue #900) has no ascent: it resumes with the corner well
+  if (o.ascent !== undefined) out.ascent = oneOf(o.ascent, 'ascent', ['corner', 'heart'] as const);
+  return out;
 }
 
 function terrainEdit(x: unknown, w: string): TerrainEditPlain {

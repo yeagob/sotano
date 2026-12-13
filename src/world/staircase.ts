@@ -25,12 +25,27 @@
 //
 // No randomness: the plan decides (stairRoute). The staircase is carved after everything else
 // on its floors, so no other draw moves; whether it exists is a run option (`stair`), not a draw.
+//
+// Two ascents (issue #900). The corner well above, with its walkway (walkway.ts), is the first one: a run saved before
+// #900 still carves it, so the world it resumes into is the world it was saved in (its floor 0 fingerprint). Every new
+// run carves the heart well instead (`heartRoute`): the same spiral, moved into the empty cell at the heart of the Roots'
+// ring of rooms, straight under the giant tree's centre. A short tunnel opens into it from the ring room nearest the
+// start; two laps of the spiral rise from floor 0's level to the grass, and its last step is the floor of the roots hall,
+// at the tree's centre. Which one a run carves is a run input (`GenInputs.ascent`), never a draw.
 
 import { AIR, MAT } from '../content/materials';
 import { ROOM_D, ROOM_W } from '../content/rooms';
-import { FIRST_FLOOR, floorY, GRID, MARGIN, PITCH_X, PITCH_Z, SURFACE_Y, WORLD_SIZE, type FloorResult, type RoomInfo } from './floor';
+import { cellOf, FIRST_FLOOR, floorY, GRID, MARGIN, PITCH_X, PITCH_Z, roomOrigin, SURFACE_Y, WORLD_SIZE, type FloorResult, type RoomInfo } from './floor';
 import { walkwayOps } from './walkway';
 import type { VoxelWorld } from './world';
+
+/** Which ascent a run carves (issue #900): `heart`, the well under the giant tree's centre; `corner`, the first
+ *  staircase in the north-west corner with its walkway (issues #450, #522), kept for runs saved before #900. */
+export type AscentRoute = 'corner' | 'heart';
+/** The ascent every new run carves. */
+export const NEW_RUN_ASCENT: AscentRoute = 'heart';
+/** The ascent of a saved run: the one it saved, or the corner one for a run saved before the field existed. */
+export const ascentOf = (saved: AscentRoute | undefined): AscentRoute => saved ?? 'corner';
 
 /** The floor the permanent shortcut starts from in every run with the unlock: floor 0, the roots
  *  (owner decision 5, SKY.md §10.4). */
@@ -73,13 +88,18 @@ export interface StairCarve {
   next(budget: number): boolean;
 }
 
-/** Which of the 8 spiral positions a ring cell belongs to (−1 for the core or outside the well). */
-export function wellPos(x: number, z: number): number {
-  if (x < WELL.x0 || x > WELL.x1 || z < WELL.z0 || z > WELL.z1) return -1;
-  const cx = x < 3 ? 0 : x === 3 ? 1 : 2, cz = z < 3 ? 0 : z === 3 ? 1 : 2;
+/** Which of the 8 spiral positions a ring cell at (dx, dz) from a well's core belongs to (−1 for the core or outside). */
+function ringPos(dx: number, dz: number): number {
+  if (Math.abs(dx) > 2 || Math.abs(dz) > 2) return -1;
+  const cx = dx < 0 ? 0 : dx === 0 ? 1 : 2, cz = dz < 0 ? 0 : dz === 0 ? 1 : 2;
   // [cz][cx] → position
   const POS = [[0, 1, 2], [7, -1, 3], [6, 5, 4]];
   return POS[cz][cx];
+}
+
+/** Which of the 8 spiral positions a ring cell belongs to (−1 for the core or outside the well). */
+export function wellPos(x: number, z: number): number {
+  return ringPos(x - WELL.cx, z - WELL.cz);
 }
 
 /** The position of the step whose feet stand at height s. */
@@ -176,16 +196,106 @@ export function silenceTunnel(silence: NonNullable<FloorResult['silence']>): [nu
   return t;
 }
 
+/** The heart well (issue #900): the 5 × 5 square centred on the giant tree's centre (the world's centre), under it. */
+export const HEART_WELL = (() => {
+  const cx = WORLD_SIZE.sx >> 1, cz = WORLD_SIZE.sz >> 1;
+  return { x0: cx - 2, z0: cz - 2, x1: cx + 2, z1: cz + 2, cx, cz } as const;
+})();
+
+/** Is (x, z) inside the heart well's square (ring or core)? */
+export const inHeartWell = (x: number, z: number) => x >= HEART_WELL.x0 && x <= HEART_WELL.x1 && z >= HEART_WELL.z0 && z <= HEART_WELL.z1;
+
+export interface HeartLanding extends StairLanding {
+  /** The spiral position the tunnel meets: the step at floor 0's level, and the last step, on the grass, above it. */
+  entry: number;
+}
+
+/** The step position of the heart well whose feet stand at height s, for a landing that enters at `entry`: floor 0's
+ *  level and the grass (16 rows apart, two laps) both stand on the entry's side. */
+export const heartStepPos = (s: number, entry: number) => (((s - floorY(FIRST_FLOOR) + entry) % LAP) + LAP) % LAP;
+
+/**
+ * Where the heart well's tunnel opens on the Roots (floor 0), or null when it cannot. The well stands in the plan's
+ * empty cell under the tree's centre; the tunnel runs two wide, three high, from the well's side straight across the
+ * gap between cells to a ring room next to that cell, on the side that faces the well, if that side has no door and the
+ * room can host a landing (the same door-shaped gap as the corner landings). Of the rooms that can, the one nearest the
+ * start room (by rooms walked) wins; ties go east, west, north, south. The ring is walked at most once on the way.
+ */
+export function heartRoute(f: FloorResult): HeartLanding | null {
+  const H = HEART_WELL, { plan, space } = f;
+  const [gx, gz] = cellOf(plan, H.cx, H.cz);
+  if (gx < 0 || gz < 0 || gx >= plan.w || gz >= plan.h) return null;
+  if (plan.grid[gx + gz * plan.w] !== -1 || space[gx + gz * plan.w] !== -1) return null;
+  const [hx, hz] = roomOrigin(plan, gx, gz);
+  // the well sits in the middle of the cell's 13 × 7 interior, so no shell of the rooms round it is touched
+  if (hx + (ROOM_W >> 1) !== H.cx || hz + (ROOM_D >> 1) !== H.cz) return null;
+  const y0 = floorY(f.floor), y1 = y0 + TUNNEL_H - 1;
+  // the neighbour (its offset), the side of it that faces the well, and the spiral position the tunnel meets
+  const options: [number, number, StairLanding['side'], number][] = [[1, 0, 'w', 3], [-1, 0, 'e', 7], [0, -1, 's', 1], [0, 1, 'n', 5]];
+  let best: { dist: number; side: StairLanding['side']; entry: number; rm: RoomInfo } | null = null;
+  for (const [dx, dz, side, entry] of options) {
+    const nx = gx + dx, nz = gz + dz;
+    if (nx < 0 || nz < 0 || nx >= plan.w || nz >= plan.h) continue;
+    const c = space[nx + nz * plan.w];
+    if (c === -1) continue;
+    const pr = plan.rooms[c], rm = f.rooms[c];
+    if (pr.gx !== nx || pr.gz !== nz || !canHostLanding(rm) || rm.doors[side.toUpperCase() as 'N' | 'S' | 'E' | 'W'] !== undefined) continue;
+    if (!best || pr.dist < best.dist) best = { dist: pr.dist, side, entry, rm };
+  }
+  if (!best) return null;
+  const t: [number, number, number][] = [];
+  const { side, entry, rm } = best;
+  if (side === 'w') {
+    box(t, H.x1 + 1, y0, rm.hz + 2, rm.hx - 3, y1, rm.hz + 3);              // east from the well
+    box(t, rm.hx - 2, y0, rm.hz + 2, rm.hx - 1, y1, rm.hz + 4);             // the door-shaped gap
+  } else if (side === 'e') {
+    box(t, rm.hx + ROOM_W + 2, y0, rm.hz + 2, H.x0 - 1, y1, rm.hz + 3);     // west from the well
+    box(t, rm.hx + ROOM_W, y0, rm.hz + 2, rm.hx + ROOM_W + 1, y1, rm.hz + 4);
+  } else if (side === 's') {
+    box(t, rm.hx + 5, y0, rm.hz + ROOM_D + 2, rm.hx + 6, y1, H.z0 - 1);     // north from the well
+    box(t, rm.hx + 5, y0, rm.hz + ROOM_D, rm.hx + 7, y1, rm.hz + ROOM_D + 1);
+  } else {
+    box(t, rm.hx + 5, y0, H.z1 + 1, rm.hx + 6, y1, rm.hz - 3);              // south from the well
+    box(t, rm.hx + 5, y0, rm.hz - 2, rm.hx + 7, y1, rm.hz - 1);
+  }
+  return { floor: f.floor, room: rm.id, side, entry, tunnel: t };
+}
+
+/** The heart well's cells in carving order: the well from its floor (stone laid under the ring where the rock is gone)
+ *  up to the grass, then the tunnel with a floor laid under it. No walkway: its last step is the roots hall's floor. */
+function heartOps(landing: HeartLanding): Op[] {
+  const ops: Op[] = [];
+  const H = HEART_WELL, y0 = floorY(FIRST_FLOOR);
+  for (let y = y0 - 1; y <= SURFACE_Y; y++) {
+    for (let z = H.z0; z <= H.z1; z++) for (let x = H.x0; x <= H.x1; x++) {
+      const p = ringPos(x - H.cx, z - H.cz);
+      if (y === y0 - 1) { if (p >= 0) ops.push([x, y, z, STEP_MAT, true]); continue; }
+      if (p < 0) { ops.push([x, y, z, CORE_MAT, false]); continue; }
+      if (heartStepPos(y + 1, landing.entry) === p) ops.push([x, y, z, y === SURFACE_Y ? MAT.grass : STEP_MAT, y !== SURFACE_Y]);
+      else ops.push([x, y, z, AIR, false]);
+    }
+  }
+  for (const [x, y, z] of landing.tunnel) {
+    ops.push([x, y, z, AIR, false]);
+    if (y === y0) ops.push([x, y0 - 1, z, STEP_MAT, true]);
+  }
+  return ops;
+}
+
 /**
  * The staircase as a job: from the chamber of silence (the revelation) or from floor `from`'s
  * landing (the roots' flight of every later run, `STAIR_START_FLOOR`) up to the surface. It carves
  * the well from that height to the grass and the landing of every floor at or above it.
  * `floors` holds the carved floors (any order); a floor missing from it gets no landing.
+ * `route` picks the ascent (issue #900): `heart` carves the heart well from floor 0 when floor 0 can hold it (the
+ * corner well otherwise); `corner`, the default, carves the corner well and its walkway.
  * Nothing happens until `next` is called: a few hundred cells a frame, under the rumble.
  */
-export function carveStair(w: VoxelWorld, floors: readonly FloorResult[], from: number | 'silence', to: 'surface'): StairCarve {
+export function carveStair(w: VoxelWorld, floors: readonly FloorResult[], from: number | 'silence', to: 'surface', route: AscentRoute = 'corner'): StairCarve {
   void to;
-  const ops = stairOps(floors, from);
+  const heart = route === 'heart' && from === FIRST_FLOOR ? floors.find(f => f.floor === FIRST_FLOOR) : undefined;
+  const landing = heart ? heartRoute(heart) : null;
+  const ops = landing ? heartOps(landing) : stairOps(floors, from);
   let i = 0;
   return {
     cells: ops.length,
@@ -201,8 +311,8 @@ export function carveStair(w: VoxelWorld, floors: readonly FloorResult[], from: 
 }
 
 /** Carves the whole staircase at once (tests, the sandbox). */
-export function carveStairNow(w: VoxelWorld, floors: readonly FloorResult[], from: number | 'silence'): void {
-  const job = carveStair(w, floors, from, 'surface');
+export function carveStairNow(w: VoxelWorld, floors: readonly FloorResult[], from: number | 'silence', route: AscentRoute = 'corner'): void {
+  const job = carveStair(w, floors, from, 'surface', route);
   job.next(job.cells);
 }
 

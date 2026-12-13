@@ -20,6 +20,7 @@ Every panel is short, warm and concrete, and true to what the room holds.
 | [REWARDS.md](REWARDS.md) | What the Roots lay at each mastery level, 0 to 100, and what stays the same everywhere else |
 | [MASTERY-STONE.md](MASTERY-STONE.md) | The mastery level cut in Roman numerals in the way-down room, in sight of the spawn (issue #397) |
 | [CALL.md](CALL.md) | The Roots' call (level 50): at every run start what the Roots lay flies to the player, all but the meditation's practice |
+| [ASCENT.md](ASCENT.md) | The way up once the Shadow is overcome: from a ring room into the empty heart of the Roots, a two-turn spiral, and out at the centre of the giant tree's roots hall (issue #900) |
 | [PHOTOS.md](PHOTOS.md) | The Instant Camera (level 7), photo mode at each toll below the Roots, the photo cache, the photo wall right of the start room's page panel, the photos tab (issue #355) |
 
 The achievements, the mastery level and the save record are not specific to the Roots: they are in [progression](../../progression/README.md) ([ACHIEVEMENTS](../../progression/ACHIEVEMENTS.md), [MASTERY](../../progression/MASTERY.md), [SAVE](../../progression/SAVE.md)).
