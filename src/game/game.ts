@@ -2035,6 +2035,12 @@ export class Game {
       this.kitchens.set(this.world.idx(x, y, z), newKitchen());
       this.kitchenViews.add(x, y, z, this.rng.genVersion === 50);
     }
+    // the extra station of generation 61 and later (issue #853): registered like the guaranteed one of its type
+    if (f.extra) {
+      const { kind, x, y, z } = f.extra;
+      if (kind === 'laboratory') { this.labs.set(this.world.idx(x, y, z), newAlembic()); this.alembicViews.add(x, y, z, false); }
+      else { this.kitchens.set(this.world.idx(x, y, z), newKitchen()); this.kitchenViews.add(x, y, z, false); }
+    }
     // template elements (pools, braziers) are stable sources, but a decor crate may sit next to a flame
     for (const r of f.rooms) this.elements.wakeBox(r.x0 - 1, r.y0 - 3, r.z0 - 1, r.x0 + r.w, r.y0 + r.height, r.z0 + r.d);
     for (const r of f.rooms) {

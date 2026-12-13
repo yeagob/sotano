@@ -27,6 +27,14 @@ export const CENTRAL_TEMPLE_GENERATION = 59;
 /** Same G59 world, but new runs no longer draw Lucid Dream from random practice pools. */
 export const SUN_GIFT_GENERATION = 60;
 export const GEN_VERSION = SUN_GIFT_GENERATION;
+/** One extra alembic or kitchen, rolled per floor, after the guaranteed stations (issue #853). Not the current version yet:
+ *  the owner decides when GEN_VERSION moves to it. Older generations build none, so their worlds stay the same. */
+export const EXTRA_STATIONS_GENERATION = 61;
+
+/** Does this generation roll the extra stations? */
+export function usesExtraStations(version: number): boolean {
+  return version >= EXTRA_STATIONS_GENERATION;
+}
 
 /** The approach, skiff, deeper dive, reef and sunset are one audited coastal layout family. */
 export function usesHarbourUpgrade(version: number): boolean {
