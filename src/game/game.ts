@@ -6654,9 +6654,19 @@ export class Game {
   }
 
   private dashBreak(x: number, y: number, z: number): boolean {
-    if (!this.solid(x, y, z) || !this.world.inside(x, y, z)) return false;
+    // the same reach as damageBlock: the block array and the exterior blocks the world can break (a forest tree, the surface's soil)
+    if (!this.solid(x, y, z) || !(this.world.inside(x, y, z) || this.world.breakable?.(x, y, z))) return false;
     if (blockDamage(DASH_MINING, mat(this.world.get(x, y, z))) < this.world.hp(x, y, z) - 1e-6) return false;
     return this.damageBlock(x, y, z, DASH_MINING, 'melee', 'irimi');
+  }
+
+  /** The Ego cave's dash: the same rule as the open world's, against the cave's own blocks. `damageEgoBlock` keeps the approach phase and the editable blocks. */
+  private egoDashBreak(x: number, y: number, z: number): boolean {
+    const cave = this.egoBlocks;
+    if (!cave || !cave.world.solid(x, y, z)) return false;
+    const w = cave.world;
+    if (blockDamage(DASH_MINING, mat(w.get(x, y, z))) < w.hp(x, y, z) - 1e-6) return false;
+    return this.damageEgoBlock(x, y, z, DASH_MINING, 'melee', 'irimi');
   }
 
   /** The world runs: the player plays (or the sandbox simulates unlocked), alive, with no screen over the world. */
@@ -10852,6 +10862,7 @@ export class Game {
           jump:v=>{sfx.jump(false);return v;},
           land:(fall,x,y,z)=>this.withEgoBlocks(()=>{sfx.land(fall);this.bus.emit('land',{fallSpeed:fall,cause:'fall',x,y,z});}),
           bump:()=>0,
+          dashBreak:(x,y,z)=>this.egoDashBreak(x,y,z),
         });
         if (this.footstepPace.update(dt, b.x - previous.x, b.z - previous.z,
           wasGround && b.onGround && !this.player.dead && !this.player.ghost && !this.player.flying && !this.player.carried &&
