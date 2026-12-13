@@ -20,12 +20,22 @@ const LIGHT_RATE = 1.5;
  */
 export const TORCH_LOW = 0.5;
 
+/** The dressing's own fixed face shade, in the order +X, -X, +Y (top), -Y (bottom), +Z, -Z. */
+export const DRESSING_SHADE: readonly number[] = [0.78, 0.78, 1, 0.42, 0.62, 0.62];
+/**
+ * The blocks' face shade (src/world/mesher.ts FACES), same order. A dressing mesh baked with it can be attached to the room
+ * light as `baked`, which swaps it for the continuous shade of the bent normal exactly as on the blocks (issue #860).
+ */
+export const BLOCK_SHADE: readonly number[] = [0.8, 0.8, 1, 0.5, 0.65, 0.65];
+
 /** Accumulates cubes and flat boxes into one vertex-coloured geometry. Coordinates are the caller's own. */
-/** Boxes in palette colours with the dressing's fixed face shade, merged into one geometry. */
+/** Boxes in palette colours with a fixed face shade (the dressing's own by default), merged into one geometry. */
 export class Batch {
   private readonly pos: number[] = [];
   private readonly col: number[] = [];
   private readonly idx: number[] = [];
+
+  constructor(private readonly shades: readonly number[] = DRESSING_SHADE) {}
 
   get empty(): boolean { return this.pos.length === 0; }
 
@@ -37,9 +47,9 @@ export class Batch {
       [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
     ];
     // +X, -X, +Y (top), -Y (bottom), +Z, -Z
-    const faces: [number[], number][] = [[[1, 2, 6, 5], 0.78], [[0, 4, 7, 3], 0.78], [[3, 2, 6, 7], 1], [[0, 1, 5, 4], 0.42], [[4, 5, 6, 7], 0.62], [[0, 3, 2, 1], 0.62]];
-    for (const [q, shade] of faces) {
-      const s = lit ? 1 : shade;
+    const faces: number[][] = [[1, 2, 6, 5], [0, 4, 7, 3], [3, 2, 6, 7], [0, 1, 5, 4], [4, 5, 6, 7], [0, 3, 2, 1]];
+    for (const [f, q] of faces.entries()) {
+      const s = lit ? 1 : this.shades[f]!;
       const n = this.pos.length / 3;
       for (const i of q) { this.pos.push(...P[i]!); this.col.push(c.r * s, c.g * s, c.b * s); }
       this.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
@@ -303,18 +313,23 @@ interface CeilingRoot {
   readonly z: number;
 }
 
-/** Small roots held by one ceiling block, so they disappear with their support. */
-function ceilingRoot(room: DressingRoom, world: DressingWorld, column: number, row: number, light?: RoomLight): CeilingRoot | undefined {
+/**
+ * Small roots held by one ceiling block, so they disappear with their support. Seen from below, only their bottom faces
+ * show. They take the blocks' face shade and the room light's baked swap, like the ceiling they hang from, and a ramp a
+ * step lighter: with the dressing's darker bottom shade on the ramp's darkest steps, under the room's ambient they read
+ * as black specks under the ceiling (issue #860).
+ */
+export function ceilingRoot(room: DressingRoom, world: DressingWorld, column: number, row: number, light?: RoomLight): CeilingRoot | undefined {
   const x = room.x0 + column, z = room.z0 + row;
   let y = room.y0 + room.height - 1;
   while (y <= room.y0 + room.height && !world.solid(x, y, z)) y++;
   if (y > room.y0 + room.height || world.solid(x, y - 1, z)) return;
-  const b = new Batch();
-  b.box(x + 0.125, y - 0.125, z + 0.375, x + 0.875, y, z + 0.625, 'mat.rootbark.base');
-  b.box(x + 0.625, y - 0.3125, z + 0.375, x + 0.8125, y - 0.125, z + 0.5625, 'mat.rootbark.dark');
+  const b = new Batch(BLOCK_SHADE);
+  b.box(x + 0.125, y - 0.125, z + 0.375, x + 0.875, y, z + 0.625, 'mat.rootbark.hi');
+  b.box(x + 0.625, y - 0.3125, z + 0.375, x + 0.8125, y - 0.125, z + 0.5625, 'mat.rootbark.base');
   b.box(x + 0.25, y - 0.1875, z + 0.5, x + 0.375, y - 0.125, z + 0.75, 'mat.rootbark.hi');
   const material = solidMaterial();
-  light?.attach(material);
+  light?.attach(material, true);
   return { mesh: new THREE.Mesh(b.geometry(), material), x, y, z };
 }
 
