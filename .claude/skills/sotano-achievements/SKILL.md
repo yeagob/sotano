@@ -87,11 +87,11 @@ Green before committing: `tests/achievements.test.ts`, `tests/achievements-game.
 ## 6. Mastery and the rewards table
 
 - `mastery(state)` = unlocked ids that exist in the catalogue, capped at 100. Computed, never stored.
-- `rootsRewards(level)` is a pure table: each step is written once as **the level it starts at**, in the arrays at the top of `roots-mastery.ts` (`KEYS_AT`, `BOMBS_AT`, `CHESTS_AT`, `PRACTICES_AT`, `HEARTS_AT`, `CRATE_STEPS`, and the single thresholds `DRAWS_UP_AT`, `ALTAR_AT`, `SANCTUARY_AT`…). `gainsAt(level)` names the difference between `level - 1` and `level` as message keys `mastery.gain.*`.
+- `rootsRewards(level)` is a pure table: each step is written once as **the level it starts at**, in `roots-mastery.ts`: the unlocks at fixed levels (`PRACTICES_AT`, `DRAWS_UP_AT`, `ALTAR_AT`, `SANCTUARY_AT`, `ROOTS_CALL_AT`…), the counted loot (keys, bombs, hearts in `HEART_KINDS` order, free chests) and the crate factor derived from `masteryCurve` (issue #902). The old curve is kept as `ROOTS_CURVE_LEGACY` only for runs saved before it (`rootsCurveOf`); never change a curve in place: add a new `RootsCurve` value so saved runs regenerate as carved. `gainsAt(level)` names the difference between `level - 1` and `level` as message keys `mastery.gain.*`.
 - **To give a level its named step:** add the threshold to the right array (or a new field with its threshold and a new branch in `gainsAt`), then
   - keep it **bounded** (REWARDS §6 limits: at most 6 keys, 5 bombs, 11 hearts with one star heart, 6 free chests, 2 extra practices, crate chance ≤ `CRATE_CHANCE_CAP`) and **monotonic** (nothing at L + 1 is less than at L);
   - add a `mastery.gain.<step>` line in `en.ts` and `es.ts` ("…lies in the Roots" / "…te espera en las raíces"), with `{n}` for a count and `{stars}` for a tier (formatted by `qualityStars`, never typed by hand);
-  - keep `tests/roots-mastery.test.ts` green (levels 1 to 40 name exactly one step; 41 to 100 at least the crate step) and add a spot value for the new step;
+  - keep `tests/roots-mastery.test.ts` and `tests/roots-mastery-curve.test.ts` green (a level names a line exactly when its table changes; the counted loot and the crate factor follow `masteryCurve`, issue #902) and add a spot value for the new step;
   - update REWARDS §2 and §7.
 - Floor 0 changes for a seed when the table changes: follow `sotano-levels` (a new random decision draws from a new `floor/0/roots/*` fork, and `GEN_VERSION` in `src/core/seed.ts` goes up).
 - Debug: `S.mastery(36)` then `S.restart()` carves the next runs at that level, in memory only. `S.roots(7)` sets the page the next run starts on.

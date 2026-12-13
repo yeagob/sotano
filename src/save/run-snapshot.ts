@@ -14,6 +14,9 @@ export interface GenInputs {
   /** The run's mastery level and the global difficulty it set. */
   mastery: number;
   difficulty: number;
+  /** The Roots' mastery curve the run was carved with (issue #902, `RootsCurve`). Absent in a snapshot written before
+   *  it: such a run keeps the old curve (`rootsCurveOf`). */
+  rootsCurve?: number;
   /** The Roots' page the run started on (it decides floor 0's layout). */
   rootsPage: number;
   /** The Echo's floor and what it kept, as read at the start; null when no Echo waited. */

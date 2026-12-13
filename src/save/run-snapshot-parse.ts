@@ -68,6 +68,8 @@ function inputs(x: unknown): GenInputs {
     seed: u32(o.seed, 'seed'), mastery: int(o.mastery, 'mastery'), difficulty: num(o.difficulty, 'difficulty'),
     rootsPage: int(o.rootsPage, 'rootsPage'), echoFloor: nullable(o.echoFloor, 'echoFloor', int),
     echoKept: nullable(o.echoKept, 'echoKept', echoKept), staircase: bool(o.staircase, 'staircase'),
+    // the mastery curve (issue #902) is optional: a snapshot written before it has none
+    ...(o.rootsCurve === undefined ? {} : { rootsCurve: int(o.rootsCurve, 'rootsCurve') }),
   };
 }
 

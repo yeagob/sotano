@@ -209,7 +209,7 @@ import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, 
 import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT, lucidDreamPoolItems } from '../content/items/luciddream';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
-import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/roots-mastery';
+import { clampLevel, CRATE_CHANCE_CAP, ROOTS_CURVE, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
@@ -1226,6 +1226,8 @@ export class Game {
     this.runDebug = !sandbox && (this.runMasteryDebug || (!resume && this.debugRootsPage !== null));
     this.startInputs = {
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
+      // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
+      rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
@@ -1998,6 +2000,7 @@ export class Game {
       echoFloor: this.resumeInputs ? this.resumeInputs.echoFloor ?? undefined : this.keeper.fade,
       // the Roots' mastery level, read once at run start (REWARDS §4-§6); only floor 0 reads it
       mastery: this.runMastery,
+      rootsCurve: rootsCurveOf(this.startInputs.rootsCurve),
       // the global difficulty (#352): more projections in each room above level 0, on the room's own roster fork
       difficulty: this.runDifficulty,
     });
@@ -5825,7 +5828,7 @@ export class Game {
     if (material === MAT.crate) {
       const floor = depthOf(y);
       // only a crate inside floor 0's band reads the Roots' factor (REWARDS §3); the surface and every other floor keep their chance
-      const chance = crateChanceInBand(floorCrateChance(this.rng, floor), bandOf(y), rootsRewards(this.runMastery).crateFactor, CRATE_CHANCE_CAP);
+      const chance = crateChanceInBand(floorCrateChance(this.rng, floor), bandOf(y), rootsRewards(this.runMastery, rootsCurveOf(this.startInputs.rootsCurve)).crateFactor, CRATE_CHANCE_CAP);
       // a crate on floor 0 takes its own fork by cell: the Roots' factor changes how many draws it makes, and the drops
       // stream is the floors' (REWARDS §3, RNG.md)
       const ordinary = bandOf(y) === FIRST_FLOOR ? rootsFork(this.rng, 'crate', x, y, z) : this.rng.stream('drops');

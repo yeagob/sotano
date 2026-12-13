@@ -3,8 +3,11 @@
 // when the Roots are carved (package C2), the crate chance reads its factor, and the achievement notice
 // reads the gain lines of the new level (`gainsAt`).
 //
-// Each step is written once as the level it starts at, so every row of the table is a threshold and the
-// table is monotonic by construction. A step is kept at every higher level.
+// Each step is a level it starts at, so every row of the table is a threshold and the table is monotonic by
+// construction. A step is kept at every higher level. Two kinds of step (issue #902): the unlocks (the extra
+// practices, the chest draws, the call, the altar, the second Sanctuary) sit at fixed levels; the counted loot
+// (keys, bombs, hearts, free chests) and the crate factor follow `masteryCurve`, strong for ten levels and then
+// slower and slower up to 100.
 
 import type { HeartKind } from '../heart-art';
 import { CRATE_DROP, CRATE_DROP_MIN } from './crates';
@@ -47,13 +50,7 @@ export interface RootsRewards {
   readonly rootsCall: boolean;
 }
 
-/** The level at which each loose key starts (one more key each time): 1, 2, 3, 4, 5 and 6 keys. */
-const KEYS_AT = [1, 6, 14, 22, 31, 37] as const;
-/** Each loose bomb: 1, 2, 3, 4 and 5 of them. */
-const BOMBS_AT = [1, 9, 19, 28, 38] as const;
-/** Each free chest: one more from the level given. */
-const CHESTS_AT = [4, 12, 17, 23, 29, 35] as const;
-/** Each extra practice: one more from the level given. */
+/** Each extra practice: one more from the level given. These are unlocks, not loot: issue #902 left them where they were. */
 const PRACTICES_AT = [10, 25, 30] as const;
 
 /**
@@ -74,20 +71,106 @@ export function fixedPracticeAt(site: number, level: number): string | null {
   return fixed && clampLevel(level) >= fixed.at ? fixed.item : null;
 }
 /**
- * Each loose heart, in the order it is added (a second red comes at 16, and so on). Star hearts are halved (owner,
- * 2026-11-12): only the first one is ever laid, so the step that would give a second gives a second blood heart.
+ * Each loose heart's kind, in the order the table adds them. Star hearts are halved (owner, 2026-11-12): only the first
+ * one is ever laid, so the step that would give a second gives a second blood heart.
  */
-const HEARTS_AT: readonly (readonly [number, HeartKind])[] = [
-  [3, 'red'], [7, 'blue'], [13, 'stone'], [16, 'red'], [20, 'blood'],
-  [26, 'star'], [32, 'blue'], [36, 'black'], [39, 'stone'], [40, 'blood'], [60, 'red'],
-];
-/** The crate factor, a step at each level given, up to level 40. From 41 it follows `crateFactorAt`. */
-const CRATE_STEPS: readonly (readonly [number, number])[] = [
+const HEART_KINDS: readonly HeartKind[] = ['red', 'blue', 'stone', 'red', 'blood', 'star', 'blue', 'black', 'stone', 'blood', 'red'];
+
+/** How many of each counted reward the table lays at level 100, the most it ever lays (REWARDS §6). */
+export const ROOTS_LOOT_MAX = { keys: 6, bombs: 5, hearts: HEART_KINDS.length, freeChests: 6 } as const;
+
+/**
+ * Which curve lays the counted loot (keys, bombs, hearts, free chests) and the crate factor. 1 is the curve before
+ * issue #902, where nearly everything was laid by level 40; 2 is the rebalanced curve (REWARDS §2). A run saved
+ * mid-way keeps the curve it started with (`GenInputs.rootsCurve`, `rootsCurveOf`), so its floor 0 regenerates exactly as it was carved.
+ */
+export type RootsCurve = 1 | 2;
+export const ROOTS_CURVE_LEGACY: RootsCurve = 1;
+export const ROOTS_CURVE: RootsCurve = 2;
+
+/**
+ * The curve a run's generation inputs name (`GenInputs.rootsCurve`): a snapshot written before issue #902 names none
+ * and keeps the old curve; any other value reads as the current curve.
+ */
+export function rootsCurveOf(saved: number | undefined): RootsCurve {
+  return saved === undefined || saved === ROOTS_CURVE_LEGACY ? ROOTS_CURVE_LEGACY : ROOTS_CURVE;
+}
+
+/** The share of level 100's loot reached in the first ten levels: a straight, strong start (2.5 % a level). */
+export const CURVE_EARLY_SHARE = 0.25;
+/** The scale, in levels, of the slowing exponential from level 10 to 100: the bigger, the more even the late levels. */
+export const CURVE_TAU = 60;
+
+/**
+ * The rebalanced curve (issue #902): the share, 0 to 1, of level 100's loot the Roots lay at a level. Straight from 0
+ * to CURVE_EARLY_SHARE over levels 0 to 10, then a saturating exponential that reaches 1 at level 100, so every level
+ * after 10 adds less than the level before it: about 0.016 at 11, 0.011 at 36, 0.006 at 67 and 0.004 at 100.
+ */
+export function masteryCurve(level: number): number {
+  const L = clampLevel(level);
+  if (L <= 10) return CURVE_EARLY_SHARE * L / 10;
+  const span = MASTERY_MAX - 10;
+  return CURVE_EARLY_SHARE + (1 - CURVE_EARLY_SHARE) * (1 - Math.exp(-(L - 10) / CURVE_TAU)) / (1 - Math.exp(-span / CURVE_TAU));
+}
+
+/**
+ * The levels at which each of `count` units starts on the curve: unit k (from 1) at the first level whose share of
+ * the count, rounded, reaches k. With `fromLevel1` the first unit starts at level 1 (level 1's key and bomb both).
+ */
+function curveSteps(count: number, fromLevel1 = false): number[] {
+  const steps: number[] = [];
+  for (let k = 1; k <= count; k++) {
+    let at = MASTERY_MAX;
+    for (let L = 1; L <= MASTERY_MAX; L++) if (count * masteryCurve(L) >= k - 0.5 - 1e-9) { at = L; break; }
+    steps.push(fromLevel1 && k === 1 ? 1 : at);
+  }
+  return steps;
+}
+
+/** The crate factor at level 0, five times lower than any other floor, and at level 100. */
+const CRATE_FACTOR_MIN = 0.2;
+const CRATE_FACTOR_MAX = 2.0;
+
+interface CurveTable {
+  readonly keysAt: readonly number[];
+  readonly bombsAt: readonly number[];
+  readonly chestsAt: readonly number[];
+  /** The level each heart of HEART_KINDS starts at, in the same order. */
+  readonly heartsAt: readonly number[];
+  readonly crateFactor: (level: number) => number;
+}
+
+const round2 = (x: number) => Math.round(x * 100) / 100;
+
+/** The curve before issue #902 (a resumed old run only): one named step a level up to 40, then crates +0.02 a level. */
+const LEGACY_CRATE_STEPS: readonly (readonly [number, number])[] = [
   [0, 0.2], [2, 0.3], [5, 0.4], [8, 0.5], [11, 0.6], [15, 0.7], [18, 0.8], [21, 0.9],
   [24, 1.0], [27, 1.1], [30, 1.2], [34, 1.3],
 ];
-/** From this level the crate factor grows by 0.02 a level: 1.3 + 0.02 × (level − 40). */
-const CRATE_FORMULA_FROM = 41;
+const LEGACY: CurveTable = {
+  keysAt: [1, 6, 14, 22, 31, 37],
+  bombsAt: [1, 9, 19, 28, 38],
+  chestsAt: [4, 12, 17, 23, 29, 35],
+  heartsAt: [3, 7, 13, 16, 20, 26, 32, 36, 39, 40, 60],
+  crateFactor: level => {
+    if (level >= 41) return round2(1.3 + 0.02 * (level - 40));
+    let factor = LEGACY_CRATE_STEPS[0][1];
+    for (const [at, value] of LEGACY_CRATE_STEPS) if (level >= at) factor = value;
+    return factor;
+  },
+};
+
+/** The rebalanced curve (issue #902): every count and the crate factor follow `masteryCurve`. */
+const REBALANCED: CurveTable = {
+  keysAt: curveSteps(ROOTS_LOOT_MAX.keys, true),
+  bombsAt: curveSteps(ROOTS_LOOT_MAX.bombs, true),
+  chestsAt: curveSteps(ROOTS_LOOT_MAX.freeChests),
+  heartsAt: curveSteps(ROOTS_LOOT_MAX.hearts),
+  crateFactor: level => round2(CRATE_FACTOR_MIN + (CRATE_FACTOR_MAX - CRATE_FACTOR_MIN) * masteryCurve(level)),
+};
+
+const CURVES: Readonly<Record<RootsCurve, CurveTable>> = { 1: LEGACY, 2: REBALANCED };
+
 const DRAWS_UP_AT = 33;
 const DRAWS_UP_AGAIN_AT = 70;
 const ALTAR_AT = 80;
@@ -103,34 +186,29 @@ export function clampLevel(level: number): number {
   return Number.isNaN(n) ? 0 : Math.min(MASTERY_MAX, Math.max(0, Math.floor(n)));
 }
 
-const round2 = (x: number) => Math.round(x * 100) / 100;
-
-function crateFactorAt(level: number): number {
-  if (level >= CRATE_FORMULA_FROM) return round2(1.3 + 0.02 * (level - 40));
-  let factor = CRATE_STEPS[0][1];
-  for (const [at, value] of CRATE_STEPS) if (level >= at) factor = value;
-  return factor;
-}
-
 /** The free chests' draws at a level: 1 to 3, 2 to 4 from 33, 3 to 5 from 70. */
 function chestDrawsAt(level: number): { readonly min: number; readonly max: number } {
   if (level >= DRAWS_UP_AGAIN_AT) return { min: 3, max: 5 };
   return level >= DRAWS_UP_AT ? { min: 2, max: 4 } : { min: 1, max: 3 };
 }
 
-/** What the Roots lay out at a mastery level. Pure: the same level always gives the same table. */
-export function rootsRewards(level: number): RootsRewards {
+/**
+ * What the Roots lay out at a mastery level. Pure: the same level and curve always give the same table. `curve` is the
+ * current one unless a resumed run started on the old one (`rootsCurveOf`).
+ */
+export function rootsRewards(level: number, curve: RootsCurve = ROOTS_CURVE): RootsRewards {
   const L = clampLevel(level);
+  const table = CURVES[curve] ?? REBALANCED;
   const reached = (at: readonly number[]) => at.filter(a => a <= L).length;
   return {
     level: L,
-    keys: reached(KEYS_AT),
-    bombs: reached(BOMBS_AT),
+    keys: reached(table.keysAt),
+    bombs: reached(table.bombsAt),
     oneOfKeyOrBomb: L === 0,
-    hearts: HEARTS_AT.filter(([at]) => at <= L).map(([, kind]) => kind),
-    freeChests: reached(CHESTS_AT),
+    hearts: HEART_KINDS.slice(0, reached(table.heartsAt)),
+    freeChests: reached(table.chestsAt),
     chestDraws: chestDrawsAt(L),
-    crateFactor: crateFactorAt(L),
+    crateFactor: table.crateFactor(L),
     extraPractices: reached(PRACTICES_AT),
     altar: L >= ALTAR_BEST_AT ? { min: 2, max: 4 } : L >= ALTAR_AT ? { min: 1, max: 3 } : null,
     secondSanctuary: L >= SANCTUARY_AT,
@@ -142,8 +220,8 @@ export function rootsRewards(level: number): RootsRewards {
  * The chance a crate broken inside floor 0's band gives something at a mastery level: the floor's own base
  * chance (`floorCrateChance`, between CRATE_DROP_MIN and CRATE_DROP) times the crate factor, never above the cap.
  */
-export function rootsCrateChance(base: number, level: number): number {
-  return Math.min(CRATE_CHANCE_CAP, base * rootsRewards(level).crateFactor);
+export function rootsCrateChance(base: number, level: number, curve: RootsCurve = ROOTS_CURVE): number {
+  return Math.min(CRATE_CHANCE_CAP, base * rootsRewards(level, curve).crateFactor);
 }
 
 /**

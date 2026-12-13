@@ -528,7 +528,7 @@ describe('the Roots\' mastery on floor 0 (REWARDS §3-§6)', () => {
     const base = 0.3;
     expect(crateChanceInBand(base, 0, rootsRewards(0).crateFactor, CRATE_CHANCE_CAP)).toBeCloseTo(base * 0.2, 10);
     expect(crateChanceInBand(0.5, 0, rootsRewards(100).crateFactor, CRATE_CHANCE_CAP)).toBe(CRATE_CHANCE_CAP);
-    expect(crateChanceInBand(CRATE_DROP_MIN, 0, rootsRewards(100).crateFactor, CRATE_CHANCE_CAP)).toBeCloseTo(CRATE_DROP_MIN * 2.5, 10);
+    expect(crateChanceInBand(CRATE_DROP_MIN, 0, rootsRewards(100).crateFactor, CRATE_CHANCE_CAP)).toBeCloseTo(CRATE_DROP_MIN * 2, 10);
   });
 
   it('the crate chance of floor 1 and of the surface is unchanged at every level', () => {

@@ -26,7 +26,7 @@ import { FIRST_FLOOR, LAST_FLOOR, level, LEVELS, type LevelDef } from '../conten
 import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, homeAt, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
 import { CHEST_LOCK, ITEM_IN_CHEST, ROOM_CHEST } from '../content/tables/chests';
 import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
-import { rootsRewards } from '../content/tables/roots-mastery';
+import { rootsRewards, type RootsCurve } from '../content/tables/roots-mastery';
 import type { HeartKind } from '../content/heart-art';
 import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from '../content/tables/rooms';
 import { CENTRAL_TEMPLE_GENERATION } from '../core/seed';
@@ -484,6 +484,9 @@ export interface CarveOptions {
   /** The player's mastery level (0 to 100), read by floor 0 only (REWARDS). Default 0. Generation never reads the save:
    *  the game passes the level it read at run start. */
   mastery?: number;
+  /** Which curve of the mastery table floor 0 reads (issue #902): the current one by default, the old one for a run
+   *  resumed from a snapshot written before it (`rootsCurveOf`). */
+  rootsCurve?: RootsCurve;
   /** The run's global difficulty (#352, enemies/difficulty.ts), from the mastery level the game read at run start: it
    *  adds projections to each room's roster on the same room fork. Default 1: every roster as before. */
   difficulty?: number;
@@ -766,7 +769,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     // in this order: extra practices, the altar, the second Sanctuary, free chests, keys, bombs, hearts.
     // Each takes free tiles only (never a door approach, the centre, the shaft or beside a marker), and a room
     // holds at most one practice pedestal and one free chest. The Sanctuary chest and the way-down pedestal are untouched.
-    const roots = rootsRewards(opt.mastery ?? 0);
+    const roots = rootsRewards(opt.mastery ?? 0, opt.rootsCurve);
     const lessons = [...freeByRoom.keys()];
     const freeIn = (pr: PlanRoom): [number, number][] => {
       const f = fitted.get(pr.id)!, rm = rooms[pr.id];

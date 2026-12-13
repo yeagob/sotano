@@ -9,7 +9,7 @@ import {
   centreOf, doorApproach, flipped, needsBuilding, needsBuildingIn, ROOM_H, ROOM_TEMPLATES, rootsRoomKey, strandedTiles,
   TUTORIAL_CELLS, validateTemplate, type RoomTemplate,
 } from '../src/content/rooms';
-import { rootsRewards } from '../src/content/tables/roots-mastery';
+import { ROOTS_CURVE_LEGACY, rootsRewards } from '../src/content/tables/roots-mastery';
 import { tutorialPlan, TUTORIAL_LAYOUT } from '../src/world/floorplan';
 import { floorY, freeSpots, LAST_FLOOR, type FloorResult, type RoomInfo } from '../src/world/floor';
 import type { VoxelWorld } from '../src/world/world';
@@ -190,7 +190,9 @@ describe('a walker with no blocks crosses the easy Roots (EASY-LAYOUT §9.2)', (
 describe('the option off is the teaching layout, byte for byte (EASY-LAYOUT §9.3–§9.4)', () => {
   it('floor 0, its band, the world and floors 1 to 9 equal the recorded baseline when the option is absent or false', () => {
     for (const seed of SEEDS) for (const level of [0, 22]) for (const carve of [{ mastery: level }, { mastery: level, easyRoots: false }]) {
-      const run = buildRun(seed, undefined, undefined, { ...carve, generation: 56 });
+      // the pins predate issue #902's curve: level 22 is carved on the old curve, which a resumed old run still uses,
+      // so this also checks that curve regenerates floor 0 byte for byte (level 0 is the same on both curves)
+      const run = buildRun(seed, undefined, undefined, { ...carve, rootsCurve: ROOTS_CURVE_LEGACY, generation: 56 });
       const pinned = BASELINE[`${seed}/${level}`];
       const where = `seed ${seed}, level ${level}, ${JSON.stringify(carve)}`;
       expect(fnv(shape(run.floors[0])), `${where}: floor 0`).toBe(pinned.shape);
