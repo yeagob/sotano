@@ -7671,15 +7671,18 @@ export class Game {
   }
 
   /**
-   * A loose red heart of the Roots at full health is pushed, not taken (issue #473): it stays unconsumed and slides
-   * toward the descent. Only the Roots (floor 0's band); a heart that has fallen below is an ordinary pickup again.
+   * A loose thing the touch pushes instead of taking. A red heart at full health is pushed, not taken (issue #473): it
+   * stays unconsumed and slides toward the descent; only on the Roots (floor 0's band), a heart that has fallen below
+   * is an ordinary pickup again. A monster part is pushed when the hand has no room for it (issue #867): a player who
+   * can carry it takes it as before, and the parts left over are pushed out of the way.
    */
-  private pushesHeart(p: Pickup): boolean {
+  private pushesLoose(p: Pickup): boolean {
+    if (p.type === 'part') return p.carried !== null && this.player.hand.length >= Math.floor(this.stats.get('carry'));
     return p.type === 'heart' && p.heart === 'red' && this.player.hp >= this.maxHp && bandOf(p.y) === FIRST_FLOOR;
   }
 
-  /** Pushes a red heart away from the player, along the way the player moves when they are running (as a loose cube's kick). */
-  private pushHeart(p: Pickup, b: { x: number; z: number; vx: number; vz: number }) {
+  /** Pushes a loose pickup away from the player, along the way the player moves when they are running (as a loose cube's kick). */
+  private pushLoose(p: Pickup, b: { x: number; z: number; vx: number; vz: number }) {
     const dx = p.x - b.x, dz = p.z - b.z, horiz = Math.hypot(dx, dz);
     const speed = Math.hypot(b.vx, b.vz);
     let kx = horiz > 0.01 ? dx / horiz : -Math.sin(this.player.yaw), kz = horiz > 0.01 ? dz / horiz : -Math.cos(this.player.yaw);
@@ -7722,7 +7725,7 @@ export class Game {
         continue;
       }
       if (horiz > 0.8 || dy < -1.2 || dy > 1.2) continue;
-      if (this.pushesHeart(p)) { this.pushHeart(p, b); continue; }
+      if (this.pushesLoose(p)) { this.pushLoose(p, b); continue; }
       if (p.type === 'part' || p.type === 'flask') {
         const carried = p.carried;
         if (carried && p.delay <= 0 && this.player.hand.length < Math.floor(this.stats.get('carry'))) {

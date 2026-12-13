@@ -71,7 +71,7 @@ function clearSpot(p: Pickup, x: number, y: number, z: number, blocked: Solid, c
 
 /** Downward acceleration of falling pickups, blocks per second squared. */
 export const PICKUP_GRAVITY = 22;
-/** A push (a red heart at full health, issue #473): its speed when it leaves, blocks a second, and the friction that slows it on the floor, blocks a second squared. Stops about two blocks away. */
+/** A push (a red heart at full health, issue #473; a monster part the hand cannot take, issue #867): its speed when it leaves, blocks a second, and the friction that slows it on the floor, blocks a second squared. Stops about two blocks away. */
 export const PUSH_SPEED = 3.2;
 export const PUSH_FRICTION = 2.6;
 /** Seconds after a push before the same pickup can be pushed again. */
