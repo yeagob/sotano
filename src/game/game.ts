@@ -10312,6 +10312,9 @@ export class Game {
     // frame, so a body that falls onto the surface lands on it instead of sinking through the cell's own test (see lavaSurface).
     const walk = this.lavaWalkLeft() > 0, feet0 = b.y;
     const solid = (x: number, y: number, z: number) => solidHere(x, y, z) || (walk && this.lavaSurface(x, y, z, feet0));
+    // the pickups are not phased: while the body passes through blocks, a pickup still falls on and rests on the world's
+    // own blocks (a chest's contents would otherwise fall through the world and be taken at y < -10, issue #871)
+    const solidObjects = phasing ? (x: number, y: number, z: number) => this.solid(x, y, z) || (walk && this.lavaSurface(x, y, z, feet0)) : solid;
     const below = this.below;
     const dashFrom = { x: b.x, y: b.y, z: b.z }, dashing = this.player.dashT > 0, wasGround = b.onGround;
     // the branch courses move before the body does, and carry it when it stands on a moving piece (BRANCHES.md)
@@ -10442,7 +10445,7 @@ export class Game {
       this.sky!.update(dt);
       this.updateEnding(dt);
     }
-    this.pickups.update(dt, solid);
+    this.pickups.update(dt, solidObjects);
     this.checkpointMark.update(dt);
     this.cloudLayer.place(this.tree.cloud);
     if (below) this.chestViews.update(dt, this.player.keys);
