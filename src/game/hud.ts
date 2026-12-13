@@ -62,7 +62,7 @@ import { clampMapSize, clampMapZoom, loadMapSize, saveMapSize, maxMapSize, MAP_S
 import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
-import { OptionPress, backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
+import { OptionPress, backdropBacksOut, backdropClosesScreen, backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml } from './recipe-book';
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import artOfNourishment from '../content/items/art-of-nourishment';
@@ -376,6 +376,11 @@ export class Hud {
       // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
       if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.menu.back();
+        return;
+      }
+      // a click on the backdrop of an open screen tab (Practices, the map, the recipes, the photos) closes the screen, as Back does (#844)
+      if (this.game && backdropClosesScreen({ screenTabShown: this.screenOpen && !this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
+        this.closeScreen(this.game);
         return;
       }
       // a click or a tap on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
