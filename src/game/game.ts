@@ -175,7 +175,7 @@ import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_Z
 import { GROUND } from '../world/grid';
 import { BALL_R } from '../world/branches';
 import { SKY_AXIS } from '../sky/floors/tree';
-import { skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
+import { roundMapCovers, skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
 import { HabitatLife, SLAIN } from './habitat-life';
 import { biomeTerrainOf, planStory, storyProbe, type BiomeTerrain } from '../world/habitats';
 import { TREE_HABITATS } from '../content/creatures/habitats';
@@ -8892,6 +8892,9 @@ export class Game {
         starsDisc: STARS_DISC_R, pads: t.pads,
       }, i, gifts);
     }
+    // Height alone never makes a tree story (issue #893): a high jump or a hill in the forest keeps the surface map
+    // unless the body stands within that story's own map (the trunk, the branches, the crown or the stars' pads).
+    if (!roundMapCovers(this.roundCache, b.x, b.z)) return 'grid';
     return this.roundCache;
   }
 
