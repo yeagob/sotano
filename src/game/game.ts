@@ -1,4 +1,5 @@
 import { CardinalJourney } from '../audio/cardinal-journey';
+import { FootstepPace, footstepUnder } from '../audio/footsteps';
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
@@ -865,6 +866,7 @@ export class Game {
   readonly sandFall = new SandFall();
   private wormCutFxAt = -Infinity;
   private sandSettleFxAt = -Infinity;
+  private readonly footstepPace = new FootstepPace();
   private duneFxAt = -Infinity;
   private readonly solidBreath = new SolidBreath();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
@@ -10298,7 +10300,7 @@ export class Game {
     const walk = this.lavaWalkLeft() > 0, feet0 = b.y;
     const solid = (x: number, y: number, z: number) => solidHere(x, y, z) || (walk && this.lavaSurface(x, y, z, feet0));
     const below = this.below;
-    const dashFrom = { x: b.x, y: b.y, z: b.z }, dashing = this.player.dashT > 0;
+    const dashFrom = { x: b.x, y: b.y, z: b.z }, dashing = this.player.dashT > 0, wasGround = b.onGround;
     // the branch courses move before the body does, and carry it when it stands on a moving piece (BRANCHES.md)
     if (below) for (const c of this.courses) c.update(this.time, dt, this.dw, b);
     const skyAir = !below && this.realm === 'sky' && !this.egoGodsVisual ? this.skyAirForces() : null;
@@ -10353,6 +10355,14 @@ export class Game {
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(dt, inp.hit('jump'), inp.held('jump'));
+    if (this.footstepPace.update(dt, b.x - dashFrom.x, b.z - dashFrom.z,
+      wasGround && b.onGround && !phasing && !this.player.dead && !this.player.ghost && !this.player.flying &&
+      !this.player.carried && !this.player.sandGliding && !dashing && !this.player.dashStarted &&
+      !this.worm?.rider && !this.playerMedium.feet?.fluid && !this.playerMedium.head?.swim &&
+      Math.hypot(this.player.wishX, this.player.wishZ) > .05)) {
+      const surface = footstepUnder(this.world, b);
+      if (surface) sfx.footstep(surface);
+    }
     if (below) this.updateSand(dt);
     this.playerSolidBreath(dt);
     if (below && b.onGround) this.groundBand = bandOf(b.y);
@@ -10833,13 +10843,21 @@ export class Game {
         this.time+=dt;
         this.updateEgoJournal(dt);
         if(inp.hit('polarity')) this.togglePolarity();
-        const previous={x:b.x,y:b.y+b.h*.5,z:b.z};
+        const previous={x:b.x,y:b.y+b.h*.5,z:b.z}, wasGround=b.onGround;
         this.breakFx=this.breakSfx=0;
         this.player.update(dt,inp,this.stats.all,(x,y,z)=>this.egoWorld!.solid(x,y,z),{
           jump:v=>{sfx.jump(false);return v;},
           land:(fall,x,y,z)=>this.withEgoBlocks(()=>{sfx.land(fall);this.bus.emit('land',{fallSpeed:fall,cause:'fall',x,y,z});}),
           bump:()=>0,
         });
+        if (this.footstepPace.update(dt, b.x - previous.x, b.z - previous.z,
+          wasGround && b.onGround && !this.player.dead && !this.player.ghost && !this.player.flying && !this.player.carried &&
+          this.player.dashT <= 0 && !this.player.dashStarted &&
+          !rt.element(Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)) &&
+          Math.hypot(this.player.wishX, this.player.wishZ) > .05)) {
+          const surface = footstepUnder(this.egoWorld, b);
+          if (surface) sfx.footstep(surface);
+        }
         const measured=Math.floor(this.egoSteps);
         this.egoSteps+=Math.hypot(b.x-previous.x,b.z-previous.z);
         if(Math.floor(this.egoSteps)>measured)this.egoJournal.caveSteps(Math.floor(this.egoSteps));

@@ -10,7 +10,7 @@ export type CueFamily =
 /** Every one-shot cue, by its call name, and its family. A test checks this list against src/audio/sfx.ts. */
 export const CUE_FAMILY: Readonly<Record<string, CueFamily>> = {
   'sfx.shoot': 'intention', 'sfx.hit': 'block', 'sfx.break': 'block', 'sfx.pickup': 'feedback', 'sfx.kick': 'block',
-  'sfx.jump': 'intention', 'sfx.land': 'block', 'sfx.bounce': 'block',
+  'sfx.jump': 'intention', 'sfx.land': 'block', 'sfx.bounce': 'block', 'sfx.footstep': 'world',
   'sfx.place': 'block', 'sfx.denied': 'ui', 'sfx.select': 'ui', 'sfx.mend': 'block', 'sfx.headbutt': 'block',
   'sfx2.boom': 'feedback', 'sfx2.door': 'door', 'sfx2.unlock': 'door', 'sfx2.key': 'door', 'sfx2.item': 'practice',
   'sfx2.descend': 'world', 'sfx2.swish': 'practice', 'sfx2.charged': 'practice', 'sfx2.beam': 'practice', 'sfx2.greatcut': 'practice',
@@ -261,6 +261,7 @@ export const RETRIGGER: Readonly<Record<string, Retrigger>> = {
   'sfx3.photoGone': { gap: 0.08, window: 0.4, floor: 0.6 },
   'sfx2.key': { gap: 0.06, window: 0.35, floor: 0.6 },
   'sfx3.bombPickup': { gap: 0.06, window: 0.3, floor: 0.6 },
+  'sfx.footstep': { gap: 0.16, window: 0.34, floor: 0.75 },
   'sfx.jump': { gap: 0.1, window: 0.4, floor: 0.6 },
   'sfx.land': { gap: 0.08, window: 0.35, floor: 0.6 },
   'sfx.bounce': { gap: 0.03, window: 0.25, floor: 0.4 },
