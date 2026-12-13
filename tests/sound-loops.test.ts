@@ -55,7 +55,7 @@ function unstopped(play: () => void, label = ''): string[] {
 
 /** Arguments for the cues that take one; every other cue is called with none. */
 const ARGS: Record<string, unknown[]> = {
-  'sfx.shoot': ['negative'], 'sfx.hit': [2], 'sfx.break': [2], 'sfx3.bell': ['in'], 'sfx3.fov': [true],
+  'sfx.shoot': ['negative'], 'sfx.footstep': ['stone'], 'sfx.hit': [2], 'sfx.break': [2], 'sfx3.bell': ['in'], 'sfx3.fov': [true],
   'sfx3.hiss': [true], 'sfx3.polarity': [true], 'sfx3.launch': [true], 'sfx3.splash': [20], 'sfx3.emerge': [8], 'sfx3.hurt': [0, 16],
   'sfx3.celestialBells': [[0, 0.4]], 'sfxWorld.floor': [12], 'sfxBoss.defeat': ['resistance'], 'sfxStat.changes': [[{ from: 0, to: 1 }]],
   'sfxWorld.wormCut': [0, 0, 0], 'sfxWorld.sandSettle': [0, 0, 0],
