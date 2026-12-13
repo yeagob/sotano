@@ -268,3 +268,9 @@ The sounds the pass did not build are in [AUDIO-NOT-BUILT](../../not-built/feel/
 ## Open questions
 
 - The meditation app's path also plays the ascent's blocks and a friend's chime outside the Sanctuary, so the effects mute leaves them audible too. Should they move to the effects bus?
+
+### Surface footsteps (#894)
+
+Walking gives a very soft, brief contact sound. There are seven material voices: masonry/stone (including ores and bedrock), dirt/sand, grass/leaves/moss, wood/bamboo/roots, ice, solid clouds/mist, and metal/glass. Unknown solid materials use stone, not silence. Each voice blends heel and toe with two fresh articulations from the presentation-only sound stream; it never changes the run's RNG or world. Three sources per step use the existing effects master and mute/slow rules; no audio assets or allocations are retained, and the noise source reuses the shared buffer. A 160 ms retrigger gap protects a rapid burst.
+
+A step is due after 1.15 blocks of actual horizontal movement while grounded, deliberately walking, and not gliding, swimming, airborne, phasing, dead, carried, dashing, or riding a worm. Landing uses its existing cue, rather than a simultaneous step. Actual movement instead of held keys keeps silence against walls; displacement over 0.65 blocks in a single frame (or above 30 blocks/s for a long frame) resets the pace as a teleport. A 300 ms cadence cap limits this frequent effect to at most 3.34 starts/s. The material lookup runs only on a due step: one voxel at the centre, then at most four footprint corners if the player is on an edge. On the rare unsupported edge, the result is silence. No scan or audio node is created every frame. This applies in the dungeon, the exterior, the sky and the separate Ego cave. No music change is needed: the local step belongs below the existing ambience.

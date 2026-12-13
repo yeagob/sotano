@@ -1,3 +1,4 @@
+import type { FootstepMaterial } from './footsteps';
 // Sound effects use WebAudio. Most are synthesised; the two approved rewards are preloaded recordings.
 // The design as data (families, reaches, boss voices, motifs, the mute rule, the voice budget) is in ./cues.ts;
 // docs/design/built/feel/AUDIO.md is the record.
@@ -263,7 +264,44 @@ function bubbles(n: number, lo: number, hi: number, from: number, span: number, 
   }
 }
 
+/** One sole, seven surfaces. A short pitched compression sits beneath two slices of the shared noise:
+ *  the heel's contact, then a smaller moving band as weight rolls to the toe. Times in seconds. */
+type Sole = {
+  body: number; weight: number; fall: number;
+  heel: number; bite: number; widthQ: number; release: number;
+  toe: number; end: number; brush: number; edgeQ: number; attack: number; tail: number;
+};
+const SOLES: Record<FootstepMaterial, Sole> = {
+  stone:      { body: 149, weight: .022, fall: .59, heel:  815, bite: .099, widthQ: .81, release: .077,
+                toe: 1800, end: 1270, brush: .046, edgeQ: 1.15, attack: .009, tail: .103 },
+  earth:      { body: 113, weight: .019, fall: .65, heel:  375, bite: .11, widthQ: .69, release: .095,
+                toe: 1130, end:  720, brush: .050, edgeQ:  .63, attack: .021, tail: .125 },
+  vegetation: { body: 122, weight: .017, fall: .58, heel:  600, bite: .075, widthQ: .65, release: .066,
+                toe: 2110, end: 3350, brush: .033, edgeQ: 1.17, attack: .030, tail: .122 },
+  wood:       { body: 203, weight: .022, fall: .68, heel:  473, bite: .172, widthQ: 2.45, release: .096,
+                toe: 1390, end:  945, brush: .069, edgeQ: 1.29, attack: .006, tail: .088 },
+  ice:        { body: 145, weight: .019, fall: .63, heel:  731, bite: .076, widthQ: 1.15, release: .044,
+                toe: 3640, end: 2670, brush: .049, edgeQ: 2.70, attack: .016, tail: .122 },
+  cloud:      { body: 104, weight: .012, fall: .70, heel:  268, bite: .072, widthQ: .65, release: .120,
+                toe:  650, end: 1430, brush: .034, edgeQ:  .74, attack: .041, tail: .129 },
+  metal:      { body: 176, weight: .022, fall: .62, heel: 1040, bite: .084, widthQ: 1.03, release: .068,
+                toe: 1570, end: 1500, brush: .124, edgeQ: 10.1, attack: .004, tail: .130 },
+};
+
+function soundFootstep(material: FootstepMaterial) {
+  const s = SOLES[material];
+  // Two articulations, not two samples: heel-first on firmer steps, a later and louder brush on softer ones.
+  const firm = soundFx.random() < 0.5;
+  const roll = soundFx.range(.024, .038) + (firm ? 0 : .011);
+  const grain = jitter(1);
+  noise(s.release, s.bite * (firm ? 1 : .79), jitter(s.heel), s.widthQ, master, firm ? .004 : .006);
+  tone(jitter(s.body), .077, 'sine', s.weight, s.fall, master, .003);
+  swept(s.tail, s.brush * (firm ? .81 : 1), s.toe * grain, s.end * grain, s.edgeQ, 'bandpass', s.attack, roll);
+}
+
 export const sfx = {
+  footstep: (material: FootstepMaterial) => voice('sfx.footstep', () => soundFootstep(material)),
+
   /**
    * The shot, in the intention it carries (SHOT_VOICE): a click, a body whose pitch moves (settling onto its note, then
    * lifting or sinking), an overtone that gives it its colour, a low weight under it and a tail of air, all on one note.

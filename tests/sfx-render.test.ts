@@ -35,6 +35,7 @@ const CUES: [string, () => void][] = [
   ['sfx.pickup', () => audio.sfx.pickup()], ['sfx.kick', () => audio.sfx.kick()], ['sfx.place', () => audio.sfx.place()],
   ['sfx.denied', () => audio.sfx.denied()], ['sfx.select', () => audio.sfx.select()], ['sfx.mend', () => audio.sfx.mend()],
   ['sfx.headbutt', () => audio.sfx.headbutt()],
+  ['sfx.footstep', () => audio.sfx.footstep('stone')],
   ...Object.keys(audio.sfx2).map(k => [`sfx2.${k}`, () => (audio.sfx2 as Record<string, () => void>)[k]()] as [string, () => void]),
   ['sfx3.bell', () => audio.sfx3.bell('rest')], ['sfx3.hurt', () => audio.sfx3.hurt(0)], ['sfx3.heal', () => audio.sfx3.heal()],
   ['sfx3.bombPickup', () => audio.sfx3.bombPickup()], ['sfx3.phaseStart', () => audio.sfx3.phaseStart()], ['sfx3.phaseTick', () => audio.sfx3.phaseTick()],
