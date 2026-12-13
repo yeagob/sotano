@@ -109,7 +109,7 @@ import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateCho
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
-import { DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
+import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight } from '../physics/rapport-charge';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
@@ -405,9 +405,6 @@ const DROWN_GAP = 1.5;
 const BURNING_LANDING_S = 6;
 /** Breath refills this many times faster than it drains. */
 const BREATH_REFILL = 4;
-
-/** A loose cube must fly at least this fast (blocks/s) to hurt a projection it hits. */
-const CUBE_HIT_SPEED = 4;
 
 /** A thrown block that hits a projection shoves it along the impact by this much velocity (blocks/s), at the throw's
  *  base speed; a faster throw shoves harder, between half and one and a half times. It rides the projection's own walk
@@ -2943,6 +2940,7 @@ export class Game {
   /** Loose cubes of a world: a bomb fuse in the sky works as it does below. */
   private newDebris(): DebrisSystem {
     const debris = new DebrisSystem(MAX_CUBES, (x, y, z) => this.solid(x, y, z), (i, x, y, z, s) => this.onDebrisImpact(i, x, y, z, s));
+    debris.onClash = (a, t, speed) => this.cubeClash(a, t, speed);
     debris.onFuse = (i, x, y, z, love) => {
       const chain = this.bombCause.get(i), other = this.bombBlast.get(i);
       this.bombCause.delete(i); this.bombBlast.delete(i);
@@ -6414,6 +6412,23 @@ export class Game {
     }
   }
 
+  /** A flying cube (thrown or kicked) hit loose cube `t` at `speed` (DebrisSystem.clash, already at CUBE_HIT_SPEED or
+   *  faster). It deals the damage a flying cube of its material deals an actor at that speed (cubeDamage, as cubeStrikes):
+   *  `t` loses that much health, and shatters when none is left, as a negative hit shatters it. Shed rubble does not hit. */
+  private cubeClash(a: number, t: number, speed: number) {
+    const d = this.debris;
+    if (!d.isAlive(a) || !d.isAlive(t) || d.tags[a]?.has('shed')) return;
+    const t3 = t * 3, x = d.pos[t3], y = d.pos[t3 + 1], z = d.pos[t3 + 2], m = d.material[t];
+    if (!d.harm(t, cubeDamage(d.material[a], speed))) {
+      this.particles.burst(x, y, z, mat(m).colors[0], 6, 2.5, 0.07);
+      sfx.bounce(speed);
+      return;
+    }
+    d.remove(t);
+    this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
+    sfx.break(Math.min(3, mat(m).tier));
+  }
+
   /** A thrown block that hit `e` shoves it along the impact: its flight's horizontal direction, or from the cube toward
    *  the body when the cube came down on it. Adds to the body's velocity like every knockback, so walls stop it. */
   private throwKnock(e: Enemy, cx: number, cz: number, vx: number, vz: number, speed: number) {
@@ -6488,6 +6503,7 @@ export class Game {
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
       d.thrown[i] = 0;
+      d.kicked[i] = 1;
       d.armRapport(i);
       d.tags[i] = kick.tags.size ? kick.tags : null;
       d.cooldown[i] = 0.45;

@@ -7,9 +7,13 @@
 // ones (via a per-column hash), so piles stack. Rotation is visual only.
 
 import { fx } from '../core/fx';
+import { mat } from '../content/materials';
 import { chargedCube, type ChargedCube, type CubeCharge } from './rapport-charge';
 
 export const DEBRIS_SIZE = 0.72;     // loose cube edge length
+/** A loose cube must fly at least this fast (blocks/s) to hurt what it hits: an actor (Game.cubeStrikes) or another cube
+ *  (`clash`). Shared, so a cube hits a cube at the same speed as it hits a projection. */
+export const CUBE_HIT_SPEED = 4;
 export const DEBRIS_LIFETIME = 90;   // seconds until it despawns
 export const DEBRIS_SHRINK = 8;      // shrinks away over the last seconds
 export const HOP = 8.5;              // launch speed of a hop over an obstacle (apex ~1.4 blocks)
@@ -39,6 +43,9 @@ type Solid = (x: number, y: number, z: number) => boolean;
 export type ImpactFn = (i: number, x: number, y: number, z: number, speed: number) => void;
 /** Called when a bomb's fuse runs out (the cube is already removed). `love` is the bomb's polarity flag. */
 export type FuseFn = (i: number, x: number, y: number, z: number, love: boolean) => void;
+/** Called at the end of each update, once for each hard hit of a flying cube (thrown or kicked) on another loose cube:
+ *  `attacker` and `target` are slots, `speed` is the closing speed between them (blocks/s). */
+export type ClashFn = (attacker: number, target: number, speed: number) => void;
 
 export class DebrisSystem {
   readonly max: number;
@@ -50,6 +57,8 @@ export class DebrisSystem {
   readonly material: Uint8Array;
   readonly state: Uint8Array;
   readonly age: Float32Array;
+  /** Health a loose cube has left against other cubes' impacts: its material's hp, lowered by `harm`. Infinite when the material is. */
+  readonly health: Float32Array;
   /** Can't be picked up or kicked until this runs out (so you don't grab what you just kicked). */
   readonly cooldown: Float32Array;
   /** Item-defined labels ('volatile'…) on cubes that were thrown or kicked. Sparse. */
@@ -70,6 +79,9 @@ export class DebrisSystem {
   /** 1 while a cube is a thrown block in the air (set by the throw, cleared when it lands, is kicked or goes):
    *  a thrown block that hits a projection knocks it back harder than a kicked one (issue #534). */
   readonly thrown: Uint8Array;
+  /** 1 while a cube is a kicked block in the air (set by the kick, cleared when it lands or goes): it hits other cubes
+   *  (`clash`), as a thrown one does. */
+  readonly kicked: Uint8Array;
   /** Seconds left on a bomb's fuse (0 = not a bomb). Bombs are pinned: never recycled, never age out. */
   readonly fuse: Float32Array;
   /** 1 for a white bomb (placed while the polarity was positive): its fuse ends in a love explosion. Cleared with the fuse. */
@@ -77,6 +89,9 @@ export class DebrisSystem {
   /** A bomb's placement grace: seconds in which a player's shot cannot push it (issue #620). Kicks wait on `cooldown`. */
   readonly grace: Float32Array;
   onFuse: FuseFn = () => {};
+  /** Set by the game: what a flying cube's hit on another cube does (`clash`). Batched to the end of `update`. */
+  onClash: ClashFn = () => {};
+  private clashes: number[] = [];
   /** Seconds until this cube may hop again, and hops it has left before it gives up. */
   private readonly hopT: Float32Array;
   private readonly hopsLeft: Uint8Array;
@@ -107,6 +122,8 @@ export class DebrisSystem {
     this.cooldown = new Float32Array(max);
     this.tags = new Array(max).fill(null);
     this.thrown = new Uint8Array(max);
+    this.kicked = new Uint8Array(max);
+    this.health = new Float32Array(max);
     this.fuse = new Float32Array(max);
     this.love = new Uint8Array(max);
     this.grace = new Float32Array(max);
@@ -149,6 +166,9 @@ export class DebrisSystem {
     this.tags[i] = null;
     this.rapport.delete(i);
     this.thrown[i] = 0;
+    this.kicked[i] = 0;
+    const hp = mat(material).hp;
+    this.health[i] = Number.isFinite(hp) ? hp : Infinity;
     this.fuse[i] = 0;
     this.love[i] = 0;
     this.grace[i] = 0;
@@ -168,10 +188,17 @@ export class DebrisSystem {
     this.tags[i] = null;
     this.rapport.delete(i);
     this.thrown[i] = 0;
+    this.kicked[i] = 0;
     this.fuse[i] = 0;
     this.love[i] = 0;
     this.grace[i] = 0;
     this.alive--;
+  }
+
+  /** Takes `amount` of a loose cube's health (a flying cube's hit, `clash`). True when it is spent: the caller removes it. */
+  harm(i: number, amount: number): boolean {
+    this.health[i] -= amount;
+    return this.health[i] <= 0;
   }
 
   /** Sets the velocity and wakes the cube, with fresh tumbling. */
@@ -299,6 +326,7 @@ export class DebrisSystem {
       } else this.stuckSpinT[i] = 0;
     }
     this.separate();
+    this.flushClashes();
   }
 
   /**
@@ -343,11 +371,37 @@ export class DebrisSystem {
     }
   }
 
+  /**
+   * A thrown or kicked cube `a` hits cube `t` (they overlap, `pushApart`). It hits as a flying cube hits an actor
+   * (Game.cubeStrikes): it must fly at CUBE_HIT_SPEED or faster, and close on `t` at CUBE_HIT_SPEED or faster along
+   * the line between their centres. Bombs neither hit nor are hit. The impact is queued for `flushClashes`.
+   */
+  private clash(a: number, t: number) {
+    if (!(this.thrown[a] || this.kicked[a]) || this.isBomb(a) || this.isBomb(t)) return;
+    const a3 = a * 3, t3 = t * 3;
+    const dx = this.pos[t3] - this.pos[a3], dy = this.pos[t3 + 1] - this.pos[a3 + 1], dz = this.pos[t3 + 2] - this.pos[a3 + 2];
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const closing = ((this.vel[a3] - this.vel[t3]) * dx + (this.vel[a3 + 1] - this.vel[t3 + 1]) * dy + (this.vel[a3 + 2] - this.vel[t3 + 2]) * dz) / len;
+    const speed = Math.hypot(this.vel[a3], this.vel[a3 + 1], this.vel[a3 + 2]);
+    if (closing < CUBE_HIT_SPEED || speed < CUBE_HIT_SPEED) return;
+    this.clashes.push(a, t, closing);
+  }
+
+  /** Reports the clashes of this frame to `onClash`, once the cubes are separated. */
+  private flushClashes() {
+    const c = this.clashes;
+    for (let k = 0; k < c.length; k += 3) this.onClash(c[k], c[k + 1], c[k + 2]);
+    c.length = 0;
+  }
+
   private pushApart(i: number, j: number, S: number): boolean {
     const i3 = i * 3, j3 = j * 3;
     const ox = this.pos[i3] - this.pos[j3], oy = this.pos[i3 + 1] - this.pos[j3 + 1], oz = this.pos[i3 + 2] - this.pos[j3 + 2];
     const px = S - Math.abs(ox), py = S - Math.abs(oy), pz = S - Math.abs(oz);
     if (px <= CONTACT_SLOP || py <= CONTACT_SLOP || pz <= CONTACT_SLOP) return false;
+    // a flying cube hits the other one: read before the push below kills the closing speed
+    this.clash(i, j);
+    this.clash(j, i);
     // axis of least penetration; exact overlaps (same spawn spot) get a deterministic nudge
     let axis = px < py && px < pz ? 0 : py < pz ? 1 : 2;
     let d = axis === 0 ? ox : axis === 1 ? oy : oz;
@@ -448,6 +502,7 @@ export class DebrisSystem {
     if (landed && vy === 0 && vx * vx + vz * vz < 0.5) {
       this.state[i] = RESTING;
       this.thrown[i] = 0;
+      this.kicked[i] = 0;
       this.vel[i3] = 0; this.vel[i3 + 2] = 0;
       this.settleRotation(i);
     } else this.integrateSpin(i, dt);
