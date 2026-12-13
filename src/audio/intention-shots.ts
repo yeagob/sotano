@@ -1,6 +1,6 @@
 import type { Polarity } from '../combat/polarity';
-/** Preview only: preload after unlock; never fetch on firing, fall back to the original until ready. */
-export class PreviewShots {
+/** Preload after unlock; never fetch on firing, fall back to the original until ready. */
+export class IntentionShots {
   private buffers: Partial<Record<Polarity, AudioBuffer>> = {};
   private loading = false;
   constructor(private positive: string, private negative: string) {}
