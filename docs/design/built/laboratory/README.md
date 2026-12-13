@@ -43,6 +43,10 @@ One tile in one normal room on the odd floors 1, 3, 5 and 7 (`KITCHEN_FLOORS`), 
 - **Three brews per run.** After the third brew the alembic is cold: it takes nothing and says so.
 - **Unbreakable.** The alembic cannot be dug, burned or blasted.
 
+## Extra stations
+
+From generation 61 (`EXTRA_STATIONS_GENERATION`, which is `GEN_VERSION` now) each floor from 1 to 8 rolls a 20 % chance (`EXTRA_STATION_CHANCE`, `src/world/floor.ts`) of one extra station, from `fork('floor', k, 'extra')`. The roll comes after every guaranteed station and the roots, so the guaranteed alembics and kitchens stay where they were. A coin toss picks the kind, an alembic or a kitchen: on a laboratory floor (2, 4, 6, 8) an extra alembic is a second one and an extra kitchen is the floor's first; on a kitchen floor (1, 3, 5, 7) it is the other way round. The extra takes a free tile of a normal room that is not a key, bomb, chest or spawn tile; an alembic also needs the tile beside it. Floor 0 (the Roots) and floor 9 hold none. Generations 60 and older build none. Tests: `tests/extra-stations.test.ts`.
+
 ## Placeholders
 
 Every flask except the two meals still uses a shared bottle icon with a liquid colour per potion (the meals have their own food icons, issue #291). The touch drink glyph (`touchDrink` in `src/content/hud-icons.ts`) is a placeholder too. The six-second fill of a brew (BREWING-RULES §2.5 and §4.5) is not built: a brew leaves its flask at once.

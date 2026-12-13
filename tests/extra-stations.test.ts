@@ -8,8 +8,8 @@ import { EXTRA_STATION_CHANCE, KITCHEN_FLOORS, LABORATORY_FLOORS } from '../src/
 import { buildRun } from './helpers';
 
 const SEEDS = [0xBEEF, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const NEXT = EXTRA_STATIONS_GENERATION;   // 61: the gate's own version, set explicitly (GEN_VERSION stays 60 until the owner bumps it)
-const OLD = 60;                           // the current generation: its worlds must not change
+const NEXT = EXTRA_STATIONS_GENERATION;   // 61: the current generation (GEN_VERSION)
+const OLD = 60;                           // the generation before: its worlds must not change
 
 // each seed is built once per generation: buildRun costs about 0.4 s a seed
 const built = new Map<string, ReturnType<typeof buildRun>>();
