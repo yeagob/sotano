@@ -31,14 +31,14 @@ t 400 (6.7 s)
   events actorDamage:doubt<item 1 · actorDamage:player<contact 1 · blockBreak:brick 49 · blockBreak:crate 5 · blockBreak:deepstone 8 · blockBreak:ore 2 · blockBreak:rootbark 3 · blockBreak:stone 21 · blockDamage:brick 49 · blockDamage:crate 5 · blockDamage:deepstone 8 · blockDamage:ore 2 · blockDamage:rootbark 3 · blockDamage:stone 21 · blockLoot:brick 49 · blockLoot:crate 5 · blockLoot:deepstone 8 · blockLoot:ore 2 · blockLoot:rootbark 3 · blockLoot:stone 21 · bombBlast 1 · burst 2 · contact 1 · explosion 1 · floorEnter 1 · heal 1 · kick:brick 1 · kick:stone 4 · land 2 · touchCube:brick 3 · touchCube:stone 4
 
 t 600 (10.0 s)
-  player hp 4.403440545411662/24 · at 7.1 -4.0 4.4 · hand [brick brick] · bombs 99 · keys 99
+  player hp 9.403440545411662/24 · at 7.6 -4.0 3.5 · hand [brick brick] · bombs 99 · keys 99
   practices pressurevalve controlledburn boltfromtheblue serendipity catharsis kindling firewalking tummo · synergies hearth chakra_solar
-  doubt#3 hp 12.5/36 · projection · at 7.0 -4.0 4.4
+  doubt#3 hp 22.0/36 · projection · at 7.6 -4.0 3.5
   blocks —
   elements —
   cubes brick 101 · crate 16 · deepstone 8 · ore 2 · rootbark 3 · stone 29 · pickups 10
   rewards red-heart
-  events actorDamage:doubt<item 2 · actorDamage:doubt<kick 1 · actorDamage:player<contact 2 · burst 2 · contact 2 · heal 1 · kick:brick 1 · kick:deepstone 1 · kick:stone 2 · land 2 · touchCube:brick 1 · touchCube:deepstone 1 · touchCube:stone 2
+  events actorDamage:doubt<item 1 · actorDamage:player<contact 1 · burst 1 · contact 1 · heal 1 · kick:stone 3 · land 1 · touchCube:stone 3
 
 map t 600 · h 0
   .............
