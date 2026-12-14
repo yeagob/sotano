@@ -5,7 +5,7 @@ import { CROWN_PALETTE, LEAVES_OCULUS, LEAVES_ROOM } from '../content/crown';
 import { hash3, type Rng } from '../core/rng';
 import { MARGIN, reach } from '../sky/totality/reach';
 import { EL_WATER, SOURCE, elemByte } from '../content/elements';
-import { BALL_R, TIP_U, branchPlans, type BranchPlan, type Cell } from './branches';
+import { BALL_R, BRANCH_INNER, TIP_U, branchPlans, type BranchPlan, type Cell } from './branches';
 import { walkwayAir } from './walkway';
 import { heartMouthAir } from './heart-well';
 import { GROUND } from './grid';
@@ -298,7 +298,7 @@ export class GiantTree {
   cloud: CloudSpot | null = null;
   /** The room of the crown (D14): fixed by the tree's place, never by the seed, so it is known before it is grown. */
   readonly leaves: LeavesRoom;
-  /** The six main branches (BRANCHES.md, #329): fixed by the tree's place, never by the seed, so they are known (and
+  /** The eight branches, six with a course (BRANCHES.md, #329, #891): fixed by the tree's place, never by the seed, so they are known (and
    *  their practices laid) before the story grows. */
   readonly branchPlans: readonly BranchPlan[];
   /** The loose cubes that decorate the beams' branch: the one thing of the branches the seed draws (filled when it grows). */
@@ -387,8 +387,13 @@ export class GiantTree {
     this.grown.add(i);
     const s = TREE_STORIES[i], [cy0, cy1] = this.range(i);
     const rng = this.fork(i);
+    // every story keeps to the tree's ground box, but the branches (issue #891) reach past it, over the outer zones: their
+    // story keeps two blocks inside the world's box instead (BRANCH_REACH in branches.ts is chosen so nothing is cut)
+    const wide = s.key === 'branches';
+    const x0 = wide ? 2 : this.gx0 + 1, z0 = wide ? 2 : this.gz0 + 1;
+    const x1 = wide ? this.w.sx - 3 : this.gx1 - 1, z1 = wide ? this.w.sz - 3 : this.gz1 - 1;
     const put = (x: number, y: number, z: number, m: number) => {
-      if (x < this.gx0 + 1 || z < this.gz0 + 1 || x > this.gx1 - 1 || z > this.gz1 - 1 || y < cy0 || y > cy1) return;
+      if (x < x0 || z < z0 || x > x1 || z > z1 || y < cy0 || y > cy1) return;
       if (m !== AIR && this.walkwayOn() && walkwayAir(this.cx, this.cz, this.base - 1).has(`${x},${y},${z}`)) return;
       if (m !== AIR && this.heartOn() && heartMouthAir(this.cx, this.cz, this.base - 1).has(`${x},${y},${z}`)) return;
       if (m === BARK) m = this.barkAt(x, y, z);
@@ -627,29 +632,50 @@ export class GiantTree {
     }
   }
 
-  /** The branch story (BRANCHES.md, #329): six main branches, three east and three west, each a limb of bough from the
-   *  hall's floor through a tunnel in the wall to a platform under its ball of leaves, with its course above it: a stair to
+  /** The branch story (BRANCHES.md, #329, #891): eight limbs about 45 degrees apart, each of bough from the hall's floor
+   *  through a tunnel in the wall to a platform at its tip. Two are bare. The other six hold a ball of leaves over the tip
+   *  and a course on the limb's outer end: a stair to
    *  the start ledge, the course's still pieces (the moving ones are the run's, src/world/course.ts), the perch that runs
    *  into the ball through a hole in its side, a hollow at the ball's centre where its practice floats, and an eye on top.
-   *  A fall from a course lands on its limb, and the stair by the trunk climbs back to the start. Fixed: the only draw is
+   *  A fall from a course lands on its limb, and the stair at the course's foot climbs back to the start. Fixed: the only draw is
    *  the beams' branch's loose cubes, high over its course, out of every jump's reach. */
   private branches(i: number, put: Put, _fy: number, _ceil: number, rng: Rng) {
     const { cx, cz } = this, r = TREE_STORIES[i].r;
     for (const b of this.branchPlans) {
-      const L = b.limb, at = (u: number) => b.x0 + b.dir * u;
-      const u0 = (b.xIn - b.x0) * b.dir;
-      for (let u = u0; u <= TIP_U; u++) for (let v = -2; v <= 2; v++) {
-        const x = at(u), z = b.zl + v;
-        if (this.nearStairs(i, x, z)) continue;
-        if (v === 0 || (u >= -1 && u <= 4)) for (let y = L - (u < 10 ? 2 : 1); y <= L; y++) put(x, y, z, MAT.bough);
-        if (Math.hypot(x - cx, z - cz) <= r + 1) for (let y = L + 1; y <= L + 4; y++) put(x, y, z, AIR);
+      const L = b.limb;
+      // the bough from inside the trunk's wall to the tip: one block wide, three deep by the trunk and two further out (as
+      // before, 33 blocks from the centre), with the tunnel's air over it through the wall, five wide
+      const deep = (x: number, z: number) => L - (Math.hypot(x - cx, z - cz) < 33 ? 2 : 1);
+      const bough = (x: number, z: number) => {
+        if (this.nearStairs(i, x, z)) return;
+        for (let y = deep(x, z); y <= L; y++) put(x, y, z, MAT.bough);
+      };
+      for (let k = BRANCH_INNER; k <= b.tipR; k++) for (let v = -2; v <= 2; v++) {
+        const [x, , z] = b.at(k, v);
+        if (v === 0) bough(x, z);
+        if (Math.hypot(x - cx, z - cz) <= r + 1 && !this.nearStairs(i, x, z)) for (let y = L + 1; y <= L + 4; y++) put(x, y, z, AIR);
+      }
+      // a diagonal limb steps corner to corner: a block in each corner makes its spine walkable
+      for (let k = BRANCH_INNER + 1; k <= b.tipR; k++) {
+        const [xa, , za] = b.at(k - 1, 0), [xb, , zb] = b.at(k, 0);
+        if (xa !== xb && za !== zb) bough(xa, zb);
       }
       const [tx, , tz] = b.tip;
       for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dz * dz <= 10) put(tx + dx, L, tz + dz, MAT.bough);
-      // the stair from the limb to the start ledge (u 0 to 3), three wide
-      for (let u = 0; u <= 3; u++) for (let v = -1; v <= 1; v++) for (let y = L + 1; y <= L + Math.min(3, u + 1); y++) put(at(u), y, b.zl + v, MAT.bough);
-      // the course's still pieces and the perch (the first piece is the ledge, built above)
-      for (const p of b.pieces.slice(1)) if (p.kind === 'static') for (const [x, y, z] of p.cells) put(x, y, z, p.mat);
+      // an empty branch (issue #891) is a bare limb to its tip: nothing more
+      if (!b.course) continue;
+      // the junction with the stair, so the walk goes round the stair: on an axis from one block before its foot to four
+      // past it, five lanes wide; on a diagonal one block more each way, seven lanes wide, because there one row of blocks
+      // or one lane touches the next only at corners, and two make a band a body walks
+      const [j0, j1, jv] = junction(b);
+      for (const [x, z] of b.courseCells(j0, j1, -jv, jv)) bough(x, z);
+      // the stair from the limb to the start ledge (u 0 to 3), three wide; each step reaches the next one's foot, so a
+      // diagonal stair has no gap between its rows
+      for (let u = 0; u <= 3; u++) for (const [x, z] of b.courseCells(u, Math.min(u + 1, 3), -1, 1)) {
+        for (let y = L + 1; y <= L + Math.min(3, u + 1); y++) put(x, y, z, MAT.bough);
+      }
+      // the course's still pieces with the ledge (bough) and the perch: every cell of their footprints
+      for (const p of b.pieces) if (p.kind === 'static') for (const [x, y, z] of p.cells) put(x, y, z, p.mat);
       // the ball, as it always was, then its hollow, the hole the perch runs through, and the eye on top
       const [bx, by, bz] = b.ball;
       blob(this.w, put, bx, by, bz, BALL_R);
@@ -657,11 +683,13 @@ export class GiantTree {
         for (let y = by; y <= by + 2; y++) put(bx + dx, y, bz + dz, AIR);
         if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) put(bx + dx, by + 3, bz + dz, AIR);
       }
-      for (let u = TIP_U - BALL_R - 1; u <= TIP_U; u++) for (let v = -1; v <= 1; v++) for (let y = by; y <= by + 2; y++) {
-        if (this.w.genGet(at(u), y, b.zl + v) === MAT.leaves) put(at(u), y, b.zl + v, AIR);
+      for (const [x, z] of b.courseCells(TIP_U - BALL_R - 1, TIP_U, -1, 1)) for (let y = by; y <= by + 2; y++) {
+        if (this.w.genGet(x, y, z) === MAT.leaves) put(x, y, z, AIR);
       }
       if (b.mechanic === 'beams') for (let n = 0; n < 6; n++) {
-        const c: Cell = [at(rng.int(6, 20)), L + 11 + rng.int(0, 2), b.zl + rng.int(-3, 3)];
+        const u = rng.int(6, 20), dy = rng.int(0, 2), v = rng.int(-3, 3);
+        const [x, , z] = b.onCourse(u, v);
+        const c: Cell = [x, L + 11 + dy, z];
         put(c[0], c[1], c[2], MAT.bough);
         this.decor.push(c);
       }
@@ -780,6 +808,13 @@ function column(put: Put, x0: number, z0: number, y0: number, y1: number, r: num
   const R = Math.ceil(r);
   for (let dz = -R; dz <= R; dz++) for (let dx = -R; dx <= R; dx++) if (Math.hypot(dx, dz) <= r)
     for (let y = y0; y <= y1; y++) put(x0 + dx, y, z0 + dz, m);
+}
+
+/** The junction of a course's limb with its stair (BRANCHES.md), in the course's frame: from u0 to u1 along, v lanes
+ *  either side. On an axis u −1 to 4 and two lanes (the stair is u 0 to 3, one lane either side); on a diagonal, where
+ *  branches.ts lays the course on the diagonal grid, u −2 to 5 and three lanes. */
+export function junction(b: BranchPlan): [number, number, number] {
+  return b.dir[0] !== 0 && b.dir[1] !== 0 ? [-2, 5, 3] : [-1, 4, 2];
 }
 
 function blob(w: VoxelWorld, put: Put, x0: number, y0: number, z0: number, r: number) {

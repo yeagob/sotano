@@ -18,7 +18,9 @@ export function branchGifts(plans: readonly BranchPlan[], has: (id: string) => b
     if (!has(item)) continue;
     const branch = plans.find(b => b.index === index);
     const ledge = branch?.pieces[0];
-    const cell = ledge?.kind === 'static' ? ledge.cells.find(c => c[2] === branch?.zl) : undefined;
+    // the ledge's cell on the branch's line, at its first block (u 2)
+    const on = branch?.onCourse(2, 0);
+    const cell = ledge?.kind === 'static' && on ? ledge.cells.find(c => c[0] === on[0] && c[2] === on[2]) : undefined;
     if (branch && cell) fixed.push({ branch: index, item, x: cell[0] + 0.5, y: cell[1] + 1, z: cell[2] + 0.5 });
   }
   return fixed;

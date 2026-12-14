@@ -1,8 +1,10 @@
-// The six main branches of the giant tree (issue #329, docs/design/built/levels/giant-tree/BRANCHES.md): each one a
-// platform course with its own mechanic, from the branch story's hall to a ball of leaves that holds a mobility practice.
-// Pure data and geometry: no world, no randomness. Every layout and every jump distance is fixed, the same in every seed
-// (the owner's worry is frustration: a course is learnt, not rolled). The tree builds the static parts
-// (src/world/tree.ts); the moving, vanishing, switching and pulsing pieces are run by src/world/course.ts.
+// The eight branches of the giant tree (issues #329 and #891, docs/design/built/levels/giant-tree/BRANCHES.md): eight
+// limbs about 45 degrees apart, each as long as the world's box allows along its direction. Six carry a platform course
+// with its own mechanic, from the stair at the course's foot to a ball of leaves that holds a mobility practice; two are
+// bare limbs with nothing on them. Pure data and geometry: no world, no randomness. Every layout and every jump distance
+// is fixed, the same in every seed (the owner's worry is frustration: a course is learnt, not rolled). The tree builds
+// the static parts (src/world/tree.ts); the moving, vanishing, switching and pulsing pieces are run by
+// src/world/course.ts.
 
 import { MAT } from '../content/materials';
 
@@ -37,34 +39,63 @@ export interface CoursePiece {
   group?: 0 | 1;
   /** pulse: seconds solid in each period. */
   on?: number;
-  /** slide: the world axis it slides on (the course's sideways axis). */
-  axis?: 'z';
+  /** slide: the whole-block step, in x and z, of one block of its travel (the branch's sideways step). */
+  lat?: [number, number];
 }
 
-/** One main branch, as planned. `dir` is +1 east, −1 west; `zl` its line; `limb` the top of its bough (the hall's floor). */
+/** One branch, as planned. `angle` is in degrees from +x towards +z, `dir` its unit direction and `lat` the whole-block
+ *  step one block sideways. A course branch has its pieces in the order a body crosses them (the first is the start
+ *  ledge, the last the perch in the ball); an empty branch (`course` false, issue #891) has no piece, no ball and no
+ *  gift: a bare limb to its tip platform. */
 export interface BranchPlan {
   index: number;
-  mechanic: BranchMechanic;
-  dir: 1 | -1;
-  zl: number;
+  angle: number;
+  course: boolean;
+  mechanic: BranchMechanic | null;
+  dir: [number, number];
+  lat: [number, number];
+  /** The top of the bough (the hall's floor), and the x, z where the bough starts, inside the trunk's wall. */
   limb: number;
-  /** The x where the limb starts, inside the trunk's wall, and the x of the course's origin (u 0). */
-  xIn: number;
-  x0: number;
-  /** The centre of the tip platform (its top block) and of the ball of leaves (the practice floats at the ball's centre). */
+  root: [number, number];
+  /** The centre of the tip platform (its top block) and of the ball of leaves (the practice floats at the ball's centre).
+   *  An empty branch has no ball: its `ball` is its tip. */
   tip: Cell;
   ball: Cell;
-  /** The pieces in the order a body crosses them: the first is the start ledge, the last the perch in the ball. */
   pieces: CoursePiece[];
+  /** Blocks from the trunk's centre to the course's origin (u 0, the stair's foot) and to the tip (BRANCH_REACH). */
+  stairR: number;
+  tipR: number;
+  /** The cell `r` blocks from the trunk's centre along the branch and `v` sideways (v positive is the `lat` side), at
+   *  the limb's height. */
+  at(r: number, v: number): Cell;
+  /** The cell at course position `u` (0 the stair's foot, TIP_U the tip) and `v` sideways, at the limb's height. */
+  onCourse(u: number, v: number): Cell;
+  /** The columns (x, z) of the course's band from `u0` to `u1` along and `v0` to `v1` sideways: the footprint a piece of
+   *  that size has, on an axis or on a diagonal. */
+  courseCells(u0: number, u1: number, v0: number, v1: number): [number, number][];
 }
 
 /** The branch story's floor over the tree's base (TREE_STORIES: the story starts at 88, its floor two blocks over). */
 const BRANCH_FLOOR = 88 + 2;
-/** Where the limbs leave: three lines on each side of the trunk, eleven blocks apart (the world is wider east to west). */
-const LINES = [-11, 0, 11] as const;
-/** From the centre: the inside of the branch story's wall (r 20, wall 3, one in), the course's origin, the tip. */
-const INNER = 16;
-const ORIGIN = 23;
+/** The bough starts inside the branch story's wall (r 20, wall 3, one in). */
+export const BRANCH_INNER = 16;
+/** The branch story's trunk radius: the outer face of its wall, where a limb comes out into the air. */
+const TRUNK_FACE = 20;
+/** Before issue #891 every tip was 50 blocks from the trunk's line (the course's origin 23 out, the tip 27 further). */
+export const OLD_TIP = 50;
+/** How far each branch's tip is from the trunk's centre, by angle (issue #891). The world's box is NOT changed: 239 by 149
+ *  blocks with the trunk at (119, 74) (WORLD_SIZE, src/world/floor.ts). Each tip is as far out as the box allows with
+ *  everything built at it, the tip platform (radius 3) and, on a course, its ball (radius BALL_R), at least two blocks
+ *  inside every edge: 112 east and west, 67 north and south, 95 on the course diagonals and 98 on the empty ones. Five
+ *  times the old length would be far more than any direction allows, so the box is the limit everywhere. BRANCHES.md has
+ *  the table; tests/tree-climb.test.ts checks every margin against the real world's box. */
+export const BRANCH_REACH: Readonly<Record<number, number>> = {
+  0: 112, 45: 98, 90: 67, 135: 95, 180: 112, 225: 98, 270: 67, 315: 95,
+};
+/** The visible length of a limb: from the outer face of the trunk's wall to the centre of its tip. */
+export function limbLength(tipR: number): number { return tipR - TRUNK_FACE; }
+/** The course's own frame: u along the branch, 0 at the course's origin, TIP_U at the tip. The course keeps its length and
+ *  lies on the branch's outer end, so the ball stays at the tip; the limb between the trunk and the stair is bare. */
 export const TIP_U = 27;
 /** The ball's radius and its centre over the tip (as the limbs' balls always were: eight blocks over the tip). */
 export const BALL_R = 5;
@@ -73,7 +104,18 @@ export const BALL_RISE = 8;
 export const LEDGE_RISE = 3;
 const PERCH_U = TIP_U - BALL_R;
 
-/** A piece in the course's frame: u along the branch (0 at the origin, growing outward), v across (z), dy over the ledge. */
+/** The eight branches by index: its angle. The first six carry the courses in BRANCH_MECHANICS order (the slide at 0, the
+ *  lift at 90, the crumble at 135, the pairs at 180, the pulse at 315, the beams at 270); the last two, at 45 and 225, are
+ *  empty (issue #891: "two of the branches empty"). Two courses must lie on diagonals. The pulse is one: its pieces are
+ *  all three wide in one line, so turned 45 degrees its hops stay short. The crumble is the other (BRANCHES.md). */
+export const BRANCH_ANGLES: readonly number[] = [0, 90, 135, 180, 315, 270, 45, 225];
+
+const H = Math.SQRT1_2;
+const DIRECTIONS: Readonly<Record<number, [number, number]>> = {
+  0: [1, 0], 45: [H, H], 90: [0, 1], 135: [-H, H], 180: [-1, 0], 225: [-H, -H], 270: [0, -1], 315: [H, -H],
+};
+
+/** A piece in the course's frame: u along the branch (0 at the origin, growing outward), v sideways, dy over the ledge. */
 interface Spec { u: number; len: number; v0: number; v1: number; dy: number; p?: Partial<CoursePiece> & { kind?: PieceKind } }
 
 const S = (u: number, len: number, v0: number, v1: number, dy: number, p?: Spec['p']): Spec => ({ u, len, v0, v1, dy, p });
@@ -146,29 +188,58 @@ function matOf(kind: PieceKind, group?: 0 | 1): number {
   return MAT.bough;
 }
 
-/** The six branches of a tree centred on (cx, cz) whose base is `base` (the surface + 1). Fixed: no seed. */
+/** The eight branches of a tree centred on (cx, cz) whose base is `base` (the surface + 1). Fixed: no seed. */
 export function branchPlans(cx: number, cz: number, base: number): BranchPlan[] {
   const limb = base + BRANCH_FLOOR - 1;
-  return BRANCH_MECHANICS.map((mechanic, index) => {
-    const dir: 1 | -1 = index < 3 ? 1 : -1, dz = LINES[index % 3], zl = cz + dz;
-    const xIn = cx + dir * Math.floor(Math.sqrt(INNER * INNER - dz * dz)), x0 = cx + dir * ORIGIN;
-    const at = (u: number) => x0 + dir * u;
-    const ledge = limb + LEDGE_RISE;
-    const box = (s: Spec): Cell[] => {
-      const out: Cell[] = [];
-      for (let k = 0; k < s.len; k++) for (let v = s.v0; v <= s.v1; v++) out.push([at(s.u + k), ledge + s.dy, zl + v]);
+  return BRANCH_ANGLES.map((angle, index) => {
+    const [dx, dz] = DIRECTIONS[angle];
+    const lat: [number, number] = [Math.round(-dz) + 0, Math.round(dx) + 0];
+    // the column r blocks out along the branch and v sideways (`+ 0` turns −0 into 0, so plans compare as data)
+    const xz = (r: number, v: number): [number, number] => [Math.round(cx + r * dx - v * dz) + 0, Math.round(cz + r * dz + v * dx) + 0];
+    const at = (r: number, v: number): Cell => { const [x, z] = xz(r, v); return [x, limb, z]; };
+    const mechanic = index < BRANCH_MECHANICS.length ? BRANCH_MECHANICS[index] : null;
+    const tipR = BRANCH_REACH[angle], tip = at(tipR, 0);
+    // The course's frame, anchored at the tip (under the ball). On an axis a block of the layout is a block of the world.
+    // On a diagonal the grid has no whole-block step of one block's length, so the layout is laid on the diagonal grid:
+    // A is a column's place along the branch and B sideways, in half-diagonals from the tip (a column at A, B is the tip
+    // plus (A·sx − B·sz, A·sz + B·sx) / 2, so A and B have the same parity). A block of the layout along the branch is one
+    // and a half half-diagonals (about 1.06 blocks), so a block of air between two pieces is a block of air in the world
+    // (two rows between them: their nearest blocks are a knight's move apart) and the courses keep their pace and their
+    // rhythm; a block sideways is a whole diagonal step (1.41 blocks), so a lane is a staircase of blocks a body walks
+    // and never a chain of corners. A piece fills every column of its rows and of its lanes, one half-step wider on each
+    // side.
+    const diag = dx !== 0 && dz !== 0, sx = Math.sign(dx), sz = Math.sign(dz);
+    const rowOf = (u: number) => Math.floor(1.5 * (u - TIP_U));
+    const column = (A: number, B: number): [number, number] => [tip[0] + (A * sx - B * sz) / 2 + 0, tip[2] + (A * sz + B * sx) / 2 + 0];
+    const courseCells = (u0: number, u1: number, v0: number, v1: number): [number, number][] => {
+      const out: [number, number][] = [];
+      if (!diag) {
+        for (let u = u0; u <= u1; u++) for (let v = v0; v <= v1; v++) out.push(xz(tipR - (TIP_U - u), v));
+        return out;
+      }
+      for (let A = rowOf(u0); A <= rowOf(u1); A++) for (let B = 2 * v0 - 1; B <= 2 * v1 + 1; B++)
+        if ((A - B) % 2 === 0) out.push(column(A, B));
       return out;
     };
+    const onCourse = (u: number, v: number): Cell => {
+      // (on an odd row, the column on the side of the limb's corner blocks, so v 0 is always over the limb: tree.ts)
+      const A = rowOf(u), B = 2 * v + (((A % 2) + 2) % 2) * sx * sz;
+      const [x, z] = diag ? column(A, B) : xz(tipR - (TIP_U - u), v);
+      return [x, limb, z];
+    };
+    const ledge = limb + LEDGE_RISE;
+    const box = (s: Spec): Cell[] => courseCells(s.u, s.u + s.len - 1, s.v0, s.v1).map(([x, z]): Cell => [x, ledge + s.dy, z]);
     const piece = (s: Spec): CoursePiece => {
       const kind = s.p?.kind ?? 'static';
-      return { ...s.p, kind, mat: matOf(kind, s.p?.group), cells: box(s), ...(kind === 'slide' ? { axis: 'z' as const } : {}) };
+      return { ...s.p, kind, mat: matOf(kind, s.p?.group), cells: box(s), ...(kind === 'slide' ? { lat } : {}) };
     };
-    const start = piece(S(2, 2, -1, 1, 0));
-    const perch = piece(S(PERCH_U, BALL_R + 2, -1, 1, 4));
-    const tip: Cell = [at(TIP_U), limb, zl];
+    const pieces = mechanic
+      ? [piece(S(2, 2, -1, 1, 0)), ...LAYOUTS[mechanic].map(piece), piece(S(PERCH_U, BALL_R + 2, -1, 1, 4))]
+      : [];
     return {
-      index, mechanic, dir, zl, limb, xIn, x0, tip, ball: [at(TIP_U), limb + BALL_RISE, zl],
-      pieces: [start, ...LAYOUTS[mechanic].map(piece), perch],
+      index, angle, course: mechanic !== null, mechanic, dir: [dx, dz], lat, limb, root: xz(BRANCH_INNER, 0),
+      tip, ball: mechanic ? [tip[0], limb + BALL_RISE, tip[2]] : tip, pieces, tipR, at, onCourse, courseCells,
+      stairR: Math.hypot(onCourse(0, 0)[0] - cx, onCourse(0, 0)[2] - cz),
     };
   });
 }

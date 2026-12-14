@@ -35,6 +35,8 @@ export const TEST_BENCH_ES: { [K in keyof typeof TEST_BENCH_EN]: Message } = {
   'test.zone.ice': 'Hielo',
   'test.zone.mountains': 'Montaña',
   'test.zone.port': 'Puerto',
+  'test.tree.branches': 'Gran árbol · piso de las ramas',
+  'test.tree.branches.hint': 'Te pone en el centro de la sala donde empiezan las ramas del gran árbol.',
   'test.zone.withDirection': '{zone} ({direction})',
   'test.zone.direction.east': 'este',
   'test.zone.direction.north': 'norte',

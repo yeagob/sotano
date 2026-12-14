@@ -67,7 +67,9 @@ export interface TreeShape {
   /** The trunk's wall, in blocks (tree.ts). */
   wall: number;
   stairAt(i: number): [number, number];
-  branches: readonly { xIn: number; zl: number; tip: readonly number[]; ball: readonly number[] }[];
+  /** The eight limbs (issue #891): where each leaves the trunk, its tip, its ball, and whether it carries a course (an
+   *  empty limb has no ball). */
+  branches: readonly { root: readonly number[]; tip: readonly number[]; ball: readonly number[]; course: boolean }[];
   /** The radius of a ball of leaves. */
   ballR: number;
   leaves: { x0: number; z0: number; w: number; d: number };
@@ -93,7 +95,10 @@ export function treeRoundMap(t: TreeShape, i: number, gifts: readonly (readonly 
   }
   if (s.key === 'branches') {
     for (const b of t.branches) {
-      m.limbs.push({ ax: b.xIn, az: b.zl, bx: b.tip[0], bz: b.tip[2] });
+      m.limbs.push({ ax: b.root[0], az: b.root[1], bx: b.tip[0], bz: b.tip[2] });
+      // the tip platform reaches three blocks round the tip, a ball BALL_R round its centre
+      m.reach = Math.max(m.reach, Math.hypot(b.tip[0] - t.cx, b.tip[2] - t.cz) + 4);
+      if (!b.course) continue;
       m.marks.push({ kind: 'ball', x: b.ball[0], z: b.ball[2] });
       m.reach = Math.max(m.reach, Math.hypot(b.ball[0] - t.cx, b.ball[2] - t.cz) + t.ballR + 1);
     }

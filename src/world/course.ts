@@ -41,7 +41,8 @@ export function pulseOn(p: CoursePiece, t: number): boolean {
 /** A piece's cells at an offset. */
 export function cellsAt(p: CoursePiece, off: number): Cell[] {
   if (!off) return p.cells;
-  return p.cells.map(([x, y, z]) => (p.kind === 'lift' ? [x, y + off, z] : [x, y, z + off]) as Cell);
+  const [lx, lz] = p.lat ?? [0, 1];
+  return p.cells.map(([x, y, z]) => (p.kind === 'lift' ? [x, y + off, z] : [x + off * lx, y, z + off * lz]) as Cell);
 }
 
 interface PieceState { off: number; solid: boolean; touched: number | null; gone: number; written: boolean }
@@ -103,15 +104,15 @@ export class CourseRunner {
       // carry: a body standing on a moving piece moves with it, if it has room to
       let carried = false;
       if (b && on[i] && solid && s.solid && off !== s.off) {
-        const d = off - s.off, ox = b.x, oy = b.y, oz = b.z;
-        if (p.kind === 'lift') b.y += d; else b.z += d;
+        const d = off - s.off, ox = b.x, oy = b.y, oz = b.z, [lx, lz] = p.lat ?? [0, 1];
+        if (p.kind === 'lift') b.y += d; else { b.x += d * lx; b.z += d * lz; }
         if (boxHits((x, y, z) => w.solid(x, y, z) && !next.some(c => c[0] === x && c[1] === y && c[2] === z), b.x, b.y, b.z, b.hw, b.h)) {
           b.x = ox; b.y = oy; b.z = oz;
         } else carried = true;
       }
       // a block never appears inside a body: the piece waits
       if (b && next.some(([x, y, z]) => !old.some(c => c[0] === x && c[1] === y && c[2] === z) && boxHits((cx, cy, cz) => cx === x && cy === y && cz === z, b.x, b.y, b.z, b.hw, b.h))) {
-        if (carried) { if (p.kind === 'lift') b.y -= off - s.off; else b.z -= off - s.off; }
+        if (carried) { const d = off - s.off, [lx, lz] = p.lat ?? [0, 1]; if (p.kind === 'lift') b.y -= d; else { b.x -= d * lx; b.z -= d * lz; } }
         continue;
       }
       for (const [x, y, z] of old) if (!next.some(c => c[0] === x && c[1] === y && c[2] === z) && w.get(x, y, z) === p.mat) w.set(x, y, z, AIR);

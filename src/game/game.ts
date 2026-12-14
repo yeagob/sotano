@@ -173,7 +173,7 @@ import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '.
 import { ElementSim } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
 import { GROUND } from '../world/grid';
-import { BALL_R } from '../world/branches';
+import { BALL_R, BRANCH_PRACTICES } from '../world/branches';
 import { SKY_AXIS } from '../sky/floors/tree';
 import { roundMapCovers, skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
 import { HabitatLife, SLAIN } from './habitat-life';
@@ -2548,7 +2548,7 @@ export class Game {
    *  when this build has it. */
   private branchesComplete() {
     this.branchesAll = true;
-    this.bus.emit('branchPracticesAll', { practices: this.tree.branchPlans.length });
+    this.bus.emit('branchPracticesAll', { practices: BRANCH_PRACTICES.length });
     const def = ITEM_BY_ID.get(WALK_SLOW_ITEM);
     if (!def || this.inventory.has(def.id)) return;
     const i = TREE_STORIES.findIndex(s => s.key === 'branches');
@@ -3170,6 +3170,19 @@ export class Game {
     // the column's top block is the surface plus its height (topAt is the top block's material, not its height)
     const y = zoneStandY(m.surfaceY + m.height(x, z), yy => this.dw.solid(x, yy, z));
     this.teleport(x + 0.5, y, z + 0.5);
+    return true;
+  }
+
+  /** The test bench's branch floor button (issue #891): the zones' path (debugZone) to the centre of the hall where the
+   *  giant tree's branches start, the pedestal's spot (walkSlowSpot). The story is grown first, so the body lands on
+   *  its floor. False in the sky, in the sandbox, while a fade runs, or with no surface. */
+  debugBranches(): boolean {
+    this.markDebugCommand();
+    if (this.sandbox || this.gate.busy || !this.below || !this.dw?.terrain) return false;
+    const i = TREE_STORIES.findIndex(s => s.key === 'branches');
+    if (!this.tree.isGrown(i)) this.growStory(i);
+    const at = walkSlowSpot(this.tree.cx, this.tree.cz, this.tree.base + TREE_STORIES[i].y0 + 2);
+    this.teleport(at.x + 0.5, at.y, at.z + 0.5);
     return true;
   }
 
@@ -9353,7 +9366,7 @@ export class Game {
       this.alembicViews.add(x, y, z);
     }
     // the branch courses run once their story has grown (src/world/course.ts)
-    if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.map(b => new CourseRunner(b.pieces));
+    if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.filter(b => b.course).map(b => new CourseRunner(b.pieces));
     if (!this.sandbox) this.planStoryLife(i);
     // the water the tree carved (the galleries' waterfall) is meshed and woken, so it flows by rule
     for (; this.watersWoken < this.tree.waters.length; this.watersWoken++) {
