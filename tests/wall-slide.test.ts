@@ -24,11 +24,12 @@ describe('the cling (Yielding to the Wall, owner review of #891: it is glue)', (
 });
 
 describe('wall-slide branch reward', () => {
-  it('is not laid on a branch: the branches hold only their six practices, one at the end of each (owner review of #891)', () => {
+  it('is the dry leaves\' branch\'s gift, at its ball\'s centre, and one of the six the moment needs (owner\'s decision on #891)', () => {
     const plans = branchPlans(128, 128, 120);
-    expect(branchGifts(plans, id => id === 'wall-slide')).toEqual([]);
-    expect(branchGifts(plans, () => true)).toHaveLength(6);
-    expect(holdsAllBranchPractices(id => id !== 'wall-slide')).toBe(true);
+    const gift = branchGifts(plans, id => id === 'wall-slide');
+    const crumble = plans.find(b => b.mechanic === 'crumble')!;
+    expect(gift).toEqual([{ branch: crumble.index, item: 'wall-slide', x: crumble.ball[0] + 0.5, y: crumble.ball[1], z: crumble.ball[2] + 0.5 }]);
+    expect(holdsAllBranchPractices(id => id !== 'wall-slide')).toBe(false);
   });
 });
 

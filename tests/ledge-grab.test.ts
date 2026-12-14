@@ -51,12 +51,15 @@ it('does not catch without the practice, from too far or where a ceiling blocks 
   }
 });
 
-it('is not laid on a branch: the branches hold only their six practices, one at the end of each (owner review of #891)', () => {
+it('is the beams\' branch\'s gift, at its ball\'s centre, and one of the six the moment needs (owner\'s decision on #891)', () => {
   const plans = branchPlans(70, 70, 150);
-  expect(branchGifts(plans, () => true)).toEqual(branchGifts(plans, id => BRANCH_PRACTICES.some(item => item === id)));
-  expect(branchGifts(plans, () => true).some(g => g.item === 'ledge-grab')).toBe(false);
+  const gift = branchGifts(plans, id => id === 'ledge-grab');
+  expect(gift).toHaveLength(1);
+  const beams = plans.find(b => b.mechanic === 'beams')!;
+  expect(gift[0]).toEqual({ branch: beams.index, item: 'ledge-grab', x: beams.ball[0] + 0.5, y: beams.ball[1], z: beams.ball[2] + 0.5 });
+  expect(BRANCH_PRACTICES).toContain('ledge-grab');
   expect(holdsAllBranchPractices(id => BRANCH_PRACTICES.includes(id))).toBe(true);
-  expect(holdsAllBranchPractices(id => id === 'ledge-grab')).toBe(false);
+  expect(holdsAllBranchPractices(id => id !== 'ledge-grab' && BRANCH_PRACTICES.includes(id))).toBe(false);
 });
 
 

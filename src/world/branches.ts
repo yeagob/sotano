@@ -314,10 +314,10 @@ export function standOn(p: CoursePiece): { x: number; y: number; z: number } {
   return { x: x + 0.5, y: Math.max(...p.cells.map(c => c[1])) + 1, z: z + 0.5 };
 }
 
-/** The practice of each branch, in branch order (#329, the owner's six of 2026-11-26), each where its course asks the most
- *  of what it gives: the sideways movers give the Shift sprint (Fartlek, #263); the lifts the double jump (#293); the dry
- *  leaves, where speed is all, the second faster movement (Flow: the one built practice whose effect is a faster walk and
- *  that carries the movement tag); the alternating pairs the wall jump (#294); the rhythm the dash (Irimi, #261); the
- *  beams, where an edge is the danger, the crouch that never falls off one (Child's Pose, #262). Two of them are built on other
- *  branches (`double-jump`, `wall-jump`): until they are merged, their balls hold nothing (the game asks ITEM_BY_ID). */
-export const BRANCH_PRACTICES: readonly string[] = ['fartlek', 'double-jump', 'flow', 'wall-jump', 'irimi', 'balasana'];
+/** The practice of each branch, in branch order: one fixed body practice per course, at the end of its branch (owner's
+ *  decision on #891, replacing the six of 2026-11-26). Each sits where its course asks the most of what it gives: the
+ *  sideways movers give the Shift sprint (Fartlek, #263); the lifts the double jump (#293); the dry leaves, which give way
+ *  under you, the cling that holds you on a wall (Yielding to the Wall); the alternating pairs the wall jump (#294); the
+ *  rhythm the dash (Irimi, #261); the beams, where an edge is the danger, the catch of an edge (Ledge Grab). A practice not
+ *  in this build leaves its ball empty (the game asks ITEM_BY_ID). */
+export const BRANCH_PRACTICES: readonly string[] = ['fartlek', 'double-jump', 'wall-slide', 'wall-jump', 'irimi', 'ledge-grab'];
