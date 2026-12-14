@@ -13,7 +13,7 @@ The desktop scheme. Part of [Input](README.md).
 | launch a missile (with Dr. Launcher) | a quick double click of the left button (within 0.3 s; counts only while the pointer is locked) |
 | place | right click (throws the block if there is nowhere to place it) |
 | miracle (Kairos, when charged: stops time; press again to release the marks) | V |
-| photo (with the Instant Camera, issue #355) | P in play opens the square viewfinder, once per floor; P again puts the camera away; left click is the shutter. After a toll paid below the Roots the viewfinder opens by itself |
+| photo (with the Instant Camera, issue #355) | P in play opens the square viewfinder, once per floor, and again each time the player changes zone (issue #899); P again puts the camera away; left click is the shutter. After a toll paid below the Roots the viewfinder opens by itself |
 | zoom the camera (camera out, issue #499) | the mouse wheel (up zooms in, down zooms out), or = and - (the numpad's + and - too): one step is a quarter, from 1 to 4 times. While the camera is out the wheel zooms and does not switch the carried item |
 | erase a photo (the Photos tab of the screen) | Delete or Backspace on the selected photo, or a right click on it: it is gone for ever. Enter or a click enlarges it |
 | the full-screen photo (issue #529) | the wheel zooms about the cursor and a drag pans; + and - step 0.5 (the numpad too); the arrows pan; Enter toggles 1 and 2; S shares; D downloads; Esc returns to the grid. A click on the backdrop does nothing |
@@ -34,7 +34,7 @@ The desktop scheme. Part of [Input](README.md).
 | volume: general, music, effects (on the Sound page) | Tab to a bar, then the left and right arrows (a step is 10%); or drag the bar; or − and + on either side (#618) |
 | restart | Hold R for 2 seconds while playing or dead. The screen darkens; releasing early or losing focus cancels. |
 | book | H, on the pause card or the death screen (download the book at 100%) |
-| confirm | any mouse button while captured, or Enter; accepts a Presence offer. A mouse or pen press on a Presence offer or choice button selects it on the press (the primary button), not on the release; the click of that press does not select again (#523) |
+| confirm | any mouse button while captured, or Enter; accepts a Presence offer. A mouse or pen press on a Presence offer or choice button selects it on the press (the primary button), not on the release; the click of that press does not select again (#523). On a practice card, a key pressed while the card is open closes it on its release (the move keys, W A S D and the arrows, included), and the key fires nothing else (#865); Enter still confirms on its press. While the card is open its move keys still move the player and scroll its text |
 | back | Esc; declines a Presence offer |
 
 References: Minecraft (WASD, left click to break, right click to place, Q to drop, E for the inventory), Noita (the mouse aims, Tab opens the inventory and pauses), Isaac (E drops a bomb, R restarts, Tab shows your items).

@@ -26,10 +26,10 @@ import { FIRST_FLOOR, LAST_FLOOR, level, LEVELS, type LevelDef } from '../conten
 import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, homeAt, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
 import { CHEST_LOCK, ITEM_IN_CHEST, ROOM_CHEST } from '../content/tables/chests';
 import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
-import { rootsRewards } from '../content/tables/roots-mastery';
+import { rootsRewards, type RootsCurve } from '../content/tables/roots-mastery';
 import type { HeartKind } from '../content/heart-art';
 import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from '../content/tables/rooms';
-import { CENTRAL_TEMPLE_GENERATION } from '../core/seed';
+import { CENTRAL_TEMPLE_GENERATION, usesExtraStations } from '../core/seed';
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
@@ -63,6 +63,11 @@ export const SURFACE = -1;
 export const LABORATORY_FLOORS = [2, 4, 6, 8];
 /** The floors that hold a kitchen: one tile in one normal room each, on the odd floors the laboratory skips (never 0 or 9). */
 export const KITCHEN_FLOORS = [1, 3, 5, 7];
+/** From EXTRA_STATIONS_GENERATION: the chance that a floor holds one extra alembic or kitchen (issue #853), a 13 to 50 %
+ *  range. 20 % is about one floor in five, so an average run gets one or two extras among its eight station floors. */
+export const EXTRA_STATION_CHANCE = 0.2;
+/** The floors that may hold an extra station: the tutorial (0) and the last zone's floor (9) hold none, as the guaranteed ones. */
+const EXTRA_STATION_FLOORS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /** First air layer inside the rooms of floor k (0 = the roots, at the top). */
 export function floorY(k: number) { return 8 + (LAST_FLOOR - k) * BAND; }
@@ -154,6 +159,9 @@ export interface FloorResult {
   laboratory: { room: number; x: number; y: number; z: number } | null;
   /** The kitchen: one tile. Kitchen floors only, or null. */
   kitchen: { room: number; x: number; y: number; z: number } | null;
+  /** An extra station rolled after the guaranteed ones (generation 61 and later, issue #853): an alembic (two cells, x the
+   *  hearth) or a kitchen (one tile), on any station floor it is rolled for, or null. */
+  extra: { kind: 'laboratory' | 'kitchen'; room: number; x: number; y: number; z: number } | null;
   /** Floor 0 only (the Roots, REWARDS §5): loose hearts, each with the kind the mastery table gives it. */
   hearts: { room: number; x: number; y: number; z: number; kind: HeartKind }[];
   /** Floor 0 only (REWARDS §4): extra practice pedestals. The block is set; the practice is drawn at run start. */
@@ -484,6 +492,9 @@ export interface CarveOptions {
   /** The player's mastery level (0 to 100), read by floor 0 only (REWARDS). Default 0. Generation never reads the save:
    *  the game passes the level it read at run start. */
   mastery?: number;
+  /** Which curve of the mastery table floor 0 reads (issue #902): the current one by default, the old one for a run
+   *  resumed from a snapshot written before it (`rootsCurveOf`). */
+  rootsCurve?: RootsCurve;
   /** The run's global difficulty (#352, enemies/difficulty.ts), from the mastery level the game read at run start: it
    *  adds projections to each room's roster on the same room fork. Default 1: every roster as before. */
   difficulty?: number;
@@ -766,7 +777,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     // in this order: extra practices, the altar, the second Sanctuary, free chests, keys, bombs, hearts.
     // Each takes free tiles only (never a door approach, the centre, the shaft or beside a marker), and a room
     // holds at most one practice pedestal and one free chest. The Sanctuary chest and the way-down pedestal are untouched.
-    const roots = rootsRewards(opt.mastery ?? 0);
+    const roots = rootsRewards(opt.mastery ?? 0, opt.rootsCurve);
     const lessons = [...freeByRoom.keys()];
     const freeIn = (pr: PlanRoom): [number, number][] => {
       const f = fitted.get(pr.id)!, rm = rooms[pr.id];
@@ -867,9 +878,9 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
   if (lv.lava && hole) carveLavaBelow(w, rr.fork('floor', k, 'lava'), y0, lv.lava, hole);
 
   for (const rm of rooms) markRoomDirty(w, rm);
+  const onOther = (t: { x: number; z: number }) =>
+    keys.some(k => k.x === t.x && k.z === t.z) || bombs.some(b => b.x === t.x && b.z === t.z) || (spawn[0] === t.x + 0.5 && spawn[2] === t.z + 0.5);
   if (labRoom >= 0 && !placed()) {
-    const onOther = (t: { x: number; z: number }) =>
-      keys.some(k => k.x === t.x && k.z === t.z) || bombs.some(b => b.x === t.x && b.z === t.z) || (spawn[0] === t.x + 0.5 && spawn[2] === t.z + 0.5);
     const free = labTiles.filter(t => w.genGet(t.x, t.y, t.z) === AIR && !onOther(t));
     const available = new Set(free.map(t => w.idx(t.x, t.y, t.z)));
     const candidates = width === 1 ? free : free.filter(t => available.has(w.idx(t.x + 1, t.y, t.z)));
@@ -886,6 +897,26 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
     if (hole) for (let dz = 0; dz < hole.size; dz++) for (let dx = 0; dx < hole.size; dx++) keep.push([hole.x + dx, hole.z + dz]);
     const eligible = rooms.filter(rm => (rm.type === 'normal' || rm.type === 'path') && !rm.presence && !fitted.get(rm.id % ROOM_ID_STRIDE)!.t.layers?.length);
     for (const rm of rootsThroughRooms(w, eligible, doors, keep, rootCells)) markRoomDirty(w, rm);
+  }
+  // 4c. an extra station (issue #853, from generation 61): one roll per station floor, from its own fork, after every
+  //     guaranteed placement and the roots. A coin toss picks the kind (a second one of a type the floor has, or the first of
+  //     the other type). It takes a free tile of a normal room; an alembic also needs the free tile beside it in that room.
+  let extra: FloorResult['extra'] = null;
+  if (usesExtraStations(rr.genVersion) && !lv.tutorial && EXTRA_STATION_FLOORS.includes(k)) {
+    const extraRng = rr.fork('floor', k, 'extra');
+    if (extraRng.chance(EXTRA_STATION_CHANCE)) {
+      const kind = extraRng.pick(['laboratory', 'kitchen'] as const);
+      const free = labTiles.filter(t => w.genGet(t.x, t.y, t.z) === AIR && !onOther(t));
+      const key = (x: number, z: number, room: number) => `${x},${z},${room}`;
+      const freeKeys = new Set(free.map(t => key(t.x, t.z, t.room)));
+      const candidates = kind === 'kitchen' ? free : free.filter(t => freeKeys.has(key(t.x + 1, t.z, t.room)));
+      if (candidates.length) {
+        const at = extraRng.pick(candidates);
+        const mat = kind === 'kitchen' ? MAT.kitchen : MAT.alembic;
+        for (let dx = 0; dx < (kind === 'kitchen' ? 1 : 2); dx++) w.writeBlock(w.idx(at.x + dx, at.y, at.z), mat);
+        extra = { kind, room: at.room, x: at.x, y: at.y, z: at.z };
+      }
+    }
   }
   // the sea's top reaches the bottom of floor 9 (fillSea wrote it first): a block carved over a sea cell drops its element
   if (k === LAST_FLOOR) {
@@ -905,7 +936,7 @@ function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan
       secret = carveSecretRoom(w, k, cell[0], cell[1], hx, hz, y0);
     }
   }
-  return { floor: k, boss: null, plan, rooms, doors, spawn, pedestals, chests, keys, bombs, hearts, practices, altar, hole, silence, laboratory, kitchen, space, secret };
+  return { floor: k, boss: null, plan, rooms, doors, spawn, pedestals, chests, keys, bombs, hearts, practices, altar, hole, silence, laboratory, kitchen, extra, space, secret };
 }
 
 /**

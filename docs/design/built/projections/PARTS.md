@@ -16,6 +16,10 @@ Flesh 30 %, mind 12 %, heart 5 %, essence 2 % per release. A rooted projection r
 
 The 152 parts of the built projection files are in `src/content/parts.ts`. They are rolled once per release on the projection's own random path ([RNG](../../../architecture/RNG.md)), and they drop as pickups.
 
+## On the floor
+
+A part lies on the floor and falls, bobs and stops on solid ground like any loose pickup. Walking into a part you have no room for in your hand **pushes** it, the way a red heart at full health is pushed ([RED](../player/hearts/RED.md)): it slides about two blocks away from you, slows and stops, bounces off walls and falls off ledges. A part you can carry is picked up as before. A pushed part keeps its kind, its source and its use, and a way down opened under it drops it to the floor below, where it stays until you take it. Code: `src/game/game.ts` (`pushesLoose`, `pushLoose`), `src/entities/pickups.ts` (`Pickups.push`). Tests: `tests/part-push.test.ts`.
+
 ## Gifts from allied projections
 
 A converted ordinary projection starts remembering when it joined and which closed rooms it overcomes with the player. A room counts once, only when at least one door really sealed and both are present at completion. Empty traversal, a fight finished elsewhere, and converting the last foe at the moment of completion do not count. Normal fights, completed challenges, and sealed boss rooms qualify for companions. Bosses, presences, mended allies and non-projection creatures do not give these gifts.

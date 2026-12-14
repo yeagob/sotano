@@ -133,8 +133,8 @@ describe('a pushed red heart and the descent', () => {
 
 describe('the touch and the magnet of a red heart (Game, on a stub of the game)', () => {
   type Methods = {
-    pushesHeart(p: Pickup): boolean;
-    pushHeart(p: Pickup, b: { x: number; z: number; vx: number; vz: number }): void;
+    pushesLoose(p: Pickup): boolean;
+    pushLoose(p: Pickup, b: { x: number; z: number; vx: number; vz: number }): void;
     heartFitsNow(kind: HeartKind): boolean;
     touchPickups(): void;
     pullPickups(dt: number): void;
@@ -156,7 +156,7 @@ describe('the touch and the magnet of a red heart (Game, on a stub of the game)'
       player, maxHp: HEART * 4, pickups,
       stats: { get: (key: string) => (key === 'magnet' ? 3 : key === 'maxHearts' ? maxHearts : 0) },
       absorbPickup: vi.fn(() => true),
-      pushesHeart: methods.pushesHeart, pushHeart: methods.pushHeart, heartFitsNow: methods.heartFitsNow,
+      pushesLoose: methods.pushesLoose, pushLoose: methods.pushLoose, heartFitsNow: methods.heartFitsNow,
     };
     return { game, p, pickups };
   }
@@ -193,7 +193,7 @@ describe('the touch and the magnet of a red heart (Game, on a stub of the game)'
     // a blue heart is only the same pickup with another kind (its glow needs a browser canvas, which the test does not have)
     const { game, p } = stub(HEART * 4);
     p.heart = 'blue';
-    expect(game.pushesHeart(p)).toBe(false);
+    expect(game.pushesLoose(p)).toBe(false);
     methods.touchPickups.call(game);
     expect(game.absorbPickup).toHaveBeenCalledWith(p);
   });

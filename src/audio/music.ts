@@ -271,7 +271,7 @@ export const music = {
     else {endJourney(true); journeyDone=false;}
   },
   /** A stitched-in scene, not a zone. Invalidate queued cues without resetting the player's music settings. */
-  illumination(elapsed: number) {
+  illumination(elapsed: number, afterlightClock: number | null = null) {
     endJourney(false); journeyDone=true;
     if (!ending) {
       ending = true;
@@ -285,8 +285,13 @@ export const music = {
       retry = null;
       fadeOut(1.9);
     }
-    if (!endingVoice && outputReady() && ctx?.state === 'running') endingVoice = new IlluminationPlayer(ctx, bus!);
-    endingVoice?.advance(elapsed);
+    const afterlight = afterlightClock !== null;
+    if (endingVoice && endingVoice.afterlight !== afterlight) {
+      endingVoice.stop();
+      endingVoice = null;
+    }
+    if (!endingVoice && outputReady() && ctx?.state === 'running') endingVoice = new IlluminationPlayer(ctx, bus!, afterlight);
+    endingVoice?.advance(afterlightClock ?? elapsed);
   },
   endIllumination() {
     ending = false;

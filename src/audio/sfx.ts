@@ -1,10 +1,16 @@
-// Sound effects synthesised with WebAudio: zero audio files, zero licensing headaches.
+import type { FootstepMaterial } from './footsteps';
+// Sound effects use WebAudio. Most are synthesised; the two approved rewards are preloaded recordings.
 // The design as data (families, reaches, boss voices, motifs, the mute rule, the voice budget) is in ./cues.ts;
 // docs/design/built/feel/AUDIO.md is the record.
 
 import { soundFx } from '../core/fx';
 import { busShare, isMuted, onMixChange } from './mix';
 import { OuterWindVoice } from './outer-wind';
+import { AchievementSound } from './achievement-sound';
+import practiceRewardUrl from './assets/practice-brote.mp3?url';
+import positiveShotUrl from './assets/intention-positive.mp3?url';
+import negativeShotUrl from './assets/intention-negative.mp3?url';
+import { IntentionShots } from './intention-shots';
 import type { Polarity } from '../combat/polarity';
 import {
   BOSS_VOICE, CREATURE_VOICE, MUTE_RATE, chakraPitch, RETRIGGER, SPATIAL_KIND, SPATIAL_PROFILES, easeToward, emergeSize, floorEnterVoice, hurtSize,
@@ -20,6 +26,9 @@ let out: GainNode;
 let noiseBuf: AudioBuffer | null = null;
 const NOISE_SECONDS = 3;
 let exteriorWind: OuterWindVoice | null = null;
+const intentionShots = new IntentionShots(positiveShotUrl, negativeShotUrl);
+const achievementSound = new AchievementSound();
+const practiceSound = new AchievementSound(practiceRewardUrl, 0.4);
 /** No autoplay attempt: this quiet bed uses the running game's existing effects context and noise. */
 export function updateOuterWindSound(weight: number, phase: number) {
   if (!ctx || !noiseBuf) return;
@@ -45,7 +54,7 @@ export function suspendAudio() { if (ctx && ctx.state === 'running') void ctx.su
 export function resumeAudio() { if (ctx && ctx.state === 'suspended') void ctx.resume(); }
 
 export function unlockAudio() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  if (ctx) { intentionShots.preload(ctx); if (ctx.state === 'suspended') ctx.resume(); achievementSound.preload(ctx); practiceSound.preload(ctx); return; }
   ctx = new AudioContext();
   master = ctx.createGain();
   master.gain.value = 0.35;
@@ -59,6 +68,9 @@ export function unlockAudio() {
   slowFilter.frequency.value = ctx.sampleRate / 2;
   master.connect(slowFilter).connect(out);
   slowScale = 1;
+  achievementSound.preload(ctx);
+  practiceSound.preload(ctx);
+  intentionShots.preload(ctx);
   const len = Math.ceil(ctx.sampleRate * NOISE_SECONDS);
   noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
@@ -257,13 +269,51 @@ function bubbles(n: number, lo: number, hi: number, from: number, span: number, 
   }
 }
 
+/** One sole, seven surfaces. A short pitched compression sits beneath two slices of the shared noise:
+ *  the heel's contact, then a smaller moving band as weight rolls to the toe. Times in seconds. */
+type Sole = {
+  body: number; weight: number; fall: number;
+  heel: number; bite: number; widthQ: number; release: number;
+  toe: number; end: number; brush: number; edgeQ: number; attack: number; tail: number;
+};
+const SOLES: Record<FootstepMaterial, Sole> = {
+  stone:      { body: 149, weight: .022, fall: .59, heel:  815, bite: .099, widthQ: .81, release: .077,
+                toe: 1800, end: 1270, brush: .046, edgeQ: 1.15, attack: .009, tail: .103 },
+  earth:      { body: 113, weight: .019, fall: .65, heel:  375, bite: .11, widthQ: .69, release: .095,
+                toe: 1130, end:  720, brush: .050, edgeQ:  .63, attack: .021, tail: .125 },
+  vegetation: { body: 122, weight: .017, fall: .58, heel:  600, bite: .075, widthQ: .65, release: .066,
+                toe: 2110, end: 3350, brush: .033, edgeQ: 1.17, attack: .030, tail: .122 },
+  wood:       { body: 203, weight: .022, fall: .68, heel:  473, bite: .172, widthQ: 2.45, release: .096,
+                toe: 1390, end:  945, brush: .069, edgeQ: 1.29, attack: .006, tail: .088 },
+  ice:        { body: 145, weight: .019, fall: .63, heel:  731, bite: .076, widthQ: 1.15, release: .044,
+                toe: 3640, end: 2670, brush: .049, edgeQ: 2.70, attack: .016, tail: .122 },
+  cloud:      { body: 104, weight: .012, fall: .70, heel:  268, bite: .072, widthQ: .65, release: .120,
+                toe:  650, end: 1430, brush: .034, edgeQ:  .74, attack: .041, tail: .129 },
+  metal:      { body: 176, weight: .022, fall: .62, heel: 1040, bite: .084, widthQ: 1.03, release: .068,
+                toe: 1570, end: 1500, brush: .124, edgeQ: 10.1, attack: .004, tail: .130 },
+};
+
+function soundFootstep(material: FootstepMaterial) {
+  const s = SOLES[material];
+  // Two articulations, not two samples: heel-first on firmer steps, a later and louder brush on softer ones.
+  const firm = soundFx.random() < 0.5;
+  const roll = soundFx.range(.024, .038) + (firm ? 0 : .011);
+  const grain = jitter(1);
+  noise(s.release, s.bite * (firm ? 1 : .79), jitter(s.heel), s.widthQ, master, firm ? .004 : .006);
+  tone(jitter(s.body), .077, 'sine', s.weight, s.fall, master, .003);
+  swept(s.tail, s.brush * (firm ? .81 : 1), s.toe * grain, s.end * grain, s.edgeQ, 'bandpass', s.attack, roll);
+}
+
 export const sfx = {
+  footstep: (material: FootstepMaterial) => voice('sfx.footstep', () => soundFootstep(material)),
+
   /**
    * The shot, in the intention it carries (SHOT_VOICE): a click, a body whose pitch moves (settling onto its note, then
    * lifting or sinking), an overtone that gives it its colour, a low weight under it and a tail of air, all on one note.
    * Every shot strays a little from the last (SHOT_SPREAD), never far.
    */
   shoot: (polarity: Polarity = 'positive') => voice('sfx.shoot', () => {
+    if (ctx && intentionShots.play(ctx, master, polarity, voicePitch, level)) return;
     const v = SHOT_VOICE[polarity], s = SHOT_SPREAD;
     const root = v.root * (1 + soundFx.spread(s.pitch)), from = v.from + soundFx.spread(s.glide), tail = 1 + soundFx.spread(s.tail);
     const attack = soundFx.range(v.attack[0], v.attack[1]), dur = v.dur * tail;
@@ -345,11 +395,10 @@ export const sfx2 = {
       [[1, 0], [1.06, 0.015], [0.95, 0.035], [1.04, 0.055], [0.97, 0.075], [1.02, 0.095], [0.99, 0.115], [1, 0.14]], 0.003, 0.1, master, true);
   }),
   /**
-   * A practice is gained: a short rising sweep of air leads into a warm bell on C5 whose octave beats slowly against a
-   * twin (a living shimmer), a glassy G6 blooms out of it (a rising fifth, the cue's identity), a soft C3 foundation
-   * holds under it and a breath of high air hangs over the end. Under 1.2 s; nudged ±3 % so it is never twice the same.
+   * A practice is gained: the approved Brote melody with a soft echo. The original remains an immediate fallback.
    */
   item: () => voice('sfx2.item', () => {
+    if (ctx && practiceSound.play(ctx, master, voicePitch, level)) return;
     const k = nudge(1);
     swept(0.24, 0.08, 500, 5500, 1.2, 'bandpass', 0.14);
     noise(0.006, 0.04, 3500, 2, master, 0, 0.065);
@@ -634,9 +683,13 @@ export const sfx3 = {
   loveBoom: () => { noise(0.45, 0.2, 500, 0.7, master, 0.05); notes([392, 523, 784], 0.06, 0.35, 'sine', 0.12, 1.2); },
   /** A projection turns to your side: a warm, rising pair. */
   converted: () => notes([523, 784], 0.11, 0.2, 'sine', 0.14),
-  /** An achievement is recognised: a soft rising chime, three gentle notes with a long tail and a high shimmer over the
-   *  last. Once per card, never repeated. */
-  achievement: () => { notes([523, 659, 880], 0.17, 0.9, 'sine', 0.08, 1.04); tone(1760, 1.1, 'sine', 0.025, 1, master, 0.34); },
+  /** An achievement is recognised: the approved three-second harp-and-crystal reward. Once per card. */
+  achievement: () => {
+    if (!ctx || silent()) return;
+    if (!achievementSound.play(ctx, master, voicePitch)) {
+      notes([523, 659, 880], 0.17, 0.9, 'sine', 0.08, 1.04); tone(1760, 1.1, 'sine', 0.025, 1, master, 0.34);
+    }
+  },
   /** The ending of illumination: the celestial bells, one high calm strike at each of `times` (seconds from now; the
    *  timings are ASCENSION's, totality/ascension.ts). Each strike swells in and rings out with two inharmonic partials. */
   celestialBells: (times: readonly number[]) => { for (const at of times) celestialStrike(at); },

@@ -14,6 +14,8 @@ export interface GenInputs {
   /** The run's mastery level and the global difficulty it set. */
   mastery: number;
   difficulty: number;
+  /** The Roots' reward curve the run was carved with. Missing means 1; 2 predates the starter package in 3. */
+  rootsCurve?: number;
   /** The Roots' page the run started on (it decides floor 0's layout). */
   rootsPage: number;
   /** The Echo's floor and what it kept, as read at the start; null when no Echo waited. */
@@ -21,6 +23,10 @@ export interface GenInputs {
   echoKept: EchoKeptPlain | null;
   /** The staircase was carved at the start (the staircase unlock). */
   staircase: boolean;
+  /** Which ascent the staircase carves (issue #900, src/world/staircase.ts): `heart`, the well under the giant tree's
+   *  centre, for every run started since; absent (or `corner`) in a run saved before, which resumes with the corner well
+   *  and its walkway, the world it was saved in. */
+  ascent?: 'corner' | 'heart';
 }
 
 export type EchoKeptPlain = { kind: 'bomb' | 'key'; count: number } | { kind: 'practice'; item: string; pool?: string[] };

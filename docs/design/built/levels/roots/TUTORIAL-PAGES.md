@@ -115,7 +115,7 @@ The tables are generated from the English file; the Spanish file has the same id
 | dig N | 3-dig-n | lesson | Trajectory | Shot speed: how fast it travels. / Straight Flight: time before it falls. / Shot drop: how much gravity bends it. |  | training/en/trajectory |
 | dig S | 3-dig-s | lesson | Breaking blocks | Mining: force against blocks. / Crush: breaks blocks on contact. / Headbutt: breaks blocks as you jump. |  | training/en/break |
 | mend N | 3-mend-n | lesson | Move and jump | Move speed: how fast you move. / Jump: how high you can go. / Air jumps: jumps before you land. |  | training/en/move |
-| mend S | 3-mend-s | lesson | Moving on walls | Ledge grab: hang from an edge. / Wall slide: slide down a wall. / Wall jumps: push off the wall. |  | training/en/walls |
+| mend S | 3-mend-s | lesson | Moving on walls | Ledge grab: hang from an edge. / Wall cling: stick to a wall until you jump. / Wall jumps: push off the wall. |  | training/en/walls |
 | pit N | 3-pit-n | lesson | Changing pace | Run: move faster. / Dash: lunge in one direction. / Crouch: fit through low gaps. |  | training/en/pace |
 | pit S | 3-pit-s | lesson | Pick up and place | Reach: how far away you can place. / Carry: how many blocks you hold. / Magnet: how far it pulls loot from. |  | training/en/collect |
 | bridge N | 3-bridge-n | lesson | Moving cubes | Kick: how hard you kick a cube. / Throw: how hard you throw a cube. |  | training/en/cubes |

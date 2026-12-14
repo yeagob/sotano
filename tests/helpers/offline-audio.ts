@@ -120,11 +120,12 @@ class Osc extends Source {
 
 class BufSrc extends Source {
   buffer: FakeBuffer | null = null; loop = false; offset = 0;
+  playbackRate = new FakeParam(1);
   start(t = 0, offset = 0) { this.t0 = t; this.offset = offset; }
   sample(t: number) {
     const b = this.buffer;
     if (!b) return 0;
-    let i = Math.floor((t - this.t0 + this.offset) * b.sampleRate);
+    let i = Math.floor(((t - this.t0) * this.playbackRate.at(t) + this.offset) * b.sampleRate);
     if (this.loop) i %= b.length; else if (i >= b.length) return 0;
     return b.data[i];
   }

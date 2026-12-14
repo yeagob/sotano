@@ -92,9 +92,10 @@ A run is generated from the seed **and** from values read from the save record a
 
 - the seed (32-bit root) and its code;
 - the run's mastery level and the global difficulty it set;
+- the curve of the Roots' mastery table the run was carved with (`rootsCurve`, issue #902; absent in a snapshot written before it, which resumes on the old curve: [REWARDS §2.2](../../built/levels/roots/REWARDS.md#22-saves));
 - the Roots' page the run started on (it decides floor 0's easy layout) and whether the run will advance it at its end;
 - the Echo's floor and what it kept, as read at the start;
-- whether the staircase was carved (the staircase unlock at the start).
+- whether the staircase was carved (the staircase unlock at the start), and which ascent it carves (`ascent`: `heart` for every run started since issue #900; a save without it resumes with the corner staircase, the world it was saved in, see [ASCENT](../../built/levels/roots/ASCENT.md)).
 
 ### 6.2 What is saved
 

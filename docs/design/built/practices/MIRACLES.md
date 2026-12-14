@@ -42,6 +42,7 @@ In a lucid dream you know the walls are made of you.
 
 - While the phase lasts the body flies. It has no gravity and no fall. It moves in a straight line along the way the player steers: forward and back and sideways as on the ground, and the look's pitch decides whether forward flight goes up or down. Jump lifts the body and crouch lowers it. These are the jump and crouch controls on every device; Lucid Dream adds a meaning to them and no new action.
 - The body passes every block of the world: blocks with finite hp, and blocks with infinite hp (bedrock, heartwood, the sun seal). Doors stay solid. The space outside the world is solid, so the body never leaves the world.
+- The pickups are not phased. A pickup (a chest's contents, a thrown part) falls on and rests on the world's own blocks while the body passes through them; a chest opened in a phase drops what it kept onto the floor, as it does at any other time (issue #871).
 - The phase is not invulnerability. Enemies, projectiles and other damage hit the body as usual.
 - No suffocation or crush damage while phased. Contact wear on blocks (the `crush` stat) pauses while phased, because the body is inside the blocks it passes.
 - A soft screen tint (a wash of `path.mind.glow` at the edges) is shown while the phase runs.
@@ -91,6 +92,7 @@ The issue left these open; the defaults below are built. The owner can change an
 
 - `tests/lucid-dream.test.ts`: the item's validity and translations; the pickup hook (bomb, key, heart start 5 s; a refused pickup does nothing; the cap of 10 s is in the item's arguments); the rescue from 400 seeded random positions inside blocks (the result is a free cell of the world); the rescue picks the nearest free spot (a brute-force check); a body deep in rock is taken to the air within the radius.
 - `tests/lucid-dream-flight.test.ts`: the flight has no gravity, rises with jump, sinks with crouch and moves in a straight line along the look; without the phase the walk and its gravity are as before; a phase that ends in the air falls from rest.
+- `tests/lucid-dream-chest.test.ts`: in a whole Game, a chest opened in a phase drops its contents, which stay in the air two seconds into the phase and rest on the floor after it ends (a plain chest is the control).
 - `tests/lucid-dream-game.test.ts`: in the game's own methods: the solid test of a phased body (blocks and bedrock pass; doors and the space outside the world are solid); a phase starts with 5 s, caps at 10 s and ends when its timer runs out; a body left in a block is moved out, and a free body stays where it is.
 - Scenarios in `src/sandbox/scenarios/`: `luciddream-phase` (the body flies east through a column of crates and comes out in free space), `luciddream-bedrock` (the body flies into bedrock and is moved out when the phase ends), `luciddream-stack` (four pickups: the time is capped at 10 s), `luciddream-fall` (a body that rises during the flight falls to the floor without losing health, and a hit during the flight still hurts).
 

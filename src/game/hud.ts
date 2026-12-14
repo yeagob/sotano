@@ -62,7 +62,7 @@ import { clampMapSize, clampMapZoom, loadMapSize, saveMapSize, maxMapSize, MAP_S
 import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTER_MAP_RADIUS, type OuterMapCell } from './outer-local-map';
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
-import { OptionPress, backdropBacksOut, backdropResumes, hoverRedraws } from './menu-pointer';
+import { OptionPress, backdropBacksOut, backdropClosesScreen, backdropResumes, hoverRedraws } from './menu-pointer';
 import { recipeBook, recipeBookHtml } from './recipe-book';
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import artOfNourishment from '../content/items/art-of-nourishment';
@@ -169,6 +169,8 @@ export class Hud {
   private kairosEl = $('kairos');
   private kairosMarksEl = $('kairos-marks');
   private kairosTone = '';
+  /** The camera's charge light (issue #899): a dot with no text anywhere, so it is not explained in the game. */
+  private cameraLedEl = $('camera-led');
   private phaseEl = $('phase');
   private phaseTint = $('phase-tint');
   private phaseShown = '';
@@ -320,6 +322,7 @@ export class Hud {
     this.photosEl.style.setProperty('--photo-paper', palCss('bone.paper'));
     this.photosEl.style.setProperty('--photo-bad', palCss('light.dusk'));
     this.photosEl.style.setProperty('--photo-backdrop', palCss('ink.panel'));
+    this.cameraLedEl.style.setProperty('--camera-led', palCss('bone.paper'));
     this.photosEl.addEventListener('contextmenu', e => {
       const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[data-photo]');
       if (!b) return;
@@ -376,6 +379,11 @@ export class Hud {
       // a click on the backdrop of an open main-menu pop-up (outside its card) does what its Back button does (#521)
       if (backdropBacksOut({ inSection: this.menu.inSection, menuShown: this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
         this.menu.back();
+        return;
+      }
+      // a click on the backdrop of an open screen tab (Practices, the map, the recipes, the photos) closes the screen, as Back does (#844)
+      if (this.game && backdropClosesScreen({ screenTabShown: this.screenOpen && !this.menuShown, pressedOnBackdrop: this.pressedBackdrop, onBackdrop: e.target === this.overlay, offsetX: e.offsetX, clientWidth: this.overlay.clientWidth })) {
+        this.closeScreen(this.game);
         return;
       }
       // a click or a tap on the pause card's backdrop (outside the card, not its scrollbar) starts play, from the click
@@ -826,6 +834,13 @@ export class Hud {
     if (!el) return;
     el.innerHTML = locales().map(l =>
       `<button type="button" data-lang="${l.code}"${l.code === locale() ? ' class="on" aria-pressed="true"' : ''}>${esc(l.name)}</button>`).join('');
+  }
+
+  /** The camera's charge light (issue #899): shown while the camera is held, lit while it can take a photo on this floor.
+   *  It carries no text, label or tooltip; index.html hides it in photo mode so the view stays clear. */
+  cameraLed(c: { shown: boolean; lit: boolean }) {
+    this.cameraLedEl.hidden = !c.shown;
+    this.cameraLedEl.classList.toggle('on', c.lit);
   }
 
   /** Kairos (#123), a persistent status: the charge pips while the practice is held, and while time is stopped the

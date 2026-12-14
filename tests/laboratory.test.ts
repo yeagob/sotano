@@ -64,7 +64,7 @@ describe('the laboratory', () => {
     }, 120000);
   }
 
-  it('holds two alembic tiles per laboratory floor and one kitchen tile per kitchen floor', () => {
+  it('holds two alembic tiles per laboratory floor and one kitchen tile per kitchen floor, plus the extra station of generation 61', () => {
     const { floors, w } = buildRun(0xBEEF, 10);
     for (const f of floors) {
       let alembics = 0, kitchens = 0;
@@ -72,8 +72,9 @@ describe('the laboratory', () => {
         if (w.get(x, r.y0, z) === MAT.alembic) alembics++;
         if (w.get(x, r.y0, z) === MAT.kitchen) kitchens++;
       }
-      expect(alembics, `floor ${f.floor}`).toBe(LABORATORY_FLOORS.includes(f.floor) ? 2 : 0);
-      expect(kitchens, `floor ${f.floor}`).toBe(KITCHEN_FLOORS.includes(f.floor) ? 1 : 0);
+      // the guaranteed stations, and the extra one of issue #853 (generation 61) when this floor rolled it
+      expect(alembics, `floor ${f.floor}`).toBe((LABORATORY_FLOORS.includes(f.floor) ? 2 : 0) + (f.extra?.kind === 'laboratory' ? 2 : 0));
+      expect(kitchens, `floor ${f.floor}`).toBe((KITCHEN_FLOORS.includes(f.floor) ? 1 : 0) + (f.extra?.kind === 'kitchen' ? 1 : 0));
     }
   });
 

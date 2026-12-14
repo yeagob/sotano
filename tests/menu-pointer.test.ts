@@ -4,7 +4,7 @@
 // just what Input touches, and elements are small objects with a parent chain and closest().
 import { readFileSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { backdropBacksOut, backdropResumes, hoverRedraws } from '../src/game/menu-pointer';
+import { backdropBacksOut, backdropClosesScreen, backdropResumes, hoverRedraws } from '../src/game/menu-pointer';
 
 type Handler = (e: unknown) => void;
 const winH = new Map<string, Handler[]>();
@@ -212,6 +212,43 @@ describe('every main menu control is inside the menu and does what its label say
     const hudSource = readFileSync(new URL('../src/game/hud.ts', import.meta.url), 'utf8');
     expect(hudSource).toContain('backdropResumes({ device: activeDevice(), screenOpen: this.screenOpen');
     expect(hudSource).toContain("this.onAct?.('resume');");
+  });
+});
+
+describe('a click outside an open screen tab closes the screen, as Back does (#844)', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const hud = readFileSync(new URL('../src/game/hud.ts', import.meta.url), 'utf8');
+  // every tab of the screen except the menu tab: items is the Practices tab, then the star map, the recipes, nourishment
+  // and the photos
+  const tabs = [...html.matchAll(/data-tab="(\w+)"/g)].map(m => m[1]).filter(t => t !== 'menu');
+  const outside = { screenTabShown: true, pressedOnBackdrop: true, onBackdrop: true, offsetX: 10, clientWidth: 800 };
+
+  it('the screen has the tabs the issue names, and the test covers each of them', () => {
+    expect(tabs).toEqual(expect.arrayContaining(['items', 'map', 'recipes', 'nourishment', 'photos']));
+  });
+
+  it('Practices (the items tab) closes on a click outside its card, on desktop and mobile alike', () => {
+    expect(tabs).toContain('items');
+    expect(backdropClosesScreen(outside)).toBe(true);
+  });
+
+  it.each(tabs)('%s: a click on the backdrop closes the screen', tab => {
+    expect(backdropClosesScreen({ ...outside, screenTabShown: tab !== 'menu' })).toBe(true);
+  });
+
+  it('does not fire on the menu tab, on the card (a click inside the tab), on the scrollbar, or on a drag', () => {
+    expect(backdropClosesScreen({ ...outside, screenTabShown: false })).toBe(false);
+    expect(backdropClosesScreen({ ...outside, onBackdrop: false })).toBe(false);
+    expect(backdropClosesScreen({ ...outside, offsetX: 805 })).toBe(false);
+    // a drag that starts in the card and ends on the backdrop fires a click on the overlay: the press was not on the backdrop
+    expect(backdropClosesScreen({ ...outside, pressedOnBackdrop: false })).toBe(false);
+  });
+
+  it('hud.ts closes the screen with the same action as Back, after the menu pages and before the pause card', () => {
+    expect(hud).toContain('backdropClosesScreen({ screenTabShown: this.screenOpen && !this.menuShown');
+    expect(hud).toContain('this.closeScreen(this.game);');
+    expect(hud.indexOf('backdropBacksOut({')).toBeLessThan(hud.indexOf('backdropClosesScreen({'));
+    expect(hud.indexOf('backdropClosesScreen({')).toBeLessThan(hud.indexOf('backdropResumes({'));
   });
 });
 

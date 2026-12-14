@@ -1,18 +1,19 @@
 // Builds a whole run's structure exactly like Game.newRun does, without three.js or the DOM.
 
+import type { RootsCurve } from '../src/content/tables/roots-mastery';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { ITEMS } from '../src/content/items';
-import { lucidDreamPoolItems } from '../src/content/items/luciddream';
+import { generationPoolItems } from '../src/content/items/generation-pools';
 import { ROOM_TEMPLATES } from '../src/content/rooms';
 import { RunRandom } from '../src/core/rng';
 import { ItemPools } from '../src/items/pool';
 import { carveFloor, createDungeonWorld, FIRST_FLOOR, FLOORS, pedestalSlots, planDungeon } from '../src/world/floor';
 
 /** Roots options as Game.newRun passes them (current generation, mastery 0, and the teaching layout by default). */
-export function buildRun(root: number, floors = FLOORS, beforeCarve?: (rr: RunRandom, pools: ItemPools) => void, carve: { mastery?: number; easyRoots?: boolean; difficulty?: number; generation?: number } = {}) {
+export function buildRun(root: number, floors = FLOORS, beforeCarve?: (rr: RunRandom, pools: ItemPools) => void, carve: { mastery?: number; rootsCurve?: RootsCurve; easyRoots?: boolean; difficulty?: number; generation?: number } = {}) {
   const rr = new RunRandom(root, carve.generation);
   const dungeon = planDungeon(rr);
-  const pools = new ItemPools(lucidDreamPoolItems(ITEMS, rr.genVersion));
+  const pools = new ItemPools(generationPoolItems(ITEMS, rr.genVersion));
   pools.reserve(pedestalSlots(dungeon), rr.fork('reserve'));
   const w = createDungeonWorld(rr, dungeon);
   beforeCarve?.(rr, pools);
@@ -24,6 +25,7 @@ export function buildRun(root: number, floors = FLOORS, beforeCarve?: (rr: RunRa
       pedestalItem: room => pools.reservedFor(String(room)) ?? null,
       enemies: ENEMY_BUDGET,
       mastery: carve.mastery,
+      rootsCurve: carve.rootsCurve,
       easyRoots: carve.easyRoots,
       difficulty: carve.difficulty,
     }));

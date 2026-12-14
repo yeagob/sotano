@@ -12,4 +12,4 @@ Part of [kinds of heart](README.md).
 - While you are hurt, walking into it heals one heart, as before. Under Stretch the magnet pulls it to you only while you are hurt, on the Roots and below: at full health it stays where it lies (issue [#555](https://github.com/yeagob/sotano/issues/555)).
 - Nothing happens when its health is spent: red health is the containers', and it is always recoverable.
 
-Code: `src/game/game.ts` (`collectHeart`, `collect`, `heartFitsNow`; `pushesHeart`, `pushHeart`, and the magnet in `pullPickups`), `src/entities/pickups.ts` (`Pickups.push`, `PUSH_SPEED`, `PUSH_FRICTION`, `PUSH_WAIT`). Tests: `tests/red-heart-push.test.ts`.
+Code: `src/game/game.ts` (`collectHeart`, `collect`, `heartFitsNow`; `pushesLoose`, `pushLoose` (shared with the parts a hand cannot take, [PARTS](../../projections/PARTS.md)), and the magnet in `pullPickups`), `src/entities/pickups.ts` (`Pickups.push`, `PUSH_SPEED`, `PUSH_FRICTION`, `PUSH_WAIT`). Tests: `tests/red-heart-push.test.ts`.

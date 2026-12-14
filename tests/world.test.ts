@@ -13,6 +13,7 @@ import { AIR, MAT } from '../src/content/materials';
 import { VoxelWorld } from '../src/world/world';
 import { Player } from '../src/entities/player';
 import type { Input } from '../src/input/input';
+import { ROOTS_CURVE_PROGRESSIVE, rootsRewards } from '../src/content/tables/roots-mastery';
 import { BASE_STATS } from '../src/core/stats';
 
 describe('room templates', () => {
@@ -121,7 +122,8 @@ describe('dungeon generation', () => {
         expect(f.pedestals.length).toBeGreaterThanOrEqual(1);
         // one key for a locked door, and about three for every four the chests ask
         const want = (f.doors.some(d => d.locked) ? 1 : 0) + Math.ceil(0.75 * f.chests.reduce((s, c) => s + c.keys, 0)) + (level(f.floor).tutorial ? 1 : 0);
-        expect(f.keys.length).toBeLessThanOrEqual(want);
+        if (f.floor === 0) expect(f.keys).toHaveLength(rootsRewards(0).keys);
+        else expect(f.keys.length).toBeLessThanOrEqual(want);
         expect(f.keys.length).toBeGreaterThanOrEqual(f.doors.some(d => d.locked) ? 1 : 0);
         // random floors are trees (one door fewer than rooms); Tree-of-Life floors join every touching pair
         const touching = f.plan.rooms.reduce((n, r) => n + Object.keys(r.links).length, 0) / 2;
@@ -329,11 +331,11 @@ describe('the roots: a fixed tutorial (owner, 2026-10-28)', () => {
     }
   });
 
-  it('at mastery 0 lays one key or one bomb as random rewards in its lesson rooms, never in the start, the treasure room or the way down', { timeout: 60000 }, () => {
+  it('at mastery 0 on the previous curve lays one key or one bomb as random rewards in its lesson rooms, never in the start, the treasure room or the way down', { timeout: 60000 }, () => {
     // REWARDS §2 (level 0): exactly one of a key or a bomb, the choice drawn per seed (floor/0/roots/oneof)
     const rooms = new Set<number>();
     for (let s = 1; s <= 40; s++) {
-      const f = buildRun(s * 13, 1).floors[0];
+      const f = buildRun(s * 13, 1, undefined, { rootsCurve: ROOTS_CURVE_PROGRESSIVE }).floors[0];
       const lesson = new Set(f.rooms.filter(r => r.type === 'normal').map(r => r.id));
       expect(f.keys.length + f.bombs.length, `key or bomb, seed ${s}`).toBe(1);
       for (const k of [...f.keys, ...f.bombs]) { expect(lesson.has(k.room), `seed ${s}`).toBe(true); rooms.add(k.room); }

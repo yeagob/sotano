@@ -41,6 +41,7 @@ export class IlluminationFinale {
   confirmed = false;
 
   get clock() { return this.t; }
+  get afterlightClock() { return this.pageStart === null ? null : this.t - this.pageStart; }
 
   constructor(start: number, private readonly platinum = false) {
     this.t = Math.max(CARD_AT, start);
@@ -87,12 +88,19 @@ export class IlluminationFinale {
     this.t += Math.max(0, dt);
     const f = this.pageStart === null ? finaleFrame(this.t) : afterlightFrame(this.t - this.pageStart);
     if (f.count > this.shown) {
-      for (let i = this.shown; i < f.count; i++) {
+      if (this.pageStart !== null) {
+        for (let i = this.shown; i < f.count; i++) this.engraving.children[i].classList.add('drawn');
+        this.engraving.setAttribute('data-beat', String(f.count));
+        for (const p of this.lines) {
+          p.classList.remove('drawn');
+          p.setAttribute('aria-hidden', 'true');
+        }
+      }
+      for (let i = this.pageStart === null ? this.shown : f.count - 1; i < f.count; i++) {
         const p = this.lines[i];
         p.classList.add('drawn');
         p.removeAttribute('aria-hidden');
       }
-      if (this.pageStart !== null) this.engraving.setAttribute('data-beat', String(f.count));
       this.shown = f.count;
       this.spoken.textContent = this.lines[this.shown - 1].textContent;
     }
@@ -111,6 +119,12 @@ export class IlluminationFinale {
       this.permitted = false;
       this.action.hidden = true;
       this.spoken.textContent = '';
+      while (this.lines.length < AFTERLIGHT_LINES.length) {
+        const p = document.createElement('p');
+        p.className = 'sun-finale__line';
+        this.lines.push(p);
+        this.action.before(p);
+      }
       for (let i = 0; i < this.lines.length; i++) {
         const p = this.lines[i];
         p.classList.remove('drawn');

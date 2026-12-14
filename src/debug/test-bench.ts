@@ -61,6 +61,7 @@ export interface BenchGame {
   debugSkyFloor(k: number): boolean;
   debugZone(zone: OuterZone): boolean;
   debugZoneDirection?(zone: OuterZone): 'east' | 'south' | 'west' | 'north' | undefined;
+  debugBranches(): boolean;
   refillSpirit(): void;
   give(id: string): void;
   grant(id: string): boolean;
@@ -114,6 +115,10 @@ export class TestBench {
 
   /** Stands the player on a secret zone of the Outer Void (OUTER_ZONES); false when the game refuses. */
   zone(z: OuterZone): boolean { this.game.markDebugCommand?.(); return this.game.debugZone(z); }
+
+  /** Stands the player at the centre of the giant tree's branch floor (issue #891), by the zones' path; false when the
+   *  game refuses. */
+  branches(): boolean { this.game.markDebugCommand?.(); return this.game.debugBranches(); }
 
   refillSpirit() { this.game.markDebugCommand?.(); this.game.refillSpirit(); }
 

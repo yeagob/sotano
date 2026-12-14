@@ -6,7 +6,7 @@
 // Pure: the game calls these and places what they return.
 
 import type { Rng, RunRandom } from '../core/rng';
-import { EXTRA_PRACTICE_BAND, fixedPracticeAt, rootsRewards } from '../content/tables/roots-mastery';
+import { EXTRA_PRACTICE_BAND, fixedPracticeAt, rootsRewards, type RootsCurve } from '../content/tables/roots-mastery';
 import type { ItemPools } from '../items/pool';
 
 /** A spot of floor 0 that holds a practice: the block's cell (`FloorResult.practices` and `altar`). */
@@ -40,12 +40,12 @@ export function rootsFork(rr: RunRandom, ...path: (string | number)[]): Rng {
  * The extra practices (band ★ to ★★★, path `practice/<i>`) and the altar, if the level has one (band from the table,
  * path `altar`). Floor 0's carving says where they stand; this says what they are in order.
  */
-export function rootsSites(f: { readonly practices: readonly RootsSpot[]; readonly altar: RootsSpot | null }, level: number): RootsSite[] {
+export function rootsSites(f: { readonly practices: readonly RootsSpot[]; readonly altar: RootsSpot | null }, level: number, curve?: RootsCurve): RootsSite[] {
   const sites: RootsSite[] = f.practices.map((spot, i) => ({
     key: spotKey(spot), spot, path: ['practice', i], band: [EXTRA_PRACTICE_BAND.min, EXTRA_PRACTICE_BAND.max],
-    fixed: fixedPracticeAt(i, level),
+    fixed: fixedPracticeAt(i, level, curve),
   }));
-  const altar = rootsRewards(level).altar;
+  const altar = rootsRewards(level, curve).altar;
   if (f.altar && altar) sites.push({ key: spotKey(f.altar), spot: f.altar, path: ['altar'], band: [altar.min, altar.max], fixed: null });
   return sites;
 }
@@ -67,9 +67,10 @@ export function drawRootsItems(
   f: { readonly practices: readonly RootsSpot[]; readonly altar: RootsSpot | null },
   level: number,
   drawn: Set<string> = new Set(),
+  curve?: RootsCurve,
 ): Map<string, string> {
   const out = new Map<string, string>();
-  const sites = rootsSites(f, level);
+  const sites = rootsSites(f, level, curve);
   for (const site of sites) if (site.fixed) drawn.add(site.fixed);
   for (const site of sites) out.set(site.key, site.fixed ?? drawRootsPractice(pools, rootsFork(rr, ...site.path), site.band, drawn));
   return out;

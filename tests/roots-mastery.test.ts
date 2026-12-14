@@ -7,12 +7,12 @@ import { EN } from '../src/i18n/locales/en';
 import { ES } from '../src/i18n/locales/es';
 import { CRATE_DROP, CRATE_DROP_MIN } from '../src/content/tables/crates';
 import {
-  CRATE_CHANCE_CAP, EXTRA_PRACTICE_BAND, MASTERY_MAX, clampLevel, gainsAt, rootsCrateChance, rootsRewards,
+  CRATE_CHANCE_CAP, EXTRA_PRACTICE_BAND, MASTERY_MAX, ROOTS_CURVE_PROGRESSIVE, clampLevel, gainsAt, rootsCrateChance, rootsRewards,
   type RootsRewards,
 } from '../src/content/tables/roots-mastery';
 
 const LEVELS = Array.from({ length: MASTERY_MAX + 1 }, (_, i) => i);
-const at = (level: number) => rootsRewards(level);
+const at = (level: number) => rootsRewards(level, ROOTS_CURVE_PROGRESSIVE);
 
 /** The level's table without its `level` field: the shape every spot check compares. */
 const shape = ({ level: _level, ...rest }: RootsRewards) => rest;
@@ -37,8 +37,8 @@ describe('level 0 (REWARDS §2: poorer than today, nothing extra)', () => {
   });
 
   it('crates give 2 to 6 % of the time (five times lower than the floor\'s 10 to 30 %)', () => {
-    expect(rootsCrateChance(CRATE_DROP_MIN, 0)).toBeCloseTo(0.02, 10);
-    expect(rootsCrateChance(CRATE_DROP, 0)).toBeCloseTo(0.06, 10);
+    expect(rootsCrateChance(CRATE_DROP_MIN, 0, ROOTS_CURVE_PROGRESSIVE)).toBeCloseTo(0.02, 10);
+    expect(rootsCrateChance(CRATE_DROP, 0, ROOTS_CURVE_PROGRESSIVE)).toBeCloseTo(0.06, 10);
   });
 
   it('has no gain line', () => {
@@ -46,81 +46,45 @@ describe('level 0 (REWARDS §2: poorer than today, nothing extra)', () => {
   });
 });
 
-describe('spot values (REWARDS §2 at-a-glance and the rows)', () => {
-  it('level 5: a key, a bomb, a red heart, one free chest, crates 4 to 12 %', () => {
+describe('spot values (REWARDS §2 at-a-glance and the rows, the curve of issue #902)', () => {
+  it('level 5: a key, a bomb, a red heart, one free chest, crates 4 to 13 %', () => {
     expect(shape(at(5))).toEqual({
       oneOfKeyOrBomb: false, keys: 1, bombs: 1, hearts: ['red'], freeChests: 1,
-      chestDraws: { min: 1, max: 3 }, crateFactor: 0.4, extraPractices: 0, altar: null, secondSanctuary: false, rootsCall: false,
+      chestDraws: { min: 1, max: 3 }, crateFactor: 0.43, extraPractices: 0, altar: null, secondSanctuary: false, rootsCall: false,
     });
-    expect(rootsCrateChance(CRATE_DROP_MIN, 5)).toBeCloseTo(0.04, 10);
-    expect(rootsCrateChance(CRATE_DROP, 5)).toBeCloseTo(0.12, 10);
+    expect(rootsCrateChance(CRATE_DROP_MIN, 5)).toBeCloseTo(0.043, 10);
+    expect(rootsCrateChance(CRATE_DROP, 5)).toBeCloseTo(0.129, 10);
   });
 
-  it('level 10: two keys, two bombs, red and blue hearts, one free chest, one extra practice', () => {
+  it('level 10: two keys, one bomb, red, blue and stone hearts, two free chests, one extra practice', () => {
     const r = at(10);
     expect([r.keys, r.bombs, r.hearts, r.freeChests, r.extraPractices, r.crateFactor])
-      .toEqual([2, 2, ['red', 'blue'], 1, 1, 0.5]);
+      .toEqual([2, 1, ['red', 'blue', 'stone'], 2, 1, 0.65]);
   });
 
-  it('level 15: three keys, two bombs, red, blue and stone hearts, two free chests, crates 7 to 21 %', () => {
-    const r = at(15);
-    expect([r.keys, r.bombs, r.hearts, r.freeChests, r.extraPractices]).toEqual([3, 2, ['red', 'blue', 'stone'], 2, 1]);
-    expect(rootsCrateChance(CRATE_DROP, 15)).toBeCloseTo(0.21, 10);
-  });
-
-  it('level 22: four keys, three bombs, five hearts, three free chests, crates 9 to 27 %', () => {
-    const r = at(22);
-    expect([r.keys, r.bombs, r.hearts.length, r.freeChests, r.extraPractices]).toEqual([4, 3, 5, 3, 1]);
-    expect(r.hearts).toEqual(['red', 'blue', 'stone', 'red', 'blood']);
-    expect(rootsCrateChance(CRATE_DROP, 22)).toBeCloseTo(0.27, 10);
-  });
-
-  it('level 25: as 22 with four free chests, crates 10 to 30 % (as every other floor), two extra practices', () => {
-    const r = at(25);
-    expect([r.keys, r.bombs, r.freeChests, r.extraPractices, r.crateFactor]).toEqual([4, 3, 4, 2, 1.0]);
-    expect(rootsCrateChance(CRATE_DROP_MIN, 25)).toBeCloseTo(0.1, 10);
-    expect(rootsCrateChance(CRATE_DROP, 25)).toBeCloseTo(0.3, 10);
-  });
-
-  it('level 36: five keys, four bombs, eight hearts, six free chests of two to four draws, crates 13 to 39 %', () => {
+  it('level 36: four keys, three bombs, six hearts, four free chests of two to four draws, crates 13 to 38 %', () => {
     const r = at(36);
-    expect([r.keys, r.bombs, r.hearts.length, r.freeChests, r.extraPractices]).toEqual([5, 4, 8, 6, 3]);
-    expect(r.hearts).toEqual(['red', 'blue', 'stone', 'red', 'blood', 'star', 'blue', 'black']);
+    expect([r.keys, r.bombs, r.hearts.length, r.freeChests, r.extraPractices, r.crateFactor]).toEqual([4, 3, 6, 4, 3, 1.26]);
+    expect(r.hearts).toEqual(['red', 'blue', 'stone', 'red', 'blood', 'star']);
     expect(r.chestDraws).toEqual({ min: 2, max: 4 });
-    expect(rootsCrateChance(CRATE_DROP_MIN, 36)).toBeCloseTo(0.13, 10);
-    expect(rootsCrateChance(CRATE_DROP, 36)).toBeCloseTo(0.39, 10);
   });
 
-  it('level 40: six keys, five bombs, ten hearts (one star, two blood), six free chests, crates 13 to 39 %', () => {
-    const r = at(40);
-    expect(shape(r)).toEqual({
-      oneOfKeyOrBomb: false, keys: 6, bombs: 5,
-      hearts: ['red', 'blue', 'stone', 'red', 'blood', 'star', 'blue', 'black', 'stone', 'blood'],
-      freeChests: 6, chestDraws: { min: 2, max: 4 }, crateFactor: 1.3, extraPractices: 3, altar: null, secondSanctuary: false, rootsCall: false,
-    });
-    expect(rootsCrateChance(CRATE_DROP_MIN, 40)).toBeCloseTo(0.13, 10);
-    expect(rootsCrateChance(CRATE_DROP, 40)).toBeCloseTo(0.39, 10);
-  });
-
-  it('level 50: six keys, five bombs, ten hearts, six free chests, crates 15 to 45 %, three extra practices', () => {
-    const r = at(50);
-    expect([r.keys, r.bombs, r.hearts.length, r.freeChests, r.extraPractices, r.altar]).toEqual([6, 5, 10, 6, 3, null]);
-    expect(r.crateFactor).toBe(1.5);
+  it('level 60: five keys, four bombs, nine hearts, five free chests, crates 16 to 49 %, the call', () => {
+    const r = at(60);
+    expect([r.keys, r.bombs, r.hearts.length, r.freeChests, r.extraPractices, r.crateFactor, r.altar]).toEqual([5, 4, 9, 5, 3, 1.63, null]);
     expect(r.rootsCall).toBe(true);
-    expect(rootsCrateChance(CRATE_DROP_MIN, 50)).toBeCloseTo(0.15, 10);
-    expect(rootsCrateChance(CRATE_DROP, 50)).toBeCloseTo(0.45, 10);
   });
 
-  it('level 100: six keys, five bombs, eleven hearts, six free chests of three to five draws, crates 25 to 75 %, an altar up to four stars, a second Sanctuary', () => {
+  it('level 100: six keys, five bombs, eleven hearts, six free chests of three to five draws, crates 20 to 60 %, an altar up to four stars, a second Sanctuary', () => {
     const r = at(100);
     expect(shape(r)).toEqual({
       oneOfKeyOrBomb: false, keys: 6, bombs: 5,
       hearts: ['red', 'blue', 'stone', 'red', 'blood', 'star', 'blue', 'black', 'stone', 'blood', 'red'],
-      freeChests: 6, chestDraws: { min: 3, max: 5 }, crateFactor: 2.5, extraPractices: 3,
+      freeChests: 6, chestDraws: { min: 3, max: 5 }, crateFactor: 2, extraPractices: 3,
       altar: { min: 2, max: 4 }, secondSanctuary: true, rootsCall: true,
     });
-    expect(rootsCrateChance(CRATE_DROP_MIN, 100)).toBeCloseTo(0.25, 10);
-    expect(rootsCrateChance(CRATE_DROP, 100)).toBe(CRATE_CHANCE_CAP);
+    expect(rootsCrateChance(CRATE_DROP_MIN, 100)).toBeCloseTo(0.2, 10);
+    expect(rootsCrateChance(CRATE_DROP, 100)).toBeCloseTo(0.6, 10);
   });
 
   it('the altar rises at 80 with stars 1 to 3, and its band moves to 2 to 4 at 90', () => {
@@ -130,14 +94,6 @@ describe('spot values (REWARDS §2 at-a-glance and the rows)', () => {
     expect(at(90).altar).toEqual({ min: 2, max: 4 });
   });
 
-  it('the crate factor stays 1.3 from 34 to 40, then grows by 0.02 a level: 1.32 at 41, 1.5 at 50, 2.5 at 100', () => {
-    expect(at(34).crateFactor).toBe(1.3);
-    expect(at(40).crateFactor).toBe(1.3);
-    expect(at(41).crateFactor).toBe(1.32);
-    expect(at(50).crateFactor).toBe(1.5);
-    expect(at(100).crateFactor).toBe(2.5);
-  });
-
   it('the free chests draw one to three, two to four from level 33 and three to five from level 70', () => {
     expect(at(32).chestDraws).toEqual({ min: 1, max: 3 });
     expect(at(33).chestDraws).toEqual({ min: 2, max: 4 });
@@ -145,18 +101,10 @@ describe('spot values (REWARDS §2 at-a-glance and the rows)', () => {
     expect(at(70).chestDraws).toEqual({ min: 3, max: 5 });
   });
 
-  it('the hearts follow REWARDS §2: the steps of 37 to 40 and the third red heart at 60', () => {
-    expect(at(36).hearts.length).toBe(8);
-    expect(at(39).hearts.slice(8)).toEqual(['stone']);
-    expect(at(40).hearts.slice(8)).toEqual(['stone', 'blood']);
-    expect(at(59).hearts.length).toBe(10);
-    expect(at(60).hearts.slice(10)).toEqual(['red']);
-  });
-
   it('only one star heart is ever laid (owner, 2026-11-12): the second star step gives a second blood heart', () => {
     for (const L of LEVELS) expect(at(L).hearts.filter(h => h === 'star').length, `level ${L}`).toBeLessThanOrEqual(1);
-    expect(at(26).hearts).toContain('star');
-    expect(at(40).hearts.filter(h => h === 'blood')).toHaveLength(2);
+    expect(at(28).hearts).toContain('star');
+    expect(at(100).hearts.filter(h => h === 'blood')).toHaveLength(2);
   });
 });
 
@@ -172,7 +120,7 @@ describe('monotonic (every level keeps every step of the level below)', () => {
       expect(b.chestDraws.min, `draws min at ${L + 1}`).toBeGreaterThanOrEqual(a.chestDraws.min);
       expect(b.chestDraws.max, `draws max at ${L + 1}`).toBeGreaterThanOrEqual(a.chestDraws.max);
       expect(b.crateFactor, `crate factor at ${L + 1}`).toBeGreaterThanOrEqual(a.crateFactor);
-      expect(rootsCrateChance(CRATE_DROP, L + 1), `crate chance at ${L + 1}`).toBeGreaterThanOrEqual(rootsCrateChance(CRATE_DROP, L));
+      expect(rootsCrateChance(CRATE_DROP, L + 1, ROOTS_CURVE_PROGRESSIVE), `crate chance at ${L + 1}`).toBeGreaterThanOrEqual(rootsCrateChance(CRATE_DROP, L, ROOTS_CURVE_PROGRESSIVE));
       expect(b.altar?.min ?? 0, `altar min at ${L + 1}`).toBeGreaterThanOrEqual(a.altar?.min ?? 0);
       expect(b.altar?.max ?? 0, `altar max at ${L + 1}`).toBeGreaterThanOrEqual(a.altar?.max ?? 0);
       expect(Number(b.secondSanctuary), `second Sanctuary at ${L + 1}`).toBeGreaterThanOrEqual(Number(a.secondSanctuary));
@@ -212,7 +160,7 @@ describe('bounded (REWARDS §6)', () => {
   });
 
   it('the crate chance never exceeds the cap, even at the top of the floor\'s range and level 100', () => {
-    expect(rootsCrateChance(CRATE_DROP, 100)).toBe(0.75);
+    expect(rootsCrateChance(CRATE_DROP, 100)).toBeLessThanOrEqual(CRATE_CHANCE_CAP);
     expect(rootsCrateChance(1, 100)).toBe(0.75);
   });
 
@@ -246,8 +194,15 @@ describe('the Sanctuary chest and the way-down pedestal stay as they are', () =>
 });
 
 describe('gainsAt (REWARDS §7: one named line for each step)', () => {
-  it('every level from 1 to 40 names exactly one step, but 30, which adds the Book of Secrets to its crate step', () => {
-    for (let L = 1; L <= 40; L++) expect(gainsAt(L), `level ${L}`).toHaveLength(L === 30 ? 2 : 1);
+  it('returns to announcing crate gains from level 5 through 10', () => {
+    for (let L = 5; L <= 10; L++) expect(gainsAt(L).map(g => g.key), `level ${L}`).toContain('mastery.gain.crates');
+  });
+
+  it('a level from 5 names a line exactly when its table differs from the level below', () => {
+    for (const L of LEVELS.slice(5)) {
+      const changed = JSON.stringify(shape(at(L))) !== JSON.stringify(shape(at(L - 1)));
+      expect(gainsAt(L).length > 0, `level ${L}`).toBe(changed);
+    }
   });
 
   it('level 30 names the Book of Secrets (the Recipe Book) first and the crate step last', () => {
@@ -255,44 +210,30 @@ describe('gainsAt (REWARDS §7: one named line for each step)', () => {
     expect(at(30).extraPractices).toBe(3);
     expect(gainsAt(30)).toEqual([
       { key: 'mastery.gain.recipeBook', params: { n: 3 } },
-      { key: 'mastery.gain.crates', params: { lo: 12, hi: 36 } },
+      { key: 'mastery.gain.crates', params: { lo: 11, hi: 34 } },
     ]);
   });
 
-  it('every level from 41 to 100 names at least the crate step, the factor growing every level', () => {
-    for (let L = 41; L <= 100; L++) {
-      expect(gainsAt(L).map(g => g.key), `level ${L}`).toContain('mastery.gain.crates');
-    }
-  });
-
   it('names the steps of the table at the levels the table gives them', () => {
-    expect(gainsAt(1)).toEqual([{ key: 'mastery.gain.both', params: {} }]);
-    expect(gainsAt(3)).toEqual([{ key: 'mastery.gain.heart.red', params: {} }]);
-    expect(gainsAt(4)).toEqual([{ key: 'mastery.gain.chest', params: { n: 1 } }]);
-    expect(gainsAt(6)).toEqual([{ key: 'mastery.gain.key', params: { n: 2 } }]);
-    expect(gainsAt(9)).toEqual([{ key: 'mastery.gain.bomb', params: { n: 2 } }]);
-    expect(gainsAt(10)).toEqual([{ key: 'mastery.gain.practice', params: { n: 1, stars: 3 } }]);
-    expect(gainsAt(25)).toEqual([{ key: 'mastery.gain.practice', params: { n: 2, stars: 3 } }]);
-    expect(gainsAt(33)).toEqual([{ key: 'mastery.gain.chestDraws', params: {} }]);
-    expect(gainsAt(36)).toEqual([{ key: 'mastery.gain.heart.black', params: {} }]);
-  });
-
-  it('names the steps of levels 37 to 40: a sixth key, a fifth bomb, a second stone and a second blood heart', () => {
-    expect(gainsAt(37)).toEqual([{ key: 'mastery.gain.key', params: { n: 6 } }]);
-    expect(gainsAt(38)).toEqual([{ key: 'mastery.gain.bomb', params: { n: 5 } }]);
-    expect(gainsAt(39)).toEqual([{ key: 'mastery.gain.heartAgain.stone', params: {} }]);
-    expect(gainsAt(40)).toEqual([{ key: 'mastery.gain.heartAgain.blood', params: {} }]);
+    for (const L of [0, 1, 2, 3, 4]) expect(gainsAt(L)).toEqual([]);
+    expect(gainsAt(10).map(g => g.key)).toEqual([
+      'mastery.gain.key', 'mastery.gain.heart.stone', 'mastery.gain.chest', 'mastery.gain.practice', 'mastery.gain.crates',
+    ]);
+    expect(gainsAt(10)[3]).toEqual({ key: 'mastery.gain.practice', params: { n: 1, stars: 3 } });
+    expect(gainsAt(25)[0]).toEqual({ key: 'mastery.gain.practice', params: { n: 2, stars: 3 } });
+    expect(gainsAt(33)[0]).toEqual({ key: 'mastery.gain.chestDraws', params: {} });
+    expect(gainsAt(36).map(g => g.key)).toEqual(['mastery.gain.key', 'mastery.gain.chest', 'mastery.gain.crates']);
+    expect(gainsAt(46)[0]).toEqual({ key: 'mastery.gain.heart.black', params: {} });
   });
 
   it('a heart of a kind the Roots already lay gets the "again" line; a first heart of its kind gets the first-time line', () => {
-    expect(gainsAt(7)).toEqual([{ key: 'mastery.gain.heart.blue', params: {} }]);
-    expect(gainsAt(16)).toEqual([{ key: 'mastery.gain.heartAgain.red', params: {} }]);
-    expect(gainsAt(26)).toEqual([{ key: 'mastery.gain.heart.star', params: {} }]);
-    expect(gainsAt(32)).toEqual([{ key: 'mastery.gain.heartAgain.blue', params: {} }]);
-    expect(gainsAt(60)).toEqual(expect.arrayContaining([
-      { key: 'mastery.gain.heartAgain.red', params: {} },
-      { key: 'mastery.gain.crates', params: { lo: 17, hi: 51 } },
-    ]));
+    expect(gainsAt(6)[0]).toEqual({ key: 'mastery.gain.heart.blue', params: {} });
+    expect(gainsAt(15)[0]).toEqual({ key: 'mastery.gain.heartAgain.red', params: {} });
+    expect(gainsAt(28).map(g => g.key)).toContain('mastery.gain.heart.star');
+    expect(gainsAt(37)).toEqual([
+      { key: 'mastery.gain.heartAgain.blue', params: {} },
+      { key: 'mastery.gain.crates', params: { lo: 13, hi: 38 } },
+    ]);
   });
 
   it('names no step above the cap: level 101 and beyond give no line, level 100 still gives its own', () => {
@@ -302,22 +243,22 @@ describe('gainsAt (REWARDS §7: one named line for each step)', () => {
   });
 
   it('gives the crate line with its percentages at the levels the factor moves', () => {
-    expect(gainsAt(2)).toEqual([{ key: 'mastery.gain.crates', params: { lo: 3, hi: 9 } }]);
+    expect(gainsAt(5)).toEqual([{ key: 'mastery.gain.crates', params: { lo: 4, hi: 13 } }]);
     expect(gainsAt(100)).toEqual(expect.arrayContaining([
-      { key: 'mastery.gain.crates', params: { lo: 25, hi: 75 } },
+      { key: 'mastery.gain.crates', params: { lo: 20, hi: 60 } },
       { key: 'mastery.gain.sanctuary', params: {} },
     ]));
   });
 
   it('gives two lines when a level has two changes, the named step first and the crate line last', () => {
-    // factor 2.1 at 80 and 2.3 at 90 (1.3 + 0.02 × (level − 40))
+    // factor 1.85 at 80 and 1.93 at 90 (0.2 + 1.8 × the curve)
     expect(gainsAt(80)).toEqual([
       { key: 'mastery.gain.altar', params: { stars: 3 } },
-      { key: 'mastery.gain.crates', params: { lo: 21, hi: 63 } },
+      { key: 'mastery.gain.crates', params: { lo: 19, hi: 56 } },
     ]);
     expect(gainsAt(90)).toEqual([
       { key: 'mastery.gain.altarBest', params: { stars: 4 } },
-      { key: 'mastery.gain.crates', params: { lo: 23, hi: 69 } },
+      { key: 'mastery.gain.crates', params: { lo: 19, hi: 58 } },
     ]);
   });
 

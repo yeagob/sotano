@@ -1,4 +1,5 @@
 import { CardinalJourney } from '../audio/cardinal-journey';
+import { FootstepPace, footstepUnder } from '../audio/footsteps';
 import { SHARK_LANES, isMarine, marineSlot, validMarineSlot } from './marine-habitats';
 // The game loop: ties together the stacked dungeon, player, intentions, loose cubes, bombs,
 // doors, pickups, projections (enemies), items and rendering. Rule of thumb for this file:
@@ -108,7 +109,7 @@ import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateCho
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
-import { DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
+import { CUBE_HIT_SPEED, DEBRIS_SIZE, DebrisSystem } from '../physics/debris';
 import { RAPPORT_MIN_SPEED, RAPPORT_PULSE_PERIOD, rapportFlight } from '../physics/rapport-charge';
 import { raycastVoxels, type VoxelHit } from '../physics/raycast';
 import { CEREMONY, ChakraCeremony, kundaliniSpot, mapPose, SERPENT_DROP_HEIGHT, type CeremonyCue, type Pose } from './chakra-ceremony';
@@ -146,7 +147,7 @@ import { MasteryStone } from '../render/mastery-stone';
 import { ChakraWall, chakraWallBlocks } from '../render/chakra-wall';
 import { boardPx, nearestPrint, PhotoBoard, photoBoardPx } from '../render/photo-board';
 import { capturePhoto } from '../render/photo-capture';
-import { clampZoom, keyRefusal, keyOpensPhoto, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
+import { cameraLedState, clampZoom, keyRefusal, keyOpensPhoto, rechargeOnZoneChange, photoBoardBlocks, photoBoardMount, photoId, PhotoAlbum, polaroidGranted, polaroidSpot, POLAROID_ITEM, tollOpensPhoto, ZOOM_STEP, zoomedFov, type PhotoReason } from './polaroid';
 import { photoAfterDelete } from './photos-view';
 import { VIEW_ZOOM_REPEAT_S } from './photo-viewer';
 import { dataUrlBlob, photoFileName, pngOf, sharePhoto } from './photo-share';
@@ -165,16 +166,16 @@ import { JOURNEY_ANCHOR, JOURNEY_ID, OUTER_LANDMARK_KEYS, outerChestAnchors, out
 import type { DuneFooting } from '../physics/sand-travel';
 import { outerLandmarkFactoryForRun, supportsOuterLandmarks } from '../world/outer-landmark-content';
 import { outerDrawableItems, validateOuterRewardPickups } from './outer-landmark-rewards';
-import { carveStairNow, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
+import { ascentOf, carveStairNow, NEW_RUN_ASCENT, STAIR_START_FLOOR, SURFACE_ARRIVAL } from '../world/staircase';
 import type { VoxelSpace } from '../world/space';
 import { CHUNK, type VoxelWorld } from '../world/world';
 import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '../world/outer-zones';
 import { ElementSim } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
 import { GROUND } from '../world/grid';
-import { BALL_R } from '../world/branches';
+import { BALL_R, BRANCH_PRACTICES } from '../world/branches';
 import { SKY_AXIS } from '../sky/floors/tree';
-import { skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
+import { roundMapCovers, skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
 import { HabitatLife, SLAIN } from './habitat-life';
 import { biomeTerrainOf, planStory, storyProbe, type BiomeTerrain } from '../world/habitats';
 import { TREE_HABITATS } from '../content/creatures/habitats';
@@ -205,10 +206,11 @@ import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTIO
 import { BESTIARY_ACHIEVEMENT } from '../content/achievements';
 import { CHAKRAS, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, CHAKRAS_ALL_IN_RUN_ACHIEVEMENT, KUNDALINI_ITEM, chakrasActiveComplete, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, seenId } from './completion';
-import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT, lucidDreamPoolItems } from '../content/items/luciddream';
+import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
+import { generationPoolItems } from '../content/items/generation-pools';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
-import { clampLevel, CRATE_CHANCE_CAP, rootsRewards } from '../content/tables/roots-mastery';
+import { clampLevel, CRATE_CHANCE_CAP, ROOTS_CURVE, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
@@ -289,7 +291,7 @@ import { music } from '../audio/music';
 import { OuterEpicCue, portWaterColumn, wormBattle } from '../audio/outer-epic';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
-import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
+import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
 import { frightenProjection } from '../core/fear';
 import { FreezeSpheres, SPHERE_FREEZE, sphereRadius, type SphereTarget } from '../combat/freeze-sphere';
@@ -404,9 +406,6 @@ const DROWN_GAP = 1.5;
 const BURNING_LANDING_S = 6;
 /** Breath refills this many times faster than it drains. */
 const BREATH_REFILL = 4;
-
-/** A loose cube must fly at least this fast (blocks/s) to hurt a projection it hits. */
-const CUBE_HIT_SPEED = 4;
 
 /** A thrown block that hits a projection shoves it along the impact by this much velocity (blocks/s), at the throw's
  *  base speed; a faster throw shoves harder, between half and one and a half times. It rides the projection's own walk
@@ -865,6 +864,7 @@ export class Game {
   readonly sandFall = new SandFall();
   private wormCutFxAt = -Infinity;
   private sandSettleFxAt = -Infinity;
+  private readonly footstepPace = new FootstepPace();
   private duneFxAt = -Infinity;
   private readonly solidBreath = new SolidBreath();
   /** The run held the six branch practices at once (the achievement's moment, emitted once a run). */
@@ -910,6 +910,10 @@ export class Game {
   private runId = '';
   private playStart = 0;
   private startInputs: Omit<GenInputs, 'seed'> = { mastery: 0, difficulty: 1, rootsPage: 1, echoFloor: null, echoKept: null, staircase: false };
+  /** The run carves the corner staircase and its walkway (a run saved before issue #900). */
+  private cornerAscent(): boolean { return this.startInputs.staircase && ascentOf(this.startInputs.ascent) === 'corner'; }
+  /** The run carves the heart well under the giant tree's centre (issue #900). */
+  private heartAscent(): boolean { return this.startInputs.staircase && ascentOf(this.startInputs.ascent) === 'heart'; }
   private runDebug = false;
   /** A resumed run's saved generation inputs (RUN-SAVE §6.1), read by `begin` and `carve` in place of the record; null
    *  for a fresh run. */
@@ -953,6 +957,8 @@ export class Game {
   /** Where the board hangs (photoBoardMount), for a shot's point on the wall to find its print (#500). */
   private photoMount: { x: number; y: number; w: number; h: number } | null = null;
   private photoSpent = new Set<number>();
+  /** The outer zone of the last frame of this run, for the camera's recharge on a change of biome (issue #899); undefined until the first frame, so a run that opens in a zone recharges nothing. */
+  private photoZone: string | undefined = undefined;
   /** The full-screen photo's zoom keys repeat while held: the seconds until the next step (issue #529). */
   private viewZoomT = 0;
   /** The camera out: the floor, why it opened, and its zoom (1 is the player's own view; polaroid.ts ZOOM_MIN..ZOOM_MAX). */
@@ -1176,7 +1182,7 @@ export class Game {
     this.dungeon = planDungeon(this.rng);
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    this.pools = new ItemPools(lucidDreamPoolItems(outerDrawableItems(PLAYABLE_ITEMS, outerFactory !== undefined), genVersion));
+    this.pools = new ItemPools(generationPoolItems(outerDrawableItems(PLAYABLE_ITEMS, outerFactory !== undefined), genVersion));
     // reserve every pedestal of every floor now (boss rooms included), in (floor, room) order
     this.pools.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
     this.chunks?.dispose();
@@ -1210,6 +1216,7 @@ export class Game {
     this.photoBlocks = [];
     this.photoMount = null;
     this.photoSpent.clear();
+    this.photoZone = undefined;
     this.leavePhoto();
     // the walls exist before floor 0 is carved: the page the run starts on decides its layout (EASY-LAYOUT §7)
     this.roots = openRoots(sandbox !== null, {
@@ -1224,9 +1231,13 @@ export class Game {
     this.runDebug = !sandbox && (this.runMasteryDebug || (!resume && this.debugRootsPage !== null));
     this.startInputs = {
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
+      // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
+      rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
+      // the ascent the staircase carves (issue #900): the heart well for a new run, its own for a resumed run
+      ascent: resume ? ascentOf(resume.ascent) : NEW_RUN_ASCENT,
     };
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
@@ -1238,7 +1249,7 @@ export class Game {
     // tree's stories, the staircase) is never logged. The sandbox and the lab are not saved, so they keep it off.
     if (!sandbox) this.dw.enableLog();
     // the giant tree grows once per run above the surface, from its own fork (docs/architecture/RNG.md)
-    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.startInputs.staircase, this.rng.genVersion);
+    this.tree = new GiantTree(this.dw, SURFACE_Y, i => this.rng.fork('tree', i), () => this.cornerAscent(), this.rng.genVersion, () => this.heartAscent());
     this.habitats = new HabitatLife({
       spawn: (flock, k, area, x, y, z, scale, tags) => this.spawnHabitatMember(flock, k, area, x, y, z, scale, tags),
       remove: e => this.removeHabitatMember(e),
@@ -1363,15 +1374,16 @@ export class Game {
         for (let x = r.x0 - 1; x <= r.x0 + r.w; x++) this.elements.wake(x, y, z);
     } else this.carve(FIRST_FLOOR);
     // the staircase, once the Shadow is overcome: carved from floor 0 up to the surface in every later run (issue #450)
-    if (!box && this.startInputs.staircase) carveStairNow(this.dw, [...this.floors.values()], STAIR_START_FLOOR);
+    if (!box && this.startInputs.staircase) carveStairNow(this.dw, [...this.floors.values()], STAIR_START_FLOOR, ascentOf(this.startInputs.ascent));
     // the Roots' practices are drawn now, after every pedestal of every floor has been reserved (REWARDS §4); they never
     // mark an item taken (roots-draws.ts)
     const roots0 = this.floors.get(FIRST_FLOOR);
     this.rootsDrawn = new Set();
     this.rootsGuards.clear();
     this.rootsHearts = 0;
-    const rootsItems = roots0 ? drawRootsItems(this.pools, this.rng, roots0, this.runMastery, this.rootsDrawn) : new Map<string, string>();
-    this.rootsSpots = roots0 ? rootsSites(roots0, this.runMastery).map(site => ({ site, item: rootsItems.get(site.key) ?? null, again: 0, pickup: null })) : [];
+    const rootsCurve = rootsCurveOf(this.startInputs.rootsCurve);
+    const rootsItems = roots0 ? drawRootsItems(this.pools, this.rng, roots0, this.runMastery, this.rootsDrawn, rootsCurve) : new Map<string, string>();
+    this.rootsSpots = roots0 ? rootsSites(roots0, this.runMastery, rootsCurve).map(site => ({ site, item: rootsItems.get(site.key) ?? null, again: 0, pickup: null })) : [];
     this.activate(k);
     if (!box) {
       this.registerOuterChests();
@@ -1996,6 +2008,7 @@ export class Game {
       echoFloor: this.resumeInputs ? this.resumeInputs.echoFloor ?? undefined : this.keeper.fade,
       // the Roots' mastery level, read once at run start (REWARDS §4-§6); only floor 0 reads it
       mastery: this.runMastery,
+      rootsCurve: rootsCurveOf(this.startInputs.rootsCurve),
       // the global difficulty (#352): more projections in each room above level 0, on the room's own roster fork
       difficulty: this.runDifficulty,
     });
@@ -2032,6 +2045,12 @@ export class Game {
       const { x, y, z } = f.kitchen;
       this.kitchens.set(this.world.idx(x, y, z), newKitchen());
       this.kitchenViews.add(x, y, z, this.rng.genVersion === 50);
+    }
+    // the extra station of generation 61 and later (issue #853): registered like the guaranteed one of its type
+    if (f.extra) {
+      const { kind, x, y, z } = f.extra;
+      if (kind === 'laboratory') { this.labs.set(this.world.idx(x, y, z), newAlembic()); this.alembicViews.add(x, y, z, false); }
+      else { this.kitchens.set(this.world.idx(x, y, z), newKitchen()); this.kitchenViews.add(x, y, z, false); }
     }
     // template elements (pools, braziers) are stable sources, but a decor crate may sit next to a flame
     for (const r of f.rooms) this.elements.wakeBox(r.x0 - 1, r.y0 - 3, r.z0 - 1, r.x0 + r.w, r.y0 + r.height, r.z0 + r.d);
@@ -2526,12 +2545,27 @@ export class Game {
     return branchGifts(this.tree.branchPlans, id => ITEM_BY_ID.has(id)).map(g => this.pickups.add('item', g.x, g.y, g.z, -1, ITEM_BY_ID.get(g.item)!));
   }
 
+  /** The duplicate rule of the branches (owner's decision on #891, BRANCHES.md): a ball whose practice the player already
+   *  holds gets one random body practice the player does not hold, from the run's `gifts` stream, taken from the pools so
+   *  no room hands it out again. With no candidate left the ball empties. */
+  private swapHeldBranchGifts() {
+    for (let k = 0; k < this.branchGifts.length; k++) {
+      const g = this.branchGifts[k];
+      if (g.taken || !g.item || !this.inventory.has(g.item.id)) continue;
+      this.pickups.take(g);
+      const waiting = new Set(this.branchGifts.filter(o => !o.taken && o.item).map(o => o.item!.id));
+      const ids = branchSwapCandidates(PLAYABLE_ITEMS, id => this.inventory.has(id) || waiting.has(id));
+      const def = ITEM_BY_ID.get(this.pools.drawAmong(ids, this.rng.stream('gifts')) ?? '');
+      if (def) this.branchGifts[k] = this.pickups.add('item', g.x, g.y, g.z, g.room, def);
+    }
+  }
+
   /** The six branch practices are held at once (issue #329): the achievement's event, once a run, and the hook of
    *  "Andar despacio" (branch-gifts.ts): Camina Despacio (#340) on a pedestal at the centre of the branch story's hall,
    *  when this build has it. */
   private branchesComplete() {
     this.branchesAll = true;
-    this.bus.emit('branchPracticesAll', { practices: this.tree.branchPlans.length });
+    this.bus.emit('branchPracticesAll', { practices: BRANCH_PRACTICES.length });
     const def = ITEM_BY_ID.get(WALK_SLOW_ITEM);
     if (!def || this.inventory.has(def.id)) return;
     const i = TREE_STORIES.findIndex(s => s.key === 'branches');
@@ -2573,6 +2607,19 @@ export class Game {
 
   private photoRule(floor = this.photoFloor()) {
     return { floor, held: this.inventory.has(POLAROID_ITEM), spent: this.photoSpent, cache: this.album.cache };
+  }
+
+  /** The place the camera's recharge compares (issue #899): the realm the body is in, and its outer zone (exteriorMapZone). */
+  private photoPlace(): string {
+    const realm = this.dimension ? 'dimension' : this.below ? 'dungeon' : this.egoWorld && this.world === this.egoWorld ? 'ego' : this.realm;
+    return `${realm}:${this.exteriorMapZone() ?? ''}`;
+  }
+
+  /** A change of place gives the floor's photo back (issue #899): each frame, and when the dimension is entered or left. */
+  private notePhotoPlace() {
+    const place = this.photoPlace();
+    if (this.photoZone !== undefined) rechargeOnZoneChange(this.photoSpent, this.photoFloor(), this.photoZone, place);
+    this.photoZone = place;
   }
 
   get photoMode(): boolean { return this.photo !== null; }
@@ -2932,6 +2979,7 @@ export class Game {
   /** Loose cubes of a world: a bomb fuse in the sky works as it does below. */
   private newDebris(): DebrisSystem {
     const debris = new DebrisSystem(MAX_CUBES, (x, y, z) => this.solid(x, y, z), (i, x, y, z, s) => this.onDebrisImpact(i, x, y, z, s));
+    debris.onClash = (a, t, speed) => this.cubeClash(a, t, speed);
     debris.onFuse = (i, x, y, z, love) => {
       const chain = this.bombCause.get(i), other = this.bombBlast.get(i);
       this.bombCause.delete(i); this.bombBlast.delete(i);
@@ -3142,6 +3190,19 @@ export class Game {
     return true;
   }
 
+  /** The test bench's branch floor button (issue #891): the zones' path (debugZone) to the centre of the hall where the
+   *  giant tree's branches start, the pedestal's spot (walkSlowSpot). The story is grown first, so the body lands on
+   *  its floor. False in the sky, in the sandbox, while a fade runs, or with no surface. */
+  debugBranches(): boolean {
+    this.markDebugCommand();
+    if (this.sandbox || this.gate.busy || !this.below || !this.dw?.terrain) return false;
+    const i = TREE_STORIES.findIndex(s => s.key === 'branches');
+    if (!this.tree.isGrown(i)) this.growStory(i);
+    const at = walkSlowSpot(this.tree.cx, this.tree.cz, this.tree.base + TREE_STORIES[i].y0 + 2);
+    this.teleport(at.x + 0.5, at.y, at.z + 0.5);
+    return true;
+  }
+
   debugSkyFloor(k: number): boolean {
     this.markDebugCommand();
     if (!Number.isInteger(k) || k < 1 || k > 6 || this.sandbox || this.gate.busy) return false;
@@ -3291,7 +3352,7 @@ export class Game {
     this.loader.enter(() => DimensionRealm.open(browserDimensionPage(), {
       complete: () => { this.dimensionComplete = true; if(this.journalAuthentic())this.egoJournal.secret('hidden-dimension'); },
       leave: () => this.leaveDimension(s),
-    })).then(realm => { this.dimension = realm as DimensionRealm; }).catch(err => {
+    })).then(realm => { this.dimension = realm as DimensionRealm; this.notePhotoPlace(); }).catch(err => {
       console.error('[dimension]', err);
       this.leaveDimension(s);
     });
@@ -3309,6 +3370,7 @@ export class Game {
       resumeAudio();
       this.teleport(s.portal.x + 1, s.portal.y, s.portal.z - 2);
       this.inPortal = false;
+      this.notePhotoPlace();
       if (this.dimensionComplete && !this.dimensionGiven && !this.inventory.has('kiai')) {
         this.dimensionGiven = true;
         this.give('kiai');
@@ -5823,7 +5885,7 @@ export class Game {
     if (material === MAT.crate) {
       const floor = depthOf(y);
       // only a crate inside floor 0's band reads the Roots' factor (REWARDS §3); the surface and every other floor keep their chance
-      const chance = crateChanceInBand(floorCrateChance(this.rng, floor), bandOf(y), rootsRewards(this.runMastery).crateFactor, CRATE_CHANCE_CAP);
+      const chance = crateChanceInBand(floorCrateChance(this.rng, floor), bandOf(y), rootsRewards(this.runMastery, rootsCurveOf(this.startInputs.rootsCurve)).crateFactor, CRATE_CHANCE_CAP);
       // a crate on floor 0 takes its own fork by cell: the Roots' factor changes how many draws it makes, and the drops
       // stream is the floors' (REWARDS §3, RNG.md)
       const ordinary = bandOf(y) === FIRST_FLOOR ? rootsFork(this.rng, 'crate', x, y, z) : this.rng.stream('drops');
@@ -6403,6 +6465,23 @@ export class Game {
     }
   }
 
+  /** A flying cube (thrown or kicked) hit loose cube `t` at `speed` (DebrisSystem.clash, already at CUBE_HIT_SPEED or
+   *  faster). It deals the damage a flying cube of its material deals an actor at that speed (cubeDamage, as cubeStrikes):
+   *  `t` loses that much health, and shatters when none is left, as a negative hit shatters it. Shed rubble does not hit. */
+  private cubeClash(a: number, t: number, speed: number) {
+    const d = this.debris;
+    if (!d.isAlive(a) || !d.isAlive(t) || d.tags[a]?.has('shed')) return;
+    const t3 = t * 3, x = d.pos[t3], y = d.pos[t3 + 1], z = d.pos[t3 + 2], m = d.material[t];
+    if (!d.harm(t, cubeDamage(d.material[a], speed))) {
+      this.particles.burst(x, y, z, mat(m).colors[0], 6, 2.5, 0.07);
+      sfx.bounce(speed);
+      return;
+    }
+    d.remove(t);
+    this.particles.burst(x, y, z, mat(m).colors[0], 14, 3.5, 0.1);
+    sfx.break(Math.min(3, mat(m).tier));
+  }
+
   /** A thrown block that hit `e` shoves it along the impact: its flight's horizontal direction, or from the cube toward
    *  the body when the cube came down on it. Adds to the body's velocity like every knockback, so walls stop it. */
   private throwKnock(e: Enemy, cx: number, cz: number, vx: number, vz: number, speed: number) {
@@ -6477,6 +6556,7 @@ export class Game {
       if (kick.cancelled) continue;
       d.launch(i, (kx / kl) * kick.speed, kick.lift, (kz / kl) * kick.speed);
       d.thrown[i] = 0;
+      d.kicked[i] = 1;
       d.armRapport(i);
       d.tags[i] = kick.tags.size ? kick.tags : null;
       d.cooldown[i] = 0.45;
@@ -6649,9 +6729,19 @@ export class Game {
   }
 
   private dashBreak(x: number, y: number, z: number): boolean {
-    if (!this.solid(x, y, z) || !this.world.inside(x, y, z)) return false;
+    // the same reach as damageBlock: the block array and the exterior blocks the world can break (a forest tree, the surface's soil)
+    if (!this.solid(x, y, z) || !(this.world.inside(x, y, z) || this.world.breakable?.(x, y, z))) return false;
     if (blockDamage(DASH_MINING, mat(this.world.get(x, y, z))) < this.world.hp(x, y, z) - 1e-6) return false;
     return this.damageBlock(x, y, z, DASH_MINING, 'melee', 'irimi');
+  }
+
+  /** The Ego cave's dash: the same rule as the open world's, against the cave's own blocks. `damageEgoBlock` keeps the approach phase and the editable blocks. */
+  private egoDashBreak(x: number, y: number, z: number): boolean {
+    const cave = this.egoBlocks;
+    if (!cave || !cave.world.solid(x, y, z)) return false;
+    const w = cave.world;
+    if (blockDamage(DASH_MINING, mat(w.get(x, y, z))) < w.hp(x, y, z) - 1e-6) return false;
+    return this.damageEgoBlock(x, y, z, DASH_MINING, 'melee', 'irimi');
   }
 
   /** The world runs: the player plays (or the sandbox simulates unlocked), alive, with no screen over the world. */
@@ -7145,6 +7235,7 @@ export class Game {
       });
     }
     this.hud.kairos({ held: this.inventory.has('kairos'), charge: this.kairosCharge(), max: KAIROS_CHARGES, stopped: this.kairos.stopped, marks });
+    this.hud.cameraLed(cameraLedState(this.photoRule()));
   }
 
   private fire() {
@@ -7634,15 +7725,18 @@ export class Game {
   }
 
   /**
-   * A loose red heart of the Roots at full health is pushed, not taken (issue #473): it stays unconsumed and slides
-   * toward the descent. Only the Roots (floor 0's band); a heart that has fallen below is an ordinary pickup again.
+   * A loose thing the touch pushes instead of taking. A red heart at full health is pushed, not taken (issue #473): it
+   * stays unconsumed and slides toward the descent; only on the Roots (floor 0's band), a heart that has fallen below
+   * is an ordinary pickup again. A monster part is pushed when the hand has no room for it (issue #867): a player who
+   * can carry it takes it as before, and the parts left over are pushed out of the way.
    */
-  private pushesHeart(p: Pickup): boolean {
+  private pushesLoose(p: Pickup): boolean {
+    if (p.type === 'part') return p.carried !== null && this.player.hand.length >= Math.floor(this.stats.get('carry'));
     return p.type === 'heart' && p.heart === 'red' && this.player.hp >= this.maxHp && bandOf(p.y) === FIRST_FLOOR;
   }
 
-  /** Pushes a red heart away from the player, along the way the player moves when they are running (as a loose cube's kick). */
-  private pushHeart(p: Pickup, b: { x: number; z: number; vx: number; vz: number }) {
+  /** Pushes a loose pickup away from the player, along the way the player moves when they are running (as a loose cube's kick). */
+  private pushLoose(p: Pickup, b: { x: number; z: number; vx: number; vz: number }) {
     const dx = p.x - b.x, dz = p.z - b.z, horiz = Math.hypot(dx, dz);
     const speed = Math.hypot(b.vx, b.vz);
     let kx = horiz > 0.01 ? dx / horiz : -Math.sin(this.player.yaw), kz = horiz > 0.01 ? dz / horiz : -Math.cos(this.player.yaw);
@@ -7685,7 +7779,7 @@ export class Game {
         continue;
       }
       if (horiz > 0.8 || dy < -1.2 || dy > 1.2) continue;
-      if (this.pushesHeart(p)) { this.pushHeart(p, b); continue; }
+      if (this.pushesLoose(p)) { this.pushLoose(p, b); continue; }
       if (p.type === 'part' || p.type === 'flask') {
         const carried = p.carried;
         if (carried && p.delay <= 0 && this.player.hand.length < Math.floor(this.stats.get('carry'))) {
@@ -8871,6 +8965,9 @@ export class Game {
         starsDisc: STARS_DISC_R, pads: t.pads,
       }, i, gifts);
     }
+    // Height alone never makes a tree story (issue #893): a high jump or a hill in the forest keeps the surface map
+    // unless the body stands within that story's own map (the trunk, the branches, the crown or the stars' pads).
+    if (!roundMapCovers(this.roundCache, b.x, b.z)) return 'grid';
     return this.roundCache;
   }
 
@@ -9197,8 +9294,9 @@ export class Game {
     // the Leaves' gift (#316) leaves once its practice is held some other way (the horse's gift): never offered twice
     const gift = this.leavesGift;
     if (gift && !gift.taken && this.realm === 'dungeon' && gift.item && this.inventory.has(gift.item.id)) this.pickups.take(gift);
-    // the branches' gifts (#329) likewise: a practice already held empties its ball
-    for (const g of this.branchGifts) if (!g.taken && this.realm === 'dungeon' && g.item && this.inventory.has(g.item.id)) this.pickups.take(g);
+    // the branches' gifts (#329, #891): a practice already held is swapped for a random body practice the player does
+    // not hold (never the Triple Jump, never one waiting in another ball); with none left, its ball empties
+    if (this.realm === 'dungeon') this.swapHeldBranchGifts();
     if (!this.branchesAll && this.realm === 'dungeon' && holdsAllBranchPractices(id => this.inventory.has(id))) this.branchesComplete();
     // what the HUD calls this place: a floor below, a level of the tree above, silence at the bottom
     const zone = inSilence ? 'silence' : bandOf(b.y) !== SURFACE ? '' : TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].zone;
@@ -9286,7 +9384,7 @@ export class Game {
       this.alembicViews.add(x, y, z);
     }
     // the branch courses run once their story has grown (src/world/course.ts)
-    if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.map(b => new CourseRunner(b.pieces));
+    if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.filter(b => b.course).map(b => new CourseRunner(b.pieces));
     if (!this.sandbox) this.planStoryLife(i);
     // the water the tree carved (the galleries' waterfall) is meshed and woken, so it flows by rule
     for (; this.watersWoken < this.tree.waters.length; this.watersWoken++) {
@@ -9926,6 +10024,7 @@ export class Game {
     const presentationDt = Math.min(Math.max(0, dt), FINALE_MAX_FRAME_S);
     dt = Math.min(dt, 0.05);
     const inp = this.input;
+    inp.practiceCardOpen = this.hud.practiceOpen;
     inp.poll(dt);
     if (this.egoFrame(dt)) { inp.endFrame(); return; }
     if (this.finale) {
@@ -10009,6 +10108,12 @@ export class Game {
         this.elderContinue();
         inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
       } else if (inp.hit('back')) this.leaveElder();
+    } else if (ctx === 'prompt' && this.hud.practiceOpen && inp.closesPractice) {
+      // a key pressed while the card is open closes it on its release, the move keys too, and a pad button on its press
+      // (#865); the press is the card's, so the actions bound to it fire nothing. A click or a tap closes it on its release
+      // (hud.practiceRelease)
+      this.hud.confirmBanner();
+      inp.suppressPressedInputs();
     } else if (ctx === 'prompt' && inp.hit('confirm') && !(this.hud.practiceOpen && inp.pointerConfirm)) {
       this.hud.confirmBanner();
       inp.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
@@ -10116,7 +10221,7 @@ export class Game {
     if (exterior && treeDistance <= TREE_LANDMARK_FAR + 70 && !this.treeLandmark) {
       this.treeLandmark = new TreeLandmark(this.dungeonRoot, this.chunks.scenicAtlas, {
         sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
-        seed: this.rng.root, generation: this.rng.genVersion, walkway: !!this.startInputs.staircase,
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(),
       });
     }
     const landmark = exterior ? this.treeLandmark : null;
@@ -10148,7 +10253,7 @@ export class Game {
     if (exterior && terrain?.biomes.outerLandmarks && treeDistance >= OUTER_SIGHTLINE_START && !rite) {
       this.outerSightlines ??= new OuterSightlineView(this.dungeonRoot, this.chunks.scenicAtlas, terrain, {
         sx: this.dw.sx, sy: this.dw.sy, sz: this.dw.sz, surfaceY: SURFACE_Y,
-        seed: this.rng.root, generation: this.rng.genVersion, walkway: !!this.startInputs.staircase,
+        seed: this.rng.root, generation: this.rng.genVersion, walkway: this.cornerAscent(),
       }, (x, y, z) => this.dw.solid(x, y, z));
       this.outerSightlines.show(e, p.yaw, this.time);
     } else this.outerSightlines?.hide();
@@ -10297,8 +10402,11 @@ export class Game {
     // frame, so a body that falls onto the surface lands on it instead of sinking through the cell's own test (see lavaSurface).
     const walk = this.lavaWalkLeft() > 0, feet0 = b.y;
     const solid = (x: number, y: number, z: number) => solidHere(x, y, z) || (walk && this.lavaSurface(x, y, z, feet0));
+    // the pickups are not phased: while the body passes through blocks, a pickup still falls on and rests on the world's
+    // own blocks (a chest's contents would otherwise fall through the world and be taken at y < -10, issue #871)
+    const solidObjects = phasing ? (x: number, y: number, z: number) => this.solid(x, y, z) || (walk && this.lavaSurface(x, y, z, feet0)) : solid;
     const below = this.below;
-    const dashFrom = { x: b.x, y: b.y, z: b.z }, dashing = this.player.dashT > 0;
+    const dashFrom = { x: b.x, y: b.y, z: b.z }, dashing = this.player.dashT > 0, wasGround = b.onGround;
     // the branch courses move before the body does, and carry it when it stands on a moving piece (BRANCHES.md)
     if (below) for (const c of this.courses) c.update(this.time, dt, this.dw, b);
     const skyAir = !below && this.realm === 'sky' && !this.egoGodsVisual ? this.skyAirForces() : null;
@@ -10353,6 +10461,14 @@ export class Game {
     if (below && preWardenContact && !this.player.ghost && !this.player.flying)
       this.iceGuards?.stopPlayer(b, preWardenContact, solid);
     if (below) this.wormAfter(dt, inp.hit('jump'), inp.held('jump'));
+    if (this.footstepPace.update(dt, b.x - dashFrom.x, b.z - dashFrom.z,
+      wasGround && b.onGround && !phasing && !this.player.dead && !this.player.ghost && !this.player.flying &&
+      !this.player.carried && !this.player.sandGliding && !dashing && !this.player.dashStarted &&
+      !this.worm?.rider && !this.playerMedium.feet?.fluid && !this.playerMedium.head?.swim &&
+      Math.hypot(this.player.wishX, this.player.wishZ) > .05)) {
+      const surface = footstepUnder(this.world, b);
+      if (surface) sfx.footstep(surface);
+    }
     if (below) this.updateSand(dt);
     this.playerSolidBreath(dt);
     if (below && b.onGround) this.groundBand = bandOf(b.y);
@@ -10406,6 +10522,7 @@ export class Game {
     this.updateSpheres(dt);
     this.blasts.run(b => this.blast(b));
     this.bus.flush();
+    this.notePhotoPlace();
     if (below) {
       this.dressing?.update(dt, id => this.roomState.get(id)?.cleared ?? false, this.player.body);
       this.trackPlace(dt);
@@ -10419,7 +10536,7 @@ export class Game {
       this.sky!.update(dt);
       this.updateEnding(dt);
     }
-    this.pickups.update(dt, solid);
+    this.pickups.update(dt, solidObjects);
     this.checkpointMark.update(dt);
     this.cloudLayer.place(this.tree.cloud);
     if (below) this.chestViews.update(dt, this.player.keys);
@@ -10833,13 +10950,22 @@ export class Game {
         this.time+=dt;
         this.updateEgoJournal(dt);
         if(inp.hit('polarity')) this.togglePolarity();
-        const previous={x:b.x,y:b.y+b.h*.5,z:b.z};
+        const previous={x:b.x,y:b.y+b.h*.5,z:b.z}, wasGround=b.onGround;
         this.breakFx=this.breakSfx=0;
         this.player.update(dt,inp,this.stats.all,(x,y,z)=>this.egoWorld!.solid(x,y,z),{
           jump:v=>{sfx.jump(false);return v;},
           land:(fall,x,y,z)=>this.withEgoBlocks(()=>{sfx.land(fall);this.bus.emit('land',{fallSpeed:fall,cause:'fall',x,y,z});}),
           bump:()=>0,
+          dashBreak:(x,y,z)=>this.egoDashBreak(x,y,z),
         });
+        if (this.footstepPace.update(dt, b.x - previous.x, b.z - previous.z,
+          wasGround && b.onGround && !this.player.dead && !this.player.ghost && !this.player.flying && !this.player.carried &&
+          this.player.dashT <= 0 && !this.player.dashStarted &&
+          !rt.element(Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)) &&
+          Math.hypot(this.player.wishX, this.player.wishZ) > .05)) {
+          const surface = footstepUnder(this.egoWorld, b);
+          if (surface) sfx.footstep(surface);
+        }
         const measured=Math.floor(this.egoSteps);
         this.egoSteps+=Math.hypot(b.x-previous.x,b.z-previous.z);
         if(Math.floor(this.egoSteps)>measured)this.egoJournal.caveSteps(Math.floor(this.egoSteps));
@@ -11093,7 +11219,7 @@ export class Game {
   private presentIllumination(dt: number) {
     const finale = this.finale!;
     if (!document.hidden && document.hasFocus()) finale.step(dt);
-    music.illumination(finale.clock);
+    music.illumination(finale.clock, finale.afterlightClock);
     const by = this.input.hitBy('confirm');
     if ((by === 'keyboard' || by === 'gamepad') && !this.input.pointerConfirm) finale.confirm();
     if (!finale.confirmed) return;

@@ -12,7 +12,7 @@ try {
     const recordedBrowser = {newContext: options => browser.newContext({...options, reducedMotion: 'reduce', hasTouch: width < 800})};
     const rec = await startRecording(recordedBrowser, {feature:'platinum-coda', slug:lang+'-'+width+(eligible?'-platinum':'-ordinary'),
       title:'Sun epilogue on '+width+'x'+height, description:'Exercise the real ending component with an explicit presentation flag, including the negative control.',
-      issue:882, designDoc:'docs/design/built/levels/totality/ILLUMINATION.md', viewport:{width,height},
+      issue:939, designDoc:'docs/design/built/levels/totality/ILLUMINATION.md', viewport:{width,height},
       url:server.resolvedUrls.local[0]+'coda-test.html', navigate:false});
     const page = rec.page;
     try {
@@ -22,6 +22,9 @@ try {
       const first = await page.evaluate(async ({lang,eligible}) => {
         const { IlluminationFinale } = await import('/src/game/illumination-finale.ts');
         const i18n = await import('/src/i18n/index.ts');
+        const { palCss } = await import('/src/content/palette.ts');
+        document.body.style.setProperty('--pal-light-gold', palCss('light.gold'));
+        document.body.style.setProperty('--pal-ink-void', palCss('ink.void'));
         i18n.setLocale(lang);
         const f = new IlluminationFinale(9.5, eligible);
         window.view = f;
@@ -45,9 +48,20 @@ try {
           return {early, before, finished: window.view.confirmed, beat: document.querySelector('.afterlight-engraving').dataset.beat};
         });
         assert.equal(read.early, false); assert.equal(read.finished, false); assert.equal(read.beat, '2'); assert.ok(read.before >= 79);
-        await page.evaluate(() => window.view.step(8));
-        assert.equal(await svg.getAttribute('data-beat'), '3');
-        assert.equal(await page.locator('.sun-finale__line:visible').count(), 3);
+        const line = page.locator('.sun-finale__line.drawn');
+        for (const [index, time] of [6.5, 9.7, 12.9, 16.1, 20.9].entries()) {
+          await page.evaluate(now => window.view.step(now - window.view.afterlightClock), time);
+          assert.equal(await svg.getAttribute('data-beat'), String(index + 3));
+          assert.equal(await svg.locator('g.drawn').count(), index + 3);
+          assert.equal(await line.count(), 1);
+          assert.equal(await button.count(), 0);
+          assert.ok(await line.evaluate(el=>el.getBoundingClientRect().bottom <= innerHeight));
+        }
+        await page.evaluate(() => window.view.step(5.2));
+        const firstLanguage = await line.innerText();
+        await page.evaluate(async lang => (await import('/src/i18n/index.ts')).setLocale(lang), lang === 'es' ? 'en' : 'es');
+        assert.notEqual(await line.innerText(), firstLanguage);
+        await page.evaluate(async lang => (await import('/src/i18n/index.ts')).setLocale(lang), lang);
         assert.equal(await svg.locator('.afterlight-crown path').first().evaluate(p=>getComputedStyle(p).animationName),'none');
         assert.ok(await button.isVisible());
         const fits = await page.locator('.sun-finale').evaluate(el => ({x: el.scrollWidth <= el.clientWidth, y: el.scrollHeight <= el.clientHeight}));

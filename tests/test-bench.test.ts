@@ -9,6 +9,8 @@ import { createBus } from '../src/game/events';
 import { EN } from '../src/i18n/locales/en';
 import { TestBench, bossesOf, dungeonGuide, findPractices, isolatedEgoOn, skyGuide, testBenchOn, type BenchHelpers } from '../src/debug/test-bench';
 import { SPIRIT_MAX } from '../src/sky/types';
+import { TREE_STORIES } from '../src/world/tree';
+import { walkSlowSpot } from '../src/game/branch-gifts';
 import { CLOUD_SANCTUARIES_GENERATION } from '../src/core/seed';
 import { BASE_STATS } from '../src/core/stats';
 import { Player } from '../src/entities/player';
@@ -301,6 +303,36 @@ describe('the sky floors', () => {
     const at = plans.floors[2].route[0];
     expect(g.teleport).toHaveBeenLastCalledWith(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z));
     expect(g.gate.start).not.toHaveBeenCalled();
+  });
+});
+
+describe('the giant tree\'s branch floor (issue #891)', () => {
+  it('grows the branch story and stands the player at the centre of its hall, by the zones\' teleport', () => {
+    const g = rig();
+    const story = TREE_STORIES.findIndex(s => s.key === 'branches');
+    const grown = new Set<number>();
+    g.tree = { cx: 119, cz: 74, base: 168, isGrown: (i: number) => grown.has(i) };
+    g.growStory = vi.fn((i: number) => { grown.add(i); });
+    g.dw = { terrain: {} };
+    const bench = new TestBench(g, helpers(g));
+    expect(bench.branches()).toBe(true);
+    expect(g.growStory).toHaveBeenCalledWith(story);
+    const at = walkSlowSpot(119, 74, 168 + TREE_STORIES[story].y0 + 2);
+    expect(g.teleport).toHaveBeenLastCalledWith(at.x + 0.5, at.y, at.z + 0.5);
+    // grown once: a second trip only travels
+    expect(bench.branches()).toBe(true);
+    expect(g.growStory).toHaveBeenCalledTimes(1);
+    // refused while a passage runs, in the sky and in the sandbox
+    g.gate.busy = true;
+    expect(bench.branches()).toBe(false);
+    g.gate.busy = false;
+    g.realm = 'sky';
+    expect(bench.branches()).toBe(false);
+    g.realm = 'dungeon';
+    g.sandbox = {};
+    expect(bench.branches()).toBe(false);
+    expect(EN.messages['test.tree.branches']).toBeDefined();
+    expect(EN.messages['test.tree.branches.hint']).toBeDefined();
   });
 });
 

@@ -17,7 +17,7 @@ Every way down is a threshold. Stop on it for one breath and keep what you saw: 
 
 ## What it does
 
-Each time a toll is paid below the Roots, the view turns into a square camera: one click takes one photo, hung on the photo wall of the Roots' start room. A photo key takes this floor's photo on demand. One photo per floor, 24 on the wall at most; a full wall takes no more. The whole feature, the wall and the menu are in [PHOTOS](../../levels/roots/PHOTOS.md).
+Each time a toll is paid below the Roots, the view turns into a square camera: one click takes one photo, hung on the photo wall of the Roots' start room. A photo key takes this floor's photo on demand. One photo per floor, and a new one each time the player changes zone (issue #899); 24 on the wall at most; a full wall takes no more. The whole feature, the wall and the menu are in [PHOTOS](../../levels/roots/PHOTOS.md).
 
 ## Stats and events
 

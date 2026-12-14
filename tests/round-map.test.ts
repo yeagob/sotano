@@ -67,11 +67,16 @@ describe('the giant tree: one round map per story', () => {
     }
   });
 
-  it('the branches show the six branches to their balls, and the practices still in them', () => {
+  it('the branches show the two empty limbs as lines, the six courses only by their balls (no line under a course), and the practices still in them', () => {
     const i = TREE_STORIES.findIndex(s => s.key === 'branches');
     const gift = [tree.branchPlans[0].ball[0], tree.branchPlans[0].ball[2]] as const;
     const m = treeRoundMap(shape, i, [gift]);
-    expect(m.limbs).toHaveLength(6);
+    // owner review of #891: a course has no limb under it, and the map draws no line over it either
+    expect(m.limbs).toHaveLength(2);
+    const empty = tree.branchPlans.filter(b => !b.course);
+    expect(m.limbs.map(l => [l.bx, l.bz])).toEqual(empty.map(b => [b.tip[0], b.tip[2]]));
+    // the map reaches every tip, the empty limbs' too
+    for (const b of tree.branchPlans) expect(m.reach).toBeGreaterThan(Math.hypot(b.tip[0] - tree.cx, b.tip[2] - tree.cz) + 3);
     expect(kinds(m).filter(k => k === 'ball')).toHaveLength(6);
     expect(kinds(m).filter(k => k === 'gift')).toHaveLength(1);
     expect(treeRoundMap(shape, i).id).not.toBe(m.id);
@@ -150,6 +155,25 @@ describe('which map shows (Game.roundMap)', () => {
   it('the grid under the ground and on the surface outside the trunk', () => {
     expect(game(tree.cx + 0.5, floorY(2), tree.cz + 0.5).roundMap()).toBe('grid');
     expect(game(tree.cx + TREE_STORIES[0].r + 6, tree.range(0)[0] + 3, tree.cz + 0.5).roundMap()).toBe('grid');
+  });
+
+  it('height alone never shows the tree: a high jump in the forest keeps the surface map (issue #893)', () => {
+    // a forest point far beyond the trunk and the branches' balls. Since issue #891 the north limb's ball stands 67 blocks
+    // north of the trunk and the east and west balls 112 out (the branch story's map reaches 118), so the point is out in
+    // the north-east, 120 blocks from the trunk: past every story's reach
+    const fx = tree.cx + 100.5, fz = tree.cz + 66.5;
+    const branchMap = treeRoundMap(shape, TREE_STORIES.findIndex(s => s.key === 'branches'));
+    expect(Math.hypot(fx - tree.cx, fz - tree.cz)).toBeGreaterThan(branchMap.reach);
+    for (const i of [1, 2, 3, 4]) {
+      const [y0] = tree.range(i);
+      expect(game(fx, y0 + 1, fz).roundMap(), TREE_STORIES[i].key).toBe('grid');
+      const g: any = game(fx, y0 + 1, fz);
+      g.floors = new Map();
+      expect(g.starMap().kind, TREE_STORIES[i].key).toBe('crown');
+    }
+    // the same height inside the trunk still shows the story's map
+    const inside = game(tree.cx + 0.5, tree.range(1)[0] + 1, tree.cz + 0.5).roundMap();
+    expect(inside !== 'grid' && inside !== null && inside.level.at).toBe(1);
   });
 
   it('in the sky: the deck and the halls have their map, Totality none', () => {

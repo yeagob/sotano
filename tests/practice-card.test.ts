@@ -4,7 +4,8 @@
 
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TAP_SLOP } from '../src/input/bindings';
+import { PAD, TAP_SLOP } from '../src/input/bindings';
+import { Input } from '../src/input/input';
 import { PressTravel, practiceReleaseCloses } from '../src/input/gestures';
 import { practiceBannerHtml, practiceBannerMillis, practiceDetailHtml } from '../src/game/practice-card';
 import { ITEM_BY_ID } from '../src/content/items';
@@ -153,5 +154,203 @@ describe('visible practice modifier labels (#842)', () => {
     const card = practiceDetailHtml(def, itemText(def), practiceTeaching(def));
     expect(card).not.toContain('fx-label');
     expect(card).toContain('class="none"');
+  });
+});
+
+describe('practice card closed by a key or button (#865)', () => {
+  type Listener = (e: Record<string, unknown>) => void;
+
+  /** An Input on fake globals (carried-game.test.ts builds one the same way); the test fires its events itself. */
+  function fakeInput() {
+    const win = new Map<string, Listener[]>(), doc = new Map<string, Listener[]>();
+    const on = (map: Map<string, Listener[]>) => (type: string, fn: Listener) => { map.set(type, [...(map.get(type) ?? []), fn]); };
+    vi.stubGlobal('addEventListener', on(win));
+    vi.stubGlobal('document', { addEventListener: on(doc), pointerLockElement: null });
+    vi.stubGlobal('matchMedia', undefined);
+    const inp = new Input({ requestPointerLock() {} } as unknown as HTMLElement);
+    const fire = (map: Map<string, Listener[]>, type: string, e: Record<string, unknown>) => map.get(type)?.forEach(fn => fn({ preventDefault() {}, ...e }));
+    return {
+      inp,
+      key: (code: string, repeat = false) => fire(win, 'keydown', { code, repeat }),
+      keyUp: (code: string) => fire(win, 'keyup', { code }),
+      mouseDown: () => { inp.engaged = true; fire(doc, 'mousedown', { button: 0, target: {} }); },
+    };
+  }
+
+  /** A standard gamepad with the given buttons held (the browser's index order). */
+  function pad(held: number[]) {
+    const buttons = Array.from({ length: 17 }, (_, i) => ({ pressed: held.includes(i), value: held.includes(i) ? 1 : 0 }));
+    vi.stubGlobal('navigator', { getGamepads: () => [{ connected: true, mapping: 'standard', index: 0, buttons, axes: [0, 0, 0, 0] }] });
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  const ALL_KEYS = ['KeyQ', 'KeyF', 'Enter', 'Space', 'Escape', 'Digit3', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+  it('every key closes the card on its release, the move keys included', () => {
+    const { inp, key, keyUp } = fakeInput();
+    for (const code of ALL_KEYS) {
+      inp.practiceCardOpen = true;
+      key(code);
+      expect(inp.closesPractice, `${code} down`).toBe(false);
+      inp.endFrame();
+      keyUp(code);
+      expect(inp.closesPractice, `${code} up`).toBe(true);
+      inp.endFrame();
+      inp.practiceCardOpen = false;
+    }
+  });
+
+  it('a key held from before the card opened does not close it, even when released while it is open', () => {
+    const { inp, key, keyUp } = fakeInput();
+    for (const code of ['KeyQ', 'KeyW', 'ArrowLeft']) {
+      key(code);
+      inp.endFrame();
+      inp.practiceCardOpen = true;
+      inp.poll(1 / 60);
+      inp.endFrame();
+      keyUp(code);
+      expect(inp.closesPractice, code).toBe(false);
+      inp.endFrame();
+      inp.practiceCardOpen = false;
+    }
+  });
+
+  it('a key pressed while open and still held does not close the card until it is released', () => {
+    const { inp, key, keyUp } = fakeInput();
+    inp.practiceCardOpen = true;
+    key('KeyQ');
+    expect(inp.closesPractice).toBe(false);
+    inp.endFrame();
+    inp.poll(1 / 60);
+    expect(inp.closesPractice).toBe(false);
+    inp.endFrame();
+    keyUp('KeyQ');
+    expect(inp.closesPractice).toBe(true);
+  });
+
+  it('a repeat while the key is held does not close the card; its release does', () => {
+    const { inp, key, keyUp } = fakeInput();
+    inp.practiceCardOpen = true;
+    key('KeyW');
+    inp.endFrame();
+    key('KeyW', true);
+    expect(inp.closesPractice).toBe(false);
+    inp.endFrame();
+    key('KeyW', true);
+    expect(inp.closesPractice).toBe(false);
+    inp.endFrame();
+    keyUp('KeyW');
+    expect(inp.closesPractice).toBe(true);
+  });
+
+  it('a press made while the card is closed never closes a card opened later', () => {
+    const { inp, key, keyUp } = fakeInput();
+    key('KeyE');
+    inp.endFrame();
+    inp.practiceCardOpen = true;
+    inp.poll(1 / 60);
+    keyUp('KeyE');
+    expect(inp.closesPractice).toBe(false);
+  });
+
+  it('the key that closes the card moves nothing on its release frame, and the same key moves on the next frame', () => {
+    const { inp, key, keyUp } = fakeInput();
+    inp.practiceCardOpen = true;
+    key('KeyW');
+    inp.endFrame();
+    keyUp('KeyW');
+    expect(inp.closesPractice).toBe(true);
+    expect(inp.move.y, 'release frame').toBe(0);
+    // the same frame the key is pressed again: still no movement that frame
+    key('KeyW');
+    expect(inp.move.y, 'frame of the closing press').toBe(0);
+    inp.endFrame();
+    // the card has closed: the key that is held moves the player on the next frame
+    inp.practiceCardOpen = false;
+    inp.poll(1 / 60);
+    expect(inp.move.y, 'next frame').toBe(1);
+  });
+
+  it('a move key still moves the player while the card is open, one held from before opening too', () => {
+    const { inp, key, keyUp } = fakeInput();
+    key('KeyS');
+    inp.endFrame();
+    inp.practiceCardOpen = true;
+    inp.poll(1 / 60);
+    expect(inp.move.y, 'held from before').toBe(-1);
+    keyUp('KeyS');
+    expect(inp.closesPractice, 'held from before, released').toBe(false);
+    inp.endFrame();
+    key('KeyW');
+    inp.poll(1 / 60);
+    expect(inp.move.y, 'pressed while open').toBe(1);
+  });
+
+  it('a mouse press is not read as a key or pad press: the release closes the card (#552)', () => {
+    const { inp, mouseDown } = fakeInput();
+    mouseDown();
+    expect(inp.hit('cast')).toBe(true);
+    expect(inp.closesPractice).toBe(false);
+  });
+
+  it('the key press that closes the card fires none of the actions bound to it, until it is up', () => {
+    const { inp, key, keyUp } = fakeInput();
+    inp.practiceCardOpen = true;
+    key('Space');
+    inp.endFrame();
+    keyUp('Space');
+    expect(inp.closesPractice).toBe(true);
+    inp.suppressPressedInputs();
+    expect(inp.hit('jump')).toBe(false);
+    expect(inp.held('jump')).toBe(false);
+    inp.endFrame();
+    inp.practiceCardOpen = false;
+    inp.poll(1 / 60);
+    key('Space');
+    expect(inp.hit('jump')).toBe(true);
+  });
+
+  it('a gamepad button closes the card when it goes down, and a held one does not', () => {
+    const { inp } = fakeInput();
+    pad([PAD.B]);
+    inp.poll(1 / 60);
+    expect(inp.closesPractice).toBe(true);
+    inp.endFrame();
+    inp.poll(1 / 60);
+    expect(inp.closesPractice).toBe(false);
+  });
+
+  it('a gamepad press that closes the card fires none of its actions either', () => {
+    const { inp } = fakeInput();
+    pad([PAD.A]);
+    inp.poll(1 / 60);
+    expect(inp.closesPractice).toBe(true);
+    inp.suppressPressedInputs();
+    expect(inp.held('jump')).toBe(false);
+    expect(inp.hit('confirm')).toBe(false);
+  });
+
+  it('while the card is open, the C key and a stick click toggle nothing', () => {
+    const { inp, key, keyUp } = fakeInput();
+    inp.practiceCardOpen = true;
+    key('KeyC');
+    expect(inp.crouchSwitchPressed()).toBe(false);
+    inp.endFrame();
+    keyUp('KeyC');
+    inp.practiceCardOpen = false;
+    key('KeyC');
+    expect(inp.crouchSwitchPressed()).toBe(true);
+  });
+
+  it('a stick click that closes the card does not latch the run', () => {
+    const { inp } = fakeInput();
+    inp.practiceCardOpen = true;
+    pad([PAD.LS]);
+    inp.poll(1 / 60);
+    inp.endFrame();
+    pad([]);
+    inp.poll(1 / 60);
+    expect(inp.held('run')).toBe(false);
   });
 });

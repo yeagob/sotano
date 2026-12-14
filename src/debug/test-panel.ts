@@ -185,6 +185,9 @@ export function mountTestPanel(game: BenchGame, helpers: BenchHelpers, egoAvaila
         zones.append(b);
       }
       panel.append(zones);
+      panel.append(button(t('test.tree.branches'), () => {
+        if (!bench.branches() && status) status.textContent = t('test.where.busy');
+      }), el('p', undefined, t('test.tree.branches.hint')));
 
       if (egoAvailable) {
         const link=el('a', 'test-ego-link', t('test.ego.enter'));
