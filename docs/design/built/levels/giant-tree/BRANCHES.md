@@ -21,7 +21,7 @@ The branches are the story that leaves the trunk. In the owner's words, each mai
 | 270 | Beams | 44 | 1 | eight single cubes |
 | 315 | Pulse | 67 (diagonal, about 71 blocks) | 3 | the perch |
 - **The fall.** A fall from a piece past the junction lands on nothing of the tree: it is a fall to the ground under the tree. That is the price of the fall, and the owner wants it: there is no safety line. The way back from the ground is not guaranteed, and it does not have to be. A walk alone reaches the start ledge and no further: no reward is reached without the platforming.
-- **The ball and its practice.** One object per branch, at its end: the six practices, one in each ball, and nothing else anywhere on a branch (owner review of #891). The ball of leaves is as before: radius five, eight blocks over the tip, which on a course is now open air. It now has a hollow at its centre, a hole on the course's side for the perch, and a three-by-three eye on top that lets the sky in. The branch's practice floats in the hollow and is taken by touch, like the Leaves' gift. If you already hold that practice (from a room, say), its ball is empty.
+- **The ball and its practice.** One object per branch, at its end: the six practices, one in each ball, and nothing else anywhere on a branch (owner review of #891). The ball of leaves is as before: radius five, eight blocks over the tip, which on a course is now open air. It now has a hollow at its centre, a hole on the course's side for the perch, and a three-by-three eye on top that lets the sky in. The branch's practice floats in the hollow and is taken by touch, like the Leaves' gift. If you already hold that practice (from a room or the Roots, say), the ball holds instead one random body practice you do not hold (see [The duplicate rule](#the-duplicate-rule-owners-decision-on-891)).
 
 ## The length of the limbs (issue #891)
 
@@ -73,6 +73,10 @@ Each course holds one fixed body practice, in its ball at the end of the branch,
 6. **Ledge Grab** (`ledge-grab`), on the beams (270).
 
 Flow and Child's Pose were branch practices before; they are no longer on the branches. Ledge Grab and Yielding to the Wall are handed out only here (their pool is `unlock`, never drawn): putting them in the treasure rooms' draw changes every seed's reservations, which needs a new `GEN_VERSION`, and the owner has not changed it.
+
+### The duplicate rule (owner's decision on #891)
+
+When the player holds the practice a ball holds, at any time before taking it, the ball's practice is swapped for one random practice of the Body path that the player does not hold. The candidates are the Body practices a pool can hand out: never the Triple Jump, never Walk Slowly or any practice handed out only by id, never one the player holds, and never one still waiting in another ball. The draw is uniform, on the run's `gifts` stream, and the practice is taken from the pools, so no room hands it out again. If no candidate is left, the ball empties, as every held ball did before the rule. The swapped practice does not count for Every Way Out, which still asks for the six. Code: `branchSwapCandidates` (`src/game/branch-gifts.ts`), `ItemPools.drawAmong` (`src/items/pool.ts`), `swapHeldBranchGifts` (`src/game/game.ts`). Tests: `tests/branch-swap.test.ts`.
 
 The Triple Jump is not one of the six: it is the Leaves' gift (LEAVES.md) and the sky's.
 

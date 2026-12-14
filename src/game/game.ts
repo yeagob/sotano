@@ -290,7 +290,7 @@ import { music } from '../audio/music';
 import { OuterEpicCue, portWaterColumn, wormBattle } from '../audio/outer-epic';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
-import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
+import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
 import { frightenProjection } from '../core/fear';
 import { FreezeSpheres, SPHERE_FREEZE, sphereRadius, type SphereTarget } from '../combat/freeze-sphere';
@@ -2541,6 +2541,21 @@ export class Game {
    *  issues) leaves its ball empty. */
   private placeBranchGifts(): Pickup[] {
     return branchGifts(this.tree.branchPlans, id => ITEM_BY_ID.has(id)).map(g => this.pickups.add('item', g.x, g.y, g.z, -1, ITEM_BY_ID.get(g.item)!));
+  }
+
+  /** The duplicate rule of the branches (owner's decision on #891, BRANCHES.md): a ball whose practice the player already
+   *  holds gets one random body practice the player does not hold, from the run's `gifts` stream, taken from the pools so
+   *  no room hands it out again. With no candidate left the ball empties. */
+  private swapHeldBranchGifts() {
+    for (let k = 0; k < this.branchGifts.length; k++) {
+      const g = this.branchGifts[k];
+      if (g.taken || !g.item || !this.inventory.has(g.item.id)) continue;
+      this.pickups.take(g);
+      const waiting = new Set(this.branchGifts.filter(o => !o.taken && o.item).map(o => o.item!.id));
+      const ids = branchSwapCandidates(PLAYABLE_ITEMS, id => this.inventory.has(id) || waiting.has(id));
+      const def = ITEM_BY_ID.get(this.pools.drawAmong(ids, this.rng.stream('gifts')) ?? '');
+      if (def) this.branchGifts[k] = this.pickups.add('item', g.x, g.y, g.z, g.room, def);
+    }
   }
 
   /** The six branch practices are held at once (issue #329): the achievement's event, once a run, and the hook of
@@ -9277,8 +9292,9 @@ export class Game {
     // the Leaves' gift (#316) leaves once its practice is held some other way (the horse's gift): never offered twice
     const gift = this.leavesGift;
     if (gift && !gift.taken && this.realm === 'dungeon' && gift.item && this.inventory.has(gift.item.id)) this.pickups.take(gift);
-    // the branches' gifts (#329) likewise: a practice already held empties its ball
-    for (const g of this.branchGifts) if (!g.taken && this.realm === 'dungeon' && g.item && this.inventory.has(g.item.id)) this.pickups.take(g);
+    // the branches' gifts (#329, #891): a practice already held is swapped for a random body practice the player does
+    // not hold (never the Triple Jump, never one waiting in another ball); with none left, its ball empties
+    if (this.realm === 'dungeon') this.swapHeldBranchGifts();
     if (!this.branchesAll && this.realm === 'dungeon' && holdsAllBranchPractices(id => this.inventory.has(id))) this.branchesComplete();
     // what the HUD calls this place: a floor below, a level of the tree above, silence at the bottom
     const zone = inSilence ? 'silence' : bandOf(b.y) !== SURFACE ? '' : TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].zone;

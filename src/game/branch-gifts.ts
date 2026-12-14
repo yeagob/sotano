@@ -2,6 +2,8 @@
 // of each branch's ball of leaves, the moment all six are held in one run, and the hook for what that moment opens. Pure:
 // the game lays the practices, watches the moment and calls the hook.
 
+import type { ItemDef } from '../items/types';
+import { isHandedOut } from '../items/pool';
 import { BRANCH_PRACTICES, type BranchPlan } from '../world/branches';
 
 /** Where a branch's practice floats: the centre of its ball of leaves, over the perch (feet height, tile centre). */
@@ -15,6 +17,18 @@ export function branchGifts(plans: readonly BranchPlan[], has: (id: string) => b
     const item = BRANCH_PRACTICES[b.index];
     return item && has(item) ? [{ branch: b.index, item, x: b.ball[0] + 0.5, y: b.ball[1], z: b.ball[2] + 0.5 }] : [];
   });
+}
+
+/** Never a branch's swap: the Triple Jump is the Leaves' gift and the sky's (owner's decision on #891). */
+export const NEVER_A_BRANCH_SWAP = 'triple-jump';
+
+/** The duplicate rule (owner's decision on #891): when the player already holds the practice a course's ball holds, the
+ *  ball holds instead one random body practice the player does not hold. These are the candidates: every body practice
+ *  a pool can hand out (never one handed out by id only, such as Walk Slowly), never the Triple Jump, never one `skip`
+ *  names (held, or waiting in another ball). The game draws one with `ItemPools.drawAmong`; with none left, the ball
+ *  empties, as it did before the rule. */
+export function branchSwapCandidates(items: readonly ItemDef[], skip: (id: string) => boolean): string[] {
+  return items.filter(i => i.tags?.includes('body') && i.id !== NEVER_A_BRANCH_SWAP && !isHandedOut(i) && !skip(i.id)).map(i => i.id);
 }
 
 /** The moment of the achievement (`tree.branches.all`): the run holds the six branch practices at once, however each one
