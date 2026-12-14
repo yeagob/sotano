@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  CURVE_EARLY_SHARE, MASTERY_MAX, ROOTS_CURVE, ROOTS_CURVE_LEGACY, ROOTS_LOOT_MAX, masteryCurve, rootsCurveOf, rootsRewards,
+  CURVE_EARLY_SHARE, MASTERY_MAX, ROOTS_CURVE, ROOTS_CURVE_LEGACY, ROOTS_CURVE_PROGRESSIVE, ROOTS_LOOT_MAX, fixedPracticeAt, masteryCurve, rootsCurveOf, rootsRewards,
   type RootsCurve, type RootsRewards,
 } from '../src/content/tables/roots-mastery';
 import { parseRunSnapshot } from '../src/save/run-snapshot-parse';
@@ -14,7 +14,7 @@ import { sampleSnapshot } from './helpers/run-snapshot';
 const LEVELS = Array.from({ length: MASTERY_MAX + 1 }, (_, i) => i);
 /** The counted loot of a level: every key, bomb, heart and free chest the Roots lay. 28 at level 100. */
 const loot = (r: RootsRewards) => r.keys + r.bombs + r.hearts.length + r.freeChests;
-const at = (level: number, curve?: RootsCurve) => rootsRewards(level, curve);
+const at = (level: number, curve: RootsCurve = ROOTS_CURVE_PROGRESSIVE) => rootsRewards(level, curve);
 const row = (L: number) => {
   const r = at(L);
   return { keys: r.keys, bombs: r.bombs, hearts: r.hearts.length, freeChests: r.freeChests, crateFactor: r.crateFactor, draws: r.chestDraws.max, practices: r.extraPractices };
@@ -108,7 +108,23 @@ describe('the table at the calibration levels (REWARDS §2)', () => {
   });
 });
 
-describe('saves (a run saved before issue #902 resumes on the curve it was carved with)', () => {
+describe('the level-15 starter package (#941)', () => {
+  it('gives exactly the level-15 floor rewards at levels 0–3, without changing actual mastery', () => {
+    for (const level of [0, 1, 2, 3]) {
+      expect(rootsRewards(level)).toEqual({ ...at(15), level });
+      expect(fixedPracticeAt(0, level)).toBe('fartlek');
+    }
+    expect(fixedPracticeAt(0, 4)).toBeNull();
+    expect(fixedPracticeAt(0, 0, ROOTS_CURVE_PROGRESSIVE)).toBeNull();
+  });
+
+  it('returns to the same unassisted reward curve at level 4 and leaves every later level unchanged', () => {
+    for (const level of LEVELS.slice(4)) expect(rootsRewards(level)).toEqual(at(level));
+    expect(loot(rootsRewards(4))).toBeLessThan(loot(rootsRewards(3)));
+  });
+});
+
+describe('saved runs keep the exact version of their reward curve', () => {
   it('the old curve is kept whole for those runs: 5 keys, 4 bombs, 8 hearts, 6 free chests at 36; crates 2.5 at 100', () => {
     const r36 = at(36, ROOTS_CURVE_LEGACY);
     expect([r36.keys, r36.bombs, r36.hearts.length, r36.freeChests, r36.crateFactor]).toEqual([5, 4, 8, 6, 1.3]);
@@ -117,12 +133,13 @@ describe('saves (a run saved before issue #902 resumes on the curve it was carve
     expect(at(60, ROOTS_CURVE_LEGACY).hearts.slice(10)).toEqual(['red']);
   });
 
-  it('inputs without a curve read as the old curve; the current curve, and anything else, read as the current one', () => {
+  it('preserves both historical curve values, defaulting unknown values to the current curve', () => {
     expect(rootsCurveOf(undefined)).toBe(ROOTS_CURVE_LEGACY);
     expect(rootsCurveOf(1)).toBe(ROOTS_CURVE_LEGACY);
     expect(rootsCurveOf(ROOTS_CURVE)).toBe(ROOTS_CURVE);
     expect(rootsCurveOf(7)).toBe(ROOTS_CURVE);
-    expect(ROOTS_CURVE).toBe(2);
+    expect(rootsCurveOf(2)).toBe(ROOTS_CURVE_PROGRESSIVE);
+    expect(ROOTS_CURVE).toBe(3);
   });
 
   it('a snapshot written before the curve existed still parses, with its mastery, and names no curve', () => {
@@ -139,6 +156,9 @@ describe('saves (a run saved before issue #902 resumes on the curve it was carve
     const snap = sampleSnapshot();
     snap.inputs = { ...snap.inputs, rootsCurve: ROOTS_CURVE };
     expect(parseRunSnapshot(JSON.parse(JSON.stringify(snap)))!.inputs.rootsCurve).toBe(ROOTS_CURVE);
+    snap.inputs = { ...snap.inputs, mastery: 0, rootsCurve: ROOTS_CURVE_PROGRESSIVE };
+    const previous = parseRunSnapshot(JSON.parse(JSON.stringify(snap)))!;
+    expect(rootsRewards(0, rootsCurveOf(previous.inputs.rootsCurve)).oneOfKeyOrBomb).toBe(true);
     const bad = JSON.parse(JSON.stringify(snap));
     bad.inputs.rootsCurve = 'two';
     expect(parseRunSnapshot(bad)).toBeNull();

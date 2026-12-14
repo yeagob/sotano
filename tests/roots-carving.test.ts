@@ -8,7 +8,7 @@ import { ITEMS } from '../src/content/items';
 import { AIR, MAT } from '../src/content/materials';
 import { ROOM_H, ROOM_TEMPLATES } from '../src/content/rooms';
 import { RunRandom } from '../src/core/rng';
-import { rootsRewards, rootsCrateChance, CRATE_CHANCE_CAP, ROOTS_CURVE_LEGACY } from '../src/content/tables/roots-mastery';
+import { rootsRewards, rootsCrateChance, CRATE_CHANCE_CAP, ROOTS_CURVE_LEGACY, ROOTS_CURVE_PROGRESSIVE, type RootsCurve } from '../src/content/tables/roots-mastery';
 import { CRATE_DROP, CRATE_DROP_MIN, crateChanceInBand, floorCrateChance } from '../src/content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, heartTable, RARE_HEARTS } from '../src/content/tables/hearts';
 import { ItemPools } from '../src/items/pool';
@@ -19,7 +19,7 @@ const LEVELS = [0, 10, 22, 100];
 const SEEDS = [1, 0xBEEF];
 
 /** A whole run's structure carved at a mastery level (`undefined` is the default, 0), as Game.newRun does it. */
-function carve(root: number, mastery?: number) {
+function carve(root: number, mastery?: number, rootsCurve?: RootsCurve) {
   const rr = new RunRandom(root);
   const dungeon = planDungeon(rr);
   const pools = new ItemPools(ITEMS);
@@ -32,6 +32,7 @@ function carve(root: number, mastery?: number) {
       pedestalItem: room => pools.reservedFor(String(room)) ?? null,
       enemies: ENEMY_BUDGET,
       mastery,
+      rootsCurve,
     }));
   }
   return { rr, w, floors, f0: floors[0] };
@@ -140,10 +141,21 @@ describe('the Roots carved by mastery (C2)', () => {
     }
   });
 
-  it('level 0 holds exactly one of a key or a bomb, and across seeds both kinds come up', () => {
+  it('fresh levels 0–3 carve the same rewards as level 15; level 4 uses the normal curve', () => {
+    const seed = 0xBEEF;
+    const at15 = carve(seed, 15);
+    for (const level of [0, 1, 2, 3]) {
+      const fresh = carve(seed, level);
+      expect(shape(fresh.f0)).toEqual(shape(at15.f0));
+      expect(hashHeights(fresh.w, ROOTS_FROM, ROOTS_TO)).toBe(hashHeights(at15.w, ROOTS_FROM, ROOTS_TO));
+    }
+    expect(shape(carve(seed, 4).f0)).toBe(shape(carve(seed, 4, ROOTS_CURVE_PROGRESSIVE).f0));
+  });
+
+  it('historical level 0 holds exactly one of a key or a bomb, and across seeds both kinds come up', () => {
     const kinds = new Set<string>();
     for (let seed = 1; seed <= 24; seed++) {
-      const { f0 } = carve(seed, 0);
+      const { f0 } = carve(seed, 0, ROOTS_CURVE_PROGRESSIVE);
       expect(f0.keys.length + f0.bombs.length, `seed ${seed}`).toBe(1);
       kinds.add(f0.keys.length ? 'key' : 'bomb');
       expect(f0.hearts, `seed ${seed}`).toHaveLength(0);

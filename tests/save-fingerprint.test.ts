@@ -4,12 +4,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { AIR, MAT } from '../src/content/materials';
+import { ROOTS_CURVE_LEGACY } from '../src/content/tables/roots-mastery';
 import { bandOf, bandRows, FIRST_FLOOR, floorFingerprint, floorY, LAST_FLOOR } from '../src/world/floor';
 import { carveNext, startRun } from './helpers/carve-run';
 
 // The fingerprints of the carved floors 0 to 9 of three fixed seeds (0xBEEF, 0xC0FFEE and 42, the seeds the other
 // tests use), each taken right after its floor is carved. They belong to GEN_VERSION 51 (src/core/seed.ts): a
-// generator change that moves any of them must bump GEN_VERSION and update these numbers in the same change.
+// replay must preserve these exact numbers, including the historical Roots reward curve in those saves.
 const GOLDEN: Record<number, number[]> = {
   0xBEEF: [176529989, 3146174893, 1976214174, 1996674882, 875545804, 2464042753, 1976095575, 3691005228, 964377343, 841609415],
   0xC0FFEE: [4139454484, 3004637213, 760945308, 1482687722, 3352110656, 1845155958, 2564545752, 3247690168, 3833377597, 844227518],
@@ -22,8 +23,8 @@ const V50: Record<number, number[]> = {
   42: [3305639269, 1152421826, 1113821868, 3358708396, 2013277275, 1409897677, 1640298903, 2610993307, 4058456343, 2051069840],
 };
 
-function carvedFingerprints(seed: number, version?: number): number[] {
-  const run = startRun(seed, version);
+function carvedFingerprints(seed: number, version: number): number[] {
+  const run = startRun(seed, version, ROOTS_CURVE_LEGACY);
   for (let k = FIRST_FLOOR; k <= LAST_FLOOR; k++) carveNext(run, k);
   return run.fingerprints;
 }
@@ -61,7 +62,7 @@ describe('floor fingerprint', () => {
   });
 
   it('play before a floor is carved does not move its fingerprint: the generated material is what counts', { timeout: 60000 }, () => {
-    const run = startRun(0xBEEF, 51);
+    const run = startRun(0xBEEF, 51, ROOTS_CURVE_LEGACY);
     for (let k = FIRST_FLOOR; k < 4; k++) carveNext(run, k);
     run.w.enableLog();
     // play digs and builds in the band of floor 4, before floor 4 is carved
