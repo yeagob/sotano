@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.3-beta · 2026-12-14](#053-beta--2026-12-14)
 - [0.5.2-beta · 2026-12-12](#052-beta--2026-12-12)
 - [0.5.1-beta.f4 · 2026-12-12](#051-betaf4--2026-12-12)
 - [0.5.1-beta.f3 · 2026-12-12](#051-betaf3--2026-12-12)
@@ -67,6 +68,207 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.3-beta · 2026-12-14
+
+### #941 - A more generous start in the Roots
+
+- **Starting rewards (src/content/tables/roots-mastery.ts)**: new runs at mastery 0–3 get the level-15 rewards in the Roots. The normal curve resumes at level 4, and runs already under way keep their original rewards.
+
+Issue: https://github.com/yeagob/sotano/issues/941
+
+#### Deployment notes
+
+No deployment action required.
+
+### #939 - A new ending for Platinum
+
+- **Platinum (src/game/platinum-afterlight.ts)**: the extra page after Unity now unfolds in time with an original melody.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #924 - The tutorial was changed
+
+- The tutorial was changed.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #923 — Intentions find their voice
+
+- **Intention sounds:** Positive and negative shots now use the approved brighter sounds, while keeping the original synthesized sounds as a fallback if the recordings cannot load.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #918 — A new achievement reward
+
+- **Achievement sound:** the approved three-second «Luz entre las hojas» melody now celebrates every achievement. The existing sound remains a fallback if the recording cannot load; practice pickups now use the approved Brote echo, with their original cue as fallback.
+
+#### Deployment notes
+
+No deployment action required.
+
+### #902 — The Roots' mastery rewards grow at a steadier pace
+
+- **Roots rewards curve (src/content/tables/roots-mastery.ts)**: the keys, bombs, hearts, free chests and crate luck the Roots lay now grow quickly over the first ten mastery levels, then more and more slowly up to level 100. Mastery in the high 30s lays about 60 % of the full reward and the 60s about 80 %, where before both laid nearly all of it. Level 100 lays the same things as before, with crates giving something 20 to 60 % of the time instead of 25 to 75 %.
+- **Unlocks unchanged**: the extra practices (levels 10, 25 and 30), the Recipe Book, the richer free chests (33 and 70), the Roots' call (50), the altar (80 and 90) and the second Sanctuary (100) stay at their levels.
+- **Saves (src/save/run-snapshot.ts)**: the mastery level is unchanged for every save. A run already under way keeps the rewards its Roots laid; the new curve applies from the next run.
+
+Issue: https://github.com/yeagob/sotano/issues/902
+
+#### Deployment notes
+
+No deployment action required. No save-format version bump: run snapshots gain an optional `rootsCurve` field; a snapshot without it resumes on the old curve.
+
+### #900 — A short way up from the Roots into the Tree
+
+- **The ascent after the Shadow (src/world/staircase.ts)**: The way up now opens from a ring room of the Roots into the hollow heart of the floor, climbs a two-turn spiral straight under the giant tree and comes out at the centre of its roots hall, instead of the long tunnels to the world's corner and the walkway back across the surface.
+- **The roots hall (src/world/tree.ts)**: When the way up is open, the well's mouth replaces the small mound at the centre of the hall.
+- **The Surface Draught (src/i18n/locales/en.ts)**: Its description no longer says the staircase comes out where it lands; it still lands in the same place.
+
+Issue: https://github.com/yeagob/sotano/issues/900
+
+#### Deployment notes
+
+No deployment action required. A run saved before this change resumes with the staircase it was carved with; every new run carves the new way up.
+
+### #899 — The photo camera recharges on a change of biome
+
+- **Photo recharge (src/game/game.ts, src/game/polaroid.ts)**: a change of zone (the desert, the ice, the mountain, the sea's port, the open land, the sky, a dimension, a teleport or a realm change) gives the floor's photo back, so one more photo may be taken there. Staying in one zone recharges nothing.
+- **Camera text (src/i18n/locales/en.ts, src/i18n/locales/es.ts, src/content/items/instantcamera.ts)**: the Instant Camera's effect and the photo control's hint say so.
+
+Issue: https://github.com/yeagob/sotano/issues/899
+
+#### Deployment notes
+
+No deployment action required.
+
+### #894 — Footsteps respond to the ground
+
+- **What changed (src/audio/footsteps.ts)**: Quiet footsteps now change with the surface underfoot, from stone, sand and leaves to wood, ice, clouds and glass.
+
+Issue: https://github.com/yeagob/sotano/issues/894
+
+#### Deployment notes
+
+No deployment action required.
+
+### #893 — The map follows the area you are in at every height
+
+- **Map by area, not height (src/game/game.ts)**: A high jump or a climb in the forest no longer switches the map to the giant tree; the tree's maps show only when you are inside the tree's story.
+
+Issue: https://github.com/yeagob/sotano/issues/893
+
+#### Deployment notes
+
+No deployment action required.
+
+### #892 — Irimi's dash breaks the open world
+
+- **Dash into the open world:** Irimi's dash now breaks the blocks of the open world the way it breaks blocks in rooms, so dashing into a tree in a forest breaks it. Blocks in rooms work as before. (src/game/game.ts)
+- **Dash in the Ego cave:** during its approach, Irimi's dash now breaks the cave blocks it runs into, as it does in rooms. (src/game/game.ts)
+
+Issue: https://github.com/yeagob/sotano/issues/892
+
+#### Deployment notes
+
+No deployment action required.
+
+### #891 — The giant tree's branches are longer and spread all around the trunk
+
+- **Eight branches (src/world/branches.ts, src/world/tree.ts)**: the branch story now has eight limbs about 45 degrees apart, instead of six on two sides. Six carry the same courses, mechanics and practices as before; the two at 45 and 225 degrees are bare limbs with nothing on them.
+- **Longer branches (src/world/branches.ts)**: each limb reaches as far out as the world allows along its direction, two blocks short of its edge: about three times its old length east and west, two and a half times on the diagonals and one and a half times north and south. The ends of two branches are now far apart, so no jump from one branch skips another's course.
+- **Courses the length of their branch (src/world/branches.ts, src/world/tree.ts)**: each course now starts just outside the trunk and runs to its ball at the tip as one challenge. Its mechanic repeats in rounds with a still rest between them, then its hardest pieces up to the perch, so there is no bare stretch of branch before the challenge. The crumble keeps its delays.
+- **Only the platforming (src/world/tree.ts, src/game/round-map.ts)**: there is no longer a line of bough under each course, nor a platform under its ball. A branch with a course is only its platforming, from a short stub at the trunk to the ball, so a fall is a fall to the ground and the reward cannot be reached by walking along the branch. The branch story's map no longer draws a line for these branches, only their balls.
+- **One object per branch (src/game/branch-gifts.ts, src/world/branches.ts, src/world/tree.ts)**: each of the six courses holds one body practice, in its ball at the end: Fartlek, Double Jump, Yielding to the Wall, Wall Jump, Irimi and Ledge Grab. Flow and Child's Pose are no longer branch practices, and Every Way Out now asks for these six. Nothing lies on the start ledges any more, and the beams' branch no longer has loose cubes floating over it.
+- **A practice you already hold is swapped (src/game/branch-gifts.ts, src/game/game.ts, src/items/pool.ts)**: if you already hold the practice a branch's ball holds, the ball holds instead a random movement practice you do not have: Fartlek, Flow, Irimi, Child's Pose, Lion's Mane, Double Jump, Wall Jump, Yielding to the Wall or Ledge Grab (never the Triple Jump). If you hold every one, the ball is empty.
+- **Two more practices in the treasure rooms (src/content/items/ledge-grab.ts, src/content/items/wall-slide.ts, src/core/seed.ts)**: Ledge Grab and Yielding to the Wall can now be found in treasure rooms. This changes which practices new runs lay on their pedestals, so the seed generation goes from 61 to 62.
+- **The tutorial was changed.**
+- **Yielding to the Wall is a cling (src/physics/wall-slide.ts, src/entities/player.ts)**: this practice changes for every player, not only on the branches. Falling against a wall while leaning into it now sticks you there until you jump, instead of slowing your slide. You can shoot from the wall, and a cling never climbs: only Ledge Grab climbs onto a block. A jump leaves the cling. With Double Jump or Wall Jump it is that jump; without them you drop straight down.
+- **Courses on the diagonals (src/world/branches.ts, src/world/course.ts)**: the crumble and pulse courses lie on diagonal branches, laid on the diagonal grid with the same gaps and timings; a sliding piece can slide along any branch.
+- **Round map (src/game/round-map.ts)**: the branch story's map shows the eight limbs, the six balls and reaches the farthest tip.
+- **Test bench (src/debug/test-panel.ts)**: with `?test`, a new button, "Giant tree · branch floor", takes you to the centre of the hall where the branches start.
+
+Issue: https://github.com/yeagob/sotano/issues/891
+
+#### Deployment notes
+
+New runs use seed generation 62 (`GEN_VERSION`): the same seed code lays some different practices on its pedestals than it did under generation 61. Older seed links do not guarantee the same world layout in this beta. In particular, if a run was saved on one of the original tree branches, the block beneath that position may have moved. Start a new run if the old route is no longer traversable.
+
+### #871 — Chests opened in a lucid dream drop their contents
+
+- **Chests in a lucid dream (src/game/game.ts)**: a chest opened while Lucid Dream is active now drops what it kept onto the floor. Its contents used to fall through the world and vanish.
+
+Issue: https://github.com/yeagob/sotano/issues/871
+
+#### Deployment notes
+
+No deployment action required.
+
+### #867 — Monster parts can be pushed
+
+- **Parts on the floor:** walking into a part you have no room for in your hand pushes it away from you, as a red heart at full health is pushed on the Roots. A part you can carry is picked up as before (`src/game/game.ts`, `pushesLoose`).
+- **Pushed parts:** a pushed part slides, stops on the floor, and falls through an open way down to the floor below. It keeps what it is and can be used like any part you pick up (`src/entities/pickups.ts`).
+
+Issue: https://github.com/yeagob/sotano/issues/867
+
+#### Deployment notes
+
+No deployment action required.
+
+### #865 — Practice cards close with any key or button
+
+- **Practice card (src/input/input.ts, src/game/game.ts)**: a practice card now closes with any key on the keyboard or any button on a gamepad, as well as with a click or a tap. A key pressed while the card is open closes it on its release; the move keys (W A S D and the arrows) included, and Enter still confirms on its press. While the card is open its move keys still move the player and scroll its text. The key or button that closes the card does nothing else in the game.
+
+Issue: https://github.com/yeagob/sotano/issues/865
+
+#### Deployment notes
+
+No deployment action required.
+
+### #860 — No black specks under the ceiling roots
+
+- **What changed (src/render/room-dressing.ts)**: The small roots on the ceilings of the starting hall and the Sanctuary room are shaded like the ceiling they hang from, so they no longer show as black specks when you walk beneath them.
+
+Issue: https://github.com/yeagob/sotano/issues/860
+
+#### Deployment notes
+
+No deployment action required.
+
+### #853 — More kitchens and alembics
+
+- **What changed (src/world/floor.ts)**: From generation 61, the current one, each floor from 1 to 8 has a 20 % chance of one extra kitchen or alembic, placed after the guaranteed ones. It can be a second one on a floor that already has its type, or the first one of the other type. The guaranteed kitchen on floor 1 and alembic on floor 2 stay where they are.
+
+Issue: https://github.com/yeagob/sotano/issues/853
+
+#### Deployment notes
+
+The extra roll is gated at generation 61 (`EXTRA_STATIONS_GENERATION`, `src/core/seed.ts`), and `GEN_VERSION` is 61, so new runs and new seed codes get the extra stations. Generation 60 is still replayed and keeps its world (shared links with `v60` open as before). Generations 60 and older build no extra station. Nothing to do.
+
+### #848 — Cubes hit cubes
+
+- **What changed (src/physics/debris.ts, src/game/game.ts)**: A thrown block, or a kicked block that flies fast enough, now hurts another loose block it hits, by the same amount it would hurt a projection at that speed. A struck block loses health and breaks when none is left; a plain kick or a slow one does nothing.
+
+Issue: https://github.com/yeagob/sotano/issues/848
+
+#### Deployment notes
+
+No deployment action required.
+
+### #844 — A click outside the menu closes it on every screen
+
+- **Practices and the other screen tabs (src/game/hud.ts, src/game/menu-pointer.ts)**: a click or tap on the backdrop outside the open screen's card now closes it, as Back does. This covers the Practices tab, the star map, the recipes and the photos. Before, only the menu's own pages closed this way, so a click outside the Practices card left the screen open.
+- **Clicks inside the menu**: a click inside the card keeps the screen open, as before.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.2-beta · 2026-12-12
 
