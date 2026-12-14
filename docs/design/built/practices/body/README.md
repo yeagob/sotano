@@ -35,4 +35,4 @@ The folder holds the practices whose first path tag is body. Practices that also
 - [Walk Slowly](WALK-SLOWLY.md): the depth of the slowed sound, its visual feedback and recipe.
 - [Flow](FLOW.md): Naming N7: the name is the central term of the credited book. Verify whether the author coined it; if so, the lore rule (Caution) applies. The owner decides.
 
-- [Yielding to the Wall](WALL-SLIDE.md): slow your descent while leaning into a wall.
+- [Yielding to the Wall](WALL-SLIDE.md): cling to a wall you fall against, and stay there until you jump.

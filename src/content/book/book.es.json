@@ -170,7 +170,7 @@
         },
         "roots-mend": {
           "north": { "id": "4-mend-n", "layout": "lesson", "title": "Moverte y saltar", "text": "Velocidad: lo rápido que te mueves.\nSalto: la altura que alcanzas.\nSaltos en el aire: antes de aterrizar.", "image": "training/es/move" },
-          "south": { "id": "4-mend-s", "layout": "lesson", "title": "Moverte por paredes", "text": "Agarre: sujétate de un borde.\nDeslizamiento: baja por una pared.\nSaltos en pared: rebota desde ella.", "image": "training/es/walls" }
+          "south": { "id": "4-mend-s", "layout": "lesson", "title": "Moverte por paredes", "text": "Agarre: sujétate de un borde.\nAdherencia: quédate pegado hasta saltar.\nSaltos en pared: rebota desde ella.", "image": "training/es/walls" }
         },
         "roots-pit": {
           "north": { "id": "4-pit-n", "layout": "lesson", "title": "Cambiar el ritmo", "text": "Correr: avanza más rápido.\nImpulso: lánzate en una dirección.\nAgacharse: pasa por huecos bajos.", "image": "training/es/pace" },

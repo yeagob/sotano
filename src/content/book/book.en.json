@@ -170,7 +170,7 @@
         },
         "roots-mend": {
           "north": { "id": "4-mend-n", "layout": "lesson", "title": "Move and jump", "text": "Move speed: how fast you move.\nJump: how high you can go.\nAir jumps: jumps before you land.", "image": "training/en/move" },
-          "south": { "id": "4-mend-s", "layout": "lesson", "title": "Moving on walls", "text": "Ledge grab: hang from an edge.\nWall slide: slide down a wall.\nWall jumps: push off the wall.", "image": "training/en/walls" }
+          "south": { "id": "4-mend-s", "layout": "lesson", "title": "Moving on walls", "text": "Ledge grab: hang from an edge.\nWall cling: stick to a wall until you jump.\nWall jumps: push off the wall.", "image": "training/en/walls" }
         },
         "roots-pit": {
           "north": { "id": "4-pit-n", "layout": "lesson", "title": "Changing pace", "text": "Run: move faster.\nDash: lunge in one direction.\nCrouch: fit through low gaps.", "image": "training/en/pace" },

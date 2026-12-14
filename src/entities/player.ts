@@ -1,4 +1,4 @@
-import { wallSlideSpeed } from '../physics/wall-slide';
+import { clingSide, wallAt } from '../physics/wall-slide';
 import { WU_WEI_ASCENT, WU_WEI_SWIM } from '../physics/wu-wei';
 // First-person player: a 0.6 × 1.8 box against the grid, like Minecraft.
 // Movement reads stats every frame; jumping and landing go through the game's events
@@ -236,6 +236,13 @@ export class Player implements Actor {
   private droppedLedge: Ledge | null = null;
   private ledgeDropArmed = true;
   private mantledGround = false;
+  /** Yielding to the Wall (WALL-SLIDE.md): the wall the body clings to (the step toward it), or null. */
+  private cling: [number, number] | null = null;
+  /** A cling let go by a jump with no air jump to make: the body drops straight down until it lands or catches a ledge. */
+  private clingDrop = false;
+
+  /** The body is stuck to a wall (Yielding to the Wall): it holds there, free to shoot, until it jumps. */
+  get clinging(): boolean { return this.cling !== null; }
 
   /**
    * Puts the body at a point, still, and drops every motion in progress: a carry, a push, a hold, the
@@ -248,6 +255,7 @@ export class Player implements Actor {
     this.sandGliding = false; this.duneStride.stop();
     this.ledge = this.droppedLedge = null;
     this.mantledGround = false;
+    this.cling = null; this.clingDrop = false;
     Object.assign(this.body, { x, y, z, vx: 0, vy: 0, vz: 0 });
     this.carrying = null;
     this.pushX = this.pushZ = 0;
@@ -405,7 +413,7 @@ export class Player implements Actor {
     this.airForce.x = this.airForce.z = 0; this.airControl = 0;
     this.sandGliding = false;
     if (!opts.dune || !b.onGround || this.carrying || this.dashT > 0 || this.flying || opts.phased) this.duneStride.stop();
-    if (this.carrying || this.dashT > 0 || this.flying || opts.phased) this.ledge = null;
+    if (this.carrying || this.dashT > 0 || this.flying || opts.phased) { this.ledge = null; this.cling = null; }
     if (this.carrying) this.carryStep(dt, solid);
     else if (this.dashT > 0) this.dashStep(dt, solid, hooks);
     else if (this.flying || opts.phased) this.flyStep(dt, input, solid);
@@ -497,7 +505,11 @@ export class Player implements Actor {
     const speed = WALK * stats.moveSpeed * pace * (fluid ? fluid.wade : 1) * (this.slowT > 0 ? SLOW_FACTOR : 1)
       * (wuWei ? WU_WEI_SWIM : 1);
     const b = this.body;
+    // a cling let go without an air jump drops straight down: no steering until the body lands or hangs from a ledge
+    if (this.clingDrop && (b.onGround || swim || !!fluid || this.ledge)) this.clingDrop = false;
+    if (this.clingDrop) { wx = wz = 0; this.wishX = this.wishZ = 0; }
     const grab = stats.ledgeGrab >= 1 && !held && !crouch && !swim && !fluid && !this.ghost;
+    const clingOk = stats.wallSlide >= 1 && !held && !swim && !fluid && !this.float && !this.ghost;
     if (this.ledge) {
       const l = this.ledge, toward = wx * l.dx + wz * l.dz;
       if (toward >= -0.3) this.ledgeDropArmed = true;
@@ -511,6 +523,26 @@ export class Player implements Actor {
           this.ledge = null;
           this.mantledGround = true;
         }
+        return;
+      }
+    }
+    if (this.cling) {
+      if (!clingOk || b.onGround || !wallAt(b, solid, this.cling)) this.cling = null;
+      else if (input.hit('jump')) {
+        // only a jump lets go. The Double Jump or the Wall Jump jumps from the cling (the air jump below); without one
+        // the body drops straight down
+        this.cling = null;
+        if (!this.float && this.airJumpReady(stats, solid)) { this.coyote = 0; }
+        else {
+          this.clingDrop = true;
+          b.vx = b.vy = b.vz = 0;
+          this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
+          return;
+        }
+      } else {
+        // glue: the body holds where it is, never climbs, and can shoot and act from there
+        b.vx = b.vy = b.vz = 0;
+        this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
         return;
       }
     }
@@ -575,10 +607,10 @@ export class Player implements Actor {
         const v = hooks.jump(JUMP_V * Math.sqrt(jumpStat * LADDER[step]), this.airStep);
         if (v !== null) b.vy = v;
         this.jumpBuffer = 0;
+        this.clingDrop = false;
       }
       b.vy = Math.max(b.vy - GRAVITY * (this.float ? 0.15 : 1) * dt, this.float ? -6 : fluid ? -SINK * 4 : -40);
     }
-    if (stats.wallSlide >= 1 && !fluid && !swim && !this.float) b.vy = wallSlideSpeed(b, solid, wx, wz);
     const oldHead = b.y + b.h;
     const grounding = dune && b.onGround && b.vy <= 0 && !this.ghost && !this.float && !held && !crouch &&
       !fluid && !swim && !medium.slippery && Math.abs(wx) + Math.abs(wz) > 0.02 && this.pushX === 0 && this.pushZ === 0;
@@ -602,6 +634,15 @@ export class Player implements Actor {
         return;
       }
       if (drop && b.y + b.h < drop.y - 0.24) this.droppedLedge = null;
+    }
+    // Yielding to the Wall: a falling body that leans into a wall sticks to it (a ledge within reach is caught first)
+    if (clingOk && !this.clingDrop && !b.onGround) {
+      const side = clingSide(b, solid, wx, wz);
+      if (side) {
+        this.cling = side;
+        b.vx = b.vy = b.vz = 0;
+        this.jumpBuffer = this.coyote = this.pushX = this.pushZ = 0;
+      }
     }
     // a wall stops the push too
     if (pvx !== 0 && b.vx === 0) this.pushX = 0;
