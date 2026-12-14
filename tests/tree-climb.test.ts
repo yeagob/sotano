@@ -12,7 +12,7 @@ import { Rng } from '../src/core/rng';
 import { apex } from '../src/physics/jump';
 import { boxHits, type Body } from '../src/physics/voxel-collide';
 import {
-  BALL_R, BRANCH_ANGLES, BRANCH_MECHANICS, COURSE_START, BRANCH_PRACTICES, BRANCH_REACH, OLD_TIP, limbLength, standOn, type BranchPlan, type CoursePiece,
+  BALL_R, BRANCH_ANGLES, BRANCH_INNER, BRANCH_MECHANICS, COURSE_START, BRANCH_PRACTICES, BRANCH_REACH, OLD_TIP, limbLength, standOn, type BranchPlan, type CoursePiece,
 } from '../src/world/branches';
 import { CourseRunner, cellsAt, offsetAt, pulseOn } from '../src/world/course';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
@@ -106,34 +106,6 @@ function jumper(w: VoxelWorld, from: Cell, box: Box) {
     }
   }
   return seen;
-}
-
-function route(w: VoxelWorld, from: Cell, goal: Cell): Cell[] | null {
-  const key = (c: Cell) => w.idx(...c);
-  const back = new Map<number, Cell | null>([[key(from), null]]), queue: Cell[] = [from];
-  for (let qi = 0; qi < queue.length; qi++) {
-    const c = queue[qi];
-    if (key(c) === key(goal)) {
-      const out: Cell[] = [];
-      for (let p: Cell | null | undefined = c; p; p = back.get(key(p))) out.unshift(p);
-      return out;
-    }
-    const [x, y, z] = c;
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, nz = z + dz;
-      if (!w.inside(nx, y, nz)) continue;
-      for (const dy of [1, 0, -1, -2, -3]) {
-        const ny = y + dy;
-        if (dy === 1 && w.solid(x, y + 2, z)) continue;
-        if (dy < 0 && [...Array(-dy)].some((_, k) => w.solid(nx, y - k, nz) || w.solid(nx, y - k + 1, nz))) continue;
-        if (!stands(w, nx, ny, nz) || back.has(w.idx(nx, ny, nz))) continue;
-        back.set(w.idx(nx, ny, nz), c);
-        queue.push([nx, ny, nz]);
-        break;
-      }
-    }
-  }
-  return null;
 }
 
 function courseFalls(w: VoxelWorld, b: BranchPlan): Cell[] {
@@ -399,7 +371,8 @@ describe('the eight branches (issue #329; eight about 45 degrees apart and as lo
         // it starts inside the trunk's wall, on the hall's floor, and its tip is a bough block
         expect(Math.hypot(b.root[0] - t.cx, b.root[1] - t.cz), `${seed} ${b.angle}`).toBeLessThanOrEqual(TREE_STORIES[BRANCHES].r - 3);
         expect(b.limb).toBe(t.base + TREE_STORIES[BRANCHES].y0 + 1);
-        expect(w.get(b.tip[0], b.tip[1], b.tip[2]), `${seed} ${b.angle} tip`).toBe(MAT.bough);
+        // an empty limb's tip is bough; a course has nothing under its ball (owner review of #891)
+        expect(w.get(b.tip[0], b.tip[1], b.tip[2]), `${seed} ${b.angle} tip`).toBe(b.course ? AIR : MAT.bough);
         for (const p of b.pieces) if (p.kind === 'static') for (const [x, y, z] of p.cells) expect(w.get(x, y, z), `${seed} ${b.mechanic} still`).toBe(p.mat);
       }
       for (const b of courses(t)) {
@@ -408,12 +381,8 @@ describe('the eight branches (issue #329; eight about 45 degrees apart and as lo
         expect(kinds.has(want as CoursePiece['kind']), `${b.mechanic}`).toBe(true);
       }
     }
-    // the seed changes only the beams' loose cubes, and they lie high over the course
+    // the seed changes nothing outside the trunk: no loose cubes, nothing that could read as a reward mid-course
     const a = tree(1, [BRANCHES]), c = tree(14, [BRANCHES]);
-    const beams = courses(a.t).find(b => b.mechanic === 'beams')!;
-    expect(a.t.decor.length).toBe(6);
-    for (const [, y] of a.t.decor) expect(y).toBeGreaterThanOrEqual(beams.limb + 11);
-    const decor = new Set([...a.t.decor, ...c.t.decor].map(q => a.w.idx(...q)));
     let diff = 0;
     // (the trunk's wall has its own seeded knots, as every story's does: only what lies outside the trunk is compared)
     const r = TREE_STORIES[BRANCHES].r + 1;
@@ -422,9 +391,8 @@ describe('the eight branches (issue #329; eight about 45 degrees apart and as lo
       const [x, , z] = a.w.coords(k);
       if (Math.hypot(x - a.t.cx, z - a.t.cz) <= r) continue;
       diff++;
-      expect(decor.has(k), `${x} ${z}`).toBe(true);
     }
-    expect(diff).toBeGreaterThan(0);
+    expect(diff).toBe(0);
   }, 120000);
 
   it('each limb is as long as the world\'s box allows, at most five times its old length, two blocks inside every edge', () => {
@@ -438,8 +406,8 @@ describe('the eight branches (issue #329; eight about 45 degrees apart and as lo
       const m = margin(b.tip[0], b.tip[2]) - reachOf(b);
       expect(m, `${b.angle} tip margin`).toBeGreaterThanOrEqual(2);
       for (const p of b.pieces) for (const [x, , z] of p.cells) expect(margin(x, z), `${b.angle} piece`).toBeGreaterThanOrEqual(2);
-      // nothing is cut: the whole tip platform stands
-      for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++)
+      // nothing is cut: an empty limb's whole tip platform stands (a course has none: owner review of #891)
+      if (!b.course) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++)
         if (dx * dx + dz * dz <= 10) expect(w.get(b.tip[0] + dx, b.limb, b.tip[2] + dz), `${b.angle} platform`).toBe(MAT.bough);
       // and the box is the limit: one block further out, the tip would come within two blocks of an edge
       const [dx, dz] = b.dir, nx = Math.round(t.cx + (b.tipR + 1) * dx), nz = Math.round(t.cz + (b.tipR + 1) * dz);
@@ -525,26 +493,63 @@ describe('the eight branches (issue #329; eight about 45 degrees apart and as lo
     }
   });
 
-  it('a fall from a course lands on its limb, and the stair at the course\'s foot climbs back to the start ledge', () => {
-    const { w, t } = tree(6, [BRANCHES]);
-    for (const b of courses(t)) {
-      // under the middle of the course, the limb is ground
-      const [mx, , mz] = b.onCourse(12, 0);
-      expect(w.get(mx, b.limb, mz), `${b.mechanic}`).toBe(MAT.bough);
-      const seen = walk(w, [mx, b.limb + 1, mz], ALL(w));
-      expect(seen.has(w.idx(...cellOf(standOn(b.pieces[0])))), `${b.mechanic} back to the ledge`).toBe(true);
-      // and no jump from the limb reaches a piece of the course: every piece is three or more blocks over it
-      for (const p of b.pieces.slice(1)) for (const [, y] of p.cells) expect(y - b.limb, `${b.mechanic}`).toBeGreaterThanOrEqual(3);
+  it('no limb runs under a course: past its stair, a fall from any piece lands on nothing of the tree (owner review of #891)', () => {
+    for (const seed of [6, 27]) {
+      const { w, t } = tree(seed, [BRANCHES]);
+      for (const b of courses(t)) {
+        const [, j1] = treeJunction(b);
+        // from the junction's end to the ball, the course's band (three lanes either side) holds nothing from the
+        // ground up to two blocks over the old limb: the lowest piece stands three over it
+        for (const [x, z] of b.courseCells(j1 + 1, b.tipU, -3, 3)) for (let y = t.base; y <= b.limb + 2; y++)
+          expect(w.solid(x, y, z), `seed ${seed} ${b.mechanic} under the course at (${x}, ${y}, ${z})`).toBe(false);
+        // and every way off a piece falls past the branch story's floor, beyond the junction
+        let falls = 0;
+        const out = (x: number, z: number) => Math.hypot(x - t.cx, z - t.cz);
+        const pastJunction = out(...(([x, , z]) => [x, z] as const)(b.onCourse(j1 + 2, 0)));
+        for (const [x, y, z] of courseFalls(w, b)) {
+          if (out(x, z) < pastJunction) continue;
+          let yy = y - 1;
+          while (yy > 0 && !w.solid(x, yy, z)) yy--;
+          // (a fall onto a lower piece of the same course is still the course)
+          if (yy > b.limb) continue;
+          falls++;
+          expect(yy, `seed ${seed} ${b.mechanic} fall at (${x}, ${y}, ${z})`).toBeLessThan(t.base + TREE_STORIES[BRANCHES].y0);
+        }
+        expect(falls, `seed ${seed} ${b.mechanic}`).toBeGreaterThan(0);
+      }
     }
   });
 
-  it('the solid limb is one block wide (with its corner blocks on a diagonal), five wide only at a course\'s junction with its stair', () => {
+  it('no reward is reached on foot: a walk from the hall never reaches a perch or a ball\'s hollow, the stub and stair only', () => {
+    const { w, t } = tree(6, [BRANCHES]);
+    for (const b of courses(t)) {
+      const [x, , z] = b.at(BRANCH_INNER + 1, 0);
+      const seen = walk(w, [x, b.limb + 1, z], ALL(w));
+      // the walk climbs the stair to the start ledge, and goes no further: not to the perch, not into the ball
+      expect(seen.has(w.idx(...cellOf(standOn(b.pieces[0])))), `${b.mechanic} start ledge`).toBe(true);
+      const perch = b.pieces[b.pieces.length - 1];
+      for (const [px, py, pz] of perch.cells) expect(seen.has(w.idx(px, py + 1, pz)), `${b.mechanic} perch`).toBe(false);
+      expect(seen.has(w.idx(b.ball[0], b.ball[1], b.ball[2])), `${b.mechanic} ball`).toBe(false);
+      // and nothing walked is past the junction with the stair
+      const [, j1] = treeJunction(b), far = Math.hypot(b.onCourse(j1 + 1, 0)[0] - t.cx, b.onCourse(j1 + 1, 0)[2] - t.cz);
+      for (const k of seen) {
+        const [cx, , cz] = w.coords(k);
+        if (Math.abs(Math.atan2(cz - t.cz, cx - t.cx) - Math.atan2(b.dir[1], b.dir[0])) > 0.3) continue;
+        expect(Math.hypot(cx - t.cx, cz - t.cz), `${b.mechanic} walked out`).toBeLessThanOrEqual(far + 1);
+      }
+    }
+  });
+
+  it('the solid limb is one block wide (with its corner blocks on a diagonal), five wide only at a course\'s junction with its stair, where a course\'s stops', () => {
     const { w, t } = tree(6, [BRANCHES]);
     for (const b of t.branchPlans) {
       const key = (x: number, z: number) => `${x},${z}`;
       // the spine, and on a diagonal the corner block between two of its steps
       const limb = new Set<string>();
-      for (let k = 16; k <= b.tipR; k++) {
+      // (a course's stops at its junction with the stair: owner review of #891)
+      const [j0] = treeJunction(b);
+      const end = b.course ? Math.ceil(Math.hypot(b.onCourse(j0, 0)[0] - t.cx, b.onCourse(j0, 0)[2] - t.cz)) : b.tipR;
+      for (let k = 16; k <= end; k++) {
         const [xa, , za] = b.at(k - 1, 0), [xb, , zb] = b.at(k, 0);
         limb.add(key(xb, zb));
         if (xa !== xb && za !== zb) limb.add(key(xa, zb));
@@ -552,7 +557,7 @@ describe('the eight branches (issue #329; eight about 45 degrees apart and as lo
       for (const c of limb) { const [x, z] = c.split(',').map(Number); if (Math.hypot(x - t.cx, z - t.cz) > 22) expect(w.get(x, b.limb, z), `${b.angle} limb ${c}`).toBe(MAT.bough); }
       // the junction: on an axis one block before the stair's foot to four past it (u -1 to 4), five lanes wide (v -2
       // to 2); on a diagonal u -2 to 5, seven lanes wide
-      const [j0, j1, jv] = treeJunction(b);
+      const [, j1, jv] = treeJunction(b);
       expect([j0, j1, jv]).toEqual(b.dir[0] !== 0 && b.dir[1] !== 0 ? [-2, 5, 3] : [-1, 4, 2]);
       const junction = new Set(b.course ? b.courseCells(j0, j1, -jv, jv).map(([x, z]) => key(x, z)) : []);
       for (const c of junction) { const [x, z] = c.split(',').map(Number); expect(w.get(x, b.limb, z), `${b.angle} junction ${c}`).toBe(MAT.bough); }
@@ -566,27 +571,6 @@ describe('the eight branches (issue #329; eight about 45 degrees apart and as lo
       }
     }
   });
-
-  it('every fall that lands on a limb walks back to the start ledge, by the real body', () => {
-    for (const seed of [6, 27]) {
-      const { w, t } = tree(seed, [BRANCHES]);
-      for (const b of courses(t)) {
-        const goal = cellOf(standOn(b.pieces[0])), solid = (x: number, y: number, z: number) => w.solid(x, y, z);
-        let landed = 0;
-        for (const [x, y, z] of courseFalls(w, b)) {
-          let yy = y - 1;
-          while (yy > 0 && !w.solid(x, yy, z)) yy--;
-          if (yy !== b.limb || w.get(x, yy, z) !== MAT.bough) continue;
-          landed++;
-          const path = route(w, [x, yy + 1, z], goal);
-          expect(path, `seed ${seed} ${b.mechanic} fall into (${x}, ${y}, ${z})`).not.toBeNull();
-          const legs: Target[] = path!.map(c => ({ at: { x: c[0] + 0.5, y: c[1], z: c[2] + 0.5 } }));
-          expect(parkour(solid, { x: x + 0.5, y: yy + 1, z: z + 0.5 }, legs), `seed ${seed} ${b.mechanic} fall into (${x}, ${y}, ${z})`).toMatchObject({ ok: true });
-        }
-        expect(landed, `seed ${seed} ${b.mechanic}`).toBeGreaterThan(0);
-      }
-    }
-  }, 300000);
 });
 
 describe('the course pieces at run time (src/world/course.ts)', () => {
@@ -670,17 +654,18 @@ describe('the branches\' gifts and what the six open (src/game/branch-gifts.ts)'
     expect(branchGifts(t.branchPlans, id => BRANCH_PRACTICES.some(item => item === id))).toHaveLength(6);
   });
 
-  it('the two optional gifts sit over separate supported spaces in their built branches', () => {
-    const { w, t } = tree(2, [BRANCHES]);
+  it('one object per branch, at its end: six in all, each at its ball\'s centre, nothing mid-branch (owner review of #891)', () => {
+    const { t } = tree(2, [BRANCHES]);
+    // every practice there is, offered: still only the six, one per course, at the end of each
     const gifts = branchGifts(t.branchPlans, () => true);
-    expect(gifts).toHaveLength(8);
-    for (const [item, index] of [['ledge-grab', 4], ['wall-slide', 5]] as const) {
-      const g = gifts.find(g => g.item === item)!;
-      expect(g.branch).toBe(index);
-      expect(stands(w, Math.floor(g.x), g.y, Math.floor(g.z))).toBe(true);
-      expect(w.get(Math.floor(g.x), g.y + 1, Math.floor(g.z))).toBe(AIR);
+    expect(gifts).toHaveLength(6);
+    expect(gifts.map(g => g.item)).toEqual([...BRANCH_PRACTICES]);
+    for (const g of gifts) {
+      const b = t.branchPlans[g.branch];
+      expect(b.course).toBe(true);
+      expect([g.x, g.y, g.z]).toEqual([b.ball[0] + 0.5, b.ball[1], b.ball[2] + 0.5]);
     }
-    expect(holdsAllBranchPractices(id => id === 'ledge-grab' || id === 'wall-slide')).toBe(false);
+    expect(gifts.some(g => g.item === 'ledge-grab' || g.item === 'wall-slide')).toBe(false);
   });
 
   it('the moment comes only when all six are held; the "Andar despacio" hook names the walk-slow practice and the hall\'s centre', () => {

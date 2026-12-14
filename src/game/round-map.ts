@@ -95,10 +95,13 @@ export function treeRoundMap(t: TreeShape, i: number, gifts: readonly (readonly 
   }
   if (s.key === 'branches') {
     for (const b of t.branches) {
-      m.limbs.push({ ax: b.root[0], az: b.root[1], bx: b.tip[0], bz: b.tip[2] });
-      // the tip platform reaches three blocks round the tip, a ball BALL_R round its centre
-      m.reach = Math.max(m.reach, Math.hypot(b.tip[0] - t.cx, b.tip[2] - t.cz) + 4);
-      if (!b.course) continue;
+      // an empty limb is a line of bough to its tip platform (three blocks round the tip). A course has no limb under it
+      // (owner review of #891): the map draws no line for it either, only its ball, BALL_R round its centre
+      if (!b.course) {
+        m.limbs.push({ ax: b.root[0], az: b.root[1], bx: b.tip[0], bz: b.tip[2] });
+        m.reach = Math.max(m.reach, Math.hypot(b.tip[0] - t.cx, b.tip[2] - t.cz) + 4);
+        continue;
+      }
       m.marks.push({ kind: 'ball', x: b.ball[0], z: b.ball[2] });
       m.reach = Math.max(m.reach, Math.hypot(b.ball[0] - t.cx, b.ball[2] - t.cz) + t.ballR + 1);
     }

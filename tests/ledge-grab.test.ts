@@ -51,16 +51,12 @@ it('does not catch without the practice, from too far or where a ceiling blocks 
   }
 });
 
-it('adds an optional branch gift without replacing any ball or changing the six-practice gate', () => {
+it('is not laid on a branch: the branches hold only their six practices, one at the end of each (owner review of #891)', () => {
   const plans = branchPlans(70, 70, 150);
-  const old = branchGifts(plans, id => BRANCH_PRACTICES.some(item => item === id));
-  const current = branchGifts(plans, () => true);
-  expect(current.slice(0, 6)).toEqual(old);
-  const gift = current.find(g => g.item === 'ledge-grab')!;
-  expect(gift.item).toBe('ledge-grab');
-  expect(plans[gift.branch].pieces[0].cells).toContainEqual([Math.floor(gift.x), gift.y - 1, Math.floor(gift.z)]);
+  expect(branchGifts(plans, () => true)).toEqual(branchGifts(plans, id => BRANCH_PRACTICES.some(item => item === id)));
+  expect(branchGifts(plans, () => true).some(g => g.item === 'ledge-grab')).toBe(false);
   expect(holdsAllBranchPractices(id => BRANCH_PRACTICES.includes(id))).toBe(true);
-  expect(holdsAllBranchPractices(id => id === gift.item)).toBe(false);
+  expect(holdsAllBranchPractices(id => id === 'ledge-grab')).toBe(false);
 });
 
 

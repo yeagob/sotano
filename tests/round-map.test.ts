@@ -67,11 +67,14 @@ describe('the giant tree: one round map per story', () => {
     }
   });
 
-  it('the branches show the eight limbs (issue #891), the six courses to their balls, and the practices still in them', () => {
+  it('the branches show the two empty limbs as lines, the six courses only by their balls (no line under a course), and the practices still in them', () => {
     const i = TREE_STORIES.findIndex(s => s.key === 'branches');
     const gift = [tree.branchPlans[0].ball[0], tree.branchPlans[0].ball[2]] as const;
     const m = treeRoundMap(shape, i, [gift]);
-    expect(m.limbs).toHaveLength(8);
+    // owner review of #891: a course has no limb under it, and the map draws no line over it either
+    expect(m.limbs).toHaveLength(2);
+    const empty = tree.branchPlans.filter(b => !b.course);
+    expect(m.limbs.map(l => [l.bx, l.bz])).toEqual(empty.map(b => [b.tip[0], b.tip[2]]));
     // the map reaches every tip, the empty limbs' too
     for (const b of tree.branchPlans) expect(m.reach).toBeGreaterThan(Math.hypot(b.tip[0] - tree.cx, b.tip[2] - tree.cz) + 3);
     expect(kinds(m).filter(k => k === 'ball')).toHaveLength(6);
