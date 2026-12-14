@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.3-beta.f1 · 2026-12-14](#053-betaf1--2026-12-14)
 - [0.5.3-beta · 2026-12-14](#053-beta--2026-12-14)
 - [0.5.2-beta · 2026-12-12](#052-beta--2026-12-12)
 - [0.5.1-beta.f4 · 2026-12-12](#051-betaf4--2026-12-12)
@@ -68,6 +69,12 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.3-beta.f1 · 2026-12-14
+
+### Fixed
+
+- Opening Practices at the moment a chakra unlocks no longer stalls the game. The chakra animation waits for the menu to close, and the game retries its checkpoint after the animation.
 
 ## 0.5.3-beta · 2026-12-14
 

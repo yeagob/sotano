@@ -298,3 +298,49 @@ describe('the boss bar (issue #163)', () => {
     expect(bar(g)).toBe(deity);
   });
 });
+
+describe('chakra camera and Practices (issue #953)', () => {
+  it.each(['keyboard', null] as const)('finishes the ceremony with opening input %s', (opening) => {
+    const g = rig();
+    let tab: 'keyboard' | null = opening;
+    g.input.hitBy = (action: string) => action === 'inventory' ? tab : null;
+    g.hud.screenKey = vi.fn(() => { g.hud.screenOpen = true; });
+    g.hud.presenceCard = vi.fn(() => { g.hud.bannerOpen = true; });
+    g.chakraWall = { standing: false, show: vi.fn() };
+    g.floors.set(0, { rooms: [{ type: 'start', id: ROOM }] });
+    g.drawWorld = vi.fn();
+    g.runSave = { request: vi.fn(), tick: () => false };
+    g.rite.add(['root']);
+    vi.stubGlobal('document', { body: { classList: { add() {}, remove() {} } } });
+    try {
+      frames(g, 1);
+      expect(g.hud.screenOpen).toBe(opening !== null);
+      expect(g.rite.active).toBe(opening === null);
+      if (opening) {
+        expect(g.rite.waiting).toBe(true);
+        g.hud.screenOpen = false;
+        tab = null;
+        frames(g, 1);
+      }
+      expect(g.rite.active).toBe(true);
+      expect(g.hud.presenceCard).toHaveBeenCalledTimes(1);
+
+      tab = 'keyboard';
+      frames(g, 1);
+      expect(g.hud.screenOpen).toBe(false);
+      expect(g.rite.active).toBe(true);
+
+      // Losing pointer lock while the card is open must not stall the camera.
+      g.input.playing = false;
+      g.hud.bannerOpen = false;
+      frames(g, 1);
+      expect(g.rite.active).toBe(false);
+      expect(g.runSave.request).toHaveBeenCalledTimes(1);
+      expect(g.hud.presenceCard).toHaveBeenCalledTimes(1);
+
+      g.input.playing = true;
+      frames(g, 1);
+      expect(g.hud.screenOpen).toBe(true);
+    } finally { vi.unstubAllGlobals(); }
+  });
+});

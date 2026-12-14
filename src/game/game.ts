@@ -2257,7 +2257,9 @@ export class Game {
     // Every Way Out opens the vegan book for good (issue #379): the practice is kept as discovered, like a first time
     if (fresh.some(n => n.id === NOURISHMENT_ACHIEVEMENT)) this.firstTime('practices', NOURISHMENT_ITEM);
     if(this.journalAuthentic())for(const n of fresh)this.egoJournal.achievement(n.id);
-    this.rite.add(chakrasUnlockedIn(fresh.map(n => n.id)));
+    const openedChakras = chakrasUnlockedIn(fresh.map(n => n.id));
+    this.rite.add(openedChakras);
+    if (openedChakras.length) this.runSave?.request();
     this.showCompletion();
     this.showChakraWall();
   }
@@ -2286,7 +2288,8 @@ export class Game {
 
   private riteMayBegin(ctx: string): boolean {
     if (ctx !== 'play' || this.rite.active || !this.rite.waiting || !this.keeper.live || !this.below) return false;
-    if (this.hud.bannerOpen || this.transitioning || this.gate.busy || this.restartT > 0 || this.revealT >= 0) return false;
+    // The frame's input context predates Tab/Escape and touch actions. Check current overlays before taking control.
+    if (this.paused || !this.worldRuns() || this.hud.bannerOpen || this.gate.busy || this.restartT > 0 || this.revealT >= 0) return false;
     return !this.player.dead && !this.kairos.stopped && !this.photo && this.startRoom() !== null;
   }
 
@@ -2330,6 +2333,7 @@ export class Game {
 
   private endRite() {
     document.body.classList.remove('chakra-rite');
+    this.runSave?.request();
     this.input.suppress('cast', 'place', 'jump', 'throw', 'bomb', 'polarity', 'confirm');
     this.showChakraWall();
   }
@@ -10035,7 +10039,7 @@ export class Game {
     }
     this.deadT = this.player.dead ? this.deadT + dt : 0;
     const playing = inp.playing || this.simulateUnlocked;
-    const ctx = this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
+    const ctx = this.rite.active ? (this.hud.bannerOpen ? 'prompt' : 'rite') : this.player.dead ? 'dead' : this.hud.sanctuaryOpen ? 'meditation' : this.hud.screenOpen ? 'inventory' : this.hud.tollOpen ? 'toll' : !playing ? 'paused' : this.hud.bannerOpen ? 'prompt' : 'play';
     if(ctx==='play') this.updateEgoJournal(dt);
     // the press that closed the practice card on its release is the card's: its actions wait until it is up, so the
     // click (a mouse press, or a touch tap that came with it) fires nothing in the play that follows (#552)
@@ -10177,7 +10181,8 @@ export class Game {
     this.hud.viewfinder(!!this.photo && ctx === 'play');
     this.hud.setPhotoButton(this.photo ? 'putAway' : !this.sandbox && keyOpensPhoto(this.photoRule()) ? 'take' : null);
     // the sandbox moves in fixed steps, one per frame, so a session can be replayed
-    if (running && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
+    if (this.rite.active) this.guard('simulate', () => this.riteFrame(dt));
+    else if (running && !this.hud.presenceOfferOpen && !this.paused) this.guard('simulate', () => this.simulate(this.sandbox ? SANDBOX_DT : dt));
     // Walk Slowly: the sound follows the slowed world; menus, pauses and Kairos's stop sound as they always did
     setWorldTimeScale(running && !this.paused && !this.kairos.stopped ? this.timeScale : 1);
     // the ascent's blocks hold with the world: a menu, a pause or a card draws their music back and holds their voice
@@ -10377,7 +10382,6 @@ export class Game {
   }
 
   private simulate(realDt: number) {
-    if (this.rite.active) { this.riteFrame(realDt); return; }
     // Kairos (#123): while time is stopped this is the only branch of the world: the view turns, the marks
     // and the countdown run; the body, intentions, projections, elements, doors and timers do not.
     // Walk Slowly: crouched on the ground, every system below gets half the step (game/time-scale.ts).
