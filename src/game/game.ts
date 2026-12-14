@@ -10171,7 +10171,7 @@ export class Game {
       }
     }
     if (ctx === 'meditation') this.hud.sanctuary.input(inp, performance.now());
-    this.touch.update(this, ctx);
+    this.touch.update(this, ctx === 'rite' ? 'prompt' : ctx);
     // time stays stopped only while the game is running or paused; any other screen ends it, nothing fired
     if (this.kairos.stopped && ((ctx !== 'play' && ctx !== 'paused') || this.transitioning || this.player.dead)) this.cancelKairos();
     this.beginRite(ctx);
