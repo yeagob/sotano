@@ -198,7 +198,7 @@ Issue: https://github.com/yeagob/sotano/issues/891
 
 #### Deployment notes
 
-New runs use seed generation 62 (`GEN_VERSION`): the same seed code lays some different practices on its pedestals than it did under generation 61. Old seed codes keep their meaning: links and saves made with `v61` still open generation 61, with its own pedestals, and every other replayable generation is unchanged. No other action is required.
+New runs use seed generation 62 (`GEN_VERSION`): the same seed code lays some different practices on its pedestals than it did under generation 61. Older seed links do not guarantee the same world layout in this beta. In particular, if a run was saved on one of the original tree branches, the block beneath that position may have moved. Start a new run if the old route is no longer traversable.
 
 ### #871 — Chests opened in a lucid dream drop their contents
 
