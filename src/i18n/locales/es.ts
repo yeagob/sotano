@@ -1298,7 +1298,7 @@ export const ES: Catalog = {
     'stat.jump': 'Salto',
     'stat.airJumps': 'Saltos en el aire',
     'stat.ledgeGrab': 'Agarre de bordes',
-    'stat.wallSlide': 'Deslizamiento por paredes',
+    'stat.wallSlide': 'Adherencia a paredes',
     'stat.sandTravel': 'Deslizamiento por terreno',
     'stat.wallJumps': 'Saltos en pared',
     'stat.reach': 'Alcance',
@@ -2189,8 +2189,8 @@ export const ES: Catalog = {
       },
       'wall-slide': {
         name: 'Ceder ante la pared',
-        description: 'Encuentra la resistencia sin combatirla. Apóyate en lo sólido para que frene tu descenso.',
-        effect: 'Al caer junto a una pared, mantén la dirección hacia ella para deslizarte a un máximo de 3 bloques por segundo. Suelta o aléjate para caer normalmente. No concede ni devuelve saltos.',
+        description: 'Encuentra la resistencia sin combatirla. Apóyate en lo sólido y deja que te sostenga.',
+        effect: 'Al caer junto a una pared, apóyate en ella para adherirte: te quedas pegado, con libertad para disparar, hasta que saltes. Adherido nunca trepas. Saltar te suelta: con Doble salto o Salto desde la pared es ese salto; sin ellos caes en vertical.',
         inspiredBy: 'Ceder, un principio de movimiento del taichí',
       },
       'wall-jump': {

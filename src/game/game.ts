@@ -173,7 +173,7 @@ import { OUTER_ZONE_BIOME, outerZoneColumn, zoneStandY, type OuterZone } from '.
 import { ElementSim } from '../world/elements';
 import { CANOPY_FLOOR_R, CROWN_RX, GiantTree, STARS_DISC_R, TREE_STORIES, TREE_ZONES, TRUNK_WALL } from '../world/tree';
 import { GROUND } from '../world/grid';
-import { BALL_R } from '../world/branches';
+import { BALL_R, BRANCH_PRACTICES } from '../world/branches';
 import { SKY_AXIS } from '../sky/floors/tree';
 import { roundMapCovers, skyRoundMap, treeRoundMap, type RoundMap } from './round-map';
 import { HabitatLife, SLAIN } from './habitat-life';
@@ -206,7 +206,8 @@ import { type OfferPick, PRESENCE_BY_ID, PRESENCE_CHOICE, PRESENCE_OFFER_QUESTIO
 import { BESTIARY_ACHIEVEMENT } from '../content/achievements';
 import { CHAKRAS, chakraSynergyId, CHAKRAS_ALL_ACHIEVEMENT, CHAKRAS_ALL_IN_RUN_ACHIEVEMENT, KUNDALINI_ITEM, chakrasActiveComplete, chakrasComplete, chakrasRevealed, chakrasUnlockedIn } from '../content/chakras';
 import { CATEGORY_ACHIEVEMENTS, EGO_CAVE_FLOOR, SUN_FLOOR, completedCategories, seenId } from './completion';
-import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT, lucidDreamPoolItems } from '../content/items/luciddream';
+import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/luciddream';
+import { generationPoolItems } from '../content/items/generation-pools';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
 import { clampLevel, CRATE_CHANCE_CAP, ROOTS_CURVE, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
@@ -290,7 +291,7 @@ import { music } from '../audio/music';
 import { OuterEpicCue, portWaterColumn, wormBattle } from '../audio/outer-epic';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
-import { branchGifts, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
+import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
 import { frightenProjection } from '../core/fear';
 import { FreezeSpheres, SPHERE_FREEZE, sphereRadius, type SphereTarget } from '../combat/freeze-sphere';
@@ -1181,7 +1182,7 @@ export class Game {
     this.dungeon = planDungeon(this.rng);
     const outerFactory = sandbox ? undefined : outerLandmarkFactoryForRun(this.rng);
     // Retire the existing practice from both weighted rolls and the all-items fallback, but only in the new world.
-    this.pools = new ItemPools(lucidDreamPoolItems(outerDrawableItems(PLAYABLE_ITEMS, outerFactory !== undefined), genVersion));
+    this.pools = new ItemPools(generationPoolItems(outerDrawableItems(PLAYABLE_ITEMS, outerFactory !== undefined), genVersion));
     // reserve every pedestal of every floor now (boss rooms included), in (floor, room) order
     this.pools.reserve(pedestalSlots(this.dungeon), this.rng.fork('reserve'));
     this.chunks?.dispose();
@@ -2543,12 +2544,27 @@ export class Game {
     return branchGifts(this.tree.branchPlans, id => ITEM_BY_ID.has(id)).map(g => this.pickups.add('item', g.x, g.y, g.z, -1, ITEM_BY_ID.get(g.item)!));
   }
 
+  /** The duplicate rule of the branches (owner's decision on #891, BRANCHES.md): a ball whose practice the player already
+   *  holds gets one random body practice the player does not hold, from the run's `gifts` stream, taken from the pools so
+   *  no room hands it out again. With no candidate left the ball empties. */
+  private swapHeldBranchGifts() {
+    for (let k = 0; k < this.branchGifts.length; k++) {
+      const g = this.branchGifts[k];
+      if (g.taken || !g.item || !this.inventory.has(g.item.id)) continue;
+      this.pickups.take(g);
+      const waiting = new Set(this.branchGifts.filter(o => !o.taken && o.item).map(o => o.item!.id));
+      const ids = branchSwapCandidates(PLAYABLE_ITEMS, id => this.inventory.has(id) || waiting.has(id));
+      const def = ITEM_BY_ID.get(this.pools.drawAmong(ids, this.rng.stream('gifts')) ?? '');
+      if (def) this.branchGifts[k] = this.pickups.add('item', g.x, g.y, g.z, g.room, def);
+    }
+  }
+
   /** The six branch practices are held at once (issue #329): the achievement's event, once a run, and the hook of
    *  "Andar despacio" (branch-gifts.ts): Camina Despacio (#340) on a pedestal at the centre of the branch story's hall,
    *  when this build has it. */
   private branchesComplete() {
     this.branchesAll = true;
-    this.bus.emit('branchPracticesAll', { practices: this.tree.branchPlans.length });
+    this.bus.emit('branchPracticesAll', { practices: BRANCH_PRACTICES.length });
     const def = ITEM_BY_ID.get(WALK_SLOW_ITEM);
     if (!def || this.inventory.has(def.id)) return;
     const i = TREE_STORIES.findIndex(s => s.key === 'branches');
@@ -3170,6 +3186,19 @@ export class Game {
     // the column's top block is the surface plus its height (topAt is the top block's material, not its height)
     const y = zoneStandY(m.surfaceY + m.height(x, z), yy => this.dw.solid(x, yy, z));
     this.teleport(x + 0.5, y, z + 0.5);
+    return true;
+  }
+
+  /** The test bench's branch floor button (issue #891): the zones' path (debugZone) to the centre of the hall where the
+   *  giant tree's branches start, the pedestal's spot (walkSlowSpot). The story is grown first, so the body lands on
+   *  its floor. False in the sky, in the sandbox, while a fade runs, or with no surface. */
+  debugBranches(): boolean {
+    this.markDebugCommand();
+    if (this.sandbox || this.gate.busy || !this.below || !this.dw?.terrain) return false;
+    const i = TREE_STORIES.findIndex(s => s.key === 'branches');
+    if (!this.tree.isGrown(i)) this.growStory(i);
+    const at = walkSlowSpot(this.tree.cx, this.tree.cz, this.tree.base + TREE_STORIES[i].y0 + 2);
+    this.teleport(at.x + 0.5, at.y, at.z + 0.5);
     return true;
   }
 
@@ -9264,8 +9293,9 @@ export class Game {
     // the Leaves' gift (#316) leaves once its practice is held some other way (the horse's gift): never offered twice
     const gift = this.leavesGift;
     if (gift && !gift.taken && this.realm === 'dungeon' && gift.item && this.inventory.has(gift.item.id)) this.pickups.take(gift);
-    // the branches' gifts (#329) likewise: a practice already held empties its ball
-    for (const g of this.branchGifts) if (!g.taken && this.realm === 'dungeon' && g.item && this.inventory.has(g.item.id)) this.pickups.take(g);
+    // the branches' gifts (#329, #891): a practice already held is swapped for a random body practice the player does
+    // not hold (never the Triple Jump, never one waiting in another ball); with none left, its ball empties
+    if (this.realm === 'dungeon') this.swapHeldBranchGifts();
     if (!this.branchesAll && this.realm === 'dungeon' && holdsAllBranchPractices(id => this.inventory.has(id))) this.branchesComplete();
     // what the HUD calls this place: a floor below, a level of the tree above, silence at the bottom
     const zone = inSilence ? 'silence' : bandOf(b.y) !== SURFACE ? '' : TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].zone;
@@ -9353,7 +9383,7 @@ export class Game {
       this.alembicViews.add(x, y, z);
     }
     // the branch courses run once their story has grown (src/world/course.ts)
-    if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.map(b => new CourseRunner(b.pieces));
+    if (TREE_STORIES[i].key === 'branches') this.courses = this.tree.branchPlans.filter(b => b.course).map(b => new CourseRunner(b.pieces));
     if (!this.sandbox) this.planStoryLife(i);
     // the water the tree carved (the galleries' waterfall) is meshed and woken, so it flows by rule
     for (; this.watersWoken < this.tree.waters.length; this.watersWoken++) {

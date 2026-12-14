@@ -33,6 +33,8 @@ export const TEST_BENCH_EN = {
   'test.zone.ice': 'Ice',
   'test.zone.mountains': 'Mountains',
   'test.zone.port': 'Port',
+  'test.tree.branches': 'Giant tree · branch floor',
+  'test.tree.branches.hint': 'Stands you at the centre of the hall where the giant tree’s branches start.',
   'test.zone.withDirection': '{zone} ({direction})',
   'test.zone.direction.east': 'east',
   'test.zone.direction.north': 'north',

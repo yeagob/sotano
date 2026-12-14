@@ -51,16 +51,15 @@ it('does not catch without the practice, from too far or where a ceiling blocks 
   }
 });
 
-it('adds an optional branch gift without replacing any ball or changing the six-practice gate', () => {
+it('is the beams\' branch\'s gift, at its ball\'s centre, and one of the six the moment needs (owner\'s decision on #891)', () => {
   const plans = branchPlans(70, 70, 150);
-  const old = branchGifts(plans, id => BRANCH_PRACTICES.some(item => item === id));
-  const current = branchGifts(plans, () => true);
-  expect(current.slice(0, 6)).toEqual(old);
-  const gift = current.find(g => g.item === 'ledge-grab')!;
-  expect(gift.item).toBe('ledge-grab');
-  expect(plans[gift.branch].pieces[0].cells).toContainEqual([Math.floor(gift.x), gift.y - 1, Math.floor(gift.z)]);
+  const gift = branchGifts(plans, id => id === 'ledge-grab');
+  expect(gift).toHaveLength(1);
+  const beams = plans.find(b => b.mechanic === 'beams')!;
+  expect(gift[0]).toEqual({ branch: beams.index, item: 'ledge-grab', x: beams.ball[0] + 0.5, y: beams.ball[1], z: beams.ball[2] + 0.5 });
+  expect(BRANCH_PRACTICES).toContain('ledge-grab');
   expect(holdsAllBranchPractices(id => BRANCH_PRACTICES.includes(id))).toBe(true);
-  expect(holdsAllBranchPractices(id => id === gift.item)).toBe(false);
+  expect(holdsAllBranchPractices(id => id !== 'ledge-grab' && BRANCH_PRACTICES.includes(id))).toBe(false);
 });
 
 

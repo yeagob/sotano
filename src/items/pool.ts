@@ -105,6 +105,18 @@ export class ItemPools {
     return id;
   }
 
+  /**
+   * A uniform draw among `ids` (a branch's swap for a practice already held, #891), on the caller's stream: never a reserved,
+   * taken or rare item. Marks it taken, as `drawRuntime` does. Undefined when none qualifies, and then no draw is made.
+   */
+  drawAmong(ids: readonly string[], rng: Rng): string | undefined {
+    const free = ids.filter(id => !this.reservedIds.has(id) && !this.taken.has(id) && !this.rare.has(id));
+    if (!free.length) return undefined;
+    const id = free[Math.min(free.length - 1, Math.floor(rng.next() * free.length))];
+    this.taken.add(id);
+    return id;
+  }
+
   /** The items one named pool can give a reroll: weighted, not reserved, taken, rare or in `avoid`. No other pool. */
   private rerollable(pool: PoolName, avoid: ReadonlySet<string>): [string, number][] {
     return [...(this.weights.get(pool) ?? new Map()).entries()].filter(([id, w]) =>

@@ -2,6 +2,8 @@
 // of each branch's ball of leaves, the moment all six are held in one run, and the hook for what that moment opens. Pure:
 // the game lays the practices, watches the moment and calls the hook.
 
+import type { ItemDef } from '../items/types';
+import { isHandedOut } from '../items/pool';
 import { BRANCH_PRACTICES, type BranchPlan } from '../world/branches';
 
 /** Where a branch's practice floats: the centre of its ball of leaves, over the perch (feet height, tile centre). */
@@ -10,28 +12,33 @@ export interface BranchGift { branch: number; item: string; x: number; y: number
 /** The gifts to lay at run start, one per branch whose practice exists in this build (`has`). The double jump (#293) and
  *  the wall jump (#294) are built on their own branches: until they are merged, their balls hold nothing. */
 export function branchGifts(plans: readonly BranchPlan[], has: (id: string) => boolean): BranchGift[] {
-  const fixed = plans.flatMap(b => {
+  // one object per branch, at its end (owner review of #891): nothing is laid anywhere else on a branch
+  return plans.flatMap(b => {
     const item = BRANCH_PRACTICES[b.index];
     return item && has(item) ? [{ branch: b.index, item, x: b.ball[0] + 0.5, y: b.ball[1], z: b.ball[2] + 0.5 }] : [];
   });
-  for (const [index, item] of [[4, 'ledge-grab'], [5, 'wall-slide']] as const) {
-    if (!has(item)) continue;
-    const branch = plans.find(b => b.index === index);
-    const ledge = branch?.pieces[0];
-    const cell = ledge?.kind === 'static' ? ledge.cells.find(c => c[2] === branch?.zl) : undefined;
-    if (branch && cell) fixed.push({ branch: index, item, x: cell[0] + 0.5, y: cell[1] + 1, z: cell[2] + 0.5 });
-  }
-  return fixed;
 }
 
-/** Optional body practice on the sixth branch's starting perch; the original ball gift is unchanged. */
-export function wallSlideGift(plans: readonly BranchPlan[], has: (id: string) => boolean): BranchGift[] {
-  const item = 'wall-slide';
-  const branch = plans.find(plan => plan.index === 5);
-  const cells = branch?.pieces[0]?.cells;
-  if (!branch || !cells?.length || !has(item)) return [];
-  const [x, y, z] = cells[Math.floor(cells.length / 2)];
-  return [{ branch: branch.index, item, x: x + 0.5, y: y + 1, z: z + 0.5 }];
+/** Never a branch's swap: the Triple Jump is the Leaves' gift and the sky's (owner's decision on #891). */
+export const NEVER_A_BRANCH_SWAP = 'triple-jump';
+
+/** The movement practices a branch's ball may swap in (owner's decision on #891): the Body practices whose effect is how
+ *  the body moves, the family of the six branch rewards. The item data's `movement` tag is not this family (it leaves out
+ *  the Double Jump, the Wall Jump and Ledge Grab, and marks Stretch, whose effect is a pull on pickups), so the family is
+ *  named here: the run (Fartlek), the faster walk (Flow), the dash (Irimi), the crouch that passes under gaps and never
+ *  falls off an edge (Child's Pose), the higher jump (Lion's Mane), the extra jumps (Double Jump, Wall Jump), the cling
+ *  (Yielding to the Wall) and the catch of an edge (Ledge Grab). Never the Triple Jump (NEVER_A_BRANCH_SWAP). */
+export const BRANCH_SWAP_MOVEMENT: readonly string[] = [
+  'fartlek', 'flow', 'irimi', 'balasana', 'lionsmane', 'double-jump', 'wall-jump', 'wall-slide', 'ledge-grab',
+];
+
+/** The duplicate rule (owner's decision on #891): when the player already holds the practice a course's ball holds, the
+ *  ball holds instead one random movement practice the player does not hold. These are the candidates: the movement
+ *  practices (BRANCH_SWAP_MOVEMENT) a pool can hand out (never one handed out by id only, such as Walk Slowly), never the
+ *  Triple Jump, never one `skip` names (held, or waiting in another ball). The game draws one with
+ *  `ItemPools.drawAmong`; with none left, the ball empties, as it did before the rule. */
+export function branchSwapCandidates(items: readonly ItemDef[], skip: (id: string) => boolean): string[] {
+  return items.filter(i => BRANCH_SWAP_MOVEMENT.includes(i.id) && i.id !== NEVER_A_BRANCH_SWAP && !isHandedOut(i) && !skip(i.id)).map(i => i.id);
 }
 
 /** The moment of the achievement (`tree.branches.all`): the run holds the six branch practices at once, however each one

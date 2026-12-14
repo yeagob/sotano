@@ -1304,7 +1304,7 @@ const messages = {
   'stat.jump': 'Jump',
   'stat.airJumps': 'Air jumps',
   'stat.ledgeGrab': 'Ledge grab',
-  'stat.wallSlide': 'Wall slide',
+  'stat.wallSlide': 'Wall cling',
   'stat.sandTravel': 'Terrain glide',
   'stat.wallJumps': 'Wall jumps',
   'stat.reach': 'Reach',

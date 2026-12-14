@@ -2,64 +2,111 @@ import { BASE_STATS } from '../src/core/stats';
 import { Player } from '../src/entities/player';
 import type { Input } from '../src/input/input';
 import { branchGifts, holdsAllBranchPractices } from '../src/game/branch-gifts';
-import { BRANCH_PRACTICES, branchPlans } from '../src/world/branches';
+import { branchPlans } from '../src/world/branches';
 import { describe, expect, it } from 'vitest';
-import { wallSlideSpeed, WALL_SLIDE_SPEED } from '../src/physics/wall-slide';
+import { clingSide } from '../src/physics/wall-slide';
+
 
 const body = { x: 0.7, y: 1.5, z: 0.5, vx: 0, vy: -12, vz: 0, hw: .3, h: 1.8, onGround: false };
 const wall = (x: number, y: number, z: number) => x === 1 && y >= 1 && z === 0;
 
-describe('wall slide', () => {
-  it('slows a fall only while pushing into the wall', () => {
-    expect(wallSlideSpeed(body, wall, 1, 0)).toBe(-WALL_SLIDE_SPEED);
-    expect(wallSlideSpeed(body, wall, -1, 0)).toBe(body.vy);
-    expect(wallSlideSpeed(body, wall, 0, 0)).toBe(body.vy);
+describe('the cling (Yielding to the Wall, owner review of #891: it is glue)', () => {
+  it('takes a falling body leaning into a wall, on that side only', () => {
+    expect(clingSide(body, wall, 1, 0)).toEqual([1, 0]);
+    expect(clingSide(body, wall, -1, 0)).toBeNull();
+    expect(clingSide(body, wall, 0, 0)).toBeNull();
   });
-  it('does not stick to the ground, when rising, or after the wall ends', () => {
-    expect(wallSlideSpeed({ ...body, onGround: true }, wall, 1, 0)).toBe(body.vy);
-    expect(wallSlideSpeed({ ...body, vy: 5 }, wall, 1, 0)).toBe(5);
-    expect(wallSlideSpeed({ ...body, z: 1.5 }, wall, 1, 0)).toBe(body.vy);
+  it('never on the ground, never while rising (a cling never climbs), never where the wall ends', () => {
+    expect(clingSide({ ...body, onGround: true }, wall, 1, 0)).toBeNull();
+    expect(clingSide({ ...body, vy: 5 }, wall, 1, 0)).toBeNull();
+    expect(clingSide({ ...body, z: 1.5 }, wall, 1, 0)).toBeNull();
   });
 });
-
 
 describe('wall-slide branch reward', () => {
-  it('adds one deterministic pickup on a supported start cell without replacing any of the six gifts or changing the unlock', () => {
+  it('is the dry leaves\' branch\'s gift, at its ball\'s centre, and one of the six the moment needs (owner\'s decision on #891)', () => {
     const plans = branchPlans(128, 128, 120);
-    const normal = branchGifts(plans, id => BRANCH_PRACTICES.some(required => required === id));
-    const extra = branchGifts(plans, id => id === 'wall-slide');
-    expect(normal).toHaveLength(6);
-    expect(extra).toEqual(branchGifts(branchPlans(128, 128, 120), id => id === 'wall-slide'));
-    const [gift] = extra;
-    expect(gift).toMatchObject({ branch: 5, item: 'wall-slide' });
-    expect(plans[5].pieces[0].cells).toContainEqual([Math.floor(gift.x), gift.y - 1, Math.floor(gift.z)]);
-    expect(holdsAllBranchPractices(id => id !== 'wall-slide')).toBe(true);
-    expect(branchGifts(plans, () => false)).toEqual([]);
+    const gift = branchGifts(plans, id => id === 'wall-slide');
+    const crumble = plans.find(b => b.mechanic === 'crumble')!;
+    expect(gift).toEqual([{ branch: crumble.index, item: 'wall-slide', x: crumble.ball[0] + 0.5, y: crumble.ball[1], z: crumble.ball[2] + 0.5 }]);
+    expect(holdsAllBranchPractices(id => id !== 'wall-slide')).toBe(false);
   });
 });
 
 
-it('the real player slows without refilling jumps, detaches on release, and still uses a separate wall jump', () => {
+/** The real Player falling beside a wall at x 1 (every height), leaning into it: `move` and `press` drive it. */
+function rig(stats: Partial<typeof BASE_STATS> = {}) {
   const p = new Player();
-  p.spawnAt(.6999, 3.5, .5);
+  p.spawnAt(.6999, 30.5, .5);
   p.yaw = -Math.PI / 2;
   p.body.vy = -9;
-  let press = false;
+  const st = { press: false, fire: false };
   const move = { x: 0, y: 1 };
-  const input = { hit: (a: string) => press && a === 'jump', held: () => false, move, lookDX: 0, lookDY: 0, sensitivity: 0 } as unknown as Input;
+  const input = {
+    hit: (a: string) => st.press && a === 'jump', held: (a: string) => st.fire && a === 'fire', move, lookDX: 0, lookDY: 0, sensitivity: 0,
+  } as unknown as Input;
   let jumps = 0;
   const hooks = { jump: (v: number) => { jumps++; return v; }, land: () => {}, bump: (v: number) => v };
-  const wall = (x: number) => x === 1;
-  const slide = { ...BASE_STATS, wallSlide: 1 };
-  p.update(1 / 60, input, slide, wall, hooks);
-  expect(p.body.vy).toBe(-WALL_SLIDE_SPEED);
-  move.y = 0;
-  p.update(1 / 60, input, slide, wall, hooks);
-  expect(p.body.vy).toBeLessThan(-WALL_SLIDE_SPEED);
-  move.y = 1; press = true;
-  p.update(1 / 60, input, slide, wall, hooks);
-  expect(jumps).toBe(0);
-  p.update(1 / 60, input, { ...slide, airJumps: 1, wallJumps: 1 }, wall, hooks);
-  expect(jumps).toBe(1);
-  expect(p.body.vy).toBeGreaterThan(0);
+  const solid = (x: number) => x === 1;
+  const all = { ...BASE_STATS, wallSlide: 1, ...stats };
+  const step = (n = 1) => { for (let k = 0; k < n; k++) { p.update(1 / 60, input, all, solid, hooks); st.press = false; } };
+  return { p, move, st, step, jumps: () => jumps };
+}
+
+describe('the real Player clings', () => {
+  it('sticks and stays: no slide, no climb, whatever is held, and it can shoot from there', () => {
+    const { p, move, st, step } = rig();
+    step();
+    expect(p.clinging).toBe(true);
+    const y = p.body.y;
+    step(120);
+    expect(p.body.y).toBe(y);
+    // letting go of the lean, or leaning away, or holding fire: still stuck
+    move.y = 0; step(30); expect(p.body.y).toBe(y);
+    move.y = -1; step(30); expect(p.body.y).toBe(y);
+    st.fire = true; step(30); expect(p.body.y).toBe(y);
+    expect(p.clinging).toBe(true);
+    expect([p.body.vx, p.body.vy, p.body.vz]).toEqual([0, 0, 0]);
+  });
+
+  it('a jump without the Double Jump or the Wall Jump lets go and drops straight down, with no jump and no new cling', () => {
+    const { p, move, st, step, jumps } = rig();
+    step();
+    const { x, z, y } = p.body;
+    st.press = true; step();
+    expect(p.clinging).toBe(false);
+    expect(jumps()).toBe(0);
+    // straight down: still leaning into the wall, or away from it, the body does not move across and does not cling again
+    step(20); move.y = -1; step(20);
+    expect(p.body.x).toBeCloseTo(x, 6);
+    expect(p.body.z).toBeCloseTo(z, 6);
+    expect(p.body.y).toBeLessThan(y - 2);
+    expect(p.clinging).toBe(false);
+  });
+
+  it('the Wall Jump jumps from the cling', () => {
+    const { p, st, step, jumps } = rig({ airJumps: 1, wallJumps: 1 });
+    step();
+    expect(p.clinging).toBe(true);
+    st.press = true; step();
+    expect(jumps()).toBe(1);
+    expect(p.body.vy).toBeGreaterThan(0);
+    expect(p.clinging).toBe(false);
+  });
+
+  it('the Double Jump jumps from the cling', () => {
+    const { p, st, step, jumps } = rig({ airJumps: 1 });
+    step();
+    st.press = true; step();
+    expect(jumps()).toBe(1);
+    expect(p.body.vy).toBeGreaterThan(0);
+  });
+
+  it('without the practice there is no cling: the body falls', () => {
+    const { p, step } = rig({ wallSlide: 0 });
+    const y = p.body.y;
+    step(10);
+    expect(p.clinging).toBe(false);
+    expect(p.body.y).toBeLessThan(y - 1);
+  });
 });
