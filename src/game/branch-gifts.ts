@@ -5,6 +5,7 @@
 import type { ItemDef } from '../items/types';
 import { isHandedOut } from '../items/pool';
 import { BRANCH_PRACTICES, type BranchPlan } from '../world/branches';
+import { LEGACY_BRANCH_PRACTICES, type LegacyBranchPlan } from '../world/branches-legacy';
 
 /** Where a branch's practice floats: the centre of its ball of leaves, over the perch (feet height, tile centre). */
 export interface BranchGift { branch: number; item: string; x: number; y: number; z: number }
@@ -17,6 +18,22 @@ export function branchGifts(plans: readonly BranchPlan[], has: (id: string) => b
     const item = BRANCH_PRACTICES[b.index];
     return item && has(item) ? [{ branch: b.index, item, x: b.ball[0] + 0.5, y: b.ball[1], z: b.ball[2] + 0.5 }] : [];
   });
+}
+
+/** Original six ball gifts and the two practice anchors on the old starting ledges. */
+export function legacyBranchGifts(plans: readonly LegacyBranchPlan[], has: (id: string) => boolean): BranchGift[] {
+  const fixed = plans.flatMap(b => {
+    const item = LEGACY_BRANCH_PRACTICES[b.index];
+    return item && has(item) ? [{ branch: b.index, item, x: b.ball[0] + 0.5, y: b.ball[1], z: b.ball[2] + 0.5 }] : [];
+  });
+  for (const [index, item] of [[4, 'ledge-grab'], [5, 'wall-slide']] as const) {
+    if (!has(item)) continue;
+    const branch = plans.find(b => b.index === index);
+    const ledge = branch?.pieces[0];
+    const cell = ledge?.kind === 'static' ? ledge.cells.find(c => c[2] === branch?.zl) : undefined;
+    if (branch && cell) fixed.push({ branch: index, item, x: cell[0] + 0.5, y: cell[1] + 1, z: cell[2] + 0.5 });
+  }
+  return fixed;
 }
 
 /** Never a branch's swap: the Triple Jump is the Leaves' gift and the sky's (owner's decision on #891). */
@@ -43,8 +60,8 @@ export function branchSwapCandidates(items: readonly ItemDef[], skip: (id: strin
 
 /** The moment of the achievement (`tree.branches.all`): the run holds the six branch practices at once, however each one
  *  was taken (a practice already held from a room empties its ball, as the Leaves' gift does). */
-export function holdsAllBranchPractices(held: (id: string) => boolean): boolean {
-  return BRANCH_PRACTICES.every(held);
+export function holdsAllBranchPractices(held: (id: string) => boolean, legacy = false): boolean {
+  return (legacy ? LEGACY_BRANCH_PRACTICES : BRANCH_PRACTICES).every(held);
 }
 
 /** "Andar despacio" (the owner's words; Camina Despacio, #340, item id `walk-slow`, built on its own branch): what the

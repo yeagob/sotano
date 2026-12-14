@@ -1,4 +1,4 @@
-import { usesHarbourUpgrade, TREE_LABS_GENERATION } from '../core/seed';
+import { usesHarbourUpgrade, TREE_LABS_GENERATION, WALL_PRACTICES_GENERATION } from '../core/seed';
 import { AIR, MAT } from '../content/materials';
 import { CELL_STACK, ROCK, ROOM_D, ROOM_H, ROOM_W, ceilingAt } from '../content/rooms';
 import { CROWN_PALETTE, LEAVES_OCULUS, LEAVES_ROOM } from '../content/crown';
@@ -6,6 +6,7 @@ import { hash3, type Rng } from '../core/rng';
 import { MARGIN, reach } from '../sky/totality/reach';
 import { EL_WATER, SOURCE, elemByte } from '../content/elements';
 import { BALL_R, BRANCH_INNER, branchPlans, type BranchPlan } from './branches';
+import { adaptLegacyBranch, carveLegacyBranches, legacyBranchPlans, type LegacyBranchPlan } from './branches-legacy';
 import { walkwayAir } from './walkway';
 import { heartMouthAir } from './heart-well';
 import { GROUND } from './grid';
@@ -301,6 +302,8 @@ export class GiantTree {
   /** The eight branches, six with a course (BRANCHES.md, #329, #891): fixed by the tree's place, never by the seed, so they are known (and
    *  their practices laid) before the story grows. */
   readonly branchPlans: readonly BranchPlan[];
+  readonly legacyBranchPlans: readonly LegacyBranchPlan[] | null;
+  private readonly generation: number;
   /** The boxes that hold water the tree carved (the galleries' waterfall), for the game to wake once grown. */
   readonly waters: { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number }[] = [];
   voxels = 0;
@@ -312,14 +315,18 @@ export class GiantTree {
    *  roots leave the walkway's air alone. `heartOn` says whether the heart well (issue #900) is carved; when it is, the
    *  roots leave the air over its mouth alone (heart-well.ts). Read when a story grows, so the run's flags decide it,
    *  never the tree's build. */
-  constructor(private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng, private readonly walkwayOn: () => boolean = () => false, private readonly generation: number = 54, private readonly heartOn: () => boolean = () => false) {
+  constructor(private w: VoxelWorld, surfaceY: number, private fork: (story: number) => Rng, private readonly walkwayOn: () => boolean = () => false, generation: number | undefined = undefined, private readonly heartOn: () => boolean = () => false) {
     this.cx = w.sx >> 1; this.cz = w.sz >> 1; this.base = surfaceY + 1;
     this.gx0 = this.cx - (GROUND.sx >> 1); this.gz0 = this.cz - (GROUND.sz >> 1);
     this.gx1 = this.gx0 + GROUND.sx - 1; this.gz1 = this.gz0 + GROUND.sz - 1;
     this.salt = fork(TREE_STORIES.length).u32() & 0x7fffffff;
     this.top = Math.min(w.sy - 1, this.base + TREE_STORIES[TREE_STORIES.length - 1].y0 + TREE_STORIES[TREE_STORIES.length - 1].h - 1);
     this.leaves = leavesRoomAt(this.cx, this.cz, this.base);
-    this.branchPlans = branchPlans(this.cx, this.cz, this.base);
+    this.generation = generation ?? 54;
+    this.legacyBranchPlans = generation !== undefined && generation < WALL_PRACTICES_GENERATION
+      ? legacyBranchPlans(this.cx, this.cz, this.base) : null;
+    this.branchPlans = this.legacyBranchPlans
+      ? this.legacyBranchPlans.map(b => adaptLegacyBranch(b, this.cx)) : branchPlans(this.cx, this.cz, this.base);
   }
 
   range(i: number): [number, number] {
@@ -387,7 +394,7 @@ export class GiantTree {
     const rng = this.fork(i);
     // every story keeps to the tree's ground box, but the branches (issue #891) reach past it, over the outer zones: their
     // story keeps two blocks inside the world's box instead (BRANCH_REACH in branches.ts is chosen so nothing is cut)
-    const wide = s.key === 'branches';
+    const wide = s.key === 'branches' && this.legacyBranchPlans === null;
     const x0 = wide ? 2 : this.gx0 + 1, z0 = wide ? 2 : this.gz0 + 1;
     const x1 = wide ? this.w.sx - 3 : this.gx1 - 1, z1 = wide ? this.w.sz - 3 : this.gz1 - 1;
     const put = (x: number, y: number, z: number, m: number) => {
@@ -637,7 +644,12 @@ export class GiantTree {
    *  with the perch that runs into it through a hole in its side, a hollow at its centre where its practice floats and an
    *  eye on top. No limb runs under a course: a fall from one is a fall to the ground. Fixed: nothing here is drawn from
    *  the seed. */
-  private branches(i: number, put: Put, _fy: number, _ceil: number, _rng: Rng) {
+  private branches(i: number, put: Put, _fy: number, _ceil: number, rng: Rng) {
+    if (this.legacyBranchPlans) {
+      carveLegacyBranches(this.legacyBranchPlans, this.cx, this.cz, TREE_STORIES[i].r, put, rng,
+        (x, z) => this.nearStairs(i, x, z), (x, y, z) => this.w.genGet(x, y, z));
+      return;
+    }
     const { cx, cz } = this, r = TREE_STORIES[i].r;
     for (const b of this.branchPlans) {
       const L = b.limb;

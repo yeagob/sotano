@@ -70,7 +70,7 @@ import { LEVELS, level, tollOf } from '../content/levels';
 import { blockDamage, cubeDamage, type DamageKind } from '../core/damage';
 import { fx, seedFx } from '../core/fx';
 import { hash3, RunRandom, RUNTIME_STREAMS } from '../core/rng';
-import { CLOUD_SANCTUARIES_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
+import { CLOUD_SANCTUARIES_GENERATION, EXTRA_STATIONS_GENERATION, canReplayGeneration, decodeSeed, encodeSeed, formatSeed, GEN_VERSION, randomRoot, SUN_GIFT_GENERATION, usesCloudSanctuaries, usesHarbourUpgrade, usesWestSea } from '../core/seed';
 import { ROOM_CLEAR } from '../content/tables/rewards';
 import { StatSheet, type StatLayer, type StatMod, type StatName } from '../core/stats';
 import { birthHp, type Enemy } from '../enemies/types';
@@ -210,7 +210,7 @@ import { LUCID_DREAM_ID, SUN_ARRIVAL_ACHIEVEMENT } from '../content/items/lucidd
 import { generationPoolItems } from '../content/items/generation-pools';
 import { downloadRootsBook } from './book-download';
 import { rewardBand, type Outcome, type SequenceId } from '../content/presences/meditations';
-import { clampLevel, CRATE_CHANCE_CAP, ROOTS_CURVE, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
+import { clampLevel, CRATE_CHANCE_CAP, ROOTS_CURVE, ROOTS_CURVE_LEGACY, rootsCurveOf, rootsRewards } from '../content/tables/roots-mastery';
 import boundaryDef, { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { crateChanceInBand, floorCrateChance, rollCrateReward } from '../content/tables/crates';
 import { floorHeartChances, heartChancesOnBand, rollHeart } from '../content/tables/hearts';
@@ -291,7 +291,7 @@ import { music } from '../audio/music';
 import { OuterEpicCue, portWaterColumn, wormBattle } from '../audio/outer-epic';
 import { musicZoneOf } from '../content/music/place';
 import { wormReward } from './worm-rewards';
-import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
+import { branchGifts, branchSwapCandidates, holdsAllBranchPractices, legacyBranchGifts, walkSlowSpot, WALK_SLOW_ITEM } from './branch-gifts';
 import { freezeProjection } from '../core/freeze';
 import { frightenProjection } from '../core/fear';
 import { FreezeSpheres, SPHERE_FREEZE, sphereRadius, type SphereTarget } from '../combat/freeze-sphere';
@@ -1232,12 +1232,13 @@ export class Game {
     this.startInputs = {
       mastery: this.runMastery, difficulty: this.runDifficulty, rootsPage: this.roots?.current ?? 1,
       // the mastery table's curve (issue #902): a run resumed from before it keeps the old one, so floor 0 regenerates as carved
-      rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : ROOTS_CURVE,
+      rootsCurve: resume ? rootsCurveOf(resume.rootsCurve) : genVersion < EXTRA_STATIONS_GENERATION ? ROOTS_CURVE_LEGACY
+        : genVersion === EXTRA_STATIONS_GENERATION ? rootsCurveOf(2) : ROOTS_CURVE, // curve 2 was the G61 preview
       echoFloor: resume ? resume.echoFloor : this.keeper.fade ?? null,
       echoKept: resume ? resume.echoKept : this.keeper.fadeKept ?? null,
       staircase: resume ? resume.staircase : this.keeper.staircase,
       // the ascent the staircase carves (issue #900): the heart well for a new run, its own for a resumed run
-      ascent: resume ? ascentOf(resume.ascent) : NEW_RUN_ASCENT,
+      ascent: resume ? ascentOf(resume.ascent) : genVersion < EXTRA_STATIONS_GENERATION ? 'corner' : NEW_RUN_ASCENT,
     };
     this.runId = randomRoot().toString(16).padStart(8, '0');
     if (this.runDebug) this.markDebugCommand();
@@ -2541,7 +2542,10 @@ export class Game {
    *  by touch, as the Leaves' gift is. A practice this build does not have (the double jump, the wall jump: their own
    *  issues) leaves its ball empty. */
   private placeBranchGifts(): Pickup[] {
-    return branchGifts(this.tree.branchPlans, id => ITEM_BY_ID.has(id)).map(g => this.pickups.add('item', g.x, g.y, g.z, -1, ITEM_BY_ID.get(g.item)!));
+    const has = (id: string) => ITEM_BY_ID.has(id);
+    const gifts = this.tree.legacyBranchPlans
+      ? legacyBranchGifts(this.tree.legacyBranchPlans, has) : branchGifts(this.tree.branchPlans, has);
+    return gifts.map(g => this.pickups.add('item', g.x, g.y, g.z, -1, ITEM_BY_ID.get(g.item)!));
   }
 
   /** The duplicate rule of the branches (owner's decision on #891, BRANCHES.md): a ball whose practice the player already
@@ -9295,8 +9299,12 @@ export class Game {
     if (gift && !gift.taken && this.realm === 'dungeon' && gift.item && this.inventory.has(gift.item.id)) this.pickups.take(gift);
     // the branches' gifts (#329, #891): a practice already held is swapped for a random body practice the player does
     // not hold (never the Triple Jump, never one waiting in another ball); with none left, its ball empties
-    if (this.realm === 'dungeon') this.swapHeldBranchGifts();
-    if (!this.branchesAll && this.realm === 'dungeon' && holdsAllBranchPractices(id => this.inventory.has(id))) this.branchesComplete();
+    if (this.realm === 'dungeon') {
+      if (this.tree.legacyBranchPlans) {
+        for (const g of this.branchGifts) if (!g.taken && g.item && this.inventory.has(g.item.id)) this.pickups.take(g);
+      } else this.swapHeldBranchGifts();
+    }
+    if (!this.branchesAll && this.realm === 'dungeon' && holdsAllBranchPractices(id => this.inventory.has(id), this.tree.legacyBranchPlans !== null)) this.branchesComplete();
     // what the HUD calls this place: a floor below, a level of the tree above, silence at the bottom
     const zone = inSilence ? 'silence' : bandOf(b.y) !== SURFACE ? '' : TREE_STORIES[Math.max(0, this.tree.storyAt(b.y))].zone;
     // a floor is named again whenever the player is on a different one: going up or down between floors already

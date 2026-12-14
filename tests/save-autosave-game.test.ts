@@ -59,11 +59,13 @@ vi.mock('../src/game/book-download', async () => (await S())());
 vi.mock('../src/game/illumination-finale', async () => (await S())());
 
 import type { Game as GameT } from '../src/game/game';
+import { MAT, AIR } from '../src/content/materials';
+import { TREE_STORIES } from '../src/world/tree';
 import { ACHIEVEMENTS } from '../src/content/achievements';
 import { mastery } from '../src/game/achievements';
 import { defaultMeta, loadMeta, type MetaStore } from '../src/game/meta';
 import { calmRefusal } from '../src/save/run-calm';
-import { CENTRAL_TEMPLE_GENERATION, encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, WEST_SEA_GENERATION } from '../src/core/seed';
+import { CENTRAL_TEMPLE_GENERATION, encodeSeed, GEN_VERSION, OUTER_STATIONS_GENERATION, sharedGeneration, WEST_SEA_GENERATION } from '../src/core/seed';
 import { RunAutosave } from '../src/save/run-autosave';
 import { MemoryRunStore } from '../src/save/run-store';
 import { decodeSave, encodeSave } from '../src/save/file';
@@ -958,4 +960,36 @@ describe('tree labs save round trip', () => {
     expect(decoded.ok).toBe(true);
     if (decoded.ok) expect(runFromPart(decoded.run)?.header.genVersion).toBe(generation);
   });
+});
+
+it('continues a real production G60 save standing on an original tree branch and preserves the old seed layout', T, async () => {
+  const { readFileSync } = await import('node:fs');
+  const decoded = await decodeSave(readFileSync('tests/fixtures/tree-branch-v60.rootsave'));
+  if (!decoded.ok) throw Error('G60 branch fixture must decode');
+  const saved = runFromPart(decoded.run)!;
+  const { x, y, z } = saved.player;
+  const [a, b, c] = [Math.floor(x), Math.floor(y) - 1, Math.floor(z)];
+  const { store } = memoryRecord(), runs = new MemoryRunStore();
+  const seed = encodeSeed(0xbeef), legacyVersion = sharedGeneration(seed, '60');
+  expect(legacyVersion).toBe(60);
+  const old = await game(seed, store, runs, legacyVersion);
+  const oldRun = old.g as Any;
+  expect(oldRun.startInputs.ascent).toBe('corner');
+  oldRun.growStory(TREE_STORIES.findIndex(s => s.key === 'branches'));
+  expect(oldRun.tree.branchPlans).toHaveLength(6);
+  expect(old.g.dw.get(a, b, c)).toBe(MAT.bough);
+
+  const current = await game(seed, store, new MemoryRunStore());
+  const currentRun = current.g as Any;
+  currentRun.growStory(TREE_STORIES.findIndex(s => s.key === 'branches'));
+  expect(currentRun.tree.branchPlans).toHaveLength(8);
+  expect(current.g.dw.get(a, b, c)).toBe(AIR);
+
+  expect(saved.header.genVersion).toBe(60);
+  expect(saved.inputs.ascent).toBeUndefined();
+  expect(saved.inputs.rootsCurve).toBeUndefined();
+  expect(await resumeSaved(saved, { ...current, game: current.g, origin: 'continue', runUnderWay: false })).toEqual({ ok: true });
+  expect(current.g.player.body).toMatchObject({ x, y, z, onGround: true });
+  expect(current.g.dw.get(a, b, c)).toBe(MAT.bough);
+  kept(store);
 });
