@@ -72,7 +72,7 @@ Each course holds one fixed body practice, in its ball at the end of the branch,
 5. **Irimi** (`irimi`, the dash, #261), on the rhythm (315).
 6. **Ledge Grab** (`ledge-grab`), on the beams (270).
 
-Flow and Child's Pose were branch practices before; they are no longer on the branches. Ledge Grab and Yielding to the Wall are handed out only here (their pool is `unlock`, never drawn): putting them in the treasure rooms' draw changes every seed's reservations, which needs a new `GEN_VERSION`, and the owner has not changed it.
+Flow and Child's Pose were branch practices before; they are no longer on the branches. Ledge Grab and Yielding to the Wall are also in the treasure rooms' draw from generation 62 (owner's decision on #891), which is why `GEN_VERSION` is 62; generation 61 keeps them out of the draw.
 
 ### The duplicate rule (owner's decision on #891)
 

@@ -43,3 +43,17 @@ describe('a branch ball whose practice is already held', () => {
     expect(new ItemPools(ITEMS).drawAmong([], new Rng(1))).toBeUndefined();
   });
 });
+
+describe('the wall practices in the treasure draw (issue #891, generation 62)', () => {
+  it('join the treasure pool from generation 62; older generations keep them out of every draw', async () => {
+    const { generationPoolItems, WALL_PRACTICES } = await import('../src/content/items/generation-pools');
+    const { GEN_VERSION, WALL_PRACTICES_GENERATION, EXTRA_STATIONS_GENERATION } = await import('../src/core/seed');
+    expect([GEN_VERSION, WALL_PRACTICES_GENERATION]).toEqual([62, 62]);
+    for (const id of WALL_PRACTICES) {
+      expect(generationPoolItems(ITEMS, 62).find(i => i.id === id)!.pools).toEqual({ treasure: 1 });
+      const old = generationPoolItems(ITEMS, EXTRA_STATIONS_GENERATION).find(i => i.id === id)!;
+      expect(old.pools).toEqual({ unlock: 1 });
+      expect(isHandedOut(old)).toBe(true);
+    }
+  });
+});

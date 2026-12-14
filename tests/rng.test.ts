@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ENEMY_BUDGET } from '../src/content/enemies';
 import { ITEMS } from '../src/content/items';
-import { lucidDreamPoolItems } from '../src/content/items/luciddream';
+import { generationPoolItems } from '../src/content/items/generation-pools';
 import { ROOM_TEMPLATES, TUTORIAL_CELLS, validateTemplate } from '../src/content/rooms';
 import { ALL_TABLES } from '../src/content/tables';
 import { ROOM_CLEAR } from '../src/content/tables/rewards';
@@ -218,7 +218,7 @@ describe('golden seed', () => {
     const digest = (generation: number) => {
       const rr = new RunRandom(0xBEEF, generation);
       const d = planDungeon(rr);
-      const pools = new ItemPools(lucidDreamPoolItems(ITEMS, generation));
+      const pools = new ItemPools(generationPoolItems(ITEMS, generation));
       const slots = pedestalSlots(d);
       pools.reserve(slots, rr.fork('reserve'));
       const text = JSON.stringify({
@@ -231,11 +231,13 @@ describe('golden seed', () => {
       return h.toString(16);
     };
     expect(digest(CENTRAL_TEMPLE_GENERATION)).toBe('b5bbdbd0');
-    expect([GEN_VERSION, digest(GEN_VERSION)]).toEqual([61, GOLDEN]);
+    // generation 61 keeps its lottery: Ledge Grab and Yielding to the Wall join the draw only from 62 (issue #891)
+    expect(digest(61)).toBe('7fc2273d');
+    expect([GEN_VERSION, digest(GEN_VERSION)]).toEqual([62, GOLDEN]);
   });
 });
 // adding a practice to the catalogue changes reservations too: that also changes every seed
-const GOLDEN = '7fc2273d';
+const GOLDEN = 'eb3fda9';
 
 it('only a valid, replayable versioned link starts a legacy generator', () => {
   const code = encodeSeed(42);
@@ -246,11 +248,12 @@ it('only a valid, replayable versioned link starts a legacy generator', () => {
   expect(sharedGeneration(code, '54')).toBe(54);
   expect(sharedGeneration(code, '55')).toBe(55);
   expect(sharedGeneration(code, '56')).toBe(56);
-  expect(sharedGeneration(code, '57')).toBe(61);
+  expect(sharedGeneration(code, '57')).toBe(62);
   expect(sharedGeneration(code, '58')).toBe(58);
   expect(sharedGeneration(code, '59')).toBe(59);
   expect(sharedGeneration(code, '60')).toBe(60);
+  expect(sharedGeneration(code, '61')).toBe(61);
   for (const [seed, v] of [[code, null], [null, '50'], ['bad', '50'], [code, '49']]) {
-    expect(sharedGeneration(seed, v)).toBe(61);
+    expect(sharedGeneration(seed, v)).toBe(62);
   }
 });

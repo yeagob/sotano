@@ -7,7 +7,7 @@ export default defineItem({
   description: 'When you almost make the leap, the smallest hold can be enough.',
   effect: 'Catch a ledge when your head reaches its edge. Move toward it to climb, or away to let go.',
   inspiredBy: 'Platform games: ledge grabbing',
-  pools: { unlock: 1 }, // the beams' branch's fixed gift (#891); excluded from every random draw
+  pools: { treasure: 1 }, // the treasure rooms' draw from generation 62, and the beams' branch's fixed gift (#891)
   tags: ['root', 'body'],
   quality: 2,
   color: pal('path.body.glow'),
