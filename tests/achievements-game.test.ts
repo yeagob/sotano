@@ -526,7 +526,7 @@ describe('the toll waits for an open card (ACHIEVEMENTS §4)', () => {
 describe('the Roots\' mastery on floor 0 (REWARDS §3-§6)', () => {
   it('the crate chance of floor 0 is the base times the factor at level 0 and at level 100, capped', () => {
     const base = 0.3;
-    expect(crateChanceInBand(base, 0, rootsRewards(0).crateFactor, CRATE_CHANCE_CAP)).toBeCloseTo(base * 0.2, 10);
+    expect(crateChanceInBand(base, 0, rootsRewards(0).crateFactor, CRATE_CHANCE_CAP)).toBeCloseTo(base * 0.79, 10);
     expect(crateChanceInBand(0.5, 0, rootsRewards(100).crateFactor, CRATE_CHANCE_CAP)).toBe(CRATE_CHANCE_CAP);
     expect(crateChanceInBand(CRATE_DROP_MIN, 0, rootsRewards(100).crateFactor, CRATE_CHANCE_CAP)).toBeCloseTo(CRATE_DROP_MIN * 2, 10);
   });
@@ -571,9 +571,11 @@ describe('the Roots\' mastery on floor 0 (REWARDS §3-§6)', () => {
     expect(da).toEqual(db);
   });
 
-  it('the level at which the Roots give no practice (0) draws none', () => {
-    const run = buildRun(3, 1, undefined, { mastery: 0 });
-    expect(drawRootsItems(run.pools, run.rr, run.floors[0], 0).size).toBe(0);
+  it('gives the beginner Fartlek at level 0 and draws no extra practice at level 4', () => {
+    const fresh = buildRun(3, 1, undefined, { mastery: 0 });
+    const normal = buildRun(3, 1, undefined, { mastery: 4 });
+    expect([...drawRootsItems(fresh.pools, fresh.rr, fresh.floors[0], 0).values()]).toEqual(['fartlek']);
+    expect(drawRootsItems(normal.pools, normal.rr, normal.floors[0], 4).size).toBe(0);
   });
 });
 

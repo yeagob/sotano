@@ -3,8 +3,8 @@
 // when the Roots are carved (package C2), the crate chance reads its factor, and the achievement notice
 // reads the gain lines of the new level (`gainsAt`).
 //
-// Each step is a level it starts at, so every row of the table is a threshold and the table is monotonic by
-// construction. A step is kept at every higher level. Two kinds of step (issue #902): the unlocks (the extra
+// Every step is kept at higher levels on the base table. The current curve gives levels 0 to 3 a temporary
+// level-15 reward package (#941). Two kinds of step (issue #902): the unlocks (the extra
 // practices, the chest draws, the call, the altar, the second Sanctuary) sit at fixed levels; the counted loot
 // (keys, bombs, hearts, free chests) and the crate factor follow `masteryCurve`, strong for ten levels and then
 // slower and slower up to 100.
@@ -26,11 +26,11 @@ export const EXTRA_PRACTICE_BAND: TierBand = { min: 1, max: 3 };
 export interface RootsRewards {
   /** The level this table was read at, clamped to 0…100. */
   readonly level: number;
-  /** Loose keys in the lesson rooms. Level 0 has none guaranteed (see `oneOfKeyOrBomb`). */
+  /** Loose keys in the lesson rooms. Historical level 0 has none guaranteed (see `oneOfKeyOrBomb`). */
   readonly keys: number;
-  /** Loose bombs. Level 0 has none guaranteed. */
+  /** Loose bombs. Historical level 0 has none guaranteed. */
   readonly bombs: number;
-  /** Level 0 only: the floor lays exactly one of a key or a bomb, the choice drawn per seed. */
+  /** Historical curves at level 0 only: the floor lays exactly one of a key or a bomb, the choice drawn per seed. */
   readonly oneOfKeyOrBomb: boolean;
   /** Loose hearts, in the order the table adds them. */
   readonly hearts: readonly HeartKind[];
@@ -66,9 +66,9 @@ export const FIXED_PRACTICES: readonly FixedPractice[] = [
   { at: PRACTICES_AT[2], item: 'bookofsecrets', gain: 'mastery.gain.recipeBook' },
 ];
 
-export function fixedPracticeAt(site: number, level: number): string | null {
+export function fixedPracticeAt(site: number, level: number, curve: RootsCurve = ROOTS_CURVE): string | null {
   const fixed = FIXED_PRACTICES[site];
-  return fixed && clampLevel(level) >= fixed.at ? fixed.item : null;
+  return fixed && rewardLevel(clampLevel(level), curve) >= fixed.at ? fixed.item : null;
 }
 /**
  * Each loose heart's kind, in the order the table adds them. Star hearts are halved (owner, 2026-11-12): only the first
@@ -80,20 +80,26 @@ const HEART_KINDS: readonly HeartKind[] = ['red', 'blue', 'stone', 'red', 'blood
 export const ROOTS_LOOT_MAX = { keys: 6, bombs: 5, hearts: HEART_KINDS.length, freeChests: 6 } as const;
 
 /**
- * Which curve lays the counted loot (keys, bombs, hearts, free chests) and the crate factor. 1 is the curve before
- * issue #902, where nearly everything was laid by level 40; 2 is the rebalanced curve (REWARDS §2). A run saved
- * mid-way keeps the curve it started with (`GenInputs.rootsCurve`, `rootsCurveOf`), so its floor 0 regenerates exactly as it was carved.
+ * Which curve lays the floor-0 rewards. 1 is the pre-#902 curve; 2 is the progressive curve; 3 adds
+ * the temporary starter package. A saved run keeps its curve so that floor 0 can regenerate exactly.
  */
-export type RootsCurve = 1 | 2;
+export type RootsCurve = 1 | 2 | 3;
 export const ROOTS_CURVE_LEGACY: RootsCurve = 1;
-export const ROOTS_CURVE: RootsCurve = 2;
+export const ROOTS_CURVE_PROGRESSIVE: RootsCurve = 2;
+export const ROOTS_CURVE: RootsCurve = 3;
+
+/** Applies only to this floor’s reward table, never to the run’s real mastery or other unlocks. */
+function rewardLevel(level: number, curve: RootsCurve): number {
+  return curve === ROOTS_CURVE && level <= 3 ? 15 : level;
+}
 
 /**
  * The curve a run's generation inputs name (`GenInputs.rootsCurve`): a snapshot written before issue #902 names none
- * and keeps the old curve; any other value reads as the current curve.
+ * and keeps curve 1. Explicit curve 2 is preserved; unknown values read as the current curve.
  */
 export function rootsCurveOf(saved: number | undefined): RootsCurve {
-  return saved === undefined || saved === ROOTS_CURVE_LEGACY ? ROOTS_CURVE_LEGACY : ROOTS_CURVE;
+  if (saved === undefined || saved === ROOTS_CURVE_LEGACY) return ROOTS_CURVE_LEGACY;
+  return saved === ROOTS_CURVE_PROGRESSIVE ? ROOTS_CURVE_PROGRESSIVE : ROOTS_CURVE;
 }
 
 /** The share of level 100's loot reached in the first ten levels: a straight, strong start (2.5 % a level). */
@@ -169,7 +175,7 @@ const REBALANCED: CurveTable = {
   crateFactor: level => round2(CRATE_FACTOR_MIN + (CRATE_FACTOR_MAX - CRATE_FACTOR_MIN) * masteryCurve(level)),
 };
 
-const CURVES: Readonly<Record<RootsCurve, CurveTable>> = { 1: LEGACY, 2: REBALANCED };
+const CURVES: Readonly<Record<RootsCurve, CurveTable>> = { 1: LEGACY, 2: REBALANCED, 3: REBALANCED };
 
 const DRAWS_UP_AT = 33;
 const DRAWS_UP_AGAIN_AT = 70;
@@ -197,11 +203,12 @@ function chestDrawsAt(level: number): { readonly min: number; readonly max: numb
  * current one unless a resumed run started on the old one (`rootsCurveOf`).
  */
 export function rootsRewards(level: number, curve: RootsCurve = ROOTS_CURVE): RootsRewards {
-  const L = clampLevel(level);
+  const realLevel = clampLevel(level);
+  const L = rewardLevel(realLevel, curve);
   const table = CURVES[curve] ?? REBALANCED;
   const reached = (at: readonly number[]) => at.filter(a => a <= L).length;
   return {
-    level: L,
+    level: realLevel,
     keys: reached(table.keysAt),
     bombs: reached(table.bombsAt),
     oneOfKeyOrBomb: L === 0,
@@ -234,8 +241,7 @@ export interface GainLine { readonly key: string; readonly params: Readonly<Reco
 /**
  * The lines that name what the Roots gained when the player reaches `level`: the difference between the table at
  * level - 1 and at level. A level with two changes gives both lines, named steps first and the crate line last.
- * Level 0 gains nothing, and so does a level above 100 (the cap names no step once none is left). Level 1 gives
- * the single `mastery.gain.both` line.
+ * No gain is announced on leaving the starter package at level 4, or above the cap.
  */
 export function gainsAt(level: number): GainLine[] {
   const L = clampLevel(level);
@@ -272,7 +278,7 @@ export function gainsAt(level: number): GainLine[] {
   if (now.secondSanctuary && !before.secondSanctuary) lines.push({ key: 'mastery.gain.sanctuary', params: {} });
   // the Roots' call (issue #295)
   if (now.rootsCall && !before.rootsCall) lines.push({ key: 'mastery.gain.call', params: {} });
-  if (now.crateFactor !== before.crateFactor) {
+  if (now.crateFactor > before.crateFactor) {
     const pct = (chance: number) => Math.round(chance * 100);
     lines.push({
       key: 'mastery.gain.crates',

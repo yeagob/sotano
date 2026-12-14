@@ -1381,8 +1381,9 @@ export class Game {
     this.rootsDrawn = new Set();
     this.rootsGuards.clear();
     this.rootsHearts = 0;
-    const rootsItems = roots0 ? drawRootsItems(this.pools, this.rng, roots0, this.runMastery, this.rootsDrawn) : new Map<string, string>();
-    this.rootsSpots = roots0 ? rootsSites(roots0, this.runMastery).map(site => ({ site, item: rootsItems.get(site.key) ?? null, again: 0, pickup: null })) : [];
+    const rootsCurve = rootsCurveOf(this.startInputs.rootsCurve);
+    const rootsItems = roots0 ? drawRootsItems(this.pools, this.rng, roots0, this.runMastery, this.rootsDrawn, rootsCurve) : new Map<string, string>();
+    this.rootsSpots = roots0 ? rootsSites(roots0, this.runMastery, rootsCurve).map(site => ({ site, item: rootsItems.get(site.key) ?? null, again: 0, pickup: null })) : [];
     this.activate(k);
     if (!box) {
       this.registerOuterChests();
