@@ -89,11 +89,16 @@ Code: the trigger, the ride and the timings in `src/sky/totality/ascension.ts`, 
 
 The ending view accepts a single optional flag from the award site. The normal ending is unchanged.
 With the flag set, the last Unity button reads “Turn the page” instead of returning immediately.
-It reveals a second page: the roots and a hanging photograph in ink, a tiny visitor in the clearing,
-then a living canopy to give that visitor shade. The page holds each illustration beside its line.
-This is the light that the player was asked to share, not a score, a medal, or a new route.
-The original score is allowed to decay into silence; no new audio, model call, saved journal, or asset download is needed.
-The reader controls both page turns. Time on the second page starts on the first confirmation:
-three lines arrive at 0, 3.2 and 6.8 seconds and return unlocks at 11 seconds. The score clock never rewinds.
-Both locales, reduced motion and keyboard, gamepad, mouse and touch use the same timeline.
-Eligibility belongs to the caller, not to this view.
+Its second page (#939) is one ink drawing with seven cues. Roots, trunk, branches and
+crown grow with four verses at 0, 3.2, 6.4 and 9.6 seconds. The sun appears above
+the whole tree at 12.8; light becomes fruit at 16; the last rays and final line
+arrive at 20.8. Each line replaces the last; the drawing accumulates. Reduced
+motion shows the same stages without tracing. At 26 seconds the reader may return.
+The reader can wait as long as they like on either page.
+
+The page turn starts a new presentation clock shared by the verses and the original
+D-major bell and air score. The Unity voice fades out, the new cue uses the same
+music bus and volume, and no new music assets load. It plays once, never on a
+normal completion. The score cursor skips missed notes instead of catching up in
+a burst. The eligibility check and the restart remain with the game. Both locales,
+keyboard, gamepad, mouse and touch use the same timeline.

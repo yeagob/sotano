@@ -87,25 +87,54 @@
   .sun-finale__line.drawn, .sun-finale__engraving path { animation: none; }
 }
 
-/* Ink, not a second sun. Each still illustration settles and stays; muted play tells the whole story. */
+/* Each verse occupies the same space. Neither a wrapped translation nor the return button moves the tree. */
 .sun-finale--afterlight { grid-template-columns: minmax(0, 1fr); }
-.sun-finale--afterlight .sun-finale__type { width: min(100%, 46rem); }
+.sun-finale--afterlight .sun-finale__type {
+  width: min(100%, 54rem);
+  grid-template-rows: min(53vh, 30rem) auto minmax(3.9em, auto) 54px;
+  font-size: clamp(20px, min(4.5vw, 4.9vh), 40px);
+  gap: clamp(4px, 1.2vh, 12px);
+  align-items: center;
+}
+.sun-finale--afterlight h2 { grid-row: 2; margin: 0; }
+.sun-finale--afterlight .sun-finale__line {
+  grid-area: 3 / 1; align-self: start;
+  max-width: 22em; font-size: inherit; font-style: normal;
+}
+.sun-finale--afterlight .sun-finale__line:not(.drawn) { visibility: hidden; }
+.sun-finale--afterlight .sun-finale__line:nth-last-of-type(2) { font-style: italic; }
+.sun-finale--afterlight button { grid-row: 4; margin: 0; }
 .afterlight-engraving {
-  display: block; width: min(62vw, 23rem); height: clamp(72px, 24vh, 166px);
-  fill: none; stroke: currentColor; stroke-width: 1.65;
+  grid-area: 1 / 1; display: block; width: 100%; height: 100%;
+  fill: none; stroke: currentColor; stroke-width: 1.6;
   stroke-linejoin: round; stroke-linecap: round;
 }
-.afterlight-engraving g { opacity: 0; }
-.afterlight-engraving[data-beat] .afterlight-roots,
-.afterlight-engraving:is([data-beat="2"], [data-beat="3"]) .afterlight-visitor,
-.afterlight-engraving[data-beat="3"] .afterlight-crown { opacity: 1; }
+.afterlight-engraving g:not(.drawn) { visibility: hidden; }
+.afterlight-engraving path:nth-child(n+4) { stroke-width: 1.15; }
+.afterlight-engraving .afterlight-sun,
+.afterlight-engraving .afterlight-rays,
+.afterlight-engraving .afterlight-fruit {
+  stroke: color-mix(in srgb, var(--pal-light-gold, currentColor) 63%, currentColor);
+}
+.afterlight-sun path:first-child, .afterlight-fruit path {
+  fill: var(--pal-light-gold, currentColor); fill-opacity: .64;
+}
 @media (prefers-reduced-motion: no-preference) {
-.afterlight-engraving[data-beat="1"] .afterlight-roots path,
-.afterlight-engraving[data-beat="2"] .afterlight-visitor path,
-.afterlight-engraving[data-beat="3"] .afterlight-crown path {
-  stroke-dasharray: 1; animation: sun-engrave 1.55s ease-out both;
+  .afterlight-engraving .drawn path {
+    stroke-dasharray: 1;
+    animation: sun-engrave 1.85s ease-in-out both, afterlight-gild 2.45s ease-out both;
+  }
+  .afterlight-engraving .drawn path:nth-child(n+3) { animation-delay: .32s; }
+  .afterlight-engraving .drawn path:nth-child(n+5) { animation-delay: .63s; }
+  @keyframes afterlight-gild { 0%, 45% { fill-opacity: 0; } }
 }
+@media (max-height: 480px) and (orientation: landscape) {
+  .sun-finale--afterlight .sun-finale__type {
+    grid-template-columns: 44% 56%; grid-template-rows: auto auto 54px;
+    column-gap: 0; font-size: clamp(17px, 3.5vw, 28px);
+  }
+  .sun-finale--afterlight h2 { grid-area: 1 / 2; }
+  .sun-finale--afterlight .sun-finale__line { grid-area: 2 / 2; align-self: center; }
+  .sun-finale--afterlight button { grid-area: 3 / 2; }
+  .afterlight-engraving { grid-area: 1 / 1 / 4 / 2; height: min(74vh, 38vw); }
 }
-.sun-finale--afterlight .sun-finale__line[hidden] { display: none; }
-.sun-finale--afterlight .sun-finale__line { font-style: normal; }
-.sun-finale--afterlight .sun-finale__line:nth-of-type(3) { font-style: italic; }

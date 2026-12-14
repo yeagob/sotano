@@ -11188,7 +11188,7 @@ export class Game {
   private presentIllumination(dt: number) {
     const finale = this.finale!;
     if (!document.hidden && document.hasFocus()) finale.step(dt);
-    music.illumination(finale.clock);
+    music.illumination(finale.clock, finale.afterlightClock);
     const by = this.input.hitBy('confirm');
     if ((by === 'keyboard' || by === 'gamepad') && !this.input.pointerConfirm) finale.confirm();
     if (!finale.confirmed) return;
