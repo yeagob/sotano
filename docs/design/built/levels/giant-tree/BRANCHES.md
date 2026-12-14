@@ -10,7 +10,16 @@ The branches are the story that leaves the trunk. In the owner's words, each mai
 - **Free order, one start.** Every branch starts in the same hall, the top story of the trunk, where the hollows' stair arrives. Take them in any order.
 - **The limb.** Each limb leaves the hall at its floor through a tunnel in the wall. Its solid bough is one block wide, straight out from the trunk to a round platform at its tip, under the ball. On a diagonal the one block steps corner to corner, with a block in each corner so the spine can be walked. The one exception is the junction with the course's stair: from one block before the stair's foot to four blocks past it, the limb is five blocks wide (v −2 to 2), so the walk can go round the stair. On a diagonal the junction is one block longer at each end and seven lanes wide, because there a single row or lane of blocks touches the next only at corners. A walk along the limb takes you to the tip, under the ball.
 - **The length.** Each limb is as long as the world allows along its direction (issue #891). The table below has the numbers.
-- **The course.** The course keeps its layout and lies on the limb's outer end, so its ball stays at the tip. At the course's foot, a short stair of three steps climbs from the limb to the start ledge, three blocks over the limb. The course then crosses about eighteen blocks of air, rising four blocks to the perch. Between the trunk and the stair, the limb is bare. The perch is a plank that runs through a hole in the side of the ball, into its hollow centre.
+- **The course.** The course runs the whole limb, as one challenge from just outside the trunk to the ball at the tip (owner feedback on #891: never a corridor and then the challenge). Its stair's foot stands 23 to 27 blocks from the trunk's centre, three to seven outside the trunk's face. A short stair of three steps climbs from the limb to the start ledge, three blocks over the limb. From there the course is the mechanic's layout (the table below) repeated in rounds along the limb. Each round rises from the ledge's height to three blocks over it. Between two rounds there is one still rest piece, two blocks long and three over the ledge, then a drop of three blocks onto the next round's first piece. When no whole round fits before the tip, the rest is filled with the round's hardest pieces at three over the ledge: the fastest slide, the shortest crumble, the last lift with its still step, the two colours of the pairs still alternating, the shortest pulse, single cubes for the beams. The last of them leads to the perch, a plank that runs through a hole in the side of the ball, into its hollow centre. Every round keeps the layout's numbers: the crumble's delays (1.2, 1.2, 1.0, 0.9, 0.8 and 0.7 seconds, back in 3), the lifts' and slides' travel and timing. Only the pulse's phases run on along the whole course, 0.8 seconds a piece, so its wave keeps going outwards. How long each course is:
+
+| Angle | Course | Course length (stair's foot to tip) | Whole rounds | Then |
+|---|---|---|---|---|
+| 0 | Slide | 87 | 4 | the perch |
+| 90 | Lift | 42 | 1 | two more lifts, each after a still step, and a last still step |
+| 135 | Crumble | 67 (diagonal, about 71 blocks) | 3 | the perch |
+| 180 | Pairs | 87 | 4 | the perch |
+| 270 | Beams | 44 | 1 | eight single cubes |
+| 315 | Pulse | 67 (diagonal, about 71 blocks) | 3 | the perch |
 - **The fall.** A fall from a piece onto the limb lands three to seven blocks below it. Walk back to the stair at the course's foot and start again. No practice and no block is needed to get back. A fall that steps off the side of the one-block limb lands on the ground under the tree. That is the intended high price of the fall: the narrow limb is there on purpose, so the player is not kept from falling, and falling all the way down costs. The way back from the ground is not guaranteed, and it does not have to be.
 - **The ball and its practice.** The ball of leaves is as before: radius five, eight blocks over the tip. It now has a hollow at its centre, a hole on the course's side for the perch, and a three-by-three eye on top that lets the sky in. The branch's practice floats in the hollow and is taken by touch, like the Leaves' gift. If you already hold that practice (from a room, say), its ball is empty.
 
@@ -77,9 +86,10 @@ The branches are the zone the HUD names "the branches". The sky starts to turn t
 
 Tested in `tests/tree-climb.test.ts`:
 
-- Every seed grows the same eight branches at 0 to 315 degrees: six courses, each with its own mechanic and its still pieces in place, and two empty limbs. The seed changes only the beams' loose cubes, which lie high over the course.
+- Every seed grows the same eight branches at 0 to 315 degrees: six courses, each with its own mechanic and its still pieces in place, and two empty limbs. The seed changes only the beams' loose cubes, which lie high over the course along its whole length.
 - The box is 239 by 149 with the trunk at (119, 74); each limb's tip, its platform and its ball keep at least 2 blocks from every edge, the whole tip platform stands, one block more would break the margin, no limb is more than five times the old one, and east and west are at least three times it.
 - Every mechanic's block stands in the world once its course runs, for every seed.
+- Each course is one challenge the length of its limb: its mechanic's pieces start within eight blocks of the stair's foot, end within the ball's reach of the tip, and are never more than ten blocks apart; the crumble keeps its delays.
 - Each ball has a hollow centre reached on foot from the perch through its hole.
 - The six practices are all different, and the built ones exist.
 - The real Player at base stats (one ground jump, no block) crosses every course, the two on diagonals included, from its ledge to its ball's centre, with the moving pieces running.

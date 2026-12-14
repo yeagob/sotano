@@ -12,7 +12,7 @@ import { Rng } from '../src/core/rng';
 import { apex } from '../src/physics/jump';
 import { boxHits, type Body } from '../src/physics/voxel-collide';
 import {
-  BALL_R, BRANCH_ANGLES, BRANCH_MECHANICS, BRANCH_PRACTICES, BRANCH_REACH, OLD_TIP, limbLength, standOn, type BranchPlan, type CoursePiece,
+  BALL_R, BRANCH_ANGLES, BRANCH_MECHANICS, COURSE_START, BRANCH_PRACTICES, BRANCH_REACH, OLD_TIP, limbLength, standOn, type BranchPlan, type CoursePiece,
 } from '../src/world/branches';
 import { CourseRunner, cellsAt, offsetAt, pulseOn } from '../src/world/course';
 import { SURFACE_Y, WORLD_SIZE } from '../src/world/floor';
@@ -332,9 +332,13 @@ function readyFor(b: BranchPlan, k: number) {
   const p = b.pieces[k], prev = b.pieces[k - 1];
   const ahead = [0.1, 0.3, 0.5, 0.7];
   if (p.kind === 'slide') {
-    // in line: the body and the piece share a sideways line (the slide's step, `lat`)
+    // in line: the body and the piece share a sideways line (the slide's step, `lat`). From a slide onto a slide, a player
+    // waits until the two are side by side and stay so (the body is carried with the one under it until it jumps)
     const [lx, lz] = p.lat ?? [0, 1], side = (x: number, z: number) => x * lx + z * lz;
-    return (t: number, body: Body) => ahead.every(s => cellsAt(p, offsetAt(p, t + s)).some(c => side(c[0], c[2]) === side(Math.floor(body.x), Math.floor(body.z))));
+    const lane = (body: Body) => side(Math.floor(body.x), Math.floor(body.z));
+    const carried = (t: number, s: number) => (prev.kind === 'slide' ? offsetAt(prev, t + s) - offsetAt(prev, t) : 0);
+    const when = prev.kind === 'slide' ? [0, 0.2, 0.4, 0.6] : ahead;
+    return (t: number, body: Body) => when.every(s => cellsAt(p, offsetAt(p, t + s)).some(c => side(c[0], c[2]) === lane(body) + carried(t, s)));
   }
   if (p.kind === 'lift' || prev.kind === 'lift') {
     const top = (q: CoursePiece, t: number) => q.cells[0][1] + (q.kind === 'lift' ? offsetAt(q, t) : 0);
@@ -445,6 +449,30 @@ describe('the eight branches (issue #329; eight about 45 degrees apart and as lo
     }
     // three times the old length or more where the box allows it: east and west
     for (const b of t.branchPlans.filter(q => q.angle % 180 === 0)) expect(limbLength(b.tipR) / limbLength(OLD_TIP)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('each course is one challenge the length of its limb: its mechanic from just outside the trunk to the ball', () => {
+    const { t } = tree(1, [BRANCHES]);
+    for (const b of t.branchPlans.filter(p => p.course)) {
+      const out = (c: readonly number[]) => Math.hypot(c[0] - t.cx, c[2] - t.cz);
+      // the mechanic's pieces (the beams' are still, one block wide: one sideways line)
+      const narrow = (p: CoursePiece) => new Set(p.cells.map(c => c[0] * b.lat[0] + c[2] * b.lat[1])).size === 1;
+      const movers = b.pieces.filter(p => (b.mechanic === 'beams' ? narrow(p) : p.kind === b.mechanic));
+      expect(movers.length, `${b.mechanic}`).toBeGreaterThan(0);
+      // the course starts just outside the trunk (its stair's foot, 23 to 27 out) and ends under the ball, at the tip
+      expect(b.stairR).toBeGreaterThanOrEqual(COURSE_START - 0.5);
+      expect(b.stairR).toBeLessThanOrEqual(COURSE_START + 4);
+      expect(out(b.onCourse(b.tipU, 0))).toBeCloseTo(out(b.tip), 0);
+      // the mechanic's pieces run from the first stretch of the limb to its last: none of it a bare corridor
+      const first = Math.min(...movers.flatMap(p => p.cells.map(out))), last = Math.max(...movers.flatMap(p => p.cells.map(out)));
+      expect(first - b.stairR, `${b.mechanic} starts`).toBeLessThanOrEqual(8);
+      expect(b.tipR - last, `${b.mechanic} ends`).toBeLessThanOrEqual(BALL_R + 12);
+      // no stretch of the course longer than one round's rest between two of its mechanic's pieces
+      const along = movers.map(p => Math.min(...p.cells.map(out))).sort((a, c) => a - c);
+      for (let k = 1; k < along.length; k++) expect(along[k] - along[k - 1], `${b.mechanic} gap`).toBeLessThanOrEqual(10);
+      // the crumble keeps its approved delays (LAYOUTS: 1.2, 1.2, 1.0, 0.9, 0.8, 0.7, back in 3 s)
+      if (b.mechanic === 'crumble') for (const p of movers) { expect([1.2, 1.0, 0.9, 0.8, 0.7]).toContain(p.delay); expect(p.back).toBe(3); }
+    }
   });
 
   it('the new blocks build in every seed: each mechanic\'s block stands in the world once its course runs', () => {

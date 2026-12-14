@@ -36,7 +36,7 @@ export function parkour(solid: Solid, from: Point, route: readonly Target[], opt
     return k ? ELEMENTS[k] : null;
   };
   let t = 0;
-  let prev: Point | null = null, stuck = 0;
+  let prev: Point | null = null, held: Point | null = null, stuck = 0;
   for (let i = 0; i < route.length; i++) {
     const r = route[i];
     let leg = 0, committed = false;
@@ -44,7 +44,7 @@ export function parkour(solid: Solid, from: Point, route: readonly Target[], opt
       const w = typeof r.at === 'function' ? r.at(t) : r.at;
       const dx = w.x - b.x, dz = w.z - b.z, d = Math.hypot(dx, dz);
       // there, or past it a block up (a hop that carried on to the next step)
-      if (b.onGround && ((d < 0.35 && Math.abs(b.y - w.y) < 0.3) || (d < 0.8 && b.y > w.y + 0.7 && b.y < w.y + 1.3))) { prev = { x: b.x, y: b.y, z: b.z }; break; }
+      if (b.onGround && ((d < 0.35 && Math.abs(b.y - w.y) < 0.3) || (d < 0.8 && b.y > w.y + 0.7 && b.y < w.y + 1.3))) { prev = { x: b.x, y: b.y, z: b.z }; held = typeof r.at === 'function' ? w : null; break; }
       if ((leg += DT) > LEG_TIMEOUT) return { ok: false, reached: i, at: { x: b.x, y: b.y, z: b.z }, time: t };
       const medium: PlayerMedium = { feet: el(b.x, b.y + 0.1, b.z), head: el(b.x, b.y + p.eyeHeight, b.z) };
       pressed.clear();
@@ -53,7 +53,10 @@ export function parkour(solid: Solid, from: Point, route: readonly Target[], opt
       const waiting = b.onGround && !committed && !!r.ready && !r.ready(t, b);
       // while it waits, it keeps to the middle of where it stands, so the hop gets its run-up
       if (waiting && prev) {
-        const ex = prev.x - b.x, ez = prev.z - b.z, e = Math.hypot(ex, ez);
+        // where it landed; on a moving piece (a live target) that spot moves with the piece
+        const before = route[i - 1]?.at, now = held && typeof before === 'function' ? before(t) : null;
+        const mid = now && held ? { x: prev.x + now.x - held.x, z: prev.z + now.z - held.z } : prev;
+        const ex = mid.x - b.x, ez = mid.z - b.z, e = Math.hypot(ex, ez);
         p.yaw = Math.atan2(-ex, -ez);
         move.y = e < 0.15 ? 0 : Math.min(1, e * 2);
       } else {

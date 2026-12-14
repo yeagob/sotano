@@ -5,7 +5,7 @@ import { CROWN_PALETTE, LEAVES_OCULUS, LEAVES_ROOM } from '../content/crown';
 import { hash3, type Rng } from '../core/rng';
 import { MARGIN, reach } from '../sky/totality/reach';
 import { EL_WATER, SOURCE, elemByte } from '../content/elements';
-import { BALL_R, BRANCH_INNER, TIP_U, branchPlans, type BranchPlan, type Cell } from './branches';
+import { BALL_R, BRANCH_INNER, branchPlans, type BranchPlan, type Cell } from './branches';
 import { walkwayAir } from './walkway';
 import { heartMouthAir } from './heart-well';
 import { GROUND } from './grid';
@@ -634,7 +634,7 @@ export class GiantTree {
 
   /** The branch story (BRANCHES.md, #329, #891): eight limbs about 45 degrees apart, each of bough from the hall's floor
    *  through a tunnel in the wall to a platform at its tip. Two are bare. The other six hold a ball of leaves over the tip
-   *  and a course on the limb's outer end: a stair to
+   *  and a course along the whole limb, from just outside the trunk to the ball (branchPlans, courseLayout): a stair to
    *  the start ledge, the course's still pieces (the moving ones are the run's, src/world/course.ts), the perch that runs
    *  into the ball through a hole in its side, a hollow at the ball's centre where its practice floats, and an eye on top.
    *  A fall from a course lands on its limb, and the stair at the course's foot climbs back to the start. Fixed: the only draw is
@@ -683,12 +683,13 @@ export class GiantTree {
         for (let y = by; y <= by + 2; y++) put(bx + dx, y, bz + dz, AIR);
         if (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) put(bx + dx, by + 3, bz + dz, AIR);
       }
-      for (const [x, z] of b.courseCells(TIP_U - BALL_R - 1, TIP_U, -1, 1)) for (let y = by; y <= by + 2; y++) {
+      for (const [x, z] of b.courseCells(b.tipU - BALL_R - 1, b.tipU, -1, 1)) for (let y = by; y <= by + 2; y++) {
         if (this.w.genGet(x, y, z) === MAT.leaves) put(x, y, z, AIR);
       }
       if (b.mechanic === 'beams') for (let n = 0; n < 6; n++) {
+        // (the draws are the seed's as before issue #891; their place spreads along the whole course, u 6 to its tip − 7)
         const u = rng.int(6, 20), dy = rng.int(0, 2), v = rng.int(-3, 3);
-        const [x, , z] = b.onCourse(u, v);
+        const [x, , z] = b.onCourse(Math.round(6 + ((u - 6) * (b.tipU - 13)) / 14), v);
         const c: Cell = [x, L + 11 + dy, z];
         put(c[0], c[1], c[2], MAT.bough);
         this.decor.push(c);
