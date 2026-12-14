@@ -306,6 +306,7 @@ describe('chakra camera and Practices (issue #953)', () => {
     g.input.hitBy = (action: string) => action === 'inventory' ? tab : null;
     g.hud.screenKey = vi.fn(() => { g.hud.screenOpen = true; });
     g.hud.presenceCard = vi.fn(() => { g.hud.bannerOpen = true; });
+    g.hud.tickListen = vi.fn();
     g.chakraWall = { standing: false, show: vi.fn() };
     g.floors.set(0, { rooms: [{ type: 'start', id: ROOM }] });
     g.drawWorld = vi.fn();

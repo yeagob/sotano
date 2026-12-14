@@ -10382,6 +10382,7 @@ export class Game {
   }
 
   private simulate(realDt: number) {
+    if (this.rite.active) { this.riteFrame(realDt); return; }
     // Kairos (#123): while time is stopped this is the only branch of the world: the view turns, the marks
     // and the countdown run; the body, intentions, projections, elements, doors and timers do not.
     // Walk Slowly: crouched on the ground, every system below gets half the step (game/time-scale.ts).
