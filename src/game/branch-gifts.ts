@@ -22,13 +22,23 @@ export function branchGifts(plans: readonly BranchPlan[], has: (id: string) => b
 /** Never a branch's swap: the Triple Jump is the Leaves' gift and the sky's (owner's decision on #891). */
 export const NEVER_A_BRANCH_SWAP = 'triple-jump';
 
+/** The movement practices a branch's ball may swap in (owner's decision on #891): the Body practices whose effect is how
+ *  the body moves, the family of the six branch rewards. The item data's `movement` tag is not this family (it leaves out
+ *  the Double Jump, the Wall Jump and Ledge Grab, and marks Stretch, whose effect is a pull on pickups), so the family is
+ *  named here: the run (Fartlek), the faster walk (Flow), the dash (Irimi), the crouch that passes under gaps and never
+ *  falls off an edge (Child's Pose), the higher jump (Lion's Mane), the extra jumps (Double Jump, Wall Jump), the cling
+ *  (Yielding to the Wall) and the catch of an edge (Ledge Grab). Never the Triple Jump (NEVER_A_BRANCH_SWAP). */
+export const BRANCH_SWAP_MOVEMENT: readonly string[] = [
+  'fartlek', 'flow', 'irimi', 'balasana', 'lionsmane', 'double-jump', 'wall-jump', 'wall-slide', 'ledge-grab',
+];
+
 /** The duplicate rule (owner's decision on #891): when the player already holds the practice a course's ball holds, the
- *  ball holds instead one random body practice the player does not hold. These are the candidates: every body practice
- *  a pool can hand out (never one handed out by id only, such as Walk Slowly), never the Triple Jump, never one `skip`
- *  names (held, or waiting in another ball). The game draws one with `ItemPools.drawAmong`; with none left, the ball
- *  empties, as it did before the rule. */
+ *  ball holds instead one random movement practice the player does not hold. These are the candidates: the movement
+ *  practices (BRANCH_SWAP_MOVEMENT) a pool can hand out (never one handed out by id only, such as Walk Slowly), never the
+ *  Triple Jump, never one `skip` names (held, or waiting in another ball). The game draws one with
+ *  `ItemPools.drawAmong`; with none left, the ball empties, as it did before the rule. */
 export function branchSwapCandidates(items: readonly ItemDef[], skip: (id: string) => boolean): string[] {
-  return items.filter(i => i.tags?.includes('body') && i.id !== NEVER_A_BRANCH_SWAP && !isHandedOut(i) && !skip(i.id)).map(i => i.id);
+  return items.filter(i => BRANCH_SWAP_MOVEMENT.includes(i.id) && i.id !== NEVER_A_BRANCH_SWAP && !isHandedOut(i) && !skip(i.id)).map(i => i.id);
 }
 
 /** The moment of the achievement (`tree.branches.all`): the run holds the six branch practices at once, however each one

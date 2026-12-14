@@ -1,29 +1,37 @@
 // The duplicate rule of the giant tree's branches (owner's decision on #891, BRANCHES.md): a ball whose practice the player
-// already holds gets one random body practice the player does not hold, never the Triple Jump; with none left it empties.
+// already holds gets one random movement practice the player does not hold, never the Triple Jump; with none left it empties.
 import { describe, expect, it } from 'vitest';
 import { ITEMS, ITEM_BY_ID } from '../src/content/items';
 import { Rng } from '../src/core/rng';
-import { branchSwapCandidates, NEVER_A_BRANCH_SWAP } from '../src/game/branch-gifts';
+import { BRANCH_SWAP_MOVEMENT, branchSwapCandidates, NEVER_A_BRANCH_SWAP } from '../src/game/branch-gifts';
 import { ItemPools, isHandedOut } from '../src/items/pool';
 import { BRANCH_PRACTICES } from '../src/world/branches';
 
 describe('a branch ball whose practice is already held', () => {
-  it('swaps from the body practices a pool hands out: never the Triple Jump, Walk Slowly or one held or waiting', () => {
+  it('swaps only from the movement practices: never breathing, eating, therapy, sleep or any other practice', () => {
     const all = branchSwapCandidates(ITEMS, () => false);
-    expect(all.length).toBeGreaterThan(6);
+    expect([...all].sort()).toEqual([...BRANCH_SWAP_MOVEMENT].sort());
+    expect([...BRANCH_SWAP_MOVEMENT].sort()).toEqual(
+      ['balasana', 'double-jump', 'fartlek', 'flow', 'irimi', 'ledge-grab', 'lionsmane', 'wall-jump', 'wall-slide']);
+    // each is a Body practice a pool hands out, and changes how the body moves
+    const MOVES = new Set(['run', 'moveSpeed', 'dash', 'crouch', 'jump', 'airJumps', 'wallJumps', 'wallSlide', 'ledgeGrab']);
     for (const id of all) {
       const def = ITEM_BY_ID.get(id)!;
-      expect(def.tags).toContain('body');
-      expect(isHandedOut(def)).toBe(false);
+      expect(def.tags, id).toContain('body');
+      expect(isHandedOut(def), id).toBe(false);
+      expect((def.stats ?? []).some(s => MOVES.has(s.stat)), id).toBe(true);
     }
-    expect(ITEM_BY_ID.get(NEVER_A_BRANCH_SWAP)?.tags).toContain('body');
-    expect(all).not.toContain('triple-jump');
+    // nothing else of the Body path can be drawn: not breathing, eating, therapy, sleep, nor an all-stat practice
+    for (const id of ['boxbreathing', 'mindfuleating', 'harahachibu', 'nourishment', 'arttherapy', 'sleephygiene', 'stretch', 'satori', 'grounding', 'exposure', 'tummo'])
+      expect(all, id).not.toContain(id);
+    for (const def of ITEMS) if (!BRANCH_SWAP_MOVEMENT.includes(def.id)) expect(all).not.toContain(def.id);
+    expect(all).not.toContain(NEVER_A_BRANCH_SWAP);
     expect(all).not.toContain('walk-slow');
     // Fartlek held, Child's Pose held: neither comes back, and no practice waiting in another ball is offered twice
     const held = new Set(['fartlek', 'balasana']), waiting = new Set(BRANCH_PRACTICES.filter(id => id !== 'fartlek'));
     const some = branchSwapCandidates(ITEMS, id => held.has(id) || waiting.has(id));
     for (const id of [...held, ...waiting]) expect(some).not.toContain(id);
-    expect(some.length).toBeGreaterThan(0);
+    expect([...some].sort()).toEqual(['flow', 'lionsmane']);
   });
 
   it('draws one uniformly on the given stream, takes it from the pools, and never a reserved one', () => {
