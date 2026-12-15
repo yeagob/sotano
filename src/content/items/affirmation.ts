@@ -40,8 +40,26 @@ export default defineItem({
       const cx = e.block?.x ?? Math.floor(e.x - e.nx * 0.5);
       const cy = e.block?.y ?? Math.floor(e.y - e.ny * 0.5);
       const cz = e.block?.z ?? Math.floor(e.z - e.nz * 0.5);
+      // Another intention in the same volley may have just placed a block around this projectile.
+      // In that case the DDA starts inside it (zero normal). Recover the entry face by tracing
+      // backwards along this projectile's velocity to the first boundary of the hit cell.
+      let { nx, ny, nz } = e;
+      if (e.block && nx === 0 && ny === 0 && nz === 0) {
+        const axes = [
+          { d: e.vx, p: e.x, cell: cx, axis: 0 },
+          { d: e.vy, p: e.y, cell: cy, axis: 1 },
+          { d: e.vz, p: e.z, cell: cz, axis: 2 },
+        ].filter(a => a.d !== 0).map(a => ({
+          ...a, t: Math.max(0, (a.p - (a.d > 0 ? a.cell : a.cell + 1)) / a.d),
+        })).sort((a, b) => a.t - b.t);
+        if (!axes.length) return;
+        const face = -Math.sign(axes[0].d);
+        if (axes[0].axis === 0) nx = face;
+        else if (axes[0].axis === 1) ny = face;
+        else nz = face;
+      }
       const m = api.materialAt(cx, cy, cz);
-      if (m && api.placeBlock(cx + e.nx, cy + e.ny, cz + e.nz, m, 'affirmation')) e.intent.tags.add(COPIED);
+      if (m && api.placeBlock(cx + nx, cy + ny, cz + nz, m, 'affirmation')) e.intent.tags.add(COPIED);
     }, { id: 'copy', priority: 200 }),
   ],
 });
