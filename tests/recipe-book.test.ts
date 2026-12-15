@@ -10,7 +10,7 @@ import { MATERIALS } from '../src/content/materials';
 import { PRESENCE_TALK, PRESENCES, unlocksPresence, type PresenceId } from '../src/content/presences';
 import { ITEM_BY_ID } from '../src/content/items';
 import { mealOf } from '../src/game/kitchen';
-import { recipeBook, recipeBookHtml, recipesKeyOutcome, potionName, type Way } from '../src/game/recipe-book';
+import { potionSearchKey, recipeBook, recipeBookHtml, recipesKeyOutcome, potionName, type Way } from '../src/game/recipe-book';
 import { validateItem } from '../src/items/validate';
 import { isHandedOut } from '../src/items/pool';
 import { BASE_STATS, STAT_LIMITS, computeStats } from '../src/core/stats';
@@ -237,5 +237,21 @@ describe('the Recipe Book\'s controls (sotano-controls)', () => {
 
   it('is listed on the pause card\'s controls', () => {
     expect(CONTROL_ROWS).toContain('recipes');
+  });
+});
+
+describe('potion recipe search (#965)', () => {
+  it('ignores case, accent marks and surrounding whitespace', () => {
+    expect(potionSearchKey('  POCIÓN ÁZUL  ')).toBe('pocion azul');
+    expect(potionSearchKey('Pocio\u0301n')).toBe('pocion');
+  });
+
+  it('renders exactly one search field in the potion chapter of each catalogue', () => {
+    for (const scope of ['beings', 'plant-mineral'] as const) {
+      const html = recipeBookHtml(recipeBook(scope), icons, 'keyboard');
+      expect(html.match(/type="search"/g)).toHaveLength(1);
+      expect(html).toMatch(/data-chapter="potions"[^]*type="search"[^]*id="potion-recipe-pages"/);
+      expect(html).toContain('role="status"');
+    }
   });
 });

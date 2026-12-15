@@ -7,8 +7,8 @@ export const COPIED = 'affirmed';
 export default defineItem({
   id: 'affirmation',
   name: 'Affirmation',
-  description: 'What you affirm you make a little more real, one copy at a time.',
-  effect: 'A positive intention that hits a block places a copy of that block beside it, of the same material (only into empty space inside the room). A positive breath can place one copy per cast.',
+  description: 'What you repeat isn’t always true, but given time, it will become true.',
+  effect: 'A positive intention copies the block it hits and places another of the same material beside it, if there’s free space inside the room. You can also copy blocks you’ve already created.',
   inspiredBy: 'Autosuggestion and self-talk (Émile Coué, early 1900s)',
   pools: { treasure: 1 },
   tags: ['throat', 'emotion', 'blocks'],
@@ -35,9 +35,31 @@ export default defineItem({
     // the copy goes into the cell the hit face looks onto; placeBlock refuses anything it must (body, door, wall)
     hook('intentHit', (e, api) => {
       if (e.kind !== 'block' || e.intent.polarity !== 'positive' || e.intent.tags.has(COPIED)) return;
-      const cx = Math.floor(e.x - e.nx * 0.5), cy = Math.floor(e.y - e.ny * 0.5), cz = Math.floor(e.z - e.nz * 0.5);
+      // A hit point exactly on a voxel edge belongs to multiple cells: use the raycast's actual source cell.
+      // Older/scripted event emitters can omit it, so retain the legacy face-centre reconstruction as a fallback.
+      const cx = e.block?.x ?? Math.floor(e.x - e.nx * 0.5);
+      const cy = e.block?.y ?? Math.floor(e.y - e.ny * 0.5);
+      const cz = e.block?.z ?? Math.floor(e.z - e.nz * 0.5);
+      // Another intention in the same volley may have just placed a block around this projectile.
+      // In that case the DDA starts inside it (zero normal). Recover the entry face by tracing
+      // backwards along this projectile's velocity to the first boundary of the hit cell.
+      let { nx, ny, nz } = e;
+      if (e.block && nx === 0 && ny === 0 && nz === 0) {
+        const axes = [
+          { d: e.vx, p: e.x, cell: cx, axis: 0 },
+          { d: e.vy, p: e.y, cell: cy, axis: 1 },
+          { d: e.vz, p: e.z, cell: cz, axis: 2 },
+        ].filter(a => a.d !== 0).map(a => ({
+          ...a, t: Math.max(0, (a.p - (a.d > 0 ? a.cell : a.cell + 1)) / a.d),
+        })).sort((a, b) => a.t - b.t);
+        if (!axes.length) return;
+        const face = -Math.sign(axes[0].d);
+        if (axes[0].axis === 0) nx = face;
+        else if (axes[0].axis === 1) ny = face;
+        else nz = face;
+      }
       const m = api.materialAt(cx, cy, cz);
-      if (m && api.placeBlock(cx + e.nx, cy + e.ny, cz + e.nz, m, 'affirmation')) e.intent.tags.add(COPIED);
+      if (m && api.placeBlock(cx + nx, cy + ny, cz + nz, m, 'affirmation')) e.intent.tags.add(COPIED);
     }, { id: 'copy', priority: 200 }),
   ],
 });

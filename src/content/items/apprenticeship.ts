@@ -6,7 +6,7 @@ export const APPRENTICE_HEAL = 0.5;
 
 export default defineItem({
   id: 'apprenticeship',
-  name: 'Apprenticeship',
+  name: 'Learning',
   description: 'The hands learn the table before the head does.',
   effect: 'Every brew and cook heals you a quarter heart. Brewed flasks come out iced: a timed potion lasts 60 seconds longer.',
   inspiredBy: 'The craft apprenticeship (guild tradition)',

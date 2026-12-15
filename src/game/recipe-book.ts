@@ -231,6 +231,46 @@ function ornamentSvg(): string {
   return `<svg class="ornament" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 4}" height="${h * 4}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
 }
 
+/** Normalization stays in the view: searching never changes recipes or brewing. */
+export function potionSearchKey(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+}
+
+/** Wire the shared chapter once after each HUD render; leave meals and offerings alone. */
+export function bindRecipeSearch(root: HTMLElement): void {
+  const panel = root.querySelector<HTMLElement>('.potion-search');
+  const input = panel?.querySelector<HTMLInputElement>('input');
+  const clear = panel?.querySelector<HTMLButtonElement>('button');
+  const empty = root.querySelector<HTMLElement>('.potion-search-empty');
+  const list = root.querySelector<HTMLElement>('[data-chapter="potions"] > .pages');
+  if (!panel || !input || !clear || !empty || !list) return;
+  const rows = [...list.querySelectorAll<HTMLElement>('[data-potion]')]
+    .map(row => ({ row, name: potionSearchKey(row.querySelector('.name')?.textContent ?? '') }));
+  const apply = () => {
+    const query = potionSearchKey(input.value);
+    let matches = 0;
+    for (const { row, name } of rows) {
+      row.hidden = !name.includes(query);
+      if (!row.hidden) matches++;
+    }
+    empty.textContent = matches ? '' : t('recipes.search.empty');
+    clear.disabled = !input.value;
+  };
+  panel.addEventListener('keydown', event => {
+    if (event.code === 'Escape' && event.target === input && !event.isComposing) {
+      event.preventDefault();
+      input.blur();
+    }
+    event.stopPropagation();
+  });
+  input.addEventListener('input', apply);
+  clear.addEventListener('click', () => {
+    input.value = '';
+    apply();
+    input.focus();
+  });
+}
+
 export interface RecipeBookPresentation { nourishmentIcon?: string; both?: boolean }
 
 /** Both books use the same cards; only the original has meals and offerings. */
@@ -241,15 +281,16 @@ export function recipeBookHtml(book: RecipeBook, icons: BookIcons, device: Devic
   const ornament = plant && presentation.nourishmentIcon
     ? `<img class="ornament" alt="" width="42" height="42" src="${esc(presentation.nourishmentIcon)}">`
     : ornamentSvg();
-  const chapter = (id: string, title: MessageKey, notes: string[], pages: string) =>
-    `<section class="chapter" data-chapter="${id}"><h3>${th(title)}</h3>${notes.map(n => `<p class="note">${n}</p>`).join('')}<ul class="pages">${pages}</ul></section>`;
+  const chapter = (id: string, title: MessageKey, notes: string[], pages: string, controls = '') =>
+    `<section class="chapter" data-chapter="${id}"><h3>${th(title)}</h3>${notes.map(n => `<p class="note">${n}</p>`).join('')}${controls}<ul class="pages"${id === 'potions' ? ' id="potion-recipe-pages"' : ''}>${pages}</ul>${controls ? `<p class="potion-search-empty" role="status"></p>` : ''}</section>`;
   return `<div class="card slate"><header>${ornament}<h2>${th(title)}</h2><small>${th(sub)} · ${th(forDevice('recipes.close', device))}${presentation.both && device !== 'touch' ? ' · ' + th('recipes.switchBooks') : ''}</small>` +
     `<button type="button" class="close" data-act="inventory" aria-label="${th('inv.closeLabel')}">✕</button></header>` +
     chapter('potions', 'recipes.ch.potions', [
       th('recipes.note.alembic', { bulb: book.bulb, brews: book.brews }),
       ...(plant ? [] : [th('recipes.note.order')]),
       th('recipes.note.ice', { ice: materialName(ICE) }),
-    ], book.potions.map(p => potionHtml(p, icons)).join('')) +
+    ], book.potions.map(p => potionHtml(p, icons)).join(''),
+      `<div class="potion-search"><label><span>${th('recipes.search.label')}</span><input type="search" autocomplete="off" spellcheck="false" aria-controls="potion-recipe-pages"></label><button type="button" disabled>${th('recipes.search.clear')}</button></div>`) +
     (plant ? '' : chapter('meals', 'recipes.ch.meals', [th('recipes.note.kitchen', { cooks: book.cooks })], book.meals.map(m => mealHtml(m, icons)).join('')) +
     chapter('offerings', 'recipes.ch.offerings', [th('recipes.note.offerings')], book.offerings.map(o => offeringHtml(o, icons)).join(''))) +
     `</div>`;

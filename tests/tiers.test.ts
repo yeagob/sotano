@@ -343,11 +343,22 @@ describe('the tier look (DECISIONS §14.6)', () => {
       const v = en.viewOf(1)!;
       const model = tierModel(doubt, tier);
       en.update(1 / 60);
-      const hostile = v.paints.map(p => p.mat.color.getHex());
-      expect(hostile).toEqual(model.map(p => p.color));
+      const renderedColors = () => {
+        const rendered = new Set(v.paints.map(p => p.mat.color.getHex()));
+        const color = new THREE.Color();
+        v.group.traverse(o => {
+          if (!(o instanceof THREE.Mesh)) return;
+          const values = o.geometry.getAttribute('color');
+          if (!values) return;
+          for (let i = 0; i < values.count; i++) rendered.add(color.fromBufferAttribute(values, i).getHex());
+        });
+        return rendered;
+      };
+      const hostile = renderedColors();
+      expect(hostile).toEqual(new Set(model.map(p => p.color)));
       e.faction = 'self';
       en.update(1 / 60);
-      expect(v.paints.map(p => p.mat.color.getHex()), tier).toEqual(hostile.map(allyColor));
+      expect(renderedColors(), tier).toEqual(new Set([...hostile].map(allyColor)));
       // an ally gives light with its whole body (owner, 2026-12-06): a faint warm glow, never more than FRIENDLY_GLOW
       for (const m of v.mats) {
         expect(m.emissive.r + m.emissive.g + m.emissive.b).toBeGreaterThan(0);
@@ -358,7 +369,7 @@ describe('the tier look (DECISIONS §14.6)', () => {
       expect(v.parts.get('tier')?.length ?? 0).toBe(tierMarks(doubt, tier).length);
       e.faction = 'projection';
       en.update(1 / 60);
-      expect(v.paints.map(p => p.mat.color.getHex())).toEqual(hostile);
+      expect(renderedColors()).toEqual(hostile);
     }
   });
 

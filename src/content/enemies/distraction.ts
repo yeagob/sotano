@@ -1,3 +1,4 @@
+import { clearLine, lane } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { wobble } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -21,7 +22,8 @@ export const flit: Behaviour = {
   update(e: Enemy, ctx: EnemyCtx) {
     const foe = ctx.target(e);
     const t = foe ?? (e.faction === 'self' ? ctx.near(e) : null);
-    e.hover = FLIT_HEIGHT;
+    const locked = e.faction === 'projection' && e.def === 'distraction';
+    e.hover = locked ? FLIT_HEIGHT + 0.3 * Math.sin(e.timer * 4.3) : FLIT_HEIGHT;
     e.timer -= ctx.dt;
     if (e.state === 'windup') {
       e.wishX = 0; e.wishZ = 0; e.armed = false;
@@ -29,9 +31,8 @@ export const flit: Behaviour = {
       if (e.timer > 0) return;
       const d = foe ? ctx.dist(e, foe) : 0;
       if (!foe || d < 0.01) { e.state = 'move'; e.timer = 1.2; e.pulse = 0; return; }
-      const [dx, dz] = [foe.x - e.body.x, foe.z - e.body.z];
-      e.aimX = dx / d; e.aimZ = dz / d;
-      e.state = 'dart'; e.timer = Math.min(1.2, (d + 1) / (e.speed * DART_SPEED)); e.armed = true;
+      if (!locked) { e.aimX = (foe.x - e.body.x) / d; e.aimZ = (foe.z - e.body.z) / d; }
+      e.state = 'dart'; e.timer = Math.min(1.2, (locked ? Math.min(5, d + 1) : d + 1) / (e.speed * DART_SPEED)); e.armed = true;
       return;
     }
     if (e.state === 'dart') {
@@ -48,6 +49,12 @@ export const flit: Behaviour = {
     e.clock += ctx.dt;
     if (e.timer <= 0) { e.timer = 1.2; e.seq++; }
     if (foe && e.clock >= DART_EVERY && ctx.dist(e, foe) < 9) {
+      if (locked) {
+        if (!clearLine(ctx, e.body, foe)) { e.clock = 2.77; return; }
+        const b = e.body, d = Math.hypot(foe.x - b.x, foe.z - b.z) || 1;
+        e.aimX = (foe.x - b.x) / d; e.aimZ = (foe.z - b.z) / d;
+        lane(e, ctx, foe, WINDUP, Math.min(5, d + 1), 0);
+      }
       e.state = 'windup'; e.timer = WINDUP; e.clock = 0;
       ctx.cue(e, 'windup');
       return;
@@ -75,10 +82,13 @@ export default defineEnemy({
   drops: { heart: 0.05 },
   behaviour: flit,
   model: [
-    { size: [6 * TX, 3 * TX, 4 * TX], pos: [0, 2 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [8 * TX, TX / 2, 3 * TX], pos: [-4 * TX, 3.5 * TX, 0], color: pal('husk.doubt.hi'), rot: [0, 0, 0.35] },
-    { size: [8 * TX, TX / 2, 3 * TX], pos: [4 * TX, 3.5 * TX, 0], color: pal('husk.doubt.hi'), rot: [0, 0, -0.35] },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-1 * TX, 2.5 * TX, 2.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [1 * TX, 2.5 * TX, 2.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [6 * TX, 4 * TX, 4 * TX], pos: [0, 2 * TX, 0], color: pal('husk.doubt.hi'), name: 'body' },
+    { size: [6 * TX, 4 * TX, 0.5 * TX], pos: [0, 2 * TX, 2.25 * TX], color: pal('ink.void') },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-1.25 * TX, 2 * TX, 2.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [1.75 * TX, 2 * TX, 2.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [3 * TX, 4 * TX, 3 * TX], pos: [-4 * TX, 4 * TX, 0], color: pal('cold.dim'), rot: [0, 0, 0.6] },
+    { size: [3 * TX, 2 * TX, 3 * TX], pos: [-5 * TX, 6 * TX, 0], color: pal('cold.rim'), rot: [0, 0, 0.6] },
+    { size: [3 * TX, 2 * TX, 3 * TX], pos: [4 * TX, TX, 0], color: pal('cold.dim'), rot: [0, 0, 0.6] },
+    { size: [2 * TX, 2 * TX, 2 * TX], pos: [5 * TX, 0, 0], color: pal('cold.rim'), rot: [0, 0, 0.6] },
   ],
 });

@@ -7,6 +7,7 @@ import { fx } from '../core/fx';
 import { FREEZE_CADENCE } from '../core/freeze';
 import { tickFearRest } from '../core/fear';
 import * as THREE from 'three';
+import { batchRigidProjectionParts } from '../render/projection-static';
 import { pal } from '../content/palette';
 import { ROOM_D, ROOM_W } from '../content/rooms';
 import { FlowField, reachOf, type RoomArea } from '../enemies/flowfield';
@@ -144,6 +145,8 @@ export interface View {
   coat: Set<THREE.Material>;
   /** The family eyes' halos (eye-glow.ts): shown only while the projection is hostile, never for an ally or a friend. */
   halos: THREE.Sprite[];
+  /** Vertex-coloured rigid detail, recoloured with the same ally and frost rules as separate boxes. */
+  rigidPaint?: (allied: boolean, frost: boolean) => void;
 }
 
 const TELL_HOT = new THREE.Color(pal('cold.white'));
@@ -214,7 +217,7 @@ export function barFills(hp: number, maxHp: number) {
 
 /** Builds a model's view. `halo` adds the family eyes' halos (only a projection's view asks for them: a friend's cold
  *  eye would read as a projection's light, eye-glow.ts). */
-export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false): View {
+export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false, batchRigid = false): View {
   const group = new THREE.Group();
   const parts = new Map<string, THREE.Object3D[]>();
   const mats: THREE.MeshLambertMaterial[] = [];
@@ -222,7 +225,20 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false): V
   const paints: View['paints'] = [];
   const halos: THREE.Sprite[] = [];
   const coat = new Set<THREE.Material>();
-  for (const p of tierModel(def, tier)) {
+  const model = tierModel(def, tier);
+  // A body without attachments and unnamed solid detail share one rigid mesh; never merge
+  // an animated limb, light, inlay, shell plate or any part used as a parent.
+  const hasBodyAttachments = model.some(p => p.parent === 'body');
+  const rigid = batchRigid ? model.filter(p => (!p.name || (p.name === 'body' && !hasBodyAttachments))
+    && !p.parent && !p.glow && !p.inlay) : [];
+  const packed = rigid.length > 1 ? batchRigidProjectionParts(rigid) : undefined;
+  if (packed) {
+    group.add(packed.mesh);
+    mats.push(packed.mesh.material);
+    coat.add(packed.mesh.material);
+  }
+  for (const p of model) {
+    if (packed && rigid.includes(p)) continue;
     const mat = p.glow ? new THREE.MeshBasicMaterial({ color: p.color }) : new THREE.MeshLambertMaterial({ color: p.color });
     // an inlay shares a face with its host: pull its depth toward the camera so the two never fight
     if (p.inlay) { mat.polygonOffset = true; mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -4; }
@@ -240,7 +256,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false): V
     if (p.name) parts.set(p.name, [...(parts.get(p.name) ?? []), mesh]);
     if (halo && hasEyeGlow(p)) halos.push(addEyeGlow(mesh, p.color));
   }
-  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos };
+  return { group, parts, mats, tells, tellBase: tells.map(m => m.color.clone()), paints, allied: false, frost: false, coat, halos, rigidPaint: packed?.paint };
 }
 
 /** Draws a view as an ally (every part in `allyColor`) or back as its hostile self, under the frost coat while
@@ -248,6 +264,7 @@ export function buildModel(def: EnemyDef, tier: Tier = 'black', halo = false): V
 export function paintAllied(v: View, allied: boolean, frost = v.frost) {
   v.allied = allied;
   v.frost = frost;
+  v.rigidPaint?.(allied, frost);
   for (const { mat, hostile, frosts } of v.paints) {
     mat.color.setHex(allied ? allyColor(hostile.getHex()) : hostile.getHex());
     if (frost && frosts) frostColour(mat.color, mat.color);
@@ -295,6 +312,7 @@ export class Enemies {
     this.projMesh.count = 0;
     scene.add(this.projMesh);
     const hazardHost: HazardHost = {
+      solid: host.solid,
       actors: () => host.actors(),
       hurt: (t, dmg, cause, owner, from) => host.hurtActor(t, dmg, cause, owner, from),
       affect: (t, effect, seconds) => host.affectActor(t, effect, seconds),
@@ -500,6 +518,7 @@ export class Enemies {
       health: () => host.health(),
       bombs: () => host.bombs(),
       placeBomb: (e, blast) => host.placeBomb(e, blast),
+      solid: host.solid,
       safe: (e, x, y, z) => this.safeCell(e, x, y, z),
       centre: e => { const rm = host.room(e.room); return [(rm.hx ?? rm.x0) + ROOM_W / 2, (rm.hz ?? rm.z0) + ROOM_D / 2]; },
       quiet: e => this.blockingIn(e.room) === 0,
@@ -919,6 +938,16 @@ export class Enemies {
     const ahead = speed > 0.01 ? this.surfaceAt(b.x + ux * look, head, b.z + uz * look) : here;
     // a step ahead is climbed early; anything taller is a wall, and the heading turns off it instead
     let y = (ahead - here <= FLY_STEP ? Math.max(here, ahead) : here) + e.hover;
+    // An allied flier's dart can pursue another flier above its usual hover band.
+    // It still follows the surface below and never escapes the ceiling clamp.
+    if (e.faction === 'self' && (e.def === 'distraction' || e.def === 'noise')
+      && (e.state === 'windup' || e.state === 'dart') && e.targetId >= 0) {
+      const foe = this.host.actor(e.targetId);
+      if (foe?.alive && foe.room === e.room && hostile(e.faction, foe.faction)) {
+        const eye = foe.body.y + (foe.body.h - b.h) * 0.5;
+        y = Math.max(y, Math.min(y + 1, eye));
+      }
+    }
     // under the ceiling, but never under the surface it floats over
     const cx = Math.floor(b.x), cz = Math.floor(b.z);
     for (let c = Math.floor(y); c <= Math.floor(y + b.h) + 1; c++) {
@@ -1119,7 +1148,7 @@ export class Enemies {
   // ───────────────────────── visuals ─────────────────────────
 
   private buildView(def: EnemyDef, tier: Tier): View {
-    const v = buildModel(def, tier, !this.caveBatch);
+    const v = buildModel(def, tier, !this.caveBatch, !this.caveBatch && (def.kind ?? 'projection') === 'projection');
     this.group.add(v.group);
     return v;
   }
