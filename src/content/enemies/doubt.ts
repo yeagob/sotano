@@ -23,29 +23,20 @@ export default defineEnemy({
   // around the water), and its sack of stones drags it down when it falls in
   elements: { water: { path: 'avoid', speed: 0.35 } },
   model: [
-    // sack of stones (root): what doubt carries
-    { size: [10 * TX, 4 * TX, 8 * TX], pos: [0, 2 * TX, -1 * TX], color: pal('husk.doubt.dark') },
-    { size: [10 * TX, TX, 8 * TX], pos: [0, 4.5 * TX, -1 * TX], color: pal('cold.rim') },
-    // torso, pitched 20° forward
-    { size: [8 * TX, 7 * TX, 6 * TX], pos: [0, 8 * TX, 0], color: pal('husk.doubt.base'), tilt: 0.35 },
-    // neck, the hook of the "?"
-    { size: [3 * TX, 4 * TX, 3 * TX], pos: [0, 12 * TX, 2.5 * TX], color: pal('husk.doubt.base'), tilt: 0.78 },
-    // head, 4 texels forward and tilted 25° down; its face and rim ride on it
-    { size: [9 * TX, 8 * TX, 8 * TX], pos: [0, 15 * TX, 5 * TX], color: pal('husk.doubt.hi'), tilt: 0.44, name: 'head' },
-    { size: [9 * TX, TX, 8 * TX], pos: [0, 4.5 * TX, 0], color: pal('cold.rim'), parent: 'head' },
-    { size: [3 * TX, 3 * TX, TX / 2], pos: [-2 * TX, 0.5 * TX, 4.25 * TX], color: pal('ink.void'), parent: 'head' },
-    { size: [3 * TX, 3 * TX, TX / 2], pos: [2 * TX, 0.5 * TX, 4.25 * TX], color: pal('ink.void'), parent: 'head' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-2.5 * TX, 0, 4.5 * TX], color: pal('cold.white'), glow: true, parent: 'head', name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [1.5 * TX, 0, 4.5 * TX], color: pal('cold.white'), glow: true, parent: 'head', name: 'tell' },
-    { size: [3 * TX, TX, TX / 2], pos: [-2 * TX, 2.5 * TX, 4.25 * TX], color: pal('ink.void'), parent: 'head' },
-    { size: [3 * TX, TX, TX / 2], pos: [2 * TX, 2.5 * TX, 4.25 * TX], color: pal('ink.void'), parent: 'head' },
-    // upper arms hanging from the shoulders, forearms crossed over the chest
-    { size: [2 * TX, 5 * TX, 2 * TX], pos: [-5 * TX, 8.5 * TX, 1 * TX], color: pal('husk.doubt.base'), name: 'armL' },
-    { size: [2 * TX, 5 * TX, 2 * TX], pos: [5 * TX, 8.5 * TX, 1 * TX], color: pal('husk.doubt.base'), name: 'armR' },
-    { size: [6 * TX, 2 * TX, 2 * TX], pos: [-0.5 * TX, 8 * TX, 4 * TX], color: pal('husk.doubt.hi'), rot: [0, 0.2, 0] },
-    { size: [6 * TX, 2 * TX, 2 * TX], pos: [0.5 * TX, 10 * TX, 4 * TX], color: pal('husk.doubt.hi'), rot: [0, -0.2, 0] },
-    // two cold wisps drifting on its back (its overlay motif)
-    { size: [2 * TX, TX, TX / 2], pos: [-1 * TX, 9 * TX, -3.25 * TX], color: pal('cold.dim') },
-    { size: [2 * TX, TX, TX / 2], pos: [2 * TX, 6 * TX, -3.25 * TX], color: pal('cold.dim') },
+    { size: [9 * TX, 6 * TX, 6 * TX], pos: [0, 3 * TX, 0], color: pal('husk.doubt.dark') },
+    { size: [8 * TX, 7 * TX, 6 * TX], pos: [-TX, 8 * TX, 0], color: pal('husk.doubt.base') },
+    { size: [9 * TX, 7 * TX, 7 * TX], pos: [0.5 * TX, 14 * TX, 0], color: pal('husk.doubt.hi'), rot: [0, 0, -0.09], name: 'head' },
+    { size: [9 * TX, TX, 7 * TX], pos: [TX, 17.5 * TX, 0], color: pal('cold.rim'), rot: [0, 0, -0.09] },
+    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [0, 0, 4.25 * TX], color: pal('ink.void'), rot: [0, 0, 0.09], parent: 'head' },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-2.5 * TX, -0.25 * TX, 4.75 * TX], color: pal('cold.white'), rot: [0, 0, 0.09], glow: true, name: 'tell', parent: 'head' },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [1.5 * TX, 0.25 * TX, 4.75 * TX], color: pal('cold.white'), rot: [0, 0, 0.09], glow: true, name: 'tell', parent: 'head' },
+    { size: [2 * TX, 6 * TX, 3 * TX], pos: [-5 * TX, 9 * TX, 2 * TX], color: pal('husk.doubt.base'), rot: [0, 0, 0.3], name: 'armL' },
+    { size: [6 * TX, 2 * TX, 2 * TX], pos: [-2.5 * TX, 8 * TX, 3 * TX], color: pal('cold.dim'), rot: [0, 0, -0.43] },
+    { size: [2 * TX, 6 * TX, 3 * TX], pos: [5 * TX, 9 * TX, 2 * TX], color: pal('husk.doubt.base'), rot: [0, 0, -0.3], name: 'armR' },
+    { size: [6 * TX, 2 * TX, 2 * TX], pos: [2.5 * TX, 8 * TX, 5 * TX], color: pal('cold.dim'), rot: [0, 0, 0.43] },
+    { size: [2 * TX, 2 * TX, 2 * TX], pos: [-3 * TX, 22 * TX, 0], color: pal('cold.rim') },
+    { size: [7 * TX, 2 * TX, 2 * TX], pos: [-0.5 * TX, 23.5 * TX, 0], color: pal('cold.rim') },
+    { size: [2 * TX, 4 * TX, 2 * TX], pos: [2.5 * TX, 21 * TX, 0], color: pal('cold.rim') },
+    { size: [3 * TX, 2 * TX, 2 * TX], pos: [TX, 19.5 * TX, 0], color: pal('cold.rim') },
   ],
 });

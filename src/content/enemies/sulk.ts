@@ -39,9 +39,15 @@ export default defineEnemy({
     }
   }),
   model: [
-    { size: [14 * TX, 4 * TX, 12 * TX], pos: [0, 2 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [12 * TX, TX, 10 * TX], pos: [0, 4.5 * TX, 0], color: pal('mat.loam.hi') },
-    { size: [3 * TX, 2 * TX, TX / 2], pos: [-3 * TX, 3 * TX, 6.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [3 * TX, 2 * TX, TX / 2], pos: [3 * TX, 3 * TX, 6.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [18 * TX, 6 * TX, 8 * TX], pos: [0, 3 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
+    { size: [13 * TX, 3 * TX, 5 * TX], pos: [0, 2 * TX, 3 * TX], color: pal('mat.loam.hi') },
+    { size: [10 * TX, 2 * TX, 5 * TX], pos: [0, 3.5 * TX, 4 * TX], color: pal('husk.doubt.hi') },
+    { size: [9 * TX, 4 * TX, 0.5 * TX], pos: [0, 5.5 * TX, 4.25 * TX], color: pal('ink.void') },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-3 * TX, 5.5 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [3 * TX, 5.5 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [5 * TX, 6 * TX, 8 * TX], pos: [-7 * TX, 5 * TX, TX], color: pal('husk.doubt.base'), rot: [0, 0, 0.15] },
+    { size: [7 * TX, 2 * TX, 2 * TX], pos: [-4 * TX, 8 * TX, 5 * TX], color: pal('cold.dim'), rot: [0, 0, -0.25] },
+    { size: [5 * TX, 6 * TX, 8 * TX], pos: [7 * TX, 5 * TX, TX], color: pal('husk.doubt.base'), rot: [0, 0, -0.15] },
+    { size: [7 * TX, 2 * TX, 2 * TX], pos: [4 * TX, 8 * TX, 5 * TX], color: pal('cold.dim'), rot: [0, 0, 0.25] },
   ],
 });
