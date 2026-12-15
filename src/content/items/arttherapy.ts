@@ -51,7 +51,7 @@ function structure(x: number, y: number, z: number, api: ItemApi, placed: Readon
 export default defineItem({
   id: 'arttherapy',
   name: 'Art Therapy',
-  description: 'Making something changes the maker: four connected blocks you place in a room can heal you.',
+  description: 'Making something changes you. What your hands make, your heart can read.',
   effect: 'Placing 4 connected blocks in the same room heals a quarter heart. Once per room, and in four rooms per floor at most.',
   inspiredBy: 'Art therapy; the idea that making art transforms people',
   pools: { treasure: 1 },
