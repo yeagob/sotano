@@ -107,7 +107,7 @@ describe('the Rebirth Draught: it asks before it does anything', () => {
 
 describe('the Rebirth Draught: the answer', () => {
   it('yes takes the flask out of the hand and asks for a new run that keeps the practices with their stacks', () => {
-    const g = rig([MAT.stone, rebirth], 1, { inventory: { serialize: () => ['fartlek', { id: 'herbalism', stacks: 3 }] as SavedItem[] } });
+    const g = rig([MAT.stone, rebirth], 1, { inventory: { has: () => false, serialize: () => ['fartlek', { id: 'herbalism', stacks: 3 }] as SavedItem[] } });
     g.pendingRebirth = true;
     g.resolveRebirth(true);
     expect(g.player.hand).toEqual([MAT.stone]);

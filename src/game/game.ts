@@ -3619,6 +3619,7 @@ export class Game {
 
   /** Gives an item (pedestal or console) with the full pickup feedback. */
   give(id: string) {
+    if (ITEM_BY_ID.get(id)?.harmful) { this.grant(id); return; }
     const r = this.inventory.gain(id);
     if (!r) { console.warn('Unknown item:', id, '· available:', ITEMS.map(i => i.id)); return; }
     this.showGain(id, r);
@@ -4371,6 +4372,7 @@ export class Game {
     const r = duplicatePractice(this.inventory, id);
     if (!r) { sfx.denied(); this.hud.toast('potion.twinning-draught.refused'); return; }
     this.spend(flask);
+    if (this.player.dead) return;
     this.showGain(id, r, false);
   }
 
@@ -4543,7 +4545,7 @@ export class Game {
    */
   private toxicAura(dt: number) {
     const p = this.player, b = p.body;
-    if (!toxic(p.layers) || p.dead) { this.toxicT = 0; this.toxicMoteT = 0; return; }
+    if (p.dead || (!toxic(p.layers) && !this.inventory?.has('toxicity'))) { this.toxicT = 0; this.toxicMoteT = 0; return; }
     const cx = b.x, cy = b.y + b.h / 2, cz = b.z;
     this.toxicMoteT -= dt;
     if (this.toxicMoteT <= 0) {
@@ -7392,18 +7394,25 @@ export class Game {
   /** The flask leaves the hand and its drink lands: the heal, the timed effects, the `drink` event, the burst and the line. */
   private spend(top: Flask) {
     const p = this.player, def = POTIONS[top.potion];
+    const burden = this.inventory?.has('toxicity');
     const rooms = flaskRooms(top);
     p.takeActive();
     this.hands.placed();
     // the practices this drink reaches (a stack, a heal) raise their notices inside the gather: they
     // are shown with the drink's own line, not overwritten by it (Hud.toastWithNotices)
     const { lines } = practiceNotices.gather(() => {
-      if (def.heal) this.heal(def.heal, `potion.${top.potion}`);
+      if (def.heal && !(burden && def.meal)) this.heal(def.heal, `potion.${top.potion}`);
       this.potions.drink(top);
       this.bus.emit('drink', { potion: top.potion, rooms });
     });
     this.particles.burst(p.body.x, p.body.y + 1.2, p.body.z, pal(def.liquid), 16, 1.2, 0.05);
     sfx.pickup();
+    // Apply the drink first. As with other item damage, shields, immunity and death hooks still work.
+    if (burden && !p.dead) {
+      this.damageActor(p, def.meal ? (def.heal ?? HALF_HEART) : HALF_HEART, 'item', 'toxicity', p.id);
+      if (p.dead) return;
+      if (def.meal) { this.hud.toastWithNotices('inv.toxicMeal', lines); return; }
+    }
     this.hud.toastPotionDrink(top, lines);
   }
 
@@ -7489,6 +7498,7 @@ export class Game {
     const why = this.travelBlocked(pending.target);
     if (why) { sfx.denied(); this.hud.toast(`potion.${pending.potion}.${why}` as MessageKey); return; }
     this.spend(top);
+    if (this.player.dead) return;
     this.travelTo(pending.target);
   }
 
@@ -8454,6 +8464,11 @@ export class Game {
     if (!top || !isFlask(top) || top.potion !== 'rebirth-draught' || this.transitioning) return;
     this.player.takeActive();
     this.hands.placed();
+    // Rebirth consumes a flask without using spend(); resolve the cost before starting a fresh run.
+    if (this.inventory.has('toxicity')) {
+      this.damageActor(this.player, HALF_HEART, 'item', 'toxicity', this.player.id);
+      if (this.player.dead) return;
+    }
     this.rebirthKeep = this.inventory.serialize(true);
     this.requestRestart();
   }
@@ -8477,6 +8492,7 @@ export class Game {
     // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.spend(top);
+    if (this.player.dead) return;
     this.showGain(r.added, r.gain);
   }
 
@@ -8498,6 +8514,7 @@ export class Game {
     // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.spend(top);
+    if (this.player.dead) return;
     for (const r of done) this.showGain(r.added, r.gain);
   }
 
@@ -8530,6 +8547,7 @@ export class Game {
     // a checkpoint lasts while a practice that carries the checkpoint tag is held (loseItem's rule)
     if (this.respawn && !this.inventory.hasTag(CHECKPOINT_TAG)) this.setRespawn(null);
     this.spend(flask);
+    if (this.player.dead) return;
     this.showGain(r.added, r.gain);
   }
 
@@ -8542,6 +8560,7 @@ export class Game {
     const gain = offered ? gainChosen(this.inventory, this.pools, id) : null;
     if (!gain) { sfx.denied(); this.hud.toast('potion.elixir-of-choice.refused'); return; }
     this.spend(flask);
+    if (this.player.dead) return;
     this.showGain(id, gain);
   }
 
