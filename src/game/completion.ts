@@ -119,7 +119,7 @@ export function contentIds(bookPages: number = pageCount(loadBook('en'))): Conte
     ],
     bosses: [...ACHIEVEMENT_BOSSES, ...ACHIEVEMENT_DEITIES],
     achievements: ACHIEVEMENTS.map(a => a.id).filter(id => id !== COMPLETION_ACHIEVEMENT),
-    practices: ITEMS.map(i => i.id),
+    practices: ITEMS.filter(i => !i.harmful).map(i => i.id),
     bestiary: [
       ...ENEMIES, ...CREATURES, ...PRESENCES, boundary,
     ].map(d => d.id).concat(animals.flatMap(a => [`guardian-${a}`, `herd-${a}`])),

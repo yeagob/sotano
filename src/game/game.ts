@@ -105,7 +105,7 @@ import { controlParams } from '../input/labels';
 import { TouchControls } from '../input/touch';
 import { FullscreenButton } from '../input/fullscreen-button';
 import { Inventory, type GainResult, type SavedItem } from '../items/inventory';
-import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isHandedOut, isPromised, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
+import { CHOICE_MAX_QUALITY, ItemPools, canRerollAny, choiceOffers, duplicateChoices, duplicatePractice, gainChosen, isDuplicable, isHandedOut, isBoundToRun, isSkyGift, lastRerollable, rerollChoices, rerollEachHeld, rerollHeld, rerollPractice } from '../items/pool';
 import { pickFallLoss } from '../items/fall-loss';
 import { isStackable, type HostApi, type ItemDef, type PoolName } from '../items/types';
 import { validateCatalogue, validateItem } from '../items/validate';
@@ -1430,13 +1430,25 @@ export class Game {
     for (const e of s.enemies ?? []) this.sandboxSpawn(e.def, ox + e.at[0] + 0.5, oy + e.at[1], oz + e.at[2] + 0.5, e.faction);
   }
 
+  get canChooseBurden() {
+    return this.depth === FIRST_FLOOR && this.maxDepth === FIRST_FLOOR && !this.inventory.items.some(i => i.def.harmful);
+  }
+
+  chooseBurden(id: string) {
+    if (!this.canChooseBurden || !ITEM_BY_ID.get(id)?.harmful || !this.grant(id)) return false;
+    this.runSave?.request();
+    return true;
+  }
+
   /** Gains a practice without its banner (the sandbox and the lab). */
   grant(id: string) {
     const r = this.inventory.gain(id);
     if (!r) return false;
-    this.pools.gained(r.instance.def);
-    this.reofferRoots(id);
-    this.bus.emit('itemGained', { id, uid: r.instance.uid });
+    if (!r.instance.def.harmful) {
+      this.pools.gained(r.instance.def);
+      this.reofferRoots(id);
+      this.bus.emit('itemGained', { id, uid: r.instance.uid });
+    }
     this.clampHealth();
     this.hud.setItems(this.inventory.items.map(i => i.def));
     return true;
@@ -3111,7 +3123,7 @@ export class Game {
   private takePractice(): string | null {
     // a promised piece (the Mender's Thread) and a guardian's practice (a sky gift, issue #387) are never taken, as in
     // loseHalf; the draw is over the others
-    const held = this.inventory.items.filter(it => !isPromised(it.def) && !isSkyGift(it.def));
+    const held = this.inventory.items.filter(it => !isBoundToRun(it.def) && !isSkyGift(it.def));
     if (!held.length) return null;
     const id = held[this.rng.fork('sky', 'capture', this.captures++).int(0, held.length - 1)].def.id;
     this.loseItem(id);
@@ -3130,7 +3142,7 @@ export class Game {
     const p = this.player;
     const units: FallUnit[] = [
       // a promised piece and a guardian's practice (a sky gift, issue #387) are never taken
-      ...this.inventory.items.filter(i => !isPromised(i.def) && !isSkyGift(i.def)).map((i): FallUnit => ({ kind: 'item', id: i.def.id })),
+      ...this.inventory.items.filter(i => !isBoundToRun(i.def) && !isSkyGift(i.def)).map((i): FallUnit => ({ kind: 'item', id: i.def.id })),
       ...Array.from({ length: p.keys }, (): FallUnit => ({ kind: 'key' })),
       ...Array.from({ length: p.bombs }, (): FallUnit => ({ kind: 'bomb' })),
       ...p.hand.map((_, at): FallUnit => ({ kind: 'hand', at })),
@@ -8439,7 +8451,7 @@ export class Game {
     if (!top || !isFlask(top) || top.potion !== 'rebirth-draught' || this.transitioning) return;
     this.player.takeActive();
     this.hands.placed();
-    this.rebirthKeep = this.inventory.serialize();
+    this.rebirthKeep = this.inventory.serialize(true);
     this.requestRestart();
   }
 
@@ -9843,7 +9855,7 @@ export class Game {
       else if (kind === 'bomb') { if (!(i < p.bombs)) return false; bombs++; }
       else if (kind === 'heart') base.push(i);
       else if (kind === 'layer') bonus.push(i);
-      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isPromised(held.def)) return false; items.push(held.def.id); }
+      else if (kind === 'item') { const held = this.inventory.items[i]; if (!held || isBoundToRun(held.def)) return false; items.push(held.def.id); }
       else return false;
     }
     // every heart is checked before anything is taken: a refused payment spends nothing
@@ -10850,7 +10862,7 @@ export class Game {
       projectionsBefriended:journal.allied || (this.egoBase?.projections.allies.projection?.length ?? 0),
       potionsBrewed:journal.potionsBrewed || (this.egoBase?.things.labs.reduce((n,lab)=>n+lab.brews,0) ?? 0),
       caveSteps:Math.floor(this.egoSteps),
-      practicesFound:this.inventory.items.length,
+      practicesFound:this.inventory.items.filter(i => !i.def.harmful).length,
     });
     const anchor=this.egoEncounter!.contact;
     const listening=this.egoEncounter!.listeningPose;
