@@ -1223,6 +1223,8 @@ const messages = {
   'teach.consumerism.lesson': "Before taking one more thing, look at what your hands already hold. What would you like to put down?",
   'teach.smoking.quote': "A curl of smoke takes the place of a breath.",
   'teach.smoking.lesson': "Notice how the air feels as you breathe. Look for a place where it feels fresh.",
+  'teach.drinking.quote': "A wavering horizon is hard to follow.",
+  'teach.drinking.lesson': "If the ground feels unsteady, pause. A trusted hand can help you find your balance.",
   'teach.walk-slow.quote': 'The most revolutionary act you can carry out is to walk slowly.',
   'teach.prescience.quote': 'What you have seen once from above, you never walk blind again.',
   'teach.prescience.lesson': 'Before you set out, picture the whole way: where it starts, where it turns, what waits on it. A map held in the mind makes the first step lighter. Here, every floor shows all of its rooms, and where its practices lie.',
