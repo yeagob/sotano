@@ -6,12 +6,12 @@ import { defineItem } from '../../items/types';
 export default defineItem({
   id: 'bilateral',
   name: 'Bilateral Stimulation',
-  description: 'Left, then right, then left again. The attention moves from side to side, and a hard memory is held more lightly.',
+  description: 'Sway slowly and let your weight shift from side to side. That is how the small dance begins.',
   effect: 'Fire rate ×2. Your hands take turns: each shot is cast by the other hand, and every practice you carry applies to each shot.',
   inspiredBy: 'Bilateral stimulation, alternating left and right (EMDR, Francine Shapiro)',
   pools: { treasure: 1 },
-  tags: ['heart', 'emotion', 'intent'],
-  color: pal('path.emotion.glow'),
+  tags: ['sacral', 'body', 'intent'],
+  color: pal('path.body.glow'),
   quality: 3,
   icon: {
     rows: [

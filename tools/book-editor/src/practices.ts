@@ -5,7 +5,7 @@
 // game's own markup (src/game/practice-card.ts) and stylesheet (index.html), in both languages.
 
 import { HUD_ICONS } from '../../../src/content/hud-icons';
-import { CHAKRA_LOOK, CHAKRAS, isChakra, type ChakraId } from '../../../src/content/chakras';
+import { CHAKRA_LOOK, CHAKRAS, isChakra, chakraPublicId, type ChakraId } from '../../../src/content/chakras';
 import { ITEMS, ITEM_BY_ID } from '../../../src/content/items';
 import { BASE_STATS, STAT_LIMITS, computeStats, diffStats, fmtStat, statLabel, type StatLayer, type StatName } from '../../../src/core/stats';
 import { practiceBannerHtml, practiceDetailHtml } from '../../../src/game/practice-card';
@@ -45,6 +45,9 @@ const WORD_FIELDS: { key: keyof Omit<Words, 'messages'>; label: string; where: s
 const STAT_NAMES = Object.keys(BASE_STATS) as StatName[];
 const LAYERS: StatLayer[] = ['add', 'mul', 'final'];
 const PATHS: readonly ChakraId[] = CHAKRAS;
+const BODIES = ['body', 'mind', 'emotion', 'will'] as const;
+const bodiesOf = (p: Practice) => BODIES.filter(body => p.tags.includes(body));
+const bodiesChanged = (a: Practice, b: Practice) => JSON.stringify(bodiesOf(a)) !== JSON.stringify(bodiesOf(b));
 const PATH_LABEL = Object.fromEntries(CHAKRAS.map(c => [c, `${CHAKRA_LOOK[c].glyph} ${EN.messages[`chakra.${c}`]}`])) as Record<ChakraId, string>;
 
 // ── state ──
@@ -99,7 +102,7 @@ function previewDef(p: Practice): ItemDef {
   if (p.hasStats && p.stats) def.stats = p.stats;
   if (p.copyStats) def.copyStats = p.copyStats;
   if (p.stack && base.stack) def.stack = { max: p.stack.max, stats: p.stack.stats };
-  if (p.path) def.tags = [p.path, ...(base.tags ?? []).filter(t => !isChakra(t))];
+  if (p.path) def.tags = [p.path, ...p.tags.filter(t => !isChakra(t))];
   return def;
 }
 
@@ -241,7 +244,8 @@ function renderCenter() {
     el('span', { class: 'ro', title: 'Read only here: the quality decides which pedestals a practice can take, so it changes what every seed builds (sotano-items rule 19). Change it in the code, in an iteration that re-records the seed pins.' }, 'Quality ', el('b', {}, qualityStars(p.quality))),
     el('span', { class: 'ro', title: 'Read only here: the pools and their weights change what every seed builds (sotano-items rule 19).' }, 'Pools ', el('b', {}, pools)),
     el('label', { class: 'inline' }, 'Path ', el('select', { onchange: (e: Event) => { const v = (e.target as HTMLSelectElement).value as ChakraId; change(() => { p.path = v; }); } },
-      ...PATHS.map(c => el('option', { value: c, selected: p.path === c }, PATH_LABEL[c])))),
+      ...PATHS.map(c => el('option', { value: c, selected: p.path === c }, `${PATH_LABEL[c]} (${chakraPublicId(c)})`)))),
+    el('span', {}, 'Body ', ...BODIES.map(body => el('label', { class: 'inline' }, el('input', { type: 'checkbox', checked: p.tags.includes(body), onchange: (e: Event) => { const checked = (e.target as HTMLInputElement).checked; change(() => { p.tags = checked ? [...p.tags, body] : p.tags.filter(t => t !== body); }); } }), body))),
     p.rarity ? el('span', {}, 'Rarity ', el('b', {}, p.rarity)) : undefined,
   ));
   checksBox = el('div');
@@ -615,6 +619,7 @@ function changeOf(id: string) {
     if (Object.keys(w).length) out[lang] = w;
   }
   if (a.path !== b.path) out.path = b.path;
+  if (bodiesChanged(a, b)) out.bodies = bodiesOf(b);
   if (JSON.stringify(a.stats) !== JSON.stringify(b.stats)) out.stats = b.stats;
   if (JSON.stringify(a.copyStats) !== JSON.stringify(b.copyStats)) out.copyStats = b.copyStats;
   if (JSON.stringify(a.stack) !== JSON.stringify(b.stack)) out.stack = b.stack;
@@ -676,11 +681,11 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** What the saved practices change against the checkout's last commit, practice by practice, for the PR. */
-async function headSummary(): Promise<{ ids: string[]; names: string[]; numbers: boolean; details: string[] }> {
+async function headSummary(): Promise<{ ids: string[]; names: string[]; numbers: boolean; classification: boolean; details: string[] }> {
   const head = await api<{ items: Practice[] }>('/__practices/data?at=HEAD');
   const before = new Map(head.items.map(p => [p.id, p]));
   const ids: string[] = [], details: string[] = [];
-  let numbers = false;
+  let numbers = false, classified = false;
   for (const p of S.saved.values()) {
     const a = before.get(p.id);
     if (!a) continue;
@@ -696,12 +701,16 @@ async function headSummary(): Promise<{ ids: string[]; names: string[]; numbers:
     (p.copyStats ?? []).forEach((l, i) => cmp(a.copyStats?.[i], l, `copy ${i + 1}`));
     cmp(a.stack?.stats, p.stack?.stats, 'stack');
     if (a.stack && p.stack && a.stack.max !== p.stack.max) nums.push(`stack max: ${a.stack.max} → ${p.stack.max}`);
-    if (!words.length && !nums.length) continue;
+    const classification: string[] = [];
+    if (a.path !== p.path) classification.push(`path: ${a.path} → ${p.path}`);
+    if (bodiesChanged(a, p)) classification.push(`bodies: ${bodiesOf(a).join(', ') || 'none'} → ${bodiesOf(p).join(', ') || 'none'}`);
+    if (!words.length && !nums.length && !classification.length) continue;
+    if (classification.length) classified = true;
     if (nums.length) numbers = true;
     ids.push(p.id);
-    details.push(`**${p.en.name}** (\`${p.id}\`): ${[...nums, words.length ? `texts: ${words.join(', ')}` : ''].filter(Boolean).join('; ')}`);
+    details.push(`**${p.en.name}** (\`${p.id}\`): ${[...nums, ...classification, words.length ? `texts: ${words.join(', ')}` : ''].filter(Boolean).join('; ')}`);
   }
-  return { ids, names: ids.map(nameOf), numbers, details };
+  return { ids, names: ids.map(nameOf), numbers, classification: classified, details };
 }
 
 async function openPublish() {
@@ -716,8 +725,8 @@ async function openPublish() {
   try { [status, summary] = await Promise.all([api<typeof status>('/__practices/publish'), headSummary()]); }
   catch (e) { body.replaceChildren(el('div', { style: 'color:var(--red)' }, String((e as Error).message))); return; }
   const list = summary.names.length > 4 ? `${summary.names.slice(0, 4).join(', ')} and ${summary.names.length - 4} more` : summary.names.join(', ');
-  const line = el('input', { type: 'text', size: 64, value: summary.numbers ? `Practices rebalanced: ${list}.` : `Practice texts improved: ${list}.` }) as HTMLInputElement;
-  const message = el('input', { type: 'text', size: 48, placeholder: summary.numbers ? 'Commit subject (optional): Rebalance practices' : 'Commit subject (optional): Improve practice texts' }) as HTMLInputElement;
+  const line = el('input', { type: 'text', size: 64, value: summary.numbers ? `Practices rebalanced: ${list}.` : summary.classification ? `Practice classifications updated: ${list}.` : `Practice texts improved: ${list}.` }) as HTMLInputElement;
+  const message = el('input', { type: 'text', size: 48, placeholder: summary.numbers ? 'Commit subject (optional): Rebalance practices' : summary.classification ? 'Commit subject (optional): Update practice classifications' : 'Commit subject (optional): Improve practice texts' }) as HTMLInputElement;
   const prBox = el('div');
   const openBtn = el('button', { class: 'primary', disabled: !status.changed }, 'Open pull request') as HTMLButtonElement;
 

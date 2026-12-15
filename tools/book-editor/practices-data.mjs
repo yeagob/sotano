@@ -413,7 +413,19 @@ export function savePractices(repo, changes) {
       if (arr?.type !== 'ArrayExpression' || !Array.isArray(c.copyStats) || arr.elements.length !== c.copyStats.length) throw fail(`${where}: copyStats can change its values here, not its copies`);
       arr.elements.forEach((el, i) => add(file, modEdits(text, modList(el), c.copyStats[i], `${where} copy ${i + 1}`)));
     }
-    if (c.path !== undefined) add(file, pathEdits(m, c.path, where));
+    if (c.bodies !== undefined) {
+      const valid = ['body', 'mind', 'emotion', 'will'];
+      if (!Array.isArray(c.bodies) || c.bodies.some(b => !valid.includes(b)) || new Set(c.bodies).size !== c.bodies.length) throw fail(`${where}: invalid bodies`);
+      if (c.path !== undefined && !PATHS.includes(c.path)) throw fail(`${where}: invalid path`);
+      const arr = bare(m.get('tags')?.value);
+      if (arr?.type !== 'ArrayExpression') throw fail(`${where}: missing tags`);
+      const tags = arr.elements.map(plain);
+      if (tags.some(t => typeof t !== 'string')) throw fail(`${where}: computed tags cannot be edited`);
+      const kept = tags.filter(t => !valid.includes(t) && (c.path === undefined || !PATHS.includes(t)));
+      if (c.path !== undefined) kept.unshift(c.path);
+      kept.push(...c.bodies);
+      add(file, [{ start: arr.start, end: arr.end, text: `[${kept.map(quote).join(', ')}]` }]);
+    } else if (c.path !== undefined) add(file, pathEdits(m, c.path, where));
     if (c.stack !== undefined) {
       if (!m.get('stack')) throw fail(`${where} does not stack`);
       const { max, list } = stackParts(m.get('stack').value);
