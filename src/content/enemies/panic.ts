@@ -35,7 +35,7 @@ export default defineEnemy({
     { size: [2 * TX, 6 * TX, 4 * TX], pos: [6 * TX, 10 * TX, 0], color: pal('husk.panic.hi'), rot: [0, 0, -0.4] },
     { size: [2 * TX, 3 * TX, 0.5 * TX], pos: [0, 5 * TX, 4.25 * TX], color: pal('captive.ember'), glow: true, name: 'core' },
     { size: [2 * TX, TX, 0.5 * TX], pos: [2 * TX, 4 * TX, 4.25 * TX], color: pal('captive.ember'), glow: true, name: 'core' },
-    { size: [TX, 2 * TX, 0.5 * TX], pos: [-1 * TX, 6 * TX, 4.25 * TX], color: pal('captive.ember'), glow: true, name: 'core' },
+    { size: [TX, 2 * TX, 0.5 * TX], pos: [-TX, 6 * TX, 4.25 * TX], color: pal('captive.ember'), glow: true, name: 'core' },
     { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [0, 9 * TX, 4.25 * TX], color: pal('ink.void') },
     { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-2 * TX, 9 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'eye' },
     { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [2 * TX, 9 * TX, 4.75 * TX], color: pal('cold.white'), glow: true, name: 'eye' },

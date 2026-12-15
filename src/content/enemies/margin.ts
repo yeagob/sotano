@@ -25,7 +25,7 @@ export default defineEnemy({
   behaviour: emitter({ every: 3, shot: note }),
   model: [
     { size: [8 * TX, 24 * TX, 5 * TX], pos: [0, 14 * TX, 0], color: pal('paper.base'), name: 'body' },
-    { size: [10 * TX, 5 * TX, 5 * TX], pos: [-1 * TX, 27 * TX, 0], color: pal('paper.hi') },
+    { size: [10 * TX, 5 * TX, 5 * TX], pos: [-TX, 27 * TX, 0], color: pal('paper.hi') },
     { size: [2 * TX, 29 * TX, 2 * TX], pos: [-4 * TX, 15 * TX, 3 * TX], color: pal('paper.dark') },
     { size: [9 * TX, 4 * TX, 6 * TX], pos: [0, 2 * TX, 0], color: pal('paper.dark') },
     { size: [4 * TX, 4 * TX, 0.5 * TX], pos: [0, 27 * TX, 2.75 * TX], color: pal('ink.void') },

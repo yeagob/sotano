@@ -44,6 +44,6 @@ export default defineEnemy({
     { size: [2 * TX, 2 * TX, 2 * TX], pos: [-7 * TX, TX, TX], color: pal('cold.rim') },
     { size: [2 * TX, 2 * TX, 2 * TX], pos: [-3 * TX, 0, TX], color: pal('cold.rim') },
     { size: [2 * TX, 2 * TX, 2 * TX], pos: [4 * TX, TX, TX], color: pal('cold.rim') },
-    { size: [2 * TX, 2 * TX, 2 * TX], pos: [8 * TX, -1 * TX, TX], color: pal('cold.rim') },
+    { size: [2 * TX, 2 * TX, 2 * TX], pos: [8 * TX, -TX, TX], color: pal('cold.rim') },
   ],
 });

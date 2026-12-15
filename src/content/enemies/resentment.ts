@@ -41,8 +41,8 @@ export default defineEnemy({
   behaviour: grudge,
   model: [
     { size: [11 * TX, 9 * TX, 7 * TX], pos: [0, 5 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
-    { size: [10 * TX, 6 * TX, 6 * TX], pos: [-1 * TX, 10 * TX, 0], color: pal('husk.doubt.base') },
-    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [-1 * TX, 10 * TX, 3.25 * TX], color: pal('ink.void') },
+    { size: [10 * TX, 6 * TX, 6 * TX], pos: [-TX, 10 * TX, 0], color: pal('husk.doubt.base') },
+    { size: [7 * TX, 4 * TX, 0.5 * TX], pos: [-TX, 10 * TX, 3.25 * TX], color: pal('ink.void') },
     { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [-3 * TX, 10 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
     { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [TX, 10 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
     { size: [10 * TX, 2 * TX, 8 * TX], pos: [0, 6 * TX, TX], color: pal('husk.doubt.hi') },
