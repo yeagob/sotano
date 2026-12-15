@@ -61,6 +61,11 @@ describe('Optional burdens', () => {
     continued.inv.restore(inv.serialize());
     expect(continued.stats.get('maxHearts')).toBe(2);
   });
+  it('#801 Consumerism changes only its stated stats', () => {
+    const { inv, stats } = rig();
+    inv.gain('consumerism');
+    expect(stats.all).toEqual({ ...BASE_STATS, reach: BASE_STATS.reach * 0.85, throw: BASE_STATS.throw * 0.85 });
+  });
   it('Doom Scrolling alters mining only, including after Continue', () => {
     const { inv, stats } = rig();
     inv.gain('doom-scrolling');

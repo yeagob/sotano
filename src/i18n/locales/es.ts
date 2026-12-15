@@ -1215,6 +1215,8 @@ export const ES: Catalog = {
     'teach.doom-scrolling.lesson': "Antes de deslizar el dedo otra vez, recuerda qué buscabas. Si ya lo encontraste, puedes parar.",
     'teach.keeping-up.quote': "Una máscara ocupa espacio en tu corazón.",
     'teach.keeping-up.lesson': "Cuando sientas que tienes que impresionar a alguien, prueba a contarle algo pequeño y sincero.",
+    'teach.consumerism.quote': "Con los brazos llenos cuesta más construir.",
+    'teach.consumerism.lesson': "Antes de coger algo más, mira lo que ya tienes entre las manos. ¿Qué te gustaría soltar?",
     'teach.walk-slow.quote': 'El acto más revolucionario que puedes llevar a cabo es caminar despacio.',
     'teach.prescience.quote': 'Lo que has visto una vez desde arriba ya no lo caminas a ciegas.',
     'teach.prescience.lesson': 'Antes de salir, imagina el camino entero: dónde empieza, dónde gira, qué espera en él. Un mapa en la mente aligera el primer paso. Aquí, cada piso muestra todas sus salas y dónde están sus prácticas.',
@@ -1923,6 +1925,12 @@ export const ES: Catalog = {
         description: "Una máscara ocupa espacio en tu corazón.",
         effect: "Pierdes un contenedor de corazón durante esta partida. Siempre te queda al menos uno.",
         inspiredBy: 'The Roots · Santiago Dopazo (#804)',
+      },
+      'consumerism': {
+        name: "Consumismo",
+        description: "Con los brazos llenos cuesta más construir.",
+        effect: "Alcance al colocar bloques ×0,85 y velocidad de lanzamiento ×0,85.",
+        inspiredBy: 'The Roots · Santiago Dopazo (#801)',
       },
       'walk-slow': {
         name: 'Camina Despacio',

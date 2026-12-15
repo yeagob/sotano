@@ -1219,6 +1219,8 @@ const messages = {
   'teach.doom-scrolling.lesson': "Before scrolling again, ask what you came looking for. If you have found it, you can stop.",
   'teach.keeping-up.quote': "A mask takes room in your heart.",
   'teach.keeping-up.lesson': "When you feel you have to impress someone, try telling them one small, honest thing instead.",
+  'teach.consumerism.quote': "With your arms full, it is harder to build.",
+  'teach.consumerism.lesson': "Before taking one more thing, look at what your hands already hold. What would you like to put down?",
   'teach.walk-slow.quote': 'The most revolutionary act you can carry out is to walk slowly.',
   'teach.prescience.quote': 'What you have seen once from above, you never walk blind again.',
   'teach.prescience.lesson': 'Before you set out, picture the whole way: where it starts, where it turns, what waits on it. A map held in the mind makes the first step lighter. Here, every floor shows all of its rooms, and where its practices lie.',
