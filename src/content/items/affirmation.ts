@@ -11,6 +11,7 @@ export default defineItem({
   effect: 'A positive intention copies the block it hits and places another of the same material beside it, if there’s free space inside the room. You can also copy blocks you’ve already created.',
   inspiredBy: 'Autosuggestion and self-talk (Émile Coué, early 1900s)',
   pools: { treasure: 1 },
+  stackable: false,
   tags: ['throat', 'emotion', 'blocks'],
   color: pal('path.emotion.glow'),
   quality: 3,

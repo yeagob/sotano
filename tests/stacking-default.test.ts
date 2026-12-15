@@ -71,7 +71,7 @@ describe('the pool rule', () => {
   });
 });
 
-it.each(['balasana', 'art-of-nourishment'])('keeps %s unique through inventory grants, treasure draws, duplication and restore', id => {
+it.each(['affirmation', 'balasana', 'art-of-nourishment'])('keeps %s unique through inventory grants, treasure draws, duplication and restore', id => {
   const item = ITEM_BY_ID.get(id)!;
   const fallback = practice('fallback');
   const { inv } = setup([item, fallback], []);
