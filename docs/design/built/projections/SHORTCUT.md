@@ -15,7 +15,8 @@ Floors 7 and 8. Code: [shortcut.ts](../../../../src/content/enemies/shortcut.ts)
 ## How it moves and attacks
 
 - It flees when you come within about five blocks, and otherwise drifts.
-- When you come within 6.5 blocks of it, every four seconds it sweeps a low ring: 6 damage, announced for 0.75 seconds, expanding to 5.54 blocks radius. Jump the low front or step outward.
+- Within 6.5 blocks it can run up an unbroken wall to a ceiling three to seven blocks above a safe floor. It crosses the ceiling for up to 1.15 seconds, marks the floor for 0.6 seconds and drops. Break its support or retreat to interrupt it. It cannot pass through blocks.
+- On landing, or every four seconds nearby when it cannot climb, it sweeps a low ring: 6 damage, announced for 0.75 seconds, expanding to 5.54 blocks radius. Jump the low front or step outward.
 - It does not touch. It has 18 health.
 
 ## How the player answers it
@@ -33,4 +34,4 @@ None.
 
 ## Status
 
-Partial. The built part is the fleeing and the ring. Its placement by locked doors and its crack and sealed pocket are in [GAPS](../../not-built/projections/GAPS.md).
+Partial. The built part is the fleeing, surface run, drop and ring. Its placement by locked doors and its crack and sealed pocket are in [GAPS](../../not-built/projections/GAPS.md).

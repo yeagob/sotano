@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { pal, type PalToken } from '../content/palette';
 import { hostile, type Actor, type Faction } from '../entities/actors';
+import { raycastVoxels } from '../physics/raycast';
 import { fx } from '../core/fx';
 
 export type FieldEffect = 'slow' | 'mute' | 'sting' | 'hold';
 
 export type Shape =
-  | { kind: 'line'; x0: number; z0: number; x1: number; z1: number; y: number; width: number }
+  | { kind: 'line'; x0: number; z0: number; x1: number; z1: number; y: number; width: number; clip?: boolean }
   | { kind: 'ring'; x: number; y: number; z: number; r: number; grow: number; width: number; height: number }
   | { kind: 'field'; x: number; y: number; z: number; r: number; effect: FieldEffect; linger?: number }
   | { kind: 'pull'; x: number; y: number; z: number; r: number; force: number }
@@ -68,6 +69,7 @@ export function markTint(hurts: boolean, live: boolean): MarkTint {
 export const PARTICLE_TINTS = ['cold.white', 'cold.body'] as const;
 
 export interface HazardHost {
+  solid?(x: number, y: number, z: number): boolean;
   actors(): Iterable<Actor>;
   hurt(target: Actor, damage: number, cause: string, owner: number, from?: { x: number; z: number }): void;
   affect(target: Actor, effect: FieldEffect, seconds: number): void;
@@ -157,6 +159,21 @@ export class Hazards {
     for (let i = list.length - 1; i >= 0; i--) {
       const h = list[i];
       if (h.gone) continue;
+      // A new block can shorten a marked lane, but removing cover can never extend it
+      // beyond what was shown. Damage, sparks and marks all use the same clipped segment.
+      const s = h.shape;
+      if (s.kind === 'line' && s.clip && this.host.solid) {
+        const owner = actors.find(a => a.id === h.owner);
+        if (!owner || !owner.alive || owner.faction !== h.faction) { done.add(h); continue; }
+        const dx = s.x1 - s.x0, dz = s.z1 - s.z0, len = Math.hypot(dx, dz);
+        const block = raycastVoxels(this.host.solid, s.x0, s.y + 0.1, s.z0, dx, 0, dz, len);
+        if (len < 0.01 || (block && block.t <= s.width + 0.02)) { done.add(h); continue; }
+        if (block) {
+          const k = (block.t - s.width) / len;
+          s.x1 = s.x0 + dx * k;
+          s.z1 = s.z0 + dz * k;
+        }
+      }
       h.t += dt;
       const live = h.t - h.lead;
       if (live < 0) { if (fx.random() < TELL_MOTE) this.mote(h, h.lead > 0 ? h.t / h.lead : 1); continue; }
@@ -274,7 +291,7 @@ export class Hazards {
       colour = h.tint ? colourOf(live ? h.tint.live : h.tint.tell) : MARK_COLOR[markTint(h.hurts, live)];
       if (s.kind === 'line') {
         const dx = s.x1 - s.x0, dz = s.z1 - s.z0, len = Math.hypot(dx, dz);
-        for (let d = 0; d <= len; d += DASH) put(s.x0 + dx * d / len, s.y + 0.1, s.z0 + dz * d / len, live);
+        for (let d = 0; d <= len; d += s.clip && live ? 0.14 : DASH) put(s.x0 + dx * d / len, s.y + 0.1, s.z0 + dz * d / len, live);
       } else if (s.kind === 'ring') {
         const r = live ? s.r + s.grow * (h.t - h.lead) : s.r;
         const ring = (r: number, on: boolean) => {

@@ -201,39 +201,68 @@ export function wander(opt: { hover: number; near: number; far: number }): Behav
   };
 }
 
-/**
- */
-export function leap(opt: { every: number; range: number; crouch: number; air: number; reach: number; damage: number }): Behaviour {
+/** The committed version fixes a mark at crouch start, rather than a bearing and a moving distance. */
+export function leap(opt: { every: number; range: number; crouch: number; air: number; reach: number; damage: number; commitAir?: number }): Behaviour {
   return {
     name: 'leap',
     update(e, ctx) {
       const t = ctx.target(e);
+      const commit = opt.commitAir !== undefined && e.faction === 'projection';
+      // A conversion during the tell must not reinterpret a position as a unit vector (or vice versa).
+      if (opt.commitAir && ((e.state === 'marked' && !commit) || (e.state === 'crouch' && commit))) {
+        e.state = 'move'; e.timer = opt.every; e.pulse = 0;
+      }
       e.timer -= ctx.dt;
       if (e.state === 'air') {
-        if (e.body.onGround && e.timer < opt.air - 0.1) {
+        if (commit) {
+          // No air steering. Counter the walking blend, but never restore velocity lost on collision.
+          const pace = e.speed * e.elemSpeed;
+          e.wishX = pace > 0 ? e.body.vx / pace : 0;
+          e.wishZ = pace > 0 ? e.body.vz / pace : 0;
+        }
+        if (e.body.onGround && (commit || e.timer < opt.air - 0.1)) {
+          if (commit) { e.wishX = e.wishZ = 0; e.body.vx = e.body.vz = 0; }
           ctx.strike(e, { lead: 0, live: 0.25, damage: opt.damage, shape: { kind: 'ring', x: e.body.x, y: e.body.y, z: e.body.z, r: 0.5, grow: 2.5, width: 0.5, height: 1.2 } });
           e.state = 'move'; e.timer = opt.every; e.pulse = 0;
           return;
         }
-        if (e.timer <= 0) { e.state = 'move'; e.timer = opt.every; }
+        if (e.timer <= (commit ? -0.75 : 0)) { e.state = 'move'; e.timer = opt.every; }
         return;
       }
-      if (!t) { e.wishX = 0; e.wishZ = 0; e.pulse = 0; return; }
+      if (!t) {
+        if (e.state === 'marked') { e.state = 'move'; e.timer = opt.every; }
+        e.wishX = 0; e.wishZ = 0; e.pulse = 0; return;
+      }
       const d = ctx.dist(e, t);
-      if (e.state === 'crouch') {
+      if (e.state === 'crouch' || e.state === 'marked') {
         e.wishX = 0; e.wishZ = 0;
         e.pulse = 1 - e.timer / opt.crouch;
         if (e.timer <= 0) {
           // a tier that climbs higher (tiers.ts) arcs its extra blocks higher, and still lands on its mark
-          const air = leapAir(opt.air, e.climb ?? 0);
-          const vx = e.aimX * d / air, vz = e.aimZ * d / air;
+          const air = leapAir(commit ? opt.commitAir! : opt.air, e.climb ?? 0);
+          if (commit && (!e.body.onGround || !ctx.safe(e, e.aimX, e.body.y + 0.01, e.aimZ))) {
+            e.state = 'move'; e.timer = opt.every; e.pulse = 0; return;
+          }
+          const vx = (commit ? e.aimX - e.body.x : e.aimX * d) / air;
+          const vz = (commit ? e.aimZ - e.body.z : e.aimZ * d) / air;
+          if (commit && e.speed * e.elemSpeed > 0) {
+            e.wishX = vx / (e.speed * e.elemSpeed); e.wishZ = vz / (e.speed * e.elemSpeed);
+          }
           e.body.vx = vx; e.body.vz = vz; e.body.vy = 13 * air;
           e.state = 'air'; e.timer = air; e.pulse = 0;
           ctx.cue(e, 'leap');
         }
         return;
       }
-      if (e.timer <= 0 && d < opt.range) {
+      if (commit && e.timer <= 0 && d < opt.range && e.body.onGround && ctx.safe(e, t.x, e.body.y + 0.01, t.z)) {
+        e.aimX = t.x; e.aimZ = t.z;
+        e.wishX = e.wishZ = 0;
+        ctx.strike(e, { lead: opt.crouch, live: 0, damage: 0, warns: true,
+          shape: { kind: 'ring', x: t.x, y: e.body.y, z: t.z, r: opt.reach, grow: 0, width: 0.4, height: 1.5 } });
+        e.state = 'marked'; e.timer = opt.crouch;
+        return;
+      }
+      if (!commit && e.timer <= 0 && d < opt.range) {
         const dx = t.x - e.body.x, dz = t.z - e.body.z, l = Math.hypot(dx, dz) || 1;
         e.aimX = dx / l; e.aimZ = dz / l;
         if (ctx.safe(e, t.x, t.y, t.z)) ctx.strike(e, { lead: opt.crouch, live: 0, damage: opt.damage, shape: { kind: 'ring', x: t.x, y: t.y, z: t.z, r: opt.reach, grow: 0, width: 0.4, height: 1.5 } });
