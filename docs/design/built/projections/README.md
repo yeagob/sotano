@@ -82,3 +82,7 @@ Colour tiers: Black, Yellow and Red, their numbers, their chances by floor and t
 | [What If It Goes Wrong?](WHAT-IF.md) | 9 | partial | Drifts through blocks and fires at you |
 
 Floors are the roster's ranges in [src/content/tables/enemies.ts](../../../../src/content/tables/enemies.ts). Where a card gives other floors, the difference is an open question.
+
+### Projection silhouettes
+
+The forty regular forms, including the two splits of Procrastination, use expressive geometry rather than a new palette or shader. Duda folds in on itself; Crítico judges from a lectern; Procrastination is a shifting pile; Rumiación draws a loop; Agobio wears its next wave; and the Hall of Mirrors is a dark triptych. The artwork does not change hitboxes, tiers, spawns, behaviour or drops. Named limbs, lights and shell pieces remain individual. The regular scene packs solid rigid detail into a vertex-coloured Lambert mesh without changing ally or frost colours. The isolated Ego scene continues to render the constituent boxes with its own instance batch.

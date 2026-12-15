@@ -32,9 +32,13 @@ export default defineEnemy({
   climber: true,
   behaviour: way,
   model: [
-    { size: [6 * TX, 8 * TX, 6 * TX], pos: [0, 4 * TX, 0], color: pal('husk.panic.dark'), name: 'body' },
-    { size: [4 * TX, 2 * TX, 4 * TX], pos: [0, 9 * TX, 0], color: pal('husk.panic.hi') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-1 * TX, 6 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [1 * TX, 6 * TX, 3.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [7 * TX, 6 * TX, 5 * TX], pos: [TX, 5 * TX, 0], color: pal('husk.panic.base'), rot: [0, 0, -0.33], name: 'body' },
+    { size: [6 * TX, 4 * TX, 0.5 * TX], pos: [1.5 * TX, 5 * TX, 3.25 * TX], color: pal('ink.void') },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [0.4 * TX, 5 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [3.4 * TX, 5 * TX, 3.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [5 * TX, 2 * TX, 3 * TX], pos: [-2 * TX, TX, 0], color: pal('husk.panic.hi'), rot: [0, 0, -0.15], name: 'legL' },
+    { size: [3 * TX, 2 * TX, 3 * TX], pos: [4 * TX, TX, 0], color: pal('husk.panic.hi'), rot: [0, 0, -0.25], name: 'legR' },
+    { size: [4 * TX, TX, 3 * TX], pos: [-3 * TX, 6 * TX, 0], color: pal('cold.dim'), rot: [0, 0, -0.33] },
+    { size: [3 * TX, TX, 3 * TX], pos: [-2 * TX, 8 * TX, 0], color: pal('cold.rim'), rot: [0, 0, -0.33] },
   ],
 });

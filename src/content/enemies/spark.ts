@@ -31,9 +31,11 @@ export default defineEnemy({
   drops: { bomb: 0.1, heart: 0.05 },
   behaviour: arc,
   model: [
-    { size: [4 * TX, 6 * TX, 4 * TX], pos: [0, 3 * TX, 0], color: pal('husk.panic.dark'), name: 'body' },
-    { size: [2 * TX, 4 * TX, 2 * TX], pos: [0, 8 * TX, 0], color: pal('husk.panic.base') },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [-1 * TX, 9 * TX, 1.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
-    { size: [2 * TX, 2 * TX, TX / 2], pos: [1 * TX, 9 * TX, 1.25 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [5 * TX, 5 * TX, 4 * TX], pos: [0, 3 * TX, 0], color: pal('husk.panic.hi'), name: 'body' },
+    { size: [4 * TX, 4 * TX, 0.5 * TX], pos: [0, 3 * TX, 2.25 * TX], color: pal('ink.void') },
+    { size: [2 * TX, 2 * TX, 0.5 * TX], pos: [0, 3 * TX, 2.75 * TX], color: pal('cold.white'), glow: true, name: 'tell' },
+    { size: [2 * TX, 3 * TX, 2 * TX], pos: [-1 * TX, 6 * TX, 0], color: pal('cold.dim'), rot: [0, 0, -0.44] },
+    { size: [2 * TX, 3 * TX, 2 * TX], pos: [0.5 * TX, 8 * TX, 0], color: pal('cold.rim'), rot: [0, 0, -0.66] },
+    { size: [TX, 2 * TX, TX], pos: [-3 * TX, 6 * TX, 0], color: pal('cold.body'), rot: [0, 0, 0.6] },
   ],
 });
