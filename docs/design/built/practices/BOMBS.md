@@ -50,6 +50,8 @@ Effects that could explode a bomb again (fire that reaches a loose bomb) run at 
 - **Polarity:** the bomb carries its polarity even after switching hands. Red rays deal damage to hostiles; white rays advance conversion by the same force or heal a wounded allied projection by half that force, without exceeding its maximum. The direct love blast remains separate (+8 or +4 respectively).
 - **No targets:** four lateral rays and a brief light burst, even with multiple copies. No extra hit, healing, terrain effect or explosion. The strokes use the existing particle mesh and burst light budget.
 
+**Icon:** the sun at the centre sends four lightning bolts along the cardinal directions.
+
 ## 4. Serendipity (`serendipity`)
 
 - **Meaning:** what you did not look for finds you. Inspired by the word coined by Horace Walpole (1754).
