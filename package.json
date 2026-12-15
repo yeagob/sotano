@@ -2,7 +2,7 @@
   "name": "the-roots",
   "author": "Santiago Dopazo (yeagob)",
   "private": true,
-  "version": "0.5.4-dev",
+  "version": "0.5.4-beta",
   "type": "module",
   "scripts": {
     "dev": "vite",
