@@ -354,3 +354,19 @@ describe('practice card closed by a key or button (#865)', () => {
     expect(inp.held('run')).toBe(false);
   });
 });
+
+describe('reviewed practice copy (#974)', () => {
+  for (const id of ['apprenticeship', 'art-of-nourishment', 'arttherapy', 'balasana']) {
+    it(`renders the same pickup and pause quote for ${id} in both languages`, () => {
+      const def = ITEM_BY_ID.get(id)!;
+      for (const lang of ['en', 'es'] as const) {
+        setLocale(lang);
+        const words = itemText(def);
+        const teaching = practiceTeaching(def);
+        expect(words.description).toBe(teaching.quote);
+        expect(practiceBannerHtml(def, words, [], [], 'keyboard')).toContain(teaching.quote);
+        expect(practiceDetailHtml(def, words, teaching)).toContain(teaching.quote);
+      }
+    });
+  }
+});
