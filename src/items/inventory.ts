@@ -214,6 +214,7 @@ export class Inventory {
       rng: () => rng,
       consumeSelf: () => bus.defer(() => consumeCopy(owner.id), source),
       memory: () => this.memoryOf(owner.id),
+      copies: () => this.held.reduce((n, it) => n + Number(it.def.id === owner.id), 0),
       addStack: n => (copy ? this.addStack(copy, n) : 0),
     };
   }

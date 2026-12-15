@@ -36,14 +36,14 @@ beforeAll(async () => {
 interface Proj { id: number; x: number; y: number; z: number }
 interface Calls {
   shield: unknown[][]; igniteArea: unknown[][]; pulse: unknown[][]; arc: { to: number; d: number; src: string; pol: string }[];
-  spawn: unknown[][]; collect: unknown[][]; explode: unknown[][]; nearest: number[];
+  spawn: unknown[][]; collect: unknown[][]; explode: unknown[][]; nearest: number[]; fan: unknown[][];
 }
 
 /** A host with the projections the test places; every call an item makes is recorded. */
 function host(projections: Proj[] = []) {
   const bus = createBus();
   const stats = new StatSheet();
-  const calls: Calls = { shield: [], igniteArea: [], pulse: [], arc: [], spawn: [], collect: [], explode: [], nearest: [] };
+  const calls: Calls = { shield: [], igniteArea: [], pulse: [], arc: [], spawn: [], collect: [], explode: [], nearest: [], fan: [] };
   const api: HostApi = {
     get bus() { return bus; },
     stats: () => stats.all,
@@ -66,6 +66,7 @@ function host(projections: Proj[] = []) {
     spawnPickup: (kind, x, y, z) => { calls.spawn.push([kind, x, y, z]); },
     pulse: (...a) => { calls.pulse.push(a); },
     arc: (_x, _y, _z, to, d, src, pol) => { calls.arc.push({ to, d, src, pol }); },
+    insightFan: (...args) => { calls.fan.push(args); },
     nearestProjection: (x, y, z, r, except) => {
       calls.nearest.push(r);
       let best: Proj | null = null, bd = r;
@@ -156,20 +157,21 @@ describe('Controlled Burn: fire of your own blasts', () => {
   });
 });
 
-describe('Bolt from the Blue: lightning to up to three projections', () => {
+describe('Bolt from the Blue: lightning to up to four projections', () => {
   const near: Proj[] = [
     { id: 1, x: 13.5, y: 2, z: 10.5 },   // 3.0 from the blast
     { id: 2, x: 10.5, y: 2, z: 15.5 },   // 5.0
     { id: 3, x: 7.5, y: 2, z: 10.5 },    // 3.0
-    { id: 4, x: 10.5, y: 2, z: 19.5 },   // 9.0, the fourth: not reached
-    { id: 5, x: 30.5, y: 2, z: 10.5 },   // far away: never
+    { id: 4, x: 10.5, y: 2, z: 15.75 },  // 5.25
+    { id: 5, x: 15.9, y: 2, z: 10.5 },   // 5.4, fifth in range: skipped
   ];
 
-  it('arcs to the three nearest within radius + 3, nearest first, 6 each', () => {
+  it('arcs to the four nearest within radius + 3, nearest first, 6 each', () => {
     const h = host(near);
     h.inv.gain('boltfromtheblue');
     explodeOnBus(h.bus, blast());
-    expect(h.calls.arc.map(a => a.to)).toEqual([1, 3, 2]);
+    expect(h.calls.arc.map(a => a.to)).toEqual([1, 3, 2, 4]);
+    expect(h.calls.fan).toHaveLength(0);
     expect(h.calls.arc.every(a => a.d === 6 && a.src === 'boltfromtheblue')).toBe(true);
     // the search is bounded by the blast's radius + 3
     expect(h.calls.nearest.every(r => r === 2.6 + 3)).toBe(true);
@@ -180,13 +182,35 @@ describe('Bolt from the Blue: lightning to up to three projections', () => {
     h.inv.gain('boltfromtheblue');
     explodeOnBus(h.bus, blast());
     expect(h.calls.arc).toEqual([]);
+    expect(h.calls.fan).toHaveLength(1);
+  });
+
+  it.each([1, 2, 3])('scales one volley for %i copies without hitting a target twice', copies => {
+    for (const polarity of ['positive', 'negative'] as const) {
+      const h = host(Array.from({ length: 10 }, (_, id) => ({ id, x: 11 + id * 0.4, y: 2, z: 10.5 })));
+      for (let i = 0; i < copies; i++) h.inv.gain('boltfromtheblue');
+      explodeOnBus(h.bus, blast({ polarity }));
+      expect(h.calls.arc.map(a => a.to)).toEqual(Array.from({ length: 4 + 2 * (copies - 1) }, (_, i) => i));
+      expect(h.calls.arc.every(a => a.d === 6 + 2 * (copies - 1) && a.pol === polarity)).toBe(true);
+      expect(h.calls.fan).toHaveLength(0);
+    }
+  });
+
+  it('extra copies do not multiply the four-ray display without targets', () => {
+    const h = host();
+    h.inv.gain('boltfromtheblue');
+    h.inv.gain('boltfromtheblue');
+    explodeOnBus(h.bus, blast({ polarity: 'positive' }));
+    expect(h.calls.arc).toEqual([]);
+    expect(h.calls.fan).toHaveLength(1);
+    expect(h.calls.fan[0]![4]).toBe('positive');
   });
 
   it('the arc takes the polarity of the blast: a love explosion arcs positive', () => {
     const h = host(near);
     h.inv.gain('boltfromtheblue');
     explodeOnBus(h.bus, blast({ polarity: 'positive' }));
-    expect(h.calls.arc.length).toBe(3);
+    expect(h.calls.arc.length).toBe(4);
     expect(h.calls.arc.every(a => a.pol === 'positive')).toBe(true);
   });
 });
@@ -261,7 +285,7 @@ describe('the four practices only act on the player\'s own bombs and missiles', 
     expect(h.calls.shield.length).toBe(1);
     expect(h.calls.igniteArea.length).toBe(1);
     expect(h.calls.pulse.length).toBe(1);
-    expect(h.calls.arc.length).toBeLessThanOrEqual(3);
+    expect(h.calls.arc.length).toBeLessThanOrEqual(4);
     expect(h.calls.spawn.length).toBeLessThanOrEqual(1);
   });
 });
