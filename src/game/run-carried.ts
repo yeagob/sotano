@@ -16,8 +16,9 @@ import type { CarriedPlain } from '../save/run-snapshot';
 export function carriedPlain(c: Carried): CarriedPlain {
   if (typeof c === 'number') return c;
   if ('potion' in c) {
-    const f: { potion: string; iced?: true; echo?: string } = { potion: c.potion };
+    const f: CarriedPlain = { potion: c.potion };
     if (c.iced) f.iced = true;
+    if (c.extraSeconds) f.extraSeconds = c.extraSeconds;
     if (c.echo !== undefined) f.echo = c.echo;
     return f;
   }
@@ -31,6 +32,7 @@ export function carriedFrom(p: CarriedPlain): Carried | undefined {
   if (!(p.potion in POTIONS)) return undefined;
   const f: Flask = { potion: p.potion as PotionId };
   if (p.iced) f.iced = true;
+  if (p.extraSeconds) f.extraSeconds = p.extraSeconds;
   if (p.echo !== undefined) f.echo = p.echo;
   return f;
 }

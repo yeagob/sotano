@@ -21,13 +21,12 @@ Three practices that change what the hand carries, what it can take back from a 
 - **Once per visit:** the room entry (`roomEnter`) opens the heal again; a second turning in the same visit heals nothing.
 - **Positive outcome:** a quarter heart each room, for the projections turned to your side.
 
-## Apprenticeship (mind, tables)
+## Learning (mind, tables)
 
-- **Meaning:** the hands learn the table before the head does. Inspired by the craft apprenticeship (guild tradition).
-- **Path:** mind. **Quality** 2. **Pool** treasure 1.
-- **Effect:** every brew and every cook heals you a quarter heart (2 points). Brewed flasks come out iced: a timed potion lasts 60 seconds longer (`iced` is set on the brew).
-- **Iced flasks:** the `brew` event carries `iced`; a hook may set it (see [ITEMS.md](../../../architecture/ITEMS.md) §5). The alembic reads it back and gives the flask `iced: true`. Only potions counted in rooms gain the extra room (`flaskRooms`); the others are unchanged.
-- **Positive outcome:** a quarter heart per brew or cook, and the extra room on room potions.
+- **Meaning:** practice turns knowledge into action. Inspired by the craft apprenticeship (guild tradition).
+- **Path:** mind. **Chakra:** throat. **Quality** 2. **Pool** treasure 1.
+- **Effect:** each held copy heals a quarter heart (2 points) per successful brew or cook. The first ices the flask (+60 seconds for timed potions, not cumulative with ingredient ice). Each additional copy adds another 30 seconds.
+- **Persistence:** the alembic stores the bonus beyond ice on the timed flask at brew time. Losing or gaining copies later does not change it, even after Continue. Instant effects never gain a timer.
 
 ## Decisions taken for the owner
 

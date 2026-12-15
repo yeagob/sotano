@@ -2344,7 +2344,7 @@ export const ES: Catalog = {
       apprenticeship: {
         name: 'Aprender',
         description: 'Conocimiento es información; la sabiduría es acción.',
-        effect: 'Cada destilación y cada cocción te cura un cuarto de corazón. Los frascos destilados salen helados: una poción temporal dura 60 segundos más.',
+        effect: 'Al cocinar o preparar una poción recuperas un cuarto de corazón. Tus pociones salen heladas: los efectos temporales duran 60 segundos más. Cada copia adicional suma otro cuarto de corazón y 30 segundos.',
         inspiredBy: 'El aprendizaje del oficio (tradición de gremios)',
       },
       secondbrain: {
