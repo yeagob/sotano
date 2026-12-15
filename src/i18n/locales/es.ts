@@ -1221,6 +1221,8 @@ export const ES: Catalog = {
     'teach.smoking.lesson': "Fíjate en cómo se siente el aire al respirar. Busca un lugar donde lo notes fresco.",
     'teach.drinking.quote': "Cuesta seguir un horizonte que se tambalea.",
     'teach.drinking.lesson': "Si el suelo parece moverse, detente. Una mano de confianza puede ayudarte a recuperar el equilibrio.",
+    'teach.anxious-eating.quote': "Las prisas en la mesa pesan en tus pasos.",
+    'teach.anxious-eating.lesson': "Fíjate en un olor, un color, un sabor. Hay tiempo para disfrutar de lo que tienes delante.",
     'teach.walk-slow.quote': 'El acto más revolucionario que puedes llevar a cabo es caminar despacio.',
     'teach.prescience.quote': 'Lo que has visto una vez desde arriba ya no lo caminas a ciegas.',
     'teach.prescience.lesson': 'Antes de salir, imagina el camino entero: dónde empieza, dónde gira, qué espera en él. Un mapa en la mente aligera el primer paso. Aquí, cada piso muestra todas sus salas y dónde están sus prácticas.',
@@ -1947,6 +1949,12 @@ export const ES: Catalog = {
         description: "Cuesta seguir un horizonte que se tambalea.",
         effect: "Vuelo recto ×0,85. Tus intenciones empiezan a caer antes.",
         inspiredBy: 'The Roots · Santiago Dopazo (#808)',
+      },
+      'anxious-eating': {
+        name: "Comer con ansiedad",
+        description: "Las prisas en la mesa pesan en tus pasos.",
+        effect: "Velocidad de movimiento ×0,9.",
+        inspiredBy: 'The Roots · Santiago Dopazo (#810)',
       },
       'walk-slow': {
         name: 'Camina Despacio',

@@ -1225,6 +1225,8 @@ const messages = {
   'teach.smoking.lesson': "Notice how the air feels as you breathe. Look for a place where it feels fresh.",
   'teach.drinking.quote': "A wavering horizon is hard to follow.",
   'teach.drinking.lesson': "If the ground feels unsteady, pause. A trusted hand can help you find your balance.",
+  'teach.anxious-eating.quote': "Hurrying through a meal can weigh on your steps.",
+  'teach.anxious-eating.lesson': "Notice a smell, a colour, a taste. There is time to enjoy what is in front of you.",
   'teach.walk-slow.quote': 'The most revolutionary act you can carry out is to walk slowly.',
   'teach.prescience.quote': 'What you have seen once from above, you never walk blind again.',
   'teach.prescience.lesson': 'Before you set out, picture the whole way: where it starts, where it turns, what waits on it. A map held in the mind makes the first step lighter. Here, every floor shows all of its rooms, and where its practices lie.',
