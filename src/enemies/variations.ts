@@ -57,6 +57,8 @@ export function twoCrates(legacy: Behaviour): Behaviour {
       const t = ctx.target(e), b = e.body;
       if (!t) { plans.delete(e); e.clock = 0; e.wishX = e.wishZ = e.pulse = 0; return; }
       let p = plans.get(e);
+      e.timer -= ctx.dt;
+      if (e.timer <= 0) { ctx.gather?.(e); e.timer = 1.65; }
       if (!p) {
         e.clock += ctx.dt;
         const [x, z] = ctx.toward(e, t);

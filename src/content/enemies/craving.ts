@@ -1,4 +1,4 @@
-import { phrase, owned } from '../../enemies/choreography';
+import { owned } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -36,15 +36,31 @@ export default defineEnemy({
   minFloor: 1,
   maxFloor: 2,
   drops: { bomb: 0.1, key: 0.05 },
-  behaviour: phrase('empty-bowl', craving, {
-    reach: 5, tell: 0.8, recover: 1.65, move: 'orbit',
-    queued: true,
-    action(e, ctx, _, lead) {
-      const { x, y, z } = e.body;
-      owned(e, ctx, { lead, live: 1.75, damage: 0, screened: true,
-        shape: { kind: 'pull', x, y, z, r: 4.5, force: 3 } });
-    }
-  }),
+  behaviour: {
+    name: 'empty-bowl',
+    update(e, ctx) {
+      if (e.faction !== 'projection') {
+        if (e.ghost) { e.ghost = false; e.flyY = -1; e.timer = 0; }
+        craving.update(e, ctx); return;
+      }
+      const t = ctx.target(e), b = e.body;
+      e.ghost = true; e.armed = !!t;
+      if (e.flyY < 0) e.flyY = b.y + 0.2;
+      if (!t) { e.wishX = e.wishZ = e.pulse = 0; return; }
+      const d = ctx.dist(e, t) || 1;
+      e.wishX = (t.x - b.x) / d; e.wishZ = (t.z - b.z) / d;
+      e.flyY = Math.max(0, t.y + 0.2);
+      e.timer -= ctx.dt;
+      e.act += ctx.dt;
+      e.pulse = 0.2 + 0.2 * Math.sin(e.act * 3);
+      if (e.timer <= 0 || !e.tags.has('inhaling')) {
+        e.tags.add('inhaling');
+        e.timer = 3.2;
+        owned(e, ctx, { lead: 0.35, live: 2.85, damage: 0,
+          shape: { kind: 'pull', x: b.x, y: b.y, z: b.z, r: 4, force: 18, follow: true } });
+      }
+    },
+  },
   model: [
     { size: [8 * TX, 15 * TX, 5 * TX], pos: [0, 9 * TX, -1.5 * TX], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [10 * TX, 5 * TX, 7 * TX], pos: [0, 15 * TX, 0], color: pal('husk.doubt.hi') },

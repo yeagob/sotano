@@ -22,12 +22,19 @@ const shelter: Behaviour = {
     if (e.state === 'ice-tell') {
       e.pulse = 1 - e.timer / 1.05;
       if (e.timer > 0) return;
-      e.state = 'move'; e.timer = 3.1; e.tags.add('walled');
+      e.state = 'move'; e.timer = 3.1; e.pulse = 0;
+      if (e.seq === 1) wall(e, ctx);
+      e.seq++;
+      // The wall is owned until death; do not overwrite its cleanup record.
       return;
     }
     const d = ctx.dist(e, t);
     if (e.timer > 0 || d > 7 || !clearLine(ctx, b, t)) return;
-    if (!e.tags.has('walled')) {
+    if (e.seq === 1 && !e.tags.has('walled')) {
+      e.state = 'ice-tell'; e.timer = 1.05;
+      ctx.cue(e, 'windup');
+      ctx.fx(b.x, b.y + 1, b.z, pal('cold.white'), 12, 1.7, 0.06);
+    } else if (e.seq === 0) {
       e.state = 'ice-tell'; e.timer = 1.05;
       ctx.cue(e, 'windup');
       const dx = (t.x - b.x) / (d || 1), dz = (t.z - b.z) / (d || 1);

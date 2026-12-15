@@ -17,6 +17,7 @@ import type { PickupKind } from '../game/events';
 import { shellHit, shellStart, type ShellState } from '../enemies/shell';
 import { hostile, type Actor } from './actors';
 import { grownScale, setScale, shrunkScale } from './growth';
+import { stepDash } from '../enemies/vault';
 import { boxHits, freeBody, moveBody } from '../physics/voxel-collide';
 import {
   ALLY_PUSH, CLIMB_JUMP, DOOR_REACH, DOOR_WALK_TIME, FOLLOW_FAR, FOLLOW_NEAR, PATH_RANGE, PLAYER_PUSH, SHOT_RANGE, SOFT_COST, TELEPORT_RADIUS, YIELD_RADIUS, LANE_GAP,
@@ -72,6 +73,8 @@ export interface EnemyHost {
   room(id: number): RoomArea;
   /** The loop of a room, in world cells in order (EnemyCtx.circuit), or undefined for a room without one. */
   circuit?(room: number): readonly (readonly [number, number])[] | undefined;
+  drawLoot?(room: number, x: number, y: number, z: number, radius: number, dt: number): void;
+  takeVoxel?(e: Enemy, x: number, y: number, z: number): number | undefined;
   pickupsIn(room: number): { kind: PickupKind; x: number; y: number; z: number; take(): void }[];
   /** Elements version (flow fields rebuild when a hazard appears or goes). */
   elemVersion(): number;
@@ -133,6 +136,7 @@ interface Projectile { x: number; y: number; z: number; vx: number; vy: number; 
 const BOLT_RADIUS = 0.12;
 
 export interface View {
+  hoard?: THREE.InstancedMesh;
   group: THREE.Group; parts: Map<string, THREE.Object3D[]>; mats: THREE.MeshLambertMaterial[];
   /** Glowing parts named 'tell' or 'core', and their idle colours. */
   tells: THREE.MeshBasicMaterial[]; tellBase: THREE.Color[];
@@ -316,6 +320,7 @@ export class Enemies {
       actors: () => host.actors(),
       hurt: (t, dmg, cause, owner, from) => host.hurtActor(t, dmg, cause, owner, from),
       affect: (t, effect, seconds) => host.affectActor(t, effect, seconds),
+      drawLoot: host.drawLoot,
       push: (t, vx, vz) => { t.body.vx += vx; t.body.vz += vz; },
       live: (shape: Shape) => { const [x, y, z] = shapePoint(shape); host.cue(shape.kind, x, y, z); },
       particles: (x, y, z, c, n, s, size) => host.particles(x, y, z, c, n, s, size),
@@ -324,6 +329,7 @@ export class Enemies {
   }
 
   dispose() {
+    for (const v of this.views.values()) v.hoard?.dispose();
     this.caveBatch?.dispose();
     this.scene.remove(this.group);
     this.scene.remove(this.projMesh);
@@ -473,6 +479,7 @@ export class Enemies {
     this.still.delete(e.id);
     const v = this.views.get(e.id);
     if (v) {
+      v.hoard?.dispose();
       this.group.remove(v.group);
       // free its GPU memory: every part has its own geometry and material
       v.group.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } });
@@ -522,6 +529,9 @@ export class Enemies {
       safe: (e, x, y, z) => this.safeCell(e, x, y, z),
       centre: e => { const rm = host.room(e.room); return [(rm.hx ?? rm.x0) + ROOM_W / 2, (rm.hz ?? rm.z0) + ROOM_D / 2]; },
       quiet: e => this.blockingIn(e.room) === 0,
+      gather: e => this.gather(e),
+      patients: e => this.list.filter(o => o !== e && o.alive && !o.hidden && o.spawning <= 0 &&
+        o.room === e.room && o.faction === 'projection' && (o.spec.kind ?? 'projection') === 'projection' && o.hp < o.maxHp),
       others: (e, radius, ids) => this.list.filter(o => o !== e && o.alive && o.room === e.room && ids.includes(o.def)
         && Math.hypot(o.body.x - e.body.x, o.body.z - e.body.z) < radius),
       bounds: e => { const rm = host.room(e.room); return [rm.x0, rm.z0, rm.x0 + (rm.w ?? ROOM_W) - 1, rm.z0 + (rm.d ?? ROOM_D) - 1]; },
@@ -625,18 +635,20 @@ export class Enemies {
       if (!e.alive) continue;
       this.unbury(e);
       const wantX = b.vx, wantZ = b.vz, wasGround = b.onGround;
-      const walls = e.ghost || e.flyY >= 0 ? undefined : this.avoidWalls(e);
+      const dashing = !!e.dash;
+      const walls = dashing || e.ghost || e.flyY >= 0 ? undefined : this.avoidWalls(e);
       const from = { x: b.x, y: b.y, z: b.z };
-      moveBody(e.ghost ? NO_SOLID : host.solid, b, dt, walls);
+      if (dashing) stepDash(e, host, dt);
+      else moveBody(e.ghost ? NO_SOLID : host.solid, b, dt, walls);
       // An ally never goes over a ledge deeper than its step (issue #327), even if its hop began on a prior
       // airborne frame. Hostile projections still can; habitat creatures keep their grounded-only rule.
       const escort = !!this.escortHost && isAlly(e);
       if (escort && wasGround) this.allyFooting.set(e, from);
       const footing = escort ? this.allyFooting.get(e) : wasGround && e.tags.has('habitat') ? from : undefined;
       if (footing && !e.ghost && e.flyY < 0) holdLedge(host.solid, b, footing, this.climbStep(e));
-      if (e.spec.breaks && b.onGround && !wasGround) this.crackBelow(e);
+      if (!dashing && e.spec.breaks && b.onGround && !wasGround) this.crackBelow(e);
       const blockedX = Math.abs(wantX) > 0.05 && b.vx === 0, blockedZ = Math.abs(wantZ) > 0.05 && b.vz === 0;
-      if (b.onGround && (blockedX || blockedZ)) {
+      if (!dashing && b.onGround && (blockedX || blockedZ)) {
         const fx = b.x + Math.sign(wantX) * (b.hw + 0.2), fz = b.z + Math.sign(wantZ) * (b.hw + 0.2);
         if (boxHits(host.solid, fx, b.y, fz, b.hw, b.h)) {
           // the lowest step it can take, up to its tier's climb
@@ -648,7 +660,7 @@ export class Enemies {
             && !boxHits(host.solid, b.x, b.y + 1.05, b.z, b.hw, b.h)) b.vy = CLIMB_JUMP;
         }
       }
-      if (e.spec.breaks && (blockedX || blockedZ)) this.smashAhead(e, Math.sign(wantX) * +blockedX, Math.sign(wantZ) * +blockedZ, dt);
+      if (!dashing && e.spec.breaks && (blockedX || blockedZ)) this.smashAhead(e, Math.sign(wantX) * +blockedX, Math.sign(wantZ) * +blockedZ, dt);
       if (e.spec.kind === 'boss' && e.spec.breaks && rm && b.onGround) this.smashSides(e, rm, dt);
       if (b.y < -10) { this.kill(e); continue; }
       // touching actors it is hostile to (the game rate-limits each pair)
@@ -870,6 +882,34 @@ export class Enemies {
 
   /**
    */
+  /** One extra draw per active hoard. Leave the movement hull narrow enough for a doorway. */
+  private gather(e: Enemy) {
+    const v = this.views.get(e.id), b = e.body, limit = 16;
+    if (!v || !this.host.takeVoxel || (v.hoard?.count ?? 0) >= limit) return;
+    const floor = this.host.room(e.room).y0;
+    for (let r = 1; r <= 3; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      const x = Math.floor(b.x) + i, z = Math.floor(b.z) + j;
+      for (let y = floor + 1; y >= floor; y--) {
+        if (!this.host.solid(x, y, z) || this.host.solid(x, y + 1, z)) continue;
+        const tint = this.host.takeVoxel(e, x, y, z);
+        if (tint === undefined) continue;
+        if (!v.hoard) {
+          v.hoard = new THREE.InstancedMesh(new THREE.BoxGeometry(0.37, 0.37, 0.37), new THREE.MeshLambertMaterial(), limit);
+          v.hoard.count = 0; v.group.add(v.hoard);
+        }
+        const pile = v.hoard, n = pile.count++, angle = n * 2.4;
+        const radius = 0.54 + n * 0.023;
+        pile.setMatrixAt(n, new THREE.Matrix4().makeTranslation(Math.cos(angle) * radius, 0.32 + (n % 4) * 0.37, Math.sin(angle) * radius));
+        pile.setColorAt(n, new THREE.Color(tint));
+        pile.instanceMatrix.needsUpdate = true; pile.instanceColor!.needsUpdate = true;
+        pile.computeBoundingSphere();
+        this.host.particles(x + 0.5, y + 0.5, z + 0.5, tint, 6, 1, 0.09);
+        return;
+      }
+    }
+  }
+
   private avoidWalls(e: Enemy): Solid | undefined {
     const b = e.body;
     if (this.host.hazard(e, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)) === 'avoid') return undefined;

@@ -147,6 +147,8 @@ export interface Enemy extends Actor {
   /** Hover height over the surface below it, in blocks, or -1: a flyer that follows the terrain, keeps clear of the ceiling and steers round walls (Enemies.steerFlier). It sets flyY itself. */
   hover: number;
   ghost: boolean;
+  /** A finite, committed body dash, never stored in saved games. */
+  dash?: import('./vault').Dash;
   /** Seconds its body has spent inside solid blocks at the start of a frame (Enemies.smother, issue #480). Resets when it is free. */
   choke: number;
   /** Behaviour counter: a sequence index (a route's step, the cell of a circuit the Wanderer walks to). */
@@ -188,6 +190,8 @@ export interface EnemyCtx {
   safe(e: Enemy, x: number, y: number, z: number): boolean;
   centre(e: Enemy): [number, number];
   quiet(e: Enemy): boolean;
+  gather?(e: Enemy): void;
+  patients?(e: Enemy): Enemy[];
   others(e: Enemy, radius: number, ids: string[]): Enemy[];
   bounds(e: Enemy): [number, number, number, number];
   cue(e: Enemy, kind: string): void;

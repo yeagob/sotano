@@ -528,6 +528,15 @@ export const spatial = {
       });
       return;
     }
+    if (kind === 'noise-buzz') {
+      voice('sfxWorld.noiseBuzz', () => {
+        const to = panner(x, y, z, SPATIAL_KIND[kind]);
+        noise(0.43, 0.29, jitter(1840), 1.2, to, 0.025);
+        tone(jitter(784), 0.14, 'sawtooth', 0.14, 1.48, to);
+        tone(jitter(1175), 0.26, 'triangle', 0.18, 0.51, to, 0.16);
+      });
+      return;
+    }
     const boss = who ? BOSS_VOICE[who] : undefined;
     if (kind === 'strike' && !boss) return;
     const to = panner(x, y, z, SPATIAL_KIND[kind] ?? 'room');
@@ -883,6 +892,7 @@ export const sfxBoss = {
 /** The world's own moments. */
 export const sfxWorld = {
   /** These short one-shots remain positioned in the terrain, like the material they describe. */
+  noiseBuzz: (x: number, y: number, z: number) => spatial.cue('noise-buzz', x, y, z),
   wormCut: (x: number, y: number, z: number) => spatial.cue('wormCut', x, y, z),
   sandSettle: (x: number, y: number, z: number) => spatial.cue('sandSettle', x, y, z),
   /** A new floor is entered (more dramatic than a step down): a falling rush, a low drop, then a chord one semitone
