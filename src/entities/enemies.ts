@@ -938,6 +938,16 @@ export class Enemies {
     const ahead = speed > 0.01 ? this.surfaceAt(b.x + ux * look, head, b.z + uz * look) : here;
     // a step ahead is climbed early; anything taller is a wall, and the heading turns off it instead
     let y = (ahead - here <= FLY_STEP ? Math.max(here, ahead) : here) + e.hover;
+    // An allied flier's dart can pursue another flier above its usual hover band.
+    // It still follows the surface below and never escapes the ceiling clamp.
+    if (e.faction === 'self' && (e.def === 'distraction' || e.def === 'noise')
+      && (e.state === 'windup' || e.state === 'dart') && e.targetId >= 0) {
+      const foe = this.host.actor(e.targetId);
+      if (foe?.alive && foe.room === e.room && hostile(e.faction, foe.faction)) {
+        const eye = foe.body.y + (foe.body.h - b.h) * 0.5;
+        y = Math.max(y, Math.min(y + 1, eye));
+      }
+    }
     // under the ceiling, but never under the surface it floats over
     const cx = Math.floor(b.x), cz = Math.floor(b.z);
     for (let c = Math.floor(y); c <= Math.floor(y + b.h) + 1; c++) {

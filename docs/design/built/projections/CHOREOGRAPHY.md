@@ -23,7 +23,7 @@ The table describes hostile patterns only. The latest rehearsal takes priority o
 | second-guessing | Feints one way and then the other; only the yellow lane is a commitment. | The short contact dash uses the last fixed direction. Bait the two feints, then dodge. |
 | alarm | Brakes on proximity, flashes twice. | The original bell can pass one full fuse to local hostile Panics/Alarms with clear sight. Relays cannot relay again. Spread the group out. |
 | backlog | Shuffles and stacks a high arc followed by a shorter preparation for a second. | First crate goes to the old spot; the second estimates one short lead, never follows you once launched. Change course twice or get behind a pillar. |
-| noise | High, serrated hover crosses the target line once. Two pulses warn of the channel. | A brief hard buzz along a fixed line, followed by silence. Stay out of that channel. |
+| noise | High, serrated hover crosses the target line once. Two pulses warn of the channel. | A brief hard buzz and descending contact pass follow the same fixed line, then rest. Step aside or put solid cover in the lane. |
 | perfectionism | Approaches, comes to a full stop and squares itself to an axis. The six built-in armour plates remain. | A short frontal strike without corner correction. Flank during its long pause. |
 | not-yet | Lumbers in, stops and concentrates in a visible pulse. | Heals two points only if it has gone three seconds without an impact and is still hurt. Interrupt it. |
 | comparison | Gives ground if crowded and otherwise cuts along the outside. | When standing still, marks and sends one slim shot down a fixed lane. Push into the flank after it fires. |
