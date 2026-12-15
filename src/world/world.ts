@@ -88,6 +88,12 @@ export class VoxelWorld implements VoxelSpace {
     this.settle(x, y, z, i, AIR);
   }
 
+  /** Changes a post-carve baseline without overwriting a player edit that survives the carve. */
+  writeGeneratedBaseline(i: number, material: number): void {
+    if (this.played.has(i)) this.played.set(i, material);
+    else this.writeBlock(i, material, false);
+  }
+
   /** The material the generator gave a cell, read by generation's own decisions (out of the box: `get`). Play edits
    *  do not reach it, so a regenerated world makes the same decisions as the live one did (RUN-SAVE §7). */
   genGet(x: number, y: number, z: number): number {

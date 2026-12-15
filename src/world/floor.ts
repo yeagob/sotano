@@ -21,7 +21,7 @@
 import { dwellerFloorOf, elderFloorOf, placeMessengers, placePresences, tricksterFloorOf, wandererRoomOf, type RoomPresence } from '../content/presences';
 import { SANCTUARY_RADIUS } from '../content/presences/boundary';
 import { AIR, MAT } from '../content/materials';
-import { elemKind, EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
+import { elemKind, isSource, EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../content/elements';
 import { FIRST_FLOOR, LAST_FLOOR, level, LEVELS, type LevelDef } from '../content/levels';
 import { CELL_ELEMENT, CELL_PLUG, CELL_STACK, TUTORIAL_CELLS, WANDERER_TEMPLATE, cellAt, ceilingAt, DECOR_CHARS, homeAt, ROCK, ROOM_D, ROOM_H, ROOM_W, templateDims, type RoomTemplate } from '../content/rooms';
 import { CHEST_LOCK, ITEM_IN_CHEST, ROOM_CHEST } from '../content/tables/chests';
@@ -29,7 +29,7 @@ import { ROCK_THEME, type RockTheme } from '../content/tables/floors';
 import { rootsRewards, type RootsCurve } from '../content/tables/roots-mastery';
 import type { HeartKind } from '../content/heart-art';
 import { CHALLENGE_ROOM, DECOR_SLOTS, REINFORCE, ROOM_MOOD, type RoomMood } from '../content/tables/rooms';
-import { CENTRAL_TEMPLE_GENERATION, usesExtraStations } from '../core/seed';
+import { CENTRAL_TEMPLE_GENERATION, SAFE_WOOD_GENERATION, usesExtraStations } from '../core/seed';
 import { hash3, type Rng, type RunRandom } from '../core/rng';
 import { branchesOf, DEFAULT_PLAN, generatePlan, OPPOSITE, sizeOf, TREE_ENTRY, TUTORIAL_LAYOUT, treeCell, treePlan, tutorialPlan, type FloorPlan, type PlanRoom, type RoomType, type Side } from './floorplan';
 import { boxOf, GRID, MARGIN, originOf, PITCH_X, PITCH_Z } from './grid';
@@ -528,9 +528,35 @@ export function bossRoomIsLarge(floor: number, smallRoom = false): boolean {
  *  log is on (floors are carved on activation, during play). */
 export function carveFloor(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions): FloorResult {
   const dressing = k === 0 && opt.clearRootsDressing ? new Map<number, number>() : undefined;
-  const result = w.generate(() => carveFloorInto(w, rr, k, plan, opt, dressing));
+  const result = w.generate(() => {
+    const floor = carveFloorInto(w, rr, k, plan, opt, dressing);
+    if (rr.genVersion >= SAFE_WOOD_GENERATION) protectGeneratedWood(w, ...bandRows(k));
+    return floor;
+  });
   for (const [i, material] of dressing ?? []) w.retireDressing(i, material);
   return result;
+}
+
+const GENERATION_WOOD = new Set([MAT.crate, MAT.log, MAT.bough, MAT.rootbark, MAT.oldbark, MAT.root]);
+
+/** At carve time, make only the wooden face next to a permanent initial heat source stone.
+ *  Flowing lava and transient flames are simulation state, not generation inputs. */
+export function protectGeneratedWood(w: VoxelWorld, lo: number, hi: number): void {
+  const xStride = w.sx, zStride = w.sx * w.sy;
+  const hot = (i: number) => {
+    const byte = w.elem[i], kind = elemKind(byte);
+    return isSource(byte) && (kind === EL_FIRE || kind === EL_LAVA);
+  };
+  for (let z = 0; z < w.sz; z++) for (let y = lo; y <= hi; y++) {
+    for (let x = 0, i = w.idx(0, y, z); x < w.sx; x++, i++) {
+      if (!GENERATION_WOOD.has(w.generatedAt(i))) continue;
+      if ((x > 0 && hot(i - 1)) || (x + 1 < w.sx && hot(i + 1))
+        || (y > 0 && hot(i - xStride)) || (y + 1 < w.sy && hot(i + xStride))
+        || (z > 0 && hot(i - zStride)) || (z + 1 < w.sz && hot(i + zStride))) {
+        w.writeGeneratedBaseline(i, MAT.stone);
+      }
+    }
+  }
 }
 
 function carveFloorInto(w: VoxelWorld, rr: RunRandom, k: number, plan: FloorPlan, opt: CarveOptions, dressing?: Map<number, number>): FloorResult {
