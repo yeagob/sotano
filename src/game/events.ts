@@ -163,7 +163,7 @@ export interface GameEvents {
   /** Genuine Journey movement on eligible Sky cloud. React only. */
   journeyCloudGlide: Record<string, never>;
 
-  brew: { potion: string; iced: boolean; contents: number; x: number; y: number; z: number };
+  brew: { potion: string; iced: boolean; extraSeconds?: number; contents: number; x: number; y: number; z: number };
   drink: { potion: string; rooms: number };
   /** A boss of a floor was overcome, once per boss room (ACHIEVEMENTS §1): its health reached zero (`destroyed`), it turned
    *  to the player's side (`converted`), or the Shadow's own ending was reached by standing still beside it (`stillness`). `mastery` is the Roots' mastery level the run was carved

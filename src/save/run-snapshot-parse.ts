@@ -114,8 +114,13 @@ function carried(x: unknown, w: string): CarriedPlain {
   if (typeof x === 'number') { const m = int(x, w); return m > 0 && m < 256 ? m : bad(w); }
   const o = obj(x, w);
   if ('part' in o) return { part: str(o.part, w) };
-  const f: { potion: string; iced?: true; echo?: string } = { potion: str(o.potion, w) };
+  const f: CarriedPlain = { potion: str(o.potion, w) };
   if (o.iced !== undefined) { if (o.iced !== true) bad(w); f.iced = true; }
+  if (o.extraSeconds !== undefined) {
+    const seconds = int(o.extraSeconds, w);
+    if (!f.iced || !Number.isSafeInteger(seconds) || seconds <= 0) bad(w);
+    f.extraSeconds = seconds;
+  }
   if (o.echo !== undefined) f.echo = str(o.echo, w);
   return f;
 }

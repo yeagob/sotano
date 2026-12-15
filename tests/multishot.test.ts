@@ -6,7 +6,7 @@ import { Intents, intentFromStats, HELIX_SHARE, TRIAD_SHARE, type IntentHooks } 
 import { ITEM_BY_ID, ITEMS } from '../src/content/items';
 import { SYNERGIES } from '../src/content/synergies';
 import { Rng } from '../src/core/rng';
-import { BASE_STATS, computeStats, StatSheet, type StatMod } from '../src/core/stats';
+import { BASE_STATS, STAT_LIMITS, computeStats, StatSheet, type StatMod } from '../src/core/stats';
 import { createBus, type IntentSpec } from '../src/game/events';
 import { nextCastSide, Player } from '../src/entities/player';
 import { Inventory } from '../src/items/inventory';
@@ -17,14 +17,14 @@ const DT = 1 / 60;
 const SQRT3 = Math.sqrt(3);
 const mod = (stat: StatMod['stat'], value = 1): StatMod => ({ stat, layer: 'add', value, source: 'test' });
 
-function setup() {
+function setup(synergies = SYNERGIES) {
   const bus = createBus();
   const stats = new StatSheet();
   const api = {
     bus, stats: () => stats.all, defer: (fn: () => void) => bus.defer(fn),
     heal: () => {}, collect: () => true, damagePlayer: () => {}, rng: () => new Rng(1), message: () => {}, has: () => false,
   } as unknown as HostApi;
-  const inv = new Inventory(new Map(ITEMS.map(i => [i.id, i])), SYNERGIES, stats, () => bus, () => api);
+  const inv = new Inventory(new Map(ITEMS.map(i => [i.id, i])), synergies, stats, () => bus, () => api);
   return { stats, inv, bus };
 }
 
@@ -78,6 +78,15 @@ describe('Bilateral Stimulation: the hands take turns', () => {
     inv.gain('bilateral');
     expect(stats.get('fireRate')).toBeCloseTo(BASE_STATS.fireRate * 3);
     expect(stats.get('twinCast')).toBe(1);
+  });
+
+  it('adds one base fire-rate step per copy, then respects the overall cap', () => {
+    const { stats, inv } = setup([]);
+    for (let count = 1; count <= 15; count++) {
+      expect(inv.gain('bilateral')).not.toBeNull();
+      expect(stats.get('fireRate')).toBeCloseTo(Math.min(BASE_STATS.fireRate * (1 + count), STAT_LIMITS.fireRate[1]));
+      expect(stats.get('twinCast')).toBe(1);
+    }
   });
 
   it('losing it leaves no residue: the rate and the turns return to base', () => {

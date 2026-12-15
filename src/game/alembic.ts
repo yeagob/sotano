@@ -5,7 +5,7 @@
 
 import type { Polarity } from '../combat/polarity';
 import type { Carried } from '../entities/player';
-import type { Flask } from '../content/potions';
+import { POTIONS, type Flask } from '../content/potions';
 import { resolve } from '../content/recipes';
 import type { GameBus } from './events';
 
@@ -70,6 +70,7 @@ export function brew(a: Alembic, polarity: Polarity, bus: GameBus, x: number, y:
   // an item may ice the flask (Apprenticeship): its hook sets `iced` on the payload
   const ev = bus.emit('brew', { potion: flask.potion, iced: !!flask.iced, contents, x, y, z });
   if (ev.iced) flask.iced = true;
+  if (ev.extraSeconds && POTIONS[flask.potion].duration.kind !== 'instant') flask.extraSeconds = ev.extraSeconds;
   return { result, flask };
 }
 

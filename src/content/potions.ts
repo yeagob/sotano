@@ -31,7 +31,7 @@ export const POTION_IDS = [
 ] as const;
 export type PotionId = (typeof POTION_IDS)[number];
 
-export interface Flask { potion: PotionId; iced?: true; echo?: string }
+export interface Flask { potion: PotionId; iced?: true; extraSeconds?: number; echo?: string }
 
 export type Duration =
   | { kind: 'instant' }
@@ -205,7 +205,7 @@ export const POTION_FLOOR_SECONDS = 240;
 export function flaskSeconds(f: Flask): number {
   const d = POTIONS[f.potion].duration;
   if (d.kind === 'instant') return 0;
-  return (d.kind === 'floor' ? POTION_FLOOR_SECONDS : d.rooms * POTION_ROOM_SECONDS) + (f.iced ? POTION_ROOM_SECONDS : 0);
+  return (d.kind === 'floor' ? POTION_FLOOR_SECONDS : d.rooms * POTION_ROOM_SECONDS) + (f.iced ? POTION_ROOM_SECONDS : 0) + (f.extraSeconds ?? 0);
 }
 
 export function flaskDef(f: Flask): Pick<PartDef, 'id' | 'icon' | 'color'> {
