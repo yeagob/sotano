@@ -4,8 +4,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 
 | | |
 |---|---|
-| Old path tags | Emotion; also Body |
-| Path (chakra) | [Heart](../chakras/HEART.md) |
+| Body | Emotion |
+| Path (chakra) | [Sacral (Hara)](../chakras/SACRAL.md) |
 | Quality | 2 of 4 |
 | Found in | treasure rooms |
 | Inspired by | Art therapy; the idea that making art transforms people |
@@ -14,6 +14,8 @@ Up: [Emotion folder](README.md) · [all practices](../README.md) · [built desig
 ## What it means
 
 Making something changes the maker: four connected blocks you place in a room can heal you.
+
+**Icon (#981):** a toy robot built from coloured blocks, with an empty two-pixel-square socket in its chest. The matching yellow block is waiting beside its feet.
 
 ## What it does
 
