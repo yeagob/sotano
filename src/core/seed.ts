@@ -29,10 +29,11 @@ export const SUN_GIFT_GENERATION = 60;
 /** One extra alembic or kitchen, rolled per floor, after the guaranteed stations (issue #853): generation 61.
  *  Older generations build none, so their worlds stay the same. */
 export const EXTRA_STATIONS_GENERATION = 61;
-/** Ledge Grab and Yielding to the Wall join the treasure rooms' draw (issue #891): generation 62, the current one. The
+/** Ledge Grab and Yielding to the Wall join the treasure rooms' draw (issue #891): generation 62. The
  *  same G61 world; older generations keep them out of every draw, so their reservations stay the same. */
 export const WALL_PRACTICES_GENERATION = 62;
-export const GEN_VERSION = WALL_PRACTICES_GENERATION;
+export const SAFE_WOOD_GENERATION = 63;
+export const GEN_VERSION = SAFE_WOOD_GENERATION;
 
 /** Does this generation roll the extra stations? */
 export function usesExtraStations(version: number): boolean {
@@ -41,19 +42,20 @@ export function usesExtraStations(version: number): boolean {
 
 /** The approach, skiff, deeper dive, reef and sunset are one audited coastal layout family. */
 export function usesHarbourUpgrade(version: number): boolean {
-  return version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION;
+  return version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION || version === SAFE_WOOD_GENERATION;
 }
 
 /** The cloud sanctuaries and their gifts and checkpoints: generation 57, and 58 which keeps them (issue #379). */
 export function usesCloudSanctuaries(version: number): boolean {
-  return version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION;
+  return version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION || version === SAFE_WOOD_GENERATION;
 }
 
 /** Explicit map family: do not infer geography from an unrecognized later version. */
 export function usesWestSea(version: number): boolean {
-  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION;
+  return version === WEST_SEA_GENERATION || version === OUTER_STATIONS_GENERATION || version === TREE_LABS_GENERATION || version === PORT_DEEP_DIVE_GENERATION || version === CLOUD_SANCTUARIES_GENERATION || version === TOP_ALEMBIC_GENERATION || version === CENTRAL_TEMPLE_GENERATION || version === SUN_GIFT_GENERATION || version === EXTRA_STATIONS_GENERATION || version === WALL_PRACTICES_GENERATION || version === SAFE_WOOD_GENERATION;
 }
 const REPLAYABLE: Readonly<Record<number, readonly number[]>> = {
+  [SAFE_WOOD_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION, TOP_ALEMBIC_GENERATION, CENTRAL_TEMPLE_GENERATION, SUN_GIFT_GENERATION, EXTRA_STATIONS_GENERATION, WALL_PRACTICES_GENERATION],
   [WALL_PRACTICES_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION, TOP_ALEMBIC_GENERATION, CENTRAL_TEMPLE_GENERATION, SUN_GIFT_GENERATION, EXTRA_STATIONS_GENERATION],
   [EXTRA_STATIONS_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION, TOP_ALEMBIC_GENERATION, CENTRAL_TEMPLE_GENERATION, SUN_GIFT_GENERATION],
   [SUN_GIFT_GENERATION]: [50, 51, 52, WEST_SEA_GENERATION, OUTER_STATIONS_GENERATION, TREE_LABS_GENERATION, PORT_DEEP_DIVE_GENERATION, TOP_ALEMBIC_GENERATION, CENTRAL_TEMPLE_GENERATION],
@@ -71,7 +73,7 @@ export function canReplayGeneration(saved: number, build = GEN_VERSION): boolean
 }
 /** Only an explicitly versioned valid seed link may start an old generator. */
 export function sharedGeneration(seed: string | null, v: string | null): number {
-  const requested = v === '50' || v === '51' || v === '52' || v === '53' || v === '54' || v === '55' || v === '56' || v === '57' || v === '58' || v === '59' || v === '60' || v === '61' ? Number(v) : GEN_VERSION;
+  const requested = v === '50' || v === '51' || v === '52' || v === '53' || v === '54' || v === '55' || v === '56' || v === '57' || v === '58' || v === '59' || v === '60' || v === '61' || v === '62' || v === '63' ? Number(v) : GEN_VERSION;
   return seed !== null && decodeSeed(seed) !== null && canReplayGeneration(requested) ? requested : GEN_VERSION;
 }
 
