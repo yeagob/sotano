@@ -14,9 +14,9 @@ Floors 3 and 4. Code: [resentment.ts](../../../../src/content/enemies/resentment
 
 ## How it moves and attacks
 
-- It walks at you, slowly, and its touch does 4 damage.
-- Every second it leaves a pool on the floor under it: a slowing field of about 0.8 blocks that lasts five seconds. Standing in a pool slows you.
-- Every six seconds that it is not hit, it grows: its health and its maximum rise by 20 per cent. It stops growing at twice its base health. Any hit resets the six-second count.
+Advances at a slight angle and leaves short slowing footprints. Grows by 20% every three undisturbed seconds up to the existing double-base limit. Interrupt its wind-up.
+
+The last 0.7 seconds of each cycle are a stationary tell. A hit resets the clock. The visual swells as health grows without widening its collision box.
 
 ## How the player answers it
 

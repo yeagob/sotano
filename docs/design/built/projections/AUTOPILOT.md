@@ -14,10 +14,9 @@ Floors 1 and 2. Code: [autopilot.ts](../../../../src/content/enemies/autopilot.t
 
 ## How it moves and attacks
 
-- It walks a fixed square route, about eight by six blocks around the point where it appeared, and ignores you.
-- When you come within 1.6 blocks of the leg it is on, it marks that leg as a line on the floor for 0.7 seconds, then charges along it at high speed.
-- Its touch does 4 damage, so a charge that runs into you hurts.
-- A block on its route stops it. It waits about a second and then tries the same leg again. It does not turn to a new route.
+Patrols a rectangle even without a target and rolls through the wind-up. Dashes along the marked lane, then turns immediately instead of waiting. Blocked corners are skipped.
+
+The moving warning lasts 0.62 seconds; contact hurts during the charge.
 
 ## How the player answers it
 

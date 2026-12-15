@@ -253,3 +253,94 @@ describe('second encounter pass (#535)', () => {
     a.tick(1); expect(a.p.body.vx).toBe(0); a.en.dispose();
   });
 });
+
+describe('last encounter pass (#535, #955)', () => {
+  const room = (id: string, hz = 60) => arena(ENEMIES.find(d => d.id === id)!, hz);
+  it('Despondency rains four staggered drops on different fixed marks', () => {
+    const a = room('gloom'); a.tick(1.4);
+    expect(a.marks).toHaveLength(4);
+    const marks = a.marks.map(m => m.shape.kind === 'ring' && [m.shape.x, m.shape.z].join(':'));
+    expect(new Set(marks).size).toBe(4);
+    expect(a.marks.every((m, i) => m.sourceBound && m.damage === 4 && (!i || m.lead > a.marks[i - 1].lead))).toBe(true);
+    a.en.dispose();
+  });
+  it('Resentment grows after three undisturbed seconds and still caps at twice birth health', () => {
+    const a = room('resentment'), hp = a.e.maxHp;
+    a.tick(2.9); expect(a.e.maxHp).toBe(hp);
+    a.tick(0.2); expect(a.e.maxHp).toBeCloseTo(hp * 1.2);
+    a.tick(12); expect(a.e.maxHp).toBe(hp * 2);
+    a.en.dispose();
+  });
+  it('Scarcity takes all nearby prizes and consumes only the oldest each three seconds', () => {
+    const a = room('scarcity');
+    const kinds = ['key', 'heart', 'bomb'] as const;
+    const held = new Set<string>();
+    a.host.pickupsIn = () => kinds.filter(k => !held.has(k)).map(kind => ({
+      kind, x: 1.5, y: 0, z: 5.5, take() { held.add(kind); }
+    }));
+    a.tick(0.1); expect(held.size).toBe(3);
+    a.tick(5.9); expect(a.en.takeCarried(a.e.id).map(p => p.kind)).toEqual(['bomb']);
+    expect(a.en.takeCarried(a.e.id)).toEqual([]);
+    a.en.dispose();
+  });
+  it('Scarcity pursues another prize while holding the first and releases both if interrupted', () => {
+    const a = room('scarcity');
+    const held = new Set<number>();
+    a.host.pickupsIn = () => [1.5, 4.5].filter(x => !held.has(x)).map(x => ({
+      kind: 'key', x, y: 0, z: 5.5, take() { held.add(x); }
+    }));
+    a.tick(2.9); expect(held.size).toBe(2);
+    a.en.kill(a.e); expect(a.en.takeCarried(a.e.id)).toHaveLength(2);
+    a.en.dispose();
+  });
+  it('Rumination circles a moving target while the second line repeats the first exactly', () => {
+    const a = room('rumination');
+    const quadrants = new Set<string>();
+    for (let i = 0; i < 80; i++) {
+      a.p.body.x += 0.02; a.tick(0.1);
+      const b = a.e.body, t = a.p.body;
+      quadrants.add([Math.sign(b.x - t.x), Math.sign(b.z - t.z)].join(':'));
+    }
+    expect(quadrants.size).toBe(4);
+    expect(a.stats().height).toBeGreaterThan(1.1);
+    expect(a.marks.length).toBeGreaterThanOrEqual(2);
+    expect(a.marks[0].shape).toEqual(a.marks[1].shape);
+    a.en.dispose();
+  });
+  it('Autopilot keeps walking even with no target and through its warning and recovery', () => {
+    const a = room('autopilot');
+    a.p.body.x = 2.4; a.p.body.z = 3.8;
+    a.tick(0.15);
+    for (let i = 0; i < 100; i++) {
+      if (i === 30) a.p.room = 44;
+      a.tick(0.1); expect(Math.hypot(a.e.wishX, a.e.wishZ)).toBeGreaterThan(0);
+    }
+    expect(a.marks.length).toBeGreaterThan(0);
+    a.en.dispose();
+  });
+  it.each([1, 2, 4])('a walker cannot fall off a %i-block rock into a lava trench, even with inertia', depth => {
+    const a = room('scarcity', 30), b = a.e.body;
+    const old = a.host.solid;
+    a.host.room = () => ({ id: 12, x0: 0, y0: -depth, z0: 0, w: 12, d: 12 });
+    a.host.solid = (x, y, z) => x === 2 ? y < -depth : old(x, y, z);
+    a.host.lava = (x, y) => x === 2 && y === -depth;
+    a.host.hazard = (_, x, y, z) => a.host.lava!(x, y, z) ? 'avoid' : null;
+    b.vx = 16; b.onGround = true;
+    a.tick(3); expect(b.x + b.hw).toBeLessThanOrEqual(2.001); expect(b.y).toBe(0);
+    a.en.dispose();
+  });
+  it('a pool under a real bridge does not obstruct the walker', () => {
+    const a = room('scarcity');
+    a.host.lava = (x, y) => x === 2 && y === -2;
+    a.tick(1.2); expect(a.stats().picked).toBe(true); a.en.dispose();
+  });
+  it('Impulse can leap over a lava trench onto a verified dry landing', () => {
+    const a = room('impulse'), old = a.host.solid;
+    a.host.solid = (x, y, z) => x === 3 ? y < -1 : old(x, y, z);
+    a.host.lava = (x, y) => x === 3 && y === -1;
+    a.host.hazard = (_, x, y, z) => a.host.lava!(x, y, z) ? 'avoid' : null;
+    a.e.timer = 0; a.e.body.onGround = true;
+    a.tick(1.6); expect(a.e.body.x).toBeGreaterThan(4); expect(a.e.body.y).toBe(0);
+    a.en.dispose();
+  });
+});

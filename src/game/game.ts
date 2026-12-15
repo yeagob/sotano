@@ -1580,6 +1580,7 @@ export class Game {
     const allies: Record<string, string[]> = {};
     for (const kind of ALLY_KINDS) allies[kind] = [...this.allies.defs(kind)];
     const lying = this.pickups.list.filter(q => !q.taken);
+    for (const e of beings) if (e.def === 'scarcity') lying.push(...this.enemies.carriedPickups(e));
     const openedOuterChests = this.chests.flatMap(c => c.spec.outerId && c.opened ? [c.spec.outerId] : []).sort();
     return {
       header: {
@@ -4840,6 +4841,7 @@ export class Game {
       room: (id: number) => this.rooms.get(id) ?? this.habitats.area(id)!,
       circuit: (id: number) => this.circuitOf(this.rooms.get(id)),
       elemVersion: () => this.world.elemVersion,
+      lava: (x: number, y: number, z: number) => elemKind(this.world.elemAt(x, y, z)) === EL_LAVA,
       hazard: (e: Enemy, x: number, y: number, z: number) => {
         const d = elemDef(this.world.elemAt(x, y, z)) ?? elemDef(this.world.elemAt(x, y + 1, z));
         return d ? this.affinity(e, d.key).path : null;
@@ -4891,8 +4893,9 @@ export class Game {
         if (!isPlaceable(id) || !Number.isFinite(mat(id).tier)) return;
         if (this.breakBlock(x, y, z, 'crush', 'enemy:backlog', false)) return mat(id).colors[0];
       },
-      pickupsIn: (room: number) => this.pickups.list.filter(p => !p.taken && p.room === room && (p.type === 'key' || p.type === 'bomb' || p.type === 'heart'))
-        .map(p => ({ kind: p.type as PickupKind, x: p.x, y: p.y, z: p.z, take: () => this.pickups.take(p) })),
+      pickupsIn: (room: number) => this.pickups.list.flatMap(p =>
+        p.taken || p.room !== room || p.type === 'item' || p.homing || p.outerRewardId || this.guardianGiftPickups.has(p) ? [] :
+          [{ kind: p.type, x: p.x, y: p.y, z: p.z, pickup: p, take: () => this.pickups.take(p) }]),
       particles: (x: number, y: number, z: number, c: number, n: number, s: number, size: number) => this.particles.burst(x, y, z, c, n, s, size),
       hurtActor: (t: Actor, amount: number, cause: string, owner: number, from?: HurtFrom) => { this.damageActor(t, amount, 'projectile', cause, owner, 0, 0, undefined, from ?? null); },
       affectActor: (t: Actor, effect: FieldEffect, seconds: number) => this.affectActor(t, effect, seconds),
@@ -5079,6 +5082,7 @@ export class Game {
     a.faction = faction;
     if (a.kind === 'projection') {
       const e = a as Enemy;
+      if (e.def === 'scarcity' && faction !== 'projection') this.returnPrizes(e);
       e.targetId = -1;
       const floor = this.rooms?.get(e.room)?.floor;
       if (faction === 'self' && floor !== undefined && floor > 5 && !isMarine(e.def)) e.tags.add('shadow-visit');
@@ -5316,6 +5320,15 @@ export class Game {
     });
   }
 
+  private returnPrizes(e: Enemy, bonus = false) {
+    const prizes = this.enemies.takeCarried(e.id);
+    // Keep the old bonus for ordinary drops; never duplicate a flask or a creature part.
+    const plain = prizes.filter(p => p.kind === 'key' || p.kind === 'bomb' || p.kind === 'heart');
+    if (bonus && plain.length) prizes.push(this.rng.stream('drops').pick(plain));
+    return prizes.map(p => this.pickups.add(p.kind, e.body.x, e.body.y + 0.6, e.body.z, e.room,
+      null, 0.3, p.pickup?.carried, p.pickup?.heart));
+  }
+
   /** A projection's bar is full: it turns to your side (not destroyed), with half its health as an ally. */
   private convert(e: Enemy) {
     e.hp = convertedHp(e.maxHp);
@@ -5492,8 +5505,7 @@ export class Game {
     const b = e.body;
     const ev = this.bus.emit('actorDeath', { target: e.id, targetKind: 'projection', def: e.def, x: b.x, y: b.y, z: b.z, drops });
     const dropped: Pickup[] = ev.drops.map(k => this.pickups.add(k, b.x, b.y + 0.6, b.z, e.room, null, 0.3));
-    const stolen = this.enemies.takeCarried(e.id);
-    if (stolen.length) for (const k of [...stolen, this.rng.stream('drops').pick(stolen)]) dropped.push(this.pickups.add(k, b.x, b.y + 0.6, b.z, e.room, null, 0.3));
+    if (e.def === 'scarcity') dropped.push(...this.returnPrizes(e, true));
     const floor = this.rooms.get(e.room)?.floor;
     const seq = this.projectionSeq.get(e.id) ?? 0;
     this.projectionSeq.delete(e.id);

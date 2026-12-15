@@ -10,7 +10,7 @@ export type FieldEffect = 'slow' | 'mute' | 'sting' | 'hold';
 
 export type Shape =
   | { kind: 'line'; x0: number; z0: number; x1: number; z1: number; y: number; width: number; clip?: boolean }
-  | { kind: 'ring'; x: number; y: number; z: number; r: number; grow: number; width: number; height: number }
+  | { kind: 'ring'; x: number; y: number; z: number; r: number; grow: number; width: number; height: number; dropFrom?: number }
   | { kind: 'field'; x: number; y: number; z: number; r: number; effect: FieldEffect; linger?: number }
   | { kind: 'pull'; x: number; y: number; z: number; r: number; force: number; follow?: boolean }
   | { kind: 'sweep'; clip?: boolean; axis: 'x' | 'z'; from: number; to: number; speed: number; across: [number, number]; y: number; height: number; width: number };
@@ -338,6 +338,10 @@ export class Hazards {
           }
         };
         ring(r, live);
+        if (!live && s.dropFrom !== undefined) {
+          const y = s.y + (s.dropFrom - s.y) * (1 - (h.t / h.lead) ** 2);
+          for (let i = 0; i < 4; i++) put(s.x, y + i * 0.11, s.z, i === 0);
+        }
         // a growing ring shows how far it will reach while it is still a warning: a dimmer yellow than the ring itself
         if (!live && s.grow > 0) {
           if (h.tint) colour = colourOf(h.tint.reach);

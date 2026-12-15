@@ -12,8 +12,8 @@ import { pal } from '../content/palette';
 import { ROOM_D, ROOM_W } from '../content/rooms';
 import { FlowField, reachOf, type RoomArea } from '../enemies/flowfield';
 import { Hazards, shapePoint, type FieldEffect, type HazardHost, type Shape, type Strike } from '../enemies/attacks';
-import type { Enemy, EnemyCtx, EnemyDef, TargetView } from '../enemies/types';
-import type { PickupKind } from '../game/events';
+import { birthHp, type Enemy, type EnemyCtx, type EnemyDef, type TargetView } from '../enemies/types';
+import type { Pickup, PickupType } from './pickups';
 import { shellHit, shellStart, type ShellState } from '../enemies/shell';
 import { hostile, type Actor } from './actors';
 import { grownScale, setScale, shrunkScale } from './growth';
@@ -60,6 +60,8 @@ export const SUFFOCATION_INTERVAL = 1;
 
 type Solid = (x: number, y: number, z: number) => boolean;
 
+type Prize = { kind: Exclude<PickupType, 'item'>; x: number; y: number; z: number; pickup?: Pickup; take(): void };
+
 export interface EnemyHost {
   /** Floor 10 opts in to instanced voxel bodies and bars, without altering simulation. */
   caveBatch?: boolean;
@@ -75,7 +77,8 @@ export interface EnemyHost {
   circuit?(room: number): readonly (readonly [number, number])[] | undefined;
   drawLoot?(room: number, x: number, y: number, z: number, radius: number, dt: number): void;
   takeVoxel?(e: Enemy, x: number, y: number, z: number): number | undefined;
-  pickupsIn(room: number): { kind: PickupKind; x: number; y: number; z: number; take(): void }[];
+  pickupsIn(room: number): Prize[];
+  lava?: Solid;
   /** Elements version (flow fields rebuild when a hazard appears or goes). */
   elemVersion(): number;
   /** How `e` treats the element standing at this cell (feet), or null if there is none. */
@@ -297,7 +300,7 @@ export class Enemies {
   private drops: { owner: number; x: number; y: number; z: number; t: number }[] = [];
   private boltCued = -1;
 
-  private carrying = new Map<number, PickupKind[]>();
+  private carrying = new Map<number, { prizes: Prize[]; left: number }>();
   private shells = new Map<number, ShellState>();
   /** Allies walking to the door the player went through (issue #327): the door's spot in their room and the seconds left. */
   private doorWalk = new Map<number, { room: number; x: number; y: number; z: number; t: number }>();
@@ -430,10 +433,39 @@ export class Enemies {
     e.body.vx += kx; e.body.vz += kz;
   }
 
-  takeCarried(id: number): PickupKind[] {
-    const kinds = this.carrying.get(id) ?? [];
+  takeCarried(id: number): Prize[] {
+    const prizes = this.carrying.get(id)?.prizes ?? [];
     this.carrying.delete(id);
-    return kinds;
+    for (const p of prizes) p.pickup?.obj.removeFromParent();
+    return prizes;
+  }
+
+  /** A snapshot must never silently erase unconsumed loot. Restore it loose at the thief's feet. */
+  carriedPickups(e: Enemy): Pickup[] {
+    return this.carrying.get(e.id)?.prizes.flatMap(({ pickup }) => pickup ?
+      [{ ...pickup, x: e.body.x, y: e.body.y, z: e.body.z, room: e.room, taken: false }] : []) ?? [];
+  }
+
+  private tickTheft(e: Enemy, dt: number) {
+    const stash = this.carrying.get(e.id);
+    if (!stash || e.faction !== 'projection') return;
+    stash.left -= dt;
+    while (stash.left <= 1e-8 && stash.prizes.length) {
+      stash.left += 3;
+      stash.prizes.shift()!.pickup?.obj.removeFromParent();
+      this.host.particles(e.body.x, e.body.y + 0.5, e.body.z, pal('cold.white'), 6, 1.5, 0.06);
+      if (!stash.prizes.length) this.carrying.delete(e.id);
+    }
+    // Show the next few actual prizes in a bounded train, not a second set of collectible copies.
+    const count = Math.min(4, stash.prizes.length);
+    for (let i = 0; i < count; i++) {
+      const obj = stash.prizes[i].pickup?.obj;
+      if (!obj) continue;
+      if (obj.parent !== this.group) this.group.add(obj);
+      const a = i * Math.PI / 2 + this.time;
+      obj.position.set(e.body.x + 0.36 * Math.cos(a), e.body.y + 0.64 + i * 0.09, e.body.z + 0.36 * Math.sin(a));
+      obj.scale.setScalar(i === 0 ? Math.min(0.7, stash.left * 2) : 0.52);
+    }
   }
 
   hideRoom(room: number, hidden: boolean) {
@@ -473,6 +505,7 @@ export class Enemies {
 
   dissolve(e: Enemy) {
     e.alive = false;
+    for (const p of this.carrying.get(e.id)?.prizes ?? []) p.pickup?.obj.removeFromParent();
     this.hazards.clear(e.id);
     this.drops = this.drops.filter(d => d.owner !== e.id);
     this.doorWalk.delete(e.id);
@@ -537,18 +570,19 @@ export class Enemies {
       bounds: e => { const rm = host.room(e.room); return [rm.x0, rm.z0, rm.x0 + (rm.w ?? ROOM_W) - 1, rm.z0 + (rm.d ?? ROOM_D) - 1]; },
       cue: (e, kind) => host.cue(kind, e.body.x, e.body.y, e.body.z, e.def),
       prize: e => {
-        let best: { x: number; y: number; z: number } | null = null, bd = 14;
+        let best: { x: number; y: number; z: number } | null = null, bd = Infinity;
         for (const p of host.pickupsIn(e.room)) { const d = Math.hypot(p.x - e.body.x, p.z - e.body.z); if (d < bd) { bd = d; best = p; } }
         return best ? { id: -1, x: best.x, y: best.y, z: best.z } : null;
       },
       steal: e => {
-        const near = host.pickupsIn(e.room).find(p => Math.hypot(p.x - e.body.x, p.z - e.body.z) < 1.2);
-        if (!near) return false;
-        near.take();
-        this.carrying.set(e.id, [...(this.carrying.get(e.id) ?? []), near.kind]);
+        const near = host.pickupsIn(e.room).filter(p => Math.hypot(p.x - e.body.x, p.y - e.body.y, p.z - e.body.z) < 1.2);
+        if (!near.length) return false;
+        const stash = this.carrying.get(e.id) ?? { prizes: [], left: 3 };
+        for (const p of near) { p.take(); stash.prizes.push(p); }
+        this.carrying.set(e.id, stash);
         return true;
       },
-      carried: e => this.carrying.get(e.id)?.length ?? 0,
+      carried: e => this.carrying.get(e.id)?.prizes.length ?? 0,
       hide: (e, hidden) => this.hide(e, hidden),
       arena: (e, what) => host.arena(e, what),
       summon: (e, ids) => host.summon(e, ids),
@@ -626,6 +660,7 @@ export class Enemies {
         e.wishX = dx / l; e.wishZ = dz / l;
       }
       if (e.hover >= 0 && !e.ghost) this.steerFlier(e);
+      if (e.def === 'scarcity') this.tickTheft(e, dt);
       const blend = 1 - Math.exp(-(b.onGround || e.flyY >= 0 ? 10 : 2) * dt);
       b.vx += (e.wishX * e.speed * e.elemSpeed - b.vx) * blend;
       b.vz += (e.wishZ * e.speed * e.elemSpeed - b.vz) * blend;
@@ -912,8 +947,22 @@ export class Enemies {
 
   private avoidWalls(e: Enemy): Solid | undefined {
     const b = e.body;
-    if (this.host.hazard(e, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)) === 'avoid') return undefined;
-    return (x, y, z) => this.host.hazard(e, x, y, z) === 'avoid';
+    const { hazard, lava, solid } = this.host;
+    const escape = hazard(e, Math.floor(b.x), Math.floor(b.y), Math.floor(b.z)) === 'avoid';
+    // Horizontal collision used to test only the current altitude. A pool below a lip
+    // could therefore be invisible until the body had already stepped into thin air.
+    // Probe down to the room's deepest pool, stopping at real footing (bridges).
+    // Only genuine committed leaps and vaults can cross; ordinary step hops cannot.
+    const guard = lava && (e.spec.kind ?? 'projection') === 'projection' && e.state !== 'air';
+    if (!guard) return escape ? undefined : (x, y, z) => hazard(e, x, y, z) === 'avoid';
+    const bottom = this.host.room(e.room).y0 - 2;
+    const startX = Math.floor(b.x), startZ = Math.floor(b.z);
+    return (x, y, z) => {
+      if (!escape && hazard(e, x, y, z) === 'avoid') return true;
+      if (y !== Math.floor(b.y + 0.0001) || (x === startX && z === startZ)) return false;
+      for (let j = y; j >= bottom && !solid(x, j, z); j--) if (lava(x, j, z)) return true;
+      return false;
+    };
   }
 
   private safeCell(e: Enemy, x: number, y: number, z: number): boolean {
@@ -1222,7 +1271,9 @@ export class Enemies {
     // the wind-up swells the body, unless its definition says it telegraphs by light alone (`swells: false`)
     const swell = e.def === 'mossling' && e.mossRestActive ? 0.4 + 0.35 * Math.sin(this.time * 4) : e.spec.swells === false ? 0 : e.pulse;
     const pulse = 1 + swell * 0.35;
-    const s = e.scale * birth;
+    // The grudge's extra mass is visual: it must still fit through its original gaps.
+    const grudge = e.def === 'resentment' ? Math.min(1.35, Math.sqrt(e.maxHp / (birthHp(e.spec) * tierMultipliers(e.spec, e.tier ?? 'black').hp))) : 1;
+    const s = e.scale * birth * grudge;
     v.group.scale.set(s * pulse, s * (1 + swell * 0.2), s * pulse);
     // walk cycle on named limbs
     const walk = Math.sin(this.time * 9 + e.id) * Math.min(1, Math.hypot(b.vx, b.vz) / 2) * 0.5;

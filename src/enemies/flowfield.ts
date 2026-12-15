@@ -177,7 +177,9 @@ export class FlowField {
         const nc = ci + dc, nr = ri + dr;
         if (nc < 0 || nr < 0 || nc >= this.W || nr >= this.D) continue;
         const n = nc + nr * this.W;
-        if (parent[n] >= 0) continue;
+        // Escape from a safety margin must not cut back across the hazard itself.
+        if (parent[n] >= 0 || this.avoided[n]) continue;
+        if (dc && dr && (this.avoided[nc + ri * this.W] || this.avoided[ci + nr * this.W])) continue;
         parent[n] = i;
         queue.push(n);
       }

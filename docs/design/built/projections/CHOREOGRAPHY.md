@@ -9,17 +9,17 @@ The table describes hostile patterns only. The latest rehearsal takes priority o
 | doubt | Watches, weaves, steps back, fixes a yellow lane. | An actual body-contact charge, no retarget. Sidestep; attack in recovery. |
 | critic | Orbits just outside reach and stops to wind up its quill. | One lob at the position fixed on the tell. Move laterally or block it. |
 | panic | Rushes, brakes and swells in three pulses. The blast radius is visible. | Explodes where it planted itself. Retreat before the last pulse, or use water to calm it. |
-| autopilot | Visits a rectangle adapted to the room. When something crosses its next stretch, shows a lane from its actual position. | Runs one fixed stretch, stops at blocked or unstandable ground and changes corner. Pass between lanes. |
+| autopilot | Patrols a rectangle even without a target and rolls through the wind-up. | Dashes along the marked lane, then turns immediately instead of waiting. Blocked corners are skipped. |
 | craving | Drifts through cover; dust converges on its moving centre. | For 2.85 s after a 0.35 s warning, pulls within four blocks, increasingly strongly nearby. Loose hearts and parts drift too. Keep moving away to avoid contact. |
 | impulse | Crouches, fixes its landing ring and checks the approach for a wall. | A ballistic leap and impact ring, without steering. Step off the mark or put up cover before take-off. |
 | avoidance | Keeps its hidden omen and safe lateral reappearance. Eye glow starts with a fixed shot aim. | One lob per visible cycle, not at your new position. Shoot into the peek or use cover. |
 | procrastination | Slow crossing steps, then a short feint and a planted tell. | One short body-charge. On-hit splitting is unchanged; follow up during the stop. |
 | distraction | Low flight that changes height; on stopping it marks the vector for its next dart. | One committed dart, then a quiet beat. Sidestep the mark rather than following its orbit. |
 | undertow | Drifts back toward a safe central area. Marks a short cross section of one axis. | Wave travels only down that corridor, stopping at cover. Leave it sideways or time a jump. |
-| rumination | Loops around a remembered origin at floor level; phases horizontally, but cannot strike out of solid stone. | Two warnings trace the same fixed ray while it holds its origin. Cross the lane only between pulses. |
-| scarcity | Picks up one key or other valid prize, using the existing theft rules. | Retreats along standable ground; can be intercepted and stops when the pursuer is far. Avoid chasing it over lava. |
-| resentment | Advances at a slight angle; place-dependent trail marks are spaced apart. | Short slowing footprints; it pauses to grow if left undisturbed. Take an adjacent route or interrupt the growth. |
-| gloom | Hangs close to the ceiling using normal hover constraints, drifts from side to side. | Marks one future drip at a time; it does not follow. Step out of the ring. |
+| rumination | Hovers and orbits its moving target, phasing through cover in the dungeon. | The same clipped line strikes twice from its original mark while the body keeps moving. Step away from the first line. |
+| scarcity | Gathers loose keys, bombs, hearts, parts and flasks, then flees. | Consumes the oldest prize every three seconds. Release or convert it to recover what remains. |
+| resentment | Advances at a slight angle and leaves short slowing footprints. | Grows by 20% every three undisturbed seconds up to the existing double-base limit. Interrupt its wind-up. |
+| gloom | Hovers and drifts near the ceiling. | Four falling drops in staggered succession where space allows. Leave the marked cluster. |
 | second-guessing | Feints one way and then the other; only the yellow lane is a commitment. | The short contact dash uses the last fixed direction. Bait the two feints, then dodge. |
 | alarm | Brakes on proximity, flashes twice. | The original bell can pass one full fuse to local hostile Panics/Alarms with clear sight. Relays cannot relay again. Spread the group out. |
 | backlog | Collects exposed room blocks into a growing ring of visible debris. | Keeps its alternating crate throws. Each stolen block adds one attached cube (16 maximum, one instanced draw); the movement hull stays small enough to navigate. |
@@ -48,3 +48,5 @@ The table describes hostile patterns only. The latest rehearsal takes priority o
 | procrastination-c | Points toward a short exit and darts away from the player, not toward them. | Brief fixed escape to standable ground followed by a stop; corner or intercept it. |
 
 Rooms, pickups, item drops, tiers, generation, save format and allied combat use their existing systems. New state is ephemeral per actor. No new art from the concept project is bundled. Prior partial cards and art concepts are not promises of untested mechanics.
+
+Ground navigation (#955): collisions check for lava below the edge of a ledge down to the deepest room pool, stopping at solid footing. A bridge remains passable. Ordinary hops cannot bypass the check; committed leaps and vaults can cross a trench to a safe landing. The rule does not turn lava into a floor or grant immunity.

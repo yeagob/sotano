@@ -176,7 +176,7 @@ export interface EnemyCtx {
   /** A uniform draw in [0, 1) from the run's enemy decisions stream (`stream('ai')`, RNG.md): the only randomness a
    *  behaviour may use. */
   draw(): number;
-  /** The nearest loose key, bomb or heart in its room (within 14 blocks), as a point to walk to. */
+  /** The nearest loose prize in its room, as a point to walk to. */
   prize(e: Enemy): TargetView | null;
   /** Takes the nearest loose prize within reach of the enemy; it carries it. True if one was taken. */
   steal(e: Enemy): boolean;
