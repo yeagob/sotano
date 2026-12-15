@@ -4,7 +4,6 @@ import { defineItem, hook } from '../../items/types';
 export default defineItem({
   id: 'acceptance',
   name: 'Acceptance',
-  hideVisibleCredit: true,
   description: 'When you learn to want what you already have, happiness is no longer somewhere else.',
   effect: 'Your own bomb and thrown-block explosions no longer damage you. +1 heart container.',
   hideVisibleCredit: true,
