@@ -1,3 +1,4 @@
+import { phrase, lane } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -29,7 +30,10 @@ export default defineEnemy({
   minFloor: 7,
   maxFloor: 8,
   drops: { bomb: 0.1, heart: 0.05 },
-  behaviour: arc,
+  behaviour: phrase('static-snap', arc, {
+    reach: 4.7, tell: 0.36, recover: 2.25, move: 'cross', queued: true,
+    action(e, ctx, { t }, lead) { lane(e, ctx, t, lead, ctx.dist(e, { ...t, id: -1 }) + 0.2, 4, 0.22, 0.15, 0.8); }
+  }),
   model: [
     { size: [4 * TX, 6 * TX, 4 * TX], pos: [0, 3 * TX, 0], color: pal('husk.panic.dark'), name: 'body' },
     { size: [2 * TX, 4 * TX, 2 * TX], pos: [0, 8 * TX, 0], color: pal('husk.panic.base') },

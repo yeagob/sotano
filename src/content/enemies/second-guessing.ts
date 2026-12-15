@@ -1,3 +1,4 @@
+import { commitment } from '../../enemies/commitment';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX } from '../../enemies/types';
@@ -14,7 +15,7 @@ export default defineEnemy({
   minFloor: 3,
   maxFloor: 7,
   drops: { heart: 0.1, key: 0.05, bomb: 0.06 },
-  behaviour: chase({ lunge: 1.5, hesitate: { every: 1.2, pause: 0.8 }, reach: 0.5 }),
+  behaviour: commitment('hesitate-twice', chase({ lunge: 1.5, hesitate: { every: 1.2, pause: 0.8 }, reach: 0.5 })),
   elements: { water: { path: 'avoid', speed: 0.35 } },
   model: [
     { size: [10 * TX, 4 * TX, 8 * TX], pos: [0, 2 * TX, -1 * TX], color: pal('husk.doubt.dark') },

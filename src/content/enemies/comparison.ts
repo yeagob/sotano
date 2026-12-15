@@ -1,3 +1,4 @@
+import { phrase, lane } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -33,7 +34,10 @@ export default defineEnemy({
   maxFloor: 6,
   drops: { heart: 0.08 },
   elements: { water: { path: 'avoid', speed: 0.4 } },
-  behaviour: keep,
+  behaviour: phrase('always-ahead', keep, {
+    reach: 7.5, tell: 0.64, recover: 1.45, move: 'orbit', queued: true,
+    action(e, ctx, { t }, lead) { lane(e, ctx, t, lead, 7.5, 4, 0.19); }
+  }),
   model: [
     { size: [6 * TX, 28 * TX, 2 * TX], pos: [0, 14 * TX, 0], color: pal('mat.obsidian.dark'), name: 'body' },
     { size: [6 * TX, 2 * TX, 3 * TX], pos: [0, 28 * TX, 0], color: pal('mat.obsidian.hi') },

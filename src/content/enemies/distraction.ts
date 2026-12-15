@@ -1,3 +1,4 @@
+import { clearLine, lane } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { wobble } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -21,7 +22,8 @@ export const flit: Behaviour = {
   update(e: Enemy, ctx: EnemyCtx) {
     const foe = ctx.target(e);
     const t = foe ?? (e.faction === 'self' ? ctx.near(e) : null);
-    e.hover = FLIT_HEIGHT;
+    const locked = e.faction === 'projection' && e.def === 'distraction';
+    e.hover = locked ? FLIT_HEIGHT + 0.3 * Math.sin(e.timer * 4.3) : FLIT_HEIGHT;
     e.timer -= ctx.dt;
     if (e.state === 'windup') {
       e.wishX = 0; e.wishZ = 0; e.armed = false;
@@ -29,9 +31,8 @@ export const flit: Behaviour = {
       if (e.timer > 0) return;
       const d = foe ? ctx.dist(e, foe) : 0;
       if (!foe || d < 0.01) { e.state = 'move'; e.timer = 1.2; e.pulse = 0; return; }
-      const [dx, dz] = [foe.x - e.body.x, foe.z - e.body.z];
-      e.aimX = dx / d; e.aimZ = dz / d;
-      e.state = 'dart'; e.timer = Math.min(1.2, (d + 1) / (e.speed * DART_SPEED)); e.armed = true;
+      if (!locked) { e.aimX = (foe.x - e.body.x) / d; e.aimZ = (foe.z - e.body.z) / d; }
+      e.state = 'dart'; e.timer = Math.min(1.2, (locked ? Math.min(5, d + 1) : d + 1) / (e.speed * DART_SPEED)); e.armed = true;
       return;
     }
     if (e.state === 'dart') {
@@ -48,6 +49,12 @@ export const flit: Behaviour = {
     e.clock += ctx.dt;
     if (e.timer <= 0) { e.timer = 1.2; e.seq++; }
     if (foe && e.clock >= DART_EVERY && ctx.dist(e, foe) < 9) {
+      if (locked) {
+        if (!clearLine(ctx, e.body, foe)) { e.clock = 2.77; return; }
+        const b = e.body, d = Math.hypot(foe.x - b.x, foe.z - b.z) || 1;
+        e.aimX = (foe.x - b.x) / d; e.aimZ = (foe.z - b.z) / d;
+        lane(e, ctx, foe, WINDUP, Math.min(5, d + 1), 0);
+      }
       e.state = 'windup'; e.timer = WINDUP; e.clock = 0;
       ctx.cue(e, 'windup');
       return;

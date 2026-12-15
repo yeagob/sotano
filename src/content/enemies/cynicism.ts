@@ -1,3 +1,4 @@
+import { phrase, field } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -32,7 +33,13 @@ export default defineEnemy({
   minFloor: 9,
   maxFloor: 9,
   drops: { heart: 0.08, bomb: 0.06 },
-  behaviour: drain,
+  behaviour: phrase('closing-window', drain, {
+    reach: 6, tell: 0.7, recover: 2.1, move: 'retreat', queued: true,
+    action(e, ctx, { t }, lead) {
+      const b = e.body, x = b.x + (t.x - b.x) * 0.62, z = b.z + (t.z - b.z) * 0.62;
+      if (ctx.safe(e, x, b.y + 0.02, z)) field(e, ctx, x, z, lead, 1.8, 'mute', 1.6);
+    }
+  }),
   model: [
     { size: [8 * TX, 16 * TX, 8 * TX], pos: [0, 8 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [10 * TX, 2 * TX, 10 * TX], pos: [0, 17 * TX, 0], color: pal('husk.doubt.hi') },

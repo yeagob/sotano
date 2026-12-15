@@ -1,3 +1,4 @@
+import { grudgeTrail } from '../../enemies/variations';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { birthHp, defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -38,7 +39,7 @@ export default defineEnemy({
   minFloor: 3,
   maxFloor: 4,
   drops: { heart: 0.1 },
-  behaviour: grudge,
+  behaviour: grudgeTrail(grudge),
   model: [
     { size: [10 * TX, 12 * TX, 8 * TX], pos: [0, 8 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [10 * TX, 2 * TX, 8 * TX], pos: [0, 14 * TX, 0], color: pal('husk.doubt.hi') },

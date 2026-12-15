@@ -1,3 +1,4 @@
+import { phrase, field } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -29,7 +30,14 @@ export default defineEnemy({
   maxFloor: 9,
   drops: { heart: 0.1, key: 0.06 },
   elements: { water: { path: 'cross', speed: 0.7 } },
-  behaviour: freeze,
+  behaviour: phrase('numb-circle', freeze, {
+    reach: 4.8, tell: 0.83, recover: 2.9, move: 'approach', queued: true,
+    action(e, ctx, _, lead) {
+      const { x, z } = e.body;
+      field(e, ctx, x, z, lead, 2.4, 'slow', 1.4, 0, 0.85);
+      field(e, ctx, x, z, lead + 0.6, 4.2, 'slow', 1.05, 0, 0.6);
+    }
+  }),
   model: [
     { size: [12 * TX, 24 * TX, 10 * TX], pos: [0, 12 * TX, 0], color: pal('paper.dark'), name: 'body' },
     { size: [13 * TX, 3 * TX, 11 * TX], pos: [0, 24 * TX, 0], color: pal('cold.rim') },

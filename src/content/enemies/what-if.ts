@@ -1,11 +1,13 @@
+import { rewinds } from '../../enemies/variations';
 import { pal } from '../palette';
 import { phase } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
+const drift = phase({ hover: 1.2, speed: 0.9 });
 const replay: Behaviour = {
   name: 'replay',
   update(e: Enemy, ctx: EnemyCtx) {
-    phase({ hover: 1.2, speed: 0.9 }).update(e, ctx);
+    drift.update(e, ctx);
     e.clock += ctx.dt;
     const t = ctx.target(e);
     if (e.clock >= 4 && t) {
@@ -27,7 +29,7 @@ export default defineEnemy({
   minFloor: 9,
   maxFloor: 9,
   drops: { heart: 0.08, key: 0.06 },
-  behaviour: replay,
+  behaviour: rewinds(replay),
   model: [
     { size: [10 * TX, 20 * TX, 8 * TX], pos: [0, 10 * TX, 0], color: pal('paper.dark'), name: 'body' },
     { size: [8 * TX, 6 * TX, 6 * TX], pos: [0, 22 * TX, 0], color: pal('paper.hi') },

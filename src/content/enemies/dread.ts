@@ -1,3 +1,4 @@
+import { phrase, ring } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { emitter } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -18,7 +19,14 @@ export default defineEnemy({
   minFloor: 6,
   maxFloor: 9,
   drops: { heart: 0.08, key: 0.05 },
-  behaviour: emitter({ every: 3, shot: pulse }),
+  behaviour: phrase('false-then-real', emitter({ every: 3, shot: pulse }), {
+    reach: 8, tell: 1.1, recover: 2.05, move: 'stand', tellShape: 'double', queued: true,
+    action(e, ctx, _, lead) {
+      // The first glow is short and stays close. Only the second announced ring expands.
+      ring(e, ctx, e.body.x, e.body.z, lead * 0.35, 0.7, 0, 0, 0.14);
+      ring(e, ctx, e.body.x, e.body.z, lead, 0.8, 5, 8, 0.92, 1.2);
+    }
+  }),
   model: [
     { size: [12 * TX, 12 * TX, 12 * TX], pos: [0, 8 * TX, 0], color: pal('husk.panic.dark'), name: 'body' },
     { size: [16 * TX, TX, 16 * TX], pos: [0, 2 * TX, 0], color: pal('husk.panic.base') },

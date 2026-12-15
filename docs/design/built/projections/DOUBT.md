@@ -14,9 +14,9 @@ All floors: the roster gives it no range. Code: [doubt.ts](../../../../src/conte
 
 ## How it moves and attacks
 
-- It walks at you. Every 1.4 seconds it stops for half a second to reconsider. That pause is the window to move or act.
-- Within 1.5 blocks it reaches for you for half a second (a visible pulse), then it presses. Its touch does 4 damage.
-- Within 2.2 blocks it lunges, moving faster.
+- It approaches in an uneven sway. Within 4.5 blocks it can recoil diagonally for a beat, alternating shoulders between attempts.
+- It picks a supported lane and warns for 0.72 seconds. Sidestep now: the lane stays fixed. A block, missing footing or an avoided hazard can stop the charge.
+- Only contact during its 0.6-second charge hurts (4 base damage). The line itself never hurts. Afterward it rests for 0.85 seconds.
 - It breaks the softest blocks in its way.
 
 ## How the player answers it

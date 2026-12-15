@@ -1,3 +1,4 @@
+import { phrase, field, clearLine } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { emitter } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -22,7 +23,15 @@ export default defineEnemy({
   maxFloor: 6,
   drops: { heart: 0.08, key: 0.05 },
   elements: { water: { path: 'avoid' } },
-  behaviour: emitter({ every: 3, shot: note }),
+  behaviour: phrase('margin-note', emitter({ every: 3, shot: note }), {
+    reach: 9, tell: 0.55, recover: 2.3, move: 'stand', queued: true,
+    afterTell(e, ctx, { t }) { if (clearLine(ctx, e.body, t)) ctx.shootAt(e, t.x, t.y + 0.45, t.z); },
+    action(e, ctx, { t, side }, lead) {
+      const b = e.body, dx = t.x - b.x, dz = t.z - b.z, d = Math.hypot(dx, dz) || 1;
+      const x = t.x - side * dz / d * 1.35, z = t.z + side * dx / d * 1.35;
+      if (ctx.safe(e, x, b.y + 0.02, z)) field(e, ctx, x, z, lead, 1.05, 'slow', 2.6);
+    }
+  }),
   model: [
     { size: [8 * TX, 28 * TX, 3 * TX], pos: [0, 14 * TX, 0], color: pal('paper.base'), name: 'body' },
     { size: [8 * TX, 2 * TX, 3 * TX], pos: [0, 29 * TX, 0], color: pal('paper.hi') },

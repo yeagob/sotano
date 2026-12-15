@@ -17,7 +17,7 @@ export default defineEnemy({
   cost: 2,
   minFloor: 1,
   drops: { bomb: 0.25, heart: 0.05 },
-  behaviour: burst({ trigger: 2.2, fuse: 0.9, radius: 2.2, rush: 1.4 }),
+  behaviour: burst({ trigger: 2.2, fuse: 0.9, radius: 2.2, rush: 1.4, planted: true }),
   // an alarm that rings when nothing is on fire: water (feeling it) calms it down for a while, even
   // mid-swell; real fire is what it was always waiting for, and it goes off at once
   elements: {

@@ -1,3 +1,4 @@
+import { phrase, lane } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { emitter } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -22,7 +23,15 @@ export default defineEnemy({
   minFloor: 5,
   maxFloor: 6,
   drops: { heart: 0.06, bomb: 0.06 },
-  behaviour: emitter({ every: 2.2, shot: rule }),
+  behaviour: phrase('fixed-rule', emitter({ every: 2.2, shot: rule }), {
+    reach: 8.5, tell: 0.65, recover: 1.4, move: 'stand', queued: true,
+    action(e, ctx, { t, seq }, lead) {
+      const b = e.body;
+      const aim = seq % 2 ? { x: b.x, y: b.y, z: b.z + (Math.sign(t.z - b.z) || 1) }
+        : { x: b.x + (Math.sign(t.x - b.x) || 1), y: b.y, z: b.z };
+      lane(e, ctx, aim, lead, 8.5, 4);
+    }
+  }),
   model: [
     { size: [4 * TX, 14 * TX, 3 * TX], pos: [0, 7 * TX, 0], color: pal('paper.dark'), name: 'body' },
     { size: [8 * TX, 2 * TX, 3 * TX], pos: [0, 13 * TX, 0], color: pal('paper.base') },

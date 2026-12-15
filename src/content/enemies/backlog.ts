@@ -1,3 +1,4 @@
+import { twoCrates } from '../../enemies/variations';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -35,7 +36,7 @@ export default defineEnemy({
   minFloor: 5,
   maxFloor: 9,
   drops: { bomb: 0.2, key: 0.1, heart: 0.1 },
-  behaviour: throwCrate,
+  behaviour: twoCrates(throwCrate),
   model: [
     { size: [10 * TX, 10 * TX, 10 * TX], pos: [0, 5 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [10 * TX, 10 * TX, 10 * TX], pos: [1 * TX, 15 * TX, 0], color: pal('mat.crate.dark') },
