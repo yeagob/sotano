@@ -7,6 +7,7 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Table of Contents
 
 - [Unreleased](#unreleased)
+- [0.5.3-beta.f2 · 2026-12-15](#053-betaf2--2026-12-15)
 - [0.5.3-beta.f1 · 2026-12-14](#053-betaf1--2026-12-14)
 - [0.5.3-beta · 2026-12-14](#053-beta--2026-12-14)
 - [0.5.2-beta · 2026-12-12](#052-beta--2026-12-12)
@@ -69,6 +70,17 @@ Changes to the tutorial and to the book are listed without their content, so not
 ## Unreleased
 
 Pending changes live as fragments in [docs/changelog.d/](docs/changelog.d/), one file per issue. A release merges them into a version section below (`npm run changelog:release -- <version>`).
+
+## 0.5.3-beta.f2 · 2026-12-15
+
+### #957 — Keep newly generated dungeon floors from setting wooden blocks alight
+
+- Wooden blocks touching a face of a generated fire or lava source are now ordinary stone in new runs. Fire still spreads as before during play.
+- Existing runs keep their original generation so Continue does not lose progress.
+
+#### Deployment notes
+
+No deployment action required.
 
 ## 0.5.3-beta.f1 · 2026-12-14
 

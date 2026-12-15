@@ -1,0 +1,33 @@
+import { expect, test } from 'vitest';
+import { CATCH_LEVEL, EL_FIRE, EL_LAVA, EL_WATER, SOURCE } from '../src/content/elements';
+import { MAT } from '../src/content/materials';
+import { protectGeneratedWood } from '../src/world/floor';
+import { VoxelWorld } from '../src/world/world';
+
+test('initial heat protects face-neighbour wood only, without modifying elements or the play log', () => {
+  const w = new VoxelWorld(7, 7, 7);
+  const wood = (x: number, y: number, z: number, m: number = MAT.rootbark) => w.writeBlock(w.idx(x, y, z), m);
+  const el = (x: number, y: number, z: number, kind: number, level = SOURCE) => { w.elem[w.idx(x, y, z)] = (kind << 6) | level; };
+  el(1, 2, 1, EL_FIRE);
+  el(4, 1, 4, EL_LAVA);
+  el(6, 2, 2, EL_WATER);
+  el(0, 2, 5, EL_FIRE, CATCH_LEVEL);
+  wood(1, 2, 2); wood(4, 2, 4, MAT.log); wood(2, 2, 2); wood(5, 2, 2);
+  wood(6, 1, 2); wood(0, 2, 6); wood(1, 3, 1, MAT.leaves);
+  wood(0, 2, 1);
+  w.enableLog();
+  wood(0, 2, 1, MAT.crate);
+  const elements = w.elem.slice();
+  w.generate(() => protectGeneratedWood(w, 2, 3));
+  expect(w.get(1, 2, 2)).toBe(MAT.stone);
+  expect(w.get(4, 2, 4)).toBe(MAT.stone);
+  expect(w.get(2, 2, 2)).toBe(MAT.rootbark);
+  expect(w.get(5, 2, 2)).toBe(MAT.rootbark);
+  expect(w.get(6, 1, 2)).toBe(MAT.rootbark);
+  expect(w.get(0, 2, 6)).toBe(MAT.rootbark);
+  expect(w.get(1, 3, 1)).toBe(MAT.leaves);
+  expect(w.get(0, 2, 1)).toBe(MAT.crate);
+  expect(w.generatedAt(w.idx(0, 2, 1))).toBe(MAT.stone);
+  expect(w.loggedCells()).toEqual([[w.idx(0, 2, 1), MAT.crate]]);
+  expect(w.elem).toEqual(elements);
+});
