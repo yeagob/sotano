@@ -45,6 +45,7 @@ const WORD_FIELDS: { key: keyof Omit<Words, 'messages'>; label: string; where: s
 const STAT_NAMES = Object.keys(BASE_STATS) as StatName[];
 const LAYERS: StatLayer[] = ['add', 'mul', 'final'];
 const PATHS: readonly ChakraId[] = CHAKRAS;
+const BODIES = ['body', 'mind', 'emotion', 'will'] as const;
 const PATH_LABEL = Object.fromEntries(CHAKRAS.map(c => [c, `${CHAKRA_LOOK[c].glyph} ${EN.messages[`chakra.${c}`]}`])) as Record<ChakraId, string>;
 
 // ── state ──
@@ -99,7 +100,7 @@ function previewDef(p: Practice): ItemDef {
   if (p.hasStats && p.stats) def.stats = p.stats;
   if (p.copyStats) def.copyStats = p.copyStats;
   if (p.stack && base.stack) def.stack = { max: p.stack.max, stats: p.stack.stats };
-  if (p.path) def.tags = [p.path, ...(base.tags ?? []).filter(t => !isChakra(t))];
+  if (p.path) def.tags = [p.path, ...p.tags.filter(t => !isChakra(t))];
   return def;
 }
 
@@ -242,6 +243,7 @@ function renderCenter() {
     el('span', { class: 'ro', title: 'Read only here: the pools and their weights change what every seed builds (sotano-items rule 19).' }, 'Pools ', el('b', {}, pools)),
     el('label', { class: 'inline' }, 'Path ', el('select', { onchange: (e: Event) => { const v = (e.target as HTMLSelectElement).value as ChakraId; change(() => { p.path = v; }); } },
       ...PATHS.map(c => el('option', { value: c, selected: p.path === c }, PATH_LABEL[c])))),
+    el('span', {}, 'Body ', ...BODIES.map(body => el('label', { class: 'inline' }, el('input', { type: 'checkbox', checked: p.tags.includes(body), onchange: (e: Event) => { const checked = (e.target as HTMLInputElement).checked; change(() => { p.tags = checked ? [...p.tags, body] : p.tags.filter(t => t !== body); }); } }), body))),
     p.rarity ? el('span', {}, 'Rarity ', el('b', {}, p.rarity)) : undefined,
   ));
   checksBox = el('div');
@@ -615,6 +617,7 @@ function changeOf(id: string) {
     if (Object.keys(w).length) out[lang] = w;
   }
   if (a.path !== b.path) out.path = b.path;
+  if (JSON.stringify(a.tags.filter(t => BODIES.includes(t as typeof BODIES[number]))) !== JSON.stringify(b.tags.filter(t => BODIES.includes(t as typeof BODIES[number])))) out.bodies = b.tags.filter(t => BODIES.includes(t as typeof BODIES[number]));
   if (JSON.stringify(a.stats) !== JSON.stringify(b.stats)) out.stats = b.stats;
   if (JSON.stringify(a.copyStats) !== JSON.stringify(b.copyStats)) out.copyStats = b.copyStats;
   if (JSON.stringify(a.stack) !== JSON.stringify(b.stack)) out.stack = b.stack;
@@ -696,6 +699,8 @@ async function headSummary(): Promise<{ ids: string[]; names: string[]; numbers:
     (p.copyStats ?? []).forEach((l, i) => cmp(a.copyStats?.[i], l, `copy ${i + 1}`));
     cmp(a.stack?.stats, p.stack?.stats, 'stack');
     if (a.stack && p.stack && a.stack.max !== p.stack.max) nums.push(`stack max: ${a.stack.max} → ${p.stack.max}`);
+    if (a.path !== p.path) words.push(`path: ${a.path} → ${p.path}`);
+    if (JSON.stringify(a.tags.filter(t => BODIES.includes(t as typeof BODIES[number]))) !== JSON.stringify(p.tags.filter(t => BODIES.includes(t as typeof BODIES[number])))) words.push(`bodies: ${a.tags.filter(t => BODIES.includes(t as typeof BODIES[number])).join(', ') || 'none'} → ${p.tags.filter(t => BODIES.includes(t as typeof BODIES[number])).join(', ') || 'none'}`);
     if (!words.length && !nums.length) continue;
     if (nums.length) numbers = true;
     ids.push(p.id);
