@@ -100,8 +100,13 @@ describe('Affirmation during a real multi-shot volley (#948)', () => {
     intents.fire(spec, new THREE.Vector3(0.5, 0.5, 0.5), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
     for (let i = 0; i < 30; i++) intents.update(1 / 60);
     expect(zeroNormals).toBeGreaterThan(0);
+    // Two shots can share one source; after the first takes x=2, the other is refused.
+    expect(placed.sort()).toEqual(['2,0,0', '3,0,0']);
+    // The next independent shot may copy the nearest copy into x=1.
+    intents.fire(shot(), new THREE.Vector3(0.5, 0.5, 0.5), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
+    for (let i = 0; i < 30; i++) intents.update(1 / 60);
     expect(placed.sort()).toEqual(['1,0,0', '2,0,0', '3,0,0']);
-    // Another independent shot is still allowed but a copy inside x < 1 is correctly refused.
+    // A further shot cannot place inside x < 1 (the simulated body/wall).
     intents.fire(shot(), new THREE.Vector3(0.5, 0.5, 0.5), new THREE.Vector3(1, 0, 0), new THREE.Vector3());
     for (let i = 0; i < 30; i++) intents.update(1 / 60);
     expect(placed).toHaveLength(3);
