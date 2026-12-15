@@ -51,6 +51,16 @@ describe('Optional burdens', () => {
     expect(saves).toBe(1);
     expect(intentFromStats(stats.all, 'negative').mining).toBeCloseTo(1.05);
   });
+  it('#804 Keeping Up Appearances changes only its stated stats', () => {
+    const { inv, stats } = rig();
+    inv.gain('keeping-up');
+    expect(stats.all).toEqual({ ...BASE_STATS, maxHearts: BASE_STATS.maxHearts + -1 });
+    stats.add({ stat: 'maxHearts', layer: 'add', value: -2, source: 'test' });
+    expect(stats.get('maxHearts')).toBe(1);
+    const continued = rig();
+    continued.inv.restore(inv.serialize());
+    expect(continued.stats.get('maxHearts')).toBe(2);
+  });
   it('Doom Scrolling alters mining only, including after Continue', () => {
     const { inv, stats } = rig();
     inv.gain('doom-scrolling');

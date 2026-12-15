@@ -1217,6 +1217,8 @@ const messages = {
   'teach.kundalini.lesson': 'Growth is not one part of you racing ahead: it is every part being met in turn, the body, the feelings, the will, the heart, the voice, the sight and what lies beyond them. Here, open each of the seven chakras once, and the serpent climbs through all of them.',
   'teach.doom-scrolling.quote': "The page has no bottom. The stone hardly moves.",
   'teach.doom-scrolling.lesson': "Before scrolling again, ask what you came looking for. If you have found it, you can stop.",
+  'teach.keeping-up.quote': "A mask takes room in your heart.",
+  'teach.keeping-up.lesson': "When you feel you have to impress someone, try telling them one small, honest thing instead.",
   'teach.walk-slow.quote': 'The most revolutionary act you can carry out is to walk slowly.',
   'teach.prescience.quote': 'What you have seen once from above, you never walk blind again.',
   'teach.prescience.lesson': 'Before you set out, picture the whole way: where it starts, where it turns, what waits on it. A map held in the mind makes the first step lighter. Here, every floor shows all of its rooms, and where its practices lie.',

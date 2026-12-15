@@ -1213,6 +1213,8 @@ export const ES: Catalog = {
     'teach.kundalini.lesson': 'Crecer no es que una parte de ti corra por delante: es atender a cada parte por turno, el cuerpo, lo que sientes, la voluntad, el corazón, la voz, la mirada y lo que hay más allá. Aquí, abre una vez cada uno de los siete chakras y la serpiente sube por todos ellos.',
     'teach.doom-scrolling.quote': "La página no tiene fondo. La piedra apenas se mueve.",
     'teach.doom-scrolling.lesson': "Antes de deslizar el dedo otra vez, recuerda qué buscabas. Si ya lo encontraste, puedes parar.",
+    'teach.keeping-up.quote': "Una máscara ocupa espacio en tu corazón.",
+    'teach.keeping-up.lesson': "Cuando sientas que tienes que impresionar a alguien, prueba a contarle algo pequeño y sincero.",
     'teach.walk-slow.quote': 'El acto más revolucionario que puedes llevar a cabo es caminar despacio.',
     'teach.prescience.quote': 'Lo que has visto una vez desde arriba ya no lo caminas a ciegas.',
     'teach.prescience.lesson': 'Antes de salir, imagina el camino entero: dónde empieza, dónde gira, qué espera en él. Un mapa en la mente aligera el primer paso. Aquí, cada piso muestra todas sus salas y dónde están sus prácticas.',
@@ -1915,6 +1917,12 @@ export const ES: Catalog = {
         description: "La página no tiene fondo. La piedra apenas se mueve.",
         effect: "Excavación ×0,3 durante esta partida.",
         inspiredBy: 'The Roots · Santiago Dopazo (#802)',
+      },
+      'keeping-up': {
+        name: "Querer aparentar",
+        description: "Una máscara ocupa espacio en tu corazón.",
+        effect: "Pierdes un contenedor de corazón durante esta partida. Siempre te queda al menos uno.",
+        inspiredBy: 'The Roots · Santiago Dopazo (#804)',
       },
       'walk-slow': {
         name: 'Camina Despacio',

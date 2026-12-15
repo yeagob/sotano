@@ -138,6 +138,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   tummo: { how: 'adapted', damage: 1.5 },
   visualization: C,
   'doom-scrolling': S('world'),
+  'keeping-up': S('defence'),
   'walk-slow': S('miracle'),
   'wall-slide': S('world'),
   'wall-jump': S('world'),

@@ -17,6 +17,7 @@ export const PRACTICE_ORDER = [
   'triangulation', 'triple-jump', 'tummo', 'visualization', 'walk-slow', 'wall-jump', 'wall-slide',
   'waymark',
   'doom-scrolling',
+  'keeping-up',
 ] as const;
 
 const PRACTICE_NUMBERS: ReadonlyMap<string, number> = new Map(PRACTICE_ORDER.map((id, i) => [id, i + 1]));
