@@ -90,6 +90,8 @@ export class Inventory {
     return true;
   }
 
+  private escort?: ItemDef;
+  get companion() { return this.escort; }
   get items(): readonly ItemInstance[] { return this.held; }
   get synergiesActive(): readonly SynergyDef[] { return this.active; }
   /** How the player casts now: resolved on every rebuild (docs/architecture/WEAPONS.md §1). */
@@ -108,7 +110,9 @@ export class Inventory {
     const def = this.catalog.get(id);
     if (!def) { console.warn(`[items] unknown item "${id}"`); return null; }
     if (def.harmful && this.held.some(i => i.def.harmful)) return null;
+    if (def.companion && this.escort && this.escort.quality >= def.quality) return null;
     const before: Stats = { ...this.stats.all };
+    if (def.companion) this.held = this.held.filter(i => !i.def.companion);
     const wasActive = new Set(this.active.map(s => s.id));
     const instance: ItemInstance = { uid: this.nextUid++, def, stacks: 0 };
     this.held.push(instance);
@@ -155,6 +159,10 @@ export class Inventory {
       const def = this.catalog.get(id);
       if (!def) { console.warn(`[items] restore: unknown item "${id}" skipped`); continue; }
       if (def.harmful && this.held.some(i => i.def.harmful)) continue;
+      if (def.companion) {
+        if (this.held.some(i => i.def.companion && i.def.quality >= def.quality)) continue;
+        this.held = this.held.filter(i => !i.def.companion);
+      }
       const raw = typeof s === 'string' ? 0 : Math.floor(s.stacks);
       const stacks = Number.isFinite(raw) ? Math.min(def.stack?.max ?? 0, Math.max(0, raw)) : 0;
       this.held.push({ uid: this.nextUid++, def, stacks });
@@ -164,6 +172,7 @@ export class Inventory {
 
   /** Remove and reinstall every effect we own. Call after any change to items, or on a new bus. */
   rebuild() {
+    this.escort = this.held.find(i => i.def.companion)?.def;
     const bus = this.bus();
     // one pass per list for all of our sources (removing them one by one was quadratic in the items held)
     bus.offSources(this.installed);

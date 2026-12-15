@@ -29,6 +29,7 @@ import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb
 import { chakraNames, enemyText, itemText, materialName, partText } from '../i18n/content';
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
+import { fireCompanion } from './companion';
 import { updateComparison } from './comparison-burden';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
@@ -2229,6 +2230,12 @@ export class Game {
     this.bus.on('treeStory', { priority: 300, source, fn: p => this.achieved('treeStory', p) });
     this.bus.on('completionPart', { priority: 300, source, fn: p => this.achieved('completionPart', p) });
     this.bus.on('projectionConverted', { priority: 300, source, fn: p => this.achieved('projectionConverted', p) });
+    this.bus.on('projectionConverted', { priority: 310, source: 'companion', fn: p => {
+      if (this.sandbox || !this.keeper.live || !this.below) return;
+      const def = ENEMY_BY_ID.get(p.def);
+      if (!def || (def.kind ?? 'projection') !== 'projection') return;
+      this.bus.defer(() => this.welcomeCompanion('friendship'));
+    } });
     this.bus.on('projectionDestroyed', { priority: 300, source, fn: p => this.achieved('projectionDestroyed', p) });
     this.bus.on('synergyOn', { priority: 300, source, fn: p => {
       if (CHAKRAS.some(c => chakraSynergyId(c) === p.synergy)) this.hud.noteChakraUnlocked();
@@ -3615,6 +3622,13 @@ export class Game {
     this.weapon?.dispose();
     this.weaponId = id;
     this.weapon = createWeapon(id, this.scene, this.weaponHost);
+  }
+
+  private welcomeCompanion(id: string) {
+    const gain = this.inventory.gain(id);
+    if (!gain) return;
+    this.showGain(id, gain, false);
+    this.runSave?.request();
   }
 
   /** Gives an item (pedestal or console) with the full pickup feedback. */
@@ -7270,6 +7284,7 @@ export class Game {
     const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
     const from = castOrigin(p.eye, right, side, dir);
     this.intents.fire(ev.intent, from, dir, new THREE.Vector3(p.body.vx, 0, p.body.vz));
+    fireCompanion(this.inventory?.companion, this.intents, ev.intent, p.eye, dir, right);
     this.enemies.mirror(p.body.x, p.body.z, 16, dir.x, dir.y, dir.z);
     this.hands.fire(side);
     if (this.stats.all.twinCast >= 1) p.castSide = nextCastSide(side);
@@ -10354,7 +10369,7 @@ export class Game {
 
   private drawHands(dt: number, active: number) {
     const p = this.player, top = p.hand.length - 1, second = top === active ? top - 1 : top;
-    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand[second] ?? 0, p.chargeAt(active), p.chargeAt(second));
+    this.hands.update(dt, p.walkPhase, p.active ?? 0, p.hand[second] ?? 0, p.chargeAt(active), p.chargeAt(second), this.inventory?.companion);
   }
 
   private setViewDistance(far: number) {
@@ -11194,6 +11209,7 @@ export class Game {
     if(ev.cancelled)return;
     const b=this.player.body;
     this.egoIntents?.fire(ev.intent,from,dir,new THREE.Vector3(b.vx,0,b.vz));
+    if (this.egoIntents) fireCompanion(this.inventory?.companion, this.egoIntents, ev.intent, this.player.eye, dir, right);
     const side=this.castHand();
     this.hands.fire(side);
     if(this.stats.all.twinCast>=1)this.player.castSide=nextCastSide(side);

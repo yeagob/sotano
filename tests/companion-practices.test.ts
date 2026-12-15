@@ -111,3 +111,39 @@ describe('Apprenticeship', () => {
     expect(brew(a, 'positive', r.bus, 4, 5, 6).flask).toEqual({ potion: 'ember-tonic' });
   });
 });
+
+import { Vector3 } from 'three';
+import { fireCompanion } from '../src/game/companion';
+import { intentFromStats } from '../src/combat/intents';
+import type { IntentSpec } from '../src/game/events';
+import { isBoundToRun, isDuplicable, isRerollable } from '../src/items/pool';
+
+function checkEcho(id: string, speed: number, force: number, distance: number) {
+  const { inv } = rig([id]);
+  const d = inv.companion!;
+  expect(d.id).toBe(id);
+  expect(isBoundToRun(d)).toBe(true);
+  expect(isDuplicable(d)).toBe(false);
+  expect(isRerollable(d)).toBe(false);
+  expect(inv.gain(id)).toBeNull();
+  const next = rig([]);
+  next.inv.restore(inv.serialize());
+  expect(next.inv.companion?.id).toBe(id);
+  for (const polarity of ['negative', 'positive'] as const) {
+    const shot = intentFromStats({ ...BASE_STATS, shotSpeed: 1.6, range: 1.4, triad: 1, spiral: 1 }, polarity);
+    shot.volley = 3;
+    const shots: IntentSpec[] = [];
+    fireCompanion(next.inv.companion, { fire: s => { shots.push(s); } }, shot, new Vector3(), new Vector3(0,0,-1), new Vector3(1,0,0));
+    expect(shots).toHaveLength(1);
+    const echo = shots[0];
+    expect(echo.polarity).toBe(polarity);
+    expect(echo.damage).toBeCloseTo(shot.damage * force);
+    expect(echo.speed).toBeCloseTo(shot.speed * speed);
+    expect(echo.speed * echo.flight).toBeCloseTo(shot.speed * shot.flight * distance);
+    expect(echo.formation).toBeUndefined();
+    expect(echo.volley).toBe(1);
+  }
+}
+it('Friendship echoes one ordinary intention at one third speed, force and straight distance', () => {
+  checkEcho('friendship', 1/3, 1/3, 1/3);
+});

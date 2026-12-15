@@ -78,6 +78,8 @@ export class Hands {
   /** Isaac-style "hold up": both hands raise a new item for a moment after picking it up. */
   private holdT = 0;
   private holdItem: THREE.Sprite;
+  private companion?: THREE.Sprite;
+  private companionId?: string;
   private holdGlow: THREE.Sprite;
   /** Light gathering in the right palm while a weapon charges (Remember Breathing, One Clear Cut). */
   private chargeGlow: THREE.Sprite;
@@ -142,8 +144,22 @@ export class Hands {
   placed() { this.place = 1; }
 
   /** `held` = top of the hand (left), `second` = the one below it (right), 0 = none. */
-  update(dt: number, walkPhase: number, held: Carried | 0, second: Carried | 0 = 0, charge: CubeCharge = 0, chargeSecond: CubeCharge = 0) {
+  update(dt: number, walkPhase: number, held: Carried | 0, second: Carried | 0 = 0, charge: CubeCharge = 0, chargeSecond: CubeCharge = 0, escort?: ItemDef) {
     this.sparkTime += dt;
+    if (escort && this.companionId !== escort.id) {
+      this.companionId = escort.id;
+      if (!this.companion) {
+        this.companion = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
+        this.companion.scale.set(0.085, 0.085, 1);
+        this.scene.add(this.companion);
+      }
+      this.companion.material.map = iconTexture(escort);
+      this.companion.material.needsUpdate = true;
+    }
+    if (this.companion) {
+      this.companion.visible = !!escort && !this.holding;
+      this.companion.position.set(-Math.min(0.26, this.camera.aspect * 0.28), 0.07 + Math.sin(this.sparkTime * 3) * 0.012, -0.75);
+    }
     this.chargeGlow.visible = this.chargeK > 0;
     if (this.chargeK > 0) {
       const k = 0.08 + this.chargeK * 0.22;

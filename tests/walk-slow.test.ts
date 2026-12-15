@@ -247,7 +247,7 @@ describe('the practice Walk Slowly', () => {
     expect(Object.keys(def.pools)).toEqual(['unlock']);
     expect(isUnlockGift(def)).toBe(true);
     expect(isHandedOut(def)).toBe(true);
-    const fixed = ITEMS.filter(i => !i.harmful && isUnlockGift(i)).map(i => i.id);
+    const fixed = ITEMS.filter(i => !i.harmful && !i.companion && isUnlockGift(i)).map(i => i.id);
     expect(fixed).toEqual(['luciddream', 'walk-slow', 'kundalini']);
     const pools = new ItemPools(ITEMS);
     const rng = new RunRandom(1).fork('probe');

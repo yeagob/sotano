@@ -145,6 +145,7 @@ export const MIRROR_RULES: Readonly<Record<string, MirrorRule>> = {
   'anxious-eating': S('body'),
   'comparison-burden': S('foes'),
   'toxicity': S('life'),
+  'friendship': S('foes'),
   'walk-slow': S('miracle'),
   'wall-slide': S('world'),
   'wall-jump': S('world'),

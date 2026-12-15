@@ -1228,6 +1228,8 @@ export const ES: Catalog = {
     'teach.comparison-burden.lesson': "Lo que otra persona sabe hacer bien no te quita nada de lo que tú sabes hacer.",
     'teach.toxicity.quote': "Un anillo oscuro crece donde antes había calor.",
     'teach.toxicity.lesson': "A veces un día difícil salpica a los que te rodean. Haz una pausa y pregúntate qué necesita cuidado.",
+    'teach.friendship.quote': "Dos luces pueden compartir un camino.",
+    'teach.friendship.lesson': "Un amigo puede hacer que una tarea difícil pese menos solo con estar a tu lado.",
     'teach.walk-slow.quote': 'El acto más revolucionario que puedes llevar a cabo es caminar despacio.',
     'teach.prescience.quote': 'Lo que has visto una vez desde arriba ya no lo caminas a ciegas.',
     'teach.prescience.lesson': 'Antes de salir, imagina el camino entero: dónde empieza, dónde gira, qué espera en él. Un mapa en la mente aligera el primer paso. Aquí, cada piso muestra todas sus salas y dónde están sus prácticas.',
@@ -1972,6 +1974,12 @@ export const ES: Catalog = {
         description: "Un anillo oscuro crece donde antes había calor.",
         effect: "Aura de corazón negro (no se acumula). La comida daña en vez de curar. Las pociones funcionan y luego hacen medio corazón de daño. Puede ser mortal.",
         inspiredBy: 'The Roots · Santiago Dopazo (#805)',
+      },
+      'friendship': {
+        name: "Amistad",
+        description: "Dos luces pueden compartir un camino.",
+        effect: "Alíate con una proyección común para ganar compañía. Cada disparo normal recibe otro con un tercio de su velocidad, Fuerza y distancia en línea recta.",
+        inspiredBy: 'The Roots · Santiago Dopazo (#798)',
       },
       'walk-slow': {
         name: 'Camina Despacio',
