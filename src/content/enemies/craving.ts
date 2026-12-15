@@ -1,3 +1,4 @@
+import { phrase, owned } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -35,7 +36,15 @@ export default defineEnemy({
   minFloor: 1,
   maxFloor: 2,
   drops: { bomb: 0.1, key: 0.05 },
-  behaviour: craving,
+  behaviour: phrase('empty-bowl', craving, {
+    reach: 5, tell: 0.8, recover: 1.65, move: 'orbit',
+    queued: true,
+    action(e, ctx, _, lead) {
+      const { x, y, z } = e.body;
+      owned(e, ctx, { lead, live: 1.75, damage: 0, screened: true,
+        shape: { kind: 'pull', x, y, z, r: 4.5, force: 3 } });
+    }
+  }),
   model: [
     { size: [10 * TX, 6 * TX, 10 * TX], pos: [0, 4 * TX, 0], color: pal('husk.doubt.base'), name: 'body' },
     { size: [12 * TX, 2 * TX, 12 * TX], pos: [0, 8 * TX, 0], color: pal('husk.doubt.hi') },

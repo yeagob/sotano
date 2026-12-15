@@ -63,7 +63,7 @@ import { outerMapSlice, outerMapInk, outerMapSampleDue, outerMapNextSample, OUTE
 import { ROUND_MAP, roundHere, roundMapPixels, type RoundMap } from './round-map';
 import { LandingMenu } from './landing-menu';
 import { OptionPress, backdropBacksOut, backdropClosesScreen, backdropResumes, hoverRedraws } from './menu-pointer';
-import { recipeBook, recipeBookHtml } from './recipe-book';
+import { bindRecipeSearch, recipeBook, recipeBookHtml } from './recipe-book';
 import { isRecipeTab, neighboringRecipeTab, recipeKeyTarget, type RecipeTab } from './recipe-navigation';
 import { ITEMS } from '../content/items';
 import artOfNourishment from '../content/items/art-of-nourishment';
@@ -2036,6 +2036,7 @@ export class Hud {
         part: (kind, source) => iconDataUrl(PART_BY_ID.get(`${source}.${kind}`) ?? PROJECTION_PARTS.find(p => p.kind === kind)!, 3),
         container: () => hudIconUrl(HEART_HUD.red),
       }, activeDevice(), { nourishmentIcon: plant ? iconDataUrl(artOfNourishment, 3) : undefined, both: access.recipes && access.nourishment });
+      bindRecipeSearch(this.bookEl);
     }
   }
 

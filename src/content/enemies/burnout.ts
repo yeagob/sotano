@@ -1,3 +1,4 @@
+import { commitment } from '../../enemies/commitment';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -39,7 +40,7 @@ export default defineEnemy({
   maxFloor: 8,
   drops: { heart: 0.1, bomb: 0.08 },
   elements: { fire: { path: 'cross', harm: 0, speed: 1 }, lava: { path: 'avoid' } },
-  behaviour: burn,
+  behaviour: commitment('overheat', burn),
   model: [
     { size: [8 * TX, 10 * TX, 6 * TX], pos: [0, 6 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [6 * TX, 6 * TX, 6 * TX], pos: [0, 13 * TX, 0], color: pal('husk.doubt.base') },

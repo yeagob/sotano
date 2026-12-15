@@ -263,3 +263,11 @@ body.dev-touch .prescience-markers { gap: 4px; }
 #potion-effects:empty { display: none; }
 #potion-effects .active-potion, #potion-effects img { display: block; width: clamp(12px, 3vh, 24px); height: clamp(12px, 3vh, 24px); image-rendering: pixelated; }
 #potion-effects .active-potion { background: color-mix(in srgb, var(--ui-line) 55%, transparent); }
+
+/* Keep the recipe chapter's native search control legible and usable on touch. */
+#recipebook .potion-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-block: 12px; }
+#recipebook .potion-search label { display: grid; flex: 1 1 180px; gap: 4px; min-width: 0; }
+#recipebook .potion-search :is(input, button) { min-height: 44px; padding: 6px 10px; font: inherit; }
+#recipebook .potion-search input { width: 100%; box-sizing: border-box; font-size: max(16px, 1em); color: var(--ui-text); background: transparent; border: 1px solid var(--ui-line); }
+#recipebook .potion-search button:disabled { opacity: .5; }
+#recipebook [data-potion][hidden], #recipebook .potion-search-empty:empty { display: none; }

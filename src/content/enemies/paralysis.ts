@@ -1,3 +1,4 @@
+import { phrase, field, owned } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { emitter } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -19,7 +20,15 @@ export default defineEnemy({
   minFloor: 6,
   maxFloor: 9,
   drops: { heart: 0.1, key: 0.05 },
-  behaviour: emitter({ every: 3, shot: tether }),
+  behaviour: phrase('anchor-knot', emitter({ every: 3, shot: tether }), {
+    reach: 7, tell: 0.72, recover: 2, move: 'stand', queued: true,
+    action(e, ctx, _, lead) {
+      const { x, y, z } = e.body;
+      owned(e, ctx, { lead, live: 1.2, damage: 0, screened: true,
+        shape: { kind: 'pull', x, y, z, r: 6, force: 2.8 } });
+      field(e, ctx, x, z, lead + 0.42, 2.65, 'hold', 1.35, 0, 0.85);
+    }
+  }),
   model: [
     { size: [4 * TX, 30 * TX, 4 * TX], pos: [0, 15 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [10 * TX, 3 * TX, 4 * TX], pos: [0, 4 * TX, 2 * TX], color: pal('husk.doubt.base') },

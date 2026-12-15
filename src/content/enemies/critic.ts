@@ -1,3 +1,4 @@
+import { phrase, clearLine } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { ranged } from '../../enemies/behaviours';
 import { defineEnemy, TX } from '../../enemies/types';
@@ -18,7 +19,10 @@ export default defineEnemy({
   cost: 2,
   minFloor: 1,
   drops: { heart: 0.1, key: 0.08, bomb: 0.06 },
-  behaviour: ranged({ keep: 6, cooldown: 2.4, windup: 0.6 }),
+  behaviour: phrase('verdict', ranged({ keep: 6, cooldown: 2.4, windup: 0.6 }), {
+    reach: 10, tell: 0.62, recover: 2, move: 'orbit',
+    action(e, ctx, { t }) { if (clearLine(ctx, e.body, t)) ctx.shootAt(e, t.x, t.y + 1, t.z); }
+  }),
   // a stack of paper: fire burns it twice as hard, and soaked pages slow it to a shuffle
   elements: { fire: { harm: 2, path: 'avoid' }, lava: { harm: 2, path: 'avoid' }, water: { speed: 0.45, path: 'cross' } },
   model: [

@@ -1,3 +1,4 @@
+import { phrase, field } from '../../enemies/choreography';
 import { pal } from '../palette';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -30,7 +31,13 @@ export default defineEnemy({
   maxFloor: 6,
   drops: { heart: 0.08 },
   elements: { water: { path: 'dwell', speed: 0.5 } },
-  behaviour: under,
+  behaviour: phrase('resentful-puddle', under, {
+    reach: 5.5, tell: 0.68, recover: 2.7, move: 'stand', queued: true,
+    action(e, ctx, { t }, lead) {
+      const b = e.body, x = b.x + (t.x - b.x) * 0.48, z = b.z + (t.z - b.z) * 0.48;
+      if (ctx.safe(e, x, b.y + 0.02, z)) field(e, ctx, x, z, lead, 2, 'slow', 2.8);
+    }
+  }),
   model: [
     { size: [14 * TX, 4 * TX, 12 * TX], pos: [0, 2 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [12 * TX, TX, 10 * TX], pos: [0, 4.5 * TX, 0], color: pal('mat.loam.hi') },

@@ -1,3 +1,4 @@
+import { relayAlarm } from '../../enemies/commitment';
 import { pal } from '../palette';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -42,7 +43,7 @@ export default defineEnemy({
     fire: { path: 'avoid', enter: e => { if (e.state !== 'swell') { e.state = 'swell'; e.timer = 0.3; } } },
     lava: { path: 'avoid', enter: e => { if (e.state !== 'swell') { e.state = 'swell'; e.timer = 0.3; } } },
   },
-  behaviour: alarm,
+  behaviour: relayAlarm(alarm),
   model: [
     { size: [10 * TX, 10 * TX, 10 * TX], pos: [0, 8 * TX, 0], color: pal('husk.panic.base'), name: 'body' },
     { size: [10 * TX, TX, 10 * TX], pos: [0, 13.5 * TX, 0], color: pal('cold.rim') },

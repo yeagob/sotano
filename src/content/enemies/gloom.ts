@@ -1,3 +1,4 @@
+import { ceilingDrip } from '../../enemies/variations';
 import { pal } from '../palette';
 import { wobble } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -33,7 +34,7 @@ export default defineEnemy({
   minFloor: 3,
   maxFloor: 4,
   drops: { heart: 0.06, bomb: 0.05 },
-  behaviour: rain,
+  behaviour: ceilingDrip(rain),
   model: [
     { size: [16 * TX, 4 * TX, 12 * TX], pos: [0, 2 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [12 * TX, 2 * TX, 10 * TX], pos: [0, 5 * TX, 0], color: pal('husk.doubt.base') },

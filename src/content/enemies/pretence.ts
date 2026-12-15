@@ -1,3 +1,4 @@
+import { commitment } from '../../enemies/commitment';
 import { pal } from '../palette';
 import { chase } from '../../enemies/behaviours';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -29,7 +30,7 @@ export default defineEnemy({
   minFloor: 7,
   maxFloor: 8,
   drops: { heart: 0.1, key: 0.06 },
-  behaviour: smile,
+  behaviour: commitment('false-face', smile),
   model: [
     { size: [10 * TX, 10 * TX, 10 * TX], pos: [0, 6 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [10 * TX, 2 * TX, 10 * TX], pos: [0, 11.5 * TX, 0], color: pal('paper.base') },

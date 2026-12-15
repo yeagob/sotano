@@ -1,3 +1,4 @@
+import { againAndAgain } from '../../enemies/variations';
 import { pal } from '../palette';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
 
@@ -32,7 +33,7 @@ export default defineEnemy({
   maxFloor: 4,
   drops: { bomb: 0.1, heart: 0.06 },
   breaks: { tier: 1, power: 4 },
-  behaviour: loop,
+  behaviour: againAndAgain(loop),
   model: [
     { size: [6 * TX, 6 * TX, 16 * TX], pos: [0, 4 * TX, 0], color: pal('husk.doubt.base'), name: 'body' },
     { size: [6 * TX, 2 * TX, 16 * TX], pos: [0, 8 * TX, 0], color: pal('husk.doubt.hi') },

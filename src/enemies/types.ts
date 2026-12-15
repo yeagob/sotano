@@ -183,6 +183,8 @@ export interface EnemyCtx {
   strike(e: Enemy, s: Strike): void;
   /** A straight bolt along (dx, dy, dz). `radius` (blocks, default 0.12) is how close it must pass to hit, and its size. */
   bolt(e: Enemy, dx: number, dy: number, dz: number, speed: number, damage: number, radius?: number): void;
+  /** Read-only voxel access for surface traversal. */
+  solid?(x: number, y: number, z: number): boolean;
   safe(e: Enemy, x: number, y: number, z: number): boolean;
   centre(e: Enemy): [number, number];
   quiet(e: Enemy): boolean;

@@ -1,3 +1,4 @@
+import { routine } from '../../enemies/variations';
 import { pal } from '../palette';
 import { distanceToSegment } from '../../enemies/attacks';
 import { defineEnemy, TX, type Behaviour, type Enemy, type EnemyCtx } from '../../enemies/types';
@@ -59,7 +60,7 @@ export default defineEnemy({
   maxFloor: 2,
   drops: { heart: 0.08, bomb: 0.06 },
   breaks: { tier: 0, power: 4 },
-  behaviour: loop,
+  behaviour: routine(loop),
   model: [
     { size: [10 * TX, 6 * TX, 10 * TX], pos: [0, 10 * TX, 0], color: pal('husk.doubt.dark'), name: 'body' },
     { size: [10 * TX, TX, 10 * TX], pos: [0, 13.5 * TX, 0], color: pal('cold.rim') },

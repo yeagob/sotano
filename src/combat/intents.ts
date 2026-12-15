@@ -243,7 +243,7 @@ export interface IntentHooks {
   quenched?(p: THREE.Vector3): void;
   /** An intention entered a water or lava cell (once per entry). Hooks may change the cell; the element is read again after. */
   entered?(spec: IntentSpec, x: number, y: number, z: number, element: 'water' | 'lava'): void;
-  hit(kind: 'actor' | 'cube' | 'block', target: number, p: THREE.Vector3, n: THREE.Vector3, v: THREE.Vector3, spec: IntentSpec): void;
+  hit(kind: 'actor' | 'cube' | 'block', target: number, p: THREE.Vector3, n: THREE.Vector3, v: THREE.Vector3, spec: IntentSpec, block?: VoxelHit): void;
   nearestBlock(p: THREE.Vector3, r: number): THREE.Vector3 | null;
   /** The nearest projection this polarity meets within `r` (a negative intention: hostile ones only), or null. */
   nearestEnemy(p: THREE.Vector3, r: number, polarity: Polarity): THREE.Vector3 | null;
@@ -484,7 +484,7 @@ export class Intents {
           const pierceable = h.tier(hit.x, hit.y, hit.z) <= t.spec.pierceTier;
           const broke = h.hitBlock(hit, t.spec, t);
           h.splash(hitPos, t.spec.color, broke);
-          h.hit('block', -1, hitPos, normal, t.vel, t.spec);
+          h.hit('block', -1, hitPos, normal, t.vel, t.spec, hit);
           if (t.spec.phase > 0) {
             t.spec = { ...t.spec, phase: t.spec.phase - 1 };
             t.phased = [hit.x, hit.y, hit.z];

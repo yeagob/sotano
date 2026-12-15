@@ -295,6 +295,7 @@ export class Enemies {
     this.projMesh.count = 0;
     scene.add(this.projMesh);
     const hazardHost: HazardHost = {
+      solid: host.solid,
       actors: () => host.actors(),
       hurt: (t, dmg, cause, owner, from) => host.hurtActor(t, dmg, cause, owner, from),
       affect: (t, effect, seconds) => host.affectActor(t, effect, seconds),
@@ -500,6 +501,7 @@ export class Enemies {
       health: () => host.health(),
       bombs: () => host.bombs(),
       placeBomb: (e, blast) => host.placeBomb(e, blast),
+      solid: host.solid,
       safe: (e, x, y, z) => this.safeCell(e, x, y, z),
       centre: e => { const rm = host.room(e.room); return [(rm.hx ?? rm.x0) + ROOM_W / 2, (rm.hz ?? rm.z0) + ROOM_D / 2]; },
       quiet: e => this.blockingIn(e.room) === 0,
