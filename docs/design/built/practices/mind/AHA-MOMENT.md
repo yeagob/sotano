@@ -15,6 +15,8 @@ Up: [Mind folder](README.md) · [all practices](../README.md) · [built design](
 
 The answer arrives all at once, and its flash jumps from one thought to the next.
 
+**Icon (#984):** three voxel projections recede diagonally into depth, connected by two jumps of a pale arc.
+
 ## What it does
 
 Intentions that hit a projection arc to the nearest other projection within 4 blocks, for half their damage, up to 2 times.
