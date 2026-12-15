@@ -29,6 +29,7 @@ import { BLAST_ACTOR_DAMAGE, BOMB_FUSE, lightBomb, type BombBlast } from './bomb
 import { chakraNames, enemyText, itemText, materialName, partText } from '../i18n/content';
 import {farthestCell, gatherMoteColor, gatherMotesDue, nearCell, OMEN_BREACH, OMEN_BREACH_COLOR, OMEN_GATHER, pickSpawnCell, SLAM_SHAKE, slamMotesPerDoor, spawnBlocked, splitWaves,
   type Cell, type Omen, waveDue } from './omens';
+import { updateComparison } from './comparison-burden';
 import { ITEM_BY_ID, ITEMS } from '../content/items';
 import { NOURISHMENT_ACHIEVEMENT, NOURISHMENT_GUARDIAN, NOURISHMENT_ITEM } from '../content/items/art-of-nourishment';
 import { SECRETS_ITEM } from '../content/items/bookofsecrets';
@@ -1349,6 +1350,7 @@ export class Game {
     this.listenAchievements();
     this.showCompletion();
     this.inventory.restore([]);
+    updateComparison(this.stats, -1, []);
     this.stats.removeSource('toll');
     this.stats.removeSource(GUILT_SOURCE);
     this.syncWeapon();
@@ -1767,6 +1769,7 @@ export class Game {
     this.journeyNeedsClear = !!journey && reachesItem(journey, feet.x, feet.y, feet.z);
     this.restoreStory(s);
     const remap = this.restoreProjections(s);
+    if (this.inventory.has('comparison-burden')) updateComparison(this.stats, this.room, this.enemies.list);
     this.restoreGardener(s.projections.byId.gardenGiven ?? []);
     this.reconcileBosses();
     this.restoreExtra(s.extra, laid, old => remap.get(old) ?? old);
@@ -10553,6 +10556,7 @@ export class Game {
       this.sky!.update(dt);
       this.updateEnding(dt);
     }
+    if (this.inventory.has('comparison-burden')) updateComparison(this.stats, below ? this.room : -1, this.enemies.list);
     this.pickups.update(dt, solidObjects);
     this.checkpointMark.update(dt);
     this.cloudLayer.place(this.tree.cloud);

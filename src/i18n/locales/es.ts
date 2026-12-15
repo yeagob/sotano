@@ -1223,6 +1223,8 @@ export const ES: Catalog = {
     'teach.drinking.lesson': "Si el suelo parece moverse, detente. Una mano de confianza puede ayudarte a recuperar el equilibrio.",
     'teach.anxious-eating.quote': "Las prisas en la mesa pesan en tus pasos.",
     'teach.anxious-eating.lesson': "Fíjate en un olor, un color, un sabor. Hay tiempo para disfrutar de lo que tienes delante.",
+    'teach.comparison-burden.quote': "Un espejo injusto empequeñece una parte de ti.",
+    'teach.comparison-burden.lesson': "Lo que otra persona sabe hacer bien no te quita nada de lo que tú sabes hacer.",
     'teach.walk-slow.quote': 'El acto más revolucionario que puedes llevar a cabo es caminar despacio.',
     'teach.prescience.quote': 'Lo que has visto una vez desde arriba ya no lo caminas a ciegas.',
     'teach.prescience.lesson': 'Antes de salir, imagina el camino entero: dónde empieza, dónde gira, qué espera en él. Un mapa en la mente aligera el primer paso. Aquí, cada piso muestra todas sus salas y dónde están sus prácticas.',
@@ -1955,6 +1957,12 @@ export const ES: Catalog = {
         description: "Las prisas en la mesa pesan en tus pasos.",
         effect: "Velocidad de movimiento ×0,9.",
         inspiredBy: 'The Roots · Santiago Dopazo (#810)',
+      },
+      'comparison-burden': {
+        name: "Comparación",
+        description: "Un espejo injusto empequeñece una parte de ti.",
+        effect: "Cada proyección hostil de la sala multiplica Fuerza, cadencia, movimiento o excavación por 0,96 (mínimo ×0,8 por estadística). Al vencerla, aliarla o salir, cesa su efecto.",
+        inspiredBy: 'The Roots · Santiago Dopazo (#803)',
       },
       'walk-slow': {
         name: 'Camina Despacio',

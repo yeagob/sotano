@@ -109,6 +109,7 @@ import consumerism from './consumerism';
 import smoking from './smoking';
 import drinking from './drinking';
 import anxiouseating from './anxious-eating';
+import comparisonburden from './comparison-burden';
 export const ITEMS: readonly ItemDef[] = [
   stoic, deepfocus, kaizen, habitstack, secondbrain, exposure,
   catharsis, mindset, flow, visualization, grounding, meditations,
@@ -143,6 +144,7 @@ export const ITEMS: readonly ItemDef[] = [
   smoking,
   drinking,
   anxiouseating,
+  comparisonburden,
 ];
 
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));
