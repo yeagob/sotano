@@ -10,7 +10,7 @@ if (!id) { console.error('Usage: node tools/book-editor/read-practice.mjs <pract
 const { items } = readPractices(repo);
 const item = items.find(p => p.id === id);
 if (!item) { console.error(`Unknown practice ID: ${id}`); process.exit(1); }
-const vite = await createServer({ root: repo, configFile: false, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+const vite = await createServer({ root: repo, configFile: false, server: { middlewareMode: true }, appType: 'custom', optimizeDeps: { noDiscovery: true, include: [] }, logLevel: 'silent' });
 try {
   const { ITEMS } = await vite.ssrLoadModule('/src/content/items/index.ts');
   const def = ITEMS.find(x => x.id === id);
