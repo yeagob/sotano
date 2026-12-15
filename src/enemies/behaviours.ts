@@ -5,6 +5,7 @@
 import type { Behaviour, Enemy, EnemyCtx } from './types';
 import { wanderFx } from '../core/fx';
 import { hash3 } from '../core/rng';
+import { raycastVoxels } from '../physics/raycast';
 import { leapAir } from './tiers';
 import { barRest } from '../combat/polarity';
 
@@ -201,6 +202,15 @@ export function wander(opt: { hover: number; near: number; far: number }): Behav
   };
 }
 
+// A low step can be jumped. A wall at chest height hides the mark, so do not paint
+// it across that wall. Check again at take-off in case a player has placed cover.
+function canMark(e: Enemy, ctx: EnemyCtx, x: number, z: number) {
+  const b = e.body;
+  if (!b.onGround || !ctx.safe(e, x, b.y + 0.01, z)) return false;
+  const dx = x - b.x, dz = z - b.z;
+  return !ctx.solid || !raycastVoxels(ctx.solid, b.x, b.y + 1.1, b.z, dx, 0, dz, Math.hypot(dx, dz));
+}
+
 /** The committed version fixes a mark at crouch start, rather than a bearing and a moving distance. */
 export function leap(opt: { every: number; range: number; crouch: number; air: number; reach: number; damage: number; commitAir?: number }): Behaviour {
   return {
@@ -240,7 +250,7 @@ export function leap(opt: { every: number; range: number; crouch: number; air: n
         if (e.timer <= 0) {
           // a tier that climbs higher (tiers.ts) arcs its extra blocks higher, and still lands on its mark
           const air = leapAir(commit ? opt.commitAir! : opt.air, e.climb ?? 0);
-          if (commit && (!e.body.onGround || !ctx.safe(e, e.aimX, e.body.y + 0.01, e.aimZ))) {
+          if (commit && !canMark(e, ctx, e.aimX, e.aimZ)) {
             e.state = 'move'; e.timer = opt.every; e.pulse = 0; return;
           }
           const vx = (commit ? e.aimX - e.body.x : e.aimX * d) / air;
@@ -254,7 +264,7 @@ export function leap(opt: { every: number; range: number; crouch: number; air: n
         }
         return;
       }
-      if (commit && e.timer <= 0 && d < opt.range && e.body.onGround && ctx.safe(e, t.x, e.body.y + 0.01, t.z)) {
+      if (commit && e.timer <= 0 && d < opt.range && canMark(e, ctx, t.x, t.z)) {
         e.aimX = t.x; e.aimZ = t.z;
         e.wishX = e.wishZ = 0;
         ctx.strike(e, { lead: opt.crouch, live: 0, damage: 0, warns: true,
@@ -262,6 +272,7 @@ export function leap(opt: { every: number; range: number; crouch: number; air: n
         e.state = 'marked'; e.timer = opt.crouch;
         return;
       }
+      if (commit && e.timer <= 0 && d < opt.range) e.timer = 0.2; // bounded retries behind cover
       if (!commit && e.timer <= 0 && d < opt.range) {
         const dx = t.x - e.body.x, dz = t.z - e.body.z, l = Math.hypot(dx, dz) || 1;
         e.aimX = dx / l; e.aimZ = dz / l;

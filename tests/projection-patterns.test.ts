@@ -82,6 +82,21 @@ describe('Impulse commits to its first landing', () => {
     expect(e.body.onGround).toBe(true);
     expect(hits).toEqual([]);
   });
+  it('does not announce a landing through a solid wall', () => {
+    const { en, e, map, tick } = scene(impulse);
+    e.timer = 0; map.wall = 5;
+    tick(10);
+    expect(en.pressure().hazards).toBe(0);
+    expect(e.state).toBe('move');
+  });
+  it('aborts when a wall intervenes during the crouch', () => {
+    const { e, until, map, tick } = scene(impulse);
+    until('marked'); map.wall = 5;
+    tick(45);
+    expect(e.body.onGround).toBe(true);
+    expect(e.body.x).toBeLessThan(5);
+    expect(e.body.vy).toBe(0);
+  });
   it('cancels a mark when its owner turns friendly', () => {
     const { e, until, tick, contact, hits } = scene(impulse);
     until('marked'); e.faction = 'self';

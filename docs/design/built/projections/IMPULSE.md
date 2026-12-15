@@ -14,7 +14,7 @@ Floors 1 and 2. Code: [impulse.ts](../../../../src/content/enemies/impulse.ts).
 
 ## How it moves and attacks
 
-- Within six blocks, it crouches for 0.6 seconds. A ring on the floor marks the spot where you stood when it began to crouch, but this warning does not deal damage. An unsafe landing cancels the jump.
+- Within six blocks, it crouches for 0.6 seconds. A ring on the floor marks the spot where you stood when it began to crouch, but this warning does not deal damage. A wall between you prevents the mark. Building one before take-off or making the landing unsafe cancels the jump.
 - It then leaps across the room in about 0.82 seconds without steering and lands with a short ring of its own (4 damage) where it comes down.
 - After a leap it waits about 2.2 seconds before the next one.
 - It breaks the softest blocks around it.
