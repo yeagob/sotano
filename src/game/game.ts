@@ -15,6 +15,7 @@ import { pageSpinner } from '../realms/spinner';
 import { releaseRealm, restoreRealm } from '../realms/release';
 import { inSecretPortal, inSecretRoom, type SecretRoom } from '../world/secret-room';
 import { BlastQueue } from '../combat/blasts';
+import { insightColor, insightRay } from '../render/insight';
 import { allyHeal, barShare, convertedHp, isConverted, meetsIntention, relapseHp, resolveHit, type Polarity } from '../combat/polarity';
 import { intentFromStats, Intents } from '../combat/intents';
 import { createWeapon, type Weapon, type WeaponHost } from '../combat/weapons';
@@ -472,7 +473,7 @@ export class Game {
   private readonly handsFrame = { value: new THREE.Matrix4() };
   private objectScan = 0;
   /** The love explosions' bursts of light still glowing: where, how far, and when each went off (game time). */
-  private lightBursts: { x: number; y: number; z: number; r: number; at: number }[] = [];
+  private lightBursts: { color?: number; x: number; y: number; z: number; r: number; at: number }[] = [];
   /** The rooms' torch light below ground (docs/art/LIGHTING.md §3), rebuilt with each run; none in the sandbox. */
   private roomLight?: RoomLight;
   private lightIntention = true;
@@ -3450,7 +3451,8 @@ export class Game {
       spawnPickup: (kind, x, y, z) => { this.ejectReward(this.pickups.add(kind, x, y, z, this.room, null, 0.3), 3.2, 4); },
       pulse: (x, y, z, r, d, k, c, src, wave) => this.withEgoBlocks(()=>this.pulse(x,y,z,r,d,k,c,src,wave)),
       arc: (x, y, z, to, d, src, pol) => this.arc(x, y, z, to, d, src, pol),
-      nearestProjection: (x, y, z, r, except) => this.withEgoBlocks(()=>this.nearestProjection(x,y,z,r,except)),
+      insightFan: (x, y, z, r, polarity) => this.insightFan(x, y, z, r, polarity),
+      nearestProjection: (x, y, z, r, except, allies) => this.withEgoBlocks(()=>this.nearestProjection(x,y,z,r,except,allies)),
       actorAt: id => { const a = this.egoEnemies?.get(id)??this.actors.get(id); return a ? { x: a.body.x, y: a.body.y + a.body.h / 2, z: a.body.z } : null; },
       shove: (id, dx, dz, s) => this.shove(id, dx, dz, s),
       freeze: (id, s) => this.freezeAt(id, s),
@@ -6168,10 +6170,28 @@ export class Game {
     }
   }
 
+  private insightFan(x: number, y: number, z: number, radius: number, polarity: Polarity) {
+    // A love blast already queued its own light. Only add the red, practice-specific
+    // counterpart, under the same eight-entry cap and graphics toggle.
+    if (polarity === 'negative' && this.lightBursts.length < 8) {
+      this.lightBursts.push({ x, y, z, r: radius + BURST_SPILL, at: this.time, color: insightColor(polarity) });
+    }
+    const reach = Math.min(radius + 3, 5);
+    for (let i = 0; i < 4; i++) {
+      const angle = Math.PI * (0.125 + i * 0.5);
+      insightRay(this.particles, x, y, z, x + Math.cos(angle) * reach, y + 1.1, z + Math.sin(angle) * reach, polarity);
+    }
+    spatial.cue('bolt', x, y, z);
+  }
+
   private arc(x: number, y: number, z: number, to: number, damage: number, source: string, polarity: Polarity) {
     const t = this.enemies.get(to);
     if (!t) return;
-    this.bolt(x, y, z, t.body);
+    if (source === 'boltfromtheblue') {
+      const b = t.body;
+      insightRay(this.particles, x, y, z, b.x, b.y + b.h / 2, b.z, polarity);
+      spatial.cue('bolt', b.x, b.y + b.h / 2, b.z);
+    } else this.bolt(x, y, z, t.body);
     const dx = t.body.x - x, dz = t.body.z - z, l = Math.hypot(dx, dz) || 1;
     this.intentTouch(to, damage, dx / l, dz / l, 'item', source, polarity, false);
   }
@@ -6185,10 +6205,15 @@ export class Game {
     spatial.cue('bolt', bx, by, bz);
   }
 
-  private nearestProjection(x: number, y: number, z: number, radius: number, except: readonly number[]) {
+  private nearestProjection(x: number, y: number, z: number, radius: number, except: readonly number[], includeWoundedAllies = false) {
     let best: { id: number; x: number; y: number; z: number } | null = null, bd = radius;
     for (const a of this.actors.all()) {
-      if (a.kind !== 'projection' || a.faction !== 'projection' || !a.alive || a.spawning > 0 || except.includes(a.id)) continue;
+      if (a.kind !== 'projection' || !a.alive || a.spawning > 0 || except.includes(a.id)) continue;
+      if (a.faction !== 'projection') {
+        if (!includeWoundedAllies || a.faction !== 'self') continue;
+        const ally = this.enemies.get(a.id);
+        if (!ally || ally.spec.kind === 'creature' || ally.hp >= ally.maxHp) continue;
+      }
       const cx = a.body.x, cy = a.body.y + a.body.h / 2, cz = a.body.z;
       const d = Math.hypot(cx - x, cy - y, cz - z);
       if (d < bd) { bd = d; best = { id: a.id, x: cx, y: cy, z: cz }; }
@@ -10026,7 +10051,7 @@ export class Game {
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i]!, t = this.time - b.at;
         if (t >= BURST_LIFE || t < 0) { bursts.splice(i, 1); continue; }
-        cand.add(b.x, b.y, b.z, b.r, pal('light.core'), BURST_ENERGY * burstEnvelope(t));
+        cand.add(b.x, b.y, b.z, b.r, b.color ?? pal('light.core'), BURST_ENERGY * burstEnvelope(t));
       }
     }
     // the player's own near light, in the dark below ground (player-light.ts, LIGHTING.md §5): only where the rooms' torch

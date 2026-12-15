@@ -1,5 +1,5 @@
 {
-  "note": "Bolt from the Blue: a bomb with four projections around it; the lightning reaches the three nearest within the blast's reach, nearest first, 6 each",
+  "note": "Receiving Insight: one red ray per eligible projection, up to four within blast radius + 3, 6 damage each",
   "rows": [".............", "....ccccc....", "....crrrc....", "....cr.rc....", "....crrrc....", "....ccccc....", "............."],
   "items": ["boltfromtheblue"],
   "player": [0, 0, 0],

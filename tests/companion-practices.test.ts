@@ -6,6 +6,13 @@ import { ITEMS } from '../src/content/items';
 import { APPRENTICE_HEAL } from '../src/content/items/apprenticeship';
 import { KINSHIP_HEAL } from '../src/content/items/kinship';
 import { SYNERGIES } from '../src/content/synergies';
+import { ICE } from '../src/content/recipes';
+import { flaskSeconds, type Flask } from '../src/content/potions';
+import { PotionEffects } from '../src/game/potion-effects';
+import { carriedFrom, carriedPlain } from '../src/game/run-carried';
+import { decodeRunSnapshot } from '../src/save/run-snapshot-parse';
+import { encodeRunSnapshot } from '../src/save/run-snapshot';
+import { sampleSnapshot } from './helpers/run-snapshot';
 import { PARTS } from '../src/content/parts';
 import { BASE_STATS, StatSheet } from '../src/core/stats';
 import { brew, feed, newAlembic } from '../src/game/alembic';
@@ -86,6 +93,52 @@ describe('Kinship', () => {
 });
 
 describe('Apprenticeship', () => {
+  const heart = PARTS.find(p => p.source === 'panic' && p.kind === 'heart')!;
+  function distill(bus: GameBus, iced = false) {
+    const a = newAlembic();
+    feed(a, heart);
+    if (iced) feed(a, ICE);
+    return brew(a, 'positive', bus, 4, 5, 6).flask!;
+  }
+
+  it.each([0, 1, 2, 3])('scales both tables at %i copies without stacking recipe ice twice', n => {
+    const r = rig(Array(n).fill('apprenticeship'));
+    const flask = distill(r.bus);
+    r.bus.emit('cook', { meal: 'meal-small', part: 'flesh' });
+    expect(r.heals).toEqual(Array(2 * n).fill(0.5));
+    expect(flaskSeconds(flask)).toBe([180, 240, 270, 300][n]);
+    expect(flaskSeconds(distill(r.bus, true))).toBe([240, 240, 270, 300][n]);
+    expect(flaskSeconds({ potion: 'ember-tonic' })).toBe(180);
+  });
+
+  it('keeps the brew-time bonus through a save and loss of the practice', () => {
+    const r = rig(['apprenticeship', 'apprenticeship']);
+    const s = sampleSnapshot();
+    s.player.hand[0] = carriedPlain(distill(r.bus));
+    r.inv.lose('apprenticeship');
+    expect(flaskSeconds(distill(r.bus))).toBe(240);
+    r.inv.lose('apprenticeship');
+    expect(flaskSeconds(distill(r.bus))).toBe(180);
+    const saved = decodeRunSnapshot(encodeRunSnapshot(s))!;
+    const effects = new PotionEffects(r.stats);
+    effects.drink(carriedFrom(saved.player.hand[0]) as Flask);
+    expect(effects.active[0].seconds).toBe(270);
+  });
+
+  it('does not time instant effects or heal on a failed brew', () => {
+    const r = rig(['apprenticeship', 'apprenticeship']);
+    const a = newAlembic();
+    feed(a, heart);
+    brew(a, 'negative', r.bus, 4, 5, 6);
+    expect(r.heals).toEqual([]);
+    const instant = newAlembic();
+    feed(instant, ICE);
+    const flask = brew(instant, 'positive', r.bus, 4, 5, 6).flask!;
+    expect(flaskSeconds(flask)).toBe(0);
+    expect(flask.extraSeconds).toBeUndefined();
+    expect(r.heals).toEqual([0.5, 0.5]);
+  });
+
   it('heals a quarter heart on every brew and every cook', () => {
     const r = rig(['apprenticeship']);
     r.bus.emit('brew', { potion: 'ember-tonic', iced: false, contents: 1, x: 0, y: 0, z: 0 });
@@ -96,7 +149,6 @@ describe('Apprenticeship', () => {
 
   it('brews come out iced, and the alembic hands the flask back iced', () => {
     const r = rig(['apprenticeship']);
-    const heart = PARTS.find(p => p.source === 'panic' && p.kind === 'heart')!;
     const a = newAlembic();
     feed(a, heart);
     const out = brew(a, 'positive', r.bus, 4, 5, 6);
@@ -105,7 +157,6 @@ describe('Apprenticeship', () => {
 
   it('without the practice a brew is not iced', () => {
     const r = rig([]);
-    const heart = PARTS.find(p => p.source === 'panic' && p.kind === 'heart')!;
     const a = newAlembic();
     feed(a, heart);
     expect(brew(a, 'positive', r.bus, 4, 5, 6).flask).toEqual({ potion: 'ember-tonic' });

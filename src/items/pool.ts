@@ -203,10 +203,9 @@ export class ItemPools {
     else this.remove(item.id);
   }
 
-  /** A restored run: a stackable practice that is held is not taken. Saves from before stacking by default kept it
-   *  taken when it was gained, and this puts it back in the pools. */
+  /** On restore, apply the same pool rule as a normal gain to each held practice. */
   reconcileHeld(held: readonly ItemDef[]) {
-    for (const item of held) if (isStackable(item)) this.taken.delete(item.id);
+    for (const item of held) if (!item.harmful) this.gained(item);
   }
 
   giveBack(id: string) {

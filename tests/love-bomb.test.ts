@@ -17,7 +17,7 @@ import { EL_LAVA, EL_WATER, elemByte, elemKind, elemLevel } from '../src/content
 
 vi.mock('../src/audio/sfx', () => {
   const silent = new Proxy({}, { get: () => () => {} });
-  return { sfx: silent, sfx2: silent, sfx3: silent, easeMaster: () => {}, setMasterTarget: () => {}, spatial: () => {}, unlockAudio: () => {} };
+  return { sfx: silent, sfx2: silent, sfx3: silent, easeMaster: () => {}, setMasterTarget: () => {}, spatial: silent, unlockAudio: () => {} };
 });
 
 type Rig = Record<string, any>;
@@ -214,5 +214,58 @@ describe('white bombs: the love explosion of a placed bomb (DECISIONS §7.8)', (
     // the fuses are Float32 cells: compare to a float's precision
     expect(g.debris.fuse[black]).toBeCloseTo(0.9, 6);
     expect(g.debris.fuse[white]).toBeCloseTo(1.2, 6);
+  });
+});
+
+describe('Receiving Insight, through the real Game blast and intention routes', () => {
+  function projections() {
+    const { g } = rig('negative');
+    const actor = (id: number, x: number, faction: string, hp: number) => ({
+      id, faction, hp, maxHp: 20, kind: 'projection', def: 'doubt', alive: true, spawning: 0,
+      spec: { kind: 'projection' }, tags: new Set<string>(), body: { x, y: 1, z: 10.5, h: 1 },
+    });
+    const ally = actor(1, 11, 'self', 8), hostile = actor(2, 12, 'projection', 20);
+    const actors = [ally, hostile, actor(3, 10.6, 'self', 20)];
+    g.actors.all = () => actors;
+    g.enemies = {
+      list: actors,
+      get: (id: number) => actors.find(e => e.id === id),
+      mend: (e: typeof ally, n: number) => { e.hp += n; },
+      hurt: (e: typeof ally, n: number) => { e.hp -= n; },
+    };
+    g.splitOnHit = () => {};
+    g.particles.mote = vi.fn();
+    g.lightBursts = [];
+    return { g, ally, hostile };
+  }
+
+  it('the white blast heals allies and advances conversion; its white rays can do both again', () => {
+    const { g, ally, hostile } = projections();
+    g.loveBlast(10.5, 1.5, 10.5, 'bomb');
+    expect([ally.hp, hostile.hp]).toEqual([12, 28]);
+    expect(g.nearestProjection(10.5, 1.5, 10.5, 5.6, [], true).id).toBe(ally.id);
+    for (const target of [ally, hostile]) g.arc(10.5, 1.5, 10.5, target.id, 6, 'boltfromtheblue', 'positive');
+    expect([ally.hp, hostile.hp]).toEqual([15, 34]);
+    expect(g.particles.mote).toHaveBeenCalledTimes(14);
+  });
+
+  it('red rays target hostiles only and still deal six damage', () => {
+    const { g, ally, hostile } = projections();
+    expect(g.nearestProjection(10.5, 1.5, 10.5, 5.6, []).id).toBe(hostile.id);
+    g.arc(10.5, 1.5, 10.5, hostile.id, 6, 'boltfromtheblue', 'negative');
+    expect([ally.hp, hostile.hp]).toEqual([8, 14]);
+  });
+
+  it('four lateral rays are visual only and use bounded lighting, not a light per ray', () => {
+    const { g, ally, hostile } = projections();
+    g.insightFan(10, 1, 10, 2.6, 'negative');
+    expect(g.particles.mote).toHaveBeenCalledTimes(28);
+    expect(g.lightBursts).toHaveLength(1);
+    g.insightFan(10, 1, 10, 2.6, 'positive');
+    expect(g.particles.mote.mock.calls[0][0].color).not.toBe(g.particles.mote.mock.calls[28][0].color);
+    expect(g.lightBursts).toHaveLength(1);
+    for (let i = 0; i < 10; i++) g.insightFan(10, 1, 10, 2.6, 'negative');
+    expect(g.lightBursts).toHaveLength(8);
+    expect([ally.hp, hostile.hp]).toEqual([8, 20]);
   });
 });

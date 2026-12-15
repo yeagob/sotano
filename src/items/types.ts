@@ -20,6 +20,8 @@ export interface ItemApi {
   bus: GameBus;
   stats(): Stats;
   has(itemId: string): boolean;
+  /** Number of held copies of this practice, not per-copy drink stacks. */
+  copies(): number;
   hasTag(tag: string): boolean;
   /** Materials in your hand, bottom to top. */
   held(): readonly number[];
@@ -59,7 +61,9 @@ export interface ItemApi {
    *  (and shakes the view lightly): Discharge's landing. Without it, the burst is a flash at the point. */
   pulse(x: number, y: number, z: number, radius: number, damage: number, knock: number, color: number, source: string, wave?: boolean): void;
   arc(x: number, y: number, z: number, to: ActorId, damage: number, source: string, polarity: Polarity): void;
-  nearestProjection(x: number, y: number, z: number, radius: number, except: readonly ActorId[]): { id: ActorId; x: number; y: number; z: number } | null;
+  /** Cosmetic arcs for a practice blast with no eligible targets. */
+  insightFan?(x: number, y: number, z: number, radius: number, polarity: Polarity): void;
+  nearestProjection(x: number, y: number, z: number, radius: number, except: readonly ActorId[], includeWoundedAllies?: boolean): { id: ActorId; x: number; y: number; z: number } | null;
   actorAt(id: ActorId): { x: number; y: number; z: number } | null;
   shove(id: ActorId, dx: number, dz: number, speed: number): void;
   freeze(id: ActorId, seconds: number): void;
@@ -103,7 +107,7 @@ export interface ItemApi {
 
 /** What the game gives the installer: like `ItemApi`, but a toast names the effect it comes from
  *  (the inventory binds it, so items only pass a message id), and `consumeSelf` is bound to the copy's id, and `addStack` to the copy. */
-export type HostApi = Omit<ItemApi, 'toast' | 'consumeSelf' | 'addStack'> & {
+export type HostApi = Omit<ItemApi, 'copies' | 'toast' | 'consumeSelf' | 'addStack'> & {
   message(owner: ItemDef | SynergyDef, messageId: string, params?: Params): void;
   /** Removes one copy of an item by id (the inventory binds it to `consumeSelf`, deferred). */
   consumeCopy(itemId: string): void;

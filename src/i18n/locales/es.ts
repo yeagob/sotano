@@ -1276,8 +1276,8 @@ export const ES: Catalog = {
     'teach.pressurevalve.lesson': 'Cuando crezca la ira o la presión, busca una salida segura antes de que la encuentre sola: camina, escríbelo, díselo a alguien de confianza. Nombrar el sentimiento le baja la temperatura. La presión soltada a tiempo no necesita estallar.',
     'teach.controlledburn.quote': 'Un fuego pequeño que enciendes tú aleja al grande.',
     'teach.controlledburn.lesson': 'Atiende a las pequeñas tensiones a propósito, en dosis que puedas manejar: una conversación difícil que planeas, una tarea que terminas antes de que se acumule. Suelta la presión poco a poco, mientras la ves. Esperar a que todo arda de golpe es el camino peligroso.',
-    'teach.boltfromtheblue.quote': 'La intuición llega de golpe y enciende lo que la rodea.',
-    'teach.boltfromtheblue.lesson': 'Sostén un problema que aún no resuelves y luego déjalo descansar. Cuando la respuesta llega como un destello, escríbela enseguida, mientras la imagen sigue viva. Después compruébala paso a paso: el destello muestra la dirección, el trabajo muestra el camino.',
+    'teach.boltfromtheblue.quote': 'La intuición no llega en pasos pequeños. Golpea de una vez, y todo lo que hay alrededor se ilumina.',
+    'teach.boltfromtheblue.lesson': 'Toda la información está disponible. A veces accedes a ella sin saber cómo: una idea llega de golpe. A ese destello lo llamamos intuición. Te señala un camino, pero hace falta valor para recorrerlo. En Las Raíces, a eso lo llamamos bajar información de la Latiz.',
     'teach.serendipity.quote': 'Mantente abierto, y lo que no buscabas puede encontrarte.',
     'teach.serendipity.lesson': 'Deja espacio al azar: prueba cosas nuevas, habla con gente fuera de tu círculo, toma un desvío de vez en cuando. Fíjate en las pequeñas sorpresas y quédate con las que ayudan. La suerte favorece a la mente preparada para notarla.',
     'teach.stretch.quote': 'Siempre que puedas, estira. Es de buena educación.',
@@ -1917,7 +1917,7 @@ export const ES: Catalog = {
       bilateral: {
         name: 'Estimulación bilateral',
         description: 'Balancéate despacio y deja que tu peso pase de un lado al otro. Así empieza la pequeña danza.',
-        effect: 'Cadencia ×2. Tus manos se turnan: cada disparo lo lanza la otra mano, y cada práctica que llevas se aplica a cada disparo.',
+        effect: 'Antes de otros bonificadores, cadencia ×2 con una copia, ×3 con dos y ×4 con tres. Cada copia extra suma otro ×1 de la cadencia base, hasta el límite de cadencia. Desde la primera copia, alternas las manos y tus prácticas se aplican a cada disparo.',
         inspiredBy: 'la estimulación bilateral, alternando izquierda y derecha (EMDR, Francine Shapiro)',
       },
       ruleofthree: {
@@ -2344,7 +2344,7 @@ export const ES: Catalog = {
       apprenticeship: {
         name: 'Aprender',
         description: 'Conocimiento es información; la sabiduría es acción.',
-        effect: 'Cada destilación y cada cocción te cura un cuarto de corazón. Los frascos destilados salen helados: una poción temporal dura 60 segundos más.',
+        effect: 'Al cocinar o preparar una poción recuperas un cuarto de corazón. Tus pociones salen heladas: los efectos temporales duran 60 segundos más. Cada copia adicional suma otro cuarto de corazón y 30 segundos.',
         inspiredBy: 'El aprendizaje del oficio (tradición de gremios)',
       },
       secondbrain: {
@@ -2435,9 +2435,9 @@ export const ES: Catalog = {
         inspiredBy: 'las quemas controladas en el manejo forestal',
       },
       boltfromtheblue: {
-        name: 'Rayo caído del cielo',
+        name: 'Bajar información',
         description: 'La intuición no llega en pasos pequeños. Golpea de una vez, y todo lo que hay alrededor se ilumina.',
-        effect: 'Tus explosiones de bomba lanzan rayos a hasta 3 proyecciones a menos de 3 bloques del borde de la explosión, 6 de daño a cada una.',
+        effect: 'Tus bombas alcanzan hasta 4 proyecciones en el radio de explosión más 3 bloques. Los rayos rojos hacen 6 de daño; los blancos aumentan la barra de alianza o curan a tus aliados. Cada copia extra suma 2 objetivos y 2 de fuerza por rayo. Sin objetivos, cuatro rayos iluminan la sala sin hacer daño.',
         inspiredBy: 'la chispa súbita de la comprensión (el «¡ajá!» de la psicología de la Gestalt)',
       },
       serendipity: {

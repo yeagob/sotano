@@ -6,7 +6,7 @@ The Sacral chakra is one of the seven paths, and its state of being (#362). Hold
 
 | | |
 |---|---|
-| Spanish | Sacro |
+| Spanish | Sacro (Hara) |
 | What it develops | The will (la voluntad), the owner's |
 | Glyph | ● |
 | Colour tokens | `path.emotion.base`, `path.emotion.glow`, `path.emotion.dark` |
@@ -14,7 +14,7 @@ The Sacral chakra is one of the seven paths, and its state of being (#362). Hold
 | Synergy id | `chakra_sacral` (`src/content/synergies.ts`) |
 | Achievement | The River Within (`chakra.sacral`), which also reveals this path on the map of the Roots' back wall |
 | Replaces | none (new) |
-| Practices (7) | [Bounce Back](../will/BOUNCE-BACK.md), [Growth Mindset](../mind/GROWTH-MINDSET.md), [Habit Stacking](../will/HABIT-STACKING.md), [Kaizen](../will/KAIZEN.md), [Faith](../will/SELF-EFFICACY.md), [Self-Reliance](../will/SELF-RELIANCE.md), [Stoic Resolve](../will/STOIC-RESOLVE.md) |
+| Practices (9) | [Art Therapy](../emotion/ART-THERAPY.md), [Bilateral Stimulation](../../../not-built/practices/BILATERAL-STIMULATION.md), [Bounce Back](../will/BOUNCE-BACK.md), [Growth Mindset](../mind/GROWTH-MINDSET.md), [Habit Stacking](../will/HABIT-STACKING.md), [Kaizen](../will/KAIZEN.md), [Faith](../will/SELF-EFFICACY.md), [Self-Reliance](../will/SELF-RELIANCE.md), [Stoic Resolve](../will/STOIC-RESOLVE.md) |
 
 ## Effect as built
 
