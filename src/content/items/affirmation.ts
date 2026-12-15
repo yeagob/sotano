@@ -35,7 +35,11 @@ export default defineItem({
     // the copy goes into the cell the hit face looks onto; placeBlock refuses anything it must (body, door, wall)
     hook('intentHit', (e, api) => {
       if (e.kind !== 'block' || e.intent.polarity !== 'positive' || e.intent.tags.has(COPIED)) return;
-      const cx = Math.floor(e.x - e.nx * 0.5), cy = Math.floor(e.y - e.ny * 0.5), cz = Math.floor(e.z - e.nz * 0.5);
+      // A hit point exactly on a voxel edge belongs to multiple cells: use the raycast's actual source cell.
+      // Older/scripted event emitters can omit it, so retain the legacy face-centre reconstruction as a fallback.
+      const cx = e.block?.x ?? Math.floor(e.x - e.nx * 0.5);
+      const cy = e.block?.y ?? Math.floor(e.y - e.ny * 0.5);
+      const cz = e.block?.z ?? Math.floor(e.z - e.nz * 0.5);
       const m = api.materialAt(cx, cy, cz);
       if (m && api.placeBlock(cx + e.nx, cy + e.ny, cz + e.nz, m, 'affirmation')) e.intent.tags.add(COPIED);
     }, { id: 'copy', priority: 200 }),

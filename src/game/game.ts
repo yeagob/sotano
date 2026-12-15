@@ -1053,7 +1053,7 @@ export class Game {
       elementAt: (x, y, z) => this.elementAt(x, y, z)?.key ?? null,
       quenched: p => this.elementFx('hiss', Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)),
       entered: (spec, x, y, z, element) => { this.bus.emit('intentElement', { intent: spec, x, y, z, element }); },
-      hit: (kind, target, p, n, v, spec) => this.intentHit(kind, target, p, n, v, spec),
+      hit: (kind, target, p, n, v, spec, block) => this.intentHit(kind, target, p, n, v, spec, block),
       nearestBlock: (p, r) => this.nearestSolid(p, r),
       nearestEnemy: (p, r, polarity) => this.nearestMeetable(p, r, polarity),
       bounced: b => { this.bus.emit('intentBounce', b); },
@@ -6027,10 +6027,10 @@ export class Game {
     this.bus.emit('intentHit', { kind: 'actor', target: id, x: b.x, y: b.y + b.h / 2, z: b.z, nx: 0, ny: 0, nz: 0, vx: kx, vy: 0, vz: kz, intent });
   }
 
-  private intentHit(kind: 'actor' | 'cube' | 'block', target: number, p: THREE.Vector3, n: THREE.Vector3, v: THREE.Vector3, intent: IntentSpec) {
+  private intentHit(kind: 'actor' | 'cube' | 'block', target: number, p: THREE.Vector3, n: THREE.Vector3, v: THREE.Vector3, intent: IntentSpec, block?: { x: number; y: number; z: number }) {
     // a routed creature (a sky deity) was touched through the router; no listener knows its id (SKY.md §5.7)
     if (kind === 'actor' && this.router.owns(target)) return;
-    this.bus.emit('intentHit', { kind, target, x: p.x, y: p.y, z: p.z, nx: n.x, ny: n.y, nz: n.z, vx: v.x, vy: v.y, vz: v.z, intent });
+    this.bus.emit('intentHit', { kind, target, x: p.x, y: p.y, z: p.z, nx: n.x, ny: n.y, nz: n.z, vx: v.x, vy: v.y, vz: v.z, intent, block });
   }
 
   /** An item places one copy of a block (Affirmation) into an empty cell of the player's room. Only interior
@@ -10776,7 +10776,7 @@ export class Game {
       },
       splash:(p,color,big)=>feedback.particles.burst(p.x,p.y,p.z,color,big?10:5,big?3:2,0.06),
       elementAt:(x,y,z)=>rt.element(x,y,z)?'lava':null,
-      hit:(kind,target,p,n,v,spec)=>this.withEgoBlocks(()=>this.intentHit(kind,target,p,n,v,spec)),
+      hit:(kind,target,p,n,v,spec,block)=>this.withEgoBlocks(()=>this.intentHit(kind,target,p,n,v,spec,block)),
       nearestBlock:(p,r)=>this.nearestSolid(p,Math.min(8,r)),
       nearestEnemy:(p,r,polarity)=>this.withEgoBlocks(()=>this.nearestMeetable(p,r,polarity)),
       bounced:b=>this.withEgoBlocks(()=>this.bus.emit('intentBounce',b)),

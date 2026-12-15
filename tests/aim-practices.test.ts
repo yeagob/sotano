@@ -76,6 +76,24 @@ describe('Affirmation: a copy beside the block it hits', () => {
     expect(spec.tags.has(COPIED)).toBe(true);
   });
 
+  it('uses the raycast cell when a hit lands exactly on a corner (#948)', () => {
+    const { bus, placed } = rig(['affirmation']);
+    // The true source cell is (2,3,0): x=3 is also its right edge.
+    bus.emit('intentHit', { kind: 'block', target: -1, x: 3, y: 3, z: 0.5,
+      nx: 0, ny: -1, nz: 0, vx: 1, vy: 1, vz: 0, intent: shot(),
+      block: { x: 2, y: 3, z: 0 } } as never);
+    expect(placed).toEqual([[2, 2, 0, MAT.stone, 'affirmation']]);
+  });
+
+  it('allows a new intention to copy a block created by a previous one (#948)', () => {
+    const { bus, placed } = rig(['affirmation']);
+    hitFace(bus, shot());
+    bus.emit('intentHit', { kind: 'block', target: -1, x: 11, y: 3.5, z: 7.5,
+      nx: 1, ny: 0, nz: 0, vx: 1, vy: 0, vz: 0, intent: shot(),
+      block: { x: 10, y: 3, z: 7 } } as never);
+    expect(placed.map(p => p.slice(0, 3))).toEqual([[10, 3, 7], [11, 3, 7]]);
+  });
+
   it('uses the face normal in every direction', () => {
     const { bus, placed } = rig(['affirmation']);
     hitFace(bus, shot(), 'block', [0, -1, 0]);
