@@ -5,7 +5,7 @@
 // game's own markup (src/game/practice-card.ts) and stylesheet (index.html), in both languages.
 
 import { HUD_ICONS } from '../../../src/content/hud-icons';
-import { CHAKRA_LOOK, CHAKRAS, isChakra, type ChakraId } from '../../../src/content/chakras';
+import { CHAKRA_LOOK, CHAKRAS, isChakra, chakraPublicId, type ChakraId } from '../../../src/content/chakras';
 import { ITEMS, ITEM_BY_ID } from '../../../src/content/items';
 import { BASE_STATS, STAT_LIMITS, computeStats, diffStats, fmtStat, statLabel, type StatLayer, type StatName } from '../../../src/core/stats';
 import { practiceBannerHtml, practiceDetailHtml } from '../../../src/game/practice-card';
@@ -241,7 +241,7 @@ function renderCenter() {
     el('span', { class: 'ro', title: 'Read only here: the quality decides which pedestals a practice can take, so it changes what every seed builds (sotano-items rule 19). Change it in the code, in an iteration that re-records the seed pins.' }, 'Quality ', el('b', {}, qualityStars(p.quality))),
     el('span', { class: 'ro', title: 'Read only here: the pools and their weights change what every seed builds (sotano-items rule 19).' }, 'Pools ', el('b', {}, pools)),
     el('label', { class: 'inline' }, 'Path ', el('select', { onchange: (e: Event) => { const v = (e.target as HTMLSelectElement).value as ChakraId; change(() => { p.path = v; }); } },
-      ...PATHS.map(c => el('option', { value: c, selected: p.path === c }, PATH_LABEL[c])))),
+      ...PATHS.map(c => el('option', { value: c, selected: p.path === c }, `${PATH_LABEL[c]} (${chakraPublicId(c)})`)))),
     p.rarity ? el('span', {}, 'Rarity ', el('b', {}, p.rarity)) : undefined,
   ));
   checksBox = el('div');

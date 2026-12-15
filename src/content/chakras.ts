@@ -3,6 +3,10 @@ import type { PalToken } from './palette';
 export const CHAKRAS = ['root', 'sacral', 'solar', 'heart', 'throat', 'brow', 'crown'] as const;
 export type ChakraId = typeof CHAKRAS[number];
 
+/** Human-facing identifier; canonical IDs remain stable for saved progression. */
+export const chakraPublicId = (id: ChakraId): string => id === 'sacral' ? 'sacro-hara' : id;
+export const chakraCanonicalId = (id: string): ChakraId | null => id === 'sacro-hara' ? 'sacral' : CHAKRAS.find(c => c === id) ?? null;
+
 export const CHAKRA_THRESHOLD = 4;
 
 export interface ChakraLook {

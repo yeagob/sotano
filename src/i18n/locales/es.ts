@@ -1295,7 +1295,7 @@ export const ES: Catalog = {
     'path.will': 'voluntad',
     'path.milagros': 'milagros',
     'chakra.root': 'Raíz',
-    'chakra.sacral': 'Sacro',
+    'chakra.sacral': 'Sacro (Hara)',
     'chakra.solar': 'Plexo solar',
     'chakra.heart': 'Corazón',
     'chakra.throat': 'Garganta',

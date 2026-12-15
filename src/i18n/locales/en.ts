@@ -1300,7 +1300,7 @@ const messages = {
   'path.will': 'will',
   'path.milagros': 'milagros',
   'chakra.root': 'Root',
-  'chakra.sacral': 'Sacral',
+  'chakra.sacral': 'Sacral (Hara)',
   'chakra.solar': 'Solar plexus',
   'chakra.heart': 'Heart',
   'chakra.throat': 'Throat',
