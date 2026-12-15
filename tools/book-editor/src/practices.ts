@@ -46,6 +46,8 @@ const STAT_NAMES = Object.keys(BASE_STATS) as StatName[];
 const LAYERS: StatLayer[] = ['add', 'mul', 'final'];
 const PATHS: readonly ChakraId[] = CHAKRAS;
 const BODIES = ['body', 'mind', 'emotion', 'will'] as const;
+const bodiesOf = (p: Practice) => BODIES.filter(body => p.tags.includes(body));
+const bodiesChanged = (a: Practice, b: Practice) => JSON.stringify(bodiesOf(a)) !== JSON.stringify(bodiesOf(b));
 const PATH_LABEL = Object.fromEntries(CHAKRAS.map(c => [c, `${CHAKRA_LOOK[c].glyph} ${EN.messages[`chakra.${c}`]}`])) as Record<ChakraId, string>;
 
 // ── state ──
@@ -617,7 +619,7 @@ function changeOf(id: string) {
     if (Object.keys(w).length) out[lang] = w;
   }
   if (a.path !== b.path) out.path = b.path;
-  if (JSON.stringify(a.tags.filter(t => BODIES.includes(t as typeof BODIES[number]))) !== JSON.stringify(b.tags.filter(t => BODIES.includes(t as typeof BODIES[number])))) out.bodies = b.tags.filter(t => BODIES.includes(t as typeof BODIES[number]));
+  if (bodiesChanged(a, b)) out.bodies = bodiesOf(b);
   if (JSON.stringify(a.stats) !== JSON.stringify(b.stats)) out.stats = b.stats;
   if (JSON.stringify(a.copyStats) !== JSON.stringify(b.copyStats)) out.copyStats = b.copyStats;
   if (JSON.stringify(a.stack) !== JSON.stringify(b.stack)) out.stack = b.stack;
@@ -679,11 +681,11 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** What the saved practices change against the checkout's last commit, practice by practice, for the PR. */
-async function headSummary(): Promise<{ ids: string[]; names: string[]; numbers: boolean; details: string[] }> {
+async function headSummary(): Promise<{ ids: string[]; names: string[]; numbers: boolean; classification: boolean; details: string[] }> {
   const head = await api<{ items: Practice[] }>('/__practices/data?at=HEAD');
   const before = new Map(head.items.map(p => [p.id, p]));
   const ids: string[] = [], details: string[] = [];
-  let numbers = false;
+  let numbers = false, classified = false;
   for (const p of S.saved.values()) {
     const a = before.get(p.id);
     if (!a) continue;
@@ -699,14 +701,16 @@ async function headSummary(): Promise<{ ids: string[]; names: string[]; numbers:
     (p.copyStats ?? []).forEach((l, i) => cmp(a.copyStats?.[i], l, `copy ${i + 1}`));
     cmp(a.stack?.stats, p.stack?.stats, 'stack');
     if (a.stack && p.stack && a.stack.max !== p.stack.max) nums.push(`stack max: ${a.stack.max} → ${p.stack.max}`);
-    if (a.path !== p.path) words.push(`path: ${a.path} → ${p.path}`);
-    if (JSON.stringify(a.tags.filter(t => BODIES.includes(t as typeof BODIES[number]))) !== JSON.stringify(p.tags.filter(t => BODIES.includes(t as typeof BODIES[number])))) words.push(`bodies: ${a.tags.filter(t => BODIES.includes(t as typeof BODIES[number])).join(', ') || 'none'} → ${p.tags.filter(t => BODIES.includes(t as typeof BODIES[number])).join(', ') || 'none'}`);
-    if (!words.length && !nums.length) continue;
+    const classification: string[] = [];
+    if (a.path !== p.path) classification.push(`path: ${a.path} → ${p.path}`);
+    if (bodiesChanged(a, p)) classification.push(`bodies: ${bodiesOf(a).join(', ') || 'none'} → ${bodiesOf(p).join(', ') || 'none'}`);
+    if (!words.length && !nums.length && !classification.length) continue;
+    if (classification.length) classified = true;
     if (nums.length) numbers = true;
     ids.push(p.id);
-    details.push(`**${p.en.name}** (\`${p.id}\`): ${[...nums, words.length ? `texts: ${words.join(', ')}` : ''].filter(Boolean).join('; ')}`);
+    details.push(`**${p.en.name}** (\`${p.id}\`): ${[...nums, ...classification, words.length ? `texts: ${words.join(', ')}` : ''].filter(Boolean).join('; ')}`);
   }
-  return { ids, names: ids.map(nameOf), numbers, details };
+  return { ids, names: ids.map(nameOf), numbers, classification: classified, details };
 }
 
 async function openPublish() {
@@ -721,8 +725,8 @@ async function openPublish() {
   try { [status, summary] = await Promise.all([api<typeof status>('/__practices/publish'), headSummary()]); }
   catch (e) { body.replaceChildren(el('div', { style: 'color:var(--red)' }, String((e as Error).message))); return; }
   const list = summary.names.length > 4 ? `${summary.names.slice(0, 4).join(', ')} and ${summary.names.length - 4} more` : summary.names.join(', ');
-  const line = el('input', { type: 'text', size: 64, value: summary.numbers ? `Practices rebalanced: ${list}.` : `Practice texts improved: ${list}.` }) as HTMLInputElement;
-  const message = el('input', { type: 'text', size: 48, placeholder: summary.numbers ? 'Commit subject (optional): Rebalance practices' : 'Commit subject (optional): Improve practice texts' }) as HTMLInputElement;
+  const line = el('input', { type: 'text', size: 64, value: summary.numbers ? `Practices rebalanced: ${list}.` : summary.classification ? `Practice classifications updated: ${list}.` : `Practice texts improved: ${list}.` }) as HTMLInputElement;
+  const message = el('input', { type: 'text', size: 48, placeholder: summary.numbers ? 'Commit subject (optional): Rebalance practices' : summary.classification ? 'Commit subject (optional): Update practice classifications' : 'Commit subject (optional): Improve practice texts' }) as HTMLInputElement;
   const prBox = el('div');
   const openBtn = el('button', { class: 'primary', disabled: !status.changed }, 'Open pull request') as HTMLButtonElement;
 

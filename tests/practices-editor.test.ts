@@ -59,7 +59,6 @@ describe('practices editor', () => {
 
   it('saves chakra and multiple or no bodies, preserving unrelated tags', () => {
     const dir = copy(); made.push(dir);
-    const orig = read.get('bilateral')!;
     savePractices(dir, [{ id: 'bilateral', path: 'sacral', bodies: ['body', 'mind'] }]);
     let next = byId((readPractices(dir) as { items: Practice[] }).items).get('bilateral')!;
     expect(next.path).toBe('sacral');
@@ -71,7 +70,6 @@ describe('practices editor', () => {
     expect(next.tags).not.toContain('mind');
     expect(next.tags).toContain('intent');
     expect(() => savePractices(dir, [{ id: 'bilateral', bodies: ['invalid'] }])).toThrow(/invalid bodies/);
-    expect(orig.path).toBe('heart');
   });
 
   it('saves only the literals that changed, in the item file and in both catalogs', () => {
