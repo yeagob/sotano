@@ -66,6 +66,11 @@ describe('Optional burdens', () => {
     inv.gain('consumerism');
     expect(stats.all).toEqual({ ...BASE_STATS, reach: BASE_STATS.reach * 0.85, throw: BASE_STATS.throw * 0.85 });
   });
+  it('#807 Smoking changes only its stated stats', () => {
+    const { inv, stats } = rig();
+    inv.gain('smoking');
+    expect(stats.all).toEqual({ ...BASE_STATS, breath: BASE_STATS.breath * 0.8 });
+  });
   it('Doom Scrolling alters mining only, including after Continue', () => {
     const { inv, stats } = rig();
     inv.gain('doom-scrolling');

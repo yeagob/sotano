@@ -106,6 +106,7 @@ import journey from './journey';
 import doomscrolling from './doom-scrolling';
 import keepingup from './keeping-up';
 import consumerism from './consumerism';
+import smoking from './smoking';
 export const ITEMS: readonly ItemDef[] = [
   stoic, deepfocus, kaizen, habitstack, secondbrain, exposure,
   catharsis, mindset, flow, visualization, grounding, meditations,
@@ -137,6 +138,7 @@ export const ITEMS: readonly ItemDef[] = [
   doomscrolling,
   keepingup,
   consumerism,
+  smoking,
 ];
 
 export const ITEM_BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map(i => [i.id, i]));
