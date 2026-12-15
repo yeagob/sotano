@@ -140,3 +140,14 @@ export function lane(e: Enemy, ctx: EnemyCtx, t: Read, lead: number, length: num
     shape: { kind: 'line', x0: b.x, y: b.y + height, z0: b.z, x1: b.x + x / d * length,
       z1: b.z + z / d * length, width, clip: true } });
 }
+
+/** Only a hostile planted fuse is canceled on conversion. Allied Panic can still
+ * use its original fuse against a hostile actor. The relay uses the same warning. */
+export const plantedFuses = new WeakSet<Enemy>();
+export function plantFuse(e: Enemy, ctx: EnemyCtx, time: number, radius: number) {
+  const b = e.body;
+  plantedFuses.add(e);
+  brake(e); ctx.cue(e, 'windup');
+  owned(e, ctx, { lead: time, live: 0, damage: 0, warns: true,
+    shape: { kind: 'ring', x: b.x, y: b.y, z: b.z, r: radius, width: 0.3, height: 1.8, grow: 0 } });
+}

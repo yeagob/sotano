@@ -1,4 +1,4 @@
-import { brake, clearLine, foot, lane } from './choreography';
+import { brake, clearLine, foot, lane, plantFuse } from './choreography';
 import type { Behaviour, Enemy } from './types';
 
 type Mode = 'hesitate-twice' | 'overheat' | 'snap-back' | 'false-face' | 'defer' | 'scatter' | 'last-excuse';
@@ -131,8 +131,8 @@ export function relayAlarm(legacy: Behaviour): Behaviour {
           if (k.faction !== 'projection' || k.spawning > 0 || k.frozen > 0 || k.state === 'swell' || k.state === 'calm' || burning.has(k)
             || !clearLine(ctx, e.body, k.body)) continue;
           if (k.def === 'alarm') { k.state = 'relay-fuse'; burning.set(k, { left: 1.05, relay: false, called: true }); }
-          else { k.state = 'swell'; k.timer = 0.9; brake(k); }
-          ctx.cue(k, 'windup');
+          else { k.state = 'swell'; k.timer = 0.9; plantFuse(k, ctx, 0.9, 2.2); }
+          if (k.def === 'alarm') ctx.cue(k, 'windup');
         }
       }
       if (f.left <= 0) { ctx.burst(e, 2.2); ctx.kill(e); }

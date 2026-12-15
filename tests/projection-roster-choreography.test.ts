@@ -126,12 +126,26 @@ describe('Projection roster choreography (#535)', () => {
     expect([a.e.body.x, a.e.body.y, a.e.body.z, a.e.pulse].every(Number.isFinite)).toBe(true);
     a.en.dispose();
   });
+  it('Panic cancels the fuse after conversion but allies can still fight', () => {
+    const a = arena(ENEMIES.find(e => e.id === 'panic')!);
+    for (let i = 0; i < 250 && a.e.state !== 'swell'; i++) a.tick(1 / 60);
+    expect(a.e.state).toBe('swell');
+    a.e.faction = 'self'; a.tick(0.2);
+    expect(a.e.alive).toBe(true);
+    expect(a.e.state).toBe('move');
+    // Reclassify the test target only, to exercise the ally's native self-defence.
+    a.p.faction = 'projection'; a.p.body.x = a.e.body.x + 0.8;
+    a.tick(1.7);
+    expect(a.events).toContain('burst');
+    a.en.dispose();
+  });
   it('screened pull and ring obey solid cover added during the tell', () => {
     for (const id of ['craving', 'dread']) {
       const a = arena(ENEMIES.find(e => e.id === id)!);
       a.tick(1.38); expect(a.marks).not.toEqual([]);
       a.wall(3); a.tick(2.4);
       expect(a.hits).toEqual([]);
+      expect(a.p.body.vx).toBe(0);
       a.en.dispose();
     }
   });

@@ -6,7 +6,7 @@ import type { Behaviour, Enemy, EnemyCtx } from './types';
 import { wanderFx } from '../core/fx';
 import { hash3 } from '../core/rng';
 import { raycastVoxels } from '../physics/raycast';
-import { brake, clearLine, owned } from './choreography';
+import { brake, clearLine, plantFuse, plantedFuses } from './choreography';
 import { leapAir } from './tiers';
 import { barRest } from '../combat/polarity';
 
@@ -115,6 +115,7 @@ export function burst(opt: { trigger: number; fuse: number; radius: number; rush
     update(e: Enemy, ctx: EnemyCtx) {
       // calmed (by water): it drifts, its light dims, and only then does it look for you again
       if (e.state === 'calm') {
+        if (opt.planted) plantedFuses.delete(e);
         e.timer -= ctx.dt;
         e.pulse = 0.05;
         e.wishX *= 0.9; e.wishZ *= 0.9;
@@ -122,7 +123,7 @@ export function burst(opt: { trigger: number; fuse: number; radius: number; rush
         return;
       }
       if (e.state === 'swell') {
-        if (opt.planted && e.faction !== 'projection') { e.state = 'move'; e.timer = 0; e.pulse = 0; return; }
+        if (opt.planted && e.faction !== 'projection' && plantedFuses.delete(e)) { e.state = 'move'; e.timer = 0; e.pulse = 0; return; }
         if (opt.planted) brake(e);
         e.wishX = 0; e.wishZ = 0;
         e.timer -= ctx.dt;
@@ -141,9 +142,7 @@ export function burst(opt: { trigger: number; fuse: number; radius: number; rush
         const b = e.body;
         if (opt.planted && e.faction === 'projection') {
           if (!b.onGround || !clearLine(ctx, b, t)) return;
-          brake(e); ctx.cue(e, 'windup');
-          owned(e, ctx, { lead: opt.fuse, live: 0, damage: 0, warns: true,
-            shape: { kind: 'ring', x: b.x, y: b.y, z: b.z, r: opt.radius, width: 0.3, height: 1.8, grow: 0 } });
+          plantFuse(e, ctx, opt.fuse, opt.radius);
         }
         e.state = 'swell'; e.timer = opt.fuse;
       }
